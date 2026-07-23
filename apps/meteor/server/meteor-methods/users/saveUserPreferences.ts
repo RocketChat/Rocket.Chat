@@ -53,6 +53,7 @@ type UserPreferences = {
 	notifyCalendarEvents: boolean;
 	enableMobileRinging: boolean;
 	mentionsWithSymbol?: boolean;
+	receiveReactionNotifications?: boolean;
 	utcOffset?: number;
 	statusVisibilityDenied?: string[];
 };
