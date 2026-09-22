@@ -18,12 +18,23 @@ export type Procedure<K extends Kind = Kind, I extends Input = Input, O = unknow
 
 export type InputOf<P extends Procedure> = z.infer<P['input']>;
 
+/** The params that a caller sends, before validation. */
+export type ParamsOf<P extends Procedure> = z.input<P['input']>;
+
 export type OutputOf<P extends Procedure> = P extends Procedure<Kind, Input, infer O> ? O : never;
 
 export type Domain = { readonly [procedure: string]: Procedure };
 
 /** Procedures grouped by domain. The path of a procedure is `domain.procedure`. */
 export type Contract = { readonly [domain: string]: Domain };
+
+export type PathOf<C extends Contract> = { [D in keyof C & string]: `${D}.${keyof C[D] & string}` }[keyof C & string];
+
+export type ProcedureAt<C extends Contract, P extends PathOf<C>> = P extends `${infer D}.${infer N}` ? C[D][N] : never;
+
+export type PathOfKind<C extends Contract, K extends Kind> = {
+	[P in PathOf<C>]: ProcedureAt<C, P>['kind'] extends K ? P : never;
+}[PathOf<C>];
 
 /** Declare the output type of a procedure. */
 export const type = <T>(): Output<T> => ({}) as Output<T>;
