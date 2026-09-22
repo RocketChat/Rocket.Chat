@@ -20,6 +20,11 @@ export type InputOf<P extends Procedure> = z.infer<P['input']>;
 
 export type OutputOf<P extends Procedure> = P extends Procedure<Kind, Input, infer O> ? O : never;
 
+export type Domain = { readonly [procedure: string]: Procedure };
+
+/** Procedures grouped by domain. The path of a procedure is `domain.procedure`. */
+export type Contract = { readonly [domain: string]: Domain };
+
 /** Declare the output type of a procedure. */
 export const type = <T>(): Output<T> => ({}) as Output<T>;
 
