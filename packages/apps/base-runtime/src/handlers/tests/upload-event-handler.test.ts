@@ -9,9 +9,9 @@ import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import type { App } from '@rocket.chat/apps-engine/definition/App';
 import type { IPreFileUpload } from '@rocket.chat/apps-engine/definition/uploads/IPreFileUpload';
 import type { IUploadDetails } from '@rocket.chat/apps-engine/definition/uploads/IUploadDetails';
+import { JsonRpcError } from '@rocket.chat/apps/protocol/dist/framing/jsonrpc';
 
 import { AppObjectRegistry } from '../../AppObjectRegistry';
-import { JsonRpcError } from '../../lib/jsonrpc';
 import handleUploadEvents from '../app/handleUploadEvents';
 import { Errors } from '../lib/assertions';
 import { createMockRequest } from './helpers/mod';

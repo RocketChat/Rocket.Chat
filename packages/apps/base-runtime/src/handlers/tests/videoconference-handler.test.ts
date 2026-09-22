@@ -1,8 +1,9 @@
 import * as assert from 'node:assert';
 import { beforeEach, describe, it, mock } from 'node:test';
 
+import { JsonRpcError } from '@rocket.chat/apps/protocol/dist/framing/jsonrpc';
+
 import { AppObjectRegistry } from '../../AppObjectRegistry';
-import { JsonRpcError } from '../../lib/jsonrpc';
 import videoconfHandler from '../videoconference-handler';
 import { createMockRequest } from './helpers/mod';
 
