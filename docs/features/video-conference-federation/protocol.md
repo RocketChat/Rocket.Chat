@@ -22,35 +22,35 @@ and the implementation disagree, both are given, and the "on the wire" column sa
 
 ## 0. Sources and generations
 
-| Source | Ref read | Commit | Date |
-| --- | --- | --- | --- |
-| matrix-js-sdk `develop` | `develop` | [`2a70f51`](https://github.com/matrix-org/matrix-js-sdk/tree/2a70f5130c469020e2ff5e64ea2e8a221fd3a448) | 2026-10-07 |
-| matrix-js-sdk latest release | `v43.0.0` | [tag](https://github.com/matrix-org/matrix-js-sdk/tree/v43.0.0) | 2026-09-29 |
-| matrix-js-sdk pinned by Element Call v0.26.1 | lockfile pin | [`24929be`](https://github.com/matrix-org/matrix-js-sdk/tree/24929be0e741be6a5d0a7226f1c682e245263b8a) | |
-| matrix-js-sdk pinned by Element Call `main` | lockfile pin | [`fa4772a`](https://github.com/matrix-org/matrix-js-sdk/tree/fa4772a4ddd335a5a8bfbf8bb21df49b70f7a999) | 2026-10-01 |
-| Element Call `main` | `main` | [`1f07f94`](https://github.com/element-hq/element-call/tree/1f07f949b574ce0da7c07252ca2cc9eb80e13b1b) | 2026-10-07 |
-| Element Call latest release | `v0.26.1` | [`9f7c35c`](https://github.com/element-hq/element-call/tree/v0.26.1) | 2026-09-28 |
-| Element Call PR #4331 (open) | head | [`ddfcde4`](https://github.com/element-hq/element-call/pull/4331) | 2026-10-07 |
-| Element Web `develop` | `develop` | [`4d1993c`](https://github.com/element-hq/element-web/tree/4d1993cc38ef6f96257bbe693863d56f1bd65b61) | 2026-10-07 |
-| Synapse `develop` | `develop` | [`2392446`](https://github.com/element-hq/synapse/tree/2392446370a5f708a5290bb69c5f9ebc37298d41) | 2026-10-07 |
-| lk-jwt-service `main` | `main` | [`33e3851`](https://github.com/element-hq/lk-jwt-service/tree/33e385153bfb9caa1d9cc86a92bed3ec7c610adf) | 2026-10-06 |
-| lk-jwt-service latest release | `v0.7.0` | [tag](https://github.com/element-hq/lk-jwt-service/tree/v0.7.0) | 2026-09-10 |
-| MSC4354 sticky events | `kegan/persist-edu` | [`820ac4f`](https://github.com/matrix-org/matrix-spec-proposals/blob/820ac4f57865cc006071fdc2e59639345eb594b8/proposals/4354-sticky-events.md) | open |
-| MSC4143 MatrixRTC | `toger5/matrixRTC` | [`ed8d4df`](https://github.com/matrix-org/matrix-spec-proposals/blob/ed8d4dfa9f44eb3bb789018d7c2d76731f09ee2d/proposals/4143-matrix-rtc.md) | open |
-| MSC4195 LiveKit transport | `hughns/matrixrtc-livekit` | [`357dcfa`](https://github.com/hughns/matrix-spec-proposals/blob/357dcfa8ac73263b85736e79c46d4ad07cb312c7/proposals/4195-matrixrtc-livekit.md) | open |
-| MSC4075 invites/notifications | `toger5/matrixrtc-call-ringing` | [`4d0bdea`](https://github.com/matrix-org/matrix-spec-proposals/blob/4d0bdea29b47509238ec5c19852487de93d40647/proposals/4075-rtc-notification-event.md) | open |
-| MSC4310 decline | `toger5/matrixRTC-call-decline` | [`67687dc`](https://github.com/matrix-org/matrix-spec-proposals/blob/67687dc381f56c626edf6e00a2bd2c5e2d04e56b/proposals/4310-matrixRTC-call-decline.md) | closed, folded into MSC4075 ([comment](https://github.com/matrix-org/matrix-spec-proposals/pull/4310)) |
-| MSC4519 transports registry | `travis/msc/voip-transports-registry` | [`34f78fb`](https://github.com/matrix-org/matrix-spec-proposals/blob/34f78fb1b68bf594b78d7d4ac50a39bda520e227/proposals/4519-rtc-transports-registry.md) | open |
-| MSC4140 delayed events | `toger5/expiring-events-keep-alive` | [`02a1abf`](https://github.com/matrix-org/matrix-spec-proposals/blob/02a1abfbdf36d3452e2ee3f84ccd5b72ea3db67c/proposals/4140-delayed-events-futures.md) | merged 2026-09-08 |
-| Matrix spec (OpenID) | `main` | [`c6a54df`](https://github.com/matrix-org/matrix-spec/tree/c6a54df511489a9e7f7880b4d55a36ae67405400) | |
+| Source                                       | Ref read                              | Commit                                                                                                                                                   | Date                                                                                                   |
+| -------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| matrix-js-sdk `develop`                      | `develop`                             | [`2a70f51`](https://github.com/matrix-org/matrix-js-sdk/tree/2a70f5130c469020e2ff5e64ea2e8a221fd3a448)                                                   | 2026-10-07                                                                                             |
+| matrix-js-sdk latest release                 | `v43.0.0`                             | [tag](https://github.com/matrix-org/matrix-js-sdk/tree/v43.0.0)                                                                                          | 2026-09-29                                                                                             |
+| matrix-js-sdk pinned by Element Call v0.26.1 | lockfile pin                          | [`24929be`](https://github.com/matrix-org/matrix-js-sdk/tree/24929be0e741be6a5d0a7226f1c682e245263b8a)                                                   |                                                                                                        |
+| matrix-js-sdk pinned by Element Call `main`  | lockfile pin                          | [`fa4772a`](https://github.com/matrix-org/matrix-js-sdk/tree/fa4772a4ddd335a5a8bfbf8bb21df49b70f7a999)                                                   | 2026-10-01                                                                                             |
+| Element Call `main`                          | `main`                                | [`1f07f94`](https://github.com/element-hq/element-call/tree/1f07f949b574ce0da7c07252ca2cc9eb80e13b1b)                                                    | 2026-10-07                                                                                             |
+| Element Call latest release                  | `v0.26.1`                             | [`9f7c35c`](https://github.com/element-hq/element-call/tree/v0.26.1)                                                                                     | 2026-09-28                                                                                             |
+| Element Call PR #4331 (open)                 | head                                  | [`ddfcde4`](https://github.com/element-hq/element-call/pull/4331)                                                                                        | 2026-10-07                                                                                             |
+| Element Web `develop`                        | `develop`                             | [`4d1993c`](https://github.com/element-hq/element-web/tree/4d1993cc38ef6f96257bbe693863d56f1bd65b61)                                                     | 2026-10-07                                                                                             |
+| Synapse `develop`                            | `develop`                             | [`2392446`](https://github.com/element-hq/synapse/tree/2392446370a5f708a5290bb69c5f9ebc37298d41)                                                         | 2026-10-07                                                                                             |
+| lk-jwt-service `main`                        | `main`                                | [`33e3851`](https://github.com/element-hq/lk-jwt-service/tree/33e385153bfb9caa1d9cc86a92bed3ec7c610adf)                                                  | 2026-10-06                                                                                             |
+| lk-jwt-service latest release                | `v0.7.0`                              | [tag](https://github.com/element-hq/lk-jwt-service/tree/v0.7.0)                                                                                          | 2026-09-10                                                                                             |
+| MSC4354 sticky events                        | `kegan/persist-edu`                   | [`820ac4f`](https://github.com/matrix-org/matrix-spec-proposals/blob/820ac4f57865cc006071fdc2e59639345eb594b8/proposals/4354-sticky-events.md)           | open                                                                                                   |
+| MSC4143 MatrixRTC                            | `toger5/matrixRTC`                    | [`ed8d4df`](https://github.com/matrix-org/matrix-spec-proposals/blob/ed8d4dfa9f44eb3bb789018d7c2d76731f09ee2d/proposals/4143-matrix-rtc.md)              | open                                                                                                   |
+| MSC4195 LiveKit transport                    | `hughns/matrixrtc-livekit`            | [`357dcfa`](https://github.com/hughns/matrix-spec-proposals/blob/357dcfa8ac73263b85736e79c46d4ad07cb312c7/proposals/4195-matrixrtc-livekit.md)           | open                                                                                                   |
+| MSC4075 invites/notifications                | `toger5/matrixrtc-call-ringing`       | [`4d0bdea`](https://github.com/matrix-org/matrix-spec-proposals/blob/4d0bdea29b47509238ec5c19852487de93d40647/proposals/4075-rtc-notification-event.md)  | open                                                                                                   |
+| MSC4310 decline                              | `toger5/matrixRTC-call-decline`       | [`67687dc`](https://github.com/matrix-org/matrix-spec-proposals/blob/67687dc381f56c626edf6e00a2bd2c5e2d04e56b/proposals/4310-matrixRTC-call-decline.md)  | closed, folded into MSC4075 ([comment](https://github.com/matrix-org/matrix-spec-proposals/pull/4310)) |
+| MSC4519 transports registry                  | `travis/msc/voip-transports-registry` | [`34f78fb`](https://github.com/matrix-org/matrix-spec-proposals/blob/34f78fb1b68bf594b78d7d4ac50a39bda520e227/proposals/4519-rtc-transports-registry.md) | open                                                                                                   |
+| MSC4140 delayed events                       | `toger5/expiring-events-keep-alive`   | [`02a1abf`](https://github.com/matrix-org/matrix-spec-proposals/blob/02a1abfbdf36d3452e2ee3f84ccd5b72ea3db67c/proposals/4140-delayed-events-futures.md)  | merged 2026-09-08                                                                                      |
+| Matrix spec (OpenID)                         | `main`                                | [`c6a54df`](https://github.com/matrix-org/matrix-spec/tree/c6a54df511489a9e7f7880b4d55a36ae67405400)                                                     |                                                                                                        |
 
 The implementations are mid-migration, so "what the reference implementation does" depends on which build is
 talking. This document uses three generations:
 
-| Generation | Builds | What it means on the wire |
-| --- | --- | --- |
-| **Released** | Element Call v0.26.1 + js-sdk `24929be`/v43.0.0 + lk-jwt-service v0.7.0 | What deployed Element Call sends and expects today |
-| **Main** | Element Call `main` + js-sdk `fa4772a` + lk-jwt-service `main` | Same identities as Released; drops `livekit_alias` and the `m.relation` field |
+| Generation    | Builds                                                                                                                                                                                                                                                                                    | What it means on the wire                                                                    |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Released**  | Element Call v0.26.1 + js-sdk `24929be`/v43.0.0 + lk-jwt-service v0.7.0                                                                                                                                                                                                                   | What deployed Element Call sends and expects today                                           |
+| **Main**      | Element Call `main` + js-sdk `fa4772a` + lk-jwt-service `main`                                                                                                                                                                                                                            | Same identities as Released; drops `livekit_alias` and the `m.relation` field                |
 | **In flight** | js-sdk `develop` (PR [#5587](https://github.com/matrix-org/matrix-js-sdk/pull/5587) merged 2026-10-06, unreleased), js-sdk PR [#5588](https://github.com/matrix-org/matrix-js-sdk/pull/5588) (open), Element Call PR [#4331](https://github.com/element-hq/element-call/pull/4331) (open) | Aligns with MSC4195: identity chosen by the transport's shape, homeserver C-S token endpoint |
 
 Element Call's mode switch is documented in [`docs/matrix_rtc_modes.md`](https://github.com/element-hq/element-call/blob/1f07f949b574ce0da7c07252ca2cc9eb80e13b1b/docs/matrix_rtc_modes.md):
@@ -59,13 +59,13 @@ Element Call ≥ v0.17.0.
 
 ## Assumptions check
 
-| Assumption | Verdict |
-| --- | --- |
-| `matrix_2_0` uses sticky `org.matrix.msc4143.rtc.member` | **Confirmed.** Sticky duration 3 600 000 ms, sticky key in `content.msc4354_sticky_key` = `member.id`. Content shape differs from the MSC text, see [§2](#2-membership-in-matrix_2_0-mode). |
-| compat uses state `org.matrix.msc3401.call.member` with key `_@user:server_DEVICE_m.call` | **Confirmed** for ordinary room versions. Room versions matching `^org\.matrix\.msc(3757\|3779)` drop the leading `_`. |
-| S-S token path `/_matrix/federation/unstable/io.element.msc4195/rtc/livekit/get_token` | **Confirmed**, but no released Element client triggers it. Only lk-jwt-service running as a Synapse application service serves it. The body changed on 2026-09-30, from `member:{…}` (v0.7.0) to `member_id` (`main` and MSC). |
-| Room alias `base64nopad(sha256(json([room_id, slot_id])))` | **Confirmed.** The alphabet is standard base64 (`+`, `/`), unpadded, and the slot is always `m.call#ROOM`. lk-jwt-service also uses it for the legacy `/sfu/get`. |
-| Identity `base64nopad(sha256(json([user_id, member_id])))` | **Only for MSC4195 / In flight.** Element Call as deployed expects `base64nopad(sha256(json([user_id, device_id, member_id])))` for `matrix_2_0` and the plain string `@user:server:DEVICE` (not hashed) for `compatibility`. See [§4](#4-livekit-participant-identity-and-room-name). |
+| Assumption                                                                                | Verdict                                                                                                                                                                                                                                                                                |
+| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `matrix_2_0` uses sticky `org.matrix.msc4143.rtc.member`                                  | **Confirmed.** Sticky duration 3 600 000 ms, sticky key in `content.msc4354_sticky_key` = `member.id`. Content shape differs from the MSC text, see [§2](#2-membership-in-matrix_2_0-mode).                                                                                            |
+| compat uses state `org.matrix.msc3401.call.member` with key `_@user:server_DEVICE_m.call` | **Confirmed** for ordinary room versions. Room versions matching `^org\.matrix\.msc(3757\|3779)` drop the leading `_`.                                                                                                                                                                 |
+| S-S token path `/_matrix/federation/unstable/io.element.msc4195/rtc/livekit/get_token`    | **Confirmed**, but no released Element client triggers it. Only lk-jwt-service running as a Synapse application service serves it. The body changed on 2026-09-30, from `member:{…}` (v0.7.0) to `member_id` (`main` and MSC).                                                         |
+| Room alias `base64nopad(sha256(json([room_id, slot_id])))`                                | **Confirmed.** The alphabet is standard base64 (`+`, `/`), unpadded, and the slot is always `m.call#ROOM`. lk-jwt-service also uses it for the legacy `/sfu/get`.                                                                                                                      |
+| Identity `base64nopad(sha256(json([user_id, member_id])))`                                | **Only for MSC4195 / In flight.** Element Call as deployed expects `base64nopad(sha256(json([user_id, device_id, member_id])))` for `matrix_2_0` and the plain string `@user:server:DEVICE` (not hashed) for `compatibility`. See [§4](#4-livekit-participant-identity-and-room-name). |
 
 ## 1. Sticky events (MSC4354)
 
@@ -75,14 +75,14 @@ A sticky event is an ordinary PDU (message event) with one extra **top-level** k
 because encrypted sticky events must still be recognisable to servers.
 ([MSC L45-71](https://github.com/matrix-org/matrix-spec-proposals/blob/820ac4f57865cc006071fdc2e59639345eb594b8/proposals/4354-sticky-events.md#L45-L71), footnote [L564-565](https://github.com/matrix-org/matrix-spec-proposals/blob/820ac4f57865cc006071fdc2e59639345eb594b8/proposals/4354-sticky-events.md#L564-L565))
 
-| Item | Stable (MSC) | Unstable (on the wire today) |
-| --- | --- | --- |
-| PDU / client event top-level field | `sticky: { "duration_ms": <int> }` | `msc4354_sticky: { "duration_ms": <int> }` |
-| C-S query parameter on `/send` | `sticky_duration_ms` | `org.matrix.msc4354.sticky_duration_ms` |
-| Sticky (map) key | `content.sticky_key` | `content.msc4354_sticky_key` |
-| Remaining TTL given to clients | `unsigned.sticky_duration_remaining_ms` | `unsigned.msc4354_sticky_duration_ttl_ms` |
-| `/sync` section | `rooms.join.{id}.sticky.events` | `rooms.join.{id}.msc4354_sticky.events` |
-| `/versions` flag | | `unstable_features["org.matrix.msc4354"] = true` |
+| Item                               | Stable (MSC)                            | Unstable (on the wire today)                     |
+| ---------------------------------- | --------------------------------------- | ------------------------------------------------ |
+| PDU / client event top-level field | `sticky: { "duration_ms": <int> }`      | `msc4354_sticky: { "duration_ms": <int> }`       |
+| C-S query parameter on `/send`     | `sticky_duration_ms`                    | `org.matrix.msc4354.sticky_duration_ms`          |
+| Sticky (map) key                   | `content.sticky_key`                    | `content.msc4354_sticky_key`                     |
+| Remaining TTL given to clients     | `unsigned.sticky_duration_remaining_ms` | `unsigned.msc4354_sticky_duration_ttl_ms`        |
+| `/sync` section                    | `rooms.join.{id}.sticky.events`         | `rooms.join.{id}.msc4354_sticky.events`          |
+| `/versions` flag                   |                                         | `unstable_features["org.matrix.msc4354"] = true` |
 
 Sources: [MSC unstable prefix L392-409](https://github.com/matrix-org/matrix-spec-proposals/blob/820ac4f57865cc006071fdc2e59639345eb594b8/proposals/4354-sticky-events.md#L392-L409);
 Synapse [`api/constants.py` L479-507](https://github.com/element-hq/synapse/blob/2392446370a5f708a5290bb69c5f9ebc37298d41/synapse/api/constants.py#L479-L507) (`QUERY_PARAM_NAME`, `EVENT_FIELD_NAME = "msc4354_sticky"`, `MAX_DURATION = 1h`, `MAX_EVENTS_IN_SYNC = 100`) and [L329](https://github.com/element-hq/synapse/blob/2392446370a5f708a5290bb69c5f9ebc37298d41/synapse/api/constants.py#L329) (`msc4354_sticky_duration_ttl_ms`);
@@ -212,18 +212,29 @@ signatures are placeholders. The PDU fields follow room versions 10 to 12.
         "slot_id": "m.call#ROOM",
         "transports": {
           "can_subscribe": ["livekit"],
-          "published": [{ "type": "livekit", "livekit_service_url": "https://rc.example.com/_rc/livekit-jwt" }]
+          "published": [
+            {
+              "type": "livekit",
+              "livekit_service_url": "https://rc.example.com/_rc/livekit-jwt"
+            }
+          ]
         },
         "versions": []
       },
       "depth": 1234,
-      "hashes": { "sha256": "<unpadded base64 sha256 over the event including msc4354_sticky>" },
+      "hashes": {
+        "sha256": "<unpadded base64 sha256 over the event including msc4354_sticky>"
+      },
       "msc4354_sticky": { "duration_ms": 3600000 },
       "origin_server_ts": 1791374400000,
       "prev_events": ["$latest"],
       "room_id": "!abc:rc.example.com",
       "sender": "@alice:rc.example.com",
-      "signatures": { "rc.example.com": { "ed25519:0": "<sig over the redacted form, which has no msc4354_sticky>" } },
+      "signatures": {
+        "rc.example.com": {
+          "ed25519:0": "<sig over the redacted form, which has no msc4354_sticky>"
+        }
+      },
       "type": "org.matrix.msc4143.rtc.member"
     }
   ]
@@ -252,7 +263,10 @@ Sent with `msc4354_sticky.duration_ms = 3600000` (`MEMBERSHIP_STICKY_DURATION_MS
   },
   "transports": {
     "published": [
-      { "type": "livekit", "livekit_service_url": "https://matrix-rtc.example.com/livekit/jwt" }
+      {
+        "type": "livekit",
+        "livekit_service_url": "https://matrix-rtc.example.com/livekit/jwt"
+      }
     ],
     "can_subscribe": ["livekit"]
   },
@@ -268,19 +282,19 @@ Sent with `msc4354_sticky.duration_ms = 3600000` (`MEMBERSHIP_STICKY_DURATION_MS
 
 Field by field:
 
-| Field | Value | Notes |
-| --- | --- | --- |
-| `slot_id` | `"m.call#ROOM"` | `{application}#{id}`; the default slot is `{ application: "m.call", id: "ROOM" }` ([`MatrixRTCSessionManager.ts` L61](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/MatrixRTCSessionManager.ts#L61)). The MSC4143 text says `m.call#room`, but the implementation uses upper-case `ROOM`, and the hashes in §4 depend on it. |
-| `application.type` | `"m.call"` | Must not contain `#` |
-| `application["m.call.intent"]` | `"audio"` or `"video"` | Only when set. Element Call sets it from the user's intent ([`UrlConfiguration.ts` L185-221](https://github.com/element-hq/element-call/blob/1f07f949b574ce0da7c07252ca2cc9eb80e13b1b/src/UrlConfiguration.ts#L185-L221)). |
-| `application.capabilities` | e.g. `["m.render_audio","m.render_video"]` | js-sdk `develop` only ([#5577](https://github.com/matrix-org/matrix-js-sdk/pull/5577), 2026-10-06); Element Call does not set it yet |
-| `transports.published` | array of transport objects | Released and Main publish `{type:"livekit", livekit_service_url}` only. Released js-sdk strips every other key ([`24929be` `MembershipManager.ts` L1101-1127](https://github.com/matrix-org/matrix-js-sdk/blob/24929be0e741be6a5d0a7226f1c682e245263b8a/src/matrixrtc/MembershipManager.ts#L1101-L1127)). In flight, `url` and/or `livekit_service_url` are published as discovered ([`LivekitTransport.ts` L57-71](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/LivekitTransport.ts#L57-L71)). |
-| `transports.can_subscribe` | `["livekit"]` | Constant |
-| `member.user_id` | sender | Receivers **reject** the event if it differs from `sender` ([`rtc.ts` L78-83](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/membershipData/rtc.ts#L78-L83)) |
-| `member.device_id` | the device | Required string |
-| `member.id` | UUID v4, new per join | Element Call: `uuidv4()` in `matrix_2_0` ([`CallViewModel.ts` L563-574](https://github.com/element-hq/element-call/blob/1f07f949b574ce0da7c07252ca2cc9eb80e13b1b/src/state/CallViewModel/CallViewModel.ts#L563-L574)) |
-| `versions` | `[]` | Required array of strings |
-| `msc4354_sticky_key` | equals `member.id` | `sticky_key` (stable) is also accepted; if both are present they must be equal |
+| Field                          | Value                                      | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------ | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `slot_id`                      | `"m.call#ROOM"`                            | `{application}#{id}`; the default slot is `{ application: "m.call", id: "ROOM" }` ([`MatrixRTCSessionManager.ts` L61](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/MatrixRTCSessionManager.ts#L61)). The MSC4143 text says `m.call#room`, but the implementation uses upper-case `ROOM`, and the hashes in §4 depend on it.                                                                                                                                                                     |
+| `application.type`             | `"m.call"`                                 | Must not contain `#`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `application["m.call.intent"]` | `"audio"` or `"video"`                     | Only when set. Element Call sets it from the user's intent ([`UrlConfiguration.ts` L185-221](https://github.com/element-hq/element-call/blob/1f07f949b574ce0da7c07252ca2cc9eb80e13b1b/src/UrlConfiguration.ts#L185-L221)).                                                                                                                                                                                                                                                                                                                                 |
+| `application.capabilities`     | e.g. `["m.render_audio","m.render_video"]` | js-sdk `develop` only ([#5577](https://github.com/matrix-org/matrix-js-sdk/pull/5577), 2026-10-06); Element Call does not set it yet                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `transports.published`         | array of transport objects                 | Released and Main publish `{type:"livekit", livekit_service_url}` only. Released js-sdk strips every other key ([`24929be` `MembershipManager.ts` L1101-1127](https://github.com/matrix-org/matrix-js-sdk/blob/24929be0e741be6a5d0a7226f1c682e245263b8a/src/matrixrtc/MembershipManager.ts#L1101-L1127)). In flight, `url` and/or `livekit_service_url` are published as discovered ([`LivekitTransport.ts` L57-71](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/LivekitTransport.ts#L57-L71)). |
+| `transports.can_subscribe`     | `["livekit"]`                              | Constant                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `member.user_id`               | sender                                     | Receivers **reject** the event if it differs from `sender` ([`rtc.ts` L78-83](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/membershipData/rtc.ts#L78-L83))                                                                                                                                                                                                                                                                                                                                      |
+| `member.device_id`             | the device                                 | Required string                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `member.id`                    | UUID v4, new per join                      | Element Call: `uuidv4()` in `matrix_2_0` ([`CallViewModel.ts` L563-574](https://github.com/element-hq/element-call/blob/1f07f949b574ce0da7c07252ca2cc9eb80e13b1b/src/state/CallViewModel/CallViewModel.ts#L563-L574))                                                                                                                                                                                                                                                                                                                                      |
+| `versions`                     | `[]`                                       | Required array of strings                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `msc4354_sticky_key`           | equals `member.id`                         | `sticky_key` (stable) is also accepted; if both are present they must be equal                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 Released only: on every re-send after the first, js-sdk `24929be`/v43 adds
 `"m.relation": { "rel_type": "m.reference", "event_id": "<own previous membership event>" }`. Note the key is
@@ -291,13 +305,13 @@ Receivers ignore it.
 **Spec vs reference implementation**
 ([MSC4143 L173-258](https://github.com/matrix-org/matrix-spec-proposals/blob/ed8d4dfa9f44eb3bb789018d7c2d76731f09ee2d/proposals/4143-matrix-rtc.md#L173-L258), [implementation differences L772-801](https://github.com/matrix-org/matrix-spec-proposals/blob/ed8d4dfa9f44eb3bb789018d7c2d76731f09ee2d/proposals/4143-matrix-rtc.md#L772-L801)):
 
-| MSC4143 | On the wire |
-| --- | --- |
-| `member: { id, membership: "join" }` | `member: { id, user_id, device_id }` with no `membership`. Joined means a valid `application` object is present. |
-| `sticky_key` | `msc4354_sticky_key` |
-| transport `type: "m.livekit"` (MSC4195) | `"livekit"` |
-| slot `m.call#room` | `m.call#ROOM` |
-| (no `versions`) | `versions: []`, required by the validator |
+| MSC4143                                             | On the wire                                                                                                                                                                                                                                           |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `member: { id, membership: "join" }`                | `member: { id, user_id, device_id }` with no `membership`. Joined means a valid `application` object is present.                                                                                                                                      |
+| `sticky_key`                                        | `msc4354_sticky_key`                                                                                                                                                                                                                                  |
+| transport `type: "m.livekit"` (MSC4195)             | `"livekit"`                                                                                                                                                                                                                                           |
+| slot `m.call#room`                                  | `m.call#ROOM`                                                                                                                                                                                                                                         |
+| (no `versions`)                                     | `versions: []`, required by the validator                                                                                                                                                                                                             |
 | `/rtc/transports` returns `{ "transports": [...] }` | Synapse returns `{ "rtc_transports": [...] }` ([`rest/client/matrixrtc.py` L30-44](https://github.com/element-hq/synapse/blob/2392446370a5f708a5290bb69c5f9ebc37298d41/synapse/rest/client/matrixrtc.py#L30-L44)); MSC4519 also says `rtc_transports` |
 
 ### 2.3 Leave
@@ -306,13 +320,17 @@ Receivers ignore it.
   ([`MembershipManager.ts` L1280-1288](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/MembershipManager.ts#L1280-L1288)):
 
   ```json
-  { "slot_id": "m.call#ROOM", "msc4354_sticky_key": "2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10" }
+  {
+    "slot_id": "m.call#ROOM",
+    "msc4354_sticky_key": "2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10"
+  }
   ```
 
   A content counts as "left" if every key is `slot_id` or `msc4354_sticky_key`
   ([`membershipData/common.ts` L25-27](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/membershipData/common.ts#L25-L27)).
   Element sends this as an MSC4140 **delayed** event, scheduled before the join and restarted periodically. It fires
   on a voluntary hang-up (`/send` action) or when the restarts stop.
+
 - **MSC4143**: `member: { id, membership: "leave" }`, optional `leave_reason: { code: "leave" | "delayed_leave" | "slot_closed", reason }`,
   and `sticky_key` ([L275-298](https://github.com/matrix-org/matrix-spec-proposals/blob/ed8d4dfa9f44eb3bb789018d7c2d76731f09ee2d/proposals/4143-matrix-rtc.md#L275-L298)).
   js-sdk does not recognise this as "left". It fails validation (no `application`), so the member is dropped all the
@@ -322,12 +340,12 @@ Receivers ignore it.
 
 ### 2.4 Refresh and stale-member cleanup
 
-| What | Value | Source |
-| --- | --- | --- |
-| Sticky duration of join, refresh and leave | 3 600 000 ms | `MEMBERSHIP_STICKY_DURATION_MS` [L96](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/MembershipManager.ts#L96) |
-| Refresh (re-send the same join content) | every `min(membershipEventExpiryMs = 4h, 1h) × n − 5 s`, about 59 min 55 s | [L434-440](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/MembershipManager.ts#L434-L440) |
-| Delayed leave, client-managed | Element Call: `delay_ms 18000`, restart every `4000`; js-sdk default `8000` / `5000` | [EC `ConfigOptions.ts` L302-306](https://github.com/element-hq/element-call/blob/1f07f949b574ce0da7c07252ca2cc9eb80e13b1b/src/config/ConfigOptions.ts#L302-L306), [js-sdk L441-446](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/MembershipManager.ts#L441-L446) |
-| Delayed leave, delegated to the SFU's service | `delay_ms 3600000`, restart `300000`; the service restarts it while the LiveKit participant is connected and sends it on disconnect (SFU webhook plus polling) | [MSC4195 L457-579](https://github.com/hughns/matrix-spec-proposals/blob/357dcfa8ac73263b85736e79c46d4ad07cb312c7/proposals/4195-matrixrtc-livekit.md#L457-L579) |
+| What                                          | Value                                                                                                                                                          | Source                                                                                                                                                                                                                                                                                                                      |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sticky duration of join, refresh and leave    | 3 600 000 ms                                                                                                                                                   | `MEMBERSHIP_STICKY_DURATION_MS` [L96](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/MembershipManager.ts#L96)                                                                                                                                                     |
+| Refresh (re-send the same join content)       | every `min(membershipEventExpiryMs = 4h, 1h) × n − 5 s`, about 59 min 55 s                                                                                     | [L434-440](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/MembershipManager.ts#L434-L440)                                                                                                                                                                          |
+| Delayed leave, client-managed                 | Element Call: `delay_ms 18000`, restart every `4000`; js-sdk default `8000` / `5000`                                                                           | [EC `ConfigOptions.ts` L302-306](https://github.com/element-hq/element-call/blob/1f07f949b574ce0da7c07252ca2cc9eb80e13b1b/src/config/ConfigOptions.ts#L302-L306), [js-sdk L441-446](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/MembershipManager.ts#L441-L446) |
+| Delayed leave, delegated to the SFU's service | `delay_ms 3600000`, restart `300000`; the service restarts it while the LiveKit participant is connected and sends it on disconnect (SFU webhook plus polling) | [MSC4195 L457-579](https://github.com/hughns/matrix-spec-proposals/blob/357dcfa8ac73263b85736e79c46d4ad07cb312c7/proposals/4195-matrixrtc-livekit.md#L457-L579)                                                                                                                                                             |
 
 Delayed events are purely client-to-own-homeserver (MSC4140). Nothing about them crosses federation: other servers
 see only the leave event when it fires, with `origin_server_ts` set to the firing time. Rocket.Chat, which owns its
@@ -424,7 +442,10 @@ and `sender`.
   "m.call.intent": "video",
   "focus_active": { "type": "livekit", "focus_selection": "multi_sfu" },
   "foci_preferred": [
-    { "type": "livekit", "livekit_service_url": "https://matrix-rtc.example.com/livekit/jwt" }
+    {
+      "type": "livekit",
+      "livekit_service_url": "https://matrix-rtc.example.com/livekit/jwt"
+    }
   ]
 }
 ```
@@ -440,20 +461,20 @@ and `sender`.
 ]
 ```
 
-| Field | Value | Notes |
-| --- | --- | --- |
-| `application` | `"m.call"` | |
-| `call_id` | `""` | Read as slot `m.call#ROOM` (the `""`→`ROOM` compatibility hack, [`CallMembership.ts` L219-267](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/CallMembership.ts#L219-L267)) |
-| `scope` | `"m.room"` | Deprecated, still sent |
-| `device_id` | the device | |
-| `membershipID` | `"${userId}:${deviceId}"` | If absent, receivers use the same default ([L81-96](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/CallMembership.ts#L81-L96)) |
-| `expires` | `membershipEventExpiryMs × n`; 4 h (`14400000`) on join, 8 h on the first refresh, and so on | Relative to `created_ts`, or to the event's `origin_server_ts` if `created_ts` is absent |
-| `created_ts` | absent on the first join; on refresh, the `origin_server_ts` of the first join | |
-| `m.call.intent` | `"audio"` or `"video"` | Top level, unlike `matrix_2_0`; omitted when undefined |
-| `capabilities` | array | `develop` only, Element Call does not set it |
-| `focus_active` | `{ "type": "livekit", "focus_selection": "multi_sfu" }` | "not consumed by the SDK" ([`session.ts` L45-52](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/membershipData/session.ts#L45-L52)). `oldest_membership` was the pre-multi-SFU value, removed by [#5574](https://github.com/matrix-org/matrix-js-sdk/pull/5574). |
-| `foci_preferred[0]` | the transport the member **publishes** on | Receivers take `foci_preferred[0]` ([`CallMembership.ts` L427-437](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/CallMembership.ts#L427-L437)) |
-| `livekit_alias` | Matrix room ID (Released only) | Dead. The LiveKit room name comes from the JWT (`video.room`), so Element Call `main` stopped sending it. Readers ignore it. |
+| Field               | Value                                                                                        | Notes                                                                                                                                                                                                                                                                                                                     |
+| ------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `application`       | `"m.call"`                                                                                   |                                                                                                                                                                                                                                                                                                                           |
+| `call_id`           | `""`                                                                                         | Read as slot `m.call#ROOM` (the `""`→`ROOM` compatibility hack, [`CallMembership.ts` L219-267](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/CallMembership.ts#L219-L267))                                                                                      |
+| `scope`             | `"m.room"`                                                                                   | Deprecated, still sent                                                                                                                                                                                                                                                                                                    |
+| `device_id`         | the device                                                                                   |                                                                                                                                                                                                                                                                                                                           |
+| `membershipID`      | `"${userId}:${deviceId}"`                                                                    | If absent, receivers use the same default ([L81-96](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/CallMembership.ts#L81-L96))                                                                                                                                   |
+| `expires`           | `membershipEventExpiryMs × n`; 4 h (`14400000`) on join, 8 h on the first refresh, and so on | Relative to `created_ts`, or to the event's `origin_server_ts` if `created_ts` is absent                                                                                                                                                                                                                                  |
+| `created_ts`        | absent on the first join; on refresh, the `origin_server_ts` of the first join               |                                                                                                                                                                                                                                                                                                                           |
+| `m.call.intent`     | `"audio"` or `"video"`                                                                       | Top level, unlike `matrix_2_0`; omitted when undefined                                                                                                                                                                                                                                                                    |
+| `capabilities`      | array                                                                                        | `develop` only, Element Call does not set it                                                                                                                                                                                                                                                                              |
+| `focus_active`      | `{ "type": "livekit", "focus_selection": "multi_sfu" }`                                      | "not consumed by the SDK" ([`session.ts` L45-52](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/membershipData/session.ts#L45-L52)). `oldest_membership` was the pre-multi-SFU value, removed by [#5574](https://github.com/matrix-org/matrix-js-sdk/pull/5574). |
+| `foci_preferred[0]` | the transport the member **publishes** on                                                    | Receivers take `foci_preferred[0]` ([`CallMembership.ts` L427-437](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/CallMembership.ts#L427-L437))                                                                                                                  |
+| `livekit_alias`     | Matrix room ID (Released only)                                                               | Dead. The LiveKit room name comes from the JWT (`video.room`), so Element Call `main` stopped sending it. Readers ignore it.                                                                                                                                                                                              |
 
 Refresh: re-send with `created_ts` pinned and `expires` grown, about every 59 min 55 s
 ([L434-440](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/MembershipManager.ts#L434-L440),
@@ -490,13 +511,13 @@ membership Rocket.Chat published.
 
 ### 4.1 What Element expects, per generation
 
-| Membership form | Transport published | Released and Main (deployed) | In flight (js-sdk `develop` + EC PR #4331) | MSC4195 |
-| --- | --- | --- | --- | --- |
-| compat state event | `livekit_service_url` | `"${sender}:${device_id}"`, plain | same | n/a |
-| compat state event | `url` | `"${sender}:${device_id}"` | `H([sender, membershipID ?? "${sender}:${device_id}"])` | n/a |
-| `matrix_2_0` sticky | `livekit_service_url` | **`H([member.user_id, member.device_id, member.id])`** | `"${sender}:${member.device_id}"`, plain | n/a |
-| `matrix_2_0` sticky | `url` | (not usable: these builds connect only via `livekit_service_url`) | `H([sender, member.id])` | `H([sender, member.id])` |
-| `matrix_2_0` sticky | both | `H([user_id, device_id, member.id])` | either `H([sender, member.id])` or `"${sender}:${device_id}"` (both are candidates) | |
+| Membership form     | Transport published   | Released and Main (deployed)                                      | In flight (js-sdk `develop` + EC PR #4331)                                          | MSC4195                  |
+| ------------------- | --------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------ |
+| compat state event  | `livekit_service_url` | `"${sender}:${device_id}"`, plain                                 | same                                                                                | n/a                      |
+| compat state event  | `url`                 | `"${sender}:${device_id}"`                                        | `H([sender, membershipID ?? "${sender}:${device_id}"])`                             | n/a                      |
+| `matrix_2_0` sticky | `livekit_service_url` | **`H([member.user_id, member.device_id, member.id])`**            | `"${sender}:${member.device_id}"`, plain                                            | n/a                      |
+| `matrix_2_0` sticky | `url`                 | (not usable: these builds connect only via `livekit_service_url`) | `H([sender, member.id])`                                                            | `H([sender, member.id])` |
+| `matrix_2_0` sticky | both                  | `H([user_id, device_id, member.id])`                              | either `H([sender, member.id])` or `"${sender}:${device_id}"` (both are candidates) |                          |
 
 `H(arr) = unpaddedBase64(SHA-256(UTF-8(JSON array)))`, standard alphabet. js-sdk uses `JSON.stringify` and
 lk-jwt-service uses `serde_json::to_vec`; for string arrays both equal Matrix canonical JSON.
@@ -558,17 +579,17 @@ Verified here with Python (`json.dumps(…, separators=(",",":"), ensure_ascii=F
 stripped). The first three match [MSC4195 appendix L851-855](https://github.com/hughns/matrix-spec-proposals/blob/357dcfa8ac73263b85736e79c46d4ad07cb312c7/proposals/4195-matrixrtc-livekit.md#L851-L855).
 The 3-tuple vector matches [lk-jwt-service `helper.rs` L1519-1528](https://github.com/element-hq/lk-jwt-service/blob/33e385153bfb9caa1d9cc86a92bed3ec7c610adf/src/helper.rs#L1519-L1528).
 
-| Purpose | Canonical JSON input | SHA-256 (hex) | Unpadded base64 |
-| --- | --- | --- | --- |
-| Room name (MSC vector) | `["!roomid:example.com","slot1234"]` | `3bce37ed6dfe8e6ccc563a083f7b4dc1b9be5f11d093688aa4e03b6aac37a927` | `O8437W3+jmzMVjoIP3tNwbm+XxHQk2iKpOA7aqw3qSc` |
-| Room name, salted (MSC vector) | `["!roomid:example.com","slot123","random123"]` | `20c78377e2b7308a894c8db4117048adea4a92184e46f7f7abc7f1deb96b8539` | `IMeDd+K3MIqJTI20EXBIrepKkhhORvf3q8fx3rlrhTk` |
-| Identity, 2-tuple (MSC vector) | `["@alice:example.com","memberABC"]` | `337567b0b5eb91bc480c83573bae2ef0f6731720fd6581624142d1d9db21598b` | `M3VnsLXrkbxIDINXO64u8PZzFyD9ZYFiQULR2dshWYs` |
-| Identity, 3-tuple (Released) | `["@alice:example.com","DEVICE123","memberABC"]` | `27e4f8e6d1abbb173e1eb50ea89265c90495df79bbdbc0a67b8fafb7cfd25ab5` | `J+T45tGruxc+HrUOqJJlyQSV33m728Cme4+vt8/SWrU` |
-| Room name, real slot | `["!roomid:example.com","m.call#ROOM"]` | `178a0ea6b28506ae891eacb6a98a6ae94410991ee10afc64410a14addd3e49b2` | `F4oOprKFBq6JHqy2qYpq6UQQmR7hCvxkQQoUrd0+SbI` |
-| Identity, 2-tuple, UUID member | `["@alice:example.com","2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10"]` | `1da46caf9ad8f73e7628831dc6b9cf3847803c8b7a1c85201d3de3337d9c48f5` | `HaRsr5rY9z52KIMdxrnPOEeAPIt6HIUgHT3jM32cSPU` |
-| Identity, 3-tuple, UUID member | `["@alice:example.com","DEVICE123","2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10"]` | `beed9c35f8342662c514c837755a2ff5e8e2949fe45aaff8d33d91b88a4d4d32` | `vu2cNfg0JmLFFMg3dVov9ejilJ/kWq/40z2RuIpNTTI` |
-| Identity, 2-tuple over compat `membershipID` | `["@alice:example.com","@alice:example.com:DEVICE123"]` | `4771ab687d7364b7aac2974038fe1caf62e61fcd1720c0a861c63c5e2f79c332` | `R3GraH1zZLeqwpdAOP4cr2LmH80XIMCoYcY8Xi95wzI` |
-| Identity, compat (not hashed) | | | `@alice:example.com:DEVICE123` |
+| Purpose                                      | Canonical JSON input                                                        | SHA-256 (hex)                                                      | Unpadded base64                               |
+| -------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------- |
+| Room name (MSC vector)                       | `["!roomid:example.com","slot1234"]`                                        | `3bce37ed6dfe8e6ccc563a083f7b4dc1b9be5f11d093688aa4e03b6aac37a927` | `O8437W3+jmzMVjoIP3tNwbm+XxHQk2iKpOA7aqw3qSc` |
+| Room name, salted (MSC vector)               | `["!roomid:example.com","slot123","random123"]`                             | `20c78377e2b7308a894c8db4117048adea4a92184e46f7f7abc7f1deb96b8539` | `IMeDd+K3MIqJTI20EXBIrepKkhhORvf3q8fx3rlrhTk` |
+| Identity, 2-tuple (MSC vector)               | `["@alice:example.com","memberABC"]`                                        | `337567b0b5eb91bc480c83573bae2ef0f6731720fd6581624142d1d9db21598b` | `M3VnsLXrkbxIDINXO64u8PZzFyD9ZYFiQULR2dshWYs` |
+| Identity, 3-tuple (Released)                 | `["@alice:example.com","DEVICE123","memberABC"]`                            | `27e4f8e6d1abbb173e1eb50ea89265c90495df79bbdbc0a67b8fafb7cfd25ab5` | `J+T45tGruxc+HrUOqJJlyQSV33m728Cme4+vt8/SWrU` |
+| Room name, real slot                         | `["!roomid:example.com","m.call#ROOM"]`                                     | `178a0ea6b28506ae891eacb6a98a6ae94410991ee10afc64410a14addd3e49b2` | `F4oOprKFBq6JHqy2qYpq6UQQmR7hCvxkQQoUrd0+SbI` |
+| Identity, 2-tuple, UUID member               | `["@alice:example.com","2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10"]`             | `1da46caf9ad8f73e7628831dc6b9cf3847803c8b7a1c85201d3de3337d9c48f5` | `HaRsr5rY9z52KIMdxrnPOEeAPIt6HIUgHT3jM32cSPU` |
+| Identity, 3-tuple, UUID member               | `["@alice:example.com","DEVICE123","2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10"]` | `beed9c35f8342662c514c837755a2ff5e8e2949fe45aaff8d33d91b88a4d4d32` | `vu2cNfg0JmLFFMg3dVov9ejilJ/kWq/40z2RuIpNTTI` |
+| Identity, 2-tuple over compat `membershipID` | `["@alice:example.com","@alice:example.com:DEVICE123"]`                     | `4771ab687d7364b7aac2974038fe1caf62e61fcd1720c0a861c63c5e2f79c332` | `R3GraH1zZLeqwpdAOP4cr2LmH80XIMCoYcY8Xi95wzI` |
+| Identity, compat (not hashed)                |                                                                             |                                                                    | `@alice:example.com:DEVICE123`                |
 
 ## 5. Token issuance
 
@@ -597,26 +618,26 @@ Response: `{ "jwt": "<token>" }`. There is no `url`: the client already knows it
 
 The body differs across implementations:
 
-| Implementation | Member field |
-| --- | --- |
-| MSC4195, lk-jwt-service `main` (since [#241](https://github.com/element-hq/lk-jwt-service/commit/ccd0c3f7c64e), 2026-09-30) | `"member_id": "<id>"` |
-| lk-jwt-service v0.7.0 (latest release) | `"member": { "id": "<id>", "claimed_device_id": "<dev>" }`; identity is the 3-tuple ([v0.7.0 `requests.rs` L106-117](https://github.com/element-hq/lk-jwt-service/blob/v0.7.0/src/requests.rs#L106-L117), [`helper.rs` L218-222](https://github.com/element-hq/lk-jwt-service/blob/v0.7.0/src/helper.rs#L218-L222)) |
-| js-sdk `develop` `_unstable_getLivekitToken` | `member: { id, claimed_device_id? }` ([`LivekitTransport.ts` L120-147](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/LivekitTransport.ts#L120-L147)); switching to `member_id` in open PR [#5588](https://github.com/matrix-org/matrix-js-sdk/pull/5588) |
-| Element Call | Does not call it yet. PR #4331 will, with `member_id` ([`csApi.ts`](https://github.com/element-hq/element-call/blob/ddfcde4a0df009577f4b51232aac6ab116efee4a/src/livekit/auth/csApi.ts)). |
+| Implementation                                                                                                              | Member field                                                                                                                                                                                                                                                                                                        |
+| --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MSC4195, lk-jwt-service `main` (since [#241](https://github.com/element-hq/lk-jwt-service/commit/ccd0c3f7c64e), 2026-09-30) | `"member_id": "<id>"`                                                                                                                                                                                                                                                                                               |
+| lk-jwt-service v0.7.0 (latest release)                                                                                      | `"member": { "id": "<id>", "claimed_device_id": "<dev>" }`; identity is the 3-tuple ([v0.7.0 `requests.rs` L106-117](https://github.com/element-hq/lk-jwt-service/blob/v0.7.0/src/requests.rs#L106-L117), [`helper.rs` L218-222](https://github.com/element-hq/lk-jwt-service/blob/v0.7.0/src/helper.rs#L218-L222)) |
+| js-sdk `develop` `_unstable_getLivekitToken`                                                                                | `member: { id, claimed_device_id? }` ([`LivekitTransport.ts` L120-147](https://github.com/matrix-org/matrix-js-sdk/blob/2a70f5130c469020e2ff5e64ea2e8a221fd3a448/src/matrixrtc/LivekitTransport.ts#L120-L147)); switching to `member_id` in open PR [#5588](https://github.com/matrix-org/matrix-js-sdk/pull/5588)  |
+| Element Call                                                                                                                | Does not call it yet. PR #4331 will, with `member_id` ([`csApi.ts`](https://github.com/element-hq/element-call/blob/ddfcde4a0df009577f4b51232aac6ab116efee4a/src/livekit/auth/csApi.ts)).                                                                                                                           |
 
 Server rules, in the MSC and in lk-jwt-service `main`
 ([`process_get_token_cs_request` L1015-1116](https://github.com/element-hq/lk-jwt-service/blob/33e385153bfb9caa1d9cc86a92bed3ec7c610adf/src/handler.rs#L1015-L1116)):
 
-| Check | Error |
-| --- | --- |
-| `url`, `room_id`, `slot_id` or `member_id` missing (lk-jwt-service) | 400 `M_BAD_JSON` |
-| Requesting user not joined to `room_id` | 403 `M_FORBIDDEN` |
+| Check                                                                  | Error                 |
+| ---------------------------------------------------------------------- | --------------------- |
+| `url`, `room_id`, `slot_id` or `member_id` missing (lk-jwt-service)    | 400 `M_BAD_JSON`      |
+| Requesting user not joined to `room_id`                                | 403 `M_FORBIDDEN`     |
 | `server_name` is local (or omitted) and `url` is not this server's SFU | 400 `M_INVALID_PARAM` |
-| `server_name` is remote and that server is not joined to the room | 403 `M_FORBIDDEN` |
-| Remote server answered 403 `M_FORBIDDEN` or 400 `M_INVALID_PARAM` | relayed as-is |
-| Any other remote failure | 502 `M_UNKNOWN` |
-| Membership check impossible (lk-jwt-service) | 502 `M_UNKNOWN` |
-| LiveKit room creation or token minting failed (lk-jwt-service) | 500 `M_UNKNOWN` |
+| `server_name` is remote and that server is not joined to the room      | 403 `M_FORBIDDEN`     |
+| Remote server answered 403 `M_FORBIDDEN` or 400 `M_INVALID_PARAM`      | relayed as-is         |
+| Any other remote failure                                               | 502 `M_UNKNOWN`       |
+| Membership check impossible (lk-jwt-service)                           | 502 `M_UNKNOWN`       |
+| LiveKit room creation or token minting failed (lk-jwt-service)         | 500 `M_UNKNOWN`       |
 
 When `server_name` is local, the server derives the room name and identity (2-tuple in `main`), **creates the
 LiveKit room** and mints a token with publish rights. When it is remote, the server relays the request (§5.2).
@@ -649,13 +670,13 @@ lk-jwt-service v0.7.0 sends `member: {…}` instead of `member_id`. Response: `{
 
 Rules ([MSC L296-311](https://github.com/hughns/matrix-spec-proposals/blob/357dcfa8ac73263b85736e79c46d4ad07cb312c7/proposals/4195-matrixrtc-livekit.md#L296-L311); [`process_get_token_ss_request` L1119-1187](https://github.com/element-hq/lk-jwt-service/blob/33e385153bfb9caa1d9cc86a92bed3ec7c610adf/src/handler.rs#L1119-L1187)):
 
-| Check | Error |
-| --- | --- |
-| A required field is missing | 400 `M_BAD_JSON` |
-| `user_id` malformed | 400 `M_INVALID_PARAM` |
-| `user_id`'s server ≠ X-Matrix `origin` | 403 `M_FORBIDDEN` |
-| This server not joined to `room_id` | 403 `M_FORBIDDEN` |
-| `user_id` not joined to `room_id` | 403 `M_FORBIDDEN` |
+| Check                                  | Error                 |
+| -------------------------------------- | --------------------- |
+| A required field is missing            | 400 `M_BAD_JSON`      |
+| `user_id` malformed                    | 400 `M_INVALID_PARAM` |
+| `user_id`'s server ≠ X-Matrix `origin` | 403 `M_FORBIDDEN`     |
+| This server not joined to `room_id`    | 403 `M_FORBIDDEN`     |
+| `user_id` not joined to `room_id`      | 403 `M_FORBIDDEN`     |
 | `url` is not one of this server's SFUs | 400 `M_INVALID_PARAM` |
 
 On success the server creates the LiveKit room and mints a token with `canPublish: false`, identity
@@ -665,17 +686,17 @@ On success the server creates the LiveKit room and mints a token with `canPublis
 
 lk-jwt-service `get_join_token` ([`handler.rs` L50-77](https://github.com/element-hq/lk-jwt-service/blob/33e385153bfb9caa1d9cc86a92bed3ec7c610adf/src/handler.rs#L50-L77)) against the MSC ([L378-426](https://github.com/hughns/matrix-spec-proposals/blob/357dcfa8ac73263b85736e79c46d4ad07cb312c7/proposals/4195-matrixrtc-livekit.md#L378-L426)):
 
-| Claim | MSC4195 | lk-jwt-service |
-| --- | --- | --- |
-| `sub` | participant identity | identity |
-| `nbf` / `exp` | now / short | now / now + 1 h |
-| `video.room` | room name | `H([room_id, slot_id])` |
-| `video.roomJoin` | MUST `true` | `true` |
-| `video.roomCreate` | MUST `false` | `false` |
-| `video.canPublish` | `true` only for local users | `true` for C-S local and for legacy full-access servers; `false` for S-S and restricted users |
-| `video.canSubscribe` | MUST `true` | `true` |
-| `video.canUpdateOwnMetadata` | SHOULD `false` | `true` |
-| `video.hidden` | **MUST `false`**, so nobody lurks undetected | `false` |
+| Claim                        | MSC4195                                      | lk-jwt-service                                                                                |
+| ---------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `sub`                        | participant identity                         | identity                                                                                      |
+| `nbf` / `exp`                | now / short                                  | now / now + 1 h                                                                               |
+| `video.room`                 | room name                                    | `H([room_id, slot_id])`                                                                       |
+| `video.roomJoin`             | MUST `true`                                  | `true`                                                                                        |
+| `video.roomCreate`           | MUST `false`                                 | `false`                                                                                       |
+| `video.canPublish`           | `true` only for local users                  | `true` for C-S local and for legacy full-access servers; `false` for S-S and restricted users |
+| `video.canSubscribe`         | MUST `true`                                  | `true`                                                                                        |
+| `video.canUpdateOwnMetadata` | SHOULD `false`                               | `true`                                                                                        |
+| `video.hidden`               | **MUST `false`**, so nobody lurks undetected | `false`                                                                                       |
 
 The homeserver (or its service) pre-creates the LiveKit room. lk-jwt-service uses `empty_timeout` 300 s,
 `departure_timeout` 20 s and `max_participants` 0 ([`helper.rs` L679-731](https://github.com/element-hq/lk-jwt-service/blob/33e385153bfb9caa1d9cc86a92bed3ec7c610adf/src/helper.rs#L679-L731)).
@@ -686,11 +707,11 @@ The SFU should run with `room.auto_create: false`.
 Element Call takes the base URL from the member's transport `livekit_service_url` and POSTs JSON there, from the
 browser, cross-origin ([EC `openIDSFU.ts` L93-170, L189-320](https://github.com/element-hq/element-call/blob/1f07f949b574ce0da7c07252ca2cc9eb80e13b1b/src/livekit/openIDSFU.ts#L93-L170)):
 
-| Connection | Mode | Endpoints tried |
-| --- | --- | --- |
-| Own SFU (publish) | `compatibility` | `/sfu/get` only |
-| Own SFU (publish) | `matrix_2_0` | `/get_token` only; failure is fatal (`NoMatrix2AuthorizationService`) |
-| Another member's SFU (subscribe) | any | `/get_token` first, then `/sfu/get` on **any** error ([L118-150](https://github.com/element-hq/element-call/blob/1f07f949b574ce0da7c07252ca2cc9eb80e13b1b/src/livekit/openIDSFU.ts#L118-L150)) |
+| Connection                       | Mode            | Endpoints tried                                                                                                                                                                                |
+| -------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Own SFU (publish)                | `compatibility` | `/sfu/get` only                                                                                                                                                                                |
+| Own SFU (publish)                | `matrix_2_0`    | `/get_token` only; failure is fatal (`NoMatrix2AuthorizationService`)                                                                                                                          |
+| Another member's SFU (subscribe) | any             | `/get_token` first, then `/sfu/get` on **any** error ([L118-150](https://github.com/element-hq/element-call/blob/1f07f949b574ce0da7c07252ca2cc9eb80e13b1b/src/livekit/openIDSFU.ts#L118-L150)) |
 
 `POST {livekit_service_url}/sfu/get`:
 
@@ -716,7 +737,12 @@ browser, cross-origin ([EC `openIDSFU.ts` L93-170, L189-320](https://github.com/
 {
   "room_id": "!abc:example.com",
   "slot_id": "m.call#ROOM",
-  "openid_token": { "access_token": "…", "token_type": "Bearer", "matrix_server_name": "example.com", "expires_in": 3600 },
+  "openid_token": {
+    "access_token": "…",
+    "token_type": "Bearer",
+    "matrix_server_name": "example.com",
+    "expires_in": 3600
+  },
   "member": {
     "id": "2f4c3a1e-8d1b-4c39-9b1f-0a7e6c2d5b10",
     "claimed_user_id": "@alice:example.com",
@@ -736,10 +762,10 @@ its own membership identity.
 
 lk-jwt-service behaviour ([`process_legacy_sfu_request` L863-935, `process_sfu_request` L937-1012](https://github.com/element-hq/lk-jwt-service/blob/33e385153bfb9caa1d9cc86a92bed3ec7c610adf/src/handler.rs#L863-L1012); validation [`requests.rs` L309-400](https://github.com/element-hq/lk-jwt-service/blob/33e385153bfb9caa1d9cc86a92bed3ec7c610adf/src/requests.rs#L309-L400)):
 
-| Aspect | `/sfu/get` | `/get_token` |
-| --- | --- | --- |
-| Identity | `"${sub}:${device_id}"` | `H([sub, member.claimed_device_id, member.id])` |
-| Room | `H([room, "m.call#ROOM"])` | `H([room_id, slot_id])` |
+| Aspect     | `/sfu/get`                                                             | `/get_token`                                                 |
+| ---------- | ---------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Identity   | `"${sub}:${device_id}"`                                                | `H([sub, member.claimed_device_id, member.id])`              |
+| Room       | `H([room, "m.call#ROOM"])`                                             | `H([room_id, slot_id])`                                      |
 | Validation | `room`, `openid_token.access_token`, `openid_token.matrix_server_name` | `room_id`, `slot_id`, all three `member.*`, `openid_token.*` |
 
 Common to both endpoints:
@@ -764,7 +790,12 @@ treats a 404 as "no delegation"
   ([spec `openid_token.yaml`](https://github.com/matrix-org/matrix-spec/blob/c6a54df511489a9e7f7880b4d55a36ae67405400/data/api/client-server/definitions/openid_token.yaml)):
 
   ```json
-  { "access_token": "SomeT0kenHere", "token_type": "Bearer", "matrix_server_name": "example.com", "expires_in": 3600 }
+  {
+    "access_token": "SomeT0kenHere",
+    "token_type": "Bearer",
+    "matrix_server_name": "example.com",
+    "expires_in": 3600
+  }
   ```
 
 - Validating, S-S, **unauthenticated** (no X-Matrix):
@@ -804,7 +835,10 @@ plain timeline event otherwise. The mode does not matter
   "slot_id": "m.call#ROOM",
   "m.mentions": { "user_ids": [], "room": true },
   "notification_type": "ring",
-  "m.relates_to": { "rel_type": "m.reference", "event_id": "$own_membership_event_id" },
+  "m.relates_to": {
+    "rel_type": "m.reference",
+    "event_id": "$own_membership_event_id"
+  },
   "sender_ts": 1791374400000,
   "lifetime": 90000,
   "msc4354_sticky_key": "m.call#ROOM",
@@ -849,13 +883,13 @@ in `user_ids`.
 
 **Spec vs reference implementation** ([MSC4075 L24-52, L119-142, L478-512](https://github.com/matrix-org/matrix-spec-proposals/blob/4d0bdea29b47509238ec5c19852487de93d40647/proposals/4075-rtc-notification-event.md#L478-L512)):
 
-| MSC4075 | On the wire |
-| --- | --- |
-| type `m.rtc.invite` | `org.matrix.msc4075.rtc.notification` |
-| required: `slot_id`, `sender_ts`, `lifetime` (≤ 2 min, 90 s recommended), `m.mentions`, `sticky_key` = `slot_id` | the same, with `msc4354_sticky_key` |
-| no `notification_type`, no `m.call.intent`, no relation | all three still sent, and Element Web **requires** the `m.reference` relation |
-| valid only with an open `m.rtc.slot` | not enforced by Element Web |
-| withdraw = same sticky key, empty content | js-sdk treats a content holding only `msc4354_sticky_key` as withdrawn |
+| MSC4075                                                                                                          | On the wire                                                                   |
+| ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| type `m.rtc.invite`                                                                                              | `org.matrix.msc4075.rtc.notification`                                         |
+| required: `slot_id`, `sender_ts`, `lifetime` (≤ 2 min, 90 s recommended), `m.mentions`, `sticky_key` = `slot_id` | the same, with `msc4354_sticky_key`                                           |
+| no `notification_type`, no `m.call.intent`, no relation                                                          | all three still sent, and Element Web **requires** the `m.reference` relation |
+| valid only with an open `m.rtc.slot`                                                                             | not enforced by Element Web                                                   |
+| withdraw = same sticky key, empty content                                                                        | js-sdk treats a content holding only `msc4354_sticky_key` as withdrawn        |
 
 Older form, `org.matrix.msc4075.call.notify` with `{ application, "m.mentions", notify_type: "ring"|"notify", call_id }`:
 the type is still declared in js-sdk as deprecated
@@ -870,7 +904,10 @@ falling back to a plain event without sticky support
 
 ```json
 {
-  "m.relates_to": { "rel_type": "m.reference", "event_id": "$notification_event_id" },
+  "m.relates_to": {
+    "rel_type": "m.reference",
+    "event_id": "$notification_event_id"
+  },
   "msc4354_sticky_key": "$notification_event_id"
 }
 ```
@@ -908,6 +945,7 @@ The original MSC4310 had only `m.relates_to` plus an optional reason
   ([MSC4143 L460-497, L791-800](https://github.com/matrix-org/matrix-spec-proposals/blob/ed8d4dfa9f44eb3bb789018d7c2d76731f09ee2d/proposals/4143-matrix-rtc.md#L791-L800);
   [MSC4195 L586-617, L864-865](https://github.com/hughns/matrix-spec-proposals/blob/357dcfa8ac73263b85736e79c46d4ad07cb312c7/proposals/4195-matrixrtc-livekit.md#L586-L617);
   [EC `matrixKeyProvider.ts`](https://github.com/element-hq/element-call/blob/1f07f949b574ce0da7c07252ca2cc9eb80e13b1b/src/e2ee/matrixKeyProvider.ts)).
+
 - In an encrypted room the `matrix_2_0` sticky membership, the notification and the decline are themselves
   Megolm-encrypted (`m.room.encrypted` with a top-level `msc4354_sticky`). A server without room keys cannot read
   them. Compat state events are never encrypted.
