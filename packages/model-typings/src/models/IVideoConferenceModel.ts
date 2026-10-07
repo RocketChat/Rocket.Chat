@@ -5,6 +5,7 @@ import type {
 	IUser,
 	VideoConference,
 	VideoConferenceLeaveReason,
+	VideoConferenceMemberFederation,
 	VideoConferenceStatus,
 	IVoIPVideoConference,
 } from '@rocket.chat/core-typings';
@@ -67,6 +68,9 @@ export interface IVideoConferenceModel extends IBaseModel<VideoConference> {
 	setUserDeclinedById(callId: string, uid: IUser['_id'], declinedAt?: Date): Promise<void>;
 	setUserLeftById(callId: string, uid: IUser['_id'], leftAt?: Date, reason?: VideoConferenceLeaveReason): Promise<void>;
 	setUsersRingingById(callId: string, uids: IUser['_id'][], ringingAt?: Date): Promise<void>;
+
+	/** Records where a member of a federated conference publishes. */
+	setMemberFederationById(callId: string, uid: IUser['_id'], federation: VideoConferenceMemberFederation): Promise<UpdateResult>;
 
 	/**
 	 * Renews one member's presence lease, and with it any departure that was inferred rather than reported.

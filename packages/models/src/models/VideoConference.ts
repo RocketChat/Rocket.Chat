@@ -7,6 +7,7 @@ import type {
 	RocketChatRecordDeleted,
 	IVoIPVideoConference,
 	VideoConferenceLeaveReason,
+	VideoConferenceMemberFederation,
 } from '@rocket.chat/core-typings';
 import { VideoConferenceStatus } from '@rocket.chat/core-typings';
 import type { FindPaginated, InsertionModel, IVideoConferenceModel } from '@rocket.chat/model-typings';
@@ -325,6 +326,10 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 			{ $set: { 'users.$[user].ringingAt': ringingAt } },
 			{ arrayFilters: [{ 'user._id': { $in: uids } }] },
 		);
+	}
+
+	public setMemberFederationById(callId: string, uid: IUser['_id'], federation: VideoConferenceMemberFederation): Promise<UpdateResult> {
+		return this.updateOne({ '_id': callId, 'users._id': uid }, { $set: { 'users.$.federation': federation } });
 	}
 
 	/** `reason` is written only when there is something to say: an absent one reads as reported. */

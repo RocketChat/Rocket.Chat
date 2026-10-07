@@ -229,3 +229,14 @@ describe('VideoConferenceRaw.setUserDeclinedById', () => {
 		expect(Object.keys(updateOne.mock.calls[0][1].$set)).not.toContain('users.$[user].joined');
 	});
 });
+
+describe('VideoConferenceRaw.setMemberFederationById', () => {
+	it('should set the federation of the matching member only', async () => {
+		const { model, updateOne } = setupModel();
+		const federation = { serverName: 'rc.example.com', transport: 'https://rc.example.com/jwt', livekitIdentity: 'id', local: true };
+
+		await model.setMemberFederationById('call-1', 'user-1', federation);
+
+		expect(updateOne).toHaveBeenCalledWith({ '_id': 'call-1', 'users._id': 'user-1' }, { $set: { 'users.$.federation': federation } });
+	});
+});
