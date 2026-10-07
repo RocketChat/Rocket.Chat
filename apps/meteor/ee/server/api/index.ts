@@ -14,3 +14,4 @@ import './contacts';
 import './exchange';
 import './mcp';
 import './videoConferenceCallConfig';
+import './videoConferenceFederatedToken';
