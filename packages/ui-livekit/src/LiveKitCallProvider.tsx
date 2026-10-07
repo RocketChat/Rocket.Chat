@@ -22,13 +22,16 @@ import {
 } from '@rocket.chat/ui-conference/window';
 import { useToastMessageDispatch, useUser, useUserAvatarPath } from '@rocket.chat/ui-contexts';
 import { DeviceSelectionProvider } from '@rocket.chat/ui-media';
-import type { RemoteParticipant } from 'livekit-client';
+import type { Participant, RemoteParticipant } from 'livekit-client';
 import { ConnectionState, Room, RoomEvent, Track } from 'livekit-client';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useBackgroundEffect } from './backgroundEffects/useBackgroundEffect.js';
-import { connectionStateFor, isAgentParticipant, otherPeople, toRemoteParticipantInfo } from './callParticipants.js';
+import type { CallConnection, CallSFU } from './callConnections.js';
+import { OWN_SFU } from './callConnections.js';
+import type { CallPerson } from './callParticipants.js';
+import { connectionStateFor, isAgentParticipant, otherPeople, toPersonInfo } from './callParticipants.js';
 import { startScreenShare, stopScreenShare } from './screenShare.js';
 import { useArrivalHoldBack } from './useArrivalHoldBack.js';
 import { useCallDataChannel } from './useCallDataChannel.js';
@@ -53,6 +56,9 @@ export type LiveKitCallProviderProps = {
 	rnnoiseBaseUrl: string;
 	children: ReactNode;
 };
+
+/** Names the reader in the call: their user id, or their identity on the SFU until the user is known. */
+const selfIdOf = (user: ReturnType<typeof useUser>, localParticipant: Pick<Participant, 'identity'>) => user?._id || localParticipant.identity;
 
 /** New arrivals are announced only while each face in the call still matters. */
 const JOIN_CHIME_MAX_PARTICIPANTS = 6;
@@ -152,19 +158,24 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 	const remoteAudioTracks = useTracks([Track.Source.Microphone], { room, onlySubscribed: true });
 	const screenAudioTracks = useTracks([Track.Source.ScreenShareAudio], { room });
 
-	// A participant's identity is their user id, which is what names their avatar.
 	const getUserAvatarPath = useUserAvatarPath();
+
+	// A participant's identity is their user id, which is what names their avatar.
+	const personOf = useCallback(
+		(_sfu: CallSFU, participant: Pick<Participant, 'identity' | 'name'>): CallPerson => ({
+			id: participant.identity,
+			displayName: participant.name || participant.identity,
+			avatarUrl: getUserAvatarPath({ userId: participant.identity }),
+		}),
+		[getUserAvatarPath],
+	);
 
 	const remoteParticipants = useMemo(
 		(): RemoteParticipantInfo[] =>
 			remotes.map((p) =>
-				toRemoteParticipantInfo(
-					p,
-					{ camera: remoteCameraTracks, screen: remoteScreenTracks, microphone: remoteAudioTracks },
-					getUserAvatarPath({ userId: p.identity }),
-				),
+				toPersonInfo(p, { camera: remoteCameraTracks, screen: remoteScreenTracks, microphone: remoteAudioTracks }, personOf(OWN_SFU, p)),
 			),
-		[remotes, remoteCameraTracks, remoteScreenTracks, remoteAudioTracks, getUserAvatarPath],
+		[remotes, remoteCameraTracks, remoteScreenTracks, remoteAudioTracks, personOf],
 	);
 
 	const localScreenPub = localParticipant.getTrackPublication(Track.Source.ScreenShare);
@@ -203,9 +214,20 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 		};
 	}, [room]);
 
+	const user = useUser();
+	const selfId = selfIdOf(user, localParticipant);
+
+	const connections = useMemo((): CallConnection[] => [{ sfu: OWN_SFU, room }], [room]);
+	const targetOf = useCallback((personId: string) => personId, []);
+
 	const { raisedHands, localHandRaised, activeReactions, toggleHand, sendReaction, muteParticipant } = useCallDataChannel(
-		room,
 		localParticipant,
+		{
+			selfId,
+			connections,
+			personOf,
+			targetOf,
+		},
 	);
 
 	const deviceSelection = useCallDeviceSwitching(room, arrival);
@@ -225,12 +247,11 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 
 	const speakingWhileMuted = useSpeakingWhileMuted(connected && !micEnabled, playMutedReminder, deviceSelection.selectedIds.audioinput);
 
-	const user = useUser();
 	const selfDisplayName = useUserDisplayName({ name: user?.name, username: user?.username });
 
 	const self = useMemo(
 		(): CallSelf => ({
-			id: user?._id || localParticipant.identity,
+			id: selfId,
 			displayName: selfDisplayName || '',
 			avatarUrl: getUserAvatarPath({ userId: user?._id || '' }),
 			muted: !micEnabled,
@@ -246,8 +267,8 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 			microphoneStream,
 		}),
 		[
+			selfId,
 			user?._id,
-			localParticipant.identity,
 			selfDisplayName,
 			getUserAvatarPath,
 			micEnabled,
