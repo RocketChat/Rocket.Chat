@@ -1,6 +1,6 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
-import { mockModel } from '@rocket.chat/models/testing';
+import { fakeCursor, mockModel } from '@rocket.chat/models/testing';
 import { hiddenIds, isHiddenFor } from '@rocket.chat/streamer';
 import { expect } from 'chai';
 import EJSON from 'ejson';
@@ -16,7 +16,6 @@ const findWithStatusVisibilityConfig = sandbox.stub();
 const findPresenceDisabledByAdmin = sandbox.stub();
 const findUsersNotOffline = sandbox.stub();
 
-const cursor = (users: object[]) => ({ toArray: async () => users });
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 const blocking = (id: string, blocked: string[]) => ({ _id: id, settings: { preferences: { statusVisibilityDenied: blocked } } });
 const hiddenFrom = async (service: InstanceType<typeof StatusVisibilityService>, viewer: string | null) => {
@@ -59,16 +58,16 @@ describe('status visibility service', () => {
 		settingValues.Accounts_StatusVisibility_Admin_Enabled = true;
 		settingValues.Accounts_UserStatus_Enabled = true;
 		broadcast.resolves(undefined);
-		findPresenceUsersByIds.returns(cursor([]));
-		findWithStatusVisibilityConfig.returns(cursor([]));
-		findPresenceDisabledByAdmin.returns(cursor([]));
-		findUsersNotOffline.returns(cursor([]));
+		findPresenceUsersByIds.returns(fakeCursor([]));
+		findWithStatusVisibilityConfig.returns(fakeCursor([]));
+		findPresenceDisabledByAdmin.returns(fakeCursor([]));
+		findUsersNotOffline.returns(fakeCursor([]));
 		service = new StatusVisibilityService();
 		await service.refresh();
 	});
 
 	it('hides a target from the viewers they blocked, and only from them', async () => {
-		findWithStatusVisibilityConfig.returns(cursor([blocking('ana', ['bruno'])]));
+		findWithStatusVisibilityConfig.returns(fakeCursor([blocking('ana', ['bruno'])]));
 		await service.refresh();
 
 		expect(await hiddenFrom(service, 'bruno')).to.deep.equal(['ana']);
@@ -76,7 +75,7 @@ describe('status visibility service', () => {
 	});
 
 	it('never hides a target from themselves nor from an anonymous viewer', async () => {
-		findWithStatusVisibilityConfig.returns(cursor([blocking('ana', ['ana', 'bruno'])]));
+		findWithStatusVisibilityConfig.returns(fakeCursor([blocking('ana', ['ana', 'bruno'])]));
 		await service.refresh();
 
 		expect(await hiddenFrom(service, 'ana')).to.deep.equal([]);
@@ -84,12 +83,12 @@ describe('status visibility service', () => {
 	});
 
 	it('drops an entry when a targeted refresh finds the block list gone', async () => {
-		findWithStatusVisibilityConfig.returns(cursor([blocking('ana', ['bruno'])]));
+		findWithStatusVisibilityConfig.returns(fakeCursor([blocking('ana', ['bruno'])]));
 		await service.refresh(['ana']);
 		expect(await hiddenFrom(service, 'bruno')).to.deep.equal(['ana']);
 
-		findWithStatusVisibilityConfig.returns(cursor([]));
-		findPresenceUsersByIds.returns(cursor([{ _id: 'ana' }]));
+		findWithStatusVisibilityConfig.returns(fakeCursor([]));
+		findPresenceUsersByIds.returns(fakeCursor([{ _id: 'ana' }]));
 		const affected = await service.refresh(['ana']);
 
 		expect(await hiddenFrom(service, 'bruno')).to.deep.equal([]);
@@ -97,7 +96,7 @@ describe('status visibility service', () => {
 	});
 
 	it('lists users with an active block list as restricted, only while the feature is on', async () => {
-		findWithStatusVisibilityConfig.returns(cursor([blocking('ana', ['bruno'])]));
+		findWithStatusVisibilityConfig.returns(fakeCursor([blocking('ana', ['bruno'])]));
 		await service.refresh();
 
 		expect(await service.getRestrictedUsers()).to.deep.equal(['ana']);
@@ -109,10 +108,10 @@ describe('status visibility service', () => {
 	});
 
 	it('reports the viewers on both sides of a block list change', async () => {
-		findWithStatusVisibilityConfig.returns(cursor([blocking('ana', ['bruno'])]));
+		findWithStatusVisibilityConfig.returns(fakeCursor([blocking('ana', ['bruno'])]));
 		await service.refresh();
 
-		findWithStatusVisibilityConfig.returns(cursor([blocking('ana', ['carla'])]));
+		findWithStatusVisibilityConfig.returns(fakeCursor([blocking('ana', ['carla'])]));
 		await service.invalidate(['ana']);
 
 		const [, payload] = broadcast.args.at(-1) as [string, { viewers?: string[] }];
@@ -129,11 +128,11 @@ describe('status visibility service', () => {
 	});
 
 	it('clears everything when the setting is off and reports who became visible', async () => {
-		findWithStatusVisibilityConfig.returns(cursor([blocking('ana', ['bruno'])]));
+		findWithStatusVisibilityConfig.returns(fakeCursor([blocking('ana', ['bruno'])]));
 		await service.refresh();
 
 		settingValues.Accounts_StatusVisibility_Enabled = false;
-		findPresenceUsersByIds.returns(cursor([{ _id: 'ana' }]));
+		findPresenceUsersByIds.returns(fakeCursor([{ _id: 'ana' }]));
 		const affected = await service.refresh();
 
 		expect(affected.map(({ _id }) => _id)).to.deep.equal(['ana']);
@@ -141,11 +140,11 @@ describe('status visibility service', () => {
 	});
 
 	it('reports every user whose visibility may have changed, configured before or after', async () => {
-		findWithStatusVisibilityConfig.returns(cursor([blocking('ana', ['bruno'])]));
+		findWithStatusVisibilityConfig.returns(fakeCursor([blocking('ana', ['bruno'])]));
 		await service.refresh();
 
-		findWithStatusVisibilityConfig.returns(cursor([blocking('carla', ['bruno'])]));
-		findPresenceUsersByIds.returns(cursor([{ _id: 'ana' }]));
+		findWithStatusVisibilityConfig.returns(fakeCursor([blocking('carla', ['bruno'])]));
+		findPresenceUsersByIds.returns(fakeCursor([{ _id: 'ana' }]));
 		const affected = await service.refresh();
 
 		expect(affected.map(({ _id }) => _id).sort()).to.deep.equal(['ana', 'carla']);
@@ -174,7 +173,7 @@ describe('status visibility service', () => {
 	});
 
 	it('lists who hid their status from a given viewer', async () => {
-		findWithStatusVisibilityConfig.returns(cursor([blocking('ana', ['bruno']), blocking('carla', ['bruno', 'diego'])]));
+		findWithStatusVisibilityConfig.returns(fakeCursor([blocking('ana', ['bruno']), blocking('carla', ['bruno', 'diego'])]));
 		await service.refresh();
 
 		expect(await hiddenFrom(service, 'bruno')).to.deep.equal(['ana', 'carla']);
@@ -183,7 +182,7 @@ describe('status visibility service', () => {
 	});
 
 	it('hides an admin-disabled user from every viewer, including one they never blocked', async () => {
-		findPresenceDisabledByAdmin.returns(cursor([{ _id: 'ana' }]));
+		findPresenceDisabledByAdmin.returns(fakeCursor([{ _id: 'ana' }]));
 		await service.refresh();
 
 		expect(await hiddenFrom(service, 'bruno')).to.deep.equal(['ana']);
@@ -194,30 +193,30 @@ describe('status visibility service', () => {
 
 	it('keeps the admin axis live while the per-user setting is off', async () => {
 		settingValues.Accounts_StatusVisibility_Enabled = false;
-		findPresenceDisabledByAdmin.returns(cursor([{ _id: 'ana' }]));
+		findPresenceDisabledByAdmin.returns(fakeCursor([{ _id: 'ana' }]));
 		await service.refresh();
 
 		expect(await hiddenFrom(service, 'bruno')).to.deep.equal(['ana']);
 	});
 
 	it('hides an admin-disabled user from an anonymous viewer too', async () => {
-		findPresenceDisabledByAdmin.returns(cursor([{ _id: 'ana' }]));
+		findPresenceDisabledByAdmin.returns(fakeCursor([{ _id: 'ana' }]));
 		await service.refresh();
 
 		expect(await hiddenFrom(service, null)).to.deep.equal(['ana']);
 	});
 
 	it('unions both axes without repeating a target hidden by each', async () => {
-		findWithStatusVisibilityConfig.returns(cursor([blocking('ana', ['bruno']), blocking('carla', ['bruno'])]));
-		findPresenceDisabledByAdmin.returns(cursor([{ _id: 'ana' }, { _id: 'diego' }]));
+		findWithStatusVisibilityConfig.returns(fakeCursor([blocking('ana', ['bruno']), blocking('carla', ['bruno'])]));
+		findPresenceDisabledByAdmin.returns(fakeCursor([{ _id: 'ana' }, { _id: 'diego' }]));
 		await service.refresh();
 
 		expect(await hiddenFrom(service, 'bruno')).to.deep.equal(['ana', 'carla', 'diego']);
 	});
 
 	it('returns a scope that survives the broker transport to a remote streamer', async () => {
-		findWithStatusVisibilityConfig.returns(cursor([blocking('carla', ['bruno'])]));
-		findPresenceDisabledByAdmin.returns(cursor([{ _id: 'ana' }]));
+		findWithStatusVisibilityConfig.returns(fakeCursor([blocking('carla', ['bruno'])]));
+		findPresenceDisabledByAdmin.returns(fakeCursor([{ _id: 'ana' }]));
 		await service.refresh();
 
 		for (const viewer of ['bruno', 'dora']) {
@@ -228,14 +227,14 @@ describe('status visibility service', () => {
 	});
 
 	it('flags an admin-disabled user as restricted for the sync broadcast gate', async () => {
-		findPresenceDisabledByAdmin.returns(cursor([{ _id: 'ana' }]));
+		findPresenceDisabledByAdmin.returns(fakeCursor([{ _id: 'ana' }]));
 		await service.refresh();
 
 		expect((await service.getRestrictedUsers()).sort()).to.deep.equal(['ana']);
 	});
 
 	it('returns a user the admin just disabled among the affected users, so the listener can correct clients', async () => {
-		findPresenceDisabledByAdmin.returns(cursor([{ _id: 'ana' }]));
+		findPresenceDisabledByAdmin.returns(fakeCursor([{ _id: 'ana' }]));
 
 		const affected = await service.refresh(['ana']);
 
@@ -243,7 +242,7 @@ describe('status visibility service', () => {
 	});
 
 	it('still reports an admin-disabled target on a repeated refresh, since the listener refreshes again', async () => {
-		findPresenceDisabledByAdmin.returns(cursor([{ _id: 'ana' }]));
+		findPresenceDisabledByAdmin.returns(fakeCursor([{ _id: 'ana' }]));
 		await service.refresh(['ana']);
 
 		const affected = await service.refresh(['ana']);
@@ -252,9 +251,9 @@ describe('status visibility service', () => {
 	});
 
 	it('does not report a target twice when it is both newly disabled and configured', async () => {
-		findPresenceDisabledByAdmin.returns(cursor([{ _id: 'ana' }]));
-		findWithStatusVisibilityConfig.returns(cursor([blocking('ana', ['bruno'])]));
-		findPresenceUsersByIds.returns(cursor([{ _id: 'ana' }]));
+		findPresenceDisabledByAdmin.returns(fakeCursor([{ _id: 'ana' }]));
+		findWithStatusVisibilityConfig.returns(fakeCursor([blocking('ana', ['bruno'])]));
+		findPresenceUsersByIds.returns(fakeCursor([{ _id: 'ana' }]));
 
 		const affected = await service.refresh(['ana']);
 
@@ -262,11 +261,11 @@ describe('status visibility service', () => {
 	});
 
 	it('rebroadcasts a user the admin re-enabled, so they do not stay stuck offline', async () => {
-		findPresenceDisabledByAdmin.returns(cursor([{ _id: 'ana' }]));
+		findPresenceDisabledByAdmin.returns(fakeCursor([{ _id: 'ana' }]));
 		await service.refresh();
 
-		findPresenceDisabledByAdmin.returns(cursor([]));
-		findPresenceUsersByIds.returns(cursor([{ _id: 'ana' }]));
+		findPresenceDisabledByAdmin.returns(fakeCursor([]));
+		findPresenceUsersByIds.returns(fakeCursor([{ _id: 'ana' }]));
 		const affected = await service.refresh(['ana']);
 
 		expect(await hiddenFrom(service, 'bruno')).to.deep.equal([]);
@@ -274,10 +273,10 @@ describe('status visibility service', () => {
 	});
 
 	it('scopes a targeted refresh of the admin axis to the given targets', async () => {
-		findPresenceDisabledByAdmin.returns(cursor([{ _id: 'ana' }, { _id: 'diego' }]));
+		findPresenceDisabledByAdmin.returns(fakeCursor([{ _id: 'ana' }, { _id: 'diego' }]));
 		await service.refresh();
 
-		findPresenceDisabledByAdmin.returns(cursor([]));
+		findPresenceDisabledByAdmin.returns(fakeCursor([]));
 		await service.refresh(['ana']);
 
 		expect(await hiddenFrom(service, 'bruno')).to.deep.equal(['diego']);
@@ -286,7 +285,7 @@ describe('status visibility service', () => {
 
 	it('hides everyone when presence is disabled workspace-wide', async () => {
 		settingValues.Accounts_UserStatus_Enabled = false;
-		findUsersNotOffline.returns(cursor([{ _id: 'ana' }, { _id: 'bruno' }]));
+		findUsersNotOffline.returns(fakeCursor([{ _id: 'ana' }, { _id: 'bruno' }]));
 
 		const affected = await service.refresh();
 
@@ -298,7 +297,7 @@ describe('status visibility service', () => {
 
 	it('reports everyone again on a repeated refresh while the workspace policy is on', async () => {
 		settingValues.Accounts_UserStatus_Enabled = false;
-		findUsersNotOffline.returns(cursor([{ _id: 'ana' }]));
+		findUsersNotOffline.returns(fakeCursor([{ _id: 'ana' }]));
 		await service.refresh();
 
 		const affected = await service.refresh();
@@ -308,7 +307,7 @@ describe('status visibility service', () => {
 
 	it('skips both per-user queries while the workspace policy is on', async () => {
 		settingValues.Accounts_UserStatus_Enabled = false;
-		findUsersNotOffline.returns(cursor([]));
+		findUsersNotOffline.returns(fakeCursor([]));
 		findWithStatusVisibilityConfig.resetHistory();
 		findPresenceDisabledByAdmin.resetHistory();
 
@@ -320,7 +319,7 @@ describe('status visibility service', () => {
 
 	it('gives everyone their real presence back when the workspace policy is turned off', async () => {
 		settingValues.Accounts_UserStatus_Enabled = false;
-		findUsersNotOffline.returns(cursor([{ _id: 'ana' }, { _id: 'bruno' }]));
+		findUsersNotOffline.returns(fakeCursor([{ _id: 'ana' }, { _id: 'bruno' }]));
 		await service.refresh();
 
 		settingValues.Accounts_UserStatus_Enabled = true;
@@ -332,7 +331,7 @@ describe('status visibility service', () => {
 
 	it('does not apply an unscoped invalidation locally, so the listener pass still sees the transition', async () => {
 		settingValues.Accounts_UserStatus_Enabled = false;
-		findUsersNotOffline.returns(cursor([{ _id: 'ana' }]));
+		findUsersNotOffline.returns(fakeCursor([{ _id: 'ana' }]));
 		await service.refresh();
 
 		settingValues.Accounts_UserStatus_Enabled = true;
@@ -356,12 +355,12 @@ describe('status visibility service', () => {
 		});
 
 		beforeEach(async () => {
-			findWithStatusVisibilityConfig.returns(cursor([target([])]));
+			findWithStatusVisibilityConfig.returns(fakeCursor([target([])]));
 			await service.refresh();
 		});
 
 		it('should union the admin list with the user list', async () => {
-			findWithStatusVisibilityConfig.returns(cursor([target(['chosen'])]));
+			findWithStatusVisibilityConfig.returns(fakeCursor([target(['chosen'])]));
 
 			await service.refresh();
 
@@ -372,7 +371,7 @@ describe('status visibility service', () => {
 
 		it('should keep the admin list when Accounts_StatusVisibility_Enabled is off', async () => {
 			settingValues.Accounts_StatusVisibility_Enabled = false;
-			findWithStatusVisibilityConfig.returns(cursor([target(['chosen'])]));
+			findWithStatusVisibilityConfig.returns(fakeCursor([target(['chosen'])]));
 
 			await service.refresh();
 
@@ -403,8 +402,8 @@ describe('status visibility service', () => {
 		});
 
 		it('hides nobody, whatever rules the users and the admin had stored', async () => {
-			findWithStatusVisibilityConfig.returns(cursor([blocking('ana', ['bruno'])]));
-			findPresenceDisabledByAdmin.returns(cursor([{ _id: 'target' }]));
+			findWithStatusVisibilityConfig.returns(fakeCursor([blocking('ana', ['bruno'])]));
+			findPresenceDisabledByAdmin.returns(fakeCursor([{ _id: 'target' }]));
 
 			await service.refresh();
 
@@ -426,18 +425,18 @@ describe('status visibility service', () => {
 			await service.refresh();
 
 			settingValues.Accounts_UserStatus_Enabled = true;
-			findUsersNotOffline.returns(cursor([{ _id: 'ana' }]));
+			findUsersNotOffline.returns(fakeCursor([{ _id: 'ana' }]));
 
 			expect(await service.refresh()).to.deep.equal([{ _id: 'ana' }]);
 		});
 
 		it('reports the users it stops hiding so their real presence is broadcast again', async () => {
 			settingValues.Accounts_StatusVisibility_Admin_Enabled = true;
-			findPresenceDisabledByAdmin.returns(cursor([{ _id: 'target' }]));
+			findPresenceDisabledByAdmin.returns(fakeCursor([{ _id: 'target' }]));
 			await service.refresh();
 
 			settingValues.Accounts_StatusVisibility_Admin_Enabled = false;
-			findPresenceUsersByIds.returns(cursor([{ _id: 'target' }]));
+			findPresenceUsersByIds.returns(fakeCursor([{ _id: 'target' }]));
 
 			expect(await service.refresh()).to.deep.equal([{ _id: 'target' }]);
 			sinon.assert.calledWithExactly(findPresenceUsersByIds, ['target'], sinon.match.defined);

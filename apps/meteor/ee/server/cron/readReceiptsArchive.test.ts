@@ -1,6 +1,6 @@
 import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
-import { mockModel } from '@rocket.chat/models/testing';
+import { fakeCursor, mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
@@ -73,7 +73,7 @@ describe('Read Receipts Archive', () => {
 	it('should use default retention days and batch size when settings are not available', async () => {
 		settings.get.returns(undefined);
 
-		const limitMock = sinon.stub().returns({ toArray: sinon.stub<unknown[], Promise<unknown>>().resolves([]) });
+		const limitMock = sinon.stub().returns(fakeCursor([]));
 		readReceiptsModel.findOlderThan.returns({ limit: limitMock });
 
 		await archiveOldReadReceipts();
@@ -92,7 +92,7 @@ describe('Read Receipts Archive', () => {
 			return undefined;
 		});
 
-		const limitMock = sinon.stub().returns({ toArray: sinon.stub<unknown[], Promise<unknown>>().resolves([]) });
+		const limitMock = sinon.stub().returns(fakeCursor([]));
 		readReceiptsModel.findOlderThan.returns({ limit: limitMock });
 
 		await archiveOldReadReceipts();
@@ -107,7 +107,7 @@ describe('Read Receipts Archive', () => {
 	it('should not process when no old receipts found', async () => {
 		settings.get.returns(30);
 
-		const limitMock = sinon.stub().returns({ toArray: sinon.stub<unknown[], Promise<unknown>>().resolves([]) });
+		const limitMock = sinon.stub().returns(fakeCursor([]));
 		readReceiptsModel.findOlderThan.returns({ limit: limitMock });
 
 		await archiveOldReadReceipts();
@@ -126,7 +126,7 @@ describe('Read Receipts Archive', () => {
 			{ _id: '3', messageId: 'msg1', userId: 'user3', ts: new Date('2020-01-03') },
 		];
 
-		const limitMock = sinon.stub().returns({ toArray: sinon.stub<unknown[], Promise<unknown>>().resolves(oldReceipts) });
+		const limitMock = sinon.stub().returns(fakeCursor(oldReceipts));
 		readReceiptsModel.findOlderThan.returns({ limit: limitMock });
 		readReceiptsArchiveModel.insertMany.resolves({ insertedCount: 3 });
 		messagesModel.setReceiptsArchivedById.resolves({ modifiedCount: 2 });
@@ -189,7 +189,7 @@ describe('Read Receipts Archive', () => {
 
 		const oldReceipts = [{ _id: '1', messageId: 'msg1', userId: 'user1', ts: new Date('2020-01-01') }];
 
-		const limitMock = sinon.stub().returns({ toArray: sinon.stub<unknown[], Promise<unknown>>().resolves(oldReceipts) });
+		const limitMock = sinon.stub().returns(fakeCursor(oldReceipts));
 		readReceiptsModel.findOlderThan.returns({ limit: limitMock });
 
 		// Simulate duplicate key error
@@ -213,7 +213,7 @@ describe('Read Receipts Archive', () => {
 
 		const oldReceipts = [{ _id: '1', messageId: 'msg1', userId: 'user1', ts: new Date('2020-01-01') }];
 
-		const limitMock = sinon.stub().returns({ toArray: sinon.stub<unknown[], Promise<unknown>>().resolves(oldReceipts) });
+		const limitMock = sinon.stub().returns(fakeCursor(oldReceipts));
 		readReceiptsModel.findOlderThan.returns({ limit: limitMock });
 
 		// Simulate other error
