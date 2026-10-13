@@ -6,7 +6,7 @@ import { buffer } from 'node:stream/consumers';
 import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IMessage, IUpload, IUser } from '@rocket.chat/core-typings';
-import { mockModel } from '@rocket.chat/models/testing';
+import { fakeCursor, mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sharp from 'sharp';
 import sinon from 'sinon';
@@ -35,10 +35,6 @@ const uploadsStore = {
 	_store: { getReadStream: sinon.stub() },
 };
 const avatarsStore = { deleteByName: sinon.stub() };
-
-const cursorOf = (ids: string[]) => ({
-	map: (fn: (doc: { _id: string }) => string) => ({ toArray: async () => ids.map((_id) => fn({ _id })) }),
-});
 
 const user = { _id: 'u1', username: 'jane' } as IUser;
 const uploadedAt = new Date('2026-09-01T10:00:00.000Z');
@@ -99,7 +95,7 @@ describe('UploadService', () => {
 			avatarsStore.deleteByName,
 		].forEach((stub) => stub.reset());
 		FileUpload.getStore.callsFake((name) => ({ Uploads: uploadsStore, Avatars: avatarsStore })[name] as any);
-		uploadsModel.findAllByOriginalFileId.returns(cursorOf([]) as any);
+		uploadsModel.findAllByOriginalFileId.returns(fakeCursor([]));
 		uploadsStore.deleteById.resolves(undefined);
 		service = new UploadService();
 	});
@@ -162,7 +158,7 @@ describe('UploadService', () => {
 
 	describe('deleteFile', () => {
 		it('deletes the original file before its derivatives and returns every id removed', async () => {
-			uploadsModel.findAllByOriginalFileId.returns(cursorOf(['thumb1', 'thumb2']) as any);
+			uploadsModel.findAllByOriginalFileId.returns(fakeCursor([{ _id: 'thumb1' }, { _id: 'thumb2' }]));
 
 			await expect(service.deleteFile(user, 'f1', null)).to.eventually.deep.equal({ deletedFiles: ['f1', 'thumb1', 'thumb2'] });
 
@@ -171,7 +167,7 @@ describe('UploadService', () => {
 		});
 
 		it('updates the message before any file is deleted', async () => {
-			uploadsModel.findAllByOriginalFileId.returns(cursorOf(['thumb1']) as any);
+			uploadsModel.findAllByOriginalFileId.returns(fakeCursor([{ _id: 'thumb1' }]));
 			const msg = { _id: 'm1', rid: 'r1', files: [{ _id: 'f1', name: 'a' }] } as IMessage;
 
 			await service.deleteFile(user, 'f1', msg);
@@ -182,7 +178,7 @@ describe('UploadService', () => {
 		});
 
 		it('logs a derivative that could not be deleted and removes the remaining ones', async () => {
-			uploadsModel.findAllByOriginalFileId.returns(cursorOf(['thumb1', 'thumb2']) as any);
+			uploadsModel.findAllByOriginalFileId.returns(fakeCursor([{ _id: 'thumb1' }, { _id: 'thumb2' }]));
 			const err = new Error('storage is down');
 			uploadsStore.deleteById.onCall(1).rejects(err);
 
@@ -193,7 +189,7 @@ describe('UploadService', () => {
 		});
 
 		it('propagates a failure to delete the original file and leaves its derivatives alone', async () => {
-			uploadsModel.findAllByOriginalFileId.returns(cursorOf(['thumb1']) as any);
+			uploadsModel.findAllByOriginalFileId.returns(fakeCursor([{ _id: 'thumb1' }]));
 			const err = new Error('storage is down');
 			uploadsStore.deleteById.onFirstCall().rejects(err);
 
@@ -207,7 +203,7 @@ describe('UploadService', () => {
 		const removedMarker = { type: 'removed-file', color: '#FD745E', text: '_File_removed_' };
 
 		it('drops the removed files and replaces only their attachments', async () => {
-			uploadsModel.findAllByOriginalFileId.returns(cursorOf(['thumb1']) as any);
+			uploadsModel.findAllByOriginalFileId.returns(fakeCursor([{ _id: 'thumb1' }]));
 			const msg = {
 				_id: 'm1',
 				rid: 'r1',
