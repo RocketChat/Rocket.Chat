@@ -39,6 +39,7 @@ import { useCallDataChannel } from './useCallDataChannel.js';
 import { useCallDeviceSwitching } from './useCallDeviceSwitching.js';
 import { useCallDiagnostics } from './useCallDiagnostics.js';
 import { useCameraToggle } from './useCameraToggle.js';
+import type { FederatedSignals } from './useFederatedSignals.js';
 import { useLiveKitTransport } from './useLiveKitTransport.js';
 import { useNoiseSuppression } from './useNoiseSuppression.js';
 import { useRemoteSFUParticipants } from './useRemoteSFUParticipants.js';
@@ -60,6 +61,8 @@ export type LiveKitCallProviderProps = {
 	roster?: CallRoster;
 	/** The other homeservers' SFUs a federated call watches, where the members they host publish. */
 	remoteSFUs?: readonly RemoteSFUConnection[];
+	/** How hands and reactions cross homeservers in a federated call. */
+	federatedSignals?: FederatedSignals;
 	children: ReactNode;
 };
 
@@ -96,6 +99,7 @@ export const LiveKitCallProvider = ({
 	rnnoiseBaseUrl,
 	roster,
 	remoteSFUs = NO_REMOTE_SFUS,
+	federatedSignals,
 	children,
 }: LiveKitCallProviderProps) => {
 	const dispatchToastMessage = useToastMessageDispatch();
@@ -278,6 +282,7 @@ export const LiveKitCallProvider = ({
 			connections,
 			personOf,
 			targetOf,
+			federation: federated ? federatedSignals : undefined,
 		},
 	);
 

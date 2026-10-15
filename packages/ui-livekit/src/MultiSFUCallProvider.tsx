@@ -7,9 +7,10 @@ import { LiveKitCallProvider } from './LiveKitCallProvider.js';
 import type { CallPerson } from './callParticipants.js';
 import type { CallMember } from './callRoster.js';
 import { createCallRoster } from './callRoster.js';
+import { useFederatedSignals } from './useFederatedSignals.js';
 import { useRemoteSFUConnections } from './useRemoteSFUConnections.js';
 
-export type MultiSFUCallProviderProps = Omit<LiveKitCallProviderProps, 'roster' | 'remoteSFUs'> & {
+export type MultiSFUCallProviderProps = Omit<LiveKitCallProviderProps, 'roster' | 'remoteSFUs' | 'federatedSignals'> & {
 	/** The conference's roster, kept current: in a federated call, it says where each member publishes and as whom. */
 	members: readonly CallMember[];
 };
@@ -34,8 +35,9 @@ export const MultiSFUCallProvider = ({ members, ...props }: MultiSFUCallProvider
 
 	const roster = useMemo(() => createCallRoster(members, describe), [members, describe]);
 	const remoteSFUs = useRemoteSFUConnections(props.callId, props.connect, members);
+	const federatedSignals = useFederatedSignals(props.callId, members);
 
-	return <LiveKitCallProvider {...props} roster={roster} remoteSFUs={remoteSFUs} />;
+	return <LiveKitCallProvider {...props} roster={roster} remoteSFUs={remoteSFUs} federatedSignals={federatedSignals} />;
 };
 
 export default MultiSFUCallProvider;
