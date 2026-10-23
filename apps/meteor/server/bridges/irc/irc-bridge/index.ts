@@ -103,6 +103,10 @@ class Bridge {
 	}
 
 	remove() {
+		if (!this.server) {
+			return;
+		}
+
 		this.log('Removing current connection.');
 		removed = true;
 		this.server = null;
@@ -138,8 +142,7 @@ class Bridge {
 			return;
 		}
 
-		// The lookup is not awaited, so the reset check never passes; fixing it changes behavior and is out of this migration's scope.
-		const lastResetTime = Settings.findOneById('IRC_Bridge_Reset_Time') as unknown as { value: Date } | null;
+		const lastResetTime = await Settings.findOneById<{ value: Date }>('IRC_Bridge_Reset_Time');
 		if (lastResetTime && lastResetTime.value > this.initTime) {
 			this.stop();
 			this.remove();
