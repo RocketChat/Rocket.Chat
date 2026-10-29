@@ -326,15 +326,30 @@ describe('XMPP federation: rooms hosted by Rocket.Chat', () => {
 			assert.ok(statusCodes(notice).includes('110'), `expected status 110, got ${statusCodes(notice).join(',')}`);
 		});
 
-		// Known defect: ../../docs/specs/hosted-muc.md#d6-an-xmpp-user-listed-when-a-room-is-created-joins-any-room
-		it.skip('refuses JIDs listed when creating a group that is not XMPP-federated (R12, D6)', async () => {
+		it('refuses JIDs listed when creating a group that is not XMPP-federated (R12)', async () => {
 			const attempt = createRoom({ type: 'p', name: `xe2e-plain-${uniqueSuffix()}`, members: [alice.bareJid], config: owner.config });
-			// While D6 stands the group is created, and must not outlive the suite
+			// Should the check let it through, the group must not outlive the suite
 			attempt.then(
 				(res) => deleteRoomOnCleanup(rc, (res.body as { group: IRoom }).group._id),
 				() => undefined,
 			);
 			await assert.rejects(attempt, /error-xmpp-users-in-non-xmpp-rooms/);
+		});
+
+		it('creates a group that is not XMPP-federated with a local member named like a JID (R12, addressing R12)', async () => {
+			await overrideSetting(rc, 'UTF8_User_Names_Validation', WIDENED_USERNAMES);
+			const jidLike = `xe2e-lookalike-${uniqueSuffix()}@corp.example`;
+			const lookalike = await createLocalUser(rc, 'lookalike', jidLike, { email: jidLike, name: 'Look Alike' });
+
+			const res = await createRoom({
+				type: 'p',
+				name: `xe2e-plain-${uniqueSuffix()}`,
+				members: [lookalike.username],
+				config: owner.config,
+			});
+			const { group } = res.body as { group: IRoom };
+			deleteRoomOnCleanup(rc, group._id);
+			assert.ok((await listMemberUsernames(owner, group)).includes(lookalike.username), 'the local member was left out');
 		});
 
 		it('refuses JIDs in a group that is not XMPP-federated (R12)', async () => {
