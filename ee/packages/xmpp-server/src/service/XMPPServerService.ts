@@ -383,6 +383,28 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		});
 	}
 
+	async banFromHostedRoom(rid: string, userId: string): Promise<void> {
+		if (!this.server) {
+			return;
+		}
+		const [room, user] = await Promise.all([
+			Rooms.findOneById(rid, { projection: HOSTED_ROOM_PROJECTION }),
+			Users.findOneById(userId, { projection: { username: 1, federated: 1, xmppFederation: 1 } }),
+		]);
+		if (!room || !isRoomXMPPHostedMuc(room) || !user?.username) {
+			return;
+		}
+		const bareJid = isUserXMPPFederated(user) ? user.username : this.addressOf(user);
+		if (bareJid) {
+			this.server.mucBanOccupantByJid({ roomId: coreRoomIdOf(room.xmppFederation.muc), bareJid });
+		}
+	}
+
+	private async isBannedFrom(rid: string, userId: string): Promise<boolean> {
+		const subscription = await Subscriptions.findOneByRoomIdAndUserId(rid, userId, { projection: { status: 1 } });
+		return subscription !== null && isBannedSubscription(subscription);
+	}
+
 	/** Re-registers every hosted room and its local occupants with the core. */
 	private async registerHostedRooms(): Promise<void> {
 		const rooms = await Rooms.findByXMPPRole('host-muc', { projection: HOSTED_ROOM_PROJECTION }).toArray();
@@ -401,7 +423,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			return;
 		}
 		const roomId = coreRoomIdOf(room.xmppFederation.muc);
-		const subscriptions = await Subscriptions.findByRoomId(room._id, { projection: { 'u._id': 1 } }).toArray();
+		const subscriptions = await Subscriptions.findByRoomIdExceptBanned(room._id, { projection: { 'u._id': 1 } }).toArray();
 		const members = await Users.findByIds(
 			subscriptions.map(({ u }) => u._id),
 			{ projection: { username: 1, xmppFederation: 1 } },
@@ -609,9 +631,9 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			);
 		});
 
-		// A kick is the echo of a Rocket.Chat removal — only a voluntary leave has to be mirrored back.
+		// A kick or a ban is the echo of a Rocket.Chat removal — only a voluntary leave has to be mirrored back.
 		server.on('muc.occupantLeft', (event) => {
-			if (event.reason === 'kicked') {
+			if (event.reason === 'kicked' || event.reason === 'banned') {
 				return;
 			}
 			this.track(
@@ -670,7 +692,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	private async onHostedOccupantLeft(mucJid: string, occupantJid: string): Promise<void> {
 		const room = await Rooms.findOneByXMPPMucJid(mucJid);
 		const user = room && (await this.findXMPPUser(occupantJid));
-		if (!room || !user) {
+		if (!room || !user || (await this.isBannedFrom(room._id, user._id))) {
 			return;
 		}
 		// performUserRemoval runs no callbacks, so the removal does not bounce back as a kick
@@ -803,12 +825,15 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 	}
 
-	/** Replaces the text of the message `replaceId` names; false when the author has no such message in the room. */
+	/** Replaces the text of the message `replaceId` names unless its author is banned from the room; false when the author has no such message in the room. */
 	private async applyCorrection({ rid, author, authorKey, body }: InboundMessage, replaceId: string): Promise<boolean> {
 		const id = this.deriveMessageId({ rid, authorKey, senderId: replaceId });
 		const original = id && (await Messages.findOneById(id));
 		if (!original || original.rid !== rid || original.u._id !== author._id) {
 			return false;
+		}
+		if (await this.isBannedFrom(rid, author._id)) {
+			return true;
 		}
 		// Every member session of a remote room delivers its own copy of the correction
 		if (original.msg !== body) {

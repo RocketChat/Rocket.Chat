@@ -223,6 +223,16 @@ export class XMPPServer {
 		}
 	}
 
+	mucBanOccupantByJid(params: { roomId: string; bareJid: string }): void {
+		const room = this.muc.getRoom(params.roomId);
+		if (!room) {
+			return;
+		}
+		for (const occupant of room.findOccupantsByJid(params.bareJid)) {
+			room.ban(occupant.nick);
+		}
+	}
+
 	// --- Remote MUC (we join as a client on behalf of a local user) ---
 
 	async mucJoinRemoteRoom(params: { localJid: string; roomJid: string; nick: string; maxHistoryStanzas?: number }): Promise<void> {

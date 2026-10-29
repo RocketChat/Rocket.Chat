@@ -187,15 +187,21 @@ describe('XMPP federation: rooms hosted by Rocket.Chat', () => {
 			await assert.rejects(alice.joinRoom(muc), (error: unknown) => error instanceof StanzaError && error.condition === 'forbidden');
 		});
 
-		// Known defect: ../../docs/specs/hosted-muc.md#d7-banning-an-xmpp-occupant-neither-removes-them-nor-keeps-them-out
-		it.skip('removes a banned XMPP occupant and keeps them out after they leave (D7)', async () => {
+		it('removes a banned XMPP occupant and keeps them out after they leave (R20)', async () => {
 			const banned = await createHostedRoom(rc, owner, { type: 'c', name: `xe2e-ban-${uniqueSuffix()}` });
 			const bannedMuc = mucJidOf(banned);
 			await alice.joinRoom(bannedMuc);
 			await waitForMember(owner, banned, alice.bareJid);
 			const aliceUser = await findUser(rc, alice.bareJid);
 			assert.ok(aliceUser);
+			const after = alice.cursor();
 			await banFromRoom(owner, banned, aliceUser._id);
+
+			const notice = await alice.waitFor(isOccupantPresence(bannedMuc, alice.username, { type: 'unavailable' }), 'her own removal', {
+				after,
+			});
+			assert.deepEqual(statusCodes(notice), ['301', '110']);
+			assert.equal(notice.getChild('x', NS.mucUser)?.getChild('item')?.attrs.affiliation, 'outcast');
 
 			const text = `after the ban ${uniqueSuffix()}`;
 			await alice.sendGroupchat(bannedMuc, text);
@@ -204,6 +210,20 @@ describe('XMPP federation: rooms hosted by Rocket.Chat', () => {
 
 			assert.deepEqual(await messagesWithText(owner, banned, text), []);
 			await assert.rejects(alice.joinRoom(bannedMuc), (error: unknown) => error instanceof StanzaError && error.condition === 'forbidden');
+		});
+
+		it('tells the XMPP occupants a banned Rocket.Chat member is gone (R20)', async () => {
+			const banned = await createHostedRoom(rc, owner, { type: 'c', name: `xe2e-ban-local-${uniqueSuffix()}` });
+			const bannedMuc = mucJidOf(banned);
+			await alice.joinRoom(bannedMuc);
+			const member = await createLocalUser(rc, 'banned');
+			await inviteToRoom(owner, banned, member.username);
+			await alice.waitFor(isOccupantPresence(bannedMuc, member.username), 'the new member presence');
+
+			await banFromRoom(owner, banned, member._id);
+			const notice = await alice.waitFor(isOccupantPresence(bannedMuc, member.username, { type: 'unavailable' }), 'the member banned');
+			assert.deepEqual(statusCodes(notice), ['301']);
+			assert.equal(notice.getChild('x', NS.mucUser)?.getChild('item')?.attrs.affiliation, 'outcast');
 		});
 	});
 
