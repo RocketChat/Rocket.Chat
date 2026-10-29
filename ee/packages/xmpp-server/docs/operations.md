@@ -242,11 +242,6 @@ up:
 Gaps an administrator or user will notice today. Each is recorded in its spec, as a known
 defect or as out of scope; the spec has the details.
 
-### Hosted rooms
-
-- A room deleted in Rocket.Chat keeps running for its XMPP occupants until the service
-  restarts ([hosted-muc D4](specs/hosted-muc.md#d4-a-deleted-room-keeps-running-until-the-service-restarts)).
-
 ### Remote rooms
 
 Invitations to a remote room whose name the workspace's channel-name validation rejects are

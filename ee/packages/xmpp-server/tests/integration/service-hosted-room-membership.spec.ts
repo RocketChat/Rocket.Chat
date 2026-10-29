@@ -141,4 +141,9 @@ describe('XMPPServerService: membership of a hosted room', () => {
 		expect(Message.updateMessage).toHaveBeenCalledTimes(updates);
 		expect(Message.saveMessageFromFederation).not.toHaveBeenCalled();
 	});
+
+	it('unregisters the room when it is deleted (R21)', async () => {
+		await service.destroyHostedRoom('rid');
+		expect(nicks()).toBeUndefined();
+	});
 });

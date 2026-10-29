@@ -245,6 +245,22 @@ afterRemoveFromRoomCallback.add(
 	'xmpp-server-after-remove-from-room',
 );
 
+callbacks.add(
+	'beforeDeleteRoom',
+	async (rid) => {
+		if (!isXMPPServerEnabled()) {
+			return;
+		}
+		try {
+			await XMPPServer.destroyHostedRoom(rid);
+		} catch (error) {
+			logger.error({ msg: 'Failed to close deleted XMPP room', err: error });
+		}
+	},
+	callbacks.priority.HIGH,
+	'xmpp-server-before-delete-room',
+);
+
 afterBanFromRoomCallback.add(
 	async ({ bannedUser }, room) => {
 		if (!isXMPPServerEnabled() || !isRoomXMPPHostedMuc(room)) {
