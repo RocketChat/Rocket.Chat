@@ -1,0 +1,155 @@
+import net from 'node:net';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+import { mockModel } from '@rocket.chat/models/testing';
+
+import { XMPPServerService } from '../../src/service/XMPPServerService';
+
+const settings = new Map<string, unknown>();
+const hasModule = jest.fn<Promise<boolean>, [string]>();
+
+jest.mock('@rocket.chat/core-services', () => ({
+	ServiceClass: class {
+		onEvent = jest.fn();
+	},
+	License: { hasModule: (module: string) => hasModule(module) },
+	Settings: { get: async (key: string) => settings.get(key) },
+	api: { broadcast: jest.fn() },
+	Message: {},
+	Room: {},
+}));
+
+jest.mock('@rocket.chat/logger', () => ({
+	Logger: class {
+		debug = jest.fn();
+
+		info = jest.fn();
+
+		warn = jest.fn();
+
+		error = jest.fn();
+	},
+}));
+
+jest.setTimeout(30000);
+
+const freePort = (): Promise<number> =>
+	new Promise((resolve, reject) => {
+		const probe = net.createServer();
+		probe.once('error', reject);
+		probe.listen(0, '127.0.0.1', () => {
+			const { port } = probe.address() as net.AddressInfo;
+			probe.close(() => resolve(port));
+		});
+	});
+
+const waitFor = (check: () => boolean, timeoutMs = 15000): Promise<void> =>
+	new Promise((resolve, reject) => {
+		const started = Date.now();
+		const timer = setInterval(() => {
+			if (check()) {
+				clearInterval(timer);
+				resolve();
+			} else if (Date.now() - started > timeoutMs) {
+				clearInterval(timer);
+				reject(new Error('Timed out'));
+			}
+		}, 25);
+	});
+
+const holdSecondLicenseRead = (): ((granted: boolean) => void) => {
+	let finish: (granted: boolean) => void = () => undefined;
+	hasModule.mockResolvedValueOnce(false).mockReturnValueOnce(
+		new Promise((resolve) => {
+			finish = resolve;
+		}),
+	);
+	return (granted) => finish(granted);
+};
+
+const settingChangeHandlerOf = (service: XMPPServerService): ((event: { setting: { _id: string } }) => Promise<void>) =>
+	(service as unknown as { onEvent: jest.Mock }).onEvent.mock.calls.find(([event]) => event === 'watch.settings')[1];
+
+describe('XMPPServerService lifecycle', () => {
+	let service: XMPPServerService;
+
+	beforeAll(() => {
+		mockModel('Rooms', { findByXMPPRole: () => ({ toArray: async () => [] }) });
+	});
+
+	beforeEach(async () => {
+		settings.set('XMPP_Server_Domain', 'a.localhost');
+		settings.set('XMPP_Server_Port', await freePort());
+		hasModule.mockReset();
+		service = new XMPPServerService();
+	});
+
+	afterEach(async () => {
+		await service.stopped();
+	});
+
+	it('starts once the license gains federation, even when no license.module event arrives (configuration-and-lifecycle R14)', async () => {
+		settings.set('XMPP_Server_Enabled', true);
+		hasModule.mockResolvedValue(false);
+
+		await service.started();
+		expect(service.isRunning()).toBe(false);
+
+		hasModule.mockResolvedValue(true);
+		await waitFor(() => service.isRunning());
+	});
+
+	it('keeps reading after a failed read of the license (configuration-and-lifecycle R14)', async () => {
+		settings.set('XMPP_Server_Enabled', true);
+		hasModule.mockRejectedValueOnce(new Error('license service unavailable')).mockResolvedValue(true);
+
+		await service.started();
+		expect(service.isRunning()).toBe(false);
+
+		await waitFor(() => service.isRunning());
+	});
+
+	it('does not start once stopped during a read that finds the license (configuration-and-lifecycle R14)', async () => {
+		settings.set('XMPP_Server_Enabled', true);
+		const finishRead = holdSecondLicenseRead();
+
+		await service.started();
+		await waitFor(() => hasModule.mock.calls.length === 2);
+		const stopping = service.stopped();
+		finishRead(true);
+		await stopping;
+		await sleep(1000);
+
+		expect(service.isRunning()).toBe(false);
+	});
+
+	it('reacts to nothing once stopped during a read that finds no license (configuration-and-lifecycle R14)', async () => {
+		settings.set('XMPP_Server_Enabled', true);
+		const finishRead = holdSecondLicenseRead();
+
+		await service.started();
+		await waitFor(() => hasModule.mock.calls.length === 2);
+		const stopping = service.stopped();
+		finishRead(false);
+		await stopping;
+		await sleep(2500);
+
+		expect(hasModule).toHaveBeenCalledTimes(2);
+
+		hasModule.mockResolvedValue(true);
+		await settingChangeHandlerOf(service)({ setting: { _id: 'XMPP_Server_Enabled' } });
+
+		expect(service.isRunning()).toBe(false);
+	});
+
+	it('does not read the license again while the feature is switched off (configuration-and-lifecycle R14)', async () => {
+		settings.set('XMPP_Server_Enabled', false);
+		hasModule.mockResolvedValue(false);
+
+		await service.started();
+		await sleep(2500);
+
+		expect(hasModule).toHaveBeenCalledTimes(1);
+		expect(service.isRunning()).toBe(false);
+	});
+});
