@@ -60,6 +60,7 @@ describe('deleteUser', () => {
 	let Integrations: Record<string, sinon.SinonStub>;
 	let CalendarEvent: Record<string, sinon.SinonStub>;
 	let ExchangeCalendarSyncState: Record<string, sinon.SinonStub>;
+	let Passkeys: Record<string, sinon.SinonStub>;
 	let uploadsStore: Record<string, sinon.SinonStub>;
 	let avatarsStore: Record<string, sinon.SinonStub>;
 
@@ -92,6 +93,7 @@ describe('deleteUser', () => {
 		Integrations = { disableByUserId: sinon.stub() };
 		CalendarEvent = { deleteByUserId: sinon.stub() };
 		ExchangeCalendarSyncState = { deleteByUserId: sinon.stub() };
+		Passkeys = { removeByUserId: sinon.stub() };
 		Users.findOneById.withArgs('rocket.cat').resolves(rocketCat);
 		Users.findOneById.withArgs('admin').resolves({ _id: 'admin' });
 		mockModel('Users', Users);
@@ -107,6 +109,7 @@ describe('deleteUser', () => {
 		mockModel('Integrations', Integrations);
 		mockModel('CalendarEvent', CalendarEvent);
 		mockModel('ExchangeCalendarSyncState', ExchangeCalendarSyncState);
+		mockModel('Passkeys', Passkeys);
 
 		uploadsStore = { deleteById: sinon.stub() };
 		avatarsStore = { deleteByName: sinon.stub() };
@@ -342,6 +345,15 @@ describe('deleteUser', () => {
 		expect(CalendarEvent.deleteByUserId.calledOnceWith('uid')).to.be.true;
 		expect(ExchangeCalendarSyncState.deleteByUserId.calledOnceWith('uid')).to.be.true;
 		expect(CalendarEvent.deleteByUserId.calledAfter(Users.removeById)).to.be.true;
+	});
+
+	it('removes the passkeys before the user, even without a username', async () => {
+		Users.findOneById.resolves({ _id: 'uid', roles: ['user'] });
+
+		await deleteUser('uid');
+
+		expect(Passkeys.removeByUserId.calledOnceWith('uid')).to.be.true;
+		expect(Passkeys.removeByUserId.calledBefore(Users.removeById)).to.be.true;
 	});
 
 	it('removes a livechat monitor from its units', async () => {

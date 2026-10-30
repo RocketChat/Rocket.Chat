@@ -40,6 +40,8 @@ import type {
 	IOAuthAuthCodesModel,
 	IOAuthAccessTokensModel,
 	ILoginCodesModel,
+	IPasskeysModel,
+	IPasskeyChallengesModel,
 	IUiKitViewsModel,
 	IOAuthRefreshTokensModel,
 	IOEmbedCacheModel,
@@ -136,6 +138,8 @@ export const OAuthApps = proxify<IOAuthAppsModel>('IOAuthAppsModel');
 export const OAuthAuthCodes = proxify<IOAuthAuthCodesModel>('IOAuthAuthCodesModel');
 export const OAuthAccessTokens = proxify<IOAuthAccessTokensModel>('IOAuthAccessTokensModel');
 export const LoginCodes = proxify<ILoginCodesModel>('ILoginCodesModel');
+export const Passkeys = proxify<IPasskeysModel>('IPasskeysModel');
+export const PasskeyChallenges = proxify<IPasskeyChallengesModel>('IPasskeyChallengesModel');
 export const UiKitViews = proxify<IUiKitViewsModel>('IUiKitViewsModel');
 export const OAuthRefreshTokens = proxify<IOAuthRefreshTokensModel>('IOAuthRefreshTokensModel');
 export const OEmbedCache = proxify<IOEmbedCacheModel>('IOEmbedCacheModel');
