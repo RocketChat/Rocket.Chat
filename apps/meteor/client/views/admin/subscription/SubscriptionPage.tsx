@@ -24,9 +24,11 @@ import FeaturesCard from './components/cards/FeaturesCard';
 import MACCard from './components/cards/MACCard';
 import PlanCard from './components/cards/PlanCard';
 import SeatsCard from './components/cards/SeatsCard';
+import LicenseDiagnosticsCard from './components/LicenseDiagnostics/LicenseDiagnosticsCard';
 import UpgradeButton from './components/UpgradeButton';
 import UpgradeToGetMore from './components/UpgradeToGetMore';
 import { useCancelSubscriptionModal } from './hooks/useCancelSubscriptionModal';
+import { useLicenseDiagnostics } from './hooks/useLicenseDiagnostics';
 import { useWorkspaceSync } from './hooks/useWorkspaceSync';
 import { SubscriptionCalloutLimits } from './SubscriptionCalloutLimits';
 import SubscriptionPageSkeleton from './SubscriptionPageSkeleton';
@@ -52,6 +54,7 @@ const SubscriptionPage = () => {
 	const { data: enterpriseData } = useIsEnterprise();
 	const { canViewRegistrationStatus } = useRegistrationStatus();
 	const { data: licensesData, isLoading: isLicenseLoading } = useLicenseWithCloudAnnouncement({ loadValues: true });
+	const { data: licenseDiagnostics } = useLicenseDiagnostics();
 	const syncLicenseUpdate = useWorkspaceSync();
 	const invalidateLicenseQuery = useInvalidateLicense();
 
@@ -137,6 +140,7 @@ const SubscriptionPage = () => {
 									</AccordionItem>
 								</Accordion>
 							)}
+							{licenseDiagnostics && <LicenseDiagnosticsCard diagnostics={licenseDiagnostics} />}
 							<CardGrid minRowHeight={260}>
 								<CardGridItem lg={4} xs={4}>
 									<PlanCard license={license} licenseLimits={{ activeUsers: seatsLimit }} />
