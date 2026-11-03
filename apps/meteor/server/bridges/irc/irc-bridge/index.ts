@@ -142,7 +142,17 @@ class Bridge {
 			return;
 		}
 
-		const lastResetTime = await Settings.findOneById<{ value: Date }>('IRC_Bridge_Reset_Time');
+		let lastResetTime: { value: Date } | null = null;
+		try {
+			lastResetTime = await Settings.findOneById<{ value: Date }>('IRC_Bridge_Reset_Time');
+		} catch (e) {
+			this.logQueue(e);
+		}
+
+		if (!this.server) {
+			return;
+		}
+
 		if (lastResetTime && lastResetTime.value > this.initTime) {
 			this.stop();
 			this.remove();
