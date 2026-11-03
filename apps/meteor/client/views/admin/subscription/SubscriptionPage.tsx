@@ -23,7 +23,7 @@ import FeaturesCard from './components/cards/FeaturesCard';
 import MACCard from './components/cards/MACCard';
 import PlanCard from './components/cards/PlanCard';
 import SeatsCard from './components/cards/SeatsCard';
-import LicenseDiagnosticsCard from './components/LicenseDiagnostics/LicenseDiagnosticsCard';
+import LicenseDiagnosticsDebug from './components/LicenseDiagnostics/LicenseDiagnosticsDebug';
 import UpgradeButton from './components/UpgradeButton';
 import UpgradeToGetMore from './components/UpgradeToGetMore';
 import { useCancelSubscriptionModal } from './hooks/useCancelSubscriptionModal';
@@ -117,7 +117,7 @@ const SubscriptionPage = () => {
 					{isLicenseLoading && <SubscriptionPageSkeleton />}
 					{!isLicenseLoading && (
 						<>
-							{licenseDiagnostics && <LicenseDiagnosticsCard diagnostics={licenseDiagnostics} />}
+							<LicenseDiagnosticsDebug diagnostics={licenseDiagnostics} />
 							<CardGrid minRowHeight={260}>
 								<CardGridItem lg={4} xs={4}>
 									<PlanCard license={license} licenseLimits={{ activeUsers: seatsLimit }} />
