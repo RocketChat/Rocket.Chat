@@ -3,6 +3,7 @@ import { shortcutRegistry } from '@rocket.chat/ui-client';
 import type { DeviceSelection } from '@rocket.chat/ui-media';
 import { DeviceSelectionProvider } from '@rocket.chat/ui-media';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 
 import ConferenceWindow from './ConferenceWindow.js';
@@ -227,6 +228,29 @@ describe('a call that runs in this window', () => {
 		});
 
 		expect(screen.getByRole('button', { name: 'Ada Lovelace raised their hand' })).toBeInTheDocument();
+	});
+
+	it('opens the chat at a previewed message', async () => {
+		const set = jest.fn();
+		const jumpToMessage = jest.fn();
+
+		renderNative({
+			room: {
+				...buildConferenceContext().room,
+				rid: 'room-id',
+				subscribeToIncomingMessages: (listener) => {
+					listener({ _id: 'message-id', username: 'ada', preview: 'Can everyone see my screen?' });
+					return () => undefined;
+				},
+				jumpToMessage,
+			},
+			panel: { set },
+		});
+
+		await userEvent.click(screen.getByRole('button', { name: /Can everyone see my screen\?/ }));
+
+		expect(set).toHaveBeenCalledWith('chat');
+		expect(jumpToMessage).toHaveBeenCalledWith('message-id');
 	});
 });
 
