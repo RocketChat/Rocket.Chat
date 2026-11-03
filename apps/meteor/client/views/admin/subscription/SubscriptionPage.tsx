@@ -1,5 +1,5 @@
-import { Accordion, AccordionItem, Button, ButtonGroup, Callout, CardGrid, CardGridItem, Stack } from '@rocket.chat/fuselage';
-import { useDebouncedValue, useSessionStorage } from '@rocket.chat/fuselage-hooks';
+import { Button, ButtonGroup, Callout, CardGrid, CardGridItem, Stack } from '@rocket.chat/fuselage';
+import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
 import {
 	Page,
 	PageScrollableContentWithShadow,
@@ -8,7 +8,6 @@ import {
 	useInvalidateLicense,
 	useLicenseWithCloudAnnouncement,
 	useIsEnterprise,
-	useShortcut,
 } from '@rocket.chat/ui-client';
 import { useSearchParameter, useRouter } from '@rocket.chat/ui-contexts';
 import { t } from 'i18next';
@@ -34,22 +33,7 @@ import { SubscriptionCalloutLimits } from './SubscriptionCalloutLimits';
 import SubscriptionPageSkeleton from './SubscriptionPageSkeleton';
 import UiKitSubscriptionLicense from './surface/UiKitSubscriptionLicense';
 
-function useShowLicense() {
-	const [showLicenseTab, setShowLicenseTab] = useSessionStorage('admin:showLicenseTab', false);
-
-	useShortcut(
-		'ArrowUp ArrowUp ArrowDown ArrowDown ArrowLeft ArrowRight ArrowLeft ArrowRight b a',
-		() => {
-			setShowLicenseTab((showLicenseTab) => !showLicenseTab);
-		},
-		{ ignoreInputs: false },
-	);
-
-	return showLicenseTab;
-}
-
 const SubscriptionPage = () => {
-	const showLicense = useShowLicense();
 	const router = useRouter();
 	const { data: enterpriseData } = useIsEnterprise();
 	const { canViewRegistrationStatus } = useRegistrationStatus();
@@ -133,13 +117,6 @@ const SubscriptionPage = () => {
 					{isLicenseLoading && <SubscriptionPageSkeleton />}
 					{!isLicenseLoading && (
 						<>
-							{showLicense && (
-								<Accordion>
-									<AccordionItem title={t('License')}>
-										<pre>{JSON.stringify(licensesData, null, 2)}</pre>
-									</AccordionItem>
-								</Accordion>
-							)}
 							{licenseDiagnostics && <LicenseDiagnosticsCard diagnostics={licenseDiagnostics} />}
 							<CardGrid minRowHeight={260}>
 								<CardGridItem lg={4} xs={4}>
