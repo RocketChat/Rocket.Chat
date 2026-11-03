@@ -79,6 +79,10 @@ class Bridge {
 		this.loggedInUsers = [];
 
 		const lastPing = await Settings.findOneById<{ value: Date }>('IRC_Bridge_Last_Ping');
+		if (!this.server) {
+			return;
+		}
+
 		if (lastPing) {
 			if (Math.abs(moment(lastPing.value).diff(Date.now())) < 1000 * 30) {
 				this.log('Not trying to connect.');
