@@ -2,7 +2,7 @@ import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { tamaguiPlugin } from '@tamagui/vite-plugin';
@@ -489,6 +489,8 @@ export default defineConfig({
 		// Comma-separated hostnames to accept behind a reverse proxy (e.g. a federation test domain).
 		allowedHosts: process.env.RC_DEV_ALLOWED_HOSTS?.split(','),
 		strictPort: true,
+		// The first page load finds what every page loads already compiled.
+		warmup: { clientFiles: ['./entry.ts', ...[...bootModules].map((file) => relative(here, file))] },
 		proxy: {
 			...Object.fromEntries(serverRoutes.map((route) => [route, proxyTo()])),
 			'/websocket': proxyTo({ ws: true }),
