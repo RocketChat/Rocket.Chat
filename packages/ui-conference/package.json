@@ -7,6 +7,22 @@
 		".": {
 			"types": "./dist/index.d.ts",
 			"default": "./dist/index.js"
+		},
+		"./dist/context/OngoingCallsContext": {
+			"types": "./dist/context/OngoingCallsContext.d.ts",
+			"default": "./dist/context/OngoingCallsContext.js"
+		},
+		"./dist/views/OngoingCallsDropdown": {
+			"types": "./dist/views/OngoingCallsDropdown.d.ts",
+			"default": "./dist/views/OngoingCallsDropdown.js"
+		},
+		"./dist/components/SwitchCallModal": {
+			"types": "./dist/components/SwitchCallModal.d.ts",
+			"default": "./dist/components/SwitchCallModal.js"
+		},
+		"./dist/hooks/useRinging": {
+			"types": "./dist/hooks/useRinging.d.ts",
+			"default": "./dist/hooks/useRinging.js"
 		}
 	},
 	"main": "./dist/index.js",
