@@ -2,9 +2,9 @@ import { CheckBox } from '@rocket.chat/fuselage';
 import type * as MessageParser from '@rocket.chat/message-parser';
 import { useContext } from 'react';
 
-import InlineElements from '../elements/InlineElements';
-import { MarkupInteractionContext } from '../MarkupInteractionContext';
-import NestedListsBlock from './NestedListsBlock';
+import InlineElements from '../elements/InlineElements.js';
+import { MarkupInteractionContext } from '../MarkupInteractionContext.js';
+import NestedListsBlock from './NestedListsBlock.js';
 
 export type TaskListBlockProps = {
 	tasks: MessageParser.Task[];
