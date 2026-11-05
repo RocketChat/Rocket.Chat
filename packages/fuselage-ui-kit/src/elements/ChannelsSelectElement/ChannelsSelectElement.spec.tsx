@@ -1,13 +1,13 @@
-import { RoomType } from '@rocket.chat/apps-engine/definition/rooms';
+import { RoomType } from '@rocket.chat/apps-engine/definition/rooms/index.js';
 import { MockedServerContext } from '@rocket.chat/mock-providers';
 import type { ChannelsSelectElement as ChannelsSelectElementType } from '@rocket.chat/ui-kit';
 import { BlockContext } from '@rocket.chat/ui-kit';
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 
-import { contextualBarParser } from '../../surfaces';
-import ChannelsSelectElement from './ChannelsSelectElement';
-import { useChannelsData } from './hooks/useChannelsData';
+import { contextualBarParser } from '../../surfaces/index.js';
+import ChannelsSelectElement from './ChannelsSelectElement.js';
+import { useChannelsData } from './hooks/useChannelsData.js';
 
 const channelsBlock: ChannelsSelectElementType = {
 	type: 'channels_select',

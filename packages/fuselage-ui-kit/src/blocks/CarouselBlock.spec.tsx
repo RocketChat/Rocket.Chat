@@ -1,10 +1,10 @@
 import { MockedServerContext } from '@rocket.chat/mock-providers';
 import { act, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 import * as i18next from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 
-import { modalParser, messageParser } from '../surfaces';
+import { modalParser, messageParser } from '../surfaces/index.js';
 
 const carousel = {
 	type: 'carousel',
