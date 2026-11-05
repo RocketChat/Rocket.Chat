@@ -29,8 +29,8 @@ import type {
 	BulkWriteResult,
 } from 'mongodb';
 
-import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
-import type { FindPaginated, IBaseModel } from './IBaseModel';
+import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection.js';
+import type { FindPaginated, IBaseModel } from './IBaseModel.js';
 
 export type RoomMembersByRoleOptions = {
 	rid: string;
