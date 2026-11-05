@@ -1,6 +1,6 @@
 import * as z from 'zod';
 
-import { IRocketChatRecordSchema } from './IRocketChatRecord';
+import { IRocketChatRecordSchema } from './IRocketChatRecord.js';
 
 export const IEmojiCustomSchema = IRocketChatRecordSchema.extend({
 	name: z.string(),

@@ -1,7 +1,7 @@
 import * as z from 'zod';
 
-import { IUserCalendarSchema, IUserSchema } from './IUser';
-import { TimestampSchema } from './utils';
+import { IUserCalendarSchema, IUserSchema } from './IUser.js';
+import { TimestampSchema } from './utils.js';
 
 /**
  * Public service fields exposed by getUserInfo (password hash is never leaked).

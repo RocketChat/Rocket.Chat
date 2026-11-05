@@ -1,10 +1,10 @@
 import * as z from 'zod';
 
-import { IMessageSchema } from './IMessage/IMessage';
-import { IRocketChatRecordSchema } from './IRocketChatRecord';
-import { IRoomSchema } from './IRoom';
-import { IUserSchema } from './IUser';
-import { keyMayBeMissing, TimestampSchema } from './utils';
+import { IMessageSchema } from './IMessage/IMessage.js';
+import { IRocketChatRecordSchema } from './IRocketChatRecord.js';
+import { IRoomSchema } from './IRoom.js';
+import { IUserSchema } from './IUser.js';
+import { keyMayBeMissing, TimestampSchema } from './utils.js';
 
 export const IModerationReportSchema = IRocketChatRecordSchema.extend({
 	message: IMessageSchema.optional(),

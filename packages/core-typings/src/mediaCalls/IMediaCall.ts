@@ -1,7 +1,7 @@
 import * as z from 'zod';
 
-import { IRocketChatRecordSchema } from '../IRocketChatRecord';
-import { TimestampSchema, type RequiredField } from '../utils';
+import { IRocketChatRecordSchema } from '../IRocketChatRecord.js';
+import { TimestampSchema, type RequiredField } from '../utils.js';
 
 export const MediaCallActorTypeSchema = z.enum(['user', 'sip']);
 

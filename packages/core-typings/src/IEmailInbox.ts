@@ -1,7 +1,7 @@
 import * as z from 'zod';
 
-import { IRocketChatRecordSchema } from './IRocketChatRecord';
-import { TimestampSchema } from './utils';
+import { IRocketChatRecordSchema } from './IRocketChatRecord.js';
+import { TimestampSchema } from './utils.js';
 
 export const IEmailInboxSchema = IRocketChatRecordSchema.extend({
 	active: z.boolean(),

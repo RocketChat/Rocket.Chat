@@ -1,7 +1,7 @@
-import type { IRocketChatRecord } from './IRocketChatRecord';
-import type { IRoom } from './IRoom';
-import type { IUser } from './IUser';
-import type { IVideoConference, VideoConferenceMemberFederation } from './IVideoConference';
+import type { IRocketChatRecord } from './IRocketChatRecord.js';
+import type { IRoom } from './IRoom.js';
+import type { IUser } from './IUser.js';
+import type { IVideoConference, VideoConferenceMemberFederation } from './IVideoConference.js';
 
 /** Where a member publishes their media, as their membership announces it. */
 export type MatrixRTCLiveKitTransport = {

@@ -2,15 +2,15 @@ import Icons, { type Keys as IconName } from '@rocket.chat/icons';
 import { MessageSurfaceLayoutSchema } from '@rocket.chat/ui-kit';
 import * as z from 'zod';
 
-import { ILivechatPrioritySchema } from '../ILivechatPriority';
-import type { ILivechatVisitor } from '../ILivechatVisitor';
-import { IOmnichannelServiceLevelAgreementsSchema } from '../IOmnichannelServiceLevelAgreements';
-import { IRocketChatRecordSchema } from '../IRocketChatRecord';
-import { IUserSchema, type IUser } from '../IUser';
-import { TimestampSchema } from '../utils';
-import { FilePropSchema } from './MessageAttachment/Files/FileProp';
-import { MessageAttachmentSchema, type MessageAttachment } from './MessageAttachment/MessageAttachment';
-import { RootSchema } from './RootSchema';
+import { ILivechatPrioritySchema } from '../ILivechatPriority.js';
+import type { ILivechatVisitor } from '../ILivechatVisitor.js';
+import { IOmnichannelServiceLevelAgreementsSchema } from '../IOmnichannelServiceLevelAgreements.js';
+import { IRocketChatRecordSchema } from '../IRocketChatRecord.js';
+import { IUserSchema, type IUser } from '../IUser.js';
+import { TimestampSchema } from '../utils.js';
+import { FilePropSchema } from './MessageAttachment/Files/FileProp.js';
+import { MessageAttachmentSchema, type MessageAttachment } from './MessageAttachment/MessageAttachment.js';
+import { RootSchema } from './RootSchema.js';
 
 export const MessageUrlSchema = z.object({
 	url: z.string(),

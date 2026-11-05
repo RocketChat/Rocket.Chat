@@ -1,9 +1,9 @@
 import * as z from 'zod';
 
-import { IRocketChatRecordSchema } from './IRocketChatRecord';
-import { IUserSchema } from './IUser';
-import { RoomTypeSchema } from './RoomType';
-import { TimestampSchema } from './utils';
+import { IRocketChatRecordSchema } from './IRocketChatRecord.js';
+import { IUserSchema } from './IUser.js';
+import { RoomTypeSchema } from './RoomType.js';
+import { TimestampSchema } from './utils.js';
 
 const OldKeySchema = z.object({ e2eKeyId: z.string(), ts: TimestampSchema, E2EKey: z.string() });
 

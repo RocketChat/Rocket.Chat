@@ -1,7 +1,7 @@
 import type * as MP from '@rocket.chat/message-parser';
 import * as z from 'zod';
 
-import { keyMayBeMissing } from '../utils';
+import { keyMayBeMissing } from '../utils.js';
 
 export const PlainSchema = z.object({ type: z.literal('PLAIN_TEXT'), value: z.string() }) satisfies z.ZodType<MP.Plain>;
 
