@@ -12,8 +12,8 @@ import * as UiKit from '@rocket.chat/ui-kit';
 import { isPreviewBlockWithThumb, isPreviewBlockWithPreview } from '@rocket.chat/ui-kit';
 import { memo } from 'react';
 
-import type { BlockProps } from '../utils/BlockProps';
-import ContextBlock from './ContextBlock';
+import type { BlockProps } from '../utils/BlockProps.js';
+import ContextBlock from './ContextBlock.js';
 
 export type PreviewBlockProps = BlockProps<UiKit.PreviewBlock>;
 
