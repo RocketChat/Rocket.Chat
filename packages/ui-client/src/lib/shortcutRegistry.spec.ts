@@ -1,4 +1,4 @@
-import { shortcutRegistry } from './shortcutRegistry';
+import { shortcutRegistry } from './shortcutRegistry.js';
 
 const flush = () => new Promise<void>((resolve) => queueMicrotask(resolve));
 

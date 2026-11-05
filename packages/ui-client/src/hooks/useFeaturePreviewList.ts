@@ -1,6 +1,6 @@
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
 
-import { disableBlockedFeaturePreviews } from './useFeaturePreviewEnableQuery';
+import { disableBlockedFeaturePreviews } from './useFeaturePreviewEnableQuery.js';
 
 export type FeaturesAvailable = 'secondarySidebar' | 'aiSearch' | 'roomToolboxLayout' | 'realtimeMessageComposer' | 'sidebarRail';
 
