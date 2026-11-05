@@ -1,7 +1,7 @@
-import type { PaginatedRequest } from '../../helpers/PaginatedRequest';
-import { ajv } from '../Ajv';
-import type { GroupsBaseProps } from './BaseProps';
-import { withGroupBaseProperties } from './BaseProps';
+import type { PaginatedRequest } from '../../helpers/PaginatedRequest.js';
+import { ajv } from '../Ajv.js';
+import type { GroupsBaseProps } from './BaseProps.js';
+import { withGroupBaseProperties } from './BaseProps.js';
 
 export type GroupsHistoryProps = PaginatedRequest<
 	GroupsBaseProps & {
