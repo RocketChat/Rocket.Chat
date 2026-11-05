@@ -1,7 +1,7 @@
 import type * as UiKit from '@rocket.chat/ui-kit';
 import { render, screen } from '@testing-library/react';
 
-import { UiKitMessage, UiKitModal } from '../surfaces';
+import { UiKitMessage, UiKitModal } from '../surfaces/index.js';
 
 const block: UiKit.ImageBlock = { type: 'image', imageUrl: 'https://example.com/chart.png', altText: 'Weekly chart' };
 

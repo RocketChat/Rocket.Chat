@@ -1,10 +1,10 @@
 import { MockedServerContext } from '@rocket.chat/mock-providers';
 import type * as UiKit from '@rocket.chat/ui-kit';
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 
-import { UiKitContext } from '../contexts/UiKitContext';
-import { modalParser } from '../surfaces';
+import { UiKitContext } from '../contexts/UiKitContext.js';
+import { modalParser } from '../surfaces/index.js';
 
 type InputBlockOverrides = {
 	element?: { type: string; actionId: string; [key: string]: unknown };

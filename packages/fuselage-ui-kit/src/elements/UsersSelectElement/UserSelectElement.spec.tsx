@@ -2,11 +2,11 @@ import { MockedServerContext } from '@rocket.chat/mock-providers';
 import type { UsersSelectElement as UsersSelectElementType } from '@rocket.chat/ui-kit';
 import { BlockContext } from '@rocket.chat/ui-kit';
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 
-import { contextualBarParser } from '../../surfaces';
-import { useUsersData } from './hooks/useUsersData';
-import UsersSelectElement from './UsersSelectElement';
+import { contextualBarParser } from '../../surfaces/index.js';
+import { useUsersData } from './hooks/useUsersData.js';
+import UsersSelectElement from './UsersSelectElement.js';
 
 const userBlock: UsersSelectElementType = {
 	type: 'users_select',
