@@ -2,9 +2,9 @@ import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { ModalContext, useModal } from '@rocket.chat/ui-contexts';
 import { lazy, Suspense, useContext, useSyncExternalStore } from 'react';
 
-import ModalBackdrop from './ModalBackdrop';
-import ModalPortal from './ModalPortal';
-import { modalStore } from '../../providers/ModalProvider/ModalStore';
+import ModalBackdrop from './ModalBackdrop.js';
+import ModalPortal from './ModalPortal.js';
+import { modalStore } from '../../providers/ModalProvider/ModalStore.js';
 
 const FocusScope = lazy(() => import('@react-aria/focus').then((module) => ({ default: module.FocusScope })));
 

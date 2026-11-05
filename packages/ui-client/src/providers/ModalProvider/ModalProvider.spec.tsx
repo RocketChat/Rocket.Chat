@@ -1,15 +1,15 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { useSetModal } from '@rocket.chat/ui-contexts';
 import { act, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 import type { ForwardedRef, ReactNode } from 'react';
 import { Suspense, createContext, createRef, forwardRef, useContext, useImperativeHandle, useState } from 'react';
 
-import ModalProvider from './ModalProvider';
-import ModalProviderWithRegion from './ModalProviderWithRegion';
-import GenericModal from '../../components/Modal/GenericModal';
-import ModalRegion from '../../components/Modal/ModalRegion';
-import { imperativeModal } from '../../helpers/imperativeModal';
+import ModalProvider from './ModalProvider.js';
+import ModalProviderWithRegion from './ModalProviderWithRegion.js';
+import GenericModal from '../../components/Modal/GenericModal/index.js';
+import ModalRegion from '../../components/Modal/ModalRegion.js';
+import { imperativeModal } from '../../helpers/imperativeModal.js';
 
 const StatefulModal = ({ title }: { title: string }) => {
 	const [releaseNotes, setReleaseNotes] = useState('');

@@ -1,8 +1,8 @@
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useEffect, useSyncExternalStore } from 'react';
 
-import { shortcutRegistry } from '../lib/shortcutRegistry';
-import type { ShortcutScope, ShortcutSnapshot } from '../lib/shortcutRegistry';
+import { shortcutRegistry } from '../lib/shortcutRegistry.js';
+import type { ShortcutScope, ShortcutSnapshot } from '../lib/shortcutRegistry.js';
 
 type UseShortcutOptions = {
 	scope?: ShortcutScope;
