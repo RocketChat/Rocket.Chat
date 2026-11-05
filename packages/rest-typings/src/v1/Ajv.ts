@@ -1,5 +1,7 @@
-import addFormats from 'ajv-formats';
-import Ajv from 'ajv/dist/2020';
+import ajvFormats from 'ajv-formats';
+import { Ajv2020 as Ajv } from 'ajv/dist/2020.js';
+
+const addFormats = ajvFormats.default;
 
 const ajv = new Ajv({
 	coerceTypes: true,

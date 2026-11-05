@@ -1,8 +1,8 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 
-import type { PaginatedRequest } from '../../helpers/PaginatedRequest';
-import { ajvQuery } from '../Ajv';
-import { withGroupBaseProperties } from './BaseProps';
+import type { PaginatedRequest } from '../../helpers/PaginatedRequest.js';
+import { ajvQuery } from '../Ajv.js';
+import { withGroupBaseProperties } from './BaseProps.js';
 
 export type GroupsMessagesProps = PaginatedRequest<
 	({ roomId: IRoom['_id'] } | { roomName: IRoom['name'] }) & {

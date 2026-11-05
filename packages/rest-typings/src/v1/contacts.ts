@@ -1,9 +1,9 @@
 import type { IContactPublic } from '@rocket.chat/core-typings';
 import type { JSONSchemaType } from 'ajv';
 
-import type { PaginatedRequest } from '../helpers/PaginatedRequest';
-import type { PaginatedResult } from '../helpers/PaginatedResult';
-import { ajv, ajvQuery } from './Ajv';
+import type { PaginatedRequest } from '../helpers/PaginatedRequest.js';
+import type { PaginatedResult } from '../helpers/PaginatedResult.js';
+import { ajv, ajvQuery } from './Ajv.js';
 
 export const CONTACTS_SORTABLE_FIELDS = [
 	'displayName',

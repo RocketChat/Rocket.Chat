@@ -1,7 +1,7 @@
 import assert from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { isPUTLivechatPriority } from './omnichannel';
+import { isPUTLivechatPriority } from './omnichannel.js';
 
 describe('isPUTLivechatPriority', () => {
 	it('should accept either a name or a reset flag', () => {
