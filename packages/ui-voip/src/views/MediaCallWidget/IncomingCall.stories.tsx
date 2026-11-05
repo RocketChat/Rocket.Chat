@@ -1,8 +1,8 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import type { Meta, StoryObj } from '@storybook/react';
 
-import MockedMediaCallProvider from '../../providers/MockedMediaCallProvider';
-import IncomingCall from './IncomingCall';
+import MockedMediaCallProvider from '../../providers/MockedMediaCallProvider.js';
+import IncomingCall from './IncomingCall.js';
 
 const mockedContexts = mockAppRoot()
 	.withTranslations('en', 'core', {

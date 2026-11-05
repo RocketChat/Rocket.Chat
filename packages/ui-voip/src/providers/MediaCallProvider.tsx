@@ -2,12 +2,12 @@ import type { MediaSignalingSession } from '@rocket.chat/media-signaling';
 import type { ReactNode } from 'react';
 import { lazy, Suspense, useState } from 'react';
 
-import MediaCallInstanceProvider from './MediaCallInstanceProvider';
-import { MediaCallLogger } from './MediaCallLogger';
+import MediaCallInstanceProvider from './MediaCallInstanceProvider.js';
+import { MediaCallLogger } from './MediaCallLogger.js';
 
 // A session that fails to download leaves calls unavailable, not the whole application.
 const MediaCallSession = lazy(() =>
-	import('./MediaCallSession').catch((error) => {
+	import('./MediaCallSession.js').catch((error) => {
 		new MediaCallLogger().error('MediaCallProvider - failed to load the media call session', error);
 		return { default: () => null };
 	}),

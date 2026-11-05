@@ -17,11 +17,11 @@ import {
 	CardWidgetContainer,
 	StreamCard,
 	getPeerDisplayName,
-} from '../../components';
-import { useMediaCallInstance } from '../../context';
-import { useMediaCallView } from '../../context/MediaCallViewContext';
-import { isUnknownPeer } from '../../utils/isUnknownPeer';
-import Dialpad from './Dialpad';
+} from '../../components/index.js';
+import { useMediaCallInstance } from '../../context/index.js';
+import { useMediaCallView } from '../../context/MediaCallViewContext.js';
+import { isUnknownPeer } from '../../utils/isUnknownPeer.js';
+import Dialpad from './Dialpad.js';
 
 const OngoingCall = () => {
 	const { t } = useTranslation();

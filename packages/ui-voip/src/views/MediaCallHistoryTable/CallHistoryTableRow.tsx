@@ -4,15 +4,15 @@ import { useLanguage } from '@rocket.chat/ui-contexts';
 import { intlFormatDistance } from 'date-fns/intlFormatDistance';
 import type { ReactNode } from 'react';
 
-import CallHistoryUser from '../../components/CallHistoryUser';
+import CallHistoryUser from '../../components/CallHistoryUser.js';
 import type {
 	CallHistoryContact,
 	CallHistoryExternalContact,
 	CallHistoryInternalContact,
 	CallHistoryUnknownContact,
-} from '../../definitions';
-import CallHistoryTableDirection from './CallHistoryTableDirection';
-import CallHistoryTableStatus from './CallHistoryTableStatus';
+} from '../../definitions/index.js';
+import CallHistoryTableDirection from './CallHistoryTableDirection.js';
+import CallHistoryTableStatus from './CallHistoryTableStatus.js';
 
 export type CallHistoryTableRowProps<T extends CallHistoryContact> = {
 	_id: string;
