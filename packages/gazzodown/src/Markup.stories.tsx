@@ -2,11 +2,11 @@ import { Box, MessageBody, MessageContainer } from '@rocket.chat/fuselage';
 import type { Options } from '@rocket.chat/message-parser';
 import { parse } from '@rocket.chat/message-parser';
 import type { Meta, StoryObj } from '@storybook/react';
-import outdent from 'outdent';
+import { outdent } from 'outdent';
 import { Suspense } from 'react';
 
-import Markup from './Markup';
-import { MarkupInteractionContext } from './MarkupInteractionContext';
+import Markup from './Markup.js';
+import { MarkupInteractionContext } from './MarkupInteractionContext.js';
 
 export default {
 	component: Markup,

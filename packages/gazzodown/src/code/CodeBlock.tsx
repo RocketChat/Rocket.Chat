@@ -6,8 +6,8 @@ import hljs from 'highlight.js';
 import { Fragment, useContext, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { MarkupInteractionContext } from '../MarkupInteractionContext';
-import { codeBlockClassName, highlightCode } from './highlightCode';
+import { MarkupInteractionContext } from '../MarkupInteractionContext.js';
+import { codeBlockClassName, highlightCode } from './highlightCode.js';
 
 export type CodeBlockProps = {
 	language?: string;
