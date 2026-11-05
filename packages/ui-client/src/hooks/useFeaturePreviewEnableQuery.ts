@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import type { FeaturePreviewProps } from './useFeaturePreviewList';
+import type { FeaturePreviewProps } from './useFeaturePreviewList.js';
 
 export const disableBlockedFeaturePreviews = (features: FeaturePreviewProps[]): FeaturePreviewProps[] =>
 	features.map((item) => {
