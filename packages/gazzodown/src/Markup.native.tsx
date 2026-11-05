@@ -3,10 +3,10 @@ import type * as MessageParser from '@rocket.chat/message-parser';
 import { memo, type ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
-import { Emoji } from './native/Emoji';
-import { renderInlines, unsupported } from './native/InlineElements';
-import { MarkupThemeContext } from './native/MarkupThemeContext';
-import { headingSize, mono, useMarkupTheme } from './native/theme';
+import { Emoji } from './native/Emoji.js';
+import { renderInlines, unsupported } from './native/InlineElements.js';
+import { MarkupThemeContext } from './native/MarkupThemeContext.js';
+import { headingSize, mono, useMarkupTheme } from './native/theme.js';
 
 export type MarkupProps = {
 	tokens: MessageParser.Root;

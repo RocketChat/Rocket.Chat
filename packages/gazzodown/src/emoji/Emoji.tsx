@@ -1,9 +1,9 @@
 import type * as MessageParser from '@rocket.chat/message-parser';
 import { useContext, memo } from 'react';
 
-import PlainSpan from '../elements/PlainSpan';
-import { MarkupInteractionContext } from '../MarkupInteractionContext';
-import EmojiRenderer from './EmojiRenderer';
+import PlainSpan from '../elements/PlainSpan.js';
+import { MarkupInteractionContext } from '../MarkupInteractionContext.js';
+import EmojiRenderer from './EmojiRenderer.js';
 
 export type EmojiProps = MessageParser.Emoji & {
 	big?: boolean;
