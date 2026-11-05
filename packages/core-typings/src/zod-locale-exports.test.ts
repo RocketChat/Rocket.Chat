@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import * as ts from 'typescript';
 import { z } from 'zod';
 
-const loadCommonJS = createRequire(__filename);
+const loadCommonJS = createRequire(import.meta.url);
 const entryPoints = ['zod', 'zod/v4', 'zod/mini', 'zod/v4/mini', 'zod/v4/core'];
 
 test('ESM and CommonJS consumers reject unavailable locale barrels while accepting explicit locales', () => {
@@ -36,7 +36,7 @@ ${['z', 'classic', 'mini', 'v4Mini', 'core', 'z.core', 'mini.core']
 		skipLibCheck: true,
 		types: [],
 	};
-	const fixtures = ['mts', 'cts'].map((extension) => join(__dirname, `zod-locale-consumer.${extension}`));
+	const fixtures = ['mts', 'cts'].map((extension) => join(import.meta.dirname, `zod-locale-consumer.${extension}`));
 	const host = ts.createCompilerHost(options);
 	const { getSourceFile } = host;
 	host.getSourceFile = (fileName, languageVersion, ...args) =>
