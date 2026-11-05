@@ -1,8 +1,8 @@
 import * as z from 'zod';
 
-import { IRocketChatRecordSchema } from '../IRocketChatRecord';
-import { TimestampSchema } from '../utils';
-import { ProgressStepSchema } from './IImportProgress';
+import { IRocketChatRecordSchema } from '../IRocketChatRecord.js';
+import { TimestampSchema } from '../utils.js';
+import { ProgressStepSchema } from './IImportProgress.js';
 
 export const IImportSchema = IRocketChatRecordSchema.extend({
 	type: z.string(),

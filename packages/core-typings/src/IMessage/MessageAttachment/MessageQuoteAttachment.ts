@@ -1,8 +1,8 @@
 import * as z from 'zod';
 
-import { RootSchema } from '../RootSchema';
-import { MessageAttachmentSchema, type MessageAttachment } from './MessageAttachment';
-import { MessageAttachmentBaseSchema } from './MessageAttachmentBase';
+import { RootSchema } from '../RootSchema.js';
+import { MessageAttachmentSchema, type MessageAttachment } from './MessageAttachment.js';
+import { MessageAttachmentBaseSchema } from './MessageAttachmentBase.js';
 
 const MessageQuoteAttachmentShape = z.object({
 	...MessageAttachmentBaseSchema.shape,
