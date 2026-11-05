@@ -1,5 +1,5 @@
-import { ajvQuery } from '../v1/Ajv';
-import type { AppLogsProps } from './appLogsProps';
+import { ajvQuery } from '../v1/Ajv.js';
+import type { AppLogsProps } from './appLogsProps.js';
 
 export type AppLogsExportProps = Omit<AppLogsProps, 'appId' | 'offset'> & {
 	type: 'json' | 'csv';

@@ -1,6 +1,6 @@
-import type { AbacCreationAttributes } from '../abacCreationAttributes';
-import { abacCreationAttributesSchema } from '../abacCreationAttributes';
-import { ajv } from '../Ajv';
+import type { AbacCreationAttributes } from '../abacCreationAttributes.js';
+import { abacCreationAttributesSchema } from '../abacCreationAttributes.js';
+import { ajv } from '../Ajv.js';
 
 export type GroupsCreateProps = {
 	name: string;
