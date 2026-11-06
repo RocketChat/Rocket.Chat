@@ -1,4 +1,4 @@
-import { getCrypto } from '../provider';
+import { getCrypto } from '../provider.js';
 
 export const randomUUID = () => getCrypto().randomUUID();
 export const getRandomValues = <T extends Uint8Array<ArrayBuffer> | Uint32Array<ArrayBuffer>>(array: T): T =>

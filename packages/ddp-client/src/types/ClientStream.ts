@@ -1,9 +1,9 @@
 import type { Emitter } from '@rocket.chat/emitter';
 
-import type { DDPDispatchOptions } from '../MinimalDDPClient';
-import type { ServerMethodName, ServerMethodParameters, ServerMethodReturn } from './methods';
-import type { PublicationPayloads } from './publicationPayloads';
-import type { Subscription } from './Subscription';
+import type { DDPDispatchOptions } from '../MinimalDDPClient.js';
+import type { ServerMethodName, ServerMethodParameters, ServerMethodReturn } from './methods.js';
+import type { PublicationPayloads } from './publicationPayloads.js';
+import type { Subscription } from './Subscription.js';
 
 export interface ClientStream extends Emitter {
 	/**

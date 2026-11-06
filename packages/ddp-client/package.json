@@ -7,6 +7,7 @@
 		"directory": "packages/ddp-client"
 	},
 	"license": "MIT",
+	"type": "module",
 	"exports": {
 		".": {
 			"types": "./dist/index.d.ts",

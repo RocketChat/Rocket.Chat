@@ -1,5 +1,5 @@
-import { decodeEncryptedContent } from './content';
-import { importKey, decrypt, type Key } from './crypto/aes';
+import { decodeEncryptedContent } from './content.js';
+import { importKey, decrypt, type Key } from './crypto/aes.js';
 
 describe('content', () => {
 	const msgv1web = Object.freeze({

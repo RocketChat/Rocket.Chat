@@ -1,6 +1,6 @@
 import type { EncryptedContent } from '@rocket.chat/core-typings';
 
-import { Base64 } from './base64';
+import { Base64 } from './base64.js';
 
 type DecodedContent = {
 	kid: string;

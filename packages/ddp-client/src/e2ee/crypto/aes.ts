@@ -1,4 +1,4 @@
-import { importJwk, exportKey, getRandomValues, generateKey, type IKey, type Exported, encryptBuffer, decryptBuffer } from './shared';
+import { importJwk, exportKey, getRandomValues, generateKey, type IKey, type Exported, encryptBuffer, decryptBuffer } from './shared.js';
 
 type AlgorithmMap = {
 	A256GCM: { name: 'AES-GCM'; length: 256 };

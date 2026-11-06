@@ -1,4 +1,4 @@
-import { generate, decrypt, encrypt, exportPublicKey, exportPrivateKey, importPrivateKey, importPublicKey, type KeyPair } from './rsa';
+import { generate, decrypt, encrypt, exportPublicKey, exportPrivateKey, importPrivateKey, importPublicKey, type KeyPair } from './rsa.js';
 
 describe('rsa', () => {
 	let keyPair: KeyPair;

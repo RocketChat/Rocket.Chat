@@ -1,8 +1,8 @@
-import { Base64 } from './base64';
-import { Binary } from './binary';
-import type { ICodec } from './codec';
-import * as Pbkdf2 from './crypto/pbkdf2';
-import { randomUUID } from './crypto/shared';
+import { Base64 } from './base64.js';
+import { Binary } from './binary.js';
+import type { ICodec } from './codec.js';
+import * as Pbkdf2 from './crypto/pbkdf2.js';
+import { randomUUID } from './crypto/shared.js';
 
 /**
  * Version 1 format:

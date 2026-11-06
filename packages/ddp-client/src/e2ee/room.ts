@@ -10,10 +10,10 @@ import type {
 } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
 
-import type { ContentKind, DecryptedContent } from './messageContent';
-import { RoomCipher, type ExportedOldKey } from './roomCipher';
-import type { E2ESession } from './session';
-import type { E2ERoomState } from './states';
+import type { ContentKind, DecryptedContent } from './messageContent.js';
+import { RoomCipher, type ExportedOldKey } from './roomCipher.js';
+import type { E2ESession } from './session.js';
+import type { E2ERoomState } from './states.js';
 
 const PAUSED = Symbol('PAUSED');
 

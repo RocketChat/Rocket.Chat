@@ -1,4 +1,4 @@
-import { getCrypto } from './provider';
+import { getCrypto } from './provider.js';
 
 export async function encryptAESCTR(counter: BufferSource, key: CryptoKey, data: BufferSource) {
 	return getCrypto().subtle.encrypt({ name: 'AES-CTR', counter, length: 64 }, key, data);
@@ -17,7 +17,7 @@ export function generateAESCTRKey(): Promise<CryptoKey> {
  * @returns A space-separated passphrase.
  */
 export async function generatePassphrase() {
-	const { wordlist } = await import('./wordList');
+	const { wordlist } = await import('./wordList.js');
 
 	// Number of words in the passphrase
 	const WORD_COUNT = 12;

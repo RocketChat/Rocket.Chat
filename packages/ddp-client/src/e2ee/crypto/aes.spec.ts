@@ -1,4 +1,4 @@
-import { generate, decrypt, encrypt, exportJwk, importKey, type Key } from './aes';
+import { generate, decrypt, encrypt, exportJwk, importKey, type Key } from './aes.js';
 
 describe('aes', () => {
 	describe('256-gcm', () => {

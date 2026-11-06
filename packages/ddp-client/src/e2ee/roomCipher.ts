@@ -1,14 +1,14 @@
 import type { EncryptedContent, IE2EEMessage, IMessage, ISubscription } from '@rocket.chat/core-typings';
 import EJSON from 'ejson';
 
-import { Base64 } from './base64';
-import { Binary } from './binary';
-import { decodeEncryptedContent } from './content';
-import * as Aes from './crypto/aes';
-import * as Rsa from './crypto/rsa';
-import { applyRemovedFiles, getEncryptedContent, pickContentFields, type ContentKind, type DecryptedContent } from './messageContent';
-import { PrefixedBase64 } from './prefixed';
-import { getCrypto } from './provider';
+import { Base64 } from './base64.js';
+import { Binary } from './binary.js';
+import { decodeEncryptedContent } from './content.js';
+import * as Aes from './crypto/aes.js';
+import * as Rsa from './crypto/rsa.js';
+import { applyRemovedFiles, getEncryptedContent, pickContentFields, type ContentKind, type DecryptedContent } from './messageContent.js';
+import { PrefixedBase64 } from './prefixed.js';
+import { getCrypto } from './provider.js';
 
 type WrappedOldKey = NonNullable<ISubscription['oldRoomKeys']>[number];
 

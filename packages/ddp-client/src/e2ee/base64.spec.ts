@@ -1,4 +1,4 @@
-import { Base64 } from './base64';
+import { Base64 } from './base64.js';
 
 describe('Base64', () => {
 	it.each([0, 1, 2, 3, 255, 256])('reads back the %d bytes it wrote', (length) => {

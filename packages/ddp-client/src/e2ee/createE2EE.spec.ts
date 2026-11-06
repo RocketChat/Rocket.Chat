@@ -1,11 +1,11 @@
 import type { IE2EEMessage, IMessage, IRoom } from '@rocket.chat/core-typings';
 
-import { FakeServer, asReceived, createDevice, messageFrom, roomReady, until } from '../../__vectors__/fakeServer';
-import { createE2EE } from './createE2EE';
-import type { E2ESubscription } from './dependencies';
-import { E2EMemoryRecords } from './memoryRecords';
-import type { E2ERoom } from './room';
-import type { E2ESession } from './session';
+import { FakeServer, asReceived, createDevice, messageFrom, roomReady, until } from '../../__vectors__/fakeServer.js';
+import { createE2EE } from './createE2EE.js';
+import type { E2ESubscription } from './dependencies.js';
+import { E2EMemoryRecords } from './memoryRecords.js';
+import type { E2ERoom } from './room.js';
+import type { E2ESession } from './session.js';
 
 describe('createE2EE', () => {
 	const sessions: { stopClient(): Promise<void> }[] = [];

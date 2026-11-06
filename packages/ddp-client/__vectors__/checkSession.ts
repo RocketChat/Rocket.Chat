@@ -1,5 +1,5 @@
-import type { VectorResult } from './checkVectors';
-import { FakeServer, asReceived, createDevice, messageFrom, roomReady, until, type SessionEntry } from './fakeServer';
+import type { VectorResult } from './checkVectors.js';
+import { FakeServer, asReceived, createDevice, messageFrom, roomReady, until, type SessionEntry } from './fakeServer.js';
 
 const expectMessage = async (decrypting: Promise<{ msg: string }>, expected: string) => {
 	const { msg } = await decrypting;
