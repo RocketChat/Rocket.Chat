@@ -2,8 +2,8 @@ import { Authorization } from '@rocket.chat/core-services';
 import { LivechatUnit, LivechatDepartmentAgents } from '@rocket.chat/models';
 import mem from 'mem';
 
-import { getMonitoredUnitIds } from './getMonitoredUnitIds';
-import { defaultLogger } from '../utils/logger';
+import { getMonitoredUnitIds } from './getMonitoredUnitIds.js';
+import { defaultLogger } from '../utils/logger.js';
 
 async function getDepartmentsFromUserRoles(user: string): Promise<string[]> {
 	return (await LivechatDepartmentAgents.findByAgentId(user).toArray()).map((department) => department.departmentId);
