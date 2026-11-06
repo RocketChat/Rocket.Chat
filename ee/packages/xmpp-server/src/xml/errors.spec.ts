@@ -1,7 +1,7 @@
 import { parse } from 'ltx';
 import type Element from 'ltx/lib/Element';
 
-import { stanzaErrorCondition } from './errors';
+import { stanzaErrorCondition } from './errors.js';
 
 const p = (xmlString: string): Element => parse(xmlString) as unknown as Element;
 

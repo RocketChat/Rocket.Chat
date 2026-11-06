@@ -1,8 +1,8 @@
 import { parse } from 'ltx';
-import type Element from 'ltx/lib/Element';
+import type Element from 'ltx/lib/Element.js';
 
-import { buildChatState, parseChatState } from './chatStates';
-import type { ChatState } from './chatStates';
+import { buildChatState, parseChatState } from './chatStates.js';
+import type { ChatState } from './chatStates.js';
 
 const p = (xmlString: string): Element => parse(xmlString) as unknown as Element;
 

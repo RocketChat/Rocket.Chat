@@ -1,7 +1,7 @@
-import type Element from 'ltx/lib/Element';
+import type Element from 'ltx/lib/Element.js';
 
-import { xml } from './build';
-import { NS_CHATSTATES } from './namespaces';
+import { xml } from './build.js';
+import { NS_CHATSTATES } from './namespaces.js';
 
 const CHAT_STATES = ['active', 'composing', 'paused', 'inactive', 'gone'] as const;
 

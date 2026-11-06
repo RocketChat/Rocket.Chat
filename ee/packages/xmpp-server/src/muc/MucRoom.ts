@@ -1,13 +1,13 @@
-import type Element from 'ltx/lib/Element';
+import type Element from 'ltx/lib/Element.js';
 
-import type { ChatStateTarget, OutboundChatStates } from '../chatstates/OutboundChatStates';
-import type { MucJoinDecision } from '../config';
-import type { MucLeaveReason } from '../events';
-import { normalizeUserBareJid, normalizeUserFullJid } from '../jid/normalize';
-import { parseChatState } from '../xml/chatStates';
-import type { ChatState } from '../xml/chatStates';
-import { parseReplaceId } from '../xml/correction';
-import { buildStanzaError } from '../xml/errors';
+import type { ChatStateTarget, OutboundChatStates } from '../chatstates/OutboundChatStates.js';
+import type { MucJoinDecision } from '../config.js';
+import type { MucLeaveReason } from '../events.js';
+import { normalizeUserBareJid, normalizeUserFullJid } from '../jid/normalize.js';
+import { parseChatState } from '../xml/chatStates.js';
+import type { ChatState } from '../xml/chatStates.js';
+import { parseReplaceId } from '../xml/correction.js';
+import { buildStanzaError } from '../xml/errors.js';
 import {
 	buildDestroyPresence,
 	buildGroupchatChatState,
@@ -18,8 +18,8 @@ import {
 	MUC_STATUS,
 	parseJoinPresence,
 	splitOccupantJid,
-} from './stanzas';
-import type { MucRole, MucStatusCode } from './stanzas';
+} from './stanzas.js';
+import type { MucRole, MucStatusCode } from './stanzas.js';
 
 const userOf = (jid: string): string | undefined => {
 	try {

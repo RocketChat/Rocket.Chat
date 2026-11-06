@@ -5,9 +5,9 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import type { IRoom } from '@rocket.chat/core-typings';
 
-import { retry } from '../../../../../apps/meteor/tests/data/retry';
-import { config, DUPLICATE_SETTLE_MS, federationPolling, uniqueSuffix } from './helper/config';
-import { isGroupchat, isOccupantPresence, replacedId } from './helper/predicates';
+import { retry } from '../../../../../apps/meteor/tests/data/retry.js';
+import { config, DUPLICATE_SETTLE_MS, federationPolling, uniqueSuffix } from './helper/config.js';
+import { isGroupchat, isOccupantPresence, replacedId } from './helper/predicates.js';
 import {
 	assertDomainAllowed,
 	anonymousOccupantUsername,
@@ -27,10 +27,10 @@ import {
 	teardown,
 	updateMessage,
 	waitForMessage,
-} from './helper/rocketchat';
-import type { LocalUser, RocketChat } from './helper/rocketchat';
-import { assertFederationReachable, registerXmppUser, setupSuite, waitUntilHandled } from './helper/suite';
-import type { XmppUser } from './helper/xmpp-client';
+} from './helper/rocketchat.js';
+import type { LocalUser, RocketChat } from './helper/rocketchat.js';
+import { assertFederationReachable, registerXmppUser, setupSuite, waitUntilHandled } from './helper/suite.js';
+import type { XmppUser } from './helper/xmpp-client.js';
 
 describe('XMPP federation: rooms hosted by the XMPP server', () => {
 	let rc: RocketChat;

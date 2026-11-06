@@ -1,5 +1,5 @@
-import { InvalidJidError } from '../errors';
-import { escapeLocalpart, unescapeLocalpart } from './escaping';
+import { InvalidJidError } from '../errors.js';
+import { escapeLocalpart, unescapeLocalpart } from './escaping.js';
 
 describe('XEP-0106 localpart escaping', () => {
 	it.each([
