@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 
-import { Cleanup } from './cleanup';
-import { config, federationPolling } from './config';
-import { connectRocketChat, forgetRemoteUserOnCleanup } from './rocketchat';
-import type { RocketChat } from './rocketchat';
-import { XmppUser } from './xmpp-client';
-import { retry } from '../../../../../../apps/meteor/tests/data/retry';
+import { Cleanup } from './cleanup.js';
+import { config, federationPolling } from './config.js';
+import { connectRocketChat, forgetRemoteUserOnCleanup } from './rocketchat.js';
+import type { RocketChat } from './rocketchat.js';
+import { XmppUser } from './xmpp-client.js';
+import { retry } from '../../../../../../apps/meteor/tests/data/retry.js';
 
 /** Connects to Rocket.Chat and returns the suite's context; pass it to `teardown` when done. */
 export async function setupSuite(): Promise<RocketChat> {

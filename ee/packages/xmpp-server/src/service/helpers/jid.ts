@@ -1,5 +1,5 @@
-import { escapeLocalpart, unescapeLocalpart } from '../../jid/escaping';
-import { normalizeUserBareJid } from '../../jid/normalize';
+import { escapeLocalpart, unescapeLocalpart } from '../../jid/escaping.js';
+import { normalizeUserBareJid } from '../../jid/normalize.js';
 
 export function toBareJid(jid: string): string {
 	return jid.split('/')[0];
