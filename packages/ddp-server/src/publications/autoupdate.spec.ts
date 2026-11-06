@@ -1,8 +1,8 @@
-import { makeSession, makeSubscription, sentPackets } from '../__tests__/helpers';
-import { MeteorCollection } from '../lib/MeteorCollection';
-import { Server } from '../Server';
-import { registerAutoupdatePublication, setClientVersion } from './autoupdate';
-import type { ClientVersion } from './autoupdate';
+import { makeSession, makeSubscription, sentPackets } from '../__tests__/helpers.js';
+import { MeteorCollection } from '../lib/MeteorCollection.js';
+import { Server } from '../Server.js';
+import { registerAutoupdatePublication, setClientVersion } from './autoupdate.js';
+import type { ClientVersion } from './autoupdate.js';
 
 jest.mock('@rocket.chat/logger', () => ({
 	Logger: jest.fn().mockReturnValue({

@@ -1,9 +1,9 @@
 import type { EventSignatures } from '@rocket.chat/core-services';
 import type { LoginServiceConfiguration } from '@rocket.chat/core-typings';
 
-import { MeteorCollection } from '../lib/MeteorCollection';
-import type { Server } from '../Server';
-import { publishMeteorCollection } from './meteorCollection';
+import { MeteorCollection } from '../lib/MeteorCollection.js';
+import type { Server } from '../Server.js';
+import { publishMeteorCollection } from './meteorCollection.js';
 
 type LoginServiceConfigurationChange = Parameters<EventSignatures['watch.loginServiceConfiguration']>[0];
 
