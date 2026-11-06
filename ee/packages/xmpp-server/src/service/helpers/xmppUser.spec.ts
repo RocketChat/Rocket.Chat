@@ -1,8 +1,8 @@
 import { mockModel } from '@rocket.chat/models/testing';
 
-import { InvalidJidError } from '../../errors';
-import { domainOfJid, toBareJid } from './jid';
-import { createOrUpdateRoomOccupant, createOrUpdateXMPPUser } from './xmppUser';
+import { InvalidJidError } from '../../errors.js';
+import { domainOfJid, toBareJid } from './jid.js';
+import { createOrUpdateRoomOccupant, createOrUpdateXMPPUser } from './xmppUser.js';
 
 const upsertXMPPUser = jest.fn();
 

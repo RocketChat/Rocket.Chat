@@ -4,8 +4,8 @@ import { UserStatus } from '@rocket.chat/core-typings';
 import type { IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 
-import { XMPPServerService } from '../../src/service/XMPPServerService';
-import { XMPPServer } from '../../src/XMPPServer';
+import { XMPPServerService } from '../../src/service/XMPPServerService.js';
+import { XMPPServer } from '../../src/XMPPServer.js';
 
 const settings = new Map<string, unknown>();
 
