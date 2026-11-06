@@ -5,15 +5,15 @@ import type { ClientMediaSignalBody } from '@rocket.chat/media-signaling';
 import { Random } from '@rocket.chat/random';
 import Srf, { type SrfResponse, type SrfRequest } from 'drachtio-srf';
 
-import type { InternalCallParams } from '../definition/common';
-import type { IMediaCallServerSettings } from '../definition/IMediaCallServer';
-import { logger } from '../logger';
-import { mediaCallDirector } from '../server/CallDirector';
-import { getDefaultSettings } from '../server/getDefaultSettings';
-import { SipError, SipErrorCodes } from './errorCodes';
-import type { BaseSipCall } from './providers/BaseSipCall';
-import { IncomingSipCall } from './providers/IncomingSipCall';
-import { OutgoingSipCall } from './providers/OutgoingSipCall';
+import type { InternalCallParams } from '../definition/common.js';
+import type { IMediaCallServerSettings } from '../definition/IMediaCallServer.js';
+import { logger } from '../logger.js';
+import { mediaCallDirector } from '../server/CallDirector.js';
+import { getDefaultSettings } from '../server/getDefaultSettings.js';
+import { SipError, SipErrorCodes } from './errorCodes.js';
+import type { BaseSipCall } from './providers/BaseSipCall.js';
+import { IncomingSipCall } from './providers/IncomingSipCall.js';
+import { OutgoingSipCall } from './providers/OutgoingSipCall.js';
 
 export class SipServerSession {
 	private readonly _sessionId: string;
