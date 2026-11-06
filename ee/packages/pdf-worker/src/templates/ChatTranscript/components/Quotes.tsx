@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-import type { PDFQuote } from '../../../types/ChatTranscriptData';
-import Quote from './Quote';
+import type { PDFQuote } from '../../../types/ChatTranscriptData.js';
+import Quote from './Quote.js';
 
 export type QuotesProps = {
 	quotes: PDFQuote[];
