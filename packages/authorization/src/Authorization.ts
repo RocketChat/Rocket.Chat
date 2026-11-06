@@ -5,10 +5,10 @@ import { Subscriptions, Rooms, Users, Roles, Permissions } from '@rocket.chat/mo
 import mem from 'mem';
 import pLimit from 'p-limit';
 
-import { AuthorizationUtils } from './AuthorizationUtils';
-import { canAccessRoom } from './canAccessRoom';
-import { canReadRoom } from './canReadRoom';
-import './canAccessRoomLivechat';
+import { AuthorizationUtils } from './AuthorizationUtils.js';
+import { canAccessRoom } from './canAccessRoom.js';
+import { canReadRoom } from './canReadRoom.js';
+import './canAccessRoomLivechat.js';
 
 const MAX_CONCURRENT_ACCESS_CHECKS = 50;
 
