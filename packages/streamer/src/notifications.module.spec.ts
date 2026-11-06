@@ -4,10 +4,10 @@ import type { IRoom, IUser, VideoConference } from '@rocket.chat/core-typings';
 import type { StreamNames } from '@rocket.chat/ddp-client';
 import { mockModel } from '@rocket.chat/models/testing';
 
-import { NotificationsModule } from './notifications.module';
-import { invalidate } from './publication-user-cache';
-import { Streamer } from './streamer.module';
-import type { IPublication, IStreamer } from './types';
+import { NotificationsModule } from './notifications.module.js';
+import { invalidate } from './publication-user-cache.js';
+import { Streamer } from './streamer.module.js';
+import type { IPublication, IStreamer } from './types.js';
 
 jest.mock('@rocket.chat/core-services', () => ({
 	...jest.requireActual('@rocket.chat/core-services'),
