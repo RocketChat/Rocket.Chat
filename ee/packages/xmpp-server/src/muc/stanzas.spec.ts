@@ -1,8 +1,8 @@
 import { parse } from 'ltx';
-import type Element from 'ltx/lib/Element';
+import type Element from 'ltx/lib/Element.js';
 
-import { parseChatState } from '../xml/chatStates';
-import { NS_CHATSTATES } from '../xml/namespaces';
+import { parseChatState } from '../xml/chatStates.js';
+import { NS_CHATSTATES } from '../xml/namespaces.js';
 import {
 	buildGroupchatChatState,
 	buildGroupchatMessage,
@@ -12,7 +12,7 @@ import {
 	parseJoinPresence,
 	parseMucInvite,
 	splitOccupantJid,
-} from './stanzas';
+} from './stanzas.js';
 
 const NS_CORRECT = 'urn:xmpp:message-correct:0';
 

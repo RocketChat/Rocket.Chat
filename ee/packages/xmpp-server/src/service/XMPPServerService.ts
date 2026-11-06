@@ -13,27 +13,27 @@ import { Logger } from '@rocket.chat/logger';
 import { Messages, Rooms, Subscriptions, Users } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 
-import { XMPP_SERVER_DEFAULTS, type MucJoinDecision, type XMPPServerConfig } from '../config';
-import { InvalidJidError } from '../errors';
-import type { IncomingChatMessage, IncomingPresence, XMPPServerEventMap } from '../events';
-import { normalizeDomain, normalizeUserBareJid } from '../jid/normalize';
-import type { Logger as CoreLogger } from '../logger';
-import type { XmppDnsResolver } from '../s2s/dnsResolver';
-import type { ChatState } from '../xml/chatStates';
-import { XMPPServer, type SendPresenceParams } from '../XMPPServer';
-import type { XMPPServerConfiguration } from './configuration';
-import { isXMPPSettingKey, readXMPPServerConfiguration } from './configuration';
-import { activityDisplayName, remoteOccupantRecord } from './helpers/activityDisplayName';
-import type { ActivityNamedUser } from './helpers/activityDisplayName';
-import { domainOfJid, localJidOf, localUsernameOf, remoteUsernameOf, toBareJid } from './helpers/jid';
-import { LatestStatuses } from './helpers/latestStatuses';
-import { deriveInboundEventId, deriveInboundMessageId } from './helpers/messageId';
-import type { InboundEventKey, InboundMessageKey } from './helpers/messageId';
-import { mapPresenceToStatus, mapStatusToPresence } from './helpers/presence';
-import { mirroredRoomDisplayName, mirroredRoomName } from './helpers/remoteRoom';
-import { TypingIndicators } from './helpers/typingIndicators';
-import type { TypingIndicatorKey, TypingIndicatorPlace } from './helpers/typingIndicators';
-import { createOrUpdateRemoteAuthor, createOrUpdateXMPPUser } from './helpers/xmppUser';
+import { XMPP_SERVER_DEFAULTS, type MucJoinDecision, type XMPPServerConfig } from '../config.js';
+import { InvalidJidError } from '../errors.js';
+import type { IncomingChatMessage, IncomingPresence, XMPPServerEventMap } from '../events.js';
+import { normalizeDomain, normalizeUserBareJid } from '../jid/normalize.js';
+import type { Logger as CoreLogger } from '../logger.js';
+import type { XmppDnsResolver } from '../s2s/dnsResolver.js';
+import type { ChatState } from '../xml/chatStates.js';
+import { XMPPServer, type SendPresenceParams } from '../XMPPServer.js';
+import type { XMPPServerConfiguration } from './configuration.js';
+import { isXMPPSettingKey, readXMPPServerConfiguration } from './configuration.js';
+import { activityDisplayName, remoteOccupantRecord } from './helpers/activityDisplayName.js';
+import type { ActivityNamedUser } from './helpers/activityDisplayName.js';
+import { domainOfJid, localJidOf, localUsernameOf, remoteUsernameOf, toBareJid } from './helpers/jid.js';
+import { LatestStatuses } from './helpers/latestStatuses.js';
+import { deriveInboundEventId, deriveInboundMessageId } from './helpers/messageId.js';
+import type { InboundEventKey, InboundMessageKey } from './helpers/messageId.js';
+import { mapPresenceToStatus, mapStatusToPresence } from './helpers/presence.js';
+import { mirroredRoomDisplayName, mirroredRoomName } from './helpers/remoteRoom.js';
+import { TypingIndicators } from './helpers/typingIndicators.js';
+import type { TypingIndicatorKey, TypingIndicatorPlace } from './helpers/typingIndicators.js';
+import { createOrUpdateRemoteAuthor, createOrUpdateXMPPUser } from './helpers/xmppUser.js';
 
 function toCoreLogger(logger: Logger): CoreLogger {
 	const log = (level: 'debug' | 'info' | 'warn' | 'error') => (obj: unknown, msg?: string) => {

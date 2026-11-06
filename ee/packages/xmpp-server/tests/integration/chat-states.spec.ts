@@ -6,16 +6,16 @@ import { api, Message, Room } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
 import type Element from 'ltx/lib/Element';
 
-import type { IncomingChatMessage, IncomingChatState, XMPPServerEventMap } from '../../src/events';
-import type { Logger } from '../../src/logger';
-import type { XmppDnsResolver } from '../../src/s2s/dnsResolver';
-import type { UserActivity } from '../../src/service/helpers/typingIndicators';
-import { XMPPServerService } from '../../src/service/XMPPServerService';
-import { xml } from '../../src/xml/build';
-import { localUserCapsVer } from '../../src/xml/caps';
-import type { ChatState } from '../../src/xml/chatStates';
-import { NS_CAPS, NS_CHATSTATES, NS_CONFERENCE, NS_CORRECT, NS_DISCO_INFO, NS_PING, NS_STANZA_ERRORS } from '../../src/xml/namespaces';
-import { XMPPServer } from '../../src/XMPPServer';
+import type { IncomingChatMessage, IncomingChatState, XMPPServerEventMap } from '../../src/events.js';
+import type { Logger } from '../../src/logger.js';
+import type { XmppDnsResolver } from '../../src/s2s/dnsResolver.js';
+import type { UserActivity } from '../../src/service/helpers/typingIndicators.js';
+import { XMPPServerService } from '../../src/service/XMPPServerService.js';
+import { xml } from '../../src/xml/build.js';
+import { localUserCapsVer } from '../../src/xml/caps.js';
+import type { ChatState } from '../../src/xml/chatStates.js';
+import { NS_CAPS, NS_CHATSTATES, NS_CONFERENCE, NS_CORRECT, NS_DISCO_INFO, NS_PING, NS_STANZA_ERRORS } from '../../src/xml/namespaces.js';
+import { XMPPServer } from '../../src/XMPPServer.js';
 
 const settings = new Map<string, unknown>();
 

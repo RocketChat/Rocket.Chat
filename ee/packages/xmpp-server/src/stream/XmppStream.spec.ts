@@ -1,7 +1,7 @@
 import net from 'node:net';
 
-import type { Logger } from '../logger';
-import { XmppStream } from './XmppStream';
+import type { Logger } from '../logger.js';
+import { XmppStream } from './XmppStream.js';
 
 const silentLogger: Logger = {
 	debug: () => undefined,

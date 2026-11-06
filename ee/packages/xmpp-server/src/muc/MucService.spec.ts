@@ -1,12 +1,12 @@
 import { Emitter } from '@rocket.chat/emitter';
 import { parse } from 'ltx';
-import type Element from 'ltx/lib/Element';
+import type Element from 'ltx/lib/Element.js';
 
-import { OutboundChatStates } from '../chatstates/OutboundChatStates';
-import { resolveConfig } from '../config';
-import type { XMPPServerEventMap } from '../events';
-import type { Logger } from '../logger';
-import { MucService } from './MucService';
+import { OutboundChatStates } from '../chatstates/OutboundChatStates.js';
+import { resolveConfig } from '../config.js';
+import type { XMPPServerEventMap } from '../events.js';
+import type { Logger } from '../logger.js';
+import { MucService } from './MucService.js';
 
 const silentLogger: Logger = {
 	debug: () => undefined,

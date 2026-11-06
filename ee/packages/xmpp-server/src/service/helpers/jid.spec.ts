@@ -1,4 +1,4 @@
-import { localJidOf, localUsernameOf } from './jid';
+import { localJidOf, localUsernameOf } from './jid.js';
 
 describe('localJidOf', () => {
 	it('escapes a username a localpart cannot carry (addressing R1)', () => {
