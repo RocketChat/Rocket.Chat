@@ -13,10 +13,10 @@ import type { StreamerCallbackArgs, StreamKeys, StreamNames } from '@rocket.chat
 import { Logger } from '@rocket.chat/logger';
 import { Rooms, Subscriptions, Users, VideoConference } from '@rocket.chat/models';
 
-import { getCachedUserForPublication } from './publication-user-cache';
-import { Streamer as StreamerModule } from './streamer.module';
-import { emit, StreamPresence } from './StreamPresence';
-import type { IStreamer, IStreamerConstructor, Rule, StreamerOptions, StreamRelay } from './types';
+import { getCachedUserForPublication } from './publication-user-cache.js';
+import { Streamer as StreamerModule } from './streamer.module.js';
+import { emit, StreamPresence } from './StreamPresence.js';
+import type { IStreamer, IStreamerConstructor, Rule, StreamerOptions, StreamRelay } from './types.js';
 
 const logger = new Logger('NotificationsModule');
 
