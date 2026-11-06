@@ -1,11 +1,11 @@
 import { Emitter } from '@rocket.chat/emitter';
 
-import type { ConnectedPayload, ConnectPayload, FailedPayload } from './types/connectionPayloads';
-import type { DDPClient } from './types/DDPClient';
-import type { PongPayload } from './types/heartbeatsPayloads';
-import type { IncomingPayload } from './types/IncomingPayload';
-import type { MethodPayload, ResultPayload, UpdatedPayload } from './types/methodsPayloads';
-import type { OutgoingPayload } from './types/OutgoingPayload';
+import type { ConnectedPayload, ConnectPayload, FailedPayload } from './types/connectionPayloads.js';
+import type { DDPClient } from './types/DDPClient.js';
+import type { PongPayload } from './types/heartbeatsPayloads.js';
+import type { IncomingPayload } from './types/IncomingPayload.js';
+import type { MethodPayload, ResultPayload, UpdatedPayload } from './types/methodsPayloads.js';
+import type { OutgoingPayload } from './types/OutgoingPayload.js';
 import type {
 	AddedPayload,
 	ChangedPayload,
@@ -16,8 +16,8 @@ import type {
 	ServerPublicationPayloads,
 	SubscribePayload,
 	UnsubscribePayload,
-} from './types/publicationPayloads';
-import type { RemoveListener } from './types/RemoveListener';
+} from './types/publicationPayloads.js';
+import type { RemoveListener } from './types/RemoveListener.js';
 
 /**
  * Creates a unique id for a DDP client.
