@@ -11,8 +11,8 @@ import { guessTimezoneFromOffset, streamToBuffer } from '@rocket.chat/tools';
 import * as i18next from 'i18next';
 import sprintf from 'i18next-sprintf-postprocessor';
 
-import { OmnichannelTranscript } from './OmnichannelTranscript';
-import { invalidSystemMessage, messages, validSystemMessage, validTranslatableSystemMessage } from './OmnichannelTranscript.fixtures';
+import { invalidSystemMessage, messages, validSystemMessage, validTranslatableSystemMessage } from './OmnichannelTranscript.fixtures.js';
+import { OmnichannelTranscript } from './OmnichannelTranscript.js';
 
 const mockRenderToStream = jest.fn();
 
