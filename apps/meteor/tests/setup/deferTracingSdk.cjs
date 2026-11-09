@@ -11,9 +11,16 @@ const constructors = new Map([
 ]);
 
 // Unit tests that start tracing should still construct the real SDK.
-for (const [dependency, name] of constructors) {
-	Object.defineProperty(exports, name, { enumerable: true, get: () => fromTracing(dependency)[name] });
-}
+const deferred = (dependency, name) =>
+	class {
+		constructor(...args) {
+			return new (fromTracing(dependency)[name])(...args);
+		}
+	};
+
+exports.OTLPTraceExporter = deferred('@opentelemetry/exporter-trace-otlp-grpc', 'OTLPTraceExporter');
+exports.NodeSDK = deferred('@opentelemetry/sdk-node', 'NodeSDK');
+exports.BatchSpanProcessor = deferred('@opentelemetry/sdk-trace-base', 'BatchSpanProcessor');
 
 registerHooks({
 	resolve(specifier, context, nextResolve) {
