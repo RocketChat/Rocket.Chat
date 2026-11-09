@@ -26,7 +26,7 @@ import type {
 	ClientSession,
 } from 'mongodb';
 
-import { BaseRaw, type TrashStore } from './BaseRaw';
+import { BaseRaw, type TrashStore } from './BaseRaw.js';
 
 export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscriptionsModel {
 	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<ISubscription>>) {

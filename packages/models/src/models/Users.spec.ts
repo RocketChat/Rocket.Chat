@@ -1,7 +1,7 @@
 import { UserStatus } from '@rocket.chat/core-typings';
 import type { Db } from 'mongodb';
 
-import { UsersRaw } from './Users';
+import { UsersRaw } from './Users.js';
 
 const find = jest.fn();
 const findOne = jest.fn();

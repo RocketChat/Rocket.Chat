@@ -3,7 +3,7 @@ import type { ILivechatDepartmentModel, DocumentWithProjection, FindOptionsWithP
 import { escapeRegExp } from '@rocket.chat/tools';
 import type { FindCursor, Db, Filter, FindOptions, UpdateResult, Document, IndexDescription, AggregationCursor } from 'mongodb';
 
-import { BaseRaw, type TrashStore } from './BaseRaw';
+import { BaseRaw, type TrashStore } from './BaseRaw.js';
 
 export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implements ILivechatDepartmentModel {
 	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<ILivechatDepartment>>) {
