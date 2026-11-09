@@ -1,5 +1,4 @@
 import type { MiddlewareHandler } from 'hono';
-import { createMiddleware } from 'hono/factory';
 
 import { getAllowList } from '../../allowList.js';
 import { logger } from '../logger.js';

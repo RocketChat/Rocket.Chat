@@ -2,7 +2,7 @@ import type { RoomID, UserID } from '@rocket.chat/federation-sdk';
 import { federationSDK } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
 
-import { MatrixRTCTokenError } from './errors';
+import { MatrixRTCTokenError } from './errors.js';
 
 const logger = new Logger('MatrixRTCTokens');
 

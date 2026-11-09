@@ -2,12 +2,12 @@ import type { IMatrixRTCMembership, IUser, IVideoConference } from '@rocket.chat
 import { federationSDK } from '@rocket.chat/federation-sdk';
 import { MatrixRTCMemberships } from '@rocket.chat/models';
 
-import { configureMatrixRTC } from './config';
-import { getOpenIdTokenSubject } from './openid';
-import { joinRTCSession } from './session';
-import { getRemoteLiveKitToken } from './tokens';
-import { requestJson } from './tokens/outbound';
-import { isTokenServiceOf } from './tokens/serviceHosts';
+import { configureMatrixRTC } from './config.js';
+import { getOpenIdTokenSubject } from './openid.js';
+import { joinRTCSession } from './session.js';
+import { getRemoteLiveKitToken } from './tokens.js';
+import { requestJson } from './tokens/outbound.js';
+import { isTokenServiceOf } from './tokens/serviceHosts.js';
 
 jest.mock('@rocket.chat/models', () => {
 	const issued = new Map<string, { sub: string }>();
@@ -26,15 +26,15 @@ jest.mock('@rocket.chat/models', () => {
 	};
 });
 
-jest.mock('./session', () => ({
+jest.mock('./session.js', () => ({
 	joinRTCSession: jest.fn(),
 }));
 
-jest.mock('./tokens/outbound', () => ({
+jest.mock('./tokens/outbound.js', () => ({
 	requestJson: jest.fn(),
 }));
 
-jest.mock('./tokens/serviceHosts', () => ({
+jest.mock('./tokens/serviceHosts.js', () => ({
 	isTokenServiceOf: jest.fn(),
 }));
 

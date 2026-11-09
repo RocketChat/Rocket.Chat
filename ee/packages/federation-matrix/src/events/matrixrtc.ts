@@ -1,7 +1,7 @@
 import { federationSDK } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
 
-import { handleMatrixRTCEvent } from '../matrixrtc/inbound';
+import { handleMatrixRTCEvent } from '../matrixrtc/inbound.js';
 
 const logger = new Logger('federation-matrix:matrixrtc');
 

@@ -1,5 +1,5 @@
-import { sfuGetLiveKitIdentityFor } from './derive';
-import type { AnnouncedMembership } from './events';
+import { sfuGetLiveKitIdentityFor } from './derive.js';
+import type { AnnouncedMembership } from './events.js';
 
 type Member = Pick<AnnouncedMembership, 'userId' | 'deviceId'>;
 

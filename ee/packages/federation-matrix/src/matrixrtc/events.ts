@@ -1,6 +1,6 @@
 import type { MatrixRTCLiveKitTransport } from '@rocket.chat/core-typings';
 
-import { MATRIXRTC_ROOM_CALL_SLOT_ID } from './derive';
+import { MATRIXRTC_ROOM_CALL_SLOT_ID } from './derive.js';
 
 /** A device's membership as room state, one per device: what Element Call announces in its default mode. */
 export const CALL_MEMBER_EVENT_TYPE = 'org.matrix.msc3401.call.member';

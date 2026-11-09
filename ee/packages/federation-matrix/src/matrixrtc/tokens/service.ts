@@ -2,17 +2,17 @@ import type { IMatrixRTCMembership } from '@rocket.chat/core-typings';
 import { federationSDK } from '@rocket.chat/federation-sdk';
 import { Logger } from '@rocket.chat/logger';
 
-import { isFederationDomainAllowed } from '../../allowList';
-import { isMatrixRTCEnabled } from '../config';
-import { MATRIXRTC_ROOM_CALL_SLOT_ID, legacyLiveKitIdentityFor, liveKitRoomAliasFor, sfuGetLiveKitIdentityFor } from '../derive';
-import { issueOpenIdToken } from '../openid';
-import type { Fields } from './body';
-import { fieldsOf, hasText } from './body';
-import { MatrixRTCTokenError } from './errors';
-import { requestJson } from './outbound';
-import { hasJoinedServer, isUserJoined } from './roomMembership';
-import { isTokenServiceOf } from './serviceHosts';
-import { getOwnSFU, mintRemoteMemberToken, serverNameOfUserId } from './sfu';
+import { isFederationDomainAllowed } from '../../allowList.js';
+import { isMatrixRTCEnabled } from '../config.js';
+import { MATRIXRTC_ROOM_CALL_SLOT_ID, legacyLiveKitIdentityFor, liveKitRoomAliasFor, sfuGetLiveKitIdentityFor } from '../derive.js';
+import { issueOpenIdToken } from '../openid.js';
+import type { Fields } from './body.js';
+import { fieldsOf, hasText } from './body.js';
+import { MatrixRTCTokenError } from './errors.js';
+import { requestJson } from './outbound.js';
+import { hasJoinedServer, isUserJoined } from './roomMembership.js';
+import { isTokenServiceOf } from './serviceHosts.js';
+import { getOwnSFU, mintRemoteMemberToken, serverNameOfUserId } from './sfu.js';
 
 const logger = new Logger('MatrixRTCTokens');
 
