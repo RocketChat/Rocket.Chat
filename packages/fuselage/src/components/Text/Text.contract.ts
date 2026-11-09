@@ -1,4 +1,4 @@
-import type { DisplayContract } from '../../types/Display.contract';
+import type { DisplayContract } from '../../types/Display.contract.js';
 
 export type TextFontScale = 'hero' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'p1' | 'p1m' | 'p1b' | 'p2' | 'p2m' | 'p2b' | 'c1' | 'c2' | 'micro';
 

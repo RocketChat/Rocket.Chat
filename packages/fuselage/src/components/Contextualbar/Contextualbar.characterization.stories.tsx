@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn, userEvent } from 'storybook/test';
 
+import { ariaSnapshot, computed, expectForwards, isJsdom } from '../../testing/g0.js';
 import {
 	Contextualbar,
 	ContextualbarAction,
@@ -15,8 +16,7 @@ import {
 	ContextualbarSection,
 	ContextualbarSkeleton,
 	ContextualbarTitle,
-} from '.';
-import { ariaSnapshot, computed, expectForwards, isJsdom } from '../../testing/g0';
+} from './index.js';
 
 // G0 characterization of the Contextualbar family on its develop implementation. A rewrite passes these unedited, in jest and in
 // the compiled zero-runtime Storybook; see src/testing/README.md.

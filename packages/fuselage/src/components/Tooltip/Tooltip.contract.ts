@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-import type { CommonAttributes } from '../../types/Attributes.contract';
-import type { DisplayAccessibilityAttributes } from '../../types/Display.contract';
+import type { CommonAttributes } from '../../types/Attributes.contract.js';
+import type { DisplayAccessibilityAttributes } from '../../types/Display.contract.js';
 
 export type TooltipPlacement =
 	| 'top-start'

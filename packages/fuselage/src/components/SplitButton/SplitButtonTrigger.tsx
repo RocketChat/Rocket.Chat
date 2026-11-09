@@ -1,7 +1,7 @@
 import { useContext } from 'react';
 
-import { IconButton, type IconButtonProps } from '../Button';
-import { SegmentContext, segmentValue } from '../Button/SegmentContext';
+import { IconButton, type IconButtonProps } from '../Button/index.js';
+import { SegmentContext, segmentValue } from '../Button/SegmentContext.js';
 
 export type SplitButtonTriggerProps = IconButtonProps;
 

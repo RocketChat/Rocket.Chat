@@ -2,10 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 import { action } from 'storybook/actions';
 
-import { Box } from '../Box';
-import { ButtonGroup } from '../ButtonGroup';
-import { Icon } from '../Icon';
-import Tag from './Tag';
+import { Box } from '../Box/index.js';
+import { ButtonGroup } from '../ButtonGroup/index.js';
+import { Icon } from '../Icon/index.js';
+import Tag from './Tag.js';
 
 export default {
 	title: 'Data Display/Tag',

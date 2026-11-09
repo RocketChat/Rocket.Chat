@@ -2,8 +2,8 @@ import { useContext, useEffect, useId, useRef } from 'react';
 import { Text, View } from 'react-native';
 import type { LayoutChangeEvent } from 'react-native';
 
-import type { MarkupTableCellContract } from './Markup.contract';
-import { MarkupTableColumnContext, MarkupTableNativeContext, MarkupTableRowPlaceContext } from './MarkupTable.native';
+import type { MarkupTableCellContract } from './Markup.contract.js';
+import { MarkupTableColumnContext, MarkupTableNativeContext, MarkupTableRowPlaceContext } from './MarkupTable.native.js';
 
 export type MarkupTableCellProps = MarkupTableCellContract & { id?: string; className?: string };
 

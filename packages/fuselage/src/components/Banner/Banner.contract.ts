@@ -1,6 +1,6 @@
 import type { AriaAttributes, AriaRole, ReactNode } from 'react';
 
-import type { CommonAttributes } from '../../types/Attributes.contract';
+import type { CommonAttributes } from '../../types/Attributes.contract.js';
 
 export type BannerVariant = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 

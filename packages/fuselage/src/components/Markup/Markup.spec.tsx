@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 
-import { MarkupHeading, MarkupList, MarkupListItem, MarkupQuote, MarkupTable, MarkupTableCell, MarkupTableRow } from '.';
-import { render } from '../../testing';
+import { render } from '../../testing.js';
+import { MarkupHeading, MarkupList, MarkupListItem, MarkupQuote, MarkupTable, MarkupTableCell, MarkupTableRow } from './index.js';
 
 describe('[Markup components]', () => {
 	it('marks the items of an unordered list with a bullet hidden from assistive technology', () => {

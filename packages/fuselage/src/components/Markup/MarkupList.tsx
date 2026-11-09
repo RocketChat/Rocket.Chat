@@ -1,11 +1,11 @@
 import { styled, Text } from '@tamagui/core';
 import { useContext } from 'react';
 
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { cx } from '../../helpers/composeClassNames';
-import type { WebPartAttributes } from '../../types/WebAttributes';
-import type { MarkupListContract } from './Markup.contract';
-import { MarkupListKindContext } from './MarkupContext';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { cx } from '../../helpers/composeClassNames.js';
+import type { WebPartAttributes } from '../../types/WebAttributes.js';
+import type { MarkupListContract } from './Markup.contract.js';
+import { MarkupListKindContext } from './MarkupContext.js';
 
 export type MarkupListProps = WebPartAttributes & MarkupListContract;
 

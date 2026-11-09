@@ -1,9 +1,9 @@
 import { styled, Text } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
-import type { PositionStyle } from '../../helpers/pickPositionStyle';
-import type { WebDropdownSurfaceAttributes } from '../../types/WebBoundProps';
-import { PopoverSurface, type PopoverSurfaceProps } from '../PopoverSurface';
+import type { PositionStyle } from '../../helpers/pickPositionStyle.js';
+import type { WebDropdownSurfaceAttributes } from '../../types/WebBoundProps.js';
+import { PopoverSurface, type PopoverSurfaceProps } from '../PopoverSurface/index.js';
 
 export type DropdownDesktopProps = WebDropdownSurfaceAttributes & {
 	children: ReactNode;

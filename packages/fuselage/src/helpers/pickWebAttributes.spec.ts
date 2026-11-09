@@ -1,4 +1,4 @@
-import { pickWebAttributes } from './pickWebAttributes';
+import { pickWebAttributes } from './pickWebAttributes.js';
 
 describe('pickWebAttributes', () => {
 	it('keeps the attributes and handlers of a field', () => {

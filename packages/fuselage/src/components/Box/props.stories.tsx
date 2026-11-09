@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
-import { Button } from '../Button';
-import Box from './Box';
+import { Button } from '../Button/index.js';
+import Box from './Box.js';
 
 export default {
 	title: 'Layout/Box/is',

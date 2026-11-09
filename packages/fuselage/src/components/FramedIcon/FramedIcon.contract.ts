@@ -1,6 +1,6 @@
 import type { Keys as IconName } from '@rocket.chat/icons';
 
-import type { IconContract, IconSize } from '../Icon/Icon.contract';
+import type { IconContract, IconSize } from '../Icon/Icon.contract.js';
 
 /** The kinds a framed icon can stand for besides neutral; when several are given, the last one wins. */
 export const framedIconKinds = ['info', 'success', 'warning', 'danger'] as const;

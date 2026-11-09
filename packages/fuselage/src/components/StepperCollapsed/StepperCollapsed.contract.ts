@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 
-import type { CommonAttributes } from '../../types/Attributes.contract';
-import type { IconButtonContract } from '../Button/IconButton.contract';
-import type { StepperSize } from '../Stepper/Stepper.contract';
+import type { CommonAttributes } from '../../types/Attributes.contract.js';
+import type { IconButtonContract } from '../Button/IconButton.contract.js';
+import type { StepperSize } from '../Stepper/Stepper.contract.js';
 
 export type StepperCollapsedContract = CommonAttributes & {
 	/** The icon of the button that expands the stepper, e.g. `magnifier` for a zoom. */

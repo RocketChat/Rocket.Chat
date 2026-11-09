@@ -1,7 +1,7 @@
 import type { DOMAttributes } from 'react';
 
-import { pickWebInteractionHandlers } from './pickWebInteractionHandlers';
-import type { WebInteractionHandlers } from './pickWebInteractionHandlers';
+import { pickWebInteractionHandlers } from './pickWebInteractionHandlers.js';
+import type { WebInteractionHandlers } from './pickWebInteractionHandlers.js';
 
 type WebContainerHandlers<TElement extends Element> = WebInteractionHandlers<TElement> & Pick<DOMAttributes<TElement>, 'onClick'>;
 

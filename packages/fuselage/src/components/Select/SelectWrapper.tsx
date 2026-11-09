@@ -2,7 +2,7 @@ import { styled, View } from '@tamagui/core';
 import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 
-import { SelectWrapperContext, type SelectFieldState } from './SelectWrapperContext';
+import { SelectWrapperContext, type SelectFieldState } from './SelectWrapperContext.js';
 
 export type SelectWrapperProps = {
 	/** Whether the value shows in place of the control. */

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { TestAttributes } from '../../types/Attributes.contract';
+import type { TestAttributes } from '../../types/Attributes.contract.js';
 
 /** A part of rendered Markdown that only holds content. */
 export type MarkupPartContract = TestAttributes & {

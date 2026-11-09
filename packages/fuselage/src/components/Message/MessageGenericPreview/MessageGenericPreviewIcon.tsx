@@ -1,6 +1,6 @@
 import { styled, Text, View } from '@tamagui/core';
 
-import { Icon, type IconProps } from '../../Icon';
+import { Icon, type IconProps } from '../../Icon/index.js';
 
 export type MessageGenericPreviewIconProps = Omit<IconProps, 'color'> & {
 	type: string;

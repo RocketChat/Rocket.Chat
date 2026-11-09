@@ -1,12 +1,12 @@
 import { styled, View } from '@tamagui/core';
 
-import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
-import { cx } from '../../../helpers/composeClassNames';
-import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
-import type { WebDivRef } from '../../../types/WebElementAttributes';
-import type { ItemContentProps } from '../../Item/ItemContent';
-import { ItemRowContext } from '../../Item/ItemContext';
+import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes.js';
+import { cx } from '../../../helpers/composeClassNames.js';
+import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers.js';
+import type { WebDivRef } from '../../../types/WebElementAttributes.js';
+import type { ItemContentProps } from '../../Item/ItemContent.js';
+import { ItemRowContext } from '../../Item/ItemContext.js';
 
 export type MessageSystemContainerProps = ItemContentProps;
 

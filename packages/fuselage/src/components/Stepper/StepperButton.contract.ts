@@ -1,4 +1,4 @@
-import type { IconButtonContract } from '../Button/IconButton.contract';
+import type { IconButtonContract } from '../Button/IconButton.contract.js';
 
 export type StepperButtonContract = Omit<
 	IconButtonContract,

@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
-import { Field, FieldHint, FieldLabel, FieldRow } from '../Field';
-import { InputBoxSkeleton } from '../InputBox';
-import FieldGroup from './FieldGroup';
+import { Field, FieldHint, FieldLabel, FieldRow } from '../Field/index.js';
+import { InputBoxSkeleton } from '../InputBox/index.js';
+import FieldGroup from './FieldGroup.js';
 
 export default {
 	title: 'Inputs/FieldGroup',

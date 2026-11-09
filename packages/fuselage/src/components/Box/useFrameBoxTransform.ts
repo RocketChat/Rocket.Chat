@@ -1,7 +1,7 @@
 import type { UIEventHandler } from 'react';
 
-import { useBoxTransform, type BoxTransformProps } from './BoxTransforms';
-import { useStylingProps } from './useStylingProps';
+import { useBoxTransform, type BoxTransformProps } from './BoxTransforms.js';
+import { useStylingProps } from './useStylingProps.js';
 
 type FrameTransformProps = {
 	className: string;

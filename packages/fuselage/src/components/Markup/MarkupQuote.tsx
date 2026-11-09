@@ -1,9 +1,9 @@
 import { styled, Text } from '@tamagui/core';
 
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { cx } from '../../helpers/composeClassNames';
-import type { WebPartAttributes } from '../../types/WebAttributes';
-import type { MarkupPartContract } from './Markup.contract';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { cx } from '../../helpers/composeClassNames.js';
+import type { WebPartAttributes } from '../../types/WebAttributes.js';
+import type { MarkupPartContract } from './Markup.contract.js';
 
 export type MarkupQuoteProps = WebPartAttributes & MarkupPartContract;
 

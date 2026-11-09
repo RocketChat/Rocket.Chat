@@ -1,4 +1,4 @@
-import { mapPressHandlers } from './mapPressHandlers';
+import { mapPressHandlers } from './mapPressHandlers.js';
 
 describe('mapPressHandlers', () => {
 	it('adds no handler to a part nobody listens to', () => {

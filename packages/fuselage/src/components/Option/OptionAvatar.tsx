@@ -1,7 +1,7 @@
-import { cx } from '../../helpers/composeClassNames';
-import { ItemMedia } from '../Item';
-import type { ItemPartAttributes } from '../Item/types';
-import { wrapText } from '../Item/wrapText';
+import { cx } from '../../helpers/composeClassNames.js';
+import { ItemMedia } from '../Item/index.js';
+import type { ItemPartAttributes } from '../Item/types.js';
+import { wrapText } from '../Item/wrapText.js';
 
 export type OptionAvatarProps = ItemPartAttributes;
 

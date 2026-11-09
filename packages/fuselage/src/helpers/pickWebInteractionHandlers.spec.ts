@@ -1,4 +1,4 @@
-import { pickWebInteractionHandlers } from './pickWebInteractionHandlers';
+import { pickWebInteractionHandlers } from './pickWebInteractionHandlers.js';
 
 it('passes through only the interaction handlers a consumer passed', () => {
 	const onMouseDown = jest.fn();
