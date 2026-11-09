@@ -238,6 +238,8 @@ export const permissions = [
 	{ _id: 'clear-oembed-cache', roles: ['admin'] },
 	{ _id: 'videoconf-ring-users', roles: ['admin', 'owner', 'moderator', 'user'] },
 	{ _id: 'videoconf-share-screen', roles: ['admin', 'owner', 'moderator', 'user'] },
+	{ _id: 'schedule-conference', roles: ['admin', 'user'] },
+	{ _id: 'schedule-conference-sip-alias', roles: ['admin', 'user'] },
 	{ _id: 'view-moderation-console', roles: ['admin'] },
 	{ _id: 'manage-moderation-actions', roles: ['admin'] },
 	{ _id: 'bypass-time-limit-edit-and-delete', roles: ['bot', 'app'] },
