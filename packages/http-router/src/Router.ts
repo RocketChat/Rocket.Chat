@@ -2,14 +2,13 @@ import { Logger } from '@rocket.chat/logger';
 import type { Method } from '@rocket.chat/rest-typings';
 import type { AnySchema } from 'ajv';
 import type { Context, HonoRequest, MiddlewareHandler } from 'hono';
-import { Hono } from 'hono';
-import { routePath } from 'hono/route';
 import type { StatusCode } from 'hono/utils/http-status';
 
-import type { ResponseSchema, TypedOptions } from './definition';
-import type { Route } from './openapi';
-import { buildOperation, toOpenAPIPath } from './openapi';
-import { parseQueryParams } from './parseQueryParams';
+import type { ResponseSchema, TypedOptions } from './definition.js';
+import { Hono, routePath } from './hono.cjs';
+import type { Route } from './openapi.js';
+import { buildOperation, toOpenAPIPath } from './openapi.js';
+import { parseQueryParams } from './parseQueryParams.js';
 
 const logger = new Logger('HttpRouter');
 
