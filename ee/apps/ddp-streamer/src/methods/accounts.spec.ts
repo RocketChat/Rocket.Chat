@@ -1,7 +1,7 @@
 import { Account, ClientSafeError } from '@rocket.chat/core-services';
 
-import { makeSession } from '../__tests__/helpers';
-import { sessionAccounts } from './accounts';
+import { makeSession } from '../__tests__/helpers.js';
+import { sessionAccounts } from './accounts.js';
 
 jest.mock('@rocket.chat/core-services', () => ({
 	...jest.requireActual('@rocket.chat/core-services'),

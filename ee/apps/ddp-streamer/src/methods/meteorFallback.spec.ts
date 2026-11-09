@@ -1,7 +1,7 @@
 import { MeteorService } from '@rocket.chat/core-services';
 
-import { makeSession } from '../__tests__/helpers';
-import { callMeteorMethod } from './meteorFallback';
+import { makeSession } from '../__tests__/helpers.js';
+import { callMeteorMethod } from './meteorFallback.js';
 
 jest.mock('@rocket.chat/core-services', () => ({
 	MeteorService: {
