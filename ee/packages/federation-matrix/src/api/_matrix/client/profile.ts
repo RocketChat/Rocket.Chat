@@ -2,8 +2,8 @@ import { federationSDK } from '@rocket.chat/federation-sdk';
 import { Users } from '@rocket.chat/models';
 import { ajv } from '@rocket.chat/rest-typings';
 
-import { isAppServiceAuthenticatedMiddleware } from '../../middlewares/isAppServiceAuthenticated';
-import type { ClientRouter } from './_shared';
+import { isAppServiceAuthenticatedMiddleware } from '../../middlewares/isAppServiceAuthenticated.js';
+import type { ClientRouter } from './_shared.js';
 import {
 	internalError,
 	notImplemented,
@@ -14,7 +14,7 @@ import {
 	isUserIdParamsProps,
 	license,
 	tags,
-} from './_shared';
+} from './_shared.js';
 
 const ProfileGetResponseSchema = {
 	type: 'object',

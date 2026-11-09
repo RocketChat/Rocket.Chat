@@ -1,7 +1,7 @@
-import { requestJson } from './outbound';
-import { forgetHomeserverHosts, hostOf, isTokenServiceOf } from './serviceHosts';
+import { requestJson } from './outbound.js';
+import { forgetHomeserverHosts, hostOf, isTokenServiceOf } from './serviceHosts.js';
 
-jest.mock('./outbound', () => ({ requestJson: jest.fn() }));
+jest.mock('./outbound.js', () => ({ requestJson: jest.fn() }));
 
 const mockRequestJson = jest.mocked(requestJson);
 

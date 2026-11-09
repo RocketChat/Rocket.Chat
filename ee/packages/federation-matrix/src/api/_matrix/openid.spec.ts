@@ -1,8 +1,8 @@
 import type { IMatrixRTCOpenIdToken } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 
-import { issueOpenIdToken } from '../../matrixrtc/openid';
-import { getMatrixOpenIdRoutes } from './openid';
+import { issueOpenIdToken } from '../../matrixrtc/openid.js';
+import { getMatrixOpenIdRoutes } from './openid.js';
 
 const userInfo = (query: string) => getMatrixOpenIdRoutes().getHonoRouter().request(`/v1/openid/userinfo${query}`);
 

@@ -2,9 +2,9 @@ import { VideoConf } from '@rocket.chat/core-services';
 import { federationSDK } from '@rocket.chat/federation-sdk';
 import { MatrixRTCMemberships, Rooms, Subscriptions, Users } from '@rocket.chat/models';
 
-import { getOrCreateFederatedUser } from '../helpers/getOrCreateFederatedUser';
-import { configureMatrixRTC } from './config';
-import { handleMatrixRTCEvent } from './inbound';
+import { getOrCreateFederatedUser } from '../helpers/getOrCreateFederatedUser.js';
+import { configureMatrixRTC } from './config.js';
+import { handleMatrixRTCEvent } from './inbound.js';
 
 jest.mock('@rocket.chat/core-services', () => ({
 	VideoConf: {
@@ -46,7 +46,7 @@ jest.mock('@rocket.chat/logger', () => ({
 	Logger: jest.fn().mockImplementation(() => ({ error: jest.fn(), warn: jest.fn(), info: jest.fn(), debug: jest.fn() })),
 }));
 
-jest.mock('../helpers/getOrCreateFederatedUser', () => ({
+jest.mock('../helpers/getOrCreateFederatedUser.js', () => ({
 	getOrCreateFederatedUser: jest.fn(),
 }));
 

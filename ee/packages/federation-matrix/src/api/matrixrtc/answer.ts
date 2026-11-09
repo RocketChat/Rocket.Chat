@@ -1,8 +1,8 @@
 import { ajv } from '@rocket.chat/rest-typings';
 import type { Context } from 'hono';
 
-import { MatrixRTCTokenError } from '../../matrixrtc/tokens/errors';
-import { logger } from '../logger';
+import { MatrixRTCTokenError } from '../../matrixrtc/tokens/errors.js';
+import { logger } from '../logger.js';
 
 type ValidateFunction<T> = ReturnType<typeof ajv.compile<T>>;
 

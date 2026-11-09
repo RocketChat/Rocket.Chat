@@ -1,4 +1,4 @@
-import { legacyLiveKitIdentityFor, liveKitRoomAliasFor, sfuGetLiveKitIdentityFor } from './derive';
+import { legacyLiveKitIdentityFor, liveKitRoomAliasFor, sfuGetLiveKitIdentityFor } from './derive.js';
 
 // Test vectors from element-hq/lk-jwt-service (src/helper.rs), so tokens we mint name the rooms and identities
 // other implementations expect.

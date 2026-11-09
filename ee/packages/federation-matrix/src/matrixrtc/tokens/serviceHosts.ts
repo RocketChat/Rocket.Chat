@@ -1,7 +1,7 @@
 import { Logger } from '@rocket.chat/logger';
 
-import { fieldsOf } from './body';
-import { requestJson } from './outbound';
+import { fieldsOf } from './body.js';
+import { requestJson } from './outbound.js';
 
 const logger = new Logger('MatrixRTCTokenServiceHosts');
 

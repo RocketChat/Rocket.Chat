@@ -11,7 +11,7 @@ import {
 	parseRaisedHand,
 	parseRtcDecline,
 	parseRtcNotification,
-} from './events';
+} from './events.js';
 
 // Fixtures are the JSON examples of docs/features/video-conference-federation/protocol.md, as Element sends them.
 

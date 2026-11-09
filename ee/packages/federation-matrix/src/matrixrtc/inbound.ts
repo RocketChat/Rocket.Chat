@@ -6,11 +6,11 @@ import type { HomeserverEventSignatures, RoomID } from '@rocket.chat/federation-
 import { Logger } from '@rocket.chat/logger';
 import { MatrixRTCMemberships, Rooms, Subscriptions, Users, VideoConference } from '@rocket.chat/models';
 
-import { extractDomainFromMatrixUserId } from '../helpers/extractDomainFromMatrixUserId';
-import { getOrCreateFederatedUser } from '../helpers/getOrCreateFederatedUser';
-import { getUsernameServername } from '../helpers/getUsernameServername';
-import { isMatrixRTCEnabled } from './config';
-import { MATRIXRTC_ROOM_CALL_SLOT_ID } from './derive';
+import { extractDomainFromMatrixUserId } from '../helpers/extractDomainFromMatrixUserId.js';
+import { getOrCreateFederatedUser } from '../helpers/getOrCreateFederatedUser.js';
+import { getUsernameServername } from '../helpers/getUsernameServername.js';
+import { isMatrixRTCEnabled } from './config.js';
+import { MATRIXRTC_ROOM_CALL_SLOT_ID } from './derive.js';
 import {
 	CALL_MEMBER_EVENT_TYPE,
 	CALL_REACTION_EVENT_TYPE,
@@ -22,10 +22,10 @@ import {
 	parseRaisedHand,
 	parseRtcDecline,
 	parseRtcNotification,
-} from './events';
-import type { AnnouncedMembership, RtcNotification } from './events';
-import { remoteLiveKitIdentityFor } from './identities';
-import { createKeyedQueue } from './keyedQueue';
+} from './events.js';
+import type { AnnouncedMembership, RtcNotification } from './events.js';
+import { remoteLiveKitIdentityFor } from './identities.js';
+import { createKeyedQueue } from './keyedQueue.js';
 
 const logger = new Logger('MatrixRTCInbound');
 

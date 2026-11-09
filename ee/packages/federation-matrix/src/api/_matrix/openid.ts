@@ -1,7 +1,7 @@
 import { Router } from '@rocket.chat/http-router';
 import { ajv } from '@rocket.chat/rest-typings';
 
-import { getOpenIdTokenSubject } from '../../matrixrtc/openid';
+import { getOpenIdTokenSubject } from '../../matrixrtc/openid.js';
 
 const isUserInfoResponseProps = ajv.compile<{ sub: string }>({
 	type: 'object',

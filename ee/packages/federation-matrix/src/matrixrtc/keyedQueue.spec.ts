@@ -1,4 +1,4 @@
-import { createKeyedQueue } from './keyedQueue';
+import { createKeyedQueue } from './keyedQueue.js';
 
 const deferred = () => {
 	let resolve: () => void = () => undefined;
