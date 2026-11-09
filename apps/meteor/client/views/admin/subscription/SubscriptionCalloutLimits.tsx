@@ -32,7 +32,7 @@ export const SubscriptionCalloutLimits = () => {
 					<Trans
 						i18nKey='subscription.callout.description.limitsReached'
 						count={start_fair_policy.length}
-						value={{ val: start_fair_policy.map(toTranslationKey) }}
+						values={{ val: start_fair_policy.map(toTranslationKey) }}
 					>
 						Your workspace reached the <>{start_fair_policy.map(toTranslationKey)}</> limit.
 						<ExternalLink
