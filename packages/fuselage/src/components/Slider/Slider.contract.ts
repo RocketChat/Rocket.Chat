@@ -1,6 +1,6 @@
 import type { AriaAttributes } from 'react';
 
-import type { CommonAttributes } from '../../types/Attributes.contract';
+import type { CommonAttributes } from '../../types/Attributes.contract.js';
 
 export type SliderContract<T extends number | number[]> = CommonAttributes &
 	AriaAttributes & {

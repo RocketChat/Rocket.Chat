@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
-import { PropsVariationSection, variationPseudoStates } from '../../../.storybook/helpers';
-import { Icon } from '../Icon';
-import EmailInput from './EmailInput';
+import { PropsVariationSection, variationPseudoStates } from '../../../.storybook/helpers.js';
+import { Icon } from '../Icon/index.js';
+import EmailInput from './EmailInput.js';
 
 export default {
 	title: 'Inputs/EmailInput',

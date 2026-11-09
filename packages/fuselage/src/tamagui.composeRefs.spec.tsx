@@ -3,8 +3,8 @@ import { render, screen } from '@testing-library/react';
 import type { ReactNode, Ref } from 'react';
 import { createRef } from 'react';
 
-import Item from './components/Item/Item';
-import './tamagui.config';
+import Item from './components/Item/Item.js';
+import './tamagui.config.js';
 
 const Frame = styled(View, { render: 'div' });
 

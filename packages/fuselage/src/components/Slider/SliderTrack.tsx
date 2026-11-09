@@ -4,9 +4,9 @@ import { useMemo } from 'react';
 import type { SliderAria } from 'react-aria';
 import type { SliderState } from 'react-stately';
 
-import { openStyle } from '../../helpers/openStyle';
-import { pickWebAttributes } from '../../helpers/pickWebAttributes';
-import type { WebDivElement } from '../../types/WebElementProps';
+import { openStyle } from '../../helpers/openStyle.js';
+import { pickWebAttributes } from '../../helpers/pickWebAttributes.js';
+import type { WebDivElement } from '../../types/WebElementProps.js';
 
 type SliderTrackProps = {
 	trackProps: SliderAria['trackProps'];

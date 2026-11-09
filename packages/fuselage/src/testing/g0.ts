@@ -1,8 +1,8 @@
-export { ariaSnapshot } from './ariaSnapshot';
-export { classContract } from './classContract';
-export { shellClasses } from './shellClasses';
-export { expectForwards } from './expectForwards';
-export type { Forwarded } from './expectForwards';
-export { expectCombobox, expectCompositeList, expectKeyboardActivation, expectMenu, expectTabOrder } from './keyboard';
-export { computed, expectComputed, forcePseudo, isJsdom } from './pseudo';
-export { atViewport } from './viewport';
+export { ariaSnapshot } from './ariaSnapshot.js';
+export { classContract } from './classContract.js';
+export { shellClasses } from './shellClasses.js';
+export { expectForwards } from './expectForwards.js';
+export type { Forwarded } from './expectForwards.js';
+export { expectCombobox, expectCompositeList, expectKeyboardActivation, expectMenu, expectTabOrder } from './keyboard.js';
+export { computed, expectComputed, forcePseudo, isJsdom } from './pseudo.js';
+export { atViewport } from './viewport.js';

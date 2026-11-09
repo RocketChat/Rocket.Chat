@@ -1,9 +1,9 @@
 import { act, render } from '@testing-library/react';
 import { useContext } from 'react';
 
-import Item from './Item';
-import ItemActions from './ItemActions';
-import { ItemActionsContext } from './ItemContext';
+import Item from './Item.js';
+import ItemActions from './ItemActions.js';
+import { ItemActionsContext } from './ItemContext.js';
 
 describe('ItemActions', () => {
 	it('stays shown while any of the menus it holds is open', () => {

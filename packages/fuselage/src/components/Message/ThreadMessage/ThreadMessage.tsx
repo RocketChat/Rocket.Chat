@@ -1,10 +1,10 @@
 import { styled, View } from '@tamagui/core';
 
-import { cx } from '../../../helpers/composeClassNames';
-import Item from '../../Item/Item';
-import { ItemRowContext } from '../../Item/ItemContext';
-import { countLines } from '../../Item/lines';
-import type { MessageProps } from '../Message';
+import { cx } from '../../../helpers/composeClassNames.js';
+import Item from '../../Item/Item.js';
+import { ItemRowContext } from '../../Item/ItemContext.js';
+import { countLines } from '../../Item/lines.js';
+import type { MessageProps } from '../Message.js';
 
 export type ThreadMessageProps = MessageProps;
 

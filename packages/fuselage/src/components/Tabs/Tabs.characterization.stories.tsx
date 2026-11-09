@@ -11,9 +11,9 @@ import {
 	expectTabOrder,
 	forcePseudo,
 	isJsdom,
-} from '../../testing/g0';
-import Tabs from './Tabs';
-import TabsItem from './TabsItem';
+} from '../../testing/g0.js';
+import Tabs from './Tabs.js';
+import TabsItem from './TabsItem.js';
 
 // G0 characterization of Tabs and TabsItem on their develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md.

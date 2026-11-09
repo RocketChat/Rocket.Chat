@@ -1,14 +1,14 @@
 import { styled, View } from '@tamagui/core';
 
-import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
-import { cx } from '../../../helpers/composeClassNames';
-import { mergeRefs } from '../../../helpers/mergeRefs';
-import { pickWebContainerHandlers } from '../../../helpers/pickWebContainerHandlers';
-import type { WebDivProps } from '../../../types/WebBoundProps';
-import { flattenFragments } from './flattenFragments';
-import type { MessageMediaMosaicContract } from './MessageMedia.contract';
-import MessageMediaMosaicCell from './MessageMediaMosaicCell';
-import { cellKey, useMosaicRovingFocus } from './useMosaicRovingFocus';
+import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes.js';
+import { cx } from '../../../helpers/composeClassNames.js';
+import { mergeRefs } from '../../../helpers/mergeRefs.js';
+import { pickWebContainerHandlers } from '../../../helpers/pickWebContainerHandlers.js';
+import type { WebDivProps } from '../../../types/WebBoundProps.js';
+import { flattenFragments } from './flattenFragments.js';
+import type { MessageMediaMosaicContract } from './MessageMedia.contract.js';
+import MessageMediaMosaicCell from './MessageMediaMosaicCell.js';
+import { cellKey, useMosaicRovingFocus } from './useMosaicRovingFocus.js';
 
 export type MessageMediaMosaicProps = WebDivProps<MessageMediaMosaicContract>;
 

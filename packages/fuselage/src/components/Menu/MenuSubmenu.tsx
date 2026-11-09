@@ -5,12 +5,12 @@ import { mergeProps, useFocusVisible, useMenuItem, useSubmenuTrigger } from 'rea
 import type { RootMenuTriggerState, TreeState } from 'react-stately';
 import { useSubmenuTriggerState } from 'react-stately';
 
-import { Icon } from '../Icon';
-import { Item, ItemIcon } from '../Item';
-import type { OptionProps } from '../Option';
-import MenuDropDown from './MenuDropdown';
-import MenuPopover from './MenuPopover';
-import type { MenuSubmenuTriggerProps } from './stately/MenuSubmenuTrigger';
+import { Icon } from '../Icon/index.js';
+import { Item, ItemIcon } from '../Item/index.js';
+import type { OptionProps } from '../Option/index.js';
+import MenuDropDown from './MenuDropdown.js';
+import MenuPopover from './MenuPopover.js';
+import type { MenuSubmenuTriggerProps } from './stately/MenuSubmenuTrigger.js';
 
 type MenuSubmenuProps = {
 	// `Node.props` is `any`, which would swallow the type below, so it is dropped before the trigger's props are typed.

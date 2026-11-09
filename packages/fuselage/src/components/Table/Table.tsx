@@ -1,12 +1,12 @@
 import { styled, View } from '@tamagui/core';
 
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import { PressTarget } from '../PressTarget';
-import type { TableColumnWidth } from './Table.contract';
-import { TableStickyContext } from './TableContext';
-import type { WebTableProps } from './TableWebProps';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import { PressTarget } from '../PressTarget/index.js';
+import type { TableColumnWidth } from './Table.contract.js';
+import { TableStickyContext } from './TableContext.js';
+import type { WebTableProps } from './TableWebProps.js';
 
 export type { TableColumnWidth };
 

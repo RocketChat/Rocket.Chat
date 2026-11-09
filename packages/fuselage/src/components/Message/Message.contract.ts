@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { ActionContract, CommonAttributes, LongPressEvents, PressEvents } from '../../types/Attributes.contract';
+import type { ActionContract, CommonAttributes, LongPressEvents, PressEvents } from '../../types/Attributes.contract.js';
 
 export type MessageContract = CommonAttributes &
 	PressEvents &

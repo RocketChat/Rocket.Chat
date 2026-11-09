@@ -2,8 +2,8 @@ import { styled, View as TamaguiView } from '@tamagui/core';
 import { useState } from 'react';
 import { Pressable, Text } from 'react-native';
 
-import type { ChangeEvents } from '../../types/Attributes.contract';
-import type { RadioButtonContract } from './RadioButton.contract';
+import type { ChangeEvents } from '../../types/Attributes.contract.js';
+import type { RadioButtonContract } from './RadioButton.contract.js';
 
 export type RadioButtonProps = RadioButtonContract & ChangeEvents<boolean>;
 

@@ -1,13 +1,13 @@
 import { styled, View } from '@tamagui/core';
 import { useState } from 'react';
 
-import { openStyle } from '../../helpers/openStyle';
-import { pickPositionStyle, type PositionStyle } from '../../helpers/pickPositionStyle';
-import { pickWebAttributes } from '../../helpers/pickWebAttributes';
-import type { WebAnyElementAttributes, WebDivRef } from '../../types/WebBoundProps';
-import { BoxTransforms } from '../Box/BoxTransforms';
-import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
-import { OptionListPointerContext } from '../Option/OptionListPointerContext';
+import { openStyle } from '../../helpers/openStyle.js';
+import { pickPositionStyle, type PositionStyle } from '../../helpers/pickPositionStyle.js';
+import { pickWebAttributes } from '../../helpers/pickWebAttributes.js';
+import type { WebAnyElementAttributes, WebDivRef } from '../../types/WebBoundProps.js';
+import { BoxTransforms } from '../Box/BoxTransforms.js';
+import { useFrameBoxTransform } from '../Box/useFrameBoxTransform.js';
+import { OptionListPointerContext } from '../Option/OptionListPointerContext.js';
 
 export type OptionsRootProps = WebAnyElementAttributes & {
 	/** Where `Position` places the popup: no other key reaches it. */

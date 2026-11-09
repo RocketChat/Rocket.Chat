@@ -2,6 +2,11 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 import { userEvent, within } from 'storybook/test';
 
+import { Box } from '../Box/index.js';
+import { Button } from '../Button/index.js';
+import { Field, FieldLabel, FieldRow } from '../Field/index.js';
+import { FieldGroup } from '../FieldGroup/index.js';
+import { TextInput } from '../TextInput/index.js';
 import {
 	Modal,
 	ModalBackdrop,
@@ -17,12 +22,7 @@ import {
 	ModalTagline,
 	ModalThumb,
 	ModalTitle,
-} from '.';
-import { Box } from '../Box';
-import { Button } from '../Button';
-import { Field, FieldLabel, FieldRow } from '../Field';
-import { FieldGroup } from '../FieldGroup';
-import { TextInput } from '../TextInput';
+} from './index.js';
 
 export default {
 	title: 'Containers/Modal',

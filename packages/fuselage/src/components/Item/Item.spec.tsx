@@ -1,9 +1,10 @@
 import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { createRef, Profiler } from 'react';
 
+import { render } from '../../testing.js';
 import {
 	Item,
 	ItemActions,
@@ -19,9 +20,8 @@ import {
 	ItemMeta,
 	ItemSkeleton,
 	ItemTitle,
-} from '.';
-import { render } from '../../testing';
-import * as stories from './Item.stories';
+} from './index.js';
+import * as stories from './Item.stories.js';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 

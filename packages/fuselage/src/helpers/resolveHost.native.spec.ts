@@ -1,7 +1,7 @@
 import type { ElementType, ReactElement } from 'react';
 
-import { resolveHost as resolveWebHost, resolveTextHost as resolveWebTextHost } from './resolveHost';
-import { resolveHost, resolveTextHost } from './resolveHost.native';
+import { resolveHost as resolveWebHost, resolveTextHost as resolveWebTextHost } from './resolveHost.js';
+import { resolveHost, resolveTextHost } from './resolveHost.native.js';
 
 jest.mock(
 	'react-native',

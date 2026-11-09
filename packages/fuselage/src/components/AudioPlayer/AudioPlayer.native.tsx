@@ -9,7 +9,7 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View, useColorScheme } from 'react-native';
 
-import { formatMediaTime } from '../../helpers/formatMediaTime';
+import { formatMediaTime } from '../../helpers/formatMediaTime.js';
 
 export type AudioPlayerProps = {
 	src: string;
