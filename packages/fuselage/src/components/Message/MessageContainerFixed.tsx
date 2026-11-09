@@ -1,11 +1,11 @@
 import { styled, View } from '@tamagui/core';
 
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { cx } from '../../helpers/composeClassNames';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import type { WebDivRef } from '../../types/WebElementAttributes';
-import type { ItemMediaProps } from '../Item/ItemMedia';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { cx } from '../../helpers/composeClassNames.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import type { WebDivRef } from '../../types/WebElementAttributes.js';
+import type { ItemMediaProps } from '../Item/ItemMedia.js';
 
 export type MessageContainerFixedProps = Omit<ItemMediaProps, 'variant'>;
 

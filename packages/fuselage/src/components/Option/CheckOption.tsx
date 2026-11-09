@@ -1,7 +1,7 @@
 import { memo } from 'react';
 
-import { CheckBox } from '../CheckBox';
-import Option, { type OptionProps } from './Option';
+import { CheckBox } from '../CheckBox/index.js';
+import Option, { type OptionProps } from './Option.js';
 
 export type CheckOptionProps = OptionProps;
 

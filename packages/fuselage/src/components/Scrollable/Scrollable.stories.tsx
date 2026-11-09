@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 
-import { Box } from '../Box';
-import { Tile, type TileProps } from '../Tile';
-import Scrollable from './Scrollable';
+import { Box } from '../Box/index.js';
+import { Tile, type TileProps } from '../Tile/index.js';
+import Scrollable from './Scrollable.js';
 
 export default {
 	title: 'Layout/Scrollable',

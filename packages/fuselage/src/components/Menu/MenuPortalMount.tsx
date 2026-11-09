@@ -1,6 +1,6 @@
 import { styled, View } from '@tamagui/core';
 
-import type { WebSpanRef } from '../../types/WebElementAttributes';
+import type { WebSpanRef } from '../../types/WebElementAttributes.js';
 
 export type MenuPortalMountProps = {
 	ref: WebSpanRef;

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useCallback, useState } from 'react';
 
-import MessageToolbarWrapper from './MessageToolbarWrapper';
+import MessageToolbarWrapper from './MessageToolbarWrapper.js';
 
 /** A toolbar wrapper the stories reveal as the application does: while the pointer is over its message or keyboard focus is inside it. */
 const RevealedMessageToolbarWrapper = ({ children }: { children?: ReactNode }) => {

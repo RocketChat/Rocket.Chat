@@ -4,9 +4,9 @@ import { useRef } from 'react';
 import { mergeProps, useFocusVisible, useMenuItem } from 'react-aria';
 import type { TreeState } from 'react-stately';
 
-import { Item, ItemContent, ItemTitle } from '../Item';
-import type { OptionProps } from '../Option';
-import MenuItemDescription from './MenuItemDescription';
+import { Item, ItemContent, ItemTitle } from '../Item/index.js';
+import type { OptionProps } from '../Option/index.js';
+import MenuItemDescription from './MenuItemDescription.js';
 
 type MenuItemProps = {
 	item: Node<{

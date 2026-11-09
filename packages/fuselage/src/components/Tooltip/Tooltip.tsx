@@ -1,12 +1,12 @@
 import { styled, Text } from '@tamagui/core';
 
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { openStyle } from '../../helpers/openStyle';
-import { pickPositionStyle } from '../../helpers/pickPositionStyle';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebDivRef, WebTooltipProps } from '../../types/WebBoundProps';
-import type { TooltipContract } from './Tooltip.contract';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { openStyle } from '../../helpers/openStyle.js';
+import { pickPositionStyle } from '../../helpers/pickPositionStyle.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebDivRef, WebTooltipProps } from '../../types/WebBoundProps.js';
+import type { TooltipContract } from './Tooltip.contract.js';
 
 export type TooltipProps = WebTooltipProps<TooltipContract>;
 

@@ -1,7 +1,7 @@
 import { createTamagui, createTokens } from '@tamagui/core';
 
-import { media as conditions } from './tamagui.media';
-import { media as breakpoints, themes, tokens, webTokens } from './tamagui.tokens';
+import { media as conditions } from './tamagui.media.js';
+import { media as breakpoints, themes, tokens, webTokens } from './tamagui.tokens.js';
 
 /** The one set of tokens and themes the web and native clients share. */
 export const tamaguiConfig = createTamagui({

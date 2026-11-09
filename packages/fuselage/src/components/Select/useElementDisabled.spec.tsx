@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 
-import { useElementDisabled } from './useElementDisabled';
+import { useElementDisabled } from './useElementDisabled.js';
 
 const Probe = ({ label }: { label: string }) => {
 	const [disabled, ref] = useElementDisabled(false);

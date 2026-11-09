@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
-import { Box } from '../Box';
-import { Tile } from '../Tile';
-import AnimatedVisibility from './AnimatedVisibility';
+import { Box } from '../Box/index.js';
+import { Tile } from '../Tile/index.js';
+import AnimatedVisibility from './AnimatedVisibility.js';
 
 export default {
 	title: 'Layout/AnimatedVisibility',

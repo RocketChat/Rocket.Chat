@@ -3,9 +3,9 @@ import { styled, Text as TamaguiText, View as TamaguiView } from '@tamagui/core'
 import { useState } from 'react';
 import { Pressable, Text } from 'react-native';
 
-import type { ChangeEvents } from '../../types/Attributes.contract';
-import type { CheckBoxContract } from './CheckBox.contract';
-import { CheckBoxFakeFrame, checkBoxPalette } from './CheckBox.frames';
+import type { ChangeEvents } from '../../types/Attributes.contract.js';
+import type { CheckBoxContract } from './CheckBox.contract.js';
+import { CheckBoxFakeFrame, checkBoxPalette } from './CheckBox.frames.js';
 
 export type CheckBoxProps = CheckBoxContract & ChangeEvents<boolean>;
 

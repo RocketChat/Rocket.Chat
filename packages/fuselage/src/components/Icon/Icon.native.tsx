@@ -3,10 +3,10 @@ import statusTokens from '@rocket.chat/fuselage-tokens/dist/status.json';
 import nameToCharacterMapping from '@rocket.chat/icons';
 import { Text, useColorScheme } from 'react-native';
 
-import type { CommonAttributes } from '../../types/Attributes.contract';
-import type { IconContract } from './Icon.contract';
+import type { CommonAttributes } from '../../types/Attributes.contract.js';
+import type { IconContract } from './Icon.contract.js';
 
-export type { IconColor, IconContract, IconSize } from './Icon.contract';
+export type { IconColor, IconContract, IconSize } from './Icon.contract.js';
 
 export type IconProps = CommonAttributes &
 	IconContract & {

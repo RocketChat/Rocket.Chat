@@ -1,13 +1,13 @@
 import { styled, View } from '@tamagui/core';
 import { isValidElement } from 'react';
 
-import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
-import { cx } from '../../../helpers/composeClassNames';
-import { pickWebContainerHandlers } from '../../../helpers/pickWebContainerHandlers';
-import type { WebDivProps } from '../../../types/WebBoundProps';
-import { flattenFragments } from './flattenFragments';
-import type { MessageFileListContract } from './MessageMedia.contract';
-import { MessageFileListItemContext } from './MessageMediaContext';
+import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes.js';
+import { cx } from '../../../helpers/composeClassNames.js';
+import { pickWebContainerHandlers } from '../../../helpers/pickWebContainerHandlers.js';
+import type { WebDivProps } from '../../../types/WebBoundProps.js';
+import { flattenFragments } from './flattenFragments.js';
+import type { MessageFileListContract } from './MessageMedia.contract.js';
+import { MessageFileListItemContext } from './MessageMediaContext.js';
 
 export type MessageFileListProps = WebDivProps<MessageFileListContract>;
 

@@ -1,7 +1,7 @@
 import { styled, Text, View } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
-import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
+import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes.js';
 
 export type MessageGenericPreviewContentProps = {
 	children?: ReactNode;

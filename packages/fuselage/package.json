@@ -23,6 +23,7 @@
 		"name": "Rocket.Chat",
 		"url": "https://rocket.chat/"
 	},
+	"type": "module",
 	"main": "./dist/fuselage.js",
 	"types": "./dist/index.d.ts",
 	"exports": {

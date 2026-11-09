@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 import { action } from 'storybook/actions';
 
+import { IconButton, TextInput, Icon, Box, Tag } from '../../index.js';
+import { GenericNoAvatarItem, MenuTemplate } from './helpers.js';
 import {
 	Sidebar,
 	SidebarAccordion,
@@ -17,11 +19,9 @@ import {
 	SidebarMediaController,
 	SidebarSection,
 	SidebarFooter,
-} from '.';
-import { IconButton, TextInput, Icon, Box, Tag } from '../..';
-import { GenericNoAvatarItem, MenuTemplate } from './helpers';
-import { SidebarCollapseGroupMenu } from './SidebarCollapseGroupMenu';
-import { CondensedItems as Condensed } from './SidebarItem/SidebarItem.stories';
+} from './index.js';
+import { SidebarCollapseGroupMenu } from './SidebarCollapseGroupMenu.js';
+import { CondensedItems as Condensed } from './SidebarItem/SidebarItem.stories.js';
 
 export default {
 	title: 'Navigation/Sidebar',

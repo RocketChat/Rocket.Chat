@@ -1,13 +1,13 @@
 import { styled, View } from '@tamagui/core';
 import { Children } from 'react';
 
-import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
-import { cx } from '../../../helpers/composeClassNames';
-import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
-import type { WebInteractiveDivProps } from '../../../types/WebAttributes';
-import { PressTarget } from '../../PressTarget';
-import type { MessageStatusIndicatorContract } from './MessageStatusIndicator.contract';
+import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes.js';
+import { cx } from '../../../helpers/composeClassNames.js';
+import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers.js';
+import type { WebInteractiveDivProps } from '../../../types/WebAttributes.js';
+import { PressTarget } from '../../PressTarget/index.js';
+import type { MessageStatusIndicatorContract } from './MessageStatusIndicator.contract.js';
 
 export type MessageStatusIndicatorProps = WebInteractiveDivProps<MessageStatusIndicatorContract>;
 

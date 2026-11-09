@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 
-import { MessageMediaTileContext, type MessageMediaTileSlot } from './MessageMediaContext';
+import { MessageMediaTileContext, type MessageMediaTileSlot } from './MessageMediaContext.js';
 
 type MessageMediaMosaicCellProps = Omit<MessageMediaTileSlot, 'tabIndex' | 'activate'> & {
 	active: boolean;

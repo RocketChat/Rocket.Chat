@@ -1,11 +1,11 @@
 import { composeStories } from '@storybook/react';
 import { isInaccessible, screen } from '@testing-library/react';
 
-import { render } from '../../testing';
-import { Badge } from '../Badge';
-import { Icon } from '../Icon';
-import IconButton from './IconButton';
-import * as stories from './IconButton.stories';
+import { render } from '../../testing.js';
+import { Badge } from '../Badge/index.js';
+import { Icon } from '../Icon/index.js';
+import IconButton from './IconButton.js';
+import * as stories from './IconButton.stories.js';
 
 const { _IconButtonWithBadge, _IconButtonAvatarWithBadge, _IconButtonWithDot } = composeStories(stories);
 

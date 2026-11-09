@@ -1,9 +1,9 @@
 import type { AnimationEvent, AnimationEventHandler, ReactNode } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 
-import { appendClassName } from '../../helpers/appendClassName';
-import { patchChildren } from '../../helpers/patchChildren';
-import type { BoxProps } from '../Box';
+import { appendClassName } from '../../helpers/appendClassName.js';
+import { patchChildren } from '../../helpers/patchChildren.js';
+import type { BoxProps } from '../Box/index.js';
 
 export type VisibilityType = 'hidden' | 'visible' | 'hiding' | 'unhiding' | undefined;
 

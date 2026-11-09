@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-import type { ActionContract, CommonAttributes, PressEvents } from '../../types/Attributes.contract';
-import type { ContainerAccessibilityAttributes, ContainerContract } from '../../types/Container.contract';
+import type { ActionContract, CommonAttributes, PressEvents } from '../../types/Attributes.contract.js';
+import type { ContainerAccessibilityAttributes, ContainerContract } from '../../types/Container.contract.js';
 
 export type SidebarContract = ContainerContract;
 

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 
-import { MultiSelect } from '../MultiSelect';
-import { Scrollable } from '../Scrollable';
+import { MultiSelect } from '../MultiSelect/index.js';
+import { Scrollable } from '../Scrollable/index.js';
 
 it('should report its scrolling to a Scrollable around it', () => {
 	const onScrollContent = jest.fn();

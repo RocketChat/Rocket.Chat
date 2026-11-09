@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 
-import { MessageDivider } from '.';
-import { render } from '../../../testing';
+import { render } from '../../../testing.js';
+import { MessageDivider } from './index.js';
 
 it('renders without crashing', () => {
 	render(<MessageDivider />);

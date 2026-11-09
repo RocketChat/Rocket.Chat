@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
-import { MarkupHeading, MarkupList, MarkupListItem, MarkupQuote, MarkupTable, MarkupTableCell, MarkupTableRow } from '.';
+import { MarkupHeading, MarkupList, MarkupListItem, MarkupQuote, MarkupTable, MarkupTableCell, MarkupTableRow } from './index.js';
 
 export default {
 	title: 'Data Display/Markup',

@@ -1,7 +1,7 @@
 import type { RefCallback } from 'react';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
-import { observeFieldsets } from '../../helpers/fieldsetDisabled';
+import { observeFieldsets } from '../../helpers/fieldsetDisabled.js';
 
 export type InputValidity = {
 	invalid: boolean;

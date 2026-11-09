@@ -1,8 +1,8 @@
 import type { Keys as IconName } from '@rocket.chat/icons';
 import type { AriaAttributes, AriaRole } from 'react';
 
-import type { statusColors, textIconColors } from '../../Theme';
-import type { CommonAttributes } from '../../types/Attributes.contract';
+import type { statusColors, textIconColors } from '../../Theme.js';
+import type { CommonAttributes } from '../../types/Attributes.contract.js';
 
 type FontColor<T> = T extends `font-${infer Color}` ? Color : never;
 

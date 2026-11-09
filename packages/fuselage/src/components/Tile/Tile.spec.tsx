@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 
-import { render } from '../../testing';
-import Tile from './Tile';
+import { render } from '../../testing.js';
+import Tile from './Tile.js';
 
 describe('[Tile Component]', () => {
 	it('renders its content at the default elevation', () => {

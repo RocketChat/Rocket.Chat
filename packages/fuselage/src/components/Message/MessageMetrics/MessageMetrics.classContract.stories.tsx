@@ -1,17 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect } from 'storybook/test';
 
-import { classContract } from '../../../testing/g0';
-import MessageMetrics from './MessageMetrics';
-import MessageMetricsFollowing from './MessageMetricsFollowing';
+import { classContract } from '../../../testing/g0.js';
+import MessageMetrics from './MessageMetrics.js';
+import MessageMetricsFollowing from './MessageMetricsFollowing.js';
 import {
 	MessageMetricsItem,
 	MessageMetricsItemAvatarRow,
 	MessageMetricsItemAvatarRowContent,
 	MessageMetricsItemIcon,
 	MessageMetricsItemLabel,
-} from './MessageMetricsItem';
-import MessageMetricsReply from './MessageMetricsReply';
+} from './MessageMetricsItem/index.js';
+import MessageMetricsReply from './MessageMetricsReply.js';
 
 // The class contract of MessageMetrics, including the IconButtons in it.
 export default {

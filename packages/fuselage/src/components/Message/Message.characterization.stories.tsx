@@ -11,23 +11,23 @@ import {
 	forcePseudo,
 	isJsdom,
 	skipA11yRules,
-} from '../../testing/g0';
-import { Item, ItemContent, ItemTitle } from '../Item';
-import Message from './Message';
-import MessageBlock from './MessageBlock';
-import MessageBody from './MessageBody';
-import MessageContainer from './MessageContainer';
-import MessageContainerFixed from './MessageContainerFixed';
-import MessageEmoji from './MessageEmoji';
-import MessageHeader from './MessageHeader';
-import MessageHighlight from './MessageHighlight';
-import MessageLeftContainer from './MessageLeftContainer';
-import MessageName from './MessageName';
-import MessageNameContainer from './MessageNameContainer';
-import MessageRole from './MessageRole';
-import MessageRoles from './MessageRoles';
-import MessageTimestamp from './MessageTimestamp';
-import MessageUsername from './MessageUsername';
+} from '../../testing/g0.js';
+import { Item, ItemContent, ItemTitle } from '../Item/index.js';
+import Message from './Message.js';
+import MessageBlock from './MessageBlock.js';
+import MessageBody from './MessageBody.js';
+import MessageContainer from './MessageContainer.js';
+import MessageContainerFixed from './MessageContainerFixed.js';
+import MessageEmoji from './MessageEmoji.js';
+import MessageHeader from './MessageHeader.js';
+import MessageHighlight from './MessageHighlight.js';
+import MessageLeftContainer from './MessageLeftContainer.js';
+import MessageName from './MessageName.js';
+import MessageNameContainer from './MessageNameContainer.js';
+import MessageRole from './MessageRole.js';
+import MessageRoles from './MessageRoles.js';
+import MessageTimestamp from './MessageTimestamp.js';
+import MessageUsername from './MessageUsername.js';
 
 // G0 characterization of the Message row and its content parts on their develop implementation. A rewrite passes these
 // unedited, in jest and in the compiled zero-runtime Storybook; see src/testing/README.md. The specs leave out `style`

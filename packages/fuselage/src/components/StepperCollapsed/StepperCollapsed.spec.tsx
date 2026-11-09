@@ -1,13 +1,13 @@
 import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { useState } from 'react';
 
-import { render } from '../../testing';
-import { StepperButton, StepperValue } from '../Stepper';
-import StepperCollapsed from './StepperCollapsed';
-import * as stories from './StepperCollapsed.stories';
+import { render } from '../../testing.js';
+import { StepperButton, StepperValue } from '../Stepper/index.js';
+import StepperCollapsed from './StepperCollapsed.js';
+import * as stories from './StepperCollapsed.stories.js';
 
 const { Default, Expanded, Disabled } = composeStories(stories);
 

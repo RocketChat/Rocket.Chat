@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { mediaObjectToString } from '@tamagui/core';
 
-import { tamaguiConfig } from './tamagui.config';
+import { tamaguiConfig } from './tamagui.config.js';
 
 type ParsedToken = { variable: string; val: string | number };
 
@@ -64,7 +64,7 @@ describe('the conditions of a frame value', () => {
 
 		try {
 			await jest.isolateModulesAsync(async () => {
-				const { media } = await import('./tamagui.media');
+				const { media } = await import('./tamagui.media.js');
 
 				expect(media.narrow).toEqual({ maxWidth: 320 });
 			});

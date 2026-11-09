@@ -1,11 +1,11 @@
 import { styled, Text } from '@tamagui/core';
 
-import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
-import { cx } from '../../../helpers/composeClassNames';
-import { pickWebContainerHandlers } from '../../../helpers/pickWebContainerHandlers';
-import type { WebDivProps } from '../../../types/WebBoundProps';
-import { Icon } from '../../Icon';
-import type { MessageMediaMetaContract } from './MessageMedia.contract';
+import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes.js';
+import { cx } from '../../../helpers/composeClassNames.js';
+import { pickWebContainerHandlers } from '../../../helpers/pickWebContainerHandlers.js';
+import type { WebDivProps } from '../../../types/WebBoundProps.js';
+import { Icon } from '../../Icon/index.js';
+import type { MessageMediaMetaContract } from './MessageMedia.contract.js';
 
 export type MessageMediaMetaProps = WebDivProps<MessageMediaMetaContract>;
 

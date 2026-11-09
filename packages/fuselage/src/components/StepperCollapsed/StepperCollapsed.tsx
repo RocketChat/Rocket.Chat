@@ -1,13 +1,13 @@
 import { styled, View } from '@tamagui/core';
 import { useId } from 'react';
 
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import type { WebDivProps } from '../../types/WebAttributes';
-import { IconButton } from '../Button';
-import { Stepper } from '../Stepper';
-import { StepperHolderContext } from '../Stepper/StepperContext';
-import type { StepperCollapsedContract } from './StepperCollapsed.contract';
-import { useExpandedFocus } from './useExpandedFocus';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import type { WebDivProps } from '../../types/WebAttributes.js';
+import { IconButton } from '../Button/index.js';
+import { Stepper } from '../Stepper/index.js';
+import { StepperHolderContext } from '../Stepper/StepperContext.js';
+import type { StepperCollapsedContract } from './StepperCollapsed.contract.js';
+import { useExpandedFocus } from './useExpandedFocus.js';
 
 export type StepperCollapsedProps = WebDivProps<StepperCollapsedContract>;
 

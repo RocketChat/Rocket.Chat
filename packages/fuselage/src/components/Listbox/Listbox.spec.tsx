@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 
-import { FlexItem } from '../Flex';
-import Listbox from './Listbox';
+import { FlexItem } from '../Flex/index.js';
+import Listbox from './Listbox.js';
 
 it('should take the place a FlexItem around it gives it', () => {
 	render(

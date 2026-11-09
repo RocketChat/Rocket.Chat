@@ -2,6 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import type { MouseEvent } from 'react';
 import { expect, fn, userEvent } from 'storybook/test';
 
+import { ariaSnapshot, computed, expectForwards, expectTabOrder, isJsdom, shellClasses } from '../../../testing/g0.js';
+import { IconButton } from '../../Button/index.js';
+import SidebarLink from '../SidebarLink.js';
 import {
 	SidebarItem,
 	SidebarItemActions,
@@ -16,10 +19,7 @@ import {
 	SidebarItemStatusBullet,
 	SidebarItemTimestamp,
 	SidebarItemTitle,
-} from '.';
-import { ariaSnapshot, computed, expectForwards, expectTabOrder, isJsdom, shellClasses } from '../../../testing/g0';
-import { IconButton } from '../../Button';
-import SidebarLink from '../SidebarLink';
+} from './index.js';
 
 // G0 characterization of the SidebarItem family on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md.

@@ -1,6 +1,6 @@
 import type { AriaAttributes, AriaRole, ReactNode } from 'react';
 
-import type { CommonAttributes, PressEvents } from './Attributes.contract';
+import type { CommonAttributes, PressEvents } from './Attributes.contract.js';
 
 /** The role and the ARIA naming of a part that only shows something. */
 export type DisplayAccessibilityAttributes = {
