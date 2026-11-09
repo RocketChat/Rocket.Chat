@@ -2,11 +2,11 @@
  * @jest-environment node
  */
 
-import { LicenseImp } from '../src';
-import { DuplicatedLicenseError } from '../src/errors/DuplicatedLicenseError';
-import { InvalidLicenseError } from '../src/errors/InvalidLicenseError';
-import { NotReadyForValidation } from '../src/errors/NotReadyForValidation';
-import { MockedLicenseBuilder, getReadyLicenseManager } from './MockedLicenseBuilder';
+import { DuplicatedLicenseError } from '../src/errors/DuplicatedLicenseError.js';
+import { InvalidLicenseError } from '../src/errors/InvalidLicenseError.js';
+import { NotReadyForValidation } from '../src/errors/NotReadyForValidation.js';
+import { LicenseImp } from '../src/index.js';
+import { MockedLicenseBuilder, getReadyLicenseManager } from './MockedLicenseBuilder.js';
 
 // Same license used on ci tasks so no I didnt leak it
 const VALID_LICENSE =
