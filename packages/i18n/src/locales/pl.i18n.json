@@ -4764,10 +4764,10 @@
   "Thread_message": "Skomentowane *{{username}}'s* message: _ {{msg}} _",
   "Threads": "Wątki",
   "threads_counter": {
-    "one": "{{count}} nieprzeczytana wiadomość w wątku",
-    "few": "{{count}} nieprzeczytane wiadomości w wątkach",
-    "many": "{{count}} nieprzeczytanych wiadomości w wątkach",
-    "other": "{{count}} nieprzeczytanej wiadomości w wątkach"
+    "one": "{{count}} wątek z nieprzeczytanymi wiadomościami",
+    "few": "{{count}} wątki z nieprzeczytanymi wiadomościami",
+    "many": "{{count}} wątków z nieprzeczytanymi wiadomościami",
+    "other": "{{count}} wątku z nieprzeczytanymi wiadomościami"
   },
   "Threads_Description": "Wątki umożliwiają zorganizowane dyskusje wokół określonej wiadomości.",
   "Threads_unavailable_for_federation": "Wątki są niedostępne dla sfederowanych kanałów",
