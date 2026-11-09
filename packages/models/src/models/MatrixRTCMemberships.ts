@@ -8,7 +8,7 @@ import type {
 import type { IMatrixRTCMembershipsModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
 import type { Collection, Db, DeleteResult, Document, FindCursor, IndexDescription, UpdateResult } from 'mongodb';
 
-import { BaseRaw } from './BaseRaw';
+import { BaseRaw } from './BaseRaw.js';
 
 export class MatrixRTCMembershipsRaw extends BaseRaw<IMatrixRTCMembership> implements IMatrixRTCMembershipsModel {
 	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<IMatrixRTCMembership>>) {

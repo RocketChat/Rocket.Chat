@@ -2,7 +2,7 @@ import type { ISetting, ISettingColor, ISettingSelectOption, RocketChatRecordDel
 import type { ISettingsModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
 import type { FindCursor, Db, Filter, UpdateFilter, UpdateResult, Document, FindOneAndUpdateOptions, WithId, UpdateOptions } from 'mongodb';
 
-import { BaseRaw, type TrashStore } from './BaseRaw';
+import { BaseRaw, type TrashStore } from './BaseRaw.js';
 
 type PublicSettingFields<T extends ISetting> = T extends ISettingColor
 	? Pick<T, '_id' | 'value' | 'editor' | 'enterprise' | 'invalidValue' | 'modules' | 'requiredOnWizard'>

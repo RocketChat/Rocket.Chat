@@ -1,7 +1,7 @@
 import type { Db, MongoClient } from 'mongodb';
 import { ReadPreference } from 'mongodb';
 
-import { readSecondaryPreferred, setDatabase } from './database';
+import { readSecondaryPreferred, setDatabase } from './database.js';
 
 describe('readSecondaryPreferred', () => {
 	it('keeps the connection read-preference tags when the db comes from another copy of the driver', () => {

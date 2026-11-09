@@ -29,9 +29,9 @@ import type {
 	UpdateOptions,
 } from 'mongodb';
 
-import { readSecondaryPreferred } from '../database/database';
-import type { Updater } from '../updater';
-import { BaseRaw, type TrashStore } from './BaseRaw';
+import { readSecondaryPreferred } from '../database/database.js';
+import type { Updater } from '../updater.js';
+import { BaseRaw, type TrashStore } from './BaseRaw.js';
 
 export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILivechatRoomsModel {
 	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<IOmnichannelRoom>>) {

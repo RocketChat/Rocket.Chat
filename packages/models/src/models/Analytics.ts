@@ -3,8 +3,8 @@ import type { IAnalyticsModel, IChannelsWithNumberOfMessagesBetweenDate } from '
 import { Random } from '@rocket.chat/random';
 import type { AggregationCursor, Db, IndexDescription, FindOptions, UpdateResult, Document, Collection } from 'mongodb';
 
-import { readSecondaryPreferred } from '../database/database';
-import { BaseRaw } from './BaseRaw';
+import { readSecondaryPreferred } from '../database/database.js';
+import { BaseRaw } from './BaseRaw.js';
 
 export class AnalyticsRaw extends BaseRaw<IAnalytics> implements IAnalyticsModel {
 	constructor(db: Db) {

@@ -1,4 +1,4 @@
-import { getDb } from './database/database';
+import { getDb } from './database/database.js';
 import {
 	TeamMemberRaw,
 	MessagesRaw,
@@ -28,23 +28,23 @@ import {
 	VideoConferenceRaw,
 	MatrixRTCMembershipsRaw,
 	MatrixRTCOpenIdTokensRaw,
-} from './modelClasses';
-import { registerModel } from './proxify';
+} from './modelClasses.js';
+import { registerModel } from './proxify.js';
 
-export { getCollectionName } from './getCollectionName';
+export { getCollectionName } from './getCollectionName.js';
 
-export * from './modelClasses';
+export * from './modelClasses.js';
 
-export * from './dummy/ReadReceipts';
+export * from './dummy/ReadReceipts.js';
 
-export * from './helpers';
+export * from './helpers/index.js';
 
-export { registerModel } from './proxify';
-export * from './proxies';
-export { type Updater, UpdaterImpl } from './updater';
-export { getConnection, openConnection } from './database/connection';
-export { getDb, getMongoClient, readSecondaryPreferred } from './database/database';
-export { onceTransactionCommitedSuccessfully, shouldRetryTransaction, wrapInSessionTransaction } from './database/transactions';
+export { registerModel } from './proxify.js';
+export * from './proxies.js';
+export { type Updater, UpdaterImpl } from './updater.js';
+export { getConnection, openConnection } from './database/connection.js';
+export { getDb, getMongoClient, readSecondaryPreferred } from './database/database.js';
+export { onceTransactionCommitedSuccessfully, shouldRetryTransaction, wrapInSessionTransaction } from './database/transactions.js';
 
 export function registerServiceModels(): void {
 	const db = getDb();
