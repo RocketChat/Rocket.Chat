@@ -5,15 +5,15 @@ import * as net from 'node:net';
 import * as path from 'node:path';
 import { describe, it, before, after } from 'node:test';
 
-import { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
-import type { IPermission } from '@rocket.chat/apps-engine/definition/permissions/IPermission';
+import { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus.js';
+import type { IPermission } from '@rocket.chat/apps-engine/definition/permissions/IPermission.js';
 
-import type { AppManager } from '../../../../src/server/AppManager';
-import type { IParseAppPackageResult } from '../../../../src/server/compiler';
-import { AppPermissions } from '../../../../src/server/permissions/AppPermissions';
-import { NodeRuntimeSubprocessController } from '../../../../src/server/runtime/node/AppsEngineNodeRuntime';
-import type { IAppStorageItem } from '../../../../src/server/storage';
-import { TestInfastructureSetup } from '../../../test-data/utilities';
+import type { AppManager } from '../../../../src/server/AppManager.js';
+import type { IParseAppPackageResult } from '../../../../src/server/compiler/index.js';
+import { AppPermissions } from '../../../../src/server/permissions/AppPermissions.js';
+import { NodeRuntimeSubprocessController } from '../../../../src/server/runtime/node/AppsEngineNodeRuntime.js';
+import type { IAppStorageItem } from '../../../../src/server/storage/index.js';
+import { TestInfastructureSetup } from '../../../test-data/utilities.js';
 
 describe('NodeRuntimeSubprocessController', () => {
 	let manager: AppManager;
@@ -22,7 +22,7 @@ describe('NodeRuntimeSubprocessController', () => {
 	before(async () => {
 		manager = new TestInfastructureSetup().getMockManager();
 
-		const appPackageBuffer = await fs.readFile(path.join(__dirname, '../../../test-data/apps/hello-world-test_0.0.1.zip'));
+		const appPackageBuffer = await fs.readFile(path.join(import.meta.dirname, '../../../test-data/apps/hello-world-test_0.0.1.zip'));
 		appPackage = await manager.getParser().unpackageApp(appPackageBuffer);
 	});
 
