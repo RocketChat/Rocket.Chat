@@ -1,11 +1,11 @@
 import { styled, View } from '@tamagui/core';
 
-import type { StackContract, StackGap } from './Stack.contract';
-import { pickWebAttributes } from '../../helpers/pickWebAttributes';
-import type { WebStackProps } from '../../types/WebBoundProps';
-import type { WebTagRef } from '../../types/WebElementProps';
-import { BoxTransforms } from '../Box/BoxTransforms';
-import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
+import type { StackContract, StackGap } from './Stack.contract.js';
+import { pickWebAttributes } from '../../helpers/pickWebAttributes.js';
+import type { WebStackProps } from '../../types/WebBoundProps.js';
+import type { WebTagRef } from '../../types/WebElementProps.js';
+import { BoxTransforms } from '../Box/BoxTransforms.js';
+import { useFrameBoxTransform } from '../Box/useFrameBoxTransform.js';
 
 export type { StackGap };
 

@@ -1,10 +1,10 @@
 import { styled, View } from '@tamagui/core';
 
-import type { StatusBulletContract } from './StatusBullet.contract';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickSvgTitle } from '../../helpers/pickSvgTitle';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebSvgProps } from '../../types/WebElementProps';
+import type { StatusBulletContract } from './StatusBullet.contract.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickSvgTitle } from '../../helpers/pickSvgTitle.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebSvgProps } from '../../types/WebElementProps.js';
 
 export type StatusBulletProps = WebSvgProps<StatusBulletContract>;
 

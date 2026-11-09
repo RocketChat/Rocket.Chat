@@ -2,12 +2,12 @@ import { useStableCallback, useDebouncedState } from '@rocket.chat/fuselage-hook
 import type { ComponentType, ElementType, MouseEvent, ReactNode, Ref, RefAttributes } from 'react';
 import { Virtuoso } from 'react-virtuoso';
 
-import { prevent } from '../../helpers/prevent';
-import { AnimatedVisibility } from '../AnimatedVisibility';
-import { CheckOption, Option } from '../Option';
-import OptionsRoot, { type OptionsRootProps } from '../Options/OptionsRoot';
-import { PopoverSurface } from '../PopoverSurface';
-import { Empty } from './Empty';
+import { Empty } from './Empty.js';
+import { prevent } from '../../helpers/prevent.js';
+import { AnimatedVisibility } from '../AnimatedVisibility/index.js';
+import { CheckOption, Option } from '../Option/index.js';
+import OptionsRoot, { type OptionsRootProps } from '../Options/OptionsRoot.js';
+import { PopoverSurface } from '../PopoverSurface/index.js';
 
 export type OptionsPaginatedProps = Omit<OptionsRootProps, 'ref' | 'onSelect'> &
 	RefAttributes<Element> & {

@@ -1,14 +1,14 @@
 import { styled, View } from '@tamagui/core';
 import { useCallback, useContext, useState } from 'react';
 
-import type { ItemActionsContract } from './Item.contract';
-import { ItemActionsContext, ItemRowContext, useItemContext } from './ItemContext';
-import { joinClasses } from './classes';
-import type { ItemPartProps } from './types';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import type { WebDivRef } from '../../types/WebElementAttributes';
+import type { ItemActionsContract } from './Item.contract.js';
+import { ItemActionsContext, ItemRowContext, useItemContext } from './ItemContext.js';
+import { joinClasses } from './classes.js';
+import type { ItemPartProps } from './types.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import type { WebDivRef } from '../../types/WebElementAttributes.js';
 
 export type ItemActionsProps = ItemPartProps<ItemActionsContract>;
 

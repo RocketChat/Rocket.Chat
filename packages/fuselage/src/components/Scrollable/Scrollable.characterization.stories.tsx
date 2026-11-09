@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fireEvent, fn, waitFor } from 'storybook/test';
 
-import { classContract, expectComputed, isJsdom } from '../../testing/g0';
-import { Box } from '../Box';
-import Scrollable from './Scrollable';
+import Scrollable from './Scrollable.js';
+import { classContract, expectComputed, isJsdom } from '../../testing/g0.js';
+import { Box } from '../Box/index.js';
 
 // G0 characterization of Scrollable on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.

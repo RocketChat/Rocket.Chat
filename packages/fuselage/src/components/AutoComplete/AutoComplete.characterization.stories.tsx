@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef, useState } from 'react';
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
 
-import AutoComplete from './AutoComplete';
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
+import AutoComplete from './AutoComplete.js';
+import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0.js';
 
 // G0 characterization of AutoComplete on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md. The options render in a portal, so the specs that open them

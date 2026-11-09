@@ -1,9 +1,9 @@
 import { composeStories } from '@storybook/react';
 import { fireEvent, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 
-import * as stories from './AudioPlayerControls.stories';
-import { render } from '../../testing';
+import * as stories from './AudioPlayerControls.stories.js';
+import { render } from '../../testing.js';
 
 const { Idle, Playing, LongDuration, Loading, LoadError, WithDownload, Waveform } = composeStories(stories);
 

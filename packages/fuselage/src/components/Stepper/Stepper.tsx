@@ -1,11 +1,11 @@
 import { styled, View } from '@tamagui/core';
 import { useCallback, useMemo, useState } from 'react';
 
-import type { StepperContract } from './Stepper.contract';
-import { StepperContext, StepperSegmentContext, type StepperButtonEntry } from './StepperContext';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import type { WebGroupProps } from '../../types/WebAttributes';
-import { positionOf, SegmentContext, segmentsOf, segmentValue } from '../Button/SegmentContext';
+import type { StepperContract } from './Stepper.contract.js';
+import { StepperContext, StepperSegmentContext, type StepperButtonEntry } from './StepperContext.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import type { WebGroupProps } from '../../types/WebAttributes.js';
+import { positionOf, SegmentContext, segmentsOf, segmentValue } from '../Button/SegmentContext.js';
 
 // Per member of the contract's union, so each way of naming the group keeps its own attribute
 type DistributedWebGroupProps<T> = T extends unknown ? WebGroupProps<T> : never;

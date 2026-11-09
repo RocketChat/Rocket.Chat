@@ -1,6 +1,6 @@
 import type { AriaAttributes, ReactNode } from 'react';
 
-import type { ActionContract, CommonAttributes, PressEvents } from '../../types/Attributes.contract';
+import type { ActionContract, CommonAttributes, PressEvents } from '../../types/Attributes.contract.js';
 
 export type TabsContract = CommonAttributes &
 	PressEvents &

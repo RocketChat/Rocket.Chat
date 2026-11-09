@@ -1,6 +1,6 @@
 import type { AriaAttributes, AriaRole } from 'react';
 
-import type { CommonAttributes } from '../../types/Attributes.contract';
+import type { CommonAttributes } from '../../types/Attributes.contract.js';
 
 export type SkeletonContract = CommonAttributes &
 	Pick<AriaAttributes, 'aria-label' | 'aria-busy' | 'aria-hidden'> & {

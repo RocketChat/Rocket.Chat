@@ -3,16 +3,16 @@ import { styled, Text, View } from '@tamagui/core';
 import type { Ref } from 'react';
 import { useEffect, useRef, useState } from 'react';
 
-import { useOwnerDocument } from '../../contexts';
-import { formatMediaTime } from '../../helpers/formatMediaTime';
-import type { WebTrackAttributes } from '../../types/WebBoundProps';
-import type { WebButtonElement, WebDivElement, WebVideoElement } from '../../types/WebElementProps';
-import { Button } from '../Button';
-import { Icon } from '../Icon';
-import { Throbber } from '../Throbber';
-import VideoPlayerButton from './VideoPlayerButton';
-import VideoPlayerControls from './VideoPlayerControls';
-import VideoPlayerSeekTrack from './VideoPlayerSeekTrack';
+import VideoPlayerButton from './VideoPlayerButton.js';
+import VideoPlayerControls from './VideoPlayerControls.js';
+import VideoPlayerSeekTrack from './VideoPlayerSeekTrack.js';
+import { useOwnerDocument } from '../../contexts/index.js';
+import { formatMediaTime } from '../../helpers/formatMediaTime.js';
+import type { WebTrackAttributes } from '../../types/WebBoundProps.js';
+import type { WebButtonElement, WebDivElement, WebVideoElement } from '../../types/WebElementProps.js';
+import { Button } from '../Button/index.js';
+import { Icon } from '../Icon/index.js';
+import { Throbber } from '../Throbber/index.js';
 
 const CONTROLS_HIDE_DELAY = 2000;
 

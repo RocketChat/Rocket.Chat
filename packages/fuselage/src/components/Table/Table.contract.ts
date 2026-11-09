@@ -1,6 +1,6 @@
 import type { AriaAttributes, AriaRole, ReactNode } from 'react';
 
-import type { CommonAttributes, PressEvents } from '../../types/Attributes.contract';
+import type { CommonAttributes, PressEvents } from '../../types/Attributes.contract.js';
 
 type TablePartContract = CommonAttributes &
 	PressEvents &

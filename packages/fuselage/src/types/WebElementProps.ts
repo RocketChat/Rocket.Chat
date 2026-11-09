@@ -1,6 +1,6 @@
 import type { HTMLAttributes, LabelHTMLAttributes, Ref, TimeHTMLAttributes } from 'react';
 
-import type { WebPressAlias, WebProps } from './WebAttributes';
+import type { WebPressAlias, WebProps } from './WebAttributes.js';
 
 // A contract as the web renderer of a part that only shows something takes it, by the element the part always renders.
 // A frame module names one of these instead of the DOM element type, which it must not import.

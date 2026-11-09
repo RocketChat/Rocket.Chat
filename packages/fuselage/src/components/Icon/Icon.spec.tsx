@@ -1,9 +1,9 @@
 import nameToCharacterMapping from '@rocket.chat/icons';
 import { screen } from '@testing-library/react';
 
-import { Icon, type IconProps } from '.';
-import type { IconContract } from './Icon.contract';
-import { render } from '../../testing';
+import type { IconContract } from './Icon.contract.js';
+import { Icon, type IconProps } from './index.js';
+import { render } from '../../testing.js';
 
 describe('[Icon Component]', () => {
 	it('renders the glyph of its name, hidden from assistive technology', () => {

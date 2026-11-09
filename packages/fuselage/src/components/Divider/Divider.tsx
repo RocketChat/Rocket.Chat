@@ -1,9 +1,9 @@
 import { styled, Text, View } from '@tamagui/core';
 
-import type { DividerContract } from './Divider.contract';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebDivRef, WebElementProps, WebHrRef } from '../../types/WebElementProps';
+import type { DividerContract } from './Divider.contract.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebDivRef, WebElementProps, WebHrRef } from '../../types/WebElementProps.js';
 
 export type DividerProps = WebElementProps<DividerContract>;
 

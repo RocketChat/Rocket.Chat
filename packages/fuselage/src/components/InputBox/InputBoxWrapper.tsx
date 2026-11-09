@@ -1,11 +1,11 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { InputValidity } from './useInputValidity';
-import { pickWebAttributes } from '../../helpers/pickWebAttributes';
-import type { WebLabelAttributes } from '../../types/WebBoundProps';
-import { BoxTransforms } from '../Box/BoxTransforms';
-import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
-import { LabelContext } from '../Label/LabelBase';
+import type { InputValidity } from './useInputValidity.js';
+import { pickWebAttributes } from '../../helpers/pickWebAttributes.js';
+import type { WebLabelAttributes } from '../../types/WebBoundProps.js';
+import { BoxTransforms } from '../Box/BoxTransforms.js';
+import { useFrameBoxTransform } from '../Box/useFrameBoxTransform.js';
+import { LabelContext } from '../Label/LabelBase.js';
 
 export type InputBoxWrapperProps = WebLabelAttributes & {
 	invisible?: boolean;

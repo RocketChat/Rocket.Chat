@@ -3,21 +3,21 @@ import { styled, View } from '@tamagui/core';
 import { isValidElement, useCallback, useMemo, useState } from 'react';
 import type { ElementType, ReactNode } from 'react';
 
-import type { ItemContract } from './Item.contract';
-import ItemContent from './ItemContent';
-import { ItemContext } from './ItemContext';
-import { useItemSurface, type ItemSurface } from './ItemSurfaceContext';
-import { countLines, forEachSlot } from './lines';
-import type { ItemAttributes } from './types';
-import { useIdRegistry } from './useIdRegistry';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import { pickWebRowHandlers } from '../../helpers/pickWebRowHandlers';
-import type { WebAnchorRef, WebDivRef, WebLabelRef, WebLiRef } from '../../types/WebElementAttributes';
-import { PressTarget } from '../PressTarget';
+import type { ItemContract } from './Item.contract.js';
+import ItemContent from './ItemContent.js';
+import { ItemContext } from './ItemContext.js';
+import { useItemSurface, type ItemSurface } from './ItemSurfaceContext.js';
+import { countLines, forEachSlot } from './lines.js';
+import type { ItemAttributes } from './types.js';
+import { useIdRegistry } from './useIdRegistry.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import { pickWebRowHandlers } from '../../helpers/pickWebRowHandlers.js';
+import type { WebAnchorRef, WebDivRef, WebLabelRef, WebLiRef } from '../../types/WebElementAttributes.js';
+import { PressTarget } from '../PressTarget/index.js';
 
-export type { ItemAttributes } from './types';
+export type { ItemAttributes } from './types.js';
 
 export type ItemProps = Omit<ItemContract, 'ref'> &
 	ItemAttributes & {

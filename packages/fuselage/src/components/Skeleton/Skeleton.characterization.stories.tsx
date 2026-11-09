@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect } from 'storybook/test';
 
-import Skeleton from './Skeleton';
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
+import Skeleton from './Skeleton.js';
+import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0.js';
 
 // G0 characterization of Skeleton on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.

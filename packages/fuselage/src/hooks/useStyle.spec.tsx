@@ -2,8 +2,8 @@ import { attachRules, css } from '@rocket.chat/css-in-js';
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
-import { useStyle } from './useStyle';
-import { OwnerDocument } from '../contexts';
+import { useStyle } from './useStyle.js';
+import { OwnerDocument } from '../contexts/index.js';
 
 jest.mock('@rocket.chat/css-in-js', () => ({
 	...jest.requireActual('@rocket.chat/css-in-js'),

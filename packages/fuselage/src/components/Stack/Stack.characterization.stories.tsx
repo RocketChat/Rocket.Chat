@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
-import Stack, { type StackProps } from './Stack';
-import { ariaSnapshot, classContract, expectComputed, expectForwards, isJsdom } from '../../testing/g0';
+import Stack, { type StackProps } from './Stack.js';
+import { ariaSnapshot, classContract, expectComputed, expectForwards, isJsdom } from '../../testing/g0.js';
 
 // G0 characterization of Stack on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.

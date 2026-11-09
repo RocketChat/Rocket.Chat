@@ -1,6 +1,6 @@
-import { cx } from '../../helpers/composeClassNames';
-import { ItemActions, type ItemActionsProps } from '../Item';
-import { wrapText } from '../Item/wrapText';
+import { cx } from '../../helpers/composeClassNames.js';
+import { ItemActions, type ItemActionsProps } from '../Item/index.js';
+import { wrapText } from '../Item/wrapText.js';
 
 export type OptionMenuProps = Omit<ItemActionsProps, 'reveal' | 'justify'>;
 

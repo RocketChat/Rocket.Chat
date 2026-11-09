@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 
-import { PressTarget } from './PressTarget';
+import { PressTarget } from './PressTarget.js';
 
 const renderPressTarget = PressTarget;
 

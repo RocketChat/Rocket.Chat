@@ -1,7 +1,7 @@
 import type { Keys as IconName } from '@rocket.chat/icons';
 import type { ReactNode } from 'react';
 
-import type { ActionContract } from '../../types/Attributes.contract';
+import type { ActionContract } from '../../types/Attributes.contract.js';
 
 export type ButtonContract = ActionContract & {
 	children?: ReactNode;

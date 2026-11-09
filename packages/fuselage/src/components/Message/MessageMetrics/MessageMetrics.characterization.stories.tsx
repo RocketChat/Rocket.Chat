@@ -1,17 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fn } from 'storybook/test';
 
-import MessageMetrics from './MessageMetrics';
-import MessageMetricsFollowing from './MessageMetricsFollowing';
+import MessageMetrics from './MessageMetrics.js';
+import MessageMetricsFollowing from './MessageMetricsFollowing.js';
 import {
 	MessageMetricsItem,
 	MessageMetricsItemAvatarRow,
 	MessageMetricsItemAvatarRowContent,
 	MessageMetricsItemIcon,
 	MessageMetricsItemLabel,
-} from './MessageMetricsItem';
-import MessageMetricsReply from './MessageMetricsReply';
-import { ariaSnapshot, computed, expectForwards, isJsdom } from '../../../testing/g0';
+} from './MessageMetricsItem/index.js';
+import MessageMetricsReply from './MessageMetricsReply.js';
+import { ariaSnapshot, computed, expectForwards, isJsdom } from '../../../testing/g0.js';
 
 // G0 characterization of the message metrics on their develop implementation. A rewrite passes these unedited, in jest and in
 // the compiled zero-runtime Storybook; see src/testing/README.md.

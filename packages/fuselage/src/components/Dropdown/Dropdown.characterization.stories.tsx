@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef, useRef } from 'react';
 import { expect, fn, waitFor } from 'storybook/test';
 
-import Dropdown from './Dropdown';
-import { ariaSnapshot, classContract, expectComputed, expectForwards, isJsdom } from '../../testing/g0';
+import Dropdown from './Dropdown.js';
+import { ariaSnapshot, classContract, expectComputed, expectForwards, isJsdom } from '../../testing/g0.js';
 
 // G0 characterization of Dropdown on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.

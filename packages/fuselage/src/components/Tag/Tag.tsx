@@ -1,12 +1,12 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { TagContract } from './Tag.contract';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebLinkRef, WebSpanOrLinkProps } from '../../types/WebAttributes';
-import { BoxTransforms } from '../Box/BoxTransforms';
-import { PressTarget } from '../PressTarget';
+import type { TagContract } from './Tag.contract.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebLinkRef, WebSpanOrLinkProps } from '../../types/WebAttributes.js';
+import { BoxTransforms } from '../Box/BoxTransforms.js';
+import { PressTarget } from '../PressTarget/index.js';
 
 export type TagProps = WebSpanOrLinkProps<TagContract>;
 

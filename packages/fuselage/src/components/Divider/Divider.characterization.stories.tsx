@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect } from 'storybook/test';
 
-import Divider from './Divider';
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
+import Divider from './Divider.js';
+import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0.js';
 
 // G0 characterization of Divider on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.

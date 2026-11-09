@@ -1,11 +1,11 @@
 import { styled, View } from '@tamagui/core';
 
-import type { SkeletonContract } from './Skeleton.contract';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { cx, cxx } from '../../helpers/composeClassNames';
-import { openStyle } from '../../helpers/openStyle';
-import { size } from '../../styleTokens';
-import type { WebSpanProps } from '../../types/WebElementProps';
+import type { SkeletonContract } from './Skeleton.contract.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { cx, cxx } from '../../helpers/composeClassNames.js';
+import { openStyle } from '../../helpers/openStyle.js';
+import { size } from '../../styleTokens.js';
+import type { WebSpanProps } from '../../types/WebElementProps.js';
 
 export type SkeletonProps = WebSpanProps<SkeletonContract>;
 

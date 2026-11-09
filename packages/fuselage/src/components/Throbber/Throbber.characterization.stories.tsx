@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect } from 'storybook/test';
 
-import Throbber from './Throbber';
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
+import Throbber from './Throbber.js';
+import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0.js';
 
 // G0 characterization of Throbber on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.

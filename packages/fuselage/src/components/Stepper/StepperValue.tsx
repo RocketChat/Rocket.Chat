@@ -1,10 +1,10 @@
 import { styled, Text } from '@tamagui/core';
 import { useContext, useId, useLayoutEffect } from 'react';
 
-import { StepperContext } from './StepperContext';
-import type { StepperValueContract } from './StepperValue.contract';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import type { WebOutputProps } from '../../types/WebAttributes';
+import { StepperContext } from './StepperContext.js';
+import type { StepperValueContract } from './StepperValue.contract.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import type { WebOutputProps } from '../../types/WebAttributes.js';
 
 export type StepperValueProps = WebOutputProps<StepperValueContract>;
 

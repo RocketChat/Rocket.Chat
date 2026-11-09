@@ -1,5 +1,5 @@
-import { cx } from '../../../helpers/composeClassNames';
-import ItemRow, { type ItemRowProps } from '../../Item/ItemRow';
+import { cx } from '../../../helpers/composeClassNames.js';
+import ItemRow, { type ItemRowProps } from '../../Item/ItemRow.js';
 
 export type MessageSystemBlockProps = ItemRowProps;
 

@@ -1,4 +1,4 @@
-import LabelBase, { type LabelBaseProps } from './LabelBase';
+import LabelBase, { type LabelBaseProps } from './LabelBase.js';
 
 export type LabelProps = Omit<LabelBaseProps, 'field'>;
 

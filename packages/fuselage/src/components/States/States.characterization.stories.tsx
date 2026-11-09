@@ -12,9 +12,9 @@ import {
 	StatesSuggestionListItem,
 	StatesSuggestionText,
 	StatesTitle,
-} from '.';
-import { ariaSnapshot, classContract, computed, expectForwards, isJsdom } from '../../testing/g0';
-import { Icon } from '../Icon';
+} from './index.js';
+import { ariaSnapshot, classContract, computed, expectForwards, isJsdom } from '../../testing/g0.js';
+import { Icon } from '../Icon/index.js';
 
 // G0 characterization of the States family on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md. StatesAction and StatesActions are a Button and a ButtonGroup,

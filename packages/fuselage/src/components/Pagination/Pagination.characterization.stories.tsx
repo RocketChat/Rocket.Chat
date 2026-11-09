@@ -1,8 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fn, userEvent } from 'storybook/test';
 
-import Pagination from './Pagination';
-import { ariaSnapshot, atViewport, classContract, computed, expectForwards, expectTabOrder, forcePseudo, isJsdom } from '../../testing/g0';
+import Pagination from './Pagination.js';
+import {
+	ariaSnapshot,
+	atViewport,
+	classContract,
+	computed,
+	expectForwards,
+	expectTabOrder,
+	forcePseudo,
+	isJsdom,
+} from '../../testing/g0.js';
 
 // G0 characterization of Pagination on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.

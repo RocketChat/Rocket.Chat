@@ -1,7 +1,7 @@
-import { SidebarItemCol } from './SidebarItemCol';
-import { cx } from '../../../helpers/composeClassNames';
-import { Item, type ItemAttributes, type ItemProps } from '../../Item';
-import { holdsLines } from '../../Item/Item';
+import { SidebarItemCol } from './SidebarItemCol.js';
+import { cx } from '../../../helpers/composeClassNames.js';
+import { holdsLines } from '../../Item/Item.js';
+import { Item, type ItemAttributes, type ItemProps } from '../../Item/index.js';
 
 export type SidebarItemProps = {
 	selected?: boolean;

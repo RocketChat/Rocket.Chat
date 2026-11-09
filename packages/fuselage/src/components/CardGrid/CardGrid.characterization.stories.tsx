@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
-import CardGrid from './CardGrid';
-import CardGridItem from './CardGridItem';
-import { ariaSnapshot, classContract, expectComputed, expectForwards, isJsdom } from '../../testing/g0';
+import CardGrid from './CardGrid.js';
+import CardGridItem from './CardGridItem.js';
+import { ariaSnapshot, classContract, expectComputed, expectForwards, isJsdom } from '../../testing/g0.js';
 
 // G0 characterization of CardGrid and CardGridItem on their develop implementation. A rewrite passes these unedited, in jest
 // and in the compiled zero-runtime Storybook; see src/testing/README.md.

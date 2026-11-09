@@ -1,13 +1,13 @@
 import { styled, View } from '@tamagui/core';
 
-import type { FieldGroupContract } from './FieldGroup.contract';
-import { appendClassName } from '../../helpers/appendClassName';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { patchChildren } from '../../helpers/patchChildren';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebFieldsetProps } from '../../types/WebElementAttributes';
+import type { FieldGroupContract } from './FieldGroup.contract.js';
+import { appendClassName } from '../../helpers/appendClassName.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { patchChildren } from '../../helpers/patchChildren.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebFieldsetProps } from '../../types/WebElementAttributes.js';
 
 export type FieldGroupProps = WebFieldsetProps<FieldGroupContract>;
 

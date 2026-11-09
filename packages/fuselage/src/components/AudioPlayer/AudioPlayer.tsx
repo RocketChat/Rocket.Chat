@@ -2,10 +2,10 @@ import { useMergedRefs } from '@rocket.chat/fuselage-hooks';
 import type { HTMLAttributes, RefAttributes, TrackHTMLAttributes } from 'react';
 import { useState, useRef } from 'react';
 
-import AudioPlayerBox from './AudioPlayerBox';
-import AudioPlayerControls from './AudioPlayerControls';
-import { forceDownload, getDurationForInfinityDurationAudioFile } from './download';
-import { useOwnerDocument } from '../../contexts';
+import AudioPlayerBox from './AudioPlayerBox.js';
+import AudioPlayerControls from './AudioPlayerControls.js';
+import { forceDownload, getDurationForInfinityDurationAudioFile } from './download.js';
+import { useOwnerDocument } from '../../contexts/index.js';
 
 /**
  * A Fuselage’s custom AudioPlayer.

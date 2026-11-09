@@ -2,16 +2,16 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
-import { Sidebar } from './Sidebar';
-import { SidebarBanner, SidebarBannerLink } from './SidebarBanner';
-import { SidebarButtonGroup } from './SidebarButtonGroup';
-import { SidebarDivider } from './SidebarDivider';
-import { SidebarFooter, SidebarFooterContent } from './SidebarFooter';
-import { SidebarMedia, SidebarMediaController, SidebarMediaTitle } from './SidebarMedia';
-import { SidebarSection } from './SidebarSection';
-import { ariaSnapshot, computed, expectForwards, isJsdom, shellClasses } from '../../testing/g0';
-import { IconButton } from '../Button';
-import { ItemDivider } from '../Item';
+import { Sidebar } from './Sidebar.js';
+import { SidebarBanner, SidebarBannerLink } from './SidebarBanner/index.js';
+import { SidebarButtonGroup } from './SidebarButtonGroup.js';
+import { SidebarDivider } from './SidebarDivider.js';
+import { SidebarFooter, SidebarFooterContent } from './SidebarFooter/index.js';
+import { SidebarMedia, SidebarMediaController, SidebarMediaTitle } from './SidebarMedia/index.js';
+import { SidebarSection } from './SidebarSection.js';
+import { ariaSnapshot, computed, expectForwards, isJsdom, shellClasses } from '../../testing/g0.js';
+import { IconButton } from '../Button/index.js';
+import { ItemDivider } from '../Item/index.js';
 
 // G0 characterization of the Sidebar root, Section, Footer, Banner and Media on their develop implementation. A rewrite passes
 // these unedited, in jest and in the compiled zero-runtime Storybook; see src/testing/README.md.

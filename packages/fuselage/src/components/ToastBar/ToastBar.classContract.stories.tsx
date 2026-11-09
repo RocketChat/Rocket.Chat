@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fn } from 'storybook/test';
 
-import ToastBar from './ToastBar';
-import { classContract } from '../../testing/g0';
+import ToastBar from './ToastBar.js';
+import { classContract } from '../../testing/g0.js';
 
 // The class contract of ToastBar composed from Item parts.
 export default {

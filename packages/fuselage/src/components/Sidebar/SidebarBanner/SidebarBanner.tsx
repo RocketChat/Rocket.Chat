@@ -1,14 +1,14 @@
 import { styled, Text, View } from '@tamagui/core';
 
-import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
-import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
-import { prependClassName } from '../../../helpers/prependClassName';
-import type { WebPressableDivProps } from '../../../types/WebBoundProps';
-import { IconButton } from '../../Button';
-import type { SidebarBannerContract } from '../Sidebar.contract';
+import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes.js';
+import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers.js';
+import { prependClassName } from '../../../helpers/prependClassName.js';
+import type { WebPressableDivProps } from '../../../types/WebBoundProps.js';
+import { IconButton } from '../../Button/index.js';
+import type { SidebarBannerContract } from '../Sidebar.contract.js';
 
-export type { SidebarBannerVariant } from '../Sidebar.contract';
+export type { SidebarBannerVariant } from '../Sidebar.contract.js';
 
 export type SidebarBannerProps = WebPressableDivProps<SidebarBannerContract>;
 

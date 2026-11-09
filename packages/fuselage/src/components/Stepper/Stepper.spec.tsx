@@ -1,15 +1,15 @@
 import { composeStories } from '@storybook/react';
 import { screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { useContext } from 'react';
 
-import Stepper from './Stepper';
-import * as stories from './Stepper.stories';
-import StepperButton from './StepperButton';
-import StepperValue from './StepperValue';
-import { render } from '../../testing';
-import { SegmentContext } from '../Button/SegmentContext';
+import Stepper from './Stepper.js';
+import * as stories from './Stepper.stories.js';
+import StepperButton from './StepperButton.js';
+import StepperValue from './StepperValue.js';
+import { render } from '../../testing.js';
+import { SegmentContext } from '../Button/SegmentContext.js';
 
 const { Default, Sizes, AtTheLimits, Pagination } = composeStories(stories);
 

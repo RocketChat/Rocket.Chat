@@ -1,14 +1,14 @@
 import { styled, Text } from '@tamagui/core';
 import { memo, useContext } from 'react';
 
-import type { MessageBodyContract } from './Message.contract';
-import { MessagePendingContext } from './MessageContext';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { cx } from '../../helpers/composeClassNames';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import type { WebInteractiveDivProps } from '../../types/WebAttributes';
-import { PressTarget } from '../PressTarget';
+import type { MessageBodyContract } from './Message.contract.js';
+import { MessagePendingContext } from './MessageContext.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { cx } from '../../helpers/composeClassNames.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import type { WebInteractiveDivProps } from '../../types/WebAttributes.js';
+import { PressTarget } from '../PressTarget/index.js';
 
 export type MessageBodyProps = WebInteractiveDivProps<MessageBodyContract> & {
 	dir?: 'ltr' | 'rtl' | 'auto';

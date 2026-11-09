@@ -1,9 +1,9 @@
 import { composeStories } from '@storybook/react';
 import { axe } from 'jest-axe';
 
-import Label from './Label';
-import * as stories from './Label.stories';
-import { render } from '../../testing';
+import Label from './Label.js';
+import * as stories from './Label.stories.js';
+import { render } from '../../testing.js';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 

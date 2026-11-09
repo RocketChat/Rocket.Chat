@@ -1,6 +1,6 @@
 import type { AriaAttributes, AriaRole, ReactNode } from 'react';
 
-import type { CommonAttributes, PressEvents } from '../../types/Attributes.contract';
+import type { CommonAttributes, PressEvents } from '../../types/Attributes.contract.js';
 
 export type AvatarSize = 'x16' | 'x18' | 'x20' | 'x24' | 'x28' | 'x32' | 'x36' | 'x40' | 'x48' | 'x124' | 'x200' | 'x332';
 

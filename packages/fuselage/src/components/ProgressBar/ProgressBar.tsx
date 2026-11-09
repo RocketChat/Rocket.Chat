@@ -1,10 +1,10 @@
 import { styled, View } from '@tamagui/core';
 
-import type { ProgressBarContract } from './ProgressBar.contract';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { openStyle } from '../../helpers/openStyle';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebDivProps } from '../../types/WebElementProps';
+import type { ProgressBarContract } from './ProgressBar.contract.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { openStyle } from '../../helpers/openStyle.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebDivProps } from '../../types/WebElementProps.js';
 
 export type ProgressBarProps = WebDivProps<ProgressBarContract>;
 

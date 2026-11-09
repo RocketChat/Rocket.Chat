@@ -1,13 +1,13 @@
 import { styled, View } from '@tamagui/core';
 
-import type { SidebarCollapseGroupContract } from './SidebarCollapseGroup.contract';
-import { SidebarGroupTitle } from './SidebarGroupTitle';
-import { useCollapse } from './hooks/useCollapse';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { cx } from '../../helpers/composeClassNames';
-import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
-import type { WebDivProps } from '../../types/WebBoundProps';
-import { ItemGroup } from '../Item';
+import type { SidebarCollapseGroupContract } from './SidebarCollapseGroup.contract.js';
+import { SidebarGroupTitle } from './SidebarGroupTitle.js';
+import { useCollapse } from './hooks/useCollapse.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { cx } from '../../helpers/composeClassNames.js';
+import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers.js';
+import type { WebDivProps } from '../../types/WebBoundProps.js';
+import { ItemGroup } from '../Item/index.js';
 
 export type SidebarCollapseGroupProps = WebDivProps<SidebarCollapseGroupContract>;
 

@@ -1,8 +1,8 @@
-import { appendClassName } from '../../../helpers/appendClassName';
-import { cx } from '../../../helpers/composeClassNames';
-import { patchChildren } from '../../../helpers/patchChildren';
-import { ItemActions } from '../../Item';
-import type { ItemPartAttributes } from '../../Item/types';
+import { appendClassName } from '../../../helpers/appendClassName.js';
+import { cx } from '../../../helpers/composeClassNames.js';
+import { patchChildren } from '../../../helpers/patchChildren.js';
+import { ItemActions } from '../../Item/index.js';
+import type { ItemPartAttributes } from '../../Item/types.js';
 
 export const SidebarItemMenu = ({ children, className, ...props }: ItemPartAttributes) => (
 	<ItemActions {...props} reveal='hover' className={cx('rcx-sidebar-item__menu-wrapper', className)}>

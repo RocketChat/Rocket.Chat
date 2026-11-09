@@ -16,9 +16,9 @@ import {
 	ModalTagline,
 	ModalThumb,
 	ModalTitle,
-} from '.';
-import { ariaSnapshot, atViewport, computed, expectForwards, isJsdom } from '../../testing/g0';
-import { Button } from '../Button';
+} from './index.js';
+import { ariaSnapshot, atViewport, computed, expectForwards, isJsdom } from '../../testing/g0.js';
+import { Button } from '../Button/index.js';
 
 // G0 characterization of the Modal family on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md.

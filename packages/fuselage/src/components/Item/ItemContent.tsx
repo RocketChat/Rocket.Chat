@@ -1,15 +1,15 @@
 import { styled, View } from '@tamagui/core';
 import { useLayoutEffect } from 'react';
 
-import type { ItemContentContract } from './Item.contract';
-import { ItemRowContext, useItemContext } from './ItemContext';
-import { joinClasses } from './classes';
-import { countLines } from './lines';
-import type { ItemPartProps } from './types';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import type { WebDivRef } from '../../types/WebElementAttributes';
+import type { ItemContentContract } from './Item.contract.js';
+import { ItemRowContext, useItemContext } from './ItemContext.js';
+import { joinClasses } from './classes.js';
+import { countLines } from './lines.js';
+import type { ItemPartProps } from './types.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import type { WebDivRef } from '../../types/WebElementAttributes.js';
 
 export type ItemContentProps = ItemPartProps<ItemContentContract>;
 

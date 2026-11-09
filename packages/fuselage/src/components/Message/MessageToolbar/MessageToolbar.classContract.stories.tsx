@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect } from 'storybook/test';
 
-import MessageToolbar from './MessageToolbar';
-import MessageToolbarItem from './MessageToolbarItem';
-import MessageToolbarWrapper from './MessageToolbarWrapper';
-import { classContract } from '../../../testing/g0';
+import MessageToolbar from './MessageToolbar.js';
+import MessageToolbarItem from './MessageToolbarItem.js';
+import MessageToolbarWrapper from './MessageToolbarWrapper.js';
+import { classContract } from '../../../testing/g0.js';
 
 // The class contract of the message toolbar, with and without `visible`, including the IconButtons in it.
 export default {

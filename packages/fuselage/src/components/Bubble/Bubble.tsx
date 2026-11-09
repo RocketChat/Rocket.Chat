@@ -1,14 +1,14 @@
 import { styled, View } from '@tamagui/core';
 
-import type { BubbleContract } from './Bubble.contract';
-import { BubbleButton, type BubblePartProps } from './BubbleButton';
-import type { BubblePartLook } from './BubbleContent';
-import { BubbleItem } from './BubbleItem';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import type { WebInteractiveDivProps } from '../../types/WebAttributes';
+import type { BubbleContract } from './Bubble.contract.js';
+import { BubbleButton, type BubblePartProps } from './BubbleButton.js';
+import type { BubblePartLook } from './BubbleContent.js';
+import { BubbleItem } from './BubbleItem.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import type { WebInteractiveDivProps } from '../../types/WebAttributes.js';
 
-export type { BubblePartProps } from './BubbleButton';
+export type { BubblePartProps } from './BubbleButton.js';
 
 export type BubbleProps = Omit<WebInteractiveDivProps<BubbleContract>, 'onClick' | 'contentProps' | 'dismissProps'> &
 	Pick<BubbleContract, 'onClick'> & {

@@ -1,9 +1,9 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { InputValidity } from './useInputValidity';
-import { pickWebAttributes } from '../../helpers/pickWebAttributes';
-import type { WebFieldAttributes, WebFieldElement, WebInputRef, WebSelectRef, WebTextAreaRef } from '../../types/WebBoundProps';
-import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
+import type { InputValidity } from './useInputValidity.js';
+import { pickWebAttributes } from '../../helpers/pickWebAttributes.js';
+import type { WebFieldAttributes, WebFieldElement, WebInputRef, WebSelectRef, WebTextAreaRef } from '../../types/WebBoundProps.js';
+import { useFrameBoxTransform } from '../Box/useFrameBoxTransform.js';
 
 export type FieldElement = WebFieldElement;
 

@@ -3,9 +3,9 @@ import { createRef } from 'react';
 import type { MouseEvent } from 'react';
 import { expect, fireEvent, fn, spyOn, userEvent, waitFor, within } from 'storybook/test';
 
-import AudioPlayer from './AudioPlayer';
-import AudioPlayerControls from './AudioPlayerControls';
-import { ariaSnapshot, classContract, expectForwards, isJsdom } from '../../testing/g0';
+import AudioPlayer from './AudioPlayer.js';
+import AudioPlayerControls from './AudioPlayerControls.js';
+import { ariaSnapshot, classContract, expectForwards, isJsdom } from '../../testing/g0.js';
 
 // G0 characterization of AudioPlayer and AudioPlayerControls on their develop implementation. A rewrite passes these
 // unedited, in jest and in the compiled zero-runtime Storybook; see src/testing/README.md. The media never plays here: the

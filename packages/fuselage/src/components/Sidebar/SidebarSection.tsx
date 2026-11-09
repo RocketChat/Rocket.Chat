@@ -1,11 +1,11 @@
 import { styled, View } from '@tamagui/core';
 
-import type { SidebarSectionContract } from './Sidebar.contract';
-import { SidebarDivider } from './SidebarDivider';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebDivProps } from '../../types/WebBoundProps';
+import type { SidebarSectionContract } from './Sidebar.contract.js';
+import { SidebarDivider } from './SidebarDivider.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebDivProps } from '../../types/WebBoundProps.js';
 
 export type SidebarSectionProps = WebDivProps<SidebarSectionContract>;
 

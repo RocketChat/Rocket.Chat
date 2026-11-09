@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 
-import { exampleAvatar, blankAvatar } from '../../../.storybook/helpers';
-import { Box } from '../Box';
-import Chip from './Chip';
+import Chip from './Chip.js';
+import { exampleAvatar, blankAvatar } from '../../../.storybook/helpers.js';
+import { Box } from '../Box/index.js';
 
 export default {
 	title: 'Data Display/Chip',

@@ -1,10 +1,10 @@
 import { styled, Text, View } from '@tamagui/core';
 import type { AriaAttributes, ReactNode } from 'react';
 
-import { cx } from '../../helpers/composeClassNames';
-import { Chevron } from '../Chevron';
-import { ItemGroupHeader, ItemGroupTitle } from '../Item';
-import type { ItemPartAttributes } from '../Item/types';
+import { cx } from '../../helpers/composeClassNames.js';
+import { Chevron } from '../Chevron/index.js';
+import { ItemGroupHeader, ItemGroupTitle } from '../Item/index.js';
+import type { ItemPartAttributes } from '../Item/types.js';
 
 export type SidebarGroupTitleProps = {
 	expanded?: boolean;

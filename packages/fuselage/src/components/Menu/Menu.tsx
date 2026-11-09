@@ -6,13 +6,13 @@ import { useButton, useMenuTrigger } from 'react-aria';
 import type { MenuTriggerProps } from 'react-stately';
 import { useMenuTriggerState } from 'react-stately';
 
-import { IconButton } from '../Button';
-import MenuDropDown from './MenuDropdown';
-import MenuPopover from './MenuPopover';
-import type { IconButtonProps } from '../Button/IconButton';
-import { ItemActionsContext } from '../Item/ItemContext';
-import { Overlay } from '../Overlay';
-import { getPlacement } from './helpers/helpers';
+import MenuDropDown from './MenuDropdown.js';
+import MenuPopover from './MenuPopover.js';
+import type { IconButtonProps } from '../Button/IconButton.js';
+import { IconButton } from '../Button/index.js';
+import { ItemActionsContext } from '../Item/ItemContext.js';
+import { Overlay } from '../Overlay/index.js';
+import { getPlacement } from './helpers/helpers.js';
 
 export type MenuProps<T> = AriaMenuProps<T> &
 	MenuTriggerProps & {

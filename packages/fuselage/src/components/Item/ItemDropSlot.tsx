@@ -1,12 +1,12 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { ItemDropSlotContract } from './Item.contract';
-import type { ItemPartProps } from './types';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { cx, cxx } from '../../helpers/composeClassNames';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import type { WebDivRef, WebLiRef } from '../../types/WebElementAttributes';
+import type { ItemDropSlotContract } from './Item.contract.js';
+import type { ItemPartProps } from './types.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { cx, cxx } from '../../helpers/composeClassNames.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import type { WebDivRef, WebLiRef } from '../../types/WebElementAttributes.js';
 
 export type ItemDropSlotProps = ItemPartProps<ItemDropSlotContract> & {
 	/**

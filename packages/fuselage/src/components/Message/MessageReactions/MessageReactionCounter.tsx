@@ -1,6 +1,6 @@
 import { styled, Text } from '@tamagui/core';
 
-import { cx } from '../../../helpers/composeClassNames';
+import { cx } from '../../../helpers/composeClassNames.js';
 
 export type MessageReactionCounterProps = {
 	counter: number;

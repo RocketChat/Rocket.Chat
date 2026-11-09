@@ -2,14 +2,14 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn, userEvent } from 'storybook/test';
 
-import Table from './Table';
-import TableBody from './TableBody';
-import TableCell from './TableCell';
-import TableFoot from './TableFoot';
-import TableHead from './TableHead';
-import TableRow from './TableRow';
-import { TableSelection, TableSelectionButton, TableSelectionButtonGroup } from './TableSelection';
-import { ariaSnapshot, classContract, computed, expectForwards, forcePseudo, isJsdom } from '../../testing/g0';
+import Table from './Table.js';
+import TableBody from './TableBody.js';
+import TableCell from './TableCell.js';
+import TableFoot from './TableFoot.js';
+import TableHead from './TableHead.js';
+import TableRow from './TableRow.js';
+import { TableSelection, TableSelectionButton, TableSelectionButtonGroup } from './TableSelection/index.js';
+import { ariaSnapshot, classContract, computed, expectForwards, forcePseudo, isJsdom } from '../../testing/g0.js';
 
 // G0 characterization of the Table family on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md.

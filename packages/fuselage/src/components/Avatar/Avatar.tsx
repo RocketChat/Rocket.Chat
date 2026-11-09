@@ -1,9 +1,9 @@
-import type { AvatarContract } from './Avatar.contract';
-import AvatarContainer from './AvatarContainer';
-import AvatarImage from './AvatarImage';
-import type { WebImageProps } from '../../types/WebTriggerProps';
+import type { AvatarContract } from './Avatar.contract.js';
+import AvatarContainer from './AvatarContainer.js';
+import AvatarImage from './AvatarImage.js';
+import type { WebImageProps } from '../../types/WebTriggerProps.js';
 
-export type { AvatarSize } from './AvatarContainer.contract';
+export type { AvatarSize } from './AvatarContainer.contract.js';
 
 /** The `className` goes on the container, every other attribute on the image. */
 export type AvatarProps = WebImageProps<AvatarContract>;

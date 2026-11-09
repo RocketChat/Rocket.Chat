@@ -1,9 +1,9 @@
 import { styled, View } from '@tamagui/core';
 import type { AnimationEventHandler, ReactNode, Ref } from 'react';
 
-import { openStyle } from '../../helpers/openStyle';
-import { pickPositionStyle, type PositionStyle } from '../../helpers/pickPositionStyle';
-import type { WebDivRef } from '../../types/WebBoundProps';
+import { openStyle } from '../../helpers/openStyle.js';
+import { pickPositionStyle, type PositionStyle } from '../../helpers/pickPositionStyle.js';
+import type { WebDivRef } from '../../types/WebBoundProps.js';
 
 export type SelectPopupProps = {
 	/** Whether the list is closed, which then lets the pointer through. */

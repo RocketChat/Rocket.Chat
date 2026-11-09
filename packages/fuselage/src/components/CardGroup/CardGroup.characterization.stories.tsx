@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fn, userEvent } from 'storybook/test';
 
-import CardGroup from './CardGroup';
-import { ariaSnapshot, classContract, computed, expectForwards, isJsdom } from '../../testing/g0';
-import { Card } from '../Card';
+import CardGroup from './CardGroup.js';
+import { ariaSnapshot, classContract, computed, expectForwards, isJsdom } from '../../testing/g0.js';
+import { Card } from '../Card/index.js';
 
 // G0 characterization of CardGroup on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md. The spacing is asserted as the distances between the cards, not as the

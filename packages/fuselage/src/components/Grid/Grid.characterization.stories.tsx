@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
-import Grid from './Grid';
-import GridItem from './GridItem';
-import { ariaSnapshot, classContract, computed, expectComputed, expectForwards, isJsdom } from '../../testing/g0';
+import Grid from './Grid.js';
+import GridItem from './GridItem.js';
+import { ariaSnapshot, classContract, computed, expectComputed, expectForwards, isJsdom } from '../../testing/g0.js';
 
 // G0 characterization of Grid and GridItem on their develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md.

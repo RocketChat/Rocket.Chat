@@ -1,7 +1,7 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, CSSProperties, FieldsetHTMLAttributes, LabelHTMLAttributes, Ref } from 'react';
 
-import type { WebPressAlias, WebProps } from './WebAttributes';
-import type { WebInteractionHandlers } from '../helpers/pickWebInteractionHandlers';
+import type { WebPressAlias, WebProps } from './WebAttributes.js';
+import type { WebInteractionHandlers } from '../helpers/pickWebInteractionHandlers.js';
 
 // What each kind of element takes on the web besides a part's contract, named here so the module of a frame names no
 // DOM type.

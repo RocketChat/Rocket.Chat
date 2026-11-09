@@ -3,9 +3,9 @@ import { useBorderBoxSize, usePosition, usePreventScrollOutside } from '@rocket.
 import type { RefObject, ReactElement } from 'react';
 import { useRef, useMemo, cloneElement } from 'react';
 
-import { cx } from '../../helpers/composeClassNames';
-import type { ElementProps } from '../../types/ElementProps';
-import { Overlay } from '../Overlay';
+import { cx } from '../../helpers/composeClassNames.js';
+import type { ElementProps } from '../../types/ElementProps.js';
+import { Overlay } from '../Overlay/index.js';
 
 export type PositionProps = Omit<ElementProps<HTMLElement>, 'children'> & {
 	anchor: RefObject<Element | null>;

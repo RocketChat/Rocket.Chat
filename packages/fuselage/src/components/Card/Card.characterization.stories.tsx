@@ -2,14 +2,14 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn, userEvent } from 'storybook/test';
 
-import Card from './Card';
-import CardBody from './CardBody';
-import CardCol from './CardCol';
-import CardControls from './CardControls';
-import CardHeader from './CardHeader';
-import CardRow from './CardRow';
-import CardTitle from './CardTitle';
-import { ariaSnapshot, atViewport, classContract, computed, expectForwards, forcePseudo, isJsdom } from '../../testing/g0';
+import Card from './Card.js';
+import CardBody from './CardBody.js';
+import CardCol from './CardCol.js';
+import CardControls from './CardControls.js';
+import CardHeader from './CardHeader.js';
+import CardRow from './CardRow.js';
+import CardTitle from './CardTitle.js';
+import { ariaSnapshot, atViewport, classContract, computed, expectForwards, forcePseudo, isJsdom } from '../../testing/g0.js';
 
 // G0 characterization of the Card family on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md.

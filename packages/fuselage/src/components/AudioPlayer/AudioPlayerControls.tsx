@@ -1,15 +1,15 @@
 import type { MouseEvent } from 'react';
 
-import { Button, Icon, IconButton } from '../..';
-import AudioPlayerControlsRow from './AudioPlayerControlsRow';
-import AudioPlayerError from './AudioPlayerError';
-import AudioPlayerRange from './AudioPlayerRange';
-import AudioPlayerSpeed from './AudioPlayerSpeed';
-import AudioPlayerTime from './AudioPlayerTime';
-import AudioWaveform from './AudioWaveform';
-import { formatMediaTime } from '../../helpers/formatMediaTime';
-import { Slider } from '../Slider';
-import { Throbber } from '../Throbber';
+import AudioPlayerControlsRow from './AudioPlayerControlsRow.js';
+import AudioPlayerError from './AudioPlayerError.js';
+import AudioPlayerRange from './AudioPlayerRange.js';
+import AudioPlayerSpeed from './AudioPlayerSpeed.js';
+import AudioPlayerTime from './AudioPlayerTime.js';
+import AudioWaveform from './AudioWaveform.js';
+import { formatMediaTime } from '../../helpers/formatMediaTime.js';
+import { Button, Icon, IconButton } from '../../index.js';
+import { Slider } from '../Slider/index.js';
+import { Throbber } from '../Throbber/index.js';
 
 export type AudioPlayerControlsProps = {
 	isPlaying: boolean;

@@ -1,16 +1,16 @@
 import { styled, Text, View } from '@tamagui/core';
 import { useContext } from 'react';
 
-import type { ButtonContract } from './Button.contract';
-import { SegmentContext } from './SegmentContext';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebButtonOrLinkProps, WebButtonRef, WebDropTargetProps, WebLinkRef } from '../../types/WebAttributes';
-import { BoxTransforms } from '../Box/BoxTransforms';
-import { Icon } from '../Icon';
-import { PressTarget } from '../PressTarget';
+import type { ButtonContract } from './Button.contract.js';
+import { SegmentContext } from './SegmentContext.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebButtonOrLinkProps, WebButtonRef, WebDropTargetProps, WebLinkRef } from '../../types/WebAttributes.js';
+import { BoxTransforms } from '../Box/BoxTransforms.js';
+import { Icon } from '../Icon/index.js';
+import { PressTarget } from '../PressTarget/index.js';
 
 export type ButtonProps = WebButtonOrLinkProps<ButtonContract> & WebDropTargetProps;
 

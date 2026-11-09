@@ -1,10 +1,10 @@
 import { styled, View } from '@tamagui/core';
 
-import type { MessageReactionsContract } from './MessageReactions.contract';
-import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
-import { cx } from '../../../helpers/composeClassNames';
-import { pickWebContainerHandlers } from '../../../helpers/pickWebContainerHandlers';
-import type { WebToolbarDivProps } from '../../../types/WebBoundProps';
+import type { MessageReactionsContract } from './MessageReactions.contract.js';
+import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes.js';
+import { cx } from '../../../helpers/composeClassNames.js';
+import { pickWebContainerHandlers } from '../../../helpers/pickWebContainerHandlers.js';
+import type { WebToolbarDivProps } from '../../../types/WebBoundProps.js';
 
 export type MessageReactionsProps = WebToolbarDivProps<MessageReactionsContract>;
 

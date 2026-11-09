@@ -1,12 +1,12 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { LinkButtonContract } from './LinkButton.contract';
-import { mergeRefs } from '../../helpers/mergeRefs';
-import { pickWebAttributes } from '../../helpers/pickWebAttributes';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import type { WebFullButtonProps } from '../../types/WebBoundProps';
-import { PressTarget } from '../PressTarget';
-import { useElementDisabled } from '../Select/useElementDisabled';
+import type { LinkButtonContract } from './LinkButton.contract.js';
+import { mergeRefs } from '../../helpers/mergeRefs.js';
+import { pickWebAttributes } from '../../helpers/pickWebAttributes.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import type { WebFullButtonProps } from '../../types/WebBoundProps.js';
+import { PressTarget } from '../PressTarget/index.js';
+import { useElementDisabled } from '../Select/useElementDisabled.js';
 
 export type LinkButtonProps = WebFullButtonProps<LinkButtonContract>;
 

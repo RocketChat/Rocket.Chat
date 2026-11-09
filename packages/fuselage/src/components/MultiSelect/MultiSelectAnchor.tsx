@@ -1,6 +1,6 @@
 import type { AriaAttributes, FocusEventHandler, KeyboardEventHandler, MouseEventHandler, ReactNode, RefAttributes } from 'react';
 
-import SelectFocus from '../Select/SelectFocus';
+import SelectFocus from '../Select/SelectFocus.js';
 
 type MultiSelectAnchorProps = RefAttributes<Element> & {
 	children: ReactNode;

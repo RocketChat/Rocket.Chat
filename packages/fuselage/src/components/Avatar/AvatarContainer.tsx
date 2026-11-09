@@ -1,16 +1,16 @@
 import { styled, View } from '@tamagui/core';
 import { useContext } from 'react';
 
-import type { AvatarContainerContract } from './AvatarContainer.contract';
-import { AvatarStackContext } from './AvatarStackContext';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebFigureProps } from '../../types/WebTriggerProps';
-import { PressTarget } from '../PressTarget';
+import type { AvatarContainerContract } from './AvatarContainer.contract.js';
+import { AvatarStackContext } from './AvatarStackContext.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebFigureProps } from '../../types/WebTriggerProps.js';
+import { PressTarget } from '../PressTarget/index.js';
 
-export type { AvatarSize } from './AvatarContainer.contract';
+export type { AvatarSize } from './AvatarContainer.contract.js';
 
 export type AvatarContainerProps = WebFigureProps<AvatarContainerContract>;
 

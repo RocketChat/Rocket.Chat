@@ -1,6 +1,6 @@
 import { styled, View } from '@tamagui/core';
 
-import { ButtonGroup, type ButtonGroupProps } from '../../ButtonGroup';
+import { ButtonGroup, type ButtonGroupProps } from '../../ButtonGroup/index.js';
 
 export type MessageToolbarProps = ButtonGroupProps;
 

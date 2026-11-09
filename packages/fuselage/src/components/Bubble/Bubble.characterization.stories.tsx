@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fn, userEvent, waitFor } from 'storybook/test';
 
-import Bubble from './Bubble';
-import { ariaSnapshot, classContract, computed, expectForwards, expectKeyboardActivation, forcePseudo, isJsdom } from '../../testing/g0';
+import Bubble from './Bubble.js';
+import { ariaSnapshot, classContract, computed, expectForwards, expectKeyboardActivation, forcePseudo, isJsdom } from '../../testing/g0.js';
 
 // G0 characterization of Bubble on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.

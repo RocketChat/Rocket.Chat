@@ -1,8 +1,8 @@
 import { styled, View } from '@tamagui/core';
 
-import { pickWebAttributes } from '../../../helpers/pickWebAttributes';
-import { prependClassName } from '../../../helpers/prependClassName';
-import type { WebEveryImageAttribute } from '../../../types/WebBoundProps';
+import { pickWebAttributes } from '../../../helpers/pickWebAttributes.js';
+import { prependClassName } from '../../../helpers/prependClassName.js';
+import type { WebEveryImageAttribute } from '../../../types/WebBoundProps.js';
 
 export type MessageGenericPreviewImageProps = {
 	url: string;

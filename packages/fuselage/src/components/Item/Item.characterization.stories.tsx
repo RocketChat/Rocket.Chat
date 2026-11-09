@@ -3,25 +3,25 @@ import { createRef } from 'react';
 import type { MouseEvent, RefObject } from 'react';
 import { expect, fireEvent, fn, userEvent, waitFor } from 'storybook/test';
 
-import Item from './Item';
-import ItemActions from './ItemActions';
-import ItemContent from './ItemContent';
-import ItemDescription from './ItemDescription';
-import ItemDivider from './ItemDivider';
-import ItemDragHandle from './ItemDragHandle';
-import ItemDropSlot from './ItemDropSlot';
-import ItemGroup from './ItemGroup';
-import ItemGroupHeader from './ItemGroupHeader';
-import ItemGroupTitle from './ItemGroupTitle';
-import ItemIcon from './ItemIcon';
-import ItemLink from './ItemLink';
-import ItemMedia from './ItemMedia';
-import ItemMeta from './ItemMeta';
-import ItemRow from './ItemRow';
-import ItemSkeleton from './ItemSkeleton';
-import ItemTitle from './ItemTitle';
-import { ariaSnapshot, classContract, expectForwards, expectKeyboardActivation, expectTabOrder } from '../../testing/g0';
-import { IconButton } from '../Button';
+import Item from './Item.js';
+import ItemActions from './ItemActions.js';
+import ItemContent from './ItemContent.js';
+import ItemDescription from './ItemDescription.js';
+import ItemDivider from './ItemDivider.js';
+import ItemDragHandle from './ItemDragHandle.js';
+import ItemDropSlot from './ItemDropSlot.js';
+import ItemGroup from './ItemGroup.js';
+import ItemGroupHeader from './ItemGroupHeader.js';
+import ItemGroupTitle from './ItemGroupTitle.js';
+import ItemIcon from './ItemIcon.js';
+import ItemLink from './ItemLink.js';
+import ItemMedia from './ItemMedia.js';
+import ItemMeta from './ItemMeta.js';
+import ItemRow from './ItemRow.js';
+import ItemSkeleton from './ItemSkeleton.js';
+import ItemTitle from './ItemTitle.js';
+import { ariaSnapshot, classContract, expectForwards, expectKeyboardActivation, expectTabOrder } from '../../testing/g0.js';
+import { IconButton } from '../Button/index.js';
 
 // G0 characterization of the Item family on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md.

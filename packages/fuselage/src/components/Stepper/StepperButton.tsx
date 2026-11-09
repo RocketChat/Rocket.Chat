@@ -1,10 +1,10 @@
 import { useMergedRefs } from '@rocket.chat/fuselage-hooks';
 import { useContext, useInsertionEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { IconButton, type IconButtonProps } from '../Button';
-import type { StepperButtonContract } from './StepperButton.contract';
-import { StepperContext, StepperSegmentContext, type StepperButtonEntry } from './StepperContext';
-import type { IconButtonContract } from '../Button/IconButton.contract';
+import type { StepperButtonContract } from './StepperButton.contract.js';
+import { StepperContext, StepperSegmentContext, type StepperButtonEntry } from './StepperContext.js';
+import type { IconButtonContract } from '../Button/IconButton.contract.js';
+import { IconButton, type IconButtonProps } from '../Button/index.js';
 
 // Per member of a union, so each way of naming the button keeps its own attribute
 type WithoutHandle<T> = T extends unknown ? Omit<T, 'ref'> : never;

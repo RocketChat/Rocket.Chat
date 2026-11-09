@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn, userEvent, waitFor } from 'storybook/test';
 
-import Banner from './Banner';
-import { ariaSnapshot, expectForwards, expectKeyboardActivation } from '../../testing/g0';
-import { Icon } from '../Icon';
+import Banner from './Banner.js';
+import { ariaSnapshot, expectForwards, expectKeyboardActivation } from '../../testing/g0.js';
+import { Icon } from '../Icon/index.js';
 
 // G0 characterization of Banner on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.

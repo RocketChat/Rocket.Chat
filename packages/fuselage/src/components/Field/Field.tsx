@@ -1,12 +1,12 @@
 import { styled, View } from '@tamagui/core';
 import { createContext } from 'react';
 
-import type { FieldContract } from './Field.contract';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebDivProps } from '../../types/WebElementAttributes';
+import type { FieldContract } from './Field.contract.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebDivProps } from '../../types/WebElementAttributes.js';
 
 export const FieldContext = createContext(false);
 

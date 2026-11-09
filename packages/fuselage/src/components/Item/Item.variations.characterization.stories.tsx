@@ -1,19 +1,19 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect } from 'storybook/test';
 
-import Item from './Item';
-import ItemActions from './ItemActions';
-import ItemContent from './ItemContent';
-import ItemDescription from './ItemDescription';
-import ItemGroup from './ItemGroup';
-import ItemGroupHeader from './ItemGroupHeader';
-import ItemGroupTitle from './ItemGroupTitle';
-import ItemIcon from './ItemIcon';
-import ItemLink from './ItemLink';
-import ItemMedia from './ItemMedia';
-import ItemTitle from './ItemTitle';
-import { Box } from '../Box';
-import { IconButton } from '../Button';
+import Item from './Item.js';
+import ItemActions from './ItemActions.js';
+import ItemContent from './ItemContent.js';
+import ItemDescription from './ItemDescription.js';
+import ItemGroup from './ItemGroup.js';
+import ItemGroupHeader from './ItemGroupHeader.js';
+import ItemGroupTitle from './ItemGroupTitle.js';
+import ItemIcon from './ItemIcon.js';
+import ItemLink from './ItemLink.js';
+import ItemMedia from './ItemMedia.js';
+import ItemTitle from './ItemTitle.js';
+import { Box } from '../Box/index.js';
+import { IconButton } from '../Button/index.js';
 
 // G0 characterization of what the Item family declares since its rows stopped asking the browser what they hold: a row
 // with a link says `interactive`, groups in a column are spaced by their holder, and the variations added for the

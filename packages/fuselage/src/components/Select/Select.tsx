@@ -3,16 +3,16 @@ import type { AllHTMLAttributes, FocusEvent, KeyboardEvent, Key, MouseEvent, Ref
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useOverlayTriggerState } from 'react-stately';
 
-import { AnimatedVisibility } from '../AnimatedVisibility';
-import { Icon } from '../Icon';
-import { Listbox, ListboxOption } from '../Listbox';
-import { OptionContainer } from '../Options';
-import { PositionAnimated } from '../PositionAnimated';
-import SelectBox from './SelectBox';
-import type { SelectOption } from './SelectLegacy';
-import SelectPopup from './SelectPopup';
-import SelectValue from './SelectValue';
-import { useTypeahead } from './useTypeahead';
+import SelectBox from './SelectBox.js';
+import type { SelectOption } from './SelectLegacy.js';
+import SelectPopup from './SelectPopup.js';
+import SelectValue from './SelectValue.js';
+import { useTypeahead } from './useTypeahead.js';
+import { AnimatedVisibility } from '../AnimatedVisibility/index.js';
+import { Icon } from '../Icon/index.js';
+import { Listbox, ListboxOption } from '../Listbox/index.js';
+import { OptionContainer } from '../Options/index.js';
+import { PositionAnimated } from '../PositionAnimated/index.js';
 
 export type SelectProps<V extends Key = Key> = RefAttributes<HTMLElement> & {
 	/** The selectable options, as `[value, label]` tuples. */

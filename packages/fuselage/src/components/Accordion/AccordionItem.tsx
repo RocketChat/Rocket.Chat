@@ -1,12 +1,12 @@
 /* oxlint-disable jsx-a11y/heading-has-content -- the title is the consumer's */
 import { styled, Text, View } from '@tamagui/core';
 
-import type { AccordionItemWebProps } from './AccordionWebProps';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { prependClassName } from '../../helpers/prependClassName';
-import { useCollapse } from '../../hooks/useCollapse';
-import { Chevron } from '../Chevron';
-import { PressTarget } from '../PressTarget';
+import type { AccordionItemWebProps } from './AccordionWebProps.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import { useCollapse } from '../../hooks/useCollapse.js';
+import { Chevron } from '../Chevron/index.js';
+import { PressTarget } from '../PressTarget/index.js';
 
 export type AccordionItemProps = AccordionItemWebProps;
 

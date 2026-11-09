@@ -1,13 +1,13 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { ItemMetaContract } from './Item.contract';
-import { useItemContext } from './ItemContext';
-import { joinClasses } from './classes';
-import type { ItemPartProps } from './types';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import type { WebDivRef } from '../../types/WebElementAttributes';
+import type { ItemMetaContract } from './Item.contract.js';
+import { useItemContext } from './ItemContext.js';
+import { joinClasses } from './classes.js';
+import type { ItemPartProps } from './types.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import type { WebDivRef } from '../../types/WebElementAttributes.js';
 
 export type ItemMetaProps = ItemPartProps<ItemMetaContract> & {
 	is?: 'div' | 'span';

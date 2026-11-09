@@ -2,10 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
-import Stepper from './Stepper';
-import StepperButton from './StepperButton';
-import StepperValue from './StepperValue';
-import { ariaSnapshot, classContract, expectForwards, expectKeyboardActivation, expectTabOrder } from '../../testing/g0';
+import Stepper from './Stepper.js';
+import StepperButton from './StepperButton.js';
+import StepperValue from './StepperValue.js';
+import { ariaSnapshot, classContract, expectForwards, expectKeyboardActivation, expectTabOrder } from '../../testing/g0.js';
 
 // G0 characterization of Stepper, StepperButton and StepperValue. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md.

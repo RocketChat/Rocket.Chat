@@ -1,10 +1,10 @@
 import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 
-import LinkButton from './LinkButton';
-import * as stories from './LinkButton.stories';
-import { render } from '../../testing';
+import LinkButton from './LinkButton.js';
+import * as stories from './LinkButton.stories.js';
+import { render } from '../../testing.js';
 
 const { Default, InSentence } = composeStories(stories);
 

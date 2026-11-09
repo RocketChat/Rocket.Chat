@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
-import Chip from './Chip';
-import { blankAvatar } from '../../../.storybook/helpers';
-import { ariaSnapshot, classContract, expectForwards, expectKeyboardActivation } from '../../testing/g0';
+import Chip from './Chip.js';
+import { blankAvatar } from '../../../.storybook/helpers.js';
+import { ariaSnapshot, classContract, expectForwards, expectKeyboardActivation } from '../../testing/g0.js';
 
 // G0 characterization of Chip on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.

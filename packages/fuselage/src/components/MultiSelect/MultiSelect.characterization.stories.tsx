@@ -2,10 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef, useState } from 'react';
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
 
-import MultiSelect from './MultiSelect';
-import MultiSelectFiltered from './MultiSelectFiltered';
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
-import type { SelectOption } from '../Select';
+import MultiSelect from './MultiSelect.js';
+import MultiSelectFiltered from './MultiSelectFiltered.js';
+import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0.js';
+import type { SelectOption } from '../Select/index.js';
 
 // G0 characterization of MultiSelect and MultiSelectFiltered on their develop implementation. A rewrite passes these
 // unedited, in jest and in the compiled zero-runtime Storybook; see src/testing/README.md. The options render in a portal, so

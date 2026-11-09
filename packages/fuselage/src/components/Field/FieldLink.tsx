@@ -1,13 +1,13 @@
 import { styled, Text } from '@tamagui/core';
 
-import { FieldContext } from './Field';
-import type { FieldLinkContract } from './Field.contract';
-import WithErrorWrapper from '../../helpers/WithErrorWrapper';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebAnchorProps } from '../../types/WebElementAttributes';
+import type { FieldLinkContract } from './Field.contract.js';
+import { FieldContext } from './Field.js';
+import WithErrorWrapper from '../../helpers/WithErrorWrapper.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebAnchorProps } from '../../types/WebElementAttributes.js';
 
 export type FieldLinkProps = WebAnchorProps<FieldLinkContract>;
 

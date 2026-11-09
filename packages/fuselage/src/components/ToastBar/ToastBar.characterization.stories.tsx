@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fireEvent, fn } from 'storybook/test';
 
-import ToastBar from './ToastBar';
-import { ariaSnapshot, expectForwards } from '../../testing/g0';
+import ToastBar from './ToastBar.js';
+import { ariaSnapshot, expectForwards } from '../../testing/g0.js';
 
 // G0 characterization of ToastBar on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.

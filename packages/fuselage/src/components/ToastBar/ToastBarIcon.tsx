@@ -1,7 +1,7 @@
-import { useToastBarVariant } from './ToastBarContext';
-import { cx } from '../../helpers/composeClassNames';
-import { Icon } from '../Icon';
-import ItemMedia, { type ItemMediaProps } from '../Item/ItemMedia';
+import { useToastBarVariant } from './ToastBarContext.js';
+import { cx } from '../../helpers/composeClassNames.js';
+import { Icon } from '../Icon/index.js';
+import ItemMedia, { type ItemMediaProps } from '../Item/ItemMedia.js';
 
 const iconNames = {
 	info: 'info',

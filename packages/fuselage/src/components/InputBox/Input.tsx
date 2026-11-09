@@ -1,7 +1,7 @@
-import type { FieldElement, FieldProps } from './InputField';
-import InputField from './InputField';
-import { useInputValidity } from './useInputValidity';
-import { mergeRefs } from '../../helpers/mergeRefs';
+import type { FieldElement, FieldProps } from './InputField.js';
+import InputField from './InputField.js';
+import { useInputValidity } from './useInputValidity.js';
+import { mergeRefs } from '../../helpers/mergeRefs.js';
 
 export type InputProps<T extends FieldElement> = FieldProps<T> & {
 	/** Leaves the outline out, for a field that sits inside the box of another control. */

@@ -1,12 +1,12 @@
 import { styled, View } from '@tamagui/core';
 import { createContext, useContext } from 'react';
 
-import { TableStickyContext } from './TableContext';
-import type { WebTableSectionProps } from './TableWebProps';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import { PressTarget } from '../PressTarget';
+import { TableStickyContext } from './TableContext.js';
+import type { WebTableSectionProps } from './TableWebProps.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import { PressTarget } from '../PressTarget/index.js';
 
 /** What a cell learns from the section that holds it: `false` outside a head, and whether the head sticks inside one. */
 export const TableHeadContext = createContext<false | 'static' | 'sticky'>(false);

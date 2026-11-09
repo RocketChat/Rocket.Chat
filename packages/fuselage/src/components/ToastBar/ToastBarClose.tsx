@@ -1,5 +1,5 @@
-import { IconButton } from '../Button';
-import ItemActions, { type ItemActionsProps } from '../Item/ItemActions';
+import { IconButton } from '../Button/index.js';
+import ItemActions, { type ItemActionsProps } from '../Item/ItemActions.js';
 
 export type ToastBarCloseProps = {
 	/**

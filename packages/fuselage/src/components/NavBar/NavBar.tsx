@@ -1,10 +1,10 @@
 import { styled, View } from '@tamagui/core';
 
-import type { NavBarContract } from './NavBar.contract';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebSectionProps } from '../../types/WebBoundProps';
+import type { NavBarContract } from './NavBar.contract.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebSectionProps } from '../../types/WebBoundProps.js';
 
 export type NavBarProps = WebSectionProps<NavBarContract>;
 

@@ -2,10 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
-import { ariaSnapshot, classContract, expectForwards, expectKeyboardActivation, expectTabOrder } from '../../testing/g0';
-import { Button } from '../Button';
-import SplitButton from './SplitButton';
-import SplitButtonTrigger from './SplitButtonTrigger';
+import SplitButton from './SplitButton.js';
+import SplitButtonTrigger from './SplitButtonTrigger.js';
+import { ariaSnapshot, classContract, expectForwards, expectKeyboardActivation, expectTabOrder } from '../../testing/g0.js';
+import { Button } from '../Button/index.js';
 
 // G0 characterization of SplitButton and SplitButtonTrigger on their develop implementation. A rewrite passes these unedited,
 // in jest and in the compiled zero-runtime Storybook; see src/testing/README.md.

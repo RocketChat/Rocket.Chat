@@ -1,8 +1,8 @@
 import { useContext, type InputEvent } from 'react';
 
-import type { SelectAnchorParams } from './SelectAnchorParams';
-import SelectFilter from './SelectFilter';
-import { SelectFilteredContext } from './SelectFilteredContext';
+import type { SelectAnchorParams } from './SelectAnchorParams.js';
+import SelectFilter from './SelectFilter.js';
+import { SelectFilteredContext } from './SelectFilteredContext.js';
 
 type SelectFilteredAnchorProps = SelectAnchorParams;
 

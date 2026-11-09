@@ -1,8 +1,8 @@
 import { styled, Text } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
-import { pickWebAttributes } from '../../../helpers/pickWebAttributes';
-import type { WebEveryDivAttribute } from '../../../types/WebBoundProps';
+import { pickWebAttributes } from '../../../helpers/pickWebAttributes.js';
+import type { WebEveryDivAttribute } from '../../../types/WebBoundProps.js';
 
 export type MessageGenericPreviewDescriptionProps = {
 	children?: ReactNode;

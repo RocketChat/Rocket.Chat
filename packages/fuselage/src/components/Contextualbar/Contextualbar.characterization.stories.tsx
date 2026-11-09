@@ -15,8 +15,8 @@ import {
 	ContextualbarSection,
 	ContextualbarSkeleton,
 	ContextualbarTitle,
-} from '.';
-import { ariaSnapshot, computed, expectForwards, isJsdom } from '../../testing/g0';
+} from './index.js';
+import { ariaSnapshot, computed, expectForwards, isJsdom } from '../../testing/g0.js';
 
 // G0 characterization of the Contextualbar family on its develop implementation. A rewrite passes these unedited, in jest and in
 // the compiled zero-runtime Storybook; see src/testing/README.md.

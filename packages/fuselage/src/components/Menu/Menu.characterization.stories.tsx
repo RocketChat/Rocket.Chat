@@ -4,8 +4,17 @@ import { mergeProps, useMenu, useMenuItem } from 'react-aria';
 import { Item as AriaItem, useTreeState } from 'react-stately';
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
 
-import { Menu, MenuItem, MenuItemContent, MenuItemDescription, MenuItemIcon, MenuItemInput, MenuSection, MenuSubmenuTrigger } from '.';
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
+import {
+	Menu,
+	MenuItem,
+	MenuItemContent,
+	MenuItemDescription,
+	MenuItemIcon,
+	MenuItemInput,
+	MenuSection,
+	MenuSubmenuTrigger,
+} from './index.js';
+import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0.js';
 
 // G0 characterization of Menu on its develop implementation: the trigger, the react-aria popup, items, sections, submenus
 // and the keyboard model. A rewrite passes these unedited, in jest and in the compiled zero-runtime Storybook; see

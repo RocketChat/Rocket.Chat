@@ -16,9 +16,9 @@ import {
 	ModalTagline,
 	ModalThumb,
 	ModalTitle,
-} from '.';
-import { classContract } from '../../testing/g0';
-import { Button } from '../Button';
+} from './index.js';
+import { classContract } from '../../testing/g0.js';
+import { Button } from '../Button/index.js';
 
 // The class contract of Modal, including the IconButtons in it.
 export default {

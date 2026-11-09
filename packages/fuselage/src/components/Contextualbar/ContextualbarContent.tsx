@@ -1,8 +1,8 @@
 import { styled, Text } from '@tamagui/core';
 
-import { divRef, type WebContextualbarContentProps } from './ContextualbarWebProps';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { prependClassName } from '../../helpers/prependClassName';
+import { divRef, type WebContextualbarContentProps } from './ContextualbarWebProps.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
 
 export type ContextualbarContentProps = WebContextualbarContentProps;
 

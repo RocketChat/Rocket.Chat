@@ -11,15 +11,15 @@ import type {
 } from 'react';
 import { useEffect, useRef, useMemo, useState } from 'react';
 
-import { AnimatedVisibility } from '../AnimatedVisibility';
-import AutoCompleteAddon from './AutoCompleteAddon';
-import AutoCompleteGroup from './AutoCompleteGroup';
-import AutoCompleteInput from './AutoCompleteInput';
-import { Chip } from '../Chip';
-import { Icon } from '../Icon';
-import { useCursor, Options, type OptionType } from '../Options';
-import { PositionAnimated } from '../PositionAnimated';
-import SelectBox from '../Select/SelectBox';
+import AutoCompleteAddon from './AutoCompleteAddon.js';
+import AutoCompleteGroup from './AutoCompleteGroup.js';
+import AutoCompleteInput from './AutoCompleteInput.js';
+import { AnimatedVisibility } from '../AnimatedVisibility/index.js';
+import { Chip } from '../Chip/index.js';
+import { Icon } from '../Icon/index.js';
+import { useCursor, Options, type OptionType } from '../Options/index.js';
+import { PositionAnimated } from '../PositionAnimated/index.js';
+import SelectBox from '../Select/SelectBox.js';
 
 export type AutoCompleteOption<TLabel> = {
 	value: string;

@@ -2,11 +2,11 @@ import { composeStories } from '@storybook/react';
 import { screen, within } from '@testing-library/react';
 import { axe } from 'jest-axe';
 
-import { render } from '../../testing';
-import { Item, ItemContent, ItemTitle } from '../Item';
-import OptionContainer from './OptionContainer';
-import Options from './Options';
-import * as stories from './Options.stories';
+import OptionContainer from './OptionContainer.js';
+import Options from './Options.js';
+import * as stories from './Options.stories.js';
+import { render } from '../../testing.js';
+import { Item, ItemContent, ItemTitle } from '../Item/index.js';
 
 const { Grouped } = composeStories(stories);
 

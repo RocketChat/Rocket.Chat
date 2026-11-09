@@ -1,17 +1,17 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fn } from 'storybook/test';
 
-import MessageGenericPreview from './MessageGenericPreview';
-import MessageGenericPreviewContent from './MessageGenericPreviewContent';
-import MessageGenericPreviewCoverImage from './MessageGenericPreviewCoverImage';
-import MessageGenericPreviewDescription from './MessageGenericPreviewDescription';
-import MessageGenericPreviewFooter from './MessageGenericPreviewFooter';
-import MessageGenericPreviewIcon from './MessageGenericPreviewIcon';
-import MessageGenericPreviewImage from './MessageGenericPreviewImage';
-import MessageGenericPreviewThumb from './MessageGenericPreviewThumb';
-import MessageGenericPreviewTitle from './MessageGenericPreviewTitle';
-import { ariaSnapshot, classContract, computed, expectComputed, expectForwards, forcePseudo, isJsdom } from '../../../testing/g0';
-import { Icon } from '../../Icon';
+import MessageGenericPreview from './MessageGenericPreview.js';
+import MessageGenericPreviewContent from './MessageGenericPreviewContent.js';
+import MessageGenericPreviewCoverImage from './MessageGenericPreviewCoverImage.js';
+import MessageGenericPreviewDescription from './MessageGenericPreviewDescription.js';
+import MessageGenericPreviewFooter from './MessageGenericPreviewFooter.js';
+import MessageGenericPreviewIcon from './MessageGenericPreviewIcon.js';
+import MessageGenericPreviewImage from './MessageGenericPreviewImage.js';
+import MessageGenericPreviewThumb from './MessageGenericPreviewThumb.js';
+import MessageGenericPreviewTitle from './MessageGenericPreviewTitle.js';
+import { ariaSnapshot, classContract, computed, expectComputed, expectForwards, forcePseudo, isJsdom } from '../../../testing/g0.js';
+import { Icon } from '../../Icon/index.js';
 
 // G0 characterization of the generic link preview on its develop implementation. A rewrite passes these unedited, in jest and in
 // the compiled zero-runtime Storybook; see src/testing/README.md. The specs set no inline `style` on any part (removed by the

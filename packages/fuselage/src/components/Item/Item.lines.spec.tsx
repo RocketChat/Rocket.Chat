@@ -2,10 +2,10 @@ import { render, screen } from '@testing-library/react';
 import { Profiler } from 'react';
 import type { ReactNode } from 'react';
 
-import Item, { holdsLines } from './Item';
-import ItemContent from './ItemContent';
-import ItemDescription from './ItemDescription';
-import ItemTitle from './ItemTitle';
+import Item, { holdsLines } from './Item.js';
+import ItemContent from './ItemContent.js';
+import ItemDescription from './ItemDescription.js';
+import ItemTitle from './ItemTitle.js';
 
 const Wrapped = ({ children }: { children?: ReactNode }) => <ItemContent>{children}</ItemContent>;
 
