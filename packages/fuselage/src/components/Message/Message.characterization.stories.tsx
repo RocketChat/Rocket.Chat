@@ -447,7 +447,7 @@ export const ColumnFrames: Story = {
 		}
 		// A fixed-width column, so the content starts at the same x with or without an avatar
 		await expect(computed(el(canvasElement, 'left'), 'width')).toBe('36px');
-		await expect(computed(el(canvasElement, 'left'), 'align-items')).toBe('flex-end');
+		await expect(computed(el(canvasElement, 'left'), 'align-items')).toBe('flow-end');
 		await expect(computed(el(canvasElement, 'block'), 'display')).toBe('flex');
 		await expect(computed(el(canvasElement, 'block'), 'flex-direction')).toBe('column');
 		await expect(computed(el(canvasElement, 'block'), 'max-width')).toBe('none');

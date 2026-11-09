@@ -404,13 +404,13 @@ export const ComputedStyles: Story = {
 		await expect(computed(byId(canvasElement, 'danger').querySelector('.rcx-option__icon') as HTMLElement, 'color')).toBe(color('danger'));
 
 		// A described option aligns its slots to the top
-		await expect(computed(byId(canvasElement, 'described'), 'align-items')).toBe('flex-start');
+		await expect(computed(byId(canvasElement, 'described'), 'align-items')).toBe('flow-start');
 		await expect(computed(byId(canvasElement, 'plain'), 'align-items')).toBe('center');
 
 		// An empty column and an empty input keep a 20px slot, the input at the end
 		await expect(byId(canvasElement, 'column').getBoundingClientRect().width).toBeGreaterThanOrEqual(20);
 		await expect(computed(byId(canvasElement, 'input'), 'min-width')).toBe('20px');
-		await expect(computed(byId(canvasElement, 'input'), 'justify-content')).toBe('flex-end');
+		await expect(computed(byId(canvasElement, 'input'), 'justify-content')).toBe('flow-end');
 
 		// The block description wraps in body type, in the description's color
 		const block = byId(canvasElement, 'description-block');

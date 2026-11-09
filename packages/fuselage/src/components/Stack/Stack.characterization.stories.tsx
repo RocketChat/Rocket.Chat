@@ -191,8 +191,8 @@ export const Layout: Story = {
 
 		await expectComputed(part('row'), 'flex-direction', 'row');
 		await expectComputed(part('row'), 'gap', '8px');
-		await expectComputed(part('row'), 'align-items', 'flex-start');
-		await expectComputed(part('row'), 'justify-content', 'flex-end');
+		await expectComputed(part('row'), 'align-items', 'flow-start');
+		await expectComputed(part('row'), 'justify-content', 'flow-end');
 		await expectComputed(part('row'), 'flex-wrap', 'wrap');
 		await expectComputed(part('row'), 'flex-grow', '1');
 
@@ -202,8 +202,8 @@ export const Layout: Story = {
 
 		await expectComputed(part('centered'), 'align-items', 'center');
 		await expectComputed(part('centered'), 'justify-content', 'center');
-		await expectComputed(part('edges'), 'align-items', 'flex-end');
-		await expectComputed(part('edges'), 'justify-content', 'flex-start');
+		await expectComputed(part('edges'), 'align-items', 'flow-end');
+		await expectComputed(part('edges'), 'justify-content', 'flow-start');
 		await expectComputed(part('stretch'), 'align-items', 'stretch');
 
 		await expectComputed(part('list'), 'list-style-type', 'none');
