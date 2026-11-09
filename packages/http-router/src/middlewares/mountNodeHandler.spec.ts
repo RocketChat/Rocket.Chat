@@ -4,9 +4,9 @@ import type { IncomingHttpHeaders, IncomingMessage, Server, ServerResponse } fro
 import { connect } from 'node:net';
 import type { AddressInfo } from 'node:net';
 
-import { mountNodeHandler } from './mountNodeHandler';
-import { RESPONSE_ALREADY_SENT, createNodeServer, createRootApp } from '../server';
-import type { RootApp, RootMiddleware } from '../server';
+import { mountNodeHandler } from './mountNodeHandler.js';
+import { RESPONSE_ALREADY_SENT, createNodeServer, createRootApp } from '../server.js';
+import type { RootApp, RootMiddleware } from '../server.js';
 
 type Handler = Parameters<typeof mountNodeHandler>[1];
 type MountOptions = Parameters<typeof mountNodeHandler>[2];
