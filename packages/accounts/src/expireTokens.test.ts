@@ -1,11 +1,9 @@
-import { createRequire } from 'node:module';
 import { afterEach, before, beforeEach, describe, it } from 'node:test';
 
+import { mockModel } from '@rocket.chat/models/testing';
 import sinon from 'sinon';
 
 import { startTokenExpiry } from './expireTokens.js';
-
-const { mockModel } = createRequire(import.meta.url)('@rocket.chat/models/testing') as typeof import('@rocket.chat/models/testing');
 
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;

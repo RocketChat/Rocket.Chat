@@ -2,7 +2,7 @@ import type { IRole, RocketChatRecordDeleted } from '@rocket.chat/core-typings';
 import type { IRolesModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
 import type { FindCursor, Db, Filter, FindOptions, Document, CountDocumentsOptions } from 'mongodb';
 
-import { BaseRaw, type TrashStore } from './BaseRaw';
+import { BaseRaw, type TrashStore } from './BaseRaw.js';
 
 export class RolesRaw extends BaseRaw<IRole> implements IRolesModel {
 	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<IRole>>) {

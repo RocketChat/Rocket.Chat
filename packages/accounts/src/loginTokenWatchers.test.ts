@@ -1,12 +1,10 @@
-import { createRequire } from 'node:module';
 import { before, beforeEach, describe, it } from 'node:test';
 
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
 import { processLoginTokenChange, watchLoginToken } from './loginTokenWatchers.js';
-
-const { mockModel } = createRequire(import.meta.url)('@rocket.chat/models/testing') as typeof import('@rocket.chat/models/testing');
 
 const findOneByIdAndLoginHashedToken = sinon.stub();
 

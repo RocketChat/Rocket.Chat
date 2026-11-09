@@ -1,7 +1,7 @@
 import type { Collection, Db, FindOptions } from 'mongodb';
 
-import { BaseRaw } from './BaseRaw';
-import { TrashRaw } from './Trash';
+import { BaseRaw } from './BaseRaw.js';
+import { TrashRaw } from './Trash.js';
 
 // `BaseRaw` imports `..`, whose barrel pulls in every model and cycles back here.
 jest.mock('..', () => ({

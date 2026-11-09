@@ -30,8 +30,8 @@ import type {
 	AggregationCursor,
 } from 'mongodb';
 
-import { readSecondaryPreferred } from '../database/database';
-import { BaseRaw } from './BaseRaw';
+import { readSecondaryPreferred } from '../database/database.js';
+import { BaseRaw } from './BaseRaw.js';
 
 export class LivechatContactsRaw extends BaseRaw<ILivechatContact> implements ILivechatContactsModel {
 	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<ILivechatContact>>) {

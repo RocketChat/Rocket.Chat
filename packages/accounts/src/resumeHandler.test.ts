@@ -1,7 +1,7 @@
-import { createRequire } from 'node:module';
 import { before, beforeEach, describe, it } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
@@ -9,8 +9,6 @@ import { runLoginHandlers } from './handlers.js';
 import { hashLoginToken } from './loginTokens.js';
 import { resumeLoginHandler } from './resumeHandler.js';
 import { LoginValidationError } from './schemas.js';
-
-const { mockModel } = createRequire(import.meta.url)('@rocket.chat/models/testing') as typeof import('@rocket.chat/models/testing');
 
 const findOneByHashedResumeToken = sinon.stub();
 const findOneByHashedOrPlainResumeToken = sinon.stub();

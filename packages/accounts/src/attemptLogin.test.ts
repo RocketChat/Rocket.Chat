@@ -1,8 +1,8 @@
-import { createRequire } from 'node:module';
 import { before, beforeEach, describe, it } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IMethodConnection, IUser } from '@rocket.chat/core-typings';
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
@@ -11,8 +11,6 @@ import type { ILoginAttempt } from './ILoginAttempt.js';
 import { isLoginAttempt } from './ILoginAttempt.js';
 import { hashLoginToken } from './loginTokens.js';
 import { LoginValidationError } from './schemas.js';
-
-const { mockModel } = createRequire(import.meta.url)('@rocket.chat/models/testing') as typeof import('@rocket.chat/models/testing');
 
 const DAY = 24 * 60 * 60 * 1000;
 
