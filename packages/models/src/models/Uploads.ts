@@ -13,7 +13,7 @@ import type {
 	Document,
 } from 'mongodb';
 
-import { BaseUploadModelRaw } from './BaseUploadModel';
+import { BaseUploadModelRaw } from './BaseUploadModel.js';
 
 export class UploadsRaw extends BaseUploadModelRaw implements IUploadsModel {
 	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<IUpload>>) {

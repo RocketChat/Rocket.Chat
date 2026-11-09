@@ -1,6 +1,6 @@
 import type { Db } from 'mongodb';
 
-import { registerServiceModels, Subscriptions, SubscriptionsRaw, TrashRaw } from '.';
+import { registerServiceModels, Subscriptions, SubscriptionsRaw, TrashRaw } from './index.js';
 
 it('applies the same trash projection to subscriptions on the main server and in services', async () => {
 	const findOne = jest.fn().mockResolvedValue(null);

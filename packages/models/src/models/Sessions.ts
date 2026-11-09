@@ -27,9 +27,9 @@ import type {
 	OptionalId,
 } from 'mongodb';
 
-import { getCollectionName } from '../getCollectionName';
-import { readSecondaryPreferred } from '../readSecondaryPreferred';
-import { BaseRaw } from './BaseRaw';
+import { getCollectionName } from '../getCollectionName.js';
+import { readSecondaryPreferred } from '../readSecondaryPreferred.js';
+import { BaseRaw } from './BaseRaw.js';
 
 type DestructuredDate = { year: number; month: number; day: number };
 type DestructuredDateWithType = {

@@ -17,7 +17,7 @@ import type {
 	AggregationCursor,
 } from 'mongodb';
 
-import { BaseRaw, type TrashStore } from './BaseRaw';
+import { BaseRaw, type TrashStore } from './BaseRaw.js';
 
 export class LivechatDepartmentAgentsRaw extends BaseRaw<ILivechatDepartmentAgents> implements ILivechatDepartmentAgentsModel {
 	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<ILivechatDepartmentAgents>>) {
