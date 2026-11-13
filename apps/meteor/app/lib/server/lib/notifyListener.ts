@@ -41,6 +41,7 @@ import mem from 'mem';
 
 import { subscriptionFields } from '../../../../lib/publishFields';
 import { shouldHideSystemMessage } from '../../../../server/lib/systemMessage/hideSystemMessage';
+import { keepPublicAuthorFields } from '../functions/keepPublicAuthorFields';
 
 type ClientAction = 'inserted' | 'updated' | 'removed';
 
@@ -449,6 +450,8 @@ export async function getMessageToBroadcast({ id, data }: { id: IMessage['_id'];
 	if (message._hidden || message.imported != null) {
 		return;
 	}
+
+	keepPublicAuthorFields(message);
 
 	const useRealName = (await getSettingCached('UI_Use_Real_Name')) === true;
 	if (useRealName) {
