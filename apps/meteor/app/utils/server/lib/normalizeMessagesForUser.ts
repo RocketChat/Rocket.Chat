@@ -1,6 +1,7 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 
+import { keepPublicAuthorFields } from '../../../lib/server/functions/keepPublicAuthorFields';
 import { settings } from '../../../settings/server';
 
 const filterStarred = <T extends IMessage = IMessage>(message: T, uid?: string): T => {
@@ -21,16 +22,16 @@ function getNameOfUsername(users: Map<string, string>, username: string): string
 }
 
 export const normalizeMessagesForUser = async <T extends IMessage = IMessage>(messages: T[], uid?: string): Promise<T[]> => {
+	messages.forEach((message) => filterStarred(keepPublicAuthorFields(message), uid));
+
 	// if not using real names, there is nothing else to do
 	if (!settings.get('UI_Use_Real_Name')) {
-		return messages.map((message) => filterStarred(message, uid));
+		return messages;
 	}
 
 	const usernames: Set<string> = new Set();
 
 	messages.forEach((message) => {
-		message = filterStarred(message, uid);
-
 		if (!message.u?.username) {
 			return;
 		}
