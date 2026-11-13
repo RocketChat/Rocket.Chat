@@ -11,6 +11,7 @@ import type { Filter } from 'mongodb';
 import { hasPermissionAsync } from '../../../../server/lib/authorization/hasPermission';
 import { callbacks } from '../../../../server/lib/callbacks';
 import { i18n } from '../../../../server/lib/i18n';
+import { keepPublicAuthorFields } from '../../../../server/lib/messages/keepPublicAuthorFields';
 import { updateCounter } from '../../../../server/lib/statistics';
 
 const getValue = (room: IRoom | null) => room && { rids: [room._id], name: room.name };
@@ -132,7 +133,7 @@ Meteor.methods<ServerMethods>({
 			fields: { msg, users: usernames, rids, room: name, startDate, endDate, type, visitor, agent },
 		});
 
-		return messages;
+		return messages.map((message) => keepPublicAuthorFields(message));
 	},
 	async auditGetMessages({ rid, startDate, endDate, users: usernames, msg, type, visitor, agent }) {
 		check(startDate, Date);
@@ -198,7 +199,7 @@ Meteor.methods<ServerMethods>({
 
 		updateCounter({ settingsId: 'Message_Auditing_Panel_Load_Count' });
 
-		return messages;
+		return messages.map((message) => keepPublicAuthorFields(message));
 	},
 	async auditGetAuditions({ startDate, endDate }) {
 		check(startDate, Date);
