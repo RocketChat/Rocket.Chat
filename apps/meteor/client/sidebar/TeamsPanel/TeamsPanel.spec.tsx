@@ -69,6 +69,23 @@ afterEach(() => {
 	localStorage.clear();
 });
 
+it('should filter teams and rooms while the search is open, and list every team again when Esc closes it', async () => {
+	render(<TeamsPanel />, { wrapper: appRoot });
+
+	await userEvent.click(screen.getByRole('button', { name: 'Search_teams_and_rooms' }));
+	await userEvent.type(screen.getByRole('textbox', { name: 'Search_teams_and_rooms' }), 'back');
+
+	expect(screen.getByText(/backend/)).toBeInTheDocument();
+	expect(screen.queryByText('Operations')).not.toBeInTheDocument();
+
+	await userEvent.keyboard('{Escape}');
+
+	expect(screen.queryByRole('textbox', { name: 'Search_teams_and_rooms' })).not.toBeInTheDocument();
+	expect(screen.getByRole('button', { name: 'Search_teams_and_rooms' })).toHaveFocus();
+	expect(screen.getByText('Operations')).toBeInTheDocument();
+	expect(screen.queryByText(/backend/)).not.toBeInTheDocument();
+});
+
 it('should list the rooms of a team once its header expands it, with the ringing call of a room on its row', async () => {
 	render(<TeamsPanel />, { wrapper: appRoot });
 
