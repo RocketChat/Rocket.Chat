@@ -15,7 +15,6 @@ const runContactSync = sandbox.stub<[...args: unknown[]], Promise<unknown>>();
 const settingsOf = (over: Record<string, unknown> = {}) => {
 	const values: Record<string, unknown> = {
 		Outlook_Calendar_Enabled: true,
-		Exchange_Mode: 'server',
 		Exchange_Contacts_Sync_Enabled: true,
 		...over,
 	};
@@ -96,7 +95,6 @@ describe('Contact sync job', () => {
 			(
 				[
 					['the feature is off', { Outlook_Calendar_Enabled: false }],
-					['the server does not own the sync', { Exchange_Mode: 'legacy' }],
 					['contact sync is off on its own', { Exchange_Contacts_Sync_Enabled: false }],
 				] as const
 			).forEach(([scenario, over]) => {
@@ -137,11 +135,7 @@ describe('Contact sync job', () => {
 		it('watches the settings that decide whether the job exists at all', () => {
 			registerContactSyncJob();
 
-			sinon.assert.calledWithExactly(
-				watchMultiple,
-				['Outlook_Calendar_Enabled', 'Exchange_Mode', 'Exchange_Contacts_Sync_Enabled'],
-				sinon.match.func,
-			);
+			sinon.assert.calledWithExactly(watchMultiple, ['Outlook_Calendar_Enabled', 'Exchange_Contacts_Sync_Enabled'], sinon.match.func);
 		});
 
 		it('does not re-add the job when the cleanup lands while a reconfiguration is in flight', async () => {

@@ -7,7 +7,7 @@ import { runContactSync } from './runContactSync';
 
 export const CONTACT_SYNC_JOB = 'Exchange_Contacts_Sync';
 
-const WATCHED_SETTINGS = ['Outlook_Calendar_Enabled', 'Exchange_Mode', 'Exchange_Contacts_Sync_Enabled'];
+const WATCHED_SETTINGS = ['Outlook_Calendar_Enabled', 'Exchange_Contacts_Sync_Enabled'];
 
 const DAILY_AT_HOUR = 3;
 
@@ -20,11 +20,7 @@ const stopContactSyncJob = async (): Promise<void> => {
 export const configureContactSyncJob = async (isCurrent: () => boolean = () => true): Promise<void> => {
 	await stopContactSyncJob();
 
-	if (
-		!settings.get<boolean>('Outlook_Calendar_Enabled') ||
-		settings.get<string>('Exchange_Mode') !== 'server' ||
-		!settings.get<boolean>('Exchange_Contacts_Sync_Enabled')
-	) {
+	if (!settings.get<boolean>('Outlook_Calendar_Enabled') || !settings.get<boolean>('Exchange_Contacts_Sync_Enabled')) {
 		return;
 	}
 
