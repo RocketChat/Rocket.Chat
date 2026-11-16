@@ -41,7 +41,10 @@ const TeamsPanel = () => {
 	const allTeams = useTeamSubscriptions();
 	const expandedTeams = useTeamsPanelStore((state) => state.expandedTeams);
 	const toggleTeam = useTeamsPanelStore((state) => state.toggleTeam);
-	const teams = useTeamsList({ teams: allTeams, expandedTeams, filterText });
+	const teamsUnreads = useTeamsPanelStore((state) => state.teamsUnreads);
+	const moveTeam = useTeamsPanelStore((state) => state.moveTeam);
+	const teams = useTeamsList({ teams: allTeams, expandedTeams, filterText, teamsUnreads });
+	const teamKeys = useMemo(() => allTeams.map(({ key }) => key), [allTeams]);
 	const hasTeams = allTeams.length > 0;
 
 	const ringingCalls = useRingingCalls();
@@ -115,7 +118,16 @@ const TeamsPanel = () => {
 						groups={virtualGroups}
 						as={TeamsListWrapper}
 						getItemKey={(item) => item._id}
-						renderGroup={(team) => <TeamsPanelCollapser team={team} onToggle={() => !filtering && toggleTeam(team.key)} />}
+						renderGroup={(team) => (
+							<TeamsPanelCollapser
+								team={team}
+								canMoveUp={!filtering && teamKeys.indexOf(team.key) > 0}
+								canMoveDown={!filtering && teamKeys.indexOf(team.key) < teamKeys.length - 1}
+								onMoveUp={() => moveTeam(teamKeys, team.key, 'up')}
+								onMoveDown={() => moveTeam(teamKeys, team.key, 'down')}
+								onToggle={() => !filtering && toggleTeam(team.key)}
+							/>
+						)}
 						renderItem={(item, _itemIndex, _team, _teamIndex, rowIndex) => (
 							<RoomListRowWrapper data-index={rowIndex}>
 								<RoomListRow data={itemData} item={item} videoConfActions={ringingCalls.get(item.rid)} />
