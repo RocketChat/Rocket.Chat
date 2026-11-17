@@ -1,6 +1,7 @@
 import { useLocalStorage } from '@rocket.chat/fuselage-hooks';
 import type { ChannelMention, UserMention } from '@rocket.chat/gazzodown';
 import { escapeRegExp } from '@rocket.chat/tools';
+import { useEmbeddedLayout } from '@rocket.chat/ui-client';
 import { useLayout, useRouter, useSetting, useUserPreference, useUserId, useUserCard } from '@rocket.chat/ui-contexts';
 import type { UIEvent, ReactNode } from 'react';
 import { createContext, useCallback, useContext, useMemo } from 'react';
@@ -93,7 +94,8 @@ const MarkupPreferencesProvider = ({ children }: { children: ReactNode }) => {
 	);
 
 	const goToRoom = useGoToRoom();
-	const { isEmbedded, isMobile } = useLayout();
+	const { isMobile } = useLayout();
+	const isEmbedded = useEmbeddedLayout();
 	const router = useRouter();
 
 	const onChannelMentionClick = useCallback(
