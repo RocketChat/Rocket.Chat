@@ -12,6 +12,9 @@ import * as cameraPicker from './CameraPicker.stories.js';
 import * as voiceActivity from './VoiceActivity.stories.js';
 import * as callDiagnosticsPanel from './diagnostics/CallDiagnosticsPanel.stories.js';
 import * as participantTile from './tile/ParticipantTile.stories.js';
+import * as backgroundEffectsModal from '../backgrounds/BackgroundEffectsModal.stories.js';
+import * as backgroundEffectsPanel from '../backgrounds/BackgroundEffectsPanel.stories.js';
+import * as cameraWithoutEffectModal from '../backgrounds/CameraWithoutEffectModal.stories.js';
 import * as callBar from '../components/CallBar.stories.js';
 import * as callPresenting from '../components/CallPresenting.stories.js';
 import * as callRaisedHands from '../components/CallRaisedHands.stories.js';
@@ -23,6 +26,9 @@ const casesOf = (file: string, stories: Record<string, ComposedStory>) =>
 
 const testCases = [
 	...casesOf('AudioDevicePicker', composeStories(audioDevicePicker)),
+	...casesOf('BackgroundEffectsModal', composeStories(backgroundEffectsModal)),
+	...casesOf('BackgroundEffectsPanel', composeStories(backgroundEffectsPanel)),
+	...casesOf('CameraWithoutEffectModal', composeStories(cameraWithoutEffectModal)),
 	...casesOf('CallBar', composeStories(callBar)),
 	...casesOf('CallControls', composeStories(callControls)),
 	...casesOf('CallDiagnosticsPanel', composeStories(callDiagnosticsPanel)),
