@@ -40,6 +40,7 @@ export {
 	useCallDevicesInitialState,
 	useCallRingPreference,
 	useVideoQualityPreference,
+	useBackgroundEffectPreference,
 	useNoiseSuppressionPreference,
 	callPreferencesStorageKey,
 	useUpdateCallPreferences,
@@ -92,7 +93,14 @@ export { VideoQualityProvider } from './devices/VideoQualityContext.js';
 export type { VideoQualitySelection } from './devices/VideoQualityContext.js';
 export { NoiseSuppressionProvider, supportsRnnoise } from './devices/NoiseSuppressionContext.js';
 export type { NoiseSuppressionSelection } from './devices/NoiseSuppressionContext.js';
-export { BackgroundEffectProvider, BACKGROUND_EFFECTS_UNAVAILABLE } from './devices/BackgroundEffectContext.js';
+export {
+	BackgroundEffectProvider,
+	BACKGROUND_EFFECTS_UNAVAILABLE,
+	NO_BACKGROUND_EFFECT,
+	isSameEffect,
+} from './devices/BackgroundEffectContext.js';
+export { useBackgroundImages } from './hooks/useBackgroundImages.js';
+export { default as CameraWithoutEffectModal } from './backgrounds/CameraWithoutEffectModal.js';
 export type {
 	BackgroundEffect,
 	BackgroundEffectSelection,
