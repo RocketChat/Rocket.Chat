@@ -13,6 +13,7 @@ import { selectedMessageStore } from '../../../providers/SelectedMessageStore';
 import { useThreadMessagesQuery } from '../hooks/useThreadMessagesQuery';
 
 const room = createFakeRoom({ _id: 'room-id', t: 'c' });
+const unreadSince = { since: undefined, dismiss: jest.fn() };
 const mockVirtualizerHandle = {
 	scrollToIndex: jest.fn(),
 	findItemIndex: jest.fn(() => 0),
@@ -103,8 +104,8 @@ jest.mock('../../../MessageList/hooks/useKeepAtBottom', () => ({
 	useKeepAtBottom: () => ({ keepAtBottomRef: jest.fn(), setKeepAtBottom: jest.fn() }),
 }));
 
-jest.mock('../../../hooks/useFirstUnreadMessageId', () => ({
-	useFirstUnreadMessageId: () => undefined,
+jest.mock('../hooks/useThreadFirstUnreadMessageId', () => ({
+	useThreadFirstUnreadMessageId: () => undefined,
 }));
 
 jest.mock('../../../hooks/useMessageListNavigation', () => ({
@@ -194,7 +195,7 @@ describe('ThreadMessageList', () => {
 			loadMessageAround: jest.fn(),
 		});
 
-		render(<ThreadMessageList mainMessage={mainMessage} shouldJumpToBottom setShouldJumpToBottom={jest.fn()} />, {
+		render(<ThreadMessageList mainMessage={mainMessage} unreadSince={unreadSince} shouldJumpToBottom setShouldJumpToBottom={jest.fn()} />, {
 			wrapper: mockAppRoot().withJohnDoe().withSetting('Message_GroupingPeriod', 300).withUserPreference('displayAvatars', true).build(),
 		});
 
@@ -238,9 +239,17 @@ describe('ThreadMessageList accessibility', () => {
 	};
 
 	const renderThreadMessageList = () =>
-		render(<ThreadMessageList mainMessage={mainMessage} shouldJumpToBottom={false} setShouldJumpToBottom={jest.fn()} />, {
-			wrapper: mockAppRoot().withJohnDoe().withSetting('Message_GroupingPeriod', 300).withUserPreference('displayAvatars', true).build(),
-		});
+		render(
+			<ThreadMessageList
+				mainMessage={mainMessage}
+				unreadSince={unreadSince}
+				shouldJumpToBottom={false}
+				setShouldJumpToBottom={jest.fn()}
+			/>,
+			{
+				wrapper: mockAppRoot().withJohnDoe().withSetting('Message_GroupingPeriod', 300).withUserPreference('displayAvatars', true).build(),
+			},
+		);
 
 	it('should render a labelled list exposing every message as a list item', () => {
 		mockThreadMessagesQuery();
@@ -297,9 +306,17 @@ describe('ThreadMessageList rows', () => {
 	});
 
 	const renderThreadMessageList = () =>
-		render(<ThreadMessageList mainMessage={mainMessage} shouldJumpToBottom={false} setShouldJumpToBottom={jest.fn()} />, {
-			wrapper: mockAppRoot().withJohnDoe().withSetting('Message_GroupingPeriod', 300).withUserPreference('displayAvatars', true).build(),
-		});
+		render(
+			<ThreadMessageList
+				mainMessage={mainMessage}
+				unreadSince={unreadSince}
+				shouldJumpToBottom={false}
+				setShouldJumpToBottom={jest.fn()}
+			/>,
+			{
+				wrapper: mockAppRoot().withJohnDoe().withSetting('Message_GroupingPeriod', 300).withUserPreference('displayAvatars', true).build(),
+			},
+		);
 
 	it('keeps mounted the row of a message with a file while the older loader is the first row', () => {
 		renderThreadMessageList();
@@ -332,9 +349,12 @@ it('hides the inline day divider the floating date covers', () => {
 	mockBubbleDateStore.set((current) => ({ ...current, date: '2026-01-02T00:00:00.000Z', show: true, showDivider: false }));
 	const mainMessage = createFakeMessage<IThreadMainMessage>({ _id: 'thread-id', rid: room._id, msg: 'main message', tcount: 1 });
 
-	render(<ThreadMessageList mainMessage={mainMessage} shouldJumpToBottom={false} setShouldJumpToBottom={jest.fn()} />, {
-		wrapper: mockAppRoot().withJohnDoe().withSetting('Message_GroupingPeriod', 300).build(),
-	});
+	render(
+		<ThreadMessageList mainMessage={mainMessage} unreadSince={unreadSince} shouldJumpToBottom={false} setShouldJumpToBottom={jest.fn()} />,
+		{
+			wrapper: mockAppRoot().withJohnDoe().withSetting('Message_GroupingPeriod', 300).build(),
+		},
+	);
 
 	expect(screen.getAllByTestId('day-divider')[0]).toHaveStyle({ opacity: 0 });
 });
@@ -353,9 +373,12 @@ it("keeps the thread's messages out of the room's selection", () => {
 	});
 	const mainMessage = createFakeMessage<IThreadMainMessage>({ _id: 'thread-id', rid: room._id, msg: 'main message', tcount: 1 });
 
-	render(<ThreadMessageList mainMessage={mainMessage} shouldJumpToBottom={false} setShouldJumpToBottom={jest.fn()} />, {
-		wrapper: mockAppRoot().withJohnDoe().withSetting('Message_GroupingPeriod', 300).build(),
-	});
+	render(
+		<ThreadMessageList mainMessage={mainMessage} unreadSince={unreadSince} shouldJumpToBottom={false} setShouldJumpToBottom={jest.fn()} />,
+		{
+			wrapper: mockAppRoot().withJohnDoe().withSetting('Message_GroupingPeriod', 300).build(),
+		},
+	);
 
 	expect(selectedMessageStore.availableMessagesCount()).toBe(0);
 });

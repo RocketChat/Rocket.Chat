@@ -30,11 +30,12 @@ import {
 import LoadingMessagesIndicator from '../../../body/LoadingMessagesIndicator';
 import { useRoom } from '../../../contexts/RoomContext';
 import { useDateScroll } from '../../../hooks/useDateScroll';
-import { useFirstUnreadMessageId } from '../../../hooks/useFirstUnreadMessageId';
 import { useMessageListNavigation } from '../../../hooks/useMessageListNavigation';
 import MessageListLoadMore from '../../../layout/MessageListLoadMore';
 import { SelectedMessageStore } from '../../../providers/SelectedMessageStore';
+import { useThreadFirstUnreadMessageId } from '../hooks/useThreadFirstUnreadMessageId';
 import { useThreadMessagesQuery } from '../hooks/useThreadMessagesQuery';
+import type { ThreadUnreadSince } from '../hooks/useThreadUnreadSince';
 import './threads.css';
 
 const AT_BOTTOM_THRESHOLD_PX = 20;
@@ -64,11 +65,12 @@ const isMessageSequential = (current: IMessage, previous: IMessage | undefined, 
 
 export type ThreadMessageListProps = {
 	mainMessage: IThreadMainMessage;
+	unreadSince: ThreadUnreadSince;
 	shouldJumpToBottom: boolean;
 	setShouldJumpToBottom: (shouldJumpToBottom: boolean) => void;
 };
 
-const ThreadMessageList = ({ mainMessage, shouldJumpToBottom, setShouldJumpToBottom }: ThreadMessageListProps) => {
+const ThreadMessageList = ({ mainMessage, unreadSince, shouldJumpToBottom, setShouldJumpToBottom }: ThreadMessageListProps) => {
 	const { t } = useTranslation();
 	const msgJumpParam = useSearchParameter('msg');
 	const { bubbleRef, handleDateScroll, bubbleDateStore } = useDateScroll();
@@ -128,7 +130,7 @@ const ThreadMessageList = ({ mainMessage, shouldJumpToBottom, setShouldJumpToBot
 
 	const hideUsernames = useUserPreference<boolean>('hideUsernames');
 	const showUserAvatar = !!useUserPreference<boolean>('displayAvatars');
-	const firstUnreadMessageId = useFirstUnreadMessageId();
+	const firstUnreadMessageId = useThreadFirstUnreadMessageId(unreadSince, messages, hasPreviousPage);
 	const messageGroupingPeriod = useSetting('Message_GroupingPeriod', 300);
 
 	const { messageListRef } = useMessageListNavigation();

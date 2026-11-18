@@ -16,11 +16,13 @@ import RoomComposer from '../../../composer/RoomComposer/RoomComposer';
 import { useChat } from '../../../contexts/ChatContext';
 import { useRoom, useRoomSubscription } from '../../../contexts/RoomContext';
 import { DateListProvider } from '../../../providers/DateListProvider';
+import type { ThreadUnreadSince } from '../hooks/useThreadUnreadSince';
 import ThreadChatSection from '../layout/ThreadChatSection';
 import ThreadComposerOption from '../layout/ThreadComposerOption';
 
 export type ThreadChatProps = {
 	mainMessage: IThreadMainMessage;
+	unreadSince: ThreadUnreadSince;
 	/**
 	 * What Escape on an empty composer does, for a caller where closing the room's thread tab is not it — the
 	 * conference window has a toolbox, but nothing in it that this thread is a tab of.
@@ -28,7 +30,7 @@ export type ThreadChatProps = {
 	onEscape?: () => void;
 } & Omit<ComponentProps<typeof ContextualbarContent>, 'children'>;
 
-const ThreadChat = ({ mainMessage, onEscape, ...boxProps }: ThreadChatProps) => {
+const ThreadChat = ({ mainMessage, unreadSince, onEscape, ...boxProps }: ThreadChatProps) => {
 	const chat = useChat();
 
 	if (!chat) {
@@ -102,6 +104,7 @@ const ThreadChat = ({ mainMessage, onEscape, ...boxProps }: ThreadChatProps) => 
 					<MessageListErrorBoundary>
 						<ThreadMessageList
 							mainMessage={mainMessage}
+							unreadSince={unreadSince}
 							shouldJumpToBottom={shouldJumpToBottom}
 							setShouldJumpToBottom={setShouldJumpToBottom}
 						/>

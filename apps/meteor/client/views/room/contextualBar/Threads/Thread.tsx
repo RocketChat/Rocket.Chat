@@ -23,6 +23,7 @@ import { createPortal } from 'react-dom';
 import ThreadChat from './components/ThreadChat';
 import ThreadTitle from './components/ThreadTitle';
 import { useThreadMainMessageQuery } from './hooks/useThreadMainMessageQuery';
+import { useThreadUnreadSince } from './hooks/useThreadUnreadSince';
 import { useToggleFollowingThreadMutation } from './hooks/useToggleFollowingThreadMutation';
 import ThreadDockedSlot from './layout/ThreadDockedSlot';
 import ThreadSurface from './layout/ThreadSurface';
@@ -42,6 +43,8 @@ const Thread = ({ tmid }: ThreadProps) => {
 			closeTab();
 		},
 	});
+
+	const unreadSince = useThreadUnreadSince(tmid);
 
 	const t = useTranslation();
 	const dispatchToastMessage = useToastMessageDispatch();
@@ -114,7 +117,7 @@ const Thread = ({ tmid }: ThreadProps) => {
 			{(mainMessageQueryResult.isLoading && <ContextualbarSkeletonContent />) ||
 				(mainMessageQueryResult.isSuccess && (
 					<ChatProvider tmid={tmid}>
-						<ThreadChat mainMessage={mainMessageQueryResult.data} />
+						<ThreadChat mainMessage={mainMessageQueryResult.data} unreadSince={unreadSince} />
 					</ChatProvider>
 				)) ||
 				null}
