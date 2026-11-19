@@ -104,6 +104,9 @@
 		"packages/fuselage/src/components/CardGrid/CardGrid.styles.css: .rcx-grid.rcx-card-grid {",
 		"packages/fuselage/src/components/CardGrid/CardGrid.styles.css: .rcx-grid__item.rcx-card-grid__item {"
 	],
+	"rcx-message-divider": [
+		"packages/fuselage/src/components/Divider/Divider.styles.scss: .rcx-message-divider.rcx-divider--labelled {"
+	],
 	"rcx-skeleton": [
 		"packages/fuselage/src/components/InputBox/InputBox.styles.scss: .rcx-skeleton__input {"
 	],
