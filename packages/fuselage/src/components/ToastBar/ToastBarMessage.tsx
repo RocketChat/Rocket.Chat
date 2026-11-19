@@ -1,17 +1,20 @@
-import type { AllHTMLAttributes, RefAttributes } from 'react';
-
 import { useToastBarVariant } from './ToastBarContext';
-import ItemContent from '../Item/ItemContent';
+import ItemContent, { type ItemContentProps } from '../Item/ItemContent';
+import { wrapText } from '../Item/wrapText';
 
-export type ToastBarMessageProps = Omit<AllHTMLAttributes<HTMLElement>, 'is'> & RefAttributes<HTMLElement>;
+export type ToastBarMessageProps = ItemContentProps;
 
 /**
  * The toast's content, announced politely, or assertively on an `error` surface.
  */
-const ToastBarMessage = (props: ToastBarMessageProps) => {
+const ToastBarMessage = ({ children, ...props }: ToastBarMessageProps) => {
 	const variant = useToastBarVariant();
 
-	return <ItemContent role={variant === 'error' ? 'alert' : 'status'} {...props} />;
+	return (
+		<ItemContent role={variant === 'error' ? 'alert' : 'status'} {...props}>
+			{wrapText(children)}
+		</ItemContent>
+	);
 };
 
 export default ToastBarMessage;

@@ -14,14 +14,18 @@ $toastbar-background-color: theme('toastbar-background-color', colors.surface(ti
 $toastbar-progressbar-background-color: theme('toastbar-progressbar-background-color', colors.surface(neutral));
 
 .rcx-toastbar {
-	min-width: lengths.size(232);
 	max-width: lengths.size(416);
 
 	animation: rcx-toastbar-side-open 0.5s;
 
-	border-radius: $toastbar-border-radius;
-
 	background-color: $toastbar-background-color;
+
+	// Interim `[class]` bump: the surface is an `Item` whose frame sets these properties
+	&[class] {
+		min-width: lengths.size(232);
+
+		border-radius: $toastbar-border-radius;
+	}
 
 	@include elevation-level(2, $border: false);
 

@@ -1,7 +1,5 @@
-import type { AllHTMLAttributes, RefAttributes } from 'react';
-
 import { IconButton } from '../Button';
-import ItemActions from '../Item/ItemActions';
+import ItemActions, { type ItemActionsProps } from '../Item/ItemActions';
 
 export type ToastBarCloseProps = {
 	/**
@@ -9,8 +7,7 @@ export type ToastBarCloseProps = {
 	 */
 	label?: string;
 	onClose: () => void;
-} & Omit<AllHTMLAttributes<HTMLElement>, 'is' | 'label'> &
-	RefAttributes<HTMLElement>;
+} & Omit<ItemActionsProps, 'children'>;
 
 /**
  * The button that dismisses the toast, after the message.

@@ -216,12 +216,12 @@
 		"displayContents": 0
 	},
 	"Item/Item.styles.scss": {
-		"rules": 92,
-		"nested": 61,
-		"combinators": 10,
+		"rules": 24,
+		"nested": 7,
+		"combinators": 0,
 		"important": 0,
-		"specificityBumps": 6,
-		"negativeMargins": 2,
+		"specificityBumps": 0,
+		"negativeMargins": 1,
 		"displayContents": 0
 	},
 	"LinkButton/LinkButton.styles.scss": {
@@ -319,16 +319,16 @@
 		"nested": 37,
 		"combinators": 10,
 		"important": 0,
-		"specificityBumps": 1,
+		"specificityBumps": 4,
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
 	"Message/ThreadMessage/ThreadMessage.styles.scss": {
-		"rules": 9,
+		"rules": 10,
 		"nested": 8,
 		"combinators": 0,
 		"important": 0,
-		"specificityBumps": 0,
+		"specificityBumps": 2,
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
@@ -355,7 +355,7 @@
 		"nested": 23,
 		"combinators": 1,
 		"important": 0,
-		"specificityBumps": 0,
+		"specificityBumps": 1,
 		"negativeMargins": 1,
 		"displayContents": 0
 	},
@@ -405,11 +405,11 @@
 		"displayContents": 0
 	},
 	"Sidebar/Sidebar.styles.scss": {
-		"rules": 22,
-		"nested": 21,
+		"rules": 26,
+		"nested": 25,
 		"combinators": 1,
 		"important": 0,
-		"specificityBumps": 0,
+		"specificityBumps": 8,
 		"negativeMargins": 1,
 		"displayContents": 0
 	},
@@ -418,7 +418,7 @@
 		"nested": 21,
 		"combinators": 2,
 		"important": 0,
-		"specificityBumps": 1,
+		"specificityBumps": 2,
 		"negativeMargins": 1,
 		"displayContents": 0
 	},
@@ -436,7 +436,7 @@
 		"nested": 3,
 		"combinators": 0,
 		"important": 0,
-		"specificityBumps": 0,
+		"specificityBumps": 2,
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
@@ -531,11 +531,11 @@
 		"displayContents": 0
 	},
 	"ToastBar/ToastBar.styles.scss": {
-		"rules": 13,
-		"nested": 8,
+		"rules": 14,
+		"nested": 9,
 		"combinators": 0,
 		"important": 0,
-		"specificityBumps": 0,
+		"specificityBumps": 1,
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
