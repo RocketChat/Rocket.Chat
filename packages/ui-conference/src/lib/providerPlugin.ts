@@ -23,6 +23,7 @@ export const PLUGIN_FEATURES = [
 	'dtmf',
 	'mute-all-guests',
 	'refresh-roster',
+	'screen-share',
 ] as const;
 
 export type PluginFeature = (typeof PLUGIN_FEATURES)[number];
