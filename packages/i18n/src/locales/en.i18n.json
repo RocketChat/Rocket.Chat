@@ -4637,6 +4637,8 @@
   "Message_request": "Message request",
   "Message_rescheduled_for": "Message rescheduled for {{date}}",
   "Message_scheduled_for": "Message scheduled for {{date}}",
+  "Message_scheduling": "Message scheduling",
+  "Message_scheduling_description": "Schedule a message to send at a later time from the menu next to Send. Your workspace administrator must also turn on message scheduling.",
   "Message_Scheduling_Enabled": "Enable message scheduling",
   "Message_Scheduling_Enabled_Alert": "This is an experimental feature. It can change or be removed in a future release without notice. When you turn it off, the server deletes all scheduled messages and the files attached to them. You cannot restore them.",
   "Message_Scheduling_Enabled_Description": "Users can schedule a message to send at a later time. Each user must also turn on Message scheduling in Feature Preview.",
