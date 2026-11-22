@@ -32,6 +32,7 @@ import { settings } from '../../../settings';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
 import { documentedParameters } from '../../lib/documentedParameters';
 import { getPaginationItems } from '../../lib/getPaginationItems';
+import { parseSelector } from '../../lib/parseSelector';
 import {
 	findDepartments,
 	findDepartmentById,
@@ -876,7 +877,7 @@ At least one of the following permissions is required:
 		async function action() {
 			const { selector, onlyMyDepartments, showArchived } = this.queryParams;
 
-			const { term, exceptions } = JSON.parse(selector);
+			const { term, exceptions } = parseSelector<{ term: string; exceptions?: string[] }>(selector);
 
 			return API.v1.success(
 				await findDepartmentsToAutocomplete({
