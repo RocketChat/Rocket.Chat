@@ -106,7 +106,7 @@ function Setting({ className = undefined, settingId, sectionChanged }: SettingPr
 		// oxlint-disable-next-line react-hooks/exhaustive-deps
 	}, [setting.value, (setting as ISettingColor).editor, update, persistedSetting]);
 
-	const { _id, readonly, type, packageValue, i18nLabel, i18nDescription, alert, disabledValue } = setting;
+	const { _id, readonly, type, packageValue, i18nLabel, i18nDescription, alert, alertLink, disabledValue, inverted } = setting;
 
 	const disabled = !useEditableSettingVisibilityQuery(persistedSetting.enableQuery);
 	const invisible = !useEditableSettingVisibilityQuery(persistedSetting.displayQuery);
@@ -119,7 +119,7 @@ function Setting({ className = undefined, settingId, sectionChanged }: SettingPr
 		[i18n, i18nDescription, t],
 	);
 
-	const callout = useSettingAlert(alert);
+	const callout = useSettingAlert(alert, alertLink);
 
 	const shouldDisableEnterprise = setting.enterprise && !hasSettingModule;
 
@@ -156,6 +156,10 @@ function Setting({ className = undefined, settingId, sectionChanged }: SettingPr
 			JSON.stringify(value) !== JSON.stringify(packageValue)) &&
 		!disabled;
 
+	const onChangeShownValue = useCallback((value: SettingValue) => onChangeValue(inverted ? !value : value), [inverted, onChangeValue]);
+
+	const shownValue = disabled && disabledValue && disabledValueApplies ? disabledValue.value : value;
+
 	// @todo: type check props based on setting type
 
 	return (
@@ -168,10 +172,10 @@ function Setting({ className = undefined, settingId, sectionChanged }: SettingPr
 			sectionChanged={sectionChanged}
 			{...setting}
 			disabled={disabled || shouldDisableEnterprise}
-			value={disabled && disabledValue && disabledValueApplies ? disabledValue.value : value}
+			value={inverted ? !shownValue : shownValue}
 			editor={editor}
 			hasResetButton={hasResetButton}
-			onChangeValue={onChangeValue}
+			onChangeValue={onChangeShownValue}
 			onChangeEditor={onChangeEditor}
 			onResetButtonClick={onResetButtonClick}
 			invisible={invisible}
