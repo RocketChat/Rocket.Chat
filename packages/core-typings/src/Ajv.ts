@@ -29,6 +29,7 @@ import { IPermissionSchema } from './IPermission';
 import { IReadReceiptWithUserSchema } from './IReadReceipt';
 import { IRoleSchema } from './IRole';
 import { IDirectoryChannelResultSchema, IRoomAdminSchema, IRoomSchema } from './IRoom';
+import { IScheduledMessageSchema } from './IScheduledMessage';
 import { DeviceManagementPopulatedSessionSchema, DeviceManagementSessionSchema } from './ISession';
 import { ISubscriptionSchema } from './ISubscription';
 import { ITeamSchema } from './ITeam';
@@ -87,6 +88,7 @@ const components = {
 	IRole: IRoleSchema,
 	IRoom: IRoomSchema,
 	IRoomAdmin: IRoomAdminSchema,
+	IScheduledMessage: IScheduledMessageSchema,
 	ISubscription: ISubscriptionSchema,
 	ITeam: ITeamSchema,
 	IUploadWithUser: IUploadWithUserSchema,

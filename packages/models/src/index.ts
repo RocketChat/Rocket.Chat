@@ -24,6 +24,7 @@ import {
 	AbacAttributesRaw,
 	ServerEventsRaw,
 	SamlUsedAssertionsRaw,
+	ScheduledMessagesRaw,
 	CronHistoryRaw,
 	VideoConferenceRaw,
 	MatrixRTCMembershipsRaw,
@@ -82,5 +83,6 @@ export function registerServiceModels(): void {
 	registerModel('IMatrixRTCMembershipsModel', () => new MatrixRTCMembershipsRaw(db));
 	registerModel('IMatrixRTCOpenIdTokensModel', () => new MatrixRTCOpenIdTokensRaw(db));
 	registerModel('ISamlUsedAssertionsModel', () => new SamlUsedAssertionsRaw(db));
+	registerModel('IScheduledMessagesModel', () => new ScheduledMessagesRaw(db));
 	registerModel('ICronHistoryModel', () => new CronHistoryRaw(db));
 }
