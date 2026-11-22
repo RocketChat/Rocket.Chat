@@ -1,5 +1,5 @@
 import { hashLoginToken } from '@rocket.chat/account-utils';
-import { ClientSafeError, Presence, Team, isClientSafeError } from '@rocket.chat/core-services';
+import { ClientSafeError, Presence, ScheduledMessage, Team, isClientSafeError } from '@rocket.chat/core-services';
 import type { IExportOperation, ILoginToken, IPersonalAccessToken, IUser } from '@rocket.chat/core-typings';
 import { UserStatus } from '@rocket.chat/core-typings';
 import { Users, Subscriptions, Sessions, OAuthAccessTokens, OAuthRefreshTokens, OAuthAuthCodes } from '@rocket.chat/models';
@@ -1160,6 +1160,7 @@ Permission required: \`edit-other-user-active-status\`
 			OAuthAccessTokens.deleteByUserIds(ids),
 			OAuthRefreshTokens.deleteByUserIds(ids),
 			OAuthAuthCodes.deleteByUserIds(ids),
+			...ids.map((_id) => ScheduledMessage.deleteByUserId(_id)),
 		]);
 
 		ids.forEach((_id) => {

@@ -79,6 +79,7 @@ import {
 	AbacAttributesRaw,
 	TwoFactorChallengesRaw,
 	SamlUsedAssertionsRaw,
+	ScheduledMessagesRaw,
 } from '@rocket.chat/models';
 
 import { trash } from './database/trash';
@@ -163,3 +164,4 @@ registerModel('IWorkspaceCredentialsModel', new WorkspaceCredentialsRaw(db));
 registerModel('IAbacAttributesModel', new AbacAttributesRaw(db));
 registerModel('ITwoFactorChallengesModel', new TwoFactorChallengesRaw(db));
 registerModel('ISamlUsedAssertionsModel', new SamlUsedAssertionsRaw(db));
+registerModel('IScheduledMessagesModel', new ScheduledMessagesRaw(db));
