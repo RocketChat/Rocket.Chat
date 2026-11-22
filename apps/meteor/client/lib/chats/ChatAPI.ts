@@ -120,6 +120,7 @@ export type UploadsAPI = {
 	detach(): void;
 	getProcessingUploads(): boolean;
 	setProcessingUploads(processing: boolean): void;
+	setSavingPaused(paused: boolean): void;
 	cancel(id: Upload['id']): void;
 	add(upload: Upload): void;
 	removeUpload(id: Upload['id']): void;
