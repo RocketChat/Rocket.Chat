@@ -1,0 +1,119 @@
+import { mockAppRoot } from '@rocket.chat/mock-providers';
+import { act, render, screen, within } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import { axe } from 'jest-axe';
+
+import ScreenViewer from './ScreenViewer.js';
+
+const LABEL = 'Ada Lovelace — screen';
+
+const requestFullscreen = jest.fn();
+
+const streamOf = (id: string) => ({ id }) as MediaStream;
+
+const renderViewer = () =>
+	render(<ScreenViewer stream={streamOf('screen')} label={LABEL} />, {
+		wrapper: mockAppRoot()
+			.withTranslations('en', 'core', {
+				Zoom: 'Zoom',
+				Zoom_in: 'Zoom in',
+				Zoom_out: 'Zoom out',
+				Reset_zoom: 'Reset zoom',
+				Zoom_level_percent: 'Zoom {{percent}}%',
+				Fullscreen: 'Fullscreen',
+				Exit_fullscreen: 'Exit fullscreen',
+				Screen_share_zoomed_hint: 'Drag, or use the arrow keys, to move around the zoomed screen',
+			})
+			.build(),
+	});
+
+const viewer = () => screen.getByRole('group', { name: LABEL });
+
+// The zoom buttons start folded into one, which zooms in a step.
+const unfoldZoom = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Zoom' }));
+
+beforeEach(() => {
+	jest.clearAllMocks();
+	Object.defineProperty(document, 'fullscreenElement', { value: null, configurable: true });
+	requestFullscreen.mockResolvedValue(undefined);
+
+	jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+	jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
+	Object.defineProperty(HTMLElement.prototype, 'requestFullscreen', { value: requestFullscreen, configurable: true });
+	Object.defineProperty(document, 'fullscreenEnabled', { value: true, configurable: true });
+});
+
+it('zooms into the screen it shows, named by its label', async () => {
+	const user = userEvent.setup();
+	renderViewer();
+
+	await unfoldZoom(user);
+
+	// oxlint-disable-next-line testing-library/no-node-access -- a video has no role, so no Testing Library query reaches it
+	expect(viewer().querySelector('video')).toHaveStyle({ transform: 'translate(0%, 0%) scale(1.25)' });
+});
+
+// Fullscreen keeps whose screen it is and the controls over it, so zoom and leaving fullscreen stay at hand.
+it('shows the screen fullscreen together with its label and controls', async () => {
+	const user = userEvent.setup();
+	renderViewer();
+
+	await user.click(screen.getByRole('button', { name: 'Fullscreen' }));
+
+	const [target] = requestFullscreen.mock.contexts;
+	expect(target).toContainElement(viewer());
+	expect(target).toContainElement(screen.getByText(LABEL));
+	expect(target).toContainElement(screen.getByRole('button', { name: 'Zoom' }));
+	expect(target).toContainElement(screen.getByRole('button', { name: 'Fullscreen' }));
+});
+
+it('tells its controls when the screen is fullscreen', async () => {
+	const user = userEvent.setup();
+	render(
+		<ScreenViewer stream={streamOf('screen')} label={LABEL}>
+			{({ fullscreen }) => !fullscreen && <button type='button'>Pin</button>}
+		</ScreenViewer>,
+		{ wrapper: mockAppRoot().build() },
+	);
+	expect(screen.getByRole('button', { name: 'Pin' })).toBeInTheDocument();
+
+	await user.click(screen.getByRole('button', { name: 'Fullscreen' }));
+	const [target] = requestFullscreen.mock.contexts;
+	Object.defineProperty(document, 'fullscreenElement', { value: target, configurable: true });
+	act(() => {
+		document.dispatchEvent(new Event('fullscreenchange'));
+	});
+
+	expect(screen.queryByRole('button', { name: 'Pin' })).not.toBeInTheDocument();
+});
+
+// Remounting it would drop the reader out of fullscreen and take the focus from under the keyboard.
+it('starts another screen unzoomed, in the same viewer', async () => {
+	const user = userEvent.setup();
+	const { rerender } = renderViewer();
+	await unfoldZoom(user);
+	const shown = viewer();
+
+	rerender(<ScreenViewer stream={streamOf('another-screen')} label={LABEL} />);
+
+	expect(viewer()).toBe(shown);
+	expect(within(viewer()).getByRole('status')).toHaveTextContent('Zoom 100%');
+	// Unzoomed, the zoom buttons fold back into the magnifier, which keeps the focus
+	expect(screen.getByRole('button', { name: 'Zoom' })).toHaveFocus();
+});
+
+it('offers no fullscreen where the browser has none', () => {
+	Object.defineProperty(document, 'fullscreenEnabled', { value: false, configurable: true });
+	renderViewer();
+
+	expect(screen.queryByRole('button', { name: 'Fullscreen' })).not.toBeInTheDocument();
+	expect(screen.getByRole('button', { name: 'Zoom' })).toBeInTheDocument();
+});
+
+it('has no a11y violations while zoomed', async () => {
+	const user = userEvent.setup();
+	const { container } = renderViewer();
+	await unfoldZoom(user);
+
+	expect(await axe(container)).toHaveNoViolations();
+});
