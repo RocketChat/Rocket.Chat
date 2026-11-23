@@ -128,7 +128,7 @@ layout does not draw.
 The backgrounds panel (beside the call; a dialog over the preflight) offers one choice: *Light*, *Medium* or *Strong*
 blur, a preset picture, a picture of the participant's own, or *No effect*. The camera menu has a quick toggle that
 turns the last effect used back on (*Medium* blur for someone who never used one) and a way to the panel. Processing
-is `@livekit/track-processors` (pinned), running MediaPipe's selfie multiclass segmentation model on the participant's
+is `@livekit/track-processors`, running MediaPipe's selfie multiclass segmentation model on the participant's
 device.
 
 - **Remembered per account in this browser,** with the other call preferences, along with the effects used before:
@@ -139,13 +139,15 @@ device.
   a frame; until then the camera button is busy and the self tile says the effect is starting. A camera turned back on
   with a processor that has already produced frames goes through LiveKit's own unmute, since that processor sends no
   unprocessed frame when restarted. A switch keeps the old effect until the new one is ready.
-- **Failures:** an effect not in place within 15 seconds of visible time fails with a toast and shows *No effect*;
-  if it was starting the camera, the camera stays off, and turning it on without the effect asks first. A running effect
-  that produces no frame for 5 seconds on a visible page turns the camera off with the same toast.
-- **Blur strength** is a share of the frame's height (1.6%, 3.3% and 6.7%, with floors of 4, 8 and 16 px), so a level
-  looks the same at every resolution; the library blurs a quarter-size copy, which is what the floors account for.
-- **The participant's own pictures** are decoded, turned upright and scaled to at most 2560 px in the browser, and kept
-  in IndexedDB for their account. They are never uploaded; the processor reads them from a `blob:` URL.
+- **Failures:** an effect that does not start in time fails with a toast and shows *No effect*; if it was starting
+  the camera, the camera stays off. A running effect that stops producing frames turns the camera off with the same
+  toast. Only time on a visible page counts for either. After a failure, turning the camera on without the effect asks
+  first, until the participant agrees or chooses an effect again.
+- **Blur strength** is a share of the frame's height, so a level looks the same at every resolution. Each level has a
+  floor, since the library blurs a quarter-size copy and small radii would otherwise all look alike.
+- **The participant's own pictures** are decoded, turned upright and scaled down in the browser, and kept in IndexedDB
+  for their account, up to a fixed number of them. They are never uploaded; the processor reads them from a `blob:`
+  URL.
 - **The workspace serves the files** under `/video-conference/background-effects/`: the MediaPipe runtime from the
   installed `@mediapipe/tasks-vision`, the model and the preset pictures from `@rocket.chat/background-effects-assets`.
   A `manifest.json` (revalidated) names them; every other URL carries its version (runtime version, model checksum,
