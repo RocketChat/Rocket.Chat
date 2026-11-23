@@ -5,7 +5,7 @@ import { useCallState } from './context.js';
 import { useBackgroundEffectChoices } from '../devices/useBackgroundEffectChoices.js';
 import { useVideoQualityChoices } from '../devices/useVideoQualityChoices.js';
 
-type CameraPickerProps = {
+export type CameraPickerProps = {
 	onOpenBackgrounds: () => void;
 };
 
