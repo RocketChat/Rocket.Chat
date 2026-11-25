@@ -23,6 +23,7 @@ RUN_TESTS=true
 KEEP_RUNNING=false
 DEV=false
 RELOAD=false
+REBUILD=()
 
 usage() {
 	cat <<EOF
@@ -42,6 +43,9 @@ the end-to-end suite, and tears everything down:
                     running, so --reload can pick up changes to the package
   --reload          on a stack started with --dev: compile the package, restart
                     xmpp-server-service and run the suite, leaving the stack running
+  --rebuild SERVICE on a running stack: build the image of SERVICE (rocketchat or one of the
+                    services above) from the working tree, recreate its container and run
+                    the suite; repeatable
   --down            tear down a stack left running and exit
   -h, --help        show this help
 
@@ -62,6 +66,15 @@ down() {
 	# the license is only read when containers are created
 	ENTERPRISE_LICENSE="${ENTERPRISE_LICENSE:-unused}" "${COMPOSE[@]}" down -v --remove-orphans
 	rm -rf "$CERTS_DIR"
+}
+
+contains() {
+	local needle=$1 item
+	shift
+	for item in "$@"; do
+		[[ "$item" == "$needle" ]] && return 0
+	done
+	return 1
 }
 
 TEST_ARGS=()
@@ -93,6 +106,14 @@ while [[ $# -gt 0 ]]; do
 			RELOAD=true
 			shift
 			;;
+		--rebuild)
+			if ! contains "${2:-}" rocketchat "${SERVICES[@]}"; then
+				echo "--rebuild takes one of rocketchat ${SERVICES[*]}" >&2
+				exit 1
+			fi
+			REBUILD+=("$2")
+			shift 2
+			;;
 		--down)
 			down
 			exit 0
@@ -114,8 +135,13 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 
-if [[ "$RELOAD" == true && ( "$DEV" == true || "$SKIP_BUILD" == true || -n "$IMAGE_TAG" ) ]]; then
-	echo "--reload works on a running stack and takes no --dev, --skip-build or --image-tag" >&2
+ON_RUNNING_STACK=false
+if [[ "$RELOAD" == true || ${#REBUILD[@]} -gt 0 ]]; then
+	ON_RUNNING_STACK=true
+fi
+
+if [[ "$ON_RUNNING_STACK" == true && ( "$DEV" == true || "$SKIP_BUILD" == true || -n "$IMAGE_TAG" ) ]]; then
+	echo "--reload and --rebuild work on a running stack and take no --dev, --skip-build or --image-tag" >&2
 	exit 1
 fi
 
@@ -238,18 +264,47 @@ stack_mounts_dist() {
 	[[ -n "$container" ]] && docker inspect --format '{{range .Mounts}}{{println .Destination}}{{end}}' "$container" | grep -qx "$DIST_MOUNT"
 }
 
-if [[ "$RELOAD" == true ]]; then
-	if ! stack_mounts_dist; then
-		echo "No stack started with --dev is running; start one with: $0 --dev" >&2
+wait_for_service() {
+	case "$1" in
+		rocketchat) wait_for rocketchat "http://localhost:$XMPP_STACK_RC_PORT/api/info" ;;
+		ddp-streamer) wait_for ddp-streamer "http://localhost:$XMPP_STACK_DDP_PORT/health" ;;
+		xmpp-server-service) wait_for xmpp-server-service "http://localhost:$XMPP_STACK_SERVICE_PORT/health" ;;
+	esac
+}
+
+if [[ "$ON_RUNNING_STACK" == true ]]; then
+	if [[ -z "$("${COMPOSE[@]}" ps --status running --quiet rocketchat)" ]]; then
+		echo "No stack is running; start one with: $0 --dev" >&2
 		exit 1
 	fi
-	DEV=true
+	if stack_mounts_dist; then
+		DEV=true
+		COMPOSE+=(-f "$DEV_COMPOSE_FILE")
+	elif [[ "$RELOAD" == true ]]; then
+		echo "The running stack was not started with --dev; start one with: $0 --dev" >&2
+		exit 1
+	fi
 	KEEP_RUNNING=true
 	trap finish EXIT
-	compile_package
-	log "Restarting xmpp-server-service"
-	"${COMPOSE[@]}" restart xmpp-server-service
-	wait_for xmpp-server-service "http://localhost:$XMPP_STACK_SERVICE_PORT/health"
+
+	replaced=(${REBUILD[@]+"${REBUILD[@]}"})
+	if [[ ${#REBUILD[@]} -gt 0 ]]; then
+		build_images "${REBUILD[@]}"
+		log "Recreating ${REBUILD[*]}"
+		"${COMPOSE[@]}" up -d --no-build --no-deps --force-recreate "${REBUILD[@]}"
+	fi
+	if [[ "$RELOAD" == true ]]; then
+		compile_package
+	fi
+	# A --dev stack runs the package's dist, which the image build also rewrites
+	if [[ "$DEV" == true ]] && ! contains xmpp-server-service ${REBUILD[@]+"${REBUILD[@]}"}; then
+		log "Restarting xmpp-server-service"
+		"${COMPOSE[@]}" restart xmpp-server-service
+		replaced+=(xmpp-server-service)
+	fi
+	for service in "${replaced[@]}"; do
+		wait_for_service "$service"
+	done
 else
 	log "Removing any previous stack"
 	down

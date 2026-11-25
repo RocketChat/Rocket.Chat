@@ -317,6 +317,7 @@ yarn workspace @rocket.chat/xmpp-server test:e2e:stack
 | `--keep-running` | Leave the stack running after the suite |
 | `--dev` | Run `xmpp-server-service` on this package's local `dist` and leave the stack running |
 | `--reload` | On a stack started with `--dev`: compile the package, restart `xmpp-server-service` and run the suite |
+| `--rebuild <service>` | On a running stack: build one image (`rocketchat` or one of the services above) from the working tree, recreate its container and run the suite; repeatable |
 | `--down` | Tear down a stack left running |
 | `-- <args>` | Pass `node --test` arguments instead of the whole suite, e.g. `-- --test-name-pattern='…' tests/end-to-end/remote-muc.spec.ts` |
 
@@ -335,9 +336,11 @@ yarn workspace @rocket.chat/xmpp-server test:e2e:stack --reload -- tests/end-to-
 
 `--dev` combines with a fresh build, `--skip-build` or `--image-tag`. Only the package itself
 is mounted; its dependencies, including other workspace packages such as `@rocket.chat/models`,
-come from the image, so a change to them, a new dependency, or a change on the Rocket.Chat side
-(the hooks in `apps/meteor/ee/server/hooks/xmpp/`, the settings) needs new images. The
-database keeps its state across reloads; `--down` and a new `--dev` start over.
+come from the image. A change to them or a new dependency needs
+`--rebuild xmpp-server-service`; a change on the Rocket.Chat side (the hooks in
+`apps/meteor/ee/server/hooks/xmpp/`, the settings) needs `--rebuild rocketchat`. Either rebuilds
+that one image and leaves the rest of the stack running. The database keeps its state across
+reloads and rebuilds; `--down` and a new `--dev` start over.
 
 | | Rocket.Chat | Openfire |
 | --- | --- | --- |
