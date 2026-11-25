@@ -5,6 +5,8 @@ set -euo pipefail
 PACKAGE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 REPO_ROOT="$(cd "$PACKAGE_ROOT/../../.." && pwd)"
 COMPOSE=(docker compose -f "$PACKAGE_ROOT/docker-compose.test.yml")
+DEV_COMPOSE_FILE="$PACKAGE_ROOT/docker-compose.dev.yml"
+DIST_MOUNT=/app/ee/packages/xmpp-server/dist
 CERTS_DIR="$PACKAGE_ROOT/docker-compose/certs/generated"
 SERVICES=(account-service authorization-service presence-service ddp-streamer xmpp-server-service)
 MAX_WAIT_SECONDS=300
@@ -19,6 +21,8 @@ IMAGE_TAG=""
 SKIP_BUILD=false
 RUN_TESTS=true
 KEEP_RUNNING=false
+DEV=false
+RELOAD=false
 
 usage() {
 	cat <<EOF
@@ -34,6 +38,10 @@ the end-to-end suite, and tears everything down:
   --skip-build      reuse the images a previous run built
   --no-test         start the stack and leave it running without running the suite
   --keep-running    leave the stack running after the suite
+  --dev             run xmpp-server-service on this package's local dist and leave the stack
+                    running, so --reload can pick up changes to the package
+  --reload          on a stack started with --dev: compile the package, restart
+                    xmpp-server-service and run the suite, leaving the stack running
   --down            tear down a stack left running and exit
   -h, --help        show this help
 
@@ -76,6 +84,15 @@ while [[ $# -gt 0 ]]; do
 			KEEP_RUNNING=true
 			shift
 			;;
+		--dev)
+			DEV=true
+			KEEP_RUNNING=true
+			shift
+			;;
+		--reload)
+			RELOAD=true
+			shift
+			;;
 		--down)
 			down
 			exit 0
@@ -96,6 +113,11 @@ while [[ $# -gt 0 ]]; do
 			;;
 	esac
 done
+
+if [[ "$RELOAD" == true && ( "$DEV" == true || "$SKIP_BUILD" == true || -n "$IMAGE_TAG" ) ]]; then
+	echo "--reload works on a running stack and takes no --dev, --skip-build or --image-tag" >&2
+	exit 1
+fi
 
 if [[ -z "${ENTERPRISE_LICENSE:-}" ]] && ! grep -qs '^ENTERPRISE_LICENSE=.' "$PACKAGE_ROOT/.env"; then
 	echo "ENTERPRISE_LICENSE is not set; export it or add it to $PACKAGE_ROOT/.env (see .env.example)" >&2
@@ -195,6 +217,9 @@ finish() {
 		log "  xmpp-server-service  http://localhost:$XMPP_STACK_SERVICE_PORT/stats"
 		log "  Openfire             xmpp://localhost:$XMPP_STACK_OPENFIRE_C2S_PORT, domain openfire.test; admin console http://localhost:$XMPP_STACK_OPENFIRE_ADMIN_PORT (admin / admin)"
 		log "  CA certificate       $CERTS_DIR/ca.pem"
+		if [[ "$DEV" == true ]]; then
+			log "Pick up changes to the package with: $0 --reload"
+		fi
 		log "Tear down with: $0 --down"
 	else
 		down
@@ -202,25 +227,55 @@ finish() {
 	exit "$status"
 }
 
-log "Removing any previous stack"
-down
+compile_package() {
+	log "Compiling @rocket.chat/xmpp-server"
+	(cd "$PACKAGE_ROOT" && yarn build)
+}
 
-if [[ -n "$IMAGE_TAG" ]]; then
-	export XMPP_STACK_REGISTRY=ghcr.io/rocketchat/rocket.chat XMPP_STACK_TAG="$IMAGE_TAG"
-	log "Pulling images tagged $IMAGE_TAG"
-	"${COMPOSE[@]}" pull rocketchat "${SERVICES[@]}"
-elif [[ "$SKIP_BUILD" == false ]]; then
-	build_images rocketchat "${SERVICES[@]}"
+stack_mounts_dist() {
+	local container
+	container="$("${COMPOSE[@]}" ps --status running --quiet xmpp-server-service)"
+	[[ -n "$container" ]] && docker inspect --format '{{range .Mounts}}{{println .Destination}}{{end}}' "$container" | grep -qx "$DIST_MOUNT"
+}
+
+if [[ "$RELOAD" == true ]]; then
+	if ! stack_mounts_dist; then
+		echo "No stack started with --dev is running; start one with: $0 --dev" >&2
+		exit 1
+	fi
+	DEV=true
+	KEEP_RUNNING=true
+	trap finish EXIT
+	compile_package
+	log "Restarting xmpp-server-service"
+	"${COMPOSE[@]}" restart xmpp-server-service
+	wait_for xmpp-server-service "http://localhost:$XMPP_STACK_SERVICE_PORT/health"
+else
+	log "Removing any previous stack"
+	down
+
+	if [[ -n "$IMAGE_TAG" ]]; then
+		export XMPP_STACK_REGISTRY=ghcr.io/rocketchat/rocket.chat XMPP_STACK_TAG="$IMAGE_TAG"
+		log "Pulling images tagged $IMAGE_TAG"
+		"${COMPOSE[@]}" pull rocketchat "${SERVICES[@]}"
+	elif [[ "$SKIP_BUILD" == false ]]; then
+		build_images rocketchat "${SERVICES[@]}"
+	fi
+
+	if [[ "$DEV" == true ]]; then
+		COMPOSE+=(-f "$DEV_COMPOSE_FILE")
+		compile_package
+	fi
+
+	trap finish EXIT
+	log "Starting the stack"
+	"${COMPOSE[@]}" up -d --no-build
+
+	wait_for rocketchat "http://localhost:$XMPP_STACK_RC_PORT/api/info"
+	wait_for ddp-streamer "http://localhost:$XMPP_STACK_DDP_PORT/health"
+	wait_for xmpp-server-service "http://localhost:$XMPP_STACK_SERVICE_PORT/health"
+	wait_for openfire "http://localhost:$XMPP_STACK_OPENFIRE_ADMIN_PORT/login.jsp"
 fi
-
-trap finish EXIT
-log "Starting the stack"
-"${COMPOSE[@]}" up -d --no-build
-
-wait_for rocketchat "http://localhost:$XMPP_STACK_RC_PORT/api/info"
-wait_for ddp-streamer "http://localhost:$XMPP_STACK_DDP_PORT/health"
-wait_for xmpp-server-service "http://localhost:$XMPP_STACK_SERVICE_PORT/health"
-wait_for openfire "http://localhost:$XMPP_STACK_OPENFIRE_ADMIN_PORT/login.jsp"
 
 if [[ "$RUN_TESTS" == true ]]; then
 	log "Running the end-to-end suite"
