@@ -129,31 +129,40 @@ add_musl_platform_packages() {
 	done < <(find "$node_modules" -type d \( -path '*/@img/sharp-*' -o -path '*/@napi-rs/pinyin-*' -o -path '*/@esbuild/*' \) -prune)
 }
 
+# Builds the images of the given compose services: rocketchat and any of SERVICES
 build_images() {
-	local build_dir turbo_version filters=(--filter=@rocket.chat/meteor^...)
+	local targets=("$@") build_dir turbo_version target filters=() services=() with_meteor=false
 	build_dir="$(mktemp -d "${TMPDIR:-/tmp}/rc-xmpp-stack-XXXXXX")"
 	export XMPP_STACK_BUILD_DIR="$build_dir" XMPP_STACK_REPO_ROOT="$REPO_ROOT"
 
-	for service in "${SERVICES[@]}"; do
-		filters+=("--filter=@rocket.chat/$service...")
+	for target in "${targets[@]}"; do
+		if [[ "$target" == rocketchat ]]; then
+			with_meteor=true
+			filters+=(--filter=@rocket.chat/meteor^...)
+		else
+			services+=("$target")
+			filters+=("--filter=@rocket.chat/$target...")
+		fi
 	done
 	log "Building workspace packages"
 	(cd "$REPO_ROOT" && yarn turbo run build "${filters[@]}")
 
-	log "Building the Meteor bundle"
-	(cd "$REPO_ROOT/apps/meteor" && METEOR_DISABLE_OPTIMISTIC_CACHING=1 meteor build --server-only --directory "$build_dir/rocketchat")
-	add_musl_platform_packages "$build_dir/rocketchat/bundle/programs/server/npm/node_modules"
+	if [[ "$with_meteor" == true ]]; then
+		log "Building the Meteor bundle"
+		(cd "$REPO_ROOT/apps/meteor" && METEOR_DISABLE_OPTIMISTIC_CACHING=1 meteor build --server-only --directory "$build_dir/rocketchat")
+		add_musl_platform_packages "$build_dir/rocketchat/bundle/programs/server/npm/node_modules"
+	fi
 
 	# Each service image builds from the pruned workspace closure, as CI does in .github/actions/build-docker
 	turbo_version="$(node -p "require('$REPO_ROOT/package.json').devDependencies.turbo")"
-	for service in "${SERVICES[@]}"; do
+	for service in ${services[@]+"${services[@]}"}; do
 		log "Staging $service"
 		(cd "$REPO_ROOT" && npx -y "turbo@$turbo_version" prune "@rocket.chat/$service" --skip-infer --use-gitignore=false --out-dir "$build_dir/$service" >/dev/null)
 		find "$build_dir/$service" \( -name node_modules -o -name .turbo \) -type d -prune -exec rm -rf {} +
 	done
 
 	log "Building images"
-	"${COMPOSE[@]}" build
+	"${COMPOSE[@]}" build "${targets[@]}"
 	rm -rf "$build_dir"
 }
 
@@ -201,7 +210,7 @@ if [[ -n "$IMAGE_TAG" ]]; then
 	log "Pulling images tagged $IMAGE_TAG"
 	"${COMPOSE[@]}" pull rocketchat "${SERVICES[@]}"
 elif [[ "$SKIP_BUILD" == false ]]; then
-	build_images
+	build_images rocketchat "${SERVICES[@]}"
 fi
 
 trap finish EXIT
