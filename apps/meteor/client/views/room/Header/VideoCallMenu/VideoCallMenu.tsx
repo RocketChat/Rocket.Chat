@@ -1,24 +1,22 @@
+import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { GenericMenu, HeaderToolbarAction } from '@rocket.chat/ui-client';
 import type { ComponentProps } from 'react';
 
-import type { VideoCallMenuSections } from './buildVideoCallMenuSections';
-
 type GenericMenuProps = ComponentProps<typeof GenericMenu>;
 
-export type VideoCallMenuProps = Pick<GenericMenuProps, 'title' | 'disabled' | 'className'> & {
-	sections: VideoCallMenuSections;
+export type VideoCallMenuProps = Pick<GenericMenuProps, 'title' | 'className'> & {
+	items: GenericMenuItemProps[];
 	icon?: GenericMenuProps['icon'];
 };
 
-/** The room header's video call button; it stays disabled while there is nothing in its menu. */
-const VideoCallMenu = ({ sections, title, disabled, className, icon = 'video' }: VideoCallMenuProps) => (
+/** The room header's video call button, opening a menu of what the user can do with the room's calls. */
+const VideoCallMenu = ({ items, title, className, icon = 'video' }: VideoCallMenuProps) => (
 	<GenericMenu
 		button={<HeaderToolbarAction icon={icon} />}
 		title={title}
 		icon={icon}
-		disabled={disabled || sections.length === 0}
 		className={className}
-		sections={sections}
+		items={items}
 		placement='bottom-start'
 	/>
 );

@@ -9,7 +9,6 @@ import { useAbacAttributesRoomAction } from './hooks/roomActions/useAbacAttribut
 import { useAppsRoomStarActions } from './hooks/roomActions/useAppsRoomStarActions';
 import { useAutotranslateRoomAction } from './hooks/roomActions/useAutotranslateRoomAction';
 import { useBannedUsersRoomAction } from './hooks/roomActions/useBannedUsersRoomAction';
-import { useCallsRoomAction } from './hooks/roomActions/useCallsRoomAction';
 import { useChannelSettingsRoomAction } from './hooks/roomActions/useChannelSettingsRoomAction';
 import { useCleanHistoryRoomAction } from './hooks/roomActions/useCleanHistoryRoomAction';
 import { useDiscussionsRoomAction } from './hooks/roomActions/useDiscussionsRoomAction';
@@ -44,7 +43,6 @@ export const roomActionHooks = [
 	useUserInfoRoomAction,
 	useThreadRoomAction,
 	useAutotranslateRoomAction,
-	useCallsRoomAction,
 	useCannedResponsesRoomAction,
 	useCleanHistoryRoomAction,
 	useContactProfileRoomAction,

@@ -1,4 +1,3 @@
-import { isRoomFederated } from '@rocket.chat/core-typings';
 import { useStableCallback, useStableArray } from '@rocket.chat/fuselage-hooks';
 import { usePermission, useSetting, useUser } from '@rocket.chat/ui-contexts';
 import type { RoomToolboxActionConfig } from '@rocket.chat/ui-contexts';
@@ -13,19 +12,21 @@ import {
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useRoom, useUserIsSubscribed } from '../../views/room/contexts/RoomContext';
+import VideoCallMenu from '../../views/room/Header/VideoCallMenu/VideoCallMenu';
+import { buildVideoCallMenuItems } from '../../views/room/Header/VideoCallMenu/buildVideoCallMenuItems';
+import { useRoom } from '../../views/room/contexts/RoomContext';
+import { CALLS_TOOLBOX_TAB_ID } from '../../views/room/contextualBar/VideoConference/Calls/callsToolboxTab';
+import { useCallsTabs } from '../../views/room/contextualBar/VideoConference/Calls/useCallsTabs';
+import { useVideoCallStartRefusal } from '../../views/room/contextualBar/VideoConference/hooks/useVideoCallStartRefusal';
 import { useVideoConfWarning } from '../../views/room/contextualBar/VideoConference/hooks/useVideoConfWarning';
 
 export const useVideoCallRoomAction = () => {
 	const { t } = useTranslation();
 	const room = useRoom();
 	const user = useUser();
-	const subscribed = useUserIsSubscribed();
-	const federated = isRoomFederated(room);
 
 	const ownUser = room.uids?.length === 1 || false;
 
-	const permittedToPostReadonly = usePermission('post-readonly', room._id);
 	const permittedToCallManagement = usePermission('call-management', room._id);
 
 	const dispatchWarning = useVideoConfWarning();
@@ -54,16 +55,9 @@ export const useVideoCallRoomAction = () => {
 	);
 
 	const visible = groups.length > 0;
+	const tabs = useCallsTabs(visible);
 	const allowed = visible && permittedToCallManagement && (!user?.username || !room.muted?.includes(user.username)) && !ownUser;
-	const unavailable = federated || (!!room.ro && !permittedToPostReadonly) || room.archived;
-	// A room open only as a preview can't start a call: the call is the members', so the user is told to join first
-	// rather than shown a call that fails. An omnichannel room is served by agents who need not have joined it.
-	const mustJoin = !subscribed && room.t !== 'l';
-	const disabled = unavailable || mustJoin;
-
-	const tooltip =
-		(unavailable ? t('core.Video_Call_unavailable_for_this_type_of_room') : undefined) ??
-		(mustJoin ? t('Join_the_room_to_start_a_call') : undefined);
+	const startRefusal = useVideoCallStartRefusal();
 
 	const handleOpenVideoConf = useStableCallback(async () => {
 		if (isCalling || isRinging) {
@@ -88,23 +82,46 @@ export const useVideoCallRoomAction = () => {
 		}
 	});
 
-	return useMemo((): RoomToolboxActionConfig | undefined => {
-		if (!allowed) {
-			return undefined;
-		}
+	const start = useStableCallback(() => {
+		void handleOpenVideoConf();
+	});
 
-		return {
+	return useMemo((): RoomToolboxActionConfig | undefined => {
+		const item = {
 			id: 'start-video-call',
 			title: 'Video_call',
 			icon: 'video',
 			featured: true,
-			action: () => {
-				void handleOpenVideoConf();
-			},
 			order: 1,
 			groups,
-			disabled,
-			tooltip,
+			disabled: !!startRefusal,
+			tooltip: startRefusal,
+		} as const;
+
+		if (!tabs.length) {
+			return allowed ? { ...item, action: start } : undefined;
+		}
+
+		// Members who may not start still reach the room's calls through the menu.
+		return {
+			...item,
+			...(allowed && { action: start }),
+			renderToolboxItem: ({ id, title, icon, className, toolbox }) => (
+				<VideoCallMenu
+					key={id}
+					title={t(title)}
+					icon={icon}
+					className={className}
+					items={buildVideoCallMenuItems({
+						canStart: allowed,
+						startRefusal,
+						tabs,
+						onStart: start,
+						onOpenTab: (tab) => toolbox.openTab(CALLS_TOOLBOX_TAB_ID, tab),
+						t,
+					})}
+				/>
+			),
 		};
-	}, [allowed, groups, disabled, handleOpenVideoConf, tooltip]);
+	}, [tabs, allowed, groups, startRefusal, start, t]);
 };

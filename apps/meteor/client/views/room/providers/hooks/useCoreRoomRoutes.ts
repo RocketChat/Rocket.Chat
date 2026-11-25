@@ -1,7 +1,11 @@
 import type { RoomToolboxActionConfig } from '@rocket.chat/ui-contexts';
+import { lazy } from 'react';
 
 import { MemberListRouter } from '../..';
 import MediaCallHistoryContextualbarRoom from '../../../mediaCallHistory/MediaCallHistoryContextualbarRoom';
+import { CALLS_TOOLBOX_TAB_ID } from '../../contextualBar/VideoConference/Calls/callsToolboxTab';
+
+const CallsContextualbarWithData = lazy(() => import('../../contextualBar/VideoConference/Calls/CallsContextualbarWithData'));
 
 const mediaCallHistoryRoute: RoomToolboxActionConfig = {
 	id: 'media-call-history',
@@ -20,7 +24,16 @@ const userInfoRoute: RoomToolboxActionConfig = {
 	groups: ['channel', 'group', 'team'],
 };
 
-const coreRoomRoutes = [mediaCallHistoryRoute, userInfoRoute];
+// Opened from the entries of the video call button's menu.
+const callsRoute: RoomToolboxActionConfig = {
+	id: CALLS_TOOLBOX_TAB_ID,
+	title: 'Calls',
+	tabComponent: CallsContextualbarWithData,
+	icon: 'phone',
+	groups: ['channel', 'group', 'team', 'direct', 'direct_multiple'],
+};
+
+const coreRoomRoutes = [mediaCallHistoryRoute, userInfoRoute, callsRoute];
 
 // This isn't really a proper hook, but it could be extended in the future
 // So we're maitaning the same pattern as `useCoreRoomActions`

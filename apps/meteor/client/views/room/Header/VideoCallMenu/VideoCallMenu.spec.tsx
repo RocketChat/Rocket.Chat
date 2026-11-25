@@ -1,49 +1,40 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { HeaderToolbar, HeaderToolbarAction } from '@rocket.chat/ui-client';
 import { composeStories } from '@storybook/react';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { TFunction } from 'i18next';
 import { axe } from 'jest-axe';
 
-import type { ConferenceLink } from './ConferenceLink';
 import VideoCallMenu from './VideoCallMenu';
 import * as stories from './VideoCallMenu.stories';
-import { buildVideoCallMenuSections } from './buildVideoCallMenuSections';
+import type { BuildVideoCallMenuItemsInput } from './buildVideoCallMenuItems';
+import { buildVideoCallMenuItems } from './buildVideoCallMenuItems';
+
+const menuItemsNamed = (names: readonly string[]) => names.map((name) => screen.getByRole('menuitem', { name }));
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story] as const);
 
-const weekly: ConferenceLink = { _id: 'weekly-id', title: 'Weekly sync', url: 'weekly-sync', ongoing: false };
-const standup: ConferenceLink = { _id: 'standup-id', title: 'Daily standup', url: 'daily-standup', ongoing: true };
+const t = ((key: string) => key) as unknown as TFunction;
 
-const t = ((key: string, options?: { title?: string }) =>
-	key === 'Conference_link_ongoing' ? `${options?.title}, ongoing` : key) as unknown as TFunction;
+const showMenu = (input: Partial<Omit<BuildVideoCallMenuItemsInput, 'onStart' | 'onOpenTab' | 't'>> = {}) => {
+	const handlers = { onStart: jest.fn(), onOpenTab: jest.fn() };
 
-const buildHandlers = () => ({
-	onStart: jest.fn(),
-	onCreate: jest.fn(),
-	onOpen: jest.fn(),
-	onCopy: jest.fn(),
-	onRename: jest.fn(),
-	onDelete: jest.fn(),
-});
-
-const showMenu = ({ startDisabled = false, disabled = false, links = [weekly, standup] } = {}) => {
-	const handlers = buildHandlers();
 	render(
 		<VideoCallMenu
 			title='Video_call'
-			disabled={disabled}
 			className='video-call-menu'
-			sections={buildVideoCallMenuSections({ links, canStart: true, canManage: true, startDisabled, handlers, t })}
+			items={buildVideoCallMenuItems({ canStart: true, tabs: ['links', 'history'], ...input, ...handlers, t })}
 		/>,
 		{ wrapper: mockAppRoot().build() },
 	);
+
 	return handlers;
 };
 
 const openMenu = async () => {
 	await userEvent.click(screen.getByRole('button', { name: 'Video_call' }));
+	return screen.findByRole('menu');
 };
 
 describe('VideoCallMenu', () => {
@@ -61,7 +52,7 @@ describe('VideoCallMenu', () => {
 	it('renders a header toolbar button named by the title and no menu until it is opened', () => {
 		showMenu();
 
-		expect(screen.getByRole('button', { name: 'Video_call' })).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Video_call' })).toHaveClass('video-call-menu');
 		expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 	});
 
@@ -72,14 +63,7 @@ describe('VideoCallMenu', () => {
 				<HeaderToolbarAction icon='video' title='Sibling' />
 				<VideoCallMenu
 					title='Video_call'
-					sections={buildVideoCallMenuSections({
-						links: [],
-						canStart: true,
-						canManage: true,
-						startDisabled: false,
-						handlers: buildHandlers(),
-						t,
-					})}
+					items={buildVideoCallMenuItems({ canStart: true, tabs: [], onStart: jest.fn(), onOpenTab: jest.fn(), t })}
 				/>
 			</HeaderToolbar>,
 			{ wrapper: mockAppRoot().build() },
@@ -90,85 +74,62 @@ describe('VideoCallMenu', () => {
 		expect(menu.className).toBe(sibling.className);
 	});
 
-	it('opens the menu with both sections', async () => {
+	it('offers starting a call, then the links, then the history', async () => {
 		showMenu();
 		await openMenu();
 
-		const items = await screen.findAllByRole('menuitem');
-		expect(items.map((item) => item.getAttribute('data-key'))).toEqual([
-			'start-conference',
-			'create-link',
-			'link-weekly-id',
-			'link-standup-id',
-		]);
-		expect(screen.getByRole('separator')).toBeInTheDocument();
-		const links = screen.getByRole('group', { name: 'Conference_links' });
-		expect(within(links).getByRole('menuitem', { name: 'Weekly sync' })).toBeInTheDocument();
-		// The marker is drawn beside the title, so the row's name says it too.
-		expect(within(within(links).getByRole('menuitem', { name: 'Daily standup, ongoing' })).getByText('Ongoing')).toBeInTheDocument();
+		expect(screen.getAllByRole('menuitem')).toEqual(menuItemsNamed(['Start_new', 'Conference_links', 'History']));
 	});
 
 	it.each([
-		['Join call', standup, 'Join_call', 'onOpen'],
-		['Open', weekly, 'Open', 'onOpen'],
-		['Copy link', weekly, 'Copy_link', 'onCopy'],
-		['Rename', weekly, 'Rename', 'onRename'],
-		['Delete', standup, 'Delete', 'onDelete'],
-	] as const)('calls the handler of each sub menu action with its link (%s)', async (_name, link, label, handler) => {
+		['Conference_links', 'links'],
+		['History', 'history'],
+	] as const)('opens the tab of the calls panel that %s names', async (name, tab) => {
 		const handlers = showMenu();
 		await openMenu();
 
-		await userEvent.click(screen.getByRole('menuitem', { name: link.ongoing ? `${link.title}, ongoing` : link.title }));
-		await userEvent.click(await screen.findByRole('menuitem', { name: label }));
+		await userEvent.click(screen.getByRole('menuitem', { name }));
 
-		expect(handlers[handler]).toHaveBeenCalledTimes(1);
-		expect(handlers[handler]).toHaveBeenCalledWith(link);
+		expect(handlers.onOpenTab).toHaveBeenCalledTimes(1);
+		expect(handlers.onOpenTab).toHaveBeenCalledWith(tab);
+		expect(handlers.onStart).not.toHaveBeenCalled();
 		await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
 	});
 
-	it('calls onStart and onCreate', async () => {
+	it('starts a call from Start new', async () => {
 		const handlers = showMenu();
 		await openMenu();
-		await userEvent.click(screen.getByRole('menuitem', { name: 'Start_conference' }));
+
+		await userEvent.click(screen.getByRole('menuitem', { name: 'Start_new' }));
+
 		expect(handlers.onStart).toHaveBeenCalledTimes(1);
-		await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
-
-		await openMenu();
-		await userEvent.click(screen.getByRole('menuitem', { name: 'Create_link' }));
-		expect(handlers.onCreate).toHaveBeenCalledTimes(1);
+		expect(handlers.onOpenTab).not.toHaveBeenCalled();
 	});
 
-	it('does not open when disabled', async () => {
-		showMenu({ disabled: true });
-
-		const button = screen.getByRole('button', { name: 'Video_call' });
-		expect(button).toBeDisabled();
-		await userEvent.click(button);
-		expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-	});
-
-	it('renders a disabled trigger for empty sections', () => {
-		render(<VideoCallMenu title='Video_call' sections={[]} />, { wrapper: mockAppRoot().build() });
-
-		expect(screen.getByRole('button', { name: 'Video_call' })).toBeDisabled();
-	});
-
-	it('passes className to the trigger', () => {
-		showMenu();
-
-		expect(screen.getByRole('button', { name: 'Video_call' })).toHaveClass('video-call-menu');
-	});
-
-	it('keeps links usable when starting is disabled', async () => {
-		const handlers = showMenu({ startDisabled: true });
+	it('offers only the tabs the room has', async () => {
+		showMenu({ tabs: ['history'] });
 		await openMenu();
 
-		expect(screen.getByRole('menuitem', { name: 'Start_conference' })).toHaveAttribute('aria-disabled', 'true');
-		expect(screen.getByRole('menuitem', { name: 'Create_link' })).toHaveAttribute('aria-disabled', 'true');
-		expect(screen.getByRole('menuitem', { name: 'Weekly sync' })).not.toHaveAttribute('aria-disabled');
+		expect(screen.getAllByRole('menuitem')).toEqual(menuItemsNamed(['Start_new', 'History']));
+	});
 
-		await userEvent.click(screen.getByRole('menuitem', { name: 'Weekly sync' }));
-		await userEvent.click(await screen.findByRole('menuitem', { name: 'Copy_link' }));
-		expect(handlers.onCopy).toHaveBeenCalledWith(weekly);
+	it('offers no start to someone who may not start', async () => {
+		showMenu({ canStart: false });
+		await openMenu();
+
+		expect(screen.queryByRole('menuitem', { name: 'Start_new' })).not.toBeInTheDocument();
+		expect(screen.getAllByRole('menuitem')).toHaveLength(2);
+	});
+
+	it('says why starting is refused, and keeps the tabs usable', async () => {
+		const handlers = showMenu({ startRefusal: 'Join_the_room_to_start_a_call' });
+		await openMenu();
+
+		expect(screen.getByRole('menuitem', { name: 'Start_new' })).toHaveAttribute('aria-disabled', 'true');
+		expect(screen.getByTitle('Join_the_room_to_start_a_call')).toBeInTheDocument();
+		expect(screen.getByRole('menuitem', { name: 'History' })).not.toHaveAttribute('aria-disabled');
+
+		await userEvent.click(screen.getByRole('menuitem', { name: 'History' }));
+		expect(handlers.onOpenTab).toHaveBeenCalledWith('history');
 	});
 });
