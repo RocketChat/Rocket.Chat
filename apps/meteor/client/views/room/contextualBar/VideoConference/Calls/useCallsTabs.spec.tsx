@@ -74,6 +74,16 @@ it('offers no history in a federated room', async () => {
 	await waitFor(() => expect(result.current).toEqual(['links']));
 });
 
+it('offers nothing, and asks the provider nothing, in an omnichannel room', async () => {
+	fakeRoom = createFakeRoom({ t: 'l' });
+
+	const { result, getCapabilities } = renderTabs();
+	await settle();
+
+	expect(result.current).toEqual([]);
+	expect(getCapabilities).not.toHaveBeenCalled();
+});
+
 it('offers nothing, and asks the provider nothing, unless enabled', async () => {
 	const { result, getCapabilities } = renderTabs({ enabled: false });
 	await settle();

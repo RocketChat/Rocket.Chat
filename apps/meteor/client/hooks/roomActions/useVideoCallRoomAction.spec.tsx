@@ -315,6 +315,22 @@ describe('with the native provider', () => {
 		expectMenuItem(result.current);
 	});
 
+	// An omnichannel room has neither links nor a history to show, so the agent keeps the one-click start.
+	it("returns today's action in an omnichannel room", async () => {
+		fakeRoom = createFakeRoom({ t: 'l' });
+
+		const { result, getCapabilities } = renderAction(true, { capabilities: NATIVE, licensed: true });
+		await settle();
+
+		expectTodaysAction(result.current);
+		expect(getCapabilities).not.toHaveBeenCalled();
+
+		const { result: withoutPermission } = renderAction(true, { capabilities: NATIVE, callManagement: false });
+		await settle();
+
+		expect(withoutPermission.current).toBeUndefined();
+	});
+
 	it('returns nothing when no call group is enabled', async () => {
 		const { result } = renderAction(true, { capabilities: NATIVE, callGroupsEnabled: false });
 		await settle();
