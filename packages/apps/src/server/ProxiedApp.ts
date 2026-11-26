@@ -12,7 +12,6 @@ import { InvalidInstallationError } from './errors/InvalidInstallationError';
 import { AppConsole } from './logging';
 import { AppLicenseValidationResult } from './marketplace/license';
 import type { AppsEngineRuntime } from './runtime/AppsEngineRuntime';
-import { JSONRPC_METHOD_NOT_FOUND } from './runtime/base/BaseRuntimeSubprocessController';
 import type { IRuntimeController } from './runtime/IRuntimeController';
 import type { AppInstallationSource, IAppStorageItem } from './storage';
 
@@ -72,7 +71,7 @@ export class ProxiedApp {
 				throw new AppsEngineException(e.message);
 			}
 
-			if (e.code === JSONRPC_METHOD_NOT_FOUND) {
+			if (e.code === ErrorCode.METHOD_NOT_FOUND) {
 				throw e;
 			}
 
