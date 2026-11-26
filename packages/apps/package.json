@@ -23,13 +23,15 @@
 		"lint": "yarn run -T oxlint",
 		"test:node": "NODE_ENV=test TSX_TSCONFIG_PATH=tests/tsconfig.json node --require tsx --test-reporter spec --test-concurrency=1 --test-timeout=60000 --test \"tests/**/*.test.ts\"",
 		"test:base-runtime": "NODE_ENV=test TSX_TSCONFIG_PATH=base-runtime/tsconfig.json node --require tsx --test-reporter spec --test-concurrency=1 --test \"base-runtime/**/*.test.ts\"",
-		"testunit": "run-s test:node test:base-runtime",
+		"test:protocol": "NODE_ENV=test node --import tsx --test-reporter spec --test \"protocol/tests/**/*.test.ts\"",
+		"testunit": "run-s test:node test:base-runtime test:protocol",
 		"typecheck:protocol": "tsc -p protocol/tsconfig.json --noEmit",
+		"typecheck:protocol-tests": "tsc -p protocol/tsconfig-tests.json",
 		"typecheck:default": "tsc -p tsconfig.json --noEmit",
 		"typecheck:base-runtime": "tsc -p base-runtime/tsconfig.json --noEmit",
 		"typecheck:node-runtime": "tsc -p node-runtime/tsconfig.json --noEmit",
 		"typecheck:types": "tsc -p tsconfig-types-test.json",
-		"typecheck": "run-s typecheck:protocol typecheck:default typecheck:base-runtime typecheck:node-runtime typecheck:types"
+		"typecheck": "run-s typecheck:protocol typecheck:protocol-tests typecheck:default typecheck:base-runtime typecheck:node-runtime typecheck:types"
 	},
 	"dependencies": {
 		"@rocket.chat/apps-engine": "workspace:^",
