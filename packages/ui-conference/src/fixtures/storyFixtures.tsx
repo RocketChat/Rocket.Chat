@@ -368,6 +368,7 @@ export const speakingProvider = ({
 		disconnect: action('disconnect'),
 		spotlight: action('spotlight'),
 		setRole: action('setRole'),
+		refreshRoster: action('refreshRoster'),
 		raiseHand: action('raiseHand'),
 	},
 });

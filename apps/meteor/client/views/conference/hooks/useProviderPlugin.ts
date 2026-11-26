@@ -265,6 +265,7 @@ export const useProviderPlugin = ({
 			spotlight: (participantUuid, active) => postToPlugin('spotlight', { participantUuid, active }),
 			raiseHand: (participantUuid, raised) => postToPlugin('raise-hand', { participantUuid, raised }),
 			setRole: (participantUuid, role) => postToPlugin('set-role', { participantUuid, role }),
+			refreshRoster: () => postToPlugin('refresh-roster'),
 		}),
 		[postToPlugin],
 	);
