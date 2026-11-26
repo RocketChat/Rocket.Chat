@@ -1,7 +1,9 @@
 import { Badge, Icon, IconButton } from '@rocket.chat/fuselage';
-import type { Ref } from 'react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import CallMessagePreviews from '../components/CallMessagePreviews/CallMessagePreviews.js';
+import CallStageNoticesPortal from '../components/CallStageNoticesPortal.js';
 import type { ConferencePanel } from '../context/ConferenceContext.js';
 import type { ConferenceRoom } from '../context/definitions.js';
 import { usePanelShortcuts } from '../hooks/usePanelShortcuts.js';
@@ -10,19 +12,24 @@ export type ConferencePanelTogglesProps = {
 	activePanel: ConferencePanel | undefined;
 	presentCount: number;
 	unread: ConferenceRoom['unread'];
-	/** The chat toggle, for a caller that sends focus to it. */
-	chatButtonRef?: Ref<HTMLButtonElement>;
+	/** How the chat's new messages are previewed over the call; not at all when undefined. */
+	messagePreviews?: 'regular' | 'compact';
 	onToggle: (panel: ConferencePanel) => void;
+	/** Opens the chat at a previewed message. */
+	onOpenMessage: (mid: string) => void;
 };
 
 const ConferencePanelToggles = ({
 	activePanel,
 	presentCount,
 	unread: roomUnread,
-	chatButtonRef,
+	messagePreviews,
 	onToggle,
+	onOpenMessage,
 }: ConferencePanelTogglesProps) => {
 	const { t } = useTranslation();
+	const chatButtonRef = useRef<HTMLButtonElement>(null);
+	const focusChatButton = () => chatButtonRef.current?.focus();
 	const chatVisible = activePanel === 'chat';
 
 	// Here rather than in the window, which is mounted before the call is joined and has no panels to show yet.
@@ -67,6 +74,18 @@ const ConferencePanelToggles = ({
 					) : undefined
 				}
 			/>
+			{messagePreviews && (
+				<CallStageNoticesPortal>
+					<CallMessagePreviews
+						compact={messagePreviews === 'compact'}
+						onOpen={(mid) => {
+							onOpenMessage(mid);
+							focusChatButton();
+						}}
+						onFocusLeave={focusChatButton}
+					/>
+				</CallStageNoticesPortal>
+			)}
 		</>
 	);
 };
