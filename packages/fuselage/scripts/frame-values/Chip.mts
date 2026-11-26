@@ -72,6 +72,8 @@ const generate = () => {
 		constant('chipText', text),
 		// A Text frame takes the color of the chip only where the platform inherits it, so it states the chip's own
 		constant('chipTextLooks', { enabled: { color: enabled.color }, disabled: { color: disabled.color } }),
+		// The default thumb sits in the line as an avatar does
+		constant('chipThumb', { display: 'inline-flex', verticalAlign: 'middle' }),
 	].join('\n');
 };
 
