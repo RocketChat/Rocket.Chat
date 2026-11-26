@@ -468,39 +468,66 @@ export class NotificationsModule {
 					publication._session.socket.send(payload);
 				};
 
-				const subscriptions = await Subscriptions.find<Pick<ISubscription, 'rid'>>(
-					{ 'u._id': userId },
-					{ projection: { rid: 1 } },
-				).toArray();
+				const rids = new Set<string>();
+				let stopped = false;
+				// subscription events received while the snapshot is being read are buffered and replayed after it
+				let pendingEvents: [string, Partial<ISubscription>][] | undefined = [];
 
-				subscriptions.forEach(({ rid }) => {
+				const addRoom = (rid: string): void => {
+					if (stopped || rids.has(rid)) {
+						return;
+					}
+					rids.add(rid);
 					streamer.on(rid, roomEvent);
-				});
+				};
 
-				const userEvent = async (clientAction: string, { rid }: Partial<ISubscription> = {}): Promise<void> => {
-					if (!rid) {
+				const applyUserEvent = async (clientAction: string, { rid }: Partial<ISubscription> = {}): Promise<void> => {
+					if (!rid || stopped) {
 						return;
 					}
 
 					switch (clientAction) {
 						case 'inserted':
-							subscriptions.push({ rid });
-							streamer.on(rid, roomEvent);
+							addRoom(rid);
 
 							// after a subscription is added need to emit the room again
 							roomEvent('inserted', await Rooms.findOneById(rid));
 							break;
 
 						case 'removed':
+							rids.delete(rid);
 							streamer.removeListener(rid, roomEvent);
 							break;
 					}
 				};
+
+				const userEvent = async (clientAction: string, sub: Partial<ISubscription> = {}): Promise<void> => {
+					if (pendingEvents) {
+						pendingEvents.push([clientAction, sub]);
+						return;
+					}
+					await applyUserEvent(clientAction, sub);
+				};
 				streamer.on(userId, userEvent);
 
 				publication.onStop(() => {
+					stopped = true;
 					streamer.removeListener(userId, userEvent);
-					subscriptions.forEach(({ rid }) => streamer.removeListener(rid, roomEvent));
+					rids.forEach((rid) => streamer.removeListener(rid, roomEvent));
+					rids.clear();
+				});
+
+				const subscriptions = await Subscriptions.find<Pick<ISubscription, 'rid'>>(
+					{ 'u._id': userId },
+					{ projection: { rid: 1 } },
+				).toArray();
+
+				subscriptions.forEach(({ rid }) => addRoom(rid));
+
+				const buffered = pendingEvents;
+				pendingEvents = undefined;
+				buffered.forEach(([clientAction, sub]) => {
+					void applyUserEvent(clientAction, sub);
 				});
 			}
 		});
