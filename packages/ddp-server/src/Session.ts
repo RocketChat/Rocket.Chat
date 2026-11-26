@@ -135,6 +135,9 @@ export class Session extends EventEmitter {
 				}
 				const subscription = this.subscriptions.get(packet.id);
 				if (!subscription) {
+					// The sub may still be queued on the chain; stop it once it has been created.
+					const { id } = packet;
+					this.enqueue(async () => this.subscriptions.get(id)?.stop());
 					return;
 				}
 				subscription.stop();

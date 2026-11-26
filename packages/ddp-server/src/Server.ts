@@ -114,6 +114,9 @@ export class Server {
 
 			end?.();
 		} catch (err: unknown) {
+			if (publication?.stopped) {
+				return;
+			}
 			session.send(encodeNosub(packet.id, handleInternalException(err, 'Subscription error')));
 			// A failed subscription must not outlive its handler.
 			publication?.emit('stop', session, packet);

@@ -1,0 +1,32 @@
+packages/ddp-server/src in RocketChat/Rocket.Chat
+
+What must hold:
+
+1. Each stop callback of a publication runs exactly once, however many explicit stops and disconnects happen.
+   A disconnect stops every remaining publication of the session. Subscription churn leaves no close listeners
+   behind.
+2. An explicit stop removes only that publication from the session and sends exactly one nosub for it. A stop
+   caused by a disconnect sends nothing.
+3. A subscription that the client unsubscribes, or whose connection closes, while its handler is still running
+   never ends up receiving stream events. Ready is never sent after its nosub.
+4. Subscriptions and method calls from one client are handled one at a time in arrival order. A failing
+   subscription sends a nosub with an error and runs its stop callbacks, and a failure never blocks the
+   client's later requests.
+5. Once a subscription stops, it gets no more changes, and other subscribers keep getting theirs.
+6. The host runs a publication's stop callbacks exactly once when the client unsubscribes or disconnects, even
+   when the stop happens before the callback was registered.
+
+What we assume:
+
+7. Stream modules register their cleanup only through the publication's stop callbacks.
+8. Within one WebSocket connection, frames are delivered in the order they are written. Across connections
+   there is no ordering.
+9. The broker delivers each broadcast event (watch.*, presence.*, stream relays) to every ddp-streamer
+   instance at most once. Events can be lost or delayed, and there is no ordering across different event types
+   or across sources.
+10. Every insert, update or removal of a login service configuration produces a change event that carries the
+    full record.
+11. The host runs a publication's stop callbacks exactly once when the client unsubscribes or disconnects,
+    even when the stop happens before the callback was registered.
+12. All subscriptions, listeners, caches and visibility state live only in process memory. A crashed or
+    restarted instance loses them, and its clients must reconnect and subscribe again.

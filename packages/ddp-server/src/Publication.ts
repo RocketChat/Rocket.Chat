@@ -11,6 +11,8 @@ export class Publication extends EventEmitter implements IPublication {
 
 	connection: IPublication['connection'];
 
+	stopped = false;
+
 	constructor(
 		public client: Session,
 		private packet: IPacket,
@@ -22,6 +24,7 @@ export class Publication extends EventEmitter implements IPublication {
 		const onClientClose = () => this.emit('stop', this.client, this.packet);
 		client.once('close', onClientClose);
 		this.once('stop', () => {
+			this.stopped = true;
 			client.removeListener('close', onClientClose);
 			client.subscriptions.delete(packet.id);
 		});
@@ -36,7 +39,7 @@ export class Publication extends EventEmitter implements IPublication {
 	}
 
 	_isDeactivated(): this is IPublication & { _session: null } {
-		return this._session === null;
+		return this.stopped || this._session === null;
 	}
 
 	error(_error: Error): void {
@@ -52,11 +55,18 @@ export class Publication extends EventEmitter implements IPublication {
 	}
 
 	stop(): void {
+		if (this.stopped) {
+			return;
+		}
 		this.client.send(encodeNosub(this.packet.id));
 		this.emit('stop', this.client, this.packet);
 	}
 
 	onStop(fn: (...args: any[]) => void): void {
+		if (this.stopped) {
+			fn(this.client, this.packet);
+			return;
+		}
 		this.once('stop', fn);
 	}
 
