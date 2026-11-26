@@ -4,6 +4,7 @@ import { after, beforeEach, describe, it, mock } from 'node:test';
 import type { IMessage } from '@rocket.chat/apps-engine/definition/messages';
 import type { IRoom } from '@rocket.chat/apps-engine/definition/rooms';
 import type { IUser } from '@rocket.chat/apps-engine/definition/users';
+import { ErrorCode } from '@rocket.chat/apps/protocol/dist/framing/errors';
 import jsonrpc from '@rocket.chat/apps/protocol/dist/framing/jsonrpc';
 
 import { AppObjectRegistry } from '../../../AppObjectRegistry';
@@ -162,7 +163,8 @@ describe('ModifyUpdater', () => {
 				const _stub = mock.method(
 					modifyUpdater,
 					'senderFn' as any,
-					() => Promise.reject(jsonrpc.error('unit-test-error', new jsonrpc.JsonRpcError('unit-test-error', 1000))) as any,
+					() =>
+						Promise.reject(jsonrpc.error('unit-test-error', new jsonrpc.JsonRpcError('unit-test-error', ErrorCode.SERVER_ERROR))) as any,
 				);
 
 				await assert.rejects(() => modifyUpdater.message('message-id', { id: 'user-id' } as IUser), { message: 'unit-test-error' });
@@ -194,7 +196,8 @@ describe('ModifyUpdater', () => {
 				const _stub = mock.method(
 					modifyUpdater,
 					'senderFn' as any,
-					() => Promise.reject(jsonrpc.error('unit-test-error', new jsonrpc.JsonRpcError('unit-test-error', 1000))) as any,
+					() =>
+						Promise.reject(jsonrpc.error('unit-test-error', new jsonrpc.JsonRpcError('unit-test-error', ErrorCode.SERVER_ERROR))) as any,
 				);
 
 				await assert.rejects(() => modifyUpdater.room('room-id', { id: 'user-id' } as IUser), { message: 'unit-test-error' });
@@ -236,7 +239,8 @@ describe('ModifyUpdater', () => {
 				const _stub = mock.method(
 					modifyUpdater,
 					'senderFn' as any,
-					() => Promise.reject(jsonrpc.error('unit-test-error', new jsonrpc.JsonRpcError('unit-test-error', 1000))) as any,
+					() =>
+						Promise.reject(jsonrpc.error('unit-test-error', new jsonrpc.JsonRpcError('unit-test-error', ErrorCode.SERVER_ERROR))) as any,
 				);
 
 				await assert.rejects(() => modifyUpdater.finish(messageUpdater), { message: 'unit-test-error' });
