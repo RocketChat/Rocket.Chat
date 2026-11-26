@@ -118,6 +118,8 @@ export const useConference = (): ConferenceContextValue => useContext(Conference
 
 export const useConferenceCall = (): ConferenceCall => useContext(ConferenceContext).call;
 
+export const useConferenceRoom = (): ConferenceRoom => useContext(ConferenceContext).room;
+
 export const useConferenceActions = (): ConferenceActions => useContext(ConferenceContext).actions;
 
 export const useConferenceSlots = (): ConferenceSlots => useContext(ConferenceContext).slots;
