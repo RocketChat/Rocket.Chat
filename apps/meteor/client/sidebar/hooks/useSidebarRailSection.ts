@@ -1,20 +1,20 @@
+import { useLocalStorage } from '@rocket.chat/fuselage-hooks';
 import { useFeaturePreview } from '@rocket.chat/ui-client';
 import { useLayout } from '@rocket.chat/ui-contexts';
 
-import { useTeamsPanelStore } from '../teamsPanelStore';
+type SidebarRailSection = 'inbox' | 'teams';
 
-export const useTeamsPanel = () => {
+export const useSidebarRailSection = () => {
 	const railEnabled = useFeaturePreview('sidebarRail');
 	const secondarySidebarEnabled = useFeaturePreview('secondarySidebar');
 	const {
 		isEmbedded,
 		sidebar: { shouldToggle },
 	} = useLayout();
-	const open = useTeamsPanelStore((state) => state.open);
-	const show = useTeamsPanelStore((state) => state.show);
-	const close = useTeamsPanelStore((state) => state.close);
+	const [storedSection, setSection] = useLocalStorage<SidebarRailSection>('sidebarRail.section', 'inbox');
 
 	const available = railEnabled && !secondarySidebarEnabled && !isEmbedded && !shouldToggle;
+	const section: SidebarRailSection = available ? storedSection : 'inbox';
 
-	return { available, open: available && open, show, close };
+	return { available, section, setSection };
 };

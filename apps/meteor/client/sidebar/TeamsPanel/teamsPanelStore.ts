@@ -7,26 +7,21 @@ export type TeamUnreadOptions = {
 };
 
 type TeamsPanelState = {
-	open: boolean;
 	teamsOrder: string[];
 	teamsUnreads: Record<string, TeamUnreadOptions>;
 	expandedTeams: string[];
-	show: () => void;
-	close: () => void;
 	moveTeam: (currentKeys: string[], key: string, direction: 'up' | 'down') => void;
 	setTeamUnreads: (key: string, option: keyof TeamUnreadOptions, value: boolean) => void;
 	toggleTeam: (key: string) => void;
+	expandTeam: (key: string) => void;
 };
 
 export const useTeamsPanelStore = create<TeamsPanelState>()(
 	persist(
 		(set) => ({
-			open: false,
 			teamsOrder: [],
 			teamsUnreads: {},
 			expandedTeams: [],
-			show: () => set({ open: true }),
-			close: () => set({ open: false }),
 			moveTeam: (currentKeys, key, direction) => {
 				const index = currentKeys.indexOf(key);
 				const target = direction === 'up' ? index - 1 : index + 1;
@@ -45,11 +40,12 @@ export const useTeamsPanelStore = create<TeamsPanelState>()(
 				set(({ expandedTeams }) => ({
 					expandedTeams: expandedTeams.includes(key) ? expandedTeams.filter((item) => item !== key) : [...expandedTeams, key],
 				})),
+			expandTeam: (key) => set((state) => (state.expandedTeams.includes(key) ? state : { expandedTeams: [...state.expandedTeams, key] })),
 		}),
 		{
 			name: 'sidebarRail.teamsPanel',
 			storage: createJSONStorage(() => localStorage),
-			partialize: ({ open, teamsOrder, teamsUnreads, expandedTeams }) => ({ open, teamsOrder, teamsUnreads, expandedTeams }),
+			partialize: ({ teamsOrder, teamsUnreads, expandedTeams }) => ({ teamsOrder, teamsUnreads, expandedTeams }),
 		},
 	),
 );
