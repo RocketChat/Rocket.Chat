@@ -162,7 +162,7 @@ test.describe('video conference call window', () => {
 	};
 
 	const openCallWindow = (session: { page: Page; poHomeChannel: HomeChannel }): Promise<ConferenceWindow> =>
-		ConferenceWindow.openedBy(session.page, () => session.poHomeChannel.content.btnVideoCall.click());
+		ConferenceWindow.openedBy(session.page, () => session.poHomeChannel.videoCallMenu.startNew());
 
 	/**
 	 * Starts a conference in a channel under a name of this test's own, and lands in it.
@@ -234,8 +234,8 @@ test.describe('video conference call window', () => {
 		});
 
 		await test.step('no call is listed in the room history', async () => {
-			await poHomeChannel.roomToolbar.openCalls();
-			await expect(page.getByRole('dialog', { name: 'Calls', exact: true }).getByText('No history')).toBeVisible();
+			await poHomeChannel.videoCallMenu.openHistory();
+			await expect(poHomeChannel.tabs.calls.textNoHistory).toBeVisible();
 		});
 
 		await test.step('and nobody was offered a call', async () => {
@@ -816,7 +816,7 @@ test.describe('video conference call window disabled', () => {
 
 			await test.step('a ring is announced by the incoming popup, as it always was', async () => {
 				await auxPoHomeChannel.navbar.openChat('user1');
-				await auxPoHomeChannel.content.btnVideoCall.click();
+				await auxPoHomeChannel.videoCallMenu.startNew();
 				await auxPoHomeChannel.content.btnStartVideoCall.click();
 
 				await expect(poHomeChannel.content.getVideoConfPopup('Incoming call from user2')).toBeVisible();

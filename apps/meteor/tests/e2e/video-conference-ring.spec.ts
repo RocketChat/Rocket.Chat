@@ -34,7 +34,7 @@ test.describe('video conference ringing', () => {
 
 		await auxContext.poHomeChannel.navbar.openChat('user1');
 		await test.step('should user1 calls user2', async () => {
-			await poHomeChannel.content.btnVideoCall.click();
+			await poHomeChannel.videoCallMenu.startNew();
 			await poHomeChannel.content.btnStartVideoCall.click();
 
 			await expect(poHomeChannel.content.getVideoConfPopup('Calling user2')).toBeVisible();

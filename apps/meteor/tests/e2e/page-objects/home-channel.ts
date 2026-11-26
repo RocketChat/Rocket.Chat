@@ -12,8 +12,10 @@ import {
 	ChannelsFlexTab,
 	NotificationPreferencesFlexTab,
 	AutoTranslateFlexTab,
+	CallsFlexTab,
 	ExportMessagesFlexTab,
 	OngoingCalls,
+	VideoCallMenu,
 	PruneMessagesFlexTab,
 	SearchMessagesFlexTab,
 	RoomInfoFlexTab,
@@ -45,6 +47,8 @@ export class HomeChannel extends RoutedPage {
 
 	readonly ongoingCalls: OngoingCalls;
 
+	readonly videoCallMenu: VideoCallMenu;
+
 	private _tabs: {
 		members: MembersFlexTab;
 		userInfo: UserInfoFlexTab;
@@ -60,6 +64,7 @@ export class HomeChannel extends RoutedPage {
 		files: FilesFlexTab;
 		abacAttributes: ABACAttributesFlexTab;
 		abacManageAttributes: ABACManageAttributesFlexTab;
+		calls: CallsFlexTab;
 	};
 
 	readonly roomToolbar: RoomToolbar;
@@ -83,6 +88,7 @@ export class HomeChannel extends RoutedPage {
 		this.navbar = new Navbar(page);
 		this.userCard = new UserCard(page);
 		this.ongoingCalls = new OngoingCalls(page);
+		this.videoCallMenu = new VideoCallMenu(page, this.content.btnVideoCall);
 		this._tabs = {
 			members: new MembersFlexTab(page),
 			userInfo: new UserInfoFlexTab(page),
@@ -98,6 +104,7 @@ export class HomeChannel extends RoutedPage {
 			files: new FilesFlexTab(page),
 			abacAttributes: new ABACAttributesFlexTab(page),
 			abacManageAttributes: new ABACManageAttributesFlexTab(page),
+			calls: new CallsFlexTab(page),
 		};
 		this.roomToolbar = new RoomToolbar(page);
 		this.voiceCalls = new VoiceCalls(page);

@@ -97,7 +97,7 @@ test.describe('video conference', () => {
 	test('should create video conference in a direct room', async () => {
 		await poHomeChannel.navbar.openChat('user2');
 
-		await poHomeChannel.content.btnVideoCall.click();
+		await poHomeChannel.videoCallMenu.startNew();
 		await poHomeChannel.content.btnStartVideoCall.click();
 		await expect(poHomeChannel.content.videoConfMessageBlock.last()).toBeVisible();
 	});
@@ -113,7 +113,7 @@ test.describe('video conference', () => {
 	test('should create video conference in targetTeam', async () => {
 		await poHomeChannel.navbar.openChat(targetTeam);
 
-		await poHomeChannel.content.btnVideoCall.click();
+		await poHomeChannel.videoCallMenu.startNew();
 		await poHomeChannel.content.btnStartVideoCall.click();
 		await expect(poHomeChannel.content.videoConfMessageBlock.last()).toBeVisible();
 	});
@@ -129,7 +129,7 @@ test.describe('video conference', () => {
 	test('should create video conference in a direct multiple', async () => {
 		await poHomeChannel.navbar.openChat('rocketchat.internal.admin.test, user2');
 
-		await poHomeChannel.content.btnVideoCall.click();
+		await poHomeChannel.videoCallMenu.startNew();
 		await poHomeChannel.content.btnStartVideoCall.click();
 		await expect(poHomeChannel.content.videoConfMessageBlock.last()).toBeVisible();
 	});
@@ -145,12 +145,14 @@ test.describe('video conference', () => {
 	test('should NOT create video conference in a targetReadOnlyChannel', async () => {
 		await poHomeChannel.navbar.openChat(targetReadOnlyChannel);
 
-		await expect(poHomeChannel.content.btnVideoCall).toBeDisabled();
+		await poHomeChannel.videoCallMenu.open();
+		await expect(poHomeChannel.videoCallMenu.btnStartNew).toHaveAttribute('aria-disabled', 'true');
 	});
 
 	test('should NOT be able to create video conference in targetArchivedChannel', async () => {
 		await poHomeChannel.navbar.openChat(targetArchivedChannel);
 
-		await expect(poHomeChannel.content.btnVideoCall).toBeDisabled();
+		await poHomeChannel.videoCallMenu.open();
+		await expect(poHomeChannel.videoCallMenu.btnStartNew).toHaveAttribute('aria-disabled', 'true');
 	});
 });
