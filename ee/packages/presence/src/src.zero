@@ -1,0 +1,26 @@
+ee/packages/presence/src in RocketChat/Rocket.Chat
+
+What must hold:
+
+1. A user is shown online while at least one of their connections is recorded and online. They are shown
+   offline, and the change is broadcast, once their last connection is removed.
+2. When several connections of the same user open or close at the same time (several tabs, or a reconnect
+   overlapping the old socket's close), the user's stored status matches the connections left in usersSessions
+   after all requests settle. A recompute based on an older read never overwrites a newer one.
+3. A heartbeat refreshes only a connection presence already knows and reports nothing for an unknown one.
+   Status is written and broadcast only when the recompute changes the user's status.
+
+What we assume:
+
+4. Presence calls (newConnection, updateConnection, removeConnection) are sent fire-and-forget over the
+   broker. They have no ordering between calls for the same session, are not retried on failure, and a failure
+   is only logged.
+5. Updates to a single MongoDB document are atomic. There are no multi-document transactions: usersSessions
+   and users are written separately, and a crash between the two writes leaves the user's status out of step
+   with their connections until the next recompute.
+6. A client that reconnects opens a new socket and gets a new, unique session id. It never reuses the id of an
+   earlier connection.
+7. Several presence-service replicas may run at once. Each runs its own reaper, startup sweep and event
+   handlers against the same collections.
+8. The users status write is a single atomic find-and-modify. Its optional guard is the only protection
+   against concurrent recomputes for the same user.

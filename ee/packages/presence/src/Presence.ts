@@ -369,7 +369,7 @@ export class Presence extends ServiceClass implements IPresence {
 	 * Low-level presence update. Does not reschedule the expiration job.
 	 * Prefer {@link updatePresenceAndReschedule} for public-facing methods.
 	 */
-	private async updateUserPresence(uidOrUser: string | PresenceUser, claimUpdate?: ClaimUpdate): Promise<boolean> {
+	private async updateUserPresence(uidOrUser: string | PresenceUser, claimUpdate?: ClaimUpdate, retries = 3): Promise<boolean> {
 		const user =
 			typeof uidOrUser === 'string'
 				? await Users.findOneById<PresenceUser>(uidOrUser, {
@@ -413,8 +413,22 @@ export class Presence extends ServiceClass implements IPresence {
 		const updatedUser = await Users.updatePresenceAndStatus(user._id, result.values, result.clear, guard);
 		if (updatedUser) {
 			this.broadcast(updatedUser, user.status);
+
+			// Sessions may have changed between our read and the write (e.g. a concurrent connect/disconnect whose
+			// own recompute saw the pre-write user and wrote nothing). Recompute so a stale snapshot does not win.
+			const latestSessions = (await UsersSessions.findOneById(user._id))?.connections ?? [];
+			if (retries > 0 && this.sessionsKey(latestSessions) !== this.sessionsKey(sessions)) {
+				await this.updateUserPresence(user._id, undefined, retries - 1);
+			}
 		}
 		return !!updatedUser;
+	}
+
+	private sessionsKey(sessions: { id: string; status: UserStatus }[]): string {
+		return sessions
+			.map(({ id, status }) => `${id}:${status}`)
+			.sort()
+			.join(',');
 	}
 
 	private broadcast(
