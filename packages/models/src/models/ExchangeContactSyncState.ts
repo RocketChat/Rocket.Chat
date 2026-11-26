@@ -62,6 +62,10 @@ export class ExchangeContactSyncStateRaw extends BaseRaw<IExchangeContactSyncSta
 		return this.updateMany({ uid }, { $unset: { lastSyncAt: 1 } });
 	}
 
+	public deleteByUserId(uid: IUser['_id']): Promise<DeleteResult> {
+		return this.deleteMany({ uid });
+	}
+
 	public deleteByUserIdAndFolders(uid: IUser['_id'], folderIds: string[]): Promise<DeleteResult> {
 		return this.deleteMany({ uid, folderId: { $in: folderIds } });
 	}
