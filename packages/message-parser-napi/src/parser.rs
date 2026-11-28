@@ -369,6 +369,8 @@ pub struct Parser<'a> {
     skip_italic: bool,
     skip_strikethrough: bool,
     skip_references: bool,
+    domain_underscore: bool,
+    domain_unicode: bool,
     code_fence: String,
     events: Vec<GreenEvent>,
     // Line-level hint flags: precomputed once per line to skip O(n) lookaheads
@@ -384,7 +386,7 @@ impl<'a> Parser<'a> {
         Self {
             input, pos: 0, config,
             skip_bold: false, skip_italic: false,
-            skip_strikethrough: false, skip_references: false,
+            skip_strikethrough: false, skip_references: false, domain_underscore: false, domain_unicode: false,
             code_fence: String::new(),
             events: Vec::with_capacity(64),
             line_has_at: false, line_has_dot: false,
@@ -778,6 +780,8 @@ impl<'a> Parser<'a> {
             _ => {
                 // Non-ASCII (Unicode emoji) or remaining punct
                 if self.try_parse(|p| { p.parse_inline_emoji()?; Some(()) }).is_some() {}
+                else if self.line_has_at && c > '\u{7f}'
+                    && self.try_parse(|p| { p.parse_autolinked_email()?; Some(()) }).is_some() {}
                 else { self.parse_plain_run()?; }
             }
         }
@@ -853,13 +857,20 @@ impl<'a> Parser<'a> {
             return Some(&self.input[s..self.pos]);
         }
         let start = self.pos;
-        self.consume_while1(|c| c.is_ascii_alphanumeric() || c == '-')?;
+        let us = self.domain_underscore;
+        let uni = self.domain_unicode;
+        let first = |c: char| c.is_ascii_alphanumeric() || c == '-' || (uni && c > '\u{7f}' && c != '\u{a0}');
+        let label = |c: char| first(c) || (us && c == '_');
+        self.consume_while1(first)?;
+        self.consume_while(label);
         // PEG requires at least one dot segment: ("." DomainChar DomainNameLabel*)+
         self.expect_str(".")?;
-        self.consume_while1(|c| c.is_ascii_alphanumeric() || c == '-')?;
+        self.consume_while1(first)?;
+        self.consume_while(label);
         while self.try_parse(|p| {
             p.expect_str(".")?;
-            p.consume_while1(|c| c.is_ascii_alphanumeric() || c == '-')?;
+            p.consume_while1(first)?;
+            p.consume_while(label);
             Some(())
         }).is_some() {}
         Some(&self.input[start..self.pos])
@@ -901,7 +912,7 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_local_part(&mut self) -> Option<&'a str> {
-        self.consume_while1(|c| c.is_ascii_alphanumeric() || "!#$%&'*+/=?^_\x60{|}~-.".contains(c))
+        self.consume_while1(|c| c.is_ascii_alphanumeric() || (c > '\u{7f}' && c != '\u{a0}') || "!#$%&'*+/=?^_\x60{|}~-.".contains(c))
     }
 
     fn parse_email(&mut self) -> Option<String> {
@@ -909,7 +920,10 @@ impl<'a> Parser<'a> {
         let start = self.pos;
         self.parse_local_part()?;
         self.expect_str("@")?;
-        self.parse_domain_name()?;
+        self.domain_unicode = true;
+        let domain = self.parse_domain_name();
+        self.domain_unicode = false;
+        domain?;
         Some(self.input[start..self.pos].to_string())
     }
 
@@ -979,7 +993,7 @@ impl<'a> Parser<'a> {
                 } else if p.try_parse(|p| {
                     p.expect_str(".")?;
                     let c = p.peek_char()?;
-                    if c.is_ascii_alphabetic() { Some(()) } else { None }
+                    if c.is_ascii_alphanumeric() { Some(()) } else { None }
                 }).is_some() {
                 } else { return None; }
                 Some(())
@@ -3484,17 +3498,24 @@ impl<'a> Parser<'a> {
 
     /// PEG rule: Image -> Inline
     fn parse_image(&mut self) -> Option<()> {
+        self.start_node(SK::Image);
         self.expect_str("![")?;
+        let label_start = self.pos;
+        let ev = self.events.len();
         self.try_parse(|p| {
             p.parse_line()?;
             Some(())
         });
+        let label_end = self.pos;
+        self.events.truncate(ev);
+        self.emit_text(label_start, label_end);
         self.expect_str("](")?;
+        let href_start = self.pos;
         self.parse_markdown_link_ref()?;
+        let href = self.input[href_start..self.pos].to_string();
         self.expect_str(")")?;
-                // JS: return title ? image(href, title) : image(href);
-
-
+        self.events.push(GreenEvent::DataStr(href));
+        self.finish_node(SK::Image);
         Some(())
     }
 
@@ -3625,7 +3646,10 @@ impl<'a> Parser<'a> {
             p.parse_url_authority_user_info()?;
             Some(())
         });
-        self.parse_url_authority_host()?;
+        self.domain_underscore = true;
+        let host = self.parse_url_authority_host();
+        self.domain_underscore = false;
+        host?;
         let text0 = &self.input[text0_start..self.pos];
 
         Some(())
@@ -3812,6 +3836,7 @@ impl<'a> Parser<'a> {
                 p.expect_str("@")?;
                 Some(())
             })?;
+            if p.remaining().starts_with("mailto:") { p.advance(7); }
             let email_start = p.pos;
             p.parse_email()?;
             let email_end = p.pos;
@@ -6673,10 +6698,25 @@ impl<'a> Parser<'a> {
                                 label,
                             }}
                         },
-                        SK::Image => Inline::Image { value: ImageValue {
-                            src: Box::new(Self::plain("")),
-                            label: Box::new(Self::plain("")),
-                        }},
+                        SK::Image => {
+                            let mut href = String::new();
+                            let mut scan = next.saturating_sub(2);
+                            while scan > pos {
+                                if let GreenEvent::DataStr(ref s) = self.events[scan] {
+                                    href = s.clone();
+                                    break;
+                                }
+                                scan -= 1;
+                            }
+                            let label = match children.into_iter().next() {
+                                Some(Inline::Plain { value }) => Self::plain(&value),
+                                _ => Self::plain(""),
+                            };
+                            Inline::Image { value: ImageValue {
+                                src: Box::new(Self::plain(&href)),
+                                label: Box::new(label),
+                            }}
+                        },
                         SK::Paragraph | SK::BigEmoji => {
                             inlines.extend(children);
                             pos = next;
