@@ -37,7 +37,7 @@ pub enum Node {
     #[serde(rename = "LINE_BREAK")]
     LineBreak { value: () },
     #[serde(rename = "HORIZONTAL_RULE")]
-    HorizontalRule { value: (), #[serde(skip_serializing_if = "Option::is_none")] fallback: Option<(usize, usize)> },
+    HorizontalRule { #[serde(skip_serializing_if = "Option::is_none")] fallback: Option<(usize, usize)> },
     #[serde(rename = "TABLE")]
     Table { value: TableValue, #[serde(skip_serializing_if = "Option::is_none")] fallback: Option<(usize, usize)> },
     #[serde(rename = "SPOILER_BLOCK")]
@@ -168,7 +168,7 @@ enum GreenEvent {
     LeafEmoji(String, String),
     LeafUnicodeEmoji(String),
     LeafLineBreak,
-    LeafHorizontalRule,
+    LeafHorizontalRule(usize, usize),
     DataStr(String),
     DataU8(u8),
 }
@@ -587,7 +587,8 @@ impl<'a> Parser<'a> {
             }
             '#' => {
                 if self.try_parse(|p| { p.parse_channel_mention()?; Some(()) }).is_some() {}
-                else { self.parse_inline_emoticon()?; }
+                else if self.try_parse(|p| { p.parse_inline_emoticon()?; Some(()) }).is_some() {}
+                else { self.parse_plain_run()?; }
             }
             ';' | '=' | '>' | '\'' | '%' => {
                 if self.try_parse(|p| { p.parse_inline_emoticon()?; Some(()) }).is_some() {}
@@ -827,8 +828,10 @@ impl<'a> Parser<'a> {
         // text#char form (plain text, not a real mention)
         if self.try_parse(|p| {
             p.parse_text()?;
+            let hash_start = p.pos;
             p.expect_str("#")?;
             p.parse_alpha_numeric_char()?;
+            p.emit_text(hash_start, p.pos);
             Some(())
         }).is_some() {
             return Some(());
@@ -1825,8 +1828,8 @@ impl<'a> Parser<'a> {
             if ((c0 >= 'a' && c0 <= 'z') || (c0 >= 'A' && c0 <= 'Z') || (c0 >= '0' && c0 <= '9') || c0 == ' ' || c0 == '_' || c0 == '-' || c0 == '.') { p.advance(c0.len_utf8()); } else { return None; }
             Some(())
         }).is_some() {}
-        let text2 = &self.input[text2_start..self.pos];
-
+        let lang = &self.input[text2_start..self.pos];
+        self.events.push(GreenEvent::DataStr(lang.to_string()));
         Some(())
     }
 
@@ -1924,18 +1927,16 @@ impl<'a> Parser<'a> {
     /// PEG rule: CodeLine -> Inline
     fn parse_code_line(&mut self) -> Option<()> {
         if self.try_parse(|p| {
+            let start = p.pos;
             p.parse_code_chunk()?;
-                        // JS: return codeLine(chunk);
-
-
+            p.events.push(GreenEvent::LeafStr(SK::CodeLine, start, p.pos));
             Some(())
         }).is_some() {
         } else if self.try_parse(|p| {
             p.expect_str("\n")?;
+            let start = p.pos;
             p.parse_code_chunk()?;
-                        // JS: return codeLine(chunk);
-
-
+            p.events.push(GreenEvent::LeafStr(SK::CodeLine, start, p.pos));
             Some(())
         }).is_some() {
         } else if self.try_parse(|p| {
@@ -1944,9 +1945,7 @@ impl<'a> Parser<'a> {
                 p.expect_str("```")?;
                 Some(())
             })?;
-                        // JS: return codeLine(plain(''));
-
-
+            p.events.push(GreenEvent::LeafStr(SK::CodeLine, p.pos, p.pos));
             Some(())
         }).is_some() {
         } else {
@@ -2621,7 +2620,9 @@ impl<'a> Parser<'a> {
             if (c0 == ' ' || c0 == '\t') { p.advance(c0.len_utf8()); } else { return None; }
             Some(())
         }).is_some() {}
+        let marker_start = self.pos;
         self.parse_horizontal_rule_markers()?;
+        let marker_end = self.pos;
         while self.try_parse(|p| {
             let c1 = p.peek_char()?;
             if (c1 == ' ' || c1 == '\t') { p.advance(c1.len_utf8()); } else { return None; }
@@ -2643,7 +2644,7 @@ impl<'a> Parser<'a> {
         } else {
             return None;
         }
-        self.events.push(GreenEvent::LeafHorizontalRule);
+        self.events.push(GreenEvent::LeafHorizontalRule(marker_start, marker_end));
 
         Some(())
     }
@@ -6263,6 +6264,33 @@ impl<'a> Parser<'a> {
         while pos < self.events.len() {
             match &self.events[pos] {
                 GreenEvent::Start(sk) => {
+                    if *sk == SK::Code {
+                        let mut language: Option<String> = None;
+                        let mut code_lines = Vec::new();
+                        let mut scan = pos + 1;
+                        while scan < self.events.len() {
+                            match &self.events[scan] {
+                                GreenEvent::Finish(fsk) if *fsk == SK::Code => { scan += 1; break; }
+                                GreenEvent::DataStr(ref s) if language.is_none() => {
+                                    language = Some(s.clone());
+                                    scan += 1;
+                                }
+                                GreenEvent::LeafStr(ref lsk, s, e) if *lsk == SK::CodeLine => {
+                                    code_lines.push(CodeLine {
+                                        value: Box::new(Self::plain(&self.input[*s..*e])),
+                                    });
+                                    scan += 1;
+                                }
+                                _ => { scan += 1; }
+                            }
+                        }
+                        if language.is_none() && !code_lines.is_empty() {
+                            language = Some("none".to_string());
+                        }
+                        nodes.push(Node::Code { value: code_lines, language });
+                        pos = scan;
+                        continue;
+                    }
                     let (inlines, next) = self.collect_inlines(pos + 1, *sk);
                     let node = match sk {
                         SK::Paragraph => Node::Paragraph { value: Self::reduce_plain_texts(inlines) },
@@ -6274,7 +6302,7 @@ impl<'a> Parser<'a> {
                             }
                             Node::Heading { value: Self::reduce_plain_texts(inlines), level }
                         },
-                        SK::Code => Node::Code { value: vec![], language: None },
+                        SK::Code => unreachable!(),
                         SK::OrderedList => Node::OrderedList { value: vec![] },
                         SK::UnorderedList => Node::UnorderedList { value: vec![] },
                         SK::Tasks => Node::Tasks { value: vec![] },
@@ -6289,8 +6317,8 @@ impl<'a> Parser<'a> {
                     nodes.push(Node::LineBreak { value: () });
                     pos += 1;
                 }
-                GreenEvent::LeafHorizontalRule => {
-                    nodes.push(Node::HorizontalRule { value: (), fallback: None });
+                GreenEvent::LeafHorizontalRule(start, end) => {
+                    nodes.push(Node::HorizontalRule { fallback: Some((*start, *end)) });
                     pos += 1;
                 }
                 GreenEvent::LeafText(s, e) => {
@@ -6542,7 +6570,11 @@ impl<'a> Parser<'a> {
                     buf.extend_from_slice(&(b.len() as u16).to_le_bytes());
                 }
                 GreenEvent::LeafLineBreak => buf.push(7),
-                GreenEvent::LeafHorizontalRule => buf.push(8),
+                GreenEvent::LeafHorizontalRule(s, e) => {
+                    buf.push(8);
+                    buf.extend_from_slice(&(*s as u32).to_le_bytes());
+                    buf.extend_from_slice(&(*e as u32).to_le_bytes());
+                }
                 GreenEvent::DataStr(s) => {
                     buf.push(9);
                     let off = strings.len() as u32;
