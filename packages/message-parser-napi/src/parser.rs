@@ -697,20 +697,30 @@ impl<'a> Parser<'a> {
 
     fn parse_url(&mut self) -> Option<String> {
         let start = self.pos;
-        // scheme://authority or just authority host
-        self.try_parse(|p| {
+        // PEG: URL = head:($(URLScheme URLAuthority) / $(URLAuthorityHost)) tail:$(URLBody*)
+        if self.try_parse(|p| {
             p.parse_url_scheme()?;
-            p.expect_str("//")?;
+            p.parse_url_authority()?;
             Some(())
-        }).or_else(|| None);
-        self.parse_domain_name()?;
-        // consume URL body
-        self.consume_while(|c| !c.is_ascii_whitespace() && c != '>' && c != ')' && c != '|');
+        }).is_none() {
+            self.parse_url_authority_host()?;
+        }
+        while self.try_parse(|p| { p.parse_url_body()?; Some(()) }).is_some() {}
         Some(self.input[start..self.pos].to_string())
     }
 
     fn parse_auto_link_url(&mut self) -> Option<String> {
-        self.parse_url()
+        let start = self.pos;
+        // PEG: AutoLinkURL = head:($(URLScheme URLAuthority) / $(URLAuthorityHost)) tail:$(AutoLinkURLBody*)
+        if self.try_parse(|p| {
+            p.parse_url_scheme()?;
+            p.parse_url_authority()?;
+            Some(())
+        }).is_none() {
+            self.parse_url_authority_host()?;
+        }
+        while self.try_parse(|p| { p.parse_auto_link_url_body()?; Some(()) }).is_some() {}
+        Some(self.input[start..self.pos].to_string())
     }
 
     fn parse_local_part(&mut self) -> Option<&'a str> {
