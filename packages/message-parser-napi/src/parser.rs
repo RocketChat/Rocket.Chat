@@ -649,12 +649,12 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_escaped(&mut self) -> Option<()> {
-        let s = self.pos;
         self.expect_str("\\")?;
+        let after = self.pos;
         let c = self.peek_char()?;
         if matches!(c, '*' | '_' | '~' | '\x60' | '#' | '.') {
             self.advance(1);
-            self.emit_text(s, self.pos);
+            self.emit_text(after, self.pos);
             Some(())
         } else {
             None
@@ -887,7 +887,7 @@ impl<'a> Parser<'a> {
             matches!(
                 prev,
                 b'*' | b'_' | b'~' | b'`' | b':' | b'\n' | b'<' | b'[' | b']'
-                    | b'!' | b' ' | b'\t' | b'(' | b')' | b'\\' | b'|'
+                    | b'!' | b' ' | b'\t' | b'(' | b')' | b'|'
             )
         } else {
             self.pos >= 2
@@ -906,7 +906,7 @@ impl<'a> Parser<'a> {
             matches!(
                 next,
                 b'*' | b'_' | b'~' | b'`' | b':' | b'\n' | b'<' | b'[' | b']'
-                    | b'!' | b' ' | b'\t' | b'(' | b')' | b'\\' | b'|'
+                    | b'!' | b' ' | b'\t' | b'(' | b')' | b'|'
             )
         } else {
             self.pos + 1 < bytes.len()
@@ -2087,20 +2087,16 @@ impl<'a> Parser<'a> {
 
     /// PEG rule: HeadingStart -> usize
     fn parse_heading_start(&mut self) -> Option<()> {
-        let mut _count = 0usize;
-        for _ in 0..1 {
-            self.expect_str("#")?;
-            _count += 1;
-        }
+        let mut count = 1usize;
+        self.expect_str("#")?;
         for _ in 0..3 {
             if self.try_parse(|p| {
-            p.expect_str("#")?;
+                p.expect_str("#")?;
                 Some(())
             }).is_none() { break; }
-            _count += 1;
+            count += 1;
         }
-        if _count < 1 { return None; }
-
+        self.events.push(GreenEvent::DataU8(count as u8));
         Some(())
     }
 
@@ -6271,7 +6267,13 @@ impl<'a> Parser<'a> {
                     let node = match sk {
                         SK::Paragraph => Node::Paragraph { value: Self::reduce_plain_texts(inlines) },
                         SK::BigEmoji => Node::BigEmoji { value: inlines },
-                        SK::Heading => Node::Heading { value: Self::reduce_plain_texts(inlines), level: 1 },
+                        SK::Heading => {
+                            let mut level = 1u8;
+                            if let Some(GreenEvent::DataU8(l)) = self.events.get(pos + 1) {
+                                level = *l;
+                            }
+                            Node::Heading { value: Self::reduce_plain_texts(inlines), level }
+                        },
                         SK::Code => Node::Code { value: vec![], language: None },
                         SK::OrderedList => Node::OrderedList { value: vec![] },
                         SK::UnorderedList => Node::UnorderedList { value: vec![] },
