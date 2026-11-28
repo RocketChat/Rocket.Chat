@@ -35,7 +35,7 @@ pub enum Node {
     #[serde(rename = "KATEX")]
     Katex { value: String },
     #[serde(rename = "LINE_BREAK")]
-    LineBreak { value: () },
+    LineBreak,
     #[serde(rename = "HORIZONTAL_RULE")]
     HorizontalRule { #[serde(skip_serializing_if = "Option::is_none")] fallback: Option<(usize, usize)> },
     #[serde(rename = "TABLE")]
@@ -470,7 +470,7 @@ impl<'a> Parser<'a> {
 
     fn parse_alpha_numeric_char(&mut self) -> Option<char> {
         let c = self.peek_char()?;
-        if c.is_ascii_alphanumeric() || c > '\u{7f}' { self.advance(c.len_utf8()); Some(c) } else { None }
+        if c.is_ascii_alphanumeric() || (c > '\u{7f}' && c != '\u{a0}') { self.advance(c.len_utf8()); Some(c) } else { None }
     }
 
     // UTF8NamesValidation generated from grammar AST
@@ -680,6 +680,19 @@ impl<'a> Parser<'a> {
         None
     }
 
+    fn has_scheme_prefix(s: &str) -> bool {
+        let bytes = s.as_bytes();
+        if bytes.is_empty() || !bytes[0].is_ascii_alphabetic() { return false; }
+        let mut i = 1;
+        while i < bytes.len() {
+            let b = bytes[i];
+            if b == b':' { return true; }
+            if b.is_ascii_alphanumeric() || b == b'+' || b == b'-' || b == b'.' { i += 1; }
+            else { return false; }
+        }
+        false
+    }
+
     // Domain / URL helpers (simplified)
     fn parse_domain_name(&mut self) -> Option<&'a str> {
         if self.remaining().starts_with("localhost") {
@@ -823,7 +836,7 @@ impl<'a> Parser<'a> {
             p.parse_auto_link_url()?;
             let url_end = p.pos;
             let raw = &p.input[url_start..url_end];
-            let href = if raw.starts_with("//") || raw.contains("://") {
+            let href = if raw.starts_with("//") || raw.contains("://") || Self::has_scheme_prefix(raw) {
                 raw.to_string()
             } else {
                 format!("//{}", raw)
@@ -2759,7 +2772,7 @@ impl<'a> Parser<'a> {
             p.expect_str(":")?;
             p.parse_timestamp_type()?;
             p.expect_str(">")?;
-            p.emit_text(ev1, p.pos);
+            p.emit_text(ev1 + 1, p.pos);
 
             Some(())
         }).is_some() {
@@ -2794,7 +2807,7 @@ impl<'a> Parser<'a> {
             let text2 = &p.input[text2_start..p.pos];
             let raw_date = text2;
             p.expect_str(">")?;
-            p.emit_text(ev3, p.pos);
+            p.emit_text(ev3 + 1, p.pos);
 
             Some(())
         }).is_some() {
@@ -3887,13 +3900,14 @@ impl<'a> Parser<'a> {
             Some(())
         }).is_some() {
         } else if self.try_parse(|p| {
-            let full_start = p.pos;
+            let open_start = p.pos;
             let c6 = p.peek_char()?;
             if c6 == '_' { p.advance(c6.len_utf8()); } else { return None; }
             let c7 = p.peek_char()?;
             if c7 == '_' { p.advance(c7.len_utf8()); } else { return None; }
-            let saved_len = p.events.len();
+            p.emit_text(open_start, p.pos);
             p.parse_italic_content_items()?;
+            let close_start = p.pos;
             let c8 = p.peek_char()?;
             if c8 == '_' { p.advance(c8.len_utf8()); } else { return None; }
             let c9 = p.peek_char()?;
@@ -3905,16 +3919,16 @@ impl<'a> Parser<'a> {
                 if c10.is_ascii_alphanumeric() { p.advance(c10.len_utf8()); } else { return None; }
                 Some(())
             }).is_some() {}
-            p.events.truncate(saved_len);
-            p.emit_text(full_start, p.pos);
+            p.emit_text(close_start, p.pos);
             Some(())
         }).is_some() {
         } else if self.try_parse(|p| {
-            let full_start = p.pos;
+            let open_start = p.pos;
             let c13 = p.peek_char()?;
             if c13 == '_' { p.advance(c13.len_utf8()); } else { return None; }
-            let saved_len = p.events.len();
+            p.emit_text(open_start, p.pos);
             p.parse_italic_content_items()?;
+            let close_start = p.pos;
             let c14 = p.peek_char()?;
             if c14 == '_' { p.advance(c14.len_utf8()); } else { return None; }
             let c16 = p.peek_char()?;
@@ -3924,8 +3938,7 @@ impl<'a> Parser<'a> {
                 if c15.is_ascii_alphabetic() { p.advance(c15.len_utf8()); } else { return None; }
                 Some(())
             }).is_some() {}
-            p.events.truncate(saved_len);
-            p.emit_text(full_start, p.pos);
+            p.emit_text(close_start, p.pos);
             Some(())
         }).is_some() {
         } else if self.try_parse(|p| {
@@ -6355,7 +6368,7 @@ impl<'a> Parser<'a> {
                     pos = next;
                 }
                 GreenEvent::LeafLineBreak => {
-                    nodes.push(Node::LineBreak { value: () });
+                    nodes.push(Node::LineBreak);
                     pos += 1;
                 }
                 GreenEvent::LeafHorizontalRule(start, end) => {
