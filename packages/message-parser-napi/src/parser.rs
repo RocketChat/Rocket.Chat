@@ -186,13 +186,25 @@ enum SK {
 
 // ─── Parser Config ───────────────────────────────────────────────────
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct ParserConfig {
     pub colors: bool,
     pub emoticons: bool,
     pub katex_dollar: bool,
     pub katex_parenthesis: bool,
     pub custom_domains: Vec<String>,
+}
+
+impl Default for ParserConfig {
+    fn default() -> Self {
+        Self {
+            colors: false,
+            emoticons: true,
+            katex_dollar: false,
+            katex_parenthesis: false,
+            custom_domains: Vec::new(),
+        }
+    }
 }
 
 // ─── Parser ──────────────────────────────────────────────────────────
@@ -955,8 +967,7 @@ impl<'a> Parser<'a> {
         self.consume_while1(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '+' || c == '.')
     }
 
-    // Emoticon patterns (simplified dispatch)
-    fn parse_emoticon_pattern(&mut self) -> Option<Inline> {
+    fn parse_emoticon_pattern(&mut self) -> Option<()> {
         let emoticons: &[(&str, &str)] = &[
             (":-D", "smiley"), (":D", "smiley"), ("=D", "smiley"),
             (":')", "joy"), ("':-)", "joy"),
@@ -990,20 +1001,17 @@ impl<'a> Parser<'a> {
             ("#-)", "dizzy_face"), ("#)", "dizzy_face"),
             ("%-)", "dizzy_face"), ("%)", "dizzy_face"),
         ];
-        // Sort longest first for greedy match
         for &(pattern, shortcode) in emoticons {
             if self.remaining().starts_with(pattern) {
                 self.advance(pattern.len());
-                return Some(Inline::EmojiShortCode {
-                    value: Box::new(Self::plain(pattern)),
-                    short_code: shortcode.to_string(),
-                });
+                self.events.push(GreenEvent::LeafEmoji(pattern.to_string(), shortcode.to_string()));
+                return Some(());
             }
         }
         None
     }
 
-    fn parse_emoticon(&mut self) -> Option<Inline> {
+    fn parse_emoticon(&mut self) -> Option<()> {
         if !self.config.emoticons { return None; }
         self.parse_emoticon_pattern()
     }
@@ -6229,7 +6237,43 @@ impl<'a> Parser<'a> {
         Inline::Plain { value: text.to_string() }
     }
 
+    fn join_emoji(items: Vec<Inline>) -> Vec<Inline> {
+        let len = items.len();
+        let mut result = Vec::with_capacity(len);
+        for i in 0..len {
+            match &items[i] {
+                Inline::EmojiShortCode { value, short_code } => {
+                    let display = match value.as_ref() {
+                        Inline::Plain { value: v } => v.as_str(),
+                        _ => "",
+                    };
+                    let is_emoticon = short_code != display;
+                    let prev = if i > 0 { Some(&items[i - 1]) } else { None };
+                    let next = if i + 1 < len { Some(&items[i + 1]) } else { None };
+                    if prev.is_none() && next.is_none() {
+                        result.push(items[i].clone());
+                        continue;
+                    }
+                    let non_ws_plain = |o: Option<&Inline>| matches!(o, Some(Inline::Plain { value: v }) if !v.trim().is_empty());
+                    let is_emoji = |o: Option<&Inline>| matches!(o, Some(Inline::EmojiShortCode { .. }) | Some(Inline::EmojiUnicode { .. }));
+                    if non_ws_plain(prev) || non_ws_plain(next) || is_emoji(prev) || is_emoji(next) {
+                        if is_emoticon {
+                            result.push(Inline::Plain { value: display.to_string() });
+                        } else {
+                            result.push(Inline::Plain { value: format!(":{}:", display) });
+                        }
+                    } else {
+                        result.push(items[i].clone());
+                    }
+                }
+                _ => { result.push(items[i].clone()); }
+            }
+        }
+        result
+    }
+
     fn reduce_plain_texts(items: Vec<Inline>) -> Vec<Inline> {
+        let items = Self::join_emoji(items);
         let mut result: Vec<Inline> = Vec::new();
         for item in items {
             if let Inline::Plain { value: ref text } = item {
