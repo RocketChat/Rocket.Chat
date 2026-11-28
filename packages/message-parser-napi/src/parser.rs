@@ -565,7 +565,8 @@ impl<'a> Parser<'a> {
             '$' => { self.parse_katex_inline()?; }
             ':' => {
                 if self.try_parse(|p| { p.parse_inline_emoji()?; Some(()) }).is_some() {}
-                else { self.parse_inline_emoticon()?; }
+                else if self.try_parse(|p| { p.parse_inline_emoticon()?; Some(()) }).is_some() {}
+                else { self.parse_channel_mention()?; }
             }
             '*' => {
                 if self.try_parse(|p| { p.parse_emphasis_with_whitespace()?; Some(()) }).is_some() {}
@@ -798,8 +799,15 @@ impl<'a> Parser<'a> {
             })?;
             let url_start = p.pos;
             p.parse_auto_link_url()?;
-            let url = p.input[url_start..p.pos].to_string();
-            p.events.push(GreenEvent::DataStr(url));
+            let url_end = p.pos;
+            let raw = &p.input[url_start..url_end];
+            let href = if raw.starts_with("//") || raw.contains("://") {
+                raw.to_string()
+            } else {
+                format!("//{}", raw)
+            };
+            p.emit_text(url_start, url_end);
+            p.events.push(GreenEvent::DataStr(href));
             p.finish_node(SK::Link);
             Some(())
         })?;
@@ -2068,6 +2076,7 @@ impl<'a> Parser<'a> {
 
     /// PEG rule: HeadingChunk -> Vec<Inline>
     fn parse_heading_chunk(&mut self) -> Option<()> {
+        self.scan_line_hints();
         self.parse_heading_inline_item()?;
         while self.try_parse(|p| {
             p.parse_heading_inline_item()?;
@@ -2176,7 +2185,9 @@ impl<'a> Parser<'a> {
 
     /// PEG rule: OrderedListItem -> Inline
     fn parse_ordered_list_item(&mut self) -> Option<()> {
+        let num_start = self.pos;
         self.parse_digits()?;
+        let num_end = self.pos;
         self.expect_str(".")?;
         let c1 = self.peek_char()?;
         if (c1 == ' ' || c1 == '\t') { self.advance(c1.len_utf8()); } else { return None; }
@@ -2185,13 +2196,14 @@ impl<'a> Parser<'a> {
             if (c0 == ' ' || c0 == '\t') { p.advance(c0.len_utf8()); } else { return None; }
             Some(())
         }).is_some() {}
+        self.start_node(SK::ListItem);
+        self.emit_data_str(self.input[num_start..num_end].to_string());
         self.parse_inline()?;
         self.try_parse(|p| {
             p.parse_nested_lists()?;
             Some(())
         });
-                // JS: return listItem(text, parseInt(number, 10), nested);
-
+        self.finish_node(SK::ListItem);
 
         Some(())
     }
@@ -2238,13 +2250,13 @@ impl<'a> Parser<'a> {
             if (c0 == ' ' || c0 == '\t') { p.advance(c0.len_utf8()); } else { return None; }
             Some(())
         }).is_some() {}
+        self.start_node(SK::ListItem);
         self.parse_inline()?;
         self.try_parse(|p| {
             p.parse_nested_lists()?;
             Some(())
         });
-                // JS: return listItem(text, undefined, nested);
-
+        self.finish_node(SK::ListItem);
 
         Some(())
     }
@@ -2259,13 +2271,13 @@ impl<'a> Parser<'a> {
             if (c0 == ' ' || c0 == '\t') { p.advance(c0.len_utf8()); } else { return None; }
             Some(())
         }).is_some() {}
+        self.start_node(SK::ListItem);
         self.parse_unordered_list_item_content()?;
         self.try_parse(|p| {
             p.parse_nested_lists()?;
             Some(())
         });
-                // JS: return listItem(text, undefined, nested);
-
+        self.finish_node(SK::ListItem);
 
         Some(())
     }
@@ -3562,16 +3574,19 @@ impl<'a> Parser<'a> {
             Some(())
         }).is_some() {
         } else if self.try_parse(|p| {
-            let text0_start = p.pos;
-            let mut _count = 0usize;
-            for _ in 0..4 {
+            // PEG: Digits |1..4, "."| "." Digits — IP-like 1.2.3.4
+            p.parse_digits()?;
+            let mut count = 1usize;
+            while count < 4 {
                 if p.try_parse(|p| {
-                p.parse_digits()?;
+                    p.expect_str(".")?;
+                    p.parse_digits()?;
                     Some(())
                 }).is_none() { break; }
-                _count += 1;
+                count += 1;
             }
-            let text0 = &p.input[text0_start..p.pos];
+            p.expect_str(".")?;
+            p.parse_digits()?;
 
             Some(())
         }).is_some() {
@@ -4551,15 +4566,11 @@ impl<'a> Parser<'a> {
     fn parse_user_mention(&mut self) -> Option<()> {
         if self.try_parse(|p| {
             p.parse_text()?;
+            let at_start = p.pos;
             p.expect_str("@")?;
-            while p.try_parse(|p| {
-                p.expect_str("@")?;
-                Some(())
-            }).is_some() {}
+            while p.try_parse(|p| { p.expect_str("@")?; Some(()) }).is_some() {}
             p.parse_alpha_numeric_char()?;
-                        // JS: return reducePlainTexts([t, plain('@' + user)])[0];
-
-
+            p.emit_text(at_start, p.pos);
             Some(())
         }).is_some() {
         } else if self.try_parse(|p| {
@@ -5950,19 +5961,15 @@ impl<'a> Parser<'a> {
     }
 
     fn is_peg_any_text_char(c: char) -> bool {
-        !matches!(c, '`' | '*' | '_' | '~' | '\n' | '[' | ']' | '#' | '!' | '<' | '\\' | '@' | '|' | '{' | '}' | '\t' | '\u{a0}')
+        let v = c as u32;
+        matches!(v, 0x20..=0x27 | 0x2B..=0x40 | 0x41..=0x5A | 0x61..=0x7A) || v >= 0x80
     }
 
-    /// PEG rule: Text = AnyText+ → one or more chars matching the PEG AnyText set
     fn parse_text(&mut self) -> Option<()> {
         let ev0 = self.pos;
         let c = self.peek_char()?;
         if !Self::is_peg_any_text_char(c) { return None; }
         self.advance(c.len_utf8());
-        while let Some(c) = self.peek_char() {
-            if !Self::is_peg_any_text_char(c) { break; }
-            self.advance(c.len_utf8());
-        }
         self.emit_text(ev0, self.pos);
         Some(())
     }
@@ -6277,8 +6284,14 @@ impl<'a> Parser<'a> {
                             Node::Heading { value: Self::reduce_plain_texts(inlines), level }
                         },
                         SK::Code => unreachable!(),
-                        SK::OrderedList => Node::OrderedList { value: vec![] },
-                        SK::UnorderedList => Node::UnorderedList { value: vec![] },
+                        SK::OrderedList => {
+                            let items = self.collect_list_items(pos + 1, SK::OrderedList, true);
+                            Node::OrderedList { value: items }
+                        },
+                        SK::UnorderedList => {
+                            let items = self.collect_list_items(pos + 1, SK::UnorderedList, false);
+                            Node::UnorderedList { value: items }
+                        },
                         SK::Tasks => Node::Tasks { value: vec![] },
                         SK::Quote => Node::Quote { value: vec![Node::Paragraph { value: inlines }] },
                         SK::SpoilerBlock => Node::SpoilerBlock { value: vec![Node::Paragraph { value: inlines }] },
@@ -6337,6 +6350,35 @@ impl<'a> Parser<'a> {
         } else {
             nodes
         }
+    }
+
+    fn collect_list_items(&self, start: usize, parent: SK, ordered: bool) -> Vec<ListItem> {
+        let mut items = Vec::new();
+        let mut pos = start;
+        while pos < self.events.len() {
+            match &self.events[pos] {
+                GreenEvent::Finish(sk) if *sk == parent => break,
+                GreenEvent::Start(sk) if *sk == SK::ListItem => {
+                    let mut number: Option<usize> = None;
+                    let mut scan = pos + 1;
+                    if ordered {
+                        if let Some(GreenEvent::DataStr(ref s)) = self.events.get(scan) {
+                            number = s.parse::<usize>().ok();
+                            scan += 1;
+                        }
+                    }
+                    let (inlines, next) = self.collect_inlines(scan, SK::ListItem);
+                    items.push(ListItem {
+                        value: Self::reduce_plain_texts(inlines),
+                        number,
+                        nested: None,
+                    });
+                    pos = next;
+                }
+                _ => { pos += 1; }
+            }
+        }
+        items
     }
 
     fn collect_inlines(&self, start: usize, parent: SK) -> (Vec<Inline>, usize) {
