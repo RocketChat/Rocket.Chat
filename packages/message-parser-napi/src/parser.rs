@@ -878,10 +878,53 @@ impl<'a> Parser<'a> {
         None
     }
 
+    fn is_emoji_boundary_before(&self) -> bool {
+        if self.pos == 0 {
+            return true;
+        }
+        let prev = self.input.as_bytes()[self.pos - 1];
+        if prev < 0x80 {
+            matches!(
+                prev,
+                b'*' | b'_' | b'~' | b'`' | b':' | b'\n' | b'<' | b'[' | b']'
+                    | b'!' | b' ' | b'\t' | b'(' | b')' | b'\\' | b'|'
+            )
+        } else {
+            self.pos >= 2
+                && self.input.as_bytes()[self.pos - 2] == 0xC2
+                && prev == 0xA0
+        }
+    }
+
+    fn is_emoji_boundary_after(&self) -> bool {
+        let bytes = self.input.as_bytes();
+        if self.pos >= bytes.len() {
+            return true;
+        }
+        let next = bytes[self.pos];
+        if next < 0x80 {
+            matches!(
+                next,
+                b'*' | b'_' | b'~' | b'`' | b':' | b'\n' | b'<' | b'[' | b']'
+                    | b'!' | b' ' | b'\t' | b'(' | b')' | b'\\' | b'|'
+            )
+        } else {
+            self.pos + 1 < bytes.len()
+                && next == 0xC2
+                && bytes[self.pos + 1] == 0xA0
+        }
+    }
+
     fn parse_emoji_short_code(&mut self) -> Option<()> {
+        if !self.is_emoji_boundary_before() {
+            return None;
+        }
         self.expect_str(":")?;
         let name = self.parse_emoji_short_code_name()?;
         self.expect_str(":")?;
+        if !self.is_emoji_boundary_after() {
+            return None;
+        }
         self.events.push(GreenEvent::LeafEmoji(name.to_string(), name.to_string()));
         Some(())
     }
