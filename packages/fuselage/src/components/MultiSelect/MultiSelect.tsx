@@ -201,7 +201,7 @@ function MultiSelect({
 					})}
 				</Box>
 			</Box>
-			<SelectAddon>
+			<SelectAddon onMouseDown={(e) => e.preventDefault()}>
 				<Icon name={visible === AnimatedVisibility.VISIBLE ? 'chevron-up' : addonIcon || 'chevron-down'} size='x20' />
 			</SelectAddon>
 			<PositionAnimated visible={visible} anchor={containerRef}>
