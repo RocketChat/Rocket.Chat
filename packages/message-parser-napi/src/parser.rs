@@ -582,7 +582,8 @@ impl<'a> Parser<'a> {
             }
             '_' => {
                 if self.try_parse(|p| { p.parse_plain_underscore_then_domain()?; Some(()) }).is_some() {}
-                else if self.try_parse(|p| { p.parse_emphasis_with_whitespace()?; Some(()) }).is_some() {}
+                else if self.remaining().len() > 1 && matches!(self.remaining().as_bytes().get(1), Some(b' ' | b'\t'))
+                    && self.try_parse(|p| { p.parse_emphasis_with_whitespace()?; Some(()) }).is_some() {}
                 else { self.parse_emphasis()?; }
             }
             '#' => {
@@ -1382,19 +1383,13 @@ impl<'a> Parser<'a> {
         Some(())
     }
 
-    /// PEG rule: Unixtime -> Inline
+    /// PEG rule: Unixtime = Digit|10|
     fn parse_unixtime(&mut self) -> Option<()> {
         let text0_start = self.pos;
-        let mut _count = 0usize;
         for _ in 0..10 {
-            if self.try_parse(|p| {
-            p.parse_digit()?;
-                Some(())
-            }).is_none() { break; }
-            _count += 1;
+            self.parse_digit()?;
         }
-        let text0 = &self.input[text0_start..self.pos];
-
+        let _text0 = &self.input[text0_start..self.pos];
         Some(())
     }
 
@@ -1724,73 +1719,50 @@ impl<'a> Parser<'a> {
     /// PEG rule: TimestampRules -> Inline
     fn parse_timestamp_rules(&mut self) -> Option<()> {
         if self.try_parse(|p| {
+            let outer_start = p.pos;
             p.expect_str("<t:")?;
-            if p.try_parse(|p| {
-                p.parse_unixtime()?;
-
-                Some(())
-            }).is_some() {
-            } else if p.try_parse(|p| {
-                p.parse_iso8601date()?;
-
-                Some(())
-            }).is_some() {
-            } else if p.try_parse(|p| {
-                p.parse_iso8601date_without_milliseconds()?;
-
-                Some(())
-            }).is_some() {
-            } else if p.try_parse(|p| {
-                p.parse_timestamp()?;
-
-                Some(())
-            }).is_some() {
-            } else {
-                return None;
-            }
+            let date_start = p.pos;
+            if p.try_parse(|p| { p.parse_unixtime()?; Some(()) }).is_some() {}
+            else if p.try_parse(|p| { p.parse_iso8601date()?; Some(()) }).is_some() {}
+            else if p.try_parse(|p| { p.parse_iso8601date_without_milliseconds()?; Some(()) }).is_some() {}
+            else if p.try_parse(|p| { p.parse_timestamp()?; Some(()) }).is_some() {}
+            else { return None; }
+            let date_str = p.input[date_start..p.pos].to_string();
             p.expect_str(":")?;
+            let fmt_start = p.pos;
             p.parse_timestamp_type()?;
+            let fmt_str = p.input[fmt_start..p.pos].to_string();
             p.expect_str(">")?;
-                        // JS: return timestamp(date, format, [range().start, range().end]);
-
-
+            let outer_end = p.pos;
+            p.start_node(SK::Timestamp);
+            p.emit_data_str(date_str);
+            p.emit_data_str(fmt_str);
+            p.emit_text(outer_start, outer_end);
+            p.finish_node(SK::Timestamp);
             Some(())
         }).is_some() {
         } else if self.try_parse(|p| {
+            let outer_start = p.pos;
             p.expect_str("<t:")?;
-            if p.try_parse(|p| {
-                p.parse_unixtime()?;
-
-                Some(())
-            }).is_some() {
-            } else if p.try_parse(|p| {
-                p.parse_iso8601date()?;
-
-                Some(())
-            }).is_some() {
-            } else if p.try_parse(|p| {
-                p.parse_iso8601date_without_milliseconds()?;
-
-                Some(())
-            }).is_some() {
-            } else if p.try_parse(|p| {
-                p.parse_timestamp()?;
-
-                Some(())
-            }).is_some() {
-            } else {
-                return None;
-            }
+            let date_start = p.pos;
+            if p.try_parse(|p| { p.parse_unixtime()?; Some(()) }).is_some() {}
+            else if p.try_parse(|p| { p.parse_iso8601date()?; Some(()) }).is_some() {}
+            else if p.try_parse(|p| { p.parse_iso8601date_without_milliseconds()?; Some(()) }).is_some() {}
+            else if p.try_parse(|p| { p.parse_timestamp()?; Some(()) }).is_some() {}
+            else { return None; }
+            let date_str = p.input[date_start..p.pos].to_string();
             p.expect_str(">")?;
-                        // JS: return timestamp(date, undefined, [range().start, range().end]);
-
-
+            let outer_end = p.pos;
+            p.start_node(SK::Timestamp);
+            p.emit_data_str(date_str);
+            p.emit_data_str("t".to_string());
+            p.emit_text(outer_start, outer_end);
+            p.finish_node(SK::Timestamp);
             Some(())
         }).is_some() {
         } else {
             return None;
         }
-
         Some(())
     }
 
@@ -1843,9 +1815,8 @@ impl<'a> Parser<'a> {
                 p.expect_str("`")?;
                 Some(())
             }).is_some() {}
-            let text0 = &p.input[text0_start..p.pos];
-            let fence = text0;
-            // codeFence guard: set fence on open
+            let fence_len = p.pos - text0_start;
+            let saved_fence = std::mem::replace(&mut p.code_fence, "`".repeat(fence_len));
             p.try_parse(|p| {
                 p.parse_code_language()?;
                 Some(())
@@ -1857,6 +1828,7 @@ impl<'a> Parser<'a> {
                 Some(())
             }).is_some() {}
             p.parse_long_code_close()?;
+            p.code_fence = saved_fence;
             p.finish_node(SK::Code);
             Some(())
         })?;
@@ -1876,12 +1848,8 @@ impl<'a> Parser<'a> {
             if !(c0 == '\r' || c0 == '\n') { p.advance(c0.len_utf8()); } else { return None; }
             Some(())
         }).is_some() {}
-        let text1 = &self.input[text1_start..self.pos];
-        let text = text1;
+        self.emit_leaf(SK::CodeLine, text1_start, self.pos);
         self.parse_end_of_line()?;
-                // JS: return codeLine(plain(text));
-
-
         Some(())
     }
 
@@ -1893,9 +1861,8 @@ impl<'a> Parser<'a> {
             p.expect_str("`")?;
             Some(())
         }).is_some() {}
-        let text0 = &self.input[text0_start..self.pos];
-        let fence = text0;
-        // codeFence guard: match fence on close
+        let fence = &self.input[text0_start..self.pos];
+        if fence != self.code_fence { return None; }
         while self.try_parse(|p| {
             let c1 = p.peek_char()?;
             if (c1 == ' ' || c1 == '\t') { p.advance(c1.len_utf8()); } else { return None; }
@@ -3887,47 +3854,45 @@ impl<'a> Parser<'a> {
             Some(())
         }).is_some() {
         } else if self.try_parse(|p| {
+            let full_start = p.pos;
             let c6 = p.peek_char()?;
-            if (c6 == '_') { p.advance(c6.len_utf8()); } else { return None; }
+            if c6 == '_' { p.advance(c6.len_utf8()); } else { return None; }
             let c7 = p.peek_char()?;
-            if (c7 == '_') { p.advance(c7.len_utf8()); } else { return None; }
+            if c7 == '_' { p.advance(c7.len_utf8()); } else { return None; }
+            let saved_len = p.events.len();
             p.parse_italic_content_items()?;
             let c8 = p.peek_char()?;
-            if (c8 == '_') { p.advance(c8.len_utf8()); } else { return None; }
+            if c8 == '_' { p.advance(c8.len_utf8()); } else { return None; }
             let c9 = p.peek_char()?;
-            if (c9 == '_') { p.advance(c9.len_utf8()); } else { return None; }
-            let text12_start = p.pos;
+            if c9 == '_' { p.advance(c9.len_utf8()); } else { return None; }
             let c11 = p.peek_char()?;
-            if ((c11 >= 'a' && c11 <= 'z') || (c11 >= 'A' && c11 <= 'Z') || (c11 >= '0' && c11 <= '9')) { p.advance(c11.len_utf8()); } else { return None; }
+            if c11.is_ascii_alphanumeric() { p.advance(c11.len_utf8()); } else { return None; }
             while p.try_parse(|p| {
                 let c10 = p.peek_char()?;
-                if ((c10 >= 'a' && c10 <= 'z') || (c10 >= 'A' && c10 <= 'Z') || (c10 >= '0' && c10 <= '9')) { p.advance(c10.len_utf8()); } else { return None; }
+                if c10.is_ascii_alphanumeric() { p.advance(c10.len_utf8()); } else { return None; }
                 Some(())
             }).is_some() {}
-            let text12 = &p.input[text12_start..p.pos];
-            let t = text12;
-                        // JS: return reducePlainTexts([plain('__'), ...i, plain('__'), plain(t)]);
-
+            p.events.truncate(saved_len);
+            p.emit_text(full_start, p.pos);
             Some(())
         }).is_some() {
         } else if self.try_parse(|p| {
+            let full_start = p.pos;
             let c13 = p.peek_char()?;
-            if (c13 == '_') { p.advance(c13.len_utf8()); } else { return None; }
+            if c13 == '_' { p.advance(c13.len_utf8()); } else { return None; }
+            let saved_len = p.events.len();
             p.parse_italic_content_items()?;
             let c14 = p.peek_char()?;
-            if (c14 == '_') { p.advance(c14.len_utf8()); } else { return None; }
-            let text17_start = p.pos;
+            if c14 == '_' { p.advance(c14.len_utf8()); } else { return None; }
             let c16 = p.peek_char()?;
-            if ((c16 >= 'a' && c16 <= 'z') || (c16 >= 'A' && c16 <= 'Z')) { p.advance(c16.len_utf8()); } else { return None; }
+            if c16.is_ascii_alphabetic() { p.advance(c16.len_utf8()); } else { return None; }
             while p.try_parse(|p| {
                 let c15 = p.peek_char()?;
-                if ((c15 >= 'a' && c15 <= 'z') || (c15 >= 'A' && c15 <= 'Z')) { p.advance(c15.len_utf8()); } else { return None; }
+                if c15.is_ascii_alphabetic() { p.advance(c15.len_utf8()); } else { return None; }
                 Some(())
             }).is_some() {}
-            let text17 = &p.input[text17_start..p.pos];
-            let t = text17;
-                        // JS: return reducePlainTexts([plain('_'), ...i, plain('_'), plain(t)]);
-
+            p.events.truncate(saved_len);
+            p.emit_text(full_start, p.pos);
             Some(())
         }).is_some() {
         } else if self.try_parse(|p| {
@@ -5984,12 +5949,21 @@ impl<'a> Parser<'a> {
         Some(())
     }
 
-    /// PEG rule: Text -> Inline
+    fn is_peg_any_text_char(c: char) -> bool {
+        !matches!(c, '`' | '*' | '_' | '~' | '\n' | '[' | ']' | '#' | '!' | '<' | '\\' | '@' | '|' | '{' | '}' | '\t' | '\u{a0}')
+    }
+
+    /// PEG rule: Text = AnyText+ → one or more chars matching the PEG AnyText set
     fn parse_text(&mut self) -> Option<()> {
         let ev0 = self.pos;
-        self.parse_any_text()?;
+        let c = self.peek_char()?;
+        if !Self::is_peg_any_text_char(c) { return None; }
+        self.advance(c.len_utf8());
+        while let Some(c) = self.peek_char() {
+            if !Self::is_peg_any_text_char(c) { break; }
+            self.advance(c.len_utf8());
+        }
         self.emit_text(ev0, self.pos);
-
         Some(())
     }
 
@@ -6375,6 +6349,35 @@ impl<'a> Parser<'a> {
                     return (inlines, pos + 1);
                 }
                 GreenEvent::Start(sk) => {
+                    if *sk == SK::Timestamp {
+                        let mut timestamp = String::new();
+                        let mut format = String::from("t");
+                        let mut fb_start = 0usize;
+                        let mut fb_end = 0usize;
+                        let mut scan = pos + 1;
+                        while scan < self.events.len() {
+                            match &self.events[scan] {
+                                GreenEvent::Finish(fsk) if *fsk == SK::Timestamp => { scan += 1; break; }
+                                GreenEvent::DataStr(ref s) => {
+                                    if timestamp.is_empty() { timestamp = s.clone(); }
+                                    else { format = s.clone(); }
+                                    scan += 1;
+                                }
+                                GreenEvent::LeafText(s, e) => {
+                                    fb_start = *s;
+                                    fb_end = *e;
+                                    scan += 1;
+                                }
+                                _ => { scan += 1; }
+                            }
+                        }
+                        inlines.push(Inline::Timestamp {
+                            value: TimestampValue { timestamp, format },
+                            fallback: Some((fb_start, fb_end)),
+                        });
+                        pos = scan;
+                        continue;
+                    }
                     let (children, next) = self.collect_inlines(pos + 1, *sk);
                     let children = Self::reduce_plain_texts(children);
                     let inline = match sk {
