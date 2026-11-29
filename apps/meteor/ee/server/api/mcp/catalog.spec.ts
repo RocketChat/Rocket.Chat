@@ -147,6 +147,8 @@ jest.mock('../../../../server/api', () => {
 							},
 						},
 					},
+					'/api/v1/channels.history': get('/api/v1/channels.history', { tags: ['Channels'] }),
+					'/api/v1/groups.history': get('/api/v1/groups.history', { tags: ['Groups'] }),
 					'/api/v1/users.delete': {
 						post: {
 							tags: ['Users'],
@@ -214,6 +216,13 @@ describe('MCP tool catalog', () => {
 		expect(tool).toMatchObject({ path: '/api/v1/rooms.saveDraft', method: 'post', description: 'Save a draft' });
 		expect(tool?.inputSchema.required).toEqual(['rid', 'draft']);
 		expect(getCuratedTools().some(({ name }) => name === 'post_rooms_saveDraft')).toBe(false);
+	});
+
+	it('exposes the bounded history of channels and private groups in the extended catalog', () => {
+		const names = getExtendedTools().map(({ name }) => name);
+
+		expect(names).toEqual(expect.arrayContaining(['get_channels_history', 'get_groups_history']));
+		expect(getCuratedTools().some(({ name }) => name.endsWith('_history'))).toBe(false);
 	});
 
 	it('keeps curated tool names stable when the extended catalog is enabled', () => {
