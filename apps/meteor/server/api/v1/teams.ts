@@ -14,6 +14,7 @@ import {
 	isTeamsInfoProps,
 	isTeamsLeaveProps,
 	isTeamsListChildrenProps,
+	isTeamsListAllProps,
 	isTeamsListProps,
 	isTeamsListRoomsOfUserProps,
 	isTeamsListRoomsProps,
@@ -130,6 +131,7 @@ const teamsEndpoints = API.v1
 			description:
 				'Gets every team in the workspace, one page at a time. Each team includes its number of rooms and members. Requires the view-all-teams permission.',
 			permissionsRequired: ['view-all-teams'],
+			query: isTeamsListAllProps,
 			response: {
 				200: paginatedTeamsResponseSchema,
 				400: validateBadRequestErrorResponse,

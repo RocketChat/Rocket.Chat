@@ -17,3 +17,14 @@ export const isTeamsListProps = ajvQuery.compile<TeamsListProps>({
 	// The endpoint had no schema and accepted and ignored any other key, including the removed `query` and `fields` params.
 	additionalProperties: true,
 });
+
+export type TeamsListAllProps = Pick<PaginatedRequest, 'count' | 'offset'>;
+
+export const isTeamsListAllProps = ajvQuery.compile<TeamsListAllProps>({
+	type: 'object',
+	properties: {
+		...paginationQueryProperties,
+	},
+	// The endpoint had no schema and accepted and ignored any other key, including the removed `query` and `fields` params.
+	additionalProperties: true,
+});

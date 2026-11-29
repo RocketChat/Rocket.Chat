@@ -7,7 +7,7 @@ import type { TeamsDeleteProps } from './TeamsDeleteProps';
 import type { TeamsInfoProps } from './TeamsInfoProps';
 import type { TeamsLeaveProps } from './TeamsLeaveProps';
 import type { TeamsListChildrenProps } from './TeamsListChildren';
-import type { TeamsListProps } from './TeamsListProps';
+import type { TeamsListAllProps, TeamsListProps } from './TeamsListProps';
 import type { TeamsRemoveMemberProps } from './TeamsRemoveMemberProps';
 import type { TeamsRemoveRoomProps } from './TeamsRemoveRoomProps';
 import type { TeamsUpdateMemberProps } from './TeamsUpdateMemberProps';
@@ -75,7 +75,7 @@ export type TeamsEndpoints = {
 		GET: (params: TeamsListProps) => { teams: ITeam[]; total: number; count: number; offset: number };
 	};
 	'/v1/teams.listAll': {
-		GET: (params?: never) => { teams: ITeam[]; total: number; count: number; offset: number };
+		GET: (params: TeamsListAllProps) => { teams: ITeam[]; total: number; count: number; offset: number };
 	};
 	'/v1/teams.create': {
 		POST: (params: TeamsCreateProps) => { team: ITeam; skippedMembers?: string[] };
