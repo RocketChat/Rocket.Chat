@@ -238,6 +238,10 @@ export const getMessageHistory = async (
 		throw new ClientSafeError('error-fromTs-requires-lastUpdate', 'The "fromTs" parameter can only be used together with "lastUpdate"');
 	}
 
+	if (type && !next && !previous && !lastUpdate) {
+		throw new ClientSafeError('error-cursor-required', 'The "type" parameter requires the "next" or "previous" parameter');
+	}
+
 	const hasCursorPagination = !!((next || previous) && count !== null && type);
 
 	if (!hasCursorPagination && !lastUpdate) {

@@ -4348,6 +4348,19 @@ describe('[Chat]', () => {
 			expect(res.body.error).to.include('The "fromTs" parameter can only be used together with "lastUpdate"');
 		});
 
+		it('should return an error when "type" is sent without "next", "previous" or "lastUpdate"', async () => {
+			const res = await request
+				.get(api('chat.syncMessages'))
+				.set(credentials)
+				.query({ roomId: testChannel._id, type: 'UPDATED', count: 10 })
+				.expect('Content-Type', 'application/json')
+				.expect(400);
+
+			expect(res.body).to.have.property('success', false);
+			expect(res.body.errorType).to.be.equal('error-cursor-required');
+			expect(res.body.error).to.include('The "type" parameter requires the "next" or "previous" parameter');
+		});
+
 		it('should return an error when "fromTs" is sent without "lastUpdate"', async () => {
 			const res = await request
 				.get(api('chat.syncMessages'))
