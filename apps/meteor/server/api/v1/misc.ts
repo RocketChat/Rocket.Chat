@@ -401,7 +401,7 @@ API.v1.get(
 		authRequired: false,
 		summary: 'Search users and rooms by name',
 		description:
-			'Returns the users and the rooms that match `query`. A workspace setting limits the number of users, and the members of the room `rid` come first when it is set. The rooms are up to 5 rooms that the caller has not joined yet, sorted by name.',
+			'Returns the users and the rooms that match `query`. A workspace setting limits the number of users, and the members of the room `rid` come first when it is set. The rooms are up to 5 rooms that the caller has not joined yet: the room named exactly as `query` comes first, then the others sorted by name.',
 		rateLimiterOptions: { numRequestsAllowed: 100, intervalTimeInMS: 100000 },
 		query: isSpotlightProps,
 		response: {

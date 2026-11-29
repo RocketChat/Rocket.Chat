@@ -546,6 +546,30 @@ describe('miscellaneous', () => {
 			expect(res.body).to.have.property('users').and.to.be.an('array').that.is.empty;
 			expect(res.body).to.have.property('rooms').and.to.be.an('array');
 		});
+		it('should return the room named exactly as the query first, even when more rooms match its name', async () => {
+			const exactName = `spotlight-exact-${Date.now()}`;
+			const names = [exactName, ...['a', 'b', 'c', 'd', 'e'].map((prefix) => `${prefix}-${exactName}`)];
+			const rooms: IRoom[] = [];
+			for (const name of names) {
+				rooms.push((await createRoom({ type: 'c', name, credentials: userCredentials })).body.channel);
+			}
+
+			try {
+				const res = await request
+					.get(api('spotlight'))
+					.query({ query: `#${exactName}` })
+					.set(credentials)
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+
+				expect(res.body).to.have.property('success', true);
+				expect(res.body.rooms).to.have.lengthOf(5);
+				expect(res.body.rooms[0]).to.have.property('name', exactName);
+				expect(new Set(res.body.rooms.map((room: IRoom) => room._id)).size).to.equal(5);
+			} finally {
+				await Promise.all(rooms.map((room) => deleteRoom({ type: 'c', roomId: room._id })));
+			}
+		});
 		it('should exclude usernames passed in the usernames param from the results', async () => {
 			const res = await request
 				.get(api('spotlight'))
