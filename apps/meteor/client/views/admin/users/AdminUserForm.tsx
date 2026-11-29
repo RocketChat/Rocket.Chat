@@ -16,7 +16,6 @@ import {
 	Icon,
 	MultiSelectFiltered,
 	Skeleton,
-	Stack,
 	Text,
 	TextAreaInput,
 	TextInput,
@@ -25,7 +24,6 @@ import {
 import type { SelectOption } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { UserCreateParamsPOST } from '@rocket.chat/rest-typings';
-import { validateEmail } from '@rocket.chat/tools';
 import { CustomFieldsForm, ContextualbarScrollableContent, ContextualbarFooter, useEndpointMutation } from '@rocket.chat/ui-client';
 import {
 	useAccountsCustomFields,
@@ -38,9 +36,10 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ChangeEvent } from 'react';
 import { useId, useMemo, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch, useFormState } from 'react-hook-form';
 import { Trans } from 'react-i18next';
 
+import AdminUserEmailField from './AdminUserEmailField';
 import AdminUserSetRandomPasswordContent from './AdminUserSetRandomPasswordContent';
 import AdminUserSetRandomPasswordRadios from './AdminUserSetRandomPasswordRadios';
 import PasswordFieldSkeleton from './PasswordFieldSkeleton';
@@ -72,6 +71,19 @@ export type UserFormProps = UserCreateParamsPOST & {
 	phones?: IUserPhoneNumber[];
 };
 
+const getInitialEmailValues = ({
+	data,
+	isSmtpEnabled,
+	isVerificationNeeded,
+}: {
+	data?: Serialized<IUser>;
+	isSmtpEnabled?: boolean;
+	isVerificationNeeded?: boolean;
+}) => ({
+	email: (data?.emails?.length && data.emails[0].address) || '',
+	verified: isSmtpEnabled && isVerificationNeeded && ((data?.emails?.length && data.emails[0].verified) || false),
+});
+
 const getInitialValue = ({
 	data,
 	defaultUserRoles,
@@ -91,8 +103,7 @@ const getInitialValue = ({
 	username: data?.username ?? '',
 	bio: data?.bio ?? '',
 	nickname: data?.nickname ?? '',
-	email: (data?.emails?.length && data.emails[0].address) || '',
-	verified: isSmtpEnabled && isVerificationNeeded && ((data?.emails?.length && data.emails[0].verified) || false),
+	...getInitialEmailValues({ data, isSmtpEnabled, isVerificationNeeded }),
 	setRandomPassword: isNewUserPage && isSmtpEnabled,
 	requirePasswordChange: isNewUserPage && isSmtpEnabled && (data?.requirePasswordChange ?? true),
 	customFields: data?.customFields ?? {},
@@ -124,13 +135,7 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 	const isSmtpEnabled = !!data?.isSMTPConfigured;
 	const isNewUserPage = context === 'new';
 
-	const {
-		control,
-		watch,
-		handleSubmit,
-		formState: { errors, isDirty, dirtyFields },
-		setValue,
-	} = useForm({
+	const { control, handleSubmit, setValue } = useForm({
 		values: getInitialValue({
 			data: userData,
 			defaultUserRoles,
@@ -139,10 +144,14 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 			isVerificationNeeded: !!isVerificationNeeded,
 		}),
 	});
+	const { errors, isDirty, dirtyFields } = useFormState({ control });
 
 	const showVoipExtension = useShowVoipExtension();
 
-	const { avatar, username, setRandomPassword, password, name: userFullName, presenceDisabledByAdmin } = watch();
+	const [avatar, username, setRandomPassword, password, userFullName, presenceDisabledByAdmin] = useWatch({
+		control,
+		name: ['avatar', 'username', 'setRandomPassword', 'password', 'name', 'presenceDisabledByAdmin'],
+	});
 	const showUserStatusSection = userStatusEnabled && canManageUserStatus;
 	const statusFieldsDisabled = !userStatusEnabled || (showUserStatusSection && presenceDisabledByAdmin === true);
 
@@ -223,8 +232,6 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 	const nameId = useId();
 	const usernameId = useId();
 	const voiceExtensionId = useId();
-	const emailId = useId();
-	const verifiedId = useId();
 	const statusTextId = useId();
 	const userStatusId = useId();
 	const hiddenFromId = useId();
@@ -264,81 +271,13 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 						</Field>
 					)}
 					{isNewUserPage && <Text color='hint'>{t('Manually_created_users_briefing')}</Text>}
-					<Field>
-						<FieldLabel htmlFor={emailId}>{t('Email')}</FieldLabel>
-						<FieldRow>
-							<Controller
-								control={control}
-								name='email'
-								rules={{
-									required: t('Required_field', { field: t('Email') }),
-									validate: (email) => (validateEmail(email) ? undefined : t('error-invalid-email-address')),
-								}}
-								render={({ field }) => (
-									<TextInput
-										{...field}
-										id={emailId}
-										aria-invalid={errors.email ? 'true' : 'false'}
-										aria-describedby={`${emailId}-error`}
-										error={errors.email?.message}
-									/>
-								)}
-							/>
-						</FieldRow>
-						{errors?.email && (
-							<FieldError aria-live='assertive' id={`${emailId}-error`}>
-								{errors.email.message}
-							</FieldError>
-						)}
-						{isLoadingSmtpStatus ? (
-							<Skeleton width='full' height={26} />
-						) : (
-							<>
-								<FieldRow>
-									<Stack direction='row' align='center' gap={4}>
-										<FieldLabel htmlFor={verifiedId} disabled={!isSmtpEnabled || !isVerificationNeeded}>
-											{t('Mark_email_as_verified')}
-										</FieldLabel>
-										<Icon name='info-circled' size='x20' title={t('Enable_to_bypass_email_verification')} />
-									</Stack>
-									<Controller
-										control={control}
-										name='verified'
-										render={({ field: { onChange, value } }) => (
-											<ToggleSwitch
-												id={verifiedId}
-												checked={value}
-												onChange={onChange}
-												disabled={!isSmtpEnabled || !isVerificationNeeded}
-											/>
-										)}
-									/>
-								</FieldRow>
-								{isVerificationNeeded && !isSmtpEnabled && (
-									<FieldHint id={`${verifiedId}-hint`}>
-										<Trans
-											i18nKey='Send_Email_SMTP_Warning'
-											components={{
-												// oxlint-disable-next-line jsx-a11y/anchor-has-content
-												a: <a href='/admin/settings/Email' />,
-											}}
-										/>
-									</FieldHint>
-								)}
-								{!isVerificationNeeded && (
-									<FieldHint id={`${verifiedId}-hint`}>
-										<Trans
-											i18nKey='Email_verification_isnt_required'
-											components={{
-												// oxlint-disable-next-line jsx-a11y/anchor-has-content
-												a: <a href='/admin/settings/Accounts' />,
-											}}
-										/>
-									</FieldHint>
-								)}
-							</>
-						)}
-					</Field>
+					<AdminUserEmailField
+						control={control}
+						errors={errors}
+						isLoadingSmtpStatus={isLoadingSmtpStatus}
+						isSmtpEnabled={isSmtpEnabled}
+						isVerificationNeeded={isVerificationNeeded}
+					/>
 					<Field>
 						<FieldLabel htmlFor={nameId}>{t('Name')}</FieldLabel>
 						<FieldRow>
@@ -357,7 +296,7 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 								)}
 							/>
 						</FieldRow>
-						{errors?.name && (
+						{errors.name && (
 							<FieldError aria-live='assertive' id={`${nameId}-error`}>
 								{errors.name.message}
 							</FieldError>
@@ -381,7 +320,7 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 								)}
 							/>
 						</FieldRow>
-						{errors?.username && (
+						{errors.username && (
 							<FieldError aria-live='assertive' id={`${usernameId}-error`}>
 								{errors.username.message}
 							</FieldError>
@@ -442,7 +381,7 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 								/>
 							)}
 						</FieldRow>
-						{errors?.roles && <FieldError>{errors.roles.message}</FieldError>}
+						{errors.roles && <FieldError>{errors.roles.message}</FieldError>}
 					</Field>
 					{isNewUserPage && (
 						<Field>
@@ -517,14 +456,14 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 											{...field}
 											id={statusTextId}
 											disabled={statusFieldsDisabled}
-											error={errors?.statusText?.message}
+											error={errors.statusText?.message}
 											aria-invalid={errors.statusText ? 'true' : 'false'}
 											aria-describedby={`${statusTextId}-error ${statusTextId}-hint`}
 										/>
 									)}
 								/>
 							</FieldRow>
-							{errors?.statusText && (
+							{errors.statusText && (
 								<FieldError aria-live='assertive' id={`${statusTextId}-error`}>
 									{errors.statusText.message}
 								</FieldError>
@@ -544,7 +483,7 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 										{...field}
 										id={bioId}
 										rows={3}
-										error={errors?.bio?.message}
+										error={errors.bio?.message}
 										aria-invalid={errors.bio ? 'true' : 'false'}
 										aria-describedby={`${bioId}-error`}
 										endAddon={<Icon name='edit' size='x20' />}
@@ -552,7 +491,7 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 								)}
 							/>
 						</FieldRow>
-						{errors?.bio && (
+						{errors.bio && (
 							<FieldError aria-live='assertive' id={`${bioId}-error`}>
 								{errors.bio.message}
 							</FieldError>
@@ -630,14 +569,14 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 													{...field}
 													id={statusTextId}
 													disabled={statusFieldsDisabled}
-													error={errors?.statusText?.message}
+													error={errors.statusText?.message}
 													aria-invalid={errors.statusText ? 'true' : 'false'}
 													aria-describedby={`${statusTextId}-error ${statusTextId}-hint`}
 												/>
 											)}
 										/>
 									</FieldRow>
-									{errors?.statusText && (
+									{errors.statusText && (
 										<FieldError aria-live='assertive' id={`${statusTextId}-error`}>
 											{errors.statusText.message}
 										</FieldError>

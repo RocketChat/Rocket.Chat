@@ -9,8 +9,8 @@
 		"displayContents": 0
 	},
 	"AudioPlayer/AudioPlayer.styles.scss": {
-		"rules": 5,
-		"nested": 4,
+		"rules": 7,
+		"nested": 6,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
@@ -72,8 +72,17 @@
 		"displayContents": 0
 	},
 	"Button/Button.styles.scss": {
-		"rules": 41,
-		"nested": 37,
+		"rules": 26,
+		"nested": 22,
+		"combinators": 0,
+		"important": 0,
+		"specificityBumps": 0,
+		"negativeMargins": 0,
+		"displayContents": 0
+	},
+	"Button/IconButton.styles.scss": {
+		"rules": 20,
+		"nested": 12,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
@@ -126,9 +135,9 @@
 		"displayContents": 0
 	},
 	"CheckBox/CheckBox.styles.scss": {
-		"rules": 9,
-		"nested": 8,
-		"combinators": 2,
+		"rules": 10,
+		"nested": 9,
+		"combinators": 3,
 		"important": 0,
 		"specificityBumps": 0,
 		"negativeMargins": 0,
@@ -252,8 +261,8 @@
 		"displayContents": 0
 	},
 	"Item/Item.styles.scss": {
-		"rules": 88,
-		"nested": 60,
+		"rules": 92,
+		"nested": 61,
 		"combinators": 10,
 		"important": 0,
 		"specificityBumps": 6,
@@ -263,6 +272,15 @@
 	"Label/Label.styles.scss": {
 		"rules": 4,
 		"nested": 3,
+		"combinators": 0,
+		"important": 0,
+		"specificityBumps": 0,
+		"negativeMargins": 0,
+		"displayContents": 0
+	},
+	"LinkButton/LinkButton.styles.scss": {
+		"rules": 2,
+		"nested": 1,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
@@ -297,12 +315,12 @@
 		"displayContents": 0
 	},
 	"Message/MessageMetrics/MessageMetrics.styles.scss": {
-		"rules": 5,
-		"nested": 4,
+		"rules": 4,
+		"nested": 3,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
-		"negativeMargins": 1,
+		"negativeMargins": 0,
 		"displayContents": 0
 	},
 	"Message/MessageReactions/MessageReactions.styles.scss": {
@@ -333,18 +351,18 @@
 		"displayContents": 0
 	},
 	"Message/MessageToolbar/MessageToolbar.styles.scss": {
-		"rules": 6,
-		"nested": 5,
-		"combinators": 2,
+		"rules": 3,
+		"nested": 2,
+		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
 	"Message/Messages.styles.scss": {
-		"rules": 41,
-		"nested": 39,
-		"combinators": 12,
+		"rules": 39,
+		"nested": 37,
+		"combinators": 10,
 		"important": 0,
 		"specificityBumps": 1,
 		"negativeMargins": 0,
@@ -369,8 +387,8 @@
 		"displayContents": 0
 	},
 	"Modal/Modal.styles.scss": {
-		"rules": 22,
-		"nested": 21,
+		"rules": 23,
+		"nested": 22,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,

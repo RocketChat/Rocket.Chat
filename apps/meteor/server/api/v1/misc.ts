@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IDirectoryChannelResult, IDirectoryUserResult, IRoom, IUser } from '@rocket.chat/core-typings';
+import { UserStatus } from '@rocket.chat/core-typings';
 import { Settings, Users, WorkspaceCredentials } from '@rocket.chat/models';
 import {
 	ajv,
@@ -263,7 +264,7 @@ API.v1.get(
 
 				text = `#${channel}`;
 				break;
-			case 'user':
+			case 'user': {
 				if (settings.get('API_Shield_user_require_auth') && !this.user) {
 					return API.v1.failure('You must be logged in to do this.');
 				}
@@ -277,19 +278,20 @@ API.v1.get(
 				}
 
 				switch (user.status) {
-					case 'online':
+					case UserStatus.ONLINE:
 						backgroundColor = '#1fb31f';
 						break;
-					case 'away':
+					case UserStatus.AWAY:
 						backgroundColor = '#dc9b01';
 						break;
-					case 'busy':
+					case UserStatus.BUSY:
 						backgroundColor = '#bc2031';
 						break;
-					case 'offline':
+					case UserStatus.OFFLINE:
 						backgroundColor = '#a5a1a1';
 				}
 				break;
+			}
 			default:
 				text = i18n.t('Join_Chat').toUpperCase();
 		}
@@ -331,7 +333,7 @@ API.v1.get(
 				</svg>
 			`
 			.trim()
-			.replace(/\>[\s]+\</gm, '><');
+			.replace(/>[\s]+</gm, '><');
 
 		return {
 			statusCode: 200 as const,

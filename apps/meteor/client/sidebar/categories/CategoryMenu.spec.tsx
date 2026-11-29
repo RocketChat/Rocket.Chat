@@ -1,6 +1,7 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { render, screen, waitFor } from '@testing-library/react';
+import '@testing-library/jest-dom';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import type { ComponentProps } from 'react';
@@ -25,7 +26,7 @@ jest.mock('./hooks/useUserSidebarCategories', () => ({
 const openArchiveRooms = jest.fn();
 
 jest.mock('./hooks/useCategoryModals', () => ({
-	useCategoryModals: () => ({ openManage: jest.fn(), openDelete: jest.fn(), openArchiveRooms }),
+	useCategoryModals: () => ({ openCreate: jest.fn(), openManage: jest.fn(), openDelete: jest.fn(), openArchiveRooms }),
 }));
 
 jest.mock('./hooks/useMoveRoomCategory', () => ({
@@ -99,9 +100,37 @@ const renderMenu = (overrides: Partial<ComponentProps<typeof CategoryMenu>> = {}
 		{ wrapper: appRoot },
 	);
 
+const openMenu = async () => userEvent.click(await screen.findByRole('button', { name: 'Options' }));
+
+describe('the options offered', () => {
+	it('offers reordering, the filter and the unread options on a group that can be reordered', async () => {
+		renderMenu();
+
+		await openMenu();
+
+		expect(await screen.findByRole('menuitemcheckbox', { name: 'Move up' })).toBeInTheDocument();
+		expect(screen.getByRole('menuitemcheckbox', { name: 'Move down' })).toBeInTheDocument();
+		expect(screen.getByRole('menuitem', { name: 'Filter' })).toBeInTheDocument();
+		expect(screen.getByRole('menuitemcheckbox', { name: /Always display/ })).toBeInTheDocument();
+		expect(screen.getByRole('menuitemcheckbox', { name: /Keep on top/ })).toBeInTheDocument();
+	});
+
+	it('offers only the unread options on a dynamic group, which can neither be reordered nor filtered', async () => {
+		renderMenu({ groupKey: 'Open_Livechats', groupTitle: 'Open Livechats', activityFilterHours: undefined });
+
+		await openMenu();
+
+		expect(await screen.findByRole('menuitemcheckbox', { name: /Always display/ })).toBeInTheDocument();
+		expect(screen.getByRole('menuitemcheckbox', { name: /Keep on top/ })).toBeInTheDocument();
+		expect(screen.queryByRole('menuitemcheckbox', { name: 'Move up' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('menuitemcheckbox', { name: 'Move down' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('menuitem', { name: 'Filter' })).not.toBeInTheDocument();
+	});
+});
+
 const openFilterSubmenu = async (overrides: Partial<ComponentProps<typeof CategoryMenu>> = {}) => {
 	renderMenu(overrides);
-	await userEvent.click(await screen.findByRole('button', { name: 'Options' }));
+	await openMenu();
 	await userEvent.click(await screen.findByRole('menuitem', { name: 'Filter' }));
 	expect(await screen.findByRole('menuitemradio', { name: 'All' })).toBeInTheDocument();
 };
@@ -151,10 +180,10 @@ describe('the archive item', () => {
 	});
 
 	it('is not offered on a dynamic group', async () => {
-		renderMenu({ groupKey: 'Unread', groupTitle: 'Unread' });
+		renderMenu({ groupKey: 'Open_Livechats', groupTitle: 'Open Livechats', activityFilterHours: undefined });
 		await userEvent.click(await screen.findByRole('button', { name: 'Options' }));
 
-		expect(await screen.findByRole('menuitemcheckbox', { name: 'Move up' })).toBeInTheDocument();
+		expect(await screen.findByRole('menuitemcheckbox', { name: /Always display/ })).toBeInTheDocument();
 		expect(screen.queryByRole('menuitemcheckbox', { name: 'Archive rooms…' })).not.toBeInTheDocument();
 	});
 });
