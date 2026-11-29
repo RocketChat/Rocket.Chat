@@ -38,8 +38,9 @@ const CURATED: { path: string; method: McpMethod; fallbackDescription?: string }
 /**
  * Allow-list for the *extended* toolset, expressed as the base tool name per route — i.e.
  * the `toolNameFor(path, method)` value, WITHOUT any `_by_<discriminator>` variant suffix.
- * Matched at the route level, so a single entry (e.g. `get_users_info`) exposes every
- * variant of that route (`get_users_info_by_userId`, `_by_username`, …).
+ * Matched at the route level, so a single entry exposes every variant of that route. A POST
+ * route can have variants (`_by_<field>`); a GET route is one tool, because its query comes
+ * from per-field parameters.
  *
  * The extended set is the full catalog filtered by these names — the entire API is never
  * exposed.
@@ -217,13 +218,36 @@ const ensureObjectSchema = (schema: unknown): Record<string, unknown> => {
 	return obj.type === 'object' ? obj : { ...obj, type: 'object' };
 };
 
+type RouteParameter = { name: string; in: string; required?: boolean; schema: unknown };
+
+/** Reassembles the object schema of a route's query string from its per-field OpenAPI parameters. */
+const querySchemaFromParameters = (parameters: RouteParameter[] = []): Record<string, unknown> | undefined => {
+	const query = parameters.filter((parameter) => parameter.in === 'query');
+	if (!query.length) {
+		return undefined;
+	}
+	const required = query.filter((parameter) => parameter.required).map(({ name }) => name);
+	return {
+		type: 'object',
+		properties: Object.fromEntries(query.map(({ name, schema }) => [name, schema])),
+		...(required.length && { required }),
+	};
+};
+
 /** Pull the raw request JSON-Schema for a route (the main schema, before flattening). */
 const rawSchemaForRoute = (path: string, method: McpMethod): unknown => {
 	const route = API.api.typedRoutes?.[path]?.[method];
 	if (!route) {
 		return undefined;
 	}
-	return method === 'post' || method === 'put' ? route.requestBody?.content?.['application/json']?.schema : route.parameters?.[0]?.schema;
+	return method === 'post' || method === 'put'
+		? route.requestBody?.content?.['application/json']?.schema
+		: querySchemaFromParameters(route.parameters);
+};
+
+const routeDescription = (path: string, method: McpMethod): string | undefined => {
+	const route = API.api.typedRoutes?.[path]?.[method];
+	return [route?.summary, route?.description].filter(Boolean).join('\n\n') || undefined;
 };
 
 const VARIANT_KEYS = ['oneOf', 'anyOf'] as const;
@@ -347,7 +371,9 @@ const ensureUniqueToolNames = (tools: McpTool[]): McpTool[] => {
 const toolsForRoute = (baseName: string, path: string, method: McpMethod, fallbackDescription?: string): McpTool[] =>
 	variantsForRoute(path, method).map((variant) => ({
 		name: fitToolName(baseName, variant.discriminator),
-		description: variant.description ?? fallbackDescription ?? `${method.toUpperCase()} ${path}`,
+		description: [variant.description ?? fallbackDescription ?? `${method.toUpperCase()} ${path}`, routeDescription(path, method)]
+			.filter(Boolean)
+			.join('\n\n'),
 		path,
 		method,
 		inputSchema: variant.schema,
