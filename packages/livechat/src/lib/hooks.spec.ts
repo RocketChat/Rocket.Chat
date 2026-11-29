@@ -74,6 +74,23 @@ describe('messages received from other windows', () => {
 		expect(store.state.customFieldsQueue).toEqual({ key: { value: 'v', overwrite: true } });
 	});
 
+	it('clears theme values sent as undefined without storing non-JSON values', async () => {
+		await receive('setTheme', {
+			guestBubbleBackgroundColor: 'rgb(186, 218, 85)',
+			agentBubbleBackgroundColor: 'rgb(0, 100, 250)',
+			background: 'rgb(186, 218, 85)',
+		});
+		await receive('setTheme', {
+			guestBubbleBackgroundColor: undefined,
+			agentBubbleBackgroundColor: undefined,
+			background: undefined,
+		});
+
+		expect(store.state.iframe.theme).not.toHaveProperty('guestBubbleBackgroundColor');
+		expect(store.state.iframe.theme).not.toHaveProperty('agentBubbleBackgroundColor');
+		expect(store.state.iframe.theme).not.toHaveProperty('background');
+	});
+
 	it('ignores a message whose arguments are not a list', async () => {
 		const before = store.state;
 
