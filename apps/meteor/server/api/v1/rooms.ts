@@ -29,9 +29,12 @@ import {
 	isRoomsCleanHistoryProps,
 	isRoomsCreateDiscussionProps,
 	isRoomsExportProps,
+	isRoomsGetDiscussionsProps,
+	isRoomsGetProps,
 	isRoomsHideProps,
 	isRoomsHistoryProps,
 	isRoomsImagesProps,
+	isRoomsInfoProps,
 	isRoomsInviteProps,
 	isRoomsIsMemberProps,
 	isRoomsJoinProps,
@@ -234,6 +237,7 @@ API.v1.get(
 		summary: 'List the rooms the caller joined',
 		description:
 			'Returns the rooms the caller is subscribed to in `update`, each with its last message, and an empty `remove`. With an `updatedSince` date, `update` holds only the subscribed rooms changed after that date, and `remove` holds the rooms deleted after it.',
+		query: isRoomsGetProps,
 		response: {
 			200: ajv.compile<{ update: IRoom[]; remove: IRoom[] }>({
 				type: 'object',
@@ -550,6 +554,7 @@ API.v1.get(
 		summary: 'Get information about a room',
 		description:
 			'Returns the room identified by `roomId` or by `roomName`. It also returns the team, the parent room of a discussion or team room, and the classification banner when they exist. The caller must have access to the room, or the `view-room-administration` permission for a channel or group.',
+		query: isRoomsInfoProps,
 		response: {
 			200: ajv.compile<{ room: IRoom | null }>({
 				type: 'object',
@@ -648,6 +653,7 @@ API.v1.get(
 		summary: 'List the discussions of a room',
 		description:
 			'Returns a page of the discussions created in the room identified by `roomId` or by `roomName`. The results are sorted by display name unless `sort` is sent. The caller must have access to the room, and the room must not be archived.',
+		query: isRoomsGetDiscussionsProps,
 		response: {
 			200: ajv.compile<{ discussions: IRoom[]; count: number; offset: number; total: number }>({
 				type: 'object',

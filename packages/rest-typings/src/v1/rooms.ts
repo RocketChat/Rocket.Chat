@@ -102,32 +102,63 @@ export const isRoomsAutocompleteAdminRoomsPayload = ajvQuery.compile<RoomsAutoco
 type BaseRoomsProps = { roomId: string } | { roomName: string };
 type RoomsInfoProps = BaseRoomsProps;
 
+const roomIdOrNameQueryProperties = {
+	roomId: {
+		type: 'string',
+		description: 'The room id. Send this or `roomName`. When both are sent, `roomId` is used.',
+	},
+	roomName: {
+		type: 'string',
+		description: 'The room name, not its display name. Send this or `roomId`.',
+	},
+} as const;
+
+const roomIdOrNameRequired = [{ required: ['roomId'] }, { required: ['roomName'] }];
+
+// additionalProperties: rooms.info, rooms.get and rooms.getDiscussions had no schema and accepted and ignored any other key, including the removed `query` and `fields` params.
 const RoomsInfoSchema = {
-	oneOf: [
-		{
-			type: 'object',
-			properties: {
-				roomId: {
-					type: 'string',
-				},
-			},
-			required: ['roomId'],
-			additionalProperties: false,
-		},
-		{
-			type: 'object',
-			properties: {
-				roomName: {
-					type: 'string',
-				},
-			},
-			required: ['roomName'],
-			additionalProperties: false,
-		},
-	],
+	type: 'object',
+	properties: roomIdOrNameQueryProperties,
+	anyOf: roomIdOrNameRequired,
+	additionalProperties: true,
 };
 
-export const isRoomsInfoProps = ajv.compile<RoomsInfoProps>(RoomsInfoSchema);
+export const isRoomsInfoProps = ajvQuery.compile<RoomsInfoProps>(RoomsInfoSchema);
+
+export type RoomsGetProps = { updatedSince?: string };
+
+const RoomsGetSchema = {
+	type: 'object',
+	properties: {
+		updatedSince: {
+			type: 'string',
+			description:
+				'A date, for example in ISO 8601 format (`2024-01-31T12:00:00.000Z`). Returns only the rooms changed or deleted after this date. When omitted, returns every subscribed room.',
+		},
+	},
+	additionalProperties: true,
+};
+
+export const isRoomsGetProps = ajvQuery.compile<RoomsGetProps>(RoomsGetSchema);
+
+type RoomsGetDiscussionsProps = PaginatedRequest<BaseRoomsProps>;
+
+const RoomsGetDiscussionsSchema = {
+	type: 'object',
+	properties: {
+		...roomIdOrNameQueryProperties,
+		sort: {
+			type: 'string',
+			description:
+				'A JSON-encoded object that maps room fields to 1 (ascending) or -1 (descending), for example `{"ts":-1}`. The default is `{"fname":1}`, by display name.',
+		},
+		...paginationQueryProperties,
+	},
+	anyOf: roomIdOrNameRequired,
+	additionalProperties: true,
+};
+
+export const isRoomsGetDiscussionsProps = ajvQuery.compile<RoomsGetDiscussionsProps>(RoomsGetDiscussionsSchema);
 
 type RoomsCreateDiscussionProps = {
 	prid: IRoom['_id'];
@@ -511,8 +542,6 @@ export type Notifications = {
 	mobilePushNotifications?: string;
 	emailNotifications?: string;
 };
-
-type RoomsGetDiscussionsProps = PaginatedRequest<BaseRoomsProps>;
 
 type RoomsMuteUnmuteUser = { userId: string; roomId: string } | { username: string; roomId: string };
 
@@ -980,7 +1009,7 @@ export type RoomsEndpoints = {
 	};
 
 	'/v1/rooms.get': {
-		GET: (params: { updatedSince: string }) => {
+		GET: (params: RoomsGetProps) => {
 			update: IRoom[];
 			remove: IRoom[];
 		};

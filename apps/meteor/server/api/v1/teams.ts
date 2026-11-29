@@ -14,6 +14,8 @@ import {
 	isTeamsInfoProps,
 	isTeamsLeaveProps,
 	isTeamsListChildrenProps,
+	isTeamsListAllProps,
+	isTeamsListProps,
 	isTeamsListRoomsOfUserProps,
 	isTeamsListRoomsProps,
 	isTeamsMembersProps,
@@ -100,6 +102,7 @@ const teamsEndpoints = API.v1
 			summary: 'List the teams you belong to',
 			description:
 				'Gets the teams the authenticated user is a member of, one page at a time. Each team includes its number of rooms and members.',
+			query: isTeamsListProps,
 			response: {
 				200: paginatedTeamsResponseSchema,
 				400: validateBadRequestErrorResponse,
@@ -128,6 +131,7 @@ const teamsEndpoints = API.v1
 			description:
 				'Gets every team in the workspace, one page at a time. Each team includes its number of rooms and members. Requires the view-all-teams permission.',
 			permissionsRequired: ['view-all-teams'],
+			query: isTeamsListAllProps,
 			response: {
 				200: paginatedTeamsResponseSchema,
 				400: validateBadRequestErrorResponse,

@@ -13,7 +13,9 @@ import {
 	isDmFileProps,
 	isDmHistoryProps,
 	isDmLeaveProps,
+	isDmListProps,
 	isDmMemberProps,
+	isDmMessagesOthersProps,
 	isDmMessagesProps,
 	paginatedResponseProperties,
 	validateBadRequestErrorResponse,
@@ -795,6 +797,7 @@ const dmMessagesOthersEndpointsProps = {
 	description:
 		'Returns a page of the messages in the direct message given by the `roomId` query parameter, also when the caller is not in it. The messages come newest first unless `sort` is sent. The caller needs the `view-room-administration` permission, and the workspace must enable the direct message history endpoint (`API_Enable_Direct_Message_History_EndPoint`).',
 	permissionsRequired: ['view-room-administration'],
+	query: isDmMessagesOthersProps,
 	response: {
 		200: paginatedMessagesResponseSchema,
 		400: validateBadRequestErrorResponse,
@@ -818,7 +821,6 @@ const dmMessagesOthersAction = <Path extends string>(_name: Path): TypedAction<t
 
 		const room = await Rooms.findOneById<Pick<IRoom, '_id' | 't'>>(roomId, { projection: { _id: 1, t: 1 } });
 		if (room?.t !== 'd') {
-			// oxlint-disable-next-line typescript/restrict-template-expressions -- TODO: the endpoint declares no query schema, so queryParams is typed never; adding one makes it reject requests it accepts today
 			throw new ClientSafeError('error-room-not-found', `No direct message room found by the id of: ${roomId}`);
 		}
 
@@ -851,6 +853,7 @@ const dmListEndpointsProps = {
 	authRequired: true as const,
 	summary: "List the caller's direct messages",
 	description: 'Returns a page of the direct messages that the caller is in, each with its last message.',
+	query: isDmListProps,
 	response: {
 		200: paginatedImsResponseSchema,
 		400: validateBadRequestErrorResponse,
@@ -895,6 +898,7 @@ const dmListEveryoneEndpointsProps = {
 	description:
 		'Returns a page of all the direct messages in the workspace, each with its last message. The caller needs the `view-room-administration` permission.',
 	permissionsRequired: ['view-room-administration'],
+	query: isDmListProps,
 	response: {
 		200: paginatedImsResponseSchema,
 		400: validateBadRequestErrorResponse,
