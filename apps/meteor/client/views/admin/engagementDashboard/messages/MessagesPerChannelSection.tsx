@@ -8,11 +8,11 @@ import { useTopFivePopularChannels } from './useTopFivePopularChannels';
 import DownloadDataButton from '../../../../components/dashboards/DownloadDataButton';
 import PeriodSelector from '../../../../components/dashboards/PeriodSelector';
 import { usePeriodSelectorState } from '../../../../components/dashboards/usePeriodSelectorState';
-import LegendSymbol from '../dataView/LegendSymbol';
 import ChartFrame from '../layout/ChartFrame';
 import ChartWithLegend from '../layout/ChartWithLegend';
 import DashboardColumns from '../layout/DashboardColumns';
 import EngagementDashboardCardFilter from '../layout/EngagementDashboardCardFilter';
+import LegendSymbol from '../layout/LegendSymbol';
 import NoDataTile from '../layout/NoDataTile';
 
 const colors = {
@@ -51,7 +51,11 @@ const MessagesPerChannelSection = () => {
 			<EngagementDashboardCardFilter>
 				<PeriodSelector {...periodSelectorProps} />
 				<DownloadDataButton
-					attachmentName={`MessagesPerChannelSection_start_${messageOriginsData?.start}_end_${messageOriginsData?.end}`}
+					attachmentName={
+						messageOriginsData
+							? `MessagesPerChannelSection_start_${messageOriginsData.start.toISOString()}_end_${messageOriginsData.end.toISOString()}`
+							: ''
+					}
 					headers={['Room Type', 'Messages']}
 					dataAvailable={!!messageOriginsData}
 					dataExtractor={(): unknown[][] | undefined => messageOriginsData?.origins.map(({ t, messages }) => [t, messages])}

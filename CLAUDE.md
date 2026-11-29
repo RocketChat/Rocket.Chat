@@ -13,10 +13,18 @@ outside a model never passes a filter or update document to `find`, `findOne`, `
 and the like. Models hold no business logic: they don't call other models or validate their
 arguments. Full rules: [docs/database-access.md](docs/database-access.md).
 
-Each pull request carries one classification and one concern, and can be reverted alone.
-Fixes and enabling refactors are their own commits, ordered below the feature so
-they can be extracted, even in a POC. Full rules:
+Work starts from a clear definition in the draft pull request body (what, why, out of scope),
+plus the decisions a person made and the open gaps; an agent's own choices are gaps until a
+person confirms them. While in draft, fixes and enabling refactors are their own commits, ordered
+below the feature. Before leaving draft, plan which of them become their own pull requests,
+and merge those first; small enabling ones stay as commits. Agent loops are fine during a
+POC or once the definition settles the expected behavior, but opening a pull request and taking
+it out of draft are a person's decisions: never do either without confirmation. Full rules:
 [docs/change-organization.md](docs/change-organization.md).
+
+Changes never introduce lint warnings. When a warning can't be avoided, disable the rule on
+that line with `// oxlint-disable-next-line <rule> -- <reason>`, where the reason says why the
+code can't comply.
 
 ## Documentation index
 
@@ -25,7 +33,7 @@ Read the doc that matches the task instead of scanning `docs/` wholesale.
 ### Cross-cutting
 
 - [docs/code-comments.md](docs/code-comments.md) — what a comment may say, and where reasoning goes when it is not a comment
-- [docs/change-organization.md](docs/change-organization.md) — one concern per pull request, fixes → refactors → feature as a stack (POCs included), rebasing stacks after squash merges
+- [docs/change-organization.md](docs/change-organization.md) — clear definition and human decisions in the draft body, fixes → refactors → feature commits, planning which become their own pull requests before leaving draft, rebasing after squash merges
 - [docs/i18n.md](docs/i18n.md) — translation keys: where they live, naming, namespaces, interpolation, plurals, server-side `lng`, what the i18n linter enforces
 
 ### Frontend
@@ -79,6 +87,7 @@ Read the doc that matches the task instead of scanning `docs/` wholesale.
   - [uikit/](docs/features/uikit/README.md) — UiKit blocks, surfaces, rendering, interactions; field reference and per-surface support matrix
   - [client-boot.md](docs/features/client-boot.md) — the path to the first screen, and why components on it must not suspend
   - [web-client-hosting.md](docs/features/web-client-hosting.md) — how the server serves the Vite-built client (manifest, entry injection, CDN, cache) and how to serve the client from another host
+  - [fuselage-tokens.md](docs/features/fuselage-tokens.md) — how the design tokens are layered (base colors, specialized colors per theme, scales), a token's path against its `dist` shape, who reads each output, the names Fuselage writes, Fuselage's Tamagui config, adding a token and its dark and high-contrast values
 - [docs/proposals/](docs/proposals/) — design proposals, not yet implemented
   - [serve-client-without-meteor-webapp.md](docs/proposals/serve-client-without-meteor-webapp.md) — serving the client without Meteor's `web.browser` program
   - [finish-moving-http-and-ddp-off-meteor.md](docs/proposals/finish-moving-http-and-ddp-off-meteor.md) — what still reaches Meteor's HTTP and DDP servers, and the order to move it

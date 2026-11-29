@@ -1,7 +1,6 @@
-import { beforeEach, describe, it } from 'node:test';
+import { before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const AppEvents = {
@@ -9,16 +8,35 @@ const AppEvents = {
 	IUIKitLivechatInteractionHandler: 'IUIKitLivechatInteractionHandler',
 };
 
-const { AppUIKitInteractionApi } = proxyquire.noCallThru().load('./uikit', {
-	'@rocket.chat/apps': { AppEvents },
-	'@rocket.chat/core-services': { UiKitCoreApp: { isRegistered: sinon.stub() } },
-	'@rocket.chat/http-router': { nodeHandler: () => () => undefined },
-	'@rocket.chat/logger': { Logger: class {} },
-	'../../../../server/api/v1/middlewares/authentication': { authenticationMiddleware: () => () => undefined },
-	'../../../../server/api/v1/middlewares/logger': { nodeLoggerMiddleware: () => () => undefined },
-	'../../../../server/lib/http/httpServer': { httpApp: { use: sinon.stub() } },
-	'../../../../server/settings': { settings: { watch: sinon.stub(), get: sinon.stub() } },
-	'../../lib/apps/orchestrator': { Apps: {} },
+let AppUIKitInteractionApi: any;
+
+before(async () => {
+	mock.module('@rocket.chat/apps', { exports: { AppEvents } });
+	mock.module('@rocket.chat/core-services', { exports: { UiKitCoreApp: { isRegistered: sinon.stub() } } });
+	mock.module('@rocket.chat/http-router', { exports: { nodeHandler: () => () => undefined } });
+	mock.module('@rocket.chat/logger', { exports: { Logger: class {} } });
+	mock.module('../../../../server/api/v1/middlewares/authentication', { exports: { authenticationMiddleware: () => () => undefined } });
+	mock.module('../../../../server/api/v1/middlewares/logger', { exports: { nodeLoggerMiddleware: () => () => undefined } });
+	mock.module('../../../../server/lib/http/httpServer', { exports: { httpApp: { use: sinon.stub() } } });
+	mock.module('../../../../server/lib/uikit/confirmViewFiles', { exports: { confirmViewFiles: sinon.stub().resolves() } });
+	mock.module('../../../../server/lib/uikit/interactionResponses', {
+		exports: {
+			withDefaultCloseTarget: sinon.stub().resolves(),
+			viewSubmitAnswer: (_delivered: boolean, body: unknown) => ({ status: 200, body }),
+		},
+	});
+	mock.module('../../../../server/lib/uikit/recordedViews', {
+		exports: {
+			recordInteractionView: sinon.stub().resolves(true),
+			withRecordedView: async (view: unknown) => view,
+		},
+	});
+	mock.module('../../../../server/lib/uikit/reportInvalidBlocks', {
+		exports: { reportInvalidInteractionBlocks: sinon.stub().returns(false) },
+	});
+	mock.module('../../../../server/settings', { exports: { settings: { watch: sinon.stub(), get: sinon.stub() } } });
+	mock.module('../../lib/apps/orchestrator', { exports: { Apps: {} } });
+	({ AppUIKitInteractionApi } = await import('./uikit'));
 });
 
 const convertToApp = sinon.stub();
@@ -272,7 +290,15 @@ describe('AppUIKitInteractionApi routeHandler', () => {
 			expect(triggerEvent.args).to.deep.equal([
 				[
 					'IUIKitInteractionHandler',
-					{ type: 'viewClosed', appId: 'app-id', user: appUser, room: appRoom, payload: { view, isCleared: true } },
+					{
+						type: 'viewClosed',
+						appId: 'app-id',
+						triggerId: 'trigger-id',
+						user: appUser,
+						visitor: undefined,
+						room: appRoom,
+						payload: { view, isCleared: true },
+					},
 				],
 			]);
 			expect(res.send.calledOnceWithExactly({ success: true })).to.equal(true);
@@ -321,7 +347,16 @@ describe('AppUIKitInteractionApi routeHandler', () => {
 			expect(triggerEvent.args).to.deep.equal([
 				[
 					'IUIKitInteractionHandler',
-					{ type: 'viewSubmit', appId: 'app-id', actionId: 'action-id', triggerId: 'trigger-id', payload, user: appUser, room: appRoom },
+					{
+						type: 'viewSubmit',
+						appId: 'app-id',
+						actionId: 'action-id',
+						triggerId: 'trigger-id',
+						payload,
+						user: appUser,
+						visitor: undefined,
+						room: appRoom,
+					},
 				],
 			]);
 			expect(res.send.calledOnceWithExactly({ success: true })).to.equal(true);

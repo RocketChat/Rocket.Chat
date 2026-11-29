@@ -1,5 +1,6 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { render, screen } from '@testing-library/react';
+import '@testing-library/jest-dom';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 
@@ -21,7 +22,7 @@ jest.mock('./hooks/useUserSidebarCategories', () => ({
 }));
 
 jest.mock('./hooks/useCategoryModals', () => ({
-	useCategoryModals: () => ({ openManage: jest.fn(), openDelete: jest.fn() }),
+	useCategoryModals: () => ({ openCreate: jest.fn(), openManage: jest.fn(), openDelete: jest.fn() }),
 }));
 
 jest.mock('./hooks/useMoveRoomCategory', () => ({
@@ -35,6 +36,7 @@ jest.mock('../../navbar/NavBarPagesGroup/hooks/useCreateNewItems', () => ({
 const mutate = jest.fn();
 
 const appRoot = mockAppRoot()
+	.withJohnDoe()
 	.withTranslations('en', 'core', {
 		Options: 'Options',
 		Filter: 'Filter',
@@ -77,9 +79,37 @@ const renderMenu = (overrides: Partial<ComponentProps<typeof CategoryMenu>> = {}
 		{ wrapper: appRoot },
 	);
 
+const openMenu = async () => userEvent.click(await screen.findByRole('button', { name: 'Options' }));
+
+describe('the options offered', () => {
+	it('offers reordering, the filter and the unread options on a group that can be reordered', async () => {
+		renderMenu();
+
+		await openMenu();
+
+		expect(await screen.findByRole('menuitemcheckbox', { name: 'Move up' })).toBeInTheDocument();
+		expect(screen.getByRole('menuitemcheckbox', { name: 'Move down' })).toBeInTheDocument();
+		expect(screen.getByRole('menuitem', { name: 'Filter' })).toBeInTheDocument();
+		expect(screen.getByRole('menuitemcheckbox', { name: /Always display/ })).toBeInTheDocument();
+		expect(screen.getByRole('menuitemcheckbox', { name: /Keep on top/ })).toBeInTheDocument();
+	});
+
+	it('offers only the unread options on a dynamic group, which can neither be reordered nor filtered', async () => {
+		renderMenu({ groupKey: 'Open_Livechats', activityFilterHours: undefined });
+
+		await openMenu();
+
+		expect(await screen.findByRole('menuitemcheckbox', { name: /Always display/ })).toBeInTheDocument();
+		expect(screen.getByRole('menuitemcheckbox', { name: /Keep on top/ })).toBeInTheDocument();
+		expect(screen.queryByRole('menuitemcheckbox', { name: 'Move up' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('menuitemcheckbox', { name: 'Move down' })).not.toBeInTheDocument();
+		expect(screen.queryByRole('menuitem', { name: 'Filter' })).not.toBeInTheDocument();
+	});
+});
+
 const openFilterSubmenu = async (overrides: Partial<ComponentProps<typeof CategoryMenu>> = {}) => {
 	renderMenu(overrides);
-	await userEvent.click(await screen.findByRole('button', { name: 'Options' }));
+	await openMenu();
 	await userEvent.click(await screen.findByRole('menuitem', { name: 'Filter' }));
 	expect(await screen.findByRole('menuitemradio', { name: 'All' })).toBeInTheDocument();
 };
