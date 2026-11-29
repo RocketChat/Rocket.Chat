@@ -2,4 +2,4 @@
 '@rocket.chat/meteor': patch
 ---
 
-Fixes images the browser can't decode, such as HEIC photos, failing to send in end-to-end encrypted rooms with "Failed to load image for dimensions"
+Stops adding an undefined `image_dimensions` field to image attachments in end-to-end encrypted rooms when the image's dimensions couldn't be measured

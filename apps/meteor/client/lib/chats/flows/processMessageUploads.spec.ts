@@ -37,6 +37,7 @@ const createChat = (upload: EncryptedUpload) =>
 				removeUpload: jest.fn(),
 			},
 		},
+		currentEditingMessage: { getMID: jest.fn().mockReturnValue(undefined) },
 	}) as unknown as ChatAPI;
 
 const sendAndGetAttachment = async (upload: EncryptedUpload) => {
