@@ -214,6 +214,12 @@ describe('Message Converter', () => {
 			);
 		});
 
+		it('should not fall back to a shorter import id when the longest one is not a whole mention', async () => {
+			expect(await convertMentions('@c++:matrix.org and @c++suffix, @c @c++', { 'c': 'cat', 'c++': 'cpp' })).to.equal(
+				'@c++:matrix.org and @c++suffix, @cat @cpp',
+			);
+		});
+
 		it('should leave URL paths alone', async () => {
 			expect(await convertMentions('https://host/@U1 and @U1', { U1: 'alice' })).to.equal('https://host/@U1 and @alice');
 		});
@@ -244,6 +250,16 @@ describe('Message Converter', () => {
 
 		it('should match the channel name literally', async () => {
 			expect(await convertChannels('#devXops and #dev.ops', { 'dev.ops': 'devops' })).to.equal('#devXops and #devops');
+		});
+
+		it('should leave mentions of a channel on another server alone', async () => {
+			expect(await convertChannels('#general@other.server and #general', { general: 'lobby' })).to.equal(
+				'#general@other.server and #lobby',
+			);
+		});
+
+		it('should not fall back to a shorter channel name when the longest one is not a whole mention', async () => {
+			expect(await convertChannels('#c++suffix and #c++', { 'c': 'cat', 'c++': 'cpp' })).to.equal('#c++suffix and #cpp');
 		});
 
 		it('should not rewrite a channel name that is another import id', async () => {

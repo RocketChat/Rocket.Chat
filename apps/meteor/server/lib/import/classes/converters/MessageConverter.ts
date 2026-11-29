@@ -29,8 +29,8 @@ const nameChar = '[\\p{L}\\p{M}\\p{N}_-]';
 
 const escapeName = (name: string) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// A user mention can name another server, as in `@user:server` or `@user@server`.
-const nameSeparator = { '@': '[.:@]', '#': '\\.' } as const;
+// A mention can name another server, as in `@user:server`, `@user@server` or `#channel@server`.
+const nameSeparator = { '@': '[.:@]', '#': '[.@]' } as const;
 
 /**
  * Rewrites, in one pass, the whole mentions of the imported users or channels of a message, so each mention keeps
@@ -44,13 +44,14 @@ const replaceMentions = (text: string, symbol: '@' | '#', names: Map<string, str
 	}
 
 	const alternatives = importIds.map((importId) => `(${escapeName(importId)})`).join('|');
+	// A mention that the longest matching id leaves alone is never taken by a shorter id.
 	const pattern = new RegExp(
-		`(?<![\\p{L}\\p{M}\\p{N}_.@/-])${symbol}(?:${alternatives})(?!${nameChar}|${nameSeparator[symbol]}${nameChar})`,
+		`(?<![\\p{L}\\p{M}\\p{N}_.@/-])${symbol}(?=(${alternatives}))\\1(?!${nameChar}|${nameSeparator[symbol]}${nameChar})`,
 		'giu',
 	);
 
 	return text.replace(pattern, (...groups: (string | undefined)[]) => {
-		const index = groups.slice(1, importIds.length + 1).findIndex((group) => group !== undefined);
+		const index = groups.slice(2, importIds.length + 2).findIndex((group) => group !== undefined);
 		return `${symbol}${names.get(importIds[index])}`;
 	});
 };

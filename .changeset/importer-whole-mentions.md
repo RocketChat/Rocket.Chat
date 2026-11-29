@@ -2,4 +2,4 @@
 '@rocket.chat/meteor': patch
 ---
 
-Fixes the importer rewriting mentions of other users and channels whose names start with an imported one, that only match it because of a dot, or that are on another server, and rewriting a name it had just inserted for another mention
+Fixes imported messages getting wrong mentions: the importer no longer changes longer user or channel names, email addresses, links or mentions on other servers, and no longer fails to import a message that mentions an id such as `c++`
