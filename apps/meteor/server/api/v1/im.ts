@@ -50,6 +50,7 @@ import { getPaginationItems } from '../lib/getPaginationItems';
 const findDirectMessageRoom = async (
 	keys: { roomId?: string; username?: string },
 	uid: string,
+	{ createIfMissing = true }: { createIfMissing?: boolean } = {},
 ): Promise<{ room: IRoom; subscription: ISubscription | null }> => {
 	const nameOrId = 'roomId' in keys ? keys.roomId : keys.username;
 	if (typeof nameOrId !== 'string') {
@@ -67,6 +68,7 @@ const findDirectMessageRoom = async (
 		user,
 		nameOrId,
 		type: 'd',
+		createDirectIfMissing: createIfMissing,
 	});
 
 	if (room?.t !== 'd') {
@@ -407,7 +409,7 @@ const dmCountersAction = <Path extends string>(_path: Path): TypedAction<typeof 
 			return API.v1.forbidden();
 		}
 
-		const { room, subscription } = await findDirectMessageRoom({ roomId }, user);
+		const { room, subscription } = await findDirectMessageRoom({ roomId }, user, { createIfMissing: false });
 
 		const lm = room?.lm ? new Date(room.lm).toISOString() : new Date(room._updatedAt).toISOString();
 
@@ -473,7 +475,7 @@ const dmFilesAction = <Path extends string>(_path: Path): TypedAction<typeof dmF
 		const { offset, count } = await getPaginationItems(this.queryParams);
 		const { sort, fields } = await this.parseJsonQuery();
 
-		const { room } = await findDirectMessageRoom(roomId ? { roomId } : { username }, this.userId);
+		const { room } = await findDirectMessageRoom(roomId ? { roomId } : { username }, this.userId, { createIfMissing: false });
 
 		const canAccess = await canAccessRoomIdAsync(room._id, this.userId);
 		if (!canAccess) {
@@ -541,7 +543,7 @@ const dmMembersAction = <Path extends string>(_path: Path): TypedAction<typeof d
 			throw new ClientSafeError('error-unauthenticated', 'Unauthenticated');
 		}
 
-		const { room } = await findDirectMessageRoom(this.queryParams, this.userId);
+		const { room } = await findDirectMessageRoom(this.queryParams, this.userId, { createIfMissing: false });
 
 		const canAccess = await canAccessRoomIdAsync(room._id, this.userId);
 		if (!canAccess) {
@@ -651,7 +653,7 @@ const dmMessagesAction = <Path extends string>(_path: Path): TypedAction<typeof 
 			pinned?: string;
 		};
 
-		const { room } = await findDirectMessageRoom({ ...(roomId ? { roomId } : { username }) }, this.userId);
+		const { room } = await findDirectMessageRoom({ ...(roomId ? { roomId } : { username }) }, this.userId, { createIfMissing: false });
 
 		const canAccess = await canAccessRoomIdAsync(room._id, this.userId);
 		if (!canAccess) {
@@ -726,7 +728,7 @@ const dmHistoryAction = <Path extends string>(_path: Path): TypedAction<typeof d
 		if (!roomId) {
 			throw new ClientSafeError('error-room-param-not-provided', 'Query param "roomId" is required');
 		}
-		const { room } = await findDirectMessageRoom({ roomId }, this.userId);
+		const { room } = await findDirectMessageRoom({ roomId }, this.userId, { createIfMissing: false });
 
 		const objectParams = {
 			rid: room._id,

@@ -666,6 +666,8 @@ describe('[Direct Messages]', () => {
 		after(async () => Promise.all([deleteUser(testUser), deleteUser(testUser2)]));
 
 		it('should return all DM messages that were sent to yourself using your username', async () => {
+			await request.post(api('im.create')).set(testUserCredentials).send({ username: testUser.username }).expect(200);
+
 			const res = await request
 				.get(api('im.messages'))
 				.set(testUserCredentials)
@@ -1131,6 +1133,38 @@ describe('[Direct Messages]', () => {
 			expect(res.body).to.have.property('offset').and.to.be.equal(0);
 			expect(res.body).to.have.property('total').and.to.be.equal(1);
 			expect(res.body).to.have.property('members').and.to.have.lengthOf(1);
+		});
+	});
+
+	describe('read endpoints with the username of a user without a direct message', () => {
+		let loneUser: TestUser<IUser>;
+		let loneUserCredentials: Credentials;
+
+		before(async () => {
+			loneUser = await createUser();
+			loneUserCredentials = await login(loneUser.username, password);
+		});
+
+		after(() => deleteUser(loneUser));
+
+		(['dm.messages', 'dm.files', 'dm.members'] as const).forEach((endpoint) => {
+			it(`${endpoint} should fail with invalid-channel`, async () => {
+				const res = await request
+					.get(api(endpoint))
+					.set(credentials)
+					.query({ username: loneUser.username })
+					.expect('Content-Type', 'application/json')
+					.expect(400);
+
+				expect(res.body).to.have.property('success', false);
+				expect(res.body).to.have.property('errorType', 'invalid-channel');
+			});
+		});
+
+		it('should not create the direct message', async () => {
+			const res = await request.get(api('im.list')).set(loneUserCredentials).expect('Content-Type', 'application/json').expect(200);
+
+			expect(res.body).to.have.property('ims').and.to.have.lengthOf(0);
 		});
 	});
 
