@@ -24,7 +24,12 @@ const teamsMembersPropsSchema = {
 		username: { type: 'string', nullable: true, description: 'Text to find anywhere in the username. Case is ignored.' },
 		name: { type: 'string', nullable: true, description: 'Text to find anywhere in the display name. Case is ignored.' },
 		...paginationQueryProperties,
-		sort: { type: 'string', nullable: true, description: 'Ignored by this endpoint.' },
+		sort: {
+			type: 'string',
+			nullable: true,
+			description:
+				'A JSON-encoded object that maps team membership fields (`createdAt`, `userId`, `roles`) to 1 (ascending) or -1 (descending), for example `{"createdAt":1}`. User fields such as `username` do not sort. Without it, the order is unspecified.',
+		},
 	},
 	oneOf: [
 		{ type: 'object', required: ['teamId'] },

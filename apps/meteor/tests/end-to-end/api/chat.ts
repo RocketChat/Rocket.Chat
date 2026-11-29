@@ -3900,6 +3900,39 @@ describe('[Chat]', () => {
 			});
 		});
 
+		describe('sort', () => {
+			let sortRoomId: IRoom['_id'];
+			let olderId: IMessage['_id'];
+			let newerId: IMessage['_id'];
+
+			before(async () => {
+				sortRoomId = (await createRoom({ type: 'c', name: `channel.test.pinned.sort.${Date.now()}` })).body.channel._id;
+				olderId = (await sendSimpleMessage({ roomId: sortRoomId })).body.message._id;
+				newerId = (await sendSimpleMessage({ roomId: sortRoomId })).body.message._id;
+				await pinMessage({ msgId: newerId });
+				await pinMessage({ msgId: olderId });
+			});
+
+			after(() => deleteRoom({ type: 'c', roomId: sortRoomId }));
+
+			const listIds = async (query: Record<string, string>) =>
+				(
+					await request
+						.get(api('chat.getPinnedMessages'))
+						.set(credentials)
+						.query({ roomId: sortRoomId, ...query })
+						.expect(200)
+				).body.messages.map(({ _id }: IMessage) => _id);
+
+			it('should return the oldest message first by default', async () => {
+				expect(await listIds({})).to.deep.equal([olderId, newerId]);
+			});
+
+			it('should apply the sort', async () => {
+				expect(await listIds({ sort: '{"ts":-1}' })).to.deep.equal([newerId, olderId]);
+			});
+		});
+
 		describe('when an error occurs', () => {
 			it('should return statusCode 400 and an error when "roomId" is not provided', async () => {
 				const res = await request
@@ -4147,6 +4180,28 @@ describe('[Chat]', () => {
 
 		messageWords.forEach((text) => {
 			filterDiscussionsByText(text);
+		});
+
+		it('should accept and apply the sort', async () => {
+			const secondDiscussion = (
+				await request
+					.post(api('rooms.createDiscussion'))
+					.set(credentials)
+					.send({ prid: testChannel._id, t_name: `second discussion ${Date.now()}` })
+					.expect(200)
+			).body.discussion;
+
+			const list = async (sort?: string) =>
+				(
+					await request
+						.get(api('chat.getDiscussions'))
+						.set(credentials)
+						.query({ roomId: testChannel._id, ...(sort && { sort }) })
+						.expect(200)
+				).body.messages.map(({ drid }: IMessage) => drid);
+
+			expect(await list()).to.deep.equal([secondDiscussion.rid, discussionRoom.rid]);
+			expect(await list('{"ts":1}')).to.deep.equal([discussionRoom.rid, secondDiscussion.rid]);
 		});
 	});
 

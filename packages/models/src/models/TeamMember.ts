@@ -109,10 +109,12 @@ export class TeamMemberRaw extends BaseRaw<ITeamMember> implements ITeamMemberMo
 		limit: number,
 		skip: number,
 		query?: Filter<ITeamMember>,
+		options: Pick<FindOptions<ITeamMember>, 'sort'> = {},
 	): FindPaginated<FindCursor<Pick<ITeamMember, '_id' | 'userId' | 'roles' | 'createdBy' | 'createdAt'>>> {
 		return this.findPaginated(
 			{ ...query, teamId },
 			{
+				...options,
 				limit,
 				skip,
 				projection: {

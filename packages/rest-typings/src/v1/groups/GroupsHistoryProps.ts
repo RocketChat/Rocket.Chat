@@ -43,7 +43,8 @@ const groupsHistoryPropsSchema = withGroupBaseProperties({
 	count: {
 		type: 'number',
 		nullable: true,
-		description: 'How many messages to return. The default is 20.',
+		description:
+			'How many messages to return. The default is 20. Each workspace sets a maximum page size and lowers any larger value to it. Zero returns every message if the workspace allows it, and the workspace default page size otherwise.',
 	},
 	offset: {
 		type: 'number',

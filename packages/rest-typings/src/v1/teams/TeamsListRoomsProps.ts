@@ -21,7 +21,12 @@ const teamsListRoomsPropsSchema = {
 			description: 'Set to "autoJoin" to return only the rooms that new team members join automatically. Other values are ignored.',
 		},
 		...paginationQueryProperties,
-		sort: { type: 'string', nullable: true, description: 'Ignored by this endpoint.' },
+		sort: {
+			type: 'string',
+			nullable: true,
+			description:
+				'A JSON-encoded object that maps room fields to 1 (ascending) or -1 (descending), for example `{"name":1}`. Without it, the order is unspecified.',
+		},
 	},
 	oneOf: [
 		{ type: 'object', required: ['teamId'] },

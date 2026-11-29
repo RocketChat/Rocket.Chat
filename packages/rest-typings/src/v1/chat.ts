@@ -213,6 +213,12 @@ const ChatGetDiscussionsSchema = {
 			description: 'Keeps only the discussions whose starting message contains this text. The match ignores case.',
 		},
 		...paginationQueryProperties,
+		sort: {
+			type: 'string',
+			nullable: true,
+			description:
+				'A JSON-encoded object that maps message fields to 1 (ascending) or -1 (descending), for example `{"ts":1}`. The default is `{"ts":-1}`, newest first.',
+		},
 	},
 	required: ['roomId'],
 	additionalProperties: false,
@@ -632,6 +638,8 @@ const GetPinnedMessagesSchema = {
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'A JSON-encoded object that maps message fields to 1 (ascending) or -1 (descending), for example `{"ts":-1}`. The default is `{"ts":1}`, oldest first.',
 		},
 	},
 	required: ['roomId'],

@@ -412,6 +412,7 @@ API.v1.get(
 	async function action() {
 		const { filter, type } = this.queryParams;
 		const { offset, count } = await getPaginationItems(this.queryParams);
+		const { sort } = await this.parseJsonQuery();
 
 		const team = await getTeamByIdOrName(this.queryParams);
 		if (!team) {
@@ -429,10 +430,7 @@ API.v1.get(
 			allowPrivateTeam,
 		};
 
-		const { records, total } = await Team.listRooms(this.userId, team._id, listFilter, {
-			offset,
-			count,
-		});
+		const { records, total } = await Team.listRooms(this.userId, team._id, listFilter, { offset, count }, { sort });
 
 		return API.v1.success({
 			rooms: records,
@@ -460,6 +458,7 @@ API.v1.get(
 	},
 	async function action() {
 		const { offset, count } = await getPaginationItems(this.queryParams);
+		const { sort } = await this.parseJsonQuery();
 
 		const team = await getTeamByIdOrName(this.queryParams);
 		if (!team) {
@@ -475,16 +474,21 @@ API.v1.get(
 		}
 
 		const booleanCanUserDelete = canUserDelete === 'true';
-		const { records, total } = await Team.listRoomsOfUser(this.userId, team._id, userId, allowPrivateTeam, booleanCanUserDelete, {
-			offset,
-			count,
-		});
+		const { records, total } = await Team.listRoomsOfUser(
+			this.userId,
+			team._id,
+			userId,
+			allowPrivateTeam,
+			booleanCanUserDelete,
+			{ offset, count },
+			{ sort },
+		);
 
 		return API.v1.success({
 			rooms: records,
 			total,
 			count: records.length,
-			offset: 0,
+			offset,
 		});
 	},
 );
@@ -571,6 +575,7 @@ API.v1.get(
 	},
 	async function action() {
 		const { offset, count } = await getPaginationItems(this.queryParams);
+		const { sort } = await this.parseJsonQuery();
 
 		const { status, username, name } = this.queryParams;
 
@@ -594,7 +599,7 @@ API.v1.get(
 			Object.assign(query, effectiveStatusFilter(status as UserStatus[], hidden));
 		}
 
-		const { records, total } = await Team.members(this.userId, team._id, canSeeAllMembers, { offset, count }, query);
+		const { records, total } = await Team.members(this.userId, team._id, canSeeAllMembers, { offset, count }, query, { sort });
 
 		return API.v1.success({
 			members: redactHiddenMembers(records, hidden),

@@ -718,6 +718,17 @@ describe('/teams.members', () => {
 		expect(res.body.members[0].createdBy).to.have.property('_id');
 		expect(res.body.members[0].createdBy).to.have.property('username');
 	});
+
+	it('should apply the sort', async () => {
+		const list = async (sort: string) =>
+			(await request.get(api('teams.members')).set(credentials).query({ teamName: testTeam.name, sort }).expect(200)).body.members;
+
+		const oldestFirst = await list('{"createdAt":1}');
+		const newestFirst = await list('{"createdAt":-1}');
+
+		expect(oldestFirst[0].user._id).to.equal(credentials['X-User-Id']);
+		expect(newestFirst[newestFirst.length - 1].user._id).to.equal(credentials['X-User-Id']);
+	});
 });
 
 describe('/teams.list', () => {
@@ -2032,6 +2043,18 @@ describe('/teams.listRooms', () => {
 		expect(res.body.rooms.length).to.equal(2);
 	});
 
+	it('should apply the sort', async () => {
+		await updatePermission('view-all-team-channels', ['user']);
+
+		const res = await request
+			.get(api('teams.listRooms'))
+			.set(testUserCredentials)
+			.query({ teamId: publicTeam._id, sort: '{"name":-1}' })
+			.expect(200);
+
+		expect(res.body.rooms.map(({ name }: IRoom) => name)).to.deep.equal([privateRoom.name, publicRoom.name]);
+	});
+
 	it('should return public rooms for private team', async () => {
 		await updatePermission('view-all-team-channels', []);
 
@@ -3111,6 +3134,24 @@ describe('/teams.listRoomsOfUser', () => {
 			.expect(200);
 
 		expect(res.body.rooms).to.deep.equal([]);
+	});
+
+	it('should return the requested offset and apply the sort', async () => {
+		const query = { teamId: team._id, userId: credentials['X-User-Id'], sort: '{"name":1}' };
+		const firstPage = await request
+			.get(api('teams.listRoomsOfUser'))
+			.set(credentials)
+			.query({ ...query, count: 1 })
+			.expect(200);
+		const secondPage = await request
+			.get(api('teams.listRoomsOfUser'))
+			.set(credentials)
+			.query({ ...query, count: 1, offset: 1 })
+			.expect(200);
+
+		expect(firstPage.body).to.include({ offset: 0, total: 2, count: 1 });
+		expect(secondPage.body).to.include({ offset: 1, total: 2, count: 1 });
+		expect([firstPage.body.rooms[0].name, secondPage.body.rooms[0].name]).to.deep.equal([joinedRoom.name, otherRoom.name].sort());
 	});
 });
 

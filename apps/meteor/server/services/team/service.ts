@@ -566,6 +566,7 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 		teamId: string,
 		filter: IListRoomsFilter,
 		{ offset: skip, count: limit }: IPaginationOptions = { offset: 0, count: 50 },
+		{ sort }: IQueryOptions<IRoom> = {},
 	): Promise<IRecordsWithTotal<IRoom>> {
 		if (!teamId) {
 			throw new Error('missing-teamId');
@@ -588,6 +589,7 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 			const { cursor, totalCount } = Rooms.findPaginatedByTeamIdContainingNameAndDefault(teamId, name, isDefault, undefined, {
 				skip,
 				limit,
+				...(sort && { sort }),
 			});
 			const [records, total] = await Promise.all([cursor.toArray(), totalCount]);
 			return {
@@ -601,7 +603,11 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 		});
 		const userRooms = user?.__rooms;
 
-		const { cursor, totalCount } = Rooms.findPaginatedByTeamIdContainingNameAndDefault(teamId, name, isDefault, userRooms, { skip, limit });
+		const { cursor, totalCount } = Rooms.findPaginatedByTeamIdContainingNameAndDefault(teamId, name, isDefault, userRooms, {
+			skip,
+			limit,
+			...(sort && { sort }),
+		});
 
 		const [records, total] = await Promise.all([cursor.toArray(), totalCount]);
 
@@ -618,6 +624,7 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 		allowPrivateTeam: boolean,
 		showCanDeleteOnly: boolean,
 		{ offset: skip, count: limit }: IPaginationOptions = { offset: 0, count: 50 },
+		{ sort }: IQueryOptions<IRoom> = {},
 	): Promise<IRecordsWithTotal<IRoom>> {
 		if (!teamId) {
 			throw new Error('missing-teamId');
@@ -660,6 +667,7 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 		const { cursor, totalCount } = Rooms.findPaginatedByIds(subscriptionRoomIds, {
 			skip,
 			limit,
+			...(sort && { sort }),
 		});
 
 		const [rooms, total] = await Promise.all([cursor.toArray(), totalCount]);
@@ -711,6 +719,7 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 		canSeeAll: boolean,
 		{ offset, count }: IPaginationOptions = { offset: 0, count: 50 },
 		query: Filter<IUser> = {},
+		{ sort }: IQueryOptions<ITeamMember> = {},
 	): Promise<IRecordsWithTotal<ITeamMemberInfo>> {
 		const isMember = await TeamMember.findOneByUserIdAndTeamId(uid, teamId);
 		if (!isMember && !canSeeAll) {
@@ -722,9 +731,13 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 
 		const users = await Users.findActive({ ...query }).toArray();
 		const userIds = users.map((m) => m._id);
-		const { cursor, totalCount } = TeamMember.findPaginatedMembersInfoByTeamId(teamId, count, offset, {
-			userId: { $in: userIds },
-		});
+		const { cursor, totalCount } = TeamMember.findPaginatedMembersInfoByTeamId(
+			teamId,
+			count,
+			offset,
+			{ userId: { $in: userIds } },
+			{ sort },
+		);
 
 		const results: ITeamMemberInfo[] = [];
 		for await (const record of cursor) {
