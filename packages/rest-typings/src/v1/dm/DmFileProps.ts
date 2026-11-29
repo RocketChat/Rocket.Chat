@@ -34,7 +34,8 @@ const dmFilesListPropsSchema = {
 		name: {
 			type: 'string',
 			nullable: true,
-			description: 'Keeps only the files whose name matches this regular expression. The match ignores case.',
+			description:
+				'Keeps only the files whose name contains this text. The match is literal, so characters such as `.` and `*` have no special meaning, and it ignores case.',
 		},
 		typeGroup: {
 			type: 'string',

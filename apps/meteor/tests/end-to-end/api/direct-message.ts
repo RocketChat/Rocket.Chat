@@ -7,6 +7,7 @@ import { expect } from 'chai';
 
 import { getCredentials, api, request, credentials, apiUsername, apiEmail } from '../../data/api-data';
 import { pinMessage, sendMessage, starMessage, updateMessage } from '../../data/chat.helper';
+import { imgURL } from '../../data/interactions';
 import { updateSetting, updatePermission } from '../../data/permissions.helper';
 import { deleteRoom } from '../../data/rooms.helper';
 import { testFileUploads } from '../../data/uploads.helper';
@@ -597,6 +598,51 @@ describe('[Direct Messages]', () => {
 
 	describe('[/im.files]', async () => {
 		await testFileUploads('im.files', 'd', 'invalid-channel');
+	});
+
+	describe('/dm.files name filter', () => {
+		const fileName = `literal-name-${Random.id()}.png`;
+
+		before(async () => {
+			await request
+				.post(api(`rooms.media/${testDM.rid}`))
+				.set(credentials)
+				.attach('file', imgURL, { filename: fileName })
+				.expect(200);
+		});
+
+		it('should match the name as a case-insensitive substring', async () => {
+			const res = await request
+				.get(api('dm.files'))
+				.set(credentials)
+				.query({ roomId: testDM.rid, name: fileName.slice(0, -4).toUpperCase() })
+				.expect('Content-Type', 'application/json')
+				.expect(200);
+
+			expect(res.body.files.map((file: { name: string }) => file.name)).to.deep.equal([fileName]);
+		});
+
+		it('should not treat the name as a regular expression', async () => {
+			const res = await request
+				.get(api('dm.files'))
+				.set(credentials)
+				.query({ roomId: testDM.rid, name: '.*' })
+				.expect('Content-Type', 'application/json')
+				.expect(200);
+
+			expect(res.body).to.have.property('files').and.to.have.lengthOf(0);
+		});
+
+		it('should accept a name that is not a valid regular expression', async () => {
+			const res = await request
+				.get(api('dm.files'))
+				.set(credentials)
+				.query({ roomId: testDM.rid, name: '(' })
+				.expect('Content-Type', 'application/json')
+				.expect(200);
+
+			expect(res.body).to.have.property('files').and.to.have.lengthOf(0);
+		});
 	});
 
 	describe('/im.messages', () => {
