@@ -10,13 +10,19 @@ const Rooms = {
 	findDefaultRoomsForTeam: sinon.stub(),
 	findOneById: sinon.stub(),
 	unsetTeamId: sinon.stub(),
+	findPaginatedByTeamIdContainingNameAndDefault: sinon.stub(),
+	findByTeamId: sinon.stub(),
+	findPaginatedByIds: sinon.stub(),
 };
 
 const Users = {
 	findOneById: sinon.stub(),
 	findActiveByIdsOrUsernames: sinon.stub(),
 	findActiveByIds: sinon.stub(),
+	findActive: sinon.stub(),
 };
+
+const Subscriptions = { findByUserIdAndRoomIds: sinon.stub() };
 
 const Message = {
 	saveSystemMessage: sinon.stub(),
@@ -24,9 +30,11 @@ const Message = {
 
 const Room = { create: sinon.stub() };
 
-const Team = { insertOne: sinon.stub(), updateMainRoomForTeam: sinon.stub() };
+const Team = { insertOne: sinon.stub(), updateMainRoomForTeam: sinon.stub(), findOneById: sinon.stub() };
 
-const TeamMember = { insertMany: sinon.stub() };
+const TeamMember = { insertMany: sinon.stub(), findOneByUserIdAndTeamId: sinon.stub(), findPaginatedMembersInfoByTeamId: sinon.stub() };
+
+const getSubscribedRoomsForUserWithDetails = sinon.stub();
 
 const checkUsernameAvailability = sinon.stub();
 
@@ -78,7 +86,7 @@ before(async () => {
 	});
 	mock.module('../../lib/rooms/getRoomsWithSingleOwner', {
 		exports: {
-			getSubscribedRoomsForUserWithDetails: sinon.stub(),
+			getSubscribedRoomsForUserWithDetails,
 		},
 	});
 	mock.module('../../lib/rooms/removeUserFromRoom', {
@@ -108,6 +116,7 @@ describe('Team service', () => {
 		mockModel('Rooms', Rooms);
 		mockModel('Users', Users);
 		mockModel('TeamMember', TeamMember);
+		mockModel('Subscriptions', Subscriptions);
 	});
 
 	beforeEach(() => {
@@ -236,6 +245,84 @@ describe('Team service', () => {
 
 			expect(Message.saveSystemMessage.called).to.be.false;
 			expect(Rooms.unsetTeamId.calledOnceWith('team-id')).to.be.true;
+		});
+	});
+	describe('sort', () => {
+		const paginated = (records: unknown[]) => ({
+			cursor: { toArray: sinon.stub().resolves(records) },
+			totalCount: Promise.resolve(records.length),
+		});
+
+		beforeEach(() => {
+			Team.findOneById.reset();
+			Team.findOneById.resolves({ _id: 'team-id', type: 0, roomId: 'team-room' });
+			TeamMember.findOneByUserIdAndTeamId.reset();
+			TeamMember.findOneByUserIdAndTeamId.resolves({ _id: 'membership' });
+		});
+
+		it('should pass the sort and the page to the team rooms query', async () => {
+			Rooms.findPaginatedByTeamIdContainingNameAndDefault.reset();
+			Rooms.findPaginatedByTeamIdContainingNameAndDefault.returns(paginated([]));
+
+			await service.listRooms(
+				'caller',
+				'team-id',
+				{ getAllRooms: true, allowPrivateTeam: false },
+				{ offset: 5, count: 10 },
+				{ sort: { name: 1 } },
+			);
+
+			expect(Rooms.findPaginatedByTeamIdContainingNameAndDefault.firstCall.args[4]).to.deep.equal({
+				skip: 5,
+				limit: 10,
+				sort: { name: 1 },
+			});
+		});
+
+		it('should leave the team rooms unsorted when no sort is sent', async () => {
+			Rooms.findPaginatedByTeamIdContainingNameAndDefault.reset();
+			Rooms.findPaginatedByTeamIdContainingNameAndDefault.returns(paginated([]));
+
+			await service.listRooms('caller', 'team-id', { getAllRooms: true, allowPrivateTeam: false }, { offset: 0, count: 10 });
+
+			expect(Rooms.findPaginatedByTeamIdContainingNameAndDefault.firstCall.args[4]).to.deep.equal({ skip: 0, limit: 10 });
+		});
+
+		it('should pass the sort and the page to the rooms of user query', async () => {
+			Rooms.findByTeamId.returns({ toArray: sinon.stub().resolves([{ _id: 'room-1', t: 'c' }]) });
+			Subscriptions.findByUserIdAndRoomIds.returns({ toArray: sinon.stub().resolves([{ rid: 'room-1' }]) });
+			Rooms.findPaginatedByIds.reset();
+			Rooms.findPaginatedByIds.returns(paginated([{ _id: 'room-1' }]));
+			getSubscribedRoomsForUserWithDetails.resolves([{ rid: 'room-1', userIsLastOwner: false }]);
+
+			const result = await service.listRoomsOfUser(
+				'caller',
+				'team-id',
+				'caller',
+				false,
+				false,
+				{ offset: 5, count: 10 },
+				{ sort: { name: -1 } },
+			);
+
+			expect(Rooms.findPaginatedByIds.firstCall.args).to.deep.equal([['room-1'], { skip: 5, limit: 10, sort: { name: -1 } }]);
+			expect(result.records).to.have.lengthOf(1);
+		});
+
+		it('should pass the sort to the team members query', async () => {
+			Users.findActive.returns({ toArray: sinon.stub().resolves([]) });
+			TeamMember.findPaginatedMembersInfoByTeamId.reset();
+			TeamMember.findPaginatedMembersInfoByTeamId.returns({ cursor: [], totalCount: Promise.resolve(0) });
+
+			await service.members('caller', 'team-id', false, { offset: 5, count: 10 }, {}, { sort: { createdAt: 1 } });
+
+			expect(TeamMember.findPaginatedMembersInfoByTeamId.firstCall.args).to.deep.equal([
+				'team-id',
+				10,
+				5,
+				{ userId: { $in: [] } },
+				{ sort: { createdAt: 1 } },
+			]);
 		});
 	});
 });

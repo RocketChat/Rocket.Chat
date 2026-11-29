@@ -1070,7 +1070,8 @@ const chatEndpoints = API.v1
 		{
 			authRequired: true,
 			summary: 'List pinned messages in a room',
-			description: 'Returns the pinned messages of a room, paged with `count` and `offset`. The caller must have access to the room.',
+			description:
+				'Returns the pinned messages of a room, oldest first unless `sort` is sent, paged with `count` and `offset`. The caller must have access to the room.',
 			query: isChatGetPinnedMessagesProps,
 			response: {
 				200: ajv.compile<{ messages: IMessage[]; count: number; offset: number; total: number }>({
@@ -1089,6 +1090,7 @@ const chatEndpoints = API.v1
 		},
 		async function action() {
 			const { roomId } = this.queryParams;
+			const { sort } = await this.parseJsonQuery();
 			const { offset, count } = await getPaginationItems(this.queryParams);
 
 			if (!(await canAccessRoomIdAsync(roomId, this.userId))) {
@@ -1098,6 +1100,7 @@ const chatEndpoints = API.v1
 			const { cursor, totalCount } = Messages.findPaginatedPinnedByRoom(roomId, {
 				skip: offset,
 				limit: count,
+				sort: sort || { ts: 1 },
 			});
 
 			const [messages, total] = await Promise.all([cursor.toArray(), totalCount]);
@@ -1476,7 +1479,7 @@ const chatEndpoints = API.v1
 			authRequired: true,
 			summary: 'List discussions started in a room',
 			description:
-				'Returns the messages that started a discussion in a room, newest first, paged with `count` and `offset`. Each message has the discussion room id in `drid`. Use `text` to filter by message text.',
+				'Returns the messages that started a discussion in a room, newest first unless `sort` is sent, paged with `count` and `offset`. Each message has the discussion room id in `drid`. Use `text` to filter by message text.',
 			query: isChatGetDiscussionsProps,
 			response: {
 				200: ajv.compile<{ messages: IMessage[]; total: number }>({

@@ -1368,6 +1368,18 @@ describe('[Groups]', () => {
 				expect(messageIds).to.not.include(oldestMessage._id, 'oldest message should be excluded by default');
 				expect(messageIds).to.not.include(latestMessage._id, 'latest message should be excluded by default');
 			});
+
+			describe('count', () => {
+				before(() => updateSetting('API_Upper_Count_Limit', 2));
+
+				after(() => updateSetting('API_Upper_Count_Limit', 100));
+
+				it('should lower a count above the workspace maximum page size to it', async () => {
+					const res = await request.get(api('groups.history')).set(credentials).query({ roomId: testGroup._id, count: 3 }).expect(200);
+
+					expect(res.body.messages).to.have.lengthOf(2);
+				});
+			});
 		});
 	});
 

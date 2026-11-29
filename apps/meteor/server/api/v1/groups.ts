@@ -779,15 +779,7 @@ API.v1.get(
 
 		const inclusive = this.queryParams.inclusive === 'true';
 
-		let count = 20;
-		if (this.queryParams.count) {
-			count = parseInt(String(this.queryParams.count));
-		}
-
-		let offset = 0;
-		if (this.queryParams.offset) {
-			offset = parseInt(String(this.queryParams.offset));
-		}
+		const { count, offset } = await getPaginationItems({ offset: this.queryParams.offset, count: this.queryParams.count ?? 20 });
 
 		const unreads = this.queryParams.unreads === 'true';
 

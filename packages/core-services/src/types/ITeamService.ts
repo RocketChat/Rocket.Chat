@@ -77,7 +77,13 @@ export interface ITeamService {
 	create(uid: string, params: ITeamCreateParams): Promise<ITeam & { skippedMembers?: string[] }>;
 	addRooms(uid: string, rooms: Array<string>, teamId: string): Promise<Array<IRoom>>;
 	removeRoom(uid: string, rid: string, teamId: string, canRemoveAnyRoom: boolean): Promise<IRoom>;
-	listRooms(uid: string, teamId: string, filter: IListRoomsFilter, pagination: IPaginationOptions): Promise<IRecordsWithTotal<IRoom>>;
+	listRooms(
+		uid: string,
+		teamId: string,
+		filter: IListRoomsFilter,
+		pagination: IPaginationOptions,
+		queryOptions?: IQueryOptions<IRoom>,
+	): Promise<IRecordsWithTotal<IRoom>>;
 	listRoomsOfUser(
 		uid: string,
 		teamId: string,
@@ -85,6 +91,7 @@ export interface ITeamService {
 		allowPrivateTeam: boolean,
 		showCanDeleteOnly: boolean,
 		pagination: IPaginationOptions,
+		queryOptions?: IQueryOptions<IRoom>,
 	): Promise<IRecordsWithTotal<IRoom>>;
 	updateRoom(uid: string, rid: string, isDefault: boolean, canUpdateAnyRoom: boolean): Promise<IRoom>;
 	list(uid: string, paginationOptions?: IPaginationOptions, queryOptions?: IQueryOptions<ITeam>): Promise<IRecordsWithTotal<ITeam>>;
@@ -97,7 +104,8 @@ export interface ITeamService {
 		teamId: string,
 		canSeeAll: boolean,
 		options?: IPaginationOptions,
-		queryOptions?: Filter<IUser>,
+		query?: Filter<IUser>,
+		queryOptions?: IQueryOptions<ITeamMember>,
 	): Promise<IRecordsWithTotal<ITeamMemberInfo>>;
 	addMember(inviter: Pick<IUser, '_id' | 'username'>, userId: string, teamId: string): Promise<boolean>;
 	addMembers(uid: string, teamId: string, members: Array<ITeamMemberParams>): Promise<void>;
