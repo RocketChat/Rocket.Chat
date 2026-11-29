@@ -65,14 +65,21 @@ export class Spotlight {
 		]);
 
 		const roomIds = subscriptions.map((s) => s.rid);
-		if (exactRoom) {
-			roomIds.push(exactRoom.rid);
+		// The room named exactly as typed leads the results, unless the caller already joined it.
+		const leadingRoom = exactRoom && !roomIds.includes(exactRoom._id) ? exactRoom : undefined;
+		if (leadingRoom) {
+			roomIds.push(leadingRoom._id);
 		}
 
-		return this.fetchRooms(
-			userId,
-			await Rooms.findByNameOrFNameAndTypesNotInIds(regex, searchableRoomTypeIds, roomIds, roomOptions, includeFederatedRooms).toArray(),
-		);
+		const rooms = await Rooms.findByNameOrFNameAndTypesNotInIds(
+			regex,
+			searchableRoomTypeIds,
+			roomIds,
+			{ ...roomOptions, limit: roomOptions.limit - (leadingRoom ? 1 : 0) },
+			includeFederatedRooms,
+		).toArray();
+
+		return this.fetchRooms(userId, leadingRoom ? [leadingRoom, ...rooms] : rooms);
 	}
 
 	mapOutsiders(u) {
