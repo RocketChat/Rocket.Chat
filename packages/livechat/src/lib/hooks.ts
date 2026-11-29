@@ -344,13 +344,16 @@ function onNewMessageHandler(event: MessageEvent<LivechatMessageEventData<HooksW
 
 	const { fn, args } = event.data;
 
-	if (!Object.hasOwn(api, fn)) {
+	if (!Object.hasOwn(api, fn) || !Array.isArray(args)) {
 		return;
 	}
 
+	// Messages come from other windows: keep only JSON-compatible data.
+	const normalizedArgs = args.map((arg) => (arg && typeof arg === 'object' ? (JSON.parse(JSON.stringify(arg)) as unknown) : arg));
+
 	// There is an existing issue with overload resolution with type union arguments please see https://github.com/microsoft/TypeScript/issues/14107
 	// @ts-expect-error: A spread argument must either have a tuple type or be passed to a rest parameter
-	void api[fn](...args);
+	void api[fn](...normalizedArgs);
 }
 
 class Hooks {
