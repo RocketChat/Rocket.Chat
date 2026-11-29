@@ -181,6 +181,9 @@ API.v1.get(
 	'me',
 	{
 		authRequired: true,
+		summary: "Get the caller's own profile",
+		description:
+			'Returns the profile of the authenticated user, with the verified email address and the avatar URL. It also includes the user preferences merged with the workspace defaults, and the login and two-factor methods that the user set up.',
 		userWithoutUsername: true,
 		response: {
 			200: ajv.compile<MeApiSuccessResponse>(meSuccessResponseSchema),
@@ -396,6 +399,9 @@ API.v1.get(
 		// Keep parity so anonymous-user / embedded-layout flows can still
 		// resolve a public channel through the navbar search.
 		authRequired: false,
+		summary: 'Search users and rooms by name',
+		description:
+			'Returns the users and the rooms that match `query`. A workspace setting limits the number of users, and the members of the room `rid` come first when it is set. The rooms are up to 5 rooms that the caller has not joined yet, sorted by name.',
 		rateLimiterOptions: { numRequestsAllowed: 100, intervalTimeInMS: 100000 },
 		query: isSpotlightProps,
 		response: {

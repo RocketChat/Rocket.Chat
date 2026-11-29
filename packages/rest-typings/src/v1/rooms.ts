@@ -25,6 +25,8 @@ const RoomsAutoCompleteChannelAndPrivateSchema = {
 	properties: {
 		selector: {
 			type: 'string',
+			description:
+				'A JSON-encoded object with the text to match in `name`, for example `{"name":"gen"}`. A room matches when its name or display name starts with this text, ignoring case.',
 		},
 	},
 	required: ['selector'],
@@ -69,6 +71,7 @@ const RoomsAutocompleteAvailableForTeamsSchema = {
 	properties: {
 		name: {
 			type: 'string',
+			description: 'Keeps only the rooms whose name starts with this text, ignoring case. When omitted, no name filter is applied.',
 		},
 	},
 	required: [],
@@ -487,8 +490,8 @@ const RoomsIsMemberPropsSchema = {
 	type: 'object',
 	properties: {
 		roomId: { type: 'string', minLength: 1 },
-		userId: { type: 'string', minLength: 1 },
-		username: { type: 'string', minLength: 1 },
+		userId: { type: 'string', minLength: 1, description: 'The id of the user to check. Send this or `username`.' },
+		username: { type: 'string', minLength: 1, description: 'The username of the user to check. Send this or `userId`.' },
 	},
 	oneOf: [
 		{ type: 'object', required: ['roomId', 'userId'] },
@@ -806,13 +809,17 @@ const membersOrderedByRoleRolePropsSchema = {
 			items: {
 				type: 'string',
 			},
+			description: 'Keeps only the members with one of these statuses: `online`, `away`, `busy` or `offline`.',
 		},
 		filter: {
 			type: 'string',
+			description: 'Keeps only the members whose user search fields, such as username or name, contain this text. The match ignores case.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
+			description:
+				'A JSON-encoded object that can set `rolePriority` and `username` to 1 (ascending) or -1 (descending), for example `{"username":-1}`. Other fields are ignored.',
 		},
 	},
 	oneOf: [

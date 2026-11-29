@@ -23,18 +23,24 @@ export const isDmMemberProps = ajvQuery.compile<DmMemberProps>({
 			properties: {
 				roomId: {
 					type: 'string',
+					description: 'The direct message room id. Send this or `username`.',
 				},
 				status: {
 					type: 'array',
 					items: {
 						type: 'string',
 					},
+					description: 'Keeps only the members with one of these statuses: `online`, `away`, `busy` or `offline`.',
 				},
 				filter: {
 					type: 'string',
+					description:
+						'Keeps only the members whose user search fields, such as username or name, contain this text. The match ignores case.',
 				},
 				sort: {
 					type: 'string',
+					description:
+						'A JSON-encoded object. Only its `username` key is used, set to 1 (ascending) or -1 (descending), as a tie-break after the last update time.',
 				},
 				...paginationQueryProperties,
 			},
@@ -46,18 +52,25 @@ export const isDmMemberProps = ajvQuery.compile<DmMemberProps>({
 			properties: {
 				username: {
 					type: 'string',
+					description:
+						'The username of the other user in the direct message. Send this or `roomId`. If the caller has no direct message with this user yet, the server creates it.',
 				},
 				status: {
 					type: 'array',
 					items: {
 						type: 'string',
 					},
+					description: 'Keeps only the members with one of these statuses: `online`, `away`, `busy` or `offline`.',
 				},
 				filter: {
 					type: 'string',
+					description:
+						'Keeps only the members whose user search fields, such as username or name, contain this text. The match ignores case.',
 				},
 				sort: {
 					type: 'string',
+					description:
+						'A JSON-encoded object. Only its `username` key is used, set to 1 (ascending) or -1 (descending), as a tie-break after the last update time.',
 				},
 				...paginationQueryProperties,
 			},
