@@ -47,7 +47,7 @@ export const isDmMessagesProps = ajvQuery.compile<DmMessagesProps>({
 				username: {
 					type: 'string',
 					description:
-						'The username of the other user in the direct message. Send this or `roomId`. If the caller has no direct message with this user yet, the server creates it.',
+						'The username of the other user in the direct message. Send this or `roomId`. If the caller has no direct message with this user, the request fails with `invalid-channel` and creates none.',
 				},
 				mentionIds: {
 					type: 'string',

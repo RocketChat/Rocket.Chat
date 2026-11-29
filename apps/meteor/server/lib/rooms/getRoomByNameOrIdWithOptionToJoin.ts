@@ -12,6 +12,7 @@ export const getRoomByNameOrIdWithOptionToJoin = async ({
 	tryDirectByUserIdOnly = false,
 	joinChannel = true,
 	errorOnEmpty = true,
+	createDirectIfMissing = true,
 }: {
 	user: Pick<IUser, '_id' | 'username' | 'federated' | 'federation'>;
 	nameOrId: string;
@@ -19,6 +20,7 @@ export const getRoomByNameOrIdWithOptionToJoin = async ({
 	tryDirectByUserIdOnly?: boolean;
 	joinChannel?: boolean;
 	errorOnEmpty?: boolean;
+	createDirectIfMissing?: boolean;
 }): Promise<IRoom | null> => {
 	let room: IRoom | null;
 
@@ -45,9 +47,9 @@ export const getRoomByNameOrIdWithOptionToJoin = async ({
 
 		// If the room hasn't been found yet, let's try some more
 		if (!isObject(room)) {
-			// If the roomUser wasn't found, then there's no destination to point towards
-			// so return out based upon errorOnEmpty
-			if (!isObject(roomUser)) {
+			// If the roomUser wasn't found, then there's no destination to point towards,
+			// and a caller that only reads must not create one, so return out based upon errorOnEmpty
+			if (!isObject(roomUser) || !createDirectIfMissing) {
 				if (errorOnEmpty) {
 					throw new ClientSafeError('invalid-channel');
 				} else {

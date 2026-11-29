@@ -27,6 +27,7 @@ type GetRoomByNameOrIdWithOptionToJoinFn = (params: {
 	tryDirectByUserIdOnly?: boolean;
 	joinChannel?: boolean;
 	errorOnEmpty?: boolean;
+	createDirectIfMissing?: boolean;
 }) => Promise<IRoom | null>;
 
 const RoomsStub = {
@@ -503,6 +504,43 @@ describe('getRoomByNameOrIdWithOptionToJoin', () => {
 			expect(createDirectMessageStub.calledOnceWithExactly(['createMe'], baseUser._id)).to.equal(true);
 			expect(RoomsStub.findOneById.calledWith('newDirectRoomId')).to.equal(true);
 			expect(result).to.deep.equal({ _id: 'newDirectRoomId', t: 'd' });
+		});
+
+		it('should throw ClientSafeError without creating when roomUser exists, room is not found and createDirectIfMissing=false', async () => {
+			UsersStub.findOne.resolves({ _id: 'otherNoCreate', username: 'noCreate' });
+			RoomsStub.findOneDirectRoomContainingAllUserIDs.resolves(null);
+
+			let caught: any;
+			try {
+				await getRoomByNameOrIdWithOptionToJoin({
+					user: baseUser,
+					nameOrId: 'noCreate',
+					type: 'd',
+					createDirectIfMissing: false,
+				});
+			} catch (e) {
+				caught = e;
+			}
+
+			expect(caught).to.be.instanceOf(ClientSafeError);
+			expect(caught.error).to.equal('invalid-channel');
+			expect(createDirectMessageStub.notCalled).to.equal(true);
+		});
+
+		it('should return null without creating when roomUser exists, room is not found, createDirectIfMissing=false and errorOnEmpty=false', async () => {
+			UsersStub.findOne.resolves({ _id: 'otherNoCreate', username: 'noCreate' });
+			RoomsStub.findOneDirectRoomContainingAllUserIDs.resolves(null);
+
+			const result = await getRoomByNameOrIdWithOptionToJoin({
+				user: baseUser,
+				nameOrId: 'noCreate',
+				type: 'd',
+				createDirectIfMissing: false,
+				errorOnEmpty: false,
+			});
+
+			expect(result).to.equal(null);
+			expect(createDirectMessageStub.notCalled).to.equal(true);
 		});
 	});
 });
