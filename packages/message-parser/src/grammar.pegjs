@@ -157,7 +157,9 @@ TimestampRules = "<t:" date:(Unixtime / ISO8601Date / ISO8601DateWithoutMillisec
  *     console.log('hello world');
  * ```
  */
-Code = "```" language:CodeLanguage? EndOfLine lines:CodeLine+ EndOfLine "```" { return code(lines, language); }
+Code = "```" language:CodeLanguage? EndOfLine lines:CodeLine+ EndOfLine CodeClose { return code(lines, language); }
+
+CodeClose = "```" !"`" [ \t]* &(EndOfLine / !.)
 
 CodeLanguage = $[a-zA-Z0-9 \_\-.]+
 
@@ -173,13 +175,11 @@ LongCodeClose = fence:$"`"+ &{ return fence === codeFence; } [ \t]* &(EndOfLine 
 
 CodeLine
   = chunk:CodeChunk { return codeLine(chunk); }
-  / "\n" chunk:CodeChunk { return codeLine(chunk); }
-  / "\n" !"```" { return codeLine(plain('')); }
+  / EndOfLine chunk:CodeChunk { return codeLine(chunk); }
+  / EndOfLine &EndOfLine { return codeLine(plain('')); }
 
-// Charclass avoids per-char lookahead; never consume start of "```".
-// Trailing 1-2 backticks before a line end (or EOF) are content, not a fence.
-CodeChunkChar = [^\r\n`] / "`" [^`\r\n] / "`" "`" [^`\r\n] / "`" "`" &("\r" / "\n" / !.) / "`" &("\r" / "\n" / !.)
-CodeChunk = text:$(CodeChunkChar)+ { return plain(text); }
+// Only a standalone closing fence line ends the block; backticks inside content lines stay literal.
+CodeChunk = !CodeClose text:$[^\r\n]+ { return plain(text); }
 
 /**
  *
