@@ -28,14 +28,18 @@ const CustomUserStatusListSchema = {
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'A JSON-encoded object that maps status fields to 1 (ascending) or -1 (descending), for example `{"name":-1}`. The default is `{"name":1}`.',
 		},
 		name: {
 			type: 'string',
 			nullable: true,
+			description: 'Keeps only the statuses whose name contains this text. The match ignores case.',
 		},
 		_id: {
 			type: 'string',
 			nullable: true,
+			description: 'Keeps only the status with this id.',
 		},
 	},
 	required: [],
@@ -48,6 +52,8 @@ const customUserStatusEndpoints = API.v1.get(
 	'custom-user-status.list',
 	{
 		authRequired: true,
+		summary: 'List custom user statuses',
+		description: 'Returns a page of the custom user statuses defined in the workspace, sorted by name unless `sort` is sent.',
 		query: isCustomUserStatusListProps,
 		response: {
 			200: ajv.compile<
