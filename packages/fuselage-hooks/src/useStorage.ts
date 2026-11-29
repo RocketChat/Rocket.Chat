@@ -53,10 +53,10 @@ export const useStorage = <T>(storage: Storage | undefined, key: string, fallbac
 	const getServerSnapshot = useCallback(() => fallbackValueRef.current, []);
 
 	const subscribe = useCallback(
-		(cb: () => void) => {
+				(cb: () => void) => {
 			const handleEvent = (event: StorageEvent): void => {
 				if (event.storageArea !== storage) return;
-				if (event.key !== storedKey) return;
+				if (event.key !== storedKey && event.key !== null) return;
 
 				ee.emit(storedKey, event.newValue ? JSON.parse(event.newValue) : fallbackValueRef.current);
 			};
