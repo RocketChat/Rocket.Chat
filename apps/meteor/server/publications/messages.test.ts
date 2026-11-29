@@ -345,6 +345,33 @@ describe('getMessageHistory', () => {
 		sinon.assert.notCalled(getChannelHistoryStub);
 	});
 
+	it('should reject "type" without "next" or "previous"', async () => {
+		const error = await catchError(getMessageHistory(rid, fromId, { type: 'UPDATED', count: 10 }));
+
+		expect(error).to.have.property('error', 'error-cursor-required');
+		sinon.assert.notCalled(getChannelHistoryStub);
+		sinon.assert.notCalled(messagesMock.findForUpdates);
+	});
+
+	it('should page with "type" and "next"', async () => {
+		messagesMock.findForUpdates.returns({ toArray: sinon.stub().resolves([]) });
+
+		const result = await getMessageHistory(rid, fromId, { type: 'UPDATED', next: '1704067200000', count: 10 });
+
+		expect(result).to.deep.equal({ updated: [], deleted: [], cursor: { next: null, previous: null } });
+	});
+
+	it('should ignore "type" when "lastUpdate" is provided', async () => {
+		const lastUpdate = new Date('2024-01-02T00:00:00.000Z');
+
+		messagesMock.findForUpdates.returns({ toArray: sinon.stub().resolves([]) });
+		messagesMock.trashFindDeletedAfter.returns({ toArray: sinon.stub().resolves([]) });
+
+		const result = await getMessageHistory(rid, fromId, { type: 'UPDATED', lastUpdate });
+
+		expect(result).to.deep.equal({ updated: [], deleted: [] });
+	});
+
 	it('should bound the query by "fromTs" when "lastUpdate" is provided', async () => {
 		const lastUpdate = new Date('2024-01-02T00:00:00.000Z');
 		const fromTs = new Date('2024-01-01T00:00:00.000Z');

@@ -717,7 +717,7 @@ const ChatSyncMessagesSchema = {
 			enum: ['UPDATED', 'DELETED'],
 			nullable: true,
 			description:
-				'Which list to page through with a cursor: `UPDATED` fills `updated` with changed messages, `DELETED` fills `deleted` with deleted ones. Send it with `count` and `next` or `previous`: without a cursor, the response is empty.',
+				'Which list to page through with a cursor: `UPDATED` fills `updated` with changed messages, `DELETED` fills `deleted` with deleted ones. Send it with `count` and `next` or `previous`: without either of them, and without `lastUpdate`, the request fails.',
 		},
 	},
 	required: ['roomId'],
