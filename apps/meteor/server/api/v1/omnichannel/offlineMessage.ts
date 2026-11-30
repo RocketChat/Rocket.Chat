@@ -5,7 +5,7 @@ import { i18n } from '../../../lib/i18n';
 import { sendOfflineMessage } from '../../../lib/omnichannel/messages';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
 
-const livechatofflineMessageResponseSchema = ajv.compile<{ message: string }>({
+const livechatofflineMessageResponseSchema = ajv.compile<{ message: string; success: boolean }>({
 	type: 'object',
 	properties: {
 		message: { type: 'string' },
