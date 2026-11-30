@@ -4113,6 +4113,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@flakiness/playwright@npm:^2.0.3":
+  version: 2.0.3
+  resolution: "@flakiness/playwright@npm:2.0.3"
+  bin:
+    flakiness-playwright-timings: ./lib/flakiness-playwright-timings.js
+  checksum: 10/f28738f7e0b0b5347be09ea6ed18385edbac753603c0f67095e02f9e8d95a4605908c070a80dd452c0c6ae44d64efd052486b7376601a126a3c5a36d5347b618
+  languageName: node
+  linkType: hard
+
 "@floating-ui/core@npm:^1.7.5":
   version: 1.8.0
   resolution: "@floating-ui/core@npm:1.8.0"
@@ -10871,6 +10880,7 @@ __metadata:
     "@date-fns/tz": "npm:^1.4.1"
     "@emotion/hash": "npm:^0.9.2"
     "@faker-js/faker": "npm:~10.5.0"
+    "@flakiness/playwright": "npm:^2.0.3"
     "@google-cloud/storage": "npm:^7.21.0"
     "@hono/node-server": "npm:2.1.5"
     "@kaciras/deasync": "npm:^1.1.0"
