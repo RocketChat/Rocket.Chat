@@ -61,6 +61,8 @@ export interface IVideoConfService {
 		participant: IVideoConferenceProviderParticipant,
 	): Promise<void>;
 	setProviderParticipantWaiting(callId: VideoConference['_id'], uid: IUser['_id'], participantId: string, waiting: boolean): Promise<void>;
+	recordExternalParticipant(callId: VideoConference['_id'], participant: IVideoConferenceProviderParticipant): Promise<void>;
+	setExternalParticipantWaiting(callId: VideoConference['_id'], participantId: string, waiting: boolean): Promise<void>;
 	renewPresence(uid: IUser['_id'], callId: VideoConference['_id']): Promise<void>;
 	expirePresenceLeases(now?: Date): Promise<void>;
 	ringMember(uid: IUser['_id'], callId: VideoConference['_id'], memberId: IUser['_id']): Promise<boolean>;

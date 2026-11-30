@@ -69,6 +69,9 @@ export interface IVideoConferenceModel extends IBaseModel<VideoConference> {
 	addUserProviderParticipantById(callId: string, uid: IUser['_id'], participant: IVideoConferenceProviderParticipant): Promise<void>;
 	setUserProviderParticipantLeftById(callId: string, uid: IUser['_id'], participantId: string, leftAt: Date): Promise<void>;
 	setUserProviderParticipantWaitingById(callId: string, uid: IUser['_id'], participantId: string, waiting: boolean): Promise<boolean>;
+	addExternalParticipantById(callId: string, participant: IVideoConferenceProviderParticipant): Promise<boolean>;
+	setExternalParticipantLeftById(callId: string, participantId: string, leftAt: Date): Promise<boolean>;
+	setExternalParticipantWaitingById(callId: string, participantId: string, waiting: boolean): Promise<boolean>;
 	setUserJoinedIfConnectedById(callId: string, uid: IUser['_id'], joinedAt: Date): Promise<boolean>;
 	setUserLeftIfDisconnectedById(callId: string, uid: IUser['_id'], leftAt: Date, connectedAt: Date): Promise<boolean>;
 	unsetUserRingingById(callId: string, uid: IUser['_id']): Promise<void>;

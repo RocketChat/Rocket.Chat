@@ -1,3 +1,4 @@
+import type { IVideoConferenceProviderParticipant } from '@rocket.chat/core-typings';
 import type { ConferenceMember, PluginFeature, ProviderPluginControls } from '@rocket.chat/ui-conference';
 import { renderHook } from '@testing-library/react';
 
@@ -19,16 +20,21 @@ const admittedAda = member('ada', [{ id: 'p-ada', connectedAt: new Date(0) }]);
 const rejectedAda = member('ada', [{ id: 'p-ada', connectedAt: new Date(0), waiting: true, leftAt: new Date(1) }]);
 const grace = member('grace', [{ id: 'p-grace', connectedAt: new Date(0) }]);
 
+const waitingBoard: IVideoConferenceProviderParticipant = { id: 'p-board', connectedAt: new Date(0), waiting: true };
+const timedOutBoard: IVideoConferenceProviderParticipant = { ...waitingBoard, leftAt: new Date(120_000) };
+
+type Props = { members: ConferenceMember[]; canControl: boolean; externalParticipants?: IVideoConferenceProviderParticipant[] };
+
 const render = (members: ConferenceMember[], { canControl = true, features = ['refresh-roster'] as PluginFeature[] } = {}) =>
 	renderHook(
-		({ members, canControl }: { members: ConferenceMember[]; canControl: boolean }) =>
-			useLobbyRefresh(members, {
+		({ members, canControl, externalParticipants = [] }: Props) =>
+			useLobbyRefresh(members, externalParticipants, {
 				features: new Set(features),
 				self: { participantUuid: 'me', micMuted: false, camMuted: false, clientMuted: false, isHost: canControl, canControl },
 				participants: [],
 				actions,
 			}),
-		{ initialProps: { members, canControl } },
+		{ initialProps: { members, canControl } as Props },
 	);
 
 beforeEach(() => jest.clearAllMocks());
@@ -43,6 +49,17 @@ describe('useLobbyRefresh', () => {
 		refreshRoster.mockClear();
 
 		rerender({ members: after, canControl: true });
+
+		expect(refreshRoster).toHaveBeenCalledTimes(1);
+	});
+
+	// A SIP device has no member to hang its connection on, and gives up at the PIN prompt on its own.
+	it('asks again when somebody who belongs to no member stops waiting', () => {
+		const { rerender } = render([grace]);
+		rerender({ members: [grace], canControl: true, externalParticipants: [waitingBoard] });
+		refreshRoster.mockClear();
+
+		rerender({ members: [grace], canControl: true, externalParticipants: [timedOutBoard] });
 
 		expect(refreshRoster).toHaveBeenCalledTimes(1);
 	});

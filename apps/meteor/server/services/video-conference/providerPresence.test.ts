@@ -30,6 +30,9 @@ const VideoConferenceModelMock = {
 	setUserJoinedIfConnectedById: sinon.stub().resolves(true),
 	setUserLeftIfDisconnectedById: sinon.stub().resolves(true),
 	setUserProviderParticipantWaitingById: sinon.stub().resolves(true),
+	addExternalParticipantById: sinon.stub().resolves(true),
+	setExternalParticipantLeftById: sinon.stub().resolves(true),
+	setExternalParticipantWaitingById: sinon.stub().resolves(true),
 	find: sinon.stub().returns({ toArray: async () => [] }),
 };
 
@@ -65,6 +68,9 @@ describe('VideoConfService presence reported by the provider', () => {
 		VideoConferenceModelMock.setUserJoinedIfConnectedById.resolves(true);
 		VideoConferenceModelMock.setUserLeftIfDisconnectedById.resolves(true);
 		VideoConferenceModelMock.setUserProviderParticipantWaitingById.resolves(true);
+		VideoConferenceModelMock.addExternalParticipantById.resolves(true);
+		VideoConferenceModelMock.setExternalParticipantLeftById.resolves(true);
+		VideoConferenceModelMock.setExternalParticipantWaitingById.resolves(true);
 		clock = sinon.useFakeTimers({ toFake: ['setTimeout'] });
 	});
 
@@ -200,6 +206,49 @@ describe('VideoConfService presence reported by the provider', () => {
 			expect(VideoConferenceModelMock.setUserJoinedIfConnectedById.called).to.be.false;
 			expect(VideoConferenceModelMock.setUserLeftIfDisconnectedById.called).to.be.false;
 			expect(roomWasNotified()).to.be.false;
+		});
+	});
+
+	// A SIP device, or anybody who did not join through Rocket.Chat: the windows follow it, presence does not.
+	describe('the provider reporting a connection that belongs to no member', () => {
+		const conferenceWasUpdated = () => broadcastStub.args.some(([channel]) => channel === 'video-conference.updated');
+
+		it('records it on the call and tells every window of the call, without putting anybody in it', async () => {
+			const participant = connection('p1', 100);
+
+			await service.recordExternalParticipant('call1', participant);
+
+			expect(VideoConferenceModelMock.addExternalParticipantById.calledWith('call1', participant)).to.be.true;
+			expect(VideoConferenceModelMock.setExternalParticipantLeftById.called).to.be.false;
+			expect(VideoConferenceModelMock.setUserJoinedIfConnectedById.called).to.be.false;
+			expect(conferenceWasUpdated()).to.be.true;
+			expect(roomWasNotified()).to.be.false;
+		});
+
+		it('records it ending, even when its start was never heard', async () => {
+			const participant = connection('p1', 100, 220);
+
+			await service.recordExternalParticipant('call1', participant);
+
+			expect(VideoConferenceModelMock.addExternalParticipantById.calledWith('call1', participant)).to.be.true;
+			expect(VideoConferenceModelMock.setExternalParticipantLeftById.calledWith('call1', 'p1', participant.leftAt)).to.be.true;
+			expect(conferenceWasUpdated()).to.be.true;
+		});
+
+		it('tells nobody anything when the report changed nothing', async () => {
+			VideoConferenceModelMock.addExternalParticipantById.resolves(false);
+			VideoConferenceModelMock.setExternalParticipantLeftById.resolves(false);
+
+			await service.recordExternalParticipant('call1', connection('p1', 100, 220));
+
+			expect(conferenceWasUpdated()).to.be.false;
+		});
+
+		it('follows it in and out of waiting for a host', async () => {
+			await service.setExternalParticipantWaiting('call1', 'p1', false);
+
+			expect(VideoConferenceModelMock.setExternalParticipantWaitingById.calledWith('call1', 'p1', false)).to.be.true;
+			expect(conferenceWasUpdated()).to.be.true;
 		});
 	});
 });

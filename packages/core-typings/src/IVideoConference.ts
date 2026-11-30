@@ -157,6 +157,12 @@ export interface IVideoConference extends IRocketChatRecord {
 	 * Nothing may treat it as a stable identifier for a call that has ended.
 	 */
 	sipAlias?: string;
+
+	/**
+	 * Every connection the provider reported that belongs to no member — a SIP device, or somebody who did not join
+	 * through Rocket.Chat — oldest first. They count for nothing in presence.
+	 */
+	externalParticipants?: IVideoConferenceProviderParticipant[];
 }
 
 export interface IDirectVideoConference extends IVideoConference {

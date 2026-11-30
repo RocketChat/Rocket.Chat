@@ -53,10 +53,10 @@ export class EventSinkEndpoint extends PexipEndpoint {
 		this.identifyParticipant(identification, data);
 	}
 
-	/** Follows a member's connection out of the lobby or the PIN prompt. Every other change Pexip reports here is of no interest. */
+	/** Follows a connection out of the lobby or the PIN prompt. Every other change Pexip reports here is of no interest. */
 	protected async processParticipantUpdated(data: ParticipantStatusEventData): Promise<void> {
 		const { destination_alias: conferenceUri, call_direction: direction, call_tag: uid, uuid: id } = data;
-		if (!conferenceUri || direction !== 'in' || !uid || !id) {
+		if (!conferenceUri || direction !== 'in' || !id) {
 			return;
 		}
 
@@ -66,7 +66,15 @@ export class EventSinkEndpoint extends PexipEndpoint {
 		}
 
 		void this.getCallByIdentification(identification)
-			.then((call) => call && VideoConf.setProviderParticipantWaiting(call._id, uid, id, isWaiting(data)))
+			.then((call) => {
+				if (!call) {
+					return;
+				}
+
+				return uid
+					? VideoConf.setProviderParticipantWaiting(call._id, uid, id, isWaiting(data))
+					: VideoConf.setExternalParticipantWaiting(call._id, id, isWaiting(data));
+			})
 			.catch((err) => {
 				logger.error({ msg: 'Failed to update a call participant', err, identification, uid, participantId: id });
 			});
@@ -88,13 +96,13 @@ export class EventSinkEndpoint extends PexipEndpoint {
 
 	/**
 	 * Records the connection against the member it belongs to. The call tag is the user id the join url carried,
-	 * so a participant without one is somebody who did not join through Rocket.Chat.
+	 * so a participant without one is somebody who did not join through Rocket.Chat, recorded on the call instead.
 	 *
 	 * Not awaited: Pexip is waiting for the acknowledgement.
 	 */
 	protected identifyParticipant(identification: string, data: ParticipantStatusEventData, leftAt?: Date): void {
 		const { call_tag: uid, uuid: id, connect_time: connectTime } = data;
-		if (!uid || !id) {
+		if (!id) {
 			return;
 		}
 
@@ -106,7 +114,15 @@ export class EventSinkEndpoint extends PexipEndpoint {
 		};
 
 		void this.getCallByIdentification(identification)
-			.then((call) => call && VideoConf.recordProviderParticipant(call._id, uid, participant))
+			.then((call) => {
+				if (!call) {
+					return;
+				}
+
+				return uid
+					? VideoConf.recordProviderParticipant(call._id, uid, participant)
+					: VideoConf.recordExternalParticipant(call._id, participant);
+			})
 			.catch((err) => {
 				logger.error({ msg: 'Failed to identify a call participant', err, identification, uid, participantId: id });
 			});
