@@ -10,8 +10,8 @@ import type {
 import { logger } from '../logger';
 import { PexipEndpoint } from './endpoint';
 
-/** Whether the participant is in the lobby, waiting for a host to let them in. */
-const isWaiting = (data: ParticipantStatusEventData): boolean => data.service_type === 'waiting_room';
+/** Whether the participant is waiting for a host to let them in: in the lobby, or at the PIN prompt. */
+const isWaiting = (data: ParticipantStatusEventData): boolean => data.service_type === 'waiting_room' || data.service_type === 'ivr';
 
 /** Pexip stamps its events in seconds since the epoch. A missing stamp is read as the event arriving now. */
 const fromPexipTime = (seconds: number | undefined): Date => (seconds ? new Date(seconds * 1000) : new Date());
@@ -53,7 +53,7 @@ export class EventSinkEndpoint extends PexipEndpoint {
 		this.identifyParticipant(identification, data);
 	}
 
-	/** Follows a member's connection out of the lobby. Every other change Pexip reports here is of no interest. */
+	/** Follows a member's connection out of the lobby or the PIN prompt. Every other change Pexip reports here is of no interest. */
 	protected async processParticipantUpdated(data: ParticipantStatusEventData): Promise<void> {
 		const { destination_alias: conferenceUri, call_direction: direction, call_tag: uid, uuid: id } = data;
 		if (!conferenceUri || direction !== 'in' || !uid || !id) {

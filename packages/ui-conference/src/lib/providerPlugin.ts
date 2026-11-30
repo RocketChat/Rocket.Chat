@@ -49,7 +49,7 @@ export type PluginParticipant = {
 	uuid: string;
 	/** The only identity the protocol carries — no id is passed, and none is broadcast. */
 	displayName: string;
-	/** In the lobby, waiting to be admitted. */
+	/** Waiting for a host to let them in: in the lobby, or at the PIN prompt. */
 	isWaiting: boolean;
 	isHost: boolean;
 	/** Muted by the conference, which is what a host's mute control does. */
