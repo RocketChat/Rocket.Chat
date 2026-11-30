@@ -181,7 +181,7 @@ describe('MUC integration: hosted room joined across servers', () => {
 		expect(hostSaw).toBe('bob:hello all');
 	});
 
-	// Last in the file: stopping the remote server ends the S2S sessions the tests above rely on.
+	// After the tests above: stopping the remote server ends the S2S sessions they rely on.
 	it('removes an occupant once the room cannot reach their server, but not when the connection merely closes (hosted-muc R19)', async () => {
 		hostServer.mucCreateRoom({ roomId: 'dropped', public: true });
 
@@ -205,5 +205,31 @@ describe('MUC integration: hosted room joined across servers', () => {
 		const left = await waitFor(() => hostSideLeaves.find((e) => e.roomId === 'dropped'));
 		expect(left).toMatchObject({ nick: 'heidi', reason: 'unreachable' });
 		expect(hostServer.listMucOccupants('dropped')?.map((o) => o.nick)).not.toContain('heidi');
+	});
+	// Last in the file: it stops the hosting server.
+	it('removes nobody when the hosting server stops while stanzas to an unreachable occupant wait (hosted-muc R19)', async () => {
+		remoteServer = await startServer('b.localhost');
+		hostServer.mucCreateRoom({ roomId: 'stopping', public: true });
+
+		const roomJid = `stopping@${hostServer.mucDomain}`;
+		const hostSideJoins: string[] = [];
+		const hostSideLeaves: XMPPServerEventMap['muc.occupantLeft'][] = [];
+		const lostOutbound: string[] = [];
+		hostServer.on('muc.occupantJoined', (e) => hostSideJoins.push(e.nick));
+		hostServer.on('muc.occupantLeft', (e) => hostSideLeaves.push(e));
+		hostServer.on('connection.lost', (e) => e.direction === 'outbound' && lostOutbound.push(e.domain));
+
+		await remoteServer.mucJoinRemoteRoom({ localJid: 'ivan@b.localhost', roomJid, nick: 'ivan' });
+		await waitFor(() => (hostSideJoins.includes('ivan') ? true : undefined));
+
+		await remoteServer.stop();
+		await waitFor(() => (lostOutbound.includes('b.localhost') ? true : undefined));
+
+		// Queued while the route to the stopped server reconnects, then abandoned by the stop
+		hostServer.mucBroadcastMessage({ roomId: 'stopping', fromNick: 'system', body: 'anyone there?' });
+		await hostServer.stop();
+		await new Promise((resolve) => setTimeout(resolve, 100));
+
+		expect(hostSideLeaves.filter((e) => e.roomId === 'stopping')).toEqual([]);
 	});
 });
