@@ -612,6 +612,14 @@ impl<'a> Parser<'a> {
         self.consume_while1(|c| c.is_ascii_digit())
     }
 
+    fn parse_n_digits(&mut self, n: usize) -> Option<String> {
+        let start = self.pos;
+        for _ in 0..n {
+            self.parse_digit()?;
+        }
+        Some(self.input[start..self.pos].to_string())
+    }
+
     fn parse_hex_digit(&mut self) -> Option<char> {
         let c = self.peek_char()?;
         if c.is_ascii_hexdigit() { self.advance(1); Some(c) } else { None }
@@ -1790,326 +1798,123 @@ impl<'a> Parser<'a> {
     }
 
     /// PEG rule: TimestampHoursMinutesSeconds -> Inline
-    fn parse_timestamp_hours_minutes_seconds(&mut self) -> Option<()> {
-        let text0_start = self.pos;
-        let mut _count = 0usize;
-        for _ in 0..2 {
-            if self.try_parse(|p| {
-            p.parse_digit()?;
-                Some(())
-            }).is_none() { break; }
-            _count += 1;
-        }
-        let text0 = &self.input[text0_start..self.pos];
-        let hours = text0;
+    fn parse_timestamp_hours_minutes_seconds(&mut self) -> Option<String> {
+        let hours = self.parse_n_digits(2)?;
         self.expect_str(":")?;
-        let text1_start = self.pos;
-        let mut _count = 0usize;
-        for _ in 0..2 {
-            if self.try_parse(|p| {
-            p.parse_digit()?;
-                Some(())
-            }).is_none() { break; }
-            _count += 1;
-        }
-        let text1 = &self.input[text1_start..self.pos];
-        let minutes = text1;
+        let minutes = self.parse_n_digits(2)?;
         self.expect_str(":")?;
-        let text2_start = self.pos;
-        let mut _count = 0usize;
-        for _ in 0..2 {
-            if self.try_parse(|p| {
-            p.parse_digit()?;
-                Some(())
-            }).is_none() { break; }
-            _count += 1;
-        }
-        let text2 = &self.input[text2_start..self.pos];
-        let seconds = text2;
-        self.try_parse(|p| {
-            p.parse_timezone()?;
-            Some(())
-        });
-                // JS: return timestampFromHours(hours, minutes, seconds, tz);
-
-
-        Some(())
+        let seconds = self.parse_n_digits(2)?;
+        let tz_offset = self.try_parse(|p| p.parse_timezone_offset());
+        Some(Self::hours_to_epoch(&hours, &minutes, &seconds, tz_offset))
     }
 
     /// PEG rule: TimestampHoursMinutes -> Inline
-    fn parse_timestamp_hours_minutes(&mut self) -> Option<()> {
-        let text0_start = self.pos;
-        let mut _count = 0usize;
-        for _ in 0..2 {
-            if self.try_parse(|p| {
-            p.parse_digit()?;
-                Some(())
-            }).is_none() { break; }
-            _count += 1;
-        }
-        let text0 = &self.input[text0_start..self.pos];
-        let hours = text0;
+    fn parse_timestamp_hours_minutes(&mut self) -> Option<String> {
+        let hours = self.parse_n_digits(2)?;
         self.expect_str(":")?;
-        let text1_start = self.pos;
-        let mut _count = 0usize;
-        for _ in 0..2 {
-            if self.try_parse(|p| {
-            p.parse_digit()?;
-                Some(())
-            }).is_none() { break; }
-            _count += 1;
-        }
-        let text1 = &self.input[text1_start..self.pos];
-        let minutes = text1;
-        self.try_parse(|p| {
-            p.parse_timezone()?;
-            Some(())
-        });
-                // JS: return timestampFromHours(hours, minutes, undefined, tz);
-
-
-        Some(())
+        let minutes = self.parse_n_digits(2)?;
+        let tz_offset = self.try_parse(|p| p.parse_timezone_offset());
+        Some(Self::hours_to_epoch(&hours, &minutes, "00", tz_offset))
     }
 
-    /// PEG rule: Timestamp -> Inline
-    fn parse_timestamp(&mut self) -> Option<()> {
-        if self.try_parse(|p| {
-            p.parse_timestamp_hours_minutes_seconds()?;
-
-            Some(())
-        }).is_some() {
-        } else if self.try_parse(|p| {
-            p.parse_timestamp_hours_minutes()?;
-
-            Some(())
-        }).is_some() {
-        } else {
-            return None;
+    /// PEG rule: Timestamp -> String (epoch seconds)
+    fn parse_timestamp_time(&mut self) -> Option<String> {
+        if let Some(s) = self.try_parse(|p| p.parse_timestamp_hours_minutes_seconds()) {
+            return Some(s);
         }
-
-        Some(())
+        if let Some(s) = self.try_parse(|p| p.parse_timestamp_hours_minutes()) {
+            return Some(s);
+        }
+        None
     }
 
-    /// PEG rule: Timezone -> Inline
-    fn parse_timezone(&mut self) -> Option<()> {
-        if self.try_parse(|p| {
-            p.expect_str("+")?;
-
-            Some(())
-        }).is_some() {
-        } else if self.try_parse(|p| {
-            p.expect_str("-")?;
-
-            Some(())
-        }).is_some() {
+    /// PEG rule: Timezone -> offset in seconds
+    fn parse_timezone_offset(&mut self) -> Option<i64> {
+        let sign: i64 = if self.try_parse(|p| { p.expect_str("+")?; Some(()) }).is_some() {
+            1
+        } else if self.try_parse(|p| { p.expect_str("-")?; Some(()) }).is_some() {
+            -1
         } else {
             return None;
-        }
-        let text0_start = self.pos;
-        let mut _count = 0usize;
-        for _ in 0..2 {
-            if self.try_parse(|p| {
-            p.parse_digit()?;
-                Some(())
-            }).is_none() { break; }
-            _count += 1;
-        }
-        let text0 = &self.input[text0_start..self.pos];
-        let tz_hour = text0;
+        };
+        let tz_hour = self.parse_n_digits(2)?;
         self.expect_str(":")?;
-        let text1_start = self.pos;
-        let mut _count = 0usize;
-        for _ in 0..2 {
-            if self.try_parse(|p| {
-            p.parse_digit()?;
-                Some(())
-            }).is_none() { break; }
-            _count += 1;
-        }
-        let text1 = &self.input[text1_start..self.pos];
-        let tz_minute = text1;
-                // JS: return offset + tzHour + ':' + tzMinute;
+        let tz_minute = self.parse_n_digits(2)?;
+        let h: i64 = tz_hour.parse().ok()?;
+        let m: i64 = tz_minute.parse().ok()?;
+        Some(sign * (h * 3600 + m * 60))
+    }
 
+    fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
+        let y = if m <= 2 { y - 1 } else { y };
+        let m = if m <= 2 { m + 9 } else { m - 3 } as i64;
+        let era = if y >= 0 { y } else { y - 399 } / 400;
+        let yoe = (y - era * 400) as i64;
+        let doy = (153 * m + 2) / 5 + d as i64 - 1;
+        let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+        era * 146097 + doe - 719468
+    }
 
-        Some(())
+    fn hours_to_epoch(hours: &str, minutes: &str, seconds: &str, tz_offset: Option<i64>) -> String {
+        use std::time::{SystemTime, UNIX_EPOCH};
+        let now_secs = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() as i64;
+        let today_days = now_secs / 86400;
+        let h: i64 = hours.parse().unwrap_or(0);
+        let mi: i64 = minutes.parse().unwrap_or(0);
+        let s: i64 = seconds.parse().unwrap_or(0);
+        let time_secs = h * 3600 + mi * 60 + s;
+        let epoch = today_days * 86400 + time_secs - tz_offset.unwrap_or(0);
+        epoch.to_string()
+    }
+
+    fn iso_to_epoch(year: &str, month: &str, day: &str, hours: &str, minutes: &str, seconds: &str, millis: &str, tz_offset: Option<i64>) -> String {
+        let y: i64 = year.parse().unwrap_or(0);
+        let mo: u32 = month.parse().unwrap_or(1);
+        let d: u32 = day.parse().unwrap_or(1);
+        let h: i64 = hours.parse().unwrap_or(0);
+        let mi: i64 = minutes.parse().unwrap_or(0);
+        let s: i64 = seconds.parse().unwrap_or(0);
+        let ms: i64 = millis.parse().unwrap_or(0);
+        let days = Self::days_from_civil(y, mo, d);
+        let epoch = days * 86400 + h * 3600 + mi * 60 + s - tz_offset.unwrap_or(0);
+        let _ = ms;
+        epoch.to_string()
     }
 
     /// PEG rule: ISO8601Date -> Inline
-    fn parse_iso8601date(&mut self) -> Option<()> {
-        let text0_start = self.pos;
-        let mut _count = 0usize;
-        for _ in 0..4 {
-            if self.try_parse(|p| {
-            p.parse_digit()?;
-                Some(())
-            }).is_none() { break; }
-            _count += 1;
-        }
-        let text0 = &self.input[text0_start..self.pos];
-        let year = text0;
+    fn parse_iso8601date(&mut self) -> Option<String> {
+        let year = self.parse_n_digits(4)?;
         self.expect_str("-")?;
-        let text1_start = self.pos;
-        let mut _count = 0usize;
-        for _ in 0..2 {
-            if self.try_parse(|p| {
-            p.parse_digit()?;
-                Some(())
-            }).is_none() { break; }
-            _count += 1;
-        }
-        let text1 = &self.input[text1_start..self.pos];
-        let month = text1;
+        let month = self.parse_n_digits(2)?;
         self.expect_str("-")?;
-        let text2_start = self.pos;
-        let mut _count = 0usize;
-        for _ in 0..2 {
-            if self.try_parse(|p| {
-            p.parse_digit()?;
-                Some(())
-            }).is_none() { break; }
-            _count += 1;
-        }
-        let text2 = &self.input[text2_start..self.pos];
-        let day = text2;
+        let day = self.parse_n_digits(2)?;
         self.expect_str("T")?;
-        let text3_start = self.pos;
-        let mut _count = 0usize;
-        for _ in 0..2 {
-            if self.try_parse(|p| {
-            p.parse_digit()?;
-                Some(())
-            }).is_none() { break; }
-            _count += 1;
-        }
-        let text3 = &self.input[text3_start..self.pos];
-        let hours = text3;
+        let hours = self.parse_n_digits(2)?;
         self.expect_str(":")?;
-        let text4_start = self.pos;
-        let mut _count = 0usize;
-        for _ in 0..2 {
-            if self.try_parse(|p| {
-            p.parse_digit()?;
-                Some(())
-            }).is_none() { break; }
-            _count += 1;
-        }
-        let text4 = &self.input[text4_start..self.pos];
-        let minutes = text4;
+        let minutes = self.parse_n_digits(2)?;
         self.expect_str(":")?;
-        let text5_start = self.pos;
-        let mut _count = 0usize;
-        for _ in 0..2 {
-            if self.try_parse(|p| {
-            p.parse_digit()?;
-                Some(())
-            }).is_none() { break; }
-            _count += 1;
-        }
-        let text5 = &self.input[text5_start..self.pos];
-        let seconds = text5;
+        let seconds = self.parse_n_digits(2)?;
         self.expect_str(".")?;
-        let text6_start = self.pos;
-        let mut _count = 0usize;
-        for _ in 0..3 {
-            if self.try_parse(|p| {
-            p.parse_digit()?;
-                Some(())
-            }).is_none() { break; }
-            _count += 1;
-        }
-        let text6 = &self.input[text6_start..self.pos];
-        let milliseconds = text6;
-        self.try_parse(|p| {
-            p.parse_timezone()?;
-            Some(())
-        });
-                // JS: return timestampFromIsoTime({ year, month, day, hours, minutes, seconds, milliseconds, timezone: tz });
-
-
-        Some(())
+        let milliseconds = self.parse_n_digits(3)?;
+        let tz_offset = self.try_parse(|p| p.parse_timezone_offset());
+        Some(Self::iso_to_epoch(&year, &month, &day, &hours, &minutes, &seconds, &milliseconds, tz_offset))
     }
 
     /// PEG rule: ISO8601DateWithoutMilliseconds -> Inline
-    fn parse_iso8601date_without_milliseconds(&mut self) -> Option<()> {
-        let text0_start = self.pos;
-        let mut _count = 0usize;
-        for _ in 0..4 {
-            if self.try_parse(|p| {
-            p.parse_digit()?;
-                Some(())
-            }).is_none() { break; }
-            _count += 1;
-        }
-        let text0 = &self.input[text0_start..self.pos];
-        let year = text0;
+    fn parse_iso8601date_without_milliseconds(&mut self) -> Option<String> {
+        let year = self.parse_n_digits(4)?;
         self.expect_str("-")?;
-        let text1_start = self.pos;
-        let mut _count = 0usize;
-        for _ in 0..2 {
-            if self.try_parse(|p| {
-            p.parse_digit()?;
-                Some(())
-            }).is_none() { break; }
-            _count += 1;
-        }
-        let text1 = &self.input[text1_start..self.pos];
-        let month = text1;
+        let month = self.parse_n_digits(2)?;
         self.expect_str("-")?;
-        let text2_start = self.pos;
-        let mut _count = 0usize;
-        for _ in 0..2 {
-            if self.try_parse(|p| {
-            p.parse_digit()?;
-                Some(())
-            }).is_none() { break; }
-            _count += 1;
-        }
-        let text2 = &self.input[text2_start..self.pos];
-        let day = text2;
+        let day = self.parse_n_digits(2)?;
         self.expect_str("T")?;
-        let text3_start = self.pos;
-        let mut _count = 0usize;
-        for _ in 0..2 {
-            if self.try_parse(|p| {
-            p.parse_digit()?;
-                Some(())
-            }).is_none() { break; }
-            _count += 1;
-        }
-        let text3 = &self.input[text3_start..self.pos];
-        let hours = text3;
+        let hours = self.parse_n_digits(2)?;
         self.expect_str(":")?;
-        let text4_start = self.pos;
-        let mut _count = 0usize;
-        for _ in 0..2 {
-            if self.try_parse(|p| {
-            p.parse_digit()?;
-                Some(())
-            }).is_none() { break; }
-            _count += 1;
-        }
-        let text4 = &self.input[text4_start..self.pos];
-        let minutes = text4;
+        let minutes = self.parse_n_digits(2)?;
         self.expect_str(":")?;
-        let text5_start = self.pos;
-        let mut _count = 0usize;
-        for _ in 0..2 {
-            if self.try_parse(|p| {
-            p.parse_digit()?;
-                Some(())
-            }).is_none() { break; }
-            _count += 1;
-        }
-        let text5 = &self.input[text5_start..self.pos];
-        let seconds = text5;
-        self.try_parse(|p| {
-            p.parse_timezone()?;
-            Some(())
-        });
-                // JS: return timestampFromIsoTime({ year, month, day, hours, minutes, seconds, timezone: tz });
-
-
-        Some(())
+        let seconds = self.parse_n_digits(2)?;
+        let tz_offset = self.try_parse(|p| p.parse_timezone_offset());
+        Some(Self::iso_to_epoch(&year, &month, &day, &hours, &minutes, &seconds, "000", tz_offset))
     }
 
     /// PEG rule: TimestampRules -> Inline
@@ -2118,12 +1923,18 @@ impl<'a> Parser<'a> {
             let outer_start = p.pos;
             p.expect_str("<t:")?;
             let date_start = p.pos;
-            if p.try_parse(|p| { p.parse_unixtime()?; Some(()) }).is_some() {}
-            else if p.try_parse(|p| { p.parse_iso8601date()?; Some(()) }).is_some() {}
-            else if p.try_parse(|p| { p.parse_iso8601date_without_milliseconds()?; Some(()) }).is_some() {}
-            else if p.try_parse(|p| { p.parse_timestamp()?; Some(()) }).is_some() {}
-            else { return None; }
-            let date_str = p.input[date_start..p.pos].to_string();
+            let date_str =
+                if let Some(_) = p.try_parse(|p| { p.parse_unixtime()?; Some(()) }) {
+                    p.input[date_start..p.pos].to_string()
+                } else if let Some(s) = p.try_parse(|p| p.parse_iso8601date()) {
+                    s
+                } else if let Some(s) = p.try_parse(|p| p.parse_iso8601date_without_milliseconds()) {
+                    s
+                } else if let Some(s) = p.try_parse(|p| p.parse_timestamp_time()) {
+                    s
+                } else {
+                    return None;
+                };
             p.expect_str(":")?;
             let fmt_start = p.pos;
             p.parse_timestamp_type()?;
@@ -2141,12 +1952,18 @@ impl<'a> Parser<'a> {
             let outer_start = p.pos;
             p.expect_str("<t:")?;
             let date_start = p.pos;
-            if p.try_parse(|p| { p.parse_unixtime()?; Some(()) }).is_some() {}
-            else if p.try_parse(|p| { p.parse_iso8601date()?; Some(()) }).is_some() {}
-            else if p.try_parse(|p| { p.parse_iso8601date_without_milliseconds()?; Some(()) }).is_some() {}
-            else if p.try_parse(|p| { p.parse_timestamp()?; Some(()) }).is_some() {}
-            else { return None; }
-            let date_str = p.input[date_start..p.pos].to_string();
+            let date_str =
+                if let Some(_) = p.try_parse(|p| { p.parse_unixtime()?; Some(()) }) {
+                    p.input[date_start..p.pos].to_string()
+                } else if let Some(s) = p.try_parse(|p| p.parse_iso8601date()) {
+                    s
+                } else if let Some(s) = p.try_parse(|p| p.parse_iso8601date_without_milliseconds()) {
+                    s
+                } else if let Some(s) = p.try_parse(|p| p.parse_timestamp_time()) {
+                    s
+                } else {
+                    return None;
+                };
             p.expect_str(">")?;
             let outer_end = p.pos;
             p.start_node(SK::Timestamp);
@@ -3101,36 +2918,16 @@ impl<'a> Parser<'a> {
             p.expect_str("\\")?;
             p.expect_str("<t:")?;
             let text0_start = p.pos;
-            if p.try_parse(|p| {
-                p.parse_unixtime()?;
-
-                Some(())
-            }).is_some() {
-            } else if p.try_parse(|p| {
-                p.parse_iso8601date()?;
-
-                Some(())
-            }).is_some() {
-            } else if p.try_parse(|p| {
-                p.parse_iso8601date_without_milliseconds()?;
-
-                Some(())
-            }).is_some() {
-            } else if p.try_parse(|p| {
-                p.parse_timestamp()?;
-
-                Some(())
-            }).is_some() {
-            } else {
-                return None;
-            }
-            let text0 = &p.input[text0_start..p.pos];
-            let raw_date = text0;
+            if p.try_parse(|p| { p.parse_unixtime()?; Some(()) }).is_some() {}
+            else if p.try_parse(|p| { p.parse_iso8601date().map(|_| ()) }).is_some() {}
+            else if p.try_parse(|p| { p.parse_iso8601date_without_milliseconds().map(|_| ()) }).is_some() {}
+            else if p.try_parse(|p| { p.parse_timestamp_time().map(|_| ()) }).is_some() {}
+            else { return None; }
+            let _raw_date = &p.input[text0_start..p.pos];
             p.expect_str(":")?;
             p.parse_timestamp_type()?;
             p.expect_str(">")?;
             p.emit_text(ev1 + 1, p.pos);
-
             Some(())
         }).is_some() {
         } else if self.try_parse(|p| {
@@ -3138,34 +2935,14 @@ impl<'a> Parser<'a> {
             p.expect_str("\\")?;
             p.expect_str("<t:")?;
             let text2_start = p.pos;
-            if p.try_parse(|p| {
-                p.parse_unixtime()?;
-
-                Some(())
-            }).is_some() {
-            } else if p.try_parse(|p| {
-                p.parse_iso8601date()?;
-
-                Some(())
-            }).is_some() {
-            } else if p.try_parse(|p| {
-                p.parse_iso8601date_without_milliseconds()?;
-
-                Some(())
-            }).is_some() {
-            } else if p.try_parse(|p| {
-                p.parse_timestamp()?;
-
-                Some(())
-            }).is_some() {
-            } else {
-                return None;
-            }
-            let text2 = &p.input[text2_start..p.pos];
-            let raw_date = text2;
+            if p.try_parse(|p| { p.parse_unixtime()?; Some(()) }).is_some() {}
+            else if p.try_parse(|p| { p.parse_iso8601date().map(|_| ()) }).is_some() {}
+            else if p.try_parse(|p| { p.parse_iso8601date_without_milliseconds().map(|_| ()) }).is_some() {}
+            else if p.try_parse(|p| { p.parse_timestamp_time().map(|_| ()) }).is_some() {}
+            else { return None; }
+            let _raw_date = &p.input[text2_start..p.pos];
             p.expect_str(">")?;
             p.emit_text(ev3 + 1, p.pos);
-
             Some(())
         }).is_some() {
         } else {
