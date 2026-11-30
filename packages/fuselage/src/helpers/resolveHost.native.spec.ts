@@ -69,6 +69,19 @@ describe('resolveHost on native', () => {
 			expect(props).not.toHaveProperty('onPointerDown');
 		});
 
+		it.each([
+			['onPointerDown', 'onPressIn'],
+			['onPointerUp', 'onPressOut'],
+		])('renders a View with only %s as a Pressable with %s', (from, to) => {
+			const handler = jest.fn();
+			const rendered = hostElement(resolveHost('div'), { [from]: handler });
+			const props = rendered.props as Record<string, () => void>;
+
+			expect(rendered.type).toBe('RNPressable');
+			props[to]?.();
+			expect(handler).toHaveBeenCalledTimes(1);
+		});
+
 		it('gives a Text its own press events instead of wrapping it', () => {
 			const onClick = jest.fn();
 			const rendered = hostElement(resolveHost('i'), { onClick, children: 'x' });

@@ -53,8 +53,8 @@ type PressProps = {
 	onPointerUp?: () => void;
 };
 
-const hasPressHandler = ({ onClick, onPress, onPressIn, onPressOut, onLongPress }: PressProps) =>
-	Boolean(onClick || onPress || onPressIn || onPressOut || onLongPress);
+const hasPressHandler = ({ onClick, onPress, onPressIn, onPressOut, onLongPress, onPointerDown, onPointerUp }: PressProps) =>
+	Boolean(onClick || onPress || onPressIn || onPressOut || onLongPress || onPointerDown || onPointerUp);
 
 const withNativePress = ({ onClick, onPointerDown, onPointerUp, onPress, onPressIn, onPressOut, onLongPress, ...props }: PressProps) => ({
 	...props,
