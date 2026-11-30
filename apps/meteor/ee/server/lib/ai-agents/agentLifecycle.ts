@@ -225,6 +225,65 @@ export async function registerSeatForEngine(
 
 const MAX_RETIRE_HEAD_ATTEMPTS = 4;
 
+/**
+ * Swaps the agent's head to a disabled revision written by retirement, through the same conditional head swap as the
+ * other writers. A head that already is a retirement revision (or names no revision, as for an agent retired before its
+ * first publication) is left alone, so a retry after a failure part way finishes instead of writing a second one.
+ */
+async function swapHeadToRetired(agentId: string, actorUserId: string, now: Date): Promise<void> {
+	for (let attempt = 0; attempt < MAX_RETIRE_HEAD_ATTEMPTS; attempt += 1) {
+		const agent = await AiAgents.findOneById(agentId);
+		if (!agent) {
+			return;
+		}
+		const currentRevision =
+			agent.headVersion !== undefined ? await AiAgentRevisions.findOneByAgentIdAndVersion(agent._id, agent.headVersion) : null;
+		if (agent.headVersion !== undefined && (!currentRevision || currentRevision.action === 'retire')) {
+			return;
+		}
+		const version = await AiAgents.allocateVersionById(agent._id, VERSION_MAX_AHEAD_MS);
+		if (version === null) {
+			throw new AiAgentActionError('error-ai-version-clock-skew', 'Agent version counter is too far ahead of database time', 409);
+		}
+		const currentRecord = currentRevision ? parseStoredRecord110(currentRevision.bytes) : null;
+		if (currentRecord) {
+			const built = buildAgentRecord110({
+				id: currentRecord.id,
+				version,
+				updatedAt: now.toISOString(),
+				name: currentRecord.name,
+				instructions: currentRecord.instructions,
+				model: currentRecord.model,
+				tools: currentRecord.tools,
+				skills: currentRecord.skills,
+				memory: currentRecord.memory,
+				limits: currentRecord.limits,
+				status: 'disabled',
+				chat: currentRecord.chat,
+			});
+			await AiAgentRevisions.insertOne({
+				agentId: agent._id,
+				version,
+				bytes: built.binary,
+				digest: built.digest,
+				status: 'disabled',
+				actor: actorUserId,
+				action: 'retire',
+				ts: now,
+			});
+		}
+		const headSwap = await AiAgents.setHeadVersionById(agent._id, agent.headVersion, { version, status: 'disabled' });
+		if (headSwap.modifiedCount === 1) {
+			return;
+		}
+	}
+	throw new AiAgentActionError('error-ai-head-conflict', 'Agent head version changed concurrently during seat retirement', 409);
+}
+
+/**
+ * Retires a seat record first: the agent's head becomes a retirement revision, then the seat is marked retired, then the
+ * reconciler turns the bot off. Every step is idempotent, so calling it again after a failure part way finishes the job.
+ */
 export async function retireSeatById(
 	seatId: string,
 	actor: { userId: string; auditActor: IAuditServerActor },
@@ -237,62 +296,14 @@ export async function retireSeatById(
 	if (!seat) {
 		throw new AiAgentActionError('error-ai-seat-not-found', 'Seat not found', 404);
 	}
-	const { modifiedCount } = await AiSeats.retireSeat(seatId, actor.userId, now);
-	if (!modifiedCount) {
-		throw new AiAgentActionError('error-ai-seat-already-retired', 'Seat is already retired', 409);
-	}
 
-	// Move any agent bound to this seat through the same conditional head swap fence as Edit and Turn on,
-	// so concurrent Turn on / Edit and seat retirement contend on one fence and a retired seat never keeps a published head.
-	let fenced = false;
-	for (let attempt = 0; attempt < MAX_RETIRE_HEAD_ATTEMPTS; attempt += 1) {
-		const agent = await AiAgents.findOneBySeatId(seatId);
-		if (!agent) {
-			fenced = true;
-			break;
-		}
-		const version = await AiAgents.allocateVersionById(agent._id, VERSION_MAX_AHEAD_MS);
-		if (version === null) {
-			throw new AiAgentActionError('error-ai-version-clock-skew', 'Agent version counter is too far ahead of database time', 409);
-		}
-		if (agent.headVersion !== undefined) {
-			const currentRevision = await AiAgentRevisions.findOneByAgentIdAndVersion(agent._id, agent.headVersion);
-			const currentRecord = currentRevision ? parseStoredRecord110(currentRevision.bytes) : null;
-			if (currentRecord) {
-				const built = buildAgentRecord110({
-					id: currentRecord.id,
-					version,
-					updatedAt: now.toISOString(),
-					name: currentRecord.name,
-					instructions: currentRecord.instructions,
-					model: currentRecord.model,
-					tools: currentRecord.tools,
-					skills: currentRecord.skills,
-					memory: currentRecord.memory,
-					limits: currentRecord.limits,
-					status: 'disabled',
-					chat: currentRecord.chat,
-				});
-				await AiAgentRevisions.insertOne({
-					agentId: agent._id,
-					version,
-					bytes: built.binary,
-					digest: built.digest,
-					status: 'disabled',
-					actor: actor.userId,
-					action: 'retire',
-					ts: now,
-				});
-			}
-		}
-		const headSwap = await AiAgents.setHeadVersionById(agent._id, agent.headVersion, { version, status: 'disabled' });
-		if (headSwap.modifiedCount === 1) {
-			fenced = true;
-			break;
-		}
+	const agent = await AiAgents.findOneBySeatId(seatId, { projection: { _id: 1 } });
+	if (agent) {
+		await swapHeadToRetired(agent._id, actor.userId, now);
 	}
-	if (!fenced) {
-		throw new AiAgentActionError('error-ai-head-conflict', 'Agent head version changed concurrently during seat retirement', 409);
+	await AiSeats.retireSeat(seatId, actor.userId, now);
+	if (agent) {
+		await reconcileAgent(agent._id);
 	}
 
 	await recordAiAgentAuditEvent(
@@ -414,9 +425,8 @@ async function precheckReservedBotAndRoomBans(seat: IAiSeat, engineId: string, r
 }
 
 /**
- * Reconciles the seat bot's active state and room memberships to match `rooms` exactly:
- * joins missing rooms, confirms membership & non-banned status, and leaves any extra rooms
- * the bot is currently in when `reconcileLeaves` is true (Edit and Turn on for published agents).
+ * Create and Retry only: activates the seat bot and joins it to `rooms` before the first head is published, so a first
+ * revision never names a room the bot is not in. Every later change goes through `reconcileAgent`.
  */
 async function ensureBotActiveAndJoinedRooms(params: {
 	seat: IAiSeat;
@@ -424,9 +434,8 @@ async function ensureBotActiveAndJoinedRooms(params: {
 	displayName: string;
 	rooms: readonly string[];
 	actorUser: IUser;
-	reconcileLeaves?: boolean;
 }): Promise<void> {
-	const { seat, engineId, displayName, rooms, actorUser, reconcileLeaves = false } = params;
+	const { seat, engineId, displayName, rooms, actorUser } = params;
 
 	// Activate the registry bot in one conditional update (always reading botUserId from the seat registry).
 	const bot = await Users.findOneById(seat.botUserId, {
@@ -464,30 +473,189 @@ async function ensureBotActiveAndJoinedRooms(params: {
 			throw new AiAgentActionError('error-ai-room-join-failed', 'Seat bot room membership could not be confirmed');
 		}
 	}
+}
 
-	if (!reconcileLeaves) {
-		return;
+/**
+ * Longer than the slowest single bot or membership call. Every check before an effect renews it, so it bounds the time
+ * between two checks, not a whole reconcile.
+ */
+const RECONCILE_LEASE_MS = 60_000;
+const MAX_RECONCILE_PASSES = 5;
+
+/** The records a reconcile converges to; any change to them between two effects restarts the pass. */
+function reconcileStateKey(
+	agent: Pick<IAiAgent, 'headVersion' | 'status'> | null,
+	seat: Pick<IAiSeat, 'state' | 'agentId'> | null,
+): string {
+	return [agent?.headVersion ?? '-', agent?.status ?? '-', seat?.state ?? '-', seat?.agentId ?? '-'].join('|');
+}
+
+async function readReconcileStateKey(agentId: string): Promise<string> {
+	const agent = await AiAgents.findOneById(agentId, { projection: { headVersion: 1, status: 1, seatId: 1 } });
+	const seat = agent ? await AiSeats.findOneBySeatId(agent.seatId, { projection: { state: 1, agentId: 1 } }) : null;
+	return reconcileStateKey(agent, seat);
+}
+
+class ReconcileInterrupted extends Error {
+	readonly reason: 'moved' | 'lease-lost';
+
+	constructor(reason: 'moved' | 'lease-lost') {
+		super(`Reconcile interrupted (${reason})`);
+		this.name = 'ReconcileInterrupted';
+		this.reason = reason;
+	}
+}
+
+/**
+ * One pass under the lease: read the current head and seat, then apply the bot and membership state they call for,
+ * checking before each effect that the lease is still held and neither record moved.
+ * - A retired seat, or a head that is a retirement revision, turns the bot off and leaves membership as it is.
+ * - A published head on the seat this agent claims activates the bot and makes its membership exactly the head's rooms,
+ *   with the head revision's author as the inviter, whose room access was checked when they wrote it.
+ * - A disabled head (Turn off) or an agent with no head yet changes nothing.
+ */
+async function reconcilePass(agentId: string, owner: string, attempt: { targetKey?: string }): Promise<string> {
+	const agent = await AiAgents.findOneById(agentId);
+	if (!agent) {
+		return reconcileStateKey(null, null);
+	}
+	const seat = await AiSeats.findOneBySeatId(agent.seatId);
+	const targetKey = reconcileStateKey(agent, seat);
+	attempt.targetKey = targetKey;
+
+	const check = async (): Promise<void> => {
+		const held = await AiAgents.renewReconcileLease(agentId, owner, RECONCILE_LEASE_MS);
+		if (!held) {
+			throw new ReconcileInterrupted('lease-lost');
+		}
+		const freshSeat = await AiSeats.findOneBySeatId(agent.seatId, { projection: { state: 1, agentId: 1 } });
+		if (reconcileStateKey(held, freshSeat) !== targetKey) {
+			throw new ReconcileInterrupted('moved');
+		}
+	};
+
+	if (!seat) {
+		return targetKey;
+	}
+	const revision = agent.headVersion !== undefined ? await AiAgentRevisions.findOneByAgentIdAndVersion(agent._id, agent.headVersion) : null;
+	const retiring = seat.state === 'retired' || (agent.headVersion !== undefined && (!revision || revision.action === 'retire'));
+
+	if (retiring) {
+		await check();
+		await Users.deactivateReservedAgentBot(seat.botUserId, agent.engineId);
+		await check();
+		return targetKey;
 	}
 
-	const targetSet = new Set(rooms);
-	const currentSubs =
-		typeof Subscriptions.findByUserId === 'function'
-			? await Subscriptions.findByUserId(seat.botUserId, { projection: { rid: 1 } }).toArray()
-			: [];
-	for (const sub of currentSubs) {
-		if (targetSet.has(sub.rid)) {
+	const seatHeld = seat.state === 'claimed' && seat.agentId === agent._id && seat.engineId === agent.engineId;
+	const record = revision ? parseStoredRecord110(revision.bytes) : null;
+	if (agent.status !== 'published' || !seatHeld || !revision || !record) {
+		return targetKey;
+	}
+
+	const [bot, author] = await Promise.all([
+		Users.findOneById(seat.botUserId, { projection: { _id: 1, username: 1 } }),
+		Users.findOneById(revision.actor),
+	]);
+	if (!bot?.username) {
+		throw new AiAgentActionError('error-ai-bot-invalid', 'Seat bot account is missing or has no username');
+	}
+	if (!author) {
+		throw new AiAgentActionError('error-ai-room-join-failed', 'The author of the current revision no longer exists');
+	}
+
+	await check();
+	const activation = await Users.activateReservedAgentBot(seat.botUserId, agent.engineId, record.name);
+	if (activation.matchedCount !== 1) {
+		throw new AiAgentActionError('error-ai-bot-invalid', 'Seat bot account failed reserved-bot integrity checks');
+	}
+
+	const targetRooms = new Set(record.chat.rooms);
+	for (const roomId of targetRooms) {
+		if (await Subscriptions.findOneBannedSubscription(roomId, seat.botUserId)) {
+			throw new AiAgentActionError('error-ai-bot-banned', 'Seat bot is banned from a requested room');
+		}
+		if (await Subscriptions.findOneByRoomIdAndUserId(roomId, seat.botUserId, { projection: { _id: 1 } })) {
 			continue;
 		}
+		await check();
 		try {
-			await removeUserFromRoom(sub.rid, bot as IUser, { byUser: actorUser });
+			await addUsersToRoomMethod(author._id, { rid: roomId, users: [bot.username] }, author);
+		} catch {
+			throw new AiAgentActionError('error-ai-room-join-failed', 'Failed to join seat bot to a requested room');
+		}
+		const [joined, bannedAfter] = await Promise.all([
+			Subscriptions.findOneByRoomIdAndUserId(roomId, seat.botUserId, { projection: { _id: 1 } }),
+			Subscriptions.findOneBannedSubscription(roomId, seat.botUserId),
+		]);
+		if (!joined || bannedAfter) {
+			throw new AiAgentActionError('error-ai-room-join-failed', 'Seat bot room membership could not be confirmed');
+		}
+	}
+
+	const currentSubs = await Subscriptions.findByUserId(seat.botUserId, { projection: { rid: 1 } }).toArray();
+	for (const sub of currentSubs) {
+		if (targetRooms.has(sub.rid)) {
+			continue;
+		}
+		await check();
+		try {
+			await removeUserFromRoom(sub.rid, bot as IUser, { byUser: author });
 		} catch {
 			throw new AiAgentActionError('error-ai-room-leave-failed', 'Failed to remove seat bot from a dropped room');
 		}
-		const remainingSub = await Subscriptions.findOneByRoomIdAndUserId(sub.rid, seat.botUserId, { projection: { _id: 1 } });
-		if (remainingSub) {
+		if (await Subscriptions.findOneByRoomIdAndUserId(sub.rid, seat.botUserId, { projection: { _id: 1 } })) {
 			throw new AiAgentActionError('error-ai-room-leave-failed', 'Seat bot removal from a dropped room could not be confirmed');
 		}
 	}
+
+	await check();
+	return targetKey;
+}
+
+/**
+ * The only path that changes an existing agent's bot activation or room membership. Writers swap the head (and retire
+ * marks the seat), then call this. It takes the agent's lease, converges to the CURRENT head and seat, and restarts
+ * when either moves. A caller that finds the lease taken returns: the holder re-reads the records after releasing it and
+ * goes round again if they moved, so a head written while it held the lease is never left behind.
+ */
+export async function reconcileAgent(agentId: string): Promise<void> {
+	for (let pass = 0; pass < MAX_RECONCILE_PASSES; pass += 1) {
+		const owner = randomUUID();
+		if (!(await AiAgents.acquireReconcileLease(agentId, owner, RECONCILE_LEASE_MS))) {
+			return;
+		}
+
+		const attempt: { targetKey?: string } = {};
+		let settledKey: string | undefined;
+		let failure: Error | undefined;
+		try {
+			settledKey = await reconcilePass(agentId, owner, attempt);
+		} catch (error) {
+			failure = error instanceof Error ? error : new Error(String(error));
+		} finally {
+			await AiAgents.releaseReconcileLease(agentId, owner);
+		}
+
+		if (failure instanceof ReconcileInterrupted) {
+			if (failure.reason === 'lease-lost') {
+				return;
+			}
+			continue;
+		}
+		const latestKey = await readReconcileStateKey(agentId);
+		if (failure !== undefined) {
+			// An effect failed. If the records moved meanwhile it failed against a stale target: go round for the new one.
+			if (attempt.targetKey !== undefined && attempt.targetKey !== latestKey) {
+				continue;
+			}
+			throw failure;
+		}
+		if (latestKey === settledKey) {
+			return;
+		}
+	}
+	throw new AiAgentActionError('error-ai-head-conflict', 'Agent kept changing while its bot and rooms were being updated', 409);
 }
 
 /**
@@ -617,6 +785,8 @@ async function activateAndJoinAndPublish(params: {
 
 	const headSwap = await AiAgents.setHeadVersionById(agent._id, undefined, { version, status: 'published' });
 	if (headSwap.modifiedCount !== 1) {
+		// Another writer (seat retirement) took the head first; undo this call's activation and joins against its head.
+		await reconcileAgent(agent._id);
 		throw new AiAgentActionError('error-ai-head-conflict', 'Agent head version changed concurrently', 409);
 	}
 
@@ -908,6 +1078,9 @@ async function loadFencedAgentContext(params: {
 	if (!currentRevision) {
 		throw new AiAgentActionError('error-ai-head-revision-missing', 'Current head revision is unavailable', 409);
 	}
+	if (currentRevision.action === 'retire') {
+		throw new AiAgentActionError('error-ai-seat-not-claimed', 'Agent seat is being retired', 409);
+	}
 	const currentRecord = parseStoredRecord110(currentRevision.bytes);
 	if (!currentRecord || currentRecord.chat.claim !== agent.claim) {
 		throw new AiAgentActionError('error-ai-head-revision-invalid', 'Current head revision cannot be parsed', 409);
@@ -928,14 +1101,6 @@ async function loadFencedAgentContext(params: {
 	}
 
 	return { agent, seat, engine, currentRecord, modelRoute, skillsCommit };
-}
-
-async function assertSeatStillClaimed(agent: Pick<IAiAgent, '_id' | 'engineId' | 'seatId'>): Promise<IAiSeat> {
-	const freshSeat = await AiSeats.findOneBySeatId(agent.seatId);
-	if (!freshSeat || freshSeat.engineId !== agent.engineId || freshSeat.state !== 'claimed' || freshSeat.agentId !== agent._id) {
-		throw new AiAgentActionError('error-ai-seat-not-claimed', 'Agent seat is no longer claimed by this agent', 409);
-	}
-	return freshSeat;
 }
 
 export async function updateAiAgent(
@@ -966,7 +1131,8 @@ export async function updateAiAgent(
 	const nextStatus = agent.status === 'disabled' ? 'disabled' : 'published';
 	await precheckReservedBotAndRoomBans(seat, engine._id, finalRooms);
 
-	// Fence FIRST: allocate version, insert immutable revision, and win the conditional head swap before any side effect.
+	// Record only: allocate a version, insert the immutable revision and win the conditional head swap. The reconciler
+	// then applies whatever the head is by the time it runs; this writer touches no bot or membership itself.
 	const version = await AiAgents.allocateVersionById(agent._id, VERSION_MAX_AHEAD_MS);
 	if (version === null) {
 		throw new AiAgentActionError('error-ai-version-clock-skew', 'Agent version counter is too far ahead of database time', 409);
@@ -1009,18 +1175,8 @@ export async function updateAiAgent(
 		throw new AiAgentActionError('error-ai-head-conflict', 'Agent head version changed concurrently', 409);
 	}
 
-	// Only published edits touch bot activation and room membership; disabled edits leave membership to Turn on.
-	if (nextStatus === 'published') {
-		const freshSeat = await assertSeatStillClaimed(agent);
-		await ensureBotActiveAndJoinedRooms({
-			seat: freshSeat,
-			engineId: engine._id,
-			displayName: currentRecord.name,
-			rooms: finalRooms,
-			actorUser: actor.user,
-			reconcileLeaves: true,
-		});
-	}
+	// A disabled head changes nothing in the reconciler, so a disabled edit leaves membership to Turn on.
+	await reconcileAgent(agent._id);
 
 	await recordAiAgentAuditEvent(
 		{
@@ -1100,7 +1256,7 @@ export async function enableAiAgent(
 
 	await precheckReservedBotAndRoomBans(seat, engine._id, currentRecord.chat.rooms);
 
-	// Fence FIRST: allocate version, insert immutable revision, and win the conditional head swap before any side effect.
+	// Record only, as in Edit: the reconciler activates the bot and joins rooms for whatever head is current when it runs.
 	const version = await AiAgents.allocateVersionById(agent._id, VERSION_MAX_AHEAD_MS);
 	if (version === null) {
 		throw new AiAgentActionError('error-ai-version-clock-skew', 'Agent version counter is too far ahead of database time', 409);
@@ -1143,15 +1299,7 @@ export async function enableAiAgent(
 		throw new AiAgentActionError('error-ai-head-conflict', 'Agent head version changed concurrently', 409);
 	}
 
-	const freshSeat = await assertSeatStillClaimed(agent);
-	await ensureBotActiveAndJoinedRooms({
-		seat: freshSeat,
-		engineId: engine._id,
-		displayName: currentRecord.name,
-		rooms: currentRecord.chat.rooms,
-		actorUser: actor.user,
-		reconcileLeaves: true,
-	});
+	await reconcileAgent(agent._id);
 
 	await recordAiAgentAuditEvent(
 		{
@@ -1252,6 +1400,7 @@ export async function disableAiAgent(
 	if (headSwap.modifiedCount !== 1) {
 		throw new AiAgentActionError('error-ai-head-conflict', 'Agent head version changed concurrently', 409);
 	}
+	await reconcileAgent(agent._id);
 
 	await recordAiAgentAuditEvent(
 		{

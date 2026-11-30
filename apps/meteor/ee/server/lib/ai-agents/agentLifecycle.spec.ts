@@ -153,6 +153,10 @@ describe('Step 3 RC-A agent lifecycle (R01, R03, R04, R09, R10, R10b, R12)', () 
 		deleteOneUncommittedById: jest.fn(),
 		allocateVersionById: jest.fn(),
 		setHeadVersionById: jest.fn(),
+		// Reset to undefined: the lease reads as taken, so reconciles here change nothing (the route spec covers them).
+		acquireReconcileLease: jest.fn(),
+		renewReconcileLease: jest.fn(),
+		releaseReconcileLease: jest.fn(),
 	};
 	const aiAgentRevisions = {
 		insertOne: jest.fn(),
@@ -164,6 +168,7 @@ describe('Step 3 RC-A agent lifecycle (R01, R03, R04, R09, R10, R10b, R12)', () 
 	const users = {
 		findOneById: jest.fn(),
 		activateReservedAgentBot: jest.fn(),
+		deactivateReservedAgentBot: jest.fn(),
 	};
 	const subscriptions = {
 		findOneBannedSubscription: jest.fn(),
@@ -733,13 +738,11 @@ describe('Step 3 RC-A agent lifecycle (R01, R03, R04, R09, R10, R10b, R12)', () 
 			),
 		).rejects.toMatchObject({ errorType: 'error-ai-bot-invalid' });
 
-		// Retire succeeds once and refuses on second retire.
+		// Retire is idempotent: a second call finishes whatever the first left undone instead of refusing.
 		aiSeats.findOneBySeatId.mockResolvedValue(makeSeat());
 		aiSeats.retireSeat.mockResolvedValueOnce({ modifiedCount: 1 }).mockResolvedValueOnce({ modifiedCount: 0 });
 		await expect(retireSeatById('seat-1', { userId: 'admin-1', auditActor: AUDIT_ACTOR })).resolves.toBeUndefined();
-		await expect(retireSeatById('seat-1', { userId: 'admin-1', auditActor: AUDIT_ACTOR })).rejects.toMatchObject({
-			errorType: 'error-ai-seat-already-retired',
-		});
+		await expect(retireSeatById('seat-1', { userId: 'admin-1', auditActor: AUDIT_ACTOR })).resolves.toBeUndefined();
 	});
 
 	it('derives every Step 3 §10 page readiness state accurately (only admittedQuestionSeen yields ready)', () => {
