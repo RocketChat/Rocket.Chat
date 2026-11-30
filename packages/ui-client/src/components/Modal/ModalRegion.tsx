@@ -28,20 +28,12 @@ const ModalRegion = () => {
 				{regionStack.map((entry, index) => {
 					const isTop = index === regionStack.length - 1;
 
-					if (isTop) {
-						return (
-							<Suspense key={entry.id} fallback={null}>
-								<FocusScope contain restoreFocus autoFocus>
-									{entry.node}
-								</FocusScope>
-							</Suspense>
-						);
-					}
-
 					return (
-						<div key={entry.id} style={{ display: 'none' }}>
-							{entry.node}
-						</div>
+						<Suspense key={entry.id} fallback={null}>
+							<FocusScope contain={isTop} restoreFocus autoFocus={isTop}>
+								<div style={{ display: isTop ? 'contents' : 'none' }}>{entry.node}</div>
+							</FocusScope>
+						</Suspense>
 					);
 				})}
 			</ModalBackdrop>
