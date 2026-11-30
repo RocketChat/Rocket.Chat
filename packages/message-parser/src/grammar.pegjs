@@ -374,11 +374,11 @@ InlineItemPattern
   / & "+"    @(AutolinkedPhone / AutolinkedEmail / PlainRun)
   / & "$"    @KatexInline
   / & ":"    @(InlineEmoji / InlineEmoticon / ChannelMention)
-  / & "*"    @(EmphasisWithWhitespace / Emphasis / InlineEmoticon)
+  / & "*"    @(EmphasisWithWhitespace / Emphasis / InlineEmoji / InlineEmoticon)
   / & "~"    @(EmphasisWithWhitespace / Emphasis)
   / & "-"    @(PlainRunBeforeEmoticon / InlineEmoticon)
   / & "_"    @(PlainUnderscoreThenDomain / EmphasisWithWhitespace / Emphasis)
-  / & "#"    @(ChannelMention / InlineEmoticon)
+  / & "#"    @(ChannelMention / InlineEmoji / InlineEmoticon)
   / & ";"    @(InlineEmoticon / PlainRun)
   / & "="    @(InlineEmoticon / PlainRun)
   / & ">"    @(InlineEmoticon / PlainRun)
