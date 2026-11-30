@@ -218,7 +218,7 @@ const FilteredGroup = () => {
 					icon={<Icon name='clock' size='x12' />}
 					aria-label='Filter: Last 7 days'
 					aria-pressed={filtered}
-					onClick={() => setFiltered((value) => !value)}
+					onPress={() => setFiltered((value) => !value)}
 				>
 					7 days
 				</Tag>
