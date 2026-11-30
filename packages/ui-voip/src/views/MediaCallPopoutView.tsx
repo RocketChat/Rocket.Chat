@@ -1,10 +1,10 @@
-import { Box, ButtonGroup } from '@rocket.chat/fuselage';
+import { Box, ButtonGroup, Stack } from '@rocket.chat/fuselage';
 import { useResizeObserver } from '@rocket.chat/fuselage-hooks';
 import { ActionButton, ToggleButton } from '@rocket.chat/ui-media';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Timer, DevicePicker, useShouldWrapCards, ActionStrip, VideoCallButton } from '../components';
+import { Timer, EncryptedCallTag, DevicePicker, useShouldWrapCards, ActionStrip, VideoCallButton } from '../components';
 import EscalatedCallPrompt from './EscalatedCallPrompt';
 import MediaCallCardList from './MediaCallCardList';
 import { useFullscreenToggle } from './useFullscreenToggle';
@@ -82,8 +82,11 @@ const MediaCallPopoutView = ({ user, onClickClosePopout }: MediaCallPopoutViewPr
 			{escalationAvailable && escalated ? <EscalatedCallPrompt /> : <MediaCallCardList user={user} shouldWrapCards={shouldWrapCards} />}
 			<ActionStrip
 				leftSlot={
-					<Box color='default' alignContent='center' paddingInlineStart={16}>
-						<Timer startAt={startedAt} />
+					<Box color='default' paddingInlineStart={16}>
+						<Stack direction='row' align='center' gap={16}>
+							<Timer startAt={startedAt} />
+							<EncryptedCallTag />
+						</Stack>
 					</Box>
 				}
 				rightSlot={

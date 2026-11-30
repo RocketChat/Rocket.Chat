@@ -12,6 +12,7 @@ import {
 	WidgetContent,
 	WidgetInfo,
 	Timer,
+	EncryptedCallTag,
 	DevicePicker,
 	useInfoSlots,
 	useDraggableWidget,
@@ -143,7 +144,7 @@ const OngoingCall = () => {
 				</CardWidgetContainer>
 			</WidgetContent>
 			<WidgetInfo slots={slots} />
-			<WidgetFooter>
+			<WidgetFooter notice={<EncryptedCallTag />}>
 				<AppActions actions={appActions} vertical />
 				{appActions.length > 0 && <Divider />}
 				<ButtonGroup large align='center'>
