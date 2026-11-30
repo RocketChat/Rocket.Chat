@@ -5,6 +5,7 @@ apps/meteor/server/services/federation/utils.test.ts
   s_fda792b4ee3dce::t_9a70bc1018653f 8,47-48,53-61,63-70
   s_fda792b4ee3dce::t_a847ecd79dbc78 62
   s_fda792b4ee3dce::t_9183a35b9b09e5 71
+  h_4c386397e672f4 3,14,49-52
 apps/meteor/server/lib/rooms/createRoom.ts
   s_fda792b4ee3dce::t_e3b1dd14764e77 19
   s_fda792b4ee3dce::t_303288c4bbfc7d 14,94,96
@@ -26,6 +27,11 @@ apps/meteor/server/services/federation/utils.ts
   "git_ai_version": "1.7.5",
   "base_commit_sha": "09e0d3c5007c5873904f86727ce60c6a0401deda",
   "prompts": {},
+  "humans": {
+    "h_4c386397e672f4": {
+      "author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  },
   "sessions": {
     "s_fda792b4ee3dce": {
       "agent_id": {
