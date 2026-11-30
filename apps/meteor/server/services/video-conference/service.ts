@@ -2763,30 +2763,39 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		};
 
 		if (!profile.sipAlias) {
-			const url = this.makeScheduledConferenceUrl(await ScheduledConferences.create(data));
-			return { url, text: this.makeScheduledConferenceText(url) };
+			return this.makeScheduledConferenceInvitation(await ScheduledConferences.create(data));
 		}
 
 		// Only dial-in needs one: whoever arrives through Rocket.Chat is let in as a guest without typing anything.
 		const guestPin = this.makeGuestPin();
 		const { _id, sipAlias } = await this.createScheduledConferenceWithSipAlias({ ...data, guestPin });
-		const url = this.makeScheduledConferenceUrl(_id);
-		return { url, sipAlias, guestPin, text: this.makeScheduledConferenceText(url, sipAlias, guestPin) };
+		return this.makeScheduledConferenceInvitation(_id, { sipAlias, guestPin });
 	}
 
 	private makeGuestPin(): string {
 		return String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
 	}
 
-	private makeScheduledConferenceText(url: string, sipAlias?: string, guestPin?: string): string {
-		const template = sipAlias
+	/** Everything the answer carries is also a placeholder in the invitation text, so a template can build its own links. */
+	private makeScheduledConferenceInvitation(
+		scheduledConferenceId: IScheduledConference['_id'],
+		dialIn?: { sipAlias: string; guestPin: string },
+	): ScheduledConferenceInvitation {
+		const url = this.makeScheduledConferenceUrl(scheduledConferenceId);
+		const hostname = new URL(settings.get<string>('Site_Url')).host;
+
+		const template = dialIn
 			? settings.get<string>('Pexip_Integration_Outlook_AddIn_Text_With_Alias')
 			: settings.get<string>('Pexip_Integration_Outlook_AddIn_Text_Without_Alias');
 
-		return (template || '')
+		const text = (template || '')
 			.replaceAll('{url}', url)
-			.replaceAll('{sipAlias}', sipAlias || '')
-			.replaceAll('{guestPin}', guestPin || '');
+			.replaceAll('{scheduledConferenceId}', scheduledConferenceId)
+			.replaceAll('{hostname}', hostname)
+			.replaceAll('{sipAlias}', dialIn?.sipAlias || '')
+			.replaceAll('{guestPin}', dialIn?.guestPin || '');
+
+		return { url, scheduledConferenceId, hostname, ...dialIn, text };
 	}
 
 	public async initializeOrJoinScheduledConferenceById(

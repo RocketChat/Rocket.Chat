@@ -158,7 +158,7 @@ export function createPexipSettings(): Promise<void> {
 				[
 					'Please join the Meeting Room in one of the following ways:',
 					'From a web browser:',
-					'{url}',
+					'https://go.rocket.chat/conference?host={hostname}&path=conference%2F{scheduledConferenceId}%3Fscheduled%3D1',
 					'From a telephone:',
 					'[Configured number], then {sipAlias} #',
 					'Guest PIN: {guestPin}',
@@ -173,7 +173,10 @@ export function createPexipSettings(): Promise<void> {
 
 			await this.add(
 				'Pexip_Integration_Outlook_AddIn_Text_Without_Alias',
-				['Please join the Meeting Room from a web browser:', '{url}'].join('\n'),
+				[
+					'Please join the Meeting Room from a web browser:',
+					'https://go.rocket.chat/conference?host={hostname}&path=conference%2F{scheduledConferenceId}%3Fscheduled%3D1',
+				].join('\n'),
 				{
 					type: 'string',
 					multiline: true,

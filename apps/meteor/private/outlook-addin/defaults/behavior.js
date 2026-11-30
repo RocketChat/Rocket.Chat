@@ -134,7 +134,7 @@
 			const email = addIn.getOrganizerEmail();
 			const [invitees, title] = await Promise.all([getAttendees(email), addIn.getSubject()]);
 
-			const { url, text } = await addIn.schedule({
+			const { text } = await addIn.schedule({
 				email,
 				invitees,
 				hosts: invitees.filter((invitee) => hostChoices.get(invitee.toLowerCase())),
@@ -142,7 +142,7 @@
 				title,
 			});
 
-			await addIn.appendToBody(text, url);
+			await addIn.appendToBody(text);
 
 			elements.form().hidden = true;
 			setStatus(strings.added, 'success');

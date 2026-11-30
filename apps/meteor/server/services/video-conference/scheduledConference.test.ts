@@ -483,9 +483,22 @@ describe('VideoConfService.scheduleConference', () => {
 
 		expect(invitation).to.deep.equal({
 			url: 'https://chat.example.com/conference/booking1?scheduled=1',
+			scheduledConferenceId: 'booking1',
+			hostname: 'chat.example.com',
 			text: 'Join at https://chat.example.com/conference/booking1?scheduled=1',
 		});
 		expect(createScheduledConference.firstCall.args[0]).to.not.have.property('sipAlias');
+	});
+
+	// The default template links through go.rocket.chat, which needs both to send the reader back here.
+	it('should fill in the booking id and the host, port included, so a template can build its own link', async () => {
+		settingValues.Site_Url = 'https://chat.example.com:3000/';
+		settingValues.Pexip_Integration_Outlook_AddIn_Text_Without_Alias = 'https://go.example.com/?host={hostname}&id={scheduledConferenceId}';
+
+		const { hostname, text } = await service.scheduleConference('requester@example.com', request);
+
+		expect(hostname).to.equal('chat.example.com:3000');
+		expect(text).to.equal('https://go.example.com/?host=chat.example.com:3000&id=booking1');
 	});
 
 	it('should reserve an eight-digit alias and answer with it', async () => {

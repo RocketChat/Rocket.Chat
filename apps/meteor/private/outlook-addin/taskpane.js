@@ -29,11 +29,23 @@ const item = () => Office.context.mailbox.item;
 const escapeHtml = (value) =>
 	value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-/** The invitation text as HTML: lines kept, and the meeting link clickable. */
-const toHtml = (text, url) => {
-	const link = escapeHtml(url);
+const LINK = /https?:\/\/[^\s<>"']+/g;
 
-	return escapeHtml(text).split(link).join(`<a href="${link}">${link}</a>`).replace(/\r?\n/g, '<br>');
+/**
+ * The invitation text as HTML: lines kept, and every link in it clickable, since a workspace's template may link
+ * somewhere other than the meeting itself. Punctuation that ends a sentence is left out of the link.
+ */
+const toHtml = (text) => {
+	let html = '';
+	let last = 0;
+
+	for (const match of text.matchAll(LINK)) {
+		const link = match[0].replace(/[.,;:!?)]+$/, '');
+		html += `${escapeHtml(text.slice(last, match.index))}<a href="${escapeHtml(link)}">${escapeHtml(link)}</a>`;
+		last = match.index + link.length;
+	}
+
+	return `${html}${escapeHtml(text.slice(last))}`.replace(/\r?\n/g, '<br>');
 };
 
 window.RocketChatAddIn = Object.freeze({
@@ -75,7 +87,8 @@ window.RocketChatAddIn = Object.freeze({
 	},
 
 	/**
-	 * Books the meeting with one of the profiles `getSchedulingOptions` offered, answering `{ url, sipAlias?, guestPin?, text }`.
+	 * Books the meeting with one of the profiles `getSchedulingOptions` offered, answering
+	 * `{ url, scheduledConferenceId, hostname, sipAlias?, guestPin?, text }`.
 	 * `hosts` are the invitees who host alongside the organizer. A failure rejects with an error whose `status` is the
 	 * HTTP status — 403 when the organizer may not book what was asked for.
 	 */
@@ -87,13 +100,13 @@ window.RocketChatAddIn = Object.freeze({
 		}),
 
 	/** Adds the text after whatever the organizer has written, so it never splits their own words. */
-	appendToBody: async (text, url) => {
+	appendToBody: async (text) => {
 		const { body } = item();
 		const type = await officeAsync((done) => body.getTypeAsync(done));
 
 		if (type === Office.CoercionType.Html) {
 			const html = await officeAsync((done) => body.getAsync(Office.CoercionType.Html, done));
-			const block = `<p>${toHtml(text, url)}</p>`;
+			const block = `<p>${toHtml(text)}</p>`;
 			const updated = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, `${block}</body>`) : `${html}${block}`;
 
 			return officeAsync((done) => body.setAsync(updated, { coercionType: Office.CoercionType.Html }, done));

@@ -63,6 +63,9 @@ export type ConferenceScheduleRequest = {
 
 export type ScheduledConferenceInvitation = {
 	url: string;
+	scheduledConferenceId: IScheduledConference['_id'];
+	/** Of the workspace's own address, port included, for building links that lead back to it. */
+	hostname: string;
 	sipAlias?: string;
 	/** Present with `sipAlias`: whoever dials in as a guest needs it, as Rocket.Chat cannot fill it in for them. */
 	guestPin?: string;

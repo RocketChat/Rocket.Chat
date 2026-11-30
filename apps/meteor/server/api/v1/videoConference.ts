@@ -199,12 +199,14 @@ const scheduleResponseSchema = ajv.compile<ScheduledConferenceInvitation>({
 	type: 'object',
 	properties: {
 		url: { type: 'string', description: 'Opens the conference for whoever follows it, starting one if none is running.' },
+		scheduledConferenceId: { type: 'string', description: 'The booking.' },
+		hostname: { type: 'string', description: "The workspace's host, port included." },
 		sipAlias: { type: 'string', description: 'Present only when one was asked for.' },
 		guestPin: { type: 'string', description: 'Present with the alias: what guests dialling in have to enter.' },
 		text: { type: 'string', description: 'How to join, from the workspace template for meetings with or without an alias.' },
 		success: { type: 'boolean', enum: [true] },
 	},
-	required: ['url', 'text', 'success'],
+	required: ['url', 'scheduledConferenceId', 'hostname', 'text', 'success'],
 	additionalProperties: false,
 });
 
