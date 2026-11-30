@@ -1,10 +1,10 @@
 import { Box } from '@rocket.chat/fuselage';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 export type WidgetFooterProps = {
 	children: ReactNode;
 	/** A short notice centered below the footer's actions. */
-	notice?: ReactNode;
+	notice?: ReactElement;
 };
 
 const WidgetFooter = ({ children, notice }: WidgetFooterProps) => (
