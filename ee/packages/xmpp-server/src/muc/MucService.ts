@@ -11,15 +11,26 @@ import { parseMucInvite, splitOccupantJid } from './stanzas';
 import { buildStanzaError, stanzaErrorCondition } from '../xml/errors';
 import { NS_MUC } from '../xml/namespaces';
 
-/** XEP-0045 §18.1.2: the errors that say a stanza could not reach the occupant at all. */
+/**
+ * The message errors that say the occupant is gone: XEP-0045 §18.1.2's list, plus the three
+ * Prosody and ejabberd also act on (hosted-muc R19).
+ */
 const DELIVERY_ERROR_CONDITIONS: ReadonlySet<string> = new Set([
 	'gone',
+	'internal-server-error',
 	'item-not-found',
+	'jid-malformed',
 	'recipient-unavailable',
 	'redirect',
 	'remote-server-not-found',
 	'remote-server-timeout',
+	'service-unavailable',
 ]);
+
+/** Why the room concluded an occupant can no longer be reached. */
+export type UnreachableCause =
+	| { kind: 'bounce'; stanza: 'message' | 'presence'; condition?: string }
+	| { kind: 'connection-failed'; err: Error };
 
 export type MucServiceDeps = {
 	config: ResolvedXMPPServerConfig;
@@ -102,9 +113,11 @@ export class MucService {
 		}
 		// RFC 6120 §8.3.1: an error is never answered
 		if (stanza.attrs.type === 'error') {
+			const { from } = stanza.attrs;
 			const condition = stanzaErrorCondition(stanza);
-			if (stanza.attrs.from && condition && DELIVERY_ERROR_CONDITIONS.has(condition)) {
-				this.removeUnreachable(stanza.attrs.from);
+			// Any error presence counts; an error message only when it says it could not be delivered
+			if (from && (stanza.name === 'presence' || (condition && DELIVERY_ERROR_CONDITIONS.has(condition)))) {
+				this.removeUnreachable(from, { kind: 'bounce', stanza: stanza.name, condition });
 			}
 			return true;
 		}
@@ -124,9 +137,15 @@ export class MucService {
 	}
 
 	/** Takes a remote occupant who can no longer be reached out of every room they are in (hosted-muc R19). */
-	removeUnreachable(realJid: string): void {
+	removeUnreachable(realJid: string, cause: UnreachableCause): void {
 		for (const room of this.rooms.values()) {
-			room.removeUnreachable(realJid);
+			for (const occupant of room.removeUnreachable(realJid)) {
+				const { kind, ...details } = cause;
+				this.logger.warn(
+					{ room: room.roomJid, nick: occupant.nick, jid: realJid, cause: kind, ...details },
+					'Removed an unreachable occupant from a hosted room',
+				);
+			}
 		}
 	}
 
