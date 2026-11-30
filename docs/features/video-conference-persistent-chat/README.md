@@ -560,6 +560,10 @@ PIN prompt — a host can let somebody in from either — and `conference` once 
 flag is broadcast, since Pexip repeats it on every update about the connection; see [The lobby](#the-lobby) for
 what the windows do with it.
 
+A connection without a call tag — a SIP device, or somebody who did not join through Rocket.Chat — is recorded
+the same way on the call itself, in `externalParticipants`, since there is no member to hold it. It counts for
+nothing in presence; it is there so the windows hear when it arrives, stops waiting, or ends.
+
 Both presence writes are conditional updates (`setUserJoinedIfConnectedById`, `setUserLeftIfDisconnectedById`)
 that read the member's connections as they stand when the write lands. Two events for one member can be handled
 at the same time, and asking the database rather than reading first is what keeps them from settling on a
@@ -1016,7 +1020,7 @@ Reject for somebody who is gone, and a new host's shows a waiting member as alre
 
 The event sink hears all of it, as the `waiting` flag on each connection (see
 [When the provider reports presence](#when-the-provider-reports-presence)). `useLobbyRefresh` watches which of
-the members' live connections are waiting, and whenever that set changes — or the viewer becomes someone who can
+the live connections are waiting, the members' and the call's `externalParticipants` alike, and whenever that set changes — or the viewer becomes someone who can
 let people in — sends `refresh-roster`. The plugin then asks Infinity for the conference's participant list and
 answers with a `roster` built from it, so who is waiting and who is in the call still comes from the provider;
 the server only says when to ask. Only a plugin that announces `refresh-roster` is asked, and only by a viewer
@@ -1024,9 +1028,6 @@ who controls the conference, since nobody else is shown the lobby.
 
 Infinity's own `isWaiting` is the lobby alone, so the plugin reads `service_type` itself and reports both as
 `isWaiting`. Admit is the same request either way.
-
-Somebody without a call tag has no member to hang a connection on, so nothing on the server changes when they
-stop waiting. Their row is corrected by the next refresh that something else sets off.
 
 ## Settings
 

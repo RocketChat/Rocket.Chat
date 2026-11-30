@@ -5,6 +5,8 @@ const increaseWebRTCParticipantCount = jest.fn();
 const setStatus = jest.fn();
 const recordProviderParticipant = jest.fn();
 const setProviderParticipantWaiting = jest.fn();
+const recordExternalParticipant = jest.fn();
+const setExternalParticipantWaiting = jest.fn();
 
 jest.mock('@rocket.chat/models', () => ({
 	VideoConference: {
@@ -20,6 +22,8 @@ jest.mock('@rocket.chat/core-services', () => ({
 		setStatus: (...args: unknown[]) => setStatus(...args),
 		recordProviderParticipant: (...args: unknown[]) => recordProviderParticipant(...args),
 		setProviderParticipantWaiting: (...args: unknown[]) => setProviderParticipantWaiting(...args),
+		recordExternalParticipant: (...args: unknown[]) => recordExternalParticipant(...args),
+		setExternalParticipantWaiting: (...args: unknown[]) => setExternalParticipantWaiting(...args),
 	},
 }));
 
@@ -62,6 +66,8 @@ beforeEach(() => {
 	setStatus.mockResolvedValue(undefined);
 	recordProviderParticipant.mockResolvedValue(undefined);
 	setProviderParticipantWaiting.mockResolvedValue(undefined);
+	recordExternalParticipant.mockResolvedValue(undefined);
+	setExternalParticipantWaiting.mockResolvedValue(undefined);
 });
 
 describe('ServerConfigurationEndpoint', () => {
@@ -243,12 +249,35 @@ describe('EventSinkEndpoint', () => {
 			expect(recordProviderParticipant).toHaveBeenCalledWith('call1', 'user1', expect.objectContaining({ id: 'p1', waiting: true }));
 		});
 
-		// Without a call tag there is no member to hold the connection.
-		it('should ignore an update about somebody who did not join through Rocket.Chat', async () => {
-			await endpoint().post(memberEvent('participant_updated', { service_type: 'conference', call_tag: undefined }) as never);
-			await settle();
+		// Without a call tag there is no member to hold the connection, so the call holds it.
+		describe('for somebody who did not join through Rocket.Chat', () => {
+			const deviceEvent = (event: string, overrides: Record<string, unknown> = {}) => memberEvent(event, { call_tag: '', ...overrides });
 
-			expect(setProviderParticipantWaiting).not.toHaveBeenCalled();
+			it('should record their connection on the call', async () => {
+				await endpoint().post(deviceEvent('participant_connected', { service_type: 'ivr' }) as never);
+				await settle();
+
+				expect(recordExternalParticipant).toHaveBeenCalledWith('call1', expect.objectContaining({ id: 'p1', waiting: true }));
+				expect(recordProviderParticipant).not.toHaveBeenCalled();
+			});
+
+			it('should record their connection ending', async () => {
+				await endpoint().post(deviceEvent('participant_disconnected', { service_type: 'ivr', end_time: 1795702205 }) as never);
+				await settle();
+
+				expect(recordExternalParticipant).toHaveBeenCalledWith(
+					'call1',
+					expect.objectContaining({ id: 'p1', leftAt: new Date(1795702205 * 1000) }),
+				);
+			});
+
+			it('should follow their connection out of the PIN prompt', async () => {
+				await endpoint().post(deviceEvent('participant_updated', { service_type: 'conference' }) as never);
+				await settle();
+
+				expect(setExternalParticipantWaiting).toHaveBeenCalledWith('call1', 'p1', false);
+				expect(setProviderParticipantWaiting).not.toHaveBeenCalled();
+			});
 		});
 
 		it('should not count anybody in on an update', async () => {

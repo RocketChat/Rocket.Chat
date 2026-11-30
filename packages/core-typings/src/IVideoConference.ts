@@ -166,6 +166,12 @@ export interface IVideoConference extends IRocketChatRecord {
 	/** Participants that have connected over WebRTC, counted from the provider's participant events. */
 	webrtcParticipantCount?: number;
 
+	/**
+	 * Every connection the provider reported that belongs to no member — a SIP device, or somebody who did not join
+	 * through Rocket.Chat — oldest first. They count for nothing in presence.
+	 */
+	externalParticipants?: IVideoConferenceProviderParticipant[];
+
 	discussionTitle?: string;
 	discussionLastMessage?: IMessage;
 }

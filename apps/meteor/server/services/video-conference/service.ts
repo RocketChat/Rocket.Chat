@@ -1936,6 +1936,29 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 	}
 
 	/**
+	 * Records a connection the provider reported that belongs to no member, or its end, so every window can tell
+	 * when somebody it has no member for arrives, leaves, or stops waiting for a host.
+	 *
+	 * Nobody's presence follows from it: there is no member to put in the call. An end can be the first the server
+	 * hears of a connection, so it records the connection as well.
+	 */
+	public async recordExternalParticipant(callId: VideoConference['_id'], participant: IVideoConferenceProviderParticipant): Promise<void> {
+		const added = await VideoConferenceModel.addExternalParticipantById(callId, participant);
+		const left = participant.leftAt ? await VideoConferenceModel.setExternalParticipantLeftById(callId, participant.id, participant.leftAt) : false;
+
+		if (added || left) {
+			this.notifyConferenceUpdate(callId);
+		}
+	}
+
+	/** The same as {@link setProviderParticipantWaiting}, for a connection that belongs to no member. */
+	public async setExternalParticipantWaiting(callId: VideoConference['_id'], participantId: string, waiting: boolean): Promise<void> {
+		if (await VideoConferenceModel.setExternalParticipantWaitingById(callId, participantId, waiting)) {
+			this.notifyConferenceUpdate(callId);
+		}
+	}
+
+	/**
 	 * Renews a member's presence lease — their call window saying it is still in the call.
 	 *
 	 * A renewal also revives a departure that was inferred rather than reported, undoing what the sweep did to

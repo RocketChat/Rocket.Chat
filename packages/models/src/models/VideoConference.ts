@@ -521,6 +521,43 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 		return modifiedCount > 0;
 	}
 
+	/**
+	 * Adds a connection that belongs to no member, doing nothing if the call already has one with that id, and
+	 * answers whether it was added.
+	 */
+	public async addExternalParticipantById(callId: string, participant: IVideoConferenceProviderParticipant): Promise<boolean> {
+		const { modifiedCount } = await this.updateOne(
+			{ '_id': callId, 'externalParticipants.id': { $ne: participant.id } },
+			{ $push: { externalParticipants: participant } },
+		);
+
+		return modifiedCount > 0;
+	}
+
+	/** Records when a connection that belongs to no member ended, answering whether that changed anything. */
+	public async setExternalParticipantLeftById(callId: string, participantId: string, leftAt: Date): Promise<boolean> {
+		const { modifiedCount } = await this.updateOne(
+			{ _id: callId, externalParticipants: { $elemMatch: { id: participantId, leftAt: { $exists: false } } } },
+			{ $set: { 'externalParticipants.$[participant].leftAt': leftAt } },
+			{ arrayFilters: [{ 'participant.id': participantId }] },
+		);
+
+		return modifiedCount > 0;
+	}
+
+	/** Records whether a connection that belongs to no member is waiting for a host, answering whether that changed anything. */
+	public async setExternalParticipantWaitingById(callId: string, participantId: string, waiting: boolean): Promise<boolean> {
+		const { modifiedCount } = await this.updateOne(
+			{ _id: callId, externalParticipants: { $elemMatch: { id: participantId, waiting: waiting ? { $ne: true } : true } } },
+			waiting
+				? { $set: { 'externalParticipants.$[participant].waiting': true } }
+				: { $unset: { 'externalParticipants.$[participant].waiting': 1 } },
+			{ arrayFilters: [{ 'participant.id': participantId }] },
+		);
+
+		return modifiedCount > 0;
+	}
+
 	/** Records that an existing member dismissed the call, mutating their entry in place. */
 	public async setUserDeclinedById(callId: string, uid: IUser['_id'], declinedAt = new Date()): Promise<void> {
 		await this.updateOne(
