@@ -45,6 +45,47 @@ import { queryAvailableAgentsForSelection, queryStatusAgentOnline } from '../hel
 
 const usersDefaultFields = { __rooms: 0, roomRolePriorities: 0 } as const;
 
+const stripUndefined = (value: unknown, seen = new WeakSet<object>()): unknown => {
+	if (Array.isArray(value)) {
+		if (seen.has(value)) {
+			return value;
+		}
+		seen.add(value);
+		try {
+			return value.map((item) => stripUndefined(item, seen)).filter((item) => item !== undefined);
+		} finally {
+			seen.delete(value);
+		}
+	}
+
+	if (typeof value === 'object' && value !== null) {
+		const proto = Object.getPrototypeOf(value);
+		if (proto !== Object.prototype && proto !== null) {
+			return value;
+		}
+		if (seen.has(value)) {
+			return value;
+		}
+		seen.add(value);
+		try {
+			const rawEntries = Object.entries(value);
+			if (rawEntries.length === 0) {
+				return {};
+			}
+
+			const cleanedEntries = rawEntries
+				.map(([key, entryValue]) => [key, stripUndefined(entryValue, seen)] as const)
+				.filter(([, entryValue]) => entryValue !== undefined);
+
+			return cleanedEntries.length > 0 ? Object.fromEntries(cleanedEntries) : undefined;
+		} finally {
+			seen.delete(value);
+		}
+	}
+
+	return value;
+};
+
 export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IUsersModel {
 	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<IUser>>) {
 		super(db, 'users', trash, {
@@ -3007,9 +3048,15 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 	}
 
 	setServiceDataById(_id: IUser['_id'], serviceName: string, serviceData: Record<string, unknown>) {
-		const fields = Object.fromEntries(Object.entries(serviceData).map(([key, value]) => [`services.${serviceName}.${key}`, value]));
+		const entries = Object.entries(serviceData)
+			.map(([key, value]) => [`services.${serviceName}.${key}`, stripUndefined(value)] as const)
+			.filter(([, value]) => value !== undefined);
 
-		return this.updateOne({ _id }, { $set: fields });
+		if (!entries.length) {
+			return Promise.resolve({ acknowledged: true, matchedCount: 0, modifiedCount: 0, upsertedCount: 0, upsertedId: null });
+		}
+
+		return this.updateOne({ _id }, { $set: Object.fromEntries(entries) });
 	}
 
 	setUsername(_id: IUser['_id'], username: string, options?: UpdateOptions) {
