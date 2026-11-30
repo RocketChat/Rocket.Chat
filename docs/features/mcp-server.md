@@ -145,6 +145,30 @@ The limit is checked after the server has read the request, as for any JSON endp
 
 When a request fails schema validation, the server logs the rejected body. For this endpoint, the log entry carries the length of `content`, not the content. With `LOG_REST_PAYLOAD` on, the server logs every JSON request body in full, and that includes the file.
 
+## Reading files
+
+`get_rooms_getFile` (`GET /api/v1/rooms.getFile`, extended set) returns a file that was sent to a room, such as a message attachment. It takes the file ID, which a message carries in `file._id` and `files[]._id`.
+
+The endpoint returns the file details and the content in base64. The MCP server turns that into content a client can show, after a text block with the file details:
+
+| Media type                                           | Content block                                                     |
+| ---------------------------------------------------- | ----------------------------------------------------------------- |
+| `image/png`, `image/jpeg`, `image/gif`, `image/webp` | `image`, so the model sees the picture                            |
+| `text/*`, JSON, XML, YAML, JavaScript, shell, SQL    | `text`, with the file decoded as UTF-8                            |
+| any other type                                       | `resource` with a `blob` in base64, and the download URL as `uri` |
+
+### Size limit
+
+The file can have at most 3 MiB, fixed in code. The limit does not depend on `FileUpload_MaxFileSize`, which bounds uploads.
+
+The limit comes from the MCP response limit. A tool call response can have at most 5 MiB, and base64 makes a file a third larger, so a 3 MiB file becomes 4 MiB of content plus its details. A larger file is rejected with `error-file-too-large`. An image message also lists its thumbnail in `files`, which is small enough to read when the image is not.
+
+### Who can read a file
+
+- The user must have access to the file's room. Otherwise the response is `404`, as for a file that does not exist, so the endpoint does not reveal which files exist.
+- A temporary upload, one that no message refers to yet, is returned only to the user who uploaded it.
+- An end-to-end encrypted file is rejected with `error-invalid-file`. The server only has the encrypted bytes.
+
 ## Rate limiting
 
 The MCP endpoint uses Rocket.Chat's **built-in per-route rate limiter** with a limit of 60 requests per minute (enabled by `API_Enable_Rate_Limiter`, honoring `api-bypass-rate-limit`). Every tool call is also subject to its target REST endpoint's rate limit. The resolved client address is propagated to that endpoint rather than being counted as loopback traffic. MCP protocol requests are additionally bounded to 20 batch entries, four concurrent dispatches, 20-second calls, and a shared 5 MiB response budget. As with every Rocket.Chat API route, deployments behind a proxy must configure `HTTP_FORWARDED_COUNT` and trusted forwarding headers correctly.
@@ -200,7 +224,8 @@ curl -s "${H[@]}" http://localhost:3000/api/v1/mcp \
 | JSON-RPC handlers (`initialize`/`tools/list`/`tools/call`/…)                 | `apps/meteor/ee/server/api/mcp/server.ts`                                                          |
 | Tool catalog (curated + extended allow-list, variants, schema normalization) | `apps/meteor/ee/server/api/mcp/catalog.ts`                                                         |
 | Tool dispatch (loopback to REST as the user)                                 | `apps/meteor/ee/server/api/mcp/dispatch.ts`                                                        |
-| File sending endpoint (`rooms.sendFile`) and its size limit                  | `apps/meteor/server/api/v1/rooms.ts`                                                               |
+| File endpoints (`rooms.sendFile`, `rooms.getFile`) and their size limits     | `apps/meteor/server/api/v1/rooms.ts`                                                               |
+| File content blocks (`image`, `text`, `resource`) for `rooms.getFile`        | `apps/meteor/ee/server/api/mcp/fileContent.ts`                                                     |
 | License-gated permission seed (`access-mcp`)                                | `apps/meteor/ee/server/startup/mcp.ts`                                                             |
 | EE module load                                                               | `apps/meteor/ee/server/api/index.ts`                                                               |
 | Settings (license-gated)                                                     | `apps/meteor/server/settings/ai.ts`                                                                |

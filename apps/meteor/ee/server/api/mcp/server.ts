@@ -1,5 +1,6 @@
 import { getCuratedTools, getExtendedTools, type McpTool } from './catalog';
 import { dispatchTool, type McpResponseBudget } from './dispatch';
+import { FILE_CONTENT_TOOL_PATH, toFileToolContent } from './fileContent';
 import { SUPPORTED_PROTOCOL_VERSIONS } from './transport';
 import { getTrimmedServerVersion } from '../../../../server/api/lib/getTrimmedServerVersion';
 import { settings } from '../../../../server/settings/cached';
@@ -135,9 +136,13 @@ export const handleRpcMessage = async (
 
 			try {
 				const dispatch = await dispatchTool(tool, args ?? {}, auth, clientIp, responseBudget);
+				const fileContent =
+					dispatch.ok && tool.path === FILE_CONTENT_TOOL_PATH
+						? toFileToolContent(dispatch.body, settings.get<string>('Site_Url'))
+						: undefined;
 				return respond(
 					result(id, {
-						content: [{ type: 'text', text: JSON.stringify(dispatch.body) }],
+						content: fileContent ?? [{ type: 'text', text: JSON.stringify(dispatch.body) }],
 						isError: !dispatch.ok,
 					}),
 				);
