@@ -6,6 +6,7 @@ import {
 	type IUpload,
 	type RequiredField,
 	type RoomAdminFieldsType,
+	isE2EEUpload,
 	isPrivateRoom,
 	isPublicRoom,
 	type IUser,
@@ -516,6 +517,95 @@ const roomsSendFileEndpoint = API.v1.post(
 		const message = await Messages.getMessageByFileIdAndUsername(uploadedFile._id, this.userId);
 
 		return API.v1.success({ message });
+	},
+);
+
+// Why a file read as JSON has a limit of its own: ../../../../../docs/features/mcp-server.md#reading-files
+const GET_FILE_MAX_SIZE_MIB = 3;
+const GET_FILE_MAX_SIZE = GET_FILE_MAX_SIZE_MIB * 1024 * 1024;
+
+type RoomsGetFileResponse = {
+	file: Pick<IUpload, '_id' | 'name' | 'type' | 'size' | 'rid'>;
+	content: string;
+};
+
+const getFileQuerySchema = ajvQuery.compile<{ fileId: IUpload['_id'] }>({
+	type: 'object',
+	properties: {
+		fileId: {
+			type: 'string',
+			minLength: 1,
+			description: 'The ID of the file, as in `file._id` or `files[]._id` of a message. `files` also lists the thumbnail of an image.',
+		},
+	},
+	required: ['fileId'],
+	additionalProperties: false,
+});
+
+const getFileResponseSchema = ajv.compile<RoomsGetFileResponse>({
+	type: 'object',
+	properties: {
+		file: {
+			type: 'object',
+			properties: {
+				_id: { type: 'string' },
+				name: { type: 'string' },
+				type: { type: 'string' },
+				size: { type: 'number' },
+				rid: { type: 'string' },
+			},
+			required: ['_id', 'name', 'size', 'rid'],
+			additionalProperties: false,
+		},
+		content: { type: 'string', description: 'The file content, in base64.' },
+		success: { type: 'boolean', enum: [true] },
+	},
+	required: ['file', 'content', 'success'],
+	additionalProperties: false,
+});
+
+const roomsGetFileEndpoint = API.v1.get(
+	'rooms.getFile',
+	{
+		authRequired: true,
+		summary: 'Read a file sent to a room',
+		description: `Returns a file sent to a room the user can access, such as a message attachment, with its content in base64. The file can have up to ${GET_FILE_MAX_SIZE_MIB} MiB. For a large image, read its thumbnail.`,
+		tags: ['Rooms'],
+		query: getFileQuerySchema,
+		response: {
+			200: getFileResponseSchema,
+			400: validateBadRequestErrorResponse,
+			401: validateUnauthorizedErrorResponse,
+			403: validateForbiddenErrorResponse,
+			404: validateNotFoundErrorResponse,
+		},
+	},
+	async function action() {
+		const file = await Uploads.findOneById(this.queryParams.fileId);
+
+		// A temporary file is an upload no message refers to yet; only its uploader may see it.
+		const isOthersTemporaryFile = Boolean(file?.expiresAt) && file?.userId !== this.userId;
+		if (!file?.rid || !file.complete || isOthersTemporaryFile || !(await canAccessRoomIdAsync(file.rid, this.userId))) {
+			return API.v1.notFound('File not found');
+		}
+
+		if (isE2EEUpload(file)) {
+			throw new ClientSafeError('error-invalid-file', 'The file is end-to-end encrypted, so the server cannot read it.');
+		}
+
+		if (file.size === undefined || file.size > GET_FILE_MAX_SIZE) {
+			throw new ClientSafeError(
+				'error-file-too-large',
+				`The file is too large. rooms.getFile returns files of up to ${GET_FILE_MAX_SIZE_MIB} MiB.`,
+			);
+		}
+
+		const buffer = await FileUpload.getBuffer(file);
+
+		return API.v1.success({
+			file: { _id: file._id, name: file.name, type: file.type, size: file.size, rid: file.rid },
+			content: buffer.toString('base64'),
+		});
 	},
 );
 
@@ -1993,7 +2083,8 @@ type RoomEndpoints = ExtractRoutesFromAPI<typeof roomEndpoints> &
 	ExtractRoutesFromAPI<typeof roomDeleteEndpoint> &
 	ExtractRoutesFromAPI<typeof roomsSaveNotificationEndpoint> &
 	ExtractRoutesFromAPI<typeof roomsSaveDraftEndpoint> &
-	ExtractRoutesFromAPI<typeof roomsSendFileEndpoint>;
+	ExtractRoutesFromAPI<typeof roomsSendFileEndpoint> &
+	ExtractRoutesFromAPI<typeof roomsGetFileEndpoint>;
 
 declare module '@rocket.chat/rest-typings' {
 	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type

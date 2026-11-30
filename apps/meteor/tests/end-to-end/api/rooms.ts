@@ -1095,6 +1095,98 @@ describe('[Rooms]', () => {
 		});
 	});
 
+	describe('/rooms.getFile', () => {
+		let testChannel: IRoom;
+		let privateGroup: IRoom;
+		let user: TestUser<IUser>;
+		let userCredentials: Credentials;
+
+		const sendFile = async (rid: IRoom['_id'], fileName: string, content: string) =>
+			(
+				await request
+					.post(api('rooms.sendFile'))
+					.set(credentials)
+					.send({ rid, fileName, content: Buffer.from(content).toString('base64') })
+					.expect(200)
+			).body.message.files[0]._id as string;
+
+		before(async () => {
+			user = await createUser({ joinDefaultChannels: false });
+			userCredentials = await login(user.username, password);
+			testChannel = (await createRoom({ type: 'c', name: `channel.test.getFile.${Date.now()}-${Math.random()}` })).body.channel;
+			privateGroup = (await createRoom({ type: 'p', name: `group.test.getFile.${Date.now()}-${Math.random()}` })).body.group;
+		});
+
+		after(() =>
+			Promise.all([
+				deleteRoom({ type: 'c', roomId: testChannel._id }),
+				deleteRoom({ type: 'p', roomId: privateGroup._id }),
+				deleteUser(user),
+			]),
+		);
+
+		it('should return a file sent to a room the user can access', async () => {
+			const fileId = await sendFile(testChannel._id, 'notes.md', '# Notes\n\nShipped ✓\n');
+
+			const res = await request
+				.get(api('rooms.getFile'))
+				.set(userCredentials)
+				.query({ fileId })
+				.expect('Content-Type', 'application/json')
+				.expect(200);
+
+			expect(res.body).to.have.property('success', true);
+			expect(res.body.file).to.deep.equal({
+				_id: fileId,
+				name: 'notes.md',
+				type: 'text/markdown',
+				size: Buffer.byteLength('# Notes\n\nShipped ✓\n'),
+				rid: testChannel._id,
+			});
+			expect(Buffer.from(res.body.content, 'base64').toString('utf8')).to.equal('# Notes\n\nShipped ✓\n');
+		});
+
+		it('should not return a file of a room the user cannot access', async () => {
+			const fileId = await sendFile(privateGroup._id, 'secret.txt', 'secret');
+
+			const res = await request.get(api('rooms.getFile')).set(userCredentials).query({ fileId }).expect(404);
+
+			expect(res.body).to.have.property('success', false);
+			expect(res.body).to.not.have.property('content');
+		});
+
+		it('should return a temporary upload only to its uploader', async () => {
+			const upload = await request
+				.post(api(`rooms.media/${testChannel._id}`))
+				.set(credentials)
+				.attach('file', imgURL)
+				.expect(200);
+			const fileId = upload.body.file._id;
+
+			await request.get(api('rooms.getFile')).set(userCredentials).query({ fileId }).expect(404);
+			await request.get(api('rooms.getFile')).set(credentials).query({ fileId }).expect(200);
+		});
+
+		it('should not return a file over 3 MiB', async () => {
+			const fileId = await sendFile(testChannel._id, 'large.txt', 'a'.repeat(3 * 1024 * 1024 + 1));
+
+			const res = await request.get(api('rooms.getFile')).set(credentials).query({ fileId }).expect(400);
+
+			expect(res.body).to.have.property('errorType', 'error-file-too-large');
+			expect(res.body.error).to.include('up to 3 MiB');
+		});
+
+		it('should return 404 for a file that does not exist', async () => {
+			await request.get(api('rooms.getFile')).set(credentials).query({ fileId: 'unknown-file-id' }).expect(404);
+		});
+
+		it('should require fileId', async () => {
+			const res = await request.get(api('rooms.getFile')).set(credentials).expect(400);
+
+			expect(res.body).to.have.property('errorType', 'error-invalid-params');
+		});
+	});
+
 	describe('/rooms.favorite', () => {
 		let testChannel: IRoom;
 		const testChannelName = `channel.test.${Date.now()}-${Math.random()}`;
