@@ -1,0 +1,20 @@
+ee/packages/xmpp-server/tests/scripts/run-e2e-stack.sh
+  s_516133b72955a3::t_76e264b7e44493 297-299
+  s_516133b72955a3::t_f276cde4d870d9 300
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c8fc0d2923cc8c188b09a5655121bfec8ab5eb00",
+  "prompts": {},
+  "sessions": {
+    "s_516133b72955a3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "655ccbf7-29e2-4b87-ae5d-c8dbb011772f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
