@@ -80,7 +80,7 @@ export class Pexip {
 			return false;
 		}
 
-		return user._id === call.createdBy._id;
+		return user._id === call.createdBy._id || (call.type === 'videoconference' && Boolean(call.hosts?.includes(user._id)));
 	}
 
 	public getPinFromString(identifier: string): string {

@@ -3,11 +3,11 @@ import { describe, it } from 'node:test';
 
 import { isVideoConfScheduleProps } from './VideoConfScheduleProps';
 
-const request = { email: 'requester@example.com', invitees: ['guest@example.com'], sipAlias: true };
+const request = { email: 'requester@example.com', invitees: ['guest@example.com'], hosts: [], profile: 'video' };
 
 /**
- * What this schema says that the others don't: the add-in always states whether it wants an alias, and the title
- * is the one thing it may leave out.
+ * What this schema says that the others don't: the add-in always names a profile and its hosts, and the title is
+ * the one thing it may leave out.
  */
 describe('isVideoConfScheduleProps', () => {
 	it('accepts a request with or without a title', () => {
@@ -20,15 +20,23 @@ describe('isVideoConfScheduleProps', () => {
 		assert.equal(isVideoConfScheduleProps({ ...request, invitees: [] }), true);
 	});
 
-	// Silence is not "no alias": the add-in showed the choice, so it has to report it.
-	it('rejects a request that does not say whether it wants an alias', () => {
-		const { sipAlias: _, ...withoutAlias } = request;
+	// Silence is not a default: the add-in showed the choice, so it has to report it.
+	it('rejects a request that names no profile', () => {
+		const { profile: _, ...withoutProfile } = request;
 
-		assert.equal(isVideoConfScheduleProps(withoutAlias), false);
+		assert.equal(isVideoConfScheduleProps(withoutProfile), false);
+		assert.equal(isVideoConfScheduleProps({ ...request, profile: '' }), false);
+	});
+
+	it('rejects a request that does not list its hosts', () => {
+		const { hosts: _, ...withoutHosts } = request;
+
+		assert.equal(isVideoConfScheduleProps(withoutHosts), false);
 	});
 
 	it('rejects an empty address', () => {
 		assert.equal(isVideoConfScheduleProps({ ...request, email: '' }), false);
 		assert.equal(isVideoConfScheduleProps({ ...request, invitees: [''] }), false);
+		assert.equal(isVideoConfScheduleProps({ ...request, hosts: [''] }), false);
 	});
 });

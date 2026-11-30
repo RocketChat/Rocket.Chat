@@ -239,6 +239,7 @@ export const permissions = [
 	{ _id: 'videoconf-ring-users', roles: ['admin', 'owner', 'moderator', 'user'] },
 	{ _id: 'videoconf-share-screen', roles: ['admin', 'owner', 'moderator', 'user'] },
 	{ _id: 'schedule-conference', roles: ['admin', 'user'] },
+	{ _id: 'schedule-conference-audio', roles: ['admin', 'user'] },
 	{ _id: 'schedule-conference-sip-alias', roles: ['admin', 'user'] },
 	{ _id: 'view-moderation-console', roles: ['admin'] },
 	{ _id: 'manage-moderation-actions', roles: ['admin'] },

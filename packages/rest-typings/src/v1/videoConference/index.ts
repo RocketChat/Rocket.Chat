@@ -1,5 +1,6 @@
 import type {
 	ConferenceSchedulingOptions,
+	ConferenceSchedulingParticipant,
 	JoinableVideoConference,
 	ScheduledConferenceInvitation,
 	VideoConferenceInstructions,
@@ -18,6 +19,7 @@ import type { VideoConfRenameProps } from './VideoConfRenameProps';
 import type { VideoConfRingProps } from './VideoConfRingProps';
 import type { VideoConfScheduleProps } from './VideoConfScheduleProps';
 import type { VideoConfSchedulingOptionsProps } from './VideoConfSchedulingOptionsProps';
+import type { VideoConfSchedulingParticipantsProps } from './VideoConfSchedulingParticipantsProps';
 import type { VideoConfShareChatProps } from './VideoConfShareChatProps';
 import type { VideoConfStartProps } from './VideoConfStartProps';
 import type { PaginatedResult } from '../../helpers/PaginatedResult';
@@ -33,6 +35,7 @@ export * from './VideoConfAddParticipantsProps';
 export * from './VideoConfShareChatProps';
 export * from './VideoConfRenameProps';
 export * from './VideoConfSchedulingOptionsProps';
+export * from './VideoConfSchedulingParticipantsProps';
 export * from './VideoConfScheduleProps';
 
 export type VideoConferenceEndpoints = {
@@ -55,6 +58,11 @@ export type VideoConferenceEndpoints = {
 	/** What the owner of an email address may book. Reached without signing in. */
 	'/v1/video-conference.scheduling-options': {
 		GET: (params: VideoConfSchedulingOptionsProps) => ConferenceSchedulingOptions;
+	};
+
+	/** Which invitees have accounts, and can therefore be made hosts. Reached without signing in. */
+	'/v1/video-conference.scheduling-participants': {
+		POST: (params: VideoConfSchedulingParticipantsProps) => { participants: ConferenceSchedulingParticipant[] };
 	};
 
 	/** Books a conference for the owner of an email address, answering with what to put in the invitation. Reached without signing in. */

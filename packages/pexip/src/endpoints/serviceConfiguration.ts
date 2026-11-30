@@ -45,7 +45,9 @@ export class ServerConfigurationEndpoint extends PexipEndpoint {
 		const canSkipPin = isEscalation || (isSipParticipant && this.pexip.settings.pins.skipForSip);
 		const guestPinToUse = canSkipPin ? null : guestPin;
 
-		return this.makeServiceConfiguration(call._id, title, hostPin, guestPinToUse);
+		const callType = call.type === 'videoconference' && call.callType === 'audio' ? 'audio' : 'video';
+
+		return this.makeServiceConfiguration(call._id, title, hostPin, guestPinToUse, callType);
 	}
 
 	/** A booked alias nobody has reached yet: dialling it is what starts its conference. */
@@ -63,7 +65,13 @@ export class ServerConfigurationEndpoint extends PexipEndpoint {
 		}
 	}
 
-	private makeServiceConfiguration(name: string, title: string, hostPin: string, guestPin: string | null): ServiceConfiguration {
+	private makeServiceConfiguration(
+		name: string,
+		title: string,
+		hostPin: string,
+		guestPin: string | null,
+		callType: 'audio' | 'video',
+	): ServiceConfiguration {
 		const { customization } = this.pexip.settings;
 
 		return {
@@ -76,7 +84,7 @@ export class ServerConfigurationEndpoint extends PexipEndpoint {
 			...(guestPin ? { guest_pin: guestPin } : {}),
 			locked: customization.locked,
 			ivr_theme_name: customization.themeName,
-			call_type: 'video',
+			call_type: callType,
 			view: customization.meetingLayout,
 			local_display_name: title,
 			enable_overlay_text: customization.overlayText,

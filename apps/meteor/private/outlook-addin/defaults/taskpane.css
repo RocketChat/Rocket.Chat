@@ -16,7 +16,14 @@
 body {
 	margin: 0;
 	padding: 16px;
-	font-family: Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+	font-family:
+		Inter,
+		-apple-system,
+		'Segoe UI',
+		Roboto,
+		Helvetica,
+		Arial,
+		sans-serif;
 	font-size: 14px;
 	line-height: 20px;
 	color: var(--text);
@@ -59,16 +66,80 @@ body {
 	margin: 0 0 16px;
 }
 
-.option {
+.field {
+	display: block;
+	margin: 0 0 16px;
+	padding: 0;
+	border: 0;
+}
+
+.label {
+	display: block;
+	margin-bottom: 4px;
+	padding: 0;
+	font-weight: 500;
+}
+
+.select {
+	width: 100%;
+	padding: 6px 8px;
+	font: inherit;
+	color: inherit;
+	background: #fff;
+	border: 1px solid var(--border);
+	border-radius: 4px;
+}
+
+.muted {
+	color: var(--muted);
+}
+
+.form .participants p {
+	margin: 0;
+}
+
+.participant-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.participant {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	margin-bottom: 16px;
-	cursor: pointer;
+	padding: 6px 0;
+	border-bottom: 1px solid var(--border);
 }
 
-.option[hidden] {
-	display: none;
+.participant:last-child {
+	border-bottom: 0;
+}
+
+.participant-details {
+	flex: 1;
+	min-width: 0;
+}
+
+.participant-name,
+.participant-email {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.participant-email {
+	font-size: 12px;
+	line-height: 16px;
+	color: var(--muted);
+}
+
+.host-option {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	cursor: pointer;
 }
 
 .button {

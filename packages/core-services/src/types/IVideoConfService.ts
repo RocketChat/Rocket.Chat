@@ -2,6 +2,7 @@ import type {
 	AtLeast,
 	ConferenceScheduleRequest,
 	ConferenceSchedulingOptions,
+	ConferenceSchedulingParticipant,
 	ExternalVideoConference,
 	IGroupVideoConference,
 	IRegisterUser,
@@ -94,10 +95,15 @@ export interface IVideoConfService {
 	/** What the owner of an email address may book; nothing at all when the address belongs to no active user. */
 	getSchedulingOptions(email: string): Promise<ConferenceSchedulingOptions>;
 	/**
+	 * The invitees whose addresses belong to active users other than the requester; nothing at all when the
+	 * requester may not book.
+	 */
+	getSchedulingParticipants(email: string, invitees: string[]): Promise<ConferenceSchedulingParticipant[]>;
+	/**
 	 * Books a conference for the owner of an email address, to be started when somebody first reaches it.
 	 *
-	 * Throws `error-invalid-user` when the address belongs to no active user, and `error-not-allowed` when they
-	 * may not book what was asked for.
+	 * Throws `error-invalid-user` when the address belongs to no active user, `error-invalid-profile` when no
+	 * profile has the id asked for, and `error-not-allowed` when they may not book that profile.
 	 */
 	scheduleConference(email: string, request: ConferenceScheduleRequest): Promise<ScheduledConferenceInvitation>;
 	/** The conference running for a booking, starting one if none is — again after the previous one ended. */

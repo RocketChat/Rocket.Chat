@@ -57,18 +57,33 @@ window.RocketChatAddIn = Object.freeze({
 
 	getSubject: () => officeAsync((done) => item().subject.getAsync(done)),
 
-	/** `{ canSchedule, canUseSipAlias }` for whoever owns the address. */
+	/** `{ canSchedule, profiles }` for whoever owns the address: only the profiles they may book, each `{ id, name }`. */
 	getSchedulingOptions: (email) => fetchJson(`${API}/video-conference.scheduling-options?email=${encodeURIComponent(email)}`),
 
 	/**
-	 * Books the meeting, answering `{ url, sipAlias?, text }`. A failure rejects with an error whose `status` is the
+	 * The invitees who have Rocket.Chat accounts, each `{ email, name, username }`, leaving out the organizer.
+	 * Only they can be made hosts.
+	 */
+	getSchedulingParticipants: async (email, invitees) => {
+		const { participants } = await fetchJson(`${API}/video-conference.scheduling-participants`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ email, invitees }),
+		});
+
+		return participants;
+	},
+
+	/**
+	 * Books the meeting with one of the profiles `getSchedulingOptions` offered, answering `{ url, sipAlias?, text }`.
+	 * `hosts` are the invitees who host alongside the organizer. A failure rejects with an error whose `status` is the
 	 * HTTP status — 403 when the organizer may not book what was asked for.
 	 */
-	schedule: ({ email, invitees, sipAlias, title }) =>
+	schedule: ({ email, invitees, hosts, profile, title }) =>
 		fetchJson(`${API}/video-conference.schedule`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ email, invitees, sipAlias, ...(title ? { title } : {}) }),
+			body: JSON.stringify({ email, invitees, hosts, profile, ...(title ? { title } : {}) }),
 		}),
 
 	/** Adds the text after whatever the organizer has written, so it never splits their own words. */

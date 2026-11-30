@@ -14,21 +14,45 @@ export interface IScheduledConference extends IRocketChatRecord {
 	requesterEmail: string;
 	/** As received: matched to users each time a conference starts, so people who join the workspace later count. */
 	inviteeEmails: string[];
+	/** Hosts alongside the requester; matched to users each time a conference starts, like the invitees. */
+	hostEmails?: string[];
 	title?: string;
+	/** The profile that was picked, kept for the record: what it meant at booking time is copied onto the booking. */
+	profile?: string;
+	/** Absent on bookings made before profiles existed, which were all video. */
+	callType?: ConferenceCallType;
 	sipAlias?: string;
 	/** Created with the booking and shared by every conference started from it, so the conversation carries over. */
 	discussionRid: IRoom['_id'];
 	createdAt: Date;
 }
 
+export type ConferenceCallType = 'audio' | 'video';
+
+/** A kind of conference somebody may book, as the add-in offers it. */
+export type ConferenceSchedulingProfile = {
+	id: string;
+	name: string;
+};
+
 export type ConferenceSchedulingOptions = {
 	canSchedule: boolean;
-	canUseSipAlias: boolean;
+	/** Only the profiles this person may book. */
+	profiles: ConferenceSchedulingProfile[];
+};
+
+/** An invitee whose address belongs to an active user, and who can therefore be made a host. */
+export type ConferenceSchedulingParticipant = {
+	/** As the invitee was given, so the add-in can match it back. */
+	email: string;
+	name: string;
+	username: string;
 };
 
 export type ConferenceScheduleRequest = {
 	invitees: string[];
-	sipAlias: boolean;
+	hosts: string[];
+	profile: string;
 	title?: string;
 };
 

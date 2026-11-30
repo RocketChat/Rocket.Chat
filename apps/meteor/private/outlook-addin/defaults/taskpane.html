@@ -20,10 +20,15 @@
 
 			<form id="form" class="form" hidden>
 				<p data-string="intro"></p>
-				<label id="sip-alias-option" class="option" hidden>
-					<input id="sip-alias" type="checkbox" />
-					<span data-string="addSipAlias"></span>
+				<label class="field">
+					<span class="label" data-string="profile"></span>
+					<select id="profile" class="select" required></select>
 				</label>
+				<fieldset class="field participants">
+					<legend class="label" data-string="participants"></legend>
+					<p id="no-participants" class="muted" data-string="noParticipants" hidden></p>
+					<ul id="participant-list" class="participant-list"></ul>
+				</fieldset>
 				<button id="confirm" class="button" type="submit" data-string="confirm"></button>
 			</form>
 		</main>

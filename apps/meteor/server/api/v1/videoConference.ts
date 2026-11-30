@@ -1,6 +1,7 @@
 import { Authorization, VideoConf } from '@rocket.chat/core-services';
 import type {
 	ConferenceSchedulingOptions,
+	ConferenceSchedulingParticipant,
 	ScheduledConferenceInvitation,
 	VideoConference,
 	VideoConferenceCapabilities,
@@ -18,6 +19,7 @@ import {
 	isVideoConfRingProps,
 	isVideoConfScheduleProps,
 	isVideoConfSchedulingOptionsProps,
+	isVideoConfSchedulingParticipantsProps,
 	isVideoConfShareChatProps,
 	isVideoConfStartProps,
 	paginatedResponseProperties,
@@ -152,10 +154,44 @@ const schedulingOptionsResponseSchema = ajv.compile<ConferenceSchedulingOptions>
 	type: 'object',
 	properties: {
 		canSchedule: { type: 'boolean' },
-		canUseSipAlias: { type: 'boolean' },
+		profiles: {
+			type: 'array',
+			description: 'Only the profiles this person may book, in the order to offer them.',
+			items: {
+				type: 'object',
+				properties: {
+					id: { type: 'string' },
+					name: { type: 'string' },
+				},
+				required: ['id', 'name'],
+				additionalProperties: false,
+			},
+		},
 		success: { type: 'boolean', enum: [true] },
 	},
-	required: ['canSchedule', 'canUseSipAlias', 'success'],
+	required: ['canSchedule', 'profiles', 'success'],
+	additionalProperties: false,
+});
+
+const schedulingParticipantsResponseSchema = ajv.compile<{ participants: ConferenceSchedulingParticipant[] }>({
+	type: 'object',
+	properties: {
+		participants: {
+			type: 'array',
+			items: {
+				type: 'object',
+				properties: {
+					email: { type: 'string', description: 'The invitee address, as it was sent.' },
+					name: { type: 'string' },
+					username: { type: 'string' },
+				},
+				required: ['email', 'name', 'username'],
+				additionalProperties: false,
+			},
+		},
+		success: { type: 'boolean', enum: [true] },
+	},
+	required: ['participants', 'success'],
 	additionalProperties: false,
 });
 
@@ -598,7 +634,7 @@ API.v1.post(
 	},
 );
 
-// TODO: authenticate the Outlook add-in before these two leave the test environment
+// TODO: authenticate the Outlook add-in before these three leave the test environment
 // Anyone can book conferences on behalf of any address until then; only the rate limit stands in the way.
 API.v1.get(
 	'video-conference.scheduling-options',
@@ -617,6 +653,24 @@ API.v1.get(
 );
 
 API.v1.post(
+	'video-conference.scheduling-participants',
+	{
+		authRequired: false,
+		body: isVideoConfSchedulingParticipantsProps,
+		rateLimiterOptions: { numRequestsAllowed: 10, intervalTimeInMS: 10000 },
+		response: {
+			200: schedulingParticipantsResponseSchema,
+			400: validateBadRequestErrorResponse,
+		},
+	},
+	async function action() {
+		const { email, invitees } = this.bodyParams;
+
+		return API.v1.success({ participants: await VideoConf.getSchedulingParticipants(email, invitees) });
+	},
+);
+
+API.v1.post(
 	'video-conference.schedule',
 	{
 		authRequired: false,
@@ -629,10 +683,10 @@ API.v1.post(
 		},
 	},
 	async function action() {
-		const { email, invitees, sipAlias, title } = this.bodyParams;
+		const { email, invitees, hosts, profile, title } = this.bodyParams;
 
 		try {
-			return API.v1.success(await VideoConf.scheduleConference(email, { invitees, sipAlias, title }));
+			return API.v1.success(await VideoConf.scheduleConference(email, { invitees, hosts, profile, title }));
 		} catch (err) {
 			const reason = err instanceof Error ? err.message : '';
 
@@ -640,7 +694,7 @@ API.v1.post(
 				return API.v1.forbidden('User does not have the permissions required for this action');
 			}
 
-			return API.v1.failure(reason === 'error-invalid-user' ? reason : 'error-scheduling-failed');
+			return API.v1.failure(['error-invalid-user', 'error-invalid-profile'].includes(reason) ? reason : 'error-scheduling-failed');
 		}
 	},
 );

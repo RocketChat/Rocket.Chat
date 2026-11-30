@@ -177,9 +177,14 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 		sipAlias,
 		discussionRid,
 		scheduledConferenceId,
+		callType,
+		hosts,
 		...callDetails
 	}: Required<Pick<IGroupVideoConference, 'rid' | 'title' | 'createdBy' | 'providerName' | 'ringing'>> &
-		Pick<IGroupVideoConference, 'mediaCallIds' | 'sipAlias' | 'discussionRid' | 'scheduledConferenceId'>): Promise<string> {
+		Pick<
+			IGroupVideoConference,
+			'mediaCallIds' | 'sipAlias' | 'discussionRid' | 'scheduledConferenceId' | 'callType' | 'hosts'
+		>): Promise<string> {
 		const call: InsertionModel<IGroupVideoConference> = {
 			type: 'videoconference',
 			users: [],
@@ -194,6 +199,8 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 			...(sipAlias ? { sipAlias } : {}),
 			...(discussionRid ? { discussionRid } : {}),
 			...(scheduledConferenceId ? { scheduledConferenceId } : {}),
+			...(callType ? { callType } : {}),
+			...(hosts?.length ? { hosts } : {}),
 			...(mediaCallIds?.length && { mediaCallIds }),
 			...callDetails,
 		};

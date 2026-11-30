@@ -1,6 +1,7 @@
 import type { IMessage } from './IMessage';
 import type { IRocketChatRecord } from './IRocketChatRecord';
 import type { IRoom } from './IRoom';
+import type { ConferenceCallType } from './IScheduledConference';
 import type { IUser } from './IUser';
 import type { AtLeast } from './utils';
 
@@ -186,6 +187,10 @@ export interface IGroupVideoConference extends IVideoConference {
 	title: string;
 	/** The booking this conference was started from; it outlives the conference, which is one of possibly many. */
 	scheduledConferenceId?: string;
+	/** Absent means video, as for every conference that was not booked. */
+	callType?: ConferenceCallType;
+	/** Users who host alongside the creator, picked when the conference was booked. */
+	hosts?: IUser['_id'][];
 }
 
 export interface ILivechatVideoConference extends IVideoConference {

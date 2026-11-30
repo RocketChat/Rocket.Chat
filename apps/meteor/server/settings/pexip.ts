@@ -3,6 +3,7 @@ import type { PexipLayout, PexipSettings } from '@rocket.chat/pexip';
 import { settingsRegistry, settings } from '.';
 import { OUTLOOK_ADDIN_PAGE_FILES } from '../lib/outlookAddInFiles';
 import { OUTLOOK_ADDIN_MANIFEST_STRINGS, OUTLOOK_ADDIN_PANE_STRINGS } from '../lib/outlookAddInStrings';
+import { SCHEDULING_PROFILES } from '../lib/schedulingProfiles';
 
 export function createPexipSettings(): Promise<void> {
 	return settingsRegistry.addGroup('Pexip_Integration', async function () {
@@ -190,6 +191,14 @@ export function createPexipSettings(): Promise<void> {
 
 			for (const { settingId, defaultValue } of Object.values(OUTLOOK_ADDIN_PANE_STRINGS)) {
 				await this.add(settingId, defaultValue, { type: 'string', public: false });
+			}
+
+			for (const { nameSettingId, defaultName } of SCHEDULING_PROFILES) {
+				await this.add(nameSettingId, defaultName, {
+					type: 'string',
+					public: false,
+					i18nDescription: 'Pexip_Integration_Outlook_AddIn_String_Profile_Name_Description',
+				});
 			}
 
 			for (const { settingId, defaultAsset, code } of Object.values(OUTLOOK_ADDIN_PAGE_FILES)) {

@@ -255,57 +255,145 @@ describe('VideoConfService.initializeOrJoinScheduledConference', () => {
 	});
 });
 
+const profileIds = (options: { profiles: { id: string }[] }) => options.profiles.map(({ id }) => id);
+
 describe('VideoConfService.getSchedulingOptions', () => {
-	it('should allow everything when the user holds both permissions', async () => {
-		expect(await service.getSchedulingOptions('requester@example.com')).to.deep.equal({ canSchedule: true, canUseSipAlias: true });
+	it('should offer every profile, in order and named, when the user holds every permission', async () => {
+		expect(await service.getSchedulingOptions('requester@example.com')).to.deep.equal({
+			canSchedule: true,
+			profiles: [
+				{ id: 'audio', name: 'Audio Conference' },
+				{ id: 'video', name: 'Video Conference' },
+				{ id: 'audio-sip', name: 'Audio Conference with SIP dial-in' },
+				{ id: 'video-sip', name: 'Video Conference with SIP dial-in' },
+			],
+		});
+	});
+
+	it('should name a profile as the workspace configured it', async () => {
+		settingValues.Pexip_Integration_Outlook_AddIn_String_Profile_Video = 'Videokonferenz';
+
+		const { profiles } = await service.getSchedulingOptions('requester@example.com');
+
+		expect(profiles.find(({ id }: { id: string }) => id === 'video').name).to.equal('Videokonferenz');
 	});
 
 	it('should allow nothing to an address no user has', async () => {
 		findOneByEmailAddress.resolves(null);
 
-		expect(await service.getSchedulingOptions('nobody@example.com')).to.deep.equal({ canSchedule: false, canUseSipAlias: false });
+		expect(await service.getSchedulingOptions('nobody@example.com')).to.deep.equal({ canSchedule: false, profiles: [] });
 	});
 
 	it('should allow nothing to a deactivated user', async () => {
 		findOneByEmailAddress.resolves({ _id: 'requester1', active: false });
 
-		expect(await service.getSchedulingOptions('requester@example.com')).to.deep.equal({ canSchedule: false, canUseSipAlias: false });
+		expect(await service.getSchedulingOptions('requester@example.com')).to.deep.equal({ canSchedule: false, profiles: [] });
 	});
 
 	it('should allow nothing while Pexip is off', async () => {
 		settingValues.Pexip_Integration_Enabled = false;
 
-		expect(await service.getSchedulingOptions('requester@example.com')).to.deep.equal({ canSchedule: false, canUseSipAlias: false });
+		expect(await service.getSchedulingOptions('requester@example.com')).to.deep.equal({ canSchedule: false, profiles: [] });
 	});
 
 	// A booking nobody can start a conference from would only hand out a dead link.
 	it('should allow nothing while no room is named for external conferences', async () => {
 		settingValues.Pexip_Integration_PersistentChat_ExternalRoom = '';
 
-		expect(await service.getSchedulingOptions('requester@example.com')).to.deep.equal({ canSchedule: false, canUseSipAlias: false });
+		expect(await service.getSchedulingOptions('requester@example.com')).to.deep.equal({ canSchedule: false, profiles: [] });
 	});
 
-	it('should allow nothing to a user without the scheduling permission, alias included', async () => {
+	it('should allow nothing to a user with neither the audio nor the video permission', async () => {
+		hasPermissionAsync.withArgs('requester1', 'schedule-conference').resolves(false);
+		hasPermissionAsync.withArgs('requester1', 'schedule-conference-audio').resolves(false);
+
+		expect(await service.getSchedulingOptions('requester@example.com')).to.deep.equal({ canSchedule: false, profiles: [] });
+	});
+
+	// Audio and video are granted independently: either one alone still lets the user book.
+	it('should offer only the audio profiles without the video permission', async () => {
 		hasPermissionAsync.withArgs('requester1', 'schedule-conference').resolves(false);
 
-		expect(await service.getSchedulingOptions('requester@example.com')).to.deep.equal({ canSchedule: false, canUseSipAlias: false });
+		expect(profileIds(await service.getSchedulingOptions('requester@example.com'))).to.deep.equal(['audio', 'audio-sip']);
 	});
 
-	it('should not offer an alias to a user without the alias permission', async () => {
+	it('should offer only the video profiles without the audio permission', async () => {
+		hasPermissionAsync.withArgs('requester1', 'schedule-conference-audio').resolves(false);
+
+		expect(profileIds(await service.getSchedulingOptions('requester@example.com'))).to.deep.equal(['video', 'video-sip']);
+	});
+
+	it('should not offer dial-in to a user without the alias permission', async () => {
 		hasPermissionAsync.withArgs('requester1', 'schedule-conference-sip-alias').resolves(false);
 
-		expect(await service.getSchedulingOptions('requester@example.com')).to.deep.equal({ canSchedule: true, canUseSipAlias: false });
+		expect(profileIds(await service.getSchedulingOptions('requester@example.com'))).to.deep.equal(['audio', 'video']);
 	});
 
-	it('should not offer an alias while the workspace hands none out', async () => {
+	it('should not offer dial-in while the workspace hands no aliases out', async () => {
 		settingValues.Pexip_Integration_SIP_AddAlias = false;
 
-		expect(await service.getSchedulingOptions('requester@example.com')).to.deep.equal({ canSchedule: true, canUseSipAlias: false });
+		expect(profileIds(await service.getSchedulingOptions('requester@example.com'))).to.deep.equal(['audio', 'video']);
+	});
+});
+
+describe('VideoConfService.getSchedulingParticipants', () => {
+	const guest = { _id: 'guest1', name: 'Guest', username: 'guest', emails: [{ address: 'guest@example.com' }] };
+
+	beforeEach(() => {
+		findActiveByEmailAddresses.returns({ toArray: sinon.stub().resolves([guest]) });
+	});
+
+	it('should list the invitees who have accounts, as they were given', async () => {
+		expect(await service.getSchedulingParticipants('requester@example.com', ['Guest@Example.com', 'outsider@example.com'])).to.deep.equal([
+			{ email: 'Guest@Example.com', name: 'Guest', username: 'guest' },
+		]);
+	});
+
+	// The requester hosts anyway; offering them the choice would only suggest otherwise.
+	it('should leave out the requester', async () => {
+		findActiveByEmailAddresses.returns({
+			toArray: sinon.stub().resolves([{ ...requester, emails: [{ address: 'requester@example.com' }] }]),
+		});
+
+		expect(await service.getSchedulingParticipants('requester@example.com', ['requester@example.com'])).to.deep.equal([]);
+	});
+
+	it('should list someone invited under two addresses once', async () => {
+		findActiveByEmailAddresses.returns({
+			toArray: sinon.stub().resolves([{ ...guest, emails: [{ address: 'guest@example.com' }, { address: 'guest@other.com' }] }]),
+		});
+
+		const participants = await service.getSchedulingParticipants('requester@example.com', ['guest@example.com', 'guest@other.com']);
+
+		expect(participants).to.have.lengthOf(1);
+	});
+
+	it('should fall back to the username for someone with no name', async () => {
+		findActiveByEmailAddresses.returns({ toArray: sinon.stub().resolves([{ ...guest, name: undefined }]) });
+
+		const [participant] = await service.getSchedulingParticipants('requester@example.com', ['guest@example.com']);
+
+		expect(participant.name).to.equal('guest');
+	});
+
+	// Otherwise anyone could find out who has an account without being able to book anything.
+	it('should tell nothing to someone who may not book', async () => {
+		hasPermissionAsync.resolves(false);
+
+		expect(await service.getSchedulingParticipants('requester@example.com', ['guest@example.com'])).to.deep.equal([]);
+		expect(findActiveByEmailAddresses.called).to.be.false;
+	});
+
+	it('should tell nothing to an address no user has', async () => {
+		findOneByEmailAddress.resolves(null);
+
+		expect(await service.getSchedulingParticipants('nobody@example.com', ['guest@example.com'])).to.deep.equal([]);
+		expect(findActiveByEmailAddresses.called).to.be.false;
 	});
 });
 
 describe('VideoConfService.scheduleConference', () => {
-	const request = { invitees: ['guest@example.com'], sipAlias: false, title: 'Weekly sync' };
+	const request = { invitees: ['guest@example.com'], hosts: ['guest@example.com'], profile: 'video', title: 'Weekly sync' };
 
 	it('should refuse an address no user has', async () => {
 		findOneByEmailAddress.resolves(null);
@@ -314,18 +402,34 @@ describe('VideoConfService.scheduleConference', () => {
 		expect(createScheduledConference.called).to.be.false;
 	});
 
-	it('should refuse a user who may not schedule', async () => {
+	it('should refuse a profile that does not exist', async () => {
+		await expect(service.scheduleConference('requester@example.com', { ...request, profile: 'hologram' })).to.be.rejectedWith(
+			'error-invalid-profile',
+		);
+		expect(createScheduledConference.called).to.be.false;
+	});
+
+	it('should refuse a video profile to a user who may only book audio', async () => {
 		hasPermissionAsync.withArgs('requester1', 'schedule-conference').resolves(false);
 
 		await expect(service.scheduleConference('requester@example.com', request)).to.be.rejectedWith('error-not-allowed');
 		expect(createScheduledConference.called).to.be.false;
 	});
 
+	it('should refuse an audio profile to a user who may only book video', async () => {
+		hasPermissionAsync.withArgs('requester1', 'schedule-conference-audio').resolves(false);
+
+		await expect(service.scheduleConference('requester@example.com', { ...request, profile: 'audio' })).to.be.rejectedWith(
+			'error-not-allowed',
+		);
+		expect(createScheduledConference.called).to.be.false;
+	});
+
 	// Booking without the alias instead would hand the add-in an invitation lacking what the user picked.
-	it('should refuse an alias to a user who may not have one, booking nothing', async () => {
+	it('should refuse a dial-in profile to a user who may not have an alias, booking nothing', async () => {
 		hasPermissionAsync.withArgs('requester1', 'schedule-conference-sip-alias').resolves(false);
 
-		await expect(service.scheduleConference('requester@example.com', { ...request, sipAlias: true })).to.be.rejectedWith(
+		await expect(service.scheduleConference('requester@example.com', { ...request, profile: 'video-sip' })).to.be.rejectedWith(
 			'error-not-allowed',
 		);
 		expect(createScheduledConference.called).to.be.false;
@@ -338,9 +442,18 @@ describe('VideoConfService.scheduleConference', () => {
 			uid: 'requester1',
 			requesterEmail: 'Requester@Example.com',
 			inviteeEmails: ['guest@example.com'],
+			hostEmails: ['guest@example.com'],
+			profile: 'video',
+			callType: 'video',
 			discussionRid: 'discussion1',
 			title: 'Weekly sync',
 		});
+	});
+
+	it('should book an audio profile as audio', async () => {
+		await service.scheduleConference('requester@example.com', { ...request, profile: 'audio' });
+
+		expect(createScheduledConference.firstCall.args[0]).to.include({ profile: 'audio', callType: 'audio' });
 	});
 
 	// Booked once, the chat is shared by every conference started from the booking.
@@ -376,14 +489,14 @@ describe('VideoConfService.scheduleConference', () => {
 	});
 
 	it('should reserve an eight-digit alias and answer with it', async () => {
-		const invitation = await service.scheduleConference('requester@example.com', { ...request, sipAlias: true });
+		const invitation = await service.scheduleConference('requester@example.com', { ...request, profile: 'video-sip' });
 
 		expect(invitation.sipAlias).to.match(/^[1-9]\d{7}$/);
 		expect(createScheduledConference.firstCall.args[0].sipAlias).to.equal(invitation.sipAlias);
 	});
 
 	it('should word the invitation from the template for meetings with an alias, filling in every placeholder', async () => {
-		const { url, sipAlias, text } = await service.scheduleConference('requester@example.com', { ...request, sipAlias: true });
+		const { url, sipAlias, text } = await service.scheduleConference('requester@example.com', { ...request, profile: 'video-sip' });
 
 		expect(text).to.equal(`Join at ${url} or dial ${sipAlias} # (${sipAlias})`);
 	});
@@ -400,7 +513,7 @@ describe('VideoConfService.scheduleConference', () => {
 	it('should not reserve an alias a live conference holds', async () => {
 		findOneByProviderNameAndSipAlias.onFirstCall().resolves({ _id: 'live1' });
 
-		await service.scheduleConference('requester@example.com', { ...request, sipAlias: true });
+		await service.scheduleConference('requester@example.com', { ...request, profile: 'video-sip' });
 
 		expect(findOneByProviderNameAndSipAlias.calledTwice).to.be.true;
 		expect(createScheduledConference.calledOnce).to.be.true;
@@ -409,7 +522,7 @@ describe('VideoConfService.scheduleConference', () => {
 	it('should draw again when another booking already holds the alias', async () => {
 		createScheduledConference.onFirstCall().rejects(duplicateKeyError());
 
-		const invitation = await service.scheduleConference('requester@example.com', { ...request, sipAlias: true });
+		const invitation = await service.scheduleConference('requester@example.com', { ...request, profile: 'video-sip' });
 
 		expect(createScheduledConference.calledTwice).to.be.true;
 		expect(invitation.url).to.equal('https://chat.example.com/conference/booking1?scheduled=1');
@@ -541,6 +654,40 @@ describe('VideoConfService.initializeOrJoinScheduledConferenceById', () => {
 			await service.initializeOrJoinScheduledConferenceById('booking1', 'user1');
 
 			expect(createGroup.firstCall.args[0]).to.not.have.property('ringing');
+		});
+
+		it('should carry the call type the booking was made with', async () => {
+			findScheduledConferenceById.resolves(booking({ callType: 'audio' }));
+
+			await service.initializeOrJoinScheduledConferenceById('booking1', 'user1');
+
+			expect(createGroup.firstCall.args[0].callType).to.equal('audio');
+		});
+
+		// Bookings made before profiles existed name no call type; the conference then is video, like any other.
+		it('should leave the call type out for a booking that names none', async () => {
+			await service.initializeOrJoinScheduledConferenceById('booking1', 'user1');
+
+			expect(createGroup.firstCall.args[0].callType).to.be.undefined;
+		});
+
+		it('should make hosts of the host addresses that have accounts, other than the requester', async () => {
+			findScheduledConferenceById.resolves(booking({ hostEmails: ['host@example.com', 'requester@example.com'] }));
+			findActiveByEmailAddresses
+				.withArgs(['host@example.com', 'requester@example.com'])
+				.returns({ toArray: sinon.stub().resolves([{ _id: 'host1' }, { _id: 'requester1' }]) });
+
+			await service.initializeOrJoinScheduledConferenceById('booking1', 'user1');
+
+			expect(createGroup.firstCall.args[0].hosts).to.deep.equal(['host1']);
+		});
+
+		it('should list a host left off the invitees as a member all the same', async () => {
+			findScheduledConferenceById.resolves(booking({ inviteeEmails: ['guest@example.com'], hostEmails: ['host@example.com'] }));
+
+			await service.initializeOrJoinScheduledConferenceById('booking1', 'user1');
+
+			expect(findActiveByEmailAddresses.lastCall.args[0]).to.deep.equal(['guest@example.com', 'host@example.com']);
 		});
 
 		it('should join the conference that won when two people start it at once', async () => {

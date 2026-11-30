@@ -34,6 +34,7 @@ import type {
 	IRegisterUser,
 	IScheduledConference,
 	ConferenceSchedulingOptions,
+	ConferenceSchedulingParticipant,
 	ConferenceScheduleRequest,
 	ScheduledConferenceInvitation,
 } from '@rocket.chat/core-typings';
@@ -78,6 +79,8 @@ import PushNotification from '../../lib/notifications/push-config/lib/PushNotifi
 import { notifyOnMessageChange } from '../../lib/notifyListener';
 import { createRoom } from '../../lib/rooms/createRoom';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
+import type { SchedulingProfile } from '../../lib/schedulingProfiles';
+import { SCHEDULING_PROFILES } from '../../lib/schedulingProfiles';
 import { updateCounter } from '../../lib/statistics/functions/updateStatsCounter';
 import { getUserAvatarURL } from '../../lib/utils/getUserAvatarURL';
 import { getUserPreference } from '../../lib/utils/lib/getUserPreference';
@@ -93,7 +96,7 @@ const DISCUSSION_NAME_PEOPLE_SHOWN = 3;
 
 const MAX_SIP_ALIAS_ATTEMPTS = 20;
 
-const NO_SCHEDULING: ConferenceSchedulingOptions = { canSchedule: false, canUseSipAlias: false };
+const NO_SCHEDULING: ConferenceSchedulingOptions = { canSchedule: false, profiles: [] };
 
 const isDuplicateKeyError = (err: unknown): boolean => err instanceof Error && err.message.includes('E11000');
 
@@ -2694,28 +2697,72 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			return NO_SCHEDULING;
 		}
 
-		return this.getSchedulingOptionsForUser(user._id);
+		const profiles = await this.getSchedulingProfilesForUser(user._id);
+
+		return {
+			canSchedule: profiles.length > 0,
+			profiles: profiles.map(({ id, nameSettingId, defaultName }) => ({ id, name: settings.get<string>(nameSettingId) || defaultName })),
+		};
+	}
+
+	public async getSchedulingParticipants(email: string, invitees: string[]): Promise<ConferenceSchedulingParticipant[]> {
+		const user = await this.findActiveUserByEmail(email);
+		if (!user || !invitees.length || !(await this.getSchedulingProfilesForUser(user._id)).length) {
+			return [];
+		}
+
+		const users = await Users.findActiveByEmailAddresses<Pick<IUser, '_id' | 'name' | 'username' | 'emails'>>(invitees, {
+			projection: { name: 1, username: 1, emails: 1 },
+		}).toArray();
+
+		// The requester hosts anyway, and someone invited under two addresses is still one person.
+		const listed = new Set<IUser['_id']>([user._id]);
+
+		return invitees.flatMap((invitee) => {
+			const address = invitee.trim().toLowerCase();
+			const match = users.find(({ emails }) => emails?.some((entry) => entry.address.toLowerCase() === address));
+
+			if (!match?.username || listed.has(match._id)) {
+				return [];
+			}
+
+			listed.add(match._id);
+			return [{ email: invitee, name: match.name || match.username, username: match.username }];
+		});
 	}
 
 	public async scheduleConference(
 		email: string,
-		{ invitees, sipAlias: withSipAlias, title }: ConferenceScheduleRequest,
+		{ invitees, hosts, profile: profileId, title }: ConferenceScheduleRequest,
 	): Promise<ScheduledConferenceInvitation> {
 		const user = await this.findActiveUserByEmail(email);
 		if (!user) {
 			throw new Error('error-invalid-user');
 		}
 
-		const { canSchedule, canUseSipAlias } = await this.getSchedulingOptionsForUser(user._id);
-		if (!canSchedule || (withSipAlias && !canUseSipAlias)) {
+		const profile = SCHEDULING_PROFILES.find(({ id }) => id === profileId);
+		if (!profile) {
+			throw new Error('error-invalid-profile');
+		}
+
+		if (!(await this.getSchedulingProfilesForUser(user._id)).includes(profile)) {
 			throw new Error('error-not-allowed');
 		}
 
 		const discussionRid = await this.createScheduledConferenceDiscussion(user._id, title);
 
-		const data = { uid: user._id, requesterEmail: email, inviteeEmails: invitees, discussionRid, ...(title ? { title } : {}) };
+		const data = {
+			uid: user._id,
+			requesterEmail: email,
+			inviteeEmails: invitees,
+			hostEmails: hosts,
+			profile: profile.id,
+			callType: profile.callType,
+			discussionRid,
+			...(title ? { title } : {}),
+		};
 
-		if (!withSipAlias) {
+		if (!profile.sipAlias) {
 			const url = this.makeScheduledConferenceUrl(await ScheduledConferences.create(data));
 			return { url, text: this.makeScheduledConferenceText(url) };
 		}
@@ -2768,19 +2815,22 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		return user?.active ? user : null;
 	}
 
-	private async getSchedulingOptionsForUser(uid: IUser['_id']): Promise<ConferenceSchedulingOptions> {
+	/** Audio and video are each their own permission, and a dial-in number needs a third on top of either. */
+	private async getSchedulingProfilesForUser(uid: IUser['_id']): Promise<SchedulingProfile[]> {
 		// A booking is only worth handing out if a conference can actually be built from it.
 		if (!settings.get('Pexip_Integration_Enabled') || !(await this.getRidForExternalConference())) {
-			return NO_SCHEDULING;
+			return [];
 		}
 
-		const canSchedule = await hasPermissionAsync(uid, 'schedule-conference');
-		const canUseSipAlias =
-			canSchedule &&
-			Boolean(settings.get('Pexip_Integration_SIP_AddAlias')) &&
-			(await hasPermissionAsync(uid, 'schedule-conference-sip-alias'));
+		const [canBookAudio, canBookVideo, canReserveAlias] = await Promise.all([
+			hasPermissionAsync(uid, 'schedule-conference-audio'),
+			hasPermissionAsync(uid, 'schedule-conference'),
+			Boolean(settings.get('Pexip_Integration_SIP_AddAlias')) && hasPermissionAsync(uid, 'schedule-conference-sip-alias'),
+		]);
 
-		return { canSchedule, canUseSipAlias };
+		return SCHEDULING_PROFILES.filter(
+			({ callType, sipAlias }) => (callType === 'audio' ? canBookAudio : canBookVideo) && (!sipAlias || canReserveAlias),
+		);
 	}
 
 	private async createScheduledConferenceDiscussion(uid: IUser['_id'], title?: string): Promise<IRoom['_id']> {
@@ -2858,6 +2908,7 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		}
 
 		const discussionRid = await this.getScheduledConferenceDiscussion(scheduledConference);
+		const hosts = await this.findScheduledConferenceHosts(scheduledConference);
 
 		let callId: VideoConference['_id'];
 		try {
@@ -2874,6 +2925,8 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 				sipAlias: scheduledConference.sipAlias,
 				discussionRid,
 				scheduledConferenceId: scheduledConference._id,
+				callType: scheduledConference.callType,
+				hosts,
 			});
 		} catch (err) {
 			// Somebody else reached the booking at the same moment and their conference was saved first.
@@ -2894,10 +2947,22 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 				name: requester.name as string,
 				avatarETag: requester.avatarETag as string,
 			},
-			scheduledConference.inviteeEmails,
+			// A host who was left off the invitee list was still meant to be there.
+			[...new Set([...scheduledConference.inviteeEmails, ...(scheduledConference.hostEmails || [])])],
 		);
 
 		return { _id: callId, discussionRid };
+	}
+
+	/** The extra hosts the booking named who have accounts today; the requester hosts already, as the creator. */
+	private async findScheduledConferenceHosts({ uid, hostEmails }: IScheduledConference): Promise<IUser['_id'][]> {
+		if (!hostEmails?.length) {
+			return [];
+		}
+
+		const hosts = await Users.findActiveByEmailAddresses<Pick<IUser, '_id'>>(hostEmails, { projection: { _id: 1 } }).toArray();
+
+		return hosts.map(({ _id }) => _id).filter((_id) => _id !== uid);
 	}
 
 	/**
