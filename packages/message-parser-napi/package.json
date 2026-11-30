@@ -2,7 +2,7 @@
 	"name": "@rocket.chat/message-parser-napi",
 	"version": "0.1.0-experimental",
 	"private": true,
-	"description": "Experimental N-API message parser — PEG codegen recursive descent (~1743x native, ~10-20x via N-API over Peggy)",
+	"description": "Experimental N-API message parser — PEG codegen recursive descent (~36x native, ~18x via N-API flat buffer over Peggy)",
 	"main": "index.js",
 	"types": "index.d.ts",
 	"napi": {
