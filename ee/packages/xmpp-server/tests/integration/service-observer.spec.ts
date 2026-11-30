@@ -3,12 +3,14 @@ import net from 'node:net';
 import { mockModel } from '@rocket.chat/models/testing';
 
 import { XMPPServer } from '../../src/XMPPServer';
+import { escapeLocalpart } from '../../src/jid/escaping';
 import type { Logger } from '../../src/logger';
 import type { XmppDnsResolver } from '../../src/s2s/dnsResolver';
 import { XMPPServerService } from '../../src/service/XMPPServerService';
 
 const settings = new Map<string, unknown>();
 const findOneByUsername = jest.fn();
+const upsertXMPPUser = jest.fn();
 
 jest.mock('@rocket.chat/core-services', () => ({
 	ServiceClass: class {
@@ -69,7 +71,7 @@ const waitFor = (check: () => boolean, timeoutMs = 15000): Promise<void> =>
 
 describe('XMPPServerService handler observation', () => {
 	beforeAll(() => {
-		mockModel('Users', { findOneByUsername: (...args: unknown[]) => findOneByUsername(...args) });
+		mockModel('Users', { findOneByUsername: (...args: unknown[]) => findOneByUsername(...args), upsertXMPPUser });
 		mockModel('Rooms', { findByXMPPRole: () => ({ toArray: async () => [] }) });
 	});
 
@@ -117,6 +119,7 @@ describe('XMPPServerService handler observation', () => {
 		started.length = 0;
 		settled.length = 0;
 		findOneByUsername.mockReset();
+		upsertXMPPUser.mockReset();
 	});
 
 	// Dialback only succeeds if the service reached the peer through the injected resolver
@@ -137,5 +140,17 @@ describe('XMPPServerService handler observation', () => {
 
 		await waitFor(() => settled.length > 0);
 		expect(settled).toEqual([{ event: 'message.received', outcome: 'error' }]);
+	});
+
+	it('delivers a message whose localpart unescapes to a remote user to no one (addressing R1)', async () => {
+		const remoteUser = { _id: 'carol-id', username: 'carol@c.localhost', federated: true };
+		findOneByUsername.mockImplementation(async (username: string) => (username === remoteUser.username ? remoteUser : null));
+
+		await peer.sendChatMessage({ from: 'bob@b.localhost', to: `${escapeLocalpart(remoteUser.username)}@a.localhost`, body: 'hi' });
+
+		await waitFor(() => settled.length > 0);
+		expect(findOneByUsername).toHaveBeenCalledWith(remoteUser.username, expect.anything());
+		expect(settled).toEqual([{ event: 'message.received', outcome: 'ok' }]);
+		expect(upsertXMPPUser).not.toHaveBeenCalled();
 	});
 });

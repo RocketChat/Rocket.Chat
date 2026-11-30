@@ -9,6 +9,7 @@ code:
     src/service/helpers/jid.ts,
     src/service/helpers/remoteRoom.ts,
     src/service/helpers/xmppUser.ts,
+    src/service/XMPPServerService.ts,
     src/muc/RemoteMucSession.ts,
     src/XMPPServer.ts,
     packages/tools/src/isBareJid.ts,
@@ -28,6 +29,8 @@ tests:
     src/muc/MucService.spec.ts,
     tests/integration/inbound-addressing.spec.ts,
     tests/integration/muc.spec.ts,
+    tests/integration/service-invites.spec.ts,
+    tests/integration/service-observer.spec.ts,
     packages/tools/src/isBareJid.spec.ts,
     apps/meteor/server/services/federation/utils.test.ts,
     tests/end-to-end/direct-messages.spec.ts,
@@ -54,7 +57,9 @@ localparts, and compare domains the way DNS does.
 - **R1** A local user's JID is `<localpart>@<XMPP domain>`, where the localpart is the
   Rocket.Chat username escaped per XEP-0106 when it contains characters a localpart cannot
   carry (space, `"`, `&`, `'`, `/`, `:`, `<`, `>`, `@`, and `\` followed by an escape
-  sequence). Inbound localparts are unescaped before the username lookup.
+  sequence). Inbound localparts are unescaped before the username lookup, which matches only
+  a user of this server: a localpart that unescapes to the username of a remote user, XMPP or
+  Matrix, addresses no one.
 - **R2** An escaped localpart MUST NOT exceed 1023 bytes (RFC 6122).
 - **R3** A remote user is identified by their bare JID: the resource is stripped on every
   inbound stanza, and the bare JID is the local username of their record
@@ -105,8 +110,9 @@ localparts, and compare domains the way DNS does.
 and the dialback flow call it on every domain they compare. `src/service/helpers/jid.ts` has
 `toBareJid` and `domainOfJid` for the service, `localJidOf` and `localUsernameOf` to escape a
 local username into its JID and back (R1), and `normalizeUserBareJid` normalizes the
-real JIDs remote rooms disclose before they become usernames. `createOrUpdateXMPPUser` in
-`src/service/helpers/xmppUser.ts` is the single upsert behind R9 and R10: it reduces the JID
+real JIDs remote rooms disclose before they become usernames. `XMPPServerService` resolves
+an inbound addressee with `findLocalUser`, which skips every `federated` record (R1).
+`createOrUpdateXMPPUser` in `src/service/helpers/xmppUser.ts` is the single upsert behind R9 and R10: it reduces the JID
 to its bare form with `normalizeUserBareJid`, which refuses anything but one localpart and a
 valid domain, and hands it to
 `Users.upsertXMPPUser` in `packages/models`, which stores the record and decides which name

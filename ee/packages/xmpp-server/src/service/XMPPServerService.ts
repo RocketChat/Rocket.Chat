@@ -6,6 +6,7 @@ import {
 	isRoomXMPPFederated,
 	isRoomXMPPHostedMuc,
 	isRoomXMPPRemoteMuc,
+	isUserFederated,
 	isUserXMPPFederated,
 } from '@rocket.chat/core-typings';
 import type { IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
@@ -476,8 +477,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 	/** Stores a remote user's direct message in their DM with the addressee. */
 	private async onIncomingDirectMessage(event: IncomingChatMessage): Promise<void> {
-		const localUsername = localUsernameOf(event.to);
-		const localUser = await Users.findOneByUsername(localUsername, { projection: { _id: 1, username: 1 } });
+		const localUser = await this.findLocalUser(event.to);
 		if (!localUser) {
 			this.logger.debug({ msg: 'XMPP message for unknown local user', to: event.to });
 			return;
@@ -657,6 +657,12 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		return user && isUserXMPPFederated(user) ? user : null;
 	}
 
+	/** The user of this server a JID on our domain names, never a remote user whose username its localpart unescapes to. */
+	private async findLocalUser(jid: string): Promise<Pick<IUser, '_id' | 'username'> | null> {
+		const user = await Users.findOneByUsername(localUsernameOf(jid), { projection: { _id: 1, username: 1, federated: 1 } });
+		return user && !isUserFederated(user) ? user : null;
+	}
+
 	/** Persists a message received in a hosted MUC room (author addressed by real JID). */
 	private async persistMucMessage(
 		mucJid: string,
@@ -805,8 +811,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		if (!this.server) {
 			return;
 		}
-		const localUsername = localUsernameOf(event.toLocalJid);
-		const localUser = await Users.findOneByUsername(localUsername, { projection: { _id: 1, username: 1 } });
+		const localUser = await this.findLocalUser(event.toLocalJid);
 		if (!localUser) {
 			return;
 		}
@@ -881,10 +886,9 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		if (!this.server || !this.presenceEnabled) {
 			return;
 		}
-		const localUsername = localUsernameOf(event.to);
 		const remoteJid = toBareJid(event.from);
 
-		const localUser = await Users.findOneByUsername(localUsername, { projection: { _id: 1 } });
+		const localUser = await this.findLocalUser(event.to);
 		const remoteUser = localUser && (await Users.findOneByUsername(remoteJid, { projection: { _id: 1 } }));
 		const sharesDm =
 			localUser &&

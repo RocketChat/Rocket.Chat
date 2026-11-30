@@ -5,6 +5,7 @@ import type { IRoom } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 
 import { XMPPServer } from '../../src/XMPPServer';
+import { escapeLocalpart } from '../../src/jid/escaping';
 import type { Logger } from '../../src/logger';
 import type { XmppDnsResolver } from '../../src/s2s/dnsResolver';
 import { XMPPServerService } from '../../src/service/XMPPServerService';
@@ -73,12 +74,13 @@ describe('XMPPServerService: invitations', () => {
 	const roomJid = 'team@conference.b.localhost';
 	const localUser = { _id: 'alice-id', username: 'alice' };
 	const inviter = { _id: 'bob-id', username: 'bob@b.localhost' };
+	const remoteUser = { _id: 'carol-id', username: 'carol@c.localhost', federated: true };
 	let roomWithThatJid: Partial<IRoom> | null = null;
 	const upsertXMPPUser = jest.fn(async () => inviter);
 
 	beforeAll(() => {
 		mockModel('Users', {
-			findOneByUsername: async (username: string) => (username === localUser.username ? localUser : null),
+			findOneByUsername: async (username: string) => [localUser, remoteUser].find((user) => user.username === username) ?? null,
 			findOneById: async () => null,
 			upsertXMPPUser,
 		});
@@ -134,8 +136,8 @@ describe('XMPPServerService: invitations', () => {
 		upsertXMPPUser.mockClear();
 	});
 
-	const inviteAliceAndWait = async () => {
-		peer.mucInvite({ roomId: 'team', inviteeJid: 'alice@a.localhost', inviterJid: inviter.username });
+	const inviteAndWait = async (inviteeJid: string) => {
+		peer.mucInvite({ roomId: 'team', inviteeJid, inviterJid: inviter.username });
 		await waitFor(() => settled.some(({ event }) => event === 'muc.inviteReceived'));
 		expect(settled).toEqual([{ event: 'muc.inviteReceived', outcome: 'ok' }]);
 	};
@@ -146,7 +148,7 @@ describe('XMPPServerService: invitations', () => {
 			xmppFederation: { version: 1, role: 'remote-muc', muc: roomJid, origin: 'conference.b.localhost' },
 		};
 
-		await inviteAliceAndWait();
+		await inviteAndWait('alice@a.localhost');
 
 		expect(mockRoom.addUserToRoom).toHaveBeenCalledWith('mirror-id', localUser, inviter);
 	});
@@ -155,10 +157,22 @@ describe('XMPPServerService: invitations', () => {
 	it('never adds the invitee to a room this server hosts, whatever its JID (R14)', async () => {
 		roomWithThatJid = { _id: 'hosted-id', xmppFederation: { version: 1, role: 'host-muc', muc: roomJid, origin: 'a.localhost' } };
 
-		await inviteAliceAndWait();
+		await inviteAndWait('alice@a.localhost');
 
 		expect(mockRoom.addUserToRoom).not.toHaveBeenCalled();
 		expect(mockRoom.create).not.toHaveBeenCalled();
 		expect(upsertXMPPUser).not.toHaveBeenCalled();
+	});
+
+	it('never takes a remote user for the invitee, whatever the localpart unescapes to (addressing R1)', async () => {
+		roomWithThatJid = {
+			_id: 'mirror-id',
+			xmppFederation: { version: 1, role: 'remote-muc', muc: roomJid, origin: 'conference.b.localhost' },
+		};
+
+		await inviteAndWait(`${escapeLocalpart(remoteUser.username)}@a.localhost`);
+
+		expect(mockRoom.addUserToRoom).not.toHaveBeenCalled();
+		expect(mockRoom.create).not.toHaveBeenCalled();
 	});
 });
