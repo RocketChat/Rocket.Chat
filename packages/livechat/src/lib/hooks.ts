@@ -357,7 +357,7 @@ function onNewMessageHandler(event: MessageEvent<LivechatMessageEventData<HooksW
 	// Messages come from other windows: keep only JSON-compatible data while preserving undefined as an explicit reset.
 	let normalizedArgs: unknown[];
 	try {
-		normalizedArgs = JSON.parse(JSON.stringify(args, (_key, value) => (value === undefined ? null : value))) as unknown[];
+		normalizedArgs = JSON.parse(JSON.stringify(args, (_key, value: unknown) => (value === undefined ? null : value))) as unknown[];
 	} catch {
 		return;
 	}
