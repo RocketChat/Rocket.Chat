@@ -158,8 +158,11 @@ describe('AICenterRoute & AIAgentsPage (R07)', () => {
 				.withPermission('manage-ai-agents')
 				.withSetting('AI_Agents_Enabled', true)
 				.withEndpoint('GET', '/experimental/ai-agents.list' as never, listEndpoint)
+				.withEndpoint('GET', '/experimental/ai-agents.info' as never, jest.fn())
 				.withEndpoint('POST', '/experimental/ai-agents.create' as never, jest.fn())
 				.withEndpoint('POST', '/experimental/ai-agents.retry' as never, jest.fn())
+				.withEndpoint('POST', '/experimental/ai-agents.update' as never, jest.fn())
+				.withEndpoint('POST', '/experimental/ai-agents.enable' as never, jest.fn())
 				.withEndpoint('POST', '/experimental/ai-agents.disable' as never, jest.fn())
 				.build(),
 		});
@@ -176,16 +179,29 @@ describe('AICenterRoute & AIAgentsPage (R07)', () => {
 		expect(screen.getByText('bot-invalid')).toBeInTheDocument();
 	});
 	describe('tool picker from the engine report', () => {
-		const renderAgentsPage = (endpoints: { create?: jest.Mock; retry?: jest.Mock; toast?: jest.Mock } = {}) =>
+		const renderAgentsPage = (
+			endpoints: {
+				info?: jest.Mock;
+				create?: jest.Mock;
+				retry?: jest.Mock;
+				update?: jest.Mock;
+				enable?: jest.Mock;
+				disable?: jest.Mock;
+				toast?: jest.Mock;
+			} = {},
+		) =>
 			render(<AICenterRoute />, {
 				wrapper: mockAppRoot()
 					.withRouteParameter('section', 'agents')
 					.withPermission('manage-ai-agents')
 					.withSetting('AI_Agents_Enabled', true)
 					.withEndpoint('GET', '/experimental/ai-agents.list' as never, listEndpoint)
+					.withEndpoint('GET', '/experimental/ai-agents.info' as never, endpoints.info ?? jest.fn())
 					.withEndpoint('POST', '/experimental/ai-agents.create' as never, endpoints.create ?? jest.fn())
 					.withEndpoint('POST', '/experimental/ai-agents.retry' as never, endpoints.retry ?? jest.fn())
-					.withEndpoint('POST', '/experimental/ai-agents.disable' as never, jest.fn())
+					.withEndpoint('POST', '/experimental/ai-agents.update' as never, endpoints.update ?? jest.fn())
+					.withEndpoint('POST', '/experimental/ai-agents.enable' as never, endpoints.enable ?? jest.fn())
+					.withEndpoint('POST', '/experimental/ai-agents.disable' as never, endpoints.disable ?? jest.fn())
 					.withToastMessageDispatch(endpoints.toast ?? jest.fn())
 					.build(),
 			});
@@ -277,6 +293,144 @@ describe('AICenterRoute & AIAgentsPage (R07)', () => {
 			await userEvent.click(screen.getAllByRole('button', { name: 'AI_Agents_retry_action' })[0]);
 
 			await waitFor(() => expect(retry).toHaveBeenCalledWith(expect.objectContaining({ agentId: 'agent-4', tools: [] })));
+		});
+
+		it('supports View, Edit, Turn on, Turn off label, capacity line, greyed-out Create when full, and readable refusal codes', async () => {
+			listEndpoint.mockResolvedValue({
+				engines: [
+					{
+						engineId: 'eng-1',
+						engineName: 'QA engine',
+						registered: 0,
+						available: 0,
+						claimed: 3,
+						retired: 0,
+						disagreed: 0,
+						lastReportAt: '2026-11-25T00:00:00.000Z',
+						reportStale: false,
+						allowedTools: [],
+						toolOptions: [],
+						allowedRoutes: ['openrouter/openai/gpt-4o-mini'],
+						skillsCommit: '438544159fd6359527759d2a97dd227ae9f6c58c',
+						skills: ['public-docs'],
+						eligibleRooms: [],
+					},
+				],
+				agents: [
+					{
+						_id: 'agent-1',
+						engineId: 'eng-1',
+						seatId: 'seat-1',
+						seatState: 'claimed',
+						headVersion: 100,
+						status: 'published',
+						name: 'Docs Helper',
+						rooms: ['room-1'],
+						roomOptions: [
+							{ _id: 'room-1', name: 'general' },
+							{ _id: 'room-2', name: 'support' },
+						],
+						tools: ['docs_search'],
+						toolOptions: [
+							{ id: 'docs_read', name: 'Read a docs page' },
+							{ id: 'docs_search', name: 'Search the docs' },
+						],
+						modelRoute: 'openrouter/openai/gpt-4o-mini',
+						readiness: 'published, waiting for engine',
+						readinessReason: 'fence-closed',
+						engineConfirmed: false,
+						lastReportAt: '2026-11-25T00:00:00.000Z',
+						reportStale: false,
+						createdAt: '2026-11-25T00:00:00.000Z',
+					},
+					{
+						_id: 'agent-2',
+						engineId: 'eng-1',
+						seatId: 'seat-2',
+						seatState: 'claimed',
+						headVersion: 101,
+						status: 'disabled',
+						name: 'Disabled Helper',
+						rooms: ['room-1'],
+						roomOptions: [{ _id: 'room-1', name: 'general' }],
+						tools: ['docs_search'],
+						toolOptions: [{ id: 'docs_search', name: 'Search the docs' }],
+						modelRoute: 'openrouter/openai/gpt-4o-mini',
+						readiness: 'disabled',
+						readinessReason: 'record-disabled',
+						engineConfirmed: true,
+						lastReportAt: '2026-11-25T00:00:00.000Z',
+						reportStale: false,
+						createdAt: '2026-11-25T00:00:00.000Z',
+					},
+				],
+			});
+
+			const info = jest.fn().mockResolvedValue({
+				agent: {
+					_id: 'agent-1',
+					engineId: 'eng-1',
+					seatId: 'seat-1',
+					seatState: 'claimed',
+					claim: '11111111-2222-4333-8444-555555555555',
+					headVersion: 100,
+					status: 'published',
+					name: 'Docs Helper',
+					instructions: 'Answer from public docs only.',
+					rooms: ['room-1'],
+					tools: ['docs_search'],
+					modelRoute: 'openrouter/openai/gpt-4o-mini',
+					readiness: 'published, waiting for engine',
+					readinessReason: 'fence-closed',
+					reportStale: false,
+					createdAt: '2026-11-25T00:00:00.000Z',
+				},
+			});
+			const update = jest.fn().mockResolvedValue({ success: true });
+			const enable = jest.fn().mockResolvedValue({ success: true });
+			renderAgentsPage({ info, update, enable });
+
+			// Capacity line, Create disabled reason, readable engine refusal code, and Turn off / Turn on labels.
+			expect(await screen.findByTestId('ai-agents-capacity-line')).toHaveTextContent('AI_Agents_capacity_line');
+			expect(screen.getByText('AI_Agents_no_places_free_description')).toBeInTheDocument();
+			expect(screen.getByRole('button', { name: 'AI_Agents_create_action' })).toBeDisabled();
+			expect(screen.getByText('The engine fence is closed; ask an operator to check the engine.')).toBeInTheDocument();
+
+			const activeRow = screen.getByRole('row', { name: /Docs Helper/ });
+			expect(within(activeRow).getByRole('button', { name: 'AI_Agents_turn_off_action' })).toBeInTheDocument();
+
+			// View calls ai-agents.info and shows instructions, rooms, tools and model.
+			await userEvent.click(within(activeRow).getByRole('button', { name: 'AI_Agents_view_action' }));
+			await waitFor(() => expect(info).toHaveBeenCalledWith({ agentId: 'agent-1' }));
+			const details = await screen.findByTestId('ai-agent-details');
+			expect(within(details).getByText('Answer from public docs only.')).toBeInTheDocument();
+			expect(within(details).getByText('#general')).toBeInTheDocument();
+			expect(within(details).getByText('Search the docs')).toBeInTheDocument();
+			expect(within(details).getByText('openrouter/openai/gpt-4o-mini')).toBeInTheDocument();
+
+			// Turn on calls ai-agents.enable on the disabled agent.
+			const disabledRow = screen.getByRole('row', { name: /Disabled Helper/ });
+			await userEvent.click(within(disabledRow).getByRole('button', { name: 'AI_Agents_turn_on_action' }));
+			await waitFor(() => expect(enable).toHaveBeenCalledWith({ agentId: 'agent-2' }));
+
+			// Edit loads existing instructions, changes instructions/rooms/tools, and submits even when 0 seats are free.
+			await userEvent.click(within(activeRow).getByRole('button', { name: 'AI_Agents_edit_action' }));
+			const instructionsInput = screen.getByRole('textbox', { name: 'AI_Agents_instructions_label' });
+			await waitFor(() => expect(instructionsInput).toHaveValue('Answer from public docs only.'));
+			await userEvent.clear(instructionsInput);
+			await userEvent.type(instructionsInput, 'Updated instructions for support.');
+			await userEvent.click(screen.getByRole('checkbox', { name: 'Read a docs page' }));
+			await userEvent.click(screen.getByRole('checkbox', { name: '#support' }));
+			await userEvent.click(screen.getByRole('button', { name: 'AI_Agents_edit_save_action' }));
+
+			await waitFor(() =>
+				expect(update).toHaveBeenCalledWith({
+					agentId: 'agent-1',
+					instructions: 'Updated instructions for support.',
+					rooms: ['room-1', 'room-2'],
+					tools: ['docs_search', 'docs_read'],
+				}),
+			);
 		});
 	});
 });

@@ -1,19 +1,5 @@
 import { AI_LICENSE_MODULE } from '@rocket.chat/ai-search';
-import {
-	Box,
-	Button,
-	ButtonGroup,
-	Callout,
-	CheckBox,
-	Field,
-	FieldGroup,
-	FieldHint,
-	FieldLabel,
-	FieldRow,
-	Select,
-	TextAreaInput,
-	TextInput,
-} from '@rocket.chat/fuselage';
+import { Box, Button, Callout } from '@rocket.chat/fuselage';
 import type { AiAgentSummary, AiEngineSeatCounts } from '@rocket.chat/rest-typings';
 import { Page, PageHeader, PageScrollableContentWithShadow, PageSkeleton, useHasLicenseModule } from '@rocket.chat/ui-client';
 import { usePermission, useRouter, useSetting, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
@@ -22,21 +8,65 @@ import type { FormEvent, ReactElement } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import AgentToolPicker from './AgentToolPicker';
+import AgentDetailsSection from './AgentDetailsSection';
+import type { AgentFormMode } from './AgentFormSection';
+import AgentFormSection, { getEngineCapacity, getFormMode } from './AgentFormSection';
 import AgentsListSection from './AgentsListSection';
 import EnginesSummarySection from './EnginesSummarySection';
+import { formatActionErrorMessage } from './refusalMessages';
 import { useExperimentalEndpoint } from '../../../../hooks/useExperimentalEndpoint';
 import NotAuthorizedPage from '../../../notAuthorized/NotAuthorizedPage';
 
+const AI_AGENTS_QUERY_PREFIX = ['ai-center', 'agents'] as const;
 const AI_AGENTS_QUERY_KEY = ['ai-center', 'agents', 'list'] as const;
 
-/** Create and Retry refusals carry a fixed code; show it with the sentence so an administrator can quote it. */
-const toActionErrorMessage = (error: unknown): unknown => {
-	const { error: sentence, errorType } = (error ?? {}) as { error?: unknown; errorType?: unknown };
-	if (typeof sentence === 'string' && typeof errorType === 'string') {
-		return `${sentence} (${errorType})`;
+const getSuccessMessageKey = (mode: AgentFormMode): 'AI_Agents_edit_success' | 'AI_Agents_retry_success' | 'AI_Agents_create_success' => {
+	if (mode === 'edit') {
+		return 'AI_Agents_edit_success';
 	}
-	return error;
+	if (mode === 'retry') {
+		return 'AI_Agents_retry_success';
+	}
+	return 'AI_Agents_create_success';
+};
+
+const canSubmitAgentForm = (params: {
+	activeEngine: AiEngineSeatCounts | undefined;
+	editTarget: AiAgentSummary | null;
+	retryTarget: AiAgentSummary | null;
+	isEditInfoPending: boolean;
+	editInfoError: unknown;
+	name: string;
+	instructions: string;
+	selectedRooms: string[];
+	selectedRoute: string;
+	isSaving: boolean;
+}): boolean => {
+	const {
+		activeEngine,
+		editTarget,
+		retryTarget,
+		isEditInfoPending,
+		editInfoError,
+		name,
+		instructions,
+		selectedRooms,
+		selectedRoute,
+		isSaving,
+	} = params;
+	if (!activeEngine || activeEngine.reportStale || isSaving) {
+		return false;
+	}
+	if (instructions.trim().length === 0 || selectedRooms.length === 0) {
+		return false;
+	}
+	if (editTarget) {
+		return !isEditInfoPending && !editInfoError;
+	}
+	if (!retryTarget && activeEngine.available <= 0) {
+		return false;
+	}
+	return name.trim().length > 0 && selectedRoute.length > 0;
 };
 
 const AIAgentsPage = (): ReactElement => {
@@ -50,8 +80,11 @@ const AIAgentsPage = (): ReactElement => {
 	const agentsEnabled = useSetting('AI_Agents_Enabled', false);
 
 	const listAgentsEndpoint = useExperimentalEndpoint('GET', '/experimental/ai-agents.list');
+	const infoAgentEndpoint = useExperimentalEndpoint('GET', '/experimental/ai-agents.info');
 	const createAgentEndpoint = useExperimentalEndpoint('POST', '/experimental/ai-agents.create');
 	const retryAgentEndpoint = useExperimentalEndpoint('POST', '/experimental/ai-agents.retry');
+	const updateAgentEndpoint = useExperimentalEndpoint('POST', '/experimental/ai-agents.update');
+	const enableAgentEndpoint = useExperimentalEndpoint('POST', '/experimental/ai-agents.enable');
 	const disableAgentEndpoint = useExperimentalEndpoint('POST', '/experimental/ai-agents.disable');
 
 	const canQueryAgents = hasAILicense === true && canManageAiAgents && agentsEnabled === true;
@@ -70,17 +103,56 @@ const AIAgentsPage = (): ReactElement => {
 	const agents: AiAgentSummary[] = useMemo(() => data?.agents ?? [], [data?.agents]);
 
 	const [selectedEngineId, setSelectedEngineId] = useState<string>('');
+	const [viewAgentId, setViewAgentId] = useState<string | null>(null);
 	const [retryTarget, setRetryTarget] = useState<AiAgentSummary | null>(null);
+	const [editTarget, setEditTarget] = useState<AiAgentSummary | null>(null);
+	const [populatedEditKey, setPopulatedEditKey] = useState<string | null>(null);
 	const [name, setName] = useState('');
 	const [instructions, setInstructions] = useState('');
 	const [selectedRoute, setSelectedRoute] = useState('');
 	const [selectedRooms, setSelectedRooms] = useState<string[]>([]);
 	const [selectedTools, setSelectedTools] = useState<string[]>([]);
 
+	const formTarget = editTarget ?? retryTarget;
+
 	const activeEngine = useMemo(
-		() => engines.find((engine) => engine.engineId === (retryTarget?.engineId ?? selectedEngineId)) ?? engines[0],
-		[engines, retryTarget?.engineId, selectedEngineId],
+		() => engines.find((engine) => engine.engineId === (formTarget?.engineId ?? selectedEngineId)) ?? engines[0],
+		[engines, formTarget?.engineId, selectedEngineId],
 	);
+
+	const {
+		data: viewInfoData,
+		isPending: isViewPending,
+		error: viewError,
+	} = useQuery({
+		queryKey: ['ai-center', 'agents', 'info', viewAgentId],
+		queryFn: () => infoAgentEndpoint({ agentId: viewAgentId as string }),
+		enabled: canQueryAgents && Boolean(viewAgentId),
+	});
+
+	const {
+		data: editInfoData,
+		isPending: isEditInfoPending,
+		error: editInfoError,
+	} = useQuery({
+		queryKey: ['ai-center', 'agents', 'info', editTarget?._id ?? null],
+		queryFn: () => infoAgentEndpoint({ agentId: editTarget?._id as string }),
+		enabled: canQueryAgents && Boolean(editTarget),
+	});
+
+	useEffect(() => {
+		if (!editTarget || !editInfoData?.agent || editInfoData.agent._id !== editTarget._id) {
+			return;
+		}
+		const key = `${editTarget._id}:${editInfoData.agent.headVersion ?? 'none'}`;
+		if (populatedEditKey === key) {
+			return;
+		}
+		setInstructions(editInfoData.agent.instructions ?? '');
+		setSelectedRooms(editInfoData.agent.rooms);
+		setSelectedTools(editInfoData.agent.tools);
+		setPopulatedEditKey(key);
+	}, [editTarget, editInfoData, populatedEditKey]);
 
 	useEffect(() => {
 		if (!selectedEngineId && engines.length > 0) {
@@ -96,14 +168,49 @@ const AIAgentsPage = (): ReactElement => {
 
 	const resetForm = () => {
 		setRetryTarget(null);
+		setEditTarget(null);
+		setPopulatedEditKey(null);
 		setName('');
 		setInstructions('');
 		setSelectedRooms([]);
 		setSelectedTools([]);
 	};
 
+	const startEdit = (agent: AiAgentSummary) => {
+		setRetryTarget(null);
+		setEditTarget(agent);
+		setPopulatedEditKey(null);
+		setName(agent.name ?? '');
+		setInstructions('');
+		setSelectedRooms(agent.rooms);
+		setSelectedTools(agent.tools);
+		if (agent.modelRoute) {
+			setSelectedRoute(agent.modelRoute);
+		}
+	};
+
+	const startRetry = (agent: AiAgentSummary) => {
+		setEditTarget(null);
+		setPopulatedEditKey(null);
+		setRetryTarget(agent);
+		setName(agent.name ?? '');
+		setSelectedRooms(agent.rooms);
+		setSelectedTools(agent.tools);
+		if (agent.modelRoute) {
+			setSelectedRoute(agent.modelRoute);
+		}
+	};
+
 	const saveMutation = useMutation({
 		mutationFn: async () => {
+			if (editTarget) {
+				return updateAgentEndpoint({
+					agentId: editTarget._id,
+					instructions,
+					rooms: selectedRooms,
+					tools: selectedTools,
+				});
+			}
 			if (retryTarget) {
 				return retryAgentEndpoint({
 					agentId: retryTarget._id,
@@ -127,31 +234,51 @@ const AIAgentsPage = (): ReactElement => {
 			});
 		},
 		onSuccess: () => {
+			const mode = getFormMode(editTarget, retryTarget);
 			resetForm();
-			void queryClient.invalidateQueries({ queryKey: AI_AGENTS_QUERY_KEY });
+			void queryClient.invalidateQueries({ queryKey: AI_AGENTS_QUERY_PREFIX });
 			dispatchToastMessage({
 				type: 'success',
-				message: retryTarget ? t('AI_Agents_retry_success') : t('AI_Agents_create_success'),
+				message: t(getSuccessMessageKey(mode)),
 			});
 		},
 		onError: (error) => {
-			dispatchToastMessage({ type: 'error', message: toActionErrorMessage(error) });
+			dispatchToastMessage({ type: 'error', message: formatActionErrorMessage(error) });
+		},
+	});
+
+	const enableMutation = useMutation({
+		mutationFn: (agentId: string) => enableAgentEndpoint({ agentId }),
+		onSuccess: () => {
+			void queryClient.invalidateQueries({ queryKey: AI_AGENTS_QUERY_PREFIX });
+			dispatchToastMessage({ type: 'success', message: t('AI_Agents_enable_success') });
+		},
+		onError: (error) => {
+			dispatchToastMessage({ type: 'error', message: formatActionErrorMessage(error) });
 		},
 	});
 
 	const disableMutation = useMutation({
 		mutationFn: (agentId: string) => disableAgentEndpoint({ agentId }),
 		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: AI_AGENTS_QUERY_KEY });
+			void queryClient.invalidateQueries({ queryKey: AI_AGENTS_QUERY_PREFIX });
 			dispatchToastMessage({ type: 'success', message: t('AI_Agents_disable_success') });
 		},
 		onError: (error) => {
-			dispatchToastMessage({ type: 'error', message: error });
+			dispatchToastMessage({ type: 'error', message: formatActionErrorMessage(error) });
 		},
 	});
 
 	const toggleRoom = (roomId: string) => {
 		setSelectedRooms((prev) => (prev.includes(roomId) ? prev.filter((id) => id !== roomId) : [...prev, roomId]));
+	};
+
+	const handleSelectEngine = (nextId: string) => {
+		setSelectedEngineId(nextId);
+		setSelectedRooms([]);
+		setSelectedTools([]);
+		const nextEngine = engines.find((e) => e.engineId === nextId);
+		setSelectedRoute(nextEngine?.allowedRoutes[0] ?? '');
 	};
 
 	const handleSubmit = (event: FormEvent) => {
@@ -200,15 +327,23 @@ const AIAgentsPage = (): ReactElement => {
 		);
 	}
 
-	const canSubmitCreate =
-		Boolean(activeEngine) &&
-		!activeEngine.reportStale &&
-		(Boolean(retryTarget) || activeEngine.available > 0) &&
-		name.trim().length > 0 &&
-		instructions.trim().length > 0 &&
-		selectedRooms.length > 0 &&
-		selectedRoute.length > 0 &&
-		!saveMutation.isPending;
+	const { totalPlaces, usedPlaces } = getEngineCapacity(activeEngine);
+	const canSubmit = canSubmitAgentForm({
+		activeEngine,
+		editTarget,
+		retryTarget,
+		isEditInfoPending,
+		editInfoError,
+		name,
+		instructions,
+		selectedRooms,
+		selectedRoute,
+		isSaving: saveMutation.isPending,
+	});
+	const roomOptions = formTarget?.roomOptions ?? activeEngine?.eligibleRooms ?? [];
+	const viewSummary = viewAgentId ? agents.find((agent) => agent._id === viewAgentId) : undefined;
+	const viewEngine = viewSummary ? engines.find((engine) => engine.engineId === viewSummary.engineId) : activeEngine;
+	const canEditViewed = viewSummary?.headVersion !== undefined && viewSummary.seatState === 'claimed';
 
 	return (
 		<Page background='tint'>
@@ -226,102 +361,48 @@ const AIAgentsPage = (): ReactElement => {
 							{t('AI_Agents_engines_heading')}
 						</Box>
 						<EnginesSummarySection engines={engines} isPending={isListPending} />
-					</Box>
-
-					<Box is='form' onSubmit={handleSubmit}>
-						<Box is='h2' fontScale='h3' marginBlockEnd={12}>
-							{retryTarget ? t('AI_Agents_retry_heading', { seatId: retryTarget.seatId }) : t('AI_Agents_create_heading')}
-						</Box>
-						{activeEngine?.reportStale && (
-							<Box marginBlockEnd={12}>
-								<Callout type='warning' title={t('AI_Agents_report_stale_title')}>
-									{t('AI_Agents_report_stale_description')}
-								</Callout>
+						{activeEngine && totalPlaces > 0 && (
+							<Box marginBlockStart={12} fontScale='p2' data-testid='ai-agents-capacity-line'>
+								{t('AI_Agents_capacity_line', { used: usedPlaces, total: totalPlaces })}
 							</Box>
 						)}
-						<FieldGroup>
-							{!retryTarget && engines.length > 0 && (
-								<Field>
-									<FieldLabel>{t('AI_Agents_engine_label')}</FieldLabel>
-									<FieldRow>
-										<Select
-											aria-label={t('AI_Agents_engine_label')}
-											value={activeEngine?.engineId ?? ''}
-											onChange={(value) => {
-												const nextId = String(value);
-												setSelectedEngineId(nextId);
-												setSelectedRooms([]);
-												setSelectedTools([]);
-												const nextEngine = engines.find((e) => e.engineId === nextId);
-												setSelectedRoute(nextEngine?.allowedRoutes[0] ?? '');
-											}}
-											options={engines.map((engine) => [engine.engineId, engine.engineName])}
-										/>
-									</FieldRow>
-								</Field>
-							)}
-							<Field>
-								<FieldLabel>{t('Name')}</FieldLabel>
-								<FieldRow>
-									<TextInput
-										aria-label={t('Name')}
-										value={name}
-										onChange={(e) => setName((e.target as HTMLInputElement).value)}
-										maxLength={64}
-									/>
-								</FieldRow>
-							</Field>
-							<Field>
-								<FieldLabel>{t('AI_Agents_instructions_label')}</FieldLabel>
-								<FieldRow>
-									<TextAreaInput
-										aria-label={t('AI_Agents_instructions_label')}
-										rows={4}
-										value={instructions}
-										onChange={(e) => setInstructions(e.target.value)}
-									/>
-								</FieldRow>
-							</Field>
-							<Field>
-								<FieldLabel>{t('AI_Agents_model_route_label')}</FieldLabel>
-								<FieldRow>
-									<Select
-										aria-label={t('AI_Agents_model_route_label')}
-										value={selectedRoute}
-										onChange={(value) => setSelectedRoute(String(value))}
-										options={(activeEngine?.allowedRoutes ?? []).map((route) => [route, route])}
-									/>
-								</FieldRow>
-							</Field>
-							<AgentToolPicker retryTarget={retryTarget} engine={activeEngine} selected={selectedTools} onChange={setSelectedTools} />
-							<Field>
-								<FieldLabel>{t('AI_Agents_rooms_label')}</FieldLabel>
-								<FieldHint>{t('AI_Agents_room_flags_checked_on_register')}</FieldHint>
-								<Box display='flex' flexDirection='column' gap={8} paddingBlockStart={8}>
-									{(activeEngine?.eligibleRooms ?? []).length === 0 ? (
-										<Box>{t('AI_Agents_no_eligible_rooms')}</Box>
-									) : (
-										(activeEngine?.eligibleRooms ?? []).map((room) => (
-											<Box key={room._id} display='flex' alignItems='center' gap={8}>
-												<CheckBox checked={selectedRooms.includes(room._id)} onChange={() => toggleRoom(room._id)} />
-												<span>#{room.fname ?? room.name}</span>
-											</Box>
-										))
-									)}
-								</Box>
-							</Field>
-							<ButtonGroup>
-								<Button variant='primary' type='submit' disabled={!canSubmitCreate}>
-									{retryTarget ? t('AI_Agents_retry_action') : t('AI_Agents_create_action')}
-								</Button>
-								{retryTarget && (
-									<Button variant='secondary' onClick={resetForm}>
-										{t('Cancel')}
-									</Button>
-								)}
-							</ButtonGroup>
-						</FieldGroup>
 					</Box>
+
+					<AgentFormSection
+						engines={engines}
+						activeEngine={activeEngine}
+						editTarget={editTarget}
+						retryTarget={retryTarget}
+						isEditInfoPending={isEditInfoPending}
+						editInfoError={editInfoError}
+						name={name}
+						instructions={instructions}
+						selectedRoute={selectedRoute}
+						selectedRooms={selectedRooms}
+						selectedTools={selectedTools}
+						roomOptions={roomOptions}
+						canSubmit={canSubmit}
+						onSelectEngine={handleSelectEngine}
+						onNameChange={setName}
+						onInstructionsChange={setInstructions}
+						onRouteChange={setSelectedRoute}
+						onToolsChange={setSelectedTools}
+						onToggleRoom={toggleRoom}
+						onSubmit={handleSubmit}
+						onCancel={resetForm}
+					/>
+
+					{viewAgentId && (
+						<AgentDetailsSection
+							agent={viewInfoData?.agent}
+							summary={viewSummary}
+							engine={viewEngine}
+							isPending={isViewPending}
+							error={viewError}
+							onEdit={canEditViewed && viewSummary ? () => startEdit(viewSummary) : undefined}
+							onClose={() => setViewAgentId(null)}
+						/>
+					)}
 
 					<Box>
 						<Box is='h2' fontScale='h3' marginBlockEnd={12}>
@@ -329,16 +410,11 @@ const AIAgentsPage = (): ReactElement => {
 						</Box>
 						<AgentsListSection
 							agents={agents}
-							isDisabling={disableMutation.isPending}
-							onRetry={(agent) => {
-								setRetryTarget(agent);
-								setName(agent.name ?? '');
-								setSelectedRooms(agent.rooms);
-								setSelectedTools(agent.tools);
-								if (agent.modelRoute) {
-									setSelectedRoute(agent.modelRoute);
-								}
-							}}
+							isMutatingStatus={disableMutation.isPending || enableMutation.isPending}
+							onView={(agent) => setViewAgentId(agent._id)}
+							onEdit={startEdit}
+							onRetry={startRetry}
+							onEnable={(agentId) => enableMutation.mutate(agentId)}
 							onDisable={(agentId) => disableMutation.mutate(agentId)}
 						/>
 					</Box>

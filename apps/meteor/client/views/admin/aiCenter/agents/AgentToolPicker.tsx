@@ -4,8 +4,8 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 type AgentToolPickerProps = {
-	/** Set on Retry: the options come from this agent's own seat, including any tool the engine has withdrawn. */
-	retryTarget: AiAgentSummary | null;
+	/** Set on Retry or Edit: the options come from this agent's own seat, including any tool the engine has withdrawn. */
+	targetAgent: AiAgentSummary | null;
 	engine: AiEngineSeatCounts | undefined;
 	selected: string[];
 	onChange: (selected: string[]) => void;
@@ -13,12 +13,12 @@ type AgentToolPickerProps = {
 
 /**
  * Tool checkboxes built from the engine's published tools. Create offers the engine's pool for seats this person can
- * claim; Retry offers the agent's own seat. A withdrawn tool (one the agent has that its seat no longer offers) is shown
- * and marked so it can be removed; once removed it cannot be ticked again.
+ * claim; Retry and Edit offer the agent's own seat. A withdrawn tool (one the agent has that its seat no longer offers)
+ * is shown and marked so it can be removed; once removed it cannot be ticked again.
  */
-const AgentToolPicker = ({ retryTarget, engine, selected, onChange }: AgentToolPickerProps): ReactElement => {
+const AgentToolPicker = ({ targetAgent, engine, selected, onChange }: AgentToolPickerProps): ReactElement => {
 	const { t } = useTranslation();
-	const options = (retryTarget ? retryTarget.toolOptions : engine?.toolOptions) ?? [];
+	const options = (targetAgent ? targetAgent.toolOptions : engine?.toolOptions) ?? [];
 
 	const toggle = (tool: AiAgentToolOption) => {
 		if (selected.includes(tool.id)) {

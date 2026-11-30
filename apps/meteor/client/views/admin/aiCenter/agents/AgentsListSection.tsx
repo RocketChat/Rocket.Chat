@@ -3,6 +3,8 @@ import type { AiAgentReadinessState, AiAgentSummary } from '@rocket.chat/rest-ty
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { formatEngineRefusalReason } from './refusalMessages';
+
 const readinessTagVariant = (readiness: AiAgentReadinessState): 'primary' | 'secondary' | 'warning' | 'danger' | undefined => {
 	switch (readiness) {
 		case 'ready':
@@ -21,14 +23,38 @@ const readinessTagVariant = (readiness: AiAgentReadinessState): 'primary' | 'sec
 	}
 };
 
+const shouldShowReasonLine = (agent: AiAgentSummary): boolean => {
+	if (!agent.readinessReason || agent.readinessReason === 'ready') {
+		return false;
+	}
+	if (
+		agent.readiness === 'disabled' &&
+		(agent.readinessReason === 'record-disabled' || agent.readinessReason === 'awaiting-engine-confirmation')
+	) {
+		return false;
+	}
+	return true;
+};
+
 type AgentsListSectionProps = {
 	agents: AiAgentSummary[];
-	isDisabling: boolean;
+	isMutatingStatus: boolean;
+	onView: (agent: AiAgentSummary) => void;
+	onEdit: (agent: AiAgentSummary) => void;
 	onRetry: (agent: AiAgentSummary) => void;
+	onEnable: (agentId: string) => void;
 	onDisable: (agentId: string) => void;
 };
 
-const AgentsListSection = ({ agents, isDisabling, onRetry, onDisable }: AgentsListSectionProps): ReactElement => {
+const AgentsListSection = ({
+	agents,
+	isMutatingStatus,
+	onView,
+	onEdit,
+	onRetry,
+	onEnable,
+	onDisable,
+}: AgentsListSectionProps): ReactElement => {
 	const { t } = useTranslation();
 
 	if (agents.length === 0) {
@@ -73,18 +99,36 @@ const AgentsListSection = ({ agents, isDisabling, onRetry, onDisable }: AgentsLi
 									<Tag variant='danger'>{t('AI_Agents_engine_disagrees')}</Tag>
 								</Box>
 							)}
+							{shouldShowReasonLine(agent) && agent.readinessReason && (
+								<Box fontScale='c1' color='hint' marginBlockStart={4}>
+									{formatEngineRefusalReason(agent.readinessReason)}
+								</Box>
+							)}
 						</TableCell>
 						<TableCell>{agent.lastReportAt ?? t('AI_Agents_no_report')}</TableCell>
 						<TableCell>
 							<ButtonGroup>
+								<Button size='small' variant='secondary' onClick={() => onView(agent)}>
+									{t('AI_Agents_view_action')}
+								</Button>
+								{agent.headVersion !== undefined && agent.seatState === 'claimed' && (
+									<Button size='small' onClick={() => onEdit(agent)}>
+										{t('AI_Agents_edit_action')}
+									</Button>
+								)}
 								{agent.readiness === 'incomplete' && agent.seatState === 'claimed' && (
 									<Button size='small' onClick={() => onRetry(agent)}>
 										{t('AI_Agents_retry_action')}
 									</Button>
 								)}
+								{agent.headVersion !== undefined && agent.status === 'disabled' && agent.seatState !== 'retired' && (
+									<Button size='small' variant='primary' disabled={isMutatingStatus} onClick={() => onEnable(agent._id)}>
+										{t('AI_Agents_turn_on_action')}
+									</Button>
+								)}
 								{agent.status === 'published' && agent.seatState !== 'retired' && (
-									<Button size='small' variant='danger' disabled={isDisabling} onClick={() => onDisable(agent._id)}>
-										{t('Disable')}
+									<Button size='small' variant='danger' disabled={isMutatingStatus} onClick={() => onDisable(agent._id)}>
+										{t('AI_Agents_turn_off_action')}
 									</Button>
 								)}
 							</ButtonGroup>
