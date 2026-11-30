@@ -13,6 +13,7 @@ import {
 	WidgetContent,
 	WidgetInfo,
 	Timer,
+	EncryptedCallTag,
 	DevicePicker,
 	useInfoSlots,
 	useDraggableWidget,
@@ -91,7 +92,7 @@ const OngoingCall = () => {
 				{videoConfAvailable && <VideoCallWidgetAction escalated={escalated} loading={isRequestingVideoCall} onClick={onRequestVideoCall} />}
 			</WidgetContent>
 			<WidgetInfo slots={slots} />
-			<WidgetFooter>
+			<WidgetFooter notice={<EncryptedCallTag />}>
 				{dialpadAvailable && !isInline && dialpadOpen && <Dialpad />}
 				<AppActions actions={appActions} vertical />
 				{appActions.length > 0 && <Divider />}

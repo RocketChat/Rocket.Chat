@@ -2,7 +2,17 @@ import { Button, ButtonGroup, Divider } from '@rocket.chat/fuselage';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
-import { DevicePicker, PeerInfo, Widget, WidgetFooter, WidgetHandle, WidgetHeader, WidgetContent, WidgetInfo } from '../../components';
+import {
+	DevicePicker,
+	PeerInfo,
+	Widget,
+	WidgetFooter,
+	WidgetHandle,
+	WidgetHeader,
+	WidgetContent,
+	WidgetInfo,
+	EncryptedCallTag,
+} from '../../components';
 import { useMediaCallView } from '../../context/MediaCallViewContext';
 import AppActions from '../../experimental/AppActionButtons/components/AppActions';
 import { useVisibleAppActions } from '../../experimental/AppActionButtons/hooks/useVisibleAppActions';
@@ -38,7 +48,7 @@ const IncomingCall = () => {
 			</WidgetHeader>
 			{transferredBy && <WidgetInfo slots={[{ text: t('Transferring_call_incoming__from_', { from: transferredBy }), type: 'info' }]} />}
 			<WidgetContent>{peerInfo && !isUnknownPeer(peerInfo) && <PeerInfo {...peerInfo} />}</WidgetContent>
-			<WidgetFooter>
+			<WidgetFooter notice={<EncryptedCallTag />}>
 				<AppActions actions={appActions} vertical />
 				{appActions.length > 0 && <Divider />}
 				<ButtonGroup stretch>

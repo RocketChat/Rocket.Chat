@@ -1,10 +1,11 @@
-import { Box, ButtonGroup } from '@rocket.chat/fuselage';
+import { Box, ButtonGroup, Stack } from '@rocket.chat/fuselage';
 import { ActionButton, ToggleButton } from '@rocket.chat/ui-media';
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
 	Timer,
+	EncryptedCallTag,
 	DevicePicker,
 	useShouldWrapCards,
 	CARD_LIST_SECTION_MAX_HEIGHT,
@@ -126,8 +127,11 @@ const MediaCallRoomSection = ({ showChat, onToggleChat, user, containerHeight }:
 
 			<ActionStrip
 				leftSlot={
-					<Box color='default' alignContent='center' paddingInlineStart={16}>
-						<Timer startAt={startedAt} />
+					<Box color='default' paddingInlineStart='x16'>
+						<Stack direction='row' align='center' gap='x16'>
+							<Timer startAt={startedAt} />
+							<EncryptedCallTag />
+						</Stack>
 					</Box>
 				}
 				rightSlot={
