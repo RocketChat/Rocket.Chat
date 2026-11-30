@@ -1,7 +1,9 @@
 /**
  * Readable sentences for the engine's fixed refusal and seat-status codes.
- * Unknown codes still render safely without leaking raw internals.
+ * Unknown codes show one generic readable line with the code in a details line.
  */
+export const UNKNOWN_ENGINE_REFUSAL_TEXT = 'The engine could not complete this check.';
+
 const ENGINE_REFUSAL_TEXT: Readonly<Record<string, string>> = {
 	'fence-closed': 'The engine fence is closed; ask an operator to check the engine.',
 	'seat-unprovisioned': 'This place has not been provisioned on the engine yet.',
@@ -52,42 +54,55 @@ const ENGINE_REFUSAL_TEXT: Readonly<Record<string, string>> = {
 	'awaiting-engine-confirmation': 'Waiting for the engine to confirm this agent is turned off.',
 };
 
-const PARENTHETICAL_CODE_RE = /^(.*)\s+\(([a-z0-9-]+)\)$/;
+const PARENTHETICAL_CODE_RE = /^(.*)\s+\(([a-z][a-z0-9-]+)\)$/;
+const RAW_CODE_RE = /^[a-z][a-z0-9-]+$/;
 
-export function formatEngineRefusalReason(code: string): string {
+export type FormattedEngineRefusal = {
+	summary: string;
+	details?: string;
+};
+
+export function describeEngineRefusalReason(code: string): FormattedEngineRefusal {
 	const direct = ENGINE_REFUSAL_TEXT[code];
 	if (direct) {
-		return direct;
+		return { summary: direct };
 	}
 	if (code.startsWith('seat-journal-')) {
-		return `The engine seat journal reported an error (${code}).`;
+		return {
+			summary: 'The engine seat journal reported an error.',
+			details: `Details: ${code}`,
+		};
 	}
-	return code;
+	return {
+		summary: UNKNOWN_ENGINE_REFUSAL_TEXT,
+		details: `Details: ${code}`,
+	};
+}
+
+export function formatEngineRefusalReason(code: string): string {
+	const { summary, details } = describeEngineRefusalReason(code);
+	return details ? `${summary} ${details}` : summary;
 }
 
 /**
  * Turns server and engine refusal errors into readable toast text.
  * Preserves server-supplied sentences with their fixed errorType code, and expands any
- * fixed engine refusal code (such as `fence-closed`) into plain text.
+ * fixed engine refusal code (known or unknown) into readable text with a Details suffix when unknown.
  */
 export function formatActionErrorMessage(error: unknown): unknown {
 	const { error: sentence, errorType } = (error ?? {}) as { error?: unknown; errorType?: unknown };
 	if (typeof sentence === 'string') {
 		const trimmed = sentence.trim();
-		const exact = ENGINE_REFUSAL_TEXT[trimmed];
-		if (exact) {
-			return typeof errorType === 'string' ? `${exact} (${errorType})` : exact;
+		if (RAW_CODE_RE.test(trimmed)) {
+			const formatted = formatEngineRefusalReason(trimmed);
+			return typeof errorType === 'string' ? `${formatted} (${errorType})` : formatted;
 		}
 		const match = PARENTHETICAL_CODE_RE.exec(trimmed);
 		if (match) {
 			const [, prefix, embeddedCode] = match;
-			const expanded =
-				ENGINE_REFUSAL_TEXT[embeddedCode] ??
-				(embeddedCode.startsWith('seat-journal-') ? formatEngineRefusalReason(embeddedCode) : undefined);
-			if (expanded) {
-				const readable = `${prefix}: ${expanded}`;
-				return typeof errorType === 'string' ? `${readable} (${errorType})` : readable;
-			}
+			const expanded = formatEngineRefusalReason(embeddedCode);
+			const readable = `${prefix}: ${expanded}`;
+			return typeof errorType === 'string' ? `${readable} (${errorType})` : readable;
 		}
 		if (typeof errorType === 'string') {
 			return `${sentence} (${errorType})`;

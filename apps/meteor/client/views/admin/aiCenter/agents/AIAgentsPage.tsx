@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 
 import AgentDetailsSection from './AgentDetailsSection';
 import type { AgentFormMode } from './AgentFormSection';
-import AgentFormSection, { getEngineCapacity, getFormMode } from './AgentFormSection';
+import AgentFormSection, { getFormMode } from './AgentFormSection';
 import AgentsListSection from './AgentsListSection';
 import EnginesSummarySection from './EnginesSummarySection';
 import { formatActionErrorMessage } from './refusalMessages';
@@ -34,6 +34,7 @@ const canSubmitAgentForm = (params: {
 	activeEngine: AiEngineSeatCounts | undefined;
 	editTarget: AiAgentSummary | null;
 	retryTarget: AiAgentSummary | null;
+	editExpectedVersion: number | null;
 	isEditInfoPending: boolean;
 	editInfoError: unknown;
 	name: string;
@@ -46,6 +47,7 @@ const canSubmitAgentForm = (params: {
 		activeEngine,
 		editTarget,
 		retryTarget,
+		editExpectedVersion,
 		isEditInfoPending,
 		editInfoError,
 		name,
@@ -61,9 +63,9 @@ const canSubmitAgentForm = (params: {
 		return false;
 	}
 	if (editTarget) {
-		return !isEditInfoPending && !editInfoError;
+		return !isEditInfoPending && !editInfoError && editExpectedVersion !== null;
 	}
-	if (!retryTarget && activeEngine.available <= 0) {
+	if (!retryTarget && !activeEngine.capacity.canCreate) {
 		return false;
 	}
 	return name.trim().length > 0 && selectedRoute.length > 0;
@@ -106,6 +108,7 @@ const AIAgentsPage = (): ReactElement => {
 	const [viewAgentId, setViewAgentId] = useState<string | null>(null);
 	const [retryTarget, setRetryTarget] = useState<AiAgentSummary | null>(null);
 	const [editTarget, setEditTarget] = useState<AiAgentSummary | null>(null);
+	const [editExpectedVersion, setEditExpectedVersion] = useState<number | null>(null);
 	const [populatedEditKey, setPopulatedEditKey] = useState<string | null>(null);
 	const [name, setName] = useState('');
 	const [instructions, setInstructions] = useState('');
@@ -151,6 +154,7 @@ const AIAgentsPage = (): ReactElement => {
 		setInstructions(editInfoData.agent.instructions ?? '');
 		setSelectedRooms(editInfoData.agent.rooms);
 		setSelectedTools(editInfoData.agent.tools);
+		setEditExpectedVersion(editInfoData.agent.headVersion ?? null);
 		setPopulatedEditKey(key);
 	}, [editTarget, editInfoData, populatedEditKey]);
 
@@ -169,6 +173,7 @@ const AIAgentsPage = (): ReactElement => {
 	const resetForm = () => {
 		setRetryTarget(null);
 		setEditTarget(null);
+		setEditExpectedVersion(null);
 		setPopulatedEditKey(null);
 		setName('');
 		setInstructions('');
@@ -179,6 +184,7 @@ const AIAgentsPage = (): ReactElement => {
 	const startEdit = (agent: AiAgentSummary) => {
 		setRetryTarget(null);
 		setEditTarget(agent);
+		setEditExpectedVersion(null);
 		setPopulatedEditKey(null);
 		setName(agent.name ?? '');
 		setInstructions('');
@@ -191,6 +197,7 @@ const AIAgentsPage = (): ReactElement => {
 
 	const startRetry = (agent: AiAgentSummary) => {
 		setEditTarget(null);
+		setEditExpectedVersion(null);
 		setPopulatedEditKey(null);
 		setRetryTarget(agent);
 		setName(agent.name ?? '');
@@ -204,8 +211,12 @@ const AIAgentsPage = (): ReactElement => {
 	const saveMutation = useMutation({
 		mutationFn: async () => {
 			if (editTarget) {
+				if (editExpectedVersion === null) {
+					throw new Error('Agent revision version not loaded');
+				}
 				return updateAgentEndpoint({
 					agentId: editTarget._id,
+					expectedVersion: editExpectedVersion,
 					instructions,
 					rooms: selectedRooms,
 					tools: selectedTools,
@@ -248,7 +259,8 @@ const AIAgentsPage = (): ReactElement => {
 	});
 
 	const enableMutation = useMutation({
-		mutationFn: (agentId: string) => enableAgentEndpoint({ agentId }),
+		mutationFn: ({ agentId, expectedVersion }: { agentId: string; expectedVersion: number }) =>
+			enableAgentEndpoint({ agentId, expectedVersion }),
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: AI_AGENTS_QUERY_PREFIX });
 			dispatchToastMessage({ type: 'success', message: t('AI_Agents_enable_success') });
@@ -327,11 +339,11 @@ const AIAgentsPage = (): ReactElement => {
 		);
 	}
 
-	const { totalPlaces, usedPlaces } = getEngineCapacity(activeEngine);
 	const canSubmit = canSubmitAgentForm({
 		activeEngine,
 		editTarget,
 		retryTarget,
+		editExpectedVersion,
 		isEditInfoPending,
 		editInfoError,
 		name,
@@ -341,6 +353,8 @@ const AIAgentsPage = (): ReactElement => {
 		isSaving: saveMutation.isPending,
 	});
 	const roomOptions = formTarget?.roomOptions ?? activeEngine?.eligibleRooms ?? [];
+	const visibleRoomIds = new Set(roomOptions.map((room) => room._id));
+	const hiddenRoomCount = editTarget ? selectedRooms.filter((roomId) => !visibleRoomIds.has(roomId)).length : 0;
 	const viewSummary = viewAgentId ? agents.find((agent) => agent._id === viewAgentId) : undefined;
 	const viewEngine = viewSummary ? engines.find((engine) => engine.engineId === viewSummary.engineId) : activeEngine;
 	const canEditViewed = viewSummary?.headVersion !== undefined && viewSummary.seatState === 'claimed';
@@ -361,9 +375,13 @@ const AIAgentsPage = (): ReactElement => {
 							{t('AI_Agents_engines_heading')}
 						</Box>
 						<EnginesSummarySection engines={engines} isPending={isListPending} />
-						{activeEngine && totalPlaces > 0 && (
+						{activeEngine && (
 							<Box marginBlockStart={12} fontScale='p2' data-testid='ai-agents-capacity-line'>
-								{t('AI_Agents_capacity_line', { used: usedPlaces, total: totalPlaces })}
+								{t('AI_Agents_capacity_line', {
+									inUse: activeEngine.capacity.inUse,
+									total: activeEngine.capacity.total,
+									ready: activeEngine.capacity.readyForNewAgent,
+								})}
 							</Box>
 						)}
 					</Box>
@@ -381,6 +399,7 @@ const AIAgentsPage = (): ReactElement => {
 						selectedRooms={selectedRooms}
 						selectedTools={selectedTools}
 						roomOptions={roomOptions}
+						hiddenRoomCount={hiddenRoomCount}
 						canSubmit={canSubmit}
 						onSelectEngine={handleSelectEngine}
 						onNameChange={setName}
@@ -414,7 +433,7 @@ const AIAgentsPage = (): ReactElement => {
 							onView={(agent) => setViewAgentId(agent._id)}
 							onEdit={startEdit}
 							onRetry={startRetry}
-							onEnable={(agentId) => enableMutation.mutate(agentId)}
+							onEnable={(agentId, expectedVersion) => enableMutation.mutate({ agentId, expectedVersion })}
 							onDisable={(agentId) => disableMutation.mutate(agentId)}
 						/>
 					</Box>

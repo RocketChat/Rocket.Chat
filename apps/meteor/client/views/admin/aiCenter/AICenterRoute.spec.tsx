@@ -39,6 +39,12 @@ describe('AICenterRoute & AIAgentsPage (R07)', () => {
 					claimed: 1,
 					retired: 0,
 					disagreed: 0,
+					capacity: {
+						inUse: 3,
+						total: 3,
+						readyForNewAgent: 1,
+						canCreate: true,
+					},
 					lastReportAt: '2026-11-25T00:00:00.000Z',
 					reportStale: false,
 					allowedTools: ['docs_search', 'docs_read'],
@@ -171,12 +177,12 @@ describe('AICenterRoute & AIAgentsPage (R07)', () => {
 		expect(screen.getByText('1 / 2')).toBeInTheDocument();
 		expect(screen.getByText('AI_Agents_room_flags_checked_on_register')).toBeInTheDocument();
 		expect(screen.getByText('Docs Helper')).toBeInTheDocument();
-		expect(screen.getByText('engine ready, app not proved')).toBeInTheDocument();
+		expect(screen.getByText('AI_Agents_status_awaiting_app')).toBeInTheDocument();
 		expect(screen.getByText('Disabled Helper')).toBeInTheDocument();
-		expect(screen.getByText('Disabled')).toBeInTheDocument();
+		expect(screen.getByText('AI_Agents_status_turned_off')).toBeInTheDocument();
 		expect(screen.getByText('AI_Agents_disable_pending_engine')).toBeInTheDocument();
 		expect(screen.getByText('Broken Bot Helper')).toBeInTheDocument();
-		expect(screen.getByText('bot-invalid')).toBeInTheDocument();
+		expect(screen.getByText('AI_Agents_status_bot_invalid')).toBeInTheDocument();
 	});
 	describe('tool picker from the engine report', () => {
 		const renderAgentsPage = (
@@ -295,17 +301,24 @@ describe('AICenterRoute & AIAgentsPage (R07)', () => {
 			await waitFor(() => expect(retry).toHaveBeenCalledWith(expect.objectContaining({ agentId: 'agent-4', tools: [] })));
 		});
 
-		it('supports View, Edit, Turn on, Turn off label, capacity line, greyed-out Create when full, and readable refusal codes', async () => {
+		it('supports View, Edit with expectedVersion and hidden rooms, Turn on with pending toast, engine-unconfirmed capacity, and unknown refusal fallback', async () => {
 			listEndpoint.mockResolvedValue({
 				engines: [
 					{
 						engineId: 'eng-1',
 						engineName: 'QA engine',
-						registered: 0,
+						registered: 1,
 						available: 0,
-						claimed: 3,
+						claimed: 2,
 						retired: 0,
-						disagreed: 0,
+						disagreed: 1,
+						capacity: {
+							inUse: 3,
+							total: 3,
+							readyForNewAgent: 0,
+							canCreate: false,
+							createBlockedReason: 'engine-unconfirmed',
+						},
 						lastReportAt: '2026-11-25T00:00:00.000Z',
 						reportStale: false,
 						allowedTools: [],
@@ -325,7 +338,7 @@ describe('AICenterRoute & AIAgentsPage (R07)', () => {
 						headVersion: 100,
 						status: 'published',
 						name: 'Docs Helper',
-						rooms: ['room-1'],
+						rooms: ['room-1', 'room-hidden'],
 						roomOptions: [
 							{ _id: 'room-1', name: 'general' },
 							{ _id: 'room-2', name: 'support' },
@@ -337,7 +350,7 @@ describe('AICenterRoute & AIAgentsPage (R07)', () => {
 						],
 						modelRoute: 'openrouter/openai/gpt-4o-mini',
 						readiness: 'published, waiting for engine',
-						readinessReason: 'fence-closed',
+						readinessReason: 'future-unknown-code',
 						engineConfirmed: false,
 						lastReportAt: '2026-11-25T00:00:00.000Z',
 						reportStale: false,
@@ -377,46 +390,52 @@ describe('AICenterRoute & AIAgentsPage (R07)', () => {
 					status: 'published',
 					name: 'Docs Helper',
 					instructions: 'Answer from public docs only.',
-					rooms: ['room-1'],
+					rooms: ['room-1', 'room-hidden'],
 					tools: ['docs_search'],
 					modelRoute: 'openrouter/openai/gpt-4o-mini',
 					readiness: 'published, waiting for engine',
-					readinessReason: 'fence-closed',
+					readinessReason: 'future-unknown-code',
 					reportStale: false,
 					createdAt: '2026-11-25T00:00:00.000Z',
 				},
 			});
 			const update = jest.fn().mockResolvedValue({ success: true });
 			const enable = jest.fn().mockResolvedValue({ success: true });
-			renderAgentsPage({ info, update, enable });
+			const toast = jest.fn();
+			renderAgentsPage({ info, update, enable, toast });
 
-			// Capacity line, Create disabled reason, readable engine refusal code, and Turn off / Turn on labels.
+			// Capacity line reads server capacity; engine-unconfirmed disables Create with matching reason; unknown code shows generic line + Details.
 			expect(await screen.findByTestId('ai-agents-capacity-line')).toHaveTextContent('AI_Agents_capacity_line');
-			expect(screen.getByText('AI_Agents_no_places_free_description')).toBeInTheDocument();
+			expect(screen.getByText('AI_Agents_create_blocked_engine_unconfirmed_description')).toBeInTheDocument();
 			expect(screen.getByRole('button', { name: 'AI_Agents_create_action' })).toBeDisabled();
-			expect(screen.getByText('The engine fence is closed; ask an operator to check the engine.')).toBeInTheDocument();
+			expect(screen.getByText('The engine could not complete this check.')).toBeInTheDocument();
+			expect(screen.getByText('Details: future-unknown-code')).toBeInTheDocument();
 
 			const activeRow = screen.getByRole('row', { name: /Docs Helper/ });
+			expect(within(activeRow).getByText('AI_Agents_status_waiting_for_engine')).toBeInTheDocument();
 			expect(within(activeRow).getByRole('button', { name: 'AI_Agents_turn_off_action' })).toBeInTheDocument();
 
-			// View calls ai-agents.info and shows instructions, rooms, tools and model.
+			// View calls ai-agents.info and shows instructions, visible + hidden rooms label, tools and model.
 			await userEvent.click(within(activeRow).getByRole('button', { name: 'AI_Agents_view_action' }));
 			await waitFor(() => expect(info).toHaveBeenCalledWith({ agentId: 'agent-1' }));
 			const details = await screen.findByTestId('ai-agent-details');
 			expect(within(details).getByText('Answer from public docs only.')).toBeInTheDocument();
-			expect(within(details).getByText('#general')).toBeInTheDocument();
+			expect(within(details).getByText('#general, AI_Agents_hidden_room_kept_one')).toBeInTheDocument();
 			expect(within(details).getByText('Search the docs')).toBeInTheDocument();
 			expect(within(details).getByText('openrouter/openai/gpt-4o-mini')).toBeInTheDocument();
 
-			// Turn on calls ai-agents.enable on the disabled agent.
+			// Turn on sends expectedVersion and dispatches pending confirmation toast; row says Turned off.
 			const disabledRow = screen.getByRole('row', { name: /Disabled Helper/ });
+			expect(within(disabledRow).getByText('AI_Agents_status_turned_off')).toBeInTheDocument();
 			await userEvent.click(within(disabledRow).getByRole('button', { name: 'AI_Agents_turn_on_action' }));
-			await waitFor(() => expect(enable).toHaveBeenCalledWith({ agentId: 'agent-2' }));
+			await waitFor(() => expect(enable).toHaveBeenCalledWith({ agentId: 'agent-2', expectedVersion: 101 }));
+			expect(toast).toHaveBeenCalledWith({ type: 'success', message: 'AI_Agents_enable_success' });
 
-			// Edit loads existing instructions, changes instructions/rooms/tools, and submits even when 0 seats are free.
+			// Edit loads existing instructions, shows hidden room kept note, and sends expectedVersion + hidden room unchanged.
 			await userEvent.click(within(activeRow).getByRole('button', { name: 'AI_Agents_edit_action' }));
 			const instructionsInput = screen.getByRole('textbox', { name: 'AI_Agents_instructions_label' });
 			await waitFor(() => expect(instructionsInput).toHaveValue('Answer from public docs only.'));
+			expect(screen.getByTestId('ai-agents-hidden-rooms-kept')).toHaveTextContent('AI_Agents_hidden_room_kept_one');
 			await userEvent.clear(instructionsInput);
 			await userEvent.type(instructionsInput, 'Updated instructions for support.');
 			await userEvent.click(screen.getByRole('checkbox', { name: 'Read a docs page' }));
@@ -426,8 +445,9 @@ describe('AICenterRoute & AIAgentsPage (R07)', () => {
 			await waitFor(() =>
 				expect(update).toHaveBeenCalledWith({
 					agentId: 'agent-1',
+					expectedVersion: 100,
 					instructions: 'Updated instructions for support.',
-					rooms: ['room-1', 'room-2'],
+					rooms: ['room-1', 'room-hidden', 'room-2'],
 					tools: ['docs_search', 'docs_read'],
 				}),
 			);

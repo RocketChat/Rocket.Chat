@@ -13,7 +13,7 @@ import {
 	TextAreaInput,
 	TextInput,
 } from '@rocket.chat/fuselage';
-import type { AiAgentRoomOption, AiAgentSummary, AiEngineSeatCounts } from '@rocket.chat/rest-typings';
+import type { AiAgentRoomOption, AiAgentSummary, AiEngineCreateBlockedReason, AiEngineSeatCounts } from '@rocket.chat/rest-typings';
 import type { FormEvent, ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -32,13 +32,6 @@ export const getFormMode = (editTarget: AiAgentSummary | null, retryTarget: AiAg
 	return 'create';
 };
 
-export const getEngineCapacity = (engine: AiEngineSeatCounts | undefined) => {
-	const totalPlaces = engine ? engine.registered + engine.claimed + engine.retired : 0;
-	const usedPlaces = engine ? engine.claimed + engine.retired : 0;
-	const noFreePlace = engine !== undefined && !engine.reportStale && engine.available === 0;
-	return { totalPlaces, usedPlaces, noFreePlace };
-};
-
 const getSubmitLabelKey = (mode: AgentFormMode): 'AI_Agents_edit_save_action' | 'AI_Agents_retry_action' | 'AI_Agents_create_action' => {
 	if (mode === 'edit') {
 		return 'AI_Agents_edit_save_action';
@@ -48,6 +41,55 @@ const getSubmitLabelKey = (mode: AgentFormMode): 'AI_Agents_edit_save_action' | 
 	}
 	return 'AI_Agents_create_action';
 };
+
+const CREATE_BLOCKED_COPY: Record<
+	Exclude<AiEngineCreateBlockedReason, 'engine-report-stale'>,
+	{
+		titleKey:
+			'AI_Agents_create_blocked_engine_unconfirmed_title' | 'AI_Agents_create_blocked_no_seats_title' | 'AI_Agents_no_places_free_title';
+		descriptionKey:
+			| 'AI_Agents_create_blocked_engine_unconfirmed_description'
+			| 'AI_Agents_create_blocked_no_seats_description'
+			| 'AI_Agents_no_places_free_description';
+	}
+> = {
+	'engine-unconfirmed': {
+		titleKey: 'AI_Agents_create_blocked_engine_unconfirmed_title',
+		descriptionKey: 'AI_Agents_create_blocked_engine_unconfirmed_description',
+	},
+	'no-seats-registered': {
+		titleKey: 'AI_Agents_create_blocked_no_seats_title',
+		descriptionKey: 'AI_Agents_create_blocked_no_seats_description',
+	},
+	'no-places-free': {
+		titleKey: 'AI_Agents_no_places_free_title',
+		descriptionKey: 'AI_Agents_no_places_free_description',
+	},
+};
+
+const getCreateBlockedCopy = (mode: AgentFormMode, reason: AiEngineCreateBlockedReason | undefined) => {
+	if (mode !== 'create' || !reason || reason === 'engine-report-stale') {
+		return null;
+	}
+	return CREATE_BLOCKED_COPY[reason];
+};
+
+const getFormHeading = (
+	editTarget: AiAgentSummary | null,
+	retryTarget: AiAgentSummary | null,
+	t: ReturnType<typeof useTranslation>['t'],
+): string => {
+	if (editTarget) {
+		return t('AI_Agents_edit_heading', { name: editTarget.name ?? editTarget.seatId, seatId: editTarget.seatId });
+	}
+	if (retryTarget) {
+		return t('AI_Agents_retry_heading', { seatId: retryTarget.seatId });
+	}
+	return t('AI_Agents_create_heading');
+};
+
+const getHiddenRoomsLabel = (hiddenRoomCount: number, t: ReturnType<typeof useTranslation>['t']): string =>
+	hiddenRoomCount === 1 ? t('AI_Agents_hidden_room_kept_one') : t('AI_Agents_hidden_rooms_kept', { count: hiddenRoomCount });
 
 type AgentFormSectionProps = {
 	engines: AiEngineSeatCounts[];
@@ -62,6 +104,7 @@ type AgentFormSectionProps = {
 	selectedRooms: string[];
 	selectedTools: string[];
 	roomOptions: AiAgentRoomOption[];
+	hiddenRoomCount: number;
 	canSubmit: boolean;
 	onSelectEngine: (engineId: string) => void;
 	onNameChange: (value: string) => void;
@@ -86,6 +129,7 @@ const AgentFormSection = ({
 	selectedRooms,
 	selectedTools,
 	roomOptions,
+	hiddenRoomCount,
 	canSubmit,
 	onSelectEngine,
 	onNameChange,
@@ -99,15 +143,10 @@ const AgentFormSection = ({
 	const { t } = useTranslation();
 	const mode = getFormMode(editTarget, retryTarget);
 	const formTarget = editTarget ?? retryTarget;
-	const { totalPlaces, usedPlaces, noFreePlace } = getEngineCapacity(activeEngine);
 	const editErrorMessage = editInfoError ? formatActionErrorMessage(editInfoError) : null;
-
-	let formHeading = t('AI_Agents_create_heading');
-	if (editTarget) {
-		formHeading = t('AI_Agents_edit_heading', { name: editTarget.name ?? editTarget.seatId, seatId: editTarget.seatId });
-	} else if (retryTarget) {
-		formHeading = t('AI_Agents_retry_heading', { seatId: retryTarget.seatId });
-	}
+	const blockedReason = activeEngine?.capacity.createBlockedReason;
+	const createBlockedCopy = getCreateBlockedCopy(mode, blockedReason);
+	const formHeading = getFormHeading(editTarget, retryTarget, t);
 
 	return (
 		<Box is='form' onSubmit={onSubmit}>
@@ -115,16 +154,16 @@ const AgentFormSection = ({
 				{formHeading}
 			</Box>
 			{activeEngine?.reportStale && (
-				<Box marginBlockEnd={12}>
+				<Box marginBlockEnd={12} id='ai-agents-create-blocked'>
 					<Callout type='warning' title={t('AI_Agents_report_stale_title')}>
 						{t('AI_Agents_report_stale_description')}
 					</Callout>
 				</Box>
 			)}
-			{mode === 'create' && noFreePlace && (
-				<Box marginBlockEnd={12} id='ai-agents-no-places-free'>
-					<Callout type='warning' title={t('AI_Agents_no_places_free_title')}>
-						{t('AI_Agents_no_places_free_description', { used: usedPlaces, total: totalPlaces })}
+			{createBlockedCopy && (
+				<Box marginBlockEnd={12} id='ai-agents-create-blocked'>
+					<Callout type='warning' title={t(createBlockedCopy.titleKey)}>
+						{t(createBlockedCopy.descriptionKey)}
 					</Callout>
 				</Box>
 			)}
@@ -197,7 +236,7 @@ const AgentFormSection = ({
 					<FieldLabel>{t('AI_Agents_rooms_label')}</FieldLabel>
 					<FieldHint>{t('AI_Agents_room_flags_checked_on_register')}</FieldHint>
 					<Box display='flex' flexDirection='column' gap={8} paddingBlockStart={8}>
-						{roomOptions.length === 0 ? (
+						{roomOptions.length === 0 && hiddenRoomCount === 0 ? (
 							<Box>{t('AI_Agents_no_eligible_rooms')}</Box>
 						) : (
 							roomOptions.map((room) => (
@@ -211,6 +250,11 @@ const AgentFormSection = ({
 								</Box>
 							))
 						)}
+						{editTarget && hiddenRoomCount > 0 && (
+							<Box fontScale='c1' color='hint' data-testid='ai-agents-hidden-rooms-kept'>
+								{getHiddenRoomsLabel(hiddenRoomCount, t)}
+							</Box>
+						)}
 					</Box>
 				</Field>
 				<ButtonGroup>
@@ -218,7 +262,7 @@ const AgentFormSection = ({
 						variant='primary'
 						type='submit'
 						disabled={!canSubmit}
-						aria-describedby={mode === 'create' && noFreePlace ? 'ai-agents-no-places-free' : undefined}
+						aria-describedby={mode === 'create' && blockedReason ? 'ai-agents-create-blocked' : undefined}
 					>
 						{t(getSubmitLabelKey(mode))}
 					</Button>

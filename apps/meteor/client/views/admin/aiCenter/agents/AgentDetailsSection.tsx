@@ -3,7 +3,7 @@ import type { AiAgentDetails, AiAgentSummary, AiEngineSeatCounts } from '@rocket
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { formatActionErrorMessage, formatEngineRefusalReason } from './refusalMessages';
+import { describeEngineRefusalReason, formatActionErrorMessage } from './refusalMessages';
 
 type AgentDetailsSectionProps = {
 	agent: AiAgentDetails | undefined;
@@ -40,8 +40,30 @@ const buildToolMap = (
 	return map;
 };
 
-const formatRoomsList = (rooms: readonly string[], roomNameById: ReadonlyMap<string, string>, noneLabel: string): string =>
-	rooms.length === 0 ? noneLabel : rooms.map((roomId) => roomNameById.get(roomId) ?? roomId).join(', ');
+const formatRoomsList = (
+	rooms: readonly string[],
+	roomNameById: ReadonlyMap<string, string>,
+	noneLabel: string,
+	hiddenLabel: (count: number) => string,
+): string => {
+	if (rooms.length === 0) {
+		return noneLabel;
+	}
+	const visibleNames: string[] = [];
+	let hiddenCount = 0;
+	for (const roomId of rooms) {
+		const name = roomNameById.get(roomId);
+		if (name) {
+			visibleNames.push(name);
+		} else {
+			hiddenCount += 1;
+		}
+	}
+	if (hiddenCount > 0) {
+		visibleNames.push(hiddenLabel(hiddenCount));
+	}
+	return visibleNames.join(', ');
+};
 
 const AgentDetailsSection = ({ agent, summary, engine, isPending, error, onEdit, onClose }: AgentDetailsSectionProps): ReactElement => {
 	const { t } = useTranslation();
@@ -50,7 +72,9 @@ const AgentDetailsSection = ({ agent, summary, engine, isPending, error, onEdit,
 	const roomNameById = buildRoomNameMap(engine, summary);
 	const toolById = buildToolMap(engine, summary);
 	const statusReason =
-		agent?.readinessReason && agent.readinessReason !== 'ready' ? formatEngineRefusalReason(agent.readinessReason) : null;
+		agent?.readinessReason && agent.readinessReason !== 'ready' ? describeEngineRefusalReason(agent.readinessReason) : null;
+	const formatHiddenLabel = (count: number) =>
+		count === 1 ? t('AI_Agents_hidden_room_kept_one') : t('AI_Agents_hidden_rooms_kept', { count });
 
 	return (
 		<Tile data-testid='ai-agent-details'>
@@ -87,7 +111,7 @@ const AgentDetailsSection = ({ agent, summary, engine, isPending, error, onEdit,
 
 					<Box>
 						<Box fontScale='p2m'>{t('AI_Agents_rooms_label')}</Box>
-						<Box>{formatRoomsList(agent.rooms, roomNameById, t('None'))}</Box>
+						<Box>{formatRoomsList(agent.rooms, roomNameById, t('None'), formatHiddenLabel)}</Box>
 					</Box>
 
 					<Box>
@@ -112,7 +136,12 @@ const AgentDetailsSection = ({ agent, summary, engine, isPending, error, onEdit,
 					{statusReason && (
 						<Box>
 							<Box fontScale='p2m'>{t('Status')}</Box>
-							<Box>{statusReason}</Box>
+							<Box>{statusReason.summary}</Box>
+							{statusReason.details && (
+								<Box fontScale='c1' color='hint'>
+									{statusReason.details}
+								</Box>
+							)}
 						</Box>
 					)}
 
