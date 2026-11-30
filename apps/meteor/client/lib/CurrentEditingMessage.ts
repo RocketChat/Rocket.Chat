@@ -63,7 +63,7 @@ export class CurrentEditingMessage {
 				return;
 			}
 
-			// Exit edit mode before restoring the pre-edit draft so a trailing stop() cannot re-save it onto mid.
+			// Clear the active edit target before restoring the room draft.
 			const { mid } = this;
 			this.mid = undefined;
 			clearHighlightMessage();

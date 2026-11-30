@@ -22,16 +22,35 @@ export const processMessageEditing = async (
 		return false;
 	}
 
+	let updated = false;
 	try {
 		chat.composer?.clear();
 		await chat.data.updateMessage({ ...message, _id: mid }, previewUrls);
+		updated = true;
 	} catch (error) {
 		dispatchToastMessage({ type: 'error', message: error });
 	}
 
-	await chat.currentEditingMessage.stop();
-	await chat.data.discardDraft(mid);
-	await chat.data.discardDraft(undefined);
+	const isSameEdit = chat.currentEditingMessage.getMID() === mid;
+	if (updated) {
+		if (isSameEdit) {
+			await chat.currentEditingMessage.stop();
+		}
+		await chat.data.discardDraft(mid);
+		if (isSameEdit) {
+			await chat.data.discardDraft(undefined);
+		}
+		return true;
+	}
+
+	if (isSameEdit) {
+		const roomDraft = await chat.data.getDraft(undefined);
+		await chat.currentEditingMessage.stop();
+		if (roomDraft) {
+			chat.composer?.setText(roomDraft);
+		}
+		await chat.data.discardDraft(undefined);
+	}
 
 	return true;
 };

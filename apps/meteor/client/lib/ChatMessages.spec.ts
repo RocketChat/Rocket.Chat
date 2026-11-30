@@ -152,4 +152,18 @@ describe('ChatMessages edit draft preservation', () => {
 		expect(chat.currentEditingMessage.getMID()).toBeUndefined();
 		expect(drafts.has(undefined)).toBe(false);
 	});
+
+	it('preserves a non-empty pre-edit room draft when release() runs mid-edit', async () => {
+		composer.setText('KEEP ME');
+
+		await chat.messageEditing.editMessage(msg1);
+		expect(composer.text).toBe('First message');
+
+		await chat.release();
+
+		expect(composer.text).toBe('KEEP ME');
+		expect(composer.clear).not.toHaveBeenCalled();
+		expect(chat.currentEditingMessage.getMID()).toBeUndefined();
+		expect(drafts.has(undefined)).toBe(false);
+	});
 });

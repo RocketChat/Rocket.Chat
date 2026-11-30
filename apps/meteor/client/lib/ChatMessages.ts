@@ -197,6 +197,10 @@ export class ChatMessages implements ChatAPI {
 			if (!this.tmid) {
 				await this.currentEditingMessage.cancel();
 				await this.currentEditingMessage.stop();
+				if (!this.composer?.text) {
+					this.composer?.clear();
+				}
+				return;
 			}
 			this.composer?.clear();
 		}
