@@ -1,0 +1,19 @@
+ee/packages/xmpp-server/tests/end-to-end/hosted-muc.spec.ts
+  s_6101b263d90339::t_de009ec88feba0 302-303
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7d595667875e715938fccff3c038f478b8408b20",
+  "prompts": {},
+  "sessions": {
+    "s_6101b263d90339": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "25fab038-b6ea-4dae-bc9c-86fe515c2d61",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
