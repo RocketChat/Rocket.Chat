@@ -8,6 +8,7 @@ ee/packages/xmpp-server/tests/scripts/run-e2e-stack.sh
   s_c2c19263d46868::t_82393e87881a84 8-9
   s_c2c19263d46868::t_2224062310d900 232
   s_c2c19263d46868::t_391a9bc0b136b5 24-25,41-44
+  s_c2c19263d46868::t_2591e3b045a3c0 275
 ee/packages/xmpp-server/docker-compose.dev.yml
   s_c2c19263d46868::t_4539793ddfa0d6 1-6
 ee/packages/xmpp-server/CLAUDE.md
