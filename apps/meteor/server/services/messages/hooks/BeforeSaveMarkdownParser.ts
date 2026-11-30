@@ -10,8 +10,8 @@ let napiParse: ((input: string) => Root) | undefined;
 if (process.env.EXPERIMENTAL_NAPI_PARSER === 'true') {
 	try {
 		// eslint-disable-next-line @typescript-eslint/no-require-imports
-		const napi = require('@rocket.chat/message-parser-napi');
-		napiParse = (input: string) => napi.parse(input) as Root;
+		const napi: { parse: (input: string) => Root } = require('@rocket.chat/message-parser-napi');
+		napiParse = (input: string) => napi.parse(input);
 		console.info('Using experimental N-API message parser (logos DFA + recursive descent)');
 	} catch (e) {
 		console.warn('EXPERIMENTAL_NAPI_PARSER enabled but native addon failed to load, falling back to Peggy', e);
