@@ -1,6 +1,6 @@
 import { styled, View } from '@tamagui/web';
 import { useState } from 'react';
-import { Pressable } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
 import type { ToggleSwitchContract } from './ToggleSwitch.contract';
 import type { ChangeEvents } from '../../types/Attributes.contract';
@@ -83,7 +83,8 @@ function ToggleSwitch({
 				onChange?.(next);
 			}}
 		>
-			{labelChildren}
+			{/* React Native renders a bare string only inside Text */}
+			{typeof labelChildren === 'string' || typeof labelChildren === 'number' ? <Text>{labelChildren}</Text> : labelChildren}
 			<ToggleSwitchTrack backgroundColor={track.backgroundColor} borderColor={track.borderColor} justifyContent={track.justifyContent}>
 				<ToggleSwitchThumb backgroundColor={thumb.backgroundColor} />
 			</ToggleSwitchTrack>
