@@ -11,12 +11,11 @@ import {
 	isUserNativeFederated,
 } from '@rocket.chat/core-typings';
 import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
-import { normalizeBareJid } from '@rocket.chat/tools';
 
 import { createDirectRoom } from './createDirectRoom';
 import { filterUsersAllowedInRoom } from './filterUsersAllowedInRoom';
 import { calculateRoomRolePriorityFromRoles } from '../../../lib/roles/calculateRoomRolePriorityFromRoles';
-import { filterXMPPJids } from '../../services/federation/utils';
+import { resolveXMPPUsernames } from '../../services/federation/utils';
 import { callbacks } from '../callbacks';
 import { afterCreateRoomCallback } from '../callbacks/afterCreateRoomCallback';
 import { beforeAddUserToRoom } from '../callbacks/beforeAddUserToRoom';
@@ -91,9 +90,9 @@ async function createUsersSubscriptions({
 		return;
 	}
 
-	const jids = isRoomXMPPHostedMuc(room) ? await filterXMPPJids(members) : [];
-	// A typed JID names the user record of that XMPP account, however its domain was spelled
-	const memberUsernames = members.map((member) => (jids.includes(member) ? (normalizeBareJid(member) ?? member) : member));
+	const { usernames: memberUsernames, jids } = isRoomXMPPHostedMuc(room)
+		? await resolveXMPPUsernames(members)
+		: { usernames: members, jids: [] };
 	if (jids.length) {
 		await XMPPServer.ensureXMPPUsersExistLocally(jids);
 	}

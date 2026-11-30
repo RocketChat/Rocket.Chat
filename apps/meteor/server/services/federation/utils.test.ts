@@ -9,10 +9,11 @@ const findByUsernamesIgnoringCase = sinon.stub();
 
 let isXMPPServerEnabled: typeof import('./utils').isXMPPServerEnabled;
 let filterXMPPJids: typeof import('./utils').filterXMPPJids;
+let resolveXMPPUsernames: typeof import('./utils').resolveXMPPUsernames;
 
 before(async () => {
 	mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
-	({ isXMPPServerEnabled, filterXMPPJids } = await import('./utils'));
+	({ isXMPPServerEnabled, filterXMPPJids, resolveXMPPUsernames } = await import('./utils'));
 });
 
 describe('isXMPPServerEnabled', () => {
@@ -67,6 +68,46 @@ describe('filterXMPPJids', () => {
 
 	it('ignores usernames not shaped like a bare JID, without a lookup', async () => {
 		expect(await filterXMPPJids(['alice', 'room/resource'])).to.deep.equal([]);
+		expect(findByUsernamesIgnoringCase.called).to.be.false;
+	});
+});
+
+describe('resolveXMPPUsernames', () => {
+	before(() => {
+		mockModel('Users', { findByUsernamesIgnoringCase });
+	});
+
+	const holders = (users: object[]) => findByUsernamesIgnoringCase.returns({ toArray: async () => users });
+
+	beforeEach(() => findByUsernamesIgnoringCase.reset());
+
+	it('names the local holder of a JID-shaped username however its case or domain was spelled (addressing R4, R12)', async () => {
+		holders([{ username: 'Carol@Corp.Example' }, { username: 'alice@corp.example' }]);
+
+		expect(await resolveXMPPUsernames(['carol@corp.example', 'alice@CORP.example.', 'owner'])).to.deep.equal({
+			usernames: ['Carol@Corp.Example', 'alice@corp.example', 'owner'],
+			jids: [],
+		});
+		expect(findByUsernamesIgnoringCase.firstCall.args[0]).to.include.members(['alice@CORP.example.', 'alice@corp.example']);
+	});
+
+	it('names the XMPP account of a JID no local user holds, with its domain normalized (addressing R4)', async () => {
+		holders([{ username: 'bob@xmpp.example', xmppFederation: { version: 1, origin: 'xmpp.example' } }]);
+
+		expect(await resolveXMPPUsernames(['bob@XMPP.example.', 'dave@xmpp.example', 'dave@xmpp.example.'])).to.deep.equal({
+			usernames: ['bob@xmpp.example', 'dave@xmpp.example', 'dave@xmpp.example'],
+			jids: ['bob@xmpp.example', 'dave@xmpp.example'],
+		});
+	});
+
+	it('prefers the local holder spelled exactly as typed', async () => {
+		holders([{ username: 'carol@corp.example' }, { username: 'Carol@Corp.Example' }]);
+
+		expect((await resolveXMPPUsernames(['Carol@Corp.Example'])).usernames).to.deep.equal(['Carol@Corp.Example']);
+	});
+
+	it('returns usernames not shaped like a bare JID unchanged, without a lookup', async () => {
+		expect(await resolveXMPPUsernames(['alice', 'room/resource'])).to.deep.equal({ usernames: ['alice', 'room/resource'], jids: [] });
 		expect(findByUsernamesIgnoringCase.called).to.be.false;
 	});
 });

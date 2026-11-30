@@ -117,9 +117,11 @@ to its bare form with `normalizeUserBareJid`, which refuses anything but one loc
 valid domain, and hands it to
 `Users.upsertXMPPUser` in `packages/models`, which stores the record and decides which name
 survives. The upsert matches remote XMPP users only, so a username a local user holds hits
-the unique index instead of that user (R11). `filterXMPPJids` in `apps/meteor/server/services/federation/utils.ts`
-is the lookup behind R12 for rooms: `createRoom` and the `beforeCreateDirectRoom` and
-`beforeAddUsersToRoom` hooks take a username for an XMPP account only through it. A direct
+the unique index instead of that user (R11). `resolveXMPPUsernames` in `apps/meteor/server/services/federation/utils.ts`
+is the lookup behind R12 for rooms: it looks a JID-shaped username up by the spelling given
+and its normalized one (R4), without case, and names the local user holding it or else the
+normalized JID. `createRoom` resolves its members through it, and the `beforeCreateDirectRoom`
+and `beforeAddUsersToRoom` hooks take the JIDs it leaves through `filterXMPPJids`. A direct
 message is federated by the `federation.beforeCreateDirectMessage` hook, which takes only a
 remote XMPP user or a username `createDirectMessage` found no holder for, compared without
 case. The service tells local hosted-room members from remote ones by their record, never by

@@ -32,6 +32,7 @@ const Rooms = { createWithFullRoomData: sandbox.stub(), incUsersCountById: sandb
 const Subscriptions = { createWithRoomAndManyUsers: sandbox.stub(), createWithRoomAndUser: sandbox.stub() };
 const Users = {
 	findUsersByUsernames: sandbox.stub(),
+	findByUsernamesIgnoringCase: sandbox.stub(),
 	findOneByUsername: sandbox.stub(),
 	addRoomByUserIds: sandbox.stub(),
 	assignRoomRolePrioritiesByUserIdPriorityMap: sandbox.stub(),
@@ -406,6 +407,26 @@ describe('createRoom', () => {
 
 			expect(error).to.be.instanceOf(Error);
 			expect((error as Error).message).to.equal('Federated user not found locally');
+		});
+	});
+
+	describe('rooms hosted over XMPP', () => {
+		const hostedMuc = { xmppFederation: { version: 1, role: 'host-muc', muc: 'general@conference.rc.example', origin: 'rc.example' } };
+
+		it('adds a local member under their own username however the JID was spelled, and materializes only XMPP accounts (addressing R12)', async () => {
+			Users.findByUsernamesIgnoringCase.returns({
+				toArray: async () => [{ username: 'Carol@Corp.Example' }, { username: 'alice@corp.example' }],
+			});
+
+			await createRoom('c', 'general', owner, ['carol@corp.example', 'alice@corp.example.', 'bob@XMPP.example.'], false, false, hostedMuc);
+
+			expect(XMPPServer.ensureXMPPUsersExistLocally.firstCall.args[0]).to.deep.equal(['bob@xmpp.example']);
+			expect(Users.findUsersByUsernames.firstCall.args[0]).to.deep.equal([
+				'Carol@Corp.Example',
+				'alice@corp.example',
+				'bob@xmpp.example',
+				'owner',
+			]);
 		});
 	});
 
