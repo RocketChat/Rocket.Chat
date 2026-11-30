@@ -318,7 +318,8 @@ enum GreenEvent {
     LeafText(usize, usize),
     LeafStr(SK, usize, usize),
     LeafEmoji(String, String),
-    LeafUnicodeEmoji(String),
+    LeafEmojiStatic(usize, usize, &'static str),
+    LeafUnicodeEmoji(usize, usize),
     LeafLineBreak,
     LeafHorizontalRule(usize, usize),
     DataStr(String),
@@ -1169,9 +1170,8 @@ impl<'a> Parser<'a> {
         let start = self.pos;
         let end = self.unicode_emoji_end(start)?;
         self.pos = end;
-        let text = self.input[start..end].to_string();
-        self.events.push(GreenEvent::LeafUnicodeEmoji(text.clone()));
-        Some(text)
+        self.events.push(GreenEvent::LeafUnicodeEmoji(start, end));
+        Some(self.input[start..end].to_string())
     }
 
     // AutolinkedURL: wraps in Link events, captures URL as DataStr
@@ -1355,7 +1355,7 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_emoticon_pattern(&mut self) -> Option<()> {
-        let emoticons: &[(&str, &str)] = &[
+        static EMOTICONS: &[(&str, &str)] = &[
             (":-D", "smiley"), (":D", "smiley"), ("=D", "smiley"),
             (":')", "joy"), ("':-)", "joy"),
             (":-)", "slight_smile"), (":)", "slight_smile"), (":]", "slight_smile"),
@@ -1388,10 +1388,14 @@ impl<'a> Parser<'a> {
             ("#-)", "dizzy_face"), ("#)", "dizzy_face"),
             ("%-)", "dizzy_face"), ("%)", "dizzy_face"),
         ];
-        for &(pattern, shortcode) in emoticons {
+        let first = self.peek_byte()?;
+        for &(pattern, shortcode) in EMOTICONS {
+            if pattern.as_bytes()[0] != first { continue; }
             if self.remaining().starts_with(pattern) {
+                let start = self.pos;
                 self.advance(pattern.len());
-                self.events.push(GreenEvent::LeafEmoji(pattern.to_string(), shortcode.to_string()));
+                let end = self.pos;
+                self.events.push(GreenEvent::LeafEmojiStatic(start, end, shortcode));
                 return Some(());
             }
         }
@@ -6540,7 +6544,7 @@ impl<'a> Parser<'a> {
                     });
                     pos += 1;
                 }
-                GreenEvent::LeafEmoji(..) | GreenEvent::LeafUnicodeEmoji(..) => {
+                GreenEvent::LeafEmoji(..) | GreenEvent::LeafEmojiStatic(..) | GreenEvent::LeafUnicodeEmoji(..) => {
                     let mut emoji_values = Vec::new();
                     while pos < self.events.len() {
                         match &self.events[pos] {
@@ -6551,8 +6555,15 @@ impl<'a> Parser<'a> {
                                 });
                                 pos += 1;
                             }
-                            GreenEvent::LeafUnicodeEmoji(ref unicode) => {
-                                emoji_values.push(Inline::EmojiUnicode { value: (), unicode: unicode.clone() });
+                            GreenEvent::LeafEmojiStatic(s, e, short_code) => {
+                                emoji_values.push(Inline::EmojiShortCode {
+                                    value: Box::new(Self::plain(&self.input[*s..*e])),
+                                    short_code: short_code.to_string(),
+                                });
+                                pos += 1;
+                            }
+                            GreenEvent::LeafUnicodeEmoji(s, e) => {
+                                emoji_values.push(Inline::EmojiUnicode { value: (), unicode: self.input[*s..*e].to_string() });
                                 pos += 1;
                             }
                             GreenEvent::LeafText(s, e) => {
@@ -6818,8 +6829,15 @@ impl<'a> Parser<'a> {
                     });
                     pos += 1;
                 }
-                GreenEvent::LeafUnicodeEmoji(ref unicode) => {
-                    inlines.push(Inline::EmojiUnicode { value: (), unicode: unicode.clone() });
+                GreenEvent::LeafEmojiStatic(s, e, short_code) => {
+                    inlines.push(Inline::EmojiShortCode {
+                        value: Box::new(Self::plain(&self.input[*s..*e])),
+                        short_code: short_code.to_string(),
+                    });
+                    pos += 1;
+                }
+                GreenEvent::LeafUnicodeEmoji(s, e) => {
+                    inlines.push(Inline::EmojiUnicode { value: (), unicode: self.input[*s..*e].to_string() });
                     pos += 1;
                 }
                 GreenEvent::Finish(_) => {
@@ -6931,10 +6949,23 @@ impl<'a> Parser<'a> {
                     buf.extend_from_slice(&off2.to_le_bytes());
                     buf.extend_from_slice(&(b2.len() as u16).to_le_bytes());
                 }
-                GreenEvent::LeafUnicodeEmoji(unicode) => {
+                GreenEvent::LeafEmojiStatic(s, e, shortcode) => {
+                    buf.push(5);
+                    let off1 = strings.len() as u32;
+                    let b1 = self.input[*s..*e].as_bytes();
+                    strings.extend_from_slice(b1);
+                    buf.extend_from_slice(&off1.to_le_bytes());
+                    buf.extend_from_slice(&(b1.len() as u16).to_le_bytes());
+                    let off2 = strings.len() as u32;
+                    let b2 = shortcode.as_bytes();
+                    strings.extend_from_slice(b2);
+                    buf.extend_from_slice(&off2.to_le_bytes());
+                    buf.extend_from_slice(&(b2.len() as u16).to_le_bytes());
+                }
+                GreenEvent::LeafUnicodeEmoji(s, e) => {
                     buf.push(6);
                     let off = strings.len() as u32;
-                    let b = unicode.as_bytes();
+                    let b = self.input[*s..*e].as_bytes();
                     strings.extend_from_slice(b);
                     buf.extend_from_slice(&off.to_le_bytes());
                     buf.extend_from_slice(&(b.len() as u16).to_le_bytes());
