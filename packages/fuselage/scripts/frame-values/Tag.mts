@@ -56,8 +56,6 @@ const generate = () => {
 		borderStyle: 'solid',
 		borderColor: { 'default': 'transparent', 'focus-visible': themed('stroke-highlight') },
 		boxShadow: { 'focus-visible': `0 0 0 2px ${themed('stroke-extra-light-highlight')}` },
-		// A tag rendered as a button would take the user agent's font otherwise
-		fontFamily: 'inherit',
 		...fontScale('micro'),
 	};
 

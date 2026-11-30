@@ -50,7 +50,6 @@ const tagFrame = {
 	boxShadow: {
 		'focus-visible': '0 0 0 2px $rcx-stroke-extra-light-highlight',
 	},
-	fontFamily: 'inherit',
 	fontSize: '0.625rem',
 	lineHeight: '0.75rem',
 	fontWeight: '700',
