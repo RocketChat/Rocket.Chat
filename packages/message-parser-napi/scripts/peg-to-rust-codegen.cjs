@@ -4,6 +4,7 @@
 
 const fs = require('fs');
 const path = require('path');
+
 const peggy = require('peggy');
 
 const MONOREPO_ROOT = path.resolve(__dirname, '..', '..', '..');
@@ -14,645 +15,714 @@ const src = fs.readFileSync(GRAMMAR_PATH, 'utf8');
 const ast = peggy.parser.parse(src);
 
 function snakeCase(s) {
-  return s.replace(/([a-z])([A-Z])/g, '$1_$2')
-    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1_$2')
-    .toLowerCase();
+	return s
+		.replace(/([a-z])([A-Z])/g, '$1_$2')
+		.replace(/([A-Z]+)([A-Z][a-z])/g, '$1_$2')
+		.toLowerCase();
 }
 
 function escRustChar(c) {
-  if (c === "'") return "\\'";
-  if (c === '\\') return '\\\\';
-  if (c === '\n') return '\\n';
-  if (c === '\r') return '\\r';
-  if (c === '\t') return '\\t';
-  const code = c.charCodeAt(0);
-  if (code < 0x20 || code > 0x7e) return `\\u{${code.toString(16)}}`;
-  return c;
+	if (c === "'") return "\\'";
+	if (c === '\\') return '\\\\';
+	if (c === '\n') return '\\n';
+	if (c === '\r') return '\\r';
+	if (c === '\t') return '\\t';
+	const code = c.charCodeAt(0);
+	if (code < 0x20 || code > 0x7e) return `\\u{${code.toString(16)}}`;
+	return c;
 }
 
 function escRustStr(s) {
-  return s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
-    .replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t');
+	return s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t');
 }
 
 // ─── Infer return type from JS action ────────────────────────────────
 
 function extractAllActions(node) {
-  if (!node) return [];
-  if (node.type === 'action') return [node.code, ...extractAllActions(node.expression)];
-  if (node.type === 'choice') return node.alternatives.flatMap(extractAllActions);
-  if (node.type === 'sequence') return node.elements.flatMap(extractAllActions);
-  if (node.type === 'labeled') return extractAllActions(node.expression);
-  if (node.type === 'group') return extractAllActions(node.expression);
-  if (node.expression) return extractAllActions(node.expression);
-  return [];
+	if (!node) return [];
+	if (node.type === 'action') return [node.code, ...extractAllActions(node.expression)];
+	if (node.type === 'choice') return node.alternatives.flatMap(extractAllActions);
+	if (node.type === 'sequence') return node.elements.flatMap(extractAllActions);
+	if (node.type === 'labeled') return extractAllActions(node.expression);
+	if (node.type === 'group') return extractAllActions(node.expression);
+	if (node.expression) return extractAllActions(node.expression);
+	return [];
 }
 
 function inferReturnType(rule) {
-  const actions = extractAllActions(rule.expression);
-  const js = actions.join('\n');
+	const actions = extractAllActions(rule.expression);
+	const js = actions.join('\n');
 
-  if (/return paragraph\(/.test(js)) return 'Node';
-  if (/return heading\(/.test(js)) return 'Node';
-  if (/return code\(/.test(js)) return 'Node';
-  if (/return tasks\(/.test(js)) return 'Node';
-  if (/return orderedList\(/.test(js)) return 'Node';
-  if (/return unorderedList\(/.test(js)) return 'Node';
-  if (/return katex\(/.test(js)) return 'Node';
-  if (/return horizontalRule\(/.test(js)) return 'Node';
-  if (/return lineBreak\(\)/.test(js)) return 'Node';
-  if (/return table\(/.test(js)) return 'Node';
-  if (/return spoilerBlock\(/.test(js)) return 'Node';
-  if (/return quote\(/.test(js)) return 'Node';
-  if (/return \[bigEmoji\(/.test(js)) return 'Vec<Node>';
+	if (/return paragraph\(/.test(js)) return 'Node';
+	if (/return heading\(/.test(js)) return 'Node';
+	if (/return code\(/.test(js)) return 'Node';
+	if (/return tasks\(/.test(js)) return 'Node';
+	if (/return orderedList\(/.test(js)) return 'Node';
+	if (/return unorderedList\(/.test(js)) return 'Node';
+	if (/return katex\(/.test(js)) return 'Node';
+	if (/return horizontalRule\(/.test(js)) return 'Node';
+	if (/return lineBreak\(\)/.test(js)) return 'Node';
+	if (/return table\(/.test(js)) return 'Node';
+	if (/return spoilerBlock\(/.test(js)) return 'Node';
+	if (/return quote\(/.test(js)) return 'Node';
+	if (/return \[bigEmoji\(/.test(js)) return 'Vec<Node>';
 
-  if (/return bold\(/.test(js)) return 'Inline';
-  if (/return italic\(/.test(js)) return 'Inline';
-  if (/return strike\(/.test(js)) return 'Inline';
-  if (/return inlineCode\(/.test(js)) return 'Inline';
-  if (/return emoji\(/.test(js)) return 'Inline';
-  if (/return emojiUnicode\(/.test(js)) return 'Inline';
-  if (/return emoticon\(/.test(js)) return 'Inline';
-  if (/return mentionUser\(/.test(js)) return 'Inline';
-  if (/return mentionChannel\(/.test(js)) return 'Inline';
-  if (/return link\(/.test(js)) return 'Inline';
-  if (/return image\(/.test(js)) return 'Inline';
-  if (/return autoLink\(/.test(js)) return 'Inline';
-  if (/return autoEmail\(/.test(js)) return 'Inline';
-  if (/return plain\(/.test(js)) return 'Inline';
-  if (/return spoiler\(/.test(js)) return 'Inline';
-  if (/return color\(/.test(js)) return 'Inline';
-  if (/return inlineKatex\(/.test(js)) return 'Inline';
-  if (/return timestamp\(/.test(js)) return 'Inline';
-  if (/return phoneChecker\(/.test(js)) return 'Inline';
+	if (/return bold\(/.test(js)) return 'Inline';
+	if (/return italic\(/.test(js)) return 'Inline';
+	if (/return strike\(/.test(js)) return 'Inline';
+	if (/return inlineCode\(/.test(js)) return 'Inline';
+	if (/return emoji\(/.test(js)) return 'Inline';
+	if (/return emojiUnicode\(/.test(js)) return 'Inline';
+	if (/return emoticon\(/.test(js)) return 'Inline';
+	if (/return mentionUser\(/.test(js)) return 'Inline';
+	if (/return mentionChannel\(/.test(js)) return 'Inline';
+	if (/return link\(/.test(js)) return 'Inline';
+	if (/return image\(/.test(js)) return 'Inline';
+	if (/return autoLink\(/.test(js)) return 'Inline';
+	if (/return autoEmail\(/.test(js)) return 'Inline';
+	if (/return plain\(/.test(js)) return 'Inline';
+	if (/return spoiler\(/.test(js)) return 'Inline';
+	if (/return color\(/.test(js)) return 'Inline';
+	if (/return inlineKatex\(/.test(js)) return 'Inline';
+	if (/return timestamp\(/.test(js)) return 'Inline';
+	if (/return phoneChecker\(/.test(js)) return 'Inline';
 
-  if (/return reducePlainTexts\(/.test(js)) return 'Vec<Inline>';
-  if (/return true/.test(js) || /return false/.test(js)) return 'bool';
-  if (/return parseInt/.test(js)) return 'usize';
-  if (/return value\.length/.test(js)) return 'usize';
-  if (/return cells/.test(js)) return 'Vec<Vec<Inline>>';
+	if (/return reducePlainTexts\(/.test(js)) return 'Vec<Inline>';
+	if (/return true/.test(js) || /return false/.test(js)) return 'bool';
+	if (/return parseInt/.test(js)) return 'usize';
+	if (/return value\.length/.test(js)) return 'usize';
+	if (/return cells/.test(js)) return 'Vec<Vec<Inline>>';
 
-  // Fallback: rules that dispatch to other rules
-  const name = rule.name;
-  if (['Blocks', 'Emphasis', 'EmphasisWithWhitespace', 'InlineItemPattern',
-       'InlineItemSlowPath', 'InlineItemAlphaPath'].includes(name)) return 'Inline';
-  if (['Start'].includes(name)) return 'Vec<Node>';
-  if (['MaybeBold', 'MaybeItalic', 'MaybeStrikethrough', 'MaybeReferences'].includes(name)) return 'Inline';
+	// Fallback: rules that dispatch to other rules
+	const { name } = rule;
+	if (['Blocks', 'Emphasis', 'EmphasisWithWhitespace', 'InlineItemPattern', 'InlineItemSlowPath', 'InlineItemAlphaPath'].includes(name))
+		return 'Inline';
+	if (['Start'].includes(name)) return 'Vec<Node>';
+	if (['MaybeBold', 'MaybeItalic', 'MaybeStrikethrough', 'MaybeReferences'].includes(name)) return 'Inline';
 
-  return 'Inline';
+	return 'Inline';
 }
 
 // ─── Semantic predicate translation ──────────────────────────────────
 
 function translatePredicate(jsCode, selfVar) {
-  const code = jsCode.trim();
+	const code = jsCode.trim();
 
-  // Re-entrancy guards
-  if (/if \(skipBold\).*skipBold = true/.test(code)) {
-    return `if ${selfVar}.skip_bold { return None; }\n        ${selfVar}.skip_bold = true;`;
-  }
-  if (/if \(skipItalic\).*skipItalic = true/.test(code)) {
-    return `if ${selfVar}.skip_italic { return None; }\n        ${selfVar}.skip_italic = true;`;
-  }
-  if (/if \(skipStrikethrough\).*skipStrikethrough = true/.test(code)) {
-    return `if ${selfVar}.skip_strikethrough { return None; }\n        ${selfVar}.skip_strikethrough = true;`;
-  }
-  if (/if \(skipReferences\).*skipReferences = true/.test(code)) {
-    return `if ${selfVar}.skip_references { return None; }\n        ${selfVar}.skip_references = true;`;
-  }
-  // Reset guards
-  if (/skipBold = false.*return false/.test(code)) return `${selfVar}.skip_bold = false; return None;`;
-  if (/skipItalic = false.*return false/.test(code)) return `${selfVar}.skip_italic = false; return None;`;
-  if (/skipStrikethrough = false.*return false/.test(code)) return `${selfVar}.skip_strikethrough = false; return None;`;
-  if (/skipReferences = false.*return false/.test(code)) return `${selfVar}.skip_references = false; return None;`;
-  if (/skipBold = false.*return text/.test(code)) return `${selfVar}.skip_bold = false;`;
-  if (/skipItalic = false.*return text/.test(code)) return `${selfVar}.skip_italic = false;`;
-  if (/skipStrikethrough = false.*return text/.test(code)) return `${selfVar}.skip_strikethrough = false;`;
-  if (/skipReferences = false.*return text/.test(code)) return `${selfVar}.skip_references = false;`;
+	// Re-entrancy guards
+	if (/if \(skipBold\).*skipBold = true/.test(code)) {
+		return `if ${selfVar}.skip_bold { return None; }\n        ${selfVar}.skip_bold = true;`;
+	}
+	if (/if \(skipItalic\).*skipItalic = true/.test(code)) {
+		return `if ${selfVar}.skip_italic { return None; }\n        ${selfVar}.skip_italic = true;`;
+	}
+	if (/if \(skipStrikethrough\).*skipStrikethrough = true/.test(code)) {
+		return `if ${selfVar}.skip_strikethrough { return None; }\n        ${selfVar}.skip_strikethrough = true;`;
+	}
+	if (/if \(skipReferences\).*skipReferences = true/.test(code)) {
+		return `if ${selfVar}.skip_references { return None; }\n        ${selfVar}.skip_references = true;`;
+	}
+	// Reset guards
+	if (/skipBold = false.*return false/.test(code)) return `${selfVar}.skip_bold = false; return None;`;
+	if (/skipItalic = false.*return false/.test(code)) return `${selfVar}.skip_italic = false; return None;`;
+	if (/skipStrikethrough = false.*return false/.test(code)) return `${selfVar}.skip_strikethrough = false; return None;`;
+	if (/skipReferences = false.*return false/.test(code)) return `${selfVar}.skip_references = false; return None;`;
+	if (/skipBold = false.*return text/.test(code)) return `${selfVar}.skip_bold = false;`;
+	if (/skipItalic = false.*return text/.test(code)) return `${selfVar}.skip_italic = false;`;
+	if (/skipStrikethrough = false.*return text/.test(code)) return `${selfVar}.skip_strikethrough = false;`;
+	if (/skipReferences = false.*return text/.test(code)) return `${selfVar}.skip_references = false;`;
 
-  // Options checks
-  if (/return options\.katex\?\.parenthesisSyntax/.test(code)) {
-    return `if !${selfVar}.config.katex_parenthesis { return None; }`;
-  }
-  if (/return options\.katex\?\.dollarSyntax/.test(code)) {
-    return `if !${selfVar}.config.katex_dollar { return None; }`;
-  }
-  if (/return options\.emoticons/.test(code)) {
-    return `if !${selfVar}.config.emoticons { return None; }`;
-  }
-  if (/return options\.colors/.test(code)) {
-    return `if !${selfVar}.config.colors { return None; }`;
-  }
+	// Options checks
+	if (/return options\.katex\?\.parenthesisSyntax/.test(code)) {
+		return `if !${selfVar}.config.katex_parenthesis { return None; }`;
+	}
+	if (/return options\.katex\?\.dollarSyntax/.test(code)) {
+		return `if !${selfVar}.config.katex_dollar { return None; }`;
+	}
+	if (/return options\.emoticons/.test(code)) {
+		return `if !${selfVar}.config.emoticons { return None; }`;
+	}
+	if (/return options\.colors/.test(code)) {
+		return `if !${selfVar}.config.colors { return None; }`;
+	}
 
-  // LongCode fence check — fence/user are labels no longer bound in skeleton mode
-  if (/codeFence = fence.*return true/.test(code)) {
-    return `// codeFence guard: set fence on open`;
-  }
-  if (/return fence === codeFence/.test(code)) {
-    return `// codeFence guard: match fence on close`;
-  }
+	// LongCode fence check — fence/user are labels no longer bound in skeleton mode
+	if (/codeFence = fence.*return true/.test(code)) {
+		return `// codeFence guard: set fence on open`;
+	}
+	if (/return fence === codeFence/.test(code)) {
+		return `// codeFence guard: match fence on close`;
+	}
 
-  // User mention guard
-  if (/return !user\.endsWith\('__'\)/.test(code)) {
-    return `// user guard: reject double-underscore suffixed mentions`;
-  }
+	// User mention guard
+	if (/return !user\.endsWith\('__'\)/.test(code)) {
+		return `// user guard: reject double-underscore suffixed mentions`;
+	}
 
-  return null;
+	return null;
 }
 
 // ─── Char class → Rust predicate ─────────────────────────────────────
 
 function isSurrogate(c) {
-  const cp = c.charCodeAt(0);
-  return cp >= 0xD800 && cp <= 0xDFFF;
+	const cp = c.charCodeAt(0);
+	return cp >= 0xd800 && cp <= 0xdfff;
 }
 
 function charClassToRust(node, varName = 'c') {
-  const checks = node.parts.filter(p => {
-    // Skip UTF-16 surrogate pairs — they can't exist as Rust chars
-    if (Array.isArray(p)) return !isSurrogate(p[0]) && !isSurrogate(p[1]);
-    return !isSurrogate(p);
-  }).map(p => {
-    if (Array.isArray(p)) {
-      return `(${varName} >= '${escRustChar(p[0])}' && ${varName} <= '${escRustChar(p[1])}')`;
-    }
-    return `${varName} == '${escRustChar(p)}'`;
-  });
-  if (checks.length === 0) return 'true'; // all parts were surrogates — always match (handled by manual unicode method)
-  const inner = checks.join(' || ');
-  return node.inverted ? `!(${inner})` : `(${inner})`;
+	const checks = node.parts
+		.filter((p) => {
+			// Skip UTF-16 surrogate pairs — they can't exist as Rust chars
+			if (Array.isArray(p)) return !isSurrogate(p[0]) && !isSurrogate(p[1]);
+			return !isSurrogate(p);
+		})
+		.map((p) => {
+			if (Array.isArray(p)) {
+				return `(${varName} >= '${escRustChar(p[0])}' && ${varName} <= '${escRustChar(p[1])}')`;
+			}
+			return `${varName} == '${escRustChar(p)}'`;
+		});
+	if (checks.length === 0) return 'true'; // all parts were surrogates — always match (handled by manual unicode method)
+	const inner = checks.join(' || ');
+	return node.inverted ? `!(${inner})` : `(${inner})`;
 }
 
 // ─── Action classification (for event emission) ────────────────────
 
 function classifyAction(result) {
-  if (!result || result === '()' || result === 'todo!()') return { type: 'passthrough' };
+	if (!result || result === '()' || result === 'todo!()') return { type: 'passthrough' };
 
-  // Container nodes — have children (Vec<Inline>, Vec<Node>, etc.)
-  const containers = [
-    ['Node::Paragraph', 'Paragraph'],
-    ['Node::Heading', 'Heading'],
-    ['Node::Code', 'Code'],
-    ['Node::BigEmoji', 'BigEmoji'],
-    ['Node::OrderedList', 'OrderedList'],
-    ['Node::UnorderedList', 'UnorderedList'],
-    ['Node::Tasks', 'Tasks'],
-    ['Node::Quote', 'Quote'],
-    ['Node::SpoilerBlock', 'SpoilerBlock'],
-    ['Inline::Bold', 'Bold'],
-    ['Inline::Italic', 'Italic'],
-    ['Inline::Strike', 'Strike'],
-    ['Inline::Spoiler', 'Spoiler'],
-    ['Inline::Link', 'Link'],
-    ['Inline::Image', 'Image'],
-  ];
-  for (const [prefix, sk] of containers) {
-    if (result.startsWith(prefix)) return { type: 'container', sk };
-  }
+	// Container nodes — have children (Vec<Inline>, Vec<Node>, etc.)
+	const containers = [
+		['Node::Paragraph', 'Paragraph'],
+		['Node::Heading', 'Heading'],
+		['Node::Code', 'Code'],
+		['Node::BigEmoji', 'BigEmoji'],
+		['Node::OrderedList', 'OrderedList'],
+		['Node::UnorderedList', 'UnorderedList'],
+		['Node::Tasks', 'Tasks'],
+		['Node::Quote', 'Quote'],
+		['Node::SpoilerBlock', 'SpoilerBlock'],
+		['Inline::Bold', 'Bold'],
+		['Inline::Italic', 'Italic'],
+		['Inline::Strike', 'Strike'],
+		['Inline::Spoiler', 'Spoiler'],
+		['Inline::Link', 'Link'],
+		['Inline::Image', 'Image'],
+	];
+	for (const [prefix, sk] of containers) {
+		if (result.startsWith(prefix)) return { type: 'container', sk };
+	}
 
-  // Simple leaves — no span needed
-  if (result.startsWith('Node::LineBreak')) return { type: 'leaf_event', event: 'LeafLineBreak' };
-  if (result.startsWith('Node::HorizontalRule')) return { type: 'leaf_event', event: 'LeafHorizontalRule' };
+	// Simple leaves — no span needed
+	if (result.startsWith('Node::LineBreak')) return { type: 'leaf_event', event: 'LeafLineBreak' };
+	if (result.startsWith('Node::HorizontalRule')) return { type: 'leaf_event', event: 'LeafHorizontalRule' };
 
-  // Span-based leaves — capture start..end
-  const leaves = [
-    ['Inline::InlineCode', 'InlineCode'],
-    ['Inline::MentionUser', 'MentionUser'],
-    ['Inline::MentionChannel', 'MentionChannel'],
-    ['Inline::InlineKatex', 'InlineKatex'],
-    ['Node::Katex', 'Katex'],
-  ];
-  for (const [prefix, sk] of leaves) {
-    if (result.startsWith(prefix)) return { type: 'leaf_span', sk };
-  }
+	// Span-based leaves — capture start..end
+	const leaves = [
+		['Inline::InlineCode', 'InlineCode'],
+		['Inline::MentionUser', 'MentionUser'],
+		['Inline::MentionChannel', 'MentionChannel'],
+		['Inline::InlineKatex', 'InlineKatex'],
+		['Node::Katex', 'Katex'],
+	];
+	for (const [prefix, sk] of leaves) {
+		if (result.startsWith(prefix)) return { type: 'leaf_span', sk };
+	}
 
-  // Emoji leaves — special events
-  if (result.startsWith('Inline::EmojiShortCode')) return { type: 'leaf_emoji' };
-  if (result.startsWith('Inline::EmojiUnicode')) return { type: 'leaf_emoji_unicode' };
+	// Emoji leaves — special events
+	if (result.startsWith('Inline::EmojiShortCode')) return { type: 'leaf_emoji' };
+	if (result.startsWith('Inline::EmojiUnicode')) return { type: 'leaf_emoji_unicode' };
 
-  // Plain text — emit_text with captured span
-  if (result.startsWith('Self::plain(')) return { type: 'leaf_text' };
+	// Plain text — emit_text with captured span
+	if (result.startsWith('Self::plain(')) return { type: 'leaf_text' };
 
-  // Everything else — passthrough (reducePlainTexts, true, false, len, items, etc.)
-  return { type: 'passthrough' };
+	// Everything else — passthrough (reducePlainTexts, true, false, len, items, etc.)
+	return { type: 'passthrough' };
 }
 
 // ─── Code generation ─────────────────────────────────────────────────
 
 class RustGen {
-  constructor() {
-    this.varCounter = 0;
-  }
+	constructor() {
+		this.varCounter = 0;
+	}
 
-  freshVar(prefix = 'v') {
-    return `${prefix}${this.varCounter++}`;
-  }
+	freshVar(prefix = 'v') {
+		return `${prefix}${this.varCounter++}`;
+	}
 
-  // selfVar: 'self' at method top level, 'p' inside try_parse closures
-  gen(node, indent, selfVar = 'self') {
-    if (!node) return { code: '', result: 'None' };
+	// selfVar: 'self' at method top level, 'p' inside try_parse closures
+	gen(node, indent, selfVar = 'self') {
+		if (!node) return { code: '', result: 'None' };
 
-    switch (node.type) {
-      case 'choice': return this.genChoice(node, indent, selfVar);
-      case 'sequence': return this.genSequence(node, indent, selfVar);
-      case 'action': return this.genAction(node, indent, selfVar);
-      case 'labeled': return this.genLabeled(node, indent, selfVar);
-      case 'text': return this.genText(node, indent, selfVar);
-      case 'literal': return this.genLiteral(node, indent, selfVar);
-      case 'class': return this.genClass(node, indent, selfVar);
-      case 'any': return this.genAny(indent, selfVar);
-      case 'rule_ref': return this.genRuleRef(node, indent, selfVar);
-      case 'optional': return this.genOptional(node, indent, selfVar);
-      case 'zero_or_more': return this.genZeroOrMore(node, indent, selfVar);
-      case 'one_or_more': return this.genOneOrMore(node, indent, selfVar);
-      case 'simple_and': return this.genLookahead(node, indent, selfVar);
-      case 'simple_not': return this.genNegLookahead(node, indent, selfVar);
-      case 'semantic_and': return this.genSemanticAnd(node, indent, selfVar);
-      case 'semantic_not': return this.genSemanticNot(node, indent, selfVar);
-      case 'group': return this.gen(node.expression, indent, selfVar);
-      case 'repeated': return this.genRepeated(node, indent, selfVar);
-      default: return { code: `${indent}// TODO: unhandled ${node.type}\n`, result: '()' };
-    }
-  }
+		switch (node.type) {
+			case 'choice':
+				return this.genChoice(node, indent, selfVar);
+			case 'sequence':
+				return this.genSequence(node, indent, selfVar);
+			case 'action':
+				return this.genAction(node, indent, selfVar);
+			case 'labeled':
+				return this.genLabeled(node, indent, selfVar);
+			case 'text':
+				return this.genText(node, indent, selfVar);
+			case 'literal':
+				return this.genLiteral(node, indent, selfVar);
+			case 'class':
+				return this.genClass(node, indent, selfVar);
+			case 'any':
+				return this.genAny(indent, selfVar);
+			case 'rule_ref':
+				return this.genRuleRef(node, indent, selfVar);
+			case 'optional':
+				return this.genOptional(node, indent, selfVar);
+			case 'zero_or_more':
+				return this.genZeroOrMore(node, indent, selfVar);
+			case 'one_or_more':
+				return this.genOneOrMore(node, indent, selfVar);
+			case 'simple_and':
+				return this.genLookahead(node, indent, selfVar);
+			case 'simple_not':
+				return this.genNegLookahead(node, indent, selfVar);
+			case 'semantic_and':
+				return this.genSemanticAnd(node, indent, selfVar);
+			case 'semantic_not':
+				return this.genSemanticNot(node, indent, selfVar);
+			case 'group':
+				return this.gen(node.expression, indent, selfVar);
+			case 'repeated':
+				return this.genRepeated(node, indent, selfVar);
+			default:
+				return { code: `${indent}// TODO: unhandled ${node.type}\n`, result: '()' };
+		}
+	}
 
-  genChoice(node, indent, selfVar) {
-    if (node.alternatives.length === 1) {
-      return this.gen(node.alternatives[0], indent, selfVar);
-    }
-    const lines = [];
-    for (let i = 0; i < node.alternatives.length; i++) {
-      const kw = i === 0 ? 'if' : '} else if';
-      lines.push(`${indent}${kw} ${selfVar}.try_parse(|p| {`);
-      const inner = this.gen(node.alternatives[i], indent + '    ', 'p');
-      lines.push(inner.code);
-      lines.push(`${indent}    Some(())`);
-      lines.push(`${indent}}).is_some() {`);
-    }
-    lines.push(`${indent}} else {`);
-    lines.push(`${indent}    return None;`);
-    lines.push(`${indent}}`);
-    return { code: lines.join('\n') + '\n', result: '()' };
-  }
+	genChoice(node, indent, selfVar) {
+		if (node.alternatives.length === 1) {
+			return this.gen(node.alternatives[0], indent, selfVar);
+		}
+		const lines = [];
+		for (let i = 0; i < node.alternatives.length; i++) {
+			const kw = i === 0 ? 'if' : '} else if';
+			lines.push(`${indent}${kw} ${selfVar}.try_parse(|p| {`);
+			const inner = this.gen(node.alternatives[i], `${indent}    `, 'p');
+			lines.push(inner.code);
+			lines.push(`${indent}    Some(())`);
+			lines.push(`${indent}}).is_some() {`);
+		}
+		lines.push(`${indent}} else {`);
+		lines.push(`${indent}    return None;`);
+		lines.push(`${indent}}`);
+		return { code: `${lines.join('\n')}\n`, result: '()' };
+	}
 
-  genSequence(node, indent, selfVar) {
-    const lines = [];
-    let lastResult = '()';
-    for (const elem of node.elements) {
-      const r = this.gen(elem, indent, selfVar);
-      lines.push(r.code);
-      lastResult = r.result;
-    }
-    return { code: lines.join(''), result: lastResult };
-  }
+	genSequence(node, indent, selfVar) {
+		const lines = [];
+		let lastResult = '()';
+		for (const elem of node.elements) {
+			const r = this.gen(elem, indent, selfVar);
+			lines.push(r.code);
+			lastResult = r.result;
+		}
+		return { code: lines.join(''), result: lastResult };
+	}
 
-  genAction(node, indent, selfVar) {
-    const jsCode = node.code.trim();
-    const mapped = this.mapAction(jsCode, indent, selfVar);
-    const cls = classifyAction(mapped.result);
+	genAction(node, indent, selfVar) {
+		const jsCode = node.code.trim();
+		const mapped = this.mapAction(jsCode, indent, selfVar);
+		const cls = classifyAction(mapped.result);
 
-    if (cls.type === 'container') {
-      const inner = this.gen(node.expression, indent + '    ', 'p');
-      return {
-        code: `${indent}${selfVar}.try_parse(|p| {\n` +
-              `${indent}    p.start_node(SK::${cls.sk});\n` +
-              inner.code +
-              `${indent}    p.finish_node(SK::${cls.sk});\n` +
-              `${indent}    Some(())\n` +
-              `${indent}})?;\n`,
-        result: '()',
-      };
-    }
+		if (cls.type === 'container') {
+			const inner = this.gen(node.expression, `${indent}    `, 'p');
+			return {
+				code: `${indent}${selfVar}.try_parse(|p| {\n${indent}    p.start_node(SK::${cls.sk});\n${inner.code}${indent}    p.finish_node(SK::${cls.sk});\n${indent}    Some(())\n${indent}})?;\n`,
+				result: '()',
+			};
+		}
 
-    const inner = this.gen(node.expression, indent, selfVar);
-    switch (cls.type) {
-      case 'leaf_text': {
-        const ev = this.freshVar('ev');
-        return {
-          code: `${indent}let ${ev} = ${selfVar}.pos;\n` +
-                inner.code +
-                `${indent}${selfVar}.emit_text(${ev}, ${selfVar}.pos);\n`,
-          result: '()',
-        };
-      }
-      case 'leaf_span': {
-        const ev = this.freshVar('ev');
-        return {
-          code: `${indent}let ${ev} = ${selfVar}.pos;\n` +
-                inner.code +
-                `${indent}${selfVar}.emit_leaf(SK::${cls.sk}, ${ev}, ${selfVar}.pos);\n`,
-          result: '()',
-        };
-      }
-      case 'leaf_event':
-        return {
-          code: inner.code +
-                `${indent}${selfVar}.events.push(GreenEvent::${cls.event});\n`,
-          result: '()',
-        };
-      default:
-        return {
-          code: inner.code + (mapped.code ? `${indent}${mapped.code}\n` : ''),
-          result: '()',
-        };
-    }
-  }
+		const inner = this.gen(node.expression, indent, selfVar);
+		switch (cls.type) {
+			case 'leaf_text': {
+				const ev = this.freshVar('ev');
+				return {
+					code: `${indent}let ${ev} = ${selfVar}.pos;\n${inner.code}${indent}${selfVar}.emit_text(${ev}, ${selfVar}.pos);\n`,
+					result: '()',
+				};
+			}
+			case 'leaf_span': {
+				const ev = this.freshVar('ev');
+				return {
+					code: `${indent}let ${ev} = ${selfVar}.pos;\n${inner.code}${indent}${selfVar}.emit_leaf(SK::${cls.sk}, ${ev}, ${selfVar}.pos);\n`,
+					result: '()',
+				};
+			}
+			case 'leaf_event':
+				return {
+					code: `${inner.code}${indent}${selfVar}.events.push(GreenEvent::${cls.event});\n`,
+					result: '()',
+				};
+			default:
+				return {
+					code: inner.code + (mapped.code ? `${indent}${mapped.code}\n` : ''),
+					result: '()',
+				};
+		}
+	}
 
-  genLabeled(node, indent, selfVar) {
-    const inner = this.gen(node.expression, indent, selfVar);
-    const label = node.label ? snakeCase(node.label) : null;
-    if (label && inner.result !== '()') {
-      return {
-        code: inner.code + `${indent}let ${label} = ${inner.result};\n`,
-        result: label,
-      };
-    }
-    return { code: inner.code, result: inner.result };
-  }
+	genLabeled(node, indent, selfVar) {
+		const inner = this.gen(node.expression, indent, selfVar);
+		const label = node.label ? snakeCase(node.label) : null;
+		if (label && inner.result !== '()') {
+			return {
+				code: `${inner.code}${indent}let ${label} = ${inner.result};\n`,
+				result: label,
+			};
+		}
+		return { code: inner.code, result: inner.result };
+	}
 
-  genText(node, indent, selfVar) {
-    const inner = this.gen(node.expression, indent, selfVar);
-    const v = this.freshVar('text');
-    return {
-      code: `${indent}let ${v}_start = ${selfVar}.pos;\n` +
-            inner.code +
-            `${indent}let ${v} = &${selfVar}.input[${v}_start..${selfVar}.pos];\n`,
-      result: v,
-    };
-  }
+	genText(node, indent, selfVar) {
+		const inner = this.gen(node.expression, indent, selfVar);
+		const v = this.freshVar('text');
+		return {
+			code: `${indent}let ${v}_start = ${selfVar}.pos;\n${inner.code}${indent}let ${v} = &${selfVar}.input[${v}_start..${selfVar}.pos];\n`,
+			result: v,
+		};
+	}
 
-  genLiteral(node, indent, selfVar) {
-    if (node.value === '') return { code: '', result: '()' };
-    const escaped = escRustStr(node.value);
-    return {
-      code: `${indent}${selfVar}.expect_str("${escaped}")?;\n`,
-      result: '()',
-    };
-  }
+	genLiteral(node, indent, selfVar) {
+		if (node.value === '') return { code: '', result: '()' };
+		const escaped = escRustStr(node.value);
+		return {
+			code: `${indent}${selfVar}.expect_str("${escaped}")?;\n`,
+			result: '()',
+		};
+	}
 
-  genClass(node, indent, selfVar) {
-    const v = this.freshVar('c');
-    const pred = charClassToRust(node, v);
-    return {
-      code: `${indent}let ${v} = ${selfVar}.peek_char()?;\n` +
-            `${indent}if ${pred} { ${selfVar}.advance(${v}.len_utf8()); } else { return None; }\n`,
-      result: '()',
-    };
-  }
+	genClass(node, indent, selfVar) {
+		const v = this.freshVar('c');
+		const pred = charClassToRust(node, v);
+		return {
+			code:
+				`${indent}let ${v} = ${selfVar}.peek_char()?;\n` +
+				`${indent}if ${pred} { ${selfVar}.advance(${v}.len_utf8()); } else { return None; }\n`,
+			result: '()',
+		};
+	}
 
-  genAny(indent, selfVar) {
-    return {
-      code: `${indent}${selfVar}.any_char()?;\n`,
-      result: '()',
-    };
-  }
+	genAny(indent, selfVar) {
+		return {
+			code: `${indent}${selfVar}.any_char()?;\n`,
+			result: '()',
+		};
+	}
 
-  genRuleRef(node, indent, selfVar) {
-    const fnName = `parse_${snakeCase(node.name)}`;
-    return {
-      code: `${indent}${selfVar}.${fnName}()?;\n`,
-      result: '()',
-    };
-  }
+	genRuleRef(node, indent, selfVar) {
+		const fnName = `parse_${snakeCase(node.name)}`;
+		return {
+			code: `${indent}${selfVar}.${fnName}()?;\n`,
+			result: '()',
+		};
+	}
 
-  genOptional(node, indent, selfVar) {
-    const inner = this.gen(node.expression, indent + '    ', 'p');
-    return {
-      code: `${indent}${selfVar}.try_parse(|p| {\n` +
-            inner.code +
-            `${indent}    Some(())\n` +
-            `${indent}});\n`,
-      result: '()',
-    };
-  }
+	genOptional(node, indent, selfVar) {
+		const inner = this.gen(node.expression, `${indent}    `, 'p');
+		return {
+			code: `${indent}${selfVar}.try_parse(|p| {\n${inner.code}${indent}    Some(())\n${indent}});\n`,
+			result: '()',
+		};
+	}
 
-  genZeroOrMore(node, indent, selfVar) {
-    const inner = this.gen(node.expression, indent + '    ', 'p');
-    return {
-      code: `${indent}while ${selfVar}.try_parse(|p| {\n` +
-            inner.code +
-            `${indent}    Some(())\n` +
-            `${indent}}).is_some() {}\n`,
-      result: '()',
-    };
-  }
+	genZeroOrMore(node, indent, selfVar) {
+		const inner = this.gen(node.expression, `${indent}    `, 'p');
+		return {
+			code: `${indent}while ${selfVar}.try_parse(|p| {\n${inner.code}${indent}    Some(())\n${indent}}).is_some() {}\n`,
+			result: '()',
+		};
+	}
 
-  genOneOrMore(node, indent, selfVar) {
-    const inner = this.gen(node.expression, indent + '    ', 'p');
-    const first = this.gen(node.expression, indent, selfVar);
-    return {
-      code: first.code +
-            `${indent}while ${selfVar}.try_parse(|p| {\n` +
-            inner.code +
-            `${indent}    Some(())\n` +
-            `${indent}}).is_some() {}\n`,
-      result: '()',
-    };
-  }
+	genOneOrMore(node, indent, selfVar) {
+		const inner = this.gen(node.expression, `${indent}    `, 'p');
+		const first = this.gen(node.expression, indent, selfVar);
+		return {
+			code: `${first.code}${indent}while ${selfVar}.try_parse(|p| {\n${inner.code}${indent}    Some(())\n${indent}}).is_some() {}\n`,
+			result: '()',
+		};
+	}
 
-  genLookahead(node, indent, selfVar) {
-    const inner = this.gen(node.expression, indent + '    ', 'p');
-    return {
-      code: `${indent}${selfVar}.lookahead(|p| {\n` +
-            inner.code +
-            `${indent}    Some(${inner.result})\n` +
-            `${indent}})?;\n`,
-      result: '()',
-    };
-  }
+	genLookahead(node, indent, selfVar) {
+		const inner = this.gen(node.expression, `${indent}    `, 'p');
+		return {
+			code: `${indent}${selfVar}.lookahead(|p| {\n${inner.code}${indent}    Some(${inner.result})\n${indent}})?;\n`,
+			result: '()',
+		};
+	}
 
-  genNegLookahead(node, indent, selfVar) {
-    const inner = this.gen(node.expression, indent + '    ', 'p');
-    return {
-      code: `${indent}${selfVar}.negative_lookahead(|p| {\n` +
-            inner.code +
-            `${indent}    Some(${inner.result})\n` +
-            `${indent}})?;\n`,
-      result: '()',
-    };
-  }
+	genNegLookahead(node, indent, selfVar) {
+		const inner = this.gen(node.expression, `${indent}    `, 'p');
+		return {
+			code: `${indent}${selfVar}.negative_lookahead(|p| {\n${inner.code}${indent}    Some(${inner.result})\n${indent}})?;\n`,
+			result: '()',
+		};
+	}
 
-  genSemanticAnd(node, indent, selfVar) {
-    const translated = translatePredicate(node.code, selfVar);
-    if (translated) {
-      return {
-        code: `${indent}${translated}\n`,
-        result: '()',
-      };
-    }
-    const shortCode = node.code.trim().replace(/\n/g, ' ').substring(0, 100);
-    return {
-      code: `${indent}// TODO: &{ ${shortCode} }\n`,
-      result: '()',
-    };
-  }
+	genSemanticAnd(node, indent, selfVar) {
+		const translated = translatePredicate(node.code, selfVar);
+		if (translated) {
+			return {
+				code: `${indent}${translated}\n`,
+				result: '()',
+			};
+		}
+		const shortCode = node.code.trim().replace(/\n/g, ' ').substring(0, 100);
+		return {
+			code: `${indent}// TODO: &{ ${shortCode} }\n`,
+			result: '()',
+		};
+	}
 
-  genSemanticNot(node, indent, selfVar) {
-    const shortCode = node.code.trim().replace(/\n/g, ' ').substring(0, 100);
-    return {
-      code: `${indent}// TODO: !{ ${shortCode} }\n`,
-      result: '()',
-    };
-  }
+	genSemanticNot(node, indent) {
+		const shortCode = node.code.trim().replace(/\n/g, ' ').substring(0, 100);
+		return {
+			code: `${indent}// TODO: !{ ${shortCode} }\n`,
+			result: '()',
+		};
+	}
 
-  genRepeated(node, indent, selfVar) {
-    const min = node.min?.value ?? 0;
-    const max = node.max?.value ?? null;
-    const inner = this.gen(node.expression, indent + '    ', 'p');
+	genRepeated(node, indent, selfVar) {
+		const min = node.min?.value ?? 0;
+		const max = node.max?.value ?? null;
+		const inner = this.gen(node.expression, `${indent}    `, 'p');
 
-    const lines = [`${indent}let mut _count = 0usize;\n`];
+		const lines = [`${indent}let mut _count = 0usize;\n`];
 
-    if (min > 0) {
-      lines.push(`${indent}for _ in 0..${min} {\n`);
-      const req = this.gen(node.expression, indent + '    ', selfVar);
-      lines.push(req.code);
-      lines.push(`${indent}    _count += 1;\n`);
-      lines.push(`${indent}}\n`);
-    }
+		if (min > 0) {
+			lines.push(`${indent}for _ in 0..${min} {\n`);
+			const req = this.gen(node.expression, `${indent}    `, selfVar);
+			lines.push(req.code);
+			lines.push(`${indent}    _count += 1;\n`);
+			lines.push(`${indent}}\n`);
+		}
 
-    const limit = max ? (max - min) : null;
-    if (limit !== null) {
-      lines.push(`${indent}for _ in 0..${limit} {\n`);
-    } else {
-      lines.push(`${indent}loop {\n`);
-    }
-    lines.push(`${indent}    if ${selfVar}.try_parse(|p| {\n`);
-    lines.push(inner.code);
-    lines.push(`${indent}        Some(())\n`);
-    lines.push(`${indent}    }).is_none() { break; }\n`);
-    lines.push(`${indent}    _count += 1;\n`);
-    lines.push(`${indent}}\n`);
+		const limit = max ? max - min : null;
+		if (limit !== null) {
+			lines.push(`${indent}for _ in 0..${limit} {\n`);
+		} else {
+			lines.push(`${indent}loop {\n`);
+		}
+		lines.push(`${indent}    if ${selfVar}.try_parse(|p| {\n`);
+		lines.push(inner.code);
+		lines.push(`${indent}        Some(())\n`);
+		lines.push(`${indent}    }).is_none() { break; }\n`);
+		lines.push(`${indent}    _count += 1;\n`);
+		lines.push(`${indent}}\n`);
 
-    if (min > 0) {
-      lines.push(`${indent}if _count < ${min} { return None; }\n`);
-    }
+		if (min > 0) {
+			lines.push(`${indent}if _count < ${min} { return None; }\n`);
+		}
 
-    return { code: lines.join(''), result: '()' };
-  }
+		return { code: lines.join(''), result: '()' };
+	}
 
-  mapAction(jsCode, indent, selfVar) {
-    // Exact matches for common patterns — updated for serde-compatible AST types
-    const mappings = [
-      // Block nodes
-      [/^return paragraph\(value\);?$/, (_, i) => ({ code: '', result: `Node::Paragraph { value }` })],
-      [/^return heading\(text, count\);?$/, (_, i) => ({ code: '', result: `Node::Heading { value: text, level: count as u8 }` })],
-      [/^return code\(lines, language\);?$/, (_, i) => ({ code: '', result: `Node::Code { value: lines, language }` })],
-      [/^return tasks\(items\);?$/, (_, i) => ({ code: '', result: `Node::Tasks { value: items }` })],
-      [/^return orderedList\(items\);?$/, (_, i) => ({ code: '', result: `Node::OrderedList { value: items }` })],
-      [/^return unorderedList\(items\);?$/, (_, i) => ({ code: '', result: `Node::UnorderedList { value: items }` })],
-      [/^return katex\(content\);?$/, (_, i) => ({ code: '', result: `Node::Katex { value: content.to_string() }` })],
-      [/^return lineBreak\(\);?$/, (_, i) => ({ code: '', result: `Node::LineBreak { value: () }` })],
-      [/^return horizontalRule\(loc\);?$/, (_, i) => ({ code: '', result: `Node::HorizontalRule { value: (), fallback: Some(loc) }` })],
-      [/^return spoilerBlock\(value\);?$/, (_, i) => ({ code: '', result: `Node::SpoilerBlock { value }` })],
-      [/^return quote\(value\);?$/, (_, i) => ({ code: '', result: `Node::Quote { value }` })],
+	mapAction(jsCode, indent, selfVar) {
+		// Exact matches for common patterns — updated for serde-compatible AST types
+		const mappings = [
+			// Block nodes
+			[/^return paragraph\(value\);?$/, () => ({ code: '', result: `Node::Paragraph { value }` })],
+			[/^return heading\(text, count\);?$/, () => ({ code: '', result: `Node::Heading { value: text, level: count as u8 }` })],
+			[/^return code\(lines, language\);?$/, () => ({ code: '', result: `Node::Code { value: lines, language }` })],
+			[/^return tasks\(items\);?$/, () => ({ code: '', result: `Node::Tasks { value: items }` })],
+			[/^return orderedList\(items\);?$/, () => ({ code: '', result: `Node::OrderedList { value: items }` })],
+			[/^return unorderedList\(items\);?$/, () => ({ code: '', result: `Node::UnorderedList { value: items }` })],
+			[/^return katex\(content\);?$/, () => ({ code: '', result: `Node::Katex { value: content.to_string() }` })],
+			[/^return lineBreak\(\);?$/, () => ({ code: '', result: `Node::LineBreak { value: () }` })],
+			[/^return horizontalRule\(loc\);?$/, () => ({ code: '', result: `Node::HorizontalRule { value: (), fallback: Some(loc) }` })],
+			[/^return spoilerBlock\(value\);?$/, () => ({ code: '', result: `Node::SpoilerBlock { value }` })],
+			[/^return quote\(value\);?$/, () => ({ code: '', result: `Node::Quote { value }` })],
 
-      // Inline nodes
-      [/^return bold\(reducePlainTexts\(text\)\);?$/, (_, i) => ({ code: '', result: `Inline::Bold { value: Self::reduce_plain_texts(text) }` })],
-      [/^return italic\(text\);?$/, (_, i) => ({ code: '', result: `Inline::Italic { value: text }` })],
-      [/^return italic\(reducePlainTexts\(text\)\);?$/, (_, i) => ({ code: '', result: `Inline::Italic { value: Self::reduce_plain_texts(text) }` })],
-      [/^return strike\(reducePlainTexts\(text\)\);?$/, (_, i) => ({ code: '', result: `Inline::Strike { value: Self::reduce_plain_texts(text) }` })],
-      [/^return inlineCode\(plain\(text\)\);?$/, (_, i) => ({ code: '', result: `Inline::InlineCode { value: Box::new(Self::plain(text)) }` })],
-      [/^return emoji\(shortCode\);?$/, (_, i) => ({ code: '', result: `Inline::EmojiShortCode { value: Box::new(Self::plain(short_code)), short_code: short_code.to_string() }` })],
-      [/^return emojiUnicode\(ch\);?$/, (_, i) => ({ code: '', result: `Inline::EmojiUnicode { value: (), unicode: ch.to_string() }` })],
-      [/^return mentionUser\(user\);?$/, (_, i) => ({ code: '', result: `Inline::MentionUser { value: Box::new(Self::plain(user)) }` })],
-      [/^return mentionChannel\(channel\);?$/, (_, i) => ({ code: '', result: `Inline::MentionChannel { value: Box::new(Self::plain(channel)) }` })],
-      [/^return link\(href, reducePlainTexts\(title\)\);?$/, (_, i) => ({
-        code: '', result: `Inline::Link { value: LinkValue { src: Box::new(Self::plain(href)), label: Self::reduce_plain_texts(title) } }`
-      })],
-      [/^return link\(href\);?$/, (_, i) => ({
-        code: '', result: `Inline::Link { value: LinkValue { src: Box::new(Self::plain(href)), label: vec![Self::plain(href)] } }`
-      })],
-      [/^return image\(href, title\);?$/, (_, i) => ({
-        code: '', result: `Inline::Image { value: ImageValue { src: Box::new(Self::plain(href)), label: Box::new(Self::plain(title)) } }`
-      })],
-      [/^return image\(href\);?$/, (_, i) => ({
-        code: '', result: `Inline::Image { value: ImageValue { src: Box::new(Self::plain(href)), label: Box::new(Self::plain("")) } }`
-      })],
-      [/^return autoLink\(u, options\.customDomains\);?$/, (_, i) => ({
-        code: '', result: `Inline::Link { value: LinkValue { src: Box::new(Self::plain(u)), label: vec![Self::plain(u)] } }`
-      })],
-      [/^return autoEmail\(e\);?$/, (_, i) => ({
-        code: '', result: `Inline::Link { value: LinkValue { src: Box::new(Self::plain(&format!("mailto:{}", e))), label: vec![Self::plain(e)] } }`
-      })],
-      [/^return plain\(text\);?$/, (_, i) => ({ code: '', result: `Self::plain(text)` })],
-      [/^return plain\(t\);?$/, (_, i) => ({ code: '', result: `Self::plain(t)` })],
-      [/^return plain\('(.+?)'\);?$/, (m, i) => ({ code: '', result: `Self::plain("${escRustStr(m[1])}")` })],
-      [/^return plain\(`(.+?)`\);?$/, (m, i) => ({ code: '', result: `Self::plain("${escRustStr(m[1])}")` })],
-      [/^return plain\((.+?)\);?$/, (m, i) => ({ code: '', result: `Self::plain(${snakeCase(m[1])})` })],
-      [/^return reducePlainTexts\((\w+)\);?$/, (m, i) => ({ code: '', result: `Self::reduce_plain_texts(${snakeCase(m[1])})` })],
-      [/^return spoiler\(text\);?$/, (_, i) => ({ code: '', result: `Inline::Spoiler { value: text }` })],
-      [/^return inlineKatex\(content\);?$/, (_, i) => ({ code: '', result: `Inline::InlineKatex { value: content.to_string() }` })],
-      [/^return color\(r, g, b, a\);?$/, (_, i) => ({ code: '', result: `Inline::Color { value: ColorValue { r, g, b, a } }` })],
+			// Inline nodes
+			[
+				/^return bold\(reducePlainTexts\(text\)\);?$/,
+				() => ({ code: '', result: `Inline::Bold { value: Self::reduce_plain_texts(text) }` }),
+			],
+			[/^return italic\(text\);?$/, () => ({ code: '', result: `Inline::Italic { value: text }` })],
+			[
+				/^return italic\(reducePlainTexts\(text\)\);?$/,
+				() => ({ code: '', result: `Inline::Italic { value: Self::reduce_plain_texts(text) }` }),
+			],
+			[
+				/^return strike\(reducePlainTexts\(text\)\);?$/,
+				() => ({ code: '', result: `Inline::Strike { value: Self::reduce_plain_texts(text) }` }),
+			],
+			[/^return inlineCode\(plain\(text\)\);?$/, () => ({ code: '', result: `Inline::InlineCode { value: Box::new(Self::plain(text)) }` })],
+			[
+				/^return emoji\(shortCode\);?$/,
+				() => ({
+					code: '',
+					result: `Inline::EmojiShortCode { value: Box::new(Self::plain(short_code)), short_code: short_code.to_string() }`,
+				}),
+			],
+			[/^return emojiUnicode\(ch\);?$/, () => ({ code: '', result: `Inline::EmojiUnicode { value: (), unicode: ch.to_string() }` })],
+			[/^return mentionUser\(user\);?$/, () => ({ code: '', result: `Inline::MentionUser { value: Box::new(Self::plain(user)) }` })],
+			[
+				/^return mentionChannel\(channel\);?$/,
+				() => ({ code: '', result: `Inline::MentionChannel { value: Box::new(Self::plain(channel)) }` }),
+			],
+			[
+				/^return link\(href, reducePlainTexts\(title\)\);?$/,
+				() => ({
+					code: '',
+					result: `Inline::Link { value: LinkValue { src: Box::new(Self::plain(href)), label: Self::reduce_plain_texts(title) } }`,
+				}),
+			],
+			[
+				/^return link\(href\);?$/,
+				() => ({
+					code: '',
+					result: `Inline::Link { value: LinkValue { src: Box::new(Self::plain(href)), label: vec![Self::plain(href)] } }`,
+				}),
+			],
+			[
+				/^return image\(href, title\);?$/,
+				() => ({
+					code: '',
+					result: `Inline::Image { value: ImageValue { src: Box::new(Self::plain(href)), label: Box::new(Self::plain(title)) } }`,
+				}),
+			],
+			[
+				/^return image\(href\);?$/,
+				() => ({
+					code: '',
+					result: `Inline::Image { value: ImageValue { src: Box::new(Self::plain(href)), label: Box::new(Self::plain("")) } }`,
+				}),
+			],
+			[
+				/^return autoLink\(u, options\.customDomains\);?$/,
+				() => ({
+					code: '',
+					result: `Inline::Link { value: LinkValue { src: Box::new(Self::plain(u)), label: vec![Self::plain(u)] } }`,
+				}),
+			],
+			[
+				/^return autoEmail\(e\);?$/,
+				() => ({
+					code: '',
+					result: `Inline::Link { value: LinkValue { src: Box::new(Self::plain(&format!("mailto:{}", e))), label: vec![Self::plain(e)] } }`,
+				}),
+			],
+			[/^return plain\(text\);?$/, () => ({ code: '', result: `Self::plain(text)` })],
+			[/^return plain\(t\);?$/, () => ({ code: '', result: `Self::plain(t)` })],
+			[/^return plain\('(.+?)'\);?$/, (m) => ({ code: '', result: `Self::plain("${escRustStr(m[1])}")` })],
+			[/^return plain\(`(.+?)`\);?$/, (m) => ({ code: '', result: `Self::plain("${escRustStr(m[1])}")` })],
+			[/^return plain\((.+?)\);?$/, (m) => ({ code: '', result: `Self::plain(${snakeCase(m[1])})` })],
+			[/^return reducePlainTexts\((\w+)\);?$/, (m) => ({ code: '', result: `Self::reduce_plain_texts(${snakeCase(m[1])})` })],
+			[/^return spoiler\(text\);?$/, () => ({ code: '', result: `Inline::Spoiler { value: text }` })],
+			[/^return inlineKatex\(content\);?$/, () => ({ code: '', result: `Inline::InlineKatex { value: content.to_string() }` })],
+			[/^return color\(r, g, b, a\);?$/, () => ({ code: '', result: `Inline::Color { value: ColorValue { r, g, b, a } }` })],
 
-      // Passthrough
-      [/^return value\.length;?$/, (_, i) => ({ code: '', result: `value.len()` })],
-      [/^return true;?$/, (_, i) => ({ code: '', result: `true` })],
-      [/^return false;?$/, (_, i) => ({ code: '', result: `false` })],
-      [/^return parseInt\(number, 10\);?$/, (_, i) => ({ code: '', result: `number.parse::<usize>().ok()?` })],
-      [/^return cells;?$/, (_, i) => ({ code: '', result: `cells` })],
-      [/^return items;?$/, (_, i) => ({ code: '', result: `items` })],
-      [/^return aligns;?$/, (_, i) => ({ code: '', result: `aligns` })],
-      [/^return text;?$/, (_, i) => ({ code: '', result: `text` })],
-      [/^return emo;?$/, (_, i) => ({ code: '', result: `emo` })],
-      [/^return value;?$/, (_, i) => ({ code: '', result: `value` })],
-    ];
+			// Passthrough
+			[/^return value\.length;?$/, () => ({ code: '', result: `value.len()` })],
+			[/^return true;?$/, () => ({ code: '', result: `true` })],
+			[/^return false;?$/, () => ({ code: '', result: `false` })],
+			[/^return parseInt\(number, 10\);?$/, () => ({ code: '', result: `number.parse::<usize>().ok()?` })],
+			[/^return cells;?$/, () => ({ code: '', result: `cells` })],
+			[/^return items;?$/, () => ({ code: '', result: `items` })],
+			[/^return aligns;?$/, () => ({ code: '', result: `aligns` })],
+			[/^return text;?$/, () => ({ code: '', result: `text` })],
+			[/^return emo;?$/, () => ({ code: '', result: `emo` })],
+			[/^return value;?$/, () => ({ code: '', result: `value` })],
+		];
 
-    for (const [pattern, handler] of mappings) {
-      const m = jsCode.match(pattern);
-      if (m) return handler(m, indent);
-    }
+		for (const [pattern, handler] of mappings) {
+			const m = jsCode.match(pattern);
+			if (m) return handler(m, indent);
+		}
 
-    // Guard resets in actions
-    const guardReset = translatePredicate(jsCode, selfVar);
-    if (guardReset) {
-      return { code: `${indent}${guardReset}\n`, result: '()' };
-    }
+		// Guard resets in actions
+		const guardReset = translatePredicate(jsCode, selfVar);
+		if (guardReset) {
+			return { code: `${indent}${guardReset}\n`, result: '()' };
+		}
 
-    // Fallback: comment
-    const short = jsCode.split('\n')[0].substring(0, 120);
-    return {
-      code: `${indent}// JS: ${short}${jsCode.includes('\n') ? ' ...' : ''}\n`,
-      result: 'todo!()',
-    };
-  }
+		// Fallback: comment
+		const short = jsCode.split('\n')[0].substring(0, 120);
+		return {
+			code: `${indent}// JS: ${short}${jsCode.includes('\n') ? ' ...' : ''}\n`,
+			result: 'todo!()',
+		};
+	}
 }
 
 // ─── Classify rules ──────────────────────────────────────────────────
 
 // Only skip rules that have manual implementations in the helper section above.
 const SKIP_RULES = new Set([
-  'Any',
-  'Digit', 'Digits', 'HexDigit', 'AlphaDigit', 'AlphaNumericChar',
-  'Space', 'EndOfLine',
-  'BlockedByJavascript',
-  'BoldPlainRun', 'AnyBold', 'ItalicPlainRun', 'AnyItalic',
-  'StrikePlainRun', 'StrikePlainRunFull', 'AnyStrike',
-  'EmojiShortCodeName', 'EmojiShortCode',
-  'DomainName', 'DomainNameLabel', 'DomainChar',
-  'URLScheme',
-  'Phone', 'PhoneNumber', 'PhonePrefix',
-  'LocalPart', 'LocalPartChar', 'LocalPartSpecialChars',
-  // Rules with custom manual implementations (avoid duplicates)
-  'Whitespace', 'Escaped', 'PlainRun',
-  'AutoLinkURL', 'URL',
-  'Email',
-  'Emoticon', 'EmoticonPattern',
-  // InlineItemPattern + InlineItemAlphaPath + Inline have optimized manual implementations
-  'InlineItemPattern', 'InlineItemAlphaPath', 'Inline',
-  // References has manual impl for Link event wrapping
-  'References',
-  // Mentions: strip @/# prefix from span
-  'UserMentionDirect', 'ChannelMention',
-  // AutolinkedURL: manual impl to capture URL as DataStr
-  'AutolinkedURL',
-  // Unicode emoji has manual implementation
-  'UnicodeEmoji', 'UnicodeEmojiEmoticon', 'UnicodeEmojiSupplementalSymbolsAndPictographs',
-  'UnicodeEmojiZwjComponent', 'UnicodeEmojiTagSequence', 'UnicodeEmojiKeycapSequence',
-  'UnicodeEmojiMiscellaneousSymbolsAndPictographs',
-  'UnicodeEmojiMiscellaneousSymbolsAndPictographsFitzpatrickModifiers',
-  'UnicodeEmojiTransportAndMapSymbols', 'UnicodeEmojiMiscellaneousTechnical',
-  'UnicodeEmojiMiscellaneousSymbols', 'UnicodeEmojiDingbats', 'UnicodeEmojiArrows',
-  'UnicodeEmojiGeometricSquares', 'UnicodeEmojiEnclosedBadges',
-  'UnicodeEmojiTextPresentation', 'UnicodeEmojiFlags',
+	'Any',
+	'Digit',
+	'Digits',
+	'HexDigit',
+	'AlphaDigit',
+	'AlphaNumericChar',
+	'Space',
+	'EndOfLine',
+	'BlockedByJavascript',
+	'BoldPlainRun',
+	'AnyBold',
+	'ItalicPlainRun',
+	'AnyItalic',
+	'StrikePlainRun',
+	'StrikePlainRunFull',
+	'AnyStrike',
+	'EmojiShortCodeName',
+	'EmojiShortCode',
+	'DomainName',
+	'DomainNameLabel',
+	'DomainChar',
+	'URLScheme',
+	'Phone',
+	'PhoneNumber',
+	'PhonePrefix',
+	'LocalPart',
+	'LocalPartChar',
+	'LocalPartSpecialChars',
+	// Rules with custom manual implementations (avoid duplicates)
+	'Whitespace',
+	'Escaped',
+	'PlainRun',
+	'AutoLinkURL',
+	'URL',
+	'Email',
+	'Emoticon',
+	'EmoticonPattern',
+	// InlineItemPattern + InlineItemAlphaPath + Inline have optimized manual implementations
+	'InlineItemPattern',
+	'InlineItemAlphaPath',
+	'Inline',
+	// References has manual impl for Link event wrapping
+	'References',
+	// Mentions: strip @/# prefix from span
+	'UserMentionDirect',
+	'ChannelMention',
+	// AutolinkedURL: manual impl to capture URL as DataStr
+	'AutolinkedURL',
+	// Unicode emoji has manual implementation
+	'UnicodeEmoji',
+	'UnicodeEmojiEmoticon',
+	'UnicodeEmojiSupplementalSymbolsAndPictographs',
+	'UnicodeEmojiZwjComponent',
+	'UnicodeEmojiTagSequence',
+	'UnicodeEmojiKeycapSequence',
+	'UnicodeEmojiMiscellaneousSymbolsAndPictographs',
+	'UnicodeEmojiMiscellaneousSymbolsAndPictographsFitzpatrickModifiers',
+	'UnicodeEmojiTransportAndMapSymbols',
+	'UnicodeEmojiMiscellaneousTechnical',
+	'UnicodeEmojiMiscellaneousSymbols',
+	'UnicodeEmojiDingbats',
+	'UnicodeEmojiArrows',
+	'UnicodeEmojiGeometricSquares',
+	'UnicodeEmojiEnclosedBadges',
+	'UnicodeEmojiTextPresentation',
+	'UnicodeEmojiFlags',
 ]);
 
 // ─── Build output ────────────────────────────────────────────────────
@@ -1552,25 +1622,25 @@ out.push(`
 out.push('\n    // ── Generated rule methods ─────────────────────────────────────\n');
 
 for (const rule of ast.rules) {
-  const name = rule.name;
-  const fnName = `parse_${snakeCase(name)}`;
+	const { name } = rule;
+	const fnName = `parse_${snakeCase(name)}`;
 
-  if (SKIP_RULES.has(name)) {
-    // Already implemented as helpers above, or trivial
-    continue;
-  }
+	if (SKIP_RULES.has(name)) {
+		// Already implemented as helpers above, or trivial
+		continue;
+	}
 
-  const retType = inferReturnType(rule);
+	const retType = inferReturnType(rule);
 
-  out.push(`    /// PEG rule: ${name} -> ${retType}`);
-  out.push(`    fn ${fnName}(&mut self) -> Option<()> {`);
+	out.push(`    /// PEG rule: ${name} -> ${retType}`);
+	out.push(`    fn ${fnName}(&mut self) -> Option<()> {`);
 
-  const gen = new RustGen();
-  const body = gen.gen(rule.expression, '        ', 'self');
-  out.push(body.code);
+	const gen = new RustGen();
+	const body = gen.gen(rule.expression, '        ', 'self');
+	out.push(body.code);
 
-  out.push(`        Some(())`);
-  out.push('    }\n');
+	out.push(`        Some(())`);
+	out.push('    }\n');
 }
 
 // ── Public API ───────────────────────────────────────────────────────
