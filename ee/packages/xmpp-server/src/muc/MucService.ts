@@ -163,7 +163,8 @@ export class MucService {
 
 	/** Detects and emits a MUC invitation addressed to a local user. */
 	handlePossibleInvite(stanza: Element, localRecipientJid: string): boolean {
-		if (stanza.name !== 'message') {
+		// A bounced invitation is an error about one the room sent, never a new one
+		if (stanza.name !== 'message' || stanza.attrs.type === 'error') {
 			return false;
 		}
 		const invite = parseMucInvite(stanza, localRecipientJid);

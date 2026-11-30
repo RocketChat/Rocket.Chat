@@ -134,6 +134,21 @@ describe('MucService.handlePossibleInvite', () => {
 	});
 });
 
+describe('MucService.handlePossibleInvite with a bounce (hosted-muc R19)', () => {
+	it.each([
+		['mediated', `<x xmlns='http://jabber.org/protocol/muc#user'><invite from='diego@rc.tld'/></x>`],
+		['direct', `<x xmlns='jabber:x:conference' jid='team@conference.rc.tld'/>`],
+	])('leaves a bounced %s invitation to the room handler, emitting nothing', (_, payload) => {
+		const { muc, invites } = setup();
+		const bounced = p(
+			`<message from='alice@remote.tld/pc' to='team@conference.rc.tld' type='error'>${payload}<error type='wait'><recipient-unavailable xmlns='urn:ietf:params:xml:ns:xmpp-stanzas'/></error></message>`,
+		);
+
+		expect(muc.handlePossibleInvite(bounced, 'team@conference.rc.tld')).toBe(false);
+		expect(invites).toEqual([]);
+	});
+});
+
 describe('MucService.listPublicRooms (service-discovery R4)', () => {
 	it('lists public rooms and leaves private ones out', () => {
 		const { muc } = setup();
