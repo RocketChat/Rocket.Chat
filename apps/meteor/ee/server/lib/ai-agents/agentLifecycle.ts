@@ -490,7 +490,8 @@ async function reconcilePass(agentId: string, owner: string, attempt: { targetKe
 	const targetKey = reconcileStateKey(agent, seat);
 	attempt.targetKey = targetKey;
 
-	const check = async (): Promise<void> => {
+	/** Throws when the lease is lost or a record moved. Given a room to join, also says whether it is still eligible. */
+	const check = async (joinRoomId?: string): Promise<boolean> => {
 		const held = await AiAgents.renewReconcileLease(agentId, owner, RECONCILE_LEASE_MS);
 		if (!held) {
 			throw new ReconcileInterrupted('lease-lost');
@@ -499,6 +500,7 @@ async function reconcilePass(agentId: string, owner: string, attempt: { targetKe
 		if (reconcileStateKey(held, freshSeat) !== targetKey) {
 			throw new ReconcileInterrupted('moved');
 		}
+		return joinRoomId === undefined || isOrdinaryPublicChannel(await Rooms.findOneById(joinRoomId));
 	};
 
 	if (!seat) {
@@ -551,7 +553,11 @@ async function reconcilePass(agentId: string, owner: string, attempt: { targetKe
 			if (await Subscriptions.findOneByRoomIdAndUserId(roomId, seat.botUserId, { projection: { _id: 1 } })) {
 				return;
 			}
-			await check();
+			// A channel made private, read-only, archived or deleted since the head was written is not joined; the
+			// readiness reason 'room-invalid' shows it until an Edit drops it.
+			if (!(await check(roomId))) {
+				return;
+			}
 			try {
 				await addUsersToRoomMethod(author._id, { rid: roomId, users: [botUsername] }, author);
 			} catch {
@@ -637,8 +643,12 @@ export async function reconcileAgent(agentId: string): Promise<void> {
 /**
  * Resolves the final room list for an edit:
  * - Every requested room must be in `seat.allowedRoomIds`.
- * - Existing rooms the caller cannot see stay on the agent unchanged (cannot be dropped by a caller who cannot see them).
- * - Room access and invite permission are checked only for rooms being added; kept rooms are checked for channel eligibility.
+ * - An existing room that is still an eligible public channel the caller cannot access stays on the agent unchanged, so a
+ *   caller cannot drop a room they cannot see.
+ * - An existing room that is gone or no longer an eligible public channel drops, whether or not the request names it
+ *   (the page sends hidden rooms back unchanged). It could never be served, and keeping it would lock every Edit; the
+ *   reconciler then takes the bot out of it.
+ * - Room access and invite permission are checked only for rooms being added.
  */
 async function resolveUpdatedRoomsForActor(
 	requestedRooms: readonly string[],
@@ -653,34 +663,30 @@ async function resolveUpdatedRoomsForActor(
 	const previousSet = new Set(previousRooms);
 	const requestedSet = new Set(requestedRooms);
 	const keptHiddenRooms: string[] = [];
+	const droppedIneligibleRooms = new Set<string>();
 
 	for (const roomId of previousRooms) {
-		if (requestedSet.has(roomId) || !allowedRoomIds.includes(roomId)) {
+		if (!allowedRoomIds.includes(roomId)) {
 			continue;
 		}
 		const room = await Rooms.findOneById(roomId);
-		const canSee = Boolean(room && isOrdinaryPublicChannel(room) && (await Authorization.canAccessRoom(room, actorUser)));
-		if (!canSee) {
+		if (!room || !isOrdinaryPublicChannel(room)) {
+			droppedIneligibleRooms.add(roomId);
+			continue;
+		}
+		if (!requestedSet.has(roomId) && !(await Authorization.canAccessRoom(room, actorUser))) {
 			keptHiddenRooms.push(roomId);
 		}
 	}
 
-	const finalRooms = [...requestedRooms, ...keptHiddenRooms];
+	const finalRooms = [...requestedRooms.filter((roomId) => !droppedIneligibleRooms.has(roomId)), ...keptHiddenRooms];
 	if (finalRooms.length < 1 || finalRooms.length > MAX_CHAT_ROOMS) {
 		throw new AiAgentActionError('error-ai-room-list-invalid', 'Invalid agent configuration (room-list-invalid)');
 	}
 
 	const addedRooms = finalRooms.filter((roomId) => !previousSet.has(roomId));
-	const keptRooms = finalRooms.filter((roomId) => previousSet.has(roomId));
-
 	if (addedRooms.length > 0) {
 		await verifyActorRooms(addedRooms, actorUser);
-	}
-	for (const roomId of keptRooms) {
-		const room = await Rooms.findOneById(roomId);
-		if (!isOrdinaryPublicChannel(room)) {
-			throw new AiAgentActionError('error-ai-room-not-eligible', 'Room is not an eligible ordinary public channel');
-		}
 	}
 
 	return finalRooms;
@@ -1217,7 +1223,10 @@ export async function enableAiAgent(
 	for (const roomId of currentRecord.chat.rooms) {
 		const room = await Rooms.findOneById(roomId);
 		if (!isOrdinaryPublicChannel(room)) {
-			throw new AiAgentActionError('error-ai-room-not-eligible', 'Room is not an eligible ordinary public channel');
+			throw new AiAgentActionError(
+				'error-ai-room-not-eligible',
+				"One of this agent's channels is no longer an ordinary public channel. Edit the agent and remove that channel, then turn it on",
+			);
 		}
 		const existingSub = await Subscriptions.findOneByRoomIdAndUserId(roomId, seat.botUserId, { projection: { _id: 1 } });
 		if (!existingSub) {

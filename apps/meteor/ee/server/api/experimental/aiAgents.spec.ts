@@ -1188,6 +1188,37 @@ describe('seat tools come from the engine report (management API)', () => {
 			expect(denied.statusCode).toBe(403);
 		});
 
+		it('drops a kept channel its owner made read-only when an Edit leaves it out, and the bot leaves it', async () => {
+			setupExistingAgent({ status: 'published', currentRooms: ['room-general', 'room-support'] });
+			// The caller cannot access room-support, and its owner has made it read-only.
+			models.Rooms.findOneById.mockImplementation(async (rid: string) => ({
+				_id: rid,
+				name: rid.replace('room-', ''),
+				t: 'c',
+				...(rid === 'room-support' && { ro: true }),
+			}));
+			const edit = (expectedVersion: number, rooms: string[]) =>
+				callRoute('ai-agents.update', {
+					agentId: 'agent-1',
+					expectedVersion,
+					instructions: 'General only.',
+					rooms,
+					tools: ['docs_search'],
+				});
+
+			const leftOut = await edit(100, ['room-general']);
+			expect(leftOut.statusCode).toBe(200);
+			expect(headRecord()?.chat.rooms).toEqual(['room-general']);
+			expect([...store.memberOf]).toEqual(['room-general']);
+
+			// The page sends hidden rooms back unchanged; that save clears the channel too instead of being refused.
+			setupExistingAgent({ status: 'published', currentRooms: ['room-general', 'room-support'], headVersion: 200 });
+			const resent = await edit(200, ['room-general', 'room-support']);
+			expect(resent.statusCode).toBe(200);
+			expect(headRecord()?.chat.rooms).toEqual(['room-general']);
+			expect([...store.memberOf]).toEqual(['room-general']);
+		});
+
 		it('refuses an edit outside the seat allowed tools or rooms without writing a revision', async () => {
 			accessibleRooms.add('room-other');
 			setupExistingAgent({ allowedRooms: ['room-general'], offeredTools: ['docs_search'] });
