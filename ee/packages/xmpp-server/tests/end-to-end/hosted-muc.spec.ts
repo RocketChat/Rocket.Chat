@@ -32,7 +32,7 @@ import {
 } from './helper/rocketchat';
 import type { LocalUser, RocketChat, RoomRef } from './helper/rocketchat';
 import { NS } from './helper/stanza';
-import { assertFederationReachable, registerXmppUser, setupSuite } from './helper/suite';
+import { assertFederationReachable, handledCount, registerXmppUser, setupSuite, waitUntilHandledCount } from './helper/suite';
 import { StanzaError } from './helper/xmpp-client';
 import type { XmppUser } from './helper/xmpp-client';
 import { retry } from '../../../../../apps/meteor/tests/data/retry';
@@ -173,9 +173,10 @@ describe('XMPP federation: rooms hosted by Rocket.Chat', () => {
 			await inviteToRoom(owner, room, lookalike.username);
 			await waitForMember(owner, room, lookalike.username);
 
+			const leavesHandled = await handledCount('muc.occupantLeft');
 			await mallory.joinRoom(muc);
 			await mallory.leaveRoom(muc);
-			await sleep(DUPLICATE_SETTLE_MS);
+			await waitUntilHandledCount('muc.occupantLeft', leavesHandled + 1);
 
 			assert.ok((await listMemberUsernames(owner, room)).includes(lookalike.username), 'the local member was removed');
 		});
