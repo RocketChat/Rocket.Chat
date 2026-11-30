@@ -260,4 +260,17 @@ describe('MucRoom', () => {
 				.map((s) => s.attrs.code),
 		).toEqual(['307', '110']);
 	});
+
+	it('tells the kicked occupant before the remaining occupants (R9)', async () => {
+		const { room, sent } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+		sent.length = 0;
+
+		room.kick('bob');
+		const ownIndex = sent.findIndex((s) => s.attrs.to === 'bob@remote.tld/pc');
+		const aliceIndex = sent.findIndex((s) => s.attrs.to === 'alice@remote.tld/pc' && s.attrs.type === 'unavailable');
+		expect(ownIndex).toBeGreaterThan(-1);
+		expect(aliceIndex).toBeGreaterThan(ownIndex);
+	});
 });
