@@ -46,8 +46,10 @@ export const getSubscriptionUnreadData = (
 		threads: tunread?.length || 0,
 		groupMentions,
 		total: unread + (tunread?.length || 0),
-		// `unread` already includes userMentions/groupMentions (the server increments them together),
-		// and never includes thread-origin messages, so this is the plain-message-only count.
+		// `unread` never includes thread-origin messages, and in the common case it's incremented
+		// alongside userMentions/groupMentions. Some notification settings (e.g. group_mentions_only
+		// on a channel) can bump userMentions without bumping unread — that only pushes this value
+		// to <= 0, which the `> 0` check below already handles safely.
 		plainUnread: unread - userMentions - groupMentions,
 	};
 
