@@ -29,7 +29,9 @@ export const processMessageEditing = async (
 		dispatchToastMessage({ type: 'error', message: error });
 	}
 
-	chat.currentEditingMessage.stop();
+	await chat.currentEditingMessage.stop();
+	await chat.data.discardDraft(mid);
+	await chat.data.discardDraft(undefined);
 
 	return true;
 };

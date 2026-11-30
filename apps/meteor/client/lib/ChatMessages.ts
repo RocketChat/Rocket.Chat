@@ -72,7 +72,6 @@ export class ChatMessages implements ChatAPI {
 				}
 
 				if (lastMessage) {
-					await this.data.saveDraft(undefined, this.composer.text);
 					await this.messageEditing.editMessage(lastMessage);
 				}
 
@@ -120,11 +119,17 @@ export class ChatMessages implements ChatAPI {
 		},
 		editMessage: async (message: IMessage, { cursorAtStart = false }: { cursorAtStart?: boolean } = {}) => {
 			const text = (await this.data.getDraft(message._id)) || message.attachments?.[0]?.description || message.msg;
+			// Capture any unsent composer text before switching out of normal compose mode.
+			const preEditDraft = !this.currentEditingMessage.getMID() && this.composer ? this.composer.text : undefined;
 
 			await this.currentEditingMessage.stop();
 
 			if (!this.composer || !(await this.data.canUpdateMessage(message))) {
 				return;
+			}
+
+			if (preEditDraft !== undefined) {
+				await this.data.saveDraft(undefined, preEditDraft);
 			}
 
 			this.currentEditingMessage.setMID(message._id);

@@ -63,8 +63,16 @@ export class CurrentEditingMessage {
 				return;
 			}
 
-			await this.chat.data.discardDraft(this.mid);
-			this.chat.composer?.setText((await this.chat.data.getDraft(undefined)) ?? '');
+			// Exit edit mode before restoring the pre-edit draft so a trailing stop() cannot re-save it onto mid.
+			const { mid } = this;
+			this.mid = undefined;
+			clearHighlightMessage();
+			await this.chat.data.discardDraft(mid);
+
+			const roomDraft = (await this.chat.data.getDraft(undefined)) ?? '';
+			await this.chat.data.discardDraft(undefined);
+			this.chat.composer?.setEditingMode(false);
+			this.chat.composer?.setText(roomDraft);
 		});
 	};
 
