@@ -323,8 +323,8 @@ yarn workspace @rocket.chat/xmpp-server test:e2e:stack
 
 #### Iterating on the package
 
-A change to this package only needs `xmpp-server-service` to run it: Rocket.Chat takes
-nothing from the package but a few constants and helpers. `--dev` mounts the package's `dist`
+A change to this package only needs `xmpp-server-service` to run it, unless it touches one of
+the few constants and helpers Rocket.Chat imports from it. `--dev` mounts the package's `dist`
 (`docker-compose.dev.yml`) over the one in the image, so each change after that costs a
 compile and a restart of the service instead of an image build and a new stack:
 
@@ -338,9 +338,10 @@ yarn workspace @rocket.chat/xmpp-server test:e2e:stack --reload -- tests/end-to-
 is mounted; its dependencies, including other workspace packages such as `@rocket.chat/models`,
 come from the image. A change to them or a new dependency needs
 `--rebuild xmpp-server-service`; a change on the Rocket.Chat side (the hooks in
-`apps/meteor/ee/server/hooks/xmpp/`, the settings) needs `--rebuild rocketchat`. Either rebuilds
-that one image and leaves the rest of the stack running. The database keeps its state across
-reloads and rebuilds; `--down` and a new `--dev` start over.
+`apps/meteor/ee/server/hooks/xmpp/`, the settings), or to an export of this package that
+Rocket.Chat imports, needs `--rebuild rocketchat`, which also restarts `xmpp-server-service` on
+the rebuilt `dist`. Either rebuilds that one image and leaves the rest of the stack running. The
+database keeps its state across reloads and rebuilds; `--down` and a new `--dev` start over.
 
 | | Rocket.Chat | Openfire |
 | --- | --- | --- |
