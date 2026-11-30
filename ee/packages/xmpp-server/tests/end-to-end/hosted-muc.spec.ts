@@ -299,7 +299,8 @@ describe('XMPP federation: rooms hosted by Rocket.Chat', () => {
 
 		it('tells the kicked XMPP user they were removed (R9)', async () => {
 			const notice = await bob.waitFor(isOccupantPresence(muc, bob.username, { type: 'unavailable' }), 'his own removal');
-			assert.ok(statusCodes(notice).includes('307'));
+			assert.ok(statusCodes(notice).includes('307'), `expected status 307, got ${statusCodes(notice).join(',')}`);
+			assert.ok(statusCodes(notice).includes('110'), `expected status 110, got ${statusCodes(notice).join(',')}`);
 		});
 
 		// Known defect: ../../docs/specs/hosted-muc.md#d6-an-xmpp-user-listed-when-a-room-is-created-joins-any-room
