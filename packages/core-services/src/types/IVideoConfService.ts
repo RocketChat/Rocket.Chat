@@ -63,7 +63,11 @@ export interface IVideoConfService {
 	): Promise<{ added: IUser['_id'][]; dial: { username: NonNullable<IUser['username']>; number: string }[] }>;
 	declineCall(uid: IUser['_id'], callId: VideoConference['_id']): Promise<void>;
 	leaveCall(uid: IUser['_id'], callId: VideoConference['_id']): Promise<void>;
-	recordProviderParticipant(callId: VideoConference['_id'], uid: IUser['_id'], participant: IVideoConferenceProviderParticipant): Promise<void>;
+	recordProviderParticipant(
+		callId: VideoConference['_id'],
+		uid: IUser['_id'],
+		participant: IVideoConferenceProviderParticipant,
+	): Promise<void>;
 	setProviderParticipantWaiting(callId: VideoConference['_id'], uid: IUser['_id'], participantId: string, waiting: boolean): Promise<void>;
 	recordExternalParticipant(callId: VideoConference['_id'], participant: IVideoConferenceProviderParticipant): Promise<void>;
 	setExternalParticipantWaiting(callId: VideoConference['_id'], participantId: string, waiting: boolean): Promise<void>;

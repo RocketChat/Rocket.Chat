@@ -1991,7 +1991,9 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 	 */
 	public async recordExternalParticipant(callId: VideoConference['_id'], participant: IVideoConferenceProviderParticipant): Promise<void> {
 		const added = await VideoConferenceModel.addExternalParticipantById(callId, participant);
-		const left = participant.leftAt ? await VideoConferenceModel.setExternalParticipantLeftById(callId, participant.id, participant.leftAt) : false;
+		const left = participant.leftAt
+			? await VideoConferenceModel.setExternalParticipantLeftById(callId, participant.id, participant.leftAt)
+			: false;
 
 		if (added || left) {
 			this.notifyConferenceUpdate(callId);
