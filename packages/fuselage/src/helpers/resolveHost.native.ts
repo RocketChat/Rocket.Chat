@@ -70,6 +70,10 @@ const PressableView = (props: PressProps) =>
 /** A `Text` that takes its own press events when it carries a press handler. */
 const PressableText = (props: PressProps) => createElement(Text, hasPressHandler(props) ? withNativePress(props) : props);
 
+/** A `TextInput` that hides what is typed in a password field. */
+const InputHost = ({ type, ...props }: { type?: string }) =>
+	createElement(TextInput, type === 'password' ? { ...props, secureTextEntry: true } : props);
+
 /** The React Native host component a tag name stands for; anything that is not a tag name is returned as it is. */
 export const resolveHost = (is: ElementType): ElementType => {
 	if (typeof is !== 'string') {
@@ -79,7 +83,7 @@ export const resolveHost = (is: ElementType): ElementType => {
 		return PressableText;
 	}
 	if (inputTags.has(is)) {
-		return TextInput;
+		return InputHost;
 	}
 	if (is === 'img') {
 		return Image;

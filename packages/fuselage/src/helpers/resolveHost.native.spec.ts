@@ -18,7 +18,17 @@ describe('resolveHost on native', () => {
 	});
 
 	it.each(['input', 'textarea'] as const)('renders <%s> as TextInput', (tag) => {
-		expect(resolveHost(tag)).toBe('RNTextInput');
+		expect(hostElement(resolveHost(tag), {}).type).toBe('RNTextInput');
+	});
+
+	it('hides what is typed in a password input', () => {
+		const rendered = hostElement(resolveHost('input'), { type: 'password', placeholder: 'Password' });
+
+		expect(rendered.props).toEqual({ secureTextEntry: true, placeholder: 'Password' });
+	});
+
+	it('leaves other inputs readable', () => {
+		expect(hostElement(resolveHost('input'), { type: 'text' }).props).not.toHaveProperty('secureTextEntry');
 	});
 
 	it('renders <img> as Image', () => {
@@ -99,7 +109,7 @@ describe('resolveHost on native', () => {
 		});
 
 		it('does not wrap an input or an image', () => {
-			expect(resolveHost('input')).toBe('RNTextInput');
+			expect(hostElement(resolveHost('input'), { onClick: jest.fn() }).type).toBe('RNTextInput');
 			expect(resolveHost('img')).toBe('RNImage');
 		});
 	});
