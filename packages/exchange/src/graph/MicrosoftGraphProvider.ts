@@ -25,7 +25,8 @@ const GRAPH_API_VERSION = 'v1.0';
 
 const REQUEST_TIMEOUT_MS = 30000;
 
-const MASTER_FETCH_BATCH_SIZE = 5;
+/** Outlook takes at most four requests at once from one app on one mailbox. */
+const MASTER_FETCH_BATCH_SIZE = 4;
 
 /** Without this, Graph answers in the mailbox's own timezone with the zone in a sibling field. */
 const PREFER_UTC = 'outlook.timezone="UTC"';
@@ -173,15 +174,16 @@ export class MicrosoftGraphProvider implements IExchangeProvider {
 
 		const raw = Array.isArray(payload.value) ? (payload.value as GraphEvent[]) : [];
 		const nextLink = asString(payload['@odata.nextLink']);
-		const { events, complete } = await this.resolveSeries(mailbox, raw);
+		const { events, unresolvedSeries } = await this.resolveSeries(mailbox, raw);
 
 		return {
 			items: events.map((event) => this.toExchangeEvent(event)).filter((event): event is ExchangeEvent => event !== undefined),
 			// A `nextLink` resumes this round, a `deltaLink` opens the next one. Both come back as the cursor.
 			cursor: nextLink ?? asString(payload['@odata.deltaLink']),
 			hasMore: Boolean(nextLink),
-			coverage: complete ? 'delta' : 'partial',
+			coverage: unresolvedSeries.length ? 'partial' : 'delta',
 			resyncedSeries: this.resyncedSeries(raw),
+			unresolvedSeries,
 		};
 	}
 
@@ -397,7 +399,7 @@ export class MicrosoftGraphProvider implements IExchangeProvider {
 	 * stub per occurrence: the stub carries the times and nothing else, so it is read on top of its master,
 	 * and the master itself is dropped because the occurrences are what happens in the window.
 	 */
-	private async resolveSeries(mailbox: string, raw: GraphEvent[]): Promise<{ events: GraphEvent[]; complete: boolean }> {
+	private async resolveSeries(mailbox: string, raw: GraphEvent[]): Promise<{ events: GraphEvent[]; unresolvedSeries: string[] }> {
 		const masters = new Map<string, GraphEvent>();
 		for (const event of raw) {
 			const id = asString(event.id);
@@ -428,7 +430,7 @@ export class MicrosoftGraphProvider implements IExchangeProvider {
 		}
 
 		const resolved: GraphEvent[] = [];
-		let unresolved = 0;
+		const unresolvedSeries: string[] = [];
 
 		for (const event of raw) {
 			if (event.type === 'seriesMaster' && !event['@removed']) {
@@ -445,7 +447,7 @@ export class MicrosoftGraphProvider implements IExchangeProvider {
 			const master = masters.get(masterId);
 
 			if (!master) {
-				unresolved += 1;
+				unresolvedSeries.push(masterId);
 				continue;
 			}
 
@@ -453,11 +455,15 @@ export class MicrosoftGraphProvider implements IExchangeProvider {
 			resolved.push({ ...master, ...event });
 		}
 
-		if (unresolved) {
-			logger.warn({ msg: 'Occurrences left out of this round, so the stored events keep what they have', mailbox, unresolved });
+		if (unresolvedSeries.length) {
+			logger.warn({
+				msg: 'Occurrences left out of this round, so the stored events keep what they have',
+				mailbox,
+				unresolved: unresolvedSeries.length,
+			});
 		}
 
-		return { events: resolved, complete: unresolved === 0 };
+		return { events: resolved, unresolvedSeries };
 	}
 
 	/**
