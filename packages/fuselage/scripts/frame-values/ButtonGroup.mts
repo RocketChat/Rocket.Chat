@@ -4,9 +4,11 @@ import { literal } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
 import { space } from './lib/tokens.mts';
 
+const gaps = { small: 'x4', medium: 'x8', large: 'x16' } as const;
+
 const generateButtonGroup = () =>
-	(['x4', 'x8', 'x16'] as const)
-		.map((step, index) => `const ${['small', 'medium', 'large'][index]}Gap = ${literal({ gap: space(step) })} as const;`)
+	Object.entries(gaps)
+		.map(([name, step]) => `const ${name}Gap = ${literal({ gap: space(step) })} as const;`)
 		.join('\n\n');
 
 const targets: Target[] = [
