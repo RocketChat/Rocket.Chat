@@ -20,6 +20,7 @@ const { registerEEBroker } = proxyquire
 		'./services': stub('services'),
 		'./readReceiptsArchive': stub('readReceiptsArchive'),
 		'./mcp': stub('mcp'),
+		'./aiAgents': stub('aiAgents'),
 		'./presence': stub('presence'),
 		'@rocket.chat/core-services': { api: { setBroker: sinon.stub(), start: sinon.stub().resolves() } },
 		'@rocket.chat/network-broker': { startBroker: sinon.stub() },
