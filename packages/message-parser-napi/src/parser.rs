@@ -1106,11 +1106,12 @@ impl<'a> Parser<'a> {
         Some(p + 3)
     }
 
-    // ZwjComponent = base + optional Fitzpatrick modifier.
+    // ZwjComponent = base + optional VS16 + optional Fitzpatrick modifier.
     fn zwj_component_end(&self, pos: usize) -> Option<usize> {
         let cp = self.cp_at(pos)?;
         if !Self::is_zwj_base(cp) { return None; }
         let mut p = pos + Self::cp_len(cp);
+        if self.cp_at(p) == Some(0xFE0F) { p += 3; }
         if let Some(m) = self.cp_at(p) {
             if (0x1F3FB..=0x1F3FF).contains(&m) { p += 4; }
         }
