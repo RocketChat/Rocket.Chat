@@ -10,7 +10,7 @@ export type PressTargetProps<TElement extends Element> = {
 		WebPressAlias<TElement> &
 		Pick<DOMAttributes<TElement>, 'onPointerDown' | 'onPointerUp'> &
 		ActionAccessibilityAttributes &
-		Pick<AriaAttributes, 'aria-checked'> & { disabled?: boolean };
+		Pick<AriaAttributes, 'aria-checked'> & { disabled?: boolean; testID?: string };
 	children: ReactNode;
 };
 

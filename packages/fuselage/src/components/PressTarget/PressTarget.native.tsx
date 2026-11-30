@@ -14,6 +14,7 @@ export type PressTargetProps = {
 			onPointerDown?: () => void;
 			onPointerUp?: () => void;
 			disabled?: boolean;
+			testID?: string;
 		};
 	children: ReactNode;
 };
@@ -33,6 +34,7 @@ const accessibilityKeys = [
 	'aria-pressed',
 	'aria-selected',
 	'aria-checked',
+	'testID',
 ] as const satisfies readonly (keyof PressTargetProps['press'])[];
 
 const accessibilityRoles: ReadonlySet<string> = new Set(['button', 'link', 'switch', 'checkbox', 'radio', 'tab', 'menuitem']);
@@ -56,7 +58,7 @@ export const PressTarget = ({ press, children }: PressTargetProps) => {
 	}
 
 	const pressable: Record<string, unknown> = { ...handlers };
-	// `press` is the whole props object of the part, so only the accessibility keys are forwarded
+	// `press` is the whole props object of the part, so only the accessibility keys and the test ID are forwarded
 	for (const key of accessibilityKeys) {
 		if (press[key] !== undefined) {
 			pressable[key] = press[key];

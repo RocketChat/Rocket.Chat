@@ -56,6 +56,10 @@ describe('PressTarget on React Native', () => {
 		expect(Object.keys(element.props).sort()).toEqual(['children', 'onPress']);
 	});
 
+	it('passes the test ID through', () => {
+		expect(press({ onPress: jest.fn(), testID: 'tag' }).props).toHaveProperty('testID', 'tag');
+	});
+
 	it('adds a key only for a handler that exists', () => {
 		const element = press({ onPointerDown: jest.fn(), disabled: undefined });
 
