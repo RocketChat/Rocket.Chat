@@ -1,4 +1,5 @@
 import type {
+	AlphaRange,
 	BackgroundOptions,
 	BackgroundProcessorWrapper,
 	BackgroundTransformer,
@@ -9,7 +10,6 @@ import type { BackgroundEffect } from '@rocket.chat/ui-conference';
 import type { LocalVideoTrack } from 'livekit-client';
 
 import { blurRadiusFor } from './blurRadius.js';
-import { withSmoothedMask } from './smoothedMaskTransformer.js';
 import type { BackgroundEffectAssets } from './useBackgroundEffectAssets.js';
 
 export const EFFECT_START_LIMIT_MS = 15_000;
@@ -17,6 +17,9 @@ export const EFFECT_START_LIMIT_MS = 15_000;
 export const EFFECT_STALL_LIMIT_MS = 5_000;
 
 const STALL_CHECK_MS = 1_000;
+
+/** Confidence below the low end is background and above the high end is the person, trimming the halo. */
+const ALPHA_RANGE: AlphaRange = [0.2, 0.8];
 
 let supported: boolean | undefined;
 
@@ -62,7 +65,7 @@ const loadLibrary = () => {
 	library ??= import('@livekit/track-processors').then(
 		({ BackgroundProcessorWrapper, BackgroundTransformer }) => ({
 			Wrapper: BackgroundProcessorWrapper,
-			Transformer: withSmoothedMask(BackgroundTransformer),
+			Transformer: BackgroundTransformer,
 		}),
 		(err) => {
 			library = undefined;
@@ -161,6 +164,8 @@ export class EffectProcessor {
 		const transformer = new Transformer({
 			...transformerOptionsFor(switchOptionsFor(effect, source)),
 			assetPaths: { tasksVisionFileSet: source.assets.runtimeUrl, modelAssetPath: source.assets.modelUrl },
+			alphaRange: ALPHA_RANGE,
+			temporalSmoothing: true,
 			onFrameProcessed: () => {
 				this.framed = true;
 				this.lastFrameAt = performance.now();
