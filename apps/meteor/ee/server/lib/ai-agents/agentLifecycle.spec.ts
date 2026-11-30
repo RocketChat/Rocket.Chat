@@ -220,7 +220,7 @@ describe('Step 3 RC-A agent lifecycle (R01, R03, R04, R09, R10, R10b, R12)', () 
 		serverEvents.createAuditServerEvent.mockResolvedValue(undefined);
 	});
 
-	it('creates an agent through the 6-step flow, joins via addUsersToRoomMethod, writes 1.1.0 revision & IDs-only audit (R01, R09)', async () => {
+	it('creates an agent by writing its records only, leaves the bot and rooms to the reconciler, and audits IDs only (R01, R09)', async () => {
 		aiEngines.findOneById.mockResolvedValue(makeFreshEngine());
 		aiSeats.findByEngineId.mockReturnValue({ toArray: async () => [makeSeat()] });
 		aiAgents.findOneBySeatId.mockResolvedValue(null);
@@ -246,8 +246,10 @@ describe('Step 3 RC-A agent lifecycle (R01, R03, R04, R09, R10, R10b, R12)', () 
 
 		expect(res.version).toBe(1764028800001);
 		expect(res.agent.readiness).toBe('published, waiting for engine');
-		expect(users.activateReservedAgentBot).toHaveBeenCalledWith('bot-1', 'eng-1', 'Docs Helper');
-		expect(addUsersToRoomMethod).toHaveBeenCalledWith('admin-1', { rid: 'room-general', users: ['ai-agent-1'] }, ACTOR_USER);
+		// The lease double reads as taken here, so the reconciler does nothing: Create itself made no bot or room change.
+		expect(aiAgents.acquireReconcileLease).toHaveBeenCalledWith(expect.any(String), expect.any(String), expect.any(Number));
+		expect(users.activateReservedAgentBot).not.toHaveBeenCalled();
+		expect(addUsersToRoomMethod).not.toHaveBeenCalled();
 		expect(aiAgents.allocateVersionById).toHaveBeenCalledWith(expect.any(String), 86_400_000);
 		expect(aiAgentRevisions.insertOne).toHaveBeenCalledWith(
 			expect.objectContaining({ version: 1764028800001, status: 'published', action: 'create' }),
@@ -303,13 +305,20 @@ describe('Step 3 RC-A agent lifecycle (R01, R03, R04, R09, R10, R10b, R12)', () 
 		expect(res.agent.seatId).toBe('seat-2');
 	});
 
-	it('refuses activation when activateReservedAgentBot matches 0 docs (tampered bot) and leaves no revision (R12)', async () => {
+	it('refuses a tampered bot before writing any revision (R12)', async () => {
 		aiEngines.findOneById.mockResolvedValue(makeFreshEngine());
 		aiSeats.findByEngineId.mockReturnValue({ toArray: async () => [makeSeat()] });
 		aiAgents.findOneBySeatId.mockResolvedValue(null);
 		aiAgents.insertOne.mockResolvedValue({ insertedId: 'agent-1' });
 		aiSeats.claimSeat.mockResolvedValue({ modifiedCount: 1 });
-		users.activateReservedAgentBot.mockResolvedValue({ matchedCount: 0, modifiedCount: 0 });
+		users.findOneById.mockResolvedValue({
+			_id: 'bot-1',
+			username: 'ai-agent-1',
+			type: 'bot',
+			roles: ['bot', 'admin'],
+			active: false,
+			aiAgents: { engineId: 'eng-1' },
+		});
 
 		await expect(
 			createAiAgent(

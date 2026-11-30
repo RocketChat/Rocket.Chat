@@ -425,62 +425,28 @@ async function precheckReservedBotAndRoomBans(seat: IAiSeat, engineId: string, r
 }
 
 /**
- * Create and Retry only: activates the seat bot and joins it to `rooms` before the first head is published, so a first
- * revision never names a room the bot is not in. Every later change goes through `reconcileAgent`.
+ * The holder renews the lease before every effect, and gives up waiting on any one step (a check, one bot or room call
+ * and the reads that confirm it) after RECONCILE_STEP_TIMEOUT_MS. So it never waits past its own lease. A step it gave
+ * up on is not cancelled and can still land later: that late effect is the stale-holder gap the readiness check backs.
  */
-async function ensureBotActiveAndJoinedRooms(params: {
-	seat: IAiSeat;
-	engineId: string;
-	displayName: string;
-	rooms: readonly string[];
-	actorUser: IUser;
-}): Promise<void> {
-	const { seat, engineId, displayName, rooms, actorUser } = params;
+const RECONCILE_STEP_TIMEOUT_MS = 20_000;
+const RECONCILE_LEASE_MS = 3 * RECONCILE_STEP_TIMEOUT_MS;
+const MAX_RECONCILE_PASSES = 5;
 
-	// Activate the registry bot in one conditional update (always reading botUserId from the seat registry).
-	const bot = await Users.findOneById(seat.botUserId, {
-		projection: { _id: 1, username: 1, type: 1, roles: 1, aiAgents: 1, services: 1 },
+async function withinStepTimeout<T>(body: () => Promise<T>): Promise<T> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const timeout = new Promise<never>((_resolve, reject) => {
+		timer = setTimeout(
+			() => reject(new AiAgentActionError('error-ai-reconcile-timeout', 'A bot or room change took too long', 409)),
+			RECONCILE_STEP_TIMEOUT_MS,
+		);
 	});
-	if (!bot?.username) {
-		throw new AiAgentActionError('error-ai-bot-invalid', 'Seat bot account is missing or has no username');
-	}
-	const activation = await Users.activateReservedAgentBot(seat.botUserId, engineId, displayName);
-	if (activation.matchedCount !== 1) {
-		throw new AiAgentActionError('error-ai-bot-invalid', 'Seat bot account failed reserved-bot integrity checks');
-	}
-
-	// Join bot to every requested room through addUsersToRoomMethod, then read back membership & ban status.
-	for (const roomId of rooms) {
-		const bannedBefore = await Subscriptions.findOneBannedSubscription(roomId, seat.botUserId);
-		if (bannedBefore) {
-			throw new AiAgentActionError('error-ai-bot-banned', 'Seat bot is banned from a requested room');
-		}
-
-		const existingSub = await Subscriptions.findOneByRoomIdAndUserId(roomId, seat.botUserId, { projection: { _id: 1 } });
-		if (!existingSub) {
-			try {
-				await addUsersToRoomMethod(actorUser._id, { rid: roomId, users: [bot.username] }, actorUser);
-			} catch {
-				throw new AiAgentActionError('error-ai-room-join-failed', 'Failed to join seat bot to a requested room');
-			}
-		}
-
-		const [subAfter, bannedAfter] = await Promise.all([
-			Subscriptions.findOneByRoomIdAndUserId(roomId, seat.botUserId, { projection: { _id: 1 } }),
-			Subscriptions.findOneBannedSubscription(roomId, seat.botUserId),
-		]);
-		if (!subAfter || bannedAfter) {
-			throw new AiAgentActionError('error-ai-room-join-failed', 'Seat bot room membership could not be confirmed');
-		}
+	try {
+		return await Promise.race([body(), timeout]);
+	} finally {
+		clearTimeout(timer);
 	}
 }
-
-/**
- * Longer than the slowest single bot or membership call. Every check before an effect renews it, so it bounds the time
- * between two checks, not a whole reconcile.
- */
-const RECONCILE_LEASE_MS = 60_000;
-const MAX_RECONCILE_PASSES = 5;
 
 /** The records a reconcile converges to; any change to them between two effects restarts the pass. */
 function reconcileStateKey(
@@ -515,11 +481,12 @@ class ReconcileInterrupted extends Error {
  * - A disabled head (Turn off) or an agent with no head yet changes nothing.
  */
 async function reconcilePass(agentId: string, owner: string, attempt: { targetKey?: string }): Promise<string> {
-	const agent = await AiAgents.findOneById(agentId);
+	const step = withinStepTimeout;
+	const agent = await step(() => AiAgents.findOneById(agentId));
 	if (!agent) {
 		return reconcileStateKey(null, null);
 	}
-	const seat = await AiSeats.findOneBySeatId(agent.seatId);
+	const seat = await step(() => AiSeats.findOneBySeatId(agent.seatId));
 	const targetKey = reconcileStateKey(agent, seat);
 	attempt.targetKey = targetKey;
 
@@ -537,13 +504,16 @@ async function reconcilePass(agentId: string, owner: string, attempt: { targetKe
 	if (!seat) {
 		return targetKey;
 	}
-	const revision = agent.headVersion !== undefined ? await AiAgentRevisions.findOneByAgentIdAndVersion(agent._id, agent.headVersion) : null;
-	const retiring = seat.state === 'retired' || (agent.headVersion !== undefined && (!revision || revision.action === 'retire'));
+	const { headVersion } = agent;
+	const revision = headVersion !== undefined ? await step(() => AiAgentRevisions.findOneByAgentIdAndVersion(agent._id, headVersion)) : null;
+	const retiring = seat.state === 'retired' || (headVersion !== undefined && (!revision || revision.action === 'retire'));
 
 	if (retiring) {
-		await check();
-		await Users.deactivateReservedAgentBot(seat.botUserId, agent.engineId);
-		await check();
+		await step(async () => {
+			await check();
+			await Users.deactivateReservedAgentBot(seat.botUserId, agent.engineId);
+		});
+		await step(check);
 		return targetKey;
 	}
 
@@ -553,63 +523,69 @@ async function reconcilePass(agentId: string, owner: string, attempt: { targetKe
 		return targetKey;
 	}
 
-	const [bot, author] = await Promise.all([
-		Users.findOneById(seat.botUserId, { projection: { _id: 1, username: 1 } }),
-		Users.findOneById(revision.actor),
-	]);
-	if (!bot?.username) {
+	const [bot, author] = await step(() =>
+		Promise.all([Users.findOneById(seat.botUserId, { projection: { _id: 1, username: 1 } }), Users.findOneById(revision.actor)]),
+	);
+	const botUsername = bot?.username;
+	if (!bot || !botUsername) {
 		throw new AiAgentActionError('error-ai-bot-invalid', 'Seat bot account is missing or has no username');
 	}
 	if (!author) {
 		throw new AiAgentActionError('error-ai-room-join-failed', 'The author of the current revision no longer exists');
 	}
 
-	await check();
-	const activation = await Users.activateReservedAgentBot(seat.botUserId, agent.engineId, record.name);
-	if (activation.matchedCount !== 1) {
-		throw new AiAgentActionError('error-ai-bot-invalid', 'Seat bot account failed reserved-bot integrity checks');
-	}
+	await step(async () => {
+		await check();
+		const activation = await Users.activateReservedAgentBot(seat.botUserId, agent.engineId, record.name);
+		if (activation.matchedCount !== 1) {
+			throw new AiAgentActionError('error-ai-bot-invalid', 'Seat bot account failed reserved-bot integrity checks');
+		}
+	});
 
 	const targetRooms = new Set(record.chat.rooms);
 	for (const roomId of targetRooms) {
-		if (await Subscriptions.findOneBannedSubscription(roomId, seat.botUserId)) {
-			throw new AiAgentActionError('error-ai-bot-banned', 'Seat bot is banned from a requested room');
-		}
-		if (await Subscriptions.findOneByRoomIdAndUserId(roomId, seat.botUserId, { projection: { _id: 1 } })) {
-			continue;
-		}
-		await check();
-		try {
-			await addUsersToRoomMethod(author._id, { rid: roomId, users: [bot.username] }, author);
-		} catch {
-			throw new AiAgentActionError('error-ai-room-join-failed', 'Failed to join seat bot to a requested room');
-		}
-		const [joined, bannedAfter] = await Promise.all([
-			Subscriptions.findOneByRoomIdAndUserId(roomId, seat.botUserId, { projection: { _id: 1 } }),
-			Subscriptions.findOneBannedSubscription(roomId, seat.botUserId),
-		]);
-		if (!joined || bannedAfter) {
-			throw new AiAgentActionError('error-ai-room-join-failed', 'Seat bot room membership could not be confirmed');
-		}
+		await step(async () => {
+			if (await Subscriptions.findOneBannedSubscription(roomId, seat.botUserId)) {
+				throw new AiAgentActionError('error-ai-bot-banned', 'Seat bot is banned from a requested room');
+			}
+			if (await Subscriptions.findOneByRoomIdAndUserId(roomId, seat.botUserId, { projection: { _id: 1 } })) {
+				return;
+			}
+			await check();
+			try {
+				await addUsersToRoomMethod(author._id, { rid: roomId, users: [botUsername] }, author);
+			} catch {
+				throw new AiAgentActionError('error-ai-room-join-failed', 'Failed to join seat bot to a requested room');
+			}
+			const [joined, bannedAfter] = await Promise.all([
+				Subscriptions.findOneByRoomIdAndUserId(roomId, seat.botUserId, { projection: { _id: 1 } }),
+				Subscriptions.findOneBannedSubscription(roomId, seat.botUserId),
+			]);
+			if (!joined || bannedAfter) {
+				throw new AiAgentActionError('error-ai-room-join-failed', 'Seat bot room membership could not be confirmed');
+			}
+		});
 	}
 
-	const currentSubs = await Subscriptions.findByUserId(seat.botUserId, { projection: { rid: 1 } }).toArray();
+	const currentSubs = await step(() => Subscriptions.findByUserId(seat.botUserId, { projection: { rid: 1 } }).toArray());
 	for (const sub of currentSubs) {
 		if (targetRooms.has(sub.rid)) {
 			continue;
 		}
-		await check();
-		try {
-			await removeUserFromRoom(sub.rid, bot as IUser, { byUser: author });
-		} catch {
-			throw new AiAgentActionError('error-ai-room-leave-failed', 'Failed to remove seat bot from a dropped room');
-		}
-		if (await Subscriptions.findOneByRoomIdAndUserId(sub.rid, seat.botUserId, { projection: { _id: 1 } })) {
-			throw new AiAgentActionError('error-ai-room-leave-failed', 'Seat bot removal from a dropped room could not be confirmed');
-		}
+		await step(async () => {
+			await check();
+			try {
+				await removeUserFromRoom(sub.rid, bot as IUser, { byUser: author });
+			} catch {
+				throw new AiAgentActionError('error-ai-room-leave-failed', 'Failed to remove seat bot from a dropped room');
+			}
+			if (await Subscriptions.findOneByRoomIdAndUserId(sub.rid, seat.botUserId, { projection: { _id: 1 } })) {
+				throw new AiAgentActionError('error-ai-room-leave-failed', 'Seat bot removal from a dropped room could not be confirmed');
+			}
+		});
 	}
 
-	await check();
+	await step(check);
 	return targetKey;
 }
 
@@ -710,7 +686,12 @@ async function resolveUpdatedRoomsForActor(
 	return finalRooms;
 }
 
-async function activateAndJoinAndPublish(params: {
+/**
+ * Create and Retry publish the first revision the same way every other writer changes an agent: records only (version,
+ * revision, conditional head swap from no head), then reconcileAgent activates the bot and joins the rooms. Until it
+ * has, the page shows the existing readiness 'bot-invalid' (bot not yet active), then 'room-invalid' (not yet a member).
+ */
+async function publishFirstRevision(params: {
 	agent: Pick<IAiAgent, '_id' | 'engineId' | 'seatId' | 'claim' | 'createdAt'>;
 	seat: IAiSeat;
 	engine: IAiEngine;
@@ -738,16 +719,10 @@ async function activateAndJoinAndPublish(params: {
 		throw new AiAgentActionError('error-ai-skill-not-available', 'Requested skill is not available on this engine');
 	}
 
-	// Steps 4 & 5: Activate reserved bot and join it to every requested room.
-	await ensureBotActiveAndJoinedRooms({
-		seat,
-		engineId: engine._id,
-		displayName: validated.name,
-		rooms: validated.rooms,
-		actorUser,
-	});
+	// Refuse a tampered bot or a banned room before writing anything.
+	await precheckReservedBotAndRoomBans(seat, engine._id, validated.rooms);
 
-	// Step 6: Allocate version with $$NOW 1-day bound, insert immutable 1.1.0 revision, CAS head, write audit.
+	// Allocate a version with the $$NOW one-day bound, insert the immutable 1.1.0 revision and win the head swap.
 	const version = await AiAgents.allocateVersionById(agent._id, VERSION_MAX_AHEAD_MS);
 	if (version === null) {
 		throw new AiAgentActionError('error-ai-version-clock-skew', 'Agent version counter is too far ahead of database time', 409);
@@ -785,10 +760,9 @@ async function activateAndJoinAndPublish(params: {
 
 	const headSwap = await AiAgents.setHeadVersionById(agent._id, undefined, { version, status: 'published' });
 	if (headSwap.modifiedCount !== 1) {
-		// Another writer (seat retirement) took the head first; undo this call's activation and joins against its head.
-		await reconcileAgent(agent._id);
 		throw new AiAgentActionError('error-ai-head-conflict', 'Agent head version changed concurrently', 409);
 	}
+	await reconcileAgent(agent._id);
 
 	await recordAiAgentAuditEvent(
 		{
@@ -947,7 +921,7 @@ export async function createAiAgent(
 		throw new AiAgentActionError('error-ai-seat-claim-conflict', 'Available seat was claimed concurrently', 409);
 	}
 
-	return activateAndJoinAndPublish({
+	return publishFirstRevision({
 		agent: insertedAgent,
 		seat: claimedSeat,
 		engine,
@@ -1013,7 +987,7 @@ export async function retryAiAgent(
 
 	await verifyActorRooms(validated.rooms, actor.user);
 
-	return activateAndJoinAndPublish({
+	return publishFirstRevision({
 		agent,
 		seat,
 		engine,

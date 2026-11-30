@@ -864,8 +864,8 @@ describe('seat tools come from the engine report (management API)', () => {
 				seatId: string;
 				claim: string;
 				lastVersion: number;
-				headVersion: number;
-				status: 'published' | 'disabled';
+				headVersion?: number;
+				status?: 'published' | 'disabled';
 				createdAt: Date;
 			};
 			seat: IAiSeat;
@@ -877,7 +877,7 @@ describe('seat tools come from the engine report (management API)', () => {
 		};
 
 		const headRecord = () => {
-			const head = store.revisions.get(store.agent.headVersion);
+			const head = store.agent.headVersion === undefined ? undefined : store.revisions.get(store.agent.headVersion);
 			return head ? parseStoredRecord110(head.bytes) : null;
 		};
 		/** The store-backed implementation a test wraps to interleave a second route call at one exact step. */
@@ -1319,8 +1319,51 @@ describe('seat tools come from the engine report (management API)', () => {
 			expect(enabled.statusCode).toBe(200);
 			expect(store.seat.state).toBe('retired');
 			expect(store.agent.status).toBe('disabled');
-			expect(store.revisions.get(store.agent.headVersion)?.action).toBe('retire');
+			expect(store.revisions.get(store.agent.headVersion ?? -1)?.action).toBe('retire');
 			expect(store.botActive).toBe(false);
+		});
+
+		it('leaves the bot only in the winning head rooms when two Retries race and the later one fails part way', async () => {
+			const allowedRooms = ['room-general', 'room-support', 'room-other'];
+			accessibleRooms.add('room-support');
+			accessibleRooms.add('room-other');
+			setupExistingAgent({ allowedRooms, offeredTools: ['docs_search'], memberOf: [] });
+			// An agent whose first publication never finished: claimed seat, no head, bot never activated.
+			store.agent = { ...store.agent, lastVersion: 0, headVersion: undefined, status: undefined };
+			store.revisions.clear();
+			store.botActive = false;
+			store.botActivatedAt = undefined;
+			const engine = engine120(
+				[{ seatId: 'seat-1', allowedTools: ['docs_search'] }],
+				[observedSeat('seat-1', { state: 'claimed', allowedRooms })],
+			);
+			jest.mocked(addUsersToRoomMethod).mockImplementation(async (_userId, { rid }) => {
+				if (rid === 'room-other') {
+					throw new Error('join refused');
+				}
+				store.memberOf.add(rid);
+				return true;
+			});
+
+			// B has passed the no-head check when A runs to completion with [general]; B then goes on with three rooms and
+			// one of them cannot be joined.
+			let first: Awaited<ReturnType<typeof callRoute>> | undefined;
+			let interleaved = false;
+			models.AiEngines.findOneById.mockImplementation(async () => {
+				if (!interleaved) {
+					interleaved = true;
+					first = await callRoute('ai-agents.retry', { agentId: 'agent-1', ...agentBody(['docs_search']) });
+				}
+				return engine;
+			});
+			const later = await callRoute('ai-agents.retry', { agentId: 'agent-1', ...agentBody(['docs_search']), rooms: allowedRooms });
+
+			expect(first?.statusCode).toBe(200);
+			expect(later.statusCode).toBe(400);
+			expect(headRecord()?.chat.rooms).toEqual(['room-general']);
+			expect([...store.memberOf]).toEqual(['room-general']);
+			expect(store.botActive).toBe(true);
+			expect(store.leaseOwner).toBeUndefined();
 		});
 
 		it('finishes a seat retirement on retry after it failed past the head swap', async () => {
