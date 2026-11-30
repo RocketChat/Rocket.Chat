@@ -928,12 +928,75 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_phone(&mut self) -> Option<(String, String)> {
+        let phone_start = self.pos;
         self.expect_str("+")?;
-        let start = self.pos;
-        self.consume_while1(|c| c.is_ascii_digit() || c == '-' || c == '(' || c == ')')?;
-        let text = format!("+{}", &self.input[start..self.pos]);
-        let number = self.input[start..self.pos].replace(|c: char| !c.is_ascii_digit(), "");
-        Some((text, number))
+
+        // PhoneNumber = PhonePrefix "-" Digits
+        //             / PhonePrefix Digits "-" Digits
+        //             / PhonePrefix Digits
+        //             / Digits
+        // PhonePrefix = Digits / "(" Digits ")"
+
+        if let Some(number) = self.try_parse(|p| {
+            // PhonePrefix: "(" Digits ")"
+            p.expect_str("(")?;
+            let prefix_digits = p.parse_digits()?.to_string();
+            p.expect_str(")")?;
+
+            // PhonePrefix "-" Digits
+            if let Some(n) = p.try_parse(|p2| {
+                p2.expect_str("-")?;
+                let d = p2.parse_digits()?;
+                Some(format!("{}{}", &prefix_digits, d))
+            }) {
+                return Some(n);
+            }
+
+            // PhonePrefix Digits "-" Digits
+            if let Some(n) = p.try_parse(|p2| {
+                let d1 = p2.parse_digits()?;
+                p2.expect_str("-")?;
+                let d2 = p2.parse_digits()?;
+                Some(format!("{}{}{}", &prefix_digits, d1, d2))
+            }) {
+                return Some(n);
+            }
+
+            // PhonePrefix Digits
+            if let Some(n) = p.try_parse(|p2| {
+                let d = p2.parse_digits()?;
+                Some(format!("{}{}", &prefix_digits, d))
+            }) {
+                return Some(n);
+            }
+
+            None
+        }) {
+            let text = self.input[phone_start..self.pos].to_string();
+            return Some((text, number));
+        }
+
+        // PhonePrefix as plain Digits
+        if let Some(number) = self.try_parse(|p| {
+            let prefix_digits = p.parse_digits()?.to_string();
+
+            // Digits "-" Digits
+            if let Some(n) = p.try_parse(|p2| {
+                p2.expect_str("-")?;
+                let d = p2.parse_digits()?;
+                Some(format!("{}{}", &prefix_digits, d))
+            }) {
+                return Some(n);
+            }
+
+            // Digits alone
+            Some(prefix_digits)
+        }) {
+            let text = self.input[phone_start..self.pos].to_string();
+            return Some((text, number));
+        }
+
+        None
     }
 
     fn cp_at(&self, pos: usize) -> Option<u32> {
@@ -1182,11 +1245,15 @@ impl<'a> Parser<'a> {
             p.expect_str("[")?;
             while p.try_parse(|p| { p.parse_link_title()?; Some(()) }).is_some() {}
             p.expect_str("](")?;
+            let ev_before = p.events.len();
             let href_start = p.pos;
             p.parse_markdown_link_ref()?;
             let href = p.input[href_start..p.pos].to_string();
             p.expect_str(")")?;
-            p.events.push(GreenEvent::DataStr(href));
+            let has_data_str = (ev_before..p.events.len()).any(|i| matches!(p.events[i], GreenEvent::DataStr(_)));
+            if !has_data_str {
+                p.events.push(GreenEvent::DataStr(href));
+            }
             p.finish_node(SK::Link);
             Some(())
         }).is_some() {
@@ -1196,13 +1263,17 @@ impl<'a> Parser<'a> {
         if self.try_parse(|p| {
             p.start_node(SK::Link);
             p.expect_str("<")?;
+            let ev_before = p.events.len();
             let href_start = p.pos;
             p.parse_link_ref()?;
             let href = p.input[href_start..p.pos].to_string();
             p.expect_str("|")?;
             p.parse_link_title2()?;
             p.expect_str(">")?;
-            p.events.push(GreenEvent::DataStr(href));
+            let has_data_str = (ev_before..p.events.len()).any(|i| matches!(p.events[i], GreenEvent::DataStr(_)));
+            if !has_data_str {
+                p.events.push(GreenEvent::DataStr(href));
+            }
             p.finish_node(SK::Link);
             Some(())
         }).is_some() {
@@ -3333,10 +3404,8 @@ impl<'a> Parser<'a> {
             Some(())
         }).is_some() {
         } else if self.try_parse(|p| {
-            p.parse_phone()?;
-                        // JS: return 'tel:' + p.number;
-
-
+            let (_text, number) = p.parse_phone()?;
+            p.events.push(GreenEvent::DataStr(format!("tel:{}", number)));
             Some(())
         }).is_some() {
         } else {
@@ -3359,10 +3428,8 @@ impl<'a> Parser<'a> {
             Some(())
         }).is_some() {
         } else if self.try_parse(|p| {
-            p.parse_phone()?;
-                        // JS: return 'tel:' + p.number;
-
-
+            let (_text, number) = p.parse_phone()?;
+            p.events.push(GreenEvent::DataStr(format!("tel:{}", number)));
             Some(())
         }).is_some() {
         } else {
@@ -3933,10 +4000,17 @@ impl<'a> Parser<'a> {
 
     /// PEG rule: AutolinkedPhone -> Inline
     fn parse_autolinked_phone(&mut self) -> Option<()> {
-        self.parse_phone()?;
-                // JS: return phoneChecker(p.text, p.number);
-
-
+        let start = self.pos;
+        let (_text, number) = self.parse_phone()?;
+        let end = self.pos;
+        if number.len() < 5 {
+            self.events.push(GreenEvent::LeafText(start, end));
+            return Some(());
+        }
+        self.events.push(GreenEvent::Start(SK::Link));
+        self.events.push(GreenEvent::LeafText(start, end));
+        self.events.push(GreenEvent::DataStr(format!("tel:{}", number)));
+        self.events.push(GreenEvent::Finish(SK::Link));
         Some(())
     }
 
