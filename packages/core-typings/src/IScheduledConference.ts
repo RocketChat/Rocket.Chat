@@ -22,6 +22,11 @@ export interface IScheduledConference extends IRocketChatRecord {
 	/** Absent on bookings made before profiles existed, which were all video. */
 	callType?: ConferenceCallType;
 	sipAlias?: string;
+	/**
+	 * Handed out with a dial-in booking, for guests who reach the conference without Rocket.Chat; every conference
+	 * started from the booking takes it, so the one printed on the invitation keeps working.
+	 */
+	guestPin?: string;
 	/** Created with the booking and shared by every conference started from it, so the conversation carries over. */
 	discussionRid: IRoom['_id'];
 	createdAt: Date;
@@ -59,6 +64,8 @@ export type ConferenceScheduleRequest = {
 export type ScheduledConferenceInvitation = {
 	url: string;
 	sipAlias?: string;
+	/** Present with `sipAlias`: whoever dials in as a guest needs it, as Rocket.Chat cannot fill it in for them. */
+	guestPin?: string;
 	/** How to join, as the workspace words it, ready to put in the invitation. */
 	text: string;
 };

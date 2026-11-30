@@ -161,6 +161,7 @@ export function createPexipSettings(): Promise<void> {
 					'{url}',
 					'From a telephone:',
 					'[Configured number], then {sipAlias} #',
+					'Guest PIN: {guestPin}',
 				].join('\n'),
 				{
 					type: 'string',

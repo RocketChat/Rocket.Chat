@@ -117,7 +117,7 @@ beforeEach(() => {
 	settingValues.Pexip_Integration_PersistentChat_ExternalRoom = [{ _id: 'external1' }];
 	settingValues.UI_Use_Real_Name = false;
 	settingValues.Site_Url = 'https://chat.example.com/';
-	settingValues.Pexip_Integration_Outlook_AddIn_Text_With_Alias = 'Join at {url} or dial {sipAlias} # ({sipAlias})';
+	settingValues.Pexip_Integration_Outlook_AddIn_Text_With_Alias = 'Join at {url} or dial {sipAlias} # ({sipAlias}), PIN {guestPin}';
 	settingValues.Pexip_Integration_Outlook_AddIn_Text_Without_Alias = 'Join at {url}';
 });
 
@@ -496,9 +496,27 @@ describe('VideoConfService.scheduleConference', () => {
 	});
 
 	it('should word the invitation from the template for meetings with an alias, filling in every placeholder', async () => {
-		const { url, sipAlias, text } = await service.scheduleConference('requester@example.com', { ...request, profile: 'video-sip' });
+		const { url, sipAlias, guestPin, text } = await service.scheduleConference('requester@example.com', {
+			...request,
+			profile: 'video-sip',
+		});
 
-		expect(text).to.equal(`Join at ${url} or dial ${sipAlias} # (${sipAlias})`);
+		expect(text).to.equal(`Join at ${url} or dial ${sipAlias} # (${sipAlias}), PIN ${guestPin}`);
+	});
+
+	it('should hand out a six-digit guest PIN with an alias, and keep it on the booking', async () => {
+		const invitation = await service.scheduleConference('requester@example.com', { ...request, profile: 'video-sip' });
+
+		expect(invitation.guestPin).to.match(/^\d{6}$/);
+		expect(createScheduledConference.firstCall.args[0].guestPin).to.equal(invitation.guestPin);
+	});
+
+	// Whoever follows the link is let in by Rocket.Chat, so a PIN would only be one more thing to leak.
+	it('should hand out no guest PIN without an alias', async () => {
+		const invitation = await service.scheduleConference('requester@example.com', request);
+
+		expect(invitation).to.not.have.property('guestPin');
+		expect(createScheduledConference.firstCall.args[0]).to.not.have.property('guestPin');
 	});
 
 	// An empty template is the admin choosing to add nothing, not a reason to fail the booking.
@@ -654,6 +672,21 @@ describe('VideoConfService.initializeOrJoinScheduledConferenceById', () => {
 			await service.initializeOrJoinScheduledConferenceById('booking1', 'user1');
 
 			expect(createGroup.firstCall.args[0]).to.not.have.property('ringing');
+		});
+
+		// The PIN printed on the invitation has to keep working for every conference started from the booking.
+		it("should start it with the booking's guest PIN", async () => {
+			findScheduledConferenceById.resolves(booking({ sipAlias: '12345678', guestPin: '012345' }));
+
+			await service.initializeOrJoinScheduledConferenceById('booking1', 'user1');
+
+			expect(createGroup.firstCall.args[0].providerData).to.deep.equal({ guestPin: '012345' });
+		});
+
+		it('should leave the PINs to the provider for a booking without one', async () => {
+			await service.initializeOrJoinScheduledConferenceById('booking1', 'user1');
+
+			expect(createGroup.firstCall.args[0]).to.not.have.property('providerData');
 		});
 
 		it('should carry the call type the booking was made with', async () => {

@@ -2767,17 +2767,26 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			return { url, text: this.makeScheduledConferenceText(url) };
 		}
 
-		const { _id, sipAlias } = await this.createScheduledConferenceWithSipAlias(data);
+		// Only dial-in needs one: whoever arrives through Rocket.Chat is let in as a guest without typing anything.
+		const guestPin = this.makeGuestPin();
+		const { _id, sipAlias } = await this.createScheduledConferenceWithSipAlias({ ...data, guestPin });
 		const url = this.makeScheduledConferenceUrl(_id);
-		return { url, sipAlias, text: this.makeScheduledConferenceText(url, sipAlias) };
+		return { url, sipAlias, guestPin, text: this.makeScheduledConferenceText(url, sipAlias, guestPin) };
 	}
 
-	private makeScheduledConferenceText(url: string, sipAlias?: string): string {
+	private makeGuestPin(): string {
+		return String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+	}
+
+	private makeScheduledConferenceText(url: string, sipAlias?: string, guestPin?: string): string {
 		const template = sipAlias
 			? settings.get<string>('Pexip_Integration_Outlook_AddIn_Text_With_Alias')
 			: settings.get<string>('Pexip_Integration_Outlook_AddIn_Text_Without_Alias');
 
-		return (template || '').replaceAll('{url}', url).replaceAll('{sipAlias}', sipAlias || '');
+		return (template || '')
+			.replaceAll('{url}', url)
+			.replaceAll('{sipAlias}', sipAlias || '')
+			.replaceAll('{guestPin}', guestPin || '');
 	}
 
 	public async initializeOrJoinScheduledConferenceById(
@@ -2927,6 +2936,7 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 				scheduledConferenceId: scheduledConference._id,
 				callType: scheduledConference.callType,
 				hosts,
+				...(scheduledConference.guestPin ? { providerData: { guestPin: scheduledConference.guestPin } } : {}),
 			});
 		} catch (err) {
 			// Somebody else reached the booking at the same moment and their conference was saved first.

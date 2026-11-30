@@ -70,7 +70,8 @@ export class Pexip {
 		}
 
 		const hostPin = await this.createHostPin(call, room, user);
-		const guestPin = this.createGuestPin(call);
+		// A conference may be started with its guest PIN already set, when it was handed out ahead of time.
+		const guestPin = call?.providerData?.guestPin ?? this.createGuestPin(call);
 
 		return [hostPin, guestPin];
 	}

@@ -75,7 +75,7 @@ window.RocketChatAddIn = Object.freeze({
 	},
 
 	/**
-	 * Books the meeting with one of the profiles `getSchedulingOptions` offered, answering `{ url, sipAlias?, text }`.
+	 * Books the meeting with one of the profiles `getSchedulingOptions` offered, answering `{ url, sipAlias?, guestPin?, text }`.
 	 * `hosts` are the invitees who host alongside the organizer. A failure rejects with an error whose `status` is the
 	 * HTTP status — 403 when the organizer may not book what was asked for.
 	 */

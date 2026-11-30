@@ -21,9 +21,9 @@ The add-in asks three things, identifying the person booking by email address:
 
 1. **What may this person book?** The profiles they hold the permissions for — none at all unless there is an active user with that address, Pexip is enabled and a room is named in *Pexip → Persistent Chat → External room*.
 2. **Which invitees have accounts?** Of the addresses it sends, the ones that belong to active users other than the requester, with their names. Only they can be made hosts. Someone who may book nothing is told nothing, so the question cannot be used just to find out who has an account.
-3. **Book it.** The request — the requester's address, the invitees' addresses, which of them host, the profile and an optional title — is stored as it arrived, together with what the profile meant: audio or video, and a reserved number if it has dial-in. The booking's discussion is created at the same time, off the external room and owned by the requester. It is named after the title, or otherwise as any conference chat is, after its room and the requester. No conference exists yet. The answer is the link, the number if the profile has one, and the text to put in the invitation.
+3. **Book it.** The request — the requester's address, the invitees' addresses, which of them host, the profile and an optional title — is stored as it arrived, together with what the profile meant: audio or video, and a reserved number if it has dial-in. The booking's discussion is created at the same time, off the external room and owned by the requester. It is named after the title, or otherwise as any conference chat is, after its room and the requester. No conference exists yet. The answer is the link, the number and a guest PIN if the profile has dial-in, and the text to put in the invitation.
 
-The invitation text comes from one of two templates under *Pexip → Outlook Add-in*, one for bookings with a number and one without, so each workspace words it its own way. They are filled in on the server; `{url}` and `{sipAlias}` stand for the link and the number.
+The invitation text comes from one of two templates under *Pexip → Outlook Add-in*, one for bookings with a number and one without, so each workspace words it its own way. They are filled in on the server; `{url}`, `{sipAlias}` and `{guestPin}` stand for the link, the number and the guest PIN.
 
 Asking for a profile the person may not book is refused outright, rather than booked as something else.
 
@@ -35,6 +35,7 @@ A booking is not a conference. It is the recipe every conference started from it
 
 - the link keeps working after a conference ends — the next person to follow it starts a fresh one;
 - every conference started from it shares the booking's discussion, so the conversation carries over from one meeting to the next. If that room has been deleted, the next conference gets a new one, which then takes its place;
+- a dial-in booking's guest PIN is drawn once, when it is booked, and every conference started from it takes that PIN instead of one of its own, so the PIN on the invitation keeps working. It also takes precedence over a fixed guest PIN set for the workspace. Bookings without dial-in get no PIN of their own: whoever follows the link is let in by Rocket.Chat, which fills in the PIN for them;
 - a reserved number stays reserved forever. Ordinary conferences borrow a number for their lifetime and give it back when they end; a booked number is never handed to any other conference, and never reserved twice.
 
 At most one conference runs for a booking at a time.

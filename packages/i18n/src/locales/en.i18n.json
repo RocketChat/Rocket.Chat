@@ -5464,7 +5464,7 @@
   "Pexip_Integration_Outlook_AddIn_String_Profile_Video_SIP": "Name of the Video Conference with SIP Dial-in Profile",
   "Pexip_Integration_Outlook_AddIn_String_Unreachable": "Message When Rocket.Chat Cannot Be Reached",
   "Pexip_Integration_Outlook_AddIn_Text_With_Alias": "Meeting Text with SIP Alias",
-  "Pexip_Integration_Outlook_AddIn_Text_With_Alias_Description": "Added to the Outlook event of a meeting booked with a SIP alias. `{url}` is replaced with the meeting link and `{sipAlias}` with the number to dial.",
+  "Pexip_Integration_Outlook_AddIn_Text_With_Alias_Description": "Added to the Outlook event of a meeting booked with a SIP alias. `{url}` is replaced with the meeting link, `{sipAlias}` with the number to dial and `{guestPin}` with the PIN guests enter after dialling.",
   "Pexip_Integration_Outlook_AddIn_Text_Without_Alias": "Meeting Text without SIP Alias",
   "Pexip_Integration_Outlook_AddIn_Text_Without_Alias_Description": "Added to the Outlook event of a meeting booked without a SIP alias. `{url}` is replaced with the meeting link.",
   "Pexip_Integration_Overlay_Text": "Participant name overlay text",

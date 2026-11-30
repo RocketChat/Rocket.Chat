@@ -35,7 +35,7 @@ export interface IVideoConferenceModel extends IBaseModel<VideoConference> {
 	}: Required<Pick<IGroupVideoConference, 'rid' | 'title' | 'createdBy' | 'providerName'>> &
 		Pick<
 			IGroupVideoConference,
-			'mediaCallIds' | 'sipAlias' | 'discussionRid' | 'scheduledConferenceId' | 'callType' | 'hosts'
+			'mediaCallIds' | 'sipAlias' | 'discussionRid' | 'scheduledConferenceId' | 'callType' | 'hosts' | 'providerData'
 		>): Promise<string>;
 
 	createLivechat({
