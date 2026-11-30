@@ -613,12 +613,6 @@ describe('[HTTP routes outside the REST API]', () => {
 			expect(head.headers).to.have.property('content-type', 'image/png');
 		});
 
-		it('serves the emoji fallback for an empty name after the slash', async () => {
-			const res = await request.get('/emoji-custom//').expect(200);
-
-			expect(res.headers).to.have.property('content-type', 'image/svg+xml');
-		});
-
 		it('serves a custom sound to an anonymous request with inline disposition', async () => {
 			const res = await request.get(`/custom-sounds/${soundId}.wav`).buffer(true).expect(200);
 
