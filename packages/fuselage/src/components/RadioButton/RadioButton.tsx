@@ -102,7 +102,7 @@ function RadioButton(props: RadioButtonProps) {
 					/>
 				}
 			/>
-			<RadioButtonFake className='rcx-box rcx-box--full rcx-radio-button__fake' aria-hidden />
+			<RadioButtonFake className='rcx-box rcx-box--full rcx-radio-button__fake' render={<i aria-hidden='true' />} />
 		</RadioButtonLabel>
 	);
 }
