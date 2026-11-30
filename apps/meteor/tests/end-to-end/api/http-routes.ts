@@ -43,9 +43,10 @@ describe('[HTTP routes outside the REST API]', () => {
 		let userWithoutAvatar: TestUser<IUser>;
 		let roomWithAvatar: IRoom;
 		let roomWithoutAvatar: IRoom;
-		let avatarLastModified: string;
+		let blockUnauthenticatedAccess: unknown;
 
 		before(async () => {
+			blockUnauthenticatedAccess = await getSettingValueById('Accounts_AvatarBlockUnauthenticatedAccess');
 			userWithAvatar = await createUser();
 			userWithoutAvatar = await createUser();
 			await request.post(api('users.setAvatar')).set(credentials).attach('image', imgURL).field({ userId: userWithAvatar._id }).expect(200);
@@ -62,7 +63,7 @@ describe('[HTTP routes outside the REST API]', () => {
 				deleteUser(userWithoutAvatar),
 				deleteRoom({ type: 'c', roomId: roomWithAvatar._id }),
 				deleteRoom({ type: 'c', roomId: roomWithoutAvatar._id }),
-				updateSetting('Accounts_AvatarBlockUnauthenticatedAccess', true),
+				updateSetting('Accounts_AvatarBlockUnauthenticatedAccess', blockUnauthenticatedAccess),
 			]),
 		);
 
@@ -78,13 +79,13 @@ describe('[HTTP routes outside the REST API]', () => {
 				expect(res.headers).to.have.property('content-disposition', 'inline');
 				expect(res.headers).to.have.property('accept-ranges', 'bytes');
 				expect(res.headers).to.have.property('last-modified');
-				avatarLastModified = res.headers['last-modified'];
 			});
 
 			it('answers 304 to an uploaded avatar requested with its Last-Modified date', async () => {
-				const res = await request.get(`/avatar/${userWithAvatar.username}`).set('If-Modified-Since', avatarLastModified).expect(304);
+				const { headers } = await request.get(`/avatar/${userWithAvatar.username}`).buffer(true).expect(200);
+				const res = await request.get(`/avatar/${userWithAvatar.username}`).set('If-Modified-Since', headers['last-modified']).expect(304);
 
-				expect(res.headers).to.have.property('last-modified', avatarLastModified);
+				expect(res.headers).to.have.property('last-modified', headers['last-modified']);
 			});
 
 			it('takes the cache time from the cacheTime query parameter', async () => {
@@ -243,8 +244,10 @@ describe('[HTTP routes outside the REST API]', () => {
 		let fileUrl: string;
 		let fileName: string;
 		let fileSize: number;
+		let protectFiles: unknown;
 
 		before(async () => {
+			protectFiles = await getSettingValueById('FileUpload_ProtectFiles');
 			room = (await createRoom({ type: 'c', name: `http-routes-upload-${Date.now()}` })).body.channel;
 			const { message } = await uploadFileToRC(room._id, imgURL, 'http routes', { request, credentials });
 			const file = message.files?.[0];
@@ -253,7 +256,7 @@ describe('[HTTP routes outside the REST API]', () => {
 			fileSize = file?.size ?? 0;
 		});
 
-		after(() => Promise.all([deleteRoom({ type: 'c', roomId: room._id }), updateSetting('FileUpload_ProtectFiles', true)]));
+		after(() => Promise.all([deleteRoom({ type: 'c', roomId: room._id }), updateSetting('FileUpload_ProtectFiles', protectFiles)]));
 
 		describe('with files protected', () => {
 			before(() => updateSetting('FileUpload_ProtectFiles', true));
@@ -328,7 +331,13 @@ describe('[HTTP routes outside the REST API]', () => {
 	});
 
 	describe('data exports', () => {
-		after(() => updateSetting('UserData_EnableDownload', true));
+		let enableDownload: unknown;
+
+		before(async () => {
+			enableDownload = await getSettingValueById('UserData_EnableDownload');
+		});
+
+		after(() => updateSetting('UserData_EnableDownload', enableDownload));
 
 		it('answers 404 to an unknown export and to the bare path when downloads are enabled', async () => {
 			await updateSetting('UserData_EnableDownload', true);
@@ -563,6 +572,68 @@ describe('[HTTP routes outside the REST API]', () => {
 		});
 
 		after(() => deleteUser(user));
+
+		const routes = [
+			'/avatar/rocket.cat',
+			'/file-upload/unknown-id/x.png',
+			'/data-export/unknown-id',
+			'/assets/favicon.svg',
+			'/emoji-custom/unknown.png',
+			'/custom-sounds/unknown.mp3',
+			'/i18n/en.json',
+			'/robots.txt',
+			'/file-decrypt/x',
+			'/video-conference/rnnoise/rnnoise.wasm',
+		];
+
+		it('sends Access-Control-Allow-Origin: * on every route, whatever the status', async () => {
+			for (const target of routes) {
+				const res = await request.get(target).buffer(true);
+
+				expect(res.headers, target).to.have.property('access-control-allow-origin', '*');
+			}
+		});
+
+		describe('with a forced caching version', () => {
+			const version = `http-routes-${Date.now()}`;
+			let forcedVersion: unknown;
+
+			before(async () => {
+				forcedVersion = await getSettingValueById('Troubleshoot_Force_Caching_Version');
+				await updateSetting('Troubleshoot_Force_Caching_Version', version);
+			});
+
+			after(() => updateSetting('Troubleshoot_Force_Caching_Version', forcedVersion));
+
+			it('sets the cache_version cookie and clears the site cache on every route for a client without it', async () => {
+				for (const target of routes) {
+					const res = await request.get(target).buffer(true);
+
+					expect(res.headers, target).to.have.property('clear-site-data', '"cache"');
+					expect(res.headers['set-cookie'], target).to.satisfy((cookies: string[]) =>
+						cookies.some((cookie) => cookie.startsWith(`cache_version=${version}`)),
+					);
+				}
+			});
+
+			it('leaves a client that already has the version alone', async () => {
+				for (const target of routes) {
+					const res = await request.get(target).set('Cookie', `cache_version=${version}`).buffer(true);
+
+					expect(res.headers, target).to.not.have.property('clear-site-data');
+				}
+			});
+		});
+
+		it('leaves the routes outside this set as they are', async () => {
+			const staticFile = await request.get('/images/logo/logo.svg').set('Cookie', 'browser_version_check=force').expect(200);
+			const theme = await request.get('/theme.css').set('Accept-Encoding', 'gzip').expect(200);
+			const info = await request.get('/api/info').set('Accept-Encoding', 'gzip').expect(200);
+
+			expect(staticFile.headers).to.have.property('content-type', 'image/svg+xml');
+			expect(theme.headers).to.not.have.property('content-encoding');
+			expect(info.headers).to.not.have.property('content-encoding');
+		});
 
 		it('matches the mounted paths case-insensitively', async () => {
 			expect((await request.get(`/AVATAR/${user.username}`).expect(200)).headers).to.have.property('content-type', 'image/svg+xml');
