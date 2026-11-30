@@ -340,6 +340,8 @@ const scaleOf = (large?: boolean, medium?: boolean) => {
 const Tag = (props: TagProps) => {
 	const { large, medium, pill, className, disabled, variant, children, icon, href, onPress, onClick } = props;
 	const clickable = Boolean(onPress || onClick || href);
+	// A disabled tag only looks disabled: it still answers a press
+	const press = { ...props, disabled: undefined };
 
 	const modifiers = [variant, medium && 'medium', large && 'large', pill && 'pill', disabled && 'disabled', clickable && 'clickable']
 		.filter(Boolean)
@@ -361,7 +363,7 @@ const Tag = (props: TagProps) => {
 
 	if (href) {
 		return (
-			<PressTarget press={props}>
+			<PressTarget press={press}>
 				<TagFrame
 					paint={paint}
 					shape={pill ? 'pill' : 'regular'}
@@ -389,7 +391,7 @@ const Tag = (props: TagProps) => {
 	}
 
 	return (
-		<PressTarget press={props}>
+		<PressTarget press={press}>
 			<TagFrame
 				paint={paint}
 				shape={pill ? 'pill' : 'regular'}
