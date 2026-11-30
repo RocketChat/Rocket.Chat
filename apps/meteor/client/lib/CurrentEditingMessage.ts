@@ -6,6 +6,8 @@ export class CurrentEditingMessage {
 
 	private mid?: string;
 
+	private sessionId = 0;
+
 	private queue: {
 		resolve: (release: () => void) => void;
 	}[] = [];
@@ -109,8 +111,13 @@ export class CurrentEditingMessage {
 		return this.mid;
 	}
 
+	public getSessionId() {
+		return this.sessionId;
+	}
+
 	public setMID(mid: string) {
 		this.mid = mid;
+		this.sessionId += 1;
 	}
 
 	private async runExclusive<T>(callback: () => Promise<T>) {

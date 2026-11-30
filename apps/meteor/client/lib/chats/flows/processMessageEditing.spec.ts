@@ -1,9 +1,33 @@
 import { processMessageEditing } from './processMessageEditing';
 import { createFakeMessage } from '../../../../tests/mocks/data';
+import { CurrentEditingMessage } from '../../CurrentEditingMessage';
 import { dispatchToastMessage } from '../../toast';
-import type { ChatAPI } from '../ChatAPI';
+import type { ChatAPI, ComposerAPI } from '../ChatAPI';
 
 jest.mock('../../toast', () => ({ dispatchToastMessage: jest.fn() }));
+
+const createStatefulComposer = (initialText = '') => {
+	let text = initialText;
+	let editing = false;
+
+	return {
+		get text() {
+			return text;
+		},
+		get isEditing() {
+			return editing;
+		},
+		clear: jest.fn(() => {
+			text = '';
+		}),
+		setText: jest.fn((value: string) => {
+			text = value;
+		}),
+		setEditingMode: jest.fn((value: boolean) => {
+			editing = value;
+		}),
+	} as unknown as ComposerAPI & { readonly isEditing: boolean };
+};
 
 const createMockChat = (
 	drafts: Map<string | undefined, string>,
@@ -34,6 +58,10 @@ const createMockChat = (
 					}),
 			),
 			getDraft: jest.fn(async (mid: string | undefined) => drafts.get(mid)),
+			saveDraft: jest.fn(async (mid: string | undefined, draft: string) => {
+				callOrder.push(`saveDraft:${String(mid)}:${draft}`);
+				drafts.set(mid, draft);
+			}),
 			discardDraft: jest.fn(async (mid: string | undefined) => {
 				callOrder.push(`discardDraft:${String(mid)}`);
 				drafts.delete(mid);
@@ -62,7 +90,7 @@ describe('processMessageEditing', () => {
 		expect(callOrder).toEqual(['clear', 'updateMessage', 'stop', 'discardDraft:msg-1', 'discardDraft:undefined']);
 	});
 
-	it('restores the pre-edit room draft to the composer and clears the undefined slot if updateMessage fails', async () => {
+	it('preserves submitted edit text and restores the pre-edit room draft if updateMessage fails', async () => {
 		const drafts = new Map<string | undefined, string>([
 			['msg-1', 'unsaved edit draft'],
 			[undefined, 'KEEP ME'],
@@ -79,9 +107,16 @@ describe('processMessageEditing', () => {
 
 		expect(result).toBe(true);
 		expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: expect.any(Error) });
-		expect(drafts.get('msg-1')).toBe('unsaved edit draft');
+		expect(drafts.get('msg-1')).toBe('Updated message');
 		expect(drafts.has(undefined)).toBe(false);
-		expect(callOrder).toEqual(['clear', 'updateMessage', 'stop', 'setText:KEEP ME', 'discardDraft:undefined']);
+		expect(callOrder).toEqual([
+			'clear',
+			'updateMessage',
+			'saveDraft:msg-1:Updated message',
+			'stop',
+			'setText:KEEP ME',
+			'discardDraft:undefined',
+		]);
 	});
 
 	it('does not stop a newer edit or discard its room draft when switching messages during update', async () => {
@@ -106,5 +141,77 @@ describe('processMessageEditing', () => {
 		expect(drafts.has('msg-1')).toBe(false);
 		expect(drafts.get(undefined)).toBe('NEW ROOM DRAFT');
 		expect(callOrder).toEqual(['clear', 'updateMessage', 'discardDraft:msg-1']);
+	});
+
+	const createRealEditChat = (
+		drafts: Map<string | undefined, string>,
+		composer: ComposerAPI & { readonly isEditing: boolean },
+		updateMessage: () => Promise<void>,
+	) => {
+		const chat = {
+			composer,
+			data: {
+				findMessageByID: jest.fn(async () => createFakeMessage({ _id: 'msg-1', msg: 'Original message' })),
+				updateMessage: jest.fn(updateMessage),
+				getDraft: jest.fn(async (mid: string | undefined) => drafts.get(mid)),
+				saveDraft: jest.fn(async (mid: string | undefined, draft: string) => {
+					drafts.set(mid, draft);
+				}),
+				discardDraft: jest.fn(async (mid: string | undefined) => {
+					drafts.delete(mid);
+				}),
+			},
+		} as unknown as ChatAPI & { currentEditingMessage: CurrentEditingMessage };
+
+		chat.currentEditingMessage = new CurrentEditingMessage(chat);
+		chat.currentEditingMessage.setMID('msg-1');
+		return chat;
+	};
+
+	it('retains the failed edit text and restores the pre-edit room draft with real CurrentEditingMessage', async () => {
+		const drafts = new Map<string | undefined, string>([[undefined, 'KEEP ME']]);
+		const composer = createStatefulComposer('Failed edit text');
+		composer.setEditingMode(true);
+
+		const chat = createRealEditChat(drafts, composer, async () => {
+			throw new Error('Network error');
+		});
+
+		await processMessageEditing(chat, createFakeMessage({ _id: 'msg-1', msg: 'Failed edit text' }));
+
+		expect(composer.text).toBe('KEEP ME');
+		expect(composer.isEditing).toBe(false);
+		expect(chat.currentEditingMessage.getMID()).toBeUndefined();
+		expect(drafts.get('msg-1')).toBe('Failed edit text');
+		expect(drafts.has(undefined)).toBe(false);
+	});
+
+	it('does not stop a reopened edit of the same message or discard its newer room draft during a pending update', async () => {
+		const drafts = new Map<string | undefined, string>([[undefined, 'OLD DRAFT']]);
+		const composer = createStatefulComposer('First attempt');
+		composer.setEditingMode(true);
+
+		let resolveUpdate!: () => void;
+		const updatePromise = new Promise<void>((resolve) => {
+			resolveUpdate = resolve;
+		});
+
+		const chat = createRealEditChat(drafts, composer, async () => updatePromise);
+
+		const pendingSave = processMessageEditing(chat, createFakeMessage({ _id: 'msg-1', msg: 'First attempt' }));
+
+		await chat.currentEditingMessage.cancel();
+		drafts.set(undefined, 'NEW DRAFT');
+		chat.currentEditingMessage.setMID('msg-1');
+		composer.setEditingMode(true);
+		composer.setText('Second attempt');
+
+		resolveUpdate();
+		await pendingSave;
+
+		expect(chat.currentEditingMessage.getMID()).toBe('msg-1');
+		expect(composer.isEditing).toBe(true);
+		expect(composer.text).toBe('Second attempt');
+		expect(drafts.get(undefined)).toBe('NEW DRAFT');
 	});
 });

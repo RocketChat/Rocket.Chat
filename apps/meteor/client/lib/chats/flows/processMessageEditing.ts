@@ -14,6 +14,8 @@ export const processMessageEditing = async (
 		return false;
 	}
 
+	const sessionId = chat.currentEditingMessage.getSessionId?.();
+
 	if (MessageTypes.isSystemMessage(message)) {
 		return false;
 	}
@@ -31,7 +33,8 @@ export const processMessageEditing = async (
 		dispatchToastMessage({ type: 'error', message: error });
 	}
 
-	const isSameEdit = chat.currentEditingMessage.getMID() === mid;
+	const isSameSession = sessionId === undefined || chat.currentEditingMessage.getSessionId?.() === sessionId;
+	const isSameEdit = chat.currentEditingMessage.getMID() === mid && isSameSession;
 	if (updated) {
 		if (isSameEdit) {
 			await chat.currentEditingMessage.stop();
@@ -45,6 +48,9 @@ export const processMessageEditing = async (
 
 	if (isSameEdit) {
 		const roomDraft = await chat.data.getDraft(undefined);
+		if (message.msg) {
+			await chat.data.saveDraft(mid, message.msg);
+		}
 		await chat.currentEditingMessage.stop();
 		if (roomDraft) {
 			chat.composer?.setText(roomDraft);
