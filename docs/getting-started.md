@@ -65,7 +65,7 @@ The Meteor app loads the other workspace packages from their `dist` folders, so
 changes packages.
 
 `yarn build` needs the network once: `@rocket.chat/background-effects-assets` downloads the segmentation model for
-background effects in native video calls (about 16 MB) and checks it against a pinned SHA-256. The download is kept in
+background effects in native video calls (about 250 KB) and checks it against a pinned SHA-256. The download is kept in
 `~/.cache/rocketchat-background-effects`, or in `BACKGROUND_EFFECTS_CACHE_DIR` when set, so later builds and other
 worktrees work offline.
 
