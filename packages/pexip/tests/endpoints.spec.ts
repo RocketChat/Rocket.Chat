@@ -235,6 +235,14 @@ describe('EventSinkEndpoint', () => {
 			expect(setProviderParticipantWaiting).toHaveBeenCalledWith('call1', 'user1', 'p1', true);
 		});
 
+		// A participant who did not enter a PIN is stopped at the prompt, and a host can let them in from there.
+		it('should record a connection that arrives at the PIN prompt as waiting', async () => {
+			await endpoint().post(memberEvent('participant_connected', { service_type: 'ivr' }) as never);
+			await settle();
+
+			expect(recordProviderParticipant).toHaveBeenCalledWith('call1', 'user1', expect.objectContaining({ id: 'p1', waiting: true }));
+		});
+
 		// Without a call tag there is no member to hold the connection.
 		it('should ignore an update about somebody who did not join through Rocket.Chat', async () => {
 			await endpoint().post(memberEvent('participant_updated', { service_type: 'conference', call_tag: undefined }) as never);
