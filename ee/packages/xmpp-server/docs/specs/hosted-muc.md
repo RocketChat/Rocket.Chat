@@ -96,21 +96,20 @@ history in Rocket.Chat and lets remote users join with nothing but a room addres
   after the room is registered MUST be published as an occupant: every remote occupant
   receives their presence from `<room>@<MUC domain>/<username>`, with role `moderator` for
   the owner and `participant` otherwise (XEP-0045 §7.2.2).
-- **R19** A remote occupant who cannot be reached MUST be removed from every hosted room they
-  occupy under that real JID (XEP-0045 §18.1.2). They cannot be reached when any error
-  `presence` comes from their real JID; when an error `message` from it carries `gone`,
-  `internal-server-error`, `item-not-found`, `jid-malformed`, `recipient-unavailable`,
-  `redirect`, `remote-server-not-found`, `remote-server-timeout` or `service-unavailable`; or
-  when a stanza the room sends them is dropped because their server cannot be connected to.
-  Every error presence, and the conditions `internal-server-error`, `jid-malformed` and
-  `service-unavailable`, go beyond §18.1.2's list, as Prosody and ejabberd do: a server whose
-  user's resource is gone answers a groupchat message with `service-unavailable` (RFC 6121
-  §8.5.3.2.1). The remaining remote occupants receive their `unavailable` presence with status
-  code 333 and no 307 (XEP-0045 §11.1), and each removal is logged with the room, the nick,
-  the real JID and the cause. Their Rocket.Chat subscription stays, so they can join again as
-  R4 admits an invited member. A closed S2S connection removes nobody: peers close idle streams
-  (RFC 6120 §4.6.3), and a removal waits for one of the failures above. Neither does a stanza
-  this server abandons because it is stopping.
+- **R19** A remote occupant MUST be removed from every hosted room they occupy under a real JID
+  (XEP-0045 §18.1.2) when any error `presence` comes from that JID; when an error `message`
+  from it carries `gone`, `internal-server-error`, `item-not-found`, `jid-malformed`,
+  `recipient-unavailable`, `redirect`, `remote-server-not-found`, `remote-server-timeout` or
+  `service-unavailable`; or when a stanza the room sends to it is dropped because its server
+  cannot be connected to. Every error presence, and the conditions `internal-server-error`,
+  `jid-malformed` and `service-unavailable`, go beyond §18.1.2's list, as Prosody and ejabberd
+  do: a server whose user's resource is gone answers a groupchat message with
+  `service-unavailable` (RFC 6121 §8.5.3.2.1). The remaining remote occupants receive the
+  removed occupant's `unavailable` presence with status code 333 and no 307 (XEP-0045 §11.1).
+  The removed occupant's Rocket.Chat subscription stays, so they can join again as R4 admits an
+  invited member. A closed S2S connection removes nobody: peers close idle streams (RFC 6120
+  §4.6.3), and a removal waits for one of the triggers above. Neither does a stanza this server
+  abandons because it is stopping.
 
 **Invitations**
 
