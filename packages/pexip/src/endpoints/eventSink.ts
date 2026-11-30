@@ -12,10 +12,10 @@ import type {
 import { logger } from '../logger';
 import { PexipEndpoint } from './endpoint';
 
-/** Pexip stamps its events in seconds since the epoch. A missing stamp is read as the event arriving now. */
 /** Whether the participant is in the lobby, waiting for a host to let them in. */
 const isWaiting = (data: ParticipantStatusEventData): boolean => data.service_type === 'waiting_room';
 
+/** Pexip stamps its events in seconds since the epoch. A missing stamp is read as the event arriving now. */
 const fromPexipTime = (seconds: number | undefined): Date => (seconds ? new Date(seconds * 1000) : new Date());
 
 export class EventSinkEndpoint extends PexipEndpoint {
