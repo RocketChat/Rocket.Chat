@@ -291,7 +291,7 @@ if [[ "$ON_RUNNING_STACK" == true ]]; then
 	if [[ ${#REBUILD[@]} -gt 0 ]]; then
 		build_images "${REBUILD[@]}"
 		log "Recreating ${REBUILD[*]}"
-		"${COMPOSE[@]}" up -d --no-build --no-deps --force-recreate "${REBUILD[@]}"
+		"${COMPOSE[@]}" up -d --wait --no-build --no-deps --force-recreate "${REBUILD[@]}"
 	fi
 	if [[ "$RELOAD" == true ]]; then
 		compile_package
