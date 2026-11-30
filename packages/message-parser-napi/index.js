@@ -310,8 +310,9 @@ if (!nativeBinding) {
   throw new Error(`Failed to load native binding`)
 }
 
-const { parse, parseJson, parseFlat } = nativeBinding
+const { parse, parseJson, parseFlat, parseFlatAsync } = nativeBinding
 
 module.exports.parse = parse
 module.exports.parseJson = parseJson
 module.exports.parseFlat = parseFlat
+module.exports.parseFlatAsync = parseFlatAsync
