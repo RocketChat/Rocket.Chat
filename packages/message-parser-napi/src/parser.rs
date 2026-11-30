@@ -1166,12 +1166,12 @@ impl<'a> Parser<'a> {
         None
     }
 
-    fn parse_unicode_emoji(&mut self) -> Option<String> {
+    fn parse_unicode_emoji(&mut self) -> Option<()> {
         let start = self.pos;
         let end = self.unicode_emoji_end(start)?;
         self.pos = end;
         self.events.push(GreenEvent::LeafUnicodeEmoji(start, end));
-        Some(self.input[start..end].to_string())
+        Some(())
     }
 
     // AutolinkedURL: wraps in Link events, captures URL as DataStr
