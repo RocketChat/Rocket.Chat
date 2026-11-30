@@ -565,7 +565,7 @@ function Button(props: ButtonProps) {
 	}
 
 	return (
-		<PressTarget press={props}>
+		<PressTarget press={{ ...props, disabled: unavailable }}>
 			<ButtonFrame
 				fontScale={fontScale}
 				box={box}
