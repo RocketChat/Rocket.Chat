@@ -82,8 +82,8 @@ const MediaCallPopoutView = ({ user, onClickClosePopout }: MediaCallPopoutViewPr
 			{escalationAvailable && escalated ? <EscalatedCallPrompt /> : <MediaCallCardList user={user} shouldWrapCards={shouldWrapCards} />}
 			<ActionStrip
 				leftSlot={
-					<Box color='default' paddingInlineStart={16}>
-						<Stack direction='row' align='center' gap={16}>
+					<Box color='default' paddingInlineStart='x16'>
+						<Stack direction='row' align='center' gap='x16'>
 							<Timer startAt={startedAt} />
 							<EncryptedCallTag />
 						</Stack>

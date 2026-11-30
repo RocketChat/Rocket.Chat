@@ -8,10 +8,10 @@ export type WidgetFooterProps = {
 };
 
 const WidgetFooter = ({ children, notice }: WidgetFooterProps) => (
-	<Box is='footer' padding={12} paddingBlockEnd={notice ? 8 : 12} backgroundColor='surface-light' marginBlockStart={4}>
+	<Box is='footer' padding='x12' paddingBlockEnd={notice ? 'x8' : 'x12'} backgroundColor='surface-light' marginBlockStart='x4'>
 		{children}
 		{notice && (
-			<Box display='flex' justifyContent='center' marginBlockStart={12}>
+			<Box display='flex' justifyContent='center' marginBlockStart='x12'>
 				{notice}
 			</Box>
 		)}

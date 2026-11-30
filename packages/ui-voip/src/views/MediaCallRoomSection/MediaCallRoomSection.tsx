@@ -127,8 +127,8 @@ const MediaCallRoomSection = ({ showChat, onToggleChat, user, containerHeight }:
 
 			<ActionStrip
 				leftSlot={
-					<Box color='default' paddingInlineStart={16}>
-						<Stack direction='row' align='center' gap={16}>
+					<Box color='default' paddingInlineStart='x16'>
+						<Stack direction='row' align='center' gap='x16'>
 							<Timer startAt={startedAt} />
 							<EncryptedCallTag />
 						</Stack>

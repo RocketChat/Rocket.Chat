@@ -17,13 +17,15 @@ test.each(testCases)('%s should have no a11y violations', async (_storyname, Sto
 });
 
 describe('encrypted notice', () => {
-	const { NewCall, IncomingCall, OutgoingCall, OngoingCall } = composeStories(stories);
+	const { NewCall, IncomingCall, OutgoingCall, OngoingCallDisabledAllFeatures, OngoingCallDisabledAllButScreenshare } =
+		composeStories(stories);
 	const wrapper = mockAppRoot().withTranslations('en', 'core', { Encrypted: 'Encrypted' }).build();
 
 	it.each([
 		['incoming', IncomingCall],
 		['outgoing', OutgoingCall],
-		['ongoing', OngoingCall],
+		['ongoing', OngoingCallDisabledAllFeatures],
+		['ongoing screen-sharing', OngoingCallDisabledAllButScreenshare],
 	])('is shown on an %s call', (_name, Story) => {
 		render(<Story />, { wrapper });
 
