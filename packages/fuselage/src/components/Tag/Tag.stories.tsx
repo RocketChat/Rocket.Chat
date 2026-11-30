@@ -200,7 +200,7 @@ const ToggleFilter = () => {
 				variant={pressed ? 'secondary-info' : 'secondary'}
 				icon={<Icon name='clock' size='x12' />}
 				aria-pressed={pressed}
-				onClick={() => setPressed((value) => !value)}
+				onPress={() => setPressed((value) => !value)}
 			>
 				7 days
 			</Tag>

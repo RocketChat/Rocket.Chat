@@ -83,9 +83,9 @@ describe('[Tag Rendering]', () => {
 	});
 
 	test('works as a toggle with aria-pressed, from the pointer and the keyboard', async () => {
-		const onClick = jest.fn();
+		const onPress = jest.fn();
 		render(
-			<Tag is='button' aria-pressed onClick={onClick}>
+			<Tag is='button' aria-pressed onPress={onPress}>
 				7 days
 			</Tag>,
 		);
@@ -95,13 +95,13 @@ describe('[Tag Rendering]', () => {
 		tag.focus();
 		await userEvent.keyboard('{Enter}');
 
-		expect(onClick).toHaveBeenCalledTimes(2);
+		expect(onPress).toHaveBeenCalledTimes(2);
 	});
 
 	test('disables the button when disabled', async () => {
-		const onClick = jest.fn();
+		const onPress = jest.fn();
 		render(
-			<Tag is='button' disabled onClick={onClick}>
+			<Tag is='button' disabled onPress={onPress}>
 				7 days
 			</Tag>,
 		);
@@ -110,9 +110,12 @@ describe('[Tag Rendering]', () => {
 		expect(tag).toBeDisabled();
 		expect(tag).toHaveClass('rcx-tag--disabled');
 		expect(tag).not.toHaveClass('rcx-tag--clickable');
+
+		await userEvent.click(tag);
+		expect(onPress).not.toHaveBeenCalled();
 	});
 
-	test('keeps the disabled look on a disabled link', () => {
+	test('keeps the disabled look on a disabled link, which still answers a press', () => {
 		render(
 			<Tag href='#' disabled>
 				john.doe
@@ -120,12 +123,11 @@ describe('[Tag Rendering]', () => {
 		);
 		const tag = screen.getByRole('link', { name: 'john.doe' });
 
-		expect(tag).toHaveClass('rcx-tag--disabled');
-		expect(tag).not.toHaveClass('rcx-tag--clickable');
+		expect(tag).toHaveClass('rcx-tag--disabled', 'rcx-tag--clickable');
 	});
 
-	test('marks a span with onClick as clickable', () => {
-		render(<Tag onClick={() => undefined}>john.doe</Tag>);
+	test('marks a span with onPress as clickable', () => {
+		render(<Tag onPress={() => undefined}>john.doe</Tag>);
 		const tag = screen.getByText('john.doe').parentElement;
 
 		expect(tag?.tagName).toBe('SPAN');

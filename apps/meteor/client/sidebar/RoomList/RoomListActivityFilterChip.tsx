@@ -53,7 +53,7 @@ const RoomListActivityFilterChip = ({ activityFilterHours, inactiveCount, applie
 			aria-label={t('Activity_filter_label', { window: windowLabel, filter: filterLabel })}
 			aria-pressed={applied}
 			title={title}
-			onClick={onToggle}
+			onPress={onToggle}
 		>
 			{windowLabel}
 		</Tag>
