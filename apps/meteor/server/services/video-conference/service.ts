@@ -32,6 +32,10 @@ import type {
 	IVoIPVideoConference,
 	RequiredField,
 	IRegisterUser,
+	IScheduledConference,
+	ConferenceSchedulingOptions,
+	ConferenceScheduleRequest,
+	ScheduledConferenceInvitation,
 } from '@rocket.chat/core-typings';
 import {
 	getUserDisplayName,
@@ -45,7 +49,7 @@ import {
 } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
 import type { InsertionModel } from '@rocket.chat/model-typings';
-import { Users, VideoConference as VideoConferenceModel, Rooms, Messages, Subscriptions } from '@rocket.chat/models';
+import { Users, VideoConference as VideoConferenceModel, Rooms, Messages, Subscriptions, ScheduledConferences } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import type { PaginatedResult } from '@rocket.chat/rest-typings';
 import { wrapExceptions } from '@rocket.chat/tools';
@@ -61,7 +65,7 @@ import { expiredPresenceLeases, INFERRED_LEAVE_REASONS } from '../../../lib/vide
 import { readSecondaryPreferred } from '../../database/readSecondaryPreferred';
 import { db } from '../../database/utils';
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
-import { hasAtLeastOnePermissionAsync } from '../../lib/authorization/hasPermission';
+import { hasAtLeastOnePermissionAsync, hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { callbacks } from '../../lib/callbacks';
 import { i18n } from '../../lib/i18n';
 import { isRoomCompatibleWithVideoConfRinging } from '../../lib/isRoomCompatibleWithVideoConfRinging';
@@ -86,6 +90,12 @@ const logger = new Logger('VideoConference');
 
 /** How many people a persistent chat discussion's name lists before the rest are only counted. */
 const DISCUSSION_NAME_PEOPLE_SHOWN = 3;
+
+const MAX_SIP_ALIAS_ATTEMPTS = 20;
+
+const NO_SCHEDULING: ConferenceSchedulingOptions = { canSchedule: false, canUseSipAlias: false };
+
+const isDuplicateKeyError = (err: unknown): boolean => err instanceof Error && err.message.includes('E11000');
 
 export class VideoConfService extends ServiceClassInternal implements IVideoConfService {
 	protected name = 'video-conference';
@@ -1033,20 +1043,53 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		const alias = this.makeSipAlias();
 
 		try {
-			await VideoConferenceModel.setSipAliasById(callId, alias);
-			return alias;
-		} catch (err) {
-			if (err && typeof err === 'object' && err instanceof Error && err.message.includes('E11000')) {
-				if (attempt >= 20) {
-					logger.error({ msg: 'Failed to generate a unique SIP alias for this conference.', err });
-					return null;
-				}
-				return this.addSipAlias(callId, attempt + 1);
+			// The index only sees live conferences, and a booked alias stays held while nothing runs on it.
+			if (!(await ScheduledConferences.findOneBySipAlias(alias, { projection: { _id: 1 } }))) {
+				await VideoConferenceModel.setSipAliasById(callId, alias);
+				return alias;
 			}
+		} catch (err) {
+			if (!isDuplicateKeyError(err)) {
+				logger.error({ msg: 'Failed to add Sip Alias to video conference', err });
+				return null;
+			}
+		}
 
-			logger.error({ msg: 'Failed to add Sip Alias to video conference', err });
+		if (attempt >= MAX_SIP_ALIAS_ATTEMPTS) {
+			logger.error({ msg: 'Failed to generate a unique SIP alias for this conference.', callId });
 			return null;
 		}
+
+		return this.addSipAlias(callId, attempt + 1);
+	}
+
+	/**
+	 * Books a conference under a fresh alias, which it then holds for good.
+	 *
+	 * The booking's own index catches another booking, but a live conference can hold an alias that nothing
+	 * booked, so that has to be asked separately.
+	 */
+	private async createScheduledConferenceWithSipAlias(
+		data: Omit<IScheduledConference, '_id' | '_updatedAt' | 'createdAt' | 'sipAlias'>,
+		attempt = 0,
+	): Promise<Required<Pick<IScheduledConference, '_id' | 'sipAlias'>>> {
+		const sipAlias = this.makeSipAlias();
+
+		try {
+			if (!(await VideoConferenceModel.findOneByProviderNameAndSipAlias('core.pexip', sipAlias, { projection: { _id: 1 } }))) {
+				return { _id: await ScheduledConferences.create({ ...data, sipAlias }), sipAlias };
+			}
+		} catch (err) {
+			if (!isDuplicateKeyError(err)) {
+				throw err;
+			}
+		}
+
+		if (attempt >= MAX_SIP_ALIAS_ATTEMPTS) {
+			throw new Error('error-sip-alias-unavailable');
+		}
+
+		return this.createScheduledConferenceWithSipAlias(data, attempt + 1);
 	}
 
 	/** Only the internal Pexip provider can be dialled into, and only while the workspace asks for aliases. */
@@ -1214,7 +1257,11 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		user: AtLeast<IUser, '_id' | 'username' | 'name' | 'avatarETag'> | undefined,
 		options: VideoConferenceJoinOptions,
 	): Promise<string> {
-		void callbacks.runAsync('onJoinVideoConference', call._id, user?._id);
+		// Awaited: the window refetches the call once this answers, and must find the arrival already recorded — the
+		// broadcast announcing it can beat the window's subscription. Failing to record it still lets them in.
+		await Promise.resolve(callbacks.runAsync('onJoinVideoConference', call._id, user?._id)).catch((err) => {
+			logger.error({ msg: 'Failed to record a user joining a conference', callId: call._id, uid: user?._id, err });
+		});
 
 		await this.runOnUserJoinEvent(call._id, user as IVideoConferenceUser);
 
@@ -1936,6 +1983,31 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 	}
 
 	/**
+	 * Records a connection the provider reported that belongs to no member, or its end, so every window can tell
+	 * when somebody it has no member for arrives, leaves, or stops waiting for a host.
+	 *
+	 * Nobody's presence follows from it: there is no member to put in the call. An end can be the first the server
+	 * hears of a connection, so it records the connection as well.
+	 */
+	public async recordExternalParticipant(callId: VideoConference['_id'], participant: IVideoConferenceProviderParticipant): Promise<void> {
+		const added = await VideoConferenceModel.addExternalParticipantById(callId, participant);
+		const left = participant.leftAt
+			? await VideoConferenceModel.setExternalParticipantLeftById(callId, participant.id, participant.leftAt)
+			: false;
+
+		if (added || left) {
+			this.notifyConferenceUpdate(callId);
+		}
+	}
+
+	/** The same as {@link setProviderParticipantWaiting}, for a connection that belongs to no member. */
+	public async setExternalParticipantWaiting(callId: VideoConference['_id'], participantId: string, waiting: boolean): Promise<void> {
+		if (await VideoConferenceModel.setExternalParticipantWaitingById(callId, participantId, waiting)) {
+			this.notifyConferenceUpdate(callId);
+		}
+	}
+
+	/**
 	 * Renews a member's presence lease — their call window saying it is still in the call.
 	 *
 	 * A renewal also revives a departure that was inferred rather than reported, undoing what the sweep did to
@@ -2616,16 +2688,265 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		}
 	}
 
+	public async getSchedulingOptions(email: string): Promise<ConferenceSchedulingOptions> {
+		const user = await this.findActiveUserByEmail(email);
+		if (!user) {
+			return NO_SCHEDULING;
+		}
+
+		return this.getSchedulingOptionsForUser(user._id);
+	}
+
+	public async scheduleConference(
+		email: string,
+		{ invitees, sipAlias: withSipAlias, title }: ConferenceScheduleRequest,
+	): Promise<ScheduledConferenceInvitation> {
+		const user = await this.findActiveUserByEmail(email);
+		if (!user) {
+			throw new Error('error-invalid-user');
+		}
+
+		const { canSchedule, canUseSipAlias } = await this.getSchedulingOptionsForUser(user._id);
+		if (!canSchedule || (withSipAlias && !canUseSipAlias)) {
+			throw new Error('error-not-allowed');
+		}
+
+		const discussionRid = await this.createScheduledConferenceDiscussion(user._id, title);
+
+		const data = { uid: user._id, requesterEmail: email, inviteeEmails: invitees, discussionRid, ...(title ? { title } : {}) };
+
+		if (!withSipAlias) {
+			const url = this.makeScheduledConferenceUrl(await ScheduledConferences.create(data));
+			return { url, text: this.makeScheduledConferenceText(url) };
+		}
+
+		const { _id, sipAlias } = await this.createScheduledConferenceWithSipAlias(data);
+		const url = this.makeScheduledConferenceUrl(_id);
+		return { url, sipAlias, text: this.makeScheduledConferenceText(url, sipAlias) };
+	}
+
+	private makeScheduledConferenceText(url: string, sipAlias?: string): string {
+		const template = sipAlias
+			? settings.get<string>('Pexip_Integration_Outlook_AddIn_Text_With_Alias')
+			: settings.get<string>('Pexip_Integration_Outlook_AddIn_Text_Without_Alias');
+
+		return (template || '').replaceAll('{url}', url).replaceAll('{sipAlias}', sipAlias || '');
+	}
+
+	public async initializeOrJoinScheduledConferenceById(
+		scheduledConferenceId: IScheduledConference['_id'],
+		uid: IUser['_id'],
+	): Promise<VideoConference['_id']> {
+		if (!settings.get('Pexip_Integration_Enabled')) {
+			throw new Error('feature-disabled');
+		}
+
+		const scheduledConference = await ScheduledConferences.findOneById(scheduledConferenceId);
+		if (!scheduledConference) {
+			throw new Error('invalid-scheduled-conference');
+		}
+
+		return this.initializeOrJoinFromScheduledConference(scheduledConference, uid);
+	}
+
+	public async initializeScheduledConferenceBySipAlias(sipAlias: string): Promise<VideoConference['_id'] | null> {
+		if (!settings.get('Pexip_Integration_Enabled')) {
+			return null;
+		}
+
+		const scheduledConference = await ScheduledConferences.findOneBySipAlias(sipAlias);
+		if (!scheduledConference) {
+			return null;
+		}
+
+		return this.initializeOrJoinFromScheduledConference(scheduledConference);
+	}
+
+	private async findActiveUserByEmail(email: string): Promise<Pick<IUser, '_id'> | null> {
+		const user = await Users.findOneByEmailAddress<Pick<IUser, '_id' | 'active'>>(email, { projection: { active: 1 } });
+
+		return user?.active ? user : null;
+	}
+
+	private async getSchedulingOptionsForUser(uid: IUser['_id']): Promise<ConferenceSchedulingOptions> {
+		// A booking is only worth handing out if a conference can actually be built from it.
+		if (!settings.get('Pexip_Integration_Enabled') || !(await this.getRidForExternalConference())) {
+			return NO_SCHEDULING;
+		}
+
+		const canSchedule = await hasPermissionAsync(uid, 'schedule-conference');
+		const canUseSipAlias =
+			canSchedule &&
+			Boolean(settings.get('Pexip_Integration_SIP_AddAlias')) &&
+			(await hasPermissionAsync(uid, 'schedule-conference-sip-alias'));
+
+		return { canSchedule, canUseSipAlias };
+	}
+
+	private async createScheduledConferenceDiscussion(uid: IUser['_id'], title?: string): Promise<IRoom['_id']> {
+		const rid = await this.getRidForExternalConference();
+		if (!rid) {
+			throw new Error('invalid-room');
+		}
+
+		const requester = await Users.findOneById(uid);
+		if (!requester) {
+			throw new Error('invalid-user');
+		}
+
+		return this.createDiscussionForConferenceData(rid, requester, requester.username ? [requester.username] : [], title);
+	}
+
+	/** The booking's discussion, replaced with a new one if the room has been deleted since. */
+	private async getScheduledConferenceDiscussion(scheduledConference: IScheduledConference): Promise<IRoom['_id']> {
+		const { _id, discussionRid, uid, title } = scheduledConference;
+
+		if (discussionRid && (await Rooms.findOneById(discussionRid, { projection: { _id: 1 } }))) {
+			return discussionRid;
+		}
+
+		const newDiscussionRid = await this.createScheduledConferenceDiscussion(uid, title);
+		await ScheduledConferences.setDiscussionRidById(_id, newDiscussionRid);
+
+		return newDiscussionRid;
+	}
+
+	private makeScheduledConferenceUrl(scheduledConferenceId: IScheduledConference['_id']): string {
+		const baseUrl = settings.get<string>('Site_Url').replace(/\/+$/, '');
+
+		return `${baseUrl}/conference/${scheduledConferenceId}?scheduled=1`;
+	}
+
+	/**
+	 * The conference running for a booking, starting one if none is.
+	 *
+	 * Always built on the requester's behalf — they are the host however the booking was reached. `uid` is
+	 * whoever is arriving from inside Rocket.Chat, if anyone; a SIP endpoint dialling in has no user.
+	 */
+	private async initializeOrJoinFromScheduledConference(
+		scheduledConference: IScheduledConference,
+		uid?: IUser['_id'],
+	): Promise<VideoConference['_id']> {
+		const conference =
+			(await this.findLiveConferenceFromSchedule(scheduledConference._id)) ||
+			(await this.createConferenceFromSchedule(scheduledConference));
+
+		if (uid) {
+			await this.addUserToConferenceDiscussion(conference, uid);
+		}
+
+		return conference._id;
+	}
+
+	private async findLiveConferenceFromSchedule(
+		scheduledConferenceId: IScheduledConference['_id'],
+	): Promise<Pick<IVideoConference, '_id' | 'discussionRid'> | null> {
+		return VideoConferenceModel.findOneLiveByScheduledConferenceId(scheduledConferenceId, { projection: { discussionRid: 1 } });
+	}
+
+	private async createConferenceFromSchedule(
+		scheduledConference: IScheduledConference,
+	): Promise<Pick<IVideoConference, '_id' | 'discussionRid'>> {
+		const rid = await this.getRidForExternalConference();
+		if (!rid) {
+			throw new Error('invalid-room');
+		}
+
+		const requester = await Users.findOneById(scheduledConference.uid);
+		if (!requester) {
+			throw new Error('invalid-user');
+		}
+
+		const discussionRid = await this.getScheduledConferenceDiscussion(scheduledConference);
+
+		let callId: VideoConference['_id'];
+		try {
+			callId = await VideoConferenceModel.createGroup({
+				rid,
+				createdBy: {
+					_id: requester._id,
+					name: requester.name as string,
+					username: requester.username as string,
+				},
+				// Empty leaves the name to the room, like any conference nobody titled.
+				title: scheduledConference.title || scheduledConference.sipAlias || '',
+				providerName: 'core.pexip',
+				sipAlias: scheduledConference.sipAlias,
+				discussionRid,
+				scheduledConferenceId: scheduledConference._id,
+			});
+		} catch (err) {
+			// Somebody else reached the booking at the same moment and their conference was saved first.
+			const winner = isDuplicateKeyError(err) ? await this.findLiveConferenceFromSchedule(scheduledConference._id) : null;
+
+			if (!winner) {
+				throw err;
+			}
+
+			return winner;
+		}
+
+		await this.addScheduledConferenceMembers(
+			{ _id: callId, discussionRid },
+			{
+				_id: requester._id,
+				username: requester.username as string,
+				name: requester.name as string,
+				avatarETag: requester.avatarETag as string,
+			},
+			scheduledConference.inviteeEmails,
+		);
+
+		return { _id: callId, discussionRid };
+	}
+
+	/**
+	 * Lists everyone the booking names as members, not yet in the call, and subscribes the invitees to its chat.
+	 *
+	 * Nobody is rung: they come in from the calendar. Like `addUserToConferenceDiscussion`, this reports rather
+	 * than throws, since the conference is already running.
+	 */
+	private async addScheduledConferenceMembers(
+		conference: Pick<IVideoConference, '_id' | 'discussionRid'>,
+		requester: Required<Pick<IUser, '_id' | 'username' | 'name' | 'avatarETag'>>,
+		inviteeEmails: string[],
+	): Promise<void> {
+		try {
+			const invitees = inviteeEmails.length
+				? await Users.findActiveByEmailAddresses<Required<Pick<IUser, '_id' | 'username' | 'name' | 'avatarETag'>>>(inviteeEmails, {
+						projection: { username: 1, name: 1, avatarETag: 1 },
+					}).toArray()
+				: [];
+
+			const ts = new Date();
+			for (const member of [requester, ...invitees.filter(({ _id }) => _id !== requester._id)]) {
+				await VideoConferenceModel.addMemberById(conference._id, { ...member, ts });
+			}
+
+			this.notifyConferenceUpdate(conference._id);
+
+			await Promise.all(invitees.map(({ _id }) => this.addUserToConferenceDiscussion(conference, _id)));
+		} catch (err) {
+			logger.error({ msg: 'Failed to add the invitees to a scheduled conference', conferenceId: conference._id, err });
+		}
+	}
+
 	/**
 	 * The conference a dialled alias stands for, creating it if this is the first person to ask.
 	 *
 	 * An alias can be handed out before the conference behind it exists — a scheduled invitation carries the
 	 * number, and whoever dials first brings the call into being. So this is both "join" and "create", and
-	 * everyone after the first is simply subscribed to the chat that is already there.
+	 * everyone after the first is simply subscribed to the chat that is already there. A booked alias builds its
+	 * conference from the booking; any other is taken as it comes.
 	 */
 	public async initializeOrJoinScheduledConference(sipAlias: string, uid: IUser['_id']): Promise<VideoConference['_id']> {
 		if (!settings.get('Pexip_Integration_Enabled') || !settings.get('Pexip_Integration_SIP_AddAlias')) {
 			throw new Error('feature-disabled');
+		}
+
+		const scheduledConference = await ScheduledConferences.findOneBySipAlias(sipAlias);
+		if (scheduledConference) {
+			return this.initializeOrJoinFromScheduledConference(scheduledConference, uid);
 		}
 
 		const providerName = 'core.pexip';
@@ -2710,14 +3031,16 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 	 *
 	 * Separate from `createDiscussionForConference` because a conference reached over SIP has its chat created
 	 * *before* the conference record exists — the alias is dialled first and the conference is built around it.
+	 * A `name` given replaces the one worked out from the room and the participants.
 	 */
 	private async createDiscussionForConferenceData(
 		rid: IRoom['_id'],
 		createdBy: IUser,
 		participants: NonNullable<IUser['username']>[],
+		name?: string,
 	): Promise<IRoom['_id']> {
 		const room = await this.getRoomForDiscussion(rid);
-		const name = await this.getDiscussionDisplayName(room, participants);
+		const fname = name || (await this.getDiscussionDisplayName(room, participants));
 
 		const type = await roomCoordinator.getRoomDirectives(room.t).getDiscussionType(room);
 
@@ -2729,7 +3052,7 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			false,
 			false,
 			{
-				fname: name,
+				fname,
 				prid: room._id,
 				encrypted: false,
 			},

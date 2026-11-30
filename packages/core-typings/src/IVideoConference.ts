@@ -87,7 +87,7 @@ export type IVideoConferenceProviderParticipant = {
 	connectedAt: Date;
 	/** Absent while the connection is up, or when the provider never reported it ending. */
 	leftAt?: Date;
-	/** In the provider's lobby, waiting for a host to let them in. Absent once they are admitted. */
+	/** Waiting for a host to let them in — in the provider's lobby, or at its PIN prompt. Absent once they are admitted. */
 	waiting?: true;
 };
 
@@ -166,6 +166,12 @@ export interface IVideoConference extends IRocketChatRecord {
 	/** Participants that have connected over WebRTC, counted from the provider's participant events. */
 	webrtcParticipantCount?: number;
 
+	/**
+	 * Every connection the provider reported that belongs to no member — a SIP device, or somebody who did not join
+	 * through Rocket.Chat — oldest first. They count for nothing in presence.
+	 */
+	externalParticipants?: IVideoConferenceProviderParticipant[];
+
 	discussionTitle?: string;
 	discussionLastMessage?: IMessage;
 }
@@ -178,6 +184,8 @@ export interface IGroupVideoConference extends IVideoConference {
 	type: 'videoconference';
 	anonymousUsers: number;
 	title: string;
+	/** The booking this conference was started from; it outlives the conference, which is one of possibly many. */
+	scheduledConferenceId?: string;
 }
 
 export interface ILivechatVideoConference extends IVideoConference {

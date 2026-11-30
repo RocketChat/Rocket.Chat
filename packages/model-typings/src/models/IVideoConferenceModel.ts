@@ -33,7 +33,7 @@ export interface IVideoConferenceModel extends IBaseModel<VideoConference> {
 		providerName,
 		...callDetails
 	}: Required<Pick<IGroupVideoConference, 'rid' | 'title' | 'createdBy' | 'providerName'>> &
-		Pick<IGroupVideoConference, 'mediaCallIds' | 'sipAlias' | 'discussionRid'>): Promise<string>;
+		Pick<IGroupVideoConference, 'mediaCallIds' | 'sipAlias' | 'discussionRid' | 'scheduledConferenceId'>): Promise<string>;
 
 	createLivechat({
 		providerName,
@@ -70,6 +70,9 @@ export interface IVideoConferenceModel extends IBaseModel<VideoConference> {
 	addUserProviderParticipantById(callId: string, uid: IUser['_id'], participant: IVideoConferenceProviderParticipant): Promise<void>;
 	setUserProviderParticipantLeftById(callId: string, uid: IUser['_id'], participantId: string, leftAt: Date): Promise<void>;
 	setUserProviderParticipantWaitingById(callId: string, uid: IUser['_id'], participantId: string, waiting: boolean): Promise<boolean>;
+	addExternalParticipantById(callId: string, participant: IVideoConferenceProviderParticipant): Promise<boolean>;
+	setExternalParticipantLeftById(callId: string, participantId: string, leftAt: Date): Promise<boolean>;
+	setExternalParticipantWaitingById(callId: string, participantId: string, waiting: boolean): Promise<boolean>;
 	setUserJoinedIfConnectedById(callId: string, uid: IUser['_id'], joinedAt: Date): Promise<boolean>;
 	setUserLeftIfDisconnectedById(callId: string, uid: IUser['_id'], leftAt: Date, connectedAt: Date): Promise<boolean>;
 	unsetUserRingingById(callId: string, uid: IUser['_id']): Promise<void>;
@@ -122,6 +125,9 @@ export interface IVideoConferenceModel extends IBaseModel<VideoConference> {
 		sipAlias: string,
 		options?: FindOptions<T>,
 	): Promise<T | null>;
+
+	/** The conference started from a booking that is still running, if any; a booking has at most one at a time. */
+	findOneLiveByScheduledConferenceId<T extends VideoConference>(scheduledConferenceId: string, options?: FindOptions<T>): Promise<T | null>;
 
 	addMediaCallIdByConferenceId(conferenceId: string, mediaCallId: string): Promise<UpdateResult>;
 

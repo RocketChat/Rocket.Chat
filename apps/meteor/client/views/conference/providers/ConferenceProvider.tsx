@@ -142,7 +142,7 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 		onSelectNewHost: () => selectNewHostRef.current?.(),
 	});
 	selectNewHostRef.current = useLastHostHandover(provider);
-	useLobbyRefresh(call.members, provider);
+	useLobbyRefresh(call.members, conference.externalParticipants, provider);
 
 	// A provider that runs the call in here wraps the window from before the join, so joining connects it rather than
 	// mounting anything. Without one registered, a join with no URL has nothing to show.

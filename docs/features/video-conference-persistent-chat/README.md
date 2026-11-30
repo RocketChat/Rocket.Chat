@@ -554,10 +554,15 @@ that report is the **only** source of presence, and everything above about leavi
   `_id`, which is what lets that event find it.
 
 **The lobby** has no say in any of this: a member waiting for a host to let them in is already in the call and
-busy. Each connection records whether it is waiting instead (`waiting` on the entry), from `service_type` —
-`waiting_room` on `participant_connected`, and on every `participant_updated` after it, `conference` once a host
-lets them in. Only a change to that flag is broadcast, since Pexip repeats it on every update about the
-connection; see [The lobby](#the-lobby) for what the windows do with it.
+busy. Each connection records whether it is waiting instead (`waiting` on the entry), from `service_type` on
+`participant_connected` and on every `participant_updated` after it: `waiting_room` for the lobby, `ivr` for the
+PIN prompt — a host can let somebody in from either — and `conference` once they are in. Only a change to that
+flag is broadcast, since Pexip repeats it on every update about the connection; see [The lobby](#the-lobby) for
+what the windows do with it.
+
+A connection without a call tag — a SIP device, or somebody who did not join through Rocket.Chat — is recorded
+the same way on the call itself, in `externalParticipants`, since there is no member to hold it. It counts for
+nothing in presence; it is there so the windows hear when it arrives, stops waiting, or ends.
 
 Both presence writes are conditional updates (`setUserJoinedIfConnectedById`, `setUserLeftIfDisconnectedById`)
 that read the member's connections as they stand when the write lands. Two events for one member can be handled
@@ -1006,21 +1011,23 @@ viewer.
 
 #### The lobby
 
-Pexip's plugin hears when somebody arrives in the lobby but never when they leave it — turned away, let in by
-another host, or hanging up while they wait — and a guest is not told about the lobby at all, so a participant
-promoted to host has never heard of anybody already waiting. Left alone, a host's panel keeps offering Admit and
+Somebody is waiting for a host when they are in the lobby or at the PIN prompt — a SIP device that was never
+given the PIN sits there until a host lets it in or the prompt times out. Pexip's plugin hears when somebody
+starts waiting but never when they stop — turned away, let in by another host, or hanging up or timing out while
+they wait — and a guest is not told about the lobby at all, so a participant promoted to host has never heard of
+anybody already waiting. Left alone, a host's panel keeps offering Admit and
 Reject for somebody who is gone, and a new host's shows a waiting member as already in the call.
 
 The event sink hears all of it, as the `waiting` flag on each connection (see
 [When the provider reports presence](#when-the-provider-reports-presence)). `useLobbyRefresh` watches which of
-the members' live connections are waiting, and whenever that set changes — or the viewer becomes someone who can
+the live connections are waiting, the members' and the call's `externalParticipants` alike, and whenever that set changes — or the viewer becomes someone who can
 let people in — sends `refresh-roster`. The plugin then asks Infinity for the conference's participant list and
 answers with a `roster` built from it, so who is waiting and who is in the call still comes from the provider;
 the server only says when to ask. Only a plugin that announces `refresh-roster` is asked, and only by a viewer
 who controls the conference, since nobody else is shown the lobby.
 
-Somebody without a call tag has no member to hang a connection on, so nothing on the server changes when they
-leave the lobby. Their row is corrected by the next refresh that something else sets off.
+Infinity's own `isWaiting` is the lobby alone, so the plugin reads `service_type` itself and reports both as
+`isWaiting`. Admit is the same request either way.
 
 ## Settings
 
