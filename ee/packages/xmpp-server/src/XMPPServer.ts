@@ -346,7 +346,7 @@ export class XMPPServer {
 		this.send(stanza).catch((error: Error) => {
 			// Stanzas abandoned because our own server is stopping say nothing about the recipient
 			if (error instanceof ConnectionFailedError && s2s && this.s2s === s2s && stanza.attrs.to) {
-				this.muc.removeUnreachable(stanza.attrs.to);
+				this.muc.removeUnreachable(stanza.attrs.to, { kind: 'connection-failed', err: error });
 				return;
 			}
 			this.logger.debug({ err: error, name: stanza.name }, 'Failed to send reply stanza');

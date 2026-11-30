@@ -220,8 +220,8 @@ export class MucRoom {
 		this.deps.emit('occupantLeft', occupant, 'kicked');
 	}
 
-	/** Takes out every nick a remote real JID holds once it can no longer be delivered to (hosted-muc R19). */
-	removeUnreachable(realJid: string): void {
+	/** Takes out, and returns, every nick a remote real JID holds once it can no longer be delivered to (hosted-muc R19). */
+	removeUnreachable(realJid: string): MucOccupant[] {
 		const unreachable = this.remoteOccupants().filter((o) => o.realJid === realJid);
 		// All of them leave before any removal is announced, so none is announced to another of them
 		for (const occupant of unreachable) {
@@ -231,6 +231,7 @@ export class MucRoom {
 			this.broadcastPresence(occupant, 'unavailable', [MUC_STATUS.removedForError]);
 			this.deps.emit('occupantLeft', occupant, 'unreachable');
 		}
+		return unreachable;
 	}
 
 	private broadcastPresence(occupant: MucOccupant, type?: 'unavailable', statusCodes?: MucStatusCode[]): void {
