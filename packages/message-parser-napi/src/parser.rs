@@ -229,7 +229,7 @@ pub enum Inline {
     #[serde(rename = "INLINE_CODE")]
     InlineCode { value: Box<Inline> },
     #[serde(rename = "EMOJI")]
-    EmojiUnicode { value: (), unicode: String },
+    EmojiUnicode { #[serde(skip_serializing)] value: (), unicode: String },
     #[serde(rename = "EMOJI")]
     EmojiShortCode { value: Box<Inline>, #[serde(rename = "shortCode")] short_code: String },
     #[serde(rename = "MENTION_USER")]
@@ -936,45 +936,162 @@ impl<'a> Parser<'a> {
         Some((text, number))
     }
 
-    // Unicode emoji (simplified — matches surrogate-pair ranges)
+    fn cp_at(&self, pos: usize) -> Option<u32> {
+        self.input.get(pos..)?.chars().next().map(|c| c as u32)
+    }
+
+    fn cp_len(cp: u32) -> usize {
+        char::from_u32(cp).map_or(1, |c| c.len_utf8())
+    }
+
+    fn is_zwj_base(cp: u32) -> bool {
+        (0x1F900..=0x1FAFF).contains(&cp)
+            || (0x1F300..=0x1F5FF).contains(&cp)
+            || (0x1F600..=0x1F64F).contains(&cp)
+            || (0x1F680..=0x1F6FF).contains(&cp)
+            || (0x2700..=0x27BF).contains(&cp)
+            || (0x2600..=0x26FF).contains(&cp)
+            || (0x2194..=0x2195).contains(&cp)
+            || (0x2B1B..=0x2B1C).contains(&cp)
+    }
+
+    fn is_enclosed_badge(cp: u32) -> bool {
+        cp == 0x1F0CF
+            || cp == 0x1F18E
+            || (0x1F191..=0x1F19A).contains(&cp)
+            || cp == 0x1F201
+            || (0x1F232..=0x1F23A).contains(&cp)
+            || (0x1F250..=0x1F251).contains(&cp)
+    }
+
+    fn is_standalone_emoji(cp: u32) -> bool {
+        Self::is_zwj_base(cp)
+            || (0x2300..=0x23FF).contains(&cp)
+            || (0x1F7E0..=0x1F7EB).contains(&cp)
+            || cp == 0x1F7F0
+            || Self::is_enclosed_badge(cp)
+    }
+
+    // These are emoji only when followed by VS16.
+    fn is_text_presentation_emoji(cp: u32) -> bool {
+        matches!(cp, 0x00A9 | 0x00AE | 0x203C | 0x2049 | 0x2122 | 0x2139)
+            || (0x2196..=0x2199).contains(&cp)
+            || (0x21A9..=0x21AA).contains(&cp)
+            || cp == 0x24C2
+            || (0x25AA..=0x25AB).contains(&cp)
+            || cp == 0x25B6
+            || cp == 0x25C0
+            || (0x25FB..=0x25FE).contains(&cp)
+            || (0x2934..=0x2935).contains(&cp)
+            || (0x2B05..=0x2B07).contains(&cp)
+            || cp == 0x2B50
+            || cp == 0x2B55
+            || cp == 0x3030
+            || cp == 0x303D
+            || cp == 0x3297
+            || cp == 0x3299
+            || cp == 0x1F004
+            || (0x1F170..=0x1F171).contains(&cp)
+            || (0x1F17E..=0x1F17F).contains(&cp)
+            || cp == 0x1F202
+            || cp == 0x1F21A
+            || cp == 0x1F22F
+    }
+
+    fn is_regional_indicator(cp: u32) -> bool {
+        (0x1F1E6..=0x1F1FF).contains(&cp)
+    }
+
+    fn is_vs(cp: u32) -> bool {
+        cp == 0xFE0E || cp == 0xFE0F
+    }
+
+    // Returns the end offset of the tag sequence starting at `pos`.
+    fn tag_sequence_end(&self, pos: usize) -> Option<usize> {
+        if self.cp_at(pos)? != 0x1F3F4 {
+            return None;
+        }
+        let mut p = pos + 4;
+        let mut tags = 0;
+        while let Some(cp) = self.cp_at(p) {
+            if !(0xE0020..=0xE007E).contains(&cp) { break; }
+            p += 4;
+            tags += 1;
+        }
+        if tags == 0 || self.cp_at(p)? != 0xE007F {
+            return None;
+        }
+        Some(p + 4)
+    }
+
+    fn keycap_end(&self, pos: usize) -> Option<usize> {
+        let c = self.cp_at(pos)?;
+        if !matches!(char::from_u32(c)?, '0'..='9' | '#' | '*') {
+            return None;
+        }
+        let mut p = pos + 1;
+        if self.cp_at(p) == Some(0xFE0F) { p += 3; }
+        if self.cp_at(p)? != 0x20E3 { return None; }
+        Some(p + 3)
+    }
+
+    // ZwjComponent = base + optional Fitzpatrick modifier.
+    fn zwj_component_end(&self, pos: usize) -> Option<usize> {
+        let cp = self.cp_at(pos)?;
+        if !Self::is_zwj_base(cp) { return None; }
+        let mut p = pos + Self::cp_len(cp);
+        if let Some(m) = self.cp_at(p) {
+            if (0x1F3FB..=0x1F3FF).contains(&m) { p += 4; }
+        }
+        Some(p)
+    }
+
+    fn zwj_sequence_end(&self, pos: usize) -> Option<usize> {
+        let mut p = self.zwj_component_end(pos)?;
+        while self.cp_at(p) == Some(0x200D) {
+            match self.zwj_component_end(p + 3) {
+                Some(e) => p = e,
+                None => break,
+            }
+        }
+        Some(p)
+    }
+
+    fn optional_vs_end(&self, pos: usize) -> usize {
+        match self.cp_at(pos) {
+            Some(cp) if Self::is_vs(cp) => pos + 3,
+            _ => pos,
+        }
+    }
+
+    fn unicode_emoji_end(&self, pos: usize) -> Option<usize> {
+        if let Some(e) = self.tag_sequence_end(pos) { return Some(e); }
+        if let Some(e) = self.keycap_end(pos) { return Some(e); }
+        if let Some(e) = self.zwj_sequence_end(pos) {
+            return Some(self.optional_vs_end(e));
+        }
+        let cp = self.cp_at(pos)?;
+        if Self::is_standalone_emoji(cp) {
+            return Some(self.optional_vs_end(pos + Self::cp_len(cp)));
+        }
+        if Self::is_text_presentation_emoji(cp) {
+            let p = pos + Self::cp_len(cp);
+            return (self.cp_at(p) == Some(0xFE0F)).then_some(p + 3);
+        }
+        if Self::is_regional_indicator(cp) {
+            let second = self.cp_at(pos + 4)?;
+            return Self::is_regional_indicator(second).then_some(pos + 8);
+        }
+        None
+    }
+
     fn parse_unicode_emoji(&mut self) -> Option<String> {
         let start = self.pos;
-        let c = self.peek_char()?;
-        let cp = c as u32;
-        // Common emoji ranges
-        if (0x1F600..=0x1F64F).contains(&cp)   // emoticons
-            || (0x1F300..=0x1F5FF).contains(&cp)  // misc symbols & pictographs
-            || (0x1F680..=0x1F6FF).contains(&cp)  // transport & map
-            || (0x1F900..=0x1F9FF).contains(&cp)  // supplemental
-            || (0x2600..=0x26FF).contains(&cp)     // misc symbols
-            || (0x2700..=0x27BF).contains(&cp)     // dingbats
-            || (0x2300..=0x23FF).contains(&cp)     // misc technical
-            || (0xFE00..=0xFE0F).contains(&cp)     // variation selectors
-            || (0x1F1E6..=0x1F1FF).contains(&cp)   // regional indicators
-        {
-            self.advance(c.len_utf8());
-            // Consume ZWJ sequences, variation selectors, Fitzpatrick modifiers
-            while let Some(next) = self.peek_char() {
-                let ncp = next as u32;
-                if ncp == 0x200D || (0xFE00..=0xFE0F).contains(&ncp)
-                    || (0x1F3FB..=0x1F3FF).contains(&ncp)
-                    || (0x1F600..=0x1F64F).contains(&ncp)
-                    || (0x1F300..=0x1F5FF).contains(&ncp)
-                    || (0x1F680..=0x1F6FF).contains(&ncp)
-                    || (0x1F900..=0x1F9FF).contains(&ncp)
-                    || (0x2600..=0x26FF).contains(&ncp)
-                    || (0x2700..=0x27BF).contains(&ncp)
-                    || (0x1F1E6..=0x1F1FF).contains(&ncp)
-                {
-                    self.advance(next.len_utf8());
-                } else {
-                    break;
-                }
-            }
-            Some(self.input[start..self.pos].to_string())
-        } else {
-            None
-        }
+        let end = self.unicode_emoji_end(start)?;
+        self.pos = end;
+        let text = self.input[start..end].to_string();
+        self.events.push(GreenEvent::LeafUnicodeEmoji(text.clone()));
+        Some(text)
     }
 
     // AutolinkedURL: wraps in Link events, captures URL as DataStr
