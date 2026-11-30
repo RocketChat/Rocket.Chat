@@ -20,6 +20,10 @@ const adminColors = (color?: string, backgroundColor?: string) => css`
 		${isColor(color) ? `color: ${color};` : ''}
 		${isColor(backgroundColor) ? `background-color: ${backgroundColor};` : ''}
 	}
+
+	&[class][class] > .rcx-button--content {
+		${isColor(color) ? `color: ${color};` : ''}
+	}
 `;
 
 const LoginServicesButton = <T extends LoginService>({
