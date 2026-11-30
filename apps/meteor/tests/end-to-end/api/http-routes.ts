@@ -4,10 +4,12 @@ import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 
 import type { Credentials } from '@rocket.chat/api-client';
-import type { IRoom, IUser } from '@rocket.chat/core-typings';
+import type { IRoom, ISetting, IUser } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
+import { GridFSBucket } from 'mongodb';
 
 import { api, apiUrl, credentials, getCredentials, request } from '../../data/api-data';
+import { withDatabase } from '../../data/database.helper';
 import { uploadFileToRC } from '../../data/file.helper';
 import { imgURL } from '../../data/interactions';
 import { getSettingValueById, updateSetting } from '../../data/permissions.helper';
@@ -43,7 +45,7 @@ describe('[HTTP routes outside the REST API]', () => {
 		let userWithoutAvatar: TestUser<IUser>;
 		let roomWithAvatar: IRoom;
 		let roomWithoutAvatar: IRoom;
-		let blockUnauthenticatedAccess: unknown;
+		let blockUnauthenticatedAccess: ISetting['value'];
 
 		before(async () => {
 			blockUnauthenticatedAccess = await getSettingValueById('Accounts_AvatarBlockUnauthenticatedAccess');
@@ -190,6 +192,18 @@ describe('[HTTP routes outside the REST API]', () => {
 			it('answers 404 to an unknown contact avatar', async () => {
 				await request.get('/avatar/contact/unknown-id').expect(404);
 			});
+
+			it('serves the parent room avatar for a discussion without its own', async () => {
+				const discussion = await request
+					.post(api('rooms.createDiscussion'))
+					.set(credentials)
+					.send({ prid: roomWithAvatar._id, t_name: `http-routes-discussion-${Date.now()}` })
+					.expect(200);
+				const res = await request.get(`/avatar/room/${discussion.body.discussion._id}`).buffer(true).expect(200);
+
+				expect(res.headers).to.have.property('content-type', 'image/png');
+				await deleteRoom({ type: 'p', roomId: discussion.body.discussion._id });
+			});
 		});
 
 		describe('with unauthenticated access blocked', () => {
@@ -237,6 +251,99 @@ describe('[HTTP routes outside the REST API]', () => {
 				expect(res.headers).to.have.property('content-type', 'image/png');
 			});
 		});
+
+		describe('contact avatars', () => {
+			const contactId = `http-routes-contact-${Date.now()}`;
+			let otherUser: TestUser<IUser>;
+			let otherUserCredentials: Credentials;
+
+			before(async () => {
+				otherUser = await createUser();
+				otherUserCredentials = await login(otherUser.username, password);
+				await withDatabase((db) =>
+					db.collection('rocketchat_contacts').insertOne({
+						_id: contactId as never,
+						uid: credentials['X-User-Id'],
+						source: 'local',
+						displayName: 'Contact Person',
+						emails: [],
+						phones: [],
+						_updatedAt: new Date(),
+					}),
+				);
+			});
+
+			after(() =>
+				Promise.all([
+					deleteUser(otherUser),
+					withDatabase((db) => db.collection('rocketchat_contacts').deleteOne({ _id: contactId as never })),
+				]),
+			);
+
+			it('serves the letters avatar of a contact to its owner, as a private response', async () => {
+				const byCookie = await request.get(`/avatar/contact/${contactId}`).set('Cookie', authCookie()).buffer(true).expect(200);
+				const byQuery = await request.get(`/avatar/contact/${contactId}`).query(authQuery()).buffer(true).expect(200);
+
+				expect(byCookie.headers).to.have.property('content-type', 'image/svg+xml');
+				expect(byCookie.headers).to.have.property('cache-control', 'private, max-age=3600');
+				expect(byCookie.headers).to.have.property('content-disposition', 'inline');
+				expect(byCookie.headers).to.have.property('last-modified', FALLBACK_LAST_MODIFIED);
+				expect(byCookie.body.toString()).to.include('CP');
+				expect(byQuery.headers).to.have.property('content-type', 'image/svg+xml');
+			});
+
+			it('answers 304 to the owner asking with the fallback date', async () => {
+				await request
+					.get(`/avatar/contact/${contactId}`)
+					.set('Cookie', authCookie())
+					.set('If-Modified-Since', FALLBACK_LAST_MODIFIED)
+					.expect(304);
+			});
+
+			it('answers 404 to another user and to an anonymous request', async () => {
+				await request
+					.get(`/avatar/contact/${contactId}`)
+					.set('Cookie', `rc_uid=${otherUserCredentials['X-User-Id']}; rc_token=${otherUserCredentials['X-Auth-Token']}`)
+					.expect(404);
+				await request.get(`/avatar/contact/${contactId}`).expect(404);
+			});
+		});
+
+		describe('with an external avatar provider', () => {
+			let providerUrl: ISetting['value'];
+			let ssrfAllowlist: ISetting['value'];
+
+			before(async () => {
+				const { port } = new URL(apiUrl);
+				providerUrl = await getSettingValueById('Accounts_AvatarExternalProviderUrl');
+				ssrfAllowlist = await getSettingValueById('SSRF_Allowlist');
+				await updateSetting('Accounts_AvatarBlockUnauthenticatedAccess', false);
+				await updateSetting('SSRF_Allowlist', `127.0.0.1:${port}`);
+				await updateSetting('Accounts_AvatarExternalProviderUrl', `http://127.0.0.1:${port}/images/logo/{username}`);
+			});
+
+			after(() =>
+				Promise.all([updateSetting('Accounts_AvatarExternalProviderUrl', providerUrl), updateSetting('SSRF_Allowlist', ssrfAllowlist)]),
+			);
+
+			it('relays what the provider answers for the username in the path', async () => {
+				const res = await request.get('/avatar/logo.png').buffer(true).expect(200);
+
+				expect(res.headers).to.have.property('content-type', 'image/png');
+			});
+
+			it('relays the provider for an avatar by id, using the username of that user', async () => {
+				const user = await createUser({ username: '1024x1024.png' });
+				const res = await request.get(`/avatar/uid/${user._id}`).buffer(true).expect(200);
+				await deleteUser(user);
+
+				expect(res.headers).to.have.property('content-type', 'image/png');
+			});
+
+			it('answers 404 to an avatar by id of an unknown user', async () => {
+				await request.get('/avatar/uid/unknown-id').expect(404);
+			});
+		});
 	});
 
 	describe('uploaded files', () => {
@@ -244,7 +351,7 @@ describe('[HTTP routes outside the REST API]', () => {
 		let fileUrl: string;
 		let fileName: string;
 		let fileSize: number;
-		let protectFiles: unknown;
+		let protectFiles: ISetting['value'];
 
 		before(async () => {
 			protectFiles = await getSettingValueById('FileUpload_ProtectFiles');
@@ -331,7 +438,7 @@ describe('[HTTP routes outside the REST API]', () => {
 	});
 
 	describe('data exports', () => {
-		let enableDownload: unknown;
+		let enableDownload: ISetting['value'];
 
 		before(async () => {
 			enableDownload = await getSettingValueById('UserData_EnableDownload');
@@ -352,6 +459,72 @@ describe('[HTTP routes outside the REST API]', () => {
 			await request.get('/data-export/unknown-id').expect(403);
 			await request.get('/data-export/unknown-id').query(authQuery()).expect(403);
 			await request.get('/data-export/unknown-id').set(credentials).expect(403);
+		});
+
+		describe('a finished export', () => {
+			const fileId = `http-routes-export-${Date.now()}`;
+			const content = Buffer.from('http routes export');
+			let otherUser: TestUser<IUser>;
+			let otherUserCredentials: Credentials;
+
+			before(async () => {
+				await updateSetting('UserData_EnableDownload', true);
+				otherUser = await createUser();
+				otherUserCredentials = await login(otherUser.username, password);
+				await withDatabase(async (db) => {
+					await new Promise((resolve, reject) => {
+						new GridFSBucket(db, { bucketName: 'rocketchat_userDataFiles' })
+							.openUploadStreamWithId(fileId as never, fileId)
+							.on('finish', resolve)
+							.on('error', reject)
+							.end(content);
+					});
+					await db.collection('rocketchat_user_data_files').insertOne({
+						_id: fileId as never,
+						userId: credentials['X-User-Id'],
+						name: 'export.zip',
+						type: 'application/zip',
+						size: content.length,
+						store: 'GridFS:UserDataFiles',
+						uploadedAt: new Date(),
+						_updatedAt: new Date(),
+					});
+				});
+			});
+
+			after(() =>
+				Promise.all([
+					deleteUser(otherUser),
+					withDatabase(async (db) => {
+						await db.collection('rocketchat_user_data_files').deleteOne({ _id: fileId as never });
+						await new GridFSBucket(db, { bucketName: 'rocketchat_userDataFiles' }).delete(fileId as never);
+					}),
+				]),
+			);
+
+			it('sends the export to its owner as an attachment', async () => {
+				const res = await request
+					.get(`/data-export/${fileId}`)
+					.set('Cookie', authCookie())
+					.set('Accept-Encoding', 'identity')
+					.responseType('blob')
+					.expect(200);
+
+				expect(res.headers).to.have.property('content-type', 'application/zip');
+				expect(res.headers).to.have.property('content-disposition', "attachment; filename*=UTF-8''export.zip");
+				expect(res.headers).to.have.property('content-security-policy', "default-src 'none'");
+				expect(res.headers).to.have.property('cache-control', 'max-age=31536000');
+				expect(Buffer.compare(res.body, content)).to.equal(0);
+			});
+
+			it('accepts the owner credentials in the REST headers', async () => {
+				await request.get(`/data-export/${fileId}`).set(credentials).responseType('blob').expect(200);
+			});
+
+			it('answers 403 to another user and to an anonymous request', async () => {
+				await request.get(`/data-export/${fileId}`).set(otherUserCredentials).expect(403);
+				await request.get(`/data-export/${fileId}`).expect(403);
+			});
 		});
 	});
 
@@ -596,7 +769,7 @@ describe('[HTTP routes outside the REST API]', () => {
 
 		describe('with a forced caching version', () => {
 			const version = `http-routes-${Date.now()}`;
-			let forcedVersion: unknown;
+			let forcedVersion: ISetting['value'];
 
 			before(async () => {
 				forcedVersion = await getSettingValueById('Troubleshoot_Force_Caching_Version');
