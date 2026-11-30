@@ -77,10 +77,11 @@ describe('XMPPServerService: invitations', () => {
 	const remoteUser = { _id: 'carol-id', username: 'carol@c.localhost', federated: true };
 	let roomWithThatJid: Partial<IRoom> | null = null;
 	const upsertXMPPUser = jest.fn(async () => inviter);
+	const findOneByUsername = jest.fn(async (username: string) => [localUser, remoteUser].find((user) => user.username === username) ?? null);
 
 	beforeAll(() => {
 		mockModel('Users', {
-			findOneByUsername: async (username: string) => [localUser, remoteUser].find((user) => user.username === username) ?? null,
+			findOneByUsername,
 			findOneById: async () => null,
 			upsertXMPPUser,
 		});
@@ -134,6 +135,7 @@ describe('XMPPServerService: invitations', () => {
 		mockRoom.addUserToRoom.mockReset();
 		mockRoom.create.mockReset();
 		upsertXMPPUser.mockClear();
+		findOneByUsername.mockClear();
 	});
 
 	const inviteAndWait = async (inviteeJid: string) => {
@@ -172,6 +174,7 @@ describe('XMPPServerService: invitations', () => {
 
 		await inviteAndWait(`${escapeLocalpart(remoteUser.username)}@a.localhost`);
 
+		expect(findOneByUsername).toHaveBeenCalledWith(remoteUser.username, expect.anything());
 		expect(mockRoom.addUserToRoom).not.toHaveBeenCalled();
 		expect(mockRoom.create).not.toHaveBeenCalled();
 	});
