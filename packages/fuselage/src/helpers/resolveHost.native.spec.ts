@@ -111,8 +111,17 @@ describe('resolveHost on native', () => {
 	});
 
 	it('renders any text tag as Text', () => {
-		expect(resolveTextHost('li')).toBe('RNText');
-		expect(resolveTextHost('div')).toBe('RNText');
+		expect(hostElement(resolveTextHost('li'), {}).type).toBe('RNText');
+		expect(hostElement(resolveTextHost('div'), {}).type).toBe('RNText');
+	});
+
+	it('gives text its own press events', () => {
+		const onClick = jest.fn();
+		const props = hostElement(resolveTextHost('div'), { onClick }).props as Record<string, () => void>;
+
+		expect(props).not.toHaveProperty('onClick');
+		props.onPress?.();
+		expect(onClick).toHaveBeenCalledTimes(1);
 	});
 });
 

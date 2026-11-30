@@ -88,4 +88,4 @@ export const resolveHost = (is: ElementType): ElementType => {
 };
 
 /** The React Native host component for text, whatever tag name the text asks for. */
-export const resolveTextHost = (is: ElementType): ElementType => (typeof is === 'string' ? Text : is);
+export const resolveTextHost = (is: ElementType): ElementType => (typeof is === 'string' ? PressableText : is);
