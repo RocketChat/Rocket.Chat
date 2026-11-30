@@ -290,11 +290,13 @@ if [[ "$ON_RUNNING_STACK" == true ]]; then
 	replaced=(${REBUILD[@]+"${REBUILD[@]}"})
 	if [[ ${#REBUILD[@]} -gt 0 ]]; then
 		build_images "${REBUILD[@]}"
-		log "Recreating ${REBUILD[*]}"
-		"${COMPOSE[@]}" up -d --wait --no-build --no-deps --force-recreate "${REBUILD[@]}"
 	fi
 	if [[ "$RELOAD" == true ]]; then
 		compile_package
+	fi
+	if [[ ${#REBUILD[@]} -gt 0 ]]; then
+		log "Recreating ${REBUILD[*]}"
+		"${COMPOSE[@]}" up -d --wait --no-build --no-deps --force-recreate "${REBUILD[@]}"
 	fi
 	# A --dev stack runs the package's dist, which the image build also rewrites
 	if [[ "$DEV" == true ]] && ! contains xmpp-server-service ${REBUILD[@]+"${REBUILD[@]}"}; then
