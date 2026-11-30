@@ -15,7 +15,7 @@ import {
 } from '.';
 import { classContract } from '../../testing/g0';
 
-// The class contract of Contextualbar with the IconButton frame in it, which holds its glyph in a content part: `button > span > i`.
+// The class contract of Contextualbar, including the IconButtons in it.
 export default {
 	title: 'Characterization/ContextualbarClassContract',
 	component: Contextualbar,
