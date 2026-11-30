@@ -68,7 +68,7 @@ export const PressTarget = ({ press, children }: PressTargetProps) => {
 
 	const state = {
 		disabled: press.disabled ?? toBoolean(press['aria-disabled']),
-		checked: toChecked(press['aria-checked']),
+		checked: toChecked(press['aria-checked']) ?? toChecked(press['aria-pressed']),
 		selected: toBoolean(press['aria-selected']),
 		expanded: toBoolean(press['aria-expanded']),
 	};
