@@ -14,7 +14,7 @@ const servicesSupportedByMeteor = ['saml', 'cas', 'ldap'];
 // The value ends up in a stylesheet, so one that is not a color is left out
 const isColor = (value?: string): value is string => Boolean(value) && cssSupports(`color:${value}`);
 
-// The colors an admin set for the service replace the button's own in every state, as an inline style used to
+// The colors an admin set for the service replace the button's own in every state
 const adminColors = (color?: string, backgroundColor?: string) => css`
 	&[class][class] {
 		${isColor(color) ? `color: ${color};` : ''}
