@@ -1,0 +1,21 @@
+.changeset/xmpp-local-user-addressing.md
+  s_1cac5625b589b8::t_40618cb9c173fc 1-6
+ee/packages/xmpp-server/tests/end-to-end/hosted-muc.spec.ts
+  s_1cac5625b589b8::t_bfbfd0cfb4d4df 169-182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2ed8aa0fae13d9ad6ed17594362fbd66f062e979",
+  "prompts": {},
+  "sessions": {
+    "s_1cac5625b589b8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5f9fc090-8339-4452-9e78-e0145f9c0e6d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
