@@ -330,7 +330,7 @@ enum GreenEvent {
 enum SK {
     Paragraph, Heading, Code, BigEmoji, OrderedList, UnorderedList,
     Tasks, Quote, Katex, LineBreak, HorizontalRule, SpoilerBlock, Table,
-    TableRow, TableCell, CodeLine, ListItem, TaskItem,
+    TableRow, TableCell, CodeLine, ListItem, TaskItem, NestedListLine,
     Bold, Italic, Strike, InlineCode, EmojiUnicode, EmojiShortCode,
     MentionUser, MentionChannel, Link, Image, InlineKatex, Timestamp,
     Color, Spoiler, Plain,
@@ -679,7 +679,15 @@ impl<'a> Parser<'a> {
 
     fn parse_strike_plain_run_full(&mut self) -> Option<()> {
         let s = self.pos;
-        self.consume_while1(|c| c != '\n' && c != '~' && c != ' ' && c != '*' && c != '_' && c != ':' && c != '\x60' && c != '@' && c != '#' && c != '[' && c != ']' && c != '\\' && c != '<' && c != '!' && c != '|')?;
+        self.consume_while1(|c| {
+            c != '\n' && c != '~' && c != ' ' && c != '*' && c != '_'
+            && c != ':' && c != '\x60' && c != '@' && c != '#'
+            && c != '[' && c != ']' && c != '\\' && c != '<' && c != '!' && c != '|'
+            && !Self::is_standalone_emoji(c as u32)
+            && !Self::is_text_presentation_emoji(c as u32)
+            && !Self::is_regional_indicator(c as u32)
+            && c as u32 != 0x1F3F4
+        })?;
         self.emit_text(s, self.pos);
         Some(())
     }
@@ -2545,6 +2553,7 @@ impl<'a> Parser<'a> {
 
     /// PEG rule: NestedListLine -> Inline
     fn parse_nested_list_line(&mut self) -> Option<()> {
+        self.start_node(SK::NestedListLine);
         let text2_start = self.pos;
         let c1 = self.peek_char()?;
         if (c1 == ' ' || c1 == '\t') { self.advance(c1.len_utf8()); } else { return None; }
@@ -2554,17 +2563,19 @@ impl<'a> Parser<'a> {
             Some(())
         }).is_some() {}
         let text2 = &self.input[text2_start..self.pos];
-        let indent = text2;
+        let indent_width = text2.chars().fold(0usize, |w, c| {
+            if c == '\t' { w + (4 - (w % 4)) } else { w + 1 }
+        });
+        self.emit_data_str(indent_width.to_string());
         self.parse_nested_list_line_item()?;
-                // JS: return { indent, ...line };
-
-
+        self.finish_node(SK::NestedListLine);
         Some(())
     }
 
     /// PEG rule: NestedListLineItem -> Inline
     fn parse_nested_list_line_item(&mut self) -> Option<()> {
         if self.try_parse(|p| {
+            p.emit_data_str("task".to_string());
             p.expect_str("- [")?;
             p.parse_task_flag()?;
             p.expect_str("]")?;
@@ -2576,13 +2587,14 @@ impl<'a> Parser<'a> {
                 Some(())
             }).is_some() {}
             p.parse_inline()?;
-                        // JS: return { marker: 'task', item: task(text, flag) };
-
-
             Some(())
         }).is_some() {
         } else if self.try_parse(|p| {
+            p.emit_data_str("ordered".to_string());
+            let num_start = p.pos;
             p.parse_digits()?;
+            let num_end = p.pos;
+            p.emit_data_str(p.input[num_start..num_end].to_string());
             p.expect_str(".")?;
             let c3 = p.peek_char()?;
             if (c3 == ' ' || c3 == '\t') { p.advance(c3.len_utf8()); } else { return None; }
@@ -2592,12 +2604,10 @@ impl<'a> Parser<'a> {
                 Some(())
             }).is_some() {}
             p.parse_inline()?;
-                        // JS: return { marker: 'ordered', item: listItem(text, parseInt(number, 10)) };
-
-
             Some(())
         }).is_some() {
         } else if self.try_parse(|p| {
+            p.emit_data_str("-".to_string());
             p.expect_str("-")?;
             let c5 = p.peek_char()?;
             if (c5 == ' ' || c5 == '\t') { p.advance(c5.len_utf8()); } else { return None; }
@@ -2607,12 +2617,10 @@ impl<'a> Parser<'a> {
                 Some(())
             }).is_some() {}
             p.parse_inline()?;
-                        // JS: return { marker: '-', item: listItem(text) };
-
-
             Some(())
         }).is_some() {
         } else if self.try_parse(|p| {
+            p.emit_data_str("*".to_string());
             p.expect_str("*")?;
             let c7 = p.peek_char()?;
             if (c7 == ' ' || c7 == '\t') { p.advance(c7.len_utf8()); } else { return None; }
@@ -2622,9 +2630,6 @@ impl<'a> Parser<'a> {
                 Some(())
             }).is_some() {}
             p.parse_unordered_list_item_content()?;
-                        // JS: return { marker: '*', item: listItem(text) };
-
-
             Some(())
         }).is_some() {
         } else {
@@ -3609,8 +3614,10 @@ impl<'a> Parser<'a> {
             Some(())
         });
         self.domain_underscore = true;
+        self.domain_unicode = true;
         let host = self.parse_url_authority_host();
         self.domain_underscore = false;
+        self.domain_unicode = false;
         host?;
         let text0 = &self.input[text0_start..self.pos];
 
@@ -6586,11 +6593,13 @@ impl<'a> Parser<'a> {
                             scan += 1;
                         }
                     }
+                    let content_start = scan;
                     let (inlines, next) = self.collect_inlines(scan, SK::ListItem);
+                    let nested = self.collect_and_nest_lines(content_start, next.saturating_sub(1));
                     items.push(ListItem {
                         value: Self::reduce_plain_texts(inlines),
                         number,
-                        nested: None,
+                        nested: if nested.is_empty() { None } else { Some(nested) },
                     });
                     pos = next;
                 }
@@ -6598,6 +6607,76 @@ impl<'a> Parser<'a> {
             }
         }
         items
+    }
+
+    fn collect_and_nest_lines(&self, start: usize, end: usize) -> Vec<NestedList> {
+        let mut lines: Vec<(usize, String, Vec<Inline>, Option<usize>)> = Vec::new();
+        let mut pos = start;
+        while pos < end {
+            match &self.events[pos] {
+                GreenEvent::Start(sk) if *sk == SK::NestedListLine => {
+                    pos += 1;
+                    let indent_width = match self.events.get(pos) {
+                        Some(GreenEvent::DataStr(ref s)) => { pos += 1; s.parse::<usize>().unwrap_or(0) }
+                        _ => 0,
+                    };
+                    let marker = match self.events.get(pos) {
+                        Some(GreenEvent::DataStr(ref s)) => { pos += 1; s.clone() }
+                        _ => { pos += 1; String::new() },
+                    };
+                    let number = if marker == "ordered" {
+                        match self.events.get(pos) {
+                            Some(GreenEvent::DataStr(ref s)) => { pos += 1; s.parse::<usize>().ok() }
+                            _ => None,
+                        }
+                    } else {
+                        None
+                    };
+                    let (inlines, finish_pos) = self.collect_inlines(pos, SK::NestedListLine);
+                    lines.push((indent_width, marker, Self::reduce_plain_texts(inlines), number));
+                    pos = finish_pos;
+                }
+                _ => { pos += 1; }
+            }
+        }
+        if lines.is_empty() { return Vec::new(); }
+        Self::apply_nested_lists(&lines)
+    }
+
+    fn apply_nested_lists(lines: &[(usize, String, Vec<Inline>, Option<usize>)]) -> Vec<NestedList> {
+        let mut result: Vec<NestedList> = Vec::new();
+        let mut i = 0;
+        while i < lines.len() {
+            let first_width = lines[i].0;
+            let first_marker = lines[i].1.clone();
+            let mut items: Vec<ListItem> = Vec::new();
+
+            while i < lines.len() && lines[i].1 == first_marker && lines[i].0 <= first_width {
+                let item_width = lines[i].0;
+                let inlines = lines[i].2.clone();
+                let number = lines[i].3;
+                i += 1;
+                let start = i;
+                while i < lines.len() && lines[i].0 > item_width {
+                    i += 1;
+                }
+                let nested = if start < i {
+                    let n = Self::apply_nested_lists(&lines[start..i]);
+                    if n.is_empty() { None } else { Some(n) }
+                } else {
+                    None
+                };
+                items.push(ListItem { value: inlines, number, nested });
+            }
+
+            let list = if first_marker == "ordered" {
+                NestedList::Ordered(Node::OrderedList { value: items })
+            } else {
+                NestedList::Unordered(Node::UnorderedList { value: items })
+            };
+            result.push(list);
+        }
+        result
     }
 
     fn collect_inlines(&self, start: usize, parent: SK) -> (Vec<Inline>, usize) {
@@ -6610,6 +6689,18 @@ impl<'a> Parser<'a> {
                     return (inlines, pos + 1);
                 }
                 GreenEvent::Start(sk) => {
+                    if *sk == SK::NestedListLine {
+                        let mut skip = pos + 1;
+                        while skip < self.events.len() {
+                            if matches!(&self.events[skip], GreenEvent::Finish(fsk) if *fsk == SK::NestedListLine) {
+                                skip += 1;
+                                break;
+                            }
+                            skip += 1;
+                        }
+                        pos = skip;
+                        continue;
+                    }
                     if *sk == SK::Timestamp {
                         let mut timestamp = String::new();
                         let mut format = String::from("t");
@@ -6677,13 +6768,13 @@ impl<'a> Parser<'a> {
                                 }
                                 scan -= 1;
                             }
-                            let label = match children.into_iter().next() {
-                                Some(Inline::Plain { value }) => Self::plain(&value),
-                                _ => Self::plain(""),
+                            let label_text = match children.into_iter().next() {
+                                Some(Inline::Plain { value }) if !value.is_empty() => value,
+                                _ => href.clone(),
                             };
                             Inline::Image { value: ImageValue {
                                 src: Box::new(Self::plain(&href)),
-                                label: Box::new(label),
+                                label: Box::new(Self::plain(&label_text)),
                             }}
                         },
                         SK::Paragraph | SK::BigEmoji => {
