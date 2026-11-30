@@ -169,7 +169,7 @@ $option-color-variant-primary: theme('option-color-variant-primary', colors.stat
 		justify-content: flex-end;
 
 		// A label keeps at least this much room before its control, whatever the slot gap.
-		margin-inline-start: calc(#{lengths.margin(40)} - var(--rcx-item-gap));
+		margin-inline-start: calc(#{lengths.margin(24)} - var(--rcx-item-gap));
 	}
 
 	&--success {
