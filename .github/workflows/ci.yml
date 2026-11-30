@@ -27,6 +27,7 @@ env:
 permissions:
   contents: read
   actions: read
+  id-token: write
 
 jobs:
   cancel-stale-merge-group:

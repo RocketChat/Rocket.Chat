@@ -310,8 +310,9 @@ twice. A toast reports how many were marked read and, on failures, how many were
 
 ### Display menu — `DisplayMenu.tsx`
 
-The sidebar's Display menu (the sort icon in the rail, and in the navbar without the secondary sidebar) is a
-Fuselage `Menu` since it gained a submenu; `NavBarItemSort` and `SidebarRailSort` only pick the trigger. Its
+The sidebar's Display menu (the sort icon in the rail, named "Sidebar preferences" there, and in the navbar
+without the secondary sidebar) is a Fuselage `Menu` since it gained a submenu; `NavBarItemSort` and
+`SidebarRailPreferences` only pick the trigger, its placement and its title. Its
 sections are unchanged (Display / Sort by / Group by, from `useSortMenu`). On a licensed workspace a last
 section holds **All groups ›**, a submenu that sets every group at once:
 

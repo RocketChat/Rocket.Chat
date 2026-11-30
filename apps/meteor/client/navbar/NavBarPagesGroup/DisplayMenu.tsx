@@ -12,6 +12,8 @@ type DisplayMenuProps = {
 	/** The component rendering the trigger, an icon button. */
 	is?: ElementType;
 	placement?: MenuProps<object>['placement'];
+	/** The trigger's accessible name; "Display" unless the caller names the menu otherwise. */
+	title?: string;
 	className?: string;
 };
 
@@ -25,7 +27,7 @@ const renderItem = (item: GenericMenuItemProps) => (
  * The sidebar's Display menu: view mode, sort and grouping, and on a licensed workspace an "All groups" submenu
  * that sets the activity filter and the unread toggles of every group at once (`useAllGroupsItems`).
  */
-const DisplayMenu = ({ is, placement, className }: DisplayMenuProps) => {
+const DisplayMenu = ({ is, placement, title, className }: DisplayMenuProps) => {
 	const { t } = useTranslation();
 	const sections = useSortMenu();
 	const { data: { isEnterprise = false } = {} } = useIsEnterprise();
@@ -43,7 +45,7 @@ const DisplayMenu = ({ is, placement, className }: DisplayMenuProps) => {
 	return (
 		<Menu
 			icon='sort'
-			title={t('Display')}
+			title={title ?? t('Display')}
 			is={is}
 			placement={placement}
 			className={className}
