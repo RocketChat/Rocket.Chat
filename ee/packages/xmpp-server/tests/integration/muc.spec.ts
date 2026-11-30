@@ -186,15 +186,17 @@ describe('MUC integration: hosted room joined across servers', () => {
 		hostServer.mucCreateRoom({ roomId: 'dropped', public: true });
 
 		const roomJid = `dropped@${hostServer.mucDomain}`;
-		const hostSideJoins: string[] = [];
 		const hostSideLeaves: XMPPServerEventMap['muc.occupantLeft'][] = [];
 		const lostOutbound: string[] = [];
-		hostServer.on('muc.occupantJoined', (e) => hostSideJoins.push(e.nick));
 		hostServer.on('muc.occupantLeft', (e) => hostSideLeaves.push(e));
 		hostServer.on('connection.lost', (e) => e.direction === 'outbound' && lostOutbound.push(e.domain));
 
+		const remoteSideJoins: string[] = [];
+		remoteServer.on('muc.remoteJoined', (e) => remoteSideJoins.push(e.roomJid));
+
 		await remoteServer.mucJoinRemoteRoom({ localJid: 'heidi@b.localhost', roomJid, nick: 'heidi' });
-		await waitFor(() => (hostSideJoins.includes('heidi') ? true : undefined));
+		// The join completes over the room's own connection to b.localhost, which must be up before b goes away
+		await waitFor(() => (remoteSideJoins.includes(roomJid) ? true : undefined));
 
 		await remoteServer.stop();
 		await waitFor(() => (lostOutbound.includes('b.localhost') ? true : undefined));
@@ -214,15 +216,17 @@ describe('MUC integration: hosted room joined across servers', () => {
 			hostServer.mucCreateRoom({ roomId: 'stopping', public: true });
 
 			const roomJid = `stopping@${hostServer.mucDomain}`;
-			const hostSideJoins: string[] = [];
 			const hostSideLeaves: XMPPServerEventMap['muc.occupantLeft'][] = [];
 			const lostOutbound: string[] = [];
-			hostServer.on('muc.occupantJoined', (e) => hostSideJoins.push(e.nick));
 			hostServer.on('muc.occupantLeft', (e) => hostSideLeaves.push(e));
 			hostServer.on('connection.lost', (e) => e.direction === 'outbound' && lostOutbound.push(e.domain));
 
+			const remoteSideJoins: string[] = [];
+			ivansServer.on('muc.remoteJoined', (e) => remoteSideJoins.push(e.roomJid));
+
 			await ivansServer.mucJoinRemoteRoom({ localJid: 'ivan@b.localhost', roomJid, nick: 'ivan' });
-			await waitFor(() => (hostSideJoins.includes('ivan') ? true : undefined));
+			// The join completes over the room's own connection to b.localhost, which must be up before b goes away
+			await waitFor(() => (remoteSideJoins.includes(roomJid) ? true : undefined));
 
 			await ivansServer.stop();
 			await waitFor(() => (lostOutbound.includes('b.localhost') ? true : undefined));
