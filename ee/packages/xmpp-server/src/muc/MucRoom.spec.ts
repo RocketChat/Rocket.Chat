@@ -268,7 +268,7 @@ describe('MucRoom', () => {
 		sent.length = 0;
 
 		room.kick('bob');
-		const ownIndex = sent.findIndex((s) => s.attrs.to === 'bob@remote.tld/pc');
+		const ownIndex = sent.findIndex((s) => s.attrs.to === 'bob@remote.tld/pc' && s.attrs.type === 'unavailable');
 		const aliceIndex = sent.findIndex((s) => s.attrs.to === 'alice@remote.tld/pc' && s.attrs.type === 'unavailable');
 		expect(ownIndex).toBeGreaterThan(-1);
 		expect(aliceIndex).toBeGreaterThan(ownIndex);
