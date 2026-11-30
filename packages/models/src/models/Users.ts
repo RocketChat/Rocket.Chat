@@ -3416,6 +3416,13 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		);
 	}
 
+	deactivateReservedAgentBot(userId: IUser['_id'], engineId: string) {
+		const now = new Date();
+		return this.updateOne({ '_id': userId, 'aiAgents.engineId': engineId, 'type': 'bot' }, [
+			{ $set: { 'active': false, 'aiAgents.activatedAt': { $ifNull: ['$aiAgents.activatedAt', now] } } },
+		]);
+	}
+
 	createIfNotExists({ _id, ...data }: Partial<IUser> & Pick<IUser, '_id'>): Promise<UpdateResult> {
 		return this.updateOne(
 			{ _id },

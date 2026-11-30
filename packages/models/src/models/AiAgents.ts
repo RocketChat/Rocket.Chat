@@ -59,4 +59,28 @@ export class AiAgentsRaw extends BaseRaw<IAiAgent> implements IAiAgentsModel {
 			{ $set: { headVersion: version, status } },
 		);
 	}
+
+	async acquireReconcileLease(agentId: IAiAgent['_id'], owner: string, ttlMs: number): Promise<boolean> {
+		const { modifiedCount } = await this.updateOne(
+			{ _id: agentId, $or: [{ reconcileLease: { $exists: false } }, { $expr: { $lte: ['$reconcileLease.expiresAt', '$$NOW'] } }] },
+			[{ $set: { reconcileLease: { owner: { $literal: owner }, expiresAt: { $add: ['$$NOW', ttlMs] } } } }],
+		);
+		return modifiedCount === 1;
+	}
+
+	renewReconcileLease(
+		agentId: IAiAgent['_id'],
+		owner: string,
+		ttlMs: number,
+	): Promise<Pick<IAiAgent, '_id' | 'headVersion' | 'status'> | null> {
+		return this.findOneAndUpdate(
+			{ '_id': agentId, 'reconcileLease.owner': owner, '$expr': { $gt: ['$reconcileLease.expiresAt', '$$NOW'] } },
+			[{ $set: { 'reconcileLease.expiresAt': { $add: ['$$NOW', ttlMs] } } }],
+			{ returnDocument: 'after', projection: { headVersion: 1, status: 1 } },
+		);
+	}
+
+	releaseReconcileLease(agentId: IAiAgent['_id'], owner: string): Promise<UpdateResult> {
+		return this.updateOne({ '_id': agentId, 'reconcileLease.owner': owner }, { $unset: { reconcileLease: 1 } });
+	}
 }

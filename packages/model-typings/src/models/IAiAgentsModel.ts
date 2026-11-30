@@ -30,4 +30,17 @@ export interface IAiAgentsModel extends IBaseModel<IAiAgent> {
 		expectedHeadVersion: IAiAgent['headVersion'],
 		head: { version: number; status: NonNullable<IAiAgent['status']> },
 	): Promise<UpdateResult>;
+	/** Takes the agent's reconcile lease for `owner` when it is free or expired on the database clock; true when taken */
+	acquireReconcileLease(agentId: IAiAgent['_id'], owner: string, ttlMs: number): Promise<boolean>;
+	/**
+	 * Extends the lease only while `owner` still holds it unexpired, and returns the agent's head and status read in the
+	 * same write. Null when the lease was lost.
+	 */
+	renewReconcileLease(
+		agentId: IAiAgent['_id'],
+		owner: string,
+		ttlMs: number,
+	): Promise<Pick<IAiAgent, '_id' | 'headVersion' | 'status'> | null>;
+	/** Drops the lease only if `owner` still holds it */
+	releaseReconcileLease(agentId: IAiAgent['_id'], owner: string): Promise<UpdateResult>;
 }

@@ -128,6 +128,32 @@ describe('AiAgentsRaw.setHeadVersionById', () => {
 	});
 });
 
+describe('AiAgentsRaw reconcile lease', () => {
+	it('lets one owner hold it, renew it and release it, and another take it only after it expires on the database clock', async () => {
+		const { insertedId } = await agents.insertOne(newAgent('seat-01'));
+		await agents.setHeadVersionById(insertedId, undefined, { version: 10, status: 'published' });
+
+		const taken = await Promise.all([
+			agents.acquireReconcileLease(insertedId, 'owner-a', 200),
+			agents.acquireReconcileLease(insertedId, 'owner-b', 200),
+		]);
+		expect(taken.filter(Boolean)).toHaveLength(1);
+		const [holder, other] = taken[0] ? ['owner-a', 'owner-b'] : ['owner-b', 'owner-a'];
+
+		await expect(agents.renewReconcileLease(insertedId, other, 200)).resolves.toBeNull();
+		await expect(agents.renewReconcileLease(insertedId, holder, 200)).resolves.toMatchObject({ headVersion: 10, status: 'published' });
+		await agents.releaseReconcileLease(insertedId, other);
+		await expect(agents.acquireReconcileLease(insertedId, other, 200)).resolves.toBe(false);
+
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		await expect(agents.renewReconcileLease(insertedId, holder, 200)).resolves.toBeNull();
+		await expect(agents.acquireReconcileLease(insertedId, other, 200)).resolves.toBe(true);
+
+		await agents.releaseReconcileLease(insertedId, other);
+		await expect(agents.acquireReconcileLease(insertedId, holder, 200)).resolves.toBe(true);
+	});
+});
+
 describe('IAiAgent', () => {
 	it('carries no bot id, so the seat registry stays the only source of a seat bot (checked by the type checker)', () => {
 		type CarriesBot = 'botUserId' extends keyof IAiAgent ? true : false;

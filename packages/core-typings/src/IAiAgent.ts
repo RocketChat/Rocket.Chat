@@ -17,4 +17,6 @@ export interface IAiAgent extends IRocketChatRecord {
 	status?: IAiAgentRevision['status'];
 	createdBy: IUser['_id'];
 	createdAt: Date;
+	/** Held while one caller converges the seat bot and its rooms to the head; expires on the database clock */
+	reconcileLease?: { owner: string; expiresAt: Date };
 }

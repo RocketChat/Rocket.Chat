@@ -621,6 +621,11 @@ export interface IUsersModel extends IBaseModel<IUser> {
 	 * marker, type bot, roles exactly bot, no password and no login or personal access token. Matches nothing otherwise.
 	 */
 	activateReservedAgentBot(userId: IUser['_id'], engineId: string, displayName: string): Promise<UpdateResult>;
+	/**
+	 * Turns off a bot reserved for the engine for good: it keeps `aiAgents.activatedAt`, or sets it on a bot never
+	 * activated, so `activateReservedAgentBot` never matches it again.
+	 */
+	deactivateReservedAgentBot(userId: IUser['_id'], engineId: string): Promise<UpdateResult>;
 	createIfNotExists(data: Partial<IUser> & Pick<IUser, '_id'>): Promise<UpdateResult>;
 	removeById(userId: string): Promise<DeleteResult>;
 	countActiveUsersByService(service: string, options?: FindOptions<IUser>): Promise<number>;
