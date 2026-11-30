@@ -51,6 +51,8 @@ before(async () => {
 		exports: { Apps: { self: { triggerEvent: selfTriggerEvent }, triggerEvent: appsTriggerEvent }, AppEvents },
 	});
 	mock.module('@rocket.chat/core-services', { exports: { FederationMatrix, Message, Room, Team, ClientSafeError, XMPPServer } });
+	mock.module('@rocket.chat/xmpp-server', { exports: { normalizeDomain: sandbox.stub() } });
+	mock.module('../../settings', { exports: { settings: { get: sandbox.stub() } } });
 	mock.module('./createDirectRoom', { exports: { createDirectRoom } });
 	mock.module('./filterUsersAllowedInRoom', { exports: { filterUsersAllowedInRoom } });
 	mock.module('../callbacks', { exports: { callbacks } });
