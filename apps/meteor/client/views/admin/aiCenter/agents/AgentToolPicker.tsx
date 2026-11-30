@@ -1,4 +1,4 @@
-import { Box, CheckBox, Field, FieldLabel, Tag } from '@rocket.chat/fuselage';
+import { CheckBox, Field, FieldLabel, Stack, Tag, Text } from '@rocket.chat/fuselage';
 import type { AiAgentSummary, AiAgentToolOption, AiEngineSeatCounts } from '@rocket.chat/rest-typings';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -33,20 +33,20 @@ const AgentToolPicker = ({ targetAgent, engine, selected, onChange }: AgentToolP
 	return (
 		<Field>
 			<FieldLabel>{t('AI_Agents_tools_label')}</FieldLabel>
-			<Box display='flex' flexDirection='column' gap={8}>
+			<Stack gap={8}>
 				{options.map((tool) => (
-					<Box key={tool.id} display='flex' alignItems='center' gap={8}>
+					<Stack key={tool.id} direction='row' align='center' gap={8}>
 						<CheckBox
 							aria-label={tool.name}
 							checked={selected.includes(tool.id)}
 							disabled={tool.withdrawn && !selected.includes(tool.id)}
 							onChange={() => toggle(tool)}
 						/>
-						<span>{tool.name}</span>
+						<Text is='span'>{tool.name}</Text>
 						{tool.withdrawn && <Tag variant='warning'>{t('AI_Agents_tool_withdrawn')}</Tag>}
-					</Box>
+					</Stack>
 				))}
-			</Box>
+			</Stack>
 		</Field>
 	);
 };

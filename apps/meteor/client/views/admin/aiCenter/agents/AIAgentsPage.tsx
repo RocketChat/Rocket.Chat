@@ -1,5 +1,5 @@
 import { AI_LICENSE_MODULE } from '@rocket.chat/ai-search';
-import { Box, Button, Callout } from '@rocket.chat/fuselage';
+import { Button, Callout, Stack, Text } from '@rocket.chat/fuselage';
 import type { AiAgentSummary, AiEngineSeatCounts } from '@rocket.chat/rest-typings';
 import { Page, PageHeader, PageScrollableContentWithShadow, PageSkeleton, useHasLicenseModule } from '@rocket.chat/ui-client';
 import { usePermission, useRouter, useSetting, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
@@ -28,6 +28,22 @@ const getSuccessMessageKey = (mode: AgentFormMode): 'AI_Agents_edit_success' | '
 		return 'AI_Agents_retry_success';
 	}
 	return 'AI_Agents_create_success';
+};
+
+const formatCapacityLine = (capacity: AiEngineSeatCounts['capacity'], t: ReturnType<typeof useTranslation>['t']): string => {
+	if (capacity.notRegistered > 0) {
+		return t('AI_Agents_capacity_line_with_unregistered', {
+			total: capacity.total,
+			used: capacity.usedByAgents,
+			free: capacity.readyForNewAgent,
+			notRegistered: capacity.notRegistered,
+		});
+	}
+	return t('AI_Agents_capacity_line', {
+		total: capacity.total,
+		used: capacity.usedByAgents,
+		free: capacity.readyForNewAgent,
+	});
 };
 
 const canSubmitAgentForm = (params: {
@@ -310,12 +326,12 @@ const AIAgentsPage = (): ReactElement => {
 				<PageHeader title={t('AI_Agents')} onClickBack={() => router.navigate('/admin/ai-center')} />
 				<PageScrollableContentWithShadow padding={24}>
 					<Callout type='info' icon='stars' title={t('AI_Center_license_required_title')}>
-						<Box>{t('AI_Center_license_required_description')}</Box>
-						<Box paddingBlockStart={12}>
+						<Stack gap={12} align='start'>
+							<Text>{t('AI_Center_license_required_description')}</Text>
 							<Button is='a' href={subscriptionHref} size='small'>
 								{t('View_options')}
 							</Button>
-						</Box>
+						</Stack>
 					</Callout>
 				</PageScrollableContentWithShadow>
 			</Page>
@@ -363,28 +379,24 @@ const AIAgentsPage = (): ReactElement => {
 		<Page background='tint'>
 			<PageHeader title={t('AI_Agents')} onClickBack={() => router.navigate('/admin/ai-center')} />
 			<PageScrollableContentWithShadow padding={24}>
-				<Box display='flex' flexDirection='column' gap={24} marginInline='auto' width='full'>
+				<Stack gap={24}>
 					{isError && (
 						<Callout type='danger' title={t('Error')}>
 							{t('AI_Agents_load_error')}
 						</Callout>
 					)}
 
-					<Box>
-						<Box is='h2' fontScale='h3' marginBlockEnd={12}>
+					<Stack is='section' gap={12}>
+						<Text is='h2' fontScale='h3'>
 							{t('AI_Agents_engines_heading')}
-						</Box>
+						</Text>
 						<EnginesSummarySection engines={engines} isPending={isListPending} />
 						{activeEngine && (
-							<Box marginBlockStart={12} fontScale='p2' data-testid='ai-agents-capacity-line'>
-								{t('AI_Agents_capacity_line', {
-									inUse: activeEngine.capacity.inUse,
-									total: activeEngine.capacity.total,
-									ready: activeEngine.capacity.readyForNewAgent,
-								})}
-							</Box>
+							<Text fontScale='p2' data-testid='ai-agents-capacity-line'>
+								{formatCapacityLine(activeEngine.capacity, t)}
+							</Text>
 						)}
-					</Box>
+					</Stack>
 
 					<AgentFormSection
 						engines={engines}
@@ -423,10 +435,10 @@ const AIAgentsPage = (): ReactElement => {
 						/>
 					)}
 
-					<Box>
-						<Box is='h2' fontScale='h3' marginBlockEnd={12}>
+					<Stack is='section' gap={12}>
+						<Text is='h2' fontScale='h3'>
 							{t('AI_Agents_list_heading')}
-						</Box>
+						</Text>
 						<AgentsListSection
 							agents={agents}
 							isMutatingStatus={disableMutation.isPending || enableMutation.isPending}
@@ -436,8 +448,8 @@ const AIAgentsPage = (): ReactElement => {
 							onEnable={(agentId, expectedVersion) => enableMutation.mutate({ agentId, expectedVersion })}
 							onDisable={(agentId) => disableMutation.mutate(agentId)}
 						/>
-					</Box>
-				</Box>
+					</Stack>
+				</Stack>
 			</PageScrollableContentWithShadow>
 		</Page>
 	);

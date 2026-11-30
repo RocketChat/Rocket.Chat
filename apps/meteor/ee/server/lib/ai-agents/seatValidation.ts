@@ -264,14 +264,20 @@ export function computeEngineCapacity(
 	nowMs: number = Date.now(),
 ): AiEngineCapacity {
 	const keyBearingSeatIds = new Set<string>();
+	const registeredSeatIds = new Set<string>();
+	let usedByAgents = 0;
 	let unclaimedRegistered = 0;
 	let readyForNewAgent = 0;
+	let notRegistered = 0;
 
 	const reportFresh = isEngineReportFresh(engine.lastReportAt, nowMs) && Boolean(engine.observed);
 
 	for (const seat of engineSeats) {
 		keyBearingSeatIds.add(seat.seatId);
-		if (seat.state === 'registered' && !agentBySeatId.has(seat.seatId)) {
+		registeredSeatIds.add(seat.seatId);
+		if (seat.state === 'claimed' || (seat.state === 'registered' && agentBySeatId.has(seat.seatId))) {
+			usedByAgents += 1;
+		} else if (seat.state === 'registered') {
 			unclaimedRegistered += 1;
 			if (reportFresh && isSeatClaimableByObservation(seat, engine, nowMs)) {
 				readyForNewAgent += 1;
@@ -280,6 +286,9 @@ export function computeEngineCapacity(
 	}
 
 	for (const entry of engine.observed?.seatTools ?? []) {
+		if (!registeredSeatIds.has(entry.seatId) && !keyBearingSeatIds.has(entry.seatId)) {
+			notRegistered += 1;
+		}
 		keyBearingSeatIds.add(entry.seatId);
 	}
 
@@ -290,6 +299,8 @@ export function computeEngineCapacity(
 		return {
 			inUse,
 			total,
+			usedByAgents,
+			notRegistered,
 			readyForNewAgent: 0,
 			canCreate: false,
 			createBlockedReason: 'engine-report-stale',
@@ -300,6 +311,8 @@ export function computeEngineCapacity(
 		return {
 			inUse,
 			total,
+			usedByAgents,
+			notRegistered,
 			readyForNewAgent,
 			canCreate: true,
 		};
@@ -309,6 +322,8 @@ export function computeEngineCapacity(
 		return {
 			inUse,
 			total,
+			usedByAgents,
+			notRegistered,
 			readyForNewAgent: 0,
 			canCreate: false,
 			createBlockedReason: 'no-seats-registered',
@@ -319,6 +334,8 @@ export function computeEngineCapacity(
 		return {
 			inUse,
 			total,
+			usedByAgents,
+			notRegistered,
 			readyForNewAgent: 0,
 			canCreate: false,
 			createBlockedReason: 'engine-unconfirmed',
@@ -328,6 +345,8 @@ export function computeEngineCapacity(
 	return {
 		inUse,
 		total,
+		usedByAgents,
+		notRegistered,
 		readyForNewAgent: 0,
 		canCreate: false,
 		createBlockedReason: 'no-places-free',

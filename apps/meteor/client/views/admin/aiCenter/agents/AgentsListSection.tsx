@@ -1,5 +1,6 @@
-import { Box, Button, ButtonGroup, Table, TableBody, TableCell, TableHead, TableRow, Tag } from '@rocket.chat/fuselage';
+import { Button, ButtonGroup, Stack, Table, TableBody, TableCell, TableHead, TableRow, Tag, Text } from '@rocket.chat/fuselage';
 import type { AiAgentReadinessState, AiAgentSummary } from '@rocket.chat/rest-typings';
+import { useFormatDateAndTime } from '@rocket.chat/ui-client';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -77,13 +78,14 @@ const AgentsListSection = ({
 	onDisable,
 }: AgentsListSectionProps): ReactElement => {
 	const { t } = useTranslation();
+	const formatDateAndTime = useFormatDateAndTime();
 
 	if (agents.length === 0) {
-		return <Box>{t('AI_Agents_empty_list')}</Box>;
+		return <Text>{t('AI_Agents_empty_list')}</Text>;
 	}
 
 	return (
-		<Table>
+		<Table fixed columns={['180px', '140px', 'auto', '240px', '220px']}>
 			<TableHead>
 				<TableRow>
 					<TableCell>{t('Name')}</TableCell>
@@ -96,40 +98,51 @@ const AgentsListSection = ({
 			<TableBody>
 				{agents.map((agent) => {
 					const reason = shouldShowReasonLine(agent) && agent.readinessReason ? describeEngineRefusalReason(agent.readinessReason) : null;
+					const displayName = agent.name ?? agent.seatId;
+					const seatLabel = `${agent.seatId} (${agent.seatState})`;
+					const formattedReportAt = agent.lastReportAt ? formatDateAndTime(agent.lastReportAt) : t('AI_Agents_no_report');
 					return (
 						<TableRow key={agent._id}>
-							<TableCell>{agent.name ?? agent.seatId}</TableCell>
-							<TableCell>
-								{agent.seatId} ({agent.seatState})
+							<TableCell truncate color='default' strong title={displayName}>
+								{displayName}
+							</TableCell>
+							<TableCell truncate title={seatLabel}>
+								{seatLabel}
 							</TableCell>
 							<TableCell>
-								{agent.readiness === 'disabled' ? (
-									<>
-										<Tag>{t('AI_Agents_status_turned_off')}</Tag>
-										<Box marginInlineStart={8} display='inline-block'>
-											{agent.engineConfirmed ? (
-												<Tag>{t('AI_Agents_disable_confirmed')}</Tag>
-											) : (
-												<Tag variant='warning'>{t('AI_Agents_disable_pending_engine')}</Tag>
+								<Stack gap={4}>
+									<Stack direction='row' wrap gap={8} align='center'>
+										{agent.readiness === 'disabled' ? (
+											<>
+												<Tag>{t('AI_Agents_status_turned_off')}</Tag>
+												{agent.engineConfirmed ? (
+													<Tag>{t('AI_Agents_disable_confirmed')}</Tag>
+												) : (
+													<Tag variant='warning'>{t('AI_Agents_disable_pending_engine')}</Tag>
+												)}
+											</>
+										) : (
+											<Tag variant={readinessTagVariant(agent.readiness)}>{t(READINESS_LABEL_KEY[agent.readiness])}</Tag>
+										)}
+										{agent.disagreement && <Tag variant='danger'>{t('AI_Agents_engine_disagrees')}</Tag>}
+									</Stack>
+									{reason && (
+										<Stack gap={2}>
+											<Text fontScale='c1' color='hint'>
+												{reason.summary}
+											</Text>
+											{reason.details && (
+												<Text fontScale='c1' color='hint'>
+													{reason.details}
+												</Text>
 											)}
-										</Box>
-									</>
-								) : (
-									<Tag variant={readinessTagVariant(agent.readiness)}>{t(READINESS_LABEL_KEY[agent.readiness])}</Tag>
-								)}
-								{agent.disagreement && (
-									<Box marginInlineStart={8} display='inline-block'>
-										<Tag variant='danger'>{t('AI_Agents_engine_disagrees')}</Tag>
-									</Box>
-								)}
-								{reason && (
-									<Box fontScale='c1' color='hint' marginBlockStart={4}>
-										<Box>{reason.summary}</Box>
-										{reason.details && <Box>{reason.details}</Box>}
-									</Box>
-								)}
+										</Stack>
+									)}
+								</Stack>
 							</TableCell>
-							<TableCell>{agent.lastReportAt ?? t('AI_Agents_no_report')}</TableCell>
+							<TableCell truncate title={formattedReportAt}>
+								{formattedReportAt}
+							</TableCell>
 							<TableCell>
 								<ButtonGroup>
 									<Button size='small' variant='secondary' onClick={() => onView(agent)}>
@@ -156,7 +169,7 @@ const AgentsListSection = ({
 										</Button>
 									)}
 									{agent.status === 'published' && agent.seatState !== 'retired' && (
-										<Button size='small' variant='danger' disabled={isMutatingStatus} onClick={() => onDisable(agent._id)}>
+										<Button size='small' variant='secondary' disabled={isMutatingStatus} onClick={() => onDisable(agent._id)}>
 											{t('AI_Agents_turn_off_action')}
 										</Button>
 									)}

@@ -129,6 +129,8 @@ export type AiEngineCreateBlockedReason = 'engine-report-stale' | 'no-seats-regi
 export type AiEngineCapacity = {
 	inUse: number;
 	total: number;
+	usedByAgents: number;
+	notRegistered: number;
 	readyForNewAgent: number;
 	canCreate: boolean;
 	createBlockedReason?: AiEngineCreateBlockedReason;

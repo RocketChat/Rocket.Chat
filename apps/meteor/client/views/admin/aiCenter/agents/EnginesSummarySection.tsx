@@ -1,5 +1,6 @@
-import { Box, Callout, Table, TableBody, TableCell, TableHead, TableRow, Tag } from '@rocket.chat/fuselage';
+import { Callout, Stack, Table, TableBody, TableCell, TableHead, TableRow, Tag, Text } from '@rocket.chat/fuselage';
 import type { AiEngineSeatCounts } from '@rocket.chat/rest-typings';
+import { useFormatDateAndTime } from '@rocket.chat/ui-client';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -10,9 +11,10 @@ type EnginesSummarySectionProps = {
 
 const EnginesSummarySection = ({ engines, isPending }: EnginesSummarySectionProps): ReactElement => {
 	const { t } = useTranslation();
+	const formatDateAndTime = useFormatDateAndTime();
 
 	if (isPending) {
-		return <Box>{t('Loading')}</Box>;
+		return <Text>{t('Loading')}</Text>;
 	}
 
 	if (engines.length === 0) {
@@ -24,7 +26,7 @@ const EnginesSummarySection = ({ engines, isPending }: EnginesSummarySectionProp
 	}
 
 	return (
-		<Table>
+		<Table fixed columns={['auto', '130px', '130px', '130px', '280px']}>
 			<TableHead>
 				<TableRow>
 					<TableCell>{t('Name')}</TableCell>
@@ -37,24 +39,20 @@ const EnginesSummarySection = ({ engines, isPending }: EnginesSummarySectionProp
 			<TableBody>
 				{engines.map((engine) => (
 					<TableRow key={engine.engineId}>
-						<TableCell>{engine.engineName}</TableCell>
+						<TableCell truncate color='default' strong title={engine.engineName}>
+							{engine.engineName}
+						</TableCell>
 						<TableCell>
 							{engine.available} / {engine.registered}
 						</TableCell>
 						<TableCell>{engine.claimed}</TableCell>
 						<TableCell>{engine.retired}</TableCell>
 						<TableCell>
-							{engine.lastReportAt ?? t('AI_Agents_no_report')}
-							{engine.reportStale && (
-								<Box marginInlineStart={8} display='inline-block'>
-									<Tag variant='warning'>{t('AI_Agents_report_stale')}</Tag>
-								</Box>
-							)}
-							{engine.disagreed > 0 && (
-								<Box marginInlineStart={8} display='inline-block'>
-									<Tag variant='danger'>{t('AI_Agents_engine_disagrees')}</Tag>
-								</Box>
-							)}
+							<Stack direction='row' wrap gap={8} align='center'>
+								<Text is='span'>{engine.lastReportAt ? formatDateAndTime(engine.lastReportAt) : t('AI_Agents_no_report')}</Text>
+								{engine.reportStale && <Tag variant='warning'>{t('AI_Agents_report_stale')}</Tag>}
+								{engine.disagreed > 0 && <Tag variant='danger'>{t('AI_Agents_engine_disagrees')}</Tag>}
+							</Stack>
 						</TableCell>
 					</TableRow>
 				))}

@@ -42,6 +42,8 @@ describe('AICenterRoute & AIAgentsPage (R07)', () => {
 					capacity: {
 						inUse: 3,
 						total: 3,
+						usedByAgents: 1,
+						notRegistered: 1,
 						readyForNewAgent: 1,
 						canCreate: true,
 					},
@@ -315,6 +317,8 @@ describe('AICenterRoute & AIAgentsPage (R07)', () => {
 						capacity: {
 							inUse: 3,
 							total: 3,
+							usedByAgents: 2,
+							notRegistered: 0,
 							readyForNewAgent: 0,
 							canCreate: false,
 							createBlockedReason: 'engine-unconfirmed',
@@ -404,10 +408,11 @@ describe('AICenterRoute & AIAgentsPage (R07)', () => {
 			const toast = jest.fn();
 			renderAgentsPage({ info, update, enable, toast });
 
-			// Capacity line reads server capacity; engine-unconfirmed disables Create with matching reason; unknown code shows generic line + Details.
+			// Capacity line reads server capacity; engine-unconfirmed shows the callout and hides the create form; unknown code shows generic line + Details.
 			expect(await screen.findByTestId('ai-agents-capacity-line')).toHaveTextContent('AI_Agents_capacity_line');
 			expect(screen.getByText('AI_Agents_create_blocked_engine_unconfirmed_description')).toBeInTheDocument();
-			expect(screen.getByRole('button', { name: 'AI_Agents_create_action' })).toBeDisabled();
+			expect(screen.queryByRole('button', { name: 'AI_Agents_create_action' })).not.toBeInTheDocument();
+			expect(screen.queryByRole('textbox', { name: 'Name' })).not.toBeInTheDocument();
 			expect(screen.getByText('The engine could not complete this check.')).toBeInTheDocument();
 			expect(screen.getByText('Details: future-unknown-code')).toBeInTheDocument();
 

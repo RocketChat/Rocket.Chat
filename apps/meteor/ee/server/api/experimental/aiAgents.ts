@@ -189,6 +189,8 @@ const engineCapacitySchema = {
 	properties: {
 		inUse: { type: 'number' },
 		total: { type: 'number' },
+		usedByAgents: { type: 'number' },
+		notRegistered: { type: 'number' },
 		readyForNewAgent: { type: 'number' },
 		canCreate: { type: 'boolean' },
 		createBlockedReason: {
@@ -196,7 +198,7 @@ const engineCapacitySchema = {
 			enum: ['engine-report-stale', 'no-seats-registered', 'engine-unconfirmed', 'no-places-free'],
 		},
 	},
-	required: ['inUse', 'total', 'readyForNewAgent', 'canCreate'],
+	required: ['inUse', 'total', 'usedByAgents', 'notRegistered', 'readyForNewAgent', 'canCreate'],
 	additionalProperties: false,
 } as const;
 

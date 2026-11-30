@@ -1455,7 +1455,14 @@ describe('seat tools come from the engine report (management API)', () => {
 				]),
 				nowMs,
 			);
-			expect(withFree).toEqual({ inUse: 3, total: 3, readyForNewAgent: 1, canCreate: true });
+			expect(withFree).toEqual({
+				inUse: 3,
+				total: 3,
+				usedByAgents: 2,
+				notRegistered: 0,
+				readyForNewAgent: 1,
+				canCreate: true,
+			});
 
 			// 2 claimed (including turned off) + 1 retired: 3 of 3 in use, 0 ready, blocked by no-places-free.
 			const full = computeEngineCapacity(
@@ -1471,7 +1478,15 @@ describe('seat tools come from the engine report (management API)', () => {
 				]),
 				nowMs,
 			);
-			expect(full).toEqual({ inUse: 3, total: 3, readyForNewAgent: 0, canCreate: false, createBlockedReason: 'no-places-free' });
+			expect(full).toEqual({
+				inUse: 3,
+				total: 3,
+				usedByAgents: 2,
+				notRegistered: 0,
+				readyForNewAgent: 0,
+				canCreate: false,
+				createBlockedReason: 'no-places-free',
+			});
 
 			// 1 registered seat that engine disagrees with (or has not confirmed): 1 of 3 in use, 0 ready, engine-unconfirmed.
 			const unconfirmed = computeEngineCapacity(
@@ -1483,6 +1498,8 @@ describe('seat tools come from the engine report (management API)', () => {
 			expect(unconfirmed).toEqual({
 				inUse: 1,
 				total: 3,
+				usedByAgents: 0,
+				notRegistered: 0,
 				readyForNewAgent: 0,
 				canCreate: false,
 				createBlockedReason: 'engine-unconfirmed',
@@ -1498,6 +1515,8 @@ describe('seat tools come from the engine report (management API)', () => {
 			expect(stale).toEqual({
 				inUse: 1,
 				total: 3,
+				usedByAgents: 0,
+				notRegistered: 0,
 				readyForNewAgent: 0,
 				canCreate: false,
 				createBlockedReason: 'engine-report-stale',
@@ -1513,6 +1532,8 @@ describe('seat tools come from the engine report (management API)', () => {
 			expect(noSeats).toEqual({
 				inUse: 1,
 				total: 3,
+				usedByAgents: 0,
+				notRegistered: 1,
 				readyForNewAgent: 0,
 				canCreate: false,
 				createBlockedReason: 'no-seats-registered',
