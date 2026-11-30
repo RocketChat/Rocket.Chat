@@ -12,13 +12,11 @@ let napiParseAsync: ((input: string) => Promise<Root>) | undefined;
 
 if (process.env.EXPERIMENTAL_NAPI_PARSER === 'true') {
 	try {
-		// eslint-disable-next-line @typescript-eslint/no-require-imports
 		const napi: {
 			parse: (input: string) => Root;
 			parseFlat: (input: string) => Buffer;
 			parseFlatAsync: (input: string) => Promise<Buffer>;
 		} = require('@rocket.chat/message-parser-napi');
-		// eslint-disable-next-line @typescript-eslint/no-require-imports
 		const { decode }: { decode: (buf: Buffer, input: string) => Root } = require('@rocket.chat/message-parser-napi/decode');
 
 		napiParseSync = (input: string) => napi.parse(input);
@@ -68,10 +66,7 @@ export class BeforeSaveMarkdownParser {
 
 		try {
 			if (message.msg) {
-				message.md =
-					parseAsync && message.msg.length > ASYNC_THRESHOLD
-						? await parseAsync(message.msg)
-						: parseSync(message.msg, config);
+				message.md = parseAsync && message.msg.length > ASYNC_THRESHOLD ? await parseAsync(message.msg) : parseSync(message.msg, config);
 			}
 
 			if (message.attachments?.[0]?.description) {
