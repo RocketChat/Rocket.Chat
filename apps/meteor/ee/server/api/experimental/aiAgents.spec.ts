@@ -14,7 +14,7 @@ import { permissionsMiddleware } from '../../../../server/api/v1/middlewares/per
 import { addUsersToRoomMethod, assertCanAddUsersToRoom } from '../../../../server/meteor-methods/rooms/addUsersToRoom';
 import { settings } from '../../../../server/settings/cached';
 import { authenticateEngineRequest } from '../../lib/ai-agents/engineCredentials';
-import { buildAgentRecord110 } from '../../lib/ai-agents/recordContract';
+import { buildAgentRecord110, parseStoredRecord110 } from '../../lib/ai-agents/recordContract';
 import { license } from '../v1/middlewares/license';
 
 jest.mock('../../../../server/meteor-methods/rooms/addUsersToRoom', () => ({
@@ -34,7 +34,7 @@ jest.mock('../../../../server/api/api', () => ({
 			post: jest.fn(),
 			success: jest.fn((result: Record<string, unknown> = {}) => ({ statusCode: 200, body: { ...result, success: true } })),
 			failure: jest.fn((error: string, errorType: string) => ({ statusCode: 400, body: { success: false, error, errorType } })),
-			forbidden: jest.fn((error: string) => ({ statusCode: 403, body: { success: false, error } })),
+			forbidden: jest.fn((error: string) => ({ statusCode: 403, body: { success: false, error, errorType: 'error-forbidden' } })),
 			notFound: jest.fn((error: string) => ({ statusCode: 404, body: { success: false, error } })),
 		},
 	},
@@ -138,13 +138,14 @@ describe('AI agents routes (R06 permission & license matrix)', () => {
 		aiAgentsEnabledSetting = true;
 	});
 
-	it('registers all 12 management routes', () => {
+	it('registers all 14 management routes', () => {
 		expect(routes.map(({ method, name }) => `${method} ${name}`).sort()).toEqual([
 			'GET ai-agents.engines',
 			'GET ai-agents.info',
 			'GET ai-agents.list',
 			'POST ai-agents.create',
 			'POST ai-agents.disable',
+			'POST ai-agents.enable',
 			'POST ai-agents.engines.link',
 			'POST ai-agents.engines.reserveBots',
 			'POST ai-agents.engines.revokeCredential',
@@ -152,6 +153,7 @@ describe('AI agents routes (R06 permission & license matrix)', () => {
 			'POST ai-agents.retry',
 			'POST ai-agents.seats.register',
 			'POST ai-agents.seats.retire',
+			'POST ai-agents.update',
 		]);
 	});
 
@@ -360,10 +362,18 @@ describe('AI engine credential & feature-flag routes', () => {
 		]);
 	});
 
-	it('refuses list, info, create, retry, and disable when AI_Agents_Enabled is false', async () => {
+	it('refuses list, info, create, retry, update, enable, and disable when AI_Agents_Enabled is false', async () => {
 		aiAgentsEnabledSetting = false;
 
-		for (const name of ['ai-agents.list', 'ai-agents.info', 'ai-agents.create', 'ai-agents.retry', 'ai-agents.disable']) {
+		for (const name of [
+			'ai-agents.list',
+			'ai-agents.info',
+			'ai-agents.create',
+			'ai-agents.retry',
+			'ai-agents.update',
+			'ai-agents.enable',
+			'ai-agents.disable',
+		]) {
 			const response = await call(name, { agentId: 'a1' });
 			expect(response.statusCode).toBe(400);
 			expect(response.body.errorType).toBe('error-ai-agents-disabled');
@@ -533,8 +543,8 @@ describe('seat tools come from the engine report (management API)', () => {
 		accessibleRooms.clear();
 		accessibleRooms.add('room-general');
 		aiAgentsEnabledSetting = true;
-		jest.mocked(assertCanAddUsersToRoom).mockResolvedValue(undefined);
-		jest.mocked(addUsersToRoomMethod).mockResolvedValue(true);
+		jest.mocked(assertCanAddUsersToRoom).mockReset().mockResolvedValue(undefined);
+		jest.mocked(addUsersToRoomMethod).mockReset().mockResolvedValue(true);
 		models.Rooms.findOneById.mockImplementation(async (rid: string) => ({ _id: rid, name: rid.replace('room-', ''), t: 'c' }));
 		models.Users.findOneById.mockImplementation(async (uid: string) => ({
 			_id: uid,
@@ -817,6 +827,231 @@ describe('seat tools come from the engine report (management API)', () => {
 			expect(response.body.agents[0]).toMatchObject({ _id: 'agent-4', tools: [], toolOptions: [] });
 			expect(response.body.engines[0].toolOptions).toEqual([]);
 			expect(JSON.stringify(response.body)).not.toContain('weather_get');
+		});
+	});
+
+	describe('ai-agents.update and ai-agents.enable (slice 1 lifecycle)', () => {
+		const CLAIM = '11111111-2222-4333-8444-555555555555';
+
+		const setupExistingAgent = ({
+			status = 'published',
+			allowedRooms = ['room-general', 'room-support'],
+			offeredTools = ['docs_search', 'weather_get'],
+			currentTools = ['docs_search'],
+			currentRooms = ['room-general'],
+			headVersion = 100,
+		}: {
+			status?: 'published' | 'disabled';
+			allowedRooms?: string[];
+			offeredTools?: string[];
+			currentTools?: string[];
+			currentRooms?: string[];
+			headVersion?: number;
+		} = {}) => {
+			const revision = buildAgentRecord110({
+				id: 'seat-1',
+				version: headVersion,
+				updatedAt: new Date().toISOString(),
+				name: 'Docs Helper',
+				instructions: 'Original instructions.',
+				model: { provider: 'openrouter', id: 'openai/gpt-4o-mini' },
+				tools: currentTools,
+				skills: { commit: SKILLS_COMMIT, ids: ['public-docs'] },
+				status,
+				chat: { claim: CLAIM, rooms: currentRooms },
+			});
+			models.AiAgents.findOneById.mockResolvedValue({
+				_id: 'agent-1',
+				engineId: 'eng-1',
+				seatId: 'seat-1',
+				claim: CLAIM,
+				lastVersion: headVersion,
+				headVersion,
+				status,
+				createdAt: new Date(),
+			});
+			models.AiSeats.findOneBySeatId.mockResolvedValue(
+				seatDoc('seat-1', {
+					state: 'claimed',
+					agentId: 'agent-1',
+					allowedRoomIds: allowedRooms,
+					allowedToolIds: offeredTools,
+					claimedAt: new Date(),
+				}),
+			);
+			models.AiEngines.findOneById.mockResolvedValue(
+				engine120(
+					[{ seatId: 'seat-1', allowedTools: offeredTools }],
+					[
+						observedSeat('seat-1', {
+							state: 'claimed',
+							allowedRooms,
+							acceptedVersion: headVersion,
+							reason: status === 'disabled' ? 'record-disabled' : 'ready',
+						}),
+					],
+				),
+			);
+			models.AiAgentRevisions.findOneByAgentIdAndVersion.mockResolvedValue({
+				agentId: 'agent-1',
+				version: headVersion,
+				bytes: revision.binary,
+				digest: revision.digest,
+				status,
+			});
+			models.Users.findOneById.mockResolvedValue({
+				_id: 'bot-seat-1',
+				username: 'bot-seat-1',
+				type: 'bot',
+				roles: ['bot'],
+				active: true,
+				aiAgents: { engineId: 'eng-1', activatedAt: new Date() },
+			});
+			models.AiAgents.allocateVersionById.mockResolvedValue(headVersion + 1);
+		};
+
+		it('publishes a newer revision with updated instructions, rooms and tools while keeping identity and bot', async () => {
+			accessibleRooms.add('room-support');
+			setupExistingAgent();
+			models.Subscriptions.findOneByRoomIdAndUserId
+				.mockResolvedValueOnce({ _id: 'sub-general' })
+				.mockResolvedValueOnce({ _id: 'sub-general' })
+				.mockResolvedValueOnce(null)
+				.mockResolvedValueOnce({ _id: 'sub-support' });
+
+			const response = await callRoute('ai-agents.update', {
+				agentId: 'agent-1',
+				instructions: 'Updated instructions for support and general.',
+				rooms: ['room-general', 'room-support'],
+				tools: ['docs_search', 'weather_get'],
+			});
+
+			expect(response.statusCode).toBe(200);
+			expect(response.body.version).toBe(101);
+			expect(response.body.agent).toMatchObject({
+				_id: 'agent-1',
+				seatId: 'seat-1',
+				headVersion: 101,
+				status: 'published',
+				name: 'Docs Helper',
+				rooms: ['room-general', 'room-support'],
+				tools: ['docs_search', 'weather_get'],
+				modelRoute: ROUTE,
+			});
+			expect(models.AiAgents.insertOne).not.toHaveBeenCalled();
+			expect(models.AiSeats.claimSeat).not.toHaveBeenCalled();
+			expect(addUsersToRoomMethod).toHaveBeenCalledWith(
+				'admin-1',
+				{ rid: 'room-support', users: ['bot-seat-1'] },
+				{ _id: 'admin-1', username: 'admin' },
+			);
+			expect(models.AiAgents.setHeadVersionById).toHaveBeenCalledWith('agent-1', 100, { version: 101, status: 'published' });
+
+			const insertedRev = models.AiAgentRevisions.insertOne.mock.calls[0][0];
+			const parsed = parseStoredRecord110(insertedRev.bytes);
+			expect(parsed).toMatchObject({
+				id: 'seat-1',
+				version: 101,
+				name: 'Docs Helper',
+				instructions: 'Updated instructions for support and general.',
+				tools: ['docs_search', 'weather_get'],
+				status: 'published',
+				chat: { claim: CLAIM, rooms: ['room-general', 'room-support'] },
+			});
+			expect(insertedRev.action).toBe('update');
+
+			const auditJson = JSON.stringify(models.ServerEvents.createAuditServerEvent.mock.calls[0]);
+			expect(auditJson).toContain('agent.update');
+			expect(auditJson).not.toContain('Updated instructions');
+		});
+
+		it('refuses an edit outside the seat allowed tools or rooms without writing a revision', async () => {
+			accessibleRooms.add('room-other');
+			setupExistingAgent({ allowedRooms: ['room-general'], offeredTools: ['docs_search'] });
+
+			const badTool = await callRoute('ai-agents.update', {
+				agentId: 'agent-1',
+				instructions: 'Updated instructions.',
+				rooms: ['room-general'],
+				tools: ['docs_read'],
+			});
+			expect(badTool).toMatchObject({ statusCode: 400, body: { errorType: 'error-ai-tool-not-allowed' } });
+
+			const badRoom = await callRoute('ai-agents.update', {
+				agentId: 'agent-1',
+				instructions: 'Updated instructions.',
+				rooms: ['room-other'],
+				tools: ['docs_search'],
+			});
+			expect(badRoom).toMatchObject({ statusCode: 400, body: { errorType: 'error-ai-room-not-allowed' } });
+
+			expect(models.AiAgentRevisions.insertOne).not.toHaveBeenCalled();
+			expect(models.AiAgents.setHeadVersionById).not.toHaveBeenCalled();
+			expect(addUsersToRoomMethod).not.toHaveBeenCalled();
+		});
+
+		it('refuses an edit when the caller lacks room access', async () => {
+			setupExistingAgent({ allowedRooms: ['room-general', 'room-support'] });
+			// room-support is in seat.allowedRoomIds, but not in accessibleRooms for this caller.
+			const denied = await callRoute('ai-agents.update', {
+				agentId: 'agent-1',
+				instructions: 'Updated instructions.',
+				rooms: ['room-support'],
+				tools: ['docs_search'],
+			});
+
+			expect(denied.statusCode).toBe(403);
+			expect(models.AiAgentRevisions.insertOne).not.toHaveBeenCalled();
+		});
+
+		it('turns on a disabled agent by publishing a newer active revision while retry still refuses it', async () => {
+			setupExistingAgent({ status: 'disabled', allowedRooms: ['room-general'], headVersion: 105 });
+
+			const retryRefused = await callRoute('ai-agents.retry', {
+				agentId: 'agent-1',
+				...agentBody(['docs_search']),
+			});
+			expect(retryRefused).toMatchObject({ statusCode: 400, body: { errorType: 'error-ai-agent-already-published' } });
+
+			const enabled = await callRoute('ai-agents.enable', { agentId: 'agent-1' });
+			expect(enabled.statusCode).toBe(200);
+			expect(enabled.body.version).toBe(106);
+			expect(enabled.body.agent).toMatchObject({
+				_id: 'agent-1',
+				seatId: 'seat-1',
+				headVersion: 106,
+				status: 'published',
+				readiness: 'published, waiting for engine',
+			});
+			expect(models.AiAgents.setHeadVersionById).toHaveBeenCalledWith('agent-1', 105, { version: 106, status: 'published' });
+
+			const insertedRev = models.AiAgentRevisions.insertOne.mock.calls[0][0];
+			const parsed = parseStoredRecord110(insertedRev.bytes);
+			expect(parsed).toMatchObject({
+				id: 'seat-1',
+				version: 106,
+				status: 'published',
+				instructions: 'Original instructions.',
+				chat: { claim: CLAIM, rooms: ['room-general'] },
+			});
+			expect(insertedRev.action).toBe('enable');
+			expect(models.ServerEvents.createAuditServerEvent).toHaveBeenCalledWith(
+				'ai-agent.changed',
+				expect.objectContaining({ action: 'agent.enable', agentId: 'agent-1', version: 106 }),
+				expect.objectContaining({ type: 'user', _id: 'admin-1' }),
+			);
+		});
+
+		it('refuses turning on an already-published agent or when caller lacks room invite permission', async () => {
+			setupExistingAgent({ status: 'published', allowedRooms: ['room-general'] });
+			const alreadyOn = await callRoute('ai-agents.enable', { agentId: 'agent-1' });
+			expect(alreadyOn).toMatchObject({ statusCode: 400, body: { errorType: 'error-ai-agent-not-disabled' } });
+
+			setupExistingAgent({ status: 'disabled', allowedRooms: ['room-general'] });
+			jest.mocked(assertCanAddUsersToRoom).mockRejectedValueOnce(new Error('not-allowed'));
+			const denied = await callRoute('ai-agents.enable', { agentId: 'agent-1' });
+			expect(denied.statusCode).toBe(403);
+			expect(models.AiAgentRevisions.insertOne).not.toHaveBeenCalled();
 		});
 	});
 });

@@ -84,6 +84,8 @@ export type AiAgentSummary = {
 	status?: 'draft' | 'published' | 'disabled';
 	name?: string;
 	rooms: string[];
+	/** List only: channels from this agent's seat that the caller can access and invite bots to */
+	roomOptions?: AiAgentRoomOption[];
 	tools: string[];
 	/** List only: what this agent's seat offers now, plus any tool the agent has that the seat has withdrawn */
 	toolOptions?: AiAgentToolOption[];
@@ -196,6 +198,15 @@ export type ExperimentalEndpoints = {
 			modelRoute: string;
 			skills?: string[];
 		}) => { agent: AiAgentSummary; version: number };
+	};
+	'/experimental/ai-agents.update': {
+		POST: (params: { agentId: string; instructions: string; rooms: string[]; tools: string[] }) => {
+			agent: AiAgentSummary;
+			version: number;
+		};
+	};
+	'/experimental/ai-agents.enable': {
+		POST: (params: { agentId: string }) => { agent: AiAgentSummary; version: number };
 	};
 	'/experimental/ai-agents.disable': {
 		POST: (params: { agentId: string }) => { agent: AiAgentSummary; version: number };

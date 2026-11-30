@@ -9,6 +9,8 @@ export type AiAgentAuditAction =
 	| 'seat.retire'
 	| 'agent.create'
 	| 'agent.retry'
+	| 'agent.update'
+	| 'agent.enable'
 	| 'agent.disable';
 
 /**

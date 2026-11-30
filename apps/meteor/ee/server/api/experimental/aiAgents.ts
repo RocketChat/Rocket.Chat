@@ -27,11 +27,13 @@ import {
 	AiAgentActionError,
 	createAiAgent,
 	disableAiAgent,
+	enableAiAgent,
 	getAiAgentInfo,
 	listAiAgentsForActor,
 	registerSeatForEngine,
 	retireSeatById,
 	retryAiAgent,
+	updateAiAgent,
 } from '../../lib/ai-agents/agentLifecycle';
 import { buildAuditUserActor, recordAiAgentAuditEvent } from '../../lib/ai-agents/audit';
 import { MANAGE_AI_AGENTS_PERMISSION } from '../../lib/ai-agents/constants';
@@ -95,6 +97,17 @@ const toolOptionSchema = {
 	additionalProperties: false,
 } as const;
 
+const roomOptionSchema = {
+	type: 'object',
+	properties: {
+		_id: { type: 'string' },
+		name: { type: 'string' },
+		fname: { type: 'string' },
+	},
+	required: ['_id', 'name'],
+	additionalProperties: false,
+} as const;
+
 const agentSummarySchema = {
 	type: 'object',
 	properties: {
@@ -106,6 +119,7 @@ const agentSummarySchema = {
 		status: { type: 'string', enum: ['draft', 'published', 'disabled'] },
 		name: { type: 'string' },
 		rooms: { type: 'array', items: { type: 'string' } },
+		roomOptions: { type: 'array', items: roomOptionSchema },
 		tools: { type: 'array', items: { type: 'string' } },
 		toolOptions: { type: 'array', items: toolOptionSchema },
 		modelRoute: { type: 'string' },
@@ -189,16 +203,7 @@ const engineSeatCountsSchema = {
 		skills: { type: 'array', items: { type: 'string' } },
 		eligibleRooms: {
 			type: 'array',
-			items: {
-				type: 'object',
-				properties: {
-					_id: { type: 'string' },
-					name: { type: 'string' },
-					fname: { type: 'string' },
-				},
-				required: ['_id', 'name'],
-				additionalProperties: false,
-			},
+			items: roomOptionSchema,
 		},
 	},
 	required: [
@@ -771,6 +776,98 @@ API.experimental.post(
 		}
 		try {
 			const result = await retryAiAgent(this.bodyParams, {
+				user: this.user,
+				auditActor: buildAuditUserActor(this),
+			});
+			return API.experimental.success(result);
+		} catch (error) {
+			return mapActionError(error);
+		}
+	},
+);
+
+API.experimental.post(
+	'ai-agents.update',
+	{
+		...aiAgentsWriteRouteOptions,
+		body: ajv.compile<{
+			agentId: string;
+			instructions: string;
+			rooms: string[];
+			tools: string[];
+		}>({
+			type: 'object',
+			properties: {
+				agentId: { type: 'string', minLength: 1, maxLength: 128 },
+				instructions: { type: 'string', minLength: 1 },
+				rooms: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 20 },
+				tools: { type: 'array', items: { type: 'string' }, maxItems: 32 },
+			},
+			required: ['agentId', 'instructions', 'rooms', 'tools'],
+			additionalProperties: false,
+		}),
+		response: {
+			200: ajv.compile<{ agent: AiAgentSummary; version: number }>({
+				type: 'object',
+				properties: {
+					agent: agentSummarySchema,
+					version: { type: 'number' },
+					success: { type: 'boolean', enum: [true] },
+				},
+				required: ['agent', 'version', 'success'],
+				additionalProperties: false,
+			}),
+			...errorResponses,
+		},
+	},
+	async function action() {
+		if (!isAiAgentsEnabled()) {
+			return API.experimental.failure('AI agents are disabled on this workspace', 'error-ai-agents-disabled');
+		}
+		try {
+			const result = await updateAiAgent(this.bodyParams, {
+				user: this.user,
+				auditActor: buildAuditUserActor(this),
+			});
+			return API.experimental.success(result);
+		} catch (error) {
+			return mapActionError(error);
+		}
+	},
+);
+
+API.experimental.post(
+	'ai-agents.enable',
+	{
+		...aiAgentsWriteRouteOptions,
+		body: ajv.compile<{ agentId: string }>({
+			type: 'object',
+			properties: {
+				agentId: { type: 'string', minLength: 1, maxLength: 128 },
+			},
+			required: ['agentId'],
+			additionalProperties: false,
+		}),
+		response: {
+			200: ajv.compile<{ agent: AiAgentSummary; version: number }>({
+				type: 'object',
+				properties: {
+					agent: agentSummarySchema,
+					version: { type: 'number' },
+					success: { type: 'boolean', enum: [true] },
+				},
+				required: ['agent', 'version', 'success'],
+				additionalProperties: false,
+			}),
+			...errorResponses,
+		},
+	},
+	async function action() {
+		if (!isAiAgentsEnabled()) {
+			return API.experimental.failure('AI agents are disabled on this workspace', 'error-ai-agents-disabled');
+		}
+		try {
+			const result = await enableAiAgent(this.bodyParams.agentId, {
 				user: this.user,
 				auditActor: buildAuditUserActor(this),
 			});
