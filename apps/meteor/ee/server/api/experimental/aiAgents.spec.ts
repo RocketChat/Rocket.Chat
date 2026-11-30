@@ -11,11 +11,17 @@ import { API } from '../../../../server/api/api';
 import { checkPermissions } from '../../../../server/api/api.helpers';
 import type { TypedOptions } from '../../../../server/api/definition';
 import { permissionsMiddleware } from '../../../../server/api/v1/middlewares/permissions';
+import { removeUserFromRoom } from '../../../../server/lib/rooms/removeUserFromRoom';
 import { addUsersToRoomMethod, assertCanAddUsersToRoom } from '../../../../server/meteor-methods/rooms/addUsersToRoom';
 import { settings } from '../../../../server/settings/cached';
 import { authenticateEngineRequest } from '../../lib/ai-agents/engineCredentials';
 import { buildAgentRecord110, parseStoredRecord110 } from '../../lib/ai-agents/recordContract';
+import { computeEngineCapacity } from '../../lib/ai-agents/seatValidation';
 import { license } from '../v1/middlewares/license';
+
+jest.mock('../../../../server/lib/rooms/removeUserFromRoom', () => ({
+	removeUserFromRoom: jest.fn(),
+}));
 
 jest.mock('../../../../server/meteor-methods/rooms/addUsersToRoom', () => ({
 	assertCanAddUsersToRoom: jest.fn(),
@@ -399,6 +405,7 @@ describe('seat tools come from the engine report (management API)', () => {
 			findAllSortedBySeatId: jest.fn(),
 			registerSeat: jest.fn(),
 			claimSeat: jest.fn(),
+			retireSeat: jest.fn(),
 		},
 		AiAgents: {
 			findOneById: jest.fn(),
@@ -412,7 +419,7 @@ describe('seat tools come from the engine report (management API)', () => {
 		AiAgentRevisions: { insertOne: jest.fn(), findOneByAgentIdAndVersion: jest.fn() },
 		Rooms: { findOneById: jest.fn() },
 		Users: { findOneById: jest.fn(), activateReservedAgentBot: jest.fn() },
-		Subscriptions: { findOneBannedSubscription: jest.fn(), findOneByRoomIdAndUserId: jest.fn() },
+		Subscriptions: { findOneBannedSubscription: jest.fn(), findOneByRoomIdAndUserId: jest.fn(), findByUserId: jest.fn() },
 		ServerEvents: { createAuditServerEvent: jest.fn() },
 	};
 
@@ -545,6 +552,7 @@ describe('seat tools come from the engine report (management API)', () => {
 		aiAgentsEnabledSetting = true;
 		jest.mocked(assertCanAddUsersToRoom).mockReset().mockResolvedValue(undefined);
 		jest.mocked(addUsersToRoomMethod).mockReset().mockResolvedValue(true);
+		jest.mocked(removeUserFromRoom).mockReset().mockResolvedValue(undefined);
 		models.Rooms.findOneById.mockImplementation(async (rid: string) => ({ _id: rid, name: rid.replace('room-', ''), t: 'c' }));
 		models.Users.findOneById.mockImplementation(async (uid: string) => ({
 			_id: uid,
@@ -557,6 +565,7 @@ describe('seat tools come from the engine report (management API)', () => {
 		models.Users.activateReservedAgentBot.mockResolvedValue({ matchedCount: 1, modifiedCount: 1 });
 		models.Subscriptions.findOneBannedSubscription.mockResolvedValue(null);
 		models.Subscriptions.findOneByRoomIdAndUserId.mockResolvedValue({ _id: 'sub-1' });
+		models.Subscriptions.findByUserId.mockReturnValue({ toArray: async () => [] });
 		models.ServerEvents.createAuditServerEvent.mockResolvedValue(undefined);
 		models.AiSeats.registerSeat.mockResolvedValue({ insertedId: 'doc-seat-1' });
 		models.AiSeats.claimSeat.mockResolvedValue({ modifiedCount: 1 });
@@ -918,9 +927,13 @@ describe('seat tools come from the engine report (management API)', () => {
 				.mockResolvedValueOnce({ _id: 'sub-general' })
 				.mockResolvedValueOnce(null)
 				.mockResolvedValueOnce({ _id: 'sub-support' });
+			models.Subscriptions.findByUserId.mockReturnValue({
+				toArray: async () => [{ rid: 'room-general' }, { rid: 'room-support' }],
+			});
 
 			const response = await callRoute('ai-agents.update', {
 				agentId: 'agent-1',
+				expectedVersion: 100,
 				instructions: 'Updated instructions for support and general.',
 				rooms: ['room-general', 'room-support'],
 				tools: ['docs_search', 'weather_get'],
@@ -965,12 +978,146 @@ describe('seat tools come from the engine report (management API)', () => {
 			expect(auditJson).not.toContain('Updated instructions');
 		});
 
+		it('refuses a stale expectedVersion on update and enable with no revision or membership write', async () => {
+			setupExistingAgent({ status: 'published', headVersion: 101 });
+
+			const staleUpdate = await callRoute('ai-agents.update', {
+				agentId: 'agent-1',
+				expectedVersion: 100,
+				instructions: 'Stale overwrite attempt.',
+				rooms: ['room-general'],
+				tools: ['docs_search'],
+			});
+			expect(staleUpdate).toMatchObject({ statusCode: 400, body: { errorType: 'error-ai-head-conflict' } });
+
+			setupExistingAgent({ status: 'disabled', headVersion: 105 });
+			const staleEnable = await callRoute('ai-agents.enable', { agentId: 'agent-1', expectedVersion: 104 });
+			expect(staleEnable).toMatchObject({ statusCode: 400, body: { errorType: 'error-ai-head-conflict' } });
+
+			expect(models.AiAgentRevisions.insertOne).not.toHaveBeenCalled();
+			expect(models.AiAgents.setHeadVersionById).not.toHaveBeenCalled();
+			expect(models.Users.activateReservedAgentBot).not.toHaveBeenCalled();
+			expect(addUsersToRoomMethod).not.toHaveBeenCalled();
+			expect(removeUserFromRoom).not.toHaveBeenCalled();
+		});
+
+		it('reconciles room membership by leaving dropped rooms on published edit, keeping disabled edits passive until Turn on', async () => {
+			accessibleRooms.add('room-support');
+			setupExistingAgent({
+				status: 'published',
+				allowedRooms: ['room-general', 'room-support'],
+				currentRooms: ['room-general', 'room-support'],
+				headVersion: 100,
+			});
+			models.Subscriptions.findByUserId.mockReturnValue({
+				toArray: async () => [{ rid: 'room-general' }, { rid: 'room-support' }],
+			});
+			models.Subscriptions.findOneByRoomIdAndUserId.mockImplementation(async (rid: string) =>
+				rid === 'room-support' ? { _id: 'sub-support' } : null,
+			);
+
+			const dropped = await callRoute('ai-agents.update', {
+				agentId: 'agent-1',
+				expectedVersion: 100,
+				instructions: 'Support channel only.',
+				rooms: ['room-support'],
+				tools: ['docs_search'],
+			});
+			expect(dropped.statusCode).toBe(200);
+			expect(removeUserFromRoom).toHaveBeenCalledWith(
+				'room-general',
+				expect.objectContaining({ _id: 'bot-seat-1' }),
+				expect.objectContaining({ byUser: { _id: 'admin-1', username: 'admin' } }),
+			);
+
+			// Disabled edit drops a room without touching membership; Turn on then reconciles membership to the revision.
+			jest.mocked(removeUserFromRoom).mockClear();
+			jest.mocked(addUsersToRoomMethod).mockClear();
+			setupExistingAgent({
+				status: 'disabled',
+				allowedRooms: ['room-general', 'room-support'],
+				currentRooms: ['room-general', 'room-support'],
+				headVersion: 101,
+			});
+			const disabledEdit = await callRoute('ai-agents.update', {
+				agentId: 'agent-1',
+				expectedVersion: 101,
+				instructions: 'Disabled edit dropping general.',
+				rooms: ['room-support'],
+				tools: ['docs_search'],
+			});
+			expect(disabledEdit.statusCode).toBe(200);
+			expect(removeUserFromRoom).not.toHaveBeenCalled();
+			expect(addUsersToRoomMethod).not.toHaveBeenCalled();
+
+			setupExistingAgent({
+				status: 'disabled',
+				allowedRooms: ['room-general', 'room-support'],
+				currentRooms: ['room-support'],
+				headVersion: 102,
+			});
+			models.Subscriptions.findByUserId.mockReturnValue({
+				toArray: async () => [{ rid: 'room-general' }, { rid: 'room-support' }],
+			});
+			models.Subscriptions.findOneByRoomIdAndUserId.mockImplementation(async (rid: string) =>
+				rid === 'room-support' ? { _id: 'sub-support' } : null,
+			);
+
+			const enabled = await callRoute('ai-agents.enable', { agentId: 'agent-1', expectedVersion: 102 });
+			expect(enabled.statusCode).toBe(200);
+			expect(removeUserFromRoom).toHaveBeenCalledWith(
+				'room-general',
+				expect.objectContaining({ _id: 'bot-seat-1' }),
+				expect.objectContaining({ byUser: { _id: 'admin-1', username: 'admin' } }),
+			);
+		});
+
+		it('keeps hidden rooms unchanged on edit while refusing to add an inaccessible room', async () => {
+			setupExistingAgent({
+				status: 'published',
+				allowedRooms: ['room-general', 'room-hidden', 'room-secret'],
+				currentRooms: ['room-general', 'room-hidden'],
+				headVersion: 100,
+			});
+			models.Subscriptions.findByUserId.mockReturnValue({
+				toArray: async () => [{ rid: 'room-general' }, { rid: 'room-hidden' }],
+			});
+
+			// Caller can see only room-general; editing instructions keeps room-hidden unchanged even if omitted from request.
+			const updated = await callRoute('ai-agents.update', {
+				agentId: 'agent-1',
+				expectedVersion: 100,
+				instructions: 'Updated instructions while hidden room stays.',
+				rooms: ['room-general'],
+				tools: ['docs_search'],
+			});
+			expect(updated.statusCode).toBe(200);
+			expect(updated.body.agent.rooms).toEqual(['room-general', 'room-hidden']);
+
+			// Adding room-secret, which the caller cannot access, is still refused with 403.
+			setupExistingAgent({
+				status: 'published',
+				allowedRooms: ['room-general', 'room-hidden', 'room-secret'],
+				currentRooms: ['room-general', 'room-hidden'],
+				headVersion: 101,
+			});
+			const denied = await callRoute('ai-agents.update', {
+				agentId: 'agent-1',
+				expectedVersion: 101,
+				instructions: 'Try to add hidden room.',
+				rooms: ['room-general', 'room-secret'],
+				tools: ['docs_search'],
+			});
+			expect(denied.statusCode).toBe(403);
+		});
+
 		it('refuses an edit outside the seat allowed tools or rooms without writing a revision', async () => {
 			accessibleRooms.add('room-other');
 			setupExistingAgent({ allowedRooms: ['room-general'], offeredTools: ['docs_search'] });
 
 			const badTool = await callRoute('ai-agents.update', {
 				agentId: 'agent-1',
+				expectedVersion: 100,
 				instructions: 'Updated instructions.',
 				rooms: ['room-general'],
 				tools: ['docs_read'],
@@ -979,6 +1126,7 @@ describe('seat tools come from the engine report (management API)', () => {
 
 			const badRoom = await callRoute('ai-agents.update', {
 				agentId: 'agent-1',
+				expectedVersion: 100,
 				instructions: 'Updated instructions.',
 				rooms: ['room-other'],
 				tools: ['docs_search'],
@@ -990,20 +1138,6 @@ describe('seat tools come from the engine report (management API)', () => {
 			expect(addUsersToRoomMethod).not.toHaveBeenCalled();
 		});
 
-		it('refuses an edit when the caller lacks room access', async () => {
-			setupExistingAgent({ allowedRooms: ['room-general', 'room-support'] });
-			// room-support is in seat.allowedRoomIds, but not in accessibleRooms for this caller.
-			const denied = await callRoute('ai-agents.update', {
-				agentId: 'agent-1',
-				instructions: 'Updated instructions.',
-				rooms: ['room-support'],
-				tools: ['docs_search'],
-			});
-
-			expect(denied.statusCode).toBe(403);
-			expect(models.AiAgentRevisions.insertOne).not.toHaveBeenCalled();
-		});
-
 		it('turns on a disabled agent by publishing a newer active revision while retry still refuses it', async () => {
 			setupExistingAgent({ status: 'disabled', allowedRooms: ['room-general'], headVersion: 105 });
 
@@ -1013,7 +1147,7 @@ describe('seat tools come from the engine report (management API)', () => {
 			});
 			expect(retryRefused).toMatchObject({ statusCode: 400, body: { errorType: 'error-ai-agent-already-published' } });
 
-			const enabled = await callRoute('ai-agents.enable', { agentId: 'agent-1' });
+			const enabled = await callRoute('ai-agents.enable', { agentId: 'agent-1', expectedVersion: 105 });
 			expect(enabled.statusCode).toBe(200);
 			expect(enabled.body.version).toBe(106);
 			expect(enabled.body.agent).toMatchObject({
@@ -1022,6 +1156,7 @@ describe('seat tools come from the engine report (management API)', () => {
 				headVersion: 106,
 				status: 'published',
 				readiness: 'published, waiting for engine',
+				readinessReason: 'waiting-for-engine',
 			});
 			expect(models.AiAgents.setHeadVersionById).toHaveBeenCalledWith('agent-1', 105, { version: 106, status: 'published' });
 
@@ -1042,16 +1177,262 @@ describe('seat tools come from the engine report (management API)', () => {
 			);
 		});
 
-		it('refuses turning on an already-published agent or when caller lacks room invite permission', async () => {
+		it('never leaves a published head on a retired seat or joins rooms when seats.retire races Turn on', async () => {
+			// Simulate shared mutable state between ai-agents.seats.retire and ai-agents.enable.
+			const initialRevision = buildAgentRecord110({
+				id: 'seat-1',
+				version: 105,
+				updatedAt: new Date().toISOString(),
+				name: 'Docs Helper',
+				instructions: 'Original instructions.',
+				model: { provider: 'openrouter', id: 'openai/gpt-4o-mini' },
+				tools: ['docs_search'],
+				skills: { commit: SKILLS_COMMIT, ids: ['public-docs'] },
+				status: 'disabled',
+				chat: { claim: CLAIM, rooms: ['room-general'] },
+			});
+			const storedSeat: IAiSeat = seatDoc('seat-1', {
+				state: 'claimed',
+				agentId: 'agent-1',
+				allowedRoomIds: ['room-general'],
+				allowedToolIds: ['docs_search'],
+				claimedAt: new Date(),
+			});
+			const storedAgent = {
+				_id: 'agent-1',
+				engineId: 'eng-1',
+				seatId: 'seat-1',
+				claim: CLAIM,
+				lastVersion: 105,
+				headVersion: 105,
+				status: 'disabled' as 'published' | 'disabled',
+				createdAt: new Date(),
+			};
+			const storedRevisions = new Map<number, { agentId: string; version: number; bytes: typeof initialRevision.binary; digest: string }>([
+				[105, { agentId: 'agent-1', version: 105, bytes: initialRevision.binary, digest: initialRevision.digest }],
+			]);
+
+			models.AiSeats.findOneBySeatId.mockImplementation(async () => ({ ...storedSeat }));
+			models.AiSeats.retireSeat.mockImplementation(async () => {
+				if (storedSeat.state === 'retired') {
+					return { modifiedCount: 0 };
+				}
+				storedSeat.state = 'retired';
+				return { modifiedCount: 1 };
+			});
+			models.AiAgents.findOneById.mockImplementation(async () => ({ ...storedAgent }));
+			models.AiAgents.findOneBySeatId.mockImplementation(async () => ({ ...storedAgent }));
+			const allocateNext = async () => {
+				storedAgent.lastVersion += 1;
+				return storedAgent.lastVersion;
+			};
+			const swapHead = async (_id: string, expected: number | undefined, next: { version: number; status: 'published' | 'disabled' }) => {
+				if (storedAgent.headVersion !== expected) {
+					return { modifiedCount: 0 };
+				}
+				storedAgent.headVersion = next.version;
+				storedAgent.status = next.status;
+				return { modifiedCount: 1 };
+			};
+			models.AiAgents.allocateVersionById.mockImplementation(allocateNext);
+			models.AiAgentRevisions.insertOne.mockImplementation(async (rev: any) => {
+				storedRevisions.set(rev.version, rev);
+				return { insertedId: `rev-${rev.version}` };
+			});
+			models.AiAgentRevisions.findOneByAgentIdAndVersion.mockImplementation(
+				async (_id: string, v: number) => storedRevisions.get(v) ?? null,
+			);
+			models.AiAgents.setHeadVersionById.mockImplementation(swapHead);
+			models.AiEngines.findOneById.mockResolvedValue(
+				engine120(
+					[{ seatId: 'seat-1', allowedTools: ['docs_search'] }],
+					[observedSeat('seat-1', { state: 'claimed', allowedRooms: ['room-general'], acceptedVersion: 105, reason: 'record-disabled' })],
+				),
+			);
+			models.Users.findOneById.mockResolvedValue({
+				_id: 'bot-seat-1',
+				username: 'bot-seat-1',
+				type: 'bot',
+				roles: ['bot'],
+				active: true,
+				aiAgents: { engineId: 'eng-1', activatedAt: new Date() },
+			});
+
+			// Interleaving: enable passes initial checks, then retire runs and wins the head swap before enable swaps.
+			let retireRes1: { statusCode: number; body: any } | undefined;
+			models.AiAgents.allocateVersionById.mockImplementation(async () => {
+				if (!retireRes1) {
+					retireRes1 = await callRoute('ai-agents.seats.retire', { seatId: 'seat-1' });
+				}
+				return allocateNext();
+			});
+
+			const enableRes = await callRoute('ai-agents.enable', { agentId: 'agent-1', expectedVersion: 105 });
+			expect(retireRes1?.statusCode).toBe(200);
+			expect(enableRes).toMatchObject({ statusCode: 400, body: { errorType: 'error-ai-head-conflict' } });
+			expect(storedSeat.state).toBe('retired');
+			expect(storedAgent.status).toBe('disabled');
+			expect(storedAgent.headVersion).toBe(106);
+			expect(models.Users.activateReservedAgentBot).not.toHaveBeenCalled();
+			expect(addUsersToRoomMethod).not.toHaveBeenCalled();
+
+			// Reverse interleaving: retire marks seat retired, enable wins head swap 106->107 before retire swaps;
+			// enable re-checks seat and leaves zero join/activation, while retire retries head swap 107->108 (disabled).
+			storedSeat.state = 'claimed';
+			storedAgent.headVersion = 106;
+			storedAgent.lastVersion = 106;
+			storedAgent.status = 'disabled';
+			const rev106 = buildAgentRecord110({
+				id: 'seat-1',
+				version: 106,
+				updatedAt: new Date().toISOString(),
+				name: 'Docs Helper',
+				instructions: 'Original instructions.',
+				model: { provider: 'openrouter', id: 'openai/gpt-4o-mini' },
+				tools: ['docs_search'],
+				skills: { commit: SKILLS_COMMIT, ids: ['public-docs'] },
+				status: 'disabled',
+				chat: { claim: CLAIM, rooms: ['room-general'] },
+			});
+			storedRevisions.set(106, { agentId: 'agent-1', version: 106, bytes: rev106.binary, digest: rev106.digest });
+			models.AiAgents.allocateVersionById.mockImplementation(allocateNext);
+			let racingEnableRes: { statusCode: number; body: any } | undefined;
+			models.AiAgents.setHeadVersionById.mockImplementation(
+				async (id: string, expected: number | undefined, next: { version: number; status: 'published' | 'disabled' }) => {
+					if (!racingEnableRes && next.status === 'disabled' && expected === 106) {
+						// Enable wins the 106 -> published swap right before retire's first CAS attempt;
+						// seat is already retired so enable aborts before activation/join and retire retries on 107.
+						racingEnableRes = await callRoute('ai-agents.enable', { agentId: 'agent-1', expectedVersion: 106 });
+					}
+					return swapHead(id, expected, next);
+				},
+			);
+			// Allow enable to pass its initial seat read before retire marks it retired (simulating concurrent start).
+			let seatReadsDuringRace = 0;
+			models.AiSeats.findOneBySeatId.mockImplementation(async () => {
+				seatReadsDuringRace += 1;
+				// 1st read is retireSeatById's initial seat check; 2nd read is racing enable's pre-check (still claimed);
+				// 3rd read is racing enable's post-swap seat re-check (now retired).
+				if (seatReadsDuringRace === 2) {
+					return { ...storedSeat, state: 'claimed' as const };
+				}
+				return { ...storedSeat };
+			});
+
+			const retireRes2 = await callRoute('ai-agents.seats.retire', { seatId: 'seat-1' });
+			expect(retireRes2.statusCode).toBe(200);
+			expect(racingEnableRes).toMatchObject({ statusCode: 400, body: { errorType: 'error-ai-seat-not-claimed' } });
+			expect(storedSeat.state).toBe('retired');
+			expect(storedAgent.status).toBe('disabled');
+			expect(storedAgent.headVersion).toBeGreaterThan(106);
+			expect(models.Users.activateReservedAgentBot).not.toHaveBeenCalled();
+			expect(addUsersToRoomMethod).not.toHaveBeenCalled();
+		});
+
+		it('refuses turning on an already-published agent or when caller lacks room invite permission for an unjoined room', async () => {
 			setupExistingAgent({ status: 'published', allowedRooms: ['room-general'] });
-			const alreadyOn = await callRoute('ai-agents.enable', { agentId: 'agent-1' });
+			const alreadyOn = await callRoute('ai-agents.enable', { agentId: 'agent-1', expectedVersion: 100 });
 			expect(alreadyOn).toMatchObject({ statusCode: 400, body: { errorType: 'error-ai-agent-not-disabled' } });
 
 			setupExistingAgent({ status: 'disabled', allowedRooms: ['room-general'] });
+			models.Subscriptions.findOneByRoomIdAndUserId.mockResolvedValueOnce(null);
 			jest.mocked(assertCanAddUsersToRoom).mockRejectedValueOnce(new Error('not-allowed'));
-			const denied = await callRoute('ai-agents.enable', { agentId: 'agent-1' });
+			const denied = await callRoute('ai-agents.enable', { agentId: 'agent-1', expectedVersion: 100 });
 			expect(denied.statusCode).toBe(403);
 			expect(models.AiAgentRevisions.insertOne).not.toHaveBeenCalled();
+		});
+
+		it('computes capacity from one server function across ready, full, engine-unconfirmed, stale, and unregistered cases', () => {
+			const nowMs = Date.now();
+			const freshEngine = engine120(
+				[
+					{ seatId: 'seat-1', allowedTools: ['docs_search'] },
+					{ seatId: 'seat-2', allowedTools: ['docs_search'] },
+					{ seatId: 'seat-3', allowedTools: ['docs_search'] },
+				],
+				[
+					observedSeat('seat-1', { state: 'claimed' }),
+					observedSeat('seat-2', { state: 'claimed' }),
+					observedSeat('seat-3', { state: 'provisioned' }),
+				],
+			);
+
+			// 2 claimed + 1 confirmed registered: all 3 key-bearing seats are in use, 1 ready for a new agent.
+			const withFree = computeEngineCapacity(
+				freshEngine,
+				[
+					seatDoc('seat-1', { state: 'claimed', agentId: 'agent-1' }),
+					seatDoc('seat-2', { state: 'claimed', agentId: 'agent-2' }),
+					seatDoc('seat-3', { state: 'registered' }),
+				],
+				new Map([
+					['seat-1', { _id: 'agent-1' }],
+					['seat-2', { _id: 'agent-2' }],
+				]),
+				nowMs,
+			);
+			expect(withFree).toEqual({ inUse: 3, total: 3, readyForNewAgent: 1, canCreate: true });
+
+			// 2 claimed (including turned off) + 1 retired: 3 of 3 in use, 0 ready, blocked by no-places-free.
+			const full = computeEngineCapacity(
+				freshEngine,
+				[
+					seatDoc('seat-1', { state: 'claimed', agentId: 'agent-1' }),
+					seatDoc('seat-2', { state: 'claimed', agentId: 'agent-2' }),
+					seatDoc('seat-3', { state: 'retired' }),
+				],
+				new Map([
+					['seat-1', { _id: 'agent-1' }],
+					['seat-2', { _id: 'agent-2' }],
+				]),
+				nowMs,
+			);
+			expect(full).toEqual({ inUse: 3, total: 3, readyForNewAgent: 0, canCreate: false, createBlockedReason: 'no-places-free' });
+
+			// 1 registered seat that engine disagrees with (or has not confirmed): 1 of 3 in use, 0 ready, engine-unconfirmed.
+			const unconfirmed = computeEngineCapacity(
+				engine120([{ seatId: 'seat-1', allowedTools: ['docs_search'] }], [observedSeat('seat-1', { state: 'claimed' })]),
+				[seatDoc('seat-1', { state: 'registered' })],
+				new Map(),
+				nowMs,
+			);
+			expect(unconfirmed).toEqual({
+				inUse: 1,
+				total: 3,
+				readyForNewAgent: 0,
+				canCreate: false,
+				createBlockedReason: 'engine-unconfirmed',
+			});
+
+			// Stale engine report: 0 ready, engine-report-stale.
+			const stale = computeEngineCapacity(
+				engine120([{ seatId: 'seat-1', allowedTools: ['docs_search'] }], [observedSeat('seat-1')], new Date(nowMs - 121_000)),
+				[seatDoc('seat-1', { state: 'registered' })],
+				new Map(),
+				nowMs,
+			);
+			expect(stale).toEqual({
+				inUse: 1,
+				total: 3,
+				readyForNewAgent: 0,
+				canCreate: false,
+				createBlockedReason: 'engine-report-stale',
+			});
+
+			// Unregistered engine-only seat in seatTools still counts in inUse, blocked by no-seats-registered.
+			const noSeats = computeEngineCapacity(
+				engine120([{ seatId: 'seat-only-on-engine', allowedTools: ['docs_search'] }], []),
+				[],
+				new Map(),
+				nowMs,
+			);
+			expect(noSeats).toEqual({
+				inUse: 1,
+				total: 3,
+				readyForNewAgent: 0,
+				canCreate: false,
+				createBlockedReason: 'no-seats-registered',
+			});
 		});
 	});
 });

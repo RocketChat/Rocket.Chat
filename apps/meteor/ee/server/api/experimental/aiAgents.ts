@@ -184,6 +184,22 @@ const agentDetailsSchema = {
 	additionalProperties: false,
 } as const;
 
+const engineCapacitySchema = {
+	type: 'object',
+	properties: {
+		inUse: { type: 'number' },
+		total: { type: 'number' },
+		readyForNewAgent: { type: 'number' },
+		canCreate: { type: 'boolean' },
+		createBlockedReason: {
+			type: 'string',
+			enum: ['engine-report-stale', 'no-seats-registered', 'engine-unconfirmed', 'no-places-free'],
+		},
+	},
+	required: ['inUse', 'total', 'readyForNewAgent', 'canCreate'],
+	additionalProperties: false,
+} as const;
+
 const engineSeatCountsSchema = {
 	type: 'object',
 	properties: {
@@ -194,6 +210,7 @@ const engineSeatCountsSchema = {
 		claimed: { type: 'number' },
 		retired: { type: 'number' },
 		disagreed: { type: 'number' },
+		capacity: engineCapacitySchema,
 		lastReportAt: { type: 'string' },
 		reportStale: { type: 'boolean' },
 		allowedTools: { type: 'array', items: { type: 'string' } },
@@ -214,6 +231,7 @@ const engineSeatCountsSchema = {
 		'claimed',
 		'retired',
 		'disagreed',
+		'capacity',
 		'reportStale',
 		'allowedTools',
 		'toolOptions',
@@ -792,6 +810,7 @@ API.experimental.post(
 		...aiAgentsWriteRouteOptions,
 		body: ajv.compile<{
 			agentId: string;
+			expectedVersion: number;
 			instructions: string;
 			rooms: string[];
 			tools: string[];
@@ -799,11 +818,12 @@ API.experimental.post(
 			type: 'object',
 			properties: {
 				agentId: { type: 'string', minLength: 1, maxLength: 128 },
+				expectedVersion: { type: 'integer', minimum: 1 },
 				instructions: { type: 'string', minLength: 1 },
 				rooms: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 20 },
 				tools: { type: 'array', items: { type: 'string' }, maxItems: 32 },
 			},
-			required: ['agentId', 'instructions', 'rooms', 'tools'],
+			required: ['agentId', 'expectedVersion', 'instructions', 'rooms', 'tools'],
 			additionalProperties: false,
 		}),
 		response: {
@@ -840,12 +860,13 @@ API.experimental.post(
 	'ai-agents.enable',
 	{
 		...aiAgentsWriteRouteOptions,
-		body: ajv.compile<{ agentId: string }>({
+		body: ajv.compile<{ agentId: string; expectedVersion: number }>({
 			type: 'object',
 			properties: {
 				agentId: { type: 'string', minLength: 1, maxLength: 128 },
+				expectedVersion: { type: 'integer', minimum: 1 },
 			},
-			required: ['agentId'],
+			required: ['agentId', 'expectedVersion'],
 			additionalProperties: false,
 		}),
 		response: {
@@ -867,7 +888,7 @@ API.experimental.post(
 			return API.experimental.failure('AI agents are disabled on this workspace', 'error-ai-agents-disabled');
 		}
 		try {
-			const result = await enableAiAgent(this.bodyParams.agentId, {
+			const result = await enableAiAgent(this.bodyParams, {
 				user: this.user,
 				auditActor: buildAuditUserActor(this),
 			});

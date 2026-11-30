@@ -9,10 +9,11 @@ import type {
 	IRoom,
 	IUser,
 } from '@rocket.chat/core-typings';
-import type { AiAgentReadinessState, AiAgentToolOption } from '@rocket.chat/rest-typings';
+import type { AiAgentReadinessState, AiAgentToolOption, AiEngineCapacity } from '@rocket.chat/rest-typings';
 
 export const ENGINE_REPORT_FRESHNESS_MS = 120_000;
 export const VERSION_MAX_AHEAD_MS = 24 * 60 * 60 * 1000;
+export const DEFAULT_MAX_SEATS_TOTAL = 3;
 
 export type RoomEligibilityCandidate = Pick<
 	IRoom,
@@ -248,6 +249,91 @@ export function isClaimedSeatObservationAcceptable(
 	return { ok: true };
 }
 
+const PREVIOUS_VERSION_OBSERVED_REASONS = new Set(['ready', 'record-disabled', 'seat-provisioned']);
+
+/**
+ * Single capacity source of truth shared by the page summary and the Create gate.
+ * Every key-bearing seat counts as a place in use until released (whether registered, claimed, turned off,
+ * or retired-not-released), plus any additional provisioned seat reported in the engine's 1.2.0 seatTools.
+ * A place is ready for a new agent only when registered, unclaimed, and confirmed claimable by a fresh engine report.
+ */
+export function computeEngineCapacity(
+	engine: Pick<IAiEngine, 'observed' | 'lastReportAt'>,
+	engineSeats: readonly IAiSeat[],
+	agentBySeatId: ReadonlyMap<string, unknown>,
+	nowMs: number = Date.now(),
+): AiEngineCapacity {
+	const keyBearingSeatIds = new Set<string>();
+	let unclaimedRegistered = 0;
+	let readyForNewAgent = 0;
+
+	const reportFresh = isEngineReportFresh(engine.lastReportAt, nowMs) && Boolean(engine.observed);
+
+	for (const seat of engineSeats) {
+		keyBearingSeatIds.add(seat.seatId);
+		if (seat.state === 'registered' && !agentBySeatId.has(seat.seatId)) {
+			unclaimedRegistered += 1;
+			if (reportFresh && isSeatClaimableByObservation(seat, engine, nowMs)) {
+				readyForNewAgent += 1;
+			}
+		}
+	}
+
+	for (const entry of engine.observed?.seatTools ?? []) {
+		keyBearingSeatIds.add(entry.seatId);
+	}
+
+	const inUse = keyBearingSeatIds.size;
+	const total = Math.max(DEFAULT_MAX_SEATS_TOTAL, inUse);
+
+	if (!reportFresh) {
+		return {
+			inUse,
+			total,
+			readyForNewAgent: 0,
+			canCreate: false,
+			createBlockedReason: 'engine-report-stale',
+		};
+	}
+
+	if (readyForNewAgent > 0) {
+		return {
+			inUse,
+			total,
+			readyForNewAgent,
+			canCreate: true,
+		};
+	}
+
+	if (engineSeats.length === 0) {
+		return {
+			inUse,
+			total,
+			readyForNewAgent: 0,
+			canCreate: false,
+			createBlockedReason: 'no-seats-registered',
+		};
+	}
+
+	if (unclaimedRegistered > 0) {
+		return {
+			inUse,
+			total,
+			readyForNewAgent: 0,
+			canCreate: false,
+			createBlockedReason: 'engine-unconfirmed',
+		};
+	}
+
+	return {
+		inUse,
+		total,
+		readyForNewAgent: 0,
+		canCreate: false,
+		createBlockedReason: 'no-places-free',
+	};
+}
+
 export function deriveAgentReadiness(
 	agent: Pick<IAiAgent, 'headVersion' | 'status'>,
 	seat: IAiSeat | undefined,
@@ -313,9 +399,11 @@ export function deriveAgentReadiness(
 	}
 
 	if (!observed || observed.acceptedVersion < agent.headVersion) {
+		const observedReason =
+			observed?.reason && !PREVIOUS_VERSION_OBSERVED_REASONS.has(observed.reason) ? observed.reason : 'waiting-for-engine';
 		return {
 			readiness: 'published, waiting for engine',
-			readinessReason: observed?.reason ?? 'waiting-for-engine',
+			readinessReason: observedReason,
 			engineConfirmed: false,
 			disagreement,
 			reportStale,

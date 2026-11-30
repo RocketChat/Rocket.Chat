@@ -5,7 +5,7 @@ import type { IUser } from './IUser';
 
 export type AiAgentRevisionStatus = 'draft' | 'published' | 'disabled';
 
-export type AiAgentRevisionAction = 'create' | 'update' | 'enable' | 'disable';
+export type AiAgentRevisionAction = 'create' | 'update' | 'enable' | 'disable' | 'retire';
 
 /** One version of an agent record. Written once and never changed: `bytes` is the exact UTF-8 record and `digest` its SHA-256 */
 export interface IAiAgentRevision extends IRocketChatRecord {

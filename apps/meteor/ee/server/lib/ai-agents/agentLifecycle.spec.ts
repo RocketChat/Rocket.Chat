@@ -17,6 +17,10 @@ import { buildAgentRecord110 } from './recordContract';
 import { deriveAgentReadiness, isOrdinaryPublicChannel } from './seatValidation';
 import { addUsersToRoomMethod, assertCanAddUsersToRoom } from '../../../../server/meteor-methods/rooms/addUsersToRoom';
 
+jest.mock('../../../../server/lib/rooms/removeUserFromRoom', () => ({
+	removeUserFromRoom: jest.fn(),
+}));
+
 jest.mock('../../../../server/meteor-methods/rooms/addUsersToRoom', () => ({
 	assertCanAddUsersToRoom: jest.fn(),
 	addUsersToRoomMethod: jest.fn(),

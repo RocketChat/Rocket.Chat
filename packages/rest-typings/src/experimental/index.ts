@@ -124,6 +124,16 @@ export type AiAgentToolOption = {
 	withdrawn?: boolean;
 };
 
+export type AiEngineCreateBlockedReason = 'engine-report-stale' | 'no-seats-registered' | 'engine-unconfirmed' | 'no-places-free';
+
+export type AiEngineCapacity = {
+	inUse: number;
+	total: number;
+	readyForNewAgent: number;
+	canCreate: boolean;
+	createBlockedReason?: AiEngineCreateBlockedReason;
+};
+
 export type AiEngineSeatCounts = {
 	engineId: string;
 	engineName: string;
@@ -132,6 +142,7 @@ export type AiEngineSeatCounts = {
 	claimed: number;
 	retired: number;
 	disagreed: number;
+	capacity: AiEngineCapacity;
 	lastReportAt?: string;
 	reportStale: boolean;
 	allowedTools: string[];
@@ -200,13 +211,13 @@ export type ExperimentalEndpoints = {
 		}) => { agent: AiAgentSummary; version: number };
 	};
 	'/experimental/ai-agents.update': {
-		POST: (params: { agentId: string; instructions: string; rooms: string[]; tools: string[] }) => {
+		POST: (params: { agentId: string; expectedVersion: number; instructions: string; rooms: string[]; tools: string[] }) => {
 			agent: AiAgentSummary;
 			version: number;
 		};
 	};
 	'/experimental/ai-agents.enable': {
-		POST: (params: { agentId: string }) => { agent: AiAgentSummary; version: number };
+		POST: (params: { agentId: string; expectedVersion: number }) => { agent: AiAgentSummary; version: number };
 	};
 	'/experimental/ai-agents.disable': {
 		POST: (params: { agentId: string }) => { agent: AiAgentSummary; version: number };

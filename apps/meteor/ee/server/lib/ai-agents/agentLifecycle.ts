@@ -17,6 +17,7 @@ import { recordAiAgentAuditEvent } from './audit';
 import { buildAgentRecord110, parseStoredRecord110 } from './recordContract';
 import {
 	areToolsWithinObservedSeatCeiling,
+	computeEngineCapacity,
 	deriveAgentReadiness,
 	getEffectiveSeatTools,
 	doesObservationDisagreeWithSeat,
@@ -46,6 +47,7 @@ import {
 	validateModelRouteId,
 	validateUniqueIds,
 } from './textValidation';
+import { removeUserFromRoom } from '../../../../server/lib/rooms/removeUserFromRoom';
 import { addUsersToRoomMethod, assertCanAddUsersToRoom } from '../../../../server/meteor-methods/rooms/addUsersToRoom';
 
 export class AiAgentActionError extends Error {
@@ -221,7 +223,13 @@ export async function registerSeatForEngine(
 	}
 }
 
-export async function retireSeatById(seatId: string, actor: { userId: string; auditActor: IAuditServerActor }): Promise<void> {
+const MAX_RETIRE_HEAD_ATTEMPTS = 4;
+
+export async function retireSeatById(
+	seatId: string,
+	actor: { userId: string; auditActor: IAuditServerActor },
+	now: Date = new Date(),
+): Promise<void> {
 	if (!SEAT_ID_PATTERN.test(seatId)) {
 		throw new AiAgentActionError('error-ai-seat-id-invalid', 'Seat id is invalid');
 	}
@@ -229,10 +237,64 @@ export async function retireSeatById(seatId: string, actor: { userId: string; au
 	if (!seat) {
 		throw new AiAgentActionError('error-ai-seat-not-found', 'Seat not found', 404);
 	}
-	const { modifiedCount } = await AiSeats.retireSeat(seatId, actor.userId, new Date());
+	const { modifiedCount } = await AiSeats.retireSeat(seatId, actor.userId, now);
 	if (!modifiedCount) {
 		throw new AiAgentActionError('error-ai-seat-already-retired', 'Seat is already retired', 409);
 	}
+
+	// Move any agent bound to this seat through the same conditional head swap fence as Edit and Turn on,
+	// so concurrent Turn on / Edit and seat retirement contend on one fence and a retired seat never keeps a published head.
+	let fenced = false;
+	for (let attempt = 0; attempt < MAX_RETIRE_HEAD_ATTEMPTS; attempt += 1) {
+		const agent = await AiAgents.findOneBySeatId(seatId);
+		if (!agent) {
+			fenced = true;
+			break;
+		}
+		const version = await AiAgents.allocateVersionById(agent._id, VERSION_MAX_AHEAD_MS);
+		if (version === null) {
+			throw new AiAgentActionError('error-ai-version-clock-skew', 'Agent version counter is too far ahead of database time', 409);
+		}
+		if (agent.headVersion !== undefined) {
+			const currentRevision = await AiAgentRevisions.findOneByAgentIdAndVersion(agent._id, agent.headVersion);
+			const currentRecord = currentRevision ? parseStoredRecord110(currentRevision.bytes) : null;
+			if (currentRecord) {
+				const built = buildAgentRecord110({
+					id: currentRecord.id,
+					version,
+					updatedAt: now.toISOString(),
+					name: currentRecord.name,
+					instructions: currentRecord.instructions,
+					model: currentRecord.model,
+					tools: currentRecord.tools,
+					skills: currentRecord.skills,
+					memory: currentRecord.memory,
+					limits: currentRecord.limits,
+					status: 'disabled',
+					chat: currentRecord.chat,
+				});
+				await AiAgentRevisions.insertOne({
+					agentId: agent._id,
+					version,
+					bytes: built.binary,
+					digest: built.digest,
+					status: 'disabled',
+					actor: actor.userId,
+					action: 'retire',
+					ts: now,
+				});
+			}
+		}
+		const headSwap = await AiAgents.setHeadVersionById(agent._id, agent.headVersion, { version, status: 'disabled' });
+		if (headSwap.modifiedCount === 1) {
+			fenced = true;
+			break;
+		}
+	}
+	if (!fenced) {
+		throw new AiAgentActionError('error-ai-head-conflict', 'Agent head version changed concurrently during seat retirement', 409);
+	}
+
 	await recordAiAgentAuditEvent(
 		{
 			action: 'seat.retire',
@@ -330,14 +392,41 @@ function validateAgentUpdateInput(params: { instructions: string; rooms: string[
 	}
 }
 
+function assertValidExpectedVersion(expectedVersion: number): void {
+	if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1) {
+		throw new AiAgentActionError('error-ai-version-invalid', 'Expected agent revision version is invalid');
+	}
+}
+
+async function precheckReservedBotAndRoomBans(seat: IAiSeat, engineId: string, roomIds: readonly string[]): Promise<void> {
+	const bot = await Users.findOneById(seat.botUserId, {
+		projection: { _id: 1, username: 1, type: 1, roles: 1, active: 1, inactiveReason: 1, aiAgents: 1, services: 1 },
+	});
+	if (!bot?.username || !isReservedAgentBotValid(bot, engineId)) {
+		throw new AiAgentActionError('error-ai-bot-invalid', 'Seat bot account failed reserved-bot integrity checks');
+	}
+	for (const roomId of roomIds) {
+		const banned = await Subscriptions.findOneBannedSubscription(roomId, seat.botUserId);
+		if (banned) {
+			throw new AiAgentActionError('error-ai-bot-banned', 'Seat bot is banned from a requested room');
+		}
+	}
+}
+
+/**
+ * Reconciles the seat bot's active state and room memberships to match `rooms` exactly:
+ * joins missing rooms, confirms membership & non-banned status, and leaves any extra rooms
+ * the bot is currently in when `reconcileLeaves` is true (Edit and Turn on for published agents).
+ */
 async function ensureBotActiveAndJoinedRooms(params: {
 	seat: IAiSeat;
 	engineId: string;
 	displayName: string;
 	rooms: readonly string[];
 	actorUser: IUser;
+	reconcileLeaves?: boolean;
 }): Promise<void> {
-	const { seat, engineId, displayName, rooms, actorUser } = params;
+	const { seat, engineId, displayName, rooms, actorUser, reconcileLeaves = false } = params;
 
 	// Activate the registry bot in one conditional update (always reading botUserId from the seat registry).
 	const bot = await Users.findOneById(seat.botUserId, {
@@ -375,6 +464,82 @@ async function ensureBotActiveAndJoinedRooms(params: {
 			throw new AiAgentActionError('error-ai-room-join-failed', 'Seat bot room membership could not be confirmed');
 		}
 	}
+
+	if (!reconcileLeaves) {
+		return;
+	}
+
+	const targetSet = new Set(rooms);
+	const currentSubs =
+		typeof Subscriptions.findByUserId === 'function'
+			? await Subscriptions.findByUserId(seat.botUserId, { projection: { rid: 1 } }).toArray()
+			: [];
+	for (const sub of currentSubs) {
+		if (targetSet.has(sub.rid)) {
+			continue;
+		}
+		try {
+			await removeUserFromRoom(sub.rid, bot as IUser, { byUser: actorUser });
+		} catch {
+			throw new AiAgentActionError('error-ai-room-leave-failed', 'Failed to remove seat bot from a dropped room');
+		}
+		const remainingSub = await Subscriptions.findOneByRoomIdAndUserId(sub.rid, seat.botUserId, { projection: { _id: 1 } });
+		if (remainingSub) {
+			throw new AiAgentActionError('error-ai-room-leave-failed', 'Seat bot removal from a dropped room could not be confirmed');
+		}
+	}
+}
+
+/**
+ * Resolves the final room list for an edit:
+ * - Every requested room must be in `seat.allowedRoomIds`.
+ * - Existing rooms the caller cannot see stay on the agent unchanged (cannot be dropped by a caller who cannot see them).
+ * - Room access and invite permission are checked only for rooms being added; kept rooms are checked for channel eligibility.
+ */
+async function resolveUpdatedRoomsForActor(
+	requestedRooms: readonly string[],
+	previousRooms: readonly string[],
+	allowedRoomIds: readonly string[],
+	actorUser: IUser,
+): Promise<string[]> {
+	if (!requestedRooms.every((roomId) => allowedRoomIds.includes(roomId))) {
+		throw new AiAgentActionError('error-ai-room-not-allowed', 'Requested room is outside this seat allowlist');
+	}
+
+	const previousSet = new Set(previousRooms);
+	const requestedSet = new Set(requestedRooms);
+	const keptHiddenRooms: string[] = [];
+
+	for (const roomId of previousRooms) {
+		if (requestedSet.has(roomId) || !allowedRoomIds.includes(roomId)) {
+			continue;
+		}
+		const room = await Rooms.findOneById(roomId);
+		const canSee = Boolean(room && isOrdinaryPublicChannel(room) && (await Authorization.canAccessRoom(room, actorUser)));
+		if (!canSee) {
+			keptHiddenRooms.push(roomId);
+		}
+	}
+
+	const finalRooms = [...requestedRooms, ...keptHiddenRooms];
+	if (finalRooms.length < 1 || finalRooms.length > MAX_CHAT_ROOMS) {
+		throw new AiAgentActionError('error-ai-room-list-invalid', 'Invalid agent configuration (room-list-invalid)');
+	}
+
+	const addedRooms = finalRooms.filter((roomId) => !previousSet.has(roomId));
+	const keptRooms = finalRooms.filter((roomId) => previousSet.has(roomId));
+
+	if (addedRooms.length > 0) {
+		await verifyActorRooms(addedRooms, actorUser);
+	}
+	for (const roomId of keptRooms) {
+		const room = await Rooms.findOneById(roomId);
+		if (!isOrdinaryPublicChannel(room)) {
+			throw new AiAgentActionError('error-ai-room-not-eligible', 'Room is not an eligible ordinary public channel');
+		}
+	}
+
+	return finalRooms;
 }
 
 async function activateAndJoinAndPublish(params: {
@@ -513,7 +678,7 @@ export async function createAiAgent(
 	if (!engine) {
 		throw new AiAgentActionError('error-ai-engine-not-found', 'Engine not found', 404);
 	}
-	if (!isEngineReportFresh(engine.lastReportAt, now.getTime()) || !engine.observed) {
+	if (computeEngineCapacity(engine, [], new Map(), now.getTime()).createBlockedReason === 'engine-report-stale' || !engine.observed) {
 		throw new AiAgentActionError('error-ai-engine-report-stale', 'Engine has not reported within the last 120 seconds');
 	}
 	const publishedTools = engine.observed.catalogue.tools;
@@ -523,13 +688,28 @@ export async function createAiAgent(
 
 	await verifyActorRooms(validated.rooms, actor.user);
 
-	// Step 3: Pick a registered seat whose registry allowlists cover the request and whose observation does not disagree.
+	// Step 3: Gate creation through the shared capacity function, then pick a claimable seat whose allowlists cover the request.
 	// Tools are checked last so a refusal can say when tools were the only reason no seat fits.
 	const allSeats = await AiSeats.findByEngineId(engine._id).toArray();
+	const agentBySeatId = new Map<string, unknown>();
+	for (const seat of allSeats) {
+		if (seat.state !== 'registered') {
+			continue;
+		}
+		const existingAgent = await AiAgents.findOneBySeatId(seat.seatId, { projection: { _id: 1 } });
+		if (existingAgent) {
+			agentBySeatId.set(seat.seatId, existingAgent);
+		}
+	}
+	const capacity = computeEngineCapacity(engine, allSeats, agentBySeatId, now.getTime());
+	if (!capacity.canCreate) {
+		throw new AiAgentActionError('error-ai-no-seat-available', 'No eligible registered seat is available for this request', 409);
+	}
+
 	const candidates: IAiSeat[] = [];
 	let seatFitExceptTools = false;
 	for (const seat of allSeats) {
-		if (seat.state !== 'registered') {
+		if (seat.state !== 'registered' || agentBySeatId.has(seat.seatId)) {
 			continue;
 		}
 		if (!validated.rooms.every((roomId) => seat.allowedRoomIds.includes(roomId))) {
@@ -539,10 +719,6 @@ export async function createAiAgent(
 			continue;
 		}
 		if (!isSeatClaimableByObservation(seat, engine, now.getTime())) {
-			continue;
-		}
-		const existingAgent = await AiAgents.findOneBySeatId(seat.seatId, { projection: { _id: 1 } });
-		if (existingAgent) {
 			continue;
 		}
 		const seatTools = getEffectiveSeatTools(seat, engine.observed);
@@ -679,24 +855,32 @@ export async function retryAiAgent(
 	});
 }
 
-export async function updateAiAgent(
-	params: {
-		agentId: string;
-		instructions: string;
-		rooms: string[];
-		tools: string[];
-	},
-	actor: { user: IUser; auditActor: IAuditServerActor },
-	now: Date = new Date(),
-): Promise<{ agent: AiAgentSummary; version: number }> {
-	const validated = validateAgentUpdateInput(params);
+async function loadFencedAgentContext(params: {
+	agentId: string;
+	expectedVersion: number;
+	requireDisabled?: boolean;
+	refusalVerb: 'edit' | 'turning on';
+	now: Date;
+}) {
+	const { agentId, expectedVersion, requireDisabled = false, refusalVerb, now } = params;
+	assertValidExpectedVersion(expectedVersion);
 
-	const agent = await AiAgents.findOneById(params.agentId);
+	const agent = await AiAgents.findOneById(agentId);
 	if (!agent) {
 		throw new AiAgentActionError('error-ai-agent-not-found', 'Agent not found', 404);
 	}
 	if (agent.headVersion === undefined) {
-		throw new AiAgentActionError('error-ai-agent-not-published', 'Agent has no published revision to edit', 409);
+		throw new AiAgentActionError(
+			'error-ai-agent-not-published',
+			requireDisabled ? 'Agent has no published revision to turn on' : 'Agent has no published revision to edit',
+			409,
+		);
+	}
+	if (agent.headVersion !== expectedVersion) {
+		throw new AiAgentActionError('error-ai-head-conflict', 'Agent revision changed since you loaded it; reload and try again', 409);
+	}
+	if (requireDisabled && agent.status !== 'disabled') {
+		throw new AiAgentActionError('error-ai-agent-not-disabled', 'Agent is not turned off', 409);
 	}
 
 	const seat = await AiSeats.findOneBySeatId(agent.seatId);
@@ -713,20 +897,14 @@ export async function updateAiAgent(
 	}
 	const observationCheck = isClaimedSeatObservationAcceptable(seat, engine, now.getTime());
 	if (!observationCheck.ok) {
-		throw new AiAgentActionError('error-ai-engine-disagrees', `Engine observation refused edit (${observationCheck.reason})`, 409);
+		throw new AiAgentActionError(
+			'error-ai-engine-disagrees',
+			`Engine observation refused ${refusalVerb} (${observationCheck.reason})`,
+			409,
+		);
 	}
 
-	if (!validated.rooms.every((roomId) => seat.allowedRoomIds.includes(roomId))) {
-		throw new AiAgentActionError('error-ai-room-not-allowed', 'Requested room is outside this seat allowlist');
-	}
-	const seatTools = getEffectiveSeatTools(seat, engine.observed);
-	if (!validated.tools.every((toolId) => seatTools.includes(toolId))) {
-		throw new AiAgentActionError('error-ai-tool-not-allowed', 'Requested tool is not offered by this seat');
-	}
-
-	await verifyActorRooms(validated.rooms, actor.user);
-
-	const currentRevision = await AiAgentRevisions.findOneByAgentIdAndVersion(agent._id, agent.headVersion);
+	const currentRevision = await AiAgentRevisions.findOneByAgentIdAndVersion(agent._id, expectedVersion);
 	if (!currentRevision) {
 		throw new AiAgentActionError('error-ai-head-revision-missing', 'Current head revision is unavailable', 409);
 	}
@@ -749,24 +927,46 @@ export async function updateAiAgent(
 		throw new AiAgentActionError('error-ai-skill-not-available', 'Requested skill is not available on this engine');
 	}
 
-	const nextStatus = agent.status === 'disabled' ? 'disabled' : 'published';
-	if (nextStatus === 'published') {
-		await ensureBotActiveAndJoinedRooms({
-			seat,
-			engineId: engine._id,
-			displayName: currentRecord.name,
-			rooms: validated.rooms,
-			actorUser: actor.user,
-		});
-	} else {
-		for (const roomId of validated.rooms) {
-			const banned = await Subscriptions.findOneBannedSubscription(roomId, seat.botUserId);
-			if (banned) {
-				throw new AiAgentActionError('error-ai-bot-banned', 'Seat bot is banned from a requested room');
-			}
-		}
+	return { agent, seat, engine, currentRecord, modelRoute, skillsCommit };
+}
+
+async function assertSeatStillClaimed(agent: Pick<IAiAgent, '_id' | 'engineId' | 'seatId'>): Promise<IAiSeat> {
+	const freshSeat = await AiSeats.findOneBySeatId(agent.seatId);
+	if (!freshSeat || freshSeat.engineId !== agent.engineId || freshSeat.state !== 'claimed' || freshSeat.agentId !== agent._id) {
+		throw new AiAgentActionError('error-ai-seat-not-claimed', 'Agent seat is no longer claimed by this agent', 409);
+	}
+	return freshSeat;
+}
+
+export async function updateAiAgent(
+	params: {
+		agentId: string;
+		expectedVersion: number;
+		instructions: string;
+		rooms: string[];
+		tools: string[];
+	},
+	actor: { user: IUser; auditActor: IAuditServerActor },
+	now: Date = new Date(),
+): Promise<{ agent: AiAgentSummary; version: number }> {
+	const validated = validateAgentUpdateInput(params);
+	const { agent, seat, engine, currentRecord, modelRoute, skillsCommit } = await loadFencedAgentContext({
+		agentId: params.agentId,
+		expectedVersion: params.expectedVersion,
+		refusalVerb: 'edit',
+		now,
+	});
+
+	const seatTools = getEffectiveSeatTools(seat, engine.observed);
+	if (!validated.tools.every((toolId) => seatTools.includes(toolId))) {
+		throw new AiAgentActionError('error-ai-tool-not-allowed', 'Requested tool is not offered by this seat');
 	}
 
+	const finalRooms = await resolveUpdatedRoomsForActor(validated.rooms, currentRecord.chat.rooms, seat.allowedRoomIds, actor.user);
+	const nextStatus = agent.status === 'disabled' ? 'disabled' : 'published';
+	await precheckReservedBotAndRoomBans(seat, engine._id, finalRooms);
+
+	// Fence FIRST: allocate version, insert immutable revision, and win the conditional head swap before any side effect.
 	const version = await AiAgents.allocateVersionById(agent._id, VERSION_MAX_AHEAD_MS);
 	if (version === null) {
 		throw new AiAgentActionError('error-ai-version-clock-skew', 'Agent version counter is too far ahead of database time', 409);
@@ -789,7 +989,7 @@ export async function updateAiAgent(
 		status: nextStatus,
 		chat: {
 			claim: agent.claim,
-			rooms: validated.rooms,
+			rooms: finalRooms,
 		},
 	});
 
@@ -804,9 +1004,22 @@ export async function updateAiAgent(
 		ts: now,
 	});
 
-	const headSwap = await AiAgents.setHeadVersionById(agent._id, agent.headVersion, { version, status: nextStatus });
+	const headSwap = await AiAgents.setHeadVersionById(agent._id, params.expectedVersion, { version, status: nextStatus });
 	if (headSwap.modifiedCount !== 1) {
 		throw new AiAgentActionError('error-ai-head-conflict', 'Agent head version changed concurrently', 409);
+	}
+
+	// Only published edits touch bot activation and room membership; disabled edits leave membership to Turn on.
+	if (nextStatus === 'published') {
+		const freshSeat = await assertSeatStillClaimed(agent);
+		await ensureBotActiveAndJoinedRooms({
+			seat: freshSeat,
+			engineId: engine._id,
+			displayName: currentRecord.name,
+			rooms: finalRooms,
+			actorUser: actor.user,
+			reconcileLeaves: true,
+		});
 	}
 
 	await recordAiAgentAuditEvent(
@@ -817,7 +1030,7 @@ export async function updateAiAgent(
 			agentId: agent._id,
 			version,
 			botUserIds: [seat.botUserId],
-			roomIds: validated.rooms,
+			roomIds: finalRooms,
 		},
 		actor.auditActor,
 	);
@@ -834,7 +1047,7 @@ export async function updateAiAgent(
 			headVersion: version,
 			status: nextStatus,
 			name: currentRecord.name,
-			rooms: [...validated.rooms],
+			rooms: [...finalRooms],
 			tools: [...validated.tools],
 			modelRoute,
 			readiness: readinessInfo.readiness,
@@ -849,46 +1062,17 @@ export async function updateAiAgent(
 }
 
 export async function enableAiAgent(
-	agentId: string,
+	params: { agentId: string; expectedVersion: number },
 	actor: { user: IUser; auditActor: IAuditServerActor },
 	now: Date = new Date(),
 ): Promise<{ agent: AiAgentSummary; version: number }> {
-	const agent = await AiAgents.findOneById(agentId);
-	if (!agent) {
-		throw new AiAgentActionError('error-ai-agent-not-found', 'Agent not found', 404);
-	}
-	if (agent.headVersion === undefined) {
-		throw new AiAgentActionError('error-ai-agent-not-published', 'Agent has no published revision to turn on', 409);
-	}
-	if (agent.status !== 'disabled') {
-		throw new AiAgentActionError('error-ai-agent-not-disabled', 'Agent is not turned off', 409);
-	}
-
-	const seat = await AiSeats.findOneBySeatId(agent.seatId);
-	if (!seat || seat.engineId !== agent.engineId || seat.state !== 'claimed' || seat.agentId !== agent._id) {
-		throw new AiAgentActionError('error-ai-seat-not-claimed', 'Agent seat is not claimed by this agent', 409);
-	}
-
-	const engine = await AiEngines.findOneById(agent.engineId);
-	if (!engine) {
-		throw new AiAgentActionError('error-ai-engine-not-found', 'Engine not found', 404);
-	}
-	if (!isEngineReportFresh(engine.lastReportAt, now.getTime()) || !engine.observed) {
-		throw new AiAgentActionError('error-ai-engine-report-stale', 'Engine has not reported within the last 120 seconds');
-	}
-	const observationCheck = isClaimedSeatObservationAcceptable(seat, engine, now.getTime());
-	if (!observationCheck.ok) {
-		throw new AiAgentActionError('error-ai-engine-disagrees', `Engine observation refused turning on (${observationCheck.reason})`, 409);
-	}
-
-	const currentRevision = await AiAgentRevisions.findOneByAgentIdAndVersion(agent._id, agent.headVersion);
-	if (!currentRevision) {
-		throw new AiAgentActionError('error-ai-head-revision-missing', 'Current head revision is unavailable', 409);
-	}
-	const currentRecord = parseStoredRecord110(currentRevision.bytes);
-	if (!currentRecord || currentRecord.chat.claim !== agent.claim) {
-		throw new AiAgentActionError('error-ai-head-revision-invalid', 'Current head revision cannot be parsed', 409);
-	}
+	const { agent, seat, engine, currentRecord, modelRoute, skillsCommit } = await loadFencedAgentContext({
+		agentId: params.agentId,
+		expectedVersion: params.expectedVersion,
+		requireDisabled: true,
+		refusalVerb: 'turning on',
+		now,
+	});
 
 	if (!currentRecord.chat.rooms.every((roomId) => seat.allowedRoomIds.includes(roomId))) {
 		throw new AiAgentActionError('error-ai-room-not-allowed', 'Agent room is outside this seat allowlist');
@@ -897,29 +1081,26 @@ export async function enableAiAgent(
 	if (!currentRecord.tools.every((toolId) => seatTools.includes(toolId))) {
 		throw new AiAgentActionError('error-ai-tool-not-allowed', 'Agent tool is no longer offered by this seat');
 	}
-	const modelRoute = formatModelRoute(currentRecord.model);
-	if (!seat.allowedRouteIds.includes(modelRoute)) {
-		throw new AiAgentActionError('error-ai-route-not-allowed', 'Agent model route is outside this seat allowlist');
+
+	// Pre-check room eligibility and verify caller room access/invite only for rooms where the bot still needs to join.
+	const roomsNeedingJoin: string[] = [];
+	for (const roomId of currentRecord.chat.rooms) {
+		const room = await Rooms.findOneById(roomId);
+		if (!isOrdinaryPublicChannel(room)) {
+			throw new AiAgentActionError('error-ai-room-not-eligible', 'Room is not an eligible ordinary public channel');
+		}
+		const existingSub = await Subscriptions.findOneByRoomIdAndUserId(roomId, seat.botUserId, { projection: { _id: 1 } });
+		if (!existingSub) {
+			roomsNeedingJoin.push(roomId);
+		}
+	}
+	if (roomsNeedingJoin.length > 0) {
+		await verifyActorRooms(roomsNeedingJoin, actor.user);
 	}
 
-	const { skillsCommit } = engine.observed.catalogue;
-	if (!skillsCommit || !COMMIT_SHA_PATTERN.test(skillsCommit)) {
-		throw new AiAgentActionError('error-ai-engine-report-invalid', 'Engine catalogue does not report a valid skills commit');
-	}
-	const observedSkills = new Set(engine.observed.catalogue.skills ?? []);
-	if (!currentRecord.skills.ids.every((skillId) => observedSkills.has(skillId))) {
-		throw new AiAgentActionError('error-ai-skill-not-available', 'Requested skill is not available on this engine');
-	}
+	await precheckReservedBotAndRoomBans(seat, engine._id, currentRecord.chat.rooms);
 
-	await verifyActorRooms(currentRecord.chat.rooms, actor.user);
-	await ensureBotActiveAndJoinedRooms({
-		seat,
-		engineId: engine._id,
-		displayName: currentRecord.name,
-		rooms: currentRecord.chat.rooms,
-		actorUser: actor.user,
-	});
-
+	// Fence FIRST: allocate version, insert immutable revision, and win the conditional head swap before any side effect.
 	const version = await AiAgents.allocateVersionById(agent._id, VERSION_MAX_AHEAD_MS);
 	if (version === null) {
 		throw new AiAgentActionError('error-ai-version-clock-skew', 'Agent version counter is too far ahead of database time', 409);
@@ -957,10 +1138,20 @@ export async function enableAiAgent(
 		ts: now,
 	});
 
-	const headSwap = await AiAgents.setHeadVersionById(agent._id, agent.headVersion, { version, status: 'published' });
+	const headSwap = await AiAgents.setHeadVersionById(agent._id, params.expectedVersion, { version, status: 'published' });
 	if (headSwap.modifiedCount !== 1) {
 		throw new AiAgentActionError('error-ai-head-conflict', 'Agent head version changed concurrently', 409);
 	}
+
+	const freshSeat = await assertSeatStillClaimed(agent);
+	await ensureBotActiveAndJoinedRooms({
+		seat: freshSeat,
+		engineId: engine._id,
+		displayName: currentRecord.name,
+		rooms: currentRecord.chat.rooms,
+		actorUser: actor.user,
+		reconcileLeaves: true,
+	});
 
 	await recordAiAgentAuditEvent(
 		{
@@ -1145,6 +1336,13 @@ async function evaluateAgentBotAndRoomsIntegrity(
 		}
 	}
 
+	if (agent.headVersion !== undefined && typeof Subscriptions.findByUserId === 'function') {
+		const currentSubs = await Subscriptions.findByUserId(seat.botUserId, { projection: { rid: 1 } }).toArray();
+		if (currentSubs.some((sub) => !roomsToCheck.includes(sub.rid))) {
+			return { botInvalid: false, roomInvalid: true };
+		}
+	}
+
 	return { botInvalid: false, roomInvalid: false };
 }
 
@@ -1181,10 +1379,10 @@ async function buildEngineSeatCounts(
 	actorUser: IUser,
 	nowMs: number,
 ): Promise<AiEngineSeatCounts> {
+	const capacity = computeEngineCapacity(engine, engineSeats, agentBySeatId, nowMs);
 	const reportStale = !isEngineReportFresh(engine.lastReportAt, nowMs);
 
 	let registered = 0;
-	let available = 0;
 	let claimed = 0;
 	let retired = 0;
 	let disagreed = 0;
@@ -1200,7 +1398,6 @@ async function buildEngineSeatCounts(
 		if (seat.state === 'registered') {
 			registered += 1;
 			if (!agentBySeatId.has(seat.seatId) && isSeatClaimableByObservation(seat, engine, nowMs)) {
-				available += 1;
 				claimableSeats.push(seat);
 			}
 			allowedRoomPool.push(...seat.allowedRoomIds);
@@ -1230,10 +1427,11 @@ async function buildEngineSeatCounts(
 		engineId: engine._id,
 		engineName: engine.name,
 		registered,
-		available,
+		available: capacity.readyForNewAgent,
 		claimed,
 		retired,
 		disagreed,
+		capacity,
 		...(engine.lastReportAt && { lastReportAt: engine.lastReportAt.toISOString() }),
 		reportStale,
 		allowedTools,
