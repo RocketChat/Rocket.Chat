@@ -208,28 +208,33 @@ describe('MUC integration: hosted room joined across servers', () => {
 	});
 	// Last in the file: it stops the hosting server.
 	it('removes nobody when the hosting server stops while stanzas to an unreachable occupant wait (hosted-muc R19)', async () => {
-		remoteServer = await startServer('b.localhost');
-		hostServer.mucCreateRoom({ roomId: 'stopping', public: true });
+		// Its own server for b.localhost, so the suite's shared one is left to afterAll
+		const ivansServer = await startServer('b.localhost');
+		try {
+			hostServer.mucCreateRoom({ roomId: 'stopping', public: true });
 
-		const roomJid = `stopping@${hostServer.mucDomain}`;
-		const hostSideJoins: string[] = [];
-		const hostSideLeaves: XMPPServerEventMap['muc.occupantLeft'][] = [];
-		const lostOutbound: string[] = [];
-		hostServer.on('muc.occupantJoined', (e) => hostSideJoins.push(e.nick));
-		hostServer.on('muc.occupantLeft', (e) => hostSideLeaves.push(e));
-		hostServer.on('connection.lost', (e) => e.direction === 'outbound' && lostOutbound.push(e.domain));
+			const roomJid = `stopping@${hostServer.mucDomain}`;
+			const hostSideJoins: string[] = [];
+			const hostSideLeaves: XMPPServerEventMap['muc.occupantLeft'][] = [];
+			const lostOutbound: string[] = [];
+			hostServer.on('muc.occupantJoined', (e) => hostSideJoins.push(e.nick));
+			hostServer.on('muc.occupantLeft', (e) => hostSideLeaves.push(e));
+			hostServer.on('connection.lost', (e) => e.direction === 'outbound' && lostOutbound.push(e.domain));
 
-		await remoteServer.mucJoinRemoteRoom({ localJid: 'ivan@b.localhost', roomJid, nick: 'ivan' });
-		await waitFor(() => (hostSideJoins.includes('ivan') ? true : undefined));
+			await ivansServer.mucJoinRemoteRoom({ localJid: 'ivan@b.localhost', roomJid, nick: 'ivan' });
+			await waitFor(() => (hostSideJoins.includes('ivan') ? true : undefined));
 
-		await remoteServer.stop();
-		await waitFor(() => (lostOutbound.includes('b.localhost') ? true : undefined));
+			await ivansServer.stop();
+			await waitFor(() => (lostOutbound.includes('b.localhost') ? true : undefined));
 
-		// Queued while the route to the stopped server reconnects, then abandoned by the stop
-		hostServer.mucBroadcastMessage({ roomId: 'stopping', fromNick: 'system', body: 'anyone there?' });
-		await hostServer.stop();
-		await new Promise((resolve) => setTimeout(resolve, 100));
+			// Queued while the route to the stopped server reconnects, then abandoned by the stop
+			hostServer.mucBroadcastMessage({ roomId: 'stopping', fromNick: 'system', body: 'anyone there?' });
+			await hostServer.stop();
+			await new Promise((resolve) => setTimeout(resolve, 100));
 
-		expect(hostSideLeaves.filter((e) => e.roomId === 'stopping')).toEqual([]);
+			expect(hostSideLeaves.filter((e) => e.roomId === 'stopping')).toEqual([]);
+		} finally {
+			await ivansServer.stop();
+		}
 	});
 });
