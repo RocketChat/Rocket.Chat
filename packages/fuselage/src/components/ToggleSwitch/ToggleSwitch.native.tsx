@@ -57,6 +57,7 @@ function ToggleSwitch({
 	'aria-label': ariaLabel,
 	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
+	'aria-hidden': ariaHidden,
 }: ToggleSwitchProps) {
 	const [uncontrolledChecked, setUncontrolledChecked] = useState(defaultChecked);
 	const isChecked = checked ?? uncontrolledChecked;
@@ -70,6 +71,7 @@ function ToggleSwitch({
 			aria-label={ariaLabel}
 			aria-labelledby={ariaLabelledBy}
 			aria-describedby={ariaDescribedBy}
+			aria-hidden={ariaHidden}
 			disabled={disabled}
 			testID={testID}
 			style={{ flexDirection: 'row', alignItems: 'center' }}
