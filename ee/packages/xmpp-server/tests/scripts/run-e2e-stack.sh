@@ -260,7 +260,7 @@ compile_package() {
 
 stack_mounts_dist() {
 	local container
-	container="$("${COMPOSE[@]}" ps --status running --quiet xmpp-server-service)"
+	container="$("${COMPOSE[@]}" ps --all --quiet xmpp-server-service)"
 	[[ -n "$container" ]] && docker inspect --format '{{range .Mounts}}{{println .Destination}}{{end}}' "$container" | grep -qx "$DIST_MOUNT"
 }
 
