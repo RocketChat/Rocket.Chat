@@ -38,21 +38,24 @@ export const processMessageEditing = async (
 	if (updated) {
 		if (isSameEdit) {
 			await chat.currentEditingMessage.stop();
-		}
-		await chat.data.discardDraft(mid);
-		if (isSameEdit) {
+			await chat.data.discardDraft(mid);
 			await chat.data.discardDraft(undefined);
+			return true;
+		}
+		if (chat.currentEditingMessage.getMID() !== mid) {
+			await chat.data.discardDraft(mid);
 		}
 		return true;
 	}
 
 	if (isSameEdit) {
 		const roomDraft = await chat.data.getDraft(undefined);
+		const hasComposerInput = Boolean(chat.composer?.text);
 		if (message.msg) {
 			await chat.data.saveDraft(mid, message.msg);
 		}
 		await chat.currentEditingMessage.stop();
-		if (roomDraft) {
+		if (roomDraft && !hasComposerInput) {
 			chat.composer?.setText(roomDraft);
 		}
 		await chat.data.discardDraft(undefined);

@@ -202,6 +202,7 @@ describe('processMessageEditing', () => {
 
 		await chat.currentEditingMessage.cancel();
 		drafts.set(undefined, 'NEW DRAFT');
+		drafts.set('msg-1', 'New edit draft');
 		chat.currentEditingMessage.setMID('msg-1');
 		composer.setEditingMode(true);
 		composer.setText('Second attempt');
@@ -212,6 +213,30 @@ describe('processMessageEditing', () => {
 		expect(chat.currentEditingMessage.getMID()).toBe('msg-1');
 		expect(composer.isEditing).toBe(true);
 		expect(composer.text).toBe('Second attempt');
+		expect(drafts.get('msg-1')).toBe('New edit draft');
 		expect(drafts.get(undefined)).toBe('NEW DRAFT');
+	});
+
+	it('keeps text typed during a pending save if updateMessage fails while preserving the failed edit draft', async () => {
+		const drafts = new Map<string | undefined, string>([[undefined, 'KEEP ME']]);
+		const composer = createStatefulComposer('Failed edit text');
+		composer.setEditingMode(true);
+
+		let rejectUpdate!: (error: Error) => void;
+		const updatePromise = new Promise<void>((_, reject) => {
+			rejectUpdate = reject;
+		});
+
+		const chat = createRealEditChat(drafts, composer, async () => updatePromise);
+		const pendingSave = processMessageEditing(chat, createFakeMessage({ _id: 'msg-1', msg: 'Failed edit text' }));
+
+		composer.setText('NEXT');
+		rejectUpdate(new Error('Network error'));
+		await pendingSave;
+
+		expect(composer.text).toBe('NEXT');
+		expect(composer.isEditing).toBe(false);
+		expect(drafts.get('msg-1')).toBe('Failed edit text');
+		expect(drafts.has(undefined)).toBe(false);
 	});
 });
