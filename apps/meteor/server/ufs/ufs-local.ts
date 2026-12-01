@@ -23,7 +23,7 @@ export class LocalStore extends Store {
 		options = {
 			mode: '0744',
 			path: 'ufs/uploads',
-			writeMode: 0o744,
+			writeMode: 0o644,
 			...options,
 		};
 

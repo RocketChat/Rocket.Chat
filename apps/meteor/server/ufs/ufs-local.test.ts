@@ -1,5 +1,7 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { promises as fsPromises } from 'node:fs';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -8,6 +10,8 @@ import type { SinonStub } from 'sinon';
 // import { Config } from './ufs-config';
 // import { UploadFS } from './ufs';
 import type { LocalStore as LocalStoreClass } from './ufs-local';
+
+const TMP_DIR = '/tmp/ufs-local'
 
 const fakeCollection = {
 	removeById: sinon.stub(),
@@ -32,7 +36,7 @@ describe('LocalStore', () => {
 	before(() => {
 		fakeCollection.removeById.resolves();
 		fakeCollection.findOne.resolves({ _id: 'test', name: 'file.txt' });
-		store = new LocalStore({ name: 'test', collection: fakeCollection as any, path: '/tmp/ufs-local' });
+		store = new LocalStore({ name: 'test', collection: fakeCollection as any, path: TMP_DIR });
 	});
 
 	beforeEach(() => {
@@ -60,5 +64,38 @@ describe('LocalStore', () => {
 	it('should call findOne to get file info', async () => {
 		await store.delete('test');
 		expect(fakeCollection.findOne.calledWith('test')).to.be.true;
+	});
+
+	describe('file write permissions', () => {
+		afterEach(async () => {
+			const files = await fsPromises.readdir(TMP_DIR);
+			await Promise.all(files.map((f) => fsPromises.rm(path.join(TMP_DIR, f))));
+		});
+
+		it('writes uploaded files without execute bit (0644)', async () => {
+			const fileId = 'testfile';
+			const file = { extension: 'txt' };
+
+			const writeStream = await store.getWriteStream(fileId, file);
+			await new Promise<void>((resolve, reject) => {
+				writeStream.on('error', reject);
+				writeStream.on('finish', resolve);
+				writeStream.end(Buffer.from('hello'));
+			});
+
+			const filePath = await store.getFilePath(fileId, file);
+			const stats = await fsPromises.stat(filePath);
+			const mode = stats.mode & 0o777;
+
+			expect(mode).to.equal(0o644);
+			expect(mode & 0o111).to.equal(0);
+		});
+
+		it('creates the store directory with execute bit for traversal (0744)', async () => {
+			const stats = await fsPromises.stat(TMP_DIR);
+			const mode = stats.mode & 0o777;
+
+			expect(mode & 0o100).to.not.equal(0);
+		});
 	});
 });
