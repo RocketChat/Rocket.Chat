@@ -14,16 +14,21 @@ API.v1.post(
 	{
 		authRequired: false,
 		response: {
-			200: ajv.compile<Partial<IMessage> & { newRoom: boolean; showConnecting: boolean }>({
-				type: 'object',
-				description: 'The file message the visitor sent; only the routing flags when an app prevented the message',
-				properties: {
-					success: { type: 'boolean', enum: [true] },
-					newRoom: { type: 'boolean' },
-					showConnecting: { type: 'boolean' },
-				},
-				required: ['success', 'newRoom', 'showConnecting'],
-				additionalProperties: true,
+			200: ajv.compile<(Partial<IMessage> & { newRoom: boolean; showConnecting: boolean }) | false>({
+				anyOf: [
+					{
+						type: 'object',
+						description: 'The file message the visitor sent; only the routing flags when an app prevented the message',
+						properties: {
+							success: { type: 'boolean', enum: [true] },
+							newRoom: { type: 'boolean' },
+							showConnecting: { type: 'boolean' },
+						},
+						required: ['success', 'newRoom', 'showConnecting'],
+						additionalProperties: true,
+					},
+					{ const: false, description: 'The visitor or the room went away before the message was sent' },
+				],
 			}),
 			400: validateBadRequestErrorResponse,
 			403: validateForbiddenErrorResponse,
@@ -92,11 +97,6 @@ API.v1.post(
 
 		delete fields.description;
 
-		const message = await sendFileLivechatMessage({ roomId: this.urlParams.rid, visitorToken, file: uploadedFile, msgData: fields });
-		if (!message) {
-			return API.v1.forbidden();
-		}
-
-		return API.v1.success(message);
+		return API.v1.success(await sendFileLivechatMessage({ roomId: this.urlParams.rid, visitorToken, file: uploadedFile, msgData: fields }));
 	},
 );
