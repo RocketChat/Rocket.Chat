@@ -92,11 +92,9 @@ const LivechatDepartmentIdSchema = {
 	properties: {
 		onlyMyDepartments: {
 			type: 'string',
-			nullable: true,
 		},
 		includeAgents: {
 			type: 'string',
-			nullable: true,
 		},
 	},
 	additionalProperties: false,
