@@ -2,6 +2,7 @@ import { styled, View } from '@tamagui/web';
 
 import type { ItemDividerContract } from './Item.contract';
 import type { ItemPartProps } from './types';
+import { wrapText } from './wrapText';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
@@ -82,7 +83,9 @@ const ItemDivider = (props: ItemDividerProps) => {
 					tabIndex={props.tabIndex}
 				/>
 			}
-		/>
+		>
+			{wrapText(props.children)}
+		</ItemDividerFrame>
 	) : (
 		<ItemDividerFrame
 			inset={frameInset}
@@ -99,7 +102,9 @@ const ItemDivider = (props: ItemDividerProps) => {
 					tabIndex={props.tabIndex}
 				/>
 			}
-		/>
+		>
+			{wrapText(props.children)}
+		</ItemDividerFrame>
 	);
 };
 
