@@ -133,7 +133,7 @@ const errorMessage = (err: unknown): string | undefined => {
 	return typeof toString === 'function' ? String(toString.call(err)) : undefined;
 };
 
-const runtimeEnv = (): string => process.env.NODE_ENV || 'development';
+const runtimeEnv = (): string => process.env.NODE_ENV || 'production';
 
 const logError = (err: unknown): void => {
 	if (runtimeEnv() !== 'test') {

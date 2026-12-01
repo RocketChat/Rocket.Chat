@@ -98,13 +98,21 @@ const sendRaw = async (server: Server, requestLine: string): Promise<string> => 
 
 const json = (reply: Reply) => JSON.parse(reply.text);
 
-const withNodeEnv = async (value: string, run: () => Promise<void>) => {
+const setNodeEnv = (value: string | undefined) => {
+	if (value === undefined) {
+		delete process.env.NODE_ENV;
+	} else {
+		process.env.NODE_ENV = value;
+	}
+};
+
+const withNodeEnv = async (value: string | undefined, run: () => Promise<void>) => {
 	const previous = process.env.NODE_ENV;
-	process.env.NODE_ENV = value;
+	setNodeEnv(value);
 	try {
 		await run();
 	} finally {
-		process.env.NODE_ENV = previous;
+		setNodeEnv(previous);
 	}
 };
 
@@ -469,6 +477,15 @@ describe('mountNodeHandler', () => {
 				error.stack = 'Error: <broken>\n    at handler';
 
 				expect((await fail(rejecting(error))).text).toContain('<pre>Error: &lt;broken&gt;<br> &nbsp; &nbsp;at handler</pre>');
+			});
+		});
+
+		it('hides the error details when NODE_ENV is unset', async () => {
+			await withNodeEnv(undefined, async () => {
+				const reply = await fail(rejecting(new Error('broken')));
+
+				expect(reply.text).toContain('<pre>Internal Server Error</pre>');
+				expect(reply.text).not.toContain('broken');
 			});
 		});
 
