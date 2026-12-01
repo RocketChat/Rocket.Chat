@@ -154,7 +154,15 @@ const livechatAnalyticsAgentsEndpoints = API.v1
 					properties: {
 						username: { type: 'string' },
 						availableTimeInSeconds: { type: 'number' },
-						serviceHistory: { type: 'array', items: { type: 'object' } },
+						serviceHistory: {
+							type: 'array',
+							items: {
+								type: 'object',
+								properties: { startedAt: { type: 'string' }, stoppedAt: { type: 'string' } },
+								required: ['startedAt', 'stoppedAt'],
+								additionalProperties: false,
+							},
+						},
 					},
 					required: ['username', 'availableTimeInSeconds'],
 				}),
