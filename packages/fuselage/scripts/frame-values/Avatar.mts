@@ -40,8 +40,7 @@ const generateContainer = () => {
 
 const imageValues = (platform: Platform) => {
 	const frame = {
-		...boxDefaults,
-		...(platform === 'web' ? { display: 'block' } : {}),
+		...(platform === 'web' ? { ...boxDefaults, display: 'block' } : {}),
 		position: 'relative',
 		width: percent(100),
 		height: percent(100),
