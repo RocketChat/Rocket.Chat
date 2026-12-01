@@ -1,6 +1,3 @@
-// Optimized EJSON stringify/parse — eliminates the clone pass that ejson.js performs.
-// Monomorphic hot/cold path split for decode, for..in walk for encode.
-
 function fromEJSONValue(val: unknown): unknown {
 	if (val === null || typeof val !== 'object') return val;
 	if (Array.isArray(val)) {
@@ -80,10 +77,10 @@ function toEJSONValue(val: unknown): unknown {
 	return out;
 }
 
-export function stringify(obj: unknown): string {
+export function ejsonStringify(obj: unknown): string {
 	return JSON.stringify(toEJSONValue(obj));
 }
 
-export function parse(str: string): unknown {
+export function ejsonParse(str: string): unknown {
 	return fromEJSONValue(JSON.parse(str));
 }

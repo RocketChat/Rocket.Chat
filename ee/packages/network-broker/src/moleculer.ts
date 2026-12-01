@@ -1,10 +1,10 @@
 import { isClientSafeError, ClientSafeError } from '@rocket.chat/core-services';
+import { ejsonStringify, ejsonParse } from '@rocket.chat/tools';
 import type Moleculer from 'moleculer';
 import { Errors, Serializers, ServiceBroker } from 'moleculer';
 import { pino } from 'pino';
 
 import { MoleculerBroker } from './MoleculerBroker';
-import { stringify as ejsonStringify, parse as ejsonParse } from './ejson-fast';
 
 const {
 	MS_NAMESPACE = '',

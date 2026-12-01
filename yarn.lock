@@ -10020,6 +10020,7 @@ __metadata:
     "@rocket.chat/jest-presets": "workspace:~"
     "@rocket.chat/logger": "workspace:^"
     "@rocket.chat/streamer": "workspace:^"
+    "@rocket.chat/tools": "workspace:^"
     "@types/ejson": "npm:^2.2.2"
     "@types/node": "npm:~24.13.6"
     "@types/underscore": "npm:^1.13.0"
@@ -10082,6 +10083,14 @@ __metadata:
   resolution: "@rocket.chat/desktop-api@workspace:packages/desktop-api"
   dependencies:
     typescript: "npm:~7.0.2"
+  languageName: unknown
+  linkType: soft
+
+"@rocket.chat/ejson-napi@workspace:packages/ejson-napi":
+  version: 0.0.0-use.local
+  resolution: "@rocket.chat/ejson-napi@workspace:packages/ejson-napi"
+  dependencies:
+    "@napi-rs/cli": "npm:^2.18.0"
   languageName: unknown
   linkType: soft
 
@@ -11397,6 +11406,7 @@ __metadata:
   resolution: "@rocket.chat/network-broker@workspace:ee/packages/network-broker"
   dependencies:
     "@rocket.chat/core-services": "workspace:^"
+    "@rocket.chat/tools": "workspace:^"
     "@rocket.chat/tsconfig": "workspace:*"
     "@types/chai": "npm:~4.3.20"
     "@types/ejson": "npm:^2.2.2"

@@ -17,6 +17,7 @@
 	},
 	"dependencies": {
 		"@rocket.chat/core-services": "workspace:^",
+		"@rocket.chat/tools": "workspace:^",
 		"ejson": "^2.2.3",
 		"moleculer": "^0.14.36",
 		"pino": "10.3.1"
