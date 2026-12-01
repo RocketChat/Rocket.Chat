@@ -102,7 +102,7 @@ const LivechatDepartmentIdSchema = {
 	additionalProperties: false,
 };
 
-export const isLivechatDepartmentIdProps = ajv.compile<LivechatDepartmentId>(LivechatDepartmentIdSchema);
+export const isLivechatDepartmentIdProps = ajvQuery.compile<LivechatDepartmentId>(LivechatDepartmentIdSchema);
 
 type LivechatDepartmentAutocomplete = {
 	selector: string;
