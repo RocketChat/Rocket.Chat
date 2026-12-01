@@ -40,5 +40,5 @@ export interface ILivechatAgentActivityModel extends IBaseModel<ILivechatAgentAc
 		fullReport: boolean;
 		onlyCount?: false;
 		options?: { sort?: Record<string, number>; offset?: number; count?: number };
-	}): AggregationCursor<ILivechatAgentActivity>;
+	}): AggregationCursor<{ username: string; availableTimeInSeconds: number; serviceHistory?: IServiceHistory[] }>;
 }

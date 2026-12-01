@@ -170,7 +170,7 @@ export class LivechatAgentActivityRaw extends BaseRaw<ILivechatAgentActivity> im
 		fullReport: boolean;
 		onlyCount?: false;
 		options?: { sort?: Record<string, number>; offset?: number; count?: number };
-	}): AggregationCursor<ILivechatAgentActivity>;
+	}): AggregationCursor<{ username: string; availableTimeInSeconds: number; serviceHistory?: IServiceHistory[] }>;
 
 	findAvailableServiceTimeHistory({
 		start,
@@ -184,7 +184,9 @@ export class LivechatAgentActivityRaw extends BaseRaw<ILivechatAgentActivity> im
 		fullReport: boolean;
 		onlyCount?: boolean;
 		options?: { sort?: Record<string, number>; offset?: number; count?: number };
-	}): AggregationCursor<ILivechatAgentActivity> | AggregationCursor<{ total: number }> {
+	}):
+		| AggregationCursor<{ username: string; availableTimeInSeconds: number; serviceHistory?: IServiceHistory[] }>
+		| AggregationCursor<{ total: number }> {
 		const match = {
 			$match: {
 				date: {
@@ -234,6 +236,9 @@ export class LivechatAgentActivityRaw extends BaseRaw<ILivechatAgentActivity> im
 		if (options.count) {
 			params.push({ $limit: options.count });
 		}
-		return this.col.aggregate<ILivechatAgentActivity>(params, { allowDiskUse: true, readPreference: readSecondaryPreferred() });
+		return this.col.aggregate<{ username: string; availableTimeInSeconds: number; serviceHistory?: IServiceHistory[] }>(params, {
+			allowDiskUse: true,
+			readPreference: readSecondaryPreferred(),
+		});
 	}
 }
