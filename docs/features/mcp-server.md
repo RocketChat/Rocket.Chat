@@ -147,7 +147,7 @@ When a request fails schema validation, the server logs the rejected body. For t
 
 ## Reading files
 
-`get_rooms_getFile` (`GET /api/v1/rooms.getFile`, extended set) returns a file that was sent to a room, such as a message attachment. It takes the file ID, which a message carries in `file._id` and `files[]._id`.
+`get_rooms_getFile` (`GET /api/v1/rooms.getFile`, extended set) returns a file that was sent to a room, such as a message attachment. It takes the file ID, which a message carries in `file._id` and `files[]._id`. An agent finds files in the messages it reads, or lists the files of a room with `get_channels_files`, `get_groups_files` or `get_dm_files`.
 
 The endpoint returns the file details and the content in base64. The MCP server turns that into content a client can show, after a text block with the file details:
 

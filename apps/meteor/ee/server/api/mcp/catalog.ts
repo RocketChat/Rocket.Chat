@@ -57,6 +57,9 @@ const ALLOWED_TOOL_NAMES = new Set<string>([
 	'get_chat_syncMessages',
 	'get_chat_syncThreadMessages',
 	'get_chat_syncThreadsList',
+	// channels and groups — reading
+	'get_channels_files',
+	'get_groups_files',
 	// custom user status
 	'get_custom_user_status_list',
 	// direct messages — reading
