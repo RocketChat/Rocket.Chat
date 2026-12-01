@@ -80,6 +80,14 @@ export class ActionManager implements IActionManager {
 		return triggerId;
 	}
 
+	private applyServerInteraction(interaction: UiKit.ServerInteraction) {
+		try {
+			this.handleServerInteraction(interaction);
+		} catch (error) {
+			console.error(error);
+		}
+	}
+
 	public async emitInteraction(appId: string, userInteraction: DistributiveOmit<UiKit.UserInteraction, 'triggerId'>) {
 		if (!isValidAppId(appId)) {
 			return;
@@ -97,11 +105,7 @@ export class ActionManager implements IActionManager {
 						triggerId,
 					})) as UiKit.ServerInteraction;
 
-					try {
-						this.handleServerInteraction(interaction);
-					} catch (error) {
-						console.error(error);
-					}
+					this.applyServerInteraction(interaction);
 				} finally {
 					switch (userInteraction.type) {
 						case 'viewSubmit':
