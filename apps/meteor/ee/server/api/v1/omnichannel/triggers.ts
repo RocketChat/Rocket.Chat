@@ -1,22 +1,92 @@
 import { isExternalServiceTrigger } from '@rocket.chat/core-typings';
 import { LivechatTrigger } from '@rocket.chat/models';
-import { isLivechatTriggerWebhookCallParams, isLivechatTriggerWebhookTestParams } from '@rocket.chat/rest-typings';
+import {
+	ajv,
+	isLivechatTriggerWebhookCallParams,
+	isLivechatTriggerWebhookTestParams,
+	validateForbiddenErrorResponse,
+	validateUnauthorizedErrorResponse,
+} from '@rocket.chat/rest-typings';
 
 import { callTriggerExternalService } from './lib/triggers';
 import { API } from '../../../../../server/api';
+import type { ExtractRoutesFromAPI } from '../../../../../server/api/ApiClass';
 import { settings } from '../../../../../server/settings';
 
-API.v1.addRoute(
-	'livechat/triggers/external-service/test',
-	{
-		authRequired: true,
-		permissionsRequired: ['view-livechat-manager'],
-		validateParams: isLivechatTriggerWebhookTestParams,
-		rateLimiterOptions: { numRequestsAllowed: 15, intervalTimeInMS: 60000 },
-		license: ['livechat-enterprise'],
+type ExternalServiceTriggerResponse = {
+	triggerId: string;
+	response: {
+		statusCode: number;
+		contents: { msg: string; order: number }[];
+	};
+};
+
+const externalServiceTriggerResponseSchema = ajv.compile<ExternalServiceTriggerResponse>({
+	type: 'object',
+	properties: {
+		triggerId: { type: 'string' },
+		response: {
+			type: 'object',
+			properties: {
+				statusCode: { type: 'number' },
+				contents: {
+					type: 'array',
+					items: {
+						type: 'object',
+						properties: { msg: { type: 'string' }, order: { type: 'number' } },
+						required: ['msg', 'order'],
+					},
+				},
+			},
+			required: ['statusCode', 'contents'],
+			additionalProperties: false,
+		},
+		success: { type: 'boolean', enum: [true] },
 	},
-	{
-		async post() {
+	required: ['triggerId', 'response', 'success'],
+	additionalProperties: false,
+});
+
+const externalServiceTriggerErrorSchema = ajv.compile<{
+	success: false;
+	error?: string;
+	errorType?: string;
+	stack?: string;
+	triggerId?: string;
+	response?: string;
+	fallbackMessage?: string;
+}>({
+	type: 'object',
+	properties: {
+		success: { type: 'boolean', enum: [false] },
+		error: { type: 'string' },
+		errorType: { type: 'string' },
+		stack: { type: 'string' },
+		triggerId: { type: 'string' },
+		response: { type: 'string' },
+		fallbackMessage: { type: 'string' },
+	},
+	required: ['success'],
+	additionalProperties: false,
+});
+
+const livechatTriggersEndpoints = API.v1
+	.post(
+		'livechat/triggers/external-service/test',
+		{
+			authRequired: true,
+			permissionsRequired: ['view-livechat-manager'],
+			body: isLivechatTriggerWebhookTestParams,
+			rateLimiterOptions: { numRequestsAllowed: 15, intervalTimeInMS: 60000 },
+			license: ['livechat-enterprise'],
+			response: {
+				200: externalServiceTriggerResponseSchema,
+				400: externalServiceTriggerErrorSchema,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { webhookUrl, timeout, fallbackMessage, extraData: clientParams } = this.bodyParams;
 
 			const token = settings.get<string>('Livechat_secret_token');
@@ -56,22 +126,23 @@ API.v1.addRoute(
 				...response,
 			});
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/triggers/:_id/external-service/call',
-	{
-		authRequired: false,
-		rateLimiterOptions: {
-			numRequestsAllowed: 10,
-			intervalTimeInMS: 60000,
+	)
+	.post(
+		'livechat/triggers/:_id/external-service/call',
+		{
+			authRequired: false,
+			rateLimiterOptions: {
+				numRequestsAllowed: 10,
+				intervalTimeInMS: 60000,
+			},
+			body: isLivechatTriggerWebhookCallParams,
+			license: ['livechat-enterprise'],
+			response: {
+				200: externalServiceTriggerResponseSchema,
+				400: externalServiceTriggerErrorSchema,
+			},
 		},
-		validateParams: isLivechatTriggerWebhookCallParams,
-		license: ['livechat-enterprise'],
-	},
-	{
-		async post() {
+		async function action() {
 			const { _id: triggerId } = this.urlParams;
 			const { token: visitorToken, extraData } = this.bodyParams;
 
@@ -129,5 +200,11 @@ API.v1.addRoute(
 				...response,
 			});
 		},
-	},
-);
+	);
+
+type LivechatTriggersEndpoints = ExtractRoutesFromAPI<typeof livechatTriggersEndpoints>;
+
+declare module '@rocket.chat/rest-typings' {
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
+	interface Endpoints extends LivechatTriggersEndpoints {}
+}

@@ -62,7 +62,7 @@ const ChatsPerAgentChart = ({ departmentId, dateRange, ...props }: ChatsPerAgent
 		resetChart(context);
 
 		data.forEach(([name, value]) => {
-			updateChartData(name, [value.open, value.closed, value.onhold]);
+			updateChartData(name, [value.open, value.closed, value.onhold ?? 0]);
 		});
 	}, [context, data, isSuccess, t, updateChartData]);
 

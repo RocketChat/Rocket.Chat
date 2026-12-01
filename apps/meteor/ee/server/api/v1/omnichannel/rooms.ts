@@ -1,23 +1,45 @@
 import { OmnichannelEEService } from '@rocket.chat/core-services';
 import type { IOmnichannelRoom } from '@rocket.chat/core-typings';
 import { LivechatRooms, Subscriptions } from '@rocket.chat/models';
-import { isLivechatRoomOnHoldProps, isLivechatRoomResumeOnHoldProps, isPOSTLivechatRoomPriorityParams } from '@rocket.chat/rest-typings';
+import {
+	ajv,
+	isLivechatRoomOnHoldProps,
+	isLivechatRoomResumeOnHoldProps,
+	isPOSTLivechatRoomPriorityParams,
+	validateBadRequestErrorResponse,
+	validateForbiddenErrorResponse,
+	validateUnauthorizedErrorResponse,
+} from '@rocket.chat/rest-typings';
 
 import { removePriorityFromRoom, updateRoomPriority } from './lib/priorities';
 import { API } from '../../../../../server/api';
+import type { ExtractRoutesFromAPI } from '../../../../../server/api/ApiClass';
 import { hasPermissionAsync } from '../../../../../server/lib/authorization/hasPermission';
 import { i18n } from '../../../../../server/lib/i18n';
 
-API.v1.addRoute(
-	'livechat/room.onHold',
-	{
-		authRequired: true,
-		permissionsRequired: ['on-hold-livechat-room'],
-		validateParams: isLivechatRoomOnHoldProps,
-		license: ['livechat-enterprise'],
-	},
-	{
-		async post() {
+const successResponseSchema = ajv.compile<void>({
+	type: 'object',
+	properties: { success: { type: 'boolean', enum: [true] } },
+	required: ['success'],
+	additionalProperties: false,
+});
+
+const livechatRoomsEndpoints = API.v1
+	.post(
+		'livechat/room.onHold',
+		{
+			authRequired: true,
+			permissionsRequired: ['on-hold-livechat-room'],
+			body: isLivechatRoomOnHoldProps,
+			license: ['livechat-enterprise'],
+			response: {
+				200: successResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { roomId } = this.bodyParams;
 
 			type Room = Pick<IOmnichannelRoom, '_id' | 't' | 'open' | 'onHold' | 'u' | 'lastMessage' | 'servedBy'>;
@@ -43,19 +65,22 @@ API.v1.addRoute(
 
 			return API.v1.success();
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/room.resumeOnHold',
-	{
-		authRequired: true,
-		permissionsRequired: ['view-l-room'],
-		validateParams: isLivechatRoomResumeOnHoldProps,
-		license: ['livechat-enterprise'],
-	},
-	{
-		async post() {
+	)
+	.post(
+		'livechat/room.resumeOnHold',
+		{
+			authRequired: true,
+			permissionsRequired: ['view-l-room'],
+			body: isLivechatRoomResumeOnHoldProps,
+			license: ['livechat-enterprise'],
+			response: {
+				200: successResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { roomId } = this.bodyParams;
 			if (!roomId || roomId.trim() === '') {
 				throw new Error('invalid-param');
@@ -85,22 +110,22 @@ API.v1.addRoute(
 
 			return API.v1.success();
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/room/:rid/priority',
-	{
-		authRequired: true,
-		validateParams: { POST: isPOSTLivechatRoomPriorityParams },
-		permissionsRequired: {
-			POST: { permissions: ['view-l-room'], operation: 'hasAny' },
-			DELETE: { permissions: ['view-l-room'], operation: 'hasAny' },
+	)
+	.post(
+		'livechat/room/:rid/priority',
+		{
+			authRequired: true,
+			body: isPOSTLivechatRoomPriorityParams,
+			permissionsRequired: { POST: { permissions: ['view-l-room'], operation: 'hasAny' } },
+			license: ['livechat-enterprise'],
+			response: {
+				200: successResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
 		},
-		license: ['livechat-enterprise'],
-	},
-	{
-		async post() {
+		async function action() {
 			const { rid } = this.urlParams;
 			const { priorityId } = this.bodyParams;
 
@@ -120,7 +145,21 @@ API.v1.addRoute(
 
 			return API.v1.success();
 		},
-		async delete() {
+	)
+	.delete(
+		'livechat/room/:rid/priority',
+		{
+			authRequired: true,
+			permissionsRequired: { DELETE: { permissions: ['view-l-room'], operation: 'hasAny' } },
+			license: ['livechat-enterprise'],
+			response: {
+				200: successResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { rid } = this.urlParams;
 
 			if (!this.user.username) {
@@ -135,5 +174,11 @@ API.v1.addRoute(
 
 			return API.v1.success();
 		},
-	},
-);
+	);
+
+type LivechatRoomsEndpoints = ExtractRoutesFromAPI<typeof livechatRoomsEndpoints>;
+
+declare module '@rocket.chat/rest-typings' {
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
+	interface Endpoints extends LivechatRoomsEndpoints {}
+}

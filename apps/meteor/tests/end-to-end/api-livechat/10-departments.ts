@@ -880,7 +880,7 @@ import { IS_EE } from '../../e2e/config/constants';
 				.set(credentials)
 				.expect(400);
 			expect(res.body).to.have.property('success', false);
-			expect(res.body).to.have.property('error', "must have required property 'upsert' [error-invalid-params]");
+			expect(res.body).to.have.property('error', "must have required property 'upsert'");
 			await deleteDepartment(dep._id);
 		});
 
@@ -894,7 +894,7 @@ import { IS_EE } from '../../e2e/config/constants';
 				.send({ upsert: [{}], remove: [] })
 				.expect(400);
 			expect(res.body).to.have.property('success', false);
-			expect(res.body).to.have.property('error', "must have required property 'agentId' [error-invalid-params]");
+			expect(res.body).to.have.property('error', "must have required property 'agentId'");
 			await deleteDepartment(dep._id);
 		});
 

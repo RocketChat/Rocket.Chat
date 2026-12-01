@@ -25,7 +25,7 @@ const EditCustomFieldsWithData = ({ customFieldId, onClose }: { customFieldId: I
 		return <Callout type='danger'>{t('Error')}</Callout>;
 	}
 
-	return <EditCustomFields customFieldData={data?.customField} onClose={onClose} />;
+	return <EditCustomFields customFieldData={data?.customField ?? undefined} onClose={onClose} />;
 };
 
 export default EditCustomFieldsWithData;

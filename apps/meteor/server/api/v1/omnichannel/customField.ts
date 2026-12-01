@@ -1,5 +1,8 @@
+import type { ILivechatCustomField } from '@rocket.chat/core-typings';
 import { LivechatCustomField } from '@rocket.chat/models';
+import type { PaginatedResult } from '@rocket.chat/rest-typings';
 import {
+	ajv,
 	isLivechatCustomFieldsProps,
 	isPOSTLivechatCustomFieldParams,
 	isPOSTLivechatCustomFieldsParams,
@@ -19,11 +22,36 @@ import { findLivechatCustomFields, findCustomFieldById } from './lib/customField
 import { findGuest } from './lib/livechat';
 import { getPaginationItems } from '../../lib/getPaginationItems';
 
-API.v1.addRoute(
-	'livechat/custom.field',
-	{ validateParams: isPOSTLivechatCustomFieldParams },
-	{
-		async post() {
+const customFieldSchema = {
+	type: 'object',
+	properties: { _id: { type: 'string' }, label: { type: 'string' }, scope: { type: 'string' }, visibility: { type: 'string' } },
+	required: ['_id', 'label', 'scope', 'visibility'],
+};
+
+const livechatCustomFieldsEndpoints = API.v1
+	.post(
+		'livechat/custom.field',
+		{
+			body: isPOSTLivechatCustomFieldParams,
+			response: {
+				200: ajv.compile<{ field: { key: string; value: string; overwrite: boolean } }>({
+					type: 'object',
+					properties: {
+						field: {
+							type: 'object',
+							properties: { key: { type: 'string' }, value: { type: 'string' }, overwrite: { type: 'boolean' } },
+							required: ['key', 'value', 'overwrite'],
+							additionalProperties: false,
+						},
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['field', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+			},
+		},
+		async function action() {
 			const { token, key, value, overwrite } = this.bodyParams;
 			const guest = await findGuest(token);
 			if (!guest) {
@@ -34,14 +62,33 @@ API.v1.addRoute(
 
 			return API.v1.success({ field: { key, value, overwrite } });
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/custom.fields',
-	{ validateParams: isPOSTLivechatCustomFieldsParams },
-	{
-		async post() {
+	)
+	.post(
+		'livechat/custom.fields',
+		{
+			body: isPOSTLivechatCustomFieldsParams,
+			response: {
+				200: ajv.compile<{ fields: { Key: string; value: string; overwrite: boolean }[] }>({
+					type: 'object',
+					properties: {
+						fields: {
+							type: 'array',
+							items: {
+								type: 'object',
+								properties: { Key: { type: 'string' }, value: { type: 'string' }, overwrite: { type: 'boolean' } },
+								required: ['Key', 'value', 'overwrite'],
+								additionalProperties: false,
+							},
+						},
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['fields', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+			},
+		},
+		async function action() {
 			const { token } = this.bodyParams;
 			const visitor = await findGuest(token);
 			if (!visitor) {
@@ -54,14 +101,32 @@ API.v1.addRoute(
 				fields: result.map(({ key, value, overwrite }) => ({ Key: key, value, overwrite })),
 			});
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/custom-fields',
-	{ authRequired: true, permissionsRequired: ['view-l-room'], validateParams: isLivechatCustomFieldsProps },
-	{
-		async get() {
+	)
+	.get(
+		'livechat/custom-fields',
+		{
+			authRequired: true,
+			permissionsRequired: ['view-l-room'],
+			query: isLivechatCustomFieldsProps,
+			response: {
+				200: ajv.compile<PaginatedResult<{ customFields: ILivechatCustomField[] }>>({
+					type: 'object',
+					properties: {
+						customFields: { type: 'array', items: customFieldSchema },
+						count: { type: 'number' },
+						offset: { type: 'number' },
+						total: { type: 'number' },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['customFields', 'count', 'offset', 'total', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { offset, count } = await getPaginationItems(this.queryParams);
 			const { sort } = await this.parseJsonQuery();
 			const { text } = this.queryParams;
@@ -77,24 +142,32 @@ API.v1.addRoute(
 
 			return API.v1.success(customFields);
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/custom-fields/:_id',
-	{ authRequired: true, permissionsRequired: ['view-l-room'] },
-	{
-		async get() {
+	)
+	.get(
+		'livechat/custom-fields/:_id',
+		{
+			authRequired: true,
+			permissionsRequired: ['view-l-room'],
+			response: {
+				200: ajv.compile<{ customField: ILivechatCustomField | null }>({
+					type: 'object',
+					properties: { customField: { ...customFieldSchema, nullable: true }, success: { type: 'boolean', enum: [true] } },
+					required: ['customField', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { customField } = await findCustomFieldById({ customFieldId: this.urlParams._id });
 
 			return API.v1.success({
 				customField,
 			});
 		},
-	},
-);
-
-const livechatCustomFieldsEndpoints = API.v1
+	)
 	.post(
 		'livechat/custom-fields.save',
 		{

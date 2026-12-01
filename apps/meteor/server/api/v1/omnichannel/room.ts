@@ -42,17 +42,37 @@ import { isWidget } from '../../lib/isWidget';
 
 const isAgentWithInfo = (agentObj: ILivechatAgent | { hiddenInfo: boolean }): agentObj is ILivechatAgent => !('hiddenInfo' in agentObj);
 
-API.v1.addRoute(
-	'livechat/room',
-	{
-		rateLimiterOptions: {
-			numRequestsAllowed: 5,
-			intervalTimeInMS: 60000,
+const successResponseSchema = ajv.compile<void>({
+	type: 'object',
+	properties: { success: { type: 'boolean', enum: [true] } },
+	required: ['success'],
+	additionalProperties: false,
+});
+
+const livechatRoomEndpoints = API.v1
+	.get(
+		'livechat/room',
+		{
+			rateLimiterOptions: {
+				numRequestsAllowed: 5,
+				intervalTimeInMS: 60000,
+			},
+			query: isGETLivechatRoomParams,
+			response: {
+				200: ajv.compile<{ room: IOmnichannelRoom; newRoom: boolean }>({
+					type: 'object',
+					properties: {
+						room: { type: 'object' },
+						newRoom: { type: 'boolean' },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['room', 'newRoom', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+			},
 		},
-		validateParams: isGETLivechatRoomParams,
-	},
-	{
-		async get() {
+		async function action() {
 			const { token, rid, agentId, ...extraParams } = this.queryParams;
 
 			const guest = token && (await findGuest(token));
@@ -105,16 +125,27 @@ API.v1.addRoute(
 
 			return API.v1.success({ room: froom, newRoom: false });
 		},
-	},
-);
-
-// Note: use this route if a visitor is closing a room
-// If a RC user(like eg agent) is closing a room, use the `livechat/room.closeByUser` route
-API.v1.addRoute(
-	'livechat/room.close',
-	{ validateParams: isPOSTLivechatRoomCloseParams },
-	{
-		async post() {
+	) // Note: use this route if a visitor is closing a room
+	// If a RC user(like eg agent) is closing a room, use the `livechat/room.closeByUser` route
+	.post(
+		'livechat/room.close',
+		{
+			body: isPOSTLivechatRoomCloseParams,
+			response: {
+				200: ajv.compile<{ rid: string; comment: string }>({
+					type: 'object',
+					properties: {
+						rid: { type: 'string' },
+						comment: { type: 'string' },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['rid', 'comment', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+			},
+		},
+		async function action() {
 			const { rid, token } = this.bodyParams;
 
 			if (!rcSettings.get('Omnichannel_allow_visitors_to_close_conversation')) {
@@ -188,18 +219,21 @@ API.v1.addRoute(
 
 			return API.v1.success({ rid, comment });
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/room.closeByUser',
-	{
-		validateParams: isPOSTLivechatRoomCloseByUserParams,
-		authRequired: true,
-		permissionsRequired: ['close-livechat-room'],
-	},
-	{
-		async post() {
+	)
+	.post(
+		'livechat/room.closeByUser',
+		{
+			body: isPOSTLivechatRoomCloseByUserParams,
+			authRequired: true,
+			permissionsRequired: ['close-livechat-room'],
+			response: {
+				200: successResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { rid, comment, tags, generateTranscriptPdf, transcriptEmail, forceClose } = this.bodyParams;
 
 			const allowForceClose = rcSettings.get<boolean>('Omnichannel_allow_force_close_conversations');
@@ -219,14 +253,26 @@ API.v1.addRoute(
 
 			return API.v1.success();
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/room.survey',
-	{ validateParams: isPOSTLivechatRoomSurveyParams },
-	{
-		async post() {
+	)
+	.post(
+		'livechat/room.survey',
+		{
+			body: isPOSTLivechatRoomSurveyParams,
+			response: {
+				200: ajv.compile<{ rid: string; data: { [k: string]: string } }>({
+					type: 'object',
+					properties: {
+						rid: { type: 'string' },
+						data: { type: 'object', additionalProperties: { type: 'string' } },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['rid', 'data', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+			},
+		},
+		async function action() {
 			const { rid, token, data } = this.bodyParams;
 
 			const visitor = await findGuest(token);
@@ -261,14 +307,21 @@ API.v1.addRoute(
 
 			return API.v1.success({ rid, data: updateData });
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/room.forward',
-	{ authRequired: true, permissionsRequired: ['view-l-room', 'transfer-livechat-guest'], validateParams: isLiveChatRoomForwardProps },
-	{
-		async post() {
+	)
+	.post(
+		'livechat/room.forward',
+		{
+			authRequired: true,
+			permissionsRequired: ['view-l-room', 'transfer-livechat-guest'],
+			body: isLiveChatRoomForwardProps,
+			response: {
+				200: successResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const transferData = this.bodyParams as typeof this.bodyParams & {
 				transferredBy: TransferByData;
 				transferredTo?: { _id: string; username?: string; name?: string };
@@ -311,8 +364,107 @@ API.v1.addRoute(
 
 			return API.v1.success();
 		},
-	},
-);
+	)
+	.get(
+		'livechat/room.join',
+		{
+			authRequired: true,
+			permissionsRequired: ['view-l-room'],
+			query: isLiveChatRoomJoinProps,
+			response: {
+				200: successResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
+			const { roomId } = this.queryParams;
+
+			const { user } = this;
+
+			if (!user) {
+				throw new Error('error-unauthenticated');
+			}
+
+			const room = await LivechatRooms.findOneById(roomId);
+
+			if (!room) {
+				throw new Error('error-invalid-room');
+			}
+
+			if (!room.open) {
+				throw new Error('room-closed');
+			}
+
+			if (!(await Omnichannel.isWithinMACLimit(room))) {
+				throw new Error('error-mac-limit-reached');
+			}
+
+			if (!(await canAccessRoomAsync(room, user))) {
+				throw new Error('error-not-allowed');
+			}
+
+			await addUserToRoom(roomId, user);
+
+			return API.v1.success();
+		},
+	)
+	.post(
+		'livechat/room.saveInfo',
+		{
+			authRequired: true,
+			permissionsRequired: ['view-l-room'],
+			body: isLiveChatRoomSaveInfoProps,
+			response: {
+				200: successResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
+			const { roomData, guestData } = this.bodyParams;
+			const room = await LivechatRooms.findOneById(roomData._id);
+			if (!room || !isOmnichannelRoom(room)) {
+				throw new Error('error-invalid-room');
+			}
+
+			if (
+				(!room.servedBy || room.servedBy._id !== this.userId) &&
+				!(await hasPermissionAsync(this.user, 'save-others-livechat-room-info'))
+			) {
+				return API.v1.forbidden();
+			}
+
+			if (room.sms) {
+				delete guestData.phone;
+			}
+
+			// We want this both operations to be concurrent, so we have to go with Promise.allSettled
+			const result = await Promise.allSettled([saveGuest(guestData, this.userId), saveRoomInfo(roomData)]);
+
+			const firstError = result.find((item) => item.status === 'rejected');
+			if (firstError) {
+				throw new Error(firstError.reason.error);
+			}
+
+			await callbacks.run('livechat.saveInfo', await LivechatRooms.findOneById(roomData._id), {
+				user: this.user,
+				oldRoom: room,
+			});
+
+			return API.v1.success();
+		},
+	);
+
+// The livechat widget (packages/livechat) reads these routes' types from rest-typings, so they keep their declaration there.
+type LivechatRoomEndpoints = Omit<ExtractRoutesFromAPI<typeof livechatRoomEndpoints>, '/v1/livechat/room' | '/v1/livechat/room.survey'>;
+
+declare module '@rocket.chat/rest-typings' {
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
+	interface Endpoints extends LivechatRoomEndpoints {}
+}
 
 const livechatVisitorDepartmentTransfer = API.v1.post(
 	'livechat/visitor/department.transfer',
@@ -381,84 +533,6 @@ declare module '@rocket.chat/rest-typings' {
 	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends LivechatAnalyticsEndpoints {}
 }
-
-API.v1.addRoute(
-	'livechat/room.join',
-	{ authRequired: true, permissionsRequired: ['view-l-room'], validateParams: isLiveChatRoomJoinProps },
-	{
-		async get() {
-			const { roomId } = this.queryParams;
-
-			const { user } = this;
-
-			if (!user) {
-				throw new Error('error-unauthenticated');
-			}
-
-			const room = await LivechatRooms.findOneById(roomId);
-
-			if (!room) {
-				throw new Error('error-invalid-room');
-			}
-
-			if (!room.open) {
-				throw new Error('room-closed');
-			}
-
-			if (!(await Omnichannel.isWithinMACLimit(room))) {
-				throw new Error('error-mac-limit-reached');
-			}
-
-			if (!(await canAccessRoomAsync(room, user))) {
-				throw new Error('error-not-allowed');
-			}
-
-			await addUserToRoom(roomId, user);
-
-			return API.v1.success();
-		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/room.saveInfo',
-	{ authRequired: true, permissionsRequired: ['view-l-room'], validateParams: isLiveChatRoomSaveInfoProps },
-	{
-		async post() {
-			const { roomData, guestData } = this.bodyParams;
-			const room = await LivechatRooms.findOneById(roomData._id);
-			if (!room || !isOmnichannelRoom(room)) {
-				throw new Error('error-invalid-room');
-			}
-
-			if (
-				(!room.servedBy || room.servedBy._id !== this.userId) &&
-				!(await hasPermissionAsync(this.user, 'save-others-livechat-room-info'))
-			) {
-				return API.v1.forbidden();
-			}
-
-			if (room.sms) {
-				delete guestData.phone;
-			}
-
-			// We want this both operations to be concurrent, so we have to go with Promise.allSettled
-			const result = await Promise.allSettled([saveGuest(guestData, this.userId), saveRoomInfo(roomData)]);
-
-			const firstError = result.find((item) => item.status === 'rejected');
-			if (firstError) {
-				throw new Error(firstError.reason.error);
-			}
-
-			await callbacks.run('livechat.saveInfo', await LivechatRooms.findOneById(roomData._id), {
-				user: this.user,
-				oldRoom: room,
-			});
-
-			return API.v1.success();
-		},
-	},
-);
 
 const livechatRoomsEndpoints = API.v1
 	.post(

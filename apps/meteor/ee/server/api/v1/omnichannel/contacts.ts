@@ -1,8 +1,15 @@
 import type { ILivechatContactVisitorAssociation } from '@rocket.chat/core-typings';
-import { ContactVisitorAssociationSchema, ajv } from '@rocket.chat/rest-typings';
+import {
+	ContactVisitorAssociationSchema,
+	ajv,
+	validateBadRequestErrorResponse,
+	validateForbiddenErrorResponse,
+	validateUnauthorizedErrorResponse,
+} from '@rocket.chat/rest-typings';
 
 import { changeContactBlockStatus, closeBlockedRoom, ensureSingleContactLicense } from './lib/contacts';
 import { API } from '../../../../../server/api';
+import type { ExtractRoutesFromAPI } from '../../../../../server/api/ApiClass';
 import { logger } from '../../../lib/omnichannel/logger';
 
 type blockContactProps = {
@@ -20,27 +27,29 @@ const blockContactSchema = {
 
 const isBlockContactProps = ajv.compile<blockContactProps>(blockContactSchema);
 
-declare module '@rocket.chat/rest-typings' {
-	interface Endpoints {
-		'/v1/omnichannel/contacts.block': {
-			POST: (params: blockContactProps) => void;
-		};
-		'/v1/omnichannel/contacts.unblock': {
-			POST: (params: blockContactProps) => void;
-		};
-	}
-}
+const successResponseSchema = ajv.compile<void>({
+	type: 'object',
+	properties: { success: { type: 'boolean', enum: [true] } },
+	required: ['success'],
+	additionalProperties: false,
+});
 
-API.v1.addRoute(
-	'omnichannel/contacts.block',
-	{
-		authRequired: true,
-		permissionsRequired: ['block-livechat-contact'],
-		validateParams: isBlockContactProps,
-		license: ['livechat-enterprise'],
-	},
-	{
-		async post() {
+const omnichannelContactsEndpoints = API.v1
+	.post(
+		'omnichannel/contacts.block',
+		{
+			authRequired: true,
+			permissionsRequired: ['block-livechat-contact'],
+			body: isBlockContactProps,
+			license: ['livechat-enterprise'],
+			response: {
+				200: successResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			ensureSingleContactLicense();
 			const { visitor } = this.bodyParams;
 			const { user } = this;
@@ -59,19 +68,22 @@ API.v1.addRoute(
 
 			return API.v1.success();
 		},
-	},
-);
-
-API.v1.addRoute(
-	'omnichannel/contacts.unblock',
-	{
-		authRequired: true,
-		permissionsRequired: ['unblock-livechat-contact'],
-		validateParams: isBlockContactProps,
-		license: ['livechat-enterprise'],
-	},
-	{
-		async post() {
+	)
+	.post(
+		'omnichannel/contacts.unblock',
+		{
+			authRequired: true,
+			permissionsRequired: ['unblock-livechat-contact'],
+			body: isBlockContactProps,
+			license: ['livechat-enterprise'],
+			response: {
+				200: successResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			ensureSingleContactLicense();
 			const { visitor } = this.bodyParams;
 			const { user } = this;
@@ -88,5 +100,11 @@ API.v1.addRoute(
 
 			return API.v1.success();
 		},
-	},
-);
+	);
+
+type OmnichannelContactsEndpoints = ExtractRoutesFromAPI<typeof omnichannelContactsEndpoints>;
+
+declare module '@rocket.chat/rest-typings' {
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
+	interface Endpoints extends OmnichannelContactsEndpoints {}
+}

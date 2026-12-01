@@ -29,7 +29,7 @@ const UnitEditWithData = ({ unitId, onClose }: { unitId: IOmnichannelBusinessUni
 		isLoading: unitMonitorsLoading,
 	} = useQuery({
 		queryKey: ['livechat-getMonitorsByUnitId', unitId],
-		queryFn: async () => getMonitorsByUnitId({ unitId }),
+		queryFn: async () => getMonitorsByUnitId(),
 		refetchOnWindowFocus: false,
 	});
 	const {
@@ -52,7 +52,7 @@ const UnitEditWithData = ({ unitId, onClose }: { unitId: IOmnichannelBusinessUni
 
 	return (
 		<UnitEdit
-			unitData={unitData}
+			unitData={unitData ?? undefined}
 			unitMonitors={unitMonitors?.monitors}
 			unitDepartments={unitDepartments?.departments}
 			onUpdate={editUnit}

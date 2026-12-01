@@ -1,9 +1,18 @@
+import type { IOmnichannelRoom, IOmnichannelRoomWithDepartment } from '@rocket.chat/core-typings';
 import { LivechatRooms } from '@rocket.chat/models';
-import { isGETLivechatRoomsParams } from '@rocket.chat/rest-typings';
+import {
+	ajv,
+	isGETLivechatRoomsParams,
+	validateBadRequestErrorResponse,
+	validateForbiddenErrorResponse,
+	validateUnauthorizedErrorResponse,
+} from '@rocket.chat/rest-typings';
+import type { PaginatedResult } from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
 import { findRooms } from './lib/rooms';
 import { hasPermissionAsync } from '../../../lib/authorization/hasPermission';
+import type { ExtractRoutesFromAPI } from '../../ApiClass';
 import { getPaginationItems } from '../../lib/getPaginationItems';
 
 const validateDateParams = (property: string, date?: string) => {
@@ -23,11 +32,55 @@ const validateDateParams = (property: string, date?: string) => {
 
 const isBoolean = (value?: string | boolean): boolean => value === 'true' || value === 'false' || typeof value === 'boolean';
 
-API.v1.addRoute(
-	'livechat/rooms',
-	{ authRequired: true, validateParams: isGETLivechatRoomsParams },
-	{
-		async get() {
+const roomsResponseSchema = ajv.compile<PaginatedResult<{ rooms: IOmnichannelRoomWithDepartment[] }>>({
+	type: 'object',
+	properties: {
+		rooms: { type: 'array', items: { type: 'object' } },
+		count: { type: 'number' },
+		offset: { type: 'number' },
+		total: { type: 'number' },
+		success: { type: 'boolean', enum: [true] },
+	},
+	required: ['rooms', 'count', 'offset', 'total', 'success'],
+	additionalProperties: false,
+});
+
+const roomsFiltersResponseSchema = ajv.compile<{ filters: IOmnichannelRoom['source'][] }>({
+	type: 'object',
+	properties: {
+		filters: {
+			type: 'array',
+			items: {
+				type: 'object',
+				properties: {
+					type: { type: 'string' },
+					id: { type: 'string' },
+					alias: { type: 'string' },
+					sidebarIcon: { type: 'string' },
+					defaultIcon: { type: 'string' },
+				},
+			},
+		},
+		success: { type: 'boolean', enum: [true] },
+	},
+	required: ['filters', 'success'],
+	additionalProperties: false,
+});
+
+const livechatRoomsEndpoints = API.v1
+	.get(
+		'livechat/rooms',
+		{
+			authRequired: true,
+			query: isGETLivechatRoomsParams,
+			response: {
+				200: roomsResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { offset, count } = await getPaginationItems(this.queryParams);
 			const { sort, fields } = await this.parseJsonQuery();
 			const { agents, departmentId, open, tags, roomName, onhold, queued, units } = this.queryParams;
@@ -65,7 +118,7 @@ API.v1.addRoute(
 				await findRooms({
 					agents,
 					roomName,
-					departmentId,
+					departmentId: departmentId as string | undefined,
 					...(isBoolean(open) && { open: open === true || open === 'true' }),
 					createdAt: createdAtParam,
 					closedAt: closedAtParam,
@@ -79,17 +132,29 @@ API.v1.addRoute(
 				}),
 			);
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/rooms/filters',
-	{ authRequired: true, permissionsRequired: ['view-l-room'] },
-	{
-		async get() {
+	)
+	.get(
+		'livechat/rooms/filters',
+		{
+			authRequired: true,
+			permissionsRequired: ['view-l-room'],
+			response: {
+				200: roomsFiltersResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			return API.v1.success({
 				filters: (await LivechatRooms.findAvailableSources().toArray())[0].fullTypes,
 			});
 		},
-	},
-);
+	);
+
+type LivechatRoomsEndpoints = ExtractRoutesFromAPI<typeof livechatRoomsEndpoints>;
+
+declare module '@rocket.chat/rest-typings' {
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
+	interface Endpoints extends LivechatRoomsEndpoints {}
+}
