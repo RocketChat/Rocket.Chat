@@ -1,0 +1,25 @@
+apps/meteor/server/api/lib/routeRateLimiters.ts
+  s_bb699ee5e6108a::t_8b392a5bce922c 1-63
+apps/meteor/server/api/ApiClass.ts
+  s_bb699ee5e6108a::t_6e0a65e9175be7 887
+  s_bb699ee5e6108a::t_1f8700dc9ef8e6 425-426,431,434
+  s_bb699ee5e6108a::t_b84a44e3c0ef1d 520
+  s_bb699ee5e6108a::t_f1cc1b85f395c5 448
+  s_bb699ee5e6108a::t_1e2707ae80d24d 44-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f89ee44253d1714a0de546f9246436120e355885",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
