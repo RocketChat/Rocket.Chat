@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
 	AccordionItem,
 	Button,
@@ -10,9 +11,6 @@ import {
 	TableRow,
 	TabsItem,
 } from '@rocket.chat/fuselage';
-import type { ReactNode } from 'react';
-
-import { letterAvatars } from './avatars';
 
 export type SweepCase = { props?: Record<string, unknown>; children?: ReactNode; render?: () => ReactNode; context?: string };
 
@@ -27,21 +25,13 @@ export const cases: Record<string, SweepCase> = {
 	ButtonGroup: { children: <Button>One</Button> },
 	Field: { children: <FieldLabel>Label</FieldLabel> },
 	ItemContent: { children: <ItemTitle>Title</ItemTitle> },
-	Table: {
-		children: (
-			<TableBody>
-				<TableRow>
-					<TableCell>Cell</TableCell>
-				</TableRow>
-			</TableBody>
-		),
-	},
+	Table: { children: <TableBody><TableRow><TableCell>Cell</TableCell></TableRow></TableBody> },
 	MessageHeader: { children: <MessageName>Name</MessageName> },
 	NavBarSection: { children: <MessageName>Home</MessageName> },
 	AccordionItem: { props: { title: 'Title' } },
-	AudioPlayer: { props: { src: 'mock:audio.mp3' }, children: undefined },
+	AudioPlayer: { props: { src: 'https://example.com/a.mp3' }, children: undefined },
 	AutoComplete: { props: { options: [{ value: 'a', label: 'Alpha' }], value: '', onChange: noop }, children: undefined },
-	Avatar: { props: { url: letterAvatars.R, size: 'x36' }, children: undefined },
+	Avatar: { props: { url: 'https://open.rocket.chat/avatar/rocket.cat', size: 'x36' }, children: undefined },
 	AvatarContainer: { props: { size: 'x36' } },
 	Chevron: { props: { direction: 'down' }, children: undefined },
 	CheckOption: { props: { label: 'Option', onChange: noop }, children: undefined },
@@ -54,9 +44,9 @@ export const cases: Record<string, SweepCase> = {
 	Listbox: { children: <ListboxOption id='one'>One</ListboxOption> },
 	Menu: { props: { options: { a: { label: 'Alpha', action: noop } } }, children: undefined },
 	MenuSubmenuTrigger: { context: 'needs a Menu with a submenu' },
-	ModalHeroImage: { props: { src: letterAvatars.R }, children: undefined },
-	ModalThumb: { props: { url: letterAvatars.R }, children: undefined },
-	MessageGenericPreviewImage: { props: { url: letterAvatars.R }, children: undefined },
+	ModalHeroImage: { props: { src: 'https://open.rocket.chat/avatar/rocket.cat' }, children: undefined },
+	ModalThumb: { props: { url: 'https://open.rocket.chat/avatar/rocket.cat' }, children: undefined },
+	MessageGenericPreviewImage: { props: { url: 'https://open.rocket.chat/avatar/rocket.cat' }, children: undefined },
 	MessageEmoji: { props: { name: ':smile:' }, children: undefined },
 	MultiSelect: { props: { options, value: [], onChange: noop }, children: undefined },
 	MultiSelectFiltered: { props: { options, value: [], onChange: noop }, children: undefined },
@@ -78,6 +68,6 @@ export const cases: Record<string, SweepCase> = {
 	StatusBullet: { props: { status: 'online' }, children: undefined },
 	Tabs: { children: <TabsItem selected>One</TabsItem> },
 	Var: { context: 'not a component: a class that wraps a CSS custom property name' },
-	VideoPlayer: { props: { src: 'mock:video.mp4' }, children: undefined },
+	VideoPlayer: { props: { src: 'https://example.com/v.mp4' }, children: undefined },
 	Accordion: { children: <AccordionItem title='Section'>Body</AccordionItem> },
 };
