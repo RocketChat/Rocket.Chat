@@ -1,4 +1,6 @@
+import type { IMessage } from '@rocket.chat/core-typings';
 import { LivechatVisitors, LivechatRooms } from '@rocket.chat/models';
+import { ajv, validateBadRequestErrorResponse, validateForbiddenErrorResponse } from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
 import { FileUpload } from '../../../lib/media/file-upload';
@@ -7,9 +9,29 @@ import { sendFileLivechatMessage } from '../../../meteor-methods/omnichannel/sen
 import { settings } from '../../../settings';
 import { MultipartUploadHandler } from '../../lib/MultipartUploadHandler';
 
-API.v1.addRoute('livechat/upload/:rid', {
-	async post() {
-		if (!this.request.headers.get('x-visitor-token')) {
+API.v1.post(
+	'livechat/upload/:rid',
+	{
+		authRequired: false,
+		response: {
+			200: ajv.compile<Partial<IMessage> & { newRoom: boolean; showConnecting: boolean }>({
+				type: 'object',
+				description: 'The file message the visitor sent; only the routing flags when an app prevented the message',
+				properties: {
+					success: { type: 'boolean', enum: [true] },
+					newRoom: { type: 'boolean' },
+					showConnecting: { type: 'boolean' },
+				},
+				required: ['success', 'newRoom', 'showConnecting'],
+				additionalProperties: true,
+			}),
+			400: validateBadRequestErrorResponse,
+			403: validateForbiddenErrorResponse,
+		},
+	},
+	async function action() {
+		const visitorToken = this.request.headers.get('x-visitor-token');
+		if (!visitorToken) {
 			return API.v1.forbidden();
 		}
 
@@ -21,14 +43,13 @@ API.v1.addRoute('livechat/upload/:rid', {
 			});
 		}
 
-		const visitorToken = this.request.headers.get('x-visitor-token');
-		const visitor = await LivechatVisitors.getVisitorByToken(visitorToken as string, {});
+		const visitor = await LivechatVisitors.getVisitorByToken(visitorToken, {});
 
 		if (!visitor) {
 			return API.v1.forbidden();
 		}
 
-		const room = await LivechatRooms.findOneOpenByRoomIdAndVisitorToken(this.urlParams.rid, visitorToken as string);
+		const room = await LivechatRooms.findOneOpenByRoomIdAndVisitorToken(this.urlParams.rid, visitorToken);
 		if (!room) {
 			return API.v1.forbidden();
 		}
@@ -70,6 +91,12 @@ API.v1.addRoute('livechat/upload/:rid', {
 		uploadedFile.description = fields.description;
 
 		delete fields.description;
-		return API.v1.success(await sendFileLivechatMessage({ roomId: this.urlParams.rid, visitorToken, file: uploadedFile, msgData: fields }));
+
+		const message = await sendFileLivechatMessage({ roomId: this.urlParams.rid, visitorToken, file: uploadedFile, msgData: fields });
+		if (!message) {
+			return API.v1.forbidden();
+		}
+
+		return API.v1.success(message);
 	},
-});
+);
