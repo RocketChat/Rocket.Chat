@@ -1,0 +1,37 @@
+apps/meteor/tests/end-to-end/api/http-routes.ts
+  s_bb699ee5e6108a::t_d32888aca1173b 867-942
+  s_bb699ee5e6108a::t_1c04068cf93696 5
+  s_bb699ee5e6108a::t_cbfcd611a027dc 797-800,803-804
+  s_bb699ee5e6108a::t_f021346bb91bc0 943
+apps/meteor/tests/end-to-end/apps/app-logs-export.ts
+  s_bb699ee5e6108a::t_e2a95ea138a545 388
+apps/meteor/server/lib/http/compression.ts
+  s_bb699ee5e6108a::t_8620bb1ae9e674 5,11-22,28,31-33,36-37,41-42,52
+  s_bb699ee5e6108a::t_f1c08c1acc2977 1-4,6-10,23-27,29-30,34-35,38-40,43-51,53
+.changeset/compress-rest-webhook-federation-responses.md
+  s_bb699ee5e6108a::t_5d0777a07e7a8d 5
+  s_bb699ee5e6108a::t_623fb916b6c70f 1-4
+apps/meteor/server/lib/http/baseMiddlewares.ts
+  s_bb699ee5e6108a::t_a8c9ff1b9c344f 1-3,8-9
+apps/meteor/server/lib/http/compression.test.ts
+  s_bb699ee5e6108a::t_dc651462d878e5 217,220,223
+  s_bb699ee5e6108a::t_0d7d0ab1571009 349,360-361
+  s_bb699ee5e6108a::t_bafac2e9924d13 1-3,5-10,12,14-61,98-107,110-138,145-158,175-193,197,201-216,218-219,221,224-238,253-266,275-287,290-295,327-348,350-359,362-376,378-382,384-388,390-400,402-409,412,414,416,420-428
+  s_bb699ee5e6108a::t_e4325b73105fbf 4,11,13,62-97,108-109,139-144,159-174,194-196,198-200,222,239-252,267-274,288-289,296-326,377,383,389,401,410-411,413,415,417-419
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3210300f2f79f82ac6924c972ae44d1f129031fe",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
