@@ -548,6 +548,16 @@ describe('Webhooks API', () => {
 			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
 		});
 
+		it('keeps custom fields in a script-defined error response', async () => {
+			withScript("return { error: { code: 'order-closed', retryable: false } };");
+
+			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
+
+			expect(response.statusCode).toBe(400);
+			expect(response.body).toEqual({ success: false, code: 'order-closed', retryable: false });
+			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
+		});
+
 		it('fails when the script returns no usable payload', async () => {
 			withScript('return { content: undefined };');
 

@@ -493,7 +493,13 @@ const executeSuccessResponse = ajv.compile<ScriptResponse | void>({
 
 const executeErrorResponse = ajv.compile<{ success: false; [key: string]: unknown } | unknown[]>({
 	anyOf: [
-		{ type: 'object', properties: { success: { const: false } }, required: ['success'] },
+		{
+			type: 'object',
+			description: 'Integration scripts may include their own fields in an error response.',
+			properties: { success: { const: false } },
+			required: ['success'],
+			additionalProperties: true,
+		},
 		{ type: 'array', items: {} },
 	],
 });
