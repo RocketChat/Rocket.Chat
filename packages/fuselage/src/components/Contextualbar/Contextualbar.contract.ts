@@ -31,11 +31,6 @@ export type ContextualbarSectionContract = CommonAttributes & Labelled & { child
 
 export type ContextualbarFooterContract = CommonAttributes & Labelled & { children?: ReactNode };
 
-export type ContextualbarTitleContract = CommonAttributes &
-	Labelled & {
-		children?: ReactNode;
-		/** Sanitized markup for the title, in place of `children`. */
-		dangerouslySetInnerHTML?: { __html: string };
-	};
+export type ContextualbarTitleContract = CommonAttributes & Labelled & { children?: ReactNode };
 
 export type ContextualbarSkeletonContentContract = CommonAttributes;

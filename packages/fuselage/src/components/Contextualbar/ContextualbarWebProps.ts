@@ -30,6 +30,10 @@ export type WebContextualbarSectionProps = WebProps<ContextualbarSectionContract
 
 export type WebContextualbarFooterProps = WebProps<ContextualbarFooterContract, HTMLDivElement> & Titled;
 
-export type WebContextualbarTitleProps = WebProps<ContextualbarTitleContract, HTMLHeadingElement> & Titled;
+export type WebContextualbarTitleProps = WebProps<ContextualbarTitleContract, HTMLHeadingElement> &
+	Titled & {
+		/** Sanitized markup for the title, in place of `children`. */
+		dangerouslySetInnerHTML?: { __html: string };
+	};
 
 export type WebContextualbarSkeletonContentProps = WebProps<ContextualbarSkeletonContentContract, HTMLDivElement>;
