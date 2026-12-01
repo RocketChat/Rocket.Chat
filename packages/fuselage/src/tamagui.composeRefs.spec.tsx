@@ -102,4 +102,20 @@ describe('composeRefs', () => {
 		expect(a.current).toBeNull();
 		expect(calls).toEqual([first, second, null, null]);
 	});
+
+	it('runs the cleanup a callback ref returns instead of calling it with null', () => {
+		const calls: (HTMLElement | string | null)[] = [];
+		const ref = (node: HTMLElement | null) => {
+			calls.push(node);
+			return () => void calls.push('cleanup');
+		};
+		const composed: (node: HTMLElement) => unknown = composeRefs(ref);
+		const node = document.createElement('div');
+
+		const cleanup = composed(node);
+		expect(typeof cleanup).toBe('function');
+		(cleanup as () => void)();
+
+		expect(calls).toEqual([node, 'cleanup']);
+	});
 });
