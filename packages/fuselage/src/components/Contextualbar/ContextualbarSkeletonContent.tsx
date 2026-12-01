@@ -1,6 +1,7 @@
 import { styled, View } from '@tamagui/web';
 
 import type { WebContextualbarSkeletonContentProps } from './ContextualbarWebProps';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
 import { Skeleton } from '../Skeleton';
 
@@ -31,7 +32,7 @@ function ContextualbarSkeletonContent(props: ContextualbarSkeletonContentProps) 
 	return (
 		<SkeletonFrame
 			className={prependClassName(props.className, 'rcx-box rcx-box--full rcx-vertical-bar__skeleton')}
-			render={<div id={props.id} ref={props.ref} />}
+			render={<div {...ariaAndDataAttributes(props)} id={props.id} ref={props.ref} />}
 		>
 			<Skeleton width='32px' height='32px' variant='rect' />
 			<div className='rcx-box rcx-box--full'>
