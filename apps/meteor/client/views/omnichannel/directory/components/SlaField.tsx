@@ -1,11 +1,9 @@
-import { Box } from '@rocket.chat/fuselage';
-import { FormSkeleton } from '@rocket.chat/ui-client';
+import { Text } from '@rocket.chat/fuselage';
+import { FormSkeleton, InfoPanelField, InfoPanelLabel } from '@rocket.chat/ui-client';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import Field from '../../components/Field';
 import Info from '../../components/Info';
-import Label from '../../components/Label';
 import { useSlaInfo } from '../hooks/useSlaInfo';
 
 export type SlaFieldProps = {
@@ -22,15 +20,15 @@ const SlaField = ({ id }: SlaFieldProps) => {
 	}
 
 	if (isError || !data) {
-		return <Box marginBlock='x4'>{t('Custom_Field_Not_Found')}</Box>;
+		return <Text>{t('Custom_Field_Not_Found')}</Text>;
 	}
 
 	const { name } = data;
 	return (
-		<Field>
-			<Label id={slaFieldId}>{t('SLA_Policy')}</Label>
+		<InfoPanelField>
+			<InfoPanelLabel id={slaFieldId}>{t('SLA_Policy')}</InfoPanelLabel>
 			<Info aria-labelledby={slaFieldId}>{name}</Info>
-		</Field>
+		</InfoPanelField>
 	);
 };
 

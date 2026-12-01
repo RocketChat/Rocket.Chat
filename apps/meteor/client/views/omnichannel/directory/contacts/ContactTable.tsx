@@ -5,7 +5,6 @@ import {
 	StatesActions,
 	StatesIcon,
 	StatesTitle,
-	Box,
 	Button,
 	type TableColumnWidth,
 } from '@rocket.chat/fuselage';
@@ -151,17 +150,15 @@ function ContactTable() {
 				</>
 			)}
 			{isError && (
-				<Box marginBlockStart={20}>
-					<States>
-						<StatesIcon variation='danger' name='circle-exclamation' />
-						<StatesTitle>{t('Connection_error')}</StatesTitle>
-						<StatesActions>
-							<StatesAction icon='reload' onClick={() => refetch()}>
-								{t('Reload_page')}
-							</StatesAction>
-						</StatesActions>
-					</States>
-				</Box>
+				<States>
+					<StatesIcon variation='danger' name='circle-exclamation' />
+					<StatesTitle>{t('Connection_error')}</StatesTitle>
+					<StatesActions>
+						<StatesAction icon='reload' onClick={() => refetch()}>
+							{t('Reload_page')}
+						</StatesAction>
+					</StatesActions>
+				</States>
 			)}
 		</>
 	);
