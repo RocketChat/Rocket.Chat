@@ -3,6 +3,7 @@ import { isDirectMessageRoom } from '@rocket.chat/core-typings';
 import type { PeerInfo } from '@rocket.chat/ui-voip';
 import {
 	MediaCallRoomActivity,
+	useMediaCallOpenRoomTracker,
 	usePeekMediaSessionState,
 	usePeekMediaSessionPeerInfo,
 	usePeekMediaSessionHidden,
@@ -31,10 +32,12 @@ export type MediaCallRoomProps = {
 };
 
 const MediaCallRoom = ({ children }: MediaCallRoomProps) => {
+	const room = useRoom();
 	const state = usePeekMediaSessionState();
 	const hidden = usePeekMediaSessionHidden();
 	const peerInfo = usePeekMediaSessionPeerInfo();
-	const room = useRoom();
+
+	useMediaCallOpenRoomTracker(room._id);
 
 	if (hidden || state !== 'ongoing' || !isMediaCallRoom(room, peerInfo)) {
 		return children;
