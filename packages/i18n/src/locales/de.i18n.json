@@ -35,8 +35,6 @@
   "__field__is_invalid": "{{field}} ist ungültig",
   "__roomName__encryption_keys_need_to_be_updated": "Die Verschlüsselungsschlüssel von {{roomName}} müssen aktualisiert werden, um Ihnen Zugriff zu geben. Dafür muss ein anderes Raummitglied online sein.",
   "__roomName__is_encrypted": "{{roomName}} ist verschlüsselt",
-  "__roomName__was_added_to_favorites": "{{roomName}} wurde zu den Favoriten hinzugefügt",
-  "__roomName__was_removed_from_favorites": "{{roomName}} wurde aus den Favoriten entfernt",
   "__unreadTitle__from__roomTitle__": "{{unreadTitle}} aus {{roomTitle}}",
   "__username__is_no_longer__role__defined_by__user_by_": "{{username}} ist nicht länger {{role}}, geändert durch {{user_by}}",
   "__username__profile_picture": "Profilbild von {{username}}",

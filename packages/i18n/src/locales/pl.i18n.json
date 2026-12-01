@@ -17,8 +17,6 @@
   "__departments__departments_and__count__conversations__period__": "{{departments}} działów i {{count}} rozmów, {{period}}",
   "__roomName__encryption_keys_need_to_be_updated": "{{roomName}} klucze szyfrowania muszą zostać zaktualizowane, aby umożliwić dostęp. Aby tak się stało, inny członek pokoju musi być online.",
   "__roomName__is_encrypted": "{{roomName}} jest szyfrowany",
-  "__roomName__was_added_to_favorites": "{{roomName}} został dodany do ulubionych",
-  "__roomName__was_removed_from_favorites": "{{roomName}} został usunięty z ulubionych",
   "__username__is_no_longer__role__defined_by__user_by_": "Użytkownik {{username}} nie ma już roli {{role}}; zmienił to użytkownik {{user_by}}",
   "__username__was_set__role__by__user_by_": "Użytkownik {{username}} otrzymał rolę {{role}} od użytkownika {{user_by}}",
   "__usersCount__people_will_be_invited": "{{usersCount}} ludzi zostanie zostanie zaproszonych",

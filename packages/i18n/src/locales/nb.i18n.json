@@ -26,8 +26,6 @@
   "__departments__departments_and__count__conversations__period__": "{{departments}} avdelinger og {{count}} samtaler, {{period}}",
   "__roomName__encryption_keys_need_to_be_updated": "{{roomName}} krypteringsnøkler må oppdateres for å gi deg tilgang. Et annet rommedlem må være online for at dette skal skje.",
   "__roomName__is_encrypted": "{{roomName}} er kryptert",
-  "__roomName__was_added_to_favorites": "{{roomName}} ble lagt til i favoritter",
-  "__roomName__was_removed_from_favorites": "{{roomName}} ble fjernet fra favoritter",
   "__unreadTitle__from__roomTitle__": "{{unreadTitle}} fra {{roomTitle}}",
   "__username__is_no_longer__role__defined_by__user_by_": "{{username}} er ikke lenger {{role}} av {{user_by}}",
   "__username__profile_picture": "{{username}}'s profilbilde",
