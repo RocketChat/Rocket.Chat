@@ -1,0 +1,21 @@
+apps/meteor/server/lib/rateLimiting/RateLimiter.test.ts
+  s_bb699ee5e6108a::t_73cc7887b4238e 167-190
+apps/meteor/server/lib/rateLimiting/RateLimiter.ts
+  s_bb699ee5e6108a::t_a2ed808f25fb55 95-102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "902a7202d3dd7d2d332c50f43920f2566f9e3bd9",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
