@@ -3,7 +3,6 @@ import type {
 	ILivechatAgent,
 	ILivechatDepartment,
 	ILivechatDepartmentAgents,
-	ILivechatMonitor,
 	ILivechatTag,
 	ILivechatVisitor,
 	ILivechatVisitorDTO,
@@ -12,7 +11,6 @@ import type {
 	IOmnichannelRoomWithDepartment,
 	IRoom,
 	ISetting,
-	ILivechatAgentActivity,
 	ILivechatCustomField,
 	IOmnichannelSystemMessage,
 	Serialized,
@@ -24,8 +22,6 @@ import type {
 	LivechatDepartmentDTO,
 	ILivechatTriggerCondition,
 	ILivechatTriggerAction,
-	ReportResult,
-	ReportWithUnmatchingElements,
 	SMSProviderResponse,
 	ILivechatTriggerActionResponse,
 	ILivechatContact,
@@ -490,7 +486,7 @@ const LiveChatRoomSaveInfoSchema = {
 
 export const isLiveChatRoomSaveInfoProps = ajv.compile<LiveChatRoomSaveInfo>(LiveChatRoomSaveInfoSchema);
 
-type LivechatMonitorsListProps = PaginatedRequest<{ text: string }>;
+type LivechatMonitorsListProps = PaginatedRequest<{ text?: string }>;
 
 const LivechatMonitorsListSchema = {
 	type: 'object',
@@ -504,7 +500,6 @@ const LivechatMonitorsListSchema = {
 			nullable: true,
 		},
 	},
-	required: ['text'],
 	additionalProperties: false,
 };
 
@@ -4367,14 +4362,6 @@ export type OmnichannelEndpoints = {
 	'/v1/livechat/room.saveInfo': {
 		POST: (params: LiveChatRoomSaveInfo) => void;
 	};
-	'/v1/livechat/monitors': {
-		GET: (params: LivechatMonitorsListProps) => PaginatedResult<{
-			monitors: ILivechatMonitor[];
-		}>;
-	};
-	'/v1/livechat/monitors/:username': {
-		GET: () => ILivechatMonitor;
-	};
 	'/v1/livechat/department': {
 		GET: (params?: LivechatDepartmentProps) => PaginatedResult<{
 			departments: ILivechatDepartment[];
@@ -4828,32 +4815,6 @@ export type OmnichannelEndpoints = {
 	};
 } & {
 	// EE
-	'/v1/livechat/analytics/agents/average-service-time': {
-		GET: (params: LivechatAnalyticsAgentsAverageServiceTimeProps) => PaginatedResult<{
-			agents: {
-				_id: string;
-				username: string;
-				name: string;
-				active: boolean;
-				averageServiceTimeInSeconds: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/agents/total-service-time': {
-		GET: (params: LivechatAnalyticsAgentsTotalServiceTimeProps) => PaginatedResult<{
-			agents: {
-				_id: string;
-				username: string;
-				chats: number;
-				serviceTimeDuration: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/agents/available-for-service-history': {
-		GET: (params: LivechatAnalyticsAgentsAvailableForServiceHistoryProps) => PaginatedResult<{
-			agents: ILivechatAgentActivity[];
-		}>;
-	};
 	'/v1/omnichannel/:rid/request-transcript': {
 		POST: () => void;
 	};
@@ -4862,21 +4823,6 @@ export type OmnichannelEndpoints = {
 	};
 	'/v1/livechat/inquiry.setSLA': {
 		PUT: (params: { roomId: string; sla: string }) => void;
-	};
-	'/v1/livechat/analytics/dashboards/conversations-by-source': {
-		GET: (params: GETDashboardConversationsByType) => ReportResult;
-	};
-	'/v1/livechat/analytics/dashboards/conversations-by-status': {
-		GET: (params: GETDashboardConversationsByType) => ReportResult;
-	};
-	'/v1/livechat/analytics/dashboards/conversations-by-department': {
-		GET: (params: GETDashboardConversationsByType) => ReportWithUnmatchingElements;
-	};
-	'/v1/livechat/analytics/dashboards/conversations-by-tags': {
-		GET: (params: GETDashboardConversationsByType) => ReportWithUnmatchingElements;
-	};
-	'/v1/livechat/analytics/dashboards/conversations-by-agent': {
-		GET: (params: GETDashboardConversationsByType) => ReportWithUnmatchingElements;
 	};
 	'/v1/livechat/webhook.test': {
 		POST: () => void;
