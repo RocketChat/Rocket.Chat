@@ -45,7 +45,8 @@ it('tells the user a new code is sent at most once a minute when resending succe
 
 it('shows the server reason when resending is rate limited', async () => {
 	const dispatch = jest.fn();
-	const reason = 'Error, too many requests. Please slow down. You must wait 42 seconds before trying this endpoint again.';
+	const reason =
+		'Too many requests. Please slow down. You must wait 42 seconds before trying this endpoint again. [error-too-many-requests]';
 	const wrapper = mockAppRoot()
 		.withTranslations('en', 'core', {
 			'error-email-send-failed': 'Error trying to send email: {{message}}',
