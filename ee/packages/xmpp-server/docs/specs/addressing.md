@@ -101,7 +101,10 @@ localparts, and compare domains the way DNS does.
   remote XMPP user holds it, compared without case. A local user whose username looks like a
   JID, as when a SAML or LDAP sync copies an email address into it, stays that local user:
   they can join rooms that are not XMPP federated, and in XMPP rooms they appear under their
-  escaped JID (R1).
+  escaped JID (R1). While that user exists, the XMPP account at the same address cannot be
+  named by typing its JID, in any case: Rocket.Chat names the local user instead. When the two
+  differ only in case, that account keeps a record of its own (R9), so it can still message
+  local users and join hosted rooms; spelled alike, R11 leaves it without one.
 
 ## Design
 
@@ -120,7 +123,7 @@ survives. The upsert matches remote XMPP users only, so a username a local user 
 the unique index instead of that user (R11). `resolveXMPPUsernames` in `apps/meteor/server/services/federation/utils.ts`
 is the lookup behind R12 for rooms: it looks a JID-shaped username up by the spelling given
 and its normalized one (R4), without case, and names the local user holding it or else the
-normalized JID. `createRoom` resolves its members through it, and the `beforeCreateDirectRoom`
+normalized JID. `createRoom` resolves a hosted room's members through it, and the `beforeCreateDirectRoom`
 and `beforeAddUsersToRoom` hooks take the JIDs it leaves through `filterXMPPJids`. A direct
 message is federated by the `federation.beforeCreateDirectMessage` hook, which takes only a
 remote XMPP user or a username `createDirectMessage` found no holder for, compared without
