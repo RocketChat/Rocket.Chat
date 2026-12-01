@@ -107,7 +107,7 @@ const RepliesForm = (props: RepliesFormProps) => {
 				throw new FormFetchError('error-agent-not-found');
 			}
 
-			onSubmit({ departmentId, department: updatedDepartment, agentId, agent });
+			onSubmit({ departmentId, department: updatedDepartment ?? undefined, agentId, agent });
 		} catch (error) {
 			if (error instanceof FormFetchError) {
 				trigger();

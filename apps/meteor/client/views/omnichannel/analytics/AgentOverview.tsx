@@ -38,7 +38,9 @@ const AgentOverview = ({
 				return;
 			}
 			const value = await loadData(params);
-			setDisplayData(value);
+			if (value) {
+				setDisplayData(value);
+			}
 		}
 		fetchData();
 	}, [start, end, loadData, params]);

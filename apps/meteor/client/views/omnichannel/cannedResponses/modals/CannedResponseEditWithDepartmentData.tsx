@@ -38,7 +38,7 @@ const CannedResponseEditWithDepartmentData = ({
 		return <NotAvailableCallout />;
 	}
 
-	return <CannedResponseEdit cannedResponseData={cannedResponseData} departmentData={departmentData.department} onDelete={onDelete} />;
+	return <CannedResponseEdit cannedResponseData={cannedResponseData} departmentData={departmentData ?? undefined} onDelete={onDelete} />;
 };
 
 export default CannedResponseEditWithDepartmentData;
