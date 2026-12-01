@@ -314,7 +314,7 @@ $input-border-radius: theme('input-border-radius', lengths.border-radius(medium)
 	@include use-text-ellipsis;
 }
 
-// The look of the label the wrapper is, which the Label stylesheet gave it while the wrapper rendered a Label
+// The wrapper is the label of its input, and looks like one
 .rcx-input-box__wrapper {
 	display: flex;
 

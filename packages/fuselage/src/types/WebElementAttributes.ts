@@ -22,7 +22,7 @@ export type WebSpanProps<TContract> = WebPartProps<TContract, HTMLSpanElement>;
 /** A contract as a web renderer that is a `label`, or a `span` where a label cannot be, takes it: the control it names. */
 export type WebLabelProps<TContract> = WebPartProps<TContract> &
 	Pick<LabelHTMLAttributes<HTMLLabelElement>, 'htmlFor'> & {
-		/** Renders a `span` instead of the `label`, or the `legend` of a `fieldset`. A label inside another label is always a `span`. */
+		/** Renders a `span` instead of the `label`, or the `legend` of a `fieldset`. A label inside another label is a `span` unless `is` names another tag. */
 		is?: 'label' | 'span' | 'legend';
 	};
 
