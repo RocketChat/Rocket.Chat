@@ -193,7 +193,6 @@ export function useOpenRoom({ type, reference }: { type: RoomType; reference: st
 			return failureCount < 4;
 		},
 		retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 5000),
-		staleTime: 30_000,
 	});
 
 	const queryClient = useQueryClient();
