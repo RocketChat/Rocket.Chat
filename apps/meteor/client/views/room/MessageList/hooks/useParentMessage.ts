@@ -16,7 +16,7 @@ const findParentMessage = (() => {
 		resolve = r;
 	});
 
-	const getMessages = withDebouncing({ wait: 500 })(async () => {
+	const getMessages = withDebouncing({ wait: 150 })(async () => {
 		const messageIds = [...waiting];
 		waiting.length = 0;
 

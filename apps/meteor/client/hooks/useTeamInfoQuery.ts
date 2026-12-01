@@ -20,6 +20,7 @@ export const useTeamInfoQuery = <TData = Partial<Serialized<ITeam>>>(teamId: str
 			return result.teamInfo;
 		},
 		placeholderData: keepPreviousData,
+		staleTime: 30_000,
 		enabled: teamId !== '',
 		...options,
 	});

@@ -14,6 +14,7 @@ export const useUserInfoQuery = (params: UsersInfoParamsGet, options: UserInfoQu
 	return useQuery({
 		queryKey: ['users.info', params],
 		queryFn: () => getUserInfo({ ...params }),
+		staleTime: 30_000,
 		...options,
 	});
 };

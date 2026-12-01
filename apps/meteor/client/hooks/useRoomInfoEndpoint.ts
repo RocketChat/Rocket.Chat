@@ -43,6 +43,7 @@ export const useRoomInfoEndpoint = <
 		queryKey: roomsQueryKeys.info(rid),
 		queryFn: () => getRoomInfo({ roomId: rid }),
 		gcTime: minutesToMilliseconds(15),
+		staleTime: 30_000,
 		retry: (count, error) => count <= 2 && !isForbiddenError(error),
 		enabled: !!uid,
 		...options,
