@@ -13,8 +13,9 @@ const fakeMessage = {
 	_updatedAt: new Date(),
 };
 
+// Untyped on purpose: `typeof import()` of a core drags the web client's types in, which only apps/meteor's own tsconfig can check
 const runSlashSmoke = async (): Promise<void> => {
-	const { processSlashCommandCore } = require('../../meteor/client/lib/chats/core/processSlashCommand') as typeof import('../../meteor/client/lib/chats/core/processSlashCommand');
+	const { processSlashCommandCore } = require('../../meteor/client/lib/chats/core/processSlashCommand');
 
 	const deps = {
 		getCommand: () => undefined,
@@ -41,7 +42,7 @@ const runSlashSmoke = async (): Promise<void> => {
 };
 
 const runSendSmoke = async (): Promise<void> => {
-	const { sendMessageCore } = require('../../meteor/client/lib/chats/core/sendMessage') as typeof import('../../meteor/client/lib/chats/core/sendMessage');
+	const { sendMessageCore } = require('../../meteor/client/lib/chats/core/sendMessage');
 
 	const deps = {
 		getUserId: () => 'u1',
