@@ -117,7 +117,8 @@ test('only the generated sections of the frame modules are read', () => {
 });
 
 test('every frame value in the package names a condition the config has', async () => {
-	const { media: configured } = await import('../../src/tamagui.media.ts');
+	const { media: conditions } = await import('../../src/tamagui.media.ts');
+	const { media: breakpoints } = await import('../../src/tamagui.tokens.ts');
 
-	assert.deepEqual(unknownConditions(generatedSections(join(import.meta.dirname, '../../src')), configured), []);
+	assert.deepEqual(unknownConditions(generatedSections(join(import.meta.dirname, '../../src')), { ...breakpoints, ...conditions }), []);
 });
