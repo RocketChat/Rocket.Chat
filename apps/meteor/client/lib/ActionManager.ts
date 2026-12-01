@@ -97,7 +97,11 @@ export class ActionManager implements IActionManager {
 						triggerId,
 					})) as UiKit.ServerInteraction;
 
-					this.handleServerInteraction(interaction);
+					try {
+						this.handleServerInteraction(interaction);
+					} catch (error) {
+						console.error(error);
+					}
 				} finally {
 					switch (userInteraction.type) {
 						case 'viewSubmit':

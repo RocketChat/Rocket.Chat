@@ -148,6 +148,7 @@ describe('emitInteraction', () => {
 	};
 
 	beforeEach(() => {
+		jest.mocked(dispatchToastMessage).mockClear();
 		jest
 			.mocked(sdk.rest.post)
 			.mockReset()
@@ -170,6 +171,19 @@ describe('emitInteraction', () => {
 
 		expect(close).not.toHaveBeenCalled();
 		expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: 'Something_went_wrong' });
+	});
+
+	it('shows no error when the server answers an interaction it cannot handle', async () => {
+		const { actionManager } = openModal();
+		const triggerId = actionManager.generateTriggerId(appId);
+		const logged = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		jest.mocked(sdk.rest.post).mockResolvedValue({ type: 'something.unknown', triggerId, appId } as never);
+
+		await actionManager.emitInteraction(appId, { type: 'viewSubmit', viewId: view.id, payload: { view, state: {} } } as never);
+
+		expect(dispatchToastMessage).not.toHaveBeenCalled();
+		expect(logged).toHaveBeenCalled();
+		logged.mockRestore();
 	});
 
 	it.each(['../../v1/users.removeOtherTokens', '..', 'a/b', '%2e%2e', ''])('sends nothing for the app ID %p', async (invalidAppId) => {
