@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -7,13 +7,12 @@ import _ from 'underscore';
 const sandbox = sinon.createSandbox();
 
 type Matcher = Record<string, unknown>;
-type Input = { type: string; name: string; userId: string | null; connectionId: string; clientAddress: string; broadcastAuth?: boolean };
+type Input = { type: string; name: string; userId: string | null; connectionId: string; clientAddress: string };
 
 const settingValues = new Map<string, unknown>();
 const watchers: [RegExp, () => void][] = [];
 const addRule = sandbox.stub();
 const removeRule = sandbox.stub();
-const sessions = new Map<string, { connectionHandle: { broadcastAuth?: boolean } }>();
 
 const DDPRateLimiter = {
 	printRules: () => ({ existing: { _matchers: { type: 'method', name: 'login' } } }),
@@ -50,7 +49,7 @@ describe('DDP rate limiter rules', () => {
 		mock.module('underscore', { exports: { default: { each: _.each, debounce: (fn: unknown) => fn } } });
 		mock.module(require.resolve('meteor/ddp-rate-limiter'), { exports: { DDPRateLimiter } });
 		mock.module(require.resolve('meteor/meteor'), {
-			exports: { Meteor: { bindEnvironment: (fn: unknown) => fn, server: { sessions } } },
+			exports: { Meteor: { bindEnvironment: (fn: unknown) => fn } },
 		});
 		mock.module(require.resolve('meteor/rate-limit'), { exports: { RateLimiter: class {} } });
 		mock.module('../lib/metrics', { exports: { metrics: {} } });
@@ -75,10 +74,6 @@ describe('DDP rate limiter rules', () => {
 		return addRule.args;
 	};
 
-	beforeEach(() => {
-		sessions.clear();
-	});
-
 	it('should limit each address to the configured calls per interval, except the server itself', () => {
 		const [[matcher, calls, interval]] = configure('IP', { enabled: true, allowed: 100, interval: 60000 });
 		expect([calls, interval]).to.deep.equal([100, 60000]);
@@ -86,12 +81,10 @@ describe('DDP rate limiter rules', () => {
 		expect(matches(matcher, call({ clientAddress: '127.0.0.1' }))).to.be.false;
 	});
 
-	it('should never limit the internal connections that relay broadcasts between instances', () => {
+	it('should limit every connection', () => {
 		const [[matcher]] = configure('Connection', { enabled: true, allowed: 600, interval: 60000 });
-		sessions.set('conn-internal', { connectionHandle: { broadcastAuth: true } });
-
-		expect(matches(matcher, call({ connectionId: 'conn-internal' }))).to.be.false;
 		expect(matches(matcher, call())).to.be.true;
+		expect(matches(matcher, call({ userId: null }))).to.be.true;
 	});
 
 	it('should limit only logged-in users by user', () => {
