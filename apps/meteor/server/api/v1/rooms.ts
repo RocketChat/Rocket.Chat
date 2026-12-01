@@ -1373,10 +1373,11 @@ const mediaErrors = {
 	403: validateForbiddenErrorResponse,
 	429: validateInternalErrorResponse,
 };
-const mediaUploadBody = ajv.compile<{ file: File }>({
+const mediaUploadSchema = {
 	type: 'object',
 	properties: { file: { type: 'string', contentMediaType: 'application/octet-stream' }, content: { type: 'string' } },
-});
+};
+const mediaUploadBody = ajv.compile<{ file: File }>(mediaUploadSchema);
 const mediaUploadResponse = ajv.compile<{ file: { _id: string; url: string } }>({
 	type: 'object',
 	properties: {
@@ -1414,6 +1415,7 @@ export const roomEndpoints = API.v1
 			authRequired: true,
 			description: 'Attach a file to a room using a required multipart file field and optional content metadata.',
 			bodyContentType: 'multipart/form-data',
+			bodySchema: { ...mediaUploadSchema, required: ['file'] },
 			body: mediaUploadBody,
 			response: { 200: mediaUploadResponse, ...mediaErrors },
 		},

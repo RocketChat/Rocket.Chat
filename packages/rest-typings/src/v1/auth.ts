@@ -9,6 +9,7 @@ type UsernameLogin = { username: string };
 type UserLogin = { user: UsernameLogin | EmailLogin | string };
 
 export type LoginProps = (EmailLogin | UsernameLogin | UserLogin) & { code?: string; password?: Password };
+export type LoginRequest = LoginProps | Record<string, unknown>;
 
 export type AuthLoginResponse = {
 	success: true;
@@ -18,7 +19,7 @@ export type AuthLoginResponse = {
 
 export type AuthEndpoints = {
 	'/v1/login': {
-		POST: (params: Record<string, unknown>) => AuthLoginResponse;
+		POST: (params: LoginRequest) => AuthLoginResponse;
 	};
 
 	'/v1/logout': {

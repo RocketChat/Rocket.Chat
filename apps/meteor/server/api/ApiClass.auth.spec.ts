@@ -1,3 +1,4 @@
+import { hashLoginToken } from '@rocket.chat/account-utils';
 import { createNodeServer, createRootApp, mountRouter } from '@rocket.chat/http-router';
 import { mockModel } from '@rocket.chat/models/testing';
 import request from 'supertest';
@@ -63,9 +64,13 @@ it('keeps challenge details in the unauthorized login response', async () => {
 });
 
 it.each(['post', 'get'] as const)('invalidates the session and keeps the empty %s logout response', async (method) => {
-	const response = await request(app)[method]('/auth-test/logout').set('x-auth-token', 'session-token').expect(200);
+	logoutSession.mockClear();
+	const token = `${method}-session-token`;
+	const response = await request(app)[method]('/auth-test/logout').set('x-auth-token', token).expect(200);
 	expect(response.text).toBe('');
-	expect(logoutSession).toHaveBeenCalledWith({ userId: user._id, loginToken: expect.any(String) });
+	expect(api.router.typedRoutes['/auth-test/logout'][method].responses[200]).not.toHaveProperty('content');
+	expect(logoutSession).toHaveBeenCalledTimes(1);
+	expect(logoutSession).toHaveBeenCalledWith({ userId: user._id, loginToken: hashLoginToken(token) });
 });
 
 it('requires a verification code before looking up a two-factor challenge', async () => {
