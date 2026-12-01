@@ -78,4 +78,8 @@ export interface IMediaCallsModel extends IBaseModel<IMediaCall> {
 		callIds: string[],
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
+	findAllByCallIds<T extends Document = IMediaCall, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		callIds: string[],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
 }

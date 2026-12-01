@@ -128,6 +128,11 @@ export class ServerConfigurationEndpoint extends PexipEndpoint {
 						logger.debug({ msg: 'User already had a media call linked to the conference' });
 						return true;
 					}
+
+					if (await this.isSipPeerOfCallIds(participantSipExtension, linkedMediaCallIds)) {
+						logger.debug({ msg: 'SIP Participant is the external peer of a media call linked to the conference' });
+						return true;
+					}
 				}
 
 				logger.debug({ msg: 'Could not identify the media call that the SIP Participant is connecting from', calls: mediaCallIds });
@@ -146,5 +151,27 @@ export class ServerConfigurationEndpoint extends PexipEndpoint {
 		}
 
 		return true;
+	}
+
+	/** Whether the participant is the non-Rocket.Chat party of a voice call that was escalated into the conference. */
+	private async isSipPeerOfCallIds(participantSipExtension: string, callIds: string[]): Promise<boolean> {
+		const participantNumber = this.normalizePhoneIdentity(participantSipExtension);
+		if (!participantNumber) {
+			return false;
+		}
+
+		const calls = await MediaCalls.findAllByCallIds(callIds, { projection: { caller: 1, callee: 1 } }).toArray();
+
+		return calls.some(({ caller, callee }) =>
+			[caller, callee].some(
+				(contact) =>
+					contact.type === 'sip' &&
+					[contact.sipExtension, contact.id].some((identity) => this.normalizePhoneIdentity(identity) === participantNumber),
+			),
+		);
+	}
+
+	private normalizePhoneIdentity(value: string | undefined): string {
+		return value?.replace(/\D/g, '') ?? '';
 	}
 }
