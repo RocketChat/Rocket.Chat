@@ -10086,14 +10086,6 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@rocket.chat/ejson-napi@workspace:packages/ejson-napi":
-  version: 0.0.0-use.local
-  resolution: "@rocket.chat/ejson-napi@workspace:packages/ejson-napi"
-  dependencies:
-    "@napi-rs/cli": "npm:^2.18.0"
-  languageName: unknown
-  linkType: soft
-
 "@rocket.chat/emitter@npm:^0.33.0":
   version: 0.33.1
   resolution: "@rocket.chat/emitter@npm:0.33.1"
