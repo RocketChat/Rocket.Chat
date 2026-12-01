@@ -8,6 +8,7 @@ import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHand
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebFigureProps } from '../../types/WebTriggerProps';
+import { PressTarget } from '../PressTarget';
 
 export type { AvatarSize } from './AvatarContainer.contract';
 
@@ -108,25 +109,27 @@ const AvatarContainer = (props: AvatarContainerProps) => {
 	const stacked = useContext(AvatarStackContext);
 
 	return (
-		<AvatarContainerFrame
-			sizing={size}
-			stacked={stacked}
-			interactive={Boolean(props.onPress || props.onClick)}
-			className={prependClassName(className, `rcx-box rcx-box--full rcx-avatar rcx-avatar--${size}`)}
-			render={
-				<figure
-					{...ariaAndDataAttributes(props)}
-					{...pickWebPressHandlers(props)}
-					{...pickWebInteractionHandlers(props)}
-					ref={props.ref}
-					id={props.id}
-					role={props.role}
-					title={props.title}
-				/>
-			}
-		>
-			{children}
-		</AvatarContainerFrame>
+		<PressTarget press={props}>
+			<AvatarContainerFrame
+				sizing={size}
+				stacked={stacked}
+				interactive={Boolean(props.onPress || props.onClick)}
+				className={prependClassName(className, `rcx-box rcx-box--full rcx-avatar rcx-avatar--${size}`)}
+				render={
+					<figure
+						{...ariaAndDataAttributes(props)}
+						{...pickWebPressHandlers(props)}
+						{...pickWebInteractionHandlers(props)}
+						ref={props.ref}
+						id={props.id}
+						role={props.role}
+						title={props.title}
+					/>
+				}
+			>
+				{children}
+			</AvatarContainerFrame>
+		</PressTarget>
 	);
 };
 

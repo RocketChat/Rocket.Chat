@@ -4,6 +4,7 @@ import { Image } from 'react-native';
 
 import type { AvatarContract } from './Avatar.contract';
 import { AvatarStackContext } from './AvatarStackContext';
+import { PressTarget } from '../PressTarget';
 
 export type AvatarImageProps = AvatarContract;
 
@@ -94,19 +95,21 @@ const AvatarImage = (props: AvatarImageProps) => {
 	const stacked = useContext(AvatarStackContext);
 
 	return (
-		<AvatarImageFrame
-			shape={rounded ? 'rounded' : shapeOf(size)}
-			objectFit={objectFit}
-			ring={stacked}
-			interactive={Boolean(props.onPress)}
-			source={{ uri: url }}
-			alt={alt || ''}
-			aria-label={props['aria-label']}
-			aria-hidden={props['aria-hidden']}
-			role={props.role}
-			testID={props.testID}
-			ref={props.ref}
-		/>
+		<PressTarget press={props}>
+			<AvatarImageFrame
+				shape={rounded ? 'rounded' : shapeOf(size)}
+				objectFit={objectFit}
+				ring={stacked}
+				interactive={Boolean(props.onPress)}
+				source={{ uri: url }}
+				alt={alt || ''}
+				aria-label={props['aria-label']}
+				aria-hidden={props['aria-hidden']}
+				role={props.role}
+				testID={props.testID}
+				ref={props.ref}
+			/>
+		</PressTarget>
 	);
 };
 

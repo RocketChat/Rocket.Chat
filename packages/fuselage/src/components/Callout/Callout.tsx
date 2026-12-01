@@ -7,6 +7,7 @@ import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebSectionElement, WebSectionProps } from '../../types/WebElementProps';
 import { Icon } from '../Icon';
+import { PressTarget } from '../PressTarget';
 
 export type CalloutProps = WebSectionProps<CalloutContract>;
 
@@ -188,38 +189,40 @@ const Callout = (props: CalloutProps) => {
 	const isLarge = Boolean(borderBoxSize.inlineSize && borderBoxSize.inlineSize >= WRAPPER_LIMIT_SIZE);
 
 	return (
-		<CalloutFrame
-			tone={type ?? 'default'}
-			className={prependClassName(className, `rcx-box rcx-box--full rcx-callout${type ? ` rcx-callout--${type}` : ''}`)}
-			render={
-				<section {...ariaAndDataAttributes(props)} {...pickWebPressHandlers(props)} ref={mergedRef} id={props.id} role={props.role} />
-			}
-		>
-			<Icon
-				className='rcx-callout__icon'
-				name={icon || (type && defaultIcons[type]) || 'info-circled'}
-				size='x20'
-				color={type && `status-font-on-${type}`}
-			/>
-			<CalloutBody
-				layout={isLarge ? 'inline' : 'stacked'}
-				className={`rcx-box rcx-box--full rcx-callout__wrapper${isLarge ? ' rcx-callout__wrapper--large' : ''}`}
+		<PressTarget press={props}>
+			<CalloutFrame
+				tone={type ?? 'default'}
+				className={prependClassName(className, `rcx-box rcx-box--full rcx-callout${type ? ` rcx-callout--${type}` : ''}`)}
+				render={
+					<section {...ariaAndDataAttributes(props)} {...pickWebPressHandlers(props)} ref={mergedRef} id={props.id} role={props.role} />
+				}
 			>
-				<CalloutText className='rcx-box rcx-box--full rcx-callout__wrapper-content'>
-					{title && <CalloutTitle className='rcx-box rcx-box--full rcx-callout__title'>{title}</CalloutTitle>}
-					{children && (
-						<CalloutContent belowTitle={Boolean(title)} className='rcx-box rcx-box--full rcx-callout__content'>
-							{children}
-						</CalloutContent>
+				<Icon
+					className='rcx-callout__icon'
+					name={icon || (type && defaultIcons[type]) || 'info-circled'}
+					size='x20'
+					color={type && `status-font-on-${type}`}
+				/>
+				<CalloutBody
+					layout={isLarge ? 'inline' : 'stacked'}
+					className={`rcx-box rcx-box--full rcx-callout__wrapper${isLarge ? ' rcx-callout__wrapper--large' : ''}`}
+				>
+					<CalloutText className='rcx-box rcx-box--full rcx-callout__wrapper-content'>
+						{title && <CalloutTitle className='rcx-box rcx-box--full rcx-callout__title'>{title}</CalloutTitle>}
+						{children && (
+							<CalloutContent belowTitle={Boolean(title)} className='rcx-box rcx-box--full rcx-callout__content'>
+								{children}
+							</CalloutContent>
+						)}
+					</CalloutText>
+					{actions && (
+						<CalloutActions belowText={!isLarge} className='rcx-box rcx-box--full rcx-callout__actions'>
+							{actions}
+						</CalloutActions>
 					)}
-				</CalloutText>
-				{actions && (
-					<CalloutActions belowText={!isLarge} className='rcx-box rcx-box--full rcx-callout__actions'>
-						{actions}
-					</CalloutActions>
-				)}
-			</CalloutBody>
-		</CalloutFrame>
+				</CalloutBody>
+			</CalloutFrame>
+		</PressTarget>
 	);
 };
 
