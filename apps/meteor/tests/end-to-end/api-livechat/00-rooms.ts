@@ -2323,6 +2323,23 @@ describe('LIVECHAT - rooms', () => {
 					.expect(200);
 			});
 
+			it('should answer with the file message, carrying the description sent along', async () => {
+				const { body } = await request
+					.post(api(`livechat/upload/${room._id}`))
+					.set('x-visitor-token', visitor.token)
+					.field('description', 'An image')
+					.attach('file', fs.createReadStream(path.join(__dirname, '../../data/livechat/sample.png')))
+					.expect('Content-Type', 'application/json')
+					.expect(200);
+
+				expect(body).to.have.property('success', true);
+				expect(body).to.have.property('rid', room._id);
+				expect(body).to.have.property('newRoom', false);
+				expect(body).to.have.property('showConnecting').that.is.a('boolean');
+				expect(body.file).to.include({ name: 'sample.png', type: 'image/png' });
+				expect(body.attachments[0]).to.have.property('description', 'An image');
+			});
+
 			it('should allow visitor to download file', async () => {
 				const { body } = await request
 					.post(api(`livechat/upload/${room._id}`))

@@ -5,9 +5,11 @@ import type { ILivechatVisitor, IOmnichannelRoom, ISetting, IUser } from '@rocke
 import { expect } from 'chai';
 
 import { getCredentials, api, request, credentials } from '../../data/api-data';
+import { deleteDepartment } from '../../data/livechat/department';
 import {
 	closeOmnichannelRoom,
 	createAgent,
+	createDepartment,
 	createLivechatRoom,
 	createVisitor,
 	deleteVisitor,
@@ -20,6 +22,7 @@ import { updatePermission, updateSetting } from '../../data/permissions.helper';
 import { password } from '../../data/user';
 import type { TestUser } from '../../data/users.helper';
 import { createUser, deleteUser, login } from '../../data/users.helper';
+import { IS_EE } from '../../e2e/config/constants';
 
 describe('LIVECHAT - Integrations', () => {
 	before((_t, done) => getCredentials(done));
@@ -134,6 +137,28 @@ describe('LIVECHAT - Integrations', () => {
 				expect(lastChat).to.exist;
 
 				smsRoom = lastChat as string;
+			});
+
+			(IS_EE ? it : it.skip)('should route the chat to the department passed in the query, ignoring other query params', async () => {
+				await updateSetting('Livechat_accept_chats_with_no_agents', true);
+				const department = await createDepartment();
+				const visitor = await createVisitor(undefined, 'sms-department-visitor', undefined, '+12345678911');
+
+				await request
+					.post(api('livechat/sms-incoming/twilio'))
+					.query({ department: department._id, source: 'campaign' })
+					.send('From=%2B12345678911&To=%2B123456789&Body=Hello')
+					.expect('Content-Type', 'text/xml')
+					.expect(200);
+
+				const roomId = (await getLivechatVisitorByToken(visitor.token)).lastChat?._id as string;
+				const room = await getLivechatRoomInfo(roomId);
+				expect(room).to.have.property('departmentId', department._id);
+
+				await closeOmnichannelRoom(roomId);
+				await deleteVisitor(visitor.token);
+				await deleteDepartment(department._id);
+				await updateSetting('Livechat_accept_chats_with_no_agents', false);
 			});
 		});
 	});
