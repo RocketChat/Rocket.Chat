@@ -31,6 +31,7 @@ tests:
     tests/integration/muc.spec.ts,
     tests/integration/service-invites.spec.ts,
     tests/integration/service-observer.spec.ts,
+    tests/integration/service-unaddressable.spec.ts,
     packages/tools/src/isBareJid.spec.ts,
     apps/meteor/server/services/federation/utils.test.ts,
     tests/end-to-end/direct-messages.spec.ts,
@@ -105,6 +106,11 @@ localparts, and compare domains the way DNS does.
   named by typing its JID, in any case: Rocket.Chat names the local user instead. When the two
   differ only in case, that account keeps a record of its own (R9), so it can still message
   local users and join hosted rooms; spelled alike, R11 leaves it without one.
+- **R13** A local user whose escaped username exceeds the limit of R2 has no JID, and the
+  server does not act for them on the XMPP network: their messages and presence stay in
+  Rocket.Chat, they are not an occupant of any hosted room, they join no remote room, and
+  their invitations are not sent. Every other member and room is served as if that user did
+  not exist, and each skip is logged with the user's id.
 
 ## Design
 
@@ -114,7 +120,9 @@ and the dialback flow call it on every domain they compare. `src/service/helpers
 `toBareJid` and `domainOfJid` for the service, `localJidOf` and `localUsernameOf` to escape a
 local username into its JID and back (R1), and `normalizeUserBareJid` normalizes the
 real JIDs remote rooms disclose before they become usernames. `XMPPServerService` resolves
-an inbound addressee with `findLocalUser`, which skips every `federated` record (R1).
+an inbound addressee with `findLocalUser`, which skips every `federated` record (R1), and
+takes a local user's JID from `addressOf`, which gives none for a username past R2, so every
+entry point skips that user (R13).
 `createOrUpdateXMPPUser` in `src/service/helpers/xmppUser.ts` is the single upsert behind R9 and R10: it reduces the JID
 to its bare form with `normalizeUserBareJid`, which refuses anything but one localpart and a
 valid domain, and hands it to
@@ -138,6 +146,8 @@ the shape of their username.
 - Resource handling for local users: local users have no resource on the wire except in
   remote rooms (R7).
 - Serving several XMPP domains.
+- Refusing usernames past R2 when a user is created or renamed: Rocket.Chat sets no maximum
+  username length.
 
 ## Known defects
 
