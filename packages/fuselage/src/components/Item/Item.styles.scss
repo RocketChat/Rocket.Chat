@@ -13,6 +13,10 @@ $item-color-stroke-focus: colors.stroke(highlight);
 $item-reveal-duration: 0.18s;
 
 @function layer($name) {
+	@if not map.has-key(layers.$z-index, $name) {
+		@error 'The zIndex tokens have no `#{$name}`: rebuild @rocket.chat/fuselage-tokens';
+	}
+
 	@return map.get(layers.$z-index, $name);
 }
 
