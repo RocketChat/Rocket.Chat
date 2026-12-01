@@ -7,10 +7,10 @@ export type CannedResponsesFilterBarProps = {
 };
 
 /**
- * The labelled search and filters above the canned responses table, sharing one row in equal widths.
+ * The labelled search and filters above the canned responses table, sharing one row with their inputs aligned and wrapping onto more rows when they don't fit.
  */
 const CannedResponsesFilterBar = ({ children }: CannedResponsesFilterBarProps) => (
-	<Box marginBlock='x16' display='flex' flexDirection='row' columnGap='x8' paddingInlineEnd='x8'>
+	<Box marginBlock='x16' display='flex' flexDirection='row' flexWrap='wrap' gap='x8' paddingInlineEnd='x8'>
 		{Children.map(children, (child) => (child === null ? null : <Box flexGrow={1}>{child}</Box>))}
 	</Box>
 );
