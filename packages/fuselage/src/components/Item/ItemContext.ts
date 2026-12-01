@@ -10,8 +10,11 @@ export type ItemContextValue = {
 	dragging: boolean;
 	/** Whether the gap between the row's slots is the wide one, which hidden actions pull in. */
 	wide: boolean;
-	/** What an `ItemContent` the row could not see tells it: whether it holds more than one line. Absent when the row knows. */
-	reportLines?: (lines: boolean) => () => void;
+	/**
+	 * What an `ItemContent` the row could not see tells it: whether it holds more than one line, until the returned function
+	 * withdraws it. The row is wide while any of them holds more. Absent when the row knows.
+	 */
+	reportLines?: (lines: boolean) => (() => void) | undefined;
 };
 
 export const ItemContext = createContext<ItemContextValue>({

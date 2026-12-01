@@ -89,3 +89,52 @@ describe('the lines of a row', () => {
 		).toBe(1);
 	});
 });
+
+describe('the gap of a row', () => {
+	// The row's classes besides the flag a told row carries, which a reporting row does not
+	const rowClasses = (row: ReactNode) =>
+		new Set(
+			render(row)
+				.container.querySelector('.rcx-item')
+				?.className.split(' ')
+				.filter((name) => name !== 'rcx-item--multiline'),
+		);
+
+	const told = () =>
+		rowClasses(
+			<Item multiline>
+				<Wrapped>{lines}</Wrapped>
+			</Item>,
+		);
+
+	it('is the wide one once content the row cannot see reports two lines', () => {
+		expect(
+			rowClasses(
+				<Item>
+					<Wrapped>{lines}</Wrapped>
+				</Item>,
+			),
+		).toEqual(told());
+	});
+
+	it('stays wide while any content holds two lines, whatever mounts after it', () => {
+		const single = rowClasses(
+			<Item>
+				<Wrapped>
+					<ItemTitle>Title</ItemTitle>
+				</Wrapped>
+			</Item>,
+		);
+		const mixed = rowClasses(
+			<Item>
+				<Wrapped>{lines}</Wrapped>
+				<Wrapped>
+					<ItemTitle>Title</ItemTitle>
+				</Wrapped>
+			</Item>,
+		);
+
+		expect(single).not.toEqual(told());
+		expect(mixed).toEqual(told());
+	});
+});

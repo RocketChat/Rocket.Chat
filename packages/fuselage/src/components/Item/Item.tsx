@@ -476,18 +476,21 @@ const Item = (props: ItemProps) => {
 
 	// A menu item is named by its titles and described by its labelled icons, as an `ItemLink` is.
 	const isMenuItem = !!props.role?.startsWith('menuitem');
-	const [reportedLines, setReportedLines] = useState(false);
+	const [wideReports, setWideReports] = useState(0);
 	const pressable = !!props.onPress || !!props.onClick;
 	const interactive = !!props.interactive || pressable || is === 'a' || props.role === 'option' || isMenuItem;
 
 	// A row told nothing counts the lines of the content among its slots. Content it holds through another component
 	// reports itself after the first render, which the row then repeats
 	const heldLines = multiline ?? holdsLines(children);
-	const wide = heldLines || reportedLines;
+	const wide = heldLines || wideReports > 0;
 
 	const reportLines = useCallback((lines: boolean) => {
-		setReportedLines(lines);
-		return () => setReportedLines(false);
+		if (!lines) {
+			return undefined;
+		}
+		setWideReports((count) => count + 1);
+		return () => setWideReports((count) => count - 1);
 	}, []);
 
 	// Only a menu item reads its titles' ids, so any other row skips the render a title's registration causes on mount
