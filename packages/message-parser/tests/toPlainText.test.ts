@@ -1,93 +1,90 @@
 import { parse, toPlainText } from '../src/index.js';
 
-const roundtrip = (input: string, expected: string) => expect(toPlainText(parse(input))).toBe(expected);
-
 describe('toPlainText', () => {
 	it('plain text unchanged', () => {
-		roundtrip('Hello world', 'Hello world');
+		expect(toPlainText(parse('Hello world'))).toBe('Hello world');
 	});
 
 	it('strips bold', () => {
-		roundtrip('*Hello* world', 'Hello world');
+		expect(toPlainText(parse('*Hello* world'))).toBe('Hello world');
 	});
 
 	it('strips italic', () => {
-		roundtrip('_Hello_ world', 'Hello world');
+		expect(toPlainText(parse('_Hello_ world'))).toBe('Hello world');
 	});
 
 	it('strips strikethrough', () => {
-		roundtrip('~Hello~ world', 'Hello world');
+		expect(toPlainText(parse('~Hello~ world'))).toBe('Hello world');
 	});
 
 	it('strips nested formatting', () => {
-		roundtrip('*_Hello_* world', 'Hello world');
+		expect(toPlainText(parse('*_Hello_* world'))).toBe('Hello world');
 	});
 
 	it('unwraps inline code', () => {
-		roundtrip('say `hello`', 'say hello');
+		expect(toPlainText(parse('say `hello`'))).toBe('say hello');
 	});
 
 	it('unwraps code block', () => {
-		roundtrip('```\nline one\nline two\n```', 'line one\nline two');
+		expect(toPlainText(parse('```\nline one\nline two\n```'))).toBe('line one\nline two');
 	});
 
 	it('extracts link label', () => {
-		roundtrip('[click here](https://example.com)', 'click here');
+		expect(toPlainText(parse('[click here](https://example.com)'))).toBe('click here');
 	});
 
 	it('uses URL when link has no label', () => {
-		roundtrip('https://example.com', 'https://example.com');
+		expect(toPlainText(parse('https://example.com'))).toBe('https://example.com');
 	});
 
 	it('strips heading markers', () => {
-		roundtrip('# Title', 'Title');
+		expect(toPlainText(parse('# Title'))).toBe('Title');
 	});
 
 	it('unwraps blockquote', () => {
-		roundtrip('> quoted text', 'quoted text');
+		expect(toPlainText(parse('> quoted text'))).toBe('quoted text');
 	});
 
 	it('preserves emoji unicode', () => {
-		roundtrip('hello 😀', 'hello 😀');
+		expect(toPlainText(parse('hello 😀'))).toBe('hello 😀');
 	});
 
 	it('preserves emoji shortcode', () => {
-		roundtrip('hello :smile:', 'hello :smile:');
+		expect(toPlainText(parse('hello :smile:'))).toBe('hello :smile:');
 	});
 
 	it('handles big emoji', () => {
-		roundtrip('😀😀😀', '😀😀😀');
+		expect(toPlainText(parse('😀😀😀'))).toBe('😀😀😀');
 	});
 
 	it('preserves @mention', () => {
-		roundtrip('cc @admin', 'cc admin');
+		expect(toPlainText(parse('cc @admin'))).toBe('cc admin');
 	});
 
 	it('preserves #channel', () => {
-		roundtrip('see #general', 'see general');
+		expect(toPlainText(parse('see #general'))).toBe('see general');
 	});
 
 	it('handles unordered list', () => {
-		roundtrip('- item one\n- item two', 'item one\nitem two');
+		expect(toPlainText(parse('- item one\n- item two'))).toBe('item one\nitem two');
 	});
 
 	it('handles ordered list', () => {
-		roundtrip('1. first\n2. second', 'first\nsecond');
+		expect(toPlainText(parse('1. first\n2. second'))).toBe('first\nsecond');
 	});
 
 	it('handles table', () => {
-		const input = '| A | B |\n| --- | --- |\n| 1 | 2 |';
-		expect(toPlainText(parse(input))).toContain('A');
-		expect(toPlainText(parse(input))).toContain('1');
+		const result = toPlainText(parse('| A | B |\n| --- | --- |\n| 1 | 2 |'));
+		expect(result).toContain('A');
+		expect(result).toContain('1');
 	});
 
 	it('handles line breaks', () => {
-		roundtrip('line one\nline two', 'line one\nline two');
+		expect(toPlainText(parse('line one\nline two'))).toBe('line one\nline two');
 	});
 
 	it('handles multiline message with mixed formatting', () => {
-		const input = '*Hello* _world_\n> quote\n- item';
-		const result = toPlainText(parse(input));
+		const result = toPlainText(parse('*Hello* _world_\n> quote\n- item'));
 		expect(result).toContain('Hello');
 		expect(result).toContain('world');
 		expect(result).toContain('quote');
@@ -95,6 +92,6 @@ describe('toPlainText', () => {
 	});
 
 	it('returns empty string for whitespace-only input', () => {
-		roundtrip(' ', '');
+		expect(toPlainText(parse(' '))).toBe('');
 	});
 });

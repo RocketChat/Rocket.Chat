@@ -2,8 +2,15 @@ import type { Root, Inlines, Blocks, Paragraph, BigEmoji, Emoji, ListItem, Task,
 
 type Node = Inlines | Blocks | Paragraph | BigEmoji;
 
-const emojiText = (node: Emoji): string =>
-	'unicode' in node && node.unicode ? node.unicode : 'shortCode' in node ? `:${node.shortCode}:` : '';
+const emojiText = (node: Emoji): string => {
+	if ('unicode' in node && node.unicode) {
+		return node.unicode;
+	}
+	if ('shortCode' in node) {
+		return `:${node.shortCode}:`;
+	}
+	return '';
+};
 
 const inlines = (nodes: readonly Node[], sep = ''): string => nodes.map(nodeToText).filter(Boolean).join(sep);
 

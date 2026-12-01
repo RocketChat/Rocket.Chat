@@ -14,10 +14,8 @@ const inlineCodeRegex = /`([^`\r\n]+)`/gm;
 const linkRegex = /\[([^\]]+)\]\((?:https?):\/\/[^\s]+\)/gm;
 const pipedLinkRegex = /<(?:https?):\/\/[^|]+\|(.+?)>/gm;
 
-const headingRegex = new RegExp(
-	String.raw`(^#{1,4}) (([\S\w\d-_/*.,\\][   ᠎ -     　﻿]?)+)`,
-	'gm',
-);
+// prettier-ignore
+const headingRegex = new RegExp(String.raw`(^#{1,4}) (([\S\w\d-_/*.,\\][ \u00a0\u1680\u180e\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]?)+)`, 'gm');
 
 function regexFilter(message: string): string {
 	message = message.replace(/```/g, '');
@@ -102,7 +100,7 @@ async function run() {
 
 	for (const fixture of fixtures) {
 		const bench = new Bench({ time: 1000, warmupTime: 200 });
-		const ast = preParseCache.get(fixture.name)!;
+		const ast = preParseCache.get(fixture.name) ?? parse(fixture.input, fixture.options);
 
 		bench.add('regex filterMarkdown', () => regexFilter(fixture.input));
 		bench.add('toPlainText (AST only)', () => toPlainText(ast));
@@ -116,10 +114,8 @@ async function run() {
 		const regexHz = bench.tasks[0]?.result?.hz ?? 1;
 		const astOnlyHz = bench.tasks[1]?.result?.hz ?? 1;
 		const fullHz = bench.tasks[2]?.result?.hz ?? 1;
-		console.log(
-			`  AST-only is ${(astOnlyHz / regexHz).toFixed(1)}x vs regex; ` +
-				`parse+toPlainText is ${(fullHz / regexHz).toFixed(1)}x vs regex`,
-		);
+		// prettier-ignore
+		console.log(`  AST-only is ${(astOnlyHz / regexHz).toFixed(1)}x vs regex; parse+toPlainText is ${(fullHz / regexHz).toFixed(1)}x vs regex`);
 		console.log();
 	}
 
