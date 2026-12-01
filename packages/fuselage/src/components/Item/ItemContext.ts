@@ -34,10 +34,10 @@ export const useItemContext = () => useContext(ItemContext);
 export const ItemRowContext = createContext<{ fixedHeight: boolean } | 'detached' | null>(null);
 
 /**
- * What a menu inside the actions of a row reports its open state to, so the actions stay shown while the menu is open
- * and the focus has left the row. Only a row's hidden actions provide it.
+ * Keeps the actions of a row shown while a menu inside them is open and the focus has left the row, until the returned
+ * function releases them. Each open menu holds them on its own. Only a row's hidden actions provide it.
  */
-export const ItemActionsContext = createContext<((open: boolean) => void) | undefined>(undefined);
+export const ItemActionsContext = createContext<(() => () => void) | undefined>(undefined);
 
 /** What a group title that is a button tells its header, which then reacts to the pointer as a row with a target does. */
 export const ItemGroupHeaderContext = createContext<(() => () => void) | undefined>(undefined);

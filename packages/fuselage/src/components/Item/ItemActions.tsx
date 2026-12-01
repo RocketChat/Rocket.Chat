@@ -1,5 +1,5 @@
 import { styled, View } from '@tamagui/web';
-import { useContext, useState } from 'react';
+import { useCallback, useContext, useState } from 'react';
 
 import type { ItemActionsContract } from './Item.contract';
 import { ItemActionsContext, ItemRowContext, useItemContext } from './ItemContext';
@@ -137,7 +137,12 @@ const ItemActionsInner = styled(View, { ...itemActionsInner });
  */
 const ItemActions = (props: ItemActionsProps) => {
 	const { reveal = 'always', justify = 'start', children } = props;
-	const [holdsOpenMenu, setHoldsOpenMenu] = useState(false);
+	const [openMenus, setOpenMenus] = useState(0);
+	const holdsOpenMenu = openMenus > 0;
+	const holdOpen = useCallback(() => {
+		setOpenMenus((count) => count + 1);
+		return () => setOpenMenus((count) => count - 1);
+	}, []);
 	const { wide } = useItemContext();
 	const row = useContext(ItemRowContext);
 
@@ -182,7 +187,7 @@ const ItemActions = (props: ItemActionsProps) => {
 
 	// A menu these actions hold is outside the row's element while open, and takes the focus with it: it says so here
 	return (
-		<ItemActionsContext.Provider value={setHoldsOpenMenu}>
+		<ItemActionsContext.Provider value={holdOpen}>
 			<ItemActionsHoverFrame
 				reveal={revealOf()}
 				overhang={overhang}

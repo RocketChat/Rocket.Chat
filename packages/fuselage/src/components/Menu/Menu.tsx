@@ -47,13 +47,10 @@ const Menu = <T extends object>({
 	...props
 }: MenuProps<T>) => {
 	const state = useMenuTriggerState(props);
-	const reportOpen = useContext(ItemActionsContext);
+	const holdOpen = useContext(ItemActionsContext);
 
 	// The actions of a row that hide until it is hovered stay shown while the menu they hold is open
-	useEffect(() => {
-		reportOpen?.(state.isOpen);
-		return () => reportOpen?.(false);
-	}, [reportOpen, state.isOpen]);
+	useEffect(() => (state.isOpen ? holdOpen?.() : undefined), [holdOpen, state.isOpen]);
 
 	const ref = useRef<Element>(null);
 	const { menuTriggerProps, menuProps } = useMenuTrigger<T>({}, state, ref);
