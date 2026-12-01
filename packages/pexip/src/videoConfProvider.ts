@@ -149,6 +149,10 @@ export class PexipVideoConfProvider {
 
 		lines.push(`**Guest Pin:** ${guestPin}`);
 
+		if (call.sipAlias) {
+			lines.push(`**SIP Alias:** ${call.sipAlias}`);
+		}
+
 		return [
 			{
 				blockId: 'videoconf-info',
