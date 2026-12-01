@@ -32,7 +32,7 @@ const isLivechatFileMessageData = ajv.compile<ISendFileLivechatMessage['msgData'
 	additionalProperties: false,
 });
 
-export const sendFileLivechatMessage = async ({ roomId, visitorToken, file, msgData = {} }: ISendFileLivechatMessage): Promise<boolean> => {
+export const sendFileLivechatMessage = async ({ roomId, visitorToken, file, msgData = {} }: ISendFileLivechatMessage) => {
 	const visitor = await LivechatVisitors.getVisitorByToken(visitorToken);
 
 	if (!visitor) {
