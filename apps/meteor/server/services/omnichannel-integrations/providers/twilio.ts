@@ -237,6 +237,7 @@ export class Twilio implements ISMSProvider {
 
 	response(): SMSProviderResponse {
 		return {
+			statusCode: 200,
 			headers: {
 				'Content-Type': 'text/xml',
 			},
@@ -286,6 +287,7 @@ export class Twilio implements ISMSProvider {
 			message = `<Message>${error.reason}</Message>`;
 		}
 		return {
+			statusCode: 200,
 			headers: {
 				'Content-Type': 'text/xml',
 			},
