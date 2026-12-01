@@ -90,9 +90,11 @@ if ! has cargo && [ $INSTALL -eq 1 ]; then
 	curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
 	if ! has cargo && [ -x "$CARGO_DIR/bin/cargo" ]; then
 		export PATH="$CARGO_DIR/bin:$PATH"
-		NEXT="$NEXT  . \"$CARGO_DIR/env\"   # rustup also adds this to your shell profile\n"
+		if [ -n "${CARGO_HOME:-}" ]; then CARGO_ENV='"$CARGO_HOME/env"'; else CARGO_ENV='"$HOME/.cargo/env"'; fi
+		NEXT="$NEXT  . $CARGO_ENV   # rustup also adds this to your shell profile\n"
 	fi
 fi
+if has cargo && ! cargo --version >/dev/null 2>&1 && [ $INSTALL -eq 1 ] && has rustup; then rustup default stable; fi
 CARGO_V="$(has cargo && cargo --version 2>/dev/null)"
 if [ -n "$CARGO_V" ]; then ok "$CARGO_V"
 elif has cargo; then fail "cargo is installed but has no toolchain — run: rustup default stable"
