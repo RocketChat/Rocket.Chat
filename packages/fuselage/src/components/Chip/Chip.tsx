@@ -82,6 +82,10 @@ const chipTextLooks = {
 		color: '$rcx-button-font-on-secondary',
 	},
 } as const;
+const chipThumb = {
+	display: 'inline-flex',
+	verticalAlign: 'middle',
+} as const;
 
 // end of generated
 
@@ -111,10 +115,15 @@ const ChipText = styled(Text, {
 	variants: { look: chipTextLooks },
 });
 
+const ChipThumb = styled(View, {
+	render: 'div',
+	...chipThumb,
+});
+
 const defaultRenderThumb = ({ url }: { url: string }) => (
-	<div className='rcx-box rcx-box--full rcx-avatar'>
+	<ChipThumb className='rcx-box rcx-box--full rcx-avatar'>
 		<Avatar size='x20' url={url} />
-	</div>
+	</ChipThumb>
 );
 const defaultRenderDismissSymbol = () => <Icon name='cross' size='x16' />;
 
