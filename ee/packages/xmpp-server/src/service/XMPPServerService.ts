@@ -558,7 +558,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	/**
 	 * Hosted-room join policy: public channels are open to any federated domain,
 	 * private groups only to remote users who already hold a subscription (i.e. were invited),
-	 * and neither to a user banned from the room.
+	 * and neither to a user banned from the room nor to a JID a user of this server holds as username.
 	 */
 	private async authorizeMucJoin(mucDomain: string, params: { roomId: string; occupantJid: string }): Promise<MucJoinDecision> {
 		const mucJid = `${params.roomId}@${mucDomain}`;
@@ -568,8 +568,12 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			return { allow: false, reason: 'forbidden' };
 		}
 
-		const user = await this.findXMPPUser(params.occupantJid);
-		const subscription = user && (await Subscriptions.findOneByRoomIdAndUserId(room._id, user._id, { projection: { status: 1 } }));
+		const holder = await Users.findOneByUsername(toBareJid(params.occupantJid), { projection: { _id: 1, xmppFederation: 1 } });
+		if (holder && !isUserXMPPFederated(holder)) {
+			this.logger.warn({ msg: 'MUC join refused: a user of this server holds this JID', muc: mucJid, from: params.occupantJid });
+			return { allow: false, reason: 'forbidden' };
+		}
+		const subscription = holder && (await Subscriptions.findOneByRoomIdAndUserId(room._id, holder._id, { projection: { status: 1 } }));
 		if (subscription && isBannedSubscription(subscription)) {
 			this.logger.warn({ msg: 'MUC join refused: banned from this room', muc: mucJid, from: params.occupantJid });
 			return { allow: false, reason: 'banned' };

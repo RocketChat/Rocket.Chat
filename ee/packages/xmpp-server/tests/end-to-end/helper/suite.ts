@@ -37,42 +37,16 @@ export async function serviceStats(): Promise<ServiceStats | undefined> {
 	}
 }
 
-async function requireServiceStats(): Promise<ServiceStats> {
-	const stats = await serviceStats();
-	assert.ok(stats, `${config.serviceUrl}/stats does not answer`);
-	return stats;
-}
-
-function handledIn(stats: ServiceStats, event: string): number {
-	return (stats.completed[event] ?? 0) + (stats.failed?.[event] ?? 0);
-}
-
 /** Resolves once the service has finished handling every event of this kind it decoded so far. */
 export async function waitUntilHandled(event: string): Promise<void> {
 	await retry(
 		`every decoded ${event} to be handled`,
 		async () => {
-			const stats = await requireServiceStats();
+			const stats = await serviceStats();
+			assert.ok(stats, `${config.serviceUrl}/stats does not answer`);
 			const decoded = stats.decoded[event] ?? 0;
-			const handled = handledIn(stats, event);
+			const handled = (stats.completed[event] ?? 0) + (stats.failed?.[event] ?? 0);
 			assert.equal(handled, decoded, `${handled} of ${decoded} handled`);
-		},
-		federationPolling,
-	);
-}
-
-/** How many events of this kind the service has finished handling so far. */
-export async function handledCount(event: string): Promise<number> {
-	return handledIn(await requireServiceStats(), event);
-}
-
-/** Resolves once the service has finished handling `count` events of this kind. */
-export async function waitUntilHandledCount(event: string, count: number): Promise<void> {
-	await retry(
-		`${count} ${event} to be handled`,
-		async () => {
-			const handled = await handledCount(event);
-			assert.ok(handled >= count, `${handled} of ${count} handled`);
 		},
 		federationPolling,
 	);

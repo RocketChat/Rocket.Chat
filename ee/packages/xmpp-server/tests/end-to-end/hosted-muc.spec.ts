@@ -32,7 +32,7 @@ import {
 } from './helper/rocketchat';
 import type { LocalUser, RocketChat, RoomRef } from './helper/rocketchat';
 import { NS } from './helper/stanza';
-import { assertFederationReachable, handledCount, registerXmppUser, setupSuite, waitUntilHandledCount } from './helper/suite';
+import { assertFederationReachable, registerXmppUser, setupSuite } from './helper/suite';
 import { StanzaError } from './helper/xmpp-client';
 import type { XmppUser } from './helper/xmpp-client';
 import { retry } from '../../../../../apps/meteor/tests/data/retry';
@@ -166,18 +166,14 @@ describe('XMPP federation: rooms hosted by Rocket.Chat', () => {
 			await waitForMember(owner, room, alice.bareJid, false);
 		});
 
-		it('keeps a local member named like an XMPP user who leaves (R8, addressing R11)', async () => {
+		it('refuses a join from an XMPP user named like a local member (R4, addressing R11)', async () => {
 			const mallory = await registerXmppUser(rc, 'mallory');
 			await overrideSetting(rc, 'UTF8_User_Names_Validation', WIDENED_USERNAMES);
 			const lookalike = await createLocalUser(rc, 'lookalike', mallory.bareJid, { email: mallory.bareJid, name: 'Look Alike' });
 			await inviteToRoom(owner, room, lookalike.username);
 			await waitForMember(owner, room, lookalike.username);
 
-			const leavesHandled = await handledCount('muc.occupantLeft');
-			await mallory.joinRoom(muc);
-			await mallory.leaveRoom(muc);
-			await waitUntilHandledCount('muc.occupantLeft', leavesHandled + 1);
-
+			await assert.rejects(mallory.joinRoom(muc), (error: unknown) => error instanceof StanzaError && error.condition === 'forbidden');
 			assert.ok((await listMemberUsernames(owner, room)).includes(lookalike.username), 'the local member was removed');
 		});
 
@@ -247,10 +243,7 @@ describe('XMPP federation: rooms hosted by Rocket.Chat', () => {
 			await inviteToRoom(owner, room, lookalike.username);
 			await waitForMember(owner, room, lookalike.username);
 
-			await assert.rejects(
-				mallory.joinRoom(muc),
-				(error: unknown) => error instanceof StanzaError && error.condition === 'registration-required',
-			);
+			await assert.rejects(mallory.joinRoom(muc), (error: unknown) => error instanceof StanzaError && error.condition === 'forbidden');
 		});
 
 		it('admits the invitee (R4, R11)', async () => {
