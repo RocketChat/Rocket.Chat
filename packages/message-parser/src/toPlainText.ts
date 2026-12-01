@@ -7,7 +7,7 @@ const emojiText = (node: Emoji): string => {
 		return node.unicode;
 	}
 	if ('shortCode' in node) {
-		return `:${node.shortCode}:`;
+		return node.value.value !== node.shortCode ? node.value.value : `:${node.shortCode}:`;
 	}
 	return '';
 };
@@ -39,7 +39,6 @@ function nodeToText(node: Node): string {
 		case 'PLAIN_TEXT':
 			return node.value;
 		case 'LINE_BREAK':
-			return '\n';
 		case 'HORIZONTAL_RULE':
 			return '';
 		case 'BOLD':
@@ -55,9 +54,11 @@ function nodeToText(node: Node): string {
 		case 'SPOILER_BLOCK':
 			return node.value.map((p) => inlines(p.value)).join('\n');
 		case 'INLINE_CODE':
-		case 'MENTION_USER':
-		case 'MENTION_CHANNEL':
 			return node.value.value;
+		case 'MENTION_USER':
+			return `@${node.value.value}`;
+		case 'MENTION_CHANNEL':
+			return `#${node.value.value}`;
 		case 'CODE':
 			return node.value.map((line) => line.value.value).join('\n');
 		case 'LINK':
@@ -79,7 +80,7 @@ function nodeToText(node: Node): string {
 		case 'UNORDERED_LIST':
 			return listItems(node.value);
 		case 'LIST_ITEM':
-			return inlines(node.value);
+			return listItems([node]);
 		case 'TASKS':
 			return listItems(node.value);
 		case 'TABLE': {

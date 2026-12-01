@@ -19,7 +19,7 @@ const headingRegex = new RegExp(String.raw`(^#{1,4}) (([\S\w\d-_/*.,\\][ \u00a0\
 
 function regexFilter(message: string): string {
 	message = message.replace(/```/g, '');
-	message = message.replace(inlineCodeRegex, (match: string) => match.substring(1, match.length - 2));
+	message = message.replace(inlineCodeRegex, (match: string) => match.slice(1, -1));
 	message = message.replace(linkRegex, (_match: string, title: string) => title);
 	message = message.replace(pipedLinkRegex, (_match: string, title: string) => title);
 	message = message.replace(headingRegex, '$2');
@@ -80,8 +80,8 @@ function formatResults(tasks: Task[]) {
 	return tasks.map((task) => ({
 		'Task': task.name,
 		'ops/sec': Math.round(task.result?.hz ?? 0).toLocaleString(),
-		'Avg (µs)': ((task.result?.mean ?? 0) * 1_000_000).toFixed(1),
-		'P99 (µs)': ((task.result?.p99 ?? 0) * 1_000_000).toFixed(1),
+		'Avg (µs)': ((task.result?.mean ?? 0) * 1_000).toFixed(1),
+		'P99 (µs)': ((task.result?.p99 ?? 0) * 1_000).toFixed(1),
 		'Samples': task.result?.samples?.length ?? 0,
 	}));
 }

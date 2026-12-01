@@ -58,11 +58,11 @@ describe('toPlainText', () => {
 	});
 
 	it('preserves @mention', () => {
-		expect(toPlainText(parse('cc @admin'))).toBe('cc admin');
+		expect(toPlainText(parse('cc @admin'))).toBe('cc @admin');
 	});
 
 	it('preserves #channel', () => {
-		expect(toPlainText(parse('see #general'))).toBe('see general');
+		expect(toPlainText(parse('see #general'))).toBe('see #general');
 	});
 
 	it('handles unordered list', () => {
@@ -74,9 +74,7 @@ describe('toPlainText', () => {
 	});
 
 	it('handles table', () => {
-		const result = toPlainText(parse('| A | B |\n| --- | --- |\n| 1 | 2 |'));
-		expect(result).toContain('A');
-		expect(result).toContain('1');
+		expect(toPlainText(parse('| A | B |\n| --- | --- |\n| 1 | 2 |'))).toBe('A\tB\n1\t2');
 	});
 
 	it('handles line breaks', () => {
@@ -84,11 +82,23 @@ describe('toPlainText', () => {
 	});
 
 	it('handles multiline message with mixed formatting', () => {
-		const result = toPlainText(parse('*Hello* _world_\n> quote\n- item'));
-		expect(result).toContain('Hello');
-		expect(result).toContain('world');
-		expect(result).toContain('quote');
-		expect(result).toContain('item');
+		expect(toPlainText(parse('*Hello* _world_\n> quote\n- item'))).toBe('Hello world\nquote\nitem');
+	});
+
+	it('preserves emoticon original text', () => {
+		expect(toPlainText(parse(':)', { emoticons: true }))).toBe(':)');
+	});
+
+	it('handles double newline spacing', () => {
+		expect(toPlainText(parse('a\n\nb'))).toBe('a\n\nb');
+	});
+
+	it('handles horizontal rule', () => {
+		expect(toPlainText(parse('above\n---\nbelow'))).toBe('above\n\nbelow');
+	});
+
+	it('handles spoiler block', () => {
+		expect(toPlainText(parse('||spoiler content||'))).toBe('spoiler content');
 	});
 
 	it('returns empty string for whitespace-only input', () => {

@@ -16,7 +16,7 @@ const transformCustomEmoji = (key: string): string | undefined => {
 export const normalizeMessagePreview = (message: IMessage, t: TFunction): string | undefined => {
 	if (message.msg) {
 		if (message.md) {
-			return toPlainText(message.md);
+			return shortnameToUnicode(toPlainText(message.md), transformCustomEmoji);
 		}
 		return filterMarkdown(shortnameToUnicode(message.msg, transformCustomEmoji));
 	}
