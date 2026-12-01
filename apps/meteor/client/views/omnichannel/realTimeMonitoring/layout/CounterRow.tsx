@@ -1,22 +1,26 @@
 import { Box, Divider } from '@rocket.chat/fuselage';
-import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Fragment } from 'react';
 import flattenChildren from 'react-keyed-flatten-children';
 
 export type CounterRowProps = {
 	children?: ReactNode[];
-} & ComponentPropsWithoutRef<typeof Box>;
+	/** Whether the row is one of several stacked as one block, without block padding of its own. */
+	grouped?: boolean;
+};
 
-const CounterRow = ({ children, ...props }: CounterRowProps) => (
+/**
+ * Counters side by side, divided by vertical rules.
+ */
+const CounterRow = ({ children, grouped = false }: CounterRowProps) => (
 	<Box
-		paddingBlock='x24'
-		paddingInline={20}
+		paddingBlock={grouped ? 'none' : 'x24'}
+		paddingInline='x20'
 		display='flex'
 		flexDirection='row'
 		justifyContent='space-around'
 		alignItems='center'
 		flexGrow={1}
-		{...props}
 	>
 		{children &&
 			flattenChildren(children).reduce(
