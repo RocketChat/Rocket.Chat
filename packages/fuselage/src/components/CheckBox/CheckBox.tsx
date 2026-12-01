@@ -104,7 +104,7 @@ function CheckBox(props: CheckBoxProps) {
 					/>
 				}
 			/>
-			<CheckBoxFake className='rcx-box rcx-box--full rcx-check-box__fake' aria-hidden />
+			<CheckBoxFake className='rcx-box rcx-box--full rcx-check-box__fake' render={<i aria-hidden='true' />} />
 		</CheckBoxLabel>
 	);
 }

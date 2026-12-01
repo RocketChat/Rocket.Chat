@@ -1,5 +1,6 @@
 // This is a JS File that was renamed to TS so it won't lose its git history when converted to TS
 // TODO: Remove the following lint/ts instructions when the file gets properly converted
+/* oxlint-disable typescript/no-unsafe-call, typescript/no-unsafe-return -- the file is untyped until it gets properly converted */
 /* oxlint-disable-next-line @typescript-eslint/ban-ts-comment */
 // @ts-nocheck
 import util from 'node:util';
@@ -11,6 +12,7 @@ import _ from 'underscore';
 import { rocketLogger } from './logger';
 import { sleep } from '../../../lib/utils/sleep';
 import { createUser } from '../../lib/auth/createUser';
+import { triggerPostUserCreated } from '../../lib/auth/triggerPostUserCreated';
 import { callbacks } from '../../lib/callbacks';
 import { sendMessage } from '../../lib/messages/sendMessage';
 import { createRoom } from '../../lib/rooms/createRoom';
@@ -374,6 +376,7 @@ export default class RocketAdapter {
 					const newUser = {
 						password: Random.id(),
 						username: rocketUserData.name,
+						skipAppsEngineEvent: true,
 					};
 
 					if (!isBot && email) {
@@ -399,7 +402,11 @@ export default class RocketAdapter {
 						userUpdate['services.resume.loginTokens'] = [];
 					}
 
-					await Users.updateOne({ _id: rocketUserData.rocketId }, { $set: userUpdate });
+					try {
+						await Users.updateOne({ _id: rocketUserData.rocketId }, { $set: userUpdate });
+					} finally {
+						void triggerPostUserCreated(rocketUserData.rocketId);
+					}
 
 					const user = await Users.findOneById(rocketUserData.rocketId);
 

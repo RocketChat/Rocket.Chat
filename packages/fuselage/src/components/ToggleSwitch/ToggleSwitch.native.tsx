@@ -1,6 +1,6 @@
 import { styled, View } from '@tamagui/web';
 import { useState } from 'react';
-import { Pressable } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
 import type { ToggleSwitchContract } from './ToggleSwitch.contract';
 import type { ChangeEvents } from '../../types/Attributes.contract';
@@ -57,6 +57,7 @@ function ToggleSwitch({
 	'aria-label': ariaLabel,
 	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
+	'aria-hidden': ariaHidden,
 }: ToggleSwitchProps) {
 	const [uncontrolledChecked, setUncontrolledChecked] = useState(defaultChecked);
 	const isChecked = checked ?? uncontrolledChecked;
@@ -70,6 +71,7 @@ function ToggleSwitch({
 			aria-label={ariaLabel}
 			aria-labelledby={ariaLabelledBy}
 			aria-describedby={ariaDescribedBy}
+			aria-hidden={ariaHidden}
 			disabled={disabled}
 			testID={testID}
 			style={{ flexDirection: 'row', alignItems: 'center' }}
@@ -81,7 +83,8 @@ function ToggleSwitch({
 				onChange?.(next);
 			}}
 		>
-			{labelChildren}
+			{/* React Native renders a bare string only inside Text */}
+			{typeof labelChildren === 'string' || typeof labelChildren === 'number' ? <Text>{labelChildren}</Text> : labelChildren}
 			<ToggleSwitchTrack backgroundColor={track.backgroundColor} borderColor={track.borderColor} justifyContent={track.justifyContent}>
 				<ToggleSwitchThumb backgroundColor={thumb.backgroundColor} />
 			</ToggleSwitchTrack>

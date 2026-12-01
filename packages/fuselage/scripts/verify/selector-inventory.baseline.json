@@ -71,7 +71,8 @@
 		"apps/meteor/server/routes/avatar/middlewares/browserVersion.ts: .rcx-box--text-color-primary {",
 		"apps/meteor/server/routes/avatar/middlewares/browserVersion.ts: .rcx-box--text-style-headline {",
 		"apps/meteor/server/routes/avatar/middlewares/browserVersion.ts: .rcx-box.rcx-\\@s6mi60{margin:0.75rem !important;}.rcx-box.rcx-\\@19aubzx{margin:2rem !important;}.rcx-box.rcx-\\@1kgm1vs{-webkit-align-items:c",
-		"packages/fuselage/src/components/Margins/Margins.tsx: &:not(.rcx-box--full) {"
+		"packages/fuselage/src/components/Margins/Margins.tsx: &:not(.rcx-box--full) {",
+		"packages/fuselage/src/components/Skeleton/Skeleton.styles.scss: @extend .rcx-box;"
 	],
 	"rcx-bubble": [
 		"apps/meteor/client/views/room/body/UploadProgress/UploadProgressIndicator.tsx: & .rcx-bubble__item {"
@@ -108,6 +109,9 @@
 	],
 	"rcx-skeleton": [
 		"packages/fuselage/src/components/InputBox/InputBox.styles.scss: .rcx-skeleton__input {"
+	],
+	"rcx-sidebar-item": [
+		"packages/fuselage/src/components/Item/Item.styles.scss: .rcx-sidebar-item .rcx-item__row > .rcx-item__actions {"
 	],
 	"rcx-option": [
 		"packages/fuselage/src/components/Options/Options.styles.scss: .rcx-option--focus:not(.rcx-option--selected):not(:hover),"

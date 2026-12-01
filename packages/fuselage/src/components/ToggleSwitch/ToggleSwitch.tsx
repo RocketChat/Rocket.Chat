@@ -101,7 +101,7 @@ function ToggleSwitch(props: ToggleSwitchProps) {
 					/>
 				}
 			/>
-			<ToggleSwitchFake className='rcx-box rcx-box--full rcx-toggle-switch__fake' aria-hidden />
+			<ToggleSwitchFake className='rcx-box rcx-box--full rcx-toggle-switch__fake' render={<i aria-hidden='true' />} />
 		</ToggleSwitchLabel>
 	);
 }

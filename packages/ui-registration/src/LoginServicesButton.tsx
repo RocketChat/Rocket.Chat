@@ -1,4 +1,4 @@
-import { css } from '@rocket.chat/css-in-js';
+import { css, cssSupports } from '@rocket.chat/css-in-js';
 import { Button, useStyle } from '@rocket.chat/fuselage';
 import type { Keys as IconName } from '@rocket.chat/icons';
 import type { LoginService } from '@rocket.chat/ui-contexts';
@@ -12,13 +12,17 @@ import type { LoginErrorState, LoginErrors } from './LoginForm.js';
 const servicesSupportedByMeteor = ['saml', 'cas', 'ldap'];
 
 // The value ends up in a stylesheet, so one that is not a color is left out
-const isColor = (value?: string): value is string => Boolean(value) && (globalThis.CSS?.supports?.('color', value as string) ?? true);
+const isColor = (value?: string): value is string => Boolean(value) && cssSupports(`color:${value}`);
 
-// The colors an admin set for the service replace the button's own in every state, as an inline style used to
+// The colors an admin set for the service replace the button's own in every state
 const adminColors = (color?: string, backgroundColor?: string) => css`
 	&[class][class] {
 		${isColor(color) ? `color: ${color};` : ''}
 		${isColor(backgroundColor) ? `background-color: ${backgroundColor};` : ''}
+	}
+
+	&[class][class] > .rcx-button--content {
+		${isColor(color) ? `color: ${color};` : ''}
 	}
 `;
 

@@ -4,7 +4,7 @@ import { expect, fn } from 'storybook/test';
 import ToastBar from './ToastBar';
 import { classContract } from '../../testing/g0';
 
-// The class contract of ToastBar with the IconButton frame in it, which holds its glyph in a content part: `button > span > i`.
+// The class contract of ToastBar, including the IconButtons in it.
 export default {
 	title: 'Characterization/ToastBarClassContract',
 	component: ToastBar,

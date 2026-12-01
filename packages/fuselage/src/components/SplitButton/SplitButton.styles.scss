@@ -1,8 +1,7 @@
 @use '../../styles/lengths.scss';
 @use '../../styles/variables/button-colors.scss';
 
-// The group only. Its segments are Button and IconButton frames, which take their corners, their tone and the ghost
-// colors of the trigger from SplitButton.
+// The group only; its segments style themselves.
 .rcx-split-button {
 	display: inline-flex;
 

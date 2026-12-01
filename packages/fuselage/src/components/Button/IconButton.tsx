@@ -5,13 +5,13 @@ import { isValidElement, useContext } from 'react';
 import type { IconButtonContract } from './IconButton.contract';
 import { SegmentContext } from './SegmentContext';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickFramePressHandlers } from '../../helpers/pickFramePressHandlers';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebButtonOrLinkProps, WebButtonRef, WebLinkRef } from '../../types/WebAttributes';
 import { BoxTransforms } from '../Box/BoxTransforms';
 import { Icon } from '../Icon';
+import { PressTarget } from '../PressTarget';
 
 // Menus and popovers hand their trigger a ref to whichever element it renders
 export type IconButtonProps = Omit<WebButtonOrLinkProps<IconButtonContract>, 'ref'> & { ref?: Ref<Element> };
@@ -787,23 +787,57 @@ function IconButton(props: IconButtonProps) {
 
 	if (props.is === 'a') {
 		return (
+			<PressTarget press={props}>
+				<IconButtonFrame
+					box={size}
+					layer={layerOf(Boolean(badge), Boolean(segment))}
+					segment={segment?.position}
+					paint={paintOf()}
+					className={classes}
+					render={
+						<a
+							{...ariaAndDataAttributes(props)}
+							{...pickWebInteractionHandlers(props)}
+							{...pickWebPressHandlers(props)}
+							href={props.href}
+							target={props.target ?? (props.external ? '_blank' : undefined)}
+							rel={props.rel ?? (props.external ? 'noopener noreferrer' : undefined)}
+							download={props.download}
+							ref={props.ref as WebLinkRef}
+							id={props.id}
+							title={props.title}
+							role={props.role}
+							tabIndex={props.tabIndex}
+						/>
+					}
+				>
+					{content}
+				</IconButtonFrame>
+			</PressTarget>
+		);
+	}
+
+	return (
+		<PressTarget press={props}>
 			<IconButtonFrame
 				box={size}
 				layer={layerOf(Boolean(badge), Boolean(segment))}
 				segment={segment?.position}
 				paint={paintOf()}
 				className={classes}
-				{...pickFramePressHandlers(props)}
 				render={
-					<a
+					<button
 						{...ariaAndDataAttributes(props)}
 						{...pickWebInteractionHandlers(props)}
 						{...pickWebPressHandlers(props)}
-						href={props.href}
-						target={props.target ?? (props.external ? '_blank' : undefined)}
-						rel={props.rel ?? (props.external ? 'noopener noreferrer' : undefined)}
-						download={props.download}
-						ref={props.ref as WebLinkRef}
+						type={props.type ?? 'button'}
+						form={props.form}
+						name={props.name}
+						value={props.value}
+						// oxlint-disable-next-line jsx-a11y/no-autofocus -- the consumer's to set
+						autoFocus={props.autoFocus}
+						disabled={disabled}
+						ref={props.ref as WebButtonRef}
 						id={props.id}
 						title={props.title}
 						role={props.role}
@@ -813,39 +847,7 @@ function IconButton(props: IconButtonProps) {
 			>
 				{content}
 			</IconButtonFrame>
-		);
-	}
-
-	return (
-		<IconButtonFrame
-			box={size}
-			layer={layerOf(Boolean(badge), Boolean(segment))}
-			segment={segment?.position}
-			paint={paintOf()}
-			className={classes}
-			{...pickFramePressHandlers(props)}
-			render={
-				<button
-					{...ariaAndDataAttributes(props)}
-					{...pickWebInteractionHandlers(props)}
-					{...pickWebPressHandlers(props)}
-					type={props.type ?? 'button'}
-					form={props.form}
-					name={props.name}
-					value={props.value}
-					// oxlint-disable-next-line jsx-a11y/no-autofocus -- the consumer's to set
-					autoFocus={props.autoFocus}
-					disabled={disabled}
-					ref={props.ref as WebButtonRef}
-					id={props.id}
-					title={props.title}
-					role={props.role}
-					tabIndex={props.tabIndex}
-				/>
-			}
-		>
-			{content}
-		</IconButtonFrame>
+		</PressTarget>
 	);
 }
 

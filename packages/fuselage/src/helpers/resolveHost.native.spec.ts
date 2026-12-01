@@ -18,7 +18,17 @@ describe('resolveHost on native', () => {
 	});
 
 	it.each(['input', 'textarea'] as const)('renders <%s> as TextInput', (tag) => {
-		expect(resolveHost(tag)).toBe('RNTextInput');
+		expect(hostElement(resolveHost(tag), {}).type).toBe('RNTextInput');
+	});
+
+	it('hides what is typed in a password input', () => {
+		const rendered = hostElement(resolveHost('input'), { type: 'password', placeholder: 'Password' });
+
+		expect(rendered.props).toEqual({ secureTextEntry: true, placeholder: 'Password' });
+	});
+
+	it('leaves other inputs readable', () => {
+		expect(hostElement(resolveHost('input'), { type: 'text' }).props).not.toHaveProperty('secureTextEntry');
 	});
 
 	it('renders <img> as Image', () => {
@@ -69,6 +79,19 @@ describe('resolveHost on native', () => {
 			expect(props).not.toHaveProperty('onPointerDown');
 		});
 
+		it.each([
+			['onPointerDown', 'onPressIn'],
+			['onPointerUp', 'onPressOut'],
+		])('renders a View with only %s as a Pressable with %s', (from, to) => {
+			const handler = jest.fn();
+			const rendered = hostElement(resolveHost('div'), { [from]: handler });
+			const props = rendered.props as Record<string, () => void>;
+
+			expect(rendered.type).toBe('RNPressable');
+			props[to]?.();
+			expect(handler).toHaveBeenCalledTimes(1);
+		});
+
 		it('gives a Text its own press events instead of wrapping it', () => {
 			const onClick = jest.fn();
 			const rendered = hostElement(resolveHost('i'), { onClick, children: 'x' });
@@ -86,7 +109,7 @@ describe('resolveHost on native', () => {
 		});
 
 		it('does not wrap an input or an image', () => {
-			expect(resolveHost('input')).toBe('RNTextInput');
+			expect(hostElement(resolveHost('input'), { onClick: jest.fn() }).type).toBe('RNTextInput');
 			expect(resolveHost('img')).toBe('RNImage');
 		});
 	});
@@ -98,8 +121,17 @@ describe('resolveHost on native', () => {
 	});
 
 	it('renders any text tag as Text', () => {
-		expect(resolveTextHost('li')).toBe('RNText');
-		expect(resolveTextHost('div')).toBe('RNText');
+		expect(hostElement(resolveTextHost('li'), {}).type).toBe('RNText');
+		expect(hostElement(resolveTextHost('div'), {}).type).toBe('RNText');
+	});
+
+	it('gives text its own press events', () => {
+		const onClick = jest.fn();
+		const props = hostElement(resolveTextHost('div'), { onClick }).props as Record<string, () => void>;
+
+		expect(props).not.toHaveProperty('onClick');
+		props.onPress?.();
+		expect(onClick).toHaveBeenCalledTimes(1);
 	});
 });
 

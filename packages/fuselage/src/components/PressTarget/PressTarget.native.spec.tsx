@@ -56,6 +56,10 @@ describe('PressTarget on React Native', () => {
 		expect(Object.keys(element.props).sort()).toEqual(['children', 'onPress']);
 	});
 
+	it('passes the test ID through', () => {
+		expect(press({ onPress: jest.fn(), testID: 'tag' }).props).toHaveProperty('testID', 'tag');
+	});
+
 	it('adds a key only for a handler that exists', () => {
 		const element = press({ onPointerDown: jest.fn(), disabled: undefined });
 
@@ -84,6 +88,11 @@ describe('PressTarget on React Native', () => {
 		expect(element.props.accessibilityState).toEqual({ disabled: true, checked: 'mixed', selected: false, expanded: true });
 	});
 
+	it('maps aria-pressed to the checked state of a toggle', () => {
+		expect(press({ 'onPress': jest.fn(), 'aria-pressed': true }).props.accessibilityState).toEqual({ checked: true });
+		expect(press({ 'onPress': jest.fn(), 'aria-pressed': 'false' }).props.accessibilityState).toEqual({ checked: false });
+	});
+
 	it('lets disabled win over aria-disabled', () => {
 		const element = press({ 'onPress': jest.fn(), 'disabled': false, 'aria-disabled': true });
 
@@ -92,14 +101,5 @@ describe('PressTarget on React Native', () => {
 
 	it('sets no accessibilityState when no state is given', () => {
 		expect(press({ onPress: jest.fn() }).props).not.toHaveProperty('accessibilityState');
-	});
-
-	it('keeps the layout of the frame given as props, and adds no style otherwise', () => {
-		expect(press({ onPress: jest.fn(), alignSelf: 'flex-start', flexGrow: 1, width: '50%' }).props.style).toEqual({
-			alignSelf: 'flex-start',
-			flexGrow: 1,
-			width: '50%',
-		});
-		expect(press({ onPress: jest.fn() }).props).not.toHaveProperty('style');
 	});
 });

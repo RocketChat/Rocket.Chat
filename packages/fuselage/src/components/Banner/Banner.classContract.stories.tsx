@@ -4,7 +4,7 @@ import { expect, fn } from 'storybook/test';
 import Banner from './Banner';
 import { classContract } from '../../testing/g0';
 
-// The class contract of Banner with the IconButton frame in it, which holds its glyph in a content part: `button > span > i`.
+// The class contract of Banner, including the IconButtons in it.
 export default {
 	title: 'Characterization/BannerClassContract',
 	component: Banner,
