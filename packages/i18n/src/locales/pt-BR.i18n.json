@@ -37,6 +37,8 @@
   "__field__is_invalid": "{{field}} é inválido",
   "__roomName__encryption_keys_need_to_be_updated": "{{roomName}} as chaves de criptografia precisam ser atualizadas para lhe dar acesso. Outro membro da sala precisa estar on-line para que isso aconteça.",
   "__roomName__is_encrypted": "{{roomName}} é criptografado",
+  "__roomName__was_added_to_favorites": "{{roomName}} foi adicionado aos favoritos",
+  "__roomName__was_removed_from_favorites": "{{roomName}} foi removido dos favoritos",
   "__unreadTitle__from__roomTitle__": "{{unreadTitle}} de {{roomTitle}}",
   "__username__is_no_longer__role__defined_by__user_by_": "{{username}} não pertence mais a {{role}}, por {{user_by}}",
   "__username__profile_picture": "foto do perfil de {{username}}",

@@ -188,7 +188,7 @@ Appended with a "New category" item and "Remove from {category}" when applicable
 
 ### Room-header grouping menu — `RoomHeaderCategoryMenu.tsx`
 
-Placed before the room title in `RoomHeader`, for subscribed non-omnichannel rooms. Icon: `star-filled` (favorited) / `folder` (custom category) / `star` (default). Same item list as the room kebab submenu.
+Placed before the room title in `RoomHeader`, for subscribed non-omnichannel rooms; subscribed omnichannel rooms get the `Favorite` star there instead. Icon: `star-filled` (favorited) / `folder` (custom category) / `star` (default). Same item list as the room kebab submenu.
 
 ### Modals — `categories/`
 

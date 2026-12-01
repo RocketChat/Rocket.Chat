@@ -23,6 +23,8 @@
   "__departments__departments_and__count__conversations__period__": "{{departments}} 个部门与 {{count}} 个会话，{{period}}",
   "__roomName__encryption_keys_need_to_be_updated": "{{roomName}} 的加密密钥需要更新才能让您访问。需要另一位房间成员在线以完成此操作。",
   "__roomName__is_encrypted": "{{roomName}} 已加密",
+  "__roomName__was_added_to_favorites": "{{roomName}} 已添加到收藏",
+  "__roomName__was_removed_from_favorites": "{{roomName}} 已从收藏中移除",
   "__unreadTitle__from__roomTitle__": "来自 {{roomTitle}} 的 {{unreadTitle}}",
   "__username__is_no_longer__role__defined_by__user_by_": "{{user_by}} 移除了 {{username}} 的 {{role}} 角色",
   "__username__profile_picture": "{{username}} 的头像",

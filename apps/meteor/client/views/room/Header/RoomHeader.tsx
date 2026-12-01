@@ -12,6 +12,7 @@ import RoomTitle from './RoomTitle';
 import RoomToolbox from './RoomToolbox';
 import RoomTopic from './RoomTopic';
 import Encrypted from './icons/Encrypted';
+import Favorite from './icons/Favorite';
 import RoomHeaderCategoryMenu from './icons/RoomHeaderCategoryMenu';
 import Translate from './icons/Translate';
 import { useUserIsSubscribed } from '../contexts/RoomContext';
@@ -44,7 +45,7 @@ const RoomHeader = ({ room, slots = {} }: RoomHeaderProps) => {
 			{slots?.preContent}
 			<HeaderContent>
 				<HeaderContentRow>
-					{subscribed && !isOmnichannelRoom(room) && <RoomHeaderCategoryMenu room={room} />}
+					{subscribed && (isOmnichannelRoom(room) ? <Favorite room={room} /> : <RoomHeaderCategoryMenu room={room} />)}
 					<RoomTitle room={room} />
 					{isRoomFederated(room) && <FederatedRoomOriginServer room={room} />}
 					<Encrypted room={room} />

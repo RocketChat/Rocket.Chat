@@ -54,6 +54,8 @@
   "__roomName__is_encrypted": "{{roomName}} är krypterad",
   "__roomName__moved_to__categoryName__": "{{roomName}} har flyttats till {{categoryName}}.",
   "__roomName__removed_from_category": "{{roomName}} har tagits bort från kategorin.",
+  "__roomName__was_added_to_favorites": "{{roomName}} lades till i favoriter",
+  "__roomName__was_removed_from_favorites": "{{roomName}} togs bort från favoriter",
   "__unreadTitle__from__roomTitle__": "{{unreadTitle}} från {{roomTitle}}",
   "__username__is_no_longer__role__defined_by__user_by_": "{{username}} är inte längre {{role}}, av {{user_by}}",
   "__username__profile_picture": "{{username}}s profilbild",
