@@ -28,7 +28,7 @@ const tagResponseSchema = {
 		departments: { type: 'array', items: { type: 'string' } },
 		_updatedAt: { type: 'string' },
 	},
-	required: ['_id', 'name', '_updatedAt'],
+	required: ['_id', 'name', 'numDepartments', 'departments', '_updatedAt'],
 	additionalProperties: false,
 };
 
@@ -90,6 +90,7 @@ const livechatTagsEndpoints = API.v1
 					properties: { ...tagResponseSchema.properties, success: { type: 'boolean', enum: [true] } },
 					required: [...tagResponseSchema.required, 'success'],
 				}),
+				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,
 				404: validateNotFoundErrorResponse,
