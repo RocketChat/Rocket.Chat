@@ -10338,6 +10338,7 @@ __metadata:
     "@tamagui/config": "npm:3.0.18"
     "@types/react": "npm:^19.1.1"
     expo: "npm:~58.0.23"
+    expo-av: "npm:^16.0.8"
     expo-dev-client: "npm:~58.0.18"
     expo-font: "npm:~58.0.12"
     expo-secure-store: "npm:~58.0.3"
@@ -25607,6 +25608,21 @@ __metadata:
     react: "*"
     react-native: "*"
   checksum: 10/03c256a0980c868f3f604589d1fdf733771bcece58c11ea90493338a6aca29ab160153fb6e77ce87f73d1e1c921cc85e76f7c410f400b3de3f891ee323caf595
+  languageName: node
+  linkType: hard
+
+"expo-av@npm:^16.0.8":
+  version: 16.0.8
+  resolution: "expo-av@npm:16.0.8"
+  peerDependencies:
+    expo: "*"
+    react: "*"
+    react-native: "*"
+    react-native-web: "*"
+  peerDependenciesMeta:
+    react-native-web:
+      optional: true
+  checksum: 10/c274ae6b98e30b673d2dd03119da703a379c01367466022fa1d2dc1b17ce9475711488132d2c7271a88ecda3800c5d03697371761fa8330e40ca0c02f9b951fa
   languageName: node
   linkType: hard
 

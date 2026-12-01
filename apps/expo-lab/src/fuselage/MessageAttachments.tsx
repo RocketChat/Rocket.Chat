@@ -6,7 +6,15 @@ import {
 	isFileVideoAttachment,
 	isQuoteAttachment,
 } from '@rocket.chat/core-typings';
-import { Icon, MessageBlock } from '@rocket.chat/fuselage';
+import {
+	AudioPlayer,
+	MessageBlock,
+	MessageGenericPreview,
+	MessageGenericPreviewContent,
+	MessageGenericPreviewIcon,
+	MessageGenericPreviewTitle,
+	VideoPlayer,
+} from '@rocket.chat/fuselage';
 import { Image, Linking, Pressable, Text, View } from 'react-native';
 
 import { themes, tokens, fontScale } from '../../../../packages/fuselage/src/tamagui.tokens';
@@ -19,28 +27,12 @@ const resolveUrl = (serverUrl: string | undefined, url: string) => {
 	return serverUrl ? `${serverUrl}${url}` : url;
 };
 
-function AttachmentLink({ url, label }: { url: string; label: string }) {
-	return (
-		<Pressable onPress={() => Linking.openURL(url)} style={{ flex: 1 }}>
-			<Text style={{ ...fontScale.p2, color: palette['rcx-font-info'] }} numberOfLines={1}>
-				{label}
-			</Text>
-		</Pressable>
-	);
+// ponytail: MessageGenericPreviewTitle's <a href> is web-only;
+// Pressable + Linking.openURL until a .native.tsx variant handles it
+function NativeLink({ url, children }: { url?: string; children: React.ReactNode }) {
+	if (!url) return <>{children}</>;
+	return <Pressable onPress={() => Linking.openURL(url)}>{children}</Pressable>;
 }
-
-// ponytail: Box and MessageGenericPreview* throw on RN (DOM host element);
-// structure uses View/Text + tokens, same as the Tamagui frames Fuselage ships
-const previewCard = {
-	flexDirection: 'row' as const,
-	alignItems: 'center' as const,
-	gap: tokens.space.x8,
-	padding: tokens.space.x12,
-	backgroundColor: palette['rcx-surface-tint'],
-	borderRadius: tokens.radius.medium,
-	borderWidth: 1,
-	borderColor: palette['rcx-stroke-extra-light'],
-};
 
 function ImageAttachment({ attachment, serverUrl }: { attachment: MessageAttachment; serverUrl?: string }) {
 	const url = resolveUrl(serverUrl, (attachment as { image_url: string }).image_url);
@@ -64,11 +56,8 @@ function ImageAttachment({ attachment, serverUrl }: { attachment: MessageAttachm
 function VideoAttachment({ attachment, serverUrl }: { attachment: MessageAttachment; serverUrl?: string }) {
 	const url = resolveUrl(serverUrl, (attachment as { video_url: string }).video_url);
 	return (
-		<MessageBlock fixedWidth>
-			<View style={previewCard}>
-				<Icon name='play' size='x20' />
-				<AttachmentLink url={url} label={attachment.title || 'Video'} />
-			</View>
+		<MessageBlock>
+			<VideoPlayer src={url} />
 		</MessageBlock>
 	);
 }
@@ -77,10 +66,7 @@ function AudioAttachment({ attachment, serverUrl }: { attachment: MessageAttachm
 	const url = resolveUrl(serverUrl, (attachment as { audio_url: string }).audio_url);
 	return (
 		<MessageBlock>
-			<View style={{ ...previewCard, padding: tokens.space.x8 }}>
-				<Icon name='headphone' size='x20' />
-				<AttachmentLink url={url} label={attachment.title || 'Audio'} />
-			</View>
+			<AudioPlayer src={url} />
 		</MessageBlock>
 	);
 }
@@ -88,18 +74,16 @@ function AudioAttachment({ attachment, serverUrl }: { attachment: MessageAttachm
 function GenericFileAttachment({ attachment, serverUrl }: { attachment: MessageAttachment; serverUrl?: string }) {
 	const link = (attachment as { title_link?: string }).title_link;
 	const url = link ? resolveUrl(serverUrl, link) : undefined;
+	const ext = attachment.title?.split('.').pop()?.toUpperCase() || 'File';
 	return (
 		<MessageBlock fixedWidth>
-			<View style={previewCard}>
-				<Icon name='attachment-file' size='x20' />
-				{url ? (
-					<AttachmentLink url={url} label={attachment.title || 'File'} />
-				) : (
-					<Text style={{ ...fontScale.p2, color: palette['rcx-font-default'], flex: 1 }} numberOfLines={1}>
-						{attachment.title || 'File'}
-					</Text>
-				)}
-			</View>
+			<MessageGenericPreview>
+				<MessageGenericPreviewContent thumb={<MessageGenericPreviewIcon name='attachment-file' type={ext} />}>
+					<NativeLink url={url}>
+						<MessageGenericPreviewTitle externalUrl={url}>{attachment.title || 'File'}</MessageGenericPreviewTitle>
+					</NativeLink>
+				</MessageGenericPreviewContent>
+			</MessageGenericPreview>
 		</MessageBlock>
 	);
 }
