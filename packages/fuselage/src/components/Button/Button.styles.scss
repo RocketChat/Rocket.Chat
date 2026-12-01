@@ -19,6 +19,7 @@
 
 	// The icon is not a frame, so it takes no variant
 	&__icon {
+		width: lengths.size(16);
 		margin-inline-end: lengths.margin(4);
 	}
 
