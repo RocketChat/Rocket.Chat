@@ -83,6 +83,11 @@ const chipTextLooks = {
 	},
 } as const;
 const chipThumb = {
+	flexDirection: 'row',
+	alignItems: 'normal',
+	flexShrink: 1,
+	minWidth: 'auto',
+	minHeight: 'auto',
 	display: 'inline-flex',
 	verticalAlign: 'middle',
 } as const;
