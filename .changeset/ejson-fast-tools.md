@@ -5,4 +5,4 @@
 "@rocket.chat/network-broker": patch
 ---
 
-refactor: replace ejson.js with zero-clone EJSON stringify/parse in DDP codec and Moleculer serializer
+refactor: replace ejson.js with optimized EJSON stringify/parse in DDP codec and Moleculer serializer
