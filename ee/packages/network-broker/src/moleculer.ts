@@ -1,10 +1,10 @@
 import { isClientSafeError, ClientSafeError } from '@rocket.chat/core-services';
-import EJSON from 'ejson';
 import type Moleculer from 'moleculer';
 import { Errors, Serializers, ServiceBroker } from 'moleculer';
 import { pino } from 'pino';
 
 import { MoleculerBroker } from './MoleculerBroker';
+import { stringify as ejsonStringify, parse as ejsonParse } from './ejson-fast';
 
 const {
 	MS_NAMESPACE = '',
@@ -64,11 +64,11 @@ export class CustomRegenerator extends Errors.Regenerator {
 
 class EJSONSerializer extends Base {
 	override serialize(obj: any): Buffer {
-		return Buffer.from(EJSON.stringify(obj));
+		return Buffer.from(ejsonStringify(obj));
 	}
 
 	override deserialize(buf: Buffer): any {
-		return EJSON.parse(buf.toString());
+		return ejsonParse(buf.toString());
 	}
 }
 

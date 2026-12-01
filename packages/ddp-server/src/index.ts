@@ -19,3 +19,4 @@ export {
 	registerLoginServiceConfigurationPublication,
 } from './publications/loginServiceConfiguration';
 export { trackPresence } from './trackPresence';
+export { stringify as ejsonStringify, parse as ejsonParse } from './ejson-fast';
