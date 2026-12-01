@@ -556,6 +556,7 @@ const infoOptions = { ...hookOptions, response: { ...commonErrors, 200: emptySuc
 const addOptions = {
 	...hookOptions,
 	body: isIntegrationsHooksAddSchema,
+	rateLimitBeforeBodyValidation: true,
 	response: {
 		...commonErrors,
 		200: addIntegrationResponse,
@@ -564,6 +565,7 @@ const addOptions = {
 const removeOptions = {
 	...hookOptions,
 	body: isIntegrationsHooksRemoveSchema,
+	rateLimitBeforeBodyValidation: true,
 	response: { ...commonErrors, 200: emptySuccess, 404: validateNotFoundErrorResponse },
 };
 

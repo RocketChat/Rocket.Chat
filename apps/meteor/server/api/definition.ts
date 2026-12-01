@@ -273,6 +273,8 @@ export type TypedOptions = {
 	};
 	query?: ValidateFunction;
 	body?: ValidateFunction;
+	/** Count malformed attempts against the route's budget before returning a validation error. */
+	rateLimitBeforeBodyValidation?: boolean;
 	tags?: string[];
 	typed?: boolean;
 	license?: LicenseModule[];

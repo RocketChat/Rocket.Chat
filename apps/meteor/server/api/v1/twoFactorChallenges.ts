@@ -37,6 +37,7 @@ const challengeEndpoints = API.v1
 		'twoFactorChallenges.sendEmailCode',
 		{
 			body: isTwoFactorChallengesSendEmailCodeParamsPOST,
+			rateLimitBeforeBodyValidation: true,
 			rateLimiterOptions: challengeRateLimit,
 			response: { 200: emailCodeResponse, ...challengeErrors },
 		},
@@ -78,6 +79,7 @@ const challengeEndpoints = API.v1
 		'twoFactorChallenges.verifyChallenge',
 		{
 			body: isTwoFactorChallengesVerifyChallengeParamsPOST,
+			rateLimitBeforeBodyValidation: true,
 			rateLimiterOptions: challengeRateLimit,
 			response: { 200: verifyChallengeResponse, ...challengeErrors },
 		},

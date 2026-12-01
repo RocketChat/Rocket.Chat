@@ -3,12 +3,26 @@ import { createNodeServer, createRootApp, mountRouter } from '@rocket.chat/http-
 import { mockModel } from '@rocket.chat/models/testing';
 import request from 'supertest';
 
-const mockSettingsStore = new Map<string, unknown>([['API_Enable_Rate_Limiter', false]]);
+const mockSettingsStore = new Map<string, unknown>([
+	['API_Enable_Rate_Limiter', false],
+	['API_Enable_Rate_Limiter_Limit_Calls_Default', 10],
+	['API_Enable_Rate_Limiter_Limit_Time_Default', 60000],
+]);
 
 const mockLogin = jest.fn();
 jest.mock('meteor/meteor', () => ({ Meteor: { callAsync: mockLogin } }), { virtual: true });
 jest.mock('../lib/http/httpServer', () => ({ httpApp: jest.requireActual('@rocket.chat/http-router').createRootApp() }));
-jest.mock('meteor/rate-limit', () => ({ RateLimiter: jest.fn() }), { virtual: true });
+jest.mock(
+	'meteor/rate-limit',
+	() => ({
+		RateLimiter: jest.fn(() => ({
+			addRule: jest.fn(),
+			increment: jest.fn(),
+			check: () => ({ allowed: false, timeToReset: 60000, numInvocationsLeft: 0 }),
+		})),
+	}),
+	{ virtual: true },
+);
 jest.mock('meteor/accounts-base', () => ({ Accounts: { _accountData: {} as Record<string, unknown> } }), { virtual: true });
 jest.mock('meteor/ddp', () => ({ DDP: { _CurrentInvocation: { withValue: (_invocation: unknown, run: () => unknown) => run() } } }), {
 	virtual: true,
@@ -68,7 +82,9 @@ it.each(['post', 'get'] as const)('invalidates the session and keeps the empty %
 	const token = `${method}-session-token`;
 	const response = await request(app)[method]('/auth-test/logout').set('x-auth-token', token).expect(200);
 	expect(response.text).toBe('');
-	expect(api.router.typedRoutes['/auth-test/logout'][method].responses[200]).not.toHaveProperty('content');
+	const operation = api.router.typedRoutes['/auth-test/logout'][method];
+	expect(operation.responses[200]).not.toHaveProperty('content');
+	expect(Boolean(operation.deprecated)).toBe(method === 'get');
 	expect(logoutSession).toHaveBeenCalledTimes(1);
 	expect(logoutSession).toHaveBeenCalledWith({ userId: user._id, loginToken: hashLoginToken(token) });
 });
@@ -76,6 +92,16 @@ it.each(['post', 'get'] as const)('invalidates the session and keeps the empty %
 it('requires a verification code before looking up a two-factor challenge', async () => {
 	const response = await request(app).post('/v1/twoFactorChallenges.verifyChallenge').send({ challengeId: 'challenge' }).expect(400);
 	expect(response.body.errorType).toBe('error-invalid-params');
+});
+
+it.each(['sendEmailCode', 'verifyChallenge'])('returns the rate limit before validating malformed %s requests', async (route) => {
+	mockSettingsStore.set('API_Enable_Rate_Limiter', true);
+	try {
+		const response = await request(app).post(`/v1/twoFactorChallenges.${route}`).send({}).expect(429);
+		expect(response.headers['x-ratelimit-limit']).toBe('5');
+	} finally {
+		mockSettingsStore.set('API_Enable_Rate_Limiter', false);
+	}
 });
 
 it.each(['sendEmailCode', 'verifyChallenge'])('does not accept an unknown %s challenge', async (route) => {

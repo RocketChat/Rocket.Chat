@@ -653,7 +653,13 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 	> {
 		// any thrown refusal answers 403, so every typed route can answer it
 		const response = options.response && { ...options.response, 403: validateForbiddenErrorResponse };
-		this.addRoute([subpath], { tags: [], ...options, response, typed: true }, { [method.toLowerCase()]: { action } } as any);
+		const validation = options.rateLimitBeforeBodyValidation &&
+			options.body && {
+				validateParams: options.body,
+				bodySchema: options.bodySchema ?? options.body.schema,
+				body: undefined,
+			};
+		this.addRoute([subpath], { tags: [], ...options, ...validation, response, typed: true }, { [method.toLowerCase()]: { action } } as any);
 		return this;
 	}
 
@@ -1074,6 +1080,7 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 				authRequired: false,
 				userWithoutUsername: true,
 				body: loginBody,
+				rateLimitBeforeBodyValidation: true,
 				response: { 200: loginResponse, 401: loginUnauthorized, 500: validateInternalErrorResponse, ...authErrors },
 			},
 			async function action() {
@@ -1131,7 +1138,7 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 				}
 			},
 		)
-			.get('logout', logoutOptions, function action() {
+			.get('logout', { ...logoutOptions, deprecated: true }, function action() {
 				console.warn('Warning: Default logout via GET will be removed in Restivus v1.0. Use POST instead.');
 				console.warn('    See https://github.com/kahmali/meteor-restivus/issues/100');
 				return logout.call(this);

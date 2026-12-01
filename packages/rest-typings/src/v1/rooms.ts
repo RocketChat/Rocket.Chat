@@ -955,7 +955,7 @@ export type RoomsEndpoints = {
 	};
 
 	'/v1/rooms.media/:rid': {
-		POST: (params: { file: File }) => { file: { _id: string; url: string } };
+		POST: (params: { file: File }) => { file: { _id: string; url?: string } };
 	};
 
 	'/v1/rooms.mediaConfirm/:rid/:fileId': {

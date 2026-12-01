@@ -15,6 +15,7 @@ it('accepts typed password credentials and provider-specific login fields', () =
 	type LoginBody = Parameters<AuthEndpoints['/v1/login']['POST']>[0];
 	true as Expect<PasswordCredentials extends LoginBody ? true : false>;
 	true as Expect<{ resume: string } extends LoginBody ? true : false>;
+	true as Expect<string extends LoginBody ? false : true>;
 });
 
 type API = APIClass<

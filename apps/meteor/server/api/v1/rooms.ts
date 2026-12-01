@@ -1378,14 +1378,14 @@ const mediaUploadSchema = {
 	properties: { file: { type: 'string', contentMediaType: 'application/octet-stream' }, content: { type: 'string' } },
 };
 const mediaUploadBody = ajv.compile<{ file: File }>(mediaUploadSchema);
-const mediaUploadResponse = ajv.compile<{ file: { _id: string; url: string } }>({
+const mediaUploadResponse = ajv.compile<{ file: { _id: string; url?: string } }>({
 	type: 'object',
 	properties: {
 		success: { const: true },
 		file: {
 			type: 'object',
 			properties: { _id: { type: 'string' }, url: { type: 'string' } },
-			required: ['_id', 'url'],
+			required: ['_id'],
 			additionalProperties: false,
 		},
 	},
@@ -1417,6 +1417,7 @@ export const roomEndpoints = API.v1
 			bodyContentType: 'multipart/form-data',
 			bodySchema: { ...mediaUploadSchema, required: ['file'] },
 			body: mediaUploadBody,
+			rateLimitBeforeBodyValidation: true,
 			response: { 200: mediaUploadResponse, ...mediaErrors },
 		},
 		async function action() {
@@ -1463,10 +1464,6 @@ export const roomEndpoints = API.v1
 
 			await Uploads.updateFileComplete(uploadedFile._id, this.userId, omit(uploadedFile, '_id'));
 
-			if (!uploadedFile.path) {
-				throw new Error('Uploaded file has no public path');
-			}
-
 			return API.v1.success({
 				file: {
 					_id: uploadedFile._id,
@@ -1477,7 +1474,12 @@ export const roomEndpoints = API.v1
 	)
 	.post(
 		'rooms.mediaConfirm/:rid/:fileId',
-		{ authRequired: true, body: mediaConfirmBody, response: { 200: mediaConfirmResponse, ...mediaErrors } },
+		{
+			authRequired: true,
+			body: mediaConfirmBody,
+			rateLimitBeforeBodyValidation: true,
+			response: { 200: mediaConfirmResponse, ...mediaErrors },
+		},
 		async function action() {
 			if (!(await canAccessRoomIdAsync(this.urlParams.rid, this.userId))) {
 				return API.v1.forbidden();
