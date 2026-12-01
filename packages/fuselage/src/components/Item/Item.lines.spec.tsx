@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { Profiler } from 'react';
 import type { ReactNode } from 'react';
 
@@ -91,18 +91,23 @@ describe('the lines of a row', () => {
 });
 
 describe('the gap of a row', () => {
-	// The row's classes besides the flag a told row carries, which a reporting row does not
-	const rowClasses = (row: ReactNode) =>
-		new Set(
-			render(row)
-				.container.querySelector('.rcx-item')
-				?.className.split(' ')
+	// The row's classes besides the flag a told row carries, which a reporting row does not. The rows are list items so
+	// the test finds them by their role.
+	const rowClasses = (row: ReactNode) => {
+		const { unmount } = render(row);
+		const classes = new Set(
+			screen
+				.getByRole('listitem')
+				.className.split(' ')
 				.filter((name) => name !== 'rcx-item--multiline'),
 		);
+		unmount();
+		return classes;
+	};
 
 	const told = () =>
 		rowClasses(
-			<Item multiline>
+			<Item role='listitem' multiline>
 				<Wrapped>{lines}</Wrapped>
 			</Item>,
 		);
@@ -110,7 +115,7 @@ describe('the gap of a row', () => {
 	it('is the wide one once content the row cannot see reports two lines', () => {
 		expect(
 			rowClasses(
-				<Item>
+				<Item role='listitem'>
 					<Wrapped>{lines}</Wrapped>
 				</Item>,
 			),
@@ -119,14 +124,14 @@ describe('the gap of a row', () => {
 
 	it('stays wide while any content holds two lines, whatever mounts after it', () => {
 		const single = rowClasses(
-			<Item>
+			<Item role='listitem'>
 				<Wrapped>
 					<ItemTitle>Title</ItemTitle>
 				</Wrapped>
 			</Item>,
 		);
 		const mixed = rowClasses(
-			<Item>
+			<Item role='listitem'>
 				<Wrapped>{lines}</Wrapped>
 				<Wrapped>
 					<ItemTitle>Title</ItemTitle>
