@@ -9,6 +9,7 @@ const getExchangeProvider = jest.fn();
 const isServerSyncEnabled = jest.fn();
 const iterateMailboxCandidates = jest.fn();
 const hasSyncedSince = jest.fn();
+const findOneUserById = jest.fn();
 const settingsGet = jest.fn();
 const acquireLease = jest.fn();
 const releaseLease = jest.fn();
@@ -23,6 +24,7 @@ jest.mock('@rocket.chat/exchange', () => ({
 }));
 jest.mock('@rocket.chat/models', () => ({
 	ExchangeContactSyncState: { hasSyncedSince: (...args: unknown[]) => hasSyncedSince(...args) },
+	Users: { findOneById: (...args: unknown[]) => findOneUserById(...args) },
 	ExchangeSyncLease: {
 		acquireLease: (...args: unknown[]) => acquireLease(...args),
 		releaseLease: (...args: unknown[]) => releaseLease(...args),
@@ -76,6 +78,7 @@ describe('runContactSync', () => {
 		getExchangeProvider.mockReturnValue({ id: 'ews' });
 		syncUserContacts.mockResolvedValue(outcome());
 		hasSyncedSince.mockResolvedValue(false);
+		findOneUserById.mockImplementation(async (uid: string) => ({ _id: uid }));
 		iterateMailboxCandidates.mockImplementation(from([{ uid: 'a', mailbox: 'a@corp.example' }]));
 		settingsOf();
 		leases.clear();
@@ -148,6 +151,22 @@ describe('runContactSync', () => {
 
 			expect(summary).toMatchObject({ skipped: 1, mailboxes: 1 });
 			expect(syncUserContacts).toHaveBeenCalledTimes(1);
+		});
+
+		it('skips a user deleted after the run listed them', async () => {
+			iterateMailboxCandidates.mockImplementation(
+				from([
+					{ uid: 'a', mailbox: 'a@corp.example' },
+					{ uid: 'b', mailbox: 'b@corp.example' },
+				]),
+			);
+			findOneUserById.mockImplementation(async (uid: string) => (uid === 'a' ? null : { _id: uid }));
+
+			const summary = await runContactSync();
+
+			expect(summary).toMatchObject({ skipped: 1, mailboxes: 1 });
+			expect(syncUserContacts).toHaveBeenCalledTimes(1);
+			expect(syncUserContacts).toHaveBeenCalledWith(expect.anything(), 'b', 'b@corp.example', 'AR');
 		});
 
 		it('leaves a mailbox alone until its interval has gone by', async () => {

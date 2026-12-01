@@ -1,11 +1,10 @@
 import type { IUser } from '@rocket.chat/core-typings';
 import { FATAL_CODES, isExchangeError, logger, scrubForLog } from '@rocket.chat/exchange';
 import type { IExchangeProvider } from '@rocket.chat/exchange';
-import { Contacts, ExchangeContactSyncState, Users } from '@rocket.chat/models';
+import { Contacts, ExchangeContactSyncState } from '@rocket.chat/models';
 
 import { deleteFolderContactAvatars } from './contactAvatars';
 import { syncContactFolder } from './syncContactFolder';
-import { deleteUserContacts } from '../../../../../../server/lib/users/deleteUserContacts';
 
 export type UserContactSyncOutcome = {
 	folders: number;
@@ -41,7 +40,7 @@ const dropVanishedFolders = async (uid: IUser['_id'], liveFolderIds: string[]): 
 	logger.info({ msg: 'Dropped Exchange contact folders that are no longer in the mailbox', uid, folders: vanished.length });
 };
 
-const syncMailbox = async (
+export const syncUserContacts = async (
 	provider: IExchangeProvider,
 	uid: IUser['_id'],
 	mailbox: string,
@@ -95,25 +94,4 @@ const syncMailbox = async (
 
 		return { ...summary, failed: summary.failed + 1, fatal: FATAL_CODES.has(code), error: summary.error ?? err };
 	}
-};
-
-export const syncUserContacts = async (
-	provider: IExchangeProvider,
-	uid: IUser['_id'],
-	mailbox: string,
-	defaultRegion: string,
-): Promise<UserContactSyncOutcome> => {
-	const outcome = await syncMailbox(provider, uid, mailbox, defaultRegion);
-
-	try {
-		if (!(await Users.findOneById(uid, { projection: { _id: 1 } }))) {
-			await deleteUserContacts(uid);
-		}
-	} catch (err) {
-		logger.warn({ msg: 'Could not drop the contacts of a user deleted during their contact sync', uid, err: scrubForLog(err) });
-
-		return { ...outcome, failed: outcome.failed + 1, error: outcome.error ?? err };
-	}
-
-	return outcome;
 };

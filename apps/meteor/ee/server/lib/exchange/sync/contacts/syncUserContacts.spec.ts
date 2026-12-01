@@ -9,8 +9,6 @@ const deleteByUserIdAndFolders = jest.fn();
 const syncContactFolder = jest.fn();
 const deleteFolderContactAvatars = jest.fn();
 const clearLastSyncByUserId = jest.fn();
-const findOneUserById = jest.fn();
-const deleteUserContacts = jest.fn();
 
 jest.mock('@rocket.chat/models', () => ({
 	Contacts: { deleteImportedByFolder: (...args: unknown[]) => deleteImportedByFolder(...args) },
@@ -19,16 +17,11 @@ jest.mock('@rocket.chat/models', () => ({
 		deleteByUserIdAndFolders: (...args: unknown[]) => deleteByUserIdAndFolders(...args),
 		clearLastSyncByUserId: (...args: unknown[]) => clearLastSyncByUserId(...args),
 	},
-	Users: { findOneById: (...args: unknown[]) => findOneUserById(...args) },
 }));
 
 jest.mock('./syncContactFolder', () => ({ syncContactFolder: (...args: unknown[]) => syncContactFolder(...args) }));
 
 jest.mock('./contactAvatars', () => ({ deleteFolderContactAvatars: (...args: unknown[]) => deleteFolderContactAvatars(...args) }));
-
-jest.mock('../../../../../../server/lib/users/deleteUserContacts', () => ({
-	deleteUserContacts: (...args: unknown[]) => deleteUserContacts(...args),
-}));
 
 const UID = 'uid';
 const MAILBOX = 'user@corp.example';
@@ -62,7 +55,6 @@ describe('syncUserContacts', () => {
 		deleteByUserIdAndFolders.mockResolvedValue({ deletedCount: 0 });
 		deleteFolderContactAvatars.mockResolvedValue(undefined);
 		syncContactFolder.mockResolvedValue(outcome());
-		findOneUserById.mockResolvedValue({ _id: UID });
 	});
 
 	describe('walking the mailbox folders', () => {
@@ -145,33 +137,6 @@ describe('syncUserContacts', () => {
 
 			expect(deleteImportedByFolder).not.toHaveBeenCalled();
 			expect(deleteByUserIdAndFolders).not.toHaveBeenCalled();
-		});
-	});
-
-	describe('a user deleted while their sync ran', () => {
-		it('drops what the sync wrote after the deletion already cleaned up', async () => {
-			findOneUserById.mockResolvedValue(null);
-
-			await syncUserContacts(providerListing('graph', [folder('default')]), UID, MAILBOX, REGION);
-
-			expect(deleteUserContacts).toHaveBeenCalledWith(UID);
-			expect(deleteUserContacts.mock.invocationCallOrder[0]).toBeGreaterThan(syncContactFolder.mock.invocationCallOrder[0]);
-		});
-
-		it('reports a failed clean-up in the outcome instead of hiding it', async () => {
-			const error = new Error('mongo down');
-			findOneUserById.mockResolvedValue(null);
-			deleteUserContacts.mockRejectedValueOnce(error);
-
-			const summary = await syncUserContacts(providerListing('graph', [folder('default')]), UID, MAILBOX, REGION);
-
-			expect(summary).toMatchObject({ failed: 1, error });
-		});
-
-		it('leaves the contacts of a user who still exists', async () => {
-			await syncUserContacts(providerListing('graph', [folder('default')]), UID, MAILBOX, REGION);
-
-			expect(deleteUserContacts).not.toHaveBeenCalled();
 		});
 	});
 });
