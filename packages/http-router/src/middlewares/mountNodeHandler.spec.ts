@@ -189,8 +189,13 @@ describe('mountNodeHandler', () => {
 			expect(json(reply)).toEqual({ url: '/abc?x=1', originalUrl: url });
 		});
 
-		it('refuses a prefix with a trailing slash', () => {
-			expect(() => mountNodeHandler(createRootApp(), echoUrl, { prefix: '/step6/', path: '/avatar' })).toThrow();
+		it.each([
+			['/step6/', '/step6/avatar/x'],
+			['/', '/avatar/x'],
+		])('serves under the prefix %s as if it had no trailing slash', async (prefix, url) => {
+			const reply = await send(serve(echoUrl, { prefix, path: '/avatar' }), url);
+
+			expect(json(reply)).toEqual({ url: '/x', originalUrl: url });
 		});
 
 		it('leaves an absolute-form request to the routes after it', async () => {

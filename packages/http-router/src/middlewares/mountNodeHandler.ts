@@ -281,12 +281,10 @@ export const mountNodeHandler = (app: RootApp, handler: ConnectHandler, options:
 	if (servedPaths.some((path, i) => servedPaths.some((other, j) => i !== j && (other === path || other.startsWith(`${path}/`))))) {
 		throw new Error('A mounted handler must not be given paths that overlap');
 	}
-	if (options.prefix.endsWith('/')) {
-		throw new Error('A mounted handler must be given a prefix without a trailing slash');
-	}
 
-	const middleware = mountedHandler(handler, options.prefix, mountPath);
+	const prefix = withoutTrailingSlash(options.prefix);
+	const middleware = mountedHandler(handler, prefix, mountPath);
 	for (const path of servedPaths) {
-		app.use(routePattern(options.prefix, path), middleware);
+		app.use(routePattern(prefix, path), middleware);
 	}
 };
