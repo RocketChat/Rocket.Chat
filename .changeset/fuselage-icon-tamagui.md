@@ -2,7 +2,7 @@
 '@rocket.chat/fuselage': minor
 ---
 
-Renders `Icon` with Tamagui instead of `Box`. Its props are now a platform-neutral contract (`IconContract`: `name`, `size`, `color`, `role`, `aria-hidden`, `aria-label`, `aria-labelledby`, `aria-describedby`, `testID`, `ref`) plus what only the web takes.
+Renders `Icon` with Tamagui instead of `Box`. Its props are now a platform-neutral set (`name`, `size`, `color`, `role`, `aria-hidden`, `aria-label`, `aria-labelledby`, `aria-describedby`, `testID`, `ref`) plus what only the web takes.
 
 **Breaking for npm consumers**
 
