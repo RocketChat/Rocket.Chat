@@ -149,8 +149,8 @@ Results that recur and were decided once, so a G6 row can cite them.
 
 States of `Item`, each a prop and one owner per property:
 
-- background, first that applies: `editing`, `disabled`, `selected`, `focused`, `dropDisabled`, `dropTarget='active'`, then the hover surface when the row reacts to the pointer (`hoverable`, `interactive`, `onPress`, `is='a'`, `role='option'` or a menu item role);
-- color: `editing`, `disabled`, `variant='danger'`;
+- background, first that applies: `editing`, `disabled`, `selected`, `focused`, `dropDisabled`, `dropTarget='active'`, then the hover surface when the row reacts to the pointer (`hoverable`, `interactive`, `onPress` or the deprecated `onClick`, `is='a'`, `role='option'` or a menu item role);
+- color: `editing`, `disabled`, `variant` (`danger`, `success`, `warning`);
 - cursor: `disabled` or `dropDisabled`, `grabbable`, then the pointer of a row that is `interactive`;
 - focus ring: `focusVisible` set (a script drives it), `dropTarget`, else the platform's `:focus-visible`. The ring of a row whose target is an `ItemLink`, or of a header whose `ItemGroupTitle` is a button, is drawn on the stretched `::after` of that target.
 
