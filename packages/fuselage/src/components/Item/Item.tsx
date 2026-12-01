@@ -14,6 +14,7 @@ import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHand
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { pickWebRowHandlers } from '../../helpers/pickWebRowHandlers';
 import type { WebAnchorRef, WebDivRef, WebLabelRef, WebLiRef } from '../../types/WebElementAttributes';
+import { PressTarget } from '../PressTarget';
 
 export type { ItemAttributes } from './types';
 
@@ -701,7 +702,11 @@ const Item = (props: ItemProps) => {
 		);
 	};
 
-	return <ItemContext.Provider value={contextValue}>{renderRow()}</ItemContext.Provider>;
+	return (
+		<ItemContext.Provider value={contextValue}>
+			<PressTarget press={disabled ? { disabled } : props}>{renderRow()}</PressTarget>
+		</ItemContext.Provider>
+	);
 };
 
 export default Item;
