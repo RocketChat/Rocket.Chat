@@ -179,7 +179,7 @@ $option-color-variant-primary: theme('option-color-variant-primary', colors.stat
 
 	// Interim `[class]` bump: the option is an `Item` whose frame sets the color, and this variant has no color of the
 	// theme for the frame to name
-	&--primary[class] {
+	&--primary[class]:not(.rcx-item--disabled, .rcx-item--editing) {
 		color: $option-color-variant-primary;
 	}
 }
