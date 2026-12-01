@@ -18,5 +18,11 @@ test.each(testCases)('%s should have no a11y violations', async (_storyname, Sto
 test('aspectRatio shapes a placeholder whose height follows its width', () => {
 	render(<Skeleton variant='rect' width='100%' aspectRatio='21 / 9' data-testid='skeleton' />);
 
-	expect(screen.getByTestId('skeleton')).toHaveStyle({ width: '100%', aspectRatio: '21 / 9' });
+	expect(screen.getByTestId('skeleton')).toHaveStyle({ width: '100%', height: 'auto', aspectRatio: '21 / 9' });
+});
+
+test('an explicit height wins over aspectRatio', () => {
+	render(<Skeleton variant='rect' width='100%' height={40} aspectRatio='21 / 9' data-testid='skeleton' />);
+
+	expect(screen.getByTestId('skeleton')).toHaveStyle({ height: '40px' });
 });

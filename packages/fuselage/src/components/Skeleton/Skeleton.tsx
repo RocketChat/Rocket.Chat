@@ -77,7 +77,7 @@ const Skeleton = (props: SkeletonProps) => {
 			render={
 				<span
 					{...ariaAndDataAttributes(props)}
-					{...openStyle({ width: size(width), height: size(height), aspectRatio })}
+					{...openStyle({ width: size(width), height: size(height) ?? (aspectRatio ? 'auto' : undefined), aspectRatio })}
 					ref={props.ref}
 					id={props.id}
 					title={props.title}
