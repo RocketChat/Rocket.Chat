@@ -25,7 +25,7 @@ const deleteUserContacts = sinon.stub();
 const { deleteUser } = proxyquire.noCallThru().load('./deleteUser', {
 	'@rocket.chat/apps': { Apps: { self: { triggerEvent } }, AppEvents: { IPostUserDeleted: 'IPostUserDeleted' } },
 	'@rocket.chat/core-services': { api: { broadcast }, ClientSafeError },
-	'./deleteUserContacts': { deleteUserContacts },
+	'../../../ee/server/lib/contacts/deleteUserContacts': { deleteUserContacts },
 	'./getUserSingleOwnedRooms': { getUserSingleOwnedRooms },
 	'../../settings': { settings: { get: settingsGet } },
 	'../callbacks': { callbacks: { run: callbacksRun } },

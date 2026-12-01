@@ -15,8 +15,8 @@ import {
 	ModerationReports,
 } from '@rocket.chat/models';
 
-import { deleteUserContacts } from './deleteUserContacts';
 import { getUserSingleOwnedRooms } from './getUserSingleOwnedRooms';
+import { deleteUserContacts } from '../../../ee/server/lib/contacts/deleteUserContacts';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
 import { i18n } from '../i18n';
