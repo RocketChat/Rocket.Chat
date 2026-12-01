@@ -36,9 +36,9 @@ const SourceField = ({ room }: SourceFieldProps) => {
 		<Field>
 			<Label>{t('Channel')}</Label>
 			<Info>
-				<Box display='flex' alignItems='center' gap={8}>
+				<Box display='flex' alignItems='center' gap='x8'>
 					<OmnichannelRoomIcon source={room.source} status={room.v.status} size='x24' />
-					<Label>{getSourceName(room.source)}</Label>
+					<Label marginBlockEnd='0'>{getSourceName(room.source)}</Label>
 					{defaultTypesVisitorData[room.source.type]}
 				</Box>
 			</Info>
