@@ -52,9 +52,19 @@ describe('ejsonStringify', () => {
 		expect(JSON.parse(ejsonStringify(obj))).toEqual({ $escape: { $regexp: 'pattern', $flags: 'gi' } });
 	});
 
-	it('does not escape $-prefixed keys that are not EJSON tags', () => {
+	it('escapes objects where all keys start with $', () => {
 		const obj = { $customField: 42 };
-		expect(JSON.parse(ejsonStringify(obj))).toEqual({ $customField: 42 });
+		expect(JSON.parse(ejsonStringify(obj))).toEqual({ $escape: { $customField: 42 } });
+	});
+
+	it('does not escape objects with mixed $ and non-$ keys', () => {
+		const obj = { $customField: 42, normalKey: 'val' };
+		expect(JSON.parse(ejsonStringify(obj))).toEqual({ $customField: 42, normalKey: 'val' });
+	});
+
+	it('wraps $type/$value in $escape', () => {
+		const obj = { $type: 'custom', $value: 'data' };
+		expect(JSON.parse(ejsonStringify(obj))).toEqual({ $escape: { $type: 'custom', $value: 'data' } });
 	});
 
 	it('serializes arrays', () => {
@@ -122,10 +132,15 @@ describe('ejsonParse', () => {
 		expect((result as Buffer).toString()).toBe('hello');
 	});
 
-	it('unwraps $escape and processes inner EJSON values', () => {
-		const result = ejsonParse('{"$escape":{"$date":1700000000000}}');
-		expect(result).toBeInstanceOf(Date);
-		expect((result as Date).getTime()).toBe(1700000000000);
+	it('unwraps $escape preserving root keys while processing values', () => {
+		const result = ejsonParse('{"$escape":{"$date":"not a real date"}}') as any;
+		expect(result).toEqual({ $date: 'not a real date' });
+	});
+
+	it('unwraps $escape and processes nested EJSON in values', () => {
+		const result = ejsonParse('{"$escape":{"$myKey":{"$date":1700000000000}}}') as any;
+		expect(result.$myKey).toBeInstanceOf(Date);
+		expect(result.$myKey.getTime()).toBe(1700000000000);
 	});
 
 	it('unwraps $escape with non-EJSON $-key to plain object', () => {
@@ -184,6 +199,11 @@ describe('roundtrip', () => {
 		const obj = { $customField: 42 };
 		const result = ejsonParse(ejsonStringify(obj));
 		expect(result).toEqual(obj);
+	});
+
+	it('roundtrips $type/$value via $escape', () => {
+		const obj = { $type: 'custom', $value: 'data' };
+		expect(ejsonParse(ejsonStringify(obj))).toEqual(obj);
 	});
 
 	it('roundtrips DDP-shaped message with dates', () => {

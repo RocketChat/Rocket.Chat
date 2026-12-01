@@ -28,7 +28,6 @@
 		"@rocket.chat/logger": "workspace:^",
 		"@rocket.chat/streamer": "workspace:^",
 		"@rocket.chat/tools": "workspace:^",
-		"ejson": "^2.2.3",
 		"underscore": "^1.13.8",
 		"uuid": "^11.1.1",
 		"ws": "~8.21.3"
@@ -40,6 +39,7 @@
 		"@types/underscore": "^1.13.0",
 		"@types/uuid": "^10.0.0",
 		"@types/ws": "^8.18.2",
+		"ejson": "^2.2.3",
 		"jest": "~30.5.2",
 		"typescript": "~7.0.2"
 	},

@@ -27,7 +27,12 @@ function fromEJSONValueCold(obj: Record<string, unknown>): unknown {
 			return s === 1 ? Infinity : -Infinity;
 		}
 		if (k === '$binary') return Buffer.from(obj.$binary as string, 'base64');
-		if (k === '$escape') return fromEJSONValue(obj.$escape);
+		if (k === '$escape') {
+				const inner = obj.$escape as Record<string, unknown>;
+				const result: Record<string, unknown> = {};
+				for (const ik of Object.keys(inner)) result[ik] = fromEJSONValue(inner[ik]);
+				return result;
+			}
 	}
 	if (len === 2 && '$regexp' in obj && '$flags' in obj) {
 		return new RegExp(obj.$regexp as string, obj.$flags as string);
@@ -58,22 +63,15 @@ function toEJSONValue(val: unknown): unknown {
 	}
 	const obj = val as Record<string, unknown>;
 	const out: Record<string, unknown> = {};
-	let first$Key = '';
+	let allDollar = true;
 	let keyCount = 0;
 	// oxlint-disable-next-line guard-for-in -- plain objects from application code, no inherited enumerable properties
 	for (const k in obj) {
 		keyCount++;
 		out[k] = toEJSONValue(obj[k]);
-		if (k.charCodeAt(0) === 36 && !first$Key) first$Key = k;
+		if (k.charCodeAt(0) !== 36) allDollar = false;
 	}
-	if (first$Key) {
-		if (keyCount === 1 && (first$Key === '$date' || first$Key === '$InfNaN' || first$Key === '$binary' || first$Key === '$escape')) {
-			return { $escape: out };
-		}
-		if (keyCount === 2 && (first$Key === '$regexp' || first$Key === '$flags') && '$regexp' in out && '$flags' in out) {
-			return { $escape: out };
-		}
-	}
+	if (keyCount > 0 && allDollar) return { $escape: out };
 	return out;
 }
 
