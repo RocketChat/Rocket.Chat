@@ -12,4 +12,3 @@ Renders `Icon` with Tamagui instead of `Box`. Its props are now a platform-neutr
 - `testID` is a new prop, rendered as `data-testid`.
 - A `color` reads the theme key `--rcx-<token>` that `PaletteStyleTag` writes, with no built-in fallback: a page that renders no `PaletteStyleTag` gets the colour of the text around the icon.
 - The `.rcx-icon` rule is gone from the stylesheet: the element keeps the classes `rcx-box rcx-box--full rcx-icon rcx-icon--name-<name>` and takes its look from generated classes.
-- The published bundle now contains the Tamagui runtime.
