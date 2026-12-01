@@ -1,4 +1,5 @@
 import type { IMessage } from '@rocket.chat/core-typings';
+import { toPlainText } from '@rocket.chat/message-parser';
 import type { TFunction } from 'i18next';
 
 import { shortnameToUnicode } from '../../../../lib/emoji-native/shortnameToUnicode';
@@ -14,6 +15,9 @@ const transformCustomEmoji = (key: string): string | undefined => {
 
 export const normalizeMessagePreview = (message: IMessage, t: TFunction): string | undefined => {
 	if (message.msg) {
+		if (message.md) {
+			return toPlainText(message.md);
+		}
 		return filterMarkdown(shortnameToUnicode(message.msg, transformCustomEmoji));
 	}
 
