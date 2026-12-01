@@ -1,0 +1,29 @@
+apps/meteor/server/lib/rateLimiting/RateLimiter.test.ts
+  s_bb699ee5e6108a::t_c351fd7ac1eba9 174,199-207
+  s_bb699ee5e6108a::t_73cc7887b4238e 175-197,209
+  s_bb699ee5e6108a::t_0d95cc227f5452 56-63
+  s_bb699ee5e6108a::t_c373239d9c3016 198,208
+apps/meteor/server/lib/rateLimiting/RateLimiter.ts
+  s_bb699ee5e6108a::t_b99341673c5923 84-85,87
+  s_bb699ee5e6108a::t_a2ed808f25fb55 95-102
+  s_bb699ee5e6108a::t_bd9bf0f4e84d10 13,21
+apps/meteor/server/startup/rateLimiter.test.ts
+  s_bb699ee5e6108a::t_be206dc581b095 13-14,32-36,41-64,71-81,100,138-151,197-247
+  s_bb699ee5e6108a::t_3a3df61fc4c79c 248
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7f379cfb0b60a8ef8edf7f3176b178e10a541b5d",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
