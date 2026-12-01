@@ -147,7 +147,7 @@ describe('useItemListDrag', () => {
 		const { result } = renderHook(() => useItemListDrag({ resolveTarget: () => undefined, onDrop: jest.fn() }));
 		attachDrag(result.current.ref, list);
 
-		jest.spyOn(document, 'elementsFromPoint').mockReturnValue([]);
+		document.elementsFromPoint = () => [];
 		rows[0].dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 0, clientY: 0 }));
 		act(() => {
 			window.dispatchEvent(new MouseEvent('pointermove', { clientX: 0, clientY: 20 }));
