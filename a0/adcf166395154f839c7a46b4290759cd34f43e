@@ -1,0 +1,35 @@
+packages/models/src/models/Users.spec.ts
+  s_b4a43d2eae4567::t_7e038b5e7305af 40-42,45-46
+  s_b4a43d2eae4567::t_d994adf076be56 43-44
+ee/packages/xmpp-server/docs/specs/addressing.md
+  s_b4a43d2eae4567::t_f20c03b81ae719 128-129
+  s_b4a43d2eae4567::t_5881b1b47ef454 21,38,63-66,126-127,147-148
+ee/packages/xmpp-server/tests/end-to-end/direct-messages.spec.ts
+  s_b4a43d2eae4567::t_5881b1b47ef454 168-188
+packages/models/src/models/Users.ts
+  s_b4a43d2eae4567::t_7e038b5e7305af 638-646
+packages/model-typings/src/models/IUsersModel.ts
+  s_b4a43d2eae4567::t_7e038b5e7305af 130-134
+ee/packages/xmpp-server/src/service/XMPPServerService.ts
+  s_b4a43d2eae4567::t_7e038b5e7305af 685,687
+ee/packages/xmpp-server/tests/integration/service-invites.spec.ts
+  s_b4a43d2eae4567::t_dfd4e609c1d82e 80-83,87,141,161-172,192
+ee/packages/xmpp-server/tests/integration/service-observer.spec.ts
+  s_b4a43d2eae4567::t_dfd4e609c1d82e 12,74-77,124,130,140,150,155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a0adcf166395154f839c7a46b4290759cd34f43e",
+  "prompts": {},
+  "sessions": {
+    "s_b4a43d2eae4567": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e29351d7-9f8f-44f7-8677-aea63cee215e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
