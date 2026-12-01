@@ -1,0 +1,24 @@
+packages/http-router/src/middlewares/mountNodeHandler.spec.ts
+  s_bb699ee5e6108a::t_7737dc0a2dcd95 1-449
+  s_bb699ee5e6108a::t_5dce3cbf5e0ad5 451-471,475-476,480-481
+packages/http-router/src/middlewares/mountNodeHandler.ts
+  s_bb699ee5e6108a::t_1cb4ce72f50439 7-268
+packages/http-router/src/index.ts
+  s_bb699ee5e6108a::t_4fe5aba553efe7 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "408f14a3621bc5de4a6255711c9c5804a01ec38c",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
