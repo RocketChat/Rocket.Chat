@@ -1,0 +1,53 @@
+apps/meteor/server/startup/rateLimiter.ts
+  s_bb699ee5e6108a::t_4a675e115ef941 5-70,76,82,88,96,113
+  s_bb699ee5e6108a::t_16c38c49959984 71
+apps/meteor/server/lib/utils/checkDdpRateLimit.test.ts
+  s_bb699ee5e6108a::t_7b37cbdf8566cf 1-32
+apps/meteor/server/lib/rateLimiting/RateLimiter.test.ts
+  s_bb699ee5e6108a::t_52bcbbe106621c 1-55,64-163
+  s_bb699ee5e6108a::t_c7345ff6092c94 164-173,210
+apps/meteor/server/lib/rateLimiting/ddpRateLimiter.ts
+  s_bb699ee5e6108a::t_bc4de9b3efe288 1-10,11-37
+apps/meteor/server/lib/rateLimiting/RateLimiter.ts
+  s_bb699ee5e6108a::t_97e11b60ed72eb 1-12,14-20,22-83,86,88-94,103-108
+  s_bb699ee5e6108a::t_478e3d350466d5 109-111
+apps/meteor/server/startup/rateLimiter.test.ts
+  s_bb699ee5e6108a::t_2a4903aace8629 1,7,11-12,16-28,30-31,37-40,67,70,90-91,94-99,101,104-108,111-117,121-125,128-136,154-164,167-179,181-191,193-194
+  s_bb699ee5e6108a::t_3ae0db839c50bc 192,195
+apps/meteor/server/lib/utils/checkDdpRateLimit.ts
+  s_bb699ee5e6108a::t_639131b61e5caa 3-4,9-16
+  s_bb699ee5e6108a::t_4dec33774eb534 2
+apps/meteor/server/lib/rateLimiting/ddpRateLimiter.test.ts
+  s_bb699ee5e6108a::t_4fd3361551369f 1-59
+  s_bb699ee5e6108a::t_0c723ccefe6d57 60-64
+apps/meteor/server/meteor-methods/settings/sendSMTPTestEmail.ts
+  s_bb699ee5e6108a::t_0a1a658a16afb4 6,51
+apps/meteor/server/meteor-methods/users/setUserStatus.ts
+  s_bb699ee5e6108a::t_3ce474cc5ee4e4 6,48-50
+docs/backend-folder-structure.md
+  s_bb699ee5e6108a::t_5ee8cd5aea0c9b 50,60,80
+apps/meteor/server/api/lib/routeRateLimiters.ts
+  s_bb699ee5e6108a::t_6c9ada9919ec45 3,6-10,12,24-25,26-30,47-49,51
+apps/meteor/server/api/ApiClass.ts
+  s_bb699ee5e6108a::t_e2733f0faff5a0 43,447
+apps/meteor/server/api/webhooks.spec.ts
+  s_bb699ee5e6108a::t_9fc83d74f0e01a 36,38,41,43-44,55
+apps/meteor/server/api/webhooks.ts
+  s_bb699ee5e6108a::t_94540e4a18462e 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "508db6e79c16bf5b0fcd73dcf82b4cd9148920f6",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
