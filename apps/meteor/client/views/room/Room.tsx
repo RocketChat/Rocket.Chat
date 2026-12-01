@@ -17,10 +17,9 @@ import RoomLayout from './layout/RoomLayout';
 import ChatProvider from './providers/ChatProvider';
 import { DateListProvider } from './providers/DateListProvider';
 import { SelectedMessagesProvider } from './providers/SelectedMessagesProvider';
+import MediaCallRoom from './body/MediaCallRoom';
 import ReportableErrorBoundary from '../../components/ErrorReport/ReportableErrorBoundary';
-import { preloadedLazy } from '../../lib/preloadedLazy';
 
-const MediaCallRoom = preloadedLazy(() => import('./body/MediaCallRoom'));
 const UiKitContextualBar = lazy(() => import('./contextualBar/uikit/UiKitContextualBar'));
 
 const Room = () => {
