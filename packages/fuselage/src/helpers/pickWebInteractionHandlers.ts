@@ -29,7 +29,12 @@ const webInteractionHandlers: ReadonlySet<string> = new Set(webInteractionHandle
  */
 export type WebInteractionHandlers<TElement extends Element> = Pick<DOMAttributes<TElement>, (typeof webInteractionHandlerKeys)[number]>;
 
-/** The `WebInteractionHandlers` a consumer passed, to spread on the literal render element. */
+/**
+ * The `WebInteractionHandlers` a consumer passed, to spread on the literal render element.
+ *
+ * One of the `safeCalls` of the `rocket.chat/render-element-spread` lint rule: it never returns a `className`, so the
+ * rule lets it be spread on a render element.
+ */
 export const pickWebInteractionHandlers = <TElement extends Element>(
 	props: WebInteractionHandlers<TElement>,
 ): WebInteractionHandlers<TElement> => {
