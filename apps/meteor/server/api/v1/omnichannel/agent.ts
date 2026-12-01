@@ -114,10 +114,10 @@ const livechatAgentsEndpoints = API.v1
 				200: ajv.compile<{ status: ILivechatAgent['statusLivechat'] }>({
 					type: 'object',
 					properties: {
-						status: { type: 'string', nullable: true },
+						status: { type: 'string' },
 						success: { type: 'boolean', enum: [true] },
 					},
-					required: ['success'],
+					required: ['status', 'success'],
 					additionalProperties: false,
 				}),
 				400: validateBadRequestErrorResponse,

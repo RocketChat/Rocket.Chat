@@ -20,9 +20,8 @@ import type {
 	ILivechatContact,
 	IUser,
 	OmichannelRoutingConfig,
-	UserStatus,
 } from '@rocket.chat/core-typings';
-import { ILivechatAgentStatus } from '@rocket.chat/core-typings';
+import { ILivechatAgentStatus, UserStatus } from '@rocket.chat/core-typings';
 
 import { ajv, ajvQuery } from './Ajv';
 import { paginationQueryProperties } from './pagination';
@@ -279,6 +278,7 @@ const LivechatVisitorStatusSchema = {
 		},
 		status: {
 			type: 'string',
+			enum: Object.values(UserStatus),
 		},
 	},
 	required: ['token', 'status'],

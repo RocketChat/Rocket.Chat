@@ -105,6 +105,7 @@ const unitResponseSchema = {
 	type: 'object',
 	properties: { ...unitResponseProperties, _updatedAt: { type: 'string' } },
 	required: ['_id', 'name', 'visibility', 'type', 'numMonitors', 'numDepartments', '_updatedAt'],
+	additionalProperties: false,
 };
 
 const savedUnitResponseSchema = ajv.compile<Omit<IOmnichannelBusinessUnit, '_updatedAt'>>({
@@ -150,6 +151,7 @@ const livechatUnitsEndpoints = API.v1
 									_updatedAt: { type: 'string' },
 								},
 								required: ['_id', 'monitorId', 'unitId', 'username'],
+								additionalProperties: false,
 							},
 						},
 						success: { type: 'boolean', enum: [true] },

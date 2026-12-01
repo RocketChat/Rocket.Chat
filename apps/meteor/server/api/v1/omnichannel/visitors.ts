@@ -250,7 +250,7 @@ const livechatVisitorsEndpoints = API.v1
 									_id: { type: 'string' },
 									username: { type: 'string' },
 									name: { type: 'string' },
-									phone: { type: 'array', items: { type: 'object' } },
+									phone: { type: 'array', items: { type: 'object' }, nullable: true },
 									livechatData: { type: 'object' },
 									visitorEmails: { type: 'array', items: { type: 'object' } },
 									lastChat: { type: 'object' },

@@ -424,6 +424,7 @@ const livechatAnalyticsEndpoints = API.v1
 		{
 			response: {
 				200: GETLivechatAnalyticsDashboardsChartDataSuccessSchema,
+				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,
 			},

@@ -1,6 +1,6 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import { LivechatVisitors, LivechatRooms } from '@rocket.chat/models';
-import { ajv, validateBadRequestErrorResponse, validateForbiddenErrorResponse } from '@rocket.chat/rest-typings';
+import { ajv, validateForbiddenErrorResponse } from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
 import { FileUpload } from '../../../lib/media/file-upload';
@@ -30,7 +30,17 @@ API.v1.post(
 					{ const: false, description: 'The visitor or the room went away before the message was sent' },
 				],
 			}),
-			400: validateBadRequestErrorResponse,
+			400: ajv.compile<{ success: false; reason: string } | { success: false; error?: string; errorType?: string; stack?: string }>({
+				anyOf: [
+					{
+						type: 'object',
+						properties: { success: { type: 'boolean', enum: [false] }, reason: { type: 'string' } },
+						required: ['success', 'reason'],
+						additionalProperties: false,
+					},
+					{ $ref: 'BadRequestError' },
+				],
+			}),
 			403: validateForbiddenErrorResponse,
 		},
 	},

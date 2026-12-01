@@ -334,7 +334,7 @@ const livechatMessageEndpoints = API.v1
 			authRequired: true,
 			body: isGETLivechatMessagesParams,
 			response: {
-				200: ajv.compile<{ messages: { username: string; msg: string; ts: number }[] }>({
+				200: ajv.compile<{ messages: { username: string; msg: string; ts: Date }[] }>({
 					type: 'object',
 					properties: {
 						messages: {
@@ -392,7 +392,7 @@ const livechatMessageEndpoints = API.v1
 			}
 
 			const sentMessages = await Promise.all(
-				this.bodyParams.messages.map(async (message: { msg: string }): Promise<{ username: string; msg: string; ts: number }> => {
+				this.bodyParams.messages.map(async (message: { msg: string }): Promise<{ username: string; msg: string; ts: Date }> => {
 					const messageToSend = {
 						guest,
 						message: {

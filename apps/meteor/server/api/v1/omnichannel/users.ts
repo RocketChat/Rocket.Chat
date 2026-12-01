@@ -1,4 +1,4 @@
-import type { ILivechatAgent, IUser } from '@rocket.chat/core-typings';
+import type { ILivechatAgent } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 import type { PaginatedResult } from '@rocket.chat/rest-typings';
 import {
@@ -33,7 +33,7 @@ const livechatUsersEndpoints = API.v1
 			authRequired: true,
 			query: isLivechatUsersManagerGETProps,
 			response: {
-				200: ajv.compile<PaginatedResult<{ users: ILivechatAgent[] }>>({
+				200: ajv.compile<PaginatedResult<{ users: (ILivechatAgent & { departments: string[] })[] }>>({
 					type: 'object',
 					properties: {
 						users: {
@@ -168,7 +168,9 @@ const livechatUsersEndpoints = API.v1
 			authRequired: true,
 			permissionsRequired: ['view-livechat-manager'],
 			response: {
-				200: ajv.compile<{ user: IUser | null }>({
+				200: ajv.compile<{
+					user: Pick<ILivechatAgent, '_id' | 'username' | 'name' | 'status' | 'statusLivechat' | 'emails' | 'livechat'> | null;
+				}>({
 					type: 'object',
 					properties: {
 						user: {
@@ -202,7 +204,9 @@ const livechatUsersEndpoints = API.v1
 			}
 			const role = this.urlParams.type === 'agent' ? 'livechat-agent' : 'livechat-manager';
 
-			const user = await Users.findOneByIdAndRole(this.urlParams._id, role, {
+			const user = await Users.findOneByIdAndRole<
+				Pick<ILivechatAgent, '_id' | 'username' | 'name' | 'status' | 'statusLivechat' | 'emails' | 'livechat'>
+			>(this.urlParams._id, role, {
 				projection: { _id: 1, username: 1, name: 1, status: 1, statusLivechat: 1, emails: 1, livechat: 1 },
 			});
 
