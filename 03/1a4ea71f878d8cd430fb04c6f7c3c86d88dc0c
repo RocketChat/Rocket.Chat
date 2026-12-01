@@ -1,0 +1,20 @@
+docs/features/http-server.md
+  s_bb699ee5e6108a::t_f3bfcf0190ca90 45-52
+  s_bb699ee5e6108a::t_4b261d13642e63 63-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "031a4ea71f878d8cd430fb04c6f7c3c86d88dc0c",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
