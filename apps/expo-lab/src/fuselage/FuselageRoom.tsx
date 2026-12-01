@@ -1,3 +1,4 @@
+import type { MessageAttachment } from '@rocket.chat/core-typings';
 import { useState, type ReactNode } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text as RNText, View } from 'react-native';
 import {
@@ -21,6 +22,7 @@ import { useNativeComposer } from '../composer/useNativeComposer.ts';
 import { measure } from '../layoutDebug';
 import { EmojiServerContext } from '../markup/Emoji';
 import Markup from '../markup/Markup';
+import { MessageAttachments } from './MessageAttachments';
 import { UiKitMessage } from '../uikit/SurfaceRenderer';
 import type { Session } from '../session';
 import { useRoom } from '../useRoom';
@@ -82,6 +84,7 @@ export function FuselageRoom({ session, room, onBack }: Props) {
 								) : (
 									<MessageBody>{item.msg}</MessageBody>
 								)}
+								{item.attachments?.length ? <MessageAttachments attachments={item.attachments as unknown as MessageAttachment[]} serverUrl={session.serverUrl} /> : null}
 								{mock && item.blocks?.length ? <UiKitMessage blocks={item.blocks} onAction={(a) => console.log('uikit action', a)} /> : null}
 							</MessageContainer>
 						</Message>
