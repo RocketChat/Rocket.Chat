@@ -56,17 +56,25 @@ const buttonFrame = {
 		'focus-visible': '0 0 0 2px $rcx-stroke-extra-light-highlight',
 	},
 } as const;
+const buttonLooks = {
+	enabled: {},
+	disabled: {
+		cursor: 'not-allowed',
+	},
+} as const;
 
 // end of generated
 
 const ButtonFrame = styled(Text, {
 	...buttonFrame,
+	variants: { look: buttonLooks },
 });
 
 /** The banner's action when it runs code instead of navigating. */
 export const SidebarBannerButton = (props: SidebarBannerButtonProps) => (
 	<ButtonFrame
 		className={prependClassName(props.className, 'rcx-box rcx-box--full rcx-sidebar-banner__link rcx-sidebar-banner__link--button')}
+		look={props.disabled ? 'disabled' : 'enabled'}
 		render={
 			<button
 				{...ariaAndDataAttributes(props)}

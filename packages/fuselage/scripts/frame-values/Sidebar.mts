@@ -152,23 +152,26 @@ const generateBannerLink = () => constant('linkFrame', textFrame({ render: 'a', 
 
 // A button has no anchor rule to follow, so it states the color and the focus ring of a link itself
 const generateBannerButton = () =>
-	constant(
-		'buttonFrame',
-		textFrame({
-			render: 'button',
-			...link,
-			textAlign: 'start',
-			color: themed('font-info'),
-			backgroundColor: 'transparent',
-			textDecorationLine: { 'default': 'underline', 'focus-visible': 'none' },
-			borderRadius: { 'default': radius('zero'), 'focus-visible': radius('small') },
-			outlineWidth: { 'default': 0, 'focus-visible': 1 },
-			outlineStyle: { 'default': 'none', 'focus-visible': 'solid' },
-			outlineColor: { 'focus-visible': themed('stroke-highlight') },
-			outlineOffset: { 'focus-visible': 0 },
-			boxShadow: { 'focus-visible': `0 0 0 2px ${themed('stroke-extra-light-highlight')}` },
-		}),
-	);
+	[
+		constant(
+			'buttonFrame',
+			textFrame({
+				render: 'button',
+				...link,
+				textAlign: 'start',
+				color: themed('font-info'),
+				backgroundColor: 'transparent',
+				textDecorationLine: { 'default': 'underline', 'focus-visible': 'none' },
+				borderRadius: { 'default': radius('zero'), 'focus-visible': radius('small') },
+				outlineWidth: { 'default': 0, 'focus-visible': 1 },
+				outlineStyle: { 'default': 'none', 'focus-visible': 'solid' },
+				outlineColor: { 'focus-visible': themed('stroke-highlight') },
+				outlineOffset: { 'focus-visible': 0 },
+				boxShadow: { 'focus-visible': `0 0 0 2px ${themed('stroke-extra-light-highlight')}` },
+			}),
+		),
+		constant('buttonLooks', { enabled: {}, disabled: { cursor: 'not-allowed' } }),
+	].join('\n');
 
 export default [
 	{ file: component('Sidebar.tsx'), generate: generateSidebar },
