@@ -21,6 +21,7 @@ const LOAD_TIMEOUT_MS = 15000;
 export type AudioPlayerProps = {
 	src: string;
 	type?: string;
+	headers?: Record<string, string>;
 	maxPlaybackSpeed?: number;
 	minPlaybackSpeed?: number;
 	playbackSpeedStep?: number;
@@ -79,6 +80,7 @@ function NativeSeekSlider({ value, maxValue, onSeek }: { value: number; maxValue
 
 const AudioPlayer = ({
 	src,
+	headers,
 	maxPlaybackSpeed = 2,
 	minPlaybackSpeed = 0.5,
 	playbackSpeedStep = 0.25,
@@ -91,7 +93,7 @@ const AudioPlayer = ({
 	errorLabel = "Couldn't load audio",
 	retryLabel = 'Retry',
 }: AudioPlayerProps) => {
-	const player = useAudioPlayer({ uri: src }, { updateInterval: 250 });
+	const player = useAudioPlayer({ uri: src, headers }, { updateInterval: 250 });
 	const status = useAudioPlayerStatus(player);
 	const [playbackSpeed, setPlaybackSpeed] = useState(1);
 	const [error, setError] = useState(false);
@@ -114,7 +116,7 @@ const AudioPlayer = ({
 
 	const retry = () => {
 		setError(false);
-		player.replace({ uri: src });
+		player.replace({ uri: src, headers });
 	};
 
 	const togglePlay = () => {

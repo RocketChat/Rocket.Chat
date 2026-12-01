@@ -17,10 +17,16 @@ import {
 } from '@rocket.chat/fuselage';
 import { Image, Linking, Pressable, Text, View } from 'react-native';
 
+import type { Session } from '../session';
 import { themes, tokens, fontScale } from '../../../../packages/fuselage/src/tamagui.tokens';
 
 // ponytail: light only; dark when theme toggle lands
 const palette = themes.light;
+
+const getAuthHeaders = (session?: Session): Record<string, string> | undefined => {
+	const creds = session?.sdk.rest.getCredentials();
+	return creds ? creds as Record<string, string> : undefined;
+};
 
 const resolveUrl = (serverUrl: string | undefined, url: string) => {
 	if (url.startsWith('http')) return url;
@@ -53,20 +59,20 @@ function ImageAttachment({ attachment, serverUrl }: { attachment: MessageAttachm
 	);
 }
 
-function VideoAttachment({ attachment, serverUrl }: { attachment: MessageAttachment; serverUrl?: string }) {
+function VideoAttachment({ attachment, serverUrl, session }: { attachment: MessageAttachment; serverUrl?: string; session?: Session }) {
 	const url = resolveUrl(serverUrl, (attachment as { video_url: string }).video_url);
 	return (
 		<MessageBlock>
-			<VideoPlayer src={url} />
+			<VideoPlayer src={url} headers={getAuthHeaders(session)} />
 		</MessageBlock>
 	);
 }
 
-function AudioAttachment({ attachment, serverUrl }: { attachment: MessageAttachment; serverUrl?: string }) {
+function AudioAttachment({ attachment, serverUrl, session }: { attachment: MessageAttachment; serverUrl?: string; session?: Session }) {
 	const url = resolveUrl(serverUrl, (attachment as { audio_url: string }).audio_url);
 	return (
 		<MessageBlock>
-			<AudioPlayer src={url} />
+			<AudioPlayer src={url} headers={getAuthHeaders(session)} />
 		</MessageBlock>
 	);
 }
@@ -110,7 +116,7 @@ function QuoteAttachment({ attachment }: { attachment: MessageAttachment }) {
 	);
 }
 
-function AttachmentItem({ attachment, serverUrl }: { attachment: MessageAttachment; serverUrl?: string }) {
+function AttachmentItem({ attachment, serverUrl, session }: { attachment: MessageAttachment; serverUrl?: string; session?: Session }) {
 	if (isQuoteAttachment(attachment)) {
 		return <QuoteAttachment attachment={attachment} />;
 	}
@@ -119,10 +125,10 @@ function AttachmentItem({ attachment, serverUrl }: { attachment: MessageAttachme
 			return <ImageAttachment attachment={attachment} serverUrl={serverUrl} />;
 		}
 		if (isFileAudioAttachment(attachment)) {
-			return <AudioAttachment attachment={attachment} serverUrl={serverUrl} />;
+			return <AudioAttachment attachment={attachment} serverUrl={serverUrl} session={session} />;
 		}
 		if (isFileVideoAttachment(attachment)) {
-			return <VideoAttachment attachment={attachment} serverUrl={serverUrl} />;
+			return <VideoAttachment attachment={attachment} serverUrl={serverUrl} session={session} />;
 		}
 		return <GenericFileAttachment attachment={attachment} serverUrl={serverUrl} />;
 	}
@@ -135,12 +141,12 @@ function AttachmentItem({ attachment, serverUrl }: { attachment: MessageAttachme
 	return null;
 }
 
-export function MessageAttachments({ attachments, serverUrl }: { attachments: MessageAttachment[]; serverUrl?: string }) {
+export function MessageAttachments({ attachments, serverUrl, session }: { attachments: MessageAttachment[]; serverUrl?: string; session?: Session }) {
 	if (!attachments.length) return null;
 	return (
 		<View style={{ gap: tokens.space.x4 }}>
 			{attachments.map((att, i) => (
-				<AttachmentItem key={i} attachment={att} serverUrl={serverUrl} />
+				<AttachmentItem key={i} attachment={att} serverUrl={serverUrl} session={session} />
 			))}
 		</View>
 	);

@@ -22,6 +22,7 @@ const CONTROLS_HIDE_DELAY = 2000;
 export type VideoPlayerProps = {
 	src: string;
 	type?: string;
+	headers?: Record<string, string>;
 	maxPlaybackSpeed?: number;
 	minPlaybackSpeed?: number;
 	playbackSpeedStep?: number;
@@ -76,6 +77,7 @@ function ProgressStrip({ progress }: { progress: number }) {
 
 const VideoPlayer = ({
 	src,
+	headers,
 	maxPlaybackSpeed = 2,
 	minPlaybackSpeed = 0.5,
 	playbackSpeedStep = 0.25,
@@ -88,7 +90,7 @@ const VideoPlayer = ({
 	errorLabel = "This video can't be played here",
 	retryLabel = 'Retry',
 }: VideoPlayerProps) => {
-	const player = useVideoPlayer(src, (p) => {
+	const player = useVideoPlayer({ uri: src, headers }, (p) => {
 		p.loop = false;
 		p.muted = false;
 		p.timeUpdateEventInterval = 0.25;
@@ -188,7 +190,7 @@ const VideoPlayer = ({
 					<Pressable
 						onPress={() => {
 							setStarted(false);
-							void player.replaceAsync({ uri: src });
+							void player.replaceAsync({ uri: src, headers });
 						}}
 						style={{ paddingHorizontal: 12, paddingVertical: 4, borderRadius: 4, backgroundColor: BUTTON_SECONDARY }}
 					>

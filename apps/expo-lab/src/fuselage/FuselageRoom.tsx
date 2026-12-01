@@ -85,7 +85,7 @@ export function FuselageRoom({ session, room, onBack }: Props) {
 								) : (
 									<MessageBody>{item.msg}</MessageBody>
 								)}
-								{item.attachments?.length ? <MessageAttachments attachments={item.attachments as unknown as MessageAttachment[]} serverUrl={session.serverUrl} /> : null}
+								{item.attachments?.length ? <MessageAttachments attachments={item.attachments as unknown as MessageAttachment[]} serverUrl={session.serverUrl} session={session} /> : null}
 								{mock && item.blocks?.length ? <UiKitMessage blocks={item.blocks} onAction={(a) => console.log('uikit action', a)} /> : null}
 							</MessageContainer>
 						</Message>
