@@ -1,5 +1,5 @@
-import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import { useCallback, useEffect, useState } from 'react';
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioSampleListener } from 'expo-audio';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 
 import { formatMediaTime } from '../../helpers/formatMediaTime';
@@ -17,6 +17,21 @@ const TEXT_SECONDARY = '#6c737a';
 const TEXT_ANNOTATION = '#9ea2a8';
 const BUTTON_SECONDARY = '#e4e7ea';
 const LOAD_TIMEOUT_MS = 15000;
+
+const BAR_WIDTH = 3;
+const BAR_GAP = 1;
+const BAR_MAX_H = 28;
+const BAR_MIN_FRAC = 0.12;
+
+// ponytail: deterministic placeholder bars from URL hash; replaced by real waveform data as audio plays
+function placeholderBars(src: string, count: number): number[] {
+	let h = 0;
+	for (let i = 0; i < src.length; i++) h = ((h << 5) - h + src.charCodeAt(i)) | 0;
+	return Array.from({ length: count }, () => {
+		h = (h * 1103515245 + 12345) | 0;
+		return 0.15 + 0.85 * (((h >>> 16) & 0x7fff) / 0x7fff);
+	});
+}
 
 export type AudioPlayerProps = {
 	src: string;
@@ -36,9 +51,25 @@ export type AudioPlayerProps = {
 	retryLabel?: string;
 };
 
-function NativeSeekSlider({ value, maxValue, onSeek }: { value: number; maxValue: number; onSeek: (time: number) => void }) {
+function WaveformSeekBar({
+	value,
+	maxValue,
+	onSeek,
+	waveform,
+	src,
+	onBarCount,
+}: {
+	value: number;
+	maxValue: number;
+	onSeek: (time: number) => void;
+	waveform: number[] | null;
+	src: string;
+	onBarCount?: (count: number) => void;
+}) {
 	const [width, setWidth] = useState(0);
 	const progress = maxValue > 0 ? Math.min(value / maxValue, 1) : 0;
+	const barCount = width > 0 ? Math.min(Math.max(8, Math.floor((width + BAR_GAP) / (BAR_WIDTH + BAR_GAP))), 128) : 0;
+	const bars = waveform && waveform.length === barCount ? waveform : barCount > 0 ? placeholderBars(src, barCount) : [];
 
 	const seekFromTouch = useCallback(
 		(e: GestureResponderEvent) => {
@@ -52,28 +83,35 @@ function NativeSeekSlider({ value, maxValue, onSeek }: { value: number; maxValue
 	return (
 		<View
 			accessibilityRole='adjustable'
-			style={{ flex: 1, height: 32, justifyContent: 'center' }}
-			onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
+			style={{ flex: 1, height: BAR_MAX_H, justifyContent: 'center' }}
+			onLayout={(e: LayoutChangeEvent) => {
+				const w = e.nativeEvent.layout.width;
+				setWidth(w);
+				const count = Math.min(Math.max(8, Math.floor((w + BAR_GAP) / (BAR_WIDTH + BAR_GAP))), 128);
+				onBarCount?.(count);
+			}}
 			onStartShouldSetResponder={() => maxValue > 0}
 			onMoveShouldSetResponder={() => maxValue > 0}
 			onResponderGrant={seekFromTouch}
 			onResponderMove={seekFromTouch}
 		>
-			<View style={{ height: 4, borderRadius: 2, backgroundColor: TRACK_BG, overflow: 'hidden' }}>
-				<View style={{ width: `${progress * 100}%`, height: '100%', borderRadius: 2, backgroundColor: ACCENT }} />
+			<View style={{ flexDirection: 'row', alignItems: 'center', height: BAR_MAX_H, gap: BAR_GAP }}>
+				{bars.map((amp, i) => {
+					const barCenter = (i + 0.5) / bars.length;
+					const played = barCenter <= progress;
+					return (
+						<View
+							key={i}
+							style={{
+								width: BAR_WIDTH,
+								height: Math.max(BAR_MIN_FRAC, amp) * BAR_MAX_H,
+								borderRadius: BAR_WIDTH / 2,
+								backgroundColor: played ? ACCENT : TRACK_BG,
+							}}
+						/>
+					);
+				})}
 			</View>
-			{width > 0 && (
-				<View
-					style={{
-						position: 'absolute',
-						left: progress * width - 6,
-						width: 12,
-						height: 12,
-						borderRadius: 6,
-						backgroundColor: ACCENT,
-					}}
-				/>
-			)}
 		</View>
 	);
 }
@@ -97,11 +135,50 @@ const AudioPlayer = ({
 	const status = useAudioPlayerStatus(player);
 	const [playbackSpeed, setPlaybackSpeed] = useState(1);
 	const [error, setError] = useState(false);
+	const [waveform, setWaveform] = useState<number[] | null>(null);
+	const amplitudeRef = useRef<Float64Array | null>(null);
+	const barCountRef = useRef(0);
 
 	const isPlaying = status.playing;
 	const currentTime = status.currentTime;
 	const durationTime = status.duration;
 	const loading = !status.isLoaded || (status.isBuffering && !status.playing);
+	const currentTimeRef = useRef(currentTime);
+	const durationRef = useRef(durationTime);
+	currentTimeRef.current = currentTime;
+	durationRef.current = durationTime;
+
+	useAudioSampleListener(player, (sample) => {
+		const dur = durationRef.current;
+		const buf = amplitudeRef.current;
+		if (dur <= 0 || !buf || buf.length === 0) return;
+		const idx = Math.min(Math.floor((currentTimeRef.current / dur) * buf.length), buf.length - 1);
+		if (idx < 0) return;
+		const frames = sample.channels[0]?.frames;
+		if (!frames?.length) return;
+		let sum = 0;
+		for (let i = 0; i < frames.length; i++) sum += frames[i] * frames[i];
+		const rms = Math.sqrt(sum / frames.length);
+		if (rms > buf[idx]) buf[idx] = rms;
+	});
+
+	useEffect(() => {
+		if (!isPlaying) return;
+		const id = setInterval(() => {
+			const buf = amplitudeRef.current;
+			if (!buf || buf.length === 0) return;
+			const max = buf.reduce((m, v) => (v > m ? v : m), 0) || 1;
+			setWaveform(Array.from(buf, (v) => v / max));
+		}, 500);
+		return () => clearInterval(id);
+	}, [isPlaying]);
+
+	const onBarCountChange = useCallback((count: number) => {
+		if (count === barCountRef.current) return;
+		barCountRef.current = count;
+		amplitudeRef.current = new Float64Array(count);
+		setWaveform(null);
+	}, []);
 
 	useEffect(() => {
 		void setAudioModeAsync({ playsInSilentMode: true });
@@ -185,7 +262,7 @@ const AudioPlayer = ({
 				)}
 			</Pressable>
 
-			<NativeSeekSlider value={currentTime} maxValue={durationTime} onSeek={seek} />
+			<WaveformSeekBar value={currentTime} maxValue={durationTime} onSeek={seek} waveform={waveform} src={src} onBarCount={onBarCountChange} />
 
 			<Text style={{ fontSize: 12, lineHeight: 16, color: loading ? TEXT_ANNOTATION : TEXT_SECONDARY, flexShrink: 0 }}>
 				{durationTime ? `${formatMediaTime(currentTime)} / ${formatMediaTime(durationTime)}` : '-:-- / -:--'}
