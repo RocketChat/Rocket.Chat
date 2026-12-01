@@ -4,6 +4,7 @@ import type { WebTableSectionProps } from './TableWebProps';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { PressTarget } from '../PressTarget';
 
 export type TableFootProps = WebTableSectionProps;
 
@@ -24,22 +25,24 @@ const tableFootFrame = {
 const TableFootFrame = styled(View, tableFootFrame);
 
 const TableFoot = (props: TableFootProps) => (
-	<TableFootFrame
-		className={prependClassName(props.className, 'rcx-box rcx-box--full rcx-table__foot')}
-		render={
-			<tfoot
-				{...ariaAndDataAttributes(props)}
-				{...pickWebPressHandlers(props)}
-				ref={props.ref}
-				id={props.id}
-				title={props.title}
-				role={props.role}
-				tabIndex={props.tabIndex}
-			/>
-		}
-	>
-		{props.children}
-	</TableFootFrame>
+	<PressTarget press={props}>
+		<TableFootFrame
+			className={prependClassName(props.className, 'rcx-box rcx-box--full rcx-table__foot')}
+			render={
+				<tfoot
+					{...ariaAndDataAttributes(props)}
+					{...pickWebPressHandlers(props)}
+					ref={props.ref}
+					id={props.id}
+					title={props.title}
+					role={props.role}
+					tabIndex={props.tabIndex}
+				/>
+			}
+		>
+			{props.children}
+		</TableFootFrame>
+	</PressTarget>
 );
 
 export default TableFoot;

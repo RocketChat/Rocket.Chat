@@ -6,6 +6,7 @@ import type { WebTableSectionProps } from './TableWebProps';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { PressTarget } from '../PressTarget';
 
 /** What a cell learns from the section that holds it: `false` outside a head, and whether the head sticks inside one. */
 export const TableHeadContext = createContext<false | 'static' | 'sticky'>(false);
@@ -33,22 +34,24 @@ const TableHead = (props: TableHeadProps) => {
 
 	return (
 		<TableHeadContext.Provider value={sticky ? 'sticky' : 'static'}>
-			<TableHeadFrame
-				className={prependClassName(props.className, 'rcx-box rcx-box--full rcx-table__head')}
-				render={
-					<thead
-						{...ariaAndDataAttributes(props)}
-						{...pickWebPressHandlers(props)}
-						ref={props.ref}
-						id={props.id}
-						title={props.title}
-						role={props.role}
-						tabIndex={props.tabIndex}
-					/>
-				}
-			>
-				{props.children}
-			</TableHeadFrame>
+			<PressTarget press={props}>
+				<TableHeadFrame
+					className={prependClassName(props.className, 'rcx-box rcx-box--full rcx-table__head')}
+					render={
+						<thead
+							{...ariaAndDataAttributes(props)}
+							{...pickWebPressHandlers(props)}
+							ref={props.ref}
+							id={props.id}
+							title={props.title}
+							role={props.role}
+							tabIndex={props.tabIndex}
+						/>
+					}
+				>
+					{props.children}
+				</TableHeadFrame>
+			</PressTarget>
 		</TableHeadContext.Provider>
 	);
 };

@@ -8,6 +8,7 @@ import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHand
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebButtonProps } from '../../types/WebAttributes';
+import { PressTarget } from '../PressTarget';
 
 export type TabsItemProps = WebButtonProps<TabsItemContract>;
 
@@ -188,35 +189,37 @@ function TabsItem(props: TabsItemProps) {
 	const look = (selected && (disabled ? 'selectedDisabled' : 'selected')) || `${disabled ? 'disabled' : 'idle'}${grows}`;
 
 	return (
-		<TabsItemFrame
-			look={look}
-			divider={divider ? 'with' : 'without'}
-			stretch={stretch ? 'stretch' : 'fixed'}
-			className={prependClassName(
-				className,
-				`rcx-box rcx-box--full rcx-tabs__item${selected ? ' rcx-tabs__item--selected' : ''}${disabled ? ' rcx-tabs__item--disabled' : ''}${
-					selected && disabled ? ' rcx-tabs__item--selected--disabled' : ''
-				}`,
-			)}
-			render={
-				<button
-					{...ariaAndDataAttributes(props)}
-					{...pickWebInteractionHandlers(props)}
-					{...pickWebPressHandlers(props)}
-					aria-selected={props['aria-selected'] ?? (selected ? 'true' : 'false')}
-					role={props.role ?? 'tab'}
-					disabled={disabled}
-					name={props.name}
-					value={props.value}
-					ref={props.ref}
-					id={props.id}
-					title={props.title}
-					tabIndex={props.tabIndex}
-				/>
-			}
-		>
-			{children}
-		</TabsItemFrame>
+		<PressTarget press={{ ...props, 'role': props.role ?? 'tab', 'aria-selected': props['aria-selected'] ?? selected, disabled }}>
+			<TabsItemFrame
+				look={look}
+				divider={divider ? 'with' : 'without'}
+				stretch={stretch ? 'stretch' : 'fixed'}
+				className={prependClassName(
+					className,
+					`rcx-box rcx-box--full rcx-tabs__item${selected ? ' rcx-tabs__item--selected' : ''}${disabled ? ' rcx-tabs__item--disabled' : ''}${
+						selected && disabled ? ' rcx-tabs__item--selected--disabled' : ''
+					}`,
+				)}
+				render={
+					<button
+						{...ariaAndDataAttributes(props)}
+						{...pickWebInteractionHandlers(props)}
+						{...pickWebPressHandlers(props)}
+						aria-selected={props['aria-selected'] ?? (selected ? 'true' : 'false')}
+						role={props.role ?? 'tab'}
+						disabled={disabled}
+						name={props.name}
+						value={props.value}
+						ref={props.ref}
+						id={props.id}
+						title={props.title}
+						tabIndex={props.tabIndex}
+					/>
+				}
+			>
+				{children}
+			</TabsItemFrame>
+		</PressTarget>
 	);
 }
 

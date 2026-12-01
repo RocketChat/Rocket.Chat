@@ -4,6 +4,7 @@ import type { WebTableSectionProps } from './TableWebProps';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { PressTarget } from '../PressTarget';
 
 export type TableBodyProps = WebTableSectionProps;
 
@@ -24,22 +25,24 @@ const tableBodyFrame = {
 const TableBodyFrame = styled(View, tableBodyFrame);
 
 const TableBody = (props: TableBodyProps) => (
-	<TableBodyFrame
-		className={prependClassName(props.className, 'rcx-box rcx-box--full rcx-table__body')}
-		render={
-			<tbody
-				{...ariaAndDataAttributes(props)}
-				{...pickWebPressHandlers(props)}
-				ref={props.ref}
-				id={props.id}
-				title={props.title}
-				role={props.role}
-				tabIndex={props.tabIndex}
-			/>
-		}
-	>
-		{props.children}
-	</TableBodyFrame>
+	<PressTarget press={props}>
+		<TableBodyFrame
+			className={prependClassName(props.className, 'rcx-box rcx-box--full rcx-table__body')}
+			render={
+				<tbody
+					{...ariaAndDataAttributes(props)}
+					{...pickWebPressHandlers(props)}
+					ref={props.ref}
+					id={props.id}
+					title={props.title}
+					role={props.role}
+					tabIndex={props.tabIndex}
+				/>
+			}
+		>
+			{props.children}
+		</TableBodyFrame>
+	</PressTarget>
 );
 
 export default TableBody;

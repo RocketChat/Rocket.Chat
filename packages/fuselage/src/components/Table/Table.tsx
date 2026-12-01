@@ -6,6 +6,7 @@ import type { WebTableProps } from './TableWebProps';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { PressTarget } from '../PressTarget';
 
 export type { TableColumnWidth };
 
@@ -160,38 +161,40 @@ const Table = (props: TableProps) => {
 	return (
 		<TableStickyContext.Provider value={!!sticky}>
 			<TableWrapper className='rcx-box rcx-box--full rcx-table__wrapper'>
-				<TableFrame
-					layout={fixed ? 'fixed' : 'auto'}
-					className={prependClassName(
-						props.className,
-						`rcx-box rcx-box--full rcx-table${fixed ? ' rcx-table--fixed' : ''}${sticky ? ' rcx-table--sticky' : ''}${striped ? ' rcx-table--striped' : ''}`,
-					)}
-					render={
-						<table
-							{...ariaAndDataAttributes(props)}
-							{...pickWebPressHandlers(props)}
-							ref={props.ref}
-							id={props.id}
-							title={props.title}
-							role={props.role}
-							tabIndex={props.tabIndex}
-						/>
-					}
-				>
-					{columns && (
-						<colgroup>
-							{columns.map((width, index) => (
-								<TableColumn
-									key={index}
-									size={isSizeToken(width) ? width : undefined}
-									className='rcx-box rcx-box--full'
-									render={<col width={columnWidthAttribute(width)} />}
-								/>
-							))}
-						</colgroup>
-					)}
-					{children}
-				</TableFrame>
+				<PressTarget press={props}>
+					<TableFrame
+						layout={fixed ? 'fixed' : 'auto'}
+						className={prependClassName(
+							props.className,
+							`rcx-box rcx-box--full rcx-table${fixed ? ' rcx-table--fixed' : ''}${sticky ? ' rcx-table--sticky' : ''}${striped ? ' rcx-table--striped' : ''}`,
+						)}
+						render={
+							<table
+								{...ariaAndDataAttributes(props)}
+								{...pickWebPressHandlers(props)}
+								ref={props.ref}
+								id={props.id}
+								title={props.title}
+								role={props.role}
+								tabIndex={props.tabIndex}
+							/>
+						}
+					>
+						{columns && (
+							<colgroup>
+								{columns.map((width, index) => (
+									<TableColumn
+										key={index}
+										size={isSizeToken(width) ? width : undefined}
+										className='rcx-box rcx-box--full'
+										render={<col width={columnWidthAttribute(width)} />}
+									/>
+								))}
+							</colgroup>
+						)}
+						{children}
+					</TableFrame>
+				</PressTarget>
 			</TableWrapper>
 		</TableStickyContext.Provider>
 	);

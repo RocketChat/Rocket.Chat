@@ -5,6 +5,7 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { PressTarget } from '../PressTarget';
 
 export type TableRowProps = WebTableRowProps;
 
@@ -68,27 +69,29 @@ const TableRow = (props: TableRowProps) => {
 	const paint = (selected && (action ? 'selectedAction' : 'selected')) || (action ? 'action' : 'plain');
 
 	return (
-		<TableRowFrame
-			paint={paint}
-			className={prependClassName(
-				props.className,
-				`rcx-box rcx-box--full rcx-table__row${selected ? ' rcx-table__row--selected' : ''}${action ? ' rcx-table__row--action' : ''}`,
-			)}
-			render={
-				<tr
-					{...ariaAndDataAttributes(props)}
-					{...pickWebInteractionHandlers(props)}
-					{...pickWebPressHandlers(props)}
-					ref={props.ref}
-					id={props.id}
-					title={props.title}
-					role={props.role}
-					tabIndex={props.tabIndex}
-				/>
-			}
-		>
-			{props.children}
-		</TableRowFrame>
+		<PressTarget press={props}>
+			<TableRowFrame
+				paint={paint}
+				className={prependClassName(
+					props.className,
+					`rcx-box rcx-box--full rcx-table__row${selected ? ' rcx-table__row--selected' : ''}${action ? ' rcx-table__row--action' : ''}`,
+				)}
+				render={
+					<tr
+						{...ariaAndDataAttributes(props)}
+						{...pickWebInteractionHandlers(props)}
+						{...pickWebPressHandlers(props)}
+						ref={props.ref}
+						id={props.id}
+						title={props.title}
+						role={props.role}
+						tabIndex={props.tabIndex}
+					/>
+				}
+			>
+				{props.children}
+			</TableRowFrame>
+		</PressTarget>
 	);
 };
 

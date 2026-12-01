@@ -51,6 +51,7 @@ export type TableSelectionContract = CommonAttributes &
 	PressEvents &
 	Pick<AriaAttributes, 'aria-label' | 'aria-labelledby' | 'aria-describedby' | 'aria-hidden'> & {
 		role?: AriaRole;
+		tabIndex?: number;
 		children?: ReactNode;
 		text?: string;
 	};

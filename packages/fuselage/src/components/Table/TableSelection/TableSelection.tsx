@@ -4,6 +4,7 @@ import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../../helpers/prependClassName';
 import type { WebDivPressAlias, WebDivProps } from '../../../types/WebAttributes';
+import { PressTarget } from '../../PressTarget';
 import type { TableSelectionContract } from '../Table.contract';
 
 export type TableSelectionProps = WebDivProps<TableSelectionContract> & WebDivPressAlias;
@@ -76,24 +77,27 @@ const TableSelectionText = styled(Text, tableSelectionTextFrame);
 const TableSelectionActions = styled(Text, tableSelectionActionsFrame);
 
 const TableSelection = (props: TableSelectionProps) => (
-	<TableSelectionFrame
-		className={prependClassName(props.className, 'rcx-box rcx-box--full rcx-table__selection')}
-		render={
-			<div
-				{...ariaAndDataAttributes(props)}
-				{...pickWebPressHandlers(props)}
-				ref={props.ref}
-				id={props.id}
-				title={props.title}
-				role={props.role}
-			/>
-		}
-	>
-		<TableSelectionText className='rcx-box rcx-box--full rcx-table__selection-text'>{props.text}</TableSelectionText>
-		{props.children && (
-			<TableSelectionActions className='rcx-box rcx-box--full rcx-table__selection-actions'>{props.children}</TableSelectionActions>
-		)}
-	</TableSelectionFrame>
+	<PressTarget press={props}>
+		<TableSelectionFrame
+			className={prependClassName(props.className, 'rcx-box rcx-box--full rcx-table__selection')}
+			render={
+				<div
+					{...ariaAndDataAttributes(props)}
+					{...pickWebPressHandlers(props)}
+					ref={props.ref}
+					id={props.id}
+					title={props.title}
+					role={props.role}
+					tabIndex={props.tabIndex}
+				/>
+			}
+		>
+			<TableSelectionText className='rcx-box rcx-box--full rcx-table__selection-text'>{props.text}</TableSelectionText>
+			{props.children && (
+				<TableSelectionActions className='rcx-box rcx-box--full rcx-table__selection-actions'>{props.children}</TableSelectionActions>
+			)}
+		</TableSelectionFrame>
+	</PressTarget>
 );
 
 export default TableSelection;

@@ -6,6 +6,7 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import type { WebDivPressAlias, WebDivProps } from '../../types/WebAttributes';
+import { PressTarget } from '../PressTarget';
 
 export type TabsProps = WebDivProps<TabsContract> & WebDivPressAlias;
 
@@ -88,23 +89,25 @@ function Tabs(props: TabsProps) {
 	const { children, divider = true, stretch = false } = props;
 	return (
 		<TabsContext.Provider value={tabsValue(divider, stretch)}>
-			<TabsFrame
-				divider={divider ? 'with' : 'without'}
-				layout={stretch ? 'stretch' : 'row'}
-				className={prependClassName(
-					props.className,
-					`rcx-box rcx-box--full rcx-tabs${stretch ? ' rcx-tabs--stretch' : ''}${divider ? ' rcx-tabs--with-divider' : ''}`,
-				)}
-				render={
-					<div {...ariaAndDataAttributes(props)} {...pickWebPressHandlers(props)} ref={props.ref} id={props.id} title={props.title} />
-				}
-			>
-				<TabsScrollBox className='rcx-box rcx-box--full rcx-tabs__scroll-box'>
-					<TabsWrapper className='rcx-box rcx-box--full rcx-tabs__wrapper' render={<div role='tablist' />}>
-						{children}
-					</TabsWrapper>
-				</TabsScrollBox>
-			</TabsFrame>
+			<PressTarget press={props}>
+				<TabsFrame
+					divider={divider ? 'with' : 'without'}
+					layout={stretch ? 'stretch' : 'row'}
+					className={prependClassName(
+						props.className,
+						`rcx-box rcx-box--full rcx-tabs${stretch ? ' rcx-tabs--stretch' : ''}${divider ? ' rcx-tabs--with-divider' : ''}`,
+					)}
+					render={
+						<div {...ariaAndDataAttributes(props)} {...pickWebPressHandlers(props)} ref={props.ref} id={props.id} title={props.title} />
+					}
+				>
+					<TabsScrollBox className='rcx-box rcx-box--full rcx-tabs__scroll-box'>
+						<TabsWrapper className='rcx-box rcx-box--full rcx-tabs__wrapper' render={<div role='tablist' />}>
+							{children}
+						</TabsWrapper>
+					</TabsScrollBox>
+				</TabsFrame>
+			</PressTarget>
 		</TabsContext.Provider>
 	);
 }

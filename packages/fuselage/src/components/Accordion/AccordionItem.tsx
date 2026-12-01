@@ -6,6 +6,7 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
 import { useCollapse } from '../../hooks/useCollapse';
 import { Chevron } from '../Chevron';
+import { PressTarget } from '../PressTarget';
 
 export type AccordionItemProps = AccordionItemWebProps;
 
@@ -160,7 +161,7 @@ const AccordionItem = (props: AccordionItemProps) => {
 		onToggle,
 		className,
 	} = props;
-	const { barProps, titleId, panelId, panelExpanded, expanded } = useCollapse({
+	const { barProps, titleId, panelId, panelExpanded, expanded, toggle } = useCollapse({
 		expanded: propExpanded,
 		defaultExpanded,
 		disabled,
@@ -178,24 +179,26 @@ const AccordionItem = (props: AccordionItemProps) => {
 			render={<section {...ariaAndDataAttributes(props)} ref={props.ref} id={props.id} />}
 		>
 			{title ? (
-				<AccordionBar
-					state={state}
-					className={`rcx-box rcx-box--full rcx-box--animated rcx-accordion-item__bar${disabled ? ' rcx-accordion-item__bar--disabled' : ''}`}
-					render={
-						<div
-							{...ariaAndDataAttributes(barProps)}
-							role='button'
-							tabIndex={collapsible ? barProps.tabIndex : undefined}
-							onClick={collapsible ? barProps.onClick : undefined}
-							onKeyDown={collapsible ? barProps.onKeyDown : undefined}
-						/>
-					}
-				>
-					<AccordionTitle className='rcx-box rcx-box--full rcx-accordion-item__title' render={<h2 id={titleId} />}>
-						{title}
-					</AccordionTitle>
-					{!noncollapsible && <Chevron size='x24' up={expanded} />}
-				</AccordionBar>
+				<PressTarget press={{ 'role': 'button', 'aria-expanded': expanded, disabled, 'onPress': collapsible ? toggle : undefined }}>
+					<AccordionBar
+						state={state}
+						className={`rcx-box rcx-box--full rcx-box--animated rcx-accordion-item__bar${disabled ? ' rcx-accordion-item__bar--disabled' : ''}`}
+						render={
+							<div
+								{...ariaAndDataAttributes(barProps)}
+								role='button'
+								tabIndex={collapsible ? barProps.tabIndex : undefined}
+								onClick={collapsible ? barProps.onClick : undefined}
+								onKeyDown={collapsible ? barProps.onKeyDown : undefined}
+							/>
+						}
+					>
+						<AccordionTitle className='rcx-box rcx-box--full rcx-accordion-item__title' render={<h2 id={titleId} />}>
+							{title}
+						</AccordionTitle>
+						{!noncollapsible && <Chevron size='x24' up={expanded} />}
+					</AccordionBar>
+				</PressTarget>
 			) : null}
 			<AccordionPanel
 				panel={panelExpanded ? 'expanded' : 'collapsed'}

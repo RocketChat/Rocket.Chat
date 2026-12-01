@@ -8,6 +8,7 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { PressTarget } from '../PressTarget';
 
 export type TableCellProps = WebTableCellProps;
 
@@ -174,6 +175,42 @@ const TableCell = (props: TableCellProps) => {
 
 	if ((props.is ?? (headerKind || rowHeader ? 'th' : 'td')) === 'th') {
 		return (
+			<PressTarget press={props}>
+				<TableCellFrame
+					tone={color ?? (rowHeader ? 'hint' : 'secondary')}
+					scale={scale}
+					header={headerKind || 'none'}
+					surface={stickyHeader || rowHeader ? 'light' : 'none'}
+					breaking={!!rowHeader}
+					clickable={!!clickable}
+					truncate={!!truncate}
+					align={align}
+					className={className}
+					render={
+						<th
+							{...ariaAndDataAttributes(props)}
+							{...pickWebInteractionHandlers(props)}
+							{...pickWebPressHandlers(props)}
+							scope={props.scope ?? (rowHeader ? 'row' : undefined)}
+							colSpan={props.colSpan}
+							rowSpan={props.rowSpan}
+							headers={props.headers}
+							ref={props.ref}
+							id={props.id}
+							title={props.title}
+							role={props.role}
+							tabIndex={props.tabIndex}
+						/>
+					}
+				>
+					{innerElement}
+				</TableCellFrame>
+			</PressTarget>
+		);
+	}
+
+	return (
+		<PressTarget press={props}>
 			<TableCellFrame
 				tone={color ?? (rowHeader ? 'hint' : 'secondary')}
 				scale={scale}
@@ -185,7 +222,7 @@ const TableCell = (props: TableCellProps) => {
 				align={align}
 				className={className}
 				render={
-					<th
+					<td
 						{...ariaAndDataAttributes(props)}
 						{...pickWebInteractionHandlers(props)}
 						{...pickWebPressHandlers(props)}
@@ -203,39 +240,7 @@ const TableCell = (props: TableCellProps) => {
 			>
 				{innerElement}
 			</TableCellFrame>
-		);
-	}
-
-	return (
-		<TableCellFrame
-			tone={color ?? (rowHeader ? 'hint' : 'secondary')}
-			scale={scale}
-			header={headerKind || 'none'}
-			surface={stickyHeader || rowHeader ? 'light' : 'none'}
-			breaking={!!rowHeader}
-			clickable={!!clickable}
-			truncate={!!truncate}
-			align={align}
-			className={className}
-			render={
-				<td
-					{...ariaAndDataAttributes(props)}
-					{...pickWebInteractionHandlers(props)}
-					{...pickWebPressHandlers(props)}
-					scope={props.scope ?? (rowHeader ? 'row' : undefined)}
-					colSpan={props.colSpan}
-					rowSpan={props.rowSpan}
-					headers={props.headers}
-					ref={props.ref}
-					id={props.id}
-					title={props.title}
-					role={props.role}
-					tabIndex={props.tabIndex}
-				/>
-			}
-		>
-			{innerElement}
-		</TableCellFrame>
+		</PressTarget>
 	);
 };
 

@@ -5,6 +5,7 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
+import { PressTarget } from '../PressTarget';
 
 export type ContextualbarProps = WebContextualbarProps;
 
@@ -65,28 +66,30 @@ function Contextualbar(props: ContextualbarProps) {
 	const { stretch, position, children, className } = props;
 
 	return (
-		<BarFrame
-			placement={position ?? 'static'}
-			stretch={stretch}
-			className={prependClassName(
-				className,
-				`rcx-box rcx-box--full${position ? ` rcx-vertical-bar--position-${position}` : ''}${stretch ? ' rcx-vertical-bar--stretch' : ''} rcx-vertical-bar`,
-			)}
-			render={
-				<div
-					{...ariaAndDataAttributes(props)}
-					{...pickWebInteractionHandlers(props)}
-					{...pickWebPressHandlers(props)}
-					ref={divRef(props.ref)}
-					id={props.id}
-					title={props.title}
-					role={props.role}
-					tabIndex={props.tabIndex}
-				/>
-			}
-		>
-			{children}
-		</BarFrame>
+		<PressTarget press={props}>
+			<BarFrame
+				placement={position ?? 'static'}
+				stretch={stretch}
+				className={prependClassName(
+					className,
+					`rcx-box rcx-box--full${position ? ` rcx-vertical-bar--position-${position}` : ''}${stretch ? ' rcx-vertical-bar--stretch' : ''} rcx-vertical-bar`,
+				)}
+				render={
+					<div
+						{...ariaAndDataAttributes(props)}
+						{...pickWebInteractionHandlers(props)}
+						{...pickWebPressHandlers(props)}
+						ref={divRef(props.ref)}
+						id={props.id}
+						title={props.title}
+						role={props.role}
+						tabIndex={props.tabIndex}
+					/>
+				}
+			>
+				{children}
+			</BarFrame>
+		</PressTarget>
 	);
 }
 

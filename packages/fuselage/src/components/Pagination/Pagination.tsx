@@ -7,6 +7,7 @@ import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import { prependClassName } from '../../helpers/prependClassName';
 import { Chevron } from '../Chevron';
+import { PressTarget } from '../PressTarget';
 
 export type { ItemsPerPage };
 
@@ -286,96 +287,136 @@ const Pagination = (props: PaginationProps) => {
 	};
 
 	return (
-		<PaginationFrame
-			divider={divider ? 'with' : 'without'}
-			className={prependClassName(props.className, `rcx-box rcx-box--full rcx-pagination${divider ? ' rcx-pagination--divider' : ''}`)}
-			render={
-				<nav
-					{...ariaAndDataAttributes(props)}
-					{...pickWebPressHandlers(props)}
-					aria-label={props['aria-label'] ?? 'Pagination Navigation'}
-					ref={props.ref}
-					id={props.id}
-					title={props.title}
-				/>
-			}
-		>
-			{hasItemsPerPageSelection && (
-				<PaginationLeft className='rcx-pagination__left'>
-					<PaginationLabel className='rcx-pagination__label' render={<span id={itemsPerPageLabelId} />}>
-						{itemsPerPageLabel(renderingContext)}
+		<PressTarget press={props}>
+			<PaginationFrame
+				divider={divider ? 'with' : 'without'}
+				className={prependClassName(props.className, `rcx-box rcx-box--full rcx-pagination${divider ? ' rcx-pagination--divider' : ''}`)}
+				render={
+					<nav
+						{...ariaAndDataAttributes(props)}
+						{...pickWebPressHandlers(props)}
+						aria-label={props['aria-label'] ?? 'Pagination Navigation'}
+						ref={props.ref}
+						id={props.id}
+						title={props.title}
+					/>
+				}
+			>
+				{hasItemsPerPageSelection && (
+					<PaginationLeft className='rcx-pagination__left'>
+						<PaginationLabel className='rcx-pagination__label' render={<span id={itemsPerPageLabelId} />}>
+							{itemsPerPageLabel(renderingContext)}
+						</PaginationLabel>
+						<PaginationList className='rcx-box rcx-box--full rcx-pagination__list' render={<ol aria-labelledby={itemsPerPageLabelId} />}>
+							{itemsPerPageOptions.map((itemsPerPageOption) => (
+								<PaginationItem key={itemsPerPageOption} className='rcx-pagination__list-item'>
+									<PressTarget
+										press={{
+											'role': 'button',
+											'aria-label': `Show ${itemsPerPageOption} items per page`,
+											'disabled': itemsPerPage === itemsPerPageOption,
+											'onPress': handleSetItemsPerPageLinkClick(itemsPerPageOption),
+										}}
+									>
+										<PaginationLink
+											kind={itemsPerPage === itemsPerPageOption ? 'current' : 'page'}
+											className='rcx-box rcx-box--full rcx-pagination__link'
+											render={
+												<button
+													tabIndex={itemsPerPage === itemsPerPageOption ? -1 : 0}
+													disabled={itemsPerPage === itemsPerPageOption}
+													aria-label={`Show ${itemsPerPageOption} items per page`}
+													onClick={handleSetItemsPerPageLinkClick(itemsPerPageOption)}
+												/>
+											}
+										>
+											{itemsPerPageOption}
+										</PaginationLink>
+									</PressTarget>
+								</PaginationItem>
+							))}
+						</PaginationList>
+					</PaginationLeft>
+				)}
+				<PaginationRight className='rcx-pagination__right'>
+					<PaginationLabel className='rcx-pagination__label' render={<span id={paginationResultLabelId} />}>
+						{showingResultsLabel(renderingContext)}
 					</PaginationLabel>
-					<PaginationList className='rcx-box rcx-box--full rcx-pagination__list' render={<ol aria-labelledby={itemsPerPageLabelId} />}>
-						{itemsPerPageOptions.map((itemsPerPageOption) => (
-							<PaginationItem key={itemsPerPageOption} className='rcx-pagination__list-item'>
-								<PaginationLink
-									kind={itemsPerPage === itemsPerPageOption ? 'current' : 'page'}
-									className='rcx-box rcx-box--full rcx-pagination__link'
+					<PaginationList className='rcx-box rcx-box--full rcx-pagination__list' render={<ol aria-labelledby={paginationResultLabelId} />}>
+						<PaginationItem className='rcx-pagination__list-item'>
+							<PressTarget
+								press={{
+									'role': 'button',
+									'aria-label': 'Previous page',
+									'disabled': currentPage === 0,
+									'onPress': handleSetPageLinkClick(currentPage - 1),
+								}}
+							>
+								<PaginationStep
+									kind={currentPage === 0 ? 'disabled' : 'enabled'}
+									className='rcx-box rcx-box--full rcx-pagination__back'
 									render={
-										<button
-											tabIndex={itemsPerPage === itemsPerPageOption ? -1 : 0}
-											disabled={itemsPerPage === itemsPerPageOption}
-											aria-label={`Show ${itemsPerPageOption} items per page`}
-											onClick={handleSetItemsPerPageLinkClick(itemsPerPageOption)}
-										/>
+										<button disabled={currentPage === 0} aria-label='Previous page' onClick={handleSetPageLinkClick(currentPage - 1)} />
 									}
 								>
-									{itemsPerPageOption}
-								</PaginationLink>
+									<Chevron left size='x16' />
+								</PaginationStep>
+							</PressTarget>
+						</PaginationItem>
+						{displayedPages.map((page, i) => (
+							<PaginationItem key={i} className='rcx-pagination__list-item'>
+								{page === '⋯' ? (
+									'⋯'
+								) : (
+									<PressTarget
+										press={{
+											'role': 'button',
+											'aria-label': `Page ${Number(page) + 1}`,
+											'disabled': currentPage === page,
+											'onPress': handleSetPageLinkClick(Number(page)),
+										}}
+									>
+										<PaginationLink
+											kind={currentPage === page ? 'current' : 'page'}
+											className='rcx-box rcx-box--full rcx-pagination__link'
+											render={
+												<button
+													disabled={currentPage === page}
+													aria-label={`Page ${Number(page) + 1}`}
+													onClick={handleSetPageLinkClick(Number(page))}
+												/>
+											}
+										>
+											{Number(page) + 1}
+										</PaginationLink>
+									</PressTarget>
+								)}
 							</PaginationItem>
 						))}
-					</PaginationList>
-				</PaginationLeft>
-			)}
-			<PaginationRight className='rcx-pagination__right'>
-				<PaginationLabel className='rcx-pagination__label' render={<span id={paginationResultLabelId} />}>
-					{showingResultsLabel(renderingContext)}
-				</PaginationLabel>
-				<PaginationList className='rcx-box rcx-box--full rcx-pagination__list' render={<ol aria-labelledby={paginationResultLabelId} />}>
-					<PaginationItem className='rcx-pagination__list-item'>
-						<PaginationStep
-							kind={currentPage === 0 ? 'disabled' : 'enabled'}
-							className='rcx-box rcx-box--full rcx-pagination__back'
-							render={<button disabled={currentPage === 0} aria-label='Previous page' onClick={handleSetPageLinkClick(currentPage - 1)} />}
-						>
-							<Chevron left size='x16' />
-						</PaginationStep>
-					</PaginationItem>
-					{displayedPages.map((page, i) => (
-						<PaginationItem key={i} className='rcx-pagination__list-item'>
-							{page === '⋯' ? (
-								'⋯'
-							) : (
-								<PaginationLink
-									kind={currentPage === page ? 'current' : 'page'}
-									className='rcx-box rcx-box--full rcx-pagination__link'
+						<PaginationItem className='rcx-pagination__list-item'>
+							<PressTarget
+								press={{
+									'role': 'button',
+									'aria-label': 'Next page',
+									'disabled': currentPage === pages - 1,
+									'onPress': handleSetPageLinkClick(currentPage + 1),
+								}}
+							>
+								<PaginationStep
+									kind={currentPage === pages - 1 ? 'disabled' : 'enabled'}
+									className='rcx-box rcx-box--full rcx-pagination__forward'
 									render={
-										<button
-											disabled={currentPage === page}
-											aria-label={`Page ${Number(page) + 1}`}
-											onClick={handleSetPageLinkClick(Number(page))}
-										/>
+										<button disabled={currentPage === pages - 1} aria-label='Next page' onClick={handleSetPageLinkClick(currentPage + 1)} />
 									}
 								>
-									{Number(page) + 1}
-								</PaginationLink>
-							)}
+									<Chevron right size='x16' />
+								</PaginationStep>
+							</PressTarget>
 						</PaginationItem>
-					))}
-					<PaginationItem className='rcx-pagination__list-item'>
-						<PaginationStep
-							kind={currentPage === pages - 1 ? 'disabled' : 'enabled'}
-							className='rcx-box rcx-box--full rcx-pagination__forward'
-							render={
-								<button disabled={currentPage === pages - 1} aria-label='Next page' onClick={handleSetPageLinkClick(currentPage + 1)} />
-							}
-						>
-							<Chevron right size='x16' />
-						</PaginationStep>
-					</PaginationItem>
-				</PaginationList>
-			</PaginationRight>
-		</PaginationFrame>
+					</PaginationList>
+				</PaginationRight>
+			</PaginationFrame>
+		</PressTarget>
 	);
 };
 
