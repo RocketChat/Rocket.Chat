@@ -17,6 +17,9 @@ const probeMode = process.env.EXPO_PUBLIC_SHARED_PROBE === '1';
 const tamaguiWeb =path.dirname(require.resolve('@tamagui/web/package.json'));
 config.watchFolders = [...(config.watchFolders ?? []), path.resolve(__dirname, '../../packages/fuselage')];
 
+// Fuselage .native.tsx files may import native-only deps (expo-av) that live here, not in fuselage's own node_modules
+config.resolver.nodeModulesPaths = [...(config.resolver.nodeModulesPaths ?? []), path.resolve(__dirname, 'node_modules')];
+
 config.resolver.resolveRequest = (context, moduleName, platform) => {
 	const resolve = upstream ?? context.resolveRequest;
 	const native = platform !== 'web';
