@@ -3,8 +3,10 @@ import { ClientSafeError, Presence, Team, isClientSafeError } from '@rocket.chat
 import type { IExportOperation, ILoginToken, IPersonalAccessToken, IUser } from '@rocket.chat/core-typings';
 import { UserStatus } from '@rocket.chat/core-typings';
 import { Users, Subscriptions, Sessions, OAuthAccessTokens, OAuthRefreshTokens, OAuthAuthCodes } from '@rocket.chat/models';
+import type { DefaultUserInfo, PaginatedResult } from '@rocket.chat/rest-typings';
 import {
 	ajv,
+	ajvQuery,
 	isUserCreateParamsPOST,
 	isUserDeactivateIdleParamsPOST,
 	isUserLogoutParamsPOST,
@@ -30,6 +32,7 @@ import {
 	paginatedResponseProperties,
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
+	validateInternalErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 import { isHiddenFor } from '@rocket.chat/streamer';
@@ -94,24 +97,6 @@ import { isUserFromParams } from '../lib/isUserFromParams';
 import { isValidQuery } from '../lib/isValidQuery';
 import { queryFiltersStatus } from '../lib/queryFiltersStatus';
 import { findPaginatedUsersByStatus, findUsersToAutocomplete, getInclusiveFields, getNonEmptyFields, getNonEmptyQuery } from '../lib/users';
-
-API.v1.addRoute(
-	'users.getAvatar',
-	{ authRequired: true },
-	{
-		async get() {
-			const user = await getUserFromParams(this.queryParams);
-
-			const url = getURL(`/avatar/${user.username}`, { cdn: false, full: true });
-			this.response.headers.set('Location', url);
-
-			return {
-				statusCode: 307,
-				body: url,
-			};
-		},
-	},
-);
 
 const voidSuccessResponse = ajv.compile<void>({
 	type: 'object',
@@ -665,92 +650,6 @@ API.v1.get(
 	},
 );
 
-API.v1.addRoute(
-	'users.list',
-	{
-		authRequired: true,
-		permissionsRequired: ['view-d-room'],
-		query: isUsersListParamsGET,
-	},
-	{
-		async get() {
-			if (
-				settings.get('API_Apply_permission_view-outside-room_on_users-list') &&
-				!(await hasPermissionAsync(this.user, 'view-outside-room'))
-			) {
-				return API.v1.forbidden();
-			}
-			const canViewFullOtherUserInfo = await hasPermissionAsync(this.user, 'view-full-other-user-info');
-			const { customFields, includeCustomFields } = this.queryParams;
-
-			if ((customFields || includeCustomFields) && !canViewFullOtherUserInfo) {
-				return API.v1.forbidden();
-			}
-
-			const { offset, count } = await getPaginationItems(this.queryParams);
-			const { sort, fields } = await this.parseJsonQuery();
-
-			const nonEmptyFields = getNonEmptyFields(fields);
-
-			const inclusiveFields = getInclusiveFields(nonEmptyFields);
-
-			const nonEmptyQuery = getNonEmptyQuery(canViewFullOtherUserInfo);
-
-			if ('email' in this.queryParams && this.queryParams.email) {
-				if (!canViewFullOtherUserInfo) {
-					return API.v1.forbidden();
-				}
-				const escapedEmail = escapeRegExp(this.queryParams.email);
-				nonEmptyQuery['emails.address'] = {
-					$regex: `^${escapedEmail}$`,
-					$options: 'i',
-				};
-			}
-
-			if (customFields) {
-				for (const [key, value] of Object.entries(customFields)) {
-					nonEmptyQuery[`customFields.${key}`] = value;
-				}
-			}
-
-			if ('username' in this.queryParams && this.queryParams.username) {
-				nonEmptyQuery.username = { $regex: escapeRegExp(this.queryParams.username), $options: 'i' };
-			}
-
-			const hidden = await getUsersHiddenFrom(this.userId);
-
-			const actualSort: Record<string, 1 | -1> = sort ? { ...sort } : { username: 1 };
-
-			if (sort?.status) {
-				actualSort.active = sort.status;
-				delete actualSort.status;
-			}
-
-			if (sort?.name) {
-				actualSort.nameInsensitive = sort.name;
-			}
-
-			const {
-				sortedResults: users,
-				totalCount: [{ total } = { total: 0 }],
-			} = await Users.findPaginatedWithCaseInsensitiveName(
-				nonEmptyQuery,
-				{ ...inclusiveFields, ...(includeCustomFields && { customFields: 1 }) },
-				actualSort,
-				offset,
-				count,
-			);
-
-			return API.v1.success({
-				users: redactHiddenUsers(users, hidden),
-				count: users.length,
-				offset,
-				total,
-			});
-		},
-	},
-);
-
 API.v1.get(
 	'users.listByStatus',
 	{
@@ -1047,7 +946,124 @@ API.v1.post(
 	},
 );
 
+const userReadErrors = { 400: validateBadRequestErrorResponse, 401: validateUnauthorizedErrorResponse, 429: validateInternalErrorResponse };
+const avatarQuery = ajvQuery.compile<{ userId?: string; username?: string; user?: string }>({
+	type: 'object',
+	properties: { userId: { type: 'string' }, username: { type: 'string' }, user: { type: 'string' } },
+});
+const avatarRedirectResponse = ajv.compile<string>({ type: 'string' });
+const usersListResponse = ajv.compile<PaginatedResult<{ users: (DefaultUserInfo & Pick<Partial<IUser>, 'customFields'>)[] }>>({
+	type: 'object',
+	properties: { success: { const: true }, users: { type: 'array', items: { type: 'object' } }, ...paginatedResponseProperties },
+	required: ['success', 'users', 'count', 'offset', 'total'],
+	additionalProperties: false,
+});
+
 const usersEndpoints = API.v1
+	.get(
+		'users.getAvatar',
+		{
+			authRequired: true,
+			query: avatarQuery,
+			response: { 307: avatarRedirectResponse, ...userReadErrors },
+			responseHeaders: { 307: { Location: { schema: { type: 'string', format: 'uri' } } } },
+		},
+		async function action() {
+			const user = await getUserFromParams(this.queryParams);
+
+			const url = getURL(`/avatar/${user.username}`, { cdn: false, full: true });
+			this.response.headers.set('Location', url);
+
+			return {
+				statusCode: 307,
+				body: url,
+			};
+		},
+	)
+	.get(
+		'users.list',
+		{
+			authRequired: true,
+			query: isUsersListParamsGET,
+			permissionsRequired: ['view-d-room'],
+			response: { 200: usersListResponse, ...userReadErrors, 403: validateForbiddenErrorResponse },
+		},
+		async function action() {
+			if (
+				settings.get('API_Apply_permission_view-outside-room_on_users-list') &&
+				!(await hasPermissionAsync(this.user, 'view-outside-room'))
+			) {
+				return API.v1.forbidden();
+			}
+			const canViewFullOtherUserInfo = await hasPermissionAsync(this.user, 'view-full-other-user-info');
+			const { customFields, includeCustomFields } = this.queryParams;
+
+			if ((customFields || includeCustomFields) && !canViewFullOtherUserInfo) {
+				return API.v1.forbidden();
+			}
+
+			const { offset, count } = await getPaginationItems(this.queryParams);
+			const { sort, fields } = await this.parseJsonQuery();
+
+			const nonEmptyFields = getNonEmptyFields(fields);
+
+			const inclusiveFields = getInclusiveFields(nonEmptyFields);
+
+			const nonEmptyQuery = getNonEmptyQuery(canViewFullOtherUserInfo);
+
+			if ('email' in this.queryParams && this.queryParams.email) {
+				if (!canViewFullOtherUserInfo) {
+					return API.v1.forbidden();
+				}
+				const escapedEmail = escapeRegExp(this.queryParams.email);
+				nonEmptyQuery['emails.address'] = {
+					$regex: `^${escapedEmail}$`,
+					$options: 'i',
+				};
+			}
+
+			if (customFields) {
+				for (const [key, value] of Object.entries(customFields)) {
+					nonEmptyQuery[`customFields.${key}`] = value;
+				}
+			}
+
+			if ('username' in this.queryParams && this.queryParams.username) {
+				nonEmptyQuery.username = { $regex: escapeRegExp(this.queryParams.username), $options: 'i' };
+			}
+
+			const hidden = await getUsersHiddenFrom(this.userId);
+
+			const actualSort: Record<string, 1 | -1> = sort ? { ...sort } : { username: 1 };
+
+			if (sort?.status) {
+				actualSort.active = sort.status;
+				delete actualSort.status;
+			}
+
+			if (sort?.name) {
+				actualSort.nameInsensitive = sort.name;
+			}
+
+			const {
+				sortedResults: users,
+				totalCount: [{ total } = { total: 0 }],
+			} = await Users.findPaginatedWithCaseInsensitiveName(
+				nonEmptyQuery,
+				{ ...inclusiveFields, ...(includeCustomFields && { customFields: 1 }) },
+				actualSort,
+				offset,
+				count,
+			);
+
+			return API.v1.success({
+				users: redactHiddenUsers(users, hidden),
+				count: users.length,
+				offset,
+				total,
+			});
+		},
+	)
 	.post(
 		'users.createToken',
 		{
