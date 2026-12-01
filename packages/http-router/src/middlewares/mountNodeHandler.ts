@@ -275,6 +275,9 @@ export const mountNodeHandler = (app: RootApp, handler: ConnectHandler, options:
 	if (servedPaths.length === 0 || servedPaths.some((path) => !path)) {
 		throw new Error('A mounted handler must be given the paths it serves');
 	}
+	if (servedPaths.some((path) => !path.startsWith('/'))) {
+		throw new Error('A mounted handler must be given paths that start with a slash');
+	}
 	if (servedPaths.some((path, i) => servedPaths.some((other, j) => i !== j && (other === path || other.startsWith(`${path}/`))))) {
 		throw new Error('A mounted handler must not be given paths that overlap');
 	}

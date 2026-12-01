@@ -232,6 +232,11 @@ describe('mountNodeHandler', () => {
 			expect(() => mountNodeHandler(createRootApp(), echoUrl, { prefix: '', paths: [] })).toThrow();
 			expect(() => mountNodeHandler(createRootApp(), echoUrl, { prefix: '', path: '/' })).toThrow();
 		});
+
+		it('refuses paths without a leading slash', () => {
+			expect(() => mountNodeHandler(createRootApp(), echoUrl, { prefix: '', path: 'avatar' })).toThrow();
+			expect(() => mountNodeHandler(createRootApp(), echoUrl, { prefix: '/step6', paths: ['/requestSeats', 'oauth'] })).toThrow();
+		});
 	});
 
 	describe('the original URL', () => {
