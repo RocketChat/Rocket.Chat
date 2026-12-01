@@ -38,6 +38,14 @@ export const useLastHostHandover = ({ self, participants, actions }: ProviderPlu
 
 	const [pendingHost, setPendingHost] = useState<string>();
 
+	// Set once the user has chosen to leave. The window closes on the `disconnected` that follows, before the roster
+	// has caught up, and a last host who already said they are going is not asked a second time.
+	const hasLeftRef = useRef(false);
+	const leave = useCallback(() => {
+		hasLeftRef.current = true;
+		actions.leave();
+	}, [actions]);
+
 	// Read when the plugin asks rather than on every roster, which is when the list of candidates is wanted.
 	const selfRef = useRef(self);
 	selfRef.current = self;
@@ -51,9 +59,9 @@ export const useLastHostHandover = ({ self, participants, actions }: ProviderPlu
 
 		if (participants.some(({ uuid, isHost }) => uuid === pendingHost && isHost)) {
 			setPendingHost(undefined);
-			actions.leave();
+			leave();
 		}
-	}, [actions, participants, pendingHost]);
+	}, [leave, participants, pendingHost]);
 
 	useEffect(() => {
 		if (!pendingHost) {
@@ -82,18 +90,18 @@ export const useLastHostHandover = ({ self, participants, actions }: ProviderPlu
 				}}
 				onLeave={() => {
 					setModal(null);
-					actions.leave();
+					leave();
 				}}
 				onCancel={() => setModal(null)}
 			/>,
 		);
-	}, [actions, setModal]);
+	}, [actions, leave, setModal]);
 
 	const pendingHostRef = useRef(pendingHost);
 	pendingHostRef.current = pendingHost;
 
 	const mustHandOver = useCallback(
-		() => !pendingHostRef.current && isLastHost({ self: selfRef.current, participants: participantsRef.current }),
+		() => !hasLeftRef.current && !pendingHostRef.current && isLastHost({ self: selfRef.current, participants: participantsRef.current }),
 		[],
 	);
 

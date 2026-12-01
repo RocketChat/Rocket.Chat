@@ -869,6 +869,7 @@ both. A Jitsi plugin sending the same actions needs nothing new on this side.
 | plugin → window | `disconnected` | `{ userInitiated }` | Left the call from inside the provider's page. A deliberate leave reports the departure and closes the window, exactly as hanging up does; an involuntary drop is left to the provider's page to recover from |
 | plugin → window | `select-new-host` | — | The call's only host pressed the provider's Leave button while others are still in it. The plugin held the leave back; see [Handing the call over](#handing-the-call-over-before-leaving) |
 | window → plugin | `leave` | — | Leave the call as the provider's own Leave button does. The answer to `select-new-host`; the plugin then reports `disconnected` as usual |
+| window → plugin | `host-handover` | `{ supported }` | Sent in answer to `ready`: whether this window answers `select-new-host`. The plugin holds no leave back until it is told so |
 | window → plugin | `participants-state` | `{ active }` | The same for the people panel, so its control follows the panel however it was opened |
 | window → plugin | `chat-state` | `{ active }` | Pushed whenever the panel changes, so all three ways of opening it — the top bar, the panel's close button, the plugin's own control — keep that control honest |
 | plugin → window | `self` | `{ participantUuid, micMuted, camMuted, clientMuted, isHost, canControl }` | Where the viewer stands in the call; `canControl` is what offers the call-wide controls |
@@ -906,10 +907,15 @@ the plugin stops the leave and sends `select-new-host`, and `useLastHostHandover
 The candidates are everyone else the roster has in the call who is not already a host. A provider whose plugin does
 not announce `leave` never sends `select-new-host`, and its Leave button behaves as it always did.
 
+The plugin holds the leave back only once this window has answered `ready` with `host-handover`. A window that never
+does — the mobile app, which loads the provider's page on its own — would never answer `select-new-host`, and its
+last host could not leave at all.
+
 Closing the window is the other way out, and it never reaches the plugin. A page that is closing cannot open a
 dialog of its own, so when the roster says the user is the last host, `beforeunload` asks the browser to show its
 generic "Leave site?" prompt and opens the picker behind it. A user who stays finds the picker waiting. A user who
-leaves anyway closes the window without a handover. Browsers show that prompt only on a page the user has
+leaves anyway closes the window without a handover. A user who has already chosen **Leave without a host** in the picker is not asked
+again when the window closes after it. Browsers show that prompt only on a page the user has
 interacted with, and the call frame counts, so in practice it shows. Once a promotion is in flight, the prompt is
 not shown again.
 

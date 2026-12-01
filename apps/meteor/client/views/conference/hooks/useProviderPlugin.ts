@@ -270,6 +270,9 @@ export const useProviderPlugin = ({
 					// The plugin lets everyone share until told otherwise, so a viewer who may not is told before
 					// they are past the prejoin screen and can reach the button.
 					postToPlugin('screen-share', { allowed: screenShareAllowedRef.current });
+					// The plugin holds the last host's Leave back only for a window that says it can ask them who takes
+					// over. One that never answers `select-new-host` would leave them with no way out of the call.
+					postToPlugin('host-handover', { supported: onSelectNewHostRef.current !== undefined });
 					break;
 
 				case 'connected':

@@ -160,6 +160,16 @@ describe('closing the window', () => {
 
 		expect(closeWindow().defaultPrevented).toBe(false);
 	});
+
+	// The window closes on the leave that follows, before the roster has caught up with it.
+	it('lets a host who chose to leave without a host go without asking again', async () => {
+		const { result } = render([me, ann]);
+
+		act(() => result.current());
+		await userEvent.click(await screen.findByRole('button', { name: 'Leave without a host' }));
+
+		expect(closeWindow().defaultPrevented).toBe(false);
+	});
 });
 
 describe('closing the desktop app call window', () => {

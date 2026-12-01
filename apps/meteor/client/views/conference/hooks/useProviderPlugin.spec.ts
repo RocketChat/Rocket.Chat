@@ -29,6 +29,8 @@ type RenderProps = {
 	hasUnread?: boolean;
 	screenShareAllowed?: boolean;
 	conferenceUrl?: string | undefined;
+	/** A window with nothing to ask a leaving host who takes over. */
+	withoutHandover?: boolean;
 };
 
 const render = (props: RenderProps = {}) =>
@@ -44,7 +46,7 @@ const render = (props: RenderProps = {}) =>
 				onToggleParticipants,
 				onLeave,
 				onDropped,
-				onSelectNewHost,
+				onSelectNewHost: props.withoutHandover ? undefined : onSelectNewHost,
 			}),
 		{
 			initialProps: {
@@ -93,7 +95,7 @@ describe('useProviderPlugin', () => {
 	// The one message that has to be answered. The plugin's buttons are already on screen by now, and every one
 	// of them renders inactive and unbadged whatever this page is actually showing — so `ready` answers with the
 	// state of each panel it stands in for.
-	it('answers `ready` with the state of both panels, the unread and whether the viewer may share', () => {
+	it('answers `ready` with the state of both panels, the unread, whether the viewer may share and that it can hand the call over', () => {
 		render({ chatVisible: true, participantsVisible: true, hasUnread: true, screenShareAllowed: false });
 
 		fromPlugin(message('ready'));
@@ -103,6 +105,7 @@ describe('useProviderPlugin', () => {
 			{ action: 'rocketchat:videoconf/participants-state', active: true },
 			{ action: 'rocketchat:videoconf/chat-unread', unread: true },
 			{ action: 'rocketchat:videoconf/screen-share', allowed: false },
+			{ action: 'rocketchat:videoconf/host-handover', supported: true },
 		]);
 	});
 
@@ -276,6 +279,15 @@ describe('useProviderPlugin', () => {
 			fromPlugin(message('disconnected', { userInitiated: true }));
 
 			expect(onLeave).toHaveBeenCalledTimes(1);
+		});
+
+		// Holding the leave back for a window that never asks would keep the host in the call for good.
+		it('tells the plugin not to hold the last host back when there is nothing to ask them with', () => {
+			render({ withoutHandover: true });
+
+			fromPlugin(message('ready'));
+
+			expect(posted()).toContainEqual({ action: 'rocketchat:videoconf/host-handover', supported: false });
 		});
 
 		// The plugin held the leave back, so the user is still in the call: nothing is reported until they choose.
