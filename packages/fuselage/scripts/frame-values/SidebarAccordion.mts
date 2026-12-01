@@ -77,7 +77,7 @@ const generateItem = () => {
 			borderRadius: { 'default': radius('small'), 'focus-visible': radius('medium') },
 			backgroundColor: { default: themed('surface-sidebar'), hover: themed('surface-tint') },
 		},
-		disabled: { cursor: 'not-allowed', color: themed('font-disabled') },
+		disabled: { cursor: 'not-allowed', color: themed('font-disabled'), backgroundColor: themed('surface-disabled') },
 	};
 
 	// The chevron shows while the bar is hovered or focused from the keyboard

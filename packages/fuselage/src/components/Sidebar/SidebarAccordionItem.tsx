@@ -76,6 +76,7 @@ const barModes = {
 	disabled: {
 		cursor: 'not-allowed',
 		color: '$rcx-font-disabled',
+		backgroundColor: '$rcx-surface-disabled',
 	},
 } as const;
 
