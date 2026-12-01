@@ -635,6 +635,15 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		} as unknown as O);
 	}
 
+	findOneLocalByUsernameIgnoringCase<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		username: string,
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null> {
+		const query = { username, federated: { $ne: true } };
+
+		return this.findOne<T, O>(query, { ...options, collation: { locale: 'en', strength: 2 } } as unknown as O);
+	}
+
 	findOneByUsernameIgnoringCaseExceptId<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		username: string,
 		exceptUserId: IUser['_id'],

@@ -9,7 +9,7 @@ import type { XmppDnsResolver } from '../../src/s2s/dnsResolver';
 import { XMPPServerService } from '../../src/service/XMPPServerService';
 
 const settings = new Map<string, unknown>();
-const findOneByUsername = jest.fn();
+const findOneLocalByUsernameIgnoringCase = jest.fn();
 const upsertXMPPUser = jest.fn();
 
 jest.mock('@rocket.chat/core-services', () => ({
@@ -71,7 +71,10 @@ const waitFor = (check: () => boolean, timeoutMs = 15000): Promise<void> =>
 
 describe('XMPPServerService handler observation', () => {
 	beforeAll(() => {
-		mockModel('Users', { findOneByUsername: (...args: unknown[]) => findOneByUsername(...args), upsertXMPPUser });
+		mockModel('Users', {
+			findOneLocalByUsernameIgnoringCase: (...args: unknown[]) => findOneLocalByUsernameIgnoringCase(...args),
+			upsertXMPPUser,
+		});
 		mockModel('Rooms', { findByXMPPRole: () => ({ toArray: async () => [] }) });
 	});
 
@@ -118,13 +121,13 @@ describe('XMPPServerService handler observation', () => {
 	beforeEach(() => {
 		started.length = 0;
 		settled.length = 0;
-		findOneByUsername.mockReset();
+		findOneLocalByUsernameIgnoringCase.mockReset();
 		upsertXMPPUser.mockReset();
 	});
 
 	// Dialback only succeeds if the service reached the peer through the injected resolver
 	it('reports a handled inbound message as ok (configuration-and-lifecycle R13)', async () => {
-		findOneByUsername.mockResolvedValue(null);
+		findOneLocalByUsernameIgnoringCase.mockResolvedValue(null);
 
 		await peer.sendChatMessage({ from: 'bob@b.localhost', to: 'alice@a.localhost', body: 'hi' });
 
@@ -134,7 +137,7 @@ describe('XMPPServerService handler observation', () => {
 	});
 
 	it('reports a handler that rejects as an error (configuration-and-lifecycle R13)', async () => {
-		findOneByUsername.mockRejectedValue(new Error('db down'));
+		findOneLocalByUsernameIgnoringCase.mockRejectedValue(new Error('db down'));
 
 		await peer.sendChatMessage({ from: 'bob@b.localhost', to: 'alice@a.localhost', body: 'hi' });
 
@@ -144,12 +147,12 @@ describe('XMPPServerService handler observation', () => {
 
 	it('delivers a message whose localpart unescapes to a remote user to no one (addressing R1)', async () => {
 		const remoteUser = { _id: 'carol-id', username: 'carol@c.localhost', federated: true };
-		findOneByUsername.mockImplementation(async (username: string) => (username === remoteUser.username ? remoteUser : null));
+		findOneLocalByUsernameIgnoringCase.mockResolvedValue(null);
 
 		await peer.sendChatMessage({ from: 'bob@b.localhost', to: `${escapeLocalpart(remoteUser.username)}@a.localhost`, body: 'hi' });
 
 		await waitFor(() => settled.length > 0);
-		expect(findOneByUsername).toHaveBeenCalledWith(remoteUser.username, expect.anything());
+		expect(findOneLocalByUsernameIgnoringCase).toHaveBeenCalledWith(remoteUser.username, expect.anything());
 		expect(settled).toEqual([{ event: 'message.received', outcome: 'ok' }]);
 		expect(upsertXMPPUser).not.toHaveBeenCalled();
 	});

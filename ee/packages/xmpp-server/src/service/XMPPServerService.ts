@@ -6,7 +6,6 @@ import {
 	isRoomXMPPFederated,
 	isRoomXMPPHostedMuc,
 	isRoomXMPPRemoteMuc,
-	isUserFederated,
 	isUserXMPPFederated,
 } from '@rocket.chat/core-typings';
 import type { IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
@@ -683,10 +682,9 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		return user && isUserXMPPFederated(user) ? user : null;
 	}
 
-	/** The user of this server a JID on our domain names, never a remote user whose username its localpart unescapes to. */
+	/** The user of this server a JID on our domain names in any case, never a remote user whose username its localpart unescapes to. */
 	private async findLocalUser(jid: string): Promise<Pick<IUser, '_id' | 'username'> | null> {
-		const user = await Users.findOneByUsername(localUsernameOf(jid), { projection: { _id: 1, username: 1, federated: 1 } });
-		return user && !isUserFederated(user) ? user : null;
+		return Users.findOneLocalByUsernameIgnoringCase(localUsernameOf(jid), { projection: { _id: 1, username: 1 } });
 	}
 
 	/** The JID a local user acts under on the XMPP network, or none when their username cannot be one (addressing R13). */

@@ -18,6 +18,7 @@ code:
     apps/meteor/server/lib/rooms/createRoom.ts,
     apps/meteor/server/services/federation/utils.ts,
     apps/meteor/ee/server/hooks/xmpp/index.ts,
+    packages/models/src/models/Users.ts,
   ]
 tests:
   [
@@ -34,6 +35,7 @@ tests:
     tests/integration/service-unaddressable.spec.ts,
     packages/tools/src/isBareJid.spec.ts,
     apps/meteor/server/services/federation/utils.test.ts,
+    packages/models/src/models/Users.spec.ts,
     tests/end-to-end/direct-messages.spec.ts,
     tests/end-to-end/hosted-muc.spec.ts,
     tests/end-to-end/remote-muc.spec.ts,
@@ -58,9 +60,10 @@ localparts, and compare domains the way DNS does.
 - **R1** A local user's JID is `<localpart>@<XMPP domain>`, where the localpart is the
   Rocket.Chat username escaped per XEP-0106 when it contains characters a localpart cannot
   carry (space, `"`, `&`, `'`, `/`, `:`, `<`, `>`, `@`, and `\` followed by an escape
-  sequence). Inbound localparts are unescaped before the username lookup, which matches only
-  a user of this server: a localpart that unescapes to the username of a remote user, XMPP or
-  Matrix, addresses no one.
+  sequence). Inbound localparts are unescaped before the username lookup, which compares
+  without case, since a peer may case-map the address it routes, and matches only a user of
+  this server: a localpart that unescapes to the username of a remote user, XMPP or Matrix,
+  addresses no one, even when a user of this server holds that username in another case.
 - **R2** An escaped localpart MUST NOT exceed 1023 bytes (RFC 6122).
 - **R3** A remote user is identified by their bare JID: the resource is stripped on every
   inbound stanza, and the bare JID is the local username of their record
@@ -120,9 +123,10 @@ and the dialback flow call it on every domain they compare. `src/service/helpers
 `toBareJid` and `domainOfJid` for the service, `localJidOf` and `localUsernameOf` to escape a
 local username into its JID and back (R1), and `normalizeUserBareJid` normalizes the
 real JIDs remote rooms disclose before they become usernames. `XMPPServerService` resolves
-an inbound addressee with `findLocalUser`, which skips every `federated` record (R1), and
-takes a local user's JID from `addressOf`, which gives none for a username past R2, so every
-entry point skips that user (R13).
+an inbound addressee with `findLocalUser`, which looks the username up without case and skips
+every `federated` record in the same query, since a remote record may hold the username in
+another case (R1). It takes a local user's JID from `addressOf`, which gives none for a
+username past R2, so every entry point skips that user (R13).
 `createOrUpdateXMPPUser` in `src/service/helpers/xmppUser.ts` is the single upsert behind R9 and R10: it reduces the JID
 to its bare form with `normalizeUserBareJid`, which refuses anything but one localpart and a
 valid domain, and hands it to
@@ -140,7 +144,8 @@ the shape of their username.
 
 ## Out of scope
 
-- PRECIS profiles for localparts and structural validation of localparts and resources
+- PRECIS profiles for localparts beyond the case-insensitive lookup of R1, and structural
+  validation of localparts and resources
   (RFC 7622), wanted by [accreditation-readiness](../intents/accreditation-readiness.md); see
   [ADR 0011](../adr/0011-domain-normalization-is-idna-and-lowercase.md).
 - Resource handling for local users: local users have no resource on the wire except in

@@ -165,4 +165,25 @@ describe('XMPP federation: direct messages', () => {
 		await alice.sendChat(escapedJid, reply);
 		await waitForMessage(quoted, room, reply);
 	});
+
+	// A peer may case-map the address it routes, as Openfire does with what its clients send
+	it('reaches a local user whose username has upper case at the lowercased JID (addressing R1)', async () => {
+		const upper = await createLocalUser(rc, 'upper', `XE2E-Upper-${uniqueSuffix()}`);
+		const room = await createDirectMessage(rc, upper, alice.bareJid);
+
+		const reply = `lowercased ${uniqueSuffix()}`;
+		await alice.sendChat(upper.jid.toLowerCase(), reply);
+		await waitForMessage(upper, room, reply);
+	});
+
+	it('reaches a local user whose username looks like a mixed-case JID at the lowercased JID (addressing R1, R12)', async () => {
+		await overrideSetting(rc, 'UTF8_User_Names_Validation', WIDENED_USERNAMES);
+		const username = `XE2E-Carol-${uniqueSuffix()}@Corp.Example`;
+		const carol = await createLocalUser(rc, 'carol', username, { email: username, name: 'Carol Corp' });
+		const room = await createDirectMessage(rc, carol, alice.bareJid);
+
+		const reply = `lowercased escaped ${uniqueSuffix()}`;
+		await alice.sendChat(carol.jid.toLowerCase(), reply);
+		await waitForMessage(carol, room, reply);
+	});
 });

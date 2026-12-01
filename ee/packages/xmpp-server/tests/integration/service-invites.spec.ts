@@ -77,11 +77,14 @@ describe('XMPPServerService: invitations', () => {
 	const remoteUser = { _id: 'carol-id', username: 'carol@c.localhost', federated: true };
 	let roomWithThatJid: Partial<IRoom> | null = null;
 	const upsertXMPPUser = jest.fn(async () => inviter);
-	const findOneByUsername = jest.fn(async (username: string) => [localUser, remoteUser].find((user) => user.username === username) ?? null);
+	const findOneLocalByUsernameIgnoringCase = jest.fn(
+		async (username: string) =>
+			[localUser, remoteUser].find((user) => !user.federated && user.username.toLowerCase() === username.toLowerCase()) ?? null,
+	);
 
 	beforeAll(() => {
 		mockModel('Users', {
-			findOneByUsername,
+			findOneLocalByUsernameIgnoringCase,
 			findOneById: async () => null,
 			upsertXMPPUser,
 		});
@@ -135,7 +138,7 @@ describe('XMPPServerService: invitations', () => {
 		mockRoom.addUserToRoom.mockReset();
 		mockRoom.create.mockReset();
 		upsertXMPPUser.mockClear();
-		findOneByUsername.mockClear();
+		findOneLocalByUsernameIgnoringCase.mockClear();
 	});
 
 	const inviteAndWait = async (inviteeJid: string) => {
@@ -152,6 +155,18 @@ describe('XMPPServerService: invitations', () => {
 
 		await inviteAndWait('alice@a.localhost');
 
+		expect(mockRoom.addUserToRoom).toHaveBeenCalledWith('mirror-id', localUser, inviter);
+	});
+
+	it('adds the invitee whatever the case of the localpart (addressing R1)', async () => {
+		roomWithThatJid = {
+			_id: 'mirror-id',
+			xmppFederation: { version: 1, role: 'remote-muc', muc: roomJid, origin: 'conference.b.localhost' },
+		};
+
+		await inviteAndWait('ALICE@a.localhost');
+
+		expect(findOneLocalByUsernameIgnoringCase).toHaveBeenCalledWith('ALICE', expect.anything());
 		expect(mockRoom.addUserToRoom).toHaveBeenCalledWith('mirror-id', localUser, inviter);
 	});
 
@@ -174,7 +189,7 @@ describe('XMPPServerService: invitations', () => {
 
 		await inviteAndWait(`${escapeLocalpart(remoteUser.username)}@a.localhost`);
 
-		expect(findOneByUsername).toHaveBeenCalledWith(remoteUser.username, expect.anything());
+		expect(findOneLocalByUsernameIgnoringCase).toHaveBeenCalledWith(remoteUser.username, expect.anything());
 		expect(mockRoom.addUserToRoom).not.toHaveBeenCalled();
 		expect(mockRoom.create).not.toHaveBeenCalled();
 	});
