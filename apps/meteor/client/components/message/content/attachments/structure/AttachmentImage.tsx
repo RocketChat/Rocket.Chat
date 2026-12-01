@@ -5,6 +5,7 @@ import { memo, useState, useMemo } from 'react';
 import ImageBox from './image/ImageBox';
 import Load from './image/Load';
 import Retry from './image/Retry';
+import { getDimensions } from './image/getDimensions';
 
 export type AttachmentImageProps = {
 	previewUrl?: string;
@@ -17,25 +18,6 @@ export type AttachmentImageProps = {
 	height: number;
 	alt?: string;
 } & ({ loadImage: true } | { loadImage: false; setLoadImage: () => void });
-
-const getDimensions = (
-	originalWidth: number,
-	originalHeight: number,
-	limits: { width: number; height: number },
-): { width: number; height: number; ratio: number } => {
-	const widthRatio = originalWidth / limits.width;
-	const heightRatio = originalHeight / limits.height;
-
-	if (widthRatio > heightRatio) {
-		const width = Math.min(originalWidth, limits.width);
-		const height = (width / originalWidth) * originalHeight;
-		return { width, height, ratio: (height / width) * 100 };
-	}
-
-	const height = Math.min(originalHeight, limits.height);
-	const width = (height / originalHeight) * originalWidth;
-	return { width, height, ratio: (height / width) * 100 };
-};
 
 const AttachmentImage = ({ id, previewUrl, dataSrc, loadImage = true, setLoadImage, src, alt = '', ...size }: AttachmentImageProps) => {
 	const limits = useAttachmentDimensions();

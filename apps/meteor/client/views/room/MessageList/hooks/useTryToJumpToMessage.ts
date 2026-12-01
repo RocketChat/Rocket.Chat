@@ -17,12 +17,19 @@ type UseTryToJumpToMessageProps = {
 	rid: string;
 	virtualizerRef: MutableRefObject<WindowVirtualizerHandle | null>;
 	setIsJumpingToMessage: Dispatch<SetStateAction<boolean>>;
-	messages: { _id: string }[];
+	/** The position of each message in the list; a file inside a group takes the position of its group. */
+	messageIndexById: ReadonlyMap<string, number>;
 	/** Rows the list renders above the first message, such as the start-of-room header. */
 	leadingRows: number;
 };
 
-const useTryToJumpToMessage = ({ rid, virtualizerRef, setIsJumpingToMessage, messages, leadingRows }: UseTryToJumpToMessageProps) => {
+const useTryToJumpToMessage = ({
+	rid,
+	virtualizerRef,
+	setIsJumpingToMessage,
+	messageIndexById,
+	leadingRows,
+}: UseTryToJumpToMessageProps) => {
 	const messageJumpParam = useSearchParameter('msg');
 	const tab = useRouteParameter('tab');
 	const context = useRouteParameter('context');
@@ -97,11 +104,11 @@ const useTryToJumpToMessage = ({ rid, virtualizerRef, setIsJumpingToMessage, mes
 			return;
 		}
 
-		if (isLoadingMoreMessages || messages.length === 0) {
+		if (isLoadingMoreMessages || messageIndexById.size === 0) {
 			return;
 		}
 
-		const targetIndex = targetId ? messages.findIndex((current) => current._id === targetId) : -1;
+		const targetIndex = targetId ? (messageIndexById.get(targetId) ?? -1) : -1;
 
 		if (!targetId || targetIndex < 0) {
 			return;
@@ -129,7 +136,7 @@ const useTryToJumpToMessage = ({ rid, virtualizerRef, setIsJumpingToMessage, mes
 		virtualizerRef,
 		setIsJumpingToMessage,
 		rid,
-		messages,
+		messageIndexById,
 		message,
 		isError,
 		isLoadingMoreMessages,
