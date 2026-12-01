@@ -13,7 +13,7 @@ import {
 	validateInternalErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
-import type { JoinPathPattern, Method, AuthLoginResponse } from '@rocket.chat/rest-typings';
+import type { JoinPathPattern, Method, AuthLoginResponse, LoginRequest } from '@rocket.chat/rest-typings';
 import { wrapExceptions } from '@rocket.chat/tools';
 import type { ValidateFunction } from 'ajv';
 import { Accounts } from 'meteor/accounts-base';
@@ -64,7 +64,7 @@ import { getDefaultUserFields } from '../lib/utils/functions/getDefaultUserField
 import { settings } from '../settings';
 
 const authErrors = { 400: validateBadRequestErrorResponse, 429: validateInternalErrorResponse };
-const loginBody = ajv.compile<Record<string, unknown>>({ type: 'object' });
+const loginBody = ajv.compile<LoginRequest>({ type: 'object' });
 const loginResponse = ajv.compile<AuthLoginResponse>({
 	type: 'object',
 	properties: {
@@ -92,9 +92,11 @@ const loginUnauthorized = ajv.compile<{ success: false; error: string | number }
 	required: ['success', 'error'],
 	additionalProperties: false,
 });
-const logoutResponse = ajv.compile<void>({ description: 'Session invalidated; no response body.' });
+const logoutResponse = ajv.compile<void>({});
 const logoutOptions = {
 	authRequired: true as const,
+	responseContentType: { 200: null },
+	responseDescriptions: { 200: 'Session invalidated; no response body.' },
 	response: { 200: logoutResponse, 401: validateUnauthorizedErrorResponse, ...authErrors },
 };
 
