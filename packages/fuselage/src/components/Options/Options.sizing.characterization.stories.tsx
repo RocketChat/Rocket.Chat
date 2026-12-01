@@ -32,7 +32,8 @@ export const MaxHeight: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		const [regular, x200, content] = within(canvasElement).getAllByRole('listbox');
-		await expect(regular).not.toHaveClass('rcx-options__list--x200', 'rcx-options__list--max-content');
+		await expect(regular).not.toHaveClass('rcx-options__list--x200');
+		await expect(regular).not.toHaveClass('rcx-options__list--max-content');
 		await expect(x200).toHaveClass('rcx-options__list--x200');
 		await expect(content).toHaveClass('rcx-options__list--max-content');
 		for (const list of [regular, x200, content]) {
