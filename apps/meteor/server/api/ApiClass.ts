@@ -14,7 +14,6 @@ import { Accounts } from 'meteor/accounts-base';
 import { DDP } from 'meteor/ddp';
 import { DDPCommon } from 'meteor/ddp-common';
 import { Meteor } from 'meteor/meteor';
-import type { RateLimiterOptionsToCheck } from 'meteor/rate-limit';
 import _ from 'underscore';
 
 import { canBypassRateLimit, checkPermissions, parseDeprecation } from './api.helpers';
@@ -41,7 +40,7 @@ import type {
 } from './definition';
 import { getUserInfo } from './lib/getUserInfo';
 import { parseJsonQuery } from './lib/parseJsonQuery';
-import type { RouteRateLimiter } from './lib/routeRateLimiters';
+import type { RateLimiterOptionsToCheck, RouteRateLimiter } from './lib/routeRateLimiters';
 import {
 	addRouteRateLimiter,
 	consumeRouteRateLimit,
@@ -445,7 +444,7 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 			return;
 		}
 
-		await consumeRouteRateLimit(objectForRateLimitMatch, response);
+		consumeRouteRateLimit(objectForRateLimitMatch, response);
 	}
 
 	public registerRateLimiterForRoute({
