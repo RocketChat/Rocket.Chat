@@ -1,0 +1,23 @@
+docs/features/http-server.md
+  s_bb699ee5e6108a::t_b1d047906a9b99 90
+  s_bb699ee5e6108a::t_4f5c28f63f5b52 16-19
+  s_bb699ee5e6108a::t_d35c532542702c 91-93
+  s_bb699ee5e6108a::t_3d48031fbe87b0 71-83,86-89
+  s_bb699ee5e6108a::t_dea6d208fac20f 84-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f05569f162e3dddc524e3174924d22c35d54e366",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": null
+    }
+  }
+}
