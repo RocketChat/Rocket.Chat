@@ -1,0 +1,28 @@
+packages/http-router/src/index.ts
+  s_bb699ee5e6108a::t_4fe5aba553efe7 4
+packages/http-router/src/middlewares/mountNodeHandler.spec.ts
+  s_bb699ee5e6108a::t_7737dc0a2dcd95 2-46,48-53,55,64-66,71-81,83,88-96,98-182,196-224,230-348,350-479,513-514
+  s_bb699ee5e6108a::t_db49716ef926d0 1,47,54,56-63,67-70,82,84-87,97,183-195,225-229,349,485,489
+  s_bb699ee5e6108a::t_5dce3cbf5e0ad5 481-484,486-488,490-512
+  s_bb699ee5e6108a::t_3a59191e0e2b40 480
+packages/http-router/src/middlewares/mountNodeHandler.ts
+  s_bb699ee5e6108a::t_1cb4ce72f50439 7-63,71,76-190,192-271,278-283
+  s_bb699ee5e6108a::t_0a48fd0a2322cb 64-70,72-75,191,272-277
+  s_bb699ee5e6108a::t_9576a891b4575b 1-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "42a2b0439b8a49165127fcfc68720ed99ecd6fb5",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
