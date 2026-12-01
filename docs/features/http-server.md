@@ -42,6 +42,23 @@ DDP server claims its endpoints. Any other upgrade goes to Meteor's server.
 - **An existing Express or connect app:** `httpApp.use('<path>/*', nodeHandler(app))`. A request the app hands on with
   `next()` continues to the routes after it. Mount it only under the paths it serves, and before any router whose base
   covers them, since a router answers everything under its base.
+- **A handler moved off `WebApp.connectHandlers`:** one that only builds a body and sends it becomes a Hono handler,
+  with the path prefix in its registered path, as `/theme.css` does. One that needs the Node `req` and `res`, such as
+  a handler that passes them to the upload stores, or an Express app, is mounted with `mountNodeHandler`:
+  - `mountNodeHandler(httpApp, handler, { prefix, path })` for a handler that was mounted at a path, with that path;
+    it sees `req.url` relative to `path`, as it did on the fallback;
+  - `mountNodeHandler(httpApp, app, { prefix, paths })` for an Express app that declares its own routes, with the
+    paths those routes live under; it sees them in `req.url`.
+
+  Either answers only under the prefix, and sees `req.url` without it and `req.originalUrl` as received. A request it
+  hands on continues with its URL unchanged, and a throw or a rejected promise gets an HTML error page. What a
+  mounted handler does not get, unlike on the fallback:
+  - `req.query` and `req.cookies`: a handler that reads them parses them itself;
+  - Express's additions to `req` and `res` (`res.send`, `res.status`, `res.json`, `res.redirect`, `req.get`,
+    `req.ip`, `req.baseUrl`), unless it is an Express app itself;
+  - a mount path matched in another case: the fallback served `/AVATAR/ROOM/x` from `/avatar/room/`, a mounted
+    handler answers in the registered case only;
+  - the fallback's compression.
 - **A header or check for every response:** `addBaseMiddlewares(...)`. It runs ahead of every route, including routes
   registered before it, so it does not depend on module evaluation order.
 - **A `WebApp.connectHandlers` handler** still works and is reached through the fallback. Don't add new ones.
@@ -52,9 +69,10 @@ the REST API, webhooks and health probes
 ([ADR 0009](../adr/0009-web-client-built-by-vite-served-by-the-server.md)), and `/_timesync`, which reads a prefix
 global that is never set.
 
-The Hono and Node plumbing (`createRootApp`, `createNodeServer`, `createMiddlewareSlot`, `mountRouter`, `nodeHandler`)
-lives in `@rocket.chat/http-router`: Meteor's bundler cannot load ESM-only packages or package `exports` subpaths, such
-as `@hono/node-server` or `hono/router/trie-router`, from app code, while workspace packages load through Node.
+The Hono and Node plumbing (`createRootApp`, `createNodeServer`, `createMiddlewareSlot`, `mountRouter`, `nodeHandler`,
+`mountNodeHandler`) lives in `@rocket.chat/http-router`: Meteor's bundler cannot load ESM-only packages or package
+`exports` subpaths, such as `@hono/node-server` or `hono/router/trie-router`, from app code, while workspace packages
+load through Node.
 
 ## Connection handling
 
