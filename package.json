@@ -123,7 +123,6 @@
 		"test-exclude@npm:7.0.2/minimatch": "11.0.8",
 		"@bundled-es-modules/glob/glob": "14.0.6",
 		"@bundled-es-modules/glob@npm:^13.0.6-hotfix.0": "patch:@bundled-es-modules/glob@npm%3A13.0.6#~/.yarn/patches/@bundled-es-modules-glob-npm-13.0.6-secure-glob.patch",
-		"glob@npm:^14.0.3": "14.0.6",
 		"glob@npm:14.0.6/minimatch": "11.0.8",
 		"picomatch@npm:^2.0.4": "^2.3.2",
 		"picomatch@npm:^2.2.1": "^2.3.2",

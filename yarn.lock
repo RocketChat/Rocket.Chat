@@ -9936,7 +9936,6 @@ __metadata:
     "@typescript/native-preview": "npm:7.0.0-dev.20260707.2"
     mongodb: "npm:6.16.0"
     npm-run-all: "npm:~4.1.5"
-    rimraf: "npm:^6.1.4"
     tsx: "npm:~4.22.5"
     ttsc: "npm:0.18.4"
     typescript: "npm:~5.9.3"
@@ -12329,7 +12328,6 @@ __metadata:
     "@typescript/native-preview": "npm:7.0.0-dev.20260707.2"
     jest: "npm:~30.5.2"
     npm-run-all: "npm:~4.1.5"
-    rimraf: "npm:~6.1.4"
     ttsc: "npm:0.18.4"
     typescript: "npm:~5.9.3"
     typia: "npm:13.0.2"
@@ -31926,13 +31924,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"package-json-from-dist@npm:^1.0.1":
-  version: 1.0.1
-  resolution: "package-json-from-dist@npm:1.0.1"
-  checksum: 10/58ee9538f2f762988433da00e26acc788036914d57c71c246bf0be1b60cdbd77dd60b6a3e1a30465f0b248aeb80079e0b34cb6050b1dfa18c06953bb1cbc7602
-  languageName: node
-  linkType: hard
-
 "package-manager-detector@npm:^0.2.0":
   version: 0.2.2
   resolution: "package-manager-detector@npm:0.2.2"
@@ -35303,18 +35294,6 @@ __metadata:
   bin:
     rimraf: bin.js
   checksum: 10/063ffaccaaaca2cfd0ef3beafb12d6a03dd7ff1260d752d62a6077b5dfff6ae81bea571f655bb6b589d366930ec1bdd285d40d560c0dae9b12f125e54eb743d5
-  languageName: node
-  linkType: hard
-
-"rimraf@npm:^6.1.4, rimraf@npm:~6.1.4":
-  version: 6.1.4
-  resolution: "rimraf@npm:6.1.4"
-  dependencies:
-    glob: "npm:^14.0.3"
-    package-json-from-dist: "npm:^1.0.1"
-  bin:
-    rimraf: dist/esm/bin.mjs
-  checksum: 10/0d32a62467513fd179fe92ac797334f57dfc20661ac997e80f7573a223fdb83d76b80db52d2911068b5101aefb175aaf31d1d5ac960b8ff1140d5cfc171f70c0
   languageName: node
   linkType: hard
 
