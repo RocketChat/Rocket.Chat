@@ -155,6 +155,10 @@ describe('emitInteraction', () => {
 			.mockResolvedValue({ type: 'errors' } as never);
 	});
 
+	afterEach(() => {
+		jest.restoreAllMocks();
+	});
+
 	it('posts the interaction to the app it names', async () => {
 		const actionManager = new ActionManager({} as ContextType<typeof RouterContext>);
 
@@ -183,7 +187,6 @@ describe('emitInteraction', () => {
 
 		expect(dispatchToastMessage).not.toHaveBeenCalled();
 		expect(logged).toHaveBeenCalled();
-		logged.mockRestore();
 	});
 
 	it.each(['../../v1/users.removeOtherTokens', '..', 'a/b', '%2e%2e', ''])('sends nothing for the app ID %p', async (invalidAppId) => {
