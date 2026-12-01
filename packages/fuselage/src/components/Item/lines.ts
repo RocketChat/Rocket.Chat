@@ -6,7 +6,7 @@ type WithChildren = { children?: ReactNode };
 /** Calls back with each node that renders something, looking inside fragments. Nothing is cloned, as `Children.toArray` would. */
 export const forEachSlot = (children: ReactNode, callback: (child: ReactNode) => void): void => {
 	Children.forEach(children, (child) => {
-		if (child === null || child === undefined || typeof child === 'boolean') {
+		if (child === null || child === undefined || child === '' || typeof child === 'boolean') {
 			return;
 		}
 		if (isValidElement<WithChildren>(child) && child.type === Fragment) {
