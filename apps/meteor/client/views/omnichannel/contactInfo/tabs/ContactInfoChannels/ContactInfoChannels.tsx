@@ -58,7 +58,7 @@ const ContactInfoChannels = ({ contact }: ContactInfoChannelsProps) => {
 					<Box is='span' fontScale='p2' paddingBlockStart={24} paddingInlineStart={24} marginBlockEnd={8}>
 						{t('Last_contacts')}
 					</Box>
-					<ListViewport role='list'>
+					<ListViewport role='list' aria-label={t('Last_contacts')}>
 						<VirtualizedScrollbars>
 							<Virtuoso
 								totalCount={data.channels.length}

@@ -7,7 +7,7 @@ import { startOfMonth } from 'date-fns/startOfMonth';
 import { subDays } from 'date-fns/subDays';
 import { subMonths } from 'date-fns/subMonths';
 import type { ComponentProps, ChangeEvent } from 'react';
-import { useState, useMemo, useEffect } from 'react';
+import { useId, useState, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export type DateRangePickerProps = Omit<ComponentProps<typeof Box>, 'onChange'> & {
@@ -38,6 +38,8 @@ const getWeekRange = (daysToSubtractFromStart: number, daysToSubtractFromEnd: nu
 
 const DateRangePicker = ({ onChange = () => undefined, ...props }: DateRangePickerProps) => {
 	const { t } = useTranslation();
+	const startField = useId();
+	const endField = useId();
 	const todayDate = useMemo(() => getTodayDate(), []);
 	const [range, setRange] = useState({ start: todayDate, end: todayDate });
 
@@ -132,17 +134,17 @@ const DateRangePicker = ({ onChange = () => undefined, ...props }: DateRangePick
 			<Box height='full' display='flex' flexDirection='row' gap={8}>
 				<Box flexGrow={1} width='full'>
 					<Field>
-						<FieldLabel>{t('Start')}</FieldLabel>
+						<FieldLabel htmlFor={startField}>{t('Start')}</FieldLabel>
 						<FieldRow>
-							<InputBox type='date' onChange={handleStart} max={todayDate} value={start} />
+							<InputBox id={startField} type='date' onChange={handleStart} max={todayDate} value={start} />
 						</FieldRow>
 					</Field>
 				</Box>
 				<Box flexGrow={1} width='full'>
 					<Field>
-						<FieldLabel>{t('End')}</FieldLabel>
+						<FieldLabel htmlFor={endField}>{t('End')}</FieldLabel>
 						<FieldRow>
-							<InputBox type='date' onChange={handleEnd} min={start} max={todayDate} value={end} />
+							<InputBox id={endField} type='date' onChange={handleEnd} min={start} max={todayDate} value={end} />
 							<Box marginInlineStart={8}>
 								<GenericMenu title={t('Date_range_presets')} items={options} size='small' />
 							</Box>

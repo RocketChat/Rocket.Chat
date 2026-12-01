@@ -29,7 +29,7 @@ const Installation = () => {
 						<Trans
 							i18nKey='To_install_RocketChat_Livechat_in_your_website_copy_paste_this_code_above_the_last_body_tag_on_your_site'
 							values={{ bodyTag: '</body>' }}
-							components={{ bold: <Box is='span' fontWeight='bold' /> }}
+							components={{ bold: <strong /> }}
 						/>
 					</p>
 					<CodeSnippet buttonText={hasCopied ? t('Copied') : t('Copy')} buttonDisabled={hasCopied} onClick={() => copy()}>

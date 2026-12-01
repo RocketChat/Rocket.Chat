@@ -4,6 +4,7 @@ import {
 	ContextualbarClose,
 	ContextualbarHeader,
 	ContextualbarScrollableContent,
+	ContextualbarEmptyContent,
 	ContextualbarSkeletonBody,
 	ContextualbarTitle,
 	InfoPanelLabel,
@@ -42,7 +43,7 @@ const AgentInfo = ({ uid }: AgentInfoProps) => {
 	}
 
 	if (isError || !data.user) {
-		return <Box marginBlockStart={16}>{t('User_not_found')}</Box>;
+		return <ContextualbarEmptyContent icon='user' title={t('User_not_found')} />;
 	}
 
 	const { username, statusLivechat, status: userStatus } = data.user;
