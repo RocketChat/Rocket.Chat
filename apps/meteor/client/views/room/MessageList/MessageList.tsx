@@ -17,15 +17,10 @@ import { useChat } from '../contexts/ChatContext';
 import { useRoomSubscription } from '../contexts/RoomContext';
 import { useFirstUnreadMessageId } from '../hooks/useFirstUnreadMessageId';
 import type { RetentionPolicy } from '../hooks/useRetentionPolicy';
-import { SelectedMessagesProvider } from '../providers/SelectedMessagesProvider';
-import { useKeepMountedMessages } from './hooks/useKeepMountedMessages';
-import { useMessages } from './hooks/useMessages';
-import { usePrependShift } from './hooks/usePrependShift';
-import useTryToJumpToMessage from './hooks/useTryToJumpToMessage';
+import { useKeepMountedGroupedMessages } from './hooks/useKeepMountedMessages';
 import { getDistanceFromBottom } from './lib/getDistanceFromBottom';
-import { getMessageRows } from './lib/getMessageRows';
-import { MessageListItem } from './MessageListItem';
-import MessageListProvider from './providers/MessageListProvider';
+import { getMessageIndexById, groupFileMessages } from './lib/groupFileMessages';
+import { isMessageNewDay } from './lib/isMessageNewDay';
 
 const AT_BOTTOM_THRESHOLD_PX = 60;
 
@@ -85,18 +80,25 @@ export const MessageList = function MessageList({
 	const lastScrollSizeRef = useRef(0);
 
 	const messages = useMessages({ rid });
-	const shift = usePrependShift(messages);
+	const firstUnreadMessageId = useFirstUnreadMessageId();
+	const subscription = useRoomSubscription();
+	const messageGroupingPeriod = useSetting('Message_GroupingPeriod', 300);
+	const ignoredUserIds = subscription?.ignored;
+	const groupedMessages = useMemo(
+		() => groupFileMessages(messages, { groupingPeriod: messageGroupingPeriod, firstUnreadMessageId, ignoredUserIds }),
+		[messages, messageGroupingPeriod, firstUnreadMessageId, ignoredUserIds],
+	);
+	const messageIndexById = useMemo(() => getMessageIndexById(groupedMessages), [groupedMessages]);
 
 	// Virtua's cache is positional, so only reuse it when the message count still matches the one it was captured against.
 	const initialCacheRef = useRef(
 		(() => {
 			const store = RoomManager.getStore(rid);
-			return store?.cacheMessageCount === messages.length ? store.cache : undefined;
+			return store?.cacheMessageCount === groupedMessages.length ? store.cache : undefined;
 		})(),
 	);
 
-	const leadingRows = canPreview ? 1 : 0;
-	const rowsLength = leadingRows + messages.length;
+	const messagesLength = canPreview ? groupedMessages.length + 1 : groupedMessages.length;
 
 	useEffect(() => {
 		setKeepAtBottom(() => {
@@ -108,9 +110,9 @@ export const MessageList = function MessageList({
 		});
 	}, [rowsLength, setKeepAtBottom]);
 
-	const keepMountedMessages = useKeepMountedMessages(messages, leadingRows, isThreadMessage);
+	const keepMountedMessages = useKeepMountedGroupedMessages(groupedMessages, canPreview ? 1 : 0);
 
-	useTryToJumpToMessage({ rid, virtualizerRef, setIsJumpingToMessage, messages, leadingRows });
+	useTryToJumpToMessage({ rid, virtualizerRef, setIsJumpingToMessage, messageIndexById, leadingRows: canPreview ? 1 : 0 });
 
 	const updateIsAtBottom = useCallback(
 		(offset: number) => {
@@ -138,8 +140,6 @@ export const MessageList = function MessageList({
 
 	const isRoomInitialized = useRef<boolean>(false);
 
-	const firstUnreadMessageId = useFirstUnreadMessageId();
-	const subscription = useRoomSubscription();
 	// The first unread id may only be computed after the room is initialized, so the messages already listed are checked too.
 	const hasUnseenMessages = useMemo(() => {
 		const lastSeen = subscription?.ls?.getTime();
@@ -196,7 +196,7 @@ export const MessageList = function MessageList({
 		}
 
 		const handle = virtualizerRef.current;
-		const lastItemIndex = messages.length - 1;
+		const lastItemIndex = groupedMessages.length - 1;
 		if (shouldJumpToBottom === true) {
 			// When new messages arrive, this effect is triggered, but the latest message is not on the index, so it scrolls to the previous index
 			// TODO: Find if there is a better way to scroll to the latest message
@@ -213,7 +213,7 @@ export const MessageList = function MessageList({
 		}
 	}, [
 		isAtBottom,
-		messages,
+		groupedMessages,
 		shouldJumpToBottom,
 		isJumpingToMessage,
 		isLoadingMoreMessages,
@@ -223,10 +223,9 @@ export const MessageList = function MessageList({
 		setShouldJumpToBottom,
 	]);
 
-	const storeScrollPosition = useStoreScrollPosition({ rid, isAtBottom, virtualizerRef, messagesLength: messages.length });
+	const storeScrollPosition = useStoreScrollPosition({ rid, isAtBottom, virtualizerRef, messagesLength: groupedMessages.length });
 
 	const showUserAvatar = !!useUserPreference<boolean>('displayAvatars');
-	const messageGroupingPeriod = useSetting('Message_GroupingPeriod', 300);
 	const { t } = useTranslation();
 
 	const rows = useMemo(
@@ -265,8 +264,8 @@ export const MessageList = function MessageList({
 			return undefined;
 		}
 		const viewportTopPadding = 21; // TODO: we should derive this value from somewhere else.
-		return messages[handle.findItemIndex(handle.scrollOffset - viewportTopPadding) - leadingRows];
-	}, [messages, leadingRows]);
+		return groupedMessages[handle.findItemIndex(handle.scrollOffset - viewportTopPadding) - (canPreview ? 1 : 0)]?.message;
+	}, [groupedMessages, canPreview]);
 
 	const updateTopVisibleMessage = useDebouncedCallback(
 		() => {
@@ -323,23 +322,35 @@ export const MessageList = function MessageList({
 							)}
 						</>
 					) : null}
-					{rows.map(({ message, sequential, newDay, showUnreadDivider, system, visible }) => (
-						<Fragment key={message._id}>
-							<MessageListItem
-								message={message}
-								newDay={newDay}
-								showUnreadDivider={showUnreadDivider}
-								showUserAvatar={showUserAvatar}
-								sequential={sequential}
-								visible={visible}
-								unread={!!subscription?.tunread?.includes(message._id)}
-								mention={!!subscription?.tunreadUser?.includes(message._id)}
-								all={!!subscription?.tunreadGroup?.includes(message._id)}
-								ignoredUser={!!subscription?.ignored?.includes(message.u._id)}
-								system={system}
-							/>
-						</Fragment>
-					))}
+					{groupedMessages.map(({ message, previous, group }, index) => {
+						const sequential = isMessageSequential(message, previous, messageGroupingPeriod);
+						const showUnreadDivider = firstUnreadMessageId === message._id;
+						const system = MessageTypes.isSystemMessage(message);
+						const visible = !isThreadMessage(message) && !system;
+
+						if (showUnreadDivider) {
+							unreadMarkIndex.current = index;
+						}
+
+						return (
+							<Fragment key={message._id}>
+								<MessageListItem
+									message={message}
+									fileGroup={group.length > 1 ? group : undefined}
+									newDay={isMessageNewDay(message, previous)}
+									showUnreadDivider={showUnreadDivider}
+									showUserAvatar={showUserAvatar}
+									sequential={sequential}
+									visible={visible}
+									unread={!!subscription?.tunread?.includes(message._id)}
+									mention={!!subscription?.tunreadUser?.includes(message._id)}
+									all={!!subscription?.tunreadGroup?.includes(message._id)}
+									ignoredUser={!!subscription?.ignored?.includes(message.u._id)}
+									system={system}
+								/>
+							</Fragment>
+						);
+					})}
 					{hasMoreNextMessages ? (
 						<div className='load-more' role='presentation'>
 							{isLoadingMoreMessages ? <LoadingMessagesIndicator /> : null}

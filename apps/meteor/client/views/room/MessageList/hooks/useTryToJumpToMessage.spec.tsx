@@ -44,11 +44,16 @@ const renderJumpHook = (
 	rid: string,
 	message: unknown,
 	{
-		messages = [{ _id: 'another-msg' }],
+		messageIndexById = new Map([['another-msg', 0]]),
 		leadingRows = 0,
 		scrollToIndex = jest.fn(),
 		routeParameters = {},
-	}: { messages?: { _id: string }[]; leadingRows?: number; scrollToIndex?: jest.Mock; routeParameters?: Record<string, string> } = {},
+	}: {
+		messageIndexById?: ReadonlyMap<string, number>;
+		leadingRows?: number;
+		scrollToIndex?: jest.Mock;
+		routeParameters?: Record<string, string>;
+	} = {},
 ) =>
 	renderHook(
 		() =>
@@ -56,7 +61,7 @@ const renderJumpHook = (
 				rid,
 				virtualizerRef: { current: { scrollToIndex } } as unknown as MutableRefObject<WindowVirtualizerHandle | null>,
 				setIsJumpingToMessage: mockedSetIsJumpingToMessage,
-				messages,
+				messageIndexById,
 				leadingRows,
 			}),
 		{
@@ -155,10 +160,37 @@ it('should count the rows above the first message when scrolling to the target',
 	renderJumpHook(
 		'room-1',
 		{ ...message, rid: 'room-1' },
-		{ messages: [{ _id: 'another-msg' }, { _id: 'msg-1' }], leadingRows: 1, scrollToIndex },
+		{
+			messageIndexById: new Map([
+				['another-msg', 0],
+				['msg-1', 1],
+			]),
+			leadingRows: 1,
+			scrollToIndex,
+		},
 	);
 
 	await waitFor(() => expect(scrollToIndex).toHaveBeenCalledWith(2, { align: 'center' }));
+});
+
+it('should scroll to the file group that holds the target', async () => {
+	const scrollToIndex = jest.fn();
+
+	renderJumpHook(
+		'room-1',
+		{ ...message, rid: 'room-1' },
+		{
+			messageIndexById: new Map([
+				['another-msg', 0],
+				['group-leader', 1],
+				['msg-1', 1],
+				['after-group', 2],
+			]),
+			scrollToIndex,
+		},
+	);
+
+	await waitFor(() => expect(scrollToIndex).toHaveBeenCalledWith(1, { align: 'center' }));
 });
 
 it('should leave a reply to the thread that is already open', async () => {
