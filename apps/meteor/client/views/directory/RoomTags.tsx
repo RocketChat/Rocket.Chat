@@ -11,6 +11,7 @@ const RoomTags = ({ room }: RoomTagsProps) => {
 
 	return (
 		<Box marginInline='x4' alignItems='center' display='flex' gap='x4' flexShrink={0}>
+			{room.archived && <Tag variant='secondary'>{t('Archived')}</Tag>}
 			{room.default && <Tag variant='secondary'>{t('default')}</Tag>}
 			{room.featured && <Tag variant='secondary'>{t('featured')}</Tag>}
 		</Box>
