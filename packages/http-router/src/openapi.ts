@@ -481,7 +481,7 @@ export const buildOperation = (method: string, path: string, options: OpenAPIDoc
 	if (!Object.keys(responses).some((status) => Number(status) < 400)) {
 		responses[200] = {
 			description: describeStatus(200, options),
-			content: { 'application/json': { schema: SUCCESS_RESPONSE_REF } },
+			...(options.responseContentType?.[200] !== null && { content: { 'application/json': { schema: SUCCESS_RESPONSE_REF } } }),
 			...buildResponseHeaders(200, options, rateLimited),
 		};
 	}

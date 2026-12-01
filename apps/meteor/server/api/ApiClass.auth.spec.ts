@@ -8,7 +8,6 @@ const mockSettingsStore = new Map<string, unknown>([['API_Enable_Rate_Limiter', 
 const mockLogin = jest.fn();
 jest.mock('meteor/meteor', () => ({ Meteor: { callAsync: mockLogin } }), { virtual: true });
 jest.mock('../lib/http/httpServer', () => ({ httpApp: jest.requireActual('@rocket.chat/http-router').createRootApp() }));
-jest.mock('meteor/rate-limit', () => ({ RateLimiter: jest.fn() }), { virtual: true });
 jest.mock('meteor/accounts-base', () => ({ Accounts: { _accountData: {} as Record<string, unknown> } }), { virtual: true });
 jest.mock('meteor/ddp', () => ({ DDP: { _CurrentInvocation: { withValue: (_invocation: unknown, run: () => unknown) => run() } } }), {
 	virtual: true,
@@ -68,7 +67,9 @@ it.each(['post', 'get'] as const)('invalidates the session and keeps the empty %
 	const token = `${method}-session-token`;
 	const response = await request(app)[method]('/auth-test/logout').set('x-auth-token', token).expect(200);
 	expect(response.text).toBe('');
-	expect(api.router.typedRoutes['/auth-test/logout'][method].responses[200]).not.toHaveProperty('content');
+	const operation = api.router.typedRoutes['/auth-test/logout'][method];
+	expect(operation.responses[200]).not.toHaveProperty('content');
+	expect(Boolean(operation.deprecated)).toBe(method === 'get');
 	expect(logoutSession).toHaveBeenCalledTimes(1);
 	expect(logoutSession).toHaveBeenCalledWith({ userId: user._id, loginToken: hashLoginToken(token) });
 });

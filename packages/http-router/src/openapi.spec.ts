@@ -270,6 +270,7 @@ describe('buildOperation', () => {
 		const operation = build('POST', '/api/v1/logout', { responseContentType: { 200: null } });
 
 		expect(operation.responses[200]).not.toHaveProperty('content');
+		expect(buildOperation('POST', '/api/v1/logout', { responseContentType: { 200: null } }).responses[200]).not.toHaveProperty('content');
 		expect(operation.responses[200].headers).toHaveProperty('X-RateLimit-Limit');
 		expect(operation.responses[400].content).toHaveProperty('application/json');
 	});

@@ -1094,7 +1094,7 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 				}
 			},
 		)
-			.get('logout', logoutOptions, function action() {
+			.get('logout', { ...logoutOptions, deprecated: true }, function action() {
 				console.warn('Warning: Default logout via GET will be removed in Restivus v1.0. Use POST instead.');
 				console.warn('    See https://github.com/kahmali/meteor-restivus/issues/100');
 				return logout.call(this);
