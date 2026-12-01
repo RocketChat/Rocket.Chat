@@ -24,7 +24,7 @@ export type RepliesFormData = {
 
 export type RepliesFormSubmitPayload = {
 	departmentId?: string;
-	department?: Serialized<ILivechatDepartment>;
+	department?: Serialized<ILivechatDepartment> | null;
 	agentId?: string;
 	agent?: Serialized<ILivechatDepartmentAgents>;
 };
@@ -107,7 +107,7 @@ const RepliesForm = (props: RepliesFormProps) => {
 				throw new FormFetchError('error-agent-not-found');
 			}
 
-			onSubmit({ departmentId, department: updatedDepartment ?? undefined, agentId, agent });
+			onSubmit({ departmentId, department: updatedDepartment, agentId, agent });
 		} catch (error) {
 			if (error instanceof FormFetchError) {
 				trigger();

@@ -20,11 +20,11 @@ const EditTriggerWithData = ({ triggerId, onClose }: { triggerId: ILivechatTrigg
 		return <ContextualbarSkeletonBody />;
 	}
 
-	if (isError) {
+	if (isError || !data.trigger) {
 		return <Callout>{t('Error')}</Callout>;
 	}
 
-	return <EditTrigger triggerData={data.trigger ?? undefined} onClose={onClose} />;
+	return <EditTrigger triggerData={data.trigger} onClose={onClose} />;
 };
 
 export default EditTriggerWithData;
