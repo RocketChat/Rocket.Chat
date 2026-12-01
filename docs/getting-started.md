@@ -18,7 +18,7 @@ reload.
 | Node.js | `package.json` → `volta.node` (`engines.node` is the accepted range) | [Volta](https://volta.sh) picks it automatically, or `fnm`/`nvm install <version>` |
 | Yarn | `package.json` → `packageManager` | Ships via Corepack: `corepack enable` |
 | Meteor | `apps/meteor/.meteor/release` | the [installer](https://docs.meteor.com/about/install.html) |
-| Rust (`cargo`) | not pinned, any recent stable | [rustup](https://rustup.rs); `yarn build` compiles `packages/message-parser-napi` with it |
+| Rust (`cargo`) | `packages/message-parser-napi/rust-toolchain.toml` | [rustup](https://rustup.rs); reads the pin automatically when you build |
 | Git | any recent | — |
 
 Building from source needs **16 GB of RAM or more**. **Use exactly the pinned
