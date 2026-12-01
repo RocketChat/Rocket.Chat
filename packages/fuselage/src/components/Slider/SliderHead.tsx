@@ -14,7 +14,7 @@ type SliderHeadProps = {
 };
 export const SliderHead = ({ state, labelProps, outputProps, label, showOutput = true, multiThumb }: SliderHeadProps) => {
 	const output = (
-		<Label htmlFor={outputProps.htmlFor} aria-live={outputProps['aria-live']}>
+		<Label id={outputProps.id} htmlFor={outputProps.htmlFor} aria-live={outputProps['aria-live']}>
 			{multiThumb ? (
 				<Label htmlFor={outputProps.htmlFor} aria-live={outputProps['aria-live']} data-testid='slider-output'>
 					{`${state.getThumbValueLabel(0)} - ${state.getThumbValueLabel(1)}`}
