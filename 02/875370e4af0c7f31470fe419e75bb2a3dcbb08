@@ -1,0 +1,29 @@
+apps/meteor/tests/end-to-end/apps/app-logs-export.ts
+  s_bb699ee5e6108a::t_e2a95ea138a545 388
+.changeset/compress-rest-webhook-federation-responses.md
+  s_bb699ee5e6108a::t_61436df6864a70 1-5
+apps/meteor/server/lib/http/baseMiddlewares.ts
+  s_bb699ee5e6108a::t_de39206e0bcf64 1-3,8-9
+apps/meteor/server/lib/http/compression.test.ts
+  s_bb699ee5e6108a::t_f60d50f214032b 1-310
+apps/meteor/server/lib/http/compression.ts
+  s_bb699ee5e6108a::t_8fb3582f2b0b7e 1-41
+apps/meteor/tests/end-to-end/api/http-routes.ts
+  s_bb699ee5e6108a::t_423ac3fcf3343a 802
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "02875370e4af0c7f31470fe419e75bb2a3dcbb08",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
