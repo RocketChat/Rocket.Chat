@@ -598,7 +598,7 @@ describe('Webhooks API', () => {
 			);
 		});
 
-		it.each([{ value: ['accepted'] }, { value: 'accepted' }])(
+		it.each([{ value: ['accepted'] }, { value: 'accepted' }, { value: 1 }, { value: true }])(
 			'returns a script-defined JSON response verbatim: $value',
 			async ({ value }) => {
 				withScript(`return { content: { text: 'hello' }, response: ${JSON.stringify(value)} };`);
@@ -609,6 +609,15 @@ describe('Webhooks API', () => {
 				expect(response.body).toEqual(value);
 			},
 		);
+
+		it.each([false, 0, '', null])('uses the normal delivery response when the script response is %j', async (value) => {
+			withScript(`return { content: { text: 'hello' }, response: ${JSON.stringify(value)} };`);
+
+			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
+
+			expect(response.statusCode).toBe(200);
+			expect(response.body).toEqual({ success: true });
+		});
 
 		it('returns the custom response the script produced', async () => {
 			withScript("return { content: { text: 'hello' }, response: { custom: 'body' } };");

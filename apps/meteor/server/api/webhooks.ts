@@ -490,6 +490,8 @@ const executeOptions = {
 	response: {
 		...commonErrors,
 		200: ajv.compile<ScriptResponse | void>({
+			// Falsy script responses fall back to the normal delivery response.
+			not: { enum: [false, 0, '', null] },
 			anyOf: [successSchema, { type: 'array', items: {} }, { type: ['string', 'number', 'boolean'] }],
 		}),
 		400: ajv.compile<{ success: false; [key: string]: unknown } | unknown[]>({
@@ -524,6 +526,7 @@ const sampleOptions = {
 					trigger_word: { type: 'string' },
 				},
 				required: ['token', 'channel_id', 'channel_name', 'timestamp', 'user_id', 'user_name', 'text', 'trigger_word'],
+				additionalProperties: false,
 			},
 		}),
 	},
