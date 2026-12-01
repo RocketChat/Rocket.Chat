@@ -143,7 +143,8 @@ const logError = (err: unknown): void => {
 
 /**
  * Answers a failed request with an HTML error page carrying the error's status, or cuts the connection when the
- * response has already started. Error details are shown outside production only.
+ * response has started but not ended. Error details are shown only when `NODE_ENV` names another environment than
+ * production.
  */
 const sendError = (req: IncomingMessage, res: ServerResponse, err: unknown): void => {
 	logError(err);
@@ -269,7 +270,8 @@ const mountedHandler =
 /**
  * Serves a Node request handler, or an Express app, from `app` under `prefix`. A handler mounted at `path` sees
  * `req.url` relative to it; an app given `paths` sees them in `req.url`. Either gets `req.originalUrl` as received,
- * hands a request on with its URL unchanged, and answers an error page when it throws, rejects or passes an error on.
+ * hands a request on with its URL unchanged, and answers an error page when it throws, rejects or passes an error on
+ * before its response has started.
  * Requests outside `prefix` and those paths never reach it.
  */
 export const mountNodeHandler = (app: RootApp, handler: ConnectHandler, options: MountOptions): void => {

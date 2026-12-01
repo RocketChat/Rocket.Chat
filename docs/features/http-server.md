@@ -51,13 +51,15 @@ DDP server claims its endpoints. Any other upgrade goes to Meteor's server.
     paths those routes live under; it sees them in `req.url`.
 
   Either answers only under the prefix, and sees `req.url` without it and `req.originalUrl` as received. A request it
-  hands on continues with its URL unchanged, and a throw or a rejected promise gets an HTML error page. What a
-  mounted handler does not get, unlike on the fallback:
+  hands on continues with its URL unchanged. A throw, a rejected promise or an error passed to `next` gets an HTML
+  error page unless the response has started. What a mounted handler does not get, unlike on the fallback:
   - `req.query` and `req.cookies`: a handler that reads them parses them itself;
   - Express's additions to `req` and `res` (`res.send`, `res.status`, `res.json`, `res.redirect`, `req.get`,
     `req.ip`, `req.baseUrl`), unless it is an Express app itself;
   - a mount path matched in another case: the fallback served `/AVATAR/ROOM/x` from `/avatar/room/`, a mounted
     handler answers in the registered case only;
+  - the error's stack on the error page when `NODE_ENV` is unset: Meteor counts an unset `NODE_ENV` as production,
+    so the page shows only the status text;
   - the fallback's compression.
 - **A header or check for every response:** `addBaseMiddlewares(...)`. It runs ahead of every route, including routes
   registered before it, so it does not depend on module evaluation order.
