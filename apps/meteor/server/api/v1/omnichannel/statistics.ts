@@ -13,7 +13,7 @@ import { getAgentOverviewDataCached, getAnalyticsOverviewDataCached } from '../.
 import { settings } from '../../../settings';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
 
-const agentOverviewResponseSchema = ajv.compile<{ head: { name: string }[]; data: { name: string; value: string | number }[] } | void>({
+const agentOverviewResponseSchema = ajv.compile<{ head?: { name: string }[]; data?: { name: string; value: string | number }[] }>({
 	type: 'object',
 	properties: {
 		head: {
@@ -88,15 +88,15 @@ const livechatAnalyticsStatisticsEndpoints = API.v1
 			}
 
 			const user = await Users.findOneById(this.userId, { projection: { _id: 1, utcOffset: 1 } });
-			return API.v1.success(
-				await getAgentOverviewDataCached({
-					departmentId,
-					utcOffset: user?.utcOffset || 0,
-					daterange: { from, to },
-					chartOptions: { name },
-					executedBy: this.userId,
-				}),
-			);
+			const data = await getAgentOverviewDataCached({
+				departmentId,
+				utcOffset: user?.utcOffset || 0,
+				daterange: { from, to },
+				chartOptions: { name },
+				executedBy: this.userId,
+			});
+
+			return API.v1.success(data ?? {});
 		},
 	)
 	.get(

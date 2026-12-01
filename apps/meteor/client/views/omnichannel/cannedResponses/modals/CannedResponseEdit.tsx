@@ -1,4 +1,4 @@
-import type { ILivechatDepartment, IOmnichannelCannedResponse, Serialized } from '@rocket.chat/core-typings';
+import type { IOmnichannelCannedResponse, Serialized } from '@rocket.chat/core-typings';
 import { Button, ButtonGroup } from '@rocket.chat/fuselage';
 import { Page, PageHeader, PageScrollableContentWithShadow, PageFooter } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch, useEndpoint, useRouter } from '@rocket.chat/ui-contexts';
@@ -21,7 +21,6 @@ export type CannedResponseEditFormData = {
 
 export type CannedResponseEditProps = {
 	cannedResponseData?: Serialized<IOmnichannelCannedResponse>;
-	departmentData?: Serialized<ILivechatDepartment>;
 	onDelete?: () => void;
 };
 
