@@ -17,7 +17,6 @@ import type {
 	LivechatDepartmentDTO,
 	ILivechatTriggerCondition,
 	ILivechatTriggerAction,
-	SMSProviderResponse,
 	ILivechatContact,
 	IUser,
 	OmichannelRoutingConfig,
@@ -4497,9 +4496,6 @@ export type OmnichannelEndpoints = {
 	};
 	'/v1/livechat/upload/:rid': {
 		POST: (params: { file: File }) => IMessage & { newRoom: boolean; showConnecting: boolean };
-	};
-	'/v1/livechat/sms-incoming/:service': {
-		POST: (params: unknown) => SMSProviderResponse;
 	};
 } & {
 	// EE
