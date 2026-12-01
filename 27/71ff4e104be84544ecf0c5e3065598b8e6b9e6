@@ -1,0 +1,22 @@
+packages/http-router/src/middlewares/mountNodeHandler.spec.ts
+  s_1de863a0d847b1::t_99f6247e26173b 2,66,70,514-568
+  s_1de863a0d847b1::t_19e416db28711b 569
+packages/http-router/src/middlewares/mountNodeHandler.ts
+  s_1de863a0d847b1::t_99f6247e26173b 159-166,184
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2771ff4e104be84544ecf0c5e3065598b8e6b9e6",
+  "prompts": {},
+  "sessions": {
+    "s_1de863a0d847b1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3f808d4f-fbc3-471d-a113-002f33f90c29",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
