@@ -1,4 +1,4 @@
-import { type MessageAttachment, isFileAttachment, isFileImageAttachment, isFileVideoAttachment, isQuoteAttachment } from '@rocket.chat/core-typings';
+import { type MessageAttachment, isFileAttachment, isFileAudioAttachment, isFileImageAttachment, isFileVideoAttachment, isQuoteAttachment } from '@rocket.chat/core-typings';
 import { Image, Linking, Text, View } from 'react-native';
 
 const resolveUrl = (serverUrl: string | undefined, url: string) => {
@@ -41,6 +41,18 @@ function QuoteAttachment({ attachment }: { attachment: MessageAttachment }) {
 	);
 }
 
+function AudioAttachment({ attachment, serverUrl }: { attachment: MessageAttachment; serverUrl?: string }) {
+	const url = resolveUrl(serverUrl, (attachment as { audio_url: string }).audio_url);
+	return (
+		<View style={{ marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+			<Text style={{ fontSize: 18 }}>🔊</Text>
+			<Text style={{ fontSize: 13, color: '#1d74f5' }} onPress={() => Linking.openURL(url)}>
+				{attachment.title || 'Audio'}
+			</Text>
+		</View>
+	);
+}
+
 function GenericFileAttachment({ attachment, serverUrl }: { attachment: MessageAttachment; serverUrl?: string }) {
 	const link = (attachment as { title_link?: string }).title_link;
 	const url = link ? resolveUrl(serverUrl, link) : undefined;
@@ -61,6 +73,9 @@ function AttachmentItem({ attachment, serverUrl }: { attachment: MessageAttachme
 	if (isFileAttachment(attachment)) {
 		if (isFileImageAttachment(attachment)) {
 			return <ImageAttachment attachment={attachment} serverUrl={serverUrl} />;
+		}
+		if (isFileAudioAttachment(attachment)) {
+			return <AudioAttachment attachment={attachment} serverUrl={serverUrl} />;
 		}
 		if (isFileVideoAttachment(attachment)) {
 			return <VideoAttachment attachment={attachment} serverUrl={serverUrl} />;

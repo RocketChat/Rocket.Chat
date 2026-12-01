@@ -1,5 +1,5 @@
 import type { MessageAttachment } from '@rocket.chat/core-typings';
-import { useState, type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text as RNText, View } from 'react-native';
 import {
 	Button,
@@ -31,7 +31,6 @@ type Props = { session: Session; room: RoomItem; onBack: () => void };
 
 const time = (ts: string) => new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-// A Fuselage Button takes the width of its row on native, so it is wrapped in a fixed width
 const Fit = ({ children }: { children: ReactNode }) => <View style={{ width: 96 }}>{children}</View>;
 
 export function FuselageRoom({ session, room, onBack }: Props) {
@@ -48,9 +47,11 @@ export function FuselageRoom({ session, room, onBack }: Props) {
 		<KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
 			<View style={{ flex: 1, paddingTop: 64 }}>
 				<View style={{ padding: 12, gap: 12, flexDirection: 'row', alignItems: 'center' }}>
-					<Fit>
-						<Button onPress={onBack}>Back</Button>
-					</Fit>
+					<Pressable onPress={onBack}>
+						<Fit>
+							<Button>Back</Button>
+						</Fit>
+					</Pressable>
 					<RNText style={{ fontSize: 18, fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
 						{room.title}
 					</RNText>
