@@ -9,7 +9,7 @@ import {
 	iterateMailboxCandidates,
 	logger,
 } from '@rocket.chat/exchange';
-import { ExchangeContactSyncState } from '@rocket.chat/models';
+import { ExchangeContactSyncState, Users } from '@rocket.chat/models';
 
 import { syncUserContacts } from './syncUserContacts';
 import { settings } from '../../../../../../server/settings';
@@ -79,6 +79,12 @@ export const runContactSync = async (): Promise<ContactSyncRunSummary> => {
 
 			// One unmappable user must not end the run.
 			if (!mailbox) {
+				summary.skipped++;
+				return;
+			}
+
+			// A run can take long, so a user listed at its start may be deleted before their turn comes.
+			if (!(await Users.findOneById(uid, { projection: { _id: 1 } }))) {
 				summary.skipped++;
 				return;
 			}

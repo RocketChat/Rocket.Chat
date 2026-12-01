@@ -21,5 +21,6 @@ export interface IExchangeContactSyncStateModel extends IBaseModel<IExchangeCont
 	setLastError(uid: IUser['_id'], folderId: string, lastError: string): Promise<UpdateResult>;
 	clearCursor(uid: IUser['_id'], folderId: string): Promise<UpdateResult>;
 	clearLastSyncByUserId(uid: IUser['_id']): Promise<Document | UpdateResult>;
+	deleteByUserId(uid: IUser['_id']): Promise<DeleteResult>;
 	deleteByUserIdAndFolders(uid: IUser['_id'], folderIds: string[]): Promise<DeleteResult>;
 }

@@ -41,6 +41,30 @@ export const deleteContactAvatars = async (contactIds: IContact['_id'][]): Promi
 	);
 };
 
+export const deleteUserContactAvatars = async (uid: IUser['_id']): Promise<void> => {
+	let failure: unknown;
+
+	await forEachWithConcurrency(
+		Avatars.findContactAvatarsByUserId(uid, { projection: { _id: 1, store: 1 } }),
+		AVATAR_DELETE_CONCURRENCY,
+		async ({ _id, store: storeName }) => {
+			if (!storeName) {
+				return;
+			}
+
+			try {
+				await FileUpload.getStoreByName(storeName).delete(_id);
+			} catch (err) {
+				failure ??= err;
+			}
+		},
+	);
+
+	if (failure) {
+		throw new Error('Could not delete every contact avatar of a deleted user', { cause: failure });
+	}
+};
+
 export const deleteFolderContactAvatars = async (
 	uid: IUser['_id'],
 	folderId: string,
