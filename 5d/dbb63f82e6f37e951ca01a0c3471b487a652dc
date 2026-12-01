@@ -1,0 +1,19 @@
+.changeset/xmpp-local-user-addressing.md
+  s_b4a43d2eae4567::t_2db0d23281ca23 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5ddbb63f82e6f37e951ca01a0c3471b487a652dc",
+  "prompts": {},
+  "sessions": {
+    "s_b4a43d2eae4567": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e29351d7-9f8f-44f7-8677-aea63cee215e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
