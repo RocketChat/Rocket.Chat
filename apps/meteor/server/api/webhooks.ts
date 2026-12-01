@@ -485,50 +485,65 @@ const commonErrors = {
 };
 const successSchema = { type: 'object', properties: { success: { const: true } }, required: ['success'] };
 const emptySuccess = ajv.compile<void>({ ...successSchema, additionalProperties: false });
+const executeSuccessResponse = ajv.compile<ScriptResponse | void>({
+	// Falsy script responses fall back to the normal delivery response.
+	not: { enum: [false, 0, '', null] },
+	anyOf: [successSchema, { type: 'array', items: {} }, { type: ['string', 'number', 'boolean'] }],
+});
+
+const executeErrorResponse = ajv.compile<{ success: false; [key: string]: unknown } | unknown[]>({
+	anyOf: [
+		{ type: 'object', properties: { success: { const: false } }, required: ['success'] },
+		{ type: 'array', items: {} },
+	],
+});
+
+const executeQuery = ajvQuery.compile<Record<string, unknown>>({ type: 'object' });
+
+const executeBody = ajv.compile<unknown>({});
+
+const sampleResponse = ajv.compile<IntegrationSampleBody[]>({
+	type: 'array',
+	items: {
+		type: 'object',
+		properties: {
+			token: { type: 'string' },
+			channel_id: { type: 'string' },
+			channel_name: { type: 'string' },
+			timestamp: { type: 'string', format: 'date-time' },
+			user_id: { type: 'string' },
+			user_name: { type: 'string' },
+			text: { type: 'string' },
+			trigger_word: { type: 'string' },
+		},
+		required: ['token', 'channel_id', 'channel_name', 'timestamp', 'user_id', 'user_name', 'text', 'trigger_word'],
+		additionalProperties: false,
+	},
+});
+
+const addIntegrationResponse = ajv.compile<IOutgoingIntegration | void>({
+	...successSchema,
+	anyOf: [{ $ref: '#/components/schemas/IOutgoingIntegration' }, { maxProperties: 1 }],
+});
+
 const executeOptions = {
 	...hookOptions,
 	response: {
 		...commonErrors,
-		200: ajv.compile<ScriptResponse | void>({
-			// Falsy script responses fall back to the normal delivery response.
-			not: { enum: [false, 0, '', null] },
-			anyOf: [successSchema, { type: 'array', items: {} }, { type: ['string', 'number', 'boolean'] }],
-		}),
-		400: ajv.compile<{ success: false; [key: string]: unknown } | unknown[]>({
-			anyOf: [
-				{ type: 'object', properties: { success: { const: false } }, required: ['success'] },
-				{ type: 'array', items: {} },
-			],
-		}),
+		200: executeSuccessResponse,
+		400: executeErrorResponse,
 		404: validateNotFoundErrorResponse,
 		500: validateInternalErrorResponse,
 		503: validateInternalErrorResponse,
 	},
 };
-const executeGetOptions = { ...executeOptions, query: ajvQuery.compile<Record<string, unknown>>({ type: 'object' }) };
-const executePostOptions = { ...executeOptions, body: ajv.compile<unknown>({}) };
+const executeGetOptions = { ...executeOptions, query: executeQuery };
+const executePostOptions = { ...executeOptions, body: executeBody };
 const sampleOptions = {
 	...hookOptions,
 	response: {
 		...commonErrors,
-		200: ajv.compile<IntegrationSampleBody[]>({
-			type: 'array',
-			items: {
-				type: 'object',
-				properties: {
-					token: { type: 'string' },
-					channel_id: { type: 'string' },
-					channel_name: { type: 'string' },
-					timestamp: { type: 'string', format: 'date-time' },
-					user_id: { type: 'string' },
-					user_name: { type: 'string' },
-					text: { type: 'string' },
-					trigger_word: { type: 'string' },
-				},
-				required: ['token', 'channel_id', 'channel_name', 'timestamp', 'user_id', 'user_name', 'text', 'trigger_word'],
-				additionalProperties: false,
-			},
-		}),
+		200: sampleResponse,
 	},
 };
 const infoOptions = { ...hookOptions, response: { ...commonErrors, 200: emptySuccess } };
@@ -537,10 +552,7 @@ const addOptions = {
 	body: isIntegrationsHooksAddSchema,
 	response: {
 		...commonErrors,
-		200: ajv.compile<IOutgoingIntegration | void>({
-			...successSchema,
-			anyOf: [{ $ref: '#/components/schemas/IOutgoingIntegration' }, { maxProperties: 1 }],
-		}),
+		200: addIntegrationResponse,
 	},
 };
 const removeOptions = {
