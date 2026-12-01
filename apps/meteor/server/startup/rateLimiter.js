@@ -4,13 +4,10 @@ import { Meteor } from 'meteor/meteor';
 import { RateLimiter } from 'meteor/rate-limit';
 import _ from 'underscore';
 
-import { sleep } from '../../lib/utils/sleep';
 import { metrics } from '../lib/metrics';
 import { settings } from '../settings';
 
 const logger = new Logger('RateLimiter');
-
-const slowDownRate = parseInt(process.env.RATE_LIMITER_SLOWDOWN_RATE);
 
 const rateLimiterConsoleLog = ({ msg, reply, input }) => {
 	console.warn('DDP RATE LIMIT:', msg);
@@ -110,7 +107,7 @@ const checkNameForStream = (name) => name && !names.has(name) && name.startsWith
 
 const ruleIds = {};
 
-const callback = (msg, name) => async (reply, input) => {
+const callback = (msg, name) => (reply, input) => {
 	if (reply.allowed === false) {
 		rateLimiterLog({ msg, reply, input });
 		const rateLimitLabels = {
@@ -123,13 +120,6 @@ const callback = (msg, name) => async (reply, input) => {
 		};
 		metrics.ddpRateLimitExceeded.inc(rateLimitLabels);
 		metrics.ddpRateLimitExceededTotal.inc(rateLimitLabels);
-		// sleep before sending the error to slow down next requests
-		if (slowDownRate > 0 && reply.numInvocationsExceeded) {
-			await sleep(slowDownRate * reply.numInvocationsExceeded);
-		}
-		// } else {
-		// 	console.log('DDP RATE LIMIT:', message);
-		// 	console.log(JSON.stringify({ ...reply, ...input }, null, 2));
 	}
 };
 
