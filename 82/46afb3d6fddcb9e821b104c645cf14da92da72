@@ -1,0 +1,21 @@
+apps/meteor/package.json
+  s_bb699ee5e6108a::t_4f9dc4964f484c 202,379
+yarn.lock
+  s_bb699ee5e6108a::t_58993559f7a4c6 11033,11121,15597-15605,21134-21148,31357-31363
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8246afb3d6fddcb9e821b104c645cf14da92da72",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
