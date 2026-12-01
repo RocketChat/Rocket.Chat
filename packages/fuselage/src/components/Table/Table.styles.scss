@@ -1,4 +1,5 @@
 @use '../../styles/colors.scss';
+@use '../../styles/lengths.scss';
 
 // Web only. A frame cannot count a row's position among its siblings (see Deviations); a selected action row keeps
 // its own paint
@@ -17,7 +18,7 @@
 	display: flex;
 
 	content: '';
-	border-block-end: 1px solid colors.stroke(light);
+	border-block-end: lengths.border-width(default) solid colors.stroke(light);
 }
 
 // Web only. The button is not a frame of this family, so the class it carries keeps it from shrinking over the
