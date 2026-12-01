@@ -31,6 +31,10 @@ Check everything at once; the script reads the pins from the repo:
 ./scripts/check-deps.sh --install  # install what it can
 ```
 
+When `--install` sets a tool up, the script ends with the commands that put it
+on your current shell's `PATH` (under "Run in your shell before continuing").
+Run them before `yarn`.
+
 MongoDB is **not required** for the first run: Meteor starts a bundled Mongo,
 which already runs as a single-node replica set — enough for the transactions
 and change streams the app relies on. You only need an external Mongo to mirror
