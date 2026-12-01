@@ -1,5 +1,5 @@
 import { once } from 'node:events';
-import { request as httpRequest } from 'node:http';
+import { Agent, request as httpRequest } from 'node:http';
 import type { IncomingHttpHeaders, IncomingMessage, Server, ServerResponse } from 'node:http';
 import { connect } from 'node:net';
 import type { AddressInfo } from 'node:net';
@@ -63,11 +63,11 @@ const portOf = async (server: Server): Promise<number> => {
 const send = async (
 	server: Server,
 	path: string,
-	{ method = 'GET', headers = {}, body }: { method?: string; headers?: Record<string, string>; body?: Buffer } = {},
+	{ method = 'GET', headers = {}, body, agent }: { method?: string; headers?: Record<string, string>; body?: Buffer; agent?: Agent } = {},
 ): Promise<Reply> => {
 	const port = await portOf(server);
 	return new Promise((resolve, reject) => {
-		const req = httpRequest({ host: HOST, port, path, method, headers }, (res) => {
+		const req = httpRequest({ host: HOST, port, path, method, headers, agent }, (res) => {
 			let text = '';
 			res.setEncoding('utf8');
 			res.on('data', (chunk) => {
@@ -509,6 +509,62 @@ describe('mountNodeHandler', () => {
 			});
 
 			expect(answeredAfterBody).toBe(true);
+		});
+
+		it.each([
+			['in the same tick', async () => undefined],
+			['later', () => new Promise((resolve) => setTimeout(resolve, 20))],
+		])('keeps the connection open when the handler fails %s after answering', async (_when, beforeFailing) => {
+			const { server } = createServer([
+				[
+					async (_req, res) => {
+						res.end('answered');
+						await beforeFailing();
+						throw new Error('broken');
+					},
+					{ prefix: '', path: '/avatar' },
+				],
+				[(_req, res) => setTimeout(() => res.end('next'), 50), { prefix: '', path: '/next' }],
+			]);
+			let connections = 0;
+			server.on('connection', () => connections++);
+			const agent = new Agent({ keepAlive: true, maxSockets: 1 });
+
+			try {
+				await withNodeEnv('development', async () => {
+					expect((await send(server, '/avatar/x', { agent })).text).toBe('answered');
+					expect((await send(server, '/next/x', { agent })).text).toBe('next');
+					expect(connections).toBe(1);
+					expect(consoleError).toHaveBeenCalled();
+				});
+			} finally {
+				agent.destroy();
+			}
+		});
+
+		it('closes the connection when the handler starts the response while the request body arrives', async () => {
+			const port = await portOf(
+				serve(
+					(_req, res, next) => {
+						next(new Error('broken'));
+						setTimeout(() => res.writeHead(200).write('partial'), 20);
+					},
+					{ prefix: '', path: '/upload' },
+				),
+			);
+
+			await expect(
+				new Promise((resolve, reject) => {
+					const req = httpRequest({ host: HOST, port, path: '/upload/x', method: 'POST' }, (res) => {
+						res.resume();
+						res.on('end', resolve);
+						res.on('error', reject);
+					});
+					req.on('error', reject);
+					req.write('first part');
+					setTimeout(() => req.end('last part'), 100);
+				}),
+			).rejects.toThrow();
 		});
 
 		it('closes the connection when the response had already started', async () => {

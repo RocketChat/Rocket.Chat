@@ -148,11 +148,6 @@ const logError = (err: unknown): void => {
 const sendError = (req: IncomingMessage, res: ServerResponse, err: unknown): void => {
 	logError(err);
 
-	if (res.headersSent) {
-		req.socket.destroy();
-		return;
-	}
-
 	const details = errorDetails(err);
 
 	const statusFromError = errorStatus(details.status) ?? errorStatus(details.statusCode);
@@ -161,6 +156,14 @@ const sendError = (req: IncomingMessage, res: ServerResponse, err: unknown): voi
 	const body = htmlErrorDocument((runtimeEnv() !== 'production' && errorMessage(err)) || STATUS_CODES[status] || '');
 
 	const write = () => {
+		if (res.writableEnded) {
+			return;
+		}
+		if (res.headersSent) {
+			req.socket.destroy();
+			return;
+		}
+
 		res.statusCode = status;
 		if (req.httpVersionMajor < 2) {
 			res.statusMessage = STATUS_CODES[status] ?? '';
@@ -178,7 +181,7 @@ const sendError = (req: IncomingMessage, res: ServerResponse, err: unknown): voi
 		res.end(body);
 	};
 
-	if (req.complete && !req.readable) {
+	if (res.headersSent || (req.complete && !req.readable)) {
 		write();
 		return;
 	}
