@@ -97,8 +97,8 @@ const ThreadChat = ({ mainMessage, onEscape, ...boxProps }: ThreadChatProps) => 
 	return (
 		<ContextualbarContent flush {...boxProps}>
 			<DateListProvider>
-				<DropTargetOverlay {...fileUploadOverlayProps} />
 				<ThreadChatSection onDragEnter={fileUploadTriggerProps.onDragEnter} onDragLeave={fileUploadTriggerProps.onDragLeave}>
+					<DropTargetOverlay {...fileUploadOverlayProps} />
 					<MessageListErrorBoundary>
 						<ThreadMessageList
 							mainMessage={mainMessage}

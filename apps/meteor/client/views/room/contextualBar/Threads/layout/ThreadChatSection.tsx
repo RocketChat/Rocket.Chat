@@ -8,8 +8,8 @@ export type ThreadChatSectionProps = {
 };
 
 /**
- * The thread's messages above its composer, filling the height the panel leaves them. It is the drop target for files
- * because the panel around it takes no handlers of its own.
+ * The thread's messages above its composer, filling the height the panel leaves them. It accepts file drops over the
+ * thread's messages and composer.
  */
 const ThreadChatSection = ({ children, onDragEnter, onDragLeave }: ThreadChatSectionProps) => (
 	<Box
