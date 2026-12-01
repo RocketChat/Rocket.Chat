@@ -84,6 +84,17 @@ fi
 if has meteor; then ok "meteor found at $(command -v meteor)"
 else fail "meteor not found — run: curl https://install.meteor.com/?release=$METEOR_PIN | sh"; fi
 
+echo "Rust (cargo builds packages/message-parser-napi)"
+if ! has cargo && [ $INSTALL -eq 1 ]; then
+	curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+	if ! has cargo && [ -x "$HOME/.cargo/bin/cargo" ]; then
+		export PATH="$HOME/.cargo/bin:$PATH"
+		NEXT="$NEXT  . \"\$HOME/.cargo/env\"   # rustup also adds this to your shell profile\n"
+	fi
+fi
+if has cargo; then ok "$(cargo --version)"
+else fail "cargo not found — run: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"; fi
+
 echo "Git"
 if has git; then ok "$(git --version)"; else fail "git not found — install it from https://git-scm.com"; fi
 
