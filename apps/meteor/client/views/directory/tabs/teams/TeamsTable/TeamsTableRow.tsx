@@ -28,7 +28,7 @@ const TeamsTableRow = ({ onClick, team, mediaQuery }: TeamsTableRowProps) => {
 					<Box flexGrow={1} marginInline={8} withTruncatedText>
 						<Box display='flex' alignItems='center'>
 							<RoomIcon room={team} />
-							<Box fontScale='p2m' marginInline={4}>
+							<Box fontScale='p2m' marginInline={4} withTruncatedText>
 								{fname || name}
 							</Box>
 							<RoomTags room={team} />

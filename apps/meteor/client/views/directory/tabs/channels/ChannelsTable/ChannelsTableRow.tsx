@@ -29,7 +29,7 @@ const ChannelsTableRow = ({ onClick, room, mediaQuery }: ChannelsTableRowProps) 
 					<Box flexGrow={1} marginInline={8} withTruncatedText>
 						<Box display='flex' alignItems='center'>
 							<RoomIcon room={room} />
-							<Box fontScale='p2m' marginInline={4}>
+							<Box fontScale='p2m' marginInline={4} withTruncatedText>
 								{fname || name}
 							</Box>
 							<RoomTags room={room} />
