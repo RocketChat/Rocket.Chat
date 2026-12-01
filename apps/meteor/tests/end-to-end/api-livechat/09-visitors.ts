@@ -300,11 +300,14 @@ describe('LIVECHAT - visitors', () => {
 			});
 
 			after(async () => {
-				await updateSetting('Omnichannel_enable_department_removal', true);
-				await deleteDepartment(department._id);
-				await updateSetting('Omnichannel_enable_department_removal', false);
-				await deleteUnit(unit);
-				await deleteUser(monitor);
+				try {
+					await updateSetting('Omnichannel_enable_department_removal', true);
+					await deleteDepartment(department._id);
+				} finally {
+					await updateSetting('Omnichannel_enable_department_removal', false);
+					await deleteUnit(unit);
+					await deleteUser(monitor);
+				}
 			});
 
 			it('should assign the department, not the unit, when the visitor sends the shared name', async () => {
