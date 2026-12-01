@@ -58,7 +58,7 @@ export const SidebarItem = ({
 			focused={focused}
 			focusVisible={focusVisible}
 			interactive={interactive ?? isContainer}
-			multiline={holdsLines(children, SidebarItemCol)}
+			multiline={holdsLines(children, SidebarItemCol) || undefined}
 			className={cx(
 				'rcx-sidebar-item',
 				!!selected && 'rcx-sidebar-item--selected',
