@@ -136,7 +136,7 @@ Before the upload, the tool checks:
 
 ### `read_file`
 
-`read_file` takes a file ID, which a message carries in `file._id` and `files[]._id`. The MCP server reads the file itself: no REST endpoint returns file content, and the file route (`/file-upload/:id/:name`) does not accept OAuth tokens and may redirect to external storage. It returns a text block with the file details, then the content in a block a client can show:
+`read_file` takes a file ID, which a message carries in `file._id` and `files[]._id`. An agent finds files in the messages it reads, or lists the files of a room with `get_channels_files`, `get_groups_files` or `get_dm_files`. The MCP server reads the file itself: no REST endpoint returns file content, and the file route (`/file-upload/:id/:name`) does not accept OAuth tokens and may redirect to external storage. It returns a text block with the file details, then the content in a block a client can show:
 
 | Media type                                           | Content block                                                     |
 | ---------------------------------------------------- | ----------------------------------------------------------------- |
