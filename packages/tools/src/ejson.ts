@@ -28,11 +28,13 @@ function fromEJSONValueCold(obj: Record<string, unknown>): unknown {
 		}
 		if (k === '$binary') return Buffer.from(obj.$binary as string, 'base64');
 		if (k === '$escape') {
-				const inner = obj.$escape as Record<string, unknown>;
-				const result: Record<string, unknown> = {};
-				for (const ik of Object.keys(inner)) result[ik] = fromEJSONValue(inner[ik]);
-				return result;
+			const inner = obj.$escape as Record<string, unknown>;
+			const result: Record<string, unknown> = {};
+			for (const ik of Object.keys(inner)) {
+				Object.defineProperty(result, ik, { value: fromEJSONValue(inner[ik]), writable: true, enumerable: true, configurable: true });
 			}
+			return result;
+		}
 	}
 	if (len === 2 && '$regexp' in obj && '$flags' in obj) {
 		return new RegExp(obj.$regexp as string, obj.$flags as string);

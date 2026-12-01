@@ -143,6 +143,12 @@ describe('ejsonParse', () => {
 		expect(result.$myKey.getTime()).toBe(1700000000000);
 	});
 
+	it('unwraps $escape preserving __proto__ as own property', () => {
+		const result = ejsonParse('{"$escape":{"__proto__":{"flag":true},"$date":0}}') as any;
+		expect(Object.prototype.hasOwnProperty.call(result, '__proto__')).toBe(true);
+		expect(Object.getPrototypeOf(result)).toBe(Object.prototype);
+	});
+
 	it('unwraps $escape with non-EJSON $-key to plain object', () => {
 		const result = ejsonParse('{"$escape":{"$customField":42}}') as any;
 		expect(result).toEqual({ $customField: 42 });
