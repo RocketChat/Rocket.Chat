@@ -21,8 +21,21 @@ const BaseAvatar = ({ url, onLoad, onError, size, ...props }: BaseAvatarProps) =
 	});
 
 	if (unloaded && url === prevUrl) {
-		const { className, id, title } = props;
-		return <Skeleton aria-hidden='true' variant='rect' width={size} height={size} className={className} id={id} title={title} />;
+		const { className, id, title, testID } = props;
+		const ariaAndData = Object.fromEntries(Object.entries(props).filter(([key]) => key.startsWith('aria-') || key.startsWith('data-')));
+		return (
+			<Skeleton
+				{...ariaAndData}
+				aria-hidden='true'
+				variant='rect'
+				width={size}
+				height={size}
+				className={className}
+				id={id}
+				title={title}
+				testID={testID}
+			/>
+		);
 	}
 
 	return <Avatar aria-hidden='true' onLoad={handleLoad} onError={handleError} url={url} size={size} {...props} />;
