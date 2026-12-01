@@ -1,4 +1,5 @@
-import { type AVPlaybackStatus, ResizeMode, Video } from 'expo-av';
+import { useEvent, useEventListener } from 'expo';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 
@@ -10,7 +11,6 @@ import { Throbber } from '../Throbber';
 const OVERLAY = 'rgba(47,52,61,0.5)';
 const TRACK_DIM = 'rgba(255,255,255,0.3)';
 const TRACK_BRIGHT = 'rgba(255,255,255,0.7)';
-const ACCENT = '#156ff5';
 const SURFACE_TINT = '#f7f8fa';
 const TEXT_DEFAULT = '#2f343d';
 const BUTTON_SECONDARY = '#e4e7ea';
@@ -88,17 +88,23 @@ const VideoPlayer = ({
 	errorLabel = "This video can't be played here",
 	retryLabel = 'Retry',
 }: VideoPlayerProps) => {
-	const videoRef = useRef<Video>(null);
-	const [playing, setPlaying] = useState(false);
+	const player = useVideoPlayer(src, (p) => {
+		p.loop = false;
+		p.muted = false;
+		p.timeUpdateEventInterval = 0.25;
+	});
+	const { status } = useEvent(player, 'statusChange', { status: player.status });
+	const { isPlaying: playing } = useEvent(player, 'playingChange', { isPlaying: player.playing });
+	const { currentTime } = useEvent(player, 'timeUpdate', {
+		currentTime: player.currentTime,
+		currentLiveTimestamp: null,
+		currentOffsetFromLive: null,
+		bufferedPosition: player.bufferedPosition,
+	});
 	const [started, setStarted] = useState(false);
-	const [currentTime, setCurrentTime] = useState(0);
-	const [duration, setDuration] = useState(0);
 	const [playbackSpeed, setPlaybackSpeed] = useState(1);
 	const [muted, setMuted] = useState(false);
-	const [loading, setLoading] = useState(false);
-	const [error, setError] = useState(false);
 	const [controlsVisible, setControlsVisible] = useState(true);
-	const [retryCount, setRetryCount] = useState(0);
 
 	const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -110,49 +116,42 @@ const VideoPlayer = ({
 
 	useEffect(() => () => clearTimeout(hideTimer.current), []);
 
-	const onStatus = useCallback((status: AVPlaybackStatus) => {
-		if (!status.isLoaded) {
-			if (status.error) setError(true);
-			return;
-		}
-		setPlaying(status.isPlaying);
-		setCurrentTime(status.positionMillis / 1000);
-		if (status.durationMillis != null) setDuration(status.durationMillis / 1000);
-		setLoading(status.isBuffering && !status.isPlaying);
-		if (status.didJustFinish) {
-			setPlaying(false);
-			setStarted(false);
-		}
-	}, []);
+	useEventListener(player, 'playToEnd', () => setStarted(false));
 
-	const start = async () => {
+	const error = status === 'error';
+	const loading = status === 'loading';
+	const duration = player.duration > 0 ? player.duration : 0;
+
+	const start = () => {
 		setStarted(true);
-		await videoRef.current?.playAsync();
+		player.play();
 		wakeControls();
 	};
 
-	const togglePlay = async () => {
-		const status = await videoRef.current?.getStatusAsync();
-		if (!status?.isLoaded) return;
-		if (status.isPlaying) await videoRef.current?.pauseAsync();
-		else await videoRef.current?.playAsync();
+	const togglePlay = () => {
+		if (status !== 'readyToPlay') return;
+		if (player.playing) player.pause();
+		else player.play();
 		wakeControls();
 	};
 
-	const seek = useCallback(async (time: number) => {
-		await videoRef.current?.setPositionAsync(time * 1000);
-	}, []);
+	const seek = useCallback(
+		(time: number) => {
+			player.currentTime = time;
+		},
+		[player],
+	);
 
-	const cycleSpeed = async () => {
+	const cycleSpeed = () => {
 		const next = playbackSpeed >= maxPlaybackSpeed ? minPlaybackSpeed : Math.min(playbackSpeed + playbackSpeedStep, maxPlaybackSpeed);
 		setPlaybackSpeed(next);
-		await videoRef.current?.setRateAsync(next, true);
+		player.playbackRate = next;
 	};
 
-	const toggleMute = async () => {
+	const toggleMute = () => {
 		const next = !muted;
 		setMuted(next);
-		await videoRef.current?.setIsMutedAsync(next);
+		player.muted = next;
 	};
 
 	const progress = duration ? (currentTime / duration) * 100 : 0;
@@ -164,19 +163,11 @@ const VideoPlayer = ({
 				onPress={() => {
 					if (started && !error) {
 						wakeControls();
-						void togglePlay();
+						togglePlay();
 					}
 				}}
 			>
-				<Video
-					key={retryCount}
-					ref={videoRef}
-					source={{ uri: src }}
-					style={{ width: '100%', aspectRatio: 16 / 9 }}
-					resizeMode={ResizeMode.CONTAIN}
-					onPlaybackStatusUpdate={onStatus}
-					progressUpdateIntervalMillis={250}
-				/>
+				<VideoView player={player} style={{ width: '100%', aspectRatio: 16 / 9 }} contentFit='contain' nativeControls={false} />
 			</Pressable>
 
 			{error && (
@@ -196,9 +187,8 @@ const VideoPlayer = ({
 					</Text>
 					<Pressable
 						onPress={() => {
-							setError(false);
 							setStarted(false);
-							setRetryCount((c) => c + 1);
+							void player.replaceAsync({ uri: src });
 						}}
 						style={{ paddingHorizontal: 12, paddingVertical: 4, borderRadius: 4, backgroundColor: BUTTON_SECONDARY }}
 					>
@@ -216,7 +206,7 @@ const VideoPlayer = ({
 			)}
 
 			{!started && !loading && !error && (
-				<Pressable onPress={() => void start()} style={{ ...absoluteFill, alignItems: 'center', justifyContent: 'center' }}>
+				<Pressable onPress={() => start()} style={{ ...absoluteFill, alignItems: 'center', justifyContent: 'center' }}>
 					<View style={{ width: 48, height: 48, borderRadius: 9999, backgroundColor: OVERLAY, alignItems: 'center', justifyContent: 'center' }}>
 						<Icon name='play-shape-filled' size='x24' color='pure-white' />
 					</View>
@@ -236,17 +226,17 @@ const VideoPlayer = ({
 
 			{started && !error && showControls && (
 				<View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 4, paddingBottom: 4, backgroundColor: OVERLAY }}>
-					<SeekBar value={currentTime} maxValue={duration} onSeek={(t) => void seek(t)} />
+					<SeekBar value={currentTime} maxValue={duration} onSeek={seek} />
 					<View style={{ flexDirection: 'row', alignItems: 'center' }}>
 						<Pressable
-							onPress={() => void togglePlay()}
+							onPress={() => togglePlay()}
 							accessibilityLabel={playing ? pauseLabel : playLabel}
 							style={controlButton}
 						>
 							<Icon name={playing ? 'pause-shape-filled' : 'play-shape-filled'} size='x20' color='pure-white' />
 						</Pressable>
 						<Pressable
-							onPress={() => void toggleMute()}
+							onPress={() => toggleMute()}
 							accessibilityLabel={muted ? unmuteLabel : muteLabel}
 							style={controlButton}
 						>
@@ -256,7 +246,7 @@ const VideoPlayer = ({
 							{formatMediaTime(currentTime)} / {formatMediaTime(duration)}
 						</Text>
 						<Pressable
-							onPress={() => void cycleSpeed()}
+							onPress={() => cycleSpeed()}
 							accessibilityLabel={changePlaybackSpeedLabel}
 							style={{
 								width: 40,

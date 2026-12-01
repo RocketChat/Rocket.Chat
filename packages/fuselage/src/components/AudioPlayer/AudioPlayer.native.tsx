@@ -1,5 +1,5 @@
-import { Audio, type AVPlaybackStatus } from 'expo-av';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 
 import { formatMediaTime } from '../../helpers/formatMediaTime';
@@ -16,7 +16,7 @@ const TEXT_DEFAULT = '#2f343d';
 const TEXT_SECONDARY = '#6c737a';
 const TEXT_ANNOTATION = '#9ea2a8';
 const BUTTON_SECONDARY = '#e4e7ea';
-const PURE_WHITE = '#ffffff';
+const LOAD_TIMEOUT_MS = 15000;
 
 export type AudioPlayerProps = {
 	src: string;
@@ -91,71 +91,57 @@ const AudioPlayer = ({
 	errorLabel = "Couldn't load audio",
 	retryLabel = 'Retry',
 }: AudioPlayerProps) => {
-	const sound = useRef<Audio.Sound | null>(null);
-	const [isPlaying, setIsPlaying] = useState(false);
-	const [currentTime, setCurrentTime] = useState(0);
-	const [durationTime, setDurationTime] = useState(0);
+	const player = useAudioPlayer({ uri: src }, { updateInterval: 250 });
+	const status = useAudioPlayerStatus(player);
 	const [playbackSpeed, setPlaybackSpeed] = useState(1);
-	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState(false);
-	const [retryCount, setRetryCount] = useState(0);
 
-	const onStatus = useCallback((status: AVPlaybackStatus) => {
-		if (!status.isLoaded) {
-			if (status.error) setError(true);
-			return;
-		}
-		setIsPlaying(status.isPlaying);
-		setCurrentTime(status.positionMillis / 1000);
-		if (status.durationMillis != null) setDurationTime(status.durationMillis / 1000);
-		setLoading(status.isBuffering && !status.isPlaying);
-		if (status.didJustFinish) setIsPlaying(false);
-	}, []);
+	const isPlaying = status.playing;
+	const currentTime = status.currentTime;
+	const durationTime = status.duration;
+	const loading = !status.isLoaded || (status.isBuffering && !status.playing);
 
 	useEffect(() => {
-		let mounted = true;
-		const load = async () => {
-			await Audio.setAudioModeAsync({ playsInSilentModeIOS: true });
-			try {
-				const { sound: s } = await Audio.Sound.createAsync({ uri: src }, { progressUpdateIntervalMillis: 250 }, onStatus);
-				if (!mounted) {
-					void s.unloadAsync();
-					return;
-				}
-				sound.current = s;
-			} catch {
-				if (mounted) setError(true);
-			}
-		};
-		setError(false);
-		setLoading(true);
-		void load();
-		return () => {
-			mounted = false;
-			void sound.current?.unloadAsync();
-			sound.current = null;
-		};
-	}, [src, onStatus, retryCount]);
+		void setAudioModeAsync({ playsInSilentMode: true });
+	}, []);
 
-	const togglePlay = async () => {
-		if (!sound.current) return;
-		const status = await sound.current.getStatusAsync();
+	// expo-audio exposes no error state; a source that never loads is treated as failed
+	useEffect(() => {
+		if (status.isLoaded || error) return;
+		const timer = setTimeout(() => setError(true), LOAD_TIMEOUT_MS);
+		return () => clearTimeout(timer);
+	}, [status.isLoaded, error]);
+
+	const retry = () => {
+		setError(false);
+		player.replace({ uri: src });
+	};
+
+	const togglePlay = () => {
 		if (!status.isLoaded) return;
-		if (status.isPlaying) await sound.current.pauseAsync();
-		else await sound.current.playAsync();
+		try {
+			if (status.playing) {
+				player.pause();
+				return;
+			}
+			if (status.didJustFinish || (durationTime > 0 && currentTime >= durationTime)) void player.seekTo(0);
+			player.play();
+		} catch {
+			setError(true);
+		}
 	};
 
 	const seek = useCallback(
-		async (time: number) => {
-			await sound.current?.setPositionAsync(time * 1000);
+		(time: number) => {
+			void player.seekTo(time);
 		},
-		[],
+		[player],
 	);
 
-	const cycleSpeed = async () => {
+	const cycleSpeed = () => {
 		const next = playbackSpeed >= maxPlaybackSpeed ? minPlaybackSpeed : Math.min(playbackSpeed + playbackSpeedStep, maxPlaybackSpeed);
 		setPlaybackSpeed(next);
-		await sound.current?.setRateAsync(next, true);
+		player.setPlaybackRate(next, 'high');
 	};
 
 	if (error) {
@@ -164,7 +150,7 @@ const AudioPlayer = ({
 				<Icon name='circle-exclamation' size='x20' color='danger' />
 				<Text style={{ flex: 1, fontSize: 12, lineHeight: 16, color: TEXT_DEFAULT }}>{errorLabel}</Text>
 				<Pressable
-					onPress={() => setRetryCount((c) => c + 1)}
+					onPress={retry}
 					style={{ paddingHorizontal: 12, paddingVertical: 4, borderRadius: 4, backgroundColor: BUTTON_SECONDARY }}
 				>
 					<Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '500', color: TEXT_DEFAULT }}>{retryLabel}</Text>
@@ -178,7 +164,7 @@ const AudioPlayer = ({
 	return (
 		<View style={wrapperStyle}>
 			<Pressable
-				onPress={() => void togglePlay()}
+				onPress={togglePlay}
 				disabled={disabled}
 				accessibilityLabel={disabled ? loadingLabel : isPlaying ? pauseLabel : playLabel}
 				style={{
@@ -197,14 +183,14 @@ const AudioPlayer = ({
 				)}
 			</Pressable>
 
-			<NativeSeekSlider value={currentTime} maxValue={durationTime} onSeek={(t) => void seek(t)} />
+			<NativeSeekSlider value={currentTime} maxValue={durationTime} onSeek={seek} />
 
 			<Text style={{ fontSize: 12, lineHeight: 16, color: loading ? TEXT_ANNOTATION : TEXT_SECONDARY, flexShrink: 0 }}>
 				{durationTime ? `${formatMediaTime(currentTime)} / ${formatMediaTime(durationTime)}` : '-:-- / -:--'}
 			</Text>
 
 			<Pressable
-				onPress={() => void cycleSpeed()}
+				onPress={cycleSpeed}
 				accessibilityLabel={changePlaybackSpeedLabel}
 				style={{ width: 48, paddingVertical: 4, borderRadius: 4, backgroundColor: BUTTON_SECONDARY, alignItems: 'center' }}
 			>

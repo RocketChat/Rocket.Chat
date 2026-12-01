@@ -10338,11 +10338,12 @@ __metadata:
     "@tamagui/config": "npm:3.0.18"
     "@types/react": "npm:^19.1.1"
     expo: "npm:~58.0.23"
-    expo-av: "npm:^16.0.8"
+    expo-audio: "npm:~58.0.12"
     expo-dev-client: "npm:~58.0.18"
     expo-font: "npm:~58.0.12"
     expo-secure-store: "npm:~58.0.3"
     expo-status-bar: "npm:~58.0.4"
+    expo-video: "npm:~58.0.14"
     react: "npm:19.3.0"
     react-dom: "npm:19.3.0"
     react-native: "npm:0.88.1"
@@ -25611,18 +25612,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"expo-av@npm:^16.0.8":
-  version: 16.0.8
-  resolution: "expo-av@npm:16.0.8"
+"expo-audio@npm:~58.0.12":
+  version: 58.0.12
+  resolution: "expo-audio@npm:58.0.12"
   peerDependencies:
     expo: "*"
+    expo-asset: "*"
     react: "*"
     react-native: "*"
-    react-native-web: "*"
-  peerDependenciesMeta:
-    react-native-web:
-      optional: true
-  checksum: 10/c274ae6b98e30b673d2dd03119da703a379c01367466022fa1d2dc1b17ce9475711488132d2c7271a88ecda3800c5d03697371761fa8330e40ca0c02f9b951fa
+  checksum: 10/cc7a94ba577a9ec4f707d3f44fbc7b9aa18c012ecf1230353818f4eca54021e6dcc03b644f912b3112fc7d9fac8276011719274393d953597e4a5512b0f885ea
   languageName: node
   linkType: hard
 
@@ -25846,6 +25844,17 @@ __metadata:
   peerDependencies:
     expo: "*"
   checksum: 10/8f7b274a5e41baf02e677935ca1cd6c85158a40a07b076b1f5c06339d355cc990dfa4e643baea318c5d6fe962a94101e0034d3aa95bd6753d3a6b375a265cd5d
+  languageName: node
+  linkType: hard
+
+"expo-video@npm:~58.0.14":
+  version: 58.0.14
+  resolution: "expo-video@npm:58.0.14"
+  peerDependencies:
+    expo: "*"
+    react: "*"
+    react-native: "*"
+  checksum: 10/a026d954ceb8c4858c4ea42d2d3820255635c8ac7659d48de0f824551bf499df5880774e28b0f8866944c2239d04e8f83ac36c83f4770c71c469b8c3f53cd1bc
   languageName: node
   linkType: hard
 
