@@ -1,5 +1,7 @@
 # @rocket.chat/core-typings
 
+## 9.1.0-rc.5
+
 ## 9.1.0-rc.4
 
 ## 9.1.0-rc.3
