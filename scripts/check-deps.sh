@@ -94,10 +94,12 @@ if ! has cargo && [ $INSTALL -eq 1 ]; then
 		NEXT="$NEXT  . $CARGO_ENV   # rustup also adds this to your shell profile\n"
 	fi
 fi
-if has cargo && ! cargo --version >/dev/null 2>&1 && [ $INSTALL -eq 1 ] && has rustup; then rustup default stable; fi
+if has cargo && ! cargo --version >/dev/null 2>&1 && [ $INSTALL -eq 1 ] && has rustup; then
+	case "$(rustup default 2>&1)" in *"no default"*) rustup default stable ;; esac
+fi
 CARGO_V="$(has cargo && cargo --version 2>/dev/null)"
 if [ -n "$CARGO_V" ]; then ok "$CARGO_V"
-elif has cargo; then fail "cargo is installed but has no toolchain — run: rustup default stable"
+elif has cargo; then fail "cargo is installed but has no usable toolchain — run: rustup default stable (rustup show explains which toolchain it picks)"
 else fail "cargo not found — run: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"; fi
 
 echo "Git"
