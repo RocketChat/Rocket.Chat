@@ -6,6 +6,7 @@ import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
 import type { WebInteractiveSpanProps } from '../../../types/WebAttributes';
+import { PressTarget } from '../../PressTarget';
 
 export type MessageStatusPrivateIndicatorProps = WebInteractiveSpanProps<MessageStatusPrivateIndicatorContract>;
 
@@ -22,23 +23,25 @@ const messageStatusPrivateIndicatorFrame = {
 const PrivateIndicatorFrame = styled(Text, { render: 'span', ...messageStatusPrivateIndicatorFrame });
 
 const MessageStatusPrivateIndicator = (props: MessageStatusPrivateIndicatorProps) => (
-	<PrivateIndicatorFrame
-		className={cx('rcx-message-status-indicator__item', props.className)}
-		render={
-			<span
-				{...ariaAndDataAttributes(props)}
-				{...pickWebInteractionHandlers(props)}
-				{...pickWebPressHandlers(props)}
-				ref={props.ref}
-				id={props.id}
-				title={props.title}
-				role={props.role}
-				tabIndex={props.tabIndex}
-			/>
-		}
-	>
-		{props.children}
-	</PrivateIndicatorFrame>
+	<PressTarget press={props}>
+		<PrivateIndicatorFrame
+			className={cx('rcx-message-status-indicator__item', props.className)}
+			render={
+				<span
+					{...ariaAndDataAttributes(props)}
+					{...pickWebInteractionHandlers(props)}
+					{...pickWebPressHandlers(props)}
+					ref={props.ref}
+					id={props.id}
+					title={props.title}
+					role={props.role}
+					tabIndex={props.tabIndex}
+				/>
+			}
+		>
+			{props.children}
+		</PrivateIndicatorFrame>
+	</PressTarget>
 );
 
 export default MessageStatusPrivateIndicator;

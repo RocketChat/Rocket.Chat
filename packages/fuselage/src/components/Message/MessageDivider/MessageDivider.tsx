@@ -6,6 +6,7 @@ import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
 import type { WebInteractiveDivProps } from '../../../types/WebAttributes';
+import { PressTarget } from '../../PressTarget';
 
 export type MessageDividerProps = WebInteractiveDivProps<MessageDividerContract>;
 
@@ -71,31 +72,33 @@ const MessageDivider = (props: MessageDividerProps) => {
 	const { children, unreadLabel, className } = props;
 
 	return (
-		<DividerFrame
-			className={cx('rcx-message-divider', !!unreadLabel && 'rcx-message-divider--unread', className)}
-			render={
-				<div
-					{...ariaAndDataAttributes(props)}
-					{...pickWebInteractionHandlers(props)}
-					{...pickWebPressHandlers(props)}
-					ref={props.ref}
-					id={props.id}
-					title={props.title}
-					role={props.role ?? 'separator'}
-					tabIndex={props.tabIndex}
-				/>
-			}
-		>
-			{children && (
-				<>
-					<BarFrame className='rcx-message-divider__bar' />
-					<WrapperFrame className='rcx-message-divider__wrapper'>{children}</WrapperFrame>
-				</>
-			)}
-			<BarFrame className='rcx-message-divider__bar'>
-				{unreadLabel && <UnreadLabelFrame className='rcx-message-divider__wrapper--unread'>{unreadLabel}</UnreadLabelFrame>}
-			</BarFrame>
-		</DividerFrame>
+		<PressTarget press={props}>
+			<DividerFrame
+				className={cx('rcx-message-divider', !!unreadLabel && 'rcx-message-divider--unread', className)}
+				render={
+					<div
+						{...ariaAndDataAttributes(props)}
+						{...pickWebInteractionHandlers(props)}
+						{...pickWebPressHandlers(props)}
+						ref={props.ref}
+						id={props.id}
+						title={props.title}
+						role={props.role ?? 'separator'}
+						tabIndex={props.tabIndex}
+					/>
+				}
+			>
+				{children && (
+					<>
+						<BarFrame className='rcx-message-divider__bar' />
+						<WrapperFrame className='rcx-message-divider__wrapper'>{children}</WrapperFrame>
+					</>
+				)}
+				<BarFrame className='rcx-message-divider__bar'>
+					{unreadLabel && <UnreadLabelFrame className='rcx-message-divider__wrapper--unread'>{unreadLabel}</UnreadLabelFrame>}
+				</BarFrame>
+			</DividerFrame>
+		</PressTarget>
 	);
 };
 

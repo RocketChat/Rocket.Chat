@@ -6,6 +6,7 @@ import { cx, cxx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebInteractiveDivProps } from '../../types/WebAttributes';
+import { PressTarget } from '../PressTarget';
 
 export type MessageBlockProps = WebInteractiveDivProps<MessageBlockContract>;
 
@@ -36,24 +37,26 @@ const BlockFrame = styled(Text, {
 
 function MessageBlock(props: MessageBlockProps) {
 	return (
-		<BlockFrame
-			fixedWidth={!!props.fixedWidth}
-			className={cx('rcx-box rcx-box--full', cxx('rcx-message-block')({ 'width-fixed': !!props.fixedWidth }), props.className)}
-			render={
-				<div
-					{...ariaAndDataAttributes(props)}
-					{...pickWebInteractionHandlers(props)}
-					{...pickWebPressHandlers(props)}
-					ref={props.ref}
-					id={props.id}
-					title={props.title}
-					role={props.role}
-					tabIndex={props.tabIndex}
-				/>
-			}
-		>
-			{props.children}
-		</BlockFrame>
+		<PressTarget press={props}>
+			<BlockFrame
+				fixedWidth={!!props.fixedWidth}
+				className={cx('rcx-box rcx-box--full', cxx('rcx-message-block')({ 'width-fixed': !!props.fixedWidth }), props.className)}
+				render={
+					<div
+						{...ariaAndDataAttributes(props)}
+						{...pickWebInteractionHandlers(props)}
+						{...pickWebPressHandlers(props)}
+						ref={props.ref}
+						id={props.id}
+						title={props.title}
+						role={props.role}
+						tabIndex={props.tabIndex}
+					/>
+				}
+			>
+				{props.children}
+			</BlockFrame>
+		</PressTarget>
 	);
 }
 

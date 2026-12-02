@@ -7,6 +7,7 @@ import { cx } from '../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
 import type { WebInteractiveDivProps } from '../../../types/WebAttributes';
+import { PressTarget } from '../../PressTarget';
 
 export type MessageStatusIndicatorProps = WebInteractiveDivProps<MessageStatusIndicatorContract>;
 
@@ -33,23 +34,25 @@ function MessageStatusIndicator(props: MessageStatusIndicatorProps) {
 	}
 
 	return (
-		<IndicatorFrame
-			className={cx('rcx-message-status-indicator', props.className)}
-			render={
-				<div
-					{...ariaAndDataAttributes(props)}
-					{...pickWebInteractionHandlers(props)}
-					{...pickWebPressHandlers(props)}
-					ref={props.ref}
-					id={props.id}
-					title={props.title}
-					role={props.role}
-					tabIndex={props.tabIndex}
-				/>
-			}
-		>
-			{props.children}
-		</IndicatorFrame>
+		<PressTarget press={props}>
+			<IndicatorFrame
+				className={cx('rcx-message-status-indicator', props.className)}
+				render={
+					<div
+						{...ariaAndDataAttributes(props)}
+						{...pickWebInteractionHandlers(props)}
+						{...pickWebPressHandlers(props)}
+						ref={props.ref}
+						id={props.id}
+						title={props.title}
+						role={props.role}
+						tabIndex={props.tabIndex}
+					/>
+				}
+			>
+				{props.children}
+			</IndicatorFrame>
+		</PressTarget>
 	);
 }
 

@@ -5,6 +5,7 @@ import { cx } from '../../../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../../../helpers/pickWebPressHandlers';
 import type { WebInteractiveDivProps } from '../../../../types/WebAttributes';
+import { PressTarget } from '../../../PressTarget';
 import type { MessageMetricsPartContract } from '../MessageMetrics.contract';
 
 export type MessageMetricsItemProps = WebInteractiveDivProps<MessageMetricsPartContract>;
@@ -31,23 +32,25 @@ const messageMetricsItemFrame = {
 const ItemFrame = styled(Text, { render: 'div', ...messageMetricsItemFrame });
 
 const MessageMetricsItem = (props: MessageMetricsItemProps) => (
-	<ItemFrame
-		className={cx('rcx-message-metrics__item', props.className)}
-		render={
-			<div
-				{...ariaAndDataAttributes(props)}
-				{...pickWebInteractionHandlers(props)}
-				{...pickWebPressHandlers(props)}
-				ref={props.ref}
-				id={props.id}
-				title={props.title}
-				role={props.role}
-				tabIndex={props.tabIndex}
-			/>
-		}
-	>
-		{props.children}
-	</ItemFrame>
+	<PressTarget press={props}>
+		<ItemFrame
+			className={cx('rcx-message-metrics__item', props.className)}
+			render={
+				<div
+					{...ariaAndDataAttributes(props)}
+					{...pickWebInteractionHandlers(props)}
+					{...pickWebPressHandlers(props)}
+					ref={props.ref}
+					id={props.id}
+					title={props.title}
+					role={props.role}
+					tabIndex={props.tabIndex}
+				/>
+			}
+		>
+			{props.children}
+		</ItemFrame>
+	</PressTarget>
 );
 
 export default MessageMetricsItem;

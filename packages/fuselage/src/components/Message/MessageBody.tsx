@@ -8,6 +8,7 @@ import { cx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebInteractiveDivProps } from '../../types/WebAttributes';
+import { PressTarget } from '../PressTarget';
 
 export type MessageBodyProps = WebInteractiveDivProps<MessageBodyContract> & {
 	dir?: 'ltr' | 'rtl' | 'auto';
@@ -51,10 +52,36 @@ const MessageBody = (props: MessageBodyProps) => {
 	// One branch per line count: the zero-runtime compiler takes `numberOfLines` only as a literal
 	if (props.clamp) {
 		return (
+			<PressTarget press={props}>
+				<BodyFrame
+					pending={pending}
+					numberOfLines={2}
+					className={cx('rcx-message-body rcx-message-body--clamp', props.className)}
+					render={
+						<div
+							{...ariaAndDataAttributes(props)}
+							{...pickWebInteractionHandlers(props)}
+							{...pickWebPressHandlers(props)}
+							ref={props.ref}
+							id={props.id}
+							title={props.title}
+							role={props.role}
+							tabIndex={props.tabIndex}
+							dir={props.dir}
+						/>
+					}
+				>
+					{props.children}
+				</BodyFrame>
+			</PressTarget>
+		);
+	}
+
+	return (
+		<PressTarget press={props}>
 			<BodyFrame
 				pending={pending}
-				numberOfLines={2}
-				className={cx('rcx-message-body rcx-message-body--clamp', props.className)}
+				className={cx('rcx-message-body', props.className)}
 				render={
 					<div
 						{...ariaAndDataAttributes(props)}
@@ -71,29 +98,7 @@ const MessageBody = (props: MessageBodyProps) => {
 			>
 				{props.children}
 			</BodyFrame>
-		);
-	}
-
-	return (
-		<BodyFrame
-			pending={pending}
-			className={cx('rcx-message-body', props.className)}
-			render={
-				<div
-					{...ariaAndDataAttributes(props)}
-					{...pickWebInteractionHandlers(props)}
-					{...pickWebPressHandlers(props)}
-					ref={props.ref}
-					id={props.id}
-					title={props.title}
-					role={props.role}
-					tabIndex={props.tabIndex}
-					dir={props.dir}
-				/>
-			}
-		>
-			{props.children}
-		</BodyFrame>
+		</PressTarget>
 	);
 };
 

@@ -8,6 +8,7 @@ import { cx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebInteractiveSpanProps } from '../../types/WebAttributes';
+import { PressTarget } from '../PressTarget';
 
 export type MessageNameContainerProps = WebInteractiveSpanProps<MessagePartContract>;
 
@@ -67,25 +68,27 @@ function MessageNameContainer(props: MessageNameContainerProps) {
 	const inHeader = useContext(MessageHeaderContext);
 
 	return (
-		<NameContainerFrame
-			inHeader={inHeader}
-			pressable={props.role === 'button'}
-			className={cx('rcx-message-header__name-container', props.className)}
-			render={
-				<span
-					{...ariaAndDataAttributes(props)}
-					{...pickWebInteractionHandlers(props)}
-					{...pickWebPressHandlers(props)}
-					ref={props.ref}
-					id={props.id}
-					title={props.title}
-					role={props.role}
-					tabIndex={props.tabIndex}
-				/>
-			}
-		>
-			{props.children}
-		</NameContainerFrame>
+		<PressTarget press={props}>
+			<NameContainerFrame
+				inHeader={inHeader}
+				pressable={props.role === 'button'}
+				className={cx('rcx-message-header__name-container', props.className)}
+				render={
+					<span
+						{...ariaAndDataAttributes(props)}
+						{...pickWebInteractionHandlers(props)}
+						{...pickWebPressHandlers(props)}
+						ref={props.ref}
+						id={props.id}
+						title={props.title}
+						role={props.role}
+						tabIndex={props.tabIndex}
+					/>
+				}
+			>
+				{props.children}
+			</NameContainerFrame>
+		</PressTarget>
 	);
 }
 

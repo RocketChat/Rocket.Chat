@@ -7,6 +7,7 @@ import { cx } from '../../helpers/composeClassNames';
 import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
 import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebInteractiveSpanProps } from '../../types/WebAttributes';
+import { PressTarget } from '../PressTarget';
 
 export type MessageNameProps = WebInteractiveSpanProps<MessagePartContract>;
 
@@ -29,23 +30,25 @@ const messageNameFrame = {
 const NameFrame = styled(Text, { render: 'span', ...messageNameFrame });
 
 const MessageName = (props: MessageNameProps) => (
-	<NameFrame
-		className={cx('rcx-message-header__name', props.className)}
-		render={
-			<span
-				{...ariaAndDataAttributes(props)}
-				{...pickWebInteractionHandlers(props)}
-				{...pickWebPressHandlers(props)}
-				ref={props.ref}
-				id={props.id}
-				title={props.title}
-				role={props.role}
-				tabIndex={props.tabIndex}
-			/>
-		}
-	>
-		{props.children}
-	</NameFrame>
+	<PressTarget press={props}>
+		<NameFrame
+			className={cx('rcx-message-header__name', props.className)}
+			render={
+				<span
+					{...ariaAndDataAttributes(props)}
+					{...pickWebInteractionHandlers(props)}
+					{...pickWebPressHandlers(props)}
+					ref={props.ref}
+					id={props.id}
+					title={props.title}
+					role={props.role}
+					tabIndex={props.tabIndex}
+				/>
+			}
+		>
+			{props.children}
+		</NameFrame>
+	</PressTarget>
 );
 
 export default memo(MessageName);
