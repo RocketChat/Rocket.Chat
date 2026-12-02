@@ -4,10 +4,11 @@ const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
 
+const inWorktree = __dirname.includes('.claude/worktrees/');
 config.resolver.blockList = [
 	...(config.resolver.blockList ? (Array.isArray(config.resolver.blockList) ? config.resolver.blockList : [config.resolver.blockList]) : []),
 	/\.git\/.*/,
-	/\.claude\/worktrees\/.*/,
+	...(inWorktree ? [] : [/\.claude\/worktrees\/.*/]),
 ];
 
 config.resolver.unstable_enablePackageExports = true;
