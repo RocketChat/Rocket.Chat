@@ -1235,6 +1235,7 @@
   "Bot": "Bot",
   "bot_request": "Bot request",
   "BotHelpers_userFields": "User fields",
+  "BotHelpers_userFields_Deprecation_Alert": "This setting is no longer used and will be removed in the next major release.",
   "BotHelpers_userFields_Description": "CSV of user fields that can be accessed by bots helper methods.",
   "Bots": "Bots",
   "Bots_Description": "Set the fields that can be referenced and used when developing bots.",
