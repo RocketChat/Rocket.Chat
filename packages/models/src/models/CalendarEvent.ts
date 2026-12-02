@@ -30,6 +30,9 @@ export class CalendarEventRaw extends BaseRaw<ICalendarEvent> implements ICalend
 			{
 				key: { uid: 1, externalId: 1 },
 			},
+			{
+				key: { uid: 1, endTime: 1 },
+			},
 		];
 	}
 
