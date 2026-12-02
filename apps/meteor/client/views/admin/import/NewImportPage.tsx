@@ -5,7 +5,6 @@ import {
 	Callout,
 	Chip,
 	Field,
-	Margins,
 	Select,
 	InputBox,
 	TextInput,
@@ -16,7 +15,6 @@ import {
 } from '@rocket.chat/fuselage';
 import { useSafely } from '@rocket.chat/fuselage-hooks';
 import { Page, PageHeader, PageScrollableContentWithShadow } from '@rocket.chat/ui-client';
-import type { TranslationKey } from '@rocket.chat/ui-contexts';
 import { useToastMessageDispatch, useRouter, useRouteParameter, useSetting, useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import type { ChangeEvent, DragEvent, Key, SyntheticEvent } from 'react';
@@ -24,40 +22,8 @@ import { useState, useMemo, useEffect, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useErrorHandler } from './useErrorHandler';
+import { ACCEPTED_IMPORT_FILE_TYPES, isValidImportFileName } from '../../../../lib/importer/importFileTypes';
 import { useFormatMemorySize } from '../../../hooks/useFormatMemorySize';
-
-const ACCEPTED_FILE_TYPES: Record<string, { extensions: string[]; accept: string }> = {
-	'slack-users': {
-		extensions: ['.csv'],
-		accept: '.csv, text/csv, text/comma-separated-values, application/vnd.ms-excel',
-	},
-	'omnichannel_contact': {
-		extensions: ['.csv'],
-		accept: '.csv, text/csv, text/comma-separated-values, application/vnd.ms-excel',
-	},
-	'csv': {
-		extensions: ['.zip'],
-		accept: '.zip, application/zip, application/x-zip-compressed',
-	},
-	'slack': {
-		extensions: ['.zip'],
-		accept: '.zip, application/zip, application/x-zip-compressed',
-	},
-};
-
-const isValidImportFile = (file: File, importerKey?: string): boolean => {
-	if (!importerKey) {
-		return true;
-	}
-
-	const mapping = ACCEPTED_FILE_TYPES[importerKey];
-	if (!mapping) {
-		return true;
-	}
-
-	const fileExtension = `.${file.name.split('.').pop()?.toLowerCase()}`;
-	return mapping.extensions.includes(fileExtension);
-};
 
 // TODO: review inner logic
 function NewImportPage() {
@@ -75,7 +41,7 @@ function NewImportPage() {
 		refetchOnWindowFocus: false,
 	});
 
-	const options = useMemo(() => importers?.map(({ key, name }) => [key, t(name as TranslationKey)] as const) || [], [importers, t]);
+	const options = useMemo(() => importers?.map(({ key, name }) => [key, t(name)] as const) || [], [importers, t]);
 
 	const importerKey = useRouteParameter('importerKey');
 	const importer = useMemo(() => (importers || []).find(({ key }) => key === importerKey), [importerKey, importers]);
@@ -133,7 +99,7 @@ function NewImportPage() {
 		}
 
 		const fileList = Array.from(files ?? []);
-		const invalidFiles = fileList.filter((file) => !isValidImportFile(file, importerKey));
+		const invalidFiles = fileList.filter((file) => !isValidImportFileName(file.name, importerKey));
 
 		if (invalidFiles.length > 0) {
 			dispatchToastMessage({ type: 'error', message: t('Invalid_Import_File_Type') });
@@ -154,7 +120,7 @@ function NewImportPage() {
 			return;
 		}
 
-		const hasInvalidFile = files.some((file) => !isValidImportFile(file, importerKey));
+		const hasInvalidFile = files.some((file) => !isValidImportFileName(file.name, importerKey));
 		if (hasInvalidFile) {
 			dispatchToastMessage({ type: 'error', message: t('Invalid_Import_File_Type') });
 			return;
@@ -258,8 +224,7 @@ function NewImportPage() {
 				<ButtonGroup>
 					{importer && (
 						<Button
-							primary
-							minHeight='x40'
+							variant='primary'
 							loading={isLoading}
 							disabled={fileType === 'upload' && files.length === 0}
 							onClick={handleImportButtonClick}
@@ -270,113 +235,98 @@ function NewImportPage() {
 				</ButtonGroup>
 			</PageHeader>
 			<PageScrollableContentWithShadow>
-				<Box marginInline='auto' marginBlock='neg-x24' width='full' maxWidth='x580'>
-					<Margins block='x24'>
+				<Box marginInline='auto' width='full' maxWidth='x580' display='flex' flexDirection='column' gap={24}>
+					<Field>
+						<FieldLabel htmlFor={importerKeySelectId}>{t('Import_Type')}</FieldLabel>
+						<FieldRow>
+							<Select
+								id={importerKeySelectId}
+								value={importerKey}
+								disabled={isLoading}
+								placeholder={t('Select_an_option')}
+								onChange={handleImporterKeyChange}
+								options={options}
+							/>
+						</FieldRow>
+						{importer && (
+							<FieldHint>
+								{importer.key === 'csv' ? t('Importer_From_Description_CSV') : t('Importer_From_Description', { from: t(importer.name) })}
+							</FieldHint>
+						)}
+					</Field>
+					{importer && (
 						<Field>
-							<FieldLabel alignSelf='stretch' htmlFor={importerKeySelectId}>
-								{t('Import_Type')}
-							</FieldLabel>
+							<FieldLabel htmlFor={fileTypeSelectId}>{t('File_Type')}</FieldLabel>
 							<FieldRow>
 								<Select
-									id={importerKeySelectId}
-									value={importerKey}
+									id={fileTypeSelectId}
+									value={fileType}
 									disabled={isLoading}
 									placeholder={t('Select_an_option')}
-									onChange={handleImporterKeyChange}
-									options={options}
+									onChange={handleFileTypeChange}
+									options={[
+										['upload', t('Upload')],
+										['url', t('Public_URL')],
+										['path', t('Server_File_Path')],
+									]}
 								/>
 							</FieldRow>
-							{importer && (
-								<FieldHint>
-									{importer.key === 'csv'
-										? t('Importer_From_Description_CSV')
-										: t('Importer_From_Description', { from: t(importer.name as TranslationKey) })}
-								</FieldHint>
-							)}
 						</Field>
-						{importer && (
-							<Field>
-								<FieldLabel alignSelf='stretch' htmlFor={fileTypeSelectId}>
-									{t('File_Type')}
-								</FieldLabel>
-								<FieldRow>
-									<Select
-										id={fileTypeSelectId}
-										value={fileType}
-										disabled={isLoading}
-										placeholder={t('Select_an_option')}
-										onChange={handleFileTypeChange}
-										options={[
-											['upload', t('Upload')],
-											['url', t('Public_URL')],
-											['path', t('Server_File_Path')],
-										]}
-									/>
-								</FieldRow>
-							</Field>
-						)}
-						{importer && (
-							<>
-								{fileType === 'upload' && (
-									<>
-										{maxFileSize > 0 ? (
-											<Callout type='warning' marginBlock='x16'>
-												{t('Importer_Upload_FileSize_Message', {
-													maxFileSize: formatMemorySize(maxFileSize),
-												})}
-											</Callout>
-										) : (
-											<Callout type='info' marginBlock='x16'>
-												{t('Importer_Upload_Unlimited_FileSize')}
-											</Callout>
-										)}
-										<Field>
-											<FieldLabel alignSelf='stretch' htmlFor={fileSourceInputId}>
-												{t('Importer_Source_File')}
-											</FieldLabel>
+					)}
+					{importer && (
+						<>
+							{fileType === 'upload' && (
+								<>
+									{maxFileSize > 0 ? (
+										<Callout type='warning'>
+											{t('Importer_Upload_FileSize_Message', {
+												maxFileSize: formatMemorySize(maxFileSize),
+											})}
+										</Callout>
+									) : (
+										<Callout type='info'>{t('Importer_Upload_Unlimited_FileSize')}</Callout>
+									)}
+									<Field>
+										<FieldLabel htmlFor={fileSourceInputId}>{t('Importer_Source_File')}</FieldLabel>
+										<FieldRow>
+											<InputBox
+												type='file'
+												id={fileSourceInputId}
+												key={importerKey}
+												accept={importerKey ? ACCEPTED_IMPORT_FILE_TYPES[importerKey]?.accept : undefined}
+												onChange={handleImportFileChange}
+											/>
+										</FieldRow>
+										{files?.length > 0 && (
 											<FieldRow>
-												<InputBox
-													type='file'
-													id={fileSourceInputId}
-													accept={importerKey ? ACCEPTED_FILE_TYPES[importerKey]?.accept : undefined}
-													onChange={handleImportFileChange}
-												/>
+												{files.map((file, i) => (
+													<Chip key={i} onClick={handleFileUploadChipClick(file)}>
+														{file.name}
+													</Chip>
+												))}
 											</FieldRow>
-											{files?.length > 0 && (
-												<FieldRow>
-													{files.map((file, i) => (
-														<Chip key={i} onClick={handleFileUploadChipClick(file)}>
-															{file.name}
-														</Chip>
-													))}
-												</FieldRow>
-											)}
-										</Field>
-									</>
-								)}
-								{fileType === 'url' && (
-									<Field>
-										<FieldLabel alignSelf='stretch' htmlFor={fileSourceInputId}>
-											{t('File_URL')}
-										</FieldLabel>
-										<FieldRow>
-											<UrlInput id={fileSourceInputId} value={fileUrl} onChange={handleFileUrlChange} />
-										</FieldRow>
+										)}
 									</Field>
-								)}
-								{fileType === 'path' && (
-									<Field>
-										<FieldLabel alignSelf='stretch' htmlFor={fileSourceInputId}>
-											{t('File_Path')}
-										</FieldLabel>
-										<FieldRow>
-											<TextInput id={fileSourceInputId} value={filePath} onChange={handleFilePathChange} />
-										</FieldRow>
-									</Field>
-								)}
-							</>
-						)}
-					</Margins>
+								</>
+							)}
+							{fileType === 'url' && (
+								<Field>
+									<FieldLabel htmlFor={fileSourceInputId}>{t('File_URL')}</FieldLabel>
+									<FieldRow>
+										<UrlInput id={fileSourceInputId} value={fileUrl} onChange={handleFileUrlChange} />
+									</FieldRow>
+								</Field>
+							)}
+							{fileType === 'path' && (
+								<Field>
+									<FieldLabel htmlFor={fileSourceInputId}>{t('File_Path')}</FieldLabel>
+									<FieldRow>
+										<TextInput id={fileSourceInputId} value={filePath} onChange={handleFilePathChange} />
+									</FieldRow>
+								</Field>
+							)}
+						</>
+					)}
 				</Box>
 			</PageScrollableContentWithShadow>
 		</Page>

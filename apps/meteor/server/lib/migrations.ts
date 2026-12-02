@@ -3,8 +3,8 @@ import { Logger } from '@rocket.chat/logger';
 import { Migrations } from '@rocket.chat/models';
 
 import { showErrorBox } from './logger/showBox';
-import { Info } from '../../app/utils/rocketchat.info';
 import { sleep } from '../../lib/utils/sleep';
+import { Info } from '../../rocketchat.info';
 
 type IMigration = {
 	name?: string;
@@ -291,7 +291,7 @@ export async function migrateDatabase(targetVersion: 'latest' | number, subcomma
 				});
 			}
 		}
-		for await (const migration of migrations) {
+		for (const migration of migrations) {
 			await migration();
 		}
 	} catch (e) {

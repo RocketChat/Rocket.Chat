@@ -1,4 +1,4 @@
-import { useMergedRefs } from '@rocket.chat/fuselage-hooks';
+import { useMergedRefsV2 } from '@rocket.chat/ui-client';
 import type { ForwardedRef, HTMLAttributes } from 'react';
 import { forwardRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,8 +16,8 @@ const RoomListWrapper = forwardRef(function RoomListWrapper(
 	ref: ForwardedRef<HTMLDivElement>,
 ) {
 	const { t } = useTranslation();
-	const { sidebarListRef } = useSidebarListNavigation();
-	const mergedRefs = useMergedRefs(ref, sidebarListRef);
+	const sidebarListRef = useSidebarListNavigation();
+	const mergedRefs = useMergedRefsV2(ref, sidebarListRef);
 
 	return (
 		<div {...props} data-testid={dataTestId ?? 'virtuoso-item-list'} role='list' aria-label={t('Channels')} ref={mergedRefs} style={style}>

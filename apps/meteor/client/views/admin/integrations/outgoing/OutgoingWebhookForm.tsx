@@ -19,10 +19,11 @@ import {
 } from '@rocket.chat/fuselage';
 import DOMPurify from 'dompurify';
 import { useId, useMemo } from 'react';
-import { useFormContext, Controller } from 'react-hook-form';
+import { useFormContext, Controller, useWatch, useFormState } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 
-import { outgoingEvents } from '../../../../../app/integrations/lib/outgoingEvents';
+import { outgoingEvents } from '../../../../../lib/integrations/outgoingEvents';
+import ContentColumn from '../../../../components/ContentColumn';
 import { useHighlightedCode } from '../../../../hooks/useHighlightedCode';
 import { useExampleData } from '../hooks/useExampleIncomingData';
 
@@ -54,12 +55,13 @@ type EditOutgoingWebhookPayload = Pick<
 const OutgoingWebhookForm = () => {
 	const { t } = useTranslation();
 
-	const {
-		control,
-		watch,
-		formState: { errors },
-	} = useFormContext<EditOutgoingWebhookPayload>();
-	const { event, alias, emoji, avatar } = watch();
+	const { control } = useFormContext<EditOutgoingWebhookPayload>();
+	const { errors } = useFormState({ control });
+	const watched = useWatch({ control });
+	const event = watched.event ?? 'sendMessage';
+	const alias = watched.alias ?? '';
+	const emoji = watched.emoji ?? '';
+	const avatar = watched.avatar ?? '';
 
 	const retryDelayOptions: SelectOption[] = useMemo(
 		() => [
@@ -117,7 +119,7 @@ const OutgoingWebhookForm = () => {
 	const runOnEditsField = useId();
 
 	return (
-		<Box maxWidth='x600' alignSelf='center' width='full'>
+		<ContentColumn>
 			<Accordion>
 				<AccordionItem defaultExpanded title={t('Settings')}>
 					<FieldGroup>
@@ -128,7 +130,7 @@ const OutgoingWebhookForm = () => {
 									name='event'
 									control={control}
 									render={({ field }) => (
-										<Select id={eventField} {...field} options={eventOptions} aria-description={`${eventField}-hint`} />
+										<Select id={eventField} {...field} options={eventOptions} aria-describedby={`${eventField}-hint`} />
 									)}
 								/>
 							</FieldRow>
@@ -316,14 +318,7 @@ const OutgoingWebhookForm = () => {
 										<TextInput
 											id={avatarField}
 											{...field}
-											endAddon={
-												<Icon
-													name='user-rounded'
-													size='x20'
-													alignSelf='center'
-													aria-describedby={`${avatarField}-hint-1 ${avatarField}-hint-2`}
-												/>
-											}
+											endAddon={<Icon name='user-rounded' size='x20' aria-describedby={`${avatarField}-hint-1 ${avatarField}-hint-2`} />}
 										/>
 									)}
 								/>
@@ -341,9 +336,7 @@ const OutgoingWebhookForm = () => {
 										<TextInput
 											id={emojiField}
 											{...field}
-											endAddon={
-												<Icon name='emoji' size='x20' alignSelf='center' aria-describedby={`${emojiField}-hint-1 ${emojiField}-hint-2`} />
-											}
+											endAddon={<Icon name='emoji' size='x20' aria-describedby={`${emojiField}-hint-1 ${emojiField}-hint-2`} />}
 										/>
 									)}
 								/>
@@ -414,9 +407,7 @@ const OutgoingWebhookForm = () => {
 								<Controller
 									name='script'
 									control={control}
-									render={({ field }) => (
-										<TextAreaInput id={scriptField} rows={10} {...field} endAddon={<Icon name='code' size='x20' alignSelf='center' />} />
-									)}
+									render={({ field }) => <TextAreaInput id={scriptField} rows={10} {...field} endAddon={<Icon name='code' size='x20' />} />}
 								/>
 							</FieldRow>
 						</Field>
@@ -520,7 +511,7 @@ const OutgoingWebhookForm = () => {
 					</FieldGroup>
 				</AccordionItem>
 			</Accordion>
-		</Box>
+		</ContentColumn>
 	);
 };
 

@@ -48,7 +48,7 @@ export class Navbar {
 	}
 
 	get btnContactCenter(): Locator {
-		return this.omnichannelGroup.getByRole('button', { name: 'Contact Center' });
+		return this.omnichannelGroup.getByRole('button', { name: 'Contact center' });
 	}
 
 	get voiceCallGroup(): Locator {
@@ -91,7 +91,7 @@ export class Navbar {
 		return this.menuDisplay.getByRole('group', { name: 'Display' });
 	}
 
-	getDisplayMenuItem(mode: 'Detailed' | 'Compact' | 'Avatars'): Locator {
+	getDisplayMenuItem(mode: 'Extended' | 'Medium' | 'Condensed' | 'Avatars'): Locator {
 		return this.groupDisplay.getByRole('menuitemcheckbox', { name: mode });
 	}
 
@@ -221,7 +221,7 @@ export class Navbar {
 		await this.waitForChannel();
 	}
 
-	async setDisplayMode(mode: 'Detailed' | 'Compact'): Promise<void> {
+	async setDisplayMode(mode: 'Extended' | 'Medium' | 'Condensed'): Promise<void> {
 		await this.btnDisplay.click();
 		await this.menuDisplay.getByRole('menuitemcheckbox', { name: mode }).click();
 		await this.root.keyboard.press('Escape');
@@ -277,7 +277,9 @@ export class Navbar {
 		await this.modals.Discussion.inputParentRoom.pressSequentially(parentRoom);
 		await this.modals.Discussion.getParentRoomListItem(parentRoom).click();
 		await this.modals.Discussion.inputName.fill(name);
-		message && (await this.modals.Discussion.inputMessage.fill(message));
+		if (message) {
+			await this.modals.Discussion.inputMessage.fill(message);
+		}
 		await this.modals.Discussion.btnCreate.click();
 	}
 

@@ -1,6 +1,6 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 
-import { t } from '../../../../app/utils/lib/i18n';
+import { t } from '../../../../lib/i18n';
 import { closeUnclosedCodeBlock } from '../../../../lib/utils/closeUnclosedCodeBlock';
 import { Messages, Rooms } from '../../../stores';
 import { onClientBeforeSendMessage } from '../../onClientBeforeSendMessage';
@@ -130,7 +130,8 @@ export const sendMessage = async (
 	text = closeUnclosedCodeBlock(text);
 	const mid = chat.currentEditingMessage.getMID();
 
-	const hasFiles = uploadsStore && uploadsStore.get().length > 0;
+	// Uploads wait in the composer while a message is edited, and go with the next new message instead.
+	const hasFiles = !mid && !!uploadsStore && uploadsStore.get().length > 0;
 	if (!text && !mid && !hasFiles) {
 		// Nothing to do
 		return false;

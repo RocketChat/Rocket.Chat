@@ -105,7 +105,7 @@ export class UploadService extends ServiceClassInternal implements IUploadServic
 		// The main file is already deleted; From here forward we'll return a success response even if some sub-process fails
 		const deletedFiles: IUpload['_id'][] = [fileId];
 		// Delete them one by one as the store may include requests to external services
-		for await (const id of additionalFiles) {
+		for (const id of additionalFiles) {
 			try {
 				await store.deleteById(id);
 				deletedFiles.push(id);
@@ -185,8 +185,12 @@ export class UploadService extends ServiceClassInternal implements IUploadServic
 		const writeStream = fs.createWriteStream(tempFilePath);
 		streamParam.pipe(writeStream);
 
-		const cleanup = (err: unknown) => {
-			fs.promises.unlink(tempFilePath).catch(() => undefined);
+		const writeStreamClosed = () =>
+			writeStream.closed ? Promise.resolve() : new Promise<void>((resolve) => writeStream.once('close', () => resolve()));
+
+		const cleanup = async (err: unknown) => {
+			await writeStreamClosed();
+			await fs.promises.unlink(tempFilePath).catch(() => undefined);
 			resolver.reject(err);
 		};
 
@@ -203,12 +207,12 @@ export class UploadService extends ServiceClassInternal implements IUploadServic
 				.catch(cleanup);
 		});
 
-		streamParam.on('error', async (err) => {
+		streamParam.on('error', (err) => {
 			writeStream.destroy();
-			cleanup(err);
+			void cleanup(err);
 		});
 
-		writeStream.on('error', cleanup);
+		writeStream.on('error', (err) => void cleanup(err));
 
 		return resolver.promise;
 	}

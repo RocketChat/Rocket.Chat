@@ -1,8 +1,9 @@
+import { Box } from '@rocket.chat/fuselage';
+import { ContextualbarSkeletonContent } from '@rocket.chat/ui-client';
 import { ConferenceErrorState } from '@rocket.chat/ui-conference';
 import { useEffect } from 'react';
 
 import ThreadChat from '../room/contextualBar/Threads/components/ThreadChat';
-import ThreadSkeleton from '../room/contextualBar/Threads/components/ThreadSkeleton';
 import { MESSAGE_NOT_FOUND } from '../room/contextualBar/Threads/hooks/useGetMessageByID';
 import { useThreadMainMessageQuery } from '../room/contextualBar/Threads/hooks/useThreadMainMessageQuery';
 
@@ -35,7 +36,7 @@ const ConferenceThreadChat = ({ tmid, onEscape }: ConferenceThreadChatProps) => 
 	}, [gone, onEscape]);
 
 	if (isLoading) {
-		return <ThreadSkeleton />;
+		return <ContextualbarSkeletonContent />;
 	}
 
 	if (gone) {
@@ -51,9 +52,11 @@ const ConferenceThreadChat = ({ tmid, onEscape }: ConferenceThreadChatProps) => 
 	}
 
 	return (
-		// `position='relative'` so the drop-target overlay covers the thread and not the panel around it, which is
-		// what it would find to anchor to otherwise.
-		<ThreadChat mainMessage={data} onEscape={onEscape} position='relative' />
+		// Positioned so the drop-target overlay covers the thread and not the panel around it, which is what it would find
+		// to anchor to otherwise.
+		<Box position='relative' display='flex' flexDirection='column' width='full' height='full' overflow='hidden'>
+			<ThreadChat mainMessage={data} onEscape={onEscape} />
+		</Box>
 	);
 };
 

@@ -5,7 +5,7 @@ import type { RefObject } from 'react';
 import type { ComposerAPI } from './chats/ChatAPI';
 import { createUploadsAPI } from './chats/uploads';
 import type { FormattingButton } from './messageBoxFormatting';
-import { formattingButtons, isLinePrefixButton } from './messageBoxFormatting';
+import { formattingButtons } from './messageBoxFormatting';
 import { settings } from './settings';
 import { withDebouncing } from '../../lib/utils/highOrderFunctions';
 
@@ -22,7 +22,7 @@ export type SetText = (
 export const triggerEvent = (input: HTMLElement, evt: string): void => {
 	const event = new Event(evt, { bubbles: true });
 	// TODO: Remove this hack for react to trigger onChange
-	const tracker = (input as any)._valueTracker;
+	const tracker = (input as HTMLElement & { _valueTracker?: { setValue(value: string): void } })._valueTracker;
 	if (tracker) {
 		tracker.setValue(new Date().toString());
 	}
@@ -35,10 +35,10 @@ type ComposerAPICoreParams = {
 	room: { rid: string; tmid?: string };
 	initialValue: string;
 	save: () => void;
+	discardDraft: () => void;
 	setText: SetText;
 	focus: ComposerAPI['focus'];
 	prepareQuotedMessage?: (message: IMessage) => IMessage;
-	richText?: boolean;
 };
 
 type ComposerAPICore = Pick<
@@ -72,10 +72,10 @@ export const createComposerAPICore = ({
 	room: { rid, tmid },
 	initialValue,
 	save,
+	discardDraft,
 	setText,
 	focus,
 	prepareQuotedMessage = (message) => message,
-	richText = false,
 }: ComposerAPICoreParams): ComposerAPICore => {
 	const emitter = new Emitter<{
 		quotedMessagesUpdate: void;
@@ -87,8 +87,6 @@ export const createComposerAPICore = ({
 	}>();
 
 	let _quotedMessages: IMessage[] = [];
-
-	const persist = withDebouncing({ wait: 300 })(save);
 
 	const notifyQuotedMessagesUpdate = (): void => {
 		emitter.emit('quotedMessagesUpdate');
@@ -105,6 +103,7 @@ export const createComposerAPICore = ({
 
 	const clear = (): void => {
 		setText('');
+		discardDraft();
 	};
 
 	const insertNewLine = (): void => insertText('\n');
@@ -146,6 +145,14 @@ export const createComposerAPICore = ({
 			},
 		] as const;
 	})();
+
+	const persist = withDebouncing({ wait: 300 })(() => {
+		if (editing.get()) {
+			return;
+		}
+
+		save();
+	});
 
 	const [recording, setRecordingMode] = (() => {
 		let recording = false;
@@ -200,9 +207,7 @@ export const createComposerAPICore = ({
 		let actions: FormattingButton[] = [];
 
 		const recompute = (): void => {
-			actions = formattingButtons.filter(
-				(button) => (richText || !isLinePrefixButton(button)) && (!button.condition || button.condition()),
-			);
+			actions = formattingButtons.filter((button) => !button.condition || button.condition());
 			emitter.emit('formatting');
 		};
 		recompute();

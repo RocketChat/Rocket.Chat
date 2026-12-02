@@ -1,13 +1,14 @@
+import { after, before, describe, it } from 'node:test';
+
 import type { Credentials } from '@rocket.chat/api-client';
 import type { IInstanceStatus, IRoom, ITeam, IUser } from '@rocket.chat/core-typings';
 import { TeamType } from '@rocket.chat/core-typings';
 import type { IInstance } from '@rocket.chat/rest-typings';
 import { AssertionError, expect } from 'chai';
-import { after, before, describe, it } from 'mocha';
 import { MongoClient } from 'mongodb';
 
 import { getCredentials, api, request, credentials } from '../../data/api-data';
-import { updatePermission, updateSetting } from '../../data/permissions.helper';
+import { getSettingValueById, updatePermission, updateSetting } from '../../data/permissions.helper';
 import { createRoom, deleteRoom } from '../../data/rooms.helper';
 import { createTeam, deleteTeam } from '../../data/teams.helper';
 import { adminEmail, adminUsername, adminPassword, password } from '../../data/user';
@@ -16,7 +17,7 @@ import { createUser, deleteUser, login as doLogin } from '../../data/users.helpe
 import { IS_EE, URL_MONGODB } from '../../e2e/config/constants';
 
 describe('miscellaneous', () => {
-	before((done) => getCredentials(done));
+	before((_t, done) => getCredentials(done));
 
 	describe('API default', () => {
 		// Required by mobile apps
@@ -648,14 +649,14 @@ describe('miscellaneous', () => {
 				.expect(403);
 
 			expect(res.body).to.have.property('success', false);
-			expect(res.body).to.have.property('error', 'User does not have the permissions required for this action [error-unauthorized]');
+			expect(res.body).to.have.property('errorType', 'error-forbidden');
 		});
 
 		it('should fail if not logged in', async () => {
 			const res = await request.get(api('instances.get')).expect('Content-Type', 'application/json').expect(401);
 
-			expect(res.body).to.have.property('status', 'error');
-			expect(res.body).to.have.property('message');
+			expect(res.body).to.have.property('success', false);
+			expect(res.body).to.have.property('error', 'You must be logged in to do this.');
 		});
 
 		it('should return instances if user is logged in and is authorized', async () => {
@@ -763,7 +764,8 @@ describe('miscellaneous', () => {
 			const res = await request.post(api('fingerprint')).send({ setDeploymentAs: 'updated-configuration' });
 
 			expect(res.status).to.equal(401);
-			expect(res.body).to.have.property('status', 'error');
+			expect(res.body).to.have.property('success', false);
+			expect(res.body).to.have.property('error', 'You must be logged in to do this.');
 		});
 
 		it('should return 403 when a user without the manage-cloud permission tries to acknowledge a deployment configuration change', async () => {
@@ -774,7 +776,7 @@ describe('miscellaneous', () => {
 
 			expect(res.status).to.equal(403);
 			expect(res.body).to.have.property('success', false);
-			expect(res.body).to.have.property('error', 'User does not have the permissions required for this action [error-unauthorized]');
+			expect(res.body).to.have.property('errorType', 'error-forbidden');
 		});
 
 		it('should return 403 when a user without the manage-cloud permission tries to deregister the workspace as a new workspace', async () => {
@@ -782,7 +784,7 @@ describe('miscellaneous', () => {
 
 			expect(res.status).to.equal(403);
 			expect(res.body).to.have.property('success', false);
-			expect(res.body).to.have.property('error', 'User does not have the permissions required for this action [error-unauthorized]');
+			expect(res.body).to.have.property('errorType', 'error-forbidden');
 		});
 
 		it('should return 200 when a user with the manage-cloud permission acknowledges a deployment configuration change', async () => {
@@ -790,6 +792,32 @@ describe('miscellaneous', () => {
 
 			expect(res.status).to.equal(200);
 			expect(res.body).to.have.property('success', true);
+		});
+	});
+
+	describe('/smtp.check', () => {
+		let previousHost: unknown;
+
+		before(async () => {
+			previousHost = await getSettingValueById('SMTP_Host');
+		});
+
+		after(() => updateSetting('SMTP_Host', previousHost as string));
+
+		it('should report SMTP as configured once a host is set', async () => {
+			await updateSetting('SMTP_Host', 'smtp.example.com');
+
+			const res = await request.get(api('smtp.check')).set(credentials).expect(200);
+
+			expect(res.body).to.have.property('isSMTPConfigured', true);
+		});
+
+		it('should report SMTP as not configured without a host', async () => {
+			await updateSetting('SMTP_Host', '');
+
+			const res = await request.get(api('smtp.check')).set(credentials).expect(200);
+
+			expect(res.body).to.have.property('isSMTPConfigured', false);
 		});
 	});
 });

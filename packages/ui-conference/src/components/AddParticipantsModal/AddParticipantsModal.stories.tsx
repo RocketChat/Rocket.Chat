@@ -1,9 +1,9 @@
-import { MultiSelect } from '@rocket.chat/fuselage';
+import { Box, MultiSelect } from '@rocket.chat/fuselage';
 import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 
-import AddParticipantsModal from './AddParticipantsModal';
-import { conferenceAppRoot, storeCallPreferences, withCallProviders, withConference } from '../../fixtures/storyFixtures';
+import AddParticipantsModal from './AddParticipantsModal.js';
+import { conferenceAppRoot, storeCallPreferences, withCallProviders, withConference } from '../../fixtures/storyFixtures.js';
 
 /**
  * Adding people to a call in progress. They become members of the *conference*, which is what lets them join —
@@ -30,7 +30,9 @@ const meta = {
 		withConference({
 			slots: {
 				renderUserPicker: ({ value, onChange, placeholder }) => (
-					<MultiSelect options={options} value={value} placeholder={placeholder} onChange={(next) => onChange(next)} width='100%' />
+					<Box display='flex'>
+						<MultiSelect options={options} value={value} placeholder={placeholder} onChange={(next) => onChange(next)} />
+					</Box>
 				),
 			},
 		}),

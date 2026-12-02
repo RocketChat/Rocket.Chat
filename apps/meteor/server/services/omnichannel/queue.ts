@@ -5,7 +5,7 @@ import { LivechatInquiry, LivechatRooms } from '@rocket.chat/models';
 import { tracerSpan } from '@rocket.chat/tracing';
 
 import { queueLogger } from './logger';
-import { getOmniChatSortQuery } from '../../../app/livechat/lib/inquiries';
+import { getOmniChatSortQuery } from '../../../lib/livechat/inquiries';
 import { metrics } from '../../lib/metrics';
 import { notifyOnLivechatInquiryChangedByRoom } from '../../lib/notifyListener';
 import { dispatchAgentDelegated } from '../../lib/omnichannel/Helper';
@@ -98,7 +98,7 @@ export class OmnichannelQueue implements IOmnichannelQueue {
 			// We still go 1 by 1, but we go with every queue every cycle instead of just 1 queue per cycle
 			// And we get tracing :)
 			const queues = await this.getActiveQueues();
-			for await (const queue of queues) {
+			for (const queue of queues) {
 				await tracerSpan(
 					'omnichannel.queue',
 					{ attributes: { workerTime: new Date().toISOString(), queue: queue || 'Public' }, root: true },
@@ -126,7 +126,7 @@ export class OmnichannelQueue implements IOmnichannelQueue {
 				return;
 			}
 
-			const result = await this.processWaitingQueue(queue, nextInquiry as InquiryWithAgentInfo);
+			const result = await this.processWaitingQueue(queue, nextInquiry);
 
 			if (!result) {
 				queueLogger.debug({ msg: 'Inquiry not taken. Unlocking and re-queueing', inquiry: nextInquiry._id });

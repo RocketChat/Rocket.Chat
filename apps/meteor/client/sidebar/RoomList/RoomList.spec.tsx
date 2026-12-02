@@ -7,7 +7,6 @@ import type { SidebarRoomListGroup } from '../hooks/useRoomList';
 
 const mockCollapsedGroups: string[] = [];
 const mockHandleClick = jest.fn();
-const mockHandleKeyDown = jest.fn();
 const mockMoveCategory = jest.fn();
 const mockUsePreventDefault = jest.fn();
 const mockUseShortcutOpenMenu = jest.fn();
@@ -98,10 +97,6 @@ jest.mock('../categories/hooks/useMoveCategoryPosition', () => ({
 	useMoveCategoryPosition: () => mockMoveCategory,
 }));
 
-jest.mock('../hooks/useAvatarTemplate', () => ({
-	useAvatarTemplate: () => 'AvatarTemplate',
-}));
-
 jest.mock('../hooks/useCategoryList', () => ({
 	SIDEBAR_DYNAMIC_GROUP_KEYS: ['Unread', 'Favorites'],
 }));
@@ -110,7 +105,6 @@ jest.mock('../hooks/useCollapsedGroups', () => ({
 	useCollapsedGroups: () => ({
 		collapsedGroups: mockCollapsedGroups,
 		handleClick: mockHandleClick,
-		handleKeyDown: mockHandleKeyDown,
 	}),
 }));
 
@@ -118,20 +112,21 @@ jest.mock('../hooks/usePreventDefault', () => ({
 	usePreventDefault: (ref: unknown) => mockUsePreventDefault(ref),
 }));
 
+let mockGroups = groups;
+
 jest.mock('../hooks/useRoomList', () => ({
-	useRoomList: () => ({
-		groups,
-		groupsCount: [2, 1, 0],
-		totalCount: 3,
+	...jest.requireActual('../hooks/useRoomList'),
+	useRoomList: ({ filterText = '' }: { filterText?: string }) => ({
+		groups: mockGroups,
+		groupKeys: mockGroups.map((group) => group.key),
+		filtering: Boolean(filterText.trim()),
+		groupsCount: mockGroups.map((group) => group.rooms.length),
+		totalCount: mockGroups.reduce((acc, group) => acc + group.rooms.length, 0),
 	}),
 }));
 
 jest.mock('../hooks/useShortcutOpenMenu', () => ({
 	useShortcutOpenMenu: (ref: unknown) => mockUseShortcutOpenMenu(ref),
-}));
-
-jest.mock('../hooks/useTemplateByViewMode', () => ({
-	useTemplateByViewMode: () => 'SidebarItemTemplate',
 }));
 
 jest.mock('./RoomListCollapser', () => ({
@@ -160,6 +155,16 @@ const appRoot = mockAppRoot().withJohnDoe().withUserPreference('sidebarViewMode'
 describe('RoomList', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
+		mockGroups = groups;
+	});
+
+	it('shows "No results found" when the filter matches no room', () => {
+		mockGroups = [];
+
+		render(<RoomList filterText='nothing' />, { wrapper: appRoot });
+
+		expect(screen.getByRole('group', { name: 'No_results_found' })).toBeInTheDocument();
+		expect(mockSidebarVirtualList).not.toHaveBeenCalled();
 	});
 
 	it('passes grouped room data to SidebarVirtualList', () => {

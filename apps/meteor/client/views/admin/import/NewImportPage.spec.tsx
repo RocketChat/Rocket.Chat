@@ -87,11 +87,31 @@ describe('NewImportPage - File Validation', () => {
 			});
 			expect(navigate).toHaveBeenCalledWith('/admin/import/prepare');
 		});
+
+		it('should reject a file without an extension (e.g. "csv")', async () => {
+			const { dispatchToastMessage, uploadImportFile } = setup({ importerKey: 'slack-users' });
+
+			const input = await getFileInput();
+			const invalidFile = new File([], 'csv', { type: 'text/csv' });
+
+			const user = userEvent.setup({ applyAccept: false });
+			await user.upload(input, invalidFile);
+
+			expect(dispatchToastMessage).toHaveBeenCalledWith({
+				type: 'error',
+				message: 'Invalid_Import_File_Type',
+			});
+			expect(screen.queryByText('csv')).not.toBeInTheDocument();
+			expect(uploadImportFile).not.toHaveBeenCalled();
+		});
 	});
 
-	describe('when importerKey is csv or slack', () => {
-		it('should reject a .pdf file for csv importer', async () => {
-			const { dispatchToastMessage, uploadImportFile } = setup({ importerKey: 'csv' });
+	describe.each([
+		{ importerKey: 'csv', validFileName: 'export.zip' },
+		{ importerKey: 'slack', validFileName: 'slack_export.zip' },
+	])('when importerKey is $importerKey', ({ importerKey, validFileName }) => {
+		it('should reject a .pdf file', async () => {
+			const { dispatchToastMessage, uploadImportFile } = setup({ importerKey });
 
 			const input = await getFileInput();
 			const invalidFile = new File(['dummy'], 'invalid.pdf', { type: 'application/pdf' });
@@ -107,17 +127,17 @@ describe('NewImportPage - File Validation', () => {
 			expect(uploadImportFile).not.toHaveBeenCalled();
 		});
 
-		it('should accept a .zip file for csv importer and call uploadImportFile', async () => {
-			const { dispatchToastMessage, uploadImportFile, navigate } = setup({ importerKey: 'csv' });
+		it('should accept a .zip file and call uploadImportFile', async () => {
+			const { dispatchToastMessage, uploadImportFile, navigate } = setup({ importerKey });
 
 			const input = await getFileInput();
-			const validFile = new File(['PK\x03\x04'], 'export.zip', { type: 'application/zip' });
+			const validFile = new File(['PK\x03\x04'], validFileName, { type: 'application/zip' });
 
 			const user = userEvent.setup();
 			await user.upload(input, validFile);
 
 			expect(dispatchToastMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'error' }));
-			expect(await screen.findByText('export.zip')).toBeInTheDocument();
+			expect(await screen.findByText(validFileName)).toBeInTheDocument();
 
 			const importButton = screen.getByRole('button', { name: 'Import' });
 			expect(importButton).toBeEnabled();
@@ -127,53 +147,8 @@ describe('NewImportPage - File Validation', () => {
 			await waitFor(() => {
 				expect(uploadImportFile).toHaveBeenCalledWith(
 					expect.objectContaining({
-						fileName: 'export.zip',
-						importerKey: 'csv',
-					}),
-				);
-			});
-			expect(navigate).toHaveBeenCalledWith('/admin/import/prepare');
-		});
-
-		it('should reject a .pdf file for slack importer', async () => {
-			const { dispatchToastMessage, uploadImportFile } = setup({ importerKey: 'slack' });
-
-			const input = await getFileInput();
-			const invalidFile = new File(['dummy'], 'invalid.pdf', { type: 'application/pdf' });
-
-			const user = userEvent.setup({ applyAccept: false });
-			await user.upload(input, invalidFile);
-
-			expect(dispatchToastMessage).toHaveBeenCalledWith({
-				type: 'error',
-				message: 'Invalid_Import_File_Type',
-			});
-			expect(screen.queryByText('invalid.pdf')).not.toBeInTheDocument();
-			expect(uploadImportFile).not.toHaveBeenCalled();
-		});
-
-		it('should accept a .zip file for slack importer and call uploadImportFile', async () => {
-			const { dispatchToastMessage, uploadImportFile, navigate } = setup({ importerKey: 'slack' });
-
-			const input = await getFileInput();
-			const validFile = new File(['PK\x03\x04'], 'slack_export.zip', { type: 'application/zip' });
-
-			const user = userEvent.setup();
-			await user.upload(input, validFile);
-
-			expect(dispatchToastMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'error' }));
-			expect(await screen.findByText('slack_export.zip')).toBeInTheDocument();
-
-			const importButton = screen.getByRole('button', { name: 'Import' });
-			expect(importButton).toBeEnabled();
-
-			await user.click(importButton);
-
-			await waitFor(() => {
-				expect(uploadImportFile).toHaveBeenCalledWith(
-					expect.objectContaining({
-						fileName: 'slack_export.zip',
-						importerKey: 'slack',
+						fileName: validFileName,
+						importerKey,
 					}),
 				);
 			});

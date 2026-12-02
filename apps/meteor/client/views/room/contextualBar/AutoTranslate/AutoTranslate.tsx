@@ -5,9 +5,10 @@ import {
 	ContextualbarTitle,
 	ContextualbarHeader,
 	ContextualbarIcon,
-	ContextualbarContent,
+	ContextualbarScrollableContent,
 	ContextualbarDialog,
 } from '@rocket.chat/ui-client';
+import { useId } from 'react';
 import type { ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -25,6 +26,8 @@ export type AutoTranslateProps = {
 const AutoTranslate = ({ language, languages, handleSwitch, translateEnable, handleChangeLanguage, handleClose }: AutoTranslateProps) => {
 	const { t } = useTranslation();
 	const room = useRoom();
+	const autoTranslateId = useId();
+	const translateToId = useId();
 
 	return (
 		<ContextualbarDialog>
@@ -33,7 +36,7 @@ const AutoTranslate = ({ language, languages, handleSwitch, translateEnable, han
 				<ContextualbarTitle>{t('Auto_Translate')}</ContextualbarTitle>
 				{handleClose && <ContextualbarClose onClick={handleClose} />}
 			</ContextualbarHeader>
-			<ContextualbarContent paddingBlockStart={24}>
+			<ContextualbarScrollableContent padding='x24'>
 				<FieldGroup>
 					{room.encrypted && (
 						<Callout title={t('Automatic_translation_not_available')} type='warning'>
@@ -42,9 +45,9 @@ const AutoTranslate = ({ language, languages, handleSwitch, translateEnable, han
 					)}
 					<Field>
 						<FieldRow>
-							<FieldLabel htmlFor='automatic-translation'>{t('Automatic_Translation')}</FieldLabel>
+							<FieldLabel htmlFor={autoTranslateId}>{t('Automatic_Translation')}</FieldLabel>
 							<ToggleSwitch
-								id='automatic-translation'
+								id={autoTranslateId}
 								onChange={handleSwitch}
 								defaultChecked={translateEnable}
 								disabled={room.encrypted && !translateEnable}
@@ -52,10 +55,10 @@ const AutoTranslate = ({ language, languages, handleSwitch, translateEnable, han
 						</FieldRow>
 					</Field>
 					<Field>
-						<FieldLabel htmlFor='translate-to'>{t('Translate_to')}</FieldLabel>
-						<FieldRow verticalAlign='middle'>
+						<FieldLabel htmlFor={translateToId}>{t('Translate_to')}</FieldLabel>
+						<FieldRow>
 							<Select
-								id='language'
+								id={translateToId}
 								value={language}
 								disabled={!translateEnable}
 								onChange={(value) => handleChangeLanguage(String(value))}
@@ -64,7 +67,7 @@ const AutoTranslate = ({ language, languages, handleSwitch, translateEnable, han
 						</FieldRow>
 					</Field>
 				</FieldGroup>
-			</ContextualbarContent>
+			</ContextualbarScrollableContent>
 		</ContextualbarDialog>
 	);
 };

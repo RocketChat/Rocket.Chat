@@ -1,5 +1,6 @@
 import { api, Presence, ServiceClassInternal, type IMediaCallService, Authorization } from '@rocket.chat/core-services';
 import type {
+	IContact,
 	IMediaCall,
 	IUser,
 	IRoom,
@@ -8,7 +9,7 @@ import type {
 	IExternalMediaCallHistoryItem,
 } from '@rocket.chat/core-typings';
 import { UserStatus } from '@rocket.chat/core-typings';
-import { callServer, type IMediaCallServerSettings, getSignalsForExistingCall } from '@rocket.chat/media-calls';
+import { callServer, type IceServerConfig, type IMediaCallServerSettings, getSignalsForExistingCall } from '@rocket.chat/media-calls';
 import type {
 	CallFeature,
 	ClientMediaSignal,
@@ -19,6 +20,7 @@ import type {
 import { isClientMediaSignal } from '@rocket.chat/media-signaling';
 import type { InsertionModel } from '@rocket.chat/model-typings';
 import { CallHistory, MediaCalls, Rooms, Users } from '@rocket.chat/models';
+import { ajv } from '@rocket.chat/rest-typings';
 import { callStateToTranslationKey, getHistoryMessagePayload } from '@rocket.chat/ui-voip/dist/ui-kit/getHistoryMessagePayload';
 
 import {
@@ -29,10 +31,14 @@ import {
 } from './appEvents';
 import { logger } from './logger';
 import { sendVoipPushNotification } from './push/sendVoipPushNotification';
+import { resolveCallerContact } from '../../../ee/server/lib/contacts/resolveCallerContact';
+import { turnServersSchema } from '../../../ee/server/settings/turnServersSchema';
 import { i18n } from '../../lib/i18n';
 import { sendMessage } from '../../lib/messages/sendMessage';
 import { createDirectMessage } from '../../meteor-methods/messages/createDirectMessage';
 import { settings } from '../../settings';
+
+const isValidTurnServers = ajv.compile<IceServerConfig[]>(turnServersSchema);
 
 export class MediaCallService extends ServiceClassInternal implements IMediaCallService {
 	protected name = 'media-call';
@@ -204,6 +210,7 @@ export class MediaCallService extends ServiceClassInternal implements IMediaCall
 		const contact = callerIsInternal ? call.callee : call.caller;
 
 		const contactExtension = contact.sipExtension || contact.id;
+		const resolvedContact = contactExtension ? await this.resolveExternalContact(uid, contactExtension) : undefined;
 
 		const historyItem: InsertionModel<IExternalMediaCallHistoryItem> = {
 			uid,
@@ -216,9 +223,18 @@ export class MediaCallService extends ServiceClassInternal implements IMediaCall
 			external: true,
 			direction,
 			contactExtension,
+			...(resolvedContact && { externalContactId: resolvedContact._id, externalContactName: resolvedContact.displayName }),
 		};
 
 		await CallHistory.insertOne(historyItem).catch((err: unknown) => logger.error({ msg: 'Failed to insert item into Call History', err }));
+	}
+
+	private async resolveExternalContact(uid: IUser['_id'], extension: string): Promise<Pick<IContact, '_id' | 'displayName'> | undefined> {
+		try {
+			return await resolveCallerContact(uid, extension);
+		} catch (err) {
+			logger.warn({ msg: 'Failed to resolve a contact for a call history entry', err });
+		}
 	}
 
 	private getContactDataForInternalHistory(
@@ -425,7 +441,7 @@ export class MediaCallService extends ServiceClassInternal implements IMediaCall
 		);
 	}
 
-	private async sendSignal(toUid: IUser['_id'], signal: ServerMediaSignal): Promise<void> {
+	private sendSignal(toUid: IUser['_id'], signal: ServerMediaSignal): void {
 		void api.broadcast('user.media-signal', { userId: toUid, signal });
 	}
 
@@ -455,10 +471,30 @@ export class MediaCallService extends ServiceClassInternal implements IMediaCall
 					port: settings.get<number>('VoIP_TeamCollab_SIP_Server_Port') ?? 5060,
 				},
 			},
+			resolveCallerName: async (uid, number) => (await resolveCallerContact(uid, number))?.displayName,
 			mobileRinging,
+			iceServers: this.getIceServerConfigs(),
 			permissionCheck: (uid, callType) => this.userHasMediaCallPermission(uid, callType),
 			isFeatureAvailableForUser: (uid, feature) => this.userHasFeaturePermission(uid, feature),
 		};
+	}
+
+	private getIceServerConfigs(): IceServerConfig[] {
+		const config = settings.get<string>('VoIP_TeamCollab_TURN_Servers');
+		if (!config) {
+			return [];
+		}
+
+		try {
+			const servers: unknown = JSON.parse(config);
+			if (!isValidTurnServers(servers)) {
+				throw new Error('TURN servers do not match the setting schema');
+			}
+			return servers;
+		} catch (err) {
+			logger.error({ msg: 'Ignoring invalid TURN servers configuration', err });
+			return [];
+		}
 	}
 
 	private userHasFeaturePermission(_uid: IUser['_id'], feature: CallFeature): boolean {

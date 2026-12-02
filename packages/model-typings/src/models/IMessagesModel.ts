@@ -181,6 +181,7 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 		options?: O,
 		showThreadMessages?: boolean,
 	): FindCursor<DocumentWithProjection<T, O>>;
+	findDiscussionRoomIdsContainingTypes(types: MessageTypesValues[]): Promise<IRoom['_id'][]>;
 	countVisibleByRoomIdContainingTypes(roomId: string, types: MessageTypesValues[]): Promise<number>;
 	findFilesByRoomIdPinnedTimestampAndUsers<
 		T extends Document = IMessage,
@@ -192,6 +193,7 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 		ts: Filter<IMessage>['ts'],
 		users: string[],
 		ignoreThreads: boolean,
+		excludeIds: string[],
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
 	findVisibleByRoomId<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
@@ -327,7 +329,7 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 		users: string[],
 		ignoreThreads: boolean,
 		selectedMessageIds?: string[],
-	): Promise<number>;
+	): Promise<{ count: number; deletedIds: string[] }>;
 	findByIdPinnedTimestampLimitAndUsers(
 		rid: string,
 		ignorePinned: boolean,
@@ -336,6 +338,7 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 		limit: number,
 		users: string[],
 		ignoreThreads: boolean,
+		excludeIds?: string[],
 	): Promise<string[]>;
 	removeByUserId(userId: string): Promise<DeleteResult>;
 	getThreadFollowsByThreadId(tmid: string): Promise<string[] | undefined>;
@@ -345,6 +348,7 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 	setThreadMessagesAsRead(rid: string, tmid: string, until: Date): Promise<UpdateResult | Document>;
 	updateRepliesByThreadId(tmid: string, replies: string[], ts: Date): Promise<UpdateResult>;
 	refreshDiscussionMetadata(room: Pick<IRoom, '_id' | 'msgs' | 'lm'>): Promise<null | WithId<IMessage>>;
+	incDiscussionMetadata(room: Pick<IRoom, '_id' | 'lm'>, dcountInc: number): Promise<null | WithId<IMessage>>;
 	findUnreadThreadMessagesByDate(
 		rid: string,
 		tmid: string,
@@ -366,4 +370,17 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 	countStarred(options?: CountDocumentsOptions): Promise<number>;
 	removeFileAttachmentsByMessageIds(_ids: string[], replaceWith?: MessageAttachment): Promise<Document | UpdateResult>;
 	clearFilesByMessageIds(_ids: string[]): Promise<Document | UpdateResult>;
+	findByDiscussionIdsOrQuotingInRoomIds<
+		T extends Document = IMessage,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
+		drids: IRoom['_id'][],
+		messageLinkPattern: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
+	replaceQuotedFileAttachmentsByMessageIds(
+		_ids: string[],
+		messageLinkPattern: string,
+		replaceWith: MessageAttachment,
+	): Promise<Document | UpdateResult>;
 }

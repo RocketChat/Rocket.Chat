@@ -3,9 +3,9 @@ import { isRingingVideoConferenceMember } from '@rocket.chat/core-typings';
 import { Box, Icon, IconButton } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
-import OngoingCallItem from './OngoingCallItem';
-import { useOngoingCalls } from '../../context/OngoingCallsContext';
-import { canDeclineCall } from '../../lib/constants';
+import OngoingCallItem from './OngoingCallItem.js';
+import { useOngoingCalls } from '../../context/OngoingCallsContext.js';
+import { canDeclineCall } from '../../lib/constants.js';
 
 type CallListItemProps = {
 	call: JoinableVideoConference;
@@ -26,7 +26,14 @@ const CallListItem = ({ call }: CallListItemProps) => {
 	const ringing = !call.declined && !call.joined && isRingingVideoConferenceMember({ ringingAt: call.ringingAt });
 
 	const decline = (
-		<IconButton mini secondary icon='cross' title={t('Decline')} aria-label={t('Decline')} onClick={() => declineCall(call.callId)} />
+		<IconButton
+			size='mini'
+			variant='secondary'
+			icon='cross'
+			title={t('Decline')}
+			aria-label={t('Decline')}
+			onClick={() => declineCall(call.callId)}
+		/>
 	);
 
 	const actions = (() => {
@@ -34,7 +41,9 @@ const CallListItem = ({ call }: CallListItemProps) => {
 			return (
 				<>
 					{silenced && <Icon name='bell-off' size='x16' color='hint' title={t('Incoming_call_silenced')} />}
-					{audible && <IconButton mini secondary icon='bell-off' title={t('Silence')} aria-label={t('Silence')} onClick={silence} />}
+					{audible && (
+						<IconButton size='mini' variant='secondary' icon='bell-off' title={t('Silence')} aria-label={t('Silence')} onClick={silence} />
+					)}
 					{decline}
 				</>
 			);

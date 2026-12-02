@@ -1,4 +1,4 @@
-import { MeteorError } from '@rocket.chat/core-services';
+import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ILivechatVisitor, IOmnichannelRoom } from '@rocket.chat/core-typings';
 import { LivechatVisitors, Users, LivechatRooms, LivechatInquiry, Rooms, Subscriptions } from '@rocket.chat/models';
 import type { MatchKeysAndValues, OnlyFieldsOfType } from 'mongodb';
@@ -21,12 +21,34 @@ type RegisterContactProps = {
 	};
 };
 
+async function renameVisitorRooms(rooms: IOmnichannelRoom[], name: string) {
+	for (const { _id: rid } of rooms) {
+		const responses = await Promise.all([
+			Rooms.setFnameById(rid, name),
+			LivechatInquiry.setNameByRoomId(rid, name),
+			Subscriptions.updateDisplayNameByRoomId(rid, name),
+		]);
+
+		if (responses[0]?.modifiedCount) {
+			void notifyOnRoomChangedById(rid);
+		}
+
+		if (responses[1]?.modifiedCount) {
+			void notifyOnLivechatInquiryChangedByRoom(rid, 'updated', { name });
+		}
+
+		if (responses[2]?.modifiedCount) {
+			void notifyOnSubscriptionChangedByRoomId(rid);
+		}
+	}
+}
+
 export async function registerContact(
 	{ token, name, email = '', phone, username, customFields = {}, contactManager }: RegisterContactProps,
 	userId: string,
 ): Promise<string> {
 	if (!token || typeof token !== 'string') {
-		throw new MeteorError('error-invalid-contact-data', 'Invalid visitor token');
+		throw new ClientSafeError('error-invalid-contact-data', 'Invalid visitor token');
 	}
 
 	const visitorEmail = email.trim().toLowerCase();
@@ -35,10 +57,10 @@ export async function registerContact(
 		// verify if the user exists with this username and has a livechat-agent role
 		const manager = await Users.findOneByUsername(contactManager.username, { projection: { roles: 1 } });
 		if (!manager) {
-			throw new MeteorError('error-contact-manager-not-found', `No user found with username ${contactManager.username}`);
+			throw new ClientSafeError('error-contact-manager-not-found', `No user found with username ${contactManager.username}`);
 		}
 		if (!manager.roles || !Array.isArray(manager.roles) || !manager.roles.includes('livechat-agent')) {
-			throw new MeteorError('error-invalid-contact-manager', 'The contact manager must have the role "livechat-agent"');
+			throw new ClientSafeError('error-invalid-contact-manager', 'The contact manager must have the role "livechat-agent"');
 		}
 	}
 
@@ -90,31 +112,9 @@ export async function registerContact(
 	await LivechatVisitors.updateOne({ _id: visitorId }, updateUser);
 
 	const extraQuery = await callbacks.run('livechat.applyRoomRestrictions', {}, { userId });
-	const rooms: IOmnichannelRoom[] = await LivechatRooms.findByVisitorId(visitorId, {}, extraQuery).toArray();
+	const rooms: IOmnichannelRoom[] = await LivechatRooms.findByVisitorId(visitorId as string, {}, extraQuery).toArray();
 
-	if (rooms?.length) {
-		for (const room of rooms) {
-			const { _id: rid } = room;
-
-			const responses = await Promise.all([
-				Rooms.setFnameById(rid, name),
-				LivechatInquiry.setNameByRoomId(rid, name),
-				Subscriptions.updateDisplayNameByRoomId(rid, name),
-			]);
-
-			if (responses[0]?.modifiedCount) {
-				void notifyOnRoomChangedById(rid);
-			}
-
-			if (responses[1]?.modifiedCount) {
-				void notifyOnLivechatInquiryChangedByRoom(rid, 'updated', { name });
-			}
-
-			if (responses[2]?.modifiedCount) {
-				void notifyOnSubscriptionChangedByRoomId(rid);
-			}
-		}
-	}
+	await renameVisitorRooms(rooms, name);
 
 	return visitorId as string;
 }

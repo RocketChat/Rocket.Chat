@@ -3,21 +3,11 @@ import type { CachedSettings } from '../../settings/CachedSettings';
 
 const mockInfoVersion = jest.fn(() => '7.5.0');
 
-jest.mock('../../../app/utils/rocketchat.info', () => ({
+jest.mock('../../../rocketchat.info', () => ({
 	Info: {
 		get version() {
 			return mockInfoVersion();
 		},
-	},
-}));
-
-jest.mock('@rocket.chat/models', () => ({
-	Users: {
-		findOneById: jest.fn().mockResolvedValue({
-			id: '123',
-			name: 'Test User',
-			emails: [{ address: 'test@example.com' }],
-		}),
 	},
 }));
 

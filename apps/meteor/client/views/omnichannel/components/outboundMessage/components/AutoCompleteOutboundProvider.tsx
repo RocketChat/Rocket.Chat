@@ -39,7 +39,6 @@ const AutoCompleteOutboundProvider = ({ contact, disabled, value, placeholder, o
 			aria-disabled={isPending || disabled}
 			disabled={isPending || disabled}
 			value={value}
-			flexShrink={0}
 			filter={channelsFilter}
 			setFilter={setChannelsFilter as (value: string | number | undefined) => void}
 			options={options}

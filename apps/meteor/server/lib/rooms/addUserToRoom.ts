@@ -1,9 +1,9 @@
+import { AbacContractError } from '@rocket.chat/abac';
 import { Apps, AppEvents } from '@rocket.chat/apps';
 import { AppsEngineException } from '@rocket.chat/apps-engine/definition/exceptions';
-import { Message, Team, Room } from '@rocket.chat/core-services';
-import { isBannedSubscription, isRoomNativeFederated, type IUser } from '@rocket.chat/core-typings';
+import { Message, Team, Room, ClientSafeError, isClientSafeError } from '@rocket.chat/core-services';
+import { isBannedSubscription, isRoomNativeFederated, type IRoom, type IUser } from '@rocket.chat/core-typings';
 import { Subscriptions, Users, Rooms } from '@rocket.chat/models';
-import { Meteor } from 'meteor/meteor';
 
 import { RoomMemberActions } from '../../../definition/IRoomTypeConfig';
 import { callbacks } from '../callbacks';
@@ -12,6 +12,20 @@ import { beforeAddUserToRoom as beforeAddUserToRoomPatch } from '../../hooks/roo
 import { settings } from '../../settings';
 import { beforeAddUserToRoom } from '../callbacks/beforeAddUserToRoom';
 import { notifyOnRoomChangedById, notifyOnSubscriptionChanged } from '../notifyListener';
+
+const runBeforeAddUserToRoomHooks = async (userToBeAdded: IUser, room: IRoom, inviter?: Pick<IUser, '_id' | 'username'>) => {
+	try {
+		const inviterUser = inviter && ((await Users.findOneById(inviter._id)) || undefined);
+		// Not "duplicated": we're moving away from callbacks so this is a patch function. We should migrate the next one to be a patch or use this same patch, instead of calling both
+		await beforeAddUserToRoomPatch([userToBeAdded.username], room, inviterUser);
+		await beforeAddUserToRoom.run({ user: userToBeAdded, inviter: inviterUser }, room);
+	} catch (error) {
+		if (error instanceof AbacContractError || isClientSafeError(error)) {
+			throw error;
+		}
+		throw new ClientSafeError((error as any)?.message);
+	}
+};
 
 /**
  * This function adds user to the given room.
@@ -36,7 +50,7 @@ export const addUserToRoom = async (
 	const room = await Rooms.findOneById(rid);
 
 	if (!room) {
-		throw new Meteor.Error('error-invalid-room', 'Invalid room', {
+		throw new ClientSafeError('error-invalid-room', 'Invalid room', {
 			method: 'addUserToRoom',
 		});
 	}
@@ -45,7 +59,7 @@ export const addUserToRoom = async (
 	const roomDirectives = roomCoordinator.getRoomDirectives(room.t);
 
 	if (!userToBeAdded) {
-		throw new Meteor.Error('user-not-found');
+		throw new ClientSafeError('user-not-found');
 	}
 
 	if (
@@ -55,14 +69,7 @@ export const addUserToRoom = async (
 		return;
 	}
 
-	try {
-		const inviterUser = inviter && ((await Users.findOneById(inviter._id)) || undefined);
-		// Not "duplicated": we're moving away from callbacks so this is a patch function. We should migrate the next one to be a patch or use this same patch, instead of calling both
-		await beforeAddUserToRoomPatch([userToBeAdded.username!], room, inviterUser);
-		await beforeAddUserToRoom.run({ user: userToBeAdded, inviter: inviterUser }, room);
-	} catch (error) {
-		throw new Meteor.Error((error as any)?.message);
-	}
+	await runBeforeAddUserToRoomHooks(userToBeAdded, room, inviter);
 
 	// TODO: are we calling this twice?
 
@@ -72,7 +79,7 @@ export const addUserToRoom = async (
 		await Apps.self?.triggerEvent(AppEvents.IPreRoomUserJoined, room, userToBeAdded, inviter);
 	} catch (error: any) {
 		if (error.name === AppsEngineException.name) {
-			throw new Meteor.Error('error-app-prevented', error.message);
+			throw new ClientSafeError('error-app-prevented', error.message);
 		}
 
 		throw error;
@@ -105,7 +112,7 @@ export const addUserToRoom = async (
 		void notifyOnSubscriptionChanged(deletedSub, 'removed');
 
 		if (!skipSystemMessage && inviter) {
-			await Message.saveSystemMessage('user-unbanned', rid, userToBeAdded.username!, inviter, { ts: now });
+			await Message.saveSystemMessage('user-unbanned', rid, userToBeAdded.username ?? '', inviter, { ts: now });
 		}
 	}
 

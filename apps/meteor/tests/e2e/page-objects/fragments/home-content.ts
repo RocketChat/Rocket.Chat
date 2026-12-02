@@ -43,7 +43,7 @@ export class HomeContent {
 	}
 
 	get messagePopupUsers(): Locator {
-		return this.page.locator('role=menu[name="People"]');
+		return this.page.getByRole('listbox', { name: 'People' });
 	}
 
 	get mainMessageList(): Locator {
@@ -186,11 +186,15 @@ export class HomeContent {
 		await this.messageListItems.last().hover();
 		await this.page.locator('role=button[name="Forward message"]').click();
 
-		await this.page.getByRole('textbox', { name: 'Person or Channel', exact: true }).click();
+		await this.page.getByRole('textbox', { name: 'Person or channel', exact: true }).click();
 		await this.page.keyboard.type(chatName);
 		await this.page.locator('#position-container').getByText(chatName).waitFor();
 		await this.page.locator('#position-container').getByText(chatName).click();
 		await this.page.locator('role=button[name="Forward"]').click();
+	}
+
+	get btnModalForward(): Locator {
+		return this.page.getByRole('dialog').getByRole('button', { name: 'Forward', exact: true });
 	}
 
 	// TODO: use modal fragments -----------------------------------------
@@ -199,7 +203,7 @@ export class HomeContent {
 	}
 
 	private get fileUploadModal(): Locator {
-		return this.page.getByRole('dialog', { name: 'File Upload' });
+		return this.page.getByRole('dialog', { name: 'File upload' });
 	}
 
 	get btnModalConfirm(): Locator {
@@ -276,7 +280,7 @@ export class HomeContent {
 	}
 
 	get linkPreview(): Locator {
-		return this.lastUserMessage.getByText('Link Preview');
+		return this.lastUserMessage.getByText('Link preview');
 	}
 
 	quotedLinkText(name: string): Locator {
@@ -345,7 +349,7 @@ export class HomeContent {
 	}
 
 	get btnContactInformation(): Locator {
-		return this.page.getByRole('button', { name: 'User Info' });
+		return this.page.getByRole('button', { name: 'User info' });
 	}
 
 	get btnContactInfoVoiceCall(): Locator {
@@ -365,7 +369,7 @@ export class HomeContent {
 	}
 
 	get btnNewCannedResponse(): Locator {
-		return this.page.locator('.rcx-vertical-bar button:has-text("Create")');
+		return this.page.getByRole('dialog', { name: 'Canned responses', exact: true }).getByRole('button', { name: 'Create', exact: true });
 	}
 
 	get imageGallery(): Locator {
@@ -397,6 +401,16 @@ export class HomeContent {
 		if (responsePromise) {
 			await responsePromise;
 		}
+	}
+
+	async pasteImage(): Promise<void> {
+		const image = await fs.readFile(getFilePath('number1.png'));
+		await this.composer.inputMessage.evaluate((element, base64) => {
+			const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+			const data = new DataTransfer();
+			data.items.add(new File([bytes], 'number1.png', { type: 'image/png' }));
+			element.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+		}, image.toString('base64'));
 	}
 
 	async dragAndDropLstFile({ waitForResponse = true }: { waitForResponse?: boolean } = {}): Promise<void> {
@@ -495,11 +509,11 @@ export class HomeContent {
 	}
 
 	get primaryRoomActionsToolbar(): Locator {
-		return this.page.getByRole('toolbar', { name: 'Primary Room actions' });
+		return this.page.getByRole('toolbar', { name: 'Primary room actions' });
 	}
 
 	get btnVideoCall(): Locator {
-		return this.page.locator('[role=toolbar][aria-label="Primary Room actions"]').getByRole('button', { name: 'Video call' });
+		return this.page.locator('[role=toolbar][aria-label="Primary room actions"]').getByRole('button', { name: 'Video call' });
 	}
 
 	get btnToolbarOptions(): Locator {
@@ -511,7 +525,7 @@ export class HomeContent {
 	}
 
 	get starredMessagesMenuOption(): Locator {
-		return this.optionsMenu.getByRole('menuitem', { name: 'Starred Messages', exact: true });
+		return this.optionsMenu.getByRole('menuitem', { name: 'Starred messages', exact: true });
 	}
 
 	getVideoConfPopup(name?: string): Locator {
@@ -536,10 +550,6 @@ export class HomeContent {
 
 	get btnAnonymousSignIn(): Locator {
 		return this.page.locator('footer >> role=button[name="Sign in to start talking"]');
-	}
-
-	get btnAnonymousTalk(): Locator {
-		return this.page.locator('role=button[name="Or talk as anonymous"]');
 	}
 
 	get nextSlideButton(): Locator {
@@ -642,7 +652,7 @@ export class HomeContent {
 		await this.openLastMessageMenu();
 		await this.btnOptionDeleteMessage.click();
 		await this.btnModalConfirmDelete.click();
-		await expect(this.btnModalConfirmDelete).toBeDisabled();
+		await expect(this.btnModalConfirmDelete).toBeHidden();
 	}
 
 	get btnClearSelection() {
@@ -658,7 +668,7 @@ export class HomeContent {
 	}
 
 	get btnOptionStartDiscussion(): Locator {
-		return this.page.getByRole('menuitem', { name: 'Start a Discussion' });
+		return this.page.getByRole('menuitem', { name: 'Start a discussion' });
 	}
 
 	async quoteMessage(quoteText: string, originalMessageText?: string): Promise<void> {

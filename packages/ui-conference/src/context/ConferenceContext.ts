@@ -7,11 +7,11 @@ import type {
 	ConferenceSession,
 	ConferenceSlots,
 	ConferenceViewer,
-} from './definitions';
-import type { ProviderPluginControls } from '../lib/providerPlugin';
+} from './definitions.js';
+import type { ProviderPluginControls } from '../lib/providerPlugin.js';
 
 /** What the window can show beside the call. */
-export type ConferencePanel = 'members' | 'chat';
+export type ConferencePanel = 'members' | 'chat' | 'diagnostics';
 
 /**
  * One call, as the window that shows it needs to know it.

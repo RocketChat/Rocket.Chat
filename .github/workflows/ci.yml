@@ -16,7 +16,7 @@ on:
       - '**.md'
 
 concurrency:
-  # merge_group runs group by the merge-group ref so a recreated group cancels the stale run;
+  # merge_group refs embed the base SHA, so a rebuilt queue never shares a group: cancel-stale-merge-group handles those;
   # push/release runs group by run_id on purpose (never cancel a deploy in progress)
   group: ${{ github.workflow }}-${{ github.head_ref || (github.event_name == 'merge_group' && github.ref) || github.run_id }}
   cancel-in-progress: true
@@ -27,8 +27,33 @@ env:
 permissions:
   contents: read
   actions: read
+  id-token: write
 
 jobs:
+  cancel-stale-merge-group:
+    name: 🧹 Cancel superseded merge queue runs
+    if: github.event_name == 'merge_group'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - name: Cancel older runs for the same pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # gh-readonly-queue/<base>/pr-<number>-<base sha> -> gh-readonly-queue/<base>/pr-<number>-
+          branch="${GITHUB_REF#refs/heads/}"
+          prefix="${branch%-*}-"
+          for status in queued in_progress; do
+            gh run list --workflow "$GITHUB_WORKFLOW" --event merge_group --status "$status" --limit 100 \
+              --json databaseId,headBranch \
+              --jq ".[] | select(.headBranch != \"$branch\" and (.headBranch | startswith(\"$prefix\")) and .databaseId < $GITHUB_RUN_ID) | .databaseId"
+          done | while read -r id; do
+            echo "Cancelling superseded run $id"
+            gh run cancel "$id" || true
+          done
+
   release-versions:
     name: ⚙️ Variables Setup
     runs-on: ubuntu-24.04-arm
@@ -258,7 +283,7 @@ jobs:
           fi;
 
           curl -H "Content-Type: application/json" -H "X-Update-Token: $UPDATE_TOKEN" -d \
-              "{\"nodeVersion\": \"${{ needs.release-versions.outputs.node-version }}\", \"compatibleMongoVersions\": [\"8.0\"], \"commit\": \"$GITHUB_SHA\", \"tag\": \"$RC_VERSION\", \"branch\": \"$GIT_BRANCH\", \"artifactName\": \"$ARTIFACT_NAME\", \"releaseType\": \"draft\", \"draftAs\": \"$RC_RELEASE\"}" \
+              "{\"nodeVersion\": \"${{ needs.release-versions.outputs.node-version }}\", \"compatibleMongoVersions\": [\"8.0\", \"9.0\"], \"commit\": \"$GITHUB_SHA\", \"tag\": \"$RC_VERSION\", \"branch\": \"$GIT_BRANCH\", \"artifactName\": \"$ARTIFACT_NAME\", \"releaseType\": \"draft\", \"draftAs\": \"$RC_RELEASE\"}" \
               https://releases.rocket.chat/update
 
   packages-build:
@@ -385,7 +410,7 @@ jobs:
         arch: [arm64, amd64]
         service:
           [
-            [authorization-service, queue-worker-service, ddp-streamer-service],
+            [authorization-service, queue-worker-service, ddp-streamer-service, xmpp-server-service],
             [account-service, presence-service, omnichannel-transcript-service],
             [rocketchat],
           ]
@@ -599,6 +624,19 @@ jobs:
         run: |
           ./actionlint -color
 
+  lockfile:
+    name: 🔎 Code Check - Lockfile Duplicates
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup NodeJS
+        uses: ./.github/actions/setup-node
+
+      - name: Check that no lockfile entry can be deduplicated
+        run: yarn dedupe --check
 
   # gating `checks` also skips every e2e test job (they all `need` it);
   # test-storybook and test-unit don't, so they carry the same gate below
@@ -621,6 +659,24 @@ jobs:
       node-version: ${{ needs.release-versions.outputs.node-version }}
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
+  test-visual-regression:
+    name: 🔨 Test Visual Regression
+    needs: [packages-build, release-versions, test-guard]
+    if: needs.test-guard.outputs.skip-tests != 'true'
+
+    uses: ./.github/workflows/ci-test-visual-regression.yml
+    with:
+      node-version: ${{ needs.release-versions.outputs.node-version }}
+
+  size-report:
+    name: 📏 Size Report
+    needs: [packages-build, release-versions, test-guard]
+    if: github.event_name == 'pull_request' && needs.test-guard.outputs.skip-tests != 'true'
+
+    uses: ./.github/workflows/ci-size-report.yml
+    with:
+      node-version: ${{ needs.release-versions.outputs.node-version }}
 
   test-unit:
     name: 🔨 Test Unit
@@ -701,8 +757,8 @@ jobs:
       release: ee
       transporter: 'nats://nats:4222'
       enterprise-license: ${{ needs.release-versions.outputs.enterprise-license }}
-      mongodb-version: "['8.0']"
-      coverage: '8.0'
+      mongodb-version: "['9.0']"
+      coverage: '9.0'
       node-version: ${{ needs.release-versions.outputs.node-version }}
       lowercase-repo: ${{ needs.release-versions.outputs.lowercase-repo }}
       gh-docker-tag: ${{ needs.release-versions.outputs.gh-docker-tag }}
@@ -721,8 +777,8 @@ jobs:
       release: ee
       transporter: 'nats://nats:4222'
       enterprise-license: ${{ needs.release-versions.outputs.enterprise-license }}
-      mongodb-version: "['8.0']"
-      coverage: '8.0'
+      mongodb-version: "['9.0']"
+      coverage: '9.0'
       node-version: ${{ needs.release-versions.outputs.node-version }}
       lowercase-repo: ${{ needs.release-versions.outputs.lowercase-repo }}
       gh-docker-tag: ${{ needs.release-versions.outputs.gh-docker-tag }}
@@ -743,8 +799,8 @@ jobs:
       enterprise-license: ${{ needs.release-versions.outputs.enterprise-license }}
       shard: '[1, 2, 3, 4, 5]'
       total-shard: 5
-      mongodb-version: "['8.0']"
-      coverage: '8.0'
+      mongodb-version: "['9.0']"
+      coverage: '9.0'
       node-version: ${{ needs.release-versions.outputs.node-version }}
       lowercase-repo: ${{ needs.release-versions.outputs.lowercase-repo }}
       gh-docker-tag: ${{ needs.release-versions.outputs.gh-docker-tag }}
@@ -771,7 +827,7 @@ jobs:
       fips: true
       transporter: 'nats://nats:4222'
       enterprise-license: ${{ needs.release-versions.outputs.enterprise-license }}
-      mongodb-version: "['8.0']"
+      mongodb-version: "['9.0']"
       node-version: ${{ needs.release-versions.outputs.node-version }}
       lowercase-repo: ${{ needs.release-versions.outputs.lowercase-repo }}
       gh-docker-tag: ${{ needs.release-versions.outputs.gh-docker-tag }}
@@ -792,7 +848,7 @@ jobs:
       fips: true
       transporter: 'nats://nats:4222'
       enterprise-license: ${{ needs.release-versions.outputs.enterprise-license }}
-      mongodb-version: "['8.0']"
+      mongodb-version: "['9.0']"
       node-version: ${{ needs.release-versions.outputs.node-version }}
       lowercase-repo: ${{ needs.release-versions.outputs.lowercase-repo }}
       gh-docker-tag: ${{ needs.release-versions.outputs.gh-docker-tag }}
@@ -815,7 +871,7 @@ jobs:
       enterprise-license: ${{ needs.release-versions.outputs.enterprise-license }}
       shard: '[1, 2, 3, 4, 5]'
       total-shard: 5
-      mongodb-version: "['8.0']"
+      mongodb-version: "['9.0']"
       node-version: ${{ needs.release-versions.outputs.node-version }}
       lowercase-repo: ${{ needs.release-versions.outputs.lowercase-repo }}
       gh-docker-tag: ${{ needs.release-versions.outputs.gh-docker-tag }}
@@ -932,7 +988,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Use Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ needs.release-versions.outputs.node-version }}
 
@@ -982,7 +1038,7 @@ jobs:
   tests-done:
     name: ✅ Tests Done
     runs-on: ubuntu-24.04-arm
-    needs: [test-guard, checks, test-unit, test-api, test-ui, test-api-ee, test-ui-ee, test-api-livechat, test-api-livechat-ee, test-api-fips, test-api-livechat-fips, test-ui-fips, test-federation-matrix]
+    needs: [test-guard, checks, test-unit, test-visual-regression, test-api, test-ui, test-api-ee, test-ui-ee, test-api-livechat, test-api-livechat-ee, test-api-fips, test-api-livechat-fips, test-ui-fips, test-federation-matrix, lockfile]
     if: always() && needs.test-guard.outputs.skip-tests != 'true'
     steps:
       - name: Test finish aggregation
@@ -992,6 +1048,10 @@ jobs:
           fi
 
           if [[ '${{ needs.test-unit.result }}' != 'success' ]]; then
+            exit 1
+          fi
+
+          if [[ '${{ needs.test-visual-regression.result }}' != 'success' ]]; then
             exit 1
           fi
 
@@ -1035,6 +1095,10 @@ jobs:
           fi
 
           if [[ '${{ needs.test-federation-matrix.result }}' != 'success' ]]; then
+            exit 1
+          fi
+
+          if [[ '${{ needs.lockfile.result }}' != 'success' ]]; then
             exit 1
           fi
 
@@ -1261,7 +1325,7 @@ jobs:
           fi;
 
           curl -H "Content-Type: application/json" -H "X-Update-Token: $UPDATE_TOKEN" -d \
-              "{\"nodeVersion\": \"${{ needs.release-versions.outputs.node-version }}\", \"compatibleMongoVersions\": [\"8.0\"], \"commit\": \"$GITHUB_SHA\", \"tag\": \"$RC_VERSION\", \"branch\": \"$GIT_BRANCH\", \"artifactName\": \"$ARTIFACT_NAME\", \"releaseType\": \"$RC_RELEASE\"}" \
+              "{\"nodeVersion\": \"${{ needs.release-versions.outputs.node-version }}\", \"compatibleMongoVersions\": [\"8.0\", \"9.0\"], \"commit\": \"$GITHUB_SHA\", \"tag\": \"$RC_VERSION\", \"branch\": \"$GIT_BRANCH\", \"artifactName\": \"$ARTIFACT_NAME\", \"releaseType\": \"$RC_RELEASE\"}" \
               https://releases.rocket.chat/update
 
           # Makes build fail if the release isn't there

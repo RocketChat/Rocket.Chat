@@ -1,6 +1,6 @@
+import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import { UserStatus } from '@rocket.chat/core-typings';
-import type { ServerMethods } from '@rocket.chat/ddp-client';
 import { Rooms, Users } from '@rocket.chat/models';
 import { Meteor } from 'meteor/meteor';
 import type { Filter, FindCursor } from 'mongodb';
@@ -10,7 +10,6 @@ import { removeUserFromRole } from '../../meteor-methods/auth/removeUserFromRole
 import { addUsersToRoomMethod } from '../../meteor-methods/rooms/addUsersToRoom';
 import { removeUserFromRoomMethod } from '../../meteor-methods/rooms/removeUserFromRoom';
 import { settings } from '../../settings';
-import { hasRoleAsync } from '../authorization/hasRole';
 
 /**
  * BotHelpers helps bots
@@ -57,6 +56,7 @@ class BotHelpers {
 			return null;
 		}
 		if (typeof p === 'function') {
+			// oxlint-disable-next-line typescript/no-unsafe-call -- dispatches to whichever method the caller names
 			return p(...params);
 		}
 
@@ -75,12 +75,12 @@ class BotHelpers {
 		const foundRoom = await Rooms.findOneByIdOrName(room);
 
 		if (!foundRoom) {
-			throw new Meteor.Error('invalid-channel');
+			throw new ClientSafeError('invalid-channel');
 		}
 
 		const userId = Meteor.userId();
 		if (!userId) {
-			throw new Meteor.Error('error-invalid-user', 'Invalid user', { method: 'addUserToRoom' });
+			throw new ClientSafeError('error-unauthenticated', 'Unauthenticated', { method: 'addUserToRoom' });
 		}
 		await addUsersToRoomMethod(userId, {
 			rid: foundRoom._id,
@@ -92,18 +92,18 @@ class BotHelpers {
 		const foundRoom = await Rooms.findOneByIdOrName(room);
 
 		if (!foundRoom) {
-			throw new Meteor.Error('invalid-channel');
+			throw new ClientSafeError('invalid-channel');
 		}
 		const userId = Meteor.userId();
 		if (!userId) {
-			throw new Meteor.Error('error-invalid-user', 'Invalid user');
+			throw new ClientSafeError('error-unauthenticated', 'Unauthenticated');
 		}
 		await removeUserFromRoomMethod(userId, { rid: foundRoom._id, username: userName });
 	}
 
 	// generic error whenever property access insufficient to fill request
 	requestError() {
-		throw new Meteor.Error('error-not-allowed', 'Bot request not allowed', {
+		throw new ClientSafeError('error-not-allowed', 'Bot request not allowed', {
 			method: 'botRequest',
 			action: 'bot_request',
 		});
@@ -129,7 +129,7 @@ class BotHelpers {
 
 	get allUsernames() {
 		return (async () => {
-			if (!this.userFields.hasOwnProperty('username')) {
+			if (!Object.hasOwn(this.userFields, 'username')) {
 				this.requestError();
 				return false;
 			}
@@ -139,7 +139,7 @@ class BotHelpers {
 
 	get onlineUsernames() {
 		return (async () => {
-			if (!this.userFields.hasOwnProperty('username')) {
+			if (!Object.hasOwn(this.userFields, 'username')) {
 				this.requestError();
 				return false;
 			}
@@ -149,7 +149,7 @@ class BotHelpers {
 
 	get allNames() {
 		return (async () => {
-			if (!this.userFields.hasOwnProperty('name')) {
+			if (!Object.hasOwn(this.userFields, 'name')) {
 				this.requestError();
 				return false;
 			}
@@ -159,7 +159,7 @@ class BotHelpers {
 
 	get onlineNames() {
 		return (async () => {
-			if (!this.userFields.hasOwnProperty('name')) {
+			if (!Object.hasOwn(this.userFields, 'name')) {
 				this.requestError();
 				return false;
 			}
@@ -169,7 +169,7 @@ class BotHelpers {
 
 	get allIDs() {
 		return (async () => {
-			if (!this.userFields.hasOwnProperty('_id') || !this.userFields.hasOwnProperty('username')) {
+			if (!Object.hasOwn(this.userFields, '_id') || !Object.hasOwn(this.userFields, 'username')) {
 				this.requestError();
 				return false;
 			}
@@ -179,7 +179,7 @@ class BotHelpers {
 
 	get onlineIDs() {
 		return (async () => {
-			if (!this.userFields.hasOwnProperty('_id') || !this.userFields.hasOwnProperty('username')) {
+			if (!Object.hasOwn(this.userFields, '_id') || !Object.hasOwn(this.userFields, 'username')) {
 				this.requestError();
 				return false;
 			}
@@ -194,21 +194,4 @@ const botHelpers = new BotHelpers();
 // init cursors with fields setting and update on setting change
 settings.watch<string>('BotHelpers_userFields', (value) => {
 	botHelpers.setupCursors(value);
-});
-
-declare module '@rocket.chat/ddp-client' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention
-	interface ServerMethods {
-		botRequest: (prop: keyof BotHelpers, ...params: unknown[]) => Promise<unknown>;
-	}
-}
-
-Meteor.methods<ServerMethods>({
-	async botRequest(...args) {
-		const userID = Meteor.userId();
-		if (userID && (await hasRoleAsync(userID, 'bot'))) {
-			return botHelpers.request(...args, userID);
-		}
-		throw new Meteor.Error('error-invalid-user', 'Invalid user', { method: 'botRequest' });
-	},
 });

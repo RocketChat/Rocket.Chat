@@ -1,17 +1,16 @@
-import { t } from '../../../app/utils/lib/i18n';
+import { t } from '../../../lib/i18n';
 import { PublicSettingsCachedStore, SubscriptionsCachedStore } from '../../cachedStores';
 import { sdk } from '../../lib/SDKClient';
 import { getDdpSdk } from '../../lib/sdk/ddpSdk';
 import { FORGET_SESSION_SETTING_ID } from '../../lib/sdk/meteorBackedSdk';
 import { settings } from '../../lib/settings';
 import { dispatchToastMessage } from '../../lib/toast';
-import { userIdStore } from '../../lib/user';
+import { useUserIdStore } from '../../lib/user';
 import { useUserDataSyncReady } from '../../lib/userData';
 
 // Meteor's accounts-password package registers `verifyEmail` server-side; declare
 // it here so the typed `sdk.call` accepts it from client code.
 declare module '@rocket.chat/ddp-client' {
-	// eslint-disable-next-line @typescript-eslint/naming-convention
 	interface ServerMethods {
 		verifyEmail(token: string): void;
 	}
@@ -19,7 +18,7 @@ declare module '@rocket.chat/ddp-client' {
 
 const whenMainReady = (): Promise<void> => {
 	const isMainReady = (): boolean => {
-		const uid = userIdStore.getState();
+		const uid = useUserIdStore.getState();
 		if (!uid) return true;
 
 		const subscriptionsReady = SubscriptionsCachedStore.useReady.getState();
@@ -41,7 +40,7 @@ const whenMainReady = (): Promise<void> => {
 			resolve();
 		};
 
-		const unsubscribeUserId = userIdStore.subscribe(checkAndResolve);
+		const unsubscribeUserId = useUserIdStore.subscribe(checkAndResolve);
 		const unsubscribeSubscriptions = SubscriptionsCachedStore.useReady.subscribe(checkAndResolve);
 		const unsubscribeSettings = PublicSettingsCachedStore.useReady.subscribe(checkAndResolve);
 		const unsubscribeUserData = useUserDataSyncReady.subscribe(checkAndResolve);

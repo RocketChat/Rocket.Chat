@@ -11,7 +11,7 @@ import { i18n } from '../i18n';
 
 const hideUserName = (username: string, userData: Pick<IUser, 'username'> | undefined, usersMap: Record<string, string>) => {
 	if (!usersMap[username]) {
-		if (userData && username === userData.username) {
+		if (username === userData?.username) {
 			usersMap[username] = username;
 		} else {
 			usersMap[username] = `User_${Object.keys(usersMap).length + 1}`;
@@ -159,6 +159,9 @@ export const getMessageData = (
 		case 'abac-removed-user-from-room':
 			messageObject.msg = i18n.t('abac_removed_user_from_the_room');
 			break;
+		case 'abac-removed-users-from-room':
+			messageObject.msg = i18n.t('abac_removed_users_from_the_room', { count: Number(msg.msg) });
+			break;
 	}
 
 	return messageObject;
@@ -274,7 +277,7 @@ export const exportRoomMessagesToFile = async function (
 
 	const limit =
 		settings.get<number>('UserData_MessageLimitPerRequest') > 0 ? settings.get<number>('UserData_MessageLimitPerRequest') : 1000;
-	for await (const exportOpRoomData of roomList) {
+	for (const exportOpRoomData of roomList) {
 		if (!('targetFile' in exportOpRoomData)) {
 			continue;
 		}

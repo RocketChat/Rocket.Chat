@@ -1,4 +1,4 @@
-import { Box, InputBox, Margins } from '@rocket.chat/fuselage';
+import { Box, InputBox } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { GenericMenu } from '@rocket.chat/ui-client';
 import { endOfDay } from 'date-fns/endOfDay';
@@ -104,7 +104,7 @@ const dateRangeReducer = (state: DateRange, action: DateRangeAction): DateRange 
 			};
 		}
 
-		default:
+		default: {
 			if (typeof action === 'object' && 'newStart' in action) {
 				if (action.newStart === formatToDateInput(state.start)) {
 					return state;
@@ -123,6 +123,7 @@ const dateRangeReducer = (state: DateRange, action: DateRangeAction): DateRange 
 
 			const newState = typeof action === 'function' ? action(state) : action;
 			return newState;
+		}
 	}
 };
 
@@ -200,12 +201,10 @@ const DateRangePicker = ({ value, onChange, ...props }: DateRangePickerProps) =>
 	);
 
 	return (
-		<Box marginInline={-4} alignItems='center' {...props}>
-			<Margins inline={4}>
-				<InputBox type='date' value={startDate} max={maxStartDate} flexGrow={1} height={20} onChange={handleChangeStart} />
-				<InputBox type='date' min={minEndDate} value={endDate} max={maxEndDate} flexGrow={1} height={20} onChange={handleChangeEnd} />
-				<GenericMenu title={t('Date_range_presets')} items={presets} small />
-			</Margins>
+		<Box display='flex' gap={8} alignItems='center' {...props}>
+			<InputBox type='date' value={startDate} max={maxStartDate} onChange={handleChangeStart} />
+			<InputBox type='date' min={minEndDate} value={endDate} max={maxEndDate} onChange={handleChangeEnd} />
+			<GenericMenu title={t('Date_range_presets')} items={presets} size='small' />
 		</Box>
 	);
 };

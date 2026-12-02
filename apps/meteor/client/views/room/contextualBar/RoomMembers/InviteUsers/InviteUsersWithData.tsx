@@ -1,14 +1,15 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
-import { useEndpoint, useTranslation, useToastMessageDispatch, useRoomToolbox } from '@rocket.chat/ui-contexts';
+import { useFormatDateAndTime } from '@rocket.chat/ui-client';
+import { useEndpoint, useToastMessageDispatch, useRoomToolbox } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import InviteUsers from './InviteUsers';
 import InviteUsersEdit from './InviteUsersEdit';
 import InviteUsersError from './InviteUsersError';
 import InviteUsersLoading from './InviteUsersLoading';
-import { useFormatDateAndTime } from '../../../../../hooks/useFormatDateAndTime';
 
 export type InviteUsersWithDataProps = {
 	rid: IRoom['_id'];
@@ -16,7 +17,7 @@ export type InviteUsersWithDataProps = {
 };
 
 const InviteUsersWithData = ({ rid, onClickBack }: InviteUsersWithDataProps) => {
-	const t = useTranslation();
+	const { t } = useTranslation();
 	const dispatchToastMessage = useToastMessageDispatch();
 	const [
 		{

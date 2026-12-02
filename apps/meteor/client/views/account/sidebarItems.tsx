@@ -31,12 +31,6 @@ export const {
 			(settings.peek('Accounts_AllowPasswordChange') ?? true),
 	},
 	{
-		href: '/account/integrations',
-		i18nLabel: 'Integrations',
-		icon: 'code',
-		permissionGranted: (): boolean => settings.peek('Webdav_Integration_Enabled') ?? false,
-	},
-	{
 		href: '/account/tokens',
 		i18nLabel: 'Personal_Access_Tokens',
 		icon: 'key',
@@ -53,7 +47,7 @@ export const {
 		i18nLabel: 'Feature_preview',
 		icon: 'flask',
 		badge: () => <FeaturePreviewBadge />,
-		permissionGranted: () => settings.peek('Accounts_AllowFeaturePreview') && defaultFeaturesPreview?.length > 0,
+		permissionGranted: () => Boolean(settings.peek<boolean>('Accounts_AllowFeaturePreview')) && defaultFeaturesPreview?.length > 0,
 	},
 	{
 		href: '/account/accessibility-and-appearance',

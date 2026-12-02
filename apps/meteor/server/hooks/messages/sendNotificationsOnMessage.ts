@@ -12,7 +12,7 @@ import moment from 'moment';
 import type { RootFilterOperators } from 'mongodb';
 
 import { getMentions } from './notifyUsersOnMessage';
-import { shortnameToUnicode } from '../../../app/emoji-native/lib/shortnameToUnicode';
+import { shortnameToUnicode } from '../../../lib/emoji-native/shortnameToUnicode';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { callbacks } from '../../lib/callbacks';
 import { parseMessageTextPerUser, replaceMentionedUsernamesWithFullNames } from '../../lib/notifications/message';
@@ -41,6 +41,59 @@ type SubscriptionAggregation = {
 
 type WithRequiredProperty<Type, Key extends keyof Type> = Type & {
 	[Property in Key]-?: Type[Property];
+};
+
+const getEmailNotificationItem = async ({
+	emails,
+	message,
+	receiver,
+	sender,
+	subscription,
+	room,
+	hasMentionToUser,
+}: {
+	emails: NonNullable<NonNullable<SubscriptionAggregation['receiver'][0]>['emails']>;
+	message: AtLeast<IMessage, '_id' | 'u' | 'msg' | 't' | 'attachments'>;
+	receiver: NonNullable<SubscriptionAggregation['receiver'][0]>;
+	sender: Pick<IUser, '_id' | 'name' | 'username'>;
+	subscription: SubscriptionAggregation;
+	room: IRoom;
+	hasMentionToUser: boolean;
+}): Promise<NotificationItem | undefined> => {
+	const email = emails.find(({ verified }) => verified);
+	if (!email) {
+		return;
+	}
+
+	const messageWithUnicode = message.msg ? shortnameToUnicode(message.msg) : message.msg;
+	const firstAttachment = message.attachments?.[0];
+
+	const convertedFirstAttachment = firstAttachment
+		? {
+				...firstAttachment,
+				description: typeof firstAttachment.description === 'string' ? shortnameToUnicode(firstAttachment.description) : undefined,
+				text: typeof firstAttachment.text === 'string' ? shortnameToUnicode(firstAttachment.text) : undefined,
+			}
+		: undefined;
+
+	const attachments = convertedFirstAttachment ? [convertedFirstAttachment, ...(message.attachments?.slice(1) ?? [])] : [];
+
+	return {
+		type: 'email',
+		data: await getEmailData({
+			message: {
+				...message,
+				msg: messageWithUnicode,
+				...(attachments.length > 0 ? { attachments } : {}),
+			},
+			receiver,
+			sender,
+			subscription,
+			room,
+			emailAddress: email.address,
+			hasMentionToUser,
+		}),
+	};
 };
 
 export const sendNotification = async ({
@@ -191,39 +244,18 @@ export const sendNotification = async ({
 			isThread,
 		})
 	) {
-		const messageWithUnicode = message.msg ? shortnameToUnicode(message.msg) : message.msg;
-		const firstAttachment = message.attachments?.[0];
+		const emailItem = await getEmailNotificationItem({
+			emails: receiver.emails,
+			message,
+			receiver,
+			sender,
+			subscription,
+			room,
+			hasMentionToUser,
+		});
 
-		const convertedFirstAttachment = firstAttachment
-			? {
-					...firstAttachment,
-					description: typeof firstAttachment.description === 'string' ? shortnameToUnicode(firstAttachment.description) : undefined,
-					text: typeof firstAttachment.text === 'string' ? shortnameToUnicode(firstAttachment.text) : undefined,
-				}
-			: undefined;
-
-		const attachments = convertedFirstAttachment ? [convertedFirstAttachment, ...(message.attachments?.slice(1) ?? [])] : [];
-		for (const email of receiver.emails) {
-			if (email.verified) {
-				queueItems.push({
-					type: 'email',
-					data: await getEmailData({
-						message: {
-							...message,
-							msg: messageWithUnicode,
-							...(attachments.length > 0 ? { attachments } : {}),
-						},
-						receiver,
-						sender,
-						subscription,
-						room,
-						emailAddress: email.address,
-						hasMentionToUser,
-					}),
-				});
-
-				break;
-			}
+		if (emailItem) {
+			queueItems.push(emailItem);
 		}
 	}
 

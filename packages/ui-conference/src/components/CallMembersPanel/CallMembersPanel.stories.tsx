@@ -2,8 +2,8 @@ import { Box } from '@rocket.chat/fuselage';
 import type { Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 
-import CallMembersPanel from './CallMembersPanel';
-import type { ConferenceChatAccess, ConferenceMember } from '../../context/definitions';
+import CallMembersPanel from './CallMembersPanel.js';
+import type { ConferenceChatAccess, ConferenceMember } from '../../context/definitions.js';
 import {
 	buildCallParticipant,
 	conferenceAppRoot,
@@ -11,9 +11,9 @@ import {
 	speakingProvider,
 	withCallProviders,
 	withLiveConference,
-} from '../../fixtures/storyFixtures';
-import { buildChatAccess } from '../../fixtures/testFixtures';
-import type { ProviderPluginControls } from '../../lib/providerPlugin';
+} from '../../fixtures/storyFixtures.js';
+import { buildChatAccess } from '../../fixtures/testFixtures.js';
+import type { ProviderPluginControls } from '../../lib/providerPlugin.js';
 
 /**
  * The people panel: who is in the call, and who isn't, under headings that count them.
@@ -73,6 +73,24 @@ export const MixedStates: Story = {
  */
 export const WithoutChatAccess: Story = {
 	decorators: [withMembers([members.joined, members.left], { chatAccess: buildChatAccess({ membersWithoutAccess: ['joined'] }) })],
+};
+
+/**
+ * Members who aren't in the call and can't read its chat either: the row says both, and still offers the ring —
+ * not reading the chat is no reason not to call them back.
+ */
+export const NotInCallWithoutChatAccess: Story = {
+	decorators: [
+		withMembers(
+			[
+				members.joined,
+				members.declined,
+				{ _id: 'invited', username: 'linus', name: 'Linus Torvalds', joined: false },
+				{ ...members.left, _id: 'left-with-access' },
+			],
+			{ chatAccess: buildChatAccess({ membersWithoutAccess: ['declined', 'invited'] }) },
+		),
+	],
 };
 
 /**

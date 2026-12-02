@@ -1,8 +1,8 @@
-import { Box, Icon } from '@rocket.chat/fuselage';
+import { Icon, Stack, Text } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
+import FeatureUsageCardBody from '../../layout/FeatureUsageCardBody';
 import FeatureUsageCard from '../FeatureUsageCard';
-import FeatureUsageCardBody from '../FeatureUsageCardBody';
 
 export type CountSeatsCardProps = { activeUsers: number };
 
@@ -17,10 +17,10 @@ const CountSeatsCard = ({ activeUsers }: CountSeatsCardProps) => {
 			}}
 		>
 			<FeatureUsageCardBody>
-				<Box fontScale='h1' display='flex' alignItems='center' justifyContent='center'>
-					<Icon color='font-annotation' name='user' size={40} marginInlineEnd={4} />
-					{activeUsers}
-				</Box>
+				<Stack direction='row' align='center' justify='center' gap='x4'>
+					<Icon color='hint' name='user' size={40} />
+					<Text fontScale='h1'>{activeUsers}</Text>
+				</Stack>
 			</FeatureUsageCardBody>
 		</FeatureUsageCard>
 	);
