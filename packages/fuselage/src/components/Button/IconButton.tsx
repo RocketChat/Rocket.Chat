@@ -422,19 +422,9 @@ const iconButtonPaints = {
 	},
 	'ghost-default-disabled': {
 		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-secondary',
-		borderColor: 'transparent',
-		backgroundColor: {
-			'default': 'transparent',
-			'focus-visible': 'color-mix(in srgb, $rcx-button-background-secondary-focus 70%, transparent)',
-			'hover': 'color-mix(in srgb, $rcx-button-background-secondary-hover 70%, transparent)',
-			'press': 'color-mix(in srgb, $rcx-button-background-secondary-press 70%, transparent)',
-		},
-		boxShadow: {
-			'focus-visible': '0 0 0 2px $rcx-shadow-highlight',
-			'hover': 'none',
-			'press': 'none',
-		},
+		color: '$rcx-button-font-on-secondary-disabled',
+		borderColor: '$rcx-button-background-secondary-disabled',
+		backgroundColor: '$rcx-button-background-secondary-disabled',
 	},
 	'ghost-danger': {
 		color: '$rcx-button-font-on-danger',
@@ -453,19 +443,9 @@ const iconButtonPaints = {
 	},
 	'ghost-danger-disabled': {
 		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-danger',
-		borderColor: 'transparent',
-		backgroundColor: {
-			'default': 'transparent',
-			'focus-visible': 'color-mix(in srgb, $rcx-button-background-danger-focus 70%, transparent)',
-			'hover': 'color-mix(in srgb, $rcx-button-background-danger-hover 70%, transparent)',
-			'press': 'color-mix(in srgb, $rcx-button-background-danger-press 70%, transparent)',
-		},
-		boxShadow: {
-			'focus-visible': '0 0 0 2px $rcx-shadow-highlight',
-			'hover': 'none',
-			'press': 'none',
-		},
+		color: '$rcx-button-font-on-danger-disabled',
+		borderColor: '$rcx-button-background-danger-disabled',
+		backgroundColor: '$rcx-button-background-danger-disabled',
 	},
 	'ghost-warning': {
 		color: '$rcx-button-font-on-warning',
@@ -484,19 +464,9 @@ const iconButtonPaints = {
 	},
 	'ghost-warning-disabled': {
 		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-warning',
-		borderColor: 'transparent',
-		backgroundColor: {
-			'default': 'transparent',
-			'focus-visible': 'color-mix(in srgb, $rcx-button-background-warning-focus 70%, transparent)',
-			'hover': 'color-mix(in srgb, $rcx-button-background-warning-hover 70%, transparent)',
-			'press': 'color-mix(in srgb, $rcx-button-background-warning-press 70%, transparent)',
-		},
-		boxShadow: {
-			'focus-visible': '0 0 0 2px $rcx-shadow-highlight',
-			'hover': 'none',
-			'press': 'none',
-		},
+		color: '$rcx-button-font-on-warning-disabled',
+		borderColor: '$rcx-button-background-warning-disabled',
+		backgroundColor: '$rcx-button-background-warning-disabled',
 	},
 	'ghost-success': {
 		color: '$rcx-button-font-on-success',
@@ -515,19 +485,9 @@ const iconButtonPaints = {
 	},
 	'ghost-success-disabled': {
 		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-success',
-		borderColor: 'transparent',
-		backgroundColor: {
-			'default': 'transparent',
-			'focus-visible': 'color-mix(in srgb, $rcx-button-background-success-focus 70%, transparent)',
-			'hover': 'color-mix(in srgb, $rcx-button-background-success-hover 70%, transparent)',
-			'press': 'color-mix(in srgb, $rcx-button-background-success-press 70%, transparent)',
-		},
-		boxShadow: {
-			'focus-visible': '0 0 0 2px $rcx-shadow-highlight',
-			'hover': 'none',
-			'press': 'none',
-		},
+		color: '$rcx-button-font-on-success-disabled',
+		borderColor: '$rcx-button-background-success-disabled',
+		backgroundColor: '$rcx-button-background-success-disabled',
 	},
 	'ghost-primary': {
 		color: '$rcx-button-font-on-primary',
@@ -546,19 +506,9 @@ const iconButtonPaints = {
 	},
 	'ghost-primary-disabled': {
 		cursor: 'not-allowed',
-		color: '$rcx-button-font-on-primary',
-		borderColor: 'transparent',
-		backgroundColor: {
-			'default': 'transparent',
-			'focus-visible': 'color-mix(in srgb, $rcx-button-background-primary-focus 70%, transparent)',
-			'hover': 'color-mix(in srgb, $rcx-button-background-primary-hover 70%, transparent)',
-			'press': 'color-mix(in srgb, $rcx-button-background-primary-press 70%, transparent)',
-		},
-		boxShadow: {
-			'focus-visible': '0 0 0 2px $rcx-shadow-highlight',
-			'hover': 'none',
-			'press': 'none',
-		},
+		color: '$rcx-button-font-on-primary-disabled',
+		borderColor: '$rcx-button-background-primary-disabled',
+		backgroundColor: '$rcx-button-background-primary-disabled',
 	},
 } as const;
 
@@ -745,7 +695,7 @@ function IconButton(props: IconButtonProps) {
 	const kind = name ?? 'icon';
 
 	const paintOf = () => {
-		// The trigger of a split button is a ghost over the group's background, whichever variant and state it has
+		// The trigger of a split button is a ghost over the group's background, whichever variant it has, and looks like the disabled action when disabled
 		if (segment?.ghost) return disabled ? (`ghost-${segment.tone}-disabled` as const) : (`ghost-${segment.tone}` as const);
 		if (disabled) return `${kind}-disabled` as const;
 		return pressed && hasPressedPaint(kind) ? (`${kind}-pressed` as const) : kind;
