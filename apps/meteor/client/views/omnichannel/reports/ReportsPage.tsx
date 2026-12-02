@@ -1,9 +1,10 @@
-import { CardGrid, CardGridItem } from '@rocket.chat/fuselage';
+import { CardGridItem } from '@rocket.chat/fuselage';
 import { Page, PageHeader, PageScrollableContentWithShadow, useHasLicenseModule } from '@rocket.chat/ui-client';
 import { usePermission } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
 import PageDescription from './layout/PageDescription';
+import ReportsGrid from './layout/ReportsGrid';
 import { AgentsSection, ChannelsSection, DepartmentsSection, StatusSection, TagsSection } from './sections';
 import NotAuthorizedPage from '../../notAuthorized/NotAuthorizedPage';
 
@@ -24,7 +25,7 @@ const ReportsPage = () => {
 			<PageHeader title={t('Reports')} />
 			<PageDescription>{t('Omnichannel_Reports_Summary')}</PageDescription>
 			<PageScrollableContentWithShadow>
-				<CardGrid breakpoints={BREAKPOINTS}>
+				<ReportsGrid breakpoints={BREAKPOINTS}>
 					<StatusSection />
 					<ChannelsSection />
 					<DepartmentsSection />
@@ -32,7 +33,7 @@ const ReportsPage = () => {
 					<CardGridItem {...BREAKPOINTS} xl={12}>
 						<AgentsSection />
 					</CardGridItem>
-				</CardGrid>
+				</ReportsGrid>
 			</PageScrollableContentWithShadow>
 		</Page>
 	);
