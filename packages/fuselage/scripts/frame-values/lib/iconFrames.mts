@@ -44,7 +44,7 @@ const parts = { Glyph: () => glyph, Sizes: sizes, Colors: colors };
 
 /**
  * The glyph, its size scale and its colors, as constants named after `prefix` (`iconGlyph`, `iconSizes`, `iconColors`), so
- * every frame that draws an icon states the same values as Icon. A frame with a look of its own leaves out the colors.
+ * every frame that draws an icon states the same values as Icon. A frame whose tones are not Icon's leaves out the colors.
  */
 export const iconFrames = (prefix: string, include: (keyof typeof parts)[] = ['Glyph', 'Sizes', 'Colors']) =>
 	include.map((part) => `const ${prefix}${part} = ${literal(parts[part]())} as const;`).join('\n\n');
