@@ -52,7 +52,7 @@ const MessageBody = (props: MessageBodyProps) => {
 	// One branch per line count: the zero-runtime compiler takes `numberOfLines` only as a literal
 	if (props.clamp) {
 		return (
-			<PressTarget press={props}>
+			<PressTarget press={props} text>
 				<BodyFrame
 					pending={pending}
 					numberOfLines={2}
@@ -78,7 +78,7 @@ const MessageBody = (props: MessageBodyProps) => {
 	}
 
 	return (
-		<PressTarget press={props}>
+		<PressTarget press={props} text>
 			<BodyFrame
 				pending={pending}
 				className={cx('rcx-message-body', props.className)}

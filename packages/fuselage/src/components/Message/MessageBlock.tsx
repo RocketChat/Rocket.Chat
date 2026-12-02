@@ -37,7 +37,7 @@ const BlockFrame = styled(Text, {
 
 function MessageBlock(props: MessageBlockProps) {
 	return (
-		<PressTarget press={props}>
+		<PressTarget press={props} text>
 			<BlockFrame
 				fixedWidth={!!props.fixedWidth}
 				className={cx('rcx-box rcx-box--full', cxx('rcx-message-block')({ 'width-fixed': !!props.fixedWidth }), props.className)}

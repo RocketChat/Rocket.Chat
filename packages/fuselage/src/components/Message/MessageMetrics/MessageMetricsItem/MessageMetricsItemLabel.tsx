@@ -23,7 +23,7 @@ const messageMetricsItemLabelFrame = {
 const LabelFrame = styled(Text, { render: 'div', ...messageMetricsItemLabelFrame });
 
 const MessageMetricsItemLabel = (props: MessageMetricsItemLabelProps) => (
-	<PressTarget press={props}>
+	<PressTarget press={props} text>
 		<LabelFrame
 			className={cx('rcx-message-metrics__item-label', props.className)}
 			render={

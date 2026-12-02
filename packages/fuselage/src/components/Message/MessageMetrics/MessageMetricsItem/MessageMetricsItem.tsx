@@ -32,7 +32,7 @@ const messageMetricsItemFrame = {
 const ItemFrame = styled(Text, { render: 'div', ...messageMetricsItemFrame });
 
 const MessageMetricsItem = (props: MessageMetricsItemProps) => (
-	<PressTarget press={props}>
+	<PressTarget press={props} text>
 		<ItemFrame
 			className={cx('rcx-message-metrics__item', props.className)}
 			render={

@@ -71,7 +71,7 @@ function MessageHighlight(props: MessageHighlightProps) {
 	const { variant = 'other', clickable } = props;
 
 	return (
-		<PressTarget press={props}>
+		<PressTarget press={props} text>
 			<HighlightFrame
 				tone={variant}
 				pressable={!!clickable}

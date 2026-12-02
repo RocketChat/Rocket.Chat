@@ -23,7 +23,7 @@ const messageStatusPrivateIndicatorFrame = {
 const PrivateIndicatorFrame = styled(Text, { render: 'span', ...messageStatusPrivateIndicatorFrame });
 
 const MessageStatusPrivateIndicator = (props: MessageStatusPrivateIndicatorProps) => (
-	<PressTarget press={props}>
+	<PressTarget press={props} text>
 		<PrivateIndicatorFrame
 			className={cx('rcx-message-status-indicator__item', props.className)}
 			render={

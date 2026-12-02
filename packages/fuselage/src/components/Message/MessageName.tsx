@@ -30,7 +30,7 @@ const messageNameFrame = {
 const NameFrame = styled(Text, { render: 'span', ...messageNameFrame });
 
 const MessageName = (props: MessageNameProps) => (
-	<PressTarget press={props}>
+	<PressTarget press={props} text>
 		<NameFrame
 			className={cx('rcx-message-header__name', props.className)}
 			render={

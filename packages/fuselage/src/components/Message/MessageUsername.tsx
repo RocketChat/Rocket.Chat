@@ -26,7 +26,7 @@ const messageUsernameFrame = {
 const UsernameFrame = styled(Text, { render: 'span', ...messageUsernameFrame });
 
 const MessageUsername = (props: MessageUsernameProps) => (
-	<PressTarget press={props}>
+	<PressTarget press={props} text>
 		<UsernameFrame
 			className={cx('rcx-message-header__username', props.className)}
 			render={

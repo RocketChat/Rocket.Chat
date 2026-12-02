@@ -68,7 +68,7 @@ function MessageNameContainer(props: MessageNameContainerProps) {
 	const inHeader = useContext(MessageHeaderContext);
 
 	return (
-		<PressTarget press={props}>
+		<PressTarget press={props} text>
 			<NameContainerFrame
 				inHeader={inHeader}
 				pressable={props.role === 'button'}
