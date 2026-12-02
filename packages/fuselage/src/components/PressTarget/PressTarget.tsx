@@ -12,6 +12,8 @@ export type PressTargetProps<TElement extends Element> = {
 		ActionAccessibilityAttributes &
 		Pick<AriaAttributes, 'aria-checked'> & { disabled?: boolean; testID?: string };
 	children: ReactNode;
+	/** The frame is a text frame, which takes the press itself on React Native: a `Pressable` cannot sit inside text. */
+	text?: boolean;
 };
 
 /** Makes the frame it wraps pressable on React Native. On the web the render element already carries the press, so it renders nothing of its own. */
