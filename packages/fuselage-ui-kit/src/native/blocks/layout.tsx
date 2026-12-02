@@ -1,6 +1,9 @@
 import type { ReactElement } from 'react';
 import { Text, View } from 'react-native';
+import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import * as UiKit from '@rocket.chat/ui-kit';
+
+const font = fontTokens.light;
 
 export type BlockProps<T> = { block: T; renderer: UiKit.SurfaceRenderer<ReactElement> };
 
@@ -44,7 +47,7 @@ export function SectionBlock({ block, renderer }: BlockProps<UiKit.SectionBlock>
 export function HeaderBlock({ block }: BlockProps<UiKit.HeaderBlock>) {
 	const text = block.text?.text;
 	return typeof text === 'string' ? (
-		<Text accessibilityRole='header' style={{ fontSize: 16, lineHeight: 24, fontWeight: '700', color: '#1f2329' }}>
+		<Text accessibilityRole='header' style={{ fontSize: 16, lineHeight: 24, fontWeight: '700', color: font.titlesLabels }}>
 			{text}
 		</Text>
 	) : null;

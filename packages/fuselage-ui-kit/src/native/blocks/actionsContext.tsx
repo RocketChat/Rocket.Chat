@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
 import * as UiKit from '@rocket.chat/ui-kit';
 
 import type { BlockProps } from './layout';
+
+const btn = buttonTokens.light;
 
 const collapsedCount = 5;
 
@@ -20,8 +23,8 @@ export function ActionsBlock({ block, renderer }: BlockProps<UiKit.ActionsBlock>
 				<View key={i}>{renderer.renderActionsBlockElement(element, i)}</View>
 			))}
 			{collapsed && (
-				<Pressable accessibilityRole='button' onPress={() => setCollapsed(false)} style={{ borderRadius: 4, backgroundColor: '#e4e7ea', paddingHorizontal: 12, paddingVertical: 6 }}>
-					<Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: '#2f343d' }}>Show more...</Text>
+				<Pressable accessibilityRole='button' onPress={() => setCollapsed(false)} style={{ borderRadius: 4, backgroundColor: btn.backgroundSecondaryDefault, paddingHorizontal: 12, paddingVertical: 6 }}>
+					<Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: btn.fontOnSecondary }}>Show more...</Text>
 				</Pressable>
 			)}
 		</View>

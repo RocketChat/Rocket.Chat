@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Image, Text, View } from 'react-native';
+import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import * as UiKit from '@rocket.chat/ui-kit';
 
 import { isRemoteImage } from './elements';
@@ -16,7 +17,7 @@ export function ImageBlock({ block, renderer }: BlockProps<UiKit.ImageBlock>) {
 		<View style={{ alignItems: 'flex-start', width: '100%' }}>
 			{block.title ? <View style={{ marginBottom: 4 }}>{renderer.renderTextObject(block.title, 0, UiKit.BlockContext.CONTEXT)}</View> : null}
 			{failed ? (
-				<Text style={{ fontSize: 12, color: '#6c727a' }}>{block.altText}</Text>
+				<Text style={{ fontSize: 12, color: fontTokens.light.hint }}>{block.altText}</Text>
 			) : (
 				<Image
 					source={{ uri: block.imageUrl }}

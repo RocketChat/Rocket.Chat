@@ -1,14 +1,23 @@
 import { Platform, type TextStyle } from 'react-native';
+import palette from '@rocket.chat/fuselage-tokens/dist/colors.json';
+import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
+import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
+import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 
-export const body: TextStyle = { fontSize: 14, lineHeight: 20, color: '#2f343d' };
+// ponytail: light theme only; swap to a theme-aware lookup when dark mode lands
+const font = fontTokens.light;
+const stroke = strokeTokens.light;
+const surface = surfaceTokens.light;
+
+export const body: TextStyle = { fontSize: 14, lineHeight: 20, color: font.default };
 export const mono = Platform.OS === 'ios' ? 'Menlo' : 'monospace';
 export const colors = {
-	link: '#095ad2',
-	codeBg: '#f2f3f5',
-	codeBorder: '#e4e7ea',
-	quoteBar: '#cbced1',
-	muted: '#6c727a',
-	mention: '#095ad2',
-	mentionBg: '#e8f2ff',
+	link: font.info,
+	codeBg: surface.hover,
+	codeBorder: stroke.extraLight,
+	quoteBar: stroke.light,
+	muted: font.hint,
+	mention: font.info,
+	mentionBg: palette.b100,
 };
 export const headingSize = { 1: 28, 2: 24, 3: 20, 4: 16 } as const;

@@ -189,6 +189,35 @@ const markupSamples = [
 ];
 
 
+// ponytail: sharing plan — what can share web code vs native-only, and what blocks each
+const sharingPlan: { status: string; label: string; detail: string }[] = [
+	{ status: '✅', label: 'Callout, Divider, AlertBlock, CalloutBlock, DividerBlock', detail: 'Tamagui styled(View) — shared with web' },
+	{ status: '✅', label: 'CheckBox, Tag, Badge, Chip, ToggleSwitch, Avatar, Icon', detail: 'Tamagui native — same code both platforms' },
+	{ status: '✅', label: 'Message, Item, SidebarItem, Banner, NavBar, Contextualbar, Field, Inputs', detail: 'Tamagui native — same code both platforms' },
+	{ status: '🔒', label: 'SectionBlock, ContextBlock, HeaderBlock, ActionsBlock, ImageBlock', detail: 'Web uses Box (createElement div) — native reimplements with View/Text' },
+	{ status: '🔒', label: 'Button (ActionsBlock.Action)', detail: 'Web render={<button>} — native uses Pressable' },
+	{ status: '⚡', label: 'Theme tokens (gazzodown, fuselage-ui-kit native)', detail: 'POC: fuselage-tokens JSON replaces hardcoded hex — light only, dark when theme lands' },
+];
+
+function SharingPlan() {
+	return (
+		<View style={{ gap: 4 }}>
+			<RNText style={{ fontSize: 13, fontWeight: '700', marginBottom: 2 }}>Web/Native sharing plan</RNText>
+			{sharingPlan.map(({ status, label, detail }) => (
+				<View key={label}>
+					<RNText style={{ fontSize: 12 }}>
+						{status} {label}
+					</RNText>
+					<RNText style={{ fontSize: 10, color: '#888', marginLeft: 20 }}>{detail}</RNText>
+				</View>
+			))}
+			<RNText style={{ fontSize: 10, color: '#888', marginTop: 4 }}>
+				Blocked components need Box/Button to become Tamagui upstream before sharing is possible.
+			</RNText>
+		</View>
+	);
+}
+
 export function Content() {
 	const [button, setButton] = useState(0);
 	const [chip, setChip] = useState(0);
@@ -199,6 +228,9 @@ export function Content() {
 
 	return (
 		<>
+			<Cell name='Sharing plan — web/native code reuse'>
+				<SharingPlan />
+			</Cell>
 			<Cell name='Button primary / secondary / danger' presses={button}>
 				<Button variant='primary' onPress={() => setButton((n) => n + 1)}>
 					Primary

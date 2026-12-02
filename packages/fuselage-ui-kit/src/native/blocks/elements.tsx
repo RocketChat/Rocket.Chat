@@ -1,18 +1,22 @@
 import { useContext, useState } from 'react';
 import { Image, Pressable, Text } from 'react-native';
+import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
+import colorTokens from '@rocket.chat/fuselage-tokens/dist/colors.json';
+import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import * as UiKit from '@rocket.chat/ui-kit';
 
 import { UiKitContext } from '../context';
 
+const btn = buttonTokens.light;
 const palette = {
-	primary: { bg: '#1d74f5', fg: '#ffffff', border: '#1d74f5' },
-	secondary: { bg: '#e4e7ea', fg: '#2f343d', border: '#e4e7ea' },
-	danger: { bg: '#f5455c', fg: '#ffffff', border: '#f5455c' },
-	warning: { bg: '#ffd031', fg: '#2f343d', border: '#ffd031' },
-	success: { bg: '#2de0a5', fg: '#2f343d', border: '#2de0a5' },
+	primary: { bg: btn.backgroundPrimaryDefault, fg: btn.fontOnPrimary, border: btn.backgroundPrimaryDefault },
+	secondary: { bg: btn.backgroundSecondaryDefault, fg: btn.fontOnSecondary, border: btn.backgroundSecondaryDefault },
+	danger: { bg: btn.backgroundDangerDefault, fg: btn.fontOnDanger, border: btn.backgroundDangerDefault },
+	warning: { bg: colorTokens.y500, fg: colorTokens.n800, border: colorTokens.y500 },
+	success: { bg: btn.backgroundSuccessDefault, fg: btn.fontOnSuccess, border: btn.backgroundSuccessDefault },
 } as const;
 
-const outlined = { secondary: '#2f343d', danger: '#d1253a', warning: '#a37900', success: '#0f7a58' } as const;
+const outlined = { secondary: colorTokens.n800, danger: colorTokens.r700, warning: colorTokens.y900, success: colorTokens.g900 } as const;
 
 const lookOf = (style: UiKit.ButtonElement['style'], secondary: boolean | undefined) => {
 	const kind = style && style in palette ? style : 'secondary';
@@ -45,5 +49,5 @@ export function ImageElement({ block, context }: { block: UiKit.ImageElement; co
 	const size = (context === UiKit.BlockContext.SECTION && 88) || (context === UiKit.BlockContext.CONTEXT && 20) || undefined;
 	if (!size || !isRemoteImage(block.imageUrl)) return null;
 
-	return <Image source={{ uri: block.imageUrl }} accessibilityLabel={block.altText} style={{ width: size, height: size, borderRadius: 4, backgroundColor: '#f2f3f5' }} />;
+	return <Image source={{ uri: block.imageUrl }} accessibilityLabel={block.altText} style={{ width: size, height: size, borderRadius: 4, backgroundColor: surfaceTokens.light.hover }} />;
 }
