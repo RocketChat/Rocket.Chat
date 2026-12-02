@@ -128,9 +128,3 @@ export const slashCommands = {
 		return cmd.previewCallback(command, params, message, preview, userId, triggerId);
 	},
 };
-
-declare module '@rocket.chat/ddp-client' {
-	interface ServerMethods {
-		slashCommand(params: { cmd: string; params: string; msg: IMessage; triggerId: string }): unknown;
-	}
-}
