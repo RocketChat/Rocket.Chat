@@ -179,6 +179,15 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
+	"Message/MessageFileGroup/MessageFileGroup.styles.scss": {
+		"rules": 11,
+		"nested": 10,
+		"combinators": 2,
+		"important": 0,
+		"specificityBumps": 0,
+		"negativeMargins": 0,
+		"displayContents": 0
+	},
 	"Message/MessageGenericPreview/MessageGenericPreview.styles.scss": {
 		"rules": 3,
 		"nested": 1,

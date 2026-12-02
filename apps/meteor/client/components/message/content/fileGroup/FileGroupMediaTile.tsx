@@ -1,20 +1,16 @@
 import { isFileImageAttachment, isFileVideoAttachment } from '@rocket.chat/core-typings';
-import { Box } from '@rocket.chat/fuselage';
-import { useAttachmentDimensions, useMediaUrl } from '@rocket.chat/ui-contexts';
+import { Box, Icon, MessageFileGroupTile, Tag } from '@rocket.chat/fuselage';
+import { useMediaUrl } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import FileGroupItemFrame from './FileGroupItemFrame';
 import FileGroupItemToolbarHolder from './FileGroupItemToolbarHolder';
-import FileGroupTileBadge from './FileGroupTileBadge';
-import FileGroupTileBadges from './FileGroupTileBadges';
-import FileGroupTileOverflow from './FileGroupTileOverflow';
+import { fileGroupItemScope } from './FileGroupItemToolbarReveal';
 import type { FileGroupItem } from './getFileGroupItems';
-import { getNaturalAspectRatio, getTileAspectRatio } from './getJustifiedRows';
+import { getNaturalAspectRatio, getTileAspectRatio } from './getTileAspectRatio';
 import { userAgentMIMETypeFallback } from '../../../../lib/utils/userAgentMIMETypeFallback';
 import { useIsMessageHighlight } from '../../../../views/room/MessageList/contexts/MessageHighlightContext';
 import { useIsSelecting } from '../../../../views/room/MessageList/contexts/SelectedMessagesContext';
-import { getDimensions } from '../attachments/structure/image/getDimensions';
 
 export type FileGroupMediaTileProps = {
 	item: FileGroupItem;
@@ -36,44 +32,52 @@ const FileGroupMediaTile = ({
 }: FileGroupMediaTileProps) => {
 	const { t } = useTranslation();
 	const getURL = useMediaUrl();
-	const limits = useAttachmentDimensions();
-	const naturalWidth =
-		natural && isFileImageAttachment(attachment) && attachment.image_dimensions
-			? getDimensions(attachment.image_dimensions.width, attachment.image_dimensions.height, limits).width
-			: undefined;
 	const highlighted = useIsMessageHighlight(message._id);
 	const selecting = useIsSelecting();
 	const reactionCount = showReactions ? getReactionCount(message.reactions) : 0;
+	const naturalWidth = natural && isFileImageAttachment(attachment) ? attachment.image_dimensions?.width : undefined;
+	const image = isFileImageAttachment(attachment) ? <img src={getURL(attachment.image_url)} alt='' loading='lazy' /> : null;
 
 	return (
-		<FileGroupItemFrame
-			variant='tile'
+		<MessageFileGroupTile
 			aspectRatio={natural ? getNaturalAspectRatio(attachment) : getTileAspectRatio(attachment)}
-			maxWidth={naturalWidth}
+			naturalWidth={naturalWidth}
 			highlighted={highlighted}
+			overflowCount={overflow}
+			badges={
+				(!!attachment.description || reactionCount > 0) && (
+					<>
+						{!!attachment.description && (
+							<Tag role='img' icon={<Icon name='info' size='x16' />} title={attachment.description} aria-label={attachment.description} />
+						)}
+						{reactionCount > 0 && (
+							<Tag role='img' icon={<Icon name='emoji' size='x16' />} aria-label={t('Reactions_count', { count: reactionCount })}>
+								{reactionCount}
+							</Tag>
+						)}
+					</>
+				)
+			}
+			className={fileGroupItemScope}
 			data-mid={message._id}
 		>
-			{isFileImageAttachment(attachment) && (
-				<button type='button' className='gallery-item' data-id={attachment.fileId} aria-label={attachment.image_alt || attachment.title}>
-					<img src={getURL(attachment.image_url)} alt='' loading='lazy' />
+			{overflow > 0 && (
+				<button type='button' aria-label={t('Show_more_files', { count: overflow })} onClick={onShowMore}>
+					{image}
 				</button>
 			)}
-			{isFileVideoAttachment(attachment) && (
+			{overflow === 0 && isFileImageAttachment(attachment) && (
+				<button type='button' className='gallery-item' data-id={attachment.fileId} aria-label={attachment.image_alt || attachment.title}>
+					{image}
+				</button>
+			)}
+			{overflow === 0 && isFileVideoAttachment(attachment) && (
 				<Box is='video' controls preload='metadata' aria-label={attachment.title}>
 					<source src={getURL(attachment.video_url)} type={userAgentMIMETypeFallback(attachment.video_type)} />
 				</Box>
 			)}
-			{overflow > 0 && <FileGroupTileOverflow count={overflow} onClick={onShowMore} />}
-			{overflow === 0 && (!!attachment.description || reactionCount > 0) && (
-				<FileGroupTileBadges>
-					{!!attachment.description && <FileGroupTileBadge icon='info' label={attachment.description} />}
-					{reactionCount > 0 && (
-						<FileGroupTileBadge icon='emoji' label={t('Reactions_count', { count: reactionCount })} count={reactionCount} />
-					)}
-				</FileGroupTileBadges>
-			)}
 			{overflow === 0 && !selecting && <FileGroupItemToolbarHolder message={message} attachment={attachment} />}
-		</FileGroupItemFrame>
+		</MessageFileGroupTile>
 	);
 };
 

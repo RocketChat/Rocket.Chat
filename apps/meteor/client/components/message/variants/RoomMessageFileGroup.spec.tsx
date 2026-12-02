@@ -84,7 +84,10 @@ it('should show the only image of a group at its own size', () => {
 		fileMessage('b', document('report.pdf')),
 	]);
 
-	expect(screen.getByRole('group', { name: 'Files_from_user' }).querySelector<HTMLElement>('[data-mid="a"]')?.style.maxWidth).toBe('200px');
+	const tile = screen.getByRole('group', { name: 'Files_from_user' }).querySelector<HTMLElement>('[data-mid="a"]');
+
+	expect(tile).toHaveClass('rcx-message-file-group__tile--natural');
+	expect(tile?.style.getPropertyValue('--rcx-message-file-group-tile-natural-width')).toBe('200');
 });
 
 it('should let images that share the group fill their row', () => {
@@ -93,16 +96,19 @@ it('should let images that share the group fill their row', () => {
 		fileMessage('b', { ...image('two.png'), image_dimensions: { width: 200, height: 100 } }),
 	]);
 
-	expect(screen.getByRole('group', { name: 'Files_from_user' }).querySelector<HTMLElement>('[data-mid="a"]')?.style.maxWidth).toBe('');
+	expect(screen.getByRole('group', { name: 'Files_from_user' }).querySelector<HTMLElement>('[data-mid="a"]')).not.toHaveClass(
+		'rcx-message-file-group__tile--natural',
+	);
 });
 
 it('should fold the tiles past four behind a count, and show them all on demand', async () => {
 	renderGroup(['1', '2', '3', '4', '5', '6'].map((n) => fileMessage(n, image(`${n}.png`))));
 
-	expect(screen.getAllByRole('button', { name: /\.png$/ })).toHaveLength(4);
-	expect(screen.getByText('+3')).toBeInTheDocument();
+	expect(screen.getAllByRole('button', { name: /\.png$/ })).toHaveLength(3);
+	expect(screen.getByText('+3')).toHaveAttribute('aria-hidden', 'true');
 
-	await userEvent.click(screen.getByText('+3'));
+	const [overflowTile] = screen.getAllByRole('button', { name: 'Show_more_files' });
+	await userEvent.click(overflowTile);
 
 	expect(screen.getAllByRole('button', { name: /\.png$/ })).toHaveLength(6);
 	expect(screen.queryByText('+3')).not.toBeInTheDocument();
