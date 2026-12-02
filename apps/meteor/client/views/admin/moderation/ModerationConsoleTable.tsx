@@ -11,6 +11,7 @@ import {
 	usePagination,
 	useSort,
 	GenericNoResults,
+	GenericError,
 } from '@rocket.chat/ui-client';
 import { useEndpoint, useRouter } from '@rocket.chat/ui-contexts';
 import { keepPreviousData } from '@tanstack/react-query';
@@ -20,7 +21,6 @@ import { useTranslation } from 'react-i18next';
 import ModerationConsoleTableRow from './ModerationConsoleTableRow';
 import ModerationFilter from './helpers/ModerationFilter';
 
-// TODO: Missing error state
 const ModerationConsoleTable = () => {
 	const [text, setText] = useState('');
 	const router = useRouter();
@@ -61,7 +61,7 @@ const ModerationConsoleTable = () => {
 		...paginationProps
 	} = usePagination({ resetKey: queryKey });
 
-	const { data, isLoading, isSuccess } = usePaginatedQuery({
+	const { data, isLoading, isSuccess, isError, refetch } = usePaginatedQuery({
 		query: {
 			queryKey,
 			queryFn: (page) => getReports({ ...query, ...page }),
@@ -149,6 +149,7 @@ const ModerationConsoleTable = () => {
 				</>
 			)}
 			{isSuccess && data.reports.length === 0 && <GenericNoResults />}
+			{isError && <GenericError buttonAction={refetch} />}
 		</>
 	);
 };
