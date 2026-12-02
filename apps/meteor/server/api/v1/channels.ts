@@ -677,8 +677,6 @@ API.v1.get(
 			limit: count,
 		});
 
-		
-
 		const [mentions, total] = await Promise.all([cursor.toArray(), totalCount]);
 
 		return API.v1.success({
