@@ -12,7 +12,7 @@ export type FieldPairProps = {
  * Two fields that belong together, side by side at equal widths, or one above the other.
  */
 const FieldPair = ({ stacked = false, start, end }: FieldPairProps) => (
-	<Stack direction={stacked ? 'column' : 'row'} gap='x16'>
+	<Stack direction={stacked ? 'column' : 'row'} gap='x16' grow>
 		<Box width='full' flexShrink={1}>
 			{start}
 		</Box>
