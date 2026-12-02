@@ -1,6 +1,6 @@
 import { Box } from '@rocket.chat/fuselage';
 import type { ReactNode, SubmitEvent } from 'react';
-import { Children } from 'react';
+import { Children, isValidElement } from 'react';
 
 export type FilterFieldsProps = {
 	/** Each filter is a `Field` with a visible label. */
@@ -14,8 +14,8 @@ const preventSubmit = (event: SubmitEvent<HTMLFormElement>) => event.preventDefa
  */
 const FilterFields = ({ children }: FilterFieldsProps) => (
 	<Box is='form' onSubmit={preventSubmit} marginBlock='x16' display='flex' flexWrap='wrap' gap='x8'>
-		{Children.map(children, (filter) => (
-			<Box flexGrow={1} flexShrink={1} flexBasis='12rem'>
+		{Children.toArray(children).map((filter, index) => (
+			<Box key={isValidElement(filter) ? filter.key : index} flexGrow={1} flexShrink={1} flexBasis='12rem'>
 				{filter}
 			</Box>
 		))}
