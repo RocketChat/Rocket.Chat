@@ -35,6 +35,7 @@ tests:
     tests/integration/service-unaddressable.spec.ts,
     packages/tools/src/isBareJid.spec.ts,
     apps/meteor/server/services/federation/utils.test.ts,
+    apps/meteor/server/lib/rooms/createRoom.test.ts,
     packages/models/src/models/Users.spec.ts,
     tests/end-to-end/direct-messages.spec.ts,
     tests/end-to-end/hosted-muc.spec.ts,
