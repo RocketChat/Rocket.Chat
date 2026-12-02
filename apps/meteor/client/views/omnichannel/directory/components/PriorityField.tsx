@@ -1,8 +1,8 @@
-import { Text } from '@rocket.chat/fuselage';
-import { FormSkeleton, InfoPanelField, InfoPanelLabel } from '@rocket.chat/ui-client';
+import { FormSkeleton, InfoPanelField, InfoPanelLabel, InfoPanelText } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
 import Info from '../../components/Info';
+import { useOmnichannelPriorities } from '../../hooks/useOmnichannelPriorities';
 import { usePriorityInfo } from '../hooks/usePriorityInfo';
 
 export type PriorityFieldProps = {
@@ -11,14 +11,24 @@ export type PriorityFieldProps = {
 
 const PriorityField = ({ id }: PriorityFieldProps) => {
 	const { t } = useTranslation();
+	const { enabled } = useOmnichannelPriorities();
 	const { data, isLoading, isError } = usePriorityInfo(id);
+
+	if (!enabled) {
+		return null;
+	}
 
 	if (isLoading) {
 		return <FormSkeleton />;
 	}
 
 	if (isError || !data) {
-		return <Text>{t('Custom_Field_Not_Found')}</Text>;
+		return (
+			<InfoPanelField>
+				<InfoPanelLabel>{t('Priority')}</InfoPanelLabel>
+				<InfoPanelText>{t('Unavailable')}</InfoPanelText>
+			</InfoPanelField>
+		);
 	}
 
 	const { dirty, name, i18n } = data;

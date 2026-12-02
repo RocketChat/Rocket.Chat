@@ -1,5 +1,4 @@
-import { Text } from '@rocket.chat/fuselage';
-import { FormSkeleton, InfoPanelField, InfoPanelLabel } from '@rocket.chat/ui-client';
+import { FormSkeleton, InfoPanelField, InfoPanelLabel, InfoPanelText, useHasLicenseModule } from '@rocket.chat/ui-client';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -12,15 +11,25 @@ export type SlaFieldProps = {
 
 const SlaField = ({ id }: SlaFieldProps) => {
 	const { t } = useTranslation();
+	const { data: isEnterprise = false } = useHasLicenseModule('livechat-enterprise');
 	const { data, isLoading, isError } = useSlaInfo(id);
 	const slaFieldId = useId();
+
+	if (!isEnterprise) {
+		return null;
+	}
 
 	if (isLoading) {
 		return <FormSkeleton />;
 	}
 
 	if (isError || !data) {
-		return <Text>{t('Custom_Field_Not_Found')}</Text>;
+		return (
+			<InfoPanelField>
+				<InfoPanelLabel>{t('SLA_Policy')}</InfoPanelLabel>
+				<InfoPanelText>{t('Unavailable')}</InfoPanelText>
+			</InfoPanelField>
+		);
 	}
 
 	const { name } = data;

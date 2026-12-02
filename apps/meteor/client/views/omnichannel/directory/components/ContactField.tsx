@@ -1,6 +1,6 @@
 import type { IOmnichannelGenericRoom, IVisitor } from '@rocket.chat/core-typings';
-import { Avatar, Text } from '@rocket.chat/fuselage';
-import { FormSkeleton, InfoPanelField, InfoPanelLabel } from '@rocket.chat/ui-client';
+import { Avatar } from '@rocket.chat/fuselage';
+import { FormSkeleton, InfoPanelField, InfoPanelLabel, InfoPanelText } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -32,7 +32,12 @@ const ContactField = ({ contact, room }: ContactFieldProps) => {
 	}
 
 	if (isError || !data?.visitor) {
-		return <Text>{t('Contact_not_found')}</Text>;
+		return (
+			<InfoPanelField>
+				<InfoPanelLabel>{t('Contact')}</InfoPanelLabel>
+				<InfoPanelText>{t('Unavailable')}</InfoPanelText>
+			</InfoPanelField>
+		);
 	}
 
 	const {
