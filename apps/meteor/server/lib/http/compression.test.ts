@@ -1,7 +1,7 @@
 import http from 'node:http';
 import type { IncomingMessage, OutgoingHttpHeaders, Server, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { after, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 import zlib from 'node:zlib';
 
 import { RESPONSE_ALREADY_SENT, createNodeServer, createRootApp, nodeHandler } from '@rocket.chat/http-router';
@@ -172,9 +172,11 @@ describe('compressResponses', () => {
 		}),
 	);
 
-	it('gzips a JSON response of 1 KB or more, without a Content-Length, varied on Accept-Encoding', async () => {
+	before(async () => {
 		base = await listen(createNodeServer(app));
+	});
 
+	it('gzips a JSON response of 1 KB or more, without a Content-Length, varied on Accept-Encoding', async () => {
 		const answer = await send(base, '/large-json');
 
 		expect(answer.headers['content-encoding']).to.equal('gzip');
