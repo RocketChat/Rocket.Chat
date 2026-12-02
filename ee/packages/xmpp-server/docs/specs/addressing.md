@@ -160,6 +160,10 @@ the shape of their username.
 - Serving several XMPP domains.
 - Refusing usernames past R2 when a user is created or renamed: Rocket.Chat sets no maximum
   username length.
+- Federating a Matrix user added to an XMPP room. Adding them is not refused, and no Matrix
+  server hears of the room. The XMPP side treats them as a member of this server: they are an
+  occupant of hosted rooms and join remote rooms under their escaped username, which
+  addresses no one inbound (R1).
 
 ## Known defects
 
