@@ -11200,7 +11200,6 @@ __metadata:
     "@types/lodash.clonedeep": "npm:^4.5.9"
     "@types/lodash.debounce": "npm:^4.0.9"
     "@types/lodash.escape": "npm:^4.0.9"
-    "@types/lodash.get": "npm:^4.4.9"
     "@types/mailparser": "npm:^3.4.6"
     "@types/marked": "npm:^4.3.2"
     "@types/meteor": "npm:^2.9.11"
@@ -11331,7 +11330,6 @@ __metadata:
     lodash.clonedeep: "npm:^4.5.0"
     lodash.debounce: "npm:^4.0.8"
     lodash.escape: "npm:^4.0.1"
-    lodash.get: "npm:^4.4.2"
     ltx: "npm:^2.10.0"
     mailparser: "npm:3.9.43"
     marked: "npm:^4.3.0"
@@ -16524,15 +16522,6 @@ __metadata:
   dependencies:
     "@types/lodash": "npm:*"
   checksum: 10/bae0be4bddefaacfb8e96afec895138643cb59d1d5d8c29fda0d61ed77468a8a2d9f913d51cd67ab08afc7a09f2602fec1a289abd9aab335821671a4b3c1245f
-  languageName: node
-  linkType: hard
-
-"@types/lodash.get@npm:^4.4.9":
-  version: 4.4.9
-  resolution: "@types/lodash.get@npm:4.4.9"
-  dependencies:
-    "@types/lodash": "npm:*"
-  checksum: 10/d7e071d267e3d1bab58db14b6ce63fc51ca3c9c9697d3548cd5c0f16c08a7ce2188cff75dff1858b5623c3bd070836857211ebef4f364c53b82e31f3190fe0b4
   languageName: node
   linkType: hard
 
