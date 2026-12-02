@@ -1,0 +1,22 @@
+packages/tools/src/isBareJid.ts
+  s_150c2ee508e418::t_866548514c53a1 40,45
+packages/tools/src/isBareJid.spec.ts
+  s_150c2ee508e418::t_186acb120bba5d 49
+  s_150c2ee508e418::t_afb3bc4b5075f3 71-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "80f70073b316c21c88dc3eab453cafac7edc1e9e",
+  "prompts": {},
+  "sessions": {
+    "s_150c2ee508e418": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3648795-12b7-42e4-ba9c-522b551eedad",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
