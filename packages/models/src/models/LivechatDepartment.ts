@@ -285,6 +285,7 @@ export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implemen
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null> {
 		const query = {
+			type: { $ne: 'u' },
 			$or: [
 				{
 					_id: _idOrName,
