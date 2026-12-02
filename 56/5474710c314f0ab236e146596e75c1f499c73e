@@ -1,0 +1,23 @@
+scripts/step6-harness/README.md
+  s_bb699ee5e6108a::t_8d8d14ff928416 19-21,59-60,64-65
+scripts/step6-harness/harness.mjs
+  s_bb699ee5e6108a::t_2f44189f73f6f9 16,79,291-303,309,313,321,330,350,425-426,516-525
+scripts/step6-harness/paths/slice2-oauth2-server.json
+  s_bb699ee5e6108a::t_db5e7378c1cbc6 19-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "565474710c314f0ab236e146596e75c1f499c73e",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
