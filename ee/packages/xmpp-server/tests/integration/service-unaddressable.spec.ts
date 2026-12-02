@@ -96,7 +96,7 @@ describe('XMPPServerService: a local user whose username cannot be a JID', () =>
 		jest.restoreAllMocks();
 	});
 
-	it('restores every other hosted and remote room member after a restart (addressing R13)', () => {
+	it('restores every other hosted and remote room member when the service starts (addressing R13)', () => {
 		expect(addLocalOccupant).toHaveBeenCalledTimes(1);
 		expect(addLocalOccupant).toHaveBeenCalledWith(expect.objectContaining({ roomId: 'room-b', localJid: 'bob@a.localhost' }));
 		expect(joinRemoteRoom).toHaveBeenCalledTimes(1);
