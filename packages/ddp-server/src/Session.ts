@@ -26,10 +26,8 @@ export class Session extends EventEmitter {
 
 	public subscriptions = new Map<string, Publication>();
 
-	// Subscriptions still waiting on the chain, and those of them the client already unsubscribed from.
-	private queuedSubscriptions = new Set<string>();
-
-	private cancelledSubscriptions = new Set<string>();
+	// Subscriptions still waiting on the chain. Each queued sub owns its record, so an earlier sub that reused the id cannot clear it.
+	private queuedSubscriptions = new Map<string, { cancelled: boolean }>();
 
 	public connection: ISocketConnection;
 
@@ -102,13 +100,16 @@ export class Session extends EventEmitter {
 
 	async callSubscribe(packet: IPacket): Promise<void> {
 		const { id } = packet;
-		this.queuedSubscriptions.add(id);
+		const pending = { cancelled: false };
+		this.queuedSubscriptions.set(id, pending);
 		this.enqueue(async () => {
 			try {
 				await this.server.subscribe(this, packet);
 			} finally {
-				this.queuedSubscriptions.delete(id);
-				if (this.cancelledSubscriptions.delete(id)) {
+				if (this.queuedSubscriptions.get(id) === pending) {
+					this.queuedSubscriptions.delete(id);
+				}
+				if (pending.cancelled) {
 					this.subscriptions.get(id)?.stop();
 				}
 			}
@@ -152,8 +153,9 @@ export class Session extends EventEmitter {
 				const subscription = this.subscriptions.get(packet.id);
 				if (!subscription) {
 					// The sub may still be queued on the chain; stop it as soon as it has been created.
-					if (this.queuedSubscriptions.has(packet.id)) {
-						this.cancelledSubscriptions.add(packet.id);
+					const pending = this.queuedSubscriptions.get(packet.id);
+					if (pending) {
+						pending.cancelled = true;
 					}
 					return;
 				}

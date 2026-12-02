@@ -290,6 +290,45 @@ describe('Session', () => {
 			await jest.runAllTimersAsync();
 		});
 
+		it('stops a queued subscription on unsub even when an earlier subscription with the same id finishes first', async () => {
+			let finishMethod!: () => void;
+			jest.spyOn(server, 'call').mockImplementation(
+				() =>
+					new Promise<void>((resolve) => {
+						finishMethod = resolve;
+					}),
+			);
+			let finishFirstHandler!: () => void;
+			const onStop = jest.fn();
+			let handlerCalls = 0;
+			server.publish('messages', async function (this: Publication) {
+				this.onStop(onStop);
+				handlerCalls += 1;
+				if (handlerCalls === 1) {
+					await new Promise<void>((resolve) => {
+						finishFirstHandler = resolve;
+					});
+				}
+			});
+
+			receive(ws, { msg: 'sub', id: 's1', name: 'messages', params: [] });
+			await jest.runAllTimersAsync();
+			receive(ws, { msg: 'unsub', id: 's1' });
+			receive(ws, { msg: 'method', id: 'm1', method: 'slow' });
+			receive(ws, { msg: 'sub', id: 's1', name: 'messages', params: [] });
+
+			finishFirstHandler();
+			await jest.runAllTimersAsync();
+
+			receive(ws, { msg: 'unsub', id: 's1' });
+			finishMethod();
+			await jest.runAllTimersAsync();
+
+			expect(handlerCalls).toBe(2);
+			expect(onStop).toHaveBeenCalledTimes(2);
+			expect(session.subscriptions.has('s1')).toBe(false);
+		});
+
 		it('ignores unknown message types', () => {
 			receive(ws, { msg: 'something-else' });
 
