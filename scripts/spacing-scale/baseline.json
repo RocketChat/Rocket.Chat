@@ -203,7 +203,6 @@
 	"apps/meteor/client/views/omnichannel/directory/chats/ChatInfo/RoomEdit/RoomEditWithData.tsx": 2,
 	"apps/meteor/client/views/omnichannel/directory/chats/ChatsTable/ChatsTableFilter.tsx": 4,
 	"apps/meteor/client/views/omnichannel/directory/chats/ChatsTable/ChatsTableRow.tsx": 3,
-	"apps/meteor/client/views/omnichannel/directory/components/SourceField.tsx": 1,
 	"apps/meteor/client/views/omnichannel/directory/contacts/ContactTable.tsx": 1,
 	"apps/meteor/client/views/omnichannel/directory/contacts/ContactTableRow.tsx": 1,
 	"apps/meteor/client/views/omnichannel/directory/contacts/RemoveContactModal.tsx": 2,
