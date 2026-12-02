@@ -1,0 +1,19 @@
+ee/packages/xmpp-server/tests/integration/service-unaddressable.spec.ts
+  s_5d8ef8a7e1d8a7::t_690858a3aea96b 99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2141f458eb17918a9665e3c98c4e48757211464e",
+  "prompts": {},
+  "sessions": {
+    "s_5d8ef8a7e1d8a7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d28f98a9-76cb-4ead-b42d-d25c81cce77e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
