@@ -14,6 +14,7 @@ const StyledItemContent = styled(View, {
 	flexDirection: 'column',
 	flexGrow: 1,
 	flexShrink: 1,
+	flexBasis: 0,
 	minWidth: 0,
 });
 
