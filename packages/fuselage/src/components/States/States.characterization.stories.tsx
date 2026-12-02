@@ -107,6 +107,38 @@ export const Forwarding: Story = {
 	},
 };
 
+export const TabIndex: Story = {
+	render: () => (
+		<States tabIndex={-1}>
+			<StatesTitle tabIndex={-1}>Title</StatesTitle>
+			<StatesSubtitle tabIndex={-1}>Subtitle</StatesSubtitle>
+			<StatesSuggestion tabIndex={-1}>
+				<StatesSuggestionText tabIndex={-1}>You can try to:</StatesSuggestionText>
+				<StatesSuggestionList tabIndex={-1}>
+					<StatesSuggestionListItem tabIndex={-1}>Search by category</StatesSuggestionListItem>
+				</StatesSuggestionList>
+			</StatesSuggestion>
+			<StatesLink href='#' tabIndex={-1}>
+				Link
+			</StatesLink>
+		</States>
+	),
+	play: async ({ canvasElement }) => {
+		for (const selector of [
+			'.rcx-states',
+			'h3',
+			'.rcx-states__subtitle',
+			'.rcx-states__suggestion',
+			'.rcx-states__suggestion-text',
+			'ul',
+			'li',
+			'a',
+		]) {
+			await expect(canvasElement.querySelector(selector)).toHaveAttribute('tabindex', '-1');
+		}
+	},
+};
+
 const everyPart = (
 	<States>
 		<StatesIcon name='magnifier' />
