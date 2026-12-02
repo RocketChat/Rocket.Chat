@@ -16,7 +16,7 @@ export type ItemMediaProps = {
  * The leading avatar, icon or thumbnail of an `Item`. Its box fits its child, so the child's size sets the row height.
  */
 const ItemMedia = ({ is = 'div', variant = 'default', className, ...props }: ItemMediaProps) => (
-	<Box is={is} {...props} className={cx(cxx('rcx-item__media')({ icon: variant === 'icon' }), className)} />
+	<Box is={is} {...props} alignItems='center' justifyContent='center' flexShrink={0} flexGrow={0} className={cx(cxx('rcx-item__media')({ icon: variant === 'icon' }), className)} />
 );
 
 export default ItemMedia;

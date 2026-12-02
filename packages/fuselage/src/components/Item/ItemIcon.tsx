@@ -33,7 +33,7 @@ const ItemIcon = ({ is: Tag = 'div', label, id: propId, className, ...props }: I
 
 	const a11yProps = label ? { 'role': 'img', 'aria-label': label } : { 'aria-hidden': true };
 
-	return <Box is={Tag} {...a11yProps} {...props} id={id} className={cx('rcx-item__icon', className)} />;
+	return <Box is={Tag} {...a11yProps} {...props} id={id} alignItems='center' justifyContent='center' flexShrink={0} flexGrow={0} className={cx('rcx-item__icon', className)} />;
 };
 
 export default ItemIcon;

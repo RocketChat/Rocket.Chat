@@ -150,6 +150,9 @@ const Item = ({
 			<Box
 				is={Tag}
 				{...props}
+				flexDirection='row'
+				alignItems={align === 'start' ? 'flex-start' : 'center'}
+				gap={multiline ? 'x8' : 'x4'}
 				aria-labelledby={ariaLabelledBy}
 				aria-describedby={ariaDescribedBy}
 				className={cx(

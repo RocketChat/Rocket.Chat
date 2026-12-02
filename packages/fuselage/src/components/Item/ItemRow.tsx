@@ -11,6 +11,8 @@ export type ItemRowProps = {
 /**
  * A horizontal line inside `ItemContent`, such as a title with a timestamp or a description with a badge.
  */
-const ItemRow = ({ is = 'div', className, ...props }: ItemRowProps) => <Box is={is} {...props} className={cx('rcx-item__row', className)} />;
+const ItemRow = ({ is = 'div', className, ...props }: ItemRowProps) => (
+	<Box is={is} {...props} flexDirection='row' alignItems='center' gap='x4' minWidth={0} className={cx('rcx-item__row', className)} />
+);
 
 export default ItemRow;

@@ -193,8 +193,8 @@ const markupSamples = [
 const sharingPlan: { status: string; label: string; detail: string }[] = [
 	{ status: '✅', label: 'Callout, Divider, AlertBlock, CalloutBlock, DividerBlock', detail: 'Tamagui styled(View) — shared with web' },
 	{ status: '✅', label: 'CheckBox, Tag, Badge, Chip, ToggleSwitch, Avatar, Icon', detail: 'Tamagui native — same code both platforms' },
-	{ status: '✅', label: 'Message, Item, SidebarItem, Banner, NavBar, Contextualbar, Field, Inputs', detail: 'Tamagui native — same code both platforms' },
-	{ status: '✅', label: 'Box.native.tsx', detail: 'View/Text mapper — fontScale, color tokens, spacing, flex layout' },
+	{ status: '✅', label: 'Message, Item, SidebarItem, Banner, NavBar, Contextualbar, Field, Inputs', detail: 'Routed through Box — Box.native.tsx maps HTML tags to RN views' },
+	{ status: '✅', label: 'Box.native.tsx', detail: 'View/Text/Pressable/TextInput mapper — fontScale, color tokens, spacing, flex layout' },
 	{ status: '✅', label: 'Button.native.tsx', detail: 'Pressable with button tokens — same variants as web' },
 	{ status: '✅', label: 'SectionBlock, ContextBlock, HeaderBlock, ActionsBlock', detail: 'Web blocks shared via Box/Button native variants' },
 	{ status: '🔒', label: 'ImageBlock', detail: 'Web uses document.createElement(img) preload — native needs RN Image' },
