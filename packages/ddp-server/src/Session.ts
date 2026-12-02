@@ -4,14 +4,14 @@ import type { IncomingMessage } from 'http';
 import type { ISocketConnection } from '@rocket.chat/core-typings';
 import { throttle } from 'underscore';
 import { v1 as uuidv1 } from 'uuid';
-import type WebSocket from 'ws';
+import WebSocket from 'ws';
 
 import type { IPacket } from './IPacket';
 import type { Publication } from './Publication';
 import type { Server } from './Server';
 import { getClientAddress } from './clientAddress';
 import type { FanOutFrames } from './codec';
-import { SERVER_ID, SOCKJS_OPEN_FRAME, decode, encodeConnected, encodePing, encodePong, wrapForSockJs } from './codec';
+import { SERVER_ID, SOCKJS_OPEN_FRAME, decode, encodeConnected, encodeNosub, encodePing, encodePong, wrapForSockJs } from './codec';
 import { DDP_EVENTS, WS_ERRORS, WS_ERRORS_MESSAGES, TIMEOUT } from './constants';
 import type { ConnectionLifecycle } from './lifecycle';
 
@@ -103,6 +103,16 @@ export class Session extends EventEmitter {
 		const pending = { cancelled: false };
 		this.queuedSubscriptions.set(id, pending);
 		this.enqueue(async () => {
+			// An unsub that arrived while the sub was queued cancels it before its handler can send anything.
+			if (pending.cancelled) {
+				if (this.queuedSubscriptions.get(id) === pending) {
+					this.queuedSubscriptions.delete(id);
+				}
+				if (this.ws.readyState === WebSocket.OPEN) {
+					this.send(encodeNosub(id));
+				}
+				return;
+			}
 			try {
 				await this.server.subscribe(this, packet);
 			} finally {
@@ -152,7 +162,7 @@ export class Session extends EventEmitter {
 				}
 				const subscription = this.subscriptions.get(packet.id);
 				if (!subscription) {
-					// The sub may still be queued on the chain; stop it as soon as it has been created.
+					// The sub may still be queued on the chain; cancel it so its handler never runs.
 					const pending = this.queuedSubscriptions.get(packet.id);
 					if (pending) {
 						pending.cancelled = true;

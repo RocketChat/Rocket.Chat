@@ -236,7 +236,36 @@ describe('Session', () => {
 			expect(ws.close).not.toHaveBeenCalled();
 		});
 
-		it('stops a subscription whose unsub arrives while it is still queued, sending one nosub', async () => {
+		it('never runs a subscription whose unsub arrives while it is still queued, sending one nosub', async () => {
+			let finishFirst!: () => void;
+			jest.spyOn(server, 'call').mockImplementation(
+				() =>
+					new Promise<void>((resolve) => {
+						finishFirst = resolve;
+					}),
+			);
+			let handlerCalls = 0;
+			server.publish('messages', async function (this: Publication) {
+				handlerCalls += 1;
+				await Promise.resolve();
+				this.added('messages', 'msg1', { text: 'hi' });
+				this.ready();
+			});
+
+			receive(ws, { msg: 'method', id: 'm1', method: 'slow' });
+			receive(ws, { msg: 'sub', id: 's1', name: 'messages', params: [] });
+			receive(ws, { msg: 'unsub', id: 's1' });
+			await jest.runAllTimersAsync();
+
+			finishFirst();
+			await jest.runAllTimersAsync();
+
+			expect(handlerCalls).toBe(0);
+			expect(session.subscriptions.has('s1')).toBe(false);
+			expect(sentPackets(ws)).toEqual([{ msg: 'nosub', id: 's1' }]);
+		});
+
+		it('ends a cancelled subscription without waiting for work queued after it', async () => {
 			let finishFirst!: () => void;
 			jest.spyOn(server, 'call').mockImplementation(
 				() =>
@@ -249,40 +278,12 @@ describe('Session', () => {
 				this.onStop(onStop);
 			});
 
-			receive(ws, { msg: 'method', id: 'm1', method: 'slow' });
 			receive(ws, { msg: 'sub', id: 's1', name: 'messages', params: [] });
+			receive(ws, { msg: 'method', id: 'm1', method: 'slow' });
 			receive(ws, { msg: 'unsub', id: 's1' });
 			await jest.runAllTimersAsync();
 
 			expect(onStop).not.toHaveBeenCalled();
-
-			finishFirst();
-			await jest.runAllTimersAsync();
-
-			expect(onStop).toHaveBeenCalledTimes(1);
-			expect(session.subscriptions.has('s1')).toBe(false);
-			expect(sentPackets(ws)).toEqual([{ msg: 'nosub', id: 's1' }]);
-		});
-
-		it('stops a cancelled subscription without waiting for work queued after it', async () => {
-			let finishFirst!: () => void;
-			jest.spyOn(server, 'call').mockImplementation(
-				() =>
-					new Promise<void>((resolve) => {
-						finishFirst = resolve;
-					}),
-			);
-			const onStop = jest.fn();
-			server.publish('messages', function (this: Publication) {
-				this.onStop(onStop);
-			});
-
-			receive(ws, { msg: 'sub', id: 's1', name: 'messages', params: [] });
-			receive(ws, { msg: 'method', id: 'm1', method: 'slow' });
-			receive(ws, { msg: 'unsub', id: 's1' });
-			await jest.runAllTimersAsync();
-
-			expect(onStop).toHaveBeenCalledTimes(1);
 			expect(session.subscriptions.has('s1')).toBe(false);
 			expect(sentPackets(ws)).toEqual([{ msg: 'nosub', id: 's1' }]);
 
@@ -290,7 +291,7 @@ describe('Session', () => {
 			await jest.runAllTimersAsync();
 		});
 
-		it('stops a queued subscription on unsub even when an earlier subscription with the same id finishes first', async () => {
+		it('cancels a queued subscription on unsub even when an earlier subscription with the same id finishes first', async () => {
 			let finishMethod!: () => void;
 			jest.spyOn(server, 'call').mockImplementation(
 				() =>
@@ -324,9 +325,13 @@ describe('Session', () => {
 			finishMethod();
 			await jest.runAllTimersAsync();
 
-			expect(handlerCalls).toBe(2);
-			expect(onStop).toHaveBeenCalledTimes(2);
+			expect(handlerCalls).toBe(1);
+			expect(onStop).toHaveBeenCalledTimes(1);
 			expect(session.subscriptions.has('s1')).toBe(false);
+			expect(sentPackets(ws)).toEqual([
+				{ msg: 'nosub', id: 's1' },
+				{ msg: 'nosub', id: 's1' },
+			]);
 		});
 
 		it('ignores unknown message types', () => {
