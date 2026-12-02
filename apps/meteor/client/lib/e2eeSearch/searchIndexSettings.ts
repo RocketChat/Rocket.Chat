@@ -121,6 +121,7 @@ export const createSearchIndexSettingsStore = ({
 			pendingRoomNames = rooms;
 			sendRoomNames();
 		},
-		openSettings: () => getBackend()?.openSettings?.(),
+		// The desktop app refuses the call without a user gesture, so it runs at once in the click handler.
+		openSettings: () => void getBackend()?.openSettings?.()?.catch(onError),
 	};
 };

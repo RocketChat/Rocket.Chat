@@ -55,7 +55,8 @@ The contract:
 - `indexRoom(rid)` adds a room to the indexed rooms and returns the new settings.
 - `setRoomNames` gives the desktop app the user's encrypted rooms (`rid` and display name), so its settings window can
   show and offer them. The desktop app keeps them in memory only.
-- `openSettings` opens the local search settings of the desktop app.
+- `openSettings` opens the local search settings of the desktop app. It rejects when the page has no user gesture, so the
+  web client calls it in the click handler and logs a rejection.
 
 The desktop app sets limits on the documents, the batch size and the body length. The writer and `toSearchDoc` use the
 same limits, so the desktop app does not reject a normal batch.

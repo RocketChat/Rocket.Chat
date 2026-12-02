@@ -76,6 +76,19 @@ describe('createSearchIndexSettingsStore', () => {
 		expect(store.get()).toBeUndefined();
 	});
 
+	it('reports a refused open of the desktop settings instead of leaving the rejection unhandled', async () => {
+		const refusal = new Error('no user gesture');
+		const openSettings = jest.fn().mockRejectedValue(refusal);
+		const onError = jest.fn();
+		const store = createSearchIndexSettingsStore({ getBackend: () => ({ openSettings }) as unknown as ISearchIndexBackend, onError });
+
+		store.openSettings();
+		await Promise.resolve();
+
+		expect(openSettings).toHaveBeenCalledTimes(1);
+		expect(onError).toHaveBeenCalledWith(refusal);
+	});
+
 	it('loads again for the same user after a failed load', async () => {
 		const getSettings = jest.fn().mockRejectedValueOnce(new Error('E2EE search index is not available')).mockResolvedValue(settingsOf([]));
 		const onError = jest.fn();
