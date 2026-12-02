@@ -6,7 +6,6 @@ import type { BlockProps } from './layout';
 
 const collapsedCount = 5;
 
-// Mirrors ActionsBlock.tsx and ActionsBlock.Action.tsx: wrapping row, "Show more..." after five elements
 export function ActionsBlock({ block, renderer }: BlockProps<UiKit.ActionsBlock>) {
 	const [collapsed, setCollapsed] = useState(() => Array.isArray(block.elements) && block.elements.length > collapsedCount);
 	if (!Array.isArray(block.elements)) return null;
@@ -29,7 +28,6 @@ export function ActionsBlock({ block, renderer }: BlockProps<UiKit.ActionsBlock>
 	);
 }
 
-// Mirrors ContextBlock.tsx and ContextBlock.Item.tsx
 export function ContextBlock({ block, renderer }: BlockProps<UiKit.ContextBlock>) {
 	if (!Array.isArray(block.elements)) return null;
 

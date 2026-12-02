@@ -1,19 +1,10 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 import { Linking, Text, type TextStyle } from 'react-native';
 import type * as MessageParser from '@rocket.chat/message-parser';
 
+import { MarkupInteractionContext } from '../MarkupInteractionContext';
 import { Emoji } from './Emoji';
 import { body, colors, mono } from './theme';
-
-export type MentionTarget = { kind: 'user' | 'channel'; name: string };
-
-type MarkupEnv = {
-	onMention?: (target: MentionTarget) => void;
-	mentions?: ReadonlyArray<{ username?: string }>;
-	channels?: ReadonlyArray<{ name?: string }>;
-};
-
-export const MarkupEnvContext = createContext<MarkupEnv>({});
 
 export const unsupported = (what: string) => (__DEV__ ? `[${what}: not supported yet] ` : '');
 
@@ -28,11 +19,10 @@ function Spoiler({ children }: { children: ReactNode }) {
 	);
 }
 
-function Mention({ kind, name }: MentionTarget) {
-	const { onMention, mentions, channels } = useContext(MarkupEnvContext);
+function Mention({ kind, name }: { kind: 'user' | 'channel'; name: string }) {
+	const { onMention, mentions, channels } = useContext(MarkupInteractionContext);
 	const symbol = kind === 'user' ? '@' : '#';
 	const special = kind === 'user' && (name === 'all' || name === 'here');
-	// Like the web, only resolved mentions are highlighted; without the lists nothing can be resolved, so all are
 	const resolved = kind === 'user' ? !mentions || mentions.some((m) => m.username === name) : !channels || channels.some((c) => c.name === name);
 	if (!resolved && !special) return <Text>{symbol + name}</Text>;
 	return (
@@ -76,7 +66,6 @@ const styled = (key: number, style: TextStyle, children: ReactNode) => (
 	</Text>
 );
 
-// Unknown nodes render their text children or nothing, never throw
 export function renderInlines(nodes: ReadonlyArray<MessageParser.Inlines | MessageParser.Markup> | undefined): ReactNode[] {
 	if (!Array.isArray(nodes)) return [];
 	return nodes.map((node, i): ReactNode => {

@@ -2,18 +2,13 @@ import { memo, type ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import type * as MessageParser from '@rocket.chat/message-parser';
 
-import { Emoji } from './Emoji';
-import { MarkupEnvContext, renderInlines, unsupported, type MentionTarget } from './Inline';
-import { body, colors, headingSize, mono } from './theme';
+import { Emoji } from './native/Emoji';
+import { renderInlines, unsupported } from './native/InlineElements';
+import { body, colors, headingSize, mono } from './native/theme';
 
-// Same shape as MessageMarkupProps of the message list, plus the native press callback
 export type MarkupProps = {
-	md: MessageParser.Root;
-	msg?: string;
-	mentions?: ReadonlyArray<{ username?: string }>;
-	channels?: ReadonlyArray<{ name?: string }>;
-	searchText?: string;
-	onMention?: (target: MentionTarget) => void;
+	tokens: MessageParser.Root;
+	source?: string;
 };
 
 const gap = 4;
@@ -63,7 +58,6 @@ function NestedList({ list }: { list: MessageParser.NestedList }) {
 	return <List kind='tasks' items={list.value} />;
 }
 
-// Tables and katex degrade to readable text; the marker shows in dev only
 function Table({ table }: { table: MessageParser.Table['value'] }) {
 	const row = (cells: MessageParser.TableCell[]) => cells.map((c) => c.value.map((n) => ('value' in n && typeof n.value === 'string' ? n.value : '')).join('')).join(' | ');
 	return (
@@ -74,7 +68,7 @@ function Table({ table }: { table: MessageParser.Table['value'] }) {
 	);
 }
 
-function Block({ block, msg }: { block: MessageParser.Root[number]; msg?: string }) {
+function Block({ block, source }: { block: MessageParser.Root[number]; source?: string }) {
 	switch (block.type) {
 		case 'BIG_EMOJI':
 			return (
@@ -126,25 +120,22 @@ function Block({ block, msg }: { block: MessageParser.Root[number]; msg?: string
 		case 'HORIZONTAL_RULE':
 			return <View style={{ height: 1, backgroundColor: colors.codeBorder, marginVertical: 4 }} />;
 		default: {
-			// A block without a renderer may carry a [start, end] span into the source, as on the web
 			const { fallback, value } = block as { fallback?: unknown; value?: unknown };
-			if (Array.isArray(fallback) && msg !== undefined) return <P>{msg.slice(fallback[0], fallback[1])}</P>;
+			if (Array.isArray(fallback) && source !== undefined) return <P>{source.slice(fallback[0], fallback[1])}</P>;
 			return Array.isArray(value) ? <P>{renderInlines(value)}</P> : null;
 		}
 	}
 }
 
-function Markup({ md, msg, mentions, channels, onMention }: MarkupProps) {
-	if (!Array.isArray(md)) return null;
+const Markup = ({ tokens, source }: MarkupProps) => {
+	if (!Array.isArray(tokens)) return null;
 	return (
-		<MarkupEnvContext.Provider value={{ onMention, mentions, channels }}>
-			<View style={{ gap }}>
-				{md.map((block, i) => (
-					<Block key={i} block={block} msg={msg} />
-				))}
-			</View>
-		</MarkupEnvContext.Provider>
+		<View style={{ gap }}>
+			{tokens.map((block, i) => (
+				<Block key={i} block={block} source={source} />
+			))}
+		</View>
 	);
-}
+};
 
 export default memo(Markup);

@@ -4,7 +4,6 @@ import * as UiKit from '@rocket.chat/ui-kit';
 
 import { UiKitContext } from '../context';
 
-// Fuselage's Button frame does not centre its label nor colour it by variant natively (README, "Fuselage on React Native"), so this copies the web look by hand
 const palette = {
 	primary: { bg: '#1d74f5', fg: '#ffffff', border: '#1d74f5' },
 	secondary: { bg: '#e4e7ea', fg: '#2f343d', border: '#e4e7ea' },
@@ -15,7 +14,6 @@ const palette = {
 
 const outlined = { secondary: '#2f343d', danger: '#d1253a', warning: '#a37900', success: '#0f7a58' } as const;
 
-// Mirrors getVariant of fuselage-ui-kit/src/elements/ButtonElement.tsx: only `style` and `secondary` pick the look
 const lookOf = (style: UiKit.ButtonElement['style'], secondary: boolean | undefined) => {
 	const kind = style && style in palette ? style : 'secondary';
 	if (secondary && kind !== 'primary') return { bg: 'transparent', fg: outlined[kind], border: outlined[kind] };
@@ -41,10 +39,8 @@ export function ButtonElement({ block }: { block: UiKit.ButtonElement }) {
 	);
 }
 
-// Only absolute https URLs: app payloads are untrusted, and the web renderer allows the same for video
 export const isRemoteImage = (url: unknown): url is string => typeof url === 'string' && /^https:\/\//i.test(url);
 
-// Mirrors ImageElement.tsx: 88 px as a section accessory, 20 px in a context block, nothing elsewhere
 export function ImageElement({ block, context }: { block: UiKit.ImageElement; context: UiKit.BlockContext }) {
 	const size = (context === UiKit.BlockContext.SECTION && 88) || (context === UiKit.BlockContext.CONTEXT && 20) || undefined;
 	if (!size || !isRemoteImage(block.imageUrl)) return null;

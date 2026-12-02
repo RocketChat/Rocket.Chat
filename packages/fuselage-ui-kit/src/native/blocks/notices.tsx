@@ -3,7 +3,6 @@ import * as UiKit from '@rocket.chat/ui-kit';
 
 import type { BlockProps } from './layout';
 
-// Mirrors CalloutBlock.tsx
 export function CalloutBlock({ block, renderer }: BlockProps<UiKit.CalloutBlock>) {
 	if (!block.text) return null;
 
@@ -20,7 +19,6 @@ export function CalloutBlock({ block, renderer }: BlockProps<UiKit.CalloutBlock>
 
 const calloutTypes = { default: undefined, info: 'info', warning: 'warning', error: 'danger', success: 'success' } as const;
 
-// Mirrors AlertBlock.tsx
 export function AlertBlock({ block, renderer }: BlockProps<UiKit.AlertBlock>) {
 	if (!block.text) return null;
 

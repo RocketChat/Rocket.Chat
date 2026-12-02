@@ -1,6 +1,5 @@
 import { Text } from 'react-native';
 
-// Dev-only marker for a block or element this renderer does not draw yet; nothing in release
 export function Unsupported({ type }: { type: string }) {
 	if (!__DEV__) return null;
 

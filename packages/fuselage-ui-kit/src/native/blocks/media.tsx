@@ -5,10 +5,8 @@ import * as UiKit from '@rocket.chat/ui-kit';
 import { isRemoteImage } from './elements';
 import type { BlockProps } from './layout';
 
-// Same cap as maxImageHeight in fuselage-ui-kit/src/blocks/ImageBlock.tsx
 const maxImageHeight = 360;
 
-// Mirrors ImageBlock.tsx; the web preloads with document.createElement('img'), here Image reports its size on load
 export function ImageBlock({ block, renderer }: BlockProps<UiKit.ImageBlock>) {
 	const [size, setSize] = useState<{ width: number; height: number }>();
 	const [failed, setFailed] = useState(false);

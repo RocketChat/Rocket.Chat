@@ -11,7 +11,6 @@ import { ImageBlock } from './blocks/media';
 import { AlertBlock, CalloutBlock } from './blocks/notices';
 import { renderTextObject } from './text';
 
-// A payload comes from an app: one block that throws while mounting must not take the message down
 class BlockBoundary extends Component<{ type: string; children: ReactNode }, { failed: boolean }> {
 	state = { failed: false };
 
@@ -26,7 +25,6 @@ class BlockBoundary extends Component<{ type: string; children: ReactNode }, { f
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
-// The block methods follow the shape of FuselageSurfaceRenderer in fuselage-ui-kit/src/surfaces: one method per type, null outside the BLOCK context
 export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 	public constructor() {
 		super(UiKit.messageSurfaceLayoutBlockTypes);
@@ -121,7 +119,6 @@ type UiKitMessageProps = { blocks: readonly UiKit.Block[]; onAction?: (action: U
 
 const noop = () => undefined;
 
-// Counterpart of UiKitMessage.tsx in fuselage-ui-kit: the message surface, no network
 export function UiKitMessage({ blocks, onAction = noop }: UiKitMessageProps) {
 	const renderer = useMemo(() => new NativeSurfaceRenderer(), []);
 	const value = useMemo(() => ({ surface: 'message' as const, onAction }), [onAction]);

@@ -1,6 +1,5 @@
 import { Platform, type TextStyle } from 'react-native';
 
-// Values of the Fuselage message body frame (14/20, neutral-900) and its link, code and highlight colors
 export const body: TextStyle = { fontSize: 14, lineHeight: 20, color: '#2f343d' };
 export const mono = Platform.OS === 'ios' ? 'Menlo' : 'monospace';
 export const colors = {

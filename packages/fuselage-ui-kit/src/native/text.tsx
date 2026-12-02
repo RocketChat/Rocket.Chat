@@ -2,12 +2,10 @@ import { memo, useMemo } from 'react';
 import { Text } from 'react-native';
 import { parse } from '@rocket.chat/message-parser';
 import * as UiKit from '@rocket.chat/ui-kit';
+import { Markup } from '@rocket.chat/gazzodown';
 
-import Markup from '../markup/Markup';
-import { body, colors } from '../markup/theme';
-
-// Same values as the web's fontScale c1 and color secondary-info for text in a context block
-const contextText = { fontSize: 12, lineHeight: 16, color: colors.muted } as const;
+const body = { fontSize: 14, lineHeight: 20, color: '#2f343d' } as const;
+const contextText = { fontSize: 12, lineHeight: 16, color: '#6c727a' } as const;
 
 const Mrkdwn = memo(function Mrkdwn({ text }: { text: string }) {
 	const md = useMemo(() => {
@@ -18,10 +16,9 @@ const Mrkdwn = memo(function Mrkdwn({ text }: { text: string }) {
 		}
 	}, [text]);
 
-	return md ? <Markup md={md} /> : <Text style={body}>{text}</Text>;
+	return md ? <Markup tokens={md} /> : <Text style={body}>{text}</Text>;
 });
 
-// Mirrors renderTextObject of fuselage-ui-kit/src/surfaces/FuselageSurfaceRenderer.tsx; the i18n lookup of text.i18n is not ported
 export const renderTextObject = (textObject: UiKit.TextObject, context: UiKit.BlockContext, index: number) => {
 	if (context === UiKit.BlockContext.BLOCK || typeof textObject?.text !== 'string') return null;
 

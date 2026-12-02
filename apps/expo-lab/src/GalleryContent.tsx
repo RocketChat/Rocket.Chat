@@ -44,12 +44,12 @@ import {
 } from '@rocket.chat/fuselage';
 
 import { parse, type Root } from '@rocket.chat/message-parser';
+import { Markup } from '@rocket.chat/gazzodown';
+import { UiKitMessage } from '@rocket.chat/fuselage-ui-kit';
 
 import { AppAvatar, SvgAvatar, trimSvg } from './AppAvatar';
 import { largeImageUrl, realRoomSvg, realUserSvg, svgVariants } from './avatarSamples';
-import Markup from './markup/Markup';
 import { mockAvatar, mockMessages } from './mockData';
-import { UiKitMessage } from './uikit/SurfaceRenderer';
 import { samplePayloads } from './uikit/payloads';
 import { gradientJpeg, gradientPng, letterAvatars } from './mockAvatars';
 
@@ -311,7 +311,7 @@ export function Content() {
 										<MessageTimestamp>12:35</MessageTimestamp>
 									</MessageHeader>
 									<View style={{ paddingVertical: 2 }}>
-										<Markup md={md} onMention={(t) => console.log('mention', t)} />
+										<Markup tokens={md} />
 									</View>
 								</MessageContainer>
 							</Message>
@@ -329,7 +329,7 @@ export function Content() {
 									<MessageTimestamp>{new Date(m.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</MessageTimestamp>
 								</MessageHeader>
 								<View style={{ paddingVertical: 2 }}>
-									<Markup md={m.md!} />
+									<Markup tokens={m.md!} />
 								</View>
 							</MessageContainer>
 						</Message>
