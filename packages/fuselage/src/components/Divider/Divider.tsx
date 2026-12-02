@@ -93,7 +93,10 @@ const dividerLabelled = {
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
+	position: 'relative',
+	zIndex: '$zIndex.raised',
 	display: 'flex',
+	marginBottom: -1,
 	paddingInline: 0,
 } as const;
 
@@ -121,6 +124,11 @@ const dividerLabel = {
 	display: 'block',
 	marginBlock: '$space.x8',
 	paddingInline: '$space.x8',
+	color: '$rcx-font-default',
+	fontSize: '0.75rem',
+	lineHeight: '1rem',
+	fontWeight: '700',
+	letterSpacing: 0,
 } as const;
 
 // end of generated
