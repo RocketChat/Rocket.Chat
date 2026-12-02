@@ -8,8 +8,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import prettier from 'prettier';
-
+import { formatSource } from './frame-values/lib/format.mts';
 import { getThemePalette } from '../src/components/PaletteStyleTag/helpers/getPalette.ts';
 
 const file = join(import.meta.dirname, '../src/styles/palette.scss');
@@ -36,7 +35,7 @@ const read = (path: string) => {
 };
 
 const name = file.slice(file.indexOf('src/'));
-const next = await prettier.format(source, { ...((await prettier.resolveConfig(file)) ?? {}), parser: 'scss' });
+const next = await formatSource(file, source);
 
 if (next === read(file)) {
 	console.log(`${name} is up to date`);
