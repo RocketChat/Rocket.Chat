@@ -1,5 +1,3 @@
-import type { AllHTMLAttributes, RefAttributes } from 'react';
-
 import { ToastBarContext, type ToastBarVariant } from './ToastBarContext';
 import { cx } from '../../helpers/composeClassNames';
 import Item, { type ItemProps } from '../Item/Item';
@@ -14,9 +12,7 @@ export type ToastBarSurfaceProps = {
 	 * Without it, the surface has no stripe.
 	 */
 	variant?: ToastBarVariant;
-} & Pick<ItemProps, 'inset' | 'insetBlock' | 'align' | 'multiline'> &
-	Omit<AllHTMLAttributes<HTMLElement>, 'is' | 'selected' | 'disabled'> &
-	RefAttributes<HTMLElement>;
+} & Omit<ItemProps, 'is' | 'selected' | 'disabled' | 'variant'>;
 
 /**
  * The toast itself, composed from `ToastBar*` and `Item*` parts.

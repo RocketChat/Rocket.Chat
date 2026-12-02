@@ -6,9 +6,10 @@
 // The config imports the result instead of computing it, so every token and theme key is a literal type. Run it after
 // building `@rocket.chat/fuselage-tokens`.
 //
-// The stylesheet keeps token variables available to runtime builds that do not render a `TamaguiProvider`.
+// The stylesheet keeps token variables available to runtime builds that do not render a `TamaguiProvider`. The style
+// properties a frame takes go to the frame-value checks, which run where no package is installed.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 
 import border from '@rocket.chat/fuselage-tokens/dist/border.json';
 import breakpoints from '@rocket.chat/fuselage-tokens/dist/breakpoints.json';
@@ -16,6 +17,7 @@ import size from '@rocket.chat/fuselage-tokens/dist/size.json';
 import spacing from '@rocket.chat/fuselage-tokens/dist/spacing.json';
 import typography from '@rocket.chat/fuselage-tokens/dist/typography.json';
 import zIndex from '@rocket.chat/fuselage-tokens/dist/zIndex.json';
+import { stylePropsAll } from '@tamagui/web';
 
 import { formatSource } from './frame-values/lib/format.mts';
 import { toRem } from './frame-values/lib/literal.mts';
@@ -116,6 +118,10 @@ ${variables.join('\n')}
 }
 `,
 	},
+	{
+		file: join(import.meta.dirname, 'verify/style-props.json'),
+		source: JSON.stringify(Object.keys(stylePropsAll).sort()),
+	},
 ];
 
 const read = (path: string) => {
@@ -128,7 +134,7 @@ const read = (path: string) => {
 
 let stale = false;
 for (const output of outputs) {
-	const name = output.file.slice(output.file.indexOf('src/'));
+	const name = relative(join(import.meta.dirname, '..'), output.file);
 	const next = await formatSource(output.file, output.source);
 
 	if (next === read(output.file)) {

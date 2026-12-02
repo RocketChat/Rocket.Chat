@@ -2,6 +2,7 @@
 	"rcx-item": [
 		"apps/meteor/client/hooks/useItemListNavigation.ts: rowSelector = '.rcx-item, .rcx-item-group-header',",
 		"packages/fuselage/src/components/Option/Option.styles.scss: &--align-top.rcx-item {",
+		"packages/fuselage/src/components/Option/Option.styles.scss: &--primary[class]:not(.rcx-item--disabled, .rcx-item--editing) {",
 		"packages/fuselage/src/components/Option/Option.styles.scss: &:focus-within &__menu-wrapper:not(.rcx-item__actions) {",
 		"packages/fuselage/src/components/Option/Option.styles.scss: &:hover &__menu-wrapper:not(.rcx-item__actions),",
 		"packages/fuselage/src/components/Option/Option.styles.scss: &:not(.rcx-item) {",
@@ -105,9 +106,6 @@
 	],
 	"rcx-skeleton": [
 		"packages/fuselage/src/components/InputBox/InputBox.styles.scss: .rcx-skeleton__input {"
-	],
-	"rcx-sidebar-item": [
-		"packages/fuselage/src/components/Item/Item.styles.scss: .rcx-sidebar-item .rcx-item__row > .rcx-item__actions {"
 	],
 	"rcx-option": [
 		"packages/fuselage/src/components/Options/Options.styles.scss: .rcx-option--focus:not(.rcx-option--selected):not(:hover),"

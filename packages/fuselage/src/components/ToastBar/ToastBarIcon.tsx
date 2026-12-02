@@ -1,9 +1,7 @@
-import type { AllHTMLAttributes, RefAttributes } from 'react';
-
 import { useToastBarVariant } from './ToastBarContext';
 import { cx } from '../../helpers/composeClassNames';
 import { Icon } from '../Icon';
-import ItemMedia from '../Item/ItemMedia';
+import ItemMedia, { type ItemMediaProps } from '../Item/ItemMedia';
 
 const iconNames = {
 	info: 'info',
@@ -11,7 +9,7 @@ const iconNames = {
 	error: 'ban',
 } as const;
 
-export type ToastBarIconProps = Omit<AllHTMLAttributes<HTMLElement>, 'is'> & RefAttributes<HTMLElement>;
+export type ToastBarIconProps = Omit<ItemMediaProps, 'variant' | 'children'>;
 
 /**
  * The icon of the surface's variant, placed before the message.
