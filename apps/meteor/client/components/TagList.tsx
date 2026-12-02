@@ -12,8 +12,8 @@ export type TagListProps = {
  */
 const TagList = ({ tags, disabled, 'aria-labelledby': labelledBy }: TagListProps) => (
 	<Stack is='ul' direction='row' wrap gap='x4' aria-labelledby={labelledBy}>
-		{tags.map((tag) => (
-			<li key={tag}>
+		{tags.map((tag, index) => (
+			<li key={`${tag}-${index}`}>
 				<Tag disabled={disabled}>{tag}</Tag>
 			</li>
 		))}
