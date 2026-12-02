@@ -89,4 +89,89 @@ describe('createSearchIndexSettingsStore', () => {
 		expect(onError).toHaveBeenCalledTimes(1);
 		expect(store.get()?.enabled).toBe(true);
 	});
+
+	describe('retrying a failed load', () => {
+		const failure = () => new Error('E2EE search index is not available');
+		const createStore = (getSettings: jest.Mock) =>
+			createSearchIndexSettingsStore({ getBackend: () => ({ getSettings }) as unknown as ISearchIndexBackend });
+
+		beforeEach(() => {
+			jest.useFakeTimers();
+		});
+
+		afterEach(() => {
+			jest.useRealTimers();
+		});
+
+		it('loads the same user again after 30 seconds', async () => {
+			const getSettings = jest.fn().mockRejectedValueOnce(failure()).mockResolvedValue(settingsOf([]));
+			const store = createStore(getSettings);
+
+			store.load('u1');
+			await store.whenLoaded();
+			jest.advanceTimersByTime(29_999);
+			expect(getSettings).toHaveBeenCalledTimes(1);
+
+			jest.advanceTimersByTime(1);
+			await store.whenLoaded();
+
+			expect(getSettings).toHaveBeenCalledTimes(2);
+			expect(store.get()?.enabled).toBe(true);
+		});
+
+		it('does not load again when the user logs out before the retry', async () => {
+			const getSettings = jest.fn().mockRejectedValue(failure());
+			const store = createStore(getSettings);
+
+			store.load('u1');
+			await store.whenLoaded();
+			store.load(undefined);
+			jest.advanceTimersByTime(30_000);
+			await store.whenLoaded();
+
+			expect(getSettings).toHaveBeenCalledTimes(1);
+		});
+
+		it('doubles the delay on each failure, up to 5 minutes', async () => {
+			const getSettings = jest.fn().mockRejectedValue(failure());
+			const store = createStore(getSettings);
+
+			store.load('u1');
+			await store.whenLoaded();
+			for (const [index, delay] of [30_000, 60_000, 120_000, 240_000, 300_000, 300_000].entries()) {
+				jest.advanceTimersByTime(delay - 1);
+				expect(getSettings).toHaveBeenCalledTimes(index + 1);
+
+				jest.advanceTimersByTime(1);
+				await store.whenLoaded();
+				expect(getSettings).toHaveBeenCalledTimes(index + 2);
+			}
+		});
+
+		it('starts the delay at 30 seconds again after a successful load', async () => {
+			const getSettings = jest
+				.fn()
+				.mockRejectedValueOnce(failure())
+				.mockRejectedValueOnce(failure())
+				.mockResolvedValueOnce(settingsOf([]))
+				.mockRejectedValueOnce(failure())
+				.mockResolvedValue(settingsOf([]));
+			const store = createStore(getSettings);
+
+			store.load('u1');
+			await store.whenLoaded();
+			jest.advanceTimersByTime(30_000);
+			await store.whenLoaded();
+			jest.advanceTimersByTime(60_000);
+			await store.whenLoaded();
+			store.load(undefined);
+			store.load('u1');
+			await store.whenLoaded();
+			jest.advanceTimersByTime(30_000);
+			await store.whenLoaded();
+
+			expect(getSettings).toHaveBeenCalledTimes(5);
+			expect(store.get()?.enabled).toBe(true);
+		});
+	});
 });
