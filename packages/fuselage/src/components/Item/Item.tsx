@@ -1,11 +1,13 @@
+import { styled, View } from '@tamagui/web';
 import type { AllHTMLAttributes, ElementType, MouseEvent, RefAttributes } from 'react';
 import { useMemo } from 'react';
 
-import { Box } from '../Box';
+import { cx, cxx } from '../../helpers/composeClassNames';
+import { prependClassName } from '../../helpers/prependClassName';
 import { ItemContext } from './ItemContext';
+import type { TamaguiSpreadProps } from './tamaguiCompat';
 import type { ItemInset } from './types';
 import { useIdRegistry } from './useIdRegistry';
-import { cx, cxx } from '../../helpers/composeClassNames';
 
 export type ItemProps = {
 	/**
@@ -87,6 +89,18 @@ export type ItemProps = {
 } & Omit<AllHTMLAttributes<HTMLElement>, 'is' | 'selected' | 'disabled'> &
 	RefAttributes<HTMLElement>;
 
+const StyledItem = styled(View, {
+	render: 'div',
+	flexDirection: 'row',
+	alignItems: 'center',
+	gap: '$space.x4',
+	minWidth: 0,
+	variants: {
+		alignStart: { true: { alignItems: 'flex-start' } },
+		multiline: { true: { gap: '$space.x8' } },
+	} as const,
+});
+
 const skipRegistration = () => () => undefined;
 
 /**
@@ -121,10 +135,8 @@ const Item = ({
 	const [descriptionIds, registerDescription] = useIdRegistry();
 	const [titleIds, registerTitle] = useIdRegistry();
 
-	// A menu item is named by its titles and described by its labelled icons, as an `ItemLink` is.
 	const isMenuItem = !!props.role?.startsWith('menuitem');
 
-	// Only a menu item reads its titles' ids, so any other row skips the render a title's registration causes on mount
 	const contextValue = useMemo(
 		() => ({ descriptionIds, registerDescription, registerTitle: isMenuItem ? registerTitle : skipRegistration }),
 		[descriptionIds, registerDescription, registerTitle, isMenuItem],
@@ -147,44 +159,46 @@ const Item = ({
 
 	return (
 		<ItemContext.Provider value={contextValue}>
-			<Box
-				is={Tag}
-				{...props}
-				flexDirection='row'
-				alignItems={align === 'start' ? 'flex-start' : 'center'}
-				gap={multiline ? 'x8' : 'x4'}
+			<StyledItem
+				{...(props as TamaguiSpreadProps)}
+				{...(typeof Tag === 'string' && Tag !== 'div' && { tag: Tag })}
+				alignStart={align === 'start'}
+				multiline={!!multiline}
 				aria-labelledby={ariaLabelledBy}
 				aria-describedby={ariaDescribedBy}
-				className={cx(
-					cxx('rcx-item')({
-						[`inset-${inset}`]: inset !== 'none',
-						[`inset-block-${insetBlock}`]: insetBlock !== 'none',
-						'divided': !!divided,
-						[`align-${align}`]: align !== 'center',
-						'hoverable': !!hoverable,
-						'clickable': !!onClick,
-						'interactive': !!interactive,
-						'multiline': !!multiline,
-						'selected': !!selected,
-						'highlighted': !!highlighted,
-						'focused': !!focused,
-						'focus-managed': focusVisible !== undefined,
-						'focus-visible': !!focusVisible,
-						'disabled': !!disabled,
-						'danger': variant === 'danger',
-						'grabbable': !!grabbable,
-						'dragging': !!dragging,
-						'drop': dropIndicator ?? false,
-						'drop-target': dropTarget ?? false,
-						'drop-disabled': !!dropDisabled,
-						'dropped': !!dropped,
-					}),
-					className,
+				className={prependClassName(
+					cx(
+						cxx('rcx-item')({
+							[`inset-${inset}`]: inset !== 'none',
+							[`inset-block-${insetBlock}`]: insetBlock !== 'none',
+							'divided': !!divided,
+							[`align-${align}`]: align !== 'center',
+							'hoverable': !!hoverable,
+							'clickable': !!onClick,
+							'interactive': !!interactive,
+							'multiline': !!multiline,
+							'selected': !!selected,
+							'highlighted': !!highlighted,
+							'focused': !!focused,
+							'focus-managed': focusVisible !== undefined,
+							'focus-visible': !!focusVisible,
+							'disabled': !!disabled,
+							'danger': variant === 'danger',
+							'grabbable': !!grabbable,
+							'dragging': !!dragging,
+							'drop': dropIndicator ?? false,
+							'drop-target': dropTarget ?? false,
+							'drop-disabled': !!dropDisabled,
+							'dropped': !!dropped,
+						}),
+						className,
+					),
+					'rcx-box rcx-box--full',
 				)}
 				onClick={handleClick}
 			>
 				{children}
-			</Box>
+			</StyledItem>
 		</ItemContext.Provider>
 	);
 };
