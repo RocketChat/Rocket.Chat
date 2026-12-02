@@ -48,11 +48,12 @@ import type { Filter } from 'mongodb';
 import { canAccessRoomAsync } from '../../lib/authorization';
 import { hasAllPermissionAsync, hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { eraseRoom } from '../../lib/eraseRoom';
+import { findOnlineUsersOfRoom } from '../../lib/findOnlineUsersOfRoom';
 import { findUsersOfRoom } from '../../lib/findUsersOfRoom';
 import { mountIntegrationQueryBasedOnPermissions } from '../../lib/integrations/lib/mountQueriesBasedOnPermission';
 import { openRoom } from '../../lib/openRoom';
 import { invitesByRawUsername } from '../../lib/rooms/invitesByRawUsername';
-import { getUsersHiddenFrom, filterHiddenUsers, redactHiddenUsers } from '../../lib/statusVisibility/hiddenUsers';
+import { getUsersHiddenFrom, redactHiddenUsers } from '../../lib/statusVisibility/hiddenUsers';
 import { normalizeMessagesForUser } from '../../lib/utils/lib/normalizeMessagesForUser';
 import { getChannelHistory } from '../../meteor-methods/messages/getChannelHistory';
 import { getUserMentionsByChannel } from '../../meteor-methods/messages/getUserMentionsByChannel';
@@ -1701,31 +1702,8 @@ API.v1.get(
 			throw new ClientSafeError('error-not-allowed', 'Not Allowed');
 		}
 
-		const hidden = await getUsersHiddenFrom(this.userId);
-
-		const online: Pick<IUser, '_id' | 'username'>[] = filterHiddenUsers(
-			await Users.findUsersNotOffline({
-				projection: { username: 1 },
-			}).toArray(),
-			hidden,
-		);
-
-		const onlineInRoom = await Promise.all(
-			online.map(async (user) => {
-				const subscription = await Subscriptions.findOneByRoomIdAndUserId(room._id, user._id, {
-					projection: { _id: 1, username: 1 },
-				});
-				if (subscription) {
-					return {
-						_id: user._id,
-						username: user.username,
-					};
-				}
-			}),
-		);
-
 		return API.v1.success({
-			online: onlineInRoom.filter(isTruthy),
+			online: await findOnlineUsersOfRoom(room._id, this.userId),
 		});
 	},
 );

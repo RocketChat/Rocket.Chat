@@ -1698,6 +1698,33 @@ describe('[Groups]', () => {
 					expect(res.body).to.have.property('errorType', 'error-forbidden');
 				});
 		});
+
+		it('should not list online users who are not members of the group', async () => {
+			const { testUserCredentials, room } = await createUserAndChannel();
+			const { testUser: outsider } = await createUserAndChannel();
+
+			const { body } = await request.get(api('groups.online')).set(testUserCredentials).query({ _id: room._id }).expect(200);
+
+			expect(body.online).to.not.deep.include({ _id: outsider._id, username: outsider.username });
+		});
+
+		it('should stop listing a member once they are banned from the group', async () => {
+			const { testUserCredentials: ownerCredentials, room } = await createUserAndChannel();
+			const member = await createUser();
+			const memberCredentials = await login(member.username, password);
+			await request.post(api('users.setStatus')).set(memberCredentials).send({ message: '', status: 'online' }).expect(200);
+			await request.post(api('groups.invite')).set(ownerCredentials).send({ roomId: room._id, userId: member._id }).expect(200);
+
+			const listed = { _id: member._id, username: member.username };
+
+			const beforeBan = await request.get(api('groups.online')).set(ownerCredentials).query({ _id: room._id }).expect(200);
+			expect(beforeBan.body.online).to.deep.include(listed);
+
+			await request.post(api('rooms.banUser')).set(ownerCredentials).send({ roomId: room._id, userId: member._id }).expect(200);
+
+			const afterBan = await request.get(api('groups.online')).set(ownerCredentials).query({ _id: room._id }).expect(200);
+			expect(afterBan.body.online).to.not.deep.include(listed);
+		});
 	});
 
 	describe('/groups.members', () => {

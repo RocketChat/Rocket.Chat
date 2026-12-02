@@ -2726,6 +2726,14 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return this.col.countDocuments(notOfflineUsersQuery, options);
 	}
 
+	findNotOfflineByRoomId<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		roomId: IRoom['_id'],
+		extraQuery: Filter<IUser> = {},
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>({ $and: [notOfflineUsersQuery, { active: true, __rooms: roomId }, extraQuery] }, options);
+	}
+
 	findNotIdUpdatedFrom<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		uid: IUser['_id'],
 		from: Date,
