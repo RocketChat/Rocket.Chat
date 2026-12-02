@@ -1,7 +1,7 @@
-import nameToCharacterMapping from '@rocket.chat/icons';
 import { styled, Text } from '@tamagui/web';
 
 import type { IconProps } from './Icon';
+import { iconCharacter, iconClassName } from './iconGlyph';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
 
@@ -139,10 +139,7 @@ const IconFrame = styled(Text, {
 	},
 });
 
-/**
- * The glyph as a character of the icon font. A directional icon needs no direction here: its character is one of a
- * bidi-mirrored pair, so the text around it decides which drawing shows.
- */
+/** A glyph of the icon set, sized and colored by a closed scale or by the text around it. */
 function Icon(props: IconProps) {
 	const { name, size, color, className } = props;
 
@@ -150,7 +147,7 @@ function Icon(props: IconProps) {
 		<IconFrame
 			size={typeof size === 'number' ? `x${size}` : size}
 			tone={color}
-			className={prependClassName(className, `rcx-box rcx-box--full rcx-icon--name-${name} rcx-icon`)}
+			className={prependClassName(className, iconClassName(name))}
 			render={
 				<i
 					aria-hidden='true'
@@ -165,7 +162,7 @@ function Icon(props: IconProps) {
 				/>
 			}
 		>
-			{nameToCharacterMapping[name]}
+			{iconCharacter(name)}
 		</IconFrame>
 	);
 }
