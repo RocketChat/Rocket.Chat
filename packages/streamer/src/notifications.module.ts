@@ -532,12 +532,16 @@ export class NotificationsModule {
 
 					subscriptions.forEach(({ rid }) => addRoom(rid));
 				} catch (err) {
+					logger.error({ msg: 'Failed to read subscriptions for rooms-changed', err });
 					// without the snapshot the room listeners cannot be set up, so stop listening for this publication
 					stopped = true;
 					streamer.removeListener(userId, userEvent);
 					rids.forEach((rid) => streamer.removeListener(rid, roomEvent));
 					rids.clear();
-					throw err;
+					// end the subscription so the client is told and can subscribe again
+					if (StreamerModule.isPublicationActive(publication)) {
+						publication.stop();
+					}
 				} finally {
 					releaseQueue();
 				}
