@@ -5,6 +5,7 @@
 @use '../../styles/mixins/states.scss';
 @use '../../styles/typography.scss' as *;
 @use './MessageDivider/MessageDivider.styles.scss';
+@use './MessageFileGroup/MessageFileGroup.styles.scss';
 @use './MessageGenericPreview/MessageGenericPreview.styles.scss';
 @use './MessageMetrics/MessageMetrics.styles.scss';
 @use './MessageReactions/MessageReactions.styles.scss';

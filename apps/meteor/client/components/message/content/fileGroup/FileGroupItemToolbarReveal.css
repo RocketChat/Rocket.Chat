@@ -1,13 +1,4 @@
-.file-group-item-toolbar {
-	position: absolute;
-	z-index: 1;
-	top: 4px;
-	inset-inline-end: 4px;
-	display: none;
-}
-
-.file-group-item-scope:hover .file-group-item-toolbar,
-.file-group-item-scope:focus-within .file-group-item-toolbar,
-.file-group-item-toolbar--visible {
-	display: block;
+.file-group-item-scope:hover .file-group-item-toolbar-reveal,
+.file-group-item-scope:focus-within .file-group-item-toolbar-reveal {
+	display: inline-block;
 }

@@ -1,14 +1,11 @@
-import { useToolbar } from '@react-aria/toolbar';
 import type { FileAttachmentProps, IMessage, IRoom, ISubscription } from '@rocket.chat/core-typings';
 import { MessageToolbar } from '@rocket.chat/fuselage';
-import { useRef } from 'react';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useDownloadAttachments } from './hooks/useDownloadAttachments';
+import type { MessageActionConfig } from '../../../../lib/MessageAction';
 import MessageToolbarActionMenu from '../../toolbar/MessageToolbarActionMenu';
-import MessageToolbarItem from '../../toolbar/MessageToolbarItem';
-import QuoteMessageAction from '../../toolbar/items/actions/QuoteMessageAction';
-import ReplyInThreadMessageAction from '../../toolbar/items/actions/ReplyInThreadMessageAction';
 
 export type FileGroupItemToolbarProps = {
 	message: IMessage;
@@ -20,31 +17,35 @@ export type FileGroupItemToolbarProps = {
 
 const FileGroupItemToolbar = ({ message, attachment, room, subscription, onChangeMenuVisibility }: FileGroupItemToolbarProps) => {
 	const { t } = useTranslation();
-	const toolbarRef = useRef(null);
-	const { toolbarProps } = useToolbar({}, toolbarRef);
 	const downloadAttachments = useDownloadAttachments();
 
+	const additionalActions = useMemo<MessageActionConfig[]>(
+		() =>
+			attachment.title_link_download
+				? [
+						{
+							id: 'download-file',
+							icon: 'cloud-arrow-down',
+							label: 'Download',
+							type: 'duplication',
+							order: 0,
+							group: 'menu',
+							action: () => downloadAttachments([attachment]),
+						},
+					]
+				: [],
+		[attachment, downloadAttachments],
+	);
+
 	return (
-		<MessageToolbar ref={toolbarRef} {...toolbarProps} aria-label={t('Message_actions')}>
-			{attachment.title_link_download && (
-				<MessageToolbarItem
-					id='download-file'
-					icon='cloud-arrow-down'
-					title={t('Download')}
-					onClick={(event) => {
-						event.stopPropagation();
-						downloadAttachments([attachment]);
-					}}
-				/>
-			)}
-			<QuoteMessageAction message={message} subscription={subscription} />
-			<ReplyInThreadMessageAction message={message} room={room} subscription={subscription} />
+		<MessageToolbar aria-label={t('Message_actions')}>
 			<MessageToolbarActionMenu
 				message={message}
 				context='message'
 				room={room}
 				subscription={subscription}
 				onChangeMenuVisibility={onChangeMenuVisibility}
+				additionalActions={additionalActions}
 			/>
 		</MessageToolbar>
 	);

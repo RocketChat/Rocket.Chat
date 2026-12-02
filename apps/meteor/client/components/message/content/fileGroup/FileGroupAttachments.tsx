@@ -1,15 +1,14 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import { isFileImageAttachment } from '@rocket.chat/core-typings';
-import { Box, Button, ButtonGroup } from '@rocket.chat/fuselage';
+import { Button, ButtonGroup, MessageFileGroupMosaic, Stack, Text } from '@rocket.chat/fuselage';
 import { useUserDisplayName } from '@rocket.chat/ui-client';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import FileGroupFileRow from './FileGroupFileRow';
 import FileGroupMediaTile from './FileGroupMediaTile';
-import FileGroupMosaic from './FileGroupMosaic';
 import { FILE_ROW_LIMIT, MOSAIC_TILE_LIMIT, getFileGroupItems } from './getFileGroupItems';
-import { getTileAspectRatio } from './getJustifiedRows';
+import { getTileAspectRatio } from './getTileAspectRatio';
 import { useDownloadAttachments } from './hooks/useDownloadAttachments';
 import { useCollapse } from '../../hooks/useCollapse';
 import { useMessageListNormalizer } from '../../list/MessageListContext';
@@ -46,21 +45,30 @@ const FileGroupAttachments = ({ messages }: { messages: IMessage[] }) => {
 	const downloadable = [...media, ...files].map(({ attachment }) => attachment).filter((attachment) => attachment.title_link_download);
 
 	return (
-		<Box role='group' aria-label={t('Files_from_user', { count, name: senderName })} id={`${groupId}-file-group`}>
-			<Box display='flex' flexDirection='row' color='hint' fontScale='c1' alignItems='center' gap='x4'>
-				<Box withTruncatedText>{t('Files_count', { count })}</Box>
+		<Stack
+			direction='column'
+			align='start'
+			gap={4}
+			role='group'
+			aria-label={t('Files_from_user', { count, name: senderName })}
+			id={`${groupId}-file-group`}
+		>
+			<Stack direction='row' align='center' gap={4}>
+				<Text fontScale='c1' color='hint' truncate>
+					{t('Files_count', { count })}
+				</Text>
 				<ButtonGroup small>
 					<CollapsibleContent collapsed={collapsed} onClick={toggleCollapsed} />
 					{downloadable.length > 0 && (
 						<Action icon='cloud-arrow-down' title={t('Download_all')} onClick={() => downloadAttachments(downloadable)} />
 					)}
 				</ButtonGroup>
-			</Box>
+			</Stack>
 			{!collapsed && (
-				<Box display='flex' flexDirection='column' alignItems='flex-start' gap='x4'>
+				<>
 					{media.length > 0 && !loadImages && <Load load={setLoadImages} />}
 					{media.length > 0 && loadImages && (
-						<FileGroupMosaic aspectRatios={aspectRatios}>
+						<MessageFileGroupMosaic aspectRatios={aspectRatios}>
 							{visibleMedia.map((item, index) => (
 								<FileGroupMediaTile
 									key={`${item.message._id}-${item.attachmentIndex}`}
@@ -71,23 +79,23 @@ const FileGroupAttachments = ({ messages }: { messages: IMessage[] }) => {
 									natural={lonelyImage}
 								/>
 							))}
-						</FileGroupMosaic>
+						</MessageFileGroupMosaic>
 					)}
 					{visibleFiles.length > 0 && (
-						<Box role='list' width='full'>
+						<Stack direction='column' gap={4} role='list'>
 							{visibleFiles.map((item) => (
 								<FileGroupFileRow key={`${item.message._id}-${item.attachmentIndex}`} item={item} />
 							))}
-						</Box>
+						</Stack>
 					)}
 					{canFold && (
 						<Button size='small' variant='secondary' onClick={toggleFolded}>
 							{folded ? t('Show_more_files', { count: hiddenMedia + hiddenFiles }) : t('Show_fewer')}
 						</Button>
 					)}
-				</Box>
+				</>
 			)}
-		</Box>
+		</Stack>
 	);
 };
 

@@ -1,3 +1,4 @@
+import { MessageToolbarWrapper } from '@rocket.chat/fuselage';
 import type { ReactNode, Ref } from 'react';
 
 import './FileGroupItemToolbarReveal.css';
@@ -12,9 +13,9 @@ export type FileGroupItemToolbarRevealProps = {
 
 function FileGroupItemToolbarReveal({ children, ref, visible }: FileGroupItemToolbarRevealProps) {
 	return (
-		<div ref={ref} className={visible ? 'file-group-item-toolbar file-group-item-toolbar--visible' : 'file-group-item-toolbar'}>
+		<MessageToolbarWrapper ref={ref} visible={visible} className={visible ? undefined : 'file-group-item-toolbar-reveal'}>
 			{children}
-		</div>
+		</MessageToolbarWrapper>
 	);
 }
 
