@@ -1,0 +1,27 @@
+apps/meteor/server/lib/notifications/reaction/notifyAuthorOnReaction.test.ts
+  s_71afa7afa8f720::t_14281b3ad25afc 1-106
+apps/meteor/server/hooks/messages/notifyAuthorOnReaction.test.ts
+  s_71afa7afa8f720::t_14281b3ad25afc 6,15-16,27,30,36-38,41-43
+apps/meteor/server/hooks/messages/notifyAuthorOnReaction.ts
+  s_71afa7afa8f720::t_1427f6a0ce5c0d 2
+apps/meteor/server/lib/notifications/reaction/notifyAuthorOnReaction.ts
+  s_71afa7afa8f720::t_d1500deaa1d1b5 1-72
+apps/meteor/server/lib/utils/lib/getUserPreference.ts
+  s_71afa7afa8f720::t_7334fe56676534 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5d80da7c0445bfacf11f89bf53c74c5f36c481b8",
+  "prompts": {},
+  "sessions": {
+    "s_71afa7afa8f720": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de28038a-778e-4598-acbf-ae59fad4b23b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
