@@ -320,19 +320,6 @@ export function Content() {
 				))}
 			</Cell>
 			<Cell name='Messages — text, markup, UiKit' column bleed>
-					<Message>
-						<MessageLeftContainer>
-							<AppAvatar url={mockAvatar('rocket.cat')} />
-						</MessageLeftContainer>
-						<MessageContainer>
-							<MessageHeader>
-								<MessageName>Rocket Cat</MessageName>
-								<MessageUsername>@rocket.cat</MessageUsername>
-								<MessageTimestamp>12:34</MessageTimestamp>
-							</MessageHeader>
-							<MessageBody>Hello from native Fuselage</MessageBody>
-						</MessageContainer>
-					</Message>
 					{markupSamples.map((sample) => {
 						const md = parse(sample, { colors: true, emoticons: true, katex: { dollarSyntax: true, parenthesisSyntax: true } });
 						return (

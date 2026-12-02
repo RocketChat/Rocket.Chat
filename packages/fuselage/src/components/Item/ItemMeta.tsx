@@ -2,7 +2,7 @@ import { styled, Text } from '@tamagui/web';
 import type { AllHTMLAttributes, ElementType, RefAttributes } from 'react';
 
 import { prependClassName } from '../../helpers/prependClassName';
-import { fontScale } from '../../tamagui.tokens';
+import { fontScale, styledText } from '../../tamagui.tokens';
 import type { TamaguiSpreadProps } from './tamaguiCompat';
 
 export type ItemMetaProps = {
@@ -18,7 +18,7 @@ const StyledItemMeta = styled(Text, {
 	render: 'span',
 	flexShrink: 0,
 	flexGrow: 0,
-	...fontScale.c1,
+	...styledText(fontScale.c1),
 	color: '$rcx-font-secondary-info',
 	variants: {
 		truncate: { true: { overflow: 'hidden', flexShrink: 1, flexGrow: 0, minWidth: 0 } },

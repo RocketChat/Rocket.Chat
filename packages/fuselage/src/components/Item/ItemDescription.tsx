@@ -3,7 +3,7 @@ import type { AllHTMLAttributes, ElementType, RefAttributes } from 'react';
 
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { prependClassName } from '../../helpers/prependClassName';
-import { fontScale } from '../../tamagui.tokens';
+import { fontScale, styledText } from '../../tamagui.tokens';
 import type { TamaguiSpreadProps } from './tamaguiCompat';
 
 export type ItemDescriptionProps = {
@@ -31,11 +31,11 @@ const StyledItemDescription = styled(Text, {
 	flexBasis: 'auto',
 	minWidth: 0,
 	overflow: 'hidden',
-	...fontScale.c1,
+	...styledText(fontScale.c1),
 	color: '$rcx-font-secondary-info',
 	variants: {
 		wrap: { true: { overflow: 'visible' } },
-		large: { true: { ...fontScale.p2 } },
+		large: { true: { ...styledText(fontScale.p2) } },
 	} as const,
 });
 

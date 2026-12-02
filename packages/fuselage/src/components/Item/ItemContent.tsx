@@ -21,12 +21,14 @@ const StyledItemContent = styled(View, {
 /**
  * The flexible, truncating column that holds the title and description, or one `ItemRow` per line.
  */
-const ItemContent = ({ is = 'div', className, ...props }: ItemContentProps) => (
+const ItemContent = ({ is = 'div', className, children, ...props }: ItemContentProps) => (
 	<StyledItemContent
 		{...(props as TamaguiSpreadProps)}
 		{...(typeof is === 'string' && is !== 'div' && { tag: is })}
 		className={prependClassName(className, 'rcx-box rcx-box--full rcx-item__content')}
-	/>
+	>
+		{children}
+	</StyledItemContent>
 );
 
 export default ItemContent;
