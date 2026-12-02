@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { isWeb, styled, View } from '@tamagui/web';
 import type { AllHTMLAttributes, ElementType, MouseEvent, RefAttributes } from 'react';
 import { useMemo } from 'react';
 
@@ -94,10 +94,23 @@ const StyledItem = styled(View, {
 	flexDirection: 'row',
 	alignItems: 'center',
 	gap: '$space.x4',
+	padding: '$space.x4',
 	minWidth: 0,
 	variants: {
 		alignStart: { true: { alignItems: 'flex-start' } },
 		multiline: { true: { gap: '$space.x8' } },
+		inset: {
+			none: {},
+			sm: { paddingHorizontal: '$space.x8' },
+			md: { paddingHorizontal: '$space.x12' },
+			lg: { paddingHorizontal: '$space.x24' },
+		},
+		insetBlock: {
+			none: {},
+			sm: { paddingVertical: '$space.x8' },
+			md: { paddingVertical: '$space.x12' },
+			lg: { paddingVertical: '$space.x16' },
+		},
 	} as const,
 });
 
@@ -157,6 +170,8 @@ const Item = ({
 			}
 		: undefined;
 
+	const pressProps = isWeb ? { onClick: handleClick } : { onPress: handleClick as () => void };
+
 	return (
 		<ItemContext.Provider value={contextValue}>
 			<StyledItem
@@ -164,6 +179,8 @@ const Item = ({
 				{...(typeof Tag === 'string' && Tag !== 'div' && { tag: Tag })}
 				alignStart={align === 'start'}
 				multiline={!!multiline}
+				inset={inset}
+				insetBlock={insetBlock}
 				aria-labelledby={ariaLabelledBy}
 				aria-describedby={ariaDescribedBy}
 				className={prependClassName(
@@ -195,7 +212,7 @@ const Item = ({
 					),
 					'rcx-box rcx-box--full',
 				)}
-				onClick={handleClick}
+				{...pressProps}
 			>
 				{children}
 			</StyledItem>
