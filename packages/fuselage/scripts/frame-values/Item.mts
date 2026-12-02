@@ -100,39 +100,29 @@ const rowInsets = (inline: Record<string, Value>, block: Record<string, Value>) 
 		),
 	);
 
-// The pixels of each edge, for the start of a row that a nested group indents
-const edgePixels = { none: 4, sm: 8, md: 12, lg: 24 };
-const narrowEdgePixels = 16;
-
 // The start indent of each depth past the top-level group: level 1 steps past the parent's disclosure (and, extended,
 // aligns the smaller child avatar's end with the parent's); deeper levels step less so titles keep their room
 const indents = { compact: [20, 32, 44, 56], extended: [32, 48, 64, 80] };
 
-const length = (pixels: number) => (Object.hasOwn(tokens.space, `x${pixels}`) ? `$space.x${pixels}` : offScale(pixels));
+// The gap between the slots of a row, narrow or wide
+const gutters = { narrow: 4, wide: 8 };
 
-// A row's start padding, named `<inset>` at the top level and `<inset>-<density>-<depth>` in a nested group. The rest of
-// its padding is `itemInsets`: one variant per padding property, so neither has to know the other's values
-const rowStarts = () =>
-	Object.fromEntries(
-		Object.entries(edgePixels).flatMap(([edge, pixels]): [string, Record<string, Value>][] => {
-			const start = (indent: number) =>
-				edge === 'lg' ? { default: length(pixels + indent), [narrow]: length(narrowEdgePixels + indent) } : length(pixels + indent);
-			return [
-				[edge, { paddingInlineStart: start(0) }],
-				...Object.entries(indents).flatMap(([density, steps]) =>
-					steps.map((indent, index) => [`${edge}-${density}-${index + 1}`, { paddingInlineStart: start(indent) }]),
-				),
-			];
-		}),
-	);
+// A width on the size scale, or in pixels where the scale has no step for it
+const width = (pixels: number) => (Object.hasOwn(tokens.size, `x${pixels}`) ? `$size.x${pixels}` : offScale(pixels));
 
-// The end and block padding of a row, named `<inset>-<insetBlock>`
-const rowEnds = (inline: Record<string, Value>, block: Record<string, Value>) =>
+// The leading slot that indents a row of a nested group, named `<density>-<depth>-<gutter>`. The row's gap follows it, so
+// it is that much narrower than the indent: the padding of a row has one owner, its inset
+const rowIndents = () =>
 	Object.fromEntries(
-		Object.entries(inline).flatMap(([edge, paddingInlineEnd]) =>
-			Object.entries(block).map(([edgeBlock, paddingBlock]) => [`${edge}-${edgeBlock}`, { paddingInlineEnd, paddingBlock }]),
+		Object.entries(indents).flatMap(([density, steps]) =>
+			steps.flatMap((indent, index) =>
+				Object.entries(gutters).map(([gutter, gap]) => [`${density}-${index + 1}-${gutter}`, { width: width(indent - gap) }]),
+			),
 		),
 	);
+
+// The column of an `ItemDisclosure`, which a row without one keeps in a group where another row has one
+const disclosureBox = { width: size('x16'), height: size('x20') };
 
 const generateItem = () => {
 	const frame = viewFrame({
@@ -185,8 +175,10 @@ const generateItem = () => {
 
 	return [
 		constant('itemFrame', frame),
-		constant('itemInsets', rowEnds(edges, blockEdges)),
-		constant('itemStarts', rowStarts()),
+		constant('itemInsets', rowInsets(edges, blockEdges)),
+		constant('itemIndentFrame', viewFrame({ ...slot, height: size('x20') })),
+		constant('itemIndents', rowIndents()),
+		constant('itemDisclosureSpacerFrame', viewFrame({ ...slot, ...disclosureBox })),
 		constant('itemGutters', { narrow: { gap: space('x4') }, wide: { gap: space('x8') } }),
 		constant('itemTones', tones),
 		constant('itemPaints', paints),
@@ -547,9 +539,6 @@ const generateItemGroupTitle = () => {
 	].join('\n\n');
 };
 
-// The chevron that leads a row with sub-items, and the column a leaf beside it keeps
-const disclosureBox = { width: size('x16'), height: size('x20') };
-
 const generateItemDisclosure = () => {
 	const frame = viewFrame({
 		...slot,
@@ -568,9 +557,7 @@ const generateItemDisclosure = () => {
 		...whenFocusVisible(focusRing),
 	});
 
-	return [constant('itemDisclosureFrame', frame), constant('itemDisclosureSpacerFrame', viewFrame({ ...slot, ...disclosureBox }))].join(
-		'\n\n',
-	);
+	return constant('itemDisclosureFrame', frame);
 };
 
 export default [

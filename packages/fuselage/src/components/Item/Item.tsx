@@ -6,7 +6,7 @@ import type { ElementType, ReactNode } from 'react';
 import type { ItemContract } from './Item.contract';
 import ItemContent from './ItemContent';
 import { ItemContext } from './ItemContext';
-import ItemDisclosure, { ItemDisclosureSpacerFrame } from './ItemDisclosure';
+import ItemDisclosure from './ItemDisclosure';
 import { useItemGroupContext } from './ItemGroupContext';
 import { countLines, forEachSlot } from './lines';
 import type { ItemAttributes } from './types';
@@ -134,91 +134,91 @@ const itemFrame = {
 
 const itemInsets = {
 	'none-none': {
-		paddingInlineEnd: '$space.x4',
+		paddingInline: '$space.x4',
 		paddingBlock: {
 			default: '$space.x4',
 			pointerCoarse: '$space.x8',
 		},
 	},
 	'none-sm': {
-		paddingInlineEnd: '$space.x4',
+		paddingInline: '$space.x4',
 		paddingBlock: {
 			default: '$space.x8',
 			pointerCoarse: '$space.x12',
 		},
 	},
 	'none-md': {
-		paddingInlineEnd: '$space.x4',
+		paddingInline: '$space.x4',
 		paddingBlock: {
 			default: '$space.x12',
 			pointerCoarse: '$space.x16',
 		},
 	},
 	'none-lg': {
-		paddingInlineEnd: '$space.x4',
+		paddingInline: '$space.x4',
 		paddingBlock: {
 			default: '$space.x16',
 			pointerCoarse: '$space.x20',
 		},
 	},
 	'sm-none': {
-		paddingInlineEnd: '$space.x8',
+		paddingInline: '$space.x8',
 		paddingBlock: {
 			default: '$space.x4',
 			pointerCoarse: '$space.x8',
 		},
 	},
 	'sm-sm': {
-		paddingInlineEnd: '$space.x8',
+		paddingInline: '$space.x8',
 		paddingBlock: {
 			default: '$space.x8',
 			pointerCoarse: '$space.x12',
 		},
 	},
 	'sm-md': {
-		paddingInlineEnd: '$space.x8',
+		paddingInline: '$space.x8',
 		paddingBlock: {
 			default: '$space.x12',
 			pointerCoarse: '$space.x16',
 		},
 	},
 	'sm-lg': {
-		paddingInlineEnd: '$space.x8',
+		paddingInline: '$space.x8',
 		paddingBlock: {
 			default: '$space.x16',
 			pointerCoarse: '$space.x20',
 		},
 	},
 	'md-none': {
-		paddingInlineEnd: '$space.x12',
+		paddingInline: '$space.x12',
 		paddingBlock: {
 			default: '$space.x4',
 			pointerCoarse: '$space.x8',
 		},
 	},
 	'md-sm': {
-		paddingInlineEnd: '$space.x12',
+		paddingInline: '$space.x12',
 		paddingBlock: {
 			default: '$space.x8',
 			pointerCoarse: '$space.x12',
 		},
 	},
 	'md-md': {
-		paddingInlineEnd: '$space.x12',
+		paddingInline: '$space.x12',
 		paddingBlock: {
 			default: '$space.x12',
 			pointerCoarse: '$space.x16',
 		},
 	},
 	'md-lg': {
-		paddingInlineEnd: '$space.x12',
+		paddingInline: '$space.x12',
 		paddingBlock: {
 			default: '$space.x16',
 			pointerCoarse: '$space.x20',
 		},
 	},
 	'lg-none': {
-		paddingInlineEnd: {
+		paddingInline: {
 			'default': '$space.x24',
 			'@narrow/rcx-item-group': '$space.x16',
 		},
@@ -228,7 +228,7 @@ const itemInsets = {
 		},
 	},
 	'lg-sm': {
-		paddingInlineEnd: {
+		paddingInline: {
 			'default': '$space.x24',
 			'@narrow/rcx-item-group': '$space.x16',
 		},
@@ -238,7 +238,7 @@ const itemInsets = {
 		},
 	},
 	'lg-md': {
-		paddingInlineEnd: {
+		paddingInline: {
 			'default': '$space.x24',
 			'@narrow/rcx-item-group': '$space.x16',
 		},
@@ -248,7 +248,7 @@ const itemInsets = {
 		},
 	},
 	'lg-lg': {
-		paddingInlineEnd: {
+		paddingInline: {
 			'default': '$space.x24',
 			'@narrow/rcx-item-group': '$space.x16',
 		},
@@ -259,142 +259,84 @@ const itemInsets = {
 	},
 } as const;
 
-const itemStarts = {
-	'none': {
-		paddingInlineStart: '$space.x4',
+const itemIndentFrame = {
+	display: 'flex',
+	flexDirection: 'row',
+	alignItems: 'center',
+	flexShrink: 0,
+	minWidth: 'auto',
+	minHeight: 'auto',
+	render: 'div',
+	justifyContent: 'center',
+	flexGrow: 0,
+	flexBasis: 'auto',
+	height: '$size.x20',
+} as const;
+
+const itemIndents = {
+	'compact-1-narrow': {
+		width: '$size.x16',
 	},
-	'none-compact-1': {
-		paddingInlineStart: '$space.x24',
+	'compact-1-wide': {
+		width: '$size.x12',
 	},
-	'none-compact-2': {
-		paddingInlineStart: 36,
+	'compact-2-narrow': {
+		width: '$size.x28',
 	},
-	'none-compact-3': {
-		paddingInlineStart: 48,
+	'compact-2-wide': {
+		width: '$size.x24',
 	},
-	'none-compact-4': {
-		paddingInlineStart: 60,
+	'compact-3-narrow': {
+		width: '$size.x40',
 	},
-	'none-extended-1': {
-		paddingInlineStart: 36,
+	'compact-3-wide': {
+		width: '$size.x36',
 	},
-	'none-extended-2': {
-		paddingInlineStart: 52,
+	'compact-4-narrow': {
+		width: '$size.x52',
 	},
-	'none-extended-3': {
-		paddingInlineStart: 68,
+	'compact-4-wide': {
+		width: '$size.x48',
 	},
-	'none-extended-4': {
-		paddingInlineStart: 84,
+	'extended-1-narrow': {
+		width: '$size.x28',
 	},
-	'sm': {
-		paddingInlineStart: '$space.x8',
+	'extended-1-wide': {
+		width: '$size.x24',
 	},
-	'sm-compact-1': {
-		paddingInlineStart: 28,
+	'extended-2-narrow': {
+		width: '$size.x44',
 	},
-	'sm-compact-2': {
-		paddingInlineStart: '$space.x40',
+	'extended-2-wide': {
+		width: '$size.x40',
 	},
-	'sm-compact-3': {
-		paddingInlineStart: 52,
+	'extended-3-narrow': {
+		width: '$size.x60',
 	},
-	'sm-compact-4': {
-		paddingInlineStart: 64,
+	'extended-3-wide': {
+		width: '$size.x56',
 	},
-	'sm-extended-1': {
-		paddingInlineStart: '$space.x40',
+	'extended-4-narrow': {
+		width: 76,
 	},
-	'sm-extended-2': {
-		paddingInlineStart: 56,
+	'extended-4-wide': {
+		width: 72,
 	},
-	'sm-extended-3': {
-		paddingInlineStart: 72,
-	},
-	'sm-extended-4': {
-		paddingInlineStart: 88,
-	},
-	'md': {
-		paddingInlineStart: '$space.x12',
-	},
-	'md-compact-1': {
-		paddingInlineStart: '$space.x32',
-	},
-	'md-compact-2': {
-		paddingInlineStart: 44,
-	},
-	'md-compact-3': {
-		paddingInlineStart: 56,
-	},
-	'md-compact-4': {
-		paddingInlineStart: 68,
-	},
-	'md-extended-1': {
-		paddingInlineStart: 44,
-	},
-	'md-extended-2': {
-		paddingInlineStart: 60,
-	},
-	'md-extended-3': {
-		paddingInlineStart: 76,
-	},
-	'md-extended-4': {
-		paddingInlineStart: 92,
-	},
-	'lg': {
-		paddingInlineStart: {
-			'default': '$space.x24',
-			'@narrow/rcx-item-group': '$space.x16',
-		},
-	},
-	'lg-compact-1': {
-		paddingInlineStart: {
-			'default': 44,
-			'@narrow/rcx-item-group': 36,
-		},
-	},
-	'lg-compact-2': {
-		paddingInlineStart: {
-			'default': 56,
-			'@narrow/rcx-item-group': 48,
-		},
-	},
-	'lg-compact-3': {
-		paddingInlineStart: {
-			'default': 68,
-			'@narrow/rcx-item-group': 60,
-		},
-	},
-	'lg-compact-4': {
-		paddingInlineStart: {
-			'default': 80,
-			'@narrow/rcx-item-group': 72,
-		},
-	},
-	'lg-extended-1': {
-		paddingInlineStart: {
-			'default': 56,
-			'@narrow/rcx-item-group': 48,
-		},
-	},
-	'lg-extended-2': {
-		paddingInlineStart: {
-			'default': 72,
-			'@narrow/rcx-item-group': 64,
-		},
-	},
-	'lg-extended-3': {
-		paddingInlineStart: {
-			'default': 88,
-			'@narrow/rcx-item-group': 80,
-		},
-	},
-	'lg-extended-4': {
-		paddingInlineStart: {
-			'default': 104,
-			'@narrow/rcx-item-group': 96,
-		},
-	},
+} as const;
+
+const itemDisclosureSpacerFrame = {
+	display: 'flex',
+	flexDirection: 'row',
+	alignItems: 'center',
+	flexShrink: 0,
+	minWidth: 'auto',
+	minHeight: 'auto',
+	render: 'div',
+	justifyContent: 'center',
+	flexGrow: 0,
+	flexBasis: 'auto',
+	width: '$size.x16',
+	height: '$size.x20',
 } as const;
 
 const itemGutters = {
@@ -517,12 +459,15 @@ const itemRings = {
 
 // end of generated
 
+const ItemIndentFrame = styled(View, { ...itemIndentFrame, variants: { indent: itemIndents } });
+
+const ItemDisclosureSpacerFrame = styled(View, itemDisclosureSpacerFrame);
+
 const ItemFrame = styled(View, {
 	...itemFrame,
 	group: 'item',
 	variants: {
 		inset: itemInsets,
-		start: itemStarts,
 		gutter: itemGutters,
 		align: { center: {}, start: { alignItems: 'flex-start' } },
 		tone: itemTones,
@@ -624,7 +569,6 @@ const Item = (props: ItemProps) => {
 	const [descriptionIds, registerDescription] = useIdRegistry();
 	const [titleIds, registerTitle] = useIdRegistry();
 	const group = useItemGroupContext();
-	const start = group.depth > 0 ? `${inset}-${group.density}-${group.depth}` : inset;
 	const keepsDisclosureColumn = group.disclosures && !leadsWithDisclosure(children);
 
 	// A menu item is named by its titles and described by its labelled icons, as an `ItemLink` is.
@@ -722,7 +666,6 @@ const Item = (props: ItemProps) => {
 			return (
 				<ItemFrame
 					inset={`${inset}-${insetBlock}`}
-					start={start}
 					gutter={wide ? 'wide' : 'narrow'}
 					align={align}
 					tone={tone}
@@ -748,6 +691,13 @@ const Item = (props: ItemProps) => {
 						/>
 					}
 				>
+					{group.depth > 0 && (
+						<ItemIndentFrame
+							aria-hidden
+							indent={`${group.density}-${group.depth}-${wide ? 'wide' : 'narrow'}`}
+							className='rcx-item__indent'
+						/>
+					)}
 					{keepsDisclosureColumn && <ItemDisclosureSpacerFrame aria-hidden className='rcx-item__disclosure-spacer' />}
 					{children}
 				</ItemFrame>
@@ -758,7 +708,6 @@ const Item = (props: ItemProps) => {
 			return (
 				<ItemFrame
 					inset={`${inset}-${insetBlock}`}
-					start={start}
 					gutter={wide ? 'wide' : 'narrow'}
 					align={align}
 					tone={tone}
@@ -787,6 +736,13 @@ const Item = (props: ItemProps) => {
 						/>
 					}
 				>
+					{group.depth > 0 && (
+						<ItemIndentFrame
+							aria-hidden
+							indent={`${group.density}-${group.depth}-${wide ? 'wide' : 'narrow'}`}
+							className='rcx-item__indent'
+						/>
+					)}
 					{keepsDisclosureColumn && <ItemDisclosureSpacerFrame aria-hidden className='rcx-item__disclosure-spacer' />}
 					{children}
 				</ItemFrame>
@@ -797,7 +753,6 @@ const Item = (props: ItemProps) => {
 			return (
 				<ItemFrame
 					inset={`${inset}-${insetBlock}`}
-					start={start}
 					gutter={wide ? 'wide' : 'narrow'}
 					align={align}
 					tone={tone}
@@ -822,6 +777,13 @@ const Item = (props: ItemProps) => {
 						/>
 					}
 				>
+					{group.depth > 0 && (
+						<ItemIndentFrame
+							aria-hidden
+							indent={`${group.density}-${group.depth}-${wide ? 'wide' : 'narrow'}`}
+							className='rcx-item__indent'
+						/>
+					)}
 					{keepsDisclosureColumn && <ItemDisclosureSpacerFrame aria-hidden className='rcx-item__disclosure-spacer' />}
 					{children}
 				</ItemFrame>
@@ -831,7 +793,6 @@ const Item = (props: ItemProps) => {
 		return (
 			<ItemFrame
 				inset={`${inset}-${insetBlock}`}
-				start={start}
 				gutter={wide ? 'wide' : 'narrow'}
 				align={align}
 				tone={tone}
@@ -856,6 +817,13 @@ const Item = (props: ItemProps) => {
 					/>
 				}
 			>
+				{group.depth > 0 && (
+					<ItemIndentFrame
+						aria-hidden
+						indent={`${group.density}-${group.depth}-${wide ? 'wide' : 'narrow'}`}
+						className='rcx-item__indent'
+					/>
+				)}
 				{keepsDisclosureColumn && <ItemDisclosureSpacerFrame aria-hidden className='rcx-item__disclosure-spacer' />}
 				{children}
 			</ItemFrame>

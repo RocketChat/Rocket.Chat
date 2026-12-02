@@ -61,27 +61,9 @@ const itemDisclosureFrame = {
 	},
 } as const;
 
-const itemDisclosureSpacerFrame = {
-	display: 'flex',
-	flexDirection: 'row',
-	alignItems: 'center',
-	flexShrink: 0,
-	minWidth: 'auto',
-	minHeight: 'auto',
-	render: 'div',
-	justifyContent: 'center',
-	flexGrow: 0,
-	flexBasis: 'auto',
-	width: '$size.x16',
-	height: '$size.x20',
-} as const;
-
 // end of generated
 
 const ItemDisclosureFrame = styled(View, itemDisclosureFrame);
-
-/** The column of an `ItemDisclosure`, which a row without one keeps in a group where another row has one. */
-export const ItemDisclosureSpacerFrame = styled(View, itemDisclosureSpacerFrame);
 
 /**
  * The chevron that shows and hides a row's sub-list. It leads the row, before the media, and sits beside the
