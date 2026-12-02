@@ -1,4 +1,4 @@
-import { Button, ButtonGroup, Icon, IconButton, States, StatesIcon, StatesSubtitle, StatesTitle, TextInput } from '@rocket.chat/fuselage';
+import { Button, ButtonGroup, IconButton, States, StatesIcon, StatesSubtitle, StatesTitle } from '@rocket.chat/fuselage';
 import { useDebouncedValue, useResizeObserver } from '@rocket.chat/fuselage-hooks';
 import {
 	VirtualizedScrollbars,
@@ -14,6 +14,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 
+import { FilterBar, FilterBarSearch } from '../../../../../components/FilterBar';
 import ListViewport from '../../../../../components/ListViewport';
 import { isMessageNewDay } from '../../../../room/MessageList/lib/isMessageNewDay';
 import { isMessageSequential } from '../../../../room/MessageList/lib/isMessageSequential';
@@ -54,8 +55,10 @@ const ContactInfoHistoryMessages = ({ chatId, onBack, onOpenRoom }: ContactHisto
 	return (
 		<>
 			<ContextualbarSection>
-				<TextInput placeholder={t('Search')} value={text} onChange={handleSearchChange} endAddon={<Icon name='magnifier' size='x20' />} />
-				<IconButton title={t('Back')} size='small' icon='back' onClick={onBack} />
+				<FilterBar compact>
+					<FilterBarSearch placeholder={t('Search')} value={text} onChange={handleSearchChange} />
+					<IconButton title={t('Back')} size='small' icon='back' onClick={onBack} />
+				</FilterBar>
 			</ContextualbarSection>
 			<ContextualbarContent flush spaced={!isPending}>
 				{isPending && <ContextualbarSkeletonContent />}
