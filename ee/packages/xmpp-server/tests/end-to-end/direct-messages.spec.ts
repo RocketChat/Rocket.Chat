@@ -97,6 +97,17 @@ describe('XMPP federation: direct messages', () => {
 		await stranger.waitFor(isChat({ from: local.jid, body: text }), 'the DM from Rocket.Chat');
 	});
 
+	it('keeps one record and DM for a JID typed in upper case, which its replies reach (R7, addressing R3)', async () => {
+		const shouter = await registerXmppUser(rc, 'shouter');
+		const room = await createDirectMessage(rc, local, shouter.bareJid.toUpperCase());
+		assert.ok(room.xmppFederation?.role === 'dm', `expected a dm room, got ${room.xmppFederation?.role}`);
+		assert.equal(room.xmppFederation.with, shouter.bareJid);
+
+		const reply = `reply to an upper-case JID ${uniqueSuffix()}`;
+		await shouter.sendChat(local.jid, reply);
+		await waitForMessage(local, room, reply);
+	});
+
 	it('opens a federated DM with a known XMPP user from a Rocket.Chat user who had none (R7)', async () => {
 		const other = await createLocalUser(rc, 'dm-other');
 		const room = await createDirectMessage(rc, other, alice.bareJid);

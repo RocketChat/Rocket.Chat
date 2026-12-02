@@ -59,11 +59,11 @@ describe('isBareJid', () => {
 describe('normalizeBareJid', () => {
 	test.each([
 		['alice@example.com', 'alice@example.com'],
-		['Alice@Example.COM', 'Alice@example.com'],
+		['Alice@Example.COM', 'alice@example.com'],
 		['alice@exämple.com', 'alice@xn--exmple-cua.com'],
 		['alice@xn--exmple-cua.com', 'alice@xn--exmple-cua.com'],
 		['alice@example.com.', 'alice@example.com'],
-	])('spells %s as %s, keeping the node as typed', (value, expected) => {
+	])('spells %s as %s, in lowercase', (value, expected) => {
 		expect(normalizeBareJid(value)).toBe(expected);
 	});
 

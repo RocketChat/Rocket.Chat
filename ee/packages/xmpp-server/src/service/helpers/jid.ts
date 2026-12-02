@@ -1,7 +1,17 @@
 import { escapeLocalpart, unescapeLocalpart } from '../../jid/escaping';
+import { normalizeUserBareJid } from '../../jid/normalize';
 
 export function toBareJid(jid: string): string {
 	return jid.split('/')[0];
+}
+
+/** The username a remote user's record is kept under, or none when `jid` names no user. */
+export function remoteUsernameOf(jid: string): string | undefined {
+	try {
+		return normalizeUserBareJid(jid);
+	} catch {
+		return undefined;
+	}
 }
 
 export function domainOfJid(jid: string): string {

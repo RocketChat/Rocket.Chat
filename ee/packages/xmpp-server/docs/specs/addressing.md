@@ -66,8 +66,10 @@ localparts, and compare domains the way DNS does.
   addresses no one, even when a user of this server holds that username in another case.
 - **R2** An escaped localpart MUST NOT exceed 1023 bytes (RFC 6122).
 - **R3** A remote user is identified by their bare JID: the resource is stripped on every
-  inbound stanza, and the bare JID is the local username of their record
-  ([ADR 0006](../adr/0006-remote-users-are-local-users-keyed-by-bare-jid.md)).
+  inbound stanza, the localpart is lowercased, and the bare JID is the local username of their
+  record ([ADR 0006](../adr/0006-remote-users-are-local-users-keyed-by-bare-jid.md)). Peers
+  case-map the JIDs they route, so a localpart typed or received in another case names the
+  same record.
 - **R4** Domains are normalized before any comparison: trimmed, IDNA converted to ASCII, one
   trailing dot removed, lowercased. A domain that does not survive the conversion, holds a
   character a URL host parser would cut at, drop or decode (`/`, `?`, `#`, `\`, `%`,
@@ -77,8 +79,8 @@ localparts, and compare domains the way DNS does.
   their domains in normalized form, so a remote account has one record and a message one
   event id however the peer spells its domain. A JID a Rocket.Chat user types, opening a DM
   or adding a member to an XMPP room, is taken with its domain normalized the same way,
-  internationalized domains included, so it names the record a stanza from that account
-  does.
+  internationalized domains included, and its localpart lowercased (R3), so it names the
+  record a stanza from that account does.
 - **R5** Allow and deny lists are evaluated on normalized domains. A domain on the deny list
   is refused regardless of the allow list; an empty allow list allows every domain.
 - **R6** The MUC service domain is `<subdomain>.<domain>`, normalized the same way.
@@ -90,7 +92,8 @@ localparts, and compare domains the way DNS does.
   that bare JID. A remote room that does not tell us an occupant's real JID gets a record of
   its own for them, keyed `<nick>#<room JID>` with the nick escaped per XEP-0106, every `\`
   written `\5c` and not only one that starts an escape sequence, each `#` written `\23`, and
-  no whitespace trimmed, since nicks that differ only in it belong to different occupants.
+  no whitespace trimmed and no case changed, since nicks that differ only in either belong to
+  different occupants.
   No two nick and room pairs share a key: a room's localpart may hold `#` too, but the first
   `#` is always the separator, and `\23` in a nick can only stand for a `#`
   ([remote-muc R6](remote-muc.md), [ADR 0015](../adr/0015-remote-room-occupants-are-the-user-their-disclosed-jid-names.md)).
@@ -127,9 +130,12 @@ an inbound addressee with `findLocalUser`, which looks the username up without c
 every `federated` record in the same query, since a remote record may hold the username in
 another case (R1). It takes a local user's JID from `addressOf`, which gives none for a
 username past R2, so every entry point skips that user (R13).
-`createOrUpdateXMPPUser` in `src/service/helpers/xmppUser.ts` is the single upsert behind R9 and R10: it reduces the JID
-to its bare form with `normalizeUserBareJid`, which refuses anything but one localpart and a
-valid domain, and hands it to
+`createOrUpdateXMPPUser` in `src/service/helpers/xmppUser.ts` is the upsert behind R9 and R10
+for a real JID: it reduces the JID to its lowercase bare form with `normalizeUserBareJid`,
+which refuses anything but one localpart and a valid domain (R3). `createOrUpdateRoomOccupant`
+is the one for an undisclosed occupant, keyed by `perRoomOccupantJid` with the nick's case
+kept. The service looks remote records up through `remoteUsernameOf`, the same spelling. Both
+upserts hand the key to
 `Users.upsertXMPPUser` in `packages/models`, which stores the record and decides which name
 survives. The upsert matches remote XMPP users only, so a username a local user holds hits
 the unique index instead of that user (R11). `resolveXMPPUsernames` in `apps/meteor/server/services/federation/utils.ts`
@@ -144,8 +150,8 @@ the shape of their username.
 
 ## Out of scope
 
-- PRECIS profiles for localparts beyond the case-insensitive lookup of R1, and structural
-  validation of localparts and resources
+- PRECIS profiles for localparts beyond the case-insensitive lookup of R1 and the lowercasing
+  of R3, and structural validation of localparts and resources
   (RFC 7622), wanted by [accreditation-readiness](../intents/accreditation-readiness.md); see
   [ADR 0011](../adr/0011-domain-normalization-is-idna-and-lowercase.md).
 - Resource handling for local users: local users have no resource on the wire except in
