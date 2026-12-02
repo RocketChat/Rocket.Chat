@@ -37,12 +37,12 @@ export const normalizeBareJid = (value: unknown): string | undefined => {
 	if (at === -1) {
 		return undefined;
 	}
-	const node = value.slice(0, at);
+	const node = value.slice(0, at).toLowerCase();
 	const domain = toAsciiDomain(value.slice(at + 1));
 	if (!domain || !NODE.test(node) || utf8Length(node) > MAX_NODE_BYTES) {
 		return undefined;
 	}
-	return `${node.toLowerCase()}@${domain}`;
+	return `${node}@${domain}`;
 };
 
 /** Whether `value` is a `node@domain` JID as XEP-0029 defines one, without a resource. */

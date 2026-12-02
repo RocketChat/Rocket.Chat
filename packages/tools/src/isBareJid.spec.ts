@@ -46,6 +46,7 @@ describe('isBareJid', () => {
 		['alice@example.com\u0001', 'control character at the end of the domain'],
 		['alice@example.com\u001f', 'unit separator at the end of the domain'],
 		[`${'é'.repeat(129)}@example.com`, 'node over 256 bytes'],
+		[`${'İ'.repeat(128)}@example.com`, 'node over 256 bytes once lowercased'],
 		[`alice@${'a.'.repeat(127)}ab`, 'domain over 255 bytes'],
 	])('rejects %s (%s)', (value) => {
 		expect(isBareJid(value)).toBe(false);
@@ -67,7 +68,10 @@ describe('normalizeBareJid', () => {
 		expect(normalizeBareJid(value)).toBe(expected);
 	});
 
-	test.each([['example.com'], ['alice@example.com/phone'], ['alice@example.com..'], [42]])('is undefined for %p', (value) => {
-		expect(normalizeBareJid(value)).toBeUndefined();
-	});
+	test.each([['example.com'], ['alice@example.com/phone'], ['alice@example.com..'], [`${'İ'.repeat(128)}@example.com`], [42]])(
+		'is undefined for %p',
+		(value) => {
+			expect(normalizeBareJid(value)).toBeUndefined();
+		},
+	);
 });
