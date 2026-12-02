@@ -1,12 +1,5 @@
-import { useUserId } from '@rocket.chat/ui-contexts';
-import { useSyncExternalStore } from 'react';
-
+import { useE2EESearchSettings } from '../../../../../hooks/useE2EESearchSettings';
 import { getSearchIndexBackend } from '../../../../../lib/e2eeSearch/getSearchIndexBackend';
-import { isSearchIndexOptedIn, subscribeToSearchIndexOptIn } from '../../../../../lib/e2eeSearch/searchIndexOptIn';
 
-/** Whether this device searches encrypted rooms in its local index: the user opted in and the app has an index. */
-export const useLocalSearchIndexExpected = (): boolean => {
-	const userId = useUserId() ?? undefined;
-	const optedIn = useSyncExternalStore(subscribeToSearchIndexOptIn, () => isSearchIndexOptedIn(userId));
-	return optedIn && !!getSearchIndexBackend();
-};
+/** Whether this device searches encrypted rooms in its local index: the user turned it on and the app has an index. */
+export const useLocalSearchIndexExpected = (): boolean => useE2EESearchSettings()?.enabled === true && !!getSearchIndexBackend();

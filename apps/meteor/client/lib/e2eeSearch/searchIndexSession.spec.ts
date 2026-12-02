@@ -52,10 +52,6 @@ const holdOpen = (backend: jest.Mocked<ISearchIndexBackend>) => {
 	return { opened, resolveOpen: (value: { schemaVersion: number; encryptedAtRest: boolean }) => resolveOpen(value) };
 };
 
-const waitForCall = async (fn: { mock: { calls: unknown[] } }) => {
-	for (let i = 0; i < 20 && fn.mock.calls.length === 0; i++) await new Promise((resolve) => setTimeout(resolve, 0));
-};
-
 const toHex = (bytes: Uint8Array) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 
 let privateKey: CryptoKey;
@@ -630,8 +626,8 @@ describe('createSearchIndexSession backend of one open', () => {
 	});
 });
 
-describe('createSearchIndexSession with the admin setting', () => {
-	it('wipes the index of the user without an open and never activates it when the workspace does not allow local search', async () => {
+describe('createSearchIndexSession with the local search setting', () => {
+	it('neither opens nor wipes the index of the user when the local search is off', async () => {
 		const backend = createBackend();
 		const { source, setState } = createSource(privateKey);
 		const listener = jest.fn();
@@ -642,28 +638,10 @@ describe('createSearchIndexSession with the admin setting', () => {
 		await session.whenSettled();
 
 		expect(backend.open).not.toHaveBeenCalled();
-		expect(backend.wipe).toHaveBeenCalledTimes(1);
-		expect(backend.wipe).toHaveBeenCalledWith({ userId: 'u1' });
+		expect(backend.wipe).not.toHaveBeenCalled();
 		expect(backend.upsert).not.toHaveBeenCalled();
 		expect(session.getActiveBackend()).toBeUndefined();
 		expect(listener).not.toHaveBeenCalled();
-	});
-
-	it('opens the index when the user turns the local search on while the wipe without an open runs', async () => {
-		const backend = createBackend();
-		let allowed = false;
-		backend.wipe.mockImplementation(async () => {
-			allowed = true;
-		});
-		const { source, setState } = createSource(privateKey);
-		const session = createSearchIndexSession(source, { getBackend: () => backend, isAllowed: () => allowed });
-
-		setState('READY');
-		await session.whenSettled();
-
-		expect(backend.wipe).toHaveBeenCalledWith({ userId: 'u1' });
-		expect(backend.open).toHaveBeenCalledTimes(1);
-		expect(session.getActiveBackend()).toBeDefined();
 	});
 
 	it('opens the index and wipes nothing when the local search is allowed', async () => {
@@ -679,7 +657,7 @@ describe('createSearchIndexSession with the admin setting', () => {
 		expect(session.getActiveBackend()).toBeDefined();
 	});
 
-	it('reads the setting at each login: off wipes, on opens and activates', async () => {
+	it('reads the setting at each login: off leaves the index closed, on opens and activates', async () => {
 		const backend = createBackend();
 		const { source, setState } = createSource(privateKey);
 		let allowed = false;
@@ -694,11 +672,12 @@ describe('createSearchIndexSession with the admin setting', () => {
 		setState('READY');
 		await session.whenSettled();
 
-		expect(backend.wipe).toHaveBeenCalledTimes(1);
+		expect(backend.wipe).not.toHaveBeenCalled();
+		expect(backend.open).toHaveBeenCalledTimes(1);
 		expect(session.getActiveBackend()).toBeDefined();
 	});
 
-	it('wipes and stops using the open index when a recheck finds that it is not allowed any more', async () => {
+	it('stops using the open index without a wipe or a close when a recheck finds that it is not allowed any more', async () => {
 		const backend = createBackend();
 		const { source, setState } = createSource(privateKey);
 		let allowed = true;
@@ -714,9 +693,31 @@ describe('createSearchIndexSession with the admin setting', () => {
 		session.recheck();
 		await session.whenSettled();
 
-		expect(backend.wipe).toHaveBeenCalledTimes(1);
+		// The desktop app already deleted and closed the index.
+		expect(backend.wipe).not.toHaveBeenCalled();
 		expect(session.getActiveBackend()).toBeUndefined();
 		expect(listener).toHaveBeenCalledTimes(2);
+	});
+
+	it('closes without a wipe an index whose open resolved after the local search went off', async () => {
+		const backend = createBackend();
+		backend.close = jest.fn(async () => undefined);
+		const { opened, resolveOpen } = holdOpen(backend);
+		const { source, setState } = createSource(privateKey);
+		let allowed = true;
+		const session = createSearchIndexSession(source, { getBackend: () => backend, isAllowed: () => allowed });
+
+		setState('READY');
+		await opened;
+		allowed = false;
+		session.recheck();
+		resolveOpen({ schemaVersion: 1, encryptedAtRest: true });
+		await session.whenSettled();
+
+		expect(backend.close).toHaveBeenCalledTimes(1);
+		expect(backend.wipe).not.toHaveBeenCalled();
+		expect(session.getActiveBackend()).toBeUndefined();
+		expect(session.getStatus()).toBe('closed');
 	});
 
 	it('opens and activates the index when a recheck finds that it is allowed while E2EE is ready', async () => {
@@ -756,20 +757,6 @@ describe('createSearchIndexSession with the admin setting', () => {
 		expect(session.getActiveBackend()).toBeUndefined();
 	});
 
-	it('wipes the closed index of the user while E2EE waits for the password, when the local search is not allowed', async () => {
-		const backend = createBackend();
-		const { source, setState } = createSource(undefined);
-		const session = createSearchIndexSession(source, { getBackend: () => backend, isAllowed: () => false });
-
-		setState('LOADING_KEYS');
-		setState('ENTER_PASSWORD');
-		await session.whenSettled();
-
-		expect(backend.wipe).toHaveBeenCalledTimes(1);
-		expect(backend.wipe).toHaveBeenCalledWith({ userId: 'u1' });
-		expect(backend.open).not.toHaveBeenCalled();
-	});
-
 	it('wipes nothing in the disabled state, which also comes before the settings load', async () => {
 		const backend = createBackend();
 		const { source, setState } = createSource(undefined);
@@ -791,116 +778,5 @@ describe('createSearchIndexSession with the admin setting', () => {
 		await session.whenSettled();
 
 		expect(backend.wipe).not.toHaveBeenCalled();
-	});
-
-	it('wipes the closed index when the user opts out while E2EE is locked', async () => {
-		const backend = createBackend();
-		let allowed = true;
-		const { source, setState } = createSource(undefined);
-		const session = createSearchIndexSession(source, { getBackend: () => backend, isAllowed: () => allowed });
-
-		setState('ENTER_PASSWORD');
-		await session.whenSettled();
-		allowed = false;
-		session.recheck();
-		await session.whenSettled();
-
-		expect(backend.wipe).toHaveBeenCalledTimes(1);
-		expect(backend.wipe).toHaveBeenCalledWith({ userId: 'u1' });
-	});
-
-	it('wipes the closed index when the user opts out after a key error', async () => {
-		const backend = createBackend();
-		let allowed = true;
-		const { source, setState } = createSource(undefined);
-		const session = createSearchIndexSession(source, { getBackend: () => backend, isAllowed: () => allowed });
-
-		setState('LOADING_KEYS');
-		setState('ERROR');
-		await session.whenSettled();
-		expect(backend.wipe).not.toHaveBeenCalled();
-		allowed = false;
-		session.recheck();
-		await session.whenSettled();
-
-		expect(backend.wipe).toHaveBeenCalledTimes(1);
-		expect(backend.wipe).toHaveBeenCalledWith({ userId: 'u1' });
-	});
-
-	it('does not run a locked-state wipe queued for one user after another user logged in', async () => {
-		const backend = createBackend();
-		let finishFirstWipe: () => void = () => undefined;
-		backend.wipe.mockImplementationOnce(
-			() =>
-				new Promise<undefined>((resolve) => {
-					finishFirstWipe = () => resolve(undefined);
-				}),
-		);
-		const allowedFor = new Set<string>();
-		const { source, state, setState } = createSource(undefined);
-		const session = createSearchIndexSession(source, {
-			getBackend: () => backend,
-			isAllowed: () => !!state.userId && allowedFor.has(state.userId),
-		});
-
-		setState('ENTER_PASSWORD');
-		await waitForCall(backend.wipe);
-		session.recheck();
-		state.userId = 'u2';
-		finishFirstWipe();
-		await session.whenSettled();
-
-		expect(backend.wipe).toHaveBeenCalledTimes(1);
-		expect(backend.wipe).toHaveBeenCalledWith({ userId: 'u1' });
-	});
-
-	it('opens the index again only after the wipe of a withdrawn index has ended', async () => {
-		const backend = createBackend();
-		let allowed = true;
-		const { source, setState } = createSource(privateKey);
-		const session = createSearchIndexSession(source, { getBackend: () => backend, isAllowed: () => allowed });
-		const order: string[] = [];
-
-		setState('READY');
-		await session.whenSettled();
-		let endWipe: () => void = () => undefined;
-		backend.wipe.mockImplementation(
-			() =>
-				new Promise<void>((resolve) => {
-					endWipe = () => {
-						order.push('wipe');
-						resolve();
-					};
-				}),
-		);
-		backend.open.mockImplementation(async () => {
-			order.push('open');
-			return { schemaVersion: 1, encryptedAtRest: true };
-		});
-
-		allowed = false;
-		session.recheck();
-		allowed = true;
-		session.recheck();
-		for (let i = 0; i < 50 && backend.wipe.mock.calls.length === 0; i++) await Promise.resolve();
-		endWipe();
-		await session.whenSettled();
-
-		expect(order).toEqual(['wipe', 'open']);
-		expect(session.getActiveBackend()).toBeDefined();
-	});
-
-	it('reports a failed wipe and stays inactive', async () => {
-		const backend = createBackend();
-		backend.wipe.mockRejectedValue(new Error('wipe failed'));
-		const onError = jest.fn();
-		const { source, setState } = createSource(privateKey);
-		const session = createSearchIndexSession(source, { getBackend: () => backend, isAllowed: () => false, onError });
-
-		setState('READY');
-		await session.whenSettled();
-
-		expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: 'wipe failed' }));
-		expect(session.getActiveBackend()).toBeUndefined();
 	});
 });

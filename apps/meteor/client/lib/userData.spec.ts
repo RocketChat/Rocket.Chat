@@ -1,5 +1,5 @@
 import { absoluteUrl } from './absoluteUrl';
-import { isSearchIndexOptedIn, setSearchIndexOptIn } from './e2eeSearch/searchIndexOptIn';
+import { createSearchIndexSyncTimeStore } from './e2eeSearch/searchIndexSyncTime';
 import { clearStoredCredentials } from './sdk/ddpSdk';
 import { STORAGE_KEYS } from './sdk/storage';
 import { removeLocalUserData, synchronizeUserData } from './userData';
@@ -57,27 +57,16 @@ describe('removeLocalUserData', () => {
 		localStorage.clear();
 	});
 
-	it('clears the local data of the session but keeps the local search choice of each user on this device', () => {
+	it('clears the local data of the session but keeps the local search catch-up time of each user on this device', () => {
 		localStorage.setItem(STORAGE_KEYS.USER_ID, 'uid-1');
 		localStorage.setItem('private_key', 'secret');
-		setSearchIndexOptIn('uid-1', true);
-		setSearchIndexOptIn('uid-2', true);
+		createSearchIndexSyncTimeStore(absoluteUrl(''), () => 'uid-1').write(1000);
 
 		removeLocalUserData();
 
 		expect(localStorage.getItem(STORAGE_KEYS.USER_ID)).toBeNull();
 		expect(localStorage.getItem('private_key')).toBeNull();
-		// The sealed index stays on the device after a logout, so the choice stays with it: without it the next login
-		// reads "off" and wipes the index.
-		expect(isSearchIndexOptedIn('uid-1')).toBe(true);
-		expect(isSearchIndexOptedIn('uid-2')).toBe(true);
-	});
-
-	it('does not keep a choice that is off', () => {
-		localStorage.setItem(`E2EESearch_OptIn_v2_${JSON.stringify([absoluteUrl(''), 'uid-1'])}`, 'false');
-
-		removeLocalUserData();
-
-		expect(localStorage.length).toBe(0);
+		// The sealed index stays on the device after a logout, so its catch-up time stays with it.
+		expect(createSearchIndexSyncTimeStore(absoluteUrl(''), () => 'uid-1').read()).toBe(1000);
 	});
 });

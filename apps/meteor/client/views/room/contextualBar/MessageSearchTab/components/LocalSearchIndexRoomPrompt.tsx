@@ -1,14 +1,12 @@
 import { Button, Callout, Stack, Tag, Text } from '@rocket.chat/fuselage';
-import { useRouter } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
-import { startIndexingSearchRoom } from '../../../../../lib/e2ee/rocketchat.e2e';
+import { e2eSearchIndexSettings, startIndexingSearchRoom } from '../../../../../lib/e2ee/rocketchat.e2e';
 import LocalSearchIndexStatusPanel from '../layout/LocalSearchIndexStatusPanel';
 
 /** Shown in the search of an encrypted room that this device does not index. */
 const LocalSearchIndexRoomPrompt = ({ rid }: { rid: string }) => {
 	const { t } = useTranslation();
-	const router = useRouter();
 
 	return (
 		<LocalSearchIndexStatusPanel>
@@ -16,10 +14,10 @@ const LocalSearchIndexRoomPrompt = ({ rid }: { rid: string }) => {
 				<Stack gap='x8'>
 					<Text is='p'>{t('E2E_Local_Search_Room_Not_Chosen_Description')}</Text>
 					<Stack direction='row' align='center' gap='x8' wrap>
-						<Button size='small' variant='primary' onClick={() => startIndexingSearchRoom(rid)}>
+						<Button size='small' variant='primary' onClick={() => void startIndexingSearchRoom(rid)}>
 							{t('E2E_Local_Search_Index_Room')}
 						</Button>
-						<Button size='small' variant='secondary' onClick={() => router.navigate('/account/local-search')}>
+						<Button size='small' variant='secondary' onClick={() => e2eSearchIndexSettings.openSettings()}>
 							{t('E2E_Local_Search_Open_Settings')}
 						</Button>
 						<Tag variant='featured'>{t('Experimental')}</Tag>

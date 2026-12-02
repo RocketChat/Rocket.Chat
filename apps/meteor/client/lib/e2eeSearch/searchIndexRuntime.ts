@@ -1,9 +1,8 @@
 import type { IMessage, Serialized } from '@rocket.chat/core-typings';
-import type { ISearchIndexBackend } from '@rocket.chat/desktop-api';
+import type { E2EESearchSettings, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 
 import { createSearchIndexCrawler, DEFAULT_PAGE_SIZE } from './searchIndexCrawler';
 import type { SearchIndexCrawler, SyncMessagesPage, SyncMessagesParams } from './searchIndexCrawler';
-import type { SearchIndexPreferences } from './searchIndexPreferences';
 import { createSearchIndexScheduler, DEFAULT_BACKOFF_BASE_MS, DEFAULT_BACKOFF_MAX_MS, DEFAULT_PAUSE_MS } from './searchIndexScheduler';
 import type { SearchIndexProgress, SearchIndexRoom, SearchIndexScheduler } from './searchIndexScheduler';
 import type { SearchIndexSession } from './searchIndexSession';
@@ -97,7 +96,9 @@ const isFiniteNumber = (value: unknown): value is number => typeof value === 'nu
  * The crawler tuning for the user's preferences, each value clamped to a safe range. An invalid value gives the default.
  */
 export const searchIndexTuningFromPreferences = (
-	preferences: Pick<SearchIndexPreferences, 'pauseSeconds' | 'pageSize' | 'maxMessagesPerRoom' | 'backoffMinSeconds' | 'backoffMaxSeconds'>,
+	preferences: Partial<
+		Pick<E2EESearchSettings, 'pauseSeconds' | 'pageSize' | 'maxMessagesPerRoom' | 'backoffMinSeconds' | 'backoffMaxSeconds'>
+	>,
 ): SearchIndexTuning => {
 	const {
 		pauseSeconds: pause,

@@ -12,7 +12,8 @@ to the E2EE client, the room streams and the subscription store.
 | Part | Job |
 | --- | --- |
 | Backend | The index itself. The desktop app supplies it through the bridge. |
-| Session | Opens the index for the logged-in user when E2EE is unlocked. Locks or wipes it. |
+| Settings | Loads the user's local search settings from the desktop app and follows their changes. |
+| Session | Opens the index for the logged-in user when E2EE is unlocked and the local search is on. |
 | Writer | Collects the decrypted messages and sends them to the open index in batches. |
 | Crawler | Reads the history of one room from the server, one page at a time, and indexes it. |
 | Scheduler | Selects the next room and page for the crawler, and paces the requests. |
@@ -47,6 +48,14 @@ The contract:
   Desktop versions without it close the index themselves at logout.
 - `onIndexEvent` is optional. A `lost` event tells that rows of the open index are gone: the user cleared the index, or
   the index process stopped before it saved. A `changed` event tells that the index changed outside this page.
+- `getSettings(userId)` binds the page to the user and returns the user's settings for this server (see
+  [Settings](#settings)). It works while the index is closed or locked. Without it, the local search stays off.
+- `onSettingsChange` calls its listener when the user changes the settings in the desktop app. It is valid after
+  `getSettings` resolved.
+- `indexRoom(rid)` adds a room to the indexed rooms and returns the new settings.
+- `setRoomNames` gives the desktop app the user's encrypted rooms (`rid` and display name), so its settings window can
+  show and offer them. The desktop app keeps them in memory only.
+- `openSettings` opens the local search settings of the desktop app.
 
 The desktop app sets limits on the documents, the batch size and the body length. The writer and `toSearchDoc` use the
 same limits, so the desktop app does not reject a normal batch.
@@ -59,50 +68,54 @@ The folding is the same as the desktop index's `unicode61 remove_diacritics 2`.
 A development build can use a memory-only fake index in a browser. Set the local storage key `E2EESearch_FakeBackend`
 to `true`. The fake never writes to disk, and a reload loses it.
 
-## Opt-in and preferences
+## Settings
 
-The local search is off until the user turns it on. Each device decides for itself. The choice is stored in the local
-storage of the device, for each workspace and user. The server never receives it. Turning it off wipes the index at
-once.
+The desktop app owns the local search settings, for each server and user. The server never receives them. The user
+changes them in the desktop app's settings window, not in the web client. The settings are:
 
-The account page "Local search" (`/account/local-search`) holds the opt-in and the other preferences of this device. It
-shows only when E2EE is on and the app has an index backend. The preferences are:
+- `enabled`: the opt-in. The local search is off until the user turns it on. Each device decides for itself.
+- `rooms`: the rooms to index. The device indexes only the encrypted rooms that the user chose. The search of another
+  encrypted room asks the user to index it (`indexRoom`), or opens the desktop settings (`openSettings`).
+- `backfillMonths`: how many months of history to index. 0 indexes only new messages.
+- `maxMessagesPerRoom`: a limit of messages for each room. 0 sets no limit.
+- `pageSize`, `pauseSeconds`, `backoffMinSeconds` and `backoffMaxSeconds`: the page size, the pause between two
+  requests, and the backoff after errors.
 
-- The rooms to index. The device indexes only the encrypted rooms that the user chose. The search of another encrypted
-  room asks the user to start its indexing first.
-- How many months of history to index. 0 indexes only new messages.
-- A limit of messages for each room.
-- The page size, the pause between two requests, and the backoff after errors.
+The settings store (`searchIndexSettings.ts`) calls `getSettings` at each E2EE state change that comes with another
+user: the login, a reload, and a login of another user on the same page. A logout forgets the settings, because it ends
+the desktop app's binding of the page to the user, so the next login of the same user loads them again. Until
+`getSettings` resolves, the local search is off. The store then follows `onSettingsChange`, and sends the encrypted rooms with `setRoomNames` after the load and
+each time that list changes.
 
-The runtime clamps each value to a safe range before the crawler uses it. A missing or damaged stored value gives the
-default, so a bad value never stops the index.
+A change of the settings has these effects:
 
-A logout clears the local storage, but it keeps three groups of keys. These are each opt-in that is on, the catch-up
-time of each index, and the preferences. The sealed index stays on the device after a logout, so these keys must stay with it:
+- `enabled` goes false: the desktop app has already deleted and closed the index. The session stops using it and wipes
+  nothing.
+- `enabled` comes on while E2EE is ready: the session opens the index.
+- A room leaves `rooms`: the runtime removes the rows of that room. A room removed while no page was open loses its rows at the next open: the
+  runtime removes each room of `listRooms` that is not both chosen and subscribed.
+- A room joins `rooms`, or a number changes: the scheduler takes it at its next step.
 
-- Without the opt-in, the next login reads "off" and wipes the index.
-- Without the catch-up time, the next open indexes every room again.
-- Without the chosen rooms, the next open removes every room from the index.
+The runtime clamps each number to a safe range before the crawler uses it. The desktop app clamps them too.
 
-The logout never removes these keys, not even for a moment. Another tab that saw its opt-in go off would wipe the index.
-A change in one tab reaches the other tabs of the workspace through the `storage` event.
+A logout clears the local storage, but it keeps the catch-up time of each index (`E2EESearch_SyncedAt_v2_`). The sealed
+index stays on the device after a logout. Without the catch-up time, the next open indexes every room again.
 
 ## The index session
 
 The session (`searchIndexSession.ts`) has four states: `closed`, `opening`, `open` and `failed`.
 
-- E2EE becomes ready (`READY` or `SAVE_PASSWORD`). If the user opted in, the session derives the wrap key and opens the
+- E2EE becomes ready (`READY` or `SAVE_PASSWORD`). If the local search is on, the session derives the wrap key and opens the
   index. The wrap key is an HKDF-SHA-256 of the private key with a fixed label and the user ID. The same key and user
   always give the same bytes, so the index opens again after a logout. A new label makes every sealed index unreadable,
   so the label changes only with a new index schema.
-- If the user did not opt in, the session wipes the index of the user and does not open it. Thus no index and no key
-  file of the user stays on the device while the local search is off.
-- E2EE is locked (keys loading, password needed). The session keeps the index closed. It still wipes the index when
-  the user did not opt in. These states come after the settings loaded, so the opt-in is reliable here.
+- If the local search is off, the session does not open the index. It never wipes for an opt-out: the desktop app
+  deletes the index when the user turns the local search off.
+- E2EE is locked (keys loading, password needed). The session keeps the index closed.
 - E2EE stops (`DISABLED`, `NOT_STARTED`, `ERROR`). A logout ends in `DISABLED`. The session stops using the index and
   closes it when the desktop app offers `close`.
-- The user changes the opt-in. If the opt-in went off, the session wipes the open index. If the opt-in came on while
-  E2EE is ready, the session opens the index.
+- The local search goes off or comes on (see [Settings](#settings)). If an open resolves after the local search went
+  off, the session closes that index.
 
 Each open gets its own backend object. When the session stops using an index, that object rejects every call. Thus
 work that an ended session started never reaches the next index. Opens, closes and wipes run one after the other.

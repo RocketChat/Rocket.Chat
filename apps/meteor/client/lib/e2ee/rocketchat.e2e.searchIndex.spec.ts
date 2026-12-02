@@ -1,4 +1,4 @@
-import type { ISearchIndexBackend } from '@rocket.chat/desktop-api';
+import type { E2EESearchSettings, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 import { waitFor } from '@testing-library/react';
 
 import { generate } from './crypto/rsa';
@@ -7,17 +7,17 @@ import {
 	e2eSearchIndexNamespace,
 	e2eSearchIndexRuntime,
 	e2eSearchIndexSession,
+	e2eSearchIndexSettings,
 	e2eSearchIndexWriter,
 	startIndexingSearchRoom,
-	stopIndexingSearchRoom,
 } from './rocketchat.e2e';
 import { E2ERoom } from './rocketchat.e2e.room';
+import { SubscriptionsCachedStore } from '../../cachedStores/SubscriptionsCachedStore';
 import { Rooms, Subscriptions } from '../../stores';
 import { sdk } from '../SDKClient';
 import { roomMessageDeletes } from '../e2eeSearch/roomMessageDeletes';
-import { setSearchIndexOptIn } from '../e2eeSearch/searchIndexOptIn';
-import { addSearchIndexRoom, getSearchIndexPreferences } from '../e2eeSearch/searchIndexPreferences';
 import { deriveSearchIndexWrapKey } from '../e2eeSearch/searchIndexSession';
+import { createSearchIndexSyncTimeStore } from '../e2eeSearch/searchIndexSyncTime';
 import { settings } from '../settings';
 
 jest.mock('@rocket.chat/ui-client', () => ({
@@ -42,7 +42,34 @@ jest.mock('../banners', () => ({
 	open: jest.fn(),
 }));
 
-const methods = ['open', 'upsert', 'remove', 'removeRoom', 'listRooms', 'search', 'getRoomState', 'setRoomState', 'stats', 'wipe'] as const;
+const methods = [
+	'open',
+	'upsert',
+	'remove',
+	'removeRoom',
+	'listRooms',
+	'search',
+	'getRoomState',
+	'setRoomState',
+	'stats',
+	'wipe',
+	'getSettings',
+	'onSettingsChange',
+	'indexRoom',
+	'setRoomNames',
+	'openSettings',
+] as const;
+
+const settingsOf = (rooms: string[], enabled = true): E2EESearchSettings => ({
+	enabled,
+	rooms,
+	backfillMonths: 12,
+	maxMessagesPerRoom: 0,
+	pageSize: 100,
+	pauseSeconds: 12,
+	backoffMinSeconds: 10,
+	backoffMaxSeconds: 600,
+});
 
 const toHex = (bytes: Uint8Array) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 
@@ -55,23 +82,42 @@ const deferred = <T>() => {
 };
 
 describe('E2E client and the local search index', () => {
-	let bridge: jest.Mocked<ISearchIndexBackend>;
+	let bridge: jest.Mocked<Required<ISearchIndexBackend>>;
+	let userSettings: Record<string, E2EESearchSettings>;
+	let changeSettings: (settings: E2EESearchSettings) => void;
+
+	/** E2EE becomes ready, and the settings and the index of the user load. */
+	const becomeReady = async () => {
+		e2e.setState('READY');
+		await e2eSearchIndexSettings.whenLoaded();
+		await e2eSearchIndexSession.whenSettled();
+	};
 
 	beforeEach(() => {
 		window.localStorage.clear();
-		setSearchIndexOptIn('u1', true);
 		// The device indexes only the rooms that the user chose. r2 stays out, as a room that the user did not choose.
-		addSearchIndexRoom(e2eSearchIndexNamespace, 'u1', 'r1');
+		userSettings = { u1: settingsOf(['r1']), u3: settingsOf(['r1']) };
 		Subscriptions.state.replaceAll([{ _id: 's1', rid: 'r1', u: { _id: 'u1' } } as never]);
-		bridge = Object.fromEntries(
-			methods.map((method) => [method, jest.fn(async () => undefined)]),
-		) as unknown as jest.Mocked<ISearchIndexBackend>;
+		bridge = Object.fromEntries(methods.map((method) => [method, jest.fn(async () => undefined)])) as unknown as jest.Mocked<
+			Required<ISearchIndexBackend>
+		>;
 		bridge.open.mockResolvedValue({ schemaVersion: 1, encryptedAtRest: true });
+		bridge.getSettings.mockImplementation(async (userId) => userSettings[userId] ?? settingsOf([], false));
+		bridge.onSettingsChange.mockImplementation((listener) => {
+			changeSettings = listener;
+			return () => undefined;
+		});
+		bridge.indexRoom.mockImplementation(async (rid) => {
+			userSettings.u1 = { ...userSettings.u1, rooms: [...userSettings.u1.rooms, rid] };
+			changeSettings(userSettings.u1);
+			return userSettings.u1;
+		});
 		(window as { RocketChatDesktop?: unknown }).RocketChatDesktop = { e2eeSearch: bridge };
 		jest.spyOn(e2e, 'onE2EEReady').mockResolvedValue(undefined);
 	});
 
 	afterEach(() => {
+		e2eSearchIndexSettings.load(undefined);
 		(window as { RocketChatDesktop?: unknown }).RocketChatDesktop = undefined;
 		jest.restoreAllMocks();
 	});
@@ -81,8 +127,7 @@ describe('E2E client and the local search index', () => {
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 
-		e2e.setState('READY');
-		await e2eSearchIndexSession.whenSettled();
+		await becomeReady();
 
 		expect(bridge.open).toHaveBeenCalledTimes(1);
 		const [scope] = bridge.open.mock.calls[0];
@@ -117,8 +162,7 @@ describe('E2E client and the local search index', () => {
 		jest.spyOn(e2e, 'getInstanceByRoomId').mockResolvedValue({ decryptMessage: jest.fn(async () => decrypted) } as never);
 		jest.spyOn(e2e, 'parseQuoteAttachment').mockImplementation(async (message) => message);
 
-		e2e.setState('READY');
-		await e2eSearchIndexSession.whenSettled();
+		await becomeReady();
 		await e2e.decryptMessage(encrypted as never);
 		await e2eSearchIndexWriter.flush();
 
@@ -132,8 +176,7 @@ describe('E2E client and the local search index', () => {
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 
-		e2e.setState('READY');
-		await e2eSearchIndexSession.whenSettled();
+		await becomeReady();
 		roomMessageDeletes.emit('deleteMessage', { _id: 'gone-r2', rid: 'r2' });
 		roomMessageDeletes.emit('deleteMessageBulk', { rid: 'r2', ids: ['gone-bulk-r2'] });
 		roomMessageDeletes.emit('deleteMessage', { _id: 'gone-r1', rid: 'r1' });
@@ -163,8 +206,7 @@ describe('E2E client and the local search index', () => {
 		jest.spyOn(e2e, 'getInstanceByRoomId').mockResolvedValue({ decryptMessage: jest.fn(async () => decrypted) } as never);
 		jest.spyOn(e2e, 'parseQuoteAttachment').mockImplementation(async (message) => message);
 
-		e2e.setState('READY');
-		await e2eSearchIndexSession.whenSettled();
+		await becomeReady();
 		await e2e.decryptMessage(encrypted as never);
 		await e2eSearchIndexWriter.flush();
 
@@ -196,8 +238,7 @@ describe('E2E client and the local search index', () => {
 		Subscriptions.state.replaceAll([{ _id: 's1', rid: 'r1', u: { _id: 'u1' }, encrypted: true, lastMessage: encrypted } as never]);
 		const room = { roomId: 'r1', decryptMessage: jest.fn(async () => decrypted) };
 
-		e2e.setState('READY');
-		await e2eSearchIndexSession.whenSettled();
+		await becomeReady();
 		await E2ERoom.prototype.decryptSubscription.call(room as never);
 		await e2eSearchIndexWriter.flush();
 
@@ -225,8 +266,7 @@ describe('E2E client and the local search index', () => {
 		const decrypt = deferred<unknown>();
 		const room = { roomId: 'r1', decryptMessage: jest.fn(() => decrypt.promise) };
 
-		e2e.setState('READY');
-		await e2eSearchIndexSession.whenSettled();
+		await becomeReady();
 		const decrypting = E2ERoom.prototype.decryptSubscription.call(room as never);
 		await e2e.stopClient();
 		decrypt.resolve({ ...encrypted, e2e: 'done', msg: 'invoice sent to the client' });
@@ -254,8 +294,7 @@ describe('E2E client and the local search index', () => {
 		jest.spyOn(e2e, 'getInstanceByRoomId').mockResolvedValue({ decryptMessage: jest.fn(async () => decrypted) } as never);
 		jest.spyOn(e2e, 'parseQuoteAttachment').mockImplementation(async (message) => message);
 
-		e2e.setState('READY');
-		await e2eSearchIndexSession.whenSettled();
+		await becomeReady();
 		await e2e.decryptMessage(encrypted as never);
 		await e2eSearchIndexWriter.flush();
 		expect(bridge.upsert).toHaveBeenCalledTimes(1);
@@ -295,8 +334,7 @@ describe('E2E client and the local search index', () => {
 		jest.spyOn(e2e, 'getInstanceByRoomId').mockResolvedValue({ decryptMessage: roomDecrypt } as never);
 		jest.spyOn(e2e, 'parseQuoteAttachment').mockImplementation(async (message) => message);
 
-		e2e.setState('READY');
-		await e2eSearchIndexSession.whenSettled();
+		await becomeReady();
 		await e2e.decryptMessage(encrypted as never);
 		await e2eSearchIndexWriter.flush();
 
@@ -321,8 +359,7 @@ describe('E2E client and the local search index', () => {
 		} as never);
 		jest.spyOn(e2e, 'parseQuoteAttachment').mockImplementation(async (message) => message);
 
-		e2e.setState('READY');
-		await e2eSearchIndexSession.whenSettled();
+		await becomeReady();
 		for (const rid of ['r1', 'r2']) {
 			await e2e.decryptMessage({
 				_id: `m-${rid}`,
@@ -359,14 +396,13 @@ describe('E2E client and the local search index', () => {
 			{ _id: 's1', rid: 'r1', u: { _id: 'u1' } },
 			{ _id: 's2', rid: 'r2', u: { _id: 'u1' } },
 		] as never);
-		addSearchIndexRoom(e2eSearchIndexNamespace, 'u1', 'r2');
+		userSettings.u1 = settingsOf(['r1', 'r2']);
 		const roomDecrypt = deferred<unknown>();
 		const decryptInRoom = jest.fn(() => roomDecrypt.promise);
 		jest.spyOn(e2e, 'getInstanceByRoomId').mockResolvedValue({ decryptMessage: decryptInRoom } as never);
 		jest.spyOn(e2e, 'parseQuoteAttachment').mockImplementation(async (message) => message);
 
-		e2e.setState('READY');
-		await e2eSearchIndexSession.whenSettled();
+		await becomeReady();
 		const decrypting = e2e.decryptMessage(encrypted as never);
 		await waitFor(() => expect(decryptInRoom).toHaveBeenCalled());
 
@@ -400,20 +436,17 @@ describe('E2E client and the local search index', () => {
 		const quote = deferred<never>();
 		const parseQuote = jest.spyOn(e2e, 'parseQuoteAttachment').mockImplementation(() => quote.promise);
 
-		e2e.setState('READY');
-		await e2eSearchIndexSession.whenSettled();
+		await becomeReady();
 		const decrypting = e2e.decryptMessage(encrypted as never);
 		await waitFor(() => expect(parseQuote).toHaveBeenCalled());
 
 		// Another user logs in with no page reload, and the index of that user opens.
 		await e2e.stopClient();
-		setSearchIndexOptIn('u3', true);
 		Subscriptions.state.replaceAll([{ _id: 's3', rid: 'r1', u: { _id: 'u3' } }] as never);
 		const { privateKey: privateKeyOfSecondUser } = await generate();
 		(e2e as unknown as { userId: string }).userId = 'u3';
 		e2e.privateKey = privateKeyOfSecondUser;
-		e2e.setState('READY');
-		await e2eSearchIndexSession.whenSettled();
+		await becomeReady();
 		expect(e2eSearchIndexSession.getActiveBackend()).toBeDefined();
 
 		quote.resolve(decrypted as never);
@@ -454,66 +487,127 @@ describe('E2E client and the local search index', () => {
 		await e2e.stopClient();
 	});
 
-	it('wipes the desktop index at login without an open when the admin allows local search but the user did not opt in on this device', async () => {
-		setSearchIndexOptIn('u1', false);
+	it('does not open the index, and wipes nothing, when the user did not turn the local search on in the desktop app', async () => {
+		userSettings.u1 = settingsOf(['r1'], false);
 		const { privateKey } = await generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 
-		e2e.setState('READY');
-		await e2eSearchIndexSession.whenSettled();
+		await becomeReady();
 
-		expect(bridge.wipe).toHaveBeenCalledTimes(1);
-		expect(bridge.wipe).toHaveBeenCalledWith({ userId: 'u1' });
+		expect(bridge.getSettings).toHaveBeenCalledWith('u1');
 		expect(bridge.open).not.toHaveBeenCalled();
+		expect(bridge.wipe).not.toHaveBeenCalled();
 		expect(e2eSearchIndexSession.getActiveBackend()).toBeUndefined();
 
 		await e2e.stopClient();
 	});
 
-	it('wipes the open index at once when the user turns the opt-in off, and opens it again when the user turns it on', async () => {
+	it('stops using the index without a wipe when the desktop app turns the local search off, and opens it again when it turns on', async () => {
 		const { privateKey } = await generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
 		e2e.privateKey = privateKey;
 
-		e2e.setState('READY');
-		await e2eSearchIndexSession.whenSettled();
+		await becomeReady();
 		expect(e2eSearchIndexSession.getActiveBackend()).toBeDefined();
 
-		setSearchIndexOptIn('u1', false);
+		changeSettings(settingsOf(['r1'], false));
 		await e2eSearchIndexSession.whenSettled();
 
-		expect(bridge.wipe).toHaveBeenCalledTimes(1);
+		expect(bridge.wipe).not.toHaveBeenCalled();
 		expect(e2eSearchIndexSession.getActiveBackend()).toBeUndefined();
 
-		setSearchIndexOptIn('u1', true);
+		changeSettings(settingsOf(['r1']));
 		await e2eSearchIndexSession.whenSettled();
 
+		expect(bridge.open).toHaveBeenCalledTimes(2);
 		expect(e2eSearchIndexSession.getActiveBackend()).toBeDefined();
 
 		await e2e.stopClient();
 	});
-	it('removes a room from the chosen rooms before the index removes it, and starts its backfill when the user chooses it again', async () => {
+
+	it('removes the rows of a room that the user removed in the desktop app, and starts the backfill of a room indexed from the search', async () => {
+		const { privateKey } = await generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
-		const chosenAtRemoval: boolean[] = [];
-		jest.spyOn(e2eSearchIndexRuntime, 'onRoomRemoved').mockImplementation(async (rid) => {
-			// The scheduler lets a removed room in again only when the room list no longer had it at the removal.
-			chosenAtRemoval.push(getSearchIndexPreferences(e2eSearchIndexNamespace, 'u1').rooms.includes(rid));
-		});
-		const onRoomsChanged = jest.spyOn(e2eSearchIndexRuntime, 'onRoomsChanged');
+		e2e.privateKey = privateKey;
+		await becomeReady();
+		const onRoomRemoved = jest.spyOn(e2eSearchIndexRuntime, 'onRoomRemoved').mockResolvedValue(undefined);
 		const requestRoomCatchUp = jest.spyOn(e2eSearchIndexRuntime, 'requestRoomCatchUp');
 
-		await stopIndexingSearchRoom('r1');
+		changeSettings(settingsOf([]));
 
-		expect(chosenAtRemoval).toEqual([false]);
-		expect(getSearchIndexPreferences(e2eSearchIndexNamespace, 'u1').rooms).toEqual([]);
+		expect(onRoomRemoved.mock.calls).toEqual([['r1']]);
 
-		onRoomsChanged.mockClear();
-		expect(startIndexingSearchRoom('r1')).toBe(true);
+		userSettings.u1 = settingsOf([]);
+		await expect(startIndexingSearchRoom('r1')).resolves.toBe(true);
 
-		expect(getSearchIndexPreferences(e2eSearchIndexNamespace, 'u1').rooms).toEqual(['r1']);
-		expect(onRoomsChanged).toHaveBeenCalledTimes(1);
+		expect(bridge.indexRoom).toHaveBeenCalledWith('r1');
+		expect(e2eSearchIndexSettings.get()?.rooms).toEqual(['r1']);
 		expect(requestRoomCatchUp).toHaveBeenCalledWith('r1');
+
+		await e2e.stopClient();
+	});
+
+	it('removes at open the rows of a room that the user removed in the desktop app while the page was closed', async () => {
+		const { privateKey } = await generate();
+		(e2e as unknown as { userId: string }).userId = 'u1';
+		e2e.privateKey = privateKey;
+		Subscriptions.state.replaceAll([
+			{ _id: 's1', rid: 'r1', u: { _id: 'u1' } },
+			{ _id: 's2', rid: 'r2', u: { _id: 'u1' } },
+		] as never);
+		bridge.listRooms.mockResolvedValue(['r1', 'r2']);
+		SubscriptionsCachedStore.useReady.setState(true);
+		// A recent catch-up: the open keeps the index and removes only the rooms that are not chosen.
+		createSearchIndexSyncTimeStore(e2eSearchIndexNamespace, () => 'u1').write(Date.now());
+
+		await becomeReady();
+		await waitFor(() => expect(bridge.removeRoom).toHaveBeenCalled());
+
+		expect(bridge.removeRoom.mock.calls).toEqual([['r2']]);
+
+		SubscriptionsCachedStore.useReady.setState(false);
+		await e2e.stopClient();
+	});
+
+	it('loads the settings again when the same user logs in after a logout', async () => {
+		const { privateKey } = await generate();
+		(e2e as unknown as { userId: string }).userId = 'u1';
+		e2e.privateKey = privateKey;
+
+		await becomeReady();
+		await e2e.stopClient();
+		(e2e as unknown as { userId: string }).userId = 'u1';
+		e2e.privateKey = privateKey;
+		await becomeReady();
+
+		expect(bridge.getSettings.mock.calls).toEqual([['u1'], ['u1']]);
+		expect(e2eSearchIndexSession.getActiveBackend()).toBeDefined();
+
+		await e2e.stopClient();
+	});
+
+	it('sends the names of the encrypted rooms to the desktop app once the settings loaded, and again only when they change', async () => {
+		(e2e as unknown as { userId: string }).userId = 'u1';
+		Subscriptions.state.replaceAll([
+			{ _id: 's1', rid: 'r1', u: { _id: 'u1' }, encrypted: true, name: 'secret', fname: 'Secret' },
+			{ _id: 's2', rid: 'r2', u: { _id: 'u1' }, name: 'general' },
+		] as never);
+
+		await becomeReady();
+
+		expect(bridge.setRoomNames.mock.calls).toEqual([[[{ rid: 'r1', name: 'Secret' }]]]);
+
+		Subscriptions.state.replaceAll([
+			{ _id: 's1', rid: 'r1', u: { _id: 'u1' }, encrypted: true, name: 'secret', fname: 'Secret' },
+			{ _id: 's2', rid: 'r2', u: { _id: 'u1' }, name: 'general', ts: new Date() },
+		] as never);
+		expect(bridge.setRoomNames).toHaveBeenCalledTimes(1);
+
+		Subscriptions.state.replaceAll([{ _id: 's3', rid: 'r3', u: { _id: 'u1' }, encrypted: true, name: 'other' }] as never);
+		expect(bridge.setRoomNames).toHaveBeenLastCalledWith([{ rid: 'r3', name: 'other' }]);
+
+		await e2e.stopClient();
 	});
 
 	describe('quoted message links', () => {

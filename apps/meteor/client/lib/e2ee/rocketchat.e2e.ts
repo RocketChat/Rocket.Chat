@@ -29,13 +29,6 @@ import { baseURI } from '../baseURI';
 import { getSearchIndexBackend } from '../e2eeSearch/getSearchIndexBackend';
 import { roomMessageDeletes } from '../e2eeSearch/roomMessageDeletes';
 import { applyDeleteMessageBulkToSearchIndex } from '../e2eeSearch/searchIndexDeletes';
-import { createSearchIndexSyncTimeStore, isSearchIndexOptedIn, subscribeToSearchIndexOptIn } from '../e2eeSearch/searchIndexOptIn';
-import {
-	addSearchIndexRoom,
-	getSearchIndexPreferences,
-	removeSearchIndexRoom,
-	subscribeToSearchIndexPreferences,
-} from '../e2eeSearch/searchIndexPreferences';
 import {
 	backfillMonthsToMaxAgeMs,
 	createSearchIndexRuntime,
@@ -44,6 +37,8 @@ import {
 	toSearchIndexRooms,
 } from '../e2eeSearch/searchIndexRuntime';
 import { createSearchIndexSession } from '../e2eeSearch/searchIndexSession';
+import { createSearchIndexSettingsStore } from '../e2eeSearch/searchIndexSettings';
+import { createSearchIndexSyncTimeStore } from '../e2eeSearch/searchIndexSyncTime';
 import { createSearchIndexWriter } from '../e2eeSearch/searchIndexWriter';
 import { subscriptionRemovals } from '../e2eeSearch/subscriptionRemovals';
 import { isDecryptFailed, isDeletionPlaceholder } from '../e2eeSearch/toSearchDoc';
@@ -1068,8 +1063,14 @@ const getE2EUserId = () => {
 	}
 };
 
+/** The user's local search settings, which the desktop app keeps. */
+export const e2eSearchIndexSettings = createSearchIndexSettingsStore({
+	getBackend: getSearchIndexBackend,
+	onError: (error) => log.span('searchIndexSettings').error('Error reading the local search settings', error),
+});
+
 /**
- * The local search index of decrypted E2EE messages, used only when the user opted in on this device. See
+ * The local search index of decrypted E2EE messages, used only when the user turned it on in the desktop app. See
  * [the feature doc](../../../../../docs/features/e2ee-local-search.md).
  */
 export const e2eSearchIndexSession = createSearchIndexSession(
@@ -1080,28 +1081,29 @@ export const e2eSearchIndexSession = createSearchIndexSession(
 	},
 	{
 		getBackend: getSearchIndexBackend,
-		isAllowed: () => isSearchIndexOptedIn(getE2EUserId()),
+		isAllowed: () => e2eSearchIndexSettings.get()?.enabled === true,
 		onError: (error) => log.span('searchIndexSession').error('Error opening the local search index', error),
 	},
 );
 
-subscribeToSearchIndexOptIn(() => e2eSearchIndexSession.recheck());
+// The settings load at login, after a reload and when another user logs in on the same page. A logout ends the desktop
+// app's binding of the page to the user, so the next login of the same user loads them again.
+e2e.on('E2E_STATE_CHANGED', ({ nextState }: { nextState: string }) =>
+	e2eSearchIndexSettings.load(nextState === 'DISABLED' ? undefined : getE2EUserId()),
+);
 
-/** The workspace of the local search index and of the user's search preferences on this device. */
+/** The workspace of the local search index on this device. */
 export const e2eSearchIndexNamespace = absoluteUrl('');
 
-const getSearchPreferences = () => getSearchIndexPreferences(e2eSearchIndexNamespace, getE2EUserId());
-
 /** The rooms that the user chose to index: the index holds no other room. */
-const getChosenRids = (): ReadonlySet<string> => new Set(getSearchPreferences().rooms);
+const getChosenRids = (): ReadonlySet<string> => new Set(e2eSearchIndexSettings.get()?.rooms);
 
 /** Sends the decrypted messages to the local search index in batches, only while that index is open. */
 export const e2eSearchIndexWriter = createSearchIndexWriter({
 	getBackend: () => e2eSearchIndexSession.getActiveBackend(),
 	onError: (error) => log.span('searchIndexWriter').error('Error indexing decrypted messages', error),
 	onWarn: (message) => log.span('searchIndexWriter').warn(message),
-	isRoomSubscribed: (rid) =>
-		getSearchPreferences().rooms.includes(rid) && Subscriptions.state.find((record) => record.rid === rid) !== undefined,
+	isRoomSubscribed: (rid) => getChosenRids().has(rid) && Subscriptions.state.find((record) => record.rid === rid) !== undefined,
 });
 
 roomMessageDeletes.on('deleteMessage', ({ _id, rid }) => {
@@ -1146,30 +1148,38 @@ export const e2eSearchIndexRuntime = createSearchIndexRuntime({
 				resolve();
 			});
 		}),
-	getMaxAgeMs: () => backfillMonthsToMaxAgeMs(getSearchPreferences().backfillMonths),
-	getTuning: () => searchIndexTuningFromPreferences(getSearchPreferences()),
+	getMaxAgeMs: () => backfillMonthsToMaxAgeMs(e2eSearchIndexSettings.get()?.backfillMonths),
+	getTuning: () => searchIndexTuningFromPreferences(e2eSearchIndexSettings.get() ?? {}),
 	onError: (error) => log.span('searchIndexCrawler').error('Error indexing the history of encrypted rooms', error),
 });
 
-/** Adds the room to the rooms that this device indexes, and starts its backfill. Returns false when it was not saved. */
-export const startIndexingSearchRoom = (rid: string): boolean => {
-	const userId = getE2EUserId();
-	if (!userId || !addSearchIndexRoom(e2eSearchIndexNamespace, userId, rid)) return false;
+/** Adds the room to the rooms that this device indexes, and starts its backfill. Returns false when it was not added. */
+export const startIndexingSearchRoom = async (rid: string): Promise<boolean> => {
+	if (!(await e2eSearchIndexSettings.indexRoom(rid))) return false;
 	e2eSearchIndexRuntime.requestRoomCatchUp(rid);
 	return true;
 };
 
-/** Removes the room from the rooms that this device indexes, and deletes its rows from the index. */
-export const stopIndexingSearchRoom = async (rid: string): Promise<void> => {
-	const userId = getE2EUserId();
-	if (!userId) return;
-	// First out of the room list: the scheduler then lets the room in again when the user chooses it again.
-	removeSearchIndexRoom(e2eSearchIndexNamespace, userId, rid);
-	await e2eSearchIndexRuntime.onRoomRemoved(rid);
-};
+e2eSearchIndexSettings.subscribe((previous) => {
+	const next = e2eSearchIndexSettings.get();
+	e2eSearchIndexSession.recheck();
+	// A room removed in the desktop settings loses its rows. A logout or a user switch keeps the index of the user.
+	if (previous && next) {
+		for (const rid of previous.rooms) {
+			if (!next.rooms.includes(rid)) void e2eSearchIndexRuntime.onRoomRemoved(rid);
+		}
+	}
+	e2eSearchIndexRuntime.onRoomsChanged();
+});
 
-// A room chosen on this page or in another tab starts its backfill.
-subscribeToSearchIndexPreferences(() => e2eSearchIndexRuntime.onRoomsChanged());
+/** The user's encrypted rooms, so that the desktop settings show their names and offer them. */
+const sendSearchIndexRoomNames = () =>
+	e2eSearchIndexSettings.setRoomNames(
+		Array.from(Subscriptions.state.records.values())
+			.filter((sub) => sub.encrypted === true)
+			.map((sub) => ({ rid: sub.rid, name: sub.fname || sub.name }))
+			.sort((a, b) => a.rid.localeCompare(b.rid)),
+	);
 
 // The rooms that the user left while this client was closed.
 subscriptionRemovals.on('removed', ({ rid }) => {
@@ -1183,6 +1193,7 @@ e2e.on('E2E_ROOM_READY', (rid: string) => {
 // New activity in a room asks for its catch-up.
 Subscriptions.use.subscribe(() => {
 	e2eSearchIndexRuntime.onRoomsChanged();
+	sendSearchIndexRoomNames();
 });
 
 // An edit or a delete does not move the room's activity, so opening a room catches it up.

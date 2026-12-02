@@ -41,7 +41,7 @@ export type SearchIndexSessionSource = {
 
 type SearchIndexSessionOptions = {
 	getBackend: () => ISearchIndexBackend | undefined;
-	/** Whether the user opted in on this device. When not, the session wipes the index of the user and does not open it. */
+	/** Whether the user turned the local search on. When not, the session does not open the index. The desktop app deletes it. */
 	isAllowed?: () => boolean;
 	onError?: (error: unknown) => void;
 };
@@ -59,9 +59,9 @@ export type SearchIndexSession = {
 	isEncryptedAtRest(): boolean | undefined;
 	/** Calls the listener each time `getActiveBackend` changes. Returns the function that removes it. */
 	subscribe(listener: () => void): () => void;
-	/** Reads `isAllowed` again: wipes the open index when it went off, or opens the index when it came on. */
+	/** Reads `isAllowed` again: drops the open index when it went off, or opens the index when it came on. */
 	recheck(): void;
-	/** Resolves when the open or wipe that runs now (if any) has settled. */
+	/** Resolves when the open or close that runs now (if any) has settled. */
 	whenSettled(): Promise<void>;
 	dispose(): void;
 };
@@ -85,8 +85,11 @@ const backendMethods = [
 	'close',
 ] as const satisfies readonly (keyof ISearchIndexBackend)[];
 
+/** The settings members, which the settings store calls on the backend itself. */
+type SettingsMethod = 'getSettings' | 'onSettingsChange' | 'indexRoom' | 'setRoomNames' | 'openSettings';
+
 /** A member of the backend that the session backend does not forward. */
-type NotForwarded = Exclude<keyof ISearchIndexBackend, (typeof backendMethods)[number] | 'onIndexEvent'>;
+type NotForwarded = Exclude<keyof ISearchIndexBackend, (typeof backendMethods)[number] | 'onIndexEvent' | SettingsMethod>;
 
 type BackendCall = (...args: unknown[]) => Promise<unknown>;
 
@@ -123,7 +126,7 @@ const createSessionBackend = (backend: ISearchIndexBackend) => {
 type ActiveIndex = ReturnType<typeof createSessionBackend> & { raw: ISearchIndexBackend; encryptedAtRest: boolean };
 
 /**
- * Opens the local search index for the logged-in user while E2EE is unlocked, or wipes it when the user did not opt in.
+ * Opens the local search index for the logged-in user while E2EE is unlocked and the local search is on.
  * Work of an ended session never reaches the next index.
  */
 export const createSearchIndexSession = (
@@ -132,11 +135,7 @@ export const createSearchIndexSession = (
 ): SearchIndexSession => {
 	let generation = 0;
 	let ready = false;
-	/** E2EE started for the user (keys loading, password needed or ready). It starts only after the settings loaded. */
-	let started = false;
 	let openedFor: string | undefined;
-	/** The user whose closed index was wiped because the local search is not allowed, so each state change does not wipe again. */
-	let wipedFor: string | undefined;
 	let active: ActiveIndex | undefined;
 	let status: SearchIndexStatus = 'closed';
 	let pending: Promise<void> = Promise.resolve();
@@ -187,22 +186,13 @@ export const createSearchIndexSession = (
 		const privateKey = source.getPrivateKey();
 		if (!userId || !privateKey) return;
 		if (openedFor === userId) return;
+		if (!isAllowed()) return;
 
 		const backend = getBackend();
 		if (!backend) return;
 
 		openedFor = userId;
 		try {
-			// No index and no key file of this user stays on the device while the local search is off.
-			if (!isAllowed()) {
-				await backend.wipe({ userId });
-				if (run !== generation) return;
-				if (!isAllowed()) {
-					openedFor = undefined;
-					return;
-				}
-			}
-
 			setStatus('opening');
 			const wrapKey = await deriveSearchIndexWrapKey(privateKey, userId);
 			if (run !== generation) return;
@@ -222,14 +212,13 @@ export const createSearchIndexSession = (
 			}
 
 			if (!isAllowed()) {
-				// The opt-in went off while the open ran.
+				// The local search went off while the open ran.
 				openedFor = undefined;
 				setStatus('closed');
-				await backend.wipe();
+				await close(backend);
 				return;
 			}
 
-			wipedFor = undefined;
 			setActive({ ...createSessionBackend(backend), raw: backend, encryptedAtRest: opened.encryptedAtRest });
 			setStatus('open');
 		} catch (error) {
@@ -241,37 +230,11 @@ export const createSearchIndexSession = (
 		}
 	};
 
-	/** Wipes the closed index of the user when not opted in. A wipe queued for one user does nothing after another user logged in. */
-	const wipeIfNotAllowed = async (userId: string | undefined) => {
-		if (!userId || source.getUserId() !== userId || active || wipedFor === userId || isAllowed()) return;
-
-		const backend = getBackend();
-		if (!backend) return;
-
-		wipedFor = userId;
-		try {
-			await backend.wipe({ userId });
-		} catch (error) {
-			wipedFor = undefined;
-			onError(error);
-		}
-	};
-
-	const withdraw = async (backend: ISearchIndexBackend) => {
-		try {
-			await backend.wipe();
-		} catch (error) {
-			onError(error);
-		}
-	};
-
 	/** Another user logged in on the same page with no logout (`loginWithToken`), so the index is not of the current user. */
 	const isOtherUser = () => openedFor !== undefined && source.getUserId() !== openedFor;
 
 	const stopAndClose = () => {
 		ready = false;
-		started = false;
-		wipedFor = undefined;
 		const closing = active?.raw;
 		stop();
 		if (closing?.close) void serialize(() => close(closing));
@@ -283,23 +246,12 @@ export const createSearchIndexSession = (
 
 		if (readyStates.has(nextState)) {
 			ready = true;
-			started = true;
 			const run = generation;
 			void serialize(() => start(run));
 			return;
 		}
 
-		if (stoppedStates.has(nextState)) {
-			stopAndClose();
-			// A key error comes after the settings loaded, like the locked states: an opt-out still wipes the closed index.
-			if (nextState === 'ERROR') started = true;
-			return;
-		}
-
-		// E2EE is locked. Unlike `DISABLED`, these states come after the settings loaded, so `isAllowed` is reliable here.
-		started = true;
-		const userId = source.getUserId();
-		void serialize(() => wipeIfNotAllowed(userId));
+		if (stoppedStates.has(nextState)) stopAndClose();
 	});
 
 	return {
@@ -321,29 +273,16 @@ export const createSearchIndexSession = (
 		},
 		recheck: () => {
 			if (active) {
-				if (isAllowed()) return;
-				const withdrawn = active.raw;
-				stop();
-				void serialize(() => withdraw(withdrawn));
+				// The desktop app already deleted and closed the index.
+				if (!isAllowed()) stop();
 				return;
 			}
 
 			// An open in flight reads `isAllowed` itself when it resolves.
-			if (ready) {
-				if (!openedFor) {
-					const run = generation;
-					void serialize(() => start(run));
-				}
-				return;
+			if (ready && !openedFor) {
+				const run = generation;
+				void serialize(() => start(run));
 			}
-
-			if (!started) return;
-			if (isAllowed()) {
-				wipedFor = undefined;
-				return;
-			}
-			const userId = source.getUserId();
-			void serialize(() => wipeIfNotAllowed(userId));
 		},
 		whenSettled: () => pending,
 		dispose: () => {

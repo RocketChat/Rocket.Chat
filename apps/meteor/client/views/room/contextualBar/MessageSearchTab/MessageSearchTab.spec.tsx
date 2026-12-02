@@ -16,6 +16,7 @@ let mockIndexExpected = false;
 let mockIndexStatus: 'closed' | 'opening' | 'failed' | undefined;
 let mockChosenRooms: string[] = ['r1'];
 const mockStartIndexing = jest.fn();
+const mockOpenSettings = jest.fn();
 const mockRoomCatchUp = jest.fn();
 const mockIndexVersion = {
 	value: 0,
@@ -63,12 +64,13 @@ jest.mock('./hooks/useLocalSearchIndexExpected', () => ({
 	useLocalSearchIndexExpected: () => mockIndexExpected,
 }));
 
-jest.mock('../../../../hooks/useE2EESearchPreferences', () => ({
-	useE2EESearchPreferences: () => ({ rooms: mockChosenRooms }),
+jest.mock('../../../../hooks/useE2EESearchSettings', () => ({
+	useE2EESearchSettings: () => ({ rooms: mockChosenRooms }),
 }));
 
 jest.mock('../../../../lib/e2ee/rocketchat.e2e', () => ({
 	startIndexingSearchRoom: (rid: string) => mockStartIndexing(rid),
+	e2eSearchIndexSettings: { openSettings: () => mockOpenSettings() },
 }));
 
 jest.mock('./hooks/useLocalSearchIndexEncryptedAtRest', () => ({
@@ -527,6 +529,14 @@ describe('MessageSearchTab in an encrypted room that this device does not index'
 		await userEvent.click(screen.getByRole('button', { name: 'E2E_Local_Search_Index_Room' }));
 
 		expect(mockStartIndexing).toHaveBeenCalledWith('r1');
+	});
+
+	it('opens the local search settings of the desktop app', async () => {
+		renderTab();
+
+		await userEvent.click(await screen.findByRole('button', { name: 'E2E_Local_Search_Open_Settings' }));
+
+		expect(mockOpenSettings).toHaveBeenCalledTimes(1);
 	});
 
 	it('does not ask for a room that the device indexes', async () => {

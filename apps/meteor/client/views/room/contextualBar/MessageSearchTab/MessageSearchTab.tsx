@@ -30,7 +30,7 @@ import LocalSearchIndexStatusPanel from './layout/LocalSearchIndexStatusPanel';
 import ResultsLiveRegion from '../../../../components/ResultsLiveRegion';
 import RoomMessage from '../../../../components/message/variants/RoomMessage';
 import SystemMessage from '../../../../components/message/variants/SystemMessage';
-import { useE2EESearchPreferences } from '../../../../hooks/useE2EESearchPreferences';
+import { useE2EESearchSettings } from '../../../../hooks/useE2EESearchSettings';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
 import { parseLocalSearchQuery } from '../../../../lib/e2eeSearch/parseLocalSearchQuery';
 import { mergeSearchHits, toServerSearchHit } from '../../../../lib/e2eeSearch/serverSearchHits';
@@ -63,7 +63,7 @@ const MessageSearchTab = () => {
 	// The local index finds the encrypted messages, and the server search finds the others.
 	const localSearch = !!localBackend || (!!room.encrypted && indexExpected);
 	// The device indexes only the rooms that the user chose. Another encrypted room asks the user first.
-	const roomChosen = useE2EESearchPreferences().rooms.includes(room._id);
+	const roomChosen = useE2EESearchSettings()?.rooms.includes(room._id) ?? false;
 	const localQuery = useLocalMessageSearchQuery({ backend: localBackend, searchText, limit });
 	useLocalSearchIndexRoomCatchUp(room._id, !!localBackend);
 	const canLoadMoreLocal = canLoadMoreLocalHits(localQuery, limit);

@@ -1,0 +1,92 @@
+import type { E2EESearchSettings, ISearchIndexBackend } from '@rocket.chat/desktop-api';
+
+import { createSearchIndexSettingsStore } from './searchIndexSettings';
+
+const settingsOf = (rooms: string[], enabled = true): E2EESearchSettings => ({
+	enabled,
+	rooms,
+	backfillMonths: 12,
+	maxMessagesPerRoom: 0,
+	pageSize: 100,
+	pauseSeconds: 12,
+	backoffMinSeconds: 10,
+	backoffMaxSeconds: 600,
+});
+
+const deferred = <T>() => {
+	let resolve!: (value: T) => void;
+	const promise = new Promise<T>((res) => {
+		resolve = res;
+	});
+	return { promise, resolve };
+};
+
+describe('createSearchIndexSettingsStore', () => {
+	it('stays off with a desktop app that has no settings', async () => {
+		const store = createSearchIndexSettingsStore({ getBackend: () => ({}) as ISearchIndexBackend });
+
+		store.load('u1');
+		await store.whenLoaded();
+
+		expect(store.get()).toBeUndefined();
+		await expect(store.indexRoom('r1')).resolves.toBe(false);
+	});
+
+	it('keeps the settings of the last user when the load of a previous user ends later', async () => {
+		const first = deferred<E2EESearchSettings>();
+		const backend = {
+			getSettings: jest.fn((userId: string) => (userId === 'u1' ? first.promise : Promise.resolve(settingsOf(['r2'])))),
+		} as unknown as ISearchIndexBackend;
+		const store = createSearchIndexSettingsStore({ getBackend: () => backend });
+
+		store.load('u1');
+		store.load('u2');
+		await store.whenLoaded();
+		first.resolve(settingsOf(['r1']));
+		await first.promise;
+
+		expect(store.get()?.rooms).toEqual(['r2']);
+	});
+
+	it('follows the changes of the loaded user only, and stops at a logout', async () => {
+		let change: (settings: E2EESearchSettings) => void = () => undefined;
+		const unsubscribe = jest.fn();
+		const backend = {
+			getSettings: async () => settingsOf([]),
+			onSettingsChange: (listener: typeof change) => {
+				change = listener;
+				return unsubscribe;
+			},
+		} as unknown as ISearchIndexBackend;
+		const store = createSearchIndexSettingsStore({ getBackend: () => backend });
+		const listener = jest.fn();
+		store.subscribe(listener);
+
+		store.load('u1');
+		await store.whenLoaded();
+		change(settingsOf(['r1'], false));
+
+		expect(store.get()).toEqual(settingsOf(['r1'], false));
+		expect(listener).toHaveBeenCalledTimes(2);
+
+		store.load(undefined);
+		change(settingsOf(['r9']));
+
+		expect(unsubscribe).toHaveBeenCalledTimes(1);
+		expect(store.get()).toBeUndefined();
+	});
+
+	it('loads again for the same user after a failed load', async () => {
+		const getSettings = jest.fn().mockRejectedValueOnce(new Error('E2EE search index is not available')).mockResolvedValue(settingsOf([]));
+		const onError = jest.fn();
+		const store = createSearchIndexSettingsStore({ getBackend: () => ({ getSettings }) as unknown as ISearchIndexBackend, onError });
+
+		store.load('u1');
+		await store.whenLoaded();
+		store.load('u1');
+		await store.whenLoaded();
+
+		expect(onError).toHaveBeenCalledTimes(1);
+		expect(store.get()?.enabled).toBe(true);
+	});
+});

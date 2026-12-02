@@ -22,6 +22,7 @@ const isSearchIndexBackend = (bridge: unknown): bridge is ISearchIndexBackend =>
 export const getDesktopSearchIndexBackend = (): ISearchIndexBackend | undefined => {
 	const bridge = typeof window === 'undefined' ? undefined : window.RocketChatDesktop?.e2eeSearch;
 	if (!isSearchIndexBackend(bridge)) return undefined;
+	const { getSettings, onSettingsChange, indexRoom, setRoomNames, openSettings } = bridge;
 
 	return {
 		open: (scope) => bridge.open(scope),
@@ -39,5 +40,12 @@ export const getDesktopSearchIndexBackend = (): ISearchIndexBackend | undefined 
 			onIndexEvent: (listener: Parameters<NonNullable<ISearchIndexBackend['onIndexEvent']>>[0]) =>
 				bridge.onIndexEvent?.(listener) ?? (() => undefined),
 		}),
+		...(getSettings && { getSettings: (userId: string) => getSettings.call(bridge, userId) }),
+		...(onSettingsChange && {
+			onSettingsChange: (listener: Parameters<typeof onSettingsChange>[0]) => onSettingsChange.call(bridge, listener),
+		}),
+		...(indexRoom && { indexRoom: (rid: string) => indexRoom.call(bridge, rid) }),
+		...(setRoomNames && { setRoomNames: (rooms: Parameters<typeof setRoomNames>[0]) => setRoomNames.call(bridge, rooms) }),
+		...(openSettings && { openSettings: () => openSettings.call(bridge) }),
 	};
 };

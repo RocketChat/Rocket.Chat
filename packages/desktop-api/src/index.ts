@@ -112,6 +112,29 @@ export type E2EESearchScope = {
 	wrapKey?: Uint8Array;
 };
 
+/** The user's local search settings for one server. The desktop app keeps them; the server never receives them. */
+export type E2EESearchSettings = {
+	/** The opt-in. While it is false, the web client does not open the index. */
+	enabled: boolean;
+	/** The encrypted rooms that the user chose to index. No other room is indexed. */
+	rooms: string[];
+	/** How far back the app indexes the old messages of a room. 0 indexes only new messages. */
+	backfillMonths: number;
+	/** The backfill of a room stops after this many messages. 0 sets no limit. */
+	maxMessagesPerRoom: number;
+	/** Messages per history request. */
+	pageSize: number;
+	/** The wait between two history requests. */
+	pauseSeconds: number;
+	/** The first wait after a rate limit or a server error. */
+	backoffMinSeconds: number;
+	/** The longest wait after rate limits or server errors. */
+	backoffMaxSeconds: number;
+};
+
+/** An encrypted room of the user, so that the desktop settings can show its name. */
+export type E2EESearchRoomInfo = { rid: string; name: string };
+
 /** A local full-text index of decrypted end-to-end encrypted messages. The plaintext never leaves the user's device. */
 export interface ISearchIndexBackend {
 	open(scope: E2EESearchScope): Promise<E2EESearchOpenResult>;
@@ -130,6 +153,22 @@ export interface ISearchIndexBackend {
 	close?(): Promise<void>;
 	/** Calls the listener when the index changed outside this page or lost rows. Desktop versions without it send no event. */
 	onIndexEvent?(listener: (event: E2EESearchIndexEvent) => void): () => void;
+	/**
+	 * Binds this page to the user and returns the user's settings for this server. It works while the index is closed or
+	 * locked. Without it, the local search stays off.
+	 */
+	getSettings?(userId: string): Promise<E2EESearchSettings>;
+	/**
+	 * Calls the listener when the user changes the settings in the desktop app, after `getSettings` resolved. When
+	 * `enabled` goes false, the desktop app has already deleted the index and closed it.
+	 */
+	onSettingsChange?(listener: (settings: E2EESearchSettings) => void): () => void;
+	/** Adds the room to the indexed rooms of the bound user and returns the new settings. */
+	indexRoom?(rid: string): Promise<E2EESearchSettings>;
+	/** The user's encrypted rooms, for the desktop settings. The desktop app keeps them in memory only. */
+	setRoomNames?(rooms: E2EESearchRoomInfo[]): Promise<void>;
+	/** Opens the local search settings of the desktop app. */
+	openSettings?(): void;
 }
 
 /**
