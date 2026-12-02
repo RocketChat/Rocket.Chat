@@ -8,7 +8,7 @@ export type ItemContentProps = {
 	RefAttributes<HTMLElement>;
 
 const ItemContent = ({ is = 'div', className: _className, ...props }: ItemContentProps) => (
-	<Box is={is} {...props} flexDirection='column' flexGrow={1} flexShrink={1} minWidth={0} />
+	<Box is={is} {...props} flexDirection='column' flexGrow={1} flexShrink={1} flexBasis={0} minWidth={0} />
 );
 
 export default ItemContent;
