@@ -26,7 +26,5 @@ What we assume:
    or across sources.
 10. Every insert, update or removal of a login service configuration produces a change event that carries the
     full record.
-11. The host runs a publication's stop callbacks exactly once when the client unsubscribes or disconnects,
-    even when the stop happens before the callback was registered.
-12. All subscriptions, listeners, caches and visibility state live only in process memory. A crashed or
+11. All subscriptions, listeners, caches and visibility state live only in process memory. A crashed or
     restarted instance loses them, and its clients must reconnect and subscribe again.

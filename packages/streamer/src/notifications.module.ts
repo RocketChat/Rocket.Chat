@@ -470,8 +470,11 @@ export class NotificationsModule {
 
 				const rids = new Set<string>();
 				let stopped = false;
-				// subscription events received while the snapshot is being read are buffered and replayed after it
-				let pendingEvents: [string, Partial<ISubscription>][] | undefined = [];
+				// subscription events are applied one at a time in arrival order, starting once the snapshot is read
+				let releaseQueue!: () => void;
+				let queue = new Promise<void>((resolve) => {
+					releaseQueue = resolve;
+				});
 
 				const addRoom = (rid: string): void => {
 					if (stopped || rids.has(rid)) {
@@ -487,12 +490,16 @@ export class NotificationsModule {
 					}
 
 					switch (clientAction) {
-						case 'inserted':
+						case 'inserted': {
 							addRoom(rid);
 
 							// after a subscription is added need to emit the room again
-							roomEvent('inserted', await Rooms.findOneById(rid));
+							const room = await Rooms.findOneById(rid);
+							if (!stopped && rids.has(rid)) {
+								roomEvent('inserted', room);
+							}
 							break;
+						}
 
 						case 'removed':
 							rids.delete(rid);
@@ -501,12 +508,12 @@ export class NotificationsModule {
 					}
 				};
 
-				const userEvent = async (clientAction: string, sub: Partial<ISubscription> = {}): Promise<void> => {
-					if (pendingEvents) {
-						pendingEvents.push([clientAction, sub]);
-						return;
-					}
-					await applyUserEvent(clientAction, sub);
+				const userEvent = (clientAction: string, sub: Partial<ISubscription> = {}): void => {
+					queue = queue
+						.then(() => applyUserEvent(clientAction, sub))
+						.catch((err) => {
+							logger.error({ msg: 'Failed to apply rooms-changed subscription event', err });
+						});
 				};
 				streamer.on(userId, userEvent);
 
@@ -517,18 +524,23 @@ export class NotificationsModule {
 					rids.clear();
 				});
 
-				const subscriptions = await Subscriptions.find<Pick<ISubscription, 'rid'>>(
-					{ 'u._id': userId },
-					{ projection: { rid: 1 } },
-				).toArray();
+				try {
+					const subscriptions = await Subscriptions.find<Pick<ISubscription, 'rid'>>(
+						{ 'u._id': userId },
+						{ projection: { rid: 1 } },
+					).toArray();
 
-				subscriptions.forEach(({ rid }) => addRoom(rid));
-
-				const buffered = pendingEvents;
-				pendingEvents = undefined;
-				buffered.forEach(([clientAction, sub]) => {
-					void applyUserEvent(clientAction, sub);
-				});
+					subscriptions.forEach(({ rid }) => addRoom(rid));
+				} catch (err) {
+					// without the snapshot the room listeners cannot be set up, so stop listening for this publication
+					stopped = true;
+					streamer.removeListener(userId, userEvent);
+					rids.forEach((rid) => streamer.removeListener(rid, roomEvent));
+					rids.clear();
+					throw err;
+				} finally {
+					releaseQueue();
+				}
 			}
 		});
 

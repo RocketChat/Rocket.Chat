@@ -5,11 +5,12 @@ What must hold:
 1. Each successful login on a logged-in-capable session asks presence to add one connection for that user on
    that node. Each logout or disconnect of a logged-in session asks presence to remove it. A session with no
    logged-in user never adds, refreshes or removes a presence connection.
-2. A session that logs in again on the same socket, as the same user or a different one, leaves exactly one
-   presence connection for that session, under the latest user. The previous user's connection for that
-   session is removed.
-3. Adding the same connection id twice for a user (repeated login on one socket, or a retried add) leaves
-   exactly one entry for that id. Removing a connection id removes every entry with that id.
+2. A session that logs in again on the same socket as a different user asks presence to remove the previous
+   user's connection for that session before adding the latest user's. When those calls are applied in the
+   order they were sent, the session ends with presence connections only under the latest user. Assumption 4
+   does not order them, so a fast switch back to an earlier user can still lose that user's entry.
+3. Removing a connection id removes every entry with that id, so a repeated add for the same id (repeated
+   login on one socket, or a retried add) never outlives the session.
 
 What we assume:
 

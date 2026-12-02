@@ -114,10 +114,12 @@ export class Server {
 
 			end?.();
 		} catch (err: unknown) {
+			const nosubError = handleInternalException(err, 'Subscription error');
+			// A subscription that already stopped has sent its nosub.
 			if (publication?.stopped) {
 				return;
 			}
-			session.send(encodeNosub(packet.id, handleInternalException(err, 'Subscription error')));
+			session.send(encodeNosub(packet.id, nosubError));
 			// A failed subscription must not outlive its handler.
 			publication?.emit('stop', session, packet);
 		}

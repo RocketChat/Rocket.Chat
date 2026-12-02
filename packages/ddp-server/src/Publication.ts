@@ -51,6 +51,10 @@ export class Publication extends EventEmitter implements IPublication {
 	}
 
 	ready(): void {
+		// a handler that resumes after its subscription stopped must not report it ready after the nosub
+		if (this.stopped) {
+			return;
+		}
 		return this.client.send(encodeReady(this.packet.id));
 	}
 
@@ -71,14 +75,23 @@ export class Publication extends EventEmitter implements IPublication {
 	}
 
 	added(collection: string, id: string, fields: any): void {
+		if (this.stopped) {
+			return;
+		}
 		this.client.send(encodeAdded(collection, id, fields));
 	}
 
 	changed(collection: string, id: string, fields: any): void {
+		if (this.stopped) {
+			return;
+		}
 		this.client.send(encodeChanged(collection, id, fields));
 	}
 
 	removed(collection: string, id: string): void {
+		if (this.stopped) {
+			return;
+		}
 		this.client.send(encodeRemoved(collection, id));
 	}
 

@@ -295,9 +295,12 @@ export class Presence extends ServiceClass implements IPresence {
 	 * All public methods should use this instead of calling updateUserPresence directly.
 	 */
 	private async updatePresenceAndReschedule(uid: string, claimUpdate: ClaimUpdate): Promise<boolean> {
-		const result = await this.updateUserPresence(uid, claimUpdate);
-		await this.setupNextExpiration();
-		return result;
+		try {
+			return await this.updateUserPresence(uid, claimUpdate);
+		} finally {
+			// the claim may already be stored when a later step fails, so its expiration must still be scheduled
+			await this.setupNextExpiration();
+		}
 	}
 
 	async setStatus(userId: string, statusDefault: UserStatus, statusText?: string, statusExpiresAt?: Date): Promise<boolean> {

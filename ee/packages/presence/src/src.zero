@@ -8,7 +8,8 @@ What must hold:
    overlapping the old socket's close), the user's stored status matches the connections left in usersSessions
    after all requests settle. A recompute based on an older read never overwrites a newer one.
 3. A heartbeat refreshes only a connection presence already knows and reports nothing for an unknown one.
-   Status is written and broadcast only when the recompute changes the user's status.
+   The user is written and broadcast only when the recompute changes one of their stored presence fields
+   (status, connection status or claim fields).
 
 What we assume:
 
