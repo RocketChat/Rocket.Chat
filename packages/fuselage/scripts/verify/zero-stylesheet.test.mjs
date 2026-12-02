@@ -10,7 +10,12 @@ import { generatedSections, undeclaredThemeKeys, unknownConditions, unresolvedTo
 test('the check runs where no package is installed, as in the production install a build runs under', async () => {
 	const root = mkdtempSync(join(tmpdir(), 'zero-stylesheet-'));
 	try {
-		for (const file of ['scripts/verify/zero-stylesheet.mjs', 'src/tamagui.tokens.ts', 'src/tamagui.media.ts']) {
+		for (const file of [
+			'scripts/verify/zero-stylesheet.mjs',
+			'scripts/verify/style-props.json',
+			'src/tamagui.tokens.ts',
+			'src/tamagui.media.ts',
+		]) {
 			cpSync(join(import.meta.dirname, '../..', file), join(root, file));
 		}
 		const { zeroStylesheetErrors } = await import(pathToFileURL(join(root, 'scripts/verify/zero-stylesheet.mjs')).href);
@@ -83,6 +88,15 @@ test('a condition the config does not have is reported once, where the styleshee
 	}`;
 
 	assert.deepEqual(unknownConditions(section(values), media), ['pointerCoars', '@wide/rcx-item-group', 'group-hovered/item']);
+});
+
+test('a value whose only condition the config does not have is reported, though no plain value sits beside it', () => {
+	assert.deepEqual(unknownConditions(section('{ gap: { pointerCoars: 8 } }'), media), ['pointerCoars']);
+	assert.deepEqual(unknownConditions(section('{ lg: { gap: { pointerCoars: 8 } } }'), media), ['pointerCoars']);
+});
+
+test('a variant named after a style property is not taken for the conditions of a value', () => {
+	assert.deepEqual(unknownConditions(section('{ top: { marginBlockEnd: 4 }, bottom: { marginBlockStart: 4 } }'), media), []);
 });
 
 test('a value of a variant is checked as one of the frame is, and the names of the variant are not conditions', () => {

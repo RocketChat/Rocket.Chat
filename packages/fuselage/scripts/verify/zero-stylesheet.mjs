@@ -32,6 +32,9 @@ export const undeclaredThemeKeys = (css, themes) => {
 
 const STATES = ['hover', 'press', 'focus', 'focus-visible', 'focus-within', 'disabled'];
 
+// The style properties a frame takes, which `yarn generate:tamagui-tokens` writes from Tamagui's own list.
+const STYLE_PROPS = new Set(JSON.parse(readFileSync(join(import.meta.dirname, 'style-props.json'), 'utf8')));
+
 const isCondition = (part, media) => {
 	if (part === 'default' || STATES.includes(part) || Object.hasOwn(media, part)) {
 		return true;
@@ -81,15 +84,19 @@ const objectTrees = (text) => {
 
 /**
  * The conditions a generated section names that the Tamagui config does not have, each once. A value that depends on a
- * condition is an object inside a style, or an object with a plain value under a condition; every key of one has to be
- * `default`, a state, a state of a group, a media key or a media key measured on a named group.
+ * condition is an object inside a style, an object with a plain value under a condition, or an object of plain values
+ * under a style property whose keys are not style properties; every key of one has to be `default`, a state, a state of
+ * a group, a media key or a media key measured on a named group. The names of a variant are none of these.
  */
 export const unknownConditions = (text, media) => {
 	const unknown = new Set();
 
-	const visit = (node, insideStyle) => {
+	const isConditionsOf = (node, key) =>
+		STYLE_PROPS.has(key) && node.entries.length > 0 && node.entries.every(([name, child]) => child === null && !STYLE_PROPS.has(name));
+
+	const visit = (node, insideStyle, key) => {
 		const isStyle = node.entries.some(([, child]) => child === null);
-		if (insideStyle || node.entries.some(([name, child]) => child === null && isCondition(name, media))) {
+		if (insideStyle || isConditionsOf(node, key) || node.entries.some(([name, child]) => child === null && isCondition(name, media))) {
 			for (const [name] of node.entries) {
 				if (!name.split(':').every((part) => isCondition(part, media))) {
 					unknown.add(name);
@@ -97,14 +104,14 @@ export const unknownConditions = (text, media) => {
 			}
 			return;
 		}
-		for (const [, child] of node.entries) {
+		for (const [name, child] of node.entries) {
 			if (child) {
-				visit(child, isStyle);
+				visit(child, isStyle, name);
 			}
 		}
 	};
 
-	objectTrees(text).forEach((root) => visit(root, false));
+	objectTrees(text).forEach((root) => visit(root, false, undefined));
 	return [...unknown];
 };
 
