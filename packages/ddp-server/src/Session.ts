@@ -26,6 +26,11 @@ export class Session extends EventEmitter {
 
 	public subscriptions = new Map<string, Publication>();
 
+	// Subscriptions still waiting on the chain, and those of them the client already unsubscribed from.
+	private queuedSubscriptions = new Set<string>();
+
+	private cancelledSubscriptions = new Set<string>();
+
 	public connection: ISocketConnection;
 
 	public userId?: string;
@@ -96,7 +101,18 @@ export class Session extends EventEmitter {
 	}
 
 	async callSubscribe(packet: IPacket): Promise<void> {
-		this.enqueue(() => this.server.subscribe(this, packet));
+		const { id } = packet;
+		this.queuedSubscriptions.add(id);
+		this.enqueue(async () => {
+			try {
+				await this.server.subscribe(this, packet);
+			} finally {
+				this.queuedSubscriptions.delete(id);
+				if (this.cancelledSubscriptions.delete(id)) {
+					this.subscriptions.get(id)?.stop();
+				}
+			}
+		});
 	}
 
 	// A rejected task must not poison the chain, or every later message from this client would be dropped.
@@ -135,9 +151,10 @@ export class Session extends EventEmitter {
 				}
 				const subscription = this.subscriptions.get(packet.id);
 				if (!subscription) {
-					// The sub may still be queued on the chain; stop it once it has been created.
-					const { id } = packet;
-					this.enqueue(async () => this.subscriptions.get(id)?.stop());
+					// The sub may still be queued on the chain; stop it as soon as it has been created.
+					if (this.queuedSubscriptions.has(packet.id)) {
+						this.cancelledSubscriptions.add(packet.id);
+					}
 					return;
 				}
 				subscription.stop();

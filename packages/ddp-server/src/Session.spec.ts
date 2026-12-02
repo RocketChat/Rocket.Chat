@@ -264,6 +264,32 @@ describe('Session', () => {
 			expect(sentPackets(ws)).toEqual([{ msg: 'nosub', id: 's1' }]);
 		});
 
+		it('stops a cancelled subscription without waiting for work queued after it', async () => {
+			let finishFirst!: () => void;
+			jest.spyOn(server, 'call').mockImplementation(
+				() =>
+					new Promise<void>((resolve) => {
+						finishFirst = resolve;
+					}),
+			);
+			const onStop = jest.fn();
+			server.publish('messages', function (this: Publication) {
+				this.onStop(onStop);
+			});
+
+			receive(ws, { msg: 'sub', id: 's1', name: 'messages', params: [] });
+			receive(ws, { msg: 'method', id: 'm1', method: 'slow' });
+			receive(ws, { msg: 'unsub', id: 's1' });
+			await jest.runAllTimersAsync();
+
+			expect(onStop).toHaveBeenCalledTimes(1);
+			expect(session.subscriptions.has('s1')).toBe(false);
+			expect(sentPackets(ws)).toEqual([{ msg: 'nosub', id: 's1' }]);
+
+			finishFirst();
+			await jest.runAllTimersAsync();
+		});
+
 		it('ignores unknown message types', () => {
 			receive(ws, { msg: 'something-else' });
 
