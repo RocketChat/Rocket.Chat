@@ -7,7 +7,6 @@ import './lib/auth-providers/apple/applePassportOAuth';
 import './lib/media/assets';
 import './lib/authorization';
 import './lib/autotranslate';
-import './lib/bot-helpers';
 import './lib/rooms/settings';
 import './lib/cloud';
 import './lib/media/custom-sounds/startup/custom-sounds';
