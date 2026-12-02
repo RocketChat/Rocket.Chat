@@ -60,6 +60,7 @@ const TeamsChannelItem = ({ room, mainRoom, onClickView, reload }: TeamsChannelI
 							{roomCoordinator.getRoomName(room.t, room)}
 						</ItemLink>
 					</ItemTitle>
+					{room.archived && <Tag>{t('Archived')}</Tag>}
 					{room.teamDefault && <Tag>{t('Team_Auto-join')}</Tag>}
 				</ItemRow>
 			</ItemContent>
