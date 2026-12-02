@@ -1182,13 +1182,16 @@ e2eSearchIndexSettings.subscribe((previous) => {
 });
 
 /** The user's encrypted rooms, so that the desktop settings show their names and offer them. */
-const sendSearchIndexRoomNames = () =>
+const sendSearchIndexRoomNames = () => {
+	// Every subscription change calls this: a client with no desktop index builds no list.
+	if (!getSearchIndexBackend()) return;
 	e2eSearchIndexSettings.setRoomNames(
 		Array.from(Subscriptions.state.records.values())
 			.filter((sub) => sub.encrypted === true)
 			.map((sub) => ({ rid: sub.rid, name: sub.fname || sub.name }))
 			.sort((a, b) => a.rid.localeCompare(b.rid)),
 	);
+};
 
 // The rooms that the user left while this client was closed.
 subscriptionRemovals.on('removed', ({ rid }) => {
