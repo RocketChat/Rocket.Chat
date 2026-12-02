@@ -1,4 +1,12 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, DOMAttributes, InputHTMLAttributes, MouseEventHandler, Ref } from 'react';
+import type {
+	AnchorHTMLAttributes,
+	ButtonHTMLAttributes,
+	DOMAttributes,
+	HTMLAttributes,
+	InputHTMLAttributes,
+	MouseEventHandler,
+	Ref,
+} from 'react';
 
 import type { WebInteractionHandlers } from '../helpers/pickWebInteractionHandlers';
 
@@ -114,3 +122,18 @@ export type WebDivProps<TContract> = WebProps<TContract, HTMLDivElement> & { tit
 
 /** The deprecated press alias of a `div` whose contract declares `onPress`. */
 export type WebDivPressAlias = WebPressAlias<HTMLDivElement>;
+
+/**
+ * A contract as a web renderer that is one plain element takes it: the deprecated press alias, the handlers a trigger or
+ * a tooltip hands the element, and its title and focus order.
+ */
+export type WebElementProps<TContract, TElement extends HTMLElement> = WebProps<TContract, TElement> &
+	WebPressAlias<TElement> &
+	WebInteractionHandlers<TElement> &
+	Pick<HTMLAttributes<TElement>, 'title' | 'tabIndex'>;
+
+/** `WebElementProps` of a part that is always a `div`, named here so a frame module names no DOM type. */
+export type WebInteractiveDivProps<TContract> = WebElementProps<TContract, HTMLDivElement>;
+
+/** `WebElementProps` of a part that is always a `span`. */
+export type WebInteractiveSpanProps<TContract> = WebElementProps<TContract, HTMLSpanElement>;

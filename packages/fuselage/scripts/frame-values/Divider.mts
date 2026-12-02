@@ -4,7 +4,7 @@ import { boxDefaults } from './lib/boxDefaults.mts';
 import { literal } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
 import { textFrameDefaults } from './lib/textFrameDefaults.mts';
-import { offScale, size, space, themed } from './lib/tokens.mts';
+import { fontScale, offScale, size, space, themed, zIndex } from './lib/tokens.mts';
 
 const generate = () => {
 	const rule = {
@@ -44,8 +44,12 @@ const generate = () => {
 
 	const labelled = {
 		...boxDefaults,
+		position: 'relative',
+		zIndex: zIndex('raised'),
 		display: 'flex',
 		alignItems: 'center',
+		// The line overlaps the edge of what follows it
+		marginBottom: -1,
 		paddingInline: 0,
 	};
 
@@ -62,6 +66,8 @@ const generate = () => {
 		display: 'block',
 		marginBlock: space('x8'),
 		paddingInline: space('x8'),
+		color: themed('font-default'),
+		...fontScale('c2'),
 	};
 
 	return [
