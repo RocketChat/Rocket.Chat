@@ -49,8 +49,8 @@ import {
 	AuthenticationContext,
 	ToastMessagesContext,
 } from '@rocket.chat/ui-contexts';
-import type { VideoConfPopupPayload } from '@rocket.chat/ui-video-conf';
-import { VideoConfContext } from '@rocket.chat/ui-video-conf';
+import type { VideoConfPopupPayload } from '@rocket.chat/ui-video-conf/dist/VideoConfContext.js';
+import { VideoConfContext } from '@rocket.chat/ui-video-conf/dist/VideoConfContext.js';
 import type { Decorator } from '@storybook/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createInstance } from 'i18next';
