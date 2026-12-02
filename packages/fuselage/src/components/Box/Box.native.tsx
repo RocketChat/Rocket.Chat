@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { View, Text, type ViewStyle, type TextStyle, type StyleProp } from 'react-native';
+import type { ElementType, ReactNode } from 'react';
+import { Pressable, TextInput, View, Text, type ViewStyle, type TextStyle, type StyleProp } from 'react-native';
 import typographyTokens from '@rocket.chat/fuselage-tokens/dist/typography.json';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
@@ -39,7 +39,7 @@ function parseSpacing(value: string | number | undefined): number | undefined {
 }
 
 export type BoxProps = {
-	is?: string;
+	is?: ElementType;
 	className?: string;
 	children?: ReactNode;
 	fontScale?: string;
@@ -64,6 +64,9 @@ export type BoxProps = {
 	marginBlockEnd?: number;
 	borderRadius?: string | number;
 	withTruncatedText?: boolean;
+	onClick?: (() => void) | undefined;
+	onPress?: (() => void) | undefined;
+	disabled?: boolean;
 	style?: StyleProp<ViewStyle | TextStyle>;
 	[key: string]: unknown;
 };
@@ -126,10 +129,13 @@ function buildTextStyle(fontScale: string | undefined, color: string | undefined
 	return s;
 }
 
-function Box({ is, children, fontScale, color, display, withTruncatedText, style, ...rest }: BoxProps) {
+function Box({ is, children, fontScale, color, display, withTruncatedText, onClick, onPress, disabled, style, ...rest }: BoxProps) {
 	if (display === 'none') return null;
-	const isInline = is !== undefined && textElements.has(is);
-	const isHeader = is !== undefined && headerElements.has(is);
+
+	const tag = typeof is === 'string' ? is : undefined;
+	const isInline = tag !== undefined && textElements.has(tag);
+	const isHeader = tag !== undefined && headerElements.has(tag);
+	const handler = onPress ?? onClick;
 
 	if (isInline || isHeader) {
 		const textStyle = buildTextStyle(fontScale, color);
@@ -144,7 +150,27 @@ function Box({ is, children, fontScale, color, display, withTruncatedText, style
 		);
 	}
 
+	if (tag === 'input' || tag === 'textarea') {
+		return (
+			<TextInput
+				multiline={tag === 'textarea'}
+				editable={!disabled}
+				style={[{ borderWidth: 1, borderColor: '#cbced1', borderRadius: 4, paddingHorizontal: 12, paddingVertical: 8, fontSize: 14 }, style as TextStyle]}
+				{...(rest as Record<string, unknown>)}
+			/>
+		);
+	}
+
 	const viewStyle = buildViewStyle(rest as BoxProps);
+
+	if (handler) {
+		return (
+			<Pressable onPress={handler} disabled={disabled} style={[viewStyle, style as ViewStyle]}>
+				{children}
+			</Pressable>
+		);
+	}
+
 	return <View style={[viewStyle, style as ViewStyle]}>{children}</View>;
 }
 
