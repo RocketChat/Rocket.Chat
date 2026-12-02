@@ -22,7 +22,7 @@ export type SearchIndexProgress = {
 type SearchIndexSchedulerOptions = {
 	crawler: Pick<
 		SearchIndexCrawler,
-		'backfillRoomPage' | 'catchUpRoomPage' | 'retryPendingDecrypt' | 'addPendingDecrypt' | 'getPendingDecrypt' | 'forgetRoom'
+		'backfillRoomPage' | 'catchUpRoomPage' | 'retryPendingDecrypt' | 'addPendingDecrypt' | 'countPendingDecrypt' | 'forgetRoom'
 	>;
 	backend: Pick<ISearchIndexBackend, 'getRoomState' | 'removeRoom'>;
 	getRooms: () => SearchIndexRoom[];
@@ -214,7 +214,7 @@ export const createSearchIndexScheduler = ({
 			roomsDone: current.filter(({ rid }) => backfillDone.get(rid) === true).length,
 			roomsSkipped: current.filter(({ rid }) => skippedRooms.has(rid)).length,
 			indexed,
-			pendingDecrypt: current.reduce((sum, { rid }) => sum + crawler.getPendingDecrypt(rid).length, 0),
+			pendingDecrypt: crawler.countPendingDecrypt(new Set(current.map(({ rid }) => rid))),
 		};
 	};
 

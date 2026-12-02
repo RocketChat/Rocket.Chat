@@ -830,6 +830,19 @@ describe('createSearchIndexCrawler', () => {
 			expect(crawler.getPendingDecrypt('roomB').map((message) => message._id)).toEqual(['b1', 'b2']);
 		});
 
+		it('counts the pending messages of only the given rooms', async () => {
+			const { crawler } = await setup();
+
+			crawler.addPendingDecrypt(encrypted('a1', NOW - 1000, { rid: 'roomA' }));
+			crawler.addPendingDecrypt(encrypted('b1', NOW - 1000, { rid: 'roomB' }));
+			crawler.addPendingDecrypt(encrypted('b2', NOW - 1000, { rid: 'roomB' }));
+			crawler.addPendingDecrypt(encrypted('c1', NOW - 1000, { rid: 'roomC' }));
+
+			expect(crawler.countPendingDecrypt(new Set(['roomA', 'roomB']))).toBe(3);
+			expect(crawler.countPendingDecrypt(new Set(['roomC']))).toBe(1);
+			expect(crawler.countPendingDecrypt(new Set())).toBe(0);
+		});
+
 		it('keeps at most 5000 pending messages by default, across rooms, when 6000 never decrypt in a backfill', async () => {
 			// 60 pages of 100 messages in two rooms, newest first, as a backfill of a room whose old key is lost.
 			const pageOf = (rid: string, start: number) => ({

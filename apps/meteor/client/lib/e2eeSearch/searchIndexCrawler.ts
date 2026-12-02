@@ -56,6 +56,8 @@ export type SearchIndexCrawler = {
 	/** Keeps a live message that failed to decrypt for the retry of its room. Pass the encrypted message. */
 	addPendingDecrypt(message: IMessage): void;
 	getPendingDecrypt(rid: string): IMessage[];
+	/** Counts the pending messages of the given rooms in one pass over all of them. */
+	countPendingDecrypt(rids: ReadonlySet<string>): number;
 	/** Drops what the crawler holds in memory for the room, after the room left the index. */
 	forgetRoom(rid: string): void;
 };
@@ -306,6 +308,12 @@ export const createSearchIndexCrawler = ({
 
 		getPendingDecrypt(rid) {
 			return pendingOf(rid);
+		},
+
+		countPendingDecrypt(rids) {
+			let count = 0;
+			for (const { rid } of pendingDecrypt.values()) if (rids.has(rid)) count++;
+			return count;
 		},
 
 		forgetRoom(rid) {
