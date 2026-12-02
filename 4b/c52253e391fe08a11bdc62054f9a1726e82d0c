@@ -1,0 +1,39 @@
+apps/meteor/server/hooks/messages/notifyAuthorOnReaction.test.ts
+  s_71afa7afa8f720::t_8178c10787f175 1-126
+packages/ui-account/src/preferences/logic/usePreferences.ts
+  s_71afa7afa8f720::t_2fad49d432f765 29,73,111
+.changeset/reaction-notifications.md
+  s_71afa7afa8f720::t_e9cb81452d3faf 1-6
+apps/meteor/server/hooks/messages/notifyAuthorOnReaction.ts
+  s_71afa7afa8f720::t_4f9e68d1aac2ed 1-83
+packages/i18n/src/locales/en.i18n.json
+  s_71afa7afa8f720::t_add2fc8459af63 5631-5633,5657
+apps/meteor/server/meteor-methods/users/saveUserPreferences.ts
+  s_71afa7afa8f720::t_13c01d2b1181ed 56
+apps/meteor/server/importPackages.ts
+  s_71afa7afa8f720::t_add2fc8459af63 43
+apps/meteor/server/settings/accounts.ts
+  s_71afa7afa8f720::t_449cb2859cdae7 460-464
+apps/meteor/server/settings/general.ts
+  s_71afa7afa8f720::t_e5aa3f87368cb7 291-295
+packages/rest-typings/src/v1/users/UsersSetPreferenceParamsPOST.ts
+  s_71afa7afa8f720::t_b4d0043e7c7ed9 58,294-297
+packages/ui-account/src/preferences/views/PreferencesNotificationsSection.tsx
+  s_71afa7afa8f720::t_430e5dd430a791 127-136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4bc52253e391fe08a11bdc62054f9a1726e82d0c",
+  "prompts": {},
+  "sessions": {
+    "s_71afa7afa8f720": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "de28038a-778e-4598-acbf-ae59fad4b23b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
