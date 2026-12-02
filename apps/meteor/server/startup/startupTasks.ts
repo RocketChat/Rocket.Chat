@@ -7,7 +7,6 @@ import { configureVideoConferenceEnterprise } from '../../ee/server/configuratio
 import { AutoCloseOnHoldScheduler } from '../../ee/server/lib/omnichannel/AutoCloseOnHoldScheduler';
 import { AutoTransferChatScheduler } from '../../ee/server/lib/omnichannel/AutoTransferChatScheduler';
 import { OmnichannelQueueInactivityMonitor } from '../../ee/server/lib/omnichannel/QueueInactivityMonitor';
-import { syncSettingsWithLicense } from '../../ee/server/settings/settings';
 import { registerHadTrialHandler } from '../../ee/server/startup/upsell';
 import { startEmailInboxes } from '../features/EmailInbox/EmailInbox';
 import { createAutoTranslatePermissions } from '../lib/autotranslate/permissions';
@@ -47,7 +46,6 @@ export const runStartupTasks = async (): Promise<void> => {
 	void AutoTransferChatScheduler.init();
 	void AutoCloseOnHoldScheduler.init();
 	addUiKitRateLimiter();
-	await syncSettingsWithLicense();
 	await configureLdapEnterprise();
 	await configureOutlookCalendar();
 	await configureVideoConferenceEnterprise();
