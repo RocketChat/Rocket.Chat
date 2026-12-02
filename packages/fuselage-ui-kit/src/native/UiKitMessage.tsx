@@ -4,11 +4,13 @@ import * as UiKit from '@rocket.chat/ui-kit';
 
 import { Unsupported } from './Unsupported';
 import { UiKitContext, type UiKitAction } from './context';
+import WebAlertBlock from '../blocks/AlertBlock';
+import WebCalloutBlock from '../blocks/CalloutBlock';
+import WebDividerBlock from '../blocks/DividerBlock';
 import { ActionsBlock, ContextBlock } from './blocks/actionsContext';
 import { ButtonElement, ImageElement } from './blocks/elements';
-import { DividerBlock, HeaderBlock, MarkdownBlock, SectionBlock } from './blocks/layout';
+import { HeaderBlock, MarkdownBlock, SectionBlock } from './blocks/layout';
 import { ImageBlock } from './blocks/media';
-import { AlertBlock, CalloutBlock } from './blocks/notices';
 import { renderTextObject } from './text';
 
 class BlockBoundary extends Component<{ type: string; children: ReactNode }, { failed: boolean }> {
@@ -81,8 +83,8 @@ export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 		return context === UiKit.BlockContext.BLOCK ? <HeaderBlock key={index} block={block} renderer={this} /> : null;
 	}
 
-	divider(_block: UiKit.DividerBlock, context: UiKit.BlockContext, index: number) {
-		return context === UiKit.BlockContext.BLOCK ? <DividerBlock key={index} /> : null;
+	divider(block: UiKit.DividerBlock, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? <WebDividerBlock key={index} block={block} context={context} index={index} surfaceRenderer={this} /> : null;
 	}
 
 	markdown(block: UiKit.MarkdownBlock, context: UiKit.BlockContext, index: number) {
@@ -98,11 +100,11 @@ export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 	}
 
 	callout(block: UiKit.CalloutBlock, context: UiKit.BlockContext, index: number) {
-		return context === UiKit.BlockContext.BLOCK ? <CalloutBlock key={index} block={block} renderer={this} /> : null;
+		return context === UiKit.BlockContext.BLOCK ? <WebCalloutBlock key={index} block={block} context={context} index={index} surfaceRenderer={this} /> : null;
 	}
 
 	alert(block: UiKit.AlertBlock, context: UiKit.BlockContext, index: number) {
-		return context === UiKit.BlockContext.BLOCK ? <AlertBlock key={index} block={block} renderer={this} /> : null;
+		return context === UiKit.BlockContext.BLOCK ? <WebAlertBlock key={index} block={block} context={context} index={index} surfaceRenderer={this} /> : null;
 	}
 
 	image(block: UiKit.ImageBlock | UiKit.ImageElement, context: UiKit.BlockContext, index: number) {

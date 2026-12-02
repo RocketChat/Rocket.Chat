@@ -1,3 +1,4 @@
+import { Divider } from '@rocket.chat/fuselage';
 import { memo, type ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import type * as MessageParser from '@rocket.chat/message-parser';
@@ -118,7 +119,7 @@ function Block({ block, source }: { block: MessageParser.Root[number]; source?: 
 		case 'LINE_BREAK':
 			return <View style={{ height: body.lineHeight }} />;
 		case 'HORIZONTAL_RULE':
-			return <View style={{ height: 1, backgroundColor: colors.codeBorder, marginVertical: 4 }} />;
+			return <Divider />;
 		default: {
 			const { fallback, value } = block as { fallback?: unknown; value?: unknown };
 			if (Array.isArray(fallback) && source !== undefined) return <P>{source.slice(fallback[0], fallback[1])}</P>;

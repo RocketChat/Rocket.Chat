@@ -50,10 +50,6 @@ export function HeaderBlock({ block }: BlockProps<UiKit.HeaderBlock>) {
 	) : null;
 }
 
-export function DividerBlock() {
-	return <View style={{ height: 1, backgroundColor: '#e4e7ea' }} />;
-}
-
 export function MarkdownBlock({ block, renderer }: BlockProps<UiKit.MarkdownBlock>) {
 	if (typeof block.text !== 'string') return null;
 	return <View style={{ minWidth: 0 }}>{renderer.renderTextObject({ type: 'mrkdwn', text: block.text }, 0, UiKit.BlockContext.NONE)}</View>;
