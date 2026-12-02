@@ -82,24 +82,36 @@ export const addUsersToRoomMethod = async (userId: string, data: { rid: string; 
 
 	await beforeAddUsersToRoom.run({ usernames, inviter: user }, room);
 
-	await Promise.all(
+	// Every listed user is checked before anyone is added, so a rejected request leaves the room unchanged
+	const foundUsers = await Promise.all(
 		usernames.map(async (username) => {
-			const sanitizedUsername = sanitizeUsername(username);
-
-			const newUser = await Users.findOneByUsernameIgnoringCase(sanitizedUsername);
+			const newUser = await Users.findOneByUsernameIgnoringCase(sanitizeUsername(username));
 			if (!newUser) {
 				throw new ClientSafeError('error-user-not-found', 'User not found', {
 					method: 'addUsersToRoom',
 				});
 			}
 
-			const subscription = await Subscriptions.findOneByRoomIdAndUserId(data.rid, newUser._id);
-			if (subscription && isBannedSubscription(subscription)) {
-				throw new ClientSafeError('error-user-is-banned', 'User is banned from this room', {
-					method: 'addUsersToRoom',
-				});
-			}
-			if (!subscription) {
+			return newUser;
+		}),
+	);
+	const newUsers = [...new Map(foundUsers.map((newUser) => [newUser._id, newUser])).values()];
+
+	const subscriptions = await Subscriptions.findByRoomIdAndUserIds(
+		data.rid,
+		newUsers.map(({ _id }) => _id),
+		{ projection: { 'u._id': 1, 'status': 1 } },
+	).toArray();
+	if (subscriptions.some((subscription) => isBannedSubscription(subscription))) {
+		throw new ClientSafeError('error-user-is-banned', 'User is banned from this room', {
+			method: 'addUsersToRoom',
+		});
+	}
+	const subscribedUserIds = new Set(subscriptions.map(({ u }) => u._id));
+
+	await Promise.all(
+		newUsers.map(async (newUser) => {
+			if (!subscribedUserIds.has(newUser._id)) {
 				return addUserToRoom(data.rid, newUser, user);
 			}
 			if (!newUser.username) {
