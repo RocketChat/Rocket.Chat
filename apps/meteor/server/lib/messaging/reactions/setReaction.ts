@@ -140,9 +140,3 @@ export async function executeSetReaction(
 
 	return setReaction(room, user, message, reaction, userAlreadyReacted);
 }
-
-declare module '@rocket.chat/ddp-client' {
-	interface ServerMethods {
-		setReaction(reaction: string, messageId: IMessage['_id'], shouldReact?: boolean): boolean | undefined;
-	}
-}

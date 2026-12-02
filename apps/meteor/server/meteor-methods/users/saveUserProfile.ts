@@ -211,26 +211,6 @@ const saveUserProfileWithTwoFactor = twoFactorRequired(saveUserProfile, {
 	requireSecondFactor: true,
 });
 
-declare module '@rocket.chat/ddp-client' {
-	interface ServerMethods {
-		saveUserProfile(
-			settings: {
-				email?: string;
-				username?: string;
-				realname?: string;
-				newPassword?: string;
-				statusText?: string;
-				statusType?: string;
-				bio?: string;
-				nickname?: string;
-				phones?: IUserPhoneNumber[];
-			},
-			customFields: Record<string, any>,
-			...args: unknown[]
-		): boolean;
-	}
-}
-
 export function executeSaveUserProfile(
 	this: AuthenticatedContext,
 	user: IUser,
