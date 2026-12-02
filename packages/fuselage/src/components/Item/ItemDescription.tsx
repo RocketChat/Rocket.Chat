@@ -1,7 +1,10 @@
+import { styled, Text } from '@tamagui/web';
 import type { AllHTMLAttributes, ElementType, RefAttributes } from 'react';
 
 import { cx, cxx } from '../../helpers/composeClassNames';
-import { Box } from '../Box';
+import { prependClassName } from '../../helpers/prependClassName';
+import { fontScale } from '../../tamagui.tokens';
+import type { TamaguiSpreadProps } from './tamaguiCompat';
 
 export type ItemDescriptionProps = {
 	is?: ElementType;
@@ -21,17 +24,34 @@ export type ItemDescriptionProps = {
 } & Omit<AllHTMLAttributes<HTMLElement>, 'is' | 'size'> &
 	RefAttributes<HTMLElement>;
 
-/**
- * The secondary line of an `Item`, such as a last message preview or a username.
- */
+const StyledItemDescription = styled(Text, {
+	render: 'div',
+	flexGrow: 1,
+	flexShrink: 1,
+	flexBasis: 'auto',
+	minWidth: 0,
+	overflow: 'hidden',
+	...fontScale.c1,
+	color: '$rcx-font-secondary-info',
+	variants: {
+		wrap: { true: { overflow: 'visible' } },
+		large: { true: { ...fontScale.p2 } },
+	} as const,
+});
+
 const ItemDescription = ({ is, inline, truncate = true, size = 'default', className, ...props }: ItemDescriptionProps) => {
 	const tag = is ?? (inline ? 'span' : 'div');
 
 	return (
-		<Box
-			is={tag}
-			{...props}
-			className={cx(cxx('rcx-item__description')({ inline: !!inline, wrap: !truncate, large: size === 'large' }), className)}
+		<StyledItemDescription
+			{...(props as TamaguiSpreadProps)}
+			{...(typeof tag === 'string' && tag !== 'div' && { tag })}
+			wrap={!truncate}
+			large={size === 'large'}
+			className={prependClassName(
+				cx(cxx('rcx-item__description')({ inline: !!inline, wrap: !truncate, large: size === 'large' }), className),
+				'rcx-box rcx-box--full',
+			)}
 		/>
 	);
 };
