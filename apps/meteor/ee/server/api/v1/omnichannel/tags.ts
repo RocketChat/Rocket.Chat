@@ -1,10 +1,14 @@
+import type { FindTagsResult, ILivechatTag } from '@rocket.chat/core-typings';
 import {
+	ajv,
+	isLivechatTagsListProps,
 	isPOSTLivechatTagsSaveParams,
 	POSTLivechatTagsSaveSuccessResponse,
 	isPOSTLivechatTagsDeleteParams,
 	POSTLivechatTagsDeleteSuccessResponse,
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
+	validateNotFoundErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 
@@ -14,15 +18,47 @@ import type { ExtractRoutesFromAPI } from '../../../../../server/api/ApiClass';
 import { getPaginationItems } from '../../../../../server/api/lib/getPaginationItems';
 import { LivechatEnterprise } from '../../../lib/omnichannel/LivechatEnterprise';
 
-API.v1.addRoute(
-	'livechat/tags',
-	{
-		authRequired: true,
-		permissionsRequired: { GET: { permissions: ['view-l-room', 'manage-livechat-tags'], operation: 'hasAny' } },
-		license: ['livechat-enterprise'],
+const tagResponseSchema = {
+	type: 'object',
+	properties: {
+		_id: { type: 'string' },
+		name: { type: 'string' },
+		description: { type: 'string' },
+		numDepartments: { type: 'number' },
+		departments: { type: 'array', items: { type: 'string' } },
+		_updatedAt: { type: 'string' },
 	},
-	{
-		async get() {
+	required: ['_id', 'name', 'numDepartments', 'departments', '_updatedAt'],
+	additionalProperties: false,
+};
+
+const livechatTagsEndpoints = API.v1
+	.get(
+		'livechat/tags',
+		{
+			authRequired: true,
+			permissionsRequired: { GET: { permissions: ['view-l-room', 'manage-livechat-tags'], operation: 'hasAny' } },
+			license: ['livechat-enterprise'],
+			query: isLivechatTagsListProps,
+			response: {
+				200: ajv.compile<FindTagsResult>({
+					type: 'object',
+					properties: {
+						tags: { type: 'array', items: tagResponseSchema },
+						count: { type: 'number' },
+						offset: { type: 'number' },
+						total: { type: 'number' },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['tags', 'count', 'offset', 'total', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { offset, count } = await getPaginationItems(this.queryParams);
 			const { sort } = await this.parseJsonQuery();
 			const { text, viewAll, department } = this.queryParams;
@@ -41,18 +77,26 @@ API.v1.addRoute(
 				}),
 			);
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/tags/:tagId',
-	{
-		authRequired: true,
-		permissionsRequired: { GET: { permissions: ['view-l-room', 'manage-livechat-tags'], operation: 'hasAny' } },
-		license: ['livechat-enterprise'],
-	},
-	{
-		async get() {
+	)
+	.get(
+		'livechat/tags/:tagId',
+		{
+			authRequired: true,
+			permissionsRequired: { GET: { permissions: ['view-l-room', 'manage-livechat-tags'], operation: 'hasAny' } },
+			license: ['livechat-enterprise'],
+			response: {
+				200: ajv.compile<ILivechatTag>({
+					...tagResponseSchema,
+					properties: { ...tagResponseSchema.properties, success: { type: 'boolean', enum: [true] } },
+					required: [...tagResponseSchema.required, 'success'],
+				}),
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+				404: validateNotFoundErrorResponse,
+			},
+		},
+		async function action() {
 			const { tagId } = this.urlParams;
 
 			const tag = await findTagById({
@@ -66,10 +110,7 @@ API.v1.addRoute(
 
 			return API.v1.success(tag);
 		},
-	},
-);
-
-const livechatTagsEndpoints = API.v1
+	)
 	.post(
 		'livechat/tags.save',
 		{

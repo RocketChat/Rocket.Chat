@@ -389,6 +389,20 @@ describe('ItemDisclosure', () => {
 		expect(button).toHaveClass('rcx-item__disclosure--collapsed');
 	});
 
+	it('keeps its column on the rows of the group that have none', () => {
+		render(
+			<ItemGroup>
+				<Item data-testid='parent'>
+					<ItemDisclosure expanded label='Engineering rooms' />
+				</Item>
+				<Item data-testid='leaf' />
+			</ItemGroup>,
+		);
+
+		expect(screen.getByTestId('parent').firstElementChild).toBe(screen.getByRole('button', { name: 'Engineering rooms' }));
+		expect(screen.getByTestId('leaf').firstElementChild).toHaveClass('rcx-item__disclosure-spacer');
+	});
+
 	it('toggles without following the row link', async () => {
 		const onToggle = jest.fn();
 		const onNavigate = jest.fn();

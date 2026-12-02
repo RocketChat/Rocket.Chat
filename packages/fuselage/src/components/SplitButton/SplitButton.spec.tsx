@@ -2,11 +2,16 @@ import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
+import { useContext } from 'react';
 
+import SplitButton from './SplitButton';
 import * as stories from './SplitButton.stories';
 import { render } from '../../testing';
+import { SegmentContext } from '../Button/SegmentContext';
 
 const { Default, Danger, Variants } = composeStories(stories);
+
+const Position = ({ name }: { name: string }) => <span data-testid={name}>{useContext(SegmentContext)?.position}</span>;
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 
@@ -62,5 +67,21 @@ describe('[SplitButton Component]', () => {
 		render(<Variants />);
 
 		expect(screen.getByRole('group', { name })).toHaveClass(`rcx-split-button--${variant}`);
+	});
+
+	it('places the controls of a fragment as controls of the group', () => {
+		render(
+			<SplitButton aria-label='Group'>
+				<>
+					<Position name='a' />
+					<Position name='b' />
+				</>
+				<Position name='c' />
+			</SplitButton>,
+		);
+
+		expect(screen.getByTestId('a')).toHaveTextContent('first');
+		expect(screen.getByTestId('b')).toHaveTextContent('middle');
+		expect(screen.getByTestId('c')).toHaveTextContent('last');
 	});
 });
