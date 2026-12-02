@@ -30,6 +30,10 @@ export type ItemProps = {
 } & Omit<AllHTMLAttributes<HTMLElement>, 'is' | 'selected' | 'disabled'> &
 	RefAttributes<HTMLElement>;
 
+const insetInline: Record<string, number> = { sm: 4, md: 8, lg: 20 };
+const insetBlockScale: Record<string, number> = { sm: 4, md: 8, lg: 12 };
+const basePadding = 4;
+
 const skipRegistration = () => () => undefined;
 
 const Item = ({
@@ -40,9 +44,8 @@ const Item = ({
 	className: _className,
 	onClick,
 	children,
-	// Destructure CSS-only props so they don't reach Box
-	inset: _inset,
-	insetBlock: _insetBlock,
+	inset,
+	insetBlock,
 	divided: _divided,
 	hoverable: _hoverable,
 	selected: _selected,
@@ -84,6 +87,9 @@ const Item = ({
 			}
 		: undefined;
 
+	const ph = basePadding + (inset ? (insetInline[inset] ?? 0) : 0);
+	const pv = basePadding + (insetBlockScale[insetBlock ?? inset ?? ''] ?? 0);
+
 	return (
 		<ItemContext.Provider value={contextValue}>
 			<Box
@@ -92,6 +98,8 @@ const Item = ({
 				flexDirection='row'
 				alignItems={align === 'start' ? 'flex-start' : 'center'}
 				gap={multiline ? 'x8' : 'x4'}
+				paddingHorizontal={ph}
+				paddingVertical={pv}
 				aria-labelledby={ariaLabelledBy}
 				aria-describedby={ariaDescribedBy}
 				onClick={handleClick}
