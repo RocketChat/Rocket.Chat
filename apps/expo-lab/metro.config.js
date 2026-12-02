@@ -21,7 +21,6 @@ const gazzodownSrc = path.resolve(__dirname, '../../packages/gazzodown/src');
 const fuselageUiKitSrc = path.resolve(__dirname, '../../packages/fuselage-ui-kit/src');
 const emptyModule = path.join(__dirname, 'stubs/empty.js');
 const randomClient = path.resolve(__dirname, '../../packages/random/dist/main.client.js');
-const tamaguiWeb = path.dirname(require.resolve('@tamagui/web/package.json'));
 config.watchFolders = [
 	...(config.watchFolders ?? []),
 	path.resolve(__dirname, '../../packages/fuselage'),
@@ -39,7 +38,6 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
 	if (native && moduleName === '@rocket.chat/fuselage') return { type: 'sourceFile', filePath: path.join(fuselageSrc, 'index.runtime.ts') };
 	if (native && moduleName === '@rocket.chat/gazzodown') return { type: 'sourceFile', filePath: path.join(gazzodownSrc, 'index.native.ts') };
 	if (native && moduleName === '@rocket.chat/fuselage-ui-kit') return { type: 'sourceFile', filePath: path.join(fuselageUiKitSrc, 'index.native.ts') };
-	if (moduleName === '@tamagui/web') return resolve(context, tamaguiWeb, platform);
 	// The package maps `browser` to the client build; Metro's native conditions pick the Node one (`node:crypto`)
 	if (native && moduleName === '@rocket.chat/random') return { type: 'sourceFile', filePath: randomClient };
 	if (native && moduleName === 'react-dom/server' && /\/packages\/gazzodown-alt\//.test(context.originModulePath)) {
