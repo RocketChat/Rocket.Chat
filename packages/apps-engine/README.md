@@ -211,7 +211,7 @@ The Rocket.Chat app in `apps/meteor` depends on this package through the workspa
 
 ### Scope of this package
 
-Only the public surface that Apps use belongs here. Server-side App management lives in the private `@rocket.chat/apps` package. See [docs/apps-engine-migration.md](https://github.com/RocketChat/Rocket.Chat/blob/develop/docs/apps-engine-migration.md) for the background.
+Only the public surface that Apps use belongs here. Server-side App management lives in the private `@rocket.chat/apps` package. See [docs/apps-engine-migration.md](https://github.com/RocketChat/Rocket.Chat/blob/develop/docs/apps-engine-migration.md) for the background, and [docs/apps-engine-whats-changed.md](https://github.com/RocketChat/Rocket.Chat/blob/develop/docs/apps-engine-whats-changed.md) for a contributor summary of breaking changes, new APIs, and deprecations across recent versions.
 
 ## License
 
