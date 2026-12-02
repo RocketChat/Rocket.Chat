@@ -82,6 +82,7 @@ The search, filters and actions above a list are a `FilterBar` (`client/componen
 - `FilterBarFilters` sizes each filter's slot; a filter sets no width of its own and only grows to fill that slot.
 - A bar with only a search, optionally followed by a button, is `FilterByText`.
 - Inside a contextual bar section, `<FilterBar compact>` keeps one row: the search shrinks and each filter stays narrow.
+- The filters applied, as removable chips between the bar and the list, are `AppliedFilters`; it renders nothing when none apply.
 - Filters that show a visible label are a form instead: `FilterFields`, each one a `Field`; they share the row in equal widths and wrap when it is too narrow.
 
 ### Actions
