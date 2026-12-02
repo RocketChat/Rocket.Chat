@@ -1,0 +1,23 @@
+apps/meteor/server/lib/http/compression.test.ts
+  s_9f41e51a3c0843::t_7709c88c038487 241-245,249-251,253-254,257
+  s_9f41e51a3c0843::t_d151da04e11e54 247,252,255-256,258
+  s_9f41e51a3c0843::t_b79c16496f7b2f 248
+docs/features/http-server.md
+  s_9f41e51a3c0843::t_d151da04e11e54 89-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0b2f5ca9a4b5e750b37621e47c5499c6dceff162",
+  "prompts": {},
+  "sessions": {
+    "s_9f41e51a3c0843": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c730d661-4f25-4252-ba3c-810f22cde833",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
