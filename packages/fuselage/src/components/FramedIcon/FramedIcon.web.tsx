@@ -1,6 +1,7 @@
 import { styled, Text } from '@tamagui/web';
 
 import type { FramedIconProps } from './FramedIcon';
+import { framedIconKinds } from './FramedIcon.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
 import { prependClassName } from '../../helpers/prependClassName';
 import { iconCharacter, iconClassName } from '../Icon/iconGlyph';
@@ -104,13 +105,10 @@ const FramedIconFrame = styled(Text, {
 	},
 });
 
-const kinds = ['info', 'success', 'warning', 'danger'] as const;
-
 /** The glyph of an Icon on a tinted square, in the color of its kind. */
 function FramedIcon(props: FramedIconProps) {
 	const { icon, size = 20, neutral, className } = props;
-	const given = kinds.filter((kind) => props[kind]);
-	// The last kind given wins, in the order above
+	const given = framedIconKinds.filter((kind) => props[kind]);
 	const tone = given.at(-1) ?? 'neutral';
 	const kindClasses = [...given, ...(neutral || !given.length ? ['neutral'] : [])].map((kind) => ` rcx-framed-icon--${kind}`).join('');
 

@@ -4,8 +4,7 @@ import { iconFrames } from './lib/iconFrames.mts';
 import { literal } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
 import { radius, space, themed } from './lib/tokens.mts';
-
-const kinds = ['info', 'success', 'warning', 'danger'] as const;
+import { framedIconKinds } from '../../src/components/FramedIcon/FramedIcon.contract.ts';
 
 const generate = () => {
 	const frame = {
@@ -16,7 +15,7 @@ const generate = () => {
 
 	const tones = {
 		neutral: { color: themed('font-secondary-info') },
-		...Object.fromEntries(kinds.map((kind) => [kind, { color: themed(`status-font-on-${kind}`) }])),
+		...Object.fromEntries(framedIconKinds.map((kind) => [kind, { color: themed(`status-font-on-${kind}`) }])),
 	};
 
 	return [
