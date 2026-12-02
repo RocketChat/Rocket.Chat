@@ -65,9 +65,6 @@ makes sure that the web client gets the same hits from each backend. Both follow
 `searchIndexText.ts`. These rules set the word characters, the case and diacritic folding, and the snippet escaping.
 The folding is the same as the desktop index's `unicode61 remove_diacritics 2`.
 
-A development build can use a memory-only fake index in a browser. Set the local storage key `E2EESearch_FakeBackend`
-to `true`. The fake never writes to disk, and a reload loses it.
-
 ## Settings
 
 The desktop app owns the local search settings, for each server and user. The server never receives them. The user

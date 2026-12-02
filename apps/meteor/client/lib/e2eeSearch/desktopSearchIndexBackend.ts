@@ -19,7 +19,7 @@ const isSearchIndexBackend = (bridge: unknown): bridge is ISearchIndexBackend =>
 	backendMethods.every((method) => typeof (bridge as Record<string, unknown>)[method] === 'function');
 
 /** Returns the desktop app's local search index, or `undefined` when this desktop version offers no complete one. */
-export const getDesktopSearchIndexBackend = (): ISearchIndexBackend | undefined => {
+export const getSearchIndexBackend = (): ISearchIndexBackend | undefined => {
 	const bridge = typeof window === 'undefined' ? undefined : window.RocketChatDesktop?.e2eeSearch;
 	if (!isSearchIndexBackend(bridge)) return undefined;
 	const { getSettings, onSettingsChange, indexRoom, setRoomNames, openSettings } = bridge;

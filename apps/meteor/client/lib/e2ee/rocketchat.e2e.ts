@@ -26,7 +26,7 @@ import { absoluteUrl } from '../absoluteUrl';
 import * as banners from '../banners';
 import type { LegacyBannerPayload } from '../banners';
 import { baseURI } from '../baseURI';
-import { getSearchIndexBackend } from '../e2eeSearch/getSearchIndexBackend';
+import { getSearchIndexBackend } from '../e2eeSearch/desktopSearchIndexBackend';
 import { roomMessageDeletes } from '../e2eeSearch/roomMessageDeletes';
 import { applyDeleteMessageBulkToSearchIndex } from '../e2eeSearch/searchIndexDeletes';
 import {

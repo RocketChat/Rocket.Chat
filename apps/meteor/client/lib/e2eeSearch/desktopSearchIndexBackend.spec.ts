@@ -1,6 +1,6 @@
 import type { ISearchIndexBackend } from '@rocket.chat/desktop-api';
 
-import { getDesktopSearchIndexBackend } from './desktopSearchIndexBackend';
+import { getSearchIndexBackend } from './desktopSearchIndexBackend';
 
 const methods = ['open', 'upsert', 'remove', 'removeRoom', 'listRooms', 'search', 'getRoomState', 'setRoomState', 'stats', 'wipe'] as const;
 
@@ -17,15 +17,15 @@ afterEach(() => {
 	setDesktop(undefined);
 });
 
-describe('getDesktopSearchIndexBackend', () => {
+describe('getSearchIndexBackend', () => {
 	it('returns no backend outside the desktop app', () => {
-		expect(getDesktopSearchIndexBackend()).toBeUndefined();
+		expect(getSearchIndexBackend()).toBeUndefined();
 	});
 
 	it('returns no backend when the desktop app has no E2EE search bridge', () => {
 		setDesktop({ setBadge: jest.fn() });
 
-		expect(getDesktopSearchIndexBackend()).toBeUndefined();
+		expect(getSearchIndexBackend()).toBeUndefined();
 	});
 
 	it('forwards each call and its result unchanged', async () => {
@@ -35,7 +35,7 @@ describe('getDesktopSearchIndexBackend', () => {
 		const doc = { id: 'm1', rid: 'r1', uid: 'u1', username: 'alice', ts: 1, updatedAt: 1, kind: 'text' as const, body: 'needle' };
 		const roomState = { backfillDone: false, backfillCursor: 'c1' };
 
-		const backend = getDesktopSearchIndexBackend();
+		const backend = getSearchIndexBackend();
 		if (!backend) throw new Error('expected a backend');
 
 		await expect(backend.open({ userId: 'u1', wrapKey })).resolves.toBe('open result');
@@ -69,7 +69,7 @@ describe('getDesktopSearchIndexBackend', () => {
 		const close = jest.fn(async () => undefined);
 		setDesktop({ e2eeSearch: { ...bridge, close } });
 
-		const backend = getDesktopSearchIndexBackend();
+		const backend = getSearchIndexBackend();
 		await backend?.close?.();
 
 		expect(close).toHaveBeenCalledWith();
@@ -78,7 +78,7 @@ describe('getDesktopSearchIndexBackend', () => {
 	it('returns a backend without close for a desktop app that has no close', () => {
 		setDesktop({ e2eeSearch: createBridge() });
 
-		const backend = getDesktopSearchIndexBackend();
+		const backend = getSearchIndexBackend();
 
 		expect(backend).toBeDefined();
 		expect(backend).not.toHaveProperty('close');
@@ -89,14 +89,14 @@ describe('getDesktopSearchIndexBackend', () => {
 		bridge.search.mockRejectedValueOnce(new Error('E2EE search call failed'));
 		setDesktop({ e2eeSearch: bridge });
 
-		await expect(getDesktopSearchIndexBackend()?.search({ text: 'needle' })).rejects.toThrow('E2EE search call failed');
+		await expect(getSearchIndexBackend()?.search({ text: 'needle' })).rejects.toThrow('E2EE search call failed');
 	});
 
 	it('reads the bridge again on each call, so a desktop reload of the bridge is seen', () => {
 		setDesktop({ e2eeSearch: createBridge() });
-		expect(getDesktopSearchIndexBackend()).toBeDefined();
+		expect(getSearchIndexBackend()).toBeDefined();
 
 		setDesktop({});
-		expect(getDesktopSearchIndexBackend()).toBeUndefined();
+		expect(getSearchIndexBackend()).toBeUndefined();
 	});
 });
