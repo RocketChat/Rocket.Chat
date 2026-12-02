@@ -1,7 +1,9 @@
+import { styled, Text } from '@tamagui/web';
 import type { AllHTMLAttributes, ElementType, RefAttributes } from 'react';
 
-import { cx, cxx } from '../../helpers/composeClassNames';
-import { Box } from '../Box';
+import { prependClassName } from '../../helpers/prependClassName';
+import { fontScale } from '../../tamagui.tokens';
+import type { TamaguiSpreadProps } from './tamaguiCompat';
 
 export type ItemMetaProps = {
 	is?: ElementType;
@@ -12,11 +14,27 @@ export type ItemMetaProps = {
 } & Omit<AllHTMLAttributes<HTMLElement>, 'is'> &
 	RefAttributes<HTMLElement>;
 
+const StyledItemMeta = styled(Text, {
+	render: 'span',
+	flexShrink: 0,
+	flexGrow: 0,
+	...fontScale.c1,
+	color: '$rcx-font-secondary-info',
+	variants: {
+		truncate: { true: { overflow: 'hidden', flexShrink: 1, flexGrow: 0, minWidth: 0 } },
+	} as const,
+});
+
 /**
  * Short trailing text, such as a timestamp, count or file size. It never truncates unless `truncate` is set.
  */
-const ItemMeta = ({ is = 'div', truncate, className, ...props }: ItemMetaProps) => (
-	<Box is={is} {...props} className={cx(cxx('rcx-item__meta')({ truncate: !!truncate }), className)} />
+const ItemMeta = ({ is = 'span', truncate, className, ...props }: ItemMetaProps) => (
+	<StyledItemMeta
+		{...(props as TamaguiSpreadProps)}
+		{...(typeof is === 'string' && is !== 'span' && { tag: is })}
+		truncate={!!truncate}
+		className={prependClassName(className, truncate ? 'rcx-box rcx-box--full rcx-item__meta rcx-item__meta--truncate' : 'rcx-box rcx-box--full rcx-item__meta')}
+	/>
 );
 
 export default ItemMeta;

@@ -1,9 +1,10 @@
+import { styled, View } from '@tamagui/web';
 import type { AllHTMLAttributes, ElementType, RefAttributes } from 'react';
 import { useEffect, useId } from 'react';
 
 import { useItemContext } from './ItemContext';
-import { cx, cxx } from '../../helpers/composeClassNames';
-import { Box } from '../Box';
+import { prependClassName } from '../../helpers/prependClassName';
+import type { TamaguiSpreadProps } from './tamaguiCompat';
 
 export type ItemTitleProps = {
 	is?: ElementType;
@@ -13,6 +14,17 @@ export type ItemTitleProps = {
 	truncate?: boolean;
 } & Omit<AllHTMLAttributes<HTMLElement>, 'is'> &
 	RefAttributes<HTMLElement>;
+
+const StyledItemTitle = styled(View, {
+	render: 'div',
+	flexGrow: 1,
+	flexShrink: 1,
+	minWidth: 0,
+	overflow: 'hidden',
+	variants: {
+		wrap: { true: { overflow: 'visible' } },
+	} as const,
+});
 
 /**
  * The main label of an `Item`. It truncates with an ellipsis.
@@ -24,7 +36,15 @@ const ItemTitle = ({ is: Tag = 'div', id: propId, truncate = true, className, ..
 
 	useEffect(() => registerTitle(id), [id, registerTitle]);
 
-	return <Box is={Tag} {...props} id={id} className={cx(cxx('rcx-item__title')({ wrap: !truncate }), className)} />;
+	return (
+		<StyledItemTitle
+			{...(props as TamaguiSpreadProps)}
+			{...(typeof Tag === 'string' && Tag !== 'div' && { tag: Tag })}
+			id={id}
+			wrap={!truncate}
+			className={prependClassName(className, truncate ? 'rcx-box rcx-box--full rcx-item__title' : 'rcx-box rcx-box--full rcx-item__title rcx-item__title--wrap')}
+		/>
+	);
 };
 
 export default ItemTitle;

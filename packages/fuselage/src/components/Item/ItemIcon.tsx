@@ -1,9 +1,10 @@
+import { styled, View } from '@tamagui/web';
 import type { AllHTMLAttributes, ElementType, RefAttributes } from 'react';
 import { useEffect, useId } from 'react';
 
 import { useItemContext } from './ItemContext';
-import { cx } from '../../helpers/composeClassNames';
-import { Box } from '../Box';
+import { prependClassName } from '../../helpers/prependClassName';
+import type { TamaguiSpreadProps } from './tamaguiCompat';
 
 export type ItemIconProps = {
 	is?: ElementType;
@@ -14,6 +15,16 @@ export type ItemIconProps = {
 	label?: string;
 } & Omit<AllHTMLAttributes<HTMLElement>, 'is' | 'label'> &
 	RefAttributes<HTMLElement>;
+
+const StyledItemIcon = styled(View, {
+	render: 'div',
+	alignItems: 'center',
+	justifyContent: 'center',
+	flexShrink: 0,
+	flexGrow: 0,
+	width: 20,
+	height: 20,
+});
 
 /**
  * A 20px slot for the room type icon or a user status, placed before the title.
@@ -31,9 +42,17 @@ const ItemIcon = ({ is: Tag = 'div', label, id: propId, className, ...props }: I
 		return registerDescription(id);
 	}, [id, label, registerDescription]);
 
-	const a11yProps = label ? { 'role': 'img', 'aria-label': label } : { 'aria-hidden': true };
+	const a11yProps = label ? { 'role': 'img' as const, 'aria-label': label } : { 'aria-hidden': true as const };
 
-	return <Box is={Tag} {...a11yProps} {...props} id={id} alignItems='center' justifyContent='center' flexShrink={0} flexGrow={0} className={cx('rcx-item__icon', className)} />;
+	return (
+		<StyledItemIcon
+			{...(a11yProps as TamaguiSpreadProps)}
+			{...(props as TamaguiSpreadProps)}
+			{...(typeof Tag === 'string' && Tag !== 'div' && { tag: Tag })}
+			id={id}
+			className={prependClassName(className, 'rcx-box rcx-box--full rcx-item__icon')}
+		/>
+	);
 };
 
 export default ItemIcon;

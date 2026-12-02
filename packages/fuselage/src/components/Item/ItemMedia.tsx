@@ -1,7 +1,8 @@
+import { styled, View } from '@tamagui/web';
 import type { AllHTMLAttributes, ElementType, RefAttributes } from 'react';
 
-import { cx, cxx } from '../../helpers/composeClassNames';
-import { Box } from '../Box';
+import { prependClassName } from '../../helpers/prependClassName';
+import type { TamaguiSpreadProps } from './tamaguiCompat';
 
 export type ItemMediaProps = {
 	is?: ElementType;
@@ -12,11 +13,27 @@ export type ItemMediaProps = {
 } & Omit<AllHTMLAttributes<HTMLElement>, 'is'> &
 	RefAttributes<HTMLElement>;
 
+const StyledItemMedia = styled(View, {
+	render: 'div',
+	alignItems: 'center',
+	justifyContent: 'center',
+	flexShrink: 0,
+	flexGrow: 0,
+	variants: {
+		icon: { true: { width: 20, height: 20 } },
+	} as const,
+});
+
 /**
  * The leading avatar, icon or thumbnail of an `Item`. Its box fits its child, so the child's size sets the row height.
  */
 const ItemMedia = ({ is = 'div', variant = 'default', className, ...props }: ItemMediaProps) => (
-	<Box is={is} {...props} alignItems='center' justifyContent='center' flexShrink={0} flexGrow={0} className={cx(cxx('rcx-item__media')({ icon: variant === 'icon' }), className)} />
+	<StyledItemMedia
+		{...(props as TamaguiSpreadProps)}
+		{...(typeof is === 'string' && is !== 'div' && { tag: is })}
+		icon={variant === 'icon'}
+		className={prependClassName(className, variant === 'icon' ? 'rcx-box rcx-box--full rcx-item__media rcx-item__media--icon' : 'rcx-box rcx-box--full rcx-item__media')}
+	/>
 );
 
 export default ItemMedia;
