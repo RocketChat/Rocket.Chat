@@ -4,12 +4,15 @@ import * as UiKit from '@rocket.chat/ui-kit';
 
 import { Unsupported } from './Unsupported';
 import { UiKitContext, type UiKitAction } from './context';
+import WebActionsBlock from '../blocks/ActionsBlock';
 import WebAlertBlock from '../blocks/AlertBlock';
 import WebCalloutBlock from '../blocks/CalloutBlock';
+import WebContextBlock from '../blocks/ContextBlock';
 import WebDividerBlock from '../blocks/DividerBlock';
-import { ActionsBlock, ContextBlock } from './blocks/actionsContext';
+import WebHeaderBlock from '../blocks/HeaderBlock';
+import WebSectionBlock from '../blocks/SectionBlock';
 import { ButtonElement, ImageElement } from './blocks/elements';
-import { HeaderBlock, MarkdownBlock, SectionBlock } from './blocks/layout';
+import { MarkdownBlock } from './blocks/layout';
 import { ImageBlock } from './blocks/media';
 import { renderTextObject } from './text';
 
@@ -76,11 +79,11 @@ export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 	}
 
 	section(block: UiKit.SectionBlock, context: UiKit.BlockContext, index: number) {
-		return context === UiKit.BlockContext.BLOCK ? <SectionBlock key={index} block={block} renderer={this} /> : null;
+		return context === UiKit.BlockContext.BLOCK ? <WebSectionBlock key={index} block={block} context={context} index={index} surfaceRenderer={this} /> : null;
 	}
 
 	header(block: UiKit.HeaderBlock, context: UiKit.BlockContext, index: number) {
-		return context === UiKit.BlockContext.BLOCK ? <HeaderBlock key={index} block={block} renderer={this} /> : null;
+		return context === UiKit.BlockContext.BLOCK ? <WebHeaderBlock key={index} block={block} context={context} index={index} surfaceRenderer={this} /> : null;
 	}
 
 	divider(block: UiKit.DividerBlock, context: UiKit.BlockContext, index: number) {
@@ -92,11 +95,11 @@ export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 	}
 
 	actions(block: UiKit.ActionsBlock, context: UiKit.BlockContext, index: number) {
-		return context === UiKit.BlockContext.BLOCK ? <ActionsBlock key={index} block={block} renderer={this} /> : null;
+		return context === UiKit.BlockContext.BLOCK ? <WebActionsBlock key={index} block={block} context={context} index={index} surfaceRenderer={this} /> : null;
 	}
 
 	context(block: UiKit.ContextBlock, context: UiKit.BlockContext, index: number) {
-		return context === UiKit.BlockContext.BLOCK ? <ContextBlock key={index} block={block} renderer={this} /> : null;
+		return context === UiKit.BlockContext.BLOCK ? <WebContextBlock key={index} block={block} context={context} index={index} surfaceRenderer={this} /> : null;
 	}
 
 	callout(block: UiKit.CalloutBlock, context: UiKit.BlockContext, index: number) {

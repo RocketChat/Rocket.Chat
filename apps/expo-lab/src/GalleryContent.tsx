@@ -194,8 +194,11 @@ const sharingPlan: { status: string; label: string; detail: string }[] = [
 	{ status: '✅', label: 'Callout, Divider, AlertBlock, CalloutBlock, DividerBlock', detail: 'Tamagui styled(View) — shared with web' },
 	{ status: '✅', label: 'CheckBox, Tag, Badge, Chip, ToggleSwitch, Avatar, Icon', detail: 'Tamagui native — same code both platforms' },
 	{ status: '✅', label: 'Message, Item, SidebarItem, Banner, NavBar, Contextualbar, Field, Inputs', detail: 'Tamagui native — same code both platforms' },
-	{ status: '🔒', label: 'SectionBlock, ContextBlock, HeaderBlock, ActionsBlock, ImageBlock', detail: 'Web uses Box (createElement div) — native reimplements with View/Text' },
-	{ status: '🔒', label: 'Button (ActionsBlock.Action)', detail: 'Web render={<button>} — native uses Pressable' },
+	{ status: '✅', label: 'Box.native.tsx', detail: 'View/Text mapper — fontScale, color tokens, spacing, flex layout' },
+	{ status: '✅', label: 'Button.native.tsx', detail: 'Pressable with button tokens — same variants as web' },
+	{ status: '✅', label: 'SectionBlock, ContextBlock, HeaderBlock, ActionsBlock', detail: 'Web blocks shared via Box/Button native variants' },
+	{ status: '🔒', label: 'ImageBlock', detail: 'Web uses document.createElement(img) preload — native needs RN Image' },
+	{ status: '🔒', label: 'MarkdownBlock', detail: 'Web uses useAppTranslation (react-i18next) — native stays separate' },
 	{ status: '⚡', label: 'Theme tokens (gazzodown, fuselage-ui-kit native)', detail: 'POC: fuselage-tokens JSON replaces hardcoded hex — light only, dark when theme lands' },
 ];
 
@@ -212,7 +215,7 @@ function SharingPlan() {
 				</View>
 			))}
 			<RNText style={{ fontSize: 10, color: '#888', marginTop: 4 }}>
-				Blocked components need Box/Button to become Tamagui upstream before sharing is possible.
+				Box/Button .native.tsx unblock 4 blocks. ImageBlock stays native (RN Image). MarkdownBlock stays native (i18n dep).
 			</RNText>
 		</View>
 	);
