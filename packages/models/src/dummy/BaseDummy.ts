@@ -10,9 +10,11 @@ import type {
 	FindOneAndUpdateOptionsWithProjection,
 } from '@rocket.chat/model-typings';
 import type {
+	AggregationCursor,
+	BulkWriteResult,
+	IndexDescriptionInfo,
 	BulkWriteOptions,
 	ChangeStream,
-	Collection,
 	DeleteOptions,
 	DeleteResult,
 	Document,
@@ -37,17 +39,38 @@ export class BaseDummy<
 	C extends DefaultFields<T> = undefined,
 	TDeleted extends RocketChatRecordDeleted<T> = RocketChatRecordDeleted<T>,
 > implements IBaseModel<T, C, TDeleted> {
-	public readonly col: Collection<T>;
-
 	private collectionName: string;
 
 	constructor(protected name: string) {
 		this.collectionName = getCollectionName(name);
-		this.col = undefined as any;
 	}
 
 	public async createIndexes(): Promise<string[] | void> {
 		// nothing to do
+	}
+
+	aggregate<P extends Document = Document>(): AggregationCursor<P> {
+		throw new Error('Aggregation is unavailable on a dummy model');
+	}
+
+	bulkWrite(): Promise<BulkWriteResult> {
+		throw new Error('Bulk writes are unavailable on a dummy model');
+	}
+
+	indexes(): Promise<IndexDescriptionInfo[]> {
+		return Promise.resolve([]);
+	}
+
+	createIndex(): Promise<string> {
+		return Promise.resolve('');
+	}
+
+	dropIndex(): Promise<Document> {
+		return Promise.resolve({});
+	}
+
+	updateManyWithoutTimestamp(filter: Filter<T>, update: UpdateFilter<T> | Document[]): Promise<UpdateResult> {
+		return this.updateOne(filter, update);
 	}
 
 	public getUpdater(): Updater<T> {

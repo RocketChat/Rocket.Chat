@@ -19,8 +19,7 @@ export class AppsPersistenceModel extends BaseRaw<any> implements IAppsPersisten
 		];
 	}
 
-	// Bypass trash collection
 	remove(query: Filter<any>): Promise<DeleteResult> {
-		return this.col.deleteMany(query);
+		return this.deleteMany(query);
 	}
 }
