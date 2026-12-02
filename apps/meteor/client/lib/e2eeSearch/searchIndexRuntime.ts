@@ -137,9 +137,9 @@ type SearchIndexRuntimeOptions = {
 	getSubscribedRids?: () => ReadonlySet<string>;
 	/** Resolves when the subscription list is loaded, so an empty list at startup does not remove every room. */
 	whenRoomsReady?: () => Promise<void>;
-	/** The depth limit of the backfill, read each time the index opens. `undefined` indexes the whole history. */
+	/** The depth limit of the backfill, read each time the index opens and each time the scheduler restarts. `undefined` indexes the whole history. */
 	getMaxAgeMs?: () => number | undefined;
-	/** The pacing and the limits of the crawler, read each time the index opens. A missing value gives the default. */
+	/** The pacing and the limits of the crawler, read each time the index opens and each time the scheduler restarts. A missing value gives the default. */
 	getTuning?: () => SearchIndexTuning;
 	onError?: (error: unknown) => void;
 	/** The time of the last full catch-up. An old or unknown time makes the next open index the rooms again. */
@@ -170,9 +170,11 @@ export type SearchIndexRuntime = {
 	onRoomKeyReady(rid: string): void;
 	/** Keeps a live message that failed to decrypt (room key missing), so `onRoomKeyReady` indexes it. Pass the encrypted message. */
 	onDecryptFailed(message: IMessage): void;
+	/** Starts the crawler of the open index again with the current tuning and backfill depth, after the user changed them. */
+	restartScheduler(): void;
 	/** Removes the rows of a room whose subscription was removed (the user left the room or was removed from it). */
 	onRoomRemoved(rid: string): Promise<void>;
-	/** Resolves when the removal of the left rooms after the last open, and a restart after a loss, are done. Specs use it. */
+	/** Resolves when the removal of the left rooms after the last open, and a restart of the scheduler, are done. Specs use it. */
 	whenSettled(): Promise<void>;
 	dispose(): void;
 };
@@ -218,6 +220,8 @@ export const createSearchIndexRuntime = ({
 	let unsubscribeIndexEvents: (() => void) | undefined;
 	let startedScheduler: SearchIndexScheduler | undefined;
 	let restarting: Promise<void> = Promise.resolve();
+	/** True when the tuning changed after the scheduler of the open index was built and before it started. */
+	let tuningChanged = false;
 	/** When the running catch-up of every room started. It becomes the sync time once every room caught up. */
 	let catchUpStartedAt: number | undefined;
 	/** False while the rooms of an out-of-date index could not be emptied: no catch-up time is saved for it then. */
@@ -248,8 +252,14 @@ export const createSearchIndexRuntime = ({
 		notify();
 	};
 
-	const startScheduler = (started: SearchIndexScheduler, { recordSync }: { recordSync: boolean }) => {
-		if (scheduler !== started) return;
+	const startScheduler = (built: SearchIndexScheduler, { recordSync }: { recordSync: boolean }) => {
+		if (scheduler !== built || !backend) return;
+		let started = built;
+		if (tuningChanged) {
+			tuningChanged = false;
+			started = buildScheduler(backend);
+			setScheduler(started);
+		}
 		startedScheduler = started;
 		recordsSync = recordSync;
 		if (recordSync) catchUpStartedAt = now();
@@ -284,27 +294,32 @@ export const createSearchIndexRuntime = ({
 		}
 	};
 
-	/**
-	 * Restarts the crawler after the desktop app lost rows of the index. The room of the last request starts over: its page
-	 * can have saved its position after the loss.
-	 */
-	const restartAfterLoss = async (lost: ISearchIndexBackend) => {
+	/** Replaces the running scheduler of the index with a new one. A scheduler that was not started yet is left alone. */
+	const replaceStartedScheduler = async (opened: ISearchIndexBackend, onStopped?: (lastRoom: string | undefined) => Promise<void>) => {
 		const stopped = scheduler;
-		// A scheduler that was not started yet starts with a new crawler anyway.
-		if (backend !== lost || !stopped || stopped !== startedScheduler) return;
+		if (backend !== opened || !stopped || stopped !== startedScheduler) return;
 
 		const recordSync = recordsSync;
 		const stopping = stopped.stop();
 		setScheduler(undefined);
 		const lastRoom = await stopping;
-		if (backend !== lost) return;
-		if (lastRoom) await lost.removeRoom(lastRoom).catch(onError);
-		if (backend !== lost) return;
+		if (backend !== opened) return;
+		await onStopped?.(lastRoom);
+		if (backend !== opened) return;
 
-		const created = buildScheduler(lost);
+		const created = buildScheduler(opened);
 		setScheduler(created);
 		startScheduler(created, { recordSync });
 	};
+
+	/**
+	 * Restarts the crawler after the desktop app lost rows of the index. The room of the last request starts over: its page
+	 * can have saved its position after the loss. A scheduler that was not started yet starts with a new crawler anyway.
+	 */
+	const restartAfterLoss = (lost: ISearchIndexBackend) =>
+		replaceStartedScheduler(lost, async (lastRoom) => {
+			if (lastRoom) await lost.removeRoom(lastRoom).catch(onError);
+		});
 
 	const watchIndexEvents = (opened: ISearchIndexBackend) => {
 		try {
@@ -326,6 +341,7 @@ export const createSearchIndexRuntime = ({
 		unsubscribeIndexEvents?.();
 		unsubscribeIndexEvents = undefined;
 		backend = next;
+		tuningChanged = false;
 		if (!next) return;
 		watchIndexEvents(next);
 
@@ -388,6 +404,16 @@ export const createSearchIndexRuntime = ({
 		},
 		onRoomKeyReady: (rid) => scheduler?.retryPendingDecrypt(rid),
 		onDecryptFailed: (message) => scheduler?.addPendingDecrypt(message),
+		restartScheduler() {
+			const opened = backend;
+			if (!opened || !scheduler) return;
+			// The scheduler that waits for its start is replaced when it starts.
+			if (scheduler !== startedScheduler) {
+				tuningChanged = true;
+				return;
+			}
+			restarting = restarting.then(() => replaceStartedScheduler(opened)).catch(onError);
+		},
 		async onRoomRemoved(rid) {
 			const current = backend;
 			if (!current) return;

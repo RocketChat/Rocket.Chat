@@ -1168,6 +1168,15 @@ e2eSearchIndexSettings.subscribe((previous) => {
 		for (const rid of previous.rooms) {
 			if (!next.rooms.includes(rid)) void e2eSearchIndexRuntime.onRoomRemoved(rid);
 		}
+		const tuningKeys = [
+			'backfillMonths',
+			'maxMessagesPerRoom',
+			'pageSize',
+			'pauseSeconds',
+			'backoffMinSeconds',
+			'backoffMaxSeconds',
+		] as const;
+		if (tuningKeys.some((key) => previous[key] !== next[key])) e2eSearchIndexRuntime.restartScheduler();
 	}
 	e2eSearchIndexRuntime.onRoomsChanged();
 });

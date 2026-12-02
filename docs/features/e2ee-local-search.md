@@ -91,7 +91,9 @@ A change of the settings has these effects:
 - `enabled` comes on while E2EE is ready: the session opens the index.
 - A room leaves `rooms`: the runtime removes the rows of that room. A room removed while no page was open loses its rows at the next open: the
   runtime removes each room of `listRooms` that is not both chosen and subscribed.
-- A room joins `rooms`, or a number changes: the scheduler takes it at its next step.
+- A room joins `rooms`: the scheduler takes it at its next step.
+- A number changes: the runtime stops the scheduler and starts a new one with the new numbers. The index keeps its rows.
+  If the scheduler did not start yet, the runtime builds a new one when it starts.
 
 The runtime clamps each number to a safe range before the crawler uses it. The desktop app clamps them too.
 

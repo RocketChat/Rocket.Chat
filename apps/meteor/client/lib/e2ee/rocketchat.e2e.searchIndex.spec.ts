@@ -548,6 +548,29 @@ describe('E2E client and the local search index', () => {
 		await e2e.stopClient();
 	});
 
+	it('restarts the crawler when a number changes in the desktop settings, and not when only the rooms change', async () => {
+		const { privateKey } = await generate();
+		(e2e as unknown as { userId: string }).userId = 'u1';
+		e2e.privateKey = privateKey;
+		await becomeReady();
+		const restartScheduler = jest.spyOn(e2eSearchIndexRuntime, 'restartScheduler');
+		const before = e2eSearchIndexRuntime.getScheduler();
+		expect(before).toBeDefined();
+
+		changeSettings(settingsOf(['r1', 'r2']));
+		expect(restartScheduler).not.toHaveBeenCalled();
+
+		changeSettings({ ...settingsOf(['r1', 'r2']), pauseSeconds: 30 });
+		expect(restartScheduler).toHaveBeenCalledTimes(1);
+		await waitFor(() => {
+			const after = e2eSearchIndexRuntime.getScheduler();
+			expect(after).toBeDefined();
+			expect(after).not.toBe(before);
+		});
+
+		await e2e.stopClient();
+	});
+
 	it('removes at open the rows of a room that the user removed in the desktop app while the page was closed', async () => {
 		const { privateKey } = await generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';

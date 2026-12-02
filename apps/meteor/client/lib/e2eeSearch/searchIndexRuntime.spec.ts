@@ -226,6 +226,72 @@ describe('createSearchIndexRuntime', () => {
 		expect(listenerCount()).toBe(0);
 	});
 
+	it('restarts the crawler of the open index with the current tuning, and keeps every row', async () => {
+		const backend = createFakeSearchIndexBackend();
+		await backend.open({ userId: 'u1' });
+		await backend.upsert([{ id: 'm1', rid: 'r1', uid: 'u2', username: 'bob', ts: NOW, updatedAt: NOW, kind: 'text', body: 'kept' }]);
+		const session = createSessionStub(backend);
+		const getTuning = jest.fn((): SearchIndexTuning => ({ pauseMs: 12_000 }));
+		const runtime = createSearchIndexRuntime({
+			session,
+			writer: { remove: async () => undefined, flush: async () => undefined },
+			syncMessages: jest.fn(),
+			decryptMessage: async (message) => message,
+			getRooms: () => [],
+			getTuning,
+		});
+		const before = runtime.getScheduler();
+		getTuning.mockReturnValue({ pauseMs: 30_000 });
+
+		runtime.restartScheduler();
+		await runtime.whenSettled();
+
+		expect(getTuning.mock.results.map(({ value }) => value.pauseMs)).toEqual([12_000, 30_000]);
+		expect(runtime.getScheduler()).toBeDefined();
+		expect(runtime.getScheduler()).not.toBe(before);
+		expect(await backend.listRooms()).toEqual(['r1']);
+		expect((await backend.stats()).docs).toBe(1);
+		runtime.dispose();
+	});
+
+	it('builds the crawler again at its start when the tuning changed while the open index was emptied', async () => {
+		let releaseRooms!: (rids: string[]) => void;
+		const backend = {
+			name: 'A',
+			listRooms: () =>
+				new Promise<string[]>((resolve) => {
+					releaseRooms = resolve;
+				}),
+		} as unknown as ISearchIndexBackend;
+		const session = createSessionStub(backend);
+		let pauseMs = 12_000;
+		const built: { pauseMs: number; scheduler: jest.Mocked<SearchIndexScheduler> }[] = [];
+		const runtime = createSearchIndexRuntime({
+			session,
+			writer: { remove: async () => undefined, flush: async () => undefined },
+			syncMessages: jest.fn(),
+			decryptMessage: async (message) => message,
+			getRooms: () => [],
+			syncTime: { read: () => undefined, write: jest.fn() },
+			createScheduler: () => {
+				const scheduler = createSchedulerStub();
+				built.push({ pauseMs, scheduler });
+				return scheduler;
+			},
+		});
+
+		pauseMs = 30_000;
+		runtime.restartScheduler();
+		expect(built).toHaveLength(1);
+		releaseRooms([]);
+		await runtime.whenSettled();
+
+		expect(built.map((entry) => entry.pauseMs)).toEqual([12_000, 30_000]);
+		expect(built[0].scheduler.start).not.toHaveBeenCalled();
+		expect(built[1].scheduler.start).toHaveBeenCalledTimes(1);
+		expect(runtime.getScheduler()).toBe(built[1].scheduler);
+	});
+
 	it('fills the index again after the desktop app cleared it, also when a page landed after the clear', async () => {
 		jest.useFakeTimers({ now: NOW });
 		try {
