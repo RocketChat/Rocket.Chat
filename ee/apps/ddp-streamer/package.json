@@ -42,7 +42,7 @@
 		"prometheus-gc-stats": "^1.1.0",
 		"sharp": "^0.35.5",
 		"underscore": "^1.13.8",
-		"ws": "~8.21.3"
+		"ws": "~8.23.0"
 	},
 	"devDependencies": {
 		"@rocket.chat/apps-engine": "workspace:^",

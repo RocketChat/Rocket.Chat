@@ -10003,7 +10003,7 @@ __metadata:
     jest: "npm:~30.5.2"
     jest-websocket-mock: "npm:~2.5.0"
     typescript: "npm:~7.0.2"
-    ws: "npm:~8.21.3"
+    ws: "npm:~8.23.0"
   peerDependencies:
     "@rocket.chat/emitter": "workspace:~"
   languageName: unknown
@@ -10030,7 +10030,7 @@ __metadata:
     typescript: "npm:~7.0.2"
     underscore: "npm:^1.13.8"
     uuid: "npm:^11.1.1"
-    ws: "npm:~8.21.3"
+    ws: "npm:~8.23.0"
   languageName: unknown
   linkType: soft
 
@@ -10073,7 +10073,7 @@ __metadata:
     ts-node: "npm:^10.9.2"
     typescript: "npm:~7.0.2"
     underscore: "npm:^1.13.8"
-    ws: "npm:~8.21.3"
+    ws: "npm:~8.23.0"
   languageName: unknown
   linkType: soft
 
@@ -11288,7 +11288,7 @@ __metadata:
     virtua: "npm:^0.49.3"
     vite: "npm:~8.2.2"
     webpack: "npm:~5.104.1"
-    ws: "npm:~8.21.3"
+    ws: "npm:~8.23.0"
     xml-crypto: "npm:~6.1.2"
     xml-encryption: "npm:~4.0.1"
     xml2js: "npm:~0.6.2"
@@ -39998,9 +39998,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ws@npm:~8.21.3":
-  version: 8.21.3
-  resolution: "ws@npm:8.21.3"
+"ws@npm:~8.23.0":
+  version: 8.23.1
+  resolution: "ws@npm:8.23.1"
   peerDependencies:
     bufferutil: ^4.0.1
     utf-8-validate: ">=5.0.2"
@@ -40009,7 +40009,7 @@ __metadata:
       optional: true
     utf-8-validate:
       optional: true
-  checksum: 10/8856922c26fd2d106931c16310d9a0bc2d6d37ed8771352bfa0d2a36df0ab5cb1f6528c6db8213f3333cf4ce93925e56f13604df0454cb0d4289fef922bebcdd
+  checksum: 10/298cbfe36403a85d5bba2fc1dbf389c32d30b206450bfebd27ae3d2b3f137d5d67c35615e8cc027391ce7238669f0883bce32c8489c7c2f7fe724c38023d66c2
   languageName: node
   linkType: hard
 
