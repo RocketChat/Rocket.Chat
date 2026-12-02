@@ -11,7 +11,7 @@ export type ChipListProps = {
  * Removable chips in a row that wraps onto more lines; nothing when there are none.
  */
 const ChipList = ({ children }: ChipListProps) => {
-	if (Children.count(children) === 0) {
+	if (Children.toArray(children).length === 0) {
 		return null;
 	}
 
