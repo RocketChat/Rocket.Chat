@@ -1,0 +1,19 @@
+apps/meteor/tests/end-to-end/api/oauth-server.ts
+  s_bb699ee5e6108a::t_a385c851016b69 267-288
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "be1b3708568dcaf74ab52aaeb9cb3154315eee8b",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
