@@ -1,0 +1,21 @@
+apps/meteor/server/configuration/index.ts
+  s_bb699ee5e6108a::t_1d21832e495f8d 19-21
+apps/meteor/server/lib/auth/oauth2-server/oauth2-server.ts
+  s_bb699ee5e6108a::t_b80d68cfbc304d 1-2,4,118-134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c6075bb3efa221964dd1617c3d0f9a3895c39ac4",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
