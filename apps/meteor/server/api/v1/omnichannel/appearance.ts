@@ -48,6 +48,7 @@ const livechatAppearanceEndpoints = API.v1
 			permissionsRequired: ['view-livechat-manager'],
 			response: {
 				200: livechatAppearanceGetResponseSchema,
+				400: validateBadRequestErrorResponse,
 				401: validateUnauthorizedErrorResponse,
 				403: validateForbiddenErrorResponse,
 			},
