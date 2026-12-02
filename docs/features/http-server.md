@@ -86,8 +86,9 @@ Meteor's compressor applied:
   which gzip themselves, from being compressed twice;
 - `Vary: Accept-Encoding` on every response of a compressible type, compressed or not, unless the request sent
   `x-no-compression` or the response is `no-transform`;
-- a `304` or `204` that names a compressible type and sends its headers before its (empty) body gets
-  `Content-Encoding: gzip` and no body, as it did from Meteor's compressor.
+- a `304` or `204` that names a compressible type and sends its headers before its (empty) body gets the
+  `Content-Encoding` of the encoding chosen for the client, none for identity, and no body, as it did from Meteor's
+  compressor.
 
 One rule is added: `text/event-stream` is never compressed, since the compressor would hold events back until it has
 enough to send.

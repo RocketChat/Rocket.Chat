@@ -238,17 +238,24 @@ describe('compressResponses', () => {
 		expect(answer.headers.vary).to.equal('Origin, Accept-Encoding');
 	});
 
-	it('answers 304 and 204 without a body, with the Content-Encoding header Meteor gives them', async () => {
-		const notModified = await send(base, '/not-modified');
-		const noContent = await send(base, '/no-content');
-
-		for (const [answer, status] of [
-			[notModified, 304],
-			[noContent, 204],
+	it('answers 304 and 204 without a body, with the Content-Encoding of the chosen encoding, as Meteor does', async () => {
+		for (const [acceptEncoding, contentEncoding] of [
+			['gzip, deflate, br', 'gzip'],
+			['deflate', 'deflate'],
+			['identity', undefined],
 		] as const) {
-			expect(answer.status).to.equal(status);
-			expect(answer.body).to.have.length(0);
-			expect(answer.headers['content-encoding']).to.equal('gzip');
+			const headers = { 'accept-encoding': acceptEncoding };
+
+			for (const [path, status] of [
+				['/not-modified', 304],
+				['/no-content', 204],
+			] as const) {
+				const answer = await send(base, path, { headers });
+
+				expect(answer.status).to.equal(status);
+				expect(answer.body).to.have.length(0);
+				expect(answer.headers['content-encoding'], `${path} for ${acceptEncoding}`).to.equal(contentEncoding);
+			}
 		}
 	});
 
