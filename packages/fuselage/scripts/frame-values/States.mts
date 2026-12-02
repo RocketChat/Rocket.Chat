@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { iconFrames } from './lib/iconFrames.mts';
 import { constant, textPart, viewPart } from './lib/messageFrames.mts';
 import type { Target } from './lib/target.mts';
-import { fontScale, percent, radius, space, themed } from './lib/tokens.mts';
+import { fontScale, offScale, percent, radius, space, themed } from './lib/tokens.mts';
 
 const component = (file: string) => join(import.meta.dirname, '../../src/components/States', file);
 
@@ -75,7 +75,7 @@ export default [
 	},
 	{
 		file: component('StatesSuggestionListItem.tsx'),
-		generate: () => constant('statesSuggestionListItemFrame', textPart({ display: 'inline', marginInlineStart: -4 })),
+		generate: () => constant('statesSuggestionListItemFrame', textPart({ display: 'inline', marginInlineStart: offScale(-4) })),
 	},
 	{
 		file: component('StatesLink.tsx'),
