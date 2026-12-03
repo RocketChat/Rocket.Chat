@@ -102,8 +102,22 @@ export type BoxProps = {
 	paddingInline?: string | number;
 	paddingInlineStart?: string | number;
 	paddingInlineEnd?: string | number;
-	marginBlockStart?: number;
-	marginBlockEnd?: number;
+	margin?: string | number;
+	marginBlock?: string | number;
+	marginBlockStart?: string | number;
+	marginBlockEnd?: string | number;
+	marginInline?: string | number;
+	marginInlineStart?: string | number;
+	marginInlineEnd?: string | number;
+	position?: ViewStyle['position'];
+	insetBlockStart?: string | number;
+	insetBlockEnd?: string | number;
+	insetInlineStart?: string | number;
+	insetInlineEnd?: string | number;
+	zIndex?: number;
+	alignSelf?: string;
+	minHeight?: number | string;
+	maxHeight?: number | string;
 	backgroundColor?: string;
 	borderWidth?: string | number;
 	borderColor?: string;
@@ -158,16 +172,44 @@ function buildViewStyle(props: BoxProps): ViewStyle {
 	const cg = parseSpacing(props.columnGap);
 	if (cg !== undefined) s.columnGap = cg;
 
+	if (props.alignSelf) s.alignSelf = props.alignSelf as ViewStyle['alignSelf'];
+
 	if (props.minWidth !== undefined) s.minWidth = parseSpacing(props.minWidth) as ViewStyle['minWidth'];
 	if (props.maxWidth !== undefined) s.maxWidth = parseSpacing(props.maxWidth) as ViewStyle['maxWidth'];
 	if (props.width !== undefined) {
 		const w = props.width === 'full' ? '100%' : parseSpacing(props.width);
 		if (w !== undefined) s.width = w as ViewStyle['width'];
 	}
+	if (props.minHeight !== undefined) s.minHeight = parseSpacing(props.minHeight) as ViewStyle['minHeight'];
+	if (props.maxHeight !== undefined) s.maxHeight = parseSpacing(props.maxHeight) as ViewStyle['maxHeight'];
 	if (props.height !== undefined) s.height = parseSpacing(props.height) as ViewStyle['height'];
 	if (props.overflow) s.overflow = props.overflow;
-	if (props.marginBlockStart !== undefined) s.marginTop = props.marginBlockStart;
-	if (props.marginBlockEnd !== undefined) s.marginBottom = props.marginBlockEnd;
+
+	if (props.position) s.position = props.position;
+	const ibs = parseSpacing(props.insetBlockStart);
+	if (ibs !== undefined) s.top = ibs;
+	const ibe = parseSpacing(props.insetBlockEnd);
+	if (ibe !== undefined) s.bottom = ibe;
+	const iis = parseSpacing(props.insetInlineStart);
+	if (iis !== undefined) s.start = iis as ViewStyle['start'];
+	const iie = parseSpacing(props.insetInlineEnd);
+	if (iie !== undefined) s.end = iie as ViewStyle['end'];
+	if (props.zIndex !== undefined) s.zIndex = props.zIndex;
+
+	const m = parseSpacing(props.margin);
+	if (m !== undefined) s.margin = m;
+	const mb = parseSpacing(props.marginBlock);
+	if (mb !== undefined) s.marginVertical = mb;
+	const mbs = parseSpacing(props.marginBlockStart);
+	if (mbs !== undefined) s.marginTop = mbs;
+	const mbe = parseSpacing(props.marginBlockEnd);
+	if (mbe !== undefined) s.marginBottom = mbe;
+	const mi = parseSpacing(props.marginInline);
+	if (mi !== undefined) s.marginHorizontal = mi;
+	const mis = parseSpacing(props.marginInlineStart);
+	if (mis !== undefined) s.marginStart = mis as ViewStyle['marginStart'];
+	const mie = parseSpacing(props.marginInlineEnd);
+	if (mie !== undefined) s.marginEnd = mie as ViewStyle['marginEnd'];
 
 	if (props.backgroundColor) {
 		s.backgroundColor = backgroundColorMap[props.backgroundColor] ?? props.backgroundColor;
