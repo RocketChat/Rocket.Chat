@@ -5,6 +5,7 @@ import { escapeRegExp, escapeHTML, getLoginExpirationInDays, removeEmpty } from 
 import { Accounts } from 'meteor/accounts-base';
 import _ from 'underscore';
 
+import { isLoginAttempt } from './ILoginAttempt';
 import { isValidAttemptByUser, isValidLoginAttemptByIp } from './restrictLoginAttempts';
 import { parseCSV } from '../../../lib/utils/parseCSV';
 import { safeHtmlDots } from '../../../lib/utils/safeHtmlDots';
@@ -23,7 +24,6 @@ import { getAvatarSuggestionForUser } from '../users/getAvatarSuggestionForUser'
 import { setAvatarFromServiceWithValidation } from '../users/setUserAvatar';
 import { getBaseUserFields } from '../utils/functions/getBaseUserFields';
 import { getWorkspaceURL } from '../utils/getURL';
-import { isLoginAttempt } from './ILoginAttempt';
 
 Accounts.config({
 	forbidClientAccountCreation: true,
