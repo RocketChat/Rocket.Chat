@@ -129,6 +129,9 @@ function resolveRadius(value: string | number | undefined): number | undefined {
 
 function buildViewStyle(props: BoxProps): ViewStyle {
 	const s: ViewStyle = {};
+	// CSS display:flex defaults to flex-direction:row; RN defaults to column.
+	// Match CSS behavior when display='flex' is explicit and flexDirection is not.
+	if (props.display === 'flex' && !props.flexDirection) s.flexDirection = 'row';
 	if (props.flexDirection) s.flexDirection = props.flexDirection;
 	if (props.flexWrap) s.flexWrap = props.flexWrap;
 	if (props.flexGrow !== undefined) s.flexGrow = props.flexGrow;
