@@ -25,13 +25,13 @@ it('remembers each effect chosen, newest last, and never records no effect as on
 	const { result } = render();
 
 	act(() => result.current.selectBackgroundEffect({ kind: 'blur', level: 'light' }));
-	act(() => result.current.selectBackgroundEffect({ kind: 'preset', id: 'plain-dark' }));
+	act(() => result.current.selectBackgroundEffect({ kind: 'preset', id: 'dusk-dark' }));
 	act(() => result.current.selectBackgroundEffect({ kind: 'none' }));
 
 	expect(result.current.backgroundEffect).toEqual({ kind: 'none' });
 	expect(result.current.backgroundHistory).toEqual([
 		{ kind: 'blur', level: 'light' },
-		{ kind: 'preset', id: 'plain-dark' },
+		{ kind: 'preset', id: 'dusk-dark' },
 	]);
 });
 
