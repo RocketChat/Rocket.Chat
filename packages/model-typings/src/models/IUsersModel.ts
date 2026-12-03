@@ -455,7 +455,7 @@ export interface IUsersModel extends IBaseModel<IUser> {
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null>;
 	findOneByRolesAndType<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
-		roles: IRole['_id'][],
+		roles: IRole['_id'] | IRole['_id'][],
 		type: string,
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null>;
