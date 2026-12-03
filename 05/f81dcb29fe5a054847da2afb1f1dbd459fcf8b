@@ -1,0 +1,36 @@
+apps/meteor/server/lib/http/fallbackUrl.test.ts
+  h_4c386397e672f4 1-20,29-63,75-78,101-103
+  s_bb699ee5e6108a::t_fa49079aa12b8b 21-28,64-74,79-100
+apps/meteor/server/lib/http/fallbackUrl.ts
+  h_4c386397e672f4 1-2,22-76
+  s_6c103f40f0307c::t_1eeaa4166973c9 3-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "05f81dcb29fe5a054847da2afb1f1dbd459fcf8b",
+  "prompts": {},
+  "humans": {
+    "h_4c386397e672f4": {
+      "author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_6c103f40f0307c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a3474dd5c47733dd3",
+        "model": "unknown"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    },
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
