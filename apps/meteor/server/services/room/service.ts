@@ -336,6 +336,11 @@ export class RoomService extends ServiceClassInternal implements IRoomService {
 			...(room.t === 'd' && inviter && { fname: inviter.name || inviter.username, name: inviter.username }),
 		});
 
+		await Rooms.incUsersCountById(room._id, 1);
+		if (!['d', 'l'].includes(room.t)) {
+			await Users.addRoomByUserId(userToBeAdded._id, room._id);
+		}
+
 		if (insertedId) {
 			void notifyOnSubscriptionChangedById(insertedId, 'inserted');
 		}

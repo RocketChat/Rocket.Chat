@@ -35,6 +35,7 @@ const Users = {
 	findByUsernamesIgnoringCase: sandbox.stub(),
 	findOneByUsername: sandbox.stub(),
 	addRoomByUserIds: sandbox.stub(),
+	addRoomByUserId: sandbox.stub(),
 	assignRoomRolePrioritiesByUserIdPriorityMap: sandbox.stub(),
 };
 

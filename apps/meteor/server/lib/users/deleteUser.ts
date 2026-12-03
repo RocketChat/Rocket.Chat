@@ -116,7 +116,14 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 		const rids = subscribedRooms.map((room) => room.rid);
 		void notifyOnRoomChangedById(rids);
 
-		await Subscriptions.removeByUserId(userId);
+		const subscribedRoomIds = await Subscriptions.findByUserId(userId, { projection: { rid: 1 } })
+			.map(({ rid }) => rid)
+			.toArray();
+		const removedSubscriptions = await Subscriptions.removeByUserId(userId);
+		if (removedSubscriptions > 0) {
+			await Rooms.incUsersCountNotDMsByIds(subscribedRoomIds, -1);
+		}
+		await Users.removeAllRoomsByUserId(userId);
 
 		// Remove user as livechat agent
 		if (user.roles.includes('livechat-agent')) {

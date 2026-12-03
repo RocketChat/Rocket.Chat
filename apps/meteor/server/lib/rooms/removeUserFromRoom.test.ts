@@ -24,7 +24,8 @@ describe('performUserRemoval', () => {
 			findOneByRoomIdAndUserId: sinon.stub().resolves({ _id: 'sub1' }),
 			removeByRoomIdAndUserId: sinon.stub().resolves(null),
 		});
-		mockModel('Rooms', {});
+		mockModel('Rooms', { incUsersCountById: sinon.stub() });
+		mockModel('Users', { removeRoomByUserId: sinon.stub() });
 	});
 
 	it('should save the user who removed the member as the message author', async () => {

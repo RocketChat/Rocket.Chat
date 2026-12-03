@@ -35,6 +35,7 @@ import {
 	Subscriptions,
 	Users,
 	LivechatContacts,
+	Rooms,
 } from '@rocket.chat/models';
 import { removeEmpty, validateEmail as validatorFunc } from '@rocket.chat/tools';
 import type { ClientSession } from 'mongodb';
@@ -295,6 +296,10 @@ export const removeAgentFromSubscription = async (rid: string, { _id, username }
 	}
 
 	const deletedSubscription = await Subscriptions.removeByRoomIdAndUserId(rid, _id);
+	if (deletedSubscription) {
+		await Rooms.incUsersCountById(rid, -1);
+	}
+	await Users.removeRoomByUserId(_id, rid);
 	if (deletedSubscription) {
 		void notifyOnSubscriptionChanged(deletedSubscription, 'removed');
 	}

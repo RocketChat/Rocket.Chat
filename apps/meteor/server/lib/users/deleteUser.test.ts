@@ -71,13 +71,21 @@ describe('deleteUser', () => {
 		Users = {
 			findOneById: sinon.stub().resolves(user),
 			removeById: sinon.stub(),
+			removeAllRoomsByUserId: sinon.stub(),
 		};
 		Messages = { findFilesByUserId: sinon.stub().returns([]), removeByUserId: sinon.stub(), unlinkUserId: sinon.stub() };
 		ReadReceipts = { removeByUserId: sinon.stub() };
 		ReadReceiptsArchive = { removeByUserId: sinon.stub() };
 		ModerationReports = { hideMessageReportsByUserId: sinon.stub() };
-		Rooms = { updateGroupDMsRemovingUsernamesByUsername: sinon.stub(), removeDirectRoomContainingUsername: sinon.stub() };
-		Subscriptions = { removeByUserId: sinon.stub() };
+		Rooms = {
+			updateGroupDMsRemovingUsernamesByUsername: sinon.stub(),
+			removeDirectRoomContainingUsername: sinon.stub(),
+			incUsersCountNotDMsByIds: sinon.stub(),
+		};
+		Subscriptions = {
+			removeByUserId: sinon.stub(),
+			findByUserId: sinon.stub().returns({ map: () => ({ toArray: async () => subscribedRooms.map(({ rid }) => rid) }) }),
+		};
 		LivechatDepartmentAgents = {
 			findByAgentId: sinon.stub().returns({
 				toArray: async () => [
@@ -286,6 +294,14 @@ describe('deleteUser', () => {
 		expect(broadcast.called).to.be.false;
 	});
 
+	it('decrements the user count of every room the user was subscribed to', async () => {
+		Subscriptions.removeByUserId.resolves(2);
+
+		await deleteUser('uid');
+
+		expect(Rooms.incUsersCountNotDMsByIds.calledOnceWith(['r1', 'r2'], -1)).to.be.true;
+	});
+
 	it('removes direct rooms, subscriptions, contact manager and integrations, notifying the affected rooms', async () => {
 		await deleteUser('uid');
 
@@ -293,6 +309,7 @@ describe('deleteUser', () => {
 		expect(Rooms.removeDirectRoomContainingUsername.calledOnceWith('jane')).to.be.true;
 		expect(notifyOnRoomChangedById.calledOnceWith(['r1', 'r2'])).to.be.true;
 		expect(Subscriptions.removeByUserId.calledOnceWith('uid')).to.be.true;
+		expect(Users.removeAllRoomsByUserId.calledOnceWith('uid')).to.be.true;
 		expect(LivechatVisitors.removeContactManagerByUsername.calledOnceWith('jane')).to.be.true;
 		expect(Integrations.disableByUserId.calledOnceWith('uid')).to.be.true;
 		expect(notifyOnIntegrationChangedByUserId.calledOnceWith('uid')).to.be.true;

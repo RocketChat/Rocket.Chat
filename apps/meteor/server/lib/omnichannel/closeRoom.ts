@@ -2,7 +2,7 @@ import { Apps, AppEvents } from '@rocket.chat/apps';
 import { Message } from '@rocket.chat/core-services';
 import type { ILivechatDepartment, ILivechatInquiryRecord, IOmnichannelRoom, IOmnichannelRoomClosingInfo } from '@rocket.chat/core-typings';
 import { isOmnichannelRoom } from '@rocket.chat/core-typings';
-import { LivechatDepartment, LivechatInquiry, LivechatRooms, Subscriptions, Users } from '@rocket.chat/models';
+import { LivechatDepartment, LivechatInquiry, LivechatRooms, Subscriptions, Users, Rooms } from '@rocket.chat/models';
 import { applyDepartmentRestrictions } from '@rocket.chat/omni-core';
 import type { ClientSession } from 'mongodb';
 
@@ -200,6 +200,10 @@ async function doCloseRoom(
 			},
 			session,
 		});
+		if (removedSubs.deletedCount) {
+			await Rooms.incUsersCountByIds([rid], -removedSubs.deletedCount, { session });
+		}
+		await Users.removeRoomByRoomId(rid, { session });
 
 		if (!params.forceClose && removedSubs.deletedCount !== subs) {
 			throw new Error('Error removing subscriptions');

@@ -2,7 +2,7 @@ import { Apps, AppEvents } from '@rocket.chat/apps';
 import { AppsEngineException } from '@rocket.chat/apps-engine/definition/exceptions';
 import { Message, Team, Room, ClientSafeError } from '@rocket.chat/core-services';
 import type { IRoom, IUser, MessageTypesValues } from '@rocket.chat/core-typings';
-import { Subscriptions, Rooms } from '@rocket.chat/models';
+import { Subscriptions, Rooms, Users } from '@rocket.chat/models';
 
 import { settings } from '../../settings';
 import { afterLeaveRoomCallback } from '../callbacks/afterLeaveRoomCallback';
@@ -53,6 +53,10 @@ export const performUserRemoval = async function (
 	}
 
 	const deletedSubscription = await Subscriptions.removeByRoomIdAndUserId(room._id, user._id);
+	if (deletedSubscription) {
+		await Rooms.incUsersCountById(room._id, -1);
+	}
+	await Users.removeRoomByUserId(user._id, room._id);
 	if (deletedSubscription) {
 		void notifyOnSubscriptionChanged(deletedSubscription, 'removed');
 	}

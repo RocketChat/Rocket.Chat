@@ -59,6 +59,10 @@ async function createUsersSubscriptions({
 		};
 
 		const { insertedId } = await Subscriptions.createWithRoomAndUser(room, owner, extra);
+		await Rooms.incUsersCountById(room._id, 1);
+		if (!['d', 'l'].includes(room.t)) {
+			await Users.addRoomByUserId(owner._id, room._id);
+		}
 		await syncRoomRolePriorityForUserAndRoom(owner._id, room._id, ['owner']);
 
 		if (insertedId) {
