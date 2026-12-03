@@ -5,10 +5,13 @@ import { RESPONSE_ALREADY_SENT, createMiddlewareSlot, createNodeServer, createRo
 import { WebApp } from 'meteor/webapp';
 
 import { listen } from './listening/listen';
+import { takeSocketSettingsFromMeteorMain } from './listening/takeSocketSettingsFromMeteorMain';
 import { closeIdleSocketsQuickly } from './socketTimeouts';
 
 // trusts one reverse proxy in front of the server unless told otherwise
 process.env.HTTP_FORWARDED_COUNT ||= '1';
+
+const socketSettings = takeSocketSettingsFromMeteorMain(process.env);
 
 /**
  * The root of every HTTP route the server answers. Requests no route claims are handed, untouched, to Meteor's webapp.
@@ -63,5 +66,5 @@ httpServer.on('upgrade', (req, socket, head) => {
 });
 
 WebApp.startListening = (_meteorHttpServer, _meteorListenOptions, cb) => {
-	listen(httpServer, cb);
+	listen(httpServer, cb, { ...process.env, ...socketSettings });
 };

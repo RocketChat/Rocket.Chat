@@ -149,7 +149,7 @@ describe('listenOnSocketFile', () => {
 		expect(consoleError.mock.calls.map((call) => call.arguments)).to.deep.equal([
 			[`Skipping UNIX_SOCKET_GROUP change for "${ownGroup}" because current user lacks permission.`],
 		]);
-		expect(processEventsRegistered()).to.deep.equal(['exit', 'SIGINT', 'SIGHUP', 'SIGTERM']);
+		expect(processEventsRegistered()).to.deep.equal(['exit', 'SIGINT', 'SIGTERM']);
 	});
 
 	it('fails on a UNIX_SOCKET_GROUP that does not exist, once the mode is set', () => {
@@ -178,7 +178,7 @@ describe('listenOnSocketFile', () => {
 	it('removes the socket file when the process ends', () => {
 		const socketPath = socketPathInTempDir();
 		listenOnSocketFile(newServer(), socketPath, {}, () => undefined);
-		expect(processEventsRegistered()).to.deep.equal(['exit', 'SIGINT', 'SIGHUP', 'SIGTERM']);
+		expect(processEventsRegistered()).to.deep.equal(['exit', 'SIGINT', 'SIGTERM']);
 	});
 });
 
