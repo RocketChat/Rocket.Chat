@@ -7,13 +7,13 @@ import NavBarDivider from './NavBarDivider';
 import { cx } from '../../helpers/composeClassNames';
 import { Box } from '../Box';
 
-export type NavbarSectionProps = HTMLAttributes<HTMLSpanElement>;
+export type NavbarSectionProps = HTMLAttributes<HTMLDivElement>;
 
 const NavBarSection = ({ children, className, ...props }: NavbarSectionProps) => {
 	const groups = flattenChildren(children).filter(isElement);
 
 	return (
-		<Box is='span' {...props} className={cx('rcx-navbar-section', className)}>
+		<Box is='div' {...props} className={cx('rcx-navbar-section', className)}>
 			{groups.map((child, index) => (
 				<Fragment key={index}>
 					{child}

@@ -147,7 +147,7 @@ function Box({ is, children, fontScale, color, display, withTruncatedText, onCli
 				textStyle.lineHeight = parsed as number;
 			}
 		}
-		return (
+		const textElement = (
 			<Text
 				style={[textStyle, style as TextStyle]}
 				numberOfLines={withTruncatedText ? 1 : undefined}
@@ -156,6 +156,14 @@ function Box({ is, children, fontScale, color, display, withTruncatedText, onCli
 				{children}
 			</Text>
 		);
+		if (handler) {
+			return (
+				<Pressable onPress={handler} disabled={disabled}>
+					{textElement}
+				</Pressable>
+			);
+		}
+		return textElement;
 	}
 
 	if (tag === 'input' || tag === 'textarea') {
