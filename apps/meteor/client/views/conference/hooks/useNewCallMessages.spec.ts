@@ -3,7 +3,7 @@ import type { StreamControllerRef } from '@rocket.chat/mock-providers';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { renderHook, waitFor } from '@testing-library/react';
 
-import { isIncomingCallMessage, useNewCallMessages } from './useNewCallMessages';
+import { DECRYPT_TIMEOUT_MS, isIncomingCallMessage, useNewCallMessages } from './useNewCallMessages';
 import { createFakeMessage } from '../../../../tests/mocks/data';
 import { e2e } from '../../../lib/e2ee/rocketchat.e2e';
 
@@ -80,6 +80,10 @@ describe('useNewCallMessages', () => {
 	beforeEach(() => {
 		decryptMessage.mockReset();
 		decryptMessage.mockImplementation(async (message) => message);
+	});
+
+	afterEach(() => {
+		jest.useRealTimers();
 	});
 
 	const render = (joinedAt?: Date) => {
@@ -167,6 +171,23 @@ describe('useNewCallMessages', () => {
 		emit(incoming({ _id: 'message-id', t: 'e2e', e2e: 'pending', msg: '' }));
 
 		await waitFor(() => expect(listener).toHaveBeenCalledWith(expect.objectContaining({ _id: 'message-id', text: undefined })));
+	});
+
+	// Decrypting waits for the room to load, with no end if it never does, and every message after it would wait too.
+	it('gives up decrypting a message that takes too long, and hands over the ones after it', async () => {
+		jest.useFakeTimers();
+		const { listener, emit } = render(joinedAt);
+		decryptMessage.mockImplementation(() => new Promise(() => undefined));
+
+		emit(incoming({ _id: 'encrypted', t: 'e2e', e2e: 'pending', msg: '' }));
+		emit(incoming({ _id: 'plain', msg: 'Hello' }));
+		await jest.advanceTimersByTimeAsync(DECRYPT_TIMEOUT_MS);
+
+		await waitFor(() => expect(listener).toHaveBeenCalledTimes(2));
+		expect(listener.mock.calls.map(([{ _id, text }]) => [_id, text])).toEqual([
+			['encrypted', undefined],
+			['plain', 'Hello'],
+		]);
 	});
 
 	// A plain message right behind a slow-to-decrypt one would otherwise be previewed first.
