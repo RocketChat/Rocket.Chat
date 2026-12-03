@@ -2,7 +2,7 @@ import { VisuallyHidden } from '@react-aria/visually-hidden';
 import { getUserDisplayName } from '@rocket.chat/core-typings';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import CallMessagePreviewList from './CallMessagePreviewList.js';
@@ -10,6 +10,7 @@ import CallMessagePreviewTimed from './CallMessagePreviewTimed.js';
 import { useConferenceRoom, useConferenceViewer } from '../../context/ConferenceContext.js';
 import type { ConferenceNewMessage } from '../../context/definitions.js';
 import { useHeld } from '../../hooks/useHeld.js';
+import { useNodesByKey } from '../../hooks/useNodesByKey.js';
 import { MESSAGE_PREVIEWS_ANNOUNCED, MESSAGE_PREVIEWS_SHOWN, MESSAGE_PREVIEWS_SHOWN_COMPACT } from '../../lib/constants.js';
 
 export type CallMessagePreviewsProps = {
@@ -33,8 +34,8 @@ const CallMessagePreviews = ({ compact = false, onOpen, onFocusLeave }: CallMess
 	const [announced, setAnnounced] = useState<ConferenceNewMessage[]>([]);
 	const [held, holdHandlers] = useHeld<HTMLUListElement>({ onRelease: () => setShown((shown) => shown.slice(-limit)) });
 
-	const items = useRef(new Map<string, HTMLLIElement>());
-	const openButtons = useRef(new Map<string, HTMLButtonElement>());
+	const [items, itemRef] = useNodesByKey<HTMLLIElement>();
+	const [openButtons, openButtonRef] = useNodesByKey<HTMLButtonElement>();
 
 	const handleNewMessage = useStableCallback((message: ConferenceNewMessage) => {
 		setAnnounced((announced) => [...announced, message].slice(-MESSAGE_PREVIEWS_ANNOUNCED));
@@ -53,7 +54,7 @@ const CallMessagePreviews = ({ compact = false, onOpen, onFocusLeave }: CallMess
 	const previews = shown.slice(0, limit).map(toPreview);
 
 	const handOffFocus = (mid: string) => {
-		const item = items.current.get(mid);
+		const item = items.get(mid);
 		// The item's own document: the window can run in a popout, whose focus is not the opener's.
 		if (!item?.contains(item.ownerDocument.activeElement)) {
 			return;
@@ -61,7 +62,7 @@ const CallMessagePreviews = ({ compact = false, onOpen, onFocusLeave }: CallMess
 
 		const index = previews.findIndex(({ _id }) => _id === mid);
 		const next = previews[index + 1] ?? previews[index - 1];
-		const target = next && openButtons.current.get(next._id);
+		const target = next && openButtons.get(next._id);
 
 		if (target) {
 			target.focus();
@@ -74,15 +75,6 @@ const CallMessagePreviews = ({ compact = false, onOpen, onFocusLeave }: CallMess
 		handOffFocus(mid);
 		setShown((shown) => shown.filter(({ _id }) => _id !== mid));
 	};
-
-	const register =
-		<T,>(map: Map<string, T>, mid: string) =>
-		(node: T) => {
-			map.set(mid, node);
-			return () => {
-				map.delete(mid);
-			};
-		};
 
 	return (
 		<>
@@ -98,8 +90,8 @@ const CallMessagePreviews = ({ compact = false, onOpen, onFocusLeave }: CallMess
 						key={_id}
 						compact={compact}
 						held={held}
-						ref={register(items.current, _id)}
-						openButtonRef={register(openButtons.current, _id)}
+						ref={itemRef(_id)}
+						openButtonRef={openButtonRef(_id)}
 						avatar={<UserAvatar username={username} size={compact ? 'x28' : 'x36'} />}
 						name={name}
 						text={text}
