@@ -1,0 +1,20 @@
+apps/meteor/server/hooks/messages/notifyAuthorOnReaction.test.ts
+  s_730894c11cc169::t_fd9331709c6e1c 10,22-23,38-39
+  s_730894c11cc169::t_6ce6e899fdcb24 40-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f7027a1ae6f33a84422532d80dd169877857f02e",
+  "prompts": {},
+  "sessions": {
+    "s_730894c11cc169": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d176beee-3c06-4dc9-9486-ae5de4643134",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
