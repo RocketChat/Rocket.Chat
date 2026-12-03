@@ -17,6 +17,7 @@ export const useNodesByKey = <T>(): [nodes: ReadonlyMap<string, T>, refFor: (key
 
 		const ref: RefCallback<T> = (node: T) => {
 			nodes.set(key, node);
+			refs.set(key, ref);
 			return () => {
 				nodes.delete(key);
 				refs.delete(key);
