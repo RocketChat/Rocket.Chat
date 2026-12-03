@@ -1,0 +1,29 @@
+packages/i18n/src/locales/en.i18n.json
+  s_6c103f40f0307c::t_3c54cecbd1251e 5658
+apps/meteor/tests/end-to-end/api/miscellaneous.ts
+  s_b2b3b41904e3d4::t_de7df3e039c13f 180
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "21d4ef7501dae525e0fbc09aaa7307d4a54a56e8",
+  "prompts": {},
+  "sessions": {
+    "s_6c103f40f0307c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a3474dd5c47733dd3",
+        "model": "unknown"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    },
+    "s_b2b3b41904e3d4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "919ade42-d157-47ca-b5de-f1cd0cc4df73",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
