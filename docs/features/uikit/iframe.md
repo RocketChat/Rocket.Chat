@@ -3,7 +3,7 @@
 Apps can embed a page of their own in two ways:
 
 - **`iframe` block**: one frame among the other blocks of a modal or contextual bar.
-- **Full-iframe contextual bar**: a `ContextualBarView` with an `iframe` field. The frame fills the body; the header (title, close) and the footer buttons (`close`, `submit`) stay. `blocks` is still required by the type and is ignored, so send `[]`.
+- **Full-iframe contextual bar**: a `ContextualBarView` with an `iframe` field. The frame fills the body; the header (title, close) and the footer buttons (`close`, `submit`) stay. `blocks` is still required by the type and is ignored, so send `[]`. In the apps-engine the field exists only on contextual bar views (`IUIKitContextualBarSurface`, `IUIKitContextualBarViewParam`, and `openSurfaceView` with `type: UIKitSurfaceType.CONTEXTUAL_BAR`), so a modal view with `iframe` does not compile.
 
 Both use the same component ([`IframeBlock.tsx`](../../../packages/fuselage-ui-kit/src/blocks/IframeBlock.tsx)) and the same bridge. Messages and banners do not accept the block.
 

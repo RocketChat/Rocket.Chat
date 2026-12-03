@@ -221,7 +221,7 @@ Source: [`packages/ui-kit/src/blocks/layout/IframeBlock.ts`](../../../packages/u
 | `type` | `'iframe'` | yes |  |
 | `url` | `string` | yes | An absolute `https` URL from another origin than the workspace, or a `/api/apps/public/<appId>/…` path of the block's own app. Anything else is not loaded. |
 | `title` | `string` | yes | Names the frame for screen readers; shown in its place when the URL is refused. |
-| `height` | `number` | no | Pixels, default 320, clamped to 40–4000. The page can change it with `resize`. |
+| `height` | `number` | no | Pixels, default 320, clamped to 40–4000. The page can change it with `resize`. Ignored in a full-iframe contextual bar. |
 | `data` | `unknown` | no | JSON value posted to the page; posted again when the app sends a different value. |
 | `actionId` | `string` | no | Without it the page cannot send actions or state. |
 | `allow` | `IframeBlockPermission[]` | no | Browser features delegated to the page. Not applied to app endpoints, whose origin is opaque. |

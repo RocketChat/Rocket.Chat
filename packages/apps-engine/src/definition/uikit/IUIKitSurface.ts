@@ -27,6 +27,10 @@ export interface IUIKitSurface {
 	submit_disabled?: boolean;
 	/** Set by the host on every save; an update carrying a different `hash` is stale and is dropped. */
 	hash?: string;
-	/** Contextual bar only: a frame that fills the body in place of `blocks`. */
+}
+
+export interface IUIKitContextualBarSurface extends IUIKitSurface {
+	type: UIKitSurfaceType.CONTEXTUAL_BAR;
+	/** A frame that fills the body in place of `blocks`. */
 	iframe?: IframeBlock;
 }

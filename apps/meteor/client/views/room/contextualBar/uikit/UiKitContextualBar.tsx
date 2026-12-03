@@ -119,7 +119,7 @@ const UiKitContextualBar = ({ initialView }: UiKitContextualBarProps) => {
 					{handleClose && <ContextualbarClose onClick={handleClose} />}
 				</ContextualbarHeader>
 				{view.iframe ? (
-					<ContextualbarContent paddingInline={0} paddingBlock={0}>
+					<ContextualbarContent flush>
 						<IframeBlock block={view.iframe} context={BlockContext.BLOCK} index={0} surfaceRenderer={contextualBarParser} fill />
 					</ContextualbarContent>
 				) : (
