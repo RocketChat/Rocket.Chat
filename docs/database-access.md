@@ -48,7 +48,8 @@ add an `options: UpdateOptions` parameter and forward it, as its own refactor co
   …), which keep the driver collection private. The insert and update methods set `_updatedAt`
   by default; models can opt out with `preventSetUpdatedAt`. On upserts, `updateOne` and
   `findOneAndUpdate` generate a string `_id` when the filter, the top-level update, and its `$set`
-  have no `_id`. `updateMany` does not generate a string `_id` on upserts. Bulk writes must supply their own timestamps and string IDs.
+  have no `_id`. `updateMany` does not generate a string `_id` on upserts. `bulkWrite` does not
+  set `_updatedAt` or generate string IDs; supply them only when the operation requires them.
 
 ## Models hold no business logic
 
