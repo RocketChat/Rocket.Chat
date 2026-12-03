@@ -32,10 +32,10 @@ const CallMessagePreviews = ({ compact = false, onOpen, onFocusLeave }: CallMess
 
 	const [shown, setShown] = useState<ConferenceNewMessage[]>([]);
 	const [announced, setAnnounced] = useState<ConferenceNewMessage[]>([]);
-	const [held, holdHandlers] = useHeld<HTMLUListElement>({ onRelease: () => setShown((shown) => shown.slice(-limit)) });
+	const [held, holdHandlers] = useHeld<HTMLElement>({ onRelease: () => setShown((shown) => shown.slice(-limit)) });
 
-	const [items, itemRef] = useNodesByKey<HTMLLIElement>();
-	const [openButtons, openButtonRef] = useNodesByKey<HTMLButtonElement>();
+	const [items, itemRef] = useNodesByKey<HTMLElement>();
+	const [openButtons, openButtonRef] = useNodesByKey<HTMLElement>();
 
 	const handleNewMessage = useStableCallback((message: ConferenceNewMessage) => {
 		setAnnounced((announced) => [...announced, message].slice(-MESSAGE_PREVIEWS_ANNOUNCED));

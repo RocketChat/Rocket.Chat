@@ -39,6 +39,9 @@ const renderPreviews = (container?: HTMLElement) => {
 
 const previews = () => screen.queryAllByRole('button', { name: /^ada: / });
 
+/** The open buttons' names, which read the whole message. */
+const previewed = () => previews().map((preview) => preview.getAttribute('aria-label'));
+
 const dismissButtons = () => screen.getAllByRole('button', { name: 'Dismiss_message_from_name' });
 
 beforeEach(() => {
@@ -54,9 +57,9 @@ it('previews each new message with who sent it and what it says', () => {
 
 	send(message('1', 'Can everyone see my screen?'));
 
-	expect(within(screen.getByRole('list', { name: 'New_messages' })).getByRole('button', { name: /^ada: / })).toHaveTextContent(
-		'Can everyone see my screen?',
-	);
+	const preview = within(screen.getByRole('list', { name: 'New_messages' })).getByRole('listitem');
+	expect(within(preview).getByRole('button', { name: 'ada: Can everyone see my screen?' })).toHaveTextContent('ada');
+	expect(preview).toHaveTextContent('Can everyone see my screen?');
 });
 
 // Announced from outside the list: a live region around the buttons reads them out with every message.
@@ -74,7 +77,7 @@ it('says an encrypted message cannot be previewed', () => {
 
 	send({ _id: '1', ...ada });
 
-	expect(previews()[0]).toHaveTextContent('Encrypted_message_preview_unavailable');
+	expect(screen.getByRole('listitem')).toHaveTextContent('Encrypted_message_preview_unavailable');
 });
 
 // A burst would otherwise stack down over the call.
@@ -83,7 +86,7 @@ it('keeps only the most recent previews', () => {
 
 	send(message('1'), message('2'), message('3'), message('4'));
 
-	expect(previews().map((preview) => preview.textContent)).toEqual(['adaMessage 2', 'adaMessage 3', 'adaMessage 4']);
+	expect(previewed()).toEqual(['ada: Message 2', 'ada: Message 3', 'ada: Message 4']);
 });
 
 it('takes a preview down after a while', () => {
@@ -139,11 +142,11 @@ it('replaces nothing while the previews are held', async () => {
 	await user.hover(previews()[0]);
 	send(message('4'));
 
-	expect(previews().map((preview) => preview.textContent)).toEqual(['adaMessage 1', 'adaMessage 2', 'adaMessage 3']);
+	expect(previewed()).toEqual(['ada: Message 1', 'ada: Message 2', 'ada: Message 3']);
 
 	await user.unhover(previews()[0]);
 
-	expect(previews().map((preview) => preview.textContent)).toEqual(['adaMessage 2', 'adaMessage 3', 'adaMessage 4']);
+	expect(previewed()).toEqual(['ada: Message 2', 'ada: Message 3', 'ada: Message 4']);
 });
 
 it('dismisses a preview on request', async () => {
@@ -153,7 +156,7 @@ it('dismisses a preview on request', async () => {
 	send(message('1'), message('2'));
 	await user.click(dismissButtons()[0]);
 
-	expect(previews().map((preview) => preview.textContent)).toEqual(['adaMessage 2']);
+	expect(previewed()).toEqual(['ada: Message 2']);
 });
 
 it('moves focus to the next preview when one is dismissed from the keyboard', async () => {
@@ -224,7 +227,7 @@ it('announces a message that is not shown while the previews are held', async ()
 	await user.hover(previews()[0]);
 	send(message('4'));
 
-	expect(previews().map((preview) => preview.textContent)).not.toContain('adaMessage 4');
+	expect(previewed()).not.toContain('ada: Message 4');
 	expect(screen.getByRole('log')).toHaveTextContent('ada: Message 4');
 });
 
