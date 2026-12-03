@@ -7,6 +7,7 @@ import { LayoutOverlay } from '../layoutDebug';
 import type { Session } from '../session';
 import { FuselageLogin } from './FuselageLogin';
 import { FuselageProvider } from './FuselageProvider';
+import { FuselageRoom } from './FuselageRoom';
 import { FuselageRooms } from './FuselageRooms';
 
 type Props = {
@@ -18,13 +19,15 @@ type Props = {
 	onLogout: () => void;
 };
 
-export function FuselageChat({ session, onSession, onOpen, onLogout }: Props) {
+export function FuselageChat({ session, room, onSession, onOpen, onBack, onLogout }: Props) {
 	const [gallery, setGallery] = useState(false);
 
 	return (
 		<FuselageProvider>
 			{!session ? (
 				<FuselageLogin onSession={onSession} />
+			) : room ? (
+				<FuselageRoom session={session} room={room} onBack={onBack} />
 			) : gallery ? (
 				<View style={{ flex: 1, paddingTop: 64, paddingHorizontal: 16 }}>
 					<Pressable onPress={() => setGallery(false)} testID='gallery-back'>

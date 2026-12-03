@@ -1,0 +1,184 @@
+import { useEffect, useState } from 'react';
+import { FlatList, Pressable, Text as RNText, View } from 'react-native';
+import {
+	Icon,
+	Message,
+	MessageBody,
+	MessageContainer,
+	MessageHeader,
+	MessageLeftContainer,
+	MessageName,
+	MessageTimestamp,
+	MessageUsername,
+	MessageReactions,
+	MessageReaction,
+	MessageReactionEmoji,
+	MessageReactionCounter,
+	MessageMetrics,
+	MessageMetricsReply,
+	MessageSystem,
+	MessageSystemBlock,
+	MessageSystemBody,
+	MessageSystemContainer,
+	MessageSystemName,
+	MessageSystemTimestamp,
+} from '@rocket.chat/fuselage';
+import { Markup } from '@rocket.chat/gazzodown';
+
+import { AppAvatar } from '../AppAvatar';
+import { loadHistory, userAvatarUrl, type ChatMessage, type RoomItem } from '../api';
+import type { Session } from '../session';
+
+const emojiMap: Record<string, string> = {
+	':tada:': '🎉',
+	':eyes:': '👀',
+	':thumbsup:': '👍',
+	':heart:': '❤️',
+	':rocket:': '🚀',
+	':fire:': '🔥',
+};
+
+const systemText: Record<string, (msg: string) => string> = {
+	uj: () => 'joined the channel',
+	ul: () => 'left the channel',
+	au: (msg) => `added ${msg}`,
+	ru: (msg) => `removed ${msg}`,
+	room_changed_topic: (msg) => `changed the topic to: ${msg}`,
+	room_changed_description: (msg) => `changed the description to: ${msg}`,
+};
+
+function formatTime(ts: string) {
+	return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function SystemMessageRow({ message }: { message: ChatMessage }) {
+	const handler = message.t ? systemText[message.t] : undefined;
+	const body = handler ? handler(message.msg) : message.msg;
+
+	return (
+		<MessageSystem>
+			<MessageSystemBlock>
+				<Icon name='info-circled' size='x16' />
+				<MessageSystemContainer>
+					<MessageSystemName>{message.u.name || message.u.username}</MessageSystemName>
+					<MessageSystemBody>{body}</MessageSystemBody>
+				</MessageSystemContainer>
+				<MessageSystemTimestamp>{formatTime(message.ts)}</MessageSystemTimestamp>
+			</MessageSystemBlock>
+		</MessageSystem>
+	);
+}
+
+function ReactionsRow({ reactions }: { reactions: NonNullable<ChatMessage['reactions']> }) {
+	return (
+		<MessageReactions>
+			{Object.entries(reactions).map(([name, { usernames }]) => (
+				<MessageReaction key={name}>
+					<MessageReactionEmoji name={name}>{emojiMap[name] ?? name}</MessageReactionEmoji>
+					<MessageReactionCounter counter={usernames.length} />
+				</MessageReaction>
+			))}
+		</MessageReactions>
+	);
+}
+
+function ThreadMetricsRow({ tcount }: { tcount: number }) {
+	return (
+		<MessageMetrics>
+			<MessageMetricsReply>
+				{tcount} {tcount === 1 ? 'reply' : 'replies'}
+			</MessageMetricsReply>
+		</MessageMetrics>
+	);
+}
+
+function AttachmentRow({ attachments }: { attachments: NonNullable<ChatMessage['attachments']> }) {
+	return (
+		<View style={{ gap: 4, marginTop: 4 }}>
+			{attachments.map((attachment, i) => (
+				<View
+					key={i}
+					style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 8, borderRadius: 4, borderWidth: 1, borderColor: '#E4E7EA' }}
+				>
+					<Icon name='attachment' size='x16' />
+					<RNText style={{ fontSize: 13, color: '#1D74F5', flexShrink: 1 }} numberOfLines={1}>
+						{'title' in attachment && attachment.title ? attachment.title : 'Attachment'}
+					</RNText>
+				</View>
+			))}
+		</View>
+	);
+}
+
+function NormalMessageRow({ message, session }: { message: ChatMessage; session: Session }) {
+	const avatarUrl = userAvatarUrl(session, message.u.username ?? '');
+
+	return (
+		<Message>
+			<MessageLeftContainer>
+				<AppAvatar url={avatarUrl} />
+			</MessageLeftContainer>
+			<MessageContainer>
+				<MessageHeader>
+					<MessageName>{message.u.name || message.u.username}</MessageName>
+					{message.u.username && <MessageUsername>@{message.u.username}</MessageUsername>}
+					<MessageTimestamp>{formatTime(message.ts)}</MessageTimestamp>
+					{message.editedAt && <Icon name='edit' size='x12' />}
+				</MessageHeader>
+				{message.md ? (
+					<View style={{ paddingVertical: 2 }}>
+						<Markup tokens={message.md} />
+					</View>
+				) : message.msg ? (
+					<MessageBody>{message.msg}</MessageBody>
+				) : null}
+				{message.attachments && message.attachments.length > 0 && <AttachmentRow attachments={message.attachments} />}
+				{message.reactions && <ReactionsRow reactions={message.reactions} />}
+				{message.tcount != null && message.tcount > 0 && <ThreadMetricsRow tcount={message.tcount} />}
+			</MessageContainer>
+		</Message>
+	);
+}
+
+type Props = {
+	session: Session;
+	room: RoomItem;
+	onBack: () => void;
+};
+
+export function FuselageRoom({ session, room, onBack }: Props) {
+	const [messages, setMessages] = useState<ChatMessage[]>([]);
+	const [loading, setLoading] = useState(true);
+
+	useEffect(() => {
+		let cancelled = false;
+		setLoading(true);
+		loadHistory(session, room)
+			.then((history) => !cancelled && setMessages(history))
+			.catch(() => undefined)
+			.finally(() => !cancelled && setLoading(false));
+		return () => {
+			cancelled = true;
+		};
+	}, [session, room]);
+
+	return (
+		<View style={{ flex: 1, paddingTop: 64 }}>
+			<View style={{ padding: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+				<Pressable onPress={onBack}>
+					<RNText style={{ fontSize: 16 }}>{'< Back'}</RNText>
+				</Pressable>
+				<RNText style={{ fontSize: 18, fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
+					{room.title}
+				</RNText>
+			</View>
+			{loading && <RNText style={{ padding: 12 }}>Loading messages...</RNText>}
+			<FlatList
+				data={messages}
+				keyExtractor={(m) => m._id}
+				inverted
+				renderItem={({ item }) => (item.t ? <SystemMessageRow message={item} /> : <NormalMessageRow message={item} session={session} />)}
+			/>
+		</View>
+	);
+}

@@ -72,6 +72,15 @@ const baseMessages: ChatMessage[] = [
 		u: { _id: 'u3', username: 'build.bot', name: 'Build Bot' },
 	},
 	{
+		_id: 'm-sys-join',
+		rid: 'r1',
+		ts: at(1.5),
+		_updatedAt: at(1.5),
+		msg: 'alan.turing',
+		t: 'uj',
+		u: { _id: 'u7', username: 'alan.turing', name: 'Alan Turing' },
+	},
+	{
 		_id: 'm5',
 		rid: 'r1',
 		ts: at(2),
@@ -96,12 +105,23 @@ const baseMessages: ChatMessage[] = [
 		u: user.ada,
 	},
 	{
+		_id: 'm-sys-topic',
+		rid: 'r1',
+		ts: at(5),
+		_updatedAt: at(5),
+		msg: 'Release coordination for 9.0',
+		t: 'room_changed_topic',
+		u: user.grace,
+	},
+	{
 		_id: 'm4',
 		rid: 'r1',
 		ts: at(9),
 		_updatedAt: at(8),
 		editedAt: at(8),
 		editedBy: { _id: 'u2', username: 'grace.hopper' },
+		tcount: 3,
+		tlm: at(10),
 		msg: 'See https://rocket.chat and ask @ada.lovelace in #general',
 		md: [
 			{
@@ -119,6 +139,16 @@ const baseMessages: ChatMessage[] = [
 		mentions: [{ _id: 'u1', username: 'ada.lovelace', name: 'Ada Lovelace', type: 'user' }],
 		channels: [{ _id: 'r1', name: 'general' }],
 		u: user.grace,
+	},
+	{
+		_id: 'm-thread',
+		rid: 'r1',
+		ts: at(10),
+		_updatedAt: at(10),
+		msg: 'Looking good, ship it!',
+		md: [{ type: 'PARAGRAPH', value: [text('Looking good, ship it!')] }],
+		tmid: 'm4',
+		u: user.ada,
 	},
 	{
 		_id: 'm3',
