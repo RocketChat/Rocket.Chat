@@ -10,4 +10,4 @@ files under the Apache License, Version 2.0
 - MediaPipe Selfie Segmenter model (selfie_segmenter.tflite, float16, version 1),
   Copyright Google LLC.
 
-The preset images in presets/ are placeholders made for Rocket.Chat.
+The preset images in presets/ were made for Rocket.Chat.

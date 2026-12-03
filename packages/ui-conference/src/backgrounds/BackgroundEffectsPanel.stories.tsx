@@ -42,7 +42,7 @@ export const BlurStrong: Story = {
 };
 
 export const PresetSelected: Story = {
-	decorators: [withCall({ backgroundEffect: { effect: { kind: 'preset', id: 'soft-gradient' } } })],
+	decorators: [withCall({ backgroundEffect: { effect: { kind: 'preset', id: 'clay-light' } } })],
 };
 
 export const OwnImageSelected: Story = {

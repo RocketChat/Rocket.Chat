@@ -11,9 +11,10 @@ const model = {
 
 /** In the order the backgrounds panel offers them. */
 const presets = [
-	{ id: 'plain-light', file: path.join(__dirname, 'presets', 'plain-light.png'), contentType: 'image/png' },
-	{ id: 'plain-dark', file: path.join(__dirname, 'presets', 'plain-dark.png'), contentType: 'image/png' },
-	{ id: 'soft-gradient', file: path.join(__dirname, 'presets', 'soft-gradient.jpg'), contentType: 'image/jpeg' },
+	{ id: 'dusk-light', file: path.join(__dirname, 'presets', 'dusk-light.jpg'), contentType: 'image/jpeg' },
+	{ id: 'dusk-dark', file: path.join(__dirname, 'presets', 'dusk-dark.jpg'), contentType: 'image/jpeg' },
+	{ id: 'clay-light', file: path.join(__dirname, 'presets', 'clay-light.jpg'), contentType: 'image/jpeg' },
+	{ id: 'clay-dark', file: path.join(__dirname, 'presets', 'clay-dark.jpg'), contentType: 'image/jpeg' },
 ];
 
 module.exports = { model, presets };

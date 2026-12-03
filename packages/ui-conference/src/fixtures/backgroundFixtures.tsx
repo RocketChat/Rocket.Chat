@@ -9,13 +9,32 @@ const svg = (body: string) =>
 	`data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90">${body}</svg>`)}`;
 
 export const fakePresets: BackgroundPreset[] = [
-	{ id: 'plain-light', name: 'Plain light', url: svg('<rect width="160" height="90" fill="#E4E7EA"/>') },
-	{ id: 'plain-dark', name: 'Plain dark', url: svg('<rect width="160" height="90" fill="#2F343D"/>') },
 	{
-		id: 'soft-gradient',
-		name: 'Soft gradient',
+		id: 'dusk-light',
+		name: 'Dusk light',
 		url: svg(
-			'<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5B8DEF"/><stop offset="1" stop-color="#9B6DE0"/></linearGradient></defs><rect width="160" height="90" fill="url(#g)"/>',
+			'<defs><linearGradient id="dusk-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E6E1EE"/><stop offset="1" stop-color="#F6F4F8"/></linearGradient></defs><rect width="160" height="90" fill="url(#dusk-light)"/>',
+		),
+	},
+	{
+		id: 'dusk-dark',
+		name: 'Dusk dark',
+		url: svg(
+			'<defs><linearGradient id="dusk-dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2C2640"/><stop offset="1" stop-color="#0F0E14"/></linearGradient></defs><rect width="160" height="90" fill="url(#dusk-dark)"/>',
+		),
+	},
+	{
+		id: 'clay-light',
+		name: 'Clay light',
+		url: svg(
+			'<defs><linearGradient id="clay-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E8D8D0"/><stop offset="1" stop-color="#F8F4F2"/></linearGradient></defs><rect width="160" height="90" fill="url(#clay-light)"/>',
+		),
+	},
+	{
+		id: 'clay-dark',
+		name: 'Clay dark',
+		url: svg(
+			'<defs><linearGradient id="clay-dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4A3530"/><stop offset="1" stop-color="#1A1312"/></linearGradient></defs><rect width="160" height="90" fill="url(#clay-dark)"/>',
 		),
 	},
 ];
