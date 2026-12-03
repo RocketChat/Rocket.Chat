@@ -30,16 +30,26 @@ export const isIncomingCallMessage = (message: IMessage, { uid, tmid, since, ign
 	message.ts > since &&
 	(tmid ? message.tmid === tmid : !message.tmid || message.tshow === true);
 
-/** The message as it reads once decrypted, or as it arrived when this session cannot decrypt it. */
+/** How long a message may take to decrypt before it is previewed as one this session cannot read. */
+export const DECRYPT_TIMEOUT_MS = 5_000;
+
+/** The message as it reads once decrypted, or as it arrived when this session cannot decrypt it in time. */
 const readable = async (message: IMessage): Promise<IMessage> => {
 	if (!isE2EEMessage(message)) {
 		return message;
 	}
 
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const timedOut = new Promise<IMessage>((resolve) => {
+		timer = setTimeout(() => resolve(message), DECRYPT_TIMEOUT_MS);
+	});
+
 	try {
-		return await e2e.decryptMessage(message);
+		return await Promise.race([e2e.decryptMessage(message), timedOut]);
 	} catch {
 		return message;
+	} finally {
+		clearTimeout(timer);
 	}
 };
 
