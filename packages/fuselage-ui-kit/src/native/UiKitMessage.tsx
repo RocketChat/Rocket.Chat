@@ -17,11 +17,15 @@ import { CardBlock, InfoCardBlock } from './blocks/card';
 import { CheckboxElement, LinearScaleElement, OverflowElement, RadioButtonElement, ToggleSwitchElement } from './blocks/controls';
 import { DatePickerElement, DateTimePickerElement, TimePickerElement } from './blocks/datepicker';
 import { ButtonElement, ImageElement } from './blocks/elements';
+import { FileInputElement } from './blocks/fileInput';
 import { FeedbackButtonsElement, IconButtonElement, IconElement } from './blocks/icon';
+import { ChannelsSelectElement, ConversationsSelectElement, ExternalSelectElement, MultiChannelsSelectElement, MultiConversationsSelectElement, MultiExternalSelectElement, MultiUsersSelectElement, UsersSelectElement } from './blocks/serverSelect';
 import { EmailTextInputElement, InputBlock, NumberInputElement, PlainTextInputElement, RichTextInputElement, UrlTextInputElement } from './blocks/input';
 import { LayoutGridBlock } from './blocks/layoutGrid';
 import { PreviewBlock } from './blocks/preview';
 import { MultiStaticSelectElement, StaticSelectElement } from './blocks/select';
+import { DataTableBlock } from './blocks/dataTable';
+import { DataVisualizationBlock } from './blocks/dataVisualization';
 import { TableBlock } from './blocks/table';
 import { MarkdownBlock } from './blocks/layout';
 import { CarouselBlock } from './blocks/carousel';
@@ -206,6 +210,14 @@ export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 		return context === UiKit.BlockContext.BLOCK ? <TableBlock key={index} block={block} renderer={this} /> : null;
 	}
 
+	data_table(block: UiKit.DataTableBlock, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? <DataTableBlock key={index} block={block} /> : null;
+	}
+
+	data_visualization(block: UiKit.DataVisualizationBlock, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? <DataVisualizationBlock key={index} block={block} /> : null;
+	}
+
 	datepicker(block: UiKit.DatePickerElement, context: UiKit.BlockContext, index: number) {
 		return context === UiKit.BlockContext.BLOCK ? null : <DatePickerElement key={index} block={block} />;
 	}
@@ -256,6 +268,42 @@ export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 
 	layout(block: UiKit.LayoutGridBlock, context: UiKit.BlockContext, index: number) {
 		return context === UiKit.BlockContext.BLOCK ? <LayoutGridBlock key={index} block={block} renderer={this} /> : null;
+	}
+
+	users_select(block: UiKit.UsersSelectElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <UsersSelectElement key={index} block={block} />;
+	}
+
+	multi_users_select(block: UiKit.MultiUsersSelectElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <MultiUsersSelectElement key={index} block={block} />;
+	}
+
+	channels_select(block: UiKit.ChannelsSelectElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <ChannelsSelectElement key={index} block={block} />;
+	}
+
+	multi_channels_select(block: UiKit.MultiChannelsSelectElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <MultiChannelsSelectElement key={index} block={block} />;
+	}
+
+	conversations_select(block: UiKit.ConversationsSelectElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <ConversationsSelectElement key={index} block={block} />;
+	}
+
+	multi_conversations_select(block: UiKit.MultiConversationsSelectElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <MultiConversationsSelectElement key={index} block={block} />;
+	}
+
+	external_select(block: UiKit.ExternalSelectElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <ExternalSelectElement key={index} block={block} />;
+	}
+
+	multi_external_select(block: UiKit.MultiExternalSelectElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <MultiExternalSelectElement key={index} block={block} />;
+	}
+
+	file_input(block: UiKit.FileInputElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <FileInputElement key={index} block={block} />;
 	}
 }
 
