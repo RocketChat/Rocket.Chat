@@ -12,6 +12,7 @@ import _ from 'underscore';
 
 import { rocketLogger } from './logger';
 import { sleep } from '../../../lib/utils/sleep';
+import { triggerPostUserCreated } from '../../lib/auth/triggerPostUserCreated';
 import { callbacks } from '../../lib/callbacks';
 import { sendMessage } from '../../lib/messages/sendMessage';
 import { createRoom } from '../../lib/rooms/createRoom';
@@ -374,6 +375,7 @@ export default class RocketAdapter {
 					const newUser = {
 						password: Random.id(),
 						username: rocketUserData.name,
+						skipAppsEngineEvent: true,
 					};
 
 					if (!isBot && email) {
@@ -399,7 +401,11 @@ export default class RocketAdapter {
 						userUpdate['services.resume.loginTokens'] = [];
 					}
 
-					await Users.updateOne({ _id: rocketUserData.rocketId }, { $set: userUpdate });
+					try {
+						await Users.updateOne({ _id: rocketUserData.rocketId }, { $set: userUpdate });
+					} finally {
+						void triggerPostUserCreated(rocketUserData.rocketId);
+					}
 
 					const user = await Users.findOneById(rocketUserData.rocketId);
 

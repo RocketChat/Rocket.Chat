@@ -6,6 +6,7 @@ import { Match, check } from 'meteor/check';
 
 import { trim } from '../../../lib/utils/stringUtils';
 import { passwordPolicy } from '../../lib/auth/passwordPolicy';
+import { triggerPostUserCreated } from '../../lib/auth/triggerPostUserCreated';
 import { validateInviteToken } from '../../lib/rooms/invites/validateInviteToken';
 import { validateEmailDomain } from '../../lib/validateEmailDomain';
 import { settings } from '../../settings';
@@ -64,6 +65,8 @@ export const registerUser = async (formData: {
 		password: formData.pass,
 		...(formData.name?.trim() && { name: formData.name?.trim() }),
 		reason: formData.reason,
+		// users.register triggers the apps event once the username is set
+		skipAppsEngineEvent: true,
 	};
 
 	let userId;
@@ -83,7 +86,13 @@ export const registerUser = async (formData: {
 
 	const reason = trim(formData.reason);
 	if (manuallyApproveNewUsers && reason) {
-		await Users.setReason(userId, reason);
+		try {
+			await Users.setReason(userId, reason);
+		} catch (error) {
+			// the user exists even though the request fails, so apps still hear about it
+			void triggerPostUserCreated(userId);
+			throw error;
+		}
 	}
 
 	try {
