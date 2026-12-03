@@ -180,6 +180,12 @@ const generateItemGroup = () => {
 		constant('itemGroupRings', dropRings),
 		constant('itemGroupPositioned', { position: 'relative' }),
 		constant('itemGroupHidden', { display: 'none' }),
+		constant('itemGroupInsets', {
+			none: {},
+			sm: { paddingBlock: space('x8') },
+			md: { paddingBlock: space('x12') },
+			lg: { paddingBlock: space('x16') },
+		}),
 	].join('\n\n');
 };
 

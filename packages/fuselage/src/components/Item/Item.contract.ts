@@ -154,6 +154,10 @@ export type ItemDropSlotContract = ItemPartContract & {
 
 export type ItemGroupContract = ItemPartContract & {
 	/**
+	 * Adds space above the first row and below the last, as a list that sits flush against a header.
+	 */
+	insetBlock?: ItemInset;
+	/**
 	 * Dims the whole group while it is being dragged.
 	 */
 	dragging?: boolean;

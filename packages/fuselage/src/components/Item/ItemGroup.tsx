@@ -68,6 +68,19 @@ const itemGroupHidden = {
 	display: 'none',
 } as const;
 
+const itemGroupInsets = {
+	none: {},
+	sm: {
+		paddingBlock: '$space.x8',
+	},
+	md: {
+		paddingBlock: '$space.x12',
+	},
+	lg: {
+		paddingBlock: '$space.x16',
+	},
+} as const;
+
 // end of generated
 
 // The group names the container its rows measure: a row in a narrow list gives up part of its inset
@@ -80,6 +93,7 @@ const ItemGroupFrame = styled(View, {
 		cursor: { 'not-allowed': { cursor: 'not-allowed' } },
 		positioned: { true: itemGroupPositioned, false: {} },
 		hidden: { true: itemGroupHidden, false: {} },
+		insetBlock: itemGroupInsets,
 	},
 });
 
@@ -101,7 +115,7 @@ const ringOf = (dropTarget: ItemGroupProps['dropTarget']) => {
  * A list of `Item` rows. An `ItemGroupTitle` inside it labels the group, and its width drives the narrow layout.
  */
 const ItemGroup = (props: ItemGroupProps) => {
-	const { is = 'div', dragging, dropTarget, dropIndicator, dropDisabled, dropped, hidden, children } = props;
+	const { is = 'div', insetBlock = 'none', dragging, dropTarget, dropIndicator, dropDisabled, dropped, hidden, children } = props;
 	const [titleIds, registerTitle] = useIdRegistry();
 
 	const contextValue = useMemo(() => ({ registerTitle }), [registerTitle]);
@@ -133,6 +147,7 @@ const ItemGroup = (props: ItemGroupProps) => {
 					ring={ring}
 					cursor={dropDisabled ? 'not-allowed' : undefined}
 					positioned={!!dropIndicator}
+					insetBlock={insetBlock}
 					hidden={!!hidden}
 					className={classes}
 					render={
@@ -164,6 +179,7 @@ const ItemGroup = (props: ItemGroupProps) => {
 					ring={ring}
 					cursor={dropDisabled ? 'not-allowed' : undefined}
 					positioned={!!dropIndicator}
+					insetBlock={insetBlock}
 					hidden={!!hidden}
 					className={classes}
 					render={
@@ -194,6 +210,7 @@ const ItemGroup = (props: ItemGroupProps) => {
 				ring={ring}
 				cursor={dropDisabled ? 'not-allowed' : undefined}
 				positioned={!!dropIndicator}
+				insetBlock={insetBlock}
 				hidden={!!hidden}
 				className={classes}
 				render={
