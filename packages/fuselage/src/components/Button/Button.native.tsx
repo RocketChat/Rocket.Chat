@@ -4,6 +4,7 @@ import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
 import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
 
 import type { ButtonContract } from './Button.contract';
+import { Icon } from '../Icon';
 
 const btn = buttonTokens.light;
 const { radius } = borderTokens;
@@ -32,10 +33,14 @@ export type ButtonProps = ButtonContract & {
 	className?: string;
 };
 
-function Button({ variant = 'secondary', size, disabled, loading, icon, children, onPress, onClick, className: _ }: ButtonProps) {
+function Button({ variant = 'secondary', size, small, medium, large, disabled, loading, icon, children, onPress, onClick, className: _ }: ButtonProps) {
 	const unavailable = disabled || loading;
 	const paint = paints[variant] ?? paints.secondary;
-	const sz = (size && sizes[size as keyof typeof sizes]) ?? defaultSize;
+	const resolved = size ?? (small ? 'small' : medium ? 'medium' : large ? 'large' : undefined);
+	const sz = (resolved && sizes[resolved as keyof typeof sizes]) ?? defaultSize;
+
+	const iconSize = resolved === 'small' ? 'x16' : 'x20';
+	const hasChildren = children !== undefined && children !== null;
 
 	const content: ReactNode =
 		typeof children === 'string' || typeof children === 'number' ? (
@@ -62,11 +67,13 @@ function Button({ variant = 'secondary', size, disabled, loading, icon, children
 				alignItems: 'center',
 				justifyContent: 'center',
 				flexDirection: 'row',
+				gap: hasChildren && icon ? 4 : 0,
 				flexShrink: 1,
 				opacity: unavailable ? 0.5 : 1,
 			}}
 		>
 			{loading && <ActivityIndicator size='small' color={paint.fg} style={{ marginRight: 4 }} />}
+			{icon && typeof icon === 'string' && <Icon name={icon} size={iconSize} style={{ color: paint.fg }} />}
 			{content}
 		</Pressable>
 	);
