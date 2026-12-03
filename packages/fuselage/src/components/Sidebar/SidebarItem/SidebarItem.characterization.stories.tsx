@@ -304,6 +304,120 @@ export const HighlightedAndSelected: Story = {
 	},
 };
 
+export const HighlightedParts: Story = {
+	render: () => (
+		<div role='list'>
+			<SidebarListItem>
+				<SidebarItem is='div' id='resting'>
+					<SidebarItemIcon icon='team' className='resting-icon' />
+					<SidebarItemCol>
+						<SidebarItemRow>
+							<SidebarItemTitle id='resting-title'>Resting</SidebarItemTitle>
+							<SidebarItemTimestamp id='resting-time'>10:00</SidebarItemTimestamp>
+						</SidebarItemRow>
+						<SidebarItemContent id='resting-description'>Description</SidebarItemContent>
+					</SidebarItemCol>
+				</SidebarItem>
+			</SidebarListItem>
+			<SidebarListItem>
+				<SidebarItem is='div' id='highlighted' highlighted>
+					<SidebarItemIcon icon='team' className='highlighted-icon' />
+					<SidebarItemCol>
+						<SidebarItemRow>
+							<SidebarItemTitle id='highlighted-title'>Highlighted</SidebarItemTitle>
+							<SidebarItemTimestamp id='highlighted-time'>10:00</SidebarItemTimestamp>
+						</SidebarItemRow>
+						<SidebarItemContent id='highlighted-description'>Description</SidebarItemContent>
+					</SidebarItemCol>
+				</SidebarItem>
+			</SidebarListItem>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		// jsdom loads no stylesheet
+		if (isJsdom()) return;
+		const color = (selector: string) => computed(canvasElement.querySelector(selector) as Element, 'color');
+
+		// A highlighted row paints its title, icon, time and description in one emphasized color
+		const emphasis = color('#highlighted-title');
+		for (const selector of ['.highlighted-icon', '#highlighted-time', '#highlighted-description']) {
+			await expect(color(selector)).toBe(emphasis);
+		}
+		await expect(computed(canvasElement.querySelector('.highlighted-icon') as Element, 'font-weight')).toBe('500');
+		for (const selector of ['#resting-title', '.resting-icon', '#resting-time', '#resting-description']) {
+			await expect(color(selector)).not.toBe(emphasis);
+		}
+	},
+};
+
+export const LinkColors: Story = {
+	render: () => (
+		<div role='list'>
+			<SidebarListItem>
+				<SidebarItem is='div' highlighted>
+					<SidebarItemTitle id='emphasis'>Highlighted</SidebarItemTitle>
+				</SidebarItem>
+			</SidebarListItem>
+			<SidebarListItem>
+				<SidebarItem is='div'>
+					<SidebarItemTitle id='plain-title'>Plain</SidebarItemTitle>
+				</SidebarItem>
+			</SidebarListItem>
+			<SidebarListItem>
+				<SidebarLink id='link' href='#directory' icon='team' onClick={preventNavigation}>
+					Directory
+				</SidebarLink>
+			</SidebarListItem>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		// jsdom loads no stylesheet
+		if (isJsdom()) return;
+		const link = canvasElement.querySelector('#link') as HTMLElement;
+		const color = (selector: string) => computed(canvasElement.querySelector(selector) as Element, 'color');
+
+		// A sidebar link reads in the title color of a highlighted row, not the text color of a plain one, resting or focused
+		await expect(computed(link, 'color')).toBe(color('#emphasis'));
+		await expect(computed(link, 'color')).not.toBe(color('#plain-title'));
+		link.focus();
+		await expect(computed(link, 'color')).toBe(color('#emphasis'));
+	},
+};
+
+export const IconAndSubtitleLayout: Story = {
+	render: () => (
+		<div style={{ width: 240 }}>
+			<SidebarItem is='div' id='row'>
+				<SidebarItemIcon icon='team' className='icon' />
+				<SidebarItemCol>
+					<SidebarItemRow>
+						<SidebarItemTitle>Room</SidebarItemTitle>
+					</SidebarItemRow>
+					<SidebarItemRow>
+						<SidebarItemContent id='subtitle'>
+							A subtitle long enough to overflow the row it sits in, next to the badge that follows it
+						</SidebarItemContent>
+						<SidebarItemBadge id='badge'>12</SidebarItemBadge>
+					</SidebarItemRow>
+				</SidebarItemCol>
+			</SidebarItem>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		// jsdom has no layout
+		if (isJsdom()) return;
+		const box = (selector: string) => (canvasElement.querySelector(selector) as Element).getBoundingClientRect();
+
+		await expect(box('.icon').width).toBe(20);
+		await expect(box('.icon').height).toBe(20);
+
+		// A long subtitle shrinks and truncates, so the badge after it stays inside the row
+		const subtitle = canvasElement.querySelector('#subtitle') as HTMLElement;
+		await expect(subtitle.scrollWidth).toBeGreaterThan(subtitle.clientWidth);
+		await expect(box('#badge').right).toBeLessThanOrEqual(box('#row').right);
+	},
+};
+
 export const Keyboard: Story = {
 	render: () => (
 		<div role='list' aria-label='Rooms'>
