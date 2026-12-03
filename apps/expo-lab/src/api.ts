@@ -82,5 +82,25 @@ export function subscribeRoom({ sdk }: Session, rid: string, onMessage: (message
 	return sdk.stream('room-messages', rid, (m) => onMessage(m as unknown as ChatMessage));
 }
 
+export type UiKitBlockAction = { appId: string; blockId: string; actionId: string; value?: string };
+
+export async function postBlockAction(
+	{ sdk }: Session,
+	action: UiKitBlockAction,
+	context: { rid: string; mid: string },
+): Promise<void> {
+	if (mock) return;
+	const triggerId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+	await sdk.rest.post(`/apps/ui.interaction/${action.appId}` as '/apps/ui.interaction/:id', {
+		type: 'blockAction' as const,
+		actionId: action.actionId,
+		payload: { blockId: action.blockId, value: action.value },
+		container: { type: 'message' as const, id: context.mid },
+		rid: context.rid,
+		mid: context.mid,
+		triggerId,
+	});
+}
+
 // RN's fetch Response is a polyfill, so `instanceof Response` is false for rejections from the SDK.
 export const isHttpError = (e: unknown): e is { status: number } => typeof e === 'object' && e !== null && 'status' in e;

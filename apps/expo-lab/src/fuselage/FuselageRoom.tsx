@@ -32,7 +32,7 @@ import { UiKitMessage } from '@rocket.chat/fuselage-ui-kit';
 import { Markup } from '@rocket.chat/gazzodown';
 
 import { AppAvatar } from '../AppAvatar';
-import { loadHistory, userAvatarUrl, type ChatMessage, type RoomItem } from '../api';
+import { loadHistory, postBlockAction, userAvatarUrl, type ChatMessage, type RoomItem, type UiKitBlockAction } from '../api';
 import type { Session } from '../session';
 
 const emojiMap: Record<string, string> = {
@@ -193,7 +193,16 @@ function NormalMessageRow({ message, session, onUserPress }: { message: ChatMess
 					<MessageBody>{message.msg}</MessageBody>
 				) : null}
 				{message.blocks && message.blocks.length > 0 && (
-					<UiKitMessage blocks={message.blocks} onAction={(action) => console.log('uikit action', action)} />
+					<UiKitMessage
+						blocks={message.blocks}
+						onAction={(action) => {
+							if (action.appId) {
+								postBlockAction(session, action as UiKitBlockAction, { rid: message.rid, mid: message._id }).catch((e) =>
+									console.warn('uikit action failed', e),
+								);
+							}
+						}}
+					/>
 				)}
 				{message.attachments && message.attachments.length > 0 && <AttachmentRow attachments={message.attachments} serverUrl={session.serverUrl} />}
 				{message.reactions && <ReactionsRow reactions={message.reactions} />}
