@@ -35,7 +35,7 @@ const VideoAttachment = ({
 						{customPlayer ? (
 							<VideoPlayer ref={mediaRef} src={src} type={userAgentMIMETypeFallback(type)} />
 						) : (
-							<Box is='video' controls preload='metadata' ref={mediaRef} position='relative'>
+							<Box is='video' controls preload='metadata' ref={mediaRef} position='relative' minHeight='x158' maxHeight='x368'>
 								<source src={src} type={userAgentMIMETypeFallback(type)} />
 							</Box>
 						)}
