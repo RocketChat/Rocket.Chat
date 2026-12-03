@@ -13,6 +13,7 @@ import type {
 } from '@rocket.chat/core-typings';
 import { LivechatContacts, LivechatDepartmentAgents, LivechatVisitors, Users } from '@rocket.chat/models';
 import { makeFunction } from '@rocket.chat/patch-injection';
+import { isTruthy } from '@rocket.chat/tools';
 
 import { setUserStatusLivechat } from './utils';
 import { sendToCRM } from '../../hooks/omnichannel/sendToCRM';
@@ -73,7 +74,17 @@ export const beforeDelegateAgent = async (
 	}
 
 	if (department) {
-		return LivechatDepartmentAgents.getNextBotForDepartment(department);
+		const departmentUsernames = await LivechatDepartmentAgents.findByDepartmentId(department, { projection: { username: 1 } })
+			.map(({ username }) => username)
+			.toArray();
+		if (!departmentUsernames.length) {
+			return;
+		}
+
+		const botUsernames = await Users.findBotAgents(departmentUsernames)
+			.map(({ username }) => username)
+			.toArray();
+		return LivechatDepartmentAgents.getNextBotForDepartment(department, botUsernames.filter(isTruthy));
 	}
 
 	return Users.getNextBotAgent();

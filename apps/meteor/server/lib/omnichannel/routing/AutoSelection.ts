@@ -1,5 +1,6 @@
 import type { IRoutingMethod, RoutingMethodConfig, SelectedAgent } from '@rocket.chat/core-typings';
 import { LivechatDepartmentAgents, Users } from '@rocket.chat/models';
+import { isTruthy } from '@rocket.chat/tools';
 
 import { settings } from '../../../settings';
 import { callbacks } from '../../callbacks';
@@ -30,12 +31,31 @@ class AutoSelection implements IRoutingMethod {
 			...(department ? { departmentId: department } : {}),
 		});
 		if (department) {
+			const departmentUsernames = await LivechatDepartmentAgents.findByDepartmentId(department, { projection: { username: 1 } })
+				.map(({ username }) => username)
+				.toArray();
+			if (!departmentUsernames.length) {
+				return;
+			}
+
+			const isLivechatEnabledWhenAgentIdle = settings.get<boolean>('Livechat_enabled_when_agent_idle');
+			const acceptChatsWithNoAgents = settings.get<boolean>('Livechat_accept_chats_with_no_agents');
+			const onlineUsernames = await Users.findOnlineUserFromList(
+				departmentUsernames,
+				isLivechatEnabledWhenAgentIdle,
+				acceptChatsWithNoAgents,
+			)
+				.map(({ username }) => username)
+				.toArray();
+			const unavailableUsernames = (
+				await Users.getUnavailableAgents(department, extraQuery, isLivechatEnabledWhenAgentIdle, acceptChatsWithNoAgents)
+			).map(({ username }) => username);
+
 			return LivechatDepartmentAgents.getNextAgentForDepartment(
 				department,
-				settings.get<boolean>('Livechat_enabled_when_agent_idle'),
+				onlineUsernames.filter(isTruthy),
+				unavailableUsernames,
 				ignoreAgentId,
-				extraQuery,
-				settings.get<boolean>('Livechat_accept_chats_with_no_agents'),
 			);
 		}
 

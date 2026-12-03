@@ -83,7 +83,10 @@ export async function checkOnlineAgents(department?: string, agent?: { agentId: 
 
 async function countBotAgents(department?: string) {
 	if (department) {
-		return LivechatDepartmentAgents.countBotsForDepartment(department);
+		const departmentUsernames = await LivechatDepartmentAgents.findByDepartmentId(department, { projection: { username: 1 } })
+			.map(({ username }) => username)
+			.toArray();
+		return departmentUsernames.length ? Users.countBotAgents(departmentUsernames) : 0;
 	}
 
 	return Users.countBotAgents();
