@@ -187,13 +187,15 @@ function NormalMessageRow({ message, session, onUserPress }: { message: ChatMess
 					<MessageTimestamp>{formatTime(message.ts)}</MessageTimestamp>
 					{message.editedAt && <Icon name='edit' size='x12' />}
 				</MessageHeader>
-				{message.md ? (
-					<View style={{ paddingVertical: 2 }}>
-						<Markup tokens={message.md} />
-					</View>
-				) : message.msg ? (
-					<MessageBody>{message.msg}</MessageBody>
-				) : null}
+				{!(message.blocks && message.blocks.length > 0) && (
+					message.md ? (
+						<View style={{ paddingVertical: 2 }}>
+							<Markup tokens={message.md} />
+						</View>
+					) : message.msg ? (
+						<MessageBody>{message.msg}</MessageBody>
+					) : null
+				)}
 				{message.blocks && message.blocks.length > 0 && (
 					<UiKitMessage
 						blocks={message.blocks}
