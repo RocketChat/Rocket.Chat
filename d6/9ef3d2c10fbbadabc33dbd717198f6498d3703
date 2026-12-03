@@ -1,0 +1,20 @@
+apps/meteor/server/routes/avatar/index.ts
+  s_bb699ee5e6108a::t_a5256bf1cecc5c 22
+  s_bb699ee5e6108a::t_d16c03a770e84d 1-4,7,10-11,15-21,23-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d69ef3d2c10fbbadabc33dbd717198f6498d3703",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
