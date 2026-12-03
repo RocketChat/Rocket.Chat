@@ -2,6 +2,7 @@ import typia from 'typia';
 
 import type { TextObject } from '../../blocks/TextObject.js';
 import type { ButtonElement } from '../../blocks/elements/ButtonElement.js';
+import type { IframeBlock } from '../../blocks/layout/IframeBlock.js';
 import type { View } from '../View.js';
 import type { ContextualBarSurfaceLayout } from './UiKitParserContextualBar.js';
 
@@ -29,6 +30,8 @@ export type ContextualBarView = Omit<View, 'blocks'> & {
 	clearOnClose?: boolean;
 	/** Whether closing the view sends `viewClosed` to the app. Defaults to `true`. */
 	notifyOnClose?: boolean;
+	/** Replaces the body with a frame that fills it; `blocks` are not drawn. */
+	iframe?: IframeBlock;
 };
 
 export const isContextualBarView = typia.createIs<ContextualBarView>();

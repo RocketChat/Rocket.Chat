@@ -1,4 +1,4 @@
-import type { ButtonElement, LayoutBlock, TextObject } from '@rocket.chat/ui-kit';
+import type { ButtonElement, IframeBlock, LayoutBlock, TextObject } from '@rocket.chat/ui-kit';
 
 import type { IBlock, IButtonElement, ITextObject } from './blocks';
 
@@ -27,4 +27,6 @@ export interface IUIKitSurface {
 	submit_disabled?: boolean;
 	/** Set by the host on every save; an update carrying a different `hash` is stale and is dropped. */
 	hash?: string;
+	/** Contextual bar only: a frame that fills the body in place of `blocks`. */
+	iframe?: IframeBlock;
 }

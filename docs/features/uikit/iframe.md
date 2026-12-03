@@ -1,8 +1,11 @@
 # Iframes
 
-Apps can embed a page of their own with the `iframe` block: one frame among the other blocks of a modal or contextual bar. Messages and banners do not accept the block.
+Apps can embed a page of their own in two ways:
 
-The block is drawn by [`IframeBlock.tsx`](../../../packages/fuselage-ui-kit/src/blocks/IframeBlock.tsx), which also runs the bridge.
+- **`iframe` block**: one frame among the other blocks of a modal or contextual bar.
+- **Full-iframe contextual bar**: a `ContextualBarView` with an `iframe` field. The frame fills the body; the header (title, close) and the footer buttons (`close`, `submit`) stay. `blocks` is still required by the type and is ignored, so send `[]`.
+
+Both use the same component ([`IframeBlock.tsx`](../../../packages/fuselage-ui-kit/src/blocks/IframeBlock.tsx)) and the same bridge. Messages and banners do not accept the block.
 
 ## Which pages load
 
@@ -43,7 +46,7 @@ Sent over the port right after `connect`, and whenever the app replaces the view
 | --- | --- |
 | `{ source, type: 'action', value }` | A `blockAction` with the block's `blockId`/`actionId` and `value` reaches `executeBlockActionHandler`. The app's response is applied as usual, so it can update `data`, open a modal or close the bar. |
 | `{ source, type: 'state', value }` | Stored as view state under `blockId`/`actionId`; arrives with `viewSubmit` and `viewClosed` in `view.state`. Nothing is sent to the app right away. |
-| `{ source, type: 'resize', height }` | Sets the frame height (40–4000 px). |
+| `{ source, type: 'resize', height }` | Sets the frame height (40–4000 px). Ignored in a full-iframe contextual bar. |
 
 The `value` of an `action` or a `state` message must serialize to at most 65,536 bytes of UTF-8 encoded JSON, or the message is dropped. The host does not limit the `data` it sends to the page. A page may burst 10 `action` messages, then send one per second, and `state` messages have a separate allowance with the same limits; messages over the limit are dropped. Without `actionId`, `action` and `state` are ignored.
 
@@ -103,3 +106,20 @@ if (actionId === 'board') {
 ```
 
 The view must keep its `id` across updates, and an update replaces the whole view, so resend `url` unchanged.
+
+### Full-iframe contextual bar
+
+```ts
+await modify.getUiController().openSurfaceView(
+	{
+		type: UIKitSurfaceType.CONTEXTUAL_BAR,
+		title: { type: 'plain_text', text: 'Board' },
+		blocks: [],
+		iframe: frame,
+	},
+	{ triggerId },
+	user,
+);
+```
+
+Updates work the same way: resend the view with `iframe: { ...frame, data }`.
