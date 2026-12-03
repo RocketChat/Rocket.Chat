@@ -1,0 +1,19 @@
+packages/ui-account/src/preferences/views/PreferencesView.stories.tsx
+  s_730894c11cc169::t_6a4b025715c3ae 136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4cb87d6be545a635ecddb87c609cb514e9e8f908",
+  "prompts": {},
+  "sessions": {
+    "s_730894c11cc169": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d176beee-3c06-4dc9-9486-ae5de4643134",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
