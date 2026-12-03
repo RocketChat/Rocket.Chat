@@ -66,8 +66,8 @@ const ConferenceWindow = () => {
 	// wide — past `md` — and far too short to dock a panel beside the call.
 	const sheetPanel = !breakpoints.includes('md') || tooShortToSplit;
 
-	const previewMessages = session.joined && !chatVisible && !(sheetPanel && activePanel);
-	const messagePreviews = sheetPanel ? 'compact' : 'regular';
+	const showMessagePreviews = session.joined && !chatVisible && !(sheetPanel && activePanel);
+	const messagePreviewLayout = sheetPanel ? 'compact' : 'regular';
 	const [stageNoticesHost, setStageNoticesHost] = useState<HTMLElement | null>(null);
 
 	const present = useMemo(() => call.members.filter(isInVideoConference), [call.members]);
@@ -92,7 +92,7 @@ const ConferenceWindow = () => {
 			activePanel={activePanel}
 			presentCount={present.length}
 			unread={room.unread}
-			messagePreviews={previewMessages ? messagePreviews : undefined}
+			messagePreviewLayout={showMessagePreviews ? messagePreviewLayout : undefined}
 			onToggle={togglePanel}
 			onOpenMessage={(mid) => {
 				setActivePanel('chat');
