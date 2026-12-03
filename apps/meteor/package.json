@@ -199,7 +199,7 @@
 		"codemirror": "~5.65.21",
 		"colorette": "^2.0.20",
 		"colors": "^1.4.0",
-		"compression": "^1.8.2",
+		"compression": "patch:compression@npm%3A1.8.2#~/.yarn/patches/compression-npm-1.8.2-4b720da886.patch",
 		"connect": "^3.7.0",
 		"connect-mongo": "5.1.0",
 		"cookie": "^2.0.1",
