@@ -84,10 +84,10 @@ it('should show the only image of a group at its own size', () => {
 		fileMessage('b', document('report.pdf')),
 	]);
 
-	const tile = screen.getByRole('group', { name: 'Files_from_user' }).querySelector<HTMLElement>('[data-mid="a"]');
+	const [tile] = within(screen.getByRole('group', { name: 'Files_from_user' })).getAllByRole('listitem');
 
 	expect(tile).toHaveClass('rcx-message-file-group__tile--natural');
-	expect(tile?.style.getPropertyValue('--rcx-message-file-group-tile-natural-width')).toBe('200');
+	expect(tile.style.getPropertyValue('--rcx-message-file-group-tile-natural-width')).toBe('200');
 });
 
 it('should let images that share the group fill their row', () => {
@@ -96,9 +96,9 @@ it('should let images that share the group fill their row', () => {
 		fileMessage('b', { ...image('two.png'), image_dimensions: { width: 200, height: 100 } }),
 	]);
 
-	expect(screen.getByRole('group', { name: 'Files_from_user' }).querySelector<HTMLElement>('[data-mid="a"]')).not.toHaveClass(
-		'rcx-message-file-group__tile--natural',
-	);
+	const [tile] = within(screen.getByRole('group', { name: 'Files_from_user' })).getAllByRole('listitem');
+
+	expect(tile).not.toHaveClass('rcx-message-file-group__tile--natural');
 });
 
 it('should fold the tiles past four behind a count, and show them all on demand', async () => {

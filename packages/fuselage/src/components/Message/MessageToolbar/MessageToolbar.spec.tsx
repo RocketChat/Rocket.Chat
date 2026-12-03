@@ -2,8 +2,8 @@ import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 
-import MessageToolbarWrapper from './MessageToolbarWrapper';
 import * as stories from './MessageToolbar.stories';
+import MessageToolbarWrapper from './MessageToolbarWrapper';
 import { render } from '../../../testing';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);

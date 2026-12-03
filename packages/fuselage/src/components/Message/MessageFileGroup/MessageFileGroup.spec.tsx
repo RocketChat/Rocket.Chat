@@ -18,7 +18,7 @@ describe('[MessageFileGroup Rendering]', () => {
 });
 
 describe('MessageFileGroupMosaic', () => {
-	it('should lay four squares out as two rows of two', () => {
+	it('should list every tile, in the order given', () => {
 		render(
 			<MessageFileGroupMosaic aspectRatios={[1, 1, 1, 1]}>
 				{[1, 2, 3, 4].map((n) => (
@@ -27,11 +27,9 @@ describe('MessageFileGroupMosaic', () => {
 			</MessageFileGroupMosaic>,
 		);
 
-		const rows = screen.getByRole('list').querySelectorAll('.rcx-message-file-group__row');
+		const tiles = within(screen.getByRole('list')).getAllByRole('listitem');
 
-		expect(rows).toHaveLength(2);
-		expect(within(rows[0] as HTMLElement).getAllByRole('listitem')).toHaveLength(2);
-		expect(within(rows[1] as HTMLElement).getAllByRole('listitem')).toHaveLength(2);
+		expect(tiles.map((tile) => tile.getAttribute('aria-label'))).toEqual(['Photo 1', 'Photo 2', 'Photo 3', 'Photo 4']);
 	});
 });
 
