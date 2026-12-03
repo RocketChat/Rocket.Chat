@@ -89,30 +89,21 @@ describe('Teams and Inbox rail items', () => {
 		expect(teams).not.toHaveAttribute('aria-current');
 	});
 
-	it('should keep Teams marked while a team room opens, and mark Inbox once a room outside any team opens', async () => {
-		render(
-			<>
-				<SidebarRailInbox />
-				<SidebarRailTeams />
-			</>,
-			{ wrapper: appRoot([{ name: 'sidebarRail', value: true }]) },
-		);
+	it('should keep Teams marked while any room opens, and expand the team of a team room', async () => {
+		render(<SidebarRailTeams />, { wrapper: appRoot([{ name: 'sidebarRail', value: true }]) });
 
 		const teams = screen.getByRole('button', { name: /from Teams/ });
 
 		await userEvent.click(teams);
 		act(() => useTeamsPanelStore.setState({ expandedTeams: [] }));
 
-		openRoom('not-subscribed');
+		openRoom('general');
 		expect(teams).toHaveAttribute('aria-current', 'page');
+		expect(useTeamsPanelStore.getState().expandedTeams).toEqual([]);
 
 		openRoom('eng-main');
 		expect(teams).toHaveAttribute('aria-current', 'page');
 		expect(useTeamsPanelStore.getState().expandedTeams).toEqual(['eng']);
-
-		openRoom('general');
-		expect(teams).not.toHaveAttribute('aria-current');
-		expect(screen.getByRole('button', { name: /Inbox/ })).toHaveAttribute('aria-current', 'page');
 	});
 
 	it('should have no Teams item while the secondary sidebar preview is on', () => {
