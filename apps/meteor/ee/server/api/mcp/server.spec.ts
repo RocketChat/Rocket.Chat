@@ -1,5 +1,6 @@
 import { getCuratedTools, getExtendedTools } from './catalog';
 import { dispatchTool } from './dispatch';
+import { FILE_TOOLS } from './fileTools';
 import { handleRpcMessage, isJsonRpcRequest, type McpAuth } from './server';
 import { settings } from '../../../../server/settings/cached';
 
@@ -10,6 +11,10 @@ jest.mock('./catalog', () => ({
 
 jest.mock('./dispatch', () => ({
 	dispatchTool: jest.fn(),
+}));
+
+jest.mock('./fileTools', () => ({
+	FILE_TOOLS: [{ name: 'read_file', description: 'Read a file', inputSchema: { type: 'object' }, call: jest.fn() }],
 }));
 
 jest.mock('../../../../server/api/lib/getTrimmedServerVersion', () => ({
@@ -52,6 +57,7 @@ describe('MCP JSON-RPC server', () => {
 		jest.mocked(getCuratedTools).mockReset().mockReturnValue([tool]);
 		jest.mocked(getExtendedTools).mockReset().mockReturnValue([]);
 		jest.mocked(dispatchTool).mockReset();
+		jest.mocked(FILE_TOOLS[0].call).mockReset();
 	});
 
 	it('rejects malformed JSON-RPC messages without throwing', async () => {
@@ -114,7 +120,34 @@ describe('MCP JSON-RPC server', () => {
 
 		expect(getExtendedTools).toHaveBeenCalledTimes(1);
 		expect(getCuratedTools).not.toHaveBeenCalled();
-		expect(response).toMatchObject({ result: { tools: [{ name: extendedTool.name }] } });
+		expect(response).toMatchObject({ result: { tools: [{ name: extendedTool.name }, { name: 'read_file' }] } });
+	});
+
+	it('runs a file tool itself, without dispatching to REST', async () => {
+		const [fileTool] = FILE_TOOLS;
+		const toolResult = { content: [{ type: 'image' as const, data: 'AAEC', mimeType: 'image/png' }], isError: false };
+		jest.mocked(settings.get).mockReturnValue(true);
+		jest.mocked(fileTool.call).mockResolvedValue(toolResult);
+
+		const response = await handleRpcMessage(
+			{ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'read_file', arguments: { fileId: 'file-id' } } },
+			auth,
+			'192.0.2.1',
+		);
+
+		expect(fileTool.call).toHaveBeenCalledWith({ fileId: 'file-id' }, { auth, clientIp: '192.0.2.1', responseBudget: undefined });
+		expect(dispatchTool).not.toHaveBeenCalled();
+		expect(response).toEqual({ jsonrpc: '2.0', id: 4, result: toolResult });
+	});
+
+	it('does not list or run the file tools in the curated toolset', async () => {
+		const response = await handleRpcMessage(
+			{ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'read_file', arguments: { fileId: 'file-id' } } },
+			auth,
+		);
+
+		expect(response).toMatchObject({ error: { code: -32602 } });
+		expect(FILE_TOOLS[0].call).not.toHaveBeenCalled();
 	});
 
 	it('validates tool call parameters before dispatch', async () => {

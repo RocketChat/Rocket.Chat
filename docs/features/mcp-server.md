@@ -111,7 +111,55 @@ Tool **descriptions** are sourced from the route schema's own `description` (add
 - the caller's credential — `X-User-Id` + `X-Auth-Token` for a PAT, `Authorization: Bearer` for an OAuth access token — so all validation and permission checks run exactly as for a real REST client — **zero duplicated business logic**;
 - `X-Real-IP` set to the resolved client address (`this.requestIp`), so the target endpoint's per-route rate limiter keys on the real client rather than the loopback address.
 
+The file tools (`send_file`, `read_file`) are the exception: the MCP server runs them itself, as [Files](#files) describes.
+
 The REST response is wrapped as MCP `content` (`type: "text"`); a non-2xx REST response is returned with `isError: true`. Internal calls time out after 20 seconds. REST bodies and final encoded MCP responses are capped at 5 MiB; batched calls use bounded concurrency and share a single streaming body budget to limit retained response data.
+
+## Files
+
+Two tools of the extended set send and read files: `send_file` and `read_file`. They are not generated from REST routes. No REST endpoint uploads or returns a file over JSON, and a tool call carries JSON both ways, so the MCP server runs these two tools itself (`fileTools.ts`). They add no REST endpoint.
+
+### `send_file`
+
+`send_file` takes the file content in `content`: base64 by default, or plain text with `encoding: "utf8"`. The MCP server decodes it and makes the same two calls as the web client, through the loopback dispatch and as the user:
+
+1. `POST /api/v1/rooms.media/:rid`, with the file as multipart.
+2. `POST /api/v1/rooms.mediaConfirm/:rid/:fileId`, with `msg`, `description` and `tmid`.
+
+Room access, the upload settings (`FileUpload_Enabled`, `FileUpload_Enabled_Direct`, the accepted and blocked media types, `FileUpload_MaxFileSize`) and the rate limits of those endpoints therefore apply as to any upload. The tool returns the response of `rooms.mediaConfirm`, or the error of whichever call failed. If the upload succeeds and the confirmation fails, the upload stays temporary and expires after 24 hours, as when a web client abandons an upload.
+
+Before the upload, the tool checks:
+
+- Base64 `content` must be valid: standard alphabet, padded, no line breaks. Plain text sent without `encoding: "utf8"` fails instead of posting a corrupt file.
+- A path in `fileName` is reduced to its last segment.
+- Without `mimeType`, the type comes from the extension of `fileName`.
+
+### `read_file`
+
+`read_file` takes a file ID, which a message carries in `file._id` and `files[]._id`. An agent finds files in the messages it reads, or lists the files of a room with `get_channels_files`, `get_groups_files` or `get_dm_files`. The MCP server reads the file itself: no REST endpoint returns file content, and the file route (`/file-upload/:id/:name`) does not accept OAuth tokens and may redirect to external storage. It returns a text block with the file details, then the content in a block a client can show:
+
+| Media type                                           | Content block                                                     |
+| ---------------------------------------------------- | ----------------------------------------------------------------- |
+| `image/png`, `image/jpeg`, `image/gif`, `image/webp` | `image`, so the model sees the picture                            |
+| `text/*`, JSON, XML, YAML, JavaScript, shell, SQL    | `text`, with the file decoded as UTF-8                            |
+| any other type                                       | `resource` with a `blob` in base64, and the download URL as `uri` |
+
+Because the tool does not go through an endpoint, it checks access itself:
+
+- The user must have access to the file's room (`canAccessRoomIdAsync`). Otherwise the tool reports the file as not found, as for a file that does not exist.
+- A temporary upload, one no message refers to yet, is returned only to the user who uploaded it.
+- An end-to-end encrypted file is rejected. The server only has the encrypted bytes.
+
+This is stricter than the file route, which follows `FileUpload_ProtectFiles` and `FileUpload_Restrict_to_room_members`.
+
+### Size limits
+
+| Tool        | Limit                                                                         | Why                                                                                                                                                                                                                                |
+| ----------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `send_file` | 10 MiB, fixed in code. `FileUpload_MaxFileSize` also applies when it is lower | The file arrives inside the JSON-RPC request and is held in memory, several times over while it is parsed and decoded. A multipart upload is streamed to disk instead. Raising `FileUpload_MaxFileSize` does not raise this limit. |
+| `read_file` | 3 MiB, fixed in code                                                          | An MCP response has at most 5 MiB, and base64 makes a file a third larger. An image message also lists its thumbnail, which is small enough to read when the image is not.                                                         |
+
+A file over the limit is rejected with `error-file-too-large`. The `send_file` limit is checked after the server has read the request: it bounds the files that are accepted, not the size of a request.
 
 ## Rate limiting
 
@@ -168,6 +216,8 @@ curl -s "${H[@]}" http://localhost:3000/api/v1/mcp \
 | JSON-RPC handlers (`initialize`/`tools/list`/`tools/call`/…)                 | `apps/meteor/ee/server/api/mcp/server.ts`                                                          |
 | Tool catalog (curated + extended allow-list, variants, schema normalization) | `apps/meteor/ee/server/api/mcp/catalog.ts`                                                         |
 | Tool dispatch (loopback to REST as the user)                                 | `apps/meteor/ee/server/api/mcp/dispatch.ts`                                                        |
+| File tools (`send_file`, `read_file`), run by the MCP server                 | `apps/meteor/ee/server/api/mcp/fileTools.ts`                                                       |
+| File content blocks (`image`, `text`, `resource`)                            | `apps/meteor/ee/server/api/mcp/fileContent.ts`                                                     |
 | License-gated permission seed (`access-mcp`)                                | `apps/meteor/ee/server/startup/mcp.ts`                                                             |
 | EE module load                                                               | `apps/meteor/ee/server/api/index.ts`                                                               |
 | Settings (license-gated)                                                     | `apps/meteor/server/settings/ai.ts`                                                                |

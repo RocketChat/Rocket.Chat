@@ -1,5 +1,6 @@
 import { getCuratedTools, getExtendedTools, type McpTool } from './catalog';
 import { dispatchTool, type McpResponseBudget } from './dispatch';
+import { FILE_TOOLS, type McpLocalTool } from './fileTools';
 import { SUPPORTED_PROTOCOL_VERSIONS } from './transport';
 import { getTrimmedServerVersion } from '../../../../server/api/lib/getTrimmedServerVersion';
 import { settings } from '../../../../server/settings/cached';
@@ -66,14 +67,14 @@ export const isJsonRpcRequest = (value: unknown): value is JsonRpcRequest => {
 	return value.params === undefined || isRecord(value.params);
 };
 
-const listTools = (): McpTool[] => {
+const listTools = (): (McpTool | McpLocalTool)[] => {
 	if (settings.get<boolean>('MCP_Expose_Extended_API')) {
-		return getExtendedTools();
+		return [...getExtendedTools(), ...FILE_TOOLS];
 	}
 	return getCuratedTools();
 };
 
-const toToolDefinition = ({ name, description, inputSchema }: McpTool) => ({ name, description, inputSchema });
+const toToolDefinition = ({ name, description, inputSchema }: McpTool | McpLocalTool) => ({ name, description, inputSchema });
 
 /**
  * Handle a single JSON-RPC message. Returns the response object, or `null` for
@@ -134,6 +135,10 @@ export const handleRpcMessage = async (
 			}
 
 			try {
+				if ('call' in tool) {
+					return respond(result(id, await tool.call(args ?? {}, { auth, clientIp, responseBudget })));
+				}
+
 				const dispatch = await dispatchTool(tool, args ?? {}, auth, clientIp, responseBudget);
 				return respond(
 					result(id, {
