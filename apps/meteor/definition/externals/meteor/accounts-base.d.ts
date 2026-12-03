@@ -1,8 +1,21 @@
 declare module 'meteor/accounts-base' {
+	import type { IUser } from '@rocket.chat/core-typings';
 	import type { Meteor } from 'meteor/meteor';
+
+	interface EmailTemplates {
+		userToActivate: {
+			subject(): string;
+			html(options?: { name?: string; email?: string; reason?: string }): string;
+		};
+		userActivated: {
+			subject(user: Pick<IUser, 'active' | 'username'>): string;
+			html(user: Pick<IUser, 'active' | 'name' | 'username'>): string;
+		};
+	}
 
 	namespace Accounts {
 		const storageLocation: Window['localStorage'];
+		const _defaultPublishFields: { projection: Record<string, number> };
 		function createUser(
 			options: {
 				username?: string;
@@ -15,11 +28,13 @@ declare module 'meteor/accounts-base' {
 			callback?: (error?: Error | Meteor.Error | Meteor.TypedError) => void,
 		): string;
 
+		function _expireTokens(oldestValidDate?: Date, userId?: string): Promise<void>;
+
 		function _bcryptRounds(): number;
 
 		function _getLoginToken(connectionId: string): string | undefined;
 
-		function insertUserDoc(options: Record<string, any>, user: Record<string, any>): string;
+		function insertUserDoc(options: Record<string, any>, user: Record<string, any>): Promise<string>;
 
 		function _generateStampedLoginToken(): { token: string; when: Date };
 
@@ -63,6 +78,7 @@ declare module 'meteor/accounts-base' {
 			ambiguousErrorMessages?: boolean;
 			restrictCreationByEmailDomain?: string | (() => string);
 			forbidClientAccountCreation?: boolean | undefined;
+			loginExpirationInDays?: number;
 		}
 
 		export const _options: AccountsServerOptions;

@@ -10,6 +10,7 @@ module.exports = {
 	...base, // see https://github.com/mochajs/mocha/issues/3916
 	exit: true,
 	spec: [
+		'app/authentication/server/**/*.spec.ts',
 		'server/lib/callbacks.spec.ts',
 		'server/lib/cas/*.spec.ts',
 		'server/lib/ldap/*.spec.ts',
