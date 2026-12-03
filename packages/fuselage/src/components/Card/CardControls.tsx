@@ -1,9 +1,12 @@
-import type { HTMLAttributes } from 'react';
+import type { MouseEventHandler, ReactNode } from 'react';
 
-import { cx } from '../../helpers/composeClassNames';
+import { Box } from '../Box';
 
-export type CardControlsProps = HTMLAttributes<HTMLDivElement>;
+export type CardControlsProps = {
+	children?: ReactNode;
+	onClick?: MouseEventHandler;
+};
 
-const CardControls = ({ className, ...props }: CardControlsProps) => <div {...props} className={cx('rcx-card__controls', className)} />;
+const CardControls = ({ children, onClick }: CardControlsProps) => <Box rcx-card__controls onClick={onClick}>{children}</Box>;
 
 export default CardControls;

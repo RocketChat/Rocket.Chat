@@ -1,15 +1,15 @@
-import type { AllHTMLAttributes, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
-import { cx } from '../../helpers/composeClassNames';
+import { Box } from '../Box';
 
 export type CardHeaderProps = {
 	children: ReactNode;
-} & AllHTMLAttributes<HTMLElement>;
+};
 
-const CardHeader = ({ children, className, ...props }: CardHeaderProps) => (
-	<div {...props} className={cx('rcx-card__header', className)}>
+const CardHeader = ({ children }: CardHeaderProps) => (
+	<Box rcx-card__header>
 		{children}
-	</div>
+	</Box>
 );
 
 export default CardHeader;
