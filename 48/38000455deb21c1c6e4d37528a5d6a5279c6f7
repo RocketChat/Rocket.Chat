@@ -1,0 +1,23 @@
+.changeset/oauth-authorize-non-string-token.md
+  s_bb699ee5e6108a::t_567f6bc0f71c32 1-5
+apps/meteor/server/oauth2-server/oauth.ts
+  s_bb699ee5e6108a::t_1b78ac50fdaf12 171-174
+apps/meteor/tests/end-to-end/api/oauth-server.ts
+  s_bb699ee5e6108a::t_5d951fd51a5b97 427-470
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4838000455deb21c1c6e4d37528a5d6a5279c6f7",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
