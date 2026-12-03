@@ -41,6 +41,9 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
 	if (native && moduleName === '@rocket.chat/gazzodown') return { type: 'sourceFile', filePath: path.join(gazzodownSrc, 'index.native.ts') };
 	if (native && moduleName === '@rocket.chat/fuselage-ui-kit') return { type: 'sourceFile', filePath: path.join(fuselageUiKitSrc, 'index.native.ts') };
 	if (native && moduleName === '@rocket.chat/ui-composer') return { type: 'sourceFile', filePath: path.join(uiComposerSrc, 'index.ts') };
+	if (native && moduleName.endsWith('.js') && context.originModulePath.includes('/ui-composer/src/')) {
+		return resolve(context, moduleName.replace(/\.js$/, ''), platform);
+	}
 	// The package maps `browser` to the client build; Metro's native conditions pick the Node one (`node:crypto`)
 	if (native && moduleName === '@rocket.chat/random') return { type: 'sourceFile', filePath: randomClient };
 	if (native && moduleName === 'react-dom/server' && /\/packages\/gazzodown-alt\//.test(context.originModulePath)) {
