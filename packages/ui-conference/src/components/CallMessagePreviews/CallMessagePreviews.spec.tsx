@@ -228,7 +228,7 @@ it('announces a message that is not shown while the previews are held', async ()
 	expect(screen.getByRole('log')).toHaveTextContent('ada: Message 4');
 });
 
-it('pauses the time a preview has left while the previews are held', async () => {
+it('gives a preview its whole time again once the previews are let go', async () => {
 	const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 	const { send } = renderPreviews();
 
