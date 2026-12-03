@@ -106,7 +106,7 @@ export type {
 export { getInstanceMethods } from './lib/getInstanceMethods';
 export { LocalServiceRegistry, getCallableMethods } from './lib/LocalServiceRegistry';
 export type { LocalHandler } from './lib/LocalServiceRegistry';
-export { getConnection, getTrashCollection } from './lib/mongo';
+export { getConnection } from './lib/mongo';
 export { ServiceStarter } from './lib/ServiceStarter';
 
 export type { ICreateRoomOptions } from './types/IRoomService';
