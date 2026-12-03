@@ -2,9 +2,9 @@ import { LDAP } from '@rocket.chat/core-services';
 import { License } from '@rocket.chat/license';
 import { Accounts } from 'meteor/accounts-base';
 
+import type { ILoginAttempt } from '../../../server/lib/auth/ILoginAttempt';
 import { callbacks } from '../../../server/lib/callbacks';
 import { settings } from '../../../server/settings';
-import type { ILoginAttempt } from '../../../server/lib/auth/ILoginAttempt';
 
 // Register ldap login handler
 Accounts.registerLoginHandler('ldap', async (loginRequest: Record<string, any>) => {

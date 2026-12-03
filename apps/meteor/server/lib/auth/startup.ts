@@ -5,9 +5,9 @@ import { Users } from '@rocket.chat/models';
 import { getLoginExpirationInDays } from '@rocket.chat/tools';
 import { Accounts } from 'meteor/accounts-base';
 
-import { sendEnrollmentEmail, sendResetPasswordEmail, sendVerificationEmail } from './accountEmails';
-import { isLoginAttempt } from './ILoginAttempt';
 import type { ILoginAttempt } from './ILoginAttempt';
+import { isLoginAttempt } from './ILoginAttempt';
+import { sendEnrollmentEmail, sendResetPasswordEmail, sendVerificationEmail } from './accountEmails';
 import { isValidAttemptByUser, isValidLoginAttemptByIp } from './restrictLoginAttempts';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
@@ -28,10 +28,7 @@ Accounts.config({
  *
  * we are removing the status here because meteor send 'offline'
  */
-Object.assign(
-	(Accounts as any)._defaultPublishFields.projection,
-	(({ status, ...rest }) => rest)(getBaseUserFields(true)),
-);
+Object.assign((Accounts as any)._defaultPublishFields.projection, (({ status, ...rest }) => rest)(getBaseUserFields(true)));
 
 settings.watch('Accounts_LoginExpiration', (value) => {
 	(Accounts as any)._options.loginExpirationInDays = getLoginExpirationInDays(value as number);
@@ -128,7 +125,7 @@ Accounts.validateLoginAttempt(function (this: unknown, ...args: [unknown]) {
 });
 
 Accounts.onLogin(async ({ user }: { user: IUser }) => {
-	if (!user || !user.services || !user.services.resume || !user.services.resume.loginTokens || !user._id) {
+	if (!user?.services?.resume?.loginTokens || !user._id) {
 		return;
 	}
 

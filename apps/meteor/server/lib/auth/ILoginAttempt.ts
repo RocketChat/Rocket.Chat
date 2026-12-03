@@ -1,6 +1,7 @@
-import Ajv from 'ajv';
 import type { ClientSafeError } from '@rocket.chat/core-services';
 import type { IMethodConnection, IUser } from '@rocket.chat/core-typings';
+import Ajv from 'ajv';
+
 interface IMethodArgument {
 	user?: { username?: string; email?: string };
 	password?: string | { digest: string; algorithm: string };
