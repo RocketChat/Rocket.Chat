@@ -13,7 +13,7 @@ export type ConferencePanelTogglesProps = {
 	presentCount: number;
 	unread: ConferenceRoom['unread'];
 	/** How the chat's new messages are previewed over the call; not at all when undefined. */
-	messagePreviews?: 'regular' | 'compact';
+	messagePreviewLayout?: 'regular' | 'compact';
 	onToggle: (panel: ConferencePanel) => void;
 	/** Opens the chat at a previewed message. */
 	onOpenMessage: (mid: string) => void;
@@ -23,7 +23,7 @@ const ConferencePanelToggles = ({
 	activePanel,
 	presentCount,
 	unread: roomUnread,
-	messagePreviews,
+	messagePreviewLayout,
 	onToggle,
 	onOpenMessage,
 }: ConferencePanelTogglesProps) => {
@@ -74,10 +74,10 @@ const ConferencePanelToggles = ({
 					) : undefined
 				}
 			/>
-			{messagePreviews && (
+			{messagePreviewLayout && (
 				<CallStageNoticesPortal>
 					<CallMessagePreviews
-						compact={messagePreviews === 'compact'}
+						compact={messagePreviewLayout === 'compact'}
 						onOpen={(mid) => {
 							onOpenMessage(mid);
 							focusChatButton();
