@@ -114,8 +114,10 @@ One rule is added: `text/event-stream` is never compressed, since the compressor
 enough to send.
 
 A writer that waits for `drain` once, as Hono's server does for each chunk of a streamed body, leaves no listener
-behind: the package sends `drain` listeners to its zlib stream, where Node could not remove a `once` listener, and a
-large body piled them up until Node warned about a leak.
+behind. The package sends `drain` listeners to its zlib stream but did not remove them from there, so a large body
+piled them up until Node warned about a leak. A Yarn patch applies the upstream fix,
+[expressjs/compression#153](https://github.com/expressjs/compression/pull/153), with the `close` listener 1.8.2 added
+registered the same way; drop it once a release includes the fix.
 
 The compressor releases its zlib stream when the client leaves before the response ends. Meteor's copy of the package
 did not, and the responses of the fallback now go through this one instead.

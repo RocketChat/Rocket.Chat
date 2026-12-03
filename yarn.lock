@@ -11256,7 +11256,7 @@ __metadata:
     codemirror: "npm:~5.65.21"
     colorette: "npm:^2.0.20"
     colors: "npm:^1.4.0"
-    compression: "npm:^1.8.2"
+    compression: "patch:compression@npm%3A1.8.2#~/.yarn/patches/compression-npm-1.8.2-4b720da886.patch"
     connect: "npm:^3.7.0"
     connect-mongo: "npm:5.1.0"
     cookie: "npm:^2.0.1"
@@ -21175,7 +21175,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"compression@npm:^1.7.4, compression@npm:^1.8.2":
+"compression@npm:1.8.2, compression@npm:^1.7.4":
   version: 1.8.2
   resolution: "compression@npm:1.8.2"
   dependencies:
@@ -21188,6 +21188,22 @@ __metadata:
     safe-buffer: "npm:5.2.1"
     vary: "npm:~1.1.2"
   checksum: 10/5b17675cf4abcaff03b83f4be417fb256df4568c7626a65fc4b38cb8ebeb9c0f3917ee79df20cbec90e53d5758ad0d9ae51d5d4669256e22247b16308d290a04
+  languageName: node
+  linkType: hard
+
+"compression@patch:compression@npm%3A1.8.2#~/.yarn/patches/compression-npm-1.8.2-4b720da886.patch":
+  version: 1.8.2
+  resolution: "compression@patch:compression@npm%3A1.8.2#~/.yarn/patches/compression-npm-1.8.2-4b720da886.patch::version=1.8.2&hash=a62666"
+  dependencies:
+    bytes: "npm:3.1.2"
+    compressible: "npm:~2.0.18"
+    debug: "npm:2.6.9"
+    destroy: "npm:1.2.0"
+    negotiator: "npm:~0.6.4"
+    on-headers: "npm:~1.1.0"
+    safe-buffer: "npm:5.2.1"
+    vary: "npm:~1.1.2"
+  checksum: 10/313dd99fe98341ba3e8f5fbf410a9df2db484910333223ad31c6b9c56a8a6130169f3f18af3f589d759d52c4b57eb5f9bfcf993bc0a291cbc8c8fc6e4c0340b0
   languageName: node
   linkType: hard
 
