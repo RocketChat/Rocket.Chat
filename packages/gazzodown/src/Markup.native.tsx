@@ -59,13 +59,30 @@ function NestedList({ list }: { list: MessageParser.NestedList }) {
 	return <List kind='tasks' items={list.value} />;
 }
 
-function Table({ table }: { table: MessageParser.Table['value'] }) {
-	const row = (cells: MessageParser.TableCell[]) => cells.map((c) => c.value.map((n) => ('value' in n && typeof n.value === 'string' ? n.value : '')).join('')).join(' | ');
+const alignMap = { left: 'flex-start', center: 'center', right: 'flex-end' } as const;
+
+function TableRow({ cells, header }: { cells: MessageParser.TableCell[]; header?: boolean }) {
 	return (
-		<Text style={[body, { fontFamily: mono, fontSize: 12 }]}>
-			{unsupported('table')}
-			{[row(table.header), ...table.rows.map((r) => row(r.value))].join('\n')}
-		</Text>
+		<View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.codeBorder }}>
+			{cells.map((cell, i) => (
+				<View key={i} style={{ flex: 1, padding: 6, alignItems: alignMap[cell.align ?? 'left'] as 'flex-start' | 'center' | 'flex-end' }}>
+					<Text style={[body, { fontSize: 13 }, header && { fontWeight: '700' }]}>{renderInlines(cell.value)}</Text>
+				</View>
+			))}
+		</View>
+	);
+}
+
+function Table({ table }: { table: MessageParser.Table['value'] }) {
+	return (
+		<ScrollView horizontal showsHorizontalScrollIndicator={false}>
+			<View style={{ borderWidth: 1, borderColor: colors.codeBorder, borderRadius: 4, minWidth: '100%' }}>
+				<TableRow cells={table.header} header />
+				{table.rows.map((row, i) => (
+					<TableRow key={i} cells={row.value} />
+				))}
+			</View>
+		</ScrollView>
 	);
 }
 
