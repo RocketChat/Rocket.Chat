@@ -13,6 +13,7 @@ import type { DividerBlock } from './layout/DividerBlock.js';
 import type { ExperimentalTabNavigationBlock } from './layout/ExperimentalTabNavigationBlock.js';
 import type { FileBlock } from './layout/FileBlock.js';
 import type { HeaderBlock } from './layout/HeaderBlock.js';
+import type { IframeBlock } from './layout/IframeBlock.js';
 import type { ImageBlock } from './layout/ImageBlock.js';
 import type { InfoCardBlock } from './layout/InfoCardBlock.js';
 import type { InputBlock } from './layout/InputBlock.js';
@@ -35,6 +36,7 @@ export type LayoutBlock =
 	| ContextBlock
 	| DividerBlock
 	| HeaderBlock
+	| IframeBlock
 	| ImageBlock
 	| InputBlock
 	| MarkdownBlock

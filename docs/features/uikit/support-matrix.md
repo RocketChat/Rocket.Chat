@@ -38,6 +38,7 @@ Each surface has one list of accepted layout blocks, exported by `@rocket.chat/u
 | `divider` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `file` | ✅ | — | — | — | — | — |
 | `header` | ✅ | ✅ | ✅ | — | ✅ | — |
+| `iframe` | — | — | ✅ | — | ✅ | — |
 | `image` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `info_card` | ✅ | — | — | ✅ | — | — |
 | `input` | ✅ | — | ✅ | ✅ | ✅ | — |
