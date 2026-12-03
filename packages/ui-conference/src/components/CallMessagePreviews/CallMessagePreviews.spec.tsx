@@ -12,7 +12,7 @@ const ada = { username: 'ada', name: 'Ada Lovelace' };
 
 const message = (_id: string, text: string | undefined = `Message ${_id}`): ConferenceNewMessage => ({ _id, ...ada, text });
 
-const renderPreviews = () => {
+const renderPreviews = (container?: HTMLElement) => {
 	let listener: ((message: ConferenceNewMessage) => void) | undefined;
 	const off = jest.fn();
 	const onNewMessage = jest.fn((next: (message: ConferenceNewMessage) => void) => {
@@ -27,6 +27,7 @@ const renderPreviews = () => {
 			<CallMessagePreviews onOpen={onOpen} onFocusLeave={onFocusLeave} />
 		</ConferenceContext.Provider>,
 		{
+			container,
 			wrapper: mockAppRoot().withJohnDoe().withTranslations('en', 'core', { Chat_message_from_name: '{{name}}: {{message}}' }).build(),
 		},
 	);
@@ -165,6 +166,24 @@ it('moves focus to the next preview when one is dismissed from the keyboard', as
 
 	expect(previews()[0]).toHaveFocus();
 	expect(onFocusLeave).not.toHaveBeenCalled();
+});
+
+// The window can run in a popout, whose document keeps its own focus apart from the opener's.
+it('moves focus to the next preview when one is dismissed from the keyboard in a window of its own', async () => {
+	const popout = document.body.appendChild(document.createElement('iframe'));
+	const popoutDocument = popout.contentDocument as Document;
+	const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime, document: popoutDocument });
+	const { send, onFocusLeave } = renderPreviews(popoutDocument.body.appendChild(popoutDocument.createElement('div')));
+	const inPopout = within(popoutDocument.body);
+
+	send(message('1'), message('2'));
+	act(() => inPopout.getAllByRole('button', { name: 'Dismiss_message_from_name' })[0].focus());
+	await user.keyboard('{Enter}');
+
+	expect(inPopout.getByRole('button', { name: 'ada: Message 2' })).toHaveFocus();
+	expect(onFocusLeave).not.toHaveBeenCalled();
+
+	popout.remove();
 });
 
 it('hands focus back when the last preview is dismissed from the keyboard', async () => {

@@ -53,7 +53,9 @@ const CallMessagePreviews = ({ compact = false, onOpen, onFocusLeave }: CallMess
 	const previews = shown.slice(0, limit).map(toPreview);
 
 	const handOffFocus = (mid: string) => {
-		if (!items.current.get(mid)?.contains(document.activeElement)) {
+		const item = items.current.get(mid);
+		// The item's own document: the window can run in a popout, whose focus is not the opener's.
+		if (!item?.contains(item.ownerDocument.activeElement)) {
 			return;
 		}
 
