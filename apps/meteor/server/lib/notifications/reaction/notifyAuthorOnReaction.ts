@@ -15,9 +15,12 @@ export async function notifyAuthorOnReaction(
 		return message;
 	}
 
-	const author = await Users.findOneById<Pick<IUser, '_id' | 'language' | 'status' | 'statusConnection' | 'settings'>>(message.u._id, {
-		projection: { 'language': 1, 'status': 1, 'statusConnection': 1, 'settings.preferences.receiveReactionNotifications': 1 },
-	});
+	const author = await Users.findOneActiveById<Pick<IUser, '_id' | 'language' | 'status' | 'statusConnection' | 'settings'>>(
+		message.u._id,
+		{
+			projection: { 'language': 1, 'status': 1, 'statusConnection': 1, 'settings.preferences.receiveReactionNotifications': 1 },
+		},
+	);
 	if (!author) {
 		return message;
 	}

@@ -16,7 +16,7 @@ const room = { _id: 'room1', t: 'c' } as IRoom;
 const reactor = { _id: 'reactor', username: 'reactor', name: 'Reactor' } as IUser;
 
 const modelsMock = {
-	Users: { findOneById: sinon.stub() },
+	Users: { findOneActiveById: sinon.stub() },
 	Subscriptions: { findOneByRoomIdAndUserId: sinon.stub() },
 };
 const notifyDesktopUserStub = sinon.stub();
@@ -51,8 +51,8 @@ describe('notifyAuthorOnReaction', () => {
 		shortnameToUnicodeStub.returnsArg(0);
 		settingsGetStub.reset();
 		settingsGetStub.returns(true);
-		modelsMock.Users.findOneById.reset();
-		modelsMock.Users.findOneById.resolves({ _id: 'author', status: 'online', statusConnection: 'online' });
+		modelsMock.Users.findOneActiveById.reset();
+		modelsMock.Users.findOneActiveById.resolves({ _id: 'author', status: 'online', statusConnection: 'online' });
 		modelsMock.Subscriptions.findOneByRoomIdAndUserId.reset();
 		modelsMock.Subscriptions.findOneByRoomIdAndUserId.resolves({ desktopNotifications: 'all', disableNotifications: false });
 	});
@@ -62,8 +62,15 @@ describe('notifyAuthorOnReaction', () => {
 		expect(notifyDesktopUserStub.called).to.be.false;
 	});
 
+	it('does not notify when the author is not an active user', async () => {
+		modelsMock.Users.findOneActiveById.resolves(null);
+		await notifyAuthorOnReaction(message, { user: reactor, reaction: ':smile:', room });
+		expect(modelsMock.Users.findOneActiveById.calledWith('author')).to.be.true;
+		expect(notifyDesktopUserStub.called).to.be.false;
+	});
+
 	it('does not notify when the author opted out via preference', async () => {
-		modelsMock.Users.findOneById.resolves({
+		modelsMock.Users.findOneActiveById.resolves({
 			_id: 'author',
 			status: 'online',
 			statusConnection: 'online',
