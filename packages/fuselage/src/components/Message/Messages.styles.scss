@@ -7,7 +7,6 @@
 @use './MessageGenericPreview/MessageGenericPreview.styles.scss';
 @use './MessageReactions/MessageReactions.styles.scss';
 @use './MessageStatusIndicator/MessageStatusIndicator.styles.scss';
-@use './MessageToolbar/MessageToolbar.styles.scss';
 @use './ThreadMessage/ThreadMessage.styles.scss';
 
 // Web only. The name, username, name container, body, block and highlight are frames, which state their own layout and
