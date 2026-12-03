@@ -1,5 +1,7 @@
 import { Apps, AppEvents } from '@rocket.chat/apps';
 import { User, ClientSafeError } from '@rocket.chat/core-services';
+import type { IUser } from '@rocket.chat/core-typings';
+import { UserStatus } from '@rocket.chat/core-typings';
 import { Roles, Settings, Users } from '@rocket.chat/models';
 import { escapeRegExp, escapeHTML, getLoginExpirationInDays, removeEmpty } from '@rocket.chat/tools';
 import { Accounts } from 'meteor/accounts-base';
@@ -7,6 +9,8 @@ import { Match } from 'meteor/check';
 import { Meteor } from 'meteor/meteor';
 import _ from 'underscore';
 
+import type { ILoginAttempt } from './ILoginAttempt';
+import { isLoginAttempt } from './ILoginAttempt';
 import { isValidAttemptByUser, isValidLoginAttemptByIp } from './restrictLoginAttempts';
 import { parseCSV } from '../../../lib/utils/parseCSV';
 import { safeHtmlDots } from '../../../lib/utils/safeHtmlDots';
@@ -24,6 +28,30 @@ import { joinDefaultChannels } from '../rooms/joinDefaultChannels';
 import { getAvatarSuggestionForUser } from '../users/getAvatarSuggestionForUser';
 import { setAvatarFromServiceWithValidation } from '../users/setUserAvatar';
 import { getBaseUserFields } from '../utils/functions/getBaseUserFields';
+
+type UserCreationOptions = {
+	profile?: { name?: string };
+	name?: string;
+	email?: string;
+	reason?: string;
+	globalRoles?: string[];
+	performedBy?: IUser;
+	joinDefaultChannels?: boolean;
+	joinDefaultChannelsSilenced?: boolean;
+	skipBeforeCreateUserCallback?: boolean;
+	skipAdminEmail?: boolean;
+	skipOnCreateUserCallback?: boolean;
+	skipEmailValidation?: boolean;
+	skipAuthServiceDefaultRoles?: boolean;
+	skipNewUserRolesSetting?: boolean;
+	skipAdminCheck?: boolean;
+	skipAfterCreateUserCallback?: boolean;
+	skipDefaultAvatar?: boolean;
+	skipAppsEngineEvent?: boolean;
+};
+
+type NewUser = Partial<IUser> & { globalRoles?: string[] };
+type AccountEmailUser = Meteor.User & Pick<IUser, 'name'>;
 
 Accounts.config({
 	forbidClientAccountCreation: true,
@@ -45,9 +73,9 @@ Object.assign(Accounts._defaultPublishFields.projection, (({ status, ...rest }) 
 // read the setting directly from MongoDB before proceeding with token cleanup.
 // This prevents tokens from being incorrectly deleted using Meteor's 90-day default.
 const { _expireTokens } = Accounts;
-Accounts._expireTokens = async function (oldestValidDate, userId) {
+Accounts._expireTokens = async function (oldestValidDate?: Date, userId?: string): Promise<void> {
 	if (!Accounts._options.loginExpirationInDays) {
-		const loginExpiration = await Settings.getValueById('Accounts_LoginExpiration');
+		const loginExpiration = await Settings.getValueById<number>('Accounts_LoginExpiration');
 		Accounts._options.loginExpirationInDays = getLoginExpirationInDays(loginExpiration);
 	}
 	return _expireTokens.call(Accounts, oldestValidDate, userId);
@@ -55,7 +83,7 @@ Accounts._expireTokens = async function (oldestValidDate, userId) {
 
 Meteor.startup(() => {
 	settings.watchMultiple(['Accounts_LoginExpiration', 'Site_Name', 'From_Email'], () => {
-		Accounts._options.loginExpirationInDays = getLoginExpirationInDays(settings.get('Accounts_LoginExpiration'));
+		Accounts._options.loginExpirationInDays = getLoginExpirationInDays(settings.get<number>('Accounts_LoginExpiration'));
 
 		Accounts.emailTemplates.siteName = settings.get('Site_Name');
 
@@ -77,9 +105,9 @@ Accounts.emailTemplates.userToActivate = {
 			: 'Accounts_Admin_Email_Approval_Needed_Default';
 
 		return Mailer.replace(i18n.t(email), {
-			name: escapeHTML(options.name),
-			email: escapeHTML(options.email),
-			reason: escapeHTML(options.reason),
+			name: escapeHTML(options.name ?? ''),
+			email: escapeHTML(options.email ?? ''),
+			reason: escapeHTML(options.reason ?? ''),
 		});
 	},
 };
@@ -99,7 +127,7 @@ Accounts.emailTemplates.userActivated = {
 		const action = active ? activated : 'Deactivated';
 
 		return Mailer.replace(i18n.t(`Accounts_Email_${action}`), {
-			name: escapeHTML(name),
+			name: escapeHTML(name ?? ''),
 		});
 	},
 };
@@ -119,14 +147,14 @@ Meteor.startup(() => {
 	});
 });
 
-Accounts.emailTemplates.verifyEmail.html = function (userModel, url) {
-	const name = safeHtmlDots(userModel.name);
+Accounts.emailTemplates.verifyEmail.html = function (userModel: AccountEmailUser, url) {
+	const name = safeHtmlDots(userModel.name!);
 
 	return Mailer.replace(verifyEmailTemplate, { Verification_Url: url, name });
 };
 
 Accounts.emailTemplates.verifyEmail.subject = function () {
-	const subject = settings.get('Verification_Email_Subject');
+	const subject = settings.get<string>('Verification_Email_Subject');
 	return Mailer.replace(subject || '');
 };
 
@@ -134,13 +162,13 @@ Accounts.urls.resetPassword = function (token) {
 	return Meteor.absoluteUrl(`reset-password/${token}`);
 };
 
-Accounts.emailTemplates.resetPassword.subject = function (userModel) {
-	return Mailer.replace(settings.get('Forgot_Password_Email_Subject') || '', {
+Accounts.emailTemplates.resetPassword.subject = function (userModel: AccountEmailUser) {
+	return Mailer.replace(settings.get<string>('Forgot_Password_Email_Subject') || '', {
 		name: userModel.name,
 	});
 };
 
-Accounts.emailTemplates.resetPassword.html = function (userModel, url) {
+Accounts.emailTemplates.resetPassword.html = function (userModel: AccountEmailUser, url) {
 	return Mailer.replacekey(
 		Mailer.replace(resetPasswordTemplate, {
 			name: userModel.name,
@@ -151,28 +179,28 @@ Accounts.emailTemplates.resetPassword.html = function (userModel, url) {
 };
 
 Accounts.emailTemplates.enrollAccount.subject = function (user) {
-	const subject = settings.get('Accounts_Enrollment_Email_Subject');
-	return Mailer.replace(subject, user);
+	const subject = settings.get<string>('Accounts_Enrollment_Email_Subject');
+	return Mailer.replace(subject, user as unknown as Record<string, unknown>);
 };
 
-Accounts.emailTemplates.enrollAccount.html = function (user = {} /* , url*/) {
+Accounts.emailTemplates.enrollAccount.html = function (user: Partial<IUser> = {}) {
 	return Mailer.replace(enrollAccountTemplate, {
-		name: escapeHTML(user.name),
+		name: escapeHTML(user.name ?? ''),
 		email: user.emails && user.emails[0] && escapeHTML(user.emails[0].address),
 	});
 };
 
-const validateEmailDomain = (user) => {
+const validateEmailDomain = (user: NewUser): boolean => {
 	if (user.type === 'visitor') {
 		return true;
 	}
 
-	let domainWhiteList = settings.get('Accounts_AllowedDomainsList');
-	if (_.isEmpty(domainWhiteList?.trim())) {
+	const allowedDomains = settings.get<string>('Accounts_AllowedDomainsList');
+	if (_.isEmpty(allowedDomains?.trim())) {
 		return true;
 	}
 
-	domainWhiteList = domainWhiteList.split(',').map((domain) => domain.trim());
+	const domainWhiteList = allowedDomains.split(',').map((domain) => domain.trim());
 
 	if (user.emails && user.emails.length > 0) {
 		const email = user.emails[0].address;
@@ -186,11 +214,11 @@ const validateEmailDomain = (user) => {
 	return true;
 };
 
-const onCreateUserAsync = async function (options, user = {}) {
+const onCreateUserAsync = async function (options: UserCreationOptions, user: NewUser = {}) {
 	if (!options.skipBeforeCreateUserCallback) {
 		await beforeCreateUserCallback.run(options, user);
 	}
-	user.status = 'offline';
+	user.status = UserStatus.OFFLINE;
 
 	user.active = user.active !== undefined ? user.active : !settings.get('Accounts_ManuallyApproveNewUsers');
 	if (settings.get('Accounts_ManuallyApproveNewUsers') && !user.active) {
@@ -204,7 +232,7 @@ const onCreateUserAsync = async function (options, user = {}) {
 	}
 
 	if (user.services) {
-		const verified = settings.get('Accounts_Verify_Email_For_External_Accounts');
+		const verified = settings.get<boolean>('Accounts_Verify_Email_For_External_Accounts');
 
 		for (const service of Object.values(user.services)) {
 			const suggestedName = service.name || service.username;
@@ -224,7 +252,7 @@ const onCreateUserAsync = async function (options, user = {}) {
 	}
 
 	if (!options.skipAdminEmail && !user.active) {
-		const destinations = [];
+		const destinations: string[] = [];
 		const usersInRole = await Roles.findUsersInRole('admin');
 		await usersInRole.forEach((adminUser) => {
 			if (Array.isArray(adminUser.emails)) {
@@ -236,12 +264,12 @@ const onCreateUserAsync = async function (options, user = {}) {
 
 		const email = {
 			to: destinations,
-			from: settings.get('From_Email'),
+			from: settings.get<string>('From_Email'),
 			subject: Accounts.emailTemplates.userToActivate.subject(),
 			html: Accounts.emailTemplates.userToActivate.html({
 				...options,
 				name: options.name || options.profile?.name,
-				email: options.email || user.emails[0].address,
+				email: options.email || user.emails![0].address,
 			}),
 		};
 
@@ -259,15 +287,15 @@ const onCreateUserAsync = async function (options, user = {}) {
 	return removeEmpty(user);
 };
 
-Accounts.onCreateUser(function (...args) {
+Accounts.onCreateUser(function (this: unknown, ...args: [UserCreationOptions, NewUser]) {
 	// Depends on meteor support for Async
 	return onCreateUserAsync.call(this, ...args);
 });
 
 const { insertUserDoc } = Accounts;
 
-Accounts.insertUserDoc = async function (options, user) {
-	const globalRoles = new Set();
+Accounts.insertUserDoc = async function (options: UserCreationOptions, user: NewUser): Promise<string> {
+	const globalRoles = new Set<string>();
 
 	if (Match.test(options.globalRoles, [String]) && options.globalRoles.length > 0) {
 		options.globalRoles.map((role) => globalRoles.add(role));
@@ -318,9 +346,7 @@ Accounts.insertUserDoc = async function (options, user) {
 
 	const _id = await insertUserDoc.call(Accounts, options, user);
 
-	user = await Users.findOne({
-		_id,
-	});
+	user = (await Users.findOneById(_id))!;
 
 	/**
 	 * if settings shows setup wizard to be pending
@@ -344,20 +370,20 @@ Accounts.insertUserDoc = async function (options, user) {
 	await addUserRolesAsync(_id, roles);
 
 	// Make user's roles to be present on callback
-	user = await Users.findOneById(_id, { projection: { username: 1, type: 1, roles: 1 } });
+	const createdUser = (await Users.findOneById(_id, { projection: { username: 1, type: 1, roles: 1 } }))!;
 
-	if (user.username) {
+	if (createdUser.username) {
 		if (options.joinDefaultChannels !== false) {
 			await joinDefaultChannels(_id, options.joinDefaultChannelsSilenced);
 		}
 
-		if (!options.skipAfterCreateUserCallback && user.type !== 'visitor') {
+		if (!options.skipAfterCreateUserCallback && createdUser.type !== 'visitor') {
 			setImmediate(() => {
-				return callbacks.run('afterCreateUser', user);
+				return callbacks.run('afterCreateUser', createdUser);
 			});
 		}
 		if (!options.skipDefaultAvatar && settings.get('Accounts_SetDefaultAvatar') === true) {
-			const avatarSuggestions = await getAvatarSuggestionForUser(user);
+			const avatarSuggestions = await getAvatarSuggestionForUser(createdUser as IUser);
 			const [service] = Object.keys(avatarSuggestions);
 			if (service) {
 				await setAvatarFromServiceWithValidation(_id, avatarSuggestions[service].blob, '', service);
@@ -367,7 +393,7 @@ Accounts.insertUserDoc = async function (options, user) {
 
 	if (!options.skipAppsEngineEvent) {
 		// `post` triggered events don't need to wait for the promise to resolve
-		Apps.self?.triggerEvent(AppEvents.IPostUserCreated, { user, performedBy: options.performedBy }).catch((e) => {
+		Apps.self?.triggerEvent(AppEvents.IPostUserCreated, { user: createdUser, performedBy: options.performedBy }).catch((e) => {
 			Apps.self?.getRocketChatLogger().error({ msg: 'Error while executing post user created event', err: e });
 		});
 	}
@@ -375,8 +401,14 @@ Accounts.insertUserDoc = async function (options, user) {
 	return _id;
 };
 
-const validateLoginAttemptAsync = async function (login) {
-	login = await callbacks.run('beforeValidateLogin', login);
+const validateLoginAttemptAsync = async function (raw: unknown): Promise<boolean> {
+	if (!isLoginAttempt(raw)) {
+		throw new ClientSafeError('error-invalid-login-attempt', 'Invalid login attempt', {
+			function: 'Accounts.validateLoginAttempt',
+		});
+	}
+
+	let login: ILoginAttempt = await callbacks.run('beforeValidateLogin', raw);
 
 	if (!(await isValidLoginAttemptByIp(getClientAddress(login.connection)))) {
 		throw new ClientSafeError('error-login-blocked-for-ip', 'Login has been temporarily blocked For IP', {
@@ -392,6 +424,12 @@ const validateLoginAttemptAsync = async function (login) {
 
 	if (login.allowed !== true) {
 		return login.allowed;
+	}
+
+	if (!login.user) {
+		throw new ClientSafeError('error-user-not-found', 'User not found', {
+			function: 'Accounts.validateLoginAttempt',
+		});
 	}
 
 	if (login.user.type === 'visitor') {
@@ -417,7 +455,7 @@ const validateLoginAttemptAsync = async function (login) {
 	}
 
 	if (login.user.roles.includes('admin') === false && login.type === 'password' && settings.get('Accounts_EmailVerification') === true) {
-		const validEmail = login.user.emails.filter((email) => email.verified === true);
+		const validEmail = login.user.emails?.filter((email) => email.verified === true) ?? [];
 		if (validEmail.length === 0) {
 			throw new ClientSafeError('error-invalid-email', 'Invalid email __email__');
 		}
@@ -425,29 +463,30 @@ const validateLoginAttemptAsync = async function (login) {
 
 	login = await callbacks.run('onValidateLogin', login);
 
+	if (!login.user) {
+		throw new ClientSafeError('error-user-not-found', 'User not found', {
+			function: 'Accounts.validateLoginAttempt',
+		});
+	}
+
 	await Users.updateLastLoginById(login.user._id);
 	setImmediate(() => {
 		return callbacks.run('afterValidateLogin', login);
 	});
 
-	/**
-	 * Trigger the event only when the
-	 * user does login in Rocket.chat
-	 */
 	if (login.type !== 'resume') {
-		// App IPostUserLoggedIn event hook
 		await Apps.self?.triggerEvent(AppEvents.IPostUserLoggedIn, login.user);
 	}
 
 	return true;
 };
 
-Accounts.validateLoginAttempt(function (...args) {
+Accounts.validateLoginAttempt(function (this: unknown, ...args: [unknown]) {
 	// Depends on meteor support for Async
 	return validateLoginAttemptAsync.call(this, ...args);
 });
 
-Accounts.validateNewUser((user) => {
+Accounts.validateNewUser((user: IUser) => {
 	if (user.type === 'visitor') {
 		return true;
 	}
@@ -463,17 +502,17 @@ Accounts.validateNewUser((user) => {
 	return true;
 });
 
-Accounts.validateNewUser((user) => {
+Accounts.validateNewUser((user: IUser) => {
 	if (user.type === 'visitor') {
 		return true;
 	}
 
-	let domainWhiteList = settings.get('Accounts_AllowedDomainsList');
-	if (_.isEmpty(domainWhiteList?.trim())) {
+	const allowedDomains = settings.get<string>('Accounts_AllowedDomainsList');
+	if (_.isEmpty(allowedDomains?.trim())) {
 		return true;
 	}
 
-	domainWhiteList = domainWhiteList.split(',').map((domain) => domain.trim());
+	const domainWhiteList = allowedDomains.split(',').map((domain) => domain.trim());
 
 	if (user.emails && user.emails.length > 0) {
 		const email = user.emails[0].address;
@@ -487,7 +526,7 @@ Accounts.validateNewUser((user) => {
 	return true;
 });
 
-Accounts.onLogin(async ({ user }) => {
+Accounts.onLogin(async ({ user }: { user: IUser }) => {
 	if (!user || !user.services || !user.services.resume || !user.services.resume.loginTokens || !user._id) {
 		return;
 	}
