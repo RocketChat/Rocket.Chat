@@ -1,0 +1,30 @@
+apps/meteor/package.json
+  s_fc9a6be66a0c5c::t_0057c30ddefd67 201
+apps/meteor/server/lib/http/compression.ts
+  s_fc9a6be66a0c5c::t_4d9f5a7feb2a32 37
+.yarn/patches/compression-npm-1.8.2-4b720da886.patch
+  s_fc9a6be66a0c5c::t_233ea9f12c8429 2,5-72,81-171
+  s_fc9a6be66a0c5c::t_75799a8af15c2e 73-79
+  s_fc9a6be66a0c5c::t_0057c30ddefd67 1,3-4,80
+docs/features/http-server.md
+  s_fc9a6be66a0c5c::t_1ea315da03048c 119-120
+  s_fc9a6be66a0c5c::t_4d9f5a7feb2a32 117-118
+yarn.lock
+  s_fc9a6be66a0c5c::t_99a219cdf13cb3 11259,21178,21194-21209
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f41a88be37077786df785390bb0d5b15cde946f8",
+  "prompts": {},
+  "sessions": {
+    "s_fc9a6be66a0c5c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cc37bd0f-4a1d-484e-a501-e11d45a8aa37",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
