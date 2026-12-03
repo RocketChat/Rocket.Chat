@@ -24,7 +24,8 @@ Every request goes through three stages:
      `.well-known` metadata, as plain Hono routes;
    - Express apps, each under the paths it serves: passport (`/oauth/*`, `/_oauth/*`), the OAuth2 server
      (`/oauth/*` under the path prefix, after passport), the Apps-Engine HTTP API (`/api/apps/private/*`,
-     `/api/apps/public/*`) and UiKit interactions (`/api/apps/ui.interaction/*`);
+     `/api/apps/public/*`), UiKit interactions (`/api/apps/ui.interaction/*`), and, under the path prefix, request
+     seats (`/requestSeats/*`, `/links/manage-subscription/*`) and the swagger page (`/api-docs/*`);
    - the DDP endpoints' non-websocket answers (see [DDP sessions](ddp-sessions.md)).
 3. **Meteor's app** gets every request no route answered, untouched. That is still most of the product's pages and
    files: the client page, `public/`, avatars, uploads, assets, livechat, i18n, SAML, CAS and every other
