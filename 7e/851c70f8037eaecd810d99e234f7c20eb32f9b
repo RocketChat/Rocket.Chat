@@ -1,0 +1,22 @@
+apps/meteor/server/lib/notifications/reaction/notifyAuthorOnReaction.ts
+  s_730894c11cc169::t_9dc91e1a1c43cf 8,66
+apps/meteor/server/lib/notifications/reaction/notifyAuthorOnReaction.test.ts
+  s_730894c11cc169::t_9dc91e1a1c43cf 27,34,55-56,163-171
+  s_730894c11cc169::t_0a291954713f46 172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7e851c70f8037eaecd810d99e234f7c20eb32f9b",
+  "prompts": {},
+  "sessions": {
+    "s_730894c11cc169": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d176beee-3c06-4dc9-9486-ae5de4643134",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
