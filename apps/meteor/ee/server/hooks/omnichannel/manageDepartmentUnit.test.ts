@@ -27,9 +27,9 @@ before(async () => {
 			getUnitsFromUser: getUnitsFromUserStub,
 		},
 	});
-	mock.module('../../../../server/lib/authorization/hasRole', {
+	mock.module('@rocket.chat/core-services', {
 		exports: {
-			hasAnyRoleAsync: hasAnyRoleStub,
+			Authorization: { hasAnyRole: hasAnyRoleStub },
 		},
 	});
 	({ manageDepartmentUnit } = await import('./manageDepartmentUnit'));
