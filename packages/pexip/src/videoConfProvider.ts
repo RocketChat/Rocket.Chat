@@ -61,8 +61,16 @@ export class PexipVideoConfProvider {
 
 		const url = new URL(call.url);
 
-		if (user?.name) {
-			url.searchParams.set('name', user.name);
+		if (user) {
+			const { _id: uid, name } = user;
+
+			if (name) {
+				url.searchParams.set('name', name);
+			}
+
+			// Pexip hands the tag back with the participant in its events, which is how a participant is told
+			// apart from a namesake without leaning on the display name.
+			url.searchParams.set('callTag', uid);
 		}
 
 		// Only an explicit `false` mutes: the caller saying nothing about a device is not the same as the caller
