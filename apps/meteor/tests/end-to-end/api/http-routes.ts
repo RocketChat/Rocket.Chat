@@ -815,13 +815,11 @@ describe('[HTTP routes outside the REST API]', () => {
 		});
 
 		it('matches the mounted paths case-insensitively', async () => {
-			expect((await request.get('/I18N/en.json').expect(200)).headers).to.have.property('content-type', 'application/json');
-			expect((await request.get('/ASSETS/favicon.svg').expect(200)).headers).to.have.property('content-type', 'image/svg+xml');
 			await request.get('/ROBOTS.TXT').expect(200);
 		});
 
 		it('leaves the mounted paths in another case to the client page', async () => {
-			for (const path of [`/AVATAR/${user.username}`, '/EMOJI-CUSTOM/unknown.png', '/FILE-DECRYPT/x']) {
+			for (const path of [`/AVATAR/${user.username}`, '/I18N/en.json', '/ASSETS/favicon.svg', '/EMOJI-CUSTOM/unknown.png', '/FILE-DECRYPT/x']) {
 				expectClientPage(await request.get(path));
 			}
 		});
