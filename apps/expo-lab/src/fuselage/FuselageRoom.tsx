@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActionSheetIOS, FlatList, Image, Modal, Platform, Pressable, Text as RNText, TextInput, View } from 'react-native';
+import { ActionSheetIOS, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, Text as RNText, TextInput, View } from 'react-native';
 import {
 	Icon,
 	Message,
@@ -303,7 +303,7 @@ export function FuselageRoom({ session, room, onBack }: Props) {
 	}, [session, room]);
 
 	return (
-		<View style={{ flex: 1, paddingTop: 64 }}>
+		<KeyboardAvoidingView style={{ flex: 1, paddingTop: 64 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={0}>
 			<View style={{ padding: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
 				<Pressable onPress={onBack}>
 					<RNText style={{ fontSize: 16 }}>{'< Back'}</RNText>
@@ -358,6 +358,6 @@ export function FuselageRoom({ session, room, onBack }: Props) {
 					<RNText style={{ color: '#fff', fontWeight: '600', fontSize: 14 }}>Send</RNText>
 				</Pressable>
 			</View>
-		</View>
+		</KeyboardAvoidingView>
 	);
 }
