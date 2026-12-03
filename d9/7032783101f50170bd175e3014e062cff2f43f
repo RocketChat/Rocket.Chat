@@ -1,0 +1,34 @@
+apps/meteor/server/lib/http/listening/takeSocketSettingsFromMeteorMain.test.ts
+  s_bb699ee5e6108a::t_e331a95f9ec3e2 1-52
+  s_bb699ee5e6108a::t_b005d59390f282 53-55
+.changeset/unix-socket-survives-sighup.md
+  s_bb699ee5e6108a::t_e5ad4af3b4986b 1-5
+apps/meteor/server/lib/http/listening/takeSocketSettingsFromMeteorMain.ts
+  s_bb699ee5e6108a::t_a8547220fb4b5e 1-30
+apps/meteor/server/lib/http/httpServer.ts
+  s_bb699ee5e6108a::t_e970db3485d729 8,14-15,69
+apps/meteor/server/lib/http/listening/meteorCompat/removeSocketFileOnSignals.test.ts
+  s_bb699ee5e6108a::t_3c07965d70a07b 9,19-26
+apps/meteor/server/lib/http/listening/meteorCompat/removeSocketFileOnSignals.ts
+  s_bb699ee5e6108a::t_a8609989ffe3f8 4-5,8
+apps/meteor/server/lib/http/listening/socketFile.test.ts
+  s_bb699ee5e6108a::t_8eef77cfda599f 152,181
+docs/features/http-server.md
+  s_bb699ee5e6108a::t_ed2fcc81333480 96-97,103-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d97032783101f50170bd175e3014e062cff2f43f",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
