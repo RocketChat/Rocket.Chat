@@ -49,7 +49,38 @@ const previewed = () => previews().map((preview) => preview.getAttribute('aria-l
 
 const dismissButtons = () => screen.getAllByRole('button', { name: 'Dismiss_message_from_name' });
 
+// jsdom shows no focus as visible; browsers show the focus a key moved, and keep showing it when a script moves it on.
+let keyPressedLast = false;
+let focusVisible: EventTarget | null = null;
+document.addEventListener(
+	'keydown',
+	() => {
+		keyPressedLast = true;
+	},
+	true,
+);
+document.addEventListener(
+	'pointerdown',
+	() => {
+		keyPressedLast = false;
+	},
+	true,
+);
+document.addEventListener(
+	'focusin',
+	(event) => {
+		focusVisible = keyPressedLast ? event.target : null;
+	},
+	true,
+);
+const { matches } = Element.prototype;
+jest.spyOn(Element.prototype, 'matches').mockImplementation(function (this: Element, selectors: string) {
+	return selectors === ':focus-visible' ? this === focusVisible : matches.call(this, selectors);
+});
+
 beforeEach(() => {
+	keyPressedLast = false;
+	focusVisible = null;
 	jest.useFakeTimers();
 });
 
@@ -133,6 +164,20 @@ it('keeps the previews up while one has focus', async () => {
 
 	await user.tab();
 	await user.tab();
+	act(() => jest.advanceTimersByTime(MESSAGE_PREVIEW_VISIBLE_MS));
+
+	expect(previews()).toHaveLength(0);
+});
+
+// A click leaves the focus behind, in the next preview once it dismisses one, and that must not keep them up.
+it('lets the previews go once the pointer that dismissed one leaves', async () => {
+	const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+	const { send } = renderPreviews();
+
+	send(message('1'), message('2'));
+	await user.click(dismissButtons()[0]);
+	await user.hover(previews()[0]);
+	await user.unhover(previews()[0]);
 	act(() => jest.advanceTimersByTime(MESSAGE_PREVIEW_VISIBLE_MS));
 
 	expect(previews()).toHaveLength(0);
