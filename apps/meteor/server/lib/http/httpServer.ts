@@ -4,6 +4,7 @@ import type { Duplex } from 'node:stream';
 import { RESPONSE_ALREADY_SENT, createMiddlewareSlot, createNodeServer, createRootApp } from '@rocket.chat/http-router';
 import { WebApp } from 'meteor/webapp';
 
+import { listen } from './listening/listen';
 import { closeIdleSocketsQuickly } from './socketTimeouts';
 
 // trusts one reverse proxy in front of the server unless told otherwise
@@ -61,6 +62,6 @@ httpServer.on('upgrade', (req, socket, head) => {
 	WebApp.httpServer.emit('upgrade', req, socket, head);
 });
 
-WebApp.startListening = (_meteorHttpServer, listenOptions, cb) => {
-	httpServer.listen(listenOptions, cb);
+WebApp.startListening = (_meteorHttpServer, _meteorListenOptions, cb) => {
+	listen(httpServer, cb);
 };
