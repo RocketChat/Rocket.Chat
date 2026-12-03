@@ -335,15 +335,20 @@ function Box({ is, children, fontScale, color, display, withTruncatedText, onCli
 
 	const viewStyle = buildViewStyle(rest as BoxProps);
 
+	let content = children;
+	if (typeof children === 'string' || typeof children === 'number') {
+		content = <Text style={buildTextStyle(fontScale, color)} numberOfLines={withTruncatedText ? 1 : undefined}>{children}</Text>;
+	}
+
 	if (handler) {
 		return (
 			<Pressable onPress={handler} disabled={disabled} style={[viewStyle, style as ViewStyle]}>
-				{children}
+				{content}
 			</Pressable>
 		);
 	}
 
-	return <View style={[viewStyle, style as ViewStyle]}>{children}</View>;
+	return <View style={[viewStyle, style as ViewStyle]}>{content}</View>;
 }
 
 export default Box;
