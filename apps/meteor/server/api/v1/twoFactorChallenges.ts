@@ -122,7 +122,7 @@ const challengeEndpoints = API.v1
 			const hashedToken = hashLoginToken(stampedToken.token);
 
 			const connection = {
-				...generateConnection(this.requestIp ?? '', this.request.headers),
+				...generateConnection(this.requestIp as string, this.request.headers),
 				token: hashedToken,
 			} as unknown as IMethodConnection;
 
