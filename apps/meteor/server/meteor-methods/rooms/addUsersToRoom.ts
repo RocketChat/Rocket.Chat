@@ -6,7 +6,7 @@ import { normalizeBareJid } from '@rocket.chat/tools';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { beforeAddUsersToRoom } from '../../lib/callbacks/beforeAddUserToRoom';
 import { i18n } from '../../lib/i18n';
-import { addUserToRoom } from '../../lib/rooms/addUserToRoom';
+import { completeRoomAddition, prepareRoomAddition } from '../../lib/rooms/addUserToRoom';
 
 export const sanitizeUsername = (username: string) => {
 	const isFederatedUsername = username.includes('@') && username.includes(':');
@@ -82,7 +82,7 @@ export const addUsersToRoomMethod = async (userId: string, data: { rid: string; 
 
 	await beforeAddUsersToRoom.run({ usernames, inviter: user }, room);
 
-	// Every listed user is checked before anyone is added, so a rejected request leaves the room unchanged
+	// Every listed user is checked before anyone is added, so a refused request leaves the room unchanged
 	const foundUsers = await Promise.all(
 		usernames.map(async (username) => {
 			const newUser = await Users.findOneByUsernameIgnoringCase(sanitizeUsername(username));
@@ -109,23 +109,24 @@ export const addUsersToRoomMethod = async (userId: string, data: { rid: string; 
 	}
 	const subscribedUserIds = new Set(subscriptions.map(({ u }) => u._id));
 
-	await Promise.all(
-		newUsers.map(async (newUser) => {
-			if (!subscribedUserIds.has(newUser._id)) {
-				return addUserToRoom(data.rid, newUser, user);
-			}
-			if (!newUser.username) {
-				return;
-			}
-			void api.broadcast('notify.ephemeralMessage', userId, data.rid, {
-				msg: i18n.t('Username_is_already_in_here', {
-					interpolation: { escapeValue: false },
-					username: newUser.username,
-					lng: user?.language,
-				}),
-			});
-		}),
+	// The room's checks and before-add hooks (apps, guest limits, ABAC...) run for everyone before the first user is added
+	const additions = await Promise.all(
+		newUsers.filter(({ _id }) => !subscribedUserIds.has(_id)).map((newUser) => prepareRoomAddition(data.rid, newUser, user)),
 	);
+	await Promise.all(additions.filter((addition) => addition !== undefined).map((addition) => completeRoomAddition(addition)));
+
+	for (const { _id, username } of newUsers) {
+		if (!subscribedUserIds.has(_id) || !username) {
+			continue;
+		}
+		void api.broadcast('notify.ephemeralMessage', userId, data.rid, {
+			msg: i18n.t('Username_is_already_in_here', {
+				interpolation: { escapeValue: false },
+				username,
+				lng: user?.language,
+			}),
+		});
+	}
 
 	return true;
 };
