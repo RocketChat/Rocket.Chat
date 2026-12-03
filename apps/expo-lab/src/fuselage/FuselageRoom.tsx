@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActionSheetIOS, FlatList, Image, Modal, Platform, Pressable, Text as RNText, View } from 'react-native';
+import { ActionSheetIOS, FlatList, Image, Modal, Platform, Pressable, Text as RNText, TextInput, View } from 'react-native';
 import {
 	Icon,
 	Message,
@@ -32,7 +32,7 @@ import { UiKitMessage } from '@rocket.chat/fuselage-ui-kit';
 import { Markup } from '@rocket.chat/gazzodown';
 
 import { AppAvatar } from '../AppAvatar';
-import { loadHistory, postBlockAction, subscribeRoom, userAvatarUrl, type ChatMessage, type RoomItem, type UiKitBlockAction } from '../api';
+import { loadHistory, postBlockAction, sendMessage, subscribeRoom, userAvatarUrl, type ChatMessage, type RoomItem, type UiKitBlockAction } from '../api';
 import type { Session } from '../session';
 
 const emojiMap: Record<string, string> = {
@@ -263,8 +263,20 @@ export function FuselageRoom({ session, room, onBack }: Props) {
 	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [cardUser, setCardUser] = useState<ChatMessage['u'] | null>(null);
+	const [text, setText] = useState('');
+	const [sending, setSending] = useState(false);
 
 	const onUserPress = useCallback((user: ChatMessage['u']) => setCardUser(user), []);
+
+	const handleSend = useCallback(() => {
+		const msg = text.trim();
+		if (!msg || sending) return;
+		setSending(true);
+		sendMessage(session, room.rid, msg)
+			.then(() => setText(''))
+			.catch(() => undefined)
+			.finally(() => setSending(false));
+	}, [text, sending, session, room.rid]);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -327,6 +339,25 @@ export function FuselageRoom({ session, room, onBack }: Props) {
 					onClose={() => setCardUser(null)}
 				/>
 			)}
+			<View style={{ flexDirection: 'row', alignItems: 'flex-end', padding: 8, gap: 8, borderTopWidth: 1, borderTopColor: '#e4e7ea' }}>
+				<TextInput
+					style={{ flex: 1, minHeight: 36, maxHeight: 120, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: '#ccc', borderRadius: 8, fontSize: 14 }}
+					placeholder='Message…'
+					value={text}
+					onChangeText={setText}
+					multiline
+					onSubmitEditing={handleSend}
+					blurOnSubmit={false}
+					editable={!sending}
+				/>
+				<Pressable
+					onPress={handleSend}
+					disabled={!text.trim() || sending}
+					style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, backgroundColor: text.trim() && !sending ? '#156ff5' : '#ccc' }}
+				>
+					<RNText style={{ color: '#fff', fontWeight: '600', fontSize: 14 }}>Send</RNText>
+				</Pressable>
+			</View>
 		</View>
 	);
 }
