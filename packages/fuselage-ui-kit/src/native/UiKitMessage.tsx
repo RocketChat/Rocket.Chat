@@ -13,6 +13,7 @@ import WebHeaderBlock from '../blocks/HeaderBlock';
 import WebSectionBlock from '../blocks/SectionBlock';
 import { CheckboxElement, LinearScaleElement, OverflowElement, RadioButtonElement, ToggleSwitchElement } from './blocks/controls';
 import { ButtonElement, ImageElement } from './blocks/elements';
+import { InputBlock, PlainTextInputElement } from './blocks/input';
 import { MarkdownBlock } from './blocks/layout';
 import { CarouselBlock } from './blocks/carousel';
 import { ImageBlock, VideoBlock } from './blocks/media';
@@ -147,6 +148,14 @@ export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 
 	overflow(block: UiKit.OverflowElement, context: UiKit.BlockContext, index: number) {
 		return context === UiKit.BlockContext.BLOCK ? null : <OverflowElement key={index} block={block} />;
+	}
+
+	input(block: UiKit.InputBlock, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? <InputBlock key={index} block={block} renderer={this} /> : null;
+	}
+
+	plain_text_input(block: UiKit.PlainTextInputElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <PlainTextInputElement key={index} block={block} />;
 	}
 }
 

@@ -64,6 +64,26 @@ export const samplePayloads: SamplePayload[] = [
 		],
 	},
 	{
+		name: 'input: text fields',
+		blocks: [
+			{
+				type: 'input',
+				appId,
+				blockId: 'in1',
+				label: plain('Your name'),
+				element: { type: 'plain_text_input', appId, blockId: 'in1', actionId: 'name', placeholder: plain('Enter your name') },
+				hint: plain('As it appears on your badge'),
+			},
+			{
+				type: 'input',
+				appId,
+				blockId: 'in2',
+				label: plain('Description'),
+				element: { type: 'plain_text_input', appId, blockId: 'in2', actionId: 'desc', placeholder: plain('Tell us about yourself'), multiline: true },
+			},
+		] as unknown as UiKit.Block[],
+	},
+	{
 		name: 'unsupported blocks and elements',
 		blocks: [
 			{ type: 'input', appId, blockId: 'in1', label: plain('Name'), element: { type: 'plain_text_input', appId, blockId: 'in1', actionId: 'name' } },
