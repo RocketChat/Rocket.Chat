@@ -5,7 +5,7 @@ import { expect, fireEvent, fn, userEvent } from 'storybook/test';
 
 import { SidebarCollapseGroup } from './SidebarCollapseGroup';
 import { SidebarCollapseGroupMenu } from './SidebarCollapseGroupMenu';
-import { SidebarItem, SidebarItemBadge, SidebarItemLink, SidebarItemTitle, SidebarListItem } from './SidebarItem';
+import { SidebarItem, SidebarItemBadge, SidebarItemLink, SidebarItemTitle } from './SidebarItem';
 import { ariaSnapshot, expectForwards, expectKeyboardActivation, expectTabOrder, shellClasses } from '../../testing/g0';
 import { IconButton } from '../Button';
 
@@ -29,7 +29,7 @@ const attributes = (name: string) => ({
 });
 
 const row = (name: string) => (
-	<SidebarListItem>
+	<div role='listitem'>
 		<SidebarItem is='div'>
 			<SidebarItemTitle>
 				<SidebarItemLink href={`#${name}`} onClick={(event) => event.preventDefault()}>
@@ -37,7 +37,7 @@ const row = (name: string) => (
 				</SidebarItemLink>
 			</SidebarItemTitle>
 		</SidebarItem>
-	</SidebarListItem>
+	</div>
 );
 
 const rootHandlers = { onClick: fn(), onKeyDown: fn(), onFocus: fn(), onBlur: fn(), onMouseEnter: fn(), onMouseLeave: fn() };
@@ -254,7 +254,6 @@ export const ClassContract: Story = {
 				'root > div > div[0] > div[1]: rcx-item__actions--reveal-hover rcx-sidebar-collapse-group__menu-wrapper',
 				'root > div > div[0] > div[1] > div > span: rcx-sidebar-collapse-group__menu',
 				'root > div > div[1]: rcx-item-group rcx-sidebar-collapse-group__panel rcx-sidebar-collapse-group__panel--expanded',
-				'root > div > div[1] > div: rcx-sidebar-item__list-item',
 				'root > div > div[1] > div > div: rcx-item rcx-sidebar-item rcx-sidebar-item--level-1',
 				'root > div > div[1] > div > div > div > a: rcx-item__link rcx-sidebar-item__link',
 			].join('\n'),

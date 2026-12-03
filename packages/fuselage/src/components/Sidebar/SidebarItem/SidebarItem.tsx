@@ -53,6 +53,7 @@ export const SidebarItem = ({
 			{...(!isContainer && { href, target, rel, download })}
 			is={is}
 			inset='md'
+			insetBlock={level === 2 ? 'sm' : undefined}
 			selected={selected}
 			highlighted={highlighted}
 			focused={focused}

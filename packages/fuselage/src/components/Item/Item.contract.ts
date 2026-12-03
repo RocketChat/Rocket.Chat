@@ -54,7 +54,10 @@ export type ItemContract = ItemPartContract & {
 	 * Marks the row as the one being edited, as a message whose text is in the composer.
 	 */
 	editing?: boolean;
-	variant?: 'danger' | 'success' | 'warning';
+	/**
+	 * The color of the row's text. `strong` is the color of titles and labels, as for a navigation link among rows.
+	 */
+	variant?: 'danger' | 'success' | 'warning' | 'strong';
 	/**
 	 * Widens the gap between the slots, as a row whose content takes two lines needs. A row told nothing counts the
 	 * children of the `ItemContent` it holds directly; a row that holds it through another component says so here.
@@ -120,6 +123,11 @@ export type ItemDescriptionContract = ItemPartContract & {
 	 * `large` uses the title's text size, for a status or any line that should read as much as the title.
 	 */
 	size?: 'default' | 'large';
+	/**
+	 * On a line of an `ItemRow`, takes only the width the other slots leave, so a long description truncates before a badge
+	 * beside it shrinks.
+	 */
+	fill?: boolean;
 };
 
 export type ItemDividerContract = ItemPartContract & {

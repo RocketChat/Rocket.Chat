@@ -269,6 +269,9 @@ const itemTones = {
 	warning: {
 		color: '$rcx-status-font-on-warning',
 	},
+	strong: {
+		color: '$rcx-font-titles-labels',
+	},
 	disabled: {
 		color: '$rcx-font-disabled',
 	},

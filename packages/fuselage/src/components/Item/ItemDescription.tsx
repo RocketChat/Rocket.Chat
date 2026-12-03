@@ -1,7 +1,8 @@
 import { styled, Text } from '@tamagui/web';
+import { useContext } from 'react';
 
 import type { ItemDescriptionContract } from './Item.contract';
-import { useItemContext } from './ItemContext';
+import { ItemRowContext, useItemContext } from './ItemContext';
 import { joinClasses } from './classes';
 import type { ItemPartProps } from './types';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
@@ -40,6 +41,11 @@ const itemDescriptionVariants = {
 			overflow: 'visible',
 			whiteSpace: 'normal',
 			overflowWrap: 'anywhere',
+		},
+	},
+	fill: {
+		true: {
+			flexBasis: 0,
 		},
 	},
 	scale: {
@@ -96,10 +102,13 @@ const scaleOf = (large: boolean, highlighted: boolean) => {
  * The secondary line of an `Item`, such as a last message preview or a username.
  */
 const ItemDescription = (props: ItemDescriptionProps) => {
-	const { is, inline, truncate = true, size = 'default', children } = props;
+	const { is, inline, truncate = true, size = 'default', fill, children } = props;
 	const { highlighted } = useItemContext();
+	const row = useContext(ItemRowContext);
+	// Only a line of a row lays its slots side by side: in a column the basis would be a height
+	const fills = !!fill && !!row && row !== 'detached';
 	const classes = joinClasses(
-		`rcx-item__description${inline ? ' rcx-item__description--inline' : ''}${truncate ? '' : ' rcx-item__description--wrap'}${size === 'large' ? ' rcx-item__description--large' : ''}`,
+		`rcx-item__description${inline ? ' rcx-item__description--inline' : ''}${truncate ? '' : ' rcx-item__description--wrap'}${size === 'large' ? ' rcx-item__description--large' : ''}${fills ? ' rcx-item__description--fill' : ''}`,
 		props.className,
 	);
 	const tag = is ?? (inline ? 'span' : 'div');
@@ -110,6 +119,7 @@ const ItemDescription = (props: ItemDescriptionProps) => {
 		<ItemDescriptionFrame
 			layout={inline ? 'inline' : 'span'}
 			wrap={!truncate}
+			fill={fills}
 			scale={scale}
 			className={classes}
 			render={
@@ -131,6 +141,7 @@ const ItemDescription = (props: ItemDescriptionProps) => {
 		<ItemDescriptionFrame
 			layout={inline ? 'inline' : undefined}
 			wrap={!truncate}
+			fill={fills}
 			scale={scale}
 			className={classes}
 			render={

@@ -6,18 +6,11 @@
 @use '../../styles/functions.scss' as *;
 @use '../../styles/mixins/link.scss' as *;
 @use './variables.scss' as *;
-@use './SidebarItem/SidebarItem.styles.scss';
-
-$sidebar-color-stroke-extra-light: theme('sidebar-color-stroke-extra-light', colors.stroke(light));
 
 .rcx-sidebar {
-	// Interim `[class]` bump: the divider is an `ItemDivider` whose frame sets the border color
-	&--divider[class] {
-		border-color: $sidebar-color-stroke-extra-light;
-
-		&.rcx-item-divider::before {
-			border-color: $sidebar-color-stroke-extra-light;
-		}
+	// A pseudo-element: the line of a divider, in the stroke the sidebar's other parts border with
+	&--divider.rcx-item-divider::before {
+		border-color: colors.stroke(light);
 	}
 
 	&-collapse-group {
@@ -157,25 +150,6 @@ $sidebar-color-stroke-extra-light: theme('sidebar-color-stroke-extra-light', col
 		// A property a frame has no key for, inherited by the rows the panel holds
 		&__panel {
 			list-style: none;
-		}
-	}
-
-	// Interim `[class]` bump: the link is an `Item` whose frame sets the color. Only the colors of a link: its focus ring
-	// is the row's.
-	&-link[class] {
-		color: theme('link-color', $sidebar-link-color);
-
-		&:focus,
-		&:focus-within {
-			color: theme('link-focus-color', $sidebar-link-color);
-		}
-
-		&:where(:visited) {
-			color: theme('link-visited-color', $sidebar-link-color);
-		}
-
-		&:where(:active) {
-			color: theme('link-active-color', $sidebar-link-color);
 		}
 	}
 }

@@ -3,12 +3,9 @@
 
 $sidebar-color-surface-default: theme('sidebar-color-surface-default', colors.surface(sidebar));
 $sidebar-color-surface-hover: theme('sidebar-color-surface-hover', colors.surface(hover));
-$sidebar-color-surface-selected: theme('sidebar-color-surface-selected', colors.surface(selected));
 
 $sidebar-color-font-default: theme('sidebar-color-font-default', colors.font(default));
 
 $sidebar-accordion-border-color: theme('sidebar-accordion-border-color', colors.stroke(light));
-
-$sidebar-link-color: theme('sidebar-link-color', colors.font(titles-labels));
 
 $sidebar-item-color-highlighted: theme('sidebar-item-color-highlighted', colors.font(titles-labels));
