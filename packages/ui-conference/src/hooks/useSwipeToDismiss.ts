@@ -66,6 +66,8 @@ export const useSwipeToDismiss = (onDismiss: () => void): RefCallback<HTMLElemen
 			node.addEventListener('pointercancel', handlePointerCancel);
 
 			return () => {
+				swipe = undefined;
+				follow(0);
 				node.removeEventListener('pointerdown', handlePointerDown);
 				node.removeEventListener('pointermove', handlePointerMove);
 				node.removeEventListener('pointerup', handlePointerUp);
