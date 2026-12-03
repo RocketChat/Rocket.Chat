@@ -672,7 +672,7 @@ describe('[HTTP routes outside the REST API]', () => {
 			robots = String(await getSettingValueById('Robot_Instructions_File_Content'));
 		});
 
-		it('serves the Robot_Instructions_File_Content setting without a content type', async () => {
+		it('serves the Robot_Instructions_File_Content setting as plain text', async () => {
 			const res = await request
 				.get('/robots.txt')
 				.buffer(true)
@@ -685,7 +685,7 @@ describe('[HTTP routes outside the REST API]', () => {
 				});
 
 			expect(res.status).to.equal(200);
-			expect(res.headers).to.not.have.property('content-type');
+			expect(res.headers).to.have.property('content-type', 'text/plain; charset=UTF-8');
 			expect(res.body).to.equal(robots);
 		});
 
@@ -814,12 +814,15 @@ describe('[HTTP routes outside the REST API]', () => {
 			expect(info.headers).to.have.property('content-type', 'application/json');
 		});
 
-		it('matches the mounted paths case-insensitively', async () => {
-			await request.get('/ROBOTS.TXT').expect(200);
-		});
-
 		it('leaves the mounted paths in another case to the client page', async () => {
-			for (const path of [`/AVATAR/${user.username}`, '/I18N/en.json', '/ASSETS/favicon.svg', '/EMOJI-CUSTOM/unknown.png', '/FILE-DECRYPT/x']) {
+			for (const path of [
+				`/AVATAR/${user.username}`,
+				'/I18N/en.json',
+				'/ASSETS/favicon.svg',
+				'/EMOJI-CUSTOM/unknown.png',
+				'/FILE-DECRYPT/x',
+				'/ROBOTS.TXT',
+			]) {
 				expectClientPage(await request.get(path));
 			}
 		});
@@ -829,14 +832,7 @@ describe('[HTTP routes outside the REST API]', () => {
 			expectClientPage(await request.get('/avatar.png'));
 		});
 
-		it('shows the unsupported-browser page instead of robots.txt to a forced check or IE 10', async () => {
-			for (const target of ['/robots.txt']) {
-				expectUnsupportedBrowserPage(await request.get(target).set('Cookie', 'browser_version_check=force'));
-				expectUnsupportedBrowserPage(await request.get(target).set('User-Agent', IE10));
-			}
-		});
-
-		it('shows the unsupported-browser page to a forced check or IE 10, but serves them avatars and data exports', async () => {
+		it('shows the unsupported-browser page to a forced check or IE 10, but serves them avatars, data exports and robots.txt', async () => {
 			expectUnsupportedBrowserPage(await request.get('/home').set('Cookie', 'browser_version_check=force'));
 			expectUnsupportedBrowserPage(await request.get('/home').set('User-Agent', IE10));
 
@@ -844,6 +840,7 @@ describe('[HTTP routes outside the REST API]', () => {
 				[`/avatar/${user.username}`, 200, 'image/svg+xml'],
 				['/avatar/uid/unknown-id', 404, undefined],
 				['/data-export/unknown-id', 404, undefined],
+				['/robots.txt', 200, 'text/plain; charset=UTF-8'],
 			];
 			for (const [target, status, contentType] of targets) {
 				const unchecked = await request.get(target).buffer(true).parse(asText);
