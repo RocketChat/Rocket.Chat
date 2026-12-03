@@ -2,11 +2,13 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { hashLoginToken } from '@rocket.chat/account-utils';
 import type { IIncomingMessage, IUser, IUserDataFile } from '@rocket.chat/core-typings';
+import { mountNodeHandler } from '@rocket.chat/http-router';
 import { UserDataFiles, Users } from '@rocket.chat/models';
 import { parseCookie } from 'cookie';
-import { WebApp } from 'meteor/webapp';
 import { match } from 'path-to-regexp';
 
+import { setStaticFilesHeaders } from '../lib/cors/cors';
+import { httpApp } from '../lib/http/httpServer';
 import { FileUpload } from '../lib/media/file-upload';
 import { settings } from '../settings';
 
@@ -55,6 +57,11 @@ const sendUserDataFile = (file: IUserDataFile) => (req: IncomingMessage, res: Se
 const matchFileRoute = match<{ fileID: string }>('/:fileID', { decode: decodeURIComponent });
 
 const userDataDownloadHandler = async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+	setStaticFilesHeaders(req, res);
+
+	// a url with a non-empty query string never matches a file id, so the query of a request served below is always empty
+	(req as IIncomingMessage).query ??= {};
+
 	const downloadEnabled = settings.get<boolean>('UserData_EnableDownload');
 	if (!downloadEnabled) {
 		res.writeHead(403).end();
@@ -81,4 +88,4 @@ const userDataDownloadHandler = async (req: IncomingMessage, res: ServerResponse
 	sendUserDataFile(file)(req, res, next);
 };
 
-WebApp.connectHandlers.use('/data-export/', userDataDownloadHandler);
+mountNodeHandler(httpApp, userDataDownloadHandler, { prefix: __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '', path: '/data-export' });

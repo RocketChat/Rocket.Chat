@@ -704,6 +704,7 @@ describe('[HTTP routes outside the REST API]', () => {
 			await request.get('/file-decrypt').expect(404);
 
 			expect(res.text).to.equal('Not found');
+			expect(res.headers).to.have.property('content-type', 'text/plain; charset=UTF-8');
 		});
 	});
 
@@ -817,12 +818,11 @@ describe('[HTTP routes outside the REST API]', () => {
 			expect((await request.get('/I18N/en.json').expect(200)).headers).to.have.property('content-type', 'application/json');
 			expect((await request.get('/ASSETS/favicon.svg').expect(200)).headers).to.have.property('content-type', 'image/svg+xml');
 			expect((await request.get('/EMOJI-CUSTOM/unknown.png').expect(200)).headers).to.have.property('content-type', 'image/svg+xml');
-			expect((await request.get('/FILE-DECRYPT/x').expect(404)).text).to.equal('Not found');
 			await request.get('/ROBOTS.TXT').expect(200);
 		});
 
 		it('leaves the mounted paths in another case to the client page', async () => {
-			for (const path of [`/AVATAR/${user.username}`]) {
+			for (const path of [`/AVATAR/${user.username}`, '/FILE-DECRYPT/x']) {
 				expectClientPage(await request.get(path));
 			}
 		});
@@ -832,20 +832,21 @@ describe('[HTTP routes outside the REST API]', () => {
 			expectClientPage(await request.get('/avatar.png'));
 		});
 
-		it('shows the unsupported-browser page instead of data exports and robots.txt to a forced check or IE 10', async () => {
-			for (const target of ['/data-export/unknown-id', '/robots.txt']) {
+		it('shows the unsupported-browser page instead of robots.txt to a forced check or IE 10', async () => {
+			for (const target of ['/robots.txt']) {
 				expectUnsupportedBrowserPage(await request.get(target).set('Cookie', 'browser_version_check=force'));
 				expectUnsupportedBrowserPage(await request.get(target).set('User-Agent', IE10));
 			}
 		});
 
-		it('shows the unsupported-browser page to a forced check or IE 10, but serves them avatars', async () => {
+		it('shows the unsupported-browser page to a forced check or IE 10, but serves them avatars and data exports', async () => {
 			expectUnsupportedBrowserPage(await request.get('/home').set('Cookie', 'browser_version_check=force'));
 			expectUnsupportedBrowserPage(await request.get('/home').set('User-Agent', IE10));
 
 			const targets: [path: string, status: number, contentType: string | undefined][] = [
 				[`/avatar/${user.username}`, 200, 'image/svg+xml'],
 				['/avatar/uid/unknown-id', 404, undefined],
+				['/data-export/unknown-id', 404, undefined],
 			];
 			for (const [target, status, contentType] of targets) {
 				const unchecked = await request.get(target).buffer(true).parse(asText);
