@@ -7,6 +7,7 @@ const notifyAuthorOnReactionStub = sinon.stub();
 const callbacksAddStub = sinon.stub();
 const callbacksRemoveStub = sinon.stub();
 let watchCallback: (enabled: boolean) => void;
+let watchedKey: string;
 
 before(async () => {
 	mock.module('../../lib/callbacks', {
@@ -18,7 +19,8 @@ before(async () => {
 	mock.module('../../settings', {
 		exports: {
 			settings: {
-				watch: (_key: string, fn: (enabled: boolean) => void) => {
+				watch: (key: string, fn: (enabled: boolean) => void) => {
+					watchedKey = key;
 					watchCallback = fn;
 				},
 			},
@@ -31,6 +33,10 @@ describe('notifyAuthorOnReaction hook', () => {
 	beforeEach(() => {
 		callbacksAddStub.reset();
 		callbacksRemoveStub.reset();
+	});
+
+	it('watches the Reaction_Notifications_Enabled setting', () => {
+		expect(watchedKey).to.equal('Reaction_Notifications_Enabled');
 	});
 
 	it('registers the hook when Reaction_Notifications_Enabled is on', () => {
