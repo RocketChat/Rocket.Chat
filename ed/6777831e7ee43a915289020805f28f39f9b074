@@ -1,0 +1,49 @@
+.oxlintrc.json
+  s_bb699ee5e6108a::t_0a2e7d0a014296 145-152
+apps/meteor/server/api/ApiClass.ts
+  s_bb699ee5e6108a::t_738b4f18f3f2e8 43-50,424-425,430,433,447,519,886
+apps/meteor/server/api/lib/routeRateLimiters.ts
+  s_bb699ee5e6108a::t_2843233c27e1b2 1-65
+apps/meteor/server/api/webhooks.spec.ts
+  s_bb699ee5e6108a::t_51c559d5849fd8 36,38,41,43-44,55
+apps/meteor/server/api/webhooks.ts
+  s_bb699ee5e6108a::t_638fbf4ff99566 25
+apps/meteor/server/lib/rateLimiting/RateLimiter.test.ts
+  s_bb699ee5e6108a::t_81888616bd93a1 1-210
+apps/meteor/server/lib/rateLimiting/RateLimiter.ts
+  s_bb699ee5e6108a::t_c932119d7b0bb3 1-111
+apps/meteor/server/lib/rateLimiting/ddpRateLimiter.test.ts
+  s_bb699ee5e6108a::t_2a7b0e4c068814 1-64
+apps/meteor/server/lib/rateLimiting/ddpRateLimiter.ts
+  s_bb699ee5e6108a::t_c4bec3600bb3d4 1-37
+apps/meteor/server/lib/utils/checkDdpRateLimit.test.ts
+  s_bb699ee5e6108a::t_dd0c9906a8a918 1-32
+apps/meteor/server/lib/utils/checkDdpRateLimit.ts
+  s_bb699ee5e6108a::t_3c1a25e697949f 2-4,9-16
+apps/meteor/server/meteor-methods/settings/sendSMTPTestEmail.ts
+  s_bb699ee5e6108a::t_305438f2e1c81e 6,51
+apps/meteor/server/meteor-methods/users/setUserStatus.ts
+  s_bb699ee5e6108a::t_5473f03d14f033 6,48-50
+apps/meteor/server/startup/rateLimiter.test.ts
+  s_bb699ee5e6108a::t_cc836220b19112 7,11-28,30-42,44-64,67,70-80,90-91,95-100,104-108,111-112,114-117,121-139,142-149,151,154-164,167-243,245-247
+apps/meteor/server/startup/rateLimiter.ts
+  s_bb699ee5e6108a::t_5137479972f8cb 5-7,12,14,19,23-24,32-53,56,58,65-71
+docs/backend-folder-structure.md
+  s_bb699ee5e6108a::t_f8eb8a9a88a51f 50,60,80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ed6777831e7ee43a915289020805f28f39f9b074",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
