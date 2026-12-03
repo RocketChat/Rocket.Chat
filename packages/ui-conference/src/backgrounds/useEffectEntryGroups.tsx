@@ -6,7 +6,6 @@ import { CUSTOM_KEY, effectKey } from './effectEntries.js';
 import BlurThumbnail from './thumbnails/BlurThumbnail.js';
 import CustomThumbnail from './thumbnails/CustomThumbnail.js';
 import ImageThumbnail from './thumbnails/ImageThumbnail.js';
-import NoEffectThumbnail from './thumbnails/NoEffectThumbnail.js';
 import { BLUR_LEVEL_LABELS } from '../call/lib/mediaChoiceLabels.js';
 import { BLUR_LEVELS, useBackgroundEffectSelection } from '../devices/BackgroundEffectContext.js';
 
@@ -62,11 +61,6 @@ export const useEffectEntryGroups = () => {
 						note: full ? t('Background_images_limit_reached', { count: imageLimit }) : undefined,
 					},
 				],
-			},
-			{
-				key: 'off',
-				title: t('Background_turn_off'),
-				entries: [{ key: 'none', effect: { kind: 'none' }, label: t('Background_no_effect'), thumbnail: <NoEffectThumbnail /> }],
 			},
 		];
 	}, [presets, images, imageLimit, removeImage, focusCustomTile, t]);

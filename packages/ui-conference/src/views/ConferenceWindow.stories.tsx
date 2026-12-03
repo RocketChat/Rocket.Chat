@@ -202,7 +202,7 @@ const inEmbeddedCall = (
 
 const openBackgrounds = async ({ canvasElement }: { canvasElement: HTMLElement }) => {
 	await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Camera options' }));
-	await userEvent.click(await within(canvasElement.ownerDocument.body).findByText('Background settings…'));
+	await userEvent.click(await within(canvasElement.ownerDocument.body).findByText('Settings'));
 };
 
 /** The backgrounds panel beside a call running in this window. */

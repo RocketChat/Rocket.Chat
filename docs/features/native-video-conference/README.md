@@ -125,21 +125,22 @@ layout does not draw.
 
 ## Background effects
 
-The backgrounds panel (beside the call; a dialog over the preflight) offers one choice: *Light*, *Medium* or *Strong*
-blur, a preset picture, a picture of the participant's own, or *No effect*. The camera menu has a quick toggle that
-turns the last effect used back on (*Medium* blur for someone who never used one) and a way to the panel. Processing
-is `@livekit/track-processors` on the participant's device: MediaPipe's selfie segmenter model finds the participant,
-and the library blends its mask into the frame.
+The backgrounds panel (beside the call; a dialog over the preflight) shows the participant's own camera above an
+*Enable effects* switch and one choice: *Light*, *Medium* or *Strong* blur, a preset picture, or a picture of the
+participant's own. Beside the call, the preview and the switch stay in view while the choices scroll. The switch turns the last effect
+used back on (*Medium* blur for someone who never used one); choosing an effect turns effects on. The camera menu's
+*Background* section only leads to the panel. Processing is `@livekit/track-processors` on the participant's device:
+MediaPipe's selfie segmenter model finds the participant, and the library blends its mask into the frame.
 
 - **Remembered per account in this browser,** with the other call preferences, along with the effects used before:
-  what the toggle turns back on, and what takes over when a picture in use is removed. A choice made with the camera
+  what the switch turns back on, and what takes over when a picture in use is removed. A choice made with the camera
   off is remembered at once; one made with it on, once it is in place. A failure leaves the remembered effect alone.
 - **Others never receive a frame of the room while an effect is wanted.** A camera starting with an effect (on arrival,
   or turned on with one chosen since) is opened with its processor and published only once that processor has produced
   a frame; until then the camera button is busy and the self tile says the effect is starting. A camera turned back on
   with a processor that has already produced frames goes through LiveKit's own unmute, since that processor sends no
-  unprocessed frame when restarted. A switch keeps the old effect until the new one is ready.
-- **Failures:** an effect that does not start in time fails with a toast and shows *No effect*; if it was starting
+  unprocessed frame when restarted. Changing effects keeps the old one until the new one is ready.
+- **Failures:** an effect that does not start in time fails with a toast and turns effects off; if it was starting
   the camera, the camera stays off. A running effect that stops producing frames turns the camera off with the same
   toast. Only time on a visible page counts for either. After a failure, turning the camera on without the effect asks
   first, until the participant agrees or chooses an effect again.

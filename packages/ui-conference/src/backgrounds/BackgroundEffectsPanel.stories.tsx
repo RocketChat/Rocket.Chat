@@ -25,7 +25,8 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const NoEffect: Story = {
+/** Effects off: the switch is off and no effect is chosen. */
+export const EffectsOff: Story = {
 	decorators: [withCall()],
 };
 
