@@ -1,0 +1,49 @@
+docs/features/http-server.md
+  s_a3a9a044f04015::t_2c57d6931f3d61 11-12,82-83,103-107,109-110,115-117
+  s_bb699ee5e6108a::t_50feff1e862ec4 84-102
+apps/meteor/definition/externals/meteor/webapp.d.ts
+  s_bb699ee5e6108a::t_90af92242a6d56 2
+apps/meteor/server/lib/http/listening/socketFile.ts
+  s_bb699ee5e6108a::t_19d6247bf65d39 7,10-14,23-28,30-37,40-42,46-52,70,76,88
+apps/meteor/server/lib/http/listening/meteorCompat/removeSocketFileOnSignals.test.ts
+  s_bb699ee5e6108a::t_8299b4f711d5a9 1-26
+apps/meteor/server/lib/http/listening/groupId.test.ts
+  s_bb699ee5e6108a::t_ad3a6b17a82bc5 2,6-10,12-13,15-32,35-37,40-53,56-84,86
+  s_bb699ee5e6108a::t_dd32f222cc2674 85
+apps/meteor/server/lib/http/listening/meteorCompat/portNumber.test.ts
+  s_bb699ee5e6108a::t_0d1b15c860bf27 1-33
+apps/meteor/server/lib/http/listening/meteorCompat/removeSocketFileOnSignals.ts
+  s_bb699ee5e6108a::t_e4608623167ed9 1-11
+apps/meteor/server/lib/http/listening/meteorCompat/portNumber.ts
+  s_bb699ee5e6108a::t_c85598f9643031 1-5
+apps/meteor/server/lib/http/listening/listen.test.ts
+  s_bb699ee5e6108a::t_bda12384d14f3a 32-41
+apps/meteor/server/lib/http/listening/listenOptions.ts
+  s_bb699ee5e6108a::t_6c94b2b88242d6 4,31
+apps/meteor/server/lib/http/listening/socketFile.test.ts
+  s_bb699ee5e6108a::t_404966a818bd8d 11,52-64,69,122-123,127,139-154,161,166,181,198-220,223-231,233-236,238-241
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5d25193bca7c197b443330108d43da123d787cdd",
+  "prompts": {},
+  "sessions": {
+    "s_a3a9a044f04015": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-abb6bd5473d0ab383",
+        "model": "unknown"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    },
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
