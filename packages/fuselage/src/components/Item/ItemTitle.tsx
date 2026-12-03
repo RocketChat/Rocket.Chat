@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, Text } from '@tamagui/web';
 import type { AllHTMLAttributes, ElementType, RefAttributes } from 'react';
 import { useEffect, useId } from 'react';
 
@@ -15,7 +15,7 @@ export type ItemTitleProps = {
 } & Omit<AllHTMLAttributes<HTMLElement>, 'is'> &
 	RefAttributes<HTMLElement>;
 
-const StyledItemTitle = styled(View, {
+const StyledItemTitle = styled(Text, {
 	render: 'div',
 	flexGrow: 1,
 	flexShrink: 1,
