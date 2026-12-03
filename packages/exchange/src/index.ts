@@ -21,8 +21,6 @@ export { MAILBOX_CONCURRENCY } from './sync/limits';
 export { runCalendarSync } from './sync/calendar/runCalendarSync';
 export type { CalendarSyncRunSummary } from './sync/calendar/runCalendarSync';
 export { syncCalendarForUser } from './sync/calendar/syncCalendarForUser';
-export { setContactSyncDependencies } from './sync/contacts/dependencies';
-export type { ContactSyncDependencies } from './sync/contacts/dependencies';
 export { runContactSync } from './sync/contacts/runContactSync';
 export type { ContactSyncRunSummary } from './sync/contacts/runContactSync';
 export { syncContactsForUser } from './sync/contacts/syncContactsForUser';

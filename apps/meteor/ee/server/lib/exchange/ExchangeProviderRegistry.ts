@@ -6,12 +6,10 @@ import {
 	MicrosoftGraphProvider,
 	logger,
 	setCalendarSyncWindowDays,
-	setContactSyncDependencies,
 	setExchangeProvider,
 } from '@rocket.chat/exchange';
 import type { EwsTransportConfig, IExchangeProvider } from '@rocket.chat/exchange';
 
-import { FileUpload } from '../../../../server/lib/media/file-upload';
 import { settings } from '../../../../server/settings';
 import { getCalendarSyncWindowDays } from '../../../lib/exchange/calendarSyncSchedule';
 
@@ -73,13 +71,6 @@ const buildExchangeProvider = (): IExchangeProvider | undefined => {
 
 export const registerExchangeProviderWatchers = () => {
 	setCalendarSyncWindowDays(() => getCalendarSyncWindowDays(settings.get<number>('Exchange_Calendar_Sync_Window_Days')));
-	setContactSyncDependencies({
-		avatarStore: {
-			insert: (file, data) => FileUpload.getStore('Avatars').insert(file, data),
-			deleteById: (fileId) => FileUpload.getStore('Avatars').deleteById(fileId),
-			deleteFromStore: (storeName, fileId) => FileUpload.getStoreByName(storeName).delete(fileId),
-		},
-	});
 
 	return settings.watchMultiple(WATCHED_SETTINGS, () => {
 		let provider: IExchangeProvider | undefined;

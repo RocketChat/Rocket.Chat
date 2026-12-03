@@ -23,7 +23,7 @@ jest.mock('@rocket.chat/core-services', () => ({
 	ServiceClassInternal: class {},
 }));
 jest.mock('@rocket.chat/logger', () => ({ Logger: jest.fn(() => ({ error: jest.fn() })) }));
-jest.mock('../../lib/media/file-upload', () => ({ FileUpload: { getStore: jest.fn(), getBuffer: jest.fn() } }));
+jest.mock('../../lib/media/file-upload', () => ({ FileUpload: { getStore: jest.fn(), getStoreByName: jest.fn(), getBuffer: jest.fn() } }));
 jest.mock('../../lib/authorization/canAccessRoom', () => ({ canAccessRoomIdAsync: jest.fn() }));
 jest.mock('../../lib/authorization/canDeleteMessage', () => ({ canDeleteMessageAsync: jest.fn() }));
 jest.mock('../../lib/messages/updateMessage', () => ({ updateMessage: jest.fn() }));
@@ -42,7 +42,7 @@ const uploadsModel = { findAllByOriginalFileId: jest.fn() };
 const usersModel = { unsetAvatarData: jest.fn() };
 
 const uploadsStore = { insert: jest.fn(), deleteById: jest.fn(), _store: { getReadStream: jest.fn() } };
-const avatarsStore = { deleteByName: jest.fn() };
+const avatarsStore = { insert: jest.fn(), deleteByName: jest.fn() };
 
 const cursorOf = (ids: string[]) => ({
 	map: (fn: (doc: { _id: string }) => string) => ({ toArray: async () => ids.map((_id) => fn({ _id })) }),
@@ -385,6 +385,29 @@ describe('UploadService', () => {
 			expect(avatarsStore.deleteByName).toHaveBeenCalledWith('jane');
 			expect(usersModel.unsetAvatarData).toHaveBeenCalledWith('u1');
 			expect(api.broadcast).toHaveBeenCalledWith('user.avatarUpdate', { username: 'jane', avatarETag: undefined });
+		});
+
+		it('stores a contact photo in the avatar store under its owner and contact', async () => {
+			const buffer = Buffer.from('a contact photo');
+
+			await service.insertContactAvatar({ userId: 'u1', contactId: 'c1', contentType: 'image/jpeg', buffer });
+
+			expect(FileUpload.getStore).toHaveBeenCalledWith('Avatars');
+			expect(avatarsStore.insert).toHaveBeenCalledWith(
+				{ userId: 'u1', contactId: 'c1', type: 'image/jpeg', size: buffer.byteLength },
+				buffer,
+			);
+		});
+
+		it('deletes a contact photo from the store it was saved in, even after the storage type changed', async () => {
+			const savedIn = { delete: jest.fn() };
+			jest.mocked(FileUpload.getStoreByName).mockReturnValue(savedIn as any);
+
+			await service.deleteContactAvatar({ _id: 'a1', store: 'GridFS:Avatars' });
+
+			expect(FileUpload.getStoreByName).toHaveBeenCalledWith('GridFS:Avatars');
+			expect(savedIn.delete).toHaveBeenCalledWith('a1');
+			expect(FileUpload.getStore).not.toHaveBeenCalled();
 		});
 	});
 });
