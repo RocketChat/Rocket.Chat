@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
+import zlib from 'node:zlib';
 
 import type { Credentials } from '@rocket.chat/api-client';
 import type { IRoom, ISetting, IUser } from '@rocket.chat/core-typings';
@@ -793,13 +794,14 @@ describe('[HTTP routes outside the REST API]', () => {
 		});
 
 		it('leaves the routes outside this set as they are', async () => {
-			const staticFile = await request.get('/images/logo/logo.svg').set('Cookie', 'browser_version_check=force').expect(200);
-			const theme = await request.get('/theme.css').set('Accept-Encoding', 'gzip').expect(200);
-			const info = await request.get('/api/info').set('Accept-Encoding', 'gzip').expect(200);
+			const forced = { Cookie: 'browser_version_check=force' };
+			const staticFile = await request.get('/images/logo/logo.svg').set(forced).expect(200);
+			const theme = await request.get('/theme.css').set(forced).expect(200);
+			const info = await request.get('/api/info').set(forced).expect(200);
 
 			expect(staticFile.headers).to.have.property('content-type', 'image/svg+xml');
-			expect(theme.headers).to.not.have.property('content-encoding');
-			expect(info.headers).to.not.have.property('content-encoding');
+			expect(theme.headers).to.have.property('content-type', 'text/css; charset=UTF-8');
+			expect(info.headers).to.have.property('content-type', 'application/json');
 		});
 
 		it('matches the mounted paths case-insensitively', async () => {
@@ -860,6 +862,83 @@ describe('[HTTP routes outside the REST API]', () => {
 			});
 
 			expect(status).to.equal(200);
+		});
+	});
+
+	describe('compression', () => {
+		const COMPRESSION_THRESHOLD = 1024;
+		const largeAnswer = { count: 100 };
+		const smallAnswer = { count: 1 };
+
+		let room: IRoom;
+		let fileUrl: string;
+		let fileSize: number;
+
+		before(async () => {
+			room = (await createRoom({ type: 'c', name: `http-routes-compression-${Date.now()}` })).body.channel;
+			const { message } = await uploadFileToRC(room._id, imgURL, 'http routes compression', { request, credentials });
+			const file = message.files?.[0];
+			fileUrl = `/file-upload/${file?._id}/${encodeURIComponent(file?.name ?? '')}`;
+			fileSize = file?.size ?? 0;
+		});
+
+		after(() => deleteRoom({ type: 'c', roomId: room._id }));
+
+		const uncompressed = (query: Record<string, number>) =>
+			request.get(api('settings.public')).query(query).set('Accept-Encoding', 'identity').expect(200);
+
+		it('gzips a REST answer of 1 KB or more', async () => {
+			const identity = await uncompressed(largeAnswer);
+			expect(Number(identity.headers['content-length'])).to.be.at.least(COMPRESSION_THRESHOLD);
+
+			const res = await request.get(api('settings.public')).query(largeAnswer).set('Accept-Encoding', 'gzip').expect(200);
+
+			expect(res.headers).to.have.property('content-encoding', 'gzip');
+			expect(res.headers).to.have.property('vary', 'Accept-Encoding');
+			expect(res.headers).to.not.have.property('content-length');
+			expect(res.body.settings).to.have.length(identity.body.settings.length);
+		});
+
+		it('leaves a REST answer under 1 KB uncompressed', async () => {
+			expect(Number((await uncompressed(smallAnswer)).headers['content-length'])).to.be.below(COMPRESSION_THRESHOLD);
+
+			const res = await request.get(api('settings.public')).query(smallAnswer).set('Accept-Encoding', 'gzip').expect(200);
+
+			expect(res.headers).to.not.have.property('content-encoding');
+			expect(res.headers).to.have.property('vary', 'Accept-Encoding');
+		});
+
+		it('leaves a REST answer uncompressed for a request with x-no-compression', async () => {
+			const res = await request
+				.get(api('settings.public'))
+				.query(largeAnswer)
+				.set('Accept-Encoding', 'gzip')
+				.set('x-no-compression', '1')
+				.expect(200);
+
+			expect(res.headers).to.not.have.property('content-encoding');
+			expect(res.headers).to.not.have.property('vary');
+			expect(Number(res.headers['content-length'])).to.be.at.least(COMPRESSION_THRESHOLD);
+		});
+
+		it('sends a GridFS upload gzipped exactly once', async () => {
+			const { status, headers, body } = await new Promise<{ status?: number; headers: http.IncomingHttpHeaders; body: Buffer }>(
+				(resolve, reject) => {
+					http
+						.get(new URL(fileUrl, apiUrl), { headers: { ...credentials, 'Accept-Encoding': 'gzip' } }, (res) => {
+							const chunks: Buffer[] = [];
+							res.on('data', (chunk: Buffer) => chunks.push(chunk));
+							res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
+						})
+						.on('error', reject);
+				},
+			);
+			const decoded = zlib.gunzipSync(body);
+
+			expect(status).to.equal(200);
+			expect(headers).to.have.property('content-encoding', 'gzip');
+			expect(decoded).to.have.length(fileSize);
+			expect(decoded.subarray(0, 4).toString('hex')).to.equal('89504e47');
 		});
 	});
 });

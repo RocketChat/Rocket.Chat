@@ -1,25 +1,20 @@
 import type { IconProps } from '@rocket.chat/fuselage';
-import { Box, ButtonGroup, Icon } from '@rocket.chat/fuselage';
-import type { ComponentProps, ReactNode } from 'react';
+import { ButtonGroup, Icon } from '@rocket.chat/fuselage';
+import type { ReactNode } from 'react';
 
-export type ContactInfoDetailsEntryProps = Pick<ComponentProps<typeof Box>, 'is' | 'aria-labelledby'> & {
+import type { ContactDetailRowProps } from './layout/ContactDetailRow';
+import ContactDetailRow from './layout/ContactDetailRow';
+
+export type ContactInfoDetailsEntryProps = Pick<ContactDetailRowProps, 'is' | 'aria-labelledby'> & {
 	icon: IconProps['name'];
 	value: string;
 	actions?: ReactNode;
 };
 
 const ContactInfoDetailsEntry = ({ icon, value, actions, ...props }: ContactInfoDetailsEntryProps) => (
-	<Box display='flex' alignItems='center' gap={4} {...props}>
-		<Icon size='x18' name={icon} />
-		<Box withTruncatedText display='flex' flexGrow={1} alignItems='center' justifyContent='space-between'>
-			<Box is='p' fontScale='p2' withTruncatedText marginInline={4}>
-				{value}
-			</Box>
-			<Box display='flex' alignItems='center'>
-				<ButtonGroup>{actions}</ButtonGroup>
-			</Box>
-		</Box>
-	</Box>
+	<ContactDetailRow icon={<Icon size='x18' name={icon} />} actions={actions && <ButtonGroup>{actions}</ButtonGroup>} {...props}>
+		{value}
+	</ContactDetailRow>
 );
 
 export default ContactInfoDetailsEntry;

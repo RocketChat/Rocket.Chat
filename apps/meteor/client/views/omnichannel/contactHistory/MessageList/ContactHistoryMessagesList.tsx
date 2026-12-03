@@ -1,15 +1,4 @@
-import {
-	Box,
-	Button,
-	ButtonGroup,
-	Icon,
-	States,
-	StatesIcon,
-	StatesSubtitle,
-	StatesTitle,
-	TextInput,
-	Throbber,
-} from '@rocket.chat/fuselage';
+import { Button, ButtonGroup, Icon, States, StatesIcon, StatesSubtitle, StatesTitle, TextInput } from '@rocket.chat/fuselage';
 import { useDebouncedValue, useResizeObserver } from '@rocket.chat/fuselage-hooks';
 import {
 	VirtualizedScrollbars,
@@ -18,9 +7,11 @@ import {
 	ContextualbarTitle,
 	ContextualbarClose,
 	ContextualbarContent,
+	ContextualbarSection,
 	ContextualbarEmptyContent,
 	ContextualbarDialog,
 	ContextualbarFooter,
+	ContextualbarSkeletonContent,
 } from '@rocket.chat/ui-client';
 import { useSetting, useUserPreference } from '@rocket.chat/ui-contexts';
 import type { ChangeEvent } from 'react';
@@ -79,30 +70,11 @@ const ContactHistoryMessagesList = ({ chatId, onClose, onOpenRoom }: ContactHist
 				<ContextualbarClose onClick={onClose} />
 			</ContextualbarHeader>
 
-			<ContextualbarContent flush>
-				<Box
-					display='flex'
-					flexDirection='row'
-					padding={24}
-					borderBlockEndWidth='default'
-					borderBlockEndStyle='solid'
-					borderBlockEndColor='extra-light'
-					flexShrink={0}
-				>
-					<Box display='flex' flexDirection='row' flexGrow={1}>
-						<TextInput
-							placeholder={t('Search')}
-							value={text}
-							onChange={handleSearchChange}
-							endAddon={<Icon name='magnifier' size='x20' />}
-						/>
-					</Box>
-				</Box>
-				{isPending && (
-					<Box paddingInline={24} paddingBlock={12}>
-						<Throbber size='x12' />
-					</Box>
-				)}
+			<ContextualbarSection>
+				<TextInput placeholder={t('Search')} value={text} onChange={handleSearchChange} endAddon={<Icon name='magnifier' size='x20' />} />
+			</ContextualbarSection>
+			<ContextualbarContent flush spaced={!isPending}>
+				{isPending && <ContextualbarSkeletonContent />}
 				{error && (
 					<States>
 						<StatesIcon name='warning' variation='danger' />

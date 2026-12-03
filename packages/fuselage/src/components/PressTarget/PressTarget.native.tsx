@@ -1,3 +1,4 @@
+import { cloneElement, isValidElement } from 'react';
 import type { AriaAttributes, ReactNode } from 'react';
 import { Pressable } from 'react-native';
 
@@ -17,6 +18,8 @@ export type PressTargetProps = {
 			testID?: string;
 		};
 	children: ReactNode;
+	/** The frame is a text frame, which takes the press itself: a `Pressable` cannot sit inside text. */
+	text?: boolean;
 };
 
 const accessibilityKeys = [
@@ -50,7 +53,7 @@ const toChecked = (value: boolean | 'true' | 'false' | 'mixed' | undefined) => (
  * It costs one extra native node, and the frame's hover, focus and pressed visuals are not visible to it; handing the
  * frame a `pressed` signal is out of scope.
  */
-export const PressTarget = ({ press, children }: PressTargetProps) => {
+export const PressTarget = ({ press, children, text }: PressTargetProps) => {
 	const handlers = mapPressHandlers(press);
 
 	if (!Object.keys(handlers).length) {
@@ -81,6 +84,10 @@ export const PressTarget = ({ press, children }: PressTargetProps) => {
 
 	if (press.disabled !== undefined) {
 		pressable.disabled = press.disabled;
+	}
+
+	if (text && isValidElement(children)) {
+		return cloneElement(children, pressable);
 	}
 
 	return <Pressable {...pressable}>{children}</Pressable>;

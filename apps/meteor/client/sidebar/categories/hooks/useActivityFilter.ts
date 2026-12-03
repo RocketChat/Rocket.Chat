@@ -14,9 +14,9 @@ const CLOCK_INTERVAL = 5 * 60 * 1000;
 export const isActivityFilterable = (groupKey: string): boolean => !SIDEBAR_DYNAMIC_GROUP_KEYS.includes(groupKey);
 
 /**
- * Reads the activity filter of each group. Like the custom categories, it needs an enterprise license: without
- * one the stored filters read as none, so no caller has to check the license itself. A dynamic group never has
- * one either, whatever its entry says.
+ * Reads the activity filter of each group. It needs an enterprise license: without one the stored filters read
+ * as none, so no caller has to check the license itself. A dynamic group never has one either, whatever its
+ * entry says.
  */
 export const useActivityFilterHours = () => {
 	const { data: { isEnterprise = false } = {} } = useIsEnterprise();

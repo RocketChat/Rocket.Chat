@@ -1,7 +1,6 @@
 import type { ILivechatInquiryRecord, ISidebarCategory } from '@rocket.chat/core-typings';
 import { SIDEBAR_SYSTEM_GROUP_KEYS } from '@rocket.chat/core-typings';
 import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
-import { useIsEnterprise } from '@rocket.chat/ui-client';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { useUserSubscriptions } from '@rocket.chat/ui-contexts';
 import { useVideoConfIncomingCalls, useVideoConfWindowEnabled } from '@rocket.chat/ui-video-conf';
@@ -72,8 +71,6 @@ export const useRoomList = ({
 	filterText?: string;
 }): useRoomListReturnType => {
 	const showOmnichannel = useOmnichannelEnabled();
-
-	const { data: { isEnterprise = false } = {} } = useIsEnterprise();
 
 	const { customCategories } = useUserSidebarCategories();
 	const { isShowUnreads, isKeepUnreadsOnTop } = useToggleUnreads();
@@ -148,7 +145,7 @@ export const useRoomList = ({
 				const collapsed = isCollapsed(key);
 				// Whatever is stored for the Unread group stays off: it offers no unread options, so an enabled
 				// flag would keep it from ever collapsing with nothing left to turn it off.
-				const hasUnreadOptions = isEnterprise && key !== 'Unread';
+				const hasUnreadOptions = key !== 'Unread';
 				const showUnreads = hasUnreadOptions && Boolean(category ? category.showUnreads : isShowUnreads(key));
 				const keepUnreadsOnTop = hasUnreadOptions && Boolean(category ? category.keepUnreadsOnTop : isKeepUnreadsOnTop(key));
 				// A search by name lists every match, so while there is one the activity filter is lifted along
@@ -209,7 +206,7 @@ export const useRoomList = ({
 				};
 			};
 
-			const groups = filterGroupVisibility(unfilteredGroups, isEnterprise, makeGroup);
+			const groups = filterGroupVisibility(unfilteredGroups, makeGroup);
 
 			return {
 				groups: text ? groups.filter((group) => group.rooms.length > 0) : groups,
@@ -219,7 +216,6 @@ export const useRoomList = ({
 		}, [
 			categoryList,
 			rooms,
-			isEnterprise,
 			collapsedGroups,
 			incomingCalls,
 			conferenceWindowEnabled,
