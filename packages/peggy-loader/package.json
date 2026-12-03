@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/peggy-loader",
-	"version": "0.32.0-rc.0",
+	"version": "0.32.0",
 	"description": "Peggy loader for webpack",
 	"type": "module",
 	"exports": {
