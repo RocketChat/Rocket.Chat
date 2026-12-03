@@ -29,8 +29,12 @@ describe('isLoginAttempt', () => {
 			expect(isLoginAttempt(attempt({ resume: 'token123' }, { type: 'resume' }))).to.be.true;
 		});
 
-		it('accepts a CAS login', () => {
+		it('accepts a CAS login with boolean', () => {
 			expect(isLoginAttempt(attempt({ cas: true }, { type: 'cas' }))).to.be.true;
+		});
+
+		it('accepts a CAS login with credentialToken', () => {
+			expect(isLoginAttempt(attempt({ cas: { credentialToken: 'abc123' } }, { type: 'cas' }))).to.be.true;
 		});
 
 		it('accepts a TOTP login', () => {
@@ -69,6 +73,14 @@ describe('isLoginAttempt', () => {
 
 		it('rejects extra properties on the user sub-object', () => {
 			expect(isLoginAttempt(attempt({ user: { username: 'admin', $where: '1' }, password }))).to.be.false;
+		});
+
+		it('rejects an operator object as CAS credentialToken', () => {
+			expect(isLoginAttempt(attempt({ cas: { credentialToken: { $gt: '' } } }, { type: 'cas' }))).to.be.false;
+		});
+
+		it('rejects extra properties on the CAS sub-object', () => {
+			expect(isLoginAttempt(attempt({ cas: { credentialToken: 'abc', $where: '1' } }, { type: 'cas' }))).to.be.false;
 		});
 	});
 

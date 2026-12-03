@@ -6,7 +6,7 @@ interface IMethodArgument {
 	password?: string | { digest: string; algorithm: string };
 	resume?: string;
 
-	cas?: boolean;
+	cas?: boolean | { credentialToken: string };
 
 	totp?: {
 		code: string;
@@ -61,7 +61,20 @@ const methodArgumentSchema = {
 			],
 		},
 		resume: { type: 'string', nullable: true },
-		cas: { type: 'boolean', nullable: true },
+		cas: {
+			oneOf: [
+				{ type: 'null' },
+				{ type: 'boolean' },
+				{
+					type: 'object',
+					properties: {
+						credentialToken: { type: 'string' },
+					},
+					required: ['credentialToken'],
+					additionalProperties: false,
+				},
+			],
+		},
 		totp: {
 			type: 'object',
 			properties: {
