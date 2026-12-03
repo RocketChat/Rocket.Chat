@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActionSheetIOS, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, Text as RNText, TextInput, View } from 'react-native';
+import { ActionSheetIOS, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, Text as RNText, View } from 'react-native';
 import {
 	Icon,
+	Button,
 	Message,
 	MessageBody,
 	MessageContainer,
@@ -29,6 +30,7 @@ import {
 	ThreadMessageOrigin,
 } from '@rocket.chat/fuselage';
 import { UiKitMessage } from '@rocket.chat/fuselage-ui-kit';
+import { MessageComposer, MessageComposerInput, MessageComposerToolbar, MessageComposerToolbarSubmit, MessageComposerAction } from '@rocket.chat/ui-composer';
 import { Markup } from '@rocket.chat/gazzodown';
 
 import { AppAvatar } from '../AppAvatar';
@@ -339,25 +341,23 @@ export function FuselageRoom({ session, room, onBack }: Props) {
 					onClose={() => setCardUser(null)}
 				/>
 			)}
-			<View style={{ flexDirection: 'row', alignItems: 'flex-end', padding: 8, gap: 8, borderTopWidth: 1, borderTopColor: '#e4e7ea' }}>
-				<TextInput
-					style={{ flex: 1, minHeight: 36, maxHeight: 120, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: '#ccc', borderRadius: 8, fontSize: 14 }}
+			<MessageComposer style={{ borderWidth: 1, borderColor: '#cbced1', borderRadius: 4, marginHorizontal: 12, marginBottom: 8 }}>
+				<MessageComposerInput
 					placeholder='Message…'
 					value={text}
 					onChangeText={setText}
-					multiline
-					onSubmitEditing={handleSend}
-					blurOnSubmit={false}
-					editable={!sending}
+					disabled={sending}
 				/>
-				<Pressable
-					onPress={handleSend}
-					disabled={!text.trim() || sending}
-					style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, backgroundColor: text.trim() && !sending ? '#156ff5' : '#ccc' }}
-				>
-					<RNText style={{ color: '#fff', fontWeight: '600', fontSize: 14 }}>Send</RNText>
-				</Pressable>
-			</View>
+				<MessageComposerToolbar>
+					<View style={{ flexDirection: 'row', alignItems: 'center' }}>
+						<MessageComposerAction icon='emoji' />
+						<MessageComposerAction icon='plus' />
+					</View>
+					<MessageComposerToolbarSubmit>
+						<Button icon='send' variant='primary' small disabled={!text.trim() || sending} onClick={handleSend} />
+					</MessageComposerToolbarSubmit>
+				</MessageComposerToolbar>
+			</MessageComposer>
 		</KeyboardAvoidingView>
 	);
 }

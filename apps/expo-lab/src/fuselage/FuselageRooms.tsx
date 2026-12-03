@@ -1,5 +1,15 @@
 import { FlatList, Pressable, Text as RNText, View } from 'react-native';
-import { Icon, Tag } from '@rocket.chat/fuselage';
+import {
+	SidebarItem,
+	SidebarItemAvatarWrapper,
+	SidebarItemBadge,
+	SidebarItemCol,
+	SidebarItemContent,
+	SidebarItemIcon,
+	SidebarItemRow,
+	SidebarItemTimestamp,
+	SidebarItemTitle,
+} from '@rocket.chat/fuselage';
 
 import { AppAvatar } from '../AppAvatar';
 import { roomAvatarUrl, type RoomItem } from '../api';
@@ -11,28 +21,47 @@ type Props = { session: Session; onOpen: (room: RoomItem) => void; onLogout: () 
 
 const roomIcon = { c: 'hash', p: 'hashtag-lock', d: 'at', l: 'headset' } as const;
 
+function formatTimestamp(iso?: string): string {
+	if (!iso) return '';
+	const date = new Date(iso);
+	const now = new Date();
+	const isToday = date.toDateString() === now.toDateString();
+	if (isToday) return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+	const yesterday = new Date(now);
+	yesterday.setDate(yesterday.getDate() - 1);
+	if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+	return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+
+function subtitle(item: RoomItem): string {
+	if (!item.lastMessageText) return '';
+	const prefix = item.t !== 'd' && item.lastMessageUser ? `${item.lastMessageUser}: ` : '';
+	const text = item.lastMessageText.replace(/\n/g, ' ');
+	return `${prefix}${text}`;
+}
+
 const headerBtn = { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 4, backgroundColor: '#e4e7ea' } as const;
 const headerBtnText = { fontSize: 14, fontWeight: '500' as const, color: '#2f343d' } as const;
 
 function RoomRow({ item, session, onOpen }: { item: RoomItem; session: Session; onOpen: (room: RoomItem) => void }) {
+	const sub = subtitle(item);
 	return (
-		<Pressable
-			onPress={() => onOpen(item)}
-			style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8 }}
-		>
-			<AppAvatar url={roomAvatarUrl(session, item)} />
-			<Icon name={roomIcon[item.t]} size='x16' />
-			<RNText style={{ fontSize: 15, flexShrink: 1, fontWeight: item.unread > 0 ? '700' : '400' }} numberOfLines={1}>
-				{item.title}
-			</RNText>
-			<View style={{ flex: 1 }} />
-			{item.t === 'p' && <Tag>private</Tag>}
-			{item.unread > 0 && (
-				<View style={{ backgroundColor: '#1D74F5', borderRadius: 10, minWidth: 20, paddingHorizontal: 6, alignItems: 'center' }}>
-					<RNText style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>{item.unread}</RNText>
-				</View>
-			)}
-		</Pressable>
+		<SidebarItem is='div' onClick={() => onOpen(item)} highlighted={item.unread > 0}>
+			<SidebarItemAvatarWrapper>
+				<AppAvatar url={roomAvatarUrl(session, item)} />
+			</SidebarItemAvatarWrapper>
+			<SidebarItemCol>
+				<SidebarItemRow>
+					<SidebarItemIcon icon={roomIcon[item.t]} />
+					<SidebarItemTitle unread={item.unread > 0}>{item.title}</SidebarItemTitle>
+					<SidebarItemTimestamp>{formatTimestamp(item.lm)}</SidebarItemTimestamp>
+				</SidebarItemRow>
+				<SidebarItemRow>
+					<SidebarItemContent>{sub}</SidebarItemContent>
+					{item.unread > 0 && <SidebarItemBadge variant='primary'>{item.unread}</SidebarItemBadge>}
+				</SidebarItemRow>
+			</SidebarItemCol>
+		</SidebarItem>
 	);
 }
 

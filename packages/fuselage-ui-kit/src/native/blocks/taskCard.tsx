@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import { Linking, Text, View } from 'react-native';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';

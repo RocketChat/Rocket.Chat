@@ -37,10 +37,51 @@ import {
 	NavBarSection,
 	PasswordInput,
 	SidebarItem,
+	SidebarItemAvatarWrapper,
+	SidebarItemBadge,
+	SidebarItemCol,
 	SidebarItemContent,
+	SidebarItemIcon,
+	SidebarItemRow,
+	SidebarItemTimestamp,
 	SidebarItemTitle,
 	Tag,
 	ToggleSwitch,
+	Box,
+	Divider,
+	ProgressBar,
+	RadioButton,
+	Skeleton,
+	Throbber,
+	StatusBullet,
+	CodeSnippet,
+	Table,
+	TableHead,
+	TableBody,
+	TableRow,
+	TableCell,
+	Tabs,
+	TabsItem,
+	Card,
+	CardBody,
+	CardCol,
+	CardControls,
+	CardHeader,
+	CardRow,
+	CardTitle,
+	Stack,
+	FramedIcon,
+	Label,
+	Modal,
+	Option,
+	Pagination,
+	Slider,
+	Text,
+	Tile,
+	ToastBar,
+	Tooltip,
+	CardGrid,
+	CardGroup,
 } from '@rocket.chat/fuselage';
 
 import { parse, type Root } from '@rocket.chat/message-parser';
@@ -188,18 +229,22 @@ const markupSamples = [
 	'😀',
 	'[Rocket.Chat](https://rocket.chat) link test',
 	'inline `code` and **bold `code`**',
+	'![Logo](https://open.rocket.chat/images/logo/android-chrome-192x192.png)',
 ];
 
 
 const sharingPlan: { status: string; label: string; detail: string }[] = [
-	{ status: '✅', label: 'Fuselage 76%', detail: '7 native twins, 18 Tamagui, 21 Box-path, 22 web-only' },
-	{ status: '✅', label: 'UiKit 70%', detail: 'index.native.ts + NativeSurfaceRenderer; Section/Header/Divider/Actions/Context/Image/Markdown/Button work' },
-	{ status: '✅', label: 'Gazzodown 90%', detail: 'Markup.native.tsx + InlineElements; bold/italic/links/code/headings/lists/mentions/emoji/spoiler' },
+	{ status: '✅', label: 'Fuselage 88%', detail: '10 native twins, 18 Tamagui, 34 Box-path, 11 web-only (9 overlay + 2 DOM-only)' },
+	{ status: '✅', label: 'UiKit 100%', detail: 'NativeSurfaceRenderer: 55 methods — every block/element type. Server-dependent (video_conf, server selects) render as placeholders' },
+	{ status: '✅', label: 'Gazzodown 95%', detail: 'Markup.native.tsx + InlineElements; bold/italic/links/code/headings/lists/mentions/emoji/spoiler/tables/inline images. Only KaTeX missing' },
 	{ status: '✅', label: 'Box.native.tsx', detail: 'View/Text/Pressable/TextInput/Image + a(Linking)/code(mono)/img(RN Image)' },
 	{ status: '✅', label: 'CheckBox/ToggleSwitch/InputBox', detail: '.native.tsx twins with tokens and a11y' },
-	{ status: '🔒', label: 'Modal, Select, Menu, Tooltip', detail: 'Need DOM alternatives (portal, focus trap, positioning)' },
-	{ status: '🔒', label: 'UiKit: Video/Carousel/TaskCard/VideoConf', detail: 'No native override; uses window.* or useTranslation' },
-	{ status: '⚡', label: 'Gazzodown gaps: Tables, KaTeX', detail: 'Tables = monospace fallback; KaTeX = unsupported label' },
+	{ status: '✅', label: 'Modal/Slider/ToastBar .native.tsx', detail: 'RN Modal, tap-to-set slider, toast with variants' },
+	{ status: '✅', label: 'CardGrid/CardGroup/Sidebar → Box', detail: 'Already use Box or converted. Sidebar sub-files still raw HTML' },
+	{ status: '🔒', label: '9 overlay-blocked', detail: 'Select, MultiSelect, PaginatedSelect, AutoComplete, Menu, Dropdown, Options, Popover, PositionAnimated' },
+	{ status: '🔒', label: '2 DOM-only', detail: 'Scrollable (custom scrollbar CSS), PaletteStyleTag (style injection portal)' },
+	{ status: '✅', label: 'UiKit: Video/Carousel/TaskCard/VideoConf', detail: 'All done — native implementations in src/native/blocks/' },
+	{ status: '✅', label: 'Gazzodown: Tables + Inline images', detail: 'Real table rendering + RN Image. Only KaTeX still missing (needs native math renderer)' },
 ];
 
 function SharingPlan() {
@@ -228,6 +273,10 @@ export function Content() {
 	const [sidebar, setSidebar] = useState(0);
 	const [checked, setChecked] = useState(false);
 	const [toggled, setToggled] = useState(true);
+	const [radio, setRadio] = useState(0);
+	const [tab, setTab] = useState(0);
+	const [slider, setSlider] = useState(50);
+	const [modalOpen, setModalOpen] = useState(false);
 
 	return (
 		<>
@@ -411,11 +460,61 @@ export function Content() {
 					<ItemMeta>12:34</ItemMeta>
 				</Item>
 			</Cell>
-			<Cell name='SidebarItem row' presses={sidebar}>
+			<Cell name='Sidebar — extended view' presses={sidebar} column bleed>
+				<SidebarItem selected onPress={() => setSidebar((n) => n + 1)}>
+					<SidebarItemAvatarWrapper>
+						<AppAvatar url={mockAvatar('general')} size='x24' />
+					</SidebarItemAvatarWrapper>
+					<SidebarItemCol>
+						<SidebarItemRow>
+							<SidebarItemIcon icon='hash' />
+							<SidebarItemTitle unread>general</SidebarItemTitle>
+							<SidebarItemTimestamp>12:34</SidebarItemTimestamp>
+						</SidebarItemRow>
+						<SidebarItemRow>
+							<SidebarItemContent>rafael: Release notes are up</SidebarItemContent>
+							<SidebarItemBadge variant='primary'>3</SidebarItemBadge>
+						</SidebarItemRow>
+					</SidebarItemCol>
+				</SidebarItem>
 				<SidebarItem onPress={() => setSidebar((n) => n + 1)}>
-					<SidebarItemContent>
-						<SidebarItemTitle>random</SidebarItemTitle>
-					</SidebarItemContent>
+					<SidebarItemCol>
+						<SidebarItemRow>
+							<SidebarItemIcon icon='lock' />
+							<SidebarItemTitle>engineering</SidebarItemTitle>
+							<SidebarItemTimestamp>11:02</SidebarItemTimestamp>
+						</SidebarItemRow>
+						<SidebarItemRow>
+							<SidebarItemContent>maria: Looks good, approved</SidebarItemContent>
+						</SidebarItemRow>
+					</SidebarItemCol>
+				</SidebarItem>
+				<SidebarItem highlighted onPress={() => setSidebar((n) => n + 1)}>
+					<SidebarItemCol>
+						<SidebarItemRow>
+							<SidebarItemIcon icon='balloon' highlighted />
+							<SidebarItemTitle unread>random</SidebarItemTitle>
+							<SidebarItemTimestamp>09:15</SidebarItemTimestamp>
+						</SidebarItemRow>
+						<SidebarItemRow>
+							<SidebarItemContent>carlos: Can we move the launch?</SidebarItemContent>
+							<SidebarItemBadge variant='danger'>12</SidebarItemBadge>
+						</SidebarItemRow>
+					</SidebarItemCol>
+				</SidebarItem>
+				<SidebarItem onPress={() => setSidebar((n) => n + 1)}>
+					<SidebarItemAvatarWrapper>
+						<AppAvatar url={mockAvatar('rocket.cat')} size='x24' />
+					</SidebarItemAvatarWrapper>
+					<SidebarItemCol>
+						<SidebarItemRow>
+							<SidebarItemTitle>rocket.cat</SidebarItemTitle>
+							<SidebarItemTimestamp>yesterday</SidebarItemTimestamp>
+						</SidebarItemRow>
+						<SidebarItemRow>
+							<SidebarItemContent>Thanks for the update!</SidebarItemContent>
+						</SidebarItemRow>
+					</SidebarItemCol>
 				</SidebarItem>
 			</Cell>
 			<Cell name='Contextualbar header + content (L4)'>
@@ -437,6 +536,18 @@ export function Content() {
 						<Icon name='bell' size='x20' />
 					</NavBarSection>
 				</NavBar>
+			</Cell>
+			<Cell name='Box element mapping (a / code / img)'>
+				<View style={{ gap: 8, width: '100%' }}>
+					<Box is='a' href='https://rocket.chat'>Link via Box is=a</Box>
+					<Box is='code'>monospace via Box is=code</Box>
+					<Box is='img' src={pngUrl} alt='Logo' width={48} height={48} />
+					<View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+						<Box is='span'>span text</Box>
+						<Box is='strong'>strong text</Box>
+						<Box is='em'>em text</Box>
+					</View>
+				</View>
 			</Cell>
 			<Cell name={`CheckBox (checked: ${checked})`}>
 				<CheckBox
@@ -473,6 +584,198 @@ export function Content() {
 						</FieldRow>
 					</Field>
 				</View>
+			</Cell>
+			<Cell name='Divider'>
+				<Divider />
+			</Cell>
+			<Cell name='ProgressBar 25 / 65 / 100'>
+				<View style={{ gap: 8, width: '100%' }}>
+					<ProgressBar percentage={25} />
+					<ProgressBar percentage={65} />
+					<ProgressBar percentage={100} />
+				</View>
+			</Cell>
+			<Cell name={`RadioButton (selected: ${radio})`}>
+				<View style={{ flexDirection: 'row', gap: 12 }}>
+					{[0, 1, 2].map((i) => (
+						<RadioButton key={i} checked={radio === i} onChange={() => setRadio(i)} />
+					))}
+				</View>
+			</Cell>
+			<Cell name='Skeleton rect / circle'>
+				<View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+					<Skeleton variant='rect' width={200} height={16} />
+					<Skeleton variant='circle' width={36} height={36} />
+				</View>
+			</Cell>
+			<Cell name='Throbber'>
+				<Throbber />
+			</Cell>
+			<Cell name='StatusBullet online / busy / away / offline'>
+				<View style={{ flexDirection: 'row', gap: 12 }}>
+					<StatusBullet status='online' />
+					<StatusBullet status='busy' />
+					<StatusBullet status='away' />
+					<StatusBullet status='offline' />
+				</View>
+			</Cell>
+			<Cell name='CodeSnippet'>
+				<CodeSnippet>{'const x = 42;'}</CodeSnippet>
+			</Cell>
+			<Cell name='Table'>
+				<Table>
+					<TableHead>
+						<TableRow>
+							<TableCell>Name</TableCell>
+							<TableCell>Role</TableCell>
+							<TableCell>Status</TableCell>
+						</TableRow>
+					</TableHead>
+					<TableBody>
+						<TableRow>
+							<TableCell>Ada</TableCell>
+							<TableCell>Admin</TableCell>
+							<TableCell>Online</TableCell>
+						</TableRow>
+						<TableRow>
+							<TableCell>Linus</TableCell>
+							<TableCell>User</TableCell>
+							<TableCell>Away</TableCell>
+						</TableRow>
+					</TableBody>
+				</Table>
+			</Cell>
+			<Cell name={`Tabs (active: ${tab})`}>
+				<Tabs>
+					{['One', 'Two', 'Three'].map((label, i) => (
+						<TabsItem key={label} selected={tab === i} onClick={() => setTab(i)}>
+							{label}
+						</TabsItem>
+					))}
+				</Tabs>
+			</Cell>
+			<Cell name='Card vertical'>
+				<Card>
+					<CardHeader>
+						<CardTitle>Marketplace App</CardTitle>
+					</CardHeader>
+					<CardBody>
+						A sample card with header, body, and controls.
+					</CardBody>
+					<CardControls>
+						<Button variant='secondary'>Details</Button>
+						<Button variant='primary'>Install</Button>
+					</CardControls>
+				</Card>
+			</Cell>
+			<Cell name='Card horizontal'>
+				<Card horizontal>
+					<CardCol>
+						<CardRow>
+							<CardHeader>
+								<CardTitle variant='h5'>Horizontal Card</CardTitle>
+							</CardHeader>
+						</CardRow>
+					</CardCol>
+					<CardControls>
+						<Button variant='secondary'>Action</Button>
+					</CardControls>
+				</Card>
+			</Cell>
+			<Cell name='CardGroup vertical'>
+				<CardGroup vertical>
+					<Card>
+						<CardBody>Card A</CardBody>
+					</Card>
+					<Card>
+						<CardBody>Card B</CardBody>
+					</Card>
+				</CardGroup>
+			</Cell>
+			<Cell name='CardGrid'>
+				<CardGrid>
+					<Card>
+						<CardBody>Grid 1</CardBody>
+					</Card>
+					<Card>
+						<CardBody>Grid 2</CardBody>
+					</Card>
+					<Card>
+						<CardBody>Grid 3</CardBody>
+					</Card>
+				</CardGrid>
+			</Cell>
+			<Cell name='Stack row / column'>
+				<Stack direction='row' gap={8} align='center'>
+					<Badge variant='primary'>A</Badge>
+					<Badge variant='secondary'>B</Badge>
+					<Badge variant='danger'>C</Badge>
+				</Stack>
+				<Stack direction='column' gap={4}>
+					<Tag>Row 1</Tag>
+					<Tag>Row 2</Tag>
+					<Tag>Row 3</Tag>
+				</Stack>
+			</Cell>
+			<Cell name='Label'>
+				<Label>Username</Label>
+				<Label required>Email</Label>
+				<Label disabled>Disabled field</Label>
+			</Cell>
+			<Cell name='Option'>
+				<Option label='General' icon='hash' />
+				<Option label='Selected' icon='check' selected />
+				<Option label='With badge' icon='bell' badge={<Badge variant='danger'>3</Badge>} />
+			</Cell>
+			<Cell name='FramedIcon'>
+				<FramedIcon icon='bell' info />
+				<FramedIcon icon='check' success />
+				<FramedIcon icon='warning' warning />
+				<FramedIcon icon='circle-cross' danger />
+				<FramedIcon icon='info-circled' neutral />
+			</Cell>
+			<Cell name='Tile'>
+				<Tile>
+					<RNText>Default tile (elevation 1)</RNText>
+				</Tile>
+				<Tile elevation='2'>
+					<RNText>Elevated tile</RNText>
+				</Tile>
+			</Cell>
+			<Cell name='Tooltip'>
+				<Tooltip placement='top-start'>This is a tooltip</Tooltip>
+			</Cell>
+			<Cell name='Text heading / paragraph'>
+				<Text is='h3'>Heading 3</Text>
+				<Text is='p'>Paragraph of body text renders through Box.</Text>
+				<Text is='span' fontScale='micro'>Micro text</Text>
+			</Cell>
+			<Cell name='Pagination'>
+				<Pagination count={200} current={0} itemsPerPage={25} onSetCurrent={() => undefined} onSetItemsPerPage={() => undefined} />
+			</Cell>
+			<Cell name={`Slider (${slider})`}>
+				<Slider value={slider} onChange={setSlider} minValue={0} maxValue={100} />
+			</Cell>
+			<Cell name='ToastBar'>
+				<ToastBar>Upload complete</ToastBar>
+				<ToastBar variant='success'>Saved successfully</ToastBar>
+				<ToastBar variant='error' onClose={() => undefined}>Something failed</ToastBar>
+			</Cell>
+			<Cell name='Modal'>
+				<Button variant='primary' onPress={() => setModalOpen(true)}>Open Modal</Button>
+				<Modal open={modalOpen} onClose={() => setModalOpen(false)}>
+					<Modal.Header>
+						<Modal.Title>Sample Modal</Modal.Title>
+						<Modal.Close onPress={() => setModalOpen(false)} />
+					</Modal.Header>
+					<Modal.Content>
+						<RNText>Modal content renders via RN Modal component.</RNText>
+					</Modal.Content>
+					<Modal.Footer>
+						<Button variant='secondary' onPress={() => setModalOpen(false)}>Cancel</Button>
+						<Button variant='primary' onPress={() => setModalOpen(false)}>Confirm</Button>
+					</Modal.Footer>
+				</Modal>
 			</Cell>
 		</>
 	);
