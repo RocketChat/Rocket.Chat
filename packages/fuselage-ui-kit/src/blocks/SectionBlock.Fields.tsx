@@ -9,11 +9,11 @@ export type FieldsProps = {
 
 // Two columns sized by the message, not the window, so fields read the same in a thread panel and in the room.
 const Fields = ({ fields, surfaceRenderer }: FieldsProps) => (
-	<Box display='flex' flexDirection='row' flexWrap='wrap' rowGap='x8' columnGap='x16'>
+	<Box display='grid' rowGap='x8' columnGap='x16' style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
 		{fields.map((field, i) => (
-			<Box key={i} flexBasis='45%' flexGrow={1} minWidth={0}>
+			<div key={i} style={{ overflowWrap: 'anywhere' }}>
 				{surfaceRenderer.renderTextObject(field, 0, UiKit.BlockContext.NONE)}
-			</Box>
+			</div>
 		))}
 	</Box>
 );
