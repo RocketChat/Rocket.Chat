@@ -4711,6 +4711,7 @@ describe('[Users]', () => {
 			const userPreferences = {
 				...preferences.data,
 				language: 'en',
+				sidebarTeams: [],
 			};
 			void request
 				.get(api('users.getPreferences'))
