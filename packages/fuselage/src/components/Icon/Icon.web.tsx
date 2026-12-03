@@ -89,6 +89,9 @@ const iconColors = {
 	'status-font-on-info': {
 		color: '$rcx-status-font-on-info',
 	},
+	'status-font-on-primary': {
+		color: '$rcx-status-font-on-primary',
+	},
 	'status-font-on-success': {
 		color: '$rcx-status-font-on-success',
 	},
