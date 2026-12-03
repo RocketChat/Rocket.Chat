@@ -1,7 +1,7 @@
 import { VisuallyHidden } from '@react-aria/visually-hidden';
 import { getUserDisplayName } from '@rocket.chat/core-typings';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import CallMessagePreviewList from './CallMessagePreviewList.js';
@@ -34,14 +34,43 @@ const CallMessagePreviews = ({ compact = false, onOpen, onFocusLeave }: CallMess
 	const [announced, setAnnounced] = useState<ConferenceNewMessage[]>([]);
 	const [held, holdHandlers] = useHeld<HTMLElement>();
 
-	// Let go, the previews catch up: the newest messages, as many as fit the window.
-	if (!held && (waiting.length > 0 || shown.length > limit)) {
-		setShown([...shown, ...waiting].slice(-limit));
-		setWaiting([]);
-	}
-
 	const [items, itemRef] = useNodesByKey<HTMLElement>();
 	const [openButtons, openButtonRef] = useNodesByKey<HTMLElement>();
+
+	const hasFocus = (mid: string) => {
+		const item = items.get(mid);
+		// The item's own document: the window can run in a popout, whose focus is not the opener's.
+		return !!item?.contains(item.ownerDocument.activeElement);
+	};
+
+	/** Moves the focus to the preview's open button, or out of the previews when there is none. */
+	const focusPreview = (mid: string | undefined) => {
+		const target = mid && openButtons.get(mid);
+		if (target) {
+			target.focus();
+		} else {
+			onFocusLeave();
+		}
+	};
+
+	// Let go, the previews catch up: the newest messages, as many as fit the window. Before paint, and before a
+	// preview that leaves takes the focus with it.
+	const catchUp = useStableCallback(() => {
+		if (held || (waiting.length === 0 && shown.length <= limit)) {
+			return;
+		}
+
+		const next = [...shown, ...waiting].slice(-limit);
+		const leaving = shown.filter((message) => !next.includes(message));
+		if (leaving.some(({ _id }) => hasFocus(_id))) {
+			focusPreview(next.find(({ _id }) => openButtons.has(_id))?._id);
+		}
+
+		setShown(next);
+		setWaiting([]);
+	});
+
+	useLayoutEffect(() => catchUp(), [held, waiting, shown, limit, catchUp]);
 
 	const handleNewMessage = useStableCallback((message: ConferenceNewMessage) => {
 		setAnnounced((announced) => [...announced, message].slice(-MESSAGE_PREVIEWS_ANNOUNCED));
@@ -64,21 +93,12 @@ const CallMessagePreviews = ({ compact = false, onOpen, onFocusLeave }: CallMess
 	const previews = shown.map(toPreview);
 
 	const handOffFocus = (mid: string) => {
-		const item = items.get(mid);
-		// The item's own document: the window can run in a popout, whose focus is not the opener's.
-		if (!item?.contains(item.ownerDocument.activeElement)) {
+		if (!hasFocus(mid)) {
 			return;
 		}
 
 		const index = previews.findIndex(({ _id }) => _id === mid);
-		const next = previews[index + 1] ?? previews[index - 1];
-		const target = next && openButtons.get(next._id);
-
-		if (target) {
-			target.focus();
-		} else {
-			onFocusLeave();
-		}
+		focusPreview((previews[index + 1] ?? previews[index - 1])?._id);
 	};
 
 	const remove = (mid: string) => {
