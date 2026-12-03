@@ -20,7 +20,7 @@ The new room takes its shape from the parent:
 | --- | --- |
 | type | `c` under a public channel, unless the channel belongs to a private team; `p` everywhere else |
 | `encrypted` | the parent's, unless the request says otherwise; an encrypted discussion takes no initial `reply` |
-| `topic` | the request's, or the parent's name — renaming the parent updates it |
+| `topic` | the request's, or the parent's name — renaming the parent updates only a topic inherited this way |
 | members | the creator, the invited users and, when started from a message, that message's author |
 
 When the workspace forces encryption on private rooms, an unencrypted `p` discussion is rejected.
@@ -47,8 +47,9 @@ The card ties the discussion's lifecycle to the parent:
 
 ## No nested discussions
 
-A discussion's parent is never itself a discussion: the server rejects a `prid` that points at a discussion with
-`error-nested-discussion`. One level keeps every discussion one step from the channel its members came from, and
+A discussion's parent is never itself a discussion. The server rejects a `prid` that points at a discussion with
+`error-nested-discussion`; when the request also names an origin message, the check that `prid` is the parent of
+the message's room fails first, with `error-invalid-arguments`. One level keeps every discussion one step from the channel its members came from, and
 keeps the parent's discussions list, deletion and prune rules simple: a room's discussions are exactly the rooms
 whose `prid` is that room.
 
@@ -71,8 +72,6 @@ D2 is **listed in C**, not in D. A room's discussions list (`chat.getDiscussions
 
 Why the card stays in D instead of moving to C:
 
-- the quote is visible only to those who can read the message it quotes. D may be private with fewer members than C;
-  a quote in C would show D's content to C members who are not in D;
 - the card gives D2 its context: it sits next to the message D2 was started from;
 - a second card in C would leave one of the two counters stale, since only one card per `drid` is updated.
 
