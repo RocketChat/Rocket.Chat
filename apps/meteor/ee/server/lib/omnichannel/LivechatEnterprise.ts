@@ -1,6 +1,14 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IOmnichannelBusinessUnit, IOmnichannelServiceLevelAgreements, IUser, ILivechatTag } from '@rocket.chat/core-typings';
-import { Users, OmnichannelServiceLevelAgreements, LivechatTag, LivechatUnitMonitors, LivechatUnit } from '@rocket.chat/models';
+import {
+	Users,
+	OmnichannelServiceLevelAgreements,
+	LivechatTag,
+	LivechatUnitMonitors,
+	LivechatUnit,
+	LivechatDepartment,
+	LivechatRooms,
+} from '@rocket.chat/models';
 import { getUnitsFromUser } from '@rocket.chat/omni-core-ee';
 
 import { updateSLAInquiries } from './Helper';
@@ -59,6 +67,10 @@ export const LivechatEnterprise = {
 			throw new ClientSafeError('unit-not-found', 'Unit not found', { method: 'livechat:removeUnit' });
 		}
 
+		await LivechatUnitMonitors.removeByUnitId(_id);
+		await LivechatUnit.removeParentAndAncestorById(_id);
+		await LivechatRooms.removeUnitAssociationFromRooms(_id);
+
 		return result;
 	},
 
@@ -96,7 +108,44 @@ export const LivechatEnterprise = {
 
 		const monitors = validUserMonitors.flatMap(({ _id: monitorId, username }) => (username ? [{ monitorId, username }] : []));
 
-		return LivechatUnit.createOrUpdateUnit(_id, unitData, ancestors, monitors, unitDepartments);
+		const unit = await LivechatUnit.createOrUpdateUnit(_id, unitData, monitors, unitDepartments);
+
+		const savedMonitors = (await LivechatUnitMonitors.findByUnitId(unit._id).toArray()).map(({ monitorId }) => monitorId);
+		const monitorsToSave = monitors.map(({ monitorId }) => monitorId);
+
+		for (const monitorId of savedMonitors) {
+			if (!monitorsToSave.includes(monitorId)) {
+				await LivechatUnitMonitors.removeByUnitIdAndMonitorId(unit._id, monitorId);
+			}
+		}
+
+		for (const monitor of monitors) {
+			await LivechatUnitMonitors.saveMonitor({
+				monitorId: monitor.monitorId,
+				unitId: unit._id,
+				username: monitor.username,
+			});
+		}
+
+		const savedDepartments = (await LivechatDepartment.findByParentId(unit._id, { projection: { _id: 1 } }).toArray()).map(
+			({ _id }) => _id,
+		);
+		const departmentsToSave = unitDepartments.map(({ departmentId }) => departmentId);
+
+		for (const departmentId of savedDepartments) {
+			if (!departmentsToSave.includes(departmentId)) {
+				await LivechatDepartment.removeDepartmentFromUnit(departmentId);
+			}
+		}
+
+		const unitAncestors = [unit._id, ...ancestors];
+		for (const departmentId of departmentsToSave) {
+			await LivechatDepartment.addDepartmentToUnit(departmentId, unit._id, unitAncestors);
+		}
+
+		await LivechatRooms.associateRoomsWithDepartmentToUnit(departmentsToSave, unit._id);
+
+		return unit;
 	},
 
 	async removeTag(_id: string) {
