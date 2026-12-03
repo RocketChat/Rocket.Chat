@@ -2,6 +2,8 @@ import { Component, Fragment, useMemo, type ReactElement, type ReactNode } from 
 import { View } from 'react-native';
 import * as UiKit from '@rocket.chat/ui-kit';
 
+import { ContainerBlock } from './blocks/container';
+import { ContextActionsBlock } from './blocks/contextActions';
 import { Unsupported } from './Unsupported';
 import { UiKitContext, type UiKitAction } from './context';
 import WebActionsBlock from '../blocks/ActionsBlock';
@@ -11,13 +13,22 @@ import WebContextBlock from '../blocks/ContextBlock';
 import WebDividerBlock from '../blocks/DividerBlock';
 import WebHeaderBlock from '../blocks/HeaderBlock';
 import WebSectionBlock from '../blocks/SectionBlock';
+import { CardBlock, InfoCardBlock } from './blocks/card';
 import { CheckboxElement, LinearScaleElement, OverflowElement, RadioButtonElement, ToggleSwitchElement } from './blocks/controls';
+import { DatePickerElement, DateTimePickerElement, TimePickerElement } from './blocks/datepicker';
 import { ButtonElement, ImageElement } from './blocks/elements';
-import { InputBlock, PlainTextInputElement } from './blocks/input';
+import { FeedbackButtonsElement, IconButtonElement, IconElement } from './blocks/icon';
+import { EmailTextInputElement, InputBlock, NumberInputElement, PlainTextInputElement, RichTextInputElement, UrlTextInputElement } from './blocks/input';
+import { LayoutGridBlock } from './blocks/layoutGrid';
+import { PreviewBlock } from './blocks/preview';
+import { MultiStaticSelectElement, StaticSelectElement } from './blocks/select';
 import { TableBlock } from './blocks/table';
 import { MarkdownBlock } from './blocks/layout';
 import { CarouselBlock } from './blocks/carousel';
 import { ImageBlock, VideoBlock } from './blocks/media';
+import { PlanBlock } from './blocks/plan';
+import { RichTextBlock } from './blocks/richText';
+import { TaskCardBlock } from './blocks/taskCard';
 import { renderTextObject } from './text';
 
 class BlockBoundary extends Component<{ type: string; children: ReactNode }, { failed: boolean }> {
@@ -98,6 +109,10 @@ export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 		return context === UiKit.BlockContext.BLOCK ? <MarkdownBlock key={index} block={block} renderer={this} /> : null;
 	}
 
+	rich_text(block: UiKit.RichTextBlock, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? <RichTextBlock key={index} block={block} renderer={this} /> : null;
+	}
+
 	actions(block: UiKit.ActionsBlock, context: UiKit.BlockContext, index: number) {
 		return context === UiKit.BlockContext.BLOCK ? <WebActionsBlock key={index} block={block} context={context} index={index} surfaceRenderer={this} /> : null;
 	}
@@ -125,6 +140,18 @@ export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 
 	carousel(block: UiKit.CarouselBlock, context: UiKit.BlockContext, index: number) {
 		return context === UiKit.BlockContext.BLOCK ? <CarouselBlock key={index} block={block} renderer={this} /> : null;
+	}
+
+	task_card(block: UiKit.TaskCardBlock, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? <TaskCardBlock key={index} block={block} renderer={this} /> : null;
+	}
+
+	plan(block: UiKit.PlanBlock, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? <PlanBlock key={index} block={block} renderer={this} /> : null;
+	}
+
+	container(block: UiKit.ContainerBlock, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? <ContainerBlock key={index} block={block} renderer={this} /> : null;
 	}
 
 	button(block: UiKit.ButtonElement, context: UiKit.BlockContext, index: number) {
@@ -159,8 +186,76 @@ export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 		return context === UiKit.BlockContext.BLOCK ? null : <PlainTextInputElement key={index} block={block} />;
 	}
 
+	number_input(block: UiKit.NumberInputElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <NumberInputElement key={index} block={block} />;
+	}
+
+	email_text_input(block: UiKit.EmailTextInputElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <EmailTextInputElement key={index} block={block} />;
+	}
+
+	url_text_input(block: UiKit.UrlTextInputElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <UrlTextInputElement key={index} block={block} />;
+	}
+
+	rich_text_input(block: UiKit.RichTextInputElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <RichTextInputElement key={index} block={block} />;
+	}
+
 	table(block: UiKit.TableBlock, context: UiKit.BlockContext, index: number) {
 		return context === UiKit.BlockContext.BLOCK ? <TableBlock key={index} block={block} renderer={this} /> : null;
+	}
+
+	datepicker(block: UiKit.DatePickerElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <DatePickerElement key={index} block={block} />;
+	}
+
+	datetimepicker(block: UiKit.DateTimePickerElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <DateTimePickerElement key={index} block={block} />;
+	}
+
+	time_picker(block: UiKit.TimePickerElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <TimePickerElement key={index} block={block} />;
+	}
+
+	static_select(block: UiKit.StaticSelectElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <StaticSelectElement key={index} block={block} />;
+	}
+
+	multi_static_select(block: UiKit.MultiStaticSelectElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <MultiStaticSelectElement key={index} block={block} />;
+	}
+
+	icon(block: UiKit.IconElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <IconElement key={index} block={block} />;
+	}
+
+	icon_button(block: UiKit.IconButtonElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <IconButtonElement key={index} block={block} />;
+	}
+
+	feedback_buttons(block: UiKit.FeedbackButtonsElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <FeedbackButtonsElement key={index} block={block} />;
+	}
+
+	card(block: UiKit.CardBlock, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? <CardBlock key={index} block={block} renderer={this} /> : null;
+	}
+
+	info_card(block: UiKit.InfoCardBlock, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? <InfoCardBlock key={index} block={block} renderer={this} /> : null;
+	}
+
+	preview(block: UiKit.PreviewBlock, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? <PreviewBlock key={index} block={block} renderer={this} /> : null;
+	}
+
+	context_actions(block: UiKit.ContextActionsBlock, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? <ContextActionsBlock key={index} block={block} renderer={this} /> : null;
+	}
+
+	layout(block: UiKit.LayoutGridBlock, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? <LayoutGridBlock key={index} block={block} renderer={this} /> : null;
 	}
 }
 

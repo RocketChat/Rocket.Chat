@@ -1,5 +1,5 @@
 import { useContext, useState, type ReactElement } from 'react';
-import { TextInput, View, Text } from 'react-native';
+import { TextInput, View, Text, type KeyboardTypeOptions } from 'react-native';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import * as UiKit from '@rocket.chat/ui-kit';
@@ -11,21 +11,47 @@ import type { NativeSurfaceRenderer } from '../UiKitMessage';
 const font = fontTokens.light;
 const stroke = strokeTokens.light;
 
-export function PlainTextInputElement({ block }: { block: UiKit.PlainTextInputElement }) {
+const inputStyle = { borderWidth: 1, borderColor: stroke.light, borderRadius: 4, paddingHorizontal: 12, paddingVertical: 8, fontSize: 14, color: font.default } as const;
+
+function NativeTextInput({ block, keyboardType, multiline }: { block: { actionId: string; appId?: string; blockId?: string; placeholder?: UiKit.PlainText; initialValue?: string; multiline?: boolean }; keyboardType?: KeyboardTypeOptions; multiline?: boolean }) {
 	const { onAction } = useContext(UiKitContext);
 	const [value, setValue] = useState(block.initialValue ?? '');
+	const isMultiline = multiline ?? block.multiline;
 
 	return (
 		<TextInput
-			style={{ borderWidth: 1, borderColor: stroke.light, borderRadius: 4, paddingHorizontal: 12, paddingVertical: 8, fontSize: 14, color: font.default, minHeight: block.multiline ? 100 : 36 }}
+			style={{ ...inputStyle, minHeight: isMultiline ? 100 : 36 }}
 			placeholder={block.placeholder?.text}
 			placeholderTextColor={font.hint}
 			value={value}
 			onChangeText={setValue}
-			multiline={block.multiline}
+			multiline={isMultiline}
+			keyboardType={keyboardType}
+			autoCapitalize={keyboardType === 'email-address' ? 'none' : undefined}
+			autoCorrect={keyboardType === 'email-address' || keyboardType === 'url' ? false : undefined}
 			onBlur={() => onAction({ appId: block.appId, blockId: block.blockId, actionId: block.actionId, value })}
 		/>
 	);
+}
+
+export function PlainTextInputElement({ block }: { block: UiKit.PlainTextInputElement }) {
+	return <NativeTextInput block={block} />;
+}
+
+export function NumberInputElement({ block }: { block: UiKit.NumberInputElement }) {
+	return <NativeTextInput block={block} keyboardType='numeric' />;
+}
+
+export function EmailTextInputElement({ block }: { block: UiKit.EmailTextInputElement }) {
+	return <NativeTextInput block={block} keyboardType='email-address' />;
+}
+
+export function UrlTextInputElement({ block }: { block: UiKit.UrlTextInputElement }) {
+	return <NativeTextInput block={block} keyboardType='url' />;
+}
+
+export function RichTextInputElement({ block }: { block: UiKit.RichTextInputElement }) {
+	return <NativeTextInput block={block} multiline />;
 }
 
 export function InputBlock({ block, renderer }: { block: UiKit.InputBlock; renderer: NativeSurfaceRenderer }) {
