@@ -55,9 +55,10 @@ export type ItemContract = ItemPartContract & {
 	 */
 	editing?: boolean;
 	/**
-	 * The color of the row's text. `strong` is the color of titles and labels, as for a navigation link among rows.
+	 * The color of the row's text. `strong` is the color of titles and labels, as for a navigation link among rows;
+	 * `primary` is the color of text on the primary status, as for an option that stands out among others.
 	 */
-	variant?: 'danger' | 'success' | 'warning' | 'strong';
+	variant?: 'danger' | 'success' | 'warning' | 'strong' | 'primary';
 	/**
 	 * Widens the gap between the slots, as a row whose content takes two lines needs. A row told nothing counts the
 	 * children of the `ItemContent` it holds directly; a row that holds it through another component says so here.

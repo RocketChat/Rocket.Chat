@@ -121,6 +121,7 @@ const generateItem = () => {
 		success: { color: themed('status-font-on-success') },
 		warning: { color: themed('status-font-on-warning') },
 		strong: { color: themed('font-titles-labels') },
+		primary: { color: themed('status-font-on-primary') },
 		disabled: { color: themed('font-disabled') },
 		editing: { color: themed('status-font-on-warning-2') },
 	};
