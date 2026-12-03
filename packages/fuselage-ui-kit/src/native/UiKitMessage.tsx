@@ -13,6 +13,7 @@ import WebHeaderBlock from '../blocks/HeaderBlock';
 import WebSectionBlock from '../blocks/SectionBlock';
 import { ButtonElement, ImageElement } from './blocks/elements';
 import { MarkdownBlock } from './blocks/layout';
+import { CarouselBlock } from './blocks/carousel';
 import { ImageBlock, VideoBlock } from './blocks/media';
 import { renderTextObject } from './text';
 
@@ -117,6 +118,10 @@ export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 
 	video(block: UiKit.VideoBlock, context: UiKit.BlockContext, index: number) {
 		return context === UiKit.BlockContext.BLOCK ? <VideoBlock key={index} block={block} renderer={this} /> : null;
+	}
+
+	carousel(block: UiKit.CarouselBlock, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? <CarouselBlock key={index} block={block} renderer={this} /> : null;
 	}
 
 	button(block: UiKit.ButtonElement, context: UiKit.BlockContext, index: number) {

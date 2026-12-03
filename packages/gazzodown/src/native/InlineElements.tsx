@@ -1,5 +1,5 @@
 import { useContext, useState, type ReactNode } from 'react';
-import { Linking, Text, type TextStyle } from 'react-native';
+import { Image, Linking, Text, type TextStyle } from 'react-native';
 import type * as MessageParser from '@rocket.chat/message-parser';
 
 import { MarkupInteractionContext } from '../MarkupInteractionContext';
@@ -66,6 +66,34 @@ const styled = (key: number, style: TextStyle, children: ReactNode) => (
 	</Text>
 );
 
+// ponytail: Image inside Text needs fixed dimensions; dynamic resize via InlineImage component.
+// Ceiling: always 280×158 until loaded; upgrade to block-level rendering for standalone images if needed.
+const maxImgW = 280;
+const defaultImgH = 158;
+
+function InlineImage({ src, label }: { src: string; label: MessageParser.Markup }) {
+	const [size, setSize] = useState<{ w: number; h: number }>();
+	if (dangerous.test(src)) return null;
+	const alt = Array.isArray(label) ? label.map((n) => ('value' in n && typeof n.value === 'string' ? n.value : '')).join('') : '';
+	return (
+		<Text onPress={() => Linking.openURL(src).catch(() => undefined)} accessibilityRole='link'>
+			<Image
+				source={{ uri: src }}
+				onLoad={(e: { nativeEvent: { source: { width: number; height: number } } }) => {
+					const { width, height } = e.nativeEvent.source;
+					if (width > 0 && height > 0) {
+						const scale = Math.min(1, maxImgW / width);
+						setSize({ w: Math.round(width * scale), h: Math.round(height * scale) });
+					}
+				}}
+				resizeMode='contain'
+				accessibilityLabel={alt}
+				style={{ width: size?.w ?? maxImgW, height: size?.h ?? defaultImgH, borderRadius: 4 }}
+			/>
+		</Text>
+	);
+}
+
 export function renderInlines(nodes: ReadonlyArray<MessageParser.Inlines | MessageParser.Markup> | undefined): ReactNode[] {
 	if (!Array.isArray(nodes)) return [];
 	return nodes.map((node, i): ReactNode => {
@@ -83,7 +111,7 @@ export function renderInlines(nodes: ReadonlyArray<MessageParser.Inlines | Messa
 			case 'LINK':
 				return link(node.value.src.value, renderInlines(Array.isArray(node.value.label) ? node.value.label : [node.value.label]), i);
 			case 'IMAGE':
-				return link(node.value.src.value, renderInlines([node.value.label]), i);
+				return <InlineImage key={i} src={node.value.src.value} label={node.value.label} />;
 			case 'MENTION_USER':
 				return <Mention key={i} kind='user' name={node.value.value} />;
 			case 'MENTION_CHANNEL':
