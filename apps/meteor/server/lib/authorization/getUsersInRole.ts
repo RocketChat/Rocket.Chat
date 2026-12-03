@@ -14,9 +14,29 @@ export function getUsersInRole<P extends Document = IUser>(
 	options: FindOptions<P extends IUser ? IUser : P>,
 ): Promise<FindCursor<P extends IUser ? IUser : P>>;
 
-export function getUsersInRole<P = IUser>(roleId: IRole['_id'], scope: string | undefined, options?: any): Promise<FindCursor<IUser | P>> {
-	// TODO move the code from Roles.findUsersInRole to here and change all places to use this function
-	return Roles.findUsersInRole(roleId, scope, options);
+export async function getUsersInRole<P extends Document = IUser>(
+	roleId: IRole['_id'],
+	scope: string | undefined,
+	options?: any,
+): Promise<FindCursor<IUser | P>> {
+	if (process.env.NODE_ENV === 'development' && (scope === 'Users' || scope === 'Subscriptions')) {
+		throw new Error('getUsersInRole received a role scope instead of a scope value.');
+	}
+
+	const role = await Roles.findOneById<Pick<IRole, '_id' | 'scope'>>(roleId, { projection: { scope: 1 } });
+	if (!role) {
+		throw new Error('role not found');
+	}
+
+	if (role.scope === 'Subscriptions') {
+		const userIds = await Subscriptions.findByRolesAndRoomId({ roles: role._id, rid: scope }, { projection: { 'u._id': 1 } })
+			.map((subscription) => subscription.u?._id)
+			.toArray();
+
+		return Users.findByIds<IUser | P>(compact(userIds), options);
+	}
+
+	return Users.findUsersInRoles<IUser | P>([role._id], null, options);
 }
 
 export async function getUsersInRolePaginated(

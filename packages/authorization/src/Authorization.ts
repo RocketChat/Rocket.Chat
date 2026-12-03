@@ -261,6 +261,21 @@ export class Authorization extends ServiceClass implements IAuthorization {
 			return false;
 		}
 
-		return Roles.isUserInRoles(userId, roleIds, scope);
+		if (process.env.NODE_ENV === 'development' && (scope === 'Users' || scope === 'Subscriptions')) {
+			throw new Error('Authorization.hasAnyRole received a role scope instead of a scope value.');
+		}
+
+		const roles = await Roles.findInIds<Pick<IRole, '_id' | 'scope'>>(roleIds, { projection: { scope: 1 } }).toArray();
+		for (const role of roles) {
+			const isInRole =
+				role.scope === 'Subscriptions'
+					? await Subscriptions.isUserInRole(userId, role._id, scope)
+					: await Users.isUserInRole(userId, role._id);
+			if (isInRole) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 }
