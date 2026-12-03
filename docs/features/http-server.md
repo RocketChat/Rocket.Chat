@@ -113,6 +113,10 @@ Meteor's compressor applied:
 One rule is added: `text/event-stream` is never compressed, since the compressor would hold events back until it has
 enough to send.
 
+A writer that waits for `drain` once, as Hono's server does for each chunk of a streamed body, leaves no listener
+behind: the package sends `drain` listeners to its zlib stream, where Node could not remove a `once` listener, and a
+large body piled them up until Node warned about a leak.
+
 The compressor releases its zlib stream when the client leaves before the response ends. Meteor's copy of the package
 did not, and the responses of the fallback now go through this one instead.
 
