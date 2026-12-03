@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { ActionSheetIOS, FlatList, Image, Platform, Pressable, Text as RNText, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActionSheetIOS, FlatList, Image, Modal, Platform, Pressable, Text as RNText, View } from 'react-native';
 import {
 	Icon,
 	Message,
@@ -28,6 +28,7 @@ import {
 	ThreadMessageIconThread,
 	ThreadMessageOrigin,
 } from '@rocket.chat/fuselage';
+import { UiKitMessage } from '@rocket.chat/fuselage-ui-kit';
 import { Markup } from '@rocket.chat/gazzodown';
 
 import { AppAvatar } from '../AppAvatar';
@@ -165,17 +166,21 @@ function ThreadReplyRow({ message, session }: { message: ChatMessage; session: S
 	);
 }
 
-function NormalMessageRow({ message, session }: { message: ChatMessage; session: Session }) {
+function NormalMessageRow({ message, session, onUserPress }: { message: ChatMessage; session: Session; onUserPress: (user: ChatMessage['u']) => void }) {
 	const avatarUrl = userAvatarUrl(session, message.u.username ?? '');
 
 	return (
 		<Message>
 			<MessageLeftContainer>
-				<AppAvatar url={avatarUrl} />
+				<Pressable onPress={() => onUserPress(message.u)}>
+					<AppAvatar url={avatarUrl} />
+				</Pressable>
 			</MessageLeftContainer>
 			<MessageContainer>
 				<MessageHeader>
-					<MessageName>{message.u.name || message.u.username}</MessageName>
+					<Pressable onPress={() => onUserPress(message.u)}>
+						<MessageName>{message.u.name || message.u.username}</MessageName>
+					</Pressable>
 					{message.u.username && <MessageUsername>@{message.u.username}</MessageUsername>}
 					<MessageTimestamp>{formatTime(message.ts)}</MessageTimestamp>
 					{message.editedAt && <Icon name='edit' size='x12' />}
@@ -187,6 +192,9 @@ function NormalMessageRow({ message, session }: { message: ChatMessage; session:
 				) : message.msg ? (
 					<MessageBody>{message.msg}</MessageBody>
 				) : null}
+				{message.blocks && message.blocks.length > 0 && (
+					<UiKitMessage blocks={message.blocks} onAction={(action) => console.log('uikit action', action)} />
+				)}
 				{message.attachments && message.attachments.length > 0 && <AttachmentRow attachments={message.attachments} serverUrl={session.serverUrl} />}
 				{message.reactions && <ReactionsRow reactions={message.reactions} />}
 				{message.tcount != null && message.tcount > 0 && <ThreadMetricsRow tcount={message.tcount} />}
@@ -200,6 +208,32 @@ type Props = {
 	room: RoomItem;
 	onBack: () => void;
 };
+
+function UserCardSheet({
+	user,
+	avatarUrl,
+	onClose,
+}: {
+	user: { _id: string; username?: string; name?: string };
+	avatarUrl: string;
+	onClose: () => void;
+}) {
+	return (
+		<Modal transparent animationType='slide' onRequestClose={onClose}>
+			<Pressable style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }} onPress={onClose}>
+				<Pressable style={{ backgroundColor: '#fff', borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 24, paddingBottom: 48 }}>
+					<View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+						<AppAvatar url={avatarUrl} size='x48' />
+						<View style={{ flexShrink: 1 }}>
+							{user.name && <RNText style={{ fontSize: 18, fontWeight: '700' }}>{user.name}</RNText>}
+							{user.username && <RNText style={{ fontSize: 14, color: '#6C727A' }}>@{user.username}</RNText>}
+						</View>
+					</View>
+				</Pressable>
+			</Pressable>
+		</Modal>
+	);
+}
 
 const messageActions = ['Reply in thread', 'React', 'Quote', 'Copy text', 'Cancel'];
 
@@ -219,6 +253,9 @@ function showMessageActions(message: ChatMessage) {
 export function FuselageRoom({ session, room, onBack }: Props) {
 	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [loading, setLoading] = useState(true);
+	const [cardUser, setCardUser] = useState<ChatMessage['u'] | null>(null);
+
+	const onUserPress = useCallback((user: ChatMessage['u']) => setCardUser(user), []);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -253,7 +290,7 @@ export function FuselageRoom({ session, room, onBack }: Props) {
 				) : item.tmid ? (
 					<ThreadReplyRow message={item} session={session} />
 				) : (
-					<NormalMessageRow message={item} session={session} />
+					<NormalMessageRow message={item} session={session} onUserPress={onUserPress} />
 				);
 				return (
 					<Pressable onLongPress={() => showMessageActions(item)}>
@@ -262,6 +299,13 @@ export function FuselageRoom({ session, room, onBack }: Props) {
 				);
 			}}
 			/>
+			{cardUser && (
+				<UserCardSheet
+					user={cardUser}
+					avatarUrl={userAvatarUrl(session, cardUser.username ?? '')}
+					onClose={() => setCardUser(null)}
+				/>
+			)}
 		</View>
 	);
 }
