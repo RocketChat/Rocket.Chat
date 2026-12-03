@@ -1,0 +1,19 @@
+scripts/step6-harness/paths/slice2-seats-swagger.json
+  s_bb699ee5e6108a::t_9b9793331d5059 4-5,7-14,16-25,27-31,34-52,54-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7b24c2b84ae7d53a81928ff5a23ea1e60e175c87",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
