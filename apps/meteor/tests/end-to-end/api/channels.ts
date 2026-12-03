@@ -1475,6 +1475,28 @@ describe('[Channels]', () => {
 					expect(res.body.online).to.deep.include(expected);
 				});
 		});
+
+		it('should not list online users who are not members of the channel', async () => {
+			const { testUserCredentials, room } = await createUserAndChannel();
+			const { testUser: outsider } = await createUserAndChannel();
+
+			const { body } = await request.get(api('channels.online')).set(testUserCredentials).query({ _id: room._id }).expect(200);
+
+			expect(body.online).to.not.deep.include({ _id: outsider._id, username: outsider.username });
+		});
+
+		it('should stop listing a member once they are banned from the channel', async () => {
+			const { testUser, room } = await createUserAndChannel();
+			const listed = { _id: testUser._id, username: testUser.username };
+
+			const beforeBan = await request.get(api('channels.online')).set(credentials).query({ _id: room._id }).expect(200);
+			expect(beforeBan.body.online).to.deep.include(listed);
+
+			await request.post(api('rooms.banUser')).set(credentials).send({ roomId: room._id, userId: testUser._id }).expect(200);
+
+			const afterBan = await request.get(api('channels.online')).set(credentials).query({ _id: room._id }).expect(200);
+			expect(afterBan.body.online).to.not.deep.include(listed);
+		});
 	});
 
 	describe('[/channels.files]', async () => {

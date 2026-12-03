@@ -45,6 +45,10 @@ import { queryAvailableAgentsForSelection, queryStatusAgentOnline } from '../hel
 
 const usersDefaultFields = { __rooms: 0, roomRolePriorities: 0 } as const;
 
+const notOfflineStatuses = [UserStatus.ONLINE, UserStatus.AWAY, UserStatus.BUSY];
+
+const notOfflineUsersQuery: Filter<IUser> = { username: { $exists: true }, status: { $in: notOfflineStatuses } };
+
 export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IUsersModel {
 	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<IUser>>) {
 		super(db, 'users', trash, {
@@ -2716,11 +2720,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = {
 			_id: { $in: users },
-			$or: [
-				{ status: { $in: [UserStatus.ONLINE, UserStatus.AWAY, UserStatus.BUSY] } },
-				{ statusText: { $exists: true, $ne: '' } },
-				{ statusExpiresAt: { $exists: true } },
-			],
+			$or: [{ status: { $in: notOfflineStatuses } }, { statusText: { $exists: true, $ne: '' } }, { statusExpiresAt: { $exists: true } }],
 		};
 		return this.find<T, O>(query, options);
 	}
@@ -2728,29 +2728,19 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 	findUsersNotOffline<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>> {
-		const query = {
-			username: {
-				$exists: true,
-			},
-			status: {
-				$in: [UserStatus.ONLINE, UserStatus.AWAY, UserStatus.BUSY],
-			},
-		};
-
-		return this.find<T, O>(query, options);
+		return this.find<T, O>(notOfflineUsersQuery, options);
 	}
 
 	countUsersNotOffline(options?: FindOptions<IUser>) {
-		const query = {
-			username: {
-				$exists: true,
-			},
-			status: {
-				$in: [UserStatus.ONLINE, UserStatus.AWAY, UserStatus.BUSY],
-			},
-		};
+		return this.col.countDocuments(notOfflineUsersQuery, options);
+	}
 
-		return this.col.countDocuments(query, options);
+	findNotOfflineByRoomId<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		roomId: IRoom['_id'],
+		extraQuery: Filter<IUser> = {},
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>({ $and: [notOfflineUsersQuery, { active: true, __rooms: roomId }, extraQuery] }, options);
 	}
 
 	findNotIdUpdatedFrom<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
