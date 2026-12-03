@@ -84,7 +84,7 @@ describe('ui-master inject', () => {
 
 	describe('addStyle', () => {
 		it('should link the stylesheet in the head and serve its content at the hashed path', async () => {
-			inject.addStyle('theme', 'body { color: red; }');
+			inject.addStyle('theme', 'body { content: "é"; }');
 			await nextTick();
 
 			const html = headHtml();
@@ -97,8 +97,11 @@ describe('ui-master inject', () => {
 			handler({ method: 'GET', url: href } as any, res as any, next);
 
 			expect(next.callCount).to.equal(0);
-			expect(res.writeHead.firstCall.args[1]).to.include({ 'Content-type': 'text/css; charset=UTF-8' });
-			expect(res.write.args).to.deep.equal([['body { color: red; }']]);
+			expect(res.writeHead.firstCall.args[1]).to.include({
+				'Content-type': 'text/css; charset=UTF-8',
+				'Content-Length': Buffer.byteLength('body { content: "é"; }'),
+			});
+			expect(res.write.args).to.deep.equal([['body { content: "é"; }']]);
 		});
 	});
 
