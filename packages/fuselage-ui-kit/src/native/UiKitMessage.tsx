@@ -2,6 +2,7 @@ import { Component, Fragment, useMemo, type ReactElement, type ReactNode } from 
 import { View } from 'react-native';
 import * as UiKit from '@rocket.chat/ui-kit';
 
+import { ContainerBlock } from './blocks/container';
 import { Unsupported } from './Unsupported';
 import { UiKitContext, type UiKitAction } from './context';
 import WebActionsBlock from '../blocks/ActionsBlock';
@@ -15,6 +16,7 @@ import { ButtonElement, ImageElement } from './blocks/elements';
 import { MarkdownBlock } from './blocks/layout';
 import { CarouselBlock } from './blocks/carousel';
 import { ImageBlock, VideoBlock } from './blocks/media';
+import { PlanBlock } from './blocks/plan';
 import { TaskCardBlock } from './blocks/taskCard';
 import { renderTextObject } from './text';
 
@@ -127,6 +129,14 @@ export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 
 	task_card(block: UiKit.TaskCardBlock, context: UiKit.BlockContext, index: number) {
 		return context === UiKit.BlockContext.BLOCK ? <TaskCardBlock key={index} block={block} renderer={this} /> : null;
+	}
+
+	plan(block: UiKit.PlanBlock, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? <PlanBlock key={index} block={block} renderer={this} /> : null;
+	}
+
+	container(block: UiKit.ContainerBlock, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? <ContainerBlock key={index} block={block} renderer={this} /> : null;
 	}
 
 	button(block: UiKit.ButtonElement, context: UiKit.BlockContext, index: number) {

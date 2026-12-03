@@ -30,48 +30,54 @@ function plainText(block: UiKit.RichTextBlock | undefined): string {
 		.join('\n');
 }
 
-export function TaskCardBlock({ block, renderer }: BlockProps<UiKit.TaskCardBlock>) {
-	const status = statusConfig[block.status] ?? statusConfig.pending;
-	const sources = block.sources?.filter((s) => UiKit.isSafeUrl(s.url)) ?? [];
-	const detailsText = plainText(block.details);
-	const outputText = plainText(block.output);
+export function TaskCardContent({ task }: { task: UiKit.TaskCard }) {
+	const status = statusConfig[task.status] ?? statusConfig.pending;
+	const sources = task.sources?.filter((s) => UiKit.isSafeUrl(s.url)) ?? [];
+	const detailsText = plainText(task.details);
+	const outputText = plainText(task.output);
 
 	return (
-		<View style={{ borderWidth: 1, borderColor: stroke.extraLight, borderRadius: 8, backgroundColor: surface.tint }}>
-			<View style={{ padding: 12, gap: 4 }}>
-				<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-					<Text style={{ fontSize: 16 }}>{status.icon}</Text>
-					{!block.hide_title && block.title ? (
-						<Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: font.default }} numberOfLines={2}>
-							{block.title}
-						</Text>
-					) : (
-						<View style={{ flex: 1 }} />
-					)}
-					<Text style={{ fontSize: 12, color: status.color }}>{status.label}</Text>
-				</View>
-				{detailsText ? (
-					<Text style={{ fontSize: 14, lineHeight: 20, color: font.default }}>{detailsText}</Text>
-				) : null}
-				{outputText ? (
-					<Text style={{ fontSize: 14, lineHeight: 20, color: font.default }}>{outputText}</Text>
-				) : null}
-				{sources.length > 0 && (
-					<View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 4 }}>
-						<Text style={{ fontSize: 12, color: font.hint }}>Sources</Text>
-						{sources.map((source, i) => (
-							<Text
-								key={i}
-								style={{ fontSize: 12, color: '#095AD2' }}
-								onPress={() => Linking.openURL(source.url).catch(() => undefined)}
-								accessibilityRole='link'
-							>
-								{source.text}
-							</Text>
-						))}
-					</View>
+		<View style={{ padding: 12, gap: 4 }}>
+			<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+				<Text style={{ fontSize: 16 }}>{status.icon}</Text>
+				{!task.hide_title && task.title ? (
+					<Text style={{ flex: 1, fontSize: 14, fontWeight: '700', color: font.default }} numberOfLines={2}>
+						{task.title}
+					</Text>
+				) : (
+					<View style={{ flex: 1 }} />
 				)}
+				<Text style={{ fontSize: 12, color: status.color }}>{status.label}</Text>
 			</View>
+			{detailsText ? (
+				<Text style={{ fontSize: 14, lineHeight: 20, color: font.default }}>{detailsText}</Text>
+			) : null}
+			{outputText ? (
+				<Text style={{ fontSize: 14, lineHeight: 20, color: font.default }}>{outputText}</Text>
+			) : null}
+			{sources.length > 0 && (
+				<View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 4 }}>
+					<Text style={{ fontSize: 12, color: font.hint }}>Sources</Text>
+					{sources.map((source, i) => (
+						<Text
+							key={i}
+							style={{ fontSize: 12, color: '#095AD2' }}
+							onPress={() => Linking.openURL(source.url).catch(() => undefined)}
+							accessibilityRole='link'
+						>
+							{source.text}
+						</Text>
+					))}
+				</View>
+			)}
+		</View>
+	);
+}
+
+export function TaskCardBlock({ block }: BlockProps<UiKit.TaskCardBlock>) {
+	return (
+		<View style={{ borderWidth: 1, borderColor: stroke.extraLight, borderRadius: 8, backgroundColor: surface.tint }}>
+			<TaskCardContent task={block} />
 		</View>
 	);
 }
