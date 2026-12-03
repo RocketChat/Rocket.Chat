@@ -88,7 +88,7 @@ describe('isLoginAttempt', () => {
 	describe('structural validation', () => {
 		for (const field of ['type', 'allowed', 'methodName', 'methodArguments', 'connection']) {
 			it(`rejects a payload missing ${field}`, () => {
-				const { [field]: _omitted, ...payload } = attempt({ resume: 'token123' });
+				const { [field]: _omitted, ...payload } = attempt({ resume: 'token123' }) as Record<string, unknown>;
 				expect(isLoginAttempt(payload)).to.be.false;
 			});
 		}

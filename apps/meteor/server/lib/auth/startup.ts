@@ -96,13 +96,19 @@ const validateLoginAttemptAsync = async function (raw: unknown): Promise<boolean
 	}
 
 	if (login.user.roles.includes('admin') === false && login.type === 'password' && settings.get('Accounts_EmailVerification') === true) {
-		const validEmail = login.user.emails.filter((email) => email.verified === true);
+		const validEmail = login.user.emails?.filter((email) => email.verified === true) ?? [];
 		if (validEmail.length === 0) {
 			throw new ClientSafeError('error-invalid-email', 'Invalid email __email__');
 		}
 	}
 
 	login = await callbacks.run('onValidateLogin', login);
+
+	if (!login.user) {
+		throw new ClientSafeError('error-user-not-found', 'User not found', {
+			function: 'Accounts.validateLoginAttempt',
+		});
+	}
 
 	await Users.updateLastLoginById(login.user._id);
 	setImmediate(() => {
@@ -116,7 +122,7 @@ const validateLoginAttemptAsync = async function (raw: unknown): Promise<boolean
 	return true;
 };
 
-Accounts.validateLoginAttempt(function (...args: [unknown]) {
+Accounts.validateLoginAttempt(function (this: unknown, ...args: [unknown]) {
 	// Depends on meteor support for Async
 	return validateLoginAttemptAsync.call(this, ...args);
 });
