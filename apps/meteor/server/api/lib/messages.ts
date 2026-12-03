@@ -108,6 +108,10 @@ export async function findDiscussionsFromRoom({
 		.map(({ _id }) => _id)
 		.toArray();
 
+	if (!drids.length) {
+		return { messages: [], count: 0, offset, total: 0 };
+	}
+
 	const { cursor, totalCount } = Messages.findDiscussionsByIdsAndText(drids, text, {
 		sort: sort || { ts: -1 },
 		skip: offset,
