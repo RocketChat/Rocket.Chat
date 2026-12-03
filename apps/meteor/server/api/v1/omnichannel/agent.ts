@@ -2,12 +2,14 @@ import type { ILivechatAgent } from '@rocket.chat/core-typings';
 import { ILivechatAgentStatus } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 import {
+	ajv,
 	isGETAgentNextToken,
 	isPOSTLivechatAgentSaveInfoParams,
 	isPOSTLivechatAgentStatusProps,
 	POSTLivechatAgentSaveInfoSuccessResponse,
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
+	validateNotFoundErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 
@@ -21,36 +23,64 @@ import { saveAgentInfo } from '../../../lib/omnichannel/omni-users';
 import { setUserStatusLivechat, allowAgentChangeServiceStatus } from '../../../lib/omnichannel/utils';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
 
-API.v1.addRoute('livechat/agent.info/:rid/:token', {
-	async get() {
-		const visitor = await findGuest(this.urlParams.token);
-		if (!visitor) {
-			throw new Error('invalid-token');
-		}
+const livechatAgentsEndpoints = API.v1
+	.get(
+		'livechat/agent.info/:rid/:token',
+		{
+			response: {
+				200: ajv.compile<{ agent: ILivechatAgent | { hiddenInfo: boolean } }>({
+					type: 'object',
+					properties: {
+						agent: { type: 'object' },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['agent', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+			},
+		},
+		async function action() {
+			const visitor = await findGuest(this.urlParams.token);
+			if (!visitor) {
+				throw new Error('invalid-token');
+			}
 
-		const room = await findRoom(this.urlParams.token, this.urlParams.rid);
-		if (!room) {
-			throw new Error('invalid-room');
-		}
+			const room = await findRoom(this.urlParams.token, this.urlParams.rid);
+			if (!room) {
+				throw new Error('invalid-room');
+			}
 
-		const agent = room?.servedBy && (await findAgent(room.servedBy._id));
-		if (!agent) {
-			throw new Error('invalid-agent');
-		}
+			const agent = room?.servedBy && (await findAgent(room.servedBy._id));
+			if (!agent) {
+				throw new Error('invalid-agent');
+			}
 
-		return API.v1.success({ agent });
-	},
-});
-
-API.v1.addRoute(
-	'livechat/agent.next/:token',
-	{ validateParams: isGETAgentNextToken },
-	{
-		async get() {
+			return API.v1.success({ agent });
+		},
+	)
+	.get(
+		'livechat/agent.next/:token',
+		{
+			query: isGETAgentNextToken,
+			response: {
+				200: ajv.compile<{ agent?: ILivechatAgent | { hiddenInfo: boolean } }>({
+					type: 'object',
+					properties: {
+						agent: { type: 'object' },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+			},
+		},
+		async function action() {
 			const { token } = this.urlParams;
 			const room = await findOpenRoom(token, undefined, this.userId);
 			if (room) {
-				return API.v1.success();
+				return API.v1.success({});
 			}
 
 			let { department } = this.queryParams;
@@ -73,14 +103,30 @@ API.v1.addRoute(
 
 			return API.v1.success({ agent });
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/agent.status',
-	{ authRequired: true, permissionsRequired: ['view-l-room'], validateParams: isPOSTLivechatAgentStatusProps },
-	{
-		async post() {
+	)
+	.post(
+		'livechat/agent.status',
+		{
+			authRequired: true,
+			permissionsRequired: ['view-l-room'],
+			body: isPOSTLivechatAgentStatusProps,
+			response: {
+				200: ajv.compile<{ status: ILivechatAgent['statusLivechat'] }>({
+					type: 'object',
+					properties: {
+						status: { type: 'string' },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['status', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+				404: validateNotFoundErrorResponse,
+			},
+		},
+		async function action() {
 			const { status, agentId: inputAgentId } = this.bodyParams;
 
 			const agentId = inputAgentId || this.userId;
@@ -133,36 +179,38 @@ API.v1.addRoute(
 
 			return API.v1.success({ status: newStatus });
 		},
-	},
-);
-
-const livechatAgentsEndpoints = API.v1.post(
-	'livechat/agents.saveInfo',
-	{
-		response: {
-			200: POSTLivechatAgentSaveInfoSuccessResponse,
-			400: validateBadRequestErrorResponse,
-			401: validateUnauthorizedErrorResponse,
-			403: validateForbiddenErrorResponse,
+	)
+	.post(
+		'livechat/agents.saveInfo',
+		{
+			response: {
+				200: POSTLivechatAgentSaveInfoSuccessResponse,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+			authRequired: true,
+			permissionsRequired: ['manage-livechat-agents'],
+			body: isPOSTLivechatAgentSaveInfoParams,
 		},
-		authRequired: true,
-		permissionsRequired: ['manage-livechat-agents'],
-		body: isPOSTLivechatAgentSaveInfoParams,
-	},
-	async function action() {
-		const { agentId, agentData, agentDepartments } = this.bodyParams;
+		async function action() {
+			const { agentId, agentData, agentDepartments } = this.bodyParams;
 
-		if (!(await hasRoleAsync(agentId, 'livechat-agent'))) {
-			return API.v1.failure('error-user-is-not-agent');
-		}
+			if (!(await hasRoleAsync(agentId, 'livechat-agent'))) {
+				return API.v1.failure('error-user-is-not-agent');
+			}
 
-		await saveAgentInfo(agentId, agentData, agentDepartments);
+			await saveAgentInfo(agentId, agentData, agentDepartments);
 
-		return API.v1.success();
-	},
-);
+			return API.v1.success();
+		},
+	);
 
-type LivechatAgentsEndpoints = ExtractRoutesFromAPI<typeof livechatAgentsEndpoints>;
+// The livechat widget (packages/livechat) reads these routes' types from rest-typings, so they keep their declaration there.
+type LivechatAgentsEndpoints = Omit<
+	ExtractRoutesFromAPI<typeof livechatAgentsEndpoints>,
+	'/v1/livechat/agent.info/:rid/:token' | '/v1/livechat/agent.next/:token'
+>;
 
 declare module '@rocket.chat/rest-typings' {
 	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type

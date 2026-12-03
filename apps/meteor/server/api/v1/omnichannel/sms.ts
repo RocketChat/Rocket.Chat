@@ -12,9 +12,11 @@ import { Logger } from '@rocket.chat/logger';
 import { LivechatVisitors, LivechatRooms, LivechatDepartment } from '@rocket.chat/models';
 import { registerGuest } from '@rocket.chat/omni-core';
 import { Random } from '@rocket.chat/random';
+import { ajv, ajvQuery, validateBadRequestErrorResponse } from '@rocket.chat/rest-typings';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 
 import { API } from '../..';
+import type { ExtractRoutesFromAPI } from '../../ApiClass';
 import { setCustomField } from './lib/customFields';
 import { getFileExtension } from '../../../../lib/utils/getFileExtension';
 import { FileUpload } from '../../../lib/media/file-upload';
@@ -96,9 +98,32 @@ const normalizeLocationSharing = (payload: ServiceData) => {
 	};
 };
 
-// @ts-expect-error - this is an special endpoint that requires the return to not be wrapped as regular returns
-API.v1.addRoute('livechat/sms-incoming/:service', {
-	async post() {
+const livechatSmsIncomingEndpoints = API.v1.post(
+	'livechat/sms-incoming/:service',
+	{
+		authRequired: false,
+		query: ajvQuery.compile<{ department?: string }>({
+			type: 'object',
+			properties: {
+				department: { type: 'string', description: 'Department id or name the chat is routed to, over the default SMS department' },
+			},
+			additionalProperties: true,
+		}),
+		body: ajv.compile<Record<string, unknown>>({
+			type: 'object',
+			description: "The SMS provider's webhook payload",
+		}),
+		bodyContentType: 'application/x-www-form-urlencoded',
+		response: {
+			200: ajv.compile<string>({
+				type: 'string',
+				description: "The SMS provider's webhook reply (TwiML for Twilio)",
+			}),
+			400: validateBadRequestErrorResponse,
+		},
+		responseContentType: { 200: 'text/xml' },
+	},
+	async function action() {
 		const { service } = this.urlParams;
 		if (!(await OmnichannelIntegration.isConfiguredSmsService(service))) {
 			return API.v1.failure('Invalid service');
@@ -119,9 +144,6 @@ API.v1.addRoute('livechat/sms-incoming/:service', {
 		}
 
 		const visitor = await defineVisitor(sms.from, targetDepartment);
-		if (!visitor) {
-			return API.v1.success(SMSService.error(new Error('Invalid visitor')));
-		}
 
 		const roomInfo: IOmnichannelRoomInfo = {
 			sms: {
@@ -282,4 +304,11 @@ API.v1.addRoute('livechat/sms-incoming/:service', {
 			return SMSService.error(e);
 		}
 	},
-});
+);
+
+type LivechatSmsIncomingEndpoints = ExtractRoutesFromAPI<typeof livechatSmsIncomingEndpoints>;
+
+declare module '@rocket.chat/rest-typings' {
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
+	interface Endpoints extends LivechatSmsIncomingEndpoints {}
+}

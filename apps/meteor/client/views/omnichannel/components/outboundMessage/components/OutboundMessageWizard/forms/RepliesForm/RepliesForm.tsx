@@ -24,7 +24,7 @@ export type RepliesFormData = {
 
 export type RepliesFormSubmitPayload = {
 	departmentId?: string;
-	department?: Serialized<ILivechatDepartment>;
+	department?: Serialized<ILivechatDepartment> | null;
 	agentId?: string;
 	agent?: Serialized<ILivechatDepartmentAgents>;
 };

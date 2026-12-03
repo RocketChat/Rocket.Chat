@@ -3,39 +3,25 @@ import type {
 	ILivechatAgent,
 	ILivechatDepartment,
 	ILivechatDepartmentAgents,
-	ILivechatMonitor,
 	ILivechatTag,
 	ILivechatVisitor,
 	ILivechatVisitorDTO,
 	IMessage,
 	IOmnichannelRoom,
-	IOmnichannelRoomWithDepartment,
 	IRoom,
 	ISetting,
-	ILivechatAgentActivity,
 	ILivechatCustomField,
 	IOmnichannelSystemMessage,
 	Serialized,
 	ILivechatBusinessHour,
-	ILivechatTrigger,
-	ILivechatInquiryRecord,
-	IOmnichannelServiceLevelAgreements,
-	ILivechatPriority,
 	LivechatDepartmentDTO,
 	ILivechatTriggerCondition,
 	ILivechatTriggerAction,
-	ReportResult,
-	ReportWithUnmatchingElements,
-	SMSProviderResponse,
-	ILivechatTriggerActionResponse,
 	ILivechatContact,
-	ILivechatContactChannel,
 	IUser,
 	OmichannelRoutingConfig,
-	UserStatus,
 } from '@rocket.chat/core-typings';
-import { ILivechatAgentStatus } from '@rocket.chat/core-typings';
-import type { WithId } from 'mongodb';
+import { ILivechatAgentStatus, UserStatus } from '@rocket.chat/core-typings';
 
 import { ajv, ajvQuery } from './Ajv';
 import { paginationQueryProperties } from './pagination';
@@ -105,17 +91,15 @@ const LivechatDepartmentIdSchema = {
 	properties: {
 		onlyMyDepartments: {
 			type: 'string',
-			nullable: true,
 		},
 		includeAgents: {
 			type: 'string',
-			nullable: true,
 		},
 	},
 	additionalProperties: false,
 };
 
-export const isLivechatDepartmentIdProps = ajv.compile<LivechatDepartmentId>(LivechatDepartmentIdSchema);
+export const isLivechatDepartmentIdProps = ajvQuery.compile<LivechatDepartmentId>(LivechatDepartmentIdSchema);
 
 type LivechatDepartmentAutocomplete = {
 	selector: string;
@@ -294,6 +278,7 @@ const LivechatVisitorStatusSchema = {
 		},
 		status: {
 			type: 'string',
+			enum: Object.values(UserStatus),
 		},
 	},
 	required: ['token', 'status'],
@@ -490,7 +475,7 @@ const LiveChatRoomSaveInfoSchema = {
 
 export const isLiveChatRoomSaveInfoProps = ajv.compile<LiveChatRoomSaveInfo>(LiveChatRoomSaveInfoSchema);
 
-type LivechatMonitorsListProps = PaginatedRequest<{ text: string }>;
+type LivechatMonitorsListProps = PaginatedRequest<{ text?: string }>;
 
 const LivechatMonitorsListSchema = {
 	type: 'object',
@@ -504,7 +489,6 @@ const LivechatMonitorsListSchema = {
 			nullable: true,
 		},
 	},
-	required: ['text'],
 	additionalProperties: false,
 };
 
@@ -4347,130 +4331,11 @@ export type OmnichannelEndpoints = {
 		};
 		POST: (params: POSTLivechatAppearanceParams) => void;
 	};
-	'/v1/livechat/visitors.info': {
-		GET: (params: LivechatVisitorsInfo) => {
-			visitor: ILivechatVisitor;
-		};
-	};
-	'/v1/livechat/room.onHold': {
-		POST: (params: LivechatRoomOnHold) => void;
-	};
-	'/v1/livechat/room.resumeOnHold': {
-		POST: (params: LivechatRoomResumeOnHold) => void;
-	};
-	'/v1/livechat/room.join': {
-		GET: (params: LiveChatRoomJoin) => void;
-	};
-	'/v1/livechat/room.forward': {
-		POST: (params: LiveChatRoomForward) => { success: boolean };
-	};
-	'/v1/livechat/room.saveInfo': {
-		POST: (params: LiveChatRoomSaveInfo) => void;
-	};
-	'/v1/livechat/monitors': {
-		GET: (params: LivechatMonitorsListProps) => PaginatedResult<{
-			monitors: ILivechatMonitor[];
-		}>;
-	};
-	'/v1/livechat/monitors/:username': {
-		GET: () => ILivechatMonitor;
-	};
-	'/v1/livechat/department': {
-		GET: (params?: LivechatDepartmentProps) => PaginatedResult<{
-			departments: ILivechatDepartment[];
-		}>;
-		POST: (params: {
-			department: LivechatDepartmentDTO;
-			agents: Pick<ILivechatDepartmentAgents, 'agentId' | 'count' | 'order'>[];
-			departmentUnit?: { _id?: string };
-		}) => {
-			department: ILivechatDepartment;
-			agents: ILivechatDepartmentAgents[];
-		};
-	};
-	'/v1/livechat/department/:_id': {
-		GET: (params: LivechatDepartmentId) => {
-			department: ILivechatDepartment;
-			agents?: ILivechatDepartmentAgents[];
-		};
-		PUT: (params: PUTLivechatDepartmentProps) => {
-			department: ILivechatDepartment | null;
-			agents: ILivechatDepartmentAgents[];
-		};
-		DELETE: () => void;
-	};
-	'/v1/livechat/departments/archived': {
-		GET: (params?: LivechatDepartmentProps) => PaginatedResult<{
-			departments: ILivechatDepartment[];
-		}>;
-	};
-	'/v1/livechat/department/:_id/archive': {
-		POST: () => void;
-	};
-	'/v1/livechat/department/:_id/unarchive': {
-		POST: () => void;
-	};
 
-	'/v1/livechat/department.autocomplete': {
-		GET: (params: LivechatDepartmentAutocomplete) => {
-			items: ILivechatDepartment[];
-		};
-	};
-	'/v1/livechat/department/:_id/agents': {
-		GET: (params: LivechatDepartmentDepartmentIdAgentsGET) => PaginatedResult<{ agents: ILivechatDepartmentAgents[] }>;
-		POST: (params: LivechatDepartmentDepartmentIdAgentsPOST) => void;
-	};
-	'/v1/livechat/units/:unitId/departments/available': {
-		GET: (params: LivechatDepartmentsAvailableByUnitIdProps) => PaginatedResult<{
-			departments: ILivechatDepartment[];
-		}>;
-	};
 	'/v1/livechat/departments.by-unit/': {
 		GET: (params: LivechatDepartmentsByUnitProps) => PaginatedResult<{
 			departments: ILivechatDepartment[];
 		}>;
-	};
-
-	'/v1/livechat/units/:unitId/departments': {
-		GET: (params: LivechatDepartmentsByUnitIdProps) => PaginatedResult<{
-			departments: ILivechatDepartment[];
-		}>;
-	};
-
-	'/v1/livechat/department.listByIds': {
-		GET: (params: { ids: string[] }) => {
-			departments: ILivechatDepartment[];
-		};
-	};
-
-	'/v1/livechat/department/isDepartmentCreationAvailable': {
-		GET: () => { isDepartmentCreationAvailable: boolean };
-	};
-
-	'/v1/livechat/custom-fields': {
-		GET: (params?: LivechatCustomFieldsProps) => PaginatedResult<{
-			customFields: ILivechatCustomField[];
-		}>;
-	};
-	'/v1/livechat/custom-fields/:_id': {
-		GET: () => { customField: ILivechatCustomField };
-	};
-	'/v1/livechat/:rid/messages': {
-		GET: (params: LivechatRidMessagesProps) => PaginatedResult<{
-			messages: IMessage[];
-		}>;
-	};
-
-	'/v1/livechat/users/:type': {
-		GET: (params: LivechatUsersManagerGETProps) => PaginatedResult<{
-			users: (ILivechatAgent & { departments: string[] })[];
-		}>;
-		POST: (params: POSTLivechatUsersTypeProps) => { success: boolean };
-	};
-
-	'/v1/livechat/users/:type/:_id': {
-		GET: () => { user: Pick<ILivechatAgent, '_id' | 'username' | 'name' | 'status' | 'statusLivechat' | 'emails' | 'livechat'> | null };
-		DELETE: () => void;
 	};
 
 	// For some reason, when using useEndpointData with POST, it's not able to detect the actual type of a path with path params
@@ -4528,10 +4393,6 @@ export type OmnichannelEndpoints = {
 		};
 	};
 
-	'/v1/livechat/visitor/:token/room': {
-		GET: (params: LivechatVisitorTokenRoom) => { rooms: IOmnichannelRoom[] };
-	};
-
 	'/v1/livechat/visitor.status': {
 		POST: (params: LivechatVisitorStatus) => {
 			token: string;
@@ -4541,10 +4402,6 @@ export type OmnichannelEndpoints = {
 
 	'/v1/livechat/agents/:uid/departments': {
 		GET: (params: { enableDepartmentsOnly: 'true' | 'false' | '0' | '1' }) => { departments: ILivechatDepartmentAgents[] };
-	};
-
-	'/v1/livechat/agent.status': {
-		POST: (params: POSTLivechatAgentStatusProps) => { status: ILivechatAgent['statusLivechat'] };
 	};
 
 	'/v1/canned-responses': {
@@ -4562,67 +4419,6 @@ export type OmnichannelEndpoints = {
 		GET: () => { responses: IOmnichannelCannedResponse[] };
 	};
 
-	'/v1/livechat/sla': {
-		GET: (params: LivechatPrioritiesProps) => PaginatedResult<{ sla: IOmnichannelServiceLevelAgreements[] }>;
-		POST: (params: CreateOrUpdateLivechatSlaProps) => { sla: Omit<IOmnichannelServiceLevelAgreements, '_updatedAt'> };
-	};
-
-	'/v1/livechat/sla/:slaId': {
-		GET: () => IOmnichannelServiceLevelAgreements;
-		PUT: (params: CreateOrUpdateLivechatSlaProps) => { sla: Omit<IOmnichannelServiceLevelAgreements, '_updatedAt'> };
-		DELETE: () => void;
-	};
-
-	'/v1/livechat/priorities': {
-		GET: (params: GETLivechatPrioritiesParams) => PaginatedResult<{ priorities: ILivechatPriority[] }>;
-	};
-
-	'/v1/livechat/priorities/:priorityId': {
-		GET: () => ILivechatPriority;
-		PUT: (params: PUTLivechatPriority) => void;
-	};
-
-	'/v1/livechat/priorities.reset': {
-		POST: () => void;
-		GET: () => { reset: boolean };
-	};
-
-	'/v1/livechat/visitors.search': {
-		GET: (params: GETLivechatVisitorsSearch) => PaginatedResult<{ visitors: (ILivechatVisitor & { fname?: string })[] }>;
-	};
-	'/v1/omnichannel/contact': {
-		POST: (params: POSTOmnichannelContactProps) => { contact: string };
-
-		GET: (params: GETOmnichannelContactProps) => { contact: Omit<ILivechatVisitor, 'token'> | null };
-	};
-
-	'/v1/omnichannel/contacts': {
-		POST: (params: POSTOmnichannelContactsProps) => { contactId: string };
-	};
-	'/v1/omnichannel/contacts.update': {
-		POST: (params: POSTUpdateOmnichannelContactsProps) => { contact: ILivechatContact };
-	};
-	'/v1/omnichannel/contacts.conflicts': {
-		POST: (params: POSTOmnichannelContactsConflictsProps) => { contact: ILivechatContact };
-	};
-	'/v1/omnichannel/contacts.get': {
-		GET: (params: GETOmnichannelContactsProps) => { contact: ILivechatContact | null };
-	};
-	'/v1/omnichannel/contacts.search': {
-		GET: (params: GETOmnichannelContactsSearchProps) => PaginatedResult<{ contacts: ILivechatContactWithManagerData[] }>;
-	};
-	'/v1/omnichannel/contacts.checkExistence': {
-		GET: (params: GETOmnichannelContactsCheckExistenceProps) => { exists: boolean };
-	};
-	'/v1/omnichannel/contacts.history': {
-		GET: (params: GETOmnichannelContactHistoryProps) => PaginatedResult<{ history: ContactSearchChatsResult[] }>;
-	};
-	'/v1/omnichannel/contacts.channels': {
-		GET: (params: GETOmnichannelContactsChannelsProps) => { channels: ILivechatContactChannel[] | null };
-	};
-	'/v1/omnichannel/contact.search': {
-		GET: (params: GETOmnichannelContactSearchProps) => { contact: Omit<ILivechatVisitor, 'token'> | null };
-	};
 	'/v1/livechat/agent.info/:rid/:token': {
 		GET: () => { agent: ILivechatAgent | { hiddenInfo: true } };
 	};
@@ -4646,10 +4442,6 @@ export type OmnichannelEndpoints = {
 	'/v1/livechat/transcript': {
 		POST: (params: POSTLivechatTranscriptParams) => { message: string };
 	};
-	'/v1/livechat/transcript/:rid': {
-		DELETE: () => void;
-		POST: (params: POSTLivechatTranscriptRequestParams) => void;
-	};
 	'/v1/livechat/offline.message': {
 		POST: (params: POSTLivechatOfflineMessageParams) => { message: string };
 	};
@@ -4667,41 +4459,17 @@ export type OmnichannelEndpoints = {
 	'/v1/livechat/messages.history/:rid': {
 		GET: (params: GETLivechatMessagesHistoryRidParams) => { messages: IMessage[] };
 	};
-	'/v1/livechat/messages': {
-		POST: (params: GETLivechatMessagesParams) => { messages: { username: string; msg: string; ts: Date }[] };
-	};
 	'/v1/livechat/room': {
 		GET: (params: GETLivechatRoomParams) => { room: IOmnichannelRoom; newRoom: boolean } | IOmnichannelRoom;
 	};
 	'/v1/livechat/room.close': {
 		POST: (params: POSTLivechatRoomCloseParams) => { rid: string; comment: string };
 	};
-	'/v1/livechat/room.closeByUser': {
-		POST: (params: POSTLivechatRoomCloseByUserParams) => void;
-	};
 	'/v1/livechat/visitor/department.transfer': {
 		POST: (params: POSTLivechatVisitorDepartmentTransferParams) => { success: boolean };
 	};
 	'/v1/livechat/room.survey': {
 		POST: (params: POSTLivechatRoomSurveyParams) => { rid: string; data: unknown };
-	};
-	'/v1/livechat/visitors.pagesVisited/:roomId': {
-		GET: (params: GETLivechatVisitorsPagesVisitedRoomIdParams) => PaginatedResult<{ pages: IMessage[] }>;
-	};
-	'/v1/livechat/visitors.chatHistory/room/:roomId/visitor/:visitorId': {
-		GET: (params: GETLivechatVisitorsChatHistoryRoomRoomIdVisitorVisitorIdParams) => PaginatedResult<{ history: IOmnichannelRoom[] }>;
-	};
-	'/v1/livechat/visitors.searchChats/room/:roomId/visitor/:visitorId': {
-		GET: (
-			params: GETLivechatVisitorsSearchChatsRoomRoomIdVisitorVisitorIdParams,
-		) => PaginatedResult<{ history: VisitorSearchChatsResult[] }>;
-	};
-	'/v1/livechat/visitors.autocomplete': {
-		GET: (params: GETLivechatVisitorsAutocompleteParams) => {
-			items: (ILivechatVisitor & {
-				custom_name: string;
-			})[];
-		};
 	};
 	'/v1/livechat/agents/:agentId/departments': {
 		GET: (params?: GETLivechatAgentsAgentIdDepartmentsParams) => {
@@ -4710,21 +4478,6 @@ export type OmnichannelEndpoints = {
 	};
 	'/v1/livechat/business-hour': {
 		GET: (params: GETBusinessHourParams) => { businessHour: ILivechatBusinessHour };
-	};
-	'/v1/livechat/triggers': {
-		GET: (params: GETLivechatTriggersParams) => PaginatedResult<{ triggers: WithId<ILivechatTrigger>[] }>;
-		POST: (params: POSTLivechatTriggersParams) => void;
-	};
-	'/v1/livechat/triggers/:_id': {
-		GET: () => { trigger: ILivechatTrigger };
-		DELETE: () => void;
-	};
-	'/v1/livechat/rooms': {
-		GET: (params: GETLivechatRoomsParams) => PaginatedResult<{ rooms: IOmnichannelRoomWithDepartment[] }>;
-	};
-	'/v1/livechat/room/:rid/priority': {
-		POST: (params: POSTLivechatRoomPriorityParams) => void;
-		DELETE: () => void;
 	};
 	'/v1/livechat/queue': {
 		GET: (params: GETLivechatQueueParams) => PaginatedResult<{
@@ -4742,118 +4495,8 @@ export type OmnichannelEndpoints = {
 	'/v1/livechat/upload/:rid': {
 		POST: (params: { file: File }) => IMessage & { newRoom: boolean; showConnecting: boolean };
 	};
-	'/v1/livechat/inquiries.list': {
-		GET: (params: GETLivechatInquiriesListParams) => PaginatedResult<{ inquiries: ILivechatInquiryRecord[] }>;
-	};
-	'/v1/livechat/inquiries.take': {
-		POST: (params: POSTLivechatInquiriesTakeParams) => { inquiry: ILivechatInquiryRecord };
-	};
-	'/v1/livechat/inquiries.queuedForUser': {
-		GET: (params: GETLivechatInquiriesQueuedForUserParams) => PaginatedResult<{ inquiries: ILivechatInquiryRecord[] }>;
-	};
-	'/v1/livechat/inquiries.getOne': {
-		GET: (params: GETLivechatInquiriesGetOneParams) => { inquiry: ILivechatInquiryRecord | null };
-	};
-	'/v1/livechat/analytics/dashboards/conversation-totalizers': {
-		GET: (params: GETDashboardTotalizers) => {
-			totalizers: { title: string; value: number }[];
-		};
-	};
-	'/v1/livechat/analytics/dashboards/agents-productivity-totalizers': {
-		GET: (params: GETDashboardTotalizers) => {
-			totalizers: { title: string; value: number }[];
-		};
-	};
-	'/v1/livechat/analytics/dashboards/chats-totalizers': {
-		GET: (params: GETDashboardTotalizers) => {
-			totalizers: { title: string; value: number }[];
-		};
-	};
-	'/v1/livechat/analytics/dashboards/productivity-totalizers': {
-		GET: (params: GETDashboardTotalizers) => {
-			totalizers: { title: string; value: number }[];
-		};
-	};
-	'/v1/livechat/analytics/dashboards/charts/chats': {
-		GET: (params: GETDashboardTotalizers) => {
-			open: number;
-			closed: number;
-			queued: number;
-			onhold: number;
-		};
-	};
-	'/v1/livechat/analytics/dashboards/charts/chats-per-agent': {
-		GET: (params: GETDashboardTotalizers) => {
-			[k: string]: { open: number; closed: number; onhold: number };
-		};
-	};
-	'/v1/livechat/analytics/dashboards/charts/chats-per-department': {
-		GET: (params: GETDashboardTotalizers) => {
-			[k: string]: { open: number; closed: number };
-		};
-	};
-	'/v1/livechat/analytics/dashboards/charts/timings': {
-		GET: (params: GETDashboardTotalizers) => {
-			response: { avg: number; longest: number };
-			reaction: { avg: number; longest: number };
-			chatDuration: { avg: number; longest: number };
-		};
-	};
-	'/v1/livechat/analytics/dashboards/charts/agents-status': {
-		GET: (params: GETDashboardsAgentStatusParams) => { offline: number; away: number; busy: number; available: number };
-	};
-	'/v1/livechat/rooms/filters': {
-		GET: () => { filters: IOmnichannelRoom['source'][] };
-	};
-	'/v1/livechat/analytics/agent-overview': {
-		GET: (params: LivechatAnalyticsAgentOverviewProps) => {
-			head: { name: string }[];
-			data: { name: string; value: number }[];
-		};
-	};
-	'/v1/livechat/analytics/overview': {
-		GET: (params: LivechatAnalyticsOverviewProps) => {
-			title: string;
-			value: string | number;
-		}[];
-	};
-	'/v1/livechat/sms-incoming/:service': {
-		POST: (params: unknown) => SMSProviderResponse;
-	};
-	'/v1/livechat/triggers/external-service/test': {
-		POST: (params: LivechatTriggerWebhookTestParams) => ILivechatTriggerActionResponse;
-	};
-	'/v1/livechat/triggers/:_id/external-service/call': {
-		POST: (params: LivechatTriggerWebhookCallParams) => ILivechatTriggerActionResponse;
-	};
 } & {
 	// EE
-	'/v1/livechat/analytics/agents/average-service-time': {
-		GET: (params: LivechatAnalyticsAgentsAverageServiceTimeProps) => PaginatedResult<{
-			agents: {
-				_id: string;
-				username: string;
-				name: string;
-				active: boolean;
-				averageServiceTimeInSeconds: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/agents/total-service-time': {
-		GET: (params: LivechatAnalyticsAgentsTotalServiceTimeProps) => PaginatedResult<{
-			agents: {
-				_id: string;
-				username: string;
-				chats: number;
-				serviceTimeDuration: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/agents/available-for-service-history': {
-		GET: (params: LivechatAnalyticsAgentsAvailableForServiceHistoryProps) => PaginatedResult<{
-			agents: ILivechatAgentActivity[];
-		}>;
-	};
 	'/v1/omnichannel/:rid/request-transcript': {
 		POST: () => void;
 	};
@@ -4862,21 +4505,6 @@ export type OmnichannelEndpoints = {
 	};
 	'/v1/livechat/inquiry.setSLA': {
 		PUT: (params: { roomId: string; sla: string }) => void;
-	};
-	'/v1/livechat/analytics/dashboards/conversations-by-source': {
-		GET: (params: GETDashboardConversationsByType) => ReportResult;
-	};
-	'/v1/livechat/analytics/dashboards/conversations-by-status': {
-		GET: (params: GETDashboardConversationsByType) => ReportResult;
-	};
-	'/v1/livechat/analytics/dashboards/conversations-by-department': {
-		GET: (params: GETDashboardConversationsByType) => ReportWithUnmatchingElements;
-	};
-	'/v1/livechat/analytics/dashboards/conversations-by-tags': {
-		GET: (params: GETDashboardConversationsByType) => ReportWithUnmatchingElements;
-	};
-	'/v1/livechat/analytics/dashboards/conversations-by-agent': {
-		GET: (params: GETDashboardConversationsByType) => ReportWithUnmatchingElements;
 	};
 	'/v1/livechat/webhook.test': {
 		POST: () => void;

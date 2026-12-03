@@ -25,7 +25,7 @@ const AgentOverview = ({
 		[departmentId, end, start, type],
 	);
 
-	const [displayData, setDisplayData] = useState<{ head: { name: string }[]; data: { name: string; value: number | string }[] }>({
+	const [displayData, setDisplayData] = useState<{ head?: { name: string }[]; data?: { name: string; value: number | string }[] }>({
 		head: [],
 		data: [],
 	});

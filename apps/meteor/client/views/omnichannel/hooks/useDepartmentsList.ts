@@ -39,7 +39,7 @@ export const useDepartmentsList = (options: DepartmentsListOptions) => {
 	const selectedQueryResult = useQuery({
 		queryKey: ['/v1/livechat/department/:_id', options.selectedDepartmentId],
 		queryFn: async () => getDepartment({}),
-		select: (data) => formatDepartmentItem(data.department),
+		select: (data) => (data.department ? formatDepartmentItem(data.department) : undefined),
 		enabled: options.selectedDepartmentId !== undefined,
 	});
 

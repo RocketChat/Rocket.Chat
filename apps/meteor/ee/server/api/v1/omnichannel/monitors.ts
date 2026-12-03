@@ -1,6 +1,9 @@
 import { isClientSafeError } from '@rocket.chat/core-services';
 import type { ILivechatMonitor } from '@rocket.chat/core-typings';
+import type { PaginatedResult } from '@rocket.chat/rest-typings';
 import {
+	ajv,
+	isLivechatMonitorsListProps,
 	isPOSTLivechatMonitorCreateRequest,
 	isPOSTLivechatMonitorsDeleteRequest,
 	POSTLivechatMonitorsCreateSuccessResponse,
@@ -16,15 +19,48 @@ import type { ExtractRoutesFromAPI } from '../../../../../server/api/ApiClass';
 import { getPaginationItems } from '../../../../../server/api/lib/getPaginationItems';
 import { LivechatEnterprise } from '../../../lib/omnichannel/LivechatEnterprise';
 
-API.v1.addRoute(
-	'livechat/monitors',
-	{
-		authRequired: true,
-		permissionsRequired: ['manage-livechat-monitors'],
-		license: ['livechat-enterprise'],
+const monitorSchema = {
+	type: 'object',
+	properties: {
+		_id: { type: 'string' },
+		username: { type: 'string' },
+		name: { type: 'string' },
+		status: { type: 'string' },
+		statusLivechat: { type: 'string' },
+		emails: { type: 'array', items: { type: 'object' } },
+		livechat: { type: 'object' },
 	},
-	{
-		async get() {
+	required: ['_id', 'username'],
+	additionalProperties: false,
+};
+
+const livechatMonitorsEndpoints = API.v1
+	.get(
+		'livechat/monitors',
+		{
+			authRequired: true,
+			permissionsRequired: ['manage-livechat-monitors'],
+			license: ['livechat-enterprise'],
+			query: isLivechatMonitorsListProps,
+			response: {
+				200: ajv.compile<PaginatedResult<{ monitors: ILivechatMonitor[] }>>({
+					type: 'object',
+					properties: {
+						monitors: { type: 'array', items: monitorSchema },
+						count: { type: 'number' },
+						offset: { type: 'number' },
+						total: { type: 'number' },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['monitors', 'count', 'offset', 'total', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { offset, count } = await getPaginationItems(this.queryParams);
 			const { sort } = await this.parseJsonQuery();
 			const { text } = this.queryParams;
@@ -40,18 +76,25 @@ API.v1.addRoute(
 				}),
 			);
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/monitors/:username',
-	{
-		authRequired: true,
-		permissionsRequired: ['manage-livechat-monitors'],
-		license: ['livechat-enterprise'],
-	},
-	{
-		async get() {
+	)
+	.get(
+		'livechat/monitors/:username',
+		{
+			authRequired: true,
+			permissionsRequired: ['manage-livechat-monitors'],
+			license: ['livechat-enterprise'],
+			response: {
+				200: ajv.compile<ILivechatMonitor>({
+					...monitorSchema,
+					properties: { ...monitorSchema.properties, success: { type: 'boolean', enum: [true] } },
+					required: [...monitorSchema.required, 'success'],
+				}),
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { username } = this.urlParams;
 
 			return API.v1.success(
@@ -60,10 +103,7 @@ API.v1.addRoute(
 				})) as unknown as ILivechatMonitor,
 			);
 		},
-	},
-);
-
-const livechatMonitorsEndpoints = API.v1
+	)
 	.post(
 		'livechat/monitors.create',
 		{

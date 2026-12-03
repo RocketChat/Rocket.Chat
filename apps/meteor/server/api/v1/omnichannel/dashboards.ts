@@ -1,9 +1,11 @@
 import { OmnichannelAnalytics } from '@rocket.chat/core-services';
 import { Users } from '@rocket.chat/models';
 import {
+	ajv,
 	isGETDashboardTotalizerParams,
 	isGETDashboardsAgentStatusParams,
 	isGETLivechatAnalyticsDashboardsChartDataParams,
+	validateBadRequestErrorResponse,
 	validateUnauthorizedErrorResponse,
 	validateForbiddenErrorResponse,
 	GETLivechatAnalyticsDashboardsChartDataSuccessSchema,
@@ -23,15 +25,130 @@ import {
 } from '../../../lib/omnichannel/analytics/dashboards';
 import type { ExtractRoutesFromAPI } from '../../ApiClass';
 
-API.v1.addRoute(
-	'livechat/analytics/dashboards/conversation-totalizers',
-	{
-		authRequired: true,
-		permissionsRequired: ['view-livechat-manager'],
-		validateParams: isGETDashboardTotalizerParams,
+const totalizersResponseSchema = ajv.compile<{ totalizers: { title: string; value: string | number }[] }>({
+	type: 'object',
+	properties: {
+		totalizers: {
+			type: 'array',
+			items: {
+				type: 'object',
+				properties: {
+					title: { type: 'string' },
+					value: { type: ['string', 'number'] },
+				},
+				required: ['title', 'value'],
+				additionalProperties: false,
+			},
+		},
+		success: { type: 'boolean', enum: [true] },
 	},
-	{
-		async get() {
+	required: ['totalizers', 'success'],
+	additionalProperties: false,
+});
+
+const chatsStatusResponseSchema = ajv.compile<{ open: number; closed: number; queued: number; onhold: number }>({
+	type: 'object',
+	properties: {
+		open: { type: 'number' },
+		closed: { type: 'number' },
+		queued: { type: 'number' },
+		onhold: { type: 'number' },
+		success: { type: 'boolean', enum: [true] },
+	},
+	required: ['open', 'closed', 'queued', 'onhold', 'success'],
+	additionalProperties: false,
+});
+
+const chatsPerAgentResponseSchema = ajv.compile<Record<string, { open: number; closed: number; onhold?: number }>>({
+	type: 'object',
+	properties: {
+		success: { type: 'boolean', enum: [true] },
+	},
+	additionalProperties: {
+		type: 'object',
+		properties: {
+			open: { type: 'number' },
+			closed: { type: 'number' },
+			onhold: { type: 'number' },
+		},
+		required: ['open', 'closed'],
+		additionalProperties: false,
+	},
+	required: ['success'],
+});
+
+const chatsPerDepartmentResponseSchema = ajv.compile<Record<string, { open: number; closed: number }>>({
+	type: 'object',
+	properties: {
+		success: { type: 'boolean', enum: [true] },
+	},
+	additionalProperties: {
+		type: 'object',
+		properties: {
+			open: { type: 'number' },
+			closed: { type: 'number' },
+		},
+		required: ['open', 'closed'],
+		additionalProperties: false,
+	},
+	required: ['success'],
+});
+
+const timingSchema = {
+	type: 'object',
+	properties: {
+		avg: { type: 'number' },
+		longest: { type: 'number' },
+	},
+	required: ['avg', 'longest'],
+	additionalProperties: false,
+} as const;
+
+const timingsResponseSchema = ajv.compile<{
+	response: { avg: number; longest: number };
+	reaction: { avg: number; longest: number };
+	chatDuration: { avg: number; longest: number };
+}>({
+	type: 'object',
+	properties: {
+		response: timingSchema,
+		reaction: timingSchema,
+		chatDuration: timingSchema,
+		success: { type: 'boolean', enum: [true] },
+	},
+	required: ['response', 'reaction', 'chatDuration', 'success'],
+	additionalProperties: false,
+});
+
+const agentsStatusResponseSchema = ajv.compile<{ offline: number; away: number; busy: number; available: number }>({
+	type: 'object',
+	properties: {
+		_id: { type: 'string', nullable: true },
+		offline: { type: 'number' },
+		away: { type: 'number' },
+		busy: { type: 'number' },
+		available: { type: 'number' },
+		success: { type: 'boolean', enum: [true] },
+	},
+	required: ['success'],
+	additionalProperties: false,
+});
+
+const livechatAnalyticsEndpoints = API.v1
+	.get(
+		'livechat/analytics/dashboards/conversation-totalizers',
+		{
+			authRequired: true,
+			permissionsRequired: ['view-livechat-manager'],
+			query: isGETDashboardTotalizerParams,
+			response: {
+				200: totalizersResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { start, end } = this.queryParams;
 			const { departmentId } = this.queryParams;
 
@@ -51,14 +168,21 @@ API.v1.addRoute(
 			const totalizers = await getConversationsMetricsAsyncCached({ start, end, departmentId, user });
 			return API.v1.success(totalizers);
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/analytics/dashboards/agents-productivity-totalizers',
-	{ authRequired: true, permissionsRequired: ['view-livechat-manager'], validateParams: isGETDashboardTotalizerParams },
-	{
-		async get() {
+	)
+	.get(
+		'livechat/analytics/dashboards/agents-productivity-totalizers',
+		{
+			authRequired: true,
+			permissionsRequired: ['view-livechat-manager'],
+			query: isGETDashboardTotalizerParams,
+			response: {
+				200: totalizersResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { start, end } = this.queryParams;
 			const { departmentId } = this.queryParams;
 
@@ -78,14 +202,21 @@ API.v1.addRoute(
 			const totalizers = await getAgentsProductivityMetricsAsyncCached({ start, end, departmentId, user });
 			return API.v1.success(totalizers);
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/analytics/dashboards/chats-totalizers',
-	{ authRequired: true, permissionsRequired: ['view-livechat-manager'], validateParams: isGETDashboardTotalizerParams },
-	{
-		async get() {
+	)
+	.get(
+		'livechat/analytics/dashboards/chats-totalizers',
+		{
+			authRequired: true,
+			permissionsRequired: ['view-livechat-manager'],
+			query: isGETDashboardTotalizerParams,
+			response: {
+				200: totalizersResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { start, end } = this.queryParams;
 			const { departmentId } = this.queryParams;
 
@@ -102,14 +233,21 @@ API.v1.addRoute(
 			const totalizers = await getChatsMetricsAsyncCached({ start: startDate, end: endDate, departmentId });
 			return API.v1.success(totalizers);
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/analytics/dashboards/productivity-totalizers',
-	{ authRequired: true, permissionsRequired: ['view-livechat-manager'], validateParams: isGETDashboardTotalizerParams },
-	{
-		async get() {
+	)
+	.get(
+		'livechat/analytics/dashboards/productivity-totalizers',
+		{
+			authRequired: true,
+			permissionsRequired: ['view-livechat-manager'],
+			query: isGETDashboardTotalizerParams,
+			response: {
+				200: totalizersResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { start, end } = this.queryParams;
 			const { departmentId } = this.queryParams;
 
@@ -130,14 +268,21 @@ API.v1.addRoute(
 
 			return API.v1.success(totalizers);
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/analytics/dashboards/charts/chats',
-	{ authRequired: true, permissionsRequired: ['view-livechat-manager'], validateParams: isGETDashboardTotalizerParams },
-	{
-		async get() {
+	)
+	.get(
+		'livechat/analytics/dashboards/charts/chats',
+		{
+			authRequired: true,
+			permissionsRequired: ['view-livechat-manager'],
+			query: isGETDashboardTotalizerParams,
+			response: {
+				200: chatsStatusResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { start, end } = this.queryParams;
 			const { departmentId } = this.queryParams;
 
@@ -155,14 +300,21 @@ API.v1.addRoute(
 
 			return API.v1.success(result);
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/analytics/dashboards/charts/chats-per-agent',
-	{ authRequired: true, permissionsRequired: ['view-livechat-manager'], validateParams: isGETDashboardTotalizerParams },
-	{
-		async get() {
+	)
+	.get(
+		'livechat/analytics/dashboards/charts/chats-per-agent',
+		{
+			authRequired: true,
+			permissionsRequired: ['view-livechat-manager'],
+			query: isGETDashboardTotalizerParams,
+			response: {
+				200: chatsPerAgentResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { start, end } = this.queryParams;
 			const { departmentId } = this.queryParams;
 
@@ -179,28 +331,42 @@ API.v1.addRoute(
 
 			return API.v1.success(result);
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/analytics/dashboards/charts/agents-status',
-	{ authRequired: true, permissionsRequired: ['view-livechat-manager'], validateParams: isGETDashboardsAgentStatusParams },
-	{
-		async get() {
+	)
+	.get(
+		'livechat/analytics/dashboards/charts/agents-status',
+		{
+			authRequired: true,
+			permissionsRequired: ['view-livechat-manager'],
+			query: isGETDashboardsAgentStatusParams,
+			response: {
+				200: agentsStatusResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { departmentId } = this.queryParams;
 
 			const result = await findAllAgentsStatusAsyncCached({ departmentId });
 
 			return API.v1.success(result);
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/analytics/dashboards/charts/chats-per-department',
-	{ authRequired: true, permissionsRequired: ['view-livechat-manager'], validateParams: isGETDashboardTotalizerParams },
-	{
-		async get() {
+	)
+	.get(
+		'livechat/analytics/dashboards/charts/chats-per-department',
+		{
+			authRequired: true,
+			permissionsRequired: ['view-livechat-manager'],
+			query: isGETDashboardTotalizerParams,
+			response: {
+				200: chatsPerDepartmentResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { start, end } = this.queryParams;
 			const { departmentId } = this.queryParams;
 
@@ -220,14 +386,21 @@ API.v1.addRoute(
 
 			return API.v1.success(result);
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/analytics/dashboards/charts/timings',
-	{ authRequired: true, permissionsRequired: ['view-livechat-manager'], validateParams: isGETDashboardTotalizerParams },
-	{
-		async get() {
+	)
+	.get(
+		'livechat/analytics/dashboards/charts/timings',
+		{
+			authRequired: true,
+			permissionsRequired: ['view-livechat-manager'],
+			query: isGETDashboardTotalizerParams,
+			response: {
+				200: timingsResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const { start, end } = this.queryParams;
 			const { departmentId } = this.queryParams;
 
@@ -245,48 +418,47 @@ API.v1.addRoute(
 
 			return API.v1.success(result);
 		},
-	},
-);
-
-const livechatAnalyticsEndpoints = API.v1.get(
-	'livechat/analytics/dashboards/charts-data',
-	{
-		response: {
-			200: GETLivechatAnalyticsDashboardsChartDataSuccessSchema,
-			401: validateUnauthorizedErrorResponse,
-			403: validateForbiddenErrorResponse,
+	)
+	.get(
+		'livechat/analytics/dashboards/charts-data',
+		{
+			response: {
+				200: GETLivechatAnalyticsDashboardsChartDataSuccessSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+			authRequired: true,
+			permissionsRequired: ['view-livechat-manager'],
+			query: isGETLivechatAnalyticsDashboardsChartDataParams,
 		},
-		authRequired: true,
-		permissionsRequired: ['view-livechat-manager'],
-		query: isGETLivechatAnalyticsDashboardsChartDataParams,
-	},
-	async function action() {
-		const { chartName, start, end, departmentId } = this.queryParams;
+		async function action() {
+			const { chartName, start, end, departmentId } = this.queryParams;
 
-		const chartData = await OmnichannelAnalytics.getAnalyticsChartData({
-			daterange: {
-				from: start,
-				to: end,
-			},
-			chartOptions: {
-				name: chartName,
-			},
-			utcOffset: this.user.utcOffset,
-			executedBy: this.user._id,
-			departmentId,
-		});
-
-		if (!chartData) {
-			return API.v1.success({
-				chartLabel: chartName,
-				dataLabels: [],
-				dataPoints: [],
+			const chartData = await OmnichannelAnalytics.getAnalyticsChartData({
+				daterange: {
+					from: start,
+					to: end,
+				},
+				chartOptions: {
+					name: chartName,
+				},
+				utcOffset: this.user.utcOffset,
+				executedBy: this.user._id,
+				departmentId,
 			});
-		}
 
-		return API.v1.success(chartData);
-	},
-);
+			if (!chartData) {
+				return API.v1.success({
+					chartLabel: chartName,
+					dataLabels: [],
+					dataPoints: [],
+				});
+			}
+
+			return API.v1.success(chartData);
+		},
+	);
 
 type LivechatAnalyticsEndpoints = ExtractRoutesFromAPI<typeof livechatAnalyticsEndpoints>;
 

@@ -1,8 +1,15 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
-import type { IRoom } from '@rocket.chat/core-typings';
+import type { ILivechatVisitor, IOmnichannelRoom, IRoom, UserStatus } from '@rocket.chat/core-typings';
 import { LivechatVisitors as VisitorsRaw, LivechatRooms } from '@rocket.chat/models';
 import { registerGuest } from '@rocket.chat/omni-core';
-import { isLivechatVisitorStatusProps, isPOSTLivechatVisitorProps } from '@rocket.chat/rest-typings';
+import {
+	ajv,
+	isLivechatVisitorStatusProps,
+	isPOSTLivechatVisitorProps,
+	validateBadRequestErrorResponse,
+	validateForbiddenErrorResponse,
+	validateUnauthorizedErrorResponse,
+} from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
 import { findGuest, normalizeHttpHeaderData } from './lib/livechat';
@@ -12,21 +19,33 @@ import { notifyGuestStatusChanged, removeContactsByVisitorId } from '../../../li
 import { livechatLogger } from '../../../lib/omnichannel/logger';
 import { saveRoomInfo } from '../../../lib/omnichannel/rooms';
 import { settings } from '../../../settings';
+import type { ExtractRoutesFromAPI } from '../../ApiClass';
 
-API.v1.addRoute(
-	'livechat/visitor',
-	{
-		rateLimiterOptions: {
-			numRequestsAllowed: 5,
-			intervalTimeInMS: 60000,
+const livechatVisitorEndpoints = API.v1
+	.post(
+		'livechat/visitor',
+		{
+			rateLimiterOptions: {
+				numRequestsAllowed: 5,
+				intervalTimeInMS: 60000,
+			},
+			body: isPOSTLivechatVisitorProps,
+			response: {
+				200: ajv.compile<{ visitor: ILivechatVisitor | null }>({
+					type: 'object',
+					properties: {
+						visitor: { type: 'object', nullable: true },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['visitor', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+			},
 		},
-		validateParams: isPOSTLivechatVisitorProps,
-	},
-	{
-		async post() {
+		async function action() {
 			const { customFields, id, token, name, email, department, phone, username, connectionData } = this.bodyParams.visitor;
 
-			// oxlint-disable-next-line typescript/no-unsafe-call -- TODO: legacy addRoute types the body as any once the return value depends on it; fix when moving this endpoint to API.v1.post()
 			if (!token?.trim()) {
 				throw new ClientSafeError('error-invalid-token', 'Token cannot be empty', { method: 'livechat/visitor' });
 			}
@@ -81,66 +100,119 @@ API.v1.addRoute(
 
 			return API.v1.success({ visitor: await VisitorsRaw.findOneEnabledById(visitor._id) });
 		},
-	},
-);
-
-API.v1.addRoute('livechat/visitor/:token', {
-	async get() {
-		const visitor = await VisitorsRaw.getVisitorByToken(this.urlParams.token, {});
-
-		if (!visitor) {
-			throw new ClientSafeError('invalid-token');
-		}
-
-		return API.v1.success({ visitor });
-	},
-	async delete() {
-		const visitor = await VisitorsRaw.getVisitorByToken(this.urlParams.token, {});
-		if (!visitor) {
-			throw new ClientSafeError('invalid-token');
-		}
-		const extraQuery = await callbacks.run('livechat.applyRoomRestrictions', {}, { userId: this.userId });
-		const rooms = await LivechatRooms.findOpenByVisitorToken(
-			this.urlParams.token,
-			{
-				projection: {
-					name: 1,
-					t: 1,
-					cl: 1,
-					u: 1,
-					usernames: 1,
-					servedBy: 1,
-				},
+	)
+	.get(
+		'livechat/visitor/:token',
+		{
+			response: {
+				200: ajv.compile<{ visitor: ILivechatVisitor }>({
+					type: 'object',
+					properties: {
+						visitor: { type: 'object' },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['visitor', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
 			},
-			extraQuery,
-		).toArray();
+		},
+		async function action() {
+			const visitor = await VisitorsRaw.getVisitorByToken(this.urlParams.token, {});
 
-		// if gdpr is enabled, bypass rooms check
-		if (rooms?.length && !settings.get('Livechat_Allow_collect_and_store_HTTP_header_informations')) {
-			throw new ClientSafeError('visitor-has-open-rooms', 'Cannot remove visitors with opened rooms');
-		}
+			if (!visitor) {
+				throw new ClientSafeError('invalid-token');
+			}
 
-		const { _id } = visitor;
-		try {
-			await removeContactsByVisitorId({ _id });
-			return API.v1.success({
-				visitor: {
-					_id,
-					ts: new Date().toISOString(),
+			return API.v1.success({ visitor });
+		},
+	)
+	.delete(
+		'livechat/visitor/:token',
+		{
+			response: {
+				200: ajv.compile<{ visitor: { _id: string; ts: string } }>({
+					type: 'object',
+					properties: {
+						visitor: {
+							type: 'object',
+							properties: {
+								_id: { type: 'string' },
+								ts: { type: 'string' },
+							},
+							required: ['_id', 'ts'],
+							additionalProperties: false,
+						},
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['visitor', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+			},
+		},
+		async function action() {
+			const visitor = await VisitorsRaw.getVisitorByToken(this.urlParams.token, {});
+			if (!visitor) {
+				throw new ClientSafeError('invalid-token');
+			}
+			const extraQuery = await callbacks.run('livechat.applyRoomRestrictions', {}, { userId: this.userId });
+			const rooms = await LivechatRooms.findOpenByVisitorToken(
+				this.urlParams.token,
+				{
+					projection: {
+						name: 1,
+						t: 1,
+						cl: 1,
+						u: 1,
+						usernames: 1,
+						servedBy: 1,
+					},
 				},
-			});
-		} catch (e) {
-			livechatLogger.error({ msg: 'Error removing visitor', err: e });
-			throw new ClientSafeError('error-removing-visitor', 'An error ocurred while deleting visitor');
-		}
-	},
-});
+				extraQuery,
+			).toArray();
 
-API.v1.addRoute(
-	'livechat/visitor/:token/room',
-	{ authRequired: true, permissionsRequired: ['view-livechat-manager'] },
-	{
-		async get() {
+			// if gdpr is enabled, bypass rooms check
+			if (rooms?.length && !settings.get('Livechat_Allow_collect_and_store_HTTP_header_informations')) {
+				throw new ClientSafeError('visitor-has-open-rooms', 'Cannot remove visitors with opened rooms');
+			}
+
+			const { _id } = visitor;
+			try {
+				await removeContactsByVisitorId({ _id });
+				return API.v1.success({
+					visitor: {
+						_id,
+						ts: new Date().toISOString(),
+					},
+				});
+			} catch (e) {
+				livechatLogger.error({ msg: 'Error removing visitor', err: e });
+				throw new ClientSafeError('error-removing-visitor', 'An error ocurred while deleting visitor');
+			}
+		},
+	)
+	.get(
+		'livechat/visitor/:token/room',
+		{
+			authRequired: true,
+			permissionsRequired: ['view-livechat-manager'],
+			response: {
+				200: ajv.compile<{ rooms: Pick<IOmnichannelRoom, '_id' | 'name' | 't' | 'cl' | 'u' | 'usernames' | 'servedBy'>[] }>({
+					type: 'object',
+					properties: {
+						rooms: { type: 'array', items: { type: 'object' } },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['rooms', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			const extraQuery = await callbacks.run('livechat.applyRoomRestrictions', {}, { userId: this.userId });
 			const rooms = await LivechatRooms.findOpenByVisitorToken(
 				this.urlParams.token,
@@ -158,14 +230,26 @@ API.v1.addRoute(
 			).toArray();
 			return API.v1.success({ rooms });
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/visitor.status',
-	{ validateParams: isLivechatVisitorStatusProps },
-	{
-		async post() {
+	)
+	.post(
+		'livechat/visitor.status',
+		{
+			body: isLivechatVisitorStatusProps,
+			response: {
+				200: ajv.compile<{ token: string; status: string }>({
+					type: 'object',
+					properties: {
+						token: { type: 'string' },
+						status: { type: 'string' },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['token', 'status', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+			},
+		},
+		async function action() {
 			const { token, status } = this.bodyParams;
 
 			const guest = await findGuest(token);
@@ -173,9 +257,19 @@ API.v1.addRoute(
 				throw new ClientSafeError('invalid-token');
 			}
 
-			await notifyGuestStatusChanged(token, status);
+			await notifyGuestStatusChanged(token, status as UserStatus);
 
 			return API.v1.success({ token, status });
 		},
-	},
-);
+	);
+
+// The livechat widget (packages/livechat) reads these routes' types from rest-typings, so they keep their declaration there.
+type LivechatVisitorEndpoints = Omit<
+	ExtractRoutesFromAPI<typeof livechatVisitorEndpoints>,
+	'/v1/livechat/visitor' | '/v1/livechat/visitor/:token'
+>;
+
+declare module '@rocket.chat/rest-typings' {
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
+	interface Endpoints extends LivechatVisitorEndpoints {}
+}

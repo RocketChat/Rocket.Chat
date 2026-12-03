@@ -23,7 +23,7 @@ async function findUsers({
 	excludeId?: string;
 	showIdleAgents?: boolean;
 	pagination: { offset: number; count: number; sort: any };
-}): Promise<{ users: ILivechatAgent[]; count: number; offset: number; total: number }> {
+}): Promise<{ users: (ILivechatAgent & { departments: string[] })[]; count: number; offset: number; total: number }> {
 	const query: Filter<IUser> = {};
 	const orConditions: Filter<IUser>[] = [];
 	if (text) {

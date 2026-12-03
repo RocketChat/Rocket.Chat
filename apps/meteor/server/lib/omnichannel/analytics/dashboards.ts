@@ -309,7 +309,8 @@ const findAllChatMetricsByAgentAsync = async ({
 
 	onhold.forEach(({ _id, chats }) => {
 		result[String(_id)] = {
-			...result[String(_id)],
+			open: result[String(_id)]?.open ?? 0,
+			closed: result[String(_id)]?.closed ?? 0,
 			onhold: chats,
 		};
 	});
@@ -317,7 +318,7 @@ const findAllChatMetricsByAgentAsync = async ({
 };
 
 const findAllAgentsStatusAsync = async ({ departmentId = undefined }: { departmentId?: string }) =>
-	(await Users.countAllAgentsStatus({ departmentId }))[0];
+	(await Users.countAllAgentsStatus({ departmentId }))[0] ?? { offline: 0, away: 0, busy: 0, available: 0 };
 
 const findAllChatMetricsByDepartmentAsync = async ({
 	start,
@@ -373,15 +374,15 @@ const findAllResponseTimeMetricsAsync = async ({
 	return {
 		response: {
 			avg: responseTimes ? responseTimes.avg : 0,
-			longest: responseTimes ? responseTimes.longest : 0,
+			longest: responseTimes?.longest ?? 0,
 		},
 		reaction: {
 			avg: reactionTimes ? reactionTimes.avg : 0,
-			longest: reactionTimes ? reactionTimes.longest : 0,
+			longest: reactionTimes?.longest ?? 0,
 		},
 		chatDuration: {
 			avg: durationTimings ? durationTimings.avg : 0,
-			longest: durationTimings ? durationTimings.longest : 0,
+			longest: durationTimings?.longest ?? 0,
 		},
 	};
 };

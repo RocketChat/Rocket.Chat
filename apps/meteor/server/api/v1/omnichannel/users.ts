@@ -1,25 +1,73 @@
+import type { ILivechatAgent } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
-import { isLivechatUsersManagerGETProps, isPOSTLivechatUsersTypeProps } from '@rocket.chat/rest-typings';
+import type { PaginatedResult } from '@rocket.chat/rest-typings';
+import {
+	ajv,
+	isLivechatUsersManagerGETProps,
+	isPOSTLivechatUsersTypeProps,
+	validateBadRequestErrorResponse,
+	validateForbiddenErrorResponse,
+	validateUnauthorizedErrorResponse,
+} from '@rocket.chat/rest-typings';
 
 import { API } from '../..';
 import { findAgents, findManagers } from './lib/users';
 import { hasAtLeastOnePermissionAsync, hasPermissionAsync } from '../../../lib/authorization/hasPermission';
 import { addManager, addAgent, removeAgent, removeManager } from '../../../lib/omnichannel/omni-users';
+import type { ExtractRoutesFromAPI } from '../../ApiClass';
 import { getPaginationItems } from '../../lib/getPaginationItems';
 
 const emptyStringArray: string[] = [];
 
-API.v1.addRoute(
-	'livechat/users/:type',
-	{
-		authRequired: true,
-		validateParams: {
-			GET: isLivechatUsersManagerGETProps,
-			POST: isPOSTLivechatUsersTypeProps,
+const successResponseSchema = ajv.compile<void>({
+	type: 'object',
+	properties: { success: { type: 'boolean', enum: [true] } },
+	required: ['success'],
+	additionalProperties: false,
+});
+
+const livechatUsersEndpoints = API.v1
+	.get(
+		'livechat/users/:type',
+		{
+			authRequired: true,
+			query: isLivechatUsersManagerGETProps,
+			response: {
+				200: ajv.compile<PaginatedResult<{ users: (ILivechatAgent & { departments: string[] })[] }>>({
+					type: 'object',
+					properties: {
+						users: {
+							type: 'array',
+							items: {
+								type: 'object',
+								properties: {
+									_id: { type: 'string' },
+									username: { type: 'string', nullable: true },
+									name: { type: 'string', nullable: true },
+									status: { type: 'string', nullable: true },
+									statusLivechat: { type: 'string', nullable: true },
+									emails: { type: 'array', nullable: true, items: { type: 'object' } },
+									livechat: { type: 'object', nullable: true },
+									departments: { type: 'array', items: { type: 'string' } },
+								},
+								required: ['_id', 'departments'],
+								additionalProperties: false,
+							},
+						},
+						count: { type: 'number' },
+						offset: { type: 'number' },
+						total: { type: 'number' },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['users', 'count', 'offset', 'total', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
 		},
-	},
-	{
-		async get() {
+		async function action() {
 			const { offset, count } = await getPaginationItems(this.queryParams);
 			const { sort } = await this.parseJsonQuery();
 			const { text } = this.queryParams;
@@ -33,7 +81,7 @@ API.v1.addRoute(
 				return API.v1.success(
 					await findAgents({
 						text,
-						onlyAvailable,
+						onlyAvailable: onlyAvailable ?? false,
 						excludeId,
 						showIdleAgents,
 						pagination: {
@@ -62,7 +110,33 @@ API.v1.addRoute(
 			}
 			throw new Error('Invalid type');
 		},
-		async post() {
+	)
+	.post(
+		'livechat/users/:type',
+		{
+			authRequired: true,
+			body: isPOSTLivechatUsersTypeProps,
+			response: {
+				200: ajv.compile<{ user: { _id: string; username?: string } }>({
+					type: 'object',
+					properties: {
+						user: {
+							type: 'object',
+							properties: { _id: { type: 'string' }, username: { type: 'string' } },
+							required: ['_id'],
+							additionalProperties: false,
+						},
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['user', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			if (this.urlParams.type === 'agent') {
 				if (!(await hasPermissionAsync(this.userId, 'manage-livechat-agents'))) {
 					return API.v1.forbidden();
@@ -87,33 +161,72 @@ API.v1.addRoute(
 
 			return API.v1.failure();
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/users/:type/:_id',
-	{
-		authRequired: true,
-		permissionsRequired: {
-			'GET': ['view-livechat-manager'],
-			'*': emptyStringArray,
+	)
+	.get(
+		'livechat/users/:type/:_id',
+		{
+			authRequired: true,
+			permissionsRequired: ['view-livechat-manager'],
+			response: {
+				200: ajv.compile<{
+					user: Pick<ILivechatAgent, '_id' | 'username' | 'name' | 'status' | 'statusLivechat' | 'emails' | 'livechat'> | null;
+				}>({
+					type: 'object',
+					properties: {
+						user: {
+							type: 'object',
+							nullable: true,
+							properties: {
+								_id: { type: 'string' },
+								username: { type: 'string' },
+								name: { type: 'string' },
+								status: { type: 'string' },
+								statusLivechat: { type: 'string' },
+								emails: { type: 'array', items: { type: 'object' } },
+								livechat: { type: 'object' },
+							},
+							required: ['_id'],
+							additionalProperties: false,
+						},
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['user', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
 		},
-	},
-	{
-		async get() {
+		async function action() {
 			if (!['agent', 'manager'].includes(this.urlParams.type)) {
 				throw new Error('Invalid type');
 			}
 			const role = this.urlParams.type === 'agent' ? 'livechat-agent' : 'livechat-manager';
 
-			const user = await Users.findOneByIdAndRole(this.urlParams._id, role, {
+			const user = await Users.findOneByIdAndRole<
+				Pick<ILivechatAgent, '_id' | 'username' | 'name' | 'status' | 'statusLivechat' | 'emails' | 'livechat'>
+			>(this.urlParams._id, role, {
 				projection: { _id: 1, username: 1, name: 1, status: 1, statusLivechat: 1, emails: 1, livechat: 1 },
 			});
 
 			// TODO: throw error instead of returning null
 			return API.v1.success({ user });
 		},
-		async delete() {
+	)
+	.delete(
+		'livechat/users/:type/:_id',
+		{
+			authRequired: true,
+			permissionsRequired: emptyStringArray,
+			response: {
+				200: successResponseSchema,
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
 			if (this.urlParams.type === 'agent') {
 				if (!(await hasPermissionAsync(this.userId, 'manage-livechat-agents'))) {
 					return API.v1.forbidden();
@@ -136,5 +249,11 @@ API.v1.addRoute(
 
 			return API.v1.failure();
 		},
-	},
-);
+	);
+
+type LivechatUsersEndpoints = ExtractRoutesFromAPI<typeof livechatUsersEndpoints>;
+
+declare module '@rocket.chat/rest-typings' {
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
+	interface Endpoints extends LivechatUsersEndpoints {}
+}

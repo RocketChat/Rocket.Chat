@@ -1,8 +1,12 @@
+import type { IMessage } from '@rocket.chat/core-typings';
 import { OmnichannelSourceType } from '@rocket.chat/core-typings';
 import { LivechatVisitors, LivechatRooms, Messages } from '@rocket.chat/models';
 import { registerGuest } from '@rocket.chat/omni-core';
 import { Random } from '@rocket.chat/random';
 import {
+	ajv,
+	validateBadRequestErrorResponse,
+	validateUnauthorizedErrorResponse,
 	isPOSTLivechatMessageParams,
 	isGETLivechatMessageIdParams,
 	isPUTLivechatMessageIdParams,
@@ -18,14 +22,29 @@ import { loadMessageHistory } from '../../../lib/messages/loadMessageHistory';
 import { updateMessage, deleteMessage, sendMessage } from '../../../lib/omnichannel/messages';
 import { normalizeMessageFileUpload } from '../../../lib/utils/functions/normalizeMessageFileUpload';
 import { settings } from '../../../settings';
+import type { ExtractRoutesFromAPI } from '../../ApiClass';
 import { getPaginationItems } from '../../lib/getPaginationItems';
 import { isWidget } from '../../lib/isWidget';
 
-API.v1.addRoute(
-	'livechat/message',
-	{ validateParams: isPOSTLivechatMessageParams },
-	{
-		async post() {
+const livechatMessageEndpoints = API.v1
+	.post(
+		'livechat/message',
+		{
+			body: isPOSTLivechatMessageParams,
+			response: {
+				200: ajv.compile<{ message: IMessage }>({
+					type: 'object',
+					properties: {
+						message: { $ref: '#/components/schemas/IMessage' },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['message', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+			},
+		},
+		async function action() {
 			const { token, rid, agent, msg } = this.bodyParams;
 
 			const guest = await findGuest(token);
@@ -78,14 +97,25 @@ API.v1.addRoute(
 
 			return API.v1.failure();
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/message/:_id',
-	{ validateParams: { GET: isGETLivechatMessageIdParams, PUT: isPUTLivechatMessageIdParams, DELETE: isDELETELivechatMessageIdParams } },
-	{
-		async get() {
+	)
+	.get(
+		'livechat/message/:_id',
+		{
+			query: isGETLivechatMessageIdParams,
+			response: {
+				200: ajv.compile<{ message: IMessage }>({
+					type: 'object',
+					properties: {
+						message: { $ref: '#/components/schemas/IMessage' },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['message', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+			},
+		},
+		async function action() {
 			const { token, rid } = this.queryParams;
 			const { _id } = this.urlParams;
 
@@ -114,8 +144,25 @@ API.v1.addRoute(
 
 			return API.v1.success({ message });
 		},
-
-		async put() {
+	)
+	.put(
+		'livechat/message/:_id',
+		{
+			body: isPUTLivechatMessageIdParams,
+			response: {
+				200: ajv.compile<{ message: IMessage }>({
+					type: 'object',
+					properties: {
+						message: { $ref: '#/components/schemas/IMessage' },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['message', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+			},
+		},
+		async function action() {
 			const { token, rid } = this.bodyParams;
 			const { _id } = this.urlParams;
 
@@ -158,7 +205,33 @@ API.v1.addRoute(
 
 			return API.v1.success({ message });
 		},
-		async delete() {
+	)
+	.delete(
+		'livechat/message/:_id',
+		{
+			body: isDELETELivechatMessageIdParams,
+			response: {
+				200: ajv.compile<{ message: { _id: string; ts: string } }>({
+					type: 'object',
+					properties: {
+						message: {
+							type: 'object',
+							properties: {
+								_id: { type: 'string' },
+								ts: { type: 'string' },
+							},
+							required: ['_id', 'ts'],
+							additionalProperties: false,
+						},
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['message', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+			},
+		},
+		async function action() {
 			const { token, rid } = this.bodyParams;
 			const { _id } = this.urlParams;
 
@@ -189,14 +262,25 @@ API.v1.addRoute(
 
 			return API.v1.failure();
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/messages.history/:rid',
-	{ validateParams: isGETLivechatMessagesHistoryRidParams },
-	{
-		async get() {
+	)
+	.get(
+		'livechat/messages.history/:rid',
+		{
+			query: isGETLivechatMessagesHistoryRidParams,
+			response: {
+				200: ajv.compile<{ messages: Omit<IMessage, '_updatedAt'>[] }>({
+					type: 'object',
+					properties: {
+						messages: { type: 'array', items: { $ref: '#/components/schemas/IMessage' } },
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['messages', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+			},
+		},
+		async function action() {
 			const { offset } = await getPaginationItems(this.queryParams);
 			const { token } = this.queryParams;
 			const { rid } = this.urlParams;
@@ -243,14 +327,39 @@ API.v1.addRoute(
 
 			return API.v1.success({ messages });
 		},
-	},
-);
-
-API.v1.addRoute(
-	'livechat/messages',
-	{ authRequired: true, validateParams: isGETLivechatMessagesParams },
-	{
-		async post() {
+	)
+	.post(
+		'livechat/messages',
+		{
+			authRequired: true,
+			body: isGETLivechatMessagesParams,
+			response: {
+				200: ajv.compile<{ messages: { username: string; msg: string; ts: Date }[] }>({
+					type: 'object',
+					properties: {
+						messages: {
+							type: 'array',
+							items: {
+								type: 'object',
+								properties: {
+									username: { type: 'string' },
+									msg: { type: 'string' },
+									ts: { type: 'string' },
+								},
+								required: ['username', 'msg', 'ts'],
+								additionalProperties: false,
+							},
+						},
+						success: { type: 'boolean', enum: [true] },
+					},
+					required: ['messages', 'success'],
+					additionalProperties: false,
+				}),
+				400: validateBadRequestErrorResponse,
+				401: validateUnauthorizedErrorResponse,
+			},
+		},
+		async function action() {
 			const visitorToken = this.bodyParams.visitor.token;
 
 			let visitor = await LivechatVisitors.getVisitorByToken(visitorToken, {});
@@ -283,7 +392,7 @@ API.v1.addRoute(
 			}
 
 			const sentMessages = await Promise.all(
-				this.bodyParams.messages.map(async (message: { msg: string }): Promise<{ username: string; msg: string; ts: number }> => {
+				this.bodyParams.messages.map(async (message: { msg: string }): Promise<{ username: string; msg: string; ts: Date }> => {
 					const messageToSend = {
 						guest,
 						message: {
@@ -312,5 +421,15 @@ API.v1.addRoute(
 				messages: sentMessages,
 			});
 		},
-	},
-);
+	);
+
+// The livechat widget (packages/livechat) reads these routes' types from rest-typings, so they keep their declaration there.
+type LivechatMessageEndpoints = Omit<
+	ExtractRoutesFromAPI<typeof livechatMessageEndpoints>,
+	'/v1/livechat/message/:_id' | '/v1/livechat/messages.history/:rid'
+>;
+
+declare module '@rocket.chat/rest-typings' {
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
+	interface Endpoints extends LivechatMessageEndpoints {}
+}
