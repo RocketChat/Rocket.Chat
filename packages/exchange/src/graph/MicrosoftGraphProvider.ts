@@ -388,17 +388,17 @@ export class MicrosoftGraphProvider implements IExchangeProvider {
 
 	/** The cached masters of the read continued by `cursor`, or none when `cursor` starts a read. */
 	private takeCachedSeriesMasters(cursor: string | undefined): Map<string, GraphEvent> {
-		const carried = cursor ? this.cachedSeriesMastersByNextLink.get(cursor) : undefined;
-
-		if (cursor) {
-			this.cachedSeriesMastersByNextLink.delete(cursor);
-		}
-
 		const now = Date.now();
 		for (const [nextLink, { storedAt }] of this.cachedSeriesMastersByNextLink) {
 			if (now - storedAt > CACHED_SERIES_MASTERS_TTL_MS) {
 				this.cachedSeriesMastersByNextLink.delete(nextLink);
 			}
+		}
+
+		const carried = cursor ? this.cachedSeriesMastersByNextLink.get(cursor) : undefined;
+
+		if (cursor) {
+			this.cachedSeriesMastersByNextLink.delete(cursor);
 		}
 
 		return carried?.cachedMasters ?? new Map<string, GraphEvent>();
