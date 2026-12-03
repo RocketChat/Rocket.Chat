@@ -67,8 +67,8 @@ const picture = (aspectRatio: number) =>
 	)}`;
 
 const group = (count: number, children: ReactNode) => (
-	<Stack direction='column' align='start' gap={4} role='group' aria-label={`${count} files from Haylie George`}>
-		<Stack direction='row' align='center' gap={4}>
+	<Stack direction='column' align='start' gap='x4' role='group' aria-label={`${count} files from Haylie George`}>
+		<Stack direction='row' align='center' gap='x4'>
 			<Text fontScale='c1' color='hint' truncate>
 				{count} files
 			</Text>
@@ -93,7 +93,7 @@ const mosaic = (aspectRatios: number[]) =>
 	group(aspectRatios.length, <MessageFileGroupMosaic aspectRatios={aspectRatios}>{aspectRatios.map(tile)}</MessageFileGroupMosaic>);
 
 const files = (names: string[]) => (
-	<Stack direction='column' gap={4} role='list'>
+	<Stack direction='column' gap='x4' role='list'>
 		{names.map((name) => (
 			<div key={name} role='listitem'>
 				<MessageGenericPreview>
