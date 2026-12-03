@@ -114,6 +114,22 @@ describe('buildOperation', () => {
 		]);
 	});
 
+	it('should require the fields that every branch requires when the schema also lists its own properties', () => {
+		const query = ajv.compile({
+			type: 'object',
+			properties: { roomId: { type: 'string' }, userId: { type: 'string' }, username: { type: 'string' } },
+			oneOf: [{ required: ['roomId', 'userId'] }, { required: ['roomId', 'username'] }],
+		});
+
+		const operation = build('GET', '/api/v1/rooms.isMember', { query });
+
+		expect(operation.parameters?.map(({ name, required }) => ({ name, required }))).toEqual([
+			{ name: 'roomId', required: true },
+			{ name: 'userId', required: false },
+			{ name: 'username', required: false },
+		]);
+	});
+
 	it('should fall back to a single parameter for non-object query schemas', () => {
 		const query = ajv.compile({ type: 'string' });
 
