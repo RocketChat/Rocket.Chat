@@ -1,7 +1,7 @@
 import { Box } from '@rocket.chat/fuselage';
 import type { ReactNode, ComponentProps } from 'react';
 
-import * as UserStatus from '../../../components/UserStatus';
+import * as UserStatus from '../../../../components/UserStatus';
 
 export type AgentInfoDetailsProps = ComponentProps<typeof Box> & {
 	name: string | undefined;
@@ -9,6 +9,9 @@ export type AgentInfoDetailsProps = ComponentProps<typeof Box> & {
 	shortName?: string;
 };
 
+/**
+ * A person's status, name and short identifier on one line, the name cut with an ellipsis when it does not fit.
+ */
 const AgentInfoDetails = ({ name, shortName, status = <UserStatus.Offline />, ...props }: AgentInfoDetailsProps) => (
 	<Box
 		display='flex'
@@ -23,11 +26,11 @@ const AgentInfoDetails = ({ name, shortName, status = <UserStatus.Offline />, ..
 		{...props}
 	>
 		{status}{' '}
-		<Box marginInlineStart={8} flexGrow={1} withTruncatedText>
+		<Box marginInlineStart='x8' flexGrow={1} withTruncatedText>
 			{name}
 		</Box>
 		{shortName && (
-			<Box display='flex' marginInlineStart={8} marginBlock={8} justifyContent='center' fontScale='c1'>
+			<Box display='flex' marginInlineStart='x8' marginBlock='x8' justifyContent='center' fontScale='c1'>
 				({shortName})
 			</Box>
 		)}

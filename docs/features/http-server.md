@@ -13,9 +13,10 @@ Meteor documents as overridable, makes our server listen with those options inst
 
 Every request goes through three stages:
 
-1. **Base middlewares** run first, for every request, whoever answers it: the Force_SSL redirect, the
-   `X-Instance-ID` header, and the security headers with the Content-Security-Policy. They set their headers on the
-   Node response, so they reach the pages and files Meteor still serves as well as our routes.
+1. **Base middlewares** run first, for every request, whoever answers it: the response compressor (see
+   [Compression](#compression)), the Force_SSL redirect, the `X-Instance-ID` header, and the security headers with the
+   Content-Security-Policy. They work on the Node response, so they reach the pages and files Meteor still serves as
+   well as our routes.
 2. **Routes on the root app:**
    - the REST API (`/api`), the incoming webhooks (`/hooks`) and the federation routes, as routers mounted directly
      on the root app;
@@ -87,8 +88,45 @@ load through Node.
   `remoteAddress` middleware) and DDP sessions. With more entries than the count, the one that many hops from the end
   is used. The Express apps keep their own `trust proxy` setting: passport trusts one proxy, the OAuth2 server
   `HTTP_FORWARDED_COUNT`.
-- **Compression:** the routes on the root app are not compressed, as the raw handlers they replace were not. Meteor's
-  gzip still applies to what it serves.
+
+## Compression
+
+One compressor, the `compression` package, runs as the first base middleware, so it covers every response the same
+way: Hono routes, Express apps, handlers that write to the Node response, and Meteor's fallback. It keeps the rules
+Meteor's compressor applied:
+
+- the client's best of gzip, deflate and identity, except that a client that prefers deflate but accepts gzip gets
+  the better of gzip and identity; never Brotli, which the package would otherwise pick for a client that ranks it at
+  least as high as gzip;
+- only a `Content-Type` the package considers compressible, and only a body of 1 KB or more. The size is known when
+  the response sets `Content-Length` or is written in one call before its headers go out; any other body is
+  compressed whatever its size;
+- never for a request with an `x-no-compression` header, a `HEAD` request, a response with
+  `Cache-Control: no-transform`, or one that already has a `Content-Encoding`. That last rule keeps GridFS uploads,
+  which gzip themselves, from being compressed twice;
+- `Vary: Accept-Encoding` on every response of a compressible type, compressed or not, unless the request sent
+  `x-no-compression` or the response is `no-transform`;
+- a `304` or `204` that names a compressible type and sends its headers before its (empty) body gets the
+  `Content-Encoding` of the encoding chosen for the client, none for identity, and no body, as it did from Meteor's
+  compressor.
+
+One rule is added: `text/event-stream` is never compressed, since the compressor would hold events back until it has
+enough to send.
+
+The compressor releases its zlib stream when the client leaves before the response ends. Meteor's copy of the package
+did not, and the responses of the fallback now go through this one instead.
+
+Meteor's own compressor is turned off, since every request Meteor's app receives comes through the root app: with two
+compressors, the outer one cannot measure the body and compresses even small ones. Turning it off depends on Meteor's
+`webapp` adding a middleware named `compression` to its app; if that middleware is missing, the server fails to
+start. The `skipCompressionWithContentLength` setting of Meteor's `webapp` package has no effect.
+
+Two consequences of a single compressor in front of everything:
+
+- responses answered by handlers on `WebApp.rawConnectHandlers`, which ran ahead of Meteor's compressor, are
+  compressed too. Nothing in this repository registers one;
+- when a handler fails in the middle of a compressed response, what the compressor still holds is never sent, so the
+  client receives less of the body than the handler wrote.
 
 ## Deployment
 

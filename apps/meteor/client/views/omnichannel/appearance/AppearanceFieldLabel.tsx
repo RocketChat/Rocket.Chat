@@ -1,7 +1,9 @@
-import { FieldLabel, Box, Tag } from '@rocket.chat/fuselage';
+import { FieldLabel, Tag } from '@rocket.chat/fuselage';
 import { useHasLicenseModule } from '@rocket.chat/ui-client';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import LabelWithTag from '../../../components/LabelWithTag';
 
 export type AppearanceFieldLabelProps = ComponentProps<typeof FieldLabel> & {
 	premium?: boolean;
@@ -19,10 +21,10 @@ const AppearanceFieldLabel = ({ children, premium = false, ...props }: Appearanc
 
 	return (
 		<FieldLabel {...props}>
-			<Box is='span' marginInlineEnd={4}>
+			<LabelWithTag>
 				{children}
-			</Box>
-			<Tag variant='featured'>{t('Premium')}</Tag>
+				<Tag variant='featured'>{t('Premium')}</Tag>
+			</LabelWithTag>
 		</FieldLabel>
 	);
 };

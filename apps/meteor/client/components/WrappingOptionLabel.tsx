@@ -5,7 +5,7 @@ export type WrappingOptionLabelProps = {
 };
 
 /**
- * An option label that wraps onto more lines instead of truncating, for long department names.
+ * An option's label that wraps onto more lines instead of being cut, for long names such as departments.
  */
 const WrappingOptionLabel = ({ children }: WrappingOptionLabelProps) => <span style={{ whiteSpace: 'normal' }}>{children}</span>;
 

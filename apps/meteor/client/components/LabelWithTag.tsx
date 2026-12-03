@@ -6,7 +6,7 @@ type LabelWithTagProps = {
 };
 
 /**
- * A field label's text followed by the tags that qualify it, such as Premium or No permission.
+ * A label's text, of a field or an option, followed by the tags that qualify it, such as Premium or No permission.
  */
 const LabelWithTag = ({ children }: LabelWithTagProps) => (
 	<Box is='span' display='flex' gap='x4' paddingInlineEnd='x4'>

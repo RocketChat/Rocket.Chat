@@ -1,9 +1,10 @@
 import type { SelectOption } from '@rocket.chat/fuselage';
-import { InputBox, Field, MultiSelect, FieldGroup, Box, Select, FieldLabel, FieldRow, Callout, Stack } from '@rocket.chat/fuselage';
+import { InputBox, Field, MultiSelect, FieldGroup, Select, FieldLabel, FieldRow, Callout, Stack } from '@rocket.chat/fuselage';
 import { useId, useMemo } from 'react';
 import { useFormContext, Controller, useFieldArray, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import FieldPair from '../../../components/FieldPair';
 import { useTimezoneNameList } from '../../../hooks/useTimezoneNameList';
 import { BusinessHoursMultiple } from '../additionalForms';
 import { defaultWorkHours, DAYS_OF_WEEK } from './mapBusinessHoursForm';
@@ -104,22 +105,26 @@ const BusinessHoursForm = ({ type }: BusinessHoursFormProps) => {
 				<Field key={dayTime.id}>
 					<FieldLabel>{t(dayTime.day)}</FieldLabel>
 					<FieldRow>
-						<Box display='flex' alignItems='center' flexGrow={1} gap='x4'>
-							<Box display='flex' flexDirection='column' flexGrow={1}>
-								<FieldLabel htmlFor={`${daysTimeField + index}-start`}>{t('Open')}</FieldLabel>
-								<Controller
-									name={`daysTime.${index}.start.time`}
-									render={({ field }) => <InputBox id={`${daysTimeField + index}-start`} type='time' {...field} />}
-								/>
-							</Box>
-							<Box display='flex' flexDirection='column' flexGrow={1}>
-								<FieldLabel htmlFor={`${daysTimeField + index}-finish`}>{t('Close')}</FieldLabel>
-								<Controller
-									name={`daysTime.${index}.finish.time`}
-									render={({ field }) => <InputBox id={`${daysTimeField + index}-finish`} type='time' {...field} />}
-								/>
-							</Box>
-						</Box>
+						<FieldPair
+							start={
+								<>
+									<FieldLabel htmlFor={`${daysTimeField + index}-start`}>{t('Open')}</FieldLabel>
+									<Controller
+										name={`daysTime.${index}.start.time`}
+										render={({ field }) => <InputBox id={`${daysTimeField + index}-start`} type='time' {...field} />}
+									/>
+								</>
+							}
+							end={
+								<>
+									<FieldLabel htmlFor={`${daysTimeField + index}-finish`}>{t('Close')}</FieldLabel>
+									<Controller
+										name={`daysTime.${index}.finish.time`}
+										render={({ field }) => <InputBox id={`${daysTimeField + index}-finish`} type='time' {...field} />}
+									/>
+								</>
+							}
+						/>
 					</FieldRow>
 				</Field>
 			))}

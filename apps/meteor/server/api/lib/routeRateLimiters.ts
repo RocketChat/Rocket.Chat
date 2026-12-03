@@ -55,7 +55,7 @@ export const consumeRouteRateLimit = (objectForRateLimitMatch: RateLimiterOption
 	if (!attemptResult.allowed) {
 		throw new ClientSafeError(
 			'error-too-many-requests',
-			`Error, too many requests. Please slow down. You must wait ${timeToResetAttempsInSeconds} seconds before trying this endpoint again.`,
+			`Too many requests. Please slow down. You must wait ${timeToResetAttempsInSeconds} seconds before trying this endpoint again.`,
 			{
 				timeToReset: attemptResult.timeToReset,
 				seconds: timeToResetAttempsInSeconds,
