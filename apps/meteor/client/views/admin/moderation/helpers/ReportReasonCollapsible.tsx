@@ -1,8 +1,11 @@
-import { Box, Button } from '@rocket.chat/fuselage';
+import { Button } from '@rocket.chat/fuselage';
 import { useToggle } from '@rocket.chat/fuselage-hooks';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import ReportReasonDisclosure from '../layout/ReportReasonDisclosure';
+import ReportReasonList from '../layout/ReportReasonList';
 
 export type ReportReasonCollapsibleProps = { children: ReactNode };
 
@@ -14,14 +17,15 @@ const ReportReasonCollapsible = ({ children }: ReportReasonCollapsibleProps) => 
 	const toggle = () => setIsOpen((prev) => !prev);
 
 	return (
-		<>
-			<Box display='flex' flexDirection='row' justifyContent='space-between' alignItems='center'>
+		<ReportReasonDisclosure
+			button={
 				<Button size='small' onClick={toggle} aria-expanded={isOpen} aria-controls={reasonsId}>
 					{isOpen ? t('Moderation_Hide_reports') : t('Moderation_Show_reports')}
 				</Button>
-			</Box>
-			{isOpen && <Box id={reasonsId}>{children}</Box>}
-		</>
+			}
+		>
+			{isOpen && <ReportReasonList id={reasonsId}>{children}</ReportReasonList>}
+		</ReportReasonDisclosure>
 	);
 };
 
