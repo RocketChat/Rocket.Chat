@@ -201,3 +201,14 @@
 .rcx-select .rcx-select__addon {
 	margin-inline: lengths.margin(4);
 }
+
+// the multi select chevron lines up with, and takes the colours of, the single select one
+.rcx-select > .rcx-select__addon {
+	margin-inline-end: lengths.margin(none);
+
+	color: $input-colors-color;
+}
+
+.rcx-select--disabled > .rcx-select__addon {
+	color: $input-colors-disabled-color;
+}
