@@ -69,7 +69,7 @@ export async function notifyAuthorOnReaction(
 	await notifyDesktopUser({
 		userId: author._id,
 		user,
-		message: messageWithoutE2EContent,
+		message: { ...messageWithoutE2EContent, u: { _id: user._id, username: user.username as string, name: user.name } },
 		room,
 		notificationMessage: i18n.t('Reaction_Notification', {
 			name: reactorName,

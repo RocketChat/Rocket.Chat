@@ -170,4 +170,11 @@ describe('notifyAuthorOnReaction', () => {
 		expect(parseMessageTextPerUserStub.calledWith('', imageMessage, sinon.match({ _id: 'author' }))).to.be.true;
 		expect(i18nTStub.calledWith('Reaction_Notification', sinon.match({ message: 'User_uploaded_image' }))).to.be.true;
 	});
+
+	it('presents the reactor as the sender of the notification', async () => {
+		await notifyAuthorOnReaction(message, { user: reactor, reaction: ':smile:', room });
+
+		const { message: notifiedMessage } = notifyDesktopUserStub.firstCall.firstArg;
+		expect(notifiedMessage.u).to.deep.equal({ _id: 'reactor', username: 'reactor', name: 'Reactor' });
+	});
 });
