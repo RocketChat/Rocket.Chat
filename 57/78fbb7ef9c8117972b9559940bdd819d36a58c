@@ -1,0 +1,21 @@
+apps/meteor/server/lib/ui-master/inject.test.ts
+  s_bb699ee5e6108a::t_8dcb79f94f921a 3-4,10-12,15-17,19-21,42,93-97,104-152
+apps/meteor/server/lib/ui-master/inject.ts
+  s_bb699ee5e6108a::t_6d00618f8df5e7 5-7,20-30,34-36,38-42,45-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5778fbb7ef9c8117972b9559940bdd819d36a58c",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
