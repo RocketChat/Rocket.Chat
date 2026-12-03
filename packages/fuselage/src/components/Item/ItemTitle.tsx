@@ -1,4 +1,4 @@
-import { styled, Text } from '@tamagui/web';
+import { isWeb, styled, Text } from '@tamagui/web';
 import type { AllHTMLAttributes, ElementType, RefAttributes } from 'react';
 import { useEffect, useId } from 'react';
 
@@ -40,6 +40,7 @@ const ItemTitle = ({ is: Tag = 'div', id: propId, truncate = true, className, ..
 		<StyledItemTitle
 			{...(props as TamaguiSpreadProps)}
 			{...(typeof Tag === 'string' && Tag !== 'div' && { tag: Tag })}
+			{...(!isWeb && truncate && { numberOfLines: 1 })}
 			id={id}
 			wrap={!truncate}
 			className={prependClassName(className, truncate ? 'rcx-box rcx-box--full rcx-item__title' : 'rcx-box rcx-box--full rcx-item__title rcx-item__title--wrap')}

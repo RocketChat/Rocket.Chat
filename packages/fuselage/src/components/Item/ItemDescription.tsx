@@ -1,4 +1,4 @@
-import { styled, Text } from '@tamagui/web';
+import { isWeb, styled, Text } from '@tamagui/web';
 import type { AllHTMLAttributes, ElementType, RefAttributes } from 'react';
 
 import { cx, cxx } from '../../helpers/composeClassNames';
@@ -46,6 +46,7 @@ const ItemDescription = ({ is, inline, truncate = true, size = 'default', classN
 		<StyledItemDescription
 			{...(props as TamaguiSpreadProps)}
 			{...(typeof tag === 'string' && tag !== 'div' && { tag })}
+			{...(!isWeb && truncate && { numberOfLines: 1 })}
 			wrap={!truncate}
 			large={size === 'large'}
 			className={prependClassName(
