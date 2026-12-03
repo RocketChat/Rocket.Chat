@@ -1,5 +1,5 @@
 import type { ElementType, ReactNode } from 'react';
-import { Pressable, TextInput, View, Text, type ViewStyle, type TextStyle, type StyleProp } from 'react-native';
+import { Image, Linking, Pressable, TextInput, View, Text, type ViewStyle, type TextStyle, type StyleProp } from 'react-native';
 import typographyTokens from '@rocket.chat/fuselage-tokens/dist/typography.json';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
@@ -11,7 +11,7 @@ const { radius } = borderTokens;
 type FontScaleKey = keyof typeof scales;
 type RadiusKey = keyof typeof radius;
 
-const textElements: ReadonlySet<string> = new Set(['span', 'em', 'strong', 'label', 'b', 'i']);
+const textElements: ReadonlySet<string> = new Set(['span', 'em', 'strong', 'label', 'b', 'i', 'a', 'code']);
 
 const headerElements: ReadonlySet<string> = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
 
@@ -135,7 +135,33 @@ function Box({ is, children, fontScale, color, display, withTruncatedText, onCli
 	const tag = typeof is === 'string' ? is : undefined;
 	const isInline = tag !== undefined && textElements.has(tag);
 	const isHeader = tag !== undefined && headerElements.has(tag);
-	const handler = onPress ?? onClick;
+	let handler = onPress ?? onClick;
+
+	if (tag === 'a' && !handler) {
+		const href = rest.href as string | undefined;
+		if (href) {
+			handler = () => {
+				Linking.openURL(href).catch(() => {});
+			};
+		}
+	}
+
+	if (tag === 'img') {
+		const src = rest.src as string | undefined;
+		if (src) {
+			const imgWidth = parseSpacing(rest.width as string | number);
+			const imgHeight = parseSpacing(rest.height as string | number);
+			return (
+				<Image
+					source={{ uri: src }}
+					style={[{ width: imgWidth ?? undefined, height: imgHeight ?? undefined }, style as any]}
+					resizeMode='contain'
+					accessibilityLabel={rest.alt as string | undefined}
+				/>
+			);
+		}
+		return null;
+	}
 
 	if (isInline || isHeader) {
 		const textStyle = buildTextStyle(fontScale, color);
@@ -146,6 +172,12 @@ function Box({ is, children, fontScale, color, display, withTruncatedText, onCli
 				textStyle.fontSize = parsed as number;
 				textStyle.lineHeight = parsed as number;
 			}
+		}
+		if (tag === 'code') {
+			textStyle.fontFamily = 'monospace';
+		}
+		if (tag === 'a' && !color) {
+			textStyle.color = font.info;
 		}
 		const textElement = (
 			<Text
