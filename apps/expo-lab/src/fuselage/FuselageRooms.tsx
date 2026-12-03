@@ -46,7 +46,7 @@ export function FuselageRooms({ session, onOpen, onLogout, onGallery }: Props) {
 				keyExtractor={(r) => r.rid}
 				renderItem={({ item }) => (
 					<View onLayout={measure('row')}>
-					<SidebarItem highlighted={item.unread > 0} onPress={() => onOpen(item)}>
+					<SidebarItem highlighted={item.unread > 0} onClick={() => onOpen(item)}>
 						<SidebarItemAvatarWrapper>
 							<AppAvatar url={roomAvatarUrl(session, item)} />
 						</SidebarItemAvatarWrapper>
