@@ -348,7 +348,7 @@ PlainRunBeforeEmoticon = "-" &("_" "-" .) { return plain('-'); }
 
 PlainWordUnderscore = value:$([a-zA-Z0-9]+ [\x5F] [\x5F]?) { return plain(value); }
 
-PlainRun = run:$[^*_~`:\n<\[\]! \t\u00a0()\\|]+ { return plain(run); }
+PlainRun = run:$([^*_~`:\n<\[\]! \t\u00a0()\\|#]+ / "#" !([\uFE0F]? [\u20E3]))+ { return plain(run); }
 
 EscapedTimestampRules
   = "\\" "<t:" rawDate:$(Unixtime / ISO8601Date / ISO8601DateWithoutMilliseconds / Timestamp) ":" format:TimestampType ">" {
@@ -374,7 +374,7 @@ InlineItemPattern
   / & "+"    @(AutolinkedPhone / AutolinkedEmail / PlainRun)
   / & "$"    @KatexInline
   / & ":"    @(InlineEmoji / InlineEmoticon / ChannelMention)
-  / & "*"    @(EmphasisWithWhitespace / Emphasis / InlineEmoji / InlineEmoticon)
+  / & "*"    @(InlineEmoji / EmphasisWithWhitespace / Emphasis / InlineEmoticon)
   / & "~"    @(EmphasisWithWhitespace / Emphasis)
   / & "-"    @(PlainRunBeforeEmoticon / InlineEmoticon)
   / & "_"    @(PlainUnderscoreThenDomain / EmphasisWithWhitespace / Emphasis)
