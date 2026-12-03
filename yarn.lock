@@ -21193,7 +21193,7 @@ __metadata:
 
 "compression@patch:compression@npm%3A1.8.2#~/.yarn/patches/compression-npm-1.8.2-4b720da886.patch":
   version: 1.8.2
-  resolution: "compression@patch:compression@npm%3A1.8.2#~/.yarn/patches/compression-npm-1.8.2-4b720da886.patch::version=1.8.2&hash=a62666"
+  resolution: "compression@patch:compression@npm%3A1.8.2#~/.yarn/patches/compression-npm-1.8.2-4b720da886.patch::version=1.8.2&hash=e4f461"
   dependencies:
     bytes: "npm:3.1.2"
     compressible: "npm:~2.0.18"
@@ -21203,7 +21203,7 @@ __metadata:
     on-headers: "npm:~1.1.0"
     safe-buffer: "npm:5.2.1"
     vary: "npm:~1.1.2"
-  checksum: 10/313dd99fe98341ba3e8f5fbf410a9df2db484910333223ad31c6b9c56a8a6130169f3f18af3f589d759d52c4b57eb5f9bfcf993bc0a291cbc8c8fc6e4c0340b0
+  checksum: 10/276a66b32df4d1dc14ae3a3e4cc145da166c9a70cb1357d7836a89569bf51324cff8960c0997a162efbbaf524ab9673a5cfe69b67db7b63a493848dc5f5cbb23
   languageName: node
   linkType: hard
 

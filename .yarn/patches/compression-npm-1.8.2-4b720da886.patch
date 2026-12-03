@@ -1,8 +1,8 @@
 diff --git a/index.js b/index.js
-index 91e992c9c14a452341e22e1881c35a814e03b17a..db240a1cc5bbd7c0e4fcc9a4928cb843157af1a8 100644
+index 91e992c9c14a452341e22e1881c35a814e03b17a..e9d352333ff2ec16b07d57c8d8a6ecdebd5e3cc4 100644
 --- a/index.js
 +++ b/index.js
-@@ -86,9 +86,39 @@ function compression (options) {
+@@ -86,9 +86,40 @@ function compression (options) {
      var closed = false
  
      var _end = res.end
@@ -35,6 +35,7 @@ index 91e992c9c14a452341e22e1881c35a814e03b17a..db240a1cc5bbd7c0e4fcc9a4928cb843
 +        for (var i = listeners.length - 1; i >= 0; i--) {
 +          if (listeners[i][0] === type && listeners[i][1] === listener) {
 +            listeners.splice(i, 1)
++            break
 +          }
 +        }
 +      }
@@ -43,7 +44,7 @@ index 91e992c9c14a452341e22e1881c35a814e03b17a..db240a1cc5bbd7c0e4fcc9a4928cb843
      // flush
      res.flush = function flush () {
        if (stream) {
-@@ -139,24 +169,9 @@ function compression (options) {
+@@ -139,24 +170,9 @@ function compression (options) {
          : stream.end()
      }
  
@@ -69,7 +70,7 @@ index 91e992c9c14a452341e22e1881c35a814e03b17a..db240a1cc5bbd7c0e4fcc9a4928cb843
        listeners = null
      }
  
-@@ -166,7 +181,7 @@ function compression (options) {
+@@ -166,7 +182,7 @@ function compression (options) {
      // missed; destroy() no-ops safely when no stream was created, and is used
      // rather than stream.destroy() because destroy() alone leaks the zlib
      // handle on some Node.js versions.
@@ -78,7 +79,7 @@ index 91e992c9c14a452341e22e1881c35a814e03b17a..db240a1cc5bbd7c0e4fcc9a4928cb843
        closed = true
        destroy(stream)
      })
-@@ -257,7 +272,7 @@ function compression (options) {
+@@ -257,7 +273,7 @@ function compression (options) {
          _end.call(res)
        })
  
@@ -87,7 +88,7 @@ index 91e992c9c14a452341e22e1881c35a814e03b17a..db240a1cc5bbd7c0e4fcc9a4928cb843
          stream.resume()
        })
      })
-@@ -271,9 +286,9 @@ function compression (options) {
+@@ -271,9 +287,9 @@ function compression (options) {
   * @private
   */
  
@@ -99,7 +100,7 @@ index 91e992c9c14a452341e22e1881c35a814e03b17a..db240a1cc5bbd7c0e4fcc9a4928cb843
    }
  }
  
-@@ -291,6 +306,69 @@ function chunkLength (chunk, encoding) {
+@@ -291,6 +307,69 @@ function chunkLength (chunk, encoding) {
      : Buffer.byteLength(chunk, encoding)
  }
  
