@@ -146,9 +146,11 @@ left as an intention.
 - **`@rocket.chat/ntlm`** (`packages/ntlm`): the NTLMv2 messages, channel binding and MD4.
 - **`@rocket.chat/ui-contacts`** (`packages/ui-contacts`): the contacts table, contact details, editing,
   favorites and their hooks.
-- **`apps/meteor`**: the settings (`ee/server/settings/exchange.ts`), building the provider from them
-  (`ee/server/lib/exchange/ExchangeProviderRegistry.ts`), both cron jobs, the REST endpoints and the
-  Contacts tab (`client/views/contacts/`).
+- **`@rocket.chat/tools`** (`packages/tools`): phone-number normalization, shared by the contact sync, local
+  contacts and caller identification.
+- **`apps/meteor`**: the settings (`ee/server/settings/exchange.ts`), building the provider from them and
+  handing the contact sync the avatar file store (`ee/server/lib/exchange/ExchangeProviderRegistry.ts`),
+  both cron jobs, the REST endpoints and the Contacts tab (`client/views/contacts/`).
 
 ## Where the decisions are written down
 

@@ -8,6 +8,7 @@ const watchMultiple = jest.fn();
 jest.mock('../../../../server/settings', () => ({
 	settings: { get: jest.fn(), watchMultiple: (...args: unknown[]) => watchMultiple(...args) },
 }));
+jest.mock('../../../../server/lib/media/file-upload', () => ({ FileUpload: {} }));
 
 const DAY = 24 * 60 * 60 * 1000;
 const midnight = new Date('2026-08-31T00:00:00Z');

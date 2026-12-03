@@ -1,4 +1,6 @@
-import { PhoneNumberFormat, PhoneNumberUtil } from 'google-libphonenumber';
+import libphonenumber from 'google-libphonenumber';
+
+const { PhoneNumberFormat, PhoneNumberUtil } = libphonenumber;
 
 const phoneUtil = PhoneNumberUtil.getInstance();
 

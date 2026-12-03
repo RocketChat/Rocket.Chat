@@ -12081,6 +12081,8 @@ __metadata:
   dependencies:
     "@rocket.chat/jest-presets": "workspace:~"
     "@rocket.chat/tsconfig": "workspace:*"
+    "@types/google-libphonenumber": "npm:^7.4.31"
+    google-libphonenumber: "npm:^3.2.47"
     jest: "npm:~30.5.2"
     typescript: "npm:~7.0.2"
   languageName: unknown

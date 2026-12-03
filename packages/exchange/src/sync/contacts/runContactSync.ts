@@ -1,17 +1,14 @@
-import {
-	MAILBOX_CONCURRENCY,
-	acquireSyncLease,
-	forEachWithConcurrency,
-	getExchangeProvider,
-	isExchangeError,
-	isServerSyncEnabled,
-	iterateMailboxCandidates,
-	logger,
-} from '@rocket.chat/exchange';
+import { Settings } from '@rocket.chat/core-services';
 import { ExchangeContactSyncState } from '@rocket.chat/models';
 
 import { syncUserContacts } from './syncUserContacts';
-import { settings } from '../../../../../../server/settings';
+import { isExchangeError } from '../../errors';
+import { logger } from '../../logger';
+import { getExchangeProvider, isServerSyncEnabled } from '../../registry';
+import { forEachWithConcurrency } from '../forEachWithConcurrency';
+import { MAILBOX_CONCURRENCY } from '../limits';
+import { iterateMailboxCandidates } from '../resolveMailboxes';
+import { acquireSyncLease } from '../syncLease';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -54,16 +51,16 @@ export const runContactSync = async (): Promise<ContactSyncRunSummary> => {
 	running = true;
 
 	try {
-		if (!isServerSyncEnabled() || !settings.get<boolean>('Exchange_Contacts_Sync_Enabled')) {
+		if (!isServerSyncEnabled() || !(await Settings.get<boolean>('Exchange_Contacts_Sync_Enabled'))) {
 			return summary;
 		}
 
 		const provider = getExchangeProvider();
 
-		const defaultRegion = settings.get<string>('Exchange_Contacts_Default_Region') ?? '';
+		const defaultRegion = (await Settings.get<string>('Exchange_Contacts_Default_Region')) ?? '';
 
 		const intervalDays = Math.max(
-			Math.trunc(settings.get<number>('Exchange_Contacts_Sync_Interval_Days')) || MIN_INTERVAL_DAYS,
+			Math.trunc(await Settings.get<number>('Exchange_Contacts_Sync_Interval_Days')) || MIN_INTERVAL_DAYS,
 			MIN_INTERVAL_DAYS,
 		);
 		const dueSince = new Date(Date.now() - intervalDays * DAY_MS + DAY_MS / 2);

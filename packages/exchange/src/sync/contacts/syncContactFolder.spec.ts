@@ -1,7 +1,7 @@
-import { ExchangeError } from '@rocket.chat/exchange';
-import type { ExchangeContact, ExchangeContactPhoto, ExchangeContactUpsert, IExchangeProvider, Page } from '@rocket.chat/exchange';
-
 import { syncContactFolder } from './syncContactFolder';
+import type { IExchangeProvider } from '../../definition/IExchangeProvider';
+import type { ExchangeContact, ExchangeContactPhoto, ExchangeContactUpsert, Page } from '../../definition/types';
+import { ExchangeError } from '../../errors';
 
 const bulkUpsertImported = jest.fn();
 const deleteImportedByExternalIds = jest.fn();
@@ -34,7 +34,7 @@ jest.mock('@rocket.chat/models', () => ({
 	},
 }));
 
-jest.mock('../../../../../../server/settings', () => ({ settings: { get: (key: string) => settingsGet(key) } }));
+jest.mock('@rocket.chat/core-services', () => ({ Settings: { get: async (key: string) => settingsGet(key) } }));
 
 jest.mock('./contactAvatars', () => ({
 	saveContactAvatar: (...args: unknown[]) => saveContactAvatar(...args),

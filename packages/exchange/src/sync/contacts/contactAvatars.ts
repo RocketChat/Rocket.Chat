@@ -1,11 +1,10 @@
 import type { IContact, IUser } from '@rocket.chat/core-typings';
-import { AVATAR_DELETE_CONCURRENCY, forEachWithConcurrency } from '@rocket.chat/exchange';
-import type { ExchangeContactPhoto } from '@rocket.chat/exchange';
 import { Avatars, Contacts } from '@rocket.chat/models';
 
-import { FileUpload } from '../../../../../../server/lib/media/file-upload';
-
-const store = () => FileUpload.getStore('Avatars');
+import type { ExchangeContactPhoto } from '../../definition/types';
+import { forEachWithConcurrency } from '../forEachWithConcurrency';
+import { AVATAR_DELETE_CONCURRENCY } from '../limits';
+import { getContactAvatarStore } from './dependencies';
 
 export const saveContactAvatar = async (
 	ownerId: IUser['_id'],
@@ -15,10 +14,10 @@ export const saveContactAvatar = async (
 	const current = await Avatars.findOneContactAvatar(contactId, { projection: { _id: 1 } });
 
 	if (current) {
-		await store().deleteById(current._id);
+		await getContactAvatarStore().deleteById(current._id);
 	}
 
-	await store().insert({ userId: ownerId, contactId, type: contentType, size: data.byteLength }, Buffer.from(data));
+	await getContactAvatarStore().insert({ userId: ownerId, contactId, type: contentType, size: data.byteLength }, Buffer.from(data));
 };
 
 export const deleteContactAvatars = async (contactIds: IContact['_id'][]): Promise<void> => {
@@ -36,7 +35,7 @@ export const deleteContactAvatars = async (contactIds: IContact['_id'][]): Promi
 			}
 
 			// The record is already in hand, so this skips the read `deleteById` would repeat.
-			await FileUpload.getStoreByName(storeName).delete(_id);
+			await getContactAvatarStore().deleteFromStore(storeName, _id);
 		},
 	);
 };

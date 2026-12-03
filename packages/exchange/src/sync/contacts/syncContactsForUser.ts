@@ -1,10 +1,13 @@
+import { Settings } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
-import { ExchangeError, acquireSyncLease, getExchangeProvider, resolveMailbox } from '@rocket.chat/exchange';
 import { Users } from '@rocket.chat/models';
 
 import type { UserContactSyncOutcome } from './syncUserContacts';
 import { syncUserContacts } from './syncUserContacts';
-import { settings } from '../../../../../../server/settings';
+import { ExchangeError } from '../../errors';
+import { getExchangeProvider } from '../../registry';
+import { resolveMailbox } from '../resolveMailboxes';
+import { acquireSyncLease } from '../syncLease';
 
 export const syncContactsForUser = async (uid: IUser['_id']): Promise<UserContactSyncOutcome> => {
 	const provider = getExchangeProvider();
@@ -27,7 +30,7 @@ export const syncContactsForUser = async (uid: IUser['_id']): Promise<UserContac
 	}
 
 	try {
-		const outcome = await syncUserContacts(provider, uid, mailbox, settings.get<string>('Exchange_Contacts_Default_Region') ?? '');
+		const outcome = await syncUserContacts(provider, uid, mailbox, (await Settings.get<string>('Exchange_Contacts_Default_Region')) ?? '');
 
 		if (outcome.failed) {
 			throw outcome.error;
