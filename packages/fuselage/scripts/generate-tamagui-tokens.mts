@@ -6,16 +6,20 @@
 // The config imports the result instead of computing it, so every token and theme key is a literal type. Run it after
 // building `@rocket.chat/fuselage-tokens`.
 //
-// The stylesheet keeps token variables available to runtime builds that do not render a `TamaguiProvider`.
+// The stylesheet keeps token variables available to runtime builds that do not render a `TamaguiProvider`. The style
+// properties a frame takes go to the frame-value checks, which run where no package is installed.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 
 import border from '@rocket.chat/fuselage-tokens/dist/border.json';
+import breakpoints from '@rocket.chat/fuselage-tokens/dist/breakpoints.json';
+import size from '@rocket.chat/fuselage-tokens/dist/size.json';
 import spacing from '@rocket.chat/fuselage-tokens/dist/spacing.json';
 import typography from '@rocket.chat/fuselage-tokens/dist/typography.json';
 import zIndex from '@rocket.chat/fuselage-tokens/dist/zIndex.json';
-import prettier from 'prettier';
+import { stylePropsAll } from '@tamagui/web';
 
+import { formatSource } from './frame-values/lib/format.mts';
 import { toRem } from './frame-values/lib/literal.mts';
 import { themeKey } from '../src/components/PaletteStyleTag/helpers/convertToCss.ts';
 import { getThemePalette } from '../src/components/PaletteStyleTag/helpers/getPalette.ts';
@@ -47,17 +51,17 @@ if (keysOf(themes.light) !== keysOf(themes.dark) || keysOf(themes.light) !== key
 	throw new Error('The light, dark and high-contrast palettes do not hold the same colors');
 }
 
-// `fuselage-tokens` has no size scale. This one is what a stylesheet could state through `lengths.size()`, 1, 2 and the
-// multiples of 4, up to the largest icon, plus the steps only the icon scale has.
-const LARGEST_SIZE = 64;
-const ICON_ONLY_SIZES = [15, 18, 22];
-const sizes = [1, 2, ...Array.from({ length: LARGEST_SIZE / 4 }, (_, index) => (index + 1) * 4), ...ICON_ONLY_SIZES].sort((a, b) => a - b);
-const size = Object.fromEntries(sizes.map((pixels) => [`x${pixels}`, pixels]));
-
 const tokens = { space: spacing, size, radius, zIndex };
 
 // The stylesheets these tokens replace wrote a size and a radius in `rem` and a spacing in pixels.
 const IN_REM: ReadonlySet<string> = new Set(['size', 'radius']);
+
+// `xs` has no minimum width, so it is no media query.
+const media = Object.fromEntries(
+	Object.entries(breakpoints)
+		.filter(([, { minViewportWidth }]) => minViewportWidth !== null)
+		.map(([name, { minViewportWidth }]) => [name, { minWidth: minViewportWidth }]),
+);
 
 // A weight is a string: Tamagui gives a numeric one a pixel unit.
 const fontScale = Object.fromEntries(
@@ -100,9 +104,11 @@ export const webTokens = ${JSON.stringify(webTokens)} as const;
  */
 export const fontScale = ${JSON.stringify(fontScale)} as const;
 
+/** A media query per breakpoint, by its minimum width in pixels. */
+export const media = ${JSON.stringify(media)} as const;
+
 export const themes = ${JSON.stringify(themes)} as const;
 `,
-		parser: 'typescript',
 	},
 	{
 		file: join(import.meta.dirname, '../src/styles/tamagui-tokens.css'),
@@ -111,7 +117,10 @@ export const themes = ${JSON.stringify(themes)} as const;
 ${variables.join('\n')}
 }
 `,
-		parser: 'css',
+	},
+	{
+		file: join(import.meta.dirname, 'verify/style-props.json'),
+		source: JSON.stringify(Object.keys(stylePropsAll).sort()),
 	},
 ];
 
@@ -125,8 +134,8 @@ const read = (path: string) => {
 
 let stale = false;
 for (const output of outputs) {
-	const name = output.file.slice(output.file.indexOf('src/'));
-	const next = await prettier.format(output.source, { ...((await prettier.resolveConfig(output.file)) ?? {}), parser: output.parser });
+	const name = relative(join(import.meta.dirname, '..'), output.file);
+	const next = await formatSource(output.file, output.source);
 
 	if (next === read(output.file)) {
 		console.log(`${name} is up to date`);

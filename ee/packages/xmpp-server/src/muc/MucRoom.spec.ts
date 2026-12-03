@@ -187,6 +187,15 @@ describe('MucRoom', () => {
 		expect(room.listOccupants()).toHaveLength(0);
 	});
 
+	it('refuses with forbidden a join to a room the authorizer says no room hosts (hosted-muc R4)', async () => {
+		const { room, sent } = setup(async () => ({ allow: false, reason: 'forbidden' }));
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+
+		expect(sent[0].getChild('error')?.attrs.type).toBe('auth');
+		expect(sent[0].getChild('error')?.getChild('forbidden')).toBeDefined();
+		expect(room.listOccupants()).toHaveLength(0);
+	});
+
 	it('finds an occupant by bare JID regardless of resource', async () => {
 		const { room } = setup();
 		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
