@@ -13,8 +13,8 @@ import type { MouseEvent } from 'react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import TagList from '../../../../../components/TagList';
 import { useScopeDict } from '../../../hooks/useScopeDict';
-import CannedResponseTagList from '../../layout/CannedResponseTagList';
 
 export type ItemProps = {
 	data: IOmnichannelCannedResponse & { departmentName?: ILivechatDepartment['name'] };
@@ -29,7 +29,7 @@ const Item = ({ data, allowUse, onClickItem, onClickUse }: ItemProps) => {
 	const scope = useScopeDict(data.scope, data.departmentName);
 
 	return (
-		<FuselageItem inset='lg'>
+		<FuselageItem inset='lg' interactive>
 			<ItemContent>
 				<ItemTitle>
 					<ItemLink is='button' onClick={onClickItem}>
@@ -40,7 +40,7 @@ const Item = ({ data, allowUse, onClickItem, onClickUse }: ItemProps) => {
 				<ItemDescription>&quot;{data.text}&quot;</ItemDescription>
 				{data.tags && data.tags.length > 0 && (
 					<ItemRow>
-						<CannedResponseTagList tags={data.tags} />
+						<TagList tags={data.tags} />
 					</ItemRow>
 				)}
 			</ItemContent>

@@ -7,7 +7,8 @@
 		".": {
 			"types": "./dist/index.d.ts",
 			"default": "./dist/index.js"
-		}
+		},
+		"./dist/VideoConfContext.js": "./dist/VideoConfContext.js"
 	},
 	"main": "./dist/index.js",
 	"typings": "./dist/index.d.ts",
@@ -17,6 +18,8 @@
 	"scripts": {
 		"build": "rm -rf dist && tsc -p tsconfig.build.json",
 		"dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix",
 		"storybook": "storybook dev -p 6006",

@@ -118,7 +118,7 @@ export class MucRoom {
 		if (this.deps.authorizeJoin) {
 			const decision = await this.deps.authorizeJoin({ roomId: this.roomId, occupantJid: realJid, nick: parsed.nick });
 			if (!decision.allow) {
-				this.deps.send(buildStanzaError(presence, decision.reason === 'banned' ? 'forbidden' : 'registration-required', 'auth'));
+				this.deps.send(buildStanzaError(presence, decision.reason === 'members-only' ? 'registration-required' : 'forbidden', 'auth'));
 				return;
 			}
 			// Another join may have taken the nick while this one was being authorized
