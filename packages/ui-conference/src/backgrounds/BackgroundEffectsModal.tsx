@@ -14,6 +14,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import BackgroundEffectPicker from './BackgroundEffectPicker.js';
+import BackgroundEffectsSwitch from './BackgroundEffectsSwitch.js';
 import PreviewFrame from './layout/PreviewFrame.js';
 import PreflightPreview from '../preflight/PreflightPreview.js';
 
@@ -36,6 +37,7 @@ const BackgroundEffectsModal = ({ onClose }: BackgroundEffectsModalProps) => {
 						<PreviewFrame>
 							<PreflightPreview />
 						</PreviewFrame>
+						<BackgroundEffectsSwitch />
 						<BackgroundEffectPicker />
 					</Stack>
 				</ModalContent>

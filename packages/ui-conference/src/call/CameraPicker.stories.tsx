@@ -44,18 +44,6 @@ export const Open: Story = {
 	play: openMenu,
 };
 
-/** With a background effect on. */
-export const OpenWithEffectOn: Story = {
-	decorators: [withCall({ state: { self: { cameraOn: true } }, backgroundEffect: { effect: { kind: 'blur', level: 'strong' } } })],
-	play: openMenu,
-};
-
-/** While an effect starts. */
-export const OpenWhileStarting: Story = {
-	decorators: [withCall({ state: { self: { cameraOn: true } }, backgroundEffect: { applying: { kind: 'blur', level: 'medium' } } })],
-	play: openMenu,
-};
-
 /** A browser that cannot run background effects. */
 export const OpenWithoutEffects: Story = {
 	decorators: [withCall({ state: { self: { cameraOn: true } }, backgroundEffect: { supported: false } })],
