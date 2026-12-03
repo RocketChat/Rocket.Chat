@@ -23,6 +23,7 @@ import { getAvatarSuggestionForUser } from '../users/getAvatarSuggestionForUser'
 import { setAvatarFromServiceWithValidation } from '../users/setUserAvatar';
 import { getBaseUserFields } from '../utils/functions/getBaseUserFields';
 import { getWorkspaceURL } from '../utils/getURL';
+import { isLoginAttempt } from './ILoginAttempt';
 
 Accounts.config({
 	forbidClientAccountCreation: true,
@@ -361,8 +362,14 @@ Accounts.insertUserDoc = async function (options, user) {
 	return _id;
 };
 
-const validateLoginAttemptAsync = async function (login) {
-	login = await callbacks.run('beforeValidateLogin', login);
+const validateLoginAttemptAsync = async function (raw) {
+	if (!isLoginAttempt(raw)) {
+		throw new ClientSafeError('error-invalid-login-attempt', 'Invalid login attempt', {
+			function: 'Accounts.validateLoginAttempt',
+		});
+	}
+
+	let login = await callbacks.run('beforeValidateLogin', raw);
 
 	if (!(await isValidLoginAttemptByIp(getClientAddress(login.connection)))) {
 		throw new ClientSafeError('error-login-blocked-for-ip', 'Login has been temporarily blocked For IP', {
