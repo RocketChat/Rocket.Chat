@@ -1,4 +1,5 @@
 import type { IUser, IRoom } from '@rocket.chat/core-typings';
+import { isDirectMessageRoom } from '@rocket.chat/core-typings';
 import { Rooms } from '@rocket.chat/models';
 
 import { canAccessRoomAsync } from './canAccessRoom';
@@ -14,7 +15,7 @@ export const canDeleteMessageAsync = async (
 	deletingUser: Pick<IUser, '_id' | 'username'>,
 	{ u, rid, ts }: { u: Pick<IUser, '_id' | 'username'>; rid: string; ts?: Date },
 ): Promise<boolean> => {
-	const room = await Rooms.findOneById<Pick<IRoom, '_id' | 'ro' | 'unmuted' | 't' | 'teamId' | 'prid'>>(rid, {
+	const room = await Rooms.findOneById<Pick<IRoom, '_id' | 'ro' | 'unmuted' | 't' | 'teamId' | 'prid' | 'uids'>>(rid, {
 		projection: {
 			_id: 1,
 			ro: 1,
@@ -22,6 +23,7 @@ export const canDeleteMessageAsync = async (
 			t: 1,
 			teamId: 1,
 			prid: 1,
+			uids: 1,
 		},
 	});
 
@@ -55,7 +57,8 @@ export const canDeleteMessageAsync = async (
 	if (!allowed) {
 		return false;
 	}
-	const bypassBlockTimeLimit = await hasPermissionAsync(deletingUser._id, 'bypass-time-limit-edit-and-delete', rid);
+	const isSelfDM = isDirectMessageRoom(room) && room.uids?.length === 1 && room.uids[0] === deletingUser._id;
+	const bypassBlockTimeLimit = isSelfDM || (await hasPermissionAsync(deletingUser._id, 'bypass-time-limit-edit-and-delete', rid));
 
 	if (!bypassBlockTimeLimit) {
 		const blockDeleteInMinutes = await getValue('Message_AllowDeleting_BlockDeleteInMinutes');

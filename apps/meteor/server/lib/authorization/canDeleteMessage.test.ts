@@ -109,4 +109,15 @@ describe('canDeleteMessageAsync', () => {
 
 		expect(await canDeleteMessageAsync(author, messageOf(author, minutesAgo(15)))).to.be.true;
 	});
+
+	it('should let the author delete a message older than the deletion time limit in a self-DM, but not in a regular DM', async () => {
+		setValue('Message_AllowDeleting_BlockDeleteInMinutes', 10);
+		grant(author, 'delete-own-message');
+
+		findRoom.resolves({ _id: rid, t: 'd', uids: [author._id] });
+		expect(await canDeleteMessageAsync(author, messageOf(author, minutesAgo(15)))).to.be.true;
+
+		findRoom.resolves({ _id: rid, t: 'd', uids: [author._id, moderator._id] });
+		expect(await canDeleteMessageAsync(author, messageOf(author, minutesAgo(15)))).to.be.false;
+	});
 });

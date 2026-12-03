@@ -1,6 +1,7 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IMessage, IUser, AtLeast } from '@rocket.chat/core-typings';
-import { Messages, Users } from '@rocket.chat/models';
+import { isDirectMessageRoom } from '@rocket.chat/core-typings';
+import { Messages, Rooms, Users } from '@rocket.chat/models';
 import moment from 'moment';
 
 import { canSendMessageAsync } from '../../lib/authorization/canSendMessage';
@@ -58,22 +59,27 @@ export async function executeUpdateMessage(
 	}
 
 	const blockEditInMinutes = settings.get('Message_AllowEditing_BlockEditInMinutes');
-	const bypassBlockTimeLimit = await hasPermissionAsync(uid, 'bypass-time-limit-edit-and-delete', message.rid);
 
-	if (!bypassBlockTimeLimit && typeof blockEditInMinutes === 'number' && blockEditInMinutes !== 0) {
-		let currentTsDiff = 0;
-		let msgTs;
+	if (typeof blockEditInMinutes === 'number' && blockEditInMinutes !== 0) {
+		const room = await Rooms.findOneById(message.rid, { projection: { t: 1, uids: 1 } });
+		const isSelfDM = Boolean(room && isDirectMessageRoom(room) && room.uids?.length === 1 && room.uids[0] === uid);
+		const bypassBlockTimeLimit = isSelfDM || (await hasPermissionAsync(uid, 'bypass-time-limit-edit-and-delete', message.rid));
 
-		if (originalMessage.ts instanceof Date || typeof originalMessage.ts === 'number') {
-			msgTs = moment(originalMessage.ts);
-		}
-		if (msgTs) {
-			currentTsDiff = moment().diff(msgTs, 'minutes');
-		}
-		if (currentTsDiff >= blockEditInMinutes) {
-			throw new ClientSafeError('error-message-editing-blocked', 'Message editing is blocked', {
-				method: 'updateMessage',
-			});
+		if (!bypassBlockTimeLimit) {
+			let currentTsDiff = 0;
+			let msgTs;
+
+			if (originalMessage.ts instanceof Date || typeof originalMessage.ts === 'number') {
+				msgTs = moment(originalMessage.ts);
+			}
+			if (msgTs) {
+				currentTsDiff = moment().diff(msgTs, 'minutes');
+			}
+			if (currentTsDiff >= blockEditInMinutes) {
+				throw new ClientSafeError('error-message-editing-blocked', 'Message editing is blocked', {
+					method: 'updateMessage',
+				});
+			}
 		}
 	}
 
