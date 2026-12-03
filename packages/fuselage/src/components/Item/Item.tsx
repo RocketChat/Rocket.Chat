@@ -1,13 +1,23 @@
 import { isWeb, styled, View } from '@tamagui/web';
-import type { AllHTMLAttributes, ElementType, MouseEvent, RefAttributes } from 'react';
-import { useMemo } from 'react';
+import type { AllHTMLAttributes, ElementType, MouseEvent, ReactNode, RefAttributes } from 'react';
+import { isValidElement, useMemo } from 'react';
 
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { prependClassName } from '../../helpers/prependClassName';
 import { ItemContext } from './ItemContext';
 import type { TamaguiSpreadProps } from './tamaguiCompat';
 import type { ItemInset } from './types';
+import ItemContent from './ItemContent';
+import { countLines, forEachSlot } from './lines';
 import { useIdRegistry } from './useIdRegistry';
+
+export const holdsLines = (children: ReactNode, content: ElementType = ItemContent) => {
+	let held = false;
+	forEachSlot(children, (child) => {
+		held ||= isValidElement<{ children?: ReactNode }>(child) && child.type === content && countLines(child.props.children) > 1;
+	});
+	return held;
+};
 
 export type ItemProps = {
 	/**
