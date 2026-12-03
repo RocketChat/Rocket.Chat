@@ -5,11 +5,13 @@ A contributor-focused summary of API and structural changes in `@rocket.chat/app
 ## Where to check for changes
 
 - **Published releases:** [packages/apps-engine/CHANGELOG.md](../packages/apps-engine/CHANGELOG.md) has the full per-PR changelog.
-- **Unreleased changes on `develop`:** Check `.changeset/` for pending changesets touching `@rocket.chat/apps-engine`, or run:
+- **Unreleased changes on `develop`:** Check `.changeset/` for pending changesets touching `@rocket.chat/apps-engine`, or run from any directory:
 
   ```sh
-  git log --oneline -- packages/apps-engine
+  git log --oneline origin/develop -- :/packages/apps-engine
   ```
+
+  Commits newer than the latest `Release ...` commit (which updates `packages/apps-engine/CHANGELOG.md`) are unreleased on `develop`.
 
 - **Server/runtime architecture:** Since `1.63.0`, `@rocket.chat/apps-engine` only exposes its public `definition/` API. Since `1.69.0-rc.0`, `import` from `definition/*` resolves to ESM entries under `esm/`, while `require` continues to resolve the CommonJS files under `definition/`. Server-side app management and the Deno runtime live in the private `@rocket.chat/apps` package — see [docs/apps-engine-migration.md](./apps-engine-migration.md).
 
@@ -48,6 +50,11 @@ A contributor-focused summary of API and structural changes in `@rocket.chat/app
 
 - **Behavior fixes:**
   - ([#41304](https://github.com/RocketChat/Rocket.Chat/pull/41304)) Fixes the `FederationLookup` type assigned to `IUser` in apps.
+
+### `1.64.1`
+
+- **Behavior fixes:**
+  - ([#41308](https://github.com/RocketChat/Rocket.Chat/pull/41308)) Backports the `FederationLookup` type fix for `IUser` from `#41304`.
 
 ### `1.64.0`
 
