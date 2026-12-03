@@ -825,6 +825,29 @@ describe('/teams.list', () => {
 		expect(listedIds).to.include(testTeamMemberOnly._id);
 		expect(listedIds).to.not.include(testTeamAdmin._id);
 	});
+
+	it("should count each team's own rooms and members", async () => {
+		const { channel } = (await createRoom({ type: 'c', name: `team-list-count-${Date.now()}`, credentials: testUser1Credentials })).body;
+
+		try {
+			await request
+				.post(api('teams.addRooms'))
+				.set(testUser1Credentials)
+				.send({ rooms: [channel._id], teamId: testTeam1._id })
+				.expect(200);
+
+			const res = await request.get(api('teams.list')).set(testUser1Credentials).expect(200);
+			const countsOf = (teamId: string) => {
+				const team = (res.body.teams as (ITeam & { rooms: number; numberOfUsers: number })[]).find(({ _id }) => _id === teamId);
+				return { rooms: team?.rooms, numberOfUsers: team?.numberOfUsers };
+			};
+
+			expect(countsOf(testTeam1._id)).to.deep.equal({ rooms: 1, numberOfUsers: 1 });
+			expect(countsOf(testTeamMemberOnly._id)).to.deep.equal({ rooms: 0, numberOfUsers: 2 });
+		} finally {
+			await deleteRoom({ type: 'c', roomId: channel._id });
+		}
+	});
 });
 
 describe('/teams.listAll', () => {
