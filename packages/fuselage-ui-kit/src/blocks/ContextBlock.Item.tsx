@@ -19,7 +19,7 @@ const Item = ({ block: element, surfaceRenderer: parser, index }: ItemProps) => 
 		case UiKit.TextObjectType.PLAIN_TEXT:
 		case UiKit.TextObjectType.MRKDWN:
 			return (
-				<Box is='div' fontScale='c1' color='secondary-info'>
+				<Box is='span' fontScale='c1' color='secondary-info'>
 					{renderedElement}
 				</Box>
 			);
