@@ -183,6 +183,24 @@ it('lets the previews go once the pointer that dismissed one leaves', async () =
 	expect(previews()).toHaveLength(0);
 });
 
+// Focus a click left behind goes on to a preview that stays, not to the page, when newer messages push its preview out.
+it('moves the focus on when newer messages push out the preview that has it', async () => {
+	const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+	const { send } = renderPreviews();
+
+	send(message('1'), message('2'), message('3'));
+	await user.click(dismissButtons()[0]);
+	await user.hover(previews()[0]);
+	await user.unhover(previews()[0]);
+
+	expect(previews()[0]).toHaveFocus();
+
+	send(message('4'), message('5'));
+
+	expect(previewed()).toEqual(['ada: Message 3', 'ada: Message 4', 'ada: Message 5']);
+	expect(previews()[0]).toHaveFocus();
+});
+
 // The one being read or about to be pressed must not be swapped for another under the pointer.
 it('replaces nothing while the previews are held', async () => {
 	const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
