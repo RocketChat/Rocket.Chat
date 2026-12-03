@@ -22,7 +22,7 @@ describe('CustomUserStatusTable', () => {
 			wrapper: mockAppRoot().withEndpoint('GET', '/v1/custom-user-status.list', getStatuses).build(),
 		});
 
-		expect(screen.getByRole('table')).toBeInTheDocument();
+		expect(screen.getAllByRole('row')).toHaveLength(11);
 		expect(screen.queryByText('No_results_found')).not.toBeInTheDocument();
 		expect(screen.queryByText('Something_went_wrong')).not.toBeInTheDocument();
 	});
