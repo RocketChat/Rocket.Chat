@@ -330,7 +330,7 @@ Nothing leaves or is replaced while the pointer is over the previews or the keyb
 
 On a window too small to dock a panel beside the call, such as a phone, one preview is shown at a time, and it can be swiped away. Previews stop while any panel covers the call there.
 
-The application decides what is new from the room's message stream: messages from other people, sent after the reader joined the call, in the call's chat — the room's own messages in main room mode, the thread's in thread mode. Messages from people the reader ignores are left out, as are messages with no text to show. An encrypted message is decrypted when this session can do so within a few seconds, and otherwise previewed as unavailable. The stream sends a message again on every change to it (a reaction, an edit, a reply in its thread), so each message is previewed once, and one sent before the reader joined never is.
+The application decides what is new from the room's message stream: messages from other people, sent after the reader joined the call, in the call's chat — the room's own messages in main room mode, the thread's in thread mode. Messages from people the reader ignores are left out, as are messages with no text to show. An encrypted message is decrypted when this session can do so within 5 seconds, and otherwise previewed as unavailable. The stream sends a message again on every change to it (a reaction, an edit, a reply in its thread), so each message is previewed once, and one sent before the reader joined never is.
 
 ### Thread Auto-Follow
 
