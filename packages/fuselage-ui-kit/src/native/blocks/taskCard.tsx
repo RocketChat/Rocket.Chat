@@ -5,6 +5,7 @@ import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import * as UiKit from '@rocket.chat/ui-kit';
 
+import { RichTextBlock } from './richText';
 import type { BlockProps } from './layout';
 
 const font = fontTokens.light;
@@ -18,23 +19,11 @@ const statusConfig = {
 	error: { icon: '❌', color: '#BB3E3E', label: 'Error' },
 } as const satisfies Record<UiKit.TaskStatus, { icon: string; color: string; label: string }>;
 
-function plainText(block: UiKit.RichTextBlock | undefined): string {
-	if (!block?.elements) return '';
-	return block.elements
-		.map((section) => {
-			if (!('elements' in section) || !Array.isArray(section.elements)) return '';
-			return section.elements
-				.map((el) => ('text' in el && typeof el.text === 'string' ? el.text : ''))
-				.join('');
-		})
-		.join('\n');
-}
+const dummyRenderer = {} as any;
 
 export function TaskCardContent({ task }: { task: UiKit.TaskCard }) {
 	const status = statusConfig[task.status] ?? statusConfig.pending;
 	const sources = task.sources?.filter((s) => UiKit.isSafeUrl(s.url)) ?? [];
-	const detailsText = plainText(task.details);
-	const outputText = plainText(task.output);
 
 	return (
 		<View style={{ padding: 12, gap: 4 }}>
@@ -49,12 +38,8 @@ export function TaskCardContent({ task }: { task: UiKit.TaskCard }) {
 				)}
 				<Text style={{ fontSize: 12, color: status.color }}>{status.label}</Text>
 			</View>
-			{detailsText ? (
-				<Text style={{ fontSize: 14, lineHeight: 20, color: font.default }}>{detailsText}</Text>
-			) : null}
-			{outputText ? (
-				<Text style={{ fontSize: 14, lineHeight: 20, color: font.default }}>{outputText}</Text>
-			) : null}
+			{task.details && <RichTextBlock block={task.details as UiKit.RichTextBlock} renderer={dummyRenderer} />}
+			{task.output && <RichTextBlock block={task.output as UiKit.RichTextBlock} renderer={dummyRenderer} />}
 			{sources.length > 0 && (
 				<View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 4 }}>
 					<Text style={{ fontSize: 12, color: font.hint }}>Sources</Text>

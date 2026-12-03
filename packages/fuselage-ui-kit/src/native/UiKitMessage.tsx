@@ -17,6 +17,7 @@ import { MarkdownBlock } from './blocks/layout';
 import { CarouselBlock } from './blocks/carousel';
 import { ImageBlock, VideoBlock } from './blocks/media';
 import { PlanBlock } from './blocks/plan';
+import { RichTextBlock } from './blocks/richText';
 import { TaskCardBlock } from './blocks/taskCard';
 import { renderTextObject } from './text';
 
@@ -96,6 +97,10 @@ export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 
 	markdown(block: UiKit.MarkdownBlock, context: UiKit.BlockContext, index: number) {
 		return context === UiKit.BlockContext.BLOCK ? <MarkdownBlock key={index} block={block} renderer={this} /> : null;
+	}
+
+	rich_text(block: UiKit.RichTextBlock, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? <RichTextBlock key={index} block={block} renderer={this} /> : null;
 	}
 
 	actions(block: UiKit.ActionsBlock, context: UiKit.BlockContext, index: number) {
