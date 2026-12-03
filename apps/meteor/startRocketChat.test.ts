@@ -7,6 +7,11 @@ const record = (name: string) => async () => {
 	calls.push(name);
 };
 
+let finishSync: () => void;
+const syncFinished = new Promise<void>((resolve) => {
+	finishSync = resolve;
+});
+
 let startRocketChat: () => Promise<void>;
 
 before(async () => {
@@ -19,18 +24,29 @@ before(async () => {
 	mock.module('./ee/server/lib/saml/serviceProviders', {
 		exports: { unloadSamlServiceProvidersWithoutLicense: record('unloadSamlServiceProvidersWithoutLicense') },
 	});
-	mock.module('./ee/server/settings/settings', { exports: { syncSettingsWithLicense: record('syncSettingsWithLicense') } });
+	mock.module('./ee/server/settings/settings', {
+		exports: {
+			syncSettingsWithLicense: async () => {
+				calls.push('syncSettingsWithLicense');
+				await syncFinished;
+			},
+		},
+	});
 	mock.module('./ee/server/startup/federation', { exports: { startFederationService: record('startFederationService') } });
 	({ startRocketChat } = await import('./startRocketChat'));
 });
 
 describe('startRocketChat', () => {
 	it('syncs the licensed settings after the license starts and before the services that read them', async () => {
-		await startRocketChat();
+		const started = startRocketChat();
+		await new Promise((resolve) => setImmediate(resolve));
 
-		const syncedAt = calls.indexOf('syncSettingsWithLicense');
-		assert.notEqual(syncedAt, -1);
-		assert.ok(syncedAt > calls.indexOf('startLicense'));
-		assert.ok(syncedAt < calls.indexOf('startFederationService'));
+		assert.ok(calls.indexOf('syncSettingsWithLicense') > calls.indexOf('startLicense'));
+		assert.ok(!calls.includes('startFederationService'), 'federation started before the licensed settings were synced');
+
+		finishSync();
+		await started;
+
+		assert.ok(calls.includes('startFederationService'));
 	});
 });
