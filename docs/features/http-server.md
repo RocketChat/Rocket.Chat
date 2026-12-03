@@ -25,10 +25,14 @@ Every request goes through three stages:
    - Express apps, each under the paths it serves: passport (`/oauth/*`, `/_oauth/*`), the OAuth2 server
      (`/oauth/*` under the path prefix, after passport), the Apps-Engine HTTP API (`/api/apps/private/*`,
      `/api/apps/public/*`) and UiKit interactions (`/api/apps/ui.interaction/*`);
-   - the DDP endpoints' non-websocket answers (see [DDP sessions](ddp-sessions.md)).
+   - the DDP endpoints' non-websocket answers (see [DDP sessions](ddp-sessions.md));
+   - the file handlers, under the path prefix: avatars, uploads, `/file-decrypt/`, `/data-export/`, custom emoji and
+     sounds, `/assets/`, RNNoise, `/i18n/`, `/robots.txt` (also at the root) and the page's injected script and
+     stylesheet. Their answers carry the CORS header and the cache version reset that Meteor's static files give the
+     fallback's. The default file of an asset with none uploaded is handed on to Meteor's static files.
 3. **Meteor's app** gets every request no route answered, untouched. That is still most of the product's pages and
-   files: the client page, `public/`, avatars, uploads, assets, livechat, i18n, SAML, CAS and every other
-   `WebApp.connectHandlers` site. Meteor strips the `ROOT_URL` path prefix and serves its static files before
+   files: the client page, `public/`, `/bundle/`, the browser check, livechat, SAML, CAS and every
+   other `WebApp.connectHandlers` site. Meteor strips the `ROOT_URL` path prefix and serves its static files before
    those handlers run, as it always did.
 
 WebSocket upgrades take a separate path: a handler registered with `addUpgradeHandler` may claim an upgrade, and the
@@ -66,11 +70,12 @@ DDP server claims its endpoints. Any other upgrade goes to Meteor's server.
   registered before it, so it does not depend on module evaluation order.
 - **A `WebApp.connectHandlers` handler** still works and is reached through the fallback. Don't add new ones.
 
-Routes on the root app see the request before Meteor strips the `ROOT_URL` path prefix. `/theme.css`, the OAuth2
-server and the DDP endpoints add the prefix to their path. Every other route answers at the root, as the raw handlers it replaced did:
-the REST API, webhooks and health probes
-([ADR 0009](../adr/0009-web-client-built-by-vite-served-by-the-server.md)), and `/_timesync`, which reads a prefix
-global that is never set.
+Routes on the root app see the request before Meteor strips the `ROOT_URL` path prefix, so each keeps the URL the
+handler it replaced answered at. A route moved off `WebApp.connectHandlers`, which Meteor reached with the prefix
+stripped, adds the prefix to its path, such as `/theme.css`, the OAuth2 server and the file handlers; so do the DDP
+endpoints, as Meteor's did. A route that replaced a raw handler answers at the root, such as the REST API, webhooks and
+health probes ([ADR 0009](../adr/0009-web-client-built-by-vite-served-by-the-server.md)). `/_timesync` answers at the
+root as well: it reads a prefix global that is never set.
 
 The Hono and Node plumbing (`createRootApp`, `createNodeServer`, `createMiddlewareSlot`, `mountRouter`, `nodeHandler`,
 `mountNodeHandler`) lives in `@rocket.chat/http-router`: Meteor's bundler cannot load ESM-only packages or package
