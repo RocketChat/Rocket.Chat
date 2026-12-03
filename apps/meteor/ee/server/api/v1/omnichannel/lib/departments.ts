@@ -1,4 +1,4 @@
-import { LivechatDepartment, LivechatDepartmentAgents, LivechatUnit } from '@rocket.chat/models';
+import { LivechatDepartment, LivechatDepartmentAgents, LivechatUnitMonitors } from '@rocket.chat/models';
 
 import { helperLogger } from '../../../../lib/omnichannel/logger';
 
@@ -14,7 +14,12 @@ export const getDepartmentsWhichUserCanAccess = async (userId: string, includeDi
 		},
 	).toArray();
 
-	const monitoredDepartments = await LivechatUnit.findMonitoredDepartmentsByMonitorId(userId, includeDisabled);
+	const monitoredUnitIds = await LivechatUnitMonitors.findByMonitorId(userId)
+		.map(({ unitId }) => unitId)
+		.toArray();
+	const monitoredDepartments = await (
+		includeDisabled ? LivechatDepartment.findByUnitIds(monitoredUnitIds, {}) : LivechatDepartment.findActiveByUnitIds(monitoredUnitIds, {})
+	).toArray();
 	const combinedDepartments = [
 		...departments.map((department) => department.departmentId),
 		...monitoredDepartments.map((department) => department._id),
@@ -34,7 +39,12 @@ export const hasAccessToDepartment = async (userId: string, departmentId: string
 		return true;
 	}
 
-	const monitorAccess = await LivechatDepartment.checkIfMonitorIsMonitoringDepartmentById(userId, departmentId);
+	const monitoredUnitIds = await LivechatUnitMonitors.findByMonitorId(userId)
+		.map(({ unitId }) => unitId)
+		.toArray();
+	const monitorAccess = !!(await LivechatDepartment.findOneEnabledByIdAndParentIds(departmentId, monitoredUnitIds, {
+		projection: { _id: 1 },
+	}));
 	helperLogger.debug({
 		msg: 'User monitor access status for department',
 		userId,

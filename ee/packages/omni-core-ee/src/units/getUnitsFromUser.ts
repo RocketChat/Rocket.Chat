@@ -1,11 +1,13 @@
 import { Authorization } from '@rocket.chat/core-services';
-import { LivechatUnit, LivechatDepartmentAgents } from '@rocket.chat/models';
+import { LivechatUnit, LivechatUnitMonitors, LivechatDepartmentAgents } from '@rocket.chat/models';
 import mem from 'mem';
 
 import { defaultLogger } from '../utils/logger';
 
 async function getUnitsFromUserRoles(user: string): Promise<string[]> {
-	return LivechatUnit.findByMonitorId(user);
+	return LivechatUnitMonitors.findByMonitorId(user)
+		.map(({ unitId }) => unitId)
+		.toArray();
 }
 
 async function getDepartmentsFromUserRoles(user: string): Promise<string[]> {
