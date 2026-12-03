@@ -32,7 +32,7 @@ import { UiKitMessage } from '@rocket.chat/fuselage-ui-kit';
 import { Markup } from '@rocket.chat/gazzodown';
 
 import { AppAvatar } from '../AppAvatar';
-import { loadHistory, postBlockAction, userAvatarUrl, type ChatMessage, type RoomItem, type UiKitBlockAction } from '../api';
+import { loadHistory, postBlockAction, subscribeRoom, userAvatarUrl, type ChatMessage, type RoomItem, type UiKitBlockAction } from '../api';
 import type { Session } from '../session';
 
 const emojiMap: Record<string, string> = {
@@ -273,8 +273,20 @@ export function FuselageRoom({ session, room, onBack }: Props) {
 			.then((history) => !cancelled && setMessages(history))
 			.catch(() => undefined)
 			.finally(() => !cancelled && setLoading(false));
+
+		const sub = subscribeRoom(session, room.rid, (incoming) => {
+			if (!cancelled) {
+				setMessages((prev) => {
+					const exists = prev.some((m) => m._id === incoming._id);
+					if (exists) return prev.map((m) => (m._id === incoming._id ? incoming : m));
+					return [incoming, ...prev];
+				});
+			}
+		});
+
 		return () => {
 			cancelled = true;
+			sub.stop();
 		};
 	}, [session, room]);
 
