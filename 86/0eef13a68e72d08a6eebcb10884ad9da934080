@@ -1,0 +1,21 @@
+.yarn/patches/compression-npm-1.8.2-4b720da886.patch
+  s_ad341bde8b8a06::t_e9bace5baafff8 2,5,38,47,73,82,91,103
+yarn.lock
+  s_ad341bde8b8a06::t_2c7dcdd7e2e05b 21196,21206
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "860eef13a68e72d08a6eebcb10884ad9da934080",
+  "prompts": {},
+  "sessions": {
+    "s_ad341bde8b8a06": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9580f4d2-7fb1-4ad9-902d-18ebbed1a310",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
