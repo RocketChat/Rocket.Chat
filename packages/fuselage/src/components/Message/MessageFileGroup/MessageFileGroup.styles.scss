@@ -1,0 +1,109 @@
+@use '../../../styles/colors.scss';
+@use '../../../styles/functions.scss' as *;
+@use '../../../styles/lengths.scss';
+@use '../../../styles/typography.scss' as *;
+
+$message-file-group-mosaic-max-width: theme('message-file-group-mosaic-max-width', 736px);
+$message-file-group-tile-natural-max-size: theme('message-file-group-tile-natural-max-size', 368px);
+$message-file-group-tile-border-color: theme('message-file-group-tile-border-color', colors.stroke(extra-light));
+$message-file-group-tile-background-color: theme('message-file-group-tile-background-color', colors.surface(tint));
+$message-file-group-tile-overflow-color: theme('message-file-group-tile-overflow-color', colors.font(pure-white));
+$message-file-group-tile-overflow-background-color: theme('message-file-group-tile-overflow-background-color', colors.surface(overlay));
+$message-file-group-tile-highlighted-color: theme('message-file-group-tile-highlighted-color', colors.stroke(highlight));
+
+.rcx-message-file-group {
+	&__mosaic {
+		display: flex;
+		flex-direction: column;
+		gap: lengths.margin(4);
+
+		inline-size: 100%;
+		max-inline-size: $message-file-group-mosaic-max-width;
+	}
+
+	&__row {
+		display: flex;
+
+		gap: lengths.margin(4);
+	}
+
+	&__tile {
+		position: relative;
+
+		flex: var(--rcx-message-file-group-tile-ratio) 1 0%;
+
+		border: lengths.border-width(default) solid $message-file-group-tile-border-color;
+		border-radius: lengths.border-radius(medium);
+		background-color: $message-file-group-tile-background-color;
+		aspect-ratio: var(--rcx-message-file-group-tile-ratio);
+
+		min-inline-size: 0;
+
+		> img,
+		> video,
+		> button,
+		> button > img,
+		> button > video {
+			display: block;
+
+			border-radius: inherit;
+			block-size: 100%;
+
+			inline-size: 100%;
+
+			object-fit: cover;
+		}
+
+		> button {
+			padding: 0;
+
+			cursor: pointer;
+
+			border: 0;
+			background: none;
+
+			&:focus-visible {
+				outline: 2px solid $message-file-group-tile-highlighted-color;
+				outline-offset: -2px;
+			}
+		}
+
+		&--natural {
+			max-inline-size: min(
+				calc(var(--rcx-message-file-group-tile-natural-width) * 1px),
+				calc(#{$message-file-group-tile-natural-max-size} * var(--rcx-message-file-group-tile-ratio)),
+				#{$message-file-group-tile-natural-max-size}
+			);
+		}
+
+		&--highlighted {
+			outline: 2px solid $message-file-group-tile-highlighted-color;
+		}
+	}
+
+	&__tile-overflow {
+		position: absolute;
+		inset: 0;
+
+		display: flex;
+		justify-content: center;
+		align-items: center;
+
+		pointer-events: none;
+
+		color: $message-file-group-tile-overflow-color;
+		border-radius: inherit;
+		background-color: $message-file-group-tile-overflow-background-color;
+		@include use-font-scale(h2);
+	}
+
+	&__tile-badges {
+		position: absolute;
+		inset-block-end: lengths.inset(4);
+		inset-inline-start: lengths.inset(4);
+
+		display: flex;
+
+		gap: lengths.margin(4);
+	}
+}

@@ -56,10 +56,10 @@ export default {
 
 type Story = StoryObj<typeof MessageToolbar>;
 
-const MessageWithToolbar = ({ visible }: { visible: boolean }) => (
+const MessageWithToolbar = ({ visible, flush }: { visible: boolean; flush?: boolean }) => (
 	<BasicMessageTemplate
 		toolbar={
-			<MessageToolbarWrapper visible={visible}>
+			<MessageToolbarWrapper visible={visible} flush={flush}>
 				<MessageToolbar>
 					<MessageToolbarItem title='Quote' icon='quote' />
 					<MessageToolbarItem title='Emoji' icon='emoji' />
@@ -93,6 +93,10 @@ export const Default: Story = {
 
 export const Visible: Story = {
 	render: () => <MessageWithToolbar visible />,
+};
+
+export const Flush: Story = {
+	render: () => <MessageWithToolbar visible flush />,
 };
 
 export const RevealedByTheApplication: Story = {

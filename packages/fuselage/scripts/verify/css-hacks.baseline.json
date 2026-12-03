@@ -251,6 +251,15 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
+	"Message/MessageFileGroup/MessageFileGroup.styles.scss": {
+		"rules": 11,
+		"nested": 10,
+		"combinators": 2,
+		"important": 0,
+		"specificityBumps": 0,
+		"negativeMargins": 0,
+		"displayContents": 0
+	},
 	"Message/MessageGenericPreview/MessageGenericPreview.styles.scss": {
 		"rules": 15,
 		"nested": 14,
@@ -288,8 +297,8 @@
 		"displayContents": 0
 	},
 	"Message/MessageToolbar/MessageToolbar.styles.scss": {
-		"rules": 3,
-		"nested": 2,
+		"rules": 4,
+		"nested": 3,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,

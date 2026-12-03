@@ -1,0 +1,4 @@
+.file-group-item-scope:hover .file-group-item-toolbar-reveal,
+.file-group-item-scope:focus-within .file-group-item-toolbar-reveal {
+	display: inline-block;
+}

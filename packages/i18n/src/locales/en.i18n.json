@@ -2340,6 +2340,7 @@
   "Dont_ask_me_again_list": "Don't ask me again list",
   "Dont_cancel": "Don't cancel",
   "Download": "Download",
+  "Download_all": "Download all",
   "Download_Destkop_App": "Download desktop app",
   "Download_Disabled": "Download disabled",
   "Download_file": "Download file",
@@ -3104,6 +3105,14 @@
   "Files": "Files",
   "files": "files",
   "Files_cannot_be_attached_while_editing": "Files can't be attached while editing a message",
+  "Files_count": {
+    "one": "{{count}} file",
+    "other": "{{count}} files"
+  },
+  "Files_from_user": {
+    "one": "{{count}} file from {{name}}",
+    "other": "{{count}} files from {{name}}"
+  },
   "Files_list": "Files list",
   "Files_only": "Only remove the attached files, keep messages",
   "FileSize_Bytes": "{{fileSize}} Bytes",
@@ -5629,6 +5638,10 @@
   "React_with__reaction__": "Reacted with {{reaction}}",
   "Reacted_with": "Reacted with",
   "Reactions": "Reactions",
+  "Reactions_count": {
+    "one": "{{count}} reaction",
+    "other": "{{count}} reactions"
+  },
   "Read_by": "Read by",
   "Read_only": "Read-only",
   "Read_only_changed_successfully": "Read only changed successfully",
@@ -6285,6 +6298,10 @@
   "Select_channel": "Select channel",
   "Select_department": "Select a department",
   "Select_file": "Select file",
+  "Select_files_from_user": {
+    "one": "Select {{count}} file from {{username}}",
+    "other": "Select {{count}} files from {{username}}"
+  },
   "Select_message_from_user": "Select message from {{username}}",
   "Select_message_from_user_with_preview": "Select message from {{username}}: {{message}}",
   "Select_messages_to_hide": "Select messages to hide",
@@ -6440,6 +6457,10 @@
   "Show_fewer": "Show fewer",
   "Show_mentions": "Show badge for mentions",
   "Show_more": "Show more",
+  "Show_more_files": {
+    "one": "Show {{count}} more file",
+    "other": "Show {{count}} more files"
+  },
   "Show_more_messages": "Show more messages",
   "Show_name_field": "Show name field",
   "show_offline_users": "show offline users",

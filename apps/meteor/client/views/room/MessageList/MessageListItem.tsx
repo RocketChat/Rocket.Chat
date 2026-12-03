@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useMessageListFormatDate } from '../../../components/message/list/MessageListContext';
 import RoomMessage from '../../../components/message/variants/RoomMessage';
+import RoomMessageFileGroup from '../../../components/message/variants/RoomMessageFileGroup';
 import SystemMessage from '../../../components/message/variants/SystemMessage';
 import ThreadMessagePreview from '../../../components/message/variants/ThreadMessagePreview';
 import { useDateRef } from '../providers/DateListProvider';
@@ -16,6 +17,7 @@ const dividerClassName = css`
 
 export type MessageListItemProps = {
 	message: IMessage;
+	fileGroup?: IMessage[];
 	newDay: boolean;
 	showUnreadDivider: boolean;
 
@@ -31,6 +33,7 @@ export type MessageListItemProps = {
 
 export const MessageListItem = memo(function MessageListItem({
 	message,
+	fileGroup,
 	newDay,
 	showUnreadDivider,
 	sequential,
@@ -74,7 +77,10 @@ export const MessageListItem = memo(function MessageListItem({
 					</MessageDivider>
 				</Box>
 			)}
-			{visible && (
+			{visible && fileGroup && (
+				<RoomMessageFileGroup messages={fileGroup} showUserAvatar={showUserAvatar} sequential={shouldShowAsSequential} unread={unread} />
+			)}
+			{visible && !fileGroup && (
 				<RoomMessage
 					message={message}
 					showUserAvatar={showUserAvatar}

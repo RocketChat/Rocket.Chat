@@ -24,7 +24,7 @@ import { useUnFollowMessageAction } from './useUnFollowMessageAction';
 import { useUnpinMessageAction } from './useUnpinMessageAction';
 import { useUnstarMessageAction } from './useUnstarMessageAction';
 import { useViewOriginalTranslationAction } from './useViewOriginalTranslationAction';
-import type { MessageActionContext } from '../../../lib/MessageAction';
+import type { MessageActionConfig, MessageActionContext } from '../../../lib/MessageAction';
 
 type MessageActionSection = {
 	id: string;
@@ -38,9 +38,17 @@ export type MessageToolbarActionMenuProps = {
 	room: IRoom;
 	subscription: ISubscription | undefined;
 	onChangeMenuVisibility: (visible: boolean) => void;
+	additionalActions?: MessageActionConfig[];
 };
 
-const MessageToolbarActionMenu = ({ message, context, room, subscription, onChangeMenuVisibility }: MessageToolbarActionMenuProps) => {
+const MessageToolbarActionMenu = ({
+	message,
+	context,
+	room,
+	subscription,
+	onChangeMenuVisibility,
+	additionalActions = [],
+}: MessageToolbarActionMenuProps) => {
 	// TODO: move this to another place
 	const menuItems = [
 		useNewDiscussionMessageAction(message, { room, subscription }),
@@ -72,6 +80,7 @@ const MessageToolbarActionMenu = ({ message, context, room, subscription, onChan
 		useReportMessageAction(message, { room, subscription }),
 		useShowMessageReactionsAction(message),
 		useReadReceiptsDetailsAction(message),
+		...additionalActions,
 	];
 
 	const hiddenActions = useLayoutHiddenActions().messageToolbox;
