@@ -5,7 +5,7 @@ import { Children, useMemo } from 'react';
 import { getJustifiedRows } from './getJustifiedRows';
 import { cx } from '../../../helpers/composeClassNames';
 
-const MAX_WIDTH = 368;
+const MAX_WIDTH = 736;
 
 export type MessageFileGroupMosaicProps = {
 	aspectRatios: number[];
