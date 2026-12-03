@@ -254,6 +254,30 @@ it('gives a preview its whole time again once the previews are let go', async ()
 	expect(previews()).toHaveLength(0);
 });
 
+it('keeps the newest previews when the window changes to fit fewer', () => {
+	const { send, relayout } = renderPreviews();
+
+	send(message('1'), message('2'), message('3'));
+	relayout(true);
+
+	expect(previewed()).toEqual(['ada: Message 3']);
+});
+
+it('waits for the previews to be let go before fitting fewer', async () => {
+	const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+	const { send, relayout } = renderPreviews();
+
+	send(message('1'), message('2'), message('3'));
+	await user.hover(previews()[1]);
+	relayout(true);
+
+	expect(previewed()).toEqual(['ada: Message 1', 'ada: Message 2', 'ada: Message 3']);
+
+	await user.unhover(previews()[1]);
+
+	expect(previewed()).toEqual(['ada: Message 3']);
+});
+
 it('keeps the focus on a preview when the window changes layout', async () => {
 	const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
 	const { send, relayout } = renderPreviews();

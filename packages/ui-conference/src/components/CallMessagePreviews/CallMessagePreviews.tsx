@@ -21,7 +21,7 @@ export type CallMessagePreviewsProps = {
 
 /**
  * The call chat's new messages, previewed over the call and announced as they arrive. While the previews are
- * held nothing leaves and nothing is replaced; newer messages wait for them to be let go.
+ * held nothing leaves and nothing is replaced; newer messages, and a window that fits fewer, wait for them to be let go.
  */
 const CallMessagePreviews = ({ compact = false, onOpen, onFocusLeave }: CallMessagePreviewsProps) => {
 	const { t } = useTranslation();
@@ -30,15 +30,26 @@ const CallMessagePreviews = ({ compact = false, onOpen, onFocusLeave }: CallMess
 	const limit = compact ? MESSAGE_PREVIEWS_SHOWN_COMPACT : MESSAGE_PREVIEWS_SHOWN;
 
 	const [shown, setShown] = useState<ConferenceNewMessage[]>([]);
+	const [waiting, setWaiting] = useState<ConferenceNewMessage[]>([]);
 	const [announced, setAnnounced] = useState<ConferenceNewMessage[]>([]);
-	const [held, holdHandlers] = useHeld<HTMLElement>({ onRelease: () => setShown((shown) => shown.slice(-limit)) });
+	const [held, holdHandlers] = useHeld<HTMLElement>();
+
+	// Let go, the previews catch up: the newest messages, as many as fit the window.
+	if (!held && (waiting.length > 0 || shown.length > limit)) {
+		setShown([...shown, ...waiting].slice(-limit));
+		setWaiting([]);
+	}
 
 	const [items, itemRef] = useNodesByKey<HTMLElement>();
 	const [openButtons, openButtonRef] = useNodesByKey<HTMLElement>();
 
 	const handleNewMessage = useStableCallback((message: ConferenceNewMessage) => {
 		setAnnounced((announced) => [...announced, message].slice(-MESSAGE_PREVIEWS_ANNOUNCED));
-		setShown((shown) => (held ? [...shown, message] : [...shown, message].slice(-limit)));
+		if (held) {
+			setWaiting((waiting) => [...waiting, message]);
+		} else {
+			setShown((shown) => [...shown, message]);
+		}
 	});
 
 	useEffect(() => onNewMessage(handleNewMessage), [onNewMessage, handleNewMessage]);
@@ -50,7 +61,7 @@ const CallMessagePreviews = ({ compact = false, onOpen, onFocusLeave }: CallMess
 		text: text ?? t('Encrypted_message_preview_unavailable'),
 	});
 
-	const previews = shown.slice(0, limit).map(toPreview);
+	const previews = shown.map(toPreview);
 
 	const handOffFocus = (mid: string) => {
 		const item = items.get(mid);
