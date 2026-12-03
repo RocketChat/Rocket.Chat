@@ -20,6 +20,7 @@ export class AppsPersistenceModel extends BaseRaw<any> implements IAppsPersisten
 	}
 
 	remove(query: Filter<any>): Promise<DeleteResult> {
-		return this.deleteMany(query);
+		// App persistence records are not recoverable after uninstall.
+		return this.deleteManyPermanently(query);
 	}
 }

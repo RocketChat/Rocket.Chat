@@ -69,8 +69,8 @@ export class BaseDummy<
 		return Promise.resolve({});
 	}
 
-	updateManyWithoutTimestamp(filter: Filter<T>, update: UpdateFilter<T> | Document[]): Promise<UpdateResult> {
-		return this.updateOne(filter, update);
+	async updateManyWithoutTimestamp(_filter: Filter<T>, _update: UpdateFilter<T> | Document[]): Promise<UpdateResult> {
+		return { acknowledged: true, matchedCount: 0, modifiedCount: 0, upsertedCount: 0, upsertedId: null };
 	}
 
 	public getUpdater(): Updater<T> {

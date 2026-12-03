@@ -459,15 +459,16 @@ export abstract class BaseRaw<
 		return this.findOneAndDelete({ _id } as Filter<T>, options);
 	}
 
+	protected deleteManyPermanently(filter: Filter<T>, options?: DeleteOptions): Promise<DeleteResult> {
+		return this.#col.deleteMany(filter, options);
+	}
+
 	async deleteMany(
 		filter: Filter<T>,
 		options?: DeleteOptions & { onTrash?: (record: ResultFields<T, C>) => void; bulkTrash?: boolean },
 	): Promise<DeleteResult> {
 		if (!this.trash) {
-			if (options) {
-				return this.#col.deleteMany(filter, options);
-			}
-			return this.#col.deleteMany(filter);
+			return this.deleteManyPermanently(filter, options);
 		}
 
 		const cursor = this.find<ResultFields<T, C>>(filter, { session: options?.session });
@@ -558,16 +559,13 @@ export abstract class BaseRaw<
 		const query = {
 			_id,
 			__collection__: this.name,
-		} as Filter<P | TDeleted>;
+		} as Filter<TDeleted>;
 
 		if (!this.trash) {
 			return null;
 		}
 
-		if (options) {
-			return (this.trash as TrashStore<P | TDeleted>).findOne(query, options);
-		}
-		return (this.trash as Collection<P | TDeleted>).findOne(query);
+		return this.trash.findOne(query, options);
 	}
 
 	private setUpdatedAt(record: UpdateFilter<T> | InsertionModel<T>): void {

@@ -153,7 +153,6 @@ export class ImportDataConverter {
 
 	public async clearImportData(): Promise<void> {
 		if (!this._options.workInMemory) {
-			// Using raw collection since its faster
 			await ImportData.deleteMany({});
 		}
 
