@@ -7,7 +7,7 @@ import {
 	ContextualbarTitle,
 	ContextualbarSkeletonBody,
 } from '@rocket.chat/ui-client';
-import { useEndpoint } from '@rocket.chat/ui-contexts';
+import { useEndpoint, useRoute } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
@@ -28,6 +28,7 @@ export type DeviceInfoWithDataProps = { deviceId: string };
 
 const DeviceInfoWithData = ({ deviceId }: DeviceInfoWithDataProps) => {
 	const { t } = useTranslation();
+	const deviceManagementRouter = useRoute('device-management');
 
 	const getSessionInfo = useEndpoint('GET', '/v1/sessions/info.admin');
 	const { isPending, isError, error, data } = useQuery({
@@ -44,7 +45,7 @@ const DeviceInfoWithData = ({ deviceId }: DeviceInfoWithDataProps) => {
 			<>
 				<ContextualbarHeader>
 					<ContextualbarTitle>{t('Device_Info')}</ContextualbarTitle>
-					<ContextualbarClose />
+					<ContextualbarClose onClick={() => deviceManagementRouter.push({})} />
 				</ContextualbarHeader>
 				<ContextualbarContent>
 					<Box display='flex' justifyContent='center' alignItems='center' height='100%'>
