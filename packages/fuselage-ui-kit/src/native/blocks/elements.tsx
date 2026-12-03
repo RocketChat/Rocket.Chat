@@ -1,45 +1,29 @@
-import { useContext, useState } from 'react';
-import { Image, Pressable, Text } from 'react-native';
-import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
-import colorTokens from '@rocket.chat/fuselage-tokens/dist/colors.json';
+import { useContext } from 'react';
+import { Image } from 'react-native';
+import { Button, type ButtonProps } from '@rocket.chat/fuselage';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import * as UiKit from '@rocket.chat/ui-kit';
 
 import { UiKitContext } from '../context';
 
-const btn = buttonTokens.light;
-const palette = {
-	primary: { bg: btn.backgroundPrimaryDefault, fg: btn.fontOnPrimary, border: btn.backgroundPrimaryDefault },
-	secondary: { bg: btn.backgroundSecondaryDefault, fg: btn.fontOnSecondary, border: btn.backgroundSecondaryDefault },
-	danger: { bg: btn.backgroundDangerDefault, fg: btn.fontOnDanger, border: btn.backgroundDangerDefault },
-	warning: { bg: colorTokens.y500, fg: colorTokens.n800, border: colorTokens.y500 },
-	success: { bg: btn.backgroundSuccessDefault, fg: btn.fontOnSuccess, border: btn.backgroundSuccessDefault },
-} as const;
-
-const outlined = { secondary: colorTokens.n800, danger: colorTokens.r700, warning: colorTokens.y900, success: colorTokens.g900 } as const;
-
-const lookOf = (style: UiKit.ButtonElement['style'], secondary: boolean | undefined) => {
-	const kind = style && style in palette ? style : 'secondary';
-	if (secondary && kind !== 'primary') return { bg: 'transparent', fg: outlined[kind], border: outlined[kind] };
-	return palette[kind];
+const getVariant = (style: UiKit.ButtonElement['style'], secondary: boolean | undefined): ButtonProps['variant'] => {
+	if (style === 'primary') return 'primary';
+	if (style === 'success' || style === 'warning' || style === 'danger') return secondary ? `secondary-${style}` : style;
+	return secondary ? 'secondary' : undefined;
 };
 
+// TODO(native-parity): native Button has no pressed feedback, accessibilityLabel, or warning/secondary-success/secondary-warning paints
 export function ButtonElement({ block }: { block: UiKit.ButtonElement }) {
 	const { onAction } = useContext(UiKitContext);
-	const [pressed, setPressed] = useState(false);
-	const look = lookOf(block.style, block.secondary);
 
 	return (
-		<Pressable
-			accessibilityRole='button'
-			accessibilityLabel={block.accessibility_label ?? block.text?.text}
+		<Button
+			size='small'
+			variant={getVariant(block.style, block.secondary)}
 			onPress={() => onAction({ appId: block.appId, blockId: block.blockId, actionId: block.actionId, value: block.value })}
-			onPressIn={() => setPressed(true)}
-			onPressOut={() => setPressed(false)}
-			style={{ backgroundColor: look.bg, borderColor: look.border, borderWidth: 1, borderRadius: 4, paddingHorizontal: 12, paddingVertical: 6, opacity: pressed ? 0.7 : 1, alignItems: 'center', justifyContent: 'center' }}
 		>
-			<Text style={{ color: look.fg, fontSize: 14, lineHeight: 20, fontWeight: '600' }}>{block.text?.text}</Text>
-		</Pressable>
+			{block.text?.text}
+		</Button>
 	);
 }
 

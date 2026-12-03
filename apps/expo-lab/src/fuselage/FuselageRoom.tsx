@@ -183,6 +183,7 @@ function NormalMessageRow({ message, session, onUserPress }: { message: ChatMess
 					<Pressable onPress={() => onUserPress(message.u)}>
 						<MessageName>{message.u.name || message.u.username}</MessageName>
 					</Pressable>
+					{/* TODO(native-parity): render App/Bot badge when message.u includes role info */}
 					{message.u.username && <MessageUsername>@{message.u.username}</MessageUsername>}
 					<MessageTimestamp>{formatTime(message.ts)}</MessageTimestamp>
 					{message.editedAt && <Icon name='edit' size='x12' />}
