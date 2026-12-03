@@ -11,6 +11,10 @@ export async function notifyAuthorOnReaction(
 	message: IMessage,
 	{ user, reaction, room }: { user: IUser; reaction: string; room: IRoom },
 ): Promise<IMessage> {
+	if (settings.get<boolean>('Troubleshoot_Disable_Notifications') === true) {
+		return message;
+	}
+
 	if (user._id === message.u._id) {
 		return message;
 	}

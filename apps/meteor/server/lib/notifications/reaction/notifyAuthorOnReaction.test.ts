@@ -51,10 +51,17 @@ describe('notifyAuthorOnReaction', () => {
 		shortnameToUnicodeStub.returnsArg(0);
 		settingsGetStub.reset();
 		settingsGetStub.returns(true);
+		settingsGetStub.withArgs('Troubleshoot_Disable_Notifications').returns(false);
 		modelsMock.Users.findOneActiveById.reset();
 		modelsMock.Users.findOneActiveById.resolves({ _id: 'author', status: 'online', statusConnection: 'online' });
 		modelsMock.Subscriptions.findOneByRoomIdAndUserId.reset();
 		modelsMock.Subscriptions.findOneByRoomIdAndUserId.resolves({ desktopNotifications: 'all', disableNotifications: false });
+	});
+
+	it('does not notify when notifications are disabled for troubleshooting', async () => {
+		settingsGetStub.withArgs('Troubleshoot_Disable_Notifications').returns(true);
+		await notifyAuthorOnReaction(message, { user: reactor, reaction: ':smile:', room });
+		expect(notifyDesktopUserStub.called).to.be.false;
 	});
 
 	it('does not notify when user reacts to their own message', async () => {
