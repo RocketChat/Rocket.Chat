@@ -33,6 +33,7 @@ import { ImageBlock, VideoBlock } from './blocks/media';
 import { PlanBlock } from './blocks/plan';
 import { RichTextBlock } from './blocks/richText';
 import { TaskCardBlock } from './blocks/taskCard';
+import { VideoConferenceBlock } from './blocks/videoConference';
 import { renderTextObject } from './text';
 
 class BlockBoundary extends Component<{ type: string; children: ReactNode }, { failed: boolean }> {
@@ -140,6 +141,10 @@ export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 
 	video(block: UiKit.VideoBlock, context: UiKit.BlockContext, index: number) {
 		return context === UiKit.BlockContext.BLOCK ? <VideoBlock key={index} block={block} renderer={this} /> : null;
+	}
+
+	video_conf(block: UiKit.VideoConferenceBlock, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? <VideoConferenceBlock key={index} block={block} /> : null;
 	}
 
 	carousel(block: UiKit.CarouselBlock, context: UiKit.BlockContext, index: number) {
