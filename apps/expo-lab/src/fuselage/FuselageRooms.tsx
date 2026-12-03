@@ -1,13 +1,5 @@
 import { FlatList, Pressable, Text as RNText, View } from 'react-native';
-import {
-	SidebarItem,
-	SidebarItemAvatarWrapper,
-	SidebarItemBadge,
-	SidebarItemContent,
-	SidebarItemIcon,
-	SidebarItemTitle,
-	Tag,
-} from '@rocket.chat/fuselage';
+import { Icon, Tag } from '@rocket.chat/fuselage';
 
 import { AppAvatar } from '../AppAvatar';
 import { roomAvatarUrl, type RoomItem } from '../api';
@@ -21,6 +13,28 @@ const roomIcon = { c: 'hash', p: 'hashtag-lock', d: 'at', l: 'headset' } as cons
 
 const headerBtn = { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 4, backgroundColor: '#e4e7ea' } as const;
 const headerBtnText = { fontSize: 14, fontWeight: '500' as const, color: '#2f343d' } as const;
+
+function RoomRow({ item, session, onOpen }: { item: RoomItem; session: Session; onOpen: (room: RoomItem) => void }) {
+	return (
+		<Pressable
+			onPress={() => onOpen(item)}
+			style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8 }}
+		>
+			<AppAvatar url={roomAvatarUrl(session, item)} />
+			<Icon name={roomIcon[item.t]} size='x16' />
+			<RNText style={{ fontSize: 15, flexShrink: 1, fontWeight: item.unread > 0 ? '700' : '400' }} numberOfLines={1}>
+				{item.title}
+			</RNText>
+			<View style={{ flex: 1 }} />
+			{item.t === 'p' && <Tag>private</Tag>}
+			{item.unread > 0 && (
+				<View style={{ backgroundColor: '#1D74F5', borderRadius: 10, minWidth: 20, paddingHorizontal: 6, alignItems: 'center' }}>
+					<RNText style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>{item.unread}</RNText>
+				</View>
+			)}
+		</Pressable>
+	);
+}
 
 export function FuselageRooms({ session, onOpen, onLogout, onGallery }: Props) {
 	const { rooms, error } = useRooms(session);
@@ -46,17 +60,7 @@ export function FuselageRooms({ session, onOpen, onLogout, onGallery }: Props) {
 				keyExtractor={(r) => r.rid}
 				renderItem={({ item }) => (
 					<View onLayout={measure('row')}>
-					<SidebarItem highlighted={item.unread > 0} onClick={() => onOpen(item)}>
-						<SidebarItemAvatarWrapper>
-							<AppAvatar url={roomAvatarUrl(session, item)} />
-						</SidebarItemAvatarWrapper>
-						<SidebarItemIcon icon={roomIcon[item.t]} highlighted={item.unread > 0} />
-						<SidebarItemContent>
-							<SidebarItemTitle>{item.title}</SidebarItemTitle>
-						</SidebarItemContent>
-						{item.t === 'p' && <Tag>private</Tag>}
-						{item.unread > 0 && <SidebarItemBadge variant='primary'>{item.unread}</SidebarItemBadge>}
-					</SidebarItem>
+						<RoomRow item={item} session={session} onOpen={onOpen} />
 					</View>
 				)}
 			/>

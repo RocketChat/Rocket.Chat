@@ -97,7 +97,12 @@ function ThreadMetricsRow({ tcount }: { tcount: number }) {
 	);
 }
 
-function AttachmentRow({ attachments }: { attachments: NonNullable<ChatMessage['attachments']> }) {
+function resolveUrl(url: string, serverUrl: string): string {
+	if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) return url;
+	return `${serverUrl}${url.startsWith('/') ? '' : '/'}${url}`;
+}
+
+function AttachmentRow({ attachments, serverUrl }: { attachments: NonNullable<ChatMessage['attachments']>; serverUrl: string }) {
 	return (
 		<View style={{ gap: 4, marginTop: 4 }}>
 			{attachments.map((attachment, i) => {
@@ -108,7 +113,7 @@ function AttachmentRow({ attachments }: { attachments: NonNullable<ChatMessage['
 					return (
 						<Image
 							key={i}
-							source={{ uri: att.image_url }}
+							source={{ uri: resolveUrl(att.image_url, serverUrl) }}
 							style={{ width: '100%', maxWidth: 300, aspectRatio: aspect, borderRadius: 4 }}
 							resizeMode='cover'
 						/>
@@ -182,7 +187,7 @@ function NormalMessageRow({ message, session }: { message: ChatMessage; session:
 				) : message.msg ? (
 					<MessageBody>{message.msg}</MessageBody>
 				) : null}
-				{message.attachments && message.attachments.length > 0 && <AttachmentRow attachments={message.attachments} />}
+				{message.attachments && message.attachments.length > 0 && <AttachmentRow attachments={message.attachments} serverUrl={session.serverUrl} />}
 				{message.reactions && <ReactionsRow reactions={message.reactions} />}
 				{message.tcount != null && message.tcount > 0 && <ThreadMetricsRow tcount={message.tcount} />}
 			</MessageContainer>
