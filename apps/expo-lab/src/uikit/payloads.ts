@@ -64,6 +64,23 @@ export const samplePayloads: SamplePayload[] = [
 		],
 	},
 	{
+		name: 'table',
+		blocks: [
+			{
+				type: 'table',
+				appId,
+				blockId: 'tbl1',
+				rows: [
+					[plain('Service'), plain('Status'), plain('Uptime')],
+					[{ type: 'raw_text', text: 'Web' }, plain('Healthy'), plain('99.9%')],
+					[{ type: 'raw_text', text: 'API' }, plain('Healthy'), plain('99.7%')],
+					[{ type: 'raw_text', text: 'Workers' }, plain('Degraded'), plain('95.2%')],
+				],
+				column_settings: [{ align: 'left' }, { align: 'center' }, { align: 'right' }],
+			},
+		] as unknown as UiKit.Block[],
+	},
+	{
 		name: 'input: text fields',
 		blocks: [
 			{

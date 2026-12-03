@@ -14,6 +14,7 @@ import WebSectionBlock from '../blocks/SectionBlock';
 import { CheckboxElement, LinearScaleElement, OverflowElement, RadioButtonElement, ToggleSwitchElement } from './blocks/controls';
 import { ButtonElement, ImageElement } from './blocks/elements';
 import { InputBlock, PlainTextInputElement } from './blocks/input';
+import { TableBlock } from './blocks/table';
 import { MarkdownBlock } from './blocks/layout';
 import { CarouselBlock } from './blocks/carousel';
 import { ImageBlock, VideoBlock } from './blocks/media';
@@ -156,6 +157,10 @@ export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 
 	plain_text_input(block: UiKit.PlainTextInputElement, context: UiKit.BlockContext, index: number) {
 		return context === UiKit.BlockContext.BLOCK ? null : <PlainTextInputElement key={index} block={block} />;
+	}
+
+	table(block: UiKit.TableBlock, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? <TableBlock key={index} block={block} renderer={this} /> : null;
 	}
 }
 
