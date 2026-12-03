@@ -24,6 +24,7 @@ const AdminUserSetRandomPasswordRadios = ({
 	const { t } = useTranslation();
 
 	const setPasswordManuallyId = useId();
+	const passwordModeName = useId();
 
 	const handleSetRandomPasswordChange = (onChange: (...event: any[]) => void, value: boolean) => {
 		setValue('requirePasswordChange', value);
@@ -32,7 +33,7 @@ const AdminUserSetRandomPasswordRadios = ({
 	};
 
 	return (
-		<Box display='flex' flexDirection='column' gap={6} paddingBlockStart={6}>
+		<Box role='radiogroup' aria-label={t('Password')} display='flex' flexDirection='column' gap={6} paddingBlockStart={6}>
 			<Box display='flex' alignItems='center' gap={8}>
 				<FieldRow>
 					<Controller
@@ -43,7 +44,8 @@ const AdminUserSetRandomPasswordRadios = ({
 							<RadioButton
 								ref={ref}
 								id={setRandomPasswordId}
-								aria-describedby={`${setRandomPasswordId}-hint`}
+								name={passwordModeName}
+								aria-describedby={isSmtpEnabled ? undefined : `${setRandomPasswordId}-hint`}
 								checked={value}
 								onChange={() => handleSetRandomPasswordChange(onChange, true)}
 								disabled={!isSmtpEnabled}
@@ -80,7 +82,7 @@ const AdminUserSetRandomPasswordRadios = ({
 							<RadioButton
 								ref={ref}
 								id={setPasswordManuallyId}
-								aria-describedby={`${setPasswordManuallyId}-hint`}
+								name={passwordModeName}
 								checked={!value}
 								onChange={() => handleSetRandomPasswordChange(onChange, false)}
 							/>
