@@ -206,18 +206,9 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
-	"Message/Messages.styles.scss": {
-		"rules": 17,
-		"nested": 15,
-		"combinators": 9,
-		"important": 0,
-		"specificityBumps": 1,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
-	"Message/ThreadMessage/ThreadMessage.styles.scss": {
-		"rules": 3,
-		"nested": 2,
+	"Message/MessageToolbar/MessageToolbar.styles.scss": {
+		"rules": 4,
+		"nested": 3,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,

@@ -3,7 +3,8 @@
 @use '../../../styles/lengths.scss';
 @use '../../../styles/typography.scss' as *;
 
-$message-file-group-mosaic-max-width: theme('message-file-group-mosaic-max-width', 368px);
+$message-file-group-mosaic-max-width: theme('message-file-group-mosaic-max-width', 736px);
+$message-file-group-tile-natural-max-size: theme('message-file-group-tile-natural-max-size', 368px);
 $message-file-group-tile-border-color: theme('message-file-group-tile-border-color', colors.stroke(extra-light));
 $message-file-group-tile-background-color: theme('message-file-group-tile-background-color', colors.surface(tint));
 $message-file-group-tile-overflow-color: theme('message-file-group-tile-overflow-color', colors.font(pure-white));
@@ -70,7 +71,8 @@ $message-file-group-tile-highlighted-color: theme('message-file-group-tile-highl
 		&--natural {
 			max-inline-size: min(
 				calc(var(--rcx-message-file-group-tile-natural-width) * 1px),
-				calc(#{$message-file-group-mosaic-max-width} * var(--rcx-message-file-group-tile-ratio))
+				calc(#{$message-file-group-tile-natural-max-size} * var(--rcx-message-file-group-tile-ratio)),
+				#{$message-file-group-tile-natural-max-size}
 			);
 		}
 

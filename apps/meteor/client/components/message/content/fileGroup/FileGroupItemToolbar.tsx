@@ -1,11 +1,9 @@
 import type { FileAttachmentProps, IMessage, IRoom, ISubscription } from '@rocket.chat/core-typings';
-import { MessageToolbar } from '@rocket.chat/fuselage';
 import { useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
 
 import { useDownloadAttachments } from './hooks/useDownloadAttachments';
 import type { MessageActionConfig } from '../../../../lib/MessageAction';
-import MessageToolbarActionMenu from '../../toolbar/MessageToolbarActionMenu';
+import MessageToolbar from '../../toolbar/MessageToolbar';
 
 export type FileGroupItemToolbarProps = {
 	message: IMessage;
@@ -16,7 +14,6 @@ export type FileGroupItemToolbarProps = {
 };
 
 const FileGroupItemToolbar = ({ message, attachment, room, subscription, onChangeMenuVisibility }: FileGroupItemToolbarProps) => {
-	const { t } = useTranslation();
 	const downloadAttachments = useDownloadAttachments();
 
 	const additionalActions = useMemo<MessageActionConfig[]>(
@@ -38,16 +35,14 @@ const FileGroupItemToolbar = ({ message, attachment, room, subscription, onChang
 	);
 
 	return (
-		<MessageToolbar aria-label={t('Message_actions')}>
-			<MessageToolbarActionMenu
-				message={message}
-				context='message'
-				room={room}
-				subscription={subscription}
-				onChangeMenuVisibility={onChangeMenuVisibility}
-				additionalActions={additionalActions}
-			/>
-		</MessageToolbar>
+		<MessageToolbar
+			message={message}
+			messageContext='message'
+			room={room}
+			subscription={subscription}
+			onChangeMenuVisibility={onChangeMenuVisibility}
+			additionalActions={additionalActions}
+		/>
 	);
 };
 

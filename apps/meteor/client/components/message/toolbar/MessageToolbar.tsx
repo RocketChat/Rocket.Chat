@@ -18,8 +18,7 @@ import StarredItems from './items/StarredItems';
 import ThreadsItems from './items/ThreadsItems';
 import VideoconfItems from './items/VideoconfItems';
 import VideoconfThreadsItems from './items/VideoconfThreadsItems';
-import MessageToolbarActionMenu from './MessageToolbarActionMenu';
-import MessageToolbarStarsActionMenu from './MessageToolbarStarsActionMenu';
+import type { MessageActionConfig, MessageActionContext } from '../../../lib/MessageAction';
 
 const getMessageContext = (message: IMessage, room: IRoom, context?: MessageActionContext): MessageActionContext => {
 	if (context) {
@@ -69,9 +68,18 @@ export type MessageToolbarProps = {
 	room: IRoom;
 	subscription?: ISubscription;
 	onChangeMenuVisibility: (visible: boolean) => void;
+	additionalActions?: MessageActionConfig[];
 } & ComponentProps<typeof FuselageMessageToolbar>;
 
-const MessageToolbar = ({ message, messageContext, room, subscription, onChangeMenuVisibility, ...props }: MessageToolbarProps) => {
+const MessageToolbar = ({
+	message,
+	messageContext,
+	room,
+	subscription,
+	onChangeMenuVisibility,
+	additionalActions,
+	...props
+}: MessageToolbarProps) => {
 	const { t } = useTranslation();
 
 	const toolbarRef = useRef(null);
@@ -91,6 +99,7 @@ const MessageToolbar = ({ message, messageContext, room, subscription, onChangeM
 				room={room}
 				subscription={subscription}
 				onChangeMenuVisibility={onChangeMenuVisibility}
+				additionalActions={additionalActions}
 			/>
 		</FuselageMessageToolbar>
 	);
