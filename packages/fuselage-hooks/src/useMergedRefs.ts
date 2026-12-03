@@ -1,10 +1,54 @@
 import type { Ref, RefCallback, RefObject } from 'react';
-import { useCallback, useRef } from 'react';
-
-import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect.js';
+import { useRef } from 'react';
 
 const isRefCallback = <T>(x: unknown): x is RefCallback<T> => typeof x === 'function';
-const isRefObject = <T>(x: unknown): x is RefObject<T> => typeof x === 'object';
+const isRefObject = <T>(x: unknown): x is RefObject<T | null> => typeof x === 'object' && x !== null;
+
+const areRefsEqual = <T>(a: readonly (Ref<T> | null | undefined)[], b: readonly (Ref<T> | null | undefined)[]) =>
+	a.length === b.length && a.every((ref, index) => Object.is(ref, b[index]));
+
+const createMergedRef =
+	<T>(refs: readonly (Ref<T> | null | undefined)[]): RefCallback<T> =>
+	(refValue: T | null) => {
+		const cleanups: (() => void)[] = [];
+		let hasCleanup = false;
+
+		for (const ref of refs) {
+			if (!ref) {
+				continue;
+			}
+
+			if (isRefCallback<T>(ref)) {
+				const cleanup = ref(refValue);
+				if (typeof cleanup === 'function') {
+					hasCleanup = true;
+					cleanups.push(cleanup);
+				} else {
+					cleanups.push(() => {
+						ref(null);
+					});
+				}
+				continue;
+			}
+
+			if (isRefObject<T>(ref)) {
+				ref.current = refValue;
+				cleanups.push(() => {
+					ref.current = null;
+				});
+			}
+		}
+
+		if (refValue !== null && hasCleanup) {
+			return () => {
+				for (const cleanup of cleanups) {
+					cleanup();
+				}
+			};
+		}
+
+		return undefined;
+	};
 
 /**
  * Hook to merge refs and callbacks refs into a single callback ref. Useful when your component need a internal ref
@@ -15,24 +59,17 @@ const isRefObject = <T>(x: unknown): x is RefObject<T> => typeof x === 'object';
  * @public
  */
 export const useMergedRefs = <T>(...refs: (Ref<T> | null | undefined)[]): RefCallback<T> => {
-	const refsRef = useRef(refs);
+	const stateRef = useRef<{
+		refs: readonly (Ref<T> | null | undefined)[];
+		mergedRef: RefCallback<T>;
+	} | null>(null);
 
-	useIsomorphicLayoutEffect(() => {
-		refsRef.current = refs;
-	});
+	if (stateRef.current === null || !areRefsEqual(stateRef.current.refs, refs)) {
+		stateRef.current = {
+			refs,
+			mergedRef: createMergedRef(refs),
+		};
+	}
 
-	return useCallback((refValue: T) => {
-		const refs = refsRef.current;
-
-		refs.filter(Boolean).forEach((ref) => {
-			if (isRefCallback<T>(ref)) {
-				ref(refValue);
-				return;
-			}
-
-			if (isRefObject<T>(ref)) {
-				ref.current = refValue;
-			}
-		});
-	}, []);
+	return stateRef.current.mergedRef;
 };
