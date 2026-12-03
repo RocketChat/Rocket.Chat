@@ -1,5 +1,5 @@
-import { useStableCallback, useResizeObserver } from '@rocket.chat/fuselage-hooks';
-import { type ElementType, useState, useRef, useMemo } from 'react';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
+import { type ElementType, useState, useRef } from 'react';
 
 import type { OptionType, SelectOption, SelectProps } from '..';
 import { prevent } from '../../helpers/prevent';
@@ -35,7 +35,7 @@ export const PaginatedSelect = ({
 	disabled,
 	options = [],
 	'anchor': Anchor = SelectFocus,
-	onChange = () => {},
+	onChange = () => undefined,
 	placeholder,
 	'renderOptions': _Options = OptionsPaginated,
 	renderItem = Option,
@@ -62,7 +62,7 @@ export const PaginatedSelect = ({
 
 	const ref = useRef<HTMLInputElement>(null);
 
-	const { ref: containerRef, borderBoxSize } = useResizeObserver();
+	const containerRef = useRef<HTMLElement>(null);
 
 	const valueLabel = option?.label;
 
@@ -74,7 +74,7 @@ export const PaginatedSelect = ({
 		if (visible === AnimatedVisibility.VISIBLE) {
 			return hide();
 		}
-		if (ref && ref.current) {
+		if (ref?.current) {
 			ref.current.focus();
 			return show();
 		}
@@ -87,7 +87,8 @@ export const PaginatedSelect = ({
 			disabled={disabled}
 			ref={containerRef}
 			onClick={handleClick}
-			className={useMemo(() => [error && 'invalid', disabled && 'disabled'], [error, disabled])}
+			rcx-select--invalid={!!error}
+			rcx-select--disabled={disabled}
 			{...props}
 		>
 			<Box is='div' rcx-select__wrapper display='flex' marginInline='neg-x4' rcx-select__wrapper--hidden={!!visibleText}>
@@ -113,10 +114,9 @@ export const PaginatedSelect = ({
 					<Icon name={visible === AnimatedVisibility.VISIBLE ? 'chevron-up' : 'chevron-down'} size='x20' />
 				</SelectAddon>
 			</Box>
-			<PositionAnimated visible={visible} anchor={containerRef}>
+			<PositionAnimated visible={visible} anchor={containerRef} width='anchor'>
 				<_Options
 					withTitle={withTitle}
-					width={borderBoxSize.inlineSize}
 					role='listbox'
 					filter={filter}
 					options={options}

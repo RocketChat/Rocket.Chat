@@ -55,7 +55,7 @@ const UsersTableRow = ({ user, tab, isMobile, isLaptop, isSeatsCapExceeded, show
 		}
 	}, [active, lastLogin, t, type, federated]);
 
-	const roleNames = Roles.use((state) => {
+	const roleNames = Roles.useStore((state) => {
 		return roles
 			?.map((roleId) => state.get(roleId)?.name)
 			.filter((roleName): roleName is string => !!roleName)
@@ -122,7 +122,14 @@ const UsersTableRow = ({ user, tab, isMobile, isLaptop, isSeatsCapExceeded, show
 	const handleResendWelcomeEmail = () => resendWelcomeEmail.mutateAsync({ email: emails?.[0].address });
 
 	return (
-		<GenericTableRow onKeyDown={(e) => onClick(_id, e)} onClick={(e) => onClick(_id, e)} tabIndex={0} role='link' action qa-user-id={_id}>
+		<GenericTableRow
+			onKeyDown={(e) => onClick(_id, e)}
+			onClick={(e) => onClick(_id, e)}
+			tabIndex={0}
+			role='link'
+			action
+			data-qa-user-id={_id}
+		>
 			<GenericTableCell truncate>
 				<Box display='flex' alignItems='center'>
 					{username && <UserAvatar size={isMobile || isLaptop ? 'x28' : 'x40'} username={username} etag={avatarETag} />}

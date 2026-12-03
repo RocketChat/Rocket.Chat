@@ -1,11 +1,13 @@
-import type { ReactNode } from 'react';
+import { cx } from '../../helpers/composeClassNames';
+import { ItemActions, type ItemActionsProps } from '../Item';
+import { wrapText } from '../Item/wrapText';
 
-import { ItemActions } from '../Item';
+export type OptionInputProps = Omit<ItemActionsProps, 'reveal' | 'justify'>;
 
-export type OptionInputProps = {
-	children?: ReactNode;
-};
-
-const OptionInput = (props: OptionInputProps) => <ItemActions className='rcx-option__input' {...props} />;
+const OptionInput = ({ className, children, ...props }: OptionInputProps) => (
+	<ItemActions {...props} justify='end' className={cx('rcx-option__input', className)}>
+		{wrapText(children)}
+	</ItemActions>
+);
 
 export default OptionInput;

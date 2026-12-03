@@ -3,7 +3,7 @@ import type { ILivechatDepartmentModel, DocumentWithProjection, FindOptionsWithP
 import { escapeRegExp } from '@rocket.chat/tools';
 import type { Collection, FindCursor, Db, Filter, FindOptions, UpdateResult, Document, IndexDescription, AggregationCursor } from 'mongodb';
 
-import { LivechatDepartmentAgents, LivechatUnitMonitors } from '../index';
+import { LivechatDepartmentAgents, LivechatUnitMonitors } from '../proxies';
 import { BaseRaw } from './BaseRaw';
 
 export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implements ILivechatDepartmentModel {
@@ -285,6 +285,7 @@ export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implemen
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null> {
 		const query = {
+			type: { $ne: 'u' },
 			$or: [
 				{
 					_id: _idOrName,

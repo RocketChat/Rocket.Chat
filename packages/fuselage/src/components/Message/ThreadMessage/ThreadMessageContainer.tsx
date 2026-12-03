@@ -1,11 +1,17 @@
-import type { ReactNode } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
+
+import { cx } from '../../../helpers/composeClassNames';
+import { ItemRowContext } from '../../Item/ItemContext';
 
 export type ThreadMessageContainerProps = {
 	children?: ReactNode;
-};
+} & HTMLAttributes<HTMLDivElement>;
 
-const ThreadMessageContainer = (props: ThreadMessageContainerProps) => (
-	<div className='rcx-box rcx-box--full rcx-message-thread__container' {...props} />
+// Between the row and its actions: the actions are not the row's direct children
+const ThreadMessageContainer = ({ className, ...props }: ThreadMessageContainerProps) => (
+	<ItemRowContext.Provider value='detached'>
+		<div {...props} className={cx('rcx-message-thread__container', className)} />
+	</ItemRowContext.Provider>
 );
 
 export default ThreadMessageContainer;

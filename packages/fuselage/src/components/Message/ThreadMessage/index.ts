@@ -7,4 +7,3 @@ export { default as ThreadMessageIconThread } from './ThreadMessageIconThread';
 export { default as ThreadMessageOrigin, type ThreadMessageOriginProps } from './ThreadMessageOrigin';
 export { default as ThreadMessageRow, type ThreadMessageRowProps } from './ThreadMessageRow';
 export { default as ThreadMessageUnfollow } from './ThreadMessageUnfollow';
-export { default as ThreadMessageLeftContainer, type ThreadMessageLeftContainerProps } from './ThreadMessageLeftContainer';

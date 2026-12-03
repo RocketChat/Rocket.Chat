@@ -1,4 +1,4 @@
-import { useActiveDescendant, useMergedRefs, useResizeObserver, useStableCallback } from '@rocket.chat/fuselage-hooks';
+import { useActiveDescendant, useMergedRefs, useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { AllHTMLAttributes, FocusEvent, KeyboardEvent, Key, MouseEvent, PointerEvent, RefAttributes } from 'react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useOverlayTriggerState } from 'react-stately';
@@ -60,6 +60,7 @@ function Select<V extends Key = Key>({
 	disabled,
 	name,
 	id: idProp,
+	style,
 	onFocus,
 	onBlur,
 	onKeyDown,
@@ -80,11 +81,9 @@ function Select<V extends Key = Key>({
 	const { search: findByTypeahead, isSearching, reset: resetTypeahead } = useTypeahead();
 
 	const triggerRef = useRef<HTMLButtonElement>(null);
-	const { ref: resizeRef, borderBoxSize } = useResizeObserver<HTMLButtonElement>();
-	const mergedRef = useMergedRefs(outerRef, triggerRef, resizeRef);
+	const mergedRef = useMergedRefs(outerRef, triggerRef);
 
 	const [listboxName, setListboxName] = useState<string>();
-	const [triggerFocusVisible, setTriggerFocusVisible] = useState(false);
 
 	const open = (index: number, byKeyboard: boolean) => {
 		if (disabled || options.length === 0) {
@@ -243,13 +242,7 @@ function Select<V extends Key = Key>({
 		}
 	});
 
-	const handleFocus = (event: FocusEvent<HTMLButtonElement>) => {
-		setTriggerFocusVisible(event.currentTarget.matches?.(':focus-visible') ?? false);
-		onFocus?.(event);
-	};
-
 	const handleBlur = (event: FocusEvent<HTMLButtonElement>) => {
-		setTriggerFocusVisible(false);
 		close();
 		onBlur?.(event);
 	};
@@ -308,21 +301,19 @@ function Select<V extends Key = Key>({
 				disabled={disabled}
 				animated
 				rcx-select
-				display='flex'
-				flexDirection='row'
-				fontScale='p2'
-				justifyContent='space-between'
+				rcx-select--trigger
 				rcx-input-box--small={small}
-				className={[error && 'invalid', disabled && 'disabled', (triggerFocusVisible || isOpen) && 'focus', props.className]
-					.filter(Boolean)
-					.join(' ')}
+				rcx-select--invalid={!!error}
+				rcx-select--disabled={disabled}
+				className={props.className}
+				style={style}
 				onMouseDown={handleMouseDown}
 				onClick={handleClick}
 				onKeyDown={handleKeyDown}
-				onFocus={handleFocus}
+				onFocus={onFocus}
 				onBlur={handleBlur}
 			>
-				<Box is='span' color={selectedOption ? 'titles-labels' : 'hint'} {...(small && { fontScale: 'c1' })}>
+				<Box is='span' rcx-select__value rcx-select__value--placeholder={!selectedOption} rcx-select__value--small={small}>
 					{selectedOption ? (selectedOption[1] ?? selectedOption[0]) : placeholder}
 				</Box>
 				<Icon name={isOpen ? 'chevron-up' : 'chevron-down'} size='x20' />
@@ -333,13 +324,14 @@ function Select<V extends Key = Key>({
 				placement='bottom-start'
 				margin={4}
 				preventScroll={isOpen}
+				width='anchor'
 			>
 				<Box
 					aria-hidden={!isOpen || undefined}
 					style={isOpen ? undefined : { pointerEvents: 'none' }}
 					onPointerDown={(event: PointerEvent) => event.preventDefault()}
 				>
-					<OptionContainer style={{ width: borderBoxSize?.inlineSize }}>
+					<OptionContainer>
 						<Listbox
 							id={listboxId}
 							aria-labelledby={props['aria-labelledby']}

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react-webpack5';
+import type { Meta, StoryObj } from '@storybook/react';
 
 import { Box } from '../Box';
 import { IconButton } from '../Button';
@@ -23,7 +23,7 @@ export default {
 	argTypes: {
 		variation: {
 			control: 'select',
-			options: ['danger', 'light'],
+			options: ['danger', 'light', 'medium'],
 			description: 'Color variation of the divider.',
 			table: { category: 'Kind' },
 		},

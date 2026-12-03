@@ -1,9 +1,10 @@
-import type { HTMLAttributes } from 'react';
+import { cx } from '../../helpers/composeClassNames';
+import ItemMedia, { type ItemMediaProps } from '../Item/ItemMedia';
 
-export type MessageLeftContainerProps = HTMLAttributes<HTMLDivElement>;
+export type MessageLeftContainerProps = ItemMediaProps;
 
-const MessageLeftContainer = (props: MessageLeftContainerProps) => (
-	<div className='rcx-box rcx-box--full rcx-message-container rcx-message-container--left' {...props} />
+const MessageLeftContainer = ({ className, ...props }: MessageLeftContainerProps) => (
+	<ItemMedia {...props} className={cx('rcx-message-container--left', className)} />
 );
 
 export default MessageLeftContainer;

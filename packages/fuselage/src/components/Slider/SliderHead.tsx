@@ -1,9 +1,8 @@
-import { css } from '@rocket.chat/css-in-js';
 import type { LabelHTMLAttributes, OutputHTMLAttributes } from 'react';
 import type { SliderState } from 'react-stately';
 
-import { useStyle } from '../../hooks/useStyle';
 import { Label } from '../Label';
+import type { LabelProps } from '../Label';
 
 type SliderHeadProps = {
 	state: SliderState;
@@ -14,27 +13,14 @@ type SliderHeadProps = {
 	multiThumb?: boolean;
 };
 export const SliderHead = ({ state, labelProps, outputProps, label, showOutput = true, multiThumb }: SliderHeadProps) => {
-	const labelContainer = useStyle(
-		css`
-			display: flex;
-			justify-content: space-between;
-			${
-				state.orientation === 'vertical' &&
-				css`
-					flex-direction: column;
-				`
-			}
-		`,
-		null,
-	);
 	const output = (
-		<Label {...(outputProps as any)}>
+		<Label id={outputProps.id} htmlFor={outputProps.htmlFor} aria-live={outputProps['aria-live']}>
 			{multiThumb ? (
-				<Label {...outputProps} data-testid='slider-output'>
+				<Label htmlFor={outputProps.htmlFor} aria-live={outputProps['aria-live']} data-testid='slider-output'>
 					{`${state.getThumbValueLabel(0)} - ${state.getThumbValueLabel(1)}`}
 				</Label>
 			) : (
-				<Label {...outputProps} data-testid='slider-output'>
+				<Label htmlFor={outputProps.htmlFor} aria-live={outputProps['aria-live']} data-testid='slider-output'>
 					{state.getThumbValueLabel(0)}
 				</Label>
 			)}
@@ -43,8 +29,10 @@ export const SliderHead = ({ state, labelProps, outputProps, label, showOutput =
 	return (
 		<>
 			{label ? (
-				<div className={labelContainer}>
-					<Label {...labelProps}>{label}</Label>
+				<div className={`rcx-slider__head rcx-slider__head--${state.orientation}`}>
+					<Label id={labelProps.id} htmlFor={labelProps.htmlFor} onClick={labelProps.onClick as LabelProps['onClick']}>
+						{label}
+					</Label>
 					{showOutput && output}
 				</div>
 			) : (

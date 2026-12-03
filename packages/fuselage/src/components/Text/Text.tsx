@@ -2,6 +2,7 @@ import { createElement, type HTMLAttributes, type LabelHTMLAttributes, type Time
 
 import type { statusColors, textIconColors } from '../../Theme';
 import { cx, cxx } from '../../helpers/composeClassNames';
+import { resolveTextHost } from '../../helpers/resolveHost';
 import type { ElementProps } from '../../types/ElementProps';
 
 type FontColor<T> = T extends `font-${infer Color}` ? Color : never;
@@ -46,12 +47,15 @@ export type TextProps = ElementProps<
 	truncate?: boolean;
 };
 
+export const textClassName = ({ fontScale, color, truncate }: Pick<TextProps, 'fontScale' | 'color' | 'truncate'>) =>
+	cxx('rcx-text')(fontScale && `font-scale-${fontScale}`, color && `color-${color}`, truncate && 'truncate');
+
 /**
  * Text set in one of the design system's font scales and text colours.
  */
 function Text({ is = 'div', fontScale, color, truncate, className, ...props }: TextProps) {
-	return createElement(is, {
-		className: cx(cxx('rcx-text')(fontScale && `font-scale-${fontScale}`, color && `color-${color}`, truncate && 'truncate'), className),
+	return createElement(resolveTextHost(is), {
+		className: cx(textClassName({ fontScale, color, truncate }), className),
 		...props,
 	});
 }

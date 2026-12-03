@@ -1,4 +1,4 @@
-import { useStableCallback, useResizeObserver, useMergedRefs } from '@rocket.chat/fuselage-hooks';
+import { useStableCallback, useMergedRefs } from '@rocket.chat/fuselage-hooks';
 import type {
 	AllHTMLAttributes,
 	ChangeEvent,
@@ -92,21 +92,19 @@ function AutoComplete<TLabel = ReactNode>({
 	error,
 	disabled,
 	multiple,
-	onBlur: onBlurAction = () => {},
+	onBlur: onBlurAction = () => undefined,
 	...props
 }: AutoCompleteProps<TLabel>) {
 	const innerRef = useRef<HTMLInputElement>(null);
 	const mergedRefs = useMergedRefs(ref, innerRef);
-	const { ref: containerRef, borderBoxSize } = useResizeObserver();
+	const containerRef = useRef<HTMLElement>(null);
 
 	const [selected, setSelected] = useState(() => getSelected(value, options) || []);
-
-	useEffect(() => {
-		// Validates if selected items are still valid after value changes
-		setSelected((selected) => {
-			return !selected.every(isSelectedValid(value)) ? selected.filter(isSelectedValid(value)) : selected;
-		});
-	}, [value]);
+	const [syncedValue, setSyncedValue] = useState(value);
+	if (value !== syncedValue) {
+		setSyncedValue(value);
+		setSelected(selected.filter(isSelectedValid(value)));
+	}
 
 	const handleSelect = useStableCallback(([newValue]: OptionType<string, TLabel>) => {
 		if (selected.some((item) => item.value === newValue)) {
@@ -159,7 +157,8 @@ function AutoComplete<TLabel = ReactNode>({
 			ref={containerRef}
 			onClick={useStableCallback(() => innerRef.current?.focus())}
 			flexGrow={1}
-			className={useMemo(() => [error && 'invalid', disabled && 'disabled'], [error, disabled])}
+			rcx-select--invalid={!!error}
+			rcx-select--disabled={disabled}
 		>
 			<Box display='flex' flexGrow={1} alignItems='center' flexWrap='wrap' gap={4} role='group'>
 				<Input
@@ -187,15 +186,8 @@ function AutoComplete<TLabel = ReactNode>({
 			<Box rcx-autocomplete__addon color='titles-labels'>
 				<Icon name={optionsAreVisible === AnimatedVisibility.VISIBLE ? 'cross' : 'magnifier'} size='x20' />
 			</Box>
-			<PositionAnimated visible={optionsAreVisible} anchor={containerRef}>
-				<Options
-					style={{ width: borderBoxSize.inlineSize }}
-					onSelect={handleSelect}
-					renderItem={renderItem}
-					renderEmpty={renderEmpty}
-					cursor={cursor}
-					options={memoizedOptions}
-				/>
+			<PositionAnimated visible={optionsAreVisible} anchor={containerRef} width='anchor'>
+				<Options onSelect={handleSelect} renderItem={renderItem} renderEmpty={renderEmpty} cursor={cursor} options={memoizedOptions} />
 			</PositionAnimated>
 		</Box>
 	);

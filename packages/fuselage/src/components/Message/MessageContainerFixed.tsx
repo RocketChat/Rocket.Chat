@@ -1,9 +1,10 @@
-import type { HTMLAttributes } from 'react';
+import { cx } from '../../helpers/composeClassNames';
+import ItemMedia, { type ItemMediaProps } from '../Item/ItemMedia';
 
-export type MessageContainerFixedProps = HTMLAttributes<HTMLDivElement>;
+export type MessageContainerFixedProps = ItemMediaProps;
 
-const MessageContainerFixed = (props: MessageContainerFixedProps) => (
-	<div className='rcx-box rcx-box--full rcx-message-container rcx-message-container--fixed' {...props} />
+const MessageContainerFixed = ({ className, ...props }: MessageContainerFixedProps) => (
+	<ItemMedia {...props} className={cx('rcx-message-container--fixed', className)} />
 );
 
 export default MessageContainerFixed;

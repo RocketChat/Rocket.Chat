@@ -1,20 +1,20 @@
-import type { ReactNode, MouseEvent as ReactMouseEvent, AllHTMLAttributes } from 'react';
+import { cx } from '../../../helpers/composeClassNames';
+import Item, { type ItemAttributes } from '../../Item/Item';
 
 export type MessageSystemProps = {
-	children?: ReactNode;
-	title?: string;
 	isSelected?: boolean;
-	onClick?: (e: ReactMouseEvent<HTMLDivElement, MouseEvent>) => void;
-} & AllHTMLAttributes<HTMLDivElement>;
+} & ItemAttributes;
 
-const MessageSystem = ({ children, title, isSelected, ...props }: MessageSystemProps) => (
-	<div
-		className={['rcx-box rcx-box--full rcx-message-system', isSelected && 'rcx-message-system--selected'].filter(Boolean).join(' ')}
-		title={title}
+const MessageSystem = ({ isSelected, className, ...props }: MessageSystemProps) => (
+	<Item
 		{...props}
-	>
-		{children}
-	</div>
+		align='start'
+		inset='lg'
+		insetBlock='sm'
+		multiline
+		selected={isSelected}
+		className={cx('rcx-message-system', className)}
+	/>
 );
 
 export default MessageSystem;
