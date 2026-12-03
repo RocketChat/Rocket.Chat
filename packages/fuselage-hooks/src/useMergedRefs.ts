@@ -7,9 +7,35 @@ const isRefObject = <T>(x: unknown): x is RefObject<T | null> => typeof x === 'o
 const areRefsEqual = <T>(a: readonly (Ref<T> | null | undefined)[], b: readonly (Ref<T> | null | undefined)[]) =>
 	a.length === b.length && a.every((ref, index) => Object.is(ref, b[index]));
 
-const createMergedRef =
-	<T>(refs: readonly (Ref<T> | null | undefined)[]): RefCallback<T> =>
-	(refValue: T | null) => {
+const runCleanups = (cleanups: (() => void)[]) => {
+	const errors: unknown[] = [];
+
+	for (const cleanup of cleanups) {
+		try {
+			cleanup();
+		} catch (error) {
+			errors.push(error);
+		}
+	}
+
+	if (errors.length === 1) {
+		throw errors[0];
+	}
+
+	if (errors.length > 1) {
+		throw new AggregateError(errors, 'Multiple ref cleanups threw');
+	}
+};
+
+const createMergedRef = <T>(refs: readonly (Ref<T> | null | undefined)[]): RefCallback<T> => {
+	let activeCleanup: (() => void) | undefined;
+
+	return (refValue: T | null) => {
+		if (refValue === null && activeCleanup) {
+			activeCleanup();
+			return undefined;
+		}
+
 		const cleanups: (() => void)[] = [];
 		let hasCleanup = false;
 
@@ -40,15 +66,22 @@ const createMergedRef =
 		}
 
 		if (refValue !== null && hasCleanup) {
-			return () => {
-				for (const cleanup of cleanups) {
-					cleanup();
+			const detach = () => {
+				if (activeCleanup !== detach) {
+					return;
 				}
+				activeCleanup = undefined;
+				runCleanups(cleanups);
 			};
+
+			activeCleanup = detach;
+			return detach;
 		}
 
+		activeCleanup = undefined;
 		return undefined;
 	};
+};
 
 /**
  * Hook to merge refs and callbacks refs into a single callback ref. Useful when your component need a internal ref

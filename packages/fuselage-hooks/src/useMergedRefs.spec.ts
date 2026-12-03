@@ -182,3 +182,47 @@ it('returns undefined when no callback ref returns a cleanup', () => {
 	const ret = result.current(Symbol());
 	expect(ret).toBeUndefined();
 });
+
+it('runs retained cleanups when a caller detaches via null instead of invoking the returned cleanup', () => {
+	const cleanup = jest.fn();
+	const cleanupRef = jest.fn(() => cleanup);
+	const legacyRef = jest.fn();
+	const objectRef = createRef<symbol>();
+
+	const { result } = renderHook(() => useMergedRefs<symbol>(cleanupRef, legacyRef, objectRef));
+	const value = Symbol();
+
+	result.current(value);
+	result.current(null);
+
+	expect(cleanup).toHaveBeenCalledTimes(1);
+	expect(cleanupRef).toHaveBeenCalledTimes(1);
+	expect(cleanupRef).not.toHaveBeenCalledWith(null);
+	expect(legacyRef).toHaveBeenLastCalledWith(null);
+	expect(objectRef.current).toBeNull();
+});
+
+it('runs remaining cleanups even if an earlier cleanup throws', () => {
+	const err = new Error('cleanup failed');
+	const failingCleanup = jest.fn(() => {
+		throw err;
+	});
+	const secondCleanup = jest.fn();
+	const objectRef = createRef<symbol>();
+
+	const { result } = renderHook(() =>
+		useMergedRefs<symbol>(
+			() => failingCleanup,
+			() => secondCleanup,
+			objectRef,
+		),
+	);
+
+	const detach = result.current(Symbol());
+	expect(typeof detach).toBe('function');
+
+	expect(() => detach?.()).toThrow(err);
+	expect(failingCleanup).toHaveBeenCalledTimes(1);
+	expect(secondCleanup).toHaveBeenCalledTimes(1);
+	expect(objectRef.current).toBeNull();
+});
