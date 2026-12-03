@@ -7,17 +7,21 @@ const run = (destination?: string) => {
 	return res.append;
 };
 
-it.each(['iframe', 'frame'])('sandboxes responses loaded as %s without allow-same-origin', (destination) => {
-	const append = run(destination);
+const policyOf = (append: jest.Mock) => append.mock.calls.find(([name]) => name === 'Content-Security-Policy')?.[1];
 
-	expect(append).toHaveBeenCalledTimes(1);
-	const [name, policy] = append.mock.calls[0];
-	expect(name).toBe('Content-Security-Policy');
+it.each(['iframe', 'frame', 'object', 'embed', 'empty'])('sandboxes responses for %s without allow-same-origin', (destination) => {
+	const policy = policyOf(run(destination));
+
 	expect(policy).toMatch(/^sandbox /);
 	expect(policy).toContain('allow-scripts');
 	expect(policy).not.toContain('allow-same-origin');
+	expect(policy).not.toContain('allow-popups-to-escape-sandbox');
 });
 
-it.each([undefined, 'document', 'empty'])('leaves responses for %s alone', (destination) => {
-	expect(run(destination)).not.toHaveBeenCalled();
+it.each([undefined, 'document'])('leaves top-level responses (%s) unsandboxed', (destination) => {
+	expect(policyOf(run(destination))).toBeUndefined();
+});
+
+it.each([undefined, 'document', 'iframe'])('varies every response (%s) on Sec-Fetch-Dest', (destination) => {
+	expect(run(destination)).toHaveBeenCalledWith('Vary', 'Sec-Fetch-Dest');
 });

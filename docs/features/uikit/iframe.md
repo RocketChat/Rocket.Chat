@@ -6,10 +6,12 @@ The block is drawn by [`IframeBlock.tsx`](../../../packages/fuselage-ui-kit/src/
 
 ## Which pages load
 
-- **Absolute `https` URLs from another origin than the workspace.** Sandboxed with `allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads`. The page keeps its own origin, so it can use its storage; whether it gets its cookies is up to the browser's third-party cookie rules. Keeping the origin is safe only because it is never the workspace's. If the page navigates the frame to an app endpoint on the workspace, the server answers with a `Content-Security-Policy: sandbox` header without `allow-same-origin` (for every request whose `Sec-Fetch-Dest` is `iframe` or `frame`), so that document still gets an opaque origin.
-- **Public endpoints of the app that sent the block, `/api/apps/public/<appId>/…`**, written as a path. The `<appId>` must be the block's app; another app's pages are refused. Same sandbox **without** `allow-same-origin`: the page gets an opaque origin, so it cannot read the workspace's storage or call its API with the user's session. Its messages arrive with origin `"null"`, and the host posts to it with target origin `*`. Because the host cannot tell that page apart from one it navigates to, the bridge serves only the first document loaded in the frame. After the frame loads another document (a link, a redirect, a reload), the host stops posting `data` and ignores its messages, so build these pages as a single document.
+- **Absolute `https` URLs from another origin than the workspace.** Sandboxed with `allow-scripts allow-forms allow-popups allow-downloads allow-same-origin allow-popups-to-escape-sandbox`. The page keeps its own origin, so it can use its storage; whether it gets its cookies is up to the browser's third-party cookie rules. Keeping the origin is safe only because it is never the workspace's.
+- **Public endpoints of the app that sent the block, `/api/apps/public/<appId>/…`**, written as a path. The `<appId>` must be the block's app; another app's pages are refused. Sandboxed with `allow-scripts allow-forms allow-popups allow-downloads` only: the page gets an opaque origin, so it cannot read the workspace's storage or call its API with the user's session, and the popups it opens stay in the same sandbox. The host adds a bridge token to the URL fragment (`#rc-uikit-bridge=<token>`, after any fragment the URL already has), which the page must send back in `ready`.
 
 Anything else shows the block's `title` in place of the frame.
+
+The server backs this up for app endpoints (`/api/apps/public/…` and `/api/apps/private/…`), including their error responses. In browsers that send `Sec-Fetch-Dest`, a response loaded as anything but a top-level document (a frame, an `<object>`, an `<embed>`) gets a `Content-Security-Policy: sandbox` header without `allow-same-origin`. A page that keeps its origin therefore cannot navigate its frame to an app endpoint and run with the workspace origin. Every app endpoint response also carries `Vary: Sec-Fetch-Dest`, so a cache does not serve the unsandboxed response to a frame.
 
 `allow` (camera, microphone, clipboard, fullscreen, geolocation, display capture, wake lock) is passed through as the frame's permissions policy for `https` pages, which scopes each feature to the page's origin. It does not apply to app endpoints, because an opaque origin never matches a permissions policy allowlist, so the host leaves it out.
 
@@ -17,9 +19,15 @@ Put whatever the page needs to authenticate into the URL; for public endpoints, 
 
 ## The bridge
 
-All messages are plain objects with `source: 'rocket.chat-uikit-iframe'`. Types and the guard are exported from `@rocket.chat/ui-kit` (`IframeBridgePageMessage`, `IframeBridgeHostMessage`, `isIframeBridgePageMessage`).
+All messages are plain objects with `source: 'rocket.chat-uikit-iframe'`. Types, the guard and the token parameter name are exported from `@rocket.chat/ui-kit` (`IframeBridgePageMessage`, `IframeBridgeHostMessage`, `isIframeBridgePageMessage`, `IFRAME_BRIDGE_TOKEN_PARAM`).
 
-The host accepts a message only when it comes from the frame's window **and** from the expected origin (the origin of `url`, or `"null"` for app endpoints), and posts only to that origin (`*` for app endpoints).
+### Connecting
+
+1. The page posts `{ source, type: 'ready', token }` to its parent window. `token` is the fragment parameter; pages from another origin leave it out.
+2. The host checks that the message comes from the frame's window, from the expected origin (the origin of `url`, or `"null"` for app endpoints) and, for app endpoints, with the right token. It answers `{ source, type: 'connect' }` with a `MessagePort` in `ports[0]`, posted to that origin (`*` for app endpoints, whose origin is opaque).
+3. From then on, everything goes over that port: `data` from the host, and `action`, `state` and `resize` from the page. Messages on the window other than `ready` are ignored.
+
+The port belongs to the document that received it. If the frame navigates away, the new document has no port and, for app endpoints, no token, so it gets nothing and can send nothing. The token does follow a redirect that the app's own endpoint answers with, so only redirect to pages the app trusts with its data. Each `ready` replaces the previous port. The host answers at most 10 `ready` messages in a burst, then one per second. Changing `url` replaces the frame, the token and the port.
 
 ### App → page
 
@@ -27,13 +35,12 @@ The host accepts a message only when it comes from the frame's window **and** fr
 { source, type: 'data', data, context: { appId, blockId, actionId, viewId, rid } }
 ```
 
-Sent on frame load, when the page posts `ready`, and whenever the app replaces the view with a **different** `data` value (`contextual_bar.update`, `modal.update`, or a view update in response to an interaction). Updating `data` never reloads the page; changing `url` does.
+Sent over the port right after `connect`, and whenever the app replaces the view with a **different** `data` value (`contextual_bar.update`, `modal.update`, or a view update in response to an interaction). Updating `data` never reloads the page.
 
 ### Page → app
 
-| Message | Effect |
+| Message (over the port) | Effect |
 | --- | --- |
-| `{ source, type: 'ready' }` | The host answers with `data`. Send it once the page's listener is up, since the load-time post may arrive first. |
 | `{ source, type: 'action', value }` | A `blockAction` with the block's `blockId`/`actionId` and `value` reaches `executeBlockActionHandler`. The app's response is applied as usual, so it can update `data`, open a modal or close the bar. |
 | `{ source, type: 'state', value }` | Stored as view state under `blockId`/`actionId`; arrives with `viewSubmit` and `viewClosed` in `view.state`. Nothing is sent to the app right away. |
 | `{ source, type: 'resize', height }` | Sets the frame height (40–4000 px). |
@@ -49,27 +56,29 @@ There is no built-in reply. To answer a page, the app responds to the `action` w
 ```html
 <script>
 	const SOURCE = 'rocket.chat-uikit-iframe';
-	// The workspace that embeds this page. Messages from anywhere else are ignored, and none are sent anywhere else.
+	// The workspace that embeds this page: `ready` goes only there, and only its `connect` is accepted.
 	const WORKSPACE_ORIGIN = 'https://chat.example.com';
-	// App endpoints have an opaque origin, so the workspace sends them messages with target origin `*` and they
-	// must also post with `*`; pages with an origin of their own post only to the workspace.
-	const target = window.origin === 'null' ? '*' : WORKSPACE_ORIGIN;
-	const post = (message) => parent.postMessage({ source: SOURCE, ...message }, target);
+	const token = new URLSearchParams(location.hash.slice(1)).get('rc-uikit-bridge') ?? undefined;
+	let port;
+	const send = (message) => port?.postMessage({ source: SOURCE, ...message });
 	const rc = {
 		onData: () => {},
-		action: (value) => post({ type: 'action', value }),
-		state: (value) => post({ type: 'state', value }),
-		resize: (height = document.documentElement.scrollHeight) => post({ type: 'resize', height }),
+		action: (value) => send({ type: 'action', value }),
+		state: (value) => send({ type: 'state', value }),
+		resize: (height = document.documentElement.scrollHeight) => send({ type: 'resize', height }),
 	};
 	addEventListener('message', (e) => {
-		if (e.source !== parent || e.origin !== WORKSPACE_ORIGIN || e.data?.source !== SOURCE || e.data.type !== 'data') return;
-		rc.onData(e.data.data, e.data.context);
+		if (e.source !== parent || e.origin !== WORKSPACE_ORIGIN || e.data?.source !== SOURCE || e.data.type !== 'connect' || !e.ports[0]) return;
+		port = e.ports[0];
+		port.onmessage = ({ data }) => {
+			if (data?.source === SOURCE && data.type === 'data') rc.onData(data.data, data.context);
+		};
 	});
-	post({ type: 'ready' });
+	parent.postMessage({ source: SOURCE, type: 'ready', token }, WORKSPACE_ORIGIN);
 </script>
 ```
 
-Set `WORKSPACE_ORIGIN` to the workspace that embeds the page, for example from a query parameter the app signs. Never trust the first sender.
+Set `WORKSPACE_ORIGIN` to the workspace that embeds the page, for example from a query parameter the app signs. Never trust the first sender. A page without an origin of its own can still post to `WORKSPACE_ORIGIN`, since the target origin names the receiver.
 
 ## App side
 

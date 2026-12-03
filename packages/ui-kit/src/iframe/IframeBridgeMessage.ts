@@ -1,6 +1,12 @@
 /** Tags every bridge message, so the host and the page ignore unrelated `postMessage` traffic. */
 export const IFRAME_BRIDGE_SOURCE = 'rocket.chat-uikit-iframe';
 
+/**
+ * Fragment parameter that carries the bridge token to pages without an origin of their own (app endpoints). Such a
+ * page must send it back in `ready`: it is how the host tells the page it loaded apart from one it navigated to.
+ */
+export const IFRAME_BRIDGE_TOKEN_PARAM = 'rc-uikit-bridge';
+
 /** Largest `value` the host forwards from a page in `action` and `state` messages, in bytes of UTF-8 encoded JSON. */
 export const IFRAME_BRIDGE_MAX_VALUE_BYTES = 64 * 1024;
 
@@ -13,7 +19,13 @@ export type IframeBridgeContext = {
 	rid?: string;
 };
 
-/** Host → page: the block's current `data`. */
+/** Host → page, on the window: answers `ready` with a `MessagePort` in `ports[0]`. Everything else goes over that port. */
+export type IframeBridgeConnectMessage = {
+	source: typeof IFRAME_BRIDGE_SOURCE;
+	type: 'connect';
+};
+
+/** Host → page, over the port: the block's current `data`. */
 export type IframeBridgeDataMessage = {
 	source: typeof IFRAME_BRIDGE_SOURCE;
 	type: 'data';
@@ -21,12 +33,12 @@ export type IframeBridgeDataMessage = {
 	context: IframeBridgeContext;
 };
 
-export type IframeBridgeHostMessage = IframeBridgeDataMessage;
+export type IframeBridgeHostMessage = IframeBridgeConnectMessage | IframeBridgeDataMessage;
 
-/** Page → host. */
+/** Page → host. `ready` goes to the parent window; the others go over the port the host sent in `connect`. */
 export type IframeBridgePageMessage =
-	/** The page is listening; the host answers with `data`. */
-	| { source: typeof IFRAME_BRIDGE_SOURCE; type: 'ready' }
+	/** The page is listening; the host answers with `connect`. `token` is required from app endpoints. */
+	| { source: typeof IFRAME_BRIDGE_SOURCE; type: 'ready'; token?: string }
 	/** Sends `value` to the app as a block action. */
 	| { source: typeof IFRAME_BRIDGE_SOURCE; type: 'action'; value: unknown }
 	/** Stores `value` in the view state, sent to the app on submit and close. */
@@ -45,8 +57,10 @@ export const isIframeBridgePageMessage = (message: unknown): message is IframeBr
 	}
 
 	switch (type) {
-		case 'ready':
-			return true;
+		case 'ready': {
+			const { token } = message as { token?: unknown };
+			return token === undefined || typeof token === 'string';
+		}
 		case 'action':
 		case 'state':
 			return 'value' in message;

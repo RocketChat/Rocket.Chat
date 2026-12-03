@@ -133,6 +133,7 @@ export class AppApisBridge extends ApiBridge {
 					res.send(content);
 				})
 				.catch((reason) => {
+					sandboxFramedResponse(req, res);
 					// Should we handle this as an error?
 					res.status(500).send(reason.message);
 				});
