@@ -14,7 +14,7 @@ const ignoredErrorTypes = ['totp-required', 'error-login-blocked-for-user'];
 
 Accounts.onLoginFailure(async (login: unknown) => {
 	if (!isLoginAttempt(login)) {
-		logger.warn('Rejected malformed login failure payload');
+		logger.warn({ errors: isLoginAttempt.errors }, 'Rejected malformed login failure payload');
 		return;
 	}
 

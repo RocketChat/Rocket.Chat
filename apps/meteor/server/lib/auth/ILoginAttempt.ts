@@ -109,6 +109,8 @@ const loginAttemptSchema = {
 	},
 	required: ['type', 'allowed', 'methodName', 'methodArguments', 'connection'],
 	additionalProperties: true,
+	if: { properties: { allowed: { const: true } } },
+	then: { required: ['user'] },
 } as const;
 
 const ajv = new Ajv({ coerceTypes: false });

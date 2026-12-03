@@ -9,6 +9,7 @@ const password = { digest: 'abc123', algorithm: 'sha-256' };
 const attempt = (methodArgument: Record<string, unknown>, overrides: Record<string, unknown> = {}) => ({
 	type: 'password',
 	allowed: true,
+	user: { _id: 'uid', username: 'admin' },
 	methodName: 'login',
 	methodArguments: [methodArgument],
 	connection: { clientAddress: '127.0.0.1' },
@@ -110,6 +111,16 @@ describe('isLoginAttempt', () => {
 
 		it('rejects a non-string type', () => {
 			expect(isLoginAttempt(attempt({ resume: 'token123' }, { type: 1 }))).to.be.false;
+		});
+
+		it('rejects allowed: true without a user', () => {
+			const { user: _omitted, ...payload } = attempt({ user: { username: 'admin' }, password });
+			expect(isLoginAttempt(payload)).to.be.false;
+		});
+
+		it('accepts allowed: false without a user', () => {
+			const { user: _omitted, ...payload } = attempt({ resume: 'token123' }, { allowed: false });
+			expect(isLoginAttempt(payload)).to.be.true;
 		});
 	});
 });
