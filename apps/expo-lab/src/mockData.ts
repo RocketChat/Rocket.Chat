@@ -141,6 +141,31 @@ const baseMessages: ChatMessage[] = [
 		u: user.grace,
 	},
 	{
+		_id: 'm-img',
+		rid: 'r1',
+		ts: at(10),
+		_updatedAt: at(10),
+		msg: '',
+		attachments: [
+			{
+				title: 'screenshot.png',
+				title_link: '/file-upload/xyz789/screenshot.png',
+				image_url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Camponotus_flavomarginatus_ant.jpg/320px-Camponotus_flavomarginatus_ant.jpg',
+				image_dimensions: { width: 320, height: 213 },
+			},
+		],
+		u: user.ada,
+	},
+	{
+		_id: 'm-audio',
+		rid: 'r1',
+		ts: at(10.5),
+		_updatedAt: at(10.5),
+		msg: '',
+		attachments: [{ title: 'voice-message.ogg', title_link: '/file-upload/abc456/voice-message.ogg', audio_url: '/file-upload/abc456/voice-message.ogg', audio_type: 'audio/ogg' }],
+		u: user.grace,
+	},
+	{
 		_id: 'm-thread',
 		rid: 'r1',
 		ts: at(10),

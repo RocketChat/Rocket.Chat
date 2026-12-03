@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FlatList, Pressable, Text as RNText, View } from 'react-native';
+import { ActionSheetIOS, FlatList, Image, Platform, Pressable, Text as RNText, View } from 'react-native';
 import {
 	Icon,
 	Message,
@@ -22,6 +22,11 @@ import {
 	MessageSystemContainer,
 	MessageSystemName,
 	MessageSystemTimestamp,
+	ThreadMessage,
+	ThreadMessageBody,
+	ThreadMessageContainer,
+	ThreadMessageIconThread,
+	ThreadMessageOrigin,
 } from '@rocket.chat/fuselage';
 import { Markup } from '@rocket.chat/gazzodown';
 
@@ -95,18 +100,63 @@ function ThreadMetricsRow({ tcount }: { tcount: number }) {
 function AttachmentRow({ attachments }: { attachments: NonNullable<ChatMessage['attachments']> }) {
 	return (
 		<View style={{ gap: 4, marginTop: 4 }}>
-			{attachments.map((attachment, i) => (
-				<View
-					key={i}
-					style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 8, borderRadius: 4, borderWidth: 1, borderColor: '#E4E7EA' }}
-				>
-					<Icon name='attachment' size='x16' />
-					<RNText style={{ fontSize: 13, color: '#1D74F5', flexShrink: 1 }} numberOfLines={1}>
-						{'title' in attachment && attachment.title ? attachment.title : 'Attachment'}
-					</RNText>
-				</View>
-			))}
+			{attachments.map((attachment, i) => {
+				const att = attachment as Record<string, unknown>;
+				if (typeof att.image_url === 'string') {
+					const dims = att.image_dimensions as { width: number; height: number } | undefined;
+					const aspect = dims ? dims.width / dims.height : 16 / 9;
+					return (
+						<Image
+							key={i}
+							source={{ uri: att.image_url }}
+							style={{ width: '100%', maxWidth: 300, aspectRatio: aspect, borderRadius: 4 }}
+							resizeMode='cover'
+						/>
+					);
+				}
+				if (typeof att.audio_url === 'string') {
+					return (
+						<View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 10, borderRadius: 4, backgroundColor: '#F2F3F5' }}>
+							<Icon name='mic' size='x20' />
+							<RNText style={{ fontSize: 13, flexShrink: 1 }} numberOfLines={1}>
+								{'title' in attachment && attachment.title ? attachment.title : 'Audio message'}
+							</RNText>
+						</View>
+					);
+				}
+				return (
+					<View
+						key={i}
+						style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 8, borderRadius: 4, borderWidth: 1, borderColor: '#E4E7EA' }}
+					>
+						<Icon name='attachment' size='x16' />
+						<RNText style={{ fontSize: 13, color: '#1D74F5', flexShrink: 1 }} numberOfLines={1}>
+							{'title' in attachment && attachment.title ? attachment.title : 'Attachment'}
+						</RNText>
+					</View>
+				);
+			})}
 		</View>
+	);
+}
+
+function ThreadReplyRow({ message, session }: { message: ChatMessage; session: Session }) {
+	const avatarUrl = userAvatarUrl(session, message.u.username ?? '');
+
+	return (
+		<ThreadMessage>
+			<MessageLeftContainer>
+				<AppAvatar url={avatarUrl} size='x24' />
+			</MessageLeftContainer>
+			<ThreadMessageContainer>
+				<ThreadMessageOrigin>
+					<ThreadMessageIconThread />
+					<MessageName>{message.u.name || message.u.username}</MessageName>
+					<MessageTimestamp>{formatTime(message.ts)}</MessageTimestamp>
+				</ThreadMessageOrigin>
+				<ThreadMessageBody>{message.msg}</ThreadMessageBody>
+			</ThreadMessageContainer>
+		</ThreadMessage>
 	);
 }
 
@@ -146,6 +196,21 @@ type Props = {
 	onBack: () => void;
 };
 
+const messageActions = ['Reply in thread', 'React', 'Quote', 'Copy text', 'Cancel'];
+
+function showMessageActions(message: ChatMessage) {
+	if (Platform.OS === 'ios') {
+		ActionSheetIOS.showActionSheetWithOptions(
+			{ options: messageActions, cancelButtonIndex: messageActions.length - 1, title: message.u.name || message.u.username },
+			(index) => {
+				if (index !== messageActions.length - 1) {
+					console.log('action', messageActions[index], message._id);
+				}
+			},
+		);
+	}
+}
+
 export function FuselageRoom({ session, room, onBack }: Props) {
 	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -177,7 +242,20 @@ export function FuselageRoom({ session, room, onBack }: Props) {
 				data={messages}
 				keyExtractor={(m) => m._id}
 				inverted
-				renderItem={({ item }) => (item.t ? <SystemMessageRow message={item} /> : <NormalMessageRow message={item} session={session} />)}
+				renderItem={({ item }) => {
+				const row = item.t ? (
+					<SystemMessageRow message={item} />
+				) : item.tmid ? (
+					<ThreadReplyRow message={item} session={session} />
+				) : (
+					<NormalMessageRow message={item} session={session} />
+				);
+				return (
+					<Pressable onLongPress={() => showMessageActions(item)}>
+						{row}
+					</Pressable>
+				);
+			}}
 			/>
 		</View>
 	);
