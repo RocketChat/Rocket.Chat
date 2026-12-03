@@ -50,7 +50,7 @@ export class NpsRaw extends BaseRaw<INps> implements INpsModel {
 				status,
 			},
 		};
-		return this.updateOneWithoutTimestamp({ _id }, update);
+		return this.updateOne({ _id }, update);
 	}
 
 	save({
@@ -92,6 +92,6 @@ export class NpsRaw extends BaseRaw<INps> implements INpsModel {
 			},
 		};
 
-		return this.updateManyWithoutTimestamp(query, update);
+		return this.updateMany(query, update);
 	}
 }

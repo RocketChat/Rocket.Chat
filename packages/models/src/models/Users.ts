@@ -1682,9 +1682,10 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 	}
 
 	resetTOTPById(userId: IUser['_id']) {
-		return this.updateOneWithoutTimestamp(
+		return this.updateOne(
 			{
-				_id: userId,
+				'_id': userId,
+				'services.totp': { $exists: true },
 			},
 			{
 				$unset: {
