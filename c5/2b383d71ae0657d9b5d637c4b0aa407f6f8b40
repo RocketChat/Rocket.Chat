@@ -1,0 +1,19 @@
+packages/i18n/src/locales/en.i18n.json
+  s_6c103f40f0307c::t_3c54cecbd1251e 5658
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c52b383d71ae0657d9b5d637c4b0aa407f6f8b40",
+  "prompts": {},
+  "sessions": {
+    "s_6c103f40f0307c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a3474dd5c47733dd3",
+        "model": "unknown"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
