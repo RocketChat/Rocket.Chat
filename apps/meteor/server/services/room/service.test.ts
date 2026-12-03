@@ -16,7 +16,7 @@ const Message = { saveSystemMessage: sandbox.stub() };
 const FederationMatrix = { canUserAccessFederation: sandbox.stub() };
 const FederationActions = { shouldPerformFederationAction: sandbox.stub() };
 
-const Rooms = { findOneByJoinCodeAndId: sandbox.stub() };
+const Rooms = { findOneByJoinCodeAndId: sandbox.stub(), incUsersCountById: sandbox.stub() };
 const Subscriptions = {
 	findByRoomId: sandbox.stub(),
 	findByUserIdAndRoomIds: sandbox.stub(),
@@ -25,7 +25,7 @@ const Subscriptions = {
 	removeInvitedByRoomIdAndUserId: sandbox.stub(),
 	unbanToInvitedById: sandbox.stub(),
 };
-const Users = { findOneById: sandbox.stub(), findUsersByIds: sandbox.stub() };
+const Users = { findOneById: sandbox.stub(), findUsersByIds: sandbox.stub(), addRoomByUserId: sandbox.stub() };
 
 const notifyOnSubscriptionChanged = sandbox.stub();
 const notifyOnSubscriptionChangedById = sandbox.stub();

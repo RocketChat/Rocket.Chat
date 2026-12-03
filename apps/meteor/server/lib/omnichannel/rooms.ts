@@ -285,11 +285,17 @@ export async function removeOmnichannelRoom(rid: string) {
 	const result = await Promise.allSettled([
 		Messages.removeByRoomId(rid),
 		ReadReceipts.removeByRoomId(rid),
-		Subscriptions.removeByRoomId(rid, {
-			async onTrash(doc) {
-				void notifyOnSubscriptionChanged(doc, 'removed');
-			},
-		}),
+		(async () => {
+			const removedSubscriptions = await Subscriptions.removeByRoomId(rid, {
+				async onTrash(doc) {
+					void notifyOnSubscriptionChanged(doc, 'removed');
+				},
+			});
+			if (removedSubscriptions.deletedCount) {
+				await Rooms.incUsersCountByIds([rid], -removedSubscriptions.deletedCount);
+			}
+			await Users.removeRoomByRoomId(rid);
+		})(),
 		LivechatInquiry.removeByRoomId(rid),
 		LivechatRooms.removeById(rid),
 		ReadReceiptsArchive.removeByRoomId(rid),

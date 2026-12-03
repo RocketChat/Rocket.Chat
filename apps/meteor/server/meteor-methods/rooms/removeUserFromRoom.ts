@@ -87,6 +87,10 @@ export const removeUserFromRoomMethod = async (fromId: string, data: { rid: stri
 
 	const deletedSubscription = await Subscriptions.removeByRoomIdAndUserId(data.rid, removedUser._id);
 	if (deletedSubscription) {
+		await Rooms.incUsersCountById(data.rid, -1);
+	}
+	await Users.removeRoomByUserId(removedUser._id, data.rid);
+	if (deletedSubscription) {
 		void notifyOnSubscriptionChanged(deletedSubscription, 'removed');
 	}
 

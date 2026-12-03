@@ -11,6 +11,7 @@ import {
 	Subscriptions,
 	LivechatContacts,
 	Users,
+	Rooms,
 } from '@rocket.chat/models';
 import UAParser from 'ua-parser-js';
 
@@ -110,11 +111,17 @@ async function cleanGuestHistory(_id: string) {
 	const cursor = LivechatRooms.findByVisitorId(_id, { projection: { _id: 1 } });
 	for await (const room of cursor) {
 		await Promise.all([
-			Subscriptions.removeByRoomId(room._id, {
-				async onTrash(doc) {
-					void notifyOnSubscriptionChanged(doc, 'removed');
-				},
-			}),
+			(async () => {
+				const removedSubscriptions = await Subscriptions.removeByRoomId(room._id, {
+					async onTrash(doc) {
+						void notifyOnSubscriptionChanged(doc, 'removed');
+					},
+				});
+				if (removedSubscriptions.deletedCount) {
+					await Rooms.incUsersCountByIds([room._id], -removedSubscriptions.deletedCount);
+				}
+				await Users.removeRoomByRoomId(room._id);
+			})(),
 			FileUpload.removeFilesByRoomId(room._id),
 			Messages.removeByRoomId(room._id),
 			ReadReceipts.removeByRoomId(room._id),

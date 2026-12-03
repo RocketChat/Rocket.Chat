@@ -23,8 +23,8 @@ const callbacksRun = sandbox.stub();
 const notifyOnRoomChangedById = sandbox.stub();
 const notifyOnSubscriptionChanged = sandbox.stub();
 
-const Rooms = { findOneById: sandbox.stub(), addUserIdToE2EEQueueByRoomIds: sandbox.stub() };
-const Users = { findOneById: sandbox.stub() };
+const Rooms = { findOneById: sandbox.stub(), addUserIdToE2EEQueueByRoomIds: sandbox.stub(), incUsersCountById: sandbox.stub() };
+const Users = { findOneById: sandbox.stub(), removeRoomByUserId: sandbox.stub() };
 const Subscriptions = { findOneByRoomIdAndUserId: sandbox.stub(), removeByRoomIdAndUserId: sandbox.stub() };
 
 const AppEvents = { IPreRoomUserJoined: 'IPreRoomUserJoined', IPostRoomUserJoined: 'IPostRoomUserJoined' };
@@ -255,6 +255,8 @@ describe('addUserToRoom', () => {
 
 			expect(Subscriptions.removeByRoomIdAndUserId.firstCall.args).to.deep.equal(['rid1', 'u1']);
 			expect(notifyOnSubscriptionChanged.firstCall.args).to.deep.equal([deletedSub, 'removed']);
+			expect(Rooms.incUsersCountById.firstCall.args).to.deep.equal(['rid1', -1]);
+			expect(Users.removeRoomByUserId.firstCall.args).to.deep.equal(['u1', 'rid1']);
 			const [type, rid, username, author, extra] = Message.saveSystemMessage.firstCall.args;
 			expect([type, rid, username, author]).to.deep.equal(['user-unbanned', 'rid1', 'alice', inviter]);
 			expect(extra.ts).to.equal(Room.createUserSubscription.firstCall.args[0].ts);

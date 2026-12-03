@@ -61,6 +61,11 @@ export const addAllUserToRoomFn = async (userId: string, rid: IRoom['_id'], acti
 			...autoTranslateConfig,
 			...getDefaultSubscriptionPref(user),
 		});
+
+		await Rooms.incUsersCountById(room._id, 1);
+		if (!['d', 'l'].includes(room.t)) {
+			await Users.addRoomByUserId(user._id, room._id);
+		}
 		if (insertedId) {
 			void notifyOnSubscriptionChangedById(insertedId, 'inserted');
 		}
