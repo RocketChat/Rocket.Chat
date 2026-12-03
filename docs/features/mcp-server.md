@@ -113,6 +113,12 @@ Tool **descriptions** are sourced from the route schema's own `description` (add
 
 The REST response is wrapped as MCP `content` (`type: "text"`); a non-2xx REST response is returned with `isError: true`. Internal calls time out after 20 seconds. REST bodies and final encoded MCP responses are capped at 5 MiB; batched calls use bounded concurrency and share a single streaming body budget to limit retained response data.
 
+## Sending files
+
+The arguments of an MCP tool call are JSON inside the JSON-RPC message, so a tool cannot take a `multipart/form-data` upload: the file has to travel as a string, in base64 or as plain text. The extended set exposes `post_rooms_sendFile` for this. It maps to `rooms.sendFile`, which takes the file in a JSON body and stores and posts it through the same code as `rooms.media` and `rooms.mediaConfirm`, so the workspace upload rules apply as for any other upload. Its size limit, and why a file sent as JSON has one, are in [Sending files to rooms](room-file-uploads.md#sending-a-file-as-json).
+
+The model writes the content of the call itself, so a text file it wrote is best sent with `encoding: "utf8"`, and a binary file costs its whole base64 encoding in output tokens. Reading the content of a file is not exposed.
+
 ## Rate limiting
 
 The MCP endpoint uses Rocket.Chat's **built-in per-route rate limiter** with a limit of 60 requests per minute (enabled by `API_Enable_Rate_Limiter`, honoring `api-bypass-rate-limit`). Every tool call is also subject to its target REST endpoint's rate limit. The resolved client address is propagated to that endpoint rather than being counted as loopback traffic. MCP protocol requests are additionally bounded to 20 batch entries, four concurrent dispatches, 20-second calls, and a shared 5 MiB response budget. As with every Rocket.Chat API route, deployments behind a proxy must configure `HTTP_FORWARDED_COUNT` and trusted forwarding headers correctly.
