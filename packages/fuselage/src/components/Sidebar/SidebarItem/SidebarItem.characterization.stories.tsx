@@ -401,6 +401,17 @@ export const IconAndSubtitleLayout: Story = {
 					</SidebarItemRow>
 				</SidebarItemCol>
 			</SidebarItem>
+			<SidebarItem is='div'>
+				<SidebarItemCol>
+					<SidebarItemRow>
+						<SidebarItemTitle>Room</SidebarItemTitle>
+					</SidebarItemRow>
+					<SidebarItemRow>
+						<SidebarItemContent>Short</SidebarItemContent>
+						<SidebarItemBadge id='roomy-badge'>12</SidebarItemBadge>
+					</SidebarItemRow>
+				</SidebarItemCol>
+			</SidebarItem>
 		</div>
 	),
 	play: async ({ canvasElement }) => {
@@ -415,6 +426,8 @@ export const IconAndSubtitleLayout: Story = {
 		const subtitle = canvasElement.querySelector('#subtitle') as HTMLElement;
 		await expect(subtitle.scrollWidth).toBeGreaterThan(subtitle.clientWidth);
 		await expect(box('#badge').right).toBeLessThanOrEqual(box('#row').right);
+		// and the badge keeps the width it has beside a short subtitle
+		await expect(box('#badge').width).toBe(box('#roomy-badge').width);
 	},
 };
 
