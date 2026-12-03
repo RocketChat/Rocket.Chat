@@ -23,12 +23,13 @@ const notifyDesktopUserStub = sinon.stub();
 const shouldNotifyDesktopStub = sinon.stub();
 const shortnameToUnicodeStub = sinon.stub();
 const settingsGetStub = sinon.stub();
+const i18nTStub = sinon.stub();
 
 let notifyAuthorOnReaction: typeof import('./notifyAuthorOnReaction').notifyAuthorOnReaction;
 
 before(async () => {
 	mock.module('../../../../lib/emoji-native/shortnameToUnicode', { exports: { shortnameToUnicode: shortnameToUnicodeStub } });
-	mock.module('../../i18n', { exports: { i18n: { t: sinon.stub().returns('reacted') } } });
+	mock.module('../../i18n', { exports: { i18n: { t: i18nTStub } } });
 	mock.module('../message/desktop', {
 		exports: { notifyDesktopUser: notifyDesktopUserStub, shouldNotifyDesktop: shouldNotifyDesktopStub },
 	});
@@ -49,6 +50,8 @@ describe('notifyAuthorOnReaction', () => {
 		shouldNotifyDesktopStub.returns(true);
 		shortnameToUnicodeStub.reset();
 		shortnameToUnicodeStub.returnsArg(0);
+		i18nTStub.reset();
+		i18nTStub.callsFake((key: string) => (key === 'Reaction_Notification' ? 'reacted' : key));
 		settingsGetStub.reset();
 		settingsGetStub.returns(true);
 		settingsGetStub.withArgs('Troubleshoot_Disable_Notifications').returns(false);
@@ -136,5 +139,21 @@ describe('notifyAuthorOnReaction', () => {
 		expect(notifyDesktopUserStub.calledOnce).to.be.true;
 		expect(shortnameToUnicodeStub.calledWith(':smile:')).to.be.true;
 		expect(notifyDesktopUserStub.firstCall.firstArg).to.include({ userId: 'author', notificationMessage: 'reacted' });
+	});
+
+	it('notifies about an encrypted message without its encrypted content', async () => {
+		const encryptedMessage = {
+			...message,
+			t: 'e2e',
+			msg: '',
+			content: { algorithm: 'rc.v1.aes-sha2', ciphertext: 'secret' },
+		} as unknown as IMessage;
+
+		await notifyAuthorOnReaction(encryptedMessage, { user: reactor, reaction: ':smile:', room });
+
+		expect(i18nTStub.calledWith('Reaction_Notification', sinon.match({ message: 'Encrypted_message' }))).to.be.true;
+		const { message: notifiedMessage } = notifyDesktopUserStub.firstCall.firstArg;
+		expect(notifiedMessage).to.not.have.any.keys('t', 'content');
+		expect(notifiedMessage).to.include({ _id: 'msg1', rid: 'room1' });
 	});
 });

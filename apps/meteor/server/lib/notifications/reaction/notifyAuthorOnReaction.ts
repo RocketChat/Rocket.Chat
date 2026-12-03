@@ -59,12 +59,16 @@ export async function notifyAuthorOnReaction(
 	}
 
 	const reactorName = (settings.get<boolean>('UI_Use_Real_Name') && user.name) || user.username;
-	const messageExcerpt = message.msg || i18n.t('Attachment', { lng: author.language });
+	const messageExcerpt =
+		message.t === 'e2e'
+			? i18n.t('Encrypted_message', { lng: author.language })
+			: message.msg || i18n.t('Attachment', { lng: author.language });
+	const { t: _type, content: _encryptedContent, ...messageWithoutE2EContent } = message;
 
 	await notifyDesktopUser({
 		userId: author._id,
 		user,
-		message,
+		message: messageWithoutE2EContent,
 		room,
 		notificationMessage: i18n.t('Reaction_Notification', {
 			name: reactorName,
