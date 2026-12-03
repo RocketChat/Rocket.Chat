@@ -1,0 +1,30 @@
+.changeset/request-seats-unanswered-requests.md
+  s_bb699ee5e6108a::t_0864c66f47da72 1-5
+apps/meteor/ee/server/requestSeatsRoute.ts
+  s_bb699ee5e6108a::t_5bf60616fa040a 20-32,35-39,43-50
+  s_bb699ee5e6108a::t_13a4e7b4aebd56 2,8
+apps/meteor/ee/server/requestSeatsRoute.failures.test.ts
+  s_bb699ee5e6108a::t_125203f1d5818a 49
+  s_bb699ee5e6108a::t_f71c17557ece32 80
+  s_bb699ee5e6108a::t_8977bc002d41c5 24
+  s_bb699ee5e6108a::t_883e72bb730907 1-23,25-48,50-79,81-110,112-174
+  s_bb699ee5e6108a::t_b5b7b668976364 111
+apps/meteor/tests/end-to-end/api/request-seats-malformed-input.ts
+  s_bb699ee5e6108a::t_d1bfde66a7cff7 1-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9b594fdf78aedcd6b4ed29029d8c70568c8c0bfc",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
