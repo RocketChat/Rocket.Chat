@@ -1,7 +1,6 @@
 import { VisuallyHidden } from '@react-aria/visually-hidden';
 import { getUserDisplayName } from '@rocket.chat/core-typings';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
-import { UserAvatar } from '@rocket.chat/ui-avatar';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -92,11 +91,9 @@ const CallMessagePreviews = ({ compact = false, onOpen, onFocusLeave }: CallMess
 						held={held}
 						ref={itemRef(_id)}
 						openButtonRef={openButtonRef(_id)}
-						avatar={<UserAvatar username={username} size={compact ? 'x28' : 'x36'} />}
+						username={username}
 						name={name}
 						text={text}
-						openLabel={t('Chat_message_from_name', { name, message: text })}
-						dismissLabel={t('Dismiss_message_from_name', { name })}
 						onOpen={() => onOpen(_id)}
 						onDismiss={() => remove(_id)}
 						onExpire={() => remove(_id)}

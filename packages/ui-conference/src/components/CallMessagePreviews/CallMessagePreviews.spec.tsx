@@ -12,7 +12,7 @@ const ada = { username: 'ada', name: 'Ada Lovelace' };
 
 const message = (_id: string, text: string | undefined = `Message ${_id}`): ConferenceNewMessage => ({ _id, ...ada, text });
 
-const renderPreviews = (container?: HTMLElement) => {
+const renderPreviews = ({ container, compact = false }: { container?: HTMLElement; compact?: boolean } = {}) => {
 	let listener: ((message: ConferenceNewMessage) => void) | undefined;
 	const off = jest.fn();
 	const onNewMessage = jest.fn((next: (message: ConferenceNewMessage) => void) => {
@@ -21,20 +21,25 @@ const renderPreviews = (container?: HTMLElement) => {
 	});
 	const onOpen = jest.fn();
 	const onFocusLeave = jest.fn();
+	const context = buildConferenceContext({ room: { onNewMessage } });
 
-	const view = render(
-		<ConferenceContext.Provider value={buildConferenceContext({ room: { onNewMessage } })}>
-			<CallMessagePreviews onOpen={onOpen} onFocusLeave={onFocusLeave} />
-		</ConferenceContext.Provider>,
-		{
-			container,
-			wrapper: mockAppRoot().withJohnDoe().withTranslations('en', 'core', { Chat_message_from_name: '{{name}}: {{message}}' }).build(),
-		},
+	const previewsIn = (compact: boolean) => (
+		<ConferenceContext.Provider value={context}>
+			<CallMessagePreviews compact={compact} onOpen={onOpen} onFocusLeave={onFocusLeave} />
+		</ConferenceContext.Provider>
 	);
+
+	const view = render(previewsIn(compact), {
+		container,
+		wrapper: mockAppRoot().withJohnDoe().withTranslations('en', 'core', { Chat_message_from_name: '{{name}}: {{message}}' }).build(),
+	});
 
 	const send = (...messages: ConferenceNewMessage[]) => act(() => messages.forEach((newMessage) => listener?.(newMessage)));
 
-	return { ...view, send, onOpen, onFocusLeave, off };
+	/** The window crossing into the other layout. */
+	const relayout = (compact: boolean) => view.rerender(previewsIn(compact));
+
+	return { ...view, send, relayout, onOpen, onFocusLeave, off };
 };
 
 const previews = () => screen.queryAllByRole('button', { name: /^ada: / });
@@ -176,7 +181,7 @@ it('moves focus to the next preview when one is dismissed from the keyboard in a
 	const popout = document.body.appendChild(document.createElement('iframe'));
 	const popoutDocument = popout.contentDocument as Document;
 	const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime, document: popoutDocument });
-	const { send, onFocusLeave } = renderPreviews(popoutDocument.body.appendChild(popoutDocument.createElement('div')));
+	const { send, onFocusLeave } = renderPreviews({ container: popoutDocument.body.appendChild(popoutDocument.createElement('div')) });
 	const inPopout = within(popoutDocument.body);
 
 	send(message('1'), message('2'));
@@ -247,4 +252,16 @@ it('gives a preview its whole time again once the previews are let go', async ()
 	act(() => jest.advanceTimersByTime(1));
 
 	expect(previews()).toHaveLength(0);
+});
+
+it('keeps the focus on a preview when the window changes layout', async () => {
+	const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+	const { send, relayout } = renderPreviews();
+
+	send(message('1'));
+	await user.tab();
+	const focused = previews()[0];
+	relayout(true);
+
+	expect(focused).toHaveFocus();
 });
