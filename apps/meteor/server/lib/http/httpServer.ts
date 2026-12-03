@@ -4,7 +4,7 @@ import type { Duplex } from 'node:stream';
 import { RESPONSE_ALREADY_SENT, createMiddlewareSlot, createNodeServer, createRootApp } from '@rocket.chat/http-router';
 import { WebApp } from 'meteor/webapp';
 
-const IDLE_SOCKET_TIMEOUT_MS = 5_000;
+import { closeIdleSocketsQuickly } from './socketTimeouts';
 
 /**
  * The root of every HTTP route the server answers. Requests no route claims are handed, untouched, to Meteor's webapp.
@@ -37,8 +37,7 @@ if (socketTimeout > 0) {
 	httpServer.keepAliveTimeout = socketTimeout;
 	httpServer.headersTimeout = socketTimeout + 1000;
 } else {
-	httpServer.setTimeout(IDLE_SOCKET_TIMEOUT_MS);
-	httpServer.on('request', WebApp._timeoutAdjustmentRequestCallback);
+	closeIdleSocketsQuickly(httpServer);
 }
 
 type UpgradeHandler = (req: IncomingMessage, socket: Duplex, head: Buffer) => boolean;
