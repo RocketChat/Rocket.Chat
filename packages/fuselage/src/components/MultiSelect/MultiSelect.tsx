@@ -149,7 +149,7 @@ function MultiSelect({
 				<Margins inline='x4'>
 					<FlexContainer>
 						<Box is='div'>
-							<Box is='div' display='flex' alignItems='center' flexWrap='wrap' margin='-x4' gap={4}>
+							<Box is='div' display='flex' flexGrow={1} alignItems='center' flexWrap='wrap' margin='-x4' gap={4}>
 								<Anchor
 									ref={anchorRef}
 									disabled={disabled ?? false}
