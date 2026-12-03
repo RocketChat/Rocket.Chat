@@ -254,6 +254,7 @@ describe('a call that runs in this window', () => {
 
 		expect(set).toHaveBeenCalledWith('chat');
 		expect(jumpToMessage).toHaveBeenCalledWith('message-id');
+		expect(screen.getByRole('button', { name: 'Chat' })).toHaveFocus();
 	});
 
 	it('clears the previews when the chat is opened', async () => {
@@ -273,11 +274,10 @@ describe('a call that runs in this window', () => {
 			},
 		});
 
-		await userEvent.click(screen.getByRole('button', { name: /Can everyone see my screen\?/ }));
+		expect(screen.getByRole('button', { name: /Can everyone see my screen\?/ })).toBeInTheDocument();
 
-		expect(screen.getByRole('button', { name: 'Chat' })).toHaveFocus();
-		expect(screen.queryByRole('button', { name: /Can everyone see my screen\?/ })).not.toBeInTheDocument();
-
+		// Closed again, so the preview would be back had opening the chat not cleared it.
+		await userEvent.click(screen.getByRole('button', { name: 'Chat' }));
 		await userEvent.click(screen.getByRole('button', { name: 'Chat' }));
 
 		expect(screen.queryByRole('button', { name: /Can everyone see my screen\?/ })).not.toBeInTheDocument();
