@@ -6,7 +6,7 @@ import type { Session } from './session';
 
 export type RoomType = 'c' | 'p' | 'd' | 'l';
 
-export type RoomItem = { rid: string; t: RoomType; name: string; title: string; unread: number; sortKey: string };
+export type RoomItem = { rid: string; t: RoomType; name: string; title: string; unread: number; sortKey: string; lastMessageText?: string; lastMessageUser?: string; lm?: string };
 
 // JSON turns every Date into an ISO string
 type Serialized<T> = T extends Date ? string : T extends object ? { [K in keyof T]: Serialized<T[K]> } : T;
@@ -30,19 +30,26 @@ export async function listRooms({ sdk }: Session): Promise<RoomItem[]> {
 	// Not in rest-typings, so no typed `rest.get`.
 	const [response, roomsResponse] = await Promise.all([sdk.rest.send('/v1/subscriptions.get', 'GET'), sdk.rest.send('/v1/rooms.get', 'GET')]);
 	const { update } = (await response.json()) as { update: Subscription[] };
-	const { update: rooms } = (await roomsResponse.json()) as { update: { _id: string; lm?: string }[] };
-	const lastMessage = new Map(rooms.map((r) => [r._id, r.lm]));
+	const { update: rooms } = (await roomsResponse.json()) as {
+		update: { _id: string; lm?: string; lastMessage?: { msg?: string; u?: { username?: string } } }[];
+	};
+	const roomData = new Map(rooms.map((r) => [r._id, r]));
 	return update
 		.filter((s) => s.open)
-		.map((s) => ({
-			rid: s.rid,
-			t: s.t,
-			name: s.name,
-			title: s.fname || s.name,
-			unread: s.unread,
-			// Activity order, as the web sidebar: last message, or the subscription date for a room with none
-			sortKey: String(lastMessage.get(s.rid) ?? s.ts ?? s._updatedAt),
-		}))
+		.map((s) => {
+			const room = roomData.get(s.rid);
+			return {
+				rid: s.rid,
+				t: s.t,
+				name: s.name,
+				title: s.fname || s.name,
+				unread: s.unread,
+				sortKey: String(room?.lm ?? s.ts ?? s._updatedAt),
+				lm: room?.lm,
+				lastMessageText: room?.lastMessage?.msg,
+				lastMessageUser: room?.lastMessage?.u?.username,
+			};
+		})
 		.sort((a, b) => b.sortKey.localeCompare(a.sortKey));
 }
 

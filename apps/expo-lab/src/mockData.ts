@@ -17,11 +17,11 @@ function extraRooms(): RoomItem[] {
 }
 
 export const mockRooms: RoomItem[] = [
-	{ rid: 'r1', t: 'c', name: 'general', title: 'general', unread: 3, sortKey: '5' },
-	{ rid: 'r2', t: 'c', name: 'design-review', title: 'design-review', unread: 0, sortKey: '4' },
-	{ rid: 'r3', t: 'p', name: 'launch-team', title: 'launch-team', unread: 12, sortKey: '3' },
-	{ rid: 'r4', t: 'd', name: 'ada.lovelace', title: 'ada.lovelace', unread: 0, sortKey: '2' },
-	{ rid: 'r5', t: 'c', name: 'a-channel-with-a-rather-long-name-that-must-truncate', title: 'a-channel-with-a-rather-long-name-that-must-truncate', unread: 120, sortKey: '1' },
+	{ rid: 'r1', t: 'c', name: 'general', title: 'general', unread: 3, sortKey: '5', lm: new Date().toISOString(), lastMessageText: 'Release notes are up, please review before EOD', lastMessageUser: 'rafael' },
+	{ rid: 'r2', t: 'c', name: 'design-review', title: 'design-review', unread: 0, sortKey: '4', lm: new Date(Date.now() - 3600_000).toISOString(), lastMessageText: 'Looks good, approved', lastMessageUser: 'maria' },
+	{ rid: 'r3', t: 'p', name: 'launch-team', title: 'launch-team', unread: 12, sortKey: '3', lm: new Date(Date.now() - 86400_000).toISOString(), lastMessageText: 'Can we move the launch to next week?', lastMessageUser: 'carlos' },
+	{ rid: 'r4', t: 'd', name: 'ada.lovelace', title: 'ada.lovelace', unread: 0, sortKey: '2', lm: new Date(Date.now() - 172800_000).toISOString(), lastMessageText: 'Thanks for the update!' },
+	{ rid: 'r5', t: 'c', name: 'a-channel-with-a-rather-long-name-that-must-truncate', title: 'a-channel-with-a-rather-long-name-that-must-truncate', unread: 120, sortKey: '1', lm: new Date(Date.now() - 604800_000).toISOString(), lastMessageText: 'This is a very long message that should be truncated in the sidebar preview because it exceeds what fits in one line', lastMessageUser: 'bot' },
 	...extraRooms(),
 ];
 
