@@ -1,6 +1,6 @@
 import type { Serialized, VideoConference } from '@rocket.chat/core-typings';
 
-import { mapVideoConfUserFromApi } from './mapVideoConfUserFromApi';
+import { mapVideoConfProviderParticipantFromApi, mapVideoConfUserFromApi } from './mapVideoConfUserFromApi';
 
 /**
  * REST hands every date over as an ISO string; the in-memory model uses `Date`. Reifying here is what lets
@@ -13,4 +13,7 @@ export const mapVideoConfFromApi = (videoConf: Serialized<VideoConference>): Vid
 		createdAt: new Date(videoConf.createdAt),
 		...(videoConf.endedAt && { endedAt: new Date(videoConf.endedAt) }),
 		users: videoConf.users.map(mapVideoConfUserFromApi),
+		...(videoConf.externalParticipants && {
+			externalParticipants: videoConf.externalParticipants.map(mapVideoConfProviderParticipantFromApi),
+		}),
 	}) as VideoConference;

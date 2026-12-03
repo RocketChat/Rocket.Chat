@@ -2,6 +2,7 @@ import type {
 	IRoom,
 	IStats,
 	IUser,
+	IVideoConferenceProviderParticipant,
 	IVoIPVideoConference,
 	VideoConference,
 	JoinableVideoConference,
@@ -54,6 +55,14 @@ export interface IVideoConfService {
 	): Promise<IUser['_id'][]>;
 	declineCall(uid: IUser['_id'], callId: VideoConference['_id']): Promise<void>;
 	leaveCall(uid: IUser['_id'], callId: VideoConference['_id']): Promise<void>;
+	recordProviderParticipant(
+		callId: VideoConference['_id'],
+		uid: IUser['_id'],
+		participant: IVideoConferenceProviderParticipant,
+	): Promise<void>;
+	setProviderParticipantWaiting(callId: VideoConference['_id'], uid: IUser['_id'], participantId: string, waiting: boolean): Promise<void>;
+	recordExternalParticipant(callId: VideoConference['_id'], participant: IVideoConferenceProviderParticipant): Promise<void>;
+	setExternalParticipantWaiting(callId: VideoConference['_id'], participantId: string, waiting: boolean): Promise<void>;
 	renewPresence(uid: IUser['_id'], callId: VideoConference['_id']): Promise<void>;
 	expirePresenceLeases(now?: Date): Promise<void>;
 	ringMember(uid: IUser['_id'], callId: VideoConference['_id'], memberId: IUser['_id']): Promise<boolean>;

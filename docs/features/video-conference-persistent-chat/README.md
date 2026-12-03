@@ -359,9 +359,15 @@ For the rest, one status from `getConferenceMemberStatus`:
 | Status | Meaning |
 |---|---|
 | **Ringing** | rung within the last 15s, and hasn't answered yet |
-| **Waiting for answer** | rung longer ago than that, and never answered |
+| **Not answered** | rung longer ago than that, and never answered |
 | **Declined** | dismissed the ring |
 | **Left** | joined and left since |
+| *(nothing)* | never asked anything: added without a ring, or answered and still connecting |
+
+The last row is deliberately silent. Joining clears `ringingAt`, and on a provider that reports presence the
+member is only in the call once the provider says they connected, so for those few seconds they look exactly
+like someone nobody has asked yet. No label is true of both; "waiting for answer" was true of neither. A join
+that never connects stays silent too, instead of claiming to wait for something.
 
 The entry accumulates rather than replaces — `joined` never goes back to false, and a decline stays recorded
 after the person changes their mind — so the fields are read in order of what happened *last*. Being in the call
@@ -510,7 +516,9 @@ after an admin toggled it and end a call still running in Jitsi. The cost is tha
 URL provider stays outside the sweep, waiting on the 24-hour TTL cron; closing that needs the call to carry how
 it was opened rather than the sweep guessing from a setting that can have changed since.
 
-This is deliberately **provider-agnostic**, and deliberately the *only* source of presence: the renewing window is
+This is deliberately **provider-agnostic**, and deliberately the *only* source of presence — for a provider that
+can't report presence itself (see [When the provider reports presence](#when-the-provider-reports-presence) for one
+that can): the renewing window is
 ours whether the call renders inside it or is handed to an iframe, so it needs no cooperation from Pexip, Jitsi,
 LiveKit or anyone else. Who is in a call is answered in one place, by evidence we own — a second source that could
 disagree with the roster is how a call ends up counted as occupied by one half of the code and empty by the other.
@@ -520,6 +528,47 @@ iframe and leave the tab open and you stay listed until the window closes; a win
 throttled hard enough to miss `PRESENCE_LEASE_MS` of renewals reads as gone until it renews again. Both are the
 cost of a single source of truth, and the lease is long enough — three minutes against a thirty-second heartbeat —
 that the second needs five missed renewals in a row.
+
+### When the provider reports presence
+
+A provider whose capabilities say `providerPresence` — Pexip, through its event sink — reports every connection
+itself, with the user id it was given as `callTag` and the times it connected and disconnected. For such a call
+that report is the **only** source of presence, and everything above about leaving and leases does not apply:
+
+- **Joining** from Rocket.Chat (`video-conference.join`) makes the user a member and counts as answering: the
+  ring stops and a direct call starts. It does not put them in the call. That waits for the provider.
+- **A connection** puts the member in the call from its `connect_time`, unless they already are.
+- **A disconnection** takes them out at its `end_time`, but only once none of their connections is still up: a
+  second window or device keeps them in the call. A disconnection is also proof they were in it, so a member
+  whose connection was never seen arriving is marked as having joined too.
+- **The call window leaving** (`pagehide`, the opener's watch, the plugin's `disconnected`) changes nothing in the
+  roster. It says nothing about the member's other windows and devices. It still closes the leaver's own popups.
+- **The call ends** when the provider reports it ending (`conference_ended`), not when the last member leaves:
+  guests and telephones that have no member can still be in it. A Pexip conference's name is always the call's
+  `_id`, which is what lets that event find it.
+
+**The lobby** has no say in any of this: a member waiting for a host to let them in is already in the call and
+busy. Each connection records whether it is waiting instead (`waiting` on the entry), from `service_type` on
+`participant_connected` and on every `participant_updated` after it: `waiting_room` for the lobby, `ivr` for the
+PIN prompt — a host can let somebody in from either — and `conference` once they are in. Only a change to that
+flag is broadcast, since Pexip repeats it on every update about the connection; see [The lobby](#the-lobby) for
+what the windows do with it.
+
+A connection without a call tag — a SIP device, or somebody who did not join through Rocket.Chat — is recorded
+the same way on the call itself, in `externalParticipants`, since there is no member to hold it. It counts for
+nothing in presence; it is there so the windows hear when it arrives, stops waiting, or ends.
+
+Both presence writes are conditional updates (`setUserJoinedIfConnectedById`, `setUserLeftIfDisconnectedById`)
+that read the member's connections as they stand when the write lands. Two events for one member can be handled
+at the same time, and asking the database rather than reading first is what keeps them from settling on a
+state their connections contradict.
+
+Nothing is inferred. Pexip retries an event it could not deliver every second and queues the rest, so a
+departure that happened while the workspace was down still arrives, late, with its real time. The call window
+doesn't send heartbeats for such a call: a Pexip call is not `embedded`, so the sweep never read them, and
+nothing else does. What isn't covered is an event Pexip gives up
+on, and a workspace without the event sink configured or on Infinity older than v33: nobody connects with a
+tag there, so nobody is ever shown as in the call.
 
 ### The window that opened the call watches it
 
@@ -817,6 +866,7 @@ both. A Jitsi plugin sending the same actions needs nothing new on this side.
 | plugin → window | `self` | `{ participantUuid, micMuted, camMuted, clientMuted, isHost, canControl }` | Where the viewer stands in the call; `canControl` is what offers the call-wide controls |
 | plugin → window | `roster` | `{ participants }` | Who the provider has in the call, the whole list on every change |
 | window → plugin | `chat-unread` | `{ unread }` | The same unread that badges the top bar's chat toggle |
+| window → plugin | `screen-share` | `{ allowed }` | Whether the viewer may start sharing their screen; see [Restricting screen sharing](#restricting-screen-sharing) |
 | window → plugin | `mute` / `mute-video` | `{ participantUuid, muted }` | The conference's own mute, which is the one a host can undo |
 | window → plugin | `admit` / `disconnect` | `{ participantUuid }` | Let somebody in, or hang up on them — turning someone away at the door is the same request as the latter |
 | window → plugin | `spotlight` | `{ participantUuid, active }` | |
@@ -825,11 +875,27 @@ both. A Jitsi plugin sending the same actions needs nothing new on this side.
 | window → plugin | `transfer` | `{ participantUuid, alias, role?, pin? }` | Move somebody to another conference. The role is deliberately never sent, so a transfer cannot quietly promote anyone |
 | window → plugin | `dtmf` | `{ participantUuid, digits }` | Keypad tones for whoever joined over a telephone line |
 | window → plugin | `mute-all-guests` | `{ muted }` | Silences the call at once |
+| window → plugin | `refresh-roster` | — | Ask the provider who is in the call and send the `roster` it answers. See [The lobby](#the-lobby) |
 
 `transfer`, `dtmf` and `mute-all-guests` are in the vocabulary and Pexip's plugin answers all three, but this
 window sends none of them — they are not features we support yet. They stay named so a plugin announcing one is
 understood rather than discarded, and so turning one on later is a control and a caller rather than a change to
 the protocol.
+
+#### Restricting screen sharing
+
+Whether a user may share their screen in a call is the `videoconf-share-screen` permission, checked against the
+call's room so that a room owner or moderator holds it there whatever their global roles. Every default role has
+it, so nothing changes until an administrator takes it away.
+
+The screen-share button is the provider's, so this window cannot hide it; it tells the plugin instead. It sends
+`screen-share` with every answer to `ready`, before the user can be past the prejoin screen, and again whenever
+the permission changes. Pexip's plugin then turns a press of its button into a toast saying sharing is not
+available, while still letting a presentation that is already running be stopped.
+
+Only the button is held back. The provider is never told, so this is not a security boundary: someone who starts
+a presentation any other way is not stopped. A plugin that does not announce `screen-share` ignores the message,
+and sharing there works as it always did.
 
 Unknown actions are ignored on both sides, so either half can learn a new message without breaking the other.
 
@@ -868,8 +934,8 @@ gave. Where the two disagree, both are simply shown — someone we still record 
 keeps their row with nothing to press on it, and someone whose join we have not heard about yet is listed as not
 in the call with the controls that do work.
 
-The lobby is the exception: anyone the provider has waiting is lifted into a group of their own ahead of the
-rest, because being let in is the only thing anyone can do about them, and a member sitting under "in the call"
+The lobby is the exception: anyone the provider has waiting is lifted into a group of their own, listed between
+"in the call" and "not in the call" — connected, but not in the call yet — because being let in is the only thing anyone can do about them, and a member sitting under "in the call"
 would be offered a ring instead of the admit they need.
 
 **A control is offered only when three things agree**: the provider announced the feature in `ready`, the viewer
@@ -883,14 +949,54 @@ That rule is not a nicety: the protocol carries no replies, so a request the pro
 a console this window cannot read, and the only sign of it is the next roster looking exactly like the last one.
 A control offered against any of the three is a button that silently does nothing, every time it is pressed.
 
-Identity is `client/views/conference/lib/callParticipants.ts`. Every control is addressed by the participant's
-`uuid` and never by a name; whether that participant *is* a known user is a separate question, answered by a
-uuid the member's own client claimed with the display name corroborating it, or — failing a claim — by exactly
-one member wearing that name. Two namesakes with nothing to separate them is a coin toss rather than a match,
-and losing it would put one person's microphone under another's face, so it resolves to an external participant
-instead. The claim is self-reported and unverifiable against the provider, which is why the name still has to
-agree: impersonation is narrowed to two users who are already indistinguishable on screen, which was accepted
-deliberately.
+Identity is `packages/ui-conference/src/lib/callParticipants.ts`. Every control is addressed by the
+participant's `uuid` and never by a name; whether that participant *is* a known user is a separate question,
+answered by the member's `providerParticipants`, or — for a member with none in the call — by being the only
+member wearing that name. Two namesakes with nothing to separate them is a coin toss rather than a match, and
+losing it would put one person's microphone under another's face, so it resolves to an external participant
+instead.
+
+`providerParticipants` comes from Pexip. The join url carries the member's user id as `callTag` (Infinity v33
+and later), and Pexip repeats it with the participant's `uuid` and connect time on `participant_connected`, and
+with the end time on `participant_disconnected`. The server keeps one entry per connection on the member —
+`{ id, connectedAt, leftAt? }` — so a reload, a second window or a second device each add one rather than
+replacing the last. A disconnect can be the first the server hears of a connection, so it records the
+connection as well. These entries are also what decides whether the member is in the call (see
+[When the provider reports presence](#when-the-provider-reports-presence)). The plugin can't do any of this
+itself: its API does not expose a participant's call tag.
+
+A member connected from several places has one row, carrying the newest connection's controls — for the viewer,
+always their own window's, which the plugin reports before the event sink has been heard from. Each other
+connection the provider still has gets a row under it, named after the member and labelled "Another
+connection", with controls of its own so a connection left behind by a closed window can be hung up. A
+connection the server hasn't recorded is never added to a member who already has one by name: it is most likely
+theirs, but it could be a namesake who followed a link, so it stays external until the server says.
+
+A claim settles the pairing whatever name the provider shows, because the name typed on Pexip's own join screen
+is exactly what drifts from the member's. The tag is the plain user id and is trusted as is: anyone who can edit
+their join url and holds the pin can appear under another member's row, which was accepted deliberately. Without
+a working event sink no connection is ever recorded, and the panel falls back to names for everyone but the
+viewer.
+
+#### The lobby
+
+Somebody is waiting for a host when they are in the lobby or at the PIN prompt — a SIP device that was never
+given the PIN sits there until a host lets it in or the prompt times out. Pexip's plugin hears when somebody
+starts waiting but never when they stop — turned away, let in by another host, or hanging up or timing out while
+they wait — and a guest is not told about the lobby at all, so a participant promoted to host has never heard of
+anybody already waiting. Left alone, a host's panel keeps offering Admit and
+Reject for somebody who is gone, and a new host's shows a waiting member as already in the call.
+
+The event sink hears all of it, as the `waiting` flag on each connection (see
+[When the provider reports presence](#when-the-provider-reports-presence)). `useLobbyRefresh` watches which of
+the live connections are waiting, the members' and the call's `externalParticipants` alike, and whenever that set changes — or the viewer becomes someone who can
+let people in — sends `refresh-roster`. The plugin then asks Infinity for the conference's participant list and
+answers with a `roster` built from it, so who is waiting and who is in the call still comes from the provider;
+the server only says when to ask. Only a plugin that announces `refresh-roster` is asked, and only by a viewer
+who controls the conference, since nobody else is shown the lobby.
+
+Infinity's own `isWaiting` is the lobby alone, so the plugin reads `service_type` itself and reports both as
+`isWaiting`. Admit is the same request either way.
 
 ## Settings
 

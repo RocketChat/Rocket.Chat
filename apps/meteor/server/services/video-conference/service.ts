@@ -1,3 +1,5 @@
+import crypto from 'crypto';
+
 import { Apps } from '@rocket.chat/apps';
 import type { AppVideoConfProviderManager } from '@rocket.chat/apps/dist/server/managers/AppVideoConfProviderManager';
 import type { VideoConfData, VideoConfDataExtended } from '@rocket.chat/apps-engine/definition/videoConfProviders';
@@ -14,6 +16,7 @@ import type {
 	LivechatInstructions,
 	AtLeast,
 	IGroupVideoConference,
+	IVideoConferenceProviderParticipant,
 	IVideoConferenceUser,
 	IMessage,
 	IStats,
@@ -26,6 +29,7 @@ import type {
 	Optional,
 	ExternalVideoConference,
 	IVoIPVideoConference,
+	RequiredField,
 } from '@rocket.chat/core-typings';
 import {
 	UserStatus,
@@ -76,6 +80,10 @@ import { addUsersToRoomMethod } from '../../meteor-methods/rooms/addUsersToRoom'
 import { settings } from '../../settings';
 
 const logger = new Logger('VideoConference');
+
+const MAX_SIP_ALIAS_ATTEMPTS = 20;
+
+const isDuplicateKeyError = (err: unknown): boolean => err instanceof Error && err.message.includes('E11000');
 
 export class VideoConfService extends ServiceClassInternal implements IVideoConfService {
 	protected name = 'video-conference';
@@ -212,13 +220,9 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 
 		// Only a provider supplied by an app has an app to ask; the apps engine throws for a built-in one.
 		if (!this.isEmbeddedProvider(call.providerName)) {
-			const blocks = await (
-				await this.getProviderManager()
-			)
-				.getVideoConferenceInfo(call.providerName, call, user || undefined)
-				.catch((e) => {
-					throw new Error(e);
-				});
+			const blocks = await this.getBlocks(call.providerName, call, user || undefined).catch((e) => {
+				throw new Error(e);
+			});
 
 			if (blocks?.length) {
 				return blocks as UiKit.ModalSurfaceLayout;
@@ -249,6 +253,15 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 				},
 			},
 		];
+	}
+
+	private async getBlocks(providerName: string, call: any, user?: any) {
+		const provider = videoConfProviders.getVideoConfProviderHandler(providerName);
+		if (provider) {
+			return provider.getVideoConferenceInfo(call, user);
+		}
+
+		return (await this.getProviderManager()).getVideoConferenceInfo(call.providerName, call, user || undefined);
 	}
 
 	public async cancel(uid: IUser['_id'], callId: VideoConference['_id']): Promise<void> {
@@ -372,7 +385,7 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 	}
 
 	public async listProviders(): Promise<{ key: string; label: string }[]> {
-		return videoConfProviders.getProviderList();
+		return videoConfProviders.getAllProviders();
 	}
 
 	public async listProviderCapabilities(providerName: string): Promise<VideoConferenceCapabilities> {
@@ -533,6 +546,11 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		return videoConfProviders.getProviderCapabilities(providerName)?.embedded === true;
 	}
 
+	/** Whether the provider's own report of who is connected is what decides who is in the call. */
+	private hasProviderPresence(providerName: string): boolean {
+		return videoConfProviders.getProviderCapabilities(providerName)?.providerPresence === true;
+	}
+
 	private supportsPersistentChat(providerName: string): boolean {
 		return videoConfProviders.getProviderCapabilities(providerName)?.persistentChat === true;
 	}
@@ -561,10 +579,11 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			});
 		}
 
-		if (this.isEmbeddedProvider(call.providerName)) {
+		if (this.isEmbeddedProvider(call.providerName) || this.hasProviderPresence(call.providerName)) {
 			// Ending the call ends it for whoever was still in it, and each of them is owed their status back. Nobody
-			// else reports their departure: the call is over, so there is no leave left to arrive. Only embedded joins
-			// claim busy in the first place, so only they have anything to give back.
+			// else reports their departure: the call is over, so there is no leave left to arrive. Only embedded
+			// joins and provider-reported connections claim busy in the first place, so only they have anything to
+			// give back.
 			await Promise.all(call.users.filter(isInVideoConference).map(({ _id }) => this.releaseBusyForCall(_id)));
 		}
 
@@ -680,11 +699,22 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		if (this.isEmbeddedProvider(providerName)) {
 			return;
 		}
-		const manager = await this.getProviderManager();
-		const configured = await manager.isFullyConfigured(providerName).catch(() => false);
+		const configured = await this.isFullyConfigured(providerName);
 		if (!configured) {
 			throw new Error(availabilityErrors.NOT_CONFIGURED);
 		}
+	}
+
+	private async isFullyConfigured(providerName: string): Promise<boolean> {
+		const provider = videoConfProviders.getVideoConfProviderHandler(providerName);
+		if (provider) {
+			return provider.isFullyConfigured();
+		}
+
+		const manager = await this.getProviderManager();
+		const configured = await manager.isFullyConfigured(providerName).catch(() => false);
+
+		return configured;
 	}
 
 	private async getValidatedProvider(): Promise<string> {
@@ -853,6 +883,8 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			providerName,
 		});
 
+		await this.maybeAddSipAliasToCall(callId, providerName);
+
 		await this.runNewVideoConferenceEvent(callId);
 
 		const isEmbedded = this.isEmbeddedProvider(providerName);
@@ -945,6 +977,88 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		await subscriptions.forEach((subscription) => this.notifyUser(subscription.u._id, action, params));
 	}
 
+	/**
+	 * A fresh eight-digit alias, never starting with a zero.
+	 *
+	 * Rejection-sampled rather than taken modulo the byte: 256 divides by neither 9 nor 10, so `value % 10`
+	 * would make the low digits measurably likelier than the high ones. An alias is short and dialling one
+	 * reaches a live conference, so an occasional discarded byte is worth not skewing the space.
+	 */
+	private makeSipAlias(): string {
+		const result: number[] = [];
+		const buffer = new Uint8Array(16);
+		crypto.getRandomValues(buffer);
+
+		let bufferIndex = 0;
+
+		const nextByte = (): number => {
+			if (bufferIndex >= buffer.length) {
+				crypto.getRandomValues(buffer);
+				bufferIndex = 0;
+			}
+			return buffer[bufferIndex++];
+		};
+
+		// 252 is the largest multiple of 9 at or below 256; anything above it is discarded rather than folded in.
+		while (result.length === 0) {
+			const value = nextByte();
+			if (value < 252) {
+				result.push((value % 9) + 1);
+			}
+		}
+
+		// 250 is the same bound for 10, the remaining digits being allowed to be zero.
+		while (result.length < 8) {
+			const value = nextByte();
+			if (value < 250) {
+				result.push(value % 10);
+			}
+		}
+
+		return result.join('');
+	}
+
+	/**
+	 * Gives a call an alias, trying again on collision.
+	 *
+	 * The index is unique, so a number already in use comes back as a write error rather than quietly
+	 * overwriting somebody else's conference — which is what makes retrying the whole of the collision
+	 * handling. Giving up is not fatal: the call runs, it just cannot be dialled into.
+	 */
+	private async addSipAlias(callId: string, attempt = 0): Promise<string | null> {
+		const alias = this.makeSipAlias();
+
+		try {
+			await VideoConferenceModel.setSipAliasById(callId, alias);
+			return alias;
+		} catch (err) {
+			if (!isDuplicateKeyError(err)) {
+				logger.error({ msg: 'Failed to add Sip Alias to video conference', err });
+				return null;
+			}
+		}
+
+		if (attempt >= MAX_SIP_ALIAS_ATTEMPTS) {
+			logger.error({ msg: 'Failed to generate a unique SIP alias for this conference.', callId });
+			return null;
+		}
+
+		return this.addSipAlias(callId, attempt + 1);
+	}
+
+	/** Only the internal Pexip provider can be dialled into, and only while the workspace asks for aliases. */
+	private async maybeAddSipAliasToCall(callId: string, providerName: string): Promise<void> {
+		if (providerName !== 'core.pexip') {
+			return;
+		}
+
+		if (!settings.get('Pexip_Integration_SIP_AddAlias')) {
+			return;
+		}
+
+		await this.addSipAlias(callId);
+	}
+
 	private async startGroup(
 		providerName: string,
 		user: IUser,
@@ -964,6 +1078,8 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			},
 			providerName,
 		});
+
+		await this.maybeAddSipAliasToCall(callId, providerName);
 
 		await this.runNewVideoConferenceEvent(callId);
 
@@ -1090,6 +1206,12 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			throw new Error('video-conf-provider-unavailable');
 		}
 
+		const provider = videoConfProviders.getVideoConfProviderHandler(call.providerName);
+		if (provider) {
+			// TODO: compensate for the getRoomName?
+			return provider.generateUrl(call);
+		}
+
 		const title = isGroupVideoConference(call) ? call.title || (await this.getRoomName(call.rid)) : '';
 		const callData: VideoConfData = {
 			_id: call._id,
@@ -1143,9 +1265,16 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		return 'Rocket.Chat';
 	}
 
+	/** Narrows the call for a provider that takes a url, after `getUrl` has made sure there is one. */
+	private requireCallUrl(call: ExternalVideoConference): asserts call is RequiredField<ExternalVideoConference, 'url'> {
+		if (!call.url) {
+			throw new Error('Call url is missing');
+		}
+	}
+
 	private async getUrl(
 		call: ExternalVideoConference,
-		user?: AtLeast<IUser, '_id' | 'username' | 'name'>,
+		user?: AtLeast<IUser, '_id' | 'username' | 'name' | 'avatarETag'>,
 		options: VideoConferenceJoinOptions = {},
 	): Promise<string> {
 		if (!videoConfProviders.isProviderAvailable(call.providerName)) {
@@ -1155,6 +1284,22 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		if (!call.url) {
 			call.url = await this.generateNewUrl(call);
 			await VideoConferenceModel.setUrlById(call._id, call.url);
+		}
+
+		const userData = user && {
+			_id: user._id,
+			username: user.username as string,
+			name: user.name as string,
+			avatarETag: user.avatarETag || null,
+			ts: new Date(),
+		};
+
+		const provider = videoConfProviders.getVideoConfProviderHandler(call.providerName);
+		if (provider) {
+			this.requireCallUrl(call);
+
+			// TODO: compensate for the call title?
+			return provider.customizeUrl(call, userData, options);
 		}
 
 		const callData: VideoConfDataExtended = {
@@ -1169,12 +1314,6 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			},
 			title: await this.getCallTitle(call),
 			discussionRid: call.discussionRid,
-		};
-
-		const userData = user && {
-			_id: user._id,
-			username: user.username as string,
-			name: user.name as string,
 		};
 
 		return (await this.getProviderManager()).customizeUrl(call.providerName, callData, userData, options);
@@ -1202,6 +1341,11 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			return;
 		}
 
+		const provider = videoConfProviders.getVideoConfProviderHandler(call.providerName);
+		if (provider) {
+			return provider.onNewVideoConference(call);
+		}
+
 		return (await this.getProviderManager()).onNewVideoConference(call.providerName, call);
 	}
 
@@ -1221,6 +1365,11 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		}
 
 		if (this.isEmbeddedProvider(call.providerName)) {
+			return;
+		}
+
+		const provider = videoConfProviders.getVideoConfProviderHandler(call.providerName);
+		if (provider) {
 			return;
 		}
 
@@ -1244,6 +1393,11 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 
 		if (this.isEmbeddedProvider(call.providerName)) {
 			return;
+		}
+
+		const provider = videoConfProviders.getVideoConfProviderHandler(call.providerName);
+		if (provider) {
+			return provider.onUserJoin(call, user);
 		}
 
 		return (await this.getProviderManager()).onUserJoin(call.providerName, call, user);
@@ -1283,14 +1437,20 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		// (it no-ops for an existing member), the second marks them present. Running both also closes the race
 		// where two joins land between the read above and the write.
 		await VideoConferenceModel.addMemberById(call._id, { _id, username, name, avatarETag, ts });
-		await VideoConferenceModel.setUserJoinedById(call._id, _id, ts);
+		if (this.hasProviderPresence(call.providerName)) {
+			// Joining is still answering, so the ring stops. Being in the call waits for the provider to say so.
+			await VideoConferenceModel.unsetUserRingingById(call._id, _id);
+		} else {
+			await VideoConferenceModel.setUserJoinedById(call._id, _id, ts);
+		}
 		this.notifyConferenceUpdate(call._id);
 		// And the room, as every other change to the roster does, so the call's message block keeps its count.
 		this.notifyVideoConfUpdate(call.rid, call._id);
 
 		// In a call is busy, for as long as it lasts. Embedded only: the claim is released by leaving, by the
 		// heartbeat sweep or by the call ending, and a non-embedded call has none of those — the claim would
-		// outrank whatever status the user sets by hand, leaving them busy forever.
+		// outrank whatever status the user sets by hand, leaving them busy forever. A provider that reports
+		// presence claims it from its own report instead, since joining from here does not put anyone in the call.
 		if (isEmbedded) {
 			await this.claimBusyForCall(_id);
 		}
@@ -1576,6 +1736,15 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			return;
 		}
 
+		// The provider reports the departure itself, from the connection that actually ended: a window closing
+		// says nothing about the member's other windows and devices. Only the leaver's own popups are ours to close.
+		if (this.hasProviderPresence(call.providerName)) {
+			if (this.runsInOurCallWindow(call.providerName)) {
+				this.notifyUser(uid, 'end', { callId: call._id, rid: call.rid, uid: call.createdBy._id });
+			}
+			return;
+		}
+
 		const leftAt = new Date();
 		await VideoConferenceModel.setUserLeftById(callId, uid, leftAt);
 		this.notifyVideoConfUpdate(call.rid, callId);
@@ -1632,6 +1801,92 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			await Presence.endActiveState(uid, this.name);
 		} catch (err) {
 			logger.warn({ msg: 'Failed to restore a user status after a call', uid, err });
+		}
+	}
+
+	/**
+	 * Records a connection the provider reported a member making, or its end, so every window can pair the
+	 * member with each of their connections by id rather than by the name the provider shows.
+	 *
+	 * For a provider that reports presence, this is also what puts the member in the call and takes them out —
+	 * and so what marks them busy and gives their status back: in while any of their connections is up, out once
+	 * the last one ends. An end can be the first the server hears of a connection, so it records the connection
+	 * as well.
+	 *
+	 * The last member leaving does not end the call: guests and phones the conference has no member for can
+	 * still be in it. The provider reports the call ending as well, and that is what ends it.
+	 */
+	public async recordProviderParticipant(
+		callId: VideoConference['_id'],
+		uid: IUser['_id'],
+		participant: IVideoConferenceProviderParticipant,
+	): Promise<void> {
+		await VideoConferenceModel.addUserProviderParticipantById(callId, uid, participant);
+		if (participant.leftAt) {
+			await VideoConferenceModel.setUserProviderParticipantLeftById(callId, uid, participant.id, participant.leftAt);
+		}
+
+		this.notifyConferenceUpdate(callId);
+
+		const call = await VideoConferenceModel.findOneById(callId, { projection: { rid: 1, providerName: 1 } });
+		if (!call || !this.hasProviderPresence(call.providerName)) {
+			return;
+		}
+
+		// Each write only happens if the member's connections, as they stand when it lands, call for it. Asking
+		// whether it happened, rather than reading the member first, keeps two events for one member from racing.
+		const changed = participant.leftAt
+			? await VideoConferenceModel.setUserLeftIfDisconnectedById(callId, uid, participant.leftAt, participant.connectedAt)
+			: await VideoConferenceModel.setUserJoinedIfConnectedById(callId, uid, participant.connectedAt);
+		if (!changed) {
+			return;
+		}
+
+		await (participant.leftAt ? this.releaseBusyForCall(uid) : this.claimBusyForCall(uid));
+		this.notifyConferenceUpdate(callId);
+		this.notifyVideoConfUpdate(call.rid, callId);
+	}
+
+	/**
+	 * Records whether one of a member's connections is in the provider's lobby, so every window can tell when
+	 * somebody starts or stops waiting for a host.
+	 *
+	 * Says nothing about presence: a member waiting to be let in is already in the call as far as the roster and
+	 * their status are concerned.
+	 */
+	public async setProviderParticipantWaiting(
+		callId: VideoConference['_id'],
+		uid: IUser['_id'],
+		participantId: string,
+		waiting: boolean,
+	): Promise<void> {
+		if (await VideoConferenceModel.setUserProviderParticipantWaitingById(callId, uid, participantId, waiting)) {
+			this.notifyConferenceUpdate(callId);
+		}
+	}
+
+	/**
+	 * Records a connection the provider reported that belongs to no member, or its end, so every window can tell
+	 * when somebody it has no member for arrives, leaves, or stops waiting for a host.
+	 *
+	 * Nobody's presence follows from it: there is no member to put in the call. An end can be the first the server
+	 * hears of a connection, so it records the connection as well.
+	 */
+	public async recordExternalParticipant(callId: VideoConference['_id'], participant: IVideoConferenceProviderParticipant): Promise<void> {
+		const added = await VideoConferenceModel.addExternalParticipantById(callId, participant);
+		const left = participant.leftAt
+			? await VideoConferenceModel.setExternalParticipantLeftById(callId, participant.id, participant.leftAt)
+			: false;
+
+		if (added || left) {
+			this.notifyConferenceUpdate(callId);
+		}
+	}
+
+	/** The same as {@link setProviderParticipantWaiting}, for a connection that belongs to no member. */
+	public async setExternalParticipantWaiting(callId: VideoConference['_id'], participantId: string, waiting: boolean): Promise<void> {
+		if (await VideoConferenceModel.setExternalParticipantWaitingById(callId, participantId, waiting)) {
+			this.notifyConferenceUpdate(callId);
 		}
 	}
 
