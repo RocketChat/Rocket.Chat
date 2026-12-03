@@ -1,0 +1,23 @@
+apps/meteor/tests/end-to-end/api/openapi.ts
+  s_bb699ee5e6108a::t_0568cb3b2d5b5e 109-136
+  s_bb699ee5e6108a::t_9881283e9d196f 137-150
+apps/meteor/server/api/default/openApi.ts
+  s_bb699ee5e6108a::t_383f9e4a1e9b6a 1-2,5,10,17,155-164
+  s_bb699ee5e6108a::t_5439d3099cfa74 165
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5c2efbbe8e895067a5c7ad1436d32feeef2b62be",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
