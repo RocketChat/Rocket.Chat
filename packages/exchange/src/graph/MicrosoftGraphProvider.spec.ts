@@ -262,6 +262,8 @@ describe('MicrosoftGraphProvider', () => {
 		});
 
 		describe('series masters across the pages of one read', () => {
+			afterEach(() => jest.restoreAllMocks());
+
 			const MASTER_ID = 'series-1';
 			const SUBJECT = 'Weekly sync';
 
@@ -344,7 +346,6 @@ describe('MicrosoftGraphProvider', () => {
 				await provider.listEvents(MAILBOX, timeWindow, NEXT_LINK);
 
 				expect(masterFetches()).toBe(1);
-				now.mockRestore();
 			});
 		});
 	});
