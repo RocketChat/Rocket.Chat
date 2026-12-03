@@ -48,12 +48,12 @@ const FileGroupAttachments = ({ messages }: { messages: IMessage[] }) => {
 		<Stack
 			direction='column'
 			align='start'
-			gap={4}
+			gap='x4'
 			role='group'
 			aria-label={t('Files_from_user', { count, name: senderName })}
 			id={`${groupId}-file-group`}
 		>
-			<Stack direction='row' align='center' gap={4}>
+			<Stack direction='row' align='center' gap='x4'>
 				<Text fontScale='c1' color='hint' truncate>
 					{t('Files_count', { count })}
 				</Text>
@@ -82,7 +82,7 @@ const FileGroupAttachments = ({ messages }: { messages: IMessage[] }) => {
 						</MessageFileGroupMosaic>
 					)}
 					{visibleFiles.length > 0 && (
-						<Stack direction='column' gap={4} role='list'>
+						<Stack direction='column' gap='x4' role='list'>
 							{visibleFiles.map((item) => (
 								<FileGroupFileRow key={`${item.message._id}-${item.attachmentIndex}`} item={item} />
 							))}
