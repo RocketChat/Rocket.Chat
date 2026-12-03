@@ -1,12 +1,12 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
-import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { pipeline } from 'node:stream';
+import { Readable } from 'node:stream';
 
-import { WebApp } from 'meteor/webapp';
-
+import { setStaticFilesHeaders } from '../lib/cors/cors';
+import { fallbackUrlUnder, routePatternUnder } from '../lib/http/fallbackUrl';
+import { httpApp } from '../lib/http/httpServer';
 import { SystemLogger } from '../lib/logger/system';
 
 declare const __meteor_bootstrap__: { serverDir: string };
@@ -25,13 +25,20 @@ const FILES = new Map(
 	}),
 );
 
+const mountPath = '/video-conference/rnnoise';
+
 /** Serves RNNoise to the conference window from the installed package, so clients never fetch it from a third party. */
-WebApp.connectHandlers.use('/video-conference/rnnoise', async (req: IncomingMessage, res: ServerResponse) => {
-	const asset = req.method === 'GET' || req.method === 'HEAD' ? FILES.get(new URL(req.url ?? '/', 'http://localhost').pathname) : undefined;
+httpApp.all(routePatternUnder(mountPath), async (c, next) => {
+	const url = fallbackUrlUnder(c.env.incoming.url, mountPath);
+	if (url === undefined) {
+		return next();
+	}
+	setStaticFilesHeaders(c.env.incoming, c.env.outgoing);
+
+	const { method } = c.req;
+	const asset = method === 'GET' || method === 'HEAD' ? FILES.get(new URL(url, 'http://localhost').pathname) : undefined;
 	if (!asset) {
-		res.writeHead(404);
-		res.end();
-		return;
+		return c.body(null, 404);
 	}
 
 	let filePath: string;
@@ -39,37 +46,31 @@ WebApp.connectHandlers.use('/video-conference/rnnoise', async (req: IncomingMess
 		filePath = nodeRequire.resolve(asset.specifier);
 	} catch (err) {
 		SystemLogger.error({ msg: 'RNNoise is not installed', err });
-		res.writeHead(404);
-		res.end();
-		return;
+		return c.body(null, 404);
 	}
 
 	const stats = await stat(filePath).catch(() => undefined);
 	if (!stats?.isFile()) {
-		res.writeHead(404);
-		res.end();
-		return;
+		return c.body(null, 404);
 	}
 
 	// Revalidated on every load rather than kept for a while: the URL has no version, so an upgraded package would
 	// otherwise be paired with an old worklet.
 	const lastModified = stats.mtime.toUTCString();
-	if (req.headers['if-modified-since'] === lastModified) {
-		res.writeHead(304);
-		res.end();
-		return;
+	if (c.req.header('if-modified-since') === lastModified) {
+		return c.body(null, 304);
 	}
 
-	res.writeHead(200, {
+	const headers = {
 		'Content-Type': asset.contentType,
-		'Content-Length': stats.size,
+		'Content-Length': String(stats.size),
 		'Cache-Control': 'no-cache',
 		'Last-Modified': lastModified,
-	});
-	if (req.method === 'HEAD') {
-		res.end();
-		return;
+	};
+	if (method === 'HEAD') {
+		return c.body(null, 200, headers);
 	}
 
-	pipeline(createReadStream(filePath), res, (err) => err && SystemLogger.warn({ msg: 'RNNoise could not be sent', err }));
+	const file = createReadStream(filePath).on('error', (err) => SystemLogger.warn({ msg: 'RNNoise could not be sent', err }));
+	return c.body(Readable.toWeb(file) as ReadableStream, 200, headers);
 });
