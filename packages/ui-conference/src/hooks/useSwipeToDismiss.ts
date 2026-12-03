@@ -14,7 +14,8 @@ export const useSwipeToDismiss = (onDismiss: () => void): RefCallback<HTMLElemen
 
 	return useCallback(
 		(node: HTMLElement) => {
-			let startX: number | undefined;
+			// Moved only by the finger that started it, whatever other fingers do meanwhile.
+			let swipe: { pointerId: number; startX: number } | undefined;
 
 			const follow = (distance: number) => {
 				const swiping = Math.abs(distance) > SWIPE_SLOP_PX;
@@ -23,24 +24,24 @@ export const useSwipeToDismiss = (onDismiss: () => void): RefCallback<HTMLElemen
 			};
 
 			const handlePointerDown = (event: PointerEvent) => {
-				if (event.pointerType === 'touch') {
-					startX = event.clientX;
+				if (event.pointerType === 'touch' && !swipe) {
+					swipe = { pointerId: event.pointerId, startX: event.clientX };
 				}
 			};
 
 			const handlePointerMove = (event: PointerEvent) => {
-				if (startX !== undefined) {
-					follow(event.clientX - startX);
+				if (swipe?.pointerId === event.pointerId) {
+					follow(event.clientX - swipe.startX);
 				}
 			};
 
 			const handlePointerUp = (event: PointerEvent) => {
-				if (startX === undefined) {
+				if (swipe?.pointerId !== event.pointerId) {
 					return;
 				}
 
-				const distance = event.clientX - startX;
-				startX = undefined;
+				const distance = event.clientX - swipe.startX;
+				swipe = undefined;
 
 				if (Math.abs(distance) > node.offsetWidth * SWIPE_DISMISS_RATIO) {
 					dismiss();
@@ -50,8 +51,12 @@ export const useSwipeToDismiss = (onDismiss: () => void): RefCallback<HTMLElemen
 				follow(0);
 			};
 
-			const handlePointerCancel = () => {
-				startX = undefined;
+			const handlePointerCancel = (event: PointerEvent) => {
+				if (swipe?.pointerId !== event.pointerId) {
+					return;
+				}
+
+				swipe = undefined;
 				follow(0);
 			};
 
