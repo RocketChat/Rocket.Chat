@@ -50,7 +50,6 @@ import {
 import { isTruthy } from '@rocket.chat/tools';
 
 import { adminFields } from '../../../lib/rooms/adminFields';
-import { omit } from '../../../lib/utils/omit';
 import { canAccessRoomAsync, canAccessRoomIdAsync, roomAccessAttributes } from '../../lib/authorization/canAccessRoom';
 import { getRoomAbacLockContext } from '../../lib/authorization/getRoomAbacLockContext';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
@@ -60,7 +59,8 @@ import { applyAirGappedRestrictionsValidation } from '../../lib/cloud/license/ai
 import * as dataExport from '../../lib/dataExport';
 import { eraseRoom } from '../../lib/eraseRoom';
 import { findUsersOfRoomOrderedByRole } from '../../lib/findUsersOfRoomOrderedByRole';
-import { FileUpload } from '../../lib/media/file-upload';
+import { postUploadAsMessage } from '../../lib/media/file-upload/postUploadAsMessage';
+import { storeTemporaryUpload } from '../../lib/media/file-upload/storeTemporaryUpload';
 import { loadRoomHistory, type RoomHistoryResult } from '../../lib/messages/loadRoomHistory';
 import { notifyOnSubscriptionChanged } from '../../lib/notifyListener';
 import { openRoom } from '../../lib/openRoom';
@@ -69,7 +69,6 @@ import { syncRolePrioritiesForRoomIfRequired } from '../../lib/rooms/syncRolePri
 import { getUsersHiddenFrom } from '../../lib/statusVisibility/hiddenUsers';
 import { unbanUserFromRoom } from '../../lib/unbanUserFromRoom';
 import { createDiscussion } from '../../meteor-methods/messages/createDiscussion';
-import { sendFileMessage } from '../../meteor-methods/messages/sendFileMessage';
 import { executeArchiveRoom } from '../../meteor-methods/rooms/archiveRoom';
 import { cleanRoomHistoryMethod } from '../../meteor-methods/rooms/cleanRoomHistory';
 import { executeGetRoomRoles } from '../../meteor-methods/rooms/getRoomRoles';
@@ -289,9 +288,6 @@ API.v1.addRoute(
 				throw new ClientSafeError('error-no-file-uploaded', 'No file was uploaded');
 			}
 
-			const expiresAt = new Date();
-			expiresAt.setHours(expiresAt.getHours() + 24);
-
 			let content;
 
 			if (fields.content) {
@@ -303,21 +299,17 @@ API.v1.addRoute(
 				}
 			}
 
-			const details = {
-				name: file.filename,
-				size: file.size,
-				type: file.mimetype,
-				rid: this.urlParams.rid,
-				userId: this.userId,
-				content,
-				expiresAt,
-			};
-
-			// TODO: In the future, we should isolate file receival from storage and post-processing.
-			const fileStore = FileUpload.getStore('Uploads');
-			const uploadedFile = await fileStore.insert(details, file.tempFilePath);
-
-			await Uploads.updateFileComplete(uploadedFile._id, this.userId, omit(uploadedFile, '_id'));
+			const uploadedFile = await storeTemporaryUpload(
+				{
+					name: file.filename,
+					size: file.size,
+					type: file.mimetype,
+					rid: this.urlParams.rid,
+					userId: this.userId,
+					content,
+				},
+				file.tempFilePath,
+			);
 
 			return API.v1.success({
 				file: {
@@ -338,36 +330,7 @@ API.v1.addRoute(
 				return API.v1.forbidden();
 			}
 
-			const file = await Uploads.findOneByIdAndUserIdAndRoomId(this.urlParams.fileId, this.userId, this.urlParams.rid);
-
-			if (!file) {
-				throw new ClientSafeError('invalid-file');
-			}
-
-			if ((this.bodyParams.description?.length ?? 0) > settings.get<number>('Message_MaxAllowedSize')) {
-				throw new ClientSafeError('error-message-size-exceeded');
-			}
-
-			file.description = this.bodyParams.description;
-			delete this.bodyParams.description;
-
-			if (this.bodyParams.fileName) {
-				file.name = this.bodyParams.fileName;
-				delete this.bodyParams.fileName;
-			}
-
-			if (this.bodyParams.fileContent) {
-				file.content = this.bodyParams.fileContent;
-				delete this.bodyParams.fileContent;
-			}
-
-			await applyAirGappedRestrictionsValidation(() =>
-				sendFileMessage(this.userId, { roomId: this.urlParams.rid, file, msgData: this.bodyParams }),
-			);
-
-			await Uploads.confirmTemporaryFile(this.urlParams.fileId, this.userId);
-
-			const message = await Messages.getMessageByFileIdAndUsername(file._id, this.userId);
+			const message = await postUploadAsMessage(this.userId, this.urlParams.rid, this.urlParams.fileId, this.bodyParams);
 
 			return API.v1.success({
 				message,
