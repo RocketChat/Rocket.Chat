@@ -27,9 +27,9 @@ export async function notifyAuthorOnReaction(
 	}
 
 	const subscription = await Subscriptions.findOneByRoomIdAndUserId(room._id, author._id, {
-		projection: { desktopNotifications: 1, disableNotifications: 1, audioNotificationValue: 1 },
+		projection: { desktopNotifications: 1, disableNotifications: 1, audioNotificationValue: 1, ignored: 1 },
 	});
-	if (!subscription || subscription.disableNotifications) {
+	if (!subscription || subscription.disableNotifications || subscription.ignored?.includes(user._id)) {
 		return message;
 	}
 

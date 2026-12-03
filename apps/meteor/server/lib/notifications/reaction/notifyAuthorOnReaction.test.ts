@@ -91,6 +91,26 @@ describe('notifyAuthorOnReaction', () => {
 		expect(notifyDesktopUserStub.called).to.be.false;
 	});
 
+	it('does not notify when the author ignores the reactor in the room', async () => {
+		modelsMock.Subscriptions.findOneByRoomIdAndUserId.resolves({
+			desktopNotifications: 'all',
+			disableNotifications: false,
+			ignored: ['reactor'],
+		});
+		await notifyAuthorOnReaction(message, { user: reactor, reaction: ':smile:', room });
+		expect(notifyDesktopUserStub.called).to.be.false;
+	});
+
+	it('notifies when the author ignores someone other than the reactor', async () => {
+		modelsMock.Subscriptions.findOneByRoomIdAndUserId.resolves({
+			desktopNotifications: 'all',
+			disableNotifications: false,
+			ignored: ['someone-else'],
+		});
+		await notifyAuthorOnReaction(message, { user: reactor, reaction: ':smile:', room });
+		expect(notifyDesktopUserStub.calledOnce).to.be.true;
+	});
+
 	it('does not notify when desktop notifications are gated off', async () => {
 		shouldNotifyDesktopStub.returns(false);
 		await notifyAuthorOnReaction(message, { user: reactor, reaction: ':smile:', room });
