@@ -3,12 +3,13 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Analytics } from '@rocket.chat/core-services';
 import { mountNodeHandler } from '@rocket.chat/http-router';
 import { parseCookie } from 'cookie';
-import express, { type Request, type RequestHandler } from 'express';
+import express, { type NextFunction, type Request, type RequestHandler, type Response } from 'express';
 
 import { getSeatsRequestLink } from './lib/license/getSeatsRequestLink';
 import { authenticationMiddleware, hasPermissionMiddleware } from '../../server/api/v1/middlewares/authentication';
 import { getCheckoutUrl, fallback } from '../../server/lib/cloud/getCheckoutUrl';
 import { httpApp } from '../../server/lib/http/httpServer';
+import { SystemLogger } from '../../server/lib/logger/system';
 
 const apiServer = express();
 apiServer.disable('x-powered-by');
@@ -25,18 +26,37 @@ const parseCookies: RequestHandler = (req, _res, next) => {
 	next();
 };
 
+const treatFailureAsUnauthorized =
+	(middleware: (req: Request, res: Response, next: NextFunction) => Promise<void>) =>
+	async (req: Request, res: Response, next: NextFunction) => {
+		try {
+			await middleware(req, res, next);
+		} catch (err) {
+			SystemLogger.error({ msg: 'Failed to authorize the seats request', err });
+			req.unauthorized = true;
+			next();
+		}
+	};
+
 router.get(
 	'/',
 	parseCookies,
-	authenticationMiddleware({ rejectUnauthorized: false, cookies: true }),
-	hasPermissionMiddleware('manage-cloud', {
-		rejectUnauthorized: false,
-	}),
+	treatFailureAsUnauthorized(authenticationMiddleware({ rejectUnauthorized: false, cookies: true })),
+	treatFailureAsUnauthorized(
+		hasPermissionMiddleware('manage-cloud', {
+			rejectUnauthorized: false,
+		}),
+	),
 	async (req: Request, res) => {
-		const { access_token: _accessToken, ...params } = req.query as Record<string, string>;
-		const url = await getSeatsRequestLink(req.unauthorized ? fallback : (await getCheckoutUrl()).url, params);
+		let url = fallback;
+		try {
+			const { access_token: _accessToken, ...params } = req.query;
+			url = await getSeatsRequestLink(req.unauthorized ? fallback : (await getCheckoutUrl()).url, params);
 
-		await Analytics.saveSeatRequest();
+			await Analytics.saveSeatRequest();
+		} catch (err) {
+			SystemLogger.error({ msg: 'Failed to build the seats request link', err });
+		}
 
 		res.writeHead(302, { Location: url });
 		res.end();
