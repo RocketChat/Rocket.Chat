@@ -3,6 +3,7 @@ import url from 'node:url';
 
 import type { RootMiddleware } from '@rocket.chat/http-router';
 import { Logger } from '@rocket.chat/logger';
+import { parseCookie, stringifySetCookie } from 'cookie';
 import type { StaticFiles } from 'meteor/webapp';
 import { WebApp, WebAppInternals } from 'meteor/webapp';
 
@@ -154,6 +155,22 @@ WebAppInternals.staticFilesMiddleware = function (
 	}
 
 	return _staticFilesMiddleware(staticFiles, req, res, next);
+};
+
+/**
+ * Gives an answer of the root app what Meteor's static files step gives every answer of the fallback: any origin may
+ * read it, and a client whose cache predates the forced caching version is told to clear it.
+ */
+export const setStaticFilesHeaders = (req: http.IncomingMessage, res: http.ServerResponse): void => {
+	res.setHeader('Access-Control-Allow-Origin', '*');
+
+	if (cachingVersion && parseCookie(req.headers.cookie ?? '').cache_version !== cachingVersion) {
+		res.appendHeader(
+			'Set-Cookie',
+			stringifySetCookie({ name: 'cache_version', value: cachingVersion, path: '/' }, { encode: encodeURIComponent }),
+		);
+		res.setHeader('Clear-Site-Data', '"cache"');
+	}
 };
 
 // A chunk missing from the build must fail to load, not be cached for good as the page.
