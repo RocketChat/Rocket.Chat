@@ -1,0 +1,25 @@
+apps/meteor/server/lib/media/assets/assets.ts
+  s_bb699ee5e6108a::t_e0a8d3a7efa0d6 2,8,13-15,418-433,436-451,453-454,456-457,460,463-465,468,470-475,478-482
+apps/meteor/server/routes/i18n.ts
+  s_bb699ee5e6108a::t_929edf9caea257 3-5,10,12-15,17,19-20,22,25-26
+apps/meteor/tests/end-to-end/api/http-routes.ts
+  s_bb699ee5e6108a::t_3f150dad29cbf0 821
+apps/meteor/server/routes/rnnoise.ts
+  s_bb699ee5e6108a::t_5422398c820f31 5,7-9,28-29,31-39,41,49,54,60-61,64,66,69-71,74-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "78d62cfa35f03e839877c9a6a31f94c32bf67899",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
