@@ -3,6 +3,9 @@ import { Image, Linking, Pressable, TextInput, View, Text, type ViewStyle, type 
 import typographyTokens from '@rocket.chat/fuselage-tokens/dist/typography.json';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
+import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
+import statusTokens from '@rocket.chat/fuselage-tokens/dist/status.json';
+import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 
 const font = fontTokens.light;
 const { fontScale: scales } = typographyTokens;
@@ -25,6 +28,40 @@ const colorMap: Record<string, string> = {
 	info: font.info,
 	danger: font.danger,
 	white: font.white,
+};
+
+const surface = surfaceTokens.light;
+const status = statusTokens.light;
+const stroke = strokeTokens.light;
+
+const backgroundColorMap: Record<string, string> = {
+	'surface-light': surface.light,
+	'surface-tint': surface.tint,
+	'surface-room': surface.room,
+	'surface-neutral': surface.neutral,
+	'surface-disabled': surface.disabled,
+	'surface-hover': surface.hover,
+	'surface-selected': surface.selected,
+	'surface-dark': surface.dark,
+	'surface-featured': surface.featured,
+	'surface-sidebar': surface.sidebar,
+	'status-background-info': status.info,
+	'status-background-success': status.success,
+	'status-background-danger': status.danger,
+	'status-background-warning': status.warning,
+	'status-background-warning-2': status['warning-2'],
+};
+
+const strokeColorMap: Record<string, string> = {
+	'extra-light': stroke.extraLight,
+	light: stroke.light,
+	medium: stroke.medium,
+	dark: stroke.dark,
+	'extra-dark': stroke.extraDark,
+	'extra-light-highlight': stroke.extraLightHighlight,
+	highlight: stroke.highlight,
+	'extra-light-error': stroke.extraLightError,
+	error: stroke.error,
 };
 
 function parseSpacing(value: string | number | undefined): number | undefined {
@@ -60,8 +97,16 @@ export type BoxProps = {
 	width?: number | string;
 	height?: number | string;
 	overflow?: ViewStyle['overflow'];
+	padding?: string | number;
+	paddingBlock?: string | number;
+	paddingInline?: string | number;
+	paddingInlineStart?: string | number;
+	paddingInlineEnd?: string | number;
 	marginBlockStart?: number;
 	marginBlockEnd?: number;
+	backgroundColor?: string;
+	borderWidth?: string | number;
+	borderColor?: string;
 	borderRadius?: string | number;
 	withTruncatedText?: boolean;
 	onClick?: (() => void) | undefined;
@@ -92,6 +137,17 @@ function buildViewStyle(props: BoxProps): ViewStyle {
 	if (props.alignItems) s.alignItems = props.alignItems as ViewStyle['alignItems'];
 	if (props.justifyContent) s.justifyContent = props.justifyContent as ViewStyle['justifyContent'];
 
+	const pad = parseSpacing(props.padding);
+	if (pad !== undefined) s.padding = pad;
+	const padBlock = parseSpacing(props.paddingBlock);
+	if (padBlock !== undefined) s.paddingVertical = padBlock;
+	const padInline = parseSpacing(props.paddingInline);
+	if (padInline !== undefined) s.paddingHorizontal = padInline;
+	const padStart = parseSpacing(props.paddingInlineStart);
+	if (padStart !== undefined) s.paddingStart = padStart;
+	const padEnd = parseSpacing(props.paddingInlineEnd);
+	if (padEnd !== undefined) s.paddingEnd = padEnd;
+
 	const g = parseSpacing(props.gap);
 	if (g !== undefined) s.gap = g;
 	const rg = parseSpacing(props.rowGap);
@@ -101,12 +157,24 @@ function buildViewStyle(props: BoxProps): ViewStyle {
 
 	if (props.minWidth !== undefined) s.minWidth = parseSpacing(props.minWidth) as ViewStyle['minWidth'];
 	if (props.maxWidth !== undefined) s.maxWidth = parseSpacing(props.maxWidth) as ViewStyle['maxWidth'];
-	if (props.width !== undefined) s.width = parseSpacing(props.width) as ViewStyle['width'];
+	if (props.width !== undefined) {
+		const w = props.width === 'full' ? '100%' : parseSpacing(props.width);
+		if (w !== undefined) s.width = w as ViewStyle['width'];
+	}
 	if (props.height !== undefined) s.height = parseSpacing(props.height) as ViewStyle['height'];
 	if (props.overflow) s.overflow = props.overflow;
 	if (props.marginBlockStart !== undefined) s.marginTop = props.marginBlockStart;
 	if (props.marginBlockEnd !== undefined) s.marginBottom = props.marginBlockEnd;
 
+	if (props.backgroundColor) {
+		s.backgroundColor = backgroundColorMap[props.backgroundColor] ?? props.backgroundColor;
+	}
+	if (props.borderWidth !== undefined) {
+		s.borderWidth = props.borderWidth === 'none' ? 0 : (parseSpacing(props.borderWidth) ?? 0);
+	}
+	if (props.borderColor) {
+		s.borderColor = strokeColorMap[props.borderColor] ?? props.borderColor;
+	}
 	const r = resolveRadius(props.borderRadius);
 	if (r !== undefined) s.borderRadius = r;
 
@@ -199,11 +267,22 @@ function Box({ is, children, fontScale, color, display, withTruncatedText, onCli
 	}
 
 	if (tag === 'input' || tag === 'textarea') {
+		const inputViewStyle = buildViewStyle(rest as BoxProps);
+		const inputTextStyle = buildTextStyle(fontScale, color);
+		const inputDefaults: TextStyle = { fontSize: 14 };
+		if (!inputViewStyle.borderWidth && rest.borderWidth !== 'none') {
+			inputDefaults.borderWidth = 1;
+			inputDefaults.borderColor = '#cbced1';
+			inputDefaults.borderRadius = 4;
+		}
+		if (!inputViewStyle.paddingHorizontal) inputDefaults.paddingHorizontal = 12;
+		if (!inputViewStyle.paddingVertical) inputDefaults.paddingVertical = 8;
 		return (
 			<TextInput
 				multiline={tag === 'textarea'}
 				editable={!disabled}
-				style={[{ borderWidth: 1, borderColor: '#cbced1', borderRadius: 4, paddingHorizontal: 12, paddingVertical: 8, fontSize: 14 }, style as TextStyle]}
+				placeholderTextColor={colorMap.hint}
+				style={[inputDefaults, inputViewStyle as TextStyle, inputTextStyle, style as TextStyle]}
 				{...(rest as Record<string, unknown>)}
 			/>
 		);
