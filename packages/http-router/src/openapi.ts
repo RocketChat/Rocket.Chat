@@ -46,6 +46,8 @@ export type Route = {
 	'x-permissions'?: string[];
 	'x-license'?: string[];
 	'x-two-factor-required'?: boolean;
+	// The query parameters are all of the query: the route refuses a key they do not list.
+	'x-query-closed'?: true;
 };
 
 type TOperation = 'hasAll' | 'hasAny';
@@ -249,6 +251,22 @@ const referenceSchema = (schema: AnySchema): AnySchema => {
 	sharedSchemas.set($id, definition);
 
 	return { $ref: `#/components/schemas/${$id}` };
+};
+
+/** Whether a query schema refuses the keys it does not list, so per-field parameters can say so. */
+const refusesUnlistedKeys = (schema: unknown): boolean => {
+	if (!schema || typeof schema !== 'object') {
+		return false;
+	}
+	const objectSchema = schema as ObjectSchemaLike & { additionalProperties?: unknown };
+	if (objectSchema.additionalProperties === false) {
+		return true;
+	}
+	if (objectSchema.allOf) {
+		return objectSchema.allOf.some(refusesUnlistedKeys);
+	}
+	const branches = objectSchema.anyOf ?? objectSchema.oneOf;
+	return Boolean(branches?.length) && branches!.every(refusesUnlistedKeys);
 };
 
 const collectProperties = (schema: unknown): CollectedProperties | undefined => {
@@ -529,6 +547,7 @@ export const buildOperation = (method: string, path: string, options: OpenAPIDoc
 		...(permissions.length && { 'x-permissions': permissions }),
 		...(options.license?.length && { 'x-license': [...options.license] }),
 		...(options.twoFactorRequired && { 'x-two-factor-required': true }),
+		...(refusesUnlistedKeys(getSchema(options.query)) && { 'x-query-closed': true as const }),
 		tags: options.tags,
 	};
 };

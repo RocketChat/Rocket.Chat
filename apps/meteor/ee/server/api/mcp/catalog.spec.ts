@@ -242,6 +242,7 @@ describe('MCP tool catalog', () => {
 				count: { type: ['number', 'null'] },
 			},
 			required: ['roomId'],
+			additionalProperties: false,
 		});
 		expect(tool?.description).toBe('GET /api/v1/chat.syncMessages (Chat)\n\nSync the messages of a room');
 	});
@@ -256,7 +257,16 @@ describe('MCP tool catalog', () => {
 			username: { type: 'string' },
 		});
 		expect(tools[0]?.inputSchema.required).toEqual(['roomId']);
+		// The route refuses other keys, and the tool says so.
+		expect(tools[0]?.inputSchema.additionalProperties).toBe(false);
 		expect(tools[1]?.inputSchema.required).toEqual(['userId']);
+	});
+
+	it('leaves other keys allowed when the route query accepts them', () => {
+		const tool = getExtendedTools().find(({ name }) => name === 'get_channels_list_joined');
+
+		expect(tool?.inputSchema.properties).toEqual({ count: { type: 'number' } });
+		expect(tool?.inputSchema).not.toHaveProperty('additionalProperties');
 	});
 
 	it('reuses the generated catalogs between requests', () => {

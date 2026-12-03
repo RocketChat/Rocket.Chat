@@ -130,6 +130,21 @@ describe('buildOperation', () => {
 		]);
 	});
 
+	it('should mark the operation when its query refuses the keys it does not list', () => {
+		const strict = { type: 'object', properties: { roomId: { type: 'string' } }, additionalProperties: false };
+		const open = { type: 'object', properties: { roomId: { type: 'string' } } };
+
+		expect(build('GET', '/api/v1/a', { query: ajv.compile(strict) })['x-query-closed']).toBe(true);
+		expect(build('GET', '/api/v1/b', { query: ajv.compile(open) })).not.toHaveProperty('x-query-closed');
+		expect(
+			build('GET', '/api/v1/c', { query: ajv.compile({ oneOf: [strict, { ...strict, properties: { roomName: { type: 'string' } } }] }) })[
+				'x-query-closed'
+			],
+		).toBe(true);
+		expect(build('GET', '/api/v1/d', { query: ajv.compile({ oneOf: [strict, open] }) })).not.toHaveProperty('x-query-closed');
+		expect(build('GET', '/api/v1/e')).not.toHaveProperty('x-query-closed');
+	});
+
 	it('should fall back to a single parameter for non-object query schemas', () => {
 		const query = ajv.compile({ type: 'string' });
 

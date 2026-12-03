@@ -221,9 +221,9 @@ const ensureObjectSchema = (schema: unknown): Record<string, unknown> => {
 type RouteParameter = { name: string; in: string; required?: boolean; schema: unknown };
 
 /** Reassembles the object schema of a route's query string from its per-field OpenAPI parameters. */
-const querySchemaFromParameters = (parameters: RouteParameter[] = []): Record<string, unknown> | undefined => {
+const querySchemaFromParameters = (parameters: RouteParameter[] = [], closed = false): Record<string, unknown> | undefined => {
 	const query = parameters.filter((parameter) => parameter.in === 'query');
-	if (!query.length) {
+	if (!query.length && !closed) {
 		return undefined;
 	}
 	const required = query.filter((parameter) => parameter.required).map(({ name }) => name);
@@ -231,6 +231,8 @@ const querySchemaFromParameters = (parameters: RouteParameter[] = []): Record<st
 		type: 'object',
 		properties: Object.fromEntries(query.map(({ name, schema }) => [name, schema])),
 		...(required.length && { required }),
+		// The route refuses other keys, so a client that reads the schema does not send them.
+		...(closed && { additionalProperties: false }),
 	};
 };
 
@@ -242,7 +244,7 @@ const rawSchemaForRoute = (path: string, method: McpMethod): unknown => {
 	}
 	return method === 'post' || method === 'put'
 		? route.requestBody?.content?.['application/json']?.schema
-		: querySchemaFromParameters(route.parameters);
+		: querySchemaFromParameters(route.parameters, route['x-query-closed'] === true);
 };
 
 const routeDescription = (path: string, method: McpMethod): string | undefined => {
