@@ -1,8 +1,9 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IMessage, IUser, AtLeast } from '@rocket.chat/core-typings';
-import { isDirectMessageRoom } from '@rocket.chat/core-typings';
 import { Messages, Rooms, Users } from '@rocket.chat/models';
 import moment from 'moment';
+
+import { isSelfDMRoom } from '../../../lib/rooms/isSelfDMRoom';
 
 import { canSendMessageAsync } from '../../lib/authorization/canSendMessage';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
@@ -62,8 +63,8 @@ export async function executeUpdateMessage(
 
 	if (typeof blockEditInMinutes === 'number' && blockEditInMinutes !== 0) {
 		const room = await Rooms.findOneById(message.rid, { projection: { t: 1, uids: 1 } });
-		const isSelfDM = Boolean(room && isDirectMessageRoom(room) && room.uids?.length === 1 && room.uids[0] === uid);
-		const bypassBlockTimeLimit = isSelfDM || (await hasPermissionAsync(uid, 'bypass-time-limit-edit-and-delete', message.rid));
+		const bypassBlockTimeLimit =
+			isSelfDMRoom(room ?? undefined, uid) || (await hasPermissionAsync(uid, 'bypass-time-limit-edit-and-delete', message.rid));
 
 		if (!bypassBlockTimeLimit) {
 			let currentTsDiff = 0;

@@ -1,9 +1,9 @@
 import type { IUser, IRoom } from '@rocket.chat/core-typings';
-import { isDirectMessageRoom } from '@rocket.chat/core-typings';
 import { Rooms } from '@rocket.chat/models';
 
 import { canAccessRoomAsync } from './canAccessRoom';
 import { hasPermissionAsync } from './hasPermission';
+import { isSelfDMRoom } from '../../../lib/rooms/isSelfDMRoom';
 import { getValue } from '../../settings/raw';
 
 const elapsedTime = (ts: Date): number => {
@@ -57,8 +57,8 @@ export const canDeleteMessageAsync = async (
 	if (!allowed) {
 		return false;
 	}
-	const isSelfDM = isDirectMessageRoom(room) && room.uids?.length === 1 && room.uids[0] === deletingUser._id;
-	const bypassBlockTimeLimit = isSelfDM || (await hasPermissionAsync(deletingUser._id, 'bypass-time-limit-edit-and-delete', rid));
+	const bypassBlockTimeLimit =
+		isSelfDMRoom(room, deletingUser._id) || (await hasPermissionAsync(deletingUser._id, 'bypass-time-limit-edit-and-delete', rid));
 
 	if (!bypassBlockTimeLimit) {
 		const blockDeleteInMinutes = await getValue('Message_AllowDeleting_BlockDeleteInMinutes');

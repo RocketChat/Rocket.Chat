@@ -1,16 +1,10 @@
-import {
-	isDirectMessageRoom,
-	isEncryptedMessageContent,
-	type IEditedMessage,
-	type IMessage,
-	type IRoom,
-	type ISubscription,
-} from '@rocket.chat/core-typings';
+import { isEncryptedMessageContent, type IEditedMessage, type IMessage, type IRoom, type ISubscription } from '@rocket.chat/core-typings';
 import { MessageTypes } from '@rocket.chat/message-types';
 import { Random } from '@rocket.chat/random';
 import { differenceInMinutes } from 'date-fns/differenceInMinutes';
 
 import type { DataAPI } from './ChatAPI';
+import { isSelfDMRoom } from '../../../lib/rooms/isSelfDMRoom';
 import { Messages, Rooms, Subscriptions } from '../../stores';
 import { sdk } from '../SDKClient';
 import { hasAtLeastOnePermission, hasPermission } from '../authorization';
@@ -85,9 +79,8 @@ export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage
 		}
 
 		const blockEditInMinutes = settings.peek('Message_AllowEditing_BlockEditInMinutes');
-		const room = Rooms.state.get(message.rid);
-		const isSelfDM = Boolean(room && isDirectMessageRoom(room) && room.uids?.length === 1 && room.uids[0] === getUserId());
-		const bypassBlockTimeLimit = isSelfDM || hasPermission('bypass-time-limit-edit-and-delete', message.rid);
+		const bypassBlockTimeLimit =
+			isSelfDMRoom(Rooms.state.get(message.rid), getUserId()) || hasPermission('bypass-time-limit-edit-and-delete', message.rid);
 
 		const elapsedMinutes = differenceInMinutes(new Date(), message.ts);
 		if (!bypassBlockTimeLimit && elapsedMinutes && blockEditInMinutes && elapsedMinutes > blockEditInMinutes) {
@@ -231,9 +224,8 @@ export const createDataAPI = ({ rid, tmid }: { rid: IRoom['_id']; tmid: IMessage
 		}
 
 		const blockDeleteInMinutes = settings.peek('Message_AllowDeleting_BlockDeleteInMinutes');
-		const room = Rooms.state.get(message.rid);
-		const isSelfDM = Boolean(room && isDirectMessageRoom(room) && room.uids?.length === 1 && room.uids[0] === uid);
-		const bypassBlockTimeLimit = isSelfDM || hasPermission('bypass-time-limit-edit-and-delete', message.rid);
+		const bypassBlockTimeLimit =
+			isSelfDMRoom(Rooms.state.get(message.rid), uid) || hasPermission('bypass-time-limit-edit-and-delete', message.rid);
 		const elapsedMinutes = differenceInMinutes(new Date(), message.ts);
 		const onTimeForDelete = bypassBlockTimeLimit || !blockDeleteInMinutes || !elapsedMinutes || elapsedMinutes <= blockDeleteInMinutes;
 

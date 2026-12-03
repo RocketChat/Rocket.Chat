@@ -1,7 +1,9 @@
-import { isDirectMessageRoom, isRoomFederated } from '@rocket.chat/core-typings';
+import { isRoomFederated } from '@rocket.chat/core-typings';
 import type { IRoom, IMessage, ISubscription } from '@rocket.chat/core-typings';
 import { usePermission, useSetting, useUser } from '@rocket.chat/ui-contexts';
 import { differenceInMinutes } from 'date-fns/differenceInMinutes';
+
+import { isSelfDMRoom } from '../../../../lib/rooms/isSelfDMRoom';
 
 import type { MessageActionConfig } from '../../../lib/MessageAction';
 import { useChat } from '../../../views/room/contexts/ChatContext';
@@ -31,8 +33,7 @@ export const useEditMessageAction = (
 			return false;
 		}
 
-		const isSelfDM = isDirectMessageRoom(room) && room.uids?.length === 1 && room.uids[0] === user?._id;
-		if (!canBypassBlockTimeLimit && !isSelfDM && blockEditInMinutes) {
+		if (!canBypassBlockTimeLimit && !isSelfDMRoom(room, user?._id) && blockEditInMinutes) {
 			const currentTsDiff = message.ts ? differenceInMinutes(new Date(), message.ts) : undefined;
 			return typeof currentTsDiff === 'number' && currentTsDiff < blockEditInMinutes;
 		}

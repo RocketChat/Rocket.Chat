@@ -117,6 +117,9 @@ describe('canDeleteMessageAsync', () => {
 		findRoom.resolves({ _id: rid, t: 'd', uids: [author._id] });
 		expect(await canDeleteMessageAsync(author, messageOf(author, minutesAgo(15)))).to.be.true;
 
+		findRoom.resolves({ _id: rid, t: 'd', uids: [author._id, author._id] });
+		expect(await canDeleteMessageAsync(author, messageOf(author, minutesAgo(15)))).to.be.true;
+
 		findRoom.resolves({ _id: rid, t: 'd', uids: [author._id, moderator._id] });
 		expect(await canDeleteMessageAsync(author, messageOf(author, minutesAgo(15)))).to.be.false;
 	});

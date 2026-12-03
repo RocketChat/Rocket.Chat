@@ -1,7 +1,8 @@
-import { isDirectMessageRoom, type IRoom, type IUser, type IUpload } from '@rocket.chat/core-typings';
+import type { IRoom, IUser, IUpload } from '@rocket.chat/core-typings';
 import { useSetting, usePermission } from '@rocket.chat/ui-contexts';
 import { useMemo } from 'react';
 
+import { isSelfDMRoom } from '../../../../../../lib/rooms/isSelfDMRoom';
 import { Rooms } from '../../../../../stores';
 import { getDifference, MINUTES } from '../lib/getDifference';
 
@@ -12,8 +13,7 @@ export const useMessageDeletionIsAllowed = (rid: IRoom['_id'], file: IUpload, ui
 	const userHasPermissionToDeleteOwn = usePermission('delete-own-message');
 	const bypassBlockTimeLimit = usePermission('bypass-time-limit-edit-and-delete', rid);
 	const blockDeleteInMinutes = useSetting('Message_AllowDeleting_BlockDeleteInMinutes', 0);
-	const room = Rooms.state.get(rid);
-	const isSelfDM = Boolean(room && isDirectMessageRoom(room) && room.uids?.length === 1 && room.uids[0] === uid);
+	const isSelfDM = isSelfDMRoom(Rooms.state.get(rid), uid);
 
 	const isDeletionAllowed = useMemo(() => {
 		if (canForceDelete) {
