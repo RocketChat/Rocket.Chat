@@ -1,0 +1,21 @@
+apps/meteor/tests/end-to-end/api/request-seats.ts
+  s_bb699ee5e6108a::t_38853d5831749c 1-48
+apps/meteor/ee/server/requestSeatsRoute.ts
+  s_bb699ee5e6108a::t_bdb814a393aafe 1-2,4-5,11,14,22-26,43-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ba90b0b34f905601860fd14547f04b3233eda19e",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
