@@ -795,7 +795,7 @@ const chatEndpoints = API.v1
 			const msg = await getSingleMessage(this.userId, this.queryParams.msgId);
 
 			if (!msg) {
-				return API.v1.failure();
+				throw new ClientSafeError('error-message-not-found', 'The provided "msgId" does not match any existing message.');
 			}
 
 			const [message] = await normalizeMessagesForUser([msg], this.userId);
