@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import TeamsListWrapper from './TeamsListWrapper';
 import TeamsPanelCollapser from './TeamsPanelCollapser';
 import TeamsPanelEmpty from './TeamsPanelEmpty';
+import { useSaveSidebarTeams, useSidebarTeams } from './hooks/useSidebarTeams';
 import { useTeamSubscriptions, useTeamsList } from './hooks/useTeamsList';
 import { useTeamsPanelStore } from './teamsPanelStore';
 import type { RoomListItemViewMode } from '../../components/RoomListItem/RoomListItem';
@@ -41,8 +42,8 @@ const TeamsPanel = () => {
 	const allTeams = useTeamSubscriptions();
 	const expandedTeams = useTeamsPanelStore((state) => state.expandedTeams);
 	const toggleTeam = useTeamsPanelStore((state) => state.toggleTeam);
-	const teamsUnreads = useTeamsPanelStore((state) => state.teamsUnreads);
-	const moveTeam = useTeamsPanelStore((state) => state.moveTeam);
+	const { teamsUnreads } = useSidebarTeams();
+	const { moveTeam, setTeamUnreads } = useSaveSidebarTeams();
 	const teams = useTeamsList({ teams: allTeams, expandedTeams, filterText, teamsUnreads });
 	const teamKeys = useMemo(() => allTeams.map(({ key }) => key), [allTeams]);
 	const hasTeams = allTeams.length > 0;
@@ -125,6 +126,7 @@ const TeamsPanel = () => {
 								canMoveDown={!filtering && teamKeys.indexOf(team.key) < teamKeys.length - 1}
 								onMoveUp={() => moveTeam(teamKeys, team.key, 'up')}
 								onMoveDown={() => moveTeam(teamKeys, team.key, 'down')}
+								onSetUnreads={(option, value) => setTeamUnreads(teamKeys, team.key, option, value)}
 								onToggle={() => !filtering && toggleTeam(team.key)}
 							/>
 						)}

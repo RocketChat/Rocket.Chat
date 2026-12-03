@@ -4642,6 +4642,33 @@ describe('[Users]', () => {
 				});
 		});
 
+		it('should persist the sidebarTeams preference in the order sent, with each team unread options', async () => {
+			const sidebarTeams = [{ _id: 'team-b', keepUnreadsOnTop: true }, { _id: 'team-a', showUnreads: true }, { _id: 'team-c' }];
+
+			await request
+				.post(api('users.setPreferences'))
+				.set(credentials)
+				.send({ data: { sidebarTeams } })
+				.expect(200)
+				.expect((res) => {
+					expect(res.body).to.have.property('success', true);
+				});
+
+			await request
+				.get(api('users.getPreferences'))
+				.set(credentials)
+				.expect(200)
+				.expect((res) => {
+					expect(res.body.preferences.sidebarTeams).to.deep.equal(sidebarTeams);
+				});
+
+			await request
+				.post(api('users.setPreferences'))
+				.set(credentials)
+				.send({ data: { sidebarTeams: [] } })
+				.expect(200);
+		});
+
 		it('should fail when utcOffset is not a number', async () => {
 			await request
 				.post(api('users.setPreferences'))

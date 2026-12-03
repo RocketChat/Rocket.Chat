@@ -1,11 +1,11 @@
+import type { ISidebarTeam } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
-import { act, renderHook } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 
+import type { TeamUnreadOptions } from './useSidebarTeams';
 import { useTeamSubscriptions, useTeamsList } from './useTeamsList';
 import { createFakeSubscription } from '../../../../tests/mocks/data';
-import type { TeamUnreadOptions } from '../teamsPanelStore';
-import { useTeamsPanelStore } from '../teamsPanelStore';
 
 const subscription = (overrides: Partial<SubscriptionWithRoom>) =>
 	createFakeSubscription({
@@ -29,17 +29,21 @@ const incidents = subscription({ rid: 'ops-incidents', name: 'incidents', fname:
 const general = subscription({ rid: 'general', name: 'general', fname: 'general' });
 const roomOfTeamNotJoined = subscription({ rid: 'orphan', name: 'orphan', fname: 'Orphan', teamId: 'other' });
 
-const renderTeamsList = (expandedTeams: string[], filterText?: string, teamsUnreads?: Record<string, TeamUnreadOptions>) =>
+const renderTeamsList = (
+	expandedTeams: string[],
+	filterText?: string,
+	teamsUnreads?: Record<string, TeamUnreadOptions>,
+	sidebarTeams: ISidebarTeam[] = [],
+) =>
 	renderHook(() => useTeamsList({ teams: useTeamSubscriptions(), expandedTeams, filterText, teamsUnreads }), {
 		wrapper: mockAppRoot()
 			.withSubscriptions([operations, backend, general, engineering, incidents, roomOfTeamNotJoined])
 			.withUserPreference('sidebarSortby', 'activity')
+			.withUserPreference('sidebarTeams', sidebarTeams)
 			.build(),
 	});
 
 describe('useTeamsList', () => {
-	afterEach(() => useTeamsPanelStore.setState({ teamsOrder: [] }));
-
 	it('should list the joined teams alphabetically, leaving out rooms outside teams and teams the user is not in', () => {
 		const { result } = renderTeamsList([]);
 
@@ -68,12 +72,8 @@ describe('useTeamsList', () => {
 		]);
 	});
 
-	it('should follow the order the user moved the teams to, and ignore a move past either end', () => {
-		const { result } = renderTeamsList([]);
-
-		act(() => useTeamsPanelStore.getState().moveTeam(['eng', 'ops'], 'ops', 'up'));
-		act(() => useTeamsPanelStore.getState().moveTeam(['ops', 'eng'], 'ops', 'up'));
-		act(() => useTeamsPanelStore.getState().moveTeam(['ops', 'eng'], 'eng', 'down'));
+	it('should follow the team order saved for the user, and list the teams missing from it after, alphabetically', () => {
+		const { result } = renderTeamsList([], undefined, undefined, [{ _id: 'ops' }]);
 
 		expect(result.current.map(({ key }) => key)).toEqual(['ops', 'eng']);
 	});

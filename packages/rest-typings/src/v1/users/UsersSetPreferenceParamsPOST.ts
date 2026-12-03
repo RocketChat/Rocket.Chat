@@ -1,4 +1,4 @@
-import type { ISidebarCategory, ThemePreference } from '@rocket.chat/core-typings';
+import type { ISidebarCategory, ISidebarTeam, ThemePreference } from '@rocket.chat/core-typings';
 
 import { ajv } from '../Ajv';
 
@@ -41,6 +41,7 @@ export type UsersSetPreferencesParamsPOST = {
 		sidebarDisplayAvatar?: boolean;
 		sidebarGroupByType?: boolean;
 		sidebarCategories?: ISidebarCategory[];
+		sidebarTeams?: ISidebarTeam[];
 		muteFocusedConversations?: boolean;
 		dontAskAgainList?: Array<{ action: string; label: string }>;
 		featuresPreview?: { name: string; value: boolean }[];
@@ -217,6 +218,19 @@ const UsersSetPreferencesParamsPostSchema = {
 							keepUnreadsOnTop: { type: 'boolean', nullable: true },
 						},
 						required: ['_id', 'name'],
+						additionalProperties: false,
+					},
+				},
+				sidebarTeams: {
+					type: 'array',
+					items: {
+						type: 'object',
+						properties: {
+							_id: { type: 'string', minLength: 1 },
+							showUnreads: { type: 'boolean', nullable: true },
+							keepUnreadsOnTop: { type: 'boolean', nullable: true },
+						},
+						required: ['_id'],
 						additionalProperties: false,
 					},
 				},

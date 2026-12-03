@@ -2,11 +2,11 @@ import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { useUserSubscriptions } from '@rocket.chat/ui-contexts';
 import { useMemo } from 'react';
 
+import type { TeamUnreadOptions } from './useSidebarTeams';
+import { useSidebarTeams } from './useSidebarTeams';
 import { useSortQueryOptions } from '../../../hooks/useSortQueryOptions';
 import type { GroupUnreadInfo } from '../../lib/unreadRooms';
 import { buildUnreadInfo, emptyUnreadInfo, isUnreadRoom } from '../../lib/unreadRooms';
-import type { TeamUnreadOptions } from '../teamsPanelStore';
-import { useTeamsPanelStore } from '../teamsPanelStore';
 
 const query = { open: { $ne: false } };
 
@@ -39,7 +39,7 @@ export const sortTeams = <T extends { key: string; title: string }>(teams: T[], 
 export const useTeamSubscriptions = (): TeamSubscriptions[] => {
 	const options = useSortQueryOptions();
 	const subscriptions = useUserSubscriptions(query, options);
-	const teamsOrder = useTeamsPanelStore((state) => state.teamsOrder);
+	const { teamsOrder } = useSidebarTeams();
 
 	return useMemo(() => {
 		const teams = new Map<string, { main?: SubscriptionWithRoom; rooms: SubscriptionWithRoom[] }>();

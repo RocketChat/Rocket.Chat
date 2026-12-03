@@ -3,6 +3,7 @@ import { useDeferredMenuMount } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
 import TeamsPanelMenu from './TeamsPanelMenu';
+import type { TeamUnreadOptions } from './hooks/useSidebarTeams';
 import type { SidebarTeam } from './hooks/useTeamsList';
 import { useUnreadDisplay } from '../hooks/useUnreadDisplay';
 
@@ -12,10 +13,11 @@ type TeamsPanelCollapserProps = {
 	canMoveDown: boolean;
 	onMoveUp: () => void;
 	onMoveDown: () => void;
+	onSetUnreads: (option: keyof TeamUnreadOptions, value: boolean) => void;
 	onToggle: () => void;
 };
 
-const TeamsPanelCollapser = ({ team, canMoveUp, canMoveDown, onMoveUp, onMoveDown, onToggle }: TeamsPanelCollapserProps) => {
+const TeamsPanelCollapser = ({ team, canMoveUp, canMoveDown, onMoveUp, onMoveDown, onSetUnreads, onToggle }: TeamsPanelCollapserProps) => {
 	const { t } = useTranslation();
 	const { unreadTitle, unreadVariant, showUnread, unreadCount } = useUnreadDisplay(team.unreadInfo);
 	const { mounted: menuMounted, requestMount, mountNow } = useDeferredMenuMount();
@@ -35,7 +37,14 @@ const TeamsPanelCollapser = ({ team, canMoveUp, canMoveDown, onMoveUp, onMoveDow
 			menu={
 				<SidebarCollapseGroupMenu>
 					{menuMounted ? (
-						<TeamsPanelMenu team={team} canMoveUp={canMoveUp} canMoveDown={canMoveDown} onMoveUp={onMoveUp} onMoveDown={onMoveDown} />
+						<TeamsPanelMenu
+							team={team}
+							canMoveUp={canMoveUp}
+							canMoveDown={canMoveDown}
+							onMoveUp={onMoveUp}
+							onMoveDown={onMoveDown}
+							onSetUnreads={onSetUnreads}
+						/>
 					) : (
 						<IconButton tabIndex={-1} aria-hidden size='mini' icon='kebab' onPointerDown={mountNow} />
 					)}

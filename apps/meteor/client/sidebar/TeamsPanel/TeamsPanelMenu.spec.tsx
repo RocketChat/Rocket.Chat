@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 
 import TeamsPanelMenu from './TeamsPanelMenu';
 import type { SidebarTeam } from './hooks/useTeamsList';
-import { useTeamsPanelStore } from './teamsPanelStore';
 import { createFakeSubscription } from '../../../tests/mocks/data';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
 import { emptyUnreadInfo } from '../lib/unreadRooms';
@@ -26,28 +25,27 @@ const team: SidebarTeam = {
 };
 
 const onMoveUp = jest.fn();
+const onSetUnreads = jest.fn();
 
 const renderMenu = () =>
-	render(<TeamsPanelMenu team={team} canMoveUp canMoveDown={false} onMoveUp={onMoveUp} onMoveDown={jest.fn()} />, {
-		wrapper: mockAppRoot()
-			.withTranslations('en', 'core', {
-				Options: 'Options',
-				Move_up: 'Move up',
-				Move_down: 'Move down',
-				Teams_Info: 'Team info',
-				Always_display: 'Always display',
-			})
-			.build(),
-	});
+	render(
+		<TeamsPanelMenu team={team} canMoveUp canMoveDown={false} onMoveUp={onMoveUp} onMoveDown={jest.fn()} onSetUnreads={onSetUnreads} />,
+		{
+			wrapper: mockAppRoot()
+				.withTranslations('en', 'core', {
+					Options: 'Options',
+					Move_up: 'Move up',
+					Move_down: 'Move down',
+					Teams_Info: 'Team info',
+					Always_display: 'Always display',
+				})
+				.build(),
+		},
+	);
 
 const openMenu = () => userEvent.click(screen.getByRole('button', { name: 'Options' }));
 
-let unsubscribe: () => void;
-
 afterEach(() => {
-	unsubscribe?.();
-	useTeamsPanelStore.setState({ teamsUnreads: {} });
-	localStorage.clear();
 	jest.clearAllMocks();
 });
 
@@ -67,14 +65,12 @@ it('should move the team, and open Team info in the team main room', async () =>
 });
 
 it('should turn an unread option on once per click on its switch', async () => {
-	const onChange = jest.fn();
-	unsubscribe = useTeamsPanelStore.subscribe(onChange);
 	renderMenu();
 
 	await openMenu();
 	const toggleSwitch = within(await screen.findByRole('menuitemcheckbox', { name: /Always display/ })).getByRole('checkbox');
 	await userEvent.click(toggleSwitch.closest('label') as HTMLLabelElement);
 
-	expect(onChange).toHaveBeenCalledTimes(1);
-	expect(useTeamsPanelStore.getState().teamsUnreads).toEqual({ eng: { showUnreads: true } });
+	expect(onSetUnreads).toHaveBeenCalledTimes(1);
+	expect(onSetUnreads).toHaveBeenCalledWith('showUnreads', true);
 });

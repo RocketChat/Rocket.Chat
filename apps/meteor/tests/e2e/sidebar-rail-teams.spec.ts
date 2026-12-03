@@ -30,7 +30,12 @@ test.describe.serial('sidebar rail: Teams', () => {
 
 	test.afterAll(async ({ api }) => {
 		await deleteChannel(api, teamChannel);
-		await Promise.all([deleteTeam(api, firstTeam), deleteTeam(api, secondTeam), setSidebarRail(api, false)]);
+		await Promise.all([
+			deleteTeam(api, firstTeam),
+			deleteTeam(api, secondTeam),
+			setSidebarRail(api, false),
+			setUserPreferences(api, { sidebarTeams: [] }),
+		]);
 	});
 
 	test.beforeEach(async ({ page }) => {

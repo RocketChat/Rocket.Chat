@@ -5,8 +5,8 @@ import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import type { TeamUnreadOptions } from './hooks/useSidebarTeams';
 import type { SidebarTeam } from './hooks/useTeamsList';
-import { useTeamsPanelStore } from './teamsPanelStore';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
 import { useLeaveTeam } from '../../views/teams/contextualBar/info/useLeaveTeam';
 
@@ -16,16 +16,16 @@ type TeamsPanelMenuProps = {
 	canMoveDown: boolean;
 	onMoveUp: () => void;
 	onMoveDown: () => void;
+	onSetUnreads: (option: keyof TeamUnreadOptions, value: boolean) => void;
 };
 
-const TeamsPanelMenu = ({ team, canMoveUp, canMoveDown, onMoveUp, onMoveDown }: TeamsPanelMenuProps) => {
+const TeamsPanelMenu = ({ team, canMoveUp, canMoveDown, onMoveUp, onMoveDown, onSetUnreads }: TeamsPanelMenuProps) => {
 	const { t } = useTranslation();
 	const [isOpen, toggleOpen] = useToggle(false);
 	const close = () => toggleOpen(false);
 
 	const { main, key: teamId, unreadOptions } = team;
 	const leaveTeam = useLeaveTeam({ teamId });
-	const setTeamUnreads = useTeamsPanelStore((state) => state.setTeamUnreads);
 
 	const openTab = (tab: string) => {
 		close();
@@ -69,7 +69,7 @@ const TeamsPanelMenu = ({ team, canMoveUp, canMoveDown, onMoveUp, onMoveDown }: 
 			icon: 'flag',
 			content: t('Always_display'),
 			textValue: t('Always_display'),
-			onClick: () => setTeamUnreads(teamId, 'showUnreads', !unreadOptions.showUnreads),
+			onClick: () => onSetUnreads('showUnreads', !unreadOptions.showUnreads),
 			addon: <ToggleSwitch checked={Boolean(unreadOptions.showUnreads)} onChange={() => undefined} />,
 		},
 		{
@@ -77,7 +77,7 @@ const TeamsPanelMenu = ({ team, canMoveUp, canMoveDown, onMoveUp, onMoveDown }: 
 			icon: 'sort-amount-down',
 			content: t('Keep_on_top'),
 			textValue: t('Keep_on_top'),
-			onClick: () => setTeamUnreads(teamId, 'keepUnreadsOnTop', !unreadOptions.keepUnreadsOnTop),
+			onClick: () => onSetUnreads('keepUnreadsOnTop', !unreadOptions.keepUnreadsOnTop),
 			addon: <ToggleSwitch checked={Boolean(unreadOptions.keepUnreadsOnTop)} onChange={() => undefined} />,
 		},
 	];
