@@ -5,6 +5,7 @@ import { shortnameToUnicode } from '../../../../lib/emoji-native/shortnameToUnic
 import { settings } from '../../../settings';
 import { i18n } from '../../i18n';
 import { getUserPreference } from '../../utils/lib/getUserPreference';
+import { parseMessageTextPerUser } from '../message';
 import { notifyDesktopUser, shouldNotifyDesktop } from '../message/desktop';
 
 export async function notifyAuthorOnReaction(
@@ -62,7 +63,7 @@ export async function notifyAuthorOnReaction(
 	const messageExcerpt =
 		message.t === 'e2e'
 			? i18n.t('Encrypted_message', { lng: author.language })
-			: message.msg || i18n.t('Attachment', { lng: author.language });
+			: await parseMessageTextPerUser(message.msg, message, author);
 	const { t: _type, content: _encryptedContent, ...messageWithoutE2EContent } = message;
 
 	await notifyDesktopUser({

@@ -24,12 +24,14 @@ const shouldNotifyDesktopStub = sinon.stub();
 const shortnameToUnicodeStub = sinon.stub();
 const settingsGetStub = sinon.stub();
 const i18nTStub = sinon.stub();
+const parseMessageTextPerUserStub = sinon.stub();
 
 let notifyAuthorOnReaction: typeof import('./notifyAuthorOnReaction').notifyAuthorOnReaction;
 
 before(async () => {
 	mock.module('../../../../lib/emoji-native/shortnameToUnicode', { exports: { shortnameToUnicode: shortnameToUnicodeStub } });
 	mock.module('../../i18n', { exports: { i18n: { t: i18nTStub } } });
+	mock.module('../message', { exports: { parseMessageTextPerUser: parseMessageTextPerUserStub } });
 	mock.module('../message/desktop', {
 		exports: { notifyDesktopUser: notifyDesktopUserStub, shouldNotifyDesktop: shouldNotifyDesktopStub },
 	});
@@ -50,6 +52,8 @@ describe('notifyAuthorOnReaction', () => {
 		shouldNotifyDesktopStub.returns(true);
 		shortnameToUnicodeStub.reset();
 		shortnameToUnicodeStub.returnsArg(0);
+		parseMessageTextPerUserStub.reset();
+		parseMessageTextPerUserStub.callsFake(async (text: string) => text);
 		i18nTStub.reset();
 		i18nTStub.callsFake((key: string) => (key === 'Reaction_Notification' ? 'reacted' : key));
 		settingsGetStub.reset();
@@ -155,5 +159,15 @@ describe('notifyAuthorOnReaction', () => {
 		const { message: notifiedMessage } = notifyDesktopUserStub.firstCall.firstArg;
 		expect(notifiedMessage).to.not.have.any.keys('t', 'content');
 		expect(notifiedMessage).to.include({ _id: 'msg1', rid: 'room1' });
+	});
+
+	it('describes the message the way message notifications do', async () => {
+		parseMessageTextPerUserStub.resolves('User_uploaded_image');
+		const imageMessage = { ...message, msg: '', attachments: [{ image_url: '/file-upload/x.png', image_type: 'image/png' }] } as IMessage;
+
+		await notifyAuthorOnReaction(imageMessage, { user: reactor, reaction: ':smile:', room });
+
+		expect(parseMessageTextPerUserStub.calledWith('', imageMessage, sinon.match({ _id: 'author' }))).to.be.true;
+		expect(i18nTStub.calledWith('Reaction_Notification', sinon.match({ message: 'User_uploaded_image' }))).to.be.true;
 	});
 });
