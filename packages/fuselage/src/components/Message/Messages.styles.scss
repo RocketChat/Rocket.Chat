@@ -1,5 +1,4 @@
 @use '../../styles/colors.scss';
-@use '../../styles/functions.scss' as *;
 @use '../../styles/lengths.scss';
 @use '../../styles/mixins/size.scss';
 @use '../../styles/typography.scss' as *;
@@ -10,10 +9,7 @@
 @use './ThreadMessage/ThreadMessage.styles.scss';
 
 // Web only. The name, username, name container, body, block and highlight are frames, which state their own layout and
-// colors; what is left here is the parts still composed on Item and what a frame cannot state.
-
-$message-background-color-editing: theme('message-background-color-editing', colors.status-background(warning-2));
-$message-color-editing: theme('message-color-editing', colors.status-font(on-warning-2));
+// colors; what is left here is what a frame cannot state.
 
 .rcx-message {
 	// The avatar centres on the header and the first body line, however long the body grows.
@@ -23,26 +19,6 @@ $message-color-editing: theme('message-color-editing', colors.status-font(on-war
 
 	&--sequential > .rcx-message-container--left {
 		min-block-size: line-height(p2);
-	}
-
-	// Interim `[class]` bumps on the rules that set properties an `Item` part's frame sets
-	&-container {
-		&--left[class],
-		&--fixed[class] {
-			flex-direction: column;
-		}
-
-		// A fixed-width column, so the content starts at the same x with or without an avatar.
-		&--left[class] {
-			align-items: flex-end;
-
-			width: lengths.size(36);
-		}
-	}
-
-	&.rcx-message--editing[class] {
-		color: $message-color-editing;
-		background: $message-background-color-editing;
 	}
 
 	&-header {
