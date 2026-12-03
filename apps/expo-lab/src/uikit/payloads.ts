@@ -109,6 +109,24 @@ export const samplePayloads: SamplePayload[] = [
 		] as unknown as UiKit.Block[],
 	},
 	{
+		name: 'video block',
+		blocks: [
+			{
+				type: 'video',
+				appId,
+				blockId: 'v1',
+				video_url: 'https://www.youtube.com/embed/aqz-KE-bpKQ',
+				thumbnail_url: 'https://i.ytimg.com/vi/aqz-KE-bpKQ/hqdefault.jpg',
+				alt_text: 'Big Buck Bunny, an animated short film',
+				title: plain('Big Buck Bunny'),
+				title_url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+				description: plain('An open movie by the Blender Foundation.'),
+				provider_name: 'YouTube',
+				author_name: 'Blender',
+			},
+		] as unknown as UiKit.Block[],
+	},
+	{
 		name: 'malformed (must not throw)',
 		blocks: [
 			null,
