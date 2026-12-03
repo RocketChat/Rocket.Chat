@@ -6,6 +6,9 @@ import { WebApp } from 'meteor/webapp';
 
 import { closeIdleSocketsQuickly } from './socketTimeouts';
 
+// trusts one reverse proxy in front of the server unless told otherwise
+process.env.HTTP_FORWARDED_COUNT ||= '1';
+
 /**
  * The root of every HTTP route the server answers. Requests no route claims are handed, untouched, to Meteor's webapp.
  */
