@@ -7,6 +7,7 @@ import { Match } from 'meteor/check';
 import { Meteor } from 'meteor/meteor';
 import _ from 'underscore';
 
+import { isLoginAttempt } from './ILoginAttempt';
 import { isValidAttemptByUser, isValidLoginAttemptByIp } from './restrictLoginAttempts';
 import { parseCSV } from '../../../lib/utils/parseCSV';
 import { safeHtmlDots } from '../../../lib/utils/safeHtmlDots';
@@ -375,8 +376,14 @@ Accounts.insertUserDoc = async function (options, user) {
 	return _id;
 };
 
-const validateLoginAttemptAsync = async function (login) {
-	login = await callbacks.run('beforeValidateLogin', login);
+const validateLoginAttemptAsync = async function (raw) {
+	if (!isLoginAttempt(raw)) {
+		throw new ClientSafeError('error-invalid-login-attempt', 'Invalid login attempt', {
+			function: 'Accounts.validateLoginAttempt',
+		});
+	}
+
+	let login = await callbacks.run('beforeValidateLogin', raw);
 
 	if (!(await isValidLoginAttemptByIp(getClientAddress(login.connection)))) {
 		throw new ClientSafeError('error-login-blocked-for-ip', 'Login has been temporarily blocked For IP', {
@@ -392,6 +399,12 @@ const validateLoginAttemptAsync = async function (login) {
 
 	if (login.allowed !== true) {
 		return login.allowed;
+	}
+
+	if (!login.user) {
+		throw new ClientSafeError('error-user-not-found', 'User not found', {
+			function: 'Accounts.validateLoginAttempt',
+		});
 	}
 
 	if (login.user.type === 'visitor') {
@@ -417,7 +430,7 @@ const validateLoginAttemptAsync = async function (login) {
 	}
 
 	if (login.user.roles.includes('admin') === false && login.type === 'password' && settings.get('Accounts_EmailVerification') === true) {
-		const validEmail = login.user.emails.filter((email) => email.verified === true);
+		const validEmail = login.user.emails?.filter((email) => email.verified === true) ?? [];
 		if (validEmail.length === 0) {
 			throw new ClientSafeError('error-invalid-email', 'Invalid email __email__');
 		}
@@ -425,17 +438,18 @@ const validateLoginAttemptAsync = async function (login) {
 
 	login = await callbacks.run('onValidateLogin', login);
 
+	if (!login.user) {
+		throw new ClientSafeError('error-user-not-found', 'User not found', {
+			function: 'Accounts.validateLoginAttempt',
+		});
+	}
+
 	await Users.updateLastLoginById(login.user._id);
 	setImmediate(() => {
 		return callbacks.run('afterValidateLogin', login);
 	});
 
-	/**
-	 * Trigger the event only when the
-	 * user does login in Rocket.chat
-	 */
 	if (login.type !== 'resume') {
-		// App IPostUserLoggedIn event hook
 		await Apps.self?.triggerEvent(AppEvents.IPostUserLoggedIn, login.user);
 	}
 
