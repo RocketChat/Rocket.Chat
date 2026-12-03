@@ -4,12 +4,6 @@ import { Integrations } from '@rocket.chat/models';
 import { hasPermissionAsync } from '../../../lib/authorization/hasPermission';
 import { notifyOnIntegrationChanged } from '../../../lib/notifyListener';
 
-declare module '@rocket.chat/ddp-client' {
-	interface ServerMethods {
-		deleteIncomingIntegration(integrationId: string): Promise<boolean>;
-	}
-}
-
 export const deleteIncomingIntegration = async (integrationId: string, userId: string): Promise<void> => {
 	const canManageAllIntegrations = !!userId && (await hasPermissionAsync(userId, 'manage-incoming-integrations'));
 	const canManageOwnIntegrations =

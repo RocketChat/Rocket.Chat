@@ -3,15 +3,8 @@ import type { IRoom, IUser } from '@rocket.chat/core-typings';
 import { Rooms } from '@rocket.chat/models';
 
 import { canAccessRoomAsync } from '../../lib/authorization';
-import type { RoomRoles } from '../../lib/roles/getRoomRoles';
 import { getRoomRoles } from '../../lib/roles/getRoomRoles';
 import { settings } from '../../settings';
-
-declare module '@rocket.chat/ddp-client' {
-	interface ServerMethods {
-		getRoomRoles(rid: IRoom['_id']): RoomRoles[];
-	}
-}
 
 export const executeGetRoomRoles = async (rid: IRoom['_id'], fromUser?: IUser | null) => {
 	if (!fromUser && settings.get('Accounts_AllowAnonymousRead') === false) {
