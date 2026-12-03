@@ -13,17 +13,17 @@ import WebHeaderBlock from '../blocks/HeaderBlock';
 import WebSectionBlock from '../blocks/SectionBlock';
 import { ButtonElement, ImageElement } from './blocks/elements';
 import { MarkdownBlock } from './blocks/layout';
-import { ImageBlock } from './blocks/media';
+import { ImageBlock, VideoBlock } from './blocks/media';
 import { renderTextObject } from './text';
 
 class BlockBoundary extends Component<{ type: string; children: ReactNode }, { failed: boolean }> {
-	state = { failed: false };
+	override state = { failed: false };
 
 	static getDerivedStateFromError() {
 		return { failed: true };
 	}
 
-	render() {
+	override render() {
 		return this.state.failed ? <Unsupported type={`${this.props.type} (malformed)`} /> : this.props.children;
 	}
 }
@@ -113,6 +113,10 @@ export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 	image(block: UiKit.ImageBlock | UiKit.ImageElement, context: UiKit.BlockContext, index: number) {
 		if (context === UiKit.BlockContext.BLOCK) return <ImageBlock key={index} block={block as UiKit.ImageBlock} renderer={this} />;
 		return <ImageElement key={index} block={block} context={context} />;
+	}
+
+	video(block: UiKit.VideoBlock, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? <VideoBlock key={index} block={block} renderer={this} /> : null;
 	}
 
 	button(block: UiKit.ButtonElement, context: UiKit.BlockContext, index: number) {
