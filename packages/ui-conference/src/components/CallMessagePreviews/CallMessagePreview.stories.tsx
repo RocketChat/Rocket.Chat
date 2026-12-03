@@ -1,4 +1,3 @@
-import { UserAvatar } from '@rocket.chat/ui-avatar';
 import type { Decorator, Meta, StoryObj } from '@storybook/react';
 import { action } from 'storybook/actions';
 
@@ -20,11 +19,9 @@ const meta = {
 	component: CallMessagePreview,
 	parameters: { layout: 'fullscreen' },
 	args: {
-		avatar: <UserAvatar username='ada' size='x36' />,
+		username: 'ada',
 		name: 'Ada Lovelace',
 		text: 'Can everyone see my screen?',
-		openLabel: 'Ada Lovelace: Can everyone see my screen?',
-		dismissLabel: 'Dismiss message from Ada Lovelace',
 		onOpen: action('onOpen'),
 		onDismiss: action('onDismiss'),
 	},
@@ -39,6 +36,7 @@ export const Default: Story = {};
 
 export const LongMessage: Story = {
 	args: {
+		username: 'hedy',
 		name: 'Hedy Lamarr, Frequency Hopping and Spread Spectrum Working Group',
 		text: 'Before we move on, I wanted to point out that the numbers on the third slide come from last quarter, so the totals will not match what Grace showed earlier.',
 	},
@@ -66,18 +64,27 @@ export const Several: Story = {
 	render: (args) => (
 		<>
 			<CallMessagePreview {...args} />
-			<CallMessagePreview
-				{...args}
-				avatar={<UserAvatar username='grace' size='x36' />}
-				name='Grace Hopper'
-				text='Yes, the slides are up.'
-			/>
-			<CallMessagePreview
-				{...args}
-				avatar={<UserAvatar username='alan' size='x36' />}
-				name='Alan Turing'
-				text='The second chart is cut off on my side.'
-			/>
+			<CallMessagePreview {...args} username='grace' name='Grace Hopper' text='Yes, the slides are up.' />
+			<CallMessagePreview {...args} username='alan' name='Alan Turing' text='The second chart is cut off on my side.' />
 		</>
 	),
+};
+
+/** For a window with little room over the call. Touch screens can swipe it away. */
+export const Compact: Story = {
+	args: { compact: true },
+};
+
+export const CompactLongMessage: Story = {
+	args: { ...LongMessage.args, compact: true },
+};
+
+export const CompactOnPhonePortrait: Story = {
+	...CompactLongMessage,
+	...onPhone('phonePortrait'),
+};
+
+export const CompactOnPhoneLandscape: Story = {
+	...CompactLongMessage,
+	...onPhone('phoneLandscape'),
 };
