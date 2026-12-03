@@ -1,0 +1,21 @@
+apps/meteor/server/startup/robots.js
+  s_bb699ee5e6108a::t_38e8b91ddfe472 1-2,5-17
+apps/meteor/tests/end-to-end/api/http-routes.ts
+  s_bb699ee5e6108a::t_e20a0658347065 35-42,674,687,815-818,826-845
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e1e9714805778f20fd9583308eac1a2a060d9fe3",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
