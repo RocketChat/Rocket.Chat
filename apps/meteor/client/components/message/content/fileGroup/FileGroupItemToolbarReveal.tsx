@@ -13,7 +13,7 @@ export type FileGroupItemToolbarRevealProps = {
 
 function FileGroupItemToolbarReveal({ children, ref, visible }: FileGroupItemToolbarRevealProps) {
 	return (
-		<MessageToolbarWrapper ref={ref} visible={visible} className={visible ? undefined : 'file-group-item-toolbar-reveal'}>
+		<MessageToolbarWrapper ref={ref} visible={visible} flush className={visible ? undefined : 'file-group-item-toolbar-reveal'}>
 			{children}
 		</MessageToolbarWrapper>
 	);

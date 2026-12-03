@@ -31,5 +31,9 @@ $message-toolbar-border-radius: theme('message-toolbar-border-radius', lengths.b
 		&--visible {
 			display: inline-block;
 		}
+
+		&--flush {
+			inset-inline-end: 0;
+		}
 	}
 }

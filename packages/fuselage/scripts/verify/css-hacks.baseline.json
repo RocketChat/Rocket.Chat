@@ -324,8 +324,8 @@
 		"displayContents": 0
 	},
 	"Message/MessageToolbar/MessageToolbar.styles.scss": {
-		"rules": 3,
-		"nested": 2,
+		"rules": 4,
+		"nested": 3,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
