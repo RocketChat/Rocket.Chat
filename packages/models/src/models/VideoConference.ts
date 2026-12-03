@@ -19,9 +19,19 @@ import type {
 	Collection,
 	Db,
 	CountDocumentsOptions,
+	FindOptions,
 } from 'mongodb';
 
 import { BaseRaw } from './BaseRaw';
+
+/**
+ * Whether a status means the call can take no more participants — the point at which its SIP alias is released.
+ *
+ * `undefined` is "the status is not changing", which is not the same as "it is not finished": a partial update
+ * that names no status must leave the alias exactly where it is.
+ */
+const isFinishedStatus = (status?: VideoConference['status']): boolean =>
+	status !== undefined && [VideoConferenceStatus.EXPIRED, VideoConferenceStatus.ENDED, VideoConferenceStatus.DECLINED].includes(status);
 
 export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVideoConferenceModel {
 	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<VideoConference>>) {
@@ -42,6 +52,10 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 				unique: false,
 				partialFilterExpression: { status: { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] } },
 			},
+			// Unique only among the conferences that have an alias. The space is short enough to reuse, so an
+			// alias is released when a call ends — and without the partial filter every aliasless conference
+			// would collide with every other one on a missing field.
+			{ key: { providerName: 1, sipAlias: 1 }, unique: true, partialFilterExpression: { sipAlias: { $exists: true } } },
 		];
 	}
 
@@ -171,12 +185,17 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 				endedBy,
 				endedAt: endedAt || new Date(),
 			},
+			// The call is over: hand its SIP alias back so the number can be given out again.
+			$unset: {
+				sipAlias: true,
+			},
 		});
 	}
 
-	public async setDataById(callId: string, data: Partial<Omit<VideoConference, '_id'>>): Promise<void> {
+	public async setDataById(callId: string, data: Partial<Omit<VideoConference, '_id' | 'sipAlias'>>): Promise<void> {
 		await this.updateOneById(callId, {
 			$set: data,
+			...(isFinishedStatus(data.status) && { $unset: { sipAlias: true } }),
 		});
 	}
 
@@ -193,6 +212,7 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 			$set: {
 				status,
 			},
+			...(isFinishedStatus(status) && { $unset: { sipAlias: true } }),
 		});
 	}
 
@@ -441,5 +461,18 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 			},
 			{ projection: { _id: 1, rid: 1, users: 1, providerName: 1 } },
 		);
+	}
+
+	public async setSipAliasById(callId: string, sipAlias: string): Promise<void> {
+		await this.updateOneById(callId, { $set: { sipAlias } });
+	}
+
+	/** Scoped by provider because the alias is only unique within one — the index is on the pair. */
+	public async findOneByProviderNameAndSipAlias<T extends VideoConference>(
+		providerName: string,
+		sipAlias: string,
+		options?: FindOptions<T>,
+	): Promise<T | null> {
+		return this.findOne<T>({ providerName, sipAlias }, options || {});
 	}
 }

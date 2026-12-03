@@ -17,8 +17,20 @@ export class PexipEndpoint {
 		return alias.substring(0, alias.indexOf('@')).replace('sip:', '');
 	}
 
-	/** The conference an identification stands for. */
+	/**
+	 * The conference an identification stands for, whether it names one by SIP alias or by id.
+	 *
+	 * An alias is all digits and an id is not, so an all-digit identification is tried as an alias first. It
+	 * still falls through to the id lookup, because the alias may have been released since it was dialled.
+	 */
 	protected async getCallByIdentification(identification: string): Promise<VideoConference | null> {
+		if (!identification.match(/\D/g)) {
+			const call = await VideoConferenceModel.findOneByProviderNameAndSipAlias('core.pexip', identification);
+			if (call) {
+				return call;
+			}
+		}
+
 		return VideoConferenceModel.findOneById(identification);
 	}
 }

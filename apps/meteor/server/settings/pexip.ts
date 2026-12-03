@@ -98,6 +98,15 @@ export function createPexipSettings(): Promise<void> {
 				],
 			});
 		});
+
+		await this.section('Pexip_Integration_SIP', async function () {
+			await this.add('Pexip_Integration_SIP_AddAlias', false, {
+				type: 'boolean',
+				public: true,
+				invalidValue: false,
+				i18nDescription: `Pexip_Integration_SIP_AddAlias_Description`,
+			});
+		});
 	});
 }
 
