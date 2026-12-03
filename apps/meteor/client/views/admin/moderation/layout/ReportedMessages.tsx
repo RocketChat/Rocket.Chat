@@ -1,4 +1,5 @@
 import { Box } from '@rocket.chat/fuselage';
+import { ContextualbarScrollableContent } from '@rocket.chat/ui-client';
 import type { ReactNode } from 'react';
 
 export type ReportedMessagesProps = {
@@ -11,14 +12,14 @@ export type ReportedMessagesProps = {
  * A user's reported messages, edge to edge under the notices about them, scrolling together.
  */
 const ReportedMessages = ({ notices, children }: ReportedMessagesProps) => (
-	<Box display='flex' flexDirection='column' width='full' height='full' overflowY='auto' overflowX='hidden'>
+	<ContextualbarScrollableContent padding={0} gap={0}>
 		{notices && (
 			<Box display='flex' flexDirection='column' gap='x8' padding='x24'>
 				{notices}
 			</Box>
 		)}
 		{children}
-	</Box>
+	</ContextualbarScrollableContent>
 );
 
 export default ReportedMessages;

@@ -1,4 +1,4 @@
-import { Callout } from '@rocket.chat/fuselage';
+import { Callout, Stack } from '@rocket.chat/fuselage';
 import {
 	ContextualbarContent,
 	ContextualbarFooter,
@@ -26,7 +26,6 @@ import UserContextFooter from './UserContextFooter';
 import { normalizeUsername } from '../../../../../lib/utils/normalizeUsername';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
 import ReportReason from '../helpers/ReportReason';
-import ReportReasonList from '../layout/ReportReasonList';
 
 export type UserReportInfoProps = { userId: string };
 
@@ -112,7 +111,7 @@ const UserReportInfo = ({ userId }: UserReportInfoProps) => {
 								{t('Moderation_User_deleted_warning')}
 							</Callout>
 						)}
-						<ReportReasonList>
+						<Stack gap='x16'>
 							{report.reports.map((report, ind) => (
 								<ReportReason
 									key={ind}
@@ -122,7 +121,7 @@ const UserReportInfo = ({ userId }: UserReportInfoProps) => {
 									ts={new Date(report.ts)}
 								/>
 							))}
-						</ReportReasonList>
+						</Stack>
 					</>
 				)}
 				{isSuccess && report.reports.length === 0 && <GenericNoResults title={t('No_user_reports')} icon='user' />}
