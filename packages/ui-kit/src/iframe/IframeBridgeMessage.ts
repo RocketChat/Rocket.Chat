@@ -1,8 +1,8 @@
 /** Tags every bridge message, so the host and the page ignore unrelated `postMessage` traffic. */
 export const IFRAME_BRIDGE_SOURCE = 'rocket.chat-uikit-iframe';
 
-/** Largest serialized `value` the host forwards from a page, in characters. */
-export const IFRAME_BRIDGE_MAX_VALUE_LENGTH = 64 * 1024;
+/** Largest `value` the host forwards from a page in `action` and `state` messages, in bytes of UTF-8 encoded JSON. */
+export const IFRAME_BRIDGE_MAX_VALUE_BYTES = 64 * 1024;
 
 /** Where the frame is, sent to the page with every `data` message. */
 export type IframeBridgeContext = {
@@ -51,7 +51,7 @@ export const isIframeBridgePageMessage = (message: unknown): message is IframeBr
 		case 'state':
 			return 'value' in message;
 		case 'resize':
-			return typeof (message as { height?: unknown }).height === 'number';
+			return Number.isFinite((message as { height?: unknown }).height);
 		default:
 			return false;
 	}

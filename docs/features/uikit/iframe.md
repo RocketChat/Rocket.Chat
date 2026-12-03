@@ -6,10 +6,12 @@ The block is drawn by [`IframeBlock.tsx`](../../../packages/fuselage-ui-kit/src/
 
 ## Which pages load
 
-- **Absolute `https` URLs from another origin than the workspace.** Sandboxed with `allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads`. The page keeps its own origin (storage, cookies); that is safe only because it is never the workspace's.
-- **The app's own public endpoints, `/api/apps/public/…`**, written as a path. Same sandbox **without** `allow-same-origin`: the page gets an opaque origin, so it cannot read the workspace's storage or call its API with the user's session. Its messages arrive with origin `"null"`, and the host posts to it with target origin `*`, so anything the frame navigates to also receives `data`.
+- **Absolute `https` URLs from another origin than the workspace.** Sandboxed with `allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads`. The page keeps its own origin, so it can use its storage; whether it gets its cookies is up to the browser's third-party cookie rules. Keeping the origin is safe only because it is never the workspace's. If the page navigates the frame to an app endpoint on the workspace, the server answers with a `Content-Security-Policy: sandbox` header without `allow-same-origin` (for every request whose `Sec-Fetch-Dest` is `iframe` or `frame`), so that document still gets an opaque origin.
+- **Public endpoints of the app that sent the block, `/api/apps/public/<appId>/…`**, written as a path. The `<appId>` must be the block's app; another app's pages are refused. Same sandbox **without** `allow-same-origin`: the page gets an opaque origin, so it cannot read the workspace's storage or call its API with the user's session. Its messages arrive with origin `"null"`, and the host posts to it with target origin `*`. Because the host cannot tell that page apart from one it navigates to, the bridge serves only the first document loaded in the frame. After the frame loads another document (a link, a redirect, a reload), the host stops posting `data` and ignores its messages, so build these pages as a single document.
 
-Anything else shows the block's `title` in place of the frame. `allow` (camera, microphone, clipboard, fullscreen, geolocation, display capture, wake lock) is passed through as the frame's permissions policy.
+Anything else shows the block's `title` in place of the frame.
+
+`allow` (camera, microphone, clipboard, fullscreen, geolocation, display capture, wake lock) is passed through as the frame's permissions policy for `https` pages, which scopes each feature to the page's origin. It does not apply to app endpoints, because an opaque origin never matches a permissions policy allowlist, so the host leaves it out.
 
 Put whatever the page needs to authenticate into the URL; for public endpoints, prefer a short-lived token the app checks.
 
@@ -36,7 +38,7 @@ Sent on frame load, when the page posts `ready`, and whenever the app replaces t
 | `{ source, type: 'state', value }` | Stored as view state under `blockId`/`actionId`; arrives with `viewSubmit` and `viewClosed` in `view.state`. Nothing is sent to the app right away. |
 | `{ source, type: 'resize', height }` | Sets the frame height (40–4000 px). |
 
-`value` must serialize to at most 64 KiB of JSON. A page may burst 10 actions, then one per second; extra actions are dropped. Without `actionId`, `action` and `state` are ignored.
+The `value` of an `action` or a `state` message must serialize to at most 65,536 bytes of UTF-8 encoded JSON, or the message is dropped. The host does not limit the `data` it sends to the page. A page may burst 10 `action` messages, then send one per second, and `state` messages have a separate allowance with the same limits; messages over the limit are dropped. Without `actionId`, `action` and `state` are ignored.
 
 ### Request / reply
 
@@ -47,28 +49,32 @@ There is no built-in reply. To answer a page, the app responds to the `action` w
 ```html
 <script>
 	const SOURCE = 'rocket.chat-uikit-iframe';
-	let host;
+	// The workspace that embeds this page. Messages from anywhere else are ignored, and none are sent anywhere else.
+	const WORKSPACE_ORIGIN = 'https://chat.example.com';
+	// App endpoints have an opaque origin, so the workspace sends them messages with target origin `*` and they
+	// must also post with `*`; pages with an origin of their own post only to the workspace.
+	const target = window.origin === 'null' ? '*' : WORKSPACE_ORIGIN;
+	const post = (message) => parent.postMessage({ source: SOURCE, ...message }, target);
 	const rc = {
 		onData: () => {},
-		action: (value) => parent.postMessage({ source: SOURCE, type: 'action', value }, host ?? '*'),
-		state: (value) => parent.postMessage({ source: SOURCE, type: 'state', value }, host ?? '*'),
-		resize: (height = document.documentElement.scrollHeight) => parent.postMessage({ source: SOURCE, type: 'resize', height }, host ?? '*'),
+		action: (value) => post({ type: 'action', value }),
+		state: (value) => post({ type: 'state', value }),
+		resize: (height = document.documentElement.scrollHeight) => post({ type: 'resize', height }),
 	};
 	addEventListener('message', (e) => {
-		if (e.source !== parent || e.data?.source !== SOURCE || e.data.type !== 'data') return;
-		host = e.origin; // pin the workspace origin once known
+		if (e.source !== parent || e.origin !== WORKSPACE_ORIGIN || e.data?.source !== SOURCE || e.data.type !== 'data') return;
 		rc.onData(e.data.data, e.data.context);
 	});
-	parent.postMessage({ source: SOURCE, type: 'ready' }, '*');
+	post({ type: 'ready' });
 </script>
 ```
 
-Pin the expected workspace origin in the page when it is known, instead of trusting the first sender.
+Set `WORKSPACE_ORIGIN` to the workspace that embeds the page, for example from a query parameter the app signs. Never trust the first sender.
 
 ## App side
 
 ```ts
-const frame = { type: 'iframe', url: 'https://board.example.com/?room=' + room.id, title: 'Board', height: 480, actionId: 'board', data: { tasks } };
+const frame = { type: 'iframe' as const, url: 'https://board.example.com/?room=' + room.id, title: 'Board', height: 480, actionId: 'board', data: { tasks } };
 
 await modify.getUiController().openSurfaceView(
 	{

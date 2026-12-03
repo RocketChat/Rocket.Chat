@@ -10,6 +10,7 @@ import express from 'express';
 import { Meteor } from 'meteor/meteor';
 
 import { apiServer } from './router';
+import { sandboxFramedResponse } from './sandboxFramedResponse';
 import { authenticationMiddleware } from '../../../api/v1/middlewares/authentication';
 import { nodeLoggerMiddleware } from '../../../api/v1/middlewares/logger';
 import { httpApp } from '../../../lib/http/httpServer';
@@ -126,6 +127,8 @@ export class AppApisBridge extends ApiBridge {
 				.executeApi(appId, endpoint.path, request)
 				.then(({ status, headers = {}, content }) => {
 					res.set(headers);
+					// Appended after the app's headers, so an app cannot drop it by sending its own policy.
+					sandboxFramedResponse(req, res);
 					res.status(status);
 					res.send(content);
 				})

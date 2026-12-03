@@ -17,6 +17,8 @@ it.each([
 	[{ source: 'other', type: 'ready' }],
 	[{ source: IFRAME_BRIDGE_SOURCE, type: 'action' }],
 	[{ source: IFRAME_BRIDGE_SOURCE, type: 'resize', height: '300' }],
+	[{ source: IFRAME_BRIDGE_SOURCE, type: 'resize', height: Number.NaN }],
+	[{ source: IFRAME_BRIDGE_SOURCE, type: 'resize', height: Number.POSITIVE_INFINITY }],
 	[{ source: IFRAME_BRIDGE_SOURCE, type: 'data', data: 1 }],
 ])('rejects %j', (message) => {
 	expect(isIframeBridgePageMessage(message)).toBe(false);

@@ -219,14 +219,14 @@ Source: [`packages/ui-kit/src/blocks/layout/IframeBlock.ts`](../../../packages/u
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `type` | `'iframe'` | yes |  |
-| `url` | `string` | yes | An absolute `https` URL from another origin than the workspace, or the app's own `/api/apps/public/…` path. Anything else is not loaded. |
+| `url` | `string` | yes | An absolute `https` URL from another origin than the workspace, or a `/api/apps/public/<appId>/…` path of the block's own app. Anything else is not loaded. |
 | `title` | `string` | yes | Names the frame for screen readers; shown in its place when the URL is refused. |
 | `height` | `number` | no | Pixels, default 320, clamped to 40–4000. The page can change it with `resize`. |
 | `data` | `unknown` | no | JSON value posted to the page; posted again when the app sends a different value. |
 | `actionId` | `string` | no | Without it the page cannot send actions or state. |
-| `allow` | `IframeBlockPermission[]` | no | Browser features delegated to the page. |
+| `allow` | `IframeBlockPermission[]` | no | Browser features delegated to the page. Not applied to app endpoints, whose origin is opaque. |
 | `appId` | `string` | no |  |
-| `blockId` | `string` | no | Defaults to `actionId`. |
+| `blockId` | `string` | no | Defaults to `actionId`, or to `'iframe'` when both are omitted. |
 
 ### `image`
 

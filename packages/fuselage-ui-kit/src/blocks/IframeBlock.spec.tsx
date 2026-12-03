@@ -6,6 +6,7 @@ import * as UiKit from '@rocket.chat/ui-kit';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ContextType } from 'react';
 
+import IframeBlock from './IframeBlock';
 import { UiKitContext } from '../contexts/UiKitContext';
 import { contextualBarParser } from '../surfaces';
 
@@ -21,7 +22,11 @@ const iframe = (overrides: Partial<UiKit.IframeBlock> = {}): UiKit.IframeBlock =
 	...overrides,
 });
 
-const renderIframe = (block: UiKit.IframeBlock, context: Partial<ContextType<typeof UiKitContext>> = {}) => {
+afterEach(() => {
+	jest.useRealTimers();
+});
+
+const renderIframe = (block: UiKit.IframeBlock, context: Partial<ContextType<typeof UiKitContext>> = {}, { fill = false } = {}) => {
 	const value = {
 		action: jest.fn(),
 		updateState: jest.fn(),
@@ -33,7 +38,13 @@ const renderIframe = (block: UiKit.IframeBlock, context: Partial<ContextType<typ
 	};
 	const ui = (b: UiKit.IframeBlock) => (
 		<MockedServerContext>
-			<UiKitContext.Provider value={value}>{contextualBarParser.render([b])}</UiKitContext.Provider>
+			<UiKitContext.Provider value={value}>
+				{fill ? (
+					<IframeBlock block={b} context={UiKit.BlockContext.BLOCK} index={0} surfaceRenderer={contextualBarParser} fill />
+				) : (
+					contextualBarParser.render([b])
+				)}
+			</UiKitContext.Provider>
 		</MockedServerContext>
 	);
 	const view = render(ui(block));
@@ -46,9 +57,9 @@ const renderIframe = (block: UiKit.IframeBlock, context: Partial<ContextType<typ
 	return { ...view, value, frame, postMessage, rerenderBlock: (b: UiKit.IframeBlock) => view.rerender(ui(b)) };
 };
 
-const fromPage = (frame: HTMLIFrameElement, data: unknown, origin = pageOrigin) =>
+const fromPage = (frame: HTMLIFrameElement, data: unknown, origin = pageOrigin, source: Window | null = frame.contentWindow) =>
 	act(() => {
-		window.dispatchEvent(new MessageEvent('message', { data, origin, source: frame.contentWindow }));
+		window.dispatchEvent(new MessageEvent('message', { data, origin, source }));
 	});
 
 const bridge = (message: Record<string, unknown>) => ({ source: UiKit.IFRAME_BRIDGE_SOURCE, ...message });
@@ -108,32 +119,64 @@ it('stores page state without notifying the app', () => {
 	expect(value.action).not.toHaveBeenCalled();
 });
 
-it('ignores messages from other origins, unrelated messages and oversized values', () => {
+it('ignores messages from other origins, other windows, unrelated messages and oversized values', () => {
 	const { frame, value } = renderIframe(iframe());
 
 	fromPage(frame, bridge({ type: 'action', value: 1 }), 'https://evil.example.com');
+	fromPage(frame, bridge({ type: 'action', value: 1 }), pageOrigin, window);
 	fromPage(frame, { type: 'action', value: 1 });
-	fromPage(frame, bridge({ type: 'action', value: 'x'.repeat(UiKit.IFRAME_BRIDGE_MAX_VALUE_LENGTH + 1) }));
+	fromPage(frame, bridge({ type: 'action', value: 'x'.repeat(UiKit.IFRAME_BRIDGE_MAX_VALUE_BYTES + 1) }));
+	// Fewer characters than the limit, but more bytes once encoded.
+	fromPage(frame, bridge({ type: 'action', value: 'é'.repeat(UiKit.IFRAME_BRIDGE_MAX_VALUE_BYTES / 2 + 1) }));
 
 	expect(value.action).not.toHaveBeenCalled();
+});
+
+it('ignores oversized state', () => {
+	const { frame, value } = renderIframe(iframe());
+
+	fromPage(frame, bridge({ type: 'state', value: 'x'.repeat(UiKit.IFRAME_BRIDGE_MAX_VALUE_BYTES + 1) }));
+
+	expect(value.updateState).not.toHaveBeenCalled();
 });
 
 it('does not talk to the app without an actionId', () => {
 	const { frame, value } = renderIframe(iframe({ actionId: undefined }));
 
 	fromPage(frame, bridge({ type: 'action', value: 1 }));
+	fromPage(frame, bridge({ type: 'state', value: 1 }));
 
 	expect(value.action).not.toHaveBeenCalled();
+	expect(value.updateState).not.toHaveBeenCalled();
 });
 
-it('drops actions from a page that floods the bridge', () => {
+it('falls back to the actionId, then to "iframe", for an empty blockId', () => {
+	const { frame, value } = renderIframe(iframe({ blockId: '' }));
+
+	fromPage(frame, bridge({ type: 'action', value: 1 }));
+
+	expect(value.action).toHaveBeenCalledWith(expect.objectContaining({ blockId: 'board-action' }), undefined);
+});
+
+it.each(['action', 'state'] as const)('drops %s messages from a page that floods the bridge, then lets one through per second', (type) => {
+	jest.useFakeTimers({ now: 0 });
 	const { frame, value } = renderIframe(iframe());
+	const handler = type === 'action' ? value.action : value.updateState;
 
 	for (let i = 0; i < 25; i++) {
-		fromPage(frame, bridge({ type: 'action', value: i }));
+		fromPage(frame, bridge({ type, value: i }));
 	}
+	expect(handler).toHaveBeenCalledTimes(10);
 
-	expect(value.action).toHaveBeenCalledTimes(10);
+	jest.setSystemTime(1500);
+	fromPage(frame, bridge({ type, value: 'a' }));
+	fromPage(frame, bridge({ type, value: 'b' }));
+	expect(handler).toHaveBeenCalledTimes(11);
+
+	// The half second left over from the last refill counts towards the next one.
+	jest.setSystemTime(2000);
+	fromPage(frame, bridge({ type, value: 'c' }));
+	expect(handler).toHaveBeenCalledTimes(12);
 });
 
 it('resizes the frame within bounds', () => {
@@ -145,6 +188,17 @@ it('resizes the frame within bounds', () => {
 
 	fromPage(frame, bridge({ type: 'resize', height: 1 }));
 	expect(frame.style.height).toBe('40px');
+
+	fromPage(frame, bridge({ type: 'resize', height: 99999 }));
+	expect(frame.style.height).toBe('4000px');
+});
+
+it('fills its container and ignores resize requests when told to fill', () => {
+	const { frame } = renderIframe(iframe({ height: 200 }), {}, { fill: true });
+	expect(frame.style.height).toBe('100%');
+
+	fromPage(frame, bridge({ type: 'resize', height: 640 }));
+	expect(frame.style.height).toBe('100%');
 });
 
 it.each([
@@ -190,4 +244,49 @@ it('loads an app page from the workspace without its origin and talks to it as a
 	expect(value.action).not.toHaveBeenCalled();
 	fromPage(frame, bridge({ type: 'action', value: 1 }), 'null');
 	expect(value.action).toHaveBeenCalledTimes(1);
+});
+
+it('does not delegate browser features to an app page, whose origin is opaque', () => {
+	const { frame } = renderIframe(iframe({ url: '/api/apps/public/app-1/board', allow: ['camera'] }));
+
+	expect(frame).not.toHaveAttribute('allow');
+});
+
+it('does not load the public pages of another app', () => {
+	render(
+		<MockedServerContext>
+			<UiKitContext.Provider value={{ action: jest.fn(), values: {}, appId: 'app-1' }}>
+				{contextualBarParser.render([iframe({ url: '/api/apps/public/app-2/board' })])}
+			</UiKitContext.Provider>
+		</MockedServerContext>,
+	);
+
+	expect(screen.queryByTitle('Task board')).not.toBeInTheDocument();
+});
+
+it('closes the bridge of an app page once the frame navigates to another document', () => {
+	const { frame, value, postMessage } = renderIframe(iframe({ url: '/api/apps/public/app-1/board' }));
+
+	fireEvent.load(frame);
+	fromPage(frame, bridge({ type: 'action', value: 1 }), 'null');
+	expect(value.action).toHaveBeenCalledTimes(1);
+
+	postMessage.mockClear();
+	fireEvent.load(frame);
+	expect(postMessage).not.toHaveBeenCalled();
+
+	fromPage(frame, bridge({ type: 'ready' }), 'null');
+	fromPage(frame, bridge({ type: 'action', value: 2 }), 'null');
+	expect(postMessage).not.toHaveBeenCalled();
+	expect(value.action).toHaveBeenCalledTimes(1);
+});
+
+it('keeps the bridge of a page with its own origin across loads, since its origin is checked', () => {
+	const { frame, postMessage } = renderIframe(iframe());
+
+	fireEvent.load(frame);
+	postMessage.mockClear();
+	fireEvent.load(frame);
+
+	expect(postMessage).toHaveBeenCalledTimes(1);
 });

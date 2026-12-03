@@ -2,7 +2,14 @@ import type { LayoutBlockish } from '../LayoutBlockish.js';
 
 /** Browser features an iframe block may ask the host to delegate to its page. */
 export type IframeBlockPermission =
-	'camera' | 'microphone' | 'clipboard-read' | 'clipboard-write' | 'fullscreen' | 'geolocation' | 'display-capture' | 'screen-wake-lock';
+	| 'camera'
+	| 'microphone'
+	| 'clipboard-read'
+	| 'clipboard-write'
+	| 'fullscreen'
+	| 'geolocation'
+	| 'display-capture'
+	| 'screen-wake-lock';
 
 /**
  * A page embedded in a sandboxed frame that can talk to the app through the iframe bridge.
