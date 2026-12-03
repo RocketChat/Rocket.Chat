@@ -1,7 +1,9 @@
 apps/meteor/server/configuration/index.ts
   s_bb699ee5e6108a::t_fe34e06164d694 19-21
+  s_bb699ee5e6108a::t_1d21832e495f8d 19-21
 apps/meteor/server/lib/auth/oauth2-server/oauth2-server.ts
   s_bb699ee5e6108a::t_9cb3635c728979 1-2,4,120-136
+  s_bb699ee5e6108a::t_b80d68cfbc304d 1-2,4,120-136
 ---
 {
   "schema_version": "authorship/3.0.0",
