@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 
+import { boxDefaults } from './lib/boxDefaults.mts';
 import { literal } from './lib/literal.mts';
 import type { Value } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
@@ -72,6 +73,8 @@ const generate = () => {
 		constant('chipText', text),
 		// A Text frame takes the color of the chip only where the platform inherits it, so it states the chip's own
 		constant('chipTextLooks', { enabled: { color: enabled.color }, disabled: { color: disabled.color } }),
+		// The default thumb sits in the line as an avatar does
+		constant('chipThumb', { ...boxDefaults, display: 'inline-flex', verticalAlign: 'middle' }),
 	].join('\n');
 };
 

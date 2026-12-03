@@ -1,9 +1,10 @@
-import type { AriaAttributes, HTMLAttributes, KeyboardEvent, MouseEvent, ReactNode } from 'react';
+import type { AriaAttributes, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { useLayoutEffect, useRef } from 'react';
 
 import { cx } from '../../helpers/composeClassNames';
 import { Chevron } from '../Chevron';
 import { ItemGroupHeader, ItemGroupTitle } from '../Item';
+import type { ItemPartAttributes } from '../Item/types';
 
 export type SidebarGroupTitleProps = {
 	expanded?: boolean;
@@ -15,7 +16,7 @@ export type SidebarGroupTitleProps = {
 	actions?: ReactNode;
 	menu?: ReactNode;
 	barProps?: AriaAttributes;
-} & Omit<HTMLAttributes<HTMLDivElement>, 'is'>;
+} & ItemPartAttributes;
 
 // The actions sit outside the toggle, so activating one neither collapses nor expands the group; every other key
 // still bubbles, so the list keeps its shortcuts.
@@ -59,6 +60,7 @@ export const SidebarGroupTitle = ({
 		<ItemGroupHeader
 			{...props}
 			inset='md'
+			interactive
 			className={cx(
 				'rcx-sidebar-collapse-group__bar',
 				!expanded && empty && 'rcx-sidebar-collapse-group__bar--empty',

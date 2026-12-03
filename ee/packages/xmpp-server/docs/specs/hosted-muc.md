@@ -68,7 +68,9 @@ history in Rocket.Chat and lets remote users join with nothing but a room addres
 - **R4** A join presence to `<room>@<MUC domain>/<nick>` is admitted when the room exists and
   either the room is a public channel or the occupant's bare JID already holds a
   subscription (was invited). Otherwise it is refused: `registration-required` for a private
-  group, `forbidden` when the room does not exist or the occupant is banned.
+  group, `forbidden` when the room does not exist, the occupant is banned, or a user other
+  than a remote XMPP user holds the occupant's bare JID as username, since no record can be
+  kept for them ([addressing R11](addressing.md)).
 - **R5** A nick already used by a different JID is refused with `conflict`.
 - **R6** On admission the newcomer receives the presence of every other occupant, every
   other remote occupant receives the newcomer's presence, the newcomer receives their own

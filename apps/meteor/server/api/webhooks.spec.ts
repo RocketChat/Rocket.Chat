@@ -103,6 +103,7 @@ const ASSIGNED_USER = { _id: 'assigned-user-id', username: 'rocket.cat', name: '
 const HOOK_URL = '/hooks/integration-id/the-token';
 const LEGACY_HOOK_URL = '/hooks/integration-id/legacy-user-id/the-token';
 
+jest.requireActual('./validation/ajv');
 jest.requireActual('./api');
 jest.requireActual('./webhooks');
 
@@ -547,6 +548,16 @@ describe('Webhooks API', () => {
 			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
 		});
 
+		it('keeps custom fields in a script-defined error response', async () => {
+			withScript("return { error: { code: 'order-closed', retryable: false } };");
+
+			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
+
+			expect(response.statusCode).toBe(400);
+			expect(response.body).toEqual({ success: false, code: 'order-closed', retryable: false });
+			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
+		});
+
 		it('fails when the script returns no usable payload', async () => {
 			withScript('return { content: undefined };');
 
@@ -595,6 +606,27 @@ describe('Webhooks API', () => {
 				expect.objectContaining({ _id: 'script-user' }),
 				expect.anything(),
 			);
+		});
+
+		it.each([{ value: ['accepted'] }, { value: 'accepted' }, { value: 1 }, { value: true }])(
+			'returns a script-defined JSON response verbatim: $value',
+			async ({ value }) => {
+				withScript(`return { content: { text: 'hello' }, response: ${JSON.stringify(value)} };`);
+
+				const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
+
+				expect(response.statusCode).toBe(200);
+				expect(response.body).toEqual(value);
+			},
+		);
+
+		it.each([false, 0, '', null])('uses the normal delivery response when the script response is %j', async (value) => {
+			withScript(`return { content: { text: 'hello' }, response: ${JSON.stringify(value)} };`);
+
+			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
+
+			expect(response.statusCode).toBe(200);
+			expect(response.body).toEqual({ success: true });
 		});
 
 		it('returns the custom response the script produced', async () => {
@@ -652,7 +684,15 @@ describe('Webhooks API', () => {
 
 	describe('creating outgoing integrations', () => {
 		beforeEach(() => {
-			mockAddOutgoingIntegration.mockResolvedValue({ _id: 'created-id' });
+			mockAddOutgoingIntegration.mockResolvedValue({
+				...INTEGRATION,
+				_id: 'created-id',
+				type: 'webhook-outgoing',
+				_createdBy: ASSIGNED_USER,
+				_createdAt: new Date(0),
+				username: 'rocket.cat',
+				event: 'sendMessage',
+			});
 		});
 
 		it('creates a channel integration, prefixing the channel name with #', async () => {
@@ -666,6 +706,7 @@ describe('Webhooks API', () => {
 				});
 
 			expect(response.statusCode).toBe(200);
+			expect(response.body).toMatchObject({ success: true, _id: 'created-id', type: 'webhook-outgoing' });
 			expect(mockAddOutgoingIntegration).toHaveBeenCalledWith(
 				'assigned-user-id',
 				expect.objectContaining({ channel: '#general', name: 'my hook', urls: ['https://example.com/hook'], enabled: true }),
@@ -735,6 +776,7 @@ describe('Webhooks API', () => {
 				.send({ event: 'somethingElse', name: 'my hook', target_url: 'https://example.com/hook' });
 
 			expect(response.statusCode).toBe(400);
+			expect(response.body.errorType).toBe('error-invalid-params');
 			expect(mockAddOutgoingIntegration).not.toHaveBeenCalled();
 		});
 	});

@@ -1,5 +1,5 @@
 import { Badge, IconButton, SidebarCollapseGroup, SidebarCollapseGroupMenu } from '@rocket.chat/fuselage';
-import { useDeferredMenuMount, useIsEnterprise } from '@rocket.chat/ui-client';
+import { useDeferredMenuMount } from '@rocket.chat/ui-client';
 import type { HTMLAttributes, KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -36,7 +36,6 @@ const RoomListCollapser = ({
 	...props
 }: RoomListCollapserProps) => {
 	const { t } = useTranslation();
-	const { data: { isEnterprise = false } = {} } = useIsEnterprise();
 	const { mounted: menuVisibility, requestMount, mountNow } = useDeferredMenuMount();
 	const { unreadTitle, unreadVariant, showUnread, unreadCount } = useUnreadDisplay(group.unreadInfo);
 	const preventPropagation = usePreventPropagation();
@@ -45,7 +44,7 @@ const RoomListCollapser = ({
 	// The archived rooms: nothing to move, filter or badge; their menu only mutes or unmutes them.
 	const isArchivedGroup = group.key === SIDEBAR_ARCHIVED_GROUP_KEY;
 	// The Unread group can neither be reordered nor hold unread options, so it has nothing to open a menu for.
-	const hasMenu = isEnterprise && group.key !== 'Unread';
+	const hasMenu = group.key !== 'Unread';
 
 	const toggleOnEnterOrSpace = (event: KeyboardEvent<HTMLDivElement>) => {
 		if (event.repeat || !['Enter', 'Space'].includes(event.code)) {

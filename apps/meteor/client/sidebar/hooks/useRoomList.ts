@@ -110,6 +110,7 @@ export const useRoomList = ({
 }): useRoomListReturnType => {
 	const showOmnichannel = useOmnichannelEnabled();
 
+	// The archive, unlike the categories, still needs a license
 	const { data: { isEnterprise = false } = {} } = useIsEnterprise();
 
 	const { customCategories } = useUserSidebarCategories();
@@ -194,7 +195,7 @@ export const useRoomList = ({
 				const collapsed = isCollapsed(key);
 				// Whatever is stored for the Unread group stays off: it offers no unread options, so an enabled
 				// flag would keep it from ever collapsing with nothing left to turn it off.
-				const hasUnreadOptions = isEnterprise && key !== 'Unread';
+				const hasUnreadOptions = key !== 'Unread';
 				const showUnreads = hasUnreadOptions && Boolean(category ? category.showUnreads : isShowUnreads(key));
 				const keepUnreadsOnTop = hasUnreadOptions && Boolean(category ? category.keepUnreadsOnTop : isKeepUnreadsOnTop(key));
 				// A search by name lists every match, so while there is one the activity filter is lifted along
@@ -256,7 +257,7 @@ export const useRoomList = ({
 				};
 			};
 
-			const groups = filterGroupVisibility(unfilteredGroups, isEnterprise, makeGroup);
+			const groups = filterGroupVisibility(unfilteredGroups, makeGroup);
 
 			// The placeholder is not a position to persist, so the keys are taken before the archive is listed.
 			const groupKeys = groups.map((group) => group.key);

@@ -237,6 +237,9 @@ describe('RoomList', () => {
 		expect(mockUseRoomList).toHaveBeenLastCalledWith(expect.objectContaining({ liftedFilters: {} }));
 	});
 
+	// The list also mounts Fuselage's drag-and-drop announcer; the filter's live region is the other one.
+	const filterAnnouncer = () => screen.getAllByRole('status').find((region) => !region.classList.contains('rcx-item-drag-announcer'));
+
 	it('announces the outcome of a chosen activity filter once the groups reflect it', async () => {
 		const announcingAppRoot = mockAppRoot()
 			.withJohnDoe()
@@ -251,19 +254,19 @@ describe('RoomList', () => {
 			.build();
 		const { rerender } = render(<RoomList />, { wrapper: announcingAppRoot });
 
-		expect(screen.getByRole('status')).toHaveTextContent('');
+		expect(filterAnnouncer()).toHaveTextContent('');
 
 		await userEvent.click(screen.getByRole('button', { name: 'filter Channels by 7 days' }));
-		expect(screen.getByRole('status')).toHaveTextContent('');
+		expect(filterAnnouncer()).toHaveTextContent('');
 
 		mockUseRoomList.mockReturnValue(roomListOf([{ ...groups[0], activityFilterHours: 24 * 7, inactiveCount: 3 }, groups[1], groups[2]]));
 		rerender(<RoomList />);
-		expect(screen.getByRole('status')).toHaveTextContent('Last 7 days: 3 inactive rooms hidden in Channels');
+		expect(filterAnnouncer()).toHaveTextContent('Last 7 days: 3 inactive rooms hidden in Channels');
 
 		await userEvent.click(screen.getByRole('button', { name: 'clear Channels filter' }));
 		mockUseRoomList.mockReturnValue(roomListOf([{ ...groups[0], activityFilterHours: undefined, inactiveCount: 0 }, groups[1], groups[2]]));
 		rerender(<RoomList />);
-		expect(screen.getByRole('status')).toHaveTextContent('Filter cleared in Channels');
+		expect(filterAnnouncer()).toHaveTextContent('Filter cleared in Channels');
 	});
 
 	it('stays quiet when a filter changes without a choice made here', () => {
@@ -272,6 +275,6 @@ describe('RoomList', () => {
 		mockUseRoomList.mockReturnValue(roomListOf([{ ...groups[0], activityFilterHours: 24 * 7, inactiveCount: 3 }, groups[1], groups[2]]));
 		rerender(<RoomList />);
 
-		expect(screen.getByRole('status')).toHaveTextContent('');
+		expect(filterAnnouncer()).toHaveTextContent('');
 	});
 });

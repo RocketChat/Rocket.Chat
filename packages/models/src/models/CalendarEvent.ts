@@ -30,6 +30,9 @@ export class CalendarEventRaw extends BaseRaw<ICalendarEvent> implements ICalend
 			{
 				key: { uid: 1, externalId: 1 },
 			},
+			{
+				key: { uid: 1, endTime: 1 },
+			},
 		];
 	}
 
@@ -307,5 +310,9 @@ export class CalendarEventRaw extends BaseRaw<ICalendarEvent> implements ICalend
 
 	public deleteImportedBySourceStartingAfter(source: CalendarEventSource, date: Date): Promise<DeleteResult> {
 		return this.deleteMany({ source, startTime: { $gt: date } });
+	}
+
+	public deleteByUserId(uid: IUser['_id']): Promise<DeleteResult> {
+		return this.deleteMany({ uid });
 	}
 }

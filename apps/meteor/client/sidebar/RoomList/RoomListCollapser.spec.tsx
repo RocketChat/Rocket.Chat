@@ -7,11 +7,6 @@ import type { ReactNode } from 'react';
 import RoomListCollapser from './RoomListCollapser';
 import type { SidebarRoomListGroup } from '../hooks/useRoomList';
 
-jest.mock('@rocket.chat/ui-client', () => ({
-	...jest.requireActual('@rocket.chat/ui-client'),
-	useIsEnterprise: () => ({ data: { isEnterprise: true } }),
-}));
-
 jest.mock('../categories/ArchivedGroupMenu', () => ({
 	__esModule: true,
 	default: () => (
