@@ -32,6 +32,7 @@ Screens compose named layout containers. They don't lay themselves out with `Box
 | a label followed by the tags that qualify it, such as Premium       | `LabelWithTag`                                                                                                              |
 | two fields side by side at equal widths, or stacked                 | `FieldPair` (`stacked`)                                                                                                     |
 | a callout at the top of a page's content, under its tabs            | `PageNotice`                                                                                                                |
+| a callout about the whole page, between its header and its tabs    | `PageHeaderNotice`                                                                                                          |
 | a dashboard's sections, a chart, two blocks side by side            | `DashboardSections`, `ChartFrame`, `DashboardColumns`, `ChartBesideTable`, `NoDataTile` (`client/components/dashboards`)    |
 | nothing to show yet                                                 | `GenericNoResults`, `Skeleton`                                                                                              |
 | text in a font scale or a text colour                               | `Text` (`fontScale`, `color`, `truncate`, and `is` for the element: `p`, `h2`, `label`…)                                    |
