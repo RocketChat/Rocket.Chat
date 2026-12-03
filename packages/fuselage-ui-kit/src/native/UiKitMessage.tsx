@@ -11,6 +11,7 @@ import WebContextBlock from '../blocks/ContextBlock';
 import WebDividerBlock from '../blocks/DividerBlock';
 import WebHeaderBlock from '../blocks/HeaderBlock';
 import WebSectionBlock from '../blocks/SectionBlock';
+import { CheckboxElement, LinearScaleElement, OverflowElement, RadioButtonElement, ToggleSwitchElement } from './blocks/controls';
 import { ButtonElement, ImageElement } from './blocks/elements';
 import { MarkdownBlock } from './blocks/layout';
 import { CarouselBlock } from './blocks/carousel';
@@ -126,6 +127,26 @@ export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 
 	button(block: UiKit.ButtonElement, context: UiKit.BlockContext, index: number) {
 		return context === UiKit.BlockContext.BLOCK ? null : <ButtonElement key={index} block={block} />;
+	}
+
+	toggle_switch(block: UiKit.ToggleSwitchElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <ToggleSwitchElement key={index} block={block} />;
+	}
+
+	checkbox(block: UiKit.CheckboxElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <CheckboxElement key={index} block={block} />;
+	}
+
+	radio_button(block: UiKit.RadioButtonElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <RadioButtonElement key={index} block={block} />;
+	}
+
+	linear_scale(block: UiKit.LinearScaleElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <LinearScaleElement key={index} block={block} />;
+	}
+
+	overflow(block: UiKit.OverflowElement, context: UiKit.BlockContext, index: number) {
+		return context === UiKit.BlockContext.BLOCK ? null : <OverflowElement key={index} block={block} />;
 	}
 }
 

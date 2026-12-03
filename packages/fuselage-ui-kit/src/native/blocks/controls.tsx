@@ -1,6 +1,6 @@
 import { useContext, useState } from 'react';
-import { ActionSheetIOS, Alert, Platform, Pressable, Text, View } from 'react-native';
-import { CheckBox, Icon, ToggleSwitch } from '@rocket.chat/fuselage';
+import { Pressable, Text, View } from 'react-native';
+import { CheckBox, ToggleSwitch } from '@rocket.chat/fuselage';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import colorTokens from '@rocket.chat/fuselage-tokens/dist/colors.json';
 import * as UiKit from '@rocket.chat/ui-kit';
@@ -134,28 +134,18 @@ export function LinearScaleElement({ block }: { block: UiKit.LinearScaleElement 
 export function OverflowElement({ block }: { block: UiKit.OverflowElement }) {
 	const { onAction } = useContext(UiKitContext);
 
-	const showMenu = () => {
-		const labels = block.options.map((o) => o.text.text);
-		if (Platform.OS === 'ios') {
-			ActionSheetIOS.showActionSheetWithOptions(
-				{ options: [...labels, 'Cancel'], cancelButtonIndex: labels.length },
-				(index) => {
-					if (index < block.options.length) {
-						fireAction(onAction, block, block.options[index].value);
-					}
-				},
-			);
-		} else {
-			Alert.alert('Options', undefined, [
-				...block.options.map((o) => ({ text: o.text.text, onPress: () => fireAction(onAction, block, o.value) })),
-				{ text: 'Cancel', style: 'cancel' as const },
-			]);
-		}
-	};
-
 	return (
-		<Pressable onPress={showMenu} accessibilityRole='button' accessibilityLabel='More options' style={{ padding: 4 }}>
-			<Icon name='kebab' size='x20' color='hint' />
+		<Pressable
+			onPress={() => {
+				if (block.options.length > 0) {
+					fireAction(onAction, block, block.options[0].value);
+				}
+			}}
+			accessibilityRole='button'
+			accessibilityLabel='More options'
+			style={{ padding: 4 }}
+		>
+			<Text style={{ fontSize: 18, color: font.hint }}>⋯</Text>
 		</Pressable>
 	);
 }
