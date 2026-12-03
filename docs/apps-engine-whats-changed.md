@@ -8,10 +8,10 @@ A contributor-focused summary of API and structural changes in `@rocket.chat/app
 - **Unreleased changes on `develop`:** Check `.changeset/` for pending changesets touching `@rocket.chat/apps-engine`, or run:
 
   ```sh
-  git log --oneline -- packages/apps-engine/src/definition
+  git log --oneline -- packages/apps-engine
   ```
 
-- **Server/runtime architecture:** Since `1.63.0`, `@rocket.chat/apps-engine` only ships `definition/` and `esm/` public APIs. Server-side app management and the Deno runtime live in the private `@rocket.chat/apps` package — see [docs/apps-engine-migration.md](./apps-engine-migration.md).
+- **Server/runtime architecture:** Since `1.63.0`, `@rocket.chat/apps-engine` only exposes its public `definition/` API. Since `1.69.0-rc.0`, `import` from `definition/*` resolves to ESM entries under `esm/`, while `require` continues to resolve the CommonJS files under `definition/`. Server-side app management and the Deno runtime live in the private `@rocket.chat/apps` package — see [docs/apps-engine-migration.md](./apps-engine-migration.md).
 
 ---
 
@@ -43,6 +43,11 @@ A contributor-focused summary of API and structural changes in `@rocket.chat/app
 
 - **New APIs & features:**
   - ([#41765](https://github.com/RocketChat/Rocket.Chat/pull/41765)) Action button filters `when.hasOneRole` and `when.hasAllRoles` now accept role names.
+
+### `1.65.1`
+
+- **Behavior fixes:**
+  - ([#41304](https://github.com/RocketChat/Rocket.Chat/pull/41304)) Fixes the `FederationLookup` type assigned to `IUser` in apps.
 
 ### `1.64.0`
 
@@ -78,15 +83,18 @@ A contributor-focused summary of API and structural changes in `@rocket.chat/app
   - ([#38513](https://github.com/RocketChat/Rocket.Chat/pull/38513)) Fixes routing for app-defined API endpoints using dynamic path parameters (e.g. `:param`).
   - ([#38374](https://github.com/RocketChat/Rocket.Chat/pull/38374)) Preserves app logs across nested requests.
 
-### `1.59.0` – `1.59.1`
+### `1.59.1`
+
+- **Behavior fixes:**
+  - ([#38068](https://github.com/RocketChat/Rocket.Chat/pull/38068)) Fixes memory usage spike during `IPreFileUpload`.
+
+### `1.59.0`
 
 - **Breaking / structural:**
   - ([#37672](https://github.com/RocketChat/Rocket.Chat/pull/37672)) Removes deprecated VoIP from Omnichannel.
 - **New APIs & features:**
   - ([#37719](https://github.com/RocketChat/Rocket.Chat/pull/37719)) Adds support for retrieving multiple rooms from the database.
   - ([#37091](https://github.com/RocketChat/Rocket.Chat/pull/37091)) Adds Attribute-Based Access Control (ABAC) support for private channels and teams.
-- **Behavior fixes:**
-  - ([#38068](https://github.com/RocketChat/Rocket.Chat/pull/38068)) Fixes memory usage spike during `IPreFileUpload`.
 
 ### `1.58.0`
 
@@ -96,7 +104,14 @@ A contributor-focused summary of API and structural changes in `@rocket.chat/app
   - ([#37167](https://github.com/RocketChat/Rocket.Chat/pull/37167)) Stops persisting intermediate app status transitions so apps restore to their expected status on restart.
   - ([#37380](https://github.com/RocketChat/Rocket.Chat/pull/37380)) Populates the user `bio` field for apps.
 
-### `1.56.0` – `1.57.0`
+### `1.57.0`
+
+- **New APIs & features:**
+  - ([#37057](https://github.com/RocketChat/Rocket.Chat/pull/37057)) Adds an experimental API to retrieve the IDs of rooms a user is a member of (later graduated in `1.58.0`).
+- **Behavior fixes:**
+  - ([#36990](https://github.com/RocketChat/Rocket.Chat/pull/36990)) Updates app update strategies to prevent unwanted database changes.
+
+### `1.56.0`
 
 - **New APIs & features:**
   - ([#36207](https://github.com/RocketChat/Rocket.Chat/pull/36207)) Adds Omnichannel Outbound Message support.
