@@ -1,0 +1,19 @@
+scripts/step6-harness/paths/slice1-file-handlers.json
+  s_bb699ee5e6108a::t_dd381ee4cc0f88 49-139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2142ec6c4239d46ff423a9525f1b64eef99e1b04",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
