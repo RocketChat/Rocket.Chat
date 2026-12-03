@@ -139,6 +139,14 @@ function Box({ is, children, fontScale, color, display, withTruncatedText, onCli
 
 	if (isInline || isHeader) {
 		const textStyle = buildTextStyle(fontScale, color);
+		const restFontSize = rest.fontSize;
+		if (restFontSize !== undefined) {
+			const parsed = parseSpacing(restFontSize as string | number);
+			if (parsed) {
+				textStyle.fontSize = parsed as number;
+				textStyle.lineHeight = parsed as number;
+			}
+		}
 		return (
 			<Text
 				style={[textStyle, style as TextStyle]}
