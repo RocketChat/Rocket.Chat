@@ -77,6 +77,7 @@ export async function notifyAuthorOnReaction(
 			message: messageExcerpt,
 			lng: author.language,
 		}),
+		notificationMessageNamesSender: true,
 		audioNotificationValue: subscription.audioNotificationValue,
 	});
 

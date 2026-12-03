@@ -142,7 +142,11 @@ describe('notifyAuthorOnReaction', () => {
 		await notifyAuthorOnReaction(message, { user: reactor, reaction: ':smile:', room });
 		expect(notifyDesktopUserStub.calledOnce).to.be.true;
 		expect(shortnameToUnicodeStub.calledWith(':smile:')).to.be.true;
-		expect(notifyDesktopUserStub.firstCall.firstArg).to.include({ userId: 'author', notificationMessage: 'reacted' });
+		expect(notifyDesktopUserStub.firstCall.firstArg).to.include({
+			userId: 'author',
+			notificationMessage: 'reacted',
+			notificationMessageNamesSender: true,
+		});
 	});
 
 	it('notifies about an encrypted message without its encrypted content', async () => {
