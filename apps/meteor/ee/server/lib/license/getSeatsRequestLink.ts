@@ -3,7 +3,18 @@ import { Settings, Users } from '@rocket.chat/models';
 
 type WizardSettings = Array<ISetting>;
 
-export const getSeatsRequestLink = async (url: string, params?: Record<string, string>): Promise<string> => {
+// What String() gives for a parsed query value, without calling a `toString` or `valueOf` the query itself set.
+const toParamValue = (value: unknown): string => {
+	if (Array.isArray(value)) {
+		return value.map(toParamValue).join(',');
+	}
+	if (typeof value === 'object' && value !== null) {
+		return Object.prototype.toString.call(value);
+	}
+	return String(value);
+};
+
+export const getSeatsRequestLink = async (url: string, params?: Record<string, unknown>): Promise<string> => {
 	const workspaceId = await Settings.getValueById<string>('Cloud_Workspace_Id');
 	const activeUsers = await Users.getActiveLocalUserCount();
 	const wizardSettings: WizardSettings = await Settings.findSetupWizardSettings().toArray();
@@ -26,7 +37,7 @@ export const getSeatsRequestLink = async (url: string, params?: Record<string, s
 
 	if (params) {
 		Object.entries(params).forEach(([key, value]) => {
-			newUrl.searchParams.append(key, String(value));
+			newUrl.searchParams.append(key, toParamValue(value));
 		});
 	}
 
