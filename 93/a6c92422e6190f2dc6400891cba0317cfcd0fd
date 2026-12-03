@@ -1,0 +1,19 @@
+docs/features/http-server.md
+  s_a3a9a044f04015::t_2c57d6931f3d61 11-12,82-100,102-103,108-110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "93a6c92422e6190f2dc6400891cba0317cfcd0fd",
+  "prompts": {},
+  "sessions": {
+    "s_a3a9a044f04015": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-abb6bd5473d0ab383",
+        "model": "unknown"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
