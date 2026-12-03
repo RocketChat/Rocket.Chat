@@ -416,7 +416,7 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 											render={({ field: { onChange, value } }) => (
 												<ToggleSwitch
 													id={sendWelcomeEmailId}
-													aria-describedby={`${sendWelcomeEmailId}-hint`}
+													aria-describedby={isSmtpEnabled ? undefined : `${sendWelcomeEmailId}-hint`}
 													onChange={onChange}
 													checked={value}
 													disabled={!isSmtpEnabled}
