@@ -1,0 +1,21 @@
+apps/meteor/server/lib/media/custom-sounds/startup/custom-sounds.ts
+  s_bb699ee5e6108a::t_04cf8d7a443300 3,7-8,46-48,105-107
+apps/meteor/server/lib/media/emoji-custom/startup/emoji-custom.ts
+  s_bb699ee5e6108a::t_a4aeb05dba77e4 3,8-9,76-78,126-128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cac3bbde034aa879a78445656e97daa7c3238d98",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
