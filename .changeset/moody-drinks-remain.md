@@ -5,4 +5,4 @@
 '@rocket.chat/exchange': patch
 ---
 
-Fixes deleting a user leaving their calendar events and Outlook calendar sync state in the database
+Fixes a deleted user's calendar events and Outlook calendar sync state staying in the database
