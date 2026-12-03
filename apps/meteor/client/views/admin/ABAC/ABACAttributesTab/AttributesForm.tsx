@@ -1,4 +1,4 @@
-import { Box, Button, ButtonGroup, Field, FieldError, FieldLabel, FieldRow, IconButton, TextInput, Stack } from '@rocket.chat/fuselage';
+import { Button, ButtonGroup, Field, FieldError, FieldLabel, FieldRow, IconButton, TextInput, Stack, Text } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { ContextualbarFooter, ContextualbarScrollableContent } from '@rocket.chat/ui-client';
 import { useEndpoint, useRouter } from '@rocket.chat/ui-contexts';
@@ -7,6 +7,7 @@ import { useFieldArray, useFormContext, useFormState, useWatch } from 'react-hoo
 import { Trans, useTranslation } from 'react-i18next';
 
 import { useViewRoomsAction, viewRoomsRoute } from '../hooks/useViewRoomsAction';
+import RepeatableInputs from '../layout/RepeatableInputs';
 
 export type AttributesFormFormData = {
 	name: string;
@@ -90,7 +91,9 @@ const AttributesForm = ({ onSave, onCancel, description }: AttributesFormProps) 
 	return (
 		<>
 			<ContextualbarScrollableContent is='form' onSubmit={handleSubmit(onSave)} id={formId}>
-				<Box>{description}</Box>
+				<Text is='p' fontScale='p2'>
+					{description}
+				</Text>
 				<Field>
 					<FieldLabel htmlFor={nameField} required>
 						{t('Name')}
@@ -115,100 +118,101 @@ const AttributesForm = ({ onSave, onCancel, description }: AttributesFormProps) 
 					<FieldLabel required id={valuesField}>
 						{t('Values')}
 					</FieldLabel>
-					<Box display='flex' flexDirection='column' gap={8} paddingBlockEnd={8}>
-						<Box display='flex' flexDirection='column'>
-							{lockedAttributesFields.map((field, index) => (
-								<Fragment key={field.id}>
-									<FieldRow key={field.id}>
-										<Stack direction='row' align='center' justify='space-between' grow gap={8}>
-											<TextInput
-												disabled
-												aria-labelledby={valuesField}
-												aria-describedby={errors.lockedAttributes?.[index]?.value ? `${valuesField}-lockedAttr-${index}-error` : undefined}
-												error={errors.lockedAttributes?.[index]?.value?.message || ''}
-												aria-invalid={errors.lockedAttributes?.[index]?.value ? 'true' : 'false'}
-												aria-required='true'
-												{...register(`lockedAttributes.${index}.value`, {
-													required: t('Required_field', { field: t('Values') }),
-													validate: (value: string) => validateRepeatedValues(value),
-												})}
+					<RepeatableInputs
+						action={
+							<Button
+								onClick={() => append({ value: '' })}
+								// Checking for values since rhf does consider the newly added field as dirty after an append() call
+								disabled={!!getAttributeValuesError() || attributeValues?.some((value: { value: string }) => value?.value === '')}
+							>
+								{t('Add_Value')}
+							</Button>
+						}
+					>
+						{lockedAttributesFields.map((field, index) => (
+							<Fragment key={field.id}>
+								<FieldRow key={field.id}>
+									<Stack direction='row' align='center' justify='space-between' grow gap={8}>
+										<TextInput
+											disabled
+											aria-labelledby={valuesField}
+											aria-describedby={errors.lockedAttributes?.[index]?.value ? `${valuesField}-lockedAttr-${index}-error` : undefined}
+											error={errors.lockedAttributes?.[index]?.value?.message || ''}
+											aria-invalid={errors.lockedAttributes?.[index]?.value ? 'true' : 'false'}
+											aria-required='true'
+											{...register(`lockedAttributes.${index}.value`, {
+												required: t('Required_field', { field: t('Values') }),
+												validate: (value: string) => validateRepeatedValues(value),
+											})}
+										/>
+										{index !== 0 && (
+											<IconButton
+												size='small'
+												title={t('ABAC_Remove_attribute')}
+												icon='trash'
+												onClick={() => removeLockedAttribute(index)}
 											/>
-											{index !== 0 && (
-												<IconButton
-													size='small'
-													title={t('ABAC_Remove_attribute')}
-													icon='trash'
-													onClick={() => removeLockedAttribute(index)}
-												/>
-											)}
-										</Stack>
-									</FieldRow>
-									{errors.lockedAttributes?.[index]?.value && (
-										<FieldError id={`${valuesField}-lockedAttr-${index}-error`} role='alert'>
-											{errors.lockedAttributes?.[index]?.value?.message}
-										</FieldError>
-									)}
-									{showDisclaimer.includes(index) && (
-										<FieldError>
-											<Trans
-												i18nKey='ABAC_Cannot_delete_attribute_value_in_use'
-												components={{
-													1: (
-														<a
-															href={router.buildRoutePath(viewRoomsRoute(attributeName))}
-															onClick={(e) => {
-																if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
-																	return;
-																}
-																e.preventDefault();
-																viewRoomsAction(attributeName);
-															}}
-														>
-															{t('ABAC_View_rooms')}
-														</a>
-													),
-												}}
-											/>
-										</FieldError>
-									)}
-								</Fragment>
-							))}
-							{fields.map((field, index) => (
-								<Fragment key={field.id}>
-									<FieldRow>
-										<Stack direction='row' align='center' justify='space-between' grow gap={8}>
-											<TextInput
-												aria-labelledby={valuesField}
-												aria-describedby={errors.attributeValues?.[index]?.value ? `${valuesField}-attr-${index}-error` : undefined}
-												error={errors.attributeValues?.[index]?.value?.message || ''}
-												aria-invalid={errors.attributeValues?.[index]?.value ? 'true' : 'false'}
-												aria-required='true'
-												{...register(`attributeValues.${index}.value`, {
-													required: t('Required_field', { field: t('Values') }),
-													validate: (value: string) => validateRepeatedValues(value),
-												})}
-											/>
-											{(index !== 0 || lockedAttributesFields.length > 0) && (
-												<IconButton size='small' title={t('ABAC_Remove_attribute')} icon='trash' onClick={() => remove(index)} />
-											)}
-										</Stack>
-									</FieldRow>
-									{errors.attributeValues?.[index]?.value && (
-										<FieldError id={`${valuesField}-attr-${index}-error`} role='alert'>
-											{errors.attributeValues[index].value.message}
-										</FieldError>
-									)}
-								</Fragment>
-							))}
-						</Box>
-						<Button
-							onClick={() => append({ value: '' })}
-							// Checking for values since rhf does consider the newly added field as dirty after an append() call
-							disabled={!!getAttributeValuesError() || attributeValues?.some((value: { value: string }) => value?.value === '')}
-						>
-							{t('Add_Value')}
-						</Button>
-					</Box>
+										)}
+									</Stack>
+								</FieldRow>
+								{errors.lockedAttributes?.[index]?.value && (
+									<FieldError id={`${valuesField}-lockedAttr-${index}-error`} role='alert'>
+										{errors.lockedAttributes?.[index]?.value?.message}
+									</FieldError>
+								)}
+								{showDisclaimer.includes(index) && (
+									<FieldError>
+										<Trans
+											i18nKey='ABAC_Cannot_delete_attribute_value_in_use'
+											components={{
+												1: (
+													<a
+														href={router.buildRoutePath(viewRoomsRoute(attributeName))}
+														onClick={(e) => {
+															if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+																return;
+															}
+															e.preventDefault();
+															viewRoomsAction(attributeName);
+														}}
+													>
+														{t('ABAC_View_rooms')}
+													</a>
+												),
+											}}
+										/>
+									</FieldError>
+								)}
+							</Fragment>
+						))}
+						{fields.map((field, index) => (
+							<Fragment key={field.id}>
+								<FieldRow>
+									<Stack direction='row' align='center' justify='space-between' grow gap={8}>
+										<TextInput
+											aria-labelledby={valuesField}
+											aria-describedby={errors.attributeValues?.[index]?.value ? `${valuesField}-attr-${index}-error` : undefined}
+											error={errors.attributeValues?.[index]?.value?.message || ''}
+											aria-invalid={errors.attributeValues?.[index]?.value ? 'true' : 'false'}
+											aria-required='true'
+											{...register(`attributeValues.${index}.value`, {
+												required: t('Required_field', { field: t('Values') }),
+												validate: (value: string) => validateRepeatedValues(value),
+											})}
+										/>
+										{(index !== 0 || lockedAttributesFields.length > 0) && (
+											<IconButton size='small' title={t('ABAC_Remove_attribute')} icon='trash' onClick={() => remove(index)} />
+										)}
+									</Stack>
+								</FieldRow>
+								{errors.attributeValues?.[index]?.value && (
+									<FieldError id={`${valuesField}-attr-${index}-error`} role='alert'>
+										{errors.attributeValues[index].value.message}
+									</FieldError>
+								)}
+							</Fragment>
+						))}
+					</RepeatableInputs>
 				</Field>
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>

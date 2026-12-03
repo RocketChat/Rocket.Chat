@@ -1,6 +1,6 @@
 import { UserStatus as Status } from '@rocket.chat/core-typings';
 import type { IUser, Serialized } from '@rocket.chat/core-typings';
-import { Box, Button, Text } from '@rocket.chat/fuselage';
+import { Button, ButtonGroup, Text } from '@rocket.chat/fuselage';
 import type { DefaultUserInfo } from '@rocket.chat/rest-typings';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
 import { GenericMenu, GenericTableRow, GenericTableCell } from '@rocket.chat/ui-client';
@@ -8,6 +8,7 @@ import type { KeyboardEvent, MouseEvent } from 'react';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import TableIdentityCell from '../../../../components/TableCells/TableIdentityCell';
 import { UserStatus } from '../../../../components/UserStatus';
 import { Roles } from '../../../../stores';
 import type { AdminUsersTab } from '../AdminUsersPage';
@@ -131,17 +132,15 @@ const UsersTableRow = ({ user, tab, isMobile, isLaptop, isSeatsCapExceeded, show
 			data-qa-user-id={_id}
 		>
 			<GenericTableCell truncate>
-				<Box display='flex' alignItems='center'>
-					{username && <UserAvatar size={isMobile || isLaptop ? 'x28' : 'x40'} username={username} etag={avatarETag} />}
-					<Box display='flex' flexGrow={1} flexShrink={1} flexBasis='0%' alignSelf='center' alignItems='center' withTruncatedText>
-						<Box marginInline={8}>
+				<TableIdentityCell
+					media={
+						<>
+							{username && <UserAvatar size={isMobile || isLaptop ? 'x28' : 'x40'} username={username} etag={avatarETag} />}
 							<UserStatus status={status || Status.OFFLINE} />
-						</Box>
-						<Text fontScale='p2' truncate>
-							{name || username}
-						</Text>
-					</Box>
-				</Box>
+						</>
+					}
+					title={name || username}
+				/>
 			</GenericTableCell>
 
 			<GenericTableCell>
@@ -162,9 +161,7 @@ const UsersTableRow = ({ user, tab, isMobile, isLaptop, isSeatsCapExceeded, show
 
 			{tab === 'pending' && !isMobile && (
 				<GenericTableCell color='hint' truncate>
-					<Box display='flex' flexDirection='row' alignContent='flex-end'>
-						{active ? t('User_first_log_in') : t('Activation')}
-					</Box>
+					{active ? t('User_first_log_in') : t('Activation')}
 				</GenericTableCell>
 			)}
 
@@ -179,7 +176,7 @@ const UsersTableRow = ({ user, tab, isMobile, isLaptop, isSeatsCapExceeded, show
 					e.stopPropagation();
 				}}
 			>
-				<Box display='flex' justifyContent='flex-end'>
+				<ButtonGroup align='end'>
 					{tab === 'pending' && (
 						<>
 							{active ? (
@@ -194,7 +191,7 @@ const UsersTableRow = ({ user, tab, isMobile, isLaptop, isSeatsCapExceeded, show
 						</>
 					)}
 					<GenericMenu detached title={t('More_actions')} sections={[{ title: '', items: menuOptions }]} placement='bottom-end' />
-				</Box>
+				</ButtonGroup>
 			</GenericTableCell>
 		</GenericTableRow>
 	);
