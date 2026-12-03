@@ -1,0 +1,16 @@
+apps/meteor/server/lib/http/fallbackUrl.test.ts
+  h_4c386397e672f4 1-63
+apps/meteor/server/lib/http/fallbackUrl.ts
+  h_4c386397e672f4 1-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "596dfa6b578a01a09db3e5fad4fbd85bc8e2cc56",
+  "prompts": {},
+  "humans": {
+    "h_4c386397e672f4": {
+      "author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
