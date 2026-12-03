@@ -23,7 +23,7 @@ describe('registerGuest', () => {
 	let getVisitorByTokenSpy: jest.Mock;
 	let findOneVisitorByPhoneSpy: jest.Mock;
 	let findOneGuestByEmailAddressSpy: jest.Mock;
-	let getNextVisitorUsernameSpy: jest.Mock;
+	let incrementValueByIdSpy: jest.Mock;
 	let findContactByEmailAndContactManagerSpy: jest.Mock;
 	let findOneOnlineAgentByIdSpy: jest.Mock;
 	let findOneByIdOrNameSpy: jest.Mock;
@@ -37,7 +37,7 @@ describe('registerGuest', () => {
 		getVisitorByTokenSpy = jest.fn().mockResolvedValue(null);
 		findOneVisitorByPhoneSpy = jest.fn().mockResolvedValue(null);
 		findOneGuestByEmailAddressSpy = jest.fn().mockResolvedValue(null);
-		getNextVisitorUsernameSpy = jest.fn().mockResolvedValue('guest-123');
+		incrementValueByIdSpy = jest.fn().mockResolvedValue({ _id: 'Livechat_guest_count', value: 123 });
 		findContactByEmailAndContactManagerSpy = jest.fn().mockResolvedValue(null);
 		findOneOnlineAgentByIdSpy = jest.fn().mockResolvedValue(null);
 		findOneByIdOrNameSpy = jest.fn().mockResolvedValue(null);
@@ -47,12 +47,15 @@ describe('registerGuest', () => {
 			getVisitorByToken: getVisitorByTokenSpy,
 			findOneVisitorByPhone: findOneVisitorByPhoneSpy,
 			findOneGuestByEmailAddress: findOneGuestByEmailAddressSpy,
-			getNextVisitorUsername: getNextVisitorUsernameSpy,
 			updateOneByIdOrToken: updateOneByIdOrTokenSpy,
 		});
 
 		mockModel('LivechatContacts', {
 			findContactByEmailAndContactManager: findContactByEmailAndContactManagerSpy,
+		});
+
+		mockModel('Settings', {
+			incrementValueById: incrementValueByIdSpy,
 		});
 
 		mockModel('Users', {
@@ -424,7 +427,7 @@ describe('registerGuest', () => {
 
 			await registerGuest(guestData, { shouldConsiderIdleAgent: false, shouldConsiderOfflineAgent: false });
 
-			expect(getNextVisitorUsernameSpy).toHaveBeenCalled();
+			expect(incrementValueByIdSpy).toHaveBeenCalled();
 
 			// Verify generated username is used
 			expect(updateOneByIdOrTokenSpy).toHaveBeenCalledWith(
@@ -454,7 +457,7 @@ describe('registerGuest', () => {
 
 			await registerGuest(guestData, { shouldConsiderIdleAgent: false, shouldConsiderOfflineAgent: false });
 
-			expect(getNextVisitorUsernameSpy).not.toHaveBeenCalled();
+			expect(incrementValueByIdSpy).not.toHaveBeenCalled();
 
 			expect(updateOneByIdOrTokenSpy).toHaveBeenCalledWith(
 				expect.objectContaining({

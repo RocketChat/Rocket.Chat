@@ -80,8 +80,6 @@ export interface ILivechatVisitorsModel extends IBaseModel<ILivechatVisitor> {
 
 	removeDepartmentById(_id: string): Promise<Document | UpdateResult>;
 
-	getNextVisitorUsername(): Promise<string>;
-
 	updateLastAgentByToken(token: string, lastAgent: ILivechatVisitor['lastAgent']): Promise<Document | UpdateResult>;
 
 	updateById(_id: string, update: UpdateFilter<ILivechatVisitor>): Promise<Document | UpdateResult>;
