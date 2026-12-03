@@ -1,0 +1,20 @@
+apps/meteor/server/lib/cors/cors.ts
+  s_bb699ee5e6108a::t_e16ccd9393e0fb 160-172
+  s_bb699ee5e6108a::t_04753bcb42c3c3 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "12b65486ba9b1b2b5c32b9ad698c938e259387d6",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
