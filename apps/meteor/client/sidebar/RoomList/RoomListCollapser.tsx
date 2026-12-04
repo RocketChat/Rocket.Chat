@@ -3,6 +3,7 @@ import { useDeferredMenuMount } from '@rocket.chat/ui-client';
 import type { HTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import RoomListActivityFilterChip from './RoomListActivityFilterChip';
 import CategoryMenu from '../categories/CategoryMenu';
 import type { SidebarRoomListGroup } from '../hooks/useRoomList';
 import { useUnreadDisplay } from '../hooks/useUnreadDisplay';
@@ -13,11 +14,24 @@ type RoomListCollapserProps = {
 	canMoveDown: boolean;
 	onMoveUp: () => void;
 	onMoveDown: () => void;
+	onToggleInactive: () => void;
+	/** The user chose a window from the group's Filter submenu; `undefined` means "All". */
+	onActivityFilterChange: (activityFilterHours: number | undefined) => void;
 	onClick: () => void;
 	dragging?: boolean;
 } & Omit<HTMLAttributes<HTMLDivElement>, 'onClick' | 'onKeyDown' | 'onToggle'>;
 
-const RoomListCollapser = ({ group, canMoveUp, canMoveDown, onMoveUp, onMoveDown, onClick, ...props }: RoomListCollapserProps) => {
+const RoomListCollapser = ({
+	group,
+	canMoveUp,
+	canMoveDown,
+	onMoveUp,
+	onMoveDown,
+	onToggleInactive,
+	onActivityFilterChange,
+	onClick,
+	...props
+}: RoomListCollapserProps) => {
 	const { t } = useTranslation();
 	const { mounted: menuVisibility, requestMount, mountNow } = useDeferredMenuMount();
 	const { unreadTitle, unreadVariant, showUnread, unreadCount } = useUnreadDisplay(group.unreadInfo);
@@ -25,6 +39,17 @@ const RoomListCollapser = ({ group, canMoveUp, canMoveDown, onMoveUp, onMoveDown
 	const title = group.translateTitle ? t(group.title) : group.title;
 	// The Unread group can neither be reordered nor hold unread options, so it has nothing to open a menu for.
 	const hasMenu = group.key !== 'Unread';
+
+	// Shown whenever the expanded group has a filter, even one that hides nothing right now, so the filter is seen.
+	const filterChip =
+		!group.collapsed && group.activityFilterHours ? (
+			<RoomListActivityFilterChip
+				activityFilterHours={group.activityFilterHours}
+				inactiveCount={group.inactiveCount}
+				applied={!group.showingInactive}
+				onToggle={onToggleInactive}
+			/>
+		) : undefined;
 
 	return (
 		<SidebarCollapseGroup
@@ -39,6 +64,7 @@ const RoomListCollapser = ({ group, canMoveUp, canMoveDown, onMoveUp, onMoveDown
 					</Badge>
 				) : undefined
 			}
+			actions={filterChip}
 			menu={
 				hasMenu ? (
 					<SidebarCollapseGroupMenu>
@@ -48,10 +74,12 @@ const RoomListCollapser = ({ group, canMoveUp, canMoveDown, onMoveUp, onMoveDown
 								groupKey={group.key}
 								showUnreads={group.showUnreads}
 								keepUnreadsOnTop={group.keepUnreadsOnTop}
+								activityFilterHours={group.activityFilterHours}
 								canMoveUp={canMoveUp}
 								canMoveDown={canMoveDown}
 								onMoveUp={onMoveUp}
 								onMoveDown={onMoveDown}
+								onActivityFilterChange={onActivityFilterChange}
 							/>
 						) : (
 							<IconButton tabIndex={-1} aria-hidden size='mini' icon='kebab' onPointerDown={mountNow} />

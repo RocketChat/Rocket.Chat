@@ -181,9 +181,31 @@ const generateCollapseGroup = () =>
 	].join('\n\n');
 
 // The heading holds the title and the chevron; the header's states tint them, and the badge and menu keep their own colors.
-// The toggle's content sits 1px in from its edges, where the toggle's focus border was
+// The toggle's content sits 1px in from its edges, where the toggle's focus border was.
+// With actions, a slot that does not grow holds the toggle, so the actions follow the title; the menu keeps to the end
 const generateGroupTitle = () =>
 	[
+		constant(
+			'toggleSlotFrame',
+			webDefaults({
+				render: 'div',
+				display: 'flex',
+				alignItems: 'center',
+				flexGrow: 0,
+				flexShrink: 1,
+				minWidth: 0,
+			}),
+		),
+		constant(
+			'actionsFrame',
+			webDefaults({
+				render: 'div',
+				display: 'flex',
+				alignItems: 'center',
+				flexShrink: 0,
+				marginInlineEnd: 'auto',
+			}),
+		),
 		constant(
 			'toggleContentFrame',
 			webDefaults({
