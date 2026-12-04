@@ -5,6 +5,7 @@ import { formatDate } from '@rocket.chat/ui-client';
 import { format } from 'date-fns/format';
 import { subDays } from 'date-fns/subDays';
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useWeeklyChatActivity } from './useWeeklyChatActivity';
 import ChartFrame from '../../../../components/dashboards/ChartFrame';
@@ -18,6 +19,7 @@ export type ContentForDaysProps = {
 };
 
 const ContentForDays = ({ displacement, onPreviousDateClick, onNextDateClick, timezone }: ContentForDaysProps) => {
+	const { t } = useTranslation();
 	const utc = timezone === 'utc';
 	const { data } = useWeeklyChatActivity({ displacement, utc });
 
@@ -48,8 +50,8 @@ const ContentForDays = ({ displacement, onPreviousDateClick, onNextDateClick, ti
 		<>
 			<ChartDateNavigation
 				dateWidth='50%'
-				previous={<IconButton icon='chevron-down' size='small' onClick={onPreviousDateClick} />}
-				next={<IconButton icon='chevron-down' size='small' disabled={displacement === 0} onClick={onNextDateClick} />}
+				previous={<IconButton icon='chevron-down' size='small' aria-label={t('Previous_week')} onClick={onPreviousDateClick} />}
+				next={<IconButton icon='chevron-down' size='small' aria-label={t('Next_week')} disabled={displacement === 0} onClick={onNextDateClick} />}
 			>
 				{formattedCurrentDate}
 			</ChartDateNavigation>
