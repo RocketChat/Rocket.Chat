@@ -1,5 +1,5 @@
 import { composeStories } from '@storybook/react';
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
@@ -121,4 +121,25 @@ test.each([
 	render(<MultiSelectFiltered autoFocus={autoFocus} placeholder='Pick' options={[['a', 'A']]} onChange={jest.fn()} />);
 
 	expect(screen.getByRole('combobox').matches(':focus')).toBe(focused);
+});
+
+test('closes the dropdown when the addon icon is clicked', async () => {
+	const { Default } = composeStories(stories);
+	const user = userEvent.setup();
+	const pause = (ms: number) => act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+
+	const { container } = render(<Default />);
+	const combobox = screen.getByRole('combobox');
+
+	await user.click(combobox);
+	await waitFor(() => expect(combobox).toHaveAttribute('aria-expanded', 'true'));
+
+	// Press and release separately, at the pace of a real click.
+	const addon = container.querySelector('.rcx-select__addon') as HTMLElement;
+	await user.pointer({ keys: '[MouseLeft>]', target: addon });
+	await pause(50);
+	await user.pointer({ keys: '[/MouseLeft]', target: addon });
+	await pause(50);
+
+	expect(combobox).toHaveAttribute('aria-expanded', 'false');
 });
