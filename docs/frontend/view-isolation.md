@@ -54,7 +54,7 @@ The scan counts hooks too, not only components: a hook that touches the browser 
 
 react-aria menus and selects, `react-virtuoso`, `react-dom` portals and `@rocket.chat/gazzodown` rendering have no React Native version. A screen doesn't import them. It uses an app component with the props the screen needs, and that component is the one that gets a native twin.
 
-`node scripts/scan-view-isolation.mjs` reports the views that still use these widgets directly, such as `react-virtuoso` imports and `createPortal` calls (see [section 6](#6-what-ci-measures)). A shared virtualized list starts from `client/components/PaginatedVirtualList/`, the app-owned virtua wrapper. `GenericMenu` (`packages/ui-client`) forwards the props of the web `Menu`, so its contract is still the web one.
+`node scripts/scan-view-isolation.mjs` reports direct uses of the widgets it checks in views, such as `react-virtuoso` imports and `createPortal` calls; the script holds the full set of patterns (see [section 6](#6-what-ci-measures)). A shared virtualized list starts from `client/components/PaginatedVirtualList/`, the app-owned virtua wrapper. `GenericMenu` (`packages/ui-client`) forwards the props of the web `Menu`, so its contract is still the web one.
 
 `Select` and `FocusScope` are not among these widgets: they come from Fuselage, whose native entry is the twin, so the app doesn't wrap them.
 
