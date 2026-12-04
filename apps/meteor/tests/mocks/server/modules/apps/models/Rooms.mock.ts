@@ -37,6 +37,8 @@ export class RoomsMock extends BaseModelMock {
 
 		LivechatRoom: createFakeOmnichannelRoom({
 			_id: 'LivechatRoom',
+			name: 'livechat-guest',
+			u: { _id: 'rocket.cat', username: 'rocket.cat' },
 			msgs: 41,
 			usersCount: 1,
 			lm: new Date('2019-04-07T23:45:25.407Z'),

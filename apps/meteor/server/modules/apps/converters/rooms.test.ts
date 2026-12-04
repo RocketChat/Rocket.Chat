@@ -39,6 +39,14 @@ describe('The AppRoomsConverter instance', () => {
 			expect(appRoom).to.have.property('messageCount', mockedRoom.msgs);
 		});
 
+		it('should convert the Livechat room name and creator to the Apps schema', async () => {
+			const room = await roomConverter.convertRoom(roomsMock.findOneById('LivechatRoom'));
+			const expected = RoomsMock.convertedData.LivechatRoom;
+
+			expect(room.slugifiedName).to.equal(expected.slugifiedName);
+			expect(room.creator?.id).to.equal(expected.creator.id);
+		});
+
 		it('should not mutate the original room object', async () => {
 			const rocketchatRoomMock = structuredClone(roomsMock.findOneById('GENERAL'));
 
