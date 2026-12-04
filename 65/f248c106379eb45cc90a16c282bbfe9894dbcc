@@ -1,0 +1,23 @@
+.changeset/injected-files-byte-length.md
+  s_bb699ee5e6108a::t_ca79c9ee8be0e9 1-5
+apps/meteor/server/lib/ui-master/inject.test.ts
+  s_bb699ee5e6108a::t_1dc136d35a2a85 87,100-104
+apps/meteor/server/lib/ui-master/inject.ts
+  s_bb699ee5e6108a::t_a2b1d6eb0ad684 47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "65f248c106379eb45cc90a16c282bbfe9894dbcc",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}

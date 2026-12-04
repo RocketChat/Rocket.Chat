@@ -1,0 +1,25 @@
+apps/meteor/server/lib/cors/cors.ts
+  s_1fa5b97645bbab::t_7f11f360abc681 168-171
+apps/meteor/server/lib/http/fallbackUrl.ts
+  s_1fa5b97645bbab::t_7f11f360abc681 50
+apps/meteor/server/lib/http/fallbackUrl.test.ts
+  s_1fa5b97645bbab::t_7f11f360abc681 54-60
+apps/meteor/tests/end-to-end/api/http-routes.ts
+  s_1fa5b97645bbab::t_7f11f360abc681 817-824
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4321dec8639ac0d2a79a105c27cc978a5ed59c62",
+  "prompts": {},
+  "sessions": {
+    "s_1fa5b97645bbab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a57ed8ce-e65b-4321-8d98-80c0f75c6e7b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
