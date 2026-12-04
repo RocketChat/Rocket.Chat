@@ -21,7 +21,7 @@ Practical consequence: when you look for code, ask "what kind of thing is it?" b
 | `client/`, `ee/client/` | Frontend (React) code. |
 | `app/`      | **Legacy remnant, do not add server code here.** What's left is genuinely shared client+server code (`app/*/lib/`), and client-only feature code (`app/*/client/`). |
 | `lib/`      | Small utilities shared between client and server (isomorphic, no Meteor/server imports). |
-| `imports/`  | Legacy Meteor-style feature folders (`personal-access-tokens`, message-read-receipt client parts). Avoid adding to it. |
+| `imports/`  | Legacy Meteor-style feature folders. Avoid adding to it. |
 | `packages/` (repo root) | Workspace packages (`@rocket.chat/*`). Cross-app logic, typings (`core-typings`, `rest-typings`), and services SDK (`core-services`) live here — prefer a package when code must be shared beyond `apps/meteor`. |
 | `tests/`    | Test suites — see [Tests](#tests). |
 
@@ -45,7 +45,7 @@ Practical consequence: when you look for code, ask "what kind of thing is it?" b
 | `publications/` | **Deprecated.** Meteor DDP publications. Same story as methods: don't add, use REST + streams. |
 | `settings/` | The settings system. `index.ts` is the **registry barrel** (`settings`, `settingsRegistry` — what everything imports); `definitions.ts` loads the per-domain setting definition files (`accounts.ts`, `email.ts`, `omnichannel.ts`, …) that call `settingsRegistry.addGroup(...)`; `theme/` is the theme compiler; `lib/` settings-specific helpers. New setting? Add it to the matching definitions file, not to the registry. |
 | `slashcommands/` | One file per slash command (`ban.ts`, `invite.ts`, …). |
-| `bridges/` | Adapters to external systems: `irc/`, `slack/` (slackbridge), `smarsh/`, `webdav/`, `nextcloud/`. Leaf code — imports the core, nothing imports it. |
+| `bridges/` | Adapters to external systems, one folder each, such as `irc/` or `slack/` (slackbridge). Leaf code: a bridge imports the core, and the core never imports a bridge; only boot code loads or starts one, such as `importPackages.ts` or `configuration/configureIRC.ts`. |
 | `cron/` | Scheduled jobs. |
 | `startup/` | Boot-time configuration and one-off initialization (`initialData.ts`, `rateLimiter.ts`, `robots.js`, `migrations/`). |
 | `routes/` | Non-REST HTTP routes (avatar serving, etc.). |
@@ -57,7 +57,7 @@ Practical consequence: when you look for code, ask "what kind of thing is it?" b
 
 ### `server/lib/` domains
 
-`lib/` is the largest folder. Its immediate children are **domains** (plus a handful of flat cross-cutting utilities like `callbacks.ts`, `i18n.ts`, `notifyListener.ts`, `debug.js`, `bugsnag.ts`, `deprecationWarningLogger.ts`, `validateEmailDomain.js`, `defaultBlockedDomainsList.ts`).
+`lib/` is the largest folder. Its immediate children are **domains**, plus flat cross-cutting utilities such as `callbacks.ts` and `i18n.ts`.
 
 | Domain | Contents |
 | ------ | -------- |
@@ -77,13 +77,13 @@ Practical consequence: when you look for code, ask "what kind of thing is it?" b
 | `cloud/` | Rocket.Chat Cloud connectivity, `version-check/`, license sync. |
 | `http/` | The HTTP server that owns the port: the root Hono app routes register on, the base middlewares, WebSocket upgrades, and the fallback to Meteor. See [features/http-server.md](features/http-server.md). |
 | `realtime/` | The DDP server behind the WebSocket and the process's sessions. See [features/ddp-sessions.md](features/ddp-sessions.md). |
-| `search/`, `autotranslate/`, `statistics/`, `metrics/`, `rateLimiting/`, `moderation/`, `dataExport/`, `oauth/`, `roles/`, `bot-helpers/`, `cors/`, `error-handler/`, `ui-master/` | Smaller single-purpose domains, named after what they do. |
+| others, such as `search/` or `metrics/` | Smaller single-purpose domains, named after what they do. |
 | `utils/` | Generic server utilities without a domain (`getURL`, `slashCommand` registry, `restrictions`, JWT helper, timezone…). If a function clearly belongs to a domain above, it does **not** go here. |
 | `shared/` | Tiny validators shared across domains (`validateName`, `validateNameChars`…). |
 
 ## The EE tree (`ee/server/`) and the license boundary
 
-`ee/server/` mirrors the same responsibility layout: `api/`, `hooks/`, `lib/` (with `omnichannel/`, `license/`, `ldap/`, `canned-responses/`, `abac/`, `audit/`, `apps/` — the Apps-Engine orchestrator, marketplace client and app storage, …), `meteor-methods/`, `settings/`, `cron/`, `models/`, `patches/`, `startup/`, `configuration/`, and `local-services/` (EE internal services).
+`ee/server/` mirrors the same responsibility layout, such as `api/`, `hooks/` and `lib/` (where `lib/apps/` holds the Apps-Engine orchestrator, marketplace client and app storage), plus folders of its own such as `local-services/` (EE internal services).
 
 **The directory boundary is the license boundary.** Code under an `ee/` path is governed by the Enterprise license (`apps/meteor/ee/LICENSE`); everything else is community-licensed:
 
