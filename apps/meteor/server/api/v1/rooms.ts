@@ -49,8 +49,8 @@ import {
 } from '@rocket.chat/rest-typings';
 import { isTruthy } from '@rocket.chat/tools';
 
+import { getMimeType } from '../../../lib/mimeTypes';
 import { adminFields } from '../../../lib/rooms/adminFields';
-import { omit } from '../../../lib/utils/omit';
 import { canAccessRoomAsync, canAccessRoomIdAsync, roomAccessAttributes } from '../../lib/authorization/canAccessRoom';
 import { getRoomAbacLockContext } from '../../lib/authorization/getRoomAbacLockContext';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
@@ -60,7 +60,8 @@ import { applyAirGappedRestrictionsValidation } from '../../lib/cloud/license/ai
 import * as dataExport from '../../lib/dataExport';
 import { eraseRoom } from '../../lib/eraseRoom';
 import { findUsersOfRoomOrderedByRole } from '../../lib/findUsersOfRoomOrderedByRole';
-import { FileUpload } from '../../lib/media/file-upload';
+import { postUploadAsMessage } from '../../lib/media/file-upload/postUploadAsMessage';
+import { storeTemporaryUpload } from '../../lib/media/file-upload/storeTemporaryUpload';
 import { loadRoomHistory, type RoomHistoryResult } from '../../lib/messages/loadRoomHistory';
 import { notifyOnSubscriptionChanged } from '../../lib/notifyListener';
 import { openRoom } from '../../lib/openRoom';
@@ -69,7 +70,6 @@ import { syncRolePrioritiesForRoomIfRequired } from '../../lib/rooms/syncRolePri
 import { getUsersHiddenFrom } from '../../lib/statusVisibility/hiddenUsers';
 import { unbanUserFromRoom } from '../../lib/unbanUserFromRoom';
 import { createDiscussion } from '../../meteor-methods/messages/createDiscussion';
-import { sendFileMessage } from '../../meteor-methods/messages/sendFileMessage';
 import { executeArchiveRoom } from '../../meteor-methods/rooms/archiveRoom';
 import { cleanRoomHistoryMethod } from '../../meteor-methods/rooms/cleanRoomHistory';
 import { executeGetRoomRoles } from '../../meteor-methods/rooms/getRoomRoles';
@@ -289,9 +289,6 @@ API.v1.addRoute(
 				throw new ClientSafeError('error-no-file-uploaded', 'No file was uploaded');
 			}
 
-			const expiresAt = new Date();
-			expiresAt.setHours(expiresAt.getHours() + 24);
-
 			let content;
 
 			if (fields.content) {
@@ -303,21 +300,17 @@ API.v1.addRoute(
 				}
 			}
 
-			const details = {
-				name: file.filename,
-				size: file.size,
-				type: file.mimetype,
-				rid: this.urlParams.rid,
-				userId: this.userId,
-				content,
-				expiresAt,
-			};
-
-			// TODO: In the future, we should isolate file receival from storage and post-processing.
-			const fileStore = FileUpload.getStore('Uploads');
-			const uploadedFile = await fileStore.insert(details, file.tempFilePath);
-
-			await Uploads.updateFileComplete(uploadedFile._id, this.userId, omit(uploadedFile, '_id'));
+			const uploadedFile = await storeTemporaryUpload(
+				{
+					name: file.filename,
+					size: file.size,
+					type: file.mimetype,
+					rid: this.urlParams.rid,
+					userId: this.userId,
+					content,
+				},
+				file.tempFilePath,
+			);
 
 			return API.v1.success({
 				file: {
@@ -338,41 +331,140 @@ API.v1.addRoute(
 				return API.v1.forbidden();
 			}
 
-			const file = await Uploads.findOneByIdAndUserIdAndRoomId(this.urlParams.fileId, this.userId, this.urlParams.rid);
-
-			if (!file) {
-				throw new ClientSafeError('invalid-file');
-			}
-
-			if ((this.bodyParams.description?.length ?? 0) > settings.get<number>('Message_MaxAllowedSize')) {
-				throw new ClientSafeError('error-message-size-exceeded');
-			}
-
-			file.description = this.bodyParams.description;
-			delete this.bodyParams.description;
-
-			if (this.bodyParams.fileName) {
-				file.name = this.bodyParams.fileName;
-				delete this.bodyParams.fileName;
-			}
-
-			if (this.bodyParams.fileContent) {
-				file.content = this.bodyParams.fileContent;
-				delete this.bodyParams.fileContent;
-			}
-
-			await applyAirGappedRestrictionsValidation(() =>
-				sendFileMessage(this.userId, { roomId: this.urlParams.rid, file, msgData: this.bodyParams }),
-			);
-
-			await Uploads.confirmTemporaryFile(this.urlParams.fileId, this.userId);
-
-			const message = await Messages.getMessageByFileIdAndUsername(file._id, this.userId);
+			const message = await postUploadAsMessage(this.userId, this.urlParams.rid, this.urlParams.fileId, this.bodyParams);
 
 			return API.v1.success({
 				message,
 			});
 		},
+	},
+);
+
+type RoomsSendFileBody = {
+	rid: IRoom['_id'];
+	fileName: string;
+	content: string;
+	encoding?: 'base64' | 'utf8';
+	mimeType?: string;
+	msg?: string;
+	description?: string;
+	tmid?: IMessage['_id'];
+};
+
+// Why a file sent as JSON has a limit of its own: ../../../../../docs/features/room-file-uploads.md#sending-a-file-as-json
+const SEND_FILE_MAX_SIZE_MIB = 10;
+const SEND_FILE_MAX_SIZE = SEND_FILE_MAX_SIZE_MIB * 1024 * 1024;
+
+const isPaddedBase64 = (value: string): boolean => value.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(value);
+
+const sendFileBodySchema = ajv.compile<RoomsSendFileBody>({
+	type: 'object',
+	description: `Uploads a file to a room and posts it as a message, in a thread when \`tmid\` is given. The file goes through the same checks as any other upload, and can have up to ${SEND_FILE_MAX_SIZE_MIB} MiB, or the workspace maximum file size when that is lower.`,
+	properties: {
+		rid: { type: 'string', minLength: 1, description: 'The ID of the room to send the file to.' },
+		fileName: {
+			type: 'string',
+			minLength: 1,
+			maxLength: 255,
+			pattern: '^[^\\\\/]+$',
+			description: 'The name of the file, with its extension, and without a path.',
+		},
+		content: {
+			type: 'string',
+			minLength: 1,
+			description: 'The file content, encoded as `encoding` says. Base64 uses the standard alphabet, with padding and without line breaks.',
+		},
+		encoding: {
+			type: 'string',
+			enum: ['base64', 'utf8'],
+			default: 'base64',
+			description: 'How `content` is encoded: `base64` for any file, or `utf8` to send a text file as plain text.',
+		},
+		mimeType: {
+			type: 'string',
+			maxLength: 255,
+			pattern: '^[a-z0-9][a-z0-9!#$&^_.+-]*/[a-z0-9][a-z0-9!#$&^_.+-]*$',
+			description:
+				'The media type of the file, in lower case and without parameters, as in `text/markdown`. When omitted, it comes from the extension of `fileName`.',
+		},
+		msg: { type: 'string', description: 'The text of the message the file is posted with.' },
+		description: { type: 'string', description: 'A description of the file.' },
+		tmid: { type: 'string', minLength: 1, description: 'The ID of the thread to post the file in.' },
+	},
+	required: ['rid', 'fileName', 'content'],
+	additionalProperties: false,
+});
+
+const sendFileResponseSchema = ajv.compile<{ message: IMessage | null }>({
+	type: 'object',
+	properties: {
+		message: { oneOf: [{ $ref: '#/components/schemas/IMessage' }, { type: 'null' }] },
+		success: { type: 'boolean', enum: [true] },
+	},
+	required: ['message', 'success'],
+	additionalProperties: false,
+});
+
+const roomsSendFileEndpoint = API.v1.post(
+	'rooms.sendFile',
+	{
+		authRequired: true,
+		summary: 'Send a file to a room',
+		description:
+			'Uploads a file sent in a JSON body and posts it as a message, in one request. It stores and posts the file as `rooms.media` and `rooms.mediaConfirm` do, for clients that cannot send `multipart/form-data`.',
+		tags: ['Rooms'],
+		body: sendFileBodySchema,
+		examples: {
+			body: { rid: 'GENERAL', fileName: 'notes.md', content: '# Notes', encoding: 'utf8', msg: 'The notes of the meeting' },
+		},
+		response: {
+			200: sendFileResponseSchema,
+			400: validateBadRequestErrorResponse,
+			401: validateUnauthorizedErrorResponse,
+			403: validateForbiddenErrorResponse,
+		},
+	},
+	async function action() {
+		const { rid, fileName, content, encoding = 'base64', mimeType, msg, description, tmid } = this.bodyParams;
+
+		if (!(await canAccessRoomIdAsync(rid, this.userId))) {
+			return API.v1.forbidden();
+		}
+
+		if (Buffer.byteLength(content, encoding) > SEND_FILE_MAX_SIZE) {
+			throw new ClientSafeError(
+				'error-file-too-large',
+				`The file is too large. rooms.sendFile accepts files of up to ${SEND_FILE_MAX_SIZE_MIB} MiB; send larger files with rooms.media.`,
+			);
+		}
+
+		if (encoding === 'base64' && !isPaddedBase64(content)) {
+			throw new ClientSafeError(
+				'error-invalid-params',
+				'`content` is not valid base64. To send a text file as plain text, set `encoding` to `utf8`.',
+			);
+		}
+
+		const data = Buffer.from(content, encoding);
+
+		const upload = await storeTemporaryUpload(
+			{
+				name: fileName,
+				size: data.length,
+				type: getMimeType(mimeType ?? 'application/octet-stream', fileName),
+				rid,
+				userId: this.userId,
+			},
+			data,
+		);
+
+		const message = await postUploadAsMessage(this.userId, rid, upload._id, {
+			...(description !== undefined && { description }),
+			...(msg !== undefined && { msg }),
+			...(tmid !== undefined && { tmid }),
+		});
+
+		return API.v1.success({ message });
 	},
 );
 
@@ -1849,7 +1941,8 @@ export const roomEndpoints = API.v1
 type RoomEndpoints = ExtractRoutesFromAPI<typeof roomEndpoints> &
 	ExtractRoutesFromAPI<typeof roomDeleteEndpoint> &
 	ExtractRoutesFromAPI<typeof roomsSaveNotificationEndpoint> &
-	ExtractRoutesFromAPI<typeof roomsSaveDraftEndpoint>;
+	ExtractRoutesFromAPI<typeof roomsSaveDraftEndpoint> &
+	ExtractRoutesFromAPI<typeof roomsSendFileEndpoint>;
 
 declare module '@rocket.chat/rest-typings' {
 	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
