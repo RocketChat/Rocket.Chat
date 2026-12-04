@@ -86,4 +86,23 @@ describe('useTeamsList', () => {
 		expect(collapsed.current[1].unreadInfo).toMatchObject({ unread: 0, userMentions: 0 });
 		expect(expanded.current[1].rooms.map(({ rid }) => rid)).toEqual(['ops-incidents', 'ops-main']);
 	});
+
+	it('should keep a team whose main room is hidden while it has open rooms, listing only those, and leave it out once none is open', () => {
+		const { result } = renderHook(() => useTeamsList({ teams: useTeamSubscriptions(), expandedTeams: ['eng', 'ops'] }), {
+			wrapper: mockAppRoot()
+				.withSubscriptions([
+					{ ...engineering, open: false },
+					backend,
+					{ ...operations, open: false },
+					{ ...incidents, open: false },
+				])
+				.withUserPreference('sidebarSortby', 'activity')
+				.withUserPreference('sidebarTeams', [])
+				.build(),
+		});
+
+		expect(result.current.map(({ key, title, rooms }) => ({ key, title, rooms: rooms.map(({ rid }) => rid) }))).toEqual([
+			{ key: 'eng', title: 'Engineering', rooms: ['eng-backend'] },
+		]);
+	});
 });

@@ -8,7 +8,7 @@ import { useSortQueryOptions } from '../../../hooks/useSortQueryOptions';
 import type { GroupUnreadInfo } from '../../lib/unreadRooms';
 import { buildUnreadInfo, emptyUnreadInfo, isUnreadRoom } from '../../lib/unreadRooms';
 
-const query = { open: { $ne: false } };
+const query = {};
 
 export type TeamSubscriptions = {
 	key: string;
@@ -45,7 +45,7 @@ export const useTeamSubscriptions = (): TeamSubscriptions[] => {
 		const teams = new Map<string, { main?: SubscriptionWithRoom; rooms: SubscriptionWithRoom[] }>();
 
 		subscriptions.forEach((subscription) => {
-			if (!subscription.teamId) {
+			if (!subscription.teamId || (subscription.open === false && !subscription.teamMain)) {
 				return;
 			}
 
@@ -61,11 +61,15 @@ export const useTeamSubscriptions = (): TeamSubscriptions[] => {
 		});
 
 		return sortTeams(
-			[...teams.entries()].flatMap(([key, { main, rooms }]) => (main ? [{ key, title: getRoomTitle(main), main, rooms }] : [])),
+			[...teams.entries()].flatMap(([key, { main, rooms }]) =>
+				main && (main.open !== false || rooms.length) ? [{ key, title: getRoomTitle(main), main, rooms }] : [],
+			),
 			teamsOrder,
 		);
 	}, [subscriptions, teamsOrder]);
 };
+
+const getListedRooms = ({ main, rooms }: TeamSubscriptions) => (main.open === false ? rooms : [main, ...rooms]);
 
 const matchesFilter = (room: { fname?: string; name?: string }, text: string) =>
 	[room.fname, room.name].some((name) => name?.toLowerCase().includes(text));
@@ -84,8 +88,9 @@ export const useTeamsList = ({
 	useMemo(() => {
 		const text = filterText.trim().toLowerCase();
 
-		return teams.flatMap(({ key, title, main, rooms }) => {
-			const allRooms = [main, ...rooms];
+		return teams.flatMap((team) => {
+			const { key, title, main, rooms } = team;
+			const allRooms = getListedRooms(team);
 			const unreadOptions = teamsUnreads[key] ?? {};
 
 			if (text) {
@@ -117,4 +122,4 @@ export const useTeamsList = ({
 	}, [teams, expandedTeams, filterText, teamsUnreads]);
 
 export const useTeamsUnreadInfo = (teams: TeamSubscriptions[]): GroupUnreadInfo =>
-	useMemo(() => buildUnreadInfo(teams.flatMap(({ main, rooms }) => [main, ...rooms])), [teams]);
+	useMemo(() => buildUnreadInfo(teams.flatMap(getListedRooms)), [teams]);
