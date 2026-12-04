@@ -174,7 +174,11 @@ export function useOpenRoom({ type, reference }: { type: RoomType; reference: st
 			// update user's room subscription
 
 			if (!!user?._id && sub && !sub.open) {
-				await openRoom.mutateAsync({ roomId: room._id, userId: user._id });
+				if (isEmbeddedLayout) {
+					await openRoom.mutateAsync({ roomId: room._id, userId: user._id });
+				} else {
+					openRoom.mutate({ roomId: room._id, userId: user._id });
+				}
 			}
 
 			return { rid: room._id };

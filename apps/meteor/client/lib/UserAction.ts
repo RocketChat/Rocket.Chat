@@ -1,6 +1,6 @@
 import type { IExtras, IRoomActivity, IUser } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
-import { debounce } from 'lodash';
+import debounce from 'lodash/debounce';
 
 import { sdk } from './SDKClient';
 import { settings } from './settings';

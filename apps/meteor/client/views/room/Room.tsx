@@ -2,7 +2,6 @@ import { FocusScope } from '@react-aria/focus';
 import { isInviteSubscription } from '@rocket.chat/core-typings';
 import { ContextualbarSkeleton, GenericError } from '@rocket.chat/ui-client';
 import { useSetting, useRoomToolbox, useUserId } from '@rocket.chat/ui-contexts';
-import { useMediaCallOpenRoomTracker } from '@rocket.chat/ui-voip';
 import { createElement, lazy, memo, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -35,8 +34,6 @@ const Room = () => {
 	const shouldDisplayE2EESetup = room?.encrypted && !unencryptedMessagesAllowed && isE2EEnabled;
 	const roomLabel =
 		room.t === 'd' ? t('Conversation_with__roomName__', { roomName: room.name }) : t('Channel__roomName__', { roomName: room.name });
-
-	useMediaCallOpenRoomTracker(room._id);
 
 	if (subscription && isInviteSubscription(subscription)) {
 		return (

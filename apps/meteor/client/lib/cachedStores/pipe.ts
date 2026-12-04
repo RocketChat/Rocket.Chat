@@ -27,7 +27,7 @@ export function pipe<D>(initialData: D[], acc: PipeFunction<D>): IPipeReturn<D>;
 
 export function pipe<D>(
 	initialData?: any,
-	acc: PipeFunction<D> = (arg) => [...arg],
+	acc: PipeFunction<D> = (arg) => arg,
 ): typeof initialData extends undefined ? IPipeReturnNoInitialData<D> : IPipeReturn<D> {
 	return {
 		slice(skip = 0, limit: number) {
