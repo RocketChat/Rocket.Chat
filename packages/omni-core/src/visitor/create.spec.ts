@@ -3,6 +3,9 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { validateEmail } from '@rocket.chat/tools';
 
 import { registerGuest } from './create';
+import { getNextVisitorUsername } from './getNextVisitorUsername';
+
+jest.mock('./getNextVisitorUsername');
 
 // Mock the validateEmail function
 jest.mock('@rocket.chat/tools', () => ({
@@ -17,13 +20,13 @@ jest.mock('@rocket.chat/logger', () => ({
 }));
 
 const mockValidateEmail = validateEmail as jest.MockedFunction<typeof validateEmail>;
+const mockGetNextVisitorUsername = getNextVisitorUsername as jest.MockedFunction<typeof getNextVisitorUsername>;
 
 describe('registerGuest', () => {
 	let updateOneByIdOrTokenSpy: jest.Mock;
 	let getVisitorByTokenSpy: jest.Mock;
 	let findOneVisitorByPhoneSpy: jest.Mock;
 	let findOneGuestByEmailAddressSpy: jest.Mock;
-	let getNextVisitorUsernameSpy: jest.Mock;
 	let findContactByEmailAndContactManagerSpy: jest.Mock;
 	let findOneOnlineAgentByIdSpy: jest.Mock;
 	let findOneByIdOrNameSpy: jest.Mock;
@@ -37,7 +40,7 @@ describe('registerGuest', () => {
 		getVisitorByTokenSpy = jest.fn().mockResolvedValue(null);
 		findOneVisitorByPhoneSpy = jest.fn().mockResolvedValue(null);
 		findOneGuestByEmailAddressSpy = jest.fn().mockResolvedValue(null);
-		getNextVisitorUsernameSpy = jest.fn().mockResolvedValue('guest-123');
+		mockGetNextVisitorUsername.mockResolvedValue('guest-123');
 		findContactByEmailAndContactManagerSpy = jest.fn().mockResolvedValue(null);
 		findOneOnlineAgentByIdSpy = jest.fn().mockResolvedValue(null);
 		findOneByIdOrNameSpy = jest.fn().mockResolvedValue(null);
@@ -47,7 +50,6 @@ describe('registerGuest', () => {
 			getVisitorByToken: getVisitorByTokenSpy,
 			findOneVisitorByPhone: findOneVisitorByPhoneSpy,
 			findOneGuestByEmailAddress: findOneGuestByEmailAddressSpy,
-			getNextVisitorUsername: getNextVisitorUsernameSpy,
 			updateOneByIdOrToken: updateOneByIdOrTokenSpy,
 		});
 
@@ -424,7 +426,7 @@ describe('registerGuest', () => {
 
 			await registerGuest(guestData, { shouldConsiderIdleAgent: false, shouldConsiderOfflineAgent: false });
 
-			expect(getNextVisitorUsernameSpy).toHaveBeenCalled();
+			expect(mockGetNextVisitorUsername).toHaveBeenCalled();
 
 			// Verify generated username is used
 			expect(updateOneByIdOrTokenSpy).toHaveBeenCalledWith(
@@ -454,7 +456,7 @@ describe('registerGuest', () => {
 
 			await registerGuest(guestData, { shouldConsiderIdleAgent: false, shouldConsiderOfflineAgent: false });
 
-			expect(getNextVisitorUsernameSpy).not.toHaveBeenCalled();
+			expect(mockGetNextVisitorUsername).not.toHaveBeenCalled();
 
 			expect(updateOneByIdOrTokenSpy).toHaveBeenCalledWith(
 				expect.objectContaining({

@@ -6,7 +6,6 @@ import type {
 	FindOptionsWithProjection,
 } from '@rocket.chat/model-typings';
 import { escapeRegExp } from '@rocket.chat/tools';
-import { compact } from 'lodash';
 import type {
 	FindCursor,
 	Db,
@@ -271,25 +270,6 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		};
 
 		return this.updateOne(query, update);
-	}
-
-	async findUsersInRoles<P extends Document = IUser, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
-		roles: IRole['_id'][],
-		rid: IRoom['_id'] | undefined,
-		options?: O,
-	): Promise<FindCursor<DocumentWithProjection<P, O>>> {
-		const query = {
-			roles: { $in: roles },
-			...(rid && { rid }),
-		};
-
-		// this projection is internal to the lookup below, so it must not be typed against the caller's `O`
-		const subscriptions = await this.find(query, { projection: { 'u._id': 1 } }).toArray();
-
-		const users = compact(subscriptions.map((subscription) => subscription.u?._id).filter(Boolean));
-
-		// TODO remove dependency to other models - this logic should be inside a function/service
-		return Users.find<P, O>({ _id: { $in: users } }, options);
 	}
 
 	async countUsersInRoles(roles: IRole['_id'][], rid: IRoom['_id'] | undefined): Promise<number> {

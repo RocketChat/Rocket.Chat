@@ -18,6 +18,8 @@ type Answer = { status: number; headers: http.IncomingHttpHeaders; body: Buffer 
 
 const LARGE_TEXT = 'compressible text '.repeat(200);
 const SMALL_TEXT = 'x'.repeat(100);
+const LARGE_STREAM_CHUNK = 'streamed text '.repeat((64 * 1024) / 14);
+const LARGE_STREAM_CHUNKS = 40;
 const LARGE_JSON = { items: Array.from({ length: 100 }, (_, i) => ({ id: i, name: `item ${i}` })) };
 
 const servers: Server[] = [];
@@ -121,6 +123,19 @@ describe('compressResponses', () => {
 		});
 		return c.body(body, 200, { 'Content-Type': 'text/plain' });
 	});
+	app.get('/large-stream', (c) => {
+		let left = LARGE_STREAM_CHUNKS;
+		const body = new ReadableStream({
+			pull(controller) {
+				if (left-- === 0) {
+					controller.close();
+					return;
+				}
+				controller.enqueue(new TextEncoder().encode(LARGE_STREAM_CHUNK));
+			},
+		});
+		return c.body(body, 200, { 'Content-Type': 'text/plain' });
+	});
 	app.get('/self-gzipped', (c) => {
 		c.env.outgoing.setHeader('Content-Type', 'text/plain');
 		c.env.outgoing.setHeader('Content-Encoding', 'gzip');
@@ -183,6 +198,23 @@ describe('compressResponses', () => {
 		expect(answer.headers).to.not.have.property('content-length');
 		expect(answer.headers.vary).to.equal('Accept-Encoding');
 		expect(JSON.parse(decoded(answer))).to.deep.equal(LARGE_JSON);
+	});
+
+	it('sends a large streamed body whole, without piling up a listener for every chunk it waits on', async () => {
+		const warnings: Error[] = [];
+		const onWarning = (warning: Error) => warnings.push(warning);
+		process.on('warning', onWarning);
+
+		try {
+			const answer = await send(base, '/large-stream');
+
+			expect(answer.headers['content-encoding']).to.equal('gzip');
+			expect(decoded(answer)).to.equal(LARGE_STREAM_CHUNK.repeat(LARGE_STREAM_CHUNKS));
+			await new Promise((resolve) => setImmediate(resolve));
+			expect(warnings.map(({ name }) => name)).to.not.include('MaxListenersExceededWarning');
+		} finally {
+			process.off('warning', onWarning);
+		}
 	});
 
 	it('leaves a response under 1 KB uncompressed, but varied on Accept-Encoding', async () => {
