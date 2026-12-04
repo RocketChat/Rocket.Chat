@@ -196,7 +196,7 @@ describe('OmnichannelQueueInactivityMonitorClass', () => {
 						user: { _id: 'rocket.cat' },
 					}),
 				),
-			);
+			).to.be.true;
 		});
 	});
 });
