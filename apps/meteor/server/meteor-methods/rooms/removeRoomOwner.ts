@@ -1,8 +1,7 @@
-import { api, Message, Team, ClientSafeError } from '@rocket.chat/core-services';
+import { api, Authorization, Message, Team, ClientSafeError } from '@rocket.chat/core-services';
 import { isRoomFederated } from '@rocket.chat/core-typings';
 import { Subscriptions, Rooms, Users } from '@rocket.chat/models';
 
-import { countUsersInRole } from '../../lib/authorization/getUsersInRole';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { beforeChangeRoomRole } from '../../lib/callbacks/beforeChangeRoomRole';
 import { notifyOnSubscriptionChangedById } from '../../lib/notifyListener';
@@ -44,7 +43,7 @@ export const removeRoomOwner = async (fromUserId: string, rid: string, userId: s
 		});
 	}
 
-	const numOwners = await countUsersInRole('owner', rid);
+	const numOwners = await Authorization.countUsersInRole('owner', rid);
 
 	if (numOwners === 1) {
 		throw new ClientSafeError('error-remove-last-owner', 'This is the last owner. Please set a new owner before removing this one.', {

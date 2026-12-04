@@ -1,5 +1,5 @@
 import { Authorization } from '@rocket.chat/core-services';
-import type { IRole, IRoom, IUser } from '@rocket.chat/core-typings';
+import type { IRole, IUser } from '@rocket.chat/core-typings';
 import type { FindPaginated } from '@rocket.chat/model-typings';
 import { Subscriptions, Users } from '@rocket.chat/models';
 import { compact } from 'lodash';
@@ -62,17 +62,4 @@ export async function getUsersInRolePaginated(
 		default:
 			return Users.findPaginatedUsersInRoles([roleId], options);
 	}
-}
-
-export async function countUsersInRole(roleId: IRole['_id'], scope?: IRoom['_id']): Promise<number> {
-	const roleScope = await Authorization.getRoleScope(roleId);
-	if (!roleScope) {
-		throw new Error('role not found');
-	}
-
-	if (roleScope === 'Subscriptions') {
-		return Subscriptions.countUsersInRoles([roleId], scope);
-	}
-
-	return Users.countUsersInRoles([roleId]);
 }

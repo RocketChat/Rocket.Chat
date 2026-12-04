@@ -282,4 +282,17 @@ export class Authorization extends ServiceClass implements IAuthorization {
 		const role = await Roles.findOneById<Pick<IRole, 'scope'>>(roleId, { projection: { scope: 1 } });
 		return role?.scope;
 	}
+
+	async countUsersInRole(roleId: IRole['_id'], scope?: IRoom['_id']): Promise<number> {
+		const roleScope = await this.getRoleScope(roleId);
+		if (!roleScope) {
+			throw new Error('role not found');
+		}
+
+		if (roleScope === 'Subscriptions') {
+			return Subscriptions.countUsersInRoles([roleId], scope);
+		}
+
+		return Users.countUsersInRoles([roleId]);
+	}
 }

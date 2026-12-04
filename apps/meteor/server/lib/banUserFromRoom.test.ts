@@ -41,8 +41,9 @@ before(async () => {
 	});
 	mock.module('./authorization', { exports: { canAccessRoomAsync: canAccessRoomAsyncMock } });
 	mock.module('./authorization/hasPermission', { exports: { hasPermissionAsync: hasPermissionAsyncMock } });
-	mock.module('@rocket.chat/core-services', { exports: { Authorization: { hasAnyRole: hasAnyRoleMock } } });
-	mock.module('./authorization/getUsersInRole', { exports: { countUsersInRole: countUsersInRoleMock } });
+	mock.module('@rocket.chat/core-services', {
+		exports: { Authorization: { hasAnyRole: hasAnyRoleMock, countUsersInRole: countUsersInRoleMock } },
+	});
 	mock.module('./rooms/banUserFromRoom', { exports: { banUserFromRoom: banUserFromRoomMock } });
 	mock.module('../../definition/IRoomTypeConfig', { exports: { RoomMemberActions } });
 	mock.module('./rooms/roomCoordinator', { exports: { roomCoordinator: roomCoordinatorMock } });

@@ -3,7 +3,6 @@ import { isBannedSubscription } from '@rocket.chat/core-typings';
 import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
 
 import { canAccessRoomAsync } from './authorization';
-import { countUsersInRole } from './authorization/getUsersInRole';
 import { hasPermissionAsync } from './authorization/hasPermission';
 import { banUserFromRoom } from './rooms/banUserFromRoom';
 import { roomCoordinator } from './rooms/roomCoordinator';
@@ -48,7 +47,7 @@ export const banUserFromRoomMethod = async (fromId: string, data: { rid: string;
 
 	// Cannot ban the last owner
 	if (await Authorization.hasAnyRole(bannedUser._id, ['owner'], room._id)) {
-		const numOwners = await countUsersInRole('owner', room._id);
+		const numOwners = await Authorization.countUsersInRole('owner', room._id);
 
 		if (numOwners === 1) {
 			throw new Error('You are the last owner. Please set new owner before banning the user.');

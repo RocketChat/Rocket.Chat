@@ -5,7 +5,6 @@ import { Subscriptions, Rooms, Users } from '@rocket.chat/models';
 
 import { RoomMemberActions } from '../../../definition/IRoomTypeConfig';
 import { canAccessRoomAsync } from '../../lib/authorization';
-import { countUsersInRole } from '../../lib/authorization/getUsersInRole';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { callbacks } from '../../lib/callbacks';
 import { afterRemoveFromRoomCallback } from '../../lib/callbacks/afterRemoveFromRoomCallback';
@@ -65,7 +64,7 @@ export const removeUserFromRoomMethod = async (fromId: string, data: { rid: stri
 	}
 
 	if (await Authorization.hasAnyRole(removedUser._id, ['owner'], room._id)) {
-		const numOwners = await countUsersInRole('owner', room._id);
+		const numOwners = await Authorization.countUsersInRole('owner', room._id);
 
 		if (numOwners === 1) {
 			throw new ClientSafeError('error-you-are-last-owner', 'You are the last owner. Please set new owner before leaving the room.', {

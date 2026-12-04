@@ -36,6 +36,8 @@ let insertAdminUserFromEnv: any;
 let insertInitialData: any;
 
 before(async () => {
+	const { ClientSafeError } = await import('@rocket.chat/core-services');
+	mock.module('@rocket.chat/core-services', { exports: { ClientSafeError, Authorization: { countUsersInRole } } });
 	mock.module('@rocket.chat/account-utils', { exports: { hashPassword: async (password: string) => `hashed=${password}` } });
 	mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: {} } });
 	mock.module('../lib/media/file-upload', { exports: { FileUpload: { getStore: () => avatarStore } } });
@@ -45,7 +47,6 @@ before(async () => {
 	mock.module('../settings', { exports: { settings: { get: settingsGet } } });
 	mock.module('@rocket.chat/tools', { exports: { validateEmail } });
 	mock.module('../lib/roles/addUserRoles', { exports: { addUserRolesAsync } });
-	mock.module('../lib/authorization/getUsersInRole', { exports: { countUsersInRole } });
 	({ insertAdminUserFromEnv, insertInitialData } = await import('./initialData'));
 });
 
