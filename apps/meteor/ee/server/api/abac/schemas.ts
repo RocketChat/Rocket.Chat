@@ -1,6 +1,7 @@
 import type {
 	IAbacAttribute,
 	IAbacAttributeDefinition,
+	IAbacAssignableAttribute,
 	IAbacSecurityPolicy,
 	AbacSecurityPolicyCheck,
 	AbacSecurityPolicySummary,
@@ -158,20 +159,32 @@ const GetAbacAssignableAttributesResponse = {
 				properties: {
 					key: { type: 'string', minLength: 1 },
 					values: { type: 'array', items: { type: 'string', minLength: 1 }, minItems: 1 },
+					rule: { type: 'string', enum: ['allOf', 'anyOf', 'ordered', 'informative'] },
 				},
 				required: ['key', 'values'],
 				additionalProperties: false,
 			},
 		},
 		requiredKeys: { type: 'array', items: { type: 'string' } },
+		policy: {
+			type: 'object',
+			properties: {
+				name: { type: 'string' },
+				version: { type: 'string' },
+			},
+			required: ['name'],
+			additionalProperties: false,
+		},
 	},
 	required: ['attributes', 'requiredKeys'],
 	additionalProperties: false,
 };
 
 export const GETAbacAssignableAttributesResponseSchema = ajv.compile<{
-	attributes: { key: string; values: string[] }[];
+	attributes: IAbacAssignableAttribute[];
 	requiredKeys: string[];
+	/** The security policy the attributes come from, when one is active */
+	policy?: { name: string; version?: string };
 }>(GetAbacAssignableAttributesResponse);
 
 const GetAbacAssignableAttributesQuery = {

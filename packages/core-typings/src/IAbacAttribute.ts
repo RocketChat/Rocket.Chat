@@ -19,6 +19,11 @@ export interface IAbacAttributeDefinition {
  */
 export type AbacAttributeRule = 'allOf' | 'anyOf' | 'ordered' | 'informative';
 
+/**
+ * An attribute someone may assign to a room, with the rule its values are met by when it has one.
+ */
+export type IAbacAssignableAttribute = IAbacAttributeDefinition & { rule?: AbacAttributeRule };
+
 export interface IAbacAttribute extends IRocketChatRecord, IAbacAttributeDefinition {
 	/** Absent on attributes defined by hand, which are evaluated as `allOf` */
 	rule?: AbacAttributeRule;

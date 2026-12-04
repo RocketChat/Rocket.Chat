@@ -543,6 +543,10 @@ const abacEndpoints = API.v1
 			const { rid } = this.queryParams;
 			const { enforcementOn, requiredAttributeKeys } = getRoomAbacLockContext();
 			const requiredKeys = enforcementOn ? requiredAttributeKeys : [];
+			const securityPolicy = await Abac.getActiveSecurityPolicy();
+			const policy = securityPolicy
+				? { name: securityPolicy.name, ...(securityPolicy.version && { version: securityPolicy.version }) }
+				: undefined;
 
 			if (rid) {
 				const grant = await getRoomAttributesGrant(this.userId, rid);
@@ -553,6 +557,7 @@ const abacEndpoints = API.v1
 				return API.v1.success({
 					attributes: await Abac.listRoomAssignableAttributes(rid, toAbacActor(this.user), grant),
 					requiredKeys,
+					...(policy && { policy }),
 				});
 			}
 
@@ -563,6 +568,7 @@ const abacEndpoints = API.v1
 			return API.v1.success({
 				attributes: await Abac.listAssignableAttributes(toAbacActor(this.user)),
 				requiredKeys,
+				...(policy && { policy }),
 			});
 		},
 	)

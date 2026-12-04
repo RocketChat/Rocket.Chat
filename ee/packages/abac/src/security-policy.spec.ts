@@ -175,6 +175,30 @@ describe('activating a security policy', () => {
 		expect(await service.checkSecurityPolicy(version(olderOrSame))).toMatchObject({ ok: false, error: { code } });
 	});
 
+	it('lists the generated attributes as assignable with the rule their values are met by', async () => {
+		const service = await startedService();
+		await service.activateSecurityPolicy(northShieldSpif, actor);
+		await roomsCol.insertOne({ _id: 'r1', t: 'p', name: 'ops', abacAttributes: [] });
+
+		const assignable = await service.listRoomAssignableAttributes('r1', actor, 'manage-abac-admin-rooms');
+
+		expect(assignable.map(({ key, rule }) => [key, rule])).toEqual([
+			['administrative', 'informative'],
+			['classification', 'ordered'],
+			['handling', 'informative'],
+			['operation', 'anyOf'],
+			['releasable-to', 'anyOf'],
+			['special-category', 'allOf'],
+		]);
+		expect(assignable.find(({ key }) => key === 'classification')?.values).toEqual([
+			'UNCLASSIFIED',
+			'RESTRICTED',
+			'CONFIDENTIAL',
+			'SECRET',
+			'TOP SECRET',
+		]);
+	});
+
 	it('refuses a SPIF larger than the configured limit', async () => {
 		settings.ABAC_Security_Labels_Max_SPIF_Size = 1;
 		try {

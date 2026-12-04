@@ -13,6 +13,7 @@ import { AbacAccessOperation, AbacObjectType, isAbacPdpType, isAbacAttributeStor
 import type {
 	IAbacAttribute,
 	IAbacAttributeDefinition,
+	IAbacAssignableAttribute,
 	IAbacRoomMembershipPreview,
 	IRoom,
 	IRoomAbacRedaction,
@@ -971,7 +972,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 		await this.pdp.checkUsernamesMatchAttributes([actor.username], attributes, { _id: 'room-creation' });
 	}
 
-	async listAssignableAttributes(actor: AbacActor): Promise<IAbacAttributeDefinition[]> {
+	async listAssignableAttributes(actor: AbacActor): Promise<IAbacAssignableAttribute[]> {
 		const store = await this.resolveAttributeStore();
 		if (!this.definesAttributesLocally(store)) {
 			return sortByKey(toAttributeDefinitions(await store.entitlementsOf(actor)));
@@ -979,14 +980,22 @@ export class AbacService extends ServiceClass implements IAbacService {
 
 		const definitions = await listAttributeDefinitions();
 		if (await Authorization.hasPermission(actor._id, 'bypass-abac-store-validation')) {
-			return sortByKey(definitions);
+			return this.withRules(sortByKey(definitions));
 		}
 
 		if (!this.pdp) {
 			throw new PdpUnavailableError();
 		}
 
-		return sortByKey((await this.pdp.filterAssignableAttributes?.(definitions, actor)) ?? definitions);
+		return this.withRules(sortByKey((await this.pdp.filterAssignableAttributes?.(definitions, actor)) ?? definitions));
+	}
+
+	/** Adds to each attribute the rule its values are met by, for attributes that have one. */
+	private withRules(attributes: IAbacAttributeDefinition[]): IAbacAssignableAttribute[] {
+		return attributes.map((attribute) => {
+			const rule = this.attributeRules.get(attribute.key)?.rule;
+			return rule ? { ...attribute, rule } : attribute;
+		});
 	}
 
 	async auditRoomAttributesAtCreation(
@@ -1070,7 +1079,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 		return grant === 'edit-room-abac-attributes' && !(await Authorization.hasPermission(actor._id, 'bypass-abac-store-validation'));
 	}
 
-	async listRoomAssignableAttributes(rid: string, actor: AbacActor, grant: AbacRoomAttributesGrant): Promise<IAbacAttributeDefinition[]> {
+	async listRoomAssignableAttributes(rid: string, actor: AbacActor, grant: AbacRoomAttributesGrant): Promise<IAbacAssignableAttribute[]> {
 		const store = await this.resolveAttributeStore();
 		if (!this.definesAttributesLocally(store)) {
 			return sortByKey(toAttributeDefinitions(await store.entitlementsOf(actor)));
@@ -1078,7 +1087,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 
 		const definitions = await listAttributeDefinitions();
 		if (!(await this.limitsToAssignableValues(grant, actor))) {
-			return sortByKey(definitions);
+			return this.withRules(sortByKey(definitions));
 		}
 
 		if (!this.pdp) {
@@ -1086,7 +1095,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 		}
 
 		const room = await getAbacRoom(rid);
-		return sortByKey((await this.pdp.filterAssignableAttributes?.(definitions, actor, room.abacAttributes)) ?? definitions);
+		return this.withRules(sortByKey((await this.pdp.filterAssignableAttributes?.(definitions, actor, room.abacAttributes)) ?? definitions));
 	}
 
 	private async assertRoomAttributesAssignable(

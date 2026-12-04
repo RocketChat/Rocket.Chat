@@ -95,6 +95,13 @@ const SETTLE_MS = 500;
 				.expect(400);
 		});
 
+		it('lists the assignable attributes with their rules and names the policy', async () => {
+			const res = await request.get(api('abac/attributes.listAssignable')).set(credentials).expect(200);
+			const rules = Object.fromEntries(res.body.attributes.map(({ key, rule }: { key: string; rule?: string }) => [key, rule]));
+			expect(rules).to.include({ 'classification': 'ordered', 'releasable-to': 'anyOf', 'special-category': 'allOf' });
+			expect(res.body.policy).to.include({ name: 'NORTH SHIELD', version: '3' });
+		});
+
 		it('lets labels be turned on once a policy is active', async () => {
 			await setLabelsEnabled(true).expect(200);
 			expect(await getSettingValueById('ABAC_Security_Labels_Enabled')).to.equal(true);

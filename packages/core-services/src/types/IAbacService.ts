@@ -1,5 +1,6 @@
 import type {
 	IAbacAttributeDefinition,
+	IAbacAssignableAttribute,
 	IAbacAttribute,
 	IAbacMembershipPreview,
 	IAbacRoomMembershipPreview,
@@ -79,8 +80,8 @@ export interface IAbacService {
 		actor: AbacActor,
 		options: { creatorJoins: boolean },
 	): Promise<AbacCreationAttributesResult>;
-	listAssignableAttributes(actor: AbacActor): Promise<IAbacAttributeDefinition[]>;
-	listRoomAssignableAttributes(rid: string, actor: AbacActor, grant: AbacRoomAttributesGrant): Promise<IAbacAttributeDefinition[]>;
+	listAssignableAttributes(actor: AbacActor): Promise<IAbacAssignableAttribute[]>;
+	listRoomAssignableAttributes(rid: string, actor: AbacActor, grant: AbacRoomAttributesGrant): Promise<IAbacAssignableAttribute[]>;
 	auditRoomAttributesAtCreation(
 		room: Pick<IRoom, '_id' | 'name'> & Required<Pick<IRoom, 'abacAttributes'>>,
 		actor: AbacActor,
