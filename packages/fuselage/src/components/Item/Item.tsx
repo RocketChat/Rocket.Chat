@@ -583,6 +583,7 @@ const Item = (props: ItemProps) => {
 					cursor={cursor}
 					ring={ring}
 					dragging={!!dragging}
+					pointerEvents={pressable ? undefined : 'box-none'}
 					className={classes}
 					render={
 						<li
@@ -617,6 +618,7 @@ const Item = (props: ItemProps) => {
 					cursor={cursor}
 					ring={ring}
 					dragging={!!dragging}
+					pointerEvents={pressable ? undefined : 'box-none'}
 					className={classes}
 					render={
 						<a
@@ -654,6 +656,7 @@ const Item = (props: ItemProps) => {
 					cursor={cursor}
 					ring={ring}
 					dragging={!!dragging}
+					pointerEvents={pressable ? undefined : 'box-none'}
 					className={classes}
 					render={
 						<label
@@ -686,6 +689,7 @@ const Item = (props: ItemProps) => {
 				cursor={cursor}
 				ring={ring}
 				dragging={!!dragging}
+				pointerEvents={pressable ? undefined : 'box-none'}
 				className={classes}
 				render={
 					<div
