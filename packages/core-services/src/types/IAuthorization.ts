@@ -20,4 +20,5 @@ export interface IAuthorization {
 	canAccessConference(call: Pick<VideoConference, 'rid' | 'discussionRid' | 'users'>, uid?: IUser['_id']): Promise<boolean>;
 	getUsersFromPublicRoles(): Promise<Pick<Required<IUser>, '_id' | 'username' | 'roles'>[]>;
 	hasAnyRole(userId: IUser['_id'], roleIds: IRole['_id'][], scope?: IRoom['_id']): Promise<boolean>;
+	canAddUserToRole(userId: IUser['_id'], role: Pick<IRole, 'scope'>, scope: IRoom['_id']): Promise<boolean>;
 }
