@@ -13,4 +13,15 @@ export interface IAbacAttributeDefinition {
 	values: string[];
 }
 
-export interface IAbacAttribute extends IRocketChatRecord, IAbacAttributeDefinition {}
+/**
+ * How a room's values for an attribute are met by a person's: `allOf` needs every value, `anyOf` at least one,
+ * `ordered` the value or any later one in the definition's order, and `informative` is never evaluated.
+ */
+export type AbacAttributeRule = 'allOf' | 'anyOf' | 'ordered' | 'informative';
+
+export interface IAbacAttribute extends IRocketChatRecord, IAbacAttributeDefinition {
+	/** Absent on attributes defined by hand, which are evaluated as `allOf` */
+	rule?: AbacAttributeRule;
+	/** Set on attributes generated from a security policy (SPIF) */
+	source?: { kind: 'spif'; policyId: string; tagSetId?: string; tagType?: string };
+}

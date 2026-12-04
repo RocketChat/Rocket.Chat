@@ -12,6 +12,7 @@ export interface IAbacAttributesModel extends IBaseModel<IAbacAttribute> {
 	findAll<T extends Document = IAbacAttribute, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
+	findWithRules(): FindCursor<Pick<IAbacAttribute, 'key' | 'values' | 'rule'>>;
 	countTotalValues(): Promise<number>;
 	findAllKeys(): Promise<string[]>;
 }

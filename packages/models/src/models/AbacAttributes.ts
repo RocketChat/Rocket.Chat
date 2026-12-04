@@ -23,6 +23,13 @@ export class AbacAttributesRaw extends BaseRaw<IAbacAttribute> {
 		return this.find<T, O>({}, options);
 	}
 
+	findWithRules(): FindCursor<Pick<IAbacAttribute, 'key' | 'values' | 'rule'>> {
+		return this.find<Pick<IAbacAttribute, 'key' | 'values' | 'rule'>>(
+			{ rule: { $exists: true } },
+			{ projection: { _id: 0, key: 1, values: 1, rule: 1 } },
+		);
+	}
+
 	findAllKeys(): Promise<string[]> {
 		return this.distinct('key');
 	}

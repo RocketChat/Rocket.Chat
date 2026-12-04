@@ -14,16 +14,23 @@ import {
 	previewRoomMembersInSteps,
 	withAttributeValues,
 } from '../helper';
-import type { PreviewSubject } from '../helper';
+import type { AttributeRules, PreviewSubject } from '../helper';
 import type { AttributeSetChange, EvaluableSubject, Evaluation, IPolicyDecisionPoint, ReevaluationUser, RoomMembersPreview } from './types';
 
 export const LOCAL_PREVIEW_PAGE_SIZE = 1000;
 
 export class LocalPDP implements IPolicyDecisionPoint {
-	constructor(private restrictToOwnedAttributes = false) {}
+	constructor(
+		private restrictToOwnedAttributes = false,
+		private rules: AttributeRules = new Map(),
+	) {}
 
 	setRestrictToOwnedAttributes(value: boolean): void {
 		this.restrictToOwnedAttributes = value;
+	}
+
+	setAttributeRules(rules: AttributeRules): void {
+		this.rules = rules;
 	}
 
 	async isAvailable(): Promise<boolean> {
@@ -41,7 +48,7 @@ export class LocalPDP implements IPolicyDecisionPoint {
 		const isUserCompliant = await Users.findOne(
 			{
 				_id: user._id,
-				$and: buildCompliantConditions(room.abacAttributes ?? []),
+				$and: buildCompliantConditions(room.abacAttributes ?? [], this.rules),
 			},
 			{ projection: { _id: 1 } },
 		);
@@ -64,14 +71,14 @@ export class LocalPDP implements IPolicyDecisionPoint {
 	): Promise<IUser[]> {
 		const query = {
 			__rooms: room._id,
-			$or: buildNonCompliantConditions(newAttributes),
+			$or: buildNonCompliantConditions(newAttributes, this.rules),
 		};
 
 		return Users.find(query).toArray();
 	}
 
-	needsEvaluation({ added }: AttributeSetChange): boolean {
-		return added;
+	needsEvaluation({ added, tightened }: AttributeSetChange): boolean {
+		return tightened ?? added;
 	}
 
 	async previewRoomMembers(
@@ -92,7 +99,9 @@ export class LocalPDP implements IPolicyDecisionPoint {
 			{
 				search: filter,
 				after,
-				match: loses ? { $or: buildNonCompliantConditions(attributes) } : { $and: buildCompliantConditions(attributes) },
+				match: loses
+					? { $or: buildNonCompliantConditions(attributes, this.rules) }
+					: { $and: buildCompliantConditions(attributes, this.rules) },
 				limit: count + 1,
 			},
 			PREVIEW_READ_OPTIONS,
@@ -129,7 +138,7 @@ export class LocalPDP implements IPolicyDecisionPoint {
 
 		const query = {
 			_id: { $in: roomIds },
-			$or: buildRoomNonCompliantConditionsFromSubject(_next),
+			$or: buildRoomNonCompliantConditionsFromSubject(_next, this.rules),
 		};
 
 		return Rooms.find(query, { projection: { _id: 1, name: 1 } }).toArray();
@@ -160,7 +169,7 @@ export class LocalPDP implements IPolicyDecisionPoint {
 		const nonCompliantUsersFromList = await Users.find(
 			{
 				username: { $in: usernames },
-				$or: buildNonCompliantConditions(attributes),
+				$or: buildNonCompliantConditions(attributes, this.rules),
 			},
 			{ projection: { username: 1 } },
 		)
@@ -223,7 +232,10 @@ export class LocalPDP implements IPolicyDecisionPoint {
 			return { compliant: ids, nonCompliant: [], inconclusive: [] };
 		}
 
-		const nonCompliant = await Users.find({ _id: { $in: ids }, $or: buildNonCompliantConditions(attributes) }, { projection: { _id: 1 } })
+		const nonCompliant = await Users.find(
+			{ _id: { $in: ids }, $or: buildNonCompliantConditions(attributes, this.rules) },
+			{ projection: { _id: 1 } },
+		)
 			.map(({ _id }) => _id)
 			.toArray();
 
@@ -240,7 +252,7 @@ export class LocalPDP implements IPolicyDecisionPoint {
 		}
 
 		const compliant = await Rooms.find(
-			{ _id: { $in: ids }, $nor: buildRoomNonCompliantConditionsFromSubject(subject.abacAttributes ?? []) },
+			{ _id: { $in: ids }, $nor: buildRoomNonCompliantConditionsFromSubject(subject.abacAttributes ?? [], this.rules) },
 			{ projection: { _id: 1 } },
 		)
 			.map(({ _id }) => _id)

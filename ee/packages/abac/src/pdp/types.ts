@@ -39,7 +39,11 @@ export type Evaluation = {
 	inconclusive: string[];
 };
 
-export type AttributeSetChange = { added: boolean; removed: boolean };
+/**
+ * How a room's attributes changed. `tightened`, when known, says whether the change can only admit fewer people,
+ * which accounts for each attribute's rule.
+ */
+export type AttributeSetChange = { added: boolean; removed: boolean; tightened?: boolean };
 
 export type RoomMembersPreview = Pick<IAbacRoomMembershipPreview, 'members' | 'checked' | 'total' | 'next'>;
 

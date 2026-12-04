@@ -64,6 +64,8 @@ import {
 	type PreviewSubject,
 	MAX_ABAC_ATTRIBUTE_KEYS,
 	stripTrailingSlashes,
+	requirementsTightened,
+	type AttributeRules,
 } from './helper';
 import { logger } from './logger';
 import type { Evaluation, IPolicyDecisionPoint, VirtruPDPConfig } from './pdp';
@@ -103,6 +105,8 @@ export class AbacService extends ServiceClass implements IAbacService {
 	private enforceAllRooms = false;
 
 	private requiredAttributeKeys = new Set<string>();
+
+	private attributeRules: AttributeRules = new Map();
 
 	private readonly attributeStores: Record<AbacAttributeStoreType, AttributeStoreDescriptor> = {
 		local: { store: new LocalAttributeStore(), isEligible: () => true },
@@ -303,7 +307,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 				break;
 			case 'local':
 			default:
-				this.pdp = new LocalPDP(restrictToOwnedAttributes);
+				this.pdp = new LocalPDP(restrictToOwnedAttributes, this.attributeRules);
 				this.pdpType = 'local';
 				break;
 		}
@@ -314,6 +318,16 @@ export class AbacService extends ServiceClass implements IAbacService {
 			to: this.pdp.constructor.name,
 			requestedStrategy: strategy,
 		});
+	}
+
+	/**
+	 * Replaces the rules the local PDP evaluates attributes with, such as those generated from a security policy.
+	 */
+	setAttributeRules(rules: AttributeRules): void {
+		this.attributeRules = rules;
+		if (this.pdp instanceof LocalPDP) {
+			this.pdp.setAttributeRules(rules);
+		}
 	}
 
 	override async started(): Promise<void> {
@@ -612,7 +626,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 		let bypassed: boolean;
 
 		try {
-			normalized = validateAndNormalizeAttributes(attributes);
+			normalized = validateAndNormalizeAttributes(attributes, { unlimitedValues: this.attributeRules });
 			if (!normalized.length) {
 				throw new AbacInvalidAttributeValuesError();
 			}
@@ -825,7 +839,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 	): Promise<IAbacAttributeDefinition[]> {
 		await this.enforceCanModifyRoom(store, room, actor);
 
-		const normalized = validateAndNormalizeAttributes(attributes);
+		const normalized = validateAndNormalizeAttributes(attributes, { unlimitedValues: this.attributeRules });
 
 		if (grant === 'edit-room-abac-attributes') {
 			await this.assertKeepsRequiredAttributes(room, normalized);
@@ -870,7 +884,8 @@ export class AbacService extends ServiceClass implements IAbacService {
 	}
 
 	private changeNeedsEvaluation(previous: IAbacAttributeDefinition[], next: IAbacAttributeDefinition[]): boolean {
-		return this.pdp?.needsEvaluation(diffAttributeSets(previous, next)) ?? false;
+		const tightened = this.attributeRules.size ? requirementsTightened(previous, next, this.attributeRules) : undefined;
+		return this.pdp?.needsEvaluation({ ...diffAttributeSets(previous, next), tightened }) ?? false;
 	}
 
 	async previewRoomMembers(
