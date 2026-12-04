@@ -4,7 +4,7 @@ import addFormats from 'ajv-formats';
 const ajv = new Ajv({
 	coerceTypes: true,
 	allowUnionTypes: true,
-	code: { source: true },
+	code: { source: false },
 	discriminator: true,
 });
 
@@ -12,7 +12,7 @@ const ajv = new Ajv({
 const ajvQuery = new Ajv({
 	coerceTypes: 'array',
 	allowUnionTypes: true,
-	code: { source: true },
+	code: { source: false },
 	discriminator: true,
 });
 

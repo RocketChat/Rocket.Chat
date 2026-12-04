@@ -14,6 +14,7 @@ module.exports = {
 	// business-hour spec under server/lib/omnichannel.
 	ignore: ['server/api/lib/getUserInfo.spec.ts', 'server/lib/omnichannel/business-hour/**/*.spec.ts'],
 	spec: [
+		'server/lib/auth/*.spec.ts',
 		'server/lib/callbacks.spec.ts',
 		'server/lib/cas/*.spec.ts',
 		'server/lib/messages/**/*.spec.ts',
