@@ -9,7 +9,6 @@ import { UiKitContext, type UiKitAction } from './context';
 import WebActionsBlock from '../blocks/ActionsBlock';
 import WebAlertBlock from '../blocks/AlertBlock';
 import WebCalloutBlock from '../blocks/CalloutBlock';
-import WebContextBlock from '../blocks/ContextBlock';
 import WebDividerBlock from '../blocks/DividerBlock';
 import WebHeaderBlock from '../blocks/HeaderBlock';
 import { CardBlock, InfoCardBlock } from './blocks/card';
@@ -26,7 +25,7 @@ import { MultiStaticSelectElement, StaticSelectElement } from './blocks/select';
 import { DataTableBlock } from './blocks/dataTable';
 import { DataVisualizationBlock } from './blocks/dataVisualization';
 import { TableBlock } from './blocks/table';
-import { MarkdownBlock, SectionBlock as NativeSectionBlock } from './blocks/layout';
+import { ContextBlock as NativeContextBlock, MarkdownBlock, SectionBlock as NativeSectionBlock } from './blocks/layout';
 import { CarouselBlock } from './blocks/carousel';
 import { ImageBlock, VideoBlock } from './blocks/media';
 import { PlanBlock } from './blocks/plan';
@@ -122,7 +121,7 @@ export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 	}
 
 	context(block: UiKit.ContextBlock, context: UiKit.BlockContext, index: number) {
-		return context === UiKit.BlockContext.BLOCK ? <WebContextBlock key={index} block={block} context={context} index={index} surfaceRenderer={this} /> : null;
+		return context === UiKit.BlockContext.BLOCK ? <NativeContextBlock key={index} block={block} renderer={this} /> : null;
 	}
 
 	callout(block: UiKit.CalloutBlock, context: UiKit.BlockContext, index: number) {
