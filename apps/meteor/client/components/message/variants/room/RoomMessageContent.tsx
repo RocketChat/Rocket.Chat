@@ -15,6 +15,7 @@ import BroadcastMetrics from '../../content/BroadcastMetrics';
 import DiscussionMetrics from '../../content/DiscussionMetrics';
 import Location from '../../content/Location';
 import MessageActions from '../../content/MessageActions';
+import MessageSecurityLabelLead from '../../content/MessageSecurityLabelLead';
 import Reactions from '../../content/Reactions';
 import ThreadMetrics from '../../content/ThreadMetrics';
 import UrlPreviews from '../../content/UrlPreviews';
@@ -60,6 +61,8 @@ const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomM
 				/>
 			)}
 
+			<MessageSecurityLabelLead message={normalizedMessage} alone />
+
 			{!normalizedMessage.blocks?.length && !!normalizedMessage.md?.length && (
 				<>
 					{(!encrypted || normalizedMessage.e2e === 'done') && (
@@ -69,6 +72,7 @@ const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomM
 							msg={normalizedMessage.mdSource}
 							mentions={normalizedMessage.mentions}
 							channels={normalizedMessage.channels}
+							lead={<MessageSecurityLabelLead message={message} />}
 							searchText={searchText}
 						/>
 					)}

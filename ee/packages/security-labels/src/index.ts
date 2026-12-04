@@ -4,6 +4,7 @@ export type { SpifAttribute, SpifAttributeRule, SpifAttributeSource } from './at
 export { accessRequirement, meetsRequirement, readerAccess } from './accessRequirement';
 export { buildCatalog, defaultCatalogEntries, sameLabel } from './catalog';
 export { combineLabels, dominates } from './dominance';
+export { labelDetails } from './labelDetails';
 export { labelOptions } from './labelOptions';
 export type { CatalogEntry } from './catalog';
 export { SpifError, UnknownPolicyError } from './errors';

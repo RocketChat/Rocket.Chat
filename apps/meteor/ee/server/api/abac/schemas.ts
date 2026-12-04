@@ -407,8 +407,39 @@ export const POSTSecurityLabelDescribeResponseSchema = ajv.compile<SecurityLabel
 		valid: { type: 'boolean' },
 		marking: SecurityLabelDisplayMarkingSchema,
 		portionMarking: SecurityLabelDisplayMarkingSchema,
+		details: {
+			type: 'object',
+			properties: {
+				policyName: { type: 'string' },
+				policyVersion: { type: 'string' },
+				classification: {
+					type: 'object',
+					properties: { name: { type: 'string' }, color: { type: 'string' }, marking: { type: 'string' } },
+					required: ['name', 'color', 'marking'],
+					additionalProperties: false,
+				},
+				tags: {
+					type: 'array',
+					items: {
+						type: 'object',
+						properties: {
+							name: { type: 'string' },
+							tagType: {
+								type: 'string',
+								enum: ['restrictive', 'permissive', 'enumeratedRestrictive', 'enumeratedPermissive', 'informative'],
+							},
+							categories: { type: 'array', items: { type: 'string' } },
+						},
+						required: ['name', 'tagType', 'categories'],
+						additionalProperties: false,
+					},
+				},
+			},
+			required: ['policyName', 'tags'],
+			additionalProperties: false,
+		},
 	},
-	required: ['success', 'valid', 'marking', 'portionMarking'],
+	required: ['success', 'valid', 'marking', 'portionMarking', 'details'],
 	additionalProperties: false,
 });
 

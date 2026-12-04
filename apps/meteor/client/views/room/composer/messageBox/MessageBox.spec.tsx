@@ -221,6 +221,7 @@ describe('MessageBox security labels', () => {
 				valid: true,
 				marking: { text: `NS ${label.classification}`, fgcolor: 'white', bgcolor: '#C62828' },
 				portionMarking: { text: `NS-${label.classification}`, fgcolor: 'white', bgcolor: '#C62828' },
+				details: { policyName: 'NORTH SHIELD', tags: [] },
 			}));
 
 		render(<MessageBox showFormattingTips={false} onSend={jest.fn()} />, { wrapper: root.build() });

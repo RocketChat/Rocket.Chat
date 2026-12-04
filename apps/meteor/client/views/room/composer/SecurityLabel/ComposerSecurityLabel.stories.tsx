@@ -59,6 +59,7 @@ const meta = {
 					valid: true,
 					marking: { text: `${full}${categories}`, fgcolor: 'white', bgcolor: color },
 					portionMarking: { text: `${short}${categories}`, fgcolor: 'white', bgcolor: color },
+					details: { policyName: 'NORTH SHIELD', tags: [] },
 				};
 			})
 			.buildStoryDecorator(),

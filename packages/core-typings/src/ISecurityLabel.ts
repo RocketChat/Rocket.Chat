@@ -153,4 +153,17 @@ export type SecurityLabelDescription = {
 	valid: boolean;
 	marking: SecurityLabelDisplayMarking;
 	portionMarking: SecurityLabelDisplayMarking;
+	details: SecurityLabelDetails;
+};
+
+/**
+ * What a label is made of, as the active policy names it, for someone reading the label in full.
+ */
+export type SecurityLabelDetails = {
+	policyName: string;
+	policyVersion?: string;
+	/** Absent when the policy does not define the label's classification */
+	classification?: { name: string; color: string; marking: string };
+	/** The tags the label uses, each with the names of its categories */
+	tags: { name: string; tagType: SecurityCategoryTagType; categories: string[] }[];
 };

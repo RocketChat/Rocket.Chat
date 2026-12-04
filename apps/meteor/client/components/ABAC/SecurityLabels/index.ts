@@ -7,3 +7,7 @@ export { categoryKeyOf } from './categoryKey';
 export { NO_CLASSIFICATION, toSecurityLabel, toSecurityLabelFieldsValue } from './securityLabelFieldsValue';
 export type { SecurityLabelFieldsValue } from './securityLabelFieldsValue';
 export { combineQuotedLabels } from './combineQuotedLabels';
+export { sameSecurityLabel } from './sameSecurityLabel';
+export { default as SecurityLabelTag } from './SecurityLabelTag';
+export { default as SecurityLabelDetailsModal } from './SecurityLabelDetailsModal';
+export { default as SecurityLabelLead } from './layout/SecurityLabelLead';

@@ -97,6 +97,17 @@ Writers that create messages without `sendMessage` (imports, server system messa
 discussion notice, edit-history copies) are listed with their reason in
 `securityLabelInventory.test.ts`, which fails when a new one appears.
 
+## Reading labels
+
+Each message shows its label as a tag at the start of its first line: a dot in the classification's
+colour and the portion marking, or the full marking when the workspace sets *Label display* to full.
+A message without a label shows "No label" in a room with labels on. Markings are not stored on the
+message: the client asks `POST /v1/abac/security-labels/describe` once per distinct label, in the
+reader's language, so a message that arrives over the stream needs nothing more than its label. The same
+answer carries the label's parts as the SPIF names them (policy and version, classification, categories
+per tag), which the details dialog shows with who applied the label and when. Consecutive messages from
+one sender are grouped only while their labels are the same.
+
 ## Where the code lives
 
 | Part | Location |

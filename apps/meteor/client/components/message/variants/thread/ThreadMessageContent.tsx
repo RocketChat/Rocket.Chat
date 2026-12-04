@@ -13,6 +13,7 @@ import Attachments from '../../content/Attachments';
 import BroadcastMetrics from '../../content/BroadcastMetrics';
 import Location from '../../content/Location';
 import MessageActions from '../../content/MessageActions';
+import MessageSecurityLabelLead from '../../content/MessageSecurityLabelLead';
 import Reactions from '../../content/Reactions';
 import UrlPreviews from '../../content/UrlPreviews';
 import { useNormalizedMessage } from '../../hooks/useNormalizedMessage';
@@ -62,6 +63,7 @@ const ThreadMessageContent = ({ message }: ThreadMessageContentProps) => {
 							msg={normalizedMessage.mdSource}
 							mentions={normalizedMessage.mentions}
 							channels={normalizedMessage.channels}
+							lead={<MessageSecurityLabelLead message={message} />}
 						/>
 					)}
 				</>

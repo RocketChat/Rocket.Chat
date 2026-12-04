@@ -156,3 +156,14 @@ it('should return false even if messages should be sequential, but they are from
 	};
 	expect(isMessageSequential(current, previous, TIME_RANGE_IN_SECONDS)).toBe(false);
 });
+
+it('should return false when the security label changes, and true when it stays the same', () => {
+	const secret = { policyId: 'p', classification: 4, categories: [] };
+	const previous: IMessage = { ...baseMessage, securityLabel: secret };
+	const later = new Date('2021-10-27T00:01:00.000Z');
+	expect(
+		isMessageSequential({ ...baseMessage, ts: later, securityLabel: { ...secret, classification: 3 } }, previous, TIME_RANGE_IN_SECONDS),
+	).toBe(false);
+	expect(isMessageSequential({ ...baseMessage, ts: later }, previous, TIME_RANGE_IN_SECONDS)).toBe(false);
+	expect(isMessageSequential({ ...baseMessage, ts: later, securityLabel: { ...secret } }, previous, TIME_RANGE_IN_SECONDS)).toBe(true);
+});

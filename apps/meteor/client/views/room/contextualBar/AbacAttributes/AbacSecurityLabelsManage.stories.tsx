@@ -68,6 +68,7 @@ const meta = {
 					valid: true,
 					marking: { text: full, fgcolor: 'black', bgcolor: color },
 					portionMarking: { text: short, fgcolor: 'black', bgcolor: color },
+					details: { policyName: 'NORTH SHIELD', tags: [] },
 				};
 			})
 			.withEndpoint('POST', '/v1/abac/rooms/:rid/security-labels', () => null)

@@ -550,6 +550,7 @@ describe('AbacService security labels', () => {
 			expect(description.valid).toBe(true);
 			expect(description.marking.text).toContain('SECRET');
 			expect(description.portionMarking.text).toEqual(expect.any(String));
+			expect(description.details).toMatchObject({ classification: { name: 'SECRET' }, tags: expect.any(Array) });
 			expect((await service.describeSecurityLabel({ ...secret, classification: 99 })).valid).toBe(false);
 		});
 

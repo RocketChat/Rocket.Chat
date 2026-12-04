@@ -13,6 +13,7 @@ import {
 	canAccess,
 	clearanceFromAttributes,
 	displayMarking,
+	labelDetails,
 	labelOptions,
 	readerAccess,
 	validateLabel,
@@ -115,6 +116,7 @@ export class LabelDecisions {
 			valid: this.validate(label).allowed,
 			marking: displayMarking(this.policy, label, { lang }),
 			portionMarking: displayMarking(this.policy, label, { lang, location: 'portion' }),
+			details: labelDetails(this.policy, label, { lang }),
 		};
 	}
 }
