@@ -1,0 +1,29 @@
+packages/ddp-server/src/methods in RocketChat/Rocket.Chat
+
+What must hold:
+
+1. Each successful login on a logged-in-capable session asks presence to add one connection for that user on
+   that node. Each logout or disconnect of a logged-in session asks presence to remove it. A session with no
+   logged-in user never adds, refreshes or removes a presence connection.
+2. A session that logs in again on the same socket as a different user asks presence to remove the previous
+   user's connection for that session before adding the latest user's. When those calls are applied in the
+   order they were sent, the session ends with presence connections only under the latest user. Assumption 4
+   does not order them, so a fast switch back to an earlier user can still lose that user's entry.
+3. Removing a connection id removes every entry with that id that is present when the removal runs, so a
+   repeated add for the same id (repeated login on one socket, or a retried add) that was applied before the
+   removal does not outlive the session. Assumption 4 does not order an add before the removal, so an add that
+   is applied after it can still leave a stale entry.
+
+What we assume:
+
+4. Presence calls (newConnection, updateConnection, removeConnection) are sent fire-and-forget over the
+   broker. They have no ordering between calls for the same session, are not retried on failure, and a failure
+   is only logged.
+5. The broker's node list marks a node available exactly when it is alive. The node id a ddp-streamer records
+   on its connections is the same id the broker reports for it.
+6. Removing a presence connection is idempotent, so a logout followed by a disconnect for the same session is
+   harmless.
+7. A client that reconnects opens a new socket and gets a new, unique session id. It never reuses the id of an
+   earlier connection.
+8. MongoDB applies each update and upsert on one usersSessions document atomically, and retries a concurrent
+   upsert on the same _id instead of failing it.

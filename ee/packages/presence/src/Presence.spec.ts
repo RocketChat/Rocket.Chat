@@ -289,6 +289,40 @@ describe('Presence', () => {
 			expect(broadcastStatuses()).toEqual([UserStatus.ONLINE, UserStatus.OFFLINE]);
 		});
 
+		it('should recompute when the connections changed while the status was being written', async () => {
+			usersModel.findOneById.mockResolvedValueOnce(alice({ status: UserStatus.OFFLINE, statusConnection: UserStatus.OFFLINE }));
+			sessionsModel.findOneById.mockResolvedValueOnce({
+				connections: [{ id: 'alice-desktop', instanceId: 'instance-a', status: UserStatus.ONLINE }],
+			});
+			aliceIsDisconnected();
+
+			await presence.newConnection('alice', 'alice-desktop', 'instance-a');
+
+			expect(broadcastStatuses()).toEqual([UserStatus.ONLINE, UserStatus.OFFLINE]);
+		});
+
+		it('should stop recomputing after a few attempts while the connections keep changing', async () => {
+			let stored = alice({ status: UserStatus.OFFLINE, statusConnection: UserStatus.OFFLINE }) as unknown as Record<string, unknown>;
+			usersModel.findOneById.mockImplementation(async () => stored);
+			usersModel.updatePresenceAndStatus.mockImplementation(async (_id: string, values: Partial<IUser>, clear: string[] = []) => {
+				stored = { ...stored, ...values };
+				clear.forEach((field) => delete stored[field]);
+				return stored;
+			});
+			let reads = 0;
+			// every recompute reads one set of connections and finds the other one once it has written
+			sessionsModel.findOneById.mockImplementation(async () =>
+				Math.floor((reads++ + 1) / 2) % 2 === 0
+					? { connections: [{ id: 'alice-desktop', instanceId: 'instance-a', status: UserStatus.ONLINE }] }
+					: null,
+			);
+
+			await presence.newConnection('alice', 'alice-desktop', 'instance-a');
+
+			expect(usersModel.updatePresenceAndStatus).toHaveBeenCalledTimes(4);
+			aliceIsDisconnected();
+		});
+
 		it('should ignore connections without a user or a session', async () => {
 			await expect(presence.newConnection(undefined, 'anonymous-session', 'instance-a')).resolves.toBeUndefined();
 			await expect(presence.newConnection('alice', undefined, 'instance-a')).resolves.toBeUndefined();

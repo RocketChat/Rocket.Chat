@@ -24,6 +24,12 @@ export function registerAccountMethods(server: Server, lifecycle: ConnectionLife
 		async login(...params: unknown[]) {
 			const { result, hashedToken } = await accounts.login(this, params);
 
+			// a login as another user on the same socket must first drop the previous user's connection, unless the
+			// socket has already closed, whose disconnection dropped it
+			if (this.userId && this.userId !== result.id && this.ws.readyState !== WebSocket.CLOSED) {
+				lifecycle.emit('loggedOut', this);
+			}
+
 			this.userId = result.id;
 			this.userToken = hashedToken;
 			this.connection.loginToken = hashedToken;
