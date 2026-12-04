@@ -71,6 +71,8 @@ const calloutLayouts = {
 
 const calloutText = {
 	flexDirection: 'column',
+	// In the inline layout, the body is a row: without this, content that spreads across its width stops at its own size.
+	flexGrow: 1,
 	alignItems: 'normal',
 	flexShrink: 1,
 	minWidth: 'auto',

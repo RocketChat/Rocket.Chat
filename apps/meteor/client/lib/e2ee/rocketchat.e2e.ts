@@ -15,12 +15,33 @@ import { E2ERoom } from './rocketchat.e2e.room';
 import { createQuoteAttachment } from '../../../lib/createQuoteAttachment';
 import { getMessageUrlRegex } from '../../../lib/getMessageUrlRegex';
 import { t } from '../../../lib/i18n';
-import { Rooms, Subscriptions } from '../../stores';
+import { SubscriptionsCachedStore } from '../../cachedStores/SubscriptionsCachedStore';
+import { Messages, Rooms, Subscriptions } from '../../stores';
 import EnterE2EPasswordModal from '../../views/e2e/EnterE2EPasswordModal';
 import SaveE2EPasswordModal from '../../views/e2e/SaveE2EPasswordModal';
+import { APIClient } from '../RestApiClient';
+import { RoomManager } from '../RoomManager';
 import { sdk } from '../SDKClient';
+import { absoluteUrl } from '../absoluteUrl';
 import * as banners from '../banners';
 import type { LegacyBannerPayload } from '../banners';
+import { baseURI } from '../baseURI';
+import { getSearchIndexBackend } from '../e2eeSearch/desktopSearchIndexBackend';
+import { roomMessageDeletes } from '../e2eeSearch/roomMessageDeletes';
+import { applyDeleteMessageBulkToSearchIndex } from '../e2eeSearch/searchIndexDeletes';
+import {
+	backfillMonthsToMaxAgeMs,
+	createSearchIndexRuntime,
+	createSyncMessagesFetcher,
+	searchIndexTuningFromPreferences,
+	toSearchIndexRooms,
+} from '../e2eeSearch/searchIndexRuntime';
+import { createSearchIndexSession } from '../e2eeSearch/searchIndexSession';
+import { createSearchIndexSettingsStore } from '../e2eeSearch/searchIndexSettings';
+import { createSearchIndexSyncTimeStore } from '../e2eeSearch/searchIndexSyncTime';
+import { createSearchIndexWriter } from '../e2eeSearch/searchIndexWriter';
+import { subscriptionRemovals } from '../e2eeSearch/subscriptionRemovals';
+import { isDecryptFailed, isDeletionPlaceholder } from '../e2eeSearch/toSearchDoc';
 import { getUserAvatarURL } from '../getUserAvatarURL';
 import { limitQuoteChain } from '../limitQuoteChain';
 import { getDdpSdk } from '../sdk/ddpSdk';
@@ -40,6 +61,9 @@ type KeyPair = {
 
 const ROOM_KEY_EXCHANGE_SIZE = 10;
 
+// limitQuoteChain keeps one quote also when the limit is 0 or 1, so the decrypt resolves at least one level.
+const getQuoteChainLimit = (): number => Math.max(1, settings.peek<number>('Message_QuoteChainLimit') ?? 2);
+
 class E2E extends Emitter {
 	private userId: string | false = false;
 
@@ -56,6 +80,9 @@ class E2E extends Emitter {
 	public publicKey: string | undefined;
 
 	private keyDistributionInterval: ReturnType<typeof setInterval> | null = null;
+
+	/** Moves on each start and stop of the client, so a key load of an ended session writes no key to memory or storage. */
+	private startGeneration = 0;
 
 	private state: E2EEState;
 
@@ -256,7 +283,13 @@ class E2E extends Emitter {
 		}
 
 		if (!this.instancesByRoomId[rid] && this.userId) {
-			this.instancesByRoomId[rid] = new E2ERoom(this.userId, room);
+			const e2eRoom = new E2ERoom(this.userId, room);
+			// A message sent with an old room key decrypts only after the old keys are loaded, so the retry waits for them.
+			const emitRoomReady = () => this.emit('E2E_ROOM_READY', rid);
+			e2eRoom.on('READY', () => {
+				void e2eRoom.whenOldRoomKeysLoaded().then(emitRoomReady, emitRoomReady);
+			});
+			this.instancesByRoomId[rid] = e2eRoom;
 		}
 
 		// When the key was already set and is changed via an update, we update the room instance
@@ -354,12 +387,30 @@ class E2E extends Emitter {
 
 		span.info(this.state);
 
+		if (this.userId) {
+			// Another user logged in on this page with no logout (login with a token). The stored keys and the saved
+			// password are not stored per user, so drop the previous user's session before the new one reads them.
+			const stopping = this.stopClient();
+			const stoppedGeneration = this.startGeneration;
+			await stopping;
+			// Another start ran while this one waited for the stop: that start is newer and owns the session.
+			if (this.isStale(stoppedGeneration)) {
+				return;
+			}
+		}
+
+		const generation = ++this.startGeneration;
 		this.userId = userId;
 		this.keychain = new Keychain(userId);
 
 		let { public_key, private_key } = this.getKeysFromLocalStorage();
 
-		await this.loadKeysFromDB();
+		await this.loadKeysFromDB(generation);
+
+		// A logout or a start for another user happened while this one waited: that session owns the keys now.
+		if (this.isStale(generation)) {
+			return;
+		}
 
 		if (!public_key && this.db_public_key) {
 			public_key = this.db_public_key;
@@ -370,6 +421,9 @@ class E2E extends Emitter {
 				this.setState('ENTER_PASSWORD');
 				private_key = await this.decodePrivateKey(this.db_private_key);
 			} catch (error) {
+				if (this.isStale(generation)) {
+					return;
+				}
 				this.userId = false;
 				failedToDecodeKey = true;
 				this.openAlert({
@@ -385,19 +439,35 @@ class E2E extends Emitter {
 				});
 				return span.error('E2E -> Error decoding private key: ', error);
 			}
+
+			if (this.isStale(generation)) {
+				return;
+			}
 		}
 
 		if (public_key && private_key) {
-			await this.loadKeys({ public_key, private_key });
-			this.setState('READY');
+			await this.loadKeys({ public_key, private_key }, generation);
 		} else {
-			await this.createAndLoadKeys();
-			this.setState('READY');
+			await this.createAndLoadKeys(generation);
 		}
+
+		if (this.isStale(generation)) {
+			return;
+		}
+
+		this.setState('READY');
 
 		if (!this.db_public_key || !this.db_private_key) {
 			this.setState('LOADING_KEYS');
-			await this.persistKeys(this.getKeysFromLocalStorage(), await this.createRandomPassword());
+			const keys = this.getKeysFromLocalStorage();
+			const password = await this.createRandomPassword(generation);
+			if (this.isStale(generation)) {
+				return;
+			}
+			await this.persistKeys(keys, password);
+			if (this.isStale(generation)) {
+				return;
+			}
 		}
 
 		const randomPassword = getStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD);
@@ -414,21 +484,31 @@ class E2E extends Emitter {
 		}
 	}
 
+	private isStale(generation: number): boolean {
+		return generation !== this.startGeneration;
+	}
+
 	async stopClient(): Promise<void> {
 		const span = log.span('stopClient');
 		span.info(this.state);
 		this.closeAlert();
+		this.startGeneration++;
 
+		// Every E2EE item in storage belongs to this user. The next user on this browser must not read any of them.
 		removeStoredItem(STORAGE_KEYS.E2EE_PUBLIC_KEY);
 		removeStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY);
+		removeStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD);
 		this.instancesByRoomId = {};
 		this.privateKey = undefined;
 		this.publicKey = undefined;
+		this.db_public_key = undefined;
+		this.db_private_key = undefined;
 		this.userId = false;
 		if (this.keyDistributionInterval) {
 			clearInterval(this.keyDistributionInterval);
 		}
 		this.keyDistributionInterval = null;
+		this.pendingSubscriptionKeysRequest = undefined;
 		this.setState('DISABLED');
 	}
 
@@ -440,17 +520,26 @@ class E2E extends Emitter {
 		}
 	}
 
-	async loadKeysFromDB(): Promise<void> {
+	async loadKeysFromDB(generation = this.startGeneration): Promise<void> {
 		const span = log.span('loadKeysFromDB');
 		try {
 			this.setState('LOADING_KEYS');
 			const { public_key, private_key } = await sdk.rest.get('/v1/e2e.fetchMyKeys');
+
+			// The session ended while the request was in flight: these keys belong to the previous user.
+			if (this.isStale(generation)) {
+				return;
+			}
 
 			this.db_public_key = public_key;
 			this.db_private_key = private_key;
 
 			span.info('fetched keys from db');
 		} catch (error) {
+			// The session ended while the request was in flight: the failure belongs to the previous session.
+			if (this.isStale(generation)) {
+				return;
+			}
 			this.setState('ERROR');
 			span.error('Error fetching RSA keys: ', error);
 			// Stop any process since we can't communicate with the server
@@ -459,49 +548,83 @@ class E2E extends Emitter {
 		}
 	}
 
-	async loadKeys({ public_key, private_key }: { public_key: string; private_key: string }): Promise<void> {
+	async loadKeys(
+		{ public_key, private_key }: { public_key: string; private_key: string },
+		generation = this.startGeneration,
+	): Promise<void> {
 		const span = log.span('loadKeys');
+		if (this.isStale(generation)) {
+			return;
+		}
 		setStoredItem(STORAGE_KEYS.E2EE_PUBLIC_KEY, public_key);
 		this.publicKey = public_key;
 
 		try {
-			this.privateKey = await Rsa.importPrivateKey(JSON.parse(private_key));
+			const privateKey = await Rsa.importPrivateKey(JSON.parse(private_key));
+			if (this.isStale(generation)) {
+				return;
+			}
+			this.privateKey = privateKey;
 
 			setStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY, private_key);
 		} catch (error) {
+			if (this.isStale(generation)) {
+				return;
+			}
 			this.setState('ERROR');
 			return span.error('Error importing private key: ', error);
 		}
 	}
 
-	async createAndLoadKeys(): Promise<void> {
+	async createAndLoadKeys(generation = this.startGeneration): Promise<void> {
 		const span = log.span('createAndLoadKeys');
+		if (this.isStale(generation)) {
+			return;
+		}
 		// Could not obtain public-private keypair from server.
 		this.setState('LOADING_KEYS');
 		let keyPair;
 		try {
 			keyPair = await Rsa.generate();
+			if (this.isStale(generation)) {
+				return;
+			}
 			this.privateKey = keyPair.privateKey;
 		} catch (error) {
+			if (this.isStale(generation)) {
+				return;
+			}
 			this.setState('ERROR');
 			return span.set('error', error).error('Error generating key');
 		}
 
 		try {
 			const publicKey = await Rsa.exportPublicKey(keyPair.publicKey);
+			if (this.isStale(generation)) {
+				return;
+			}
 
 			this.publicKey = JSON.stringify(publicKey);
 			setStoredItem(STORAGE_KEYS.E2EE_PUBLIC_KEY, JSON.stringify(publicKey));
 		} catch (error) {
+			if (this.isStale(generation)) {
+				return;
+			}
 			this.setState('ERROR');
 			return span.set('error', error).error('Error exporting public key');
 		}
 
 		try {
 			const privateKey = await Rsa.exportPrivateKey(keyPair.privateKey);
+			if (this.isStale(generation)) {
+				return;
+			}
 
 			setStoredItem(STORAGE_KEYS.E2EE_PRIVATE_KEY, JSON.stringify(privateKey));
 		} catch (error) {
+			if (this.isStale(generation)) {
+				return;
+			}
 			this.setState('ERROR');
 			return span.set('error', error).error('Error exporting private key');
 		}
@@ -509,13 +632,33 @@ class E2E extends Emitter {
 		await this.requestSubscriptionKeys();
 	}
 
-	async requestSubscriptionKeys(): Promise<void> {
-		await sdk.rest.post('/v1/e2e.requestSubscriptionKeys');
+	private pendingSubscriptionKeysRequest: Promise<void> | undefined;
+
+	// The server checks every room in one call, so concurrent callers share the request in flight.
+	requestSubscriptionKeys(): Promise<void> {
+		if (this.pendingSubscriptionKeysRequest) {
+			return this.pendingSubscriptionKeysRequest;
+		}
+
+		const request: Promise<void> = sdk.rest
+			.post('/v1/e2e.requestSubscriptionKeys')
+			.then(() => undefined)
+			.finally(() => {
+				// After stopClient, a newer request can be in flight. Only the request that set the field clears it.
+				if (this.pendingSubscriptionKeysRequest === request) {
+					this.pendingSubscriptionKeysRequest = undefined;
+				}
+			});
+		this.pendingSubscriptionKeysRequest = request;
+
+		return request;
 	}
 
-	async createRandomPassword(): Promise<string> {
+	async createRandomPassword(generation = this.startGeneration): Promise<string> {
 		const randomPassword = await generatePassphrase();
-		setStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD, randomPassword);
+		if (!this.isStale(generation)) {
+			setStoredItem(STORAGE_KEYS.E2EE_RANDOM_PASSWORD, randomPassword);
+		}
 		return randomPassword;
 	}
 
@@ -631,11 +774,38 @@ class E2E extends Emitter {
 		return e2eRoom.decryptContent(file);
 	}
 
-	async decryptMessage(message: IMessage | IE2EEMessage): Promise<IMessage> {
+	/**
+	 * Returns a function that queues a decrypted message for the search index open now, unless this session ended first.
+	 * Call it before the decrypt starts.
+	 */
+	bindSearchIndex(): (message: IMessage) => void {
+		const generation = this.startGeneration;
+		const indexDecrypted = e2eSearchIndexWriter.bindToOpenIndex();
+		return (message) => {
+			if (!this.isStale(generation)) indexDecrypted(message);
+		};
+	}
+
+	/**
+	 * `quoteDepth` is how many levels of quoted message links the decrypt follows. Each level is a request. `depthChecked` is
+	 * for the search index crawler, which applies its own depth limit.
+	 */
+	async decryptMessage(
+		message: IMessage | IE2EEMessage,
+		{ quoteDepth = getQuoteChainLimit(), depthChecked = false }: { quoteDepth?: number; depthChecked?: boolean } = {},
+	): Promise<IMessage> {
+		// A deletion placeholder arrives as an update: its old text leaves the search index.
+		if (isDeletionPlaceholder(message)) {
+			e2eSearchIndexWriter.index(message);
+			return message;
+		}
+
 		if (!isE2EEMessage(message) || message.e2e === 'done') {
 			return message;
 		}
 
+		const generation = this.startGeneration;
+		const indexDecrypted = e2eSearchIndexWriter.bindToOpenIndex({ depthChecked });
 		const e2eRoom = await this.getInstanceByRoomId(message.rid);
 
 		if (!e2eRoom) {
@@ -644,7 +814,16 @@ class E2E extends Emitter {
 
 		const decryptedMessage = (await e2eRoom.decryptMessage(message)) as IE2EEMessage;
 
-		const decryptedMessageWithQuote = await this.parseQuoteAttachment(decryptedMessage);
+		const decryptedMessageWithQuote = quoteDepth > 0 ? await this.parseQuoteAttachment(decryptedMessage, quoteDepth) : decryptedMessage;
+
+		// The session that started this decrypt ended: its words stay out of the index.
+		if (this.isStale(generation)) {
+			return decryptedMessageWithQuote;
+		}
+
+		indexDecrypted(decryptedMessageWithQuote);
+		// The room key is missing: the retry after E2E_ROOM_READY indexes the message, for a chosen room only.
+		if (isDecryptFailed(decryptedMessageWithQuote) && getChosenRids().has(message.rid)) e2eSearchIndexRuntime.onDecryptFailed(message);
 
 		return decryptedMessageWithQuote;
 	}
@@ -714,8 +893,8 @@ class E2E extends Emitter {
 		banners.closeById('e2e');
 	}
 
-	async parseQuoteAttachment(message: IE2EEMessage): Promise<IE2EEMessage> {
-		if (!message?.msg) {
+	async parseQuoteAttachment(message: IE2EEMessage, quoteDepth = getQuoteChainLimit()): Promise<IE2EEMessage> {
+		if (!message?.msg || quoteDepth <= 0) {
 			return message;
 		}
 		const urls = message.msg.match(getMessageUrlRegex()) || [];
@@ -756,7 +935,7 @@ class E2E extends Emitter {
 					return;
 				}
 
-				const decryptedQuoteMessage = await this.decryptMessage(mapMessageFromApi(quotedMessage));
+				const decryptedQuoteMessage = await this.decryptMessage(mapMessageFromApi(quotedMessage), { quoteDepth: quoteDepth - 1 });
 
 				message.attachments = message.attachments || [];
 				const useRealName = settings.peek('UI_Use_Real_Name');
@@ -767,7 +946,7 @@ class E2E extends Emitter {
 					getUserAvatarURL(decryptedQuoteMessage.u.username || '') as string,
 				);
 
-				message.attachments.push(limitQuoteChain(quoteAttachment, settings.peek('Message_QuoteChainLimit') ?? 2));
+				message.attachments.push(limitQuoteChain(quoteAttachment, getQuoteChainLimit()));
 			}),
 		);
 
@@ -879,6 +1058,191 @@ class E2E extends Emitter {
 }
 
 export const e2e = new E2E();
+
+const getE2EUserId = () => {
+	try {
+		return e2e.getUserId();
+	} catch {
+		return undefined;
+	}
+};
+
+/** The user's local search settings, which the desktop app keeps. */
+export const e2eSearchIndexSettings = createSearchIndexSettingsStore({
+	getBackend: getSearchIndexBackend,
+	onError: (error) => log.span('searchIndexSettings').error('Error reading the local search settings', error),
+});
+
+/**
+ * The local search index of decrypted E2EE messages, used only when the user turned it on in the desktop app. See
+ * [the feature doc](../../../../../docs/features/e2ee-local-search.md).
+ */
+export const e2eSearchIndexSession = createSearchIndexSession(
+	{
+		on: (type, handler) => e2e.on(type, handler),
+		getUserId: getE2EUserId,
+		getPrivateKey: () => e2e.privateKey,
+	},
+	{
+		getBackend: getSearchIndexBackend,
+		isAllowed: () => e2eSearchIndexSettings.get()?.enabled === true,
+		onError: (error) => log.span('searchIndexSession').error('Error opening the local search index', error),
+	},
+);
+
+// The settings load at login, after a reload and when another user logs in on the same page. A logout ends the desktop
+// app's binding of the page to the user, so the next login of the same user loads them again.
+e2e.on('E2E_STATE_CHANGED', ({ nextState }: { nextState: string }) =>
+	e2eSearchIndexSettings.load(nextState === 'DISABLED' ? undefined : getE2EUserId()),
+);
+
+/** The workspace of the local search index on this device. */
+export const e2eSearchIndexNamespace = absoluteUrl('');
+
+/** When the open search index opened: with a depth limit of 0, the live client indexes only the messages sent after it. */
+let searchIndexOpenedAt: number | undefined;
+e2eSearchIndexSession.subscribe(() => {
+	searchIndexOpenedAt = e2eSearchIndexSession.getActiveBackend() ? Date.now() : undefined;
+});
+
+const getSearchIndexMaxAgeMs = () => backfillMonthsToMaxAgeMs(e2eSearchIndexSettings.get()?.backfillMonths);
+
+/** The rooms that the user chose to index: the index holds no other room. */
+const getChosenRids = (): ReadonlySet<string> => new Set(e2eSearchIndexSettings.get()?.rooms);
+
+/** Sends the decrypted messages to the local search index in batches, only while that index is open. */
+export const e2eSearchIndexWriter = createSearchIndexWriter({
+	getBackend: () => e2eSearchIndexSession.getActiveBackend(),
+	onError: (error) => log.span('searchIndexWriter').error('Error indexing decrypted messages', error),
+	onWarn: (message) => log.span('searchIndexWriter').warn(message),
+	isRoomSubscribed: (rid) => getChosenRids().has(rid) && Subscriptions.state.find((record) => record.rid === rid) !== undefined,
+	getMaxAgeMs: getSearchIndexMaxAgeMs,
+	getOpenedAt: () => searchIndexOpenedAt,
+});
+
+roomMessageDeletes.on('deleteMessage', ({ _id, rid }) => {
+	if (!getChosenRids().has(rid)) return;
+	void e2eSearchIndexWriter.remove([_id]);
+});
+
+roomMessageDeletes.on('deleteMessageBulk', (event) => {
+	if (!getChosenRids().has(event.rid)) return;
+	void applyDeleteMessageBulkToSearchIndex(event, {
+		writer: e2eSearchIndexWriter,
+		findMessage: (id) => Messages.state.get(id),
+	});
+});
+
+/** Indexes the history of the chosen encrypted rooms while the local search index is open. */
+export const e2eSearchIndexRuntime = createSearchIndexRuntime({
+	session: e2eSearchIndexSession,
+	syncTime: createSearchIndexSyncTimeStore(e2eSearchIndexNamespace, getE2EUserId),
+	writer: e2eSearchIndexWriter,
+	syncMessages: createSyncMessagesFetcher({
+		baseUrl: baseURI.replace(/\/$/, ''),
+		getCredentials: () => APIClient.getCredentials(),
+	}),
+	// The index leaves quotes out, so the crawler follows no quoted message links.
+	decryptMessage: (message) => e2e.decryptMessage(message, { quoteDepth: 0, depthChecked: true }),
+	hasRoomKey: async (rid) => !!(await e2e.getInstanceByRoomId(rid))?.hasSessionKey(),
+	getRooms: () => {
+		const chosen = getChosenRids();
+		return toSearchIndexRooms(Subscriptions.state.records.values()).filter(({ rid }) => chosen.has(rid));
+	},
+	getSubscribedRids: () => {
+		const chosen = getChosenRids();
+		return new Set(Array.from(Subscriptions.state.records.values(), (sub) => sub.rid).filter((rid) => chosen.has(rid)));
+	},
+	whenRoomsReady: () =>
+		new Promise<void>((resolve) => {
+			if (SubscriptionsCachedStore.useReady.getState()) return resolve();
+			const unsubscribe = SubscriptionsCachedStore.useReady.subscribe((ready) => {
+				if (!ready) return;
+				unsubscribe();
+				resolve();
+			});
+		}),
+	getMaxAgeMs: getSearchIndexMaxAgeMs,
+	getTuning: () => searchIndexTuningFromPreferences(e2eSearchIndexSettings.get() ?? {}),
+	onError: (error) => log.span('searchIndexCrawler').error('Error indexing the history of encrypted rooms', error),
+});
+
+/** Adds the room to the rooms that this device indexes, and starts its backfill. Returns false when it was not added. */
+export const startIndexingSearchRoom = async (rid: string): Promise<boolean> => {
+	if (!(await e2eSearchIndexSettings.indexRoom(rid))) return false;
+	e2eSearchIndexRuntime.requestRoomCatchUp(rid);
+	return true;
+};
+
+e2eSearchIndexSettings.subscribe((previous) => {
+	const next = e2eSearchIndexSettings.get();
+	e2eSearchIndexSession.recheck();
+	// A room removed in the desktop settings loses its rows. A logout or a user switch keeps the index of the user.
+	if (previous && next) {
+		for (const rid of previous.rooms) {
+			if (!next.rooms.includes(rid)) void e2eSearchIndexRuntime.onRoomRemoved(rid);
+		}
+		const tuningKeys = [
+			'backfillMonths',
+			'maxMessagesPerRoom',
+			'pageSize',
+			'pauseSeconds',
+			'backoffMinSeconds',
+			'backoffMaxSeconds',
+		] as const;
+		if (tuningKeys.some((key) => previous[key] !== next[key])) e2eSearchIndexRuntime.restartScheduler();
+	}
+	e2eSearchIndexRuntime.onSettingsChanged();
+});
+
+/** The user's encrypted rooms, so that the desktop settings show their names and offer them. */
+const sendSearchIndexRoomNames = () => {
+	// Every subscription change calls this: a client with no desktop index builds no list.
+	if (!getSearchIndexBackend()) return;
+	e2eSearchIndexSettings.setRoomNames(
+		Array.from(Subscriptions.state.records.values())
+			.filter((sub) => sub.encrypted === true)
+			.map((sub) => ({ rid: sub.rid, name: sub.fname || sub.name }))
+			.sort((a, b) => a.rid.localeCompare(b.rid)),
+	);
+};
+
+// The rooms that the user left while this client was closed.
+subscriptionRemovals.on('removed', ({ rid }) => {
+	void e2eSearchIndexRuntime.onRoomRemoved(rid);
+});
+
+e2e.on('E2E_ROOM_READY', (rid: string) => {
+	e2eSearchIndexRuntime.onRoomKeyReady(rid);
+});
+
+// New activity in a room asks for its catch-up.
+Subscriptions.useStore.subscribe(() => {
+	e2eSearchIndexRuntime.onRoomsChanged();
+	sendSearchIndexRoomNames();
+});
+
+// An edit or a delete does not move the room's activity, so opening a room catches it up.
+RoomManager.on('opened', (rid) => {
+	e2eSearchIndexRuntime.onRoomOpened(rid);
+});
+RoomManager.on('closed', (rid) => {
+	e2eSearchIndexRuntime.onRoomClosed(rid);
+});
+
+{
+	const { connection } = getDdpSdk();
+	let wentOffline = connection.status !== 'connected';
+	connection.on('connection', () => {
+		if (connection.status !== 'connected') {
+			wentOffline = true;
+			return;
+		}
+		if (!wentOffline) return;
+		wentOffline = false;
+		e2eSearchIndexRuntime.onReconnect();
+	});
+}
 
 window.__rocketChatE2E = e2e;
 
