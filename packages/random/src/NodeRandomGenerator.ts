@@ -48,14 +48,7 @@ export class NodeRandomGenerator extends RandomGenerator {
 	}
 
 	private randomBytes(numBytes: number): Buffer {
-		// Try to get cryptographically strong randomness. Fall back to
-		// non-cryptographically strong if not available.
-		try {
-			return crypto.randomBytes(numBytes);
-		} catch (e) {
-			// XXX should re-throw any error except insufficient entropy
-			return crypto.pseudoRandomBytes(numBytes);
-		}
+		return crypto.randomBytes(numBytes);
 	}
 
 	/**
