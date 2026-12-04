@@ -16,6 +16,7 @@
       "backgroundSecondaryFocus": { "value": "{colors.n400}" },
       "backgroundSecondaryKeyfocus": { "value": "{colors.n400}" },
       "backgroundSecondaryDisabled": { "value": "{colors.n300}" },
+      "backgroundSecondaryTranslucent": { "value": "rgba(228, 231, 234, 0.7)", "type": "color" },
       "fontOnSecondary": { "value": "{colors.n900}" },
       "fontOnSecondaryDisabled": { "value": "{colors.n500}" },
 
@@ -86,6 +87,7 @@
       "backgroundSecondaryFocus": { "value": "{colors.n400}" },
       "backgroundSecondaryKeyfocus": { "value": "{colors.n400}" },
       "backgroundSecondaryDisabled": { "value": "{colors.n300}" },
+      "backgroundSecondaryTranslucent": { "value": "rgba(228, 231, 234, 0.7)", "type": "color" },
       "fontOnSecondary": { "value": "{colors.n900}" },
       "fontOnSecondaryDisabled": { "value": "{colors.n500}" },
 
@@ -156,6 +158,7 @@
       "backgroundSecondaryFocus": { "value": "#353B45", "type": "color" },
       "backgroundSecondaryKeyfocus": { "value": "#353B45", "type": "color" },
       "backgroundSecondaryDisabled": { "value": "#353B45", "type": "color" },
+      "backgroundSecondaryTranslucent": { "value": "rgba(53, 59, 69, 0.7)", "type": "color" },
       "fontOnSecondary": { "value": "#E4E7EA", "type": "color" },
       "fontOnSecondaryDisabled": { "value": "#6C727A", "type": "color" },
 
