@@ -63,9 +63,9 @@ const NavBarSearch = () => {
 		[handleEscSearch],
 	);
 
-	useShortcut('$mod+K', handleFocusSearch, { label: 'Search rooms', category: 'Navigation' });
-	useShortcut('$mod+P', handleFocusSearch, { label: 'Search rooms', category: 'Navigation' });
-	useShortcut('Escape', handleEscapeShortcut, { label: 'Close search', category: 'Navigation', ignoreInputs: false });
+	useShortcut('$mod+K', handleFocusSearch, { descriptionKey: 'Keyboard_Shortcuts_Open_Channel_Slash_User_Search', category: 'Navigation' });
+	useShortcut('$mod+P', handleFocusSearch, { descriptionKey: 'Keyboard_Shortcuts_Open_Channel_Slash_User_Search', category: 'Navigation' });
+	useShortcut('Escape', handleEscapeShortcut, { category: 'Navigation', ignoreInputs: false });
 
 	return (
 		<FormProvider {...methods}>

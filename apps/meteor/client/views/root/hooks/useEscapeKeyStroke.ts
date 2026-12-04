@@ -35,7 +35,7 @@ export const useEscapeKeyStroke = () => {
 		});
 	};
 
-	const options = { label: 'Mark all as read', category: 'General', ignoreInputs: false };
+	const options = { descriptionKey: 'Keyboard_Shortcuts_Mark_all_as_read', category: 'General', ignoreInputs: false };
 	useShortcut('Shift+Escape', handler, options);
 	useShortcut('Control+Escape', handler, options);
 };

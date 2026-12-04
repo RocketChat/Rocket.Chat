@@ -9,6 +9,7 @@ export type ShortcutEntry = {
 	handler: (event: KeyboardEvent) => void;
 	scope: ShortcutScope;
 	label?: string;
+	descriptionKey?: string;
 	category?: string;
 	ignoreInputs: boolean;
 };
