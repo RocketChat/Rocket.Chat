@@ -40,16 +40,23 @@ const itemMetaVariants = {
 			textOverflow: 'ellipsis',
 		},
 	},
-	small: {
-		true: {
+	scale: {
+		'small': {
 			fontSize: '0.625rem',
 			lineHeight: '0.75rem',
+			fontWeight: '500',
+			letterSpacing: 0,
 		},
-	},
-	highlighted: {
-		true: {
+		'highlighted': {
 			color: '$rcx-font-info',
 			fontWeight: '500',
+		},
+		'small-highlighted': {
+			fontSize: '0.625rem',
+			lineHeight: '0.75rem',
+			fontWeight: '500',
+			letterSpacing: 0,
+			color: '$rcx-font-info',
 		},
 	},
 } as const;
@@ -60,6 +67,13 @@ const ItemMetaFrame = styled(Text, {
 	...itemMetaFrame,
 	variants: itemMetaVariants,
 });
+
+const scaleOf = (small: boolean, highlighted: boolean) => {
+	if (small) {
+		return highlighted ? 'small-highlighted' : 'small';
+	}
+	return highlighted ? 'highlighted' : undefined;
+};
 
 /**
  * Short trailing text, such as a timestamp, count or file size. It never truncates unless `truncate` is set.
@@ -72,13 +86,13 @@ const ItemMeta = (props: ItemMetaProps) => {
 		`rcx-item__meta${truncate ? ' rcx-item__meta--truncate' : ''}${small ? ' rcx-item__meta--small' : ''}`,
 		props.className,
 	);
+	const scale = scaleOf(small, highlighted);
 
 	// One literal element per tag: the zero-runtime compiler has to know the tag
 	return is === 'span' ? (
 		<ItemMetaFrame
 			truncate={!!truncate}
-			small={small}
-			highlighted={highlighted}
+			scale={scale}
 			className={classes}
 			render={
 				<span
@@ -98,8 +112,7 @@ const ItemMeta = (props: ItemMetaProps) => {
 	) : (
 		<ItemMetaFrame
 			truncate={!!truncate}
-			small={small}
-			highlighted={highlighted}
+			scale={scale}
 			className={classes}
 			render={
 				<div

@@ -229,7 +229,7 @@ export type ItemMetaContract = ItemPartContract & {
 	 */
 	truncate?: boolean;
 	/**
-	 * `small` uses the smallest text size, for a time that must not compete with the title beside it.
+	 * `small` uses the `microm` step of the type scale, for a time that must not compete with the title beside it.
 	 */
 	size?: 'default' | 'small';
 };

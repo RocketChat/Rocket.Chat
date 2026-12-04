@@ -329,16 +329,16 @@ const generateItemMeta = () => {
 		color: themed('font-secondary-info'),
 		...fontScale('c1'),
 	});
-	const { fontSize, lineHeight } = fontScale('micro');
+	const small = fontScale('microm');
+	// The meta of a highlighted row tells it apart from the read ones at a glance, so it takes the info color
+	const emphasis = { ...highlighted, color: themed('font-info') };
 
 	return [
 		constant('itemMetaFrame', frame),
 		constant('itemMetaVariants', {
 			truncate: { true: { overflow: 'hidden', flexShrink: 1, minWidth: 0, textOverflow: 'ellipsis' } },
-			// Only the size of the smallest step: the weight stays the frame's, or the highlighted row's
-			small: { true: { fontSize, lineHeight } },
-			// The meta of a highlighted row tells it apart from the read ones at a glance, so it takes the info color
-			highlighted: { true: { ...highlighted, color: themed('font-info') } },
+			// One owner of the size, the weight and the color
+			scale: { small, 'highlighted': emphasis, 'small-highlighted': { ...small, ...emphasis } },
 		}),
 	].join('\n\n');
 };
