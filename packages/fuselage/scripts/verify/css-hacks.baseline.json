@@ -261,8 +261,8 @@
 		"displayContents": 0
 	},
 	"Message/MessageReactions/MessageReactions.styles.scss": {
-		"rules": 8,
-		"nested": 7,
+		"rules": 1,
+		"nested": 0,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
@@ -278,46 +278,19 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
-	"Message/MessageSystem/MessageSystem.styles.scss": {
-		"rules": 4,
-		"nested": 3,
-		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 1,
-		"displayContents": 0
-	},
-	"Message/MessageToolbar/MessageToolbar.styles.scss": {
-		"rules": 3,
-		"nested": 2,
-		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
 	"Message/Messages.styles.scss": {
-		"rules": 21,
-		"nested": 19,
+		"rules": 17,
+		"nested": 15,
 		"combinators": 9,
 		"important": 0,
-		"specificityBumps": 4,
+		"specificityBumps": 1,
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
 	"Message/ThreadMessage/ThreadMessage.styles.scss": {
-		"rules": 10,
-		"nested": 8,
+		"rules": 3,
+		"nested": 2,
 		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 2,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
-	"Message/mixins.scss": {
-		"rules": 2,
-		"nested": 0,
-		"combinators": 2,
 		"important": 0,
 		"specificityBumps": 0,
 		"negativeMargins": 0,
@@ -329,15 +302,6 @@
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
-		"negativeMargins": 1,
-		"displayContents": 0
-	},
-	"Option/Option.styles.scss": {
-		"rules": 25,
-		"nested": 23,
-		"combinators": 1,
-		"important": 0,
-		"specificityBumps": 1,
 		"negativeMargins": 1,
 		"displayContents": 0
 	},
@@ -387,26 +351,8 @@
 		"displayContents": 0
 	},
 	"Sidebar/Sidebar.styles.scss": {
-		"rules": 26,
-		"nested": 25,
-		"combinators": 1,
-		"important": 0,
-		"specificityBumps": 8,
-		"negativeMargins": 1,
-		"displayContents": 0
-	},
-	"Sidebar/SidebarItem/SidebarItem.styles.scss": {
-		"rules": 26,
-		"nested": 21,
-		"combinators": 2,
-		"important": 0,
-		"specificityBumps": 2,
-		"negativeMargins": 1,
-		"displayContents": 0
-	},
-	"Sidebar/variables.scss": {
-		"rules": 0,
-		"nested": 0,
+		"rules": 4,
+		"nested": 3,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
@@ -414,11 +360,11 @@
 		"displayContents": 0
 	},
 	"Sidepanel/Sidepanel.styles.scss": {
-		"rules": 4,
-		"nested": 3,
+		"rules": 1,
+		"nested": 0,
 		"combinators": 0,
 		"important": 0,
-		"specificityBumps": 2,
+		"specificityBumps": 0,
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
