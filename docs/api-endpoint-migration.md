@@ -292,7 +292,7 @@ Source: `apps/meteor/app/api/server/v1/custom-sounds.ts`
 
 ### Available `$ref` schemas
 
-Every type in the `typia.json.schemas<[...]>()` call in `packages/core-typings/src/Ajv.ts` is registered as `#/components/schemas/<TypeName>`, such as `#/components/schemas/IMessage`, and so are the named types it references (e.g., `MessageAttachmentDefault`).
+Each type in the `typia.json.schemas<[...]>()` call in `packages/core-typings/src/Ajv.ts` is registered as `#/components/schemas/<TypeName>`, except union aliases (see the next paragraph), such as `#/components/schemas/IMessage`, and so are the named types it references (e.g., `MessageAttachmentDefault`).
 
 A union type has no schema of its own: typia registers each variant under its own name instead. `IIntegration`, for example, registers `IIncomingIntegration` and `IOutgoingIntegration`. Combine the variants with `oneOf` (see below).
 
