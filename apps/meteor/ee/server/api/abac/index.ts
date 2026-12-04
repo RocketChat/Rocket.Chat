@@ -652,7 +652,8 @@ const abacEndpoints = API.v1
 		},
 		async function action() {
 			assertSecurityPolicyManageable();
-			return API.v1.success(await Abac.activateSecurityPolicy(this.bodyParams.xml, toAbacActor(this.user)));
+			const { xml, fileName } = this.bodyParams;
+			return API.v1.success(await Abac.activateSecurityPolicy(xml, toAbacActor(this.user), { fileName }));
 		},
 	)
 	.get(

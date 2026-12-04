@@ -10,6 +10,7 @@ export type { SpifErrorCode } from './errors';
 export { displayMarking } from './marking/displayMarking';
 export type { DisplayMarkingOptions } from './marking/displayMarking';
 export { checkSpif, replacementRefusal, summarizePolicy } from './policy/checkSpif';
+export { describePolicy } from './policy/describePolicy';
 export type { SpifCheck, SpifCheckError } from './policy/checkSpif';
 export { DEFAULT_MAX_SPIF_BYTES, parseSpif, SPIF_NAMESPACE } from './policy/parseSpif';
 export type { ParseSpifOptions } from './policy/parseSpif';

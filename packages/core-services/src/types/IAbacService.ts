@@ -144,6 +144,7 @@ export interface IAbacService {
 	activateSecurityPolicy(
 		xml: string,
 		actor: AbacActor,
+		options?: { fileName?: string },
 	): Promise<{ summary: AbacSecurityPolicySummary; removedValues: IAbacAttributeDefinition[] }>;
 	deactivateSecurityPolicy(actor: AbacActor): Promise<void>;
 }

@@ -89,6 +89,10 @@ describe('activating a security policy', () => {
 
 		expect(summary).toMatchObject({ name: 'NORTH SHIELD', version: '3', categories: 26 });
 		expect(removedValues).toEqual([]);
+		expect(await policiesCol.findOne({ active: true })).toMatchObject({
+			description: { markingLanguages: ['en', 'fr'] },
+			sizeBytes: Buffer.byteLength(northShieldSpif, 'utf8'),
+		});
 		expect((await attributesCol.find({}, { sort: { key: 1 } }).toArray()).map(({ key, rule }) => [key, rule])).toEqual([
 			['administrative', 'informative'],
 			['classification', 'ordered'],

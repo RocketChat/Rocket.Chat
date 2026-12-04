@@ -593,10 +593,45 @@ const SecurityPolicySummary = {
 	additionalProperties: false,
 };
 
-export const POSTAbacSecurityPolicyBodySchema = ajv.compile<{ xml: string }>({
+const SecurityPolicyDescription = {
+	type: 'object',
+	properties: {
+		classifications: {
+			type: 'array',
+			items: {
+				type: 'object',
+				properties: {
+					lacv: { type: 'integer' },
+					name: { type: 'string' },
+					marking: { type: 'string' },
+					shortMarking: { type: 'string' },
+					color: { type: 'string' },
+				},
+				required: ['lacv', 'name', 'marking', 'shortMarking', 'color'],
+				additionalProperties: false,
+			},
+		},
+		categories: {
+			type: 'array',
+			items: {
+				type: 'object',
+				properties: { name: { type: 'string' }, tagType: { type: 'string' }, values: { type: 'integer' } },
+				required: ['name', 'tagType', 'values'],
+				additionalProperties: false,
+			},
+		},
+		markingLanguages: { type: 'array', items: { type: 'string' } },
+		markingForms: { type: 'array', items: { type: 'string', enum: ['full', 'short'] } },
+	},
+	required: ['classifications', 'categories', 'markingLanguages', 'markingForms'],
+	additionalProperties: false,
+};
+
+export const POSTAbacSecurityPolicyBodySchema = ajv.compile<{ xml: string; fileName?: string }>({
 	type: 'object',
 	properties: {
 		xml: { type: 'string', minLength: 1 },
+		fileName: { type: 'string', minLength: 1, maxLength: 255 },
 	},
 	required: ['xml'],
 	additionalProperties: false,
@@ -608,6 +643,7 @@ export const POSTAbacSecurityPolicyCheckResponseSchema = ajv.compile<AbacSecurit
 		success: { type: 'boolean', enum: [true] },
 		ok: { type: 'boolean' },
 		summary: SecurityPolicySummary,
+		description: SecurityPolicyDescription,
 		warnings: {
 			type: 'array',
 			items: {

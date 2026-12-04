@@ -31,7 +31,7 @@ import type {
 	AbacSecurityPolicySummary,
 } from '@rocket.chat/core-typings';
 import { Rooms, AbacAttributes, AbacSecurityPolicies, Users, Subscriptions } from '@rocket.chat/models';
-import { attributesFromPolicy, checkSpif, parseSpif } from '@rocket.chat/security-labels';
+import { attributesFromPolicy, checkSpif, describePolicy, parseSpif } from '@rocket.chat/security-labels';
 import type { SecurityPolicy, SpifAttribute } from '@rocket.chat/security-labels';
 import { escapeRegExp, isTruthy } from '@rocket.chat/tools';
 import type { Document, UpdateFilter } from 'mongodb';
@@ -434,7 +434,9 @@ export class AbacService extends ServiceClass implements IAbacService {
 	async checkSecurityPolicy(xml: string): Promise<AbacSecurityPolicyCheck> {
 		const active = await this.getActiveSecurityPolicy();
 		const check = checkSpif(xml, { active: active?.summary, ...(await this.spifLimits()) });
-		return check.ok ? { ok: true, summary: check.summary, warnings: check.warnings } : { ok: false, error: check.error };
+		return check.ok
+			? { ok: true, summary: check.summary, description: describePolicy(check.policy), warnings: check.warnings }
+			: { ok: false, error: check.error };
 	}
 
 	private async spifLimits(): Promise<{ maxBytes?: number }> {
@@ -450,6 +452,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 	async activateSecurityPolicy(
 		xml: string,
 		actor: AbacActor,
+		{ fileName }: { fileName?: string } = {},
 	): Promise<{ summary: AbacSecurityPolicySummary; removedValues: IAbacAttributeDefinition[] }> {
 		if (this.pdpType !== 'local') {
 			throw new AbacContractError(AbacErrorCode.SecurityPolicyRequiresLocalPdp);
@@ -483,6 +486,9 @@ export class AbacService extends ServiceClass implements IAbacService {
 			name: policy.name,
 			version: policy.version,
 			summary,
+			description: describePolicy(policy),
+			...(fileName && { fileName }),
+			sizeBytes: Buffer.byteLength(xml, 'utf8'),
 			xml,
 			active: false,
 			uploadedAt: now,

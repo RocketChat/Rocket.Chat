@@ -1,5 +1,6 @@
 import type { IRocketChatRecord } from './IRocketChatRecord';
 import type { IUser } from './IUser';
+import type { SecurityCategoryTagType } from './ISecurityLabel';
 
 /**
  * What an administrator reviews about a security policy (SPIF) before and after activating it.
@@ -23,6 +24,9 @@ export interface IAbacSecurityPolicy extends IRocketChatRecord {
 	name: string;
 	version?: string;
 	summary: AbacSecurityPolicySummary;
+	description?: AbacSecurityPolicyDescription;
+	fileName?: string;
+	sizeBytes?: number;
 	xml: string;
 	active: boolean;
 	uploadedAt: Date;
@@ -45,5 +49,17 @@ export type AbacSecurityPolicyProblem = { code: string; message: string; line?: 
  * The result of checking an uploaded SPIF before it is activated.
  */
 export type AbacSecurityPolicyCheck =
-	| { ok: true; summary: AbacSecurityPolicySummary; warnings: AbacSecurityPolicyWarning[] }
+	| { ok: true; summary: AbacSecurityPolicySummary; description: AbacSecurityPolicyDescription; warnings: AbacSecurityPolicyWarning[] }
 	| { ok: false; error: AbacSecurityPolicyProblem };
+
+/**
+ * What an administrator reads about a security policy in the review and details dialogs.
+ */
+export type AbacSecurityPolicyDescription = {
+	/** In hierarchy order, lowest first */
+	classifications: { lacv: number; name: string; marking: string; shortMarking: string; color: string }[];
+	categories: { name: string; tagType: SecurityCategoryTagType; values: number }[];
+	/** `xml:lang` codes the markings are given in; empty when they carry no language */
+	markingLanguages: string[];
+	markingForms: ('full' | 'short')[];
+};
