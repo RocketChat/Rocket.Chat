@@ -34,7 +34,7 @@ export default async function handleOnCreateUser(newUser) {
 	const rids = await Subscriptions.findByUserId(user._id, { projection: { rid: 1 } })
 		.map(({ rid }) => rid)
 		.toArray();
-	const rooms = await Rooms.findByIds(rids).toArray();
-
-	rooms.forEach((room) => this.sendCommand('joinedChannel', { room, user }));
+	for await (const room of Rooms.findByIds(rids)) {
+		this.sendCommand('joinedChannel', { room, user });
+	}
 }

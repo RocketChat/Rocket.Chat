@@ -33,13 +33,11 @@ export default async function handleOnLogin(login) {
 	const rids = await Subscriptions.findByUserId(user._id, { projection: { rid: 1 } })
 		.map(({ rid }) => rid)
 		.toArray();
-	const rooms = await Rooms.findByIds(rids).toArray();
-
-	rooms.forEach((room) => {
+	for await (const room of Rooms.findByIds(rids)) {
 		if (room.t === 'd') {
-			return;
+			continue;
 		}
 
 		this.sendCommand('joinedChannel', { room, user });
-	});
+	}
 }

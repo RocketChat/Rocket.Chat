@@ -3,7 +3,9 @@ import { LivechatDepartment, LivechatDepartmentAgents, LivechatUnitMonitors } fr
 import { helperLogger } from '../../../../lib/omnichannel/logger';
 
 export const getDepartmentsWhichUserCanAccess = async (userId: string, includeDisabled = false): Promise<string[]> => {
-	const departments = await LivechatDepartmentAgents.find(
+	const departmentIds = new Set<string>();
+
+	for await (const { departmentId } of LivechatDepartmentAgents.find(
 		{
 			agentId: userId,
 		},
@@ -12,20 +14,21 @@ export const getDepartmentsWhichUserCanAccess = async (userId: string, includeDi
 				departmentId: 1,
 			},
 		},
-	).toArray();
+	)) {
+		departmentIds.add(departmentId);
+	}
 
 	const monitoredUnitIds = await LivechatUnitMonitors.findByMonitorId(userId)
 		.map(({ unitId }) => unitId)
 		.toArray();
-	const monitoredDepartments = await (
-		includeDisabled ? LivechatDepartment.findByUnitIds(monitoredUnitIds, {}) : LivechatDepartment.findActiveByUnitIds(monitoredUnitIds, {})
-	).toArray();
-	const combinedDepartments = [
-		...departments.map((department) => department.departmentId),
-		...monitoredDepartments.map((department) => department._id),
-	];
+	const options = { projection: { _id: 1 } };
+	for await (const { _id } of includeDisabled
+		? LivechatDepartment.findByUnitIds(monitoredUnitIds, options)
+		: LivechatDepartment.findActiveByUnitIds(monitoredUnitIds, options)) {
+		departmentIds.add(_id);
+	}
 
-	return [...new Set(combinedDepartments)];
+	return [...departmentIds];
 };
 
 export const hasAccessToDepartment = async (userId: string, departmentId: string): Promise<boolean> => {

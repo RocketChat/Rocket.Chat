@@ -40,11 +40,9 @@ export async function sendMessagesToAdmins({
 }): Promise<void> {
 	const fromUser = checkFrom ? await Users.findOneById(fromId, { projection: { _id: 1 } }) : true;
 
-	const users = await (await getUsersInRole('admin')).toArray();
-
 	const notifyAdmins: string[] = [];
 
-	for (const adminUser of users) {
+	for await (const adminUser of await getUsersInRole('admin')) {
 		if (fromUser) {
 			try {
 				const { rid } = await createDirectMessage([adminUser.username], fromId);
