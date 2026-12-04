@@ -5,6 +5,7 @@ import type { ILivechatVisitor } from './ILivechatVisitor';
 import type { IMessage, MessageTypesValues } from './IMessage';
 import type { IOmnichannelServiceLevelAgreements } from './IOmnichannelServiceLevelAgreements';
 import type { IRocketChatRecord } from './IRocketChatRecord';
+import type { IRoomSecurityLabels } from './ISecurityLabel';
 import type { IUser } from './IUser';
 import type { RoomType } from './RoomType';
 import type { Branded } from './utils';
@@ -25,6 +26,7 @@ export interface IRoom extends IRocketChatRecord {
 	encrypted?: boolean;
 	// The existence of an abac attribute definition indicates that ABAC is enabled for the room
 	abacAttributes?: IAbacAttributeDefinition[];
+	securityLabels?: IRoomSecurityLabels;
 	topic?: string;
 
 	reactWhenReadOnly?: boolean;

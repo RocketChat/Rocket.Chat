@@ -1,7 +1,20 @@
 import { LDAPEnterprise } from '@rocket.chat/core-services';
 import type { AbacActor, AbacRoomMembershipPreviewPage } from '@rocket.chat/core-services';
-import type { AbacMembershipVerdict, AbacPreviewCursor, IAbacAttributeDefinition, IRoom, AtLeast, IUser } from '@rocket.chat/core-typings';
+import type {
+	AbacMembershipVerdict,
+	AbacPreviewCursor,
+	IAbacAttributeDefinition,
+	IRoom,
+	ISecurityClearance,
+	ISecurityLabel,
+	ISecurityReaderAccess,
+	AtLeast,
+	IUser,
+	SecurityLabelDescription,
+	SecurityLabelOptions,
+} from '@rocket.chat/core-typings';
 import { Rooms, Users } from '@rocket.chat/models';
+import type { SecurityPolicy } from '@rocket.chat/security-labels';
 
 import { AbacInvalidAttributeValuesError, OnlyCompliantCanBeAddedToRoomError } from '../errors';
 import {
@@ -14,16 +27,95 @@ import {
 	previewRoomMembersInSteps,
 	withAttributeValues,
 } from '../helper';
-import type { PreviewSubject } from '../helper';
-import type { AttributeSetChange, EvaluableSubject, Evaluation, IPolicyDecisionPoint, ReevaluationUser, RoomMembersPreview } from './types';
+import type { AttributeRules, PreviewSubject } from '../helper';
+import { LabelDecisions } from './securityLabels';
+import type {
+	AttributeSetChange,
+	EvaluableSubject,
+	Evaluation,
+	IPolicyDecisionPoint,
+	LabelAccessDecision,
+	LabelCheck,
+	ReevaluationUser,
+	RoomMembersPreview,
+} from './types';
+
+const NO_ANSWER: LabelCheck = { allowed: false, reason: 'no-answer' };
 
 export const LOCAL_PREVIEW_PAGE_SIZE = 1000;
 
 export class LocalPDP implements IPolicyDecisionPoint {
-	constructor(private restrictToOwnedAttributes = false) {}
+	private labels?: LabelDecisions;
+
+	constructor(
+		private restrictToOwnedAttributes = false,
+		private rules: AttributeRules = new Map(),
+		securityPolicy?: SecurityPolicy,
+	) {
+		this.setSecurityPolicy(securityPolicy);
+	}
+
+	setSecurityPolicy(policy: SecurityPolicy | undefined): void {
+		this.labels = policy && new LabelDecisions(policy);
+	}
+
+	/**
+	 * Runs a label decision fail-closed: without a loaded policy, or when the engine throws, the answer is `fallback`.
+	 */
+	private withLabels<T>(fallback: T, decide: (labels: LabelDecisions) => T): T {
+		if (!this.labels) {
+			return fallback;
+		}
+		try {
+			return decide(this.labels);
+		} catch {
+			return fallback;
+		}
+	}
+
+	decideLabelAccess(subjects: EvaluableSubject[], label: ISecurityLabel): LabelAccessDecision {
+		const noAnswer = { permit: [], deny: [], noAnswer: subjects.map(({ _id }) => _id) };
+		return this.withLabels(noAnswer, (labels) => labels.decide(subjects, label));
+	}
+
+	readerAccessOf(subject: Pick<IUser, 'abacAttributes'>): ISecurityReaderAccess | undefined {
+		return this.withLabels(undefined, (labels) => labels.readerAccessOf(subject.abacAttributes));
+	}
+
+	clearanceOf(attributes: IAbacAttributeDefinition[] | undefined): ISecurityClearance | undefined {
+		return this.withLabels(undefined, (labels) => labels.clearanceOf(attributes));
+	}
+
+	validateSecurityLabel(label: ISecurityLabel): LabelCheck {
+		return this.withLabels(NO_ANSWER, (labels) => labels.validate(label));
+	}
+
+	labelAllowedInRoom(label: ISecurityLabel, room: Pick<IRoom, 'abacAttributes'>): LabelCheck {
+		return this.withLabels(NO_ANSWER, (labels) => labels.allowedInRoom(label, room));
+	}
+
+	labelAllowedForPeer(label: ISecurityLabel, peerAttributes: IAbacAttributeDefinition[] | undefined): LabelCheck {
+		return this.withLabels(NO_ANSWER, (labels) => labels.allowedForPeer(label, peerAttributes));
+	}
+
+	securityLabelOptions(
+		room: Pick<IRoom, 'abacAttributes'>,
+		sender: Pick<EvaluableSubject, 'abacAttributes'> | undefined,
+		lang?: string,
+	): SecurityLabelOptions | undefined {
+		return this.withLabels(undefined, (labels) => labels.optionsIn(room, sender, lang));
+	}
+
+	describeSecurityLabel(label: ISecurityLabel, lang?: string): SecurityLabelDescription | undefined {
+		return this.withLabels(undefined, (labels) => labels.describe(label, lang));
+	}
 
 	setRestrictToOwnedAttributes(value: boolean): void {
 		this.restrictToOwnedAttributes = value;
+	}
+
+	setAttributeRules(rules: AttributeRules): void {
+		this.rules = rules;
 	}
 
 	async isAvailable(): Promise<boolean> {
@@ -41,7 +133,7 @@ export class LocalPDP implements IPolicyDecisionPoint {
 		const isUserCompliant = await Users.findOne(
 			{
 				_id: user._id,
-				$and: buildCompliantConditions(room.abacAttributes ?? []),
+				$and: buildCompliantConditions(room.abacAttributes ?? [], this.rules),
 			},
 			{ projection: { _id: 1 } },
 		);
@@ -64,14 +156,14 @@ export class LocalPDP implements IPolicyDecisionPoint {
 	): Promise<IUser[]> {
 		const query = {
 			__rooms: room._id,
-			$or: buildNonCompliantConditions(newAttributes),
+			$or: buildNonCompliantConditions(newAttributes, this.rules),
 		};
 
 		return Users.find(query).toArray();
 	}
 
-	needsEvaluation({ added }: AttributeSetChange): boolean {
-		return added;
+	needsEvaluation({ added, tightened }: AttributeSetChange): boolean {
+		return tightened ?? added;
 	}
 
 	async previewRoomMembers(
@@ -92,7 +184,9 @@ export class LocalPDP implements IPolicyDecisionPoint {
 			{
 				search: filter,
 				after,
-				match: loses ? { $or: buildNonCompliantConditions(attributes) } : { $and: buildCompliantConditions(attributes) },
+				match: loses
+					? { $or: buildNonCompliantConditions(attributes, this.rules) }
+					: { $and: buildCompliantConditions(attributes, this.rules) },
 				limit: count + 1,
 			},
 			PREVIEW_READ_OPTIONS,
@@ -129,7 +223,7 @@ export class LocalPDP implements IPolicyDecisionPoint {
 
 		const query = {
 			_id: { $in: roomIds },
-			$or: buildRoomNonCompliantConditionsFromSubject(_next),
+			$or: buildRoomNonCompliantConditionsFromSubject(_next, this.rules),
 		};
 
 		return Rooms.find(query, { projection: { _id: 1, name: 1 } }).toArray();
@@ -160,7 +254,7 @@ export class LocalPDP implements IPolicyDecisionPoint {
 		const nonCompliantUsersFromList = await Users.find(
 			{
 				username: { $in: usernames },
-				$or: buildNonCompliantConditions(attributes),
+				$or: buildNonCompliantConditions(attributes, this.rules),
 			},
 			{ projection: { username: 1 } },
 		)
@@ -223,7 +317,10 @@ export class LocalPDP implements IPolicyDecisionPoint {
 			return { compliant: ids, nonCompliant: [], inconclusive: [] };
 		}
 
-		const nonCompliant = await Users.find({ _id: { $in: ids }, $or: buildNonCompliantConditions(attributes) }, { projection: { _id: 1 } })
+		const nonCompliant = await Users.find(
+			{ _id: { $in: ids }, $or: buildNonCompliantConditions(attributes, this.rules) },
+			{ projection: { _id: 1 } },
+		)
 			.map(({ _id }) => _id)
 			.toArray();
 
@@ -240,7 +337,7 @@ export class LocalPDP implements IPolicyDecisionPoint {
 		}
 
 		const compliant = await Rooms.find(
-			{ _id: { $in: ids }, $nor: buildRoomNonCompliantConditionsFromSubject(subject.abacAttributes ?? []) },
+			{ _id: { $in: ids }, $nor: buildRoomNonCompliantConditionsFromSubject(subject.abacAttributes ?? [], this.rules) },
 			{ projection: { _id: 1 } },
 		)
 			.map(({ _id }) => _id)

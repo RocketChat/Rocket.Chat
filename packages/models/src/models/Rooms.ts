@@ -1908,6 +1908,10 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 		return this.findOneAndUpdate({ _id }, { $set: { abacAttributes: attributes } }, { returnDocument: 'after' });
 	}
 
+	setSecurityLabelsById(_id: IRoom['_id'], securityLabels: NonNullable<IRoom['securityLabels']>): Promise<IRoom | null> {
+		return this.findOneAndUpdate({ _id }, { $set: { securityLabels } }, { returnDocument: 'after' });
+	}
+
 	unsetAbacAttributesById(_id: IRoom['_id']): Promise<UpdateResult> {
 		return this.updateOne({ _id }, { $unset: { abacAttributes: 1 } });
 	}
@@ -1946,6 +1950,18 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 			{ $set: { 'abacAttributes.$[attr].values': values } },
 			{ arrayFilters: [{ 'attr.key': key }], returnDocument: 'after' },
 		);
+	}
+
+	pullAbacAttributeValuesFromAllRooms(key: string, values: string[]): Promise<UpdateResult> {
+		return this.updateMany(
+			{ abacAttributes: { $elemMatch: { key, values: { $in: values } } } },
+			{ $pull: { 'abacAttributes.$[attr].values': { $in: values } } },
+			{ arrayFilters: [{ 'attr.key': key }] },
+		);
+	}
+
+	removeEmptyAbacAttributesFromAllRooms(): Promise<UpdateResult> {
+		return this.updateMany({ 'abacAttributes.values': { $size: 0 } }, { $pull: { abacAttributes: { values: { $size: 0 } } } });
 	}
 
 	removeAbacAttributeByRoomIdAndKey(_id: IRoom['_id'], key: string): Promise<UpdateResult> {

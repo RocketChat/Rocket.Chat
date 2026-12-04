@@ -1,4 +1,12 @@
-import { registerModel, UsersRaw, RoomsRaw, AbacAttributesRaw, ServerEventsRaw, SubscriptionsRaw } from '@rocket.chat/models';
+import {
+	registerModel,
+	UsersRaw,
+	RoomsRaw,
+	AbacAttributesRaw,
+	AbacSecurityPoliciesRaw,
+	ServerEventsRaw,
+	SubscriptionsRaw,
+} from '@rocket.chat/models';
 import type { Db } from 'mongodb';
 import { MongoClient } from 'mongodb';
 import { MongoMemoryServer } from 'mongodb-memory-server';
@@ -58,6 +66,7 @@ const registerAbacTestModels = (db: Db) => {
 	registerModel('IUsersModel', () => new UsersRaw(db));
 	registerModel('IRoomsModel', () => new RoomsRaw(db));
 	registerModel('IAbacAttributesModel', () => new AbacAttributesRaw(db));
+	registerModel('IAbacSecurityPoliciesModel', () => new AbacSecurityPoliciesRaw(db));
 	registerModel('IServerEventsModel', () => new ServerEventsRaw(db));
 	registerModel('ISubscriptionsModel', () => new SubscriptionsRaw(db));
 };

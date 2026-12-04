@@ -1,5 +1,6 @@
 import type { AbacCreationAttributesResult, AbacRoomMembershipPreviewPage } from '@rocket.chat/core-services';
 import type {
+	AbacAttributeRule,
 	AbacMembershipGroup,
 	AbacMembershipVerdict,
 	AbacRoomPreviewMember,
@@ -260,7 +261,10 @@ export function diffAttributes(a: IAbacAttributeDefinition[] = [], b: IAbacAttri
 	return diff;
 }
 
-export function validateAndNormalizeAttributes(attributes: Record<string, string[]>): IAbacAttributeDefinition[] {
+export function validateAndNormalizeAttributes(
+	attributes: Record<string, string[]>,
+	{ unlimitedValues }: { unlimitedValues?: ReadonlyMap<string, unknown> | ReadonlySet<string> } = {},
+): IAbacAttributeDefinition[] {
 	const keyPattern = /^[A-Za-z0-9_-]+$/;
 	const normalized: IAbacAttributeDefinition[] = [];
 
@@ -291,7 +295,7 @@ export function validateAndNormalizeAttributes(attributes: Record<string, string
 			if (!trimmed.length) {
 				continue;
 			}
-			if (bucket.size >= MAX_ABAC_ATTRIBUTE_VALUES && !bucket.has(trimmed)) {
+			if (bucket.size >= MAX_ABAC_ATTRIBUTE_VALUES && !bucket.has(trimmed) && !unlimitedValues?.has(key)) {
 				throw new AbacInvalidAttributeValuesError();
 			}
 			bucket.add(trimmed);
@@ -351,54 +355,146 @@ export async function ensureAttributeDefinitionsExist(normalized: IAbacAttribute
 	}
 }
 
-export function buildNonCompliantConditions(newAttributes: IAbacAttributeDefinition[]) {
-	return newAttributes.map(({ key, values }) => ({
-		abacAttributes: {
-			$not: {
-				$elemMatch: {
-					key,
-					values: { $all: values },
-				},
-			},
-		},
-	}));
+/**
+ * How each attribute that carries a rule is evaluated, with its values in definition order. An attribute that is
+ * not listed is evaluated as `allOf`.
+ */
+export type AttributeRules = ReadonlyMap<string, { rule: AbacAttributeRule; values: string[] }>;
+
+const NO_RULES: AttributeRules = new Map();
+const MATCH_EVERY_DOCUMENT = {};
+const MATCH_NO_DOCUMENT = { _id: { $exists: false } };
+
+const ruleOf = (rules: AttributeRules, key: string): AbacAttributeRule => rules.get(key)?.rule ?? 'allOf';
+
+const highestRank = (rules: AttributeRules, key: string, values: string[]): number => {
+	const ordered = rules.get(key)?.values ?? [];
+	return Math.max(-1, ...values.map((value) => ordered.indexOf(value)));
+};
+
+const hasUnknownValue = (rules: AttributeRules, key: string, values: string[]): boolean => {
+	const ordered = rules.get(key)?.values ?? [];
+	return values.some((value) => !ordered.includes(value));
+};
+
+/** A required level the definition does not know admits no one. */
+const valuesAtOrAbove = (rules: AttributeRules, key: string, values: string[]): string[] =>
+	hasUnknownValue(rules, key, values) ? [] : (rules.get(key)?.values ?? []).slice(highestRank(rules, key, values));
+
+function complianceMatch(rules: AttributeRules, key: string, values: string[]) {
+	switch (ruleOf(rules, key)) {
+		case 'anyOf':
+			return { key, values: { $in: values } };
+		case 'ordered':
+			return { key, values: { $in: valuesAtOrAbove(rules, key, values) } };
+		case 'informative':
+			return undefined;
+		case 'allOf':
+			return { key, values: { $all: values } };
+	}
 }
 
-export function buildCompliantConditions(attributes: IAbacAttributeDefinition[]) {
-	return attributes.map(({ key, values }) => ({
-		abacAttributes: {
-			$elemMatch: {
-				key,
-				values: { $all: values },
-			},
-		},
-	}));
+const evaluatedMatches = (attributes: IAbacAttributeDefinition[], rules: AttributeRules) =>
+	attributes.flatMap(({ key, values }) => {
+		const match = complianceMatch(rules, key, values);
+		return match ? [match] : [];
+	});
+
+export function buildNonCompliantConditions(newAttributes: IAbacAttributeDefinition[], rules: AttributeRules = NO_RULES) {
+	const matches = evaluatedMatches(newAttributes, rules);
+	if (!matches.length && newAttributes.length) {
+		return [MATCH_NO_DOCUMENT];
+	}
+	return matches.map((match) => ({ abacAttributes: { $not: { $elemMatch: match } } }));
 }
 
-export function buildRoomNonCompliantConditionsFromSubject(subjectAttributes: IAbacAttributeDefinition[]) {
+export function buildCompliantConditions(attributes: IAbacAttributeDefinition[], rules: AttributeRules = NO_RULES) {
+	const matches = evaluatedMatches(attributes, rules);
+	if (!matches.length && attributes.length) {
+		return [MATCH_EVERY_DOCUMENT];
+	}
+	return matches.map((match) => ({ abacAttributes: { $elemMatch: match } }));
+}
+
+function roomNonComplianceMatch(rules: AttributeRules, key: string, held: string[]) {
+	switch (ruleOf(rules, key)) {
+		case 'anyOf':
+			return { key, values: { $nin: held } };
+		case 'ordered': {
+			const above = (rules.get(key)?.values ?? []).slice(highestRank(rules, key, held) + 1);
+			return above.length ? { key, values: { $in: above } } : undefined;
+		}
+		case 'informative':
+			return undefined;
+		case 'allOf':
+			return { key, values: { $elemMatch: { $nin: held } } };
+	}
+}
+
+export function buildRoomNonCompliantConditionsFromSubject(
+	subjectAttributes: IAbacAttributeDefinition[],
+	rules: AttributeRules = NO_RULES,
+) {
 	const map = new Map(subjectAttributes.map((a) => [a.key, new Set(a.values)]));
 	const userKeys = Array.from(map.keys());
+	const informativeKeys = Array.from(rules, ([key, { rule }]) => (rule === 'informative' ? key : undefined)).filter(
+		(key): key is string => key !== undefined,
+	);
 	const conditions = [];
 	conditions.push({
 		abacAttributes: {
 			$elemMatch: {
-				key: { $nin: userKeys },
+				key: { $nin: [...userKeys, ...informativeKeys] },
 			},
 		},
 	});
 	for (const [key, valuesSet] of map.entries()) {
-		const valuesArr = Array.from(valuesSet);
-		conditions.push({
-			abacAttributes: {
-				$elemMatch: {
-					key,
-					values: { $elemMatch: { $nin: valuesArr } },
-				},
-			},
-		});
+		const match = roomNonComplianceMatch(rules, key, Array.from(valuesSet));
+		if (match) {
+			conditions.push({ abacAttributes: { $elemMatch: match } });
+		}
 	}
 	return conditions;
 }
+
+/**
+ * Whether moving a room from `previous` to `next` attributes can only admit fewer people, so its members must be
+ * evaluated again.
+ */
+export function requirementsTightened(
+	previous: IAbacAttributeDefinition[] = [],
+	next: IAbacAttributeDefinition[] = [],
+	rules: AttributeRules = NO_RULES,
+): boolean {
+	const before = new Map(previous.map(({ key, values }) => [key, values]));
+	return next.some(({ key, values }) => {
+		const rule = ruleOf(rules, key);
+		const old = before.get(key);
+		if (rule === 'informative') {
+			return false;
+		}
+		if (!old) {
+			return true;
+		}
+		switch (rule) {
+			case 'anyOf':
+				return old.some((value) => !values.includes(value));
+			case 'ordered':
+				return hasUnknownValue(rules, key, values) || highestRank(rules, key, values) > highestRank(rules, key, old);
+			case 'allOf':
+			default:
+				return values.some((value) => !old.includes(value));
+		}
+	});
+}
+
+/**
+ * The rules of every attribute that carries one, as stored with the attribute definitions.
+ */
+export const readAttributeRules = async (): Promise<AttributeRules> =>
+	new Map(
+		(await AbacAttributes.findWithRules().toArray()).flatMap(({ key, values, rule }) => (rule ? [[key, { rule, values }] as const] : [])),
+	);
 
 export async function getAbacRoom(rid: string): Promise<IRoom> {
 	const room = await Rooms.findOneByIdAndType(rid, 'p');

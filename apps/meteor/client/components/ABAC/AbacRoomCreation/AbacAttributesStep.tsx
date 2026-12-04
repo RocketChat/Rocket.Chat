@@ -1,4 +1,4 @@
-import type { IAbacAttributeDefinition } from '@rocket.chat/core-typings';
+import type { IAbacAssignableAttribute, IAbacAttributeDefinition } from '@rocket.chat/core-typings';
 import { Box, Button, Callout, Field, FieldGroup, FieldLabel, InputBoxSkeleton } from '@rocket.chat/fuselage';
 import { useEffect, useMemo } from 'react';
 import { useFieldArray, useFormContext, useWatch } from 'react-hook-form';
@@ -21,7 +21,7 @@ export const toAttributeMap = (attributes: IAbacAttributeDefinition[]): Record<s
 
 type AbacAttributesStepProps = {
 	requiredKeys: string[];
-	assignable?: IAbacAttributeDefinition[];
+	assignable?: IAbacAssignableAttribute[];
 	isPending: boolean;
 	error: unknown;
 	showTitle?: boolean;
@@ -43,7 +43,7 @@ const AbacAttributesStep = ({ requiredKeys, assignable, isPending, error, showTi
 	}, [requiredKeys, getValues, prepend]);
 
 	const attributeList = useMemo(
-		() => (assignable ?? []).map(({ key, values }) => ({ value: key, label: key, attributeValues: values })),
+		() => (assignable ?? []).map(({ key, values, rule }) => ({ value: key, label: key, attributeValues: values, rule })),
 		[assignable],
 	);
 
@@ -76,7 +76,7 @@ const AbacAttributesStep = ({ requiredKeys, assignable, isPending, error, showTi
 				return (
 					<Field key={field.id}>
 						<FieldLabel id={field.id} required={index === 0 || isRequiredRow}>
-							{t('Attribute')}
+							{isRequiredRow ? rowKey : t('Attribute')}
 						</FieldLabel>
 						<RoomFormAttributeField
 							labelId={field.id}

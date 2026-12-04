@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  NORTH SHIELD security policy. FICTIONAL. For testing and demonstration only.
+  Written as an Open XML SPIF, schema version 2.1, with the same structure as the NATO
+  Security Policy Information File v88 (NATO C&I Agency, 2021): five classifications, one
+  restrictive tag set, two permissive tag sets, one informative tag set (tagType7), a free-text
+  category, English and French page markings, short portion markings, no colours, no
+  equivalent policies, and the memberships extension. It contains no NATO content.
+  Object identifiers sit under 2.25 (UUID-based), so they collide with no registered policy.
+-->
+<spif:SPIF
+	xmlns:spif="http://www.xmlspif.org/spif"
+	xmlns="http://www.xmlspif.org/spif"
+	version="3"
+	originatorDN="cn=Policy Authority, ou=Test Policies, o=North Shield (fictional)"
+	creationDate="20261002120000"
+	schemaVersion="2.1"
+	privilegeId="1.3.26.0.4774.5.24.1"
+	rbacId="1.3.26.0.4774.5.24.1">
+	<defaultSecurityPolicyId name="NORTH SHIELD" id="2.25.61167118399245373540641464296207614648.3.1"/>
+	<securityPolicyId name="NORTH SHIELD" id="2.25.61167118399245373540641464296207614648.3.1"/>
+	<securityClassifications>
+		<securityClassification name="UNCLASSIFIED" lacv="1" hierarchy="1">
+			<markingData phrase="NS UNCLASSIFIED" xml:lang="en">
+				<code>pageTopBottom</code>
+			</markingData>
+			<markingData phrase="NS SANS CLASSIFICATION" xml:lang="fr">
+				<code>pageTopBottom</code>
+			</markingData>
+			<markingData phrase="NS-U">
+				<code>portionMarking</code>
+			</markingData>
+		</securityClassification>
+		<securityClassification name="RESTRICTED" lacv="2" hierarchy="2">
+			<markingData phrase="NS RESTRICTED" xml:lang="en">
+				<code>pageTopBottom</code>
+			</markingData>
+			<markingData phrase="NS DIFFUSION RESTREINTE" xml:lang="fr">
+				<code>pageTopBottom</code>
+			</markingData>
+			<markingData phrase="NS-R">
+				<code>portionMarking</code>
+			</markingData>
+		</securityClassification>
+		<securityClassification name="CONFIDENTIAL" lacv="3" hierarchy="3">
+			<markingData phrase="NS CONFIDENTIAL" xml:lang="en">
+				<code>pageTopBottom</code>
+			</markingData>
+			<markingData phrase="NS CONFIDENTIEL" xml:lang="fr">
+				<code>pageTopBottom</code>
+			</markingData>
+			<markingData phrase="NS-C">
+				<code>portionMarking</code>
+			</markingData>
+		</securityClassification>
+		<securityClassification name="SECRET" lacv="4" hierarchy="4">
+			<markingData phrase="NS SECRET" xml:lang="en">
+				<code>pageTopBottom</code>
+			</markingData>
+			<markingData phrase="NS SECRET" xml:lang="fr">
+				<code>pageTopBottom</code>
+			</markingData>
+			<markingData phrase="NS-S">
+				<code>portionMarking</code>
+			</markingData>
+		</securityClassification>
+		<securityClassification name="TOP SECRET" lacv="5" hierarchy="5">
+			<markingData phrase="NS TOP SECRET" xml:lang="en">
+				<code>pageTopBottom</code>
+			</markingData>
+			<markingData phrase="NS TRES SECRET" xml:lang="fr">
+				<code>pageTopBottom</code>
+			</markingData>
+			<markingData phrase="NS-TS">
+				<code>portionMarking</code>
+			</markingData>
+		</securityClassification>
+	</securityClassifications>
+	<securityCategoryTagSets>
+		<securityCategoryTagSet name="Special Category" id="2.25.61167118399245373540641464296207614648.4.1">
+			<securityCategoryTag name="Special Category" tagType="restrictive">
+				<tagCategory name="CRYPTO" lacv="1">
+					<markingData phrase="CRYPTO" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="CRYPTO" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<tagCategory name="INTEL" lacv="2">
+					<markingData phrase="INTEL" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="RENS" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<tagCategory name="TARGETING" lacv="3">
+					<markingData phrase="TARGETING" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="CIBLAGE" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<markingQualifier markingCode="pageTop">
+					<qualifier qualifierCode="separator" markingQualifier=" "/>
+				</markingQualifier>
+			</securityCategoryTag>
+		</securityCategoryTagSet>
+		<securityCategoryTagSet name="Releasable To" id="2.25.61167118399245373540641464296207614648.4.2">
+			<securityCategoryTag name="Releasable To" tagType="permissive">
+				<tagCategory name="NSO" lacv="1001">
+					<markingData phrase="North Shield Organisation" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="Organisation North Shield" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<tagCategory name="PARTNERS" lacv="1002">
+					<markingData phrase="Partner nations" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="Nations partenaires" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<tagCategory name="BRA" lacv="076">
+					<markingData phrase="Brazil" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="Bresil" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<tagCategory name="CAN" lacv="124">
+					<markingData phrase="Canada" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="Canada" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<tagCategory name="CHL" lacv="152">
+					<markingData phrase="Chile" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="Chili" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<tagCategory name="DEU" lacv="276">
+					<markingData phrase="Germany" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="Allemagne" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<tagCategory name="ESP" lacv="724">
+					<markingData phrase="Spain" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="Espagne" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<tagCategory name="FRA" lacv="250">
+					<markingData phrase="France" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="France" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<tagCategory name="GBR" lacv="826">
+					<markingData phrase="United Kingdom" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="Royaume-Uni" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<tagCategory name="ITA" lacv="380">
+					<markingData phrase="Italy" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="Italie" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<tagCategory name="JPN" lacv="392">
+					<markingData phrase="Japan" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="Japon" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<tagCategory name="NLD" lacv="528">
+					<markingData phrase="Netherlands" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="Pays-Bas" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<tagCategory name="NOR" lacv="578">
+					<markingData phrase="Norway" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="Norvege" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<tagCategory name="POL" lacv="616">
+					<markingData phrase="Poland" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="Pologne" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<tagCategory name="PRT" lacv="620">
+					<markingData phrase="Portugal" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="Portugal" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<tagCategory name="USA" lacv="840">
+					<markingData phrase="United States" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="Etats-Unis" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<markingQualifier markingCode="pageTop">
+					<qualifier qualifierCode="prefix" markingQualifier="Releasable To"/>
+					<qualifier qualifierCode="separator" markingQualifier=", "/>
+				</markingQualifier>
+			</securityCategoryTag>
+		</securityCategoryTagSet>
+		<securityCategoryTagSet name="Administrative" id="2.25.61167118399245373540641464296207614648.4.3">
+			<securityCategoryTag name="Administrative" tagType="tagType7">
+				<tagCategory name="STAFF" lacv="1">
+					<markingData phrase="STAFF" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="PERSONNEL" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<tagCategory name="MEDICAL" lacv="2">
+					<markingData phrase="MEDICAL" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="MEDICAL" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<tagCategory name="COMMERCIAL" lacv="3">
+					<markingData phrase="COMMERCIAL" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="COMMERCIAL" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<tagCategory name="PERSONAL" lacv="4">
+					<markingData phrase="PERSONAL" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="PERSONNEL PRIVE" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<markingQualifier markingCode="pageTop">
+					<qualifier qualifierCode="separator" markingQualifier=" "/>
+				</markingQualifier>
+			</securityCategoryTag>
+		</securityCategoryTagSet>
+		<securityCategoryTagSet name="Operation" id="2.25.61167118399245373540641464296207614648.4.4">
+			<securityCategoryTag name="Operation" tagType="permissive">
+				<tagCategory name="POLAR DAWN" lacv="1001">
+					<markingData phrase="POLAR DAWN" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="POLAR DAWN" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<tagCategory name="HARBOUR GUARD" lacv="1002">
+					<markingData phrase="HARBOUR GUARD" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="HARBOUR GUARD" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+				<markingQualifier markingCode="pageTop">
+					<qualifier qualifierCode="separator" markingQualifier="/"/>
+				</markingQualifier>
+			</securityCategoryTag>
+		</securityCategoryTagSet>
+		<securityCategoryTagSet name="Handling" id="2.25.61167118399245373540641464296207614648.4.5">
+			<securityCategoryTag name="Handling" tagType="tagType7">
+				<tagCategory name="Instruction" lacv="1" userInput="string">
+					<markingData phrase="" xml:lang="en">
+						<code>pageTopBottom</code>
+					</markingData>
+					<markingData phrase="" xml:lang="fr">
+						<code>pageTopBottom</code>
+					</markingData>
+				</tagCategory>
+			</securityCategoryTag>
+		</securityCategoryTagSet>
+	</securityCategoryTagSets>
+	<extensions>
+		<nspif:memberships xmlns:nspif="urn:nato:stanag:4774:spif:extensions:1:0">
+			<nspif:membership nspif:name="North Shield Organisation">
+				<nspif:member nspif:name="BRA" nspif:lacv="076"/>
+				<nspif:member nspif:name="CAN" nspif:lacv="124"/>
+				<nspif:member nspif:name="DEU" nspif:lacv="276"/>
+				<nspif:member nspif:name="ESP" nspif:lacv="724"/>
+				<nspif:member nspif:name="FRA" nspif:lacv="250"/>
+				<nspif:member nspif:name="GBR" nspif:lacv="826"/>
+				<nspif:member nspif:name="ITA" nspif:lacv="380"/>
+				<nspif:member nspif:name="NLD" nspif:lacv="528"/>
+				<nspif:member nspif:name="NOR" nspif:lacv="578"/>
+				<nspif:member nspif:name="POL" nspif:lacv="616"/>
+				<nspif:member nspif:name="PRT" nspif:lacv="620"/>
+				<nspif:member nspif:name="USA" nspif:lacv="840"/>
+			</nspif:membership>
+			<nspif:membership nspif:name="Partner nations">
+				<nspif:member nspif:name="CHL" nspif:lacv="152"/>
+				<nspif:member nspif:name="JPN" nspif:lacv="392"/>
+			</nspif:membership>
+		</nspif:memberships>
+	</extensions>
+</spif:SPIF>

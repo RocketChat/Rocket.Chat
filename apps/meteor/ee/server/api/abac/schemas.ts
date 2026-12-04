@@ -1,6 +1,10 @@
 import type {
 	IAbacAttribute,
 	IAbacAttributeDefinition,
+	IAbacAssignableAttribute,
+	IAbacSecurityPolicy,
+	AbacSecurityPolicyCheck,
+	AbacSecurityPolicySummary,
 	AbacMembershipGroup,
 	AbacPreviewCursor,
 	IAbacMembershipPreview,
@@ -8,6 +12,10 @@ import type {
 	IAuditServerActor,
 	IRoom,
 	IRoomAbacRedaction,
+	IRoomSecurityLabels,
+	ISecurityLabel,
+	SecurityLabelDescription,
+	SecurityLabelOptions,
 	IServerEvents,
 } from '@rocket.chat/core-typings';
 import type { PaginatedResult, PaginatedRequest } from '@rocket.chat/rest-typings';
@@ -155,20 +163,32 @@ const GetAbacAssignableAttributesResponse = {
 				properties: {
 					key: { type: 'string', minLength: 1 },
 					values: { type: 'array', items: { type: 'string', minLength: 1 }, minItems: 1 },
+					rule: { type: 'string', enum: ['allOf', 'anyOf', 'ordered', 'informative'] },
 				},
 				required: ['key', 'values'],
 				additionalProperties: false,
 			},
 		},
 		requiredKeys: { type: 'array', items: { type: 'string' } },
+		policy: {
+			type: 'object',
+			properties: {
+				name: { type: 'string' },
+				version: { type: 'string' },
+			},
+			required: ['name'],
+			additionalProperties: false,
+		},
 	},
 	required: ['attributes', 'requiredKeys'],
 	additionalProperties: false,
 };
 
 export const GETAbacAssignableAttributesResponseSchema = ajv.compile<{
-	attributes: { key: string; values: string[] }[];
+	attributes: IAbacAssignableAttribute[];
 	requiredKeys: string[];
+	/** The security policy the attributes come from, when one is active */
+	policy?: { name: string; version?: string };
 }>(GetAbacAssignableAttributesResponse);
 
 const GetAbacAssignableAttributesQuery = {
@@ -287,6 +307,8 @@ export const GETAbacAuditEventsResponseSchema = ajv.compile<{
 		| IServerEvents['abac.object.attributes.removed']
 		| IServerEvents['abac.attribute.store.switched']
 		| IServerEvents['abac.membership.evaluated']
+		| IServerEvents['abac.security.policy.changed']
+		| IServerEvents['abac.object.security.labels.changed']
 	)[];
 	count: number;
 	offset: number;
@@ -313,6 +335,82 @@ const PostRoomAbacAttributesBody = {
 };
 
 export const POSTRoomAbacAttributesBodySchema = ajv.compile<{ attributes: Record<string, string[]> }>(PostRoomAbacAttributesBody);
+
+const SecurityCategorySchema = {
+	type: 'object',
+	properties: {
+		tagSetId: { type: 'string', minLength: 1 },
+		tagType: { type: 'string', enum: ['restrictive', 'permissive', 'enumeratedRestrictive', 'enumeratedPermissive', 'informative'] },
+		lacv: { type: 'string', minLength: 1 },
+	},
+	required: ['tagSetId', 'tagType', 'lacv'],
+	additionalProperties: false,
+};
+
+export const SecurityLabelSchema = {
+	type: 'object',
+	properties: {
+		policyId: { type: 'string', minLength: 1 },
+		classification: { type: 'integer' },
+		categories: { type: 'array', items: SecurityCategorySchema, maxItems: 256 },
+	},
+	required: ['policyId', 'classification', 'categories'],
+	additionalProperties: false,
+};
+
+export const POSTRoomSecurityLabelsBodySchema = ajv.compile<IRoomSecurityLabels>({
+	type: 'object',
+	properties: {
+		enabled: { type: 'boolean' },
+		defaultLabel: SecurityLabelSchema,
+	},
+	required: ['enabled'],
+	additionalProperties: false,
+});
+
+export const GETRoomSecurityLabelOptionsQuerySchema = ajvQuery.compile<{ for?: 'room' | 'sender' }>({
+	type: 'object',
+	properties: {
+		for: { type: 'string', enum: ['room', 'sender'] },
+	},
+	additionalProperties: false,
+});
+
+export const GETRoomSecurityLabelOptionsResponseSchema = ajv.compile<{ options: SecurityLabelOptions }>({
+	type: 'object',
+	properties: {
+		success: { type: 'boolean', enum: [true] },
+		options: { type: 'object' },
+	},
+	required: ['success', 'options'],
+	additionalProperties: false,
+});
+
+export const POSTSecurityLabelDescribeBodySchema = ajv.compile<{ label: ISecurityLabel }>({
+	type: 'object',
+	properties: { label: SecurityLabelSchema },
+	required: ['label'],
+	additionalProperties: false,
+});
+
+const SecurityLabelDisplayMarkingSchema = {
+	type: 'object',
+	properties: { text: { type: 'string' }, fgcolor: { type: 'string' }, bgcolor: { type: 'string' } },
+	required: ['text', 'fgcolor', 'bgcolor'],
+	additionalProperties: false,
+};
+
+export const POSTSecurityLabelDescribeResponseSchema = ajv.compile<SecurityLabelDescription>({
+	type: 'object',
+	properties: {
+		success: { type: 'boolean', enum: [true] },
+		valid: { type: 'boolean' },
+		marking: SecurityLabelDisplayMarkingSchema,
+		portionMarking: SecurityLabelDisplayMarkingSchema,
+	},
+	required: ['success', 'valid', 'marking', 'portionMarking'],
+	additionalProperties: false,
+});
 
 const PostAbacMembershipPreviewBody = {
 	type: 'object',
@@ -572,3 +670,122 @@ type GETAbacRoomsResponse = PaginatedResult<{
 }>;
 
 export const GETAbacRoomsResponseValidator = ajv.compile<GETAbacRoomsResponse>(GETAbacRoomsResponseSchema);
+
+const SecurityPolicySummary = {
+	type: 'object',
+	properties: {
+		id: { type: 'string' },
+		name: { type: 'string' },
+		version: { type: 'string' },
+		schemaVersion: { type: 'string' },
+		classifications: { type: 'integer' },
+		tagSets: { type: 'integer' },
+		categories: { type: 'integer' },
+		markings: { type: 'integer' },
+	},
+	required: ['id', 'name', 'classifications', 'tagSets', 'categories', 'markings'],
+	additionalProperties: false,
+};
+
+const SecurityPolicyDescription = {
+	type: 'object',
+	properties: {
+		classifications: {
+			type: 'array',
+			items: {
+				type: 'object',
+				properties: {
+					lacv: { type: 'integer' },
+					name: { type: 'string' },
+					marking: { type: 'string' },
+					shortMarking: { type: 'string' },
+					color: { type: 'string' },
+				},
+				required: ['lacv', 'name', 'marking', 'shortMarking', 'color'],
+				additionalProperties: false,
+			},
+		},
+		categories: {
+			type: 'array',
+			items: {
+				type: 'object',
+				properties: { name: { type: 'string' }, tagType: { type: 'string' }, values: { type: 'integer' } },
+				required: ['name', 'tagType', 'values'],
+				additionalProperties: false,
+			},
+		},
+		markingLanguages: { type: 'array', items: { type: 'string' } },
+		markingForms: { type: 'array', items: { type: 'string', enum: ['full', 'short'] } },
+	},
+	required: ['classifications', 'categories', 'markingLanguages', 'markingForms'],
+	additionalProperties: false,
+};
+
+export const POSTAbacSecurityPolicyBodySchema = ajv.compile<{ xml: string; fileName?: string }>({
+	type: 'object',
+	properties: {
+		xml: { type: 'string', minLength: 1 },
+		fileName: { type: 'string', minLength: 1, maxLength: 255 },
+	},
+	required: ['xml'],
+	additionalProperties: false,
+});
+
+export const POSTAbacSecurityPolicyCheckResponseSchema = ajv.compile<AbacSecurityPolicyCheck>({
+	type: 'object',
+	properties: {
+		success: { type: 'boolean', enum: [true] },
+		ok: { type: 'boolean' },
+		summary: SecurityPolicySummary,
+		description: SecurityPolicyDescription,
+		warnings: {
+			type: 'array',
+			items: {
+				type: 'object',
+				properties: { code: { type: 'string' }, count: { type: 'integer' }, message: { type: 'string' } },
+				required: ['code', 'count', 'message'],
+				additionalProperties: false,
+			},
+		},
+		error: {
+			type: 'object',
+			properties: { code: { type: 'string' }, message: { type: 'string' }, line: { type: 'integer' } },
+			required: ['code', 'message'],
+			additionalProperties: false,
+		},
+	},
+	required: ['success', 'ok'],
+	additionalProperties: false,
+});
+
+export const POSTAbacSecurityPolicyResponseSchema = ajv.compile<{
+	summary: AbacSecurityPolicySummary;
+	removedValues: IAbacAttributeDefinition[];
+}>({
+	type: 'object',
+	properties: {
+		success: { type: 'boolean', enum: [true] },
+		summary: SecurityPolicySummary,
+		removedValues: {
+			type: 'array',
+			items: {
+				type: 'object',
+				properties: { key: { type: 'string' }, values: { type: 'array', items: { type: 'string' } } },
+				required: ['key', 'values'],
+				additionalProperties: false,
+			},
+		},
+	},
+	required: ['success', 'summary', 'removedValues'],
+	additionalProperties: false,
+});
+
+export const GETAbacSecurityPolicyResponseSchema = ajv.compile<{ policy: Omit<IAbacSecurityPolicy, 'xml'> | null }>({
+	type: 'object',
+	properties: {
+		success: { type: 'boolean', enum: [true] },
+		policy: { anyOf: [{ type: 'object' }, { type: 'null' }] },
+	},
+	required: ['success', 'policy'],
+	additionalProperties: false,
+});

@@ -1,4 +1,4 @@
-import type { IUser, IRoom, IAuditServerEventType, IAbacAttributeDefinition, IServerEvents, Optional } from '..';
+import type { IUser, IRoom, IAuditServerEventType, IAbacAttributeDefinition, IRoomSecurityLabels, IServerEvents, Optional } from '..';
 
 export type MinimalUser = Pick<IUser, 'username'> & Optional<Pick<IUser, '_id'>, '_id'>;
 export type MinimalRoom = Pick<IRoom, '_id' | 'name'>;
@@ -12,11 +12,14 @@ export type AbacAuditReason =
 	| 'realtime-policy-eval'
 	| 'virtru-pdp-sync'
 	| 'attribute-store-switch'
-	| 'store-validation-bypassed';
+	| 'store-validation-bypassed'
+	| 'security-policy'
+	| 'room-security-labels-change';
 
 export type AbacPdpType = 'local' | 'virtru';
 
-export type AbacAttributeStoreType = 'local' | 'virtru';
+/** `spif` is never a setting value: it is the store in effect while a security policy is active under the local PDP. */
+export type AbacAttributeStoreType = 'local' | 'virtru' | 'spif';
 
 export type AbacActionPerformed = 'revoked-object-access' | 'granted-object-access';
 
@@ -94,6 +97,30 @@ export interface IServerEventAbacMembershipEvaluated extends IAuditServerEventTy
 	| { key: 'subjects'; value: MinimalUser[] }
 > {
 	t: 'abac.membership.evaluated';
+}
+
+export type AbacSecurityPolicyChange = 'activated' | 'replaced' | 'deactivated';
+
+export interface IServerEventAbacSecurityPolicyChanged extends IAuditServerEventType<
+	| { key: 'change'; value: AbacSecurityPolicyChange }
+	| { key: 'reason'; value: AbacAuditReason }
+	| { key: 'policy'; value: { policyId: string; name: string; version?: string } | null }
+	| { key: 'previous'; value: { policyId: string; name: string; version?: string } | null }
+	| { key: 'removedValues'; value: IAbacAttributeDefinition[] }
+> {
+	t: 'abac.security.policy.changed';
+}
+
+export type AbacRoomSecurityLabelsChange = 'enabled' | 'disabled' | 'default-changed';
+
+export interface IServerEventAbacObjectSecurityLabelsChanged extends IAuditServerEventType<
+	| { key: 'room'; value: MinimalRoom }
+	| { key: 'change'; value: AbacRoomSecurityLabelsChange }
+	| { key: 'reason'; value: AbacAuditReason }
+	| { key: 'previous'; value: IRoomSecurityLabels | null }
+	| { key: 'current'; value: IRoomSecurityLabels }
+> {
+	t: 'abac.object.security.labels.changed';
 }
 
 // Utility type to extract all ABAC-related server event names

@@ -1,4 +1,10 @@
-import type { AbacAttributeDefinitionChangeType, AbacActionPerformed, Serialized } from '@rocket.chat/core-typings';
+import type {
+	AbacAttributeDefinitionChangeType,
+	AbacActionPerformed,
+	AbacSecurityPolicyChange,
+	AbacRoomSecurityLabelsChange,
+	Serialized,
+} from '@rocket.chat/core-typings';
 import { Box, InputBox, Pagination } from '@rocket.chat/fuselage';
 import type { OperationResult } from '@rocket.chat/rest-typings';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
@@ -25,7 +31,10 @@ import DateRangePicker, { type DateRangePreset } from '../../moderation/helpers/
 
 type AbacAuditEvent = Serialized<OperationResult<'GET', '/v1/abac/audit'>>['events'][number];
 
-const getActionLabel = (t: TFunction, action?: AbacAttributeDefinitionChangeType | AbacActionPerformed | null) => {
+const getActionLabel = (
+	t: TFunction,
+	action?: AbacAttributeDefinitionChangeType | AbacActionPerformed | AbacSecurityPolicyChange | AbacRoomSecurityLabelsChange | null,
+) => {
 	switch (action) {
 		case 'created':
 			return t('Created');
@@ -49,6 +58,18 @@ const getActionLabel = (t: TFunction, action?: AbacAttributeDefinitionChangeType
 			return t('ABAC_Revoked_Object_Access');
 		case 'granted-object-access':
 			return t('ABAC_Granted_Object_Access');
+		case 'activated':
+			return t('ABAC_Security_Policy_Activated');
+		case 'replaced':
+			return t('ABAC_Security_Policy_Replaced');
+		case 'deactivated':
+			return t('ABAC_Security_Policy_Removed');
+		case 'enabled':
+			return t('Enabled');
+		case 'disabled':
+			return t('Disabled');
+		case 'default-changed':
+			return t('ABAC_Default_Label_Changed');
 		default:
 			return '';
 	}
@@ -87,6 +108,30 @@ const getObjectAttributeChangedFields = (
 		room: event.data?.find((item) => item.key === 'room')?.value?.name ?? '',
 	};
 };
+
+const getSecurityPolicyChangedFields = (event: Extract<AbacAuditEvent, { t: 'abac.security.policy.changed' }>, t: TFunction) => {
+	const policy =
+		event.data?.find((item) => item.key === 'policy')?.value ?? event.data?.find((item) => item.key === 'previous')?.value ?? undefined;
+	const removedValues = event.data?.find((item) => item.key === 'removedValues')?.value ?? [];
+	return {
+		element: t('ABAC_Security_Policy'),
+		name: policy
+			? [policy.name, policy.version && t('ABAC_Security_Policy_Version', { version: policy.version })].filter(Boolean).join(' ')
+			: '',
+		room: removedValues.length
+			? t('ABAC_Security_Policy_Values_Removed', { count: removedValues.reduce((count, { values }) => count + values.length, 0) })
+			: undefined,
+	};
+};
+
+const getRoomSecurityLabelsChangedFields = (
+	event: Extract<AbacAuditEvent, { t: 'abac.object.security.labels.changed' }>,
+	t: TFunction,
+) => ({
+	element: t('ABAC_Security_Labels'),
+	name: '',
+	room: event.data?.find((item) => item.key === 'room')?.value?.name ?? '',
+});
 
 const LogsPage = () => {
 	const { t } = useTranslation();
@@ -163,6 +208,10 @@ const LogsPage = () => {
 								?.value?.map((item) => item.username)
 								.join(', ') ?? '',
 					};
+				case 'abac.security.policy.changed':
+					return { ...eventInfo, ...getSecurityPolicyChangedFields(event, t) };
+				case 'abac.object.security.labels.changed':
+					return { ...eventInfo, ...getRoomSecurityLabelsChangedFields(event, t) };
 				default:
 					return null;
 			}

@@ -1,6 +1,6 @@
 import type { IAbacAttribute } from '@rocket.chat/core-typings';
 import type { DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
-import type { Db, Document, FindCursor, FindOptions, IndexDescription } from 'mongodb';
+import type { Db, DeleteResult, Document, FindCursor, FindOptions, IndexDescription, UpdateResult } from 'mongodb';
 
 import { BaseRaw } from './BaseRaw';
 
@@ -21,6 +21,25 @@ export class AbacAttributesRaw extends BaseRaw<IAbacAttribute> {
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>> {
 		return this.find<T, O>({}, options);
+	}
+
+	findWithRules(): FindCursor<Pick<IAbacAttribute, 'key' | 'values' | 'rule'>> {
+		return this.find<Pick<IAbacAttribute, 'key' | 'values' | 'rule'>>(
+			{ rule: { $exists: true } },
+			{ projection: { _id: 0, key: 1, values: 1, rule: 1 } },
+		);
+	}
+
+	countWithoutRule(): Promise<number> {
+		return this.countDocuments({ rule: { $exists: false } });
+	}
+
+	upsertGeneratedByKey({ key, values, rule, source }: Pick<IAbacAttribute, 'key' | 'values' | 'rule' | 'source'>): Promise<UpdateResult> {
+		return this.updateOne({ key }, { $set: { values, rule, source } }, { upsert: true });
+	}
+
+	deleteAllExceptKeys(keys: string[]): Promise<DeleteResult> {
+		return this.deleteMany({ key: { $nin: keys } });
 	}
 
 	findAllKeys(): Promise<string[]> {

@@ -111,3 +111,26 @@ Direct messages, federated rooms and Omnichannel rooms are not refused.
 
 `/invite-all-to` and `/invite-all-from` do not return an error. They tell the caller in a message,
 translated from `error-abac-room-locked` or `error-abac-decision-unavailable`, and add nobody.
+
+### Sending a labelled message
+
+Returned when a message carries a security label, or its room gives it a default one. The checks
+run in this order, and the first that fails is returned.
+
+| Key | Returned when | `details` |
+|---|---|---|
+| `error-security-labels-unavailable` | No security policy is active, the Virtru PDP is selected, or no decision could be made | |
+| `error-security-label-invalid` | The label is not valid under the active security policy | `violations`, each with a `code` from the policy engine |
+| `error-security-label-not-cleared` | The sender's attributes do not cover the label | |
+| `error-security-label-not-allowed-in-room` | The room has a classification attribute and its attributes do not cover the label | |
+| `error-security-label-peer-not-cleared` | A federated server's clearance does not cover the label | |
+
+### Managing the security policy
+
+Returned when an administrator uploads, replaces or removes the security policy (SPIF).
+
+| Key | Returned when | `details` |
+|---|---|---|
+| `error-security-policy-requires-local-pdp` | The Virtru PDP is selected; security policies are evaluated by the local PDP only | |
+| `error-security-policy-invalid` | The SPIF does not parse, is not a supported Open XML SPIF, or is the active version or an older one of the active policy | `code`, a SPIF check code such as `schema`, `same-as-active` or `older-version`, with `message` and, when known, `line` |
+| `error-security-policy-not-active` | Removing the policy when none is active | |

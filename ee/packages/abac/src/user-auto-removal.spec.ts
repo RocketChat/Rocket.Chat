@@ -10,6 +10,8 @@ import { acquireSharedInMemoryMongo, SHARED_ABAC_TEST_DB, type SharedMongoConnec
 jest.mock('@rocket.chat/core-services', () => ({
 	ServiceClass: class {
 		onSettingChanged = jest.fn();
+
+		onEvent = jest.fn();
 	},
 	Room: {
 		// Mimic the DB side-effects of removing a user from a room (no apps/system messages)

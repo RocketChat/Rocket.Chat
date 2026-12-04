@@ -1,5 +1,17 @@
 import type { AbacActor, AbacRoomMembershipPreviewPage } from '@rocket.chat/core-services';
-import type { IAbacAttributeDefinition, IAbacRoomMembershipPreview, IRoom, IUser, AtLeast } from '@rocket.chat/core-typings';
+import type {
+	IAbacAttributeDefinition,
+	IAbacRoomMembershipPreview,
+	IRoom,
+	ISecurityClearance,
+	ISecurityLabel,
+	ISecurityReaderAccess,
+	IUser,
+	AtLeast,
+	SecurityLabelDescription,
+	SecurityLabelOptions,
+} from '@rocket.chat/core-typings';
+import type { LabelViolation } from '@rocket.chat/security-labels';
 
 export type IEntityIdentifier = { emailAddress: string } | { id: string };
 
@@ -29,6 +41,17 @@ export interface IGetDecisionBulkResponse {
 	}>;
 }
 
+/**
+ * Who may read a label. `noAnswer` holds the people the PDP could not decide for, such as when no security
+ * policy is loaded; callers refuse sends, joins and invites for them and omit the message from their reads.
+ */
+export type LabelAccessDecision = { permit: string[]; deny: string[]; noAnswer: string[] };
+
+/** `no-answer`: no security policy is loaded or the decision failed */
+export type LabelRefusal = 'no-answer' | 'invalid-label' | 'not-cleared' | 'not-allowed-in-room' | 'peer-not-cleared';
+
+export type LabelCheck = { allowed: true } | { allowed: false; reason: LabelRefusal; violations?: LabelViolation[] };
+
 export type ReevaluationUser = Pick<IUser, '_id' | 'emails' | 'username' | '__rooms'>;
 
 export type EvaluableSubject = Pick<IUser, '_id' | 'username' | 'emails' | 'abacAttributes'>;
@@ -39,7 +62,11 @@ export type Evaluation = {
 	inconclusive: string[];
 };
 
-export type AttributeSetChange = { added: boolean; removed: boolean };
+/**
+ * How a room's attributes changed. `tightened`, when known, says whether the change can only admit fewer people,
+ * which accounts for each attribute's rule.
+ */
+export type AttributeSetChange = { added: boolean; removed: boolean; tightened?: boolean };
 
 export type RoomMembersPreview = Pick<IAbacRoomMembershipPreview, 'members' | 'checked' | 'total' | 'next'>;
 
@@ -107,6 +134,27 @@ export interface IPolicyDecisionPoint {
 	reevaluateUsers(users: ReevaluationUser[]): Promise<void | NonCompliantPair[]>;
 
 	refreshSubjectAttributes(userIds: string[]): Promise<void>;
+
+	/** Security labels: implemented by the local PDP only; a PDP without them makes labels unavailable. */
+	decideLabelAccess?(subjects: EvaluableSubject[], label: ISecurityLabel): LabelAccessDecision;
+
+	readerAccessOf?(subject: Pick<IUser, 'abacAttributes'>): ISecurityReaderAccess | undefined;
+
+	clearanceOf?(attributes: IAbacAttributeDefinition[] | undefined): ISecurityClearance | undefined;
+
+	validateSecurityLabel?(label: ISecurityLabel): LabelCheck;
+
+	labelAllowedInRoom?(label: ISecurityLabel, room: Pick<IRoom, 'abacAttributes'>): LabelCheck;
+
+	labelAllowedForPeer?(label: ISecurityLabel, peerAttributes: IAbacAttributeDefinition[] | undefined): LabelCheck;
+
+	securityLabelOptions?(
+		room: Pick<IRoom, 'abacAttributes'>,
+		sender: Pick<EvaluableSubject, 'abacAttributes'> | undefined,
+		lang?: string,
+	): SecurityLabelOptions | undefined;
+
+	describeSecurityLabel?(label: ISecurityLabel, lang?: string): SecurityLabelDescription | undefined;
 }
 
 export interface IVirtruPDPConfig {

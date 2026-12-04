@@ -9819,6 +9819,7 @@ __metadata:
     "@rocket.chat/logger": "workspace:^"
     "@rocket.chat/models": "workspace:^"
     "@rocket.chat/rest-typings": "workspace:^"
+    "@rocket.chat/security-labels": "workspace:^"
     "@rocket.chat/server-fetch": "workspace:^"
     "@rocket.chat/tools": "workspace:^"
     "@rocket.chat/tsconfig": "workspace:*"
@@ -11917,6 +11918,20 @@ __metadata:
     ajv-formats: "npm:^3.0.1"
     mongodb: "npm:6.16.0"
     tsx: "npm:~4.22.5"
+    typescript: "npm:~7.0.2"
+  languageName: unknown
+  linkType: soft
+
+"@rocket.chat/security-labels@workspace:^, @rocket.chat/security-labels@workspace:ee/packages/security-labels":
+  version: 0.0.0-use.local
+  resolution: "@rocket.chat/security-labels@workspace:ee/packages/security-labels"
+  dependencies:
+    "@rocket.chat/core-typings": "workspace:^"
+    "@rocket.chat/jest-presets": "workspace:~"
+    "@rocket.chat/tsconfig": "workspace:*"
+    "@types/node": "npm:~24.13.6"
+    "@xmldom/xmldom": "npm:^0.9.10"
+    jest: "npm:~30.5.2"
     typescript: "npm:~7.0.2"
   languageName: unknown
   linkType: soft

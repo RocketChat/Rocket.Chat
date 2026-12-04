@@ -33,6 +33,7 @@
 		"@rocket.chat/core-typings": "workspace:^",
 		"@rocket.chat/logger": "workspace:^",
 		"@rocket.chat/models": "workspace:^",
+		"@rocket.chat/security-labels": "workspace:^",
 		"@rocket.chat/server-fetch": "workspace:^",
 		"@rocket.chat/tools": "workspace:^",
 		"mem": "^8.1.1",

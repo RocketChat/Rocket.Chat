@@ -1,5 +1,6 @@
 import type {
 	IAbacAttributeDefinition,
+	IAbacAssignableAttribute,
 	IAbacAttribute,
 	IAbacMembershipPreview,
 	IAbacRoomMembershipPreview,
@@ -13,7 +14,21 @@ import type {
 	ILDAPEntry,
 	AbacUserIdentifiers,
 	MinimalApp,
+	ISecurityLabel,
+	ISecurityReaderAccess,
+	IRoomSecurityLabels,
+	SecurityLabelDescription,
+	SecurityLabelOptions,
+	IAbacSecurityPolicy,
+	AbacSecurityPolicyCheck,
+	AbacSecurityPolicySummary,
 } from '@rocket.chat/core-typings';
+
+/**
+ * Who may read a security label: `noAnswer` lists the people no decision could be made for, which callers treat as
+ * a refusal for sends, joins and invites and as an omission for reads.
+ */
+export type SecurityLabelAccess = { permit: string[]; deny: string[]; noAnswer: string[] };
 
 export type AbacActor = Pick<IUser, '_id' | 'name'> & { username: NonNullable<IUser['username']> };
 
@@ -68,8 +83,8 @@ export interface IAbacService {
 		actor: AbacActor,
 		options: { creatorJoins: boolean },
 	): Promise<AbacCreationAttributesResult>;
-	listAssignableAttributes(actor: AbacActor): Promise<IAbacAttributeDefinition[]>;
-	listRoomAssignableAttributes(rid: string, actor: AbacActor, grant: AbacRoomAttributesGrant): Promise<IAbacAttributeDefinition[]>;
+	listAssignableAttributes(actor: AbacActor): Promise<IAbacAssignableAttribute[]>;
+	listRoomAssignableAttributes(rid: string, actor: AbacActor, grant: AbacRoomAttributesGrant): Promise<IAbacAssignableAttribute[]>;
 	auditRoomAttributesAtCreation(
 		room: Pick<IRoom, '_id' | 'name'> & Required<Pick<IRoom, 'abacAttributes'>>,
 		actor: AbacActor,
@@ -125,4 +140,18 @@ export interface IAbacService {
 	reevaluateUsers(identifiers: AbacUserIdentifiers): Promise<void>;
 	getPDPHealth(): Promise<void>;
 	isExternalAttributeStore(): Promise<boolean>;
+	decideLabelAccess(userIds: string[], label: ISecurityLabel): Promise<SecurityLabelAccess>;
+	getReaderAccess(userId: string): Promise<ISecurityReaderAccess | undefined>;
+	assertLabelAllowed(params: { label: ISecurityLabel; senderId: string; room: Pick<IRoom, '_id' | 'abacAttributes'> }): Promise<void>;
+	setRoomSecurityLabels(rid: string, securityLabels: IRoomSecurityLabels, actor: AbacActor): Promise<void>;
+	getSecurityLabelOptions(rid: string, params: { senderId?: string; lang?: string }): Promise<SecurityLabelOptions>;
+	describeSecurityLabel(label: ISecurityLabel, lang?: string): Promise<SecurityLabelDescription>;
+	getActiveSecurityPolicy(): Promise<Omit<IAbacSecurityPolicy, 'xml'> | null>;
+	checkSecurityPolicy(xml: string): Promise<AbacSecurityPolicyCheck>;
+	activateSecurityPolicy(
+		xml: string,
+		actor: AbacActor,
+		options?: { fileName?: string },
+	): Promise<{ summary: AbacSecurityPolicySummary; removedValues: IAbacAttributeDefinition[] }>;
+	deactivateSecurityPolicy(actor: AbacActor): Promise<void>;
 }

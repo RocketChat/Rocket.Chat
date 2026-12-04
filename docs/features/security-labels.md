@@ -1,0 +1,89 @@
+# Security labels
+
+## What the feature does
+
+A security label says how sensitive one message is: a classification such as NATO SECRET, plus
+categories such as a special handling caveat or the nations it may be released to. Rocket.Chat
+attaches a label to every message in a labelled room, shows it to readers, and only delivers the
+message to people whose clearance covers it. A reader who is not cleared never receives the
+message: it is missing from history, search, counts, notifications and the live stream, with
+nothing to say it was there.
+
+Labels follow ADatP-4774 (what a label is). Over XMPP federation they travel in XEP-0258
+`<securitylabel/>` elements carrying an ADatP-4774 label bound per ADatP-4778.2 chapter 4, as FMN
+Spiral 6 requires.
+
+The rules that decide who may read what come from one **SPIF** (Security Policy Information File,
+Open XML SPIF) that an administrator uploads. The SPIF defines the classifications, their order,
+the categories, how each kind of category is evaluated, and how labels are written on screen.
+
+## Decisions
+
+These hold for every part of the feature. Change one only with a new entry here.
+
+1. **One decision point: the ABAC local PDP.** Every "may this person read this label?" question
+   is answered by `LocalPDP` in `@rocket.chat/abac`, which uses the pure engine in
+   `@rocket.chat/security-labels`. Nothing else calls the engine's access functions directly.
+2. **The Virtru PDP is not changed.** Security labels are unavailable while `ABAC_PDP_Type` is
+   `virtru`. New `IPolicyDecisionPoint` methods are optional, and only `LocalPDP` implements them.
+3. **Clearances are ABAC attributes.** Activating a SPIF turns its classifications and category
+   tags into ABAC attribute definitions, each with a rule type:
+
+   | SPIF element | Attribute rule | Meaning for a person or a server |
+   |---|---|---|
+   | classifications | `ordered` | holds this value or a higher one |
+   | restrictive tag | `allOf` | holds every value the label carries |
+   | permissive tag | `anyOf` | holds at least one value the label carries |
+   | informative tag (tagType7) | `informative` | shown, never evaluated |
+
+   A user's clearance is their `abacAttributes` (synced from LDAP as today). There are no separate
+   clearance fields on users or rooms.
+4. **A room's clearance is its ABAC room attributes.** There is no separate ceiling control. A room
+   with no classification attribute has no room-level limit; each reader is still checked.
+5. **Enforcement has three checks**, the same model Isode uses:
+   - **Peer (entry and exit over federation):** a labelled stanza from another server is checked
+     against that server's clearance; a message is sent to another server only if that server's
+     clearance covers it. Remote occupants of a room are admitted by their server's clearance;
+     their server checks each of its own users.
+   - **Room:** every message, local or remote, must be within the room's clearance.
+   - **Reader:** each local reader's own clearance is checked before anything about the message
+     reaches them.
+6. **Fail closed.** No clearance under the active policy means deny. A policy that is not loaded,
+   or an engine error, refuses sends, joins and invites and omits messages from reads, but never
+   removes members during re-evaluation.
+7. **Labels are permanent.** A label cannot change after the message is sent; an edit keeps its
+   label; an XMPP correction with a different label is refused. Text edits on labelled messages are
+   a setting.
+8. **Quotes never reveal more.** A message quoting labelled messages gets the most restrictive
+   combination of their labels: highest classification, union of restrictive categories,
+   intersection of permissive ones.
+9. **Unlabelled inbound XMPP messages** are refused when *Label required on every message* is on;
+   otherwise they take the room's default label.
+10. **No NATO SPIF in this repository.** Tests use the synthetic NORTH SHIELD and EXERCISE policies.
+
+## Where the code lives
+
+| Part | Location |
+|---|---|
+| SPIF parser, label validation, access, dominance, markings, catalog | `ee/packages/security-labels` |
+| Label and clearance types | `packages/core-typings/src/ISecurityLabel.ts` |
+| Decisions, attributes from the SPIF, policy storage | `ee/packages/abac` (`LocalPDP`, `SpifAttributeStore`) |
+| Settings, REST, hooks | `apps/meteor/ee/server` (ABAC areas) |
+| XMPP carriage | `ee/packages/xmpp-server`, documents in `docs/security-labels/` |
+
+## Standards
+
+- ADatP-4774 (STANAG 4774): confidentiality metadata label syntax.
+- ADatP-4778 (STANAG 4778): metadata binding; ADatP-4778.2 chapter 4 for XMPP.
+- XEP-0258: Security Labels in XMPP.
+- Open XML SPIF 2.1 (`http://www.xmlspif.org/spif`).
+- FMN Spiral 6 Service Instructions for Text-based Collaboration.
+
+The ADatP-4778.2 text is not public. Until it is available, the XMPP label binding is built from
+XEP-0258 and public examples, marked provisional, and nothing is declared conformant.
+
+## Not covered
+
+Matrix federation, omnichannel rooms, mobile clients (they follow one release after web),
+translation between two different SPIFs, BER/ESS labels, and the JSON label syntax of
+ADatP-4774.7 (the codec leaves room for it).

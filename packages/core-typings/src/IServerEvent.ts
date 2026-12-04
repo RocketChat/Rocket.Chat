@@ -5,8 +5,10 @@ import type {
 	IServerEventAbacAttributeChanged,
 	IServerEventAbacAttributeStoreSwitched,
 	IServerEventAbacMembershipEvaluated,
+	IServerEventAbacSecurityPolicyChanged,
 	IServerEventAbacObjectAttributeChanged,
 	IServerEventAbacObjectAttributesRemoved,
+	IServerEventAbacObjectSecurityLabelsChanged,
 	IServerEventAbacSubjectAttributeChanged,
 } from './ServerAudit/IAuditServerAbacAction';
 import type { IServerEventSettingsChanged } from './ServerAudit/IAuditServerSettingEvent';
@@ -76,6 +78,8 @@ export interface IServerEvents {
 	'abac.object.attributes.removed': IServerEventAbacObjectAttributesRemoved;
 	'abac.attribute.store.switched': IServerEventAbacAttributeStoreSwitched;
 	'abac.membership.evaluated': IServerEventAbacMembershipEvaluated;
+	'abac.security.policy.changed': IServerEventAbacSecurityPolicyChanged;
+	'abac.object.security.labels.changed': IServerEventAbacObjectSecurityLabelsChanged;
 	'settings.changed': IServerEventSettingsChanged;
 	'user.changed': IServerEventUserChanged;
 }

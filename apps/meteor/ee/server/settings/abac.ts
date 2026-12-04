@@ -7,6 +7,7 @@ const abacEnabledQuery = { _id: 'ABAC_Enabled', value: true };
 const enforceAllRoomsQuery = [abacEnabledQuery, { _id: 'ABAC_Enforce_All_Rooms', value: true }];
 const virtruPdpQuery = [abacEnabledQuery, { _id: 'ABAC_PDP_Type', value: 'virtru' }];
 const localPdpQuery = [abacEnabledQuery, { _id: 'ABAC_PDP_Type', value: 'local' }];
+const securityLabelsQuery = [...localPdpQuery, { _id: 'ABAC_Security_Labels_Enabled', value: true }];
 
 export function addSettings(): Promise<void> {
 	return settingsRegistry.addGroup('General', async function () {
@@ -105,6 +106,85 @@ export function addSettings(): Promise<void> {
 					enableQuery: [abacEnabledQuery, { _id: 'ABAC_Classification_Banners_Enabled', value: true }],
 					i18nDescription: 'ABAC_Classification_Banners_Config_Description',
 					schema: bannersConfigSchema,
+				});
+				await this.add('ABAC_Security_Policy_Id', '', {
+					type: 'string',
+					public: true,
+					hidden: true,
+					invalidValue: '',
+					section: 'ABAC_Security_Labels',
+				});
+				await this.add('ABAC_Security_Labels_Enabled', false, {
+					type: 'boolean',
+					public: true,
+					invalidValue: false,
+					section: 'ABAC_Security_Labels',
+					i18nDescription: 'ABAC_Security_Labels_Enabled_Description',
+					enableQuery: localPdpQuery,
+					validation: [
+						{ query: { value: false }, appliesWhen: { _id: 'ABAC_Enabled', value: false } },
+						{ query: { value: false }, appliesWhen: { _id: 'ABAC_PDP_Type', value: 'virtru' } },
+						{ query: { value: false }, appliesWhen: { _id: 'ABAC_Security_Policy_Id', value: '' } },
+					],
+				});
+				await this.add('ABAC_Security_Labels_Max_SPIF_Size', 1024, {
+					type: 'int',
+					public: false,
+					invalidValue: 1024,
+					section: 'ABAC_Security_Labels',
+					i18nDescription: 'ABAC_Security_Labels_Max_SPIF_Size_Description',
+					enableQuery: localPdpQuery,
+				});
+				await this.add('ABAC_Security_Labels_Required', true, {
+					type: 'boolean',
+					public: true,
+					invalidValue: true,
+					section: 'ABAC_Security_Labels',
+					i18nDescription: 'ABAC_Security_Labels_Required_Description',
+					enableQuery: securityLabelsQuery,
+				});
+				await this.add('ABAC_Security_Labels_Default_Room_Label', 'none', {
+					type: 'select',
+					public: true,
+					invalidValue: 'none',
+					section: 'ABAC_Security_Labels',
+					values: [
+						{ key: 'none', i18nLabel: 'ABAC_Security_Labels_Default_Room_Label_None' },
+						{ key: 'lowest', i18nLabel: 'ABAC_Security_Labels_Default_Room_Label_Lowest' },
+						{ key: 'highest', i18nLabel: 'ABAC_Security_Labels_Default_Room_Label_Highest' },
+					],
+					i18nDescription: 'ABAC_Security_Labels_Default_Room_Label_Description',
+					enableQuery: securityLabelsQuery,
+				});
+				await this.add('ABAC_Security_Labels_Display', 'short', {
+					type: 'select',
+					public: true,
+					invalidValue: 'short',
+					section: 'ABAC_Security_Labels',
+					values: [
+						{ key: 'short', i18nLabel: 'ABAC_Security_Labels_Display_Short' },
+						{ key: 'full', i18nLabel: 'ABAC_Security_Labels_Display_Full' },
+					],
+					enableQuery: securityLabelsQuery,
+				});
+				await this.add('ABAC_Security_Labels_After_Send', 'keep', {
+					type: 'select',
+					public: true,
+					invalidValue: 'keep',
+					section: 'ABAC_Security_Labels',
+					values: [
+						{ key: 'keep', i18nLabel: 'ABAC_Security_Labels_After_Send_Keep' },
+						{ key: 'room-default', i18nLabel: 'ABAC_Security_Labels_After_Send_Room_Default' },
+					],
+					enableQuery: securityLabelsQuery,
+				});
+				await this.add('ABAC_Security_Labels_Allow_Text_Edits', true, {
+					type: 'boolean',
+					public: true,
+					invalidValue: true,
+					section: 'ABAC_Security_Labels',
+					i18nDescription: 'ABAC_Security_Labels_Allow_Text_Edits_Description',
+					enableQuery: securityLabelsQuery,
 				});
 				await this.add('Abac_Cache_Decision_Time_Seconds', 300, {
 					type: 'int',

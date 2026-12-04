@@ -37,14 +37,20 @@ const renderStep = (requiredKeys: string[]) => {
 	return { rerenderWith: (keys: string[]) => view.rerender(<Step requiredKeys={keys} />) };
 };
 
+/** One label per row: required rows are labelled with their attribute, the others with "Attribute" */
+const rowLabels = () =>
+	screen
+		.getAllByText(/^(Attribute|clearance|program|project)$/, { selector: 'label' })
+		.map(({ textContent }) => textContent?.replace(/\*$/, ''));
+
 describe('AbacAttributesStep', () => {
 	it('should add a row for a key that becomes required while the form is open', () => {
 		const { rerenderWith } = renderStep(['clearance']);
-		expect(screen.getAllByText('Attribute')).toHaveLength(2);
+		expect(rowLabels()).toEqual(['clearance', 'Attribute']);
 
 		rerenderWith(['clearance', 'project']);
 
-		expect(screen.getAllByText('Attribute')).toHaveLength(3);
+		expect(rowLabels()).toEqual(['project', 'clearance', 'Attribute']);
 	});
 
 	it('should let a row added after the required set grew be removed', async () => {
@@ -54,7 +60,7 @@ describe('AbacAttributesStep', () => {
 
 		await userEvent.click(screen.getByRole('button', { name: 'ABAC_Add_Attribute' }));
 
-		expect(screen.getAllByText('Attribute')).toHaveLength(4);
+		expect(rowLabels()).toHaveLength(4);
 		expect(screen.getAllByRole('button', { name: 'Remove' })).toHaveLength(removableBefore + 1);
 	});
 
@@ -73,7 +79,58 @@ describe('AbacAttributesStep', () => {
 
 		rerenderWith(['clearance', 'program']);
 
-		expect(screen.getAllByText('Attribute')).toHaveLength(2);
+		expect(rowLabels()).toEqual(['clearance', 'program']);
 		expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument();
+	});
+
+	describe('with rules from a security policy', () => {
+		const ruled = [
+			{ key: 'classification', values: ['UNCLASSIFIED', 'SECRET', 'TOP SECRET'], rule: 'ordered' as const },
+			{ key: 'releasable-to', values: ['NSO', 'FRA'], rule: 'anyOf' as const },
+		];
+
+		const RuledStep = ({ onValues }: { onValues: (values: AbacAttributesFormData) => void }) => {
+			const methods = useForm<AbacAttributesFormData>({ defaultValues: { attributes: [] } });
+
+			return (
+				<FormProvider {...methods}>
+					<button onClick={() => onValues(methods.getValues())}>read values</button>
+					<AbacAttributesStep requiredKeys={['classification', 'releasable-to']} assignable={ruled} isPending={false} error={null} />
+				</FormProvider>
+			);
+		};
+
+		const renderRuled = () => {
+			const onValues = jest.fn();
+			render(<RuledStep onValues={onValues} />, {
+				wrapper: mockAppRoot()
+					.withTranslations('en', 'core', {
+						ABAC_Attribute_Value_Or_Above: '{{value}} or above',
+						ABAC_Attribute_Rule_Ordered_Hint: 'Ordered: members need this value or a higher one.',
+						ABAC_Attribute_Rule_Any_Of_Hint: 'Any of: members need at least one of these values.',
+					})
+					.build(),
+			});
+			return { onValues };
+		};
+
+		it('describes each required attribute by its rule', () => {
+			renderRuled();
+
+			expect(screen.getByText('Ordered: members need this value or a higher one.')).toBeInTheDocument();
+			expect(screen.getByText('Any of: members need at least one of these values.')).toBeInTheDocument();
+		});
+
+		it('takes one value of an ordered attribute, offered as that value or above', async () => {
+			const { onValues } = renderRuled();
+
+			await userEvent.click(screen.getByRole('textbox', { name: /^classification/ }));
+			await userEvent.click(await screen.findByRole('option', { name: 'SECRET or above' }));
+			await userEvent.click(screen.getByRole('button', { name: 'read values' }));
+
+			expect(onValues).toHaveBeenLastCalledWith({
+				attributes: expect.arrayContaining([{ key: 'classification', values: ['SECRET'] }]),
+			});
+		});
 	});
 });

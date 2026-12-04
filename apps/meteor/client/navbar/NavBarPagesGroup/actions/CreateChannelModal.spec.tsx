@@ -262,14 +262,15 @@ describe('CreateChannelModal', () => {
 
 			await goToAttributesStep();
 
-			expect(screen.getAllByText('Attribute')).toHaveLength(2);
+			expect(screen.getByText('clearance', { selector: 'label' })).toBeInTheDocument();
+			expect(screen.getByText('dept', { selector: 'label' })).toBeInTheDocument();
 			expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument();
 
 			await userEvent.click(screen.getByRole('button', { name: 'ABAC_Add_Attribute' }));
-			expect(screen.getAllByText('Attribute')).toHaveLength(3);
+			expect(screen.getByText('Attribute', { selector: 'label' })).toBeInTheDocument();
 
 			await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
-			expect(screen.getAllByText('Attribute')).toHaveLength(2);
+			expect(screen.queryByText('Attribute', { selector: 'label' })).not.toBeInTheDocument();
 		});
 
 		it('should report missing values before the attributes step can be left', async () => {

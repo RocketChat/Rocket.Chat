@@ -3,6 +3,7 @@ import { isSettingColor, isSetting } from '@rocket.chat/core-typings';
 import { useDebouncedCallback } from '@rocket.chat/fuselage-hooks';
 import { useSettingsDispatch, useSettingStructure } from '@rocket.chat/ui-contexts';
 import DOMPurify from 'dompurify';
+import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -17,9 +18,18 @@ export type SettingFieldProps = {
 	sectionChanged?: boolean;
 	disabled?: boolean;
 	onBeforeChange?: (value: SettingValue, proceed: () => void) => void;
+	/** Replaces the setting's description, such as a hint that changes with the chosen value */
+	hint?: ReactNode;
 };
 
-function SettingField({ className = undefined, settingId, sectionChanged, disabled: forceDisabled, onBeforeChange }: SettingFieldProps) {
+function SettingField({
+	className = undefined,
+	settingId,
+	sectionChanged,
+	disabled: forceDisabled,
+	onBeforeChange,
+	hint: hintOverride,
+}: SettingFieldProps) {
 	const setting = useEditableSetting(settingId);
 	const persistedSetting = useSettingStructure(settingId);
 	const hasSettingModule = useHasSettingModule(setting);
@@ -119,8 +129,10 @@ function SettingField({ className = undefined, settingId, sectionChanged, disabl
 	const labelText = (i18n.exists(i18nLabel) && t(i18nLabel)) || (i18n.exists(_id) && t(_id)) || i18nLabel || _id;
 
 	const hint = useMemo(
-		() => (i18nDescription && i18n.exists(i18nDescription) ? <MarkdownText variant='inline' content={t(i18nDescription)} /> : undefined),
-		[i18n, i18nDescription, t],
+		() =>
+			hintOverride ??
+			(i18nDescription && i18n.exists(i18nDescription) ? <MarkdownText variant='inline' content={t(i18nDescription)} /> : undefined),
+		[hintOverride, i18n, i18nDescription, t],
 	);
 
 	const callout = useMemo(
