@@ -12,6 +12,7 @@ import type {
 	ILivechatInquiryRecord,
 } from '@rocket.chat/core-typings';
 import { LivechatContacts, LivechatDepartmentAgents, LivechatVisitors, Users } from '@rocket.chat/models';
+import { getDepartmentAgentUsernames } from '@rocket.chat/omni-core';
 import { makeFunction } from '@rocket.chat/patch-injection';
 import { isTruthy } from '@rocket.chat/tools';
 
@@ -74,9 +75,7 @@ export const beforeDelegateAgent = async (
 	}
 
 	if (department) {
-		const departmentUsernames = await LivechatDepartmentAgents.findByDepartmentId(department, { projection: { username: 1 } })
-			.map(({ username }) => username)
-			.toArray();
+		const departmentUsernames = await getDepartmentAgentUsernames(department);
 		if (!departmentUsernames.length) {
 			return;
 		}

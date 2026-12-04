@@ -1,4 +1,5 @@
-import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
+import { Room } from '@rocket.chat/core-services';
+import { Rooms, Users } from '@rocket.chat/models';
 
 export default async function handleOnCreateUser(newUser) {
 	if (!newUser) {
@@ -31,9 +32,7 @@ export default async function handleOnCreateUser(newUser) {
 
 	this.sendCommand('registerUser', user);
 
-	const rids = await Subscriptions.findByUserId(user._id, { projection: { rid: 1 } })
-		.map(({ rid }) => rid)
-		.toArray();
+	const rids = await Room.getUserRoomIds(user._id);
 	for await (const room of Rooms.findByIds(rids)) {
 		this.sendCommand('joinedChannel', { room, user });
 	}

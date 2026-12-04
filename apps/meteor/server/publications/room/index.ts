@@ -1,7 +1,7 @@
-import { ClientSafeError } from '@rocket.chat/core-services';
+import { ClientSafeError, Room } from '@rocket.chat/core-services';
 import type { IOmnichannelRoom, IRoom, RoomType } from '@rocket.chat/core-typings';
 import type { ServerMethods } from '@rocket.chat/ddp-client';
-import { Rooms, Subscriptions } from '@rocket.chat/models';
+import { Rooms } from '@rocket.chat/models';
 import { Meteor } from 'meteor/meteor';
 import _ from 'underscore';
 
@@ -35,9 +35,7 @@ export const roomsGetMethod = async (userId?: string | null, updatedAt?: Date): 
 		return [];
 	}
 
-	const rids = await Subscriptions.findByUserId(userId, { projection: { rid: 1 } })
-		.map(({ rid }) => rid)
-		.toArray();
+	const rids = await Room.getUserRoomIds(userId);
 
 	if (updatedAt instanceof Date) {
 		return {

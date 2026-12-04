@@ -277,4 +277,9 @@ export class Authorization extends ServiceClass implements IAuthorization {
 
 		return false;
 	}
+
+	async getRoleScope(roleId: IRole['_id']): Promise<IRole['scope'] | undefined> {
+		const role = await Roles.findOneById<Pick<IRole, 'scope'>>(roleId, { projection: { scope: 1 } });
+		return role?.scope;
+	}
 }

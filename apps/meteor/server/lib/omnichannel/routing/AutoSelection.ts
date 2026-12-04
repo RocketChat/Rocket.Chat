@@ -1,5 +1,6 @@
 import type { IRoutingMethod, RoutingMethodConfig, SelectedAgent } from '@rocket.chat/core-typings';
 import { LivechatDepartmentAgents, Users } from '@rocket.chat/models';
+import { getDepartmentAgentUsernames } from '@rocket.chat/omni-core';
 import { isTruthy } from '@rocket.chat/tools';
 
 import { settings } from '../../../settings';
@@ -33,9 +34,7 @@ class AutoSelection implements IRoutingMethod {
 		const isLivechatEnabledWhenAgentIdle = settings.get<boolean>('Livechat_enabled_when_agent_idle');
 		const acceptChatsWithNoAgents = settings.get<boolean>('Livechat_accept_chats_with_no_agents');
 		if (department) {
-			const departmentUsernames = await LivechatDepartmentAgents.findByDepartmentId(department, { projection: { username: 1 } })
-				.map(({ username }) => username)
-				.toArray();
+			const departmentUsernames = await getDepartmentAgentUsernames(department);
 			if (!departmentUsernames.length) {
 				return;
 			}
