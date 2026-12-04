@@ -40,6 +40,7 @@ export function SidebarCollapseGroup(props: SidebarCollapseGroupProps) {
 		expanded: props.expanded,
 		defaultExpanded: props.defaultExpanded,
 		tabIndex: props.tabIndex,
+		onToggle: props.onToggle,
 	});
 
 	const labelledBy = props['aria-label'] ? undefined : titleId;
