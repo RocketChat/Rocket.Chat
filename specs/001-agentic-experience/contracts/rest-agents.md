@@ -1,6 +1,6 @@
 # Contract: REST endpoints `agents.*`
 
-Every endpoint uses the validated `API.v1.get()` / `.post()` pattern, with request and response schemas in `packages/rest-typings/src/v1/agents.ts` (constitution VI). Every endpoint carries `authRequired: true`. The MCP catalog turns each one into a tool ([mcp-tools.md](mcp-tools.md)). Entities: [data-model.md](../data-model.md).
+Every endpoint uses the validated `API.v1.get()` / `.post()` pattern, with request and response schemas in `packages/rest-typings/src/v1/agents.ts` (constitution VI). Every endpoint carries `authRequired: true`. The MCP catalog turns each agent endpoint into a tool ([mcp-tools.md](mcp-tools.md)). Entities: [data-model.md](../data-model.md).
 
 ## Common errors
 
@@ -15,6 +15,8 @@ Every endpoint uses the validated `API.v1.get()` / `.post()` pattern, with reque
 | `error-agent-mcp-only` | 403 | An agent calls a REST route directly, not through the MCP server (FR-053). `details.entryPoint` holds `/api/v1/mcp`. |
 | `error-agent-mcp-unavailable` | 403 | `agents.register`, `agents.update`, `agents.suspend`, `agents.reactivate`, or `agents.credential.rotate` runs while the MCP server is off or unlicensed (D-18, FR-060). |
 | `error-license-user-limit-reached` | 400 | `agents.register` runs while the workspace has no free license seat (FR-059). |
+| `error-agent-owner-not-allowed` | 400 | `agents.register` or `agents.update` names an owner without `register-agents`, or a non-human owner (FR-009, FR-045). `details.permission` holds `register-agents`. |
+| `error-agent-approvers-required` | 400 | `agents.approvals.create` names no approvers, and the owner is not a joined member of the room (FR-030). The message tells the agent to name approvers who are room members. |
 | `error-agent-invalid-blocks` | 400 | `agents.reply` or `agents.post` carries a block outside the allow list, an interactive element, or a malformed block (FR-057). `details.rejected` lists each one. |
 
 The guard writes an `agent.call.denied` audit event for each of the first four errors. It writes `agent.entry.refused` for `error-agent-mcp-only`, at most once per agent per minute (FR-055).
@@ -23,9 +25,11 @@ An agent reaches every endpoint below only through an MCP tool. The examples sho
 
 ## Human endpoints
 
-### `POST agents.register` (FR-007 to FR-014, FR-056)
+These are regular management endpoints. The admin pages call them, and each one accepts a PAT like every other management endpoint. The MCP catalog holds none of them (D-8, D-21).
 
-Permission: `register-agents`. The caller must not be an agent. The MCP server must be enabled and licensed (D-18).
+### `POST agents.register` (FR-007 to FR-014, FR-058)
+
+Permission: `register-agents`. The caller must not be an agent. The MCP server must be enabled and licensed (D-18). The registration form on the Agents page (RP-5) calls it.
 
 Request:
 
@@ -35,6 +39,7 @@ Request:
   "name": "Release Agent",
   "description": "Posts release notes and asks for deploy approval.",
   "replyMode": "mention",
+  "ownerId": "<a human with register-agents>",
   "capabilities": ["get_agents_messages", "post_agents_reply", "post_agents_approvals_create"]
 }
 ```
@@ -43,18 +48,40 @@ Response `200`:
 
 ```json
 {
-  "agent": { "_id": "…", "username": "release-bot", "ownerId": "<caller>", "replyMode": "mention", "capabilities": ["…"], "status": "active" },
+  "agent": { "_id": "…", "username": "release-bot", "ownerId": "…", "replyMode": "mention", "capabilities": ["…"], "status": "active" },
   "credential": { "userId": "…", "token": "<shown once>" }
 }
 ```
 
 Response `400` with `error-agent-capabilities-refused`. `details.refused` lists each refused capability with a reason: `unknown-tool`, `not-allowed-for-agents`, `owner-lacks-permission`.
 
-The request has no owner field. The owner is always the caller (FR-009).
+`ownerId` is required. The owner must be an active human whose roles hold `register-agents`, or the endpoint refuses with `error-agent-owner-not-allowed` (FR-009). The caller may name itself. The capability check (FR-014) runs against the picked owner. The audit event records the caller as the actor and the owner in its data.
 
-An agent takes a license seat. The endpoint refuses with `error-license-user-limit-reached` when no seat is free, on every path (FR-059). The admin form (RP-5) calls this endpoint and sends the fixed capability set (SH-009).
+The new agent joins no default channel (FR-010).
 
-The caller authenticates with a PAT (RP-1, RP-7) or an OAuth access token (RP-2). With an OAuth token, the endpoint deletes every access token and refresh token of that client for the caller after it creates the agent (FR-056). A later call with the token gets `401`. A refused registration keeps the token. A PAT is never revoked. The deletes go through `OAuthAccessTokens.deleteByClientIdAndUserId` and `OAuthRefreshTokens.deleteByClientIdAndUserId`, two new model methods.
+An agent takes a license seat. The endpoint refuses with `error-license-user-limit-reached` when no seat is free (FR-059). The form sends the fixed capability set (SH-009).
+
+The OAuth branch and its token revocation (FR-056) wait for RP-2 (SH-005).
+
+### `GET agents.owners.autocomplete?term=` (FR-009)
+
+Permission: `register-agents`. It feeds the owner picker of the registration form and of the edit view.
+
+```json
+{ "items": [{ "_id": "…", "username": "dev", "name": "Dev Eloper" }] }
+```
+
+It lists at most 10 active humans whose roles hold `register-agents`, matched by name or username.
+
+### `GET agents.list?searchTerm=&offset=&count=` (FR-044)
+
+Permission: `manage-agents`. It feeds the Agents page. It does not refuse while the MCP server is off (FR-060).
+
+```json
+{ "agents": [{ "_id": "…", "username": "…", "name": "…", "active": true, "agent": { "ownerId": "…", "replyMode": "mention", "status": "active" } }], "count": 1, "offset": 0, "total": 1 }
+```
+
+`users.listByStatus` returns no agent unless the request asks for `type: 'agent'` (FR-044, D-21).
 
 ### `GET agents.info?agentId=` (FR-005)
 
@@ -74,7 +101,7 @@ Permission: `manage-agents`.
 { "agentId": "…", "description": "…", "ownerId": "…", "replyMode": "ambient", "roomIds": ["GENERAL", "…"] }
 ```
 
-Every field except `agentId` is optional. `roomIds` is the wanted room set. The endpoint adds the agent to each room it is not a member of and removes it from each room outside the set, with the caller as the actor, before the response returns. The membership is the allow list, so no other field stores it. A direct message id is refused.
+Every field except `agentId` is optional. A new `ownerId` follows the rule of `agents.register` (FR-045). `roomIds` is the wanted room set. The endpoint adds the agent to each room it is not a member of and removes it from each room outside the set, with the caller as the actor, before the response returns. The membership is the allow list, so no other field stores it. A direct message id is refused.
 
 ## Agent room membership (FR-062 to FR-064)
 
@@ -90,11 +117,11 @@ Every existing path that removes a member works for an agent, under its existing
 
 ### `POST agents.suspend`, `POST agents.reactivate` (FR-046, FR-047)
 
-Caller: an admin with `manage-agents`, or the owner. Body: `{ "agentId": "…" }`.
+Permission: `manage-agents`. Body: `{ "agentId": "…" }`. The owner gets no access in this iteration (SH-011).
 
 ### `POST agents.credential.rotate`, `POST agents.credential.revoke` (FR-018, FR-052)
 
-Caller: an admin with `manage-agents`, or the owner. Body: `{ "agentId": "…" }`. Rotate returns `{ "credential": { "userId": "…", "token": "<shown once>" } }`.
+Permission: `manage-agents`. Body: `{ "agentId": "…" }`. The owner gets no access in this iteration (SH-011). Rotate returns `{ "credential": { "userId": "…", "token": "<shown once>" } }`.
 
 ### `POST agents.delete` (FR-046)
 
@@ -167,7 +194,7 @@ Only an agent in autonomous mode may call it. Others get `error-agent-capability
 { "roomId": "…", "request": "Deploy 7.4.1 to production?", "approverIds": ["…"], "expiresAt": "2026-11-18T22:00:00.000Z" }
 ```
 
-`approverIds` and `expiresAt` are optional. With no approvers, the owner is the only approver. The response returns `{ "approval": { "_id": "…", "mid": "…", "state": "pending" } }`. The FR-050 counter applies.
+`approverIds` and `expiresAt` are optional. With no approvers, the owner is the only approver. If the owner is not a joined member of the room, the endpoint refuses with `error-agent-approvers-required` and posts nothing. The response returns `{ "approval": { "_id": "…", "mid": "…", "state": "pending" } }`. The FR-050 counter applies.
 
 ### `GET agents.approvals.info?approvalId=` (FR-034)
 

@@ -44,7 +44,7 @@ Every method other than `login` gets the error `error-agent-mcp-only`, with `det
 
 The server closes every session of an agent, on every instance, when:
 
-- an admin edits the agent, or the owner or an admin suspends it,
+- an admin edits the agent, or an admin suspends it,
 - any user removes the agent from a room, or deletes a room the agent is a member of,
 - the credential is rotated or revoked,
 - the agent or its owner is deleted, or the owner's roles change,

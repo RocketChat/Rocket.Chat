@@ -14,7 +14,7 @@ The agent reuses the `users` collection. The existing fields `_id`, `username`, 
 |-------|------|-------|
 | `type` | `'agent'` | Only `AgentService.register` sets it. No REST or method input can set it (FR-004, FR-011). |
 | `roles` | `string[]` | Always `['agent']`. The role guard blocks any change (D-14). |
-| `agent.ownerId` | `string \| null` | The human who authorized the registration (FR-009). Only an admin can change it (FR-045). `null` after the owner is deleted (D-11). |
+| `agent.ownerId` | `string \| null` | The human the admin picks on the registration form (FR-009). The owner must be an active human whose roles hold `register-agents`. Only an admin can change it, under the same rule (FR-045). `null` after the owner is deleted (D-11). |
 | `agent.description` | `string` | 1 to 500 characters. |
 | `agent.replyMode` | `'mention' \| 'ambient' \| 'autonomous'` | Required (FR-024). |
 | `agent.capabilities` | `string[]` | MCP tool names from the agent tool table. Fixed at registration (FR-008, FR-014). |
@@ -53,9 +53,17 @@ The `Agents` model (`AgentsRaw extends UsersRaw`, interface `IAgentsModel extend
 | `replaceAgentCredential(id, hashedToken)` | Removes every login token and adds one PAT (rotation). The PAT `createdAt` is the credential issue date. |
 | `incrementAgentPostCount(id, windowStart)` | Counts a post inside the window atomically, and returns the new count. It resets the count when the window changes. |
 | `claimAgentRefusalAuditSlot(id, entryPoint, now)` | Sets `agent.refusalAuditAt.<entryPoint>` to `now` only when it is unset or older than 60 s. It returns `true` when it wrote (D-17). |
+| `findPaginatedAgents(searchTerm, options)` | Lists the agents for the Agents page, matched by name or username (D-21). |
 | `findAgentIds(options)` | Lists every agent id, for the forced logout when the MCP server turns off (D-18). |
 
 Revocation reuses `unsetLoginTokens(userId)`, inherited from `UsersRaw`.
+
+### Users model method (new)
+
+| Method | Purpose |
+|--------|---------|
+| `findActiveHumansInRolesByTerm(roles, term, options)` | Lists the owner candidates: active users in one of the roles whose type is not `agent`, `bot`, or `app`, matched by name or username (FR-009, D-21). The endpoint reads the roles that hold `register-agents` first, with the existing `Permissions.findOneById`. |
+| `findPaginatedUsersByStatus({ status, hasLoggedIn, type, excludeTypes, searchTerm, searchEmails, roles, inactiveReason, statusManagement }, options)` | R-5 moves the admin user list filter here from `apps/meteor/server/api/lib/users.ts`. F-4 adds `excludeTypes`, which matches users whose type is not in the list. `users.listByStatus` passes `['agent']` when the request names no type (FR-044, D-21). |
 
 ## Room allow list (FR-061)
 
@@ -74,8 +82,8 @@ Only an actor with `manage-agents` adds an agent to a room (FR-062, D-19). Any m
 | Item | Kind | Default holders |
 |------|------|-----------------|
 | `agent` | Protected role, scope `Users` | Agents only |
-| `register-agents` | Permission | `admin` |
-| `manage-agents` | Permission | `admin` |
+| `register-agents` | Permission | `admin`. Every agent owner holds it (FR-009). |
+| `manage-agents` | Permission | `admin`. It gates the Agents page and every lifetime control (FR-044, FR-046). |
 | `access-mcp` | Existing permission | Add `agent` |
 | `view-joined-room`, `view-d-room` | Existing permissions | Add `agent` |
 | `api-bypass-rate-limit` | Existing permission | Add `agent` (RQ-3) |
@@ -134,7 +142,7 @@ The computation and `AGENT_TOOLS` live in `packages/authorization/src/agents/`, 
 | `rid` | `string` | It must pass the room check. |
 | `mid` | `string` | The message that carries the card. |
 | `request` | `string` | 1 to 2000 characters. |
-| `approverIds` | `string[]` | Defaults to `[agent.ownerId]` (FR-030). It must not be empty. |
+| `approverIds` | `string[]` | Defaults to `[agent.ownerId]` when the owner is a joined member of the room. Otherwise the create is refused (FR-030). It must not be empty. |
 | `expiresAt` | `Date \| null` | Optional (FR-029). |
 | `state` | `'pending' \| 'approved' \| 'rejected' \| 'expired'` | |
 | `decidedBy` | `string \| null` | |
@@ -183,11 +191,11 @@ The reply-mode filter (D-10) runs in the endpoint, not in the model.
 
 | Key | Data | Actor |
 |-----|------|-------|
-| `agent.registered` | agent id, owner id, capabilities, reply mode | owner |
+| `agent.registered` | agent id, owner id, capabilities, reply mode | the admin who registered it |
 | `agent.updated` | agent id, changed fields with old and new values | admin |
-| `agent.credential.rotated` | agent id | admin or owner |
-| `agent.credential.revoked` | agent id | admin or owner |
-| `agent.suspended`, `agent.reactivated` | agent id | admin or owner |
+| `agent.credential.rotated` | agent id | admin |
+| `agent.credential.revoked` | agent id | admin |
+| `agent.suspended`, `agent.reactivated` | agent id | admin |
 | `agent.deleted` | agent id | admin |
 | `agent.call.denied` | agent id, route, tool, reason (`capability`, `room`, `suspended`, `rate`), room id | system |
 | `agent.entry.refused` | agent id, entry point (`rest`, `ddp-method`, `ddp-subscription`), route, method, or stream name | system. At most one per agent per entry point per minute (FR-055). |

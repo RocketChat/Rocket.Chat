@@ -6,7 +6,7 @@ The workspace MCP server (`apps/meteor/ee/server/api/mcp/`) keeps its transport,
 
 | Need | Requirement | Existing tool | Decision |
 |------|-------------|---------------|----------|
-| Register an agent | FR-007 | none | Add `post_agents_register` |
+| Register an agent | FR-007 | none | No tool in this iteration: the admin form is the only path (D-8, SH-005) |
 | Know itself | FR-041 | `get_me` (user only) | Add `get_agents_me` |
 | Learn of messages and decisions | FR-042, FR-034 | `get_chat_syncMessages` (one room) | Add `get_agents_messages` |
 | Reply in the right place | FR-026, FR-027 | `post_chat_postMessage` (no placement rule) | Add `post_agents_reply` |
@@ -19,7 +19,7 @@ The workspace MCP server (`apps/meteor/ee/server/api/mcp/`) keeps its transport,
 | React | none | `post_chat_react` | Reuse |
 | Directory, spotlight, autocomplete, user list | FR-040 | `get_spotlight`, `get_directory`, `get_users_autocomplete`, `get_rooms_autocomplete_*`, `get_users_list` | Leave out (SH-003) |
 | Create rooms, discussions, direct messages | FR-023 edge cases | `post_channels_create`, `post_rooms_createDiscussion`, `post_dm_create` | Leave out (SH-004) |
-| Owner operations | FR-018, FR-046 | none | Add `post_agents_suspend`, `post_agents_reactivate`, `post_agents_credential_rotate`, `post_agents_credential_revoke` for humans |
+| Owner operations | FR-018, FR-046 | none | No tool in this iteration: only admins use these controls, on the Agents page (SH-011) |
 
 Every new tool is a catalog entry that points at an `agents.*` REST route. No tool needs a custom handler.
 
@@ -48,18 +48,19 @@ The table leaves out by design every tool that manages users, bans, mutes, chang
 
 | Caller | `tools/list` | `tools/call` |
 |--------|--------------|--------------|
-| Human | The current catalog, plus `post_agents_register` and the owner tools. Agent-only tools are hidden. | As today. The REST endpoint checks permissions. |
+| Human | The current catalog. Agent-only tools are hidden. | As today. The REST endpoint checks permissions. |
 | Agent | Only the tools in its effective scope ([data-model.md](../data-model.md#effective-scope-computed-per-call-never-stored)). | A tool outside the effective scope returns a JSON-RPC error that names the tool. The REST guard denies it too. |
 
 - The filter reads the user from the Hono context, which the POST handler already resolves (`index.ts:~270`). `McpAuth` gains the user type.
 - The filter runs on each request. A scope change applies to the next `tools/list` and the next `tools/call` (FR-016).
 - A REST error from the guard reaches the agent as a tool error with the same error code and `details`.
 - The descriptions of `post_agents_reply` and `post_agents_post`, and of their `blocks` property, list the allowed block and element types and show one `section` and one `context` example (RQ-5, D-20). The server offers no MCP resource or prompt.
+- The description of `post_agents_approvals_create` says that a card with no approvers goes to the owner, and that the agent must name approvers who are room members when the owner is not one (FR-030).
 - The dispatch adds the `X-RC-MCP-Dispatch` header with the process secret to every loopback call, for humans and agents alike (D-15). A human call ignores it.
 
 ## Human MCP use
 
-Human callers see the same tools as before, plus the agent registration and owner tools. Their calls follow the same path as today (DC-2).
+Human callers see the same tools as before. Their calls follow the same path as today (DC-2).
 
 ## Amendment A-1: long poll on `get_agents_messages`
 

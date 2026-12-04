@@ -24,7 +24,7 @@ Phase 0 output for [plan.md](plan.md). Each entry gives the decision, the ration
 ## D-1: Agent identity
 
 - **Decision**: An agent is an `IUser` with `type: 'agent'`, the protected role `agent`, and an `agent` subdocument for the owner, description, reply mode, capabilities, and status. The room allow list is the agent membership (D-5). See [data-model.md](data-model.md).
-- **Rationale**: DC-1 asks to reuse the user model. The user type is already system-only, so FR-004 needs only a guard on the role assignment. Messages, mentions, avatars, and the user administration work with no change.
+- **Rationale**: DC-1 asks to reuse the user model. The user type is already system-only, so FR-004 needs only a guard on the role assignment. Messages, mentions, avatars, and the user administration components work with no change.
 - **Alternatives**: A separate `Agents` collection that points at a bot user. Rejected: two records per agent and a join on every call.
 
 ## D-2: Agent credential
@@ -78,33 +78,26 @@ Phase 0 output for [plan.md](plan.md). Each entry gives the decision, the ration
 
 - **Decision**:
   - The agent endpoints set `agent: true` on every message they post. The message header renders an agent badge from that field, next to the existing roles, with an accessible label.
-  - Member lists, the mention autocomplete, the user info panel, and the user administration read `type === 'agent'` from the user record.
+  - Member lists, the mention autocomplete, the user info panel, and the Agents page read `type === 'agent'` from the user record.
   - Notifications prefix the sender with the translated "Agent" label.
 - **Rationale**: The bot tag reads `message.bot` (`apps/meteor/client/components/message/header/MessageHeaderRoles.tsx:20`). A parallel field keeps the bot tag as is (FR-003) and needs no lookup per message.
 - **Alternatives**: A client lookup of the sender type. Rejected: one query per message author.
 
 ## D-8: Registration paths
 
+*Revised 2026-12-04. The spec ships RP-5 only. The 2026-11-19 decision shipped RP-1, RP-2, and RP-7, with RP-5 after F-4.*
+
 | Path | Decision | Reason |
 |------|----------|--------|
-| RP-1 MCP tool | Ships | The baseline. It loops back to `agents.register`. |
-| RP-7 REST | Ships | It is the same `agents.register` endpoint, so it costs nothing extra. |
-| RP-2 OAuth consent | Ships | The MCP server already accepts an OAuth Bearer token, and the loopback passes it to `agents.register`. The consenting human is the caller, so FR-009 and FR-013 hold with no change. Small size. |
-| RP-3 Registration token | Deferred (SH-005) | A new model and two endpoints. It solves the headless case, which RP-1 covers with a one-time call by the developer. |
-| RP-4 Pending self-registration | Out of scope this iteration (SH-005) | It needs a public, unauthenticated endpoint with abuse limits. |
-| RP-5 Admin form | Ships, after F-4 (F-12) | The user administration already edits agents (US3, US6). The form calls `agents.register` with a fixed capability set (SH-009), and the admin is the owner. |
-| RP-6 Apps Engine | Deferred (SH-005) | The users bridge creates `bot` and `app` users but has no credential flow. |
+| RP-5 Admin form | Ships (F-12) | The only path in this iteration (FR-007). `agents.register` backs the form. It is a regular management endpoint, so it accepts a PAT like every other one (decided 2026-12-04). The form on the Agents page calls `agents.register` with the picked owner and the fixed capability set (SH-009). |
+| RP-1 MCP tool | Next iteration (SH-005) | The catalog gets no `post_agents_register` tool, so no MCP client can register an agent. |
+| RP-7 REST | Next iteration (SH-005) | A supported REST registration flow for developers with no MCP client. The form's endpoint accepting a PAT is not this path. |
+| RP-2 OAuth consent | Next iteration (SH-005) | REST accepts no OAuth Bearer token, and the catalog has no registration tool, so an OAuth token cannot register an agent. FR-056 waits with it. |
+| RP-3 Registration token | Next iteration (SH-005) | A new model and two endpoints. |
+| RP-4 Pending self-registration | Next iteration (SH-005) | It needs a public, unauthenticated endpoint with abuse limits. |
+| RP-6 Apps Engine | Next iteration (SH-005) | The users bridge creates `bot` and `app` users but has no credential flow. |
 
-RP-2 flow:
-
-1. The MCP client registers through `POST /oauth/register` (dynamic client registration), or uses an OAuth app that an admin creates.
-2. A human signs in and approves the client on the existing consent page. The client exchanges the code for an access token.
-3. The client calls `post_agents_register` with `Authorization: Bearer <token>`. The human is the caller and the owner.
-4. After it creates the agent, `agents.register` deletes every access token and refresh token of that client for that human (FR-056). The token has no scope, so the client would otherwise keep full access as the human next to the agent PAT. A refused registration keeps the token, so the client can retry.
-
-The consent page names the client and warns of full access. It does not list the capabilities (SH-005).
-
-The RP-1 open question: a headless agent has no human session. The developer runs the registration once with their own PAT, and the harness stores the agent credential. The quickstart shows this.
+The 2026-11-19 RP-2 flow and its token revocation (FR-056) stay valid for the next iteration. The two model methods it needs, `OAuthAccessTokens.deleteByClientIdAndUserId` and `OAuthRefreshTokens.deleteByClientIdAndUserId`, wait with it.
 
 ## D-9: Approval card (FR-029 to FR-035)
 
@@ -166,7 +159,7 @@ The RP-1 open question: a headless agent has no human session. The developer run
   - The owner's permissions cap the scope.
 - Two gaps remain, with no spec change in this iteration:
   - The scope cannot differ per room, for example read-only in one room. That would need a capability list per allow-list entry.
-  - The OAuth path (RP-2) has no token scope. The registration revokes the OAuth token instead (D-8).
+  - The OAuth path (RP-2) has no token scope. The registration revokes the OAuth token instead, once RP-2 ships (D-8).
 
 ## D-11: Owner loss
 
@@ -238,8 +231,8 @@ The RP-1 open question: a headless agent has no human session. The developer run
 
 - **Decision**:
   - The agent calls stop, because D-15 makes the MCP route their only way in, and that route checks the license and `MCP_Enabled`.
-  - `agents.register`, `agents.update`, `agents.suspend`, `agents.reactivate`, and `agents.credential.rotate` refuse with `error-agent-mcp-unavailable` (403) when the MCP server is off or unlicensed. A human could otherwise register over REST (RP-7). `agents.credential.revoke` and `agents.delete` do not refuse, so an admin can end a leaked credential and free the seat (FR-060).
-  - The user administration hides the agent-specific controls in the same state (FR-060). The badge and the info panel stay.
+  - `agents.register`, `agents.update`, `agents.suspend`, `agents.reactivate`, and `agents.credential.rotate` refuse with `error-agent-mcp-unavailable` (403) when the MCP server is off or unlicensed. The form calls REST, so the check must live in the endpoint. `agents.list`, `agents.credential.revoke`, and `agents.delete` do not refuse, so an admin can list agents, end a leaked credential, and free the seat (FR-060).
+  - The Agents page hides the agent-specific controls in the same state (FR-060). The list, the revoke and delete actions, the badge, and the info panel stay.
   - `canAgentLogIn` refuses DDP logins in the same state (D-13).
   - When `MCP_Enabled` turns off or the license loses the AI module, the server broadcasts `user.forceLogout` for every agent.
   - The agent users, their messages, and their settings stay. Nothing is deleted.
@@ -335,6 +328,43 @@ These checks confirm an assumption of D-13 to D-16. Each one is a task with a te
 - A published skill for agent frameworks. Rejected: it lives outside the platform, and it would drift from the allow list.
 - A deny list of interactive elements. Rejected: a new interactive element would pass.
 - The full UiKit JSON schema in the tool input. Rejected: the MCP flattening keeps one union branch, so the schema would be wrong.
+
+## D-21: Agents page and admin-only controls (FR-009, FR-030, FR-044 to FR-046, FR-058)
+
+*Added 2026-12-04, for the spec session of that date.*
+
+### Findings
+
+- The admin menu is a static list in `apps/meteor/client/views/admin/sidebarItems.ts`. Each item holds a `permissionGranted` callback. Each page registers a route in `apps/meteor/client/views/admin/routes.tsx` with `registerAdminRoute`.
+- The Users page reads `users.listByStatus` through `useFilteredUsers` and `usePendingUsersCount`. No other client calls that route. The server filter lives in `findPaginatedUsersByStatus` (`apps/meteor/server/api/lib/users.ts`), outside a model. It matches `type` by equality only.
+- `users.autocomplete` lists any user. No route lists the users who hold a permission.
+- REST auth reads `X-User-Id` and `X-Auth-Token` only. Only the MCP route reads an OAuth Bearer token (`apps/meteor/ee/server/api/mcp/index.ts:70-82`).
+
+### Decision
+
+- **Agents page**: a new route `/admin/agents/:context?/:id?` and a menu item "Agents" behind `manage-agents`. The page reuses the user administration components: the page layout, the table, the contextual bar, and the user info panel. Its contexts:
+  - `new`: the registration form (F-12).
+  - `info`: the agent info with the lifetime actions (F-8).
+  - `edit`: the description, the owner, the reply mode, and the rooms (F-4).
+- **List**: `agents.list?searchTerm=&offset=&count=` reads `Agents.findPaginatedAgents(searchTerm, options)`. It matches `type: 'agent'` and the name or username. Permission: `manage-agents`.
+- **Users list**: R-5 moves the filter of `findPaginatedUsersByStatus` into the named model method `Users.findPaginatedUsersByStatus(filters, options)`, with no change in results. F-4 adds an `excludeTypes` parameter to it, and `users.listByStatus` passes `['agent']` when the request names no `type`. The model holds no agent rule. The Users page is the only caller, so no other list changes. Member lists, mentions, and the directory still show agents.
+- **Owner picker**: `agents.owners.autocomplete?term=` reads the roles that hold `register-agents` with the existing `Permissions.findOneById`, then `Users.findActiveHumansInRolesByTerm(roles, term, options)`. That method matches active users whose type is not `agent`, `bot`, or `app`. Permission: `register-agents`. `agents.register` and `agents.update` check the owner again on the server and refuse with `error-agent-owner-not-allowed` naming `register-agents` (FR-009, FR-045).
+- **Admin-only controls**: `agents.suspend`, `agents.reactivate`, `agents.credential.rotate`, and `agents.credential.revoke` require `manage-agents`. The owner branch and the owner tools in the catalog go away (SH-011). The owner still holds `register-agents`, so owner controls can arrive with no data change.
+- **Approval card with no approvers**: `agents.approvals.create` with no `approverIds` reads the owner subscription with `Subscriptions.findOneByRoomIdAndUserId`. With no owner or no joined subscription, it refuses with `error-agent-approvers-required` (400), and the message tells the agent to name approvers who are room members (FR-030).
+
+### Rationale
+
+- One page behind one permission matches US3 scenario 4 and FR-044. The user administration components keep DC-1.
+- The picker lists only valid owners, so FR-009 ships in full (DC-2). The server check stays the source of truth.
+- Constitution II forbids a filter outside a model, so the agent exclusion waits for R-5 to move the existing filter into the Users model (decided 2026-12-04).
+
+### Alternatives
+
+- Keep agents in the Users list with an agent section. Rejected by FR-044.
+- A client-side filter of the Users list. Rejected: the counts and the pagination would be wrong.
+- `users.autocomplete` for the owner picker with a server refusal only. Rejected: FR-009 asks the admin to pick from the permitted humans, and DC-2 lists FR-009.
+- A `type` exclusion parameter on `users.listByStatus`. Rejected: a new public parameter for one caller.
+- One condition added to the existing filter outside a model. Rejected: it breaks constitution II (decided 2026-12-04).
 
 ## D-14: Role assignment guard (FR-004)
 

@@ -17,34 +17,22 @@ call() { # call <userId> <token> <tool> <json-args>
 }
 ```
 
-## Scenario 1: Register an agent (US2, RP-1)
+## Scenario 1: Register an agent on the Agents page (US2, RP-5)
 
-```bash
-call "$ADMIN_ID" "$ADMIN_TOKEN" post_agents_register \
-  '{"username":"qs-agent","name":"QS Agent","description":"Quickstart","replyMode":"mention","capabilities":["get_agents_messages","post_agents_reply"]}'
-```
+Give `alice` a role that holds `register-agents`, so she can own an agent.
 
-Expected: the response holds `credential.userId` and `credential.token`. Store them in `AGENT_ID` and `AGENT_TOKEN`. The audit trail holds `agent.registered`.
+1. As the admin, open Administration → Agents. Expected: the page lists no agent. Administration → Users lists no agent either.
+2. Click "Register agent". Fill in the name, the username `qs-agent`, the description, and the reply mode `mention`. In the owner picker, type `ali`. Expected: `alice` appears. A user without `register-agents` does not.
+3. Pick `alice` and save. Expected: the view shows the user id and the token once. Store them in `AGENT_ID` and `AGENT_TOKEN`. The audit trail holds `agent.registered` with the admin as the actor and `alice` as the owner.
+4. Close the view and open the agent. Expected: the token is gone. The info panel shows `alice` as the owner and the fixed capability set (SH-009).
+5. Call `agents.register` with the admin PAT and an `ownerId` of a user without `register-agents`. Expected: `error-agent-owner-not-allowed` naming `register-agents`.
+6. As a user without `manage-agents`, open the administration area. Expected: no "Agents" menu item.
+7. Turn off `MCP_Enabled`. Expected: the "Register agent" button, the edit view, and the suspend and rotate actions are hidden. The list and the revoke and delete actions still show. Turn it back on.
+8. `tools/list` with the admin PAT holds no registration tool.
 
-Run the call again with `"capabilities":["post_rooms_banUser"]`. Expected: `error-agent-capabilities-refused`, with `not-allowed-for-agents` for that tool.
+## Scenario 1b: Seat limit (FR-059)
 
-## Scenario 1b: Register an agent with OAuth (US2, RP-2)
-
-1. Turn on `OAuth2_Allow_Dynamic_Client_Registration`. Register a client with `POST /oauth/register` and a loopback `redirect_uris`.
-2. Open `/oauth/authorize` with that client as the admin, approve, and exchange the code at `POST /oauth/token`. Store the access token in `OAUTH_TOKEN`.
-3. Call `post_agents_register` on `/api/v1/mcp` with `Authorization: Bearer $OAUTH_TOKEN` and a new `username`.
-
-Expected: the response holds the agent credential, and the owner is the admin. Call any MCP tool again with `OAUTH_TOKEN`. Expected: `401` with `invalid_token`.
-
-## Scenario 1c: Register an agent in the user administration (US2, RP-5)
-
-1. As the admin, open Administration → Users and click "Register agent". Fill in the name, the username `qs-form-agent`, the description, and the reply mode, and save.
-2. Expected: the view shows the user id and the token once. Close it and reopen the agent. Expected: the token is gone. The info panel shows the admin as the owner and the fixed capability set.
-3. Turn off `MCP_Enabled`. Expected: the "Register agent" button and the agent settings section are hidden. The revoke and delete actions still show. Turn it back on.
-
-## Scenario 1d: Seat limit (FR-059)
-
-Use a license with no free seat. Run the Scenario 1 call with a new `username`. Expected: `error-license-user-limit-reached`. In the user administration, the "Register agent" button is disabled like "New user".
+Use a license with no free seat. Expected: the "Register agent" button is disabled like "New user". `agents.register` with the admin PAT fails with `error-license-user-limit-reached`.
 
 ## Scenario 2: Scoped tool list (US2, FR-038)
 
@@ -53,14 +41,14 @@ curl -s "$MCP" -H "Content-Type: application/json" -H "X-User-Id: $AGENT_ID" -H 
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-Expected: exactly `get_agents_me`, `get_agents_messages`, and `post_agents_reply`.
+Expected: exactly `get_agents_me` and the fixed capability set (SH-009).
 
-`call "$AGENT_ID" "$AGENT_TOKEN" get_rooms_info '{"roomId":"GENERAL"}'` returns `error-agent-capability-not-allowed`. `call "$AGENT_ID" "$AGENT_TOKEN" get_agents_me '{}'` shows an empty `allowedRooms`. The agent is a member of no default channel (PQ-1).
+`call "$AGENT_ID" "$AGENT_TOKEN" get_chat_search '{"roomId":"GENERAL","searchText":"x"}'` returns `error-agent-capability-not-allowed`. `call "$AGENT_ID" "$AGENT_TOKEN" get_agents_me '{}'` shows an empty `allowedRooms`. The agent is a member of no default channel (FR-010).
 
 ## Scenario 3: Authorize a room (US3)
 
-1. Open Administration → Users → `qs-agent`. Expected: the row shows the agent badge and the `active` status.
-2. Add `#general` to the room allow list and save. Expected: `qs-agent` appears in the `#general` member list with the agent badge, with no other step.
+1. Open Administration → Agents. Expected: the `qs-agent` row shows the agent badge, the `active` status, and the owner.
+2. Edit `qs-agent`, add `#general` to the rooms, and save. Expected: `qs-agent` appears in the `#general` member list with the agent badge, with no other step.
 3. As the agent, post a reply to a message in a room that is not on the list. Expected: `error-agent-room-not-allowed` names the room, and the audit trail holds `agent.call.denied`.
 4. As `alice`, who lacks `manage-agents`, run `/invite @qs-agent` in a room she owns. Expected: the command fails with an error that names `manage-agents`, the agent is not a member, and the audit trail holds `agent.room.add.refused` (FR-062, FR-064).
 5. As `alice`, create a private group with `qs-agent` in the members. Expected: the creation fails with the same error.
@@ -84,20 +72,22 @@ Send 61 `post_agents_reply` calls inside one minute. Expected: call 61 fails wit
 
 ## Scenario 6: Approval card (US5)
 
-Register a second agent with `post_agents_approvals_create` and `get_agents_approvals_info`, and allow `#general`.
+Use `qs-agent`, with `#general` on its allow list. `alice`, the owner, is a member of `#general`.
 
-1. Create a card with no approvers. Expected: the card shows approve and reject buttons. The admin (the owner) is the only approver.
-2. As `alice`, click approve. Expected: the click is refused.
-3. As the admin, click reject. Expected: the card locks and shows the rejection, the admin, and the time.
-4. `get_agents_approvals_info` returns `rejected` and the admin.
-5. Create a card with `expiresAt` one minute ahead and wait two minutes. Expected: the card shows the expired state, and a click does nothing.
+1. Create a card with `post_agents_approvals_create` and no approvers. Expected: the card shows approve and reject buttons. `alice` is the only approver.
+2. As the admin, click approve. Expected: the click is refused.
+3. As `alice`, click reject. Expected: the card locks and shows the rejection, `alice`, and the time.
+4. `get_agents_approvals_info` returns `rejected` and `alice`.
+5. Add the agent to a room where `alice` is not a member, and create a card there with no approvers. Expected: `error-agent-approvers-required`, and no card is posted (FR-030).
+6. Create a card with `expiresAt` one minute ahead and wait two minutes. Expected: the card shows the expired state, and a click does nothing.
 
 ## Scenario 7: Lifetime (US6)
 
-1. `call "$ADMIN_ID" "$ADMIN_TOKEN" post_agents_suspend '{"agentId":"'$AGENT_ID'"}'`. Expected: the next agent call fails with `error-agent-suspended`. The info panel shows `suspended`. Old messages stay visible.
+1. As the admin, open the agent on the Agents page and click "Suspend". Expected: the next agent call fails with `error-agent-suspended`. The info panel shows `suspended`. Old messages stay visible.
 2. Reactivate it. Expected: the next agent call succeeds with the same token.
 3. Rotate the credential. Expected: the old token fails, and the new token works.
-4. Try to log in as `qs-agent` on the login screen. Expected: the login fails.
+4. As `alice`, the owner, call `POST /api/v1/agents.suspend` with her PAT. Expected: `403`. Owner controls wait (SH-011).
+5. Try to log in as `qs-agent` on the login screen. Expected: the login fails.
 
 ## Scenario 7b: MCP server as the only entry point (FR-053 to FR-055)
 
@@ -116,7 +106,7 @@ Use an agent with `get_agents_messages` and `#general` on its allow list. Contra
 ## Scenario 8: No regression (DC-2)
 
 - An existing bot account posts with its current credentials, and the message shows the Bot tag only.
-- A human PAT on the MCP server lists the same tools as before, plus the registration and owner tools.
+- A human PAT on the MCP server lists the same tools as before.
 
 ## Automated checks
 
@@ -124,7 +114,7 @@ Use an agent with `get_agents_messages` and `#general` on its allow list. Contra
 cd apps/meteor
 yarn testunit                                        # guard, scope, reply placement, rate counter
 yarn .testapi 'tests/end-to-end/api/agents*.ts'       # MCP scope suite (SC-003), REST refusal, DDP subscriptions
-yarn test:e2e --grep agent                           # badge, admin allow list, approval card
+yarn test:e2e --grep agent                           # Agents page, registration form, badge, allow list, approval card
 ```
 
 The API test suite covers every route in the agent tool table and a sample of routes outside it (SC-003). See [plan.md](plan.md#testing).
@@ -136,7 +126,7 @@ Run this scenario only after F-9 ships. Any MCP client works.
 1. The harness calls `get_agents_messages` with its cursor and `wait=10`. No message is pending.
 2. A human mentions the agent in an allowed room. Expect the call to return the mention within 1 s.
 3. The harness calls again with the new cursor and `wait=10`. Post nothing. Expect an empty result after 10 s, with the same cursor.
-4. The harness calls again with `wait=10`. The owner suspends the agent during the wait. Expect no message in the result.
+4. The harness calls again with `wait=10`. An admin suspends the agent during the wait. Expect no message in the result.
 5. Post a message while no call waits. Then call with the last cursor and `wait=10`. Expect the message at once.
 
 Contract: [contracts/mcp-tools.md, A-1](contracts/mcp-tools.md#amendment-a-1-long-poll-on-get_agents_messages).
