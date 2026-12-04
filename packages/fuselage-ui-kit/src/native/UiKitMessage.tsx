@@ -12,7 +12,6 @@ import WebCalloutBlock from '../blocks/CalloutBlock';
 import WebContextBlock from '../blocks/ContextBlock';
 import WebDividerBlock from '../blocks/DividerBlock';
 import WebHeaderBlock from '../blocks/HeaderBlock';
-import WebSectionBlock from '../blocks/SectionBlock';
 import { CardBlock, InfoCardBlock } from './blocks/card';
 import { CheckboxElement, LinearScaleElement, OverflowElement, RadioButtonElement, ToggleSwitchElement } from './blocks/controls';
 import { DatePickerElement, DateTimePickerElement, TimePickerElement } from './blocks/datepicker';
@@ -27,7 +26,7 @@ import { MultiStaticSelectElement, StaticSelectElement } from './blocks/select';
 import { DataTableBlock } from './blocks/dataTable';
 import { DataVisualizationBlock } from './blocks/dataVisualization';
 import { TableBlock } from './blocks/table';
-import { MarkdownBlock } from './blocks/layout';
+import { MarkdownBlock, SectionBlock as NativeSectionBlock } from './blocks/layout';
 import { CarouselBlock } from './blocks/carousel';
 import { ImageBlock, VideoBlock } from './blocks/media';
 import { PlanBlock } from './blocks/plan';
@@ -99,7 +98,7 @@ export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 	}
 
 	section(block: UiKit.SectionBlock, context: UiKit.BlockContext, index: number) {
-		return context === UiKit.BlockContext.BLOCK ? <WebSectionBlock key={index} block={block} context={context} index={index} surfaceRenderer={this} /> : null;
+		return context === UiKit.BlockContext.BLOCK ? <NativeSectionBlock key={index} block={block} renderer={this} /> : null;
 	}
 
 	header(block: UiKit.HeaderBlock, context: UiKit.BlockContext, index: number) {
@@ -322,7 +321,7 @@ export function UiKitMessage({ blocks, onAction = noop }: UiKitMessageProps) {
 
 	return (
 		<UiKitContext.Provider value={value}>
-			<View style={{ gap: 8, width: '100%' }}>{renderer.render(blocks)}</View>
+			<View style={{ gap: 8 }}>{renderer.render(blocks)}</View>
 		</UiKitContext.Provider>
 	);
 }
