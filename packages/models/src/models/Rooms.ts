@@ -1245,14 +1245,6 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 		return this.find<T, O>(query, options);
 	}
 
-	findByIdsExcludingType<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
-		ids: Array<IRoom['_id']>,
-		type: IRoom['t'],
-		options?: O,
-	): FindCursor<DocumentWithProjection<T, O>> {
-		return this.find<T, O>({ _id: { $in: ids }, t: { $ne: type } }, options);
-	}
-
 	findByTypeInIds<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		type: IRoom['t'],
 		ids: Array<IRoom['_id']>,

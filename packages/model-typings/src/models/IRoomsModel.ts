@@ -347,11 +347,6 @@ export interface IRoomsModel extends IBaseModel<IRoom> {
 		ids: string[],
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
-	findByIdsExcludingType<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
-		ids: string[],
-		type: IRoom['t'],
-		options?: O,
-	): FindCursor<DocumentWithProjection<T, O>>;
 	findPrivateRoomsByIdsWithAbacAttributes<
 		T extends Document = IRoom,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
