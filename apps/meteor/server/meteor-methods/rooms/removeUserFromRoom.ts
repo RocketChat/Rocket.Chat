@@ -5,7 +5,7 @@ import { Subscriptions, Rooms, Users } from '@rocket.chat/models';
 
 import { RoomMemberActions } from '../../../definition/IRoomTypeConfig';
 import { canAccessRoomAsync } from '../../lib/authorization';
-import { countUsersInRole } from '../../lib/authorization/countUsersInRole';
+import { countUsersInRole } from '../../lib/authorization/getUsersInRole';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { callbacks } from '../../lib/callbacks';
 import { afterRemoveFromRoomCallback } from '../../lib/callbacks/afterRemoveFromRoomCallback';

@@ -13,8 +13,7 @@ import {
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 
-import { countUsersInRole } from '../../lib/authorization/countUsersInRole';
-import { getUsersInRolePaginated } from '../../lib/authorization/getUsersInRole';
+import { countUsersInRole, getUsersInRolePaginated } from '../../lib/authorization/getUsersInRole';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { notifyOnRoleChanged } from '../../lib/notifyListener';
 import { removeUserFromRolesAsync } from '../../lib/roles/removeUserFromRoles';

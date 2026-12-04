@@ -45,7 +45,7 @@ before(async () => {
 	mock.module('../settings', { exports: { settings: { get: settingsGet } } });
 	mock.module('@rocket.chat/tools', { exports: { validateEmail } });
 	mock.module('../lib/roles/addUserRoles', { exports: { addUserRolesAsync } });
-	mock.module('../lib/authorization/countUsersInRole', { exports: { countUsersInRole } });
+	mock.module('../lib/authorization/getUsersInRole', { exports: { countUsersInRole } });
 	({ insertAdminUserFromEnv, insertInitialData } = await import('./initialData'));
 });
 

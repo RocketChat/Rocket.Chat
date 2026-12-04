@@ -3,7 +3,7 @@ import { isBannedSubscription } from '@rocket.chat/core-typings';
 import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
 
 import { canAccessRoomAsync } from './authorization';
-import { countUsersInRole } from './authorization/countUsersInRole';
+import { countUsersInRole } from './authorization/getUsersInRole';
 import { hasPermissionAsync } from './authorization/hasPermission';
 import { banUserFromRoom } from './rooms/banUserFromRoom';
 import { roomCoordinator } from './rooms/roomCoordinator';

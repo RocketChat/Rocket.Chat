@@ -2,7 +2,7 @@ import { api, Message, Team, ClientSafeError } from '@rocket.chat/core-services'
 import { isRoomFederated } from '@rocket.chat/core-typings';
 import { Subscriptions, Rooms, Users } from '@rocket.chat/models';
 
-import { countUsersInRole } from '../../lib/authorization/countUsersInRole';
+import { countUsersInRole } from '../../lib/authorization/getUsersInRole';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { beforeChangeRoomRole } from '../../lib/callbacks/beforeChangeRoomRole';
 import { notifyOnSubscriptionChangedById } from '../../lib/notifyListener';

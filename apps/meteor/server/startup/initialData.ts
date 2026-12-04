@@ -7,7 +7,7 @@ import colors from 'colors/safe';
 import { Meteor } from 'meteor/meteor';
 
 import { addCallHistoryTestData } from './callHistoryTestData';
-import { countUsersInRole } from '../lib/authorization/countUsersInRole';
+import { countUsersInRole } from '../lib/authorization/getUsersInRole';
 import { FileUpload } from '../lib/media/file-upload';
 import { notifyOnSettingChangedById } from '../lib/notifyListener';
 import { readPrivateAsset } from '../lib/privateAssets';
