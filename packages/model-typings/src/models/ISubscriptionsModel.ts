@@ -19,7 +19,24 @@ import type {
 import type { IBaseModel } from './IBaseModel';
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
 
+export type SubscriptionAggregation = {
+	receiver: [Pick<IUser, 'active' | 'emails' | 'language' | 'status' | 'statusConnection' | 'username' | 'settings'> | null];
+} & Pick<
+	ISubscription,
+	| 'desktopNotifications'
+	| 'emailNotifications'
+	| 'mobilePushNotifications'
+	| 'muteGroupMentions'
+	| 'name'
+	| 'rid'
+	| 'userHighlights'
+	| 'u'
+	| 'audioNotificationValue'
+>;
+
 export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
+	findNotificationRecipients(query: Filter<ISubscription>): Promise<SubscriptionAggregation[]>;
+
 	getBadgeCount(uid: string): Promise<number>;
 
 	findOneByRoomIdAndUserId<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(

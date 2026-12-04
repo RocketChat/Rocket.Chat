@@ -13,6 +13,12 @@ import type {
 import { traceInstanceMethods } from '@rocket.chat/tracing';
 import { ObjectId } from 'mongodb';
 import type {
+	AggregationCursor,
+	AggregateOptions,
+	BulkWriteResult,
+	IndexDescriptionInfo,
+	IndexSpecification,
+	CreateIndexesOptions,
 	AnyBulkWriteOperation,
 	BulkWriteOptions,
 	ChangeStream,
@@ -40,7 +46,8 @@ import type {
 	ClientSession,
 } from 'mongodb';
 
-import { getCollectionName, UpdaterImpl } from '..';
+import { getCollectionName } from '../getCollectionName';
+import { UpdaterImpl } from '../updater';
 import type { Updater } from '../updater';
 import { setUpdatedAt } from './setUpdatedAt';
 
@@ -51,20 +58,35 @@ const warnFields =
 			}
 		: (): void => undefined;
 
+export type TrashStore<T extends Document> = Pick<
+	Collection<T>,
+	'find' | 'findOne' | 'countDocuments' | 'updateOne' | 'bulkWrite' | 'deleteOne'
+>;
+
 type ModelOptions = {
 	preventSetUpdatedAt?: boolean;
 	collectionNameResolver?: (name: string) => string;
 	collection?: CollectionOptions;
 };
 
+// Model methods and private fields must share the same traced instance.
+class TracedModel {
+	constructor() {
+		return traceInstanceMethods(this);
+	}
+}
+
 export abstract class BaseRaw<
 	T extends { _id: string },
 	C extends DefaultFields<T> = undefined,
 	TDeleted extends RocketChatRecordDeleted<T> = RocketChatRecordDeleted<T>,
-> implements IBaseModel<T, C, TDeleted> {
+>
+	extends TracedModel
+	implements IBaseModel<T, C, TDeleted>
+{
 	protected defaultFields: C | undefined;
 
-	public readonly col: Collection<T>;
+	readonly #col: Collection<T>;
 
 	private preventSetUpdatedAt: boolean;
 
@@ -80,20 +102,19 @@ export abstract class BaseRaw<
 	 * @param options Model options
 	 */
 	constructor(
-		private db: Db,
+		db: Db,
 		protected name: string,
-		protected trash?: Collection<TDeleted>,
+		private readonly trash?: TrashStore<TDeleted>,
 		options?: ModelOptions,
 	) {
+		super();
 		this.collectionName = options?.collectionNameResolver ? options.collectionNameResolver(name) : getCollectionName(name);
 
-		this.col = this.db.collection(this.collectionName, options?.collection || {});
+		this.#col = db.collection(this.collectionName, options?.collection || {});
 
 		void this.createIndexes();
 
 		this.preventSetUpdatedAt = options?.preventSetUpdatedAt ?? false;
-
-		return traceInstanceMethods(this);
 	}
 
 	private pendingIndexes: Promise<void> | undefined;
@@ -106,7 +127,7 @@ export abstract class BaseRaw<
 				await this.pendingIndexes;
 			}
 
-			this.pendingIndexes = this.col.createIndexes(indexes).catch((e) => {
+			this.pendingIndexes = this.#col.createIndexes(indexes).catch((e) => {
 				console.warn(`Some indexes for collection '${this.collectionName}' could not be created:\n\t${e.message}`);
 			}) as unknown as Promise<void>;
 
@@ -124,6 +145,46 @@ export abstract class BaseRaw<
 
 	getCollectionName(): string {
 		return this.collectionName;
+	}
+
+	aggregate<P extends Document = Document>(pipeline: Document[], options?: AggregateOptions): AggregationCursor<P> {
+		return this.#col.aggregate<P>(pipeline, options);
+	}
+
+	bulkWrite(operations: readonly AnyBulkWriteOperation<T>[], options?: BulkWriteOptions): Promise<BulkWriteResult> {
+		return this.#col.bulkWrite(operations, options);
+	}
+
+	indexes(): Promise<IndexDescriptionInfo[]> {
+		return this.#col.indexes();
+	}
+
+	createIndex(key: IndexSpecification, options?: CreateIndexesOptions): Promise<string> {
+		return this.#col.createIndex(key, options);
+	}
+
+	dropIndex(name: string): Promise<Document> {
+		return this.#col.dropIndex(name);
+	}
+
+	updateManyWithoutTimestamp(filter: Filter<T>, update: UpdateFilter<T> | Document[]): Promise<UpdateResult> {
+		return this.#col.updateMany(filter, update);
+	}
+
+	distinct<K extends keyof WithId<T>>(key: K, filter: Filter<T> = {}) {
+		return this.#col.distinct(key, filter);
+	}
+
+	updateOneWithoutTimestamp(filter: Filter<T>, update: UpdateFilter<T>) {
+		return this.#col.updateOne(filter, update);
+	}
+
+	findOneAndUpdateWithPipeline(
+		filter: Filter<T>,
+		pipeline: Document[],
+		options: FindOneAndUpdateOptions & { includeResultMetadata?: false },
+	) {
+		return this.#col.findOneAndUpdate(filter, pipeline, options);
 	}
 
 	public getUpdater(): Updater<T> {
@@ -181,7 +242,7 @@ export abstract class BaseRaw<
 	}
 
 	/*
-	 * Every finder below asserts its result. `this.col` is a `Collection<T>` and yields `WithId<T>`,
+	 * Every finder below asserts its result. `this.#col` is a `Collection<T>` and yields `WithId<T>`,
 	 * while the signatures return `DocumentWithProjection<P, O>` — a conditional type TS cannot reduce
 	 * while `P` and `O` are still type parameters, so it cannot verify the assignment either way.
 	 * Assert to the declared type rather than `any`, so a Promise/FindCursor mix-up still fails to compile.
@@ -202,7 +263,7 @@ export abstract class BaseRaw<
 			} as Partial<T> & { _id: string };
 		}
 
-		const result = this.col.findOneAndUpdate(query, update, (options || {}) as FindOneAndUpdateOptions);
+		const result = this.#col.findOneAndUpdate(query, update, (options || {}) as FindOneAndUpdateOptions);
 
 		return result as Promise<DocumentWithDriverProjection<P, O> | null>;
 	}
@@ -221,9 +282,9 @@ export abstract class BaseRaw<
 		const q: Filter<T> = typeof query === 'string' ? ({ _id: query } as Filter<T>) : query;
 		const optionsDef = this.doNotMixInclusionAndExclusionFields(options);
 		if (optionsDef) {
-			return this.col.findOne(q, optionsDef) as Promise<DocumentWithProjection<P, O> | null>;
+			return this.#col.findOne(q, optionsDef) as Promise<DocumentWithProjection<P, O> | null>;
 		}
-		return this.col.findOne(q) as Promise<DocumentWithProjection<P, O> | null>;
+		return this.#col.findOne(q) as Promise<DocumentWithProjection<P, O> | null>;
 	}
 
 	find<P extends Document = T, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
@@ -231,7 +292,7 @@ export abstract class BaseRaw<
 		options?: O,
 	): FindCursor<DocumentWithProjection<P, O>> {
 		const optionsDef = this.doNotMixInclusionAndExclusionFields(options);
-		return this.col.find(query, optionsDef) as unknown as FindCursor<DocumentWithProjection<P, O>>;
+		return this.#col.find(query, optionsDef) as unknown as FindCursor<DocumentWithProjection<P, O>>;
 	}
 
 	findPaginated<P extends Document = T, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
@@ -240,8 +301,8 @@ export abstract class BaseRaw<
 	): FindPaginated<FindCursor<DocumentWithProjection<P, O>>> {
 		const optionsDef = this.doNotMixInclusionAndExclusionFields(options);
 
-		const cursor = optionsDef ? this.col.find(query, optionsDef) : this.col.find(query);
-		const totalCount = this.col.countDocuments(query);
+		const cursor = optionsDef ? this.#col.find(query, optionsDef) : this.#col.find(query);
+		const totalCount = this.#col.countDocuments(query);
 
 		return {
 			cursor: cursor as unknown as FindCursor<DocumentWithProjection<P, O>>,
@@ -271,17 +332,17 @@ export abstract class BaseRaw<
 					_id: new ObjectId().toHexString(),
 				} as Partial<T> & { _id: string };
 			}
-			return this.col.updateOne(filter, update, options);
+			return this.#col.updateOne(filter, update, options);
 		}
-		return this.col.updateOne(filter, update);
+		return this.#col.updateOne(filter, update);
 	}
 
-	updateMany(filter: Filter<T>, update: UpdateFilter<T> | Partial<T>, options?: UpdateOptions): Promise<Document | UpdateResult> {
+	updateMany(filter: Filter<T>, update: UpdateFilter<T> | Partial<T>, options?: UpdateOptions): Promise<UpdateResult> {
 		this.setUpdatedAt(update);
 		if (options) {
-			return this.col.updateMany(filter, update, options);
+			return this.#col.updateMany(filter, update, options);
 		}
-		return this.col.updateMany(filter, update);
+		return this.#col.updateMany(filter, update);
 	}
 
 	insertMany(docs: InsertionModel<T>[], options?: BulkWriteOptions): Promise<InsertManyResult<T>> {
@@ -295,7 +356,7 @@ export abstract class BaseRaw<
 		});
 
 		// TODO reavaluate following type casting
-		return this.col.insertMany(docs as unknown as OptionalUnlessRequiredId<T>[], options || {});
+		return this.#col.insertMany(docs as unknown as OptionalUnlessRequiredId<T>[], options || {});
 	}
 
 	insertOne(doc: InsertionModel<T>, options?: InsertOneOptions): Promise<InsertOneResult<T>> {
@@ -307,7 +368,7 @@ export abstract class BaseRaw<
 		this.setUpdatedAt(doc);
 
 		// TODO reavaluate following type casting
-		return this.col.insertOne(doc as unknown as OptionalUnlessRequiredId<T>, options || {});
+		return this.#col.insertOne(doc as unknown as OptionalUnlessRequiredId<T>, options || {});
 	}
 
 	removeById(_id: T['_id'], options?: { session?: ClientSession }): Promise<DeleteResult> {
@@ -321,9 +382,9 @@ export abstract class BaseRaw<
 	async deleteOne(filter: Filter<T>, options?: DeleteOptions & { bypassDocumentValidation?: boolean }): Promise<DeleteResult> {
 		if (!this.trash) {
 			if (options) {
-				return this.col.deleteOne(filter, options);
+				return this.#col.deleteOne(filter, options);
 			}
-			return this.col.deleteOne(filter);
+			return this.#col.deleteOne(filter);
 		}
 
 		const doc = await this.findOne(filter);
@@ -348,9 +409,9 @@ export abstract class BaseRaw<
 		}
 
 		if (options) {
-			return this.col.deleteOne(filter, options);
+			return this.#col.deleteOne(filter, options);
 		}
-		return this.col.deleteOne(filter);
+		return this.#col.deleteOne(filter);
 	}
 
 	/**
@@ -361,10 +422,10 @@ export abstract class BaseRaw<
 	 */
 	async findOneAndDelete(filter: Filter<T>, options?: FindOneAndDeleteOptions): Promise<WithId<T> | null> {
 		if (!this.trash) {
-			return this.col.findOneAndDelete(filter, options || {});
+			return this.#col.findOneAndDelete(filter, options || {});
 		}
 
-		const doc = await this.col.findOne(filter);
+		const doc = await this.#col.findOne(filter);
 		if (!doc) {
 			return null;
 		}
@@ -385,7 +446,7 @@ export abstract class BaseRaw<
 		);
 
 		try {
-			await this.col.deleteOne({ _id } as Filter<T>);
+			await this.#col.deleteOne({ _id } as Filter<T>);
 		} catch (e) {
 			await this.trash?.deleteOne({ _id } as Filter<TDeleted>);
 			throw e;
@@ -398,15 +459,16 @@ export abstract class BaseRaw<
 		return this.findOneAndDelete({ _id } as Filter<T>, options);
 	}
 
+	protected deleteManyPermanently(filter: Filter<T>, options?: DeleteOptions): Promise<DeleteResult> {
+		return this.#col.deleteMany(filter, options);
+	}
+
 	async deleteMany(
 		filter: Filter<T>,
 		options?: DeleteOptions & { onTrash?: (record: ResultFields<T, C>) => void; bulkTrash?: boolean },
 	): Promise<DeleteResult> {
 		if (!this.trash) {
-			if (options) {
-				return this.col.deleteMany(filter, options);
-			}
-			return this.col.deleteMany(filter);
+			return this.deleteManyPermanently(filter, options);
 		}
 
 		const cursor = this.find<ResultFields<T, C>>(filter, { session: options?.session });
@@ -430,7 +492,7 @@ export abstract class BaseRaw<
 				trashOperations.push({ updateOne: { filter: { _id } as Filter<TDeleted>, update: { $set: trash }, upsert: true } });
 				if (trashOperations.length === 1000) {
 					await this.trash?.bulkWrite(trashOperations.splice(0), { session: options.session });
-					deletedCount += (await this.col.deleteMany({ _id: { $in: ids.splice(0) } } as unknown as Filter<T>, options)).deletedCount;
+					deletedCount += (await this.#col.deleteMany({ _id: { $in: ids.splice(0) } } as unknown as Filter<T>, options)).deletedCount;
 				}
 			} else {
 				await this.trash?.updateOne(
@@ -455,10 +517,10 @@ export abstract class BaseRaw<
 		}
 
 		if (options) {
-			const result = await this.col.deleteMany({ _id: { $in: ids } } as unknown as Filter<T>, options);
+			const result = await this.#col.deleteMany({ _id: { $in: ids } } as unknown as Filter<T>, options);
 			return { ...result, deletedCount: result.deletedCount + deletedCount };
 		}
-		return this.col.deleteMany({ _id: { $in: ids } } as unknown as Filter<T>);
+		return this.#col.deleteMany({ _id: { $in: ids } } as unknown as Filter<T>);
 	}
 
 	// Trash
@@ -497,16 +559,13 @@ export abstract class BaseRaw<
 		const query = {
 			_id,
 			__collection__: this.name,
-		} as Filter<P | TDeleted>;
+		} as Filter<TDeleted>;
 
 		if (!this.trash) {
 			return null;
 		}
 
-		if (options) {
-			return (this.trash as Collection<P | TDeleted>).findOne(query, options);
-		}
-		return (this.trash as Collection<P | TDeleted>).findOne(query);
+		return this.trash.findOne(query, options);
 	}
 
 	private setUpdatedAt(record: UpdateFilter<T> | InsertionModel<T>): void {
@@ -568,17 +627,17 @@ export abstract class BaseRaw<
 	}
 
 	watch(pipeline?: object[]): ChangeStream<T> {
-		return this.col.watch(pipeline);
+		return this.#col.watch(pipeline);
 	}
 
 	countDocuments(query: Filter<T>, options?: CountDocumentsOptions): Promise<number> {
 		if (options) {
-			return this.col.countDocuments(query, options);
+			return this.#col.countDocuments(query, options);
 		}
-		return this.col.countDocuments(query);
+		return this.#col.countDocuments(query);
 	}
 
 	estimatedDocumentCount(): Promise<number> {
-		return this.col.estimatedDocumentCount();
+		return this.#col.estimatedDocumentCount();
 	}
 }

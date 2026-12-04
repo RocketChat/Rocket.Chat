@@ -49,8 +49,8 @@ import {
 	AuthenticationContext,
 	ToastMessagesContext,
 } from '@rocket.chat/ui-contexts';
-import type { VideoConfPopupPayload } from '@rocket.chat/ui-video-conf';
-import { VideoConfContext } from '@rocket.chat/ui-video-conf';
+import type { VideoConfPopupPayload } from '@rocket.chat/ui-video-conf/dist/VideoConfContext.js';
+import { VideoConfContext } from '@rocket.chat/ui-video-conf/dist/VideoConfContext.js';
 import type { Decorator } from '@storybook/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createInstance } from 'i18next';
@@ -132,6 +132,7 @@ export class MockedAppRootBuilder {
 		connected: true,
 		status: 'connected',
 		retryCount: 0,
+		sessionId: undefined,
 		disconnect: () => {
 			throw new Error('not implemented');
 		},
@@ -278,6 +279,7 @@ export class MockedAppRootBuilder {
 		loginWithToken: () => Promise.resolve(),
 		loginWithService: () => () => Promise.resolve(true),
 		loginWithIframe: async () => Promise.reject(new Error('loginWithIframe not implemented')),
+		loginWithSamlToken: async () => Promise.reject(new Error('loginWithSamlToken not implemented')),
 		loginWithTokenRoute: async () => Promise.reject(new Error('loginWithTokenRoute not implemented')),
 		queryLoginServices: {
 			getCurrentValue: () => this.authServices,
@@ -880,12 +882,14 @@ export class MockedAppRootBuilder {
 																			value={{
 																				generateTriggerId: () => '',
 																				emitInteraction: () => Promise.reject(new Error('not implemented')),
+																				suggestOptions: () => Promise.reject(new Error('not implemented')),
 																				getInteractionPayloadByViewId: () => undefined,
 																				handleServerInteraction: () => undefined,
 																				off: () => undefined,
 																				on: () => undefined,
 																				openView: () => undefined,
 																				disposeView: () => undefined,
+																				clearModals: () => undefined,
 																				notifyBusy: () => undefined,
 																				notifyIdle: () => undefined,
 																			}}

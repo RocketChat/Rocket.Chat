@@ -11,7 +11,7 @@ import {
 	Select,
 	TextInput,
 	ToggleSwitch,
-	Box,
+	Stack,
 } from '@rocket.chat/fuselage';
 import {
 	ContextualbarTitle,
@@ -19,6 +19,7 @@ import {
 	ContextualbarClose,
 	ContextualbarFooter,
 	ContextualbarScrollableContent,
+	useFormSubmitWithDirtyCheck,
 } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch, useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQueryClient } from '@tanstack/react-query';
@@ -28,7 +29,6 @@ import { useTranslation } from 'react-i18next';
 
 import { CustomFieldsAdditionalForm } from '../additionalForms';
 import { useRemoveCustomField } from './useRemoveCustomField';
-import { useFormSubmitWithDirtyCheck } from '../../../hooks/useFormSubmitWithDirtyCheck';
 import { omnichannelQueryKeys } from '../../../lib/queryKeys';
 
 export type EditCustomFieldsFormData = {
@@ -225,21 +225,21 @@ const EditCustomFields = ({ customFieldData, onClose }: { customFieldData?: Seri
 				</FormProvider>
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>
-				<ButtonGroup stretch>
-					<Button onClick={onClose}>{t('Cancel')}</Button>
-					<Button form={formId} variant='primary' type='submit'>
-						{t('Save')}
-					</Button>
-				</ButtonGroup>
-				{customFieldData?._id && (
-					<Box marginBlockStart={8}>
+				<Stack gap='x8'>
+					<ButtonGroup stretch>
+						<Button onClick={onClose}>{t('Cancel')}</Button>
+						<Button form={formId} variant='primary' type='submit'>
+							{t('Save')}
+						</Button>
+					</ButtonGroup>
+					{customFieldData?._id && (
 						<ButtonGroup stretch>
 							<Button icon='trash' variant='danger' onClick={() => handleDelete(customFieldData._id)}>
 								{t('Delete')}
 							</Button>
 						</ButtonGroup>
-					</Box>
-				)}
+					)}
+				</Stack>
 			</ContextualbarFooter>
 		</>
 	);

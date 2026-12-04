@@ -1,11 +1,13 @@
 import { css } from '@rocket.chat/css-in-js';
-import { Box, Text, useStyle } from '@rocket.chat/fuselage';
+import { useStyle } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { ILivechatContactWithManagerData } from '@rocket.chat/rest-typings';
 import { GenericTableCell, GenericTableRow } from '@rocket.chat/ui-client';
 
 import ContactItemMenu from './ContactItemMenu';
 import { OmnichannelRoomIcon } from '../../../../components/RoomIcon/OmnichannelRoomIcon';
+import TableIconLabel from '../../../../components/TableCells/TableIconLabel';
+import TableTimestamp from '../../../../components/TableCells/TableTimestamp';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
 import { useTimeFromNow } from '../../../../hooks/useTimeFromNow';
 import { useOmnichannelSource } from '../../hooks/useOmnichannelSource';
@@ -57,24 +59,14 @@ const ContactTableRow = ({ _id, name, contactManager, lastChat, channels }: ILiv
 			</GenericTableCell>
 			<GenericTableCell truncate>
 				{latestChannel?.details && (
-					<Box withTruncatedText display='flex' alignItems='center'>
-						<OmnichannelRoomIcon size='x20' source={latestChannel?.details} />
-						<Box withTruncatedText marginInlineStart={8}>
-							{getSourceLabel(latestChannel?.details)}
-						</Box>
-					</Box>
+					<TableIconLabel icon={<OmnichannelRoomIcon size='x20' source={latestChannel.details} />}>
+						{getSourceLabel(latestChannel.details)}
+					</TableIconLabel>
 				)}
 			</GenericTableCell>
 			<GenericTableCell truncate>{contactManager?.username}</GenericTableCell>
 			<GenericTableCell truncate>
-				{lastChat && (
-					<Box display='flex' flexDirection='column'>
-						<Text fontScale='p2m' truncate color='default'>
-							{formatDate(lastChat.ts)}
-						</Text>
-						<Text truncate>{getTimeFromNow(lastChat.ts)}</Text>
-					</Box>
-				)}
+				{lastChat && <TableTimestamp date={formatDate(lastChat.ts)} relative={getTimeFromNow(lastChat.ts)} />}
 			</GenericTableCell>
 			<GenericTableCell>
 				<ContactItemMenu _id={_id} name={name} channels={channels} />

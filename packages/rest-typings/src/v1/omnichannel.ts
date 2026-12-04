@@ -32,6 +32,7 @@ import type {
 	ILivechatContactChannel,
 	IUser,
 	OmichannelRoutingConfig,
+	UserStatus,
 } from '@rocket.chat/core-typings';
 import { ILivechatAgentStatus } from '@rocket.chat/core-typings';
 import type { WithId } from 'mongodb';
@@ -675,7 +676,7 @@ const POSTLivechatTagsDeleteSuccessResponseSchema = {
 
 export const POSTLivechatTagsDeleteSuccessResponse = ajv.compile<void>(POSTLivechatTagsDeleteSuccessResponseSchema);
 
-type LivechatTagsListProps = PaginatedRequest<{ text: string; viewAll?: 'true' | 'false'; department?: string }, 'name'>;
+type LivechatTagsListProps = PaginatedRequest<{ text?: string; viewAll?: 'true' | 'false'; department?: string }, 'name'>;
 
 const LivechatTagsListSchema = {
 	type: 'object',
@@ -698,7 +699,6 @@ const LivechatTagsListSchema = {
 			nullable: true,
 		},
 	},
-	required: ['text'],
 	additionalProperties: false,
 };
 
@@ -4375,14 +4375,6 @@ export type OmnichannelEndpoints = {
 	'/v1/livechat/monitors/:username': {
 		GET: () => ILivechatMonitor;
 	};
-	'/v1/livechat/tags': {
-		GET: (params: LivechatTagsListProps) => PaginatedResult<{
-			tags: ILivechatTag[];
-		}>;
-	};
-	'/v1/livechat/tags/:tagId': {
-		GET: () => ILivechatTag;
-	};
 	'/v1/livechat/department': {
 		GET: (params?: LivechatDepartmentProps) => PaginatedResult<{
 			departments: ILivechatDepartment[];
@@ -4738,7 +4730,7 @@ export type OmnichannelEndpoints = {
 		GET: (params: GETLivechatQueueParams) => PaginatedResult<{
 			queue: {
 				_id: string;
-				user: { _id: string; userId: string; username: string; status: string };
+				user: { _id: string; userId: string; username: string; status: UserStatus };
 				department: { _id: string; name: string };
 				chats: number;
 			}[];
@@ -4860,68 +4852,6 @@ export type OmnichannelEndpoints = {
 	'/v1/livechat/analytics/agents/available-for-service-history': {
 		GET: (params: LivechatAnalyticsAgentsAvailableForServiceHistoryProps) => PaginatedResult<{
 			agents: ILivechatAgentActivity[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/amount-of-chats': {
-		GET: (params: LivechatAnalyticsDepartmentsAmountOfChatsProps) => PaginatedResult<{
-			departments: IOmnichannelRoom[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/average-service-time': {
-		GET: (params: LivechatAnalyticsDepartmentsAverageServiceTimeProps) => PaginatedResult<{
-			departments: {
-				_id: string;
-				averageServiceTimeInSeconds: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/average-chat-duration-time': {
-		GET: (params: LivechatAnalyticsDepartmentsAverageChatDurationTimeProps) => PaginatedResult<{
-			departments: {
-				_id: string;
-				averageChatDurationTimeInSeconds: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/total-service-time': {
-		GET: (params: LivechatAnalyticsDepartmentsTotalServiceTimeProps) => PaginatedResult<{
-			departments: {
-				_id: string;
-				serviceTimeDuration: number;
-				chats: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/average-waiting-time': {
-		GET: (params: LivechatAnalyticsDepartmentsAverageWaitingTimeProps) => PaginatedResult<{
-			departments: {
-				_id: string;
-				averageWaitingTimeInSeconds: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/total-transferred-chats': {
-		GET: (params: LivechatAnalyticsDepartmentsTotalTransferredChatsProps) => PaginatedResult<{
-			departments: {
-				_id: string;
-				numberOfTransferredRooms: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/total-abandoned-chats': {
-		GET: (params: LivechatAnalyticsDepartmentsTotalAbandonedChatsProps) => PaginatedResult<{
-			departments: {
-				_id: string;
-				abandonedRooms: number;
-			}[];
-		}>;
-	};
-	'/v1/livechat/analytics/departments/percentage-abandoned-chats': {
-		GET: (params: LivechatAnalyticsDepartmentsPercentageAbandonedChatsProps) => PaginatedResult<{
-			departments: {
-				_id: string;
-				percentageOfAbandonedRooms: number;
-			}[];
 		}>;
 	};
 	'/v1/omnichannel/:rid/request-transcript': {

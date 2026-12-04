@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react';
 import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import WrappingOptionLabel from '../../../components/WrappingOptionLabel';
 import { useDepartmentsList } from '../hooks/useDepartmentsList';
 
 export type AutoCompleteDepartmentProps = {
@@ -63,7 +64,7 @@ const AutoCompleteDepartment = ({
 			options={departmentsItems}
 			placeholder={isPending ? t('Loading...') : t('Select_an_option')}
 			endReached={() => fetchNextPage()}
-			renderItem={({ label, ...props }) => <Option {...props} label={<span style={{ whiteSpace: 'normal' }}>{label}</span>} />}
+			renderItem={({ label, ...props }) => <Option {...props} label={<WrappingOptionLabel>{label}</WrappingOptionLabel>} />}
 		/>
 	);
 };

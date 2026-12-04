@@ -1,21 +1,21 @@
 import type { RefObject, CSSProperties } from 'react';
 import { useEffect, useRef, useState } from 'react';
 
-import { useSafely } from '../useSafely';
-import { useStableCallback } from '../useStableCallback';
-import type { Placement } from './Placement';
-import type { PlacementVariant } from './PlacementVariant';
-import type { Position } from './Position';
-import type { TargetBoundaries } from './getTargetBoundaries';
-import { getTargetBoundaries } from './getTargetBoundaries';
-import type { VariantBoundaries } from './getVariantBoundaries';
-import { getVariantBoundaries } from './getVariantBoundaries';
+import { useSafely } from '../useSafely.js';
+import { useStableCallback } from '../useStableCallback.js';
+import type { Placement } from './Placement.js';
+import type { PlacementVariant } from './PlacementVariant.js';
+import type { Position } from './Position.js';
+import type { TargetBoundaries } from './getTargetBoundaries.js';
+import { getTargetBoundaries } from './getTargetBoundaries.js';
+import type { VariantBoundaries } from './getVariantBoundaries.js';
+import { getVariantBoundaries } from './getVariantBoundaries.js';
 
-export type { Placement } from './Placement';
-export type { Position } from './Position';
-export type { PlacementVariant } from './PlacementVariant';
-export type { TargetBoundaries } from './getTargetBoundaries';
-export type { VariantBoundaries } from './getVariantBoundaries';
+export type { Placement } from './Placement.js';
+export type { Position } from './Position.js';
+export type { PlacementVariant } from './PlacementVariant.js';
+export type { TargetBoundaries } from './getTargetBoundaries.js';
+export type { VariantBoundaries } from './getVariantBoundaries.js';
 
 export type UsePositionOptions = {
 	margin?: number;
@@ -271,12 +271,12 @@ export function usePosition<TTarget extends Element, TAnchor extends Element>(
 		// The first placement waits for the frame in which the target's content has rendered, so it is measured once, at its size.
 		scheduleUpdate();
 
-		const observer = new ResizeObserver(scheduleUpdate);
-		observer.observe(anchor);
-		observer.observe(target);
+		const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(scheduleUpdate);
+		observer?.observe(anchor);
+		observer?.observe(target);
 
 		if (container) {
-			observer.observe(container);
+			observer?.observe(container);
 		}
 
 		view.addEventListener('scroll', scheduleUpdate, { capture: true, passive: true });
@@ -284,7 +284,7 @@ export function usePosition<TTarget extends Element, TAnchor extends Element>(
 
 		return () => {
 			view.cancelAnimationFrame(frame);
-			observer.disconnect();
+			observer?.disconnect();
 			view.removeEventListener('scroll', scheduleUpdate, { capture: true });
 			view.removeEventListener('resize', scheduleUpdate);
 		};

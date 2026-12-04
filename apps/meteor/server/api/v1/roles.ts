@@ -15,7 +15,6 @@ import {
 
 import { getUsersInRolePaginated } from '../../lib/authorization/getUsersInRole';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
-import { hasRoleAsync, hasAnyRoleAsync } from '../../lib/authorization/hasRole';
 import { notifyOnRoleChanged } from '../../lib/notifyListener';
 import { removeUserFromRolesAsync } from '../../lib/roles/removeUserFromRoles';
 import { addUserToRole } from '../../meteor-methods/auth/addUserToRole';
@@ -139,7 +138,7 @@ const rolesRoutes = API.v1
 				return API.v1.failure('error-role-not-found', 'Role not found');
 			}
 
-			if (await hasRoleAsync(user._id, role._id, roomId)) {
+			if (await Authorization.hasAnyRole(user._id, [role._id], roomId)) {
 				throw new ClientSafeError('error-user-already-in-role', 'User already in role');
 			}
 
@@ -292,7 +291,7 @@ const rolesRoutes = API.v1
 				throw new ClientSafeError('error-invalid-roleId', 'This role does not exist');
 			}
 
-			if (!(await hasAnyRoleAsync(user._id, [role._id], scope))) {
+			if (!(await Authorization.hasAnyRole(user._id, [role._id], scope))) {
 				throw new ClientSafeError('error-user-not-in-role', 'User is not in this role');
 			}
 
@@ -364,6 +363,6 @@ const rolesRoutes = API.v1
 type RolesEndpoints = ExtractRoutesFromAPI<typeof rolesRoutes>;
 
 declare module '@rocket.chat/rest-typings' {
-	// oxlint-disable-next-line @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends RolesEndpoints {}
 }

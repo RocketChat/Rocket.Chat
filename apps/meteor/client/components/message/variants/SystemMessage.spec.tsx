@@ -2,7 +2,7 @@ import { faker } from '@faker-js/faker';
 import type { IMessage } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { Random } from '@rocket.chat/random';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import SystemMessage from './SystemMessage';
@@ -95,7 +95,7 @@ describe('SystemMessage', () => {
 	});
 
 	describe('while selecting messages', () => {
-		const renderMessage = () => {
+		const mountMessage = () => {
 			const message = createBaseMessage('test');
 			render(<SystemMessage message={message} showUserAvatar />, { wrapper: wrapper.build() });
 			return message._id;
@@ -110,31 +110,33 @@ describe('SystemMessage', () => {
 		});
 
 		it('should select the message on a click', async () => {
-			const id = renderMessage();
+			const id = mountMessage();
 
 			await userEvent.click(screen.getByRole('listitem'));
 
 			expect(selectedMessageStore.isSelected(id)).toBe(true);
 		});
 
-		it.each(['Space', 'Enter'])('should select the message with the %s key', (code) => {
-			const id = renderMessage();
+		it.each(['Space', 'Enter'])('should select the message with the %s key', async (code) => {
+			const id = mountMessage();
 
-			fireEvent.keyDown(screen.getByRole('listitem'), { code });
+			act(() => screen.getByRole('listitem').focus());
+			await userEvent.keyboard(`[${code}]`);
 
 			expect(selectedMessageStore.isSelected(id)).toBe(true);
 		});
 
-		it('should ignore other keys', () => {
-			const id = renderMessage();
+		it('should ignore other keys', async () => {
+			const id = mountMessage();
 
-			fireEvent.keyDown(screen.getByRole('listitem'), { code: 'KeyA' });
+			act(() => screen.getByRole('listitem').focus());
+			await userEvent.keyboard('[KeyA]');
 
 			expect(selectedMessageStore.isSelected(id)).toBe(false);
 		});
 
 		it('should show a checkbox', () => {
-			renderMessage();
+			mountMessage();
 
 			expect(screen.getByRole('checkbox')).toBeInTheDocument();
 		});
@@ -146,7 +148,7 @@ describe('SystemMessage', () => {
 			render(<SystemMessage message={message} showUserAvatar />, { wrapper: wrapper.build() });
 
 			await userEvent.click(screen.getByRole('listitem'));
-			fireEvent.keyDown(screen.getByRole('listitem'), { code: 'Enter' });
+			await userEvent.keyboard('[Enter]');
 
 			expect(selectedMessageStore.isSelected(message._id)).toBe(false);
 			expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();

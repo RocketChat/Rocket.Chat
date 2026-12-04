@@ -33,7 +33,7 @@ const LocalMessageSearchHit = ({ hit, showUserAvatar }: LocalMessageSearchHitPro
 	const formatTime = useFormatTime();
 	const formatDateAndTime = useFormatDateAndTime();
 	const goToThread = useGoToThread();
-	const loadedMessage = Messages.use((state) => state.get(hit.id));
+	const loadedMessage = Messages.useStore((state) => state.get(hit.id));
 	const author = getSearchHitAuthor(hit, loadedMessage);
 	const displayName = useUserDisplayName({ name: author.name, username: author.username });
 

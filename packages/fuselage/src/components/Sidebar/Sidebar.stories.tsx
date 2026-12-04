@@ -1,20 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { action } from 'storybook/actions';
 
 import {
 	Sidebar,
 	SidebarAccordion,
 	SidebarAccordionItem,
 	SidebarBanner,
+	SidebarBannerLink,
 	SidebarCollapseGroup,
 	SidebarFooterContent,
-	SidebarItemAction,
 	SidebarLink,
 	SidebarItemBadge,
 	SidebarMedia,
 	SidebarMediaTitle,
 	SidebarMediaController,
-	SidebarListItem,
 	SidebarSection,
 	SidebarFooter,
 } from '.';
@@ -38,10 +36,6 @@ export default {
 		},
 	},
 	argTypes: {
-		collapsed: {
-			control: 'boolean',
-			description: 'Renders the sidebar in its collapsed (narrow) state.',
-		},
 		children: {
 			control: false,
 			description: 'Content of the sidebar.',
@@ -57,11 +51,10 @@ export const Default: Story = {
 			<Sidebar {...args}>
 				<SidebarBanner
 					title='You’ve reached the limit active contacts this month'
-					linkText='Learn more'
-					linkProps={{ href: '#' }}
-					onClick={action('click')}
 					addon={<Icon name='warning' color='danger' size='x24' />}
-				/>
+				>
+					<SidebarBannerLink href='#'>Learn more</SidebarBannerLink>
+				</SidebarBanner>
 				<SidebarSection>
 					<TextInput endAddon={<Icon name='magnifier' size='x20' />} small placeholder='Search' />
 					<IconButton icon='sort' title='Sort' size='medium' />
@@ -155,9 +148,6 @@ export const Default: Story = {
 							}
 						>
 							<Condensed />
-							<SidebarListItem>
-								<SidebarItemAction onClick={action('add team')}>Add team</SidebarItemAction>
-							</SidebarListItem>
 						</SidebarCollapseGroup>
 						<SidebarCollapseGroup
 							title='Discussions'
@@ -174,9 +164,6 @@ export const Default: Story = {
 							}
 						>
 							<Condensed />
-							<SidebarListItem>
-								<SidebarItemAction onClick={action('add team')}>Add discussion</SidebarItemAction>
-							</SidebarListItem>
 						</SidebarCollapseGroup>
 					</SidebarAccordionItem>
 				</SidebarAccordion>

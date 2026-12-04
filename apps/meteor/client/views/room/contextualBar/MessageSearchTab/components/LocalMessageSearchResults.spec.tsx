@@ -10,7 +10,7 @@ const mockLoadedMessages = new Map<string, unknown>();
 
 jest.mock('../../../../../stores', () => ({
 	Messages: {
-		use: (selector: (state: { get: (id: string) => unknown }) => unknown) => selector({ get: (id) => mockLoadedMessages.get(id) }),
+		useStore: (selector: (state: { get: (id: string) => unknown }) => unknown) => selector({ get: (id) => mockLoadedMessages.get(id) }),
 	},
 }));
 

@@ -91,7 +91,7 @@ jest.mock('../../../../stores', () => ({
 	Users: { state: { find: () => undefined } },
 	Messages: {
 		state: { find: () => undefined },
-		use: (selector: (state: { get: (id: string) => unknown }) => unknown) => selector({ get: () => undefined }),
+		useStore: (selector: (state: { get: (id: string) => unknown }) => unknown) => selector({ get: () => undefined }),
 	},
 }));
 

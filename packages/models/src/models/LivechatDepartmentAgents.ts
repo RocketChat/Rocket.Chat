@@ -6,7 +6,6 @@ import type {
 	FindOptionsWithProjection,
 } from '@rocket.chat/model-typings';
 import type {
-	Collection,
 	FindCursor,
 	Db,
 	Filter,
@@ -18,11 +17,11 @@ import type {
 	AggregationCursor,
 } from 'mongodb';
 
-import { Users } from '../index';
-import { BaseRaw } from './BaseRaw';
+import { Users } from '../proxies';
+import { BaseRaw, type TrashStore } from './BaseRaw';
 
 export class LivechatDepartmentAgentsRaw extends BaseRaw<ILivechatDepartmentAgents> implements ILivechatDepartmentAgentsModel {
-	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<ILivechatDepartmentAgents>>) {
+	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<ILivechatDepartmentAgents>>) {
 		super(db, 'livechat_department_agents', trash);
 	}
 
@@ -269,7 +268,7 @@ export class LivechatDepartmentAgentsRaw extends BaseRaw<ILivechatDepartmentAgen
 	}
 
 	findAllAgentsConnectedToListOfDepartments(departmentIds: string[]): Promise<string[]> {
-		return this.col.distinct('agentId', { departmentId: { $in: departmentIds }, departmentEnabled: true });
+		return this.distinct('agentId', { departmentId: { $in: departmentIds }, departmentEnabled: true });
 	}
 
 	findByAgentsAndDepartmentId<
@@ -284,7 +283,7 @@ export class LivechatDepartmentAgentsRaw extends BaseRaw<ILivechatDepartmentAgen
 	}
 
 	findDepartmentsOfAgent(agentId: string, enabled = false): AggregationCursor<ILivechatDepartmentAgents & { departmentName: string }> {
-		return this.col.aggregate<ILivechatDepartmentAgents & { departmentName: string }>([
+		return this.aggregate<ILivechatDepartmentAgents & { departmentName: string }>([
 			{
 				$match: {
 					agentId,
