@@ -1,4 +1,5 @@
-import { createContext } from 'react';
+import { Children, createContext, Fragment, isValidElement } from 'react';
+import type { ReactNode } from 'react';
 
 export type SegmentPosition = 'only' | 'first' | 'middle' | 'last';
 
@@ -26,3 +27,22 @@ export const segmentValue = (position: SegmentPosition, tone: SegmentTone, ghost
 	}
 	return segment;
 };
+
+/** Where the control at `index` sits among the `count` controls of a group. */
+export const positionOf = (index: number, count: number): SegmentPosition => {
+	if (count === 1) return 'only';
+	if (index === 0) return 'first';
+	return index === count - 1 ? 'last' : 'middle';
+};
+
+type GroupMember = { key: string; node: ReactNode };
+
+/** The controls of the group in order, with the controls of a fragment in its place, each under a key unique in the group. */
+export const segmentsOf = (children: ReactNode, prefix = ''): GroupMember[] =>
+	Children.toArray(children).flatMap((child, index) => {
+		const key = `${prefix}${isValidElement(child) ? child.key : index}`;
+		if (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment) {
+			return segmentsOf(child.props.children, `${key}/`);
+		}
+		return [{ key, node: child }];
+	});

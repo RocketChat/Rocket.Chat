@@ -1,3 +1,4 @@
+import { Room } from '@rocket.chat/core-services';
 import { Rooms, Users } from '@rocket.chat/models';
 
 export default async function handleOnLogin(login) {
@@ -30,13 +31,12 @@ export default async function handleOnLogin(login) {
 	});
 
 	this.sendCommand('registerUser', user);
-	const rooms = await Rooms.findBySubscriptionUserId(user._id).toArray();
-
-	rooms.forEach((room) => {
+	const rids = await Room.getUserRoomIds(user._id);
+	for await (const room of Rooms.findByIds(rids)) {
 		if (room.t === 'd') {
-			return;
+			continue;
 		}
 
 		this.sendCommand('joinedChannel', { room, user });
-	});
+	}
 }

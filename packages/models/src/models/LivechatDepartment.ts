@@ -3,7 +3,7 @@ import type { ILivechatDepartmentModel, DocumentWithProjection, FindOptionsWithP
 import { escapeRegExp } from '@rocket.chat/tools';
 import type { FindCursor, Db, Filter, FindOptions, UpdateResult, Document, IndexDescription, AggregationCursor } from 'mongodb';
 
-import { LivechatDepartmentAgents, LivechatUnitMonitors } from '../proxies';
+import { LivechatDepartmentAgents } from '../proxies';
 import { BaseRaw, type TrashStore } from './BaseRaw';
 
 export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implements ILivechatDepartmentModel {
@@ -384,45 +384,11 @@ export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implemen
 		]).toArray();
 	}
 
-	checkIfMonitorIsMonitoringDepartmentById(monitorId: string, departmentId: string): Promise<boolean> {
-		const aggregation = [
-			{
-				$match: {
-					enabled: true,
-					_id: departmentId,
-				},
-			},
-			{
-				$lookup: {
-					from: LivechatUnitMonitors.getCollectionName(),
-					localField: 'parentId',
-					foreignField: 'unitId',
-					as: 'monitors',
-					pipeline: [
-						{
-							$match: {
-								monitorId,
-							},
-						},
-					],
-				},
-			},
-			{
-				$match: {
-					monitors: {
-						$exists: true,
-						$ne: [],
-					},
-				},
-			},
-			{
-				$project: {
-					_id: 1,
-				},
-			},
-		];
-
-		return this.aggregate(aggregation).hasNext();
+	findOneEnabledByIdAndParentIds<
+		T extends Document = ILivechatDepartment,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(departmentId: ILivechatDepartment['_id'], parentIds: string[], options?: O): Promise<DocumentWithProjection<T, O> | null> {
+		return this.findOne<T, O>({ _id: departmentId, enabled: true, parentId: { $in: parentIds } }, options);
 	}
 
 	countArchived(): Promise<number> {

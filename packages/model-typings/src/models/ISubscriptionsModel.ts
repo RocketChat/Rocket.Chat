@@ -85,12 +85,6 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 
 	removeRolesByUserId(uid: IUser['_id'], roles: IRole['_id'][], rid: IRoom['_id']): Promise<UpdateResult>;
 
-	findUsersInRoles<P extends Document = IUser, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
-		roles: IRole['_id'][],
-		rid: string | undefined,
-		options?: O,
-	): Promise<FindCursor<DocumentWithProjection<P, O>>>;
-
 	addRolesByUserId(uid: IUser['_id'], roles: IRole['_id'][], rid?: IRoom['_id']): Promise<UpdateResult>;
 
 	isUserInRoleScope(uid: IUser['_id'], rid?: IRoom['_id']): Promise<boolean>;

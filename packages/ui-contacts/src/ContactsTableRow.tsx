@@ -22,7 +22,7 @@ export type ContactsTableRowProps = {
 };
 
 const ContactsTableRow = ({ contact, columns, onClick, onEdit, onDeleted }: ContactsTableRowProps) => {
-	const { _id, source, displayName, emails, phones, categories, companyName, officeLocation, _updatedAt } = contact;
+	const { _id, source, displayName, emails, phones, categories, companyName, officeLocation, avatarETag, _updatedAt } = contact;
 	const getContactAvatarPath = useContactAvatarPath();
 
 	const { hoverProps, isHovered } = useHover({});
@@ -44,7 +44,9 @@ const ContactsTableRow = ({ contact, columns, onClick, onEdit, onDeleted }: Cont
 			</GenericTableCell>
 			{columns.isVisible('displayName') && (
 				<GenericTableCell truncate>
-					<ContactsTableName avatar={<BaseAvatar size='x28' url={getContactAvatarPath({ contactId: _id, etag: _updatedAt })} />}>
+					<ContactsTableName
+						avatar={<BaseAvatar size='x28' url={getContactAvatarPath({ contactId: _id, etag: avatarETag ?? _updatedAt })} />}
+					>
 						<Text fontScale='p2' truncate>
 							{displayName}
 						</Text>

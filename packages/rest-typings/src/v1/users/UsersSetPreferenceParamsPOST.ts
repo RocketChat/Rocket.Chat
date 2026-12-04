@@ -1,5 +1,5 @@
 import { SIDEBAR_CATEGORY_ACTIVITY_FILTER_MAX_HOURS } from '@rocket.chat/core-typings';
-import type { ISidebarCategory, ThemePreference } from '@rocket.chat/core-typings';
+import type { ISidebarCategory, ISidebarTeam, ThemePreference } from '@rocket.chat/core-typings';
 
 import { ajv } from '../Ajv';
 
@@ -42,6 +42,7 @@ export type UsersSetPreferencesParamsPOST = {
 		sidebarDisplayAvatar?: boolean;
 		sidebarGroupByType?: boolean;
 		sidebarCategories?: ISidebarCategory[];
+		sidebarTeams?: ISidebarTeam[];
 		muteFocusedConversations?: boolean;
 		dontAskAgainList?: Array<{ action: string; label: string }>;
 		featuresPreview?: { name: string; value: boolean }[];
@@ -56,6 +57,7 @@ export type UsersSetPreferencesParamsPOST = {
 		enableMobileRinging?: boolean;
 		mentionsWithSymbol?: boolean;
 		desktopNotificationVoiceCalls?: boolean;
+		receiveReactionNotifications?: boolean;
 		utcOffset?: number;
 	};
 };
@@ -223,6 +225,19 @@ const UsersSetPreferencesParamsPostSchema = {
 						additionalProperties: false,
 					},
 				},
+				sidebarTeams: {
+					type: 'array',
+					items: {
+						type: 'object',
+						properties: {
+							_id: { type: 'string', minLength: 1 },
+							showUnreads: { type: 'boolean', nullable: true },
+							keepUnreadsOnTop: { type: 'boolean', nullable: true },
+						},
+						required: ['_id'],
+						additionalProperties: false,
+					},
+				},
 				muteFocusedConversations: {
 					type: 'boolean',
 					nullable: true,
@@ -290,6 +305,10 @@ const UsersSetPreferencesParamsPostSchema = {
 					nullable: true,
 				},
 				desktopNotificationVoiceCalls: {
+					type: 'boolean',
+					nullable: true,
+				},
+				receiveReactionNotifications: {
 					type: 'boolean',
 					nullable: true,
 				},

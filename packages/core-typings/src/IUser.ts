@@ -213,6 +213,12 @@ export interface ISidebarCategory {
 	activityFilterHours?: number;
 }
 
+export interface ISidebarTeam {
+	_id: string;
+	showUnreads?: boolean;
+	keepUnreadsOnTop?: boolean;
+}
+
 export interface IUser extends IRocketChatRecord {
 	createdAt: Date;
 	roles: IRole['_id'][];
