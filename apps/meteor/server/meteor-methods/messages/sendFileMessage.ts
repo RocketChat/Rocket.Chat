@@ -161,7 +161,7 @@ export const parseFileIntoMessageAttachments = async (
 	return { files, attachments };
 };
 
-const isFileMessageData = ajv.compile({
+export const fileMessageDataSchema = {
 	type: 'object',
 	properties: {
 		avatar: { type: 'string' },
@@ -179,7 +179,9 @@ const isFileMessageData = ajv.compile({
 		},
 	},
 	additionalProperties: false,
-});
+};
+
+const isFileMessageData = ajv.compile(fileMessageDataSchema);
 
 export const sendFileMessage = async (
 	userId: string,

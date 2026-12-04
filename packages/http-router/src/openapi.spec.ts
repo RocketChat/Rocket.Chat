@@ -188,10 +188,18 @@ describe('buildOperation', () => {
 			required: true,
 			content: { 'application/json': { schema: body.schema, example: { bannerId: 'ByehQjC44FwMeiLbX' } } },
 		});
+	});
 
-		expect(build('POST', '/api/v1/rooms.media', { body, bodyContentType: 'multipart/form-data' }).requestBody?.content).toHaveProperty(
-			'multipart/form-data',
-		);
+	it('documents multipart fields that are required by the stream handler', () => {
+		const body = ajv.compile({ type: 'object' });
+		const operation = build('POST', '/api/v1/rooms.media/{rid}', {
+			body,
+			bodyContentType: 'multipart/form-data',
+			bodySchema: { type: 'object', properties: { file: { type: 'string' } }, required: ['file'] },
+		});
+
+		expect(operation.requestBody?.content['multipart/form-data'].schema).toMatchObject({ required: ['file'] });
+		expect(body({})).toBe(true);
 	});
 
 	it('should only carry an operation id when the route declares one', () => {
@@ -256,6 +264,15 @@ describe('buildOperation', () => {
 
 		expect(Object.keys(operation.responses[200].content ?? {})).toEqual(['image/svg+xml']);
 		expect(Object.keys(operation.responses[400].content ?? {})).toEqual(['application/json']);
+	});
+
+	it('omits content for an empty success response and keeps JSON errors', () => {
+		const operation = build('POST', '/api/v1/logout', { responseContentType: { 200: null } });
+
+		expect(operation.responses[200]).not.toHaveProperty('content');
+		expect(buildOperation('POST', '/api/v1/logout', { responseContentType: { 200: null } }).responses[200]).not.toHaveProperty('content');
+		expect(operation.responses[200].headers).toHaveProperty('X-RateLimit-Limit');
+		expect(operation.responses[400].content).toHaveProperty('application/json');
 	});
 
 	it('should merge declared response headers with the rate limit ones', () => {
