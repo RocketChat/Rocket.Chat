@@ -147,6 +147,7 @@ function Block({ block, source }: { block: MessageParser.Root[number]; source?: 
 
 const Markup = ({ tokens, source }: MarkupProps) => {
 	if (!Array.isArray(tokens)) return null;
+	if (tokens.length === 1) return <Block block={tokens[0]} source={source} />;
 	return (
 		<View style={{ gap }}>
 			{tokens.map((block, i) => (
