@@ -1,0 +1,14 @@
+apps/meteor/tests/end-to-end/api/request-seats.ts
+  h_4c386397e672f4 29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d37f3bb14e76adf42d7e8b7669ffb8c7e15a76eb",
+  "prompts": {},
+  "humans": {
+    "h_4c386397e672f4": {
+      "author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
