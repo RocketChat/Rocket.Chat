@@ -12,6 +12,6 @@ export const useKeyboardShortcutsHotkey = () => {
 			event.preventDefault();
 			setModal(<KeyboardShortcutsModal onClose={() => setModal(null)} />);
 		},
-		{ label: 'Show keyboard shortcuts', category: 'General' },
+		{ descriptionKey: 'Keyboard_Shortcuts_Show_Keyboard_Shortcuts', category: 'General' },
 	);
 };

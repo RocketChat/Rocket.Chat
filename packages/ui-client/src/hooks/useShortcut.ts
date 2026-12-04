@@ -7,17 +7,18 @@ import type { ShortcutScope, ShortcutSnapshot } from '../lib/shortcutRegistry';
 type UseShortcutOptions = {
 	scope?: ShortcutScope;
 	label?: string;
+	descriptionKey?: string;
 	category?: string;
 	ignoreInputs?: boolean;
 };
 
 export const useShortcut = (key: string, handler: (event: KeyboardEvent) => void, options: UseShortcutOptions = {}): void => {
-	const { scope = 'workspace', label, category, ignoreInputs = true } = options;
+	const { scope = 'workspace', label, descriptionKey, category, ignoreInputs = true } = options;
 	const stableHandler = useStableCallback(handler);
 
 	useEffect(
-		() => shortcutRegistry.registerShortcut({ key, handler: stableHandler, scope, label, category, ignoreInputs }),
-		[key, stableHandler, scope, label, category, ignoreInputs],
+		() => shortcutRegistry.registerShortcut({ key, handler: stableHandler, scope, label, descriptionKey, category, ignoreInputs }),
+		[key, stableHandler, scope, label, descriptionKey, category, ignoreInputs],
 	);
 };
 
