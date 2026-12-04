@@ -13,7 +13,10 @@ export type CatalogEntry = {
 	selector?: string;
 };
 
-const sameLabel = (a: ISecurityLabel, b: ISecurityLabel): boolean => {
+/**
+ * Whether two labels say the same thing: same policy, classification and set of categories, in any order.
+ */
+export const sameLabel = (a: ISecurityLabel, b: ISecurityLabel): boolean => {
 	if (a.policyId !== b.policyId || a.classification !== b.classification || a.categories.length !== b.categories.length) {
 		return false;
 	}

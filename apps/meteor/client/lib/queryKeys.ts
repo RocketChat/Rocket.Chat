@@ -3,6 +3,7 @@ import type {
 	ILivechatDepartment,
 	IMessage,
 	IRoom,
+	ISecurityLabel,
 	ITeam,
 	IUser,
 	ILivechatAgent,
@@ -174,6 +175,8 @@ export const ABACQueryKeys = {
 		room: (roomId: string) => [...ABACQueryKeys.rooms.all(), roomId] as const,
 	},
 	securityPolicy: () => [...ABACQueryKeys.all, 'security-policy'] as const,
+	securityLabelOptions: (rid: string, scope: 'room' | 'sender') => [...ABACQueryKeys.all, 'security-label-options', rid, scope] as const,
+	securityLabelDescription: (label: ISecurityLabel) => [...ABACQueryKeys.all, 'security-label-description', label] as const,
 };
 
 export const callHistoryQueryKeys = {

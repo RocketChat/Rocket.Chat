@@ -19,6 +19,11 @@ import {
 	POSTAbacAttributeDefinitionSchema,
 	GETAbacAttributeIsInUseResponseSchema,
 	POSTRoomAbacAttributesBodySchema,
+	POSTRoomSecurityLabelsBodySchema,
+	GETRoomSecurityLabelOptionsQuerySchema,
+	GETRoomSecurityLabelOptionsResponseSchema,
+	POSTSecurityLabelDescribeBodySchema,
+	POSTSecurityLabelDescribeResponseSchema,
 	POSTSingleRoomAbacAttributeBodySchema,
 	PUTRoomAbacAttributeValuesBodySchema,
 	POSTAbacUsersSyncBodySchema,
@@ -42,6 +47,7 @@ import {
 import { API } from '../../../../server/api';
 import type { ExtractRoutesFromAPI } from '../../../../server/api/ApiClass';
 import { getPaginationItems } from '../../../../server/api/lib/getPaginationItems';
+import { canAccessRoomIdAsync } from '../../../../server/lib/authorization/canAccessRoom';
 import { getRoomAbacLockContext } from '../../../../server/lib/authorization/getRoomAbacLockContext';
 import { hasAllPermissionAsync, hasPermissionAsync } from '../../../../server/lib/authorization/hasPermission';
 import { settings } from '../../../../server/settings';
@@ -60,6 +66,13 @@ const assertSecurityPolicyManageable = (): void => {
 	}
 	if (settings.get('ABAC_PDP_Type') !== 'local') {
 		throw new AbacContractError(AbacErrorCode.SecurityPolicyRequiresLocalPdp);
+	}
+};
+
+const assertSecurityLabelsOn = (): void => {
+	assertSecurityPolicyManageable();
+	if (!settings.get('ABAC_Security_Labels_Enabled')) {
+		throw new AbacContractError(AbacErrorCode.SecurityLabelsUnavailable);
 	}
 };
 
@@ -128,6 +141,82 @@ const abacEndpoints = API.v1
 			// license check is also not required
 			await Abac.setRoomAbacAttributes(rid, {}, toAbacActor(this.user), 'manage-abac-admin-rooms');
 			return API.v1.success();
+		},
+	)
+	.post(
+		'abac/rooms/:rid/security-labels',
+		{
+			authRequired: true,
+			body: POSTRoomSecurityLabelsBodySchema,
+			response: {
+				200: GenericSuccessSchema,
+				401: validateUnauthorizedErrorResponse,
+				400: GenericErrorSchema,
+				403: validateForbiddenErrorResponse,
+			},
+			license: ['abac'],
+		},
+		async function action() {
+			const { rid } = this.urlParams;
+
+			if (!(await getRoomAttributesGrant(this.userId, rid))) {
+				return API.v1.forbidden('User does not have the permissions required for this action');
+			}
+
+			// Turning a room's labels off stays possible once the workspace turned them off
+			if (this.bodyParams.enabled) {
+				assertSecurityLabelsOn();
+			}
+			await Abac.setRoomSecurityLabels(rid, this.bodyParams, toAbacActor(this.user));
+			return API.v1.success();
+		},
+	)
+	.get(
+		'abac/rooms/:rid/security-labels/options',
+		{
+			authRequired: true,
+			query: GETRoomSecurityLabelOptionsQuerySchema,
+			response: {
+				200: GETRoomSecurityLabelOptionsResponseSchema,
+				401: validateUnauthorizedErrorResponse,
+				400: GenericErrorSchema,
+				403: validateForbiddenErrorResponse,
+			},
+			license: ['abac'],
+		},
+		async function action() {
+			const { rid } = this.urlParams;
+			const asDefault = this.queryParams.for === 'room';
+
+			const allowed = asDefault ? await getRoomAttributesGrant(this.userId, rid) : await canAccessRoomIdAsync(rid, this.userId);
+			if (!allowed) {
+				return API.v1.forbidden('User does not have the permissions required for this action');
+			}
+
+			assertSecurityLabelsOn();
+			const options = await Abac.getSecurityLabelOptions(rid, {
+				...(!asDefault && { senderId: this.userId }),
+				lang: this.user.language || settings.get<string>('Language'),
+			});
+			return API.v1.success({ options });
+		},
+	)
+	.post(
+		'abac/security-labels/describe',
+		{
+			authRequired: true,
+			body: POSTSecurityLabelDescribeBodySchema,
+			response: {
+				200: POSTSecurityLabelDescribeResponseSchema,
+				401: validateUnauthorizedErrorResponse,
+				400: GenericErrorSchema,
+			},
+			license: ['abac'],
+		},
+		async function action() {
+			assertSecurityLabelsOn();
+			const description = await Abac.describeSecurityLabel(this.bodyParams.label, this.user.language || settings.get<string>('Language'));
+			return API.v1.success(description);
 		},
 	)
 	// add an abac attribute by key
@@ -473,6 +562,7 @@ const abacEndpoints = API.v1
 							'abac.attribute.store.switched',
 							'abac.membership.evaluated',
 							'abac.security.policy.changed',
+							'abac.object.security.labels.changed',
 						],
 					},
 				},
@@ -495,6 +585,7 @@ const abacEndpoints = API.v1
 					| IServerEvents['abac.attribute.store.switched']
 					| IServerEvents['abac.membership.evaluated']
 					| IServerEvents['abac.security.policy.changed']
+					| IServerEvents['abac.object.security.labels.changed']
 				)[],
 				count: events.length,
 				offset,

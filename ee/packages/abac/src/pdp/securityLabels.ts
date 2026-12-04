@@ -1,15 +1,28 @@
-import type { IAbacAttributeDefinition, IRoom, ISecurityClearance, ISecurityLabel, ISecurityReaderAccess } from '@rocket.chat/core-typings';
+import type {
+	IAbacAttributeDefinition,
+	IRoom,
+	ISecurityClearance,
+	ISecurityLabel,
+	ISecurityReaderAccess,
+	SecurityLabelDescription,
+	SecurityLabelOptions,
+} from '@rocket.chat/core-typings';
 import {
 	CLASSIFICATION_ATTRIBUTE_KEY,
 	attributesFromPolicy,
 	canAccess,
 	clearanceFromAttributes,
+	displayMarking,
+	labelOptions,
 	readerAccess,
 	validateLabel,
 } from '@rocket.chat/security-labels';
 import type { SecurityPolicy, SpifAttribute } from '@rocket.chat/security-labels';
 
 import type { EvaluableSubject, LabelAccessDecision, LabelCheck } from './types';
+
+const limitsLabels = (room: Pick<IRoom, 'abacAttributes'>): boolean =>
+	Boolean(room.abacAttributes?.some(({ key }) => key === CLASSIFICATION_ATTRIBUTE_KEY));
 
 /**
  * The active security policy with the ABAC attributes generated from it, as the local PDP evaluates labels.
@@ -60,7 +73,7 @@ export class LabelDecisions {
 		if (!validity.allowed) {
 			return validity;
 		}
-		if (!room.abacAttributes?.some(({ key }) => key === CLASSIFICATION_ATTRIBUTE_KEY)) {
+		if (!limitsLabels(room)) {
 			return { allowed: true };
 		}
 		const roomClearance = this.clearanceOf(room.abacAttributes);
@@ -78,5 +91,30 @@ export class LabelDecisions {
 		return peerClearance && canAccess(this.policy, label, peerClearance)
 			? { allowed: true }
 			: { allowed: false, reason: 'peer-not-cleared' };
+	}
+
+	/**
+	 * What a label may be composed of in a room, by a sender when one is given: someone without a clearance may compose
+	 * nothing, while a room limits labels only as {@link allowedInRoom} does.
+	 */
+	optionsIn(
+		room: Pick<IRoom, 'abacAttributes'>,
+		sender: Pick<EvaluableSubject, 'abacAttributes'> | undefined,
+		lang?: string,
+	): SecurityLabelOptions {
+		const none: ISecurityClearance = { policyId: this.policy.id, classifications: [], categories: [] };
+		const clearances = [
+			...(sender ? [this.clearanceOf(sender.abacAttributes) ?? none] : []),
+			...(limitsLabels(room) ? [this.clearanceOf(room.abacAttributes) ?? none] : []),
+		];
+		return labelOptions(this.policy, clearances, { lang });
+	}
+
+	describe(label: ISecurityLabel, lang?: string): SecurityLabelDescription {
+		return {
+			valid: this.validate(label).allowed,
+			marking: displayMarking(this.policy, label, { lang }),
+			portionMarking: displayMarking(this.policy, label, { lang, location: 'portion' }),
+		};
 	}
 }

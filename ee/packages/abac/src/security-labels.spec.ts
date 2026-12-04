@@ -1,4 +1,5 @@
-import type { IAbacAttributeDefinition, ISecurityLabel } from '@rocket.chat/core-typings';
+import { Message } from '@rocket.chat/core-services';
+import type { IAbacAttributeDefinition, IRoom, ISecurityLabel } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 import { accessRequirement, attributesFromPolicy, meetsRequirement, parseSpif } from '@rocket.chat/security-labels';
 import { labelFromJson, northShieldMatrix, northShieldSpif } from '@rocket.chat/security-labels/testing';
@@ -14,6 +15,8 @@ jest.mock('@rocket.chat/core-services', () => ({
 		onEvent = jest.fn();
 	},
 	Settings: { get: jest.fn() },
+	Message: { saveSystemMessage: jest.fn() },
+	api: { broadcast: jest.fn() },
 	ClientSafeError: class extends Error {},
 	isClientSafeError: () => false,
 }));
@@ -220,6 +223,123 @@ describe('AbacService security labels', () => {
 			await expect(service.assertLabelAllowed({ label: secret, senderId: 'ana', room: roomWithClearance })).rejects.toThrow(
 				'error-security-labels-unavailable',
 			);
+		});
+	});
+
+	describe('setRoomSecurityLabels', () => {
+		const actor = { _id: 'admin', username: 'admin', name: 'Admin' };
+		let stored: Partial<IRoom>;
+		const setSecurityLabelsById = jest.fn(async (_id: string, securityLabels: IRoom['securityLabels']) => {
+			stored = { ...stored, securityLabels };
+			return stored as IRoom;
+		});
+		const createAuditServerEvent = jest.fn(async () => undefined);
+
+		beforeAll(() => {
+			mockModel('Rooms', {
+				findOneByIdAndType: async (_id: string, t: string) => (t === 'p' && _id === stored._id ? stored : null),
+				setSecurityLabelsById,
+			});
+			mockModel('ServerEvents', { createAuditServerEvent });
+		});
+
+		beforeEach(() => {
+			stored = { _id: 'r1', t: 'p', name: 'intel-assessments', ...room };
+			jest.mocked(Message.saveSystemMessage).mockClear();
+			setSecurityLabelsById.mockClear();
+			createAuditServerEvent.mockClear();
+		});
+
+		const restricted = label({ pol: 'NORTH SHIELD', cls: 'RESTRICTED' });
+		const posted = () => jest.mocked(Message.saveSystemMessage).mock.calls.map(([type]) => type);
+
+		it('turns labels on with a default within the room clearance, and says so in the room', async () => {
+			await service.setRoomSecurityLabels('r1', { enabled: true, defaultLabel: restricted }, actor);
+
+			expect(setSecurityLabelsById).toHaveBeenCalledWith('r1', { enabled: true, defaultLabel: restricted });
+			expect(posted()).toEqual(['abac-security-labels-enabled']);
+			expect(createAuditServerEvent).toHaveBeenCalledWith(
+				'abac.object.security.labels.changed',
+				expect.objectContaining({ change: 'enabled', previous: null }),
+				expect.objectContaining({ _id: 'admin' }),
+			);
+		});
+
+		it('announces a new default, and nothing when the same default comes back', async () => {
+			await service.setRoomSecurityLabels('r1', { enabled: true }, actor);
+			await service.setRoomSecurityLabels('r1', { enabled: true, defaultLabel: secret }, actor);
+			await service.setRoomSecurityLabels('r1', { enabled: true, defaultLabel: { ...secret, categories: [...secret.categories] } }, actor);
+
+			expect(posted()).toEqual(['abac-security-labels-enabled', 'abac-security-labels-default-changed']);
+		});
+
+		it('drops the default when labels are turned off', async () => {
+			await service.setRoomSecurityLabels('r1', { enabled: true, defaultLabel: secret }, actor);
+			await service.setRoomSecurityLabels('r1', { enabled: false, defaultLabel: secret }, actor);
+
+			expect(stored.securityLabels).toEqual({ enabled: false });
+			expect(posted()).toEqual(['abac-security-labels-enabled', 'abac-security-labels-disabled']);
+		});
+
+		it.each([
+			['an invalid default', { ...secret, classification: 99 }, 'error-security-label-invalid'],
+			['a default above the room clearance', label({ pol: 'NORTH SHIELD', cls: 'TOP SECRET' }), 'error-security-label-not-allowed-in-room'],
+		])('refuses %s and changes nothing', async (_, defaultLabel, code) => {
+			await expect(service.setRoomSecurityLabels('r1', { enabled: true, defaultLabel }, actor)).rejects.toThrow(code);
+			expect(setSecurityLabelsById).not.toHaveBeenCalled();
+			expect(posted()).toEqual([]);
+		});
+
+		it('refuses to turn labels on without a policy, but still turns them off', async () => {
+			await service.setRoomSecurityLabels('r1', { enabled: true }, actor);
+			service.setSecurityPolicy(undefined);
+
+			await expect(service.setRoomSecurityLabels('r1', { enabled: true }, actor)).rejects.toThrow('error-security-labels-unavailable');
+			await service.setRoomSecurityLabels('r1', { enabled: false }, actor);
+			expect(stored.securityLabels).toEqual({ enabled: false });
+		});
+	});
+
+	describe('label options and descriptions', () => {
+		const names = (options: Awaited<ReturnType<AbacService['getSecurityLabelOptions']>>) => ({
+			classifications: options.classifications.map(({ name }) => name),
+			tags: Object.fromEntries(options.tags.map(({ name, categories }) => [name, categories.map((category) => category.name)])),
+		});
+
+		beforeAll(() => {
+			mockModel('Rooms', {
+				findOneByIdAndType: async (_id: string) => ({ _id, t: 'p', ...room }),
+			});
+		});
+
+		it('offers, for a room default, what the room clearance covers', async () => {
+			const options = names(await service.getSecurityLabelOptions('r1', {}));
+
+			expect(options.classifications).toEqual(['UNCLASSIFIED', 'RESTRICTED', 'CONFIDENTIAL', 'SECRET']);
+			expect(options.tags).toMatchObject({ 'Special Category': ['INTEL'], 'Releasable To': ['NSO'] });
+		});
+
+		it('narrows the options to what the sender is also cleared for', async () => {
+			expect(names(await service.getSecurityLabelOptions('r1', { senderId: 'sofia' }))).toMatchObject({
+				classifications: ['UNCLASSIFIED', 'RESTRICTED', 'CONFIDENTIAL'],
+				tags: { 'Releasable To': ['NSO'] },
+			});
+			expect((await service.getSecurityLabelOptions('r1', { senderId: 'noah' })).classifications).toEqual([]);
+		});
+
+		it('describes a label with its markings', async () => {
+			const description = await service.describeSecurityLabel(secret);
+
+			expect(description.valid).toBe(true);
+			expect(description.marking.text).toContain('SECRET');
+			expect(description.portionMarking.text).toEqual(expect.any(String));
+			expect((await service.describeSecurityLabel({ ...secret, classification: 99 })).valid).toBe(false);
+		});
+
+		it('refuses both without a policy', async () => {
+			service.setSecurityPolicy(undefined);
+			await expect(service.getSecurityLabelOptions('r1', {})).rejects.toThrow('error-security-labels-unavailable');
+			await expect(service.describeSecurityLabel(secret)).rejects.toThrow('error-security-labels-unavailable');
 		});
 	});
 });

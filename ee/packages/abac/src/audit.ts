@@ -14,6 +14,8 @@ import type {
 	MinimalUser,
 	AbacActionPerformed,
 	AbacSecurityPolicyChange,
+	AbacRoomSecurityLabelsChange,
+	IRoomSecurityLabels,
 } from '@rocket.chat/core-typings';
 import { ServerEvents } from '@rocket.chat/models';
 
@@ -187,6 +189,19 @@ export const Audit = {
 		return audit(
 			'abac.security.policy.changed',
 			{ change, reason: 'security-policy', policy, previous, removedValues },
+			{ type: 'user', _id: actor._id, username: actor.username, ip: '0.0.0.0', useragent: '' },
+		);
+	},
+	roomSecurityLabelsChanged: async (
+		room: MinimalRoom,
+		change: AbacRoomSecurityLabelsChange,
+		previous: IRoomSecurityLabels | null,
+		current: IRoomSecurityLabels,
+		actor: AbacActor,
+	) => {
+		return audit(
+			'abac.object.security.labels.changed',
+			{ room, change, reason: 'room-security-labels-change', previous, current },
 			{ type: 'user', _id: actor._id, username: actor.username, ip: '0.0.0.0', useragent: '' },
 		);
 	},

@@ -10,6 +10,8 @@ import type {
 	ISecurityReaderAccess,
 	AtLeast,
 	IUser,
+	SecurityLabelDescription,
+	SecurityLabelOptions,
 } from '@rocket.chat/core-typings';
 import { Rooms, Users } from '@rocket.chat/models';
 import type { SecurityPolicy } from '@rocket.chat/security-labels';
@@ -94,6 +96,18 @@ export class LocalPDP implements IPolicyDecisionPoint {
 
 	labelAllowedForPeer(label: ISecurityLabel, peerAttributes: IAbacAttributeDefinition[] | undefined): LabelCheck {
 		return this.withLabels(NO_ANSWER, (labels) => labels.allowedForPeer(label, peerAttributes));
+	}
+
+	securityLabelOptions(
+		room: Pick<IRoom, 'abacAttributes'>,
+		sender: Pick<EvaluableSubject, 'abacAttributes'> | undefined,
+		lang?: string,
+	): SecurityLabelOptions | undefined {
+		return this.withLabels(undefined, (labels) => labels.optionsIn(room, sender, lang));
+	}
+
+	describeSecurityLabel(label: ISecurityLabel, lang?: string): SecurityLabelDescription | undefined {
+		return this.withLabels(undefined, (labels) => labels.describe(label, lang));
 	}
 
 	setRestrictToOwnedAttributes(value: boolean): void {

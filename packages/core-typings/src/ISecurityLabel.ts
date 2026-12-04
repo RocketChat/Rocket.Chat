@@ -30,6 +30,15 @@ export type ISecurityLabel = {
 };
 
 /**
+ * Whether the messages of a room carry security labels, and the label preselected for its senders.
+ */
+export type IRoomSecurityLabels = {
+	enabled: boolean;
+	/** A label not yet applied to anything, hence without dates */
+	defaultLabel?: Pick<ISecurityLabel, 'policyId' | 'classification' | 'categories'>;
+};
+
+/**
  * What a user may read, or what a room may carry, under one policy.
  */
 export type ISecurityClearance = {
@@ -79,3 +88,45 @@ export type ISecurityReaderAccess = {
 	classifications: number[];
 	keys: string[];
 }[];
+
+/**
+ * A classification offered to someone composing a label, with its marking as shown on its own.
+ */
+export type SecurityLabelClassificationOption = {
+	lacv: number;
+	name: string;
+	marking: string;
+	color: string;
+};
+
+/**
+ * One SPIF `securityCategoryTag` offered to someone composing a label: the categories they may pick from it.
+ */
+export type SecurityLabelTagOption = {
+	tagSetId: string;
+	tagType: SecurityCategoryTagType;
+	name: string;
+	singleSelection: boolean;
+	categories: (SecurityCategory & { name: string })[];
+};
+
+/**
+ * The pieces a label may be composed of in one place: any combination of them is within every clearance that
+ * applies there, while the SPIF's own rules on combinations are checked when the label is used.
+ */
+export type SecurityLabelOptions = {
+	policyId: string;
+	policyName: string;
+	classifications: SecurityLabelClassificationOption[];
+	tags: SecurityLabelTagOption[];
+};
+
+/**
+ * How a label reads under the active policy: whether the policy accepts it, as a whole and as the short form
+ * shown next to a message.
+ */
+export type SecurityLabelDescription = {
+	valid: boolean;
+	marking: SecurityLabelDisplayMarking;
+	portionMarking: SecurityLabelDisplayMarking;
+};

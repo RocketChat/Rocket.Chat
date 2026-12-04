@@ -485,6 +485,7 @@ export interface IRoomsModel extends IBaseModel<IRoom> {
 	hasCreatedRolePrioritiesForRoom(rid: IRoom['_id'], syncVersion: number): Promise<number>;
 	countDistinctFederationRoomsExcluding(serverNames?: string[]): Promise<string[]>;
 	setAbacAttributesById(rid: IRoom['_id'], attributes: NonNullable<IRoom['abacAttributes']>): Promise<IRoom | null>;
+	setSecurityLabelsById(rid: IRoom['_id'], securityLabels: NonNullable<IRoom['securityLabels']>): Promise<IRoom | null>;
 	unsetAbacAttributesById(rid: IRoom['_id']): Promise<UpdateResult>;
 	unsetAllAbacAttributes(): Promise<Document | UpdateResult>;
 	updateSingleAbacAttributeValuesById(rid: IRoom['_id'], key: string, values: string[]): Promise<UpdateResult>;

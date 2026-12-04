@@ -1964,6 +1964,10 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 		return this.findOneAndUpdate({ _id }, { $set: { abacAttributes: attributes } }, { returnDocument: 'after' });
 	}
 
+	setSecurityLabelsById(_id: IRoom['_id'], securityLabels: NonNullable<IRoom['securityLabels']>): Promise<IRoom | null> {
+		return this.findOneAndUpdate({ _id }, { $set: { securityLabels } }, { returnDocument: 'after' });
+	}
+
 	unsetAbacAttributesById(_id: IRoom['_id']): Promise<UpdateResult> {
 		return this.updateOne({ _id }, { $unset: { abacAttributes: 1 } });
 	}

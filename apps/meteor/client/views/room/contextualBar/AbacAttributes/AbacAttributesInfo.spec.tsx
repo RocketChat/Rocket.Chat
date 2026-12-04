@@ -14,6 +14,10 @@ const appRoot = mockAppRoot().withTranslations('en', 'core', {
 	ABAC_Attribute_Rule_Any_Of_Hint: 'Any of: members need at least one of these values.',
 	ABAC_Attribute_Rule_Ordered_Hint: 'Ordered: members need this value or a higher one.',
 	ABAC_Workspace_Policy: 'Workspace policy: {{name}}',
+	ABAC_Security_Labels: 'Security labels',
+	ABAC_Manage_labels: 'Manage labels',
+	Enabled: 'Enabled',
+	Disabled: 'Disabled',
 });
 
 const renderInfo = (props: Partial<Parameters<typeof AbacAttributesInfo>[0]> = {}) => {
@@ -96,5 +100,33 @@ describe('AbacAttributesInfo', () => {
 		await userEvent.click(screen.getByRole('button', { name: 'Manage attributes' }));
 
 		expect(onManage).toHaveBeenCalledTimes(1);
+	});
+
+	describe('security labels', () => {
+		const attributes = [{ key: 'clearance', values: ['secret'] }];
+
+		it.each([
+			[false, 'Disabled'],
+			[true, 'Enabled'],
+		])('shows whether labels are on (%s) and opens their settings', async (securityLabelsEnabled, state) => {
+			const onManageLabels = jest.fn();
+			const { onManage } = renderInfo({ attributes, securityLabelsEnabled, onManageLabels });
+
+			const section = screen.getByRole('region', { name: 'Security labels' });
+			expect(within(section).getByText(state)).toBeInTheDocument();
+
+			await userEvent.click(within(section).getByRole('button', { name: 'Manage labels' }));
+			expect(onManageLabels).toHaveBeenCalled();
+
+			await userEvent.click(screen.getByRole('button', { name: 'Manage attributes' }));
+			expect(onManage).toHaveBeenCalled();
+		});
+
+		it('leaves labels out when the workspace offers none', () => {
+			renderInfo({ attributes });
+
+			expect(screen.queryByRole('region', { name: 'Security labels' })).not.toBeInTheDocument();
+			expect(screen.getByRole('button', { name: 'Manage attributes' })).toBeInTheDocument();
+		});
 	});
 });

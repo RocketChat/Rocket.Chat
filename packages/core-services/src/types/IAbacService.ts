@@ -16,6 +16,9 @@ import type {
 	MinimalApp,
 	ISecurityLabel,
 	ISecurityReaderAccess,
+	IRoomSecurityLabels,
+	SecurityLabelDescription,
+	SecurityLabelOptions,
 	IAbacSecurityPolicy,
 	AbacSecurityPolicyCheck,
 	AbacSecurityPolicySummary,
@@ -140,6 +143,9 @@ export interface IAbacService {
 	decideLabelAccess(userIds: string[], label: ISecurityLabel): Promise<SecurityLabelAccess>;
 	getReaderAccess(userId: string): Promise<ISecurityReaderAccess | undefined>;
 	assertLabelAllowed(params: { label: ISecurityLabel; senderId: string; room: Pick<IRoom, '_id' | 'abacAttributes'> }): Promise<void>;
+	setRoomSecurityLabels(rid: string, securityLabels: IRoomSecurityLabels, actor: AbacActor): Promise<void>;
+	getSecurityLabelOptions(rid: string, params: { senderId?: string; lang?: string }): Promise<SecurityLabelOptions>;
+	describeSecurityLabel(label: ISecurityLabel, lang?: string): Promise<SecurityLabelDescription>;
 	getActiveSecurityPolicy(): Promise<Omit<IAbacSecurityPolicy, 'xml'> | null>;
 	checkSecurityPolicy(xml: string): Promise<AbacSecurityPolicyCheck>;
 	activateSecurityPolicy(

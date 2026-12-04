@@ -9,6 +9,7 @@ import { expect } from 'chai';
 import { api, credentials, getCredentials, request } from '../../data/api-data';
 import { sleep } from '../../data/livechat/utils';
 import { getSettingValueById, updateSetting } from '../../data/permissions.helper';
+import { createRoom, deleteRoom } from '../../data/rooms.helper';
 import { password } from '../../data/user';
 import type { TestUser } from '../../data/users.helper';
 import { createUser, deleteUser, login } from '../../data/users.helper';
@@ -105,6 +106,65 @@ const SETTLE_MS = 500;
 		it('lets labels be turned on once a policy is active', async () => {
 			await setLabelsEnabled(true).expect(200);
 			expect(await getSettingValueById('ABAC_Security_Labels_Enabled')).to.equal(true);
+		});
+
+		describe("a room's labels", () => {
+			let rid: string;
+			const secret = { policyId: NORTH_SHIELD_ID, classification: 4, categories: [] };
+			const roomLabels = (body: unknown, as: Credentials = credentials) =>
+				request
+					.post(api(`abac/rooms/${rid}/security-labels`))
+					.set(as)
+					.send(body);
+			const systemMessages = async () => {
+				const res = await request.get(api('groups.history')).set(credentials).query({ roomId: rid }).expect(200);
+				return res.body.messages.map(({ t }: { t?: string }) => t).filter((t: string | undefined) => t?.startsWith('abac-security-labels'));
+			};
+
+			before(async () => {
+				const res = await createRoom({ type: 'p', name: `labels-${Date.now()}` });
+				rid = res.body.group._id;
+			});
+
+			after(() => deleteRoom({ type: 'p', roomId: rid }));
+
+			it('offers what a default label may be made of', async () => {
+				const res = await request
+					.get(api(`abac/rooms/${rid}/security-labels/options`))
+					.set(credentials)
+					.query({ for: 'room' })
+					.expect(200);
+				expect(res.body.options.policyId).to.equal(NORTH_SHIELD_ID);
+				expect(res.body.options.classifications.map(({ name }: { name: string }) => name)).to.include('SECRET');
+			});
+
+			it('describes a label with its markings', async () => {
+				const res = await request.post(api('abac/security-labels/describe')).set(credentials).send({ label: secret }).expect(200);
+				expect(res.body.valid).to.equal(true);
+				expect(res.body.marking.text).to.include('SECRET');
+			});
+
+			it('turns labels on with a default label and says so in the room', async () => {
+				await roomLabels({ enabled: true, defaultLabel: secret }).expect(200);
+
+				const info = await request.get(api('rooms.info')).set(credentials).query({ roomId: rid }).expect(200);
+				expect(info.body.room.securityLabels).to.deep.equal({ enabled: true, defaultLabel: secret });
+				expect(await systemMessages()).to.deep.equal(['abac-security-labels-enabled']);
+			});
+
+			it('refuses an invalid default label', async () => {
+				const res = await roomLabels({ enabled: true, defaultLabel: { ...secret, classification: 99 } }).expect(400);
+				expect(res.body).to.include({ errorType: 'error-security-label-invalid' });
+			});
+
+			it('refuses someone who may not edit the room attributes', async () => {
+				await roomLabels({ enabled: false }, userCredentials).expect(403);
+			});
+
+			it('turns labels off', async () => {
+				await roomLabels({ enabled: false }).expect(200);
+				expect(await systemMessages()).to.deep.equal(['abac-security-labels-disabled', 'abac-security-labels-enabled']);
+			});
 		});
 
 		it('refuses the active version again', async () => {

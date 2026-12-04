@@ -12,6 +12,10 @@ import type {
 	IAuditServerActor,
 	IRoom,
 	IRoomAbacRedaction,
+	IRoomSecurityLabels,
+	ISecurityLabel,
+	SecurityLabelDescription,
+	SecurityLabelOptions,
 	IServerEvents,
 } from '@rocket.chat/core-typings';
 import type { PaginatedResult, PaginatedRequest } from '@rocket.chat/rest-typings';
@@ -304,6 +308,7 @@ export const GETAbacAuditEventsResponseSchema = ajv.compile<{
 		| IServerEvents['abac.attribute.store.switched']
 		| IServerEvents['abac.membership.evaluated']
 		| IServerEvents['abac.security.policy.changed']
+		| IServerEvents['abac.object.security.labels.changed']
 	)[];
 	count: number;
 	offset: number;
@@ -330,6 +335,82 @@ const PostRoomAbacAttributesBody = {
 };
 
 export const POSTRoomAbacAttributesBodySchema = ajv.compile<{ attributes: Record<string, string[]> }>(PostRoomAbacAttributesBody);
+
+const SecurityCategorySchema = {
+	type: 'object',
+	properties: {
+		tagSetId: { type: 'string', minLength: 1 },
+		tagType: { type: 'string', enum: ['restrictive', 'permissive', 'enumeratedRestrictive', 'enumeratedPermissive', 'informative'] },
+		lacv: { type: 'string', minLength: 1 },
+	},
+	required: ['tagSetId', 'tagType', 'lacv'],
+	additionalProperties: false,
+};
+
+export const SecurityLabelSchema = {
+	type: 'object',
+	properties: {
+		policyId: { type: 'string', minLength: 1 },
+		classification: { type: 'integer' },
+		categories: { type: 'array', items: SecurityCategorySchema, maxItems: 256 },
+	},
+	required: ['policyId', 'classification', 'categories'],
+	additionalProperties: false,
+};
+
+export const POSTRoomSecurityLabelsBodySchema = ajv.compile<IRoomSecurityLabels>({
+	type: 'object',
+	properties: {
+		enabled: { type: 'boolean' },
+		defaultLabel: SecurityLabelSchema,
+	},
+	required: ['enabled'],
+	additionalProperties: false,
+});
+
+export const GETRoomSecurityLabelOptionsQuerySchema = ajvQuery.compile<{ for?: 'room' | 'sender' }>({
+	type: 'object',
+	properties: {
+		for: { type: 'string', enum: ['room', 'sender'] },
+	},
+	additionalProperties: false,
+});
+
+export const GETRoomSecurityLabelOptionsResponseSchema = ajv.compile<{ options: SecurityLabelOptions }>({
+	type: 'object',
+	properties: {
+		success: { type: 'boolean', enum: [true] },
+		options: { type: 'object' },
+	},
+	required: ['success', 'options'],
+	additionalProperties: false,
+});
+
+export const POSTSecurityLabelDescribeBodySchema = ajv.compile<{ label: ISecurityLabel }>({
+	type: 'object',
+	properties: { label: SecurityLabelSchema },
+	required: ['label'],
+	additionalProperties: false,
+});
+
+const SecurityLabelDisplayMarkingSchema = {
+	type: 'object',
+	properties: { text: { type: 'string' }, fgcolor: { type: 'string' }, bgcolor: { type: 'string' } },
+	required: ['text', 'fgcolor', 'bgcolor'],
+	additionalProperties: false,
+};
+
+export const POSTSecurityLabelDescribeResponseSchema = ajv.compile<SecurityLabelDescription>({
+	type: 'object',
+	properties: {
+		success: { type: 'boolean', enum: [true] },
+		valid: { type: 'boolean' },
+		marking: SecurityLabelDisplayMarkingSchema,
+		portionMarking: SecurityLabelDisplayMarkingSchema,
+	},
+	required: ['success', 'valid', 'marking', 'portionMarking'],
+	additionalProperties: false,
+});
 
 const PostAbacMembershipPreviewBody = {
 	type: 'object',

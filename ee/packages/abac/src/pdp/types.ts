@@ -8,6 +8,8 @@ import type {
 	ISecurityReaderAccess,
 	IUser,
 	AtLeast,
+	SecurityLabelDescription,
+	SecurityLabelOptions,
 } from '@rocket.chat/core-typings';
 import type { LabelViolation } from '@rocket.chat/security-labels';
 
@@ -145,6 +147,14 @@ export interface IPolicyDecisionPoint {
 	labelAllowedInRoom?(label: ISecurityLabel, room: Pick<IRoom, 'abacAttributes'>): LabelCheck;
 
 	labelAllowedForPeer?(label: ISecurityLabel, peerAttributes: IAbacAttributeDefinition[] | undefined): LabelCheck;
+
+	securityLabelOptions?(
+		room: Pick<IRoom, 'abacAttributes'>,
+		sender: Pick<EvaluableSubject, 'abacAttributes'> | undefined,
+		lang?: string,
+	): SecurityLabelOptions | undefined;
+
+	describeSecurityLabel?(label: ISecurityLabel, lang?: string): SecurityLabelDescription | undefined;
 }
 
 export interface IVirtruPDPConfig {

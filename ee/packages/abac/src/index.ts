@@ -26,13 +26,18 @@ import type {
 	AbacUserIdentifiers,
 	MinimalApp,
 	ISecurityLabel,
+	IRoomSecurityLabels,
+	AbacRoomSecurityLabelsChange,
+	MessageTypesValues,
 	ISecurityReaderAccess,
 	IAbacSecurityPolicy,
 	AbacSecurityPolicyCheck,
 	AbacSecurityPolicySummary,
+	SecurityLabelDescription,
+	SecurityLabelOptions,
 } from '@rocket.chat/core-typings';
 import { Rooms, AbacAttributes, AbacSecurityPolicies, Users, Subscriptions } from '@rocket.chat/models';
-import { attributesFromPolicy, checkSpif, describePolicy, parseSpif } from '@rocket.chat/security-labels';
+import { attributesFromPolicy, checkSpif, describePolicy, parseSpif, sameLabel } from '@rocket.chat/security-labels';
 import type { SecurityPolicy, SpifAttribute } from '@rocket.chat/security-labels';
 import { escapeRegExp, isTruthy } from '@rocket.chat/tools';
 import type { Document, UpdateFilter } from 'mongodb';
@@ -118,6 +123,32 @@ const refusalCodes: Record<LabelRefusal, AbacErrorCode> = {
 	'not-allowed-in-room': AbacErrorCode.SecurityLabelNotAllowedInRoom,
 	'peer-not-cleared': AbacErrorCode.SecurityLabelPeerNotCleared,
 };
+
+const roomSecurityLabelsMessages = {
+	'enabled': 'abac-security-labels-enabled',
+	'disabled': 'abac-security-labels-disabled',
+	'default-changed': 'abac-security-labels-default-changed',
+} as const satisfies Record<AbacRoomSecurityLabelsChange, MessageTypesValues>;
+
+/**
+ * What a new room label setting changes, if anything: being turned on or off outweighs a new default.
+ */
+function roomSecurityLabelsChange(
+	previous: IRoomSecurityLabels | undefined,
+	next: IRoomSecurityLabels,
+): AbacRoomSecurityLabelsChange | undefined {
+	if (Boolean(previous?.enabled) !== next.enabled) {
+		return next.enabled ? 'enabled' : 'disabled';
+	}
+	if (!next.enabled) {
+		return undefined;
+	}
+	const [before, after] = [previous?.defaultLabel, next.defaultLabel];
+	if (!before && !after) {
+		return undefined;
+	}
+	return before && after && sameLabel(before, after) ? undefined : 'default-changed';
+}
 
 function assertLabelCheck(check: LabelCheck): void {
 	if (!check.allowed) {
@@ -587,6 +618,62 @@ export class AbacService extends ServiceClass implements IAbacService {
 		}
 
 		assertLabelCheck(pdp.labelAllowedInRoom(label, room));
+	}
+
+	/**
+	 * What a label may be composed of in a room: by its sender when one is given, otherwise as the room's default.
+	 */
+	async getSecurityLabelOptions(rid: string, { senderId, lang }: { senderId?: string; lang?: string }): Promise<SecurityLabelOptions> {
+		const room = await getAbacRoom(rid);
+		const sender = senderId
+			? ((await Users.findOneById<Pick<IUser, 'abacAttributes'>>(senderId, { projection: { abacAttributes: 1 } })) ?? {})
+			: undefined;
+		const options = this.pdp?.securityLabelOptions?.(room, sender, lang);
+		if (!options) {
+			throw new AbacContractError(AbacErrorCode.SecurityLabelsUnavailable);
+		}
+		return options;
+	}
+
+	async describeSecurityLabel(label: ISecurityLabel, lang?: string): Promise<SecurityLabelDescription> {
+		const description = this.pdp?.describeSecurityLabel?.(label, lang);
+		if (!description) {
+			throw new AbacContractError(AbacErrorCode.SecurityLabelsUnavailable);
+		}
+		return description;
+	}
+
+	/**
+	 * Turns security labels on or off in a room and sets the label its senders start from, which must be valid under
+	 * the active policy and within the room's clearance. Turning labels off drops the default, and works without a policy.
+	 */
+	async setRoomSecurityLabels(rid: string, { enabled, defaultLabel }: IRoomSecurityLabels, actor: AbacActor): Promise<void> {
+		const { pdp } = this;
+		if (enabled && (!this.securityPolicy || !pdp?.labelAllowedInRoom)) {
+			throw new AbacContractError(AbacErrorCode.SecurityLabelsUnavailable);
+		}
+
+		const room = await getAbacRoom(rid);
+		const next: IRoomSecurityLabels = { enabled, ...(enabled && defaultLabel && { defaultLabel }) };
+		if (enabled) {
+			assertRoomAcceptsAttributes(room);
+		}
+		if (next.defaultLabel && pdp?.labelAllowedInRoom) {
+			assertLabelCheck(pdp.labelAllowedInRoom(next.defaultLabel, room));
+		}
+
+		const change = roomSecurityLabelsChange(room.securityLabels, next);
+		if (!change) {
+			return;
+		}
+
+		const updated = await Rooms.setSecurityLabelsById(rid, next);
+		void Audit.roomSecurityLabelsChanged({ _id: room._id, name: room.name }, change, room.securityLabels ?? null, next, actor);
+		await Message.saveSystemMessage(roomSecurityLabelsMessages[change], rid, '', actor);
+
+		if (updated) {
+			this.broadcastRoomUpdate(updated);
+		}
 	}
 
 	override async started(): Promise<void> {

@@ -9,6 +9,7 @@ import {
 	ContextualbarScrollableContent,
 	ContextualbarTitle,
 } from '@rocket.chat/ui-client';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { attributeRuleHints, highestOrderedValue } from '../../../../components/ABAC/attributeRules';
@@ -30,13 +31,28 @@ type AbacAttributesInfoProps = {
 	/** The security policy the attributes come from, when one is active */
 	policy?: { name: string; version?: string };
 	isTeam: boolean;
+	/** Whether the room's messages carry security labels; absent when the workspace offers no labels */
+	securityLabelsEnabled?: boolean;
 	onManage: () => void;
+	onManageLabels?: () => void;
 	onClose: () => void;
 };
 
-const AbacAttributesInfo = ({ attributes, requiredKeys, assignable = [], policy, isTeam, onManage, onClose }: AbacAttributesInfoProps) => {
+const AbacAttributesInfo = ({
+	attributes,
+	requiredKeys,
+	assignable = [],
+	policy,
+	isTeam,
+	securityLabelsEnabled,
+	onManage,
+	onManageLabels,
+	onClose,
+}: AbacAttributesInfoProps) => {
 	const { t } = useTranslation();
+	const labelsTitleId = useId();
 	const rows = getAttributeRows(attributes, requiredKeys);
+	const labelsOffered = securityLabelsEnabled !== undefined && onManageLabels !== undefined && rows.length > 0;
 	const definitionOf = (key: string) => assignable.find((attribute) => attribute.key === key);
 
 	const ruleHint = (key: string) => {
@@ -107,16 +123,39 @@ const AbacAttributesInfo = ({ attributes, requiredKeys, assignable = [], policy,
 								</Stack>
 							</Stack>
 						))}
+						{labelsOffered && (
+							<>
+								<Button onClick={onManage}>{t('ABAC_Manage_attributes')}</Button>
+								<Stack is='section' aria-labelledby={labelsTitleId} gap='x16'>
+									<Stack gap='x4'>
+										<Text is='h4' id={labelsTitleId} fontScale='h4' color='titles-labels'>
+											{t('ABAC_Security_Labels')}
+										</Text>
+										<Text fontScale='p2' color='hint'>
+											{t('ABAC_Security_Labels_Room_Description')}
+										</Text>
+									</Stack>
+									<Stack direction='row'>
+										<Tag variant={securityLabelsEnabled ? 'primary' : 'secondary'}>{t(securityLabelsEnabled ? 'Enabled' : 'Disabled')}</Tag>
+									</Stack>
+									<Button {...(!securityLabelsEnabled && { variant: 'primary' as const })} onClick={onManageLabels}>
+										{t('ABAC_Manage_labels')}
+									</Button>
+								</Stack>
+							</>
+						)}
 					</Stack>
 				</ContextualbarScrollableContent>
 			)}
-			<ContextualbarFooter>
-				<ButtonGroup stretch>
-					<Button variant='primary' onClick={onManage}>
-						{t('ABAC_Manage_attributes')}
-					</Button>
-				</ButtonGroup>
-			</ContextualbarFooter>
+			{!labelsOffered && (
+				<ContextualbarFooter>
+					<ButtonGroup stretch>
+						<Button variant='primary' onClick={onManage}>
+							{t('ABAC_Manage_attributes')}
+						</Button>
+					</ButtonGroup>
+				</ContextualbarFooter>
+			)}
 		</>
 	);
 };

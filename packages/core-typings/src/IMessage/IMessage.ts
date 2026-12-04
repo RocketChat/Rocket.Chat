@@ -93,6 +93,9 @@ const MessageTypes = [
 	'discussion-created',
 	'abac-removed-user-from-room',
 	'abac-removed-users-from-room',
+	'abac-security-labels-enabled',
+	'abac-security-labels-disabled',
+	'abac-security-labels-default-changed',
 	...TeamMessageTypesValues,
 	...LivechatMessageTypesValues,
 ] as const;

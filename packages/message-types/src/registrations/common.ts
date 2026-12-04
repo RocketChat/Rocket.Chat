@@ -236,4 +236,22 @@ export default (instance: MessageTypes) => {
 		system: true,
 		text: (t, message) => t('abac_removed_users_from_the_room', { count: Number(message.msg) }),
 	});
+
+	instance.registerType({
+		id: 'abac-security-labels-enabled',
+		system: true,
+		text: (t) => t('abac_enabled_security_labels'),
+	});
+
+	instance.registerType({
+		id: 'abac-security-labels-disabled',
+		system: true,
+		text: (t) => t('abac_disabled_security_labels'),
+	});
+
+	instance.registerType({
+		id: 'abac-security-labels-default-changed',
+		system: true,
+		text: (t) => t('abac_changed_the_room_default_label'),
+	});
 };

@@ -2,6 +2,7 @@ import type {
 	AbacAttributeDefinitionChangeType,
 	AbacActionPerformed,
 	AbacSecurityPolicyChange,
+	AbacRoomSecurityLabelsChange,
 	Serialized,
 } from '@rocket.chat/core-typings';
 import { Box, InputBox, Pagination } from '@rocket.chat/fuselage';
@@ -32,7 +33,7 @@ type AbacAuditEvent = Serialized<OperationResult<'GET', '/v1/abac/audit'>>['even
 
 const getActionLabel = (
 	t: TFunction,
-	action?: AbacAttributeDefinitionChangeType | AbacActionPerformed | AbacSecurityPolicyChange | null,
+	action?: AbacAttributeDefinitionChangeType | AbacActionPerformed | AbacSecurityPolicyChange | AbacRoomSecurityLabelsChange | null,
 ) => {
 	switch (action) {
 		case 'created':
@@ -63,6 +64,12 @@ const getActionLabel = (
 			return t('ABAC_Security_Policy_Replaced');
 		case 'deactivated':
 			return t('ABAC_Security_Policy_Removed');
+		case 'enabled':
+			return t('Enabled');
+		case 'disabled':
+			return t('Disabled');
+		case 'default-changed':
+			return t('ABAC_Default_Label_Changed');
 		default:
 			return '';
 	}
@@ -116,6 +123,15 @@ const getSecurityPolicyChangedFields = (event: Extract<AbacAuditEvent, { t: 'aba
 			: undefined,
 	};
 };
+
+const getRoomSecurityLabelsChangedFields = (
+	event: Extract<AbacAuditEvent, { t: 'abac.object.security.labels.changed' }>,
+	t: TFunction,
+) => ({
+	element: t('ABAC_Security_Labels'),
+	name: '',
+	room: event.data?.find((item) => item.key === 'room')?.value?.name ?? '',
+});
 
 const LogsPage = () => {
 	const { t } = useTranslation();
@@ -194,6 +210,8 @@ const LogsPage = () => {
 					};
 				case 'abac.security.policy.changed':
 					return { ...eventInfo, ...getSecurityPolicyChangedFields(event, t) };
+				case 'abac.object.security.labels.changed':
+					return { ...eventInfo, ...getRoomSecurityLabelsChangedFields(event, t) };
 				default:
 					return null;
 			}

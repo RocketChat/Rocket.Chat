@@ -129,4 +129,5 @@ export const roomFields = {
 
 	// ABAC fields
 	abacAttributes: 1,
+	securityLabels: 1,
 } as const;

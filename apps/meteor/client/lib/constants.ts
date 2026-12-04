@@ -5,3 +5,4 @@ export const NAVIGATION_REGION_ID = 'navigation-region';
 export const MAX_FILE_SIZE_PREVIEW = 10485760; // 10MB
 export const ABAC_ATTRIBUTES_TAB = 'abac-attributes';
 export const ABAC_ATTRIBUTES_MANAGE_CONTEXT = 'manage';
+export const ABAC_SECURITY_LABELS_MANAGE_CONTEXT = 'security-labels';
