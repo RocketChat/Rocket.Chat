@@ -62,7 +62,13 @@ import type {
 	IUiKitCoreApp,
 	IUiKitCoreAppService,
 } from './types/IUiKitCoreApp';
-import type { ISendFileLivechatMessageParams, ISendFileMessageParams, IUploadFileParams, IUploadService } from './types/IUploadService';
+import type {
+	IInsertContactAvatarParams,
+	ISendFileLivechatMessageParams,
+	ISendFileMessageParams,
+	IUploadFileParams,
+	IUploadService,
+} from './types/IUploadService';
 import type { IUserService } from './types/IUserService';
 import type { IVideoConfService, VideoConferenceJoinOptions } from './types/IVideoConfService';
 import type { IXMPPServerService } from './types/IXMPPServerService';
@@ -161,6 +167,7 @@ export type {
 	TelemetryEvents,
 	TelemetryMap,
 	VideoConferenceJoinOptions,
+	IInsertContactAvatarParams,
 	ISendFileLivechatMessageParams,
 	ISendFileMessageParams,
 	IUploadFileParams,

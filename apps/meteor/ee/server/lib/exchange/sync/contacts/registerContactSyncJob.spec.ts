@@ -18,7 +18,10 @@ jest.mock('@rocket.chat/cron', () => ({
 		remove: (...args: unknown[]) => remove(...args),
 	},
 }));
-jest.mock('./runContactSync', () => ({ runContactSync: (...args: unknown[]) => runContactSync(...args) }));
+jest.mock('@rocket.chat/exchange', () => ({
+	...jest.requireActual('@rocket.chat/exchange'),
+	runContactSync: (...args: unknown[]) => runContactSync(...args),
+}));
 
 const settingsOf = (over: Record<string, unknown> = {}) => {
 	const values: Record<string, unknown> = {

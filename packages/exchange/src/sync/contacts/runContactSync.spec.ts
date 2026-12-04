@@ -1,8 +1,9 @@
-import { ExchangeError, MAILBOX_CONCURRENCY } from '@rocket.chat/exchange';
 import { MongoServerError } from 'mongodb';
 
 import { runContactSync } from './runContactSync';
 import type { UserContactSyncOutcome } from './syncUserContacts';
+import { ExchangeError } from '../../errors';
+import { MAILBOX_CONCURRENCY } from '../limits';
 
 const syncUserContacts = jest.fn();
 const getExchangeProvider = jest.fn();
@@ -15,9 +16,8 @@ const releaseLease = jest.fn();
 const leases = new Map<string, string>();
 
 jest.mock('./syncUserContacts', () => ({ syncUserContacts: (...args: unknown[]) => syncUserContacts(...args) }));
-jest.mock('@rocket.chat/exchange', () => ({
-	...jest.requireActual('@rocket.chat/exchange'),
-	iterateMailboxCandidates: () => iterateMailboxCandidates(),
+jest.mock('../resolveMailboxes', () => ({ iterateMailboxCandidates: () => iterateMailboxCandidates() }));
+jest.mock('../../registry', () => ({
 	getExchangeProvider: () => getExchangeProvider(),
 	isServerSyncEnabled: () => isServerSyncEnabled(),
 }));
@@ -28,7 +28,7 @@ jest.mock('@rocket.chat/models', () => ({
 		releaseLease: (...args: unknown[]) => releaseLease(...args),
 	},
 }));
-jest.mock('../../../../../../server/settings', () => ({ settings: { get: (key: string) => settingsGet(key) } }));
+jest.mock('@rocket.chat/core-services', () => ({ Settings: { get: async (key: string) => settingsGet(key) } }));
 
 const outcome = (over: Partial<UserContactSyncOutcome> = {}): UserContactSyncOutcome => ({
 	folders: 0,

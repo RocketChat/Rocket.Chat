@@ -26,9 +26,13 @@
 		"testunit": "jest",
 		"typecheck": "tsc -p tsconfig.json --noEmit"
 	},
+	"dependencies": {
+		"google-libphonenumber": "^3.2.47"
+	},
 	"devDependencies": {
 		"@rocket.chat/jest-presets": "workspace:~",
 		"@rocket.chat/tsconfig": "workspace:*",
+		"@types/google-libphonenumber": "^7.4.31",
 		"jest": "~30.5.2",
 		"typescript": "~7.0.2"
 	},

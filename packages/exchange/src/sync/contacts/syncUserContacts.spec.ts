@@ -1,6 +1,6 @@
-import type { ContactFolder, IExchangeProvider } from '@rocket.chat/exchange';
-
 import { syncUserContacts } from './syncUserContacts';
+import type { IExchangeProvider } from '../../definition/IExchangeProvider';
+import type { ContactFolder } from '../../definition/types';
 
 const deleteImportedByFolder = jest.fn();
 const findFolderIdsByUserId = jest.fn();

@@ -20,12 +20,9 @@ jest.mock('@rocket.chat/models', () => ({
 	},
 }));
 jest.mock('./syncUserContacts', () => ({ syncUserContacts: (...args: unknown[]) => syncUserContacts(...args) }));
-jest.mock('@rocket.chat/exchange', () => ({
-	...jest.requireActual('@rocket.chat/exchange'),
-	resolveMailbox: (...args: unknown[]) => resolveMailbox(...args),
-	getExchangeProvider: () => getExchangeProvider(),
-}));
-jest.mock('../../../../../../server/settings', () => ({ settings: { get: (key: string) => settingsGet(key) } }));
+jest.mock('../resolveMailboxes', () => ({ resolveMailbox: (...args: unknown[]) => resolveMailbox(...args) }));
+jest.mock('../../registry', () => ({ getExchangeProvider: () => getExchangeProvider() }));
+jest.mock('@rocket.chat/core-services', () => ({ Settings: { get: async (key: string) => settingsGet(key) } }));
 
 const outcome = (over: Partial<UserContactSyncOutcome> = {}): UserContactSyncOutcome => ({
 	folders: 0,

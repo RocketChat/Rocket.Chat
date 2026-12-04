@@ -16,10 +16,10 @@ import {
 	validateUnauthorizedErrorResponse,
 	CONTACTS_SORTABLE_FIELDS,
 } from '@rocket.chat/rest-typings';
+import { normalizeE164 } from '@rocket.chat/tools';
 
 import { API } from '../../../server/api/api';
 import { getPaginationItems } from '../../../server/api/lib/getPaginationItems';
-import { normalizeE164 } from '../lib/exchange/sync/contacts/normalizeE164';
 
 const toLocalContact = ({ givenName, surname, companyName, emails, phones }: LocalContactPayload) => {
 	const name = givenName.trim();
