@@ -15,4 +15,5 @@ export type SidebarCollapseGroupContract = ContainerContract & {
 	menu?: ReactNode;
 	/** Dims the whole group while it is being dragged. */
 	dragging?: boolean;
+	onToggle?: (expanded: boolean) => void;
 };
