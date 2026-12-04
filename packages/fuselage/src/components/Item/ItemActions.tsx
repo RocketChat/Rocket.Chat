@@ -12,6 +12,7 @@ export type ItemActionsProps = {
 	 * They stay in the tab order, and touch screens always show them.
 	 */
 	reveal?: 'always' | 'hover';
+	justify?: 'start' | 'end';
 } & Omit<AllHTMLAttributes<HTMLElement>, 'is'> &
 	RefAttributes<HTMLElement>;
 
@@ -30,7 +31,7 @@ const StyledActionsInner = styled(View, {
  * The trailing buttons, icon buttons or menu trigger of an `Item` or `ItemGroupHeader`.
  * Placed as a direct child it spans every row; placed inside an `ItemRow` it only takes space from that row.
  */
-const ItemActions = ({ is: Tag = 'div', reveal = 'always', className, children, ...props }: ItemActionsProps) => (
+const ItemActions = ({ is: Tag = 'div', reveal = 'always', justify = 'start', className, children, ...props }: ItemActionsProps) => (
 	<StyledItemActions
 		{...(props as TamaguiSpreadProps)}
 		{...(typeof Tag === 'string' && Tag !== 'div' && { tag: Tag })}

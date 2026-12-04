@@ -25,6 +25,10 @@ export type ItemGroupHeaderProps = {
 	 * Pins the header to the top of its scroll container, painted with the surface it sits on so rows that scroll under it stay hidden.
 	 */
 	sticky?: boolean;
+	/**
+	 * Whether the header has interactive content, such as a collapse button.
+	 */
+	interactive?: boolean;
 } & Omit<AllHTMLAttributes<HTMLElement>, 'is'> &
 	RefAttributes<HTMLElement>;
 
@@ -51,7 +55,7 @@ const StyledItemGroupHeader = styled(View, {
 /**
  * The label row of a group, such as Favorites, Recent or Moderators. It holds an `ItemGroupTitle` and optional trailing content.
  */
-const ItemGroupHeader = ({ is: Tag = 'div', inset = 'none', insetBlock = 'none', sticky, className, ...props }: ItemGroupHeaderProps) => (
+const ItemGroupHeader = ({ is: Tag = 'div', inset = 'none', insetBlock = 'none', sticky, interactive, className, ...props }: ItemGroupHeaderProps) => (
 	<StyledItemGroupHeader
 		{...(props as TamaguiSpreadProps)}
 		{...(typeof Tag === 'string' && Tag !== 'div' && { tag: Tag })}
@@ -63,6 +67,7 @@ const ItemGroupHeader = ({ is: Tag = 'div', inset = 'none', insetBlock = 'none',
 					[`inset-${inset}`]: inset !== 'none',
 					[`inset-block-${insetBlock}`]: insetBlock !== 'none',
 					sticky: !!sticky,
+					interactive: !!interactive,
 				}),
 				className,
 			),

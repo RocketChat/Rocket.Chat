@@ -62,7 +62,7 @@ export type ItemProps = {
 	 * Dims the row and ignores clicks. Set the matching ARIA state through props.
 	 */
 	disabled?: boolean;
-	variant?: 'danger';
+	variant?: 'danger' | 'success' | 'warning';
 	/**
 	 * Declares that the content takes two lines, which widens the gap, without waiting for the browser to match the content.
 	 */
@@ -161,8 +161,8 @@ const Item = ({
 	const isMenuItem = !!props.role?.startsWith('menuitem');
 
 	const contextValue = useMemo(
-		() => ({ descriptionIds, registerDescription, registerTitle: isMenuItem ? registerTitle : skipRegistration }),
-		[descriptionIds, registerDescription, registerTitle, isMenuItem],
+		() => ({ descriptionIds, registerDescription, registerTitle: isMenuItem ? registerTitle : skipRegistration, highlighted: !!highlighted, grabbable: !!grabbable, dragging: !!dragging, wide: false }),
+		[descriptionIds, registerDescription, registerTitle, isMenuItem, highlighted, grabbable, dragging],
 	);
 
 	const ariaLabelledBy = isMenuItem ? (props['aria-labelledby'] ?? (titleIds.join(' ') || undefined)) : props['aria-labelledby'];

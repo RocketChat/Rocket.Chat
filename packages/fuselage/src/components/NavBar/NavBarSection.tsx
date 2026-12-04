@@ -7,7 +7,7 @@ import NavBarDivider from './NavBarDivider';
 import { cx } from '../../helpers/composeClassNames';
 import { Box } from '../Box';
 
-export type NavbarSectionProps = HTMLAttributes<HTMLDivElement>;
+export type NavbarSectionProps = Omit<HTMLAttributes<HTMLDivElement>, 'is'>;
 
 const NavBarSection = ({ children, className, ...props }: NavbarSectionProps) => {
 	const groups = flattenChildren(children).filter(isElement);

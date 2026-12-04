@@ -9,7 +9,7 @@ export type ItemMediaProps = {
 	/**
 	 * `icon` centers its child in a 20px box, for icons and status bullets.
 	 */
-	variant?: 'default' | 'icon';
+	variant?: 'default' | 'icon' | 'slot';
 } & Omit<AllHTMLAttributes<HTMLElement>, 'is'> &
 	RefAttributes<HTMLElement>;
 
@@ -21,6 +21,7 @@ const StyledItemMedia = styled(View, {
 	flexGrow: 0,
 	variants: {
 		icon: { true: { width: 20, height: 20 } },
+		slot: { true: { minWidth: 20, minHeight: 20 } },
 	} as const,
 });
 
@@ -32,6 +33,7 @@ const ItemMedia = ({ is = 'div', variant = 'default', className, ...props }: Ite
 		{...(props as TamaguiSpreadProps)}
 		{...(typeof is === 'string' && is !== 'div' && { tag: is })}
 		icon={variant === 'icon'}
+		slot={variant === 'slot'}
 		className={prependClassName(className, variant === 'icon' ? 'rcx-box rcx-box--full rcx-item__media rcx-item__media--icon' : 'rcx-box rcx-box--full rcx-item__media')}
 	/>
 );
