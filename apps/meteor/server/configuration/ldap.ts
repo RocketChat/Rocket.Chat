@@ -1,6 +1,7 @@
 import { LDAP } from '@rocket.chat/core-services';
 import { Accounts } from 'meteor/accounts-base';
 
+import type { ILoginAttempt } from '../../app/authentication/server/ILoginAttempt';
 import type { ICachedSettings } from '../../app/settings/server/CachedSettings';
 import { callbacks } from '../lib/callbacks';
 
@@ -28,7 +29,7 @@ export async function configureLDAP(settings: ICachedSettings): Promise<void> {
 
 		callbacks.add(
 			'beforeValidateLogin',
-			(login: Record<string, any>) => {
+			(login: ILoginAttempt) => {
 				if (!login.allowed) {
 					return login;
 				}
@@ -39,8 +40,8 @@ export async function configureLDAP(settings: ICachedSettings): Promise<void> {
 				}
 
 				// LDAP users can still login locally when login fallback is enabled
-				if (login.user.services?.ldap?.id) {
-					login.allowed = settings.get<boolean>('LDAP_Login_Fallback') ?? false;
+				if (login.user.services?.ldap?.id && !(settings.get<boolean>('LDAP_Login_Fallback') ?? false)) {
+					return { ...login, allowed: false as const };
 				}
 
 				return login;
