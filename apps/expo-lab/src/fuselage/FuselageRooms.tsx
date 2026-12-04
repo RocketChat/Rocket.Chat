@@ -1,4 +1,17 @@
-import { FlatList, Image, Text as RNText, TouchableOpacity, View } from 'react-native';
+import {
+	SidebarItem,
+	SidebarItemAvatarWrapper,
+	SidebarItemBadge,
+	SidebarItemCol,
+	SidebarItemContent,
+	SidebarItemIcon,
+	SidebarItemRow,
+	SidebarItemTimestamp,
+	SidebarItemTitle,
+} from '@rocket.chat/fuselage';
+import { FlatList, Text as RNText, TouchableOpacity, View } from 'react-native';
+
+import { AppAvatar } from '../AppAvatar';
 
 import { roomAvatarUrl, type RoomItem } from '../api';
 import { measure } from '../layoutDebug';
@@ -7,7 +20,7 @@ import { useRooms } from '../useRooms';
 
 type Props = { session: Session; onOpen: (room: RoomItem) => void; onLogout: () => void; onGallery: () => void };
 
-const roomIconGlyph = { c: '', p: '', d: '', l: '' } as const;
+const roomIcon = { c: 'hash', p: 'hashtag-lock', d: 'at', l: 'headset' } as const;
 
 function formatTimestamp(iso?: string): string {
 	if (!iso) return '';
@@ -31,51 +44,26 @@ function subtitle(item: RoomItem): string {
 const headerBtn = { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 4, backgroundColor: '#e4e7ea' } as const;
 const headerBtnText = { fontSize: 14, fontWeight: '500' as const, color: '#2f343d' } as const;
 
-// Pure RN — Tamagui styled components steal touch from parent TouchableOpacity on native
 function RoomRow({ item, session, onOpen }: { item: RoomItem; session: Session; onOpen: (room: RoomItem) => void }) {
-	const sub = subtitle(item);
 	const highlighted = item.unread > 0;
 	return (
-		<TouchableOpacity
-			activeOpacity={0.7}
-			onPress={() => onOpen(item)}
-			style={{
-				flexDirection: 'row',
-				alignItems: 'center',
-				paddingHorizontal: 16,
-				paddingVertical: 8,
-				gap: 8,
-				backgroundColor: highlighted ? '#F2F3F5' : undefined,
-			}}
-		>
-			<Image
-				source={{ uri: roomAvatarUrl(session, item) }}
-				style={{ width: 36, height: 36, borderRadius: 4 }}
-			/>
-			<View style={{ flex: 1, minWidth: 0 }}>
-				<View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-					<RNText style={{ fontFamily: 'RocketChat', fontSize: 16, color: highlighted ? '#2f343d' : '#6C727A' }}>
-						{roomIconGlyph[item.t]}
-					</RNText>
-					<RNText
-						numberOfLines={1}
-						style={{ flex: 1, fontSize: 14, fontWeight: highlighted ? '700' : '400', color: '#2f343d' }}
-					>
-						{item.title}
-					</RNText>
-					<RNText style={{ fontSize: 12, color: '#9EA2A8' }}>{formatTimestamp(item.lm)}</RNText>
-				</View>
-				<View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-					<RNText numberOfLines={1} style={{ flex: 1, fontSize: 13, color: '#6C727A' }}>
-						{sub}
-					</RNText>
-					{item.unread > 0 && (
-						<View style={{ backgroundColor: '#156FF5', borderRadius: 10, minWidth: 20, paddingHorizontal: 6, paddingVertical: 2, alignItems: 'center' }}>
-							<RNText style={{ fontSize: 11, fontWeight: '700', color: '#fff' }}>{item.unread}</RNText>
-						</View>
-					)}
-				</View>
-			</View>
+		<TouchableOpacity activeOpacity={0.7} onPress={() => onOpen(item)}>
+			<SidebarItem is='div' highlighted={highlighted}>
+				<SidebarItemAvatarWrapper>
+					<AppAvatar url={roomAvatarUrl(session, item)} size='x36' />
+				</SidebarItemAvatarWrapper>
+				<SidebarItemCol>
+					<SidebarItemRow>
+						<SidebarItemIcon icon={roomIcon[item.t]} />
+						<SidebarItemTitle>{item.title}</SidebarItemTitle>
+						<SidebarItemTimestamp>{formatTimestamp(item.lm)}</SidebarItemTimestamp>
+					</SidebarItemRow>
+					<SidebarItemRow>
+						<SidebarItemContent>{subtitle(item)}</SidebarItemContent>
+						{highlighted && <SidebarItemBadge variant='primary'>{item.unread}</SidebarItemBadge>}
+					</SidebarItemRow>
+				</SidebarItemCol>
+			</SidebarItem>
 		</TouchableOpacity>
 	);
 }
