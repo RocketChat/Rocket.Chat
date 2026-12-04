@@ -8,6 +8,8 @@ import LayoutWithSidebar from './LayoutWithSidebar';
 import Preload from './Preload';
 import { useCustomScript } from './useCustomScript';
 import HomeSkeleton from '../../home/HomeSkeleton';
+import { useEscapeKeyStroke } from '../hooks/useEscapeKeyStroke';
+import { useKeyboardShortcutsHotkey } from '../hooks/useKeyboardShortcutsHotkey';
 
 export type MainLayoutProps = {
 	children?: ReactNode;
@@ -15,6 +17,8 @@ export type MainLayoutProps = {
 
 const MainLayout = ({ children = null }: MainLayoutProps) => {
 	useCustomScript();
+	useEscapeKeyStroke();
+	useKeyboardShortcutsHotkey();
 
 	const isEmbeddedLayout = useEmbeddedLayout();
 	const Layout = isEmbeddedLayout ? EmbeddedPreload : Preload;
