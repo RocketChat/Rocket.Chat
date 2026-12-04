@@ -1,0 +1,32 @@
+docs/frontend/i18n.md
+  s_82714d95e20ad0::t_0de0a5287d5e3a 21
+  s_82714d95e20ad0::t_d4784bd49eea0e 113
+docs/i18n.md
+  s_82714d95e20ad0::t_55be434b509d80 241
+  s_82714d95e20ad0::t_652ee5cadefe67 125
+  s_82714d95e20ad0::t_609bd18470cb28 9
+  s_82714d95e20ad0::t_f2d2433c213e69 234
+  s_82714d95e20ad0::t_e437f7a531bfbc 214
+  s_82714d95e20ad0::t_a57cb89fc049e6 61
+  s_82714d95e20ad0::t_38ffe9f0ac6c82 239
+  s_82714d95e20ad0::t_7a08d2ce8af5a9 190
+  s_82714d95e20ad0::t_e427f22e602009 88
+  s_82714d95e20ad0::t_a9589940774b64 177
+  s_82714d95e20ad0::t_0256dc80437891 70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e1d81320299de978a503aa9b6b222804ff32c76b",
+  "prompts": {},
+  "sessions": {
+    "s_82714d95e20ad0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "82465f6e-f1ab-4781-853e-e3bb641d9ca6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
