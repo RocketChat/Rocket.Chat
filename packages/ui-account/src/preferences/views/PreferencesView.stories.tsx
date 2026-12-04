@@ -133,6 +133,7 @@ const meta = {
 				'Preferences': 'Preferences',
 				'Receive_Login_Detection_Emails': 'Receive login detection emails',
 				'Receive_Login_Detection_Emails_Description': 'Receive an email each time a new login is detected on your account.',
+				'Receive_Reaction_Notifications': 'Receive reaction notifications',
 				'Save_Mobile_Bandwidth': 'Save mobile bandwidth',
 				'Save_changes': 'Save changes',
 				'Selected_by_default': 'Selected by default',

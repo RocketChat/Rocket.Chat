@@ -165,6 +165,12 @@ export class RoomService extends ServiceClassInternal implements IRoomService {
 		return getValidRoomName(displayName, roomId, options);
 	}
 
+	async getUserRoomIds(uid: IUser['_id']): Promise<IRoom['_id'][]> {
+		return Subscriptions.findByUserId(uid, { projection: { rid: 1 } })
+			.map(({ rid }) => rid)
+			.toArray();
+	}
+
 	async saveRoomTopic(
 		roomId: string,
 		roomTopic: string | undefined,

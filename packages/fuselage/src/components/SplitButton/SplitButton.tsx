@@ -1,8 +1,7 @@
-import { Children, Fragment, isValidElement } from 'react';
-import type { HTMLAttributes, ReactNode, RefAttributes } from 'react';
+import type { HTMLAttributes, RefAttributes } from 'react';
 
-import { SegmentContext, segmentValue } from '../Button/SegmentContext';
-import type { SegmentPosition, SegmentTone } from '../Button/SegmentContext';
+import { positionOf, SegmentContext, segmentsOf, segmentValue } from '../Button/SegmentContext';
+import type { SegmentTone } from '../Button/SegmentContext';
 
 export type SplitButtonProps = RefAttributes<HTMLDivElement> &
 	HTMLAttributes<HTMLDivElement> & {
@@ -11,24 +10,6 @@ export type SplitButtonProps = RefAttributes<HTMLDivElement> &
 		success?: boolean;
 		primary?: boolean;
 	} & ({ 'aria-label': string } | { 'aria-labelledby': string });
-
-const positionOf = (index: number, count: number): SegmentPosition => {
-	if (count === 1) return 'only';
-	if (index === 0) return 'first';
-	return index === count - 1 ? 'last' : 'middle';
-};
-
-type Segment = { key: string; node: ReactNode };
-
-/** The controls of the group in order, with the controls of a fragment in its place, each under a key unique in the group. */
-const segmentsOf = (children: ReactNode, prefix = ''): Segment[] =>
-	Children.toArray(children).flatMap((child, index) => {
-		const key = `${prefix}${isValidElement(child) ? child.key : index}`;
-		if (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment) {
-			return segmentsOf(child.props.children, `${key}/`);
-		}
-		return [{ key, node: child }];
-	});
 
 /**
  * Fuses a menu trigger and its primary action into a single control, e.g. an
