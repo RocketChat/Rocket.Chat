@@ -42,7 +42,8 @@ export async function sendMessagesToAdmins({
 
 	const notifyAdmins: string[] = [];
 
-	for await (const adminUser of await getUsersInRole('admin')) {
+	const admins = await getUsersInRole('admin');
+	for await (const adminUser of admins) {
 		if (fromUser) {
 			try {
 				const { rid } = await createDirectMessage([adminUser.username], fromId);
