@@ -144,6 +144,28 @@ describe('MCP JSON-RPC server', () => {
 		});
 	});
 
+	it('returns a file read with rooms.getFile as content the client can show', async () => {
+		const fileTool = { ...tool, name: 'get_rooms_getFile', path: '/api/v1/rooms.getFile' };
+		const file = { _id: 'file-id', name: 'logo.png', type: 'image/png', size: 3, rid: 'room-id' };
+		jest.mocked(getCuratedTools).mockReturnValue([fileTool]);
+		jest.mocked(dispatchTool).mockResolvedValue({ ok: true, status: 200, body: { file, content: 'AAEC', success: true } });
+
+		await expect(
+			handleRpcMessage(
+				{ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: fileTool.name, arguments: { fileId: 'file-id' } } },
+				auth,
+			),
+		).resolves.toMatchObject({
+			result: {
+				content: [
+					{ type: 'text', text: JSON.stringify({ file }) },
+					{ type: 'image', data: 'AAEC', mimeType: 'image/png' },
+				],
+				isError: false,
+			},
+		});
+	});
+
 	it('marks unsuccessful REST responses as tool errors', async () => {
 		jest.mocked(dispatchTool).mockResolvedValue({ ok: false, status: 403, body: { error: 'Forbidden' } });
 
