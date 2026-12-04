@@ -10,7 +10,8 @@ import { useRoom } from '../../contexts/RoomContext';
 const AbacAttributesContextualBar = () => {
 	const room = useRoom();
 	const { context, openTab, closeTab } = useRoomToolbox();
-	const { data: requiredKeys = [], isPending } = useAssignableAttributes({ select: (data) => data.requiredKeys, rid: room._id });
+	const { data: assignable, isPending } = useAssignableAttributes({ rid: room._id });
+	const requiredKeys = assignable?.requiredKeys ?? [];
 
 	if (isPending) {
 		return <ContextualbarSkeleton onClose={closeTab} />;
@@ -33,6 +34,8 @@ const AbacAttributesContextualBar = () => {
 				<AbacAttributesInfo
 					attributes={room.abacAttributes ?? []}
 					requiredKeys={requiredKeys}
+					assignable={assignable?.attributes}
+					policy={assignable?.policy}
 					isTeam={!!room.teamMain}
 					onManage={() => openTab(ABAC_ATTRIBUTES_TAB, ABAC_ATTRIBUTES_MANAGE_CONTEXT)}
 					onClose={closeTab}

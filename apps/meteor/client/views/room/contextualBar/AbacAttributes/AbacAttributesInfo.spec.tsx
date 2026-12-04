@@ -10,6 +10,10 @@ const appRoot = mockAppRoot().withTranslations('en', 'core', {
 	ABAC_Room_attributes_missing_channel: 'unlock this channel',
 	ABAC_Room_attributes_missing_team: 'unlock this team',
 	ABAC_Manage_attributes: 'Manage attributes',
+	ABAC_Attribute_Value_Or_Above: '{{value}} or above',
+	ABAC_Attribute_Rule_Any_Of_Hint: 'Any of: members need at least one of these values.',
+	ABAC_Attribute_Rule_Ordered_Hint: 'Ordered: members need this value or a higher one.',
+	ABAC_Workspace_Policy: 'Workspace policy: {{name}}',
 });
 
 const renderInfo = (props: Partial<Parameters<typeof AbacAttributesInfo>[0]> = {}) => {
@@ -57,6 +61,33 @@ describe('AbacAttributesInfo', () => {
 		expect(within(program).getByText('navy')).toBeInTheDocument();
 		expect(within(screen.getByRole('region', { name: 'clearance' })).queryByText('Not set')).not.toBeInTheDocument();
 		expect(within(screen.getByRole('region', { name: 'project' })).getByText('Not set')).toBeInTheDocument();
+	});
+
+	it('should show an ordered attribute as its highest value or above, and each rule beside its attribute', () => {
+		renderInfo({
+			attributes: [
+				{ key: 'classification', values: ['CONFIDENTIAL', 'SECRET'] },
+				{ key: 'releasable-to', values: ['NSO', 'FRA'] },
+			],
+			assignable: [
+				{ key: 'classification', values: ['UNCLASSIFIED', 'CONFIDENTIAL', 'SECRET'], rule: 'ordered' },
+				{ key: 'releasable-to', values: ['NSO', 'FRA', 'BRA'], rule: 'anyOf' },
+			],
+		});
+
+		const classification = screen.getByRole('region', { name: 'classification' });
+		expect(within(classification).getByText('SECRET or above')).toBeInTheDocument();
+		expect(within(classification).queryByText('CONFIDENTIAL')).not.toBeInTheDocument();
+		expect(within(classification).getByLabelText('Ordered: members need this value or a higher one.')).toBeInTheDocument();
+		const releasableTo = screen.getByRole('region', { name: 'releasable-to' });
+		expect(within(releasableTo).getByText('NSO')).toBeInTheDocument();
+		expect(within(releasableTo).getByLabelText('Any of: members need at least one of these values.')).toBeInTheDocument();
+	});
+
+	it('should name the workspace policy the attributes come from', () => {
+		renderInfo({ requiredKeys: ['classification'], policy: { name: 'NORTH SHIELD', version: '3' } });
+
+		expect(screen.getByText('Workspace policy: NORTH SHIELD')).toBeInTheDocument();
 	});
 
 	it('should open the form from Manage attributes', async () => {

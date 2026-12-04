@@ -91,7 +91,8 @@ describe('AbacAttributesManage', () => {
 	it('should keep Review changes disabled while a required key has no value', async () => {
 		renderManage([{ key: 'program', values: ['air-force'] }], ['clearance']);
 
-		expect(await screen.findAllByText('Attribute')).toHaveLength(2);
+		expect(await screen.findByText('clearance', { selector: 'label' })).toBeInTheDocument();
+		expect(screen.getByText('Attribute', { selector: 'label' })).toBeInTheDocument();
 		expect(reviewButton()).toBeDisabled();
 	});
 
@@ -116,7 +117,8 @@ describe('AbacAttributesManage', () => {
 
 		rerenderWith(['project']);
 
-		expect(await screen.findAllByText('Attribute')).toHaveLength(2);
+		expect(await screen.findByText('project', { selector: 'label' })).toBeInTheDocument();
+		expect(screen.getByText('Attribute', { selector: 'label' })).toBeInTheDocument();
 		await waitFor(() => expect(reviewButton()).toBeDisabled());
 	});
 
