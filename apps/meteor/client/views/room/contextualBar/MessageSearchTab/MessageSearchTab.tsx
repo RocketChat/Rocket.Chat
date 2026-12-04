@@ -68,7 +68,7 @@ const MessageSearchTab = () => {
 	useLocalSearchIndexRoomCatchUp(room._id, !!localBackend);
 	const canLoadMoreLocal = canLoadMoreLocalHits(localQuery, limit);
 	// With no open index, only the server search runs: the local part is done unless the index is still opening.
-	const localDone = localBackend ? localQuery.isSuccess : indexStatus !== 'opening';
+	const localDone = localBackend ? localQuery.isSuccess || localQuery.isError : indexStatus !== 'opening';
 	const {
 		isSuccess,
 		data: messageSearchData,

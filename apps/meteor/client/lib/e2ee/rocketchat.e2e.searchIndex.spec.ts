@@ -220,6 +220,38 @@ describe('E2E client and the local search index', () => {
 		expect(bridge.upsert).toHaveBeenCalledTimes(1);
 	});
 
+	it('with a backfill depth of 0, does not index an old message that the user scrolls back to, but indexes it for the crawler', async () => {
+		userSettings.u1 = { ...settingsOf(['r1']), backfillMonths: 0 };
+		const { privateKey } = await generate();
+		(e2e as unknown as { userId: string }).userId = 'u1';
+		e2e.privateKey = privateKey;
+		const old = {
+			_id: 'old',
+			rid: 'r1',
+			t: 'e2e',
+			e2e: 'pending',
+			msg: '',
+			u: { _id: 'u2', username: 'bob' },
+			ts: new Date(Date.now() - 24 * 60 * 60 * 1000),
+			_updatedAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
+		};
+		jest
+			.spyOn(e2e, 'getInstanceByRoomId')
+			.mockResolvedValue({ decryptMessage: jest.fn(async (message) => ({ ...message, e2e: 'done', msg: 'old plan' })) } as never);
+		jest.spyOn(e2e, 'parseQuoteAttachment').mockImplementation(async (message) => message);
+
+		await becomeReady();
+		await e2e.decryptMessage(old as never);
+		await e2eSearchIndexWriter.flush();
+		expect(bridge.upsert).not.toHaveBeenCalled();
+
+		await e2e.decryptMessage(old as never, { quoteDepth: 0, depthChecked: true });
+		await e2eSearchIndexWriter.flush();
+		expect(bridge.upsert.mock.calls.flatMap(([docs]) => docs.map((doc) => doc.id))).toEqual(['old']);
+
+		await e2e.stopClient();
+	});
+
 	it('indexes the last message of a room that is not open when the client decrypts it for the room list', async () => {
 		const { privateKey } = await generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';
@@ -539,9 +571,11 @@ describe('E2E client and the local search index', () => {
 		expect(onRoomRemoved.mock.calls).toEqual([['r1']]);
 
 		userSettings.u1 = settingsOf([]);
-		await expect(startIndexingSearchRoom('r1')).resolves.toBe(true);
-
+		const started = startIndexingSearchRoom('r1');
+		// The desktop app needs the user activation of the click: the call reaches the bridge before any await.
 		expect(bridge.indexRoom).toHaveBeenCalledWith('r1');
+		await expect(started).resolves.toBe(true);
+
 		expect(e2eSearchIndexSettings.get()?.rooms).toEqual(['r1']);
 		expect(requestRoomCatchUp).toHaveBeenCalledWith('r1');
 

@@ -1,9 +1,9 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 
-import { createFakeSearchIndexBackend } from './fakeSearchIndexBackend';
 import { createSearchIndexCrawler } from './searchIndexCrawler';
 import { createSearchIndexScheduler } from './searchIndexScheduler';
 import type { SearchIndexRoom } from './searchIndexScheduler';
+import { createFakeSearchIndexBackend } from '../../../tests/mocks/client/fakeSearchIndexBackend';
 import { createSyncMessagesServerMock } from '../../../tests/mocks/client/syncMessagesServerMock';
 import type { AnySyncMessagesParams } from '../../../tests/mocks/client/syncMessagesServerMock';
 
@@ -32,9 +32,20 @@ type SetupOptions = {
 	defaultPause?: boolean;
 	/** Uses the scheduler's own back-off delays instead of the short ones of these specs. */
 	defaultBackoff?: boolean;
+	maxPending?: number;
+	/** Makes `hasRoomKey` true for a room without a missing key. By default no room has its key. */
+	roomKeys?: boolean;
 };
 
-const setup = async ({ rooms, messagesPerRoom = 25, random = () => 0.5, defaultPause = false, defaultBackoff = false }: SetupOptions) => {
+const setup = async ({
+	rooms,
+	messagesPerRoom = 25,
+	random = () => 0.5,
+	defaultPause = false,
+	defaultBackoff = false,
+	maxPending,
+	roomKeys = false,
+}: SetupOptions) => {
 	const server = createSyncMessagesServerMock({ startAt: NOW });
 	for (const { rid } of rooms) {
 		for (let i = 0; i < messagesPerRoom; i++) server.addHistory(`${rid}-m${i}`, rid, NOW - 100 * HOUR + i * HOUR);
@@ -80,6 +91,8 @@ const setup = async ({ rooms, messagesPerRoom = 25, random = () => 0.5, defaultP
 		},
 		now: () => server.now(),
 		pageSize: PAGE_SIZE,
+		maxPending,
+		...(roomKeys && { hasRoomKey: async (rid: string) => !missingKeys.has(rid) }),
 	});
 
 	const onError = jest.fn();
@@ -445,6 +458,58 @@ describe('createSearchIndexScheduler', () => {
 		});
 	});
 
+	describe('full index', () => {
+		it('stops the run at the first quota error, reports it once and skips no room', async () => {
+			const { scheduler, failures, onError, requests } = await setup({ rooms: twoRooms });
+			const full = new Error("Error invoking remote method 'e2ee-search': E2EESearchQuotaError: E2EE search index has more than 10 docs");
+			failures.push(full);
+
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(60_000);
+
+			expect(requests).toHaveLength(1);
+			expect(onError).toHaveBeenCalledTimes(1);
+			expect(onError).toHaveBeenCalledWith(full);
+			expect(scheduler.getProgress()).toMatchObject({ status: 'stopped', roomsSkipped: 0 });
+		});
+
+		const quotaError = () => new Error('E2EESearchQuotaError: E2EE search index has more than 10 docs');
+
+		it('starts the run again after a full index stopped it only when asked, not on room activity', async () => {
+			const { scheduler, failures, requests } = await setup({ rooms: twoRooms });
+			failures.push(quotaError());
+
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(60_000);
+			scheduler.noteRoomActivity();
+			scheduler.requestCatchUp(['recent']);
+			await jest.advanceTimersByTimeAsync(60_000);
+			expect(requests).toHaveLength(1);
+
+			scheduler.resumeAfterFull();
+			await jest.advanceTimersByTimeAsync(REQUEST_MS);
+			expect(requests).toHaveLength(2);
+			expect(scheduler.getProgress().status).not.toBe('stopped');
+			await scheduler.stop();
+		});
+
+		it('does not start a run that a stop ended after the index was full', async () => {
+			const { scheduler, failures, requests } = await setup({ rooms: twoRooms });
+			failures.push(quotaError());
+
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(60_000);
+			await scheduler.stop();
+			scheduler.resumeAfterFull();
+			scheduler.noteRoomActivity();
+			scheduler.requestCatchUp();
+			await jest.advanceTimersByTimeAsync(60_000);
+
+			expect(requests).toHaveLength(1);
+			expect(scheduler.getProgress().status).toBe('stopped');
+		});
+	});
+
 	describe('restart', () => {
 		it('tries a room that an error skipped again after a stop and a start', async () => {
 			const { scheduler, failures, roomsOf } = await setup({ rooms: [{ rid: 'recent', lastActivityAt: NOW }] });
@@ -717,6 +782,29 @@ describe('createSearchIndexScheduler', () => {
 			// The saved state stays before the pending messages, so a restart reads them again.
 			expect(await backend.getRoomState('recent')).toMatchObject({ backfillDone: false });
 			expect(scheduler.getProgress()).toMatchObject({ status: 'done', roomsDone: 1, pendingDecrypt: 25 });
+			scheduler.stop();
+		});
+
+		it('reads a room again when the pending limit dropped some of its messages before its key arrived', async () => {
+			const { scheduler, missingKeys, indexed, backend } = await setup({
+				rooms: [{ rid: 'recent', lastActivityAt: NOW }],
+				messagesPerRoom: 25,
+				maxPending: 5,
+				roomKeys: true,
+			});
+			missingKeys.add('recent');
+
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(60_000);
+			expect(scheduler.getProgress()).toMatchObject({ status: 'done', roomsDone: 1, pendingDecrypt: 5 });
+
+			missingKeys.clear();
+			scheduler.retryPendingDecrypt('recent');
+			await jest.advanceTimersByTimeAsync(60_000);
+
+			expect(indexed.size).toBe(25);
+			expect(await backend.getRoomState('recent')).toMatchObject({ backfillDone: true });
+			expect(scheduler.getProgress()).toMatchObject({ status: 'done', roomsDone: 1, pendingDecrypt: 0 });
 			scheduler.stop();
 		});
 

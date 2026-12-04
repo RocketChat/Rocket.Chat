@@ -51,8 +51,11 @@ export type SearchIndexCrawler = {
 	 * an interrupted catch-up starts again from it.
 	 */
 	catchUpRoomPage(rid: string, options?: PageOptions): Promise<{ done: boolean; indexed: number; removed: number; waitingForKey?: true }>;
-	/** Decrypts the pending messages of the room again, after its room key arrived. */
-	retryPendingDecrypt(rid: string): Promise<{ indexed: number }>;
+	/**
+	 * Decrypts the pending messages of the room again, after its room key arrived. `readAgain` means that the limit of pending
+	 * messages dropped some of the room: the progress past them is not saved, so the room needs its backfill and catch-up again.
+	 */
+	retryPendingDecrypt(rid: string): Promise<{ indexed: number; readAgain?: true }>;
 	/** Keeps a live message that failed to decrypt for the retry of its room. Pass the encrypted message. */
 	addPendingDecrypt(message: IMessage): void;
 	getPendingDecrypt(rid: string): IMessage[];
@@ -102,14 +105,18 @@ export const createSearchIndexCrawler = ({
 	const catchUps = new Map<string, CatchUp>();
 	const backfilled = new Map<string, number>();
 	// Progress past messages that went pending without waiting for their key stays in memory, so a restart reads them again.
-	const unsavedBackfill = new Map<string, { cursor?: string; done: boolean }>();
+	// `counted` is the backfill count at the saved cursor, for a backfill that reads the room again from there.
+	const unsavedBackfill = new Map<string, { cursor?: string; done: boolean; counted: number }>();
 	const unsavedLastUpdate = new Map<string, number>();
+	/** Rooms with pending messages that the cap dropped: only a new read from the saved progress indexes them. */
+	const droppedPending = new Set<string>();
 
 	const keepPending = (message: IMessage) => {
 		pendingDecrypt.set(message._id, message);
-		for (const oldest of pendingDecrypt.keys()) {
+		for (const [oldest, { rid }] of pendingDecrypt) {
 			if (pendingDecrypt.size <= maxPending) break;
 			pendingDecrypt.delete(oldest);
+			droppedPending.add(rid);
 		}
 	};
 
@@ -161,11 +168,22 @@ export const createSearchIndexCrawler = ({
 		return ids.length;
 	};
 
-	const saveProgressOnceKeyed = async (rid: string) => {
+	/** Returns true when it dropped the progress instead, because the cap dropped pending messages that it covers. */
+	const saveProgressOnceKeyed = async (rid: string): Promise<boolean> => {
+		if (!(await hasRoomKey(rid))) return false;
+
 		const backfill = unsavedBackfill.get(rid);
+		if (droppedPending.delete(rid)) {
+			// A catch-up in progress would continue past the dropped messages: the next one starts from the saved `lastUpdate`.
+			catchUps.delete(rid);
+			unsavedBackfill.delete(rid);
+			unsavedLastUpdate.delete(rid);
+			if (backfill) backfilled.set(rid, backfill.counted);
+			return true;
+		}
+
 		const lastUpdate = unsavedLastUpdate.get(rid);
-		if (backfill === undefined && lastUpdate === undefined) return;
-		if (!(await hasRoomKey(rid))) return;
+		if (backfill === undefined && lastUpdate === undefined) return false;
 
 		const { backfillCursor, ...state }: E2EESearchRoomState = (await backend.getRoomState(rid)) ?? { backfillDone: false };
 		const cursor = backfill ? !backfill.done && backfill.cursor : backfillCursor;
@@ -177,6 +195,7 @@ export const createSearchIndexCrawler = ({
 		});
 		unsavedBackfill.delete(rid);
 		unsavedLastUpdate.delete(rid);
+		return false;
 	};
 
 	return {
@@ -219,7 +238,7 @@ export const createSearchIndexCrawler = ({
 				rid,
 				keepsPending ? { ...state, lastUpdate } : { lastUpdate, ...(!done && { backfillCursor: cursor }), backfillDone: done },
 			);
-			if (keepsPending) unsavedBackfill.set(rid, { cursor, done });
+			if (keepsPending) unsavedBackfill.set(rid, { cursor, done, counted: unsaved?.counted ?? counted });
 			// Counted only after the state is saved: a page read again from the same cursor does not count twice.
 			backfilled.set(rid, counted + inDepth.length);
 
@@ -298,8 +317,7 @@ export const createSearchIndexCrawler = ({
 		async retryPendingDecrypt(rid) {
 			const pending = pendingOf(rid);
 			const { indexed } = pending.length ? await decryptAll(pending) : { indexed: 0 };
-			await saveProgressOnceKeyed(rid);
-			return { indexed };
+			return (await saveProgressOnceKeyed(rid)) ? { indexed, readAgain: true } : { indexed };
 		},
 
 		addPendingDecrypt(message) {
@@ -322,6 +340,7 @@ export const createSearchIndexCrawler = ({
 			backfilled.delete(rid);
 			unsavedBackfill.delete(rid);
 			unsavedLastUpdate.delete(rid);
+			droppedPending.delete(rid);
 		},
 	};
 };

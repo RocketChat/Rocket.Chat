@@ -2370,6 +2370,7 @@
   "E2E_Local_Search_Index_Closed": "Encrypted messages are searched after end-to-end encryption is ready on this device. Until then, only messages that are not encrypted are listed.",
   "E2E_Local_Search_Index_Failed": "The search index of this device could not open. Only messages that are not encrypted are listed.",
   "E2E_Local_Search_Index_Room": "Index this room",
+  "E2E_Local_Search_Index_Room_Failed": "This room could not be added to the search index of this device. Try again, or add it in the search settings.",
   "E2E_Local_Search_Memory_Only": "On this device, the app keeps the search index in memory only and builds it again after a restart.",
   "E2E_Local_Search_Open_Settings": "Search settings",
   "E2E_Local_Search_Room_Indexed_Description": "This device indexed the encrypted messages of this room, so the search finds them. The app adds new messages to the index when they arrive.",

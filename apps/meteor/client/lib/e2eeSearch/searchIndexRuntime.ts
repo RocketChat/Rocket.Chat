@@ -162,6 +162,8 @@ export type SearchIndexRuntime = {
 	requestRoomCatchUp(rid: string): void;
 	/** Catches up the rooms whose activity moved, after the user's subscriptions changed. */
 	onRoomsChanged(): void;
+	/** Reads the room list again after the desktop settings changed, and starts a run that a full index stopped. */
+	onSettingsChanged(): void;
 	/** Moves the room's backfill first, and catches up the room when its stream was not live. */
 	onRoomOpened(rid: string): void;
 	/** The client closed the room stream. The next open of the room catches it up again. */
@@ -389,10 +391,15 @@ export const createSearchIndexRuntime = ({
 			scheduler.requestCatchUp();
 		},
 		requestRoomCatchUp(rid) {
+			scheduler?.resumeAfterFull();
 			scheduler?.requestCatchUp([rid]);
 			scheduler?.focusRoom(rid);
 		},
 		onRoomsChanged: () => scheduler?.noteRoomActivity(),
+		onSettingsChanged: () => {
+			scheduler?.resumeAfterFull();
+			scheduler?.noteRoomActivity();
+		},
 		onRoomOpened(rid) {
 			scheduler?.focusRoom(rid);
 			if (liveRooms.has(rid)) return;

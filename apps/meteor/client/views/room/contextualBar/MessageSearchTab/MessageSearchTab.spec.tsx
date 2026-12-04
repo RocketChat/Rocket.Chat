@@ -5,7 +5,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import MessageSearchTab from './MessageSearchTab';
-import { createFakeSearchIndexBackend } from '../../../../lib/e2eeSearch/fakeSearchIndexBackend';
+import { createFakeSearchIndexBackend } from '../../../../../tests/mocks/client/fakeSearchIndexBackend';
 import type { SearchIndexProgress } from '../../../../lib/e2eeSearch/searchIndexScheduler';
 import { toSearchDoc } from '../../../../lib/e2eeSearch/toSearchDoc';
 
@@ -15,7 +15,8 @@ let mockEncryptedAtRest: boolean | undefined;
 let mockIndexExpected = false;
 let mockIndexStatus: 'closed' | 'opening' | 'failed' | undefined;
 let mockChosenRooms: string[] = ['r1'];
-const mockStartIndexing = jest.fn();
+const mockStartIndexing = jest.fn(async (_rid: string) => true);
+let mockDesktopIndexRoom: (() => void) | undefined = jest.fn();
 const mockOpenSettings = jest.fn();
 const mockRoomCatchUp = jest.fn();
 const mockIndexVersion = {
@@ -73,6 +74,10 @@ jest.mock('../../../../lib/e2ee/rocketchat.e2e', () => ({
 	e2eSearchIndexSettings: { openSettings: () => mockOpenSettings() },
 }));
 
+jest.mock('../../../../lib/e2eeSearch/desktopSearchIndexBackend', () => ({
+	getSearchIndexBackend: () => ({ indexRoom: mockDesktopIndexRoom }),
+}));
+
 jest.mock('./hooks/useLocalSearchIndexEncryptedAtRest', () => ({
 	useLocalSearchIndexEncryptedAtRest: () => mockEncryptedAtRest,
 }));
@@ -117,9 +122,10 @@ const message = (id: string, uid: string, date: Date, body: string): E2EESearchD
 	body,
 });
 
-const renderTab = () =>
+const renderTab = (dispatchToast: (...args: unknown[]) => void = () => undefined) =>
 	render(<MessageSearchTab />, {
 		wrapper: mockAppRoot()
+			.withToastMessageDispatch(dispatchToast)
 			.withUser(self)
 			.withSetting('PageSize', 10)
 			.withMethod('rocketchatSearch.search', () => ({ message: { docs: [] } }))
@@ -263,6 +269,19 @@ describe('MessageSearchTab local search', () => {
 		expect(await screen.findByRole('button', { name: /indexed later/ })).toBeInTheDocument();
 	});
 
+	it('ends the loading state when the local index refuses the search', async () => {
+		const search = jest.mocked(mockBackend?.search);
+		search?.mockRejectedValue(new Error('query.text has more than 16 words'));
+		renderTab();
+
+		await userEvent.type(screen.getByRole('textbox', { name: 'Search_Messages' }), 'note');
+		await waitFor(() => expect(search).toHaveBeenLastCalledWith(expect.objectContaining({ text: 'note' })));
+		// The rejected search settles: the hits of the earlier texts no longer stand in for it.
+		await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+		expect(screen.getByText('No_results_found')).toBeInTheDocument();
+	});
+
 	it('asks for a catch-up of the room while its local search is open', async () => {
 		mockRoomCatchUp.mockClear();
 		renderTab();
@@ -301,8 +320,8 @@ describe('MessageSearchTab local search', () => {
 		},
 	);
 
-	it('says that the room is not indexed yet before its first backfill page', async () => {
-		mockProgress = progress('indexing', 12);
+	it.each(['indexing', 'stopped'] as const)('says that the room is not indexed yet before its first backfill page (%s)', async (status) => {
+		mockProgress = progress(status, 12);
 		renderTab();
 
 		expect(await screen.findByText('Older messages of this room are not indexed yet.')).toBeInTheDocument();
@@ -310,7 +329,6 @@ describe('MessageSearchTab local search', () => {
 
 	it.each([
 		['done', progress('done', 40)],
-		['stopped', progress('stopped', 12)],
 		['every room backfilled, catch-up running', progress('indexing', 40)],
 		['no open index', undefined],
 	])('shows no indexing progress when %s', async (_case, value) => {
@@ -517,6 +535,7 @@ describe('MessageSearchTab in an encrypted room that this device does not index'
 
 	afterEach(() => {
 		mockChosenRooms = ['r1'];
+		mockDesktopIndexRoom = jest.fn();
 	});
 
 	it('asks the user to index the room, and starts it on a click', async () => {
@@ -529,6 +548,24 @@ describe('MessageSearchTab in an encrypted room that this device does not index'
 		await userEvent.click(screen.getByRole('button', { name: 'E2E_Local_Search_Index_Room' }));
 
 		expect(mockStartIndexing).toHaveBeenCalledWith('r1');
+	});
+
+	it('shows an error when the desktop app did not add the room', async () => {
+		mockStartIndexing.mockResolvedValueOnce(false);
+		const dispatchToast = jest.fn();
+		renderTab(dispatchToast);
+
+		await userEvent.click(await screen.findByRole('button', { name: 'E2E_Local_Search_Index_Room' }));
+
+		await waitFor(() => expect(dispatchToast).toHaveBeenCalledWith({ type: 'error', message: 'E2E_Local_Search_Index_Room_Failed' }));
+	});
+
+	it('offers only the settings with a desktop app that cannot add a room from the search', async () => {
+		mockDesktopIndexRoom = undefined;
+		renderTab();
+
+		expect(await screen.findByRole('button', { name: 'E2E_Local_Search_Open_Settings' })).toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'E2E_Local_Search_Index_Room' })).not.toBeInTheDocument();
 	});
 
 	it('opens the local search settings of the desktop app', async () => {

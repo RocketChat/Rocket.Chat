@@ -11,8 +11,9 @@ import { useLocalSearchIndexRoomCoverage } from '../hooks/useLocalSearchIndexRoo
 import LocalSearchIndexNoteHeader from '../layout/LocalSearchIndexNoteHeader';
 import LocalSearchIndexStatusPanel from '../layout/LocalSearchIndexStatusPanel';
 
-const isIndexing = (progress: SearchIndexProgress | undefined): progress is SearchIndexProgress =>
-	!!progress && progress.status !== 'done' && progress.status !== 'stopped' && progress.roomsDone < progress.rooms;
+// A stopped run (a full index) leaves rooms as incomplete as a running one: the user must not read the results as complete.
+const hasRoomsLeft = (progress: SearchIndexProgress | undefined): progress is SearchIndexProgress =>
+	!!progress && progress.status !== 'done' && progress.roomsDone < progress.rooms;
 
 type LocalSearchIndexStatusProps = {
 	backend: ISearchIndexBackend | undefined;
@@ -29,7 +30,7 @@ const LocalSearchIndexStatus = ({ backend, rid }: LocalSearchIndexStatusProps) =
 	const progress = useLocalSearchIndexProgress();
 	const memoryOnly = useLocalSearchIndexEncryptedAtRest() === false;
 	const coverage = useLocalSearchIndexRoomCoverage(backend, rid, !!progress);
-	const roomPending = isIndexing(progress) && coverage?.done === false;
+	const roomPending = hasRoomsLeft(progress) && coverage?.done === false;
 	const roomIndexed = coverage?.done === true;
 	const [detailsShown, setDetailsShown] = useState(false);
 	const detailsId = useId();

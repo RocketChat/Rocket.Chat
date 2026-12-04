@@ -62,6 +62,80 @@ describe('createSearchIndexWriter', () => {
 		expect(backend.upsert.mock.calls[0][0].map((doc) => [doc.id, doc.rid])).toEqual([['m1', 'room1']]);
 	});
 
+	describe('depth limit', () => {
+		const NOW = Date.parse('2026-10-26T12:00:00Z');
+		const DAY = 24 * 60 * 60 * 1000;
+		const sentAt = (id: string, ts: number) => message(id, { ts: new Date(ts) });
+
+		it('does not index a message sent before the depth limit, which the live client loads on a scroll back', async () => {
+			const backend = createBackend();
+			const writer = createSearchIndexWriter({ getBackend: () => backend, delayMs: DELAY, getMaxAgeMs: () => 30 * DAY, now: () => NOW });
+
+			writer.index(sentAt('old', NOW - 31 * DAY));
+			writer.bindToOpenIndex()(sentAt('old-bound', NOW - 31 * DAY));
+			writer.index(sentAt('recent', NOW - 29 * DAY));
+			await writer.flush();
+
+			expect(backend.upsert.mock.calls.flatMap(([docs]) => docs.map((doc) => doc.id))).toEqual(['recent']);
+		});
+
+		it('with a depth of 0, indexes only the messages sent after the index opened', async () => {
+			const backend = createBackend();
+			const writer = createSearchIndexWriter({
+				getBackend: () => backend,
+				delayMs: DELAY,
+				getMaxAgeMs: () => 0,
+				getOpenedAt: () => NOW - 60_000,
+				now: () => NOW,
+			});
+
+			writer.index(sentAt('before-open', NOW - 61_000));
+			writer.index(sentAt('live', NOW - 1000));
+			await writer.flush();
+
+			expect(backend.upsert.mock.calls.flatMap(([docs]) => docs.map((doc) => doc.id))).toEqual(['live']);
+		});
+
+		it('with a depth of 0, indexes an edit made after the index opened of a message sent before, and skips an older edit', async () => {
+			const backend = createBackend();
+			const writer = createSearchIndexWriter({
+				getBackend: () => backend,
+				delayMs: DELAY,
+				getMaxAgeMs: () => 0,
+				getOpenedAt: () => NOW - 60_000,
+				now: () => NOW,
+			});
+			const edited = (id: string, editedAt: number) =>
+				message(id, {
+					ts: new Date(NOW - DAY),
+					editedAt: new Date(editedAt),
+					editedBy: { _id: 'u1', username: 'alice' },
+				} as Partial<IMessage>);
+
+			writer.index(edited('edited-after-open', NOW - 1000));
+			writer.index(edited('edited-before-open', NOW - 61_000));
+			await writer.flush();
+
+			expect(backend.upsert.mock.calls.flatMap(([docs]) => docs.map((doc) => doc.id))).toEqual(['edited-after-open']);
+		});
+
+		it('indexes an old message that the crawler decrypts, because the crawler applies its own limit', async () => {
+			const backend = createBackend();
+			const writer = createSearchIndexWriter({
+				getBackend: () => backend,
+				delayMs: DELAY,
+				getMaxAgeMs: () => 0,
+				getOpenedAt: () => NOW,
+				now: () => NOW,
+			});
+
+			writer.bindToOpenIndex({ depthChecked: true })(sentAt('caught-up', NOW - DAY));
+			await writer.flush();
+
+			expect(backend.upsert.mock.calls.flatMap(([docs]) => docs.map((doc) => doc.id))).toEqual(['caught-up']);
+		});
+	});
+
 	it('sends nothing for a message that is not a decrypted E2EE message', async () => {
 		const backend = createBackend();
 		const writer = createSearchIndexWriter({ getBackend: () => backend, delayMs: DELAY });
@@ -215,6 +289,21 @@ describe('createSearchIndexWriter with a rejected batch', () => {
 
 		expect(accepted.map((doc) => doc.id).sort()).toEqual(['m0', 'm1', 'm2', 'm4', 'm5', 'm6', 'm7']);
 		expect(backend.upsert.mock.calls.map(([docs]) => docs.length)).toEqual([8, 4, 2, 2, 1, 1, 1, 4]);
+	});
+
+	it('sends no other call when the index is full, and rejects the flush with the quota error once', async () => {
+		const backend = createBackend();
+		// What the page reads after the bridge: the error name survives only in the message.
+		const full = new Error("Error invoking remote method 'e2ee-search': E2EESearchQuotaError: E2EE search index has more than 10 docs");
+		backend.upsert.mockRejectedValue(full);
+		const onError = jest.fn();
+		const writer = createSearchIndexWriter({ getBackend: () => backend, delayMs: DELAY, onError });
+
+		for (let i = 0; i < 600; i++) writer.index(message(`m${i}`));
+
+		await expect(writer.flush({ throwOnError: true })).rejects.toBe(full);
+		expect(backend.upsert).toHaveBeenCalledTimes(1);
+		expect(onError).toHaveBeenCalledTimes(1);
 	});
 
 	it('cuts the body of a single rejected document and retries it once', async () => {

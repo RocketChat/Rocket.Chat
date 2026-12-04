@@ -25,6 +25,19 @@ type LocalSearchParams = {
 
 const clampLimit = (limit: number) => Math.min(Math.max(1, limit), MAX_LOCAL_SEARCH_LIMIT);
 
+/** The longest text that the desktop index accepts, in words (its `MAX_QUERY_TOKENS`) and in characters (`MAX_QUERY_TEXT_LENGTH`). */
+const MAX_QUERY_WORDS = 16;
+const MAX_QUERY_LENGTH = 1024;
+/** The word split of the desktop index (`queryWords`), so the cut text has no more words than it counts. */
+const NON_WORD = /[^\p{L}\p{N}]+/u;
+
+/** A longer text is cut to its first words: the index refuses it, and the hits of its first 16 words still contain the message. */
+const toIndexText = (text: string): string => {
+	const words = text.normalize('NFKC').split(NON_WORD).filter(Boolean);
+	if (words.length <= MAX_QUERY_WORDS && text.length <= MAX_QUERY_LENGTH) return text;
+	return words.slice(0, MAX_QUERY_WORDS).join(' ').slice(0, MAX_QUERY_LENGTH);
+};
+
 /**
  * Searches the local index of decrypted messages in one room, newest first, with no request to the server. The text can
  * carry the filters of the server search, also with no words.
@@ -33,7 +46,9 @@ export const searchLocalIndex = async (
 	backend: ISearchIndexBackend,
 	{ searchText, rid, limit, self, resolveUid, utcOffset, signal }: LocalSearchParams,
 ): Promise<E2EESearchHit[]> => {
-	const { text, usernames, fromSelf, from, to } = parseLocalSearchQuery(searchText, { utcOffset });
+	const parsed = parseLocalSearchQuery(searchText, { utcOffset });
+	const { usernames, fromSelf, from, to } = parsed;
+	const text = toIndexText(parsed.text);
 	// A text with only filters goes to the index with an empty text, and the index lists the newest messages of the filters.
 	if (!text && usernames.length === 0 && !fromSelf && from === undefined && to === undefined) return [];
 

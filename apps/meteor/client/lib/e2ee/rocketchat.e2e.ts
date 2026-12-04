@@ -786,10 +786,13 @@ class E2E extends Emitter {
 		};
 	}
 
-	/** `quoteDepth` is how many levels of quoted message links the decrypt follows. Each level is a request. */
+	/**
+	 * `quoteDepth` is how many levels of quoted message links the decrypt follows. Each level is a request. `depthChecked` is
+	 * for the search index crawler, which applies its own depth limit.
+	 */
 	async decryptMessage(
 		message: IMessage | IE2EEMessage,
-		{ quoteDepth = getQuoteChainLimit() }: { quoteDepth?: number } = {},
+		{ quoteDepth = getQuoteChainLimit(), depthChecked = false }: { quoteDepth?: number; depthChecked?: boolean } = {},
 	): Promise<IMessage> {
 		// A deletion placeholder arrives as an update: its old text leaves the search index.
 		if (isDeletionPlaceholder(message)) {
@@ -802,7 +805,7 @@ class E2E extends Emitter {
 		}
 
 		const generation = this.startGeneration;
-		const indexDecrypted = e2eSearchIndexWriter.bindToOpenIndex();
+		const indexDecrypted = e2eSearchIndexWriter.bindToOpenIndex({ depthChecked });
 		const e2eRoom = await this.getInstanceByRoomId(message.rid);
 
 		if (!e2eRoom) {
@@ -1095,6 +1098,14 @@ e2e.on('E2E_STATE_CHANGED', ({ nextState }: { nextState: string }) =>
 /** The workspace of the local search index on this device. */
 export const e2eSearchIndexNamespace = absoluteUrl('');
 
+/** When the open search index opened: with a depth limit of 0, the live client indexes only the messages sent after it. */
+let searchIndexOpenedAt: number | undefined;
+e2eSearchIndexSession.subscribe(() => {
+	searchIndexOpenedAt = e2eSearchIndexSession.getActiveBackend() ? Date.now() : undefined;
+});
+
+const getSearchIndexMaxAgeMs = () => backfillMonthsToMaxAgeMs(e2eSearchIndexSettings.get()?.backfillMonths);
+
 /** The rooms that the user chose to index: the index holds no other room. */
 const getChosenRids = (): ReadonlySet<string> => new Set(e2eSearchIndexSettings.get()?.rooms);
 
@@ -1104,6 +1115,8 @@ export const e2eSearchIndexWriter = createSearchIndexWriter({
 	onError: (error) => log.span('searchIndexWriter').error('Error indexing decrypted messages', error),
 	onWarn: (message) => log.span('searchIndexWriter').warn(message),
 	isRoomSubscribed: (rid) => getChosenRids().has(rid) && Subscriptions.state.find((record) => record.rid === rid) !== undefined,
+	getMaxAgeMs: getSearchIndexMaxAgeMs,
+	getOpenedAt: () => searchIndexOpenedAt,
 });
 
 roomMessageDeletes.on('deleteMessage', ({ _id, rid }) => {
@@ -1129,7 +1142,7 @@ export const e2eSearchIndexRuntime = createSearchIndexRuntime({
 		getCredentials: () => APIClient.getCredentials(),
 	}),
 	// The index leaves quotes out, so the crawler follows no quoted message links.
-	decryptMessage: (message) => e2e.decryptMessage(message, { quoteDepth: 0 }),
+	decryptMessage: (message) => e2e.decryptMessage(message, { quoteDepth: 0, depthChecked: true }),
 	hasRoomKey: async (rid) => !!(await e2e.getInstanceByRoomId(rid))?.hasSessionKey(),
 	getRooms: () => {
 		const chosen = getChosenRids();
@@ -1148,7 +1161,7 @@ export const e2eSearchIndexRuntime = createSearchIndexRuntime({
 				resolve();
 			});
 		}),
-	getMaxAgeMs: () => backfillMonthsToMaxAgeMs(e2eSearchIndexSettings.get()?.backfillMonths),
+	getMaxAgeMs: getSearchIndexMaxAgeMs,
 	getTuning: () => searchIndexTuningFromPreferences(e2eSearchIndexSettings.get() ?? {}),
 	onError: (error) => log.span('searchIndexCrawler').error('Error indexing the history of encrypted rooms', error),
 });
@@ -1178,7 +1191,7 @@ e2eSearchIndexSettings.subscribe((previous) => {
 		] as const;
 		if (tuningKeys.some((key) => previous[key] !== next[key])) e2eSearchIndexRuntime.restartScheduler();
 	}
-	e2eSearchIndexRuntime.onRoomsChanged();
+	e2eSearchIndexRuntime.onSettingsChanged();
 });
 
 /** The user's encrypted rooms, so that the desktop settings show their names and offer them. */

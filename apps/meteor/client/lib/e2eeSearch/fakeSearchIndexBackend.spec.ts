@@ -1,5 +1,5 @@
-import { createFakeSearchIndexBackend } from './fakeSearchIndexBackend';
-import { describeSearchIndexBackendContract } from './searchIndexBackendContract';
+import { createFakeSearchIndexBackend } from '../../../tests/mocks/client/fakeSearchIndexBackend';
+import { describeSearchIndexBackendContract } from '../../../tests/mocks/client/searchIndexBackendContract';
 
 describeSearchIndexBackendContract('createFakeSearchIndexBackend', async () => createFakeSearchIndexBackend(), { describe, it, expect });
 

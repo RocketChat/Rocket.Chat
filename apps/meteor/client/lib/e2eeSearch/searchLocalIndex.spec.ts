@@ -1,6 +1,7 @@
 import type { E2EESearchHit, E2EESearchQuery, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 
 import { searchLocalIndex } from './searchLocalIndex';
+import { createFakeSearchIndexBackend } from '../../../tests/mocks/client/fakeSearchIndexBackend';
 
 const createBackend = (hits: E2EESearchHit[] = []) =>
 	({
@@ -28,6 +29,21 @@ describe('searchLocalIndex', () => {
 		const backend = createBackend([hit('m1', 'r1'), hit('m2', 'r2')]);
 
 		await expect(searchLocalIndex(backend, { searchText: 'm', rid: 'r1', limit: 10 })).resolves.toEqual([hit('m1', 'r1')]);
+	});
+
+	it('cuts a text of more than 16 words or 1024 characters to what the desktop index accepts, and still finds the message', async () => {
+		const backend = createFakeSearchIndexBackend();
+		await backend.open({ userId: 'u1' });
+		const body = Array.from({ length: 20 }, (_, i) => `word${i}`).join(' ');
+		await backend.upsert([{ id: 'm1', rid: 'r1', uid: 'u1', username: 'alice', ts: 1, updatedAt: 1, kind: 'text', body }]);
+		jest.spyOn(backend, 'search');
+
+		await expect(searchLocalIndex(backend, { searchText: body, rid: 'r1', limit: 10 })).resolves.toMatchObject([{ id: 'm1' }]);
+		await expect(searchLocalIndex(backend, { searchText: `word1 ${'x'.repeat(2000)}`, rid: 'r1', limit: 10 })).resolves.toEqual([]);
+
+		const texts = (backend.search as jest.Mock).mock.calls.map(([query]) => query.text as string);
+		expect(texts[0].split(' ')).toHaveLength(16);
+		expect(texts[1]).toHaveLength(1024);
 	});
 
 	it('keeps the limit between 1 and 100', async () => {

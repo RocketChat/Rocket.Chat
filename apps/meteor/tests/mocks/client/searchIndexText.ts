@@ -2,7 +2,9 @@
 
 const DEFAULT_SEARCH_LIMIT = 50;
 const MAX_SEARCH_LIMIT = 100;
-const MAX_QUERY_TOKENS = 16;
+/** The longest query text that the desktop index accepts, in words and in characters. It refuses a longer one. */
+export const MAX_QUERY_TOKENS = 16;
+export const MAX_QUERY_TEXT_LENGTH = 1024;
 
 // Letters, digits and combining marks, so a decomposed accent stays in its word.
 export const WORD = /[\p{L}\p{N}\p{M}]+/gu;
@@ -26,8 +28,7 @@ export const fold = (word: string): string =>
 		.toLowerCase()
 		.replace(/\u03C2/gu, '\u03C3');
 
-export const queryTokens = (text: string): string[] =>
-	(text.normalize('NFKC').match(WORD) ?? []).map(fold).filter(Boolean).slice(0, MAX_QUERY_TOKENS);
+export const queryTokens = (text: string): string[] => (text.normalize('NFKC').match(WORD) ?? []).map(fold).filter(Boolean);
 
 export const utf8Length = (text: string): number => {
 	let bytes = 0;

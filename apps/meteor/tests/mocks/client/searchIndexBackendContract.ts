@@ -75,6 +75,15 @@ export const describeSearchIndexBackendContract = (
 			await expect(ids(backend, { text: 'apple red' })).resolves.toEqual(['m1']);
 		});
 
+		it('refuses a query of more than 16 words or 1024 characters, like the desktop index', async () => {
+			const backend = await openBackend();
+			const words = (count: number) => Array.from({ length: count }, (_, i) => `w${i}`).join(' ');
+
+			await expect(backend.search({ text: words(16) })).resolves.toEqual([]);
+			await expect(backend.search({ text: words(17) })).rejects.toThrow();
+			await expect(backend.search({ text: 'a'.repeat(1025) })).rejects.toThrow();
+		});
+
 		it('treats query operators and quotes as plain words', async () => {
 			const backend = await openBackend();
 			await backend.upsert([doc({ id: 'm1', body: 'needle' }), doc({ id: 'm2', body: 'haystack' })]);

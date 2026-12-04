@@ -1,6 +1,16 @@
 import type { E2EESearchDoc, E2EESearchHit, E2EESearchRoomState, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 
-import { WORD, clampLimit, fold, queryTokens, toFilterOnlySnippet, toSnippet, utf8Length } from './searchIndexText';
+import {
+	MAX_QUERY_TEXT_LENGTH,
+	MAX_QUERY_TOKENS,
+	WORD,
+	clampLimit,
+	fold,
+	queryTokens,
+	toFilterOnlySnippet,
+	toSnippet,
+	utf8Length,
+} from './searchIndexText';
 
 /** A memory-only search index with the same contract as the desktop index, for the unit tests. */
 export const createFakeSearchIndexBackend = (): ISearchIndexBackend => {
@@ -54,7 +64,9 @@ export const createFakeSearchIndexBackend = (): ISearchIndexBackend => {
 
 		async search(query) {
 			assertOpen();
+			if (query.text.length > MAX_QUERY_TEXT_LENGTH) throw new Error(`query.text is longer than ${MAX_QUERY_TEXT_LENGTH}`);
 			const tokens = queryTokens(query.text);
+			if (tokens.length > MAX_QUERY_TOKENS) throw new Error(`query.text has more than ${MAX_QUERY_TOKENS} words`);
 			// An empty text with filters lists the newest messages of the filters. No filter at all finds nothing.
 			const filtered =
 				query.rid !== undefined ||

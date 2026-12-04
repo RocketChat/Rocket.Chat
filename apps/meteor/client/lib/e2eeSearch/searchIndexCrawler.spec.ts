@@ -1,8 +1,8 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 
-import { createFakeSearchIndexBackend } from './fakeSearchIndexBackend';
 import { createSearchIndexCrawler } from './searchIndexCrawler';
 import type { SyncMessagesPage, SyncMessagesParams } from './searchIndexCrawler';
+import { createFakeSearchIndexBackend } from '../../../tests/mocks/client/fakeSearchIndexBackend';
 import { createSyncMessagesServerMock } from '../../../tests/mocks/client/syncMessagesServerMock';
 import type { SyncMessagesServerMock } from '../../../tests/mocks/client/syncMessagesServerMock';
 
@@ -807,6 +807,72 @@ describe('createSearchIndexCrawler', () => {
 			hasKey = true;
 			expect(await crawler.retryPendingDecrypt('room1')).toEqual({ indexed: 0 });
 			expect(await backend.getRoomState('room1')).toEqual({ lastUpdate: NOW + 5000, backfillDone: true });
+		});
+
+		it('does not save the room as done when the pending limit dropped some of its messages, and reads them again', async () => {
+			let hasKey = false;
+			const { crawler, backend, calls, undecryptable } = await setup({
+				pages: [
+					{
+						updated: [encrypted('m4', NOW - 1000), encrypted('m3', NOW - 2000)],
+						deleted: [],
+						cursor: { next: null, previous: `${NOW - 2000}` },
+					},
+					{ updated: [encrypted('m2', NOW - 3000), encrypted('m1', NOW - 4000)], deleted: [], cursor: noMore },
+					{ updated: [encrypted('m4', NOW - 1000), encrypted('m3', NOW - 2000)], deleted: [], cursor: noMore },
+				],
+				undecryptable: new Set(['m4', 'm3', 'm2', 'm1']),
+				maxPending: 2,
+				hasRoomKey: async () => hasKey,
+			});
+			await untilDone(() => crawler.backfillRoomPage('room1', { waitForKey: false }));
+			// The cap dropped the newest messages, m4 and m3.
+			expect(crawler.getPendingDecrypt('room1').map(({ _id }) => _id)).toEqual(['m2', 'm1']);
+
+			hasKey = true;
+			undecryptable.clear();
+			expect(await crawler.retryPendingDecrypt('room1')).toEqual({ indexed: 2, readAgain: true });
+			expect(await backend.getRoomState('room1')).toEqual({ lastUpdate: NOW - 1000, backfillDone: false });
+
+			expect(await crawler.backfillRoomPage('room1')).toEqual({ done: true, indexed: 2 });
+			expect(calls.at(-1)?.previous).toBe(`${NOW}_`);
+			expect(await backend.getRoomState('room1')).toEqual({ lastUpdate: NOW - 1000, backfillDone: true });
+		});
+
+		it('reads the room again when its key arrives between two catch-up pages after the pending limit dropped some of its messages', async () => {
+			const server = createSyncMessagesServerMock({ startAt: NOW });
+			const backend = createFakeSearchIndexBackend();
+			await backend.open({ userId: 'u1' });
+			await backend.setRoomState('room1', { lastUpdate: NOW, backfillDone: true });
+			['m1', 'm2', 'm3', 'm4'].forEach((id) => server.send(id, 'room1'));
+
+			let hasKey = false;
+			const indexed = new Set<string>();
+			const crawler = createSearchIndexCrawler({
+				backend,
+				syncMessages: (params) => server.syncMessages(params),
+				decryptMessage: async (message) => {
+					if (!hasKey) return message;
+					indexed.add(message._id);
+					return { ...message, e2e: 'done' } as IMessage;
+				},
+				writer: { remove: async () => undefined, flush: async () => undefined },
+				now: () => server.now(),
+				pageSize: 2,
+				maxPending: 1,
+				hasRoomKey: async () => hasKey,
+			});
+
+			// The first page fails to decrypt, and the limit drops m1.
+			expect(await crawler.catchUpRoomPage('room1', { waitForKey: false })).toMatchObject({ done: false });
+			expect(crawler.getPendingDecrypt('room1').map(({ _id }) => _id)).toEqual(['m2']);
+
+			hasKey = true;
+			expect(await crawler.retryPendingDecrypt('room1')).toEqual({ indexed: 1, readAgain: true });
+			await untilDone(() => crawler.catchUpRoomPage('room1'));
+
+			expect([...indexed].sort()).toEqual(['m1', 'm2', 'm3', 'm4']);
+			expect(await backend.getRoomState('room1')).toEqual({ lastUpdate: NOW + 4, backfillDone: true });
 		});
 	});
 

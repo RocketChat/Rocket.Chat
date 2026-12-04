@@ -2,6 +2,7 @@ import type { IMessage } from '@rocket.chat/core-typings';
 import type { ISearchIndexBackend } from '@rocket.chat/desktop-api';
 
 import type { SearchIndexCrawler } from './searchIndexCrawler';
+import { isSearchIndexFullError } from './searchIndexWriter';
 
 /** An encrypted room to index, with the time of its last message: the most recent rooms are indexed first. */
 export type SearchIndexRoom = { rid: string; lastActivityAt: number };
@@ -48,6 +49,8 @@ export type SearchIndexScheduler = {
 	requestCatchUp(rids?: string[]): void;
 	/** Reads the room list again after it changed. A room with new activity gets a catch-up, also while a backfill runs. */
 	noteRoomActivity(): void;
+	/** Starts the run again after a full index stopped it, when the user changed the rooms or asked for one. */
+	resumeAfterFull(): void;
 	/** The user opened the room or its search. Its backfill gets most of the pages until its history is done. */
 	focusRoom(rid: string): void;
 	/** Indexes the messages of the room that waited for its room key. */
@@ -88,7 +91,8 @@ type HttpErrorResponse = {
 	clone?(): { json(): Promise<unknown> };
 };
 
-type Failure = { kind: 'retry'; retryAfterMs?: number; limited: boolean } | { kind: 'room-gone' } | { kind: 'skip-room' };
+type Failure =
+	{ kind: 'retry'; retryAfterMs?: number; limited: boolean } | { kind: 'room-gone' } | { kind: 'skip-room' } | { kind: 'index-full' };
 
 /**
  * `waitForKey: false` indexes a page that failed to decrypt instead of waiting for the room key. A finished catch-up
@@ -129,6 +133,7 @@ const retryAfterOf = (response: HttpErrorResponse, now: number): number | undefi
 };
 
 const classify = async (error: unknown, now: number): Promise<Failure> => {
+	if (isSearchIndexFullError(error)) return { kind: 'index-full' };
 	if (!isHttpErrorResponse(error)) {
 		return isNotAllowed(error) ? { kind: 'room-gone' } : { kind: 'retry', limited: true };
 	}
@@ -155,6 +160,8 @@ export const createSearchIndexScheduler = ({
 	onError = () => undefined,
 }: SearchIndexSchedulerOptions): SearchIndexScheduler => {
 	let started = false;
+	/** True after a full index stopped the run: a change of the rooms or a catch-up request starts it again, as space can be free. */
+	let haltedFull = false;
 	let generation = 0;
 	let loop: Promise<void> = Promise.resolve();
 	let inFlight: Promise<unknown> = Promise.resolve();
@@ -418,6 +425,13 @@ export const createSearchIndexScheduler = ({
 			}
 
 			jobAttempts = 0;
+			if (failure.kind === 'index-full') {
+				// Every other room would fail the same way: the run stops until the next start.
+				onError(error);
+				halt();
+				haltedFull = true;
+				return 0;
+			}
 			if (failure.kind === 'room-gone') {
 				await removeRoom(job.rid);
 			} else {
@@ -434,7 +448,13 @@ export const createSearchIndexScheduler = ({
 			keyArrived.delete(rid);
 			if (removedRooms.has(rid)) continue;
 			try {
-				indexed += (await track(rid, crawler.retryPendingDecrypt(rid))).indexed;
+				const result = await track(rid, crawler.retryPendingDecrypt(rid));
+				indexed += result.indexed;
+				if (result.readAgain) {
+					// The saved state decides again whether the backfill is done.
+					backfillDone.delete(rid);
+					catchUpPending.add(rid);
+				}
 			} catch (error) {
 				onError(error);
 			}
@@ -493,52 +513,64 @@ export const createSearchIndexScheduler = ({
 		}
 	};
 
+	const halt = () => {
+		started = false;
+		generation++;
+		retryJob = undefined;
+		cancelSleep?.();
+		wake();
+		status = 'stopped';
+		publish();
+	};
+
 	const requestCatchUp = (rids?: string[]) => {
 		const listed = rooms().map(({ rid }) => rid);
 		for (const rid of rids ? listed.filter((listedRid) => rids.includes(listedRid)) : listed) catchUpPending.add(rid);
 		wake();
 	};
 
+	const start = () => {
+		if (started) {
+			requestCatchUp();
+			return;
+		}
+		started = true;
+		haltedFull = false;
+		generation++;
+		const run = generation;
+		indexed = 0;
+		backfillDone.clear();
+		removedRooms.clear();
+		skippedRooms.clear();
+		waitingForKey.clear();
+		noKeyWait.clear();
+		seenActivity.clear();
+		absentAfterRemoval.clear();
+		activityPending.clear();
+		lastJobFromActivity = false;
+		visitedThisPass = new Set();
+		focusOrder = [];
+		openedRoomPagesInARow = 0;
+		refreshRooms();
+		loop = loop.then(() => runLoop(run));
+	};
+
 	return {
-		start() {
-			if (started) {
-				requestCatchUp();
-				return;
-			}
-			started = true;
-			generation++;
-			const run = generation;
-			indexed = 0;
-			backfillDone.clear();
-			removedRooms.clear();
-			skippedRooms.clear();
-			waitingForKey.clear();
-			noKeyWait.clear();
-			seenActivity.clear();
-			absentAfterRemoval.clear();
-			activityPending.clear();
-			lastJobFromActivity = false;
-			visitedThisPass = new Set();
-			focusOrder = [];
-			openedRoomPagesInARow = 0;
-			refreshRooms();
-			loop = loop.then(() => runLoop(run));
-		},
+		start,
 
 		stop() {
+			haltedFull = false;
 			const stopped = loop.then(() => lastRequestRoom);
 			if (!started) return stopped;
-			started = false;
-			generation++;
-			retryJob = undefined;
-			cancelSleep?.();
-			wake();
-			status = 'stopped';
-			publish();
+			halt();
 			return stopped;
 		},
 
 		requestCatchUp,
+
+		resumeAfterFull() {
+			if (haltedFull) start();
+		},
 
 		noteRoomActivity() {
 			if (!started) return;

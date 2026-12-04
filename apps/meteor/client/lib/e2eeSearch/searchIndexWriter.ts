@@ -1,4 +1,4 @@
-import type { IMessage } from '@rocket.chat/core-typings';
+import type { IEditedMessage, IMessage } from '@rocket.chat/core-typings';
 import type { E2EESearchDoc, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 
 import { cutSearchDocBody, isDecryptFailed, isDeletionPlaceholder, toSearchDoc } from './toSearchDoc';
@@ -22,13 +22,21 @@ type SearchIndexWriterOptions = {
 	onWarn?: (message: string) => void;
 	/** True while the room is indexed. A decrypt that ends after the user left the room adds no rows. */
 	isRoomSubscribed?: (rid: string) => boolean;
+	/** The backfill depth limit of the crawler. A message sent before it stays out of the index. `undefined` sets no limit. */
+	getMaxAgeMs?: () => number | undefined;
+	/** When the open index opened. With a depth limit of 0, only the messages sent after it are new. */
+	getOpenedAt?: () => number | undefined;
+	now?: () => number;
 };
 
 export type SearchIndexWriter = {
 	/** Queues the search document of a decrypted E2EE message. A deletion placeholder or an emptied message leaves the index. */
 	index(message: IMessage): void;
-	/** Returns an `index` bound to the index open now. Call it before an asynchronous decrypt starts. */
-	bindToOpenIndex(): (message: IMessage) => void;
+	/**
+	 * Returns an `index` bound to the index open now. Call it before an asynchronous decrypt starts. `depthChecked` is for the
+	 * crawler, which applies its own depth limit.
+	 */
+	bindToOpenIndex(options?: { depthChecked?: boolean }): (message: IMessage) => void;
 	/**
 	 * Removes messages from the index and from the queue. A deleted message (the default) is never indexed again. Use
 	 * `{ deleted: false }` when the message stays and only its document must go.
@@ -45,6 +53,12 @@ export type SearchIndexWriter = {
 	getVersion(): number;
 	dispose(): void;
 };
+
+const INDEX_FULL_ERROR_NAME = 'E2EESearchQuotaError';
+
+/** True when the desktop index is at its size limit. The error can reach the page with its name only in the message. */
+export const isSearchIndexFullError = (error: unknown): boolean =>
+	error instanceof Error && (error.name === INDEX_FULL_ERROR_NAME || error.message.includes(INDEX_FULL_ERROR_NAME));
 
 const isDecryptedE2EEMessage = (message: IMessage): boolean => message.t === 'e2e' && message.e2e === 'done' && !isDecryptFailed(message);
 
@@ -77,6 +91,9 @@ export const createSearchIndexWriter = ({
 	onError = () => undefined,
 	onWarn = () => undefined,
 	isRoomSubscribed = () => true,
+	getMaxAgeMs = () => undefined,
+	getOpenedAt = () => undefined,
+	now = Date.now,
 }: SearchIndexWriterOptions): SearchIndexWriter => {
 	let queue = new Map<string, E2EESearchDoc>();
 	let queueBackend: ISearchIndexBackend | undefined;
@@ -127,7 +144,7 @@ export const createSearchIndexWriter = ({
 				? calls
 				: enqueue(async () => {
 						for (const call of toCalls(docs)) {
-							await upsert(backend, call);
+							if (!(await upsert(backend, call))) break;
 						}
 						if (getBackend() === backend) changed();
 					});
@@ -140,20 +157,30 @@ export const createSearchIndexWriter = ({
 		});
 	};
 
-	/** Sends the documents. A rejected call is split until the rejected document is found, which gets one retry with a shorter body. */
-	const upsert = async (backend: ISearchIndexBackend, docs: E2EESearchDoc[]): Promise<void> => {
-		if (getBackend() !== backend) return;
+	const fail = (backend: ISearchIndexBackend, error: unknown) => {
+		if (unreportedFailure?.backend !== backend) unreportedFailure = { error, backend };
+		onError(error);
+	};
+
+	/**
+	 * Sends the documents. A rejected call is split until the rejected document is found, which gets one retry with a shorter body.
+	 * Returns false when the index is full: it rejects every other call too.
+	 */
+	const upsert = async (backend: ISearchIndexBackend, docs: E2EESearchDoc[]): Promise<boolean> => {
+		if (getBackend() !== backend) return true;
 		try {
 			await backend.upsert(docs);
-		} catch {
-			if (getBackend() !== backend) return;
+		} catch (error) {
+			if (getBackend() !== backend) return true;
+			if (isSearchIndexFullError(error)) {
+				fail(backend, error);
+				return false;
+			}
 
 			if (docs.length > 1) {
 				onWarn(`The index rejected an upsert of ${docs.length} documents; sending it again in two halves`);
 				const half = Math.ceil(docs.length / 2);
-				await upsert(backend, docs.slice(0, half));
-				await upsert(backend, docs.slice(half));
-				return;
+				return (await upsert(backend, docs.slice(0, half))) && upsert(backend, docs.slice(half));
 			}
 
 			const [doc] = docs;
@@ -164,12 +191,13 @@ export const createSearchIndexWriter = ({
 			try {
 				await backend.upsert([{ ...doc, body }]);
 			} catch (retryError) {
-				if (getBackend() !== backend) return;
+				if (getBackend() !== backend) return true;
 				onWarn(`The index rejected document ${doc.id} also with its body cut; it is not indexed`);
-				if (unreportedFailure?.backend !== backend) unreportedFailure = { error: retryError, backend };
-				onError(retryError);
+				fail(backend, retryError);
+				return !isSearchIndexFullError(retryError);
 			}
 		}
+		return true;
 	};
 
 	const remove = (ids: string[], { deleted = true, throwOnError = false }: { deleted?: boolean; throwOnError?: boolean } = {}) => {
@@ -201,7 +229,19 @@ export const createSearchIndexWriter = ({
 		});
 	};
 
-	const index = (message: IMessage, backend: ISearchIndexBackend | undefined) => {
+	/** The live client loads old messages too (a scroll back), which the depth limit keeps out of the index. */
+	const isBeforeDepthLimit = (message: IMessage, ts: number): boolean => {
+		const maxAgeMs = getMaxAgeMs();
+		if (maxAgeMs === undefined) return false;
+		if (maxAgeMs > 0) return ts < now() - maxAgeMs;
+		// A limit at now with a depth of 0 would drop each live message, which reaches the client after it was sent.
+		// An edit after the open is new too: the message can be in the index from an earlier open.
+		const openedAt = getOpenedAt();
+		const editedAt = new Date((message as Partial<IEditedMessage>).editedAt ?? 0).getTime() || 0;
+		return openedAt !== undefined && Math.max(ts, editedAt) < openedAt;
+	};
+
+	const index = (message: IMessage, backend: ISearchIndexBackend | undefined, { depthChecked = false } = {}) => {
 		if (!backend || getBackend() !== backend) return;
 
 		if (isDeletionPlaceholder(message)) {
@@ -216,7 +256,7 @@ export const createSearchIndexWriter = ({
 			if (message._id && isRoomSubscribed(message.rid) && isDecryptedE2EEMessage(message)) void remove([message._id], { deleted: false });
 			return;
 		}
-		if (deletedIds.has(doc.id) || !isRoomSubscribed(doc.rid)) return;
+		if (deletedIds.has(doc.id) || !isRoomSubscribed(doc.rid) || (!depthChecked && isBeforeDepthLimit(message, doc.ts))) return;
 
 		if (queueBackend !== backend) {
 			queue = new Map();
@@ -233,9 +273,9 @@ export const createSearchIndexWriter = ({
 
 	return {
 		index: (message) => index(message, getBackend()),
-		bindToOpenIndex() {
+		bindToOpenIndex(options) {
 			const backend = getBackend();
-			return (message) => index(message, backend);
+			return (message) => index(message, backend, options);
 		},
 		flush,
 		remove,

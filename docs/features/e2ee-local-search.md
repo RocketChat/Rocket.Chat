@@ -63,7 +63,8 @@ same limits, so the desktop app does not reject a normal batch.
 
 `searchIndexBackendContract.ts` is a test suite that every backend runs: the desktop index and the memory-only fake. It
 makes sure that the web client gets the same hits from each backend. Both follow the text rules in
-`searchIndexText.ts`. These rules set the word characters, the case and diacritic folding, and the snippet escaping.
+`searchIndexText.ts`. The suite, the fake and the text rules are test code in `apps/meteor/tests/mocks/client/`, so the
+app does not ship them. These rules set the word characters, the case and diacritic folding, and the snippet escaping.
 The folding is the same as the desktop index's `unicode61 remove_diacritics 2`.
 
 ## Settings
