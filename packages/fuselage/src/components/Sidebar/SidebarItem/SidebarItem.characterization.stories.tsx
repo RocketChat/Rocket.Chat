@@ -4,7 +4,6 @@ import { expect, fn, userEvent } from 'storybook/test';
 
 import {
 	SidebarItem,
-	SidebarItemAction,
 	SidebarItemActions,
 	SidebarItemAvatarWrapper,
 	SidebarItemBadge,
@@ -17,7 +16,6 @@ import {
 	SidebarItemStatusBullet,
 	SidebarItemTimestamp,
 	SidebarItemTitle,
-	SidebarListItem,
 } from '.';
 import { ariaSnapshot, computed, expectForwards, expectTabOrder, isJsdom, shellClasses } from '../../../testing/g0';
 import { IconButton } from '../../Button';
@@ -60,28 +58,6 @@ export const BadgeAndBullet: Story = {
 		await expectForwards(canvasElement, badge, { className: 'consumer-badge', id: 'badge-id', title: 'badge title', ref: undefined });
 		await expect(badge).toHaveClass('rcx-sidebar-item__badge');
 		await expect(canvasElement.querySelector('.rcx-sidebar-item__status-bullet')).not.toBeNull();
-	},
-};
-
-const onAction = fn();
-const actionHandlers = { onFocus: fn(), onBlur: fn(), onMouseEnter: fn(), onKeyDown: fn() };
-
-export const ItemActionElement: Story = {
-	render: () => (
-		<SidebarItemAction {...attributes('action')} {...actionHandlers} onClick={onAction} icon='plus'>
-			Create
-		</SidebarItemAction>
-	),
-	play: async ({ canvasElement }) => {
-		const action = canvasElement.querySelector('#action-id') as HTMLElement;
-		await expect(action).toHaveAttribute('role', 'button');
-		await expect(action).toHaveAttribute('tabindex', '0');
-		await expect(action.querySelector('svg, i, span')).not.toBeNull();
-		await expect(action).toHaveTextContent('Create');
-		await expectForwards(canvasElement, action, { ...attributes('action'), handlers: { ...actionHandlers, onClick: onAction } });
-		await expect(action).toHaveClass('rcx-sidebar-item', 'rcx-sidebar-item__action');
-		await userEvent.click(action);
-		await expect(onAction).toHaveBeenCalled();
 	},
 };
 
@@ -145,7 +121,7 @@ export const SidebarLinkBehavior: Story = {
 export const ClassContract: Story = {
 	render: () => (
 		<div role='list' aria-label='Rooms'>
-			<SidebarListItem>
+			<div role='listitem'>
 				<SidebarItem href='#a' id='anchor-row'>
 					<SidebarItemAvatarWrapper />
 					<SidebarItemTitle>Anchor</SidebarItemTitle>
@@ -153,8 +129,8 @@ export const ClassContract: Story = {
 						<IconButton size='mini' icon='kebab' aria-label='Options' />
 					</SidebarItemMenu>
 				</SidebarItem>
-			</SidebarListItem>
-			<SidebarListItem>
+			</div>
+			<div role='listitem'>
 				<SidebarItem is='div' id='container-row' selected highlighted>
 					<SidebarItemTitle>
 						<SidebarItemLink href='#b' id='row-link'>
@@ -165,8 +141,8 @@ export const ClassContract: Story = {
 						<IconButton size='mini' icon='phone' aria-label='Call' />
 					</SidebarItemActions>
 				</SidebarItem>
-			</SidebarListItem>
-			<SidebarListItem>
+			</div>
+			<div role='listitem'>
 				<SidebarItem href='#c' level={2} id='level-2-row'>
 					<SidebarItemCol>
 						<SidebarItemRow>
@@ -176,13 +152,12 @@ export const ClassContract: Story = {
 						<SidebarItemContent>Description</SidebarItemContent>
 					</SidebarItemCol>
 				</SidebarItem>
-			</SidebarListItem>
-			<SidebarListItem>
+			</div>
+			<div role='listitem'>
 				<SidebarLink href='#d' id='link-row' selected menu={<IconButton size='mini' icon='kebab' aria-label='More' />}>
 					Link
 				</SidebarLink>
-			</SidebarListItem>
-			<SidebarItemAction onClick={() => undefined}>Add</SidebarItemAction>
+			</div>
 		</div>
 	),
 	play: async ({ canvasElement }) => {
@@ -192,7 +167,7 @@ export const ClassContract: Story = {
 		// The app's keyboard and shortcut hooks find rows, links, group titles and kebabs through these
 		for (const row of ['#anchor-row', '#container-row', '#level-2-row', '#link-row']) {
 			await expect(find(row)).toHaveClass('rcx-item', 'rcx-sidebar-item');
-			await expect(find(row).closest('[role=listitem]')).toHaveClass('rcx-sidebar-item__list-item');
+			await expect(find(row).closest('[role=listitem]')).not.toBeNull();
 			// Focus is re-found through the first `rcx-*` class of the focused element
 			await expect(firstOwn(find(row))).toBe('rcx-item');
 		}
@@ -209,30 +184,25 @@ export const ClassContract: Story = {
 
 		await expect(shellClasses(canvasElement)).toBe(
 			[
-				'root > div > div[0]: rcx-sidebar-item__list-item',
 				'root > div > div[0] > a: rcx-item rcx-sidebar-item rcx-sidebar-item--level-1',
 				'root > div > div[0] > a > div[0]: rcx-sidebar-item__avatar',
 				'root > div > div[0] > a > div[1]: rcx-sidebar-item__title',
 				'root > div > div[0] > a > div[2]: rcx-item__actions--reveal-hover rcx-sidebar-item__menu-wrapper',
 				'root > div > div[0] > a > div[2] > div > span: rcx-sidebar-item__menu',
-				'root > div > div[1]: rcx-sidebar-item__list-item',
 				'root > div > div[1] > div: rcx-item rcx-sidebar-item rcx-sidebar-item--level-1 rcx-sidebar-item--selected',
 				'root > div > div[1] > div > div[0]: rcx-sidebar-item__title',
 				'root > div > div[1] > div > div[0] > a: rcx-item__link rcx-sidebar-item__link',
 				'root > div > div[1] > div > div[1]: rcx-sidebar-item__actions',
-				'root > div > div[2]: rcx-sidebar-item__list-item',
 				'root > div > div[2] > a: rcx-item rcx-sidebar-item rcx-sidebar-item--level-2',
 				'root > div > div[2] > a > div: rcx-sidebar-item__col',
 				'root > div > div[2] > a > div > div[0]: rcx-sidebar-item__row',
 				'root > div > div[2] > a > div > div[0] > div[0]: rcx-sidebar-item__title',
 				'root > div > div[2] > a > div > div[0] > div[1]: rcx-sidebar-item__timestamp',
 				'root > div > div[2] > a > div > div[1]: rcx-sidebar-item__subtitle',
-				'root > div > div[3]: rcx-sidebar-item__list-item',
 				'root > div > div[3] > a: rcx-item rcx-sidebar-item rcx-sidebar-item--selected rcx-sidebar-link',
 				'root > div > div[3] > a > span: rcx-sidebar-item__title',
 				'root > div > div[3] > a > div: rcx-item__actions--reveal-hover rcx-sidebar-item__menu-wrapper',
 				'root > div > div[3] > a > div > div > span: rcx-sidebar-item__menu',
-				'root > div > div[4]: rcx-sidebar-item rcx-sidebar-item__action',
 			].join('\n'),
 		);
 	},
@@ -241,7 +211,7 @@ export const ClassContract: Story = {
 export const HighlightedAndSelected: Story = {
 	render: () => (
 		<div role='list'>
-			<SidebarListItem>
+			<div role='listitem'>
 				<SidebarItem is='div' id='resting'>
 					<SidebarItemIcon icon='team' />
 					<SidebarItemCol>
@@ -252,8 +222,8 @@ export const HighlightedAndSelected: Story = {
 						<SidebarItemContent id='resting-description'>Description</SidebarItemContent>
 					</SidebarItemCol>
 				</SidebarItem>
-			</SidebarListItem>
-			<SidebarListItem>
+			</div>
+			<div role='listitem'>
 				<SidebarItem is='div' id='highlighted' highlighted>
 					<SidebarItemIcon icon='team' />
 					<SidebarItemCol>
@@ -264,22 +234,30 @@ export const HighlightedAndSelected: Story = {
 						<SidebarItemContent id='highlighted-description'>Description</SidebarItemContent>
 					</SidebarItemCol>
 				</SidebarItem>
-			</SidebarListItem>
-			<SidebarListItem>
+			</div>
+			<div role='listitem'>
+				<SidebarItem is='div' highlighted>
+					<SidebarItemTitle>Highlighted</SidebarItemTitle>
+					<SidebarItemTimestamp id='opted-out-time' highlighted={false}>
+						10:00
+					</SidebarItemTimestamp>
+				</SidebarItem>
+			</div>
+			<div role='listitem'>
 				<SidebarItem is='div' id='selected' selected>
 					<SidebarItemTitle>Selected</SidebarItemTitle>
 				</SidebarItem>
-			</SidebarListItem>
-			<SidebarListItem>
+			</div>
+			<div role='listitem'>
 				<SidebarItem is='div' id='level-1'>
 					<SidebarItemTitle>Level 1</SidebarItemTitle>
 				</SidebarItem>
-			</SidebarListItem>
-			<SidebarListItem>
+			</div>
+			<div role='listitem'>
 				<SidebarItem is='div' id='level-2' level={2}>
 					<SidebarItemTitle>Level 2</SidebarItemTitle>
 				</SidebarItem>
-			</SidebarListItem>
+			</div>
 		</div>
 	),
 	play: async ({ canvasElement }) => {
@@ -295,6 +273,10 @@ export const HighlightedAndSelected: Story = {
 		}
 		await expect(computed(find('#highlighted-description'), 'color')).not.toBe(computed(find('#resting-description'), 'color'));
 
+		// A time can stay out of its row's emphasis
+		await expect(weight('#opted-out-time')).toBe(weight('#resting-time'));
+		await expect(computed(find('#opted-out-time'), 'color')).toBe(computed(find('#resting-time'), 'color'));
+
 		await expect(computed(find('#selected'), 'background-color')).not.toBe(computed(find('#resting'), 'background-color'));
 		await expect(computed(find('#selected'), 'background-color')).not.toBe('rgba(0, 0, 0, 0)');
 
@@ -304,18 +286,145 @@ export const HighlightedAndSelected: Story = {
 	},
 };
 
+export const HighlightedParts: Story = {
+	render: () => (
+		<div role='list'>
+			<div role='listitem'>
+				<SidebarItem is='div' id='resting'>
+					<SidebarItemIcon icon='team' className='resting-icon' />
+					<SidebarItemCol>
+						<SidebarItemRow>
+							<SidebarItemTitle id='resting-title'>Resting</SidebarItemTitle>
+							<SidebarItemTimestamp id='resting-time'>10:00</SidebarItemTimestamp>
+						</SidebarItemRow>
+						<SidebarItemContent id='resting-description'>Description</SidebarItemContent>
+					</SidebarItemCol>
+				</SidebarItem>
+			</div>
+			<div role='listitem'>
+				<SidebarItem is='div' id='highlighted' highlighted>
+					<SidebarItemIcon icon='team' className='highlighted-icon' />
+					<SidebarItemCol>
+						<SidebarItemRow>
+							<SidebarItemTitle id='highlighted-title'>Highlighted</SidebarItemTitle>
+							<SidebarItemTimestamp id='highlighted-time'>10:00</SidebarItemTimestamp>
+						</SidebarItemRow>
+						<SidebarItemContent id='highlighted-description'>Description</SidebarItemContent>
+					</SidebarItemCol>
+				</SidebarItem>
+			</div>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		// jsdom loads no stylesheet
+		if (isJsdom()) return;
+		const color = (selector: string) => computed(canvasElement.querySelector(selector) as Element, 'color');
+
+		// A highlighted row paints its title, icon, time and description in one emphasized color
+		const emphasis = color('#highlighted-title');
+		for (const selector of ['.highlighted-icon', '#highlighted-time', '#highlighted-description']) {
+			await expect(color(selector)).toBe(emphasis);
+		}
+		await expect(computed(canvasElement.querySelector('.highlighted-icon') as Element, 'font-weight')).toBe('500');
+		for (const selector of ['#resting-title', '.resting-icon', '#resting-time', '#resting-description']) {
+			await expect(color(selector)).not.toBe(emphasis);
+		}
+	},
+};
+
+export const LinkColors: Story = {
+	render: () => (
+		<div role='list'>
+			<div role='listitem'>
+				<SidebarItem is='div' highlighted>
+					<SidebarItemTitle id='emphasis'>Highlighted</SidebarItemTitle>
+				</SidebarItem>
+			</div>
+			<div role='listitem'>
+				<SidebarItem is='div'>
+					<SidebarItemTitle id='plain-title'>Plain</SidebarItemTitle>
+				</SidebarItem>
+			</div>
+			<div role='listitem'>
+				<SidebarLink id='link' href='#directory' icon='team' onClick={preventNavigation}>
+					Directory
+				</SidebarLink>
+			</div>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		// jsdom loads no stylesheet
+		if (isJsdom()) return;
+		const link = canvasElement.querySelector('#link') as HTMLElement;
+		const color = (selector: string) => computed(canvasElement.querySelector(selector) as Element, 'color');
+
+		// A sidebar link reads in the title color of a highlighted row, not the text color of a plain one, resting or focused
+		await expect(computed(link, 'color')).toBe(color('#emphasis'));
+		await expect(computed(link, 'color')).not.toBe(color('#plain-title'));
+		link.focus();
+		await expect(computed(link, 'color')).toBe(color('#emphasis'));
+	},
+};
+
+export const IconAndSubtitleLayout: Story = {
+	render: () => (
+		<div style={{ width: 240 }}>
+			<SidebarItem is='div' id='row'>
+				<SidebarItemIcon icon='team' className='icon' />
+				<SidebarItemCol>
+					<SidebarItemRow>
+						<SidebarItemTitle>Room</SidebarItemTitle>
+					</SidebarItemRow>
+					<SidebarItemRow>
+						<SidebarItemContent id='subtitle'>
+							A subtitle long enough to overflow the row it sits in, next to the badge that follows it
+						</SidebarItemContent>
+						<SidebarItemBadge id='badge'>12</SidebarItemBadge>
+					</SidebarItemRow>
+				</SidebarItemCol>
+			</SidebarItem>
+			<SidebarItem is='div'>
+				<SidebarItemCol>
+					<SidebarItemRow>
+						<SidebarItemTitle>Room</SidebarItemTitle>
+					</SidebarItemRow>
+					<SidebarItemRow>
+						<SidebarItemContent>Short</SidebarItemContent>
+						<SidebarItemBadge id='roomy-badge'>12</SidebarItemBadge>
+					</SidebarItemRow>
+				</SidebarItemCol>
+			</SidebarItem>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		// jsdom has no layout
+		if (isJsdom()) return;
+		const box = (selector: string) => (canvasElement.querySelector(selector) as Element).getBoundingClientRect();
+
+		await expect(box('.icon').width).toBe(20);
+		await expect(box('.icon').height).toBe(20);
+
+		// A long subtitle shrinks and truncates, so the badge after it stays inside the row
+		const subtitle = canvasElement.querySelector('#subtitle') as HTMLElement;
+		await expect(subtitle.scrollWidth).toBeGreaterThan(subtitle.clientWidth);
+		await expect(box('#badge').right).toBeLessThanOrEqual(box('#row').right);
+		// and the badge keeps the width it has beside a short subtitle
+		await expect(box('#badge').width).toBe(box('#roomy-badge').width);
+	},
+};
+
 export const Keyboard: Story = {
 	render: () => (
 		<div role='list' aria-label='Rooms'>
-			<SidebarListItem>
+			<div role='listitem'>
 				<SidebarItem href='#one' id='row-one' onClick={preventNavigation}>
 					<SidebarItemTitle>One</SidebarItemTitle>
 					<SidebarItemMenu>
 						<IconButton size='mini' icon='kebab' aria-label='Options one' id='menu-one' />
 					</SidebarItemMenu>
 				</SidebarItem>
-			</SidebarListItem>
-			<SidebarListItem>
+			</div>
+			<div role='listitem'>
 				<SidebarItem is='div' id='row-two'>
 					<SidebarItemTitle>
 						<SidebarItemLink href='#two' id='link-two' onClick={preventNavigation}>
@@ -326,12 +435,12 @@ export const Keyboard: Story = {
 						<IconButton size='mini' icon='kebab' aria-label='Options two' id='menu-two' />
 					</SidebarItemMenu>
 				</SidebarItem>
-			</SidebarListItem>
-			<SidebarListItem>
+			</div>
+			<div role='listitem'>
 				<SidebarItem href='#three' id='row-three' onClick={preventNavigation}>
 					<SidebarItemTitle>Three</SidebarItemTitle>
 				</SidebarItem>
-			</SidebarListItem>
+			</div>
 		</div>
 	),
 	play: async ({ canvasElement }) => {
@@ -347,7 +456,7 @@ export const Keyboard: Story = {
 export const AccessibilityTree: Story = {
 	render: () => (
 		<div role='list' aria-label='Rooms'>
-			<SidebarListItem>
+			<div role='listitem'>
 				<SidebarItem is='div'>
 					<SidebarItemIcon icon='team' label='Team' />
 					<SidebarItemTitle>
@@ -358,12 +467,12 @@ export const AccessibilityTree: Story = {
 						<IconButton size='mini' icon='kebab' aria-label='Options' />
 					</SidebarItemMenu>
 				</SidebarItem>
-			</SidebarListItem>
-			<SidebarListItem>
+			</div>
+			<div role='listitem'>
 				<SidebarLink href='#directory' icon='magnifier'>
 					Directory
 				</SidebarLink>
-			</SidebarListItem>
+			</div>
 		</div>
 	),
 	play: async ({ canvasElement }) => {

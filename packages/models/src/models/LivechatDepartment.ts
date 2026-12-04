@@ -1,13 +1,13 @@
 import type { ILivechatDepartment, LivechatDepartmentDTO, RocketChatRecordDeleted } from '@rocket.chat/core-typings';
 import type { ILivechatDepartmentModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
 import { escapeRegExp } from '@rocket.chat/tools';
-import type { Collection, FindCursor, Db, Filter, FindOptions, UpdateResult, Document, IndexDescription, AggregationCursor } from 'mongodb';
+import type { FindCursor, Db, Filter, FindOptions, UpdateResult, Document, IndexDescription, AggregationCursor } from 'mongodb';
 
 import { LivechatDepartmentAgents, LivechatUnitMonitors } from '../proxies';
-import { BaseRaw } from './BaseRaw';
+import { BaseRaw, type TrashStore } from './BaseRaw';
 
 export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implements ILivechatDepartmentModel {
-	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<ILivechatDepartment>>) {
+	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<ILivechatDepartment>>) {
 		super(db, 'livechat_department', trash);
 	}
 
@@ -339,51 +339,49 @@ export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implemen
 			invalidDepartments: string[];
 		}[]
 	> {
-		return this.col
-			.aggregate<{ _id: string; validDepartments: string[]; invalidDepartments: string[] }>([
-				{
-					$match: {
-						businessHourId: {
-							$exists: true,
-						},
+		return this.aggregate<{ _id: string; validDepartments: string[]; invalidDepartments: string[] }>([
+			{
+				$match: {
+					businessHourId: {
+						$exists: true,
 					},
 				},
-				{
-					$group: {
-						_id: '$businessHourId',
-						validDepartments: {
-							$push: {
-								$cond: {
-									if: {
-										$or: [
-											{
-												$eq: ['$enabled', true],
-											},
-											{
-												$ne: ['$archived', true],
-											},
-										],
-									},
-									then: '$_id',
-									else: '$$REMOVE',
+			},
+			{
+				$group: {
+					_id: '$businessHourId',
+					validDepartments: {
+						$push: {
+							$cond: {
+								if: {
+									$or: [
+										{
+											$eq: ['$enabled', true],
+										},
+										{
+											$ne: ['$archived', true],
+										},
+									],
 								},
-							},
-						},
-						invalidDepartments: {
-							$push: {
-								$cond: {
-									if: {
-										$or: [{ $eq: ['$enabled', false] }, { $eq: ['$archived', true] }],
-									},
-									then: '$_id',
-									else: '$$REMOVE',
-								},
+								then: '$_id',
+								else: '$$REMOVE',
 							},
 						},
 					},
+					invalidDepartments: {
+						$push: {
+							$cond: {
+								if: {
+									$or: [{ $eq: ['$enabled', false] }, { $eq: ['$archived', true] }],
+								},
+								then: '$_id',
+								else: '$$REMOVE',
+							},
+						},
+					},
 				},
-			])
-			.toArray();
+			},
+		]).toArray();
 	}
 
 	checkIfMonitorIsMonitoringDepartmentById(monitorId: string, departmentId: string): Promise<boolean> {
@@ -424,7 +422,7 @@ export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implemen
 			},
 		];
 
-		return this.col.aggregate(aggregation).hasNext();
+		return this.aggregate(aggregation).hasNext();
 	}
 
 	countArchived(): Promise<number> {

@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
-import { action } from 'storybook/actions';
 
 import {
 	Sidebar,
@@ -10,13 +9,11 @@ import {
 	SidebarBannerLink,
 	SidebarCollapseGroup,
 	SidebarFooterContent,
-	SidebarItemAction,
 	SidebarLink,
 	SidebarItemBadge,
 	SidebarMedia,
 	SidebarMediaTitle,
 	SidebarMediaController,
-	SidebarListItem,
 	SidebarSection,
 	SidebarFooter,
 } from '.';
@@ -152,9 +149,6 @@ export const Default: Story = {
 							}
 						>
 							<Condensed />
-							<SidebarListItem>
-								<SidebarItemAction onClick={action('add team')}>Add team</SidebarItemAction>
-							</SidebarListItem>
 						</SidebarCollapseGroup>
 						<SidebarCollapseGroup
 							title='Discussions'
@@ -171,9 +165,6 @@ export const Default: Story = {
 							}
 						>
 							<Condensed />
-							<SidebarListItem>
-								<SidebarItemAction onClick={action('add team')}>Add discussion</SidebarItemAction>
-							</SidebarListItem>
 						</SidebarCollapseGroup>
 					</SidebarAccordionItem>
 				</SidebarAccordion>

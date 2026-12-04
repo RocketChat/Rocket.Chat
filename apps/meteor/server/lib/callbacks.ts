@@ -69,7 +69,6 @@ interface EventLikeCallbackSignatures {
 	'beforeJoinDefaultChannels': (user: IUser) => void;
 	'beforeCreateChannel': (owner: IUser, room: IRoom) => void;
 	'afterCreateRoom': (owner: IUser, room: IRoom) => void;
-	'onValidateLogin': (login: ILoginAttempt) => void;
 	'federation.afterCreateFederatedRoom': (
 		room: IRoom,
 		second: {
@@ -91,7 +90,7 @@ interface EventLikeCallbackSignatures {
 	'afterMuteUser': (users: { mutedUser: IUser; fromUser: IUser }, room: IRoom) => void;
 	'beforeUnmuteUser': (users: { mutedUser: IUser; fromUser: IUser }, room: IRoom) => void;
 	'afterUnmuteUser': (users: { mutedUser: IUser; fromUser: IUser }, room: IRoom) => void;
-	'afterValidateLogin': (login: { user: IUser }) => void;
+	'afterValidateLogin': (login: ILoginAttempt) => void;
 	'afterJoinRoom': (user: IUser, room: IRoom) => void;
 	'livechat.afterDepartmentDisabled': (department: ILivechatDepartmentRecord) => void;
 	'livechat.afterDepartmentArchived': (department: Pick<ILivechatDepartmentRecord, '_id' | 'businessHourId'>) => void;
@@ -108,6 +107,8 @@ interface EventLikeCallbackSignatures {
  * TODO: develop a middleware alternative and grant independence of execution order
  */
 type ChainedCallbackSignatures = {
+	'beforeValidateLogin': (login: ILoginAttempt) => ILoginAttempt;
+	'onValidateLogin': (login: ILoginAttempt) => ILoginAttempt;
 	'livechat.beforeForwardRoomToDepartment': <T extends { room: IOmnichannelRoom; transferData?: { department: { _id: string } } }>(
 		options: T,
 	) => Promise<T>;
@@ -199,7 +200,6 @@ export type Hook =
 	| 'beforeActivateUser'
 	| 'beforeReadMessages'
 	| 'beforeRemoveFromRoom'
-	| 'beforeValidateLogin'
 	| 'livechat.beforeForwardRoomToDepartment'
 	| 'livechat.checkAgentBeforeTakeInquiry'
 	| 'livechat.sendTranscript'

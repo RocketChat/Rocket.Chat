@@ -1,6 +1,6 @@
 import { isTracingEnabled } from '@rocket.chat/tracing';
 import { MongoClient } from 'mongodb';
-import type { Db, Collection, MongoClientOptions, Document } from 'mongodb';
+import type { Db, MongoClientOptions } from 'mongodb';
 
 const { MONGO_URL = 'mongodb://localhost:27017/rocketchat' } = process.env;
 
@@ -37,11 +37,3 @@ export const getConnection = ((): ((options?: MongoClientOptions) => Promise<{ d
 		return { client, db: client.db(name) };
 	};
 })();
-
-export async function getTrashCollection<T extends Document>(): Promise<Collection<T>> {
-	if (!db) {
-		const { db: clientDb } = await getConnection();
-		db = clientDb;
-	}
-	return db.collection<T>('rocketchat__trash');
-}

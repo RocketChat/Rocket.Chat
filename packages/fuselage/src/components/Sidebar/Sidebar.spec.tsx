@@ -86,7 +86,7 @@ describe('[SidebarCollapseGroup actions]', () => {
 		const options = screen.getByRole('button', { name: 'Options' });
 
 		expect(toggle).not.toContainElement(filter);
-		expect(toggle.parentElement).toHaveClass('rcx-sidebar-collapse-group__bar--with-actions');
+		expect(toggle.closest('.rcx-sidebar-collapse-group__bar')).toHaveClass('rcx-sidebar-collapse-group__bar--with-actions');
 		expect(filter.parentElement).toHaveClass('rcx-sidebar-collapse-group__actions');
 		expect(filter.parentElement).toHaveAttribute('role', 'presentation');
 		expect(toggle.compareDocumentPosition(filter) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -182,7 +182,9 @@ describe('[SidebarCollapseGroup actions]', () => {
 	it('leaves the header as it was without actions', () => {
 		render(<SidebarCollapseGroup title='Channels' />);
 
-		expect(screen.getByRole('button', { name: 'Channels' }).parentElement).not.toHaveClass('rcx-sidebar-collapse-group__bar--with-actions');
+		expect(screen.getByRole('button', { name: 'Channels' }).closest('.rcx-sidebar-collapse-group__bar')).not.toHaveClass(
+			'rcx-sidebar-collapse-group__bar--with-actions',
+		);
 		expect(document.querySelector('.rcx-sidebar-collapse-group__actions')).toBeNull();
 	});
 });

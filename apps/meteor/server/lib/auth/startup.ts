@@ -1,9 +1,12 @@
 import { Apps, AppEvents } from '@rocket.chat/apps';
 import { User, ClientSafeError } from '@rocket.chat/core-services';
+import type { IUser } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 import { getLoginExpirationInDays } from '@rocket.chat/tools';
 import { Accounts } from 'meteor/accounts-base';
 
+import type { ILoginAttempt } from './ILoginAttempt';
+import { isLoginAttempt } from './ILoginAttempt';
 import { sendEnrollmentEmail, sendResetPasswordEmail, sendVerificationEmail } from './accountEmails';
 import { isValidAttemptByUser, isValidLoginAttemptByIp } from './restrictLoginAttempts';
 import { settings } from '../../settings';
@@ -25,19 +28,25 @@ Accounts.config({
  *
  * we are removing the status here because meteor send 'offline'
  */
-Object.assign(Accounts._defaultPublishFields.projection, (({ status, ...rest }) => rest)(getBaseUserFields(true)));
+Object.assign((Accounts as any)._defaultPublishFields.projection, (({ status, ...rest }) => rest)(getBaseUserFields(true)));
 
 settings.watch('Accounts_LoginExpiration', (value) => {
-	Accounts._options.loginExpirationInDays = getLoginExpirationInDays(value);
+	(Accounts as any)._options.loginExpirationInDays = getLoginExpirationInDays(value as number);
 });
 
 // accounts-password still calls these from its own methods
-Accounts.sendResetPasswordEmail = sendResetPasswordEmail;
-Accounts.sendVerificationEmail = sendVerificationEmail;
-Accounts.sendEnrollmentEmail = sendEnrollmentEmail;
+(Accounts as any).sendResetPasswordEmail = sendResetPasswordEmail;
+(Accounts as any).sendVerificationEmail = sendVerificationEmail;
+(Accounts as any).sendEnrollmentEmail = sendEnrollmentEmail;
 
-const validateLoginAttemptAsync = async function (login) {
-	login = await callbacks.run('beforeValidateLogin', login);
+const validateLoginAttemptAsync = async function (raw: unknown): Promise<boolean> {
+	if (!isLoginAttempt(raw)) {
+		throw new ClientSafeError('error-invalid-login-attempt', 'Invalid login attempt', {
+			function: 'Accounts.validateLoginAttempt',
+		});
+	}
+
+	let login: ILoginAttempt = await callbacks.run('beforeValidateLogin', raw);
 
 	if (!(await isValidLoginAttemptByIp(getClientAddress(login.connection)))) {
 		throw new ClientSafeError('error-login-blocked-for-ip', 'Login has been temporarily blocked For IP', {
@@ -53,6 +62,12 @@ const validateLoginAttemptAsync = async function (login) {
 
 	if (login.allowed !== true) {
 		return login.allowed;
+	}
+
+	if (!login.user) {
+		throw new ClientSafeError('error-user-not-found', 'User not found', {
+			function: 'Accounts.validateLoginAttempt',
+		});
 	}
 
 	if (login.user.type === 'visitor') {
@@ -78,7 +93,7 @@ const validateLoginAttemptAsync = async function (login) {
 	}
 
 	if (login.user.roles.includes('admin') === false && login.type === 'password' && settings.get('Accounts_EmailVerification') === true) {
-		const validEmail = login.user.emails.filter((email) => email.verified === true);
+		const validEmail = login.user.emails?.filter((email) => email.verified === true) ?? [];
 		if (validEmail.length === 0) {
 			throw new ClientSafeError('error-invalid-email', 'Invalid email __email__');
 		}
@@ -86,30 +101,31 @@ const validateLoginAttemptAsync = async function (login) {
 
 	login = await callbacks.run('onValidateLogin', login);
 
+	if (!login.user) {
+		throw new ClientSafeError('error-user-not-found', 'User not found', {
+			function: 'Accounts.validateLoginAttempt',
+		});
+	}
+
 	await Users.updateLastLoginById(login.user._id);
 	setImmediate(() => {
 		return callbacks.run('afterValidateLogin', login);
 	});
 
-	/**
-	 * Trigger the event only when the
-	 * user does login in Rocket.chat
-	 */
 	if (login.type !== 'resume') {
-		// App IPostUserLoggedIn event hook
 		await Apps.self?.triggerEvent(AppEvents.IPostUserLoggedIn, login.user);
 	}
 
 	return true;
 };
 
-Accounts.validateLoginAttempt(function (...args) {
+Accounts.validateLoginAttempt(function (this: unknown, ...args: [unknown]) {
 	// Depends on meteor support for Async
 	return validateLoginAttemptAsync.call(this, ...args);
 });
 
-Accounts.onLogin(async ({ user }) => {
-	if (!user || !user.services || !user.services.resume || !user.services.resume.loginTokens || !user._id) {
+Accounts.onLogin(async ({ user }: { user: IUser }) => {
+	if (!user?.services?.resume?.loginTokens || !user._id) {
 		return;
 	}
 

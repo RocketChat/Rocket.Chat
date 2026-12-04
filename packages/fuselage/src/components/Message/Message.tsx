@@ -38,6 +38,7 @@ function Message({
 				hoverable={hoverable}
 				interactive={clickable}
 				selected={isSelected}
+				editing={isEditing}
 				className={cx(
 					cxx('rcx-message')({
 						sequential: !!sequential,

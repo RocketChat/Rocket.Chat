@@ -129,7 +129,7 @@ export class ContactsRaw extends BaseRaw<IContact> implements IContactsModel {
 
 		const now = new Date();
 
-		const result = await this.col.bulkWrite(
+		const result = await this.bulkWrite(
 			contacts.map(({ uid, externalId, folderId, ...fields }) => {
 				const set: Record<string, unknown> = { lastSyncAt, _updatedAt: now };
 				const unset: Record<string, 1> = {};

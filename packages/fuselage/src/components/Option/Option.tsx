@@ -69,7 +69,8 @@ function Option<TLabel = ReactNode>({
 			focusVisible={focusVisible}
 			selected={selected}
 			disabled={disabled}
-			variant={variant === 'primary' ? undefined : variant}
+			variant={variant}
+			align={description ? 'start' : undefined}
 			aria-selected={!!selected}
 			aria-disabled={!!disabled}
 			onClickCapture={disabled ? prevent : undefined}
