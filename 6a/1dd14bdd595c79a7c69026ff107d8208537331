@@ -1,0 +1,22 @@
+docs/api-endpoint-migration.md
+  s_82714d95e20ad0::t_87124b46c6cd54 294
+  s_82714d95e20ad0::t_e3596ca5b9f78b 292
+  s_82714d95e20ad0::t_1607fdd3fdc33a 244,246,248
+  s_82714d95e20ad0::t_9f671e8e568b16 293
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6a1dd14bdd595c79a7c69026ff107d8208537331",
+  "prompts": {},
+  "sessions": {
+    "s_82714d95e20ad0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "82465f6e-f1ab-4781-853e-e3bb641d9ca6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
