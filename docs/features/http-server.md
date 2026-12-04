@@ -104,10 +104,10 @@ load through Node.
 - **Meteor's `main`, until the boot cutover:** Meteor's boot still runs `webapp`'s `main`, which reads the same
   variables and calls the server's `WebApp.startListening` override. While loading, the server takes
   `UNIX_SOCKET_PATH`, `UNIX_SOCKET_PERMISSIONS` and `UNIX_SOCKET_GROUP` out of the environment for itself
-  (`listening/takeSocketSettingsFromMeteorMain.ts`), so `main` takes its TCP path, whose options the override ignores,
-  and never touches the socket file: it would otherwise remove it on `SIGHUP`. With a socket path, a `PORT` that `main`
-  would refuse (neither a number nor a pipe name) is taken out too, so it keeps being ignored as before. This piece
-  goes away with Meteor's boot.
+  (`listening/takeSocketSettingsFromMeteorMain.ts`), so `main` takes its `PORT` path, whose options the override
+  ignores, and never touches the socket file: it would otherwise remove it on `SIGHUP`. With a socket path, a `PORT`
+  that `main` would refuse (neither a number nor a pipe name) is taken out too, so it keeps being ignored as before.
+  This piece goes away with Meteor's boot.
 - **Idle sockets:** `HTTP_SOCKET_TIMEOUT_MS`, when set, is the socket and keep-alive timeout, so it can be put above a
   proxy's idle timeout. Otherwise a socket closes after 5 seconds without data, and gets 2 minutes while a request on
   it is being answered, the values Meteor's webapp used.
