@@ -1,7 +1,23 @@
+import type {
+	IAppContactsConverter,
+	IAppDepartmentsConverter,
+	IAppRoomsConverter,
+	IAppServerOrchestrator,
+	IAppUsersConverter,
+	IAppVisitorsConverter,
+} from '@rocket.chat/apps';
+
 import { RoomsMock } from './models/Rooms.mock';
 import { UsersMock } from './models/Users.mock';
-import type { ConverterLookup, LookupConverters } from '../../../../../server/modules/apps/converters/ConverterLookup';
 import { AppUsersConverter } from '../../../../../server/modules/apps/converters/users';
+
+type LookupConverters = {
+	contacts: Pick<IAppContactsConverter, 'convertById'>;
+	departments: Pick<IAppDepartmentsConverter, 'convertById'>;
+	rooms: Pick<IAppRoomsConverter, 'convertById'>;
+	users: Pick<IAppUsersConverter, 'convertById' | 'convertToApp'>;
+	visitors: Pick<IAppVisitorsConverter, 'convertById'>;
+};
 
 const { GENERAL, LivechatRoom } = RoomsMock.convertedData;
 const rooms = new Map([GENERAL, LivechatRoom].map((room) => [room.id, room]));
@@ -20,6 +36,6 @@ const converters: LookupConverters = {
 	},
 };
 
-export const converterOrchestrator: ConverterLookup = {
-	getConverters: () => ({ get: (key) => converters[key] }),
-};
+export const converterOrchestrator = {
+	getConverters: () => ({ get: (key: keyof LookupConverters) => converters[key] }),
+} as unknown as IAppServerOrchestrator;

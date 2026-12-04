@@ -1,6 +1,7 @@
 import { rejects } from 'node:assert/strict';
 import { before, describe, it, mock } from 'node:test';
 
+import type { IAppsMessage } from '@rocket.chat/apps';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 
@@ -30,6 +31,9 @@ before(async () => {
 describe('The AppMessagesConverter instance', () => {
 	let messagesConverter: InstanceType<typeof AppMessagesConverter>;
 	let messagesMock: MessagesMock;
+
+	// Exercise sparse updates without adding the fields whose absence the tests assert.
+	const convertPartialMessage = (message: Partial<IAppsMessage>) => messagesConverter.convertAppMessage(message as IAppsMessage, true);
 
 	before(() => {
 		mockModel('Rooms', new RoomsMock());
@@ -122,7 +126,7 @@ describe('The AppMessagesConverter instance', () => {
 		});
 
 		it('should return a proper schema when receiving a partial object', async () => {
-			const rocketchatMessage = await messagesConverter.convertAppMessage(appPartialMessageMock, true);
+			const rocketchatMessage = await convertPartialMessage(appPartialMessageMock);
 
 			expect(rocketchatMessage).to.have.property('_id', 'appPartialMessageMock');
 			expect(rocketchatMessage).to.have.property('groupable', false);
@@ -145,7 +149,7 @@ describe('The AppMessagesConverter instance', () => {
 		it('should not merge `_unmappedProperties_` into the returned message when receiving a partial object', async () => {
 			const invalidPartialMessage = { ...appPartialMessageMock, _unmappedProperties_: { t: 'uj' } };
 
-			const rocketchatMessage = await messagesConverter.convertAppMessage(invalidPartialMessage, true);
+			const rocketchatMessage = await convertPartialMessage(invalidPartialMessage);
 
 			expect(rocketchatMessage).to.not.have.property('_unmappedProperties_');
 			expect(rocketchatMessage).to.not.have.property('t');

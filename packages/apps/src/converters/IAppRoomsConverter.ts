@@ -12,7 +12,6 @@ export interface IAppRoomsConverter {
 	convertRoomRaw(room: IRoom | undefined | null): Promise<IAppsRoomRaw | undefined>;
 	convertAppRoom(room: undefined | null): Promise<undefined>;
 	convertAppRoom(room: IAppsRoom): Promise<IRoom>;
-	convertAppRoom(room: Partial<IAppsRoom>, isPartial: true): Promise<Partial<IRoom>>;
 	convertAppRoom(room: IAppsRoom, isPartial: boolean): Promise<Partial<IRoom>>;
 	convertAppRoom(room: IAppsRoom | undefined | null, isPartial?: boolean): Promise<Partial<IRoom> | undefined>;
 }

@@ -1,11 +1,10 @@
-import type { IAppsRoom, IAppsLivechatRoom, IAppsRoomRaw } from '@rocket.chat/apps';
+import type { IAppServerOrchestrator, IAppsRoom, IAppsLivechatRoom, IAppsRoomRaw } from '@rocket.chat/apps';
 import { secureFieldsMapper } from '@rocket.chat/apps/dist/lib/SecureFields';
 import { RoomType } from '@rocket.chat/apps-engine/definition/rooms';
 import type { IRoom } from '@rocket.chat/core-typings';
 import { LivechatVisitors, LivechatDepartment, Users, LivechatContacts } from '@rocket.chat/models';
 import * as z from 'zod';
 
-import type { ConverterLookup } from '../ConverterLookup';
 import { RoomTypeCodec } from './enums';
 import { mappedDecodeAsync } from './mappedData';
 
@@ -294,7 +293,7 @@ export async function appRoomToRocketChat(room: any, isPartial = false): Promise
  * closedBy/servedBy/responseBy/parentRoom through their converters, plus secure fields). `encode`
  * mirrors the non-partial `convertAppRoom`; the class handles the `isPartial` variant.
  */
-export function createRoomCodec(orch: ConverterLookup) {
+export function createRoomCodec(orch: IAppServerOrchestrator) {
 	return z.codec(z.custom<IRoom>(), z.custom<IAppsRoom | IAppsLivechatRoom>(), {
 		decode: async (originalRoom): Promise<IAppsRoom | IAppsLivechatRoom> => {
 			const map = {
