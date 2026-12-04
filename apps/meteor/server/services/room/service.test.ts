@@ -16,7 +16,12 @@ const Message = { saveSystemMessage: sandbox.stub() };
 const FederationMatrix = { canUserAccessFederation: sandbox.stub() };
 const FederationActions = { shouldPerformFederationAction: sandbox.stub() };
 
-const Rooms = { findOneByJoinCodeAndId: sandbox.stub(), incUsersCountById: sandbox.stub(), incUsersCountByIds: sandbox.stub() };
+const Rooms = {
+	findOneByJoinCodeAndId: sandbox.stub(),
+	incUsersCountById: sandbox.stub(),
+	incUsersCountByIds: sandbox.stub(),
+	incUsersCountNotDMsByIds: sandbox.stub(),
+};
 const Subscriptions = {
 	findByRoomId: sandbox.stub(),
 	findByUserIdAndRoomIds: sandbox.stub(),
@@ -24,6 +29,8 @@ const Subscriptions = {
 	createWithRoomAndUser: sandbox.stub(),
 	removeByRoomIdAndUserId: sandbox.stub(),
 	removeByRoomId: sandbox.stub(),
+	findByUserId: sandbox.stub(),
+	removeByUserId: sandbox.stub(),
 	removeInvitedByRoomIdAndUserId: sandbox.stub(),
 	unbanToInvitedById: sandbox.stub(),
 };
@@ -33,6 +40,7 @@ const Users = {
 	addRoomByUserId: sandbox.stub(),
 	removeRoomByUserId: sandbox.stub(),
 	removeRoomByRoomId: sandbox.stub(),
+	removeAllRoomsByUserId: sandbox.stub(),
 };
 
 const notifyOnSubscriptionChanged = sandbox.stub();
@@ -613,6 +621,30 @@ describe('RoomService', () => {
 			expect(await service.removeSubscription('r1', 'u1')).to.be.null;
 			expect(Rooms.incUsersCountById.called).to.be.false;
 			expect(Users.removeRoomByUserId.calledOnceWithExactly('u1', 'r1')).to.be.true;
+		});
+	});
+
+	describe('removeUserSubscriptions', () => {
+		beforeEach(() => {
+			Subscriptions.findByUserId.returns({ map: () => ({ toArray: async () => ['r1', 'r2'] }) });
+		});
+
+		it('decrements the member count of every room the user was subscribed to', async () => {
+			Subscriptions.removeByUserId.resolves(2);
+
+			await service.removeUserSubscriptions('u1');
+
+			expect(Rooms.incUsersCountNotDMsByIds.calledOnceWithExactly(['r1', 'r2'], -1)).to.be.true;
+			expect(Users.removeAllRoomsByUserId.calledOnceWithExactly('u1')).to.be.true;
+		});
+
+		it('keeps the member counts but still clears the room list when nothing was deleted', async () => {
+			Subscriptions.removeByUserId.resolves(0);
+
+			await service.removeUserSubscriptions('u1');
+
+			expect(Rooms.incUsersCountNotDMsByIds.called).to.be.false;
+			expect(Users.removeAllRoomsByUserId.calledOnceWithExactly('u1')).to.be.true;
 		});
 	});
 
