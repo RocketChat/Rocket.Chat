@@ -26,7 +26,7 @@ describe('[Request seats]', () => {
 				expect(res.headers).to.not.have.property('x-powered-by');
 			});
 
-			it('should answer a request that carries the session cookie', async () => {
+			it('should still redirect when the session cookie signs in a cloud manager and the checkout lookup fails', async () => {
 				await request
 					.get(path)
 					.set('Cookie', `rc_uid=${credentials['X-User-Id']}; rc_token=${credentials['X-Auth-Token']}`)
