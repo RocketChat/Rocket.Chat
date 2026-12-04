@@ -171,8 +171,8 @@ const MessageBoxBase = ({
 						)}
 						{canSend && (
 							<>
+								{securityLabel}
 								{isEditing && <MessageComposerButton onClick={closeEditing}>{t('Cancel')}</MessageComposerButton>}
-								{!isEditing && securityLabel}
 								<MessageComposerAction
 									aria-label={t('Send')}
 									icon='send'

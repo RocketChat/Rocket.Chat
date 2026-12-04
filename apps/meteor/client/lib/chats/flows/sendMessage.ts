@@ -90,7 +90,9 @@ const process = async (chat: ChatAPI, message: IMessage, previewUrls?: string[],
 		return;
 	}
 
-	const securityLabel = getChosenSecurityLabel(message.rid);
+	// A message quoting labelled messages carries the label covering them, which the server decides
+	const quotesLabelled = chat.composer?.quotedMessages.get().some(({ securityLabel }) => securityLabel);
+	const securityLabel = !quotesLabelled && getChosenSecurityLabel(message.rid);
 	if (securityLabel) {
 		message = { ...message, securityLabel };
 	}

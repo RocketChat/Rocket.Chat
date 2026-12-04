@@ -74,3 +74,20 @@ export const SelectLabel: Story = {};
 export const LabelSelected: Story = {
 	args: { state: { offered: true, chosen: true, missing: false, label: topSecretIntel, options: storyOptions } },
 };
+
+export const LockedByQuote: Story = {
+	args: { state: { offered: true, chosen: false, missing: false, label: topSecretIntel, options: storyOptions, locked: 'quote' } },
+};
+
+export const LockedWhileEditing: Story = {
+	args: {
+		state: {
+			offered: true,
+			chosen: false,
+			missing: false,
+			label: { ...topSecretIntel, classification: 2, categories: [] },
+			options: storyOptions,
+			locked: 'edit',
+		},
+	},
+};

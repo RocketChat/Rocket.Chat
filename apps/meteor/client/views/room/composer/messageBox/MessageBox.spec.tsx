@@ -1,3 +1,4 @@
+import type { IMessage, ISecurityLabel } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -5,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import MessageBox from './MessageBox';
 import type { createComposerAPI } from './createComposerAPI';
 import type { ChatAPI } from '../../../../lib/chats/ChatAPI';
+import { Messages } from '../../../../stores';
 import { useFileUpload } from '../../body/hooks/useFileUpload';
 import { useChat } from '../../contexts/ChatContext';
 import { useComposerPopupOptions } from '../../contexts/ComposerPopupContext';
@@ -195,9 +197,9 @@ describe('MessageBox paste', () => {
 });
 
 describe('MessageBox security labels', () => {
-	const renderLabelled = (securityLabels: object) => {
+	const renderLabelled = (securityLabels: object, chat = createChatStub()) => {
 		(useRoom as jest.Mock).mockReturnValue({ _id: 'rid', t: 'p', name: 'intel', securityLabels });
-		(useChat as jest.Mock).mockReturnValue(createChatStub());
+		(useChat as jest.Mock).mockReturnValue(chat);
 
 		const root = mockAppRoot()
 			.withUserPreference('sendOnEnter', 'normal')
@@ -207,6 +209,8 @@ describe('MessageBox security labels', () => {
 				ABAC_Security_Label: 'Security label',
 				ABAC_Select_Label: 'Select label',
 				ABAC_Select_Label_To_Send: 'Select a security label to send.',
+				ABAC_Security_Label_Locked_Quote: 'Security label matches the most restrictive quoted message.',
+				ABAC_Security_Label_Locked_Edit: 'Security label from original message cannot be changed.',
 				Send: 'Send',
 			})
 			.withEndpoint('POST', '/v1/rooms.saveDraft', () => null)
@@ -245,5 +249,62 @@ describe('MessageBox security labels', () => {
 		renderLabelled({ enabled: false });
 
 		expect(screen.queryByRole('button', { name: 'Security label' })).not.toBeInTheDocument();
+	});
+
+	const labelled = (classification: number, categories: ISecurityLabel['categories'] = []) =>
+		({
+			_id: `m${classification}`,
+			rid: 'rid',
+			msg: 'quoted',
+			ts: new Date(),
+			u: { _id: 'u', username: 'u' },
+			securityLabel: { policyId: '1.2.3', classification, categories },
+		}) as IMessage;
+
+	it('locks the label to the one covering the quoted messages', async () => {
+		const chat = createChatStub();
+		renderLabelled({ enabled: true }, chat);
+		expect(await screen.findByRole('button', { name: 'Security label' })).toBeInTheDocument();
+
+		await act(async () => {
+			chat.composer?.quoteMessage(labelled(2));
+			chat.composer?.quoteMessage(labelled(4));
+		});
+
+		const chip = screen.getByRole('button', { name: 'Security label' });
+		await waitFor(() => expect(chip).toHaveTextContent('NS-4'));
+		expect(chip).toBeDisabled();
+		expect(chip).toHaveAttribute('title', 'Security label matches the most restrictive quoted message.');
+	});
+
+	it('holds sending when the quoted messages are releasable to no one in common', async () => {
+		const chat = createChatStub();
+		renderLabelled({ enabled: true }, chat);
+		expect(await screen.findByRole('button', { name: 'Security label' })).toBeInTheDocument();
+		const releasableTo = (lacv: string) => [{ tagSetId: '1.2', tagType: 'permissive' as const, lacv }];
+
+		await act(async () => {
+			chat.composer?.quoteMessage(labelled(2, releasableTo('1')));
+			chat.composer?.quoteMessage({ ...labelled(3, releasableTo('2')), _id: 'other' });
+		});
+
+		expect(await screen.findByText('error-security-label-quote-not-allowed')).toBeInTheDocument();
+	});
+
+	it('shows the label of the message being edited, which cannot be changed', async () => {
+		const chat = createChatStub();
+		const edited = labelled(2);
+		Messages.state.store(edited);
+		chat.currentEditingMessage.getMID = () => edited._id;
+		renderLabelled({ enabled: true, defaultLabel: { policyId: '1.2.3', classification: 4, categories: [] } }, chat);
+		expect(await screen.findByRole('button', { name: 'Security label' })).toBeInTheDocument();
+
+		await act(async () => chat.composer?.setEditingMode(true));
+
+		const chip = screen.getByRole('button', { name: 'Security label' });
+		await waitFor(() => expect(chip).toHaveTextContent('NS-2'));
+		expect(chip).toBeDisabled();
+		expect(chip).toHaveAttribute('title', 'Security label from original message cannot be changed.');
+		Messages.state.delete(edited._id);
 	});
 });

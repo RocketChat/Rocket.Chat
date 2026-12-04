@@ -23,7 +23,7 @@ import { emoji } from '../../../../lib/emoji';
 import { formattingButtons } from '../../../../lib/messageBoxFormatting';
 import { roomCoordinator } from '../../../../lib/rooms/roomCoordinator';
 import { keyCodes } from '../../../../lib/utils/keyCodes';
-import { Subscriptions } from '../../../../stores';
+import { Messages, Subscriptions } from '../../../../stores';
 import { useFileUpload } from '../../body/hooks/useFileUpload';
 import { useChat } from '../../contexts/ChatContext';
 import { useComposerPopupOptions } from '../../contexts/ComposerPopupContext';
@@ -57,6 +57,9 @@ export type MessageBoxProps = {
 	isEmbedded?: boolean;
 	threadExists?: boolean;
 };
+
+const noQuotedMessages: IMessage[] = [];
+const getNoQuotedMessages = () => noQuotedMessages;
 
 const MessageBox = ({
 	tmid,
@@ -147,7 +150,13 @@ const MessageBox = ({
 	});
 
 	const { hasUploads, handleUploadFiles, isUploading, isProcessingUploads } = useFileUpload();
-	const securityLabel = useComposerSecurityLabel(room);
+	const isEditing = useSyncExternalStore(chat.composer?.editing.subscribe ?? emptySubscribe, chat.composer?.editing.get ?? getEmptyFalse);
+	const quotedMessages = useSyncExternalStore(
+		chat.composer?.quotedMessages.subscribe ?? emptySubscribe,
+		chat.composer?.quotedMessages.get ?? getNoQuotedMessages,
+	);
+	const editingMessage = Messages.useStore((state) => (isEditing ? state.get(chat.currentEditingMessage.getMID() ?? '') : undefined));
+	const securityLabel = useComposerSecurityLabel(room, { quotedMessages, editing: isEditing ? (editingMessage ?? {}) : undefined });
 
 	const popupOptions = useComposerPopupOptions();
 	const popup = useComposerBoxPopup(popupOptions);
@@ -256,8 +265,6 @@ const MessageBox = ({
 
 		onTyping?.();
 	});
-
-	const isEditing = useSyncExternalStore(chat.composer?.editing.subscribe ?? emptySubscribe, chat.composer?.editing.get ?? getEmptyFalse);
 
 	const isRecordingAudio = useSyncExternalStore(
 		chat.composer?.recording.subscribe ?? emptySubscribe,
@@ -443,8 +450,15 @@ const MessageBox = ({
 				/>
 			}
 			files={<MessageComposerFiles />}
-			securityLabel={securityLabel.offered && <ComposerSecurityLabel rid={room._id} state={securityLabel} disabled={isRecording} />}
-			hint={securityLabel.missing && !isEditing && (typing || hasUploads) && <ComposerSecurityLabelHint />}
+			securityLabel={
+				securityLabel.offered &&
+				(!isEditing || securityLabel.label) && <ComposerSecurityLabel rid={room._id} state={securityLabel} disabled={isRecording} />
+			}
+			hint={
+				securityLabel.missing &&
+				!isEditing &&
+				(typing || hasUploads || securityLabel.quoteConflict) && <ComposerSecurityLabelHint quoteConflict={securityLabel.quoteConflict} />
+			}
 		/>
 	);
 };

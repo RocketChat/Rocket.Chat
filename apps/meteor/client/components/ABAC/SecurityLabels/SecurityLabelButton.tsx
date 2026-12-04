@@ -8,6 +8,8 @@ type SecurityLabelButtonProps = {
 	text: string;
 	color?: string;
 	label: string;
+	/** Shown on hover instead of the label, such as why the label cannot be changed */
+	tooltip?: string;
 	disabled?: boolean;
 	onClick: () => void;
 };
@@ -15,8 +17,8 @@ type SecurityLabelButtonProps = {
 /**
  * The composer's security label: a dot in the classification's colour and the short marking, which opens the picker.
  */
-const SecurityLabelButton = ({ text, color, label, disabled, onClick }: SecurityLabelButtonProps) => (
-	<Button size='small' variant='secondary' aria-label={label} title={label} disabled={disabled} onClick={onClick}>
+const SecurityLabelButton = ({ text, color, label, tooltip, disabled, onClick }: SecurityLabelButtonProps) => (
+	<Button size='small' variant='secondary' aria-label={label} title={tooltip ?? label} disabled={disabled} onClick={onClick}>
 		<SecurityLabelButtonContent>
 			<SecurityLabelDot color={color} />
 			{text}

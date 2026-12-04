@@ -12,13 +12,19 @@ type ComposerSecurityLabelProps = {
 	disabled?: boolean;
 };
 
+const lockedReasons = {
+	quote: 'ABAC_Security_Label_Locked_Quote',
+	edit: 'ABAC_Security_Label_Locked_Edit',
+} as const;
+
 /**
- * The security label of the next message, in the composer: its short marking, which opens the picker.
+ * The security label of the next message, in the composer: its short marking, which opens the picker unless the
+ * label follows the quoted messages or the message being edited.
  */
 const ComposerSecurityLabel = ({ rid, state, disabled }: ComposerSecurityLabelProps) => {
 	const { t } = useTranslation();
 	const setModal = useSetModal();
-	const { label, defaultLabel, options } = state;
+	const { label, defaultLabel, options, locked } = state;
 	const { data: description } = useSecurityLabelDescription(label);
 	const marking = label && description?.portionMarking;
 
@@ -46,7 +52,8 @@ const ComposerSecurityLabel = ({ rid, state, disabled }: ComposerSecurityLabelPr
 			text={marking ? marking.text : t('ABAC_Select_Label')}
 			color={marking ? marking.bgcolor : undefined}
 			label={t('ABAC_Security_Label')}
-			disabled={disabled || !options}
+			tooltip={locked && t(lockedReasons[locked])}
+			disabled={disabled || !options || Boolean(locked)}
 			onClick={openPicker}
 		/>
 	);
