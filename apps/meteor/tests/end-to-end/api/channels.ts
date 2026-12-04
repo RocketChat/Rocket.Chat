@@ -3360,39 +3360,51 @@ describe('[Channels]', () => {
 	});
 
 	describe('/channels.getAllUserMentionsByChannel', () => {
-		it('should return an array of mentions by channel', async () => {
-			const res = await request
-				.get(api('channels.getAllUserMentionsByChannel'))
-				.set(credentials)
-				.query({
-					roomId: channel._id,
-				})
-				.expect('Content-Type', 'application/json')
-				.expect(200);
+		let mentionsChannel: IRoom;
+		const expectedTotal = 3;
 
-			expect(res.body).to.have.property('success', true);
-			expect(res.body).to.have.property('mentions').and.to.be.an('array');
-			expect(res.body).to.have.property('count');
-			expect(res.body).to.have.property('offset');
-			expect(res.body).to.have.property('total');
+		before(async () => {
+			mentionsChannel = (await createRoom({ type: 'c', name: `channels.user-mentions.test.${Date.now()}` })).body.channel;
+
+			await Promise.all(
+				Array.from({ length: expectedTotal }, (_, index) =>
+					sendMessage({ message: { rid: mentionsChannel._id, msg: `@${adminUsername} mention ${index}` } }),
+				),
+			);
 		});
-		it('should return an array of mentions by channel even requested with count and offset params', async () => {
+
+		after(async () => {
+			await deleteRoom({ type: 'c', roomId: mentionsChannel._id });
+		});
+
+		it('should return the total number of mentions by channel', async () => {
 			const res = await request
 				.get(api('channels.getAllUserMentionsByChannel'))
 				.set(credentials)
-				.query({
-					roomId: channel._id,
-					count: 5,
-					offset: 0,
-				})
+				.query({ roomId: mentionsChannel._id })
 				.expect('Content-Type', 'application/json')
 				.expect(200);
 
 			expect(res.body).to.have.property('success', true);
-			expect(res.body).to.have.property('mentions').and.to.be.an('array');
-			expect(res.body).to.have.property('count');
-			expect(res.body).to.have.property('offset');
-			expect(res.body).to.have.property('total');
+			expect(res.body).to.have.property('mentions').that.is.an('array').with.lengthOf(expectedTotal);
+			expect(res.body).to.have.property('count', expectedTotal);
+			expect(res.body).to.have.property('offset', 0);
+			expect(res.body).to.have.property('total', expectedTotal);
+		});
+
+		it('should return the requested page and overall total', async () => {
+			const res = await request
+				.get(api('channels.getAllUserMentionsByChannel'))
+				.set(credentials)
+				.query({ roomId: mentionsChannel._id, count: 2, offset: 1 })
+				.expect('Content-Type', 'application/json')
+				.expect(200);
+
+			expect(res.body).to.have.property('success', true);
+			expect(res.body).to.have.property('mentions').that.is.an('array').with.lengthOf(2);
+			expect(res.body).to.have.property('count', 2);
+			expect(res.body).to.have.property('offset', 1);
+			expect(res.body).to.have.property('total', expectedTotal);
 		});
 	});
 
