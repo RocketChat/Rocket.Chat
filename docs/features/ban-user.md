@@ -36,7 +36,7 @@ Banning prevents a user from participating in a specific room. Unlike kicking (w
 
 ## Join / Invite / Re-entry Behavior
 
-Adding a user to a room lifts their ban: `addUserToRoom` deletes the `BANNED` subscription and, when there is an inviter, saves a `user-unbanned` system message. An entry point that must keep a banned user out refuses them before it calls `addUserToRoom`, as the ones below do, for both normal and federated rooms.
+Adding a user to a room lifts their ban and may record a `user-unbanned` system message. In a native federated room it does so only when someone invites them, since membership there is a Matrix invite sent on the inviter's behalf; an add without an inviter leaves the ban in place. An entry point that must keep a banned user out refuses them before it calls `addUserToRoom`, as the ones below do, for both normal and federated rooms.
 
 ### Invite via API / UI (`groups.invite`, `channels.invite`, "Add Users")
 
