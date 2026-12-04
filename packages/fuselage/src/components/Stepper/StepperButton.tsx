@@ -2,13 +2,17 @@ import { useMergedRefs } from '@rocket.chat/fuselage-hooks';
 import { useContext, useInsertionEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { IconButton, type IconButtonProps } from '../Button';
+import type { StepperButtonContract } from './StepperButton.contract';
 import { StepperContext, StepperSegmentContext, type StepperButtonEntry } from './StepperContext';
+import type { IconButtonContract } from '../Button/IconButton.contract';
 
-export type StepperButtonProps = Omit<
-	IconButtonProps,
-	'variant' | 'size' | 'pressed' | 'is' | 'external' | 'color' | 'badge' | 'badgePosition' | 'aria-label' | 'aria-labelledby' | 'onClick'
-> &
-	({ 'aria-label': string } | { 'aria-labelledby': string });
+// Per member of a union, so each way of naming the button keeps its own attribute
+type WithoutHandle<T> = T extends unknown ? Omit<T, 'ref'> : never;
+
+// The contract, plus what the web takes of an `IconButton` except the tag, `external` and the deprecated press alias
+export type StepperButtonProps = WithoutHandle<StepperButtonContract> &
+	Omit<IconButtonProps, keyof IconButtonContract | 'is' | 'external' | 'onClick'> &
+	Pick<IconButtonProps, 'ref'>;
 
 /**
  * A secondary-button segment of a `Stepper` that moves its value one step.
