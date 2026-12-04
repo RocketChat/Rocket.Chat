@@ -1,4 +1,4 @@
-import { InfoPanelLabel, InfoPanelText, useHasLicenseModule } from '@rocket.chat/ui-client';
+import { InfoPanelField, InfoPanelLabel, InfoPanelText, useHasLicenseModule } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
 type MaxChatsPerAgentDisplayProps = {
@@ -14,10 +14,10 @@ const MaxChatsPerAgentDisplay = ({ maxNumberSimultaneousChat = 0 }: MaxChatsPerA
 	}
 
 	return (
-		<>
+		<InfoPanelField>
 			<InfoPanelLabel>{t('Max_number_of_chats_per_agent')}</InfoPanelLabel>
 			<InfoPanelText>{maxNumberSimultaneousChat}</InfoPanelText>
-		</>
+		</InfoPanelField>
 	);
 };
 

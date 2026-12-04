@@ -1,5 +1,5 @@
 import { AbacService } from '@rocket.chat/abac';
-import { api, getConnection, getTrashCollection } from '@rocket.chat/core-services';
+import { api, getConnection } from '@rocket.chat/core-services';
 import { registerServiceModels } from '@rocket.chat/models';
 import { startBroker } from '@rocket.chat/network-broker';
 import { startTracing } from '@rocket.chat/tracing';
@@ -12,7 +12,7 @@ void (async () => {
 
 	startTracing({ service: 'authorization-service', db: client });
 
-	registerServiceModels(db, await getTrashCollection());
+	registerServiceModels(db);
 
 	api.setBroker(startBroker());
 

@@ -46,7 +46,6 @@ import { IS_EE } from '../../e2e/config/constants';
 				expect(res.headers['content-disposition']).to.include('attachment');
 				expect(res.headers['content-disposition']).to.include(`app-logs-${app.id}`);
 				expect(res.headers['content-disposition']).to.include('.json');
-				expect(res.headers).to.have.a.property('content-length');
 
 				// Verify the content is valid JSON
 				expect(() => JSON.parse(res.text)).to.not.throw();
@@ -70,7 +69,6 @@ import { IS_EE } from '../../e2e/config/constants';
 				expect(res.headers['content-disposition']).to.include('attachment');
 				expect(res.headers['content-disposition']).to.include(`app-logs-${app.id}`);
 				expect(res.headers['content-disposition']).to.include('.csv');
-				expect(res.headers).to.have.a.property('content-length');
 
 				// Verify the content is valid CSV (should have headers and at least one row)
 				const lines = res.text.split('\n');
@@ -387,6 +385,7 @@ import { IS_EE } from '../../e2e/config/constants';
 			.get(apps(`/${app.id}/export-logs`))
 			.query({ type: 'json' })
 			.set(credentials)
+			.set('Accept-Encoding', 'identity')
 			.expect(200)
 			.expect((res) => {
 				expect(res.headers).to.have.a.property('content-length');
