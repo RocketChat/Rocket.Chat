@@ -1,9 +1,9 @@
 import { styled, Text } from '@tamagui/web';
 import type { AllHTMLAttributes, ElementType, RefAttributes } from 'react';
 
+import type { TamaguiSpreadProps } from './tamaguiCompat';
 import { prependClassName } from '../../helpers/prependClassName';
 import { fontScale, styledText } from '../../tamagui.tokens';
-import type { TamaguiSpreadProps } from './tamaguiCompat';
 
 export type ItemMetaProps = {
 	is?: ElementType;
@@ -30,10 +30,15 @@ const StyledItemMeta = styled(Text, {
  */
 const ItemMeta = ({ is = 'span', truncate, className, ...props }: ItemMetaProps) => (
 	<StyledItemMeta
+		// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 		{...(props as TamaguiSpreadProps)}
+		// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 		{...(typeof is === 'string' && is !== 'span' && { tag: is })}
 		truncate={!!truncate}
-		className={prependClassName(className, truncate ? 'rcx-box rcx-box--full rcx-item__meta rcx-item__meta--truncate' : 'rcx-box rcx-box--full rcx-item__meta')}
+		className={prependClassName(
+			className,
+			truncate ? 'rcx-box rcx-box--full rcx-item__meta rcx-item__meta--truncate' : 'rcx-box rcx-box--full rcx-item__meta',
+		)}
 	/>
 );
 

@@ -1,12 +1,12 @@
-import type { ReactNode } from 'react';
-import { useId } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import nameToCharacterMapping from '@rocket.chat/icons';
+import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import statusTokens from '@rocket.chat/fuselage-tokens/dist/status.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import typographyTokens from '@rocket.chat/fuselage-tokens/dist/typography.json';
-import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
+import nameToCharacterMapping from '@rocket.chat/icons';
+import type { ReactNode } from 'react';
+import { useId } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 export type ToastBarProps = {
 	variant?: 'info' | 'success' | 'error';

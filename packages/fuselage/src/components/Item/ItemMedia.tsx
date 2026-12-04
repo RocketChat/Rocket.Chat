@@ -1,8 +1,8 @@
 import { styled, View } from '@tamagui/web';
 import type { AllHTMLAttributes, ElementType, RefAttributes } from 'react';
 
-import { prependClassName } from '../../helpers/prependClassName';
 import type { TamaguiSpreadProps } from './tamaguiCompat';
+import { prependClassName } from '../../helpers/prependClassName';
 
 export type ItemMediaProps = {
 	is?: ElementType;
@@ -30,11 +30,16 @@ const StyledItemMedia = styled(View, {
  */
 const ItemMedia = ({ is = 'div', variant = 'default', className, ...props }: ItemMediaProps) => (
 	<StyledItemMedia
+		// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 		{...(props as TamaguiSpreadProps)}
+		// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 		{...(typeof is === 'string' && is !== 'div' && { tag: is })}
 		icon={variant === 'icon'}
 		slot={variant === 'slot'}
-		className={prependClassName(className, variant === 'icon' ? 'rcx-box rcx-box--full rcx-item__media rcx-item__media--icon' : 'rcx-box rcx-box--full rcx-item__media')}
+		className={prependClassName(
+			className,
+			variant === 'icon' ? 'rcx-box rcx-box--full rcx-item__media rcx-item__media--icon' : 'rcx-box rcx-box--full rcx-item__media',
+		)}
 	/>
 );
 

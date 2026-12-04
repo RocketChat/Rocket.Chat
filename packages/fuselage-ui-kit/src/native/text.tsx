@@ -1,9 +1,9 @@
+import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
+import { Markup } from '@rocket.chat/gazzodown';
+import { parse } from '@rocket.chat/message-parser';
+import * as UiKit from '@rocket.chat/ui-kit';
 import { memo, useMemo } from 'react';
 import { Text } from 'react-native';
-import { parse } from '@rocket.chat/message-parser';
-import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
-import * as UiKit from '@rocket.chat/ui-kit';
-import { Markup } from '@rocket.chat/gazzodown';
 
 const font = fontTokens.light;
 const body = { fontSize: 14, lineHeight: 20, color: font.default } as const;

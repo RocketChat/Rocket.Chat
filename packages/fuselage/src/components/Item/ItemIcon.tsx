@@ -3,8 +3,8 @@ import type { AllHTMLAttributes, ElementType, RefAttributes } from 'react';
 import { useEffect, useId } from 'react';
 
 import { useItemContext } from './ItemContext';
-import { prependClassName } from '../../helpers/prependClassName';
 import type { TamaguiSpreadProps } from './tamaguiCompat';
+import { prependClassName } from '../../helpers/prependClassName';
 
 export type ItemIconProps = {
 	is?: ElementType;
@@ -46,8 +46,11 @@ const ItemIcon = ({ is: Tag = 'div', label, id: propId, className, ...props }: I
 
 	return (
 		<StyledItemIcon
-			{...(a11yProps as TamaguiSpreadProps)}
+			// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
+			{...a11yProps}
+			// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 			{...(props as TamaguiSpreadProps)}
+			// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 			{...(typeof Tag === 'string' && Tag !== 'div' && { tag: Tag })}
 			id={id}
 			className={prependClassName(className, 'rcx-box rcx-box--full rcx-item__icon')}

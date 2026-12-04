@@ -8,12 +8,5 @@ export type SidebarProps = HTMLAttributes<HTMLElement> &
 	};
 
 export function Sidebar({ collapsed, className, ...props }: SidebarProps) {
-	return (
-		<Box
-			{...props}
-			is='nav'
-			rcx-sidebar
-			className={['rcx-box--animated', collapsed && 'rcx-sidebar--collapsed', className]}
-		/>
-	);
+	return <Box {...props} is='nav' rcx-sidebar className={['rcx-box--animated', collapsed && 'rcx-sidebar--collapsed', className]} />;
 }

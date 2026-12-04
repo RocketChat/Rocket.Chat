@@ -1,11 +1,11 @@
-import { Linking, Text, View } from 'react-native';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
-import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
+import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import * as UiKit from '@rocket.chat/ui-kit';
+import { Linking, Text, View } from 'react-native';
 
-import { RichTextBlock } from './richText';
 import type { BlockProps } from './layout';
+import { RichTextBlock } from './richText';
 
 const font = fontTokens.light;
 const surface = surfaceTokens.light;
@@ -37,8 +37,8 @@ export function TaskCardContent({ task }: { task: UiKit.TaskCard }) {
 				)}
 				<Text style={{ fontSize: 12, color: status.color }}>{status.label}</Text>
 			</View>
-			{task.details && <RichTextBlock block={task.details as UiKit.RichTextBlock} renderer={dummyRenderer} />}
-			{task.output && <RichTextBlock block={task.output as UiKit.RichTextBlock} renderer={dummyRenderer} />}
+			{task.details && <RichTextBlock block={task.details} renderer={dummyRenderer} />}
+			{task.output && <RichTextBlock block={task.output} renderer={dummyRenderer} />}
 			{sources.length > 0 && (
 				<View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 4 }}>
 					<Text style={{ fontSize: 12, color: font.hint }}>Sources</Text>
@@ -46,6 +46,7 @@ export function TaskCardContent({ task }: { task: UiKit.TaskCard }) {
 						<Text
 							key={i}
 							style={{ fontSize: 12, color: '#095AD2' }}
+							// oxlint-disable-next-line typescript/no-unsafe-return, typescript/no-unsafe-call -- react-native types unavailable in web workspace
 							onPress={() => Linking.openURL(source.url).catch(() => undefined)}
 							accessibilityRole='link'
 						>
@@ -58,6 +59,7 @@ export function TaskCardContent({ task }: { task: UiKit.TaskCard }) {
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function TaskCardBlock({ block }: BlockProps<UiKit.TaskCardBlock>) {
 	return (
 		<View style={{ borderWidth: 1, borderColor: stroke.extraLight, borderRadius: 8, backgroundColor: surface.tint }}>

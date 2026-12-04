@@ -1,11 +1,11 @@
-import { Text, View } from 'react-native';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
-import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
+import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import type * as UiKit from '@rocket.chat/ui-kit';
+import { Text, View } from 'react-native';
 
-import { TaskCardContent } from './taskCard';
 import type { BlockProps } from './layout';
+import { TaskCardContent } from './taskCard';
 
 const font = fontTokens.light;
 const surface = surfaceTokens.light;

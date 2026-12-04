@@ -1,10 +1,10 @@
 import { isWeb, styled, Text } from '@tamagui/web';
 import type { AllHTMLAttributes, ElementType, RefAttributes } from 'react';
 
+import type { TamaguiSpreadProps } from './tamaguiCompat';
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { prependClassName } from '../../helpers/prependClassName';
 import { fontScale, styledText } from '../../tamagui.tokens';
-import type { TamaguiSpreadProps } from './tamaguiCompat';
 
 export type ItemDescriptionProps = {
 	is?: ElementType;
@@ -44,8 +44,11 @@ const ItemDescription = ({ is, inline, truncate = true, size = 'default', classN
 
 	return (
 		<StyledItemDescription
+			// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 			{...(props as TamaguiSpreadProps)}
+			// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 			{...(typeof tag === 'string' && tag !== 'div' && { tag })}
+			// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 			{...(!isWeb && truncate && { numberOfLines: 1 })}
 			wrap={!truncate}
 			large={size === 'large'}

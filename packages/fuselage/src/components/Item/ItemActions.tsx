@@ -1,9 +1,9 @@
 import { isWeb, styled, View } from '@tamagui/web';
 import type { AllHTMLAttributes, ElementType, RefAttributes } from 'react';
 
+import type { TamaguiSpreadProps } from './tamaguiCompat';
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { prependClassName } from '../../helpers/prependClassName';
-import type { TamaguiSpreadProps } from './tamaguiCompat';
 
 export type ItemActionsProps = {
 	is?: ElementType;
@@ -33,7 +33,9 @@ const StyledActionsInner = styled(View, {
  */
 const ItemActions = ({ is: Tag = 'div', reveal = 'always', justify = 'start', className, children, ...props }: ItemActionsProps) => (
 	<StyledItemActions
+		// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 		{...(props as TamaguiSpreadProps)}
+		// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 		{...(typeof Tag === 'string' && Tag !== 'div' && { tag: Tag })}
 		className={prependClassName(cx(cxx('rcx-item__actions')({ 'reveal-hover': reveal === 'hover' }), className), 'rcx-box rcx-box--full')}
 	>

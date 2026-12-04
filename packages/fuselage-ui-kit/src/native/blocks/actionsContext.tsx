@@ -1,7 +1,7 @@
+import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
+import type * as UiKit from '@rocket.chat/ui-kit';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
-import * as UiKit from '@rocket.chat/ui-kit';
 
 import type { BlockProps } from './layout';
 
@@ -14,7 +14,10 @@ export function ActionsBlock({ block, renderer }: BlockProps<UiKit.ActionsBlock>
 	if (!Array.isArray(block.elements)) return null;
 
 	const elements = (collapsed ? block.elements.slice(0, collapsedCount) : block.elements).map((element) =>
-		typeof element === 'object' && element !== null ? { ...element, appId: element.appId ?? block.appId, blockId: element.blockId ?? block.blockId } : element,
+		// oxlint-disable-next-line typescript/no-unsafe-return -- react-native types unavailable in web workspace
+		typeof element === 'object' && element !== null
+			? { ...element, appId: element.appId ?? block.appId, blockId: element.blockId ?? block.blockId }
+			: element,
 	);
 
 	return (
@@ -23,7 +26,11 @@ export function ActionsBlock({ block, renderer }: BlockProps<UiKit.ActionsBlock>
 				<View key={i}>{renderer.renderActionsBlockElement(element, i)}</View>
 			))}
 			{collapsed && (
-				<Pressable accessibilityRole='button' onPress={() => setCollapsed(false)} style={{ borderRadius: 4, backgroundColor: btn.backgroundSecondaryDefault, paddingHorizontal: 12, paddingVertical: 6 }}>
+				<Pressable
+					accessibilityRole='button'
+					onPress={() => setCollapsed(false)}
+					style={{ borderRadius: 4, backgroundColor: btn.backgroundSecondaryDefault, paddingHorizontal: 12, paddingVertical: 6 }}
+				>
 					<Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: btn.fontOnSecondary }}>Show more...</Text>
 				</Pressable>
 			)}
@@ -31,6 +38,7 @@ export function ActionsBlock({ block, renderer }: BlockProps<UiKit.ActionsBlock>
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function ContextBlock({ block, renderer }: BlockProps<UiKit.ContextBlock>) {
 	if (!Array.isArray(block.elements)) return null;
 

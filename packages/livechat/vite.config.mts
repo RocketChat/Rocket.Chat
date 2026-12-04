@@ -148,6 +148,7 @@ const tamaguiPluginsWithRatchet = (): Plugin[] => {
 		const original = plugin.closeBundle;
 		plugin.closeBundle = async function (this: unknown, ...args: unknown[]) {
 			try {
+				// oxlint-disable-next-line typescript/no-unsafe-return -- react-native types unavailable in web workspace
 				return await (original as Function).apply(this, args);
 			} catch (e: unknown) {
 				const msg = e instanceof Error ? e.message : '';

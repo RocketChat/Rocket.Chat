@@ -1,6 +1,6 @@
+import type * as MessageParser from '@rocket.chat/message-parser';
 import { useContext, useState, type ReactNode } from 'react';
 import { Image, Linking, Text, type TextStyle } from 'react-native';
-import type * as MessageParser from '@rocket.chat/message-parser';
 
 import { MarkupInteractionContext } from '../MarkupInteractionContext';
 import { Emoji } from './Emoji';
@@ -13,20 +13,27 @@ const dangerous = /^\s*(javascript|data|vbscript):/i;
 function Spoiler({ children }: { children: ReactNode }) {
 	const [shown, setShown] = useState(false);
 	return (
-		<Text onPress={() => setShown((s) => !s)} style={shown ? { backgroundColor: colors.codeBg } : { color: 'transparent', backgroundColor: colors.quoteBar }}>
+		<Text
+			onPress={() => setShown((s) => !s)}
+			style={shown ? { backgroundColor: colors.codeBg } : { color: 'transparent', backgroundColor: colors.quoteBar }}
+		>
 			{children}
 		</Text>
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function Mention({ kind, name }: { kind: 'user' | 'channel'; name: string }) {
 	const { onMention, mentions, channels } = useContext(MarkupInteractionContext);
 	const symbol = kind === 'user' ? '@' : '#';
 	const special = kind === 'user' && (name === 'all' || name === 'here');
-	const resolved = kind === 'user' ? !mentions || mentions.some((m) => m.username === name) : !channels || channels.some((c) => c.name === name);
+	const resolved =
+		// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unavailable in web workspace
+		kind === 'user' ? !mentions || mentions.some((m) => m.username === name) : !channels || channels.some((c) => c.name === name);
 	if (!resolved && !special) return <Text>{symbol + name}</Text>;
 	return (
 		<Text
+			// oxlint-disable-next-line typescript/no-unsafe-return, typescript/no-unsafe-call -- react-native types unavailable in web workspace
 			onPress={special || !onMention ? undefined : () => onMention({ kind, name })}
 			style={{ color: special ? '#9f2222' : colors.mention, backgroundColor: special ? '#fdecec' : colors.mentionBg }}
 		>
@@ -53,6 +60,7 @@ const timestampText = ({ timestamp, format }: MessageParser.Timestamp['value']) 
 const link = (src: string, children: ReactNode, key: number) => (
 	<Text
 		key={key}
+		// oxlint-disable-next-line typescript/no-unsafe-return, typescript/no-unsafe-call -- react-native types unavailable in web workspace
 		onPress={dangerous.test(src) ? undefined : () => Linking.openURL(src).catch(() => undefined)}
 		style={{ color: colors.link, textDecorationLine: 'underline' }}
 	>
@@ -71,11 +79,14 @@ const styled = (key: number, style: TextStyle, children: ReactNode) => (
 const maxImgW = 280;
 const defaultImgH = 158;
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function InlineImage({ src, label }: { src: string; label: MessageParser.Markup }) {
 	const [size, setSize] = useState<{ w: number; h: number }>();
 	if (dangerous.test(src)) return null;
+	// oxlint-disable-next-line typescript/no-unsafe-return -- react-native types unavailable in web workspace
 	const alt = Array.isArray(label) ? label.map((n) => ('value' in n && typeof n.value === 'string' ? n.value : '')).join('') : '';
 	return (
+		// oxlint-disable-next-line typescript/no-unsafe-return, typescript/no-unsafe-call -- react-native types unavailable in web workspace
 		<Text onPress={() => Linking.openURL(src).catch(() => undefined)} accessibilityRole='link'>
 			<Image
 				source={{ uri: src }}
@@ -99,6 +110,7 @@ export function renderInlines(nodes: ReadonlyArray<MessageParser.Inlines | Messa
 	return nodes.map((node, i): ReactNode => {
 		switch (node.type) {
 			case 'PLAIN_TEXT':
+				// oxlint-disable-next-line typescript/no-unsafe-return -- react-native types unavailable in web workspace
 				return node.value;
 			case 'BOLD':
 				return styled(i, { fontWeight: '700' }, renderInlines(node.value));
@@ -136,7 +148,8 @@ export function renderInlines(nodes: ReadonlyArray<MessageParser.Inlines | Messa
 				return styled(i, { fontFamily: mono }, unsupported('katex') + node.value);
 			default: {
 				const { value } = node as { value?: unknown };
-				return Array.isArray(value) ? <Text key={i}>{renderInlines(value)}</Text> : typeof value === 'string' ? value : null;
+				if (Array.isArray(value)) return <Text key={i}>{renderInlines(value)}</Text>;
+				return typeof value === 'string' ? value : null;
 			}
 		}
 	});

@@ -1,8 +1,8 @@
 import { styled, View } from '@tamagui/web';
 import type { AllHTMLAttributes, ElementType, RefAttributes } from 'react';
 
-import { prependClassName } from '../../helpers/prependClassName';
 import type { TamaguiSpreadProps } from './tamaguiCompat';
+import { prependClassName } from '../../helpers/prependClassName';
 
 export type ItemContentProps = {
 	is?: ElementType;
@@ -23,7 +23,9 @@ const StyledItemContent = styled(View, {
  */
 const ItemContent = ({ is = 'div', className, children, ...props }: ItemContentProps) => (
 	<StyledItemContent
+		// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 		{...(props as TamaguiSpreadProps)}
+		// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 		{...(typeof is === 'string' && is !== 'div' && { tag: is })}
 		className={prependClassName(className, 'rcx-box rcx-box--full rcx-item__content')}
 	>

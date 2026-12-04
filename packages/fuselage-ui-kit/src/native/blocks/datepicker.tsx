@@ -1,8 +1,8 @@
-import { useContext, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
-import * as UiKit from '@rocket.chat/ui-kit';
+import type * as UiKit from '@rocket.chat/ui-kit';
+import { useContext, useState } from 'react';
+import { Pressable, Text } from 'react-native';
 
 import { UiKitContext } from '../context';
 
@@ -17,7 +17,17 @@ function DateChip({ value, placeholder, icon, onPress }: { value?: string; place
 	return (
 		<Pressable
 			onPress={onPress}
-			style={{ borderWidth: 1, borderColor: stroke.light, borderRadius: 4, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36 }}
+			style={{
+				borderWidth: 1,
+				borderColor: stroke.light,
+				borderRadius: 4,
+				paddingHorizontal: 12,
+				paddingVertical: 8,
+				flexDirection: 'row',
+				alignItems: 'center',
+				gap: 8,
+				minHeight: 36,
+			}}
 		>
 			<Text style={{ fontSize: 14 }}>{icon}</Text>
 			<Text style={{ fontSize: 14, color: value ? font.default : font.hint, flex: 1 }}>{value ?? placeholder ?? 'Select…'}</Text>
@@ -25,6 +35,7 @@ function DateChip({ value, placeholder, icon, onPress }: { value?: string; place
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function DatePickerElement({ block }: { block: UiKit.DatePickerElement }) {
 	const { onAction } = useContext(UiKitContext);
 	const [value, setValue] = useState(block.initialDate ?? '');
@@ -43,6 +54,7 @@ export function DatePickerElement({ block }: { block: UiKit.DatePickerElement })
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function DateTimePickerElement({ block }: { block: UiKit.DateTimePickerElement }) {
 	const { onAction } = useContext(UiKitContext);
 	const [value, setValue] = useState(block.initialDateTime ?? '');
@@ -63,6 +75,7 @@ export function DateTimePickerElement({ block }: { block: UiKit.DateTimePickerEl
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function TimePickerElement({ block }: { block: UiKit.TimePickerElement }) {
 	const { onAction } = useContext(UiKitContext);
 	const [value, setValue] = useState(block.initialTime ?? '');

@@ -1,8 +1,8 @@
-import { Image, Linking, Pressable, Text, View } from 'react-native';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import * as UiKit from '@rocket.chat/ui-kit';
+import { Image, Linking, Pressable, Text, View } from 'react-native';
 
 import { isRemoteImage } from './elements';
 import type { BlockProps } from './layout';
@@ -27,12 +27,14 @@ export function PreviewBlock({ block }: BlockProps<UiKit.PreviewBlock>) {
 				<Image source={{ uri: previewUrl }} style={{ width: '100%', height: 160 }} resizeMode='cover' />
 			)}
 			<View style={{ flexDirection: 'row', padding: 12, gap: 12 }}>
-				{thumbUrl && isRemoteImage(thumbUrl) && (
-					<Image source={{ uri: thumbUrl }} style={{ width: 48, height: 48, borderRadius: 4 }} />
-				)}
+				{thumbUrl && isRemoteImage(thumbUrl) && <Image source={{ uri: thumbUrl }} style={{ width: 48, height: 48, borderRadius: 4 }} />}
 				<View style={{ flex: 1, gap: 2 }}>
 					{titles && <Text style={{ fontSize: 14, fontWeight: '600', color: externalUrl ? '#095AD2' : font.default }}>{titles}</Text>}
-					{descriptions && <Text style={{ fontSize: 13, color: font.hint }} numberOfLines={3}>{descriptions}</Text>}
+					{descriptions && (
+						<Text style={{ fontSize: 13, color: font.hint }} numberOfLines={3}>
+							{descriptions}
+						</Text>
+					)}
 				</View>
 			</View>
 		</View>
@@ -40,6 +42,7 @@ export function PreviewBlock({ block }: BlockProps<UiKit.PreviewBlock>) {
 
 	if (externalUrl && UiKit.isSafeUrl(externalUrl)) {
 		return (
+			// oxlint-disable-next-line typescript/no-unsafe-return, typescript/no-unsafe-call -- react-native types unavailable in web workspace
 			<Pressable onPress={() => Linking.openURL(externalUrl).catch(() => undefined)} accessibilityRole='link'>
 				{content}
 			</Pressable>

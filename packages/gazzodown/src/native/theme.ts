@@ -1,8 +1,8 @@
-import { Platform, type TextStyle } from 'react-native';
 import palette from '@rocket.chat/fuselage-tokens/dist/colors.json';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
+import { Platform, type TextStyle } from 'react-native';
 
 // ponytail: light theme only; swap to a theme-aware lookup when dark mode lands
 const font = fontTokens.light;

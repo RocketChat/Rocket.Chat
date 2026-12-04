@@ -8,7 +8,14 @@ export type MessageGenericPreviewFooterProps = {
 } & HTMLAttributes<HTMLDivElement>;
 
 const MessageGenericPreviewFooter = ({ children, className, ...props }: MessageGenericPreviewFooterProps) => (
-	<Box className={cx('rcx-message-generic-preview__footer', className)} {...props} is='div' fontScale='c1' color='secondary-info' withTruncatedText>
+	<Box
+		className={cx('rcx-message-generic-preview__footer', className)}
+		{...props}
+		is='div'
+		fontScale='c1'
+		color='secondary-info'
+		withTruncatedText
+	>
 		{children}
 	</Box>
 );

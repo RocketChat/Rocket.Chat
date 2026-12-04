@@ -1,33 +1,30 @@
-import type { ElementType, ReactNode } from 'react';
-import { Image, Linking, Pressable, TextInput, View, Text, type ViewStyle, type TextStyle, type StyleProp } from 'react-native';
-import typographyTokens from '@rocket.chat/fuselage-tokens/dist/typography.json';
-import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
-import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
+import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import statusTokens from '@rocket.chat/fuselage-tokens/dist/status.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
+import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
+import typographyTokens from '@rocket.chat/fuselage-tokens/dist/typography.json';
+import type { ElementType, ReactNode } from 'react';
+import { Image, Linking, Pressable, TextInput, View, Text, type ViewStyle, type TextStyle, type StyleProp } from 'react-native';
 
 const font = fontTokens.light;
 const { fontScale: scales } = typographyTokens;
 const { radius } = borderTokens;
-
-type FontScaleKey = keyof typeof scales;
-type RadiusKey = keyof typeof radius;
 
 const textElements: ReadonlySet<string> = new Set(['span', 'em', 'strong', 'label', 'b', 'i', 'a', 'code']);
 
 const headerElements: ReadonlySet<string> = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
 
 const colorMap: Record<string, string> = {
-	default: font.default,
-	hint: font.hint,
-	disabled: font.disabled,
-	annotation: font.annotation,
+	'default': font.default,
+	'hint': font.hint,
+	'disabled': font.disabled,
+	'annotation': font.annotation,
 	'titles-labels': font.titlesLabels,
 	'secondary-info': font.secondaryInfo,
-	info: font.info,
-	danger: font.danger,
-	white: font.white,
+	'info': font.info,
+	'danger': font.danger,
+	'white': font.white,
 };
 
 const surface = surfaceTokens.light;
@@ -54,14 +51,14 @@ const backgroundColorMap: Record<string, string> = {
 
 const strokeColorMap: Record<string, string> = {
 	'extra-light': stroke.extraLight,
-	light: stroke.light,
-	medium: stroke.medium,
-	dark: stroke.dark,
+	'light': stroke.light,
+	'medium': stroke.medium,
+	'dark': stroke.dark,
 	'extra-dark': stroke.extraDark,
 	'extra-light-highlight': stroke.extraLightHighlight,
-	highlight: stroke.highlight,
+	'highlight': stroke.highlight,
 	'extra-light-error': stroke.extraLightError,
-	error: stroke.error,
+	'error': stroke.error,
 };
 
 function parseSpacing(value: string | number | undefined): number | undefined {
@@ -229,7 +226,9 @@ function buildViewStyle(props: BoxProps): ViewStyle {
 function buildTextStyle(fontScale: string | undefined, color: string | undefined): TextStyle {
 	const s: TextStyle = {};
 	if (fontScale) {
-		const scale = (scales as Record<string, { fontSize: number; lineHeight: number; fontWeight: number; letterSpacing: number }>)[fontScale];
+		const scale = (scales as Record<string, { fontSize: number; lineHeight: number; fontWeight: number; letterSpacing: number }>)[
+			fontScale
+		];
 		if (scale) {
 			s.fontSize = scale.fontSize;
 			s.lineHeight = scale.lineHeight;
@@ -254,7 +253,8 @@ function Box({ is, children, fontScale, color, display, withTruncatedText, onCli
 		const href = rest.href as string | undefined;
 		if (href) {
 			handler = () => {
-				Linking.openURL(href).catch(() => {});
+				// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unavailable in web workspace
+				Linking.openURL(href).catch(() => undefined);
 			};
 		}
 	}
@@ -262,8 +262,8 @@ function Box({ is, children, fontScale, color, display, withTruncatedText, onCli
 	if (tag === 'img') {
 		const src = rest.src as string | undefined;
 		if (src) {
-			const imgWidth = parseSpacing(rest.width as string | number);
-			const imgHeight = parseSpacing(rest.height as string | number);
+			const imgWidth = parseSpacing(rest.width);
+			const imgHeight = parseSpacing(rest.height);
 			return (
 				<Image
 					source={{ uri: src }}
@@ -282,8 +282,8 @@ function Box({ is, children, fontScale, color, display, withTruncatedText, onCli
 		if (restFontSize !== undefined) {
 			const parsed = parseSpacing(restFontSize as string | number);
 			if (parsed) {
-				textStyle.fontSize = parsed as number;
-				textStyle.lineHeight = parsed as number;
+				textStyle.fontSize = parsed;
+				textStyle.lineHeight = parsed;
 			}
 		}
 		if (tag === 'code') {
@@ -312,7 +312,7 @@ function Box({ is, children, fontScale, color, display, withTruncatedText, onCli
 	}
 
 	if (tag === 'input' || tag === 'textarea') {
-		const inputViewStyle = buildViewStyle(rest as BoxProps);
+		const inputViewStyle = buildViewStyle(rest);
 		const inputTextStyle = buildTextStyle(fontScale, color);
 		const inputDefaults: TextStyle = { fontSize: 14 };
 		if (!inputViewStyle.borderWidth && rest.borderWidth !== 'none') {
@@ -333,7 +333,7 @@ function Box({ is, children, fontScale, color, display, withTruncatedText, onCli
 		);
 	}
 
-	const viewStyle = buildViewStyle(rest as BoxProps);
+	const viewStyle = buildViewStyle(rest);
 	// display is destructured above and not in rest; apply the CSS flex→row default here.
 	if (display === 'flex' && !rest.flexDirection) {
 		viewStyle.flexDirection = 'row';
@@ -341,7 +341,11 @@ function Box({ is, children, fontScale, color, display, withTruncatedText, onCli
 
 	let content = children;
 	if (typeof children === 'string' || typeof children === 'number') {
-		content = <Text style={buildTextStyle(fontScale, color)} numberOfLines={withTruncatedText ? 1 : undefined}>{children}</Text>;
+		content = (
+			<Text style={buildTextStyle(fontScale, color)} numberOfLines={withTruncatedText ? 1 : undefined}>
+				{children}
+			</Text>
+		);
 	}
 
 	if (handler) {

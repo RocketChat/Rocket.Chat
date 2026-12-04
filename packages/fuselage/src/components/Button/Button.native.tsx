@@ -1,7 +1,7 @@
+import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
+import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text } from 'react-native';
-import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
-import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
 
 import type { ButtonContract } from './Button.contract';
 import { Icon } from '../Icon';
@@ -12,11 +12,15 @@ const { radius } = borderTokens;
 type Variant = NonNullable<ButtonContract['variant']>;
 
 const paints: Partial<Record<Variant, { bg: string; fg: string; border: string }>> = {
-	primary: { bg: btn.backgroundPrimaryDefault, fg: btn.fontOnPrimary, border: btn.backgroundPrimaryDefault },
-	secondary: { bg: btn.backgroundSecondaryDefault, fg: btn.fontOnSecondary, border: btn.backgroundSecondaryDefault },
-	danger: { bg: btn.backgroundDangerDefault, fg: btn.fontOnDanger, border: btn.backgroundDangerDefault },
-	success: { bg: btn.backgroundSuccessDefault, fg: btn.fontOnSuccess, border: btn.backgroundSuccessDefault },
-	'secondary-danger': { bg: btn.backgroundSecondaryDangerDefault, fg: btn.fontOnSecondaryDanger, border: btn.backgroundSecondaryDangerDefault },
+	'primary': { bg: btn.backgroundPrimaryDefault, fg: btn.fontOnPrimary, border: btn.backgroundPrimaryDefault },
+	'secondary': { bg: btn.backgroundSecondaryDefault, fg: btn.fontOnSecondary, border: btn.backgroundSecondaryDefault },
+	'danger': { bg: btn.backgroundDangerDefault, fg: btn.fontOnDanger, border: btn.backgroundDangerDefault },
+	'success': { bg: btn.backgroundSuccessDefault, fg: btn.fontOnSuccess, border: btn.backgroundSuccessDefault },
+	'secondary-danger': {
+		bg: btn.backgroundSecondaryDangerDefault,
+		fg: btn.fontOnSecondaryDanger,
+		border: btn.backgroundSecondaryDangerDefault,
+	},
 };
 // ponytail: warning, secondary-warning, secondary-success tokens not in fuselage-tokens — fall through to secondary
 
@@ -33,10 +37,27 @@ export type ButtonProps = ButtonContract & {
 	className?: string;
 };
 
-function Button({ variant = 'secondary', size, small, medium, large, disabled, loading, icon, children, onPress, onClick, className: _ }: ButtonProps) {
+function Button({
+	variant = 'secondary',
+	size,
+	small,
+	medium,
+	large,
+	disabled,
+	loading,
+	icon,
+	children,
+	onPress,
+	onClick,
+	className: _,
+}: ButtonProps) {
 	const unavailable = disabled || loading;
 	const paint = paints[variant] ?? paints.secondary;
-	const resolved = size ?? (small ? 'small' : medium ? 'medium' : large ? 'large' : undefined);
+	let flagSize: 'small' | 'medium' | 'large' | undefined;
+	if (small) flagSize = 'small';
+	else if (medium) flagSize = 'medium';
+	else if (large) flagSize = 'large';
+	const resolved = size ?? flagSize;
 	const sz = (resolved && sizes[resolved as keyof typeof sizes]) ?? defaultSize;
 
 	const iconSize = resolved === 'small' ? 'x16' : 'x20';

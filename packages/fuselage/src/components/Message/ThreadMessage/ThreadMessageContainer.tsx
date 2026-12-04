@@ -11,7 +11,15 @@ export type ThreadMessageContainerProps = {
 // Between the row and its actions: the actions are not the row's direct children
 const ThreadMessageContainer = ({ className, ...props }: ThreadMessageContainerProps) => (
 	<ItemRowContext.Provider value='detached'>
-		<Box className={cx('rcx-message-thread__container', className)} {...props} is='div' flexDirection='column' flexGrow={1} flexShrink={1} minWidth={0} />
+		<Box
+			className={cx('rcx-message-thread__container', className)}
+			{...props}
+			is='div'
+			flexDirection='column'
+			flexGrow={1}
+			flexShrink={1}
+			minWidth={0}
+		/>
 	</ItemRowContext.Provider>
 );
 

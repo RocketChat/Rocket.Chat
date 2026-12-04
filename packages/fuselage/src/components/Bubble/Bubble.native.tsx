@@ -16,7 +16,18 @@ export type BubbleProps = {
 	dismissProps?: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'>;
 } & Omit<AllHTMLAttributes<HTMLDivElement>, 'onClick'>;
 
-const Bubble = ({ secondary, children, onClick, icon, onDismiss, small: _small, contentProps, dismissProps, className: _className, ...props }: BubbleProps) => (
+const Bubble = ({
+	secondary,
+	children,
+	onClick,
+	icon,
+	onDismiss,
+	small: _small,
+	contentProps,
+	dismissProps,
+	className: _className,
+	...props
+}: BubbleProps) => (
 	<Box {...props} flexDirection='row' alignItems='center' borderRadius='full'>
 		{onClick ? (
 			<BubbleButton onClick={onClick} secondary={secondary} icon={icon} label={children} {...contentProps} />
@@ -28,6 +39,7 @@ const Bubble = ({ secondary, children, onClick, icon, onDismiss, small: _small, 
 				onClick={onDismiss}
 				secondary={secondary}
 				icon='cross-small'
+				// oxlint-disable-next-line typescript/no-base-to-string -- children is text when dismissed
 				{...{ 'aria-label': `Dismiss ${String(children)}`, ...dismissProps }}
 			/>
 		)}

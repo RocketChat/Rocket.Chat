@@ -1,7 +1,7 @@
-import { Image, ScrollView, Text, View } from 'react-native';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import * as UiKit from '@rocket.chat/ui-kit';
+import { Image, ScrollView, Text, View } from 'react-native';
 
 import { isRemoteImage, ButtonElement } from './elements';
 import type { BlockProps } from './layout';
@@ -28,18 +28,40 @@ function NativeCardView({ card }: { card: UiKit.CardBlock }) {
 		: [];
 
 	return (
-		<View style={{ width: cardWidth, borderWidth: 1, borderColor: surface.tint, borderRadius: 8, overflow: 'hidden', backgroundColor: surface.light }}>
+		<View
+			style={{
+				width: cardWidth,
+				borderWidth: 1,
+				borderColor: surface.tint,
+				borderRadius: 8,
+				overflow: 'hidden',
+				backgroundColor: surface.light,
+			}}
+		>
 			{heroImage && isRemoteImage(heroImage.image_url) && (
-				<Image source={{ uri: heroImage.image_url }} accessibilityLabel={heroImage.alt_text} resizeMode='cover' style={{ width: cardWidth, height: 160 }} />
+				<Image
+					source={{ uri: heroImage.image_url }}
+					accessibilityLabel={heroImage.alt_text}
+					resizeMode='cover'
+					style={{ width: cardWidth, height: 160 }}
+				/>
 			)}
 			<View style={{ padding: 12, gap: 8 }}>
 				{(icon || title || subtitle) && (
 					<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
 						{icon && isRemoteImage(icon.image_url) && (
-							<Image source={{ uri: icon.image_url }} accessibilityLabel={icon.alt_text} style={{ width: 36, height: 36, borderRadius: 6 }} />
+							<Image
+								source={{ uri: icon.image_url }}
+								accessibilityLabel={icon.alt_text}
+								style={{ width: 36, height: 36, borderRadius: 6 }}
+							/>
 						)}
 						<View style={{ flex: 1, minWidth: 0 }}>
-							{title ? <Text style={{ fontSize: 14, fontWeight: '700', color: font.titlesLabels }} numberOfLines={2}>{title}</Text> : null}
+							{title ? (
+								<Text style={{ fontSize: 14, fontWeight: '700', color: font.titlesLabels }} numberOfLines={2}>
+									{title}
+								</Text>
+							) : null}
 							{subtitle ? <Text style={{ fontSize: 12, color: font.hint }}>{subtitle}</Text> : null}
 						</View>
 					</View>
@@ -60,7 +82,8 @@ function NativeCardView({ card }: { card: UiKit.CardBlock }) {
 
 // ponytail: horizontal ScrollView with snap. No nav buttons — swipe is native.
 // Upgrade to FlatList if card count gets large.
-export function CarouselBlock({ block, renderer }: BlockProps<UiKit.CarouselBlock>) {
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
+export function CarouselBlock({ block }: BlockProps<UiKit.CarouselBlock>) {
 	const cards = (Array.isArray(block.elements) ? block.elements : []).filter(isCard);
 	if (cards.length === 0) return null;
 
@@ -75,10 +98,7 @@ export function CarouselBlock({ block, renderer }: BlockProps<UiKit.CarouselBloc
 			accessibilityLabel='Carousel'
 		>
 			{cards.map((card, index) => (
-				<NativeCardView
-					key={index}
-					card={{ ...card, appId: card.appId ?? block.appId, blockId: card.blockId ?? block.blockId }}
-				/>
+				<NativeCardView key={index} card={{ ...card, appId: card.appId ?? block.appId, blockId: card.blockId ?? block.blockId }} />
 			))}
 		</ScrollView>
 	);

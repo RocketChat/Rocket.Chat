@@ -1,10 +1,10 @@
 import { isWeb, styled, View } from '@tamagui/web';
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, RefAttributes } from 'react';
 
-import { cx } from '../../helpers/composeClassNames';
-import { prependClassName } from '../../helpers/prependClassName';
 import { useItemContext } from './ItemContext';
 import type { TamaguiSpreadProps } from './tamaguiCompat';
+import { cx } from '../../helpers/composeClassNames';
+import { prependClassName } from '../../helpers/prependClassName';
 
 type ItemLinkAnchorProps = {
 	is?: 'a';
@@ -40,7 +40,9 @@ const ItemLink = (props: ItemLinkProps) => {
 
 		return (
 			<StyledItemLinkButton
+				// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 				{...(rest as TamaguiSpreadProps)}
+				// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 				{...(isWeb && { type: type ?? 'button' })}
 				aria-describedby={ariaDescribedBy}
 				className={prependClassName(cx('rcx-item__link', className), 'rcx-box rcx-box--full')}
@@ -54,6 +56,7 @@ const ItemLink = (props: ItemLinkProps) => {
 
 	return (
 		<StyledItemLinkAnchor
+			// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 			{...(rest as TamaguiSpreadProps)}
 			aria-describedby={ariaDescribedBy}
 			className={prependClassName(cx('rcx-item__link', className), 'rcx-box rcx-box--full')}

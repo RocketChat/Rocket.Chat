@@ -1,38 +1,54 @@
-import { Component, Fragment, useMemo, type ReactElement, type ReactNode } from 'react';
-import { View } from 'react-native';
 import * as UiKit from '@rocket.chat/ui-kit';
+import { Component, useMemo, type ReactElement, type ReactNode } from 'react';
+import { View } from 'react-native';
 
+import { Unsupported } from './Unsupported';
+import { CardBlock, InfoCardBlock } from './blocks/card';
+import { CarouselBlock } from './blocks/carousel';
 import { ContainerBlock } from './blocks/container';
 import { ContextActionsBlock } from './blocks/contextActions';
-import { Unsupported } from './Unsupported';
+import { CheckboxElement, LinearScaleElement, OverflowElement, RadioButtonElement, ToggleSwitchElement } from './blocks/controls';
+import { DataTableBlock } from './blocks/dataTable';
+import { DataVisualizationBlock } from './blocks/dataVisualization';
+import { DatePickerElement, DateTimePickerElement, TimePickerElement } from './blocks/datepicker';
+import { ButtonElement, ImageElement } from './blocks/elements';
+import { FileInputElement } from './blocks/fileInput';
+import { FeedbackButtonsElement, IconButtonElement, IconElement } from './blocks/icon';
+import {
+	EmailTextInputElement,
+	InputBlock,
+	NumberInputElement,
+	PlainTextInputElement,
+	RichTextInputElement,
+	UrlTextInputElement,
+} from './blocks/input';
+import { ContextBlock as NativeContextBlock, MarkdownBlock, SectionBlock as NativeSectionBlock } from './blocks/layout';
+import { LayoutGridBlock } from './blocks/layoutGrid';
+import { ImageBlock, VideoBlock } from './blocks/media';
+import { PlanBlock } from './blocks/plan';
+import { PreviewBlock } from './blocks/preview';
+import { RichTextBlock } from './blocks/richText';
+import { MultiStaticSelectElement, StaticSelectElement } from './blocks/select';
+import {
+	ChannelsSelectElement,
+	ConversationsSelectElement,
+	ExternalSelectElement,
+	MultiChannelsSelectElement,
+	MultiConversationsSelectElement,
+	MultiExternalSelectElement,
+	MultiUsersSelectElement,
+	UsersSelectElement,
+} from './blocks/serverSelect';
+import { TableBlock } from './blocks/table';
+import { TaskCardBlock } from './blocks/taskCard';
+import { VideoConferenceBlock } from './blocks/videoConference';
 import { UiKitContext, type UiKitAction } from './context';
+import { renderTextObject } from './text';
 import WebActionsBlock from '../blocks/ActionsBlock';
 import WebAlertBlock from '../blocks/AlertBlock';
 import WebCalloutBlock from '../blocks/CalloutBlock';
 import WebDividerBlock from '../blocks/DividerBlock';
 import WebHeaderBlock from '../blocks/HeaderBlock';
-import { CardBlock, InfoCardBlock } from './blocks/card';
-import { CheckboxElement, LinearScaleElement, OverflowElement, RadioButtonElement, ToggleSwitchElement } from './blocks/controls';
-import { DatePickerElement, DateTimePickerElement, TimePickerElement } from './blocks/datepicker';
-import { ButtonElement, ImageElement } from './blocks/elements';
-import { FileInputElement } from './blocks/fileInput';
-import { FeedbackButtonsElement, IconButtonElement, IconElement } from './blocks/icon';
-import { ChannelsSelectElement, ConversationsSelectElement, ExternalSelectElement, MultiChannelsSelectElement, MultiConversationsSelectElement, MultiExternalSelectElement, MultiUsersSelectElement, UsersSelectElement } from './blocks/serverSelect';
-import { EmailTextInputElement, InputBlock, NumberInputElement, PlainTextInputElement, RichTextInputElement, UrlTextInputElement } from './blocks/input';
-import { LayoutGridBlock } from './blocks/layoutGrid';
-import { PreviewBlock } from './blocks/preview';
-import { MultiStaticSelectElement, StaticSelectElement } from './blocks/select';
-import { DataTableBlock } from './blocks/dataTable';
-import { DataVisualizationBlock } from './blocks/dataVisualization';
-import { TableBlock } from './blocks/table';
-import { ContextBlock as NativeContextBlock, MarkdownBlock, SectionBlock as NativeSectionBlock } from './blocks/layout';
-import { CarouselBlock } from './blocks/carousel';
-import { ImageBlock, VideoBlock } from './blocks/media';
-import { PlanBlock } from './blocks/plan';
-import { RichTextBlock } from './blocks/richText';
-import { TaskCardBlock } from './blocks/taskCard';
-import { VideoConferenceBlock } from './blocks/videoConference';
-import { renderTextObject } from './text';
 
 class BlockBoundary extends Component<{ type: string; children: ReactNode }, { failed: boolean }> {
 	override state = { failed: false };
@@ -65,22 +81,34 @@ export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 
 			return (
 				<BlockBoundary key={index} type={candidate.type}>
-					{outsideSurface ? <Unsupported type={candidate.type} /> : <Fragment>{rendered}</Fragment>}
+					{outsideSurface ? <Unsupported type={candidate.type} /> : <>{rendered}</>}
 				</BlockBoundary>
 			);
 		});
 	}
 
 	override renderActionsBlockElement(block: UiKit.BlockElement, index: number) {
-		return isObject(block) ? this.orPlaceholder(block, super.renderActionsBlockElement(block, index)) : <Unsupported type='malformed element' />;
+		return isObject(block) ? (
+			this.orPlaceholder(block, super.renderActionsBlockElement(block, index))
+		) : (
+			<Unsupported type='malformed element' />
+		);
 	}
 
 	override renderContextBlockElement(block: UiKit.TextObject | UiKit.BlockElement, index: number) {
-		return isObject(block) ? this.orPlaceholder(block, super.renderContextBlockElement(block, index)) : <Unsupported type='malformed element' />;
+		return isObject(block) ? (
+			this.orPlaceholder(block, super.renderContextBlockElement(block, index))
+		) : (
+			<Unsupported type='malformed element' />
+		);
 	}
 
 	override renderSectionAccessoryBlockElement(block: UiKit.BlockElement, index: number) {
-		return isObject(block) ? this.orPlaceholder(block, super.renderSectionAccessoryBlockElement(block, index)) : <Unsupported type='malformed element' />;
+		return isObject(block) ? (
+			this.orPlaceholder(block, super.renderSectionAccessoryBlockElement(block, index))
+		) : (
+			<Unsupported type='malformed element' />
+		);
 	}
 
 	private orPlaceholder(element: unknown, rendered: ReactElement | null) {
@@ -101,11 +129,15 @@ export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 	}
 
 	header(block: UiKit.HeaderBlock, context: UiKit.BlockContext, index: number) {
-		return context === UiKit.BlockContext.BLOCK ? <WebHeaderBlock key={index} block={block} context={context} index={index} surfaceRenderer={this} /> : null;
+		return context === UiKit.BlockContext.BLOCK ? (
+			<WebHeaderBlock key={index} block={block} context={context} index={index} surfaceRenderer={this} />
+		) : null;
 	}
 
 	divider(block: UiKit.DividerBlock, context: UiKit.BlockContext, index: number) {
-		return context === UiKit.BlockContext.BLOCK ? <WebDividerBlock key={index} block={block} context={context} index={index} surfaceRenderer={this} /> : null;
+		return context === UiKit.BlockContext.BLOCK ? (
+			<WebDividerBlock key={index} block={block} context={context} index={index} surfaceRenderer={this} />
+		) : null;
 	}
 
 	markdown(block: UiKit.MarkdownBlock, context: UiKit.BlockContext, index: number) {
@@ -117,7 +149,9 @@ export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 	}
 
 	actions(block: UiKit.ActionsBlock, context: UiKit.BlockContext, index: number) {
-		return context === UiKit.BlockContext.BLOCK ? <WebActionsBlock key={index} block={block} context={context} index={index} surfaceRenderer={this} /> : null;
+		return context === UiKit.BlockContext.BLOCK ? (
+			<WebActionsBlock key={index} block={block} context={context} index={index} surfaceRenderer={this} />
+		) : null;
 	}
 
 	context(block: UiKit.ContextBlock, context: UiKit.BlockContext, index: number) {
@@ -125,15 +159,19 @@ export class NativeSurfaceRenderer extends UiKit.SurfaceRenderer<ReactElement> {
 	}
 
 	callout(block: UiKit.CalloutBlock, context: UiKit.BlockContext, index: number) {
-		return context === UiKit.BlockContext.BLOCK ? <WebCalloutBlock key={index} block={block} context={context} index={index} surfaceRenderer={this} /> : null;
+		return context === UiKit.BlockContext.BLOCK ? (
+			<WebCalloutBlock key={index} block={block} context={context} index={index} surfaceRenderer={this} />
+		) : null;
 	}
 
 	alert(block: UiKit.AlertBlock, context: UiKit.BlockContext, index: number) {
-		return context === UiKit.BlockContext.BLOCK ? <WebAlertBlock key={index} block={block} context={context} index={index} surfaceRenderer={this} /> : null;
+		return context === UiKit.BlockContext.BLOCK ? (
+			<WebAlertBlock key={index} block={block} context={context} index={index} surfaceRenderer={this} />
+		) : null;
 	}
 
 	image(block: UiKit.ImageBlock | UiKit.ImageElement, context: UiKit.BlockContext, index: number) {
-		if (context === UiKit.BlockContext.BLOCK) return <ImageBlock key={index} block={block as UiKit.ImageBlock} renderer={this} />;
+		if (context === UiKit.BlockContext.BLOCK) return <ImageBlock key={index} block={block} renderer={this} />;
 		return <ImageElement key={index} block={block} context={context} />;
 	}
 
@@ -314,6 +352,7 @@ type UiKitMessageProps = { blocks: readonly UiKit.Block[]; onAction?: (action: U
 
 const noop = () => undefined;
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function UiKitMessage({ blocks, onAction = noop }: UiKitMessageProps) {
 	const renderer = useMemo(() => new NativeSurfaceRenderer(), []);
 	const value = useMemo(() => ({ surface: 'message' as const, onAction }), [onAction]);

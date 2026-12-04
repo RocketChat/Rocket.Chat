@@ -1,12 +1,12 @@
-import { useMemo, useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import * as UiKit from '@rocket.chat/ui-kit';
+import { useMemo, useState } from 'react';
+import { Image, Pressable, Text, View } from 'react-native';
 
-import { renderNestedBlocks } from '../../utils/renderNestedBlocks';
 import { isRemoteImage } from './elements';
 import type { BlockProps } from './layout';
+import { renderNestedBlocks } from '../../utils/renderNestedBlocks';
 
 const font = fontTokens.light;
 const stroke = strokeTokens.light;
@@ -32,7 +32,11 @@ export function ContainerBlock({ block, renderer }: BlockProps<UiKit.ContainerBl
 		<View style={{ borderWidth: 1, borderColor: stroke.extraLight, borderRadius: 12, maxWidth, width: '100%' }}>
 			<View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }}>
 				{icon && isRemoteImage(icon.image_url) && (
-					<Image source={{ uri: icon.image_url }} accessibilityLabel={icon.alt_text} style={{ width: 36, height: 36, borderRadius: 6, flexShrink: 0 }} />
+					<Image
+						source={{ uri: icon.image_url }}
+						accessibilityLabel={icon.alt_text}
+						style={{ width: 36, height: 36, borderRadius: 6, flexShrink: 0 }}
+					/>
 				)}
 				<View style={{ flex: 1, minWidth: 0 }}>
 					{titleText ? <Text style={{ fontSize: 14, fontWeight: '600', color: font.default }}>{titleText}</Text> : null}
@@ -50,9 +54,7 @@ export function ContainerBlock({ block, renderer }: BlockProps<UiKit.ContainerBl
 				)}
 			</View>
 			{block.has_header_divider && !collapsible && <View style={{ height: 1, backgroundColor: stroke.extraLight }} />}
-			{!(collapsible && collapsed) && (
-				<View style={{ gap: 8, padding: 12 }}>{children}</View>
-			)}
+			{!(collapsible && collapsed) && <View style={{ gap: 8, padding: 12 }}>{children}</View>}
 		</View>
 	);
 }

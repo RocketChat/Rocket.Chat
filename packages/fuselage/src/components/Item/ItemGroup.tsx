@@ -2,11 +2,11 @@ import { styled, View } from '@tamagui/web';
 import type { AllHTMLAttributes, ElementType, RefAttributes } from 'react';
 import { useMemo } from 'react';
 
-import { cx, cxx } from '../../helpers/composeClassNames';
-import { prependClassName } from '../../helpers/prependClassName';
 import { ItemGroupContext } from './ItemGroupContext';
 import type { TamaguiSpreadProps } from './tamaguiCompat';
 import { useIdRegistry } from './useIdRegistry';
+import { cx, cxx } from '../../helpers/composeClassNames';
+import { prependClassName } from '../../helpers/prependClassName';
 
 export type ItemGroupProps = {
 	/**
@@ -67,7 +67,9 @@ const ItemGroup = ({
 		<ItemGroupContext.Provider value={contextValue}>
 			<StyledItemGroup
 				aria-labelledby={ariaLabelledBy}
+				// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 				{...(props as TamaguiSpreadProps)}
+				// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 				{...(typeof Tag === 'string' && Tag !== 'div' && { tag: Tag })}
 				className={prependClassName(
 					cx(

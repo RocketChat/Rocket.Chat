@@ -3,8 +3,8 @@ import type { AllHTMLAttributes, ElementType, RefAttributes } from 'react';
 import { useEffect, useId } from 'react';
 
 import { useItemContext } from './ItemContext';
-import { prependClassName } from '../../helpers/prependClassName';
 import type { TamaguiSpreadProps } from './tamaguiCompat';
+import { prependClassName } from '../../helpers/prependClassName';
 
 export type ItemTitleProps = {
 	is?: ElementType;
@@ -38,12 +38,18 @@ const ItemTitle = ({ is: Tag = 'div', id: propId, truncate = true, className, ..
 
 	return (
 		<StyledItemTitle
+			// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 			{...(props as TamaguiSpreadProps)}
+			// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 			{...(typeof Tag === 'string' && Tag !== 'div' && { tag: Tag })}
+			// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 			{...(!isWeb && truncate && { numberOfLines: 1 })}
 			id={id}
 			wrap={!truncate}
-			className={prependClassName(className, truncate ? 'rcx-box rcx-box--full rcx-item__title' : 'rcx-box rcx-box--full rcx-item__title rcx-item__title--wrap')}
+			className={prependClassName(
+				className,
+				truncate ? 'rcx-box rcx-box--full rcx-item__title' : 'rcx-box rcx-box--full rcx-item__title rcx-item__title--wrap',
+			)}
 		/>
 	);
 };

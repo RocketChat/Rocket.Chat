@@ -1,7 +1,7 @@
-import type { ReactElement } from 'react';
-import { Text, View } from 'react-native';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import * as UiKit from '@rocket.chat/ui-kit';
+import type { ReactElement } from 'react';
+import { Text, View } from 'react-native';
 
 const font = fontTokens.light;
 
@@ -39,11 +39,14 @@ export function SectionBlock({ block, renderer }: BlockProps<UiKit.SectionBlock>
 	return (
 		<View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 16 }}>
 			{content}
-			{accessory ? <View style={{ flexShrink: 0, maxWidth: '50%' }}>{renderer.renderSectionAccessoryBlockElement(accessory, 0)}</View> : null}
+			{accessory ? (
+				<View style={{ flexShrink: 0, maxWidth: '50%' }}>{renderer.renderSectionAccessoryBlockElement(accessory, 0)}</View>
+			) : null}
 		</View>
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function HeaderBlock({ block }: BlockProps<UiKit.HeaderBlock>) {
 	const text = block.text?.text;
 	return typeof text === 'string' ? (
@@ -53,6 +56,7 @@ export function HeaderBlock({ block }: BlockProps<UiKit.HeaderBlock>) {
 	) : null;
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function ContextBlock({ block, renderer }: BlockProps<UiKit.ContextBlock>) {
 	const elements = Array.isArray(block.elements) ? block.elements : [];
 
@@ -74,6 +78,7 @@ export function ContextBlock({ block, renderer }: BlockProps<UiKit.ContextBlock>
 const canWrap = (element: UiKit.ContextBlock['elements'][number]) =>
 	(element.type === 'plain_text' || element.type === 'mrkdwn') && typeof element.text === 'string' && /\s/.test(element.text);
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function MarkdownBlock({ block, renderer }: BlockProps<UiKit.MarkdownBlock>) {
 	if (typeof block.text !== 'string') return null;
 	return <View style={{ minWidth: 0 }}>{renderer.renderTextObject({ type: 'mrkdwn', text: block.text }, 0, UiKit.BlockContext.NONE)}</View>;

@@ -1,7 +1,7 @@
-import { Text, View } from 'react-native';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
-import * as UiKit from '@rocket.chat/ui-kit';
+import type * as UiKit from '@rocket.chat/ui-kit';
+import { Text, View } from 'react-native';
 
 import { renderNestedBlocks } from './layout';
 import type { NativeSurfaceRenderer } from '../UiKitMessage';
@@ -11,6 +11,12 @@ const stroke = strokeTokens.light;
 
 const widthFlex = { narrow: 1, standard: 2, wide: 3 } as const;
 
+const alignItemsFor = (alignment: string | undefined) => {
+	if (alignment === 'center') return 'center';
+	if (alignment === 'end') return 'flex-end';
+	return 'flex-start';
+};
+
 export function LayoutGridBlock({ block, renderer }: { block: UiKit.LayoutGridBlock; renderer: NativeSurfaceRenderer }) {
 	const hasBorder = block.grid_lines === 'rows' || block.grid_lines === 'outer';
 	const hasRowLines = block.grid_lines === 'rows';
@@ -18,7 +24,9 @@ export function LayoutGridBlock({ block, renderer }: { block: UiKit.LayoutGridBl
 	return (
 		<View style={hasBorder ? { borderWidth: 1, borderColor: stroke.extraLight, borderRadius: 4, overflow: 'hidden' } : undefined}>
 			{block.is_label_visible && block.label ? (
-				<Text style={{ fontSize: 14, fontWeight: '700', color: font.default, padding: hasBorder ? 8 : 0, paddingBottom: 4 }}>{block.label}</Text>
+				<Text style={{ fontSize: 14, fontWeight: '700', color: font.default, padding: hasBorder ? 8 : 0, paddingBottom: 4 }}>
+					{block.label}
+				</Text>
 			) : null}
 			{block.rows.map((row, ri) => (
 				<View
@@ -35,9 +43,10 @@ export function LayoutGridBlock({ block, renderer }: { block: UiKit.LayoutGridBl
 							style={{
 								flex: widthFlex[item.width ?? 'standard'],
 								padding: 8,
-								alignItems: item.horizontal_alignment === 'center' ? 'center' : item.horizontal_alignment === 'end' ? 'flex-end' : 'flex-start',
+								alignItems: alignItemsFor(item.horizontal_alignment),
 							}}
 						>
+							{/* oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unavailable in web workspace */}
 							{renderNestedBlocks(renderer, [item.block])}
 						</View>
 					))}

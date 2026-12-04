@@ -1,7 +1,7 @@
 import { Divider } from '@rocket.chat/fuselage';
+import type * as MessageParser from '@rocket.chat/message-parser';
 import { memo, type ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import type * as MessageParser from '@rocket.chat/message-parser';
 
 import { Emoji } from './native/Emoji';
 import { renderInlines, unsupported } from './native/InlineElements';
@@ -16,11 +16,14 @@ const gap = 4;
 
 const P = ({ children }: { children: ReactNode }) => <Text style={body}>{children}</Text>;
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function CodeBlock({ lines }: { lines: MessageParser.CodeLine[] }) {
 	return (
 		<View style={{ backgroundColor: colors.codeBg, borderColor: colors.codeBorder, borderWidth: 1, borderRadius: 4 }}>
 			<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 8 }}>
-				<Text style={{ fontFamily: mono, fontSize: 12, lineHeight: 18, color: body.color }}>{lines.map((l) => l.value.value).join('\n')}</Text>
+				<Text style={{ fontFamily: mono, fontSize: 12, lineHeight: 18, color: body.color }}>
+					{lines.map((l) => l.value.value).join('\n')}
+				</Text>
 			</ScrollView>
 		</View>
 	);
@@ -28,11 +31,14 @@ function CodeBlock({ lines }: { lines: MessageParser.CodeLine[] }) {
 
 type ListEntry = MessageParser.ListItem | MessageParser.Task;
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function List({ kind, items }: { kind: 'ordered' | 'unordered' | 'tasks'; items: ReadonlyArray<ListEntry> }) {
 	return (
 		<View style={{ gap: 2 }}>
 			{items.map((item, i) => {
-				const marker = kind === 'tasks' ? ('status' in item && item.status ? '☑' : '☐') : kind === 'ordered' ? `${('number' in item && item.number) || i + 1}.` : '•';
+				let marker = '•';
+				if (kind === 'tasks') marker = 'status' in item && item.status ? '☑' : '☐';
+				else if (kind === 'ordered') marker = `${('number' in item && item.number) || i + 1}.`;
 				return (
 					<View key={i}>
 						<View style={{ flexDirection: 'row' }}>
@@ -53,6 +59,7 @@ function List({ kind, items }: { kind: 'ordered' | 'unordered' | 'tasks'; items:
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function NestedList({ list }: { list: MessageParser.NestedList }) {
 	if (list.type === 'ORDERED_LIST') return <List kind='ordered' items={list.value} />;
 	if (list.type === 'UNORDERED_LIST') return <List kind='unordered' items={list.value} />;
@@ -61,11 +68,12 @@ function NestedList({ list }: { list: MessageParser.NestedList }) {
 
 const alignMap = { left: 'flex-start', center: 'center', right: 'flex-end' } as const;
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function TableRow({ cells, header }: { cells: MessageParser.TableCell[]; header?: boolean }) {
 	return (
 		<View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.codeBorder }}>
 			{cells.map((cell, i) => (
-				<View key={i} style={{ flex: 1, padding: 6, alignItems: alignMap[cell.align ?? 'left'] as 'flex-start' | 'center' | 'flex-end' }}>
+				<View key={i} style={{ flex: 1, padding: 6, alignItems: alignMap[cell.align ?? 'left'] }}>
 					<Text style={[body, { fontSize: 13 }, header && { fontWeight: '700' }]}>{renderInlines(cell.value)}</Text>
 				</View>
 			))}
@@ -73,6 +81,7 @@ function TableRow({ cells, header }: { cells: MessageParser.TableCell[]; header?
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function Table({ table }: { table: MessageParser.Table['value'] }) {
 	return (
 		<ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -86,6 +95,7 @@ function Table({ table }: { table: MessageParser.Table['value'] }) {
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function Block({ block, source }: { block: MessageParser.Root[number]; source?: string }) {
 	switch (block.type) {
 		case 'BIG_EMOJI':
@@ -99,7 +109,16 @@ function Block({ block, source }: { block: MessageParser.Root[number]; source?: 
 		case 'PARAGRAPH':
 			return <P>{renderInlines(block.value)}</P>;
 		case 'HEADING':
-			return <Text style={[body, { fontSize: headingSize[block.level] ?? 16, lineHeight: (headingSize[block.level] ?? 16) * 1.25, fontWeight: '700' }]}>{renderInlines(block.value)}</Text>;
+			return (
+				<Text
+					style={[
+						body,
+						{ fontSize: headingSize[block.level] ?? 16, lineHeight: (headingSize[block.level] ?? 16) * 1.25, fontWeight: '700' },
+					]}
+				>
+					{renderInlines(block.value)}
+				</Text>
+			);
 		case 'UNORDERED_LIST':
 			return <List kind='unordered' items={block.value} />;
 		case 'ORDERED_LIST':
@@ -145,6 +164,7 @@ function Block({ block, source }: { block: MessageParser.Root[number]; source?: 
 	}
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 const Markup = ({ tokens, source }: MarkupProps) => {
 	if (!Array.isArray(tokens)) return null;
 	if (tokens.length === 1) return <Block block={tokens[0]} source={source} />;

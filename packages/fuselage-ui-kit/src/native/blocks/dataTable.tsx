@@ -1,11 +1,12 @@
-import { ScrollView, Text, View } from 'react-native';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
-import * as UiKit from '@rocket.chat/ui-kit';
+import type * as UiKit from '@rocket.chat/ui-kit';
+import { ScrollView, Text, View } from 'react-native';
 
 const font = fontTokens.light;
 const stroke = strokeTokens.light;
 
+// oxlint-disable-next-line typescript/no-unsafe-return -- react-native types unavailable in web workspace
 const toList = <T,>(v: readonly T[] | undefined): readonly T[] => (Array.isArray(v) ? v : []);
 
 const cellText = (cell: unknown): string => {
@@ -29,15 +30,22 @@ export function DataTableBlock({ block }: { block: UiKit.DataTableBlock }) {
 					<View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: stroke.extraLight }}>
 						{headerCells.map((cell, i) => (
 							<View key={i} style={{ minWidth: 100, paddingHorizontal: 8, paddingVertical: 6 }}>
-								<Text style={{ fontSize: 12, fontWeight: '700', color: font.default }} numberOfLines={1}>{cellText(cell)}</Text>
+								<Text style={{ fontSize: 12, fontWeight: '700', color: font.default }} numberOfLines={1}>
+									{cellText(cell)}
+								</Text>
 							</View>
 						))}
 					</View>
 					{bodyRows.slice(0, 50).map((rowCells, ri) => (
-						<View key={ri} style={{ flexDirection: 'row', borderBottomWidth: ri < bodyRows.length - 1 ? 1 : 0, borderBottomColor: stroke.extraLight }}>
+						<View
+							key={ri}
+							style={{ flexDirection: 'row', borderBottomWidth: ri < bodyRows.length - 1 ? 1 : 0, borderBottomColor: stroke.extraLight }}
+						>
 							{toList(rowCells).map((cell, ci) => (
 								<View key={ci} style={{ minWidth: 100, paddingHorizontal: 8, paddingVertical: 6 }}>
-									<Text style={{ fontSize: 13, color: font.default }} numberOfLines={2}>{cellText(cell)}</Text>
+									<Text style={{ fontSize: 13, color: font.default }} numberOfLines={2}>
+										{cellText(cell)}
+									</Text>
 								</View>
 							))}
 						</View>

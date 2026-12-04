@@ -1,8 +1,8 @@
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
 import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
 
 export type SliderProps = {
 	value?: number;

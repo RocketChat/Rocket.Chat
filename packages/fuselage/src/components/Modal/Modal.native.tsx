@@ -1,11 +1,11 @@
-import type { ReactNode } from 'react';
-import { Modal as RNModal, Pressable, ScrollView, Text, View } from 'react-native';
-import nameToCharacterMapping from '@rocket.chat/icons';
+import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import typographyTokens from '@rocket.chat/fuselage-tokens/dist/typography.json';
-import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
+import nameToCharacterMapping from '@rocket.chat/icons';
+import type { ReactNode } from 'react';
+import { Modal as RNModal, Pressable, ScrollView, Text, View } from 'react-native';
 
 export type ModalProps = {
 	open?: boolean;
@@ -42,6 +42,7 @@ function Modal({ open = true, onClose, children }: ModalProps) {
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function ModalHeader({ children }: { children?: ReactNode }) {
 	return (
 		<View
@@ -59,10 +60,12 @@ function ModalHeader({ children }: { children?: ReactNode }) {
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function ModalContent({ children }: { children?: ReactNode }) {
 	return <ScrollView contentContainerStyle={{ padding: 24 }}>{children}</ScrollView>;
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function ModalFooter({ children }: { children?: ReactNode }) {
 	return (
 		<View
@@ -81,6 +84,7 @@ function ModalFooter({ children }: { children?: ReactNode }) {
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function ModalTitle({ children }: { children?: ReactNode }) {
 	return (
 		<Text
@@ -98,6 +102,7 @@ function ModalTitle({ children }: { children?: ReactNode }) {
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function ModalClose({ onPress }: { onPress?: () => void }) {
 	return (
 		<Pressable role='button' aria-label='Close' onPress={onPress} hitSlop={8}>
@@ -106,6 +111,7 @@ function ModalClose({ onPress }: { onPress?: () => void }) {
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function ModalHero({ children }: { children?: ReactNode }) {
 	return <View style={{ alignItems: 'center', justifyContent: 'center', paddingTop: 24 }}>{children}</View>;
 }

@@ -1,9 +1,9 @@
-import { ScrollView, Text, View } from 'react-native';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import type * as UiKit from '@rocket.chat/ui-kit';
 import { useMemo } from 'react';
+import { ScrollView, Text, View } from 'react-native';
 
 import { toChartModel, type ChartModel } from '../../utils/dataVisualization';
 
@@ -31,6 +31,7 @@ function PieTable({ model }: { model: Extract<ChartModel, { kind: 'pie' }> }) {
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function SeriesTable({ model }: { model: Extract<ChartModel, { kind: 'series' }> }) {
 	return (
 		<ScrollView horizontal style={{ borderWidth: 1, borderColor: stroke.extraLight, borderRadius: 4 }}>
@@ -41,12 +42,21 @@ function SeriesTable({ model }: { model: Extract<ChartModel, { kind: 'series' }>
 					</View>
 					{model.series.map(({ name }, i) => (
 						<View key={i} style={{ minWidth: 80, paddingHorizontal: 8, paddingVertical: 6 }}>
-							<Text style={{ fontSize: 12, fontWeight: '700', color: font.default }} numberOfLines={1}>{name}</Text>
+							<Text style={{ fontSize: 12, fontWeight: '700', color: font.default }} numberOfLines={1}>
+								{name}
+							</Text>
 						</View>
 					))}
 				</View>
 				{model.categories.map((cat, ri) => (
-					<View key={ri} style={{ flexDirection: 'row', borderBottomWidth: ri < model.categories.length - 1 ? 1 : 0, borderBottomColor: stroke.extraLight }}>
+					<View
+						key={ri}
+						style={{
+							flexDirection: 'row',
+							borderBottomWidth: ri < model.categories.length - 1 ? 1 : 0,
+							borderBottomColor: stroke.extraLight,
+						}}
+					>
 						<View style={{ minWidth: 80, paddingHorizontal: 8, paddingVertical: 6 }}>
 							<Text style={{ fontSize: 13, color: font.default }}>{cat}</Text>
 						</View>
@@ -62,12 +72,26 @@ function SeriesTable({ model }: { model: Extract<ChartModel, { kind: 'series' }>
 	);
 }
 
-const palette = ['#156ff5', '#2de0a5', '#f5455c', '#ffd21f', '#cbced1', '#1d74f5', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4', '#ec4899', '#14b8a6'];
+const palette = [
+	'#156ff5',
+	'#2de0a5',
+	'#f5455c',
+	'#ffd21f',
+	'#cbced1',
+	'#1d74f5',
+	'#10b981',
+	'#f59e0b',
+	'#8b5cf6',
+	'#06b6d4',
+	'#ec4899',
+	'#14b8a6',
+];
 
 function segmentColor(index: number): string {
 	return palette[index % palette.length];
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function DataVisualizationBlock({ block }: { block: UiKit.DataVisualizationBlock }) {
 	const model = useMemo(() => toChartModel(block.chart), [block.chart]);
 

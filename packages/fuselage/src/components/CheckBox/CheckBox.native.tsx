@@ -1,10 +1,10 @@
-import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import nameToCharacterMapping from '@rocket.chat/icons';
+import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
 import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
-import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
+import nameToCharacterMapping from '@rocket.chat/icons';
+import { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 import type { CheckBoxContract } from './CheckBox.contract';
 import type { ChangeEvents } from '../../types/Attributes.contract';
@@ -80,11 +80,10 @@ function CheckBox({
 					justifyContent: 'center',
 				}}
 			>
-				{indeterminate ? (
-					<View style={{ width: 10, height: 2, borderRadius: 1, backgroundColor: markColor }} />
-				) : isChecked ? (
+				{indeterminate && <View style={{ width: 10, height: 2, borderRadius: 1, backgroundColor: markColor }} />}
+				{!indeterminate && isChecked && (
 					<Text style={{ fontFamily: 'RocketChat', fontSize: 12, color: markColor }}>{nameToCharacterMapping.check}</Text>
-				) : null}
+				)}
 			</View>
 		</Pressable>
 	);

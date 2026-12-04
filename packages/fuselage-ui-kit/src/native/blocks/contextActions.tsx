@@ -1,5 +1,5 @@
+import type * as UiKit from '@rocket.chat/ui-kit';
 import { View } from 'react-native';
-import * as UiKit from '@rocket.chat/ui-kit';
 
 import type { NativeSurfaceRenderer } from '../UiKitMessage';
 

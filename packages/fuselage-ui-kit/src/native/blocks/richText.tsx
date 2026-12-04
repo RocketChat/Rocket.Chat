@@ -1,11 +1,11 @@
-import { useMemo } from 'react';
-import { View } from 'react-native';
 import { Markup } from '@rocket.chat/gazzodown';
 import type * as UiKit from '@rocket.chat/ui-kit';
+import { useMemo } from 'react';
+import { View } from 'react-native';
 
+import type { BlockProps } from './layout';
 import { richTextToRuns } from '../../utils/richText/richTextRuns';
 import type { MentionNames } from '../../utils/richText/richTextToAst';
-import type { BlockProps } from './layout';
 
 const emptyNames: MentionNames = { users: {}, channels: {}, teams: {}, messageLinks: {}, messageLabel: 'message' };
 

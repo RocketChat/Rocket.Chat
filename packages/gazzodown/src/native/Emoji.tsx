@@ -1,15 +1,28 @@
+import type * as MessageParser from '@rocket.chat/message-parser';
 import { createContext, useContext, useState } from 'react';
 import { Image, Text } from 'react-native';
-import type * as MessageParser from '@rocket.chat/message-parser';
 
 import { body } from './theme';
 
 export const EmojiServerContext = createContext<string | undefined>(undefined);
 
 const common: Record<string, string> = {
-	tada: '🎉', eyes: '👀', smile: '😄', slight_smile: '🙂', grinning: '😀',
-	joy: '😂', heart: '❤️', '+1': '👍', thumbsup: '👍', '-1': '👎',
-	rocket: '🚀', fire: '🔥', white_check_mark: '✅', warning: '⚠️', wave: '👋', pray: '🙏',
+	'tada': '🎉',
+	'eyes': '👀',
+	'smile': '😄',
+	'slight_smile': '🙂',
+	'grinning': '😀',
+	'joy': '😂',
+	'heart': '❤️',
+	'+1': '👍',
+	'thumbsup': '👍',
+	'-1': '👎',
+	'rocket': '🚀',
+	'fire': '🔥',
+	'white_check_mark': '✅',
+	'warning': '⚠️',
+	'wave': '👋',
+	'pray': '🙏',
 };
 
 export type ResolvedEmoji = { kind: 'text'; text: string } | { kind: 'image'; uri: string };
@@ -30,6 +43,7 @@ function CustomImage({ uri, fallback, big }: { uri: string; fallback: string; bi
 	return <Image source={{ uri }} style={{ width: size, height: size }} onError={() => setFailed(true)} accessibilityLabel={fallback} />;
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function Emoji({ emoji, big = false }: { emoji: MessageParser.Emoji; big?: boolean }) {
 	const server = useContext(EmojiServerContext);
 	if (!('shortCode' in emoji)) return <Text style={textSize(big)}>{emoji.unicode}</Text>;
@@ -42,6 +56,7 @@ export function Emoji({ emoji, big = false }: { emoji: MessageParser.Emoji; big?
 
 export type MessageEmojiProps = { emojiHandle: string; className?: string; fillContainer?: boolean };
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function MessageEmoji({ emojiHandle }: MessageEmojiProps) {
 	const shortCode = emojiHandle.replace(/^:|:$/g, '');
 	return <Emoji emoji={{ type: 'EMOJI', value: { type: 'PLAIN_TEXT', value: shortCode }, shortCode }} />;

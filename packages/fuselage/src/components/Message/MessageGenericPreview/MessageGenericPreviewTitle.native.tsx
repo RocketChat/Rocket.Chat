@@ -16,6 +16,7 @@ const MessageGenericPreviewTitle = ({ externalUrl, children, className: _classNa
 	);
 
 	if (externalUrl) {
+		// oxlint-disable-next-line typescript/no-unsafe-return, typescript/no-unsafe-call -- react-native types unavailable in web workspace
 		return <Pressable onPress={() => Linking.openURL(externalUrl)}>{content}</Pressable>;
 	}
 

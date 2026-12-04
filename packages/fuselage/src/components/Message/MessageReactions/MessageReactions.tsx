@@ -7,7 +7,15 @@ export type MessageReactionsProps = HTMLAttributes<HTMLDivElement> & RefAttribut
 
 function MessageReactions({ className, ...props }: MessageReactionsProps) {
 	return (
-		<Box className={cx('rcx-message-reactions__container', className)} {...props} is='div' flexDirection='row' flexWrap='wrap' gap='x4' marginBlockStart='x4' />
+		<Box
+			className={cx('rcx-message-reactions__container', className)}
+			{...props}
+			is='div'
+			flexDirection='row'
+			flexWrap='wrap'
+			gap='x4'
+			marginBlockStart='x4'
+		/>
 	);
 }
 

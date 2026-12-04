@@ -1,10 +1,10 @@
 import { styled, View } from '@tamagui/web';
 import type { AllHTMLAttributes, ElementType, RefAttributes } from 'react';
 
-import { cx, cxx } from '../../helpers/composeClassNames';
-import { prependClassName } from '../../helpers/prependClassName';
 import type { TamaguiSpreadProps } from './tamaguiCompat';
 import type { ItemInset } from './types';
+import { cx, cxx } from '../../helpers/composeClassNames';
+import { prependClassName } from '../../helpers/prependClassName';
 
 export type ItemGroupHeaderProps = {
 	/**
@@ -55,9 +55,19 @@ const StyledItemGroupHeader = styled(View, {
 /**
  * The label row of a group, such as Favorites, Recent or Moderators. It holds an `ItemGroupTitle` and optional trailing content.
  */
-const ItemGroupHeader = ({ is: Tag = 'div', inset = 'none', insetBlock = 'none', sticky, interactive, className, ...props }: ItemGroupHeaderProps) => (
+const ItemGroupHeader = ({
+	is: Tag = 'div',
+	inset = 'none',
+	insetBlock = 'none',
+	sticky,
+	interactive,
+	className,
+	...props
+}: ItemGroupHeaderProps) => (
 	<StyledItemGroupHeader
+		// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 		{...(props as TamaguiSpreadProps)}
+		// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 		{...(typeof Tag === 'string' && Tag !== 'div' && { tag: Tag })}
 		inset={inset}
 		insetBlock={insetBlock}

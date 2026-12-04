@@ -1,9 +1,9 @@
+import { CheckBox, Icon, ToggleSwitch } from '@rocket.chat/fuselage';
+import colorTokens from '@rocket.chat/fuselage-tokens/dist/colors.json';
+import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
+import * as UiKit from '@rocket.chat/ui-kit';
 import { useContext, useState } from 'react';
 import { ActionSheetIOS, Alert, Platform, Pressable, Text, View } from 'react-native';
-import { CheckBox, Icon, ToggleSwitch } from '@rocket.chat/fuselage';
-import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
-import colorTokens from '@rocket.chat/fuselage-tokens/dist/colors.json';
-import * as UiKit from '@rocket.chat/ui-kit';
 
 import { UiKitContext } from '../context';
 import { renderTextObject } from '../text';
@@ -40,6 +40,7 @@ export function ToggleSwitchElement({ block }: { block: UiKit.ToggleSwitchElemen
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function CheckboxElement({ block }: { block: UiKit.CheckboxElement }) {
 	const { onAction } = useContext(UiKitContext);
 	const [selected, setSelected] = useState<string[]>(block.initialOptions?.map((o) => o.value) ?? []);
@@ -66,6 +67,7 @@ export function CheckboxElement({ block }: { block: UiKit.CheckboxElement }) {
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function RadioButtonElement({ block }: { block: UiKit.RadioButtonElement }) {
 	const { onAction } = useContext(UiKitContext);
 	const [selected, setSelected] = useState(block.initialOption?.value ?? '');
@@ -83,7 +85,17 @@ export function RadioButtonElement({ block }: { block: UiKit.RadioButtonElement 
 						}}
 						style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 }}
 					>
-						<View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: checked ? colorTokens.b500 : colorTokens.n600, alignItems: 'center', justifyContent: 'center' }}>
+						<View
+							style={{
+								width: 20,
+								height: 20,
+								borderRadius: 10,
+								borderWidth: 2,
+								borderColor: checked ? colorTokens.b500 : colorTokens.n600,
+								alignItems: 'center',
+								justifyContent: 'center',
+							}}
+						>
 							{checked && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colorTokens.b500 }} />}
 						</View>
 						<Text style={{ fontSize: 14, color: font.default, flex: 1 }}>{option.text.text}</Text>
@@ -94,6 +106,7 @@ export function RadioButtonElement({ block }: { block: UiKit.RadioButtonElement 
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function LinearScaleElement({ block }: { block: UiKit.LinearScaleElement }) {
 	const { onAction } = useContext(UiKitContext);
 	const { minValue = 0, maxValue = 10 } = block;
@@ -104,7 +117,9 @@ export function LinearScaleElement({ block }: { block: UiKit.LinearScaleElement 
 
 	return (
 		<View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-			{block.preLabel && <Text style={{ fontSize: 12, color: font.hint }}>{renderTextObject(block.preLabel, UiKit.BlockContext.NONE, 0)}</Text>}
+			{block.preLabel && (
+				<Text style={{ fontSize: 12, color: font.hint }}>{renderTextObject(block.preLabel, UiKit.BlockContext.NONE, 0)}</Text>
+			)}
 			<View style={{ flexDirection: 'row', gap: 2, flexWrap: 'wrap' }}>
 				{points.map((point) => (
 					<Pressable
@@ -126,26 +141,28 @@ export function LinearScaleElement({ block }: { block: UiKit.LinearScaleElement 
 					</Pressable>
 				))}
 			</View>
-			{block.postLabel && <Text style={{ fontSize: 12, color: font.hint }}>{renderTextObject(block.postLabel, UiKit.BlockContext.NONE, 0)}</Text>}
+			{block.postLabel && (
+				<Text style={{ fontSize: 12, color: font.hint }}>{renderTextObject(block.postLabel, UiKit.BlockContext.NONE, 0)}</Text>
+			)}
 		</View>
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function OverflowElement({ block }: { block: UiKit.OverflowElement }) {
 	const { onAction } = useContext(UiKitContext);
 
 	const showMenu = () => {
 		const labels = block.options.map((o) => o.text.text);
 		if (Platform.OS === 'ios') {
-			ActionSheetIOS.showActionSheetWithOptions(
-				{ options: [...labels, 'Cancel'], cancelButtonIndex: labels.length },
-				(index) => {
-					if (index < block.options.length) {
-						fireAction(onAction, block, block.options[index].value);
-					}
-				},
-			);
+			// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unavailable in web workspace
+			ActionSheetIOS.showActionSheetWithOptions({ options: [...labels, 'Cancel'], cancelButtonIndex: labels.length }, (index) => {
+				if (index < block.options.length) {
+					fireAction(onAction, block, block.options[index].value);
+				}
+			});
 		} else {
+			// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unavailable in web workspace
 			Alert.alert('Options', undefined, [
 				...block.options.map((o) => ({ text: o.text.text, onPress: () => fireAction(onAction, block, o.value) })),
 				{ text: 'Cancel', style: 'cancel' as const },
