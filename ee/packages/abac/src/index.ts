@@ -38,7 +38,16 @@ import type {
 	SecurityLabelledFields,
 } from '@rocket.chat/core-typings';
 import { Rooms, AbacAttributes, AbacSecurityPolicies, Users, Subscriptions } from '@rocket.chat/models';
-import { accessRequirement, attributesFromPolicy, checkSpif, describePolicy, parseSpif, sameLabel } from '@rocket.chat/security-labels';
+import {
+	accessRequirement,
+	attributesFromPolicy,
+	checkSpif,
+	combineLabels,
+	describePolicy,
+	dominates,
+	parseSpif,
+	sameLabel,
+} from '@rocket.chat/security-labels';
 import type { SecurityPolicy, SpifAttribute } from '@rocket.chat/security-labels';
 import { escapeRegExp, isTruthy } from '@rocket.chat/tools';
 import type { Document, UpdateFilter } from 'mongodb';
@@ -191,11 +200,13 @@ export class AbacService extends ServiceClass implements IAbacService {
 
 	private securityPolicy?: SecurityPolicy;
 
-	private messageLabelSettings: { enabled: boolean; required: boolean; workspaceDefault: WorkspaceDefaultLabel } = {
-		enabled: false,
-		required: true,
-		workspaceDefault: 'none',
-	};
+	private messageLabelSettings: { enabled: boolean; required: boolean; workspaceDefault: WorkspaceDefaultLabel; allowTextEdits: boolean } =
+		{
+			enabled: false,
+			required: true,
+			workspaceDefault: 'none',
+			allowTextEdits: true,
+		};
 
 	private readonly attributeStores: Record<AbacAttributeStoreType, AttributeStoreDescriptor> = {
 		local: { store: new LocalAttributeStore(), isEligible: () => true },
@@ -254,6 +265,10 @@ export class AbacService extends ServiceClass implements IAbacService {
 
 		this.onSettingChanged('ABAC_Security_Labels_Default_Room_Label', async ({ setting }): Promise<void> => {
 			this.messageLabelSettings.workspaceDefault = isWorkspaceDefaultLabel(setting.value) ? setting.value : 'none';
+		});
+
+		this.onSettingChanged('ABAC_Security_Labels_Allow_Text_Edits', async ({ setting }): Promise<void> => {
+			this.messageLabelSettings.allowTextEdits = setting.value !== false;
 		});
 
 		this.onSettingChanged('ABAC_Enabled', async ({ setting }): Promise<void> => {
@@ -701,17 +716,20 @@ export class AbacService extends ServiceClass implements IAbacService {
 
 	/**
 	 * Decides the label of a new message: the one its sender chose, else the room's default, else the workspace's.
-	 * A message without a label is accepted only where labels are off, or not required. Returns nothing for a message
-	 * that stays unlabelled.
+	 * A message quoting labelled messages carries a label covering all of them instead of a default, and a label its
+	 * sender chose must cover them too. A message without a label is accepted only where labels are off, or not
+	 * required. Returns nothing for a message that stays unlabelled.
 	 */
 	async labelMessage({
 		label,
 		sender,
 		rid,
+		quoted = [],
 	}: {
 		label?: unknown;
 		sender: Pick<IUser, '_id' | 'username'>;
 		rid: string;
+		quoted?: ISecurityLabel[];
 	}): Promise<SecurityLabelledFields | undefined> {
 		const sent = readSentLabel(label);
 		const room =
@@ -722,10 +740,13 @@ export class AbacService extends ServiceClass implements IAbacService {
 			if (sent) {
 				throw new AbacContractError(AbacErrorCode.SecurityLabelsNotEnabledInRoom);
 			}
+			if (quoted.length) {
+				throw new AbacContractError(AbacErrorCode.SecurityLabelQuoteNotAllowed);
+			}
 			return undefined;
 		}
 
-		const chosen = sent ? { label: sent, source: 'sender' as const } : await this.defaultMessageLabel(room, sender._id);
+		const chosen = quoted.length ? this.quotingLabel(sent, quoted) : await this.chosenOrDefaultLabel(sent, room, sender._id);
 		if (!chosen) {
 			if (this.messageLabelSettings.required) {
 				throw new AbacContractError(AbacErrorCode.SecurityLabelRequired);
@@ -752,6 +773,63 @@ export class AbacService extends ServiceClass implements IAbacService {
 		};
 	}
 
+	/**
+	 * Refuses an edit of a message that would weaken its label: a new text where labelled messages keep theirs, an
+	 * editor not cleared for the label, or a quote the label does not cover.
+	 */
+	async assertMessageEditAllowed({
+		label,
+		editorId,
+		quoted = [],
+	}: {
+		label?: ISecurityLabel;
+		editorId: string;
+		quoted?: ISecurityLabel[];
+	}): Promise<void> {
+		if (!label) {
+			if (quoted.length) {
+				throw new AbacContractError(AbacErrorCode.SecurityLabelQuoteNotAllowed);
+			}
+			return;
+		}
+		if (!this.messageLabelSettings.allowTextEdits) {
+			throw new AbacContractError(AbacErrorCode.SecurityLabelEditNotAllowed);
+		}
+
+		const { permit, noAnswer } = await this.decideLabelAccess([editorId], label);
+		if (noAnswer.length) {
+			throw new AbacContractError(AbacErrorCode.SecurityLabelsUnavailable);
+		}
+		if (!permit.length) {
+			throw new AbacContractError(AbacErrorCode.SecurityLabelNotCleared);
+		}
+
+		if (quoted.length) {
+			const policy = this.securityPolicy;
+			const covered = policy && combineLabels(policy, quoted);
+			if (!policy || !covered || !dominates(policy, label, covered)) {
+				throw new AbacContractError(AbacErrorCode.SecurityLabelQuoteNotAllowed);
+			}
+		}
+	}
+
+	private async chosenOrDefaultLabel(
+		sent: ISecurityLabel | undefined,
+		room: LabelledRoom,
+		senderId: string,
+	): Promise<{ label: ISecurityLabel; source: 'sender' | 'room-default' | 'workspace-default' } | undefined> {
+		return sent ? { label: sent, source: 'sender' } : this.defaultMessageLabel(room, senderId);
+	}
+
+	private quotingLabel(sent: ISecurityLabel | undefined, quoted: ISecurityLabel[]): { label: ISecurityLabel; source: 'sender' | 'quote' } {
+		const policy = this.securityPolicy;
+		const covering = policy && combineLabels(policy, quoted);
+		if (!policy || !covering || (sent && !dominates(policy, sent, covering))) {
+			throw new AbacContractError(AbacErrorCode.SecurityLabelQuoteNotAllowed);
+		}
+		return sent ? { label: sent, source: 'sender' } : { label: covering, source: 'quote' };
+	}
+
 	private async defaultMessageLabel(
 		room: LabelledRoom,
 		senderId: string,
@@ -773,15 +851,17 @@ export class AbacService extends ServiceClass implements IAbacService {
 	}
 
 	private async loadMessageLabelSettings(): Promise<void> {
-		const [enabled, required, workspaceDefault] = await Promise.all([
+		const [enabled, required, workspaceDefault, allowTextEdits] = await Promise.all([
 			Settings.get<boolean>('ABAC_Security_Labels_Enabled'),
 			Settings.get<boolean>('ABAC_Security_Labels_Required'),
 			Settings.get<string>('ABAC_Security_Labels_Default_Room_Label'),
+			Settings.get<boolean>('ABAC_Security_Labels_Allow_Text_Edits'),
 		]);
 		this.messageLabelSettings = {
 			enabled: enabled === true,
 			required: required !== false,
 			workspaceDefault: isWorkspaceDefaultLabel(workspaceDefault) ? workspaceDefault : 'none',
+			allowTextEdits: allowTextEdits !== false,
 		};
 	}
 

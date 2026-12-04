@@ -151,7 +151,9 @@ export interface IAbacService {
 		label?: unknown;
 		sender: Pick<IUser, '_id' | 'username'>;
 		rid: string;
+		quoted?: ISecurityLabel[];
 	}): Promise<SecurityLabelledFields | undefined>;
+	assertMessageEditAllowed(params: { label?: ISecurityLabel; editorId: string; quoted?: ISecurityLabel[] }): Promise<void>;
 	getActiveSecurityPolicy(): Promise<Omit<IAbacSecurityPolicy, 'xml'> | null>;
 	checkSecurityPolicy(xml: string): Promise<AbacSecurityPolicyCheck>;
 	activateSecurityPolicy(

@@ -120,7 +120,9 @@ run in this order, and the first that fails is returned.
 | Key | Returned when | `details` |
 |---|---|---|
 | `error-security-labels-not-enabled-in-room` | A message carries a label, but security labels are off in the workspace or in its room. Omnichannel rooms and direct messages never have labels on | |
+| `error-security-label-quote-not-allowed` | A message quotes or forwards labelled messages and no label can cover them: the room has labels off, the quoted labels release to no party in common or belong to another policy, or the label chosen for the message is less restrictive than the quoted ones. On an edit, also when the edited message has no label | |
 | `error-security-label-required` | The room has labels on, labels are required, and the message has no label while neither the room nor the workspace gives a default one | |
+| `error-security-label-edit-not-allowed` | The text of a labelled message is edited while the workspace keeps labelled messages as sent (`ABAC_Security_Labels_Allow_Text_Edits` off) | |
 | `error-security-labels-unavailable` | No security policy is active, the Virtru PDP is selected, or no decision could be made | |
 | `error-security-label-invalid` | The label is not valid under the active security policy | `violations`, each with a `code` from the policy engine |
 | `error-security-label-not-cleared` | The sender's attributes do not cover the label | |

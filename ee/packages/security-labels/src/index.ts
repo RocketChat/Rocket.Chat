@@ -3,7 +3,7 @@ export { attributesFromPolicy, CLASSIFICATION_ATTRIBUTE_KEY, clearanceFromAttrib
 export type { SpifAttribute, SpifAttributeRule, SpifAttributeSource } from './attributes';
 export { accessRequirement, meetsRequirement, readerAccess } from './accessRequirement';
 export { buildCatalog, defaultCatalogEntries, sameLabel } from './catalog';
-export { dominates } from './dominance';
+export { combineLabels, dominates } from './dominance';
 export { labelOptions } from './labelOptions';
 export type { CatalogEntry } from './catalog';
 export { SpifError, UnknownPolicyError } from './errors';

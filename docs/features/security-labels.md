@@ -64,14 +64,34 @@ These hold for every part of the feature. Change one only with a new entry here.
 ## Sending a message
 
 Every new message is labelled in `sendMessage` (`apps/meteor/server/lib/messages/securityLabelFields.ts`),
-before `MessageService.beforeSave`; `beforeSave` also runs for pins and edits of stored messages, so
-it is not where a label is decided. The label is, in order: the one the sender chose, the room's
-default, then the workspace default (*Default room label*: lowest or highest classification the
+right after `MessageService.beforeSave`, which resolves the message's quotes; `beforeSave` also runs for
+pins and edits of stored messages, so it is not where a label is decided. The label is, in order: the
+one the sender chose, the room's default, then the workspace default (*Default room label*: lowest or highest classification the
 sender may use there). Without one, the message is refused while *Label required* is on and sent
 unlabelled otherwise. A label in a room without labels is refused. The server then sets
 `securityLabel`, `securityLabelMeta` (policy version, source, who and when) and `securityAccess`
 (what a reader must hold), replacing any of them a client or an app sent. A message type does not
 exempt a message, since clients may set one.
+
+### Quotes and forwards
+
+A message that quotes or forwards labelled messages (a forward is a quote posted in another room) carries
+a label covering all of them, computed by `combineLabels` in the engine: the highest classification, every
+restrictive and informative category, and for each permissive tag only the values every quoted label
+using it allows, so a quote is never releasable to more parties than its sources. The composer shows that
+label locked; a label the sender sends anyway must dominate it. The message is refused
+(`error-security-label-quote-not-allowed`) when no label can cover the quotes (permissive values with
+nothing in common, another policy) or when its room has labels off, and, as any label, when the sender or
+the room is not cleared for it. Unlabelled quoted messages add nothing. The quoted messages are the ones
+`beforeSave` turned into quote attachments, so links the sender may not open count for nothing.
+
+### Edits, pins and discussions
+
+An edit keeps the label the message was sent with, whatever the client sends. It is refused when the
+workspace keeps labelled messages as sent (*Allow text edits* off), when the editor is not cleared for
+the label, and when the new text quotes a message the label does not cover. The check runs before the
+edit-history copy is written. A pin notice and a discussion's notices carry the label of the message they
+show. On CE, labelled messages are not edited and nothing quotes them.
 
 Writers that create messages without `sendMessage` (imports, server system messages, the
 discussion notice, edit-history copies) are listed with their reason in

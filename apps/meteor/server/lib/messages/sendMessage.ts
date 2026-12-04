@@ -236,13 +236,13 @@ export const sendMessage = async function (user: any, message: any, room: any, o
 
 	reportInvalidBlocks(message.blocks, { where: 'message', rid: room._id, userId: user._id });
 
-	message = await applySecurityLabel(message, user);
-
 	message = await Message.beforeSave({ message, room, user, previewUrls, parseUrls: message.parseUrls });
 
 	if (!message) {
 		return;
 	}
+
+	message = await applySecurityLabel(message, user);
 
 	if (message._id && upsert) {
 		const { _id } = message;

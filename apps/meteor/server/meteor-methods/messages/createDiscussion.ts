@@ -9,6 +9,7 @@ import { canSendMessageAsync } from '../../lib/authorization/canSendMessage';
 import { hasAtLeastOnePermissionAsync } from '../../lib/authorization/hasPermission';
 import { i18n } from '../../lib/i18n';
 import { attachMessage } from '../../lib/messages/attachMessage';
+import { securityLabelFieldsOf } from '../../lib/messages/securityLabelFields';
 import { sendMessage } from '../../lib/messages/sendMessage';
 import { createRoom } from '../../lib/rooms/createRoom';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
@@ -25,10 +26,12 @@ async function createDiscussionMessage(
 	drid: IRoom['_id'],
 	msg: IMessage['msg'],
 	messageEmbedded?: MessageAttachmentDefault,
+	embeddedFrom?: IMessage,
 ): Promise<IMessage> {
 	return Message.saveSystemMessage('discussion-created', rid, msg, user, {
 		drid,
 		...(messageEmbedded && { attachments: [messageEmbedded] }),
+		...(embeddedFrom && securityLabelFieldsOf(embeddedFrom)),
 	});
 }
 
@@ -36,6 +39,7 @@ async function mentionMessage(
 	rid: IRoom['_id'],
 	{ _id, username, name }: Pick<IUser, '_id' | 'username' | 'name'>,
 	messageEmbedded?: MessageAttachmentDefault,
+	embeddedFrom?: IMessage,
 ) {
 	if (!username) {
 		return null;
@@ -47,6 +51,7 @@ async function mentionMessage(
 		ts: new Date(),
 		_updatedAt: new Date(),
 		...(messageEmbedded && { attachments: [messageEmbedded] }),
+		...(embeddedFrom && securityLabelFieldsOf(embeddedFrom)),
 	});
 }
 
@@ -181,9 +186,16 @@ const create = async ({
 		if (parentRoom.encrypted) {
 			message.msg = i18n.t('Encrypted_message');
 		}
-		await mentionMessage(discussion._id, user, attachMessage(message, parentRoom));
+		await mentionMessage(discussion._id, user, attachMessage(message, parentRoom), message);
 
-		discussionMsg = await createDiscussionMessage(message.rid, user, discussion._id, discussionName, attachMessage(message, parentRoom));
+		discussionMsg = await createDiscussionMessage(
+			message.rid,
+			user,
+			discussion._id,
+			discussionName,
+			attachMessage(message, parentRoom),
+			message,
+		);
 	} else {
 		discussionMsg = await createDiscussionMessage(prid, user, discussion._id, discussionName);
 	}

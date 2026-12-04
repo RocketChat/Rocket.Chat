@@ -3,7 +3,7 @@ import { Message, ClientSafeError } from '@rocket.chat/core-services';
 import type { IMessage, IUser, AtLeast } from '@rocket.chat/core-typings';
 import { Messages, Rooms } from '@rocket.chat/models';
 
-import { keepSecurityLabelOf } from './securityLabelFields';
+import { assertSecurityLabelEditAllowed, keepSecurityLabelOf } from './securityLabelFields';
 import { afterSaveMessage } from '../../hooks/messages/afterSaveMessage';
 import { settings } from '../../settings';
 import { validateCustomMessageFields } from '../messaging/validateCustomMessageFields';
@@ -50,11 +50,6 @@ export const updateMessage = async function (
 		userId: user._id,
 	});
 
-	// If we keep history of edits, insert a new message to store history information
-	if (settings.get('Message_KeepHistory')) {
-		await Messages.cloneAndSaveAsHistoryById(messageData._id, user as Required<Pick<IUser, '_id' | 'username' | 'name'>>);
-	}
-
 	Object.assign(messageData, {
 		editedAt: new Date(),
 		editedBy: {
@@ -72,6 +67,12 @@ export const updateMessage = async function (
 		await Message.beforeSave({ message: messageData, room, user, previewUrls, parseUrls }),
 		originalMessage,
 	);
+	await assertSecurityLabelEditAllowed(messageData, user);
+
+	// If we keep history of edits, insert a new message to store history information
+	if (settings.get('Message_KeepHistory')) {
+		await Messages.cloneAndSaveAsHistoryById(messageData._id, user as Required<Pick<IUser, '_id' | 'username' | 'name'>>);
+	}
 
 	if (messageData.customFields) {
 		validateCustomMessageFields({

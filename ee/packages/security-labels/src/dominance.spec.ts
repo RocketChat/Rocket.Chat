@@ -1,5 +1,5 @@
 import { canAccess } from './accessControl';
-import { dominates } from './dominance';
+import { combineLabels, dominates } from './dominance';
 import {
 	ATOMAL,
 	CONFIDENTIAL,
@@ -72,5 +72,67 @@ describe('dominates', () => {
 		}
 		expect(leaks).toEqual([]);
 		expect(dominated).toBeGreaterThan(1000);
+	});
+});
+
+describe('combineLabels', () => {
+	const sorted = (combined: ReturnType<typeof combineLabels>) =>
+		combined && {
+			...combined,
+			categories: [...combined.categories].sort((a, b) => `${a.tagSetId}${a.lacv}`.localeCompare(`${b.tagSetId}${b.lacv}`)),
+		};
+
+	it('takes the highest classification and every restrictive category', () => {
+		expect(sorted(combineLabels(exercisePolicy, [label(CONFIDENTIAL, ATOMAL), label(SECRET, CRYPTO)]))).toEqual(
+			label(SECRET, ATOMAL, CRYPTO),
+		);
+	});
+
+	it('releases only to the parties every label releases to', () => {
+		expect(combineLabels(exercisePolicy, [label(SECRET, REL_GBR, REL_USA), label(SECRET, REL_USA, REL_FRA)])).toEqual(
+			label(SECRET, REL_USA),
+		);
+		expect(combineLabels(exercisePolicy, [label(SECRET, REL_GBR), label(SECRET)])).toEqual(label(SECRET, REL_GBR));
+	});
+
+	it('keeps informative categories', () => {
+		expect(combineLabels(exercisePolicy, [label(SECRET), label(RESTRICTED, ORCON)])).toEqual(label(SECRET, ORCON));
+	});
+
+	it('finds no label for parties no label has in common, other policies, or nothing', () => {
+		expect(combineLabels(exercisePolicy, [label(SECRET, REL_GBR), label(SECRET, REL_USA)])).toBeUndefined();
+		expect(combineLabels(exercisePolicy, [label(SECRET), { ...label(SECRET), policyId: '2.999.2' }])).toBeUndefined();
+		expect(combineLabels(exercisePolicy, [label(99)])).toBeUndefined();
+		expect(combineLabels(exercisePolicy, [])).toBeUndefined();
+	});
+
+	it('never reveals more than its sources: the result dominates each of them, and is dominated by any label that does', () => {
+		const labels = subsets([ATOMAL, REL_GBR, REL_USA, EXERCISE, ORCON]).flatMap((cats) =>
+			[UNCLASSIFIED, SECRET].map((classification) => label(classification, ...cats)),
+		);
+
+		const failures: unknown[] = [];
+		let combined = 0;
+		for (const first of labels) {
+			for (const second of labels) {
+				const result = combineLabels(exercisePolicy, [first, second]);
+				if (!result) continue;
+				combined++;
+				if (!dominates(exercisePolicy, result, first) || !dominates(exercisePolicy, result, second)) {
+					failures.push({ first, second, result });
+				}
+				for (const upper of labels) {
+					if (
+						dominates(exercisePolicy, upper, first) &&
+						dominates(exercisePolicy, upper, second) &&
+						!dominates(exercisePolicy, upper, result)
+					) {
+						failures.push({ first, second, result, upper });
+					}
+				}
+			}
+		}
+		expect(failures).toEqual([]);
+		expect(combined).toBeGreaterThan(500);
 	});
 });

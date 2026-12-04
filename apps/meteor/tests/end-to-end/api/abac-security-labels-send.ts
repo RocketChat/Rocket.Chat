@@ -24,6 +24,8 @@ const northShield = readFileSync(
 );
 const NORTH_SHIELD_ID = '2.25.61167118399245373540641464296207614648.3.1';
 const SETTLE_MS = 500;
+const siteUrl = process.env.SITE_URL || process.env.TEST_API_URL || 'http://localhost:3000';
+const linkTo = (msgId: string) => `${siteUrl}/group/labels?msg=${msgId}`;
 
 const classified = (classification: number): ISecurityLabel => ({ policyId: NORTH_SHIELD_ID, classification, categories: [] });
 const RESTRICTED = classified(2);
@@ -181,6 +183,50 @@ const TOP_SECRET = classified(5);
 		});
 	});
 
+	describe('quoting and forwarding', () => {
+		const sendLabelled = async (securityLabel: ISecurityLabel, msg = 'source') =>
+			(await send({ securityLabel, msg }).expect(200)).body.message._id as string;
+
+		it('labels a message quoting labelled messages with the least label covering them', async () => {
+			const restricted = await sendLabelled(RESTRICTED);
+			const confidential = await sendLabelled(classified(3));
+
+			const res = await send({ msg: `${linkTo(restricted)} ${linkTo(confidential)}` }).expect(200);
+			const stored = await getMessageById({ msgId: res.body.message._id });
+			expect(stored.securityLabel?.classification).to.equal(3);
+			expect(stored.securityLabelMeta?.source).to.equal('quote');
+		});
+
+		it('refuses a label less restrictive than a quoted message', async () => {
+			const secret = await sendLabelled(SECRET);
+			const res = await send({ msg: linkTo(secret), securityLabel: RESTRICTED }).expect(400);
+			expect(res.body).to.include({ errorType: 'error-security-label-quote-not-allowed' });
+		});
+
+		it('refuses forwarding a labelled message to a room without labels', async () => {
+			const secret = await sendLabelled(SECRET);
+			const res = await request
+				.post(api('chat.postMessage'))
+				.set(credentials)
+				.send({ roomId: unlabelledRid, text: linkTo(secret) })
+				.expect(400);
+			expect(res.body).to.include({ errorType: 'error-security-label-quote-not-allowed' });
+		});
+	});
+
+	describe('pinning', () => {
+		it('gives the pin notice the label of the pinned message', async () => {
+			const res = await send({ securityLabel: SECRET, msg: 'pin me' }).expect(200);
+			await request.post(api('chat.pinMessage')).set(credentials).send({ messageId: res.body.message._id }).expect(200);
+
+			const history = await request.get(api('groups.history')).set(credentials).query({ roomId: rid }).expect(200);
+			const notice = history.body.messages.find(
+				(message: IMessage) => message.t === 'message_pinned' && message.attachments?.[0]?.text === 'pin me',
+			);
+			expect(notice?.securityLabel?.classification).to.equal(4);
+		});
+	});
+
 	describe('editing', () => {
 		it('keeps the label a message was sent with', async () => {
 			const res = await send({ securityLabel: SECRET }).expect(200);
@@ -195,6 +241,33 @@ const TOP_SECRET = classified(5);
 
 			const stored = await getMessageById({ msgId });
 			expect(stored.securityLabel?.classification).to.equal(4);
+		});
+
+		it('refuses an edit that quotes a message its label does not cover', async () => {
+			const restricted = await send({ securityLabel: RESTRICTED }).expect(200);
+			const secret = await send({ securityLabel: SECRET }).expect(200);
+
+			const res = await request
+				.post(api('chat.update'))
+				.set(credentials)
+				.send({ roomId: rid, msgId: restricted.body.message._id, text: `see ${linkTo(secret.body.message._id)}` })
+				.expect(400);
+			expect(res.body).to.include({ errorType: 'error-security-label-quote-not-allowed' });
+		});
+
+		describe('while the workspace keeps labelled messages as sent', () => {
+			before(async () => {
+				await updateSetting('ABAC_Security_Labels_Allow_Text_Edits', false);
+				await sleep(SETTLE_MS);
+			});
+
+			after(() => updateSetting('ABAC_Security_Labels_Allow_Text_Edits', true));
+
+			it('refuses editing a labelled message', async () => {
+				const res = await send({ securityLabel: SECRET }).expect(200);
+				const update = await updateMessage({ msgId: res.body.message._id, roomId: rid, updatedMessage: 'edited' }).expect(400);
+				expect(update.body).to.include({ errorType: 'error-security-label-edit-not-allowed' });
+			});
 		});
 	});
 

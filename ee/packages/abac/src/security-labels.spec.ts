@@ -417,6 +417,104 @@ describe('AbacService security labels', () => {
 			});
 			expect(labelled?.securityLabel.creationDateTime?.getFullYear()).not.toBe(2000);
 		});
+
+		describe('quoting labelled messages', () => {
+			const releasableTo = (...vals: string[]) => ({ type: 'P' as const, name: 'Releasable To', vals });
+			const intel = { type: 'R' as const, name: 'Special Category', vals: ['INTEL'] };
+			const restrictedNsoBra = label({ pol: 'NORTH SHIELD', cls: 'RESTRICTED', catl: [releasableTo('NSO', 'BRA')] });
+			const confidentialIntelNso = label({ pol: 'NORTH SHIELD', cls: 'CONFIDENTIAL', catl: [intel, releasableTo('NSO')] });
+
+			it('labels the message with the least restrictive label covering every quoted one, instead of a default', async () => {
+				await turnOn();
+				stored.securityLabels = { enabled: true, defaultLabel: secret };
+
+				const labelled = await service.labelMessage({
+					sender: sender('lucas'),
+					rid: 'r1',
+					quoted: [restrictedNsoBra, confidentialIntelNso],
+				});
+				expect(labelled?.securityLabelMeta.source).toBe('quote');
+				expect(labelled?.securityLabel.classification).toBe(confidentialIntelNso.classification);
+				expect(labelled?.securityLabel.categories).toEqual(expect.arrayContaining(confidentialIntelNso.categories));
+				expect(labelled?.securityLabel.categories).toHaveLength(confidentialIntelNso.categories.length);
+			});
+
+			it('keeps a label its sender chose only when it covers the quoted ones', async () => {
+				await turnOn();
+				const secretNso = label({ pol: 'NORTH SHIELD', cls: 'SECRET', catl: [releasableTo('NSO')] });
+
+				await expect(
+					service.labelMessage({ label: secretNso, sender: sender('lucas'), rid: 'r1', quoted: [restrictedNsoBra] }),
+				).resolves.toMatchObject({ securityLabelMeta: { source: 'sender' } });
+				await expect(
+					service.labelMessage({ label: secret, sender: sender('lucas'), rid: 'r1', quoted: [restrictedNsoBra] }),
+				).rejects.toThrow('error-security-label-quote-not-allowed');
+			});
+
+			it('refuses quoted messages releasable to no party in common', async () => {
+				await turnOn();
+				const quoted = [
+					label({ pol: 'NORTH SHIELD', cls: 'RESTRICTED', catl: [releasableTo('NSO')] }),
+					label({ pol: 'NORTH SHIELD', cls: 'RESTRICTED', catl: [releasableTo('BRA')] }),
+				];
+				await expect(service.labelMessage({ sender: sender('lucas'), rid: 'r1', quoted })).rejects.toThrow(
+					'error-security-label-quote-not-allowed',
+				);
+			});
+
+			it('refuses quoting labelled messages in a room without labels', async () => {
+				await turnOn();
+				stored.securityLabels = { enabled: false };
+				await expect(service.labelMessage({ sender: sender('lucas'), rid: 'r1', quoted: [restrictedNsoBra] })).rejects.toThrow(
+					'error-security-label-quote-not-allowed',
+				);
+			});
+
+			it('checks the covering label as any other: the sender must be cleared for it', async () => {
+				await turnOn();
+				await expect(service.labelMessage({ sender: sender('sofia'), rid: 'r1', quoted: [secret] })).rejects.toThrow(
+					'error-security-label-not-cleared',
+				);
+			});
+		});
+
+		describe('editing', () => {
+			afterEach(() => changeSetting('ABAC_Security_Labels_Allow_Text_Edits', true));
+
+			it('lets an editor cleared for the label change the text', async () => {
+				await turnOn();
+				await expect(service.assertMessageEditAllowed({ label: secret, editorId: 'lucas' })).resolves.toBeUndefined();
+				await expect(service.assertMessageEditAllowed({ editorId: 'sofia' })).resolves.toBeUndefined();
+			});
+
+			it('refuses an editor not cleared for the label', async () => {
+				await turnOn();
+				await expect(service.assertMessageEditAllowed({ label: secret, editorId: 'sofia' })).rejects.toThrow(
+					'error-security-label-not-cleared',
+				);
+			});
+
+			it('refuses text edits of labelled messages while the workspace keeps them as sent', async () => {
+				await turnOn();
+				await changeSetting('ABAC_Security_Labels_Allow_Text_Edits', false);
+				await expect(service.assertMessageEditAllowed({ label: secret, editorId: 'lucas' })).rejects.toThrow(
+					'error-security-label-edit-not-allowed',
+				);
+				await expect(service.assertMessageEditAllowed({ editorId: 'lucas' })).resolves.toBeUndefined();
+			});
+
+			it('refuses a quote the label does not cover, and any labelled quote in an unlabelled message', async () => {
+				await turnOn();
+				const restricted = label({ pol: 'NORTH SHIELD', cls: 'RESTRICTED' });
+				await expect(service.assertMessageEditAllowed({ label: secret, editorId: 'lucas', quoted: [restricted] })).resolves.toBeUndefined();
+				await expect(service.assertMessageEditAllowed({ label: restricted, editorId: 'lucas', quoted: [secret] })).rejects.toThrow(
+					'error-security-label-quote-not-allowed',
+				);
+				await expect(service.assertMessageEditAllowed({ editorId: 'lucas', quoted: [secret] })).rejects.toThrow(
+					'error-security-label-quote-not-allowed',
+				);
+			});
+		});
 	});
 
 	describe('label options and descriptions', () => {

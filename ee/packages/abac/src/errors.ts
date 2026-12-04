@@ -41,6 +41,8 @@ export enum AbacErrorCode {
 	SecurityLabelPeerNotCleared = 'error-security-label-peer-not-cleared',
 	SecurityLabelsNotEnabledInRoom = 'error-security-labels-not-enabled-in-room',
 	SecurityLabelRequired = 'error-security-label-required',
+	SecurityLabelQuoteNotAllowed = 'error-security-label-quote-not-allowed',
+	SecurityLabelEditNotAllowed = 'error-security-label-edit-not-allowed',
 	SecurityPolicyInvalid = 'error-security-policy-invalid',
 	SecurityPolicyRequiresLocalPdp = 'error-security-policy-requires-local-pdp',
 	SecurityPolicyNotActive = 'error-security-policy-not-active',
