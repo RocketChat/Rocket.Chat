@@ -22,13 +22,13 @@ Every request goes through three stages:
      on the root app;
    - the health probes (`/health`, `/livez`, `/readyz`), `/_timesync`, `/theme.css`, and the OAuth and MCP
      `.well-known` metadata, as plain Hono routes;
-   - Express apps, each under the paths it serves: passport (`/oauth/*`, `/_oauth/*`), the
-     Apps-Engine HTTP API (`/api/apps/private/*`, `/api/apps/public/*`) and UiKit interactions
-     (`/api/apps/ui.interaction/*`);
+   - Express apps, each under the paths it serves: passport (`/oauth/*`, `/_oauth/*`), the OAuth2 server
+     (`/oauth/*` under the path prefix, after passport), the Apps-Engine HTTP API (`/api/apps/private/*`,
+     `/api/apps/public/*`) and UiKit interactions (`/api/apps/ui.interaction/*`);
    - the DDP endpoints' non-websocket answers (see [DDP sessions](ddp-sessions.md)).
 3. **Meteor's app** gets every request no route answered, untouched. That is still most of the product's pages and
-   files: the client page, `public/`, avatars, uploads, assets, livechat, i18n, SAML, CAS, the OAuth2 server and every
-   other `WebApp.connectHandlers` site. Meteor strips the `ROOT_URL` path prefix and serves its static files before
+   files: the client page, `public/`, avatars, uploads, assets, livechat, i18n, SAML, CAS and every other
+   `WebApp.connectHandlers` site. Meteor strips the `ROOT_URL` path prefix and serves its static files before
    those handlers run, as it always did.
 
 WebSocket upgrades take a separate path: a handler registered with `addUpgradeHandler` may claim an upgrade, and the
@@ -66,8 +66,8 @@ DDP server claims its endpoints. Any other upgrade goes to Meteor's server.
   registered before it, so it does not depend on module evaluation order.
 - **A `WebApp.connectHandlers` handler** still works and is reached through the fallback. Don't add new ones.
 
-Routes on the root app see the request before Meteor strips the `ROOT_URL` path prefix. `/theme.css` and the DDP
-endpoints add the prefix to their path. Every other route answers at the root, as the raw handlers it replaced did:
+Routes on the root app see the request before Meteor strips the `ROOT_URL` path prefix. `/theme.css`, the OAuth2
+server and the DDP endpoints add the prefix to their path. Every other route answers at the root, as the raw handlers it replaced did:
 the REST API, webhooks and health probes
 ([ADR 0009](../adr/0009-web-client-built-by-vite-served-by-the-server.md)), and `/_timesync`, which reads a prefix
 global that is never set.
@@ -112,6 +112,12 @@ Meteor's compressor applied:
 
 One rule is added: `text/event-stream` is never compressed, since the compressor would hold events back until it has
 enough to send.
+
+A writer that waits for `drain` once, as Hono's server does for each chunk of a streamed body, leaves no listener
+behind. The package sends `drain` listeners to its zlib stream but did not remove them from there, so a large body
+piled them up until Node warned about a leak. A Yarn patch applies the upstream fix,
+[expressjs/compression#153](https://github.com/expressjs/compression/pull/153), with the `close` listener 1.8.2 added
+registered the same way; drop it once a release includes the fix.
 
 The compressor releases its zlib stream when the client leaves before the response ends. Meteor's copy of the package
 did not, and the responses of the fallback now go through this one instead.

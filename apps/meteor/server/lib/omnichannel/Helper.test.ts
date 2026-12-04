@@ -75,6 +75,7 @@ before(async () => {
 			api: { broadcast },
 			Message: { saveSystemMessage },
 			Omnichannel: { isWithinMACLimit },
+			Authorization: { hasAnyRole: sinon.stub() },
 			ClientSafeError,
 		},
 	});
@@ -88,7 +89,6 @@ before(async () => {
 	mock.module('./transfer', { exports: { saveTransferHistory } });
 	mock.module('../../hooks/messages/sendNotificationsOnMessage', { exports: { sendNotification: sinon.stub() } });
 	mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
-	mock.module('../authorization/hasRole', { exports: { hasRoleAsync: sinon.stub() } });
 	mock.module('../callbacks', { exports: { callbacks: { run: callbacksRun } } });
 	mock.module('../i18n', { exports: { i18n: { t: sinon.stub() } } });
 	mock.module('../notifyListener', {

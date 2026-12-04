@@ -20,7 +20,6 @@
 @use './Dropdown/Dropdown.styles.css';
 @use './Field/Field.styles.scss';
 @use './FieldGroup/FieldGroup.styles.scss';
-@use './FramedIcon/FramedIcon.styles.scss';
 @use './Grid/Grid.styles.scss';
 @use './InputBox/InputBox.styles.scss';
 @use './Item/Item.styles.scss';
@@ -29,7 +28,6 @@
 @use './Menu/Menu.styles.scss';
 @use './Message/Messages.styles.scss';
 @use './Modal/Modal.styles.scss';
-@use './Option/Option.styles.scss';
 @use './Options/Options.styles.scss';
 @use './Pagination/Pagination.styles.scss';
 @use './ProgressBar/ProgressBar.styles.scss';
@@ -42,6 +40,7 @@
 @use './SplitButton/SplitButton.styles.scss';
 @use './Stack/Stack.styles.scss';
 @use './States/States.styles.scss';
+@use './Stepper/Stepper.styles.scss';
 @use './Table/Table.styles.scss';
 @use './Tabs/Tabs.styles.scss';
 @use './Text/Text.styles.scss';

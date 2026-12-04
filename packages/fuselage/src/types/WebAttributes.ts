@@ -137,3 +137,12 @@ export type WebInteractiveDivProps<TContract> = WebElementProps<TContract, HTMLD
 
 /** `WebElementProps` of a part that is always a `span`. */
 export type WebInteractiveSpanProps<TContract> = WebElementProps<TContract, HTMLSpanElement>;
+
+/** `WebElementProps` of a part that is always an `h3`. */
+export type WebInteractiveHeadingProps<TContract> = WebElementProps<TContract, HTMLHeadingElement>;
+
+/** `WebElementProps` of a part that is always a `ul`. */
+export type WebInteractiveListProps<TContract> = WebElementProps<TContract, HTMLUListElement>;
+
+/** `WebElementProps` of a part that is always an `li`. */
+export type WebInteractiveListItemProps<TContract> = WebElementProps<TContract, HTMLLIElement>;

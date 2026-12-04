@@ -261,6 +261,38 @@ export class Authorization extends ServiceClass implements IAuthorization {
 			return false;
 		}
 
-		return Roles.isUserInRoles(userId, roleIds, scope);
+		if (process.env.NODE_ENV === 'development' && (scope === 'Users' || scope === 'Subscriptions')) {
+			throw new Error('Authorization.hasAnyRole received a role scope instead of a scope value.');
+		}
+
+		for await (const role of Roles.findInIds<Pick<IRole, '_id' | 'scope'>>(roleIds, { projection: { scope: 1 } })) {
+			const isInRole =
+				role.scope === 'Subscriptions'
+					? await Subscriptions.isUserInRole(userId, role._id, scope)
+					: await Users.isUserInRole(userId, role._id);
+			if (isInRole) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	async getRoleScope(roleId: IRole['_id']): Promise<IRole['scope'] | undefined> {
+		const role = await Roles.findOneById<Pick<IRole, 'scope'>>(roleId, { projection: { scope: 1 } });
+		return role?.scope;
+	}
+
+	async countUsersInRole(roleId: IRole['_id'], scope?: IRoom['_id']): Promise<number> {
+		const roleScope = await this.getRoleScope(roleId);
+		if (!roleScope) {
+			throw new Error('role not found');
+		}
+
+		if (roleScope === 'Subscriptions') {
+			return Subscriptions.countUsersInRoles([roleId], scope);
+		}
+
+		return Users.countUsersInRoles([roleId]);
 	}
 }
