@@ -11,10 +11,10 @@ import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useUsersByTimeOfTheDay } from './useUsersByTimeOfTheDay';
+import ChartFrame from '../../../../components/dashboards/ChartFrame';
 import DownloadDataButton from '../../../../components/dashboards/DownloadDataButton';
 import PeriodSelector from '../../../../components/dashboards/PeriodSelector';
 import { usePeriodSelectorState } from '../../../../components/dashboards/usePeriodSelectorState';
-import ChartFrame from '../layout/ChartFrame';
 import EngagementDashboardCardFilter from '../layout/EngagementDashboardCardFilter';
 
 export type UsersByTimeOfTheDaySectionProps = {
@@ -49,7 +49,7 @@ const UsersByTimeOfTheDaySection = ({ timezone }: UsersByTimeOfTheDaySectionProp
 			datesArray[i] = addDays(start, i).toISOString();
 		}
 
-		const valuesArray = new Array(24);
+		const valuesArray = new Array<{ id: string; data: { x: string; y: number }[] }>(24);
 		for (let hour = 0; hour < 24; hour++) {
 			valuesArray[hour] = {
 				id: hour.toString(),

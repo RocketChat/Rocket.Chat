@@ -1,5 +1,6 @@
 // This is a JS File that was renamed to TS so it won't lose its git history when converted to TS
 // TODO: Remove the following lint/ts instructions when the file gets properly converted
+/* oxlint-disable typescript/no-unsafe-call, typescript/no-unsafe-return -- the file is untyped until it gets properly converted */
 /* oxlint-disable-next-line @typescript-eslint/ban-ts-comment */
 // @ts-nocheck
 import util from 'node:util';
@@ -11,6 +12,7 @@ import _ from 'underscore';
 import { rocketLogger } from './logger';
 import { sleep } from '../../../lib/utils/sleep';
 import { createUser } from '../../lib/auth/createUser';
+import { triggerPostUserCreated } from '../../lib/auth/triggerPostUserCreated';
 import { callbacks } from '../../lib/callbacks';
 import { sendMessage } from '../../lib/messages/sendMessage';
 import { createRoom } from '../../lib/rooms/createRoom';
@@ -374,6 +376,7 @@ export default class RocketAdapter {
 					const newUser = {
 						password: Random.id(),
 						username: rocketUserData.name,
+						skipAppsEngineEvent: true,
 					};
 
 					if (!isBot && email) {
@@ -399,7 +402,11 @@ export default class RocketAdapter {
 						userUpdate['services.resume.loginTokens'] = [];
 					}
 
-					await Users.updateOne({ _id: rocketUserData.rocketId }, { $set: userUpdate });
+					try {
+						await Users.updateOne({ _id: rocketUserData.rocketId }, { $set: userUpdate });
+					} finally {
+						void triggerPostUserCreated(rocketUserData.rocketId);
+					}
 
 					const user = await Users.findOneById(rocketUserData.rocketId);
 
@@ -514,7 +521,7 @@ export default class RocketAdapter {
 	}
 
 	async convertSlackMsgTxtToRocketTxtFormat(slackMsgTxt) {
-		const regex = /(?:<@)([a-zA-Z0-9]+)(?:\|.+)?(?:>)/g;
+		const regex = /(?:<@)([a-zA-Z0-9]+)(?:\|[^>]+)?(?:>)/g;
 		if (!_.isEmpty(slackMsgTxt)) {
 			slackMsgTxt = slackMsgTxt.replace(/<!everyone>/g, '@all');
 			slackMsgTxt = slackMsgTxt.replace(/<!channel>/g, '@all');
@@ -528,22 +535,19 @@ export default class RocketAdapter {
 			slackMsgTxt = slackMsgTxt.replace(/:uk:/g, ':gb:');
 			slackMsgTxt = slackMsgTxt.replace(/<(http[s]?:[^>]*)>/g, '$1');
 
-			const promises = [];
-
-			slackMsgTxt.replace(regex, async (match, userId) => {
+			for (const [, userId] of slackMsgTxt.matchAll(regex)) {
 				if (!this.userTags[userId]) {
-					if (!(await this.findUser(userId))) {
-						await this.addUser(userId); // This adds userTags for the userId
+					try {
+						if (!(await this.findUser(userId))) {
+							await this.addUser(userId); // This adds userTags for the userId
+						}
+					} catch (err) {
+						rocketLogger.error({ msg: 'Could not resolve mentioned Slack user', slackUserID: userId, err });
 					}
 				}
-				const userTags = this.userTags[userId];
-				if (userTags) {
-					promises.push(slackMsgTxt.replace(userTags.slack, userTags.rocket));
-				}
-			});
+			}
 
-			const result = await Promise.all(promises);
-			slackMsgTxt = slackMsgTxt.replace(regex, () => result.shift());
+			slackMsgTxt = slackMsgTxt.replace(regex, (match, userId) => this.userTags[userId]?.rocket ?? match);
 		} else {
 			slackMsgTxt = '';
 		}

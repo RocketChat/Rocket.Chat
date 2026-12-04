@@ -42,7 +42,11 @@ export class ExchangeCalendarSyncStateRaw extends BaseRaw<IExchangeCalendarSyncS
 	}
 
 	public findAllUserIds(): Promise<IUser['_id'][]> {
-		return this.col.distinct('uid');
+		return this.distinct('uid');
+	}
+
+	public deleteByUserId(uid: IUser['_id']): Promise<DeleteResult> {
+		return this.deleteOne({ uid });
 	}
 
 	public async removeAll(): Promise<DeleteResult> {

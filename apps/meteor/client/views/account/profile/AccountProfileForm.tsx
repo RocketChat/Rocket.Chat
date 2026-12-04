@@ -21,10 +21,10 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { Controller, useFormContext, useWatch, useFormState } from 'react-hook-form';
 
 import type { AccountProfileFormValues } from './getProfileInitialValues';
-import ProfileNameFields from './layout/ProfileNameFields';
 import StatusExpirationField from './layout/StatusExpirationField';
 import { useAccountProfileSettings } from './useAccountProfileSettings';
 import { getUserEmailAddress } from '../../../../lib/getUserEmailAddress';
+import FieldPair from '../../../components/FieldPair';
 import PhoneNumberFieldList, { getPersistedPhones } from '../../../components/PhoneNumberFieldList';
 import UserAutoCompleteMultiple from '../../../components/UserAutoCompleteMultiple';
 import { UserStatus as UserStatusIndicator } from '../../../components/UserStatus';
@@ -72,13 +72,10 @@ const AccountProfileForm = (props: AllHTMLAttributes<HTMLFormElement>) => {
 	const { control, handleSubmit, reset, setValue } = useFormContext<AccountProfileFormValues>();
 	const { errors, dirtyFields } = useFormState({ control });
 
-	const watched = useWatch({ control });
-	const email = watched.email ?? '';
-	const avatar = useWatch({ control, name: 'avatar' });
-	const username = watched.username ?? '';
-	const userFullName = watched.name ?? '';
-	const { statusType } = watched;
-	const statusText = watched.statusText ?? '';
+	const [email, avatar, username, userFullName, statusType, statusText] = useWatch({
+		control,
+		name: ['email', 'avatar', 'username', 'name', 'statusType', 'statusText'],
+	});
 
 	const isExpirationDisabled = presenceDisabledByAdmin || (statusType === UserStatus.ONLINE && !statusText?.trim());
 
@@ -239,9 +236,9 @@ const AccountProfileForm = (props: AllHTMLAttributes<HTMLFormElement>) => {
 					/>
 				</Field>
 				<Stack gap='x16'>
-					<ProfileNameFields
+					<FieldPair
 						stacked={isMobile}
-						name={
+						start={
 							<Field>
 								<FieldLabel required={requireName}>{t('Name')}</FieldLabel>
 								<FieldRow>
@@ -258,7 +255,7 @@ const AccountProfileForm = (props: AllHTMLAttributes<HTMLFormElement>) => {
 								{!allowRealNameChange && <FieldHint>{t('RealName_Change_Disabled')}</FieldHint>}
 							</Field>
 						}
-						username={
+						end={
 							<Field>
 								<FieldLabel required>{t('Username')}</FieldLabel>
 								<FieldRow>

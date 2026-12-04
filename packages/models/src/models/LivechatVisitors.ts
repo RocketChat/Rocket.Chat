@@ -220,7 +220,7 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 			Boolean,
 		) as Record<string, unknown>[];
 
-		return this.col.aggregate(params);
+		return this.aggregate(params);
 	}
 
 	/**

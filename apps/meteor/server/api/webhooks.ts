@@ -3,22 +3,26 @@ import type { IIncomingIntegration, IIntegration, IOutgoingIntegration, IUser, R
 import { mountRouter } from '@rocket.chat/http-router';
 import { Integrations, Users } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
-import { isIntegrationsHooksAddSchema, isIntegrationsHooksRemoveSchema } from '@rocket.chat/rest-typings';
-import type { RateLimiterOptionsToCheck } from 'meteor/rate-limit';
+import type { IntegrationsHooksAddProps, IntegrationsHooksRemoveProps } from '@rocket.chat/rest-typings';
+import {
+	ajv,
+	ajvQuery,
+	isIntegrationsHooksAddSchema,
+	isIntegrationsHooksRemoveSchema,
+	validateBadRequestErrorResponse,
+	validateForbiddenErrorResponse,
+	validateInternalErrorResponse,
+	validateNotFoundErrorResponse,
+	validateUnauthorizedErrorResponse,
+} from '@rocket.chat/rest-typings';
 import _ from 'underscore';
 
+import type { ExtractRoutesFromAPI } from './ApiClass';
 import { APIClass, refusalErrorCodes } from './ApiClass';
 import type { RateLimiterOptions } from './api';
 import { API, defaultRateLimiterOptions } from './api';
-import type {
-	FailureResult,
-	ForbiddenResult,
-	GenericRouteExecutionContext,
-	InternalError,
-	NotFoundResult,
-	SuccessResult,
-	UnavailableResult,
-} from './definition';
+import type { FailureResult, ForbiddenResult, InternalError, NotFoundResult, SuccessResult, UnavailableResult } from './definition';
+import type { RateLimiterOptionsToCheck } from './lib/routeRateLimiters';
 import type { APIActionContext } from './router';
 import { isPlainObject } from '../../lib/utils/isPlainObject';
 import { hasPermissionAsync } from '../lib/authorization/hasPermission';
@@ -41,25 +45,17 @@ function getEngine(_integration: IIntegration): IsolatedVMScriptEngine<true> {
 	return ivmEngine;
 }
 
-type IntegrationOptions = {
-	event: string;
-	name: string;
-	target_url: string;
-	data?: {
-		channel_name?: string;
-		trigger_words?: string[];
-		username?: string;
-	};
-};
+type IntegrationRequest = Request & { integration: IIncomingIntegration };
 
-type IntegrationThis = GenericRouteExecutionContext & {
-	request: Request & {
-		integration: IIncomingIntegration;
-	};
+type IntegrationThis = {
+	request: Request;
+	urlParams: Record<string, string>;
+	queryParams: unknown;
+	bodyParams: unknown;
 	user: RequiredField<IUser, 'username'>;
 };
 
-async function createIntegration(options: IntegrationOptions, user: IUser): Promise<IOutgoingIntegration | undefined> {
+async function createIntegration(options: IntegrationsHooksAddProps, user: IUser): Promise<IOutgoingIntegration | undefined> {
 	incomingLogger.info({ msg: 'Add integration', integration: options.name });
 	incomingLogger.debug({ options });
 
@@ -112,7 +108,11 @@ async function createIntegration(options: IntegrationOptions, user: IUser): Prom
 	}
 }
 
-async function removeIntegration(options: { target_url: string }, user: IUser): Promise<SuccessResult<void> | NotFoundResult> {
+async function removeIntegration(this: {
+	bodyParams: IntegrationsHooksRemoveProps;
+	user: IUser;
+}): Promise<SuccessResult<void> | NotFoundResult> {
+	const { bodyParams: options, user } = this;
 	incomingLogger.info('Remove integration');
 	incomingLogger.debug({ options });
 
@@ -210,10 +210,12 @@ function getWebhookMessageErrorResult(err: any) {
 	return API.v1.failure(code);
 }
 
+type ScriptResponse = Record<string, unknown> | unknown[] | string | number | boolean;
+
 async function executeIntegrationRest(
 	this: IntegrationThis,
 ): Promise<
-	| SuccessResult<Record<string, string> | { responses: WebhookResponseItem[] } | undefined | void>
+	| SuccessResult<ScriptResponse | void>
 	| FailureResult<string>
 	| FailureResult<{ responses: WebhookResponseItem[] }>
 	| ForbiddenResult
@@ -221,30 +223,31 @@ async function executeIntegrationRest(
 	| InternalError<string>
 	| UnavailableResult<string>
 > {
-	incomingLogger.info({ msg: 'Post integration:', integration: this.request.integration.name });
+	const { integration } = this.request as IntegrationRequest;
+	incomingLogger.info({ msg: 'Post integration:', integration: integration.name });
 	incomingLogger.debug({ urlParams: this.urlParams, bodyParams: this.bodyParams });
 
-	if (this.request.integration.enabled !== true) {
+	if (integration.enabled !== true) {
 		return API.v1.unavailable('Service Unavailable');
 	}
 
 	if (!(await hasPermissionAsync(this.user, 'message-impersonate'))) {
 		incomingLogger.error({
 			msg: 'Error trying to execute integration',
-			integration: this.request.integration.name,
+			integration: integration.name,
 			error: 'The assigned user from the integration must have the message-impersonate permission.',
 		});
 		return API.v1.forbidden('error-user-lacks-message-impersonate-permission');
 	}
 
 	const defaultValues = {
-		channel: this.request.integration.channel,
-		alias: this.request.integration.alias || '',
-		avatar: this.request.integration.avatar || '',
-		emoji: this.request.integration.emoji || '',
+		channel: integration.channel,
+		alias: integration.alias || '',
+		avatar: integration.avatar || '',
+		emoji: integration.emoji || '',
 	};
 
-	const scriptEngine = getEngine(this.request.integration);
+	const scriptEngine = getEngine(integration);
 
 	let bodyParams: Record<string, unknown>;
 	try {
@@ -254,21 +257,21 @@ async function executeIntegrationRest(
 	}
 
 	const separateResponse = bodyParams.separateResponse === true;
-	let scriptResponse: Record<string, any> | undefined;
+	let scriptResponse: ScriptResponse | undefined;
 
-	if (scriptEngine.integrationHasValidScript(this.request.integration) && this.request.body) {
+	if (scriptEngine.integrationHasValidScript(integration) && this.request.body) {
 		const request = await buildIntegrationScriptRequest(this, this.request.body, bodyParams);
 
 		try {
 			const result = await scriptEngine.processIncomingRequest({
-				integration: this.request.integration,
+				integration,
 				request,
 			});
 
 			if (!result) {
 				incomingLogger.debug({
 					msg: 'Process Incoming Request result of Trigger has no data',
-					integration: this.request.integration.name,
+					integration: integration.name,
 				});
 				return API.v1.success();
 			}
@@ -289,29 +292,29 @@ async function executeIntegrationRest(
 
 			incomingLogger.debug({
 				msg: 'Process Incoming Request result of Trigger',
-				integration: this.request.integration.name,
+				integration: integration.name,
 				result: bodyParams,
 			});
 		} catch (err) {
 			incomingLogger.error({
 				msg: 'Error running Script in Trigger',
-				integration: this.request.integration.name,
-				script: this.request.integration.scriptCompiled,
+				integration: integration.name,
+				script: integration.scriptCompiled,
 				err,
 			});
 			return API.v1.internalError('error-running-script');
 		}
 	}
 
-	if (!bodyParams || (_.isEmpty(bodyParams) && !this.request.integration.scriptEnabled)) {
+	if (!bodyParams || (_.isEmpty(bodyParams) && !integration.scriptEnabled)) {
 		return API.v1.success();
 	}
 
-	if ((bodyParams.channel || bodyParams.roomId) && !this.request.integration.overrideDestinationChannelEnabled) {
+	if ((bodyParams.channel || bodyParams.roomId) && !integration.overrideDestinationChannelEnabled) {
 		return API.v1.forbidden('overriding destination channel is disabled for this integration');
 	}
 
-	bodyParams.bot = { i: this.request.integration._id };
+	bodyParams.bot = { i: integration._id };
 
 	try {
 		const messageResponse = await processWebhookMessage(bodyParams, this.user, defaultValues);
@@ -340,14 +343,14 @@ type IntegrationSampleBody = {
 	token: string;
 	channel_id: string;
 	channel_name: string;
-	timestamp: Date;
+	timestamp: string;
 	user_id: string;
 	user_name: string;
 	text: string;
 	trigger_word: string;
 };
 
-function integrationSampleRest(): { statusCode: number; body: IntegrationSampleBody[] } {
+function integrationSampleRest(): { statusCode: 200; body: IntegrationSampleBody[] } {
 	incomingLogger.info('Sample Integration');
 	return {
 		statusCode: 200,
@@ -356,7 +359,7 @@ function integrationSampleRest(): { statusCode: number; body: IntegrationSampleB
 				token: Random.id(24),
 				channel_id: Random.id(),
 				channel_name: 'general',
-				timestamp: new Date(),
+				timestamp: new Date().toISOString(),
 				user_id: Random.id(),
 				user_name: 'rocket.cat',
 				text: 'Sample text 1',
@@ -366,7 +369,7 @@ function integrationSampleRest(): { statusCode: number; body: IntegrationSampleB
 				token: Random.id(24),
 				channel_id: Random.id(),
 				channel_name: 'general',
-				timestamp: new Date(),
+				timestamp: new Date().toISOString(),
 				user_id: Random.id(),
 				user_name: 'rocket.cat',
 				text: 'Sample text 2',
@@ -376,7 +379,7 @@ function integrationSampleRest(): { statusCode: number; body: IntegrationSampleB
 				token: Random.id(24),
 				channel_id: Random.id(),
 				channel_name: 'general',
-				timestamp: new Date(),
+				timestamp: new Date().toISOString(),
 				user_id: Random.id(),
 				user_name: 'rocket.cat',
 				text: 'Sample text 3',
@@ -386,14 +389,9 @@ function integrationSampleRest(): { statusCode: number; body: IntegrationSampleB
 	};
 }
 
-function integrationInfoRest(): { statusCode: number; body: { success: boolean } } {
+function integrationInfoRest() {
 	incomingLogger.info('Info integration');
-	return {
-		statusCode: 200,
-		body: {
-			success: true,
-		},
-	};
+	return API.v1.success();
 }
 
 class WebHookAPI extends APIClass<'/hooks'> {
@@ -409,10 +407,9 @@ class WebHookAPI extends APIClass<'/hooks'> {
 
 		routeContext.request.headers.set('x-auth-token', token);
 
-		const req = routeContext.request as Request & { integration?: IIncomingIntegration };
-		req.integration = integration;
+		(routeContext.request as IntegrationRequest).integration = integration;
 
-		return Users.findOneById(req.integration.userId);
+		return Users.findOneById(integration.userId);
 	}
 
 	override shouldAddRateLimitToRoute(options: { rateLimiterOptions?: RateLimiterOptions | boolean }): boolean {
@@ -479,102 +476,120 @@ Api.router
 	.use(tracerSpanMiddleware)
 	.use(loggerMiddleware(integrationLogger));
 
-Api.addRoute(
-	':integrationId/:userId/:token',
-	{ authRequired: true },
-	{
-		post: executeIntegrationRest,
-		get: executeIntegrationRest,
-	},
-);
+const hookOptions = { authRequired: true as const, tags: ['Integrations'] };
+const commonErrors = {
+	400: validateBadRequestErrorResponse,
+	401: validateUnauthorizedErrorResponse,
+	403: validateForbiddenErrorResponse,
+	429: validateInternalErrorResponse,
+};
+const successSchema = { type: 'object', properties: { success: { const: true } }, required: ['success'] };
+const emptySuccess = ajv.compile<void>({ ...successSchema, additionalProperties: false });
+const executeSuccessResponse = ajv.compile<ScriptResponse | void>({
+	// Falsy script responses fall back to the normal delivery response.
+	not: { enum: [false, 0, '', null] },
+	anyOf: [successSchema, { type: 'array', items: {} }, { type: ['string', 'number', 'boolean'] }],
+});
 
-Api.addRoute(
-	':integrationId/:token',
-	{ authRequired: true },
-	{
-		post: executeIntegrationRest,
-		get: executeIntegrationRest,
-	},
-);
-
-Api.addRoute(
-	'sample/:integrationId/:userId/:token',
-	{ authRequired: true },
-	{
-		get: integrationSampleRest,
-	},
-);
-
-Api.addRoute(
-	'sample/:integrationId/:token',
-	{ authRequired: true },
-	{
-		get: integrationSampleRest,
-	},
-);
-
-Api.addRoute(
-	'info/:integrationId/:userId/:token',
-	{ authRequired: true },
-	{
-		get: integrationInfoRest,
-	},
-);
-
-Api.addRoute(
-	'info/:integrationId/:token',
-	{ authRequired: true },
-	{
-		get: integrationInfoRest,
-	},
-);
-
-Api.addRoute(
-	'add/:integrationId/:userId/:token',
-	{ authRequired: true, validateParams: isIntegrationsHooksAddSchema },
-	{
-		async post() {
-			const result = await createIntegration(this.bodyParams, this.user);
-
-			return API.v1.success(result || {});
+const executeErrorResponse = ajv.compile<{ success: false; [key: string]: unknown } | unknown[]>({
+	anyOf: [
+		{
+			type: 'object',
+			description: 'Integration scripts may include their own fields in an error response.',
+			properties: { success: { const: false } },
+			required: ['success'],
+			additionalProperties: true,
 		},
-	},
-);
+		{ type: 'array', items: {} },
+	],
+});
 
-Api.addRoute(
-	'add/:integrationId/:token',
-	{ authRequired: true, validateParams: isIntegrationsHooksAddSchema },
-	{
-		async post() {
-			const result = await createIntegration(this.bodyParams, this.user);
+const executeQuery = ajvQuery.compile<Record<string, unknown>>({ type: 'object' });
 
-			return API.v1.success(result || {});
+const executeBody = ajv.compile<unknown>({});
+
+const sampleResponse = ajv.compile<IntegrationSampleBody[]>({
+	type: 'array',
+	items: {
+		type: 'object',
+		properties: {
+			token: { type: 'string' },
+			channel_id: { type: 'string' },
+			channel_name: { type: 'string' },
+			timestamp: { type: 'string', format: 'date-time' },
+			user_id: { type: 'string' },
+			user_name: { type: 'string' },
+			text: { type: 'string' },
+			trigger_word: { type: 'string' },
 		},
+		required: ['token', 'channel_id', 'channel_name', 'timestamp', 'user_id', 'user_name', 'text', 'trigger_word'],
+		additionalProperties: false,
 	},
-);
+});
 
-Api.addRoute(
-	'remove/:integrationId/:userId/:token',
-	{ authRequired: true, validateParams: isIntegrationsHooksRemoveSchema },
-	{
-		async post() {
-			const result = await removeIntegration(this.bodyParams, this.user);
+const addIntegrationResponse = ajv.compile<IOutgoingIntegration | void>({
+	...successSchema,
+	anyOf: [{ $ref: '#/components/schemas/IOutgoingIntegration' }, { maxProperties: 1 }],
+});
 
-			return result;
-		},
+const executeOptions = {
+	...hookOptions,
+	response: {
+		...commonErrors,
+		200: executeSuccessResponse,
+		400: executeErrorResponse,
+		404: validateNotFoundErrorResponse,
+		500: validateInternalErrorResponse,
+		503: validateInternalErrorResponse,
 	},
-);
-
-Api.addRoute(
-	'remove/:integrationId/:token',
-	{ authRequired: true, validateParams: isIntegrationsHooksRemoveSchema },
-	{
-		async post() {
-			const result = await removeIntegration(this.bodyParams, this.user);
-
-			return result;
-		},
+};
+const executeGetOptions = { ...executeOptions, query: executeQuery };
+const executePostOptions = { ...executeOptions, body: executeBody };
+const sampleOptions = {
+	...hookOptions,
+	response: {
+		...commonErrors,
+		200: sampleResponse,
 	},
-);
+};
+const infoOptions = { ...hookOptions, response: { ...commonErrors, 200: emptySuccess } };
+const addOptions = {
+	...hookOptions,
+	body: isIntegrationsHooksAddSchema,
+	response: {
+		...commonErrors,
+		200: addIntegrationResponse,
+	},
+};
+const removeOptions = {
+	...hookOptions,
+	body: isIntegrationsHooksRemoveSchema,
+	response: { ...commonErrors, 200: emptySuccess, 404: validateNotFoundErrorResponse },
+};
+
+async function addIntegration(this: { bodyParams: IntegrationsHooksAddProps; user: IUser }) {
+	const integration = await createIntegration(this.bodyParams, this.user);
+	return integration ? API.v1.success(integration) : API.v1.success();
+}
+
+const hookEndpoints = Api.post(':integrationId/:userId/:token', executePostOptions, executeIntegrationRest)
+	.get(':integrationId/:userId/:token', executeGetOptions, executeIntegrationRest)
+	.post(':integrationId/:token', executePostOptions, executeIntegrationRest)
+	.get(':integrationId/:token', executeGetOptions, executeIntegrationRest)
+	.get('sample/:integrationId/:userId/:token', sampleOptions, integrationSampleRest)
+	.get('sample/:integrationId/:token', sampleOptions, integrationSampleRest)
+	.get('info/:integrationId/:userId/:token', infoOptions, integrationInfoRest)
+	.get('info/:integrationId/:token', infoOptions, integrationInfoRest)
+	.post('add/:integrationId/:userId/:token', addOptions, addIntegration)
+	.post('add/:integrationId/:token', addOptions, addIntegration)
+	.post('remove/:integrationId/:userId/:token', removeOptions, removeIntegration)
+	.post('remove/:integrationId/:token', removeOptions, removeIntegration);
+
+type HookEndpoints = ExtractRoutesFromAPI<typeof hookEndpoints>;
+
+declare module '@rocket.chat/rest-typings' {
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
+	interface Endpoints extends HookEndpoints {}
+}
 
 mountRouter(httpApp, Api.router);

@@ -155,18 +155,6 @@ export class HomeChannel extends RoutedPage {
 		return this.page.locator('[data-qa="ContextualbarActionClose"]');
 	}
 
-	getRoomHeaderFavoriteBtn(isEnterprise: boolean): Locator {
-		return isEnterprise ? this.btnCategorySelector : this.roomHeaderFavoriteBtn;
-	}
-
-	private get roomHeaderFavoriteBtn(): Locator {
-		return this.page.getByRole('main').getByRole('button', { name: 'Favorite' });
-	}
-
-	private get btnCategorySelector(): Locator {
-		return this.page.getByRole('main').getByRole('button', { name: 'Move to', exact: true });
-	}
-
 	// TODO: this button should name open room info or something instead of the room name
 	getBtnOpenRoomInfo(roomName: string): Locator {
 		return this.page.getByRole('main').getByRole('button', { name: roomName, exact: true });

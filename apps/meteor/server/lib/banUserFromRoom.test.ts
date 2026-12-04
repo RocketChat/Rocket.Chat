@@ -5,7 +5,7 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 
 const hasPermissionAsyncMock = sinon.stub();
-const hasRoleAsyncMock = sinon.stub();
+const hasAnyRoleMock = sinon.stub();
 const banUserFromRoomMock = sinon.stub();
 const canAccessRoomAsyncMock = sinon.stub();
 
@@ -43,7 +43,7 @@ before(async () => {
 	});
 	mock.module('./authorization', { exports: { canAccessRoomAsync: canAccessRoomAsyncMock } });
 	mock.module('./authorization/hasPermission', { exports: { hasPermissionAsync: hasPermissionAsyncMock } });
-	mock.module('./authorization/hasRole', { exports: { hasRoleAsync: hasRoleAsyncMock } });
+	mock.module('@rocket.chat/core-services', { exports: { Authorization: { hasAnyRole: hasAnyRoleMock } } });
 	mock.module('./rooms/banUserFromRoom', { exports: { banUserFromRoom: banUserFromRoomMock } });
 	mock.module('../../definition/IRoomTypeConfig', { exports: { RoomMemberActions } });
 	mock.module('./rooms/roomCoordinator', { exports: { roomCoordinator: roomCoordinatorMock } });
@@ -60,7 +60,7 @@ describe('banUserFromRoomMethod', () => {
 
 	beforeEach(() => {
 		hasPermissionAsyncMock.reset();
-		hasRoleAsyncMock.reset();
+		hasAnyRoleMock.reset();
 		banUserFromRoomMock.reset();
 		canAccessRoomAsyncMock.reset();
 		modelsMock.Rooms.findOneById.reset();
@@ -174,7 +174,7 @@ describe('banUserFromRoomMethod', () => {
 		canAccessRoomAsyncMock.resolves(true);
 		modelsMock.Users.findOneByUsernameIgnoringCase.resolves({ _id: 'bannedUserId', username: 'testuser' });
 		modelsMock.Subscriptions.findOneByRoomIdAndUserId.resolves({ _id: 'sub1' });
-		hasRoleAsyncMock.resolves(true);
+		hasAnyRoleMock.resolves(true);
 		modelsMock.Roles.countUsersInRole.resolves(1);
 
 		await expect(banUserFromRoomMethod('fromUserId', { rid: 'room1', username: 'testuser' })).to.be.rejectedWith('You are the last owner');
@@ -190,7 +190,7 @@ describe('banUserFromRoomMethod', () => {
 		canAccessRoomAsyncMock.resolves(true);
 		modelsMock.Users.findOneByUsernameIgnoringCase.resolves({ _id: 'bannedUserId', username: 'testuser' });
 		modelsMock.Subscriptions.findOneByRoomIdAndUserId.resolves({ _id: 'sub1' });
-		hasRoleAsyncMock.resolves(true);
+		hasAnyRoleMock.resolves(true);
 		modelsMock.Roles.countUsersInRole.resolves(2);
 		banUserFromRoomMock.resolves();
 
@@ -210,7 +210,7 @@ describe('banUserFromRoomMethod', () => {
 		canAccessRoomAsyncMock.resolves(true);
 		modelsMock.Users.findOneByUsernameIgnoringCase.resolves({ _id: 'bannedUserId', username: 'testuser' });
 		modelsMock.Subscriptions.findOneByRoomIdAndUserId.resolves({ _id: 'sub1' });
-		hasRoleAsyncMock.resolves(false);
+		hasAnyRoleMock.resolves(false);
 		banUserFromRoomMock.resolves();
 
 		const result = await banUserFromRoomMethod('fromUserId', { rid: 'room1', username: 'testuser' });
