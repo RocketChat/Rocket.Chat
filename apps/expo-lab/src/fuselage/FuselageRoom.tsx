@@ -1,5 +1,3 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ActionSheetIOS, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, Text as RNText, View } from 'react-native';
 import {
 	Icon,
 	Button,
@@ -30,11 +28,28 @@ import {
 	ThreadMessageOrigin,
 } from '@rocket.chat/fuselage';
 import { UiKitMessage } from '@rocket.chat/fuselage-ui-kit';
-import { MessageComposer, MessageComposerInput, MessageComposerToolbar, MessageComposerToolbarSubmit, MessageComposerAction } from '@rocket.chat/ui-composer';
 import { Markup } from '@rocket.chat/gazzodown';
+import {
+	MessageComposer,
+	MessageComposerInput,
+	MessageComposerToolbar,
+	MessageComposerToolbarSubmit,
+	MessageComposerAction,
+} from '@rocket.chat/ui-composer';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { ActionSheetIOS, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, Text as RNText, View } from 'react-native';
 
 import { AppAvatar } from '../AppAvatar';
-import { loadHistory, postBlockAction, sendMessage, subscribeRoom, userAvatarUrl, type ChatMessage, type RoomItem, type UiKitBlockAction } from '../api';
+import {
+	loadHistory,
+	postBlockAction,
+	sendMessage,
+	subscribeRoom,
+	userAvatarUrl,
+	type ChatMessage,
+	type RoomItem,
+	type UiKitBlockAction,
+} from '../api';
 import type { Session } from '../session';
 
 const emojiMap: Record<string, string> = {
@@ -77,6 +92,7 @@ function SystemMessageRow({ message }: { message: ChatMessage }) {
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function ReactionsRow({ reactions }: { reactions: NonNullable<ChatMessage['reactions']> }) {
 	return (
 		<MessageReactions>
@@ -90,6 +106,7 @@ function ReactionsRow({ reactions }: { reactions: NonNullable<ChatMessage['react
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function ThreadMetricsRow({ tcount }: { tcount: number }) {
 	return (
 		<MessageMetrics>
@@ -105,6 +122,7 @@ function resolveUrl(url: string, serverUrl: string): string {
 	return `${serverUrl}${url.startsWith('/') ? '' : '/'}${url}`;
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function AttachmentRow({ attachments, serverUrl }: { attachments: NonNullable<ChatMessage['attachments']>; serverUrl: string }) {
 	return (
 		<View style={{ gap: 4, marginTop: 4 }}>
@@ -124,7 +142,10 @@ function AttachmentRow({ attachments, serverUrl }: { attachments: NonNullable<Ch
 				}
 				if (typeof att.audio_url === 'string') {
 					return (
-						<View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 10, borderRadius: 4, backgroundColor: '#F2F3F5' }}>
+						<View
+							key={i}
+							style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 10, borderRadius: 4, backgroundColor: '#F2F3F5' }}
+						>
 							<Icon name='mic' size='x20' />
 							<RNText style={{ fontSize: 13, flexShrink: 1 }} numberOfLines={1}>
 								{'title' in attachment && attachment.title ? attachment.title : 'Audio message'}
@@ -135,7 +156,15 @@ function AttachmentRow({ attachments, serverUrl }: { attachments: NonNullable<Ch
 				return (
 					<View
 						key={i}
-						style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 8, borderRadius: 4, borderWidth: 1, borderColor: '#E4E7EA' }}
+						style={{
+							flexDirection: 'row',
+							alignItems: 'center',
+							gap: 6,
+							padding: 8,
+							borderRadius: 4,
+							borderWidth: 1,
+							borderColor: '#E4E7EA',
+						}}
 					>
 						<Icon name='attachment' size='x16' />
 						<RNText style={{ fontSize: 13, color: '#1D74F5', flexShrink: 1 }} numberOfLines={1}>
@@ -148,6 +177,7 @@ function AttachmentRow({ attachments, serverUrl }: { attachments: NonNullable<Ch
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function ThreadReplyRow({ message, session }: { message: ChatMessage; session: Session }) {
 	const avatarUrl = userAvatarUrl(session, message.u.username ?? '');
 
@@ -168,8 +198,28 @@ function ThreadReplyRow({ message, session }: { message: ChatMessage; session: S
 	);
 }
 
-function NormalMessageRow({ message, session, onUserPress }: { message: ChatMessage; session: Session; onUserPress: (user: ChatMessage['u']) => void }) {
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
+function NormalMessageRow({
+	message,
+	session,
+	onUserPress,
+}: {
+	message: ChatMessage;
+	session: Session;
+	onUserPress: (user: ChatMessage['u']) => void;
+}) {
 	const avatarUrl = userAvatarUrl(session, message.u.username ?? '');
+
+	let body: ReactNode = null;
+	if (message.md) {
+		body = (
+			<View style={{ paddingVertical: 2 }}>
+				<Markup tokens={message.md} />
+			</View>
+		);
+	} else if (message.msg) {
+		body = <MessageBody>{message.msg}</MessageBody>;
+	}
 
 	return (
 		<Message>
@@ -188,15 +238,7 @@ function NormalMessageRow({ message, session, onUserPress }: { message: ChatMess
 					<MessageTimestamp>{formatTime(message.ts)}</MessageTimestamp>
 					{message.editedAt && <Icon name='edit' size='x12' />}
 				</MessageHeader>
-				{!(message.blocks && message.blocks.length > 0) && (
-					message.md ? (
-						<View style={{ paddingVertical: 2 }}>
-							<Markup tokens={message.md} />
-						</View>
-					) : message.msg ? (
-						<MessageBody>{message.msg}</MessageBody>
-					) : null
-				)}
+				{!(message.blocks && message.blocks.length > 0) && body}
 				{message.blocks && message.blocks.length > 0 && (
 					<UiKitMessage
 						blocks={message.blocks}
@@ -209,7 +251,9 @@ function NormalMessageRow({ message, session, onUserPress }: { message: ChatMess
 						}}
 					/>
 				)}
-				{message.attachments && message.attachments.length > 0 && <AttachmentRow attachments={message.attachments} serverUrl={session.serverUrl} />}
+				{message.attachments && message.attachments.length > 0 && (
+					<AttachmentRow attachments={message.attachments} serverUrl={session.serverUrl} />
+				)}
 				{message.reactions && <ReactionsRow reactions={message.reactions} />}
 				{message.tcount != null && message.tcount > 0 && <ThreadMetricsRow tcount={message.tcount} />}
 			</MessageContainer>
@@ -223,6 +267,7 @@ type Props = {
 	onBack: () => void;
 };
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function UserCardSheet({
 	user,
 	avatarUrl,
@@ -264,6 +309,7 @@ function showMessageActions(message: ChatMessage) {
 	}
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function FuselageRoom({ session, room, onBack }: Props) {
 	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -308,7 +354,11 @@ export function FuselageRoom({ session, room, onBack }: Props) {
 	}, [session, room]);
 
 	return (
-		<KeyboardAvoidingView style={{ flex: 1, paddingTop: 64 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={0}>
+		<KeyboardAvoidingView
+			style={{ flex: 1, paddingTop: 64 }}
+			behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+			keyboardVerticalOffset={0}
+		>
 			<View style={{ padding: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
 				<Pressable onPress={onBack}>
 					<RNText style={{ fontSize: 16 }}>{'< Back'}</RNText>
@@ -323,34 +373,18 @@ export function FuselageRoom({ session, room, onBack }: Props) {
 				keyExtractor={(m) => m._id}
 				inverted
 				renderItem={({ item }) => {
-				const row = item.t ? (
-					<SystemMessageRow message={item} />
-				) : item.tmid ? (
-					<ThreadReplyRow message={item} session={session} />
-				) : (
-					<NormalMessageRow message={item} session={session} onUserPress={onUserPress} />
-				);
-				return (
-					<Pressable onLongPress={() => showMessageActions(item)}>
-						{row}
-					</Pressable>
-				);
-			}}
+					let row: ReactNode;
+					if (item.t) row = <SystemMessageRow message={item} />;
+					else if (item.tmid) row = <ThreadReplyRow message={item} session={session} />;
+					else row = <NormalMessageRow message={item} session={session} onUserPress={onUserPress} />;
+					return <Pressable onLongPress={() => showMessageActions(item)}>{row}</Pressable>;
+				}}
 			/>
 			{cardUser && (
-				<UserCardSheet
-					user={cardUser}
-					avatarUrl={userAvatarUrl(session, cardUser.username ?? '')}
-					onClose={() => setCardUser(null)}
-				/>
+				<UserCardSheet user={cardUser} avatarUrl={userAvatarUrl(session, cardUser.username ?? '')} onClose={() => setCardUser(null)} />
 			)}
 			<MessageComposer style={{ borderWidth: 1, borderColor: '#cbced1', borderRadius: 4, marginHorizontal: 12, marginBottom: 8 }}>
-				<MessageComposerInput
-					placeholder='Message…'
-					value={text}
-					onChangeText={setText}
-					disabled={sending}
-				/>
+				<MessageComposerInput placeholder='Message…' value={text} onChangeText={setText} disabled={sending} />
 				<MessageComposerToolbar>
 					<View style={{ flexDirection: 'row', alignItems: 'center' }}>
 						<MessageComposerAction icon='emoji' />

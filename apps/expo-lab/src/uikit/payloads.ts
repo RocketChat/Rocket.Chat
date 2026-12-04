@@ -25,11 +25,27 @@ export const samplePayloads: SamplePayload[] = [
 	},
 	{
 		name: 'section: button accessory',
-		blocks: [{ type: 'section', appId, blockId: 's2', text: mrkdwn('Approve the *staging* rollout?'), accessory: button('approve', 'Approve', 'primary') }],
+		blocks: [
+			{
+				type: 'section',
+				appId,
+				blockId: 's2',
+				text: mrkdwn('Approve the *staging* rollout?'),
+				accessory: button('approve', 'Approve', 'primary'),
+			},
+		],
 	},
 	{
 		name: 'section: image accessory',
-		blocks: [{ type: 'section', appId, blockId: 's3', text: mrkdwn('Section with an image accessory'), accessory: { type: 'image', imageUrl: logo, altText: 'Logo' } }],
+		blocks: [
+			{
+				type: 'section',
+				appId,
+				blockId: 's3',
+				text: mrkdwn('Section with an image accessory'),
+				accessory: { type: 'image', imageUrl: logo, altText: 'Logo' },
+			},
+		],
 	},
 	{
 		name: 'actions: primary / default / danger / outlined',
@@ -38,15 +54,31 @@ export const samplePayloads: SamplePayload[] = [
 				type: 'actions',
 				appId,
 				blockId: 'a1',
-				elements: [button('ok', 'Ship it', 'primary'), button('later', 'Later'), button('drop', 'Discard', 'danger'), button('warn', 'Careful', 'warning', { secondary: true }), button('good', 'Good', 'success')],
+				elements: [
+					button('ok', 'Ship it', 'primary'),
+					button('later', 'Later'),
+					button('drop', 'Discard', 'danger'),
+					button('warn', 'Careful', 'warning', { secondary: true }),
+					button('good', 'Good', 'success'),
+				],
 			},
 		],
 	},
 	{
 		name: 'context: image + text',
-		blocks: [{ type: 'context', appId, blockId: 'c1', elements: [{ type: 'image', imageUrl: logo, altText: 'Logo' }, mrkdwn('Posted by *Build bot* · 2 minutes ago')] }],
+		blocks: [
+			{
+				type: 'context',
+				appId,
+				blockId: 'c1',
+				elements: [{ type: 'image', imageUrl: logo, altText: 'Logo' }, mrkdwn('Posted by *Build bot* · 2 minutes ago')],
+			},
+		],
 	},
-	{ name: 'image block', blocks: [{ type: 'image', appId, blockId: 'i1', imageUrl: logo, altText: 'Rocket.Chat logo', title: plain('Rocket.Chat logo') }] },
+	{
+		name: 'image block',
+		blocks: [{ type: 'image', appId, blockId: 'i1', imageUrl: logo, altText: 'Rocket.Chat logo', title: plain('Rocket.Chat logo') }],
+	},
 	{
 		name: 'divider + header',
 		blocks: [
@@ -58,7 +90,15 @@ export const samplePayloads: SamplePayload[] = [
 	{
 		name: 'callout + alert',
 		blocks: [
-			{ type: 'callout', appId, blockId: 'co1', variant: 'warning', title: plain('Heads up'), text: mrkdwn('The *cache* will be cleared at 18:00.'), accessory: button('ack', 'Got it') },
+			{
+				type: 'callout',
+				appId,
+				blockId: 'co1',
+				variant: 'warning',
+				title: plain('Heads up'),
+				text: mrkdwn('The *cache* will be cleared at 18:00.'),
+				accessory: button('ack', 'Got it'),
+			},
 			{ type: 'alert', appId, blockId: 'al1', level: 'error', text: plain('Could not reach the build server') },
 			{ type: 'alert', appId, blockId: 'al2', level: 'success', text: mrkdwn('All **checks** passed') },
 		],
@@ -96,15 +136,43 @@ export const samplePayloads: SamplePayload[] = [
 				appId,
 				blockId: 'in2',
 				label: plain('Description'),
-				element: { type: 'plain_text_input', appId, blockId: 'in2', actionId: 'desc', placeholder: plain('Tell us about yourself'), multiline: true },
+				element: {
+					type: 'plain_text_input',
+					appId,
+					blockId: 'in2',
+					actionId: 'desc',
+					placeholder: plain('Tell us about yourself'),
+					multiline: true,
+				},
 			},
 		] as unknown as UiKit.Block[],
 	},
 	{
 		name: 'unsupported blocks and elements',
 		blocks: [
-			{ type: 'input', appId, blockId: 'in1', label: plain('Name'), element: { type: 'plain_text_input', appId, blockId: 'in1', actionId: 'name' } },
-			{ type: 'actions', appId, blockId: 'a2', elements: [button('go', 'Go', 'primary'), { type: 'static_select', appId, blockId: 'a2', actionId: 'pick', placeholder: plain('Pick'), options: [{ text: plain('One'), value: '1' }] }] },
+			{
+				type: 'input',
+				appId,
+				blockId: 'in1',
+				label: plain('Name'),
+				element: { type: 'plain_text_input', appId, blockId: 'in1', actionId: 'name' },
+			},
+			{
+				type: 'actions',
+				appId,
+				blockId: 'a2',
+				elements: [
+					button('go', 'Go', 'primary'),
+					{
+						type: 'static_select',
+						appId,
+						blockId: 'a2',
+						actionId: 'pick',
+						placeholder: plain('Pick'),
+						options: [{ text: plain('One'), value: '1' }],
+					},
+				],
+			},
 			{ type: 'unknown_future_block', appId, blockId: 'u1' },
 		] as unknown as UiKit.Block[],
 	},
@@ -168,8 +236,14 @@ export const samplePayloads: SamplePayload[] = [
 				task_id: 'search',
 				title: 'Searching the documentation',
 				status: 'complete',
-				details: { type: 'rich_text', elements: [{ type: 'rich_text_section', elements: [{ type: 'text', text: 'Look for the data retention policy' }] }] },
-				output: { type: 'rich_text', elements: [{ type: 'rich_text_section', elements: [{ type: 'text', text: 'Found two pages that describe it' }] }] },
+				details: {
+					type: 'rich_text',
+					elements: [{ type: 'rich_text_section', elements: [{ type: 'text', text: 'Look for the data retention policy' }] }],
+				},
+				output: {
+					type: 'rich_text',
+					elements: [{ type: 'rich_text_section', elements: [{ type: 'text', text: 'Found two pages that describe it' }] }],
+				},
 				sources: [
 					{ type: 'url', url: 'https://docs.rocket.chat', text: 'Rocket.Chat docs' },
 					{ type: 'url', url: 'https://rocket.chat', text: 'rocket.chat' },
@@ -186,7 +260,10 @@ export const samplePayloads: SamplePayload[] = [
 				task_id: 'smoke',
 				title: 'Smoke tests',
 				status: 'error',
-				output: { type: 'rich_text', elements: [{ type: 'rich_text_section', elements: [{ type: 'text', text: 'Login check timed out' }] }] },
+				output: {
+					type: 'rich_text',
+					elements: [{ type: 'rich_text_section', elements: [{ type: 'text', text: 'Login check timed out' }] }],
+				},
 			},
 		] as unknown as UiKit.Block[],
 	},
@@ -218,10 +295,26 @@ export const samplePayloads: SamplePayload[] = [
 				blockId: 'plan1',
 				title: 'Deployment checklist',
 				tasks: [
-					{ task_id: 'build', title: 'Built the container image', status: 'complete', output: { type: 'rich_text', elements: [{ type: 'rich_text_section', elements: [{ type: 'text', text: 'Image tagged v2.4.1' }] }] } },
+					{
+						task_id: 'build',
+						title: 'Built the container image',
+						status: 'complete',
+						output: {
+							type: 'rich_text',
+							elements: [{ type: 'rich_text_section', elements: [{ type: 'text', text: 'Image tagged v2.4.1' }] }],
+						},
+					},
 					{ task_id: 'migrate', title: 'Running database migrations', status: 'in_progress' },
 					{ task_id: 'rollout', title: 'Rolling out to production', status: 'pending' },
-					{ task_id: 'smoke', title: 'Smoke tests', status: 'error', output: { type: 'rich_text', elements: [{ type: 'rich_text_section', elements: [{ type: 'text', text: 'Login check timed out' }] }] } },
+					{
+						task_id: 'smoke',
+						title: 'Smoke tests',
+						status: 'error',
+						output: {
+							type: 'rich_text',
+							elements: [{ type: 'rich_text_section', elements: [{ type: 'text', text: 'Login check timed out' }] }],
+						},
+					},
 				],
 			},
 		] as unknown as UiKit.Block[],
@@ -376,18 +469,13 @@ export const samplePayloads: SamplePayload[] = [
 				type: 'context',
 				appId,
 				blockId: 'ico1',
-				elements: [
-					{ type: 'icon', name: 'info-circled', variant: 'secondary' },
-					mrkdwn('This message was delivered successfully'),
-				],
+				elements: [{ type: 'icon', name: 'info-circled', variant: 'secondary' }, mrkdwn('This message was delivered successfully')],
 			},
 			{
 				type: 'actions',
 				appId,
 				blockId: 'fb1',
-				elements: [
-					{ type: 'feedback_buttons', appId, blockId: 'fb1', actionId: 'feedback' },
-				],
+				elements: [{ type: 'feedback_buttons', appId, blockId: 'fb1', actionId: 'feedback' }],
 			},
 		] as unknown as UiKit.Block[],
 	},
@@ -442,10 +530,30 @@ export const samplePayloads: SamplePayload[] = [
 				blockId: 'dt1',
 				title: 'Monthly metrics',
 				rows: [
-					[{ type: 'raw_text', text: 'Metric' }, { type: 'raw_text', text: 'Oct' }, { type: 'raw_text', text: 'Nov' }, { type: 'raw_text', text: 'Dec' }],
-					[{ type: 'raw_text', text: 'Active Users' }, { type: 'raw_number', value: 12400 }, { type: 'raw_number', value: 13100 }, { type: 'raw_number', value: 14800 }],
-					[{ type: 'raw_text', text: 'Messages' }, { type: 'raw_number', value: 452000 }, { type: 'raw_number', value: 489000 }, { type: 'raw_number', value: 521000 }],
-					[{ type: 'raw_text', text: 'File uploads' }, { type: 'raw_number', value: 8100 }, { type: 'raw_number', value: 9300 }, { type: 'raw_number', value: 10200 }],
+					[
+						{ type: 'raw_text', text: 'Metric' },
+						{ type: 'raw_text', text: 'Oct' },
+						{ type: 'raw_text', text: 'Nov' },
+						{ type: 'raw_text', text: 'Dec' },
+					],
+					[
+						{ type: 'raw_text', text: 'Active Users' },
+						{ type: 'raw_number', value: 12400 },
+						{ type: 'raw_number', value: 13100 },
+						{ type: 'raw_number', value: 14800 },
+					],
+					[
+						{ type: 'raw_text', text: 'Messages' },
+						{ type: 'raw_number', value: 452000 },
+						{ type: 'raw_number', value: 489000 },
+						{ type: 'raw_number', value: 521000 },
+					],
+					[
+						{ type: 'raw_text', text: 'File uploads' },
+						{ type: 'raw_number', value: 8100 },
+						{ type: 'raw_number', value: 9300 },
+						{ type: 'raw_number', value: 10200 },
+					],
 				],
 			},
 		] as unknown as UiKit.Block[],
@@ -477,8 +585,26 @@ export const samplePayloads: SamplePayload[] = [
 				chart: {
 					type: 'bar',
 					series: [
-						{ name: 'Public', data: [{ label: 'Mon', value: 320 }, { label: 'Tue', value: 410 }, { label: 'Wed', value: 380 }, { label: 'Thu', value: 450 }, { label: 'Fri', value: 290 }] },
-						{ name: 'Private', data: [{ label: 'Mon', value: 180 }, { label: 'Tue', value: 210 }, { label: 'Wed', value: 190 }, { label: 'Thu', value: 240 }, { label: 'Fri', value: 160 }] },
+						{
+							name: 'Public',
+							data: [
+								{ label: 'Mon', value: 320 },
+								{ label: 'Tue', value: 410 },
+								{ label: 'Wed', value: 380 },
+								{ label: 'Thu', value: 450 },
+								{ label: 'Fri', value: 290 },
+							],
+						},
+						{
+							name: 'Private',
+							data: [
+								{ label: 'Mon', value: 180 },
+								{ label: 'Tue', value: 210 },
+								{ label: 'Wed', value: 190 },
+								{ label: 'Thu', value: 240 },
+								{ label: 'Fri', value: 160 },
+							],
+						},
 					],
 					axis_config: { categories: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], x_label: 'Day', y_label: 'Messages' },
 				},

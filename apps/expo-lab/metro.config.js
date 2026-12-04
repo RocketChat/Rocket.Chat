@@ -5,11 +5,12 @@ const { getDefaultConfig } = require('expo/metro-config');
 const config = getDefaultConfig(__dirname);
 
 const inWorktree = __dirname.includes('.claude/worktrees/');
-config.resolver.blockList = [
-	...(config.resolver.blockList ? (Array.isArray(config.resolver.blockList) ? config.resolver.blockList : [config.resolver.blockList]) : []),
-	/\.git\/.*/,
-	...(inWorktree ? [] : [/\.claude\/worktrees\/.*/]),
-];
+const existingBlockList = config.resolver.blockList;
+let blockListEntries = [];
+if (existingBlockList) {
+	blockListEntries = Array.isArray(existingBlockList) ? existingBlockList : [existingBlockList];
+}
+config.resolver.blockList = [...blockListEntries, /\.git\/.*/, ...(inWorktree ? [] : [/\.claude\/worktrees\/.*/])];
 
 config.resolver.unstable_enablePackageExports = true;
 
@@ -38,8 +39,10 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
 	const native = platform !== 'web';
 	if (native && /\.s?css$/.test(moduleName)) return { type: 'sourceFile', filePath: emptyModule };
 	if (native && moduleName === '@rocket.chat/fuselage') return { type: 'sourceFile', filePath: path.join(fuselageSrc, 'index.runtime.ts') };
-	if (native && moduleName === '@rocket.chat/gazzodown') return { type: 'sourceFile', filePath: path.join(gazzodownSrc, 'index.native.ts') };
-	if (native && moduleName === '@rocket.chat/fuselage-ui-kit') return { type: 'sourceFile', filePath: path.join(fuselageUiKitSrc, 'index.native.ts') };
+	if (native && moduleName === '@rocket.chat/gazzodown')
+		return { type: 'sourceFile', filePath: path.join(gazzodownSrc, 'index.native.ts') };
+	if (native && moduleName === '@rocket.chat/fuselage-ui-kit')
+		return { type: 'sourceFile', filePath: path.join(fuselageUiKitSrc, 'index.native.ts') };
 	if (native && moduleName === '@rocket.chat/ui-composer') return { type: 'sourceFile', filePath: path.join(uiComposerSrc, 'index.ts') };
 	if (native && moduleName.endsWith('.js') && context.originModulePath.includes('/ui-composer/src/')) {
 		return resolve(context, moduleName.replace(/\.js$/, ''), platform);

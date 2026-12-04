@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 
 import { isHttpError } from './api';
-import { getLastServerUrl } from './sessionStore';
 import { login, type Credentials, type Session } from './session';
+import { getLastServerUrl } from './sessionStore';
 import type { CodeRequest } from './twoFactor';
 
 export const codeLabels: Record<string, string> = {
@@ -43,13 +43,12 @@ export function useLogin(onSession: (session: Session) => void) {
 	const submit = async () => {
 		setBusy(true);
 		setError(undefined);
-		const credentials: Credentials = useToken
-			? { kind: 'token', userId, token: secret }
-			: { kind: 'password', username, password: secret };
+		const credentials: Credentials = useToken ? { kind: 'token', userId, token: secret } : { kind: 'password', username, password: secret };
 		try {
 			onSession(await login(serverUrl, credentials, askCode));
 		} catch (e) {
-			setError(isHttpError(e) ? `HTTP ${e.status}` : e instanceof Error ? e.message : String(e));
+			const fallbackMessage = e instanceof Error ? e.message : String(e);
+			setError(isHttpError(e) ? `HTTP ${e.status}` : fallbackMessage);
 			setBusy(false);
 		}
 	};

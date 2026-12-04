@@ -1,4 +1,3 @@
-import { FlatList, Pressable, Text as RNText, View } from 'react-native';
 import {
 	SidebarItem,
 	SidebarItemAvatarWrapper,
@@ -10,11 +9,12 @@ import {
 	SidebarItemTimestamp,
 	SidebarItemTitle,
 } from '@rocket.chat/fuselage';
+import { FlatList, Pressable, Text as RNText, View } from 'react-native';
 
 import { AppAvatar } from '../AppAvatar';
 import { roomAvatarUrl, type RoomItem } from '../api';
-import type { Session } from '../session';
 import { measure } from '../layoutDebug';
+import type { Session } from '../session';
 import { useRooms } from '../useRooms';
 
 type Props = { session: Session; onOpen: (room: RoomItem) => void; onLogout: () => void; onGallery: () => void };
@@ -65,6 +65,7 @@ function RoomRow({ item, session, onOpen }: { item: RoomItem; session: Session; 
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function FuselageRooms({ session, onOpen, onLogout, onGallery }: Props) {
 	const { rooms, error } = useRooms(session);
 

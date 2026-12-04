@@ -1,5 +1,3 @@
-import { Component, useState, type ReactNode } from 'react';
-import { Platform, Text as RNText, View } from 'react-native';
 import {
 	Avatar,
 	Badge,
@@ -83,16 +81,17 @@ import {
 	CardGrid,
 	CardGroup,
 } from '@rocket.chat/fuselage';
-
-import { parse, type Root } from '@rocket.chat/message-parser';
-import { Markup } from '@rocket.chat/gazzodown';
 import { UiKitMessage } from '@rocket.chat/fuselage-ui-kit';
+import { Markup } from '@rocket.chat/gazzodown';
+import { parse, type Root } from '@rocket.chat/message-parser';
+import { Component, useState, type ReactNode } from 'react';
+import { Platform, Text as RNText, View } from 'react-native';
 
 import { AppAvatar, SvgAvatar, trimSvg } from './AppAvatar';
 import { largeImageUrl, realRoomSvg, realUserSvg, svgVariants } from './avatarSamples';
+import { gradientJpeg, gradientPng, letterAvatars } from './mockAvatars';
 import { mockAvatar, mockMessages } from './mockData';
 import { samplePayloads } from './uikit/payloads';
-import { gradientJpeg, gradientPng, letterAvatars } from './mockAvatars';
 
 // A frame that throws must not blank the screen: the error is the finding for that component
 class Probe extends Component<{ children: ReactNode }, { error?: string }> {
@@ -108,7 +107,6 @@ class Probe extends Component<{ children: ReactNode }, { error?: string }> {
 	}
 }
 
-
 type FiberLike = { type?: unknown; memoizedProps?: Record<string, unknown> | null; child?: FiberLike | null; sibling?: FiberLike | null };
 
 const pressKeys = ['onPress', 'onPressIn', 'onClick', 'onResponderRelease', 'onStartShouldSetResponder'];
@@ -119,6 +117,7 @@ const fiberName = (fiber: FiberLike) => {
 };
 
 // Dev probe: lists the fibers under it that carry a press prop, which is how a missing handler on the frame shows without touch input
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 class PressProbe extends Component<{ label: string; children: ReactNode }, { found?: string }> {
 	state: { found?: string } = {};
 
@@ -154,8 +153,32 @@ const skipThrowing = Platform.OS !== 'web' && process.env.EXPO_PUBLIC_GALLERY_PR
 // EXPO_PUBLIC_GALLERY_ONLY=Item,NavBar shows only the cells whose name contains one of them, to photograph a part of a long gallery
 const only = process.env.EXPO_PUBLIC_GALLERY_ONLY?.split(',').filter(Boolean);
 
-function Cell({ name, children, presses, throws, column, bleed }: { name: string; children: ReactNode; presses?: number; throws?: boolean; column?: boolean; bleed?: boolean }) {
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
+function Cell({
+	name,
+	children,
+	presses,
+	throws,
+	column,
+	bleed,
+}: {
+	name: string;
+	children: ReactNode;
+	presses?: number;
+	throws?: boolean;
+	column?: boolean;
+	bleed?: boolean;
+}) {
 	if (only && !only.some((part: string) => name.includes(part))) return null;
+
+	let probed: ReactNode;
+	if (throws && skipThrowing) {
+		probed = <RNText style={{ fontSize: 12, color: 'crimson' }}>throws natively on a DOM tag (skipped)</RNText>;
+	} else if (column) {
+		probed = <View style={{ gap: 2, marginHorizontal: bleed ? -16 : 0 }}>{children}</View>;
+	} else {
+		probed = <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>{children}</View>;
+	}
 
 	return (
 		<View style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#ddd' }}>
@@ -163,15 +186,7 @@ function Cell({ name, children, presses, throws, column, bleed }: { name: string
 				{name}
 				{presses === undefined ? '' : ` | presses: ${presses}`}
 			</RNText>
-			<Probe>
-				{throws && skipThrowing ? (
-					<RNText style={{ fontSize: 12, color: 'crimson' }}>throws natively on a DOM tag (skipped)</RNText>
-				) : column ? (
-					<View style={{ gap: 2, marginHorizontal: bleed ? -16 : 0 }}>{children}</View>
-				) : (
-					<View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>{children}</View>
-				)}
-			</Probe>
+			<Probe>{probed}</Probe>
 		</View>
 	);
 }
@@ -190,24 +205,34 @@ const avatarFormats = [
 	['data letter', letterAvatars.R],
 ] as const;
 
-const astSamples = ['Shipping the **build** now, _carefully_ with `yarn build`.', 'See https://rocket.chat and ask @ada.lovelace in #general', '- one\n- two', '> quoted\nreply :tada:'];
+const astSamples = [
+	'Shipping the **build** now, _carefully_ with `yarn build`.',
+	'See https://rocket.chat and ask @ada.lovelace in #general',
+	'- one\n- two',
+	'> quoted\nreply :tada:',
+];
 
 // One node type per line, children indented
 const astLines = (nodes: Root | readonly unknown[], depth = 0): string[] =>
 	nodes.flatMap((node) => {
 		const { type, value } = node as { type: string; value: unknown };
-		const children = Array.isArray(value) ? astLines(value, depth + 1) : typeof value === 'object' && value !== null && 'type' in value ? astLines([value], depth + 1) : [];
+		let children: string[] = [];
+		if (Array.isArray(value)) children = astLines(value, depth + 1);
+		else if (typeof value === 'object' && value !== null && 'type' in value) children = astLines([value], depth + 1);
 		const leaf = typeof value === 'string' ? ` "${value}"` : '';
 		return [`${'  '.repeat(depth)}${type}${leaf}`, ...children];
 	});
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function ParserAst() {
 	return (
 		<View style={{ gap: 8 }}>
 			{astSamples.map((sample) => (
 				<View key={sample}>
 					<RNText style={{ fontSize: 11, fontWeight: 'bold' }}>{JSON.stringify(sample)}</RNText>
-					<RNText style={{ fontSize: 10, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' }}>{astLines(parse(sample)).join('\n')}</RNText>
+					<RNText style={{ fontSize: 10, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' }}>
+						{astLines(parse(sample)).join('\n')}
+					</RNText>
 				</View>
 			))}
 		</View>
@@ -232,21 +257,39 @@ const markupSamples = [
 	'![Logo](https://open.rocket.chat/images/logo/android-chrome-192x192.png)',
 ];
 
-
 const sharingPlan: { status: string; label: string; detail: string }[] = [
 	{ status: '✅', label: 'Fuselage 88%', detail: '10 native twins, 18 Tamagui, 34 Box-path, 11 web-only (9 overlay + 2 DOM-only)' },
-	{ status: '✅', label: 'UiKit 100%', detail: 'NativeSurfaceRenderer: 55 methods — every block/element type. Server-dependent (video_conf, server selects) render as placeholders' },
-	{ status: '✅', label: 'Gazzodown 95%', detail: 'Markup.native.tsx + InlineElements; bold/italic/links/code/headings/lists/mentions/emoji/spoiler/tables/inline images. Only KaTeX missing' },
+	{
+		status: '✅',
+		label: 'UiKit 100%',
+		detail:
+			'NativeSurfaceRenderer: 55 methods — every block/element type. Server-dependent (video_conf, server selects) render as placeholders',
+	},
+	{
+		status: '✅',
+		label: 'Gazzodown 95%',
+		detail:
+			'Markup.native.tsx + InlineElements; bold/italic/links/code/headings/lists/mentions/emoji/spoiler/tables/inline images. Only KaTeX missing',
+	},
 	{ status: '✅', label: 'Box.native.tsx', detail: 'View/Text/Pressable/TextInput/Image + a(Linking)/code(mono)/img(RN Image)' },
 	{ status: '✅', label: 'CheckBox/ToggleSwitch/InputBox', detail: '.native.tsx twins with tokens and a11y' },
 	{ status: '✅', label: 'Modal/Slider/ToastBar .native.tsx', detail: 'RN Modal, tap-to-set slider, toast with variants' },
 	{ status: '✅', label: 'CardGrid/CardGroup/Sidebar → Box', detail: 'Already use Box or converted. Sidebar sub-files still raw HTML' },
-	{ status: '🔒', label: '9 overlay-blocked', detail: 'Select, MultiSelect, PaginatedSelect, AutoComplete, Menu, Dropdown, Options, Popover, PositionAnimated' },
+	{
+		status: '🔒',
+		label: '9 overlay-blocked',
+		detail: 'Select, MultiSelect, PaginatedSelect, AutoComplete, Menu, Dropdown, Options, Popover, PositionAnimated',
+	},
 	{ status: '🔒', label: '2 DOM-only', detail: 'Scrollable (custom scrollbar CSS), PaletteStyleTag (style injection portal)' },
 	{ status: '✅', label: 'UiKit: Video/Carousel/TaskCard/VideoConf', detail: 'All done — native implementations in src/native/blocks/' },
-	{ status: '✅', label: 'Gazzodown: Tables + Inline images', detail: 'Real table rendering + RN Image. Only KaTeX still missing (needs native math renderer)' },
+	{
+		status: '✅',
+		label: 'Gazzodown: Tables + Inline images',
+		detail: 'Real table rendering + RN Image. Only KaTeX still missing (needs native math renderer)',
+	},
 ];
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function SharingPlan() {
 	return (
 		<View style={{ gap: 4 }}>
@@ -266,6 +309,7 @@ function SharingPlan() {
 	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function Content() {
 	const [button, setButton] = useState(0);
 	const [chip, setChip] = useState(0);
@@ -360,7 +404,12 @@ export function Content() {
 				))}
 			</Cell>
 			<Cell name='Avatar real formats (x24 and x36 beside a title)'>
-				{[['real user svg', realUserSvg], ['real room svg', realRoomSvg], ...Object.entries(svgVariants), ['large jpeg 1800x1200', undefined]].map(([label, xml]) => (
+				{[
+					['real user svg', realUserSvg],
+					['real room svg', realRoomSvg],
+					...Object.entries(svgVariants),
+					['large jpeg 1800x1200', undefined],
+				].map(([label, xml]) => (
 					<View key={label} style={{ width: '100%', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
 						{xml ? <SvgAvatar xml={trimSvg(xml)} size='x24' /> : <AppAvatar url={largeImageUrl} size='x24' />}
 						{xml ? <SvgAvatar xml={trimSvg(xml)} /> : <AppAvatar url={largeImageUrl} />}
@@ -369,26 +418,28 @@ export function Content() {
 				))}
 			</Cell>
 			<Cell name='Messages — text, markup, UiKit' column bleed>
-					{markupSamples.map((sample) => {
-						const md = parse(sample, { colors: true, emoticons: true, katex: { dollarSyntax: true, parenthesisSyntax: true } });
-						return (
-							<Message key={sample}>
-								<MessageLeftContainer>
-									<AppAvatar url={mockAvatar('rocket.cat')} />
-								</MessageLeftContainer>
-								<MessageContainer>
-									<MessageHeader>
-										<MessageName>Markup Bot</MessageName>
-										<MessageTimestamp>12:35</MessageTimestamp>
-									</MessageHeader>
-									<View style={{ paddingVertical: 2 }}>
-										<Markup tokens={md} />
-									</View>
-								</MessageContainer>
-							</Message>
-						);
-					})}
-					{mockMessages.filter((m) => m.md).map((m) => (
+				{markupSamples.map((sample) => {
+					const md = parse(sample, { colors: true, emoticons: true, katex: { dollarSyntax: true, parenthesisSyntax: true } });
+					return (
+						<Message key={sample}>
+							<MessageLeftContainer>
+								<AppAvatar url={mockAvatar('rocket.cat')} />
+							</MessageLeftContainer>
+							<MessageContainer>
+								<MessageHeader>
+									<MessageName>Markup Bot</MessageName>
+									<MessageTimestamp>12:35</MessageTimestamp>
+								</MessageHeader>
+								<View style={{ paddingVertical: 2 }}>
+									<Markup tokens={md} />
+								</View>
+							</MessageContainer>
+						</Message>
+					);
+				})}
+				{mockMessages
+					.filter((m) => m.md)
+					.map((m) => (
 						<Message key={m._id}>
 							<MessageLeftContainer>
 								<AppAvatar url={mockAvatar(m.u.username ?? 'user')} />
@@ -405,20 +456,20 @@ export function Content() {
 							</MessageContainer>
 						</Message>
 					))}
-					{samplePayloads.map(({ name, blocks }) => (
-						<Message key={name}>
-							<MessageLeftContainer>
-								<AppAvatar url={mockAvatar('apps.bot')} />
-							</MessageLeftContainer>
-							<MessageContainer>
-								<MessageHeader>
-									<MessageName>Apps Bot</MessageName>
-									<MessageTimestamp>12:36</MessageTimestamp>
-								</MessageHeader>
-								<UiKitMessage blocks={blocks} onAction={(a) => console.log('uikit action', a)} />
-							</MessageContainer>
-						</Message>
-					))}
+				{samplePayloads.map(({ name, blocks }) => (
+					<Message key={name}>
+						<MessageLeftContainer>
+							<AppAvatar url={mockAvatar('apps.bot')} />
+						</MessageLeftContainer>
+						<MessageContainer>
+							<MessageHeader>
+								<MessageName>Apps Bot</MessageName>
+								<MessageTimestamp>12:36</MessageTimestamp>
+							</MessageHeader>
+							<UiKitMessage blocks={blocks} onAction={(a) => console.log('uikit action', a)} />
+						</MessageContainer>
+					</Message>
+				))}
 			</Cell>
 			<Cell name='message-parser AST'>
 				<ParserAst />
@@ -539,7 +590,9 @@ export function Content() {
 			</Cell>
 			<Cell name='Box element mapping (a / code / img)'>
 				<View style={{ gap: 8, width: '100%' }}>
-					<Box is='a' href='https://rocket.chat'>Link via Box is=a</Box>
+					<Box is='a' href='https://rocket.chat'>
+						Link via Box is=a
+					</Box>
 					<Box is='code'>monospace via Box is=code</Box>
 					<Box is='img' src={pngUrl} alt='Logo' width={48} height={48} />
 					<View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
@@ -550,11 +603,7 @@ export function Content() {
 				</View>
 			</Cell>
 			<Cell name={`CheckBox (checked: ${checked})`}>
-				<CheckBox
-					checked={checked}
-					onChange={() => setChecked((c) => !c)}
-					aria-label='Check'
-				/>
+				<CheckBox checked={checked} onChange={() => setChecked((c) => !c)} aria-label='Check' />
 			</Cell>
 			<Cell name='Forms — TextInput, PasswordInput, TextAreaInput, NumberInput'>
 				<View style={{ gap: 12, width: '100%' }}>
@@ -620,7 +669,7 @@ export function Content() {
 				</View>
 			</Cell>
 			<Cell name='CodeSnippet'>
-				<CodeSnippet>{'const x = 42;'}</CodeSnippet>
+				<CodeSnippet>const x = 42;</CodeSnippet>
 			</Cell>
 			<Cell name='Table'>
 				<Table>
@@ -659,9 +708,7 @@ export function Content() {
 					<CardHeader>
 						<CardTitle>Marketplace App</CardTitle>
 					</CardHeader>
-					<CardBody>
-						A sample card with header, body, and controls.
-					</CardBody>
+					<CardBody>A sample card with header, body, and controls.</CardBody>
 					<CardControls>
 						<Button variant='secondary'>Details</Button>
 						<Button variant='primary'>Install</Button>
@@ -748,7 +795,9 @@ export function Content() {
 			<Cell name='Text heading / paragraph'>
 				<Text is='h3'>Heading 3</Text>
 				<Text is='p'>Paragraph of body text renders through Box.</Text>
-				<Text is='span' fontScale='micro'>Micro text</Text>
+				<Text is='span' fontScale='micro'>
+					Micro text
+				</Text>
 			</Cell>
 			<Cell name='Pagination'>
 				<Pagination count={200} current={0} itemsPerPage={25} onSetCurrent={() => undefined} onSetItemsPerPage={() => undefined} />
@@ -759,10 +808,14 @@ export function Content() {
 			<Cell name='ToastBar'>
 				<ToastBar>Upload complete</ToastBar>
 				<ToastBar variant='success'>Saved successfully</ToastBar>
-				<ToastBar variant='error' onClose={() => undefined}>Something failed</ToastBar>
+				<ToastBar variant='error' onClose={() => undefined}>
+					Something failed
+				</ToastBar>
 			</Cell>
 			<Cell name='Modal'>
-				<Button variant='primary' onPress={() => setModalOpen(true)}>Open Modal</Button>
+				<Button variant='primary' onPress={() => setModalOpen(true)}>
+					Open Modal
+				</Button>
 				<Modal open={modalOpen} onClose={() => setModalOpen(false)}>
 					<Modal.Header>
 						<Modal.Title>Sample Modal</Modal.Title>
@@ -772,12 +825,15 @@ export function Content() {
 						<RNText>Modal content renders via RN Modal component.</RNText>
 					</Modal.Content>
 					<Modal.Footer>
-						<Button variant='secondary' onPress={() => setModalOpen(false)}>Cancel</Button>
-						<Button variant='primary' onPress={() => setModalOpen(false)}>Confirm</Button>
+						<Button variant='secondary' onPress={() => setModalOpen(false)}>
+							Cancel
+						</Button>
+						<Button variant='primary' onPress={() => setModalOpen(false)}>
+							Confirm
+						</Button>
 					</Modal.Footer>
 				</Modal>
 			</Cell>
 		</>
 	);
 }
-

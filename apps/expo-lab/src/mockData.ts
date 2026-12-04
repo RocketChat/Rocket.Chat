@@ -5,7 +5,12 @@ import { letterAvatars } from './mockAvatars';
 // and the room and message lists grow to the size of a real account
 export const realAvatars = process.env.EXPO_PUBLIC_CHAT_MOCK_AVATARS === 'real';
 
-const longNames = ['omnichannel-pr-notifications', 'engineering-platform-architecture-weekly', 'support-escalations-emea', 'release-train-9-0-0-coordination'];
+const longNames = [
+	'omnichannel-pr-notifications',
+	'engineering-platform-architecture-weekly',
+	'support-escalations-emea',
+	'release-train-9-0-0-coordination',
+];
 
 function extraRooms(): RoomItem[] {
 	if (!realAvatars) return [];
@@ -17,23 +22,74 @@ function extraRooms(): RoomItem[] {
 }
 
 export const mockRooms: RoomItem[] = [
-	{ rid: 'r1', t: 'c', name: 'general', title: 'general', unread: 3, sortKey: '5', lm: new Date().toISOString(), lastMessageText: 'Release notes are up, please review before EOD', lastMessageUser: 'rafael' },
-	{ rid: 'r2', t: 'c', name: 'design-review', title: 'design-review', unread: 0, sortKey: '4', lm: new Date(Date.now() - 3600_000).toISOString(), lastMessageText: 'Looks good, approved', lastMessageUser: 'maria' },
-	{ rid: 'r3', t: 'p', name: 'launch-team', title: 'launch-team', unread: 12, sortKey: '3', lm: new Date(Date.now() - 86400_000).toISOString(), lastMessageText: 'Can we move the launch to next week?', lastMessageUser: 'carlos' },
-	{ rid: 'r4', t: 'd', name: 'ada.lovelace', title: 'ada.lovelace', unread: 0, sortKey: '2', lm: new Date(Date.now() - 172800_000).toISOString(), lastMessageText: 'Thanks for the update!' },
-	{ rid: 'r5', t: 'c', name: 'a-channel-with-a-rather-long-name-that-must-truncate', title: 'a-channel-with-a-rather-long-name-that-must-truncate', unread: 120, sortKey: '1', lm: new Date(Date.now() - 604800_000).toISOString(), lastMessageText: 'This is a very long message that should be truncated in the sidebar preview because it exceeds what fits in one line', lastMessageUser: 'bot' },
+	{
+		rid: 'r1',
+		t: 'c',
+		name: 'general',
+		title: 'general',
+		unread: 3,
+		sortKey: '5',
+		lm: new Date().toISOString(),
+		lastMessageText: 'Release notes are up, please review before EOD',
+		lastMessageUser: 'rafael',
+	},
+	{
+		rid: 'r2',
+		t: 'c',
+		name: 'design-review',
+		title: 'design-review',
+		unread: 0,
+		sortKey: '4',
+		lm: new Date(Date.now() - 3600_000).toISOString(),
+		lastMessageText: 'Looks good, approved',
+		lastMessageUser: 'maria',
+	},
+	{
+		rid: 'r3',
+		t: 'p',
+		name: 'launch-team',
+		title: 'launch-team',
+		unread: 12,
+		sortKey: '3',
+		lm: new Date(Date.now() - 86400_000).toISOString(),
+		lastMessageText: 'Can we move the launch to next week?',
+		lastMessageUser: 'carlos',
+	},
+	{
+		rid: 'r4',
+		t: 'd',
+		name: 'ada.lovelace',
+		title: 'ada.lovelace',
+		unread: 0,
+		sortKey: '2',
+		lm: new Date(Date.now() - 172800_000).toISOString(),
+		lastMessageText: 'Thanks for the update!',
+	},
+	{
+		rid: 'r5',
+		t: 'c',
+		name: 'a-channel-with-a-rather-long-name-that-must-truncate',
+		title: 'a-channel-with-a-rather-long-name-that-must-truncate',
+		unread: 120,
+		sortKey: '1',
+		lm: new Date(Date.now() - 604800_000).toISOString(),
+		lastMessageText: 'This is a very long message that should be truncated in the sidebar preview because it exceeds what fits in one line',
+		lastMessageUser: 'bot',
+	},
 	...extraRooms(),
 ];
 
 // There is no server to serve /avatar in mock mode: a letter PNG per name (src/mockAvatars.ts), and two solid squares as plain uploads
 const solids: Record<string, string> = {
-	'design-review': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAIAAABvFaqvAAAAH0lEQVR42mN4EOVNFcQwatCoQaMGjRo0atCoQQNvEAAEs2tuqhHb7AAAAABJRU5ErkJggg==',
-	'launch-team': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAIAAABvFaqvAAAAH0lEQVR42mPw7n5AFcQwatCoQaMGjRo0atCoQQNvEAC/HdmupEWdSgAAAABJRU5ErkJggg==',
+	'design-review':
+		'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAIAAABvFaqvAAAAH0lEQVR42mN4EOVNFcQwatCoQaMGjRo0atCoQQNvEAAEs2tuqhHb7AAAAABJRU5ErkJggg==',
+	'launch-team':
+		'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAIAAABvFaqvAAAAH0lEQVR42mPw7n5AFcQwatCoQaMGjRo0atCoQQNvEAC/HdmupEWdSgAAAABJRU5ErkJggg==',
 };
 
 // Two names use the public default (SVG) avatars so the SVG path shows in mock mode
 const publicDefaults: Record<string, string> = {
-	general: 'https://open.rocket.chat/avatar/rocket.cat',
+	'general': 'https://open.rocket.chat/avatar/rocket.cat',
 	'ada.lovelace': 'https://open.rocket.chat/avatar/ggazzo',
 };
 
@@ -49,12 +105,18 @@ const realFormats = [
 
 const realAvatar = (name: string) => realFormats[[...name].reduce((h, c) => h + c.charCodeAt(0), 0) % realFormats.length];
 
-export const mockAvatar = (name: string) => (realAvatars ? realAvatar(name) : publicDefaults[name] ?? solids[name] ?? letterAvatars[name[0]?.toUpperCase() ?? ''] ?? solids['design-review']);
+export const mockAvatar = (name: string) =>
+	realAvatars
+		? realAvatar(name)
+		: (publicDefaults[name] ?? solids[name] ?? letterAvatars[name[0]?.toUpperCase() ?? ''] ?? solids['design-review']);
 
 const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
 
 // md values are the output of message-parser's parse() for msg
-const user = { ada: { _id: 'u1', username: 'ada.lovelace', name: 'Ada Lovelace' }, grace: { _id: 'u2', username: 'grace.hopper', name: 'Grace Hopper' } };
+const user = {
+	ada: { _id: 'u1', username: 'ada.lovelace', name: 'Ada Lovelace' },
+	grace: { _id: 'u2', username: 'grace.hopper', name: 'Grace Hopper' },
+};
 const text = (value: string) => ({ type: 'PLAIN_TEXT', value }) as const;
 
 // Newest first, as loadHistory returns it
@@ -66,7 +128,20 @@ const baseMessages: ChatMessage[] = [
 		_updatedAt: at(1),
 		msg: '',
 		blocks: [
-			{ type: 'section', appId: 'sample-app', blockId: 'mb1', text: { type: 'mrkdwn', text: '*Deploy finished* for `web-client`. Approve the rollout?' }, accessory: { type: 'button', appId: 'sample-app', blockId: 'mb1', actionId: 'approve', text: { type: 'plain_text', text: 'Approve' }, style: 'primary' } },
+			{
+				type: 'section',
+				appId: 'sample-app',
+				blockId: 'mb1',
+				text: { type: 'mrkdwn', text: '*Deploy finished* for `web-client`. Approve the rollout?' },
+				accessory: {
+					type: 'button',
+					appId: 'sample-app',
+					blockId: 'mb1',
+					actionId: 'approve',
+					text: { type: 'plain_text', text: 'Approve' },
+					style: 'primary',
+				},
+			},
 			{ type: 'context', appId: 'sample-app', blockId: 'mb2', elements: [{ type: 'mrkdwn', text: 'Posted by *Build bot*' }] },
 		],
 		u: { _id: 'u3', username: 'build.bot', name: 'Build Bot' },
@@ -150,7 +225,8 @@ const baseMessages: ChatMessage[] = [
 			{
 				title: 'screenshot.png',
 				title_link: '/file-upload/xyz789/screenshot.png',
-				image_url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Camponotus_flavomarginatus_ant.jpg/320px-Camponotus_flavomarginatus_ant.jpg',
+				image_url:
+					'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Camponotus_flavomarginatus_ant.jpg/320px-Camponotus_flavomarginatus_ant.jpg',
 				image_dimensions: { width: 320, height: 213 },
 			},
 		],
@@ -162,7 +238,14 @@ const baseMessages: ChatMessage[] = [
 		ts: at(10.5),
 		_updatedAt: at(10.5),
 		msg: '',
-		attachments: [{ title: 'voice-message.ogg', title_link: '/file-upload/abc456/voice-message.ogg', audio_url: '/file-upload/abc456/voice-message.ogg', audio_type: 'audio/ogg' }],
+		attachments: [
+			{
+				title: 'voice-message.ogg',
+				title_link: '/file-upload/abc456/voice-message.ogg',
+				audio_url: '/file-upload/abc456/voice-message.ogg',
+				audio_type: 'audio/ogg',
+			},
+		],
 		u: user.grace,
 	},
 	{
@@ -181,7 +264,16 @@ const baseMessages: ChatMessage[] = [
 		ts: at(15),
 		_updatedAt: at(15),
 		msg: '- one\n- two\n- three',
-		md: [{ type: 'UNORDERED_LIST', value: [{ type: 'LIST_ITEM', value: [text('one')] }, { type: 'LIST_ITEM', value: [text('two')] }, { type: 'LIST_ITEM', value: [text('three')] }] }],
+		md: [
+			{
+				type: 'UNORDERED_LIST',
+				value: [
+					{ type: 'LIST_ITEM', value: [text('one')] },
+					{ type: 'LIST_ITEM', value: [text('two')] },
+					{ type: 'LIST_ITEM', value: [text('three')] },
+				],
+			},
+		],
 		u: { _id: 'u3', username: 'alan.turing' },
 	},
 	{

@@ -6,7 +6,17 @@ import type { Session } from './session';
 
 export type RoomType = 'c' | 'p' | 'd' | 'l';
 
-export type RoomItem = { rid: string; t: RoomType; name: string; title: string; unread: number; sortKey: string; lastMessageText?: string; lastMessageUser?: string; lm?: string };
+export type RoomItem = {
+	rid: string;
+	t: RoomType;
+	name: string;
+	title: string;
+	unread: number;
+	sortKey: string;
+	lastMessageText?: string;
+	lastMessageUser?: string;
+	lm?: string;
+};
 
 // JSON turns every Date into an ISO string
 type Serialized<T> = T extends Date ? string : T extends object ? { [K in keyof T]: Serialized<T[K]> } : T;
@@ -17,18 +27,45 @@ export type ChatMessage = Serialized<
 		Partial<
 			Pick<
 				IMessage,
-				'md' | 'blocks' | 'attachments' | 'reactions' | 'mentions' | 'channels' | 'urls' | 'tmid' | 'tcount' | 'tlm' | 't' | 'groupable' | 'emoji' | 'alias' | 'avatar'
+				| 'md'
+				| 'blocks'
+				| 'attachments'
+				| 'reactions'
+				| 'mentions'
+				| 'channels'
+				| 'urls'
+				| 'tmid'
+				| 'tcount'
+				| 'tlm'
+				| 't'
+				| 'groupable'
+				| 'emoji'
+				| 'alias'
+				| 'avatar'
 			> &
 				Pick<IEditedMessage, 'editedAt' | 'editedBy'>
 		>
 >;
 
-type Subscription = { rid: string; t: RoomType; name: string; fname?: string; open: boolean; unread: number; lr?: string; ts?: string; _updatedAt: string };
+type Subscription = {
+	rid: string;
+	t: RoomType;
+	name: string;
+	fname?: string;
+	open: boolean;
+	unread: number;
+	lr?: string;
+	ts?: string;
+	_updatedAt: string;
+};
 
 export async function listRooms({ sdk }: Session): Promise<RoomItem[]> {
 	if (mock) return mockRooms;
 	// Not in rest-typings, so no typed `rest.get`.
-	const [response, roomsResponse] = await Promise.all([sdk.rest.send('/v1/subscriptions.get', 'GET'), sdk.rest.send('/v1/rooms.get', 'GET')]);
+	const [response, roomsResponse] = await Promise.all([
+		sdk.rest.send('/v1/subscriptions.get', 'GET'),
+		sdk.rest.send('/v1/rooms.get', 'GET'),
+	]);
 	const { update } = (await response.json()) as { update: Subscription[] };
 	const { update: rooms } = (await roomsResponse.json()) as {
 		update: { _id: string; lm?: string; lastMessage?: { msg?: string; u?: { username?: string } } }[];
@@ -54,8 +91,11 @@ export async function listRooms({ sdk }: Session): Promise<RoomItem[]> {
 }
 
 // A direct room shows the avatar of the other user, whose username is the subscription name; any other room has its own
-export const roomAvatarUrl = ({ serverUrl }: Session, room: RoomItem) =>
-	mock ? mockAvatar(room.name) : room.t === 'd' ? `${serverUrl}/avatar/${encodeURIComponent(room.name)}` : `${serverUrl}/avatar/room/${room.rid}`;
+export const roomAvatarUrl = ({ serverUrl }: Session, room: RoomItem) => {
+	if (mock) return mockAvatar(room.name);
+	if (room.t === 'd') return `${serverUrl}/avatar/${encodeURIComponent(room.name)}`;
+	return `${serverUrl}/avatar/room/${room.rid}`;
+};
 
 export const userAvatarUrl = ({ serverUrl }: Session, username: string) =>
 	mock ? mockAvatar(username) : `${serverUrl}/avatar/${encodeURIComponent(username)}`;
@@ -67,7 +107,7 @@ export async function loadHistory({ sdk }: Session, room: RoomItem, count = 40):
 	if (mock) return mockMessages;
 	if (room.t === 'l') return [];
 	const { messages } = await sdk.rest.get(historyEndpoint[room.t], { roomId: room.rid, count });
-	return messages as unknown as ChatMessage[];
+	return messages;
 }
 
 export async function sendMessage({ sdk }: Session, rid: string, msg: string): Promise<void> {
@@ -84,11 +124,7 @@ export function subscribeRoom({ sdk }: Session, rid: string, onMessage: (message
 
 export type UiKitBlockAction = { appId: string; blockId: string; actionId: string; value?: string };
 
-export async function postBlockAction(
-	{ sdk }: Session,
-	action: UiKitBlockAction,
-	context: { rid: string; mid: string },
-): Promise<void> {
+export async function postBlockAction({ sdk }: Session, action: UiKitBlockAction, context: { rid: string; mid: string }): Promise<void> {
 	if (mock) return;
 	const triggerId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 	await sdk.rest.post(`/apps/ui.interaction/${action.appId}` as '/apps/ui.interaction/:id', {

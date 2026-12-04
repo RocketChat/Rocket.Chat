@@ -67,7 +67,9 @@ export const storage = {
 export const isValidServerUrl = (url: unknown): url is string => {
 	if (typeof url !== 'string') return false;
 	const u = url.replace(/^https?:\/\/[^/:?#@\\]*/, (s) => s.toLowerCase());
-	return /^https:\/\/[a-z0-9.-]+(:\d+)?(\/[^\s?#@\\]*)?$/.test(u) || /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/[^\s?#@\\]*)?$/.test(u);
+	return (
+		/^https:\/\/[a-z0-9.-]+(:\d+)?(\/[^\s?#@\\]*)?$/.test(u) || /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/[^\s?#@\\]*)?$/.test(u)
+	);
 };
 
 const isNonEmpty = (v: unknown): v is string => typeof v === 'string' && v.length > 0;

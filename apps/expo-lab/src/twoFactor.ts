@@ -12,6 +12,7 @@ type ErrorBody = { error?: string; details?: { method?: string } };
 const readErrorBody = async (e: unknown): Promise<ErrorBody> => {
 	if (typeof e !== 'object' || e === null || !('json' in e) || typeof e.json !== 'function') return {};
 	try {
+		// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unavailable in web workspace
 		return (await e.json()) as ErrorBody;
 	} catch {
 		return {};

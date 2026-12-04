@@ -1,15 +1,5 @@
+import { Button, Field, FieldError, FieldLabel, FieldRow, PasswordInput, TextInput, ToggleSwitch, UrlInput } from '@rocket.chat/fuselage';
 import { Text as RNText, TextInput as RNTextInput, View } from 'react-native';
-import {
-	Button,
-	Field,
-	FieldError,
-	FieldLabel,
-	FieldRow,
-	PasswordInput,
-	TextInput,
-	ToggleSwitch,
-	UrlInput,
-} from '@rocket.chat/fuselage';
 
 import type { Session } from '../session';
 import { codeLabels, useLogin } from '../useLogin';
@@ -52,7 +42,14 @@ export function FuselageLogin({ onSession }: { onSession: (session: Session) => 
 					{fuselagePassword ? (
 						<PasswordInput value={form.secret} onChange={onText(form.setSecret)} />
 					) : (
-						<RNTextInput value={form.secret} onChangeText={form.setSecret} secureTextEntry autoCapitalize='none' autoCorrect={false} style={{ fontSize: 16 }} />
+						<RNTextInput
+							value={form.secret}
+							onChangeText={form.setSecret}
+							secureTextEntry
+							autoCapitalize='none'
+							autoCorrect={false}
+							style={{ fontSize: 16 }}
+						/>
 					)}
 				</FieldRow>
 			</Field>

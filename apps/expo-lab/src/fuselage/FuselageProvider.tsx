@@ -1,6 +1,6 @@
-import type { ComponentProps, ReactNode } from 'react';
-import { LogBox } from 'react-native';
 import { useFonts } from 'expo-font';
+import type { ReactNode } from 'react';
+import { LogBox } from 'react-native';
 import { TamaguiProvider } from 'tamagui';
 import '@tamagui/core';
 
@@ -8,9 +8,6 @@ import { tamaguiConfig } from '../../../../packages/fuselage/src/tamagui.config'
 
 // A render error is shown by the screen's own text; the dev overlay would cover it
 LogBox.ignoreAllLogs();
-
-// Two @tamagui/web type copies make the config type differ
-type ProviderConfig = ComponentProps<typeof TamaguiProvider>['config'];
 
 // The icon font Icon names as fontFamily; the web gets it from rocketchat.css, native has to load it
 const iconFont = { RocketChat: require('../../../../packages/icons/dist/font/rocketchat.ttf') as number };
@@ -22,7 +19,7 @@ export function FuselageProvider({ children }: { children: ReactNode }) {
 	if (!fontsReady) return null;
 
 	return (
-		<TamaguiProvider config={tamaguiConfig as ProviderConfig} defaultTheme='light'>
+		<TamaguiProvider config={tamaguiConfig} defaultTheme='light'>
 			{children}
 		</TamaguiProvider>
 	);

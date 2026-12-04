@@ -1,7 +1,7 @@
+import { Avatar } from '@rocket.chat/fuselage';
 import { useEffect, useState, type ReactNode } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { Avatar } from '@rocket.chat/fuselage';
 
 import { measure, note } from './layoutDebug';
 
@@ -22,9 +22,7 @@ export const normalizeSvg = (xml: string) =>
 			return !attr(name)?.includes('%') && value > 0 ? value : 200;
 		};
 		const viewBox = attr('viewBox') ?? `0 0 ${dimension('width')} ${dimension('height')}`;
-		return open
-			.replace(/\s(width|height|viewBox)="[^"]*"/gi, '')
-			.replace(/<svg\b/i, `<svg viewBox="${viewBox}"`);
+		return open.replace(/\s(width|height|viewBox)="[^"]*"/gi, '').replace(/<svg\b/i, `<svg viewBox="${viewBox}"`);
 	});
 
 // REST rooms and message authors carry no avatarETag, so the content type of the avatar URL tells a default (SVG) from an upload.
@@ -55,7 +53,8 @@ function Slot({ size, rounded, children }: { size: Size; rounded: boolean; child
 	const check = measure(`avatar-${size}`);
 	const onLayout = (e: LayoutChangeEvent) => {
 		check?.(e);
-		if (__DEV__ && e.nativeEvent.layout.width > side + 2) console.warn(`AppAvatar drew ${Math.round(e.nativeEvent.layout.width)}pt in a ${side}pt slot`);
+		if (__DEV__ && e.nativeEvent.layout.width > side + 2)
+			console.warn(`AppAvatar drew ${Math.round(e.nativeEvent.layout.width)}pt in a ${side}pt slot`);
 	};
 
 	return (
@@ -70,6 +69,7 @@ function Slot({ size, rounded, children }: { size: Size; rounded: boolean; child
 type Props = { url: string; size?: Size; rounded?: boolean };
 
 // Fuselage's Avatar draws a React Native Image, which cannot draw SVG; a default avatar is drawn by SvgXml in the same slot.
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function AppAvatar({ url, size = 'x36', rounded = false }: Props) {
 	const local = url.startsWith('data:');
 	const [state, setState] = useState<{ xml?: string; done: boolean }>({ done: false });
@@ -78,7 +78,7 @@ export function AppAvatar({ url, size = 'x36', rounded = false }: Props) {
 		if (local) return;
 		let live = true;
 		setState({ done: false });
-		loadSvg(url).then((xml) => live && setState({ xml, done: true }));
+		void loadSvg(url).then((xml) => live && setState({ xml, done: true }));
 		return () => {
 			live = false;
 		};
@@ -92,9 +92,14 @@ export function AppAvatar({ url, size = 'x36', rounded = false }: Props) {
 		);
 	}
 
-	return <Slot size={size} rounded={rounded}>{state.xml && <SvgXml xml={state.xml} width={px[size]} height={px[size]} preserveAspectRatio='xMidYMid meet' />}</Slot>;
+	return (
+		<Slot size={size} rounded={rounded}>
+			{state.xml && <SvgXml xml={state.xml} width={px[size]} height={px[size]} preserveAspectRatio='xMidYMid meet' />}
+		</Slot>
+	);
 }
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function SvgAvatar({ xml, size = 'x36', rounded = false }: { xml: string; size?: Size; rounded?: boolean }) {
 	return (
 		<Slot size={size} rounded={rounded}>

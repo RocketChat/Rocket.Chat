@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
 
+import { Gallery } from './src/Gallery';
+import { Sweep } from './src/Sweep';
 import type { RoomItem } from './src/api';
 import { mockStart } from './src/chatConfig';
 import { mockRooms } from './src/mockData';
-import { Gallery } from './src/Gallery';
 import { login, signOutWithPrompts, useRestoreSession, type Session, type SignOutUi } from './src/session';
-import { Sweep } from './src/Sweep';
 
 const signOutUi: SignOutUi = {
 	askRevoke: () =>
@@ -42,7 +42,10 @@ export default function App() {
 	const [room, setRoom] = useState<RoomItem | undefined>(mockStart === 'room' ? mockRooms[0] : undefined);
 
 	useEffect(() => {
-		if (mockStart) login('https://mock.invalid', { kind: 'token', userId: 'mock', token: 'mock' }, () => Promise.reject(new Error('no code'))).then(setSession);
+		if (mockStart)
+			void login('https://mock.invalid', { kind: 'token', userId: 'mock', token: 'mock' }, () => Promise.reject(new Error('no code'))).then(
+				setSession,
+			);
 	}, []);
 
 	const restoration = useRestoreSession();
@@ -104,7 +107,16 @@ export default function App() {
 		}
 
 		const { FuselageChat } = require('./src/fuselage/FuselageChat') as typeof import('./src/fuselage/FuselageChat');
-		return <FuselageChat session={session} room={room} onSession={setSession} onOpen={setRoom} onBack={() => setRoom(undefined)} onLogout={logout} />;
+		return (
+			<FuselageChat
+				session={session}
+				room={room}
+				onSession={setSession}
+				onOpen={setRoom}
+				onBack={() => setRoom(undefined)}
+				onLogout={logout}
+			/>
+		);
 	}
 
 	return (

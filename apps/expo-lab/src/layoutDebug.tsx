@@ -38,7 +38,10 @@ export function LayoutOverlay() {
 	const text = useSyncExternalStore(subscribe, () => snapshot);
 	if (!layoutDebug) return null;
 	return (
-		<Text pointerEvents='none' style={{ position: 'absolute', left: 4, bottom: 4, right: 4, fontSize: 9, backgroundColor: '#ffffffdd', color: '#000' }}>
+		<Text
+			pointerEvents='none'
+			style={{ position: 'absolute', left: 4, bottom: 4, right: 4, fontSize: 9, backgroundColor: '#ffffffdd', color: '#000' }}
+		>
 			{text}
 		</Text>
 	);

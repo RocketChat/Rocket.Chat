@@ -7,9 +7,7 @@ import { loginWithCode, type AskCode } from './twoFactor';
 
 export type Session = { sdk: DDPSDK; userId: string; serverUrl: string; kind: SessionKind };
 
-export type Credentials =
-	| { kind: 'password'; username: string; password: string }
-	| { kind: 'token'; userId: string; token: string };
+export type Credentials = { kind: 'password'; username: string; password: string } | { kind: 'token'; userId: string; token: string };
 
 const normalizeUrl = (url: string) =>
 	url
@@ -86,7 +84,11 @@ export async function login(rawUrl: string, credentials: Credentials, askCode: A
 
 // Sign out: the local copy always goes. The server-side token is revoked only for a password login:
 // /v1/logout removes the token from the user's login tokens, which is where personal access tokens live too.
-export async function signOut(session: Session | undefined, clear: () => Promise<void> = clearSession, revoke = session?.kind === 'password'): Promise<void> {
+export async function signOut(
+	session: Session | undefined,
+	clear: () => Promise<void> = clearSession,
+	revoke = session?.kind === 'password',
+): Promise<void> {
 	let failure: unknown;
 	try {
 		await clear();
@@ -100,6 +102,7 @@ export async function signOut(session: Session | undefined, clear: () => Promise
 	} catch {
 		// best effort: a failing close is not a clear failure
 	}
+	// oxlint-disable-next-line typescript/only-throw-error -- react-native types unavailable in web workspace
 	if (failure) throw failure;
 }
 
@@ -112,9 +115,19 @@ export type SignOutUi = {
 const MAX_CLEAR_RETRIES = 3;
 
 // A password session is always revoked, a PAT never; an old v1 item of unknown origin is the user's call, asked once and not stored.
-export async function signOutWithPrompts(session: Session | undefined, ui: SignOutUi, clear: () => Promise<void> = clearSession): Promise<void> {
+export async function signOutWithPrompts(
+	session: Session | undefined,
+	ui: SignOutUi,
+	clear: () => Promise<void> = clearSession,
+): Promise<void> {
 	// For 'unknown' the delete starts before the prompt, so killing the app at the prompt cannot restore the session.
-	const early = session?.kind === 'unknown' ? clear().then(() => undefined, (e: unknown) => e) : undefined;
+	const early =
+		session?.kind === 'unknown'
+			? clear().then(
+					() => undefined,
+					(e: unknown) => e,
+				)
+			: undefined;
 	const revoke = session?.kind === 'unknown' ? await ui.askRevoke() : session?.kind === 'password';
 	let failure: unknown;
 	try {
@@ -152,11 +165,12 @@ const noCode: AskCode = () => Promise.reject(new Error('no code'));
 export const defaultRestoreDeps: RestoreDeps = {
 	load: () => loadSession(),
 	clear: () => clearSession(),
-	resume: (s) => login(s.serverUrl, { kind: 'token', userId: s.userId, token: s.authToken }, noCode, false).then((r) => ({ ...r, kind: s.kind })),
+	resume: (s) =>
+		login(s.serverUrl, { kind: 'token', userId: s.userId, token: s.authToken }, noCode, false).then((r) => ({ ...r, kind: s.kind })),
 	timeoutMs: 10000,
 };
 
-const isRefused = (e: unknown) => typeof e === 'object' && e !== null && 'status' in e && ((e as { status: unknown }).status === 401 || (e as { status: unknown }).status === 403);
+const isRefused = (e: unknown) => typeof e === 'object' && e !== null && 'status' in e && (e.status === 401 || e.status === 403);
 
 // restoring -> restored | rejected (stored session deleted) | offline (kept, retry) ; none when nothing is stored
 export async function restore(deps: RestoreDeps): Promise<RestoreState> {
@@ -179,9 +193,13 @@ export async function restore(deps: RestoreDeps): Promise<RestoreState> {
 		return { status: 'restored', session };
 	} catch (e) {
 		// A late success must not leave an open connection behind; a late failure closed its own in login.
-		if (timedOut) attempt.then((late) => late.sdk.connection.close(), () => undefined);
+		if (timedOut)
+			attempt.then(
+				(late) => late.sdk.connection.close(),
+				() => undefined,
+			);
 		if (isRefused(e)) {
-			if (__DEV__) console.log('[session] session rejected (' + (e as { status: number }).status + ')');
+			if (__DEV__) console.log(`[session] session rejected (${(e as { status: number }).status})`);
 			// A newer login may have saved another session while this attempt was in flight.
 			const current = await deps.load().catch(() => undefined);
 			if (current?.authToken === stored.authToken) await deps.clear().catch(() => undefined);
@@ -200,7 +218,7 @@ export function useRestoreSession(deps: RestoreDeps = defaultRestoreDeps) {
 	const run = useCallback(() => {
 		const id = ++current.current;
 		setState({ status: 'restoring' });
-		restore(deps).then((next) => {
+		void restore(deps).then((next) => {
 			if (id === current.current) setState(next);
 			else if (next.status === 'restored') next.session.sdk.connection.close();
 		});
