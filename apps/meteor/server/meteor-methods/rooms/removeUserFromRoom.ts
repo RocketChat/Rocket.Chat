@@ -11,7 +11,6 @@ import { afterRemoveFromRoomCallback } from '../../lib/callbacks/afterRemoveFrom
 import { notifyOnRoomChanged, notifyOnSubscriptionChanged } from '../../lib/notifyListener';
 import { removeUserFromRolesAsync } from '../../lib/roles/removeUserFromRoles';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
-import { removeSubscription } from '../../lib/rooms/subscriptionWrites';
 import { settings } from '../../settings';
 
 export const removeUserFromRoomMethod = async (fromId: string, data: { rid: string; username: string }): Promise<boolean> => {
@@ -86,7 +85,7 @@ export const removeUserFromRoomMethod = async (fromId: string, data: { rid: stri
 
 	await callbacks.run('beforeRemoveFromRoom', { removedUser, userWhoRemoved: fromUser }, room);
 
-	const deletedSubscription = await removeSubscription(data.rid, removedUser._id);
+	const deletedSubscription = await Room.removeSubscription(data.rid, removedUser._id);
 	if (deletedSubscription) {
 		void notifyOnSubscriptionChanged(deletedSubscription, 'removed');
 	}

@@ -1,4 +1,4 @@
-import { Message, ClientSafeError } from '@rocket.chat/core-services';
+import { Message, ClientSafeError, Room } from '@rocket.chat/core-services';
 import type { IRoom } from '@rocket.chat/core-typings';
 import { Subscriptions, Rooms, Users } from '@rocket.chat/models';
 
@@ -7,7 +7,6 @@ import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { callbacks } from '../../lib/callbacks';
 import { getSubscriptionAutotranslateDefaultConfig } from '../../lib/getSubscriptionAutotranslateDefaultConfig';
 import { notifyOnSubscriptionChangedById } from '../../lib/notifyListener';
-import { addSubscription } from '../../lib/rooms/subscriptionWrites';
 import { getDefaultSubscriptionPref } from '../../lib/utils/lib/getDefaultSubscriptionPref';
 import { settings } from '../../settings';
 
@@ -52,7 +51,7 @@ export const addAllUserToRoomFn = async (userId: string, rid: IRoom['_id'], acti
 		}
 		await callbacks.run('beforeJoinRoom', user, room);
 		const autoTranslateConfig = getSubscriptionAutotranslateDefaultConfig(user);
-		const { insertedId } = await addSubscription(room, user, {
+		const { insertedId } = await Room.addSubscription(room, user, {
 			ts: now,
 			open: true,
 			alert: true,

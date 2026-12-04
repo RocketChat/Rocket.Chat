@@ -1,5 +1,5 @@
 import { Apps, AppEvents } from '@rocket.chat/apps';
-import { Message } from '@rocket.chat/core-services';
+import { Message, Room } from '@rocket.chat/core-services';
 import type { ILivechatDepartment, ILivechatInquiryRecord, IOmnichannelRoom, IOmnichannelRoomClosingInfo } from '@rocket.chat/core-typings';
 import { isOmnichannelRoom } from '@rocket.chat/core-typings';
 import { LivechatDepartment, LivechatInquiry, LivechatRooms, Subscriptions, Users } from '@rocket.chat/models';
@@ -18,7 +18,6 @@ import {
 	notifyOnRoomChangedById,
 	notifyOnSubscriptionChanged,
 } from '../notifyListener';
-import { removeRoomSubscriptions } from '../rooms/subscriptionWrites';
 
 type ChatCloser = { _id: string; username: string | undefined };
 
@@ -195,7 +194,7 @@ async function doCloseRoom(
 
 	const subs = await Subscriptions.countByRoomId(rid, { session });
 	if (subs) {
-		const removedSubs = await removeRoomSubscriptions(rid, {
+		const removedSubs = await Room.removeRoomSubscriptions(rid, {
 			async onTrash(doc) {
 				void notifyOnSubscriptionChanged(doc, 'removed');
 			},
