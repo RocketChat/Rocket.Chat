@@ -63,7 +63,7 @@ test.describe('OAuth', () => {
 
 			await test.step('expect redirect to the configured URL.', async () => {
 				await poRegistration.btnLoginWithCustomOAuth.click();
-				await expect(page).toHaveURL(/https:\/\/(www)?\.rocket\.chat/);
+				await expect(page).toHaveURL(customOAuthAuthorizeUrlPattern);
 			});
 
 			await test.step('expect OAuth button to not be visible', async () => {
@@ -133,8 +133,17 @@ test.describe('OAuth', () => {
 			});
 
 			await test.step('expect authorize flow to be redirected through the proxy', async () => {
-				await poRegistration.btnLoginWithCustomOAuth.click();
-				await expect(page).toHaveURL(/^https:\/\/oauth-proxy\.rocket\.chat\/redirect\//);
+				const proxyUrlPattern = /^https:\/\/oauth-proxy\.rocket\.chat\/redirect\//;
+				await page.route(proxyUrlPattern, (route) => route.abort('aborted'));
+
+				const [proxyRequest] = await Promise.all([page.waitForRequest(proxyUrlPattern), poRegistration.btnLoginWithCustomOAuth.click()]);
+				const proxyUrl = new URL(proxyRequest.url());
+				const authorizeUrl = new URL(decodeURIComponent(proxyUrl.pathname.slice('/redirect/'.length)));
+
+				expect(proxyRequest.isNavigationRequest()).toBe(true);
+				expect(authorizeUrl.href).toMatch(customOAuthAuthorizeUrlPattern);
+				expect(authorizeUrl.searchParams.get('redirect_uri')).toBe(`${proxyUrl.origin}/oauth_redirect`);
+				expect(authorizeUrl.searchParams.get('state')?.startsWith(`${BASE_URL}/_oauth/${customOAuthService}!`)).toBe(true);
 			});
 		});
 	});
