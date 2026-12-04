@@ -62,6 +62,7 @@ export * from './Stack';
 export * from './States';
 export * from './StatusBullet';
 export * from './Stepper';
+export * from './StepperCollapsed';
 export * from './Table';
 export * from './Tabs';
 export * from './Tag';
