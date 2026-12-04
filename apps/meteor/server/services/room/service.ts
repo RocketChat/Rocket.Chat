@@ -318,6 +318,17 @@ export class RoomService extends ServiceClassInternal implements IRoomService {
 		return deletedSubscription;
 	}
 
+	async removeUserSubscriptions(uid: IUser['_id']) {
+		const roomIds = await Subscriptions.findByUserId(uid, { projection: { rid: 1 } })
+			.map(({ rid }) => rid)
+			.toArray();
+		const removedCount = await Subscriptions.removeByUserId(uid);
+		if (removedCount) {
+			await Rooms.incUsersCountNotDMsByIds(roomIds, -1);
+		}
+		await Users.removeAllRoomsByUserId(uid);
+	}
+
 	async removeRoomSubscriptions(rid: IRoom['_id'], options?: DeleteOptions & { onTrash: (doc: ISubscription) => void }) {
 		const result = await Subscriptions.removeByRoomId(rid, options);
 		if (result.deletedCount) {
