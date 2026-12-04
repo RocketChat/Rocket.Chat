@@ -11,6 +11,7 @@ import LogsPage from './ABACLogsTab/LogsPage';
 import RoomsContextualBar from './ABACRoomsTab/RoomsContextualBar';
 import RoomsContextualBarWithData from './ABACRoomsTab/RoomsContextualBarWithData';
 import RoomsPage from './ABACRoomsTab/RoomsPage';
+import SecurityLabelsPage from './ABACSecurityLabelsTab/SecurityLabelsPage';
 import SettingsPage from './ABACSettingTab/SettingsPage';
 import AdminABACTabs from './AdminABACTabs';
 import { useABACTabPermissions } from './hooks/useABACTabPermissions';
@@ -88,6 +89,7 @@ const AdminABACPage = ({ shouldShowWarning }: AdminABACPageProps) => {
 					{tab === 'settings' && tabPermissions.settings && <SettingsPage />}
 					{tab === 'room-attributes' && tabPermissions['room-attributes'] && <AttributesPage />}
 					{tab === 'rooms' && tabPermissions.rooms && <RoomsPage />}
+					{tab === 'security-labels' && tabPermissions['security-labels'] && <SecurityLabelsPage />}
 					{tab === 'logs' && tabPermissions.logs && <LogsPage />}
 				</PageContent>
 			</Page>

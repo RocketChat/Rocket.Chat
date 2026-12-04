@@ -173,6 +173,7 @@ export const ABACQueryKeys = {
 		autocomplete: (...args: [query?: PaginatedRequest]) => [...ABACQueryKeys.rooms.all(), 'autocomplete', ...args] as const,
 		room: (roomId: string) => [...ABACQueryKeys.rooms.all(), roomId] as const,
 	},
+	securityPolicy: () => [...ABACQueryKeys.all, 'security-policy'] as const,
 };
 
 export const callHistoryQueryKeys = {

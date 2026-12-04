@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import AdminABACPage from './AdminABACPage';
 import type { ABACTab } from './hooks/useABACTabPermissions';
 import { ABAC_TAB_ORDER, useABACTabPermissions } from './hooks/useABACTabPermissions';
-import { useIsExternalAttributeStore } from './hooks/useIsExternalAttributeStore';
+import { useAreAttributesManagedElsewhere } from './hooks/useAreAttributesManagedElsewhere';
 import ABACUpsellModal from '../../../components/ABAC/ABACUpsellModal/ABACUpsellModal';
 import { useUpsellActions } from '../../../components/GenericUpsellModal/hooks';
 import SettingsProvider from '../../../providers/SettingsProvider';
@@ -21,7 +21,7 @@ const AdminABACRoute = () => {
 	const tab = useRouteParameter('tab');
 	const router = useRouter();
 	const tabPermissions = useABACTabPermissions();
-	const isExternalStore = useIsExternalAttributeStore();
+	const isExternalStore = useAreAttributesManagedElsewhere();
 	const firstAllowedTab = ABAC_TAB_ORDER.find((t) => tabPermissions[t] && !(t === 'room-attributes' && isExternalStore));
 	const isAllowedTab =
 		(ABAC_TAB_ORDER as readonly string[]).includes(tab ?? '') &&

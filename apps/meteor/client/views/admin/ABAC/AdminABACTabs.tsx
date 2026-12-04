@@ -2,7 +2,7 @@ import { useRouteParameter, useRouter } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
 import { useABACTabPermissions } from './hooks/useABACTabPermissions';
-import { useIsExternalAttributeStore } from './hooks/useIsExternalAttributeStore';
+import { useAreAttributesManagedElsewhere } from './hooks/useAreAttributesManagedElsewhere';
 import { PageTabs } from '../../../components/PageTabs';
 
 const AdminABACTabs = () => {
@@ -10,7 +10,7 @@ const AdminABACTabs = () => {
 	const router = useRouter();
 	const tab = useRouteParameter('tab');
 	const tabPermissions = useABACTabPermissions();
-	const isExternalStore = useIsExternalAttributeStore();
+	const isExternalStore = useAreAttributesManagedElsewhere();
 
 	return (
 		<PageTabs
@@ -18,6 +18,7 @@ const AdminABACTabs = () => {
 				{ id: 'settings', label: t('Settings'), hidden: !tabPermissions.settings },
 				{ id: 'room-attributes', label: t('ABAC_Room_Attributes'), hidden: !tabPermissions['room-attributes'] || isExternalStore },
 				{ id: 'rooms', label: t('Rooms'), hidden: !tabPermissions.rooms },
+				{ id: 'security-labels', label: t('ABAC_Security_Labels'), hidden: !tabPermissions['security-labels'] },
 				{ id: 'logs', label: t('ABAC_Logs'), hidden: !tabPermissions.logs },
 			]}
 			selected={tab}
