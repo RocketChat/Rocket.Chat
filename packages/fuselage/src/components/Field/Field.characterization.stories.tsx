@@ -28,7 +28,7 @@ const handlers = () => ({ onClick: fn(), onMouseEnter: fn() });
 
 const refs = {
 	field: createRef<HTMLDivElement>(),
-	row: createRef<HTMLSpanElement>(),
+	row: createRef<HTMLDivElement>(),
 	label: createRef<HTMLLabelElement>(),
 	description: createRef<HTMLSpanElement>(),
 	hint: createRef<HTMLSpanElement>(),

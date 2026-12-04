@@ -2,14 +2,14 @@ import { isWeb, styled, View } from '@tamagui/web';
 import type { AllHTMLAttributes, ElementType, MouseEvent, ReactNode, RefAttributes } from 'react';
 import { isValidElement, useMemo } from 'react';
 
-import { cx, cxx } from '../../helpers/composeClassNames';
-import { prependClassName } from '../../helpers/prependClassName';
+import ItemContent from './ItemContent';
 import { ItemContext } from './ItemContext';
+import { countLines, forEachSlot } from './lines';
 import type { TamaguiSpreadProps } from './tamaguiCompat';
 import type { ItemInset } from './types';
-import ItemContent from './ItemContent';
-import { countLines, forEachSlot } from './lines';
 import { useIdRegistry } from './useIdRegistry';
+import { cx, cxx } from '../../helpers/composeClassNames';
+import { prependClassName } from '../../helpers/prependClassName';
 
 export const holdsLines = (children: ReactNode, content: ElementType = ItemContent) => {
 	let held = false;
@@ -62,6 +62,10 @@ export type ItemProps = {
 	 * Dims the row and ignores clicks. Set the matching ARIA state through props.
 	 */
 	disabled?: boolean;
+	/**
+	 * Marks the row as the one being edited, as a message whose text is in the composer.
+	 */
+	editing?: boolean;
 	variant?: 'danger' | 'success' | 'warning';
 	/**
 	 * Declares that the content takes two lines, which widens the gap, without waiting for the browser to match the content.
@@ -141,6 +145,7 @@ const Item = ({
 	focused,
 	focusVisible,
 	disabled,
+	editing,
 	variant,
 	multiline,
 	interactive,
@@ -161,7 +166,15 @@ const Item = ({
 	const isMenuItem = !!props.role?.startsWith('menuitem');
 
 	const contextValue = useMemo(
-		() => ({ descriptionIds, registerDescription, registerTitle: isMenuItem ? registerTitle : skipRegistration, highlighted: !!highlighted, grabbable: !!grabbable, dragging: !!dragging, wide: false }),
+		() => ({
+			descriptionIds,
+			registerDescription,
+			registerTitle: isMenuItem ? registerTitle : skipRegistration,
+			highlighted: !!highlighted,
+			grabbable: !!grabbable,
+			dragging: !!dragging,
+			wide: false,
+		}),
 		[descriptionIds, registerDescription, registerTitle, isMenuItem, highlighted, grabbable, dragging],
 	);
 
@@ -185,7 +198,9 @@ const Item = ({
 	return (
 		<ItemContext.Provider value={contextValue}>
 			<StyledItem
+				// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 				{...(props as TamaguiSpreadProps)}
+				// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 				{...(typeof Tag === 'string' && Tag !== 'div' && { tag: Tag })}
 				alignStart={align === 'start'}
 				multiline={!!multiline}
@@ -210,6 +225,7 @@ const Item = ({
 							'focus-managed': focusVisible !== undefined,
 							'focus-visible': !!focusVisible,
 							'disabled': !!disabled,
+							'editing': !!editing,
 							'danger': variant === 'danger',
 							'grabbable': !!grabbable,
 							'dragging': !!dragging,
@@ -222,6 +238,7 @@ const Item = ({
 					),
 					'rcx-box rcx-box--full',
 				)}
+				// oxlint-disable-next-line rocket.chat/render-element-spread -- Tamagui styled frame requires prop spread
 				{...pressProps}
 			>
 				{children}

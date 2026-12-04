@@ -4,10 +4,11 @@ import { Box } from '../Box';
 
 export type CardHeaderProps = {
 	children: ReactNode;
+	id?: string;
 };
 
-const CardHeader = ({ children }: CardHeaderProps) => (
-	<Box rcx-card__header>
+const CardHeader = ({ children, id }: CardHeaderProps) => (
+	<Box id={id} rcx-card__header>
 		{children}
 	</Box>
 );
