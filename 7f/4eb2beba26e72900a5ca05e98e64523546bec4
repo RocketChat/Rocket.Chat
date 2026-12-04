@@ -1,0 +1,25 @@
+docs/frontend/view-isolation.md
+  s_82714d95e20ad0::t_8626ebcb7ddd77 45
+  s_82714d95e20ad0::t_1c6d3346173460 55,57,59
+  s_82714d95e20ad0::t_4badd0e33d4f76 72
+  s_82714d95e20ad0::t_b8a2710566b99d 13
+  s_82714d95e20ad0::t_83d5fea4e8ad08 51
+  s_82714d95e20ad0::t_02ad8627e64ff9 38
+  s_82714d95e20ad0::t_01a1958c67aa7d 78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7f4eb2beba26e72900a5ca05e98e64523546bec4",
+  "prompts": {},
+  "sessions": {
+    "s_82714d95e20ad0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "82465f6e-f1ab-4781-853e-e3bb641d9ca6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
