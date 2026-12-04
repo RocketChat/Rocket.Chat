@@ -749,6 +749,9 @@ API.v1.get(
 	'groups.history',
 	{
 		authRequired: true,
+		summary: 'Get the message history of a private group',
+		description:
+			'Returns the messages of the private group identified by `roomId` or by `roomName`, newest first. It returns only messages sent before `latest` (default: now) and, when `oldest` is set, after `oldest`, `count` at a time after skipping `offset`. The caller must have access to the group.',
 		query: isGroupsHistoryProps,
 		response: {
 			200: groupsHistoryResponseSchema,

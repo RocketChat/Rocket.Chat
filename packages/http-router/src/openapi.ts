@@ -46,6 +46,8 @@ export type Route = {
 	'x-permissions'?: string[];
 	'x-license'?: string[];
 	'x-two-factor-required'?: boolean;
+	// The query parameters are all of the query: the route refuses a key they do not list.
+	'x-query-closed'?: true;
 };
 
 type TOperation = 'hasAll' | 'hasAny';
@@ -251,32 +253,52 @@ const referenceSchema = (schema: AnySchema): AnySchema => {
 	return { $ref: `#/components/schemas/${$id}` };
 };
 
+/** Whether a query schema refuses the keys it does not list, so per-field parameters can say so. */
+const refusesUnlistedKeys = (schema: unknown): boolean => {
+	if (!schema || typeof schema !== 'object') {
+		return false;
+	}
+	const objectSchema = schema as ObjectSchemaLike & { additionalProperties?: unknown };
+	if (objectSchema.additionalProperties === false) {
+		return true;
+	}
+	if (objectSchema.allOf) {
+		return objectSchema.allOf.some(refusesUnlistedKeys);
+	}
+	const branches = objectSchema.anyOf ?? objectSchema.oneOf;
+	return Boolean(branches?.length) && branches!.every(refusesUnlistedKeys);
+};
+
 const collectProperties = (schema: unknown): CollectedProperties | undefined => {
 	if (!schema || typeof schema !== 'object') {
 		return undefined;
 	}
 
 	const objectSchema = schema as ObjectSchemaLike;
-
-	if (objectSchema.properties) {
-		return { properties: { ...objectSchema.properties }, required: new Set(objectSchema.required ?? []) };
-	}
+	// A branch such as `{ required: ['roomId'] }` lists no properties, and still counts.
+	const own = (objectSchema.properties || objectSchema.required) && {
+		properties: { ...objectSchema.properties },
+		required: new Set(objectSchema.required ?? []),
+	};
 
 	const branches = objectSchema.allOf ?? objectSchema.anyOf ?? objectSchema.oneOf;
 	const collected = branches?.map(collectProperties).filter((entry): entry is CollectedProperties => Boolean(entry));
 
 	if (!collected?.length) {
-		return undefined;
+		return own || undefined;
 	}
 
-	const properties = Object.assign({}, ...collected.map((entry) => entry.properties));
 	// `allOf` composes, so every branch's requirements hold; for `anyOf`/`oneOf` only the
 	// requirements shared by all branches are guaranteed.
-	const required = objectSchema.allOf
-		? new Set(collected.flatMap((entry) => [...entry.required]))
-		: new Set([...collected[0].required].filter((name) => collected.every((entry) => entry.required.has(name))));
+	const fromBranches = objectSchema.allOf
+		? collected.flatMap((entry) => [...entry.required])
+		: [...collected[0].required].filter((name) => collected.every((entry) => entry.required.has(name)));
 
-	return { properties, required };
+	// The schema's own properties and requirements apply on top of the branches', as in `{ properties, oneOf }`.
+	return {
+		properties: Object.assign({}, ...collected.map((entry) => entry.properties), own?.properties),
+		required: new Set([...fromBranches, ...(own?.required ?? [])]),
+	};
 };
 
 /**
@@ -525,6 +547,7 @@ export const buildOperation = (method: string, path: string, options: OpenAPIDoc
 		...(permissions.length && { 'x-permissions': permissions }),
 		...(options.license?.length && { 'x-license': [...options.license] }),
 		...(options.twoFactorRequired && { 'x-two-factor-required': true }),
+		...(refusesUnlistedKeys(getSchema(options.query)) && { 'x-query-closed': true as const }),
 		tags: options.tags,
 	};
 };

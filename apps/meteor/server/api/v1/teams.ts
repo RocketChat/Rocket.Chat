@@ -14,6 +14,8 @@ import {
 	isTeamsInfoProps,
 	isTeamsLeaveProps,
 	isTeamsListChildrenProps,
+	isTeamsListAllProps,
+	isTeamsListProps,
 	isTeamsListRoomsOfUserProps,
 	isTeamsListRoomsProps,
 	isTeamsMembersProps,
@@ -97,6 +99,10 @@ const teamsEndpoints = API.v1
 		'teams.list',
 		{
 			authRequired: true,
+			summary: 'List the teams you belong to',
+			description:
+				'Gets the teams the authenticated user is a member of, one page at a time. Each team includes its number of rooms and members.',
+			query: isTeamsListProps,
 			response: {
 				200: paginatedTeamsResponseSchema,
 				400: validateBadRequestErrorResponse,
@@ -121,7 +127,11 @@ const teamsEndpoints = API.v1
 		'teams.listAll',
 		{
 			authRequired: true,
+			summary: 'List all teams in the workspace',
+			description:
+				'Gets every team in the workspace, one page at a time. Each team includes its number of rooms and members. Requires the view-all-teams permission.',
 			permissionsRequired: ['view-all-teams'],
+			query: isTeamsListAllProps,
 			response: {
 				200: paginatedTeamsResponseSchema,
 				400: validateBadRequestErrorResponse,
@@ -389,6 +399,9 @@ API.v1.get(
 	'teams.listRooms',
 	{
 		authRequired: true,
+		summary: 'List the rooms of a team',
+		description:
+			'Gets the rooms of a team, one page at a time, without the team main room. Identify the team by teamId or teamName. With the view-all-team-channels permission you get every room. Otherwise you get the public rooms and the private rooms you are in. For a private team you must be a member or have the view-all-teams permission.',
 		query: isTeamsListRoomsProps,
 		response: {
 			200: paginatedRoomsResponseSchema,
@@ -434,6 +447,9 @@ API.v1.get(
 	'teams.listRoomsOfUser',
 	{
 		authRequired: true,
+		summary: 'List the team rooms a user is in',
+		description:
+			"Gets the public and private rooms of a team that a user is subscribed to, one page at a time. Identify the team by teamId or teamName. You can ask for your own rooms, or for another user's rooms if you have the view-all-team-channels permission in the team. For a private team you must be a member or have the view-all-teams permission.",
 		query: isTeamsListRoomsOfUserProps,
 		response: {
 			200: paginatedRoomsResponseSchema,
@@ -494,6 +510,9 @@ API.v1.get(
 	'teams.listChildren',
 	{
 		authRequired: true,
+		summary: 'List the rooms and discussions of a team',
+		description:
+			'Gets the rooms and discussions of a team that you can see: public rooms, rooms you are in, and discussions of the team main room. Identify the team by teamId, teamName, or the roomId of its main room. You must be a member of the team. Results come one page at a time, oldest first unless you set sort.',
 		query: isTeamsListChildrenProps,
 		response: {
 			200: ajv.compile<{ data: IRoom[]; total: number; offset: number; count: number }>({
@@ -531,6 +550,9 @@ API.v1.get(
 	'teams.members',
 	{
 		authRequired: true,
+		summary: 'List the members of a team',
+		description:
+			'Gets the active members of a team with their roles, one page at a time. Identify the team by teamId or teamName. If you are not a member and do not have the view-all-teams permission, the list is empty. A member whose status is hidden from you shows as offline.',
 		query: isTeamsMembersProps,
 		response: {
 			200: ajv.compile<{ members: ITeamMemberInfo[]; total: number; count: number; offset: number }>({
@@ -743,6 +765,9 @@ API.v1.get(
 	'teams.info',
 	{
 		authRequired: true,
+		summary: 'Get a team',
+		description:
+			'Gets the details of one team. Identify the team by teamId or teamName. You must have access to the team main room or have the view-all-teams permission.',
 		query: isTeamsInfoProps,
 		response: {
 			200: ajv.compile<{ teamInfo: ITeam }>({
@@ -816,6 +841,9 @@ API.v1.get(
 	'teams.autocomplete',
 	{
 		authRequired: true,
+		summary: 'Find teams by the start of their name',
+		description:
+			'Gets up to 10 teams whose name or display name starts with the given text, ignoring case. It returns only public teams and teams you are in, sorted by name.',
 		query: isTeamsAutocompleteProps,
 		response: {
 			200: ajv.compile<{ teams: ITeamAutocompleteResult[] }>({

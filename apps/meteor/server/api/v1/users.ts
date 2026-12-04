@@ -609,6 +609,9 @@ API.v1.get(
 	'users.info',
 	{
 		authRequired: true,
+		summary: 'Get a user',
+		description:
+			'Gets the profile of one user. Identify the user by exactly one of userId, username, importId, email or sipExtension. Lookups by importId or email, and private fields such as emails and roles, need the view-full-other-user-info permission unless the user is you. includeUserRooms works only for yourself or with the view-other-user-channels permission.',
 		query: isUsersInfoParamsGetProps,
 		response: {
 			// user shape varies by projection, permissions, and includeUserRooms
@@ -1178,6 +1181,8 @@ API.v1.get(
 	'users.getPreferences',
 	{
 		authRequired: true,
+		summary: 'Get your user preferences',
+		description: 'Gets the preferences of the authenticated user, including their language. Fails if the user has no saved settings.',
 		response: {
 			200: ajv.compile<{ preferences: Record<string, unknown> }>({
 				type: 'object',
@@ -1298,6 +1303,9 @@ API.v1
 		'users.checkUsernameAvailability',
 		{
 			authRequired: true,
+			summary: 'Check if a username is available',
+			description:
+				'Returns true in result when the authenticated user can take the username: no other user or team uses it, or it is already their own. Fails when the username is blocked or invalid, or when the user already has a username and username changes are disabled.',
 			query: isUsersCheckUsernameAvailabilityParamsGET,
 			response: {
 				200: ajv.compile<{ result: boolean }>({
@@ -1756,6 +1764,9 @@ API.v1.get(
 	'users.autocomplete',
 	{
 		authRequired: true,
+		summary: 'Find users by name or username',
+		description:
+			'Gets a short list of users that match a search term. Users you have direct messages with come first. Without the view-outside-room permission, it returns only users who share a room with you.',
 		query: isUsersAutocompleteProps,
 		response: {
 			200: ajv.compile<{ items: object[] }>({
@@ -1909,6 +1920,9 @@ API.v1
 		'users.listTeams',
 		{
 			authRequired: true,
+			summary: 'List the teams a user belongs to',
+			description:
+				'Gets the teams a user is a member of, each with an isOwner flag. Without the view-all-teams permission, private teams appear only if you are a member too.',
 			query: isUsersListTeamsProps,
 			response: {
 				200: ajv.compile<{ teams: unknown[] }>({
@@ -1992,6 +2006,9 @@ API.v1
 		'users.getPresence',
 		{
 			authRequired: true,
+			summary: 'Get the presence of a user',
+			description:
+				'Gets the presence of a user, identified by userId, username or user. With no parameter, or when the user is you, the response also has your connection status and last login. A user whose status is hidden from you shows as offline.',
 			query: isUsersGetPresenceParamsGET,
 			response: {
 				200: ajv.compile<{ presence: UserStatus; connectionStatus?: string; lastLogin?: Date }>({
@@ -2119,6 +2136,9 @@ API.v1
 		'users.getStatus',
 		{
 			authRequired: true,
+			summary: 'Get the status of a user',
+			description:
+				'Gets the status of a user, identified by userId, username or user, with its source and expiry date when set. With no parameter, or when the user is you, the response also has your connection status. A user whose status is hidden from you shows as offline.',
 			query: isUsersGetStatusParamsGET,
 			response: {
 				200: ajv.compile<{ _id: string; status: string; connectionStatus?: string; statusSource?: string; statusExpiresAt?: string }>({

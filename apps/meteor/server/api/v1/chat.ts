@@ -675,6 +675,9 @@ const chatEndpoints = API.v1
 		'chat.syncMessages',
 		{
 			authRequired: true,
+			summary: 'Sync changed and deleted room messages',
+			description:
+				'Returns the messages of a room that changed or were deleted after `lastUpdate`, with no limit, so one response can hold every change; changed messages come newest first by send time. For cursor paging, send `type` (`UPDATED` or `DELETED`) with `count` and `next` or `previous` instead of `lastUpdate`. `next` and `previous` are millisecond timestamp strings, such as the values in the `cursor` of the previous response, not ISO dates. For the first page, send `next` as `"0"` to start from the oldest change, or `previous` as the current time in milliseconds to start from the newest.',
 			query: isChatSyncMessagesProps,
 			response: {
 				200: ajv.compile<{
@@ -772,6 +775,8 @@ const chatEndpoints = API.v1
 		'chat.getMessage',
 		{
 			authRequired: true,
+			summary: 'Get a message by id',
+			description: 'Returns one message by its id. The caller must have access to the room of the message.',
 			query: isChatGetMessageProps,
 			response: {
 				200: ajv.compile<{ message: IMessage }>({
@@ -795,7 +800,7 @@ const chatEndpoints = API.v1
 			const msg = await getSingleMessage(this.userId, this.queryParams.msgId);
 
 			if (!msg) {
-				return API.v1.failure();
+				throw new ClientSafeError('error-message-not-found', 'The provided "msgId" does not match any existing message.');
 			}
 
 			const [message] = await normalizeMessagesForUser([msg], this.userId);
@@ -870,6 +875,9 @@ const chatEndpoints = API.v1
 		'chat.search',
 		{
 			authRequired: true,
+			summary: 'Search messages in a room',
+			description:
+				'Returns the messages of a room that match `searchText`, newest first, paged with `count` and `offset`. The caller must have access to the room. The response has no `total`.',
 			query: isChatSearchProps,
 			response: {
 				200: ajv.compile<{ messages: IMessage[] }>({
@@ -1061,6 +1069,8 @@ const chatEndpoints = API.v1
 		'chat.getPinnedMessages',
 		{
 			authRequired: true,
+			summary: 'List pinned messages in a room',
+			description: 'Returns the pinned messages of a room, paged with `count` and `offset`. The caller must have access to the room.',
 			query: isChatGetPinnedMessagesProps,
 			response: {
 				200: ajv.compile<{ messages: IMessage[]; count: number; offset: number; total: number }>({
@@ -1104,6 +1114,9 @@ const chatEndpoints = API.v1
 		'chat.getThreadsList',
 		{
 			authRequired: true,
+			summary: 'List threads in a room',
+			description:
+				'Returns the first message of each thread in a room, paged with `count` and `offset`, ordered by latest reply first unless `sort` is sent. Use `type` to keep only the threads the caller follows or has unread, and `text` to filter by the text of the first message. Fails when threads are disabled in the workspace.',
 			rateLimiterOptions: { numRequestsAllowed: 20, intervalTimeInMS: 10000 },
 			query: isChatGetThreadsListProps,
 			response: {
@@ -1166,6 +1179,9 @@ const chatEndpoints = API.v1
 		'chat.syncThreadsList',
 		{
 			authRequired: true,
+			summary: 'Sync changed and deleted threads in a room',
+			description:
+				'Returns the first messages of the threads in a room that changed (`update`) or were deleted (`remove`) after `updatedSince`, with no limit. Fails when threads are disabled in the workspace.',
 			query: isChatSyncThreadsListProps,
 			response: {
 				200: ajv.compile<{ threads: { update: IMessage[]; remove: IMessage[] } }>({
@@ -1231,6 +1247,9 @@ const chatEndpoints = API.v1
 		'chat.getThreadMessages',
 		{
 			authRequired: true,
+			summary: 'List the replies in a thread',
+			description:
+				'Returns the replies of a thread, without its first message, oldest first unless `sort` is sent, paged with `count` and `offset`. Send `aroundId` to get the page that has that reply near its middle; the response `offset` then tells where that page starts. Fails when threads are disabled in the workspace.',
 			rateLimiterOptions: { numRequestsAllowed: 20, intervalTimeInMS: 10000 },
 			query: isChatGetThreadMessagesProps,
 			response: {
@@ -1308,6 +1327,9 @@ const chatEndpoints = API.v1
 		'chat.syncThreadMessages',
 		{
 			authRequired: true,
+			summary: 'Sync changed and deleted replies in a thread',
+			description:
+				'Returns the replies of a thread that changed (`update`) or were deleted (`remove`) after `updatedSince`, with no limit. Fails when threads are disabled in the workspace.',
 			query: isChatSyncThreadMessagesProps,
 			response: {
 				200: ajv.compile<{ messages: { update: IMessage[]; remove: IMessage[] } }>({
@@ -1368,6 +1390,9 @@ const chatEndpoints = API.v1
 		'chat.getMentionedMessages',
 		{
 			authRequired: true,
+			summary: 'List messages that mention the caller',
+			description:
+				'Returns the messages of a room that mention the username of the calling user, newest first unless `sort` is sent, paged with `count` and `offset`. The caller must have access to the room.',
 			query: isChatGetMentionedMessagesProps,
 			response: {
 				200: ajv.compile<{ messages: IMessage[]; count: number; offset: number; total: number }>({
@@ -1406,6 +1431,9 @@ const chatEndpoints = API.v1
 		'chat.getStarredMessages',
 		{
 			authRequired: true,
+			summary: 'List messages the caller starred',
+			description:
+				'Returns the messages of a room that the calling user starred, newest first unless `sort` is sent, paged with `count` and `offset`. The caller must have access to the room.',
 			query: isChatGetStarredMessagesProps,
 			response: {
 				200: ajv.compile<{ messages: IMessage[]; count: number; offset: number; total: number }>({
@@ -1446,6 +1474,9 @@ const chatEndpoints = API.v1
 		'chat.getDiscussions',
 		{
 			authRequired: true,
+			summary: 'List discussions started in a room',
+			description:
+				'Returns the messages that started a discussion in a room, newest first, paged with `count` and `offset`. Each message has the discussion room id in `drid`. Use `text` to filter by message text.',
 			query: isChatGetDiscussionsProps,
 			response: {
 				200: ajv.compile<{ messages: IMessage[]; total: number }>({

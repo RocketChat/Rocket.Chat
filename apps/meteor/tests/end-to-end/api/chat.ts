@@ -935,6 +935,20 @@ describe('[Chat]', () => {
 			expect(res.body).to.have.property('success', true);
 			expect(res.body).to.have.nested.property('message._id', message._id);
 		});
+
+		it('should say why it fails when the message does not exist', async () => {
+			const res = await request
+				.get(api('chat.getMessage'))
+				.set(credentials)
+				.query({
+					msgId: 'invalid-message-id',
+				})
+				.expect('Content-Type', 'application/json')
+				.expect(400);
+
+			expect(res.body).to.have.property('success', false);
+			expect(res.body).to.have.property('errorType', 'error-message-not-found');
+		});
 	});
 
 	describe('/chat.postMessage attachments', () => {

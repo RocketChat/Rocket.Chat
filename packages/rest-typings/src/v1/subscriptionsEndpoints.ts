@@ -16,6 +16,7 @@ const SubscriptionsGetSchema = {
 		updatedSince: {
 			type: 'string',
 			nullable: true,
+			description: 'A date, such as an ISO 8601 date-time. When set, only the changes after this date are returned.',
 		},
 	},
 	required: [],

@@ -9,6 +9,7 @@ export const withGroupBaseProperties = (properties: Record<string, any> = {}, re
 			properties: {
 				roomId: {
 					type: 'string',
+					description: 'The ID of the private group. Send `roomId` or `roomName`, not both.',
 				},
 				...properties,
 			},
@@ -20,6 +21,7 @@ export const withGroupBaseProperties = (properties: Record<string, any> = {}, re
 			properties: {
 				roomName: {
 					type: 'string',
+					description: 'The name of the private group. Send `roomId` or `roomName`, not both.',
 				},
 				...properties,
 			},

@@ -1,167 +1,168 @@
 import { getCuratedTools, getExtendedTools } from './catalog';
 
-jest.mock('../../../../server/api', () => ({
-	API: {
-		api: {
-			typedRoutes: {
-				'/api/v1/chat.postMessage': {
-					post: {
-						tags: ['Chat'],
-						requestBody: {
-							content: {
-								'application/json': {
-									schema: {
-										oneOf: [
-											{
-												type: 'object',
-												description: 'Post by room id',
-												properties: { roomId: { type: 'string' }, text: { type: 'string', nullable: true } },
-												required: ['roomId'],
-											},
-											{
-												type: 'object',
-												description: 'Post by channel',
-												properties: { channel: { type: 'string' }, text: { type: 'string', nullable: true } },
-												required: ['channel'],
-											},
-										],
+jest.mock('../../../../server/api', () => {
+	// GET operations come from the real builder, so the specs follow the shape the router actually stores.
+	const { buildOperation } = jest.requireActual('@rocket.chat/http-router');
+	const get = (path: string, options: Record<string, unknown>) => ({
+		get: buildOperation('GET', path, { authRequired: true, ...options }),
+	});
+
+	return {
+		API: {
+			api: {
+				typedRoutes: {
+					'/api/v1/chat.postMessage': {
+						post: {
+							tags: ['Chat'],
+							requestBody: {
+								content: {
+									'application/json': {
+										schema: {
+											oneOf: [
+												{
+													type: 'object',
+													description: 'Post by room id',
+													properties: { roomId: { type: 'string' }, text: { type: 'string', nullable: true } },
+													required: ['roomId'],
+												},
+												{
+													type: 'object',
+													description: 'Post by channel',
+													properties: { channel: { type: 'string' }, text: { type: 'string', nullable: true } },
+													required: ['channel'],
+												},
+											],
+										},
 									},
 								},
 							},
 						},
 					},
-				},
-				'/api/v1/rooms.get': {
-					get: {
+					'/api/v1/rooms.get': get('/api/v1/rooms.get', {
 						tags: ['Rooms'],
-						parameters: [
-							{
-								schema: {
-									type: 'object',
-									properties: { updatedSince: { type: 'string' } },
-									additionalProperties: { type: 'string', nullable: true },
-								},
-							},
-						],
-					},
-				},
-				'/api/v1/channels.create': {
-					post: {
-						tags: ['Missing Documentation'],
-						requestBody: {
-							content: {
-								'application/json': {
-									schema: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] },
+						query: { type: 'object', properties: { updatedSince: { type: 'string' } } },
+					}),
+					'/api/v1/channels.create': {
+						post: {
+							tags: ['Missing Documentation'],
+							requestBody: {
+								content: {
+									'application/json': {
+										schema: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] },
+									},
 								},
 							},
 						},
 					},
-				},
-				'/api/v1/channels.list.joined': {
-					get: {
+					'/api/v1/channels.list.joined': get('/api/v1/channels.list.joined', {
 						tags: ['Missing Documentation'],
-						parameters: [{ schema: { type: 'object', properties: { count: { type: 'number' } } } }],
-					},
-				},
-				'/api/v1/rooms.isMember': {
-					get: {
+						query: { type: 'object', properties: { count: { type: 'number' } } },
+					}),
+					'/api/v1/rooms.isMember': get('/api/v1/rooms.isMember', {
 						tags: ['Rooms'],
-						parameters: [
-							{
-								schema: {
-									type: 'object',
-									properties: {
-										roomId: { type: 'string' },
-										userId: { type: 'string' },
-										username: { type: 'string' },
-									},
-									oneOf: [
-										{ type: 'object', required: ['roomId', 'userId'] },
-										{ type: 'object', required: ['roomId', 'username'] },
-									],
-									additionalProperties: false,
-								},
+						query: {
+							type: 'object',
+							properties: {
+								roomId: { type: 'string' },
+								userId: { type: 'string' },
+								username: { type: 'string' },
 							},
-						],
-					},
-				},
-				'/api/v1/teams.listRoomsOfUser': {
-					get: {
+							oneOf: [
+								{ type: 'object', required: ['roomId', 'userId'] },
+								{ type: 'object', required: ['roomId', 'username'] },
+							],
+							additionalProperties: false,
+						},
+					}),
+					'/api/v1/teams.listRoomsOfUser': get('/api/v1/teams.listRoomsOfUser', {
 						tags: ['Teams'],
-						parameters: [
-							{
-								schema: {
-									type: 'object',
-									properties: {
-										teamId: { type: 'string' },
-										teamName: { type: 'string' },
-										userId: { type: 'string' },
-									},
-									oneOf: [
-										{ type: 'object', required: ['teamId'] },
-										{ type: 'object', required: ['teamName'] },
-									],
-									required: ['userId'],
-									additionalProperties: false,
-								},
+						query: {
+							type: 'object',
+							properties: {
+								teamId: { type: 'string' },
+								teamName: { type: 'string' },
+								userId: { type: 'string' },
 							},
-						],
-					},
-				},
-				'/api/v1/dm.files': {
-					get: {
-						tags: ['DM'],
-						parameters: [
-							{
-								schema: {
-									oneOf: [
-										{
-											type: 'object',
-											properties: { thisIsAnExtremelyLongDiscriminatorNameThatEndsInAlpha: { type: 'string' } },
-											required: ['thisIsAnExtremelyLongDiscriminatorNameThatEndsInAlpha'],
-										},
-										{
-											type: 'object',
-											properties: { thisIsAnExtremelyLongDiscriminatorNameThatEndsInBeta: { type: 'string' } },
-											required: ['thisIsAnExtremelyLongDiscriminatorNameThatEndsInBeta'],
-										},
-									],
-								},
+							oneOf: [
+								{ type: 'object', required: ['teamId'] },
+								{ type: 'object', required: ['teamName'] },
+							],
+							required: ['userId'],
+							additionalProperties: false,
+						},
+					}),
+					'/api/v1/chat.syncMessages': get('/api/v1/chat.syncMessages', {
+						tags: ['Chat'],
+						summary: 'Sync the messages of a room',
+						query: {
+							type: 'object',
+							properties: {
+								roomId: { type: 'string', description: 'The room id' },
+								count: { type: 'number', nullable: true },
 							},
-						],
-					},
-				},
-				'/api/v1/rooms.saveDraft': {
-					post: {
-						tags: [],
-						requestBody: {
-							content: {
-								'application/json': {
-									schema: {
-										type: 'object',
-										description: 'Save a draft',
-										properties: { rid: { type: 'string' }, draft: { type: 'string' }, tmid: { type: 'string' } },
-										required: ['rid', 'draft'],
-										additionalProperties: false,
+							required: ['roomId'],
+							additionalProperties: false,
+						},
+					}),
+					'/api/v1/dm.create': {
+						post: {
+							tags: ['DM'],
+							requestBody: {
+								content: {
+									'application/json': {
+										schema: {
+											oneOf: [
+												{
+													type: 'object',
+													properties: { thisIsAnExtremelyLongDiscriminatorNameThatEndsInAlpha: { type: 'string' } },
+													required: ['thisIsAnExtremelyLongDiscriminatorNameThatEndsInAlpha'],
+												},
+												{
+													type: 'object',
+													properties: { thisIsAnExtremelyLongDiscriminatorNameThatEndsInBeta: { type: 'string' } },
+													required: ['thisIsAnExtremelyLongDiscriminatorNameThatEndsInBeta'],
+												},
+											],
+										},
 									},
 								},
 							},
 						},
 					},
-				},
-				'/api/v1/users.delete': {
-					post: {
-						tags: ['Users'],
-						requestBody: { content: { 'application/json': { schema: { type: 'object' } } } },
+					'/api/v1/rooms.saveDraft': {
+						post: {
+							tags: [],
+							requestBody: {
+								content: {
+									'application/json': {
+										schema: {
+											type: 'object',
+											description: 'Save a draft',
+											properties: { rid: { type: 'string' }, draft: { type: 'string' }, tmid: { type: 'string' } },
+											required: ['rid', 'draft'],
+											additionalProperties: false,
+										},
+									},
+								},
+							},
+						},
 					},
-				},
-				'/api/v1/users.register': {
-					post: {
-						tags: ['Users'],
-						requestBody: {
-							content: {
-								'application/json': {
-									schema: { type: 'object', properties: { username: { type: 'string' } }, required: ['username'] },
+					'/api/v1/channels.history': get('/api/v1/channels.history', { tags: ['Channels'] }),
+					'/api/v1/groups.history': get('/api/v1/groups.history', { tags: ['Groups'] }),
+					'/api/v1/users.delete': {
+						post: {
+							tags: ['Users'],
+							requestBody: { content: { 'application/json': { schema: { type: 'object' } } } },
+						},
+					},
+					'/api/v1/users.register': {
+						post: {
+							tags: ['Users'],
+							requestBody: {
+								content: {
+									'application/json': {
+										schema: { type: 'object', properties: { username: { type: 'string' } }, required: ['username'] },
+									},
 								},
 							},
 						},
@@ -169,8 +170,8 @@ jest.mock('../../../../server/api', () => ({
 				},
 			},
 		},
-	},
-}));
+	};
+});
 
 describe('MCP tool catalog', () => {
 	it('creates one curated tool per discriminated request variant', () => {
@@ -189,7 +190,7 @@ describe('MCP tool catalog', () => {
 			properties: { roomId: { type: 'string' }, text: { type: 'string' } },
 			required: ['roomId'],
 		});
-		expect(tools[4]?.inputSchema).toMatchObject({ additionalProperties: { type: 'string' } });
+		expect(tools[4]?.inputSchema).toEqual({ type: 'object', properties: { updatedSince: { type: 'string' } } });
 	});
 
 	it('only exposes allow-listed routes in the extended catalog', () => {
@@ -202,8 +203,7 @@ describe('MCP tool catalog', () => {
 				'post_channels_create',
 				'get_channels_list_joined',
 				'get_rooms_get',
-				'get_rooms_isMember_by_roomId_userId',
-				'get_rooms_isMember_by_roomId_username',
+				'get_rooms_isMember',
 			]),
 		);
 		expect(tools.some(({ name }) => name.includes('users_delete'))).toBe(false);
@@ -218,6 +218,13 @@ describe('MCP tool catalog', () => {
 		expect(getCuratedTools().some(({ name }) => name === 'post_rooms_saveDraft')).toBe(false);
 	});
 
+	it('exposes the bounded history of channels and private groups in the extended catalog', () => {
+		const names = getExtendedTools().map(({ name }) => name);
+
+		expect(names).toEqual(expect.arrayContaining(['get_channels_history', 'get_groups_history']));
+		expect(getCuratedTools().some(({ name }) => name.endsWith('_history'))).toBe(false);
+	});
+
 	it('keeps curated tool names stable when the extended catalog is enabled', () => {
 		const extendedNames = new Set(getExtendedTools().map(({ name }) => name));
 
@@ -227,31 +234,48 @@ describe('MCP tool catalog', () => {
 	it('generates unique valid names when variant discriminators exceed the MCP limit', () => {
 		const tools = getExtendedTools();
 		const names = tools.map(({ name }) => name);
-		const dmFileNames = tools.filter(({ path }) => path === '/api/v1/dm.files').map(({ name }) => name);
+		const dmCreateNames = tools.filter(({ path }) => path === '/api/v1/dm.create').map(({ name }) => name);
 
-		expect(dmFileNames).toHaveLength(2);
+		expect(dmCreateNames).toHaveLength(2);
 		expect(new Set(names).size).toBe(names.length);
 		expect(names.every((name) => name.length <= 64 && /^[a-zA-Z0-9_-]+$/.test(name))).toBe(true);
 	});
 
-	it('preserves parent properties when variants only declare required fields', () => {
-		const tools = getExtendedTools().filter(({ name }) => name.startsWith('get_rooms_isMember'));
+	it('advertises every query parameter of a GET route', () => {
+		const tool = getExtendedTools().find(({ name }) => name === 'get_chat_syncMessages');
 
-		for (const { inputSchema } of tools) {
-			const properties = inputSchema.properties as Record<string, unknown>;
-			for (const requiredProperty of inputSchema.required as string[]) {
-				expect(properties).toHaveProperty(requiredProperty);
-			}
-		}
+		expect(tool?.inputSchema).toEqual({
+			type: 'object',
+			properties: {
+				roomId: { type: 'string', description: 'The room id' },
+				count: { type: ['number', 'null'] },
+			},
+			required: ['roomId'],
+			additionalProperties: false,
+		});
+		expect(tool?.description).toBe('GET /api/v1/chat.syncMessages (Chat)\n\nSync the messages of a room');
 	});
 
-	it('preserves shared required fields without changing variant discriminators', () => {
-		const tools = getExtendedTools().filter(({ name }) => name.startsWith('get_teams_listRoomsOfUser'));
+	it('merges the query variants of a GET route into one tool', () => {
+		const tools = getExtendedTools().filter(({ path }) => path === '/api/v1/teams.listRoomsOfUser' || path === '/api/v1/rooms.isMember');
 
-		expect(tools.map(({ name }) => name)).toEqual(['get_teams_listRoomsOfUser_by_teamId', 'get_teams_listRoomsOfUser_by_teamName']);
-		for (const { inputSchema } of tools) {
-			expect(inputSchema.required).toEqual(expect.arrayContaining(['userId']));
-		}
+		expect(tools.map(({ name }) => name)).toEqual(['get_rooms_isMember', 'get_teams_listRoomsOfUser']);
+		expect(tools[0]?.inputSchema.properties).toEqual({
+			roomId: { type: 'string' },
+			userId: { type: 'string' },
+			username: { type: 'string' },
+		});
+		expect(tools[0]?.inputSchema.required).toEqual(['roomId']);
+		// The route refuses other keys, and the tool says so.
+		expect(tools[0]?.inputSchema.additionalProperties).toBe(false);
+		expect(tools[1]?.inputSchema.required).toEqual(['userId']);
+	});
+
+	it('leaves other keys allowed when the route query accepts them', () => {
+		const tool = getExtendedTools().find(({ name }) => name === 'get_channels_list_joined');
+
+		expect(tool?.inputSchema.properties).toEqual({ count: { type: 'number' } });
+		expect(tool?.inputSchema).not.toHaveProperty('additionalProperties');
 	});
 
 	it('reuses the generated catalogs between requests', () => {
