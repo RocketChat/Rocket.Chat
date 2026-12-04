@@ -10,6 +10,7 @@ const modelsMock = {
 		findOneByEmailAddress: sinon.stub(),
 		findOneByUsernameIgnoringCase: sinon.stub(),
 		findOneById: sinon.stub(),
+		insertMany: sinon.stub(),
 	},
 };
 const addUserToDefaultChannels = sinon.stub();
@@ -45,6 +46,7 @@ describe('User Converter', () => {
 		modelsMock.Users.findOneByEmailAddress.reset();
 		modelsMock.Users.findOneByUsernameIgnoringCase.reset();
 		modelsMock.Users.findOneById.reset();
+		modelsMock.Users.insertMany.reset();
 		callbacks.run.reset();
 		insertUser.reset();
 		addUserToDefaultChannels.reset();
@@ -470,7 +472,62 @@ describe('User Converter', () => {
 		});
 	});
 
-	// #TODO: Validate batch conversions
+	const usersToImport = (count: number) =>
+		Array.from({ length: count }, (_, index) => ({
+			name: `user${index}`,
+			emails: [`user${index}@domain.com`],
+			importIds: [`importId${index}`],
+			username: `username${index}`,
+		}));
+
+	const insertManyResult = (users: Array<{ _id: string }>) => ({
+		insertedIds: Object.fromEntries(users.map(({ _id }, index) => [index, _id])),
+	});
+
+	describe('[batchConversion]', () => {
+		beforeEach(() => {
+			modelsMock.Users.insertMany.callsFake(async (users: Array<{ _id: string }>) => insertManyResult(users));
+		});
+
+		it('should insert a small import in a single batch', async () => {
+			const converter = new UserConverter({ workInMemory: true, quickUserInsertion: true });
+
+			for (const user of usersToImport(3)) {
+				await converter.addObject(user);
+			}
+			await converter.convertData();
+
+			expect(modelsMock.Users.insertMany.callCount).to.be.equal(1);
+			expect(modelsMock.Users.insertMany.getCall(0).args[0]).to.have.lengthOf(3);
+			expect(modelsMock.Users.insertMany.getCall(0).args[1]).to.be.deep.equal({ ordered: false });
+		});
+
+		it('should split a large import into batches of 50 users', async () => {
+			const converter = new UserConverter({ workInMemory: true, quickUserInsertion: true });
+
+			for (const user of usersToImport(120)) {
+				await converter.addObject(user);
+			}
+			await converter.convertData();
+
+			expect(modelsMock.Users.insertMany.getCalls().map((call) => call.args[0].length)).to.be.deep.equal([50, 50, 20]);
+		});
+
+		it('should report every inserted user to afterUserImport', async () => {
+			const converter = new UserConverter({ workInMemory: true, quickUserInsertion: true });
+
+			for (const user of usersToImport(2)) {
+				await converter.addObject(user);
+			}
+			await converter.convertData();
+
+			const insertedIds = modelsMock.Users.insertMany.getCall(0).args[0].map(({ _id }: { _id: string }) => _id);
+			expect(callbacks.run.getCall(0).args).to.be.deep.equal([
+				'afterUserImport',
+				{ inserted: insertedIds, updated: [], skipped: 0, failed: 0 },
+			]);
+		});
+	});
 
 	describe('callbacks', () => {
 		it('beforeImportFn should be triggered', async () => {
@@ -600,6 +657,35 @@ describe('User Converter', () => {
 			expect(converter.saveError.getCall(0)).to.not.be.null;
 		});
 
-		// #TODO: Validate afterBatchFn
+		it('afterBatchFn should be triggered with the inserted count after each batch', async () => {
+			const afterBatchFn = sinon.stub();
+			const converter = new UserConverter({ workInMemory: true, quickUserInsertion: true });
+			modelsMock.Users.insertMany.callsFake(async (users: Array<{ _id: string }>) => insertManyResult(users));
+
+			for (const user of usersToImport(60)) {
+				await converter.addObject(user);
+			}
+			await converter.convertData({ afterBatchFn });
+
+			expect(afterBatchFn.getCalls().map((call) => call.args)).to.be.deep.equal([
+				[50, 0],
+				[10, 0],
+			]);
+		});
+
+		it('afterBatchFn should report the failed users when only part of a batch is inserted', async () => {
+			const afterBatchFn = sinon.stub();
+			const converter = new UserConverter({ workInMemory: true, quickUserInsertion: true });
+			modelsMock.Users.insertMany.rejects(
+				Object.assign(new Error('duplicate key'), { result: { result: { insertedIds: ['id1'], nInserted: 1 } } }),
+			);
+
+			for (const user of usersToImport(3)) {
+				await converter.addObject(user);
+			}
+			await converter.convertData({ afterBatchFn });
+
+			expect(afterBatchFn.calledOnceWithExactly(1, 2)).to.be.true;
+		});
 	});
 });
