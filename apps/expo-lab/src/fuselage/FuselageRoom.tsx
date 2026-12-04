@@ -37,7 +37,18 @@ import {
 	MessageComposerAction,
 } from '@rocket.chat/ui-composer';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ActionSheetIOS, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, Text as RNText, View } from 'react-native';
+import {
+	ActionSheetIOS,
+	FlatList,
+	Image,
+	KeyboardAvoidingView,
+	Modal,
+	Platform,
+	Pressable,
+	Text as RNText,
+	TouchableOpacity,
+	View,
+} from 'react-native';
 
 import { AppAvatar } from '../AppAvatar';
 import {
@@ -224,15 +235,15 @@ function NormalMessageRow({
 	return (
 		<Message>
 			<MessageLeftContainer>
-				<Pressable onPress={() => onUserPress(message.u)}>
+				<TouchableOpacity onPress={() => onUserPress(message.u)}>
 					<AppAvatar url={avatarUrl} />
-				</Pressable>
+				</TouchableOpacity>
 			</MessageLeftContainer>
 			<MessageContainer>
 				<MessageHeader>
-					<Pressable onPress={() => onUserPress(message.u)}>
+					<TouchableOpacity onPress={() => onUserPress(message.u)}>
 						<MessageName>{message.u.name || message.u.username}</MessageName>
-					</Pressable>
+					</TouchableOpacity>
 					{/* TODO(native-parity): render App/Bot badge when message.u includes role info */}
 					{message.u.username && <MessageUsername>@{message.u.username}</MessageUsername>}
 					<MessageTimestamp>{formatTime(message.ts)}</MessageTimestamp>
@@ -360,9 +371,9 @@ export function FuselageRoom({ session, room, onBack }: Props) {
 			keyboardVerticalOffset={0}
 		>
 			<View style={{ padding: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-				<Pressable onPress={onBack}>
+				<TouchableOpacity onPress={onBack}>
 					<RNText style={{ fontSize: 16 }}>{'< Back'}</RNText>
-				</Pressable>
+				</TouchableOpacity>
 				<RNText style={{ fontSize: 18, fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
 					{room.title}
 				</RNText>
@@ -377,7 +388,7 @@ export function FuselageRoom({ session, room, onBack }: Props) {
 					if (item.t) row = <SystemMessageRow message={item} />;
 					else if (item.tmid) row = <ThreadReplyRow message={item} session={session} />;
 					else row = <NormalMessageRow message={item} session={session} onUserPress={onUserPress} />;
-					return <Pressable onLongPress={() => showMessageActions(item)}>{row}</Pressable>;
+					return <TouchableOpacity activeOpacity={0.8} onLongPress={() => showMessageActions(item)}>{row}</TouchableOpacity>;
 				}}
 			/>
 			{cardUser && (

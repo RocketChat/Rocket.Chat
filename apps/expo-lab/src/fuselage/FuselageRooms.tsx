@@ -9,7 +9,7 @@ import {
 	SidebarItemTimestamp,
 	SidebarItemTitle,
 } from '@rocket.chat/fuselage';
-import { FlatList, Pressable, Text as RNText, View } from 'react-native';
+import { FlatList, Text as RNText, TouchableOpacity, View } from 'react-native';
 
 import { AppAvatar } from '../AppAvatar';
 import { roomAvatarUrl, type RoomItem } from '../api';
@@ -46,22 +46,24 @@ const headerBtnText = { fontSize: 14, fontWeight: '500' as const, color: '#2f343
 function RoomRow({ item, session, onOpen }: { item: RoomItem; session: Session; onOpen: (room: RoomItem) => void }) {
 	const sub = subtitle(item);
 	return (
-		<SidebarItem is='div' onPress={() => onOpen(item)} highlighted={item.unread > 0}>
-			<SidebarItemAvatarWrapper>
-				<AppAvatar url={roomAvatarUrl(session, item)} />
-			</SidebarItemAvatarWrapper>
-			<SidebarItemCol>
-				<SidebarItemRow>
-					<SidebarItemIcon icon={roomIcon[item.t]} />
-					<SidebarItemTitle unread={item.unread > 0}>{item.title}</SidebarItemTitle>
-					<SidebarItemTimestamp>{formatTimestamp(item.lm)}</SidebarItemTimestamp>
-				</SidebarItemRow>
-				<SidebarItemRow>
-					<SidebarItemContent>{sub}</SidebarItemContent>
-					{item.unread > 0 && <SidebarItemBadge variant='primary'>{item.unread}</SidebarItemBadge>}
-				</SidebarItemRow>
-			</SidebarItemCol>
-		</SidebarItem>
+		<TouchableOpacity activeOpacity={0.7} onPress={() => onOpen(item)}>
+			<SidebarItem is='div' highlighted={item.unread > 0}>
+				<SidebarItemAvatarWrapper>
+					<AppAvatar url={roomAvatarUrl(session, item)} />
+				</SidebarItemAvatarWrapper>
+				<SidebarItemCol>
+					<SidebarItemRow>
+						<SidebarItemIcon icon={roomIcon[item.t]} />
+						<SidebarItemTitle unread={item.unread > 0}>{item.title}</SidebarItemTitle>
+						<SidebarItemTimestamp>{formatTimestamp(item.lm)}</SidebarItemTimestamp>
+					</SidebarItemRow>
+					<SidebarItemRow>
+						<SidebarItemContent>{sub}</SidebarItemContent>
+						{item.unread > 0 && <SidebarItemBadge variant='primary'>{item.unread}</SidebarItemBadge>}
+					</SidebarItemRow>
+				</SidebarItemCol>
+			</SidebarItem>
+		</TouchableOpacity>
 	);
 }
 
@@ -74,12 +76,12 @@ export function FuselageRooms({ session, onOpen, onLogout, onGallery }: Props) {
 			<View style={{ padding: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
 				<RNText style={{ fontSize: 20, fontWeight: '700' }}>Rooms</RNText>
 				<View style={{ flexDirection: 'row', gap: 8 }}>
-					<Pressable onPress={onGallery} style={headerBtn}>
+					<TouchableOpacity onPress={onGallery} style={headerBtn}>
 						<RNText style={headerBtnText}>Components</RNText>
-					</Pressable>
-					<Pressable onPress={onLogout} style={headerBtn}>
+					</TouchableOpacity>
+					<TouchableOpacity onPress={onLogout} style={headerBtn}>
 						<RNText style={headerBtnText}>Sign out</RNText>
-					</Pressable>
+					</TouchableOpacity>
 				</View>
 			</View>
 			{error && <RNText style={{ color: 'crimson', padding: 12 }}>{error}</RNText>}
