@@ -239,6 +239,9 @@ For response fields that use complex types already defined in `@rocket.chat/core
 1. **`packages/core-typings/src/Ajv.ts`** generates JSON schemas from TypeScript types at compile time using typia:
 
    ```typescript
+   import typia from 'typia';
+   // import type { ... } for each type in the call
+
    export const schemas = typia.json.schemas<
    	[
    		(ISubscription | ICustomSound | IMessage /* | ... */),
