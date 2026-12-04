@@ -99,7 +99,7 @@ export function pushToLimit(
 }
 
 async function writeAndNotify(updateOps: AnyBulkWriteOperation<ISubscription>[], notifySubs: ISubscription[]) {
-	await Subscriptions.col.bulkWrite([...updateOps]);
+	await Subscriptions.bulkWrite([...updateOps]);
 	notifySubs.forEach((sub) => {
 		void notifyOnSubscriptionChanged(sub);
 	});

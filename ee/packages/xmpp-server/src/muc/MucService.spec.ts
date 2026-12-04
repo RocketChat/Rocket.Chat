@@ -63,7 +63,7 @@ describe('MucService.handlePossibleInvite', () => {
 
 		muc.handlePossibleInvite(mediated, 'bob@rc.tld');
 
-		expect(invites).toEqual([expect.objectContaining({ fromJid: 'Alice@remote.tld' })]);
+		expect(invites).toEqual([expect.objectContaining({ fromJid: 'alice@remote.tld' })]);
 	});
 
 	it.each([

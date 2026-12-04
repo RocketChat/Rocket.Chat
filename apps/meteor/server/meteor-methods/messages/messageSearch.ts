@@ -4,6 +4,7 @@ import { Logger } from '@rocket.chat/logger';
 import { Messages, Subscriptions, Users } from '@rocket.chat/models';
 
 import { readSecondaryPreferred } from '../../database/readSecondaryPreferred';
+import { db } from '../../database/utils';
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
 import { getHiddenMessageIds, restrictToVisibleHistory } from '../../lib/messages/historyVisibility';
 import { parseMessageSearchQuery } from '../../lib/parseMessageSearchQuery';
@@ -83,8 +84,7 @@ export const messageSearch = async function (
 
 	try {
 		const docs = await Messages.find(rid ? await restrictToVisibleHistory(userId, rid, query) : query, {
-			// @ts-expect-error col.s.db is not typed
-			readPreference: readSecondaryPreferred(Messages.col.s.db),
+			readPreference: readSecondaryPreferred(db),
 			...options,
 		}).toArray();
 

@@ -20,9 +20,7 @@ const models = {
 	},
 	Subscriptions: {
 		find: sinon.stub(),
-		col: {
-			bulkWrite: sinon.stub(),
-		},
+		bulkWrite: sinon.stub(),
 		setE2EKeyByUserIdAndRoomId: sinon.stub(),
 	},
 };
@@ -107,7 +105,7 @@ describe('resetRoomKey', () => {
 		models.Rooms.findOneById.reset();
 		models.Rooms.resetRoomKeyAndSetE2EEQueueByRoomId.reset();
 		models.Subscriptions.setE2EKeyByUserIdAndRoomId.reset();
-		models.Subscriptions.col.bulkWrite.reset();
+		models.Subscriptions.bulkWrite.reset();
 	});
 
 	it('should fail if userId does not exist', async () => {
@@ -162,8 +160,8 @@ describe('resetRoomKey', () => {
 
 		await resetRoomKey('1', '2', '3', '4');
 
-		expect(models.Subscriptions.col.bulkWrite.callCount).to.equal(1);
-		const updateOps = models.Subscriptions.col.bulkWrite.getCall(0).args[0];
+		expect(models.Subscriptions.bulkWrite.callCount).to.equal(1);
+		const updateOps = models.Subscriptions.bulkWrite.getCall(0).args[0];
 		expect(updateOps).to.have.lengthOf(10);
 		expect(updateOps.every((op: any) => op.updateOne)).to.be.true;
 		updateOps.forEach((op: any) => {
@@ -211,8 +209,8 @@ describe('resetRoomKey', () => {
 
 		await resetRoomKey('1', '2', '3', '4');
 
-		expect(models.Subscriptions.col.bulkWrite.callCount).to.equal(2);
-		expect(models.Subscriptions.col.bulkWrite.getCall(0).args[0]).to.have.lengthOf(100);
-		expect(models.Subscriptions.col.bulkWrite.getCall(1).args[0]).to.have.lengthOf(50);
+		expect(models.Subscriptions.bulkWrite.callCount).to.equal(2);
+		expect(models.Subscriptions.bulkWrite.getCall(0).args[0]).to.have.lengthOf(100);
+		expect(models.Subscriptions.bulkWrite.getCall(1).args[0]).to.have.lengthOf(50);
 	});
 });

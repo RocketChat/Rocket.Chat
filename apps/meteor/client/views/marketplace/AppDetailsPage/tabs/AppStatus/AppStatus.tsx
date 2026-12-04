@@ -128,7 +128,7 @@ const AppStatus = ({ app, showStatus = true, isAppDetailsPage, installed }: AppS
 	};
 
 	return (
-		<Stack direction='row' align='center'>
+		<Stack direction='row' align='center' gap='x8'>
 			{button && isAppDetailsPage && (!installed || canUpdate) && (
 				<AppAcquireAction withPrice={!!shouldShowPriceDisplay} hidden={!showStatus && !loading}>
 					<Button

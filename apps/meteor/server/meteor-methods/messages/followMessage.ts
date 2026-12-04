@@ -3,7 +3,6 @@ import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IMessage, IUser } from '@rocket.chat/core-typings';
 import { Messages } from '@rocket.chat/models';
 
-import { RateLimiterClass as RateLimiter } from '../../lib/RateLimiter';
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
 import type { HistoryCheckedMessage } from '../../lib/messages/historyVisibility';
 import { canSeeMessage, historyCheckedMessageProjection } from '../../lib/messages/historyVisibility';
@@ -47,9 +46,3 @@ export const followMessage = async (user: IUser, { mid }: { mid: IMessage['_id']
 
 	return followResult;
 };
-
-RateLimiter.limitMethod('followMessage', 5, 5000, {
-	userId() {
-		return true;
-	},
-});

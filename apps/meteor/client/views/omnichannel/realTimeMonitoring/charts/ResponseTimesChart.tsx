@@ -1,14 +1,11 @@
 import type { ILivechatDepartment } from '@rocket.chat/core-typings';
-import type { Box } from '@rocket.chat/fuselage';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import type * as chartjs from 'chart.js';
 import type { TFunction } from 'i18next';
-import type { ComponentPropsWithoutRef } from 'react';
 import { useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import Chart from './Chart';
 import { getMomentChartLabelsAndData } from './getMomentChartLabelsAndData';
 import { getMomentCurrentLabel } from './getMomentCurrentLabel';
 import { useChartContext } from './useChartContext';
@@ -16,6 +13,7 @@ import { useUpdateChartData } from './useUpdateChartData';
 import { secondsToHHMMSS } from '../../../../../lib/utils/secondsToHHMMSS';
 import { omnichannelQueryKeys } from '../../../../lib/queryKeys';
 import { drawLineChart } from '../../chartHandler';
+import Chart from '../layout/Chart';
 
 const [labels, initialData] = getMomentChartLabelsAndData();
 const tooltipCallbacks = {
@@ -44,9 +42,9 @@ const init = (canvas: HTMLCanvasElement, context: chartjs.Chart<'line'> | undefi
 export type ResponseTimesChartProps = {
 	departmentId: ILivechatDepartment['_id'];
 	dateRange: { start: string; end: string };
-} & Omit<ComponentPropsWithoutRef<typeof Box>, 'data'>;
+};
 
-const ResponseTimesChart = ({ departmentId, dateRange, ...props }: ResponseTimesChartProps) => {
+const ResponseTimesChart = ({ departmentId, dateRange }: ResponseTimesChartProps) => {
 	const { t } = useTranslation();
 
 	const canvas = useRef<HTMLCanvasElement | null>(null);
@@ -96,7 +94,7 @@ const ResponseTimesChart = ({ departmentId, dateRange, ...props }: ResponseTimes
 		updateChartData(label, [reactionAvg, reactionLongest, responseAvg, responseLongest]);
 	}, [context, reactionAvg, reactionLongest, responseAvg, responseLongest, isSuccess, t, updateChartData]);
 
-	return <Chart canvasRef={canvas} {...props} />;
+	return <Chart canvasRef={canvas} />;
 };
 
 export default ResponseTimesChart;

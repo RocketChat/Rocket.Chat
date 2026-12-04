@@ -3,7 +3,7 @@ import { UserStatus, type IUser } from '@rocket.chat/core-typings';
 import type { ServerMethods } from '@rocket.chat/ddp-client';
 import { Meteor } from 'meteor/meteor';
 
-import { RateLimiterClass as RateLimiter } from '../../lib/RateLimiter';
+import { limitMethodPerUser } from '../../lib/rateLimiting/ddpRateLimiter';
 import { settings } from '../../settings';
 
 declare module '@rocket.chat/ddp-client' {
@@ -45,6 +45,6 @@ Meteor.methods<ServerMethods>({
 	},
 });
 
-RateLimiter.limitMethod('setUserStatus', 1, 1000, {
-	userId: () => true,
-});
+if (process.env.TEST_MODE !== 'true' && process.env.TEST_MODE !== 'api') {
+	limitMethodPerUser('setUserStatus', 1, 1000);
+}

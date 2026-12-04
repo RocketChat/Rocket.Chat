@@ -24,26 +24,24 @@ export class AbacAttributesRaw extends BaseRaw<IAbacAttribute> {
 	}
 
 	findAllKeys(): Promise<string[]> {
-		return this.col.distinct('key');
+		return this.distinct('key');
 	}
 
 	async countTotalValues(): Promise<number> {
-		const [result] = await this.col
-			.aggregate<{ totalValues: number }>([
-				{
-					$group: {
-						_id: null,
-						totalValues: {
-							$sum: {
-								$size: {
-									$ifNull: ['$values', []],
-								},
+		const [result] = await this.aggregate<{ totalValues: number }>([
+			{
+				$group: {
+					_id: null,
+					totalValues: {
+						$sum: {
+							$size: {
+								$ifNull: ['$values', []],
 							},
 						},
 					},
 				},
-			])
-			.toArray();
+			},
+		]).toArray();
 
 		return result?.totalValues ?? 0;
 	}

@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { OnConfirm } from './TwoFactorModal';
 import { Method } from './TwoFactorModal';
+import { getErrorMessage } from '../../lib/errorHandling';
 
 export type TwoFactorEmailModalProps = {
 	onConfirm: OnConfirm;
@@ -62,7 +63,9 @@ const TwoFactorEmailModal = ({ onConfirm, onClose, invalidAttempt, emailOrUserna
 			const expired = errorType === 'error-challenge-expired' || errorType === 'error-challenge-not-found';
 			dispatchToastMessage({
 				type: 'error',
-				message: expired ? t('Two-factor_authentication_expired') : t('error-email-send-failed', { message: error }),
+				message: expired
+					? t('Two-factor_authentication_expired')
+					: t('error-email-send-failed', { message: getErrorMessage(error, 'Something_went_wrong') }),
 			});
 		}
 	};

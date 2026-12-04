@@ -1,5 +1,5 @@
 import type { IRoom, IUpload } from '@rocket.chat/core-typings';
-import type { FindCursor, WithId, Filter, FindOptions, UpdateResult, Document } from 'mongodb';
+import type { ReadPreferenceLike, FindCursor, WithId, Filter, FindOptions, UpdateResult, Document } from 'mongodb';
 
 import type { FindPaginated } from './IBaseModel';
 import type { IBaseUploadsModel } from './IBaseUploadsModel';
@@ -12,6 +12,8 @@ export type UploadHistoryVisibility = {
 };
 
 export interface IUploadsModel extends IBaseUploadsModel<IUpload> {
+	getTotalSize(readPreference: ReadPreferenceLike): Promise<number>;
+
 	findPaginatedWithoutThumbs(
 		query: Filter<IUpload>,
 		options?: any,
