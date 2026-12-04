@@ -44,6 +44,7 @@ import {
 	notifyOnSubscriptionChanged,
 	notifyOnRoomChanged,
 } from '../notifyListener';
+import { removeRoomSubscriptions } from '../rooms/subscriptionWrites';
 
 export async function getRoom(
 	guest: ILivechatVisitor,
@@ -285,17 +286,11 @@ export async function removeOmnichannelRoom(rid: string) {
 	const result = await Promise.allSettled([
 		Messages.removeByRoomId(rid),
 		ReadReceipts.removeByRoomId(rid),
-		(async () => {
-			const removedSubscriptions = await Subscriptions.removeByRoomId(rid, {
-				async onTrash(doc) {
-					void notifyOnSubscriptionChanged(doc, 'removed');
-				},
-			});
-			if (removedSubscriptions.deletedCount) {
-				await Rooms.incUsersCountByIds([rid], -removedSubscriptions.deletedCount);
-			}
-			await Users.removeRoomByRoomId(rid);
-		})(),
+		removeRoomSubscriptions(rid, {
+			async onTrash(doc) {
+				void notifyOnSubscriptionChanged(doc, 'removed');
+			},
+		}),
 		LivechatInquiry.removeByRoomId(rid),
 		LivechatRooms.removeById(rid),
 		ReadReceiptsArchive.removeByRoomId(rid),

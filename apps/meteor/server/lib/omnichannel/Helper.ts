@@ -35,7 +35,6 @@ import {
 	Subscriptions,
 	Users,
 	LivechatContacts,
-	Rooms,
 } from '@rocket.chat/models';
 import { removeEmpty, validateEmail as validatorFunc } from '@rocket.chat/tools';
 import type { ClientSession } from 'mongodb';
@@ -61,6 +60,7 @@ import {
 	notifyOnRoomChangedById,
 	notifyOnLivechatInquiryChangedByRoom,
 } from '../notifyListener';
+import { removeSubscription } from '../rooms/subscriptionWrites';
 
 const logger = new Logger('LivechatHelper');
 export const allowAgentSkipQueue = (agent: SelectedAgent) => {
@@ -295,11 +295,7 @@ export const removeAgentFromSubscription = async (rid: string, { _id, username }
 		return;
 	}
 
-	const deletedSubscription = await Subscriptions.removeByRoomIdAndUserId(rid, _id);
-	if (deletedSubscription) {
-		await Rooms.incUsersCountById(rid, -1);
-	}
-	await Users.removeRoomByUserId(_id, rid);
+	const deletedSubscription = await removeSubscription(rid, _id);
 	if (deletedSubscription) {
 		void notifyOnSubscriptionChanged(deletedSubscription, 'removed');
 	}

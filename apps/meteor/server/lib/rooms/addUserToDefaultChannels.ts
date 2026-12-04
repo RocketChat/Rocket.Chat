@@ -1,12 +1,13 @@
 import { Message } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
-import { Subscriptions, Rooms, Users } from '@rocket.chat/models';
+import { Subscriptions } from '@rocket.chat/models';
 
 import { filterDefaultChannelsForUser } from './filterDefaultChannelsForUser';
 import { getDefaultChannels } from './getDefaultChannels';
 import { callbacks } from '../callbacks';
 import { getSubscriptionAutotranslateDefaultConfig } from '../getSubscriptionAutotranslateDefaultConfig';
 import { notifyOnSubscriptionChangedById } from '../notifyListener';
+import { addSubscription } from './subscriptionWrites';
 import { getDefaultSubscriptionPref } from '../utils/lib/getDefaultSubscriptionPref';
 
 export const addUserToDefaultChannels = async function (user: IUser, silenced?: boolean): Promise<void> {
@@ -18,7 +19,7 @@ export const addUserToDefaultChannels = async function (user: IUser, silenced?: 
 			const autoTranslateConfig = getSubscriptionAutotranslateDefaultConfig(user);
 
 			// Add a subscription to this user
-			const { insertedId } = await Subscriptions.createWithRoomAndUser(room, user, {
+			const { insertedId } = await addSubscription(room, user, {
 				ts: new Date(),
 				open: true,
 				alert: true,
@@ -29,11 +30,6 @@ export const addUserToDefaultChannels = async function (user: IUser, silenced?: 
 				...autoTranslateConfig,
 				...getDefaultSubscriptionPref(user),
 			});
-
-			await Rooms.incUsersCountById(room._id, 1);
-			if (!['d', 'l'].includes(room.t)) {
-				await Users.addRoomByUserId(user._id, room._id);
-			}
 
 			if (insertedId) {
 				void notifyOnSubscriptionChangedById(insertedId, 'inserted');

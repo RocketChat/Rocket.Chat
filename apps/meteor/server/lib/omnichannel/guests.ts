@@ -8,10 +8,8 @@ import {
 	Messages,
 	ReadReceipts,
 	ReadReceiptsArchive,
-	Subscriptions,
 	LivechatContacts,
 	Users,
-	Rooms,
 } from '@rocket.chat/models';
 import UAParser from 'ua-parser-js';
 
@@ -22,6 +20,7 @@ import { hasPermissionAsync } from '../authorization/hasPermission';
 import { i18n } from '../i18n';
 import { FileUpload } from '../media/file-upload';
 import { notifyOnSubscriptionChanged, notifyOnLivechatInquiryChanged, notifyOnLivechatInquiryChangedByToken } from '../notifyListener';
+import { removeRoomSubscriptions } from '../rooms/subscriptionWrites';
 
 export async function saveGuest(
 	guestData: Pick<ILivechatVisitor, '_id' | 'name' | 'livechatData'> & { email?: string; phone?: string },
@@ -111,17 +110,11 @@ async function cleanGuestHistory(_id: string) {
 	const cursor = LivechatRooms.findByVisitorId(_id, { projection: { _id: 1 } });
 	for await (const room of cursor) {
 		await Promise.all([
-			(async () => {
-				const removedSubscriptions = await Subscriptions.removeByRoomId(room._id, {
-					async onTrash(doc) {
-						void notifyOnSubscriptionChanged(doc, 'removed');
-					},
-				});
-				if (removedSubscriptions.deletedCount) {
-					await Rooms.incUsersCountByIds([room._id], -removedSubscriptions.deletedCount);
-				}
-				await Users.removeRoomByRoomId(room._id);
-			})(),
+			removeRoomSubscriptions(room._id, {
+				async onTrash(doc) {
+					void notifyOnSubscriptionChanged(doc, 'removed');
+				},
+			}),
 			FileUpload.removeFilesByRoomId(room._id),
 			Messages.removeByRoomId(room._id),
 			ReadReceipts.removeByRoomId(room._id),

@@ -32,6 +32,7 @@ import { removeUserFromRoom, performUserRemoval } from '../../lib/rooms/removeUs
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
 import { saveRoomName } from '../../lib/rooms/settings';
 import { saveRoomTopic } from '../../lib/rooms/settings/saveRoomTopic';
+import { addSubscription } from '../../lib/rooms/subscriptionWrites';
 import { getDefaultSubscriptionPref } from '../../lib/utils/lib/getDefaultSubscriptionPref';
 import { getValidRoomName } from '../../lib/utils/lib/getValidRoomName';
 import { createDirectMessage } from '../../meteor-methods/messages/createDirectMessage';
@@ -320,7 +321,7 @@ export class RoomService extends ServiceClassInternal implements IRoomService {
 	}): Promise<string | undefined> {
 		const autoTranslateConfig = getSubscriptionAutotranslateDefaultConfig(userToBeAdded);
 
-		const { insertedId } = await Subscriptions.createWithRoomAndUser(room, userToBeAdded, {
+		const { insertedId } = await addSubscription(room, userToBeAdded, {
 			ts,
 			open: !createAsHidden,
 			alert: createAsHidden ? false : !skipAlertSound,
@@ -335,11 +336,6 @@ export class RoomService extends ServiceClassInternal implements IRoomService {
 			// `name` is optional for users, so fall back to the username like `getNameForDMs` does
 			...(room.t === 'd' && inviter && { fname: inviter.name || inviter.username, name: inviter.username }),
 		});
-
-		await Rooms.incUsersCountById(room._id, 1);
-		if (!['d', 'l'].includes(room.t)) {
-			await Users.addRoomByUserId(userToBeAdded._id, room._id);
-		}
 
 		if (insertedId) {
 			void notifyOnSubscriptionChangedById(insertedId, 'inserted');

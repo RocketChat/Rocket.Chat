@@ -12,6 +12,7 @@ import { beforeAddUserToRoom as beforeAddUserToRoomPatch } from '../../hooks/roo
 import { settings } from '../../settings';
 import { beforeAddUserToRoom } from '../callbacks/beforeAddUserToRoom';
 import { notifyOnRoomChangedById, notifyOnSubscriptionChanged } from '../notifyListener';
+import { removeSubscription } from './subscriptionWrites';
 
 const runBeforeAddUserToRoomHooks = async (userToBeAdded: IUser, room: IRoom, inviter?: Pick<IUser, '_id' | 'username'>) => {
 	try {
@@ -105,11 +106,7 @@ export const addUserToRoom = async (
 			return true;
 		}
 
-		const deletedSub = await Subscriptions.removeByRoomIdAndUserId(rid, userToBeAdded._id);
-		if (deletedSub) {
-			await Rooms.incUsersCountById(rid, -1);
-		}
-		await Users.removeRoomByUserId(userToBeAdded._id, rid);
+		const deletedSub = await removeSubscription(rid, userToBeAdded._id);
 		if (!deletedSub) {
 			return true;
 		}
