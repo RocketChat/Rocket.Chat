@@ -449,7 +449,7 @@ export class NotificationsModule {
 			}
 		});
 
-		this.streamRoomData.allowEmit(async function (_eventName, room) {
+		this.streamRoomData.allowEmit(async function (_eventName, room: StreamerCallbackArgs<'room-data', string>[0]) {
 			const visible = await visibleRoom(this, room);
 			return visible === room ? true : visible;
 		});
