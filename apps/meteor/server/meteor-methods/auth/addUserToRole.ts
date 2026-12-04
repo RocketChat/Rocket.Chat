@@ -1,6 +1,6 @@
-import { api, Authorization, ClientSafeError } from '@rocket.chat/core-services';
+import { api, ClientSafeError } from '@rocket.chat/core-services';
 import type { IRole, IUser } from '@rocket.chat/core-typings';
-import { Roles, Users } from '@rocket.chat/models';
+import { Roles, Subscriptions, Users } from '@rocket.chat/models';
 
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { addUserRolesAsync } from '../../lib/roles/addUserRoles';
@@ -47,10 +47,14 @@ export const addUserToRole = async (userId: string, roleId: string, username: IU
 		});
 	}
 
-	if (scope && !(await Authorization.canAddUserToRole(user._id, role, scope))) {
-		throw new ClientSafeError('error-invalid-user', 'User is not part of given room', {
-			method: 'authorization:addUserToRole',
-		});
+	if (scope) {
+		const isInRoleScope =
+			role.scope === 'Subscriptions' ? await Subscriptions.isUserInRoleScope(user._id, scope) : await Users.isUserInRoleScope(user._id);
+		if (!isInRoleScope) {
+			throw new ClientSafeError('error-invalid-user', 'User is not part of given room', {
+				method: 'authorization:addUserToRole',
+			});
+		}
 	}
 
 	const add = await addUserRolesAsync(user._id, [role._id], scope);

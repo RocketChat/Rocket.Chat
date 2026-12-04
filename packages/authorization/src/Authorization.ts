@@ -277,16 +277,4 @@ export class Authorization extends ServiceClass implements IAuthorization {
 
 		return false;
 	}
-
-	async canAddUserToRole(userId: IUser['_id'], role: Pick<IRole, 'scope'>, scope: IRoom['_id']): Promise<boolean> {
-		if (process.env.NODE_ENV === 'development' && (scope === 'Users' || scope === 'Subscriptions')) {
-			throw new Error('Authorization.canAddUserToRole received a role scope instead of a scope value.');
-		}
-
-		if (role.scope === 'Subscriptions') {
-			return Subscriptions.isUserInRoleScope(userId, scope);
-		}
-
-		return Users.isUserInRoleScope(userId);
-	}
 }
