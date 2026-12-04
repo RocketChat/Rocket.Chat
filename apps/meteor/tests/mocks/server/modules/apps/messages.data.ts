@@ -1,30 +1,12 @@
 import { faker } from '@faker-js/faker';
 import type { IAppsMessage } from '@rocket.chat/apps';
 import { RoomType } from '@rocket.chat/apps-engine/definition/rooms';
-import { UserStatusConnection, UserType } from '@rocket.chat/apps-engine/definition/users';
+import type { IMessage } from '@rocket.chat/core-typings';
 
+import { UsersMock } from './models/Users.mock';
 import { createFakeMessage, createFakeMessageWithAttachment } from '../../../data';
 
-const sender = {
-	id: 'rocket.cat',
-	username: 'rocket.cat',
-	emails: [
-		{
-			address: 'rocketcat@rocket.chat',
-			verified: true,
-		},
-	],
-	type: UserType.BOT,
-	isEnabled: true,
-	name: 'Rocket.Cat',
-	roles: ['bot'],
-	status: 'online',
-	statusConnection: UserStatusConnection.ONLINE,
-	utcOffset: 0,
-	createdAt: new Date('2019-04-13T01:33:14.191Z'),
-	lastLoginAt: new Date('2019-04-13T01:33:14.191Z'),
-	updatedAt: new Date('2019-04-13T01:33:14.191Z'),
-};
+const sender = UsersMock.convertedData['rocket.cat'];
 
 export const appMessageMock = {
 	id: 'appMessageMock',
@@ -44,7 +26,7 @@ export const appMessageMock = {
 	_unmappedProperties_: {
 		t: 'uj',
 	},
-} satisfies IAppsMessage & { _unmappedProperties_: { t: string } };
+} satisfies IAppsMessage & { _unmappedProperties_: Pick<IMessage, 't'> };
 
 export const appPartialMessageMock = {
 	id: 'appPartialMessageMock',
@@ -52,7 +34,7 @@ export const appPartialMessageMock = {
 	groupable: false,
 	emoji: ':smirk:',
 	alias: 'rocket.feline',
-};
+} satisfies Partial<IAppsMessage>;
 
 export const appMessageInvalidRoomMock = {
 	...appMessageMock,

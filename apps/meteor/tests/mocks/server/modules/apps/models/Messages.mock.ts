@@ -1,10 +1,12 @@
+import type { IMessage } from '@rocket.chat/core-typings';
+
 import { BaseModelMock } from './BaseModel.mock';
 
 export class MessagesMock extends BaseModelMock {
 	data = {
 		SimpleMessageMock: {
 			_id: 'SimpleMessageMock',
-			t: 'uj' as const,
+			t: 'uj',
 			rid: 'GENERAL',
 			ts: new Date('2019-03-30T01:22:08.389Z'),
 			msg: 'rocket.cat',
@@ -32,5 +34,5 @@ export class MessagesMock extends BaseModelMock {
 			mentions: [],
 			channels: [],
 		},
-	};
+	} satisfies Record<string, IMessage>;
 }

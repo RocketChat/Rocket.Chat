@@ -1,14 +1,15 @@
-import type { IAppRoomsConverter, IAppServerOrchestrator, IAppsRoom, IAppsLivechatRoom, IAppsRoomRaw } from '@rocket.chat/apps';
+import type { IAppRoomsConverter, IAppsRoom, IAppsLivechatRoom, IAppsRoomRaw } from '@rocket.chat/apps';
 import type { IRoom } from '@rocket.chat/core-typings';
 import { Rooms } from '@rocket.chat/models';
 import * as z from 'zod';
 
+import type { ConverterLookup } from './ConverterLookup';
 import { appRoomToRocketChat, createRoomCodec, decodeRoomRaw } from './codecs/rooms';
 
 export class AppRoomsConverter implements IAppRoomsConverter {
 	private readonly codec: ReturnType<typeof createRoomCodec>;
 
-	constructor(protected readonly orch: IAppServerOrchestrator) {
+	constructor(protected readonly orch: ConverterLookup) {
 		this.orch = orch;
 		this.codec = createRoomCodec(orch);
 	}
@@ -41,11 +42,15 @@ export class AppRoomsConverter implements IAppRoomsConverter {
 
 	async convertAppRoom(room: IAppsRoom): Promise<IRoom>;
 
+	async convertAppRoom(room: Partial<IAppsRoom>, isPartial: true): Promise<Partial<IRoom>>;
+
 	async convertAppRoom(room: IAppsRoom, isPartial: boolean): Promise<Partial<IRoom>>;
 
 	async convertAppRoom(room: IAppsRoom | undefined | null, isPartial?: boolean): Promise<Partial<IRoom> | undefined>;
 
-	async convertAppRoom(room: IAppsRoom | undefined | null, isPartial = false): Promise<Partial<IRoom> | undefined> {
+	async convertAppRoom(
+		...[room, isPartial]: [Partial<IAppsRoom>, true] | [IAppsRoom | undefined | null, boolean?]
+	): Promise<Partial<IRoom> | undefined> {
 		if (!room) {
 			return undefined;
 		}

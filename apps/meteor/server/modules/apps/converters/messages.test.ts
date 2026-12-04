@@ -1,8 +1,6 @@
 import { rejects } from 'node:assert/strict';
 import { before, describe, it, mock } from 'node:test';
 
-import type { IAppServerOrchestrator } from '@rocket.chat/apps';
-import type { IMessage } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 
@@ -14,7 +12,7 @@ import {
 import { MessagesMock } from '../../../../tests/mocks/server/modules/apps/models/Messages.mock';
 import { RoomsMock } from '../../../../tests/mocks/server/modules/apps/models/Rooms.mock';
 import { UsersMock } from '../../../../tests/mocks/server/modules/apps/models/Users.mock';
-import { AppServerOrchestratorMock } from '../../../../tests/mocks/server/modules/apps/orchestrator.mock';
+import { converterOrchestrator } from '../../../../tests/mocks/server/modules/apps/orchestrator.mock';
 
 let AppMessagesConverter: typeof import('./messages').AppMessagesConverter;
 
@@ -24,11 +22,6 @@ before(async () => {
 			Random: {
 				id: () => 1,
 			},
-		},
-	});
-	mock.module('@rocket.chat/core-typings', {
-		exports: {
-			isMessageFromVisitor: (message: IMessage) => 'token' in message,
 		},
 	});
 	({ AppMessagesConverter } = await import('./messages'));
@@ -42,19 +35,7 @@ describe('The AppMessagesConverter instance', () => {
 		mockModel('Rooms', new RoomsMock());
 		mockModel('Users', new UsersMock());
 
-		const orchestrator = new AppServerOrchestratorMock({
-			users: {
-				convertById: (id: keyof typeof UsersMock.convertedData) => UsersMock.convertedData[id],
-				convertToApp: (user: { _id: string; username: string; name?: string }) => ({
-					id: user._id,
-					username: user.username,
-					name: user.name,
-				}),
-			},
-			rooms: { convertById: async (id: keyof typeof RoomsMock.convertedData) => RoomsMock.convertedData[id] },
-		});
-
-		messagesConverter = new AppMessagesConverter(orchestrator as unknown as IAppServerOrchestrator);
+		messagesConverter = new AppMessagesConverter(converterOrchestrator);
 		messagesMock = new MessagesMock();
 	});
 
@@ -141,7 +122,6 @@ describe('The AppMessagesConverter instance', () => {
 		});
 
 		it('should return a proper schema when receiving a partial object', async () => {
-			// @ts-expect-error Partial updates intentionally omit the required room and sender.
 			const rocketchatMessage = await messagesConverter.convertAppMessage(appPartialMessageMock, true);
 
 			expect(rocketchatMessage).to.have.property('_id', 'appPartialMessageMock');
@@ -165,7 +145,6 @@ describe('The AppMessagesConverter instance', () => {
 		it('should not merge `_unmappedProperties_` into the returned message when receiving a partial object', async () => {
 			const invalidPartialMessage = { ...appPartialMessageMock, _unmappedProperties_: { t: 'uj' } };
 
-			// @ts-expect-error Partial updates intentionally omit the required room and sender.
 			const rocketchatMessage = await messagesConverter.convertAppMessage(invalidPartialMessage, true);
 
 			expect(rocketchatMessage).to.not.have.property('_unmappedProperties_');

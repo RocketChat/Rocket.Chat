@@ -1,11 +1,4 @@
-import type {
-	IAppMessagesConverter,
-	IAppRoomsConverter,
-	IAppServerOrchestrator,
-	IAppsMessage,
-	IAppsMesssageRaw,
-	IAppUsersConverter,
-} from '@rocket.chat/apps';
+import type { IAppMessagesConverter, IAppRoomsConverter, IAppsMessage, IAppsMesssageRaw, IAppUsersConverter } from '@rocket.chat/apps';
 import type { IMessageAttachment } from '@rocket.chat/apps-engine/definition/messages';
 import { isMessageFromVisitor } from '@rocket.chat/core-typings';
 import type { IMessage } from '@rocket.chat/core-typings';
@@ -13,6 +6,7 @@ import { Messages, Rooms, Users } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import { removeEmpty } from '@rocket.chat/tools';
 
+import type { ConverterLookup } from './ConverterLookup';
 import { cachedFunction } from './cachedFunction';
 import { mappedDecodeAsync } from './codecs/mappedData';
 import { convertMessageFiles } from './convertMessageFiles';
@@ -38,7 +32,7 @@ export class AppMessagesConverter implements IAppMessagesConverter {
 		}
 	>();
 
-	constructor(protected readonly orch: IAppServerOrchestrator) {
+	constructor(protected readonly orch: ConverterLookup<'users' | 'rooms'>) {
 		this.orch = orch;
 	}
 
@@ -180,6 +174,8 @@ export class AppMessagesConverter implements IAppMessagesConverter {
 	convertAppMessage(message: undefined | null): Promise<undefined>;
 
 	convertAppMessage(message: IAppsMessage): Promise<IMessage | undefined>;
+
+	convertAppMessage(message: Partial<IAppsMessage>, isPartial: true): Promise<Partial<IMessage>>;
 
 	convertAppMessage(message: IAppsMessage, isPartial: boolean): Promise<Partial<IMessage>>;
 

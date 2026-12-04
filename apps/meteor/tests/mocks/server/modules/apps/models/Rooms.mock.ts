@@ -1,9 +1,16 @@
+import type { IAppsRoom } from '@rocket.chat/apps';
+import { RoomType } from '@rocket.chat/apps-engine/definition/rooms';
+import { UserStatus, type IRoom } from '@rocket.chat/core-typings';
+
 import { BaseModelMock } from './BaseModel.mock';
+import { UsersMock } from './Users.mock';
+import { createFakeOmnichannelRoom } from '../../../../data';
 
 export class RoomsMock extends BaseModelMock {
 	data = {
 		GENERAL: {
 			_id: 'GENERAL',
+			u: { _id: 'rocket.cat', username: 'rocket.cat' },
 			ts: new Date('2019-03-27T20:51:36.808Z'),
 			t: 'c',
 			name: 'general',
@@ -13,7 +20,7 @@ export class RoomsMock extends BaseModelMock {
 			default: true,
 			_updatedAt: new Date('2019-04-10T17:44:34.931Z'),
 			lastMessage: {
-				_id: 1,
+				_id: '1',
 				t: 'uj',
 				rid: 'GENERAL',
 				ts: new Date('2019-03-30T01:22:08.389Z'),
@@ -28,7 +35,7 @@ export class RoomsMock extends BaseModelMock {
 			lm: new Date('2019-04-10T17:44:34.873Z'),
 		},
 
-		LivechatRoom: {
+		LivechatRoom: createFakeOmnichannelRoom({
 			_id: 'LivechatRoom',
 			msgs: 41,
 			usersCount: 1,
@@ -40,7 +47,8 @@ export class RoomsMock extends BaseModelMock {
 				_id: 'yDLaWs5Rzf5mzQsmB',
 				username: 'guest-4',
 				token: 'tkps932ccsl6me7intd3',
-				status: 'away',
+				status: UserStatus.AWAY,
+				activity: [],
 			},
 			servedBy: {
 				_id: 'rocket.cat',
@@ -69,13 +77,12 @@ export class RoomsMock extends BaseModelMock {
 					lq: new Date('2019-04-06T03:57:28.263Z'),
 				},
 				reaction: {
-					fd: new Date('2019-04-06T03:57:17.083Z'),
 					ft: 60.043,
 					tt: 52144.278,
 				},
 				response: {
 					avg: 26072.0655,
-					fd: new Date('2019-04-06T03:57:17.083Z'),
+
 					ft: 59.896,
 					total: 2,
 					tt: 52144.131,
@@ -85,20 +92,23 @@ export class RoomsMock extends BaseModelMock {
 				},
 			},
 			responseBy: {
+				lastMessageTs: new Date('2019-04-07T23:45:25.407Z'),
+				firstResponseTs: new Date('2019-04-07T23:45:25.407Z'),
 				_id: 'rocket.cat',
 				username: 'rocket.cat',
 			},
-		},
-	};
+		}),
+	} satisfies Record<string, IRoom>;
 
 	static convertedData = {
 		GENERAL: {
 			id: 'GENERAL',
 			slugifiedName: 'general',
 			displayName: undefined,
-			creator: undefined,
+			creator: UsersMock.convertedData['rocket.cat'],
+			usernames: ['rocket.cat'],
 			createdAt: new Date('2019-03-27T20:51:36.808Z'),
-			type: 'c',
+			type: RoomType.CHANNEL,
 			messageCount: 31,
 			displaySystemMessages: true,
 			isReadOnly: false,
@@ -106,7 +116,7 @@ export class RoomsMock extends BaseModelMock {
 			updatedAt: new Date('2019-04-10T17:44:34.931Z'),
 			lastModifiedAt: new Date('2019-04-10T17:44:34.873Z'),
 			customFields: {},
-		},
+		} satisfies IAppsRoom,
 
 		GENERALPartial: {
 			id: 'GENERAL',
@@ -121,7 +131,7 @@ export class RoomsMock extends BaseModelMock {
 			displaySystemMessages: true,
 			updatedAt: new Date('2019-04-10T17:44:34.931Z'),
 			messageCount: 40,
-			type: 'c',
+			type: RoomType.CHANNEL,
 		},
 
 		UpdatedRoom: {
@@ -130,11 +140,12 @@ export class RoomsMock extends BaseModelMock {
 
 		LivechatRoom: {
 			id: 'LivechatRoom',
-			slugifiedName: undefined,
+			slugifiedName: 'livechat-guest',
 			displayName: 'Livechat Guest',
-			creator: undefined,
+			creator: UsersMock.convertedData['rocket.cat'],
+			usernames: ['rocket.cat'],
 			createdAt: new Date('2019-04-06T03:56:17.040Z'),
-			type: 'l', // Apps-Engine defines the wrong type for livechat rooms
+			type: RoomType.LIVE_CHAT,
 			messageCount: 41,
 			displaySystemMessages: true,
 			isReadOnly: false,
@@ -142,6 +153,6 @@ export class RoomsMock extends BaseModelMock {
 			updatedAt: new Date('2019-04-07T23:45:25.469Z'),
 			lastModifiedAt: new Date('2019-04-07T23:45:25.407Z'),
 			customFields: {},
-		},
-	};
+		} satisfies IAppsRoom,
+	} satisfies Record<string, Partial<IAppsRoom>>;
 }

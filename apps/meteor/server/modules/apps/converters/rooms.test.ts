@@ -1,32 +1,22 @@
 import { before, describe, it } from 'node:test';
 
-import type { IAppRoomsConverter, IAppServerOrchestrator, IAppsRoom } from '@rocket.chat/apps';
-import type { IRoom } from '@rocket.chat/core-typings';
+import type { IAppRoomsConverter } from '@rocket.chat/apps';
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 
 import { AppRoomsConverter } from './rooms';
 import { RoomsMock } from '../../../../tests/mocks/server/modules/apps/models/Rooms.mock';
 import { UsersMock } from '../../../../tests/mocks/server/modules/apps/models/Users.mock';
-import { AppServerOrchestratorMock } from '../../../../tests/mocks/server/modules/apps/orchestrator.mock';
+import { converterOrchestrator } from '../../../../tests/mocks/server/modules/apps/orchestrator.mock';
 
-describe('The AppMessagesConverter instance', () => {
+describe('The AppRoomsConverter instance', () => {
 	let roomConverter: IAppRoomsConverter;
 	let roomsMock: RoomsMock;
 
 	before(() => {
-		const orchestrator = new AppServerOrchestratorMock({
-			users: {
-				convertById: (id: keyof typeof UsersMock.convertedData) => UsersMock.convertedData[id],
-				convertToApp: (user: { _id: string; username: string; name?: string }) => ({
-					id: user._id,
-					username: user.username,
-					name: user.name,
-				}),
-			},
-			messages: { convertById: async () => ({}) },
-		});
+		mockModel('Users', new UsersMock());
 
-		roomConverter = new AppRoomsConverter(orchestrator as unknown as IAppServerOrchestrator);
+		roomConverter = new AppRoomsConverter(converterOrchestrator);
 		roomsMock = new RoomsMock();
 	});
 
@@ -39,7 +29,7 @@ describe('The AppMessagesConverter instance', () => {
 
 		it('should return a proper schema', async () => {
 			const mockedRoom = roomsMock.findOneById('GENERAL');
-			const appRoom = await roomConverter.convertRoom(mockedRoom as unknown as IRoom);
+			const appRoom = await roomConverter.convertRoom(mockedRoom);
 
 			expect(appRoom).to.have.property('id', mockedRoom._id);
 			expect(appRoom).to.have.property('type', mockedRoom.t);
@@ -52,14 +42,14 @@ describe('The AppMessagesConverter instance', () => {
 		it('should not mutate the original room object', async () => {
 			const rocketchatRoomMock = structuredClone(roomsMock.findOneById('GENERAL'));
 
-			await roomConverter.convertRoom(rocketchatRoomMock as unknown as IRoom);
+			await roomConverter.convertRoom(rocketchatRoomMock);
 
 			expect(rocketchatRoomMock).to.deep.equal(roomsMock.findOneById('GENERAL'));
 		});
 
 		it('should add an `_unmappedProperties_` field to the converted room which contains the `lastMessage` property of the room', async () => {
 			const mockedRoom = roomsMock.findOneById('GENERAL');
-			const appMessage = await roomConverter.convertRoom(mockedRoom as unknown as IRoom);
+			const appMessage = await roomConverter.convertRoom(mockedRoom);
 
 			expect(appMessage).to.have.property('_unmappedProperties_').which.has.property('lastMessage').to.deep.equal(mockedRoom.lastMessage);
 		});
@@ -73,7 +63,7 @@ describe('The AppMessagesConverter instance', () => {
 		});
 
 		it('should return a proper schema', async () => {
-			const appRoom = RoomsMock.convertedData.GENERAL as unknown as IAppsRoom;
+			const appRoom = RoomsMock.convertedData.GENERAL;
 			const rocketchatRoom = await roomConverter.convertAppRoom(appRoom);
 
 			expect(rocketchatRoom).to.have.property('_id', appRoom.id);
@@ -85,7 +75,7 @@ describe('The AppMessagesConverter instance', () => {
 		});
 
 		it('should return a proper schema when receiving a partial object', async () => {
-			const appRoom = RoomsMock.convertedData.GENERALPartial as unknown as IAppsRoom;
+			const appRoom = RoomsMock.convertedData.GENERALPartial;
 			const rocketchatRoom = await roomConverter.convertAppRoom(appRoom, true);
 
 			expect(rocketchatRoom).to.have.property('_id', appRoom.id);
@@ -100,7 +90,7 @@ describe('The AppMessagesConverter instance', () => {
 		});
 
 		it('should return a proper schema when receiving a partial object', async () => {
-			const appRoom = RoomsMock.convertedData.GENERALPartialWithOptionalProps as unknown as IAppsRoom;
+			const appRoom = RoomsMock.convertedData.GENERALPartialWithOptionalProps;
 			const rocketchatRoom = await roomConverter.convertAppRoom(appRoom, true);
 
 			expect(rocketchatRoom).to.have.property('_id', appRoom.id);
@@ -115,7 +105,7 @@ describe('The AppMessagesConverter instance', () => {
 		});
 
 		it('should not include properties that are not present in the app room', async () => {
-			const appRoom = RoomsMock.convertedData.UpdatedRoom as unknown as IAppsRoom;
+			const appRoom = RoomsMock.convertedData.UpdatedRoom;
 			const rocketchatRoom = await roomConverter.convertAppRoom(appRoom, true);
 
 			expect(rocketchatRoom).to.have.property('customFields');
@@ -124,31 +114,29 @@ describe('The AppMessagesConverter instance', () => {
 		});
 
 		it('should not include name as undefined if the room doesnt have a name property', async () => {
-			const appRoom = RoomsMock.convertedData.UpdatedRoom as unknown as IAppsRoom;
+			const appRoom = RoomsMock.convertedData.UpdatedRoom;
 			const rocketchatRoom = await roomConverter.convertAppRoom(appRoom, true);
 
 			expect(rocketchatRoom.name).to.be.undefined;
 		});
 
 		it('should include a name if the source room has slugifiedName property', async () => {
-			const appRoom = RoomsMock.convertedData.GENERALPartialWithOptionalProps as unknown as IAppsRoom;
+			const appRoom = RoomsMock.convertedData.GENERALPartialWithOptionalProps;
 			const rocketchatRoom = await roomConverter.convertAppRoom(appRoom, true);
 
 			expect(rocketchatRoom.name).to.equal(appRoom.slugifiedName);
 		});
 
 		it('should not use _unmappedProperties when the room is a partial object', async () => {
-			const appRoom = RoomsMock.convertedData.GENERALPartialWithOptionalProps as unknown as IAppsRoom;
-			// @ts-expect-error - _unmappedProperties
-			const rocketchatRoom = await roomConverter.convertAppRoom({ ...appRoom, _unmappedProperties_: { unmapped: 'property' } }, true);
+			const appRoom = { ...RoomsMock.convertedData.GENERALPartialWithOptionalProps, _unmappedProperties_: { unmapped: 'property' } };
+			const rocketchatRoom = await roomConverter.convertAppRoom(appRoom, true);
 
 			expect(rocketchatRoom).to.not.have.property('unmapped');
 		});
 
-		it('should use _unmappedProperties when the room is a partial object', async () => {
-			const appRoom = RoomsMock.convertedData.GENERALPartialWithOptionalProps as unknown as IAppsRoom;
-			// @ts-expect-error - _unmappedProperties
-			const rocketchatRoom = await roomConverter.convertAppRoom({ ...appRoom, _unmappedProperties_: { unmapped: 'property' } }, false);
+		it('should use _unmappedProperties when converting a full room', async () => {
+			const appRoom = { ...RoomsMock.convertedData.GENERAL, _unmappedProperties_: { unmapped: 'property' } };
+			const rocketchatRoom = await roomConverter.convertAppRoom(appRoom, false);
 
 			expect(rocketchatRoom).to.have.property('unmapped', 'property');
 		});
