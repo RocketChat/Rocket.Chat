@@ -22,7 +22,7 @@ const emojiCategories = [
 let unicodeToShortcodeMap: Map<string, string> | null = null;
 let emojiRegex: RegExp | null = null;
 
-function getUnicodeToShortcodeMap(): Map<string, string> {
+export function getUnicodeToShortcodeMap(): Map<string, string> {
 	if (!unicodeToShortcodeMap) {
 		const { emojiList, bareAliases } = getEmojiData();
 		unicodeToShortcodeMap = new Map();
