@@ -13,7 +13,7 @@ Use this workflow during Rocket.Chat release work to investigate regressions bet
 2. Scan high-risk client-side changes first.
 3. Turn promising diffs into concrete regression candidates.
 4. Validate each candidate against the baseline.
-5. Report only findings with a credible repro and root-cause PR or commit.
+5. Report confirmed findings with a repro and root cause PR or commit, then suspected ones with the check each needs.
 
 ## Task framing
 
@@ -25,6 +25,13 @@ When asked to investigate release regressions:
 - validate with the smallest useful proof available
 - report confirmed regressions first, then strong suspicions, then targeted follow-up checks if no regression is confirmed
 - identify the introducing PR or commit whenever possible
+
+## Mandatory rules
+
+Apply both rules before calling a candidate a **confirmed** regression. A candidate not yet checked against them is reported as `suspected`, with the check it needs; one that the PR description, changeset or documentation describes is an intentional change.
+
+1. **Check intent.** Read the introducing PR's description, its `.changeset/*.md` and the documentation for the feature (`docs/features/`, docs.rocket.chat). If any of them describes the new behavior, it is an intentional change, not a regression.
+2. **Confirm at runtime.** Reproduce the candidate on both the baseline and the target. A finding backed only by code stays `suspected`.
 
 ## Comparison range
 
@@ -60,10 +67,11 @@ Most likely regression sources:
 
 Treat a change as a confirmed regression only when:
 
-- the behavior worked in the baseline release or prior implementation
+- the behavior worked in the baseline release, checked at runtime and not only by reading code
 - the target release is broken, misleading, degraded, or materially less usable
 - the change is user-visible, workflow-visible, accessibility-visible, or output-visible
 - there is a concrete code path or introducing PR or commit behind it
+- the introducing PR, its changeset and the feature's documentation do not describe the new behavior as intended
 
 Do not report:
 
@@ -113,6 +121,7 @@ git show <commit> -- <path>
 For each commit, mark one:
 
 - confirmed regression
+- suspected regression, with the check still needed
 - checked, no regression found
 - intentional change
 
@@ -122,10 +131,11 @@ Do not claim a full pass unless every commit in the release range was classified
 
 For each candidate:
 
-1. Confirm the old behavior in the baseline.
-2. Confirm the new behavior in the target.
+1. Confirm the old behavior in the baseline at runtime.
+2. Confirm the new behavior in the target at runtime.
 3. Explain the user-facing impact.
 4. Identify the introducing PR or commit.
+5. Check intent against the PR description, changeset and documentation ([rule 1](#mandatory-rules)).
 
 Useful commands:
 
@@ -134,6 +144,8 @@ git show <baseline>:<path>
 git diff <baseline>..<target> -- <path>
 git log --oneline --no-merges <baseline>..<target> -- <path>
 git show --stat --summary <commit>
+gh pr view <number> --json body -q '.body'
+git show <commit> -- '.changeset/*.md'
 ```
 
 Use quick local checks when useful:
@@ -149,7 +161,7 @@ Use the simplest proof that demonstrates the regression:
 1. UI repro, if the UI exposes the affected path
 2. API repro, if the UI does not expose it cleanly
 3. database verification for data integrity issues
-4. code-only proof only when runtime setup is impractical
+4. code-only proof only when runtime setup is impractical; a finding backed only by code is `suspected`, never `confirmed`
 
 For database checks, keep queries read-only unless cleanup was explicitly requested.
 
@@ -208,11 +220,25 @@ Use this structure:
 **Root cause**: PR #[number] / commit `[sha]`
 - [Behavior-changing code change]
 - [Relevant files]
+
+**Intent check**: [PR description / changeset / docs reviewed; behavior not described as intended]
+**Baseline check**: [result of the same steps on the baseline]
+```
+
+List suspected findings after the confirmed ones:
+
+```markdown
+## Suspected
+
+| Finding | Introducing PR | Evidence so far | Check still needed |
+| --- | --- | --- | --- |
+| ... | #[number] | [code path or partial repro] | [runtime check on baseline and target] |
 ```
 
 ## Output bar
 
-- Prefer a short list of strong findings over a long list of speculative ones.
-- Use `confirmed` only after reproduction or equivalent proof.
-- Use `suspected` when the code signal is strong but runtime validation is incomplete.
+- Lead with the confirmed findings; list suspected ones after, each with the check it needs.
+- Use `confirmed` only after reproducing on both the baseline and the target at runtime.
+- Use `suspected` when the code signal is strong but runtime validation is incomplete, including every finding backed only by code.
+- A behavior that the PR description, changeset or documentation describes is an intentional change; never report it as a regression.
 - Optimize for precision, reproducibility, and debuggability.
