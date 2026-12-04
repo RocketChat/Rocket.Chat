@@ -3,18 +3,22 @@ import { describe, it } from 'node:test';
 import { escapeHTML } from '@rocket.chat/tools';
 import { expect } from 'chai';
 
-import { Markdown, original, filtered } from '../../tests/mocks/lib/markdown/client.mocks';
+import '../../tests/mocks/lib/markdown/client.mocks';
+import { Markdown } from './markdown';
+import { filtered } from './parser/filtered/filtered';
+import { original } from './parser/original/original';
 
-const wrapper = (text, tag) => `<span class="copyonly">${tag}</span>${text}<span class="copyonly">${tag}</span>`;
-const boldWrapper = (text) => wrapper(`<strong>${text}</strong>`, '*');
-const italicWrapper = (text) => wrapper(`<em>${text}</em>`, '_');
-const strikeWrapper = (text) => wrapper(`<strike>${text}</strike>`, '~');
-const headerWrapper = (text, level) => `<h${level}>${text}</h${level}>`;
-const quoteWrapper = (text) =>
+const wrapper = (text: string, tag: string) => `<span class="copyonly">${tag}</span>${text}<span class="copyonly">${tag}</span>`;
+const boldWrapper = (text: string) => wrapper(`<strong>${text}</strong>`, '*');
+const italicWrapper = (text: string) => wrapper(`<em>${text}</em>`, '_');
+const strikeWrapper = (text: string) => wrapper(`<strike>${text}</strike>`, '~');
+const headerWrapper = (text: string, level: number) => `<h${level}>${text}</h${level}>`;
+const quoteWrapper = (text: string) =>
 	`<blockquote class="background-transparent-darker-before"><span class="copyonly">&gt;</span>${text}</blockquote>`;
-const linkWrapped = (link, title) => `<a data-title="${link}" href="${link}" target="_blank" rel="noopener noreferrer">${title}</a>`;
-const inlinecodeWrapper = (text) => wrapper(`<span><code class="code-colors inline">${text}</code></span>`, '`');
-const codeWrapper = (text, lang) =>
+const linkWrapped = (link: string, title: string) =>
+	`<a data-title="${link}" href="${link}" target="_blank" rel="noopener noreferrer">${title}</a>`;
+const inlinecodeWrapper = (text: string) => wrapper(`<span><code class="code-colors inline">${text}</code></span>`, '`');
+const codeWrapper = (text: string, lang: string) =>
 	`<pre><code class='code-colors hljs ${lang}'><span class='copyonly'>\`\`\`<br></span>${text}<span class='copyonly'><br>\`\`\`</span></code></pre>`;
 
 const bold = {
@@ -185,7 +189,7 @@ const quote = {
 	'He said Hello to her>': escapeHTML('He said Hello to her>'),
 };
 
-const link = {
+const link: Record<string, string> = {
 	'&lt;http://link|Text&gt;': escapeHTML('&lt;http://link|Text&gt;'),
 	'&lt;https://open.rocket.chat/|Open Site For Rocket.Chat&gt;': escapeHTML('&lt;https://open.rocket.chat/|Open Site For Rocket.Chat&gt;'),
 	'&lt;https://open.rocket.chat/ | Open Site For Rocket.Chat&gt;': escapeHTML(
@@ -400,18 +404,16 @@ const blockcodeFiltered = {
 	'Here```code```lies': 'Herecodelies',
 };
 
-const defaultObjectTest = (result, object, objectKey) => expect(result.html).to.be.equal(object[objectKey]);
+const renderOriginal = (text: string): string => Markdown.mountTokensBack(original({ html: escapeHTML(text) })).html;
 
-const testObject = (object, parser = original, test = defaultObjectTest) => {
-	Object.keys(object).forEach((objectKey) => {
-		describe(objectKey, () => {
-			const message = parser === original ? { html: escapeHTML(objectKey) } : objectKey;
-			const result = parser === original ? Markdown.mountTokensBack(parser(message)) : { html: parser(message) };
-			it(`should be equal to ${object[objectKey]}`, () => {
-				test(result, object, objectKey);
+const testObject = (cases: Record<string, string>, render = renderOriginal) => {
+	for (const [input, expected] of Object.entries(cases)) {
+		describe(input, () => {
+			it(`should be equal to ${expected}`, () => {
+				expect(render(input)).to.equal(expected);
 			});
 		});
-	});
+	}
 };
 
 describe('Original', () => {

@@ -4,7 +4,7 @@ export class MessagesMock extends BaseModelMock {
 	data = {
 		SimpleMessageMock: {
 			_id: 'SimpleMessageMock',
-			t: 'uj',
+			t: 'uj' as const,
 			rid: 'GENERAL',
 			ts: new Date('2019-03-30T01:22:08.389Z'),
 			msg: 'rocket.cat',

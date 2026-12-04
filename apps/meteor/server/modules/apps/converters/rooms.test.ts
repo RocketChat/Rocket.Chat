@@ -14,25 +14,17 @@ describe('The AppMessagesConverter instance', () => {
 	let roomsMock: RoomsMock;
 
 	before(() => {
-		const orchestrator = new AppServerOrchestratorMock();
-
-		const usersConverter = orchestrator.getConverters().get('users');
-
-		usersConverter.convertById = function convertUserByIdStub(id: string) {
-			return UsersMock.convertedData[id as 'rocket.cat'] || undefined;
-		};
-
-		usersConverter.convertToApp = function convertUserToAppStub(user: UsersMock['data']['rocket.cat']) {
-			return {
-				id: user._id,
-				username: user.username,
-				name: user.name,
-			};
-		};
-
-		orchestrator.getConverters().get('messages').convertById = async function convertRoomByIdStub(_id: string) {
-			return {};
-		};
+		const orchestrator = new AppServerOrchestratorMock({
+			users: {
+				convertById: (id: keyof typeof UsersMock.convertedData) => UsersMock.convertedData[id],
+				convertToApp: (user: { _id: string; username: string; name?: string }) => ({
+					id: user._id,
+					username: user.username,
+					name: user.name,
+				}),
+			},
+			messages: { convertById: async () => ({}) },
+		});
 
 		roomConverter = new AppRoomsConverter(orchestrator as unknown as IAppServerOrchestrator);
 		roomsMock = new RoomsMock();
@@ -46,7 +38,7 @@ describe('The AppMessagesConverter instance', () => {
 		});
 
 		it('should return a proper schema', async () => {
-			const mockedRoom = roomsMock.findOneById('GENERAL') as RoomsMock['data']['GENERAL'];
+			const mockedRoom = roomsMock.findOneById('GENERAL');
 			const appRoom = await roomConverter.convertRoom(mockedRoom as unknown as IRoom);
 
 			expect(appRoom).to.have.property('id', mockedRoom._id);
@@ -60,13 +52,13 @@ describe('The AppMessagesConverter instance', () => {
 		it('should not mutate the original room object', async () => {
 			const rocketchatRoomMock = structuredClone(roomsMock.findOneById('GENERAL'));
 
-			await roomConverter.convertRoom(rocketchatRoomMock);
+			await roomConverter.convertRoom(rocketchatRoomMock as unknown as IRoom);
 
 			expect(rocketchatRoomMock).to.deep.equal(roomsMock.findOneById('GENERAL'));
 		});
 
 		it('should add an `_unmappedProperties_` field to the converted room which contains the `lastMessage` property of the room', async () => {
-			const mockedRoom = roomsMock.findOneById('GENERAL') as RoomsMock['data']['GENERAL'];
+			const mockedRoom = roomsMock.findOneById('GENERAL');
 			const appMessage = await roomConverter.convertRoom(mockedRoom as unknown as IRoom);
 
 			expect(appMessage).to.have.property('_unmappedProperties_').which.has.property('lastMessage').to.deep.equal(mockedRoom.lastMessage);

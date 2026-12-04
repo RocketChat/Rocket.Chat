@@ -15,9 +15,10 @@
 		"codegen": "node scripts/peg-to-rust-codegen.cjs",
 		"build": "napi build --release",
 		"prepublishOnly": "napi prepublish -t npm",
-		"test": "node tests/compare.cjs"
+		"test": "node --import tsx --import ../message-parser/loaders/pegjs-register.mjs tests/compare.mts"
 	},
 	"devDependencies": {
-		"@napi-rs/cli": "^2.18.0"
+		"@napi-rs/cli": "^2.18.0",
+		"tsx": "~4.22.5"
 	}
 }

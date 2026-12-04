@@ -1,33 +1,11 @@
 #!/usr/bin/env node
 // Compare N-API codegen RD parser against TS Peggy parser
 
-const fs = require('fs');
-const Module = require('module');
-const path = require('path');
+import { createRequire } from 'node:module';
 
-const PARSER_PKG = path.resolve(__dirname, '..', '..', 'message-parser', 'src');
+import * as tsParser from '../../message-parser/src/index.ts';
 
-// Patch module resolution for the TS parser's utils import
-const origResolve = Module._resolveFilename;
-Module._resolveFilename = function (request, parent, ...args) {
-	if (request === './utils' && parent && parent.filename && parent.filename.includes('message-parser')) {
-		return path.join(PARSER_PKG, 'utils.ts');
-	}
-	return origResolve.call(this, request, parent, ...args);
-};
-
-// Build cached parser if needed
-const cachePath = path.join(PARSER_PKG, '.parser-cache-tmp.cjs');
-if (!fs.existsSync(cachePath)) {
-	const peggy = require('peggy');
-	const src = fs.readFileSync(path.join(PARSER_PKG, 'grammar.pegjs'), 'utf8');
-	const code = peggy.generate(src, { output: 'source', format: 'commonjs', allowedStartRules: ['Start'] });
-	fs.writeFileSync(cachePath, code);
-}
-
-// oxlint-disable-next-line no-dynamic-require -- path built at runtime from cache
-const tsParser = require(cachePath);
-const napiParser = require('../index');
+const napiParser: typeof import('../index.js') = createRequire(import.meta.url)('../message-parser-napi.node');
 
 const testCases = [
 	'hello world',
@@ -62,17 +40,17 @@ let matches = 0;
 const diffs = [];
 
 for (const input of testCases) {
-	let tsResult;
-	let napiResult;
+	let tsResult: unknown;
+	let napiResult: unknown;
 	try {
 		tsResult = JSON.parse(JSON.stringify(tsParser.parse(input)));
 	} catch (e) {
-		tsResult = `TS_ERROR: ${e.message}`;
+		tsResult = `TS_ERROR: ${e instanceof Error ? e.message : String(e)}`;
 	}
 	try {
 		napiResult = napiParser.parse(input);
 	} catch (e) {
-		napiResult = `NAPI_ERROR: ${e.message}`;
+		napiResult = `NAPI_ERROR: ${e instanceof Error ? e.message : String(e)}`;
 	}
 
 	const tsJson = JSON.stringify(tsResult);

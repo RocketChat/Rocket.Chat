@@ -5,7 +5,10 @@ import { expect } from 'chai';
 import { _getURL } from './getURL';
 import { ltrim, rtrim } from './utils/stringUtils';
 
-const testPaths = (o, _processPath) => {
+type Site = { _root_url_path_prefix: string; _site_url: string; _cdn_prefix: string };
+type Options = Site & { cdn: boolean; full: boolean; cloud: boolean };
+
+const testPaths = (o: Options, _processPath: (path: string) => string) => {
 	let processPath = _processPath;
 	if (o._root_url_path_prefix !== '') {
 		processPath = (path) => _processPath(o._root_url_path_prefix + path);
@@ -26,7 +29,7 @@ const testPaths = (o, _processPath) => {
 	expect(_getURL('/channel/123/?id=456&name=test', o, cloudDeepLinkUrl)).to.be.equal(processPath('/channel/123?id=456&name=test'));
 };
 
-const getCloudUrl = (_site_url, path) => {
+const getCloudUrl = (_site_url: string, path: string) => {
 	path = ltrim(path, '/');
 	const url = `https://go.rocket.chat/?host=${encodeURIComponent(_site_url.replace(/https?:\/\//, ''))}&path=${encodeURIComponent(path)}`;
 	if (_site_url.includes('http://')) {
@@ -35,7 +38,7 @@ const getCloudUrl = (_site_url, path) => {
 	return url;
 };
 
-const testCases = (options) => {
+const testCases = (options: Options) => {
 	const _site_url = rtrim(options._site_url, '/');
 
 	if (!options.cloud) {
@@ -107,7 +110,7 @@ const testCases = (options) => {
 	}
 };
 
-const testCasesForOptions = (description, options) => {
+const testCasesForOptions = (description: string, options: Site) => {
 	describe(description, () => {
 		testCases({ ...options, cdn: false, full: false, cloud: false });
 		testCases({ ...options, cdn: true, full: false, cloud: false });
@@ -153,7 +156,7 @@ describe('getURL', () => {
 });
 
 describe('getURL as a workspace URL builder (full: true, cdn: false)', () => {
-	const workspaceUrl = (path, _site_url, _root_url_path_prefix) =>
+	const workspaceUrl = (path: string, _site_url: string, _root_url_path_prefix: string) =>
 		_getURL(path, { full: true, cdn: false, _cdn_prefix: 'https://cdn.com', _site_url, _root_url_path_prefix });
 
 	for (const [description, siteUrl, prefix, root] of [
