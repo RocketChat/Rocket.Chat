@@ -9819,6 +9819,7 @@ __metadata:
     "@rocket.chat/logger": "workspace:^"
     "@rocket.chat/models": "workspace:^"
     "@rocket.chat/rest-typings": "workspace:^"
+    "@rocket.chat/security-labels": "workspace:^"
     "@rocket.chat/server-fetch": "workspace:^"
     "@rocket.chat/tools": "workspace:^"
     "@rocket.chat/tsconfig": "workspace:*"
@@ -11921,7 +11922,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@rocket.chat/security-labels@workspace:ee/packages/security-labels":
+"@rocket.chat/security-labels@workspace:^, @rocket.chat/security-labels@workspace:ee/packages/security-labels":
   version: 0.0.0-use.local
   resolution: "@rocket.chat/security-labels@workspace:ee/packages/security-labels"
   dependencies:

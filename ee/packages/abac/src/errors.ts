@@ -34,6 +34,11 @@ export enum AbacErrorCode {
 	RoomLocked = 'error-abac-room-locked',
 	CreatorNotAdmitted = 'error-abac-creator-not-admitted',
 	PreviewTooManyMembers = 'error-abac-preview-too-many-members',
+	SecurityLabelsUnavailable = 'error-security-labels-unavailable',
+	SecurityLabelInvalid = 'error-security-label-invalid',
+	SecurityLabelNotCleared = 'error-security-label-not-cleared',
+	SecurityLabelNotAllowedInRoom = 'error-security-label-not-allowed-in-room',
+	SecurityLabelPeerNotCleared = 'error-security-label-peer-not-cleared',
 }
 
 export class AbacError extends Error {

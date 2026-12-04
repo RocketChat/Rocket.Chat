@@ -13,7 +13,15 @@ import type {
 	ILDAPEntry,
 	AbacUserIdentifiers,
 	MinimalApp,
+	ISecurityLabel,
+	ISecurityReaderAccess,
 } from '@rocket.chat/core-typings';
+
+/**
+ * Who may read a security label: `noAnswer` lists the people no decision could be made for, which callers treat as
+ * a refusal for sends, joins and invites and as an omission for reads.
+ */
+export type SecurityLabelAccess = { permit: string[]; deny: string[]; noAnswer: string[] };
 
 export type AbacActor = Pick<IUser, '_id' | 'name'> & { username: NonNullable<IUser['username']> };
 
@@ -125,4 +133,7 @@ export interface IAbacService {
 	reevaluateUsers(identifiers: AbacUserIdentifiers): Promise<void>;
 	getPDPHealth(): Promise<void>;
 	isExternalAttributeStore(): Promise<boolean>;
+	decideLabelAccess(userIds: string[], label: ISecurityLabel): Promise<SecurityLabelAccess>;
+	getReaderAccess(userId: string): Promise<ISecurityReaderAccess | undefined>;
+	assertLabelAllowed(params: { label: ISecurityLabel; senderId: string; room: Pick<IRoom, '_id' | 'abacAttributes'> }): Promise<void>;
 }

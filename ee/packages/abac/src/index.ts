@@ -7,6 +7,7 @@ import type {
 	AbacRoomMembershipPreviewPage,
 	AbacUsersAllowedInRoomResult,
 	IAbacService,
+	SecurityLabelAccess,
 } from '@rocket.chat/core-services';
 import { AbacAccessOperation, AbacObjectType, isAbacPdpType, isAbacAttributeStoreType } from '@rocket.chat/core-typings';
 import type {
@@ -23,8 +24,11 @@ import type {
 	AbacPdpType,
 	AbacUserIdentifiers,
 	MinimalApp,
+	ISecurityLabel,
+	ISecurityReaderAccess,
 } from '@rocket.chat/core-typings';
 import { Rooms, AbacAttributes, Users, Subscriptions } from '@rocket.chat/models';
+import type { SecurityPolicy } from '@rocket.chat/security-labels';
 import { escapeRegExp, isTruthy } from '@rocket.chat/tools';
 import type { Document, UpdateFilter } from 'mongodb';
 import pLimit from 'p-limit';
@@ -70,6 +74,7 @@ import {
 import { logger } from './logger';
 import type { Evaluation, IPolicyDecisionPoint, VirtruPDPConfig } from './pdp';
 import { LocalPDP, VirtruPDP } from './pdp';
+import type { EvaluableSubject, LabelCheck, LabelRefusal } from './pdp/types';
 import { LocalAttributeStore, VirtruAttributeStore } from './store';
 import type { AttributeStoreDescriptor, AttributeStoreSelectionContext, IAttributeStore } from './store';
 
@@ -79,6 +84,20 @@ const limit = pLimit(20);
 const MASS_REMOVAL_SUMMARY_THRESHOLD = 50;
 
 type CreationDenial = Extract<AbacCreationAttributesResult, { allowed: false }>;
+
+const refusalCodes: Record<LabelRefusal, AbacErrorCode> = {
+	'no-answer': AbacErrorCode.SecurityLabelsUnavailable,
+	'invalid-label': AbacErrorCode.SecurityLabelInvalid,
+	'not-cleared': AbacErrorCode.SecurityLabelNotCleared,
+	'not-allowed-in-room': AbacErrorCode.SecurityLabelNotAllowedInRoom,
+	'peer-not-cleared': AbacErrorCode.SecurityLabelPeerNotCleared,
+};
+
+function assertLabelCheck(check: LabelCheck): void {
+	if (!check.allowed) {
+		throw new AbacContractError(refusalCodes[check.reason], check.violations && { violations: check.violations });
+	}
+}
 
 export class AbacService extends ServiceClass implements IAbacService {
 	protected name = 'abac';
@@ -107,6 +126,8 @@ export class AbacService extends ServiceClass implements IAbacService {
 	private requiredAttributeKeys = new Set<string>();
 
 	private attributeRules: AttributeRules = new Map();
+
+	private securityPolicy?: SecurityPolicy;
 
 	private readonly attributeStores: Record<AbacAttributeStoreType, AttributeStoreDescriptor> = {
 		local: { store: new LocalAttributeStore(), isEligible: () => true },
@@ -307,7 +328,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 				break;
 			case 'local':
 			default:
-				this.pdp = new LocalPDP(restrictToOwnedAttributes, this.attributeRules);
+				this.pdp = new LocalPDP(restrictToOwnedAttributes, this.attributeRules, this.securityPolicy);
 				this.pdpType = 'local';
 				break;
 		}
@@ -328,6 +349,66 @@ export class AbacService extends ServiceClass implements IAbacService {
 		if (this.pdp instanceof LocalPDP) {
 			this.pdp.setAttributeRules(rules);
 		}
+	}
+
+	/**
+	 * Replaces the security policy the local PDP decides labels with; `undefined` makes labels unavailable.
+	 */
+	setSecurityPolicy(policy: SecurityPolicy | undefined): void {
+		this.securityPolicy = policy;
+		if (this.pdp instanceof LocalPDP) {
+			this.pdp.setSecurityPolicy(policy);
+		}
+	}
+
+	async decideLabelAccess(userIds: string[], label: ISecurityLabel): Promise<SecurityLabelAccess> {
+		if (!this.pdp?.decideLabelAccess) {
+			return { permit: [], deny: [], noAnswer: userIds };
+		}
+		const subjects = await Users.findByIds<EvaluableSubject>(userIds, {
+			projection: { _id: 1, username: 1, emails: 1, abacAttributes: 1 },
+		}).toArray();
+		const decision = this.pdp.decideLabelAccess(subjects, label);
+		const found = new Set(subjects.map(({ _id }) => _id));
+		return { ...decision, deny: [...decision.deny, ...userIds.filter((id) => !found.has(id))] };
+	}
+
+	async getReaderAccess(userId: string): Promise<ISecurityReaderAccess | undefined> {
+		if (!this.pdp?.readerAccessOf) {
+			return undefined;
+		}
+		const user = await Users.findOneById<Pick<IUser, 'abacAttributes'>>(userId, { projection: { abacAttributes: 1 } });
+		return user ? this.pdp.readerAccessOf(user) : undefined;
+	}
+
+	/**
+	 * Refuses a label the sender may not use in the room: it must be valid under the active policy, covered by the
+	 * sender's clearance and within the room's clearance.
+	 */
+	async assertLabelAllowed({
+		label,
+		senderId,
+		room,
+	}: {
+		label: ISecurityLabel;
+		senderId: string;
+		room: Pick<IRoom, '_id' | 'abacAttributes'>;
+	}): Promise<void> {
+		const { pdp } = this;
+		if (!pdp?.validateSecurityLabel || !pdp.labelAllowedInRoom) {
+			throw new AbacContractError(AbacErrorCode.SecurityLabelsUnavailable);
+		}
+		assertLabelCheck(pdp.validateSecurityLabel(label));
+
+		const { permit, noAnswer } = await this.decideLabelAccess([senderId], label);
+		if (noAnswer.length) {
+			throw new AbacContractError(AbacErrorCode.SecurityLabelsUnavailable);
+		}
+		if (!permit.length) {
+			throw new AbacContractError(AbacErrorCode.SecurityLabelNotCleared);
+		}
+
+		assertLabelCheck(pdp.labelAllowedInRoom(label, room));
 	}
 
 	override async started(): Promise<void> {

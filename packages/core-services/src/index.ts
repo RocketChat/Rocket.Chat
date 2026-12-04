@@ -77,6 +77,7 @@ export type {
 	AbacRoomAttributesGrant,
 	AbacRoomMembershipPreviewPage,
 	AbacUsersAllowedInRoomResult,
+	SecurityLabelAccess,
 } from './types/IAbacService';
 export type { PresenceScope } from './types/IStatusVisibilityService';
 export { asyncLocalStorage } from './lib/asyncLocalStorage';

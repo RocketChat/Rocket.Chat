@@ -1,7 +1,18 @@
 import { LDAPEnterprise } from '@rocket.chat/core-services';
 import type { AbacActor, AbacRoomMembershipPreviewPage } from '@rocket.chat/core-services';
-import type { AbacMembershipVerdict, AbacPreviewCursor, IAbacAttributeDefinition, IRoom, AtLeast, IUser } from '@rocket.chat/core-typings';
+import type {
+	AbacMembershipVerdict,
+	AbacPreviewCursor,
+	IAbacAttributeDefinition,
+	IRoom,
+	ISecurityClearance,
+	ISecurityLabel,
+	ISecurityReaderAccess,
+	AtLeast,
+	IUser,
+} from '@rocket.chat/core-typings';
 import { Rooms, Users } from '@rocket.chat/models';
+import type { SecurityPolicy } from '@rocket.chat/security-labels';
 
 import { AbacInvalidAttributeValuesError, OnlyCompliantCanBeAddedToRoomError } from '../errors';
 import {
@@ -15,15 +26,75 @@ import {
 	withAttributeValues,
 } from '../helper';
 import type { AttributeRules, PreviewSubject } from '../helper';
-import type { AttributeSetChange, EvaluableSubject, Evaluation, IPolicyDecisionPoint, ReevaluationUser, RoomMembersPreview } from './types';
+import { LabelDecisions } from './securityLabels';
+import type {
+	AttributeSetChange,
+	EvaluableSubject,
+	Evaluation,
+	IPolicyDecisionPoint,
+	LabelAccessDecision,
+	LabelCheck,
+	ReevaluationUser,
+	RoomMembersPreview,
+} from './types';
+
+const NO_ANSWER: LabelCheck = { allowed: false, reason: 'no-answer' };
 
 export const LOCAL_PREVIEW_PAGE_SIZE = 1000;
 
 export class LocalPDP implements IPolicyDecisionPoint {
+	private labels?: LabelDecisions;
+
 	constructor(
 		private restrictToOwnedAttributes = false,
 		private rules: AttributeRules = new Map(),
-	) {}
+		securityPolicy?: SecurityPolicy,
+	) {
+		this.setSecurityPolicy(securityPolicy);
+	}
+
+	setSecurityPolicy(policy: SecurityPolicy | undefined): void {
+		this.labels = policy && new LabelDecisions(policy);
+	}
+
+	/**
+	 * Runs a label decision fail-closed: without a loaded policy, or when the engine throws, the answer is `fallback`.
+	 */
+	private withLabels<T>(fallback: T, decide: (labels: LabelDecisions) => T): T {
+		if (!this.labels) {
+			return fallback;
+		}
+		try {
+			return decide(this.labels);
+		} catch {
+			return fallback;
+		}
+	}
+
+	decideLabelAccess(subjects: EvaluableSubject[], label: ISecurityLabel): LabelAccessDecision {
+		const noAnswer = { permit: [], deny: [], noAnswer: subjects.map(({ _id }) => _id) };
+		return this.withLabels(noAnswer, (labels) => labels.decide(subjects, label));
+	}
+
+	readerAccessOf(subject: Pick<IUser, 'abacAttributes'>): ISecurityReaderAccess | undefined {
+		return this.withLabels(undefined, (labels) => labels.readerAccessOf(subject.abacAttributes));
+	}
+
+	clearanceOf(attributes: IAbacAttributeDefinition[] | undefined): ISecurityClearance | undefined {
+		return this.withLabels(undefined, (labels) => labels.clearanceOf(attributes));
+	}
+
+	validateSecurityLabel(label: ISecurityLabel): LabelCheck {
+		return this.withLabels(NO_ANSWER, (labels) => labels.validate(label));
+	}
+
+	labelAllowedInRoom(label: ISecurityLabel, room: Pick<IRoom, 'abacAttributes'>): LabelCheck {
+		return this.withLabels(NO_ANSWER, (labels) => labels.allowedInRoom(label, room));
+	}
+
+	labelAllowedForPeer(label: ISecurityLabel, peerAttributes: IAbacAttributeDefinition[] | undefined): LabelCheck {
+		return this.withLabels(NO_ANSWER, (labels) => labels.allowedForPeer(label, peerAttributes));
+	}
 
 	setRestrictToOwnedAttributes(value: boolean): void {
 		this.restrictToOwnedAttributes = value;

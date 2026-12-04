@@ -111,3 +111,16 @@ Direct messages, federated rooms and Omnichannel rooms are not refused.
 
 `/invite-all-to` and `/invite-all-from` do not return an error. They tell the caller in a message,
 translated from `error-abac-room-locked` or `error-abac-decision-unavailable`, and add nobody.
+
+### Sending a labelled message
+
+Returned when a message carries a security label, or its room gives it a default one. The checks
+run in this order, and the first that fails is returned.
+
+| Key | Returned when | `details` |
+|---|---|---|
+| `error-security-labels-unavailable` | No security policy is active, the Virtru PDP is selected, or no decision could be made | |
+| `error-security-label-invalid` | The label is not valid under the active security policy | `violations`, each with a `code` from the policy engine |
+| `error-security-label-not-cleared` | The sender's attributes do not cover the label | |
+| `error-security-label-not-allowed-in-room` | The room has a classification attribute and its attributes do not cover the label | |
+| `error-security-label-peer-not-cleared` | A federated server's clearance does not cover the label | |
