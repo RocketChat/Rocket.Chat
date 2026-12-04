@@ -1,26 +1,9 @@
 import { Box } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { ReactNode } from 'react';
-import { useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
 
-const useEscapeKey = (onDismiss: (() => void) | undefined): void => {
-	useEffect(() => {
-		const closeOnEsc = (e: KeyboardEvent): void => {
-			if (e.key !== 'Escape') {
-				return;
-			}
-
-			e.stopPropagation();
-			onDismiss?.();
-		};
-
-		window.addEventListener('keydown', closeOnEsc);
-
-		return (): void => {
-			window.removeEventListener('keydown', closeOnEsc);
-		};
-	}, [onDismiss]);
-};
+import { useShortcut } from '../../hooks/useShortcut';
 
 const isAtBackdropChildren = (e: MouseEvent, backdrop: HTMLElement): boolean => {
 	const { parentElement } = e.target as HTMLElement;
@@ -78,7 +61,10 @@ export type ModalBackdropProps = {
 };
 
 const ModalBackdrop = ({ children, onDismiss }: ModalBackdropProps) => {
-	useEscapeKey(onDismiss);
+	const handleEscape = useStableCallback(() => {
+		onDismiss?.();
+	});
+	useShortcut('Escape', handleEscape, { scope: 'global', ignoreInputs: false });
 	const ref = useOutsideClick(onDismiss);
 
 	return (
