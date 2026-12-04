@@ -6,6 +6,6 @@ Renders `Stepper`, `StepperButton` and `StepperValue` through Tamagui frames. Th
 
 ### Breaking for npm consumers
 
-- `Stepper` takes a typed set of attributes (`id`, `className`, `ref`, `title`, `aria-label`, `aria-labelledby`, `aria-describedby`, `data-*`, `onClick` and the capture-phase key and focus handlers) instead of every HTML attribute.
-- `StepperValue` takes a typed set of attributes (`id`, `className`, `ref`, `title`, `aria-live`, `data-*` and `onClick`) instead of every HTML attribute.
+- `Stepper` takes a typed set of attributes (`id`, `className`, `ref`, `title`, `testID`, `aria-label`, `aria-labelledby`, `aria-describedby`, `data-*`, `onClick` and the capture-phase key and focus handlers) instead of every HTML attribute.
+- `StepperValue` takes a typed set of attributes (`id`, `className`, `ref`, `title`, `testID`, `aria-live`, `data-*` and `onClick`) instead of every HTML attribute.
 - `Stepper` no longer reads the `--rcx-stepper-background-color` or `--rcx-button-border-radius` theme hooks.
