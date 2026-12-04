@@ -334,6 +334,10 @@ function Box({ is, children, fontScale, color, display, withTruncatedText, onCli
 	}
 
 	const viewStyle = buildViewStyle(rest as BoxProps);
+	// display is destructured above and not in rest; apply the CSS flex→row default here.
+	if (display === 'flex' && !rest.flexDirection) {
+		viewStyle.flexDirection = 'row';
+	}
 
 	let content = children;
 	if (typeof children === 'string' || typeof children === 'number') {
