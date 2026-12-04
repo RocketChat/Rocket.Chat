@@ -1,9 +1,9 @@
+import { Room } from '@rocket.chat/core-services';
 import { Messages, Rooms } from '@rocket.chat/models';
 
 import { callbacks } from '../callbacks';
 import { FileUpload } from '../media/file-upload';
 import { notifyOnRoomChangedById, notifyOnSubscriptionChanged } from '../notifyListener';
-import { removeRoomSubscriptions } from './subscriptionWrites';
 
 export const deleteRoom = async function (rid: string): Promise<void> {
 	await FileUpload.removeFilesByRoomId(rid);
@@ -12,7 +12,7 @@ export const deleteRoom = async function (rid: string): Promise<void> {
 
 	await callbacks.run('beforeDeleteRoom', rid);
 
-	await removeRoomSubscriptions(rid, {
+	await Room.removeRoomSubscriptions(rid, {
 		async onTrash(doc) {
 			void notifyOnSubscriptionChanged(doc, 'removed');
 		},

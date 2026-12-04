@@ -1,6 +1,6 @@
 import { Apps, AppEvents } from '@rocket.chat/apps';
 import { LivechatTransferEventType } from '@rocket.chat/apps-engine/definition/livechat';
-import { api, Message, Omnichannel, ClientSafeError, Authorization } from '@rocket.chat/core-services';
+import { api, Message, Omnichannel, ClientSafeError, Authorization, Room } from '@rocket.chat/core-services';
 import type {
 	ILivechatVisitor,
 	IOmnichannelRoom,
@@ -60,7 +60,6 @@ import {
 	notifyOnRoomChangedById,
 	notifyOnLivechatInquiryChangedByRoom,
 } from '../notifyListener';
-import { removeSubscription } from '../rooms/subscriptionWrites';
 
 const logger = new Logger('LivechatHelper');
 export const allowAgentSkipQueue = (agent: SelectedAgent) => {
@@ -295,7 +294,7 @@ export const removeAgentFromSubscription = async (rid: string, { _id, username }
 		return;
 	}
 
-	const deletedSubscription = await removeSubscription(rid, _id);
+	const deletedSubscription = await Room.removeSubscription(rid, _id);
 	if (deletedSubscription) {
 		void notifyOnSubscriptionChanged(deletedSubscription, 'removed');
 	}

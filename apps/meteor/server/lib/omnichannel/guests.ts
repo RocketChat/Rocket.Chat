@@ -1,4 +1,5 @@
 import { Apps, AppEvents } from '@rocket.chat/apps';
+import { Room } from '@rocket.chat/core-services';
 import type { ILivechatVisitor, IOmnichannelRoom, IUser, UserStatus } from '@rocket.chat/core-typings';
 import {
 	LivechatVisitors,
@@ -20,7 +21,6 @@ import { hasPermissionAsync } from '../authorization/hasPermission';
 import { i18n } from '../i18n';
 import { FileUpload } from '../media/file-upload';
 import { notifyOnSubscriptionChanged, notifyOnLivechatInquiryChanged, notifyOnLivechatInquiryChangedByToken } from '../notifyListener';
-import { removeRoomSubscriptions } from '../rooms/subscriptionWrites';
 
 export async function saveGuest(
 	guestData: Pick<ILivechatVisitor, '_id' | 'name' | 'livechatData'> & { email?: string; phone?: string },
@@ -110,7 +110,7 @@ async function cleanGuestHistory(_id: string) {
 	const cursor = LivechatRooms.findByVisitorId(_id, { projection: { _id: 1 } });
 	for await (const room of cursor) {
 		await Promise.all([
-			removeRoomSubscriptions(room._id, {
+			Room.removeRoomSubscriptions(room._id, {
 				async onTrash(doc) {
 					void notifyOnSubscriptionChanged(doc, 'removed');
 				},

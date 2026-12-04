@@ -8,7 +8,6 @@ import { settings } from '../../settings';
 import { afterLeaveRoomCallback } from '../callbacks/afterLeaveRoomCallback';
 import { beforeLeaveRoomCallback } from '../callbacks/beforeLeaveRoomCallback';
 import { notifyOnRoomChangedById, notifyOnSubscriptionChanged } from '../notifyListener';
-import { removeSubscription } from './subscriptionWrites';
 
 /**
  * Removes a user from a room when triggered by federation or other external events.
@@ -53,7 +52,7 @@ export const performUserRemoval = async function (
 		await Message.saveSystemMessage('command', room._id, 'survey', user);
 	}
 
-	const deletedSubscription = await removeSubscription(room._id, user._id);
+	const deletedSubscription = await Room.removeSubscription(room._id, user._id);
 	if (deletedSubscription) {
 		void notifyOnSubscriptionChanged(deletedSubscription, 'removed');
 	}

@@ -1,5 +1,5 @@
 import { AppEvents, Apps } from '@rocket.chat/apps';
-import { Omnichannel, ClientSafeError } from '@rocket.chat/core-services';
+import { Omnichannel, ClientSafeError, Room } from '@rocket.chat/core-services';
 import type {
 	ILivechatVisitor,
 	IMessage,
@@ -44,7 +44,6 @@ import {
 	notifyOnSubscriptionChanged,
 	notifyOnRoomChanged,
 } from '../notifyListener';
-import { removeRoomSubscriptions } from '../rooms/subscriptionWrites';
 
 export async function getRoom(
 	guest: ILivechatVisitor,
@@ -286,7 +285,7 @@ export async function removeOmnichannelRoom(rid: string) {
 	const result = await Promise.allSettled([
 		Messages.removeByRoomId(rid),
 		ReadReceipts.removeByRoomId(rid),
-		removeRoomSubscriptions(rid, {
+		Room.removeRoomSubscriptions(rid, {
 			async onTrash(doc) {
 				void notifyOnSubscriptionChanged(doc, 'removed');
 			},
