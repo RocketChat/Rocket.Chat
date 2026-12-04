@@ -19,7 +19,7 @@ interface ILoginAttemptBase {
 	type: string;
 	methodName: string;
 	methodArguments: IMethodArgument[];
-	connection: IMethodConnection;
+	connection: Omit<IMethodConnection, 'clientAddress'> & { clientAddress: string | null };
 	error?: ClientSafeError;
 }
 

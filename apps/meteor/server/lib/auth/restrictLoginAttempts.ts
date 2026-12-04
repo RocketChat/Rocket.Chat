@@ -46,12 +46,13 @@ const notifyFailedLogin = async (ipOrUsername: string, blockedUntil: Date, faile
 	await sendMessage(rocketCat, message, room);
 };
 
-export const isValidLoginAttemptByIp = async (ip: string): Promise<boolean> => {
+export const isValidLoginAttemptByIp = async (ip?: string): Promise<boolean> => {
 	const whitelist = String(settings.get('Block_Multiple_Failed_Logins_Ip_Whitelist')).split(',');
 
 	if (
 		!settings.get('Block_Multiple_Failed_Logins_Enabled') ||
 		!settings.get('Block_Multiple_Failed_Logins_By_Ip') ||
+		!ip ||
 		whitelist.includes(ip)
 	) {
 		return true;
