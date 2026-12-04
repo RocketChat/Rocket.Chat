@@ -3,8 +3,9 @@ import { beforeEach, describe, it } from 'node:test';
 import { expect } from 'chai';
 
 import { MentionsParser } from './MentionsParser';
+import { createFakeMessage } from '../tests/mocks/data';
 
-let mentionsParser;
+let mentionsParser: MentionsParser;
 beforeEach(() => {
 	mentionsParser = new MentionsParser({
 		pattern: () => '[0-9a-zA-Z-_.]+',
@@ -15,7 +16,7 @@ beforeEach(() => {
 describe('Mention', () => {
 	describe('getUserMentions', () => {
 		describe('for simple text, no mentions', () => {
-			const result = [];
+			const result: string[] = [];
 			['#rocket.cat', 'hello rocket.cat how are you?'].forEach((text) => {
 				it(`should return "${JSON.stringify(result)}" from "${text}"`, () => {
 					expect(result).to.be.deep.equal(mentionsParser.getUserMentions(text));
@@ -70,7 +71,7 @@ describe('Mention', () => {
 
 	describe('getChannelMentions', () => {
 		describe('for simple text, no mentions', () => {
-			const result = [];
+			const result: string[] = [];
 			['@rocket.cat', 'hello rocket.cat how are you?'].forEach((text) => {
 				it(`should return "${JSON.stringify(result)}" from "${text}"`, () => {
 					expect(result).to.be.deep.equal(mentionsParser.getChannelMentions(text));
@@ -115,7 +116,7 @@ describe('Mention', () => {
 		});
 
 		describe('for url with fragments', () => {
-			const result = [];
+			const result: string[] = [];
 			['http://localhost/#general'].forEach((text) => {
 				it(`should return nothing from "${text}"`, () => {
 					expect(result).to.be.deep.equal(mentionsParser.getChannelMentions(text));
@@ -134,18 +135,18 @@ describe('Mention', () => {
 	});
 });
 
-const message = {
+const message = createFakeMessage({
 	mentions: [
-		{ username: 'rocket.cat', name: 'Rocket.Cat' },
-		{ username: 'admin', name: 'Admin' },
-		{ username: 'me', name: 'Me' },
-		{ username: 'specialchars', name: '<img onerror=alert(hello)>' },
+		{ _id: 'rocket.cat', username: 'rocket.cat', name: 'Rocket.Cat' },
+		{ _id: 'admin', username: 'admin', name: 'Admin' },
+		{ _id: 'me', username: 'me', name: 'Me' },
+		{ _id: 'specialchars', username: 'specialchars', name: '<img onerror=alert(hello)>' },
 	],
 	channels: [
 		{ name: 'general', _id: '42' },
 		{ name: 'rocket.cat', _id: '169' },
 	],
-};
+});
 
 describe('replace methods', () => {
 	describe('replaceUsers', () => {
@@ -257,13 +258,13 @@ describe('replace methods', () => {
 	describe('parse all', () => {
 		it('should render for #general', () => {
 			message.html = '#general';
-			const result = mentionsParser.parse(message, 'me');
+			const result = mentionsParser.parse(message);
 			expect(result.html).to.be.equal('<a class="mention-link mention-link--room" data-channel="42">#general</a>');
 		});
 
 		it('should render for "#general and @rocket.cat', () => {
 			message.html = '#general and @rocket.cat';
-			const result = mentionsParser.parse(message, 'me');
+			const result = mentionsParser.parse(message);
 			expect(result.html).to.be.equal(
 				'<a class="mention-link mention-link--room" data-channel="42">#general</a> and <a class="mention-link mention-link--user" data-username="rocket.cat" title="rocket.cat">rocket.cat</a>',
 			);
@@ -271,13 +272,13 @@ describe('replace methods', () => {
 
 		it('should render for "', () => {
 			message.html = '';
-			const result = mentionsParser.parse(message, 'me');
+			const result = mentionsParser.parse(message);
 			expect(result.html).to.be.equal('');
 		});
 
 		it('should render for "simple text', () => {
 			message.html = 'simple text';
-			const result = mentionsParser.parse(message, 'me');
+			const result = mentionsParser.parse(message);
 			expect(result.html).to.be.equal('simple text');
 		});
 	});
@@ -289,13 +290,13 @@ describe('replace methods', () => {
 
 		it('should render for #general', () => {
 			message.html = '#general';
-			const result = mentionsParser.parse(message, 'me');
+			const result = mentionsParser.parse(message);
 			expect(result.html).to.be.equal('<a class="mention-link mention-link--room" data-channel="42">#general</a>');
 		});
 
 		it('should render for "#general and @rocket.cat', () => {
 			message.html = '#general and @rocket.cat';
-			const result = mentionsParser.parse(message, 'me');
+			const result = mentionsParser.parse(message);
 			expect(result.html).to.be.equal(
 				'<a class="mention-link mention-link--room" data-channel="42">#general</a> and <a class="mention-link mention-link--user" data-username="rocket.cat" title="rocket.cat">Rocket.Cat</a>',
 			);
@@ -303,13 +304,13 @@ describe('replace methods', () => {
 
 		it('should render for "', () => {
 			message.html = '';
-			const result = mentionsParser.parse(message, 'me');
+			const result = mentionsParser.parse(message);
 			expect(result.html).to.be.equal('');
 		});
 
 		it('should render for "simple text', () => {
 			message.html = 'simple text';
-			const result = mentionsParser.parse(message, 'me');
+			const result = mentionsParser.parse(message);
 			expect(result.html).to.be.equal('simple text');
 		});
 	});

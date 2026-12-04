@@ -11,9 +11,9 @@ const messages = {
 
 describe('Message Properties', () => {
 	describe('Check Message Length', () => {
-		Object.keys(messages).forEach((objectKey) => {
+		Object.entries(messages).forEach(([objectKey, length]) => {
 			it('should treat emojis as single characters', () => {
-				expect(objectKey.length).to.be.equal(messages[objectKey]);
+				expect(objectKey.length).to.be.equal(length);
 			});
 		});
 	});

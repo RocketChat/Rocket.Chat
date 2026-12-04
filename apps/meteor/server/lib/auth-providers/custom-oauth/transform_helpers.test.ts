@@ -96,13 +96,10 @@ describe('renameInvalidProperties', () => {
 		expect(result['invalid.property']).to.be.undefined;
 		expect(result.invalid_property).to.equal(data['invalid.property']);
 
-		expect(result.nested['invalid.property']).to.be.undefined;
-		expect(result.nested.invalid_property).to.equal(data.nested['invalid.property']);
+		expect(result.nested).not.to.have.property('another.invalid.prop');
+		expect(result.nested).to.have.property('another_invalid_prop', data.nested['another.invalid.prop']);
 
-		result.list.forEach((item, idx) => {
-			expect(item['invalid.property']).to.be.undefined;
-			expect(item.invalid_property).to.equal(data.list[idx]['invalid.property']);
-		});
+		expect(result.list).to.deep.equal([{ invalid_property: 'in-array' }]);
 	});
 });
 

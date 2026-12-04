@@ -1,5 +1,7 @@
+import { rejects } from 'node:assert/strict';
 import { before, describe, it, mock } from 'node:test';
 
+import type { IAppsMessage } from '@rocket.chat/apps';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 
@@ -11,9 +13,9 @@ import {
 import { MessagesMock } from '../../../../tests/mocks/server/modules/apps/models/Messages.mock';
 import { RoomsMock } from '../../../../tests/mocks/server/modules/apps/models/Rooms.mock';
 import { UsersMock } from '../../../../tests/mocks/server/modules/apps/models/Users.mock';
-import { AppServerOrchestratorMock } from '../../../../tests/mocks/server/modules/apps/orchestrator.mock';
+import { converterOrchestrator } from '../../../../tests/mocks/server/modules/apps/orchestrator.mock';
 
-let AppMessagesConverter;
+let AppMessagesConverter: typeof import('./messages').AppMessagesConverter;
 
 before(async () => {
 	mock.module('@rocket.chat/random', {
@@ -23,43 +25,21 @@ before(async () => {
 			},
 		},
 	});
-	mock.module('@rocket.chat/core-typings', {
-		exports: {
-			isMessageFromVisitor: (message) => 'token' in message,
-		},
-	});
 	({ AppMessagesConverter } = await import('./messages'));
 });
 
 describe('The AppMessagesConverter instance', () => {
-	let messagesConverter;
-	let messagesMock;
+	let messagesConverter: InstanceType<typeof AppMessagesConverter>;
+	let messagesMock: MessagesMock;
+
+	// Exercise sparse updates without adding the fields whose absence the tests assert.
+	const convertPartialMessage = (message: Partial<IAppsMessage>) => messagesConverter.convertAppMessage(message as IAppsMessage, true);
 
 	before(() => {
 		mockModel('Rooms', new RoomsMock());
 		mockModel('Users', new UsersMock());
 
-		const orchestrator = new AppServerOrchestratorMock();
-
-		const usersConverter = orchestrator.getConverters().get('users');
-
-		usersConverter.convertById = function convertUserByIdStub(id) {
-			return UsersMock.convertedData[id];
-		};
-
-		usersConverter.convertToApp = function convertUserToAppStub(user) {
-			return {
-				id: user._id,
-				username: user.username,
-				name: user.name,
-			};
-		};
-
-		orchestrator.getConverters().get('rooms').convertById = async function convertRoomByIdStub(id) {
-			return RoomsMock.convertedData[id];
-		};
-
-		messagesConverter = new AppMessagesConverter(orchestrator);
+		messagesConverter = new AppMessagesConverter(converterOrchestrator);
 		messagesMock = new MessagesMock();
 	});
 
@@ -92,10 +72,10 @@ describe('The AppMessagesConverter instance', () => {
 			expect(appMessage).not.to.have.property('emoji');
 		});
 
-		it('should not mutate the original message object', () => {
+		it('should not mutate the original message object', async () => {
 			const rocketchatMessageMock = messagesMock.findOneById('SimpleMessageMock');
 
-			messagesConverter.convertMessage(rocketchatMessageMock);
+			await messagesConverter.convertMessage(rocketchatMessageMock);
 
 			expect(rocketchatMessageMock).to.deep.equal({
 				_id: 'SimpleMessageMock',
@@ -146,7 +126,7 @@ describe('The AppMessagesConverter instance', () => {
 		});
 
 		it('should return a proper schema when receiving a partial object', async () => {
-			const rocketchatMessage = await messagesConverter.convertAppMessage(appPartialMessageMock, true);
+			const rocketchatMessage = await convertPartialMessage(appPartialMessageMock);
 
 			expect(rocketchatMessage).to.have.property('_id', 'appPartialMessageMock');
 			expect(rocketchatMessage).to.have.property('groupable', false);
@@ -167,24 +147,16 @@ describe('The AppMessagesConverter instance', () => {
 		});
 
 		it('should not merge `_unmappedProperties_` into the returned message when receiving a partial object', async () => {
-			const invalidPartialMessage = structuredClone(appPartialMessageMock);
-			invalidPartialMessage._unmappedProperties_ = {
-				t: 'uj',
-			};
+			const invalidPartialMessage = { ...appPartialMessageMock, _unmappedProperties_: { t: 'uj' } };
 
-			const rocketchatMessage = await messagesConverter.convertAppMessage(invalidPartialMessage, true);
+			const rocketchatMessage = await convertPartialMessage(invalidPartialMessage);
 
 			expect(rocketchatMessage).to.not.have.property('_unmappedProperties_');
 			expect(rocketchatMessage).to.not.have.property('t');
 		});
 
 		it('should throw if message has an invalid room', async () => {
-			try {
-				await messagesConverter.convertAppMessage(appMessageInvalidRoomMock);
-			} catch (e) {
-				expect(e).to.be.an.instanceOf(Error);
-				expect(e.message).to.equal('Invalid room provided on the message.');
-			}
+			await rejects(messagesConverter.convertAppMessage(appMessageInvalidRoomMock), { message: 'Invalid room provided on the message.' });
 		});
 	});
 });

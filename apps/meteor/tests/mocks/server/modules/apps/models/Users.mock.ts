@@ -1,3 +1,7 @@
+import type { IAppsUser } from '@rocket.chat/apps';
+import { UserStatusConnection, UserType } from '@rocket.chat/apps-engine/definition/users';
+import { UserStatus, type IUser } from '@rocket.chat/core-typings';
+
 import { BaseModelMock } from './BaseModel.mock';
 
 export class UsersMock extends BaseModelMock {
@@ -8,15 +12,15 @@ export class UsersMock extends BaseModelMock {
 			avatarOrigin: 'local',
 			name: 'Rocket.Cat',
 			username: 'rocket.cat',
-			status: 'online',
-			statusDefault: 'online',
+			status: UserStatus.ONLINE,
+			statusDefault: UserStatus.ONLINE,
 			utcOffset: 0,
 			active: true,
 			type: 'bot',
 			_updatedAt: new Date('2019-03-30T01:11:50.496Z'),
 			roles: ['bot'],
 		},
-	};
+	} satisfies Record<string, IUser>;
 
 	static convertedData = {
 		'rocket.cat': {
@@ -28,16 +32,16 @@ export class UsersMock extends BaseModelMock {
 					verified: true,
 				},
 			],
-			type: 'bot',
+			type: UserType.BOT,
 			isEnabled: true,
 			name: 'Rocket.Cat',
 			roles: ['bot'],
 			status: 'online',
-			statusConnection: 'online',
+			statusConnection: UserStatusConnection.ONLINE,
 			utcOffset: 0,
 			createdAt: new Date(),
 			updatedAt: new Date(),
-			lastLoginAt: undefined,
+			lastLoginAt: new Date('2019-03-30T01:11:50.496Z'),
 		},
-	};
+	} satisfies Record<string, IAppsUser>;
 }

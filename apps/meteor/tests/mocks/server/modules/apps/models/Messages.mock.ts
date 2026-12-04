@@ -1,3 +1,5 @@
+import type { IMessage } from '@rocket.chat/core-typings';
+
 import { BaseModelMock } from './BaseModel.mock';
 
 export class MessagesMock extends BaseModelMock {
@@ -32,5 +34,5 @@ export class MessagesMock extends BaseModelMock {
 			mentions: [],
 			channels: [],
 		},
-	};
+	} satisfies Record<string, IMessage>;
 }
