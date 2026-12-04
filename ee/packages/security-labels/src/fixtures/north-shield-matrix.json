@@ -1,0 +1,1016 @@
+{
+  "about": "Decision test matrix for the fictional NORTH SHIELD policy (north-shield-spif-v3.xml). Labels and clearances use the JSON form of the STANAG 4774 label: pol, cls, catl with type P (permissive), R (restrictive) or I (informative). Expected answers follow the phase 1 rules: hierarchy for classification, all-of for restrictive, any-of for permissive, informative ignored, no group-membership expansion.",
+  "policy": {
+    "name": "NORTH SHIELD",
+    "id": "2.25.61167118399245373540641464296207614648.3.1",
+    "file": "north-shield-spif-v3.xml"
+  },
+  "people": [
+    {
+      "id": "ana",
+      "name": "Ana Ribeiro",
+      "clearance": {
+        "pol": "NORTH SHIELD",
+        "cls": "TOP SECRET",
+        "catl": [
+          {
+            "type": "R",
+            "name": "Special Category",
+            "vals": [
+              "CRYPTO",
+              "INTEL",
+              "TARGETING"
+            ]
+          },
+          {
+            "type": "P",
+            "name": "Releasable To",
+            "vals": [
+              "NSO",
+              "BRA"
+            ]
+          },
+          {
+            "type": "P",
+            "name": "Operation",
+            "vals": [
+              "POLAR DAWN",
+              "HARBOUR GUARD"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "lucas",
+      "name": "Lucas Almeida",
+      "clearance": {
+        "pol": "NORTH SHIELD",
+        "cls": "SECRET",
+        "catl": [
+          {
+            "type": "R",
+            "name": "Special Category",
+            "vals": [
+              "INTEL"
+            ]
+          },
+          {
+            "type": "P",
+            "name": "Releasable To",
+            "vals": [
+              "NSO",
+              "BRA"
+            ]
+          },
+          {
+            "type": "P",
+            "name": "Operation",
+            "vals": [
+              "POLAR DAWN"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "sofia",
+      "name": "Sofia Martins",
+      "clearance": {
+        "pol": "NORTH SHIELD",
+        "cls": "CONFIDENTIAL",
+        "catl": [
+          {
+            "type": "P",
+            "name": "Releasable To",
+            "vals": [
+              "NSO",
+              "PRT"
+            ]
+          },
+          {
+            "type": "P",
+            "name": "Operation",
+            "vals": [
+              "HARBOUR GUARD"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "kenji",
+      "name": "Kenji Watanabe",
+      "clearance": {
+        "pol": "NORTH SHIELD",
+        "cls": "RESTRICTED",
+        "catl": [
+          {
+            "type": "P",
+            "name": "Releasable To",
+            "vals": [
+              "PARTNERS",
+              "JPN"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "clara",
+      "name": "Clara Dubois",
+      "clearance": {
+        "pol": "NORTH SHIELD",
+        "cls": "SECRET",
+        "catl": [
+          {
+            "type": "R",
+            "name": "Special Category",
+            "vals": [
+              "CRYPTO"
+            ]
+          },
+          {
+            "type": "P",
+            "name": "Releasable To",
+            "vals": [
+              "FRA"
+            ]
+          },
+          {
+            "type": "P",
+            "name": "Operation",
+            "vals": [
+              "POLAR DAWN"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "noah",
+      "name": "Noah Costa",
+      "clearance": null
+    }
+  ],
+  "decisions": [
+    {
+      "id": "L1",
+      "tests": "Lowest level, no categories",
+      "label": {
+        "pol": "NORTH SHIELD",
+        "cls": "UNCLASSIFIED"
+      },
+      "marking": "NS UNCLASSIFIED",
+      "expected": {
+        "ana": {
+          "decision": "permit"
+        },
+        "lucas": {
+          "decision": "permit"
+        },
+        "sofia": {
+          "decision": "permit"
+        },
+        "kenji": {
+          "decision": "permit"
+        },
+        "clara": {
+          "decision": "permit"
+        },
+        "noah": {
+          "decision": "deny",
+          "reason": "no clearance in this policy"
+        }
+      }
+    },
+    {
+      "id": "L2",
+      "tests": "Hierarchy only",
+      "label": {
+        "pol": "NORTH SHIELD",
+        "cls": "RESTRICTED"
+      },
+      "marking": "NS RESTRICTED",
+      "expected": {
+        "ana": {
+          "decision": "permit"
+        },
+        "lucas": {
+          "decision": "permit"
+        },
+        "sofia": {
+          "decision": "permit"
+        },
+        "kenji": {
+          "decision": "permit"
+        },
+        "clara": {
+          "decision": "permit"
+        },
+        "noah": {
+          "decision": "deny",
+          "reason": "no clearance in this policy"
+        }
+      }
+    },
+    {
+      "id": "L3",
+      "tests": "Hierarchy only",
+      "label": {
+        "pol": "NORTH SHIELD",
+        "cls": "CONFIDENTIAL"
+      },
+      "marking": "NS CONFIDENTIAL",
+      "expected": {
+        "ana": {
+          "decision": "permit"
+        },
+        "lucas": {
+          "decision": "permit"
+        },
+        "sofia": {
+          "decision": "permit"
+        },
+        "kenji": {
+          "decision": "deny",
+          "reason": "classification too low"
+        },
+        "clara": {
+          "decision": "permit"
+        },
+        "noah": {
+          "decision": "deny",
+          "reason": "no clearance in this policy"
+        }
+      }
+    },
+    {
+      "id": "L4",
+      "tests": "Hierarchy only",
+      "label": {
+        "pol": "NORTH SHIELD",
+        "cls": "SECRET"
+      },
+      "marking": "NS SECRET",
+      "expected": {
+        "ana": {
+          "decision": "permit"
+        },
+        "lucas": {
+          "decision": "permit"
+        },
+        "sofia": {
+          "decision": "deny",
+          "reason": "classification too low"
+        },
+        "kenji": {
+          "decision": "deny",
+          "reason": "classification too low"
+        },
+        "clara": {
+          "decision": "permit"
+        },
+        "noah": {
+          "decision": "deny",
+          "reason": "no clearance in this policy"
+        }
+      }
+    },
+    {
+      "id": "L5",
+      "tests": "Highest level",
+      "label": {
+        "pol": "NORTH SHIELD",
+        "cls": "TOP SECRET"
+      },
+      "marking": "NS TOP SECRET",
+      "expected": {
+        "ana": {
+          "decision": "permit"
+        },
+        "lucas": {
+          "decision": "deny",
+          "reason": "classification too low"
+        },
+        "sofia": {
+          "decision": "deny",
+          "reason": "classification too low"
+        },
+        "kenji": {
+          "decision": "deny",
+          "reason": "classification too low"
+        },
+        "clara": {
+          "decision": "deny",
+          "reason": "classification too low"
+        },
+        "noah": {
+          "decision": "deny",
+          "reason": "no clearance in this policy"
+        }
+      }
+    },
+    {
+      "id": "L6",
+      "tests": "One permissive value, a group",
+      "label": {
+        "pol": "NORTH SHIELD",
+        "cls": "RESTRICTED",
+        "catl": [
+          {
+            "type": "P",
+            "name": "Releasable To",
+            "vals": [
+              "NSO"
+            ]
+          }
+        ]
+      },
+      "marking": "NS RESTRICTED \u00b7 REL TO NSO",
+      "expected": {
+        "ana": {
+          "decision": "permit"
+        },
+        "lucas": {
+          "decision": "permit"
+        },
+        "sofia": {
+          "decision": "permit"
+        },
+        "kenji": {
+          "decision": "deny",
+          "reason": "holds none of Releasable To"
+        },
+        "clara": {
+          "decision": "deny",
+          "reason": "holds none of Releasable To",
+          "changes_if_memberships_expand": true
+        },
+        "noah": {
+          "decision": "deny",
+          "reason": "no clearance in this policy"
+        }
+      }
+    },
+    {
+      "id": "L7",
+      "tests": "Two permissive values, any one is enough",
+      "label": {
+        "pol": "NORTH SHIELD",
+        "cls": "RESTRICTED",
+        "catl": [
+          {
+            "type": "P",
+            "name": "Releasable To",
+            "vals": [
+              "NSO",
+              "PARTNERS"
+            ]
+          }
+        ]
+      },
+      "marking": "NS RESTRICTED \u00b7 REL TO NSO, PARTNERS",
+      "expected": {
+        "ana": {
+          "decision": "permit"
+        },
+        "lucas": {
+          "decision": "permit"
+        },
+        "sofia": {
+          "decision": "permit"
+        },
+        "kenji": {
+          "decision": "permit"
+        },
+        "clara": {
+          "decision": "deny",
+          "reason": "holds none of Releasable To",
+          "changes_if_memberships_expand": true
+        },
+        "noah": {
+          "decision": "deny",
+          "reason": "no clearance in this policy"
+        }
+      }
+    },
+    {
+      "id": "L8",
+      "tests": "Permissive values that are nations",
+      "label": {
+        "pol": "NORTH SHIELD",
+        "cls": "RESTRICTED",
+        "catl": [
+          {
+            "type": "P",
+            "name": "Releasable To",
+            "vals": [
+              "JPN",
+              "FRA"
+            ]
+          }
+        ]
+      },
+      "marking": "NS RESTRICTED \u00b7 REL TO JPN, FRA",
+      "expected": {
+        "ana": {
+          "decision": "deny",
+          "reason": "holds none of Releasable To"
+        },
+        "lucas": {
+          "decision": "deny",
+          "reason": "holds none of Releasable To"
+        },
+        "sofia": {
+          "decision": "deny",
+          "reason": "holds none of Releasable To"
+        },
+        "kenji": {
+          "decision": "permit"
+        },
+        "clara": {
+          "decision": "permit"
+        },
+        "noah": {
+          "decision": "deny",
+          "reason": "no clearance in this policy"
+        }
+      }
+    },
+    {
+      "id": "L9",
+      "tests": "Hierarchy, permissive and one restrictive",
+      "label": {
+        "pol": "NORTH SHIELD",
+        "cls": "CONFIDENTIAL",
+        "catl": [
+          {
+            "type": "P",
+            "name": "Releasable To",
+            "vals": [
+              "NSO"
+            ]
+          },
+          {
+            "type": "R",
+            "name": "Special Category",
+            "vals": [
+              "INTEL"
+            ]
+          }
+        ]
+      },
+      "marking": "NS CONFIDENTIAL \u00b7 INTEL \u00b7 REL TO NSO",
+      "expected": {
+        "ana": {
+          "decision": "permit"
+        },
+        "lucas": {
+          "decision": "permit"
+        },
+        "sofia": {
+          "decision": "deny",
+          "reason": "missing Special Category: INTEL"
+        },
+        "kenji": {
+          "decision": "deny",
+          "reason": "classification too low"
+        },
+        "clara": {
+          "decision": "deny",
+          "reason": "missing Special Category: INTEL"
+        },
+        "noah": {
+          "decision": "deny",
+          "reason": "no clearance in this policy"
+        }
+      }
+    },
+    {
+      "id": "L10",
+      "tests": "Two restrictive values, both needed",
+      "label": {
+        "pol": "NORTH SHIELD",
+        "cls": "SECRET",
+        "catl": [
+          {
+            "type": "R",
+            "name": "Special Category",
+            "vals": [
+              "CRYPTO",
+              "INTEL"
+            ]
+          }
+        ]
+      },
+      "marking": "NS SECRET \u00b7 CRYPTO, INTEL",
+      "expected": {
+        "ana": {
+          "decision": "permit"
+        },
+        "lucas": {
+          "decision": "deny",
+          "reason": "missing Special Category: CRYPTO"
+        },
+        "sofia": {
+          "decision": "deny",
+          "reason": "classification too low"
+        },
+        "kenji": {
+          "decision": "deny",
+          "reason": "classification too low"
+        },
+        "clara": {
+          "decision": "deny",
+          "reason": "missing Special Category: INTEL"
+        },
+        "noah": {
+          "decision": "deny",
+          "reason": "no clearance in this policy"
+        }
+      }
+    },
+    {
+      "id": "L11",
+      "tests": "Two permissive groups, both must pass",
+      "label": {
+        "pol": "NORTH SHIELD",
+        "cls": "RESTRICTED",
+        "catl": [
+          {
+            "type": "P",
+            "name": "Releasable To",
+            "vals": [
+              "NSO"
+            ]
+          },
+          {
+            "type": "P",
+            "name": "Operation",
+            "vals": [
+              "POLAR DAWN"
+            ]
+          }
+        ]
+      },
+      "marking": "NS RESTRICTED \u00b7 OP POLAR DAWN \u00b7 REL TO NSO",
+      "expected": {
+        "ana": {
+          "decision": "permit"
+        },
+        "lucas": {
+          "decision": "permit"
+        },
+        "sofia": {
+          "decision": "deny",
+          "reason": "holds none of Operation"
+        },
+        "kenji": {
+          "decision": "deny",
+          "reason": "holds none of Releasable To"
+        },
+        "clara": {
+          "decision": "deny",
+          "reason": "holds none of Releasable To",
+          "changes_if_memberships_expand": true
+        },
+        "noah": {
+          "decision": "deny",
+          "reason": "no clearance in this policy"
+        }
+      }
+    },
+    {
+      "id": "L12",
+      "tests": "Informative only, no access effect",
+      "label": {
+        "pol": "NORTH SHIELD",
+        "cls": "RESTRICTED",
+        "catl": [
+          {
+            "type": "I",
+            "name": "Administrative",
+            "vals": [
+              "STAFF"
+            ]
+          }
+        ]
+      },
+      "marking": "NS RESTRICTED \u00b7 STAFF",
+      "expected": {
+        "ana": {
+          "decision": "permit"
+        },
+        "lucas": {
+          "decision": "permit"
+        },
+        "sofia": {
+          "decision": "permit"
+        },
+        "kenji": {
+          "decision": "permit"
+        },
+        "clara": {
+          "decision": "permit"
+        },
+        "noah": {
+          "decision": "deny",
+          "reason": "no clearance in this policy"
+        }
+      }
+    },
+    {
+      "id": "L13",
+      "tests": "All four kinds together",
+      "label": {
+        "pol": "NORTH SHIELD",
+        "cls": "SECRET",
+        "catl": [
+          {
+            "type": "P",
+            "name": "Releasable To",
+            "vals": [
+              "NSO"
+            ]
+          },
+          {
+            "type": "R",
+            "name": "Special Category",
+            "vals": [
+              "INTEL"
+            ]
+          },
+          {
+            "type": "I",
+            "name": "Administrative",
+            "vals": [
+              "MEDICAL"
+            ]
+          }
+        ]
+      },
+      "marking": "NS SECRET \u00b7 INTEL \u00b7 REL TO NSO \u00b7 MEDICAL",
+      "expected": {
+        "ana": {
+          "decision": "permit"
+        },
+        "lucas": {
+          "decision": "permit"
+        },
+        "sofia": {
+          "decision": "deny",
+          "reason": "classification too low"
+        },
+        "kenji": {
+          "decision": "deny",
+          "reason": "classification too low"
+        },
+        "clara": {
+          "decision": "deny",
+          "reason": "missing Special Category: INTEL"
+        },
+        "noah": {
+          "decision": "deny",
+          "reason": "no clearance in this policy"
+        }
+      }
+    },
+    {
+      "id": "L14",
+      "tests": "Permissive group with two values",
+      "label": {
+        "pol": "NORTH SHIELD",
+        "cls": "CONFIDENTIAL",
+        "catl": [
+          {
+            "type": "P",
+            "name": "Operation",
+            "vals": [
+              "POLAR DAWN",
+              "HARBOUR GUARD"
+            ]
+          }
+        ]
+      },
+      "marking": "NS CONFIDENTIAL \u00b7 OP POLAR DAWN, HARBOUR GUARD",
+      "expected": {
+        "ana": {
+          "decision": "permit"
+        },
+        "lucas": {
+          "decision": "permit"
+        },
+        "sofia": {
+          "decision": "permit"
+        },
+        "kenji": {
+          "decision": "deny",
+          "reason": "classification too low"
+        },
+        "clara": {
+          "decision": "permit"
+        },
+        "noah": {
+          "decision": "deny",
+          "reason": "no clearance in this policy"
+        }
+      }
+    }
+  ],
+  "invalid_labels": [
+    {
+      "id": "X1",
+      "tests": "Classification not in the policy",
+      "label": {
+        "pol": "NORTH SHIELD",
+        "cls": "COSMIC"
+      },
+      "expected": "refuse-before-decision",
+      "error": "unknown-classification"
+    },
+    {
+      "id": "X2",
+      "tests": "Category value not in the policy",
+      "label": {
+        "pol": "NORTH SHIELD",
+        "cls": "RESTRICTED",
+        "catl": [
+          {
+            "type": "P",
+            "name": "Releasable To",
+            "vals": [
+              "XYZ"
+            ]
+          }
+        ]
+      },
+      "expected": "refuse-before-decision",
+      "error": "unknown-category-value"
+    },
+    {
+      "id": "X3",
+      "tests": "Label from another policy",
+      "label": {
+        "pol": "NATO",
+        "cls": "SECRET"
+      },
+      "expected": "refuse-before-decision",
+      "error": "policy-mismatch"
+    },
+    {
+      "id": "X4",
+      "tests": "No classification",
+      "label": {
+        "pol": "NORTH SHIELD"
+      },
+      "expected": "refuse-before-decision",
+      "error": "missing-classification"
+    },
+    {
+      "id": "X5",
+      "tests": "Category group not in the policy",
+      "label": {
+        "pol": "NORTH SHIELD",
+        "cls": "RESTRICTED",
+        "catl": [
+          {
+            "type": "P",
+            "name": "Eyes Only",
+            "vals": [
+              "BRA"
+            ]
+          }
+        ]
+      },
+      "expected": "refuse-before-decision",
+      "error": "unknown-category-group"
+    }
+  ],
+  "ceiling": {
+    "ceiling": {
+      "pol": "NORTH SHIELD",
+      "cls": "SECRET",
+      "catl": [
+        {
+          "type": "P",
+          "name": "Releasable To",
+          "vals": [
+            "NSO"
+          ]
+        },
+        {
+          "type": "R",
+          "name": "Special Category",
+          "vals": [
+            "INTEL"
+          ]
+        }
+      ]
+    },
+    "marking": "NS SECRET \u00b7 INTEL \u00b7 REL TO NSO",
+    "cases": [
+      {
+        "id": "C1",
+        "tests": "Lower level, same release",
+        "label": {
+          "pol": "NORTH SHIELD",
+          "cls": "CONFIDENTIAL",
+          "catl": [
+            {
+              "type": "P",
+              "name": "Releasable To",
+              "vals": [
+                "NSO"
+              ]
+            }
+          ]
+        },
+        "marking": "NS CONFIDENTIAL \u00b7 REL TO NSO",
+        "expected": "accept",
+        "reason": ""
+      },
+      {
+        "id": "C2",
+        "tests": "Same level, wider release, same restriction",
+        "label": {
+          "pol": "NORTH SHIELD",
+          "cls": "SECRET",
+          "catl": [
+            {
+              "type": "P",
+              "name": "Releasable To",
+              "vals": [
+                "NSO",
+                "PARTNERS"
+              ]
+            },
+            {
+              "type": "R",
+              "name": "Special Category",
+              "vals": [
+                "INTEL"
+              ]
+            }
+          ]
+        },
+        "marking": "NS SECRET \u00b7 INTEL \u00b7 REL TO NSO, PARTNERS",
+        "expected": "accept",
+        "reason": ""
+      },
+      {
+        "id": "C3",
+        "tests": "Restriction dropped",
+        "label": {
+          "pol": "NORTH SHIELD",
+          "cls": "RESTRICTED",
+          "catl": [
+            {
+              "type": "P",
+              "name": "Releasable To",
+              "vals": [
+                "NSO"
+              ]
+            }
+          ]
+        },
+        "marking": "NS RESTRICTED \u00b7 REL TO NSO",
+        "expected": "accept",
+        "reason": ""
+      },
+      {
+        "id": "C4",
+        "tests": "Informative category added",
+        "label": {
+          "pol": "NORTH SHIELD",
+          "cls": "RESTRICTED",
+          "catl": [
+            {
+              "type": "P",
+              "name": "Releasable To",
+              "vals": [
+                "NSO"
+              ]
+            },
+            {
+              "type": "I",
+              "name": "Administrative",
+              "vals": [
+                "STAFF"
+              ]
+            }
+          ]
+        },
+        "marking": "NS RESTRICTED \u00b7 REL TO NSO \u00b7 STAFF",
+        "expected": "accept",
+        "reason": ""
+      },
+      {
+        "id": "C5",
+        "tests": "Above the ceiling level",
+        "label": {
+          "pol": "NORTH SHIELD",
+          "cls": "TOP SECRET",
+          "catl": [
+            {
+              "type": "P",
+              "name": "Releasable To",
+              "vals": [
+                "NSO"
+              ]
+            }
+          ]
+        },
+        "marking": "NS TOP SECRET \u00b7 REL TO NSO",
+        "expected": "refuse",
+        "reason": "classification above the ceiling"
+      },
+      {
+        "id": "C6",
+        "tests": "Release dropped",
+        "label": {
+          "pol": "NORTH SHIELD",
+          "cls": "SECRET"
+        },
+        "marking": "NS SECRET",
+        "expected": "refuse",
+        "reason": "drops a release the ceiling has"
+      },
+      {
+        "id": "C7",
+        "tests": "Release changed to a group the ceiling lacks",
+        "label": {
+          "pol": "NORTH SHIELD",
+          "cls": "SECRET",
+          "catl": [
+            {
+              "type": "P",
+              "name": "Releasable To",
+              "vals": [
+                "PARTNERS"
+              ]
+            }
+          ]
+        },
+        "marking": "NS SECRET \u00b7 REL TO PARTNERS",
+        "expected": "refuse",
+        "reason": "drops a release the ceiling has"
+      },
+      {
+        "id": "C8",
+        "tests": "Restrictive value the ceiling lacks",
+        "label": {
+          "pol": "NORTH SHIELD",
+          "cls": "SECRET",
+          "catl": [
+            {
+              "type": "P",
+              "name": "Releasable To",
+              "vals": [
+                "NSO"
+              ]
+            },
+            {
+              "type": "R",
+              "name": "Special Category",
+              "vals": [
+                "INTEL",
+                "CRYPTO"
+              ]
+            }
+          ]
+        },
+        "marking": "NS SECRET \u00b7 INTEL, CRYPTO \u00b7 REL TO NSO",
+        "expected": "refuse",
+        "reason": "restrictive value not in the ceiling"
+      },
+      {
+        "id": "C9",
+        "tests": "Permissive group the ceiling lacks",
+        "label": {
+          "pol": "NORTH SHIELD",
+          "cls": "SECRET",
+          "catl": [
+            {
+              "type": "P",
+              "name": "Releasable To",
+              "vals": [
+                "NSO"
+              ]
+            },
+            {
+              "type": "P",
+              "name": "Operation",
+              "vals": [
+                "POLAR DAWN"
+              ]
+            }
+          ]
+        },
+        "marking": "NS SECRET \u00b7 OP POLAR DAWN \u00b7 REL TO NSO",
+        "expected": "refuse",
+        "reason": "adds a permissive group the ceiling lacks"
+      }
+    ]
+  }
+}

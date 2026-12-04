@@ -11921,6 +11921,20 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@rocket.chat/security-labels@workspace:ee/packages/security-labels":
+  version: 0.0.0-use.local
+  resolution: "@rocket.chat/security-labels@workspace:ee/packages/security-labels"
+  dependencies:
+    "@rocket.chat/core-typings": "workspace:^"
+    "@rocket.chat/jest-presets": "workspace:~"
+    "@rocket.chat/tsconfig": "workspace:*"
+    "@types/node": "npm:~24.13.6"
+    "@xmldom/xmldom": "npm:^0.9.10"
+    jest: "npm:~30.5.2"
+    typescript: "npm:~7.0.2"
+  languageName: unknown
+  linkType: soft
+
 "@rocket.chat/server-cloud-communication@workspace:^, @rocket.chat/server-cloud-communication@workspace:packages/server-cloud-communication":
   version: 0.0.0-use.local
   resolution: "@rocket.chat/server-cloud-communication@workspace:packages/server-cloud-communication"

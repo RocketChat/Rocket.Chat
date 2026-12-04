@@ -136,6 +136,7 @@ export type * from './mediaCalls';
 export type * from './ICallHistoryItem';
 export type * from './IAbacAttribute';
 export type * from './IClassificationBanner';
+export type * from './ISecurityLabel';
 export type * from './IAbacMembershipPreview';
 export * from './Abac';
 export type * from './ServerAudit/IAuditServerAbacAction';
