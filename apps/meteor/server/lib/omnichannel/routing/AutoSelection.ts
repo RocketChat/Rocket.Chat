@@ -30,6 +30,8 @@ class AutoSelection implements IRoutingMethod {
 		const extraQuery = await callbacks.run('livechat.applySimultaneousChatRestrictions', undefined, {
 			...(department ? { departmentId: department } : {}),
 		});
+		const isLivechatEnabledWhenAgentIdle = settings.get<boolean>('Livechat_enabled_when_agent_idle');
+		const acceptChatsWithNoAgents = settings.get<boolean>('Livechat_accept_chats_with_no_agents');
 		if (department) {
 			const departmentUsernames = await LivechatDepartmentAgents.findByDepartmentId(department, { projection: { username: 1 } })
 				.map(({ username }) => username)
@@ -38,8 +40,6 @@ class AutoSelection implements IRoutingMethod {
 				return;
 			}
 
-			const isLivechatEnabledWhenAgentIdle = settings.get<boolean>('Livechat_enabled_when_agent_idle');
-			const acceptChatsWithNoAgents = settings.get<boolean>('Livechat_accept_chats_with_no_agents');
 			const onlineUsernames = await Users.findOnlineUserFromList(
 				departmentUsernames,
 				isLivechatEnabledWhenAgentIdle,
@@ -59,12 +59,7 @@ class AutoSelection implements IRoutingMethod {
 			);
 		}
 
-		return Users.getNextAgent(
-			ignoreAgentId,
-			extraQuery,
-			settings.get<boolean>('Livechat_enabled_when_agent_idle'),
-			settings.get<boolean>('Livechat_accept_chats_with_no_agents'),
-		);
+		return Users.getNextAgent(ignoreAgentId, extraQuery, isLivechatEnabledWhenAgentIdle, acceptChatsWithNoAgents);
 	}
 }
 
