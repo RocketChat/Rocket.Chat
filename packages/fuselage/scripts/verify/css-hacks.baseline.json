@@ -170,15 +170,6 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
-	"FramedIcon/FramedIcon.styles.scss": {
-		"rules": 5,
-		"nested": 4,
-		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
 	"Grid/Grid.styles.scss": {
 		"rules": 5,
 		"nested": 1,
@@ -405,12 +396,12 @@
 		"displayContents": 0
 	},
 	"States/States.styles.scss": {
-		"rules": 16,
-		"nested": 15,
+		"rules": 3,
+		"nested": 2,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
-		"negativeMargins": 1,
+		"negativeMargins": 0,
 		"displayContents": 0
 	},
 	"Table/Table.styles.scss": {
