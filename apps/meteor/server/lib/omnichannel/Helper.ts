@@ -1,6 +1,6 @@
 import { Apps, AppEvents } from '@rocket.chat/apps';
 import { LivechatTransferEventType } from '@rocket.chat/apps-engine/definition/livechat';
-import { api, Message, Omnichannel, ClientSafeError, Authorization } from '@rocket.chat/core-services';
+import { api, Message, Omnichannel, ClientSafeError, Authorization, Room } from '@rocket.chat/core-services';
 import type {
 	ILivechatVisitor,
 	IOmnichannelRoom,
@@ -294,7 +294,7 @@ export const removeAgentFromSubscription = async (rid: string, { _id, username }
 		return;
 	}
 
-	const deletedSubscription = await Subscriptions.removeByRoomIdAndUserId(rid, _id);
+	const deletedSubscription = await Room.removeSubscription(rid, _id);
 	if (deletedSubscription) {
 		void notifyOnSubscriptionChanged(deletedSubscription, 'removed');
 	}

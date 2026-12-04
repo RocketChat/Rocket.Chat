@@ -10,7 +10,9 @@ let performUserRemoval: any;
 
 before(async () => {
 	mock.module('@rocket.chat/apps', { exports: { Apps: {}, AppEvents: {} } });
-	mock.module('@rocket.chat/core-services', { exports: { Message: messageMock, Team: {}, Room: {}, ClientSafeError: Error } });
+	mock.module('@rocket.chat/core-services', {
+		exports: { Message: messageMock, Team: {}, Room: { removeSubscription: sinon.stub().resolves(null) }, ClientSafeError: Error },
+	});
 	mock.module('../../settings', { exports: { settings: { get: sinon.stub() } } });
 	mock.module('../callbacks/afterLeaveRoomCallback', { exports: { afterLeaveRoomCallback: { run: sinon.stub() } } });
 	mock.module('../callbacks/beforeLeaveRoomCallback', { exports: { beforeLeaveRoomCallback: { run: sinon.stub() } } });
@@ -22,7 +24,6 @@ describe('performUserRemoval', () => {
 	before(() => {
 		mockModel('Subscriptions', {
 			findOneByRoomIdAndUserId: sinon.stub().resolves({ _id: 'sub1' }),
-			removeByRoomIdAndUserId: sinon.stub().resolves(null),
 		});
 		mockModel('Rooms', {});
 	});
