@@ -50,3 +50,12 @@ export const readableTextColor = (background: string): 'black' | 'white' => {
 	const contrastWithWhite = 1.05 / (luminance + 0.05);
 	return contrastWithBlack >= contrastWithWhite ? 'black' : 'white';
 };
+
+const defaultPalette = ['#2E7D32', '#1565C0', '#6A1B9A', '#C62828', '#E65100'];
+
+/**
+ * The colour for a classification the SPIF leaves uncoloured, by its rank from lowest to highest, so the lowest
+ * level is always green and the highest always the last colour of the palette.
+ */
+export const defaultClassificationColor = (rank: number, total: number): string =>
+	defaultPalette[total <= 1 ? 0 : Math.round((rank * (defaultPalette.length - 1)) / (total - 1))];

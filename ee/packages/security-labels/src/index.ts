@@ -4,9 +4,13 @@ export { buildCatalog, defaultCatalogEntries } from './catalog';
 export { dominates } from './dominance';
 export type { CatalogEntry } from './catalog';
 export { SpifError, UnknownPolicyError } from './errors';
+export type { SpifErrorCode } from './errors';
 export { displayMarking } from './marking/displayMarking';
 export type { DisplayMarkingOptions } from './marking/displayMarking';
-export { parseSpif, SPIF_NAMESPACE } from './policy/parseSpif';
+export { checkSpif, replacementRefusal, summarizePolicy } from './policy/checkSpif';
+export type { SpifCheck, SpifCheckError } from './policy/checkSpif';
+export { DEFAULT_MAX_SPIF_BYTES, parseSpif, SPIF_NAMESPACE } from './policy/parseSpif';
+export type { ParseSpifOptions } from './policy/parseSpif';
 export { PolicyRegistry } from './policy/PolicyRegistry';
 export { categoryKey } from './policy/types';
 export type {
@@ -20,6 +24,8 @@ export type {
 	SecurityCategoryTagSetDefinition,
 	SecurityClassificationDefinition,
 	SecurityPolicy,
+	SpifSummary,
+	SpifWarning,
 } from './policy/types';
 export { validateLabel } from './validateLabel';
 export type { LabelViolation } from './validateLabel';

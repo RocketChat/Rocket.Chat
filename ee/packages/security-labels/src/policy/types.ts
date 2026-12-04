@@ -1,6 +1,7 @@
 import type { SecurityCategory, SecurityCategoryTagType } from '@rocket.chat/core-typings';
 
-export type MarkingLocation = 'pageTop' | 'pageBottom' | 'documentStart' | 'documentEnd';
+/** `portion` is the short form shown next to a part of a document, such as a message */
+export type MarkingLocation = 'pageTop' | 'pageBottom' | 'documentStart' | 'documentEnd' | 'portion';
 
 /**
  * One SPIF `markingData` element.
@@ -43,7 +44,9 @@ export type SecurityClassificationDefinition = {
 	name: string;
 	lacv: number;
 	hierarchy: number;
-	color?: string;
+	/** From the SPIF, or from the default palette when the SPIF gives none */
+	color: string;
+	colorFromSpif: boolean;
 	obsolete: boolean;
 	requiredCategories: CategoryRequirement[];
 	markings: Markings;
@@ -82,6 +85,7 @@ export type SecurityPolicy = {
 	id: string;
 	name: string;
 	version?: string;
+	schemaVersion?: string;
 	classifications: SecurityClassificationDefinition[];
 	tagSets: SecurityCategoryTagSetDefinition[];
 	markings: Markings;
@@ -91,3 +95,26 @@ export type SecurityPolicy = {
 };
 
 export const categoryKey = ({ tagSetId, tagType, lacv }: SecurityCategory): string => `${tagSetId}|${tagType}|${lacv}`;
+
+/**
+ * Something in a SPIF that was accepted but changed or ignored, counted per kind.
+ */
+export type SpifWarning = {
+	code: 'missing-colour' | 'unknown-extension' | 'unknown-marking-code';
+	count: number;
+	message: string;
+};
+
+/**
+ * What an administrator reviews before activating a SPIF.
+ */
+export type SpifSummary = {
+	id: string;
+	name: string;
+	version?: string;
+	schemaVersion?: string;
+	classifications: number;
+	tagSets: number;
+	categories: number;
+	markings: number;
+};

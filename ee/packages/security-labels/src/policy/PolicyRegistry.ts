@@ -21,7 +21,7 @@ export class PolicyRegistry {
 	 * Swaps in a whole new set of policies at once, so a failed reload keeps the previous set.
 	 */
 	replaceAll(xmls: string[]): SecurityPolicy[] {
-		const parsed = xmls.map(parseSpif);
+		const parsed = xmls.map((xml) => parseSpif(xml));
 		this.policies.clear();
 		for (const policy of parsed) {
 			this.policies.set(policy.id, policy);

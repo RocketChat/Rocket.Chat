@@ -1,4 +1,3 @@
-import { SpifError } from '../errors';
 import { parseSpif } from './parseSpif';
 import { categoryKey } from './types';
 import {
@@ -77,32 +76,53 @@ describe('parseSpif', () => {
 	});
 
 	it.each([
-		['malformed XML', '<spif:SPIF xmlns:spif="http://www.xmlspif.org/spif">'],
-		['a root outside the SPIF namespace', '<SPIF><securityPolicyId name="P" id="1"/></SPIF>'],
-		['a DOCTYPE', `<!DOCTYPE x [<!ENTITY e "boom">]>${spif('<spif:securityClassification name="A" lacv="1" hierarchy="1"/>')}`],
-		['no securityPolicyId', spif('<spif:securityClassification name="A" lacv="1" hierarchy="1"/>', '')],
-		['no classification', spif('')],
-		['a non-integer lacv', spif('<spif:securityClassification name="A" lacv="x" hierarchy="1"/>')],
+		['malformed XML', '<spif:SPIF xmlns:spif="http://www.xmlspif.org/spif">', 'schema'],
+		['a root outside the SPIF namespace', '<SPIF><securityPolicyId name="P" id="1"/></SPIF>', 'wrong-type'],
+		['a DOCTYPE', `<!DOCTYPE x [<!ENTITY e "boom">]>${spif('<spif:securityClassification name="A" lacv="1" hierarchy="1"/>')}`, 'schema'],
+		['no securityPolicyId', spif('<spif:securityClassification name="A" lacv="1" hierarchy="1"/>', ''), 'schema'],
+		['no classification', spif(''), 'no-classifications'],
+		['a non-integer lacv', spif('<spif:securityClassification name="A" lacv="x" hierarchy="1"/>'), 'schema'],
 		[
 			'a duplicate classification lacv',
 			spif('<spif:securityClassification name="A" lacv="1" hierarchy="1"/><spif:securityClassification name="B" lacv="1" hierarchy="2"/>'),
-		],
-		[
-			'an unknown marking code',
-			spif(
-				'<spif:securityClassification name="A" lacv="1" hierarchy="1"><spif:markingData><spif:code>sideways</spif:code></spif:markingData></spif:securityClassification>',
-			),
+			'schema',
 		],
 		[
 			'a reference to an unknown tag set',
 			spif(
 				'<spif:securityClassification name="A" lacv="1" hierarchy="1"><spif:requiredCategory operation="all"><spif:categoryGroup tagSetRef="Nope" tagType="permissive" lacv="1"/></spif:requiredCategory></spif:securityClassification>',
 			),
+			'schema',
 		],
-		['an unknown excluded classification', exerciseSpif.replace('<spif:excludedClass>RESTRICTED', '<spif:excludedClass>MYSTERY')],
-		['a duplicate excluded classification', exerciseSpif.replace('<spif:excludedClass>RESTRICTED', '<spif:excludedClass>UNCLASSIFIED')],
-		['a duplicate category', exerciseSpif.replace('name="USA" lacv="840"', 'name="USA" lacv="826"')],
-	])('rejects %s', (_, xml) => {
-		expect(() => parseSpif(xml)).toThrow(SpifError);
+		['an unknown excluded classification', exerciseSpif.replace('<spif:excludedClass>RESTRICTED', '<spif:excludedClass>MYSTERY'), 'schema'],
+		[
+			'a duplicate excluded classification',
+			exerciseSpif.replace('<spif:excludedClass>RESTRICTED', '<spif:excludedClass>UNCLASSIFIED'),
+			'schema',
+		],
+		['a duplicate category', exerciseSpif.replace('name="USA" lacv="840"', 'name="USA" lacv="826"'), 'schema'],
+	])('rejects %s', (_, xml, code) => {
+		expect(() => parseSpif(xml)).toThrow(expect.objectContaining({ name: 'SpifError', code }));
+	});
+
+	it('ignores a marking whose code it does not read, and warns', () => {
+		const onWarning = jest.fn();
+		const policy = parseSpif(
+			spif(
+				'<spif:securityClassification name="A" lacv="1" hierarchy="1" color="red"><spif:markingData phrase="X"><spif:code>sideways</spif:code></spif:markingData><spif:markingData phrase="Y"/></spif:securityClassification>',
+			),
+			{ onWarning },
+		);
+		expect(policy.classifications[0].markings.get('')?.phrases.map(({ phrase }) => phrase)).toEqual(['Y']);
+		expect(onWarning).toHaveBeenCalledWith(expect.objectContaining({ code: 'unknown-marking-code', count: 1 }));
+	});
+
+	it('reads portion markings as their own location', () => {
+		const policy = parseSpif(
+			spif(
+				'<spif:securityClassification name="A" lacv="1" hierarchy="1"><spif:markingData phrase="A-P"><spif:code>portionMarking</spif:code></spif:markingData></spif:securityClassification>',
+			),
+		);
+		expect(policy.classifications[0].markings.get('')?.phrases[0].locations).toEqual(['portion']);
 	});
 });
