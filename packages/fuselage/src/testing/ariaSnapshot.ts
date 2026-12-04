@@ -17,6 +17,7 @@ const TAG_ROLES: Record<string, string> = {
 	nav: 'navigation',
 	ol: 'list',
 	option: 'option',
+	output: 'status',
 	table: 'table',
 	td: 'cell',
 	textarea: 'textbox',
