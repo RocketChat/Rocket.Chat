@@ -79,11 +79,12 @@ load through Node.
 
 ## Connection handling
 
-- **Listening address:** with `UNIX_SOCKET_PATH`, the server listens on that unix socket file. It replaces a socket
-  file a previous run left there and refuses to start over any other kind of file, sets the mode in
-  `UNIX_SOCKET_PERMISSIONS` (three octal digits) and the group in `UNIX_SOCKET_GROUP`, and removes the file when the
-  process exits. Otherwise it listens on `PORT`, on the address in `BIND_IP`. A `PORT` that is not a number, a mode
-  that is not three octal digits or a group that does not exist stops the boot, with the messages Meteor gave.
+- **Listening address:** with `UNIX_SOCKET_PATH`, the server listens on that unix socket file and ignores `PORT`. It
+  replaces a socket file a previous run left there and refuses to start over any other kind of file, sets the mode in
+  `UNIX_SOCKET_PERMISSIONS` and the group in `UNIX_SOCKET_GROUP`, and removes the file when the process exits. A mode
+  that is not three octal digits or a group that does not exist stops the boot. Otherwise it listens on `PORT`, on the
+  address in `BIND_IP`, and a `PORT` that is neither a number nor a pipe name stops the boot. Both stop with the
+  messages Meteor gave.
 - **Kept only to match Meteor's webapp**, in three forms, so each can be dropped alone:
   - a file of its own under `server/lib/http/listening/meteorCompat/`, with its test, removed with its one call:
     - `PORT` read as any JavaScript number: hexadecimal, exponent, surrounding spaces, and fractions that Node then
