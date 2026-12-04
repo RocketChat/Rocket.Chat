@@ -13,13 +13,14 @@
 ### DC-1: Fastest path to delivery
 
 - The plan MUST pick the option with the shortest delivery time that meets each requirement.
-- The plan MUST reuse existing platform parts first: the user model, the roles and permissions, the personal access tokens, the user administration, the bot tag, the UiKit message surface, and the MCP catalog.
+- The plan MUST reuse existing platform parts first: the user model, the roles and permissions, the personal access tokens, the user administration components, the bot tag, the UiKit message surface, and the MCP catalog.
 - The plan MUST deliver the P1 stories first. P2 stories MAY move to the next iteration as recorded shortcuts.
 - A requirement MAY ship in a reduced form, if the reduced form passes its acceptance scenarios and the plan records a shortcut.
 
 ### DC-2: No shortcut on access scope
 
-- The following requirements MUST ship in full form: FR-004, FR-009, FR-013, FR-014, FR-015, FR-016, FR-017, FR-022, FR-031, FR-037, FR-038, FR-039, FR-040, FR-043, FR-050, FR-053, FR-054, FR-055, FR-056, FR-061, and FR-062.
+- The following requirements MUST ship in full form: FR-004, FR-009, FR-013, FR-014, FR-015, FR-016, FR-017, FR-022, FR-031, FR-037, FR-038, FR-039, FR-040, FR-043, FR-050, FR-053, FR-054, FR-055, FR-061, and FR-062.
+- FR-056 joins this list when RP-2 ships.
 - A shortcut MUST NOT widen what an agent can read or do beyond its effective scope and room allow list.
 - A shortcut MUST NOT break existing bot accounts, personal access tokens, integrations, or MCP use by human users.
 - The constitution rules still apply to every shortcut, including tests for the behavior that ships.
@@ -56,31 +57,29 @@ A room member reads a conversation. Every message, mention, profile, and member-
 
 ### User Story 2 - Register an agent (Priority: P1)
 
-A developer connects an agent framework, such as Mastra, to the workspace. The agent registers itself through a supported registration path, with its name, description, reply mode, and the MCP capabilities it needs. A human identity authorizes the registration and becomes the owner. The system creates the agent account and gives the agent a scoped credential once. The baseline path is an MCP tool that the developer calls with the developer's own credential. An MCP client that follows the MCP authorization flow calls the same tool with an OAuth token that a human approves (RP-2). The plan evaluates more paths (see "Registration paths to evaluate").
+An admin registers an agent in the admin form (RP-5) on the Agents page, with its name, username, description, reply mode, and owner. The owner is a human with the agent registration permission, such as the developer who runs the agent. The system creates the agent account with the fixed capability set (SH-009) and shows its scoped credential once. A developer gives the credential to an agent framework, such as Mastra, and the agent connects over the MCP server. The registration paths that an agent framework drives, such as the MCP tool (RP-1) and the OAuth consent (RP-2), move to the next iteration.
 
 **Why this priority**: The onboarding job to be done. Registration replaces a manual bot setup, and the scoped credential closes the security gap of today's bot tokens.
 
-**Independent Test**: For each registration path that ships, a developer registers an agent that declares only the tools to read and post messages. The agent connects with its credential. The tool list holds only the declared tools, and a call to an undeclared tool fails.
+**Independent Test**: An admin registers an agent in the admin form. The agent connects with its credential. The tool list holds only the fixed capability set, and a call to a tool outside it fails.
 
 **Acceptance Scenarios**:
 
-1. **Given** a human identity allowed to authorize registrations, **When** an agent registers with a name, a description, a reply mode, and a list of capabilities, **Then** the system creates the agent and records that identity as its owner.
+1. **Given** an admin with the agent registration permission, **When** the admin registers an agent in the admin form with a name, a username, a description, a reply mode, and an owner who holds the agent registration permission, **Then** the system creates the agent with the fixed capability set and records the picked owner.
 2. **Given** a successful registration, **When** the agent receives its credential, **Then** the system shows the secret once and never again.
-3. **Given** a registration that declares a capability beyond the agent role or beyond the owner's own permissions, **When** the agent registers, **Then** the system rejects the registration and names each capability it refused.
-4. **Given** a registration that no allowed human identity authorizes, **When** the agent registers, **Then** the system creates no active agent.
+3. **Given** a capability set with a capability beyond the agent role or beyond the owner's own permissions, **When** the admin registers the agent, **Then** the system rejects the registration and names each capability it refused.
+4. **Given** a user without the agent registration permission, **When** the user tries to register an agent, **Then** the system refuses the registration and creates no agent.
 5. **Given** an agent credential, **When** the agent tries to register another agent on any path, **Then** the system denies the call.
 6. **Given** a new agent, **When** the agent lists the rooms it can reach, **Then** the list is empty until an admin authorizes rooms.
-7. **Given** two agents registered through two different paths, **When** a member opens their info panels, **Then** both show the same agent type, owner, and capability information.
-8. **Given** an agent credential, **When** the agent calls the REST API directly or calls a DDP method, **Then** the system refuses the call, names the MCP server as the entry point, and records the refusal in the audit trail.
+7. **Given** an agent credential, **When** the agent calls the REST API directly or calls a DDP method, **Then** the system refuses the call, names the MCP server as the entry point, and records the refusal in the audit trail.
+8. **Given** an owner without the agent registration permission, **When** the admin registers the agent, **Then** the system refuses the registration and names the missing permission.
 9. **Given** an agent credential, **When** the agent subscribes over DDP to a room on its allow list, **Then** the agent receives the room events only if its effective scope lets it read that room's history.
-10. **Given** an OAuth token that a human approved for an agent framework, **When** the framework registers an agent with that token, **Then** the system records that human as the owner, returns the agent credential once, and revokes the OAuth token.
-11. **Given** an admin with the agent registration permission, **When** the admin registers an agent in the user administration with a name, a username, a description, and a reply mode, **Then** the system creates the agent with the fixed capability set, records the admin as its owner, and shows the credential once.
 
 ---
 
 ### User Story 3 - Authorize agents in rooms (Priority: P1)
 
-An admin opens the agent in the existing user administration, and adds the rooms where the agent may operate. The agent joins those rooms at once. An admin removes a room, and the agent leaves it at once.
+An admin opens the agent on the Agents page, and adds the rooms where the agent may operate. The agent joins those rooms at once. An admin removes a room, and the agent leaves it at once.
 
 **Why this priority**: The room-level access control job to be done. A new agent can do nothing in rooms until an admin authorizes it, so this story gates the value of Story 2.
 
@@ -91,7 +90,7 @@ An admin opens the agent in the existing user administration, and adds the rooms
 1. **Given** an admin with the agent management permission, **When** the admin adds a room to an agent room allow list, **Then** the agent joins the room without a separate manual membership step.
 2. **Given** an agent, **When** the agent tries to read, post in, or join a room outside its room allow list, **Then** the system denies the call, returns an error that names the room, and records the denial in the audit trail.
 3. **Given** an admin removes a room from the agent room allow list, **When** the change saves, **Then** the agent leaves the room and loses access to its history.
-4. **Given** a user without the agent management permission, **When** that user opens the administration area, **Then** the user cannot see or change agents.
+4. **Given** a user without the agent management permission, **When** that user opens the administration area, **Then** the user cannot see the Agents page or change agents.
 5. **Given** a user without the agent management permission, **When** that user adds an agent to a room on any path, **Then** the system refuses the add, names the agent management permission as the requirement, and records the refusal in the audit trail.
 6. **Given** a room owner without the agent management permission, **When** the owner removes an agent from the room, **Then** the agent leaves the room, the room leaves the agent room allow list, and the audit trail records the removal.
 
@@ -115,11 +114,11 @@ A member mentions an agent in a room. The agent reply appears in the thread of t
 
 ---
 
-### User Story 5 - Approve or reject an agent request (Priority: P2)
+### User Story 5 - Approve or reject an agent request (Priority: P1)
 
 An agent needs human sign-off before it acts. It posts an approval card in the room or direct message. The card states the request and offers approve and reject actions. An approver picks one. The card shows the decision, and the agent receives it and acts on it.
 
-**Why this priority**: The problem definition names the missing approval step for high-stakes actions. Agents can operate without it, so it follows the P1 stories.
+**Why this priority**: The problem definition names the missing approval step for high-stakes actions. The platform enforces no gate, so the approval card is the only approval step an agent has.
 
 **Independent Test**: An agent posts an approval card that names one approver. A non-approver cannot act on the card. The approver rejects it. The card shows the rejection, and the agent receives it.
 
@@ -134,21 +133,22 @@ An agent needs human sign-off before it acts. It posts an approval card in the r
 
 ---
 
-### User Story 6 - Manage agents over their lifetime (Priority: P2)
+### User Story 6 - Manage agents over their lifetime (Priority: P1)
 
-An admin finds an agent in the existing user administration. An admin or the owner revokes a credential or suspends an agent. An admin deletes an agent. Each change takes effect for the next call.
+An admin finds an agent on the Agents page. An admin revokes a credential, suspends an agent, or deletes an agent. Owner controls move to the next iteration. Each change takes effect for the next call.
 
-**Why this priority**: Registration without lifetime controls leaves stale or compromised agents active.
+**Why this priority**: Registration without lifetime controls leaves stale or compromised agents active. Revoke and suspend are the only response to a leaked credential.
 
 **Independent Test**: Suspend an active agent and confirm that its next call fails. Reactivate it and confirm that its next call succeeds.
 
 **Acceptance Scenarios**:
 
-1. **Given** an admin opens the existing user administration, **When** the list contains agents, **Then** each agent entry shows the agent badge and its status.
-2. **Given** an admin or the owner revokes an agent credential, **When** the agent next calls the system with that credential, **Then** the system rejects the call.
-3. **Given** an admin or the owner rotates an agent credential, **When** the rotation completes, **Then** the new credential works and the old one stops working.
-4. **Given** an admin or the owner suspends an agent, **When** the agent next calls the system, **Then** the system rejects the call and the info panel shows the suspended state.
-5. **Given** an admin or the owner changes an agent, **When** the change saves, **Then** the audit trail records the actor, the agent, the change, and the time.
+1. **Given** an admin opens the Agents page, **When** the list contains agents, **Then** each agent entry shows the agent badge and its status.
+6. **Given** an admin opens the Users list in the user administration, **When** the workspace holds agents, **Then** the list shows no agent.
+2. **Given** an admin revokes an agent credential, **When** the agent next calls the system with that credential, **Then** the system rejects the call.
+3. **Given** an admin rotates an agent credential, **When** the rotation completes, **Then** the new credential works and the old one stops working.
+4. **Given** an admin suspends an agent, **When** the agent next calls the system, **Then** the system rejects the call and the info panel shows the suspended state.
+5. **Given** an admin changes an agent, **When** the change saves, **Then** the audit trail records the actor, the agent, the change, and the time.
 
 ---
 
@@ -156,23 +156,24 @@ An admin finds an agent in the existing user administration. An admin or the own
 
 - An agent owner leaves the organization or loses the account: the agent stays active, and the info panel shows no owner until an admin assigns a new owner.
 - An owner loses a permission that the agent declared: the agent loses that capability on its next call.
-- An agent credential leaks: an admin or the owner revokes it, and every call with it fails from that moment on.
+- An agent credential leaks: an admin revokes it, and every call with it fails from that moment on.
 - An admin narrows an agent scope while the agent holds an open MCP session: the next tool list and the next tool call use the new scope.
 - An admin deletes a room on the agent room allow list: the system removes the room from the list.
 - A user mentions an agent that is not a member of the room, and the client offers to add it: the add follows FR-062 like every other path.
 - A human starts a group direct message that includes an agent: the spec sets no special rule for this case in this iteration. The plan records the behavior that ships.
-- An automated join, such as an LDAP, SAML, or OAuth group sync, a bridge, or a video conference, targets an agent: no automated join adds an agent to a room.
+- An automated join, such as a default channel join, an LDAP, SAML, or OAuth group sync, a bridge, or a video conference, targets an agent: no automated join adds an agent to a room.
 - A human renames an account to the name of an agent: the agent badge still separates the two accounts.
 - An agent replies to a message that is already in a thread: the reply goes to that same thread.
 - An agent replies in a room where threads are disabled: the reply goes to the main timeline.
 - Two approvers act on one approval card at the same time: the first decision wins, and the second approver sees the decision.
 - An approver leaves the room before deciding: the approver can no longer act on the card.
+- An agent posts a card with no approvers in a room where its owner is not a member: the system refuses the card (FR-030).
 - An agent is suspended while its approval card is open: the card still records a decision, and the agent receives it after reactivation.
 - An agent calls a tool that creates a room or a discussion: the new room joins the agent room allow list only if the agent scope allows room creation.
 - An existing bot account keeps working unchanged, with its current credentials.
 - The MCP server is disabled or unlicensed: no agent can register, and every registered agent call fails. DDP refuses agent logins too. The agent messages and settings stay. The agents work again when the MCP server comes back.
-- One owner registers the same agent framework twice, or on two paths: the system creates two separate agents, each with its own credential.
-- A registration waits for human approval and nobody acts on it: the registration expires and creates no agent.
+- An admin registers the same agent twice: the system creates two separate agents, each with its own credential.
+- Once RP-2 or RP-4 ships, a registration waits for human approval and nobody acts on it: the registration expires and creates no agent.
 - Two agents in ambient mode share a room: through the FR-042 tool, an agent message reaches the other agent only through a mention, so the two agents do not reply to each other in a loop. A DDP subscription delivers every message (FR-054), so a harness that reads DDP must apply the same rule itself.
 - A federated or external user views an agent message: the message carries the agent badge wherever the client can show it.
 
@@ -191,30 +192,32 @@ An admin finds an agent in the existing user administration. An admin or the own
 
 #### Registration and ownership
 
-- **FR-007**: The MCP server MUST offer a registration tool that creates an agent account. This is the baseline registration path. Every other path that ships MUST meet FR-008 to FR-014 the same way.
-- **FR-008**: Every registration path MUST collect a name, a description, a reply mode, and a list of declared capabilities. A capability is an MCP tool. The admin form (FR-058) collects no list and sends a fixed capability set instead (SH-009).
-- **FR-009**: The system MUST record the human identity that authorizes the registration as the agent owner. The registrant MUST NOT name another identity as the owner.
-- **FR-010**: The system MUST create a new agent with an empty room allow list.
+- **FR-007**: The admin form (FR-058) MUST be the only registration path in this iteration. The MCP registration tool (RP-1), the OAuth consent (RP-2), and the other paths move to the next iteration. Every path that ships later MUST meet FR-008 to FR-014 the same way.
+- **FR-008**: Every registration path MUST collect a name, a description, a reply mode, and a list of declared capabilities. A capability is an MCP tool. The admin form (FR-058) collects no list and sends a fixed capability set instead (SH-009). Since the admin form is the only path in this iteration, every agent gets that fixed set.
+- **FR-009**: On the admin form, the admin MUST pick the owner from the humans who hold the agent registration permission. The admin MAY pick themselves. The system MUST refuse an owner without that permission. On every other path, the system MUST record the human identity that authorizes the registration as the owner, and the registrant MUST NOT name another identity.
+- **FR-010**: The system MUST create a new agent with an empty room allow list. A new agent MUST NOT join the workspace default channels.
 - **FR-011**: The system MUST NOT convert an existing bot or human account into an agent.
 - **FR-012**: Every registration path MUST deliver the agent credential once, at registration time.
 - **FR-013**: Only a human identity with the agent registration permission MUST be able to authorize a registration. An agent MUST NOT be able to register or authorize another agent.
 - **FR-014**: The system MUST reject a registration that declares a capability beyond the agent role or beyond the owner's own permissions, and MUST name each refused capability.
-- **FR-056**: A registration that an OAuth token authorizes MUST revoke the OAuth tokens of that client for that human once the agent exists. The registrant keeps only the agent credential.
-- **FR-058**: An admin with the agent registration permission MUST be able to register an agent from the user administration (RP-5). The form MUST collect the name, the username, the description, and the reply mode. The agent MUST get the fixed capability set (SH-009). The form MUST meet FR-009 to FR-014 like every other path, and MUST show the agent credential once (FR-012).
+- **FR-056**: *(Next iteration, with RP-2.)* A registration that an OAuth token authorizes MUST revoke the OAuth tokens of that client for that human once the agent exists. The registrant keeps only the agent credential.
+- **FR-058**: An admin with the agent registration permission MUST be able to register an agent from the Agents page (RP-5). The form MUST collect the name, the username, the description, the reply mode, and the owner. The agent MUST get the fixed capability set (SH-009). The form MUST meet FR-009 to FR-014 like every other path, and MUST show the agent credential once (FR-012).
 - **FR-059**: An agent MUST take a license seat. Every registration path MUST refuse a registration when the workspace has no free seat.
-- **FR-060**: While the workspace lacks the AI license module or the MCP server is off, the user administration MUST NOT show the agent-specific controls, and the system MUST refuse an edit of the agent-specific properties. An admin MUST still be able to revoke the agent credential and delete the agent user. The agent badge and the info panel stay.
+- **FR-060**: While the workspace lacks the AI license module or the MCP server is off, the Agents page MUST NOT show the agent-specific controls, and the system MUST refuse an edit of the agent-specific properties. An admin MUST still be able to list agents, revoke an agent credential, and delete an agent user on the Agents page. The agent badge and the info panel stay.
 
 #### Registration paths to evaluate
 
 The plan's research phase MUST evaluate each path below against FR-008 to FR-014, DC-1, and DC-2, and MUST recommend which paths ship in this iteration. A path that does not ship is recorded in the shortcut ledger or listed as out of scope.
 
+Decided 2026-12-04: only RP-5 ships in this iteration. The plan records the other paths in the shortcut ledger.
+
 | ID | Path | Who authorizes and owns | Fits | Open questions |
 |----|------|-------------------------|------|----------------|
-| RP-1 | MCP registration tool (baseline) | The human whose credential opens the MCP session | Developers who already use the MCP server | How a headless agent gets a human session |
+| RP-1 | MCP registration tool | The human whose credential opens the MCP session | Developers who already use the MCP server | How a headless agent gets a human session |
 | RP-2 | OAuth consent: the agent framework registers as an OAuth client and asks a human to approve the agent and its capabilities on a consent screen | The human who approves the consent | MCP clients that follow the MCP authorization flow | How the consent screen shows capabilities; how a consent creates an agent identity, not a token for the human |
 | RP-3 | Registration token: an admin or a permitted user issues a one-time token bound to capabilities, and the agent redeems it | The human who issued the token | Headless and server-side agents with no human at run time | Token lifetime; whether the token can also preset rooms |
 | RP-4 | Pending self-registration: the agent registers without a human, and the agent stays pending until a permitted human approves it in a queue | The human who approves it | Open ecosystems with many agents | Abuse and spam limits on unauthenticated registration |
-| RP-5 | Admin form: an admin creates the agent in the administration area | The admin | Operators who prefer manual control | Decided: ships after F-4 (FR-058) |
+| RP-5 | Admin form: an admin creates the agent on the Agents page | The admin | Operators who prefer manual control | Decided: the only path in this iteration (FR-058) |
 | RP-6 | Apps Engine: an installed app declares its agents, and installation registers them | The admin who installs the app | Agents shipped as Marketplace apps | How app permissions map to declared capabilities |
 | RP-7 | REST registration: the same contract as RP-1 over the REST API | Same as RP-1 | Humans who register an agent without an MCP client. The agent itself still calls over MCP (FR-053) | Whether it differs from RP-1 at all |
 
@@ -223,7 +226,7 @@ The plan's research phase MUST evaluate each path below against FR-008 to FR-014
 - **FR-015**: The agent credential MUST grant only the effective scope: the declared capabilities that both the agent role and the owner's current permissions allow, inside the room allow list.
 - **FR-016**: The system MUST recompute the effective scope on each call, so a change to the role, the owner's permissions, or the room allow list takes effect on the next call.
 - **FR-017**: The system MUST deny every call outside the effective scope, with an error that names the missing capability or room, and MUST record each denial in the audit trail.
-- **FR-018**: An admin or the owner MUST be able to revoke and rotate an agent credential, and the change MUST take effect for the next call.
+- **FR-018**: An admin MUST be able to revoke and rotate an agent credential, and the change MUST take effect for the next call. The owner gets these controls in the next iteration; the plan records a shortcut.
 - **FR-019**: An agent MUST NOT be able to log in through the interactive login screen.
 - **FR-053**: The REST API MUST refuse an agent credential, unless the workspace MCP server makes the call on behalf of the agent. The refusal MUST name the MCP server as the entry point for agents.
 - **FR-054**: The realtime connection (DDP) MUST accept an agent credential for subscriptions only. A subscription MUST deliver only events from the allowed rooms and direct messages whose history the agent's effective scope lets it read. The reply mode does not filter DDP events. DDP MUST refuse every agent method call except the login itself.
@@ -251,8 +254,8 @@ The plan's research phase MUST evaluate each path below against FR-008 to FR-014
 
 #### Approval card
 
-- **FR-029**: An agent MUST be able to post an approval card in an allowed room or a direct message. The card holds a request text, approve and reject actions, an optional list of approvers, and an optional expiry.
-- **FR-030**: When a card names no approvers, the agent owner MUST be the only approver.
+- **FR-029**: An agent MUST be able to post an approval card in an allowed room or a direct message, through an MCP tool. The card holds a request text, approve and reject actions, an optional list of approvers, and an optional expiry.
+- **FR-030**: When a card names no approvers, the agent owner MUST be the only approver. If the owner is not a member of the room, the system MUST refuse the card with an error that tells the agent to name approvers who are room members.
 - **FR-031**: Only an approver who is a member of the room MUST be able to approve or reject a card.
 - **FR-032**: The first decision MUST lock the card. The card MUST then show the decision, the approver, and the time.
 - **FR-033**: A card past its expiry with no decision MUST show the expired state and accept no decision.
@@ -281,9 +284,9 @@ The 5-second and 60-messages-per-minute targets are provisional, and a spec revi
 
 #### Lifetime management
 
-- **FR-044**: The existing user administration MUST show the agent badge and status on agent entries. A dedicated agent dashboard is out of scope.
-- **FR-045**: An admin MUST be able to edit an agent description, owner, reply mode, and room allow list.
-- **FR-046**: An admin or the owner MUST be able to suspend and reactivate an agent. An admin MUST be able to delete an agent. A suspended agent keeps its license seat (FR-059).
+- **FR-044**: The administration area MUST hold an "Agents" menu item. Its page MUST list the agents with the agent badge and status, and MUST hold every agent control: registration, edits, the room allow list, credential revoke and rotation, suspension, and deletion. The Users list MUST NOT show agents. The Agents page manages the agent identity only, not a dedicated agent dashboard (see "Out of scope").
+- **FR-045**: An admin MUST be able to edit an agent description, owner, reply mode, and room allow list. A new owner MUST hold the agent registration permission, as in FR-009.
+- **FR-046**: An admin MUST be able to suspend and reactivate an agent. The owner gets these controls in the next iteration (see FR-018). An admin MUST be able to delete an agent. A suspended agent keeps its license seat (FR-059).
 - **FR-047**: A suspended agent MUST NOT be able to call the system. Its messages MUST stay visible.
 - **FR-048**: The audit trail MUST record every registration, edit, credential revoke, credential rotation, suspension, and deletion of an agent, with the actor and the time.
 
@@ -299,14 +302,6 @@ The plan's research phase MUST answer each question below and record the answer 
 | RQ-4 | Do one agent role and declared capabilities per MCP tool give enough control, or does the agent need finer scope, for example per room or read versus write? | FR-014, FR-015, FR-043 | The spec decides one agent role on the existing permissions. A finer model is a spec change. |
 | RQ-5 | How does an agent learn to compose valid UiKit blocks? Candidates: the JSON schema in the MCP tool input, an MCP resource or prompt with the UiKit reference and examples, a published skill for agent frameworks, and validation errors that state the fix. | FR-036, FR-057 | The agent sees only what the MCP server exposes, so the answer must reach the agent through MCP. |
 
-### Open product questions
-
-Each question below needs a product decision before the plan relies on it.
-
-| ID | Question | Requirements it affects | Notes |
-|----|----------|-------------------------|-------|
-| PQ-1 | Does a new agent join the workspace default channels? | FR-010, FR-061, FR-062 | Under FR-061, a join to a default channel puts the room on the allow list. FR-010 asks for an empty list at creation. |
-
 ### Key Entities
 
 - **Agent**: A user of the agent type. It holds a name, a description, an avatar, an owner, a reply mode, a status (active, suspended), declared capabilities, and a room allow list.
@@ -315,8 +310,8 @@ Each question below needs a product decision before the plan relies on it.
 - **Effective scope**: The declared capabilities that both the agent role and the owner's current permissions allow, inside the room allow list.
 - **Room allow list**: The rooms where the agent is a member (FR-061). Only an actor with the agent management permission adds an agent to a room.
 - **Agent credential**: A secret that authenticates one agent on the MCP server, and on DDP for subscriptions only. It holds an issue date and a status (active, revoked).
-- **Registration path**: A way for an agent to come to exist, such as the MCP tool, an OAuth consent, or a registration token. Every path produces the same agent entity.
-- **Agent owner**: The human identity that authorized the agent registration. The info panel shows the owner, and the MCP server returns it.
+- **Registration path**: A way for an agent to come to exist, such as the admin form, the MCP tool, an OAuth consent, or a registration token. Every path produces the same agent entity. Only the admin form ships in this iteration.
+- **Agent owner**: The human who answers for the agent: on the admin form, the human the admin picks; on other paths, the human who authorized the registration. The info panel shows the owner, and the MCP server returns it.
 - **Reply mode**: How an agent receives messages: mention, ambient, or autonomous.
 - **Agent audit entry**: A record in the existing platform audit trail of one change to an agent, one approval decision, or one denied agent call.
 - **Approval card**: An in-channel card that an agent posts to ask for human sign-off. It holds the request, the approvers, the expiry, the state (pending, approved, rejected, expired), the approver who decided, and the time.
@@ -326,7 +321,7 @@ Each question below needs a product decision before the plan relies on it.
 ### Measurable Outcomes
 
 - **SC-001**: In a usability test, 95% of participants identify which participant in a room is an agent within 5 seconds, without opening a menu.
-- **SC-002**: A developer registers an agent and posts a first reply in an authorized room in under 10 minutes, with the published documentation only.
+- **SC-002**: An admin registers an agent, and a developer connects it and posts a first reply in an authorized room in under 10 minutes, with the published documentation only.
 - **SC-003**: 100% of agent calls outside the effective scope or room allow list fail, in a test suite that covers every public action and every MCP tool.
 - **SC-004**: A revoked or rotated credential fails on the next call, within 5 seconds of the revocation.
 - **SC-005**: 100% of agent changes, approval decisions, and denied agent calls appear in the audit trail with an actor and a time. Refusals under FR-053 and FR-054 follow the cap in FR-055.
@@ -341,8 +336,8 @@ Each question below needs a product decision before the plan relies on it.
 - Rocket.Chat already shows a "Bot" tag on messages from bot accounts. The agent badge is a new, distinct badge, and the bot tag stays as is.
 - The "operator" in the product brief is the agent owner. The spec uses "owner" for both.
 - A new "register agents" permission controls who may authorize a registration on any path. The admin role holds it by default, and admins grant it to developers.
-- The workspace already runs an OAuth 2 server with dynamic client registration, under the same license as the MCP server. RP-2 builds on it. The dynamic client registration setting is off by default, so an admin turns it on or creates the OAuth app by hand.
-- A new "manage agents" permission controls the agent settings in the existing user administration. The admin role holds it by default.
+- The workspace already runs an OAuth 2 server with dynamic client registration, under the same license as the MCP server. RP-2 builds on it. The dynamic client registration setting is off by default, so an admin turns it on or creates the OAuth app by hand. RP-2 moves to the next iteration.
+- A new "manage agents" permission controls the Agents page and the agent settings. The admin role holds it by default.
 - The agent role reuses the existing platform permissions. The spec adds no new permission model.
 - The approval card asks for sign-off. The agent honors the decision. The platform does not block the agent action itself.
 - The approval card uses the UiKit message surface. UiKit PR #43485 is merged (commit `42f9f7efa46`), so the dependency is in place.
@@ -363,11 +358,12 @@ Each question below needs a product decision before the plan relies on it.
 - Interactive UiKit elements in agent messages (deferred). FR-057 allows non-interactive blocks only, because no path delivers block actions to an agent yet. The approval card (FR-029) is the exception, since the platform owns its actions.
 - A cross-channel awareness badge in the sidebar. The agent badge shows only on the surfaces in FR-002.
 - Agent-to-agent handoff. An agent may mention another agent like any user, with no handoff semantics.
-- A dedicated agent dashboard to manage agent definitions (prompts, tools), LLM providers, and workflows, with its own admin visibility views and audit log. The agent records in the existing platform audit trail (FR-017, FR-035, FR-048) stay in scope.
-- A platform-enforced approval gate that blocks an agent action until a human approves it.
+- A dedicated agent dashboard to manage agent definitions (prompts, tools), LLM providers, and workflows, with its own admin visibility views and audit log. The agent records in the existing platform audit trail (FR-017, FR-035, FR-048) stay in scope. The Agents page (FR-044) manages the agent identity only, so it stays in scope.
+- A platform-enforced approval gate that blocks an agent action until a human approves it. The agent asks for approval through the approval card tools (FR-029, FR-034).
 - Room-owner controls to add agents. Only an actor with the agent management permission adds an agent to a room. A room owner may still remove an agent (FR-063).
 - A granular permission to add agents to rooms, without the full agent management permission. It waits for a use case.
 - Conversion of existing bot accounts into agents.
+- Registration paths that an agent framework drives (RP-1 to RP-4, RP-6, RP-7). They move to the next iteration.
 
 ## Clarifications
 
@@ -407,3 +403,15 @@ Each question below needs a product decision before the plan relies on it.
 - Q: May a room owner remove an agent? → A: Yes. A removal only narrows the agent scope (FR-063).
 - Q: Must the audit trail record agent room membership changes? → A: Yes, each add, each removal, and each refused add (FR-064).
 
+### Session 2026-12-04
+
+- Q: Which registration paths move to the next iteration, now that the admin form is the priority? → A: Only RP-5 (admin form) ships. RP-1 (MCP tool), RP-2 (OAuth), RP-3, RP-4, RP-6, and RP-7 move to the next iteration. (This answer replaces the 2026-11-18 answer on the MCP tool as the baseline and the 2026-11-19 answer that RP-2 ships.)
+- Q: What does the new "Agents" page in the admin menu hold, and do agents stay in the Users list? → A: The Agents page lists agents and holds every agent control: registration, edits, the room allow list, credential revoke and rotation, suspension, and deletion. The Users list hides agents. (This answer replaces the agent controls in the user administration from the 2026-11-23 session.)
+- Q: Does the platform enforce an approval gate on agent calls (FR-065)? → A: No. The MCP server offers tools that let an agent post an approval card and read its decision (FR-029, FR-034). FR-065 is removed.
+- Q: Does the approval card (User Story 5) move from P2 to P1, now that it is the only approval path? → A: Yes. The MCP tools to post a card and read its decision ship in this iteration.
+- Q: Now that the admin form is the only registration path, does it keep the fixed capability set, or does it get a capability picker? → A: It keeps the fixed capability set (SH-009). Every agent gets the same tools in this iteration. The picker stays the SH-009 fix for the next iteration.
+- Q: Does a new agent join the workspace default channels (PQ-1)? → A: No. A new agent starts with an empty room allow list (FR-010).
+- Q: May the admin pick another person as the agent owner in the registration form? → A: Yes. The form has an owner field. The admin picks any human with the agent registration permission (FR-009).
+- Q: Where does an owner without the agent management permission revoke, rotate, or suspend their agent? → A: Nowhere in this iteration. Only admins use these controls. FR-018 and FR-046 drop the owner, and the plan records a shortcut. The owner still must hold the agent registration permission (FR-009), so owner controls can arrive later without a data change.
+- Q: Does User Story 6 (revoke, rotate, suspend, and delete an agent) move from P2 to P1? → A: Yes. All its controls ship on the Agents page in this iteration.
+- Q: What happens when an agent posts an approval card with no approvers, in a room where its owner is not a member? → A: The system refuses the card and returns an error that tells the agent to name approvers who are room members (FR-030).
