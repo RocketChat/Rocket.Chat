@@ -337,8 +337,15 @@ const generateItemMeta = () => {
 		constant('itemMetaFrame', frame),
 		constant('itemMetaVariants', {
 			truncate: { true: { overflow: 'hidden', flexShrink: 1, minWidth: 0, textOverflow: 'ellipsis' } },
-			// One owner of the size, the weight and the color
-			scale: { small, 'highlighted': emphasis, 'small-highlighted': { ...small, ...emphasis } },
+			// One owner of the size, the weight and the color. The info color is too faint on the selected surface, so a
+			// highlighted row that is selected keeps the title's
+			scale: {
+				small,
+				'highlighted': emphasis,
+				'highlighted-selected': highlighted,
+				'small-highlighted': { ...small, ...emphasis },
+				'small-highlighted-selected': { ...small, ...highlighted },
+			},
 		}),
 	].join('\n\n');
 };

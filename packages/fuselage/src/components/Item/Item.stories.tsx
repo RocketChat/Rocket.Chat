@@ -388,11 +388,15 @@ export const MetaSizes: Story = {
 				<div key={size}>
 					<Caption>{size}</Caption>
 					<ItemGroup is='ul' aria-label={`${size} meta`}>
-						{[false, true].map((highlighted) => (
-							<Item key={String(highlighted)} is='li' highlighted={highlighted}>
+						{[
+							{ title: 'release-notes' },
+							{ title: 'design-reviews', highlighted: true },
+							{ title: 'core-team', highlighted: true, selected: true },
+						].map(({ title, ...state }) => (
+							<Item key={title} is='li' {...state}>
 								<ItemContent>
 									<ItemRow>
-										<ItemTitle>{highlighted ? 'design-reviews' : 'release-notes'}</ItemTitle>
+										<ItemTitle>{title}</ItemTitle>
 										<ItemMeta size={size}>3:04 PM</ItemMeta>
 									</ItemRow>
 								</ItemContent>
