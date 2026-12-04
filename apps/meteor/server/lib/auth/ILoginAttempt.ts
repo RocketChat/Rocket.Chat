@@ -103,7 +103,7 @@ const loginAttemptSchema = {
 		connection: {
 			type: 'object',
 			properties: {
-				clientAddress: { type: 'string' },
+				clientAddress: { type: 'string', nullable: true },
 			},
 			required: ['clientAddress'],
 		},
