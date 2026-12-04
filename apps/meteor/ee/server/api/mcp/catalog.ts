@@ -80,6 +80,9 @@ const ALLOWED_TOOL_NAMES = new Set<string>([
 	'get_rooms_nameExists',
 	// search
 	'get_spotlight',
+	// intelligent search
+	'get_ai_search',
+	'post_ai_search_answer',
 	// subscriptions — reading
 	'get_subscriptions_get',
 	'get_subscriptions_getOne',
