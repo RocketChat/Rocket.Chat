@@ -370,7 +370,7 @@ export function Content() {
 						<PasswordInput value='secret' onChange={() => undefined} />
 					</PressProbe>
 					<PressProbe label='Message onPress'>
-						<Message onClick={() => undefined}>
+						<Message onPress={() => undefined}>
 							<MessageContainer>
 								<MessageBody>Message</MessageBody>
 							</MessageContainer>
@@ -697,7 +697,7 @@ export function Content() {
 			<Cell name={`Tabs (active: ${tab})`}>
 				<Tabs>
 					{['One', 'Two', 'Three'].map((label, i) => (
-						<TabsItem key={label} selected={tab === i} onClick={() => setTab(i)}>
+						<TabsItem key={label} selected={tab === i} onPress={() => setTab(i)}>
 							{label}
 						</TabsItem>
 					))}
