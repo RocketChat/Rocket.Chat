@@ -1,0 +1,20 @@
+apps/meteor/server/lib/http/listening/meteorCompat/removeSocketFileOnSignals.ts
+  s_dcf5fa223a3c07::t_9b145c15a864ea 8
+  s_dcf5fa223a3c07::t_6c68f16de0724a 9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bd911f4ede4db712feda164b163c33eb9d1d6ce5",
+  "prompts": {},
+  "sessions": {
+    "s_dcf5fa223a3c07": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3ed0b256-c135-45f0-88d4-f3b830d4b4f1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
