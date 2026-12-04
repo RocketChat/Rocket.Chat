@@ -105,7 +105,7 @@ const ItemDescription = (props: ItemDescriptionProps) => {
 	const { is, inline, truncate = true, size = 'default', fill, children } = props;
 	const { highlighted } = useItemContext();
 	const row = useContext(ItemRowContext);
-	// Only a line of a row lays its slots side by side: in a column the basis would be a height
+	// Fill only a line of a row, where the description shares the width with the parts beside it
 	const fills = !!fill && !!row && row !== 'detached';
 	const classes = joinClasses(
 		`rcx-item__description${inline ? ' rcx-item__description--inline' : ''}${truncate ? '' : ' rcx-item__description--wrap'}${size === 'large' ? ' rcx-item__description--large' : ''}${fills ? ' rcx-item__description--fill' : ''}`,
