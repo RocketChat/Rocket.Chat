@@ -29,6 +29,9 @@ import { useChat } from '../../contexts/ChatContext';
 import { useComposerPopupOptions } from '../../contexts/ComposerPopupContext';
 import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
 import { useAutoGrow } from '../RoomComposer/hooks/useAutoGrow';
+import ComposerSecurityLabel from '../SecurityLabel/ComposerSecurityLabel';
+import ComposerSecurityLabelHint from '../SecurityLabel/ComposerSecurityLabelHint';
+import { useComposerSecurityLabel } from '../SecurityLabel/useComposerSecurityLabel';
 import { getComposerPopupListboxId, useComposerBoxPopup } from '../hooks/useComposerBoxPopup';
 import { useEnablePopupPreview } from '../hooks/useEnablePopupPreview';
 
@@ -144,12 +147,17 @@ const MessageBox = ({
 	});
 
 	const { hasUploads, handleUploadFiles, isUploading, isProcessingUploads } = useFileUpload();
+	const securityLabel = useComposerSecurityLabel(room);
 
 	const popupOptions = useComposerPopupOptions();
 	const popup = useComposerBoxPopup(popupOptions);
 
 	const handleSendMessage = useStableCallback(() => {
 		if (isUploading || isProcessingUploads) {
+			return;
+		}
+
+		if (securityLabel.missing && !chat.currentEditingMessage.getMID()) {
 			return;
 		}
 
@@ -405,7 +413,9 @@ const MessageBox = ({
 			formatters={formatters}
 			canSend={canSend}
 			useEmojis={useEmojis}
-			sendEnabled={canSend && !isUploading && !isProcessingUploads && (typing || isEditing || hasUploads)}
+			sendEnabled={
+				canSend && !isUploading && !isProcessingUploads && (typing || isEditing || hasUploads) && (isEditing || !securityLabel.missing)
+			}
 			sendActive={typing || isEditing || hasUploads}
 			inlineSize={sizes.inlineSize}
 			e2eEnabled={e2eEnabled}
@@ -433,6 +443,8 @@ const MessageBox = ({
 				/>
 			}
 			files={<MessageComposerFiles />}
+			securityLabel={securityLabel.offered && <ComposerSecurityLabel rid={room._id} state={securityLabel} disabled={isRecording} />}
+			hint={securityLabel.missing && !isEditing && (typing || hasUploads) && <ComposerSecurityLabelHint />}
 		/>
 	);
 };

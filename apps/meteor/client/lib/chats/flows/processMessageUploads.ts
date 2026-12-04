@@ -9,6 +9,7 @@ import type { E2ERoom } from '../../e2ee/rocketchat.e2e.room';
 import { dispatchToastMessage } from '../../toast';
 import type { ChatAPI, UploadsAPI } from '../ChatAPI';
 import { isEncryptedUpload, type EncryptedUpload } from '../Upload';
+import { getChosenSecurityLabel } from '../securityLabelChoices';
 
 const getAttachmentForFile = (fileToUpload: EncryptedUpload): FileAttachmentProps => {
 	const attachment: FileAttachmentProps = {
@@ -80,9 +81,10 @@ async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
 	const e2eRoom = await e2e.getInstanceByRoomId(rid);
 	const shouldConvertSentMessages = await e2eRoom?.shouldConvertSentMessages({ msg });
 	const filesToUpload = store.get();
+	const securityLabel = getChosenSecurityLabel(rid);
 
 	const confirmFilesQueue: (IUploadToConfirm & {
-		composedMessage: AtLeast<IMessage, 'msg' | 'tmid' | 't' | 'content'> & {
+		composedMessage: AtLeast<IMessage, 'msg' | 'tmid' | 't' | 'content' | 'securityLabel'> & {
 			fileName?: string;
 			fileContent?: IE2EEMessage['content'];
 			description?: string;
@@ -107,7 +109,13 @@ async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
 			confirmFilesQueue.push({
 				_id: upload.id,
 				name: upload.file.name,
-				composedMessage: { tmid, msg: currentMsg, fileName: upload.file.name, description: upload.altText || undefined },
+				composedMessage: {
+					tmid,
+					msg: currentMsg,
+					fileName: upload.file.name,
+					description: upload.altText || undefined,
+					...(securityLabel && { securityLabel }),
+				},
 			});
 			continue;
 		}
@@ -121,10 +129,11 @@ async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
 		const composedMessage = {
 			tmid,
 			content,
-			t: 'e2e',
+			t: 'e2e' as const,
 			msg: '',
 			fileContent,
-		} as const;
+			...(securityLabel && { securityLabel }),
+		};
 
 		confirmFilesQueue.push({ _id: upload.id, name: upload.file.name, content: fileContent, composedMessage });
 	}

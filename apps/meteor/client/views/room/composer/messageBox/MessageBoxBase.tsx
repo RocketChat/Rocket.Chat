@@ -30,6 +30,8 @@ type MessageBoxBaseProps = {
 	tmid?: IMessage['_id'];
 	input: ReactNode;
 	hint?: ReactNode;
+	/** The security label of the next message, shown before the send button */
+	securityLabel?: ReactNode;
 	files?: ReactNode;
 	composer?: ComposerAPI;
 	messageComposerRef: RefObject<HTMLElement | null>;
@@ -61,6 +63,7 @@ const MessageBoxBase = ({
 	tmid,
 	input,
 	hint,
+	securityLabel,
 	files,
 	composer,
 	messageComposerRef,
@@ -169,6 +172,7 @@ const MessageBoxBase = ({
 						{canSend && (
 							<>
 								{isEditing && <MessageComposerButton onClick={closeEditing}>{t('Cancel')}</MessageComposerButton>}
+								{!isEditing && securityLabel}
 								<MessageComposerAction
 									aria-label={t('Send')}
 									icon='send'

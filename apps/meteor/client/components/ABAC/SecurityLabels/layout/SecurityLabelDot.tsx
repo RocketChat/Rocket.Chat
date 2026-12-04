@@ -16,8 +16,7 @@ const SecurityLabelDot = ({ color }: SecurityLabelDotProps) => (
 		flexShrink={0}
 		size='x12'
 		borderRadius='full'
-		backgroundColor={color ? undefined : 'disabled'}
-		style={color ? { backgroundColor: color } : undefined}
+		style={{ backgroundColor: color ?? 'var(--rcx-color-font-annotation, #9ea2a8)' }}
 	/>
 );
 

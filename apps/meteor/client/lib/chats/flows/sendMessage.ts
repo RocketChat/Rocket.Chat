@@ -6,6 +6,7 @@ import { Messages, Rooms } from '../../../stores';
 import { onClientBeforeSendMessage } from '../../onClientBeforeSendMessage';
 import { dispatchToastMessage } from '../../toast';
 import type { ChatAPI } from '../ChatAPI';
+import { getChosenSecurityLabel } from '../securityLabelChoices';
 import { afterSendMessageCallback } from './afterSendMessageCallback';
 import { processMessageEditing } from './processMessageEditing';
 import { processMessageUploads } from './processMessageUploads';
@@ -87,6 +88,11 @@ const process = async (chat: ChatAPI, message: IMessage, previewUrls?: string[],
 
 	if (await processMessageEditing(chat, message, previewUrls)) {
 		return;
+	}
+
+	const securityLabel = getChosenSecurityLabel(message.rid);
+	if (securityLabel) {
+		message = { ...message, securityLabel };
 	}
 
 	chat.composer?.clear();

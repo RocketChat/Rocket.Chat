@@ -172,6 +172,7 @@ const isFileMessageData = ajv.compile({
 		tmid: { type: 'string' },
 		customFields: { type: 'string' },
 		t: { type: 'string' },
+		securityLabel: { type: 'object' },
 		content: {
 			type: 'object',
 			properties: { algorithm: { type: 'string' }, ciphertext: { type: 'string' } },

@@ -1,3 +1,4 @@
+export { default as SecurityLabelButton } from './SecurityLabelButton';
 export { default as SecurityLabelChip } from './SecurityLabelChip';
 export { default as SecurityLabelFields } from './SecurityLabelFields';
 export { useSecurityLabelDescription } from './useSecurityLabelDescription';

@@ -193,3 +193,57 @@ describe('MessageBox paste', () => {
 		expect(handleUploadFiles).not.toHaveBeenCalled();
 	});
 });
+
+describe('MessageBox security labels', () => {
+	const renderLabelled = (securityLabels: object) => {
+		(useRoom as jest.Mock).mockReturnValue({ _id: 'rid', t: 'p', name: 'intel', securityLabels });
+		(useChat as jest.Mock).mockReturnValue(createChatStub());
+
+		const root = mockAppRoot()
+			.withUserPreference('sendOnEnter', 'normal')
+			.withSetting('ABAC_Security_Labels_Enabled', true)
+			.withSetting('ABAC_Security_Labels_Required', true)
+			.withTranslations('en', 'core', {
+				ABAC_Security_Label: 'Security label',
+				ABAC_Select_Label: 'Select label',
+				ABAC_Select_Label_To_Send: 'Select a security label to send.',
+				Send: 'Send',
+			})
+			.withEndpoint('POST', '/v1/rooms.saveDraft', () => null)
+			.withEndpoint('GET', '/v1/abac/rooms/:rid/security-labels/options', () => ({
+				options: { policyId: '1.2.3', policyName: 'NORTH SHIELD', classifications: [], tags: [] },
+			}))
+			.withEndpoint('POST', '/v1/abac/security-labels/describe', ({ label }) => ({
+				valid: true,
+				marking: { text: `NS ${label.classification}`, fgcolor: 'white', bgcolor: '#C62828' },
+				portionMarking: { text: `NS-${label.classification}`, fgcolor: 'white', bgcolor: '#C62828' },
+			}));
+
+		render(<MessageBox showFormattingTips={false} onSend={jest.fn()} />, { wrapper: root.build() });
+	};
+
+	it('keeps Send disabled, and says why, until a label is picked in a room that requires one', async () => {
+		renderLabelled({ enabled: true });
+
+		expect(await screen.findByRole('button', { name: 'Security label' })).toHaveTextContent('Select label');
+		await userEvent.type(screen.getByRole('textbox', { name: 'Message #intel' }), 'hello');
+
+		expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+		expect(screen.getByText('Select a security label to send.')).toBeInTheDocument();
+	});
+
+	it("shows the room's default label and lets the message go with it", async () => {
+		renderLabelled({ enabled: true, defaultLabel: { policyId: '1.2.3', classification: 2, categories: [] } });
+
+		expect(await screen.findByRole('button', { name: 'Security label' })).toHaveTextContent('NS-2');
+		await userEvent.type(screen.getByRole('textbox', { name: 'Message #intel' }), 'hello');
+
+		expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled();
+	});
+
+	it('shows no label in a room without labels', () => {
+		renderLabelled({ enabled: false });
+
+		expect(screen.queryByRole('button', { name: 'Security label' })).not.toBeInTheDocument();
+	});
+});
