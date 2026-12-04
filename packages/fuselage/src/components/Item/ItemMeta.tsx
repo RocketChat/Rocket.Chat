@@ -42,7 +42,7 @@ const itemMetaVariants = {
 	},
 	highlighted: {
 		true: {
-			color: '$rcx-font-titles-labels',
+			color: '$rcx-font-info',
 			fontWeight: '500',
 		},
 	},

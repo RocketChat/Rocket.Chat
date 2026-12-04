@@ -334,7 +334,8 @@ const generateItemMeta = () => {
 		constant('itemMetaFrame', frame),
 		constant('itemMetaVariants', {
 			truncate: { true: { overflow: 'hidden', flexShrink: 1, minWidth: 0, textOverflow: 'ellipsis' } },
-			highlighted: { true: highlighted },
+			// The meta of a highlighted row tells it apart from the read ones at a glance, so it takes the info color
+			highlighted: { true: { ...highlighted, color: themed('font-info') } },
 		}),
 	].join('\n\n');
 };
