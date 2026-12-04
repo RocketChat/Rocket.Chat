@@ -3,5 +3,6 @@
 	"compilerOptions": {
 		"rootDirs": ["./src", "./"]
 	},
-	"include": ["./src/**/*", "./jest.config.ts", "./.storybook/**/*"]
+	"include": ["./src/**/*", "./jest.config.ts", "./.storybook/**/*"],
+	"exclude": ["./src/**/*.native.ts", "./src/**/*.native.tsx", "./src/native"]
 }
