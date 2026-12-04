@@ -48,6 +48,7 @@ function RoomRow({ item, session, onOpen }: { item: RoomItem; session: Session; 
 	const highlighted = item.unread > 0;
 	return (
 		<TouchableOpacity activeOpacity={0.7} onPress={() => onOpen(item)}>
+			<View pointerEvents='none'>
 			<SidebarItem is='div' highlighted={highlighted}>
 				<SidebarItemAvatarWrapper>
 					<AppAvatar url={roomAvatarUrl(session, item)} size='x36' />
@@ -64,6 +65,7 @@ function RoomRow({ item, session, onOpen }: { item: RoomItem; session: Session; 
 					</SidebarItemRow>
 				</SidebarItemCol>
 			</SidebarItem>
+			</View>
 		</TouchableOpacity>
 	);
 }
