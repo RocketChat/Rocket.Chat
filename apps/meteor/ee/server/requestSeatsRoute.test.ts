@@ -11,6 +11,7 @@ import sinon from 'sinon';
 
 const CHECKOUT_URL = 'https://checkout.example/session';
 const FALLBACK_URL = 'https://fallback.example/contact-sales';
+const PREFIX = '/step6';
 
 const cloudManager = { _id: 'cloud-manager-id', token: 'cloud-manager-token' };
 const member = { _id: 'member-id', token: 'member-token' };
@@ -23,7 +24,7 @@ const Users = { findOneByIdAndLoginToken: sinon.stub() };
 let server: Server;
 
 before(async () => {
-	Object.assign(globalThis, { __meteor_runtime_config__: { ROOT_URL_PATH_PREFIX: '' } });
+	Object.assign(globalThis, { __meteor_runtime_config__: { ROOT_URL_PATH_PREFIX: PREFIX } });
 
 	mock.module('@rocket.chat/core-services', {
 		exports: { Analytics: { saveSeatRequest: async () => undefined }, Authorization: { hasPermission } },
@@ -54,8 +55,10 @@ after(() => {
 	server.close();
 });
 
-const send = (path: string, headers: Record<string, string> = {}) =>
+const sendUnprefixed = (path: string, headers: Record<string, string> = {}) =>
 	fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}${path}`, { headers, redirect: 'manual' });
+
+const send = (path: string, headers: Record<string, string> = {}) => sendUnprefixed(`${PREFIX}${path}`, headers);
 
 const sessionCookie = ({ _id, token }: { _id: string; token: string }) => ({ cookie: `rc_uid=${_id}; rc_token=${token}` });
 
@@ -124,6 +127,14 @@ describe('request seats', () => {
 
 			it('should hand a path under it that it does not serve on without looking the user up', async () => {
 				const res = await send(`${path}/unknown`, sessionCookie(cloudManager));
+
+				expect(res.status).to.equal(404);
+				expect(await res.text()).to.equal('handed on');
+				expect(Users.findOneByIdAndLoginToken.called).to.equal(false);
+			});
+
+			it('should hand a request outside the path prefix on without looking the user up', async () => {
+				const res = await sendUnprefixed(path, sessionCookie(cloudManager));
 
 				expect(res.status).to.equal(404);
 				expect(await res.text()).to.equal('handed on');
