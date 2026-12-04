@@ -236,6 +236,14 @@ export const HighlightedAndSelected: Story = {
 				</SidebarItem>
 			</div>
 			<div role='listitem'>
+				<SidebarItem is='div' highlighted>
+					<SidebarItemTitle>Highlighted</SidebarItemTitle>
+					<SidebarItemTimestamp id='opted-out-time' highlighted={false}>
+						10:00
+					</SidebarItemTimestamp>
+				</SidebarItem>
+			</div>
+			<div role='listitem'>
 				<SidebarItem is='div' id='selected' selected>
 					<SidebarItemTitle>Selected</SidebarItemTitle>
 				</SidebarItem>
@@ -264,6 +272,10 @@ export const HighlightedAndSelected: Story = {
 			await expect(weight(`#resting-${part}`)).not.toBe('500');
 		}
 		await expect(computed(find('#highlighted-description'), 'color')).not.toBe(computed(find('#resting-description'), 'color'));
+
+		// A time can stay out of its row's emphasis
+		await expect(weight('#opted-out-time')).toBe(weight('#resting-time'));
+		await expect(computed(find('#opted-out-time'), 'color')).toBe(computed(find('#resting-time'), 'color'));
 
 		await expect(computed(find('#selected'), 'background-color')).not.toBe(computed(find('#resting'), 'background-color'));
 		await expect(computed(find('#selected'), 'background-color')).not.toBe('rgba(0, 0, 0, 0)');

@@ -8,6 +8,6 @@ export { SidebarItemMenu } from './SidebarItemMenu';
 export { SidebarItemTitle } from './SidebarItemTitle';
 export { SidebarItemRow } from './SidebarItemRow';
 export { SidebarItemCol } from './SidebarItemCol';
-export { SidebarItemTimestamp } from './SidebarItemTimestamp';
+export { SidebarItemTimestamp, type SidebarItemTimestampProps } from './SidebarItemTimestamp';
 export { SidebarItemContent } from './SidebarItemContent';
 export { SidebarItemStatusBullet } from './SidebarItemStatusBullet';

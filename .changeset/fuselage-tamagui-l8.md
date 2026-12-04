@@ -10,6 +10,7 @@ Adds:
 - `Item` takes `variant='strong'` (the color of titles and labels) and `variant='primary'` (the new `status-font-on-primary` color).
 - `ItemDescription` takes `fill`, which lets a description on a row line give up its width before the parts beside it.
 - `ItemGroup` takes `insetBlock`, the space above its first row and below its last.
+- `SidebarItemTimestamp` takes `highlighted`; set to `false`, the time keeps its resting color and weight in a highlighted row.
 
 An `Option` with `variant='primary'` now reads in the `status-font-on-primary` color. Before, the rule named a color the theme did not have, and the option took the color of the text around it (black in every theme). A level-2 `SidebarItem` gets 12px of block padding on a coarse pointer, as other rows do; it kept 8px before.
 

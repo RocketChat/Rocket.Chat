@@ -69,7 +69,7 @@ const render: Story['render'] = (args) => (
 										</SidebarItemAvatarWrapper>
 										<SidebarItemIcon icon='team' />
 										<SidebarItemTitle>{names[index % 10]}</SidebarItemTitle>
-										<SidebarItemTimestamp>11:22:21 AM</SidebarItemTimestamp>
+										<SidebarItemTimestamp highlighted={false}>11:22:21 AM</SidebarItemTimestamp>
 									</SidebarItemRow>
 									<SidebarItemRow>
 										<SidebarItemContent>Lorem Ipsum Indolor Dolor Ipsum Ipsum</SidebarItemContent>
