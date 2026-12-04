@@ -61,6 +61,22 @@ These hold for every part of the feature. Change one only with a new entry here.
    otherwise they take the room's default label.
 10. **No NATO SPIF in this repository.** Tests use the synthetic NORTH SHIELD and EXERCISE policies.
 
+## Sending a message
+
+Every new message is labelled in `sendMessage` (`apps/meteor/server/lib/messages/securityLabelFields.ts`),
+before `MessageService.beforeSave`; `beforeSave` also runs for pins and edits of stored messages, so
+it is not where a label is decided. The label is, in order: the one the sender chose, the room's
+default, then the workspace default (*Default room label*: lowest or highest classification the
+sender may use there). Without one, the message is refused while *Label required* is on and sent
+unlabelled otherwise. A label in a room without labels is refused. The server then sets
+`securityLabel`, `securityLabelMeta` (policy version, source, who and when) and `securityAccess`
+(what a reader must hold), replacing any of them a client or an app sent. A message type does not
+exempt a message, since clients may set one.
+
+Writers that create messages without `sendMessage` (imports, server system messages, the
+discussion notice, edit-history copies) are listed with their reason in
+`securityLabelInventory.test.ts`, which fails when a new one appears.
+
 ## Where the code lives
 
 | Part | Location |

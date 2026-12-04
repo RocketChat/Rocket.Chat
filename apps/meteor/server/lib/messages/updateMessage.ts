@@ -3,6 +3,7 @@ import { Message, ClientSafeError } from '@rocket.chat/core-services';
 import type { IMessage, IUser, AtLeast } from '@rocket.chat/core-typings';
 import { Messages, Rooms } from '@rocket.chat/models';
 
+import { keepSecurityLabelOf } from './securityLabelFields';
 import { afterSaveMessage } from '../../hooks/messages/afterSaveMessage';
 import { settings } from '../../settings';
 import { validateCustomMessageFields } from '../messaging/validateCustomMessageFields';
@@ -67,7 +68,10 @@ export const updateMessage = async function (
 		return;
 	}
 
-	messageData = await Message.beforeSave({ message: messageData, room, user, previewUrls, parseUrls });
+	messageData = keepSecurityLabelOf(
+		await Message.beforeSave({ message: messageData, room, user, previewUrls, parseUrls }),
+		originalMessage,
+	);
 
 	if (messageData.customFields) {
 		validateCustomMessageFields({

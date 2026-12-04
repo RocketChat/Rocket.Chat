@@ -35,9 +35,10 @@ import type {
 	AbacSecurityPolicySummary,
 	SecurityLabelDescription,
 	SecurityLabelOptions,
+	SecurityLabelledFields,
 } from '@rocket.chat/core-typings';
 import { Rooms, AbacAttributes, AbacSecurityPolicies, Users, Subscriptions } from '@rocket.chat/models';
-import { attributesFromPolicy, checkSpif, describePolicy, parseSpif, sameLabel } from '@rocket.chat/security-labels';
+import { accessRequirement, attributesFromPolicy, checkSpif, describePolicy, parseSpif, sameLabel } from '@rocket.chat/security-labels';
 import type { SecurityPolicy, SpifAttribute } from '@rocket.chat/security-labels';
 import { escapeRegExp, isTruthy } from '@rocket.chat/tools';
 import type { Document, UpdateFilter } from 'mongodb';
@@ -82,6 +83,8 @@ import {
 	type AttributeRules,
 } from './helper';
 import { logger } from './logger';
+import { isWorkspaceDefaultLabel, readSentLabel, workspaceDefaultLabel } from './messageLabel';
+import type { WorkspaceDefaultLabel } from './messageLabel';
 import type { Evaluation, IPolicyDecisionPoint, VirtruPDPConfig } from './pdp';
 import { LocalPDP, VirtruPDP } from './pdp';
 import type { EvaluableSubject, LabelCheck, LabelRefusal } from './pdp/types';
@@ -93,6 +96,8 @@ import { SpifAttributeStore } from './store/SpifAttributeStore';
 const limit = pLimit(20);
 
 const MASS_REMOVAL_SUMMARY_THRESHOLD = 50;
+
+type LabelledRoom = Pick<IRoom, '_id' | 'abacAttributes' | 'securityLabels'>;
 
 type CreationDenial = Extract<AbacCreationAttributesResult, { allowed: false }>;
 
@@ -186,6 +191,12 @@ export class AbacService extends ServiceClass implements IAbacService {
 
 	private securityPolicy?: SecurityPolicy;
 
+	private messageLabelSettings: { enabled: boolean; required: boolean; workspaceDefault: WorkspaceDefaultLabel } = {
+		enabled: false,
+		required: true,
+		workspaceDefault: 'none',
+	};
+
 	private readonly attributeStores: Record<AbacAttributeStoreType, AttributeStoreDescriptor> = {
 		local: { store: new LocalAttributeStore(), isEligible: () => true },
 		spif: {
@@ -231,6 +242,18 @@ export class AbacService extends ServiceClass implements IAbacService {
 					logger.error({ msg: 'Failed to cascade ABAC_Attribute_Store=local on PDP change to local', err });
 				}
 			}
+		});
+
+		this.onSettingChanged('ABAC_Security_Labels_Enabled', async ({ setting }): Promise<void> => {
+			this.messageLabelSettings.enabled = setting.value === true;
+		});
+
+		this.onSettingChanged('ABAC_Security_Labels_Required', async ({ setting }): Promise<void> => {
+			this.messageLabelSettings.required = setting.value !== false;
+		});
+
+		this.onSettingChanged('ABAC_Security_Labels_Default_Room_Label', async ({ setting }): Promise<void> => {
+			this.messageLabelSettings.workspaceDefault = isWorkspaceDefaultLabel(setting.value) ? setting.value : 'none';
 		});
 
 		this.onSettingChanged('ABAC_Enabled', async ({ setting }): Promise<void> => {
@@ -676,6 +699,92 @@ export class AbacService extends ServiceClass implements IAbacService {
 		}
 	}
 
+	/**
+	 * Decides the label of a new message: the one its sender chose, else the room's default, else the workspace's.
+	 * A message without a label is accepted only where labels are off, or not required. Returns nothing for a message
+	 * that stays unlabelled.
+	 */
+	async labelMessage({
+		label,
+		sender,
+		rid,
+	}: {
+		label?: unknown;
+		sender: Pick<IUser, '_id' | 'username'>;
+		rid: string;
+	}): Promise<SecurityLabelledFields | undefined> {
+		const sent = readSentLabel(label);
+		const room =
+			this.abacEnabled && this.messageLabelSettings.enabled
+				? await Rooms.findOneById<LabelledRoom>(rid, { projection: { _id: 1, abacAttributes: 1, securityLabels: 1 } })
+				: null;
+		if (!room?.securityLabels?.enabled) {
+			if (sent) {
+				throw new AbacContractError(AbacErrorCode.SecurityLabelsNotEnabledInRoom);
+			}
+			return undefined;
+		}
+
+		const chosen = sent ? { label: sent, source: 'sender' as const } : await this.defaultMessageLabel(room, sender._id);
+		if (!chosen) {
+			if (this.messageLabelSettings.required) {
+				throw new AbacContractError(AbacErrorCode.SecurityLabelRequired);
+			}
+			return undefined;
+		}
+
+		await this.assertLabelAllowed({ label: chosen.label, senderId: sender._id, room });
+		const policy = this.securityPolicy;
+		if (!policy) {
+			throw new AbacContractError(AbacErrorCode.SecurityLabelsUnavailable);
+		}
+
+		const appliedAt = new Date();
+		return {
+			securityLabel: { ...chosen.label, creationDateTime: appliedAt },
+			securityLabelMeta: {
+				...(policy.version && { policyVersion: policy.version }),
+				source: chosen.source,
+				appliedBy: { _id: sender._id, username: sender.username },
+				appliedAt,
+			},
+			securityAccess: accessRequirement(policy, chosen.label),
+		};
+	}
+
+	private async defaultMessageLabel(
+		room: LabelledRoom,
+		senderId: string,
+	): Promise<{ label: ISecurityLabel; source: 'room-default' | 'workspace-default' } | undefined> {
+		const roomDefault = room.securityLabels?.defaultLabel;
+		if (roomDefault) {
+			const { policyId, classification, categories } = roomDefault;
+			return { label: { policyId, classification, categories }, source: 'room-default' };
+		}
+
+		const mode = this.messageLabelSettings.workspaceDefault;
+		if (mode === 'none') {
+			return undefined;
+		}
+		const sender = (await Users.findOneById<Pick<IUser, 'abacAttributes'>>(senderId, { projection: { abacAttributes: 1 } })) ?? {};
+		const options = this.pdp?.securityLabelOptions?.(room, sender);
+		const label = options && workspaceDefaultLabel(options, mode);
+		return label && { label, source: 'workspace-default' };
+	}
+
+	private async loadMessageLabelSettings(): Promise<void> {
+		const [enabled, required, workspaceDefault] = await Promise.all([
+			Settings.get<boolean>('ABAC_Security_Labels_Enabled'),
+			Settings.get<boolean>('ABAC_Security_Labels_Required'),
+			Settings.get<string>('ABAC_Security_Labels_Default_Room_Label'),
+		]);
+		this.messageLabelSettings = {
+			enabled: enabled === true,
+			required: required !== false,
+			workspaceDefault: isWorkspaceDefaultLabel(workspaceDefault) ? workspaceDefault : 'none',
+		};
+	}
+
 	override async started(): Promise<void> {
 		this.decisionCacheTimeout = await Settings.get<number>('Abac_Cache_Decision_Time_Seconds');
 
@@ -689,6 +798,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 		]);
 
 		this.abacEnabled = abacEnabled;
+		await this.loadMessageLabelSettings();
 		this.pdpTypeSetting = isAbacPdpType(pdpType) ? pdpType : undefined;
 		this.attributeStoreSetting = isAbacAttributeStoreType(attributeStore) ? attributeStore : undefined;
 		this.enforceAllRooms = enforceAllRooms;

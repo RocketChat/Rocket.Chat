@@ -39,6 +39,30 @@ export type IRoomSecurityLabels = {
 };
 
 /**
+ * Where a message's label came from.
+ */
+export type SecurityLabelSource = 'sender' | 'room-default' | 'workspace-default' | 'quote' | 'peer';
+
+/**
+ * How a label came to be on a message, kept so an audit can tell which policy version it was checked against.
+ */
+export type ISecurityLabelMeta = {
+	policyVersion?: string;
+	source: SecurityLabelSource;
+	appliedBy: { _id: string; username?: string };
+	appliedAt: Date;
+};
+
+/**
+ * The fields the server sets on a labelled message.
+ */
+export type SecurityLabelledFields = {
+	securityLabel: ISecurityLabel;
+	securityLabelMeta: ISecurityLabelMeta;
+	securityAccess: ISecurityAccessRequirement;
+};
+
+/**
  * What a user may read, or what a room may carry, under one policy.
  */
 export type ISecurityClearance = {

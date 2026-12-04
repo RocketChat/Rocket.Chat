@@ -19,6 +19,7 @@ import type {
 	IRoomSecurityLabels,
 	SecurityLabelDescription,
 	SecurityLabelOptions,
+	SecurityLabelledFields,
 	IAbacSecurityPolicy,
 	AbacSecurityPolicyCheck,
 	AbacSecurityPolicySummary,
@@ -146,6 +147,11 @@ export interface IAbacService {
 	setRoomSecurityLabels(rid: string, securityLabels: IRoomSecurityLabels, actor: AbacActor): Promise<void>;
 	getSecurityLabelOptions(rid: string, params: { senderId?: string; lang?: string }): Promise<SecurityLabelOptions>;
 	describeSecurityLabel(label: ISecurityLabel, lang?: string): Promise<SecurityLabelDescription>;
+	labelMessage(params: {
+		label?: unknown;
+		sender: Pick<IUser, '_id' | 'username'>;
+		rid: string;
+	}): Promise<SecurityLabelledFields | undefined>;
 	getActiveSecurityPolicy(): Promise<Omit<IAbacSecurityPolicy, 'xml'> | null>;
 	checkSecurityPolicy(xml: string): Promise<AbacSecurityPolicyCheck>;
 	activateSecurityPolicy(

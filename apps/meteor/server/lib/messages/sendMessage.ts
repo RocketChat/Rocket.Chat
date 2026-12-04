@@ -4,6 +4,7 @@ import type { IMessage, IRoom } from '@rocket.chat/core-typings';
 import { Messages } from '@rocket.chat/models';
 import { isAbsoluteURL, isRecord } from '@rocket.chat/tools';
 
+import { applySecurityLabel } from './securityLabelFields';
 import { isRelativeURL } from '../../../lib/utils/isRelativeURL';
 import { afterSaveMessage } from '../../hooks/messages/afterSaveMessage';
 import { settings } from '../../settings';
@@ -234,6 +235,8 @@ export const sendMessage = async function (user: any, message: any, room: any, o
 	}
 
 	reportInvalidBlocks(message.blocks, { where: 'message', rid: room._id, userId: user._id });
+
+	message = await applySecurityLabel(message, user);
 
 	message = await Message.beforeSave({ message, room, user, previewUrls, parseUrls: message.parseUrls });
 

@@ -2911,6 +2911,8 @@
   "error-security-label-not-allowed-in-room": "This security label is above what this room is cleared for.",
   "error-security-label-not-cleared": "You are not cleared for this security label.",
   "error-security-label-peer-not-cleared": "The other server is not cleared for this security label.",
+  "error-security-label-required": "Choose a security label before sending.",
+  "error-security-labels-not-enabled-in-room": "Security labels are not turned on in this room.",
   "error-security-labels-unavailable": "Security labels are unavailable right now.",
   "error-security-policy-invalid": "This security policy file could not be used.",
   "error-security-policy-not-active": "No security policy is active.",

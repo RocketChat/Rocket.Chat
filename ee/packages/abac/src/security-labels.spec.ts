@@ -300,6 +300,125 @@ describe('AbacService security labels', () => {
 		});
 	});
 
+	describe('labelMessage', () => {
+		const sender = (id: string) => ({ _id: id, username: id });
+		let stored: Partial<IRoom>;
+
+		const changeSetting = async (key: string, value: unknown) => {
+			const handler = jest.mocked(service.onSettingChanged).mock.calls.find(([name]) => name === key)?.[1];
+			await handler?.({ setting: { _id: key, value } } as never);
+		};
+
+		const turnOn = async ({ required = true, workspaceDefault = 'none' } = {}) => {
+			await changeSetting('ABAC_Enabled', true);
+			await changeSetting('ABAC_Security_Labels_Enabled', true);
+			await changeSetting('ABAC_Security_Labels_Required', required);
+			await changeSetting('ABAC_Security_Labels_Default_Room_Label', workspaceDefault);
+		};
+
+		beforeAll(() => {
+			mockModel('Rooms', { findOneById: async (_id: string) => (_id === stored._id ? stored : null) });
+		});
+
+		beforeEach(() => {
+			stored = { _id: 'r1', t: 'p', ...room, securityLabels: { enabled: true } };
+		});
+
+		it('labels a message with the label its sender chose, and what a reader must hold to read it', async () => {
+			await turnOn();
+			const labelled = await service.labelMessage({ label: secret, sender: sender('lucas'), rid: 'r1' });
+
+			expect(labelled).toMatchObject({
+				securityLabel: { ...secret, creationDateTime: expect.any(Date) },
+				securityLabelMeta: { source: 'sender', appliedBy: { _id: 'lucas', username: 'lucas' }, appliedAt: expect.any(Date) },
+				securityAccess: accessRequirement(policy, secret),
+			});
+			expect(labelled?.securityLabelMeta.policyVersion).toBe(policy.version);
+		});
+
+		it("falls back to the room's default label", async () => {
+			await turnOn();
+			const restricted = label({ pol: 'NORTH SHIELD', cls: 'RESTRICTED' });
+			stored.securityLabels = { enabled: true, defaultLabel: restricted };
+
+			await expect(service.labelMessage({ sender: sender('lucas'), rid: 'r1' })).resolves.toMatchObject({
+				securityLabel: { classification: restricted.classification },
+				securityLabelMeta: { source: 'room-default' },
+			});
+		});
+
+		it.each([
+			['lowest', 'UNCLASSIFIED'],
+			['highest', 'CONFIDENTIAL'],
+		])('falls back to the %s classification the sender may use in the room', async (workspaceDefault, expected) => {
+			await turnOn({ workspaceDefault });
+
+			const labelled = await service.labelMessage({ sender: sender('sofia'), rid: 'r1' });
+			expect(labelled?.securityLabel.classification).toBe(label({ pol: 'NORTH SHIELD', cls: expected }).classification);
+			expect(labelled?.securityLabelMeta.source).toBe('workspace-default');
+		});
+
+		it('refuses a message without a label when labels are required, and lets it through when they are not', async () => {
+			await turnOn();
+			await expect(service.labelMessage({ sender: sender('lucas'), rid: 'r1' })).rejects.toThrow('error-security-label-required');
+
+			await changeSetting('ABAC_Security_Labels_Required', false);
+			await expect(service.labelMessage({ sender: sender('lucas'), rid: 'r1' })).resolves.toBeUndefined();
+		});
+
+		it.each([
+			['a room with labels off', async () => turnOn(), { securityLabels: { enabled: false } }],
+			['a room that never had labels', async () => turnOn(), { securityLabels: undefined }],
+			['a workspace with labels off', async () => changeSetting('ABAC_Security_Labels_Enabled', false), {}],
+			['a workspace with ABAC off', async () => changeSetting('ABAC_Enabled', false), {}],
+		])('refuses a label in %s, and leaves other messages unlabelled', async (_, setUp, roomChange) => {
+			await setUp();
+			stored = { ...stored, ...roomChange };
+
+			await expect(service.labelMessage({ label: secret, sender: sender('lucas'), rid: 'r1' })).rejects.toThrow(
+				'error-security-labels-not-enabled-in-room',
+			);
+			await expect(service.labelMessage({ sender: sender('lucas'), rid: 'r1' })).resolves.toBeUndefined();
+		});
+
+		it.each([
+			['a label that is not an object', 'SECRET'],
+			['a label without a policy', { classification: 3, categories: [] }],
+			['a category of an unknown kind', { ...secret, categories: [{ tagSetId: '1', tagType: 'other', lacv: '1' }] }],
+		])('refuses %s', async (_, sent) => {
+			await turnOn();
+			await expect(service.labelMessage({ label: sent, sender: sender('lucas'), rid: 'r1' })).rejects.toThrow(
+				'error-security-label-invalid',
+			);
+		});
+
+		it('checks the chosen label as any other: the sender and the room must be cleared for it', async () => {
+			await turnOn();
+			await expect(service.labelMessage({ label: secret, sender: sender('sofia'), rid: 'r1' })).rejects.toThrow(
+				'error-security-label-not-cleared',
+			);
+			await expect(
+				service.labelMessage({ label: label({ pol: 'NORTH SHIELD', cls: 'TOP SECRET' }), sender: sender('ana'), rid: 'r1' }),
+			).rejects.toThrow('error-security-label-not-allowed-in-room');
+		});
+
+		it('refuses the room default to a sender not cleared for it', async () => {
+			await turnOn();
+			stored.securityLabels = { enabled: true, defaultLabel: secret };
+			await expect(service.labelMessage({ sender: sender('sofia'), rid: 'r1' })).rejects.toThrow('error-security-label-not-cleared');
+		});
+
+		it('ignores dates a client sent with its label', async () => {
+			await turnOn();
+			const labelled = await service.labelMessage({
+				label: { ...secret, creationDateTime: '2000-01-01T00:00:00Z' },
+				sender: sender('lucas'),
+				rid: 'r1',
+			});
+			expect(labelled?.securityLabel.creationDateTime?.getFullYear()).not.toBe(2000);
+		});
+	});
+
 	describe('label options and descriptions', () => {
 		const names = (options: Awaited<ReturnType<AbacService['getSecurityLabelOptions']>>) => ({
 			classifications: options.classifications.map(({ name }) => name),

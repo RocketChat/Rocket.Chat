@@ -9,6 +9,7 @@ import type { ILivechatVisitor } from '../ILivechatVisitor';
 import type { IOmnichannelServiceLevelAgreements } from '../IOmnichannelServiceLevelAgreements';
 import type { IRocketChatRecord } from '../IRocketChatRecord';
 import type { IRoom } from '../IRoom';
+import type { ISecurityAccessRequirement, ISecurityLabel, ISecurityLabelMeta } from '../ISecurityLabel';
 import type { IUser } from '../IUser';
 import type { FileProp } from './MessageAttachment/Files/FileProp';
 import type { MessageAttachment } from './MessageAttachment/MessageAttachment';
@@ -246,6 +247,12 @@ export interface IMessage extends IRocketChatRecord {
 
 	// Read receipts migration flag
 	receiptsArchived?: boolean;
+
+	/** The message's confidentiality label; set by the server only, and never changed after the message is sent */
+	securityLabel?: ISecurityLabel;
+	securityLabelMeta?: ISecurityLabelMeta;
+	/** What a reader must hold to read the message, derived from its label */
+	securityAccess?: ISecurityAccessRequirement;
 }
 
 export type EncryptedMessageContent = Required<Pick<IMessage, 'content'>>;

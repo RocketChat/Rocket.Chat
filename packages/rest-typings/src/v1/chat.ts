@@ -18,6 +18,7 @@ type ChatSendMessageFields = Partial<
 		| 'attachments'
 		| 'blocks'
 		| 'customFields'
+		| 'securityLabel'
 		| 'location'
 		| 'groupable'
 		| 't'
@@ -131,6 +132,33 @@ const chatSendMessageSchema = {
 				},
 				content: {
 					type: 'object',
+					nullable: true,
+				},
+				securityLabel: {
+					type: 'object',
+					properties: {
+						policyId: { type: 'string', minLength: 1 },
+						classification: { type: 'integer' },
+						categories: {
+							type: 'array',
+							maxItems: 256,
+							items: {
+								type: 'object',
+								properties: {
+									tagSetId: { type: 'string', minLength: 1 },
+									tagType: {
+										type: 'string',
+										enum: ['restrictive', 'permissive', 'enumeratedRestrictive', 'enumeratedPermissive', 'informative'],
+									},
+									lacv: { type: 'string', minLength: 1 },
+								},
+								required: ['tagSetId', 'tagType', 'lacv'],
+								additionalProperties: false,
+							},
+						},
+					},
+					required: ['policyId', 'classification', 'categories'],
+					additionalProperties: false,
 					nullable: true,
 				},
 			},

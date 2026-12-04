@@ -7,4 +7,5 @@ import './beforeSendMessageToRoom';
 import './filterDefaultChannelsForUser';
 import './filterUsersAllowedInRoom';
 import './getRoomClassificationBanner';
+import './labelNewMessage';
 import './scopeAdminRoomsForAbac';
