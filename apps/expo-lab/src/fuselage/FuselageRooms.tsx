@@ -1,7 +1,5 @@
-import { Icon } from '@rocket.chat/fuselage';
-import { FlatList, Text as RNText, TouchableOpacity, View } from 'react-native';
+import { FlatList, Image, Text as RNText, TouchableOpacity, View } from 'react-native';
 
-import { AppAvatar } from '../AppAvatar';
 import { roomAvatarUrl, type RoomItem } from '../api';
 import { measure } from '../layoutDebug';
 import type { Session } from '../session';
@@ -9,7 +7,7 @@ import { useRooms } from '../useRooms';
 
 type Props = { session: Session; onOpen: (room: RoomItem) => void; onLogout: () => void; onGallery: () => void };
 
-const roomIcon = { c: 'hash', p: 'hashtag-lock', d: 'at', l: 'headset' } as const;
+const roomIconGlyph = { c: '', p: '', d: '', l: '' } as const;
 
 function formatTimestamp(iso?: string): string {
 	if (!iso) return '';
@@ -33,7 +31,7 @@ function subtitle(item: RoomItem): string {
 const headerBtn = { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 4, backgroundColor: '#e4e7ea' } as const;
 const headerBtnText = { fontSize: 14, fontWeight: '500' as const, color: '#2f343d' } as const;
 
-// Pure RN layout matching SidebarItem — Tamagui's group:'item' on ItemFrame steals touch from parent TouchableOpacity
+// Pure RN — Tamagui styled components steal touch from parent TouchableOpacity on native
 function RoomRow({ item, session, onOpen }: { item: RoomItem; session: Session; onOpen: (room: RoomItem) => void }) {
 	const sub = subtitle(item);
 	const highlighted = item.unread > 0;
@@ -50,10 +48,15 @@ function RoomRow({ item, session, onOpen }: { item: RoomItem; session: Session; 
 				backgroundColor: highlighted ? '#F2F3F5' : undefined,
 			}}
 		>
-			<AppAvatar url={roomAvatarUrl(session, item)} />
+			<Image
+				source={{ uri: roomAvatarUrl(session, item) }}
+				style={{ width: 36, height: 36, borderRadius: 4 }}
+			/>
 			<View style={{ flex: 1, minWidth: 0 }}>
 				<View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-					<Icon name={roomIcon[item.t]} size='x16' color={highlighted ? '#2f343d' : '#6C727A'} />
+					<RNText style={{ fontFamily: 'RocketChat', fontSize: 16, color: highlighted ? '#2f343d' : '#6C727A' }}>
+						{roomIconGlyph[item.t]}
+					</RNText>
 					<RNText
 						numberOfLines={1}
 						style={{ flex: 1, fontSize: 14, fontWeight: highlighted ? '700' : '400', color: '#2f343d' }}
