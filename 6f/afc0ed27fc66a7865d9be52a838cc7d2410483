@@ -1,0 +1,19 @@
+docs/frontend/building-components.md
+  s_4bd59d92392af1::t_f9ac2102ecbbd0 59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6fafc0ed27fc66a7865d9be52a838cc7d2410483",
+  "prompts": {},
+  "sessions": {
+    "s_4bd59d92392af1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c6064726-a0ba-4796-8782-0418d3d1c396",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
