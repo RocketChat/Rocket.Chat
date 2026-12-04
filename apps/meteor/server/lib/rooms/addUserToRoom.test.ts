@@ -13,7 +13,7 @@ const sandbox = sinon.createSandbox();
 const triggerEvent = sandbox.stub();
 const Message = { saveSystemMessage: sandbox.stub() };
 const Team = { addMember: sandbox.stub() };
-const Room = { createUserSubscription: sandbox.stub(), removeSubscription: sandbox.stub() };
+const Room = { createUserSubscription: sandbox.stub() };
 const allowMemberAction = sandbox.stub();
 const getRoomDirectives = sandbox.stub();
 const beforeAddUserToRoomPatch = sandbox.stub();
@@ -25,7 +25,7 @@ const notifyOnSubscriptionChanged = sandbox.stub();
 
 const Rooms = { findOneById: sandbox.stub(), addUserIdToE2EEQueueByRoomIds: sandbox.stub() };
 const Users = { findOneById: sandbox.stub() };
-const Subscriptions = { findOneByRoomIdAndUserId: sandbox.stub() };
+const Subscriptions = { findOneByRoomIdAndUserId: sandbox.stub(), removeByRoomIdAndUserId: sandbox.stub() };
 
 const AppEvents = { IPreRoomUserJoined: 'IPreRoomUserJoined', IPostRoomUserJoined: 'IPostRoomUserJoined' };
 
@@ -237,7 +237,7 @@ describe('addUserToRoom', () => {
 
 		expect(Subscriptions.findOneByRoomIdAndUserId.firstCall.args).to.deep.equal(['rid1', 'u1']);
 		expect(result).to.be.true;
-		expect(Room.removeSubscription.called).to.be.false;
+		expect(Subscriptions.removeByRoomIdAndUserId.called).to.be.false;
 		expect(Room.createUserSubscription.called).to.be.false;
 		expect(notifyOnRoomChangedById.called).to.be.false;
 	});
@@ -249,11 +249,11 @@ describe('addUserToRoom', () => {
 
 		it('removes the ban, posts user-unbanned and subscribes the user again', async () => {
 			const deletedSub = { _id: 'sub1', status: 'BANNED', rid: 'rid1' };
-			Room.removeSubscription.resolves(deletedSub);
+			Subscriptions.removeByRoomIdAndUserId.resolves(deletedSub);
 
 			const result = await addUserToRoom('rid1', user, inviter);
 
-			expect(Room.removeSubscription.firstCall.args).to.deep.equal(['rid1', 'u1']);
+			expect(Subscriptions.removeByRoomIdAndUserId.firstCall.args).to.deep.equal(['rid1', 'u1']);
 			expect(notifyOnSubscriptionChanged.firstCall.args).to.deep.equal([deletedSub, 'removed']);
 			const [type, rid, username, author, extra] = Message.saveSystemMessage.firstCall.args;
 			expect([type, rid, username, author]).to.deep.equal(['user-unbanned', 'rid1', 'alice', inviter]);
@@ -263,7 +263,7 @@ describe('addUserToRoom', () => {
 		});
 
 		it('does not post user-unbanned without an inviter', async () => {
-			Room.removeSubscription.resolves({ _id: 'sub1' });
+			Subscriptions.removeByRoomIdAndUserId.resolves({ _id: 'sub1' });
 
 			await addUserToRoom('rid1', user);
 
@@ -272,7 +272,7 @@ describe('addUserToRoom', () => {
 		});
 
 		it('does not post user-unbanned when skipSystemMessage is set', async () => {
-			Room.removeSubscription.resolves({ _id: 'sub1' });
+			Subscriptions.removeByRoomIdAndUserId.resolves({ _id: 'sub1' });
 
 			await addUserToRoom('rid1', user, inviter, { skipSystemMessage: true });
 
@@ -281,7 +281,7 @@ describe('addUserToRoom', () => {
 		});
 
 		it('returns true without subscribing when the banned subscription was already gone', async () => {
-			Room.removeSubscription.resolves(null);
+			Subscriptions.removeByRoomIdAndUserId.resolves(null);
 
 			const result = await addUserToRoom('rid1', user, inviter);
 
