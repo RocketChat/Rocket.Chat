@@ -6,6 +6,9 @@ apps/meteor/server/lib/http/fallbackUrl.test.ts
   s_1fa5b97645bbab::t_7f11f360abc681 54-60
 apps/meteor/tests/end-to-end/api/http-routes.ts
   s_1fa5b97645bbab::t_7f11f360abc681 817-824
+docs/features/http-server.md
+  s_ea14650768d240::t_b7788ce1e7559b 73-78
+  s_ea14650768d240::t_6d325f3cf4b25a 28-32,34-35
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -17,6 +20,14 @@ apps/meteor/tests/end-to-end/api/http-routes.ts
       "agent_id": {
         "tool": "claude",
         "id": "a57ed8ce-e65b-4321-8d98-80c0f75c6e7b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    },
+    "s_ea14650768d240": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "700eb073-2ec8-46f0-8e21-10370ad012c0",
         "model": "claude-opus-5-5"
       },
       "human_author": "Diego Sampaio <chinello@gmail.com>"
