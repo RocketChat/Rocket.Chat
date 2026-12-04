@@ -7,12 +7,16 @@ const inlineCodeRegex = /`([^`\r\n]+)`/gm;
  * Use case: notifications
  * @param {string} message
  */
+const markdownChars = /[`*_~#>\[\]<]/;
+
 export const filtered = (
 	message: string,
 	options = {
 		supportSchemesForLink: 'http,https',
 	},
 ) => {
+	if (!markdownChars.test(message)) return message;
+
 	const schemes = (options.supportSchemesForLink || 'http,https').split(',').join('|');
 	const linkRegexes = getFilteredLinkRegexes(schemes);
 

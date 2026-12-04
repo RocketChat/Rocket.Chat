@@ -16,7 +16,10 @@ const transformCustomEmoji = (key: string): string | undefined => {
 export const normalizeMessagePreview = (message: IMessage, t: TFunction): string | undefined => {
 	if (message.msg) {
 		if (message.md) {
-			return shortnameToUnicode(toPlainText(message.md), transformCustomEmoji);
+			// toPlainText already resolves native emoji to unicode from AST nodes.
+			// shortnameToUnicode only needed if shortcodes remain (custom emoji or rare AST gaps).
+			const text = toPlainText(message.md);
+			return text.includes(':') ? shortnameToUnicode(text, transformCustomEmoji) : text;
 		}
 		return filterMarkdown(shortnameToUnicode(message.msg, transformCustomEmoji));
 	}
