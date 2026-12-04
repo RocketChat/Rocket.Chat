@@ -106,7 +106,7 @@ message: the client asks `POST /v1/abac/security-labels/describe` once per disti
 reader's language, so a message that arrives over the stream needs nothing more than its label. The same
 answer carries the label's parts as the SPIF names them (policy and version, classification, categories
 per tag), which the details dialog shows with who applied the label and when. Consecutive messages from
-one sender are grouped only while their labels are the same.
+one sender stay grouped when their labels differ, since each carries its own tag.
 
 ## Where the code lives
 

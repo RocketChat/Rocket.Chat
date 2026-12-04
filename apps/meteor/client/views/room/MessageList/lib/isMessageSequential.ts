@@ -3,7 +3,6 @@ import { MessageTypes } from '@rocket.chat/message-types';
 import { differenceInSeconds } from 'date-fns/differenceInSeconds';
 
 import { isMessageNewDay } from './isMessageNewDay';
-import { sameSecurityLabel } from '../../../../components/ABAC/SecurityLabels/sameSecurityLabel';
 
 export const isMessageSequential = (current: IMessage, previous: IMessage | undefined, groupingRange: number): boolean => {
 	if (!previous) {
@@ -33,10 +32,5 @@ export const isMessageSequential = (current: IMessage, previous: IMessage | unde
 	if (current.alias !== previous.alias) {
 		return false;
 	}
-
-	if (!sameSecurityLabel(current.securityLabel, previous.securityLabel)) {
-		return false;
-	}
-
 	return differenceInSeconds(current.ts, previous.ts) < groupingRange && !isMessageNewDay(current, previous);
 };
