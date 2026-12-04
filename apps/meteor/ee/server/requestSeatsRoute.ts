@@ -33,7 +33,8 @@ router.get(
 		rejectUnauthorized: false,
 	}),
 	async (req: Request, res) => {
-		const url = await getSeatsRequestLink(req.unauthorized ? fallback : (await getCheckoutUrl()).url, req.query as Record<string, string>);
+		const { access_token: _accessToken, ...params } = req.query as Record<string, string>;
+		const url = await getSeatsRequestLink(req.unauthorized ? fallback : (await getCheckoutUrl()).url, params);
 
 		await Analytics.saveSeatRequest();
 

@@ -31,7 +31,15 @@ before(async () => {
 	mock.module('../../server/lib/auth/oauth2-server/oauth2-server', { exports: { oAuth2ServerAuth: async () => undefined } });
 	mock.module('../../server/lib/cloud/getCheckoutUrl', { exports: { getCheckoutUrl, fallback: FALLBACK_URL } });
 	mock.module('../../server/lib/http/httpServer', { exports: { httpApp } });
-	mock.module('./lib/license/getSeatsRequestLink', { exports: { getSeatsRequestLink: async (url: string) => url } });
+	mock.module('./lib/license/getSeatsRequestLink', {
+		exports: {
+			getSeatsRequestLink: async (url: string, params: Record<string, string> = {}) => {
+				const link = new URL(url);
+				Object.entries(params).forEach(([key, value]) => link.searchParams.append(key, value));
+				return link.toString();
+			},
+		},
+	});
 	await import('./requestSeatsRoute');
 
 	httpApp.notFound((c) => {
@@ -83,6 +91,20 @@ describe('request seats', () => {
 
 				expect(res.headers.get('location')).to.equal(CHECKOUT_URL);
 			});
+
+			for (const [name, headers] of [
+				['the session cookie', sessionCookie(cloudManager)],
+				['headers', { 'x-user-id': cloudManager._id, 'x-auth-token': cloudManager.token }],
+			] as const) {
+				it(`should not send an access token in the query of a user authenticated by ${name} to the checkout`, async () => {
+					const res = await send(`${path}?access_token=secret&seats=5`, headers);
+					const location = new URL(String(res.headers.get('location')));
+
+					expect(`${location.origin}${location.pathname}`).to.equal(CHECKOUT_URL);
+					expect(location.searchParams.has('access_token')).to.equal(false);
+					expect(location.searchParams.get('seats')).to.equal('5');
+				});
+			}
 
 			for (const [name, headers] of [
 				['an anonymous request', {}],
