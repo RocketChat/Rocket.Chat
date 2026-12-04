@@ -1,0 +1,41 @@
+apps/meteor/server/lib/cors/cors.ts
+  s_1fa5b97645bbab::t_7f11f360abc681 168-171
+apps/meteor/server/lib/http/fallbackUrl.ts
+  s_1fa5b97645bbab::t_7f11f360abc681 50
+apps/meteor/server/lib/http/fallbackUrl.test.ts
+  s_1fa5b97645bbab::t_7f11f360abc681 54-60
+apps/meteor/tests/end-to-end/api/http-routes.ts
+  s_1fa5b97645bbab::t_7f11f360abc681 818-825
+  s_ea14650768d240::t_b69bd361ad800c 707
+docs/features/http-server.md
+  s_ea14650768d240::t_b7788ce1e7559b 73-78
+  s_ea14650768d240::t_6d325f3cf4b25a 28-32,34-35
+apps/meteor/server/routes/fileDecrypt.ts
+  s_ea14650768d240::t_b69bd361ad800c 2,5-11,13-14
+apps/meteor/server/routes/userDataDownload.test.ts
+  s_ea14650768d240::t_22be6253968471 97-117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5378ad01a471aadab126d0890ce5f8b09abc6c23",
+  "prompts": {},
+  "sessions": {
+    "s_1fa5b97645bbab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a57ed8ce-e65b-4321-8d98-80c0f75c6e7b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    },
+    "s_ea14650768d240": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "700eb073-2ec8-46f0-8e21-10370ad012c0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}

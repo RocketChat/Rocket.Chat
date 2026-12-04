@@ -1,0 +1,32 @@
+apps/meteor/server/lib/media/file-upload/lib/requests.ts
+  s_bb699ee5e6108a::t_1b11efdef884b8 1,3,7-8,24-26,66-68
+apps/meteor/server/routes/fileDecrypt.ts
+  s_bb699ee5e6108a::t_7310c721602b60 1,3-4,12
+apps/meteor/server/routes/userDataDownload.test.ts
+  s_bb699ee5e6108a::t_e2f09528d65a77 10-11,17,22-25,30,93-96,224-243
+apps/meteor/server/routes/userDataDownload.ts
+  s_bb699ee5e6108a::t_753d76477c9639 5,10-11,60-64,91
+apps/meteor/tests/end-to-end/api/http-routes.ts
+  s_bb699ee5e6108a::t_8503a547c0b636 834-835,841,848
+  s_bb699ee5e6108a::t_6af8b6034f1db1 824
+apps/meteor/server/lib/media/custom-sounds/startup/custom-sounds.ts
+  s_bb699ee5e6108a::t_41406bcd52e25c 3,7-8,46-48,105-107
+apps/meteor/server/lib/media/emoji-custom/startup/emoji-custom.ts
+  s_bb699ee5e6108a::t_160d07389c3d5a 3,8-9,76-78,126-128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3af70841e4d83c9ed5713d8755d49e0cbe60cff4",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
