@@ -4651,7 +4651,7 @@ export type OmnichannelEndpoints = {
 		POST: (params: POSTLivechatTranscriptRequestParams) => void;
 	};
 	'/v1/livechat/offline.message': {
-		POST: (params: POSTLivechatOfflineMessageParams) => { message: string };
+		POST: (params: POSTLivechatOfflineMessageParams) => { message: string; success: boolean };
 	};
 	'/v1/livechat/page.visited': {
 		POST: (params: POSTLivechatPageVisitedParams) => { page: Pick<IOmnichannelSystemMessage, 'msg' | 'navigation'> } | void;
