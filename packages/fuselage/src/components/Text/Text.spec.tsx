@@ -40,6 +40,11 @@ describe('[Text Component]', () => {
 		);
 	});
 
+	it('maps breakWords to its class', () => {
+		render(<Text breakWords>text</Text>);
+		expect(screen.getByText('text')).toHaveClass('rcx-text--break-words');
+	});
+
 	it('adds no variation classes without variations', () => {
 		render(<Text>text</Text>);
 		expect(screen.getByText('text')).toHaveAttribute('class', 'rcx-text');

@@ -4642,6 +4642,33 @@ describe('[Users]', () => {
 				});
 		});
 
+		it('should persist the sidebarTeams preference in the order sent, with each team unread options', async () => {
+			const sidebarTeams = [{ _id: 'team-b', keepUnreadsOnTop: true }, { _id: 'team-a', showUnreads: true }, { _id: 'team-c' }];
+
+			await request
+				.post(api('users.setPreferences'))
+				.set(credentials)
+				.send({ data: { sidebarTeams } })
+				.expect(200)
+				.expect((res) => {
+					expect(res.body).to.have.property('success', true);
+				});
+
+			await request
+				.get(api('users.getPreferences'))
+				.set(credentials)
+				.expect(200)
+				.expect((res) => {
+					expect(res.body.preferences.sidebarTeams).to.deep.equal(sidebarTeams);
+				});
+
+			await request
+				.post(api('users.setPreferences'))
+				.set(credentials)
+				.send({ data: { sidebarTeams: [] } })
+				.expect(200);
+		});
+
 		it('should fail when utcOffset is not a number', async () => {
 			await request
 				.post(api('users.setPreferences'))
@@ -4684,6 +4711,7 @@ describe('[Users]', () => {
 			const userPreferences = {
 				...preferences.data,
 				language: 'en',
+				sidebarTeams: [],
 			};
 			void request
 				.get(api('users.getPreferences'))
@@ -7217,6 +7245,14 @@ describe('[Users]', () => {
 				await request.post(api('users.resetTOTP')).set(userCredentials).send({}).expect(200);
 
 				expect(await isLoggedIn(userCredentials)).to.be.false;
+			});
+
+			it('should keep the caller logged in when there is no TOTP to reset', async () => {
+				const { userCredentials } = await createLoggedInUser();
+
+				await request.post(api('users.resetTOTP')).set(userCredentials).send({}).expect(200);
+
+				expect(await isLoggedIn(userCredentials)).to.be.true;
 			});
 
 			it('should refuse an unknown user', async () => {

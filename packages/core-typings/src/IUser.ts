@@ -208,6 +208,12 @@ export interface ISidebarCategory {
 	keepUnreadsOnTop?: boolean;
 }
 
+export interface ISidebarTeam {
+	_id: string;
+	showUnreads?: boolean;
+	keepUnreadsOnTop?: boolean;
+}
+
 export interface IUser extends IRocketChatRecord {
 	createdAt: Date;
 	roles: IRole['_id'][];

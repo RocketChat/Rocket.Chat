@@ -1,4 +1,7 @@
+import type { ReactNode } from 'react';
+
 import PaletteStyleTag from './PaletteStyleTag';
+import { OwnerDocument } from '../../contexts';
 import { tamaguiConfig } from '../../tamagui.config';
 import { render } from '../../testing';
 import { dark, highContrast, light } from './lib/themePalettes';
@@ -67,7 +70,7 @@ describe('[PaletteStyleTag theme keys]', () => {
 		const themeKeys = themeKeysOf(theme);
 
 		expect(css.match(/\{/g)).toHaveLength(1);
-		expect(Object.keys(themeKeys)).toHaveLength(132);
+		expect(Object.keys(themeKeys)).toHaveLength(133);
 		expect(declarations).toMatchObject(themeKeys);
 		// A key the config does not have would be a property no frame reads
 		expect(Object.keys(declarations)).toHaveLength(2 * Object.keys(palette).length);
@@ -114,5 +117,17 @@ describe('[PaletteStyleTag theme keys]', () => {
 		render(<PaletteStyleTag palette={css} tagId='other-css' />);
 
 		expect(styleOf('other-css')).toBe(css);
+	});
+});
+
+describe('[PaletteStyleTag without a document]', () => {
+	// React Native has no document, so the context default is undefined there.
+	const withoutDocument = (children: ReactNode) => (
+		<OwnerDocument.Provider value={{ document: undefined as unknown as Document }}>{children}</OwnerDocument.Provider>
+	);
+
+	it('renders nothing', () => {
+		expect(() => render(withoutDocument(<PaletteStyleTag tagId='no-document-palette' />))).not.toThrow();
+		expect(styleOf('no-document-palette')).toBe('');
 	});
 });

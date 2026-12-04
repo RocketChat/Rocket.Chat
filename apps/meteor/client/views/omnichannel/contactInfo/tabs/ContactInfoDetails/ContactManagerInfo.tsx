@@ -1,5 +1,6 @@
-import { Box, Skeleton, Text } from '@rocket.chat/fuselage';
+import { Skeleton, Stack, Text } from '@rocket.chat/fuselage';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
+import { InfoPanelField, InfoPanelLabel } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -22,19 +23,17 @@ const ContactManagerInfo = ({ userId }: ContactManagerInfoProps) => {
 	}
 
 	return (
-		<Box marginBlockEnd='x16'>
-			<Box marginBlockEnd={4}>{t('Contact_Manager')}</Box>
+		<InfoPanelField>
+			<InfoPanelLabel>{t('Contact_Manager')}</InfoPanelLabel>
 			{isLoading && <Skeleton />}
 			{isSuccess && (
-				<Box display='flex' alignItems='center'>
+				<Stack direction='row' align='center' gap='x8'>
 					{data.user.username && <UserAvatar size='x18' username={data.user.username} />}
-					<Box marginInline={8}>
-						<UserStatus status={data.user.status} />
-					</Box>
+					<UserStatus status={data.user.status} />
 					<Text fontScale='p2'>{data.user.name}</Text>
-				</Box>
+				</Stack>
 			)}
-		</Box>
+		</InfoPanelField>
 	);
 };
 

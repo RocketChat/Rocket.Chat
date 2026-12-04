@@ -107,7 +107,8 @@ test.each(['{Enter}', ' '])('removes a custom chip from the keyboard with %s', a
 		/>,
 	);
 
-	screen.getByRole('button', { name: 'Apple' }).focus();
+	// The chip's frame updates its state on focus
+	act(() => screen.getByRole('button', { name: 'Apple' }).focus());
 	await userEvent.keyboard(key);
 
 	expect(onChange).toHaveBeenCalledWith(['2']);

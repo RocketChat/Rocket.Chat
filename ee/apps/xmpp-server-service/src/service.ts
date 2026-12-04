@@ -1,4 +1,4 @@
-import { api, getConnection, getTrashCollection } from '@rocket.chat/core-services';
+import { api, getConnection } from '@rocket.chat/core-services';
 import { logLevel } from '@rocket.chat/logger';
 import type { LogLevelSetting } from '@rocket.chat/logger';
 import { registerServiceModels } from '@rocket.chat/models';
@@ -26,7 +26,7 @@ void (async () => {
 
 	startTracing({ service: 'xmpp-server-service', db: client });
 
-	registerServiceModels(db, await getTrashCollection());
+	registerServiceModels(db);
 
 	api.setBroker(startBroker());
 

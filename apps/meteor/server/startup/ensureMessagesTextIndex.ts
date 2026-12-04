@@ -36,7 +36,7 @@ export const ensureMessagesTextIndex = async (): Promise<void> => {
 
 	let existing;
 	try {
-		existing = await Messages.col.indexes();
+		existing = await Messages.indexes();
 	} catch (err) {
 		SystemLogger.error({ msg: 'failed to list messages indexes; skipping text index check', err });
 		return;
@@ -61,7 +61,7 @@ export const ensureMessagesTextIndex = async (): Promise<void> => {
 			shape: classifyTextIndex(idx),
 		});
 		try {
-			await Messages.col.dropIndex(idx.name);
+			await Messages.dropIndex(idx.name);
 			SystemLogger.startup({ msg: 'dropped messages text index', name: idx.name });
 		} catch (err) {
 			SystemLogger.error({ msg: 'failed to drop messages text index; aborting', name: idx.name, err });
@@ -79,7 +79,7 @@ export const ensureMessagesTextIndex = async (): Promise<void> => {
 		shape: desiredShape,
 	});
 	try {
-		const name = await Messages.col.createIndex(desiredShape === 'room-scoped' ? { rid: 1, msg: 'text' } : { msg: 'text' });
+		const name = await Messages.createIndex(desiredShape === 'room-scoped' ? { rid: 1, msg: 'text' } : { msg: 'text' });
 		SystemLogger.startup({ msg: 'created messages text index', name, shape: desiredShape });
 	} catch (err) {
 		SystemLogger.error({ msg: 'failed to create messages text index', shape: desiredShape, err });

@@ -1,9 +1,10 @@
 import type { IUser, UserReport, Serialized } from '@rocket.chat/core-typings';
+import { UserAvatar } from '@rocket.chat/ui-avatar';
 import { GenericTableCell, GenericTableRow, useFormatDateAndTime } from '@rocket.chat/ui-client';
 
 import ModConsoleUserActions from './ModConsoleUserActions';
 import { normalizeUsername } from '../../../../../lib/utils/normalizeUsername';
-import UserColumn from '../helpers/UserColumn';
+import TableIdentityCell from '../../../../components/TableCells/TableIdentityCell';
 
 export type ModConsoleUserRowProps = {
 	report: Serialized<Pick<UserReport, '_id' | 'reportedUser' | 'ts'> & { count: number }>;
@@ -21,7 +22,11 @@ const ModConsoleUserTableRow = ({ report, onClick, isDesktopOrLarger }: ModConso
 	return (
 		<GenericTableRow key={_id} onClick={(): void => onClick(_id)} tabIndex={0} role='link' action>
 			<GenericTableCell truncate>
-				<UserColumn name={name} username={username} fontSize='micro' size={isDesktopOrLarger ? 'x20' : 'x40'} />
+				<TableIdentityCell
+					media={username && <UserAvatar size={isDesktopOrLarger ? 'x28' : 'x40'} username={username} />}
+					title={name || username}
+					subtitle={name && username && `@${username}`}
+				/>
 			</GenericTableCell>
 			<GenericTableCell truncate>{formatDateAndTime(createdAt)}</GenericTableCell>
 			<GenericTableCell truncate>{emails?.[0].address}</GenericTableCell>

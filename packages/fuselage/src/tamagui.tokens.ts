@@ -27,7 +27,7 @@ export const tokens = {
 		x64: 64,
 	},
 	radius: { 'zero': 0, 'default': 1, 'small': 2, 'medium': 4, 'large': 8, 'extra-large': 20, 'full': 9999 },
-	zIndex: { raised: 1, overlap: 2, sticky: 10, overlay: 100 },
+	zIndex: { raised: 1, overlap: 2, sticky: 10, overlay: 100, dropTarget: 9996, dragShield: 9997, dragPreview: 9999, dropIndicator: 10000 },
 } as const;
 
 /** The same tokens for the web, in `rem` where a length follows the user's font size. */
@@ -65,7 +65,7 @@ export const webTokens = {
 		'extra-large': '1.25rem',
 		'full': '624.9375rem',
 	},
-	zIndex: { raised: 1, overlap: 2, sticky: 10, overlay: 100 },
+	zIndex: { raised: 1, overlap: 2, sticky: 10, overlay: 100, dropTarget: 9996, dragShield: 9997, dragPreview: 9999, dropIndicator: 10000 },
 } as const;
 
 /**
@@ -153,6 +153,7 @@ export const themes = {
 		'rcx-status-background-service-2': '#edd0f7',
 		'rcx-status-background-service-3': '#5f1477',
 		'rcx-status-font-on-info': '#095ad2',
+		'rcx-status-font-on-primary': '#095ad2',
 		'rcx-status-font-on-success': '#148660',
 		'rcx-status-font-on-danger': '#9b1325',
 		'rcx-status-font-on-warning': '#895f00',
@@ -287,6 +288,7 @@ export const themes = {
 		'rcx-status-background-service-2': '#edd0f7',
 		'rcx-status-background-service-3': '#5f1477',
 		'rcx-status-font-on-info': '#8db6fc',
+		'rcx-status-font-on-primary': '#8db6fc',
 		'rcx-status-font-on-success': '#58ad90',
 		'rcx-status-font-on-danger': '#d88892',
 		'rcx-status-font-on-warning': '#cfb26c',
@@ -421,6 +423,7 @@ export const themes = {
 		'rcx-status-background-service-2': '#edd0f7',
 		'rcx-status-background-service-3': '#5f1477',
 		'rcx-status-font-on-info': '#01336b',
+		'rcx-status-font-on-primary': '#01336b',
 		'rcx-status-font-on-success': '#0d5940',
 		'rcx-status-font-on-danger': '#6b0513',
 		'rcx-status-font-on-warning': '#573d00',

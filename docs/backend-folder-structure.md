@@ -47,7 +47,7 @@ Practical consequence: when you look for code, ask "what kind of thing is it?" b
 | `slashcommands/` | One file per slash command (`ban.ts`, `invite.ts`, …). |
 | `bridges/` | Adapters to external systems: `irc/`, `slack/` (slackbridge), `smarsh/`, `webdav/`, `nextcloud/`. Leaf code — imports the core, nothing imports it. |
 | `cron/` | Scheduled jobs. |
-| `startup/` | Boot-time configuration and one-off initialization (`initialData.ts`, `rateLimiter.js`, `robots.js`, `migrations/`). |
+| `startup/` | Boot-time configuration and one-off initialization (`initialData.ts`, `rateLimiter.ts`, `robots.js`, `migrations/`). |
 | `routes/` | Non-REST HTTP routes (avatar serving, etc.). |
 | `database/` | Mongo connection utilities (`trash`, `readSecondaryPreferred`, transaction helpers). |
 | `modules/` | Larger self-contained subsystems: `apps/` (the Apps-Engine host: bridges and converters) and `core-apps/`. |
@@ -57,7 +57,7 @@ Practical consequence: when you look for code, ask "what kind of thing is it?" b
 
 ### `server/lib/` domains
 
-`lib/` is the largest folder. Its immediate children are **domains** (plus a handful of flat cross-cutting utilities like `callbacks.ts`, `i18n.ts`, `notifyListener.ts`, `RateLimiter.js`, `debug.js`, `bugsnag.ts`, `deprecationWarningLogger.ts`, `validateEmailDomain.js`, `defaultBlockedDomainsList.ts`).
+`lib/` is the largest folder. Its immediate children are **domains** (plus a handful of flat cross-cutting utilities like `callbacks.ts`, `i18n.ts`, `notifyListener.ts`, `debug.js`, `bugsnag.ts`, `deprecationWarningLogger.ts`, `validateEmailDomain.js`, `defaultBlockedDomainsList.ts`).
 
 | Domain | Contents |
 | ------ | -------- |
@@ -77,7 +77,7 @@ Practical consequence: when you look for code, ask "what kind of thing is it?" b
 | `cloud/` | Rocket.Chat Cloud connectivity, `version-check/`, license sync. |
 | `http/` | The HTTP server that owns the port: the root Hono app routes register on, the base middlewares, WebSocket upgrades, and the fallback to Meteor. See [features/http-server.md](features/http-server.md). |
 | `realtime/` | The DDP server behind the WebSocket and the process's sessions. See [features/ddp-sessions.md](features/ddp-sessions.md). |
-| `search/`, `autotranslate/`, `statistics/`, `metrics/`, `moderation/`, `dataExport/`, `oauth/`, `roles/`, `bot-helpers/`, `cors/`, `error-handler/`, `ui-master/` | Smaller single-purpose domains, named after what they do. |
+| `search/`, `autotranslate/`, `statistics/`, `metrics/`, `rateLimiting/`, `moderation/`, `dataExport/`, `oauth/`, `roles/`, `bot-helpers/`, `cors/`, `error-handler/`, `ui-master/` | Smaller single-purpose domains, named after what they do. |
 | `utils/` | Generic server utilities without a domain (`getURL`, `slashCommand` registry, `restrictions`, JWT helper, timezone…). If a function clearly belongs to a domain above, it does **not** go here. |
 | `shared/` | Tiny validators shared across domains (`validateName`, `validateNameChars`…). |
 
