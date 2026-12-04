@@ -47,7 +47,7 @@ describe('[Text Component]', () => {
 
 	it('adds no variation classes without variations', () => {
 		render(<Text>text</Text>);
-		expect(screen.getByText('text')).toHaveAttribute('class', 'rcx-text');
+		expect(screen.getByText('text')).toHaveAttribute('class', 'rcx-box rcx-box--full rcx-text');
 	});
 
 	it('forwards DOM attributes', () => {

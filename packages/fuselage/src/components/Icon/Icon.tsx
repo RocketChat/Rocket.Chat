@@ -1,16 +1,30 @@
-import type { KeyboardEvent, MouseEvent } from 'react';
+import type { Keys as IconName } from '@rocket.chat/icons';
+import nameToCharacterMapping from '@rocket.chat/icons';
 
-import type { IconContract } from './Icon.contract';
-import type { WebProps } from '../../types/WebAttributes';
+import type { statusColors, textIconColors } from '../../Theme';
+import type { ElementProps } from '../../types/ElementProps';
+import { Box, type BoxProps } from '../Box';
 
-export type { IconColor, IconContract, IconSize } from './Icon.contract';
+type FontColor<T> = T extends `font-${infer Color}` ? Color : never;
 
-/** The contract as the web renderer takes it, with what only an element of a page has. */
-export type IconProps = WebProps<IconContract, HTMLElement> & {
-	title?: string;
-	onClick?: (event: MouseEvent<HTMLElement>) => void;
-	onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
-	onMouseEnter?: (event: MouseEvent<HTMLElement>) => void;
+/** A semantic text or status font token. */
+export type IconColor = FontColor<keyof typeof textIconColors> | keyof typeof statusColors;
+
+export type IconProps = ElementProps<HTMLElement> & {
+	name: IconName;
+	size?: BoxProps['width'];
+	/** The colour of the glyph; without it, the icon takes the colour of the text around it. */
+	color?: IconColor;
 };
 
-export { default } from './Icon.web';
+const iconFontStyle = { fontFamily: 'RocketChat', fontStyle: 'normal' as const, fontWeight: '400' as const };
+
+function Icon({ name, size, ...props }: IconProps) {
+	return (
+		<Box is='i' rcx-icon rcx-icon--name={name} aria-hidden='true' fontSize={size} {...props} style={iconFontStyle}>
+			{nameToCharacterMapping[name]}
+		</Box>
+	);
+}
+
+export default Icon;

@@ -2,7 +2,6 @@ import type { LabelHTMLAttributes, OutputHTMLAttributes } from 'react';
 import type { SliderState } from 'react-stately';
 
 import { Label } from '../Label';
-import type { LabelProps } from '../Label';
 
 type SliderHeadProps = {
 	state: SliderState;
@@ -30,7 +29,7 @@ export const SliderHead = ({ state, labelProps, outputProps, label, showOutput =
 		<>
 			{label ? (
 				<div className={`rcx-slider__head rcx-slider__head--${state.orientation}`}>
-					<Label id={labelProps.id} htmlFor={labelProps.htmlFor} onClick={labelProps.onClick as LabelProps['onClick']}>
+					<Label id={labelProps.id} htmlFor={labelProps.htmlFor} onClick={labelProps.onClick}>
 						{label}
 					</Label>
 					{showOutput && output}

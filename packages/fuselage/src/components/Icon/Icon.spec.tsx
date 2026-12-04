@@ -7,7 +7,7 @@ import { render } from '../../testing';
 
 describe('[Icon Component]', () => {
 	it('renders the glyph of its name, hidden from assistive technology', () => {
-		render(<Icon name='chat' testID='icon' />);
+		render(<Icon name='chat' data-testid='icon' />);
 
 		expect(screen.getByTestId('icon')).toHaveTextContent(nameToCharacterMapping.chat);
 		expect(screen.queryByRole('img')).not.toBeInTheDocument();
@@ -22,9 +22,9 @@ describe('[Icon Component]', () => {
 	it('takes a step of the scale by its name or by its pixels', () => {
 		render(
 			<>
-				<Icon name='chat' testID='named' size='x24' />
-				<Icon name='chat' testID='pixels' size={24} />
-				<Icon name='chat' testID='other' size='x16' />
+				<Icon name='chat' data-testid='named' size='x24' />
+				<Icon name='chat' data-testid='pixels' size={24} />
+				<Icon name='chat' data-testid='other' size='x16' />
 			</>,
 		);
 
@@ -38,10 +38,8 @@ describe('[Icon Component]', () => {
 			'size': 'x20',
 			'color': 'danger',
 			'aria-label': 'Chat',
-			'testID': 'icon',
 			'className': 'mine',
 		};
-		const contract: IconContract = props;
 		// @ts-expect-error a size outside the scale
 		const offScale: IconContract = { name: 'chat', size: '60px' };
 		// @ts-expect-error `className` is a web attribute
@@ -49,6 +47,6 @@ describe('[Icon Component]', () => {
 		// @ts-expect-error a press is not part of a glyph
 		const withClick: IconContract = { name: 'chat', onClick: () => undefined };
 
-		expect([contract, offScale, withClassName, withClick]).toHaveLength(4);
+		expect([props, offScale, withClassName, withClick]).toHaveLength(4);
 	});
 });

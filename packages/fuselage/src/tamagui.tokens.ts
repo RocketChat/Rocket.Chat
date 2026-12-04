@@ -91,6 +91,20 @@ export const fontScale = {
 	micro: { fontSize: 10, lineHeight: 12, fontWeight: '700', letterSpacing: 0 },
 } as const;
 
+/**
+ * Wraps a fontScale entry for Tamagui styled(Text).
+ *
+ * Tamagui's native text metrics treat a bare-number lineHeight as a unitless
+ * CSS multiplier (fontSize × lineHeight), so lineHeight: 16 with fontSize: 12
+ * becomes 192 px.  Appending "px" tells Tamagui to treat the value as absolute.
+ */
+export const styledText = (scale: { fontSize: number; lineHeight: number; fontWeight: string; letterSpacing: number }) => ({
+	fontSize: scale.fontSize,
+	lineHeight: `${scale.lineHeight}px`,
+	fontWeight: scale.fontWeight,
+	letterSpacing: scale.letterSpacing,
+});
+
 /** A media query per breakpoint, by its minimum width in pixels. */
 export const media = {
 	sm: { minWidth: 600 },
