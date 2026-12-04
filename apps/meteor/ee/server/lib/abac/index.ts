@@ -10,6 +10,7 @@ export const createPermissions = async () => {
 		{ _id: 'bypass-abac-store-validation', roles: [] },
 		{ _id: 'create-abac-managed-room', roles: ['admin', 'user'] },
 		{ _id: 'edit-room-abac-attributes', roles: ['admin', 'owner'] },
+		{ _id: 'apply-security-labels', roles: ['admin', 'owner', 'user'] },
 	];
 
 	for (const permission of permissions) {

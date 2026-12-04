@@ -34,6 +34,10 @@ import {
 	GETAbacAssignableAttributesResponseSchema,
 	POSTAbacMembershipPreviewBodySchema,
 	POSTAbacMembershipPreviewResponseSchema,
+	POSTAbacSecurityPolicyBodySchema,
+	POSTAbacSecurityPolicyCheckResponseSchema,
+	POSTAbacSecurityPolicyResponseSchema,
+	GETAbacSecurityPolicyResponseSchema,
 } from './schemas';
 import { API } from '../../../../server/api';
 import type { ExtractRoutesFromAPI } from '../../../../server/api/ApiClass';
@@ -47,6 +51,15 @@ import { toAbacActor } from '../../lib/abac/toAbacActor';
 const assertLocalAttributeStore = async (): Promise<void> => {
 	if (await Abac.isExternalAttributeStore()) {
 		throw new AbacAttributeStoreExternalError();
+	}
+};
+
+const assertSecurityPolicyManageable = (): void => {
+	if (!settings.get('ABAC_Enabled')) {
+		throw new AbacContractError(AbacErrorCode.NotEnabled);
+	}
+	if (settings.get('ABAC_PDP_Type') !== 'local') {
+		throw new AbacContractError(AbacErrorCode.SecurityPolicyRequiresLocalPdp);
 	}
 };
 
@@ -459,6 +472,7 @@ const abacEndpoints = API.v1
 							'abac.action.performed',
 							'abac.attribute.store.switched',
 							'abac.membership.evaluated',
+							'abac.security.policy.changed',
 						],
 					},
 				},
@@ -480,6 +494,7 @@ const abacEndpoints = API.v1
 					| IServerEvents['abac.object.attributes.removed']
 					| IServerEvents['abac.attribute.store.switched']
 					| IServerEvents['abac.membership.evaluated']
+					| IServerEvents['abac.security.policy.changed']
 				)[],
 				count: events.length,
 				offset,
@@ -600,6 +615,79 @@ const abacEndpoints = API.v1
 			}
 
 			return API.v1.success(result.preview);
+		},
+	)
+	.post(
+		'abac/security-policy.check',
+		{
+			authRequired: true,
+			permissionsRequired: ['abac-management', 'manage-abac-admin-settings'],
+			license: ['abac'],
+			body: POSTAbacSecurityPolicyBodySchema,
+			response: {
+				200: POSTAbacSecurityPolicyCheckResponseSchema,
+				400: GenericErrorSchema,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
+			assertSecurityPolicyManageable();
+			return API.v1.success(await Abac.checkSecurityPolicy(this.bodyParams.xml));
+		},
+	)
+	.post(
+		'abac/security-policy',
+		{
+			authRequired: true,
+			permissionsRequired: ['abac-management', 'manage-abac-admin-settings'],
+			license: ['abac'],
+			body: POSTAbacSecurityPolicyBodySchema,
+			response: {
+				200: POSTAbacSecurityPolicyResponseSchema,
+				400: GenericErrorSchema,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
+			assertSecurityPolicyManageable();
+			return API.v1.success(await Abac.activateSecurityPolicy(this.bodyParams.xml, toAbacActor(this.user)));
+		},
+	)
+	.get(
+		'abac/security-policy',
+		{
+			authRequired: true,
+			permissionsRequired: ['abac-management', 'manage-abac-admin-settings'],
+			license: ['abac'],
+			response: {
+				200: GETAbacSecurityPolicyResponseSchema,
+				400: GenericErrorSchema,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
+			return API.v1.success({ policy: await Abac.getActiveSecurityPolicy() });
+		},
+	)
+	.delete(
+		'abac/security-policy',
+		{
+			authRequired: true,
+			permissionsRequired: ['abac-management', 'manage-abac-admin-settings'],
+			license: ['abac'],
+			response: {
+				200: GenericSuccessSchema,
+				400: GenericErrorSchema,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
+			await Abac.deactivateSecurityPolicy(toAbacActor(this.user));
+			return API.v1.success();
 		},
 	);
 

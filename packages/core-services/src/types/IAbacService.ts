@@ -15,6 +15,9 @@ import type {
 	MinimalApp,
 	ISecurityLabel,
 	ISecurityReaderAccess,
+	IAbacSecurityPolicy,
+	AbacSecurityPolicyCheck,
+	AbacSecurityPolicySummary,
 } from '@rocket.chat/core-typings';
 
 /**
@@ -136,4 +139,11 @@ export interface IAbacService {
 	decideLabelAccess(userIds: string[], label: ISecurityLabel): Promise<SecurityLabelAccess>;
 	getReaderAccess(userId: string): Promise<ISecurityReaderAccess | undefined>;
 	assertLabelAllowed(params: { label: ISecurityLabel; senderId: string; room: Pick<IRoom, '_id' | 'abacAttributes'> }): Promise<void>;
+	getActiveSecurityPolicy(): Promise<Omit<IAbacSecurityPolicy, 'xml'> | null>;
+	checkSecurityPolicy(xml: string): Promise<AbacSecurityPolicyCheck>;
+	activateSecurityPolicy(
+		xml: string,
+		actor: AbacActor,
+	): Promise<{ summary: AbacSecurityPolicySummary; removedValues: IAbacAttributeDefinition[] }>;
+	deactivateSecurityPolicy(actor: AbacActor): Promise<void>;
 }

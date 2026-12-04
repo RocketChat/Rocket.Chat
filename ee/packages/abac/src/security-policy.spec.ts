@@ -121,6 +121,7 @@ describe('activating a security policy', () => {
 		expect(await attributesCol.findOne({ key: 'dept' })).toBeNull();
 		expect((await roomsCol.findOne({ _id: 'r1' }))?.abacAttributes).toBeUndefined();
 		expect(mockSettingsSet).toHaveBeenCalledWith('ABAC_Required_Attributes', []);
+		expect(mockSettingsSet).toHaveBeenCalledWith('ABAC_Security_Policy_Id', '2.25.61167118399245373540641464296207614648.3.1');
 	});
 
 	it('with a newer version of the active policy keeps the room values it still defines and reports the others', async () => {
@@ -168,6 +169,18 @@ describe('activating a security policy', () => {
 			details: expect.objectContaining({ code }),
 		});
 		expect(await service.checkSecurityPolicy(version(olderOrSame))).toMatchObject({ ok: false, error: { code } });
+	});
+
+	it('refuses a SPIF larger than the configured limit', async () => {
+		settings.ABAC_Security_Labels_Max_SPIF_Size = 1;
+		try {
+			const service = await startedService();
+			await expect(service.activateSecurityPolicy(northShieldSpif, actor)).rejects.toMatchObject({
+				details: expect.objectContaining({ code: 'oversize' }),
+			});
+		} finally {
+			delete settings.ABAC_Security_Labels_Max_SPIF_Size;
+		}
 	});
 
 	it('refuses a SPIF that does not parse, and stores nothing', async () => {
@@ -239,6 +252,9 @@ describe('loading and removing the active security policy', () => {
 		const secret = { policyId: '2.25.61167118399245373540641464296207614648.3.1', classification: 4, categories: [] };
 		expect((await service.decideLabelAccess(['lucas'], secret)).noAnswer).toEqual(['lucas']);
 		expect((await policyEvents(2)).at(-1)?.data).toEqual(expect.arrayContaining([{ key: 'change', value: 'deactivated' }]));
+
+		expect(mockSettingsSet).toHaveBeenCalledWith('ABAC_Security_Labels_Enabled', false);
+		expect(mockSettingsSet).toHaveBeenCalledWith('ABAC_Security_Policy_Id', '');
 
 		await expect(service.deactivateSecurityPolicy(actor)).rejects.toThrow('error-security-policy-not-active');
 	});

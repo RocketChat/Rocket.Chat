@@ -30,3 +30,20 @@ export interface IAbacSecurityPolicy extends IRocketChatRecord {
 	activatedAt?: Date;
 	deactivatedAt?: Date;
 }
+
+/**
+ * Something in an uploaded SPIF that was tolerated, such as a marking without a colour.
+ */
+export type AbacSecurityPolicyWarning = { code: string; count: number; message: string };
+
+/**
+ * The reason an uploaded SPIF cannot become the active policy, with the line it was found on when known.
+ */
+export type AbacSecurityPolicyProblem = { code: string; message: string; line?: number };
+
+/**
+ * The result of checking an uploaded SPIF before it is activated.
+ */
+export type AbacSecurityPolicyCheck =
+	| { ok: true; summary: AbacSecurityPolicySummary; warnings: AbacSecurityPolicyWarning[] }
+	| { ok: false; error: AbacSecurityPolicyProblem };

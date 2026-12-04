@@ -27,11 +27,12 @@ import type {
 	ISecurityLabel,
 	ISecurityReaderAccess,
 	IAbacSecurityPolicy,
+	AbacSecurityPolicyCheck,
 	AbacSecurityPolicySummary,
 } from '@rocket.chat/core-typings';
 import { Rooms, AbacAttributes, AbacSecurityPolicies, Users, Subscriptions } from '@rocket.chat/models';
 import { attributesFromPolicy, checkSpif, parseSpif } from '@rocket.chat/security-labels';
-import type { SecurityPolicy, SpifAttribute, SpifCheck, SpifSummary } from '@rocket.chat/security-labels';
+import type { SecurityPolicy, SpifAttribute } from '@rocket.chat/security-labels';
 import { escapeRegExp, isTruthy } from '@rocket.chat/tools';
 import type { Document, UpdateFilter } from 'mongodb';
 import pLimit from 'p-limit';
@@ -430,14 +431,15 @@ export class AbacService extends ServiceClass implements IAbacService {
 	/**
 	 * Checks an uploaded SPIF against the active policy without storing anything.
 	 */
-	async checkSecurityPolicy(
-		xml: string,
-	): Promise<
-		Exclude<SpifCheck, { ok: true }> | { ok: true; summary: SpifSummary; warnings: Extract<SpifCheck, { ok: true }>['warnings'] }
-	> {
+	async checkSecurityPolicy(xml: string): Promise<AbacSecurityPolicyCheck> {
 		const active = await this.getActiveSecurityPolicy();
-		const check = checkSpif(xml, { active: active?.summary });
-		return check.ok ? { ok: true, summary: check.summary, warnings: check.warnings } : check;
+		const check = checkSpif(xml, { active: active?.summary, ...(await this.spifLimits()) });
+		return check.ok ? { ok: true, summary: check.summary, warnings: check.warnings } : { ok: false, error: check.error };
+	}
+
+	private async spifLimits(): Promise<{ maxBytes?: number }> {
+		const kilobytes = await Settings.get<number>('ABAC_Security_Labels_Max_SPIF_Size');
+		return kilobytes > 0 ? { maxBytes: kilobytes * 1024 } : {};
 	}
 
 	/**
@@ -453,7 +455,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 			throw new AbacContractError(AbacErrorCode.SecurityPolicyRequiresLocalPdp);
 		}
 		const active = await AbacSecurityPolicies.findActive();
-		const check = checkSpif(xml, { active: active?.summary });
+		const check = checkSpif(xml, { active: active?.summary, ...(await this.spifLimits()) });
 		if (!check.ok) {
 			throw new AbacContractError(AbacErrorCode.SecurityPolicyInvalid, { ...check.error });
 		}
@@ -494,6 +496,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 		if (nextEffective !== prevEffective || (active && !previous)) {
 			await this.onAttributeStoreTransition(prevEffective, nextEffective);
 		}
+		await Settings.set('ABAC_Security_Policy_Id', policy.id);
 		void api.broadcast('abac.securityPolicyChanged');
 		void Audit.securityPolicyChanged(
 			active ? 'replaced' : 'activated',
@@ -507,7 +510,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 	}
 
 	/**
-	 * Removes the active policy: labels become unavailable, the attributes generated from it are deleted, and room
+	 * Removes the active policy: labels are turned off, the attributes generated from it are deleted, and room
 	 * attributes are cleared as switching attribute stores does.
 	 */
 	async deactivateSecurityPolicy(actor: AbacActor): Promise<void> {
@@ -523,6 +526,8 @@ export class AbacService extends ServiceClass implements IAbacService {
 		if (nextEffective !== prevEffective) {
 			await this.onAttributeStoreTransition(prevEffective, nextEffective);
 		}
+		await Settings.set('ABAC_Security_Labels_Enabled', false);
+		await Settings.set('ABAC_Security_Policy_Id', '');
 		void api.broadcast('abac.securityPolicyChanged');
 		void Audit.securityPolicyChanged('deactivated', null, policyRef(active.summary), [], actor);
 	}

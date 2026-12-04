@@ -1,0 +1,148 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { after, before, describe, it } from 'node:test';
+
+import type { Credentials } from '@rocket.chat/api-client';
+import type { IUser } from '@rocket.chat/core-typings';
+import { expect } from 'chai';
+
+import { api, credentials, getCredentials, request } from '../../data/api-data';
+import { sleep } from '../../data/livechat/utils';
+import { getSettingValueById, updateSetting } from '../../data/permissions.helper';
+import { password } from '../../data/user';
+import type { TestUser } from '../../data/users.helper';
+import { createUser, deleteUser, login } from '../../data/users.helper';
+import { IS_EE } from '../../e2e/config/constants';
+
+const northShield = readFileSync(
+	path.resolve(__dirname, '../../../../../ee/packages/security-labels/src/fixtures/north-shield-policy.xml'),
+	'utf8',
+);
+const NORTH_SHIELD_ID = '2.25.61167118399245373540641464296207614648.3.1';
+const SETTLE_MS = 500;
+
+(IS_EE ? describe : describe.skip)('[ABAC Security policy] (Enterprise Only)', () => {
+	let user: TestUser<IUser>;
+	let userCredentials: Credentials;
+
+	const setLabelsEnabled = (value: boolean) => request.post(api('settings/ABAC_Security_Labels_Enabled')).set(credentials).send({ value });
+
+	before((_t, done) => getCredentials(done));
+
+	before(async () => {
+		await updateSetting('ABAC_Enabled', true);
+		await updateSetting('ABAC_PDP_Type', 'local');
+		await sleep(SETTLE_MS);
+		user = await createUser();
+		userCredentials = await login(user.username, password);
+	});
+
+	after(async () => {
+		await request.delete(api('abac/security-policy')).set(credentials);
+		await updateSetting('ABAC_Enabled', false);
+		await deleteUser(user);
+	});
+
+	describe('checking a SPIF', () => {
+		it('returns the summary of a valid SPIF and stores nothing', async () => {
+			const res = await request.post(api('abac/security-policy.check')).set(credentials).send({ xml: northShield }).expect(200);
+			expect(res.body).to.include({ success: true, ok: true });
+			expect(res.body.summary).to.include({ id: NORTH_SHIELD_ID, name: 'NORTH SHIELD', version: '3' });
+
+			const active = await request.get(api('abac/security-policy')).set(credentials).expect(200);
+			expect(active.body.policy).to.equal(null);
+		});
+
+		it('returns the reason a file is not a SPIF', async () => {
+			const res = await request.post(api('abac/security-policy.check')).set(credentials).send({ xml: '<not-a-spif/>' }).expect(200);
+			expect(res.body).to.include({ success: true, ok: false });
+			expect(res.body.error).to.include({ code: 'wrong-type' });
+		});
+
+		it('refuses a user without the ABAC management permissions', async () => {
+			await request.post(api('abac/security-policy.check')).set(userCredentials).send({ xml: northShield }).expect(403);
+			await request.post(api('abac/security-policy')).set(userCredentials).send({ xml: northShield }).expect(403);
+			await request.delete(api('abac/security-policy')).set(userCredentials).expect(403);
+		});
+	});
+
+	describe('turning labels on', () => {
+		it('is refused while no policy is active', async () => {
+			await setLabelsEnabled(true).expect(400);
+			expect(await getSettingValueById('ABAC_Security_Labels_Enabled')).to.equal(false);
+		});
+	});
+
+	describe('activating, replacing and removing the policy', () => {
+		it('activates a SPIF and returns its summary', async () => {
+			const res = await request.post(api('abac/security-policy')).set(credentials).send({ xml: northShield }).expect(200);
+			expect(res.body.summary).to.include({ id: NORTH_SHIELD_ID, version: '3' });
+			expect(res.body.removedValues).to.deep.equal([]);
+
+			const active = await request.get(api('abac/security-policy')).set(credentials).expect(200);
+			expect(active.body.policy).to.include({ policyId: NORTH_SHIELD_ID, active: true });
+			expect(active.body.policy).to.not.have.property('xml');
+		});
+
+		it('generates the attribute definitions and refuses editing them by hand', async () => {
+			const keys = await request.get(api('abac/attributes.listKeys')).set(credentials).expect(200);
+			expect(keys.body.data.map(({ key }: { key: string }) => key)).to.include.members(['classification', 'releasable-to']);
+
+			await request
+				.post(api('abac/attributes'))
+				.set(credentials)
+				.send({ key: 'dept', values: ['eng'] })
+				.expect(400);
+		});
+
+		it('lets labels be turned on once a policy is active', async () => {
+			await setLabelsEnabled(true).expect(200);
+			expect(await getSettingValueById('ABAC_Security_Labels_Enabled')).to.equal(true);
+		});
+
+		it('refuses the active version again', async () => {
+			const res = await request.post(api('abac/security-policy')).set(credentials).send({ xml: northShield }).expect(400);
+			expect(res.body).to.include({ errorType: 'error-security-policy-invalid' });
+		});
+
+		it('replaces it with a newer version', async () => {
+			const res = await request
+				.post(api('abac/security-policy'))
+				.set(credentials)
+				.send({ xml: northShield.replace('version="3"', 'version="4"') })
+				.expect(200);
+			expect(res.body.summary).to.include({ version: '4' });
+		});
+
+		it('removes it, which turns labels off', async () => {
+			await request.delete(api('abac/security-policy')).set(credentials).expect(200);
+
+			const active = await request.get(api('abac/security-policy')).set(credentials).expect(200);
+			expect(active.body.policy).to.equal(null);
+			expect(await getSettingValueById('ABAC_Security_Labels_Enabled')).to.equal(false);
+		});
+
+		it('refuses removing it again', async () => {
+			const res = await request.delete(api('abac/security-policy')).set(credentials).expect(400);
+			expect(res.body).to.include({ errorType: 'error-security-policy-not-active' });
+		});
+	});
+
+	describe('while ABAC is off', () => {
+		before(async () => {
+			await updateSetting('ABAC_Enabled', false);
+			await sleep(SETTLE_MS);
+		});
+
+		after(async () => {
+			await updateSetting('ABAC_Enabled', true);
+			await sleep(SETTLE_MS);
+		});
+
+		it('refuses to check or activate a SPIF', async () => {
+			const check = await request.post(api('abac/security-policy.check')).set(credentials).send({ xml: northShield }).expect(400);
+			expect(check.body).to.include({ errorType: 'error-abac-not-enabled' });
+			await request.post(api('abac/security-policy')).set(credentials).send({ xml: northShield }).expect(400);
+		});
+	});
+});

@@ -1,6 +1,9 @@
 import type {
 	IAbacAttribute,
 	IAbacAttributeDefinition,
+	IAbacSecurityPolicy,
+	AbacSecurityPolicyCheck,
+	AbacSecurityPolicySummary,
 	AbacMembershipGroup,
 	AbacPreviewCursor,
 	IAbacMembershipPreview,
@@ -287,6 +290,7 @@ export const GETAbacAuditEventsResponseSchema = ajv.compile<{
 		| IServerEvents['abac.object.attributes.removed']
 		| IServerEvents['abac.attribute.store.switched']
 		| IServerEvents['abac.membership.evaluated']
+		| IServerEvents['abac.security.policy.changed']
 	)[];
 	count: number;
 	offset: number;
@@ -572,3 +576,86 @@ type GETAbacRoomsResponse = PaginatedResult<{
 }>;
 
 export const GETAbacRoomsResponseValidator = ajv.compile<GETAbacRoomsResponse>(GETAbacRoomsResponseSchema);
+
+const SecurityPolicySummary = {
+	type: 'object',
+	properties: {
+		id: { type: 'string' },
+		name: { type: 'string' },
+		version: { type: 'string' },
+		schemaVersion: { type: 'string' },
+		classifications: { type: 'integer' },
+		tagSets: { type: 'integer' },
+		categories: { type: 'integer' },
+		markings: { type: 'integer' },
+	},
+	required: ['id', 'name', 'classifications', 'tagSets', 'categories', 'markings'],
+	additionalProperties: false,
+};
+
+export const POSTAbacSecurityPolicyBodySchema = ajv.compile<{ xml: string }>({
+	type: 'object',
+	properties: {
+		xml: { type: 'string', minLength: 1 },
+	},
+	required: ['xml'],
+	additionalProperties: false,
+});
+
+export const POSTAbacSecurityPolicyCheckResponseSchema = ajv.compile<AbacSecurityPolicyCheck>({
+	type: 'object',
+	properties: {
+		success: { type: 'boolean', enum: [true] },
+		ok: { type: 'boolean' },
+		summary: SecurityPolicySummary,
+		warnings: {
+			type: 'array',
+			items: {
+				type: 'object',
+				properties: { code: { type: 'string' }, count: { type: 'integer' }, message: { type: 'string' } },
+				required: ['code', 'count', 'message'],
+				additionalProperties: false,
+			},
+		},
+		error: {
+			type: 'object',
+			properties: { code: { type: 'string' }, message: { type: 'string' }, line: { type: 'integer' } },
+			required: ['code', 'message'],
+			additionalProperties: false,
+		},
+	},
+	required: ['success', 'ok'],
+	additionalProperties: false,
+});
+
+export const POSTAbacSecurityPolicyResponseSchema = ajv.compile<{
+	summary: AbacSecurityPolicySummary;
+	removedValues: IAbacAttributeDefinition[];
+}>({
+	type: 'object',
+	properties: {
+		success: { type: 'boolean', enum: [true] },
+		summary: SecurityPolicySummary,
+		removedValues: {
+			type: 'array',
+			items: {
+				type: 'object',
+				properties: { key: { type: 'string' }, values: { type: 'array', items: { type: 'string' } } },
+				required: ['key', 'values'],
+				additionalProperties: false,
+			},
+		},
+	},
+	required: ['success', 'summary', 'removedValues'],
+	additionalProperties: false,
+});
+
+export const GETAbacSecurityPolicyResponseSchema = ajv.compile<{ policy: Omit<IAbacSecurityPolicy, 'xml'> | null }>({
+	type: 'object',
+	properties: {
+		success: { type: 'boolean', enum: [true] },
+		policy: { anyOf: [{ type: 'object' }, { type: 'null' }] },
+	},
+	required: ['success', 'policy'],
+	additionalProperties: false,
+});
