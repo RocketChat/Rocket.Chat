@@ -47,6 +47,7 @@ export type { ContextBlock } from './blocks/layout/ContextBlock.js';
 export * from './blocks/layout/PreviewBlock.js';
 export type { DividerBlock } from './blocks/layout/DividerBlock.js';
 export type { HeaderBlock } from './blocks/layout/HeaderBlock.js';
+export type { IframeBlock, IframeBlockPermission } from './blocks/layout/IframeBlock.js';
 export type { ImageBlock } from './blocks/layout/ImageBlock.js';
 export type { InputBlock } from './blocks/layout/InputBlock.js';
 export type { MarkdownBlock } from './blocks/layout/MarkdownBlock.js';
@@ -121,3 +122,5 @@ export * from './interactions/ServerInteraction.js';
 export type { CanonicalElementType, ElementTypeAlias } from './blocks/elementTypeAliases.js';
 export { toCanonicalElement, toCanonicalElementType } from './blocks/elementTypeAliases.js';
 export { flattenBlocks, nestedBlocks } from './blocks/nestedBlocks.js';
+
+export * from './iframe/IframeBridgeMessage.js';
