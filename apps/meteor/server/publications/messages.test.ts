@@ -210,14 +210,20 @@ describe('handleWithoutPagination', () => {
 		messagesMock.findForUpdates.returns({ toArray: sinon.stub().resolves(updatedMessages) });
 		messagesMock.trashFindDeletedAfter.returns({ toArray: sinon.stub().resolves(deletedMessages) });
 
-		const result = await handleWithoutPagination(rid, lastUpdate);
+		const result = await handleWithoutPagination('unrestricted', rid, lastUpdate);
 
 		expect(result).to.deep.equal({
 			updated: updatedMessages,
 			deleted: deletedMessages,
 		});
 
-		sinon.assert.calledWith(messagesMock.findForUpdates, rid, { updatedAt: { $gt: lastUpdate }, minTs: undefined }, { sort: { ts: -1 } });
+		sinon.assert.calledWith(
+			messagesMock.findForUpdates,
+			'unrestricted',
+			rid,
+			{ updatedAt: { $gt: lastUpdate }, minTs: undefined },
+			{ sort: { ts: -1 } },
+		);
 		sinon.assert.calledWith(
 			messagesMock.trashFindDeletedAfter,
 			lastUpdate,
@@ -234,9 +240,15 @@ describe('handleWithoutPagination', () => {
 		messagesMock.findForUpdates.returns({ toArray: sinon.stub().resolves([]) });
 		messagesMock.trashFindDeletedAfter.returns({ toArray: sinon.stub().resolves([]) });
 
-		await handleWithoutPagination(rid, lastUpdate, fromTs);
+		await handleWithoutPagination('unrestricted', rid, lastUpdate, fromTs);
 
-		sinon.assert.calledWith(messagesMock.findForUpdates, rid, { updatedAt: { $gt: lastUpdate }, minTs: fromTs }, { sort: { ts: -1 } });
+		sinon.assert.calledWith(
+			messagesMock.findForUpdates,
+			'unrestricted',
+			rid,
+			{ updatedAt: { $gt: lastUpdate }, minTs: fromTs },
+			{ sort: { ts: -1 } },
+		);
 		sinon.assert.calledWith(
 			messagesMock.trashFindDeletedAfter,
 			lastUpdate,
@@ -252,7 +264,7 @@ describe('handleWithoutPagination', () => {
 		messagesMock.findForUpdates.returns({ toArray: sinon.stub().resolves([]) });
 		messagesMock.trashFindDeletedAfter.returns({ toArray: sinon.stub().resolves([]) });
 
-		const result = await handleWithoutPagination(rid, lastUpdate);
+		const result = await handleWithoutPagination('unrestricted', rid, lastUpdate);
 
 		expect(result).to.deep.equal({
 			updated: [],
@@ -272,11 +284,17 @@ describe('handleCursorPagination', () => {
 		const messages = [{ _id: 'msg1', _updatedAt: new Date('2024-01-01T00:00:00Z') }];
 		messagesMock.findForUpdates.returns({ toArray: sinon.stub().resolves(messages) });
 
-		const result = await handleCursorPagination('UPDATED', rid, count);
+		const result = await handleCursorPagination('unrestricted', 'UPDATED', rid, count);
 
 		expect(messagesMock.findForUpdates.calledOnce).to.be.true;
 		// the cursor path has no `ts` bound to apply — it paginates on `_updatedAt` alone
-		sinon.assert.calledWith(messagesMock.findForUpdates, rid, { updatedAt: { $gt: new Date(0) } }, { sort: { _updatedAt: 1 } });
+		sinon.assert.calledWith(
+			messagesMock.findForUpdates,
+			'unrestricted',
+			rid,
+			{ updatedAt: { $gt: new Date(0) } },
+			{ sort: { _updatedAt: 1 } },
+		);
 		expect(result.updated).to.deep.equal(messages);
 		expect(result.cursor).to.have.keys(['next', 'previous']);
 	});
@@ -287,7 +305,7 @@ describe('handleCursorPagination', () => {
 		const messages = [{ _id: 'msg1', _deletedAt: new Date() }];
 		messagesMock.trashFind.returns({ toArray: sinon.stub().resolves(messages) });
 
-		const result = await handleCursorPagination('DELETED', rid, count);
+		const result = await handleCursorPagination('unrestricted', 'DELETED', rid, count);
 
 		expect(messagesMock.trashFind.calledOnce).to.be.true;
 		expect(result.deleted).to.deep.equal(messages);
@@ -299,7 +317,7 @@ describe('handleCursorPagination', () => {
 		const count = 10;
 		messagesMock.findForUpdates.returns({ toArray: sinon.stub().resolves([]) });
 
-		const result = await handleCursorPagination('UPDATED', rid, count);
+		const result = await handleCursorPagination('unrestricted', 'UPDATED', rid, count);
 
 		expect(result.updated).to.deep.equal([]);
 		expect(result.cursor).to.deep.equal({ next: null, previous: null });
@@ -354,6 +372,12 @@ describe('getMessageHistory', () => {
 
 		await getMessageHistory(rid, fromId, { lastUpdate, fromTs });
 
-		sinon.assert.calledWith(messagesMock.findForUpdates, rid, { updatedAt: { $gt: lastUpdate }, minTs: fromTs }, { sort: { ts: -1 } });
+		sinon.assert.calledWith(
+			messagesMock.findForUpdates,
+			'unrestricted',
+			rid,
+			{ updatedAt: { $gt: lastUpdate }, minTs: fromTs },
+			{ sort: { ts: -1 } },
+		);
 	});
 });

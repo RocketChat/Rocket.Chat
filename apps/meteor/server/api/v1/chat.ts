@@ -1,7 +1,7 @@
 import { Message, ClientSafeError } from '@rocket.chat/core-services';
 import type { IMessage, IThreadMainMessage, MessageUrl } from '@rocket.chat/core-typings';
 import { MessageTypes } from '@rocket.chat/message-types';
-import { Messages, Users, Rooms, Subscriptions } from '@rocket.chat/models';
+import { isReadableBy, Messages, Users, Rooms, Subscriptions, withReader } from '@rocket.chat/models';
 import {
 	ajv,
 	isChatDeleteProps,
@@ -33,6 +33,7 @@ import {
 } from '@rocket.chat/rest-typings';
 import { escapeRegExp } from '@rocket.chat/tools';
 
+import { getMessageReader } from '../../hooks/messages/messageReader';
 import { roomAccessAttributes } from '../../lib/authorization';
 import { canAccessRoomAsync, canAccessRoomIdAsync, canAccessRoomIdsAsync } from '../../lib/authorization/canAccessRoom';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
@@ -295,8 +296,9 @@ const chatEndpoints = API.v1
 
 			const { tmid } = this.bodyParams;
 
-			const thread = await Messages.findOneById(tmid, { projection: { rid: 1 } });
-			if (!thread?.rid) {
+			const reader = await getMessageReader(this.userId);
+			const thread = await Messages.findOneById(tmid, { projection: { rid: 1, securityLabel: 1, securityAccess: 1 } });
+			if (!thread?.rid || !isReadableBy(thread, reader)) {
 				throw new ClientSafeError('error-invalid-message', 'Invalid Message');
 			}
 
@@ -1039,7 +1041,7 @@ const chatEndpoints = API.v1
 
 			const { cursor, totalCount } = Messages.trashFindPaginatedDeletedAfter(
 				new Date(since),
-				{ rid: roomId },
+				withReader({ rid: roomId }, await getMessageReader(this.userId)),
 				{
 					skip: offset,
 					limit: count,
@@ -1085,7 +1087,8 @@ const chatEndpoints = API.v1
 				throw new ClientSafeError('error-not-allowed', 'Not allowed');
 			}
 
-			const { cursor, totalCount } = Messages.findPaginatedPinnedByRoom(roomId, {
+			const reader = await getMessageReader(this.userId);
+			const { cursor, totalCount } = Messages.findPaginatedPinnedByRoom(reader, roomId, {
 				skip: offset,
 				limit: count,
 			});
@@ -1144,7 +1147,7 @@ const chatEndpoints = API.v1
 				msg: new RegExp(escapeRegExp(text || ''), 'i'),
 			};
 
-			const threadQuery = { ...typeThread, rid: room._id, tcount: { $exists: true } };
+			const threadQuery = withReader({ ...typeThread, rid: room._id, tcount: { $exists: true } }, await getMessageReader(this.userId));
 			const { cursor, totalCount } = Messages.findPaginated<IThreadMainMessage>(threadQuery, {
 				sort: sort || { tlm: -1 },
 				skip: offset,
@@ -1209,7 +1212,7 @@ const chatEndpoints = API.v1
 			if (!room || !user || !(await canAccessRoomAsync(room, user))) {
 				throw new ClientSafeError('error-not-allowed', 'Not Allowed');
 			}
-			const threadQuery = { rid, tcount: { $exists: true } };
+			const threadQuery = withReader({ rid, tcount: { $exists: true } }, await getMessageReader(this.userId));
 			return API.v1.success({
 				threads: {
 					update: await Messages.find(
@@ -1257,8 +1260,9 @@ const chatEndpoints = API.v1
 				throw new ClientSafeError('error-not-allowed', 'Threads Disabled');
 			}
 
-			const thread = await Messages.findOneById(tmid, { projection: { rid: 1 } });
-			if (!thread?.rid) {
+			const reader = await getMessageReader(this.userId);
+			const thread = await Messages.findOneById(tmid, { projection: { rid: 1, securityLabel: 1, securityAccess: 1 } });
+			if (!thread?.rid || !isReadableBy(thread, reader)) {
 				throw new ClientSafeError('error-invalid-message', 'Invalid Message');
 			}
 			const user = await Users.findOneById(this.userId, { projection: { _id: 1 } });
@@ -1275,24 +1279,21 @@ const chatEndpoints = API.v1
 				if (aroundId === tmid) {
 					resolvedOffset = 0;
 				} else {
-					const target = await Messages.findOneById(aroundId, { projection: { ts: 1, tmid: 1 } });
-					if (target?.tmid !== tmid || !target.ts) {
+					const target = await Messages.findOneById(aroundId, { projection: { ts: 1, tmid: 1, securityLabel: 1, securityAccess: 1 } });
+					if (target?.tmid !== tmid || !target.ts || !isReadableBy(target, reader)) {
 						throw new ClientSafeError('error-invalid-message', 'The provided "aroundId" does not belong to the thread');
 					}
-					const before = await Messages.countDocuments({ tmid, _hidden: { $ne: true }, ts: { $lt: target.ts } });
+					const before = await Messages.countDocuments(withReader({ tmid, _hidden: { $ne: true }, ts: { $lt: target.ts } }, reader));
 					resolvedOffset = Math.max(0, before - Math.floor(count / 2));
 				}
 			}
 
-			const { cursor, totalCount } = Messages.findPaginated(
-				{ tmid, _hidden: { $ne: true } },
-				{
-					sort: resolvedSort,
-					skip: resolvedOffset,
-					limit: count,
-					projection: fields,
-				},
-			);
+			const { cursor, totalCount } = Messages.findPaginated(withReader({ tmid, _hidden: { $ne: true } }, reader), {
+				sort: resolvedSort,
+				skip: resolvedOffset,
+				limit: count,
+				projection: fields,
+			});
 
 			const [messages, total] = await Promise.all([cursor.toArray(), totalCount]);
 
@@ -1345,8 +1346,9 @@ const chatEndpoints = API.v1
 			} else {
 				updatedSinceDate = new Date(updatedSince);
 			}
-			const thread = await Messages.findOneById(tmid, { projection: { rid: 1 } });
-			if (!thread?.rid) {
+			const reader = await getMessageReader(this.userId);
+			const thread = await Messages.findOneById(tmid, { projection: { rid: 1, securityLabel: 1, securityAccess: 1 } });
+			if (!thread?.rid || !isReadableBy(thread, reader)) {
 				throw new ClientSafeError('error-invalid-message', 'Invalid Message');
 			}
 			// TODO: promise.all? this.user?
@@ -1358,8 +1360,14 @@ const chatEndpoints = API.v1
 			}
 			return API.v1.success({
 				messages: {
-					update: await Messages.find({ tmid, _updatedAt: { $gt: updatedSinceDate } }, { projection: fields, sort }).toArray(),
-					remove: await Messages.trashFindDeletedAfter(updatedSinceDate, { tmid }, { projection: fields, sort }).toArray(),
+					update: await Messages.find(withReader({ tmid, _updatedAt: { $gt: updatedSinceDate } }, reader), {
+						projection: fields,
+						sort,
+					}).toArray(),
+					remove: await Messages.trashFindDeletedAfter(updatedSinceDate, withReader({ tmid }, reader), {
+						projection: fields,
+						sort,
+					}).toArray(),
 				},
 			});
 		},

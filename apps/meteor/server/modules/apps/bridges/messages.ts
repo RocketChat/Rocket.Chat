@@ -6,8 +6,9 @@ import type { Reaction } from '@rocket.chat/apps-engine/definition/messages';
 import type { IRoom } from '@rocket.chat/apps-engine/definition/rooms';
 import { api } from '@rocket.chat/core-services';
 import type { IMessage } from '@rocket.chat/core-typings';
-import { Users, Subscriptions } from '@rocket.chat/models';
+import { Users, Subscriptions, Messages, isReadableBy } from '@rocket.chat/models';
 
+import { appMessageReader } from './appMessageReader';
 import { deleteMessage } from '../../../lib/messages/deleteMessage';
 import { updateMessage } from '../../../lib/messages/updateMessage';
 import { executeSetReaction } from '../../../lib/messaging/reactions/setReaction';
@@ -32,6 +33,11 @@ export class AppMessageBridge extends MessageBridge {
 
 	protected async getById(messageId: string, appId: string): Promise<IAppsMessage> {
 		this.orch.debugLog(`The App ${appId} is getting the message: "${messageId}"`);
+
+		const stored = await Messages.findOneById(messageId, { projection: { securityLabel: 1, securityAccess: 1 } });
+		if (stored && !isReadableBy(stored, await appMessageReader(appId))) {
+			return undefined as unknown as IAppsMessage;
+		}
 
 		// #TODO: #AppsEngineTypes - Remove explicit types and typecasts once the apps-engine definition/implementation mismatch is fixed.
 		const message: IAppsMessage | undefined = await this.orch.getConverters()?.get('messages').convertById(messageId);

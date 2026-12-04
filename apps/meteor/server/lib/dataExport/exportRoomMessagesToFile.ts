@@ -1,10 +1,11 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 
 import type { IMessage, IRoom, IUser, MessageAttachment, FileProp, RoomType, IExportOperation } from '@rocket.chat/core-typings';
-import { Messages } from '@rocket.chat/models';
+import { Messages, withReader } from '@rocket.chat/models';
 import { escapeHTML } from '@rocket.chat/tools';
 
 import { readSecondaryPreferred } from '../../database/readSecondaryPreferred';
+import { getMessageReader } from '../../hooks/messages/messageReader';
 import { settings } from '../../settings';
 import { joinPath } from '../fileUtils';
 import { i18n } from '../i18n';
@@ -214,15 +215,12 @@ export const exportRoomMessages = async (
 ) => {
 	const readPreference = readSecondaryPreferred();
 
-	const { cursor, totalCount } = Messages.findPaginated(
-		{ ...filter, rid },
-		{
-			sort: { ts: 1 },
-			skip,
-			limit,
-			readPreference,
-		},
-	);
+	const { cursor, totalCount } = Messages.findPaginated(withReader({ ...filter, rid }, await getMessageReader(userData?._id)), {
+		sort: { ts: 1 },
+		skip,
+		limit,
+		readPreference,
+	});
 
 	const [results, total] = await Promise.all([cursor.toArray(), totalCount]);
 

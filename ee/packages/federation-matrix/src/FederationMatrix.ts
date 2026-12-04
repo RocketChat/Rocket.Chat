@@ -998,7 +998,7 @@ export class FederationMatrix extends ServiceClass implements IFederationMatrixS
 
 		// get last event_id for the room or thread
 		const lastMessage = threadId
-			? await Messages.findVisibleThreadByThreadId(threadId, {
+			? await Messages.findVisibleThreadByThreadId('system', threadId, {
 					sort: { ts: -1 },
 					projection: { federation: 1 },
 				}).next()

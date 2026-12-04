@@ -43,6 +43,7 @@ export { registerModel } from './proxify';
 export * from './proxies';
 export { type Updater, UpdaterImpl } from './updater';
 export { readSecondaryPreferred } from './readSecondaryPreferred';
+export { isReadableBy, readableClause, withReader } from './models/messageReader';
 
 export function registerServiceModels(db: Db): void {
 	const trash = new TrashRaw(db);

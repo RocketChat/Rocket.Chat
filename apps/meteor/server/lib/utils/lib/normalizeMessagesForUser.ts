@@ -1,10 +1,12 @@
 import type { IMessage } from '@rocket.chat/core-typings';
-import { Users } from '@rocket.chat/models';
+import { isReadableBy, Users } from '@rocket.chat/models';
 
+import { getMessageReader } from '../../../hooks/messages/messageReader';
 import { settings } from '../../../settings';
 import { keepPublicAuthorFields } from '../../messages/keepPublicAuthorFields';
 
-type NormalizableMessage = Pick<IMessage, 'u' | 'starred' | 'mentions' | 'reactions'>;
+type NormalizableMessage = Pick<IMessage, 'u' | 'starred' | 'mentions' | 'reactions'> &
+	Partial<Pick<IMessage, 'securityLabel' | 'securityAccess'>>;
 
 const filterStarred = <T extends Pick<IMessage, 'starred'>>(message: T, uid?: string): T => {
 	// if Allow_anonymous_read is enabled, uid will be undefined
@@ -23,7 +25,9 @@ function getNameOfUsername(users: Map<string, string>, username: string): string
 	return users.get(username) || username;
 }
 
-export const normalizeMessagesForUser = async <T extends NormalizableMessage = IMessage>(messages: T[], uid?: string): Promise<T[]> => {
+export const normalizeMessagesForUser = async <T extends NormalizableMessage = IMessage>(records: T[], uid?: string): Promise<T[]> => {
+	const reader = await getMessageReader(uid);
+	const messages = records.filter((message) => isReadableBy(message, reader));
 	messages.forEach((message) => filterStarred(keepPublicAuthorFields(message), uid));
 
 	// if not using real names, there is nothing else to do

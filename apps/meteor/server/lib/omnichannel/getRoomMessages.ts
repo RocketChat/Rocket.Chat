@@ -17,7 +17,7 @@ export async function getRoomMessages({ rid }: { rid: string }) {
 		'livechat_video_call',
 	];
 
-	return Messages.findVisibleByRoomIdNotContainingTypes(rid, ignoredMessageTypes, {
+	return Messages.findVisibleByRoomIdNotContainingTypes('system', rid, ignoredMessageTypes, {
 		sort: { ts: 1 },
 	});
 }

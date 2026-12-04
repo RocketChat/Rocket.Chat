@@ -14,10 +14,12 @@ import type {
 	IMessage as ICoreMessage,
 	MinimalApp,
 } from '@rocket.chat/core-typings';
-import { Subscriptions, Users, Rooms, Messages } from '@rocket.chat/models';
+import { Subscriptions, Users, Rooms, Messages, withReader } from '@rocket.chat/models';
 import { ajv } from '@rocket.chat/rest-typings';
 import type { FindOptions, Sort } from 'mongodb';
 
+import { appMessageReader } from './appMessageReader';
+import { getMessageReader } from '../../../hooks/messages/messageReader';
 import { addUserToRoom } from '../../../lib/rooms/addUserToRoom';
 import { deleteRoom } from '../../../lib/rooms/deleteRoom';
 import { removeUserFromRoom } from '../../../lib/rooms/removeUserFromRoom';
@@ -229,7 +231,7 @@ export class AppRoomBridge extends RoomBridge {
 			...threadFilterQuery,
 		};
 
-		const cursor = Messages.find(query, messageQueryOptions);
+		const cursor = Messages.find(withReader(query, await appMessageReader(appId)), messageQueryOptions);
 
 		const messagePromises: Promise<IMessageRaw>[] = await cursor.map((message) => messageConverter.convertMessageRaw(message)).toArray();
 
@@ -396,7 +398,9 @@ export class AppRoomBridge extends RoomBridge {
 
 		const sort: Sort = options.sort?.createdAt ? { ts: options.sort.createdAt } : { ts: 1 };
 
+		const reader = await appMessageReader(appId);
 		const cursor = Messages.findVisibleByRoomIdBetweenTimestampsNotContainingTypes(
+			reader,
 			roomId,
 			lastSeen,
 			new Date(),
@@ -429,7 +433,7 @@ export class AppRoomBridge extends RoomBridge {
 			return 0;
 		}
 
-		return Messages.countVisibleByRoomIdBetweenTimestampsNotContainingTypes(roomId, lastSeen, new Date(), []);
+		return Messages.countVisibleByRoomIdBetweenTimestampsNotContainingTypes(await getMessageReader(uid), roomId, lastSeen, new Date(), []);
 	}
 
 	protected async removeUsers(roomId: string, usernames: Array<string>, appId: string): Promise<void> {

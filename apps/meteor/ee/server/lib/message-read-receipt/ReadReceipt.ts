@@ -2,6 +2,7 @@ import { api } from '@rocket.chat/core-services';
 import type { IMessage, IRoom, IUser, IReadReceipt, IReadReceiptWithUser } from '@rocket.chat/core-typings';
 import { LivechatVisitors, ReadReceipts, ReadReceiptsArchive, Messages, Rooms, Subscriptions, Users } from '@rocket.chat/models';
 
+import { getMessageReader } from '../../../../server/hooks/messages/messageReader';
 import { SystemLogger } from '../../../../server/lib/logger/system';
 import { notifyOnRoomChangedById, notifyOnMessageChange } from '../../../../server/lib/notifyListener';
 import { settings } from '../../../../server/settings';
@@ -49,9 +50,10 @@ class ReadReceiptClass {
 			return;
 		}
 
+		const reader = await getMessageReader(userId);
 		await this.storeReadReceipts(
 			() => {
-				return Messages.findVisibleUnreadMessagesByRoomAndDate(roomId, userLastSeen).toArray();
+				return Messages.findVisibleUnreadMessagesByRoomAndDate(reader, roomId, userLastSeen).toArray();
 			},
 			roomId,
 			userId,
@@ -101,9 +103,10 @@ class ReadReceiptClass {
 			return;
 		}
 
+		const reader = await getMessageReader(userId);
 		await this.storeReadReceipts(
 			() => {
-				return Messages.findUnreadThreadMessagesByDate(message.rid, tmid, userId, userLastSeen).toArray();
+				return Messages.findUnreadThreadMessagesByDate(reader, message.rid, tmid, userId, userLastSeen).toArray();
 			},
 			message.rid,
 			userId,

@@ -9,8 +9,8 @@ import type {
 import type { IMessage as AppsEngineMessage, IMessageAttachment } from '@rocket.chat/apps-engine/definition/messages';
 import type { IRoom } from '@rocket.chat/apps-engine/definition/rooms';
 import { isEditedMessage, isFileAttachment } from '@rocket.chat/core-typings';
-import type { IUser, IMessage } from '@rocket.chat/core-typings';
-import { Messages } from '@rocket.chat/models';
+import type { IUser, IMessage, MessageReader } from '@rocket.chat/core-typings';
+import { Messages, isReadableBy, withReader } from '@rocket.chat/models';
 
 import { cachedFunction } from './cachedFunction';
 import { mappedDecodeAsync, type AsyncFieldMap } from './codecs/mappedData';
@@ -31,7 +31,7 @@ export class AppThreadsConverter implements IAppThreadsConverter {
 		this.orch = orch;
 	}
 
-	async convertById(threadId: string) {
+	async convertById(threadId: string, reader: MessageReader = 'system') {
 		const query = {
 			$or: [
 				{
@@ -45,11 +45,11 @@ export class AppThreadsConverter implements IAppThreadsConverter {
 
 		const mainMessage = await Messages.findOneById(threadId);
 
-		if (!mainMessage) {
+		if (!mainMessage || !isReadableBy(mainMessage, reader)) {
 			return [];
 		}
 
-		const replies = await Messages.find(query).toArray();
+		const replies = await Messages.find(withReader(query, reader)).toArray();
 
 		const room = await this.orch.getConverters().get('rooms').convertById(mainMessage.rid);
 

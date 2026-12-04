@@ -1,8 +1,9 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
-import type { IMessage, IRoom } from '@rocket.chat/core-typings';
-import { Messages } from '@rocket.chat/models';
+import type { IMessage, IRoom, MessageReader } from '@rocket.chat/core-typings';
+import { Messages, withReader } from '@rocket.chat/models';
 import type { FindOptions } from 'mongodb';
 
+import { getMessageReader } from '../hooks/messages/messageReader';
 import { canAccessRoomIdAsync } from '../lib/authorization/canAccessRoom';
 import { getChannelHistory } from '../meteor-methods/messages/getChannelHistory';
 
@@ -106,16 +107,15 @@ export function mountPreviousCursor(
 	return mountCursorFromMessage(messages[0], type);
 }
 
-export async function handleWithoutPagination(rid: IRoom['_id'], lastUpdate: Date, fromTs?: Date) {
+export async function handleWithoutPagination(reader: MessageReader, rid: IRoom['_id'], lastUpdate: Date, fromTs?: Date) {
 	const options: FindOptions<IMessage> = { sort: { ts: -1 } };
 
 	const [updatedMessages, deletedMessages] = await Promise.all([
-		Messages.findForUpdates(rid, { updatedAt: { $gt: lastUpdate }, minTs: fromTs }, options).toArray(),
-		Messages.trashFindDeletedAfter(
-			lastUpdate,
-			{ rid, ...(fromTs && { ts: { $gte: fromTs } }) },
-			{ projection: { _id: 1, _deletedAt: 1 }, ...options },
-		).toArray(),
+		Messages.findForUpdates(reader, rid, { updatedAt: { $gt: lastUpdate }, minTs: fromTs }, options).toArray(),
+		Messages.trashFindDeletedAfter(lastUpdate, withReader({ rid, ...(fromTs && { ts: { $gte: fromTs } }) }, reader), {
+			projection: { _id: 1, _deletedAt: 1 },
+			...options,
+		}).toArray(),
 	]);
 
 	return {
@@ -125,6 +125,7 @@ export async function handleWithoutPagination(rid: IRoom['_id'], lastUpdate: Dat
 }
 
 export async function handleCursorPagination(
+	reader: MessageReader,
 	type: CursorPaginationType,
 	rid: IRoom['_id'],
 	count: number,
@@ -142,9 +143,12 @@ export async function handleCursorPagination(
 
 	let response: IMessage[];
 	if (type === 'UPDATED') {
-		response = await Messages.findForUpdates(rid, { updatedAt: query }, options).toArray();
+		response = await Messages.findForUpdates(reader, rid, { updatedAt: query }, options).toArray();
 	} else {
-		const deletedCursor = Messages.trashFind({ rid, _deletedAt: query }, { projection: { _id: 1, _deletedAt: 1 }, ...options });
+		const deletedCursor = Messages.trashFind(withReader({ rid, _deletedAt: query }, reader), {
+			projection: { _id: 1, _deletedAt: 1 },
+			...options,
+		});
 		if (!deletedCursor) {
 			throw new Error('The messages trash collection is not available');
 		}
@@ -245,12 +249,12 @@ export const getMessageHistory = async (
 	}
 
 	if (lastUpdate) {
-		return handleWithoutPagination(rid, lastUpdate, fromTs);
+		return handleWithoutPagination(await getMessageReader(fromId), rid, lastUpdate, fromTs);
 	}
 
 	if (!type) {
 		throw new ClientSafeError('error-param-required', 'The "type" or "lastUpdate" parameters must be provided');
 	}
 
-	return handleCursorPagination(type, rid, count, next, previous);
+	return handleCursorPagination(await getMessageReader(fromId), type, rid, count, next, previous);
 };

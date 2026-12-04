@@ -114,6 +114,12 @@ export type ISecurityReaderAccess = {
 }[];
 
 /**
+ * Whom a message query reads for: a person, as their access flattens, or the server itself, which reads every
+ * message. A workspace that never had a security policy has no labelled messages, so its readers are unrestricted.
+ */
+export type MessageReader = ISecurityReaderAccess | 'system' | 'unrestricted';
+
+/**
  * A classification offered to someone composing a label, with its marking as shown on its own.
  */
 export type SecurityLabelClassificationOption = {

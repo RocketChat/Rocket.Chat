@@ -3,7 +3,7 @@
  */
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IMessage, IRoom, ISubscription, IUploadWithUser, IUser, UserStatus } from '@rocket.chat/core-typings';
-import { Subscriptions, Uploads, Messages, Rooms, Users } from '@rocket.chat/models';
+import { Subscriptions, Uploads, Messages, Rooms, Users, withReader } from '@rocket.chat/models';
 import type { PaginatedResult } from '@rocket.chat/rest-typings';
 import {
 	ajv,
@@ -22,6 +22,7 @@ import {
 } from '@rocket.chat/rest-typings';
 import type { FindOptions } from 'mongodb';
 
+import { getMessageReader } from '../../hooks/messages/messageReader';
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { eraseRoom } from '../../lib/eraseRoom';
@@ -662,7 +663,7 @@ const dmMessagesAction = <Path extends string>(_path: Path): TypedAction<typeof 
 		};
 		const sortObj = sort || { ts: -1 };
 
-		const { cursor, totalCount } = Messages.findPaginated(ourQuery, {
+		const { cursor, totalCount } = Messages.findPaginated(withReader(ourQuery, await getMessageReader(this.userId)), {
 			sort: sortObj,
 			skip: offset,
 			limit: count,
@@ -811,7 +812,7 @@ const dmMessagesOthersAction = <Path extends string>(_name: Path): TypedAction<t
 		const { sort, fields } = await this.parseJsonQuery();
 		const ourQuery = { rid: room._id };
 
-		const { cursor, totalCount } = Messages.findPaginated<IMessage>(ourQuery, {
+		const { cursor, totalCount } = Messages.findPaginated<IMessage>(withReader(ourQuery, await getMessageReader(this.userId)), {
 			sort: sort || { ts: -1 },
 			skip: offset,
 			limit: count,

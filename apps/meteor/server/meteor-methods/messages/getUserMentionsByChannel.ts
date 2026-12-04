@@ -1,6 +1,7 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { Messages, Users, Rooms } from '@rocket.chat/models';
 
+import { getMessageReader } from '../../hooks/messages/messageReader';
 import { canAccessRoomAsync } from '../../lib/authorization';
 
 export const getUserMentionsByChannel = async (
@@ -21,5 +22,6 @@ export const getUserMentionsByChannel = async (
 		});
 	}
 
-	return Messages.findVisibleByMentionAndRoomId(user.username, roomId, options).toArray();
+	const reader = await getMessageReader(userId);
+	return Messages.findVisibleByMentionAndRoomId(reader, user.username, roomId, options).toArray();
 };

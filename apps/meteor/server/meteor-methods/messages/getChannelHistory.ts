@@ -2,6 +2,7 @@ import { Authorization, ClientSafeError } from '@rocket.chat/core-services';
 import type { IMessage, MessageTypesValues } from '@rocket.chat/core-typings';
 import { Messages, Rooms } from '@rocket.chat/models';
 
+import { getMessageReader } from '../../hooks/messages/messageReader';
 import { getHiddenSystemMessages } from '../../lib/messaging/getHiddenSystemMessages';
 import { normalizeMessagesForUser } from '../../lib/utils/lib/normalizeMessagesForUser';
 import { settings } from '../../settings/cached';
@@ -40,6 +41,7 @@ export const getChannelHistory = async ({
 	if (!(await Authorization.canReadRoom(room, { _id: fromUserId }))) {
 		return false;
 	}
+	const reader = await getMessageReader(fromUserId);
 
 	// Ensure latest is always defined.
 	if (latest === undefined) {
@@ -67,6 +69,7 @@ export const getChannelHistory = async ({
 	const records =
 		oldest === undefined
 			? await Messages.findVisibleByRoomIdBeforeTimestampNotContainingTypes(
+					reader,
 					rid,
 					latest,
 					hiddenMessageTypes,
@@ -75,6 +78,7 @@ export const getChannelHistory = async ({
 					inclusive,
 				).toArray()
 			: await Messages.findVisibleByRoomIdBetweenTimestampsNotContainingTypes(
+					reader,
 					rid,
 					oldest,
 					latest,
@@ -94,6 +98,7 @@ export const getChannelHistory = async ({
 			const firstMsg = messages[messages.length - 1];
 			if (firstMsg !== undefined && firstMsg.ts > oldest) {
 				const unreadMessages = Messages.findVisibleByRoomIdBetweenTimestampsNotContainingTypes(
+					reader,
 					rid,
 					oldest,
 					firstMsg.ts,
@@ -108,6 +113,7 @@ export const getChannelHistory = async ({
 				);
 
 				const totalCursor = await Messages.countVisibleByRoomIdBetweenTimestampsNotContainingTypes(
+					reader,
 					rid,
 					oldest,
 					firstMsg.ts,

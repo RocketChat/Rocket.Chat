@@ -10,7 +10,7 @@ import {
 	type RoomType,
 	type UserStatus,
 } from '@rocket.chat/core-typings';
-import { Integrations, Messages, Rooms, Subscriptions, Uploads, Users } from '@rocket.chat/models';
+import { Integrations, Messages, Rooms, Subscriptions, Uploads, Users, withReader } from '@rocket.chat/models';
 import {
 	ajv,
 	ajvQuery,
@@ -35,6 +35,7 @@ import {
 import { isTruthy } from '@rocket.chat/tools';
 import type { Filter } from 'mongodb';
 
+import { getMessageReader } from '../../hooks/messages/messageReader';
 import { canAccessRoomAsync, roomAccessAttributes } from '../../lib/authorization';
 import { hasAllPermissionAsync, hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { eraseRoom } from '../../lib/eraseRoom';
@@ -453,7 +454,13 @@ API.v1.get(
 		const lm = room.lm ? room.lm : room._updatedAt;
 
 		if (subscription?.open) {
-			unreads = await Messages.countVisibleByRoomIdBetweenTimestampsInclusive(subscription.rid, subscription.ls || subscription.ts, lm);
+			const reader = await getMessageReader(user);
+			unreads = await Messages.countVisibleByRoomIdBetweenTimestampsInclusive(
+				reader,
+				subscription.rid,
+				subscription.ls || subscription.ts,
+				lm,
+			);
 			unreadsFrom = subscription.ls || subscription.ts;
 			userMentions = subscription.userMentions;
 			joined = true;
@@ -1212,7 +1219,7 @@ API.v1.get(
 			_hidden: { $ne: true },
 		};
 
-		const { cursor, totalCount } = Messages.findPaginated(ourQuery, {
+		const { cursor, totalCount } = Messages.findPaginated(withReader(ourQuery, await getMessageReader(this.userId)), {
 			sort: sort || { ts: -1 },
 			skip: offset,
 			limit: count,

@@ -1,8 +1,9 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
-import type { IMessage, IRoom, MessageTypesValues } from '@rocket.chat/core-typings';
+import type { IMessage, IRoom, MessageReader, MessageTypesValues } from '@rocket.chat/core-typings';
 import { Messages } from '@rocket.chat/models';
 import type { FindOptions } from 'mongodb';
 
+import { getMessageReader } from '../../hooks/messages/messageReader';
 import { settings } from '../../settings/cached';
 import { getHiddenSystemMessages } from '../messaging/getHiddenSystemMessages';
 import { normalizeMessagesForUser } from '../utils/lib/normalizeMessagesForUser';
@@ -72,10 +73,11 @@ export async function loadRoomHistory({
 	const rid = room._id;
 
 	const hiddenMessageTypes = getHiddenSystemMessages(room, settings.get<MessageTypesValues[]>('Hide_System_Messages'));
+	const reader = await getMessageReader(userId);
 
 	const { records, hasNewer, hasOlder } = around
-		? await loadAround({ rid, around, count, hiddenMessageTypes, showThreadMessages })
-		: await loadPage({ rid, next, previous, count, hiddenMessageTypes, showThreadMessages });
+		? await loadAround({ reader, rid, around, count, hiddenMessageTypes, showThreadMessages })
+		: await loadPage({ reader, rid, next, previous, count, hiddenMessageTypes, showThreadMessages });
 
 	const newest = records[0];
 	const oldest = records[records.length - 1];
@@ -87,7 +89,7 @@ export async function loadRoomHistory({
 
 	const [messages, unread] = await Promise.all([
 		normalizeMessagesForUser(records, userId),
-		computeUnread({ rid, userId, lastSeen, oldest, hiddenMessageTypes, showThreadMessages }),
+		computeUnread({ reader, rid, userId, lastSeen, oldest, hiddenMessageTypes, showThreadMessages }),
 	]);
 
 	return { messages, cursor, ...unread };
@@ -102,6 +104,7 @@ function sortByTs(records: IMessage[], direction: 1 | -1): IMessage[] {
 type Window = { records: IMessage[]; hasNewer: boolean; hasOlder: boolean };
 
 async function loadPage({
+	reader,
 	rid,
 	next,
 	previous,
@@ -109,6 +112,7 @@ async function loadPage({
 	hiddenMessageTypes,
 	showThreadMessages,
 }: {
+	reader: MessageReader;
 	rid: IRoom['_id'];
 	next?: string;
 	previous?: string;
@@ -121,6 +125,7 @@ async function loadPage({
 
 	const records = next
 		? await Messages.findVisibleByRoomIdBetweenTimestampsNotContainingTypes(
+				reader,
 				rid,
 				decodeHistoryCursor(next),
 				FAR_FUTURE,
@@ -129,6 +134,7 @@ async function loadPage({
 				showThreadMessages,
 			).toArray()
 		: await Messages.findVisibleByRoomIdBeforeTimestampNotContainingTypes(
+				reader,
 				rid,
 				previous ? decodeHistoryCursor(previous) : FAR_FUTURE,
 				hiddenMessageTypes,
@@ -158,12 +164,14 @@ async function loadPage({
 }
 
 async function loadAround({
+	reader,
 	rid,
 	around,
 	count,
 	hiddenMessageTypes,
 	showThreadMessages,
 }: {
+	reader: MessageReader;
 	rid: IRoom['_id'];
 	around: IMessage;
 	count: number;
@@ -177,6 +185,7 @@ async function loadAround({
 
 	const [older, newer] = await Promise.all([
 		Messages.findVisibleByRoomIdBeforeTimestampNotContainingTypes(
+			reader,
 			rid,
 			around.ts,
 			hiddenMessageTypes,
@@ -184,6 +193,7 @@ async function loadAround({
 			showThreadMessages,
 		).toArray(),
 		Messages.findVisibleByRoomIdBetweenTimestampsNotContainingTypes(
+			reader,
 			rid,
 			around.ts,
 			FAR_FUTURE,
@@ -212,6 +222,7 @@ async function loadAround({
 }
 
 async function computeUnread({
+	reader,
 	rid,
 	userId,
 	lastSeen,
@@ -219,6 +230,7 @@ async function computeUnread({
 	hiddenMessageTypes,
 	showThreadMessages,
 }: {
+	reader: MessageReader;
 	rid: IRoom['_id'];
 	userId?: string;
 	lastSeen?: Date;
@@ -232,6 +244,7 @@ async function computeUnread({
 
 	const [firstUnreadRecords, unreadNotLoaded] = await Promise.all([
 		Messages.findVisibleByRoomIdBetweenTimestampsNotContainingTypes(
+			reader,
 			rid,
 			lastSeen,
 			oldest.ts,
@@ -239,7 +252,14 @@ async function computeUnread({
 			{ limit: 1, sort: { ts: 1 } },
 			showThreadMessages,
 		).toArray(),
-		Messages.countVisibleByRoomIdBetweenTimestampsNotContainingTypes(rid, lastSeen, oldest.ts, hiddenMessageTypes, showThreadMessages),
+		Messages.countVisibleByRoomIdBetweenTimestampsNotContainingTypes(
+			reader,
+			rid,
+			lastSeen,
+			oldest.ts,
+			hiddenMessageTypes,
+			showThreadMessages,
+		),
 	]);
 
 	const [firstUnread] = await normalizeMessagesForUser(firstUnreadRecords, userId);

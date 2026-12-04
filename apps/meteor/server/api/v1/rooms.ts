@@ -51,6 +51,7 @@ import { isTruthy } from '@rocket.chat/tools';
 
 import { adminFields } from '../../../lib/rooms/adminFields';
 import { omit } from '../../../lib/utils/omit';
+import { getMessageReader } from '../../hooks/messages/messageReader';
 import { canAccessRoomAsync, canAccessRoomIdAsync, roomAccessAttributes } from '../../lib/authorization/canAccessRoom';
 import { getRoomAbacLockContext } from '../../lib/authorization/getRoomAbacLockContext';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
@@ -1825,7 +1826,8 @@ export const roomEndpoints = API.v1
 
 			let around: IMessage | undefined;
 			if (aroundId) {
-				const message = await Messages.findOneVisibleByRoomIdAndMessageId(roomId, aroundId);
+				const reader = await getMessageReader(this.userId);
+				const message = await Messages.findOneVisibleByRoomIdAndMessageId(reader, roomId, aroundId);
 				if (!message) {
 					return API.v1.notFound();
 				}

@@ -108,6 +108,32 @@ answer carries the label's parts as the SPIF names them (policy and version, cla
 per tag), which the details dialog shows with who applied the label and when. Consecutive messages from
 one sender stay grouped when their labels differ, since each carries its own tag.
 
+## Who reads a labelled message
+
+A message reaches a person only when one of their clearances meets the message's access requirement
+(`securityAccess`), the requirement the label was turned into when the message was saved. Message
+reads carry a *reader*: a user's clearances (`Abac.getReaderAccess`), `'system'` for the server's own
+work, or `'unrestricted'` while the workspace has never activated a security policy, so such a
+workspace runs the same queries as before. Once a policy has been activated (the hidden setting
+`ABAC_Security_Labels_In_Use`), a reader without clearances, someone reading without signing in, and
+every reader on CE see only unlabelled messages. A labelled message whose requirement is missing, or
+was computed under another policy, is read by no one until it is recomputed.
+
+The reader-aware model methods take the reader as their first argument and narrow their query with
+`withReader` (`packages/models/src/models/messageReader.ts`); the few reads that build their own query
+call `withReader` themselves, and `securityLabelInventory.test.ts` lists every such read with its reason.
+`isReadableBy` applies the same rule to messages already loaded: `normalizeMessagesForUser` drops what
+the reader may not read, so a path that misses the filter still returns nothing it should not, and
+single-message lookups answer "not found". The cleared reader for each path:
+
+| Path | Reader |
+|---|---|
+| Room and thread history, sync, search, mentions, starred, pinned, discussions, counters | the requesting user |
+| `im.messages.others`, `audit.messages`, room and personal exports | the requesting administrator, auditor or user |
+| Apps-Engine reads | the app's user |
+| Omnichannel, Matrix federation | `'system'`: those rooms refuse labels |
+| Smarsh compliance archive | `'system'` |
+
 ## Where the code lives
 
 | Part | Location |

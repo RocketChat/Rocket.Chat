@@ -2,6 +2,7 @@ import type { IMessage, IRoom, MessageTypesValues } from '@rocket.chat/core-typi
 import { Messages, Rooms } from '@rocket.chat/models';
 import type { FindOptions } from 'mongodb';
 
+import { getMessageReader } from '../../hooks/messages/messageReader';
 import { settings } from '../../settings/cached';
 import { getHiddenSystemMessages } from '../messaging/getHiddenSystemMessages';
 import { normalizeMessagesForUser } from '../utils/lib/normalizeMessagesForUser';
@@ -35,6 +36,7 @@ export async function loadMessageHistory({
 	const hiddenSystemMessages = settings.get<MessageTypesValues[]>('Hide_System_Messages');
 
 	const hiddenMessageTypes = getHiddenSystemMessages(room, hiddenSystemMessages);
+	const reader = await getMessageReader(userId);
 
 	const options: FindOptions<IMessage> = {
 		sort: {
@@ -46,13 +48,14 @@ export async function loadMessageHistory({
 
 	const records = end
 		? await Messages.findVisibleByRoomIdBeforeTimestampNotContainingTypes(
+				reader,
 				rid,
 				end,
 				hiddenMessageTypes,
 				options,
 				showThreadMessages,
 			).toArray()
-		: await Messages.findVisibleByRoomIdNotContainingTypes(rid, hiddenMessageTypes, options, showThreadMessages).toArray();
+		: await Messages.findVisibleByRoomIdNotContainingTypes(reader, rid, hiddenMessageTypes, options, showThreadMessages).toArray();
 
 	const firstMessage = records[records.length - 1];
 	const lastSeen = ls ? new Date(ls) : undefined;
@@ -65,6 +68,7 @@ export async function loadMessageHistory({
 
 		const [firstUnreadRecords, unreadNotLoaded] = await Promise.all([
 			Messages.findVisibleByRoomIdBetweenTimestampsNotContainingTypes(
+				reader,
 				rid,
 				lastSeen,
 				firstMessage.ts,
@@ -73,6 +77,7 @@ export async function loadMessageHistory({
 				showThreadMessages,
 			).toArray(),
 			Messages.countVisibleByRoomIdBetweenTimestampsNotContainingTypes(
+				reader,
 				rid,
 				lastSeen,
 				firstMessage.ts,

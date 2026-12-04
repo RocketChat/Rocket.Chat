@@ -343,6 +343,7 @@
   "ABAC_Security_Labels_Enabled": "Security labels on messages",
   "ABAC_Security_Labels_Enabled_Description": "Members attach a label from the workspace policy to each message. Needs attribute-based access control.",
   "ABAC_Security_Labels_Enabled_Invalid": "Security labels need ABAC, the local Policy Decision Point and an active security policy.",
+  "ABAC_Security_Labels_In_Use": "Security labels have been used",
   "ABAC_Security_Labels_Max_SPIF_Size": "Maximum SPIF size (KB)",
   "ABAC_Security_Labels_Max_SPIF_Size_Description": "Larger files are refused before validation.",
   "ABAC_Security_Labels_Needs_ABAC": "Turn on attribute-based access control in Settings to use security labels.",

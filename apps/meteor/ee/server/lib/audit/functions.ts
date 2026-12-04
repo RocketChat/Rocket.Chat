@@ -1,9 +1,10 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ILivechatAgent, ILivechatVisitor, IMessage, IRoom, IUser, IAuditLog } from '@rocket.chat/core-typings';
-import { LivechatRooms, Messages, Rooms, Users, AuditLog } from '@rocket.chat/models';
+import { LivechatRooms, Messages, Rooms, Users, AuditLog, withReader } from '@rocket.chat/models';
 import { escapeRegExp, isTruthy } from '@rocket.chat/tools';
 import type { Filter } from 'mongodb';
 
+import { getMessageReader } from '../../../../server/hooks/messages/messageReader';
 import { hasPermissionAsync } from '../../../../server/lib/authorization/hasPermission';
 import { callbacks } from '../../../../server/lib/callbacks';
 import { i18n } from '../../../../server/lib/i18n';
@@ -132,7 +133,7 @@ export const auditGetMessagesMethod = async (userId: string | null, params: Audi
 		query.msg = regex;
 	}
 
-	const messages = await Messages.find(query).toArray();
+	const messages = await Messages.find(withReader(query, await getMessageReader(user._id))).toArray();
 
 	await AuditLog.insertOne(
 		{

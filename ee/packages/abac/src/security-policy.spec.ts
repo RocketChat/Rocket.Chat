@@ -126,6 +126,7 @@ describe('activating a security policy', () => {
 		expect((await roomsCol.findOne({ _id: 'r1' }))?.abacAttributes).toBeUndefined();
 		expect(mockSettingsSet).toHaveBeenCalledWith('ABAC_Required_Attributes', []);
 		expect(mockSettingsSet).toHaveBeenCalledWith('ABAC_Security_Policy_Id', '2.25.61167118399245373540641464296207614648.3.1');
+		expect(mockSettingsSet).toHaveBeenCalledWith('ABAC_Security_Labels_In_Use', true);
 	});
 
 	it('with a newer version of the active policy keeps the room values it still defines and reports the others', async () => {

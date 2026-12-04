@@ -107,6 +107,12 @@ export function addSettings(): Promise<void> {
 					i18nDescription: 'ABAC_Classification_Banners_Config_Description',
 					schema: bannersConfigSchema,
 				});
+				await this.add('ABAC_Security_Labels_In_Use', false, {
+					type: 'boolean',
+					public: false,
+					hidden: true,
+					section: 'ABAC_Security_Labels',
+				});
 				await this.add('ABAC_Security_Policy_Id', '', {
 					type: 'string',
 					public: true,

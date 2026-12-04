@@ -115,6 +115,7 @@ export async function sendTranscript({
 		'omnichannel_priority_change_history',
 	];
 	const messages = Messages.findVisibleByRoomIdNotContainingTypesBeforeTs(
+		'system',
 		rid,
 		ignoredMessageTypes,
 		closingMessage?.ts ? new Date(closingMessage.ts) : new Date(),

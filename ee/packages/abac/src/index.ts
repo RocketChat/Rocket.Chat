@@ -573,6 +573,8 @@ export class AbacService extends ServiceClass implements IAbacService {
 			await this.onAttributeStoreTransition(prevEffective, nextEffective);
 		}
 		await Settings.set('ABAC_Security_Policy_Id', policy.id);
+		// Messages may carry labels from now on, so they stay filtered by reader even once the policy is removed.
+		await Settings.set('ABAC_Security_Labels_In_Use', true);
 		void api.broadcast('abac.securityPolicyChanged');
 		void Audit.securityPolicyChanged(
 			active ? 'replaced' : 'activated',

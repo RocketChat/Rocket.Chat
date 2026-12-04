@@ -6,6 +6,7 @@ import type {
 	MessageTypesValues,
 	MessageAttachment,
 	IMessageWithPendingFileImport,
+	MessageReader,
 } from '@rocket.chat/core-typings';
 import type {
 	AggregationCursor,
@@ -36,18 +37,21 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 		T extends Document = IMessage,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
 	>(
+		reader: MessageReader,
 		username: IUser['username'],
 		rid: IRoom['_id'],
 		options?: O,
 	): FindPaginated<FindCursor<DocumentWithProjection<T, O>>>;
 
 	findVisibleByMentionAndRoomId<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		reader: MessageReader,
 		username: IUser['username'],
 		rid: IRoom['_id'],
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
 
 	findStarredByUserAtRoom<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		reader: MessageReader,
 		userId: IUser['_id'],
 		roomId: IRoom['_id'],
 		options?: O,
@@ -60,6 +64,7 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 	): FindPaginated<FindCursor<DocumentWithProjection<T, O>>>;
 
 	findDiscussionsByRoomAndText<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		reader: MessageReader,
 		rid: IRoom['_id'],
 		text: string,
 		options?: O,
@@ -105,6 +110,7 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 	countByType(type: IMessage['t'], options: CountDocumentsOptions): Promise<number>;
 
 	findPaginatedPinnedByRoom<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		reader: MessageReader,
 		roomId: IMessage['rid'],
 		options?: O,
 	): FindPaginated<FindCursor<DocumentWithProjection<T, O>>>;
@@ -125,6 +131,7 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 		T extends Document = IMessage,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
 	>(
+		reader: MessageReader,
 		roomId: IRoom['_id'],
 		types: IMessage['t'][],
 		ts: Date,
@@ -156,13 +163,19 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 		rocketChatUrl: string,
 		attachment: MessageAttachment,
 	): Promise<UpdateResult | Document>;
-	countVisibleByRoomIdBetweenTimestampsInclusive(roomId: string, afterTimestamp: Date, beforeTimestamp: Date): Promise<number>;
+	countVisibleByRoomIdBetweenTimestampsInclusive(
+		reader: MessageReader,
+		roomId: string,
+		afterTimestamp: Date,
+		beforeTimestamp: Date,
+	): Promise<number>;
 
 	findByMention<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		username: string,
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
 	findVisibleThreadByThreadId<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		reader: MessageReader,
 		tmid: string,
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
@@ -176,6 +189,7 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 		T extends Document = IMessage,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
 	>(
+		reader: MessageReader,
 		roomId: string,
 		types: MessageTypesValues[],
 		options?: O,
@@ -220,6 +234,7 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 		T extends Document = IMessage,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
 	>(
+		reader: MessageReader,
 		roomId: string,
 		timestamp: Date,
 		types: MessageTypesValues[],
@@ -232,6 +247,7 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 		T extends Document = IMessage,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
 	>(
+		reader: MessageReader,
 		roomId: string,
 		afterTimestamp: Date,
 		beforeTimestamp: Date,
@@ -241,6 +257,7 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 		inclusive?: boolean,
 	): FindCursor<DocumentWithProjection<T, O>>;
 	countVisibleByRoomIdBetweenTimestampsNotContainingTypes(
+		reader: MessageReader,
 		roomId: string,
 		afterTimestamp: Date,
 		beforeTimestamp: Date,
@@ -262,6 +279,7 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
 	findForUpdates<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		reader: MessageReader,
 		roomId: IMessage['rid'],
 		{ updatedAt, minTs }: { updatedAt: { $lt: Date } | { $gt: Date }; minTs?: Date },
 		options?: O,
@@ -293,6 +311,7 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null>;
 	findOneVisibleByRoomIdAndMessageId<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		reader: MessageReader,
 		rid: string,
 		messageId: string,
 		options?: O,
@@ -350,12 +369,17 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 	refreshDiscussionMetadata(room: Pick<IRoom, '_id' | 'msgs' | 'lm'>): Promise<null | WithId<IMessage>>;
 	incDiscussionMetadata(room: Pick<IRoom, '_id' | 'lm'>, dcountInc: number): Promise<null | WithId<IMessage>>;
 	findUnreadThreadMessagesByDate(
+		reader: MessageReader,
 		rid: string,
 		tmid: string,
 		userId: string,
 		after: Date,
 	): FindCursor<Pick<IMessage, '_id' | 't' | 'pinned' | 'drid' | 'tmid'>>;
-	findVisibleUnreadMessagesByRoomAndDate(rid: string, after: Date): FindCursor<Pick<IMessage, '_id' | 't' | 'pinned' | 'drid' | 'tmid'>>;
+	findVisibleUnreadMessagesByRoomAndDate(
+		reader: MessageReader,
+		rid: string,
+		after: Date,
+	): FindCursor<Pick<IMessage, '_id' | 't' | 'pinned' | 'drid' | 'tmid'>>;
 	setAsReadById(_id: string): Promise<UpdateResult>;
 	countThreads(): Promise<number>;
 	addThreadFollowerByThreadId(tmid: string, userId: string): Promise<UpdateResult>;

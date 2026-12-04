@@ -8,6 +8,7 @@ import type {
 	MessageAttachment,
 	IMessageWithPendingFileImport,
 	DeepWritable,
+	MessageReader,
 } from '@rocket.chat/core-typings';
 import type { FindPaginated, IMessagesModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
 import type { PaginatedRequest } from '@rocket.chat/rest-typings';
@@ -32,6 +33,7 @@ import type {
 
 import { BaseRaw, type TrashStore } from './BaseRaw';
 import { readSecondaryPreferred } from '../readSecondaryPreferred';
+import { withReader } from './messageReader';
 
 export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<IMessage>>) {
@@ -79,6 +81,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 	}
 
 	findVisibleByMentionAndRoomId<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		reader: MessageReader,
 		username: IUser['username'],
 		rid: IRoom['_id'],
 		options?: O,
@@ -89,23 +92,29 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 			rid,
 		};
 
-		return this.find<T, O>(query, options);
+		return this.find<T, O>(withReader(query, reader), options);
 	}
 
 	findPaginatedVisibleByMentionAndRoomId<
 		T extends Document = IMessage,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
-	>(username: IUser['username'], rid: IRoom['_id'], options?: O): FindPaginated<FindCursor<DocumentWithProjection<T, O>>> {
+	>(
+		reader: MessageReader,
+		username: IUser['username'],
+		rid: IRoom['_id'],
+		options?: O,
+	): FindPaginated<FindCursor<DocumentWithProjection<T, O>>> {
 		const query: Filter<IMessage> = {
 			'_hidden': { $ne: true },
 			'mentions.username': username,
 			rid,
 		};
 
-		return this.findPaginated<T, O>(query, options);
+		return this.findPaginated<T, O>(withReader(query, reader), options);
 	}
 
 	findStarredByUserAtRoom<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		reader: MessageReader,
 		userId: IUser['_id'],
 		roomId: IRoom['_id'],
 		options?: O,
@@ -116,7 +125,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 			'rid': roomId,
 		};
 
-		return this.findPaginated<T, O>(query, options);
+		return this.findPaginated<T, O>(withReader(query, reader), options);
 	}
 
 	findPaginatedByRoomIdAndType<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
@@ -133,6 +142,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 	}
 
 	findDiscussionsByRoomAndText<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		reader: MessageReader,
 		rid: IRoom['_id'],
 		text: string,
 		options?: O,
@@ -143,7 +153,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 			msg: new RegExp(escapeRegExp(text), 'i'),
 		};
 
-		return this.findPaginated<T, O>(query, options);
+		return this.findPaginated<T, O>(withReader(query, reader), options);
 	}
 
 	findAllNumberOfTransferredRooms({
@@ -359,6 +369,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		T extends Document = IMessage,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
 	>(
+		reader: MessageReader,
 		roomId: IRoom['_id'],
 		types: IMessage['t'][],
 		ts: Date,
@@ -392,7 +403,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 			query.t = { $exists: false };
 		}
 
-		return this.find<T, O>(query, options);
+		return this.find<T, O>(withReader(query, reader), options);
 	}
 
 	findLivechatMessagesWithoutTypes<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
@@ -496,6 +507,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 	}
 
 	findPaginatedPinnedByRoom<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		reader: MessageReader,
 		roomId: IMessage['rid'],
 		options?: O,
 	): FindPaginated<FindCursor<DocumentWithProjection<T, O>>> {
@@ -506,7 +518,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 			rid: roomId,
 		};
 
-		return this.findPaginated<T, O>(query, options);
+		return this.findPaginated<T, O>(withReader(query, reader), options);
 	}
 
 	countStarred(options?: CountDocumentsOptions): Promise<number> {
@@ -634,7 +646,12 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		});
 	}
 
-	countVisibleByRoomIdBetweenTimestampsInclusive(roomId: string, afterTimestamp: Date, beforeTimestamp: Date): Promise<number> {
+	countVisibleByRoomIdBetweenTimestampsInclusive(
+		reader: MessageReader,
+		roomId: string,
+		afterTimestamp: Date,
+		beforeTimestamp: Date,
+	): Promise<number> {
 		const query = {
 			_hidden: {
 				$ne: true,
@@ -646,7 +663,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 			},
 		};
 
-		return this.countDocuments(query);
+		return this.countDocuments(withReader(query, reader));
 	}
 
 	// FIND
@@ -752,6 +769,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 	}
 
 	findVisibleThreadByThreadId<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		reader: MessageReader,
 		tmid: string,
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>> {
@@ -763,13 +781,19 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 			tmid,
 		};
 
-		return this.find<T, O>(query, options);
+		return this.find<T, O>(withReader(query, reader), options);
 	}
 
 	findVisibleByRoomIdNotContainingTypes<
 		T extends Document = IMessage,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
-	>(roomId: string, types: MessageTypesValues[], options?: O, showThreadMessages = true): FindCursor<DocumentWithProjection<T, O>> {
+	>(
+		reader: MessageReader,
+		roomId: string,
+		types: MessageTypesValues[],
+		options?: O,
+		showThreadMessages = true,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query: Filter<IMessage> = {
 			_hidden: {
 				$ne: true,
@@ -791,7 +815,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 				}),
 		};
 
-		return this.find<T, O>(query, options);
+		return this.find<T, O>(withReader(query, reader), options);
 	}
 
 	findDiscussionRoomIdsContainingTypes(types: MessageTypesValues[]): Promise<IRoom['_id'][]> {
@@ -855,6 +879,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 	}
 
 	findForUpdates<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		reader: MessageReader,
 		roomId: IMessage['rid'],
 		{ updatedAt, minTs }: { updatedAt: { $lt: Date } | { $gt: Date }; minTs?: Date },
 		options?: O,
@@ -866,7 +891,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 			...(minTs && { ts: { $gte: minTs } }),
 		};
 
-		return this.find<T, O>(query, options);
+		return this.find<T, O>(withReader(query, reader), options);
 	}
 
 	findVisibleByRoomIdBeforeTimestamp<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
@@ -902,6 +927,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		T extends Document = IMessage,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
 	>(
+		reader: MessageReader,
 		roomId: string,
 		timestamp: Date,
 		types: MessageTypesValues[],
@@ -933,13 +959,14 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 				}),
 		};
 
-		return this.find<T, O>(query, options);
+		return this.find<T, O>(withReader(query, reader), options);
 	}
 
 	findVisibleByRoomIdBetweenTimestampsNotContainingTypes<
 		T extends Document = IMessage,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
 	>(
+		reader: MessageReader,
 		roomId: string,
 		afterTimestamp: Date,
 		beforeTimestamp: Date,
@@ -973,10 +1000,11 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 				}),
 		};
 
-		return this.find<T, O>(query, options);
+		return this.find<T, O>(withReader(query, reader), options);
 	}
 
 	countVisibleByRoomIdBetweenTimestampsNotContainingTypes(
+		reader: MessageReader,
 		roomId: string,
 		afterTimestamp: Date,
 		beforeTimestamp: Date,
@@ -1009,7 +1037,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 				}),
 		};
 
-		return this.countDocuments(query);
+		return this.countDocuments(withReader(query, reader));
 	}
 
 	async getLastTimestamp(options: FindOptions<IMessage> = { projection: { _id: 0, ts: 1 } }): Promise<Date | undefined> {
@@ -1063,6 +1091,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 	}
 
 	findOneVisibleByRoomIdAndMessageId<T extends Document = IMessage, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		reader: MessageReader,
 		rid: string,
 		messageId: string,
 		options?: O,
@@ -1075,7 +1104,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 			},
 		};
 
-		return this.findOne<T, O>(query, options);
+		return this.findOne<T, O>(withReader(query, reader), options);
 	}
 
 	getLastVisibleUserMessageSentByRoomId(rid: string, messageId?: string): Promise<IMessage | null> {
@@ -1614,7 +1643,11 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		);
 	}
 
-	findVisibleUnreadMessagesByRoomAndDate(rid: string, after: Date): FindCursor<Pick<IMessage, '_id' | 't' | 'pinned' | 'drid' | 'tmid'>> {
+	findVisibleUnreadMessagesByRoomAndDate(
+		reader: MessageReader,
+		rid: string,
+		after: Date,
+	): FindCursor<Pick<IMessage, '_id' | 't' | 'pinned' | 'drid' | 'tmid'>> {
 		const query = {
 			rid,
 			unread: true,
@@ -1629,7 +1662,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 			...(after && { ts: { $gt: after } }),
 		};
 
-		return this.find(query, {
+		return this.find(withReader(query, reader), {
 			projection: {
 				_id: 1,
 				t: 1,
@@ -1641,6 +1674,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 	}
 
 	findUnreadThreadMessagesByDate(
+		reader: MessageReader,
 		rid: string,
 		tmid: string,
 		userId: string,
@@ -1655,7 +1689,7 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 			...(after && { ts: { $gt: after } }),
 		};
 
-		return this.find(query, {
+		return this.find(withReader(query, reader), {
 			projection: {
 				_id: 1,
 				t: 1,

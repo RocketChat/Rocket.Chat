@@ -2,6 +2,7 @@ import type { IMessage, IUser } from '@rocket.chat/core-typings';
 import { Rooms, Messages, Users } from '@rocket.chat/models';
 import type { FindOptions } from 'mongodb';
 
+import { getMessageReader } from '../../hooks/messages/messageReader';
 import { canAccessRoomAsync } from '../../lib/authorization/canAccessRoom';
 
 export async function findMentionedMessages({
@@ -27,7 +28,8 @@ export async function findMentionedMessages({
 		throw new Error('invalid-user');
 	}
 
-	const { cursor, totalCount } = Messages.findPaginatedVisibleByMentionAndRoomId(user.username, roomId, {
+	const reader = await getMessageReader(uid);
+	const { cursor, totalCount } = Messages.findPaginatedVisibleByMentionAndRoomId(reader, user.username, roomId, {
 		sort: sort || { ts: -1 },
 		skip: offset,
 		limit: count,
@@ -66,7 +68,8 @@ export async function findStarredMessages({
 		throw new Error('invalid-user');
 	}
 
-	const { cursor, totalCount } = Messages.findStarredByUserAtRoom(uid, roomId, {
+	const reader = await getMessageReader(uid);
+	const { cursor, totalCount } = Messages.findStarredByUserAtRoom(reader, uid, roomId, {
 		sort: sort || { ts: -1 },
 		skip: offset,
 		limit: count,
@@ -104,7 +107,8 @@ export async function findDiscussionsFromRoom({
 		throw new Error('error-not-allowed');
 	}
 
-	const { cursor, totalCount } = Messages.findDiscussionsByRoomAndText(roomId, text, {
+	const reader = await getMessageReader(uid);
+	const { cursor, totalCount } = Messages.findDiscussionsByRoomAndText(reader, roomId, text, {
 		sort: sort || { ts: -1 },
 		skip: offset,
 		limit: count,

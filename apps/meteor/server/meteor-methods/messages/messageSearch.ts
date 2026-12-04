@@ -1,10 +1,11 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ISubscription } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
-import { Messages, Subscriptions, Users } from '@rocket.chat/models';
+import { Messages, Subscriptions, Users, withReader } from '@rocket.chat/models';
 
 import { readSecondaryPreferred } from '../../database/readSecondaryPreferred';
 import { db } from '../../database/utils';
+import { getMessageReader } from '../../hooks/messages/messageReader';
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
 import { parseMessageSearchQuery } from '../../lib/parseMessageSearchQuery';
 import type { IRawSearchResult } from '../../lib/search/model/ISearchResult';
@@ -84,7 +85,7 @@ export const messageSearch = async function (
 	try {
 		return {
 			message: {
-				docs: await Messages.find(query, {
+				docs: await Messages.find(withReader(query, await getMessageReader(user?._id)), {
 					readPreference: readSecondaryPreferred(db),
 					...options,
 				}).toArray(),

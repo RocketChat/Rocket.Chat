@@ -8,4 +8,5 @@ import './filterDefaultChannelsForUser';
 import './filterUsersAllowedInRoom';
 import './getRoomClassificationBanner';
 import './labelNewMessage';
+import './messageReader';
 import './scopeAdminRoomsForAbac';
