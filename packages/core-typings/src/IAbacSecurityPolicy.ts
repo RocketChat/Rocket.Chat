@@ -1,6 +1,6 @@
 import type { IRocketChatRecord } from './IRocketChatRecord';
-import type { IUser } from './IUser';
 import type { SecurityCategoryTagType } from './ISecurityLabel';
+import type { IUser } from './IUser';
 
 /**
  * What an administrator reviews about a security policy (SPIF) before and after activating it.

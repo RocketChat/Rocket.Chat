@@ -111,7 +111,7 @@ const SETTLE_MS = 500;
 		describe("a room's labels", () => {
 			let rid: string;
 			const secret = { policyId: NORTH_SHIELD_ID, classification: 4, categories: [] };
-			const roomLabels = (body: unknown, as: Credentials = credentials) =>
+			const roomLabels = (body: object, as: Credentials = credentials) =>
 				request
 					.post(api(`abac/rooms/${rid}/security-labels`))
 					.set(as)
