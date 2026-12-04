@@ -45,7 +45,7 @@ Practical consequence: when you look for code, ask "what kind of thing is it?" b
 | `publications/` | **Deprecated.** Meteor DDP publications. Same story as methods: don't add, use REST + streams. |
 | `settings/` | The settings system. `index.ts` is the **registry barrel** (`settings`, `settingsRegistry` — what everything imports); `definitions.ts` loads the per-domain setting definition files (`accounts.ts`, `email.ts`, `omnichannel.ts`, …) that call `settingsRegistry.addGroup(...)`; `theme/` is the theme compiler; `lib/` settings-specific helpers. New setting? Add it to the matching definitions file, not to the registry. |
 | `slashcommands/` | One file per slash command (`ban.ts`, `invite.ts`, …). |
-| `bridges/` | Adapters to external systems, one folder each, such as `irc/` or `slack/` (slackbridge). Leaf code — imports the core, nothing imports it. |
+| `bridges/` | Adapters to external systems, one folder each, such as `irc/` or `slack/` (slackbridge). Leaf code: a bridge imports the core, and the core never imports a bridge; only boot code loads or starts one, such as `importPackages.ts` or `configuration/configureIRC.ts`. |
 | `cron/` | Scheduled jobs. |
 | `startup/` | Boot-time configuration and one-off initialization (`initialData.ts`, `rateLimiter.ts`, `robots.js`, `migrations/`). |
 | `routes/` | Non-REST HTTP routes (avatar serving, etc.). |
