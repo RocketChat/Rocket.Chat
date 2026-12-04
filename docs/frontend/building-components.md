@@ -56,7 +56,7 @@ type ResetSettingButtonProps = Omit<ComponentProps<typeof IconButton>, 'icon'>;
 
 The root element receives `className`, `style`, `data-*` and `ref`. A component with more than one element gives the inner ones an explicit `xxxProps` prop (`Bubble.contentProps`, `AudioPlayer.trackProps`).
 
-Form controls and media are the exception: `className` goes on the outer element and every other attribute on the inner element a form or a test targets, such as the `<input>` of `CheckBox` or the `<img>` of `Avatar`. In the same way, a `ref` may target the inner element a caller controls, such as the `<audio>` of `AudioPlayer`.
+Form controls and images are the exception: `className` goes on the outer element and every other attribute on the inner element a form or a test targets, such as the `<input>` of `CheckBox` or the `<img>` of `Avatar`. A component can also keep its attributes on the root and point only its `ref` at the inner element a caller controls, such as the `<audio>` of `AudioPlayer`.
 
 ## No outer spacing
 
