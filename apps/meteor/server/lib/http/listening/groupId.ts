@@ -3,6 +3,8 @@ import fs from 'node:fs';
 
 const gidOfGroupEntry = (entry: string | undefined): number | undefined => {
 	const gid = entry?.trim().split(':')[2];
+	// TODO: Treat a group entry with an empty or non-numeric group id as a missing group
+	// An empty id gives group 0 and a non-numeric one makes chown throw, not the invalid UNIX_SOCKET_GROUP error.
 	return gid === undefined ? undefined : Number(gid);
 };
 
