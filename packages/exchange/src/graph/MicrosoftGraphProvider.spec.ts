@@ -260,6 +260,94 @@ describe('MicrosoftGraphProvider', () => {
 
 			expect(page).toMatchObject({ coverage: 'delta', hasMore: false, cursor: DELTA_LINK });
 		});
+
+		describe('series masters across the pages of one read', () => {
+			afterEach(() => jest.restoreAllMocks());
+
+			const MASTER_ID = 'series-1';
+			const SUBJECT = 'Weekly sync';
+
+			const master = {
+				id: MASTER_ID,
+				type: 'seriesMaster',
+				subject: SUBJECT,
+				start: { dateTime: '2026-08-14T10:00:00' },
+				end: { dateTime: '2026-08-14T10:30:00' },
+			};
+			const occurrence = (id: string, hour: number) => ({
+				id,
+				type: 'occurrence',
+				seriesMasterId: MASTER_ID,
+				start: { dateTime: `2026-08-21T${hour}:00:00` },
+				end: { dateTime: `2026-08-21T${hour}:30:00` },
+			});
+
+			const masterFetches = () => serverFetch.mock.calls.filter(([url]) => String(url).endsWith(`/events/${MASTER_ID}`)).length;
+
+			it('reads a later page on top of the master an earlier page brought, without fetching it', async () => {
+				const provider = new MicrosoftGraphProvider(config);
+				mockTokenThen(
+					graphResponse({ 'value': [master, occurrence('o1', 10)], '@odata.nextLink': NEXT_LINK }),
+					graphResponse({ 'value': [occurrence('o2', 14)], '@odata.deltaLink': DELTA_LINK }),
+				);
+
+				await provider.listEvents(MAILBOX, timeWindow);
+				const page = await provider.listEvents(MAILBOX, timeWindow, NEXT_LINK);
+
+				expect(masterFetches()).toBe(0);
+				expect(page).toMatchObject({ coverage: 'delta', items: [{ externalId: 'o2', subject: SUBJECT, seriesMasterId: MASTER_ID }] });
+			});
+
+			it('fetches a master no page brought once for the whole read', async () => {
+				const provider = new MicrosoftGraphProvider(config);
+				mockTokenThen(
+					graphResponse({ 'value': [occurrence('o1', 10)], '@odata.nextLink': NEXT_LINK }),
+					graphResponse(master),
+					graphResponse({ 'value': [occurrence('o2', 14)], '@odata.deltaLink': DELTA_LINK }),
+				);
+
+				await provider.listEvents(MAILBOX, timeWindow);
+				const page = await provider.listEvents(MAILBOX, timeWindow, NEXT_LINK);
+
+				expect(masterFetches()).toBe(1);
+				expect(page.items).toMatchObject([{ externalId: 'o2', subject: SUBJECT }]);
+			});
+
+			it('starts a new read without the masters of another one', async () => {
+				const provider = new MicrosoftGraphProvider(config);
+				mockTokenThen(
+					graphResponse({ 'value': [master, occurrence('o1', 10)], '@odata.nextLink': NEXT_LINK }),
+					graphResponse({ 'value': [occurrence('o2', 14)], '@odata.deltaLink': DELTA_LINK }),
+					graphResponse(master),
+				);
+
+				await provider.listEvents(MAILBOX, timeWindow);
+				await provider.listEvents(MAILBOX, timeWindow);
+
+				expect(masterFetches()).toBe(1);
+			});
+
+			it('lets go of the masters of a read that never came back for its next page', async () => {
+				const now = jest.spyOn(Date, 'now');
+				const startedAt = Date.parse('2026-08-21T09:00:00Z');
+				const provider = new MicrosoftGraphProvider(config);
+				mockTokenThen(
+					graphResponse({ 'value': [master, occurrence('o1', 10)], '@odata.nextLink': NEXT_LINK }),
+					graphResponse({ 'value': [], '@odata.deltaLink': DELTA_LINK }),
+					graphResponse({ 'value': [occurrence('o2', 14)], '@odata.deltaLink': DELTA_LINK }),
+					graphResponse(master),
+				);
+
+				now.mockReturnValue(startedAt);
+				await provider.listEvents(MAILBOX, timeWindow);
+
+				now.mockReturnValue(startedAt + 6 * 60 * 1000);
+				await provider.listEvents('other@contoso.com', timeWindow);
+				await provider.listEvents(MAILBOX, timeWindow, NEXT_LINK);
+
+				expect(masterFetches()).toBe(1);
+			});
+		});
 	});
 
 	describe('error mapping', () => {
