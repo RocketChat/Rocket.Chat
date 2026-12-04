@@ -35,7 +35,7 @@ const ContactInfo = ({ contact, onEdit, onClose }: ContactInfoProps) => {
 	const labelOf = useContactLabel();
 	const { canCall, isCallInProgress, call } = useContactCall();
 	const composeEmail = useComposeEmail();
-	const { _id, source, displayName, emails, phones, categories, companyName, officeLocation, _updatedAt } = contact;
+	const { _id, source, displayName, emails, phones, categories, companyName, officeLocation, avatarETag, _updatedAt } = contact;
 	const getContactAvatarPath = useContactAvatarPath();
 
 	// A labelled address says something an unlabelled one does not, so it gets its own field to say it in.
@@ -55,7 +55,7 @@ const ContactInfo = ({ contact, onEdit, onClose }: ContactInfoProps) => {
 					<InfoPanelSection>
 						<InfoPanelTitle
 							title={displayName}
-							icon={<BaseAvatar size='x32' url={getContactAvatarPath({ contactId: _id, etag: _updatedAt })} />}
+							icon={<BaseAvatar size='x32' url={getContactAvatarPath({ contactId: _id, etag: avatarETag ?? _updatedAt })} />}
 						/>
 					</InfoPanelSection>
 					<InfoPanelSection>
