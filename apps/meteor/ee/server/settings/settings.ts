@@ -50,7 +50,9 @@ SettingsEvents.on('fetch-settings', (settings): void => {
 });
 
 async function updateSettings(): Promise<void> {
-	void Settings.findEnterpriseSettings().forEach((record: ISetting) => settings.set(record));
+	for await (const record of Settings.findEnterpriseSettings()) {
+		settings.set(record);
+	}
 }
 
 export const syncSettingsWithLicense = async (): Promise<void> => {
