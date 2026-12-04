@@ -4,7 +4,7 @@ import { ILivechatAgentStatus, isOmnichannelRoom } from '@rocket.chat/core-typin
 import { Logger } from '@rocket.chat/logger';
 import { LivechatContacts, LivechatRooms } from '@rocket.chat/models';
 import { registerGuest } from '@rocket.chat/omni-core';
-import { validateEmail, wrapExceptions } from '@rocket.chat/tools';
+import { validateEmail } from '@rocket.chat/tools';
 import { Accounts } from 'meteor/accounts-base';
 
 import { businessHourManager } from './business-hour';
@@ -25,7 +25,6 @@ import { ContactMerger, type FieldAndValue } from './contacts/ContactMerger';
 const logger = new Logger('LivechatStartup');
 
 // TODO this patch is temporary because `ContactMerger` still a lot of dependencies, so it is not suitable to be moved to omni-core package
-// TODO add tests covering the ContactMerger usage
 registerGuest.patch(async (originalFn, newData, options) => {
 	const visitor = await originalFn(newData, options);
 	if (!visitor) {
@@ -34,13 +33,8 @@ registerGuest.patch(async (originalFn, newData, options) => {
 
 	const { name, phone, email, username } = newData;
 
-	const validatedEmail =
-		email &&
-		wrapExceptions(() => {
-			const trimmedEmail = email.trim().toLowerCase();
-			validateEmail(trimmedEmail);
-			return trimmedEmail;
-		}).suppress();
+	const trimmedEmail = email?.trim().toLowerCase();
+	const validatedEmail = trimmedEmail && validateEmail(trimmedEmail) ? trimmedEmail : undefined;
 
 	const fields = [
 		{ type: 'name', value: name },
