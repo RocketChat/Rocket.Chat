@@ -53,6 +53,7 @@ export interface IRoomService {
 		},
 	): Promise<void>;
 	getValidRoomName(displayName: string, roomId?: string, options?: { allowDuplicates?: boolean }): Promise<string>;
+	getUserRoomIds(uid: IUser['_id']): Promise<IRoom['_id'][]>;
 	saveRoomTopic(
 		roomId: string,
 		roomTopic: string | undefined,

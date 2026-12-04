@@ -241,7 +241,7 @@ const rolesRoutes = API.v1
 				throw new ClientSafeError('error-role-protected', 'Cannot delete a protected role');
 			}
 
-			if ((await Roles.countUsersInRole(role._id)) > 0) {
+			if ((await Authorization.countUsersInRole(role._id)) > 0) {
 				throw new ClientSafeError('error-role-in-use', "Cannot delete role because it's in use");
 			}
 
@@ -296,7 +296,7 @@ const rolesRoutes = API.v1
 			}
 
 			if (role._id === 'admin') {
-				const adminCount = await Roles.countUsersInRole('admin');
+				const adminCount = await Authorization.countUsersInRole('admin');
 				if (adminCount === 1) {
 					throw new ClientSafeError('error-admin-required', 'You need to have at least one admin');
 				}

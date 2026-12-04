@@ -40,7 +40,6 @@ import type {
 	AnyBulkWriteOperation,
 } from 'mongodb';
 
-import { Rooms, Subscriptions } from '../proxies';
 import { BaseRaw, type TrashStore } from './BaseRaw';
 import { queryAvailableAgentsForSelection, queryStatusAgentOnline } from '../helpers';
 
@@ -2879,20 +2878,6 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return this.findOne<T, O>(query, options);
 	}
 
-	async findByRoomId<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
-		rid: IRoom['_id'],
-		options?: O,
-	): Promise<FindCursor<DocumentWithProjection<T, O>>> {
-		const data = (await Subscriptions.findByRoomId(rid).toArray()).map((item) => item.u._id);
-		const query = {
-			_id: {
-				$in: data,
-			},
-		};
-
-		return this.find<T, O>(query, options);
-	}
-
 	findByUsernames<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		usernames: string[],
 		options?: O,
@@ -3677,12 +3662,8 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return this.countDocuments({ active: true, __rooms: rid });
 	}
 
-	async countActiveUsersInDMRoom(rid: string) {
-		const room = await Rooms.findOneById(rid, { projection: { uids: 1 } });
-		if (!room?.uids?.length) {
-			return 0;
-		}
-		return this.countDocuments({ _id: { $in: room.uids }, active: true });
+	countActiveUsersByIds(ids: IUser['_id'][]) {
+		return this.countDocuments({ _id: { $in: ids }, active: true });
 	}
 
 	addEmailVerificationToken(_id: IUser['_id'], tokenRecord: EmailVerificationTokenRecord) {
