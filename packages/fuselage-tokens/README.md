@@ -79,7 +79,7 @@ Every category is available as `dist/<category>.json`, `dist/<category>.d.json.t
 | `badge`        | Badge backgrounds (`level-0` to `level-4`).                                                                                                                            |
 | `button`       | Button background and text colors per variant and state.                                                                                                               |
 | `shadow`       | Shadow colors (`highlight`, `danger`, `elevation-1`…).                                                                                                                 |
-| `typography`   | `fontFamily` (`sans`, `mono`) and `fontScale` (`hero`, `h1`–`h5`, `p1`, `p1m`, `p1b`, `p2`, `p2m`, `p2b`, `c1`, `c2`, `micro`).                                        |
+| `typography`   | `fontFamily` (`sans`, `mono`) and `fontScale` (`hero`, `h1`–`h5`, `p1`, `p1m`, `p1b`, `p2`, `p2m`, `p2b`, `c1`, `c2`, `micro`, `microm`).                                        |
 | `breakpoints`  | `xs`, `sm`, `md`, `lg`, `xl`, `xxl` and `xxxl`, each with `minViewportWidth`, `columns` and `gutterWidth`.                                                             |
 | `border`       | `radius` (`none`, `default`, `small`, `medium`, `large`, `extra-large`, `full`) and `width` (`none`, `default`, `medium`, `large`, `extra-large`).                     |
 | `spacing`      | The spacing scale for margins, paddings and gaps: `x4`, `x8`, `x12`, `x16`, `x20`, `x24`, `x32` and `x40`. The SCSS map holds them in `px`.                            |

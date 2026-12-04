@@ -450,6 +450,18 @@ describe('ItemMeta', () => {
 
 		expect(screen.getByText('Invite one user to join this channel')).toHaveClass('rcx-item__meta--truncate');
 	});
+
+	it('uses the small size only with `size="small"`', () => {
+		render(
+			<>
+				<ItemMeta>10:42</ItemMeta>
+				<ItemMeta size='small'>10:43</ItemMeta>
+			</>,
+		);
+
+		expect(screen.getByText('10:42')).not.toHaveClass('rcx-item__meta--small');
+		expect(screen.getByText('10:43')).toHaveClass('rcx-item__meta--small');
+	});
 });
 
 describe('ItemMedia', () => {
