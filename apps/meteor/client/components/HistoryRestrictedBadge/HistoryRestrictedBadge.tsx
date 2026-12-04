@@ -3,18 +3,17 @@ import { useFormatDateAndTime } from '@rocket.chat/ui-client';
 import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 
-export type HistoryRestrictedBadgeProps = Omit<ComponentProps<typeof Icon>, 'name' | 'color' | 'role'> & {
+export type HistoryRestrictedBadgeProps = Pick<ComponentProps<typeof Icon>, 'size'> & {
 	historyVisibleFrom: string | Date;
 };
 
-const HistoryRestrictedBadge = ({ historyVisibleFrom, ...props }: HistoryRestrictedBadgeProps) => {
+const HistoryRestrictedBadge = ({ historyVisibleFrom, size = 'x20' }: HistoryRestrictedBadgeProps) => {
 	const { t } = useTranslation();
 	const formatDateAndTime = useFormatDateAndTime();
 
 	return (
 		<Icon
-			size='x20'
-			{...props}
+			size={size}
 			role='status'
 			color='hint'
 			name='eye-off'
