@@ -1,4 +1,4 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, HTMLAttributes } from 'react';
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, DOMAttributes, HTMLAttributes } from 'react';
 
 import type { WebLinkAttributes, WebPressAlias, WebProps } from './WebAttributes';
 import type { WebInteractionHandlers } from '../helpers/pickWebInteractionHandlers';
@@ -15,6 +15,12 @@ type WebContainerProps<TContract, TElement extends Element> = WebProps<TContract
 	Pick<HTMLAttributes<TElement>, 'title' | 'tabIndex' | 'onClick'>;
 
 export type WebDivProps<TContract> = WebContainerProps<TContract, HTMLDivElement>;
+/**
+ * A `div` container a toolbar hook drives: it also takes the capture handlers that move the focus between its items with
+ * the arrow keys.
+ */
+export type WebToolbarDivProps<TContract> = WebDivProps<TContract> &
+	Pick<DOMAttributes<HTMLDivElement>, 'onKeyDownCapture' | 'onFocusCapture' | 'onBlurCapture'>;
 export type WebSpanProps<TContract> = WebContainerProps<TContract, HTMLSpanElement>;
 /** For the sectioning elements, which have no interface of their own: `nav`, `footer`, `section`. */
 export type WebSectionProps<TContract> = WebContainerProps<TContract, HTMLElement>;

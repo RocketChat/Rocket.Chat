@@ -145,6 +145,8 @@ const generateItem = () => {
 		danger: { color: themed('status-font-on-danger') },
 		success: { color: themed('status-font-on-success') },
 		warning: { color: themed('status-font-on-warning') },
+		strong: { color: themed('font-titles-labels') },
+		primary: { color: themed('status-font-on-primary') },
 		disabled: { color: themed('font-disabled') },
 		editing: { color: themed('status-font-on-warning-2') },
 	};
@@ -206,6 +208,12 @@ const generateItemGroup = () => {
 		constant('itemGroupRings', dropRings),
 		constant('itemGroupPositioned', { position: 'relative' }),
 		constant('itemGroupHidden', { display: 'none' }),
+		constant('itemGroupInsets', {
+			none: {},
+			sm: { paddingBlock: space('x8') },
+			md: { paddingBlock: space('x12') },
+			lg: { paddingBlock: space('x16') },
+		}),
 	].join('\n\n');
 };
 
@@ -323,6 +331,7 @@ const generateItemDescription = () => {
 		constant('itemDescriptionFrame', frame),
 		constant('itemDescriptionVariants', {
 			wrap: { true: wrapping },
+			fill: { true: { flexBasis: 0 } },
 			// One owner of the size and the weight: the highlighted weight wins over the large size's
 			scale: { 'large': fontScale('p2'), highlighted, 'large-highlighted': { ...fontScale('p2'), ...highlighted } },
 			// After the title on its line, and on a line of its own where the list is narrow

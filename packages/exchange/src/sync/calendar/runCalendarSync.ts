@@ -1,4 +1,5 @@
 import type { IUser } from '@rocket.chat/core-typings';
+import { Users } from '@rocket.chat/models';
 
 import { applyDeferredSideEffects } from './applyDeferredSideEffects';
 import { isExchangeError } from '../../errors';
@@ -61,6 +62,12 @@ export const runCalendarSync = async (): Promise<CalendarSyncRunSummary> => {
 
 			// One unmappable user must not end the run.
 			if (!mailbox) {
+				summary.skipped++;
+				return;
+			}
+
+			// A run can take long, so a user listed at its start may be deleted before their turn comes.
+			if (!(await Users.findOneById(uid, { projection: { _id: 1 } }))) {
 				summary.skipped++;
 				return;
 			}

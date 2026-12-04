@@ -56,7 +56,11 @@ export type ItemContract = ItemPartContract & {
 	 * Marks the row as the one being edited, as a message whose text is in the composer.
 	 */
 	editing?: boolean;
-	variant?: 'danger' | 'success' | 'warning';
+	/**
+	 * The color of the row's text. `strong` is the color of titles and labels, as for a navigation link among rows;
+	 * `primary` is the color of text on the primary status, as for an option that stands out among others.
+	 */
+	variant?: 'danger' | 'success' | 'warning' | 'strong' | 'primary';
 	/**
 	 * Widens the gap between the slots, as a row whose content takes two lines needs. A row told nothing counts the
 	 * children of the `ItemContent` it holds directly; a row that holds it through another component says so here.
@@ -133,6 +137,11 @@ export type ItemDescriptionContract = ItemPartContract & {
 	 * `large` uses the title's text size, for a status or any line that should read as much as the title.
 	 */
 	size?: 'default' | 'large';
+	/**
+	 * On a line of an `ItemRow`, takes only the width the other slots leave, so a long description truncates before a badge
+	 * beside it shrinks.
+	 */
+	fill?: boolean;
 };
 
 export type ItemDividerContract = ItemPartContract & {
@@ -157,6 +166,10 @@ export type ItemDropSlotContract = ItemPartContract & {
 };
 
 export type ItemGroupContract = ItemPartContract & {
+	/**
+	 * Adds space above the first row and below the last, as a list that sits flush against a header.
+	 */
+	insetBlock?: ItemInset;
 	/**
 	 * Sets the indent steps of nested groups: `compact` for rows led by a 20px icon or avatar,
 	 * `extended` for rows led by a 36px avatar whose sub-rows use a 28px one. Nested groups inherit it.

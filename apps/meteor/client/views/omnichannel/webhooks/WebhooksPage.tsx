@@ -2,7 +2,6 @@ import type { SettingValue } from '@rocket.chat/core-typings';
 import { css } from '@rocket.chat/css-in-js';
 import type { SelectOption } from '@rocket.chat/fuselage';
 import {
-	Box,
 	FieldGroup,
 	Field,
 	FieldRow,
@@ -206,15 +205,13 @@ const WebhooksPage = ({ settings }: WebhooksPageProps) => {
 						<Field>
 							<FieldLabel>{t('Send_request_on')}</FieldLabel>
 							<FieldRow>
-								<Box width='full' display='flex' alignItems='stretch' justifyContent='stretch'>
-									<Controller
-										control={control}
-										name='sendOn'
-										render={({ field: { onChange, value } }) => (
-											<MultiSelect value={value} onChange={onChange} options={sendOptions} placeholder={t('Select_an_option')} />
-										)}
-									/>
-								</Box>
+								<Controller
+									control={control}
+									name='sendOn'
+									render={({ field: { onChange, value } }) => (
+										<MultiSelect value={value} onChange={onChange} options={sendOptions} placeholder={t('Select_an_option')} />
+									)}
+								/>
 							</FieldRow>
 						</Field>
 						<Field>

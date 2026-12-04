@@ -1,6 +1,7 @@
 import type {
 	AvailableAgentsAggregation,
 	IUser,
+	ISubscription,
 	IRole,
 	ILivechatAgent,
 	UserStatus,
@@ -17,6 +18,7 @@ import type {
 	Document,
 	UpdateResult,
 	FindCursor,
+	AggregationCursor,
 	FindOptions,
 	Filter,
 	InsertOneResult,
@@ -30,7 +32,31 @@ import type {
 import type { FindPaginated, IBaseModel } from './IBaseModel';
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
 
+export type RoomMembersByRoleOptions = {
+	rid: string;
+	matchUserFilter: Document;
+	visibleStatus: string | Document;
+	sortCriteria: Document;
+	skip: number;
+	limit: number;
+	subscriptionsCollection: string;
+};
+
+export type UserWithRoleAndSubscriptionData = IUser & {
+	subscription: Pick<ISubscription, '_id' | 'status' | 'ts' | 'roles'>;
+};
+
 export interface IUsersModel extends IBaseModel<IUser> {
+	findRoomMembersSortedByRole(options: RoomMembersByRoleOptions): AggregationCursor<UserWithRoleAndSubscriptionData>;
+
+	findPaginatedWithCaseInsensitiveName(
+		query: Document,
+		projection: Document,
+		sort: Document,
+		offset: number,
+		count: number,
+	): Promise<{ sortedResults: IUser[]; totalCount: { total: number }[] }>;
+
 	addRolesByUserId(uid: IUser['_id'], roles: IRole['_id'][]): Promise<UpdateResult>;
 	findUsersInRoles<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		roles: IRole['_id'][] | IRole['_id'],
@@ -124,6 +150,11 @@ export interface IUsersModel extends IBaseModel<IUser> {
 
 	findOneByUsernameIgnoringCase<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		username: IUser['username'],
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null>;
+
+	findOneLocalByUsernameIgnoringCase<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		username: string,
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null>;
 

@@ -11,10 +11,10 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useActiveUsers } from './useActiveUsers';
+import ChartFrame from '../../../../components/dashboards/ChartFrame';
 import DownloadDataButton from '../../../../components/dashboards/DownloadDataButton';
 import CounterSet from '../../../../components/dataView/CounterSet';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
-import ChartFrame from '../layout/ChartFrame';
 import EngagementDashboardCardFilter from '../layout/EngagementDashboardCardFilter';
 import LegendSymbol from '../layout/LegendSymbol';
 

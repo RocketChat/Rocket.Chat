@@ -102,4 +102,29 @@ describe('PressTarget on React Native', () => {
 	it('sets no accessibilityState when no state is given', () => {
 		expect(press({ onPress: jest.fn() }).props).not.toHaveProperty('accessibilityState');
 	});
+
+	it('hands a text frame the press itself instead of wrapping it', () => {
+		const onPress = jest.fn();
+		const frame = <span data-frame>Name</span>;
+		const element = renderPressTarget({ press: { onPress, role: 'link', testID: 'name' }, children: frame, text: true }) as ReactElement<
+			Record<string, unknown>
+		>;
+
+		expect(element.type).toBe('span');
+		expect(element.props).toMatchObject({
+			'data-frame': true,
+			'children': 'Name',
+			'role': 'link',
+			'accessibilityRole': 'link',
+			'testID': 'name',
+		});
+		(element.props.onPress as () => void)();
+		expect(onPress).toHaveBeenCalledTimes(1);
+	});
+
+	it('leaves a text frame nobody listens to untouched', () => {
+		const frame = <span>Name</span>;
+
+		expect(renderPressTarget({ press: {}, children: frame, text: true })).toEqual(<>{frame}</>);
+	});
 });

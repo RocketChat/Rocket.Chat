@@ -68,6 +68,19 @@ const itemGroupHidden = {
 	display: 'none',
 } as const;
 
+const itemGroupInsets = {
+	none: {},
+	sm: {
+		paddingBlock: '$space.x8',
+	},
+	md: {
+		paddingBlock: '$space.x12',
+	},
+	lg: {
+		paddingBlock: '$space.x16',
+	},
+} as const;
+
 // end of generated
 
 // Deeper groups keep the indent of this depth, so titles never run out of room
@@ -83,6 +96,7 @@ const ItemGroupFrame = styled(View, {
 		cursor: { 'not-allowed': { cursor: 'not-allowed' } },
 		positioned: { true: itemGroupPositioned, false: {} },
 		hidden: { true: itemGroupHidden, false: {} },
+		insetBlock: itemGroupInsets,
 	},
 });
 
@@ -105,7 +119,19 @@ const ringOf = (dropTarget: ItemGroupProps['dropTarget']) => {
  * Placed inside a row's list item, it becomes that row's sub-list and indents one level.
  */
 const ItemGroup = (props: ItemGroupProps) => {
-	const { is = 'div', density: densityProp, guide, dragging, dropTarget, dropIndicator, dropDisabled, dropped, hidden, children } = props;
+	const {
+		is = 'div',
+		insetBlock = 'none',
+		density: densityProp,
+		guide,
+		dragging,
+		dropTarget,
+		dropIndicator,
+		dropDisabled,
+		dropped,
+		hidden,
+		children,
+	} = props;
 	const parent = useItemGroupContext();
 	const depth = Math.min(parent.depth + 1, maxIndentDepth);
 	const density = densityProp ?? parent.density;
@@ -150,6 +176,7 @@ const ItemGroup = (props: ItemGroupProps) => {
 					ring={ring}
 					cursor={dropDisabled ? 'not-allowed' : undefined}
 					positioned={!!dropIndicator || guided}
+					insetBlock={insetBlock}
 					hidden={!!hidden}
 					className={classes}
 					render={
@@ -181,6 +208,7 @@ const ItemGroup = (props: ItemGroupProps) => {
 					ring={ring}
 					cursor={dropDisabled ? 'not-allowed' : undefined}
 					positioned={!!dropIndicator || guided}
+					insetBlock={insetBlock}
 					hidden={!!hidden}
 					className={classes}
 					render={
@@ -211,6 +239,7 @@ const ItemGroup = (props: ItemGroupProps) => {
 				ring={ring}
 				cursor={dropDisabled ? 'not-allowed' : undefined}
 				positioned={!!dropIndicator || guided}
+				insetBlock={insetBlock}
 				hidden={!!hidden}
 				className={classes}
 				render={
