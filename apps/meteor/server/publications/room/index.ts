@@ -8,6 +8,7 @@ import _ from 'underscore';
 import { roomFields } from '../../../lib/publishFields';
 import { canAccessRoomAsync } from '../../lib/authorization';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
+import { withVisibleLastMessage } from '../../lib/messages/historyVisibility';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
 import { settings } from '../../settings';
 
@@ -39,12 +40,12 @@ export const roomsGetMethod = async (userId?: string | null, updatedAt?: Date): 
 
 	if (updatedAt instanceof Date) {
 		return {
-			update: await Rooms.findByIdsUpdatedAfter(rids, updatedAt, options).toArray(),
+			update: await withVisibleLastMessage(userId, await Rooms.findByIdsUpdatedAfter(rids, updatedAt, options).toArray()),
 			remove: await Rooms.trashFindDeletedAfter(updatedAt, {}, { projection: { _id: 1, _deletedAt: 1 } }).toArray(),
 		};
 	}
 
-	return Rooms.findByIds(rids, options).toArray();
+	return withVisibleLastMessage(userId, await Rooms.findByIds(rids, options).toArray());
 };
 
 Meteor.methods<ServerMethods>({
@@ -96,6 +97,7 @@ Meteor.methods<ServerMethods>({
 			delete room.lastMessage;
 		}
 
-		return roomMap(room);
+		const [visibleRoom] = await withVisibleLastMessage(user?._id, [room]);
+		return roomMap(visibleRoom);
 	},
 });
