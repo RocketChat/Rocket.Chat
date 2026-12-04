@@ -27,8 +27,9 @@ of what the code already records: no lists of routes, call sites or registered t
 be complete, no counts, no copied constant values: name the constant, and give a value only where
 the doc argues for it. Give examples with "such as" and point to the file or script that holds the
 full set. A new entry in the code must not make a doc wrong; when a review finds a list missing one,
-rewrite the list as its rule instead of adding the entry. Known bugs and gaps go in an issue, not in
-the doc. ADRs, proposals and reference tables are exempt.
+rewrite the list as its rule instead of adding the entry. Known bugs and unfinished work go in an
+issue, not in the doc; a limitation kept by design is a rule and stays. ADRs, proposals and
+reference tables are exempt.
 
 Changes never introduce lint warnings. When a warning can't be avoided, disable the rule on
 that line with `// oxlint-disable-next-line <rule> -- <reason>`, where the reason says why the
