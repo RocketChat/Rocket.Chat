@@ -66,8 +66,8 @@ DDP server claims its endpoints. Any other upgrade goes to Meteor's server.
   registered before it, so it does not depend on module evaluation order.
 - **A `WebApp.connectHandlers` handler** still works and is reached through the fallback. Don't add new ones.
 
-Routes on the root app see the request before Meteor strips the `ROOT_URL` path prefix. `/theme.css` and the DDP
-endpoints add the prefix to their path. Every other route answers at the root, as the raw handlers it replaced did:
+Routes on the root app see the request before Meteor strips the `ROOT_URL` path prefix. `/theme.css`, the OAuth2
+server and the DDP endpoints add the prefix to their path. Every other route answers at the root, as the raw handlers it replaced did:
 the REST API, webhooks and health probes
 ([ADR 0009](../adr/0009-web-client-built-by-vite-served-by-the-server.md)), and `/_timesync`, which reads a prefix
 global that is never set.
