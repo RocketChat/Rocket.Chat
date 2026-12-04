@@ -7219,6 +7219,14 @@ describe('[Users]', () => {
 				expect(await isLoggedIn(userCredentials)).to.be.false;
 			});
 
+			it('should keep the caller logged in when there is no TOTP to reset', async () => {
+				const { userCredentials } = await createLoggedInUser();
+
+				await request.post(api('users.resetTOTP')).set(userCredentials).send({}).expect(200);
+
+				expect(await isLoggedIn(userCredentials)).to.be.true;
+			});
+
 			it('should refuse an unknown user', async () => {
 				const { body } = await request.post(api('users.resetTOTP')).set(credentials).send({ userId: 'unknown-user' }).expect(400);
 

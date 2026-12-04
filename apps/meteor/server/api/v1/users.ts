@@ -719,7 +719,7 @@ API.v1.addRoute(
 
 			const hidden = await getUsersHiddenFrom(this.userId);
 
-			const actualSort = sort ? { ...sort } : { username: 1 };
+			const actualSort: Record<string, 1 | -1> = sort ? { ...sort } : { username: 1 };
 
 			if (sort?.status) {
 				actualSort.active = sort.status;
@@ -730,54 +730,16 @@ API.v1.addRoute(
 				actualSort.nameInsensitive = sort.name;
 			}
 
-			const limit =
-				count !== 0
-					? [
-							{
-								$limit: count,
-							},
-						]
-					: [];
-
-			const result = await Users.col
-				.aggregate<{ sortedResults: IUser[]; totalCount: { total: number }[] }>([
-					{
-						$match: nonEmptyQuery,
-					},
-					{
-						$project: {
-							...inclusiveFields,
-							...(includeCustomFields && { customFields: 1 }),
-						},
-					},
-					{
-						$addFields: {
-							nameInsensitive: {
-								$toLower: '$name',
-							},
-						},
-					},
-					{
-						$facet: {
-							sortedResults: [
-								{
-									$sort: actualSort,
-								},
-								{
-									$skip: offset,
-								},
-								...limit,
-							],
-							totalCount: [{ $group: { _id: null, total: { $sum: 1 } } }],
-						},
-					},
-				])
-				.toArray();
-
 			const {
 				sortedResults: users,
 				totalCount: [{ total } = { total: 0 }],
-			} = result[0];
+			} = await Users.findPaginatedWithCaseInsensitiveName(
+				nonEmptyQuery,
+				{ ...inclusiveFields, ...(includeCustomFields && { customFields: 1 }) },
+				actualSort,
+				offset,
+				count,
+			);
 
 			return API.v1.success({
 				users: redactHiddenUsers(users, hidden),

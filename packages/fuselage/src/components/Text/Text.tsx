@@ -45,17 +45,24 @@ export type TextProps = ElementProps<
 	color?: TextColor;
 	/** Keeps the text on one line, cut with an ellipsis when it does not fit. */
 	truncate?: boolean;
+	/** Wraps a word too long for its line, such as a link, instead of letting it overflow. */
+	breakWords?: boolean;
 };
 
-export const textClassName = ({ fontScale, color, truncate }: Pick<TextProps, 'fontScale' | 'color' | 'truncate'>) =>
-	cxx('rcx-text')(fontScale && `font-scale-${fontScale}`, color && `color-${color}`, truncate && 'truncate');
+export const textClassName = ({
+	fontScale,
+	color,
+	truncate,
+	breakWords,
+}: Pick<TextProps, 'fontScale' | 'color' | 'truncate' | 'breakWords'>) =>
+	cxx('rcx-text')(fontScale && `font-scale-${fontScale}`, color && `color-${color}`, truncate && 'truncate', breakWords && 'break-words');
 
 /**
  * Text set in one of the design system's font scales and text colours.
  */
-function Text({ is = 'div', fontScale, color, truncate, className, ...props }: TextProps) {
+function Text({ is = 'div', fontScale, color, truncate, breakWords, className, ...props }: TextProps) {
 	return createElement(resolveTextHost(is), {
-		className: cx(textClassName({ fontScale, color, truncate }), className),
+		className: cx(textClassName({ fontScale, color, truncate, breakWords }), className),
 		...props,
 	});
 }

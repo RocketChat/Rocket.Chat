@@ -174,9 +174,10 @@ const ItemGroupTitle = (props: ItemGroupTitleProps) => {
 		);
 	}
 
+	// A `div` that acts as a button, around content a `button` cannot hold such as a heading, looks like one
 	return (
 		<ItemGroupTitleFrame
-			button={false}
+			button={props.role === 'button'}
 			className={classes}
 			render={
 				<div

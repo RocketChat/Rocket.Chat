@@ -7,7 +7,7 @@ addMigration({
 	name: 'Remove redundant statistics createdAt descending index',
 	async up() {
 		try {
-			await Statistics.col.dropIndex('createdAt_-1');
+			await Statistics.dropIndex('createdAt_-1');
 		} catch {
 			// Index might not exist on fresh installations
 		}

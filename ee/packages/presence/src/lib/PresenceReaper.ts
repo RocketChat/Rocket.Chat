@@ -128,7 +128,7 @@ export class PresenceReaper {
 		}
 
 		if (isNonEmptyArray(operations)) {
-			await UsersSessions.col.bulkWrite(operations);
+			await UsersSessions.bulkWrite(operations);
 			await this.onUpdate(operations.map((op) => op.updateOne.filter._id));
 		}
 	}

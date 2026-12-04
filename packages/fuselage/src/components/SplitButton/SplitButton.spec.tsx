@@ -6,12 +6,19 @@ import { useContext } from 'react';
 
 import SplitButton from './SplitButton';
 import * as stories from './SplitButton.stories';
+import SplitButtonTrigger from './SplitButtonTrigger';
 import { render } from '../../testing';
+import { IconButton } from '../Button';
 import { SegmentContext } from '../Button/SegmentContext';
 
-const { Default, Danger, Variants } = composeStories(stories);
+const { Default, Danger, Disabled, Variants } = composeStories(stories);
 
 const Position = ({ name }: { name: string }) => <span data-testid={name}>{useContext(SegmentContext)?.position}</span>;
+
+const paintOf = (element: HTMLElement) => {
+	const { color, backgroundColor, borderColor } = getComputedStyle(element);
+	return { color, backgroundColor, borderColor };
+};
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 
@@ -50,6 +57,27 @@ describe('[SplitButton Component]', () => {
 
 		expect(screen.getByRole('menu')).toBeInTheDocument();
 		expect(trigger).toHaveAttribute('aria-expanded', 'true');
+	});
+
+	it('paints a disabled trigger like the disabled action next to it', () => {
+		render(<Disabled />);
+
+		const action = screen.getByRole('button', { name: 'Send' });
+		const trigger = screen.getByRole('button', { name: 'Send options' });
+		expect(paintOf(trigger)).toEqual(paintOf(action));
+	});
+
+	it('paints a disabled trigger like the disabled action next to it in a colored group', () => {
+		render(
+			<SplitButton danger aria-label='Leave call'>
+				<SplitButtonTrigger variant='secondary' size='small' disabled icon='chevron-up' aria-label='Leave options' />
+				<IconButton variant='secondary-danger' size='small' disabled icon='phone-off' aria-label='Leave call' />
+			</SplitButton>,
+		);
+
+		const action = screen.getByRole('button', { name: 'Leave call' });
+		const trigger = screen.getByRole('button', { name: 'Leave options' });
+		expect(paintOf(trigger)).toEqual(paintOf(action));
 	});
 
 	it('marks the group as danger', () => {

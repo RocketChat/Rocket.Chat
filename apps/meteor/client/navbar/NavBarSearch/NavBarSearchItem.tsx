@@ -13,16 +13,16 @@ export type NavBarSearchItemProps = {
 	selected?: boolean;
 	badges?: ReactNode;
 	clickable?: boolean;
-} & Omit<ComponentProps<typeof SidebarItem>, 'title' | 'children'>;
+} & Omit<ComponentProps<typeof SidebarItem>, 'title' | 'children' | 'highlighted'>;
 
 const NavBarSearchItem = ({ icon, title, avatar, actions, unread, badges, ...props }: NavBarSearchItemProps) => {
 	const optionProps = useSearchOptionProps(props.id);
 
 	return (
-		<SidebarItem role='option' {...props} {...optionProps}>
+		<SidebarItem role='option' {...props} {...optionProps} highlighted={unread}>
 			{avatar && <SidebarItemAvatarWrapper>{avatar}</SidebarItemAvatarWrapper>}
 			{icon && icon}
-			<SidebarItemTitle unread={unread}>{title}</SidebarItemTitle>
+			<SidebarItemTitle>{title}</SidebarItemTitle>
 			{badges && badges}
 			{actions && actions}
 		</SidebarItem>
