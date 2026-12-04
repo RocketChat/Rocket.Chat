@@ -43,7 +43,7 @@ export type RoomMembersByRoleOptions = {
 };
 
 export type UserWithRoleAndSubscriptionData = IUser & {
-	subscription: Pick<ISubscription, '_id' | 'status' | 'ts' | 'roles'>;
+	subscription: Pick<ISubscription, '_id' | 'status' | 'ts' | 'roles' | 'historyVisibleFrom'>;
 };
 
 export interface IUsersModel extends IBaseModel<IUser> {
