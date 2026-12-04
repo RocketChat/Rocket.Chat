@@ -241,7 +241,7 @@ export class UploadService extends ServiceClassInternal implements IUploadServic
 		await FileUpload.getStore('Avatars').insert({ userId, contactId, type: contentType, size: buffer.byteLength }, buffer);
 	}
 
-	async deleteContactAvatar({ _id, store }: Pick<IAvatar, '_id' | 'store'>): Promise<void> {
+	async deleteContactAvatar({ _id, store }: Required<Pick<IAvatar, '_id' | 'store'>>): Promise<void> {
 		await FileUpload.getStoreByName(store).delete(_id);
 	}
 }

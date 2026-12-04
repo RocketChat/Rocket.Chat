@@ -13,8 +13,8 @@ export const saveContactAvatar = async (
 ): Promise<void> => {
 	const current = await Avatars.findOneContactAvatar(contactId, { projection: { _id: 1, store: 1 } });
 
-	if (current) {
-		await Upload.deleteContactAvatar(current);
+	if (current?.store) {
+		await Upload.deleteContactAvatar({ _id: current._id, store: current.store });
 	}
 
 	await Upload.insertContactAvatar({ userId: ownerId, contactId, contentType, buffer: Buffer.from(data) });
