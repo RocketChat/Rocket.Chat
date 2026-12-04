@@ -1,6 +1,7 @@
-import { api, MediaCall, Settings, VideoConf } from '@rocket.chat/core-services';
+import { Abac, api, MediaCall, Settings, VideoConf } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
 
+import { forgetMessageReaders } from './messageReaderGate';
 import { NotificationsModule } from './notifications.module';
 import { Streamer } from './streamer.module';
 
@@ -9,6 +10,7 @@ jest.mock('@rocket.chat/core-services', () => ({
 	VideoConf: { validateAction: jest.fn() },
 	MediaCall: { processSerializedSignal: jest.fn() },
 	Settings: { get: jest.fn() },
+	Abac: { getReaderAccess: jest.fn() },
 }));
 
 jest.mock('@rocket.chat/logger', () => ({
@@ -243,6 +245,57 @@ describe('NotificationsModule', () => {
 			});
 
 			expect(emitToOne).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('labelled messages on the room stream', () => {
+		const requirement = { policyId: '1', classification: '2', required: ['k'], anyOf: [] };
+		const labelled = {
+			_id: 'm1',
+			rid: 'room1',
+			securityLabel: { policyId: '1', classification: '2', categories: [] },
+			securityAccess: requirement,
+		};
+		const subscriber = (userId: string | undefined) => ({ userId, _session: { userId } }) as any;
+
+		beforeEach(() => {
+			forgetMessageReaders();
+			jest.mocked(Abac.getReaderAccess).mockReset();
+			jest
+				.mocked(Abac.getReaderAccess)
+				.mockImplementation(async (userId: string) =>
+					userId === 'cleared' ? [{ policyId: '1', classifications: ['1', '2'], keys: ['k'] }] : [],
+				);
+		});
+
+		it('delivers an unlabelled message to every subscriber without asking for clearances', async () => {
+			expect(await notifications.streamRoomMessage.isEmitAllowed(subscriber('uncleared'), 'room1', { _id: 'm0', rid: 'room1' })).toBe(true);
+			expect(Abac.getReaderAccess).not.toHaveBeenCalled();
+		});
+
+		it('delivers a labelled message only to subscribers cleared for it', async () => {
+			expect(await notifications.streamRoomMessage.isEmitAllowed(subscriber('cleared'), 'room1', labelled)).toBe(true);
+			expect(await notifications.streamRoomMessage.isEmitAllowed(subscriber('uncleared'), 'room1', labelled)).toBe(false);
+			expect(await notifications.streamRoomMessage.isEmitAllowed(subscriber(undefined), 'room1', labelled)).toBe(false);
+		});
+
+		it('withholds a labelled message when the clearances cannot be read', async () => {
+			jest.mocked(Abac.getReaderAccess).mockRejectedValue(new Error('no abac service'));
+
+			expect(await notifications.streamRoomMessage.isEmitAllowed(subscriber('cleared'), 'room1', labelled)).toBe(false);
+		});
+
+		it("asks for a subscriber's clearances once across messages", async () => {
+			await notifications.streamRoomMessage.isEmitAllowed(subscriber('cleared'), 'room1', labelled);
+			await notifications.streamRoomMessage.isEmitAllowed(subscriber('cleared'), 'room1', { ...labelled, _id: 'm2' });
+
+			expect(Abac.getReaderAccess).toHaveBeenCalledTimes(1);
+		});
+
+		it('keeps a labelled message off the own-messages feed of an uncleared user', async () => {
+			usersModel.findOneById.mockResolvedValue({ _id: 'uncleared' } as any);
+
+			expect(await notifications.streamRoomMessage.isEmitAllowed(subscriber('uncleared'), '__my_messages__', labelled)).toBe(false);
 		});
 	});
 });

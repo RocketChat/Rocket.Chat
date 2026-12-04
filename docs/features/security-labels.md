@@ -134,6 +134,13 @@ single-message lookups answer "not found". The cleared reader for each path:
 | Omnichannel, Matrix federation | `'system'`: those rooms refuse labels |
 | Smarsh compliance archive | `'system'` |
 
+The live stream decides per subscriber (`packages/streamer/src/messageReaderGate.ts`): an unlabelled
+message goes out with no lookup, and a labelled one only to subscribers whose clearances meet its
+requirement, on the room stream and on the user's own-messages feed. Clearances are asked from the ABAC
+service once per user and kept for ten seconds, and dropped when the security policy changes; when the
+service gives no answer, the subscriber receives nothing labelled. The full message, label included,
+still crosses the broker between services: the filter runs where the subscriber's socket is.
+
 ## Where the code lives
 
 | Part | Location |

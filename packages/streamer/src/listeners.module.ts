@@ -10,6 +10,7 @@ import { parse } from '@rocket.chat/message-parser';
 
 import { statusVisibilityGate } from './StatusVisibilityGate';
 import { refreshVisibility } from './StreamPresence';
+import { forgetMessageReaders } from './messageReaderGate';
 import type { NotificationsModule } from './notifications.module';
 
 /** Synchronous view of setting values; `undefined` when the host has no value cached. */
@@ -243,6 +244,8 @@ export class ListenersModule {
 		service.onEvent('user.activity', ({ isTyping, roomId, user }) => {
 			notifications.notifyRoomInThisInstance(roomId, 'user-activity', user, isTyping ? ['user-typing'] : []);
 		});
+
+		service.onEvent('abac.securityPolicyChanged', () => forgetMessageReaders());
 
 		service.onEvent('watch.messages', async ({ message }) => {
 			if (!message.rid) {

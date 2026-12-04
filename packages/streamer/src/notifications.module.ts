@@ -14,6 +14,7 @@ import { Logger } from '@rocket.chat/logger';
 import { Rooms, Subscriptions, Users, VideoConference } from '@rocket.chat/models';
 
 import { emit, StreamPresence } from './StreamPresence';
+import { canReceiveMessage } from './messageReaderGate';
 import { getCachedUserForPublication } from './publication-user-cache';
 import { Streamer as StreamerModule } from './streamer.module';
 import type { IStreamer, IStreamerConstructor, StreamerOptions, StreamRelay } from './types';
@@ -148,12 +149,17 @@ export class NotificationsModule {
 			return Authorization.canReadRoom(room, user ?? undefined, extraData);
 		});
 
+		this.streamRoomMessage.allowEmit(async function (_eventName, message) {
+			return canReceiveMessage(this.userId ?? this._session?.userId, message);
+		});
+
 		this.streamRoomMessage.allowRead('__my_messages__', 'all');
-		this.streamRoomMessage.allowEmit('__my_messages__', async function (_eventName, { rid }) {
+		this.streamRoomMessage.allowEmit('__my_messages__', async function (_eventName, message) {
 			const user = await getCachedUserForPublication(this);
-			if (!user) {
+			if (!user || !(await canReceiveMessage(user._id, message))) {
 				return false;
 			}
+			const { rid } = message;
 
 			try {
 				const room = await Rooms.findOneById(rid);
