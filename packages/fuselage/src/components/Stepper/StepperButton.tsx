@@ -17,26 +17,36 @@ export type StepperButtonProps = Omit<
  * pressing it until it reaches the limit doesn't drop the focus to the page.
  */
 function StepperButton({ disabled, className, ref, 'aria-describedby': describedBy, ...props }: StepperButtonProps) {
-	const { size, valueId, registerButton, nearestEnabledButton } = useContext(StepperContext);
+	const { size, valueId, registerButton, handOffFocus, claimFocus } = useContext(StepperContext);
 	const index = useContext(StepperSegmentContext);
 	const buttonRef = useRef<HTMLButtonElement>(null);
 	const mergedRef = useMergedRefs(buttonRef, ref);
-	const [entry] = useState<StepperButtonEntry>(() => ({ index, disabled: !!disabled, focus: () => buttonRef.current?.focus() }));
+	const [entry] = useState<StepperButtonEntry>(() => ({
+		index,
+		disabled: !!disabled,
+		focus: () => {
+			if (!buttonRef.current) return false;
+			buttonRef.current.focus();
+			return true;
+		},
+	}));
 
-	// Ahead of every layout effect of the commit, so a sibling handing the focus on sees this button as it is now
+	// Ahead of every layout effect of the commit, so a sibling handing the focus on sees this button, just mounted or not, as it is now
 	useInsertionEffect(() => {
 		entry.index = index;
 		entry.disabled = !!disabled;
 	});
 
-	useLayoutEffect(() => registerButton(entry), [registerButton, entry]);
+	useInsertionEffect(() => registerButton(entry), [registerButton, entry]);
 
 	useLayoutEffect(() => {
 		const button = buttonRef.current;
 		if (!disabled || !button || button !== button.ownerDocument.activeElement) return;
 
-		nearestEnabledButton(entry)?.focus();
-	}, [disabled, nearestEnabledButton, entry]);
+		handOffFocus(entry);
+	}, [disabled, handOffFocus, entry]);
+
+	useLayoutEffect(() => claimFocus(entry));
 
 	return (
 		<IconButton

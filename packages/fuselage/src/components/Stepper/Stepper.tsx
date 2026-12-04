@@ -36,6 +36,7 @@ function Stepper(props: StepperProps) {
 	const { size = 'large', className, children } = props;
 	const [valueId, setValueId] = useState<string>();
 	const [buttons] = useState(() => new Set<StepperButtonEntry>());
+	const [pendingFocus] = useState<{ button?: StepperButtonEntry }>(() => ({}));
 
 	const registerValue = useCallback((id: string) => {
 		setValueId(id);
@@ -52,20 +53,32 @@ function Stepper(props: StepperProps) {
 		[buttons],
 	);
 
-	const nearestEnabledButton = useCallback(
+	const handOffFocus = useCallback(
 		(button: StepperButtonEntry) => {
 			const distance = (other: StepperButtonEntry) => Math.abs(other.index - button.index);
 			// Closest first and, at the same distance, the one after
-			return [...buttons]
+			const [nearest] = [...buttons]
 				.filter((other) => other !== button && !other.disabled)
-				.sort((a, b) => distance(a) - distance(b) || b.index - a.index)[0];
+				.sort((a, b) => distance(a) - distance(b) || b.index - a.index);
+
+			pendingFocus.button = nearest?.focus() === false ? nearest : undefined;
 		},
-		[buttons],
+		[buttons, pendingFocus],
+	);
+
+	const claimFocus = useCallback(
+		(button: StepperButtonEntry) => {
+			if (pendingFocus.button !== button) return;
+
+			pendingFocus.button = undefined;
+			button.focus();
+		},
+		[pendingFocus],
 	);
 
 	const context = useMemo(
-		() => ({ size, valueId, registerValue, registerButton, nearestEnabledButton }),
-		[size, valueId, registerValue, registerButton, nearestEnabledButton],
+		() => ({ size, valueId, registerValue, registerButton, handOffFocus, claimFocus }),
+		[size, valueId, registerValue, registerButton, handOffFocus, claimFocus],
 	);
 	const segments = segmentsOf(children);
 
