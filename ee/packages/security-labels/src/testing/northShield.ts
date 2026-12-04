@@ -9,7 +9,9 @@ import type { SecurityPolicy } from '../policy/types';
  * The fictional NORTH SHIELD policy and its decision matrix. Labels and clearances in the matrix use the
  * STANAG 4774 JSON form, with names instead of identifiers.
  */
-export const northShieldSpif = readFileSync(join(__dirname, 'north-shield-policy.xml'), 'utf8');
+const fixture = (name: string): string => readFileSync(join(__dirname, '..', '..', 'src', 'fixtures', name), 'utf8');
+
+export const northShieldSpif = fixture('north-shield-policy.xml');
 
 export const NORTH_SHIELD_ID = '2.25.61167118399245373540641464296207614648.3.1';
 
@@ -46,7 +48,7 @@ export type NorthShieldMatrix = {
 	ceiling: { ceiling: JsonLabel; marking: string; cases: MatrixRoomCase[] };
 };
 
-export const northShieldMatrix: NorthShieldMatrix = JSON.parse(readFileSync(join(__dirname, 'north-shield-matrix.json'), 'utf8'));
+export const northShieldMatrix: NorthShieldMatrix = JSON.parse(fixture('north-shield-matrix.json'));
 
 const tagTypesOf: Record<JsonCategoryGroup['type'], SecurityCategoryTagType[]> = {
 	R: ['restrictive', 'enumeratedRestrictive'],

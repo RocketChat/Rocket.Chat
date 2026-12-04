@@ -3,9 +3,9 @@ import type { IAbacAttributeDefinition } from '@rocket.chat/core-typings';
 import { canAccess } from './accessControl';
 import { attributesFromPolicy, clearanceFromAttributes } from './attributes';
 import type { SpifAttribute } from './attributes';
-import { clearanceFromJson, labelFromJson, northShieldMatrix, northShieldSpif } from './fixtures/northShield';
-import type { JsonLabel } from './fixtures/northShield';
 import { parseSpif } from './policy/parseSpif';
+import { clearanceFromJson, labelFromJson, northShieldMatrix, northShieldSpif } from './testing/northShield';
+import type { JsonLabel } from './testing/northShield';
 
 const policy = parseSpif(northShieldSpif);
 const attributes = attributesFromPolicy(policy);

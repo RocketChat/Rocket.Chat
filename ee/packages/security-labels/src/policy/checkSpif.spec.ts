@@ -1,7 +1,7 @@
 import { checkSpif, replacementRefusal } from './checkSpif';
 import type { SpifSummary } from './types';
 import { exerciseSpif } from '../fixtures/exercisePolicy';
-import { NORTH_SHIELD_ID, northShieldSpif } from '../fixtures/northShield';
+import { NORTH_SHIELD_ID, northShieldSpif } from '../testing/northShield';
 
 const spif = (classifications: string, rest = '', root = '') =>
 	`<spif:SPIF xmlns:spif="http://www.xmlspif.org/spif"${root}><spif:securityPolicyId name="P" id="2.999.9"/><spif:securityClassifications>${classifications}</spif:securityClassifications>${rest}</spif:SPIF>`;
