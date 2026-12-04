@@ -12,6 +12,9 @@ Meteor.startup(() => {
 				'afterValidateLogin',
 				async (login) => {
 					const { user } = login;
+					if (!user) {
+						return;
+					}
 					const { services } = user;
 					if (!services?.nextcloud) {
 						return;
