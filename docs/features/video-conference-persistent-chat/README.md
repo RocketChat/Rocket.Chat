@@ -479,8 +479,8 @@ call still lists them as present. The same hole swallows a crashed tab, a killed
 `keepalive` fetch that didn't make it out.
 
 So presence is a **lease** rather than a report. The conference window renews it every
-`PRESENCE_HEARTBEAT_MS` (30s) with `POST /v1/video-conference.heartbeat`, which stamps `lastSeenAt` on the
-member's entry. A cron sweeps every minute: anyone whose lease is older than `PRESENCE_LEASE_MS` (3min) is marked
+`PRESENCE_HEARTBEAT_MS` with `POST /v1/video-conference.heartbeat`, which stamps `lastSeenAt` on the
+member's entry. A cron sweeps every minute: anyone whose lease is older than `PRESENCE_LEASE_MS` is marked
 as having left, and a call that empties as a result **ends**, which is what settles everyone's history. Nothing has
 to arrive at the moment someone goes; what matters is that nothing arrives afterwards.
 
@@ -492,9 +492,9 @@ Three details carry most of the weight:
   was inferred, so nothing has to pretend the precision of a reported leave.
 - **A restart waits out a full lease before evicting anyone** (`isPresenceSweepDue`). From the database,
   "everyone left" and "we weren't here to be told" are the same picture — every lease is expired either way — so
-  the only honest move is to give whoever is still there a chance to renew. Their window heartbeats every 30s, so
-  three minutes is generous. In a multi-instance workspace this costs nothing: the instances that stayed up were
-  never absent and keep sweeping throughout.
+  the only honest move is to give whoever is still there a chance to renew. A lease spans several of their
+  window's heartbeats, so the wait is generous. In a multi-instance workspace this costs nothing: the instances
+  that stayed up were never absent and keep sweeping throughout.
 - **A renewal undoes an inferred departure, and only an inferred one.** A lease given up on while the window was
   in fact alive was simply wrong, and the window still talking to us is the correction. A member who *reported*
   leaving is never revived this way — the guard is in `renewUserPresenceById`'s query, so a heartbeat still in
@@ -503,7 +503,7 @@ Three details carry most of the weight:
 The sweep itself runs only for a provider whose **capability** says `embedded`, never for the window setting.
 The setting says what a call opened *now* would do, and the sweep meets calls opened before it: one created
 while the window was off was handed to the provider's own page and never heartbeats, yet joining stamps
-`lastSeenAt` for every provider — so reading the setting there would expire that call's members three minutes
+`lastSeenAt` for every provider — so reading the setting there would expire that call's members one lease
 after an admin toggled it and end a call still running in Jitsi. The cost is that a call held in our window by a
 URL provider stays outside the sweep, waiting on the 24-hour TTL cron; closing that needs the call to carry how
 it was opened rather than the sweep guessing from a setting that can have changed since.
