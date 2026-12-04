@@ -10,3 +10,4 @@ import './getRoomClassificationBanner';
 import './labelNewMessage';
 import './messageReader';
 import './scopeAdminRoomsForAbac';
+import './unclearedMembers';

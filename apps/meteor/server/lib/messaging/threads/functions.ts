@@ -3,6 +3,7 @@ import { isEditedMessage } from '@rocket.chat/core-typings';
 import { Messages, Subscriptions, NotificationQueue } from '@rocket.chat/models';
 
 import { getMentions, getUserIdsFromHighlights } from '../../../hooks/messages/notifyUsersOnMessage';
+import { getUnclearedMemberIds } from '../../../hooks/messages/unclearedMembers';
 import { callbacks } from '../../callbacks';
 import { notifyOnSubscriptionChangedByRoomIdAndUserIds, notifyOnSubscriptionChangedByRoomIdAndUserId } from '../../notifyListener';
 
@@ -25,18 +26,22 @@ export async function reply({ tmid }: { tmid?: string }, message: IMessage, pare
 
 	await Messages.updateRepliesByThreadId(tmid, addToReplies, ts);
 
-	const [highlightsUids, threadFollowers] = await Promise.all([
+	const [highlights, threadFollowers, uncleared] = await Promise.all([
 		getUserIdsFromHighlights(rid, message),
 		Messages.getThreadFollowsByThreadId(tmid),
+		getUnclearedMemberIds(message),
 	]);
+	const cleared = (userId: string) => !uncleared.includes(userId);
+	const highlightsUids = highlights.filter(cleared);
 
-	const threadFollowersUids = threadFollowers?.filter((userId) => userId !== u._id && !mentionIds.includes(userId)) || [];
+	const threadFollowersUids =
+		threadFollowers?.filter((userId) => userId !== u._id && !mentionIds.includes(userId) && cleared(userId)) || [];
 
 	// Notify everyone involved in the thread
 	const notifyOptions = toAll || toHere ? { groupMention: true } : {};
 
 	// Notify message mentioned users and highlights
-	const mentionedUsers = [...new Set([...mentionIds, ...highlightsUids])];
+	const mentionedUsers = [...new Set([...mentionIds, ...highlightsUids])].filter(cleared);
 
 	const promises = [Subscriptions.addUnreadThreadByRoomIdAndUserIds(rid, threadFollowersUids, tmid, u._id, notifyOptions)];
 

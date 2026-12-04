@@ -23,6 +23,8 @@ let sendNotification: any;
 
 before(async () => {
 	mock.module('./notifyUsersOnMessage', { exports: { getMentions: sinon.stub() } });
+	mock.module('./unclearedMembers', { exports: { getUnclearedMemberIds: sinon.stub().resolves([]) } });
+	mock.module('../../lib/i18n', { exports: { i18n: { t: (key: string) => key } } });
 	mock.module('../../../lib/emoji-native/shortnameToUnicode', { exports: { shortnameToUnicode } });
 	mock.module('../../lib/authorization/hasPermission', { exports: { hasPermissionAsync } });
 	mock.module('../../lib/callbacks', { exports: { callbacks: {} } });

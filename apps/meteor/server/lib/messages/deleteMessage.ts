@@ -8,6 +8,7 @@ import { canDeleteMessageAsync } from '../authorization/canDeleteMessage';
 import { callbacks } from '../callbacks';
 import { FileUpload } from '../media/file-upload';
 import { notifyOnRoomChangedById, notifyOnMessageChange, notifyOnSubscriptionChangedByRoomIdAndUserIds } from '../notifyListener';
+import { roomLastMessage } from './roomLastMessage';
 
 export const deleteMessageValidatingPermission = async (message: AtLeast<IMessage, '_id'>, userId: IUser['_id']): Promise<void> => {
 	if (!message?._id) {
@@ -88,7 +89,7 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 	// update last message
 	if (settings.get('Store_Last_Message') && (!room?.lastMessage || room.lastMessage._id === message._id)) {
 		const lastMessageNotDeleted = await Messages.getLastVisibleUserMessageSentByRoomId(message.rid);
-		await Rooms.resetLastMessageById(message.rid, lastMessageNotDeleted, -1);
+		await Rooms.resetLastMessageById(message.rid, roomLastMessage(lastMessageNotDeleted), -1);
 	} else {
 		// decrease message count
 		await Rooms.decreaseMessageCountById(message.rid, 1);

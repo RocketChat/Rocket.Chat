@@ -13,9 +13,11 @@ import moment from 'moment';
 import type { RootFilterOperators } from 'mongodb';
 
 import { getMentions } from './notifyUsersOnMessage';
+import { getUnclearedMemberIds } from './unclearedMembers';
 import { shortnameToUnicode } from '../../../lib/emoji-native/shortnameToUnicode';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { callbacks } from '../../lib/callbacks';
+import { i18n } from '../../lib/i18n';
 import { parseMessageTextPerUser, replaceMentionedUsernamesWithFullNames } from '../../lib/notifications/message';
 import { notifyDesktopUser, shouldNotifyDesktop } from '../../lib/notifications/message/desktop';
 import { getEmailData, shouldNotifyEmail } from '../../lib/notifications/message/email';
@@ -256,6 +258,14 @@ export const sendNotification = async ({
 	}
 };
 
+/**
+ * The message as notifications carry a labelled one: who sent it and where, never what it says.
+ */
+const withoutContent = (message: IMessage): IMessage => {
+	const { md: _md, attachments: _attachments, file: _file, files: _files, urls: _urls, blocks: _blocks, ...rest } = message;
+	return { ...rest, msg: i18n.t('ABAC_Labelled_Message_Notification') };
+};
+
 export async function sendMessageNotifications(message: IMessage, room: IRoom, usersInThread: string[] = []) {
 	if (settings.get<boolean>('Troubleshoot_Disable_Notifications') === true) {
 		return;
@@ -286,6 +296,12 @@ export async function sendMessageNotifications(message: IMessage, room: IRoom, u
 		notificationMessage = replaceMentionedUsernamesWithFullNames(message.msg, message.mentions ?? []);
 	}
 
+	const uncleared = await getUnclearedMemberIds(message);
+	const notified = message.securityLabel ? withoutContent(message) : message;
+	if (message.securityLabel) {
+		notificationMessage = notified.msg;
+	}
+
 	// Don't fetch all users if room exceeds max members
 	const maxMembersForNotification = settings.get<number>('Notifications_Max_Room_Members');
 	const roomMembersCount = await Users.countRoomMembers(room._id);
@@ -293,6 +309,7 @@ export async function sendMessageNotifications(message: IMessage, room: IRoom, u
 
 	const query: WithRequiredProperty<RootFilterOperators<ISubscription>, '$or'> = {
 		rid: room._id,
+		...(uncleared.length && { 'u._id': { $nin: uncleared } }),
 		ignored: { $ne: sender._id },
 		disableNotifications: { $ne: true },
 		$or: [{ 'userHighlights.0': { $exists: 1 } }, ...(usersInThread.length > 0 ? [{ 'u._id': { $in: usersInThread } }] : [])],
@@ -348,7 +365,7 @@ export async function sendMessageNotifications(message: IMessage, room: IRoom, u
 				sender,
 				hasMentionToAll,
 				hasMentionToHere,
-				message,
+				message: notified,
 				notificationMessage,
 				room,
 				mentionIds,

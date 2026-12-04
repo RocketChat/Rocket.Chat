@@ -145,9 +145,17 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 		senderId: IUser['_id'],
 	): Promise<UpdateResult | Document>;
 
-	setAlertForRoomIdExcludingUserId(roomId: IRoom['_id'], senderId: IUser['_id']): Promise<UpdateResult | Document>;
+	setAlertForRoomIdExcludingUserId(
+		roomId: IRoom['_id'],
+		senderId: IUser['_id'],
+		alsoExcluded?: IUser['_id'][],
+	): Promise<UpdateResult | Document>;
 
-	setOpenForRoomIdExcludingUserId(roomId: IRoom['_id'], userId: IUser['_id']): Promise<UpdateResult | Document>;
+	setOpenForRoomIdExcludingUserId(
+		roomId: IRoom['_id'],
+		userId: IUser['_id'],
+		alsoExcluded?: IUser['_id'][],
+	): Promise<UpdateResult | Document>;
 
 	updateNameAndFnameByVisitorIds(visitorIds: string[], name: string): Promise<UpdateResult | Document>;
 
@@ -322,6 +330,7 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 		senderId: IUser['_id'],
 		incGroup?: number,
 		incUnread?: number,
+		alsoExcluded?: IUser['_id'][],
 	): Promise<UpdateResult | Document>;
 	unsetBlockedByRoomId(rid: string, blocked: string, blocker: string): Promise<UpdateResult[]>;
 	setLastReplyForRoomIdAndUserIds(roomId: IRoom['_id'], uids: IUser['_id'][], lr: Date): Promise<UpdateResult | Document>;

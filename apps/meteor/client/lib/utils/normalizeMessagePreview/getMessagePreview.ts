@@ -21,6 +21,9 @@ export const getMessagePreview = (room: SubscriptionWithRoom, lastMessage: IMess
 	if (isE2EEMessage(lastMessage) && lastMessage.e2e !== 'done') {
 		return t('Encrypted_message_preview_unavailable');
 	}
+	if (lastMessage.securityLabel) {
+		return t('ABAC_Labelled_Message_Preview');
+	}
 
 	const normalizedMessage = normalizeMessagePreview(lastMessage, t);
 	if (!normalizedMessage) {

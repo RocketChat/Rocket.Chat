@@ -8,6 +8,7 @@ import { NOTIFICATION_ATTACHMENT_COLOR } from '../../../lib/constants';
 import { i18n } from '../i18n';
 import { SystemLogger } from '../logger/system';
 import { FileUpload } from '../media/file-upload';
+import { roomLastMessage } from '../messages/roomLastMessage';
 import { updateAndNotifyParentRoomWithParentMessage } from '../messaging/discussions/updateAndNotifyParentRoomWithParentMessage';
 import { notifyOnMessageChange, notifyOnRoomChangedById, notifyOnSubscriptionChangedById } from '../notifyListener';
 
@@ -154,7 +155,7 @@ async function removeMessagesInBatches({
 		if (count) {
 			const lastMessage = await Messages.getLastVisibleUserMessageSentByRoomId(rid);
 
-			await Rooms.resetLastMessageById(rid, lastMessage, -count);
+			await Rooms.resetLastMessageById(rid, roomLastMessage(lastMessage), -count);
 
 			await refreshDiscussionMetadataOnParentRoom(rid);
 

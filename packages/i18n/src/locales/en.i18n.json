@@ -151,6 +151,8 @@
   "ABAC_Key_removed": "Key removed",
   "ABAC_Key_renamed": "Key renamed",
   "ABAC_Key_updated": "Key updated",
+  "ABAC_Labelled_Message_Notification": "Sent a labelled message",
+  "ABAC_Labelled_Message_Preview": "Labelled message",
   "ABAC_Learn_More": "Learn about ABAC",
   "ABAC_Logs": "Logs",
   "ABAC_Manage_attributes": "Manage attributes",

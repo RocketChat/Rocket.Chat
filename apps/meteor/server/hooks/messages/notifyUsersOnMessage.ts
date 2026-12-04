@@ -4,7 +4,9 @@ import type { Updater } from '@rocket.chat/models';
 import { Subscriptions, Rooms } from '@rocket.chat/models';
 import moment from 'moment';
 
+import { getUnclearedMemberIds } from './unclearedMembers';
 import { callbacks } from '../../lib/callbacks';
+import { roomLastMessage } from '../../lib/messages/roomLastMessage';
 import { messageContainsHighlight } from '../../lib/notifications/message/messageContainsHighlight';
 import {
 	notifyOnSubscriptionChanged,
@@ -89,10 +91,14 @@ async function updateUsersSubscriptions(message: IMessage, room: IRoom): Promise
 		return;
 	}
 
-	const [mentions, highlightIds] = await Promise.all([getMentions(message), getUserIdsFromHighlights(room._id, message)]);
+	const [mentions, highlightIds, uncleared] = await Promise.all([
+		getMentions(message),
+		getUserIdsFromHighlights(room._id, message),
+		getUnclearedMemberIds(message),
+	]);
 
 	const { toAll, toHere, mentionIds } = mentions;
-	const userIds = [...new Set([...mentionIds, ...highlightIds])];
+	const userIds = [...new Set([...mentionIds, ...highlightIds])].filter((id) => !uncleared.includes(id));
 	const unreadCount = getUnreadSettingCount(room.t);
 	const unreadAllMessages = unreadCount === 'all_messages';
 
@@ -103,7 +109,7 @@ async function updateUsersSubscriptions(message: IMessage, room: IRoom): Promise
 	// we need to use toArray() here and keep results in memory because we'll update the them later
 	const subs = await Subscriptions.findByRoomIdAndNotAlertOrOpenExcludingUserIds({
 		roomId: room._id,
-		uidsExclude: [message.u._id],
+		uidsExclude: [message.u._id, ...uncleared],
 		uidsInclude: userIds,
 		onlyRead: !toAll && !toHere && !unreadAllMessages,
 	}).toArray();
@@ -112,17 +118,17 @@ async function updateUsersSubscriptions(message: IMessage, room: IRoom): Promise
 	if (userIds.length) {
 		await Subscriptions.incUserMentionsAndUnreadForRoomIdAndUserIds(room._id, userIds, 1, userMentionInc, message.u._id);
 	} else if (toAll || toHere) {
-		await Subscriptions.incGroupMentionsAndUnreadForRoomIdExcludingUserId(room._id, message.u._id, 1, groupMentionInc);
+		await Subscriptions.incGroupMentionsAndUnreadForRoomIdExcludingUserId(room._id, message.u._id, 1, groupMentionInc, uncleared);
 	}
 
 	if (!toAll && !toHere && unreadAllMessages) {
-		await Subscriptions.incUnreadForRoomIdExcludingUserIds(room._id, [...userIds, message.u._id], 1, message.u._id);
+		await Subscriptions.incUnreadForRoomIdExcludingUserIds(room._id, [...userIds, message.u._id, ...uncleared], 1, message.u._id);
 	}
 
 	// update subscriptions of other members of the room
 	await Promise.all([
-		Subscriptions.setAlertForRoomIdExcludingUserId(message.rid, message.u._id),
-		Subscriptions.setOpenForRoomIdExcludingUserId(message.rid, message.u._id),
+		Subscriptions.setAlertForRoomIdExcludingUserId(message.rid, message.u._id, uncleared),
+		Subscriptions.setOpenForRoomIdExcludingUserId(message.rid, message.u._id, uncleared),
 	]);
 
 	subs.forEach((sub) => {
@@ -155,7 +161,9 @@ async function updateUsersSubscriptions(message: IMessage, room: IRoom): Promise
 	}
 }
 
-export async function updateThreadUsersSubscriptions(message: IMessage, replies: IUser['_id'][]): Promise<void> {
+export async function updateThreadUsersSubscriptions(message: IMessage, followers: IUser['_id'][]): Promise<void> {
+	const uncleared = await getUnclearedMemberIds(message);
+	const replies = followers.filter((id) => !uncleared.includes(id));
 	// Don't increase unread counter on thread messages
 	const repliesPlusSender = [...new Set([message.u._id, ...replies])];
 
@@ -185,7 +193,7 @@ export async function notifyUsersOnMessage(message: IMessage, room: IRoom, roomU
 			(!message.tmid || message.tshow) &&
 			(!room.lastMessage || room.lastMessage._id === message._id)
 		) {
-			Rooms.getLastMessageUpdateQuery(message, roomUpdater);
+			Rooms.getLastMessageUpdateQuery(roomLastMessage(message), roomUpdater);
 		}
 
 		return message;
@@ -203,7 +211,7 @@ export async function notifyUsersOnMessage(message: IMessage, room: IRoom, roomU
 	}
 
 	// Update all the room activity tracker fields
-	Rooms.setIncMsgCountAndSetLastMessageUpdateQuery(1, message, !!settings.get('Store_Last_Message'), roomUpdater);
+	Rooms.setIncMsgCountAndSetLastMessageUpdateQuery(1, roomLastMessage(message), !!settings.get('Store_Last_Message'), roomUpdater);
 	await updateUsersSubscriptions(message, room);
 
 	return message;
@@ -211,7 +219,7 @@ export async function notifyUsersOnMessage(message: IMessage, room: IRoom, roomU
 
 export async function notifyUsersOnSystemMessage(message: IMessage, room: IRoom): Promise<IMessage> {
 	const roomUpdater = Rooms.getUpdater();
-	Rooms.setIncMsgCountAndSetLastMessageUpdateQuery(1, message, !!settings.get('Store_Last_Message'), roomUpdater);
+	Rooms.setIncMsgCountAndSetLastMessageUpdateQuery(1, roomLastMessage(message), !!settings.get('Store_Last_Message'), roomUpdater);
 
 	if (roomUpdater.hasChanges()) {
 		await Rooms.updateFromUpdater({ _id: room._id }, roomUpdater);

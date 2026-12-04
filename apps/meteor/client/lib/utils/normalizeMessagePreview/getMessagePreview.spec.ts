@@ -56,6 +56,16 @@ describe('getMessagePreview', () => {
 		});
 	});
 
+	describe('when lastMessage carries a security label', () => {
+		it('should say a labelled message was sent instead of its content', () => {
+			const room = createFakeSubscription();
+			const message = createFakeMessage({ msg: '', securityLabel: { policyId: '1', classification: 2, categories: [] } });
+
+			expect(getMessagePreview(room, message, mockT)).toBe('ABAC_Labelled_Message_Preview');
+			expect(mockNormalizeMessagePreview).not.toHaveBeenCalled();
+		});
+	});
+
 	describe('when lastMessage is undefined', () => {
 		it('should return translation for No_messages_yet', () => {
 			const room = createFakeSubscription();

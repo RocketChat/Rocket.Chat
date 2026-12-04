@@ -587,11 +587,15 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.updateMany(query, update);
 	}
 
-	setAlertForRoomIdExcludingUserId(roomId: IRoom['_id'], senderId: IUser['_id']): Promise<UpdateResult | Document> {
+	setAlertForRoomIdExcludingUserId(
+		roomId: IRoom['_id'],
+		senderId: IUser['_id'],
+		alsoExcluded: IUser['_id'][] = [],
+	): Promise<UpdateResult | Document> {
 		const query = {
 			'rid': roomId,
 			'u._id': {
-				$ne: senderId,
+				$nin: [senderId, ...alsoExcluded],
 			},
 			'ignored': { $ne: senderId },
 			'alert': { $ne: true },
@@ -605,11 +609,15 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.updateMany(query, update);
 	}
 
-	setOpenForRoomIdExcludingUserId(roomId: IRoom['_id'], userId: IUser['_id']): Promise<UpdateResult | Document> {
+	setOpenForRoomIdExcludingUserId(
+		roomId: IRoom['_id'],
+		userId: IUser['_id'],
+		alsoExcluded: IUser['_id'][] = [],
+	): Promise<UpdateResult | Document> {
 		const query = {
 			'rid': roomId,
 			'u._id': {
-				$ne: userId,
+				$nin: [userId, ...alsoExcluded],
 			},
 			'open': { $ne: true },
 		};
@@ -1463,11 +1471,12 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		senderId: IUser['_id'],
 		incGroup = 1,
 		incUnread = 1,
+		alsoExcluded: IUser['_id'][] = [],
 	): Promise<UpdateResult | Document> {
 		const query = {
 			'rid': roomId,
 			'u._id': {
-				$ne: senderId,
+				$nin: [senderId, ...alsoExcluded],
 			},
 			'ignored': { $ne: senderId },
 		};
