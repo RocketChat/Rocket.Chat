@@ -39,6 +39,9 @@ export enum AbacErrorCode {
 	SecurityLabelNotCleared = 'error-security-label-not-cleared',
 	SecurityLabelNotAllowedInRoom = 'error-security-label-not-allowed-in-room',
 	SecurityLabelPeerNotCleared = 'error-security-label-peer-not-cleared',
+	SecurityPolicyInvalid = 'error-security-policy-invalid',
+	SecurityPolicyRequiresLocalPdp = 'error-security-policy-requires-local-pdp',
+	SecurityPolicyNotActive = 'error-security-policy-not-active',
 }
 
 export class AbacError extends Error {

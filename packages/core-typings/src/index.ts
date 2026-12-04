@@ -135,6 +135,7 @@ export type * from './themes';
 export type * from './mediaCalls';
 export type * from './ICallHistoryItem';
 export type * from './IAbacAttribute';
+export type * from './IAbacSecurityPolicy';
 export type * from './IClassificationBanner';
 export type * from './ISecurityLabel';
 export type * from './IAbacMembershipPreview';

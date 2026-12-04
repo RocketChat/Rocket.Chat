@@ -1,5 +1,6 @@
 export * from './models/BaseRaw';
 export * from './models/AbacAttributes';
+export * from './models/AbacSecurityPolicies';
 export * from './models/Analytics';
 export * from './models/Apps';
 export * from './models/AppsPersistence';

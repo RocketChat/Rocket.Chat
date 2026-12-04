@@ -495,6 +495,8 @@ export interface IRoomsModel extends IBaseModel<IRoom> {
 	): Promise<Pick<IRoom, '_id' | 'abacAttributes'> | null>;
 	updateAbacAttributeValuesArrayFilteredById(rid: IRoom['_id'], key: string, values: string[]): Promise<IRoom | null>;
 	removeAbacAttributeByRoomIdAndKey(rid: IRoom['_id'], key: string): Promise<UpdateResult>;
+	pullAbacAttributeValuesFromAllRooms(key: string, values: string[]): Promise<UpdateResult>;
+	removeEmptyAbacAttributesFromAllRooms(): Promise<UpdateResult>;
 	removeUserReferenceFromDMsById(roomId: string, username: string, userId: string): Promise<UpdateResult>;
 	findFederatedByIds<T extends Document = IRoomNativeFederated, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		ids: Array<IRoom['_id']>,

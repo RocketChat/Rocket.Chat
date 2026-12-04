@@ -2004,6 +2004,18 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 		);
 	}
 
+	pullAbacAttributeValuesFromAllRooms(key: string, values: string[]): Promise<UpdateResult> {
+		return this.updateMany(
+			{ abacAttributes: { $elemMatch: { key, values: { $in: values } } } },
+			{ $pull: { 'abacAttributes.$[attr].values': { $in: values } } },
+			{ arrayFilters: [{ 'attr.key': key }] },
+		);
+	}
+
+	removeEmptyAbacAttributesFromAllRooms(): Promise<UpdateResult> {
+		return this.updateMany({ 'abacAttributes.values': { $size: 0 } }, { $pull: { abacAttributes: { values: { $size: 0 } } } });
+	}
+
 	removeAbacAttributeByRoomIdAndKey(_id: IRoom['_id'], key: string): Promise<UpdateResult> {
 		const query: Filter<IRoom> = { _id };
 		const update: UpdateFilter<IRoom> = {

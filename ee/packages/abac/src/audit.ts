@@ -13,6 +13,7 @@ import type {
 	MinimalRoom,
 	MinimalUser,
 	AbacActionPerformed,
+	AbacSecurityPolicyChange,
 } from '@rocket.chat/core-typings';
 import { ServerEvents } from '@rocket.chat/models';
 
@@ -175,6 +176,19 @@ export const Audit = {
 	},
 	attributeStoreSwitched: async (from: AbacAttributeStoreType, to: AbacAttributeStoreType, roomsAffected: number) => {
 		return audit('abac.attribute.store.switched', { from, to, reason: 'attribute-store-switch', roomsAffected }, { type: 'system' });
+	},
+	securityPolicyChanged: async (
+		change: AbacSecurityPolicyChange,
+		policy: { policyId: string; name: string; version?: string } | null,
+		previous: { policyId: string; name: string; version?: string } | null,
+		removedValues: IAbacAttributeDefinition[],
+		actor: AbacActor,
+	) => {
+		return audit(
+			'abac.security.policy.changed',
+			{ change, reason: 'security-policy', policy, previous, removedValues },
+			{ type: 'user', _id: actor._id, username: actor.username, ip: '0.0.0.0', useragent: '' },
+		);
 	},
 	membershipEvaluated: async (attributes: IAbacAttributeDefinition[], subjects: MinimalUser[], actor: AbacActor) => {
 		return audit(

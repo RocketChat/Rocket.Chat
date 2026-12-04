@@ -10,6 +10,8 @@ import { LocalPDP } from './pdp/LocalPDP';
 jest.mock('@rocket.chat/core-services', () => ({
 	ServiceClass: class {
 		onSettingChanged = jest.fn();
+
+		onEvent = jest.fn();
 	},
 	Settings: { get: jest.fn() },
 	ClientSafeError: class extends Error {},

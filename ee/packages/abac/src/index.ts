@@ -26,9 +26,12 @@ import type {
 	MinimalApp,
 	ISecurityLabel,
 	ISecurityReaderAccess,
+	IAbacSecurityPolicy,
+	AbacSecurityPolicySummary,
 } from '@rocket.chat/core-typings';
-import { Rooms, AbacAttributes, Users, Subscriptions } from '@rocket.chat/models';
-import type { SecurityPolicy } from '@rocket.chat/security-labels';
+import { Rooms, AbacAttributes, AbacSecurityPolicies, Users, Subscriptions } from '@rocket.chat/models';
+import { attributesFromPolicy, checkSpif, parseSpif } from '@rocket.chat/security-labels';
+import type { SecurityPolicy, SpifAttribute, SpifCheck, SpifSummary } from '@rocket.chat/security-labels';
 import { escapeRegExp, isTruthy } from '@rocket.chat/tools';
 import type { Document, UpdateFilter } from 'mongodb';
 import pLimit from 'p-limit';
@@ -77,6 +80,7 @@ import { LocalPDP, VirtruPDP } from './pdp';
 import type { EvaluableSubject, LabelCheck, LabelRefusal } from './pdp/types';
 import { LocalAttributeStore, VirtruAttributeStore } from './store';
 import type { AttributeStoreDescriptor, AttributeStoreSelectionContext, IAttributeStore } from './store';
+import { SpifAttributeStore } from './store/SpifAttributeStore';
 
 // Limit concurrent user removals to avoid overloading the server with too many operations at once
 const limit = pLimit(20);
@@ -84,6 +88,26 @@ const limit = pLimit(20);
 const MASS_REMOVAL_SUMMARY_THRESHOLD = 50;
 
 type CreationDenial = Extract<AbacCreationAttributesResult, { allowed: false }>;
+
+const policyRef = ({ id, name, version }: AbacSecurityPolicySummary) => ({ policyId: id, name, version });
+
+const generatedAttribute = ({ key, values, rule, source }: SpifAttribute): Pick<IAbacAttribute, 'key' | 'values' | 'rule' | 'source'> => ({
+	key,
+	values,
+	rule,
+	source:
+		source.kind === 'tag'
+			? { kind: 'spif', policyId: source.policyId, tagSetId: source.tagSetId, tagType: source.tagType }
+			: { kind: 'spif', policyId: source.policyId },
+});
+
+const valuesRemoved = (before: SpifAttribute[], after: SpifAttribute[]): IAbacAttributeDefinition[] => {
+	const kept = new Map(after.map(({ key, values }) => [key, new Set(values)]));
+	return before.flatMap(({ key, values }) => {
+		const removed = values.filter((value) => !kept.get(key)?.has(value));
+		return removed.length ? [{ key, values: removed }] : [];
+	});
+};
 
 const refusalCodes: Record<LabelRefusal, AbacErrorCode> = {
 	'no-answer': AbacErrorCode.SecurityLabelsUnavailable,
@@ -131,6 +155,10 @@ export class AbacService extends ServiceClass implements IAbacService {
 
 	private readonly attributeStores: Record<AbacAttributeStoreType, AttributeStoreDescriptor> = {
 		local: { store: new LocalAttributeStore(), isEligible: () => true },
+		spif: {
+			store: new SpifAttributeStore(),
+			isEligible: (ctx) => ctx.abacEnabled && ctx.pdpType === 'local' && ctx.licensed && this.securityPolicy !== undefined,
+		},
 		virtru: {
 			store: new VirtruAttributeStore(this.virtruClient),
 			isEligible: (ctx) => ctx.abacEnabled && ctx.pdpType === 'virtru' && ctx.licensed,
@@ -143,6 +171,10 @@ export class AbacService extends ServiceClass implements IAbacService {
 
 	constructor() {
 		super();
+
+		this.onEvent('abac.securityPolicyChanged', async (): Promise<void> => {
+			await this.loadSecurityPolicy();
+		});
 
 		this.onSettingChanged('ABAC_PDP_Type', async ({ setting }): Promise<void> => {
 			const { value } = setting;
@@ -271,6 +303,9 @@ export class AbacService extends ServiceClass implements IAbacService {
 			pdpType: this.pdpTypeSetting,
 			licensed: await License.hasModule('abac'),
 		};
+		if (this.attributeStores.spif.isEligible(ctx)) {
+			return 'spif';
+		}
 		const selected = this.attributeStoreSetting ?? 'local';
 		return this.attributeStores[selected].isEligible(ctx) ? selected : 'local';
 	}
@@ -294,6 +329,14 @@ export class AbacService extends ServiceClass implements IAbacService {
 			store.onStoreSelected?.();
 		}
 		return store;
+	}
+
+	/**
+	 * Whether attribute definitions live in this database, as they do for hand-made ones and for those generated
+	 * from a security policy.
+	 */
+	private definesAttributesLocally(store: IAttributeStore): boolean {
+		return store === this.attributeStores.local.store || store === this.attributeStores.spif.store;
 	}
 
 	async isExternalAttributeStore(): Promise<boolean> {
@@ -352,13 +395,136 @@ export class AbacService extends ServiceClass implements IAbacService {
 	}
 
 	/**
-	 * Replaces the security policy the local PDP decides labels with; `undefined` makes labels unavailable.
+	 * Replaces the security policy the local PDP decides labels with, and the attribute rules generated from it;
+	 * `undefined` makes labels unavailable.
 	 */
 	setSecurityPolicy(policy: SecurityPolicy | undefined): void {
 		this.securityPolicy = policy;
 		if (this.pdp instanceof LocalPDP) {
 			this.pdp.setSecurityPolicy(policy);
 		}
+		this.setAttributeRules(
+			new Map(policy ? attributesFromPolicy(policy).map(({ key, rule, values }) => [key, { rule, values }] as const) : []),
+		);
+	}
+
+	/**
+	 * Loads the active security policy from the database, at start-up and when another instance changed it. The
+	 * database already reflects the change, so this never clears room attributes. A policy that no longer parses
+	 * leaves labels unavailable.
+	 */
+	async loadSecurityPolicy(): Promise<void> {
+		try {
+			const active = await AbacSecurityPolicies.findActive({ projection: { xml: 1 } });
+			this.setSecurityPolicy(active ? parseSpif(active.xml) : undefined);
+		} catch (err) {
+			logger.error({ msg: 'Failed to load the active security policy', err });
+			this.setSecurityPolicy(undefined);
+		}
+	}
+
+	async getActiveSecurityPolicy(): Promise<Omit<IAbacSecurityPolicy, 'xml'> | null> {
+		return AbacSecurityPolicies.findActive({ projection: { xml: 0 } });
+	}
+
+	/**
+	 * Checks an uploaded SPIF against the active policy without storing anything.
+	 */
+	async checkSecurityPolicy(
+		xml: string,
+	): Promise<
+		Exclude<SpifCheck, { ok: true }> | { ok: true; summary: SpifSummary; warnings: Extract<SpifCheck, { ok: true }>['warnings'] }
+	> {
+		const active = await this.getActiveSecurityPolicy();
+		const check = checkSpif(xml, { active: active?.summary });
+		return check.ok ? { ok: true, summary: check.summary, warnings: check.warnings } : check;
+	}
+
+	/**
+	 * Makes an uploaded SPIF the active policy: its attributes replace every attribute definition, and every
+	 * instance reloads it. A newer version of the active policy keeps the room values it still defines and drops
+	 * the others; any other change of policy clears room attributes, as switching attribute stores does.
+	 */
+	async activateSecurityPolicy(
+		xml: string,
+		actor: AbacActor,
+	): Promise<{ summary: AbacSecurityPolicySummary; removedValues: IAbacAttributeDefinition[] }> {
+		if (this.pdpType !== 'local') {
+			throw new AbacContractError(AbacErrorCode.SecurityPolicyRequiresLocalPdp);
+		}
+		const active = await AbacSecurityPolicies.findActive();
+		const check = checkSpif(xml, { active: active?.summary });
+		if (!check.ok) {
+			throw new AbacContractError(AbacErrorCode.SecurityPolicyInvalid, { ...check.error });
+		}
+		const { policy, summary } = check;
+		const attributes = attributesFromPolicy(policy);
+		const previous = active && active.policyId === policy.id ? parseSpif(active.xml) : undefined;
+		const removedValues = previous ? valuesRemoved(attributesFromPolicy(previous), attributes) : [];
+
+		const prevEffective = await this.computeEffectiveStoreType();
+
+		for (const { key, values } of removedValues) {
+			await Rooms.pullAbacAttributeValuesFromAllRooms(key, values);
+		}
+		if (removedValues.length) {
+			await Rooms.removeEmptyAbacAttributesFromAllRooms();
+		}
+		await AbacAttributes.deleteAllExceptKeys(attributes.map(({ key }) => key));
+		for (const attribute of attributes) {
+			await AbacAttributes.upsertGeneratedByKey(generatedAttribute(attribute));
+		}
+
+		const now = new Date();
+		const _id = await AbacSecurityPolicies.insertPolicy({
+			policyId: policy.id,
+			name: policy.name,
+			version: policy.version,
+			summary,
+			xml,
+			active: false,
+			uploadedAt: now,
+			uploadedBy: { _id: actor._id, username: actor.username },
+		});
+		await AbacSecurityPolicies.deactivateActive(now);
+		await AbacSecurityPolicies.activateById(_id, now);
+
+		this.setSecurityPolicy(policy);
+		const nextEffective = await this.computeEffectiveStoreType();
+		if (nextEffective !== prevEffective || (active && !previous)) {
+			await this.onAttributeStoreTransition(prevEffective, nextEffective);
+		}
+		void api.broadcast('abac.securityPolicyChanged');
+		void Audit.securityPolicyChanged(
+			active ? 'replaced' : 'activated',
+			policyRef(summary),
+			active && policyRef(active.summary),
+			removedValues,
+			actor,
+		);
+
+		return { summary, removedValues };
+	}
+
+	/**
+	 * Removes the active policy: labels become unavailable, the attributes generated from it are deleted, and room
+	 * attributes are cleared as switching attribute stores does.
+	 */
+	async deactivateSecurityPolicy(actor: AbacActor): Promise<void> {
+		const active = await AbacSecurityPolicies.findActive({ projection: { xml: 0 } });
+		if (!active) {
+			throw new AbacContractError(AbacErrorCode.SecurityPolicyNotActive);
+		}
+		const prevEffective = await this.computeEffectiveStoreType();
+		await AbacSecurityPolicies.deactivateActive(new Date());
+		await AbacAttributes.deleteAllExceptKeys([]);
+		this.setSecurityPolicy(undefined);
+		const nextEffective = await this.computeEffectiveStoreType();
+		if (nextEffective !== prevEffective) {
+			await this.onAttributeStoreTransition(prevEffective, nextEffective);
+		}
+		void api.broadcast('abac.securityPolicyChanged');
+		void Audit.securityPolicyChanged('deactivated', null, policyRef(active.summary), [], actor);
 	}
 
 	async decideLabelAccess(userIds: string[], label: ISecurityLabel): Promise<SecurityLabelAccess> {
@@ -431,6 +597,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 
 		if (pdpType !== 'virtru') {
 			this.setPdpStrategy('local', restrictToOwnedAttributes);
+			await this.loadSecurityPolicy();
 			return;
 		}
 
@@ -727,7 +894,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 			return authority;
 		}
 
-		if (store === this.attributeStores.local.store) {
+		if (this.definesAttributesLocally(store)) {
 			try {
 				await ensureAttributeDefinitionsExist(normalized);
 			} catch (err) {
@@ -769,7 +936,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 		store: IAttributeStore,
 	): Promise<{ allowed: true; creatorAdmitted: boolean } | CreationDenial> {
 		try {
-			if (store !== this.attributeStores.local.store) {
+			if (!this.definesAttributesLocally(store)) {
 				await store.validateAssignable(attributes, actor);
 				return { allowed: true, creatorAdmitted: false };
 			}
@@ -795,7 +962,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 
 	async listAssignableAttributes(actor: AbacActor): Promise<IAbacAttributeDefinition[]> {
 		const store = await this.resolveAttributeStore();
-		if (store !== this.attributeStores.local.store) {
+		if (!this.definesAttributesLocally(store)) {
 			return sortByKey(toAttributeDefinitions(await store.entitlementsOf(actor)));
 		}
 
@@ -894,7 +1061,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 
 	async listRoomAssignableAttributes(rid: string, actor: AbacActor, grant: AbacRoomAttributesGrant): Promise<IAbacAttributeDefinition[]> {
 		const store = await this.resolveAttributeStore();
-		if (store !== this.attributeStores.local.store) {
+		if (!this.definesAttributesLocally(store)) {
 			return sortByKey(toAttributeDefinitions(await store.entitlementsOf(actor)));
 		}
 

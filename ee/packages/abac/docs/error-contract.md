@@ -124,3 +124,13 @@ run in this order, and the first that fails is returned.
 | `error-security-label-not-cleared` | The sender's attributes do not cover the label | |
 | `error-security-label-not-allowed-in-room` | The room has a classification attribute and its attributes do not cover the label | |
 | `error-security-label-peer-not-cleared` | A federated server's clearance does not cover the label | |
+
+### Managing the security policy
+
+Returned when an administrator uploads, replaces or removes the security policy (SPIF).
+
+| Key | Returned when | `details` |
+|---|---|---|
+| `error-security-policy-requires-local-pdp` | The Virtru PDP is selected; security policies are evaluated by the local PDP only | |
+| `error-security-policy-invalid` | The SPIF does not parse, is not a supported Open XML SPIF, or is the active version or an older one of the active policy | `code`, a SPIF check code such as `schema`, `same-as-active` or `older-version`, with `message` and, when known, `line` |
+| `error-security-policy-not-active` | Removing the policy when none is active | |

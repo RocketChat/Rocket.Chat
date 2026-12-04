@@ -13,6 +13,8 @@ const mockRoomRemoveUserFromRoom = jest.fn().mockResolvedValue(undefined);
 jest.mock('@rocket.chat/core-services', () => ({
 	ServiceClass: class {
 		onSettingChanged = jest.fn();
+
+		onEvent = jest.fn();
 	},
 	Room: {
 		removeUserFromRoom: (...args: any[]) => mockRoomRemoveUserFromRoom(...args),

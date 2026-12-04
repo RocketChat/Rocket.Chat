@@ -5,6 +5,7 @@ import type {
 	IServerEventAbacAttributeChanged,
 	IServerEventAbacAttributeStoreSwitched,
 	IServerEventAbacMembershipEvaluated,
+	IServerEventAbacSecurityPolicyChanged,
 	IServerEventAbacObjectAttributeChanged,
 	IServerEventAbacObjectAttributesRemoved,
 	IServerEventAbacSubjectAttributeChanged,
@@ -76,6 +77,7 @@ export interface IServerEvents {
 	'abac.object.attributes.removed': IServerEventAbacObjectAttributesRemoved;
 	'abac.attribute.store.switched': IServerEventAbacAttributeStoreSwitched;
 	'abac.membership.evaluated': IServerEventAbacMembershipEvaluated;
+	'abac.security.policy.changed': IServerEventAbacSecurityPolicyChanged;
 	'settings.changed': IServerEventSettingsChanged;
 	'user.changed': IServerEventUserChanged;
 }
