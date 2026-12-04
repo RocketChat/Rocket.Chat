@@ -1,5 +1,21 @@
 # @rocket.chat/meteor
 
+## 9.0.1
+
+### Patch Changes
+
+- Bump @rocket.chat/meteor version.
+
+- Bump @rocket.chat/meteor version.
+
+- ([#43684](https://github.com/RocketChat/Rocket.Chat/pull/43684) by [@dionisio-bot](https://github.com/dionisio-bot)) Fixes the memory usage of the desktop app, which increased with each desktop notification. The web client now closes the notifications of a room when the room is read, closes those of a thread when the thread is read, and keeps at most 50 non-conference notifications open.
+
+- <details><summary>Updated dependencies []:</summary>
+  - @rocket.chat/core-typings@9.0.1
+  - @rocket.chat/rest-typings@9.0.1
+
+  </details>
+
 ## 9.0.0
 
 ### Major Changes
