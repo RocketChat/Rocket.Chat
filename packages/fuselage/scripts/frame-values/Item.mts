@@ -329,11 +329,14 @@ const generateItemMeta = () => {
 		color: themed('font-secondary-info'),
 		...fontScale('c1'),
 	});
+	const { fontSize, lineHeight } = fontScale('micro');
 
 	return [
 		constant('itemMetaFrame', frame),
 		constant('itemMetaVariants', {
 			truncate: { true: { overflow: 'hidden', flexShrink: 1, minWidth: 0, textOverflow: 'ellipsis' } },
+			// Only the size of the smallest step: the weight stays the frame's, or the highlighted row's
+			small: { true: { fontSize, lineHeight } },
 			// The meta of a highlighted row tells it apart from the read ones at a glance, so it takes the info color
 			highlighted: { true: { ...highlighted, color: themed('font-info') } },
 		}),

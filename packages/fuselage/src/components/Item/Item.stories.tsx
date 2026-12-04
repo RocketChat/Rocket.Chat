@@ -381,6 +381,30 @@ export const DescriptionSizes: Story = {
 	),
 };
 
+export const MetaSizes: Story = {
+	render: () => (
+		<Box display='flex' flexDirection='column' width='x400'>
+			{(['default', 'small'] as const).map((size) => (
+				<div key={size}>
+					<Caption>{size}</Caption>
+					<ItemGroup is='ul' aria-label={`${size} meta`}>
+						{[false, true].map((highlighted) => (
+							<Item key={String(highlighted)} is='li' highlighted={highlighted}>
+								<ItemContent>
+									<ItemRow>
+										<ItemTitle>{highlighted ? 'design-reviews' : 'release-notes'}</ItemTitle>
+										<ItemMeta size={size}>3:04 PM</ItemMeta>
+									</ItemRow>
+								</ItemContent>
+							</Item>
+						))}
+					</ItemGroup>
+				</div>
+			))}
+		</Box>
+	),
+};
+
 export const Insets: Story = {
 	render: () => (
 		<Box display='flex' flexDirection='column' width='x400'>

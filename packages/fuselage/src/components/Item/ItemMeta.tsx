@@ -40,6 +40,12 @@ const itemMetaVariants = {
 			textOverflow: 'ellipsis',
 		},
 	},
+	small: {
+		true: {
+			fontSize: '0.625rem',
+			lineHeight: '0.75rem',
+		},
+	},
 	highlighted: {
 		true: {
 			color: '$rcx-font-info',
@@ -59,14 +65,19 @@ const ItemMetaFrame = styled(Text, {
  * Short trailing text, such as a timestamp, count or file size. It never truncates unless `truncate` is set.
  */
 const ItemMeta = (props: ItemMetaProps) => {
-	const { is = 'div', truncate, children } = props;
+	const { is = 'div', truncate, size = 'default', children } = props;
 	const { highlighted } = useItemContext();
-	const classes = joinClasses(truncate ? 'rcx-item__meta rcx-item__meta--truncate' : 'rcx-item__meta', props.className);
+	const small = size === 'small';
+	const classes = joinClasses(
+		`rcx-item__meta${truncate ? ' rcx-item__meta--truncate' : ''}${small ? ' rcx-item__meta--small' : ''}`,
+		props.className,
+	);
 
 	// One literal element per tag: the zero-runtime compiler has to know the tag
 	return is === 'span' ? (
 		<ItemMetaFrame
 			truncate={!!truncate}
+			small={small}
 			highlighted={highlighted}
 			className={classes}
 			render={
@@ -87,6 +98,7 @@ const ItemMeta = (props: ItemMetaProps) => {
 	) : (
 		<ItemMetaFrame
 			truncate={!!truncate}
+			small={small}
 			highlighted={highlighted}
 			className={classes}
 			render={
