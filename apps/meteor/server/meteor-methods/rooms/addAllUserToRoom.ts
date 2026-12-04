@@ -7,6 +7,7 @@ import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { callbacks } from '../../lib/callbacks';
 import { getSubscriptionAutotranslateDefaultConfig } from '../../lib/getSubscriptionAutotranslateDefaultConfig';
 import { notifyOnSubscriptionChangedById } from '../../lib/notifyListener';
+import { addSubscription } from '../../lib/rooms/subscriptionWrites';
 import { getDefaultSubscriptionPref } from '../../lib/utils/lib/getDefaultSubscriptionPref';
 import { settings } from '../../settings';
 
@@ -51,7 +52,7 @@ export const addAllUserToRoomFn = async (userId: string, rid: IRoom['_id'], acti
 		}
 		await callbacks.run('beforeJoinRoom', user, room);
 		const autoTranslateConfig = getSubscriptionAutotranslateDefaultConfig(user);
-		const { insertedId } = await Subscriptions.createWithRoomAndUser(room, user, {
+		const { insertedId } = await addSubscription(room, user, {
 			ts: now,
 			open: true,
 			alert: true,
@@ -62,10 +63,6 @@ export const addAllUserToRoomFn = async (userId: string, rid: IRoom['_id'], acti
 			...getDefaultSubscriptionPref(user),
 		});
 
-		await Rooms.incUsersCountById(room._id, 1);
-		if (!['d', 'l'].includes(room.t)) {
-			await Users.addRoomByUserId(user._id, room._id);
-		}
 		if (insertedId) {
 			void notifyOnSubscriptionChangedById(insertedId, 'inserted');
 		}

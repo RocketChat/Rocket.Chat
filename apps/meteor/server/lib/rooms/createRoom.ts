@@ -14,6 +14,7 @@ import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
 
 import { createDirectRoom } from './createDirectRoom';
 import { filterUsersAllowedInRoom } from './filterUsersAllowedInRoom';
+import { addSubscription } from './subscriptionWrites';
 import { calculateRoomRolePriorityFromRoles } from '../../../lib/roles/calculateRoomRolePriorityFromRoles';
 import { resolveXMPPUsernames } from '../../services/federation/utils';
 import { callbacks } from '../callbacks';
@@ -58,11 +59,7 @@ async function createUsersSubscriptions({
 			...getDefaultSubscriptionPref(owner),
 		};
 
-		const { insertedId } = await Subscriptions.createWithRoomAndUser(room, owner, extra);
-		await Rooms.incUsersCountById(room._id, 1);
-		if (!['d', 'l'].includes(room.t)) {
-			await Users.addRoomByUserId(owner._id, room._id);
-		}
+		const { insertedId } = await addSubscription(room, owner, extra);
 		await syncRoomRolePriorityForUserAndRoom(owner._id, room._id, ['owner']);
 
 		if (insertedId) {
