@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import type { TeamUnreadOptions } from './useSidebarTeams';
 import { useSidebarTeams } from './useSidebarTeams';
 import { useSortQueryOptions } from '../../../hooks/useSortQueryOptions';
+import { useOpenedRoom } from '../../../lib/RoomManager';
 import type { GroupUnreadInfo } from '../../lib/unreadRooms';
 import { buildUnreadInfo, emptyUnreadInfo, isUnreadRoom } from '../../lib/unreadRooms';
 
@@ -71,6 +72,9 @@ export const useTeamSubscriptions = (): TeamSubscriptions[] => {
 
 const getListedRooms = ({ main, rooms }: TeamSubscriptions) => (main.open === false ? rooms : [main, ...rooms]);
 
+const withUnreadsFirst = (rooms: SubscriptionWithRoom[], { keepUnreadsOnTop }: TeamUnreadOptions) =>
+	keepUnreadsOnTop ? [...rooms.filter(isUnreadRoom), ...rooms.filter((room) => !isUnreadRoom(room))] : rooms;
+
 const matchesFilter = (room: { fname?: string; name?: string }, text: string) =>
 	[room.fname, room.name].some((name) => name?.toLowerCase().includes(text));
 
@@ -84,8 +88,10 @@ export const useTeamsList = ({
 	expandedTeams: string[];
 	filterText?: string;
 	teamsUnreads?: Record<string, TeamUnreadOptions>;
-}): SidebarTeam[] =>
-	useMemo(() => {
+}): SidebarTeam[] => {
+	const openedRoom = useOpenedRoom();
+
+	return useMemo(() => {
 		const text = filterText.trim().toLowerCase();
 
 		return teams.flatMap((team) => {
@@ -97,12 +103,23 @@ export const useTeamsList = ({
 				const matchingRooms = matchesFilter(main, text) ? allRooms : rooms.filter((room) => matchesFilter(room, text));
 
 				return matchingRooms.length
-					? [{ key, title, main, rooms: matchingRooms, expanded: true, unreadOptions, unreadInfo: emptyUnreadInfo() }]
+					? [
+							{
+								key,
+								title,
+								main,
+								rooms: withUnreadsFirst(matchingRooms, unreadOptions),
+								expanded: true,
+								unreadOptions,
+								unreadInfo: emptyUnreadInfo(),
+							},
+						]
 					: [];
 			}
 
 			const expanded = expandedTeams.includes(key);
-			const isVisibleWhileCollapsed = (room: SubscriptionWithRoom) => Boolean(unreadOptions.showUnreads) && isUnreadRoom(room);
+			const isVisibleWhileCollapsed = (room: SubscriptionWithRoom) =>
+				room.rid === openedRoom || (Boolean(unreadOptions.showUnreads) && isUnreadRoom(room));
 			const visibleRooms = expanded ? allRooms : allRooms.filter(isVisibleWhileCollapsed);
 
 			return [
@@ -110,16 +127,15 @@ export const useTeamsList = ({
 					key,
 					title,
 					main,
-					rooms: unreadOptions.keepUnreadsOnTop
-						? [...visibleRooms.filter(isUnreadRoom), ...visibleRooms.filter((room) => !isUnreadRoom(room))]
-						: visibleRooms,
+					rooms: withUnreadsFirst(visibleRooms, unreadOptions),
 					expanded,
 					unreadOptions,
 					unreadInfo: expanded ? emptyUnreadInfo() : buildUnreadInfo(allRooms.filter((room) => !isVisibleWhileCollapsed(room))),
 				},
 			];
 		});
-	}, [teams, expandedTeams, filterText, teamsUnreads]);
+	}, [teams, expandedTeams, filterText, teamsUnreads, openedRoom]);
+};
 
 export const useTeamsUnreadInfo = (teams: TeamSubscriptions[]): GroupUnreadInfo =>
 	useMemo(() => buildUnreadInfo(teams.flatMap(getListedRooms)), [teams]);

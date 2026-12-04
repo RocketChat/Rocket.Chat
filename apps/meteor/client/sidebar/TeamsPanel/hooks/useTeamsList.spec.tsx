@@ -7,6 +7,16 @@ import type { TeamUnreadOptions } from './useSidebarTeams';
 import { useTeamSubscriptions, useTeamsList } from './useTeamsList';
 import { createFakeSubscription } from '../../../../tests/mocks/data';
 
+let mockOpenedRoom: string | undefined;
+
+jest.mock('../../../lib/RoomManager', () => ({
+	useOpenedRoom: () => mockOpenedRoom,
+}));
+
+afterEach(() => {
+	mockOpenedRoom = undefined;
+});
+
 const subscription = (overrides: Partial<SubscriptionWithRoom>) =>
 	createFakeSubscription({
 		open: true,
@@ -85,6 +95,20 @@ describe('useTeamsList', () => {
 		expect(collapsed.current[1].rooms.map(({ rid }) => rid)).toEqual(['ops-incidents']);
 		expect(collapsed.current[1].unreadInfo).toMatchObject({ unread: 0, userMentions: 0 });
 		expect(expanded.current[1].rooms.map(({ rid }) => rid)).toEqual(['ops-incidents', 'ops-main']);
+	});
+
+	it('should keep the open room of a collapsed team in view, without counting it in the team badge', () => {
+		mockOpenedRoom = 'ops-incidents';
+		const { result } = renderTeamsList([]);
+
+		expect(result.current[1].rooms.map(({ rid }) => rid)).toEqual(['ops-incidents']);
+		expect(result.current[1].unreadInfo).toMatchObject({ unread: 0, userMentions: 0 });
+	});
+
+	it('should put the unread rooms first in search results with "Keep on top"', () => {
+		const { result } = renderTeamsList([], 'operations', { ops: { keepUnreadsOnTop: true } });
+
+		expect(result.current[0].rooms.map(({ rid }) => rid)).toEqual(['ops-incidents', 'ops-main']);
 	});
 
 	it('should keep a team whose main room is hidden while it has open rooms, listing only those, and leave it out once none is open', () => {
