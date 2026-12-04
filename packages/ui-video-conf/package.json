@@ -7,7 +7,8 @@
 		".": {
 			"types": "./dist/index.d.ts",
 			"default": "./dist/index.js"
-		}
+		},
+		"./dist/VideoConfContext.js": "./dist/VideoConfContext.js"
 	},
 	"main": "./dist/index.js",
 	"typings": "./dist/index.d.ts",

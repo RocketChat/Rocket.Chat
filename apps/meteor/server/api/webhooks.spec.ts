@@ -33,18 +33,15 @@ class MockRateLimiter {
 
 	private counters = rateLimiterCounters;
 
-	addRule(_rule: unknown, numRequestsAllowed: number, intervalTimeInMS: number) {
+	addRule({ numRequestsAllowed, intervalTime }: { numRequestsAllowed: number; intervalTime: number }) {
 		this.numRequestsAllowed = numRequestsAllowed;
-		this.intervalTimeInMS = intervalTimeInMS;
+		this.intervalTimeInMS = intervalTime;
 	}
 
-	increment(match: Record<string, unknown>) {
+	consume(match: Record<string, unknown>) {
 		const key = JSON.stringify(match);
-		this.counters.set(key, (this.counters.get(key) ?? 0) + 1);
-	}
-
-	async check(match: Record<string, unknown>) {
-		const used = this.counters.get(JSON.stringify(match)) ?? 0;
+		const used = (this.counters.get(key) ?? 0) + 1;
+		this.counters.set(key, used);
 		return {
 			allowed: used <= this.numRequestsAllowed,
 			numInvocationsLeft: Math.max(0, this.numRequestsAllowed - used),
@@ -55,7 +52,7 @@ class MockRateLimiter {
 
 jest.mock('meteor/meteor', () => ({ Meteor: {} }), { virtual: true });
 jest.mock('../lib/http/httpServer', () => ({ httpApp: jest.requireActual('@rocket.chat/http-router').createRootApp() }));
-jest.mock('meteor/rate-limit', () => ({ RateLimiter: MockRateLimiter }), { virtual: true });
+jest.mock('../lib/rateLimiting/RateLimiter', () => ({ RateLimiter: MockRateLimiter }));
 jest.mock('meteor/accounts-base', () => ({ Accounts: { _accountData: {} as Record<string, unknown> } }), { virtual: true });
 jest.mock('meteor/ddp', () => ({ DDP: {} }), { virtual: true });
 jest.mock('meteor/ddp-common', () => ({ DDPCommon: {} }), { virtual: true });
