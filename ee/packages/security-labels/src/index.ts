@@ -1,4 +1,6 @@
 export { canAccess, clearanceForPolicy } from './accessControl';
+export { attributesFromPolicy, CLASSIFICATION_ATTRIBUTE_KEY, clearanceFromAttributes } from './attributes';
+export type { SpifAttribute, SpifAttributeRule, SpifAttributeSource } from './attributes';
 export { accessRequirement, meetsRequirement, readerAccess } from './accessRequirement';
 export { buildCatalog, defaultCatalogEntries } from './catalog';
 export { dominates } from './dominance';

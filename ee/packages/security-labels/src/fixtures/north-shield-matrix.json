@@ -933,8 +933,8 @@
           "cls": "SECRET"
         },
         "marking": "NS SECRET",
-        "expected": "refuse",
-        "reason": "drops a release the ceiling has"
+        "expected": "accept",
+        "reason": "The room clearance is checked like a reader clearance (Isode ACDF): a label without a release restriction is readable by everyone the room clearance covers. Was refuse under the earlier ceiling model."
       },
       {
         "id": "C7",
