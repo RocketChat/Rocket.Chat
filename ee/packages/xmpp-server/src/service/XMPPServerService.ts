@@ -218,6 +218,9 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			if (clientAction === 'updated') {
 				await this.onRoomUpdated(room);
 			}
+			if (clientAction === 'removed') {
+				this.onRoomDeleted(room._id);
+			}
 		});
 
 		this.onEvent('watch.subscriptions', async (data): Promise<void> => {
@@ -557,6 +560,15 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		const current = await Rooms.findOneById(room._id, { projection: HOSTED_ROOM_PROJECTION });
 		if (current && isRoomXMPPHostedMuc(current) && (await this.syncHostedRoomWithCore(current))) {
 			await this.refreshStandings(current);
+		}
+	}
+
+	/** Closes a deleted hosted room for its occupants (fmn-spiral-6 managed-rooms R11) */
+	private onRoomDeleted(rid: string): void {
+		const hosted = this.hostedRooms.get(rid);
+		if (this.server && hosted) {
+			this.hostedRooms.delete(rid);
+			this.server.mucDestroyRoom(hosted.roomId);
 		}
 	}
 

@@ -369,6 +369,25 @@ export class MucRoom {
 		this.deps.emit('occupantLeft', occupant, 'kicked');
 	}
 
+	/** Closes the room: every remote occupant is told it is gone, and nobody is left in it (XEP-0045 §10.9) */
+	close(reason?: string): void {
+		for (const occupant of this.remoteOccupants()) {
+			this.deps.send(
+				buildOccupantPresence({
+					roomJid: this.roomJid,
+					nick: occupant.nick,
+					to: occupant.realJid,
+					affiliation: 'none',
+					role: occupant.role,
+					type: 'unavailable',
+					statusCodes: [MUC_STATUS.selfPresence],
+					destroyed: { reason },
+				}),
+			);
+		}
+		this.occupants.clear();
+	}
+
 	/**
 	 * Answers an admin request: a change to occupants' roles or users' affiliations, made in Rocket.Chat as the requester,
 	 * or one of the room's lists (fmn-spiral-6 managed-rooms R9). Changes are made in order; the first refused one answers.
