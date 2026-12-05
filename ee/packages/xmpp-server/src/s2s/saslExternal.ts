@@ -10,18 +10,24 @@ import { normalizeDomain } from '../jid/normalize';
  * See ../../docs/adr/0005-peer-certificates-name-a-domain-by-dnsname-srvname-or-xmppaddr.md
  */
 export function verifyPeerCertForDomain(socket: tls.TLSSocket, domain: string): boolean {
-	if (!socket.authorized) {
-		return false;
-	}
+	return peerCertificateProblem(socket, domain) === undefined;
+}
 
+/** Why the peer's certificate does not prove `domain`, or `undefined` when it does. */
+export type PeerCertificateProblem = 'no-certificate' | 'untrusted-certificate' | 'name-mismatch';
+
+/** What is wrong with the certificate the peer presented for `domain`, judged as {@link verifyPeerCertForDomain} judges it. */
+export function peerCertificateProblem(socket: tls.TLSSocket, domain: string): PeerCertificateProblem | undefined {
 	const cert = socket.getPeerCertificate(false);
 	if (!cert || Object.keys(cert).length === 0) {
-		return false;
+		return 'no-certificate';
 	}
-
+	if (!socket.authorized) {
+		return 'untrusted-certificate';
+	}
 	try {
-		return checkServerIdentity(normalizeDomain(domain), cert) === undefined;
+		return checkServerIdentity(normalizeDomain(domain), cert) === undefined ? undefined : 'name-mismatch';
 	} catch {
-		return false;
+		return 'name-mismatch';
 	}
 }

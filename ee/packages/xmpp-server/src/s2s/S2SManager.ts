@@ -225,6 +225,7 @@ export class S2SManager {
 			targetDomain: domain,
 			resolver: this.deps.resolver,
 			answerDialbackVerify: (req) => this.answerDialbackVerify(req),
+			onPeerRejected: (rejection) => this.deps.events.emit('tls.peerRejected', { ...rejection, domain, direction: 'outbound' }),
 			onClosed: (error) => {
 				if (route.session !== session) {
 					return;
@@ -328,6 +329,7 @@ export class S2SManager {
 			onStanza: (stanza, inbound) => {
 				this.deps.onStanza(stanza, { authenticatedFromDomains: inbound.authenticatedFromDomains });
 			},
+			onPeerRejected: (rejection) => this.deps.events.emit('tls.peerRejected', { ...rejection, direction: 'inbound' }),
 			onClosed: (inbound, error) => {
 				this.inboundSessions.delete(inbound);
 				for (const domain of inbound.authenticatedFromDomains) {
@@ -362,6 +364,8 @@ export class S2SManager {
 			localDomain: req.receivingDomain,
 			targetDomain: req.originatingDomain,
 			resolver: this.deps.resolver,
+			onPeerRejected: (rejection) =>
+				this.deps.events.emit('tls.peerRejected', { ...rejection, domain: req.originatingDomain, direction: 'outbound' }),
 		});
 
 		this.dialbackVerificationsInFlight += 1;

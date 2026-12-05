@@ -5,6 +5,8 @@ import { pino } from 'pino';
 
 import { normalizeDomain } from './jid/normalize';
 import type { Logger } from './logger';
+import { FMN_MAX_SESSION_AGE_MS } from './s2s/tlsProfile';
+import type { TlsProfile } from './s2s/tlsProfile';
 import { DEFAULT_MAX_STANZA_SIZE } from './xml/StanzaParser';
 
 export type TlsConfig = {
@@ -12,6 +14,8 @@ export type TlsConfig = {
 	key: string | Buffer;
 	/** Extra CA chain used to validate peer certificates for SASL EXTERNAL. */
 	ca?: string | Buffer;
+	/** Certificate revocation lists, PEM; a peer certificate they revoke is untrusted. */
+	crl?: string | Buffer | Array<string | Buffer>;
 };
 
 export type MucJoinDecision =
@@ -64,6 +68,7 @@ export const XMPP_SERVER_DEFAULTS = {
 	maxConcurrentDialbackVerifications: 64,
 	mucDecisionTimeoutMs: 10_000,
 	iqTimeoutMs: 30_000,
+	tlsProfile: 'default',
 } as const;
 
 /** Inbound: advertise STARTTLS as required. Outbound: abort if the peer lacks STARTTLS. */
@@ -103,6 +108,10 @@ export type XMPPServerConfig = TlsRequirement & {
 	mucDecisionTimeoutMs?: number;
 	/** How long a request IQ this server sends waits for its answer. */
 	iqTimeoutMs?: number;
+	/** How strictly links are secured; `fmn-spiral-6` limits TLS 1.2 suites, requires trusted peer certificates and caps session age. */
+	tlsProfile?: TlsProfile;
+	/** Sessions older than this are closed and reopened on demand; 0 never closes them. Default: 48 h under the FMN profile, else 0. */
+	maxSessionAgeMs?: number;
 	logger?: Logger;
 };
 
@@ -117,6 +126,18 @@ export type ResolvedXMPPServerConfig = Required<
 	logger: Logger;
 	mucDomain: string;
 };
+
+/** The profile's own settings, refusing a profile the rest of the configuration cannot meet. */
+function resolveTlsProfile(
+	config: XMPPServerConfig,
+	requireTls: boolean,
+): Pick<ResolvedXMPPServerConfig, 'tlsProfile' | 'maxSessionAgeMs'> {
+	const tlsProfile = config.tlsProfile ?? XMPP_SERVER_DEFAULTS.tlsProfile;
+	if (tlsProfile === 'fmn-spiral-6' && (!requireTls || !config.tls)) {
+		throw new Error('The fmn-spiral-6 TLS profile requires TLS');
+	}
+	return { tlsProfile, maxSessionAgeMs: config.maxSessionAgeMs ?? (tlsProfile === 'fmn-spiral-6' ? FMN_MAX_SESSION_AGE_MS : 0) };
+}
 
 export function resolveConfig(config: XMPPServerConfig): ResolvedXMPPServerConfig {
 	const domain = normalizeDomain(config.domain);
@@ -151,6 +172,7 @@ export function resolveConfig(config: XMPPServerConfig): ResolvedXMPPServerConfi
 		securityLabelsOn: config.securityLabelsOn ?? (() => false),
 		mucDecisionTimeoutMs: config.mucDecisionTimeoutMs ?? XMPP_SERVER_DEFAULTS.mucDecisionTimeoutMs,
 		iqTimeoutMs: config.iqTimeoutMs ?? XMPP_SERVER_DEFAULTS.iqTimeoutMs,
+		...resolveTlsProfile(config, requireTls),
 		logger: config.logger ?? pino({ name: 'xmpp-server' }),
 	};
 }
