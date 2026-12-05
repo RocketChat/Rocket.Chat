@@ -66,7 +66,7 @@ and lets them change it, rather than keeping a second copy in the protocol core.
 
 **Administration from XMPP**
 
-These hold while room administration is on, which the FMN profile turns on (WI-6.15). While it is
+These hold while room administration is on, which the [FMN profile](../profile/spec.md) turns on. While it is
 off, an admin or owner request (`muc#admin`, `muc#owner`) is answered `service-unavailable` and a
 subject change `forbidden`.
 
