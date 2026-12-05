@@ -28,7 +28,7 @@ change to this package since the security labels branch started.
 | 6.11 | Block file transfers | SREQ-67 | met today, pinned by tests: [spec](file-transfer/spec.md) |
 | 6.12 | Event logs and room accounting | SREQ-64, 65, 313, 421 | done, [spec](accounting/spec.md): `xmpp.*` audit events, admin banner, classification in room exports; no screen for the events |
 | 6.13 | High availability | BA-119 | not built by this project (plan Q12) |
-| 6.14 | One mission SPIF, label catalog | CFG-1108, BA-120 | met by the labels work; admin checklist to write |
+| 6.14 | One mission SPIF, label catalog | CFG-1108, BA-120 | met by the labels work; [administrator checklist](checklist.md) |
 | 6.15 | "FMN Spiral 6 profile" preset and health check | all | done, [spec](profile/spec.md): one setting turns on the TLS profile and room administration; deviations are logged; no screen for the report |
 
 The gap map's other Spiral 6 ids are met today or covered above: SREQ-52, 61, 130, 383 (stored
