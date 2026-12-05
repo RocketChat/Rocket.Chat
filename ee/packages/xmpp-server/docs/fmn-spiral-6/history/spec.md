@@ -62,7 +62,9 @@ asking server's clearance (WI-6.2).
   query MUST be answered with the form of the supported filters.
 - **R7** The archive MUST be read as R4 reads the history, for the server of the requester: each item
   keeps its label while labels are on (SREQ-1234, plan WI-6.2), and an item it is not cleared for,
-  or whose label cannot be encoded, is left out.
+  or whose label cannot be encoded, is left out. A paging id (`after`, `before`) that names a
+  message the requester's server may not read MUST be answered `item-not-found`, as one naming no
+  message is, so paging cannot tell that the message exists or when it was sent.
 
 ## Design
 
