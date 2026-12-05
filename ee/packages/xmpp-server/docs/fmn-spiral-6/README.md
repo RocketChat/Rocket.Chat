@@ -18,7 +18,7 @@ change to this package since the security labels branch started.
 | 6.1 | IQ handler registry and outbound IQ correlation | enables 6.4 to 6.8 | done, see [IQ handling](#iq-handling) |
 | 6.2 | Labels on item-carrying IQ stanzas | SREQ-1234 | with 6.4 and 6.7 |
 | 6.3 | Managed rooms: room types and administration | SREQ-133, 134 to 146 (136 semi-anonymous); PRF-2 | not started |
-| 6.4 | History on join and MAM | XEP-0313, 0297, 0203, 0059, 0082; SREQ-383 | not started |
+| 6.4 | History on join and MAM | XEP-0313, 0297, 0203, 0059, 0082; SREQ-383 | partial, [spec](history/spec.md): history on join and stanza ids done; MAM next |
 | 6.5 | Logged-room warning | SREQ-150 | done, [spec](logged-room/spec.md) |
 | 6.6 | Info handlers | XEP-0012, 0054, 0202, 0115, 0160, 0199 (PRF-3) | partial, [spec](info-handlers/spec.md): caps (XEP-0115) left open |
 | 6.7 | Pub-sub and data forms | PRF-175, PRF-118; SREQ-260, 261 | not started |

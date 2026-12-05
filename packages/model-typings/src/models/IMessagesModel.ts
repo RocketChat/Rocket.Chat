@@ -262,6 +262,23 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 		showThreadMessages?: boolean,
 		inclusive?: boolean,
 	): FindCursor<DocumentWithProjection<T, O>>;
+	/**
+	 * A page of the messages people wrote in a room, and the reader may see, ordered by time and then id. `after` and
+	 * `before` page past a message already seen; `newestFirst` reads from the end.
+	 */
+	findVisibleUserMessagesPage(
+		reader: MessageReader,
+		roomId: string,
+		page: {
+			start?: Date;
+			end?: Date;
+			after?: Pick<IMessage, '_id' | 'ts'>;
+			before?: Pick<IMessage, '_id' | 'ts'>;
+			limit: number;
+			newestFirst?: boolean;
+		},
+		options?: Omit<FindOptions<IMessage>, 'sort' | 'limit'>,
+	): FindCursor<IMessage>;
 	countVisibleByRoomIdBetweenTimestampsNotContainingTypes(
 		reader: MessageReader,
 		roomId: string,

@@ -27,3 +27,5 @@ export const NS_TIME = 'urn:xmpp:time';
 export const NS_LAST_ACTIVITY = 'jabber:iq:last';
 /** XEP-0054 vcard-temp. */
 export const NS_VCARD = 'vcard-temp';
+/** XEP-0203 delayed delivery. */
+export const NS_DELAY = 'urn:xmpp:delay';
