@@ -8,6 +8,7 @@ import { normalizeRoomJid, normalizeUserBareJid } from '../jid/normalize';
 import type { Logger } from '../logger';
 import { MucRoom } from './MucRoom';
 import type { MucRoomEvents } from './MucRoom';
+import type { MucRoomSettings } from './standing';
 import { parseMucInvite, splitOccupantJid } from './stanzas';
 import { buildStanzaError } from '../xml/errors';
 import { NS_MUC } from '../xml/namespaces';
@@ -32,7 +33,7 @@ export class MucService {
 		this.logger = deps.logger.child({ component: 'muc' });
 	}
 
-	createRoom(params: { roomId: string; public?: boolean; subject?: string; subjectLabel?: Element }): MucRoom {
+	createRoom(params: { roomId: string; public?: boolean; subject?: string; subjectLabel?: Element; settings?: MucRoomSettings }): MucRoom {
 		if (params.public !== undefined) {
 			if (params.public) {
 				this.publicRooms.add(params.roomId);
@@ -43,6 +44,9 @@ export class MucService {
 
 		const existing = this.rooms.get(params.roomId);
 		if (existing) {
+			if (params.settings) {
+				existing.configure(params.settings);
+			}
 			if (params.subject !== undefined) {
 				void existing.setSubject(params.subject, params.subjectLabel).catch((err) => this.logger.error({ err }, 'MUC subject failed'));
 			}
@@ -54,6 +58,7 @@ export class MucService {
 			roomJid,
 			subject: params.subject,
 			subjectLabel: params.subjectLabel,
+			settings: params.settings,
 			send: this.deps.send,
 			authorizeJoin: this.deps.config.delegates.authorizeMucJoin,
 			authorizeMessage: this.deps.config.delegates.authorizeMucMessage,
@@ -79,6 +84,7 @@ export class MucService {
 			roomId,
 			public: this.publicRooms.has(roomId),
 			subject: room.currentSubject,
+			...room.currentSettings,
 			archive: !!this.deps.config.delegates.queryRoomArchive,
 		};
 	}

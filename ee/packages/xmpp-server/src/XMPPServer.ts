@@ -16,6 +16,7 @@ import type { Logger } from './logger';
 import type { MucOccupant } from './muc/MucRoom';
 import { MucService } from './muc/MucService';
 import { RemoteMucSession } from './muc/RemoteMucSession';
+import type { MucRoomSettings, MucStanding } from './muc/standing';
 import { splitOccupantJid } from './muc/stanzas';
 import { StanzaRouter } from './router/StanzaRouter';
 import { S2SManager } from './s2s/S2SManager';
@@ -228,7 +229,7 @@ export class XMPPServer {
 
 	// --- Hosted MUC ---
 
-	mucCreateRoom(params: { roomId: string; public?: boolean; subject?: string; subjectLabel?: Element }): void {
+	mucCreateRoom(params: { roomId: string; public?: boolean; subject?: string; subjectLabel?: Element; settings?: MucRoomSettings }): void {
 		this.muc.createRoom(params);
 	}
 
@@ -236,10 +237,19 @@ export class XMPPServer {
 		this.muc.destroyRoom(roomId);
 	}
 
-	mucAddLocalOccupant(params: { roomId: string; localJid: string; nick: string; role?: 'moderator' | 'participant' }): void {
-		this.muc
-			.createRoom({ roomId: params.roomId })
-			.addLocalOccupant({ nick: params.nick, realJid: asLocalFullJid(params.localJid, this.domain), role: params.role });
+	mucAddLocalOccupant({
+		roomId,
+		localJid,
+		nick,
+		...standing
+	}: { roomId: string; localJid: string; nick: string } & Partial<MucStanding>): void {
+		this.muc.createRoom({ roomId }).addLocalOccupant({ nick, realJid: asLocalFullJid(localJid, this.domain), ...standing });
+	}
+
+	/** Gives an occupant of a hosted room, local or remote, their standing as Rocket.Chat now holds it (fmn-spiral-6 managed-rooms R7) */
+	mucUpdateStanding(params: { roomId: string; bareJid: string } & MucStanding): void {
+		const { roomId, bareJid, ...standing } = params;
+		this.muc.getRoom(roomId)?.updateStanding(bareJid, standing);
 	}
 
 	mucRemoveLocalOccupant(params: { roomId: string; nick: string }): void {

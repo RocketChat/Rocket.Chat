@@ -357,7 +357,9 @@ describe('XMPPServerService message labels', () => {
 				xmppFederation: { version: 1, jid: 'alice@remote.tld', origin: 'remote.tld' },
 			}),
 		});
-		await expect(delegates?.authorizeMucJoin?.({ roomId: 'ops', occupantJid: 'alice@remote.tld/pc', nick: 'alice' })).resolves.toEqual({
+		await expect(
+			delegates?.authorizeMucJoin?.({ roomId: 'ops', occupantJid: 'alice@remote.tld/pc', nick: 'alice' }),
+		).resolves.toMatchObject({
 			allow: true,
 		});
 		expect(evaluateUsersAllowedInRoom).toHaveBeenCalledWith(['u-alice@remote.tld'], expect.objectContaining({ _id: 'r1' }), {

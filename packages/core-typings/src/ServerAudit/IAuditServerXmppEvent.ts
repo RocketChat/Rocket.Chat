@@ -7,7 +7,7 @@ export type XmppLinkDirection = 'inbound' | 'outbound';
 export type XmppPeerRejectionReason = 'no-tls' | 'no-certificate' | 'untrusted-certificate' | 'name-mismatch';
 
 /** Why a remote user was not let into a room hosted here */
-export type XmppRoomJoinRefusal = 'no-room' | 'local-jid' | 'banned' | 'not-cleared' | 'members-only';
+export type XmppRoomJoinRefusal = 'no-room' | 'local-jid' | 'banned' | 'not-cleared' | 'members-only' | 'wrong-password';
 
 export interface IServerEventXmppLinkEstablished extends IAuditServerEventType<
 	| { key: 'domain'; value: string }
