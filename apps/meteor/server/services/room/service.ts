@@ -15,6 +15,7 @@ import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
 import { getNameForDMs } from './getNameForDMs';
 import { FederationActions } from './hooks/BeforeFederationActions';
 import { RoomMemberActions } from '../../../definition/IRoomTypeConfig';
+import { banUserFromRoomMethod } from '../../lib/banUserFromRoom';
 import { getSubscriptionAutotranslateDefaultConfig } from '../../lib/getSubscriptionAutotranslateDefaultConfig';
 import { readThread } from '../../lib/messaging/threads/functions';
 import {
@@ -32,15 +33,20 @@ import { removeUserFromRoom, performUserRemoval } from '../../lib/rooms/removeUs
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
 import { saveRoomName } from '../../lib/rooms/settings';
 import { saveRoomTopic } from '../../lib/rooms/settings/saveRoomTopic';
+import { unbanUserFromRoom } from '../../lib/unbanUserFromRoom';
 import { getDefaultSubscriptionPref } from '../../lib/utils/lib/getDefaultSubscriptionPref';
 import { getValidRoomName } from '../../lib/utils/lib/getValidRoomName';
 import { createDirectMessage } from '../../meteor-methods/messages/createDirectMessage';
 import { addRoomLeader } from '../../meteor-methods/rooms/addRoomLeader';
 import { addRoomModerator } from '../../meteor-methods/rooms/addRoomModerator';
 import { addRoomOwner } from '../../meteor-methods/rooms/addRoomOwner';
+import { addUsersToRoomMethod } from '../../meteor-methods/rooms/addUsersToRoom';
+import { muteUserInRoom } from '../../meteor-methods/rooms/muteUserInRoom';
 import { removeRoomLeader } from '../../meteor-methods/rooms/removeRoomLeader';
 import { removeRoomModerator } from '../../meteor-methods/rooms/removeRoomModerator';
 import { removeRoomOwner } from '../../meteor-methods/rooms/removeRoomOwner';
+import { removeUserFromRoomMethod } from '../../meteor-methods/rooms/removeUserFromRoom';
+import { unmuteUserInRoom } from '../../meteor-methods/rooms/unmuteUserInRoom';
 
 export class RoomService extends ServiceClassInternal implements IRoomService {
 	protected name = 'room';
@@ -289,6 +295,26 @@ export class RoomService extends ServiceClassInternal implements IRoomService {
 				return;
 			}
 		}
+	}
+
+	async removeUserRoleRoomScoped(fromUserId: string, userId: string, roomId: string, role: 'moderator' | 'owner'): Promise<void> {
+		await (role === 'owner' ? removeRoomOwner : removeRoomModerator)(fromUserId, roomId, userId);
+	}
+
+	async setMemberVoice(fromUserId: string, roomId: string, username: string, voice: boolean): Promise<void> {
+		await (voice ? unmuteUserInRoom : muteUserInRoom)(fromUserId, { rid: roomId, username });
+	}
+
+	async addUsersToRoomAs(fromUserId: string, roomId: string, usernames: string[]): Promise<void> {
+		await addUsersToRoomMethod(fromUserId, { rid: roomId, users: usernames });
+	}
+
+	async removeUserFromRoomAs(fromUserId: string, roomId: string, username: string): Promise<void> {
+		await removeUserFromRoomMethod(fromUserId, { rid: roomId, username });
+	}
+
+	async setUserBanned(fromUserId: string, roomId: string, username: string, banned: boolean): Promise<void> {
+		await (banned ? banUserFromRoomMethod : unbanUserFromRoom)(fromUserId, { rid: roomId, username });
 	}
 
 	async createUserSubscription({
