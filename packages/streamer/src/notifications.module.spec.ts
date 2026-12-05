@@ -305,6 +305,48 @@ describe('NotificationsModule', () => {
 			});
 		});
 
+		it('should deny and not relay action: "canceled" if caller is not the creator of the call', async () => {
+			videoConferenceFindOneById.mockResolvedValue({
+				_id: '123',
+				rid: 'room1',
+				createdBy: { _id: 'otherUser' },
+			} as any);
+			const emitSpy = jest.spyOn(notifications.streamUser, 'emit');
+
+			const result = await writeAllowed('room1/video-conference', {
+				action: 'canceled',
+				params: { callId: '123', uid: 'victim', rid: 'room1' },
+			});
+
+			expect(result).toBe(false);
+			expect(validateAction).not.toHaveBeenCalled();
+			expect(findByRoomIdAndNotUserId).not.toHaveBeenCalled();
+			expect(emitSpy).not.toHaveBeenCalled();
+		});
+
+		it('should allow action: "canceled" if caller is the creator of the call', async () => {
+			videoConferenceFindOneById.mockResolvedValue({
+				_id: '123',
+				rid: 'room1',
+				createdBy: { _id: 'attacker' },
+			} as any);
+			const emitSpy = jest.spyOn(notifications.streamUser, 'emit');
+
+			const result = await writeAllowed('room1/video-conference', {
+				action: 'canceled',
+				params: { callId: '123', uid: 'victim', rid: 'room1' },
+			});
+
+			expect(result).toBe(false);
+			expect(validateAction).toHaveBeenCalledTimes(1);
+			expect(validateAction).toHaveBeenCalledWith('canceled', 'attacker', { callId: '123', uid: 'victim', rid: 'room1' });
+			expect(findByRoomIdAndNotUserId).toHaveBeenCalled();
+			expect(emitSpy).toHaveBeenCalledWith('victim/video-conference', {
+				action: 'canceled',
+				params: { callId: '123', uid: 'victim', rid: 'room1' },
+			});
+		});
+
 		it('should deny and not relay "video-conference" if VideoConf.validateAction rejects', async () => {
 			validateAction.mockResolvedValue(false);
 			const emitSpy = jest.spyOn(notifications.streamUser, 'emit');

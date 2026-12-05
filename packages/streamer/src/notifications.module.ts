@@ -343,7 +343,7 @@ export class NotificationsModule {
 					}
 
 					const creatorId = typeof call.createdBy === 'object' && call.createdBy ? call.createdBy._id : call.createdBy;
-					if (videoAction === 'end' && creatorId !== this.userId) {
+					if ((videoAction === 'end' || videoAction === 'canceled') && creatorId !== this.userId) {
 						return false;
 					}
 
