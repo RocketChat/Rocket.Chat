@@ -2,8 +2,8 @@
 status: draft
 standards: [XEP-0258, ADatP-4774, ADatP-4778.2]
 adrs: [SL-0001, SL-0002, SL-0003, SL-0004]
-code: [ee/packages/security-labels/src/codec/, ee/packages/abac/src/index.ts, src/xml/securityLabel.ts, src/iq/disco.ts, src/muc/MucRoom.ts, src/service/XMPPServerService.ts]
-tests: [ee/packages/security-labels/src/codec/securityLabelElement.spec.ts, ee/packages/abac/src/security-labels.spec.ts, src/xml/securityLabel.spec.ts, src/muc/MucRoom.spec.ts, src/service/peerClearances.spec.ts, src/service/messageLabels.spec.ts]
+code: [ee/packages/security-labels/src/codec/, ee/packages/abac/src/index.ts, src/xml/securityLabel.ts, src/iq/disco.ts, src/iq/catalog.ts, src/router/StanzaRouter.ts, src/muc/MucRoom.ts, src/service/XMPPServerService.ts]
+tests: [ee/packages/security-labels/src/codec/securityLabelElement.spec.ts, ee/packages/abac/src/security-labels.spec.ts, src/xml/securityLabel.spec.ts, src/iq/catalog.spec.ts, src/iq/disco.spec.ts, src/muc/MucRoom.spec.ts, src/service/peerClearances.spec.ts, src/service/messageLabels.spec.ts]
 ---
 
 # Spec: Security labels over federation
@@ -188,6 +188,19 @@ existing ABAC checks then evaluate remote members like local ones, and a hosted 
 remote occupant only when that record satisfies its attributes. Mirroring the clearance onto the
 user records, rather than teaching each query about domains, is an agent's choice (Q7).
 
+Catalog (R19, WI-5.7). With labels on, the server, the MUC service and each hosted room advertise
+`urn:xmpp:sec-label:catalog:2` next to `urn:xmpp:sec-label:0`, and answer an `iq` get holding
+`<catalog xmlns='urn:xmpp:sec-label:catalog:2'/>`. The core asks the `labelCatalog` delegate with
+the room (when the request is addressed to one) and the asking domain, taken from `from`. The ABAC
+service builds the items as the composer's catalog is built (`xmppLabelCatalog`): the labels the
+asking server's clearance covers and, in a room with a classification attribute, the room's
+clearance too; a server without a clearance gets an empty catalog. The room's default label is the
+item marked `default='true'`. Each item has a `selector` (the marking) and one `<securitylabel>`, and
+the catalog says `restrict='true'`, because nothing outside it is accepted. The reply names no room,
+so a private room's name is not disclosed. Labels off, or a request to anything else, gets
+`service-unavailable`; an unknown room, or one that does not take labels, `item-not-found`; a
+failure, `internal-server-error`.
+
 A peer clearance is a list of attributes of the active policy, read as a clearance the same way a
 user's attributes are (WI-5.4). It is kept in `xmpp_peer_clearances`, one record per normalized
 domain, and set through `GET abac/xmpp/peers` and `PUT`/`DELETE abac/xmpp/peers/:domain/clearance`
@@ -234,6 +247,9 @@ clearances.
   the standard: whether `GenericValue` holds the category name or its `lacv` (the codec writes
   the name and reads either), and whether XMPP carries `ConfidentialityLabel` or
   `originatorConfidentialityLabel`. Settle with G3 and the interop peer.
+- **Q8** The catalog layout (`to`, `restrict`, `item` with `selector` and `default`) follows
+  XEP-0258 section 4 as the agent recalls it, not a fresh reading; check it against the XEP and the
+  interop peer.
 - **Q7** Remote users' records carry their server's clearance as attributes (Design). An
   occupant of a remote room whose real JID is on a third server is evaluated by that server's
   clearance, not the hosting server's; confirm that is wanted.

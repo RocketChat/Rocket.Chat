@@ -578,6 +578,24 @@ describe('AbacService security labels', () => {
 					).toMatchObject({ accept: true });
 				});
 
+				it('offers a remote server, as a catalog, the classifications it and the room are cleared for (security-labels R19)', async () => {
+					await turnOn();
+					clearances['peer.example'] = people.find(({ _id }) => _id === 'sofia')?.abacAttributes ?? [];
+					stored.securityLabels = { enabled: true, defaultLabel: label({ pol: 'NORTH SHIELD', cls: 'RESTRICTED' }) };
+
+					const catalog = await service.xmppLabelCatalog({ rid: 'r1', peerAttributes: clearances['peer.example'] });
+					expect(catalog?.map(({ selector, default: isDefault }) => [selector, isDefault])).toEqual([
+						[expect.stringContaining('UNCLASSIFIED'), false],
+						[expect.stringContaining('RESTRICTED'), true],
+						[expect.stringContaining('CONFIDENTIAL'), false],
+					]);
+					expect(catalog?.[0].label).toContain('urn:xmpp:sec-label:0');
+
+					expect(await service.xmppLabelCatalog({ rid: 'r1', peerAttributes: [] })).toEqual([]);
+					stored.securityLabels = { enabled: false };
+					expect(await service.xmppLabelCatalog({ rid: 'r1', peerAttributes: clearances['peer.example'] })).toBeUndefined();
+				});
+
 				it('labels the subject of a room with the highest classification it accepts (security-labels R15)', async () => {
 					await turnOn();
 					expect(await service.xmppSubjectLabel('r1')).toBe(xml(secret));

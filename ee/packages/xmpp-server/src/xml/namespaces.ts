@@ -20,3 +20,4 @@ export const NS_CORRECT = 'urn:xmpp:message-correct:0';
 export const NS_OCCUPANT_ID = 'urn:xmpp:occupant-id:0';
 /** XEP-0258 security labels. */
 export const NS_SEC_LABEL = 'urn:xmpp:sec-label:0';
+export const NS_SEC_LABEL_CATALOG = 'urn:xmpp:sec-label:catalog:2';

@@ -84,8 +84,11 @@ describe('buildDiscoReply', () => {
 		it.each(['rc.tld', 'conference.rc.tld', 'team@conference.rc.tld'])(
 			'advertises urn:xmpp:sec-label:0 on %s while labels are on (security-labels R19)',
 			(to) => {
-				expect(features(buildDiscoReply(info(to), labelled, rooms, describeRoom))).toContain('urn:xmpp:sec-label:0');
+				expect(features(buildDiscoReply(info(to), labelled, rooms, describeRoom))).toEqual(
+					expect.arrayContaining(['urn:xmpp:sec-label:0', 'urn:xmpp:sec-label:catalog:2']),
+				);
 				expect(features(buildDiscoReply(info(to), config, rooms, describeRoom))).not.toContain('urn:xmpp:sec-label:0');
+				expect(features(buildDiscoReply(info(to), config, rooms, describeRoom))).not.toContain('urn:xmpp:sec-label:catalog:2');
 			},
 		);
 	});

@@ -16,7 +16,7 @@ import { parse as parseXml } from 'ltx';
 import type Element from 'ltx/lib/Element';
 
 import { XMPPServer } from '../XMPPServer';
-import { XMPP_SERVER_DEFAULTS, type MucJoinDecision, type MucMessageDecision, type XMPPServerConfig } from '../config';
+import { XMPP_SERVER_DEFAULTS, type LabelCatalog, type MucJoinDecision, type MucMessageDecision, type XMPPServerConfig } from '../config';
 import { InvalidJidError } from '../errors';
 import type { IncomingChatMessage, IncomingPresence, XMPPServerEventMap } from '../events';
 import type { XMPPServerConfiguration } from './configuration';
@@ -706,6 +706,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 							normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`),
 							params,
 						),
+					labelCatalog: (params) =>
+						this.labelCatalog(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
 					authorizeLabelDelivery: ({ securityLabel, domains }) =>
 						Abac.permittedXmppPeers({
 							label: securityLabel.toString(),
@@ -783,6 +785,25 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			replaceId: parseReplaceId(params.message),
 		});
 		return decision.accept ? { accept: true } : { accept: false, condition: decision.condition };
+	}
+
+	/** The labels a remote server may use here, or in a hosted room (security-labels R19). */
+	private async labelCatalog(
+		mucDomain: string,
+		{ roomId, requesterDomain }: { roomId?: string; requesterDomain: string },
+	): Promise<LabelCatalog | undefined> {
+		const room = roomId ? await Rooms.findOneByXMPPMucJid(`${roomId}@${mucDomain}`, { projection: { _id: 1 } }) : undefined;
+		if (roomId && !room) {
+			return undefined;
+		}
+		const items = await Abac.xmppLabelCatalog({ ...(room && { rid: room._id }), peerAttributes: this.getPeerClearance(requesterDomain) });
+		if (!items) {
+			return undefined;
+		}
+		return {
+			restrict: true,
+			items: items.map(({ selector, default: isDefault, label }) => ({ selector, default: isDefault, securityLabel: parseXml(label) })),
+		};
 	}
 
 	/** Whether the clearance of a remote occupant's server satisfies the room's attributes (security-labels R14, ADR SL-0003). */

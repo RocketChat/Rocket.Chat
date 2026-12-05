@@ -54,10 +54,12 @@ import { Rooms, AbacAttributes, AbacSecurityPolicies, Messages, Users, Subscript
 import {
 	accessRequirement,
 	attributesFromPolicy,
+	buildCatalog,
 	checkSpif,
 	CLASSIFICATION_ATTRIBUTE_KEY,
 	combineLabels,
 	decodeSecurityLabel,
+	defaultCatalogEntries,
 	describePolicy,
 	dominates,
 	encodeSecurityLabel,
@@ -911,6 +913,37 @@ export class AbacService extends ServiceClass implements IAbacService {
 			return !original.securityLabel && !label;
 		}
 		return sameLabel(original.securityLabel, label);
+	}
+
+	/**
+	 * The labels a remote server may use, as an XEP-0258 catalog: the policy's classifications that the server is cleared
+	 * for and, in a room, that the room accepts, with the room's default marked (security-labels R19). None while labels
+	 * are off or in a room that does not take them.
+	 */
+	async xmppLabelCatalog({
+		rid,
+		peerAttributes,
+		lang,
+	}: {
+		rid?: string;
+		peerAttributes?: IAbacAttributeDefinition[];
+		lang?: string;
+	}): Promise<Array<{ selector: string; default: boolean; label: string }> | undefined> {
+		const policy = this.securityPolicy;
+		const clearanceOf = this.pdp?.clearanceOf?.bind(this.pdp);
+		if (!this.securityLabelsOn() || !policy || !clearanceOf) {
+			return undefined;
+		}
+		const room = rid ? await Rooms.findOneById<PeerRoom>(rid, { projection: PEER_ROOM_PROJECTION }) : undefined;
+		if (rid && (!room || !roomTakesSecurityLabels(room))) {
+			return undefined;
+		}
+		const none = { policyId: policy.id, classifications: [], categories: [] };
+		const limitsRoom = room?.abacAttributes?.some(({ key }) => key === CLASSIFICATION_ATTRIBUTE_KEY);
+		const clearances = [clearanceOf(peerAttributes) ?? none, ...(limitsRoom ? [clearanceOf(room?.abacAttributes) ?? none] : [])];
+		return buildCatalog(policy, defaultCatalogEntries(policy), clearances, { lang, defaultLabel: room?.securityLabels?.defaultLabel }).map(
+			(item) => ({ selector: item.selector, default: item.default, label: encodeSecurityLabel(policy, item.label, { lang }) }),
+		);
 	}
 
 	/**

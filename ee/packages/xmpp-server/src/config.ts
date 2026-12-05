@@ -28,6 +28,20 @@ export type MucDelegates = {
 	authorizeMucMessage?: (params: { roomId: string; occupantJid: string; message: Element }) => Promise<MucMessageDecision>;
 	/** The domains, among `domains`, that may receive a message carrying `securityLabel` (security-labels R13). Default: all. */
 	authorizeLabelDelivery?: (params: { roomId: string; securityLabel: Element; domains: string[] }) => Promise<string[]>;
+	/**
+	 * The labels a remote server may use, in a hosted room when `roomId` is given, otherwise on this server; none when it
+	 * has no catalog to give (security-labels R19). Default: no catalog.
+	 */
+	labelCatalog?: (params: { roomId?: string; requesterDomain: string }) => Promise<LabelCatalog | undefined>;
+};
+
+/** An XEP-0258 catalog: the labels to offer, each with the path that names it and whether it is the default */
+export type LabelCatalog = {
+	name?: string;
+	desc?: string;
+	/** Whether only the catalog's labels may be used */
+	restrict: boolean;
+	items: Array<{ selector: string; default: boolean; securityLabel: Element }>;
 };
 
 export const XMPP_SERVER_DEFAULTS = {

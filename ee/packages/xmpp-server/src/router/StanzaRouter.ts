@@ -4,6 +4,7 @@ import type Element from 'ltx/lib/Element';
 import type { ResolvedXMPPServerConfig } from '../config';
 import type { XMPPServerEventMap } from '../events';
 import { getSubscriptionType, parseAvailabilityPresence, parseChatMessage } from '../handlers/parse';
+import { buildCatalogReply, isCatalogRequest } from '../iq/catalog';
 import { buildDiscoReply } from '../iq/disco';
 import type { DiscoItemsProvider, MucRoomDescriber } from '../iq/disco';
 import { buildPingReply, isPing } from '../iq/ping';
@@ -108,6 +109,11 @@ export class StanzaRouter {
 			return this.deps.reply(buildPingReply(stanza));
 		}
 
+		if (isCatalogRequest(stanza)) {
+			void this.answerCatalog(stanza);
+			return;
+		}
+
 		const disco = buildDiscoReply(stanza, this.deps.config, this.deps.listPublicRooms, this.deps.describeRoom);
 		if (disco) {
 			return this.deps.reply(disco);
@@ -115,5 +121,25 @@ export class StanzaRouter {
 
 		// RFC 6120: unknown IQ get/set must be answered with an error, or peers hang
 		this.deps.reply(buildStanzaError(stanza, 'service-unavailable', 'cancel'));
+	}
+
+	/** Answers a catalog request for this server or a hosted room with the labels the asking server may use (security-labels R19). */
+	private async answerCatalog(iq: Element): Promise<void> {
+		const { config } = this.deps;
+		const bareTo = (iq.attrs.to ?? '').split('/')[0];
+		const roomId = bareTo.endsWith(`@${config.mucDomain}`) ? bareTo.split('@')[0] : undefined;
+		const requesterDomain = (iq.attrs.from ?? '').split('/')[0].split('@').pop() ?? '';
+		const askable = roomId !== undefined || bareTo === config.domain || bareTo === config.mucDomain;
+		if (!askable || !config.securityLabelsOn() || !config.delegates.labelCatalog) {
+			this.deps.reply(buildStanzaError(iq, 'service-unavailable', 'cancel'));
+			return;
+		}
+		try {
+			const catalog = await config.delegates.labelCatalog({ roomId, requesterDomain });
+			this.deps.reply(catalog ? buildCatalogReply(iq, catalog) : buildStanzaError(iq, 'item-not-found', 'cancel'));
+		} catch (err) {
+			this.logger.error({ err }, 'Label catalog failed');
+			this.deps.reply(buildStanzaError(iq, 'internal-server-error', 'wait'));
+		}
 	}
 }

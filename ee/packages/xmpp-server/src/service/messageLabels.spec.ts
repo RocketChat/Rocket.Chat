@@ -13,6 +13,7 @@ const permittedXmppPeers = jest.fn();
 const encodeXmppLabel = jest.fn();
 const xmppSubjectLabel = jest.fn();
 const evaluateUsersAllowedInRoom = jest.fn();
+const xmppLabelCatalog = jest.fn();
 const saveMessageFromFederation = jest.fn();
 
 jest.mock('@rocket.chat/core-services', () => ({
@@ -30,6 +31,7 @@ jest.mock('@rocket.chat/core-services', () => ({
 		encodeXmppLabel: (...args: unknown[]) => encodeXmppLabel(...args),
 		xmppSubjectLabel: (...args: unknown[]) => xmppSubjectLabel(...args),
 		evaluateUsersAllowedInRoom: (...args: unknown[]) => evaluateUsersAllowedInRoom(...args),
+		xmppLabelCatalog: (...args: unknown[]) => xmppLabelCatalog(...args),
 	},
 	Message: { saveMessageFromFederation: (...args: unknown[]) => saveMessageFromFederation(...args) },
 	Room: {
@@ -344,5 +346,23 @@ describe('XMPPServerService message labels', () => {
 		expect(evaluateUsersAllowedInRoom).toHaveBeenCalledWith(['u-alice@remote.tld'], expect.objectContaining({ _id: 'r1' }), {
 			audit: false,
 		});
+	});
+
+	it('gives a remote server the catalog of a hosted room, limited by what it is cleared for (security-labels R19)', async () => {
+		const service = await setup({ labelsOn: true });
+		const configuration = { domain: 'rc.tld', port: 5269, mucSubdomain: 'conference', tlsCert: '', tlsKey: '', domainAllowList: [] };
+		const { delegates } = service.toCoreConfig(configuration as unknown as XMPPServerConfiguration);
+		mockModel('Rooms', { findOneByXMPPMucJid: async () => ({ _id: 'r1', name: 'ops' }) });
+		xmppLabelCatalog.mockResolvedValue([{ selector: 'SECRET', default: true, label: LABEL }]);
+
+		const catalog = await delegates?.labelCatalog?.({ roomId: 'ops', requesterDomain: 'remote.tld' });
+
+		expect(xmppLabelCatalog).toHaveBeenCalledWith({ rid: 'r1', peerAttributes: PEER_CLEARANCE });
+		expect(catalog).toEqual({ restrict: true, items: expect.any(Array) });
+		expect(catalog).toMatchObject({ restrict: true, items: [{ selector: 'SECRET', default: true }] });
+		expect(catalog?.items[0].securityLabel.toString()).toBe(p(LABEL).toString());
+
+		mockModel('Rooms', { findOneByXMPPMucJid: async () => null });
+		await expect(delegates?.labelCatalog?.({ roomId: 'gone', requesterDomain: 'remote.tld' })).resolves.toBeUndefined();
 	});
 });
