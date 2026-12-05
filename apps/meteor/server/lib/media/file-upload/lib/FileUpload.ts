@@ -676,7 +676,7 @@ export const FileUpload = {
 		req: http.IncomingMessage,
 		res: http.ServerResponse,
 	) {
-		res.setHeader('Content-Disposition', `${forceDownload ? 'attachment' : 'inline'}; filename="${encodeURI(fileName)}"`);
+		res.setHeader('Content-Disposition', `${forceDownload ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(fileName)}`);
 
 		const { range, 'if-range': ifRange } = req.headers;
 		const headers: http.OutgoingHttpHeaders = { ...(range && { range }), ...(typeof ifRange === 'string' && { 'if-range': ifRange }) };
