@@ -5594,6 +5594,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@livekit/track-processors@npm:0.9.0":
+  version: 0.9.0
+  resolution: "@livekit/track-processors@npm:0.9.0"
+  dependencies:
+    "@mediapipe/tasks-vision": "npm:0.10.14"
+  peerDependencies:
+    "@types/dom-mediacapture-transform": ^0.1.9
+    livekit-client: ^1.12.0 || ^2.1.0
+  checksum: 10/fd3b9c664a332deaa139345f5ee378b2e665c5b6397ee95393286f2b198f3b22e058473b6975e4115b7bdcd7bca0be4392ea75fab01270dda1e7a6a00ae29b02
+  languageName: node
+  linkType: hard
+
 "@manypkg/find-root@npm:^1.1.0":
   version: 1.1.0
   resolution: "@manypkg/find-root@npm:1.1.0"
@@ -5655,6 +5667,13 @@ __metadata:
     "@types/react": ">=16"
     react: ">=16"
   checksum: 10/d566407af11e76f498f8133fbfa8a9d8a2ad80dc7a66ca109d29fcb92e953a2d2d7aaedc0c28571d126f1967faeb126dd2e4ab4ea474c994bf5c76fa204c5997
+  languageName: node
+  linkType: hard
+
+"@mediapipe/tasks-vision@npm:0.10.14":
+  version: 0.10.14
+  resolution: "@mediapipe/tasks-vision@npm:0.10.14"
+  checksum: 10/59bd0e5da5c14f2b449721c91e2d81c0602ba51222231455418bec7860281299021088db6e384d696093769fbad62b2a19818582714cd8a4e174d3561c322861
   languageName: node
   linkType: hard
 
@@ -10018,6 +10037,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@rocket.chat/background-effects-assets@workspace:^, @rocket.chat/background-effects-assets@workspace:packages/background-effects-assets":
+  version: 0.0.0-use.local
+  resolution: "@rocket.chat/background-effects-assets@workspace:packages/background-effects-assets"
+  languageName: unknown
+  linkType: soft
+
 "@rocket.chat/base64@workspace:^, @rocket.chat/base64@workspace:packages/base64":
   version: 0.0.0-use.local
   resolution: "@rocket.chat/base64@workspace:packages/base64"
@@ -11046,6 +11071,7 @@ __metadata:
     "@hono/node-server": "npm:2.1.6"
     "@kaciras/deasync": "npm:^1.1.0"
     "@livekit/components-react": "npm:2.9.23"
+    "@mediapipe/tasks-vision": "npm:0.10.14"
     "@nivo/bar": "npm:0.88.0"
     "@nivo/core": "npm:0.88.0"
     "@nivo/heatmap": "npm:0.88.0"
@@ -11068,6 +11094,7 @@ __metadata:
     "@rocket.chat/apps": "workspace:^"
     "@rocket.chat/apps-engine": "workspace:^"
     "@rocket.chat/authorization": "workspace:^"
+    "@rocket.chat/background-effects-assets": "workspace:^"
     "@rocket.chat/base64": "workspace:^"
     "@rocket.chat/cas-validate": "workspace:^"
     "@rocket.chat/core-services": "workspace:^"
@@ -12263,9 +12290,15 @@ __metadata:
   resolution: "@rocket.chat/ui-conference@workspace:packages/ui-conference"
   dependencies:
     "@react-aria/focus": "npm:^3.21.1"
+    "@react-aria/gridlist": "npm:^3.10.1"
+    "@react-aria/i18n": "npm:^3.12.5"
+    "@react-aria/selection": "npm:^3.22.0"
     "@react-aria/visually-hidden": "npm:^3.8.27"
+    "@react-stately/collections": "npm:^3.12.1"
+    "@react-stately/list": "npm:^3.11.2"
     "@rocket.chat/core-typings": "workspace:^"
     "@rocket.chat/css-in-js": "workspace:^"
+    "@rocket.chat/emitter": "workspace:~"
     "@rocket.chat/fuselage": "workspace:~"
     "@rocket.chat/fuselage-forms": "workspace:^"
     "@rocket.chat/fuselage-hooks": "workspace:^"
@@ -12300,9 +12333,15 @@ __metadata:
     typescript: "npm:~7.0.2"
   peerDependencies:
     "@react-aria/focus": "*"
+    "@react-aria/gridlist": "*"
+    "@react-aria/i18n": "*"
+    "@react-aria/selection": "*"
     "@react-aria/visually-hidden": "*"
+    "@react-stately/collections": "*"
+    "@react-stately/list": "*"
     "@rocket.chat/core-typings": "workspace:^"
     "@rocket.chat/css-in-js": "workspace:^"
+    "@rocket.chat/emitter": "workspace:~"
     "@rocket.chat/fuselage": 2.0.0-rc.0
     "@rocket.chat/fuselage-forms": 3.0.0-rc.0
     "@rocket.chat/fuselage-hooks": 0.44.1-rc.0
@@ -12470,6 +12509,8 @@ __metadata:
   resolution: "@rocket.chat/ui-livekit@workspace:packages/ui-livekit"
   dependencies:
     "@livekit/components-react": "npm:2.9.23"
+    "@livekit/track-processors": "npm:0.9.0"
+    "@rocket.chat/emitter": "workspace:~"
     "@rocket.chat/fuselage-hooks": "workspace:^"
     "@rocket.chat/jest-presets": "workspace:~"
     "@rocket.chat/tsconfig": "workspace:*"
@@ -12493,6 +12534,7 @@ __metadata:
     react-i18next: "npm:~17.0.16"
     typescript: "npm:~7.0.2"
   peerDependencies:
+    "@rocket.chat/emitter": "workspace:~"
     "@rocket.chat/fuselage-hooks": 0.44.1-rc.0
     "@rocket.chat/ui-client": "workspace:^"
     "@rocket.chat/ui-conference": "workspace:^"
