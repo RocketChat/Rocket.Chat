@@ -3,6 +3,7 @@ export type { XMPPServerOptions, SendChatMessageParams, SendPresenceParams, Subs
 export { XMPP_SERVER_DEFAULTS } from './config';
 export type { XMPPServerConfig, TlsConfig, MucDelegates, MucJoinDecision, UserCard } from './config';
 export type { ConnectionStatus, IncomingChatMessage, IncomingPresence, MucRemoteOccupant, XMPPServerEventMap } from './events';
+export type { MucRoomSettings, MucStanding, MucWhois } from './muc/standing';
 export { escapeLocalpart, unescapeLocalpart } from './jid/escaping';
 export { normalizeDomain } from './jid/normalize';
 export { XmppError, InvalidJidError, DomainNotAllowedError, NotJoinedToRemoteRoomError, ServerNotRunningError } from './errors';

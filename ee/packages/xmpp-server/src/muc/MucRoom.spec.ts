@@ -64,8 +64,9 @@ describe('MucRoom', () => {
 						?.getChildren('status')
 						.map((status) => status.attrs.code),
 				);
-		expect(selfCodes('alice@remote.tld/pc')).toEqual([['110', '170']]);
-		expect(selfCodes('bob@other.tld/pc')).toEqual([['110', '170']]);
+		// 100: the room is non-anonymous (fmn-spiral-6 managed-rooms R4)
+		expect(selfCodes('alice@remote.tld/pc')).toEqual([['100', '110', '170']]);
+		expect(selfCodes('bob@other.tld/pc')).toEqual([['100', '110', '170']]);
 		const othersPresence = sent.filter((s) => s.attrs.to === 'alice@remote.tld/pc' && s.attrs.from === 'team@conference.rc.tld/bob');
 		expect(othersPresence).toHaveLength(1);
 		expect(othersPresence.flatMap((s) => s.getChild('x')?.getChildren('status') ?? [])).toEqual([]);
@@ -217,7 +218,7 @@ describe('MucRoom', () => {
 
 	it('invites a remote JID on behalf of a local member', () => {
 		const { room, sent } = setup();
-		room.addLocalOccupant({ nick: 'diego', realJid: 'diego@rc.tld', role: 'moderator' });
+		room.addLocalOccupant({ nick: 'diego', realJid: 'diego@rc.tld', affiliation: 'owner' });
 		sent.length = 0;
 
 		room.invite({ inviteeJid: 'alice@remote.tld', inviterJid: 'diego@rc.tld', reason: 'join us' });
@@ -227,7 +228,7 @@ describe('MucRoom', () => {
 		expect(sent[0].getChild('x')?.getChild('invite')?.attrs.from).toBe('diego@rc.tld');
 	});
 
-	it('denies a join the authorizer rejects and applies the granted role', async () => {
+	it('denies a join the authorizer rejects and applies the granted standing', async () => {
 		const denied = setup(async () => ({ allow: false, reason: 'members-only' }));
 		await denied.room.handleJoin(join('alice@remote.tld/pc', 'alice'));
 
@@ -235,10 +236,10 @@ describe('MucRoom', () => {
 		expect(denied.sent[0].getChild('error')?.getChild('registration-required')).toBeDefined();
 		expect(denied.room.listOccupants()).toHaveLength(0);
 
-		const allowed = setup(async () => ({ allow: true, role: 'moderator' }));
+		const allowed = setup(async () => ({ allow: true, affiliation: 'owner' }));
 		await allowed.room.handleJoin(join('alice@remote.tld/pc', 'alice'));
 
-		expect(allowed.room.listOccupants()[0].role).toBe('moderator');
+		expect(allowed.room.listOccupants()[0]).toMatchObject({ affiliation: 'owner', role: 'moderator' });
 	});
 
 	it('refuses a banned occupant with forbidden (hosted-muc R4)', async () => {
