@@ -1,8 +1,8 @@
 ---
 status: partial
 standards: [XEP-0045]
-code: [src/muc/MucRoom.ts, src/muc/stanzas.ts, src/muc/standing.ts, src/muc/admin.ts, src/muc/MucService.ts, src/iq/disco.ts, src/config.ts, src/XMPPServer.ts, src/service/XMPPServerService.ts, src/service/helpers/roomStanding.ts, ../../../packages/core-typings/src/IRoom.ts, ../../../apps/meteor/ee/server/hooks/xmpp/index.ts, ../../../apps/meteor/client/navbar/NavBarPagesGroup/actions/CreateChannelModal.tsx, ../../../packages/core-services/src/types/IRoomService.ts, ../../../apps/meteor/server/services/room/service.ts]
-tests: [src/muc/standing.spec.ts, src/muc/admin.spec.ts, src/service/roomStanding.spec.ts, src/service/roomAdmin.spec.ts, tests/end-to-end/hosted-muc.spec.ts]
+code: [src/muc/MucRoom.ts, src/muc/stanzas.ts, src/muc/standing.ts, src/muc/admin.ts, src/muc/owner.ts, src/muc/MucService.ts, src/iq/disco.ts, src/config.ts, src/XMPPServer.ts, src/service/XMPPServerService.ts, src/service/helpers/roomStanding.ts, ../../../packages/core-typings/src/IRoom.ts, ../../../apps/meteor/ee/server/hooks/xmpp/index.ts, ../../../apps/meteor/client/navbar/NavBarPagesGroup/actions/CreateChannelModal.tsx, ../../../packages/core-services/src/types/IRoomService.ts, ../../../apps/meteor/server/services/room/service.ts]
+tests: [src/muc/standing.spec.ts, src/muc/admin.spec.ts, src/muc/owner.spec.ts, src/service/roomStanding.spec.ts, src/service/roomAdmin.spec.ts, src/service/roomOwner.spec.ts, tests/end-to-end/hosted-muc.spec.ts]
 ---
 
 # Spec: Managed rooms
@@ -67,8 +67,8 @@ and lets them change it, rather than keeping a second copy in the protocol core.
 **Administration from XMPP**
 
 These hold while room administration is on, which the FMN profile turns on (WI-6.15). While it is
-off, an admin request (`muc#admin`) is answered `service-unavailable` and a subject change
-`forbidden`.
+off, an admin or owner request (`muc#admin`, `muc#owner`) is answered `service-unavailable` and a
+subject change `forbidden`.
 
 - **R9** Moderators MUST be able to kick (SREQ-138), grant and revoke voice and read the voice
   list (SREQ-139). Admins MUST be able to grant and revoke moderator status (SREQ-140), ban and
@@ -93,12 +93,23 @@ off, an admin request (`muc#admin`) is answered `service-unavailable` and a subj
 - **R10** Only moderators MAY change the subject, and only when Rocket.Chat lets them edit the
   room; the change becomes the room's topic, which every occupant then receives (hosted-muc R19).
   Anyone else's change MUST be refused with `forbidden` (SREQ-137).
+- **R11** Owners MUST be able to read and submit the room configuration form (XEP-0045 §10.2) and
+  to destroy the room (§10.9, SREQ-146). Anyone else MUST get `forbidden`.
+  - The form shows the room's name, description, type (public and open, or hidden and
+    members-only), password protection, moderation and who sees real JIDs, from Rocket.Chat. It
+    MUST NOT carry the password (R2); an empty password field keeps the current one.
+  - A submitted form MUST be made in Rocket.Chat as the owner's account, so Rocket.Chat's
+    permissions also decide: a refusal there is answered `not-allowed`. Only the fields it carries
+    change; a field this room does not offer is ignored.
+  - A form MUST be refused with `not-acceptable` when it makes a room both public and
+    members-only, temporary, password protected without a password, or gives a password to a
+    room that is not public.
+  - A destroy MUST delete the Rocket.Chat room as the owner's account. Each remote occupant then
+    receives their own unavailable presence carrying `<destroy/>` and the owner's reason.
+  - A room deleted in Rocket.Chat closes the same way, without a reason.
 
-**Planned (parts 3 and 4)**
+**Planned (part 4)**
 
-- **R11** Owners MUST be able to read and submit the room configuration form (XEP-0045 §10.2),
-  whose fields map to R1's settings, and to destroy the room (SREQ-146), which deletes the
-  Rocket.Chat room.
 - **R12** A user MUST be able to request membership of a members-only room (XEP-0045 §7.10,
   SREQ-134). How the request reaches the room's owners is Q3.
 
@@ -114,7 +125,7 @@ changes (`watch.rooms`) and gives the core the standing of the member whose subs
 (`watch.subscriptions`); the room sends presence only for an occupant whose standing changed.
 
 Who sees real JIDs is kept on the room as `xmppFederation.whois` (`anyone` or `moderators`),
-absent meaning `anyone`. Rocket.Chat has no screen to set it; R11's configuration form will.
+absent meaning `anyone`. Rocket.Chat has no screen to set it; R11's configuration form does.
 
 Admin requests are IQs to the room's bare JID, answered through the IQ registry (WI-6.1).
 `src/muc/admin.ts` reads them and holds the rank rules; the room resolves nicks to bare JIDs and
@@ -124,6 +135,12 @@ The service runs each change through the Room service methods that act as a user
 `addUserRoleRoomScoped`, `removeUserRoleRoomScoped`), since it runs in its own process. A subject
 change goes to `changeRoomSubject`, which checks `edit-room` before saving the topic. The presence
 that tells occupants of a change comes back through R7.
+
+Owner requests take the same path: `src/muc/owner.ts` reads and builds the `muc#roomconfig` form,
+and the room hands the request to `roomConfiguration`, `configureRoom` or `destroyRoom`. The service
+checks the requester owns the room, maps the form to Rocket.Chat's room settings and saves them
+through `saveRoomSettingsAs`; who sees real JIDs it keeps on the room itself and gives the core at
+once. A destroy goes through `eraseRoomAs`.
 
 A room deleted in Rocket.Chat is closed in the core: each remote occupant gets its own unavailable
 presence carrying `<destroy/>` and the reason, if any (XEP-0045 §10.9), and the room leaves the
@@ -146,6 +163,10 @@ become read-only.
 - Visit-only roles. XEP-0045 grants voice and moderator status for the current visit; here they
   are Rocket.Chat state and last until changed.
 - A screen for R4's setting, until a design exists.
+- Configuration fields beyond R11's: maximum occupants, history, who may invite or change the
+  subject, and the rest of `muc#roomconfig`. They are left off the form.
+- An alternate venue on destroy (XEP-0045 §10.9 `jid`): occupants are told the room is gone, not
+  where to go.
 
 ## Known defects
 

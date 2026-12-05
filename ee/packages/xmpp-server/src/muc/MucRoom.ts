@@ -4,6 +4,7 @@ import type { MucDelegates } from '../config';
 import { buildAdminList, mayListRole, parseAdminQuery, roleChangeRefusal } from './admin';
 import type { MucAdminChange, MucAdminItem, MucAdminError } from './admin';
 import { buildArchiveFin, buildArchiveForm, buildArchiveResult, parseArchiveQuery } from './archive';
+import { buildConfigForm, parseOwnerQuery } from './owner';
 import { roleOf, seesRealJids } from './standing';
 import type { MucRoomSettings, MucStanding } from './standing';
 import {
@@ -68,6 +69,9 @@ export type MucRoomDeps = {
 	administer?: MucDelegates['administerRoom'];
 	listAffiliation?: MucDelegates['listRoomAffiliation'];
 	changeSubject?: MucDelegates['changeRoomSubject'];
+	roomConfiguration?: MucDelegates['roomConfiguration'];
+	configure?: MucDelegates['configureRoom'];
+	destroy?: MucDelegates['destroyRoom'];
 	now?: () => Date;
 	/** Whether labels are on; while they are off no reflected stanza carries one (security-labels R4). */
 	securityLabelsOn?: () => boolean;
@@ -102,7 +106,11 @@ const JOIN_REFUSALS = {
 } as const;
 
 /** The error type of each refusal an admin request can get; any other is `cancel` (RFC 6120 §8.3.2) */
-const ADMIN_ERROR_TYPES: Partial<Record<string, StanzaErrorType>> = { 'bad-request': 'modify', 'forbidden': 'auth' };
+const ADMIN_ERROR_TYPES: Partial<Record<string, StanzaErrorType>> = {
+	'bad-request': 'modify',
+	'not-acceptable': 'modify',
+	'forbidden': 'auth',
+};
 
 const domainOf = (jid: string): string => jid.split('/')[0].split('@').pop() ?? '';
 
@@ -443,6 +451,46 @@ export class MucRoom {
 			}
 		}
 		return xml('iq', { type: 'result', id: iq.attrs.id, from: iq.attrs.to, to: iq.attrs.from });
+	}
+
+	/**
+	 * Answers an owner request: the configuration form, a submitted form made in Rocket.Chat as the owner, or the room's
+	 * destruction, which deletes the Rocket.Chat room (fmn-spiral-6 managed-rooms R11)
+	 */
+	async answerOwnerQuery(iq: Element): Promise<Element> {
+		const { roomConfiguration, configure, destroy } = this.deps;
+		const requesterJid = iq.attrs.from;
+		if (!roomConfiguration || !configure || !destroy || !requesterJid) {
+			return buildStanzaError(iq, 'service-unavailable', 'cancel');
+		}
+		const request = parseOwnerQuery(iq);
+		if ('condition' in request) {
+			return this.adminError(iq, request);
+		}
+		const timeoutMs = this.deps.decisionTimeoutMs ?? DEFAULT_DECISION_TIMEOUT_MS;
+		const done = xml('iq', { type: 'result', id: iq.attrs.id, from: iq.attrs.to, to: iq.attrs.from });
+
+		if (request.kind === 'cancel') {
+			return done;
+		}
+		if (request.kind === 'form') {
+			const answer = await within(roomConfiguration({ roomId: this.roomId, requesterJid }), timeoutMs, undefined);
+			if (!answer) {
+				return buildStanzaError(iq, 'internal-server-error', 'wait');
+			}
+			return answer.allowed ? buildConfigForm(iq, answer.config) : this.adminError(iq, answer);
+		}
+		const outcome = await within(
+			request.kind === 'destroy'
+				? destroy({ roomId: this.roomId, requesterJid, ...(request.reason !== undefined && { reason: request.reason }) })
+				: configure({ roomId: this.roomId, requesterJid, change: request.change }),
+			timeoutMs,
+			{ ok: false, condition: 'internal-server-error' } as const,
+		);
+		if (!outcome.ok) {
+			return outcome.condition === 'internal-server-error' ? buildStanzaError(iq, outcome.condition, 'wait') : this.adminError(iq, outcome);
+		}
+		return done;
 	}
 
 	/** The change an admin item asks for, once the rank rules allow it: role items name an occupant, affiliation items a user (R9) */

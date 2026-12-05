@@ -25,7 +25,7 @@ import { resolveXmppServer } from './s2s/dnsResolver';
 import { xml } from './xml/build';
 import { buildReplace } from './xml/correction';
 import { buildStanzaError } from './xml/errors';
-import { NS_MAM, NS_MUC_ADMIN } from './xml/namespaces';
+import { NS_MAM, NS_MUC_ADMIN, NS_MUC_OWNER } from './xml/namespaces';
 import { securityLabelChild } from './xml/securityLabel';
 
 export type XMPPServerOptions = {
@@ -101,6 +101,7 @@ export class XMPPServer {
 		for (const type of ['get', 'set'] as const) {
 			this.iqHandlers.register(type, 'query', NS_MAM, (iq) => this.muc.answerArchiveQuery(iq));
 			this.iqHandlers.register(type, 'query', NS_MUC_ADMIN, (iq) => this.muc.answerAdminQuery(iq));
+			this.iqHandlers.register(type, 'query', NS_MUC_OWNER, (iq) => this.muc.answerOwnerQuery(iq));
 		}
 		registerInfoHandlers(this.iqHandlers, {
 			config: this.config,
