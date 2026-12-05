@@ -15,6 +15,11 @@
       "additionalProperties": false,
       "properties": {
         "style": { "enum": ["classic"] },
+        "position": {
+          "description": "Where rooms show the banner: 'top' above the room header, or 'topAndBottom' also below the composer, with the same text and colors. Defaults to 'top'",
+          "enum": ["top", "topAndBottom"],
+          "default": "top"
+        },
         "uppercase": { "type": "boolean" },
         "monospace": { "type": "boolean" },
         "delimiter": { "type": "string", "minLength": 1, "maxLength": 8 },

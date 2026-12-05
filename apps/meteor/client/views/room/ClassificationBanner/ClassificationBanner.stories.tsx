@@ -19,6 +19,7 @@ const createBanner = (text: string, backgroundColor: string, color: string): Cla
 	backgroundColor,
 	color,
 	style: 'classic',
+	position: 'top',
 	uppercase: true,
 	monospace: false,
 });

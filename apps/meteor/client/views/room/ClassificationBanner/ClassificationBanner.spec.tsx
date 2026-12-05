@@ -11,6 +11,7 @@ const getRoomInfo = jest.fn();
 
 const classificationBanner = {
 	style: 'classic' as const,
+	position: 'top' as const,
 	uppercase: true,
 	monospace: false,
 	text: 'UNCLASSIFIED',
@@ -19,17 +20,23 @@ const classificationBanner = {
 	color: '#FFFFFF',
 };
 
-const renderBanner = (room: Partial<IRoom>, bannersEnabled: boolean) =>
-	render(<ClassificationBanner />, {
-		wrapper: mockAppRoot()
-			.withSetting('ABAC_Classification_Banners_Enabled', bannersEnabled, booleanSetting)
-			.withEndpoint('GET', '/v1/rooms.info', () => {
-				getRoomInfo();
-				return { room: null, classificationBanner };
-			})
-			.wrap((children) => <FakeRoomProvider roomOverrides={room}>{children}</FakeRoomProvider>)
-			.build(),
-	});
+const renderBanner = (room: Partial<IRoom>, bannersEnabled: boolean, { position = 'top' }: { position?: 'top' | 'topAndBottom' } = {}) =>
+	render(
+		<>
+			<ClassificationBanner />
+			<ClassificationBanner placement='bottom' />
+		</>,
+		{
+			wrapper: mockAppRoot()
+				.withSetting('ABAC_Classification_Banners_Enabled', bannersEnabled, booleanSetting)
+				.withEndpoint('GET', '/v1/rooms.info', () => {
+					getRoomInfo();
+					return { room: null, classificationBanner: { ...classificationBanner, position } };
+				})
+				.wrap((children) => <FakeRoomProvider roomOverrides={room}>{children}</FakeRoomProvider>)
+				.build(),
+		},
+	);
 
 describe('ClassificationBanner', () => {
 	beforeEach(() => {
@@ -40,6 +47,21 @@ describe('ClassificationBanner', () => {
 		renderBanner({ _id: 'dm', t: 'd' }, true);
 
 		expect(await screen.findByRole('region', { name: 'ABAC_Classification_Banner' })).toHaveTextContent('UNCLASSIFIED');
+	});
+
+	it('should repeat the banner below the composer when configured for top and bottom, announced once', async () => {
+		renderBanner({ _id: 'dm', t: 'd' }, true, { position: 'topAndBottom' });
+
+		expect(await screen.findByRole('region', { name: 'ABAC_Classification_Banner' })).toHaveTextContent('UNCLASSIFIED');
+		expect(screen.getAllByText('UNCLASSIFIED')).toHaveLength(2);
+		expect(screen.getAllByRole('region', { name: 'ABAC_Classification_Banner' })).toHaveLength(1);
+	});
+
+	it('should show the banner on top only when configured for the top', async () => {
+		renderBanner({ _id: 'dm', t: 'd' }, true);
+
+		expect(await screen.findByRole('region', { name: 'ABAC_Classification_Banner' })).toHaveTextContent('UNCLASSIFIED');
+		expect(screen.getAllByText('UNCLASSIFIED')).toHaveLength(1);
 	});
 
 	it('should not call rooms.info or render a banner while classification banners are disabled', () => {

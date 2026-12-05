@@ -55,6 +55,7 @@ const Room = () => {
 							data-qa-rc-room={room._id}
 							aria-label={roomLabel}
 							classificationBanner={<ClassificationBanner />}
+							bottomClassificationBanner={<ClassificationBanner placement='bottom' />}
 							header={<Header room={room} />}
 							body={
 								shouldDisplayE2EESetup ? (

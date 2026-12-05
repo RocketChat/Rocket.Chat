@@ -1,4 +1,4 @@
-import type { ClassificationBannerStyle } from '@rocket.chat/core-typings';
+import type { ClassificationBannerPosition, ClassificationBannerStyle } from '@rocket.chat/core-typings';
 
 export type ClassificationBannerValue = {
 	source: string;
@@ -43,6 +43,8 @@ export type ClassificationBannersConfig = {
 	enabled: boolean;
 	banner: {
 		style: ClassificationBannerStyle;
+		/** Defaults to `top` */
+		position?: ClassificationBannerPosition;
 		uppercase: boolean;
 		monospace: boolean;
 		delimiter: string;

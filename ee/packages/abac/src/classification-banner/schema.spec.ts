@@ -52,6 +52,10 @@ describe('classification banners JSON schema (v1 enforcement contract)', () => {
 		expect(validate(validConfig)).toBe(true);
 	});
 
+	it.each(['top', 'topAndBottom'])('accepts the banner position %s', (position) => {
+		expect(validate({ ...validConfig, banner: { ...banner, position } })).toBe(true);
+	});
+
 	it.each([
 		['a single default entry', [defaultEntry]],
 		[
@@ -76,7 +80,8 @@ describe('classification banners JSON schema (v1 enforcement contract)', () => {
 		['oversized delimiter', { ...validConfig, banner: { ...banner, delimiter: 'x'.repeat(9) } }],
 		['empty fallbackText', { ...validConfig, banner: { ...banner, fallbackText: '' } }],
 		['malformed fallbackColor', { ...validConfig, banner: { ...banner, fallbackColor: 'red' } }],
-		['unknown banner option', { ...validConfig, banner: { ...banner, position: 'top' } }],
+		['unknown banner option', { ...validConfig, banner: { ...banner, align: 'center' } }],
+		['unknown banner position', { ...validConfig, banner: { ...banner, position: 'bottom' } }],
 		['unknown top-level property', { ...validConfig, source: 'idp' }],
 		['empty attributes', { ...validConfig, attributes: [] }],
 		['identical duplicate attributes', { ...validConfig, attributes: [attribute, attribute] }],

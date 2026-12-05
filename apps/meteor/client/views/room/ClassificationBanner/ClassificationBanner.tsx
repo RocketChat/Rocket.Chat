@@ -5,7 +5,12 @@ import { useTranslation } from 'react-i18next';
 import { useRoom } from '../contexts/RoomContext';
 import { useRoomAbacInfo } from '../hooks/useRoomAbacInfo';
 
-const ClassificationBanner = () => {
+type ClassificationBannerProps = {
+	/** The bottom copy shows only where the banner is configured for top and bottom, and repeats the top one to the eye only */
+	placement?: 'top' | 'bottom';
+};
+
+const ClassificationBanner = ({ placement = 'top' }: ClassificationBannerProps) => {
 	const { t } = useTranslation();
 	const room = useRoom();
 	const bannersEnabled = useSetting('ABAC_Classification_Banners_Enabled', false);
@@ -14,15 +19,15 @@ const ClassificationBanner = () => {
 		select: (data) => data.classificationBanner,
 	});
 
-	if (!bannersEnabled || !banner) {
+	if (!bannersEnabled || !banner || (placement === 'bottom' && banner.position !== 'topAndBottom')) {
 		return null;
 	}
 
 	return (
 		<Box
-			role='region'
-			aria-live='polite'
-			aria-label={t('ABAC_Classification_Banner')}
+			{...(placement === 'top'
+				? { 'role': 'region', 'aria-live': 'polite', 'aria-label': t('ABAC_Classification_Banner') }
+				: { 'aria-hidden': true, 'data-qa': 'classification-banner-bottom' })}
 			{...(banner.monospace && { fontFamily: 'mono' })}
 			backgroundColor={banner.backgroundColor}
 			color={banner.color}

@@ -10,6 +10,7 @@ import HeaderSkeleton from '../Header/HeaderSkeleton';
 
 export type RoomLayoutProps = {
 	classificationBanner?: ReactNode;
+	bottomClassificationBanner?: ReactNode;
 	header?: ReactNode;
 	body?: ReactNode;
 	footer?: ReactNode;
@@ -35,7 +36,7 @@ const useBreakpointsElement = () => {
 	};
 };
 
-const RoomLayout = ({ classificationBanner, header, body, footer, aside, ...props }: RoomLayoutProps) => {
+const RoomLayout = ({ classificationBanner, bottomClassificationBanner, header, body, footer, aside, ...props }: RoomLayoutProps) => {
 	const { ref, breakpoints } = useBreakpointsElement();
 
 	const contextualbarPosition = breakpoints.includes('md') ? 'relative' : 'absolute';
@@ -70,6 +71,7 @@ const RoomLayout = ({ classificationBanner, header, body, footer, aside, ...prop
 					</Box>
 					{aside && <Suspense fallback={null}>{aside}</Suspense>}
 				</Box>
+				{bottomClassificationBanner}
 			</Box>
 		</LayoutContext.Provider>
 	);

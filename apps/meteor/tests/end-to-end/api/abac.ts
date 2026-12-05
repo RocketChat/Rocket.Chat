@@ -2361,6 +2361,7 @@ import { IS_EE, URL_MONGODB } from '../../e2e/config/constants';
 		it('should return the banner computed for an ABAC managed room', async () => {
 			expect((await getRoomInfo(bannerRoom._id)).classificationBanner).to.deep.equal({
 				style: 'classic',
+				position: 'top',
 				uppercase: true,
 				monospace: false,
 				text: 'TOP SECRET',
@@ -2384,6 +2385,7 @@ import { IS_EE, URL_MONGODB } from '../../e2e/config/constants';
 			const nonAbacBanner = [{ enabled: true, text: 'UNCLASSIFIED', color: '#007a33' }];
 			const expectedNonAbacBanner = {
 				style: 'classic',
+				position: 'top',
 				uppercase: true,
 				monospace: false,
 				text: 'UNCLASSIFIED',

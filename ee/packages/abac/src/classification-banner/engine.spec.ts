@@ -116,6 +116,25 @@ describe('buildClassificationBanner', () => {
 		expect(banner).toMatchObject({ style: 'classic', uppercase: true, monospace: false });
 	});
 
+	it('shows the banner on top unless configured for top and bottom', () => {
+		const room = [{ key: 'clearance.level', values: ['TS'] }];
+
+		expect(buildClassificationBanner(config, room).position).toBe('top');
+		expect(buildClassificationBanner({ ...config, banner: { ...config.banner, position: 'topAndBottom' } }, room).position).toBe(
+			'topAndBottom',
+		);
+		expect(
+			buildRoomClassificationBanner(
+				{
+					...config,
+					banner: { ...config.banner, position: 'topAndBottom' },
+					nonAbacBanner: [{ enabled: true, text: 'UNCLASSIFIED', color: '#007a33' }],
+				},
+				{ t: 'd' },
+			)?.position,
+		).toBe('topAndBottom');
+	});
+
 	it('collapses to multipleLabel when value count reaches groupThreshold', () => {
 		const banner = buildClassificationBanner(config, [
 			{ key: 'clearance.level', values: ['TS'] },
@@ -221,6 +240,7 @@ describe('buildRoomClassificationBanner', () => {
 	])('renders the nonAbacBanner with the shared banner style for %s', (_name, room) => {
 		expect(buildRoomClassificationBanner(configWithNonAbacBanner, room)).toEqual({
 			style: 'classic',
+			position: 'top',
 			uppercase: true,
 			monospace: false,
 			text: 'UNCLASSIFIED',

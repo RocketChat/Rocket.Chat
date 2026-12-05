@@ -54,11 +54,12 @@ const resolveColor = ({ attributes, banner }: ClassificationBannersConfig, roomA
 };
 
 const buildPlainBanner = (
-	{ style, uppercase, monospace }: ClassificationBannersConfig['banner'],
+	{ style, position = 'top', uppercase, monospace }: ClassificationBannersConfig['banner'],
 	text: string,
 	backgroundColor: string,
 ): ClassificationBannerPayload => ({
 	style,
+	position,
 	uppercase,
 	monospace,
 	text,
