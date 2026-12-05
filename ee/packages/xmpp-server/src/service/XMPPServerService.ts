@@ -19,7 +19,7 @@ import type {
 	XmppRoomJoinRefusal,
 } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
-import { AbacSecurityPolicies, Messages, Rooms, Subscriptions, Users, XmppPeerClearances } from '@rocket.chat/models';
+import { AbacSecurityPolicies, isReadableBy, Messages, Rooms, Subscriptions, Users, XmppPeerClearances } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import { parse as parseXml } from 'ltx';
 import type Element from 'ltx/lib/Element';
@@ -922,9 +922,13 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		if (!(await this.authorizeMucJoin(mucDomain, { roomId, occupantJid: requesterJid }, 'archive')).allow) {
 			return { allowed: false, condition: 'forbidden' };
 		}
+		const reader = await this.remoteReader(requesterJid);
+		// A message the requester's server may not read is no anchor, so paging cannot tell it exists
 		const anchor = async (id: string | undefined) => {
-			const message = id ? await Messages.findOneById(id, { projection: { _id: 1, ts: 1, rid: 1 } }) : undefined;
-			return message?.rid === room._id ? message : undefined;
+			const message = id
+				? await Messages.findOneById(id, { projection: { _id: 1, ts: 1, rid: 1, securityLabel: 1, securityAccess: 1 } })
+				: undefined;
+			return message?.rid === room._id && isReadableBy(message, reader) ? { _id: message._id, ts: message.ts } : undefined;
 		};
 		const [afterMessage, beforeMessage] = await Promise.all([anchor(after), anchor(before)]);
 		if ((after && !afterMessage) || (before && !beforeMessage)) {
@@ -933,7 +937,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 		const newestFirst = fromEnd || !!beforeMessage;
 		const found = await Messages.findVisibleUserMessagesPage(
-			await this.remoteReader(requesterJid),
+			reader,
 			room._id,
 			{
 				...(start && { start }),
