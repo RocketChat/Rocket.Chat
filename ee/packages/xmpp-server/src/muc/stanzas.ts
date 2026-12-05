@@ -23,6 +23,8 @@ export function buildOccupantPresence(params: {
 	role: MucRole;
 	type?: 'unavailable';
 	statusCodes?: MucStatusCode[];
+	/** Tells the occupant the room is gone, and why (XEP-0045 §10.9) */
+	destroyed?: { reason?: string };
 }): Element {
 	const item = xml('item', {
 		affiliation: params.affiliation,
@@ -33,6 +35,9 @@ export function buildOccupantPresence(params: {
 	const x = xml('x', { xmlns: NS_MUC_USER }, item);
 	for (const code of params.statusCodes ?? []) {
 		x.cnode(xml('status', { code: String(code) }));
+	}
+	if (params.destroyed) {
+		x.cnode(xml('destroy', {}, params.destroyed.reason === undefined ? undefined : xml('reason', {}, params.destroyed.reason)));
 	}
 
 	return xml('presence', { from: `${params.roomJid}/${params.nick}`, to: params.to, type: params.type }, x);

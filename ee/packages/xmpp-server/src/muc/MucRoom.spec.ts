@@ -302,6 +302,25 @@ describe('MucRoom', () => {
 		).toEqual(['307', '110']);
 	});
 
+	it('tells each remote occupant the room is gone, with the reason, and empties it (fmn-spiral-6 managed-rooms R11)', async () => {
+		const { room, sent } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+		room.addLocalOccupant({ nick: 'diego', realJid: 'diego@rc.tld' });
+		sent.length = 0;
+
+		room.close('Moving on');
+
+		expect(sent.map((s) => s.attrs.to).sort()).toEqual(['alice@remote.tld/pc', 'bob@remote.tld/pc']);
+		for (const notice of sent) {
+			const x = notice.getChild('x');
+			expect(notice.attrs).toMatchObject({ from: `${ROOM}/${notice.attrs.to.split('@')[0]}`, type: 'unavailable' });
+			expect(x?.getChild('item')?.attrs).toMatchObject({ affiliation: 'none', role: 'none' });
+			expect(x?.getChild('destroy')?.getChildText('reason')).toBe('Moving on');
+		}
+		expect(room.listOccupants()).toEqual([]);
+	});
+
 	it('tells the kicked occupant before the remaining occupants (R9)', async () => {
 		const { room, sent } = setup();
 		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
