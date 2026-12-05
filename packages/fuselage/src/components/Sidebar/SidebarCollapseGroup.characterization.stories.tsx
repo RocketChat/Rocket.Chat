@@ -5,8 +5,17 @@ import { expect, fireEvent, fn, userEvent } from 'storybook/test';
 
 import { SidebarCollapseGroup } from './SidebarCollapseGroup';
 import { SidebarCollapseGroupMenu } from './SidebarCollapseGroupMenu';
-import { SidebarItem, SidebarItemBadge, SidebarItemLink, SidebarItemTitle, SidebarListItem } from './SidebarItem';
-import { ariaSnapshot, expectForwards, expectKeyboardActivation, expectTabOrder, shellClasses } from '../../testing/g0';
+import { SidebarItem, SidebarItemBadge, SidebarItemLink, SidebarItemTitle } from './SidebarItem';
+import {
+	ariaSnapshot,
+	computed,
+	expectForwards,
+	expectKeyboardActivation,
+	expectTabOrder,
+	forcePseudo,
+	isJsdom,
+	shellClasses,
+} from '../../testing/g0';
 import { IconButton } from '../Button';
 
 // G0 characterization of SidebarCollapseGroup, SidebarGroupTitle and SidebarCollapseGroupMenu on their develop implementation.
@@ -29,7 +38,7 @@ const attributes = (name: string) => ({
 });
 
 const row = (name: string) => (
-	<SidebarListItem>
+	<div role='listitem'>
 		<SidebarItem is='div'>
 			<SidebarItemTitle>
 				<SidebarItemLink href={`#${name}`} onClick={(event) => event.preventDefault()}>
@@ -37,7 +46,7 @@ const row = (name: string) => (
 				</SidebarItemLink>
 			</SidebarItemTitle>
 		</SidebarItem>
-	</SidebarListItem>
+	</div>
 );
 
 const rootHandlers = { onClick: fn(), onKeyDown: fn(), onFocus: fn(), onBlur: fn(), onMouseEnter: fn(), onMouseLeave: fn() };
@@ -254,7 +263,6 @@ export const ClassContract: Story = {
 				'root > div > div[0] > div[1]: rcx-item__actions--reveal-hover rcx-sidebar-collapse-group__menu-wrapper',
 				'root > div > div[0] > div[1] > div > span: rcx-sidebar-collapse-group__menu',
 				'root > div > div[1]: rcx-item-group rcx-sidebar-collapse-group__panel rcx-sidebar-collapse-group__panel--expanded',
-				'root > div > div[1] > div: rcx-sidebar-item__list-item',
 				'root > div > div[1] > div > div: rcx-item rcx-sidebar-item rcx-sidebar-item--level-1',
 				'root > div > div[1] > div > div > div > a: rcx-item__link rcx-sidebar-item__link',
 			].join('\n'),
@@ -307,6 +315,66 @@ export const AccessibilityTree: Story = {
 				'      - link "design"',
 			].join('\n'),
 		);
+	},
+};
+
+export const ComputedStates: Story = {
+	render: () => (
+		<div style={{ width: 240 }}>
+			<SidebarCollapseGroup id='resting' title='Resting' defaultExpanded>
+				{row('general')}
+			</SidebarCollapseGroup>
+			<SidebarCollapseGroup id='empty' title='Empty' expanded={false} empty>
+				{row('random')}
+			</SidebarCollapseGroup>
+			<SidebarCollapseGroup id='unread' title='Unread' expanded={false} badge={<SidebarItemBadge>3</SidebarItemBadge>}>
+				{row('design')}
+			</SidebarCollapseGroup>
+			<SidebarCollapseGroup id='long' title='A group title long enough to overflow the width of the sidebar' defaultExpanded>
+				{row('long')}
+			</SidebarCollapseGroup>
+			<SidebarCollapseGroup id='dragged' title='Dragged' defaultExpanded dragging>
+				{row('dragged')}
+			</SidebarCollapseGroup>
+			<SidebarItem is='div' highlighted>
+				<SidebarItemTitle id='emphasis'>Highlighted</SidebarItemTitle>
+			</SidebarItem>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		// jsdom loads no stylesheet
+		if (isJsdom()) return;
+		const find = (selector: string) => canvasElement.querySelector(selector) as HTMLElement;
+		const title = (id: string) => find(`#${id} h4`);
+		const read = (id: string, property: string) => computed(title(id), property);
+
+		// An empty collapsed group dims its title; one with unread rooms emphasizes it in the highlighted color
+		await expect(read('empty', 'color')).not.toBe(read('resting', 'color'));
+		await expect(read('unread', 'color')).toBe(computed(find('#emphasis'), 'color'));
+		await expect(Number(read('unread', 'font-weight'))).toBeGreaterThan(Number(read('resting', 'font-weight')));
+
+		// The panel shows only while the group is expanded
+		await expect(find('#resting .rcx-sidebar-collapse-group__panel')).toBeVisible();
+		await expect(find('#empty .rcx-sidebar-collapse-group__panel')).not.toBeVisible();
+
+		// A long title truncates, and the chevron after it stays inside the header
+		await expect(title('long').scrollWidth).toBeGreaterThan(title('long').clientWidth);
+		const header = find('#long .rcx-sidebar-collapse-group__bar').getBoundingClientRect();
+		const chevron = find(
+			'#long .rcx-sidebar-collapse-group__bar [role=button] i, #long .rcx-sidebar-collapse-group__bar [role=button] svg',
+		);
+		await expect(chevron.getBoundingClientRect().right).toBeLessThanOrEqual(header.right);
+
+		await expect(computed(find('#dragged'), 'opacity')).toBe('0.4');
+
+		// Hovering the header paints it
+		const bar = find('#resting .rcx-sidebar-collapse-group__bar');
+		const resting = computed(bar, 'background-color');
+		const releaseBar = forcePseudo(bar, 'hover');
+		const releaseButton = forcePseudo(find('#resting [role=button]'), 'hover');
+		await expect(computed(bar, 'background-color')).not.toBe(resting);
+		releaseButton();
+		releaseBar();
 	},
 };
 

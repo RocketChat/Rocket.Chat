@@ -18,6 +18,7 @@ import MessageRoles from './MessageRoles';
 import MessageTimestamp from './MessageTimestamp';
 import MessageUsername from './MessageUsername';
 import { ariaSnapshot, classContract, computed, expectComputed, expectForwards, forcePseudo, isJsdom } from '../../testing/g0';
+import { Item, ItemContent, ItemTitle } from '../Item';
 
 // G0 characterization of the Message row and its content parts on their develop implementation. A rewrite passes these
 // unedited, in jest and in the compiled zero-runtime Storybook; see src/testing/README.md. The specs leave out `style`
@@ -441,5 +442,36 @@ export const ColumnFrames: Story = {
 		await expect(computed(el(canvasElement, 'block'), 'max-width')).toBe('none');
 		await expect(computed(el(canvasElement, 'fixed-block'), 'max-width')).toBe('368px');
 		await expect(computed(el(canvasElement, 'roles'), 'overflow-x')).toBe('hidden');
+	},
+};
+
+// A message being edited reads in the colors of an edited row, and keeps them under the pointer
+export const EditingColors: Story = {
+	render: () => (
+		<div style={{ width: 400 }}>
+			<Message id='plain'>
+				<MessageContainer>
+					<MessageBody>Plain</MessageBody>
+				</MessageContainer>
+			</Message>
+			<Message id='editing' isEditing>
+				<MessageContainer>
+					<MessageBody>Editing</MessageBody>
+				</MessageContainer>
+			</Message>
+			<Item id='edited-row' editing>
+				<ItemContent>
+					<ItemTitle>Edited row</ItemTitle>
+				</ItemContent>
+			</Item>
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		if (isJsdom()) return;
+		const paint = (id: string) => [computed(el(canvasElement, id), 'color'), computed(el(canvasElement, id), 'background-color')];
+		await expect(paint('editing')).toEqual(paint('edited-row'));
+		await expect(paint('editing')).not.toEqual(paint('plain'));
+		forcePseudo(el(canvasElement, 'editing'), 'hover');
+		await expectComputed(el(canvasElement, 'editing'), 'background-color', paint('edited-row')[1]);
 	},
 };

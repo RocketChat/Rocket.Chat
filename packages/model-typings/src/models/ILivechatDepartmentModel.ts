@@ -83,7 +83,14 @@ export interface ILivechatDepartmentModel extends IBaseModel<ILivechatDepartment
 			invalidDepartments: string[];
 		}[]
 	>;
-	checkIfMonitorIsMonitoringDepartmentById(monitorId: string, departmentId: string): Promise<boolean>;
+	findOneEnabledByIdAndParentIds<
+		T extends Document = ILivechatDepartment,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
+		departmentId: ILivechatDepartment['_id'],
+		parentIds: string[],
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null>;
 	countArchived(): Promise<number>;
 	findEnabledInIds<T extends Document = ILivechatDepartment, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		departmentsIds: string[],

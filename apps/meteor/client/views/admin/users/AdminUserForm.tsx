@@ -2,7 +2,6 @@ import type { AvatarObject, IRole, IUser, IUserPhoneNumber, Serialized } from '@
 import {
 	Accordion,
 	AccordionItem,
-	Box,
 	Button,
 	ButtonGroup,
 	Callout,
@@ -385,18 +384,16 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 					</Field>
 					{isNewUserPage && (
 						<Field>
-							<Box display='flex' flexDirection='row' alignItems='center' justifyContent='space-between' flexGrow={1}>
+							<FieldRow>
 								<FieldLabel htmlFor={joinDefaultChannelsId}>{t('Join_default_channels')}</FieldLabel>
-								<FieldRow>
-									<Controller
-										control={control}
-										name='joinDefaultChannels'
-										render={({ field: { ref, onChange, value } }) => (
-											<ToggleSwitch id={joinDefaultChannelsId} ref={ref} onChange={onChange} checked={value} />
-										)}
-									/>
-								</FieldRow>
-							</Box>
+								<Controller
+									control={control}
+									name='joinDefaultChannels'
+									render={({ field: { ref, onChange, value } }) => (
+										<ToggleSwitch id={joinDefaultChannelsId} ref={ref} onChange={onChange} checked={value} />
+									)}
+								/>
+							</FieldRow>
 						</Field>
 					)}
 					<Field>
@@ -404,27 +401,25 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 							<Skeleton width='full' height={26} />
 						) : (
 							<>
-								<Box display='flex' flexDirection='row' alignItems='center' justifyContent='space-between' flexGrow={1} marginBlockEnd={8}>
+								<FieldRow>
 									<FieldLabel htmlFor={sendWelcomeEmailId} disabled={!isSmtpEnabled}>
 										{t('Send_welcome_email')}
 									</FieldLabel>
-									<FieldRow>
-										<Controller
-											control={control}
-											name='sendWelcomeEmail'
-											defaultValue={isSmtpEnabled}
-											render={({ field: { onChange, value } }) => (
-												<ToggleSwitch
-													id={sendWelcomeEmailId}
-													aria-describedby={`${sendWelcomeEmailId}-hint`}
-													onChange={onChange}
-													checked={value}
-													disabled={!isSmtpEnabled}
-												/>
-											)}
-										/>
-									</FieldRow>
-								</Box>
+									<Controller
+										control={control}
+										name='sendWelcomeEmail'
+										defaultValue={isSmtpEnabled}
+										render={({ field: { onChange, value } }) => (
+											<ToggleSwitch
+												id={sendWelcomeEmailId}
+												aria-describedby={isSmtpEnabled ? undefined : `${sendWelcomeEmailId}-hint`}
+												onChange={onChange}
+												checked={value}
+												disabled={!isSmtpEnabled}
+											/>
+										)}
+									/>
+								</FieldRow>
 								{!isSmtpEnabled && (
 									<FieldHint id={`${sendWelcomeEmailId}-hint`}>
 										<Trans
@@ -509,11 +504,11 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 					<Divider flush />
 					{!!customFieldsMetadata.length && (
 						<>
-							<Box>
+							<ButtonGroup>
 								<Button size='small' onClick={() => setShowCustomFields((prevState) => !prevState)}>
 									{showCustomFields ? t('Hide_additional_fields') : t('Show_additional_fields')}
 								</Button>
-							</Box>
+							</ButtonGroup>
 							{showCustomFields && <CustomFieldsForm formName='customFields' formControl={control} metadata={customFieldsMetadata} />}
 						</>
 					)}
@@ -523,31 +518,22 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 						<AccordionItem title={t('User_Status')} defaultExpanded>
 							<FieldGroup>
 								<Field>
-									<Box
-										display='flex'
-										flexDirection='row'
-										alignItems='center'
-										justifyContent='space-between'
-										flexGrow={1}
-										marginBlockEnd={8}
-									>
+									<FieldRow>
 										<FieldLabel htmlFor={userStatusId}>{t('Show_status')}</FieldLabel>
-										<FieldRow>
-											<Controller
-												control={control}
-												name='presenceDisabledByAdmin'
-												render={({ field: { ref, onChange, value } }) => (
-													<ToggleSwitch
-														id={userStatusId}
-														ref={ref}
-														aria-describedby={`${userStatusId}-hint`}
-														onChange={(event: ChangeEvent<HTMLInputElement>) => onChange(!event.currentTarget.checked)}
-														checked={value !== true}
-													/>
-												)}
-											/>
-										</FieldRow>
-									</Box>
+										<Controller
+											control={control}
+											name='presenceDisabledByAdmin'
+											render={({ field: { ref, onChange, value } }) => (
+												<ToggleSwitch
+													id={userStatusId}
+													ref={ref}
+													aria-describedby={`${userStatusId}-hint`}
+													onChange={(event: ChangeEvent<HTMLInputElement>) => onChange(!event.currentTarget.checked)}
+													checked={value !== true}
+												/>
+											)}
+										/>
+									</FieldRow>
 									<FieldHint id={`${userStatusId}-hint`}>{t('User_status_admin_hint')}</FieldHint>
 								</Field>
 								<Field>

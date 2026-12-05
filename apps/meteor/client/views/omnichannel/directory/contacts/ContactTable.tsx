@@ -1,14 +1,4 @@
-import {
-	Pagination,
-	States,
-	StatesAction,
-	StatesActions,
-	StatesIcon,
-	StatesTitle,
-	Box,
-	Button,
-	type TableColumnWidth,
-} from '@rocket.chat/fuselage';
+import { Pagination, Button, type TableColumnWidth } from '@rocket.chat/fuselage';
 import { useDebouncedValue, useStableCallback } from '@rocket.chat/fuselage-hooks';
 import {
 	GenericTable,
@@ -20,6 +10,7 @@ import {
 	useSort,
 	GenericNoResults,
 	links,
+	GenericError,
 } from '@rocket.chat/ui-client';
 import { hashKey } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
@@ -150,19 +141,7 @@ function ContactTable() {
 					/>
 				</>
 			)}
-			{isError && (
-				<Box marginBlockStart={20}>
-					<States>
-						<StatesIcon variation='danger' name='circle-exclamation' />
-						<StatesTitle>{t('Connection_error')}</StatesTitle>
-						<StatesActions>
-							<StatesAction icon='reload' onClick={() => refetch()}>
-								{t('Reload_page')}
-							</StatesAction>
-						</StatesActions>
-					</States>
-				</Box>
-			)}
+			{isError && <GenericError icon='circle-exclamation' title={t('Connection_error')} buttonAction={() => refetch()} />}
 		</>
 	);
 }

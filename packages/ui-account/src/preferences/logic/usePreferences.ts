@@ -26,6 +26,7 @@ export type AccountPreferencesData = {
 	receiveLoginDetectionEmail?: boolean;
 	notifyCalendarEvents?: boolean;
 	enableMobileRinging?: boolean;
+	receiveReactionNotifications?: boolean;
 	unreadAlert?: boolean;
 	showThreadsInMainChannel?: boolean;
 	alsoSendThreadToChannel?: 'default' | 'always' | 'never';
@@ -69,6 +70,7 @@ const usePreferencesValues = (): AccountPreferencesData => {
 	const receiveLoginDetectionEmail = useUserPreference<boolean>('receiveLoginDetectionEmail', true);
 	const notifyCalendarEvents = useUserPreference<boolean>('notifyCalendarEvents');
 	const enableMobileRinging = useUserPreference<boolean>('enableMobileRinging');
+	const receiveReactionNotifications = useUserPreference<boolean>('receiveReactionNotifications');
 
 	const unreadAlert = useUserPreference<boolean>('unreadAlert');
 	const showThreadsInMainChannel = useUserPreference<boolean>('showThreadsInMainChannel');
@@ -106,6 +108,7 @@ const usePreferencesValues = (): AccountPreferencesData => {
 		receiveLoginDetectionEmail,
 		notifyCalendarEvents,
 		enableMobileRinging,
+		receiveReactionNotifications,
 		unreadAlert,
 		showThreadsInMainChannel,
 		alsoSendThreadToChannel,

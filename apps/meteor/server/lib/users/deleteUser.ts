@@ -2,6 +2,8 @@ import { Apps, AppEvents } from '@rocket.chat/apps';
 import { api, ClientSafeError } from '@rocket.chat/core-services';
 import { isUserFederated, type IUser } from '@rocket.chat/core-typings';
 import {
+	CalendarEvent,
+	ExchangeCalendarSyncState,
 	Integrations,
 	LivechatVisitors,
 	LivechatDepartmentAgents,
@@ -182,6 +184,9 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 	void notifyOnUserChange({ clientAction: 'removed', id: user._id });
 
 	await callbacks.run('afterDeleteUser', user);
+
+	await CalendarEvent.deleteByUserId(userId);
+	await ExchangeCalendarSyncState.deleteByUserId(userId);
 
 	return { deletedRooms };
 }

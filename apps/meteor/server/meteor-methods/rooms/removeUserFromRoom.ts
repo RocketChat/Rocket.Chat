@@ -1,12 +1,11 @@
 import { Apps, AppEvents } from '@rocket.chat/apps';
 import { AppsEngineException } from '@rocket.chat/apps-engine/definition/exceptions';
-import { Message, Team, Room, ClientSafeError } from '@rocket.chat/core-services';
-import { Subscriptions, Rooms, Users, Roles } from '@rocket.chat/models';
+import { Message, Team, Room, ClientSafeError, Authorization } from '@rocket.chat/core-services';
+import { Subscriptions, Rooms, Users } from '@rocket.chat/models';
 
 import { RoomMemberActions } from '../../../definition/IRoomTypeConfig';
 import { canAccessRoomAsync } from '../../lib/authorization';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
-import { hasRoleAsync } from '../../lib/authorization/hasRole';
 import { callbacks } from '../../lib/callbacks';
 import { afterRemoveFromRoomCallback } from '../../lib/callbacks/afterRemoveFromRoomCallback';
 import { notifyOnRoomChanged, notifyOnSubscriptionChanged } from '../../lib/notifyListener';
@@ -64,8 +63,8 @@ export const removeUserFromRoomMethod = async (fromId: string, data: { rid: stri
 		}
 	}
 
-	if (await hasRoleAsync(removedUser._id, 'owner', room._id)) {
-		const numOwners = await Roles.countUsersInRole('owner', room._id);
+	if (await Authorization.hasAnyRole(removedUser._id, ['owner'], room._id)) {
+		const numOwners = await Authorization.countUsersInRole('owner', room._id);
 
 		if (numOwners === 1) {
 			throw new ClientSafeError('error-you-are-last-owner', 'You are the last owner. Please set new owner before leaving the room.', {
