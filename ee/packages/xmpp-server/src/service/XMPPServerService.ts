@@ -52,10 +52,11 @@ import type { InboundEventKey, InboundMessageKey } from './helpers/messageId';
 import { mapPresenceToStatus, mapStatusToPresence } from './helpers/presence';
 import { mirroredRoomDisplayName, mirroredRoomName } from './helpers/remoteRoom';
 import type { MucAdminOutcome, MucAffiliationList, MucListAffiliation } from '../muc/admin';
+import type { MucOwnerOutcome, MucRoomConfigAnswer } from '../muc/owner';
 import type { XmppDnsResolver } from '../s2s/dnsResolver';
 import { parseReplaceId } from '../xml/correction';
 import { parseSecurityLabel } from '../xml/securityLabel';
-import { affiliationOf, hostedRoomSettings, memberStanding } from './helpers/roomStanding';
+import { affiliationOf, hostedRoomSettings, memberStanding, roomSettingsChange } from './helpers/roomStanding';
 import type { HostedRoomVoice } from './helpers/roomStanding';
 import { createOrUpdateRoomOccupant, createOrUpdateXMPPUser } from './helpers/xmppUser';
 import { PeerRejectionNotifier, recordSecurityEvent } from './securityEvents';
@@ -80,6 +81,18 @@ function toCoreLogger(logger: Logger): CoreLogger {
 }
 
 /** Everything the hosted-MUC helpers need from a room document. */
+/** What an owner's configuration form shows of a hosted room (fmn-spiral-6 managed-rooms R11) */
+const ROOM_CONFIG_PROJECTION = {
+	_id: 1,
+	t: 1,
+	name: 1,
+	fname: 1,
+	description: 1,
+	ro: 1,
+	joinCodeRequired: 1,
+	xmppFederation: 1,
+} as const;
+
 const HOSTED_ROOM_PROJECTION = {
 	_id: 1,
 	t: 1,
@@ -563,12 +576,12 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 	}
 
-	/** Closes a deleted hosted room for its occupants (fmn-spiral-6 managed-rooms R11) */
-	private onRoomDeleted(rid: string): void {
+	/** Closes a deleted hosted room for its occupants, with the reason its owner gave, if any (fmn-spiral-6 managed-rooms R11) */
+	private onRoomDeleted(rid: string, reason?: string): void {
 		const hosted = this.hostedRooms.get(rid);
 		if (this.server && hosted) {
 			this.hostedRooms.delete(rid);
-			this.server.mucDestroyRoom(hosted.roomId);
+			this.server.mucDestroyRoom(hosted.roomId, reason);
 		}
 	}
 
@@ -833,6 +846,12 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 						),
 					changeRoomSubject: (params) =>
 						this.changeRoomSubject(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
+					roomConfiguration: (params) =>
+						this.roomConfiguration(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
+					configureRoom: (params) =>
+						this.configureRoom(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
+					destroyRoom: (params) =>
+						this.destroyRoom(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
 					labelCatalog: (params) =>
 						this.labelCatalog(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
 					authorizeLabelDelivery: ({ securityLabel, domains }) =>
@@ -1171,6 +1190,107 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			this.logger.warn({ msg: 'A hosted room subject change was refused', room: request.room._id, err });
 			return false;
 		}
+	}
+
+	/** A hosted room's configuration as Rocket.Chat holds it, for the room's owner (R11) */
+	private async roomConfiguration(
+		mucDomain: string,
+		{ roomId, requesterJid }: Parameters<NonNullable<MucDelegates['roomConfiguration']>>[0],
+	): Promise<MucRoomConfigAnswer> {
+		const request = await this.roomRequest(mucDomain, roomId, requesterJid);
+		if ('condition' in request) {
+			return { allowed: false, condition: request.condition };
+		}
+		const room = await Rooms.findOneById(request.room._id, { projection: ROOM_CONFIG_PROJECTION });
+		if (!room || !isRoomXMPPHostedMuc(room)) {
+			return { allowed: false, condition: 'item-not-found' };
+		}
+		if (request.affiliation !== 'owner') {
+			return { allowed: false, condition: 'forbidden' };
+		}
+		return {
+			allowed: true,
+			config: {
+				name: room.fname ?? room.name ?? '',
+				description: room.description ?? '',
+				public: room.t === 'c',
+				passwordProtected: !!room.joinCodeRequired,
+				moderated: !!room.ro,
+				whois: room.xmppFederation.whois ?? 'anyone',
+			},
+		};
+	}
+
+	/**
+	 * Makes the changes an owner's submitted form asks for, as the owner's Rocket.Chat account, so Rocket.Chat's permissions
+	 * decide. A password applies to a public room only, and protecting a room needs one (R11).
+	 */
+	private async configureRoom(
+		mucDomain: string,
+		{ roomId, requesterJid, change }: Parameters<NonNullable<MucDelegates['configureRoom']>>[0],
+	): Promise<MucOwnerOutcome> {
+		const request = await this.roomRequest(mucDomain, roomId, requesterJid);
+		if ('condition' in request) {
+			return { ok: false, condition: request.condition };
+		}
+		const room = await Rooms.findOneById(request.room._id, { projection: ROOM_CONFIG_PROJECTION });
+		if (!room || !isRoomXMPPHostedMuc(room)) {
+			return { ok: false, condition: 'item-not-found' };
+		}
+		if (request.affiliation !== 'owner') {
+			return { ok: false, condition: 'forbidden' };
+		}
+		if (!(await Authorization.hasPermission(request.actor._id, 'edit-room', room._id))) {
+			return { ok: false, condition: 'not-allowed' };
+		}
+
+		const settings = roomSettingsChange(room, change);
+		if ('condition' in settings) {
+			return { ok: false, ...settings };
+		}
+		try {
+			if (Object.keys(settings).length) {
+				await Room.saveRoomSettingsAs(request.actor._id, room._id, settings);
+			}
+			if (change.whois && change.whois !== (room.xmppFederation.whois ?? 'anyone')) {
+				await Rooms.setXMPPFederationById(room._id, { ...room.xmppFederation, whois: change.whois });
+				await this.onRoomUpdated(room);
+			}
+			return { ok: true };
+		} catch (err) {
+			return this.refusalOf(err, room._id, 'configure');
+		}
+	}
+
+	/** Deletes a hosted room as its owner's Rocket.Chat account, then closes it for its occupants with the owner's reason (R11) */
+	private async destroyRoom(
+		mucDomain: string,
+		{ roomId, requesterJid, reason }: Parameters<NonNullable<MucDelegates['destroyRoom']>>[0],
+	): Promise<MucOwnerOutcome> {
+		const request = await this.roomRequest(mucDomain, roomId, requesterJid);
+		if ('condition' in request) {
+			return { ok: false, condition: request.condition };
+		}
+		if (request.affiliation !== 'owner') {
+			return { ok: false, condition: 'forbidden' };
+		}
+		try {
+			await Room.eraseRoomAs(request.actor._id, request.room._id);
+		} catch (err) {
+			return this.refusalOf(err, request.room._id, 'destroy');
+		}
+		this.onRoomDeleted(request.room._id, reason);
+		return { ok: true };
+	}
+
+	/** The error a refused owner request is answered with: Rocket.Chat's refusals are `not-allowed`, anything else a failure */
+	private refusalOf(err: unknown, rid: string, action: string): MucOwnerOutcome {
+		const code = (err as { error?: unknown })?.error;
+		if (typeof code === 'string' && code.startsWith('error-')) {
+			return { ok: false, condition: 'not-allowed' };
+		}
+		this.logger.error({ msg: `Failed to ${action} a hosted room`, room: rid, err });
+		return { ok: false, condition: 'internal-server-error' };
 	}
 
 	/**
