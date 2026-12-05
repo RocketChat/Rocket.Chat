@@ -7,11 +7,11 @@ describe('describePolicy', () => {
 
 	it('lists the classifications lowest first, with their full and short markings', () => {
 		expect(description.classifications.map(({ name, marking, shortMarking }) => [name, marking, shortMarking])).toEqual([
-			['UNCLASSIFIED', 'NORTH SHIELD NS UNCLASSIFIED', 'NORTH SHIELD NS-U'],
-			['RESTRICTED', 'NORTH SHIELD NS RESTRICTED', 'NORTH SHIELD NS-R'],
-			['CONFIDENTIAL', 'NORTH SHIELD NS CONFIDENTIAL', 'NORTH SHIELD NS-C'],
-			['SECRET', 'NORTH SHIELD NS SECRET', 'NORTH SHIELD NS-S'],
-			['TOP SECRET', 'NORTH SHIELD NS TOP SECRET', 'NORTH SHIELD NS-TS'],
+			['UNCLASSIFIED', 'NORTH SHIELD NS UNCLASSIFIED', 'NS-U'],
+			['RESTRICTED', 'NORTH SHIELD NS RESTRICTED', 'NS-R'],
+			['CONFIDENTIAL', 'NORTH SHIELD NS CONFIDENTIAL', 'NS-C'],
+			['SECRET', 'NORTH SHIELD NS SECRET', 'NS-S'],
+			['TOP SECRET', 'NORTH SHIELD NS TOP SECRET', 'NS-TS'],
 		]);
 	});
 

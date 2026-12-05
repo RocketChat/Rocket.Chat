@@ -5,13 +5,15 @@ import { categoryKey } from '../policy/types';
 import type { Marking, MarkingLocation, MarkingPhrase, Markings, SecurityCategoryDefinition, SecurityPolicy } from '../policy/types';
 
 export type DisplayMarkingOptions = {
-	/** `xml:lang` to render in; its base language, then untagged markings, fill whatever it does not define */
+	/** `xml:lang` to render in; its base language, then untagged markings, then English fill whatever it does not define */
 	lang?: string;
 	location?: MarkingLocation;
 };
 
+const FALLBACK_LANGUAGE = 'en';
+
 const resolveMarking = (markings: Markings, lang: string): Marking | undefined => {
-	const chain = [...new Set([lang, lang.split(/[-_]/)[0], ''])]
+	const chain = [...new Set([lang, lang.split(/[-_]/)[0], '', FALLBACK_LANGUAGE])]
 		.map((tag) => markings.get(tag))
 		.filter((marking): marking is Marking => marking !== undefined);
 	if (chain.length <= 1) return chain[0];
@@ -42,6 +44,7 @@ const policyReplacement = (marking: Marking | undefined, location: MarkingLocati
 /**
  * Renders a label as the marking users see, following the SPIF's marking rules:
  * policy name, then classification, then categories grouped by tag in SPIF order.
+ * A portion marking is the short form and names the policy only where a phrase replaces the policy name.
  */
 export const displayMarking = (
 	policy: SecurityPolicy,
@@ -72,7 +75,7 @@ export const displayMarking = (
 		categories
 			.map(({ definition, marking }) => policyReplacement(marking, location, definition.name))
 			.find((phrase) => phrase !== undefined) ??
-		policy.name;
+		(location === 'portion' ? '' : policy.name);
 
 	const suppressClassName = categories.some(({ marking }) =>
 		marking?.phrases.some((phrase) => appliesAt(location)(phrase) && phrase.suppressClassName),

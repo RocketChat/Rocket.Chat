@@ -1,3 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import type { ISecurityLabel } from '@rocket.chat/core-typings';
+
 import { readableTextColor } from './colors';
 import { displayMarking } from './displayMarking';
 import {
@@ -14,6 +19,11 @@ import {
 	exercisePolicy,
 	label,
 } from '../fixtures/exercisePolicy';
+import { parseSpif } from '../policy/parseSpif';
+
+const northShield = parseSpif(readFileSync(join(__dirname, '../fixtures/north-shield-policy.xml'), 'utf8'));
+
+const northShieldLabel = (classification: number): ISecurityLabel => ({ policyId: northShield.id, classification, categories: [] });
 
 describe('displayMarking', () => {
 	it('renders policy, classification and the classification color', () => {
@@ -47,6 +57,17 @@ describe('displayMarking', () => {
 		expect(displayMarking(exercisePolicy, label(TOP_SECRET), { lang: 'fr' }).text).toBe('COSMIC TRES SECRET');
 		expect(displayMarking(exercisePolicy, label(TOP_SECRET), { lang: 'fr-CA' }).text).toBe('COSMIC TRES SECRET');
 		expect(displayMarking(exercisePolicy, label(UNCLASSIFIED), { lang: 'fr' }).text).toBe('EXERCISE UNCLASSIFIED');
+	});
+
+	it('falls back to English where the language asked for has no phrase', () => {
+		expect(displayMarking(northShield, northShieldLabel(1), { lang: '' }).text).toBe('NORTH SHIELD NS UNCLASSIFIED');
+		expect(displayMarking(northShield, northShieldLabel(1), { lang: 'pt-BR' }).text).toBe('NORTH SHIELD NS UNCLASSIFIED');
+		expect(displayMarking(northShield, northShieldLabel(1), { lang: 'fr' }).text).toBe('NORTH SHIELD NS SANS CLASSIFICATION');
+	});
+
+	it('leaves the policy name out of a portion marking unless a phrase replaces it', () => {
+		expect(displayMarking(northShield, northShieldLabel(1), { location: 'portion' }).text).toBe('NS-U');
+		expect(displayMarking(exercisePolicy, label(TOP_SECRET), { location: 'portion' }).text).toBe('COSMIC TOP SECRET');
 	});
 
 	it('only applies phrases at their locations', () => {
