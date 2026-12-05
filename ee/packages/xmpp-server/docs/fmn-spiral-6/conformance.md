@@ -1,0 +1,101 @@
+# FMN Spiral 6: conformance matrix
+
+Every requirement the FMN Spiral 6 Service Instructions for Text-based Collaboration (v6.0.0, 6
+October 2026) place on a chat service provider, read line by line from the document. Each row gives
+the spec requirements that meet it and the tests that prove them. This is WI-7.1 in the plan.
+
+Status: **met** (built and tested), **partial** (built in part; the row says what is missing),
+**gap** (not built), **waits** (waits on a decision recorded in the linked document), **n/a**
+(does not apply to a server-to-server service). Tests are unit and integration suites that run in
+CI. The end-to-end suites against Openfire and a second Rocket.Chat have not been run for this
+work yet (WI-7.2).
+
+Abbreviations: *SL* is the [security labels spec](../security-labels/spec.md); *MR* is
+[managed rooms](managed-rooms/spec.md); *TS* is [transport security](transport-security/spec.md);
+*H* is [history](history/spec.md); *AC* is [accounting](accounting/spec.md); *P* is the
+[profile](profile/spec.md). Native specs are in [../specs](../specs).
+
+## Labels
+
+| Id | Requirement | Met by | Tests | Status |
+| --- | --- | --- | --- | --- |
+| SREQ-59 | Every item-structured IQ and message stanza labelled | SL R1, R10–R13, R16–R18; H R7 for archive items | `src/service/messageLabels.spec.ts`, `src/muc/MucRoom.spec.ts`, `src/muc/archive.spec.ts`, `src/service/roomHistory.spec.ts` | partial: pub-sub items wait on WI-6.7 |
+| SREQ-1234 | Labels per ADatP-4774 and the ADatP-4778.2 XMPP binding | SL R1, R2; codec in `ee/packages/security-labels` | `ee/packages/security-labels/src/codec/securityLabelElement.spec.ts`, `src/xml/securityLabel.spec.ts` | partial: the wire format is provisional until the STANAG texts are in hand (gate G3) |
+| SREQ-60 | Room subject marked with the room's highest classification | SL R15 | `src/muc/MucRoom.spec.ts` | met |
+| SREQ-377 | A carried label is shown to the user | labels phase 3: message tag and details | `apps/meteor/client/components/message/content/MessageSecurityLabel.spec.tsx` | met; never checked in a running workspace |
+| PRF-8 | Metadata labelling profile (ADatP-4774, 4778, 4778.2) | as SREQ-1234 | as SREQ-1234 | partial, as SREQ-1234 |
+| CFG-1108, BA-120 | One mission SPIF; label catalog configured | labels phases 1–2; SL R19 catalog; [checklist](checklist.md) step 1 | `ee/packages/abac/src/security-labels.spec.ts`, `src/iq/catalog.spec.ts` | met |
+
+## Rooms
+
+| Id | Requirement | Met by | Tests | Status |
+| --- | --- | --- | --- | --- |
+| SREQ-133 | Public/hidden, persistent, password/unsecured, members-only/open, moderated/unmoderated, semi-anonymous rooms | MR R1–R4, R11 | `src/muc/standing.spec.ts`, `src/service/roomStanding.spec.ts`, `src/muc/owner.spec.ts` | partial: a password-protected private group and a temporary room do not exist in Rocket.Chat (MR out of scope) |
+| SREQ-134 | Users request membership | MR R12 | — | waits on MR Q3 |
+| SREQ-135 | Occupants see full JIDs in a non-anonymous room | MR R4 | `src/muc/MucRoom.spec.ts` | met |
+| SREQ-136 | Moderators see full JIDs in a semi-anonymous room | MR R4 | `src/muc/MucRoom.spec.ts` | met; no Rocket.Chat screen sets it (MR Q4), the configuration form does |
+| SREQ-137 | Only moderators change the subject | MR R10 | `src/muc/admin.spec.ts`, `src/service/roomAdmin.spec.ts` | met under the profile |
+| SREQ-138 | Moderators remove participants and visitors | MR R9 | `src/muc/admin.spec.ts`, `src/service/roomAdmin.spec.ts` | met under the profile |
+| SREQ-139 | Moderators manage voice and the voice list | MR R6, R8, R9 | `src/muc/admin.spec.ts` | met under the profile |
+| SREQ-140 | Admins manage moderators | MR R9 | `src/muc/admin.spec.ts` | partial: a moderator is made a room admin (MR Q1), and by default only owners may set one (MR Q2) |
+| SREQ-141 | Admins ban and manage the ban list | MR R9 | `src/muc/admin.spec.ts`, `src/service/roomAdmin.spec.ts` | met under the profile |
+| SREQ-142 | Admins manage the member list | MR R9 | `src/service/roomAdmin.spec.ts` | met under the profile |
+| SREQ-144 | Owners name other owners | MR R9 | `src/service/roomAdmin.spec.ts` | met under the profile |
+| SREQ-145 | Owners manage the admin list | MR R9 | `src/service/roomAdmin.spec.ts` | met under the profile |
+| SREQ-146 | Owners destroy the room | MR R11 | `src/muc/owner.spec.ts`, `src/service/roomOwner.spec.ts`, `src/muc/MucRoom.spec.ts` | met under the profile |
+| SREQ-605 | Users see the room subject | native hosted-muc R19; MR R10 | `src/muc/MucRoom.spec.ts` | met |
+| SREQ-62 | Room access on a need-to-know basis, managed by moderators | Rocket.Chat room membership and ABAC room attributes; SL R14 | `ee/packages/abac` suites | met |
+| SREQ-150 | Warn that conversations are logged | [logged room](logged-room/spec.md) R1 | `src/muc/MucRoom.spec.ts` | met |
+| SREQ-1267 | List rooms on federated services | WI-6.8 | — | waits on the native joining-remote-rooms intent and a screen design |
+| PRF-2 | Managed chat room: XEP-0004, 0030, 0045, 0059, 0068, 0082, 0128, 0297, 0313 | MR, H; native hosted-muc, service-discovery | as above | partial: XEP-0128 extended room info is not sent |
+
+## History and messaging
+
+| Id | Requirement | Met by | Tests | Status |
+| --- | --- | --- | --- | --- |
+| SREQ-52 | Message content preserved | Rocket.Chat message store; native direct-messages, hosted-muc | native suites | met |
+| SREQ-85 | One-to-one dialogs preserved with time-stamps | Rocket.Chat message store | native suites | met |
+| SREQ-383 | Rooms preserved with time-stamps | H R1–R7 | `src/muc/history.spec.ts`, `src/muc/archive.spec.ts` | met |
+| SREQ-1266 | Private messages between users | native direct-messages | native suites | met |
+| SREQ-130 | Instant messaging, presence and contact lists | native direct-messages, presence | native suites | partial: Rocket.Chat keeps no contact list (roster) for remote users |
+| SREQ-1233 | Presence values away, chat, dnd, xa | native presence | `src/service/helpers/presence.spec.ts` | met |
+| SREQ-604 | Users identified by full JID | [full JID](full-jid/spec.md) R1–R3 | `src/jid/resource.spec.ts`, `tests/integration/routing.spec.ts` | met |
+| SREQ-67 | All file transfers blocked | [file transfer](file-transfer/spec.md) R1–R4 | `src/router/fileTransfer.spec.ts`, `src/service/messageLabels.spec.ts` | met |
+
+## Security, transport and accounting
+
+| Id | Requirement | Met by | Tests | Status |
+| --- | --- | --- | --- | --- |
+| SREQ-61 | Authenticated user access | Rocket.Chat sign-in; S2S links authenticate their domain (native s2s-connectivity) | native suites | met |
+| SREQ-63 | Secure log-on when not integrated with the mission IAM | Rocket.Chat sign-in, 2FA, SAML and LDAP | — | met by Rocket.Chat itself; not part of this work |
+| SREQ-66 | TLS with mutual authentication between servers | TS R2; P R1 | `src/s2s/tlsProfile.spec.ts`, `tests/integration/transport-security.spec.ts` | met under the profile |
+| SREQ-131 | Dialback supported on every link | native s2s-connectivity; TS R2 | native suites, `tests/integration/transport-security.spec.ts` | met |
+| SREQ-230 | Path, validity and revocation checks on certificates | TS R2, R3; P R2 | `src/stream/XmppStream.spec.ts`, `tests/integration/transport-security.spec.ts` | partial: revocation from a configured list only, no OCSP |
+| SREQ-421 | Operator told when a certificate check fails | TS R4; AC R1, R2 | `src/service/securityEvents.spec.ts` | met |
+| PRF-165, PRF-164 | TLS 1.3, with the RFC 9325 TLS 1.2 fallback | TS R1, R5 | `src/s2s/tlsProfile.spec.ts` | met under the profile |
+| SREQ-64 | Events logged by every chat server | AC R1, R3 | `src/service/securityEvents.spec.ts` | met |
+| SREQ-65 | Logs carry user ids, times, key events, admin actions | AC R1, R3 | `src/service/securityEvents.spec.ts` | met; no screen lists the `xmpp.*` events |
+| SREQ-313 | Full room accounting with classifications | AC R4; Rocket.Chat room export | `apps/meteor/server/lib/dataExport/messageClassification.test.ts` | met |
+
+## Profiles and configuration
+
+| Id | Requirement | Met by | Tests | Status |
+| --- | --- | --- | --- | --- |
+| PRF-3 | Core: RFC 6120–6122, XEP-0012, 0045, 0054, 0106, 0115, 0160, 0199, 0202, 0203, 0220 | native specs; [info handlers](info-handlers/spec.md) R1–R5; H R3 for 0203 | `src/iq/info.spec.ts` and native suites | partial: XEP-0115 entity capabilities left open (info handlers) |
+| PRF-175 | Pub-sub: XEP-0060 with 0004, 0030, 0059, 0068, 0082, 0131 | WI-6.7 | — | waits on the [pub-sub intent](pubsub-forms/intent.md) |
+| PRF-118 | Data forms: XEP-0346 with 0004, 0068, 0122, 0141 | WI-6.7; room configuration forms only today (MR R11) | `src/muc/owner.spec.ts` | waits, as PRF-175 |
+| SREQ-260, SREQ-261 | Structured data through forms; forms discoverable | WI-6.7 | — | waits, as PRF-175 |
+| PRF-176 | Information discovery (XEP-0055 search) | WI-6.8 | — | waits, as SREQ-1267 |
+| PRF-63 | Internationalization profile, mandatory for client applications | Rocket.Chat clients' i18n | — | not assessed: a client requirement, outside this server work |
+| CFG-298, 181, 299, 302–304, 306 | Service configuration: domain name, S2S port, location, URLs, version | `XMPP_Server_Domain`, `XMPP_Server_Port`; the rest is operator documentation | — | partial: location and URLs are not published by the server |
+| CFG-300 | C2S port | — | — | n/a: server-to-server only |
+| CFG-305, BA-119 | Load balancing; high-availability server | — | — | gap: one process serves a domain (WI-6.13, plan Q12) |
+| CFG-1109 | Server IP address for ACLs | operator documentation | — | n/a for the code |
+| BA-121 | Chat standing operating procedures | operator documentation; [checklist](checklist.md) | — | partial: the checklist covers setup, not SOPs |
+
+## What this leaves
+
+- Decisions: MR Q1–Q4, pub-sub intent Q1–Q4, the STANAG texts (G3).
+- Not built: XEP-0115, XEP-0128, OCSP, high availability, screens for peer clearances, `xmpp.*`
+  audit events and the profile report.
+- Not run: the end-to-end suites against Openfire and a second Rocket.Chat (WI-7.2).
