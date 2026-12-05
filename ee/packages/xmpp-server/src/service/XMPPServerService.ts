@@ -307,6 +307,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		try {
 			const server = new XMPPServer(this.toCoreConfig(config), { resolver: this.resolver });
 			this.observeInboundEvents(server);
+			this.reportPeerRejections(server);
 			if (this.forwardToRocketChat) {
 				this.attachHandlers(server, config);
 			} else {
@@ -737,6 +738,13 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 				this.logger.debug({ msg: 'XMPP event', event: type });
 			});
 		}
+	}
+
+	/** Tells the administrator about every peer refused for its certificate (fmn-spiral-6 transport-security R4). */
+	private reportPeerRejections(server: XMPPServer): void {
+		server.on('tls.peerRejected', ({ domain, direction, reason, detail }) => {
+			this.logger.error({ msg: 'XMPP peer refused: its certificate does not prove its domain', domain, direction, reason, detail });
+		});
 	}
 
 	/**
