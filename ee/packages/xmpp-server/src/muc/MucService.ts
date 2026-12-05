@@ -66,6 +66,11 @@ export class MucService {
 			history: this.deps.config.delegates.roomHistory,
 			archiveIdOf: this.deps.config.delegates.archiveIdOf,
 			archive: this.deps.config.delegates.queryRoomArchive,
+			...(this.deps.config.roomAdministration && {
+				administer: this.deps.config.delegates.administerRoom,
+				listAffiliation: this.deps.config.delegates.listRoomAffiliation,
+				changeSubject: this.deps.config.delegates.changeRoomSubject,
+			}),
 			securityLabelsOn: this.deps.config.securityLabelsOn,
 			decisionTimeoutMs: this.deps.config.mucDecisionTimeoutMs,
 			emit: (event, ...args) => this.forwardRoomEvent(params.roomId, event, args),
@@ -91,13 +96,23 @@ export class MucService {
 
 	/** Answers an archive query to a hosted room; one to anything else is not the room service's to answer (fmn-spiral-6 history R5). */
 	answerArchiveQuery(iq: Element): Promise<Element> | undefined {
+		return this.answerRoomQuery(iq, (room) => room.answerArchiveQuery(iq));
+	}
+
+	/** Answers an admin request to a hosted room (fmn-spiral-6 managed-rooms R9) */
+	answerAdminQuery(iq: Element): Promise<Element> | undefined {
+		return this.answerRoomQuery(iq, (room) => room.answerAdminQuery(iq));
+	}
+
+	/** Hands a query to a hosted room's bare JID to the room; one to anything else is not the room service's to answer */
+	private answerRoomQuery(iq: Element, answer: (room: MucRoom) => Promise<Element>): Promise<Element> | undefined {
 		const to = iq.attrs.to ?? '';
 		const at = to.indexOf('@');
 		if (at <= 0 || to.includes('/') || to.slice(at + 1) !== this.deps.config.mucDomain) {
 			return undefined;
 		}
 		const room = this.rooms.get(to.slice(0, at));
-		return room ? room.answerArchiveQuery(iq) : Promise.resolve(buildStanzaError(iq, 'item-not-found', 'cancel'));
+		return room ? answer(room) : Promise.resolve(buildStanzaError(iq, 'item-not-found', 'cancel'));
 	}
 
 	destroyRoom(roomId: string): void {

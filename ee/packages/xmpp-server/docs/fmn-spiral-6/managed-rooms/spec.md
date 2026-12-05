@@ -1,8 +1,8 @@
 ---
 status: partial
 standards: [XEP-0045]
-code: [src/muc/MucRoom.ts, src/muc/stanzas.ts, src/muc/standing.ts, src/muc/MucService.ts, src/iq/disco.ts, src/config.ts, src/XMPPServer.ts, src/service/XMPPServerService.ts, src/service/helpers/roomStanding.ts, ../../../packages/core-typings/src/IRoom.ts, ../../../apps/meteor/ee/server/hooks/xmpp/index.ts, ../../../apps/meteor/client/navbar/NavBarPagesGroup/actions/CreateChannelModal.tsx]
-tests: [src/muc/standing.spec.ts, src/service/roomStanding.spec.ts, tests/end-to-end/hosted-muc.spec.ts]
+code: [src/muc/MucRoom.ts, src/muc/stanzas.ts, src/muc/standing.ts, src/muc/admin.ts, src/muc/MucService.ts, src/iq/disco.ts, src/config.ts, src/XMPPServer.ts, src/service/XMPPServerService.ts, src/service/helpers/roomStanding.ts, ../../../packages/core-typings/src/IRoom.ts, ../../../apps/meteor/ee/server/hooks/xmpp/index.ts, ../../../apps/meteor/client/navbar/NavBarPagesGroup/actions/CreateChannelModal.tsx, ../../../packages/core-services/src/types/IRoomService.ts, ../../../apps/meteor/server/services/room/service.ts]
+tests: [src/muc/standing.spec.ts, src/muc/admin.spec.ts, src/service/roomStanding.spec.ts, src/service/roomAdmin.spec.ts, tests/end-to-end/hosted-muc.spec.ts]
 ---
 
 # Spec: Managed rooms
@@ -64,16 +64,38 @@ and lets them change it, rather than keeping a second copy in the protocol core.
 - **R8** A `groupchat` message from a `visitor` MUST be refused with `forbidden` and is neither
   reflected nor stored (XEP-0045 §7.4).
 
-**Administration from XMPP (planned, parts 2 to 4)**
+**Administration from XMPP**
+
+These hold while room administration is on, which the FMN profile turns on (WI-6.15). While it is
+off, an admin request (`muc#admin`) is answered `service-unavailable` and a subject change
+`forbidden`.
 
 - **R9** Moderators MUST be able to kick (SREQ-138), grant and revoke voice and read the voice
   list (SREQ-139). Admins MUST be able to grant and revoke moderator status (SREQ-140), ban and
   read the ban list (SREQ-141), grant and revoke membership and read the member list
-  (SREQ-142). Owners MUST be able to manage the owner and admin lists (SREQ-144, 145). Each change
-  is made in Rocket.Chat as the requester's account, so Rocket.Chat's permissions decide; a
-  refusal is answered with `not-allowed`.
-- **R10** Only moderators MAY change the subject; the change becomes the room's topic. Anyone
-  else's change MUST be refused with `forbidden` (SREQ-137).
+  (SREQ-142). Owners MUST be able to manage the owner and admin lists (SREQ-144, 145).
+  - XEP-0045's ranks hold: a role change needs a moderator in the room, and MUST be refused with
+    `not-allowed` on anyone ranked admin or above (§8.2, §8.4); an affiliation change needs an
+    admin, and MUST be refused with `not-allowed` when it reaches admin or above, unless an owner
+    asks (§9, §10). A requester below these ranks MUST get `forbidden`.
+  - Each change MUST be made in Rocket.Chat as the requester's account, so Rocket.Chat's
+    permissions also decide: a refusal there is answered `not-allowed`, and removing the last
+    owner `conflict`. A kick, a voice change and an affiliation change are a removal, a mute or
+    unmute, and a ban, membership or the owner or moderator role. Making a moderator makes an
+    admin (Q1).
+  - Changes in one request are made in order; the first one refused answers the request, and the
+    ones before it stay made.
+  - A banned occupant MUST leave the room at once, with status code 301. A kicked occupant leaves
+    when Rocket.Chat removes them, with 307 (hosted-muc R9); so does a member removed from a
+    members-only room, where XEP-0045 asks for 321.
+  - The voice and moderator lists come from the room's occupants; the affiliation lists from
+    Rocket.Chat, read by admins (member and ban lists) and owners (all).
+- **R10** Only moderators MAY change the subject, and only when Rocket.Chat lets them edit the
+  room; the change becomes the room's topic, which every occupant then receives (hosted-muc R19).
+  Anyone else's change MUST be refused with `forbidden` (SREQ-137).
+
+**Planned (parts 3 and 4)**
+
 - **R11** Owners MUST be able to read and submit the room configuration form (XEP-0045 §10.2),
   whose fields map to R1's settings, and to destroy the room (SREQ-146), which deletes the
   Rocket.Chat room.
@@ -93,6 +115,15 @@ changes (`watch.rooms`) and gives the core the standing of the member whose subs
 
 Who sees real JIDs is kept on the room as `xmppFederation.whois` (`anyone` or `moderators`),
 absent meaning `anyone`. Rocket.Chat has no screen to set it; R11's configuration form will.
+
+Admin requests are IQs to the room's bare JID, answered through the IQ registry (WI-6.1).
+`src/muc/admin.ts` reads them and holds the rank rules; the room resolves nicks to bare JIDs and
+hands each change to a delegate, `administerRoom`, and affiliation lists to `listRoomAffiliation`.
+The service runs each change through the Room service methods that act as a user
+(`removeUserFromRoomAs`, `setMemberVoice`, `setUserBanned`, `addUsersToRoomAs`,
+`addUserRoleRoomScoped`, `removeUserRoleRoomScoped`), since it runs in its own process. A subject
+change goes to `changeRoomSubject`, which checks `edit-room` before saving the topic. The presence
+that tells occupants of a change comes back through R7.
 
 The join check (R2) is part of the join authorization delegate, which already reads the room
 and the joiner's subscription. `authorizeMucJoin` gets the password the join carried, and a
@@ -117,9 +148,9 @@ None.
 
 ## Open questions
 
-- **Q1** Rocket.Chat has no visit-only moderator. Should granting moderator status from XMPP
-  (SREQ-140) make the occupant an admin, which is the Rocket.Chat moderator role, or be refused?
-  Part 2 proposes the first.
+- **Q1** Rocket.Chat has no visit-only moderator. Granting moderator status from XMPP
+  (SREQ-140) makes the occupant an admin, which is the Rocket.Chat moderator role. Is that right,
+  or should it be refused?
 - **Q2** By default only owners and workspace admins may set Rocket.Chat moderators, so a room
   admin cannot grant moderator status as SREQ-140 asks. Should the FMN profile (WI-6.15) give
   `set-moderator` to room moderators?
