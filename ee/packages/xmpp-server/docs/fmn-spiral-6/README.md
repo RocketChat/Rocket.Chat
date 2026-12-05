@@ -24,7 +24,7 @@ change to this package since the security labels branch started.
 | 6.7 | Pub-sub and data forms | PRF-175, PRF-118; SREQ-260, 261 | not started |
 | 6.8 | User search and remote room list | PRF-176, SREQ-1267 | blocked: listing remote rooms leads nowhere until a user can join one by its address, which is the native project's accepted [joining-remote-rooms](../intents/joining-remote-rooms.md) intent with no spec or code yet; the list also needs a screen design |
 | 6.9 | Full JID with resource | SREQ-604 | done, [spec](full-jid/spec.md) |
-| 6.10 | Transport security | SREQ-66, 131, 230, 421; PRF-165, 164 | not started |
+| 6.10 | Transport security | SREQ-66, 131, 230, 421; PRF-165, 164 | done, [spec](transport-security/spec.md): the `fmn-spiral-6` TLS profile; the alert is a log entry until 6.12 and 6.15 |
 | 6.11 | Block file transfers | SREQ-67 | met today, pinned by tests: [spec](file-transfer/spec.md) |
 | 6.12 | Event logs and room accounting | SREQ-64, 65, 313 | not started |
 | 6.13 | High availability | BA-119 | not built by this project (plan Q12) |

@@ -125,6 +125,9 @@ export class XmppStream extends Emitter<XmppStreamEvents> {
 						cert: options.cert,
 						key: options.key,
 						ca: options.ca,
+						minVersion: options.minVersion,
+						ciphers: options.ciphers,
+						crl: options.crl,
 						requestCert: true,
 						rejectUnauthorized: false,
 					});
@@ -140,6 +143,9 @@ export class XmppStream extends Emitter<XmppStreamEvents> {
 					cert: options.cert,
 					key: options.key,
 					ca: options.ca,
+					minVersion: options.minVersion,
+					ciphers: options.ciphers,
+					crl: options.crl,
 					rejectUnauthorized: false,
 				});
 				tlsSocket.once('secureConnect', () => secured(tlsSocket));
