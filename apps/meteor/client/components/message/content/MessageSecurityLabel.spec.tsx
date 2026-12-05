@@ -60,6 +60,24 @@ describe('MessageSecurityLabel', () => {
 		expect(await screen.findByText('NS SECRET • INTEL')).toBeInTheDocument();
 	});
 
+	it('shows the label of a stored message, which also carries its creation date', async () => {
+		const describe = jest.fn((params: { label: object }) => ({
+			valid: true,
+			marking: { text: 'NS SECRET • INTEL', fgcolor: 'white', bgcolor: '#C62828' },
+			portionMarking: { text: Object.keys(params.label).sort().join(','), fgcolor: 'white', bgcolor: '#C62828' },
+			details: { policyName: 'NORTH SHIELD', policyVersion: '3', tags: [] },
+		}));
+		const wrapper = mockAppRoot()
+			.withSetting('ABAC_Security_Labels_Display', 'short')
+			.withEndpoint('POST', '/v1/abac/security-labels/describe', describe)
+			.build();
+		const stored = { ...message, securityLabel: { ...secretIntel, creationDateTime: new Date('2026-12-04T09:52:00Z') } };
+
+		render(<MessageSecurityLabel message={stored} />, { wrapper });
+
+		expect(await screen.findByText('categories,classification,policyId')).toBeInTheDocument();
+	});
+
 	it('opens the label details, naming the policy, who applied it and each category', async () => {
 		render(<MessageSecurityLabel message={message} />, { wrapper: root() });
 
