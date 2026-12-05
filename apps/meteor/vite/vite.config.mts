@@ -16,6 +16,7 @@ import postcssNested from 'postcss-nested';
 import type { Plugin, ResolvedConfig } from 'vite';
 import { defineConfig } from 'vite';
 
+import { reactCompilerPlugin } from './reactCompiler';
 import { staticBox } from './staticBox/plugin';
 import { distOnlyWorkspacePackages } from './workspacePackages.mjs';
 
@@ -45,7 +46,7 @@ const rocketchatInfo = (): Plugin => {
 
 			const info = {
 				...JSON.parse(readFileSync(join(appRoot, 'rocketchat.info'), 'utf8')),
-				marketplaceApiVersion: require('@rocket.chat/apps-engine/package.json').version.replace(/^[^0-9]/g, ''),
+				marketplaceApiVersion: (require('@rocket.chat/apps-engine/package.json') as { version: string }).version.replace(/^[^0-9]/g, ''),
 				build: { date: new Date().toISOString() },
 				commit: { hash: git('rev-parse HEAD'), branch: process.env.GITHUB_HEAD_REF || git('rev-parse --abbrev-ref HEAD') },
 			};
@@ -113,7 +114,7 @@ const singlePackageFormat = (): Plugin => ({
 			return null;
 		}
 
-		return this.resolve(source, importer, { ...options, kind: 'import-statement', skipSelf: true } as typeof options);
+		return this.resolve(source, importer, { ...options, kind: 'import-statement', skipSelf: true });
 	},
 });
 
@@ -174,6 +175,15 @@ const zeroStylesheetLastInDev = (): Plugin => ({
 	},
 });
 
+// Why a zero stylesheet cannot ship: a token the Tamagui config lacks, or a theme key no theme class declares. The check
+// lives with Fuselage's verify scripts, reached by path as the Tamagui config is.
+const zeroStylesheetErrors = async (css: string): Promise<string[]> => {
+	const verify: { zeroStylesheetErrors: (css: string) => Promise<string[]> } = await import(
+		pathToFileURL(join(fuselageRoot, 'scripts/verify/zero-stylesheet.mjs')).href
+	);
+	return verify.zeroStylesheetErrors(css);
+};
+
 // Moves Tamagui's zero-runtime stylesheet into the bundle under a content hash, linked from `index.html` and listed
 // with the entry's stylesheets in the manifest, so `index.html` and the bundle load without anything else.
 const zeroStylesheetInBundle = (): Plugin => {
@@ -189,7 +199,7 @@ const zeroStylesheetInBundle = (): Plugin => {
 		closeBundle: {
 			order: 'post',
 			sequential: true,
-			handler() {
+			async handler() {
 				const { assetsDir } = config.build;
 				const outDir = resolve(config.root, config.build.outDir);
 				const written = join(outDir, 'tamagui-zero.css');
@@ -198,6 +208,10 @@ const zeroStylesheetInBundle = (): Plugin => {
 				}
 
 				const css = dedupeTopLevelRules(readFileSync(written, 'utf8'));
+				const errors = await zeroStylesheetErrors(css);
+				if (errors.length) {
+					throw new Error(`Tamagui's zero-runtime stylesheet cannot ship. ${errors.join('. ')}`);
+				}
 				const file = `${assetsDir}/tamagui-zero-${createHash('sha256').update(css).digest('hex').slice(0, 8)}.css`;
 				writeFileSync(join(outDir, file), css);
 				rmSync(written);
@@ -397,6 +411,7 @@ const prebundledWorkspaceDeps = [
 	'@rocket.chat/ui-client',
 	'@rocket.chat/ui-composer',
 	'@rocket.chat/ui-conference',
+	'@rocket.chat/ui-contacts',
 	'@rocket.chat/ui-contexts',
 	'@rocket.chat/ui-kit',
 	'@rocket.chat/ui-registration',
@@ -412,6 +427,7 @@ export default defineConfig({
 	plugins: [
 		staticBox(),
 		react(),
+		reactCompilerPlugin(),
 		appFallbackResolve(),
 		singlePackageFormat(),
 		rocketchatInfo(),

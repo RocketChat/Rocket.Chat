@@ -1,10 +1,11 @@
 import type { SelectOption } from '@rocket.chat/fuselage';
-import { Box, Button, FieldError, FieldRow, MultiSelectFiltered, SelectFiltered } from '@rocket.chat/fuselage';
+import { Button, FieldError, FieldRow, MultiSelectFiltered, SelectFiltered } from '@rocket.chat/fuselage';
 import { useCallback, useMemo } from 'react';
 import { useController, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import type { RoomFormData } from './RoomForm';
+import RepeatableInputs from '../layout/RepeatableInputs';
 
 type ABACAttributeAutocompleteProps = {
 	labelId: string;
@@ -69,55 +70,57 @@ const RoomFormAttributeField = ({
 	}, [attributeList, keyField.value]);
 
 	return (
-		<Box display='flex' flexDirection='column' width='full' gap={8}>
-			<Box display='flex' flexDirection='column'>
-				<FieldRow>
-					<SelectFiltered
-						{...keyField}
-						options={options}
-						aria-required={required}
-						aria-labelledby={labelId}
-						aria-invalid={keyFieldState.error ? 'true' : 'false'}
-						aria-describedby={keyFieldState.error ? `${keyField.name}-error` : undefined}
-						placeholder={t('ABAC_Search_Attribute')}
-						error={keyFieldState.error?.message}
-						disabled={disabled || lockKey}
-						onChange={(value) => {
-							keyField.onChange(value);
-							resetField(`attributes.${index}.values`, { defaultValue: [] });
-						}}
-					/>
-				</FieldRow>
-				{keyFieldState.error && (
-					<FieldError id={`${keyField.name}-error`} role='alert'>
-						{keyFieldState.error.message}
-					</FieldError>
-				)}
-				<FieldRow>
-					<MultiSelectFiltered
-						aria-required={required}
-						aria-labelledby={labelId}
-						aria-invalid={valuesFieldState.error ? 'true' : 'false'}
-						aria-describedby={valuesFieldState.error ? `${valuesField.name}-error` : undefined}
-						{...valuesField}
-						options={valueOptions}
-						placeholder={t('ABAC_Select_Attribute_Values')}
-						error={valuesFieldState.error?.message}
-						disabled={disabled}
-					/>
-				</FieldRow>
-				{valuesFieldState.error && (
-					<FieldError id={`${valuesField.name}-error`} role='alert'>
-						{valuesFieldState.error.message}
-					</FieldError>
-				)}
-			</Box>
-			{index !== 0 && removable && (
-				<Button onClick={onRemove} title={t('Remove')} disabled={disabled}>
-					{t('Remove')}
-				</Button>
+		<RepeatableInputs
+			action={
+				index !== 0 &&
+				removable && (
+					<Button onClick={onRemove} title={t('Remove')} disabled={disabled}>
+						{t('Remove')}
+					</Button>
+				)
+			}
+		>
+			<FieldRow>
+				<SelectFiltered
+					{...keyField}
+					options={options}
+					aria-required={required}
+					aria-labelledby={labelId}
+					aria-invalid={keyFieldState.error ? 'true' : 'false'}
+					aria-describedby={keyFieldState.error ? `${keyField.name}-error` : undefined}
+					placeholder={t('ABAC_Search_Attribute')}
+					error={keyFieldState.error?.message}
+					disabled={disabled || lockKey}
+					onChange={(value) => {
+						keyField.onChange(value);
+						resetField(`attributes.${index}.values`, { defaultValue: [] });
+					}}
+				/>
+			</FieldRow>
+			{keyFieldState.error && (
+				<FieldError id={`${keyField.name}-error`} role='alert'>
+					{keyFieldState.error.message}
+				</FieldError>
 			)}
-		</Box>
+			<FieldRow>
+				<MultiSelectFiltered
+					aria-required={required}
+					aria-labelledby={labelId}
+					aria-invalid={valuesFieldState.error ? 'true' : 'false'}
+					aria-describedby={valuesFieldState.error ? `${valuesField.name}-error` : undefined}
+					{...valuesField}
+					options={valueOptions}
+					placeholder={t('ABAC_Select_Attribute_Values')}
+					error={valuesFieldState.error?.message}
+					disabled={disabled}
+				/>
+			</FieldRow>
+			{valuesFieldState.error && (
+				<FieldError id={`${valuesField.name}-error`} role='alert'>
+					{valuesFieldState.error.message}
+				</FieldError>
+			)}
+		</RepeatableInputs>
 	);
 };
 

@@ -19,6 +19,6 @@ addMigration({
 			}
 		} while (ids.length === batchSize);
 
-		await Users.col.dropIndex('freeSwitchExtension_1').catch(() => undefined);
+		await Users.dropIndex('freeSwitchExtension_1').catch(() => undefined);
 	},
 });

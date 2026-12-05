@@ -4,3 +4,7 @@ export { default as FilterBarSearch } from './FilterBarSearch';
 export type { FilterBarSearchProps } from './FilterBarSearch';
 export { default as FilterBarFilters } from './FilterBarFilters';
 export type { FilterBarFiltersProps } from './FilterBarFilters';
+export { default as FilterFields } from './FilterFields';
+export type { FilterFieldsProps } from './FilterFields';
+export { default as AppliedFilters } from './AppliedFilters';
+export type { AppliedFiltersProps } from './AppliedFilters';

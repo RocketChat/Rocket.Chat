@@ -1,5 +1,5 @@
 import type { ILivechatContact, Serialized } from '@rocket.chat/core-typings';
-import { Badge, Box, Field, FieldError, FieldGroup, FieldHint, FieldLabel, FieldRow, Select } from '@rocket.chat/fuselage';
+import { Badge, Field, FieldError, FieldGroup, FieldHint, FieldLabel, FieldRow, Select, Stack } from '@rocket.chat/fuselage';
 import { GenericModal, useHasLicenseModule } from '@rocket.chat/ui-client';
 import { useAtLeastOnePermission } from '@rocket.chat/ui-contexts';
 import { useMemo } from 'react';
@@ -104,10 +104,10 @@ const ReviewContactModal = ({ contact, onCancel }: ReviewContactModalProps) => {
 								/>
 							</FieldRow>
 							<FieldHint id={`${name}-hint`}>
-								<Box display='flex' alignItems='center'>
-									<Box marginInlineEnd={4}>{t('different_values_found', { number: values.length })}</Box>
+								<Stack direction='row' align='center' gap='x4'>
+									{t('different_values_found', { number: values.length })}
 									<Badge variant='primary' small />
-								</Box>
+								</Stack>
 							</FieldHint>
 							{errors?.[name] && <FieldError id={`${name}-error`}>{errors?.[name]?.message}</FieldError>}
 						</Field>

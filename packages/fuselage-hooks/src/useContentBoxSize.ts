@@ -1,9 +1,9 @@
 import type { RefObject } from 'react';
 import { useState } from 'react';
 
-import { extractContentBoxSizeFromObserver } from './extractSizeFromObserver';
-import { useDebouncedCallback } from './useDebouncedCallback';
-import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect';
+import { extractContentBoxSizeFromObserver } from './extractSizeFromObserver.js';
+import { useDebouncedCallback } from './useDebouncedCallback.js';
+import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect.js';
 
 export const useContentBoxSize = (
 	ref: RefObject<HTMLElement | null>,
@@ -27,6 +27,10 @@ export const useContentBoxSize = (
 		const element = ref.current;
 
 		if (!element) {
+			return;
+		}
+
+		if (typeof ResizeObserver === 'undefined') {
 			return;
 		}
 

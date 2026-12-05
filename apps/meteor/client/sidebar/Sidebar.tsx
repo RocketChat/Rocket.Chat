@@ -6,18 +6,21 @@ import { useTranslation } from 'react-i18next';
 
 import Inbox from './Inbox';
 import SidebarRoomList from './RoomList';
+import TeamsPanel from './TeamsPanel';
 import SidebarFooter from './footer';
+import { useSidebarRailSection } from './hooks/useSidebarRailSection';
 import BannerSection from './sections/BannerSection';
 import NowPlayingSection from './sections/NowPlayingSection';
 
 const Sidebar = () => {
 	const { t } = useTranslation();
-	const sidebarViewMode = useUserPreference('sidebarViewMode');
+	const sidebarViewMode = useUserPreference<string>('sidebarViewMode');
 	const sidebarHideAvatar = !useUserPreference('sidebarDisplayAvatar');
 	const {
 		isEmbedded,
 		sidebar: { shouldToggle },
 	} = useLayout();
+	const { section } = useSidebarRailSection();
 
 	return (
 		<FuselageSidebar
@@ -25,7 +28,7 @@ const Sidebar = () => {
 			className={[
 				'rcx-sidebar--main',
 				'sidebar-region-item',
-				`rcx-sidebar--${sidebarViewMode}`,
+				sidebarViewMode && `rcx-sidebar--${sidebarViewMode}`,
 				sidebarHideAvatar && 'rcx-sidebar--hide-avatar',
 			]
 				.filter(Boolean)
@@ -33,9 +36,7 @@ const Sidebar = () => {
 		>
 			<BannerSection />
 			<FeaturePreview feature='sidebarRail' disabled={shouldToggle || isEmbedded}>
-				<FeaturePreviewOn>
-					<Inbox />
-				</FeaturePreviewOn>
+				<FeaturePreviewOn>{section === 'teams' ? <TeamsPanel /> : <Inbox />}</FeaturePreviewOn>
 				<FeaturePreviewOff>
 					<SidebarRoomList />
 				</FeaturePreviewOff>

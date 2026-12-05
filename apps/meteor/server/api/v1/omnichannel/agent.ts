@@ -1,3 +1,4 @@
+import { Authorization } from '@rocket.chat/core-services';
 import type { ILivechatAgent } from '@rocket.chat/core-typings';
 import { ILivechatAgentStatus } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
@@ -14,7 +15,6 @@ import {
 import { API } from '../..';
 import { findRoom, findGuest, findAgent, findOpenRoom } from './lib/livechat';
 import { hasPermissionAsync } from '../../../lib/authorization/hasPermission';
-import { hasRoleAsync } from '../../../lib/authorization/hasRole';
 import { RoutingManager } from '../../../lib/omnichannel/RoutingManager';
 import { getRequiredDepartment } from '../../../lib/omnichannel/departmentsLib';
 import { saveAgentInfo } from '../../../lib/omnichannel/omni-users';
@@ -152,7 +152,7 @@ const livechatAgentsEndpoints = API.v1.post(
 	async function action() {
 		const { agentId, agentData, agentDepartments } = this.bodyParams;
 
-		if (!(await hasRoleAsync(agentId, 'livechat-agent'))) {
+		if (!(await Authorization.hasAnyRole(agentId, ['livechat-agent']))) {
 			return API.v1.failure('error-user-is-not-agent');
 		}
 
@@ -165,6 +165,6 @@ const livechatAgentsEndpoints = API.v1.post(
 type LivechatAgentsEndpoints = ExtractRoutesFromAPI<typeof livechatAgentsEndpoints>;
 
 declare module '@rocket.chat/rest-typings' {
-	// oxlint-disable-next-line @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends LivechatAgentsEndpoints {}
 }

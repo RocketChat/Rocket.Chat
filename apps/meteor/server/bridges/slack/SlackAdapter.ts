@@ -1,6 +1,7 @@
 // This is a JS File that was renamed to TS so it won't lose its git history when converted to TS
 // TODO: Remove the following lint/ts instructions when the file gets properly converted
 /* oxlint-disable @typescript-eslint/no-empty-function */
+/* oxlint-disable typescript/no-unsafe-call, typescript/no-unsafe-return -- the file is untyped until it gets properly converted */
 /* oxlint-disable-next-line @typescript-eslint/ban-ts-comment */
 // @ts-nocheck
 import http from 'node:http';
@@ -113,6 +114,7 @@ export default class SlackAdapter {
 		}
 
 		if (RTMClient != null) {
+			// oxlint-disable-next-line eslint/no-unused-expressions -- no-op kept until its removal, tracked in CORE-3058
 			RTMClient.disconnect;
 		}
 		this.slackAPI = new SlackAPI(this.apiToken);
@@ -528,7 +530,7 @@ export default class SlackAdapter {
 
 			if (rocketMsg && rocketUser) {
 				const rocketReaction = `:${slackReactionMsg.reaction}:`;
-				const theReaction = (rocketMsg.reactions || {})[rocketReaction];
+				const theReaction = rocketMsg.reactions?.[rocketReaction];
 
 				// If the Rocket user has already been removed, then this is an echo back from slack
 				if (rocketMsg.reactions && theReaction) {

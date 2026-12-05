@@ -2,7 +2,7 @@ import { Icon, IconButton } from '@rocket.chat/fuselage';
 import type { Keys } from '@rocket.chat/icons';
 import type { ComponentProps } from 'react';
 
-import { getButtonVariant } from './getButtonVariant';
+import { getButtonVariant } from './getButtonVariant.js';
 
 export type ToggleButtonProps = {
 	label: string; // label should not change due to a11y constraints
@@ -70,7 +70,6 @@ const ToggleButton = ({
 	return (
 		<IconButton
 			{...props}
-			label={label}
 			size={size}
 			variant={getButtonVariant({ secondary, danger: dangerWhenPressed && pressed })}
 			icon={<Icon size={glyphSize} color={glyphStatus} name={glyphName} />}

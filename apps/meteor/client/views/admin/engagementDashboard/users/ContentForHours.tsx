@@ -7,8 +7,8 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useHourlyChatActivity } from './useHourlyChatActivity';
+import ChartFrame from '../../../../components/dashboards/ChartFrame';
 import ChartDateNavigation from '../layout/ChartDateNavigation';
-import ChartFrame from '../layout/ChartFrame';
 
 export type ContentForHoursProps = {
 	displacement: number;

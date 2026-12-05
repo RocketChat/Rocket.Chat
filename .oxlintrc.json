@@ -126,7 +126,7 @@
 					}
 				],
 				"import/named": "error",
-				"react/exhaustive-deps": "warn",
+				"react/exhaustive-deps": "error",
 				"no-restricted-imports": [
 					"error",
 					{
@@ -138,6 +138,18 @@
 							{
 								"name": "meteor/service-configuration",
 								"message": "Use the LoginServiceConfiguration model, then notifyOnLoginServiceConfigurationChanged or notifyOnLoginServiceConfigurationChangedByService so connected clients see the change."
+							},
+							{
+								"name": "meteor/email",
+								"message": "Send email with the Mailer from 'server/lib/notifications/email/api'."
+							},
+							{
+								"name": "meteor/ddp-rate-limiter",
+								"message": "Add DDP rate limits to ddpRateLimiter, or use limitMethodPerUser, from 'server/lib/rateLimiting/ddpRateLimiter'."
+							},
+							{
+								"name": "meteor/rate-limit",
+								"message": "Use the RateLimiter from 'server/lib/rateLimiting/RateLimiter'."
 							}
 						]
 					}
@@ -171,7 +183,28 @@
 		{
 			"files": ["apps/meteor/**/*.{test,spec}.{ts,tsx,js,jsx,mjs,cjs}"],
 			"rules": {
-				"jest/expect-expect": ["warn", { "assertFunctionNames": ["expect", "expectListKeyboard"] }]
+				"jest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expectListKeyboard"] }]
+			},
+			"plugins": ["jest"]
+		},
+		{
+			"files": ["packages/fuselage/**/*.spec.{ts,tsx}"],
+			"rules": {
+				"jest/expect-expect": [
+					"error",
+					{
+						"assertFunctionNames": [
+							"expect",
+							"expectForwards",
+							"expectKeyboardActivation",
+							"expectTabOrder",
+							"expectCompositeList",
+							"expectCombobox",
+							"expectMenu",
+							"Story.run"
+						]
+					}
+				]
 			},
 			"plugins": ["jest"]
 		},
@@ -196,7 +229,7 @@
 			"files": ["ee/packages/federation-matrix/tests/end-to-end/**/*.spec.ts"],
 			"rules": {
 				"jest-js/no-standalone-expect": "off",
-				"jest/expect-expect": ["warn", { "assertFunctionNames": ["expect", "expectRemotePresence", "expectRemoteTyping", "expectLocalTypingIndicator", "assert"] }]
+				"jest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expectRemotePresence", "expectRemoteTyping", "expectLocalTypingIndicator", "assert"] }]
 			},
 			"plugins": ["jest"]
 		},
@@ -264,7 +297,7 @@
 		{
 			"files": ["packages/apps/**/*.ts"],
 			"rules": {
-				"typescript/only-throw-error": ["warn", { "allow": ["JsonRpcError", "ErrorObject"] }]
+				"typescript/only-throw-error": ["error", { "allow": ["JsonRpcError", "ErrorObject"] }]
 			}
 		},
 		{
@@ -309,6 +342,7 @@
 				"apps/meteor/server/**/*.ts",
 				"packages/fuselage-ui-kit/**/*.{ts,tsx}",
 				"packages/ui-account/**/*.{ts,tsx}",
+				"packages/ui-contacts/**/*.{ts,tsx}",
 				"packages/ui-client/**/*.{ts,tsx}",
 				"packages/ui-registration/**/*.{ts,tsx}",
 				"packages/ui-voip/**/*.{ts,tsx}"
@@ -324,7 +358,7 @@
 					}
 				],
 				"typescript/no-misused-promises": [
-					"warn",
+					"error",
 					{
 						"checksVoidReturn": {
 							"arguments": false,
@@ -382,6 +416,26 @@
 					{
 						"selector": "MemberExpression[object.name='Accounts'][property.name=/^setPassword(Async)?$/]",
 						"message": "Use Users.setPasswordHash(userId, await hashPassword(password)) with hashPassword from '@rocket.chat/account-utils' instead."
+					},
+					{
+						"selector": "MemberExpression[object.name='Accounts'][property.name=/^(emailTemplates|urls|generateResetToken|generateVerificationToken|generateOptionsForEmail)$/]",
+						"message": "Use the templates and senders in 'server/lib/auth/accountEmails' instead."
+					},
+					{
+						"selector": "CallExpression > MemberExpression.callee[object.name='Accounts'][property.name=/^send(ResetPassword|Verification|Enrollment)Email$/]",
+						"message": "Use sendResetPasswordEmail, sendVerificationEmail or sendEnrollmentEmail from 'server/lib/auth/accountEmails' instead."
+					},
+					{
+						"selector": "MemberExpression[object.name='Accounts'][property.name=/^(createUser|createUserAsync|createUserVerifyingEmail|insertUserDoc)$/]",
+						"message": "Use createUser from 'server/lib/auth/createUser' or insertUser from 'server/lib/auth/insertUser' instead."
+					},
+					{
+						"selector": "MemberExpression[object.name='Accounts'][property.name=/^(onCreateUser|validateNewUser)$/]",
+						"message": "Add the step to insertUser in 'server/lib/auth/insertUser' instead."
+					},
+					{
+						"selector": "MemberExpression[object.name='Accounts'][property.name='updateOrCreateUserFromExternalService']",
+						"message": "Use updateOrCreateUserFromExternalService from 'server/lib/auth/updateOrCreateUserFromExternalService' instead."
 					}
 				]
 			}
@@ -486,6 +540,13 @@
 			}
 		},
 		{
+			"files": ["packages/fuselage/src/**/*.tsx"],
+			"jsPlugins": [{ "name": "rocket.chat", "specifier": "./packages/lint-config/rules/index.js" }],
+			"rules": {
+				"rocket.chat/render-element-spread": ["error", { "safeCalls": ["ariaAndDataAttributes", "pickWebPressHandlers", "pickWebInteractionHandlers", "pickWebContainerHandlers", "openStyle", "pickSvgTitle", "pickWebRowHandlers", "pickVirtualizedListStyle"] }]
+			}
+		},
+		{
 			"files": ["packages/mp3-encoder/src/lame/**/*.ts"],
 			"rules": {
 				"new-cap": "off"
@@ -515,7 +576,31 @@
 		{
 			"files": ["packages/livechat/**/*"],
 			"rules": {
-				"react/display-name": "off"
+				"react/display-name": "off",
+				"testing-library/await-async-events": "off",
+				"testing-library/await-async-queries": "off",
+				"testing-library/await-async-utils": "off",
+				"testing-library/no-await-sync-events": "off",
+				"testing-library/no-await-sync-queries": "off",
+				"testing-library/no-container": "off",
+				"testing-library/no-debugging-utils": "off",
+				"testing-library/no-dom-import": "off",
+				"testing-library/no-global-regexp-flag-in-query": "off",
+				"testing-library/no-manual-cleanup": "off",
+				"testing-library/no-node-access": "off",
+				"testing-library/no-promise-in-fire-event": "off",
+				"testing-library/no-render-in-lifecycle": "off",
+				"testing-library/no-unnecessary-act": "off",
+				"testing-library/no-wait-for-multiple-assertions": "off",
+				"testing-library/no-wait-for-side-effects": "off",
+				"testing-library/no-wait-for-snapshot": "off",
+				"testing-library/prefer-find-by": "off",
+				"testing-library/prefer-presence-queries": "off",
+				"testing-library/prefer-query-by-disappearance": "off",
+				"testing-library/prefer-screen-queries": "off",
+				"testing-library/render-result-naming-convention": "off",
+				"testing-library/prefer-explicit-assert": "off",
+				"testing-library/prefer-user-event": "off"
 			}
 		}
 	]

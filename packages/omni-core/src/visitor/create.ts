@@ -4,6 +4,8 @@ import { LivechatContacts, LivechatDepartment, LivechatVisitors, Users } from '@
 import { makeFunction } from '@rocket.chat/patch-injection';
 import { validateEmail } from '@rocket.chat/tools';
 
+import { getNextVisitorUsername } from './getNextVisitorUsername';
+
 const logger = new Logger('Livechat - Visitor');
 
 type RegisterGuestType = Partial<Pick<ILivechatVisitor, 'token' | 'name' | 'department' | 'status' | 'username'>> & {
@@ -117,7 +119,7 @@ export const registerGuest = makeFunction(
 			logger.debug({ msg: 'No matches found. Attempting to create new user with token', token });
 
 			visitorDataToUpdate._id = id || undefined;
-			visitorDataToUpdate.username = username || (await LivechatVisitors.getNextVisitorUsername());
+			visitorDataToUpdate.username = username || (await getNextVisitorUsername());
 			visitorDataToUpdate.status = status;
 			visitorDataToUpdate.ts = new Date();
 

@@ -1,5 +1,5 @@
 import { Box } from '@rocket.chat/fuselage';
-import { FeaturePreview, FeaturePreviewOff, FeaturePreviewOn } from '@rocket.chat/ui-client';
+import { FeaturePreview, FeaturePreviewOff, FeaturePreviewOn, useFeaturePreview } from '@rocket.chat/ui-client';
 import type { IRouterPaths } from '@rocket.chat/ui-contexts';
 import { useLayout, useSetting, useCurrentRoutePath, useRouter } from '@rocket.chat/ui-contexts';
 import type { ReactNode } from 'react';
@@ -16,18 +16,37 @@ import NavigationRegion from '../../navigation';
 import RoomsNavigationProvider from '../../navigation/providers/RoomsNavigationProvider';
 
 const INVALID_ROOM_NAME_PREFIXES = ['#', '?'] as const;
+// TODO: Agree on a more permanent solution for discerning what page has a sidebar
+const SIDEBAR_COLLAPSING_ROUTES = /^\/(directory|omnichannel-directory)(\/|$)/;
 
 export type LayoutWithSidebarProps = { children: ReactNode };
 
 const LayoutWithSidebar = ({ children }: LayoutWithSidebarProps) => {
 	const {
 		isEmbedded: embeddedLayout,
-		sidebar: { shouldToggle },
+		sidebar: { shouldToggle, setOverlayed },
 	} = useLayout();
 
 	const currentRoutePath = useCurrentRoutePath();
 	const router = useRouter();
 	const removeSidenav = embeddedLayout && !currentRoutePath?.startsWith('/admin');
+	const sidebarRailEnabled = useFeaturePreview('sidebarRail');
+	const secondarySidebarEnabled = useFeaturePreview('secondarySidebar');
+	const sidebarCollapsed =
+		sidebarRailEnabled &&
+		!secondarySidebarEnabled &&
+		!shouldToggle &&
+		!embeddedLayout &&
+		SIDEBAR_COLLAPSING_ROUTES.test(currentRoutePath ?? '');
+
+	useEffect(() => {
+		if (!sidebarCollapsed) {
+			return;
+		}
+
+		setOverlayed(true);
+		return () => setOverlayed(false);
+	}, [sidebarCollapsed, setOverlayed]);
 
 	const firstChannelAfterLogin = useSetting<string>('First_Channel_After_Login', '');
 	const roomName = (firstChannelAfterLogin.startsWith('#') ? firstChannelAfterLogin.slice(1) : firstChannelAfterLogin).trim();
@@ -91,7 +110,7 @@ const LayoutWithSidebar = ({ children }: LayoutWithSidebarProps) => {
 							</RoomsNavigationProvider>
 						</FeaturePreviewOn>
 						<FeaturePreviewOff>
-							<Sidebar />
+							<Sidebar collapsed={sidebarCollapsed} />
 						</FeaturePreviewOff>
 					</FeaturePreview>
 				)}

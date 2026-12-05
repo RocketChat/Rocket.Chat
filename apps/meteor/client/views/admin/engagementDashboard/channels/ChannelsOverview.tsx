@@ -5,11 +5,11 @@ import { useTranslation } from 'react-i18next';
 
 import { useChannelsList } from './useChannelsList';
 import DownloadDataButton from '../../../../components/dashboards/DownloadDataButton';
+import NoDataTile from '../../../../components/dashboards/NoDataTile';
 import PeriodSelector from '../../../../components/dashboards/PeriodSelector';
 import { usePeriodSelectorState } from '../../../../components/dashboards/usePeriodSelectorState';
 import Growth from '../../../../components/dataView/Growth';
 import EngagementDashboardCardFilter from '../layout/EngagementDashboardCardFilter';
-import NoDataTile from '../layout/NoDataTile';
 
 const ChannelsOverview = () => {
 	const [period, periodSelectorProps] = usePeriodSelectorState('last 7 days', 'last 30 days', 'last 90 days');
@@ -45,7 +45,7 @@ const ChannelsOverview = () => {
 			<EngagementDashboardCardFilter>
 				<PeriodSelector {...periodSelectorProps} />
 				<DownloadDataButton
-					attachmentName={`Channels_start_${data?.start}_end_${data?.end}`}
+					attachmentName={data ? `Channels_start_${data.start.toISOString()}_end_${data.end.toISOString()}` : ''}
 					headers={['Room type', 'Name', 'Messages', 'Last Update Date', 'Creation Date']}
 					dataAvailable={!!data}
 					dataExtractor={(): unknown[][] | undefined =>
