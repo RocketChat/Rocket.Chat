@@ -167,7 +167,8 @@ export class Spotlight {
 		return users;
 	}
 
-	async searchUsers({ userId, rid, text, usernames, mentions }) {
+	async searchUsers({ userId, rid, text, usernames = [], mentions }) {
+		const excludedUsernames = Array.isArray(usernames) ? usernames : [];
 		const users = [];
 
 		const options = {
@@ -222,7 +223,7 @@ export class Spotlight {
 		const searchParams = {
 			rid,
 			text,
-			usernames,
+			usernames: excludedUsernames,
 			options,
 			users,
 			canListOutsiders,
@@ -230,19 +231,18 @@ export class Spotlight {
 			mentions,
 		};
 
+		const isExcludedUsername = (username) =>
+			Boolean(username && excludedUsernames.some((u) => typeof u === 'string' && u.toLowerCase() === username.toLowerCase()));
+
 		// Exact match for username only
-		// TODO: these exact-match branches push the user without filtering against `usernames`
-		// (the exclusion list), so an exact username query bypasses the exclusion that the
-		// findByActiveUsersExcept paths below honor. Evaluate filtering exactMatch against
-		// `usernames` here so the exclusion applies uniformly.
 		if (rid && canListInsiders) {
 			const exactMatch = await Users.findOneByUsernameAndRoomIgnoringCase(text, rid, {
 				projection: options.projection,
 				readPreference: options.readPreference,
 			});
-			if (exactMatch) {
+			if (exactMatch && !isExcludedUsername(exactMatch.username)) {
 				users.push(exactMatch);
-				this.processLimitAndUsernames(options, usernames, users);
+				this.processLimitAndUsernames(options, excludedUsernames, users);
 			}
 		}
 
@@ -251,9 +251,9 @@ export class Spotlight {
 				projection: options.projection,
 				readPreference: options.readPreference,
 			});
-			if (exactMatch) {
+			if (exactMatch && !isExcludedUsername(exactMatch.username)) {
 				users.push(this.mapOutsiders(exactMatch));
-				this.processLimitAndUsernames(options, usernames, users);
+				this.processLimitAndUsernames(options, excludedUsernames, users);
 			}
 		}
 
