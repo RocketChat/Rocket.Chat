@@ -1,6 +1,6 @@
 import type Element from 'ltx/lib/Element';
 
-import type { MucJoinDecision } from '../config';
+import type { MucDelegates, MucJoinDecision } from '../config';
 import {
 	buildGroupchatMessage,
 	buildMediatedInvite,
@@ -48,7 +48,33 @@ export type MucRoomDeps = {
 	send: (stanza: Element) => void;
 	emit: <K extends keyof MucRoomEvents>(event: K, ...args: Parameters<MucRoomEvents[K]>) => void;
 	authorizeJoin?: (params: { roomId: string; occupantJid: string; nick: string }) => Promise<MucJoinDecision>;
+	authorizeMessage?: MucDelegates['authorizeMucMessage'];
+	authorizeDelivery?: MucDelegates['authorizeLabelDelivery'];
+	/** Whether labels are on; while they are off no reflected stanza carries one (security-labels R4). */
+	securityLabelsOn?: () => boolean;
+	/** How long to wait for a decision before refusing; default 10 s (security-labels R12). */
+	decisionTimeoutMs?: number;
 };
+
+const DEFAULT_DECISION_TIMEOUT_MS = 10_000;
+
+/** The answer `promise` gives within `ms`, or `fallback` when it gives none or fails. */
+const within = <T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> =>
+	new Promise((resolve) => {
+		const timer = setTimeout(() => resolve(fallback), ms);
+		promise.then(
+			(value) => {
+				clearTimeout(timer);
+				resolve(value);
+			},
+			() => {
+				clearTimeout(timer);
+				resolve(fallback);
+			},
+		);
+	});
+
+const domainOf = (jid: string): string => jid.split('/')[0].split('@').pop() ?? '';
 
 /** A hosted room (XEP-0045 subset): who is in it and what each occupant receives. */
 export class MucRoom {
@@ -57,6 +83,9 @@ export class MucRoom {
 	private subject: string;
 
 	private subjectLabel: Element | undefined;
+
+	/** Messages are reflected one at a time, in the order they arrived (security-labels R12) */
+	private reflecting: Promise<void> = Promise.resolve();
 
 	constructor(private readonly deps: MucRoomDeps) {
 		this.subject = deps.subject ?? '';
@@ -72,15 +101,18 @@ export class MucRoom {
 	}
 
 	/** Takes a new subject, and the label it is sent with, and tells the occupants already in the room when either differs. */
-	setSubject(subject: string, securityLabel?: Element): void {
+	setSubject(subject: string, securityLabel?: Element): Promise<void> {
 		if (subject === this.subject && securityLabel?.toString() === this.subjectLabel?.toString()) {
-			return;
+			return Promise.resolve();
 		}
 		this.subject = subject;
 		this.subjectLabel = securityLabel;
-		for (const recipient of this.remoteOccupants()) {
-			this.deps.send(buildSubjectMessage({ roomJid: this.roomJid, to: recipient.realJid, subject, securityLabel }));
-		}
+		return this.inTurn(async () => {
+			const label = this.carriedLabel(securityLabel);
+			for (const recipient of await this.recipientsFor(label)) {
+				this.deps.send(buildSubjectMessage({ roomJid: this.roomJid, to: recipient.realJid, subject, securityLabel: label }));
+			}
+		});
 	}
 
 	get roomId(): string {
@@ -179,7 +211,7 @@ export class MucRoom {
 			}),
 		);
 
-		this.deps.send(buildSubjectMessage({ roomJid: this.roomJid, to: realJid, subject: this.subject, securityLabel: this.subjectLabel }));
+		this.deps.send(await this.subjectFor(occupant));
 
 		this.deps.emit('occupantJoined', occupant);
 	}
@@ -195,7 +227,12 @@ export class MucRoom {
 		this.deps.emit('occupantLeft', occupant, 'left');
 	}
 
-	handleGroupchatMessage(message: Element): void {
+	/** Reflects a remote occupant's message once it is accepted, after every message that arrived before it. */
+	handleGroupchatMessage(message: Element): Promise<void> {
+		return this.inTurn(() => this.reflectOccupantMessage(message));
+	}
+
+	private async reflectOccupantMessage(message: Element): Promise<void> {
 		// A participant addresses the room with their real JID as `from`; identify the occupant by it.
 		const from = message.attrs.from ?? '';
 		const body = message.getChildText('body');
@@ -204,9 +241,21 @@ export class MucRoom {
 			return;
 		}
 
+		if (this.deps.authorizeMessage) {
+			const decision = await within(
+				this.deps.authorizeMessage({ roomId: this.roomId, occupantJid: occupant.realJid, message }),
+				this.deps.decisionTimeoutMs ?? DEFAULT_DECISION_TIMEOUT_MS,
+				{ accept: false, condition: 'policy-violation' } as const,
+			);
+			if (!decision.accept) {
+				this.deps.send(buildStanzaError(message, decision.condition, 'modify'));
+				return;
+			}
+		}
+
 		const replaceId = parseReplaceId(message);
 		const securityLabel = parseSecurityLabel(message)?.label;
-		this.broadcastMessage({ fromNick: occupant.nick, body, id: message.attrs.id, replaceId, securityLabel });
+		await this.broadcastMessage({ fromNick: occupant.nick, body, id: message.attrs.id, replaceId, securityLabel });
 		this.deps.emit('message', {
 			fromNick: occupant.nick,
 			fromJid: occupant.realJid,
@@ -218,9 +267,9 @@ export class MucRoom {
 		});
 	}
 
-	/** Broadcasts a message authored on the Rocket.Chat side into the room. */
-	broadcastFromLocal(message: BroadcastMessage): void {
-		this.broadcastMessage(message);
+	/** Broadcasts a message authored on the Rocket.Chat side into the room, in turn with the occupants' messages. */
+	broadcastFromLocal(message: BroadcastMessage): Promise<void> {
+		return this.inTurn(() => this.broadcastMessage(message));
 	}
 
 	kick(nick: string, _reason?: string): void {
@@ -259,10 +308,51 @@ export class MucRoom {
 		}
 	}
 
-	private broadcastMessage(message: BroadcastMessage): void {
-		for (const recipient of this.remoteOccupants()) {
-			this.deps.send(buildGroupchatMessage({ ...message, roomJid: this.roomJid, to: recipient.realJid }));
+	private async broadcastMessage(message: BroadcastMessage): Promise<void> {
+		const securityLabel = this.carriedLabel(message.securityLabel);
+		for (const recipient of await this.recipientsFor(securityLabel)) {
+			this.deps.send(buildGroupchatMessage({ ...message, securityLabel, roomJid: this.roomJid, to: recipient.realJid }));
 		}
+	}
+
+	private inTurn(task: () => Promise<void>): Promise<void> {
+		const run = this.reflecting.then(task);
+		this.reflecting = run.catch(() => undefined);
+		return run;
+	}
+
+	/** The label a reflected stanza carries: none while labels are off (security-labels R4). */
+	private carriedLabel(securityLabel: Element | undefined): Element | undefined {
+		return securityLabel && this.deps.securityLabelsOn?.() ? securityLabel : undefined;
+	}
+
+	/** The remote occupants a stanza carrying `securityLabel` may reach: those whose domain is cleared for it (security-labels R13). */
+	private async recipientsFor(securityLabel: Element | undefined): Promise<MucOccupant[]> {
+		const recipients = this.remoteOccupants();
+		if (!securityLabel || !this.deps.authorizeDelivery || !recipients.length) {
+			return recipients;
+		}
+		const domains = [...new Set(recipients.map(({ realJid }) => domainOf(realJid)))];
+		const permitted = new Set(
+			await within(
+				this.deps.authorizeDelivery({ roomId: this.roomId, securityLabel, domains }),
+				this.deps.decisionTimeoutMs ?? DEFAULT_DECISION_TIMEOUT_MS,
+				[],
+			),
+		);
+		return recipients.filter(({ realJid }) => permitted.has(domainOf(realJid)));
+	}
+
+	/** The subject that closes a join: empty and unlabelled for an occupant whose domain is not cleared for its label (security-labels R15). */
+	private async subjectFor(occupant: MucOccupant): Promise<Element> {
+		const securityLabel = this.carriedLabel(this.subjectLabel);
+		const cleared = !securityLabel || (await this.recipientsFor(securityLabel)).some(({ nick }) => nick === occupant.nick);
+		return buildSubjectMessage({
+			roomJid: this.roomJid,
+			to: occupant.realJid,
+			subject: cleared ? this.subject : '',
+			securityLabel: cleared ? securityLabel : undefined,
+		});
 	}
 
 	private remoteOccupants(): MucOccupant[] {

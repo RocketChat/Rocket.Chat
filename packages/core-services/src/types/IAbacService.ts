@@ -19,6 +19,7 @@ import type {
 	IRoomSecurityLabels,
 	SecurityLabelDescription,
 	IXmppPeerClearance,
+	XmppMessageDecision,
 	SecurityLabelOptions,
 	SecurityLabelledFields,
 	IAbacSecurityPolicy,
@@ -151,6 +152,16 @@ export interface IAbacService {
 	listXmppPeerClearances(): Promise<IXmppPeerClearance[]>;
 	setXmppPeerClearance(domain: string, attributes: Record<string, string[]>, actor: AbacActor): Promise<IXmppPeerClearance>;
 	removeXmppPeerClearance(domain: string, actor: AbacActor): Promise<void>;
+	authorizeXmppMessage(params: {
+		labels: string[];
+		peerDomain: string;
+		peerAttributes?: IAbacAttributeDefinition[];
+		rid: string;
+	}): Promise<XmppMessageDecision>;
+	permittedXmppPeers(params: {
+		label: string;
+		peers: Array<{ domain: string; abacAttributes?: IAbacAttributeDefinition[] }>;
+	}): Promise<string[]>;
 	labelMessage(params: {
 		label?: unknown;
 		sender: Pick<IUser, '_id' | 'username'>;

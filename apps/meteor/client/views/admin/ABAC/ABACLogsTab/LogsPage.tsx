@@ -166,6 +166,16 @@ const getXmppPeerClearanceChangedFields = (event: Extract<AbacAuditEvent, { t: '
 	name: event.data?.find((item) => item.key === 'domain')?.value ?? '',
 });
 
+const getXmppMessageRefusedFields = (event: Extract<AbacAuditEvent, { t: 'abac.xmpp.message.refused' }>, t: TFunction) => {
+	const refusal = event.data?.find((item) => item.key === 'refusal')?.value;
+	return {
+		element: t('ABAC_Xmpp_Message'),
+		action: refusal ? t(`ABAC_Xmpp_Message_Refused_${refusal}`) : '',
+		name: event.data?.find((item) => item.key === 'domain')?.value ?? '',
+		room: event.data?.find((item) => item.key === 'room')?.value?.name ?? '',
+	};
+};
+
 const LogsPage = () => {
 	const { t } = useTranslation();
 
@@ -232,6 +242,8 @@ const LogsPage = () => {
 					return { ...eventInfo, ...getRoomSecurityLabelsChangedFields(event, t) };
 				case 'abac.xmpp.peer.clearance.changed':
 					return { ...eventInfo, ...getXmppPeerClearanceChangedFields(event, t) };
+				case 'abac.xmpp.message.refused':
+					return { ...eventInfo, ...getXmppMessageRefusedFields(event, t) };
 				default:
 					return null;
 			}

@@ -311,6 +311,7 @@ export const GETAbacAuditEventsResponseSchema = ajv.compile<{
 		| IServerEvents['abac.security.policy.changed']
 		| IServerEvents['abac.object.security.labels.changed']
 		| IServerEvents['abac.xmpp.peer.clearance.changed']
+		| IServerEvents['abac.xmpp.message.refused']
 	)[];
 	count: number;
 	offset: number;

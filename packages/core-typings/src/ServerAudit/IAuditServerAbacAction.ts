@@ -1,4 +1,13 @@
-import type { IUser, IRoom, IAuditServerEventType, IAbacAttributeDefinition, IRoomSecurityLabels, IServerEvents, Optional } from '..';
+import type {
+	IUser,
+	IRoom,
+	IAuditServerEventType,
+	IAbacAttributeDefinition,
+	IRoomSecurityLabels,
+	IServerEvents,
+	Optional,
+	XmppMessageRefusalReason,
+} from '..';
 
 export type MinimalUser = Pick<IUser, 'username'> & Optional<Pick<IUser, '_id'>, '_id'>;
 export type MinimalRoom = Pick<IRoom, '_id' | 'name'>;
@@ -15,7 +24,8 @@ export type AbacAuditReason =
 	| 'store-validation-bypassed'
 	| 'security-policy'
 	| 'room-security-labels-change'
-	| 'xmpp-peer-clearance-change';
+	| 'xmpp-peer-clearance-change'
+	| 'xmpp-message-refused';
 
 export type AbacPdpType = 'local' | 'virtru';
 
@@ -134,6 +144,15 @@ export interface IServerEventAbacXmppPeerClearanceChanged extends IAuditServerEv
 	| { key: 'current'; value: IAbacAttributeDefinition[] | null }
 > {
 	t: 'abac.xmpp.peer.clearance.changed';
+}
+
+export interface IServerEventAbacXmppMessageRefused extends IAuditServerEventType<
+	| { key: 'domain'; value: string }
+	| { key: 'room'; value: MinimalRoom | null }
+	| { key: 'refusal'; value: XmppMessageRefusalReason }
+	| { key: 'reason'; value: AbacAuditReason }
+> {
+	t: 'abac.xmpp.message.refused';
 }
 
 // Utility type to extract all ABAC-related server event names

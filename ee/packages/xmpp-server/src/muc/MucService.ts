@@ -44,7 +44,7 @@ export class MucService {
 		const existing = this.rooms.get(params.roomId);
 		if (existing) {
 			if (params.subject !== undefined) {
-				existing.setSubject(params.subject, params.subjectLabel);
+				void existing.setSubject(params.subject, params.subjectLabel).catch((err) => this.logger.error({ err }, 'MUC subject failed'));
 			}
 			return existing;
 		}
@@ -56,6 +56,10 @@ export class MucService {
 			subjectLabel: params.subjectLabel,
 			send: this.deps.send,
 			authorizeJoin: this.deps.config.delegates.authorizeMucJoin,
+			authorizeMessage: this.deps.config.delegates.authorizeMucMessage,
+			authorizeDelivery: this.deps.config.delegates.authorizeLabelDelivery,
+			securityLabelsOn: this.deps.config.securityLabelsOn,
+			decisionTimeoutMs: this.deps.config.mucDecisionTimeoutMs,
 			emit: (event, ...args) => this.forwardRoomEvent(params.roomId, event, args),
 		});
 		this.rooms.set(params.roomId, room);
@@ -104,7 +108,7 @@ export class MucService {
 		if (stanza.name === 'presence') {
 			this.handlePresence(stanza, room, at > 0);
 		} else if (stanza.attrs.type === 'groupchat' && room) {
-			room.handleGroupchatMessage(stanza);
+			void room.handleGroupchatMessage(stanza).catch((err) => this.logger.error({ err }, 'MUC message failed'));
 		} else {
 			this.deps.send(buildStanzaError(stanza, room ? 'feature-not-implemented' : 'item-not-found', 'cancel'));
 		}

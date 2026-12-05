@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 
+import type Element from 'ltx/lib/Element';
 import { pino } from 'pino';
 
 import { normalizeDomain } from './jid/normalize';
@@ -17,9 +18,16 @@ export type MucJoinDecision =
 	| { allow: true; role?: 'moderator' | 'participant' }
 	| { allow: false; reason: 'forbidden' | 'members-only' | 'banned' };
 
+/** A refusal names the stanza error condition the sender is answered with. */
+export type MucMessageDecision = { accept: true } | { accept: false; condition: 'policy-violation' | 'not-acceptable' };
+
 export type MucDelegates = {
 	/** Decides whether a remote occupant may join a hosted room. Default: allow as participant. */
 	authorizeMucJoin?: (params: { roomId: string; occupantJid: string; nick: string }) => Promise<MucJoinDecision>;
+	/** Decides a remote occupant's message before a hosted room reflects it to anyone (security-labels R12). Default: accept. */
+	authorizeMucMessage?: (params: { roomId: string; occupantJid: string; message: Element }) => Promise<MucMessageDecision>;
+	/** The domains, among `domains`, that may receive a message carrying `securityLabel` (security-labels R13). Default: all. */
+	authorizeLabelDelivery?: (params: { roomId: string; securityLabel: Element; domains: string[] }) => Promise<string[]>;
 };
 
 export const XMPP_SERVER_DEFAULTS = {
@@ -35,6 +43,7 @@ export const XMPP_SERVER_DEFAULTS = {
 	inboundAuthTimeoutMs: 60_000,
 	outboundQueueLimit: 256,
 	maxConcurrentDialbackVerifications: 64,
+	mucDecisionTimeoutMs: 10_000,
 } as const;
 
 /** Inbound: advertise STARTTLS as required. Outbound: abort if the peer lacks STARTTLS. */
@@ -68,19 +77,21 @@ export type XMPPServerConfig = TlsRequirement & {
 	/** Dialback verifications running at once across the server; a request past it gets the error verdict. */
 	maxConcurrentDialbackVerifications?: number;
 	delegates?: MucDelegates;
-	/** Whether the server, the MUC service and hosted rooms advertise XEP-0258 security labels. Default: never. */
-	securityLabelsAdvertised?: () => boolean;
+	/** Whether security labels are on: advertised in disco#info and carried on reflected messages. Default: never. */
+	securityLabelsOn?: () => boolean;
+	/** How long a hosted room waits for a decision on a message before refusing it. */
+	mucDecisionTimeoutMs?: number;
 	logger?: Logger;
 };
 
 export type ResolvedXMPPServerConfig = Required<
-	Omit<XMPPServerConfig, 'tls' | 'allowedDomains' | 'deniedDomains' | 'delegates' | 'securityLabelsAdvertised' | 'logger'>
+	Omit<XMPPServerConfig, 'tls' | 'allowedDomains' | 'deniedDomains' | 'delegates' | 'securityLabelsOn' | 'logger'>
 > & {
 	tls?: TlsConfig;
 	allowedDomains?: string[];
 	deniedDomains?: string[];
 	delegates: MucDelegates;
-	securityLabelsAdvertised: () => boolean;
+	securityLabelsOn: () => boolean;
 	logger: Logger;
 	mucDomain: string;
 };
@@ -115,7 +126,8 @@ export function resolveConfig(config: XMPPServerConfig): ResolvedXMPPServerConfi
 		maxConcurrentDialbackVerifications:
 			config.maxConcurrentDialbackVerifications ?? XMPP_SERVER_DEFAULTS.maxConcurrentDialbackVerifications,
 		delegates: config.delegates ?? {},
-		securityLabelsAdvertised: config.securityLabelsAdvertised ?? (() => false),
+		securityLabelsOn: config.securityLabelsOn ?? (() => false),
+		mucDecisionTimeoutMs: config.mucDecisionTimeoutMs ?? XMPP_SERVER_DEFAULTS.mucDecisionTimeoutMs,
 		logger: config.logger ?? pino({ name: 'xmpp-server' }),
 	};
 }

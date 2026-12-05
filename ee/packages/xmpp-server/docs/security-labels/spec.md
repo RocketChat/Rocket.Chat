@@ -2,8 +2,8 @@
 status: draft
 standards: [XEP-0258, ADatP-4774, ADatP-4778.2]
 adrs: [SL-0001, SL-0002, SL-0003, SL-0004]
-code: [ee/packages/security-labels/src/codec/, src/xml/securityLabel.ts, src/iq/disco.ts, src/service/XMPPServerService.ts]
-tests: [ee/packages/security-labels/src/codec/securityLabelElement.spec.ts, src/xml/securityLabel.spec.ts, src/service/peerClearances.spec.ts]
+code: [ee/packages/security-labels/src/codec/, ee/packages/abac/src/index.ts, src/xml/securityLabel.ts, src/iq/disco.ts, src/muc/MucRoom.ts, src/service/XMPPServerService.ts]
+tests: [ee/packages/security-labels/src/codec/securityLabelElement.spec.ts, ee/packages/abac/src/security-labels.spec.ts, src/xml/securityLabel.spec.ts, src/muc/MucRoom.spec.ts, src/service/peerClearances.spec.ts, src/service/messageLabels.spec.ts]
 ---
 
 # Spec: Security labels over federation
@@ -117,7 +117,7 @@ permits the label for that clearance.
 
 Decided in the plan (DEVELOPMENT-PLAN.md, phase 5). In short: the protocol core parses and builds
 `<securitylabel>` as an opaque element and asks the integration layer through delegates
-(`authorizeInboundMessage`, `authorizeOutboundDomains`, an extended `authorizeMucJoin`); the
+(`authorizeMucMessage`, `authorizeLabelDelivery`, and later an extended `authorizeMucJoin`); the
 integration layer decides through the ABAC service (ADR SL-0001, SL-0002). Peer clearances live in
 the integration layer's own collection (ADR SL-0004).
 
@@ -129,7 +129,32 @@ real JID; for a remote room, the room's own domain.
 The core carries labels without reading them (WI-5.3): `parseSecurityLabel` hands the element, and
 every `<securitylabel>` of the stanza, to the events; the outbound builders send a copy of the
 element they are given; disco#info adds `urn:xmpp:sec-label:0` while the integration layer says
-labels are on (`securityLabelsAdvertised`). Enforcement comes with the delegates (WI-5.5).
+labels are on (`securityLabelsOn`).
+
+Inbound enforcement (WI-5.5). The ABAC service makes every decision about a peer's message
+(`authorizeXmppMessage`): the label must parse under the active policy (`invalid-label`, refused
+with `not-acceptable`), the peer clearance must cover it (E1, `peer-not-cleared`), then the room's
+clearance (E2, `room-not-cleared`); an unlabelled message takes the room's or the workspace default,
+or is refused as `no-label` when labels are required. Each refusal is audited as
+`abac.xmpp.message.refused`. XMPP direct-message rooms take labels without being enabled one by one.
+When the message is then stored, the same decision runs again inside the send path (`labelMessage`
+sees a sender with `xmppFederation`), so a remote user is never checked against a local reader's
+clearance, and the label is stored with its access requirement for E3.
+
+- Direct messages: the service decides before storing; a refusal answers the sender with a
+  `message` error (R9).
+- Rooms hosted here: `MucRoom` reflects one message at a time, in arrival order. It asks
+  `authorizeMucMessage` first and treats no answer within `mucDecisionTimeoutMs` (10 s) as a
+  refusal; a refused message gets an error to its sender and is neither reflected nor emitted.
+  Every labelled stanza it sends, messages and the subject, goes only to remote occupants whose
+  domain `authorizeLabelDelivery` permits (`permittedXmppPeers`); a failed or late answer permits
+  none. An occupant whose domain is not cleared for the subject's label gets an empty, unlabelled
+  subject at join.
+- Rooms hosted elsewhere: the service decides against the room's domain and its mirror room, and
+  drops a refusal without answering the room (Q6).
+- While labels are off, the core strips labels from what it reflects and the service asks for no
+  decision. The service holds "labels on" as ABAC enabled, *Security labels* on and an active
+  policy, and reloads it when those change.
 
 A peer clearance is a list of attributes of the active policy, read as a clearance the same way a
 user's attributes are (WI-5.4). It is kept in `xmpp_peer_clearances`, one record per normalized
@@ -159,8 +184,8 @@ and a `GenericValue` per category name. The binding is pluggable; only the unsig
 
 ## Known defects
 
-None yet: the label codec and the core's carriage are implemented (WI-5.2, WI-5.3); enforcement is
-not, so with labels on a labelled stanza still passes unchecked until WI-5.5 lands.
+None yet. Inbound enforcement is in place (WI-5.5). Outbound labelling of direct messages and of
+messages to remote rooms (R1, R10, R11, R16) comes with WI-5.6: until then they leave unlabelled.
 
 ## Open questions
 
@@ -177,6 +202,9 @@ not, so with labels on a labelled stanza still passes unchecked until WI-5.5 lan
   the standard: whether `GenericValue` holds the category name or its `lacv` (the codec writes
   the name and reads either), and whether XMPP carries `ConfidentialityLabel` or
   `originatorConfidentialityLabel`. Settle with G3 and the interop peer.
+- **Q6** A message refused from a room hosted elsewhere is dropped and audited, with no error sent
+  into the room, against R9: an agent's choice, since some servers remove an occupant whose server
+  answers the room with errors. Confirm, and check what Openfire does.
 
 ## References
 

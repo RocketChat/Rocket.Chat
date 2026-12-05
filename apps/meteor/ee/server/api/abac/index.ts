@@ -567,6 +567,7 @@ const abacEndpoints = API.v1
 							'abac.security.policy.changed',
 							'abac.object.security.labels.changed',
 							'abac.xmpp.peer.clearance.changed',
+							'abac.xmpp.message.refused',
 						],
 					},
 				},
@@ -591,6 +592,7 @@ const abacEndpoints = API.v1
 					| IServerEvents['abac.security.policy.changed']
 					| IServerEvents['abac.object.security.labels.changed']
 					| IServerEvents['abac.xmpp.peer.clearance.changed']
+					| IServerEvents['abac.xmpp.message.refused']
 				)[],
 				count: events.length,
 				offset,

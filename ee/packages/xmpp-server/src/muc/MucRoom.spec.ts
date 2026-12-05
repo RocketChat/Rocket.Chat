@@ -13,7 +13,7 @@ const LABEL = "<securitylabel xmlns='urn:xmpp:sec-label:0'><label><x xmlns='urn:
 const join = (jid: string, nick: string) =>
 	p(`<presence from='${jid}' to='${ROOM}/${nick}'><x xmlns='http://jabber.org/protocol/muc'/></presence>`);
 
-const setup = (authorizeJoin?: MucRoomDeps['authorizeJoin']) => {
+const setup = (authorizeJoin?: MucRoomDeps['authorizeJoin'], deps: Partial<MucRoomDeps> = {}) => {
 	const sent: Element[] = [];
 	const events: { event: string; args: unknown[] }[] = [];
 	const room = new MucRoom({
@@ -21,6 +21,7 @@ const setup = (authorizeJoin?: MucRoomDeps['authorizeJoin']) => {
 		send: (stanza) => sent.push(stanza),
 		emit: (event, ...args) => events.push({ event, args }),
 		authorizeJoin,
+		...deps,
 	});
 	return { room, sent, events };
 };
@@ -68,7 +69,7 @@ describe('MucRoom', () => {
 
 	it('closes the join with the room subject', async () => {
 		const { room, sent } = setup();
-		room.setSubject('release planning');
+		await room.setSubject('release planning');
 		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
 
 		const subject = sent.find((s) => s.name === 'message' && s.getChild('subject'));
@@ -80,15 +81,15 @@ describe('MucRoom', () => {
 
 	it('tells remote occupants about a new subject, and nobody about an unchanged one (R19)', async () => {
 		const { room, sent } = setup();
-		room.setSubject('release planning');
+		await room.setSubject('release planning');
 		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
 		room.addLocalOccupant({ nick: 'carol', realJid: 'carol@rc.tld' });
 		sent.length = 0;
 
-		room.setSubject('release planning');
+		await room.setSubject('release planning');
 		expect(sent).toHaveLength(0);
 
-		room.setSubject('retrospective');
+		await room.setSubject('retrospective');
 		expect(sent).toHaveLength(1);
 		expect(sent[0].attrs).toMatchObject({ from: ROOM, to: 'alice@remote.tld/pc', type: 'groupchat' });
 		expect(sent[0].getChildText('subject')).toBe('retrospective');
@@ -132,7 +133,7 @@ describe('MucRoom', () => {
 		sent.length = 0;
 		events.length = 0;
 
-		room.handleGroupchatMessage(
+		await room.handleGroupchatMessage(
 			p(`<message from='alice@remote.tld/pc' to='${ROOM}' type='groupchat' id='m1'><body>hello room</body></message>`),
 		);
 
@@ -146,7 +147,7 @@ describe('MucRoom', () => {
 		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
 		events.length = 0;
 
-		room.handleGroupchatMessage(
+		await room.handleGroupchatMessage(
 			p(
 				`<message from='alice@remote.tld/pc' to='${ROOM}' type='groupchat' id='m2'><body>fixed</body><replace xmlns='urn:xmpp:message-correct:0' id='m1'/></message>`,
 			),
@@ -161,7 +162,7 @@ describe('MucRoom', () => {
 		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
 		sent.length = 0;
 
-		room.handleGroupchatMessage(
+		await room.handleGroupchatMessage(
 			p(
 				`<message from='alice@remote.tld/pc' to='${ROOM}' type='groupchat' id='m2'><body>fixed</body><replace xmlns='urn:xmpp:message-correct:0' id='m1'/></message>`,
 			),
@@ -285,16 +286,17 @@ describe('MucRoom', () => {
 		expect(aliceIndex).toBeGreaterThan(ownIndex);
 	});
 
-	describe('security labels (carriage only)', () => {
+	describe('security labels', () => {
+		const labelsOn = { securityLabelsOn: () => true };
 		const labelOf = (stanza: Element | undefined) => stanza?.getChild('securitylabel', 'urn:xmpp:sec-label:0')?.toString();
 
 		it('reflects an occupant message with its label and reports the label (security-labels R2, R13)', async () => {
-			const { room, sent, events } = setup();
+			const { room, sent, events } = setup(undefined, labelsOn);
 			await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
 			await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
 			sent.length = 0;
 
-			room.handleGroupchatMessage(
+			await room.handleGroupchatMessage(
 				p(`<message from='alice@remote.tld/pc' to='${ROOM}' type='groupchat' id='m1'><body>hi</body>${LABEL}</message>`),
 			);
 
@@ -307,30 +309,139 @@ describe('MucRoom', () => {
 		});
 
 		it('sends a local message with the label it is given (security-labels R1)', async () => {
-			const { room, sent } = setup();
+			const { room, sent } = setup(undefined, labelsOn);
 			await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
 			sent.length = 0;
 
-			room.broadcastFromLocal({ fromNick: 'carol', body: 'labelled', securityLabel: p(LABEL) });
-			room.broadcastFromLocal({ fromNick: 'carol', body: 'plain' });
+			await room.broadcastFromLocal({ fromNick: 'carol', body: 'labelled', securityLabel: p(LABEL) });
+			await room.broadcastFromLocal({ fromNick: 'carol', body: 'plain' });
 
 			expect(labelOf(sent[0])).toBe(p(LABEL).toString());
 			expect(labelOf(sent[1])).toBeUndefined();
 		});
 
 		it('sends the subject with its label at join and when the label changes (security-labels R15)', async () => {
-			const { room, sent } = setup();
-			room.setSubject('Ops', p(LABEL));
+			const { room, sent } = setup(undefined, labelsOn);
+			await room.setSubject('Ops', p(LABEL));
 			await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
 			const atJoin = sent.find((s) => s.getChild('subject'));
 			expect(labelOf(atJoin)).toBe(p(LABEL).toString());
 
 			sent.length = 0;
-			room.setSubject('Ops', p(LABEL));
+			await room.setSubject('Ops', p(LABEL));
 			expect(sent).toHaveLength(0);
-			room.setSubject('Ops');
+			await room.setSubject('Ops');
 			expect(sent.map((s) => s.getChildText('subject'))).toEqual(['Ops']);
 			expect(labelOf(sent[0])).toBeUndefined();
+		});
+
+		const labelled = (from: string, id: string, body = 'hi') =>
+			p(`<message from='${from}' to='${ROOM}' type='groupchat' id='${id}'><body>${body}</body>${LABEL}</message>`);
+
+		it('reflects no label while labels are off (security-labels R4)', async () => {
+			const { room, sent, events } = setup();
+			await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+			await room.handleJoin(join('bob@other.tld/pc', 'bob'));
+			sent.length = 0;
+
+			await room.handleGroupchatMessage(labelled('alice@remote.tld/pc', 'm1'));
+			await room.broadcastFromLocal({ fromNick: 'carol', body: 'local', securityLabel: p(LABEL) });
+
+			const messages = sent.filter((s) => s.name === 'message');
+			expect(messages).toHaveLength(4);
+			messages.forEach((stanza) => expect(labelOf(stanza)).toBeUndefined());
+			expect(events.some((e) => e.event === 'message')).toBe(true);
+		});
+
+		it('refuses a message the decision refuses: an error to the sender, nothing reflected or reported (security-labels R12)', async () => {
+			const authorizeMessage = jest.fn().mockResolvedValue({ accept: false, condition: 'policy-violation' });
+			const { room, sent, events } = setup(undefined, { ...labelsOn, authorizeMessage });
+			await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+			await room.handleJoin(join('bob@other.tld/pc', 'bob'));
+			sent.length = 0;
+			events.length = 0;
+
+			await room.handleGroupchatMessage(labelled('alice@remote.tld/pc', 'm1'));
+
+			expect(authorizeMessage).toHaveBeenCalledWith(expect.objectContaining({ roomId: 'team', occupantJid: 'alice@remote.tld/pc' }));
+			expect(sent).toHaveLength(1);
+			expect(sent[0].attrs).toMatchObject({ type: 'error', to: 'alice@remote.tld/pc', id: 'm1' });
+			expect(sent[0].getChild('error')?.getChild('policy-violation')).toBeDefined();
+			expect(events.some((e) => e.event === 'message')).toBe(false);
+		});
+
+		it('refuses a message whose decision does not come in time (security-labels R12)', async () => {
+			const authorizeMessage = jest.fn(() => new Promise<never>(() => undefined));
+			const { room, sent, events } = setup(undefined, { ...labelsOn, authorizeMessage, decisionTimeoutMs: 5 });
+			await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+			sent.length = 0;
+
+			await room.handleGroupchatMessage(labelled('alice@remote.tld/pc', 'm1'));
+
+			expect(sent.map((s) => s.attrs.type)).toEqual(['error']);
+			expect(events.some((e) => e.event === 'message')).toBe(false);
+		});
+
+		it('reflects messages in the order they arrived, whatever order their decisions take (security-labels R12)', async () => {
+			const authorizeMessage = jest.fn(
+				({ message }: { message: Element }) =>
+					new Promise<{ accept: true }>((resolve) => setTimeout(() => resolve({ accept: true }), message.attrs.id === 'm1' ? 20 : 0)),
+			);
+			const { room, sent } = setup(undefined, { ...labelsOn, authorizeMessage });
+			await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+			await room.handleJoin(join('bob@other.tld/pc', 'bob'));
+			sent.length = 0;
+
+			await Promise.all([
+				room.handleGroupchatMessage(labelled('alice@remote.tld/pc', 'm1', 'first')),
+				room.handleGroupchatMessage(labelled('alice@remote.tld/pc', 'm2', 'second')),
+			]);
+
+			expect(sent.filter((s) => s.attrs.to === 'bob@other.tld/pc').map((s) => s.getChildText('body'))).toEqual(['first', 'second']);
+		});
+
+		it('delivers a labelled message only to the domains cleared for it (security-labels R13)', async () => {
+			const authorizeDelivery = jest.fn().mockResolvedValue(['remote.tld']);
+			const { room, sent } = setup(undefined, { ...labelsOn, authorizeDelivery });
+			await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+			await room.handleJoin(join('bob@other.tld/pc', 'bob'));
+			sent.length = 0;
+
+			await room.broadcastFromLocal({ fromNick: 'carol', body: 'labelled', securityLabel: p(LABEL) });
+			await room.broadcastFromLocal({ fromNick: 'carol', body: 'plain' });
+
+			expect(authorizeDelivery).toHaveBeenCalledTimes(1);
+			expect(authorizeDelivery.mock.calls[0][0].domains.sort()).toEqual(['other.tld', 'remote.tld']);
+			expect(sent.filter((s) => s.getChildText('body') === 'labelled').map((s) => s.attrs.to)).toEqual(['alice@remote.tld/pc']);
+			expect(
+				sent
+					.filter((s) => s.getChildText('body') === 'plain')
+					.map((s) => s.attrs.to)
+					.sort(),
+			).toEqual(['alice@remote.tld/pc', 'bob@other.tld/pc']);
+		});
+
+		it('delivers a labelled message to nobody when the delivery decision fails (security-labels R13)', async () => {
+			const authorizeDelivery = jest.fn().mockRejectedValue(new Error('down'));
+			const { room, sent } = setup(undefined, { ...labelsOn, authorizeDelivery });
+			await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+			sent.length = 0;
+
+			await room.broadcastFromLocal({ fromNick: 'carol', body: 'labelled', securityLabel: p(LABEL) });
+
+			expect(sent).toHaveLength(0);
+		});
+
+		it('closes the join with an empty, unlabelled subject for a domain not cleared for its label (security-labels R15)', async () => {
+			const authorizeDelivery = jest.fn().mockResolvedValue([]);
+			const { room, sent } = setup(undefined, { ...labelsOn, authorizeDelivery });
+			await room.setSubject('Ops', p(LABEL));
+			await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+
+			const subject = sent.find((s) => s.getChild('subject'));
+			expect(subject?.getChildText('subject')).toBe('');
+			expect(labelOf(subject)).toBeUndefined();
+			expect(sent.indexOf(subject as Element)).toBe(sent.length - 1);
 		});
 	});
 });

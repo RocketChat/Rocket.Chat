@@ -16,6 +16,7 @@ import type {
 	AbacSecurityPolicyChange,
 	AbacRoomSecurityLabelsChange,
 	AbacXmppPeerClearanceChange,
+	XmppMessageRefusalReason,
 	IRoomSecurityLabels,
 } from '@rocket.chat/core-typings';
 import { ServerEvents } from '@rocket.chat/models';
@@ -205,6 +206,9 @@ export const Audit = {
 			{ room, change, reason: 'room-security-labels-change', previous, current },
 			{ type: 'user', _id: actor._id, username: actor.username, ip: '0.0.0.0', useragent: '' },
 		);
+	},
+	xmppMessageRefused: async (domain: string, room: MinimalRoom | null, refusal: XmppMessageRefusalReason) => {
+		return audit('abac.xmpp.message.refused', { domain, room, refusal, reason: 'xmpp-message-refused' }, { type: 'system' });
 	},
 	xmppPeerClearanceChanged: async (
 		domain: string,

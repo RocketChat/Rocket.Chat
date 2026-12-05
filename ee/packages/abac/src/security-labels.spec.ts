@@ -1,7 +1,7 @@
 import { Message } from '@rocket.chat/core-services';
 import type { IAbacAttributeDefinition, IRoom, ISecurityLabel } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
-import { accessRequirement, attributesFromPolicy, meetsRequirement, parseSpif } from '@rocket.chat/security-labels';
+import { accessRequirement, attributesFromPolicy, encodeSecurityLabel, meetsRequirement, parseSpif } from '@rocket.chat/security-labels';
 import { labelFromJson, northShieldMatrix, northShieldSpif } from '@rocket.chat/security-labels/testing';
 import type { JsonLabel } from '@rocket.chat/security-labels/testing';
 
@@ -416,6 +416,122 @@ describe('AbacService security labels', () => {
 				rid: 'r1',
 			});
 			expect(labelled?.securityLabel.creationDateTime?.getFullYear()).not.toBe(2000);
+		});
+
+		describe('from a remote XMPP server', () => {
+			const remote = {
+				_id: 'remote-bob',
+				username: 'bob@peer.example',
+				xmppFederation: { version: 1, jid: 'bob@peer.example', origin: 'peer.example' },
+			};
+			const lucasAttributes = people.find(({ _id }) => _id === 'lucas')?.abacAttributes;
+			const clearances: Record<string, IAbacAttributeDefinition[]> = {};
+			const audited = jest.fn();
+			const xml = (labelled: ISecurityLabel) => encodeSecurityLabel(policy, labelled);
+			const decide = (labels: string[], peerAttributes = clearances['peer.example']) =>
+				service.authorizeXmppMessage({ labels, peerDomain: 'peer.example', peerAttributes, rid: 'r1' });
+
+			beforeAll(() => {
+				mockModel('Users', {
+					findByIds: (ids: string[]) => ({ toArray: async () => people.filter(({ _id }) => ids.includes(_id)) }),
+					findOneById: async (id: string) => (id === remote._id ? remote : (people.find(({ _id }) => _id === id) ?? null)),
+				});
+				mockModel('XmppPeerClearances', {
+					findOneByDomain: async (domain: string) => (clearances[domain] ? { _id: domain, abacAttributes: clearances[domain] } : null),
+				});
+				mockModel('ServerEvents', { createAuditServerEvent: async (...args: unknown[]) => audited(...args) });
+			});
+
+			beforeEach(() => {
+				clearances['peer.example'] = lucasAttributes ?? [];
+				audited.mockReset();
+			});
+
+			it('accepts a label the peer and the room are cleared for, and stores it as the peer sent it (security-labels R3, R7)', async () => {
+				await turnOn();
+				expect(await decide([xml(secret)])).toEqual({ accept: true, label: secret });
+
+				await expect(service.labelMessage({ label: secret, sender: remote, rid: 'r1' })).resolves.toMatchObject({
+					securityLabel: { classification: secret.classification },
+					securityLabelMeta: { source: 'peer', appliedBy: { _id: remote._id } },
+					securityAccess: accessRequirement(policy, secret),
+				});
+			});
+
+			it('refuses a label the peer is not cleared for, before the room is asked, and audits it (security-labels R7, R9)', async () => {
+				await turnOn();
+				clearances['peer.example'] = [];
+				expect(await decide([xml(secret)])).toEqual({ accept: false, condition: 'policy-violation', reason: 'peer-not-cleared' });
+				expect(audited).toHaveBeenCalledWith(
+					'abac.xmpp.message.refused',
+					expect.objectContaining({ domain: 'peer.example', refusal: 'peer-not-cleared' }),
+					{ type: 'system' },
+				);
+				await expect(service.labelMessage({ label: secret, sender: remote, rid: 'r1' })).rejects.toThrow(
+					'error-security-label-peer-not-cleared',
+				);
+			});
+
+			it('refuses a label the room is not cleared for (security-labels R7)', async () => {
+				await turnOn();
+				clearances['peer.example'] = people.find(({ _id }) => _id === 'ana')?.abacAttributes ?? [];
+				const topSecret = label({ pol: 'NORTH SHIELD', cls: 'TOP SECRET' });
+				expect(await decide([xml(topSecret)])).toMatchObject({ accept: false, reason: 'room-not-cleared' });
+			});
+
+			it('refuses with not-acceptable what is not one label of the active policy (security-labels R2)', async () => {
+				await turnOn();
+				expect(await decide(['<securitylabel xmlns="urn:xmpp:sec-label:0"/>'])).toEqual({
+					accept: false,
+					condition: 'not-acceptable',
+					reason: 'invalid-label',
+				});
+				expect(await decide([xml(secret), xml(secret)])).toMatchObject({ condition: 'not-acceptable' });
+			});
+
+			it('refuses an unlabelled message while labels are required, and gives it the room default otherwise (security-labels R8)', async () => {
+				await turnOn();
+				expect(await decide([])).toMatchObject({ accept: false, reason: 'no-label' });
+
+				await turnOn({ required: false });
+				const restricted = label({ pol: 'NORTH SHIELD', cls: 'RESTRICTED' });
+				stored.securityLabels = { enabled: true, defaultLabel: restricted };
+				expect(await decide([])).toEqual({ accept: true, label: restricted });
+				await expect(service.labelMessage({ sender: remote, rid: 'r1' })).resolves.toMatchObject({
+					securityLabelMeta: { source: 'room-default' },
+				});
+			});
+
+			it('refuses a label in a room that does not take labels, and ignores labels while they are off (security-labels R4)', async () => {
+				await turnOn();
+				stored.securityLabels = { enabled: false };
+				expect(await decide([xml(secret)])).toMatchObject({ accept: false, reason: 'room-not-cleared' });
+
+				await changeSetting('ABAC_Security_Labels_Enabled', false);
+				expect(await decide([xml(secret)])).toEqual({ accept: true });
+			});
+
+			it('takes labels in a direct message with a remote user without the room enabling them (security-labels Q4)', async () => {
+				await turnOn();
+				stored = {
+					_id: 'r1',
+					t: 'd',
+					securityLabels: undefined,
+					xmppFederation: { version: 1, role: 'dm', origin: 'peer.example', with: 'bob@peer.example' },
+				};
+				expect(await decide([xml(secret)])).toEqual({ accept: true, label: secret });
+			});
+
+			it('names, among the peers, only those cleared for a label (security-labels R10, R20)', async () => {
+				await turnOn();
+				const peers = [
+					{ domain: 'peer.example', abacAttributes: lucasAttributes },
+					{ domain: 'low.example', abacAttributes: [] },
+					{ domain: 'unknown.example' },
+				];
+				expect(await service.permittedXmppPeers({ label: xml(secret), peers })).toEqual(['peer.example']);
+				expect(await service.permittedXmppPeers({ label: '<not-a-label/>', peers })).toEqual([]);
+			});
 		});
 
 		describe('quoting labelled messages', () => {

@@ -37,7 +37,7 @@ export function buildDiscoReply(
 		return undefined;
 	}
 
-	const securityLabels = config.securityLabelsAdvertised();
+	const securityLabels = config.securityLabelsOn();
 
 	if (roomId !== undefined) {
 		const room = describeRoom?.(roomId);

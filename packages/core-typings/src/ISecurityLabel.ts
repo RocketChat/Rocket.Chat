@@ -173,3 +173,16 @@ export type SecurityLabelDetails = {
 	/** The tags the label uses, each with the names of its categories */
 	tags: { name: string; tagType: SecurityCategoryTagType; categories: string[] }[];
 };
+
+/**
+ * Why a message from a remote XMPP server was refused, as the audit log records it.
+ */
+export type XmppMessageRefusalReason = 'peer-not-cleared' | 'room-not-cleared' | 'no-label' | 'invalid-label';
+
+/**
+ * Whether a message from a remote XMPP server may enter a room, and under which label. A refusal names the stanza error
+ * condition the sender is answered with.
+ */
+export type XmppMessageDecision =
+	| { accept: true; label?: ISecurityLabel }
+	| { accept: false; condition: 'policy-violation' | 'not-acceptable'; reason: XmppMessageRefusalReason };

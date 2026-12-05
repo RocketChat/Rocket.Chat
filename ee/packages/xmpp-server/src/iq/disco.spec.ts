@@ -79,7 +79,7 @@ describe('buildDiscoReply', () => {
 	});
 
 	describe('security labels', () => {
-		const labelled = resolveConfig({ domain: 'rc.tld', requireTls: false, logger: silentLogger, securityLabelsAdvertised: () => true });
+		const labelled = resolveConfig({ domain: 'rc.tld', requireTls: false, logger: silentLogger, securityLabelsOn: () => true });
 
 		it.each(['rc.tld', 'conference.rc.tld', 'team@conference.rc.tld'])(
 			'advertises urn:xmpp:sec-label:0 on %s while labels are on (security-labels R19)',

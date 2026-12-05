@@ -2,7 +2,7 @@ import { AppEvents, Apps } from '@rocket.chat/apps';
 import type { IMessageService } from '@rocket.chat/core-services';
 import { Authorization, ServiceClassInternal } from '@rocket.chat/core-services';
 import { isEditedMessage } from '@rocket.chat/core-typings';
-import type { MessageUrl, IMessage, MessageTypesValues, IUser, IRoom, AtLeast } from '@rocket.chat/core-typings';
+import type { MessageUrl, IMessage, MessageTypesValues, IUser, IRoom, AtLeast, ISecurityLabel } from '@rocket.chat/core-typings';
 import { Messages, Rooms } from '@rocket.chat/models';
 
 import { OEmbed } from './hooks/AfterSaveOEmbed';
@@ -104,6 +104,7 @@ export class MessageService extends ServiceClassInternal implements IMessageServ
 		attachments,
 		thread,
 		ts,
+		securityLabel,
 	}: {
 		_id?: string;
 		fromId: string;
@@ -119,6 +120,8 @@ export class MessageService extends ServiceClassInternal implements IMessageServ
 		attachments?: IMessage['attachments'];
 		thread?: { tmid: string; tshow: boolean };
 		ts: Date;
+		/** The label the message arrived with, decided again as it is stored */
+		securityLabel?: ISecurityLabel;
 	}): Promise<IMessage> {
 		// oxlint-disable-next-line typescript/no-unsafe-return -- executeSendMessage result is untyped (any)
 		return executeSendMessage(
@@ -135,6 +138,7 @@ export class MessageService extends ServiceClassInternal implements IMessageServ
 				...(file && { file }),
 				...(files && { files }),
 				...(attachments && { attachments }),
+				...(securityLabel && { securityLabel }),
 				...(e2e_content && {
 					t: 'e2e',
 					content: e2e_content,

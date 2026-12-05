@@ -18,6 +18,7 @@ import type { XmppDnsResolver } from './s2s/dnsResolver';
 import { resolveXmppServer } from './s2s/dnsResolver';
 import { xml } from './xml/build';
 import { buildReplace } from './xml/correction';
+import { buildStanzaError } from './xml/errors';
 import { securityLabelChild } from './xml/securityLabel';
 
 export type XMPPServerOptions = {
@@ -162,6 +163,11 @@ export class XMPPServer {
 		await this.send(message);
 	}
 
+	/** Tells the sender of `message` it was refused and nothing was done with it (security-labels R7). */
+	async refuseMessage(message: Element, condition: 'policy-violation' | 'not-acceptable'): Promise<void> {
+		await this.send(buildStanzaError(message, condition, 'modify'));
+	}
+
 	async sendPresence(params: SendPresenceParams): Promise<void> {
 		const presence = xml('presence', {
 			from: params.from,
@@ -218,8 +224,8 @@ export class XMPPServer {
 		id?: string;
 		replaceId?: string;
 		securityLabel?: Element;
-	}): void {
-		this.muc.getRoom(roomId)?.broadcastFromLocal(message);
+	}): Promise<void> {
+		return this.muc.getRoom(roomId)?.broadcastFromLocal(message) ?? Promise.resolve();
 	}
 
 	mucInvite(params: { roomId: string; inviteeJid: string; inviterJid: string; reason?: string }): void {

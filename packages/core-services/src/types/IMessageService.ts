@@ -1,4 +1,4 @@
-import type { IMessage, MessageTypesValues, IUser, IRoom, AtLeast, MessageUrl } from '@rocket.chat/core-typings';
+import type { IMessage, MessageTypesValues, IUser, IRoom, AtLeast, MessageUrl, ISecurityLabel } from '@rocket.chat/core-typings';
 
 export interface IMessageService {
 	sendMessage({ fromId, rid, msg }: { fromId: string; rid: string; msg: string }): Promise<IMessage>;
@@ -21,6 +21,7 @@ export interface IMessageService {
 		attachments,
 		thread,
 		ts,
+		securityLabel,
 	}: {
 		/** Stores the message under this id instead of a random one; a message already stored under it is kept and the new one dropped. */
 		_id?: string;
@@ -37,6 +38,8 @@ export interface IMessageService {
 		attachments?: IMessage['attachments'];
 		thread?: { tmid: string; tshow: boolean };
 		ts: Date;
+		/** The label the message arrived with, decided again as it is stored */
+		securityLabel?: ISecurityLabel;
 	}): Promise<IMessage>;
 	saveSystemMessageAndNotifyUser<T = IMessage>(
 		type: MessageTypesValues,
