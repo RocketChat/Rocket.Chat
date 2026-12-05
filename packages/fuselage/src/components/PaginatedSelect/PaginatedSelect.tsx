@@ -1,4 +1,4 @@
-import { useStableCallback } from '@rocket.chat/fuselage-hooks';
+import { useMergedRefs, useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { type ElementType, useState, useRef } from 'react';
 
 import type { OptionType, SelectOption, SelectProps } from '..';
@@ -27,6 +27,7 @@ export type PaginatedSelectProps = Omit<SelectProps, 'options'> & {
 };
 
 export const PaginatedSelect = ({
+	ref,
 	value,
 	withTitle,
 	filter,
@@ -60,7 +61,8 @@ export const PaginatedSelect = ({
 		hide();
 	});
 
-	const ref = useRef<HTMLInputElement>(null);
+	const innerRef = useRef<HTMLInputElement>(null);
+	const anchorRef = useMergedRefs(ref, innerRef);
 
 	const containerRef = useRef<HTMLElement>(null);
 
@@ -74,8 +76,8 @@ export const PaginatedSelect = ({
 		if (visible === AnimatedVisibility.VISIBLE) {
 			return hide();
 		}
-		if (ref?.current) {
-			ref.current.focus();
+		if (innerRef.current) {
+			innerRef.current.focus();
 			return show();
 		}
 	});
@@ -101,7 +103,7 @@ export const PaginatedSelect = ({
 					disabled={disabled}
 					rcx-input-box--undecorated
 					filter={filter}
-					ref={ref}
+					ref={anchorRef}
 					aria-haspopup='listbox'
 					id={id}
 					aria-labelledby={ariaLabelledBy}
