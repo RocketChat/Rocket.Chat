@@ -4,8 +4,6 @@ import { paginationQueryProperties } from '../pagination';
 
 export type DmMessagesOthersProps = PaginatedRequest<{
 	roomId: string;
-	fields?: string;
-	query?: string;
 }>;
 
 const dmMessagesOthersPropsSchema = {
@@ -14,12 +12,6 @@ const dmMessagesOthersPropsSchema = {
 		roomId: {
 			type: 'string',
 			minLength: 1,
-		},
-		fields: {
-			type: 'string',
-		},
-		query: {
-			type: 'string',
 		},
 		...paginationQueryProperties,
 		sort: {

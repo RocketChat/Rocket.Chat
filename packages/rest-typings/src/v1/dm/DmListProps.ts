@@ -2,16 +2,11 @@ import type { PaginatedRequest } from '../../helpers/PaginatedRequest';
 import { ajvQuery } from '../Ajv';
 import { paginationQueryProperties } from '../pagination';
 
-export type DmListProps = PaginatedRequest<{
-	fields?: string;
-}>;
+export type DmListProps = PaginatedRequest<unknown>;
 
 const dmListPropsSchema = {
 	type: 'object',
 	properties: {
-		fields: {
-			type: 'string',
-		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',

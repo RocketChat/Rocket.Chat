@@ -21,20 +21,20 @@ describe('DmListEveryoneProps (definition/rest/v1)', () => {
 			assert.equal(isDmListEveryoneProps({}), true);
 		});
 
-		it('should accept pagination, fields, and query parameters', () => {
+		it('should accept pagination and sort parameters', () => {
 			assert.equal(
 				isDmListEveryoneProps({
 					count: 20,
 					offset: 0,
 					sort: JSON.stringify({ name: 1 }),
-					fields: JSON.stringify({ usernames: 1 }),
-					query: JSON.stringify({ t: 'd' }),
 				}),
 				true,
 			);
 		});
 
-		it('should reject unrecognized extra properties', () => {
+		it('should reject unsupported fields, query, or unrecognized extra properties', () => {
+			assert.equal(isDmListEveryoneProps({ fields: JSON.stringify({ usernames: 1 }) }), false);
+			assert.equal(isDmListEveryoneProps({ query: JSON.stringify({ t: 'd' }) }), false);
 			assert.equal(isDmListEveryoneProps({ unknownParam: 123 }), false);
 		});
 	});

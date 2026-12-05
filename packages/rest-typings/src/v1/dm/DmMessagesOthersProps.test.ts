@@ -26,7 +26,7 @@ describe('DmMessagesOthersProps (definition/rest/v1)', () => {
 			assert.equal(isDmMessagesOthersProps({ roomId: '' }), false);
 		});
 
-		it('should accept valid roomId with optional pagination, sort, fields, and query', () => {
+		it('should accept valid roomId with optional pagination and sort', () => {
 			assert.equal(isDmMessagesOthersProps({ roomId: 'room-123' }), true);
 			assert.equal(
 				isDmMessagesOthersProps({
@@ -34,14 +34,14 @@ describe('DmMessagesOthersProps (definition/rest/v1)', () => {
 					count: 20,
 					offset: 0,
 					sort: JSON.stringify({ ts: -1 }),
-					fields: JSON.stringify({ msg: 1 }),
-					query: JSON.stringify({}),
 				}),
 				true,
 			);
 		});
 
-		it('should reject unrecognized extra properties', () => {
+		it('should reject unsupported fields, query, or unrecognized extra properties', () => {
+			assert.equal(isDmMessagesOthersProps({ roomId: 'room-123', fields: JSON.stringify({ msg: 1 }) }), false);
+			assert.equal(isDmMessagesOthersProps({ roomId: 'room-123', query: JSON.stringify({}) }), false);
 			assert.equal(isDmMessagesOthersProps({ roomId: 'room-123', invalidProp: true }), false);
 		});
 	});
