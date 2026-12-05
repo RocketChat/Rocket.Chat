@@ -167,6 +167,18 @@ server's clearance again; a label it cannot write, or a server no longer cleared
 message and logs it (R10, R20). A room hosted here gets the label and filters each server itself
 (R13).
 
+Corrections (R18). An edit keeps its label, so an outbound correction carries the label of the
+message it replaces. An inbound correction is decided like any message, then compared with the
+message it replaces (found by the id the sender gave, under the same author); a different label is
+refused as `label-changed` with `not-acceptable`. A correction that replaces nothing stored here is
+decided as a new message.
+
+Subject (R15, FMN SREQ-60). A hosted room that takes labels sends its subject with a label of the
+highest classification the room accepts (its clearance, or the policy's top classification when
+the room has no classification attribute) and no categories. The label is recomputed whenever the
+room is registered with the core or changes, and the subject is sent only to cleared domains, like a
+message. The room topic does not show the marking yet.
+
 A peer clearance is a list of attributes of the active policy, read as a clearance the same way a
 user's attributes are (WI-5.4). It is kept in `xmpp_peer_clearances`, one record per normalized
 domain, and set through `GET abac/xmpp/peers` and `PUT`/`DELETE abac/xmpp/peers/:domain/clearance`
@@ -195,8 +207,8 @@ and a `GenericValue` per category name. The binding is pluggable; only the unsig
 
 ## Known defects
 
-None yet. Inbound enforcement (WI-5.5) and outbound labelling (WI-5.6) are in place; corrections
-(R18), the subject's label (R15) and room attributes on XMPP rooms are still to come.
+None yet. Still to come in WI-5.6: room attributes on XMPP rooms, and the marking in the room
+topic (R15).
 
 ## Open questions
 

@@ -533,6 +533,64 @@ describe('AbacService security labels', () => {
 				expect(await service.permittedXmppPeers({ label: '<not-a-label/>', peers })).toEqual([]);
 			});
 
+			describe('corrections and the room subject', () => {
+				const originals: Record<string, { rid: string; securityLabel?: ISecurityLabel }> = {};
+
+				beforeAll(() => {
+					mockModel('Messages', { findOneById: async (id: string) => originals[id] ?? null });
+				});
+
+				it('refuses with not-acceptable a correction whose label differs from the message it replaces (security-labels R18)', async () => {
+					await turnOn();
+					const restricted = label({ pol: 'NORTH SHIELD', cls: 'RESTRICTED' });
+					originals.m1 = { rid: 'r1', securityLabel: secret };
+					originals.elsewhere = { rid: 'r2', securityLabel: secret };
+
+					expect(
+						await service.authorizeXmppMessage({
+							labels: [xml(secret)],
+							peerDomain: 'peer.example',
+							peerAttributes: clearances['peer.example'],
+							rid: 'r1',
+							replaces: 'm1',
+						}),
+					).toEqual({ accept: true, label: secret });
+					expect(
+						await service.authorizeXmppMessage({
+							labels: [xml(restricted)],
+							peerDomain: 'peer.example',
+							peerAttributes: clearances['peer.example'],
+							rid: 'r1',
+							replaces: 'm1',
+						}),
+					).toEqual({ accept: false, condition: 'not-acceptable', reason: 'label-changed' });
+					expect(audited).toHaveBeenCalledWith('abac.xmpp.message.refused', expect.objectContaining({ refusal: 'label-changed' }), {
+						type: 'system',
+					});
+					expect(
+						await service.authorizeXmppMessage({
+							labels: [xml(restricted)],
+							peerDomain: 'peer.example',
+							peerAttributes: clearances['peer.example'],
+							rid: 'r1',
+							replaces: 'elsewhere',
+						}),
+					).toMatchObject({ accept: true });
+				});
+
+				it('labels the subject of a room with the highest classification it accepts (security-labels R15)', async () => {
+					await turnOn();
+					expect(await service.xmppSubjectLabel('r1')).toBe(xml(secret));
+
+					stored.securityLabels = { enabled: false };
+					expect(await service.xmppSubjectLabel('r1')).toBeUndefined();
+
+					stored.securityLabels = { enabled: true };
+					await changeSetting('ABAC_Security_Labels_Enabled', false);
+					expect(await service.xmppSubjectLabel('r1')).toBeUndefined();
+				});
+			});
+
 			describe('sent by a local member', () => {
 				const dm = {
 					_id: 'r1',

@@ -177,7 +177,7 @@ export type SecurityLabelDetails = {
 /**
  * Why a message from a remote XMPP server was refused, as the audit log records it.
  */
-export type XmppMessageRefusalReason = 'peer-not-cleared' | 'room-not-cleared' | 'no-label' | 'invalid-label';
+export type XmppMessageRefusalReason = 'peer-not-cleared' | 'room-not-cleared' | 'no-label' | 'invalid-label' | 'label-changed';
 
 /**
  * Whether a message from a remote XMPP server may enter a room, and under which label. A refusal names the stanza error

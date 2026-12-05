@@ -424,6 +424,7 @@
   "ABAC_Workspace_Policy": "Workspace policy: {{name}}",
   "ABAC_Xmpp_Message": "XMPP message",
   "ABAC_Xmpp_Message_Refused_invalid-label": "Refused: invalid label",
+  "ABAC_Xmpp_Message_Refused_label-changed": "Refused: correction changes the label",
   "ABAC_Xmpp_Message_Refused_no-label": "Refused: no label",
   "ABAC_Xmpp_Message_Refused_peer-not-cleared": "Refused: server not cleared",
   "ABAC_Xmpp_Message_Refused_room-not-cleared": "Refused: room not cleared",

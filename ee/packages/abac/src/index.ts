@@ -24,6 +24,7 @@ import type {
 	IAbacAttributeDefinition,
 	IAbacAssignableAttribute,
 	IAbacRoomMembershipPreview,
+	IMessage,
 	IRoom,
 	IRoomAbacRedaction,
 	AtLeast,
@@ -54,6 +55,7 @@ import {
 	accessRequirement,
 	attributesFromPolicy,
 	checkSpif,
+	CLASSIFICATION_ATTRIBUTE_KEY,
 	combineLabels,
 	decodeSecurityLabel,
 	describePolicy,
@@ -133,7 +135,7 @@ type PeerLabelDecision = { accept: true; chosen?: PeerLabel } | Extract<XmppMess
 
 const refusePeer = (reason: XmppMessageRefusalReason): Extract<XmppMessageDecision, { accept: false }> => ({
 	accept: false,
-	condition: reason === 'invalid-label' ? 'not-acceptable' : 'policy-violation',
+	condition: reason === 'invalid-label' || reason === 'label-changed' ? 'not-acceptable' : 'policy-violation',
 	reason,
 });
 
@@ -142,9 +144,9 @@ const peerRefusalCodes: Record<XmppMessageRefusalReason, AbacErrorCode> = {
 	'room-not-cleared': AbacErrorCode.SecurityLabelNotAllowedInRoom,
 	'no-label': AbacErrorCode.SecurityLabelRequired,
 	'invalid-label': AbacErrorCode.SecurityLabelInvalid,
+	'label-changed': AbacErrorCode.SecurityLabelEditNotAllowed,
 };
 
-/** Direct messages with a remote XMPP user carry labels whenever labels are on (security-labels Q4). */
 /** The remote server a local member's message in `room` goes to as a whole: the other end of a direct message, or the server hosting the room. */
 const xmppDestinationOf = (room: PeerRoom): string | undefined =>
 	room.xmppFederation?.role === 'dm' || room.xmppFederation?.role === 'remote-muc' ? room.xmppFederation.origin : undefined;
@@ -787,25 +789,30 @@ export class AbacService extends ServiceClass implements IAbacService {
 	/**
 	 * Decides a message a remote XMPP server sent into a room, before anything is done with it: the label it carries
 	 * must be one of the active policy, the sending server must be cleared for it, then the room (security-labels R7,
-	 * R8). An unlabelled message takes the room's default when labels are not required. With labels off, any label is
-	 * ignored (R4). A refusal is audited.
+	 * R8). An unlabelled message takes the room's default when labels are not required. A correction must keep the
+	 * label of the message it `replaces` (R18). With labels off, any label is ignored (R4). A refusal is audited.
 	 */
 	async authorizeXmppMessage({
 		labels,
 		peerDomain,
 		peerAttributes,
 		rid,
+		replaces,
 	}: {
 		labels: string[];
 		peerDomain: string;
 		peerAttributes?: IAbacAttributeDefinition[];
 		rid: string;
+		replaces?: string;
 	}): Promise<XmppMessageDecision> {
 		if (!this.securityLabelsOn()) {
 			return { accept: true };
 		}
 		const room = await Rooms.findOneById<PeerRoom>(rid, { projection: PEER_ROOM_PROJECTION });
-		const decision = room ? this.decodedPeerLabelDecision(labels, room, peerAttributes) : refusePeer('room-not-cleared');
+		let decision = room ? this.decodedPeerLabelDecision(labels, room, peerAttributes) : refusePeer('room-not-cleared');
+		if (decision.accept && replaces && !(await this.keepsReplacedLabel(rid, replaces, decision.chosen?.label))) {
+			decision = refusePeer('label-changed');
+		}
 		if (!decision.accept) {
 			void Audit.xmppMessageRefused(peerDomain, room ? { _id: room._id, name: room.name } : null, decision.reason);
 			return decision;
@@ -877,6 +884,42 @@ export class AbacService extends ServiceClass implements IAbacService {
 
 	private securityLabelsOn(): boolean {
 		return this.abacEnabled === true && this.messageLabelSettings.enabled && !!this.securityPolicy;
+	}
+
+	/** Whether a correction carries the label of the message it replaces; one that replaces nothing here changes nothing. */
+	private async keepsReplacedLabel(rid: string, replaces: string, label: ISecurityLabel | undefined): Promise<boolean> {
+		const original = await Messages.findOneById<Pick<IMessage, 'rid' | 'securityLabel'>>(replaces, {
+			projection: { rid: 1, securityLabel: 1 },
+		});
+		if (!original || original.rid !== rid) {
+			return true;
+		}
+		if (!original.securityLabel || !label) {
+			return !original.securityLabel && !label;
+		}
+		return sameLabel(original.securityLabel, label);
+	}
+
+	/**
+	 * The label a hosted room's subject is sent with, in XEP-0258 form: the highest classification the room accepts
+	 * (security-labels R15, FMN SREQ-60). None while labels are off or in a room that does not take them.
+	 */
+	async xmppSubjectLabel(rid: string): Promise<string | undefined> {
+		const policy = this.securityPolicy;
+		const clearanceOf = this.pdp?.clearanceOf?.bind(this.pdp);
+		if (!this.securityLabelsOn() || !policy || !clearanceOf) {
+			return undefined;
+		}
+		const room = await Rooms.findOneById<PeerRoom>(rid, { projection: PEER_ROOM_PROJECTION });
+		if (!room?.securityLabels?.enabled) {
+			return undefined;
+		}
+		const limited = room.abacAttributes?.some(({ key }) => key === CLASSIFICATION_ATTRIBUTE_KEY);
+		const accepted = limited ? (clearanceOf(room.abacAttributes)?.classifications ?? []) : undefined;
+		const highest = policy.classifications
+			.filter(({ lacv }) => !accepted || accepted.includes(lacv))
+			.reduce<(typeof policy.classifications)[number] | undefined>((top, next) => (!top || next.hierarchy > top.hierarchy ? next : top), undefined);
+		return highest ? this.encodeXmppLabel({ policyId: policy.id, classification: highest.lacv, categories: [] }) : undefined;
 	}
 
 	private decodedPeerLabelDecision(

@@ -11,6 +11,7 @@ const settings = new Map<string, unknown>();
 const authorizeXmppMessage = jest.fn();
 const permittedXmppPeers = jest.fn();
 const encodeXmppLabel = jest.fn();
+const xmppSubjectLabel = jest.fn();
 const saveMessageFromFederation = jest.fn();
 
 jest.mock('@rocket.chat/core-services', () => ({
@@ -26,6 +27,7 @@ jest.mock('@rocket.chat/core-services', () => ({
 		authorizeXmppMessage: (...args: unknown[]) => authorizeXmppMessage(...args),
 		permittedXmppPeers: (...args: unknown[]) => permittedXmppPeers(...args),
 		encodeXmppLabel: (...args: unknown[]) => encodeXmppLabel(...args),
+		xmppSubjectLabel: (...args: unknown[]) => xmppSubjectLabel(...args),
 	},
 	Message: { saveMessageFromFederation: (...args: unknown[]) => saveMessageFromFederation(...args) },
 	Room: {
@@ -64,7 +66,10 @@ type Internals = {
 		sendChatMessage: jest.Mock;
 		mucBroadcastMessage: jest.Mock;
 		mucSendToRemoteRoom: jest.Mock;
+		mucCreateRoom: jest.Mock;
 	};
+	messageIdSecret: string;
+	registerHostedRoom(room: unknown): Promise<void>;
 	sendMessage(message: unknown, room: unknown, user: unknown): Promise<void>;
 	joinRemoteMUC(uid: string, rid: string): Promise<void>;
 	loadSecurityLabelsOn(): Promise<void>;
@@ -96,7 +101,9 @@ const setup = async ({ labelsOn }: { labelsOn: boolean }) => {
 		sendChatMessage: jest.fn(),
 		mucBroadcastMessage: jest.fn(),
 		mucSendToRemoteRoom: jest.fn(),
+		mucCreateRoom: jest.fn(),
 	};
+	internals.messageIdSecret = 'secret';
 	internals.joinRemoteMUC = jest.fn();
 	return internals;
 };
@@ -112,6 +119,7 @@ describe('XMPPServerService message labels', () => {
 		permittedXmppPeers.mockReset();
 		saveMessageFromFederation.mockReset();
 		encodeXmppLabel.mockReset();
+		xmppSubjectLabel.mockReset();
 	});
 
 	it('refuses a direct message the decision refuses, with an error to the sender, and stores nothing (security-labels R7)', async () => {
@@ -275,5 +283,36 @@ describe('XMPPServerService message labels', () => {
 			expect(encodeXmppLabel).not.toHaveBeenCalled();
 			expect(service.server.mucSendToRemoteRoom).toHaveBeenCalledWith(expect.not.objectContaining({ securityLabel: expect.anything() }));
 		});
+	});
+
+	it('asks a correction to keep the label of the message it replaces (security-labels R18)', async () => {
+		const service = await setup({ labelsOn: true });
+		authorizeXmppMessage.mockResolvedValue({ accept: false, condition: 'not-acceptable', reason: 'label-changed' });
+		const event = { ...dm(), replaceId: 'orig' };
+
+		await service.onIncomingDirectMessage(event);
+
+		expect(authorizeXmppMessage).toHaveBeenCalledWith(expect.objectContaining({ replaces: expect.any(String) }));
+		expect(service.server.refuseMessage).toHaveBeenCalledWith(event.raw, 'not-acceptable');
+		expect(saveMessageFromFederation).not.toHaveBeenCalled();
+	});
+
+	it('registers a hosted room with its subject labelled, and unlabelled while labels are off (security-labels R4, R15)', async () => {
+		const room = {
+			_id: 'r2',
+			t: 'p',
+			topic: 'Ops',
+			xmppFederation: { version: 1, role: 'host-muc', muc: 'team@conference.rc.tld', origin: 'rc.tld' },
+		};
+		const on = await setup({ labelsOn: true });
+		xmppSubjectLabel.mockResolvedValue(LABEL);
+		await on.registerHostedRoom(room);
+		const [created] = on.server.mucCreateRoom.mock.calls[0] as [{ subject: string; subjectLabel?: Element }];
+		expect(created.subject).toBe('Ops');
+		expect(created.subjectLabel?.toString()).toBe(p(LABEL).toString());
+
+		const off = await setup({ labelsOn: false });
+		await off.registerHostedRoom(room);
+		expect(off.server.mucCreateRoom).toHaveBeenCalledWith(expect.not.objectContaining({ subjectLabel: expect.anything() }));
 	});
 });

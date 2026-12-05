@@ -28,6 +28,7 @@ import { deriveInboundEventId, deriveInboundMessageId } from './helpers/messageI
 import type { InboundEventKey, InboundMessageKey } from './helpers/messageId';
 import { mapPresenceToStatus, mapStatusToPresence } from './helpers/presence';
 import { mirroredRoomDisplayName, mirroredRoomName } from './helpers/remoteRoom';
+import { parseReplaceId } from '../xml/correction';
 import { parseSecurityLabel } from '../xml/securityLabel';
 import { createOrUpdateRoomOccupant, createOrUpdateXMPPUser } from './helpers/xmppUser';
 import type { XmppDnsResolver } from '../s2s/dnsResolver';
@@ -229,15 +230,23 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	 * Decides a message a remote server sent into a room before anything is done with it (security-labels R7, R8):
 	 * the label it accepted the message with, or a refusal.
 	 */
-	private async authorizeLabelledMessage(rid: string, peerDomain: string, securityLabels: Element[]): Promise<XmppMessageDecision> {
+	private async authorizeLabelledMessage(
+		rid: string,
+		peerDomain: string,
+		securityLabels: Element[],
+		correction?: { authorKey: string; replaceId?: string },
+	): Promise<XmppMessageDecision> {
 		if (!this.securityLabelsOn) {
 			return { accept: true };
 		}
+		const replaces =
+			correction?.replaceId && this.deriveMessageId({ rid, authorKey: correction.authorKey, senderId: correction.replaceId });
 		return Abac.authorizeXmppMessage({
 			labels: securityLabels.map((label) => label.toString()),
 			peerDomain,
 			peerAttributes: this.getPeerClearance(peerDomain),
 			rid,
+			...(replaces && { replaces }),
 		});
 	}
 
@@ -416,7 +425,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	}
 
 	async registerHostedRoom(room: IRoom): Promise<void> {
-		this.syncHostedRoomWithCore(room);
+		await this.syncHostedRoomWithCore(room);
 	}
 
 	async inviteToHostedRoom(rid: string, inviterId: string, jid: string): Promise<void> {
@@ -432,7 +441,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			return;
 		}
 
-		this.syncHostedRoomWithCore(room);
+		await this.syncHostedRoomWithCore(room);
 		this.server.mucInvite({
 			roomId: coreRoomIdOf(room.xmppFederation.muc),
 			inviteeJid: toBareJid(jid),
@@ -457,7 +466,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			return;
 		}
 
-		this.syncHostedRoomWithCore(room);
+		await this.syncHostedRoomWithCore(room);
 		this.server.mucAddLocalOccupant({
 			roomId: coreRoomIdOf(room.xmppFederation.muc),
 			localJid,
@@ -494,26 +503,42 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		// The payload may be partial; a missing `t` must not read as a private group
 		const current = await Rooms.findOneById(room._id, { projection: HOSTED_ROOM_PROJECTION });
 		if (current) {
-			this.syncHostedRoomWithCore(current);
+			await this.syncHostedRoomWithCore(current);
 		}
 	}
 
-	private syncHostedRoomWithCore(room: Pick<IRoom, 't' | 'topic' | 'xmppFederation'>): void {
+	/** Registers a hosted room with the core, its subject labelled with the highest classification the room accepts (security-labels R15). */
+	private async syncHostedRoomWithCore(room: Pick<IRoom, '_id' | 't' | 'topic' | 'xmppFederation'>): Promise<void> {
 		if (!this.server || !isRoomXMPPHostedMuc(room)) {
 			return;
 		}
-		this.server.mucCreateRoom({
+		const subjectLabel = await this.subjectLabelOf(room._id);
+		this.server?.mucCreateRoom({
 			roomId: coreRoomIdOf(room.xmppFederation.muc),
 			public: room.t === 'c',
 			subject: room.topic ?? '',
+			...(subjectLabel && { subjectLabel }),
 		});
+	}
+
+	private async subjectLabelOf(rid: string): Promise<Element | undefined> {
+		if (!this.securityLabelsOn) {
+			return undefined;
+		}
+		try {
+			const encoded = await Abac.xmppSubjectLabel(rid);
+			return encoded ? parseXml(encoded) : undefined;
+		} catch (err) {
+			this.logger.error({ msg: 'Failed to label a hosted room subject', rid, err });
+			return undefined;
+		}
 	}
 
 	/** Re-registers every hosted room and its local occupants with the core. */
 	private async registerHostedRooms(): Promise<void> {
 		const rooms = await Rooms.findByXMPPRole('host-muc', { projection: HOSTED_ROOM_PROJECTION }).toArray();
 		for (const room of rooms) {
-			this.syncHostedRoomWithCore(room);
+			await this.syncHostedRoomWithCore(room);
 			await this.registerLocalOccupants(room);
 		}
 		if (rooms.length) {
@@ -640,7 +665,10 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			await Rooms.setXMPPFederationById(rid, { version: 1, role: 'dm', with: remoteJid, origin: domainOfJid(remoteJid) });
 		}
 
-		const decision = await this.authorizeLabelledMessage(rid, domainOfJid(remoteJid), parseSecurityLabels(event.raw));
+		const decision = await this.authorizeLabelledMessage(rid, domainOfJid(remoteJid), parseSecurityLabels(event.raw), {
+			authorKey: remoteJid,
+			replaceId: event.replaceId,
+		});
 		if (!decision.accept) {
 			await this.server?.refuseMessage(event.raw, decision.condition);
 			return;
@@ -744,7 +772,10 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		if (!room) {
 			return { accept: false, condition: 'policy-violation' };
 		}
-		const decision = await this.authorizeLabelledMessage(room._id, domainOfJid(params.occupantJid), parseSecurityLabels(params.message));
+		const decision = await this.authorizeLabelledMessage(room._id, domainOfJid(params.occupantJid), parseSecurityLabels(params.message), {
+			authorKey: normalizeUserBareJid(params.occupantJid),
+			replaceId: parseReplaceId(params.message),
+		});
 		return decision.accept ? { accept: true } : { accept: false, condition: decision.condition };
 	}
 
@@ -875,7 +906,10 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			return;
 		}
 		// The room reflected it only once accepted; this gives the label it was accepted with
-		const decision = await this.authorizeLabelledMessage(room._id, domainOfJid(fromJid), securityLabel ? [securityLabel] : []);
+		const decision = await this.authorizeLabelledMessage(room._id, domainOfJid(fromJid), securityLabel ? [securityLabel] : [], {
+			authorKey: normalizeUserBareJid(fromJid),
+			replaceId,
+		});
 		if (!decision.accept) {
 			return;
 		}
@@ -917,7 +951,12 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			return;
 		}
 		// A refusal stays local: an error sent into the room could have this server's occupants removed (security-labels R17, Q6)
-		const decision = await this.authorizeLabelledMessage(room._id, domainOfJid(roomJid), parseSecurityLabels(raw));
+		// XEP-0308 requires the same nick; the occupant id keeps a later holder of the nick from correcting
+		const authorKey = occupantId ? `${fromNick}\0${occupantId}` : fromNick;
+		const decision = await this.authorizeLabelledMessage(room._id, domainOfJid(roomJid), parseSecurityLabels(raw), {
+			authorKey,
+			replaceId,
+		});
 		if (!decision.accept) {
 			return;
 		}
@@ -929,8 +968,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		await this.receiveMessage({
 			rid: room._id,
 			author,
-			// XEP-0308 requires the same nick; the occupant id keeps a later holder of the nick from correcting
-			authorKey: occupantId ? `${fromNick}\0${occupantId}` : fromNick,
+			authorKey,
 			originDomain: domainOfJid(roomJid),
 			body,
 			roomStanzaId,
