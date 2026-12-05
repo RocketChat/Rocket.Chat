@@ -1,13 +1,15 @@
 import i18next from 'i18next';
 import { Suspense } from 'preact/compat';
 import { useEffect } from 'preact/hooks';
-import { parse } from 'query-string';
+import queryString from 'query-string';
 import { I18nextProvider } from 'react-i18next';
 
 import App from './App';
 import SDKProvider from '../../providers/SDKProvider';
 import ServerProvider from '../../providers/ServerProvider';
 import { Provider as StoreProvider, Consumer as StoreConsumer } from '../../store';
+
+const { parse } = queryString;
 
 const serverURL =
 	window.SERVER_URL ?? parse(window.location.search).serverUrl ?? (process.env.NODE_ENV === 'development' ? 'http://localhost:3000' : null);
