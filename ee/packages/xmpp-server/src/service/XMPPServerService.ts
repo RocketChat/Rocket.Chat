@@ -1186,21 +1186,24 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		if (!this.server || !this.presenceEnabled) {
 			return;
 		}
-		const remoteJid = remoteUsernameOf(event.from);
-
 		const localUser = await this.findLocalUser(event.to);
-		const remoteUser = localUser && remoteJid && (await Users.findOneByUsername(remoteJid, { projection: { _id: 1 } }));
-		const sharesDm =
-			localUser &&
-			remoteUser &&
-			(await Rooms.findOneXMPPDirectMessageByUserIdAndRemoteJid(localUser._id, remoteJid, { projection: { _id: 1 } }));
 
-		if (sharesDm) {
+		if (localUser && (await this.sharesDirectMessage(localUser, event.from))) {
 			await this.server.sendSubscription({ from: event.to, to: event.from, type: 'subscribed' });
 			await this.server.sendSubscription({ from: event.to, to: event.from, type: 'subscribe' });
 		} else {
 			await this.server.sendSubscription({ from: event.to, to: event.from, type: 'unsubscribed' });
 		}
+	}
+
+	/** Whether the remote user `remoteJid` names already shares an XMPP direct message with `localUser` (ADR 0010). */
+	private async sharesDirectMessage(localUser: Pick<IUser, '_id'>, remoteJid: string): Promise<boolean> {
+		const remoteUsername = remoteUsernameOf(remoteJid);
+		const remoteUser = remoteUsername && (await Users.findOneByUsername(remoteUsername, { projection: { _id: 1 } }));
+		return (
+			!!remoteUser &&
+			!!(await Rooms.findOneXMPPDirectMessageByUserIdAndRemoteJid(localUser._id, remoteUsername, { projection: { _id: 1 } }))
+		);
 	}
 
 	/** Changes exactly when a setting the listener is bound to changes. */
