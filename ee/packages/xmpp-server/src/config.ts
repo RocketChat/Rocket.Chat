@@ -58,6 +58,7 @@ export const XMPP_SERVER_DEFAULTS = {
 	outboundQueueLimit: 256,
 	maxConcurrentDialbackVerifications: 64,
 	mucDecisionTimeoutMs: 10_000,
+	iqTimeoutMs: 30_000,
 } as const;
 
 /** Inbound: advertise STARTTLS as required. Outbound: abort if the peer lacks STARTTLS. */
@@ -95,6 +96,8 @@ export type XMPPServerConfig = TlsRequirement & {
 	securityLabelsOn?: () => boolean;
 	/** How long a hosted room waits for a decision on a message before refusing it. */
 	mucDecisionTimeoutMs?: number;
+	/** How long a request IQ this server sends waits for its answer. */
+	iqTimeoutMs?: number;
 	logger?: Logger;
 };
 
@@ -142,6 +145,7 @@ export function resolveConfig(config: XMPPServerConfig): ResolvedXMPPServerConfi
 		delegates: config.delegates ?? {},
 		securityLabelsOn: config.securityLabelsOn ?? (() => false),
 		mucDecisionTimeoutMs: config.mucDecisionTimeoutMs ?? XMPP_SERVER_DEFAULTS.mucDecisionTimeoutMs,
+		iqTimeoutMs: config.iqTimeoutMs ?? XMPP_SERVER_DEFAULTS.iqTimeoutMs,
 		logger: config.logger ?? pino({ name: 'xmpp-server' }),
 	};
 }
