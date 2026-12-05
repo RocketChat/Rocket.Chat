@@ -54,6 +54,14 @@ describe('BaseRuntimeSubprocessController', () => {
 		{ timeout: 30_000 },
 	);
 
+	it('starts the subprocess with the same request timeout the host uses', () => {
+		const { spawnargs } = (controller as unknown as { process: { spawnargs: string[] } }).process;
+		const timeoutArgIndex = spawnargs.indexOf('--requestTimeout');
+
+		assert.notStrictEqual(timeoutArgIndex, -1);
+		assert.strictEqual(spawnargs[timeoutArgIndex + 1], String((controller as unknown as { options: { timeout: number } }).options.timeout));
+	});
+
 	it('correctly identifies a call to the message bridge', { timeout: 15_000 }, async () => {
 		const messageBridge = manager.getBridges().getMessageBridge();
 		const doCreateSpy = mock.method(messageBridge, 'doCreate', () => Promise.resolve('random-message-id'));

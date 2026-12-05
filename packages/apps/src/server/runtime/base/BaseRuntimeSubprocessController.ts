@@ -82,7 +82,7 @@ export abstract class BaseRuntimeSubprocessController extends EventEmitter imple
 
 	protected readonly debug: debug.Debugger;
 
-	private readonly options = {
+	protected readonly options = {
 		timeout: getRuntimeTimeout(),
 	};
 
