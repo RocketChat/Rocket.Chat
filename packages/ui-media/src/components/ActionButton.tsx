@@ -3,7 +3,7 @@ import type { Keys } from '@rocket.chat/icons';
 import type { ComponentProps, ReactElement } from 'react';
 import { forwardRef } from 'react';
 
-import { getButtonVariant } from './getButtonVariant';
+import { getButtonVariant } from './getButtonVariant.js';
 
 export type ActionButtonProps = {
 	label: string;
@@ -29,7 +29,6 @@ const ActionButton = forwardRef<HTMLButtonElement, ActionButtonProps>(function A
 
 	return (
 		<Button
-			label={label}
 			size={size}
 			variant={getButtonVariant({ secondary, danger })}
 			icon={typeof icon === 'string' ? <Icon size={size === 'large' ? 20 : 16} name={icon} /> : icon}

@@ -1,5 +1,5 @@
 import type { AbacAttributeDefinitionChangeType, AbacActionPerformed, Serialized } from '@rocket.chat/core-typings';
-import { Box, InputBox, Pagination } from '@rocket.chat/fuselage';
+import { InputBox, Pagination } from '@rocket.chat/fuselage';
 import type { OperationResult } from '@rocket.chat/rest-typings';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
 import {
@@ -20,6 +20,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FilterBar, FilterBarFilters } from '../../../../components/FilterBar';
+import TableIconLabel from '../../../../components/TableCells/TableIconLabel';
 import { ABACQueryKeys } from '../../../../lib/queryKeys';
 import DateRangePicker, { type DateRangePreset } from '../../moderation/helpers/DateRangePicker';
 
@@ -206,9 +207,7 @@ const LogsPage = () => {
 				</FilterBarFilters>
 			</FilterBar>
 			{(!data || data.events?.length === 0) && !isLoading ? (
-				<Box display='flex' justifyContent='center' height='full'>
-					<GenericNoResults icon='extended-view' title={t('ABAC_No_logs')} description={t('ABAC_No_logs_description')} />
-				</Box>
+				<GenericNoResults icon='extended-view' title={t('ABAC_No_logs')} description={t('ABAC_No_logs_description')} />
 			) : (
 				<>
 					<GenericTable>
@@ -228,12 +227,7 @@ const LogsPage = () => {
 								return (
 									<GenericTableRow key={eventInfo.id}>
 										<GenericTableCell truncate title={eventInfo.user}>
-											{eventInfo.userAvatar && (
-												<Box is='span' marginInlineEnd={4}>
-													{eventInfo.userAvatar}
-												</Box>
-											)}
-											{eventInfo.user}
+											<TableIconLabel icon={eventInfo.userAvatar}>{eventInfo.user}</TableIconLabel>
 										</GenericTableCell>
 										<GenericTableCell truncate>{eventInfo.action}</GenericTableCell>
 										<GenericTableCell truncate>{eventInfo.room}</GenericTableCell>

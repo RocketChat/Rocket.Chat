@@ -1,14 +1,20 @@
-import { Box, ButtonGroup, Stack } from '@rocket.chat/fuselage';
+import { ILivechatAgentStatus } from '@rocket.chat/core-typings';
 import {
 	ContextualbarClose,
+	ContextualbarEmptyContent,
 	ContextualbarHeader,
 	ContextualbarScrollableContent,
 	ContextualbarSkeletonBody,
 	ContextualbarTitle,
+	InfoPanel,
+	InfoPanelActionGroup,
+	InfoPanelAvatar,
+	InfoPanelField,
 	InfoPanelLabel,
+	InfoPanelSection,
 	InfoPanelText,
+	InfoPanelTitle,
 	UserInfoAvatar,
-	UserInfoUsername,
 } from '@rocket.chat/ui-client';
 import { useEndpoint, useRouter } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
@@ -41,7 +47,7 @@ const AgentInfo = ({ uid }: AgentInfoProps) => {
 	}
 
 	if (isError || !data.user) {
-		return <Box marginBlockStart={16}>{t('User_not_found')}</Box>;
+		return <ContextualbarEmptyContent icon='user' title={t('User_not_found')} />;
 	}
 
 	const { username, statusLivechat, status: userStatus } = data.user;
@@ -53,33 +59,41 @@ const AgentInfo = ({ uid }: AgentInfoProps) => {
 				<ContextualbarClose onClick={() => router.navigate('/omnichannel/agents')} />
 			</ContextualbarHeader>
 			<ContextualbarScrollableContent>
-				{username && (
-					<Box alignSelf='center'>
-						<UserInfoAvatar username={username} />
-					</Box>
-				)}
-				<ButtonGroup align='center'>
-					<AgentInfoAction
-						key={t('Edit')}
-						title={t('Edit')}
-						label={t('Edit')}
-						onClick={() => router.navigate(`/omnichannel/agents/edit/${uid}`)}
-						icon='edit'
-					/>
-					<AgentInfoAction key={t('Remove')} title={t('Remove')} label={t('Remove')} onClick={handleDelete} icon='trash' />
-				</ButtonGroup>
-				<Box marginBlockStart='x20'>
-					<UserInfoUsername username={username} status={<UserStatus status={userStatus} />} />
-				</Box>
-				<Stack gap='x8'>
-					{statusLivechat && (
-						<>
-							<InfoPanelLabel>{t('Livechat_status')}</InfoPanelLabel>
-							<InfoPanelText>{statusLivechat === 'available' ? t('Available') : t('Not_Available')}</InfoPanelText>
-						</>
+				<InfoPanel>
+					<InfoPanelSection>
+						{username && (
+							<InfoPanelAvatar>
+								<UserInfoAvatar username={username} />
+							</InfoPanelAvatar>
+						)}
+						<InfoPanelActionGroup>
+							<AgentInfoAction
+								key={t('Edit')}
+								title={t('Edit')}
+								label={t('Edit')}
+								onClick={() => router.navigate(`/omnichannel/agents/edit/${uid}`)}
+								icon='edit'
+							/>
+							<AgentInfoAction key={t('Remove')} title={t('Remove')} label={t('Remove')} onClick={handleDelete} icon='trash' />
+						</InfoPanelActionGroup>
+					</InfoPanelSection>
+					{username && (
+						<InfoPanelSection>
+							<InfoPanelTitle title={username} icon={<UserStatus status={userStatus} />} />
+						</InfoPanelSection>
 					)}
-					{MaxChatsPerAgentDisplay && <MaxChatsPerAgentDisplay maxNumberSimultaneousChat={data.user.livechat?.maxNumberSimultaneousChat} />}
-				</Stack>
+					<InfoPanelSection>
+						{statusLivechat && (
+							<InfoPanelField>
+								<InfoPanelLabel>{t('Livechat_status')}</InfoPanelLabel>
+								<InfoPanelText>{statusLivechat === ILivechatAgentStatus.AVAILABLE ? t('Available') : t('Not_Available')}</InfoPanelText>
+							</InfoPanelField>
+						)}
+						{MaxChatsPerAgentDisplay && (
+							<MaxChatsPerAgentDisplay maxNumberSimultaneousChat={data.user.livechat?.maxNumberSimultaneousChat} />
+						)}
+					</InfoPanelSection>
+				</InfoPanel>
 			</ContextualbarScrollableContent>
 		</>
 	);

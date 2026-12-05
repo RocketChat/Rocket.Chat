@@ -1,5 +1,4 @@
-import { Box } from '@rocket.chat/fuselage';
-import { FormSkeleton } from '@rocket.chat/ui-client';
+import { FormSkeleton, GenericNoResults } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -29,7 +28,7 @@ const EditDepartmentWithAllowedForwardData = ({ data, ...props }: Omit<EditDepar
 	}
 
 	if (isError) {
-		return <Box marginBlockStart={16}>{t('Not_Available')}</Box>;
+		return <GenericNoResults icon='warning' title={t('Not_Available')} />;
 	}
 
 	return <EditDepartment data={data} allowedToForwardData={allowedToForwardData} {...props} />;

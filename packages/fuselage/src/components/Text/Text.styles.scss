@@ -34,4 +34,8 @@
 	&--truncate {
 		@include use-with-truncated-text;
 	}
+
+	&--break-words {
+		overflow-wrap: anywhere;
+	}
 }

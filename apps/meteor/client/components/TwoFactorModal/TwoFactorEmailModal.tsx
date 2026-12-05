@@ -1,13 +1,14 @@
-import { Box, Button, ButtonGroup, Stack } from '@rocket.chat/fuselage';
+import { Button, ButtonGroup, Stack } from '@rocket.chat/fuselage';
 import { FieldGroup, TextInput, Field, FieldLabel, FieldRow, FieldError } from '@rocket.chat/fuselage-forms';
 import { GenericModal } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch, useEndpoint } from '@rocket.chat/ui-contexts';
 import { useEffect } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import type { OnConfirm } from './TwoFactorModal';
 import { Method } from './TwoFactorModal';
+import { getErrorMessage } from '../../lib/errorHandling';
 
 export type TwoFactorEmailModalProps = {
 	onConfirm: OnConfirm;
@@ -32,16 +33,10 @@ const TwoFactorEmailModal = ({ onConfirm, onClose, invalidAttempt, emailOrUserna
 	const dispatchToastMessage = useToastMessageDispatch();
 	const { t } = useTranslation();
 
-	const {
-		control,
-		handleSubmit,
-		setError,
-		setValue,
-		clearErrors,
-		formState: { errors, isSubmitting },
-	} = useForm<TwoFactorEmailFormData>({
+	const { control, handleSubmit, setError, setValue, clearErrors } = useForm<TwoFactorEmailFormData>({
 		defaultValues: { code: '' },
 	});
+	const { errors, isSubmitting } = useFormState({ control });
 
 	useEffect(() => {
 		if (invalidAttempt) {
@@ -68,7 +63,9 @@ const TwoFactorEmailModal = ({ onConfirm, onClose, invalidAttempt, emailOrUserna
 			const expired = errorType === 'error-challenge-expired' || errorType === 'error-challenge-not-found';
 			dispatchToastMessage({
 				type: 'error',
-				message: expired ? t('Two-factor_authentication_expired') : t('error-email-send-failed', { message: error }),
+				message: expired
+					? t('Two-factor_authentication_expired')
+					: t('error-email-send-failed', { message: getErrorMessage(error, 'Something_went_wrong') }),
 			});
 		}
 	};
@@ -87,7 +84,7 @@ const TwoFactorEmailModal = ({ onConfirm, onClose, invalidAttempt, emailOrUserna
 
 	return (
 		<GenericModal
-			wrapperFunction={(props) => <Box is='form' onSubmit={onSubmit} {...props} />}
+			onSubmit={onSubmit}
 			onCancel={onClose}
 			confirmText={t('Verify')}
 			title={t('Enter_authentication_code')}

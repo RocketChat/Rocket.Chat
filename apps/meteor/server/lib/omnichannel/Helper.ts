@@ -1,6 +1,6 @@
 import { Apps, AppEvents } from '@rocket.chat/apps';
 import { LivechatTransferEventType } from '@rocket.chat/apps-engine/definition/livechat';
-import { api, Message, Omnichannel, ClientSafeError } from '@rocket.chat/core-services';
+import { api, Message, Omnichannel, ClientSafeError, Authorization } from '@rocket.chat/core-services';
 import type {
 	ILivechatVisitor,
 	IOmnichannelRoom,
@@ -49,7 +49,6 @@ import { checkOnlineAgents, getOnlineAgents } from './service-status';
 import { saveTransferHistory } from './transfer';
 import { sendNotification } from '../../hooks/messages/sendNotificationsOnMessage';
 import { settings } from '../../settings';
-import { hasRoleAsync } from '../authorization/hasRole';
 import { callbacks } from '../callbacks';
 import { i18n } from '../i18n';
 import {
@@ -64,7 +63,7 @@ import {
 
 const logger = new Logger('LivechatHelper');
 export const allowAgentSkipQueue = (agent: SelectedAgent) => {
-	return hasRoleAsync(agent.agentId, 'bot');
+	return Authorization.hasAnyRole(agent.agentId, ['bot']);
 };
 export const prepareLivechatRoom = async (
 	rid: string,
@@ -276,7 +275,7 @@ export const createLivechatSubscription = async (
 		},
 		ts: new Date(),
 		...(department && { department }),
-	} as InsertionModel<ISubscription>;
+	};
 
 	const response = await Subscriptions.insertOne(subscriptionData);
 
@@ -478,7 +477,7 @@ export const forwardRoomToAgent = async (room: IOmnichannelRoom, transferData: T
 		throw new Error('error-invalid-inquiry');
 	}
 
-	if (oldServedBy && agentId === oldServedBy._id) {
+	if (agentId === oldServedBy?._id) {
 		throw new Error('error-selected-agent-room-agent-are-same');
 	}
 

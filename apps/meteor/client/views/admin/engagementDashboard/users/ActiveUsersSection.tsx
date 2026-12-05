@@ -11,12 +11,12 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useActiveUsers } from './useActiveUsers';
+import ChartFrame from '../../../../components/dashboards/ChartFrame';
 import DownloadDataButton from '../../../../components/dashboards/DownloadDataButton';
 import CounterSet from '../../../../components/dataView/CounterSet';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
-import LegendSymbol from '../dataView/LegendSymbol';
-import ChartFrame from '../layout/ChartFrame';
 import EngagementDashboardCardFilter from '../layout/EngagementDashboardCardFilter';
+import LegendSymbol from '../layout/LegendSymbol';
 
 export type ActiveUsersSectionProps = {
 	timezone: 'utc' | 'local';
@@ -114,7 +114,9 @@ const ActiveUsersSection = ({ timezone }: ActiveUsersSectionProps) => {
 		<>
 			<EngagementDashboardCardFilter>
 				<DownloadDataButton
-					attachmentName={`ActiveUsersSection_start_${data?.start}_end_${data?.end ? subDays(new Date(data.end), 1).toISOString() : ''}`}
+					attachmentName={
+						data ? `ActiveUsersSection_start_${data.start.toISOString()}_end_${subDays(new Date(data.end), 1).toISOString()}` : ''
+					}
 					headers={['Date', 'DAU', 'WAU', 'MAU']}
 					dataAvailable={!!data}
 					dataExtractor={(): unknown[][] | undefined => {

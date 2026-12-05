@@ -14,8 +14,6 @@ import { Accounts } from 'meteor/accounts-base';
 import { DDP } from 'meteor/ddp';
 import { DDPCommon } from 'meteor/ddp-common';
 import { Meteor } from 'meteor/meteor';
-import type { RateLimiterOptionsToCheck } from 'meteor/rate-limit';
-import { RateLimiter } from 'meteor/rate-limit';
 import _ from 'underscore';
 
 import { canBypassRateLimit, checkPermissions, parseDeprecation } from './api.helpers';
@@ -42,6 +40,14 @@ import type {
 } from './definition';
 import { getUserInfo } from './lib/getUserInfo';
 import { parseJsonQuery } from './lib/parseJsonQuery';
+import type { RateLimiterOptionsToCheck, RouteRateLimiter } from './lib/routeRateLimiters';
+import {
+	addRouteRateLimiter,
+	consumeRouteRateLimit,
+	getRouteRateLimiter,
+	hasRouteRateLimiter,
+	updateRouteRateLimiterOptions,
+} from './lib/routeRateLimiters';
 import type { APIActionContext } from './router';
 import { RocketChatAPIRouter } from './router';
 import { isObject } from '../../lib/utils/isObject';
@@ -152,13 +158,6 @@ export const defaultRateLimiterOptions: RateLimiterOptions = {
 	numRequestsAllowed: settings.get<number>('API_Enable_Rate_Limiter_Limit_Calls_Default'),
 	intervalTimeInMS: settings.get<number>('API_Enable_Rate_Limiter_Limit_Time_Default'),
 };
-const rateLimiterDictionary: Record<
-	string,
-	{
-		rateLimiter: RateLimiter;
-		options: RateLimiterOptions;
-	}
-> = {};
 
 export const generateConnection = (
 	ipAddress: string,
@@ -422,16 +421,16 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 		};
 	}
 
-	protected getRateLimiter(route: string): { rateLimiter: RateLimiter; options: RateLimiterOptions } {
-		return rateLimiterDictionary[route];
+	protected getRateLimiter(route: string): RouteRateLimiter {
+		return getRouteRateLimiter(route);
 	}
 
 	protected async shouldVerifyRateLimit(route: string, userId?: string): Promise<boolean> {
 		return (
-			rateLimiterDictionary.hasOwnProperty(route) &&
+			hasRouteRateLimiter(route) &&
 			settings.get<boolean>('API_Enable_Rate_Limiter') === true &&
 			(process.env.NODE_ENV !== 'development' || settings.get<boolean>('API_Enable_Rate_Limiter_Dev') === true) &&
-			!(userId && (await canBypassRateLimit(userId, rateLimiterDictionary[route].options.bypassPermissions)))
+			!(userId && (await canBypassRateLimit(userId, getRouteRateLimiter(route).options.bypassPermissions)))
 		);
 	}
 
@@ -445,26 +444,7 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 			return;
 		}
 
-		rateLimiterDictionary[objectForRateLimitMatch.route].rateLimiter.increment(objectForRateLimitMatch);
-		const attemptResult = await rateLimiterDictionary[objectForRateLimitMatch.route].rateLimiter.check(objectForRateLimitMatch);
-		const timeToResetAttempsInSeconds = Math.ceil(attemptResult.timeToReset / 1000);
-		response.headers.set(
-			'X-RateLimit-Limit',
-			String(rateLimiterDictionary[objectForRateLimitMatch.route].options.numRequestsAllowed ?? ''),
-		);
-		response.headers.set('X-RateLimit-Remaining', String(attemptResult.numInvocationsLeft));
-		response.headers.set('X-RateLimit-Reset', String(new Date().getTime() + attemptResult.timeToReset));
-
-		if (!attemptResult.allowed) {
-			throw new ClientSafeError(
-				'error-too-many-requests',
-				`Error, too many requests. Please slow down. You must wait ${timeToResetAttempsInSeconds} seconds before trying this endpoint again.`,
-				{
-					timeToReset: attemptResult.timeToReset,
-					seconds: timeToResetAttempsInSeconds,
-				},
-			);
-		}
+		consumeRouteRateLimit(objectForRateLimitMatch, response);
 	}
 
 	public registerRateLimiterForRoute({
@@ -530,27 +510,13 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 			throw new ClientSafeError('"rateLimiterOptions" must be an object');
 		}
 		if (!rateLimiterOptions.numRequestsAllowed) {
-			throw new ClientSafeError(`You must set "numRequestsAllowed" property in rateLimiter for REST API endpoint: ${routes}`);
+			throw new ClientSafeError(`You must set "numRequestsAllowed" property in rateLimiter for REST API endpoint: ${routes.join(',')}`);
 		}
 		if (!rateLimiterOptions.intervalTimeInMS) {
-			throw new ClientSafeError(`You must set "intervalTimeInMS" property in rateLimiter for REST API endpoint: ${routes}`);
+			throw new ClientSafeError(`You must set "intervalTimeInMS" property in rateLimiter for REST API endpoint: ${routes.join(',')}`);
 		}
 		const addRateLimitRuleToEveryRoute = (routes: string[]) => {
-			routes.forEach((route) => {
-				rateLimiterDictionary[route] = {
-					rateLimiter: new RateLimiter(),
-					options: rateLimiterOptions,
-				};
-				const rateLimitRule = {
-					IPAddr: (input: any) => input,
-					route,
-				};
-				rateLimiterDictionary[route].rateLimiter.addRule(
-					rateLimitRule,
-					rateLimiterOptions.numRequestsAllowed as number,
-					rateLimiterOptions.intervalTimeInMS as number,
-				);
-			});
+			routes.forEach((route) => addRouteRateLimiter(route, rateLimiterOptions));
 		};
 		routes.map((route) => this.namedRoutes(route, endpoints)).map(addRateLimitRuleToEveryRoute);
 	}
@@ -776,7 +742,9 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 					Object.assign(_options, extraOptions);
 				}
 				// Add a try/catch for each endpoint
-				const originalAction = (operations[method as keyof Operations<TPathPattern, TOptions>] as Record<string, any>).action;
+				const originalAction: (this: unknown) => Promise<unknown> = (
+					operations[method as keyof Operations<TPathPattern, TOptions>] as Record<string, any>
+				).action;
 
 				if (options.deprecation && shouldBreakInVersion(options.deprecation.version)) {
 					throw new ClientSafeError('error-deprecated', `The endpoint ${route} should be removed`);
@@ -814,7 +782,7 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 									typeof _options.validateParams === 'function' ? _options.validateParams : _options.validateParams[requestMethod];
 
 								if (validatorFunc && !validatorFunc(requestMethod === 'GET' ? this.queryParams : this.bodyParams)) {
-									throw new ClientSafeError('error-invalid-params', validatorFunc.errors?.map((error: any) => error.message).join('\n '));
+									throw new ClientSafeError('error-invalid-params', validatorFunc.errors?.map((error) => error.message).join('\n '));
 								}
 							}
 							if (
@@ -915,10 +883,7 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 	}
 
 	public updateRateLimiterDictionaryForRoute(route: string, numRequestsAllowed: number, intervalTimeInMS?: number): void {
-		if (rateLimiterDictionary[route]) {
-			rateLimiterDictionary[route].options.numRequestsAllowed =
-				numRequestsAllowed ?? rateLimiterDictionary[route].options.numRequestsAllowed;
-			rateLimiterDictionary[route].options.intervalTimeInMS = intervalTimeInMS ?? rateLimiterDictionary[route].options.intervalTimeInMS;
+		if (updateRouteRateLimiterOptions(route, numRequestsAllowed, intervalTimeInMS)) {
 			this.reloadRoutesToRefreshRateLimiter();
 		}
 	}
@@ -995,7 +960,7 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 			{ authRequired: false, userWithoutUsername: true },
 			{
 				async post() {
-					const request = this.request as unknown as Request;
+					const { request } = this;
 					const args = loginCompatibility(this.bodyParams, request);
 
 					const invocation = new DDPCommon.MethodInvocation({
@@ -1003,7 +968,9 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 					});
 
 					try {
-						const auth = await DDP._CurrentInvocation.withValue(invocation as any, async () => Meteor.callAsync('login', args));
+						const auth = await DDP._CurrentInvocation.withValue(invocation as any, async (): Promise<{ id: string; token: string }> =>
+							Meteor.callAsync('login', args),
+						);
 						const user = await Users.findOne(
 							{
 								_id: auth.id,
@@ -1108,9 +1075,11 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 				async get() {
 					console.warn('Warning: Default logout via GET will be removed in Restivus v1.0. Use POST instead.');
 					console.warn('    See https://github.com/kahmali/meteor-restivus/issues/100');
+					// oxlint-disable-next-line typescript/no-unsafe-return -- logout's result does not match the endpoint's declared response
 					return logout.call(this as any) as any;
 				},
 				async post() {
+					// oxlint-disable-next-line typescript/no-unsafe-return -- logout's result does not match the endpoint's declared response
 					return logout.call(this as any) as any;
 				},
 			},

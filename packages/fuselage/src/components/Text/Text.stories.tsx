@@ -64,6 +64,7 @@ export default {
 		fontScale: { control: 'select', options: fontScales },
 		color: { control: 'select', options: colors },
 		truncate: { control: 'boolean' },
+		breakWords: { control: 'boolean' },
 	},
 	args: {
 		children: 'The quick brown fox jumps over the lazy dog',
@@ -102,6 +103,17 @@ export const Truncate: Story = {
 	render: (args) => (
 		<div style={{ width: 200 }}>
 			<Text {...args} fontScale='p2' truncate />
+		</div>
+	),
+};
+
+/** A word longer than its line, such as a link, wraps at any character instead of overflowing. */
+export const BreakWords: Story = {
+	render: (args) => (
+		<div style={{ width: 200 }}>
+			<Text {...args} fontScale='p2' breakWords>
+				See https://example.com/a/very/long/path/that/would/otherwise/overflow
+			</Text>
 		</div>
 	),
 };

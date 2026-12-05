@@ -1,4 +1,4 @@
-import type { IOmnichannelBusinessUnit, ILivechatDepartment } from '@rocket.chat/core-typings';
+import type { IOmnichannelBusinessUnit } from '@rocket.chat/core-typings';
 import type { FindPaginated, ILivechatUnitModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
 import { LivechatUnitMonitors, LivechatDepartment, LivechatRooms, BaseRaw } from '@rocket.chat/models';
 import type { Filter, FindCursor, Db, FilterOperators, UpdateResult, DeleteResult, Document, UpdateFilter } from 'mongodb';
@@ -174,24 +174,6 @@ export class LivechatUnitRaw extends BaseRaw<IOmnichannelBusinessUnit> implement
 		};
 
 		return this.findOne<T, O>(query, options);
-	}
-
-	async findByMonitorId(monitorId: string): Promise<string[]> {
-		const monitoredUnits = await LivechatUnitMonitors.findByMonitorId(monitorId).toArray();
-		if (monitoredUnits.length === 0) {
-			return [];
-		}
-
-		return monitoredUnits.map((u) => u.unitId);
-	}
-
-	async findMonitoredDepartmentsByMonitorId(monitorId: string, includeDisabled: boolean): Promise<ILivechatDepartment[]> {
-		const monitoredUnits = await this.findByMonitorId(monitorId);
-
-		if (includeDisabled) {
-			return LivechatDepartment.findByUnitIds(monitoredUnits, {}).toArray();
-		}
-		return LivechatDepartment.findActiveByUnitIds(monitoredUnits, {}).toArray();
 	}
 
 	countUnits(): Promise<number> {

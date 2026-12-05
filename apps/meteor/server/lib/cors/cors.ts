@@ -84,12 +84,12 @@ export const securityHeaders: RootMiddleware = async (c, next) => {
 			.join(' ');
 		const external = [
 			settings.get<boolean>('Accounts_OAuth_Apple') && 'https://appleid.cdn-apple.com',
-			settings.get<boolean>('PiwikAnalytics_enabled') && settings.get('PiwikAnalytics_url'),
+			settings.get<boolean>('PiwikAnalytics_enabled') && settings.get<string>('PiwikAnalytics_url'),
 			settings.get<boolean>('GoogleAnalytics_enabled') && 'https://www.google-analytics.com',
 			'https://zapier.com',
 			...settings
 				.get<string>('Extra_CSP_Domains')
-				.split(/[ \n\,]/gim)
+				.split(/[ \n,]/gim)
 				.filter((e) => Boolean(e.trim())),
 		]
 			.filter(Boolean)

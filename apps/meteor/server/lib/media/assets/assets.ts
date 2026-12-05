@@ -306,7 +306,10 @@ class RocketChatAssetsClass {
 		});
 	}
 
-	public async processAsset(settingKey: string, settingValue: any): Promise<Record<string, any> | undefined> {
+	public async processAsset(
+		settingKey: string,
+		settingValue: Pick<IRocketChatAsset, 'url' | 'defaultUrl'> | undefined,
+	): Promise<Record<string, any> | undefined> {
 		if (settingKey.indexOf('Assets_') !== 0) {
 			return;
 		}
@@ -384,7 +387,9 @@ export async function addAssetToSetting(asset: string, value: IRocketChatAsset, 
 	if (currentValue && typeof currentValue === 'object' && currentValue.defaultUrl !== getAssetByKey(asset).defaultUrl) {
 		currentValue.defaultUrl = getAssetByKey(asset).defaultUrl;
 
-		(await Settings.updateValueById(key, currentValue)).modifiedCount && void notifyOnSettingChangedById(key);
+		if ((await Settings.updateValueById(key, currentValue)).modifiedCount) {
+			void notifyOnSettingChangedById(key);
+		}
 	}
 }
 

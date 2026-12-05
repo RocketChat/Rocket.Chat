@@ -54,6 +54,9 @@ of L1 and L3, and in the few L2 components that differ structurally.
    and on web they add `id`, `data-*`, `className`, `href`/`rel` and the closed `is` set. Shared code type-checks
    against the contract alone. `onClick` stays on web only as a `@deprecated` alias of `onPress` for one to two
    majors, and a codemod ships with the release that starts the deprecation.
+   The neutral API comes after the move to Tamagui: components migrate keeping the HTML attributes and DOM events
+   their web consumers use, and a later step decides which of them leave the API
+   ([policy 9](../frontend/fuselage-tamagui-components.md#policies)).
    The `ref` handle is only `{ focus(), blur() }`. A DOM element and a React Native host component both satisfy it
    as they are, so the web keeps handing out the element itself, with no imperative handle in between. Geometry is
    not part of the handle: `measure(ref)` is an L3 utility resolved per platform, reading `getBoundingClientRect`
