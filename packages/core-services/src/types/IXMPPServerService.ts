@@ -17,4 +17,6 @@ export interface IXMPPServerService {
 	leaveRemoteMUC(userId: string, rid: string): Promise<void>;
 	/** Creates or refreshes the local record of each remote XMPP user. */
 	ensureXMPPUsersExistLocally(jids: string[]): Promise<void>;
+	/** Whether the FMN Spiral 6 profile is on, and every setting that keeps the workspace from it */
+	fmnProfileStatus(): Promise<{ on: boolean; deviations: { id: string; detail: string }[] }>;
 }

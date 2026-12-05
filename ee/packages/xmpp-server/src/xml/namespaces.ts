@@ -11,6 +11,9 @@ export const NS_DISCO_ITEMS = 'http://jabber.org/protocol/disco#items';
 export const NS_PING = 'urn:xmpp:ping';
 export const NS_MUC = 'http://jabber.org/protocol/muc';
 export const NS_MUC_USER = 'http://jabber.org/protocol/muc#user';
+export const NS_MUC_ADMIN = 'http://jabber.org/protocol/muc#admin';
+export const NS_MUC_OWNER = 'http://jabber.org/protocol/muc#owner';
+export const NS_MUC_ROOMCONFIG = 'http://jabber.org/protocol/muc#roomconfig';
 export const NS_CONFERENCE = 'jabber:x:conference';
 /** XEP-0359 unique and stable stanza ids. */
 export const NS_SID = 'urn:xmpp:sid:0';
@@ -21,3 +24,19 @@ export const NS_OCCUPANT_ID = 'urn:xmpp:occupant-id:0';
 /** XEP-0258 security labels. */
 export const NS_SEC_LABEL = 'urn:xmpp:sec-label:0';
 export const NS_SEC_LABEL_CATALOG = 'urn:xmpp:sec-label:catalog:2';
+/** XEP-0202 entity time. */
+export const NS_TIME = 'urn:xmpp:time';
+/** XEP-0012 last activity. */
+export const NS_LAST_ACTIVITY = 'jabber:iq:last';
+/** XEP-0054 vcard-temp. */
+export const NS_VCARD = 'vcard-temp';
+/** XEP-0203 delayed delivery. */
+export const NS_DELAY = 'urn:xmpp:delay';
+/** XEP-0313 message archive management. */
+export const NS_MAM = 'urn:xmpp:mam:2';
+/** XEP-0297 stanza forwarding. */
+export const NS_FORWARD = 'urn:xmpp:forward:0';
+/** XEP-0059 result set management. */
+export const NS_RSM = 'http://jabber.org/protocol/rsm';
+/** XEP-0004 data forms. */
+export const NS_DATA_FORMS = 'jabber:x:data';

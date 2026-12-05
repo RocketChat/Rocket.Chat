@@ -4,12 +4,14 @@ import type Element from 'ltx/lib/Element';
 
 import type { ResolvedXMPPServerConfig } from '../config';
 import { InvalidJidError } from '../errors';
+import type { XMPPServerEventMap } from '../events';
 import { isDomainAllowed, normalizeDomain, withDomain } from '../jid/normalize';
 import type { Logger } from '../logger';
 import { XmppStream } from './XmppStream';
 import type { DialbackVerdict } from '../s2s/dialback';
 import { generateStreamId } from '../s2s/dialback';
-import { verifyPeerCertForDomain } from '../s2s/saslExternal';
+import { peerCertificateProblem, verifyPeerCertForDomain } from '../s2s/saslExternal';
+import { requiresTrustedPeer, tlsSecurityOptions } from '../s2s/tlsProfile';
 import { xml } from '../xml/build';
 import { NS_DIALBACK, NS_DIALBACK_FEATURE, NS_SASL, NS_TLS } from '../xml/namespaces';
 import { resolveElement } from '../xml/resolve';
@@ -27,6 +29,8 @@ export type InboundSessionDeps = {
 	onDomainAuthenticated(session: InboundSession, domain: string, authMethod: 'dialback' | 'sasl-external'): void;
 	onStanza(stanza: Element, session: InboundSession): void;
 	onClosed(session: InboundSession, error?: Error): void;
+	/** A peer was refused for its certificate (fmn-spiral-6 transport-security R4). */
+	onPeerRejected?(rejection: Omit<XMPPServerEventMap['tls.peerRejected'], 'direction'>): void;
 };
 
 /**
@@ -54,6 +58,8 @@ export class InboundSession {
 
 	private readonly authTimer: NodeJS.Timeout;
 
+	private ageTimer: NodeJS.Timeout | undefined;
+
 	constructor(
 		socket: net.Socket,
 		private readonly deps: InboundSessionDeps,
@@ -74,6 +80,7 @@ export class InboundSession {
 		});
 		this.stream.on('closed', ({ error }) => {
 			clearTimeout(this.authTimer);
+			clearTimeout(this.ageTimer);
 			if (!this.closed) {
 				this.closed = true;
 				this.deps.onClosed(this, error);
@@ -205,7 +212,13 @@ export class InboundSession {
 
 		this.stream.send(xml('proceed', { xmlns: NS_TLS }));
 		try {
-			await this.stream.upgradeToTls({ isServer: true, cert: config.tls.cert, key: config.tls.key, ca: config.tls.ca });
+			await this.stream.upgradeToTls({
+				isServer: true,
+				cert: config.tls.cert,
+				key: config.tls.key,
+				ca: config.tls.ca,
+				...tlsSecurityOptions(config),
+			});
 			this.stream.restart();
 		} catch (error) {
 			this.logger.debug({ err: error }, 'Inbound STARTTLS failed');
@@ -278,6 +291,10 @@ export class InboundSession {
 			return;
 		}
 
+		if (await this.refusedUntrustedPeer(originatingDomain)) {
+			return;
+		}
+
 		const { streamId } = this;
 		const verdict = await this.deps.requestDialbackVerification({ receivingDomain: to, originatingDomain, streamId, key });
 
@@ -291,6 +308,23 @@ export class InboundSession {
 		if (verdict === 'invalid') {
 			await this.stream.close({ condition: 'not-authorized' });
 		}
+	}
+
+	/** Under a profile that asks for it, ends the stream unless the peer's certificate proves `domain`; says whether it did. */
+	private async refusedUntrustedPeer(domain: string): Promise<boolean> {
+		if (!requiresTrustedPeer(this.deps.config)) {
+			return false;
+		}
+		const { tlsSocket } = this.stream;
+		const reason = tlsSocket ? peerCertificateProblem(tlsSocket, domain) : 'no-tls';
+		if (!reason) {
+			return false;
+		}
+		const detail = tlsSocket?.authorizationError ? String(tlsSocket.authorizationError) : undefined;
+		this.logger.warn({ domain, reason, remote: this.remoteAddress }, 'Peer certificate refused');
+		this.deps.onPeerRejected?.({ domain, reason, ...(detail && { detail }) });
+		await this.stream.close({ condition: 'policy-violation', text: 'A trusted certificate for the domain is required' });
+		return true;
 	}
 
 	private async handleDialbackVerify(stanza: Element): Promise<void> {
@@ -345,6 +379,11 @@ export class InboundSession {
 		}
 		this.authenticatedFromDomains.add(domain);
 		clearTimeout(this.authTimer);
+		const { maxSessionAgeMs } = this.deps.config;
+		if (maxSessionAgeMs > 0 && !this.ageTimer) {
+			this.ageTimer = setTimeout(() => void this.stream.close(), maxSessionAgeMs);
+			this.ageTimer.unref();
+		}
 		this.deps.onDomainAuthenticated(this, domain, authMethod);
 	}
 

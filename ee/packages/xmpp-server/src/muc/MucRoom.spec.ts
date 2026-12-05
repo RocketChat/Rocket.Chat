@@ -43,6 +43,35 @@ describe('MucRoom', () => {
 		expect(room.listOccupants().map((o) => o.nick)).toEqual(['alice']);
 	});
 
+	it('tells every newcomer the room is logged, with status 170 in its self-presence (fmn-spiral-6 logged-room R1)', async () => {
+		const { room, sent } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@other.tld/pc', 'bob'));
+
+		const selfCodes = (to: string) =>
+			sent
+				.filter(
+					(s) =>
+						s.attrs.to === to &&
+						s
+							.getChild('x')
+							?.getChildren('status')
+							.some((status) => status.attrs.code === '110'),
+				)
+				.map((s) =>
+					s
+						.getChild('x')
+						?.getChildren('status')
+						.map((status) => status.attrs.code),
+				);
+		// 100: the room is non-anonymous (fmn-spiral-6 managed-rooms R4)
+		expect(selfCodes('alice@remote.tld/pc')).toEqual([['100', '110', '170']]);
+		expect(selfCodes('bob@other.tld/pc')).toEqual([['100', '110', '170']]);
+		const othersPresence = sent.filter((s) => s.attrs.to === 'alice@remote.tld/pc' && s.attrs.from === 'team@conference.rc.tld/bob');
+		expect(othersPresence).toHaveLength(1);
+		expect(othersPresence.flatMap((s) => s.getChild('x')?.getChildren('status') ?? [])).toEqual([]);
+	});
+
 	it.each([
 		['joins', 0],
 		['rejoins', 1],
@@ -189,7 +218,7 @@ describe('MucRoom', () => {
 
 	it('invites a remote JID on behalf of a local member', () => {
 		const { room, sent } = setup();
-		room.addLocalOccupant({ nick: 'diego', realJid: 'diego@rc.tld', role: 'moderator' });
+		room.addLocalOccupant({ nick: 'diego', realJid: 'diego@rc.tld', affiliation: 'owner' });
 		sent.length = 0;
 
 		room.invite({ inviteeJid: 'alice@remote.tld', inviterJid: 'diego@rc.tld', reason: 'join us' });
@@ -199,7 +228,7 @@ describe('MucRoom', () => {
 		expect(sent[0].getChild('x')?.getChild('invite')?.attrs.from).toBe('diego@rc.tld');
 	});
 
-	it('denies a join the authorizer rejects and applies the granted role', async () => {
+	it('denies a join the authorizer rejects and applies the granted standing', async () => {
 		const denied = setup(async () => ({ allow: false, reason: 'members-only' }));
 		await denied.room.handleJoin(join('alice@remote.tld/pc', 'alice'));
 
@@ -207,10 +236,10 @@ describe('MucRoom', () => {
 		expect(denied.sent[0].getChild('error')?.getChild('registration-required')).toBeDefined();
 		expect(denied.room.listOccupants()).toHaveLength(0);
 
-		const allowed = setup(async () => ({ allow: true, role: 'moderator' }));
+		const allowed = setup(async () => ({ allow: true, affiliation: 'owner' }));
 		await allowed.room.handleJoin(join('alice@remote.tld/pc', 'alice'));
 
-		expect(allowed.room.listOccupants()[0].role).toBe('moderator');
+		expect(allowed.room.listOccupants()[0]).toMatchObject({ affiliation: 'owner', role: 'moderator' });
 	});
 
 	it('refuses a banned occupant with forbidden (hosted-muc R4)', async () => {
@@ -271,6 +300,25 @@ describe('MucRoom', () => {
 				?.getChildren('status')
 				.map((s) => s.attrs.code),
 		).toEqual(['307', '110']);
+	});
+
+	it('tells each remote occupant the room is gone, with the reason, and empties it (fmn-spiral-6 managed-rooms R11)', async () => {
+		const { room, sent } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+		room.addLocalOccupant({ nick: 'diego', realJid: 'diego@rc.tld' });
+		sent.length = 0;
+
+		room.close('Moving on');
+
+		expect(sent.map((s) => s.attrs.to).sort()).toEqual(['alice@remote.tld/pc', 'bob@remote.tld/pc']);
+		for (const notice of sent) {
+			const x = notice.getChild('x');
+			expect(notice.attrs).toMatchObject({ from: `${ROOM}/${notice.attrs.to.split('@')[0]}`, type: 'unavailable' });
+			expect(x?.getChild('item')?.attrs).toMatchObject({ affiliation: 'none', role: 'none' });
+			expect(x?.getChild('destroy')?.getChildText('reason')).toBe('Moving on');
+		}
+		expect(room.listOccupants()).toEqual([]);
 	});
 
 	it('tells the kicked occupant before the remaining occupants (R9)', async () => {

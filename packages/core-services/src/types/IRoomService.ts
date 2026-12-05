@@ -67,6 +67,24 @@ export interface IRoomService {
 	beforeTopicChange(room: IRoom): Promise<void>;
 	saveRoomName(roomId: string, userId: string, name: string): Promise<void>;
 	addUserRoleRoomScoped(fromUserId: string, userId: string, roomId: string, role: 'moderator' | 'owner' | 'leader' | 'user'): Promise<void>;
+	/** Takes a room role from a member on behalf of `fromUserId`, as far as their permissions allow */
+	removeUserRoleRoomScoped(fromUserId: string, userId: string, roomId: string, role: 'moderator' | 'owner'): Promise<void>;
+	/** Mutes or unmutes a member on behalf of `fromUserId`, as far as their permissions allow */
+	setMemberVoice(fromUserId: string, roomId: string, username: string, voice: boolean): Promise<void>;
+	/** Adds users to a room on behalf of `fromUserId`, as far as their permissions allow */
+	addUsersToRoomAs(fromUserId: string, roomId: string, usernames: string[]): Promise<void>;
+	/** Removes a member from a room on behalf of `fromUserId`, as far as their permissions allow */
+	removeUserFromRoomAs(fromUserId: string, roomId: string, username: string): Promise<void>;
+	/** Bans or unbans a user from a room on behalf of `fromUserId`, as far as their permissions allow */
+	setUserBanned(fromUserId: string, roomId: string, username: string, banned: boolean): Promise<void>;
+	/** Changes a room's settings on behalf of `fromUserId`, as far as their permissions allow */
+	saveRoomSettingsAs(
+		fromUserId: string,
+		roomId: string,
+		settings: Partial<{ roomName: string; roomDescription: string; roomType: 'c' | 'p'; readOnly: boolean; joinCode: string }>,
+	): Promise<void>;
+	/** Deletes a room on behalf of `fromUserId`, as far as their permissions allow */
+	eraseRoomAs(fromUserId: string, roomId: string): Promise<void>;
 	createUserSubscription(params: {
 		room: IRoom;
 		ts: Date;

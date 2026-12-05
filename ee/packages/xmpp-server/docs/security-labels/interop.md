@@ -14,7 +14,16 @@ run in the table at the end, with the date and the commit.
 2. **Rocket.Chat ⇄ Openfire** (G6). Openfire 5.1 is already in the package's test stack
    ([operations](../operations.md#the-openfire-stack)). Whether Openfire carries or checks
    XEP-0258 labels needs checking first. If it only passes them through, it tests carriage and
-   errors, not clearance decisions.
+   errors, not clearance decisions. A web search on 2026-12-05 found no Openfire plugin or
+   documentation for XEP-0258. Before the first run, check its disco#info for
+   `urn:xmpp:sec-label:0`; without it, Openfire is the no-label peer: scenarios that send it a
+   labelled stanza prove the withholding, not its reading.
+3. **Rocket.Chat ⇄ Prosody with `mod_seclabels`.** The module exists in prosody-modules
+   (https://modules.prosody.im/mod_seclabels.html). It is marked alpha, and it serves a label
+   catalog and carries labels without enforcing any policy. It can prove that a third-party server
+   reads our catalog (R19) and that labels survive a round trip through another codebase, which a
+   second Rocket.Chat cannot. It decides nothing, so clearance scenarios still need Rocket.Chat on
+   both ends. Isode M-Link remains the only known label-enforcing peer, if access ever comes.
 
 ## Setup
 
