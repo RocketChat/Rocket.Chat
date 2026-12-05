@@ -6,6 +6,8 @@ export type { ConnectionStatus, IncomingChatMessage, IncomingPresence, MucRemote
 export { escapeLocalpart, unescapeLocalpart } from './jid/escaping';
 export { normalizeDomain } from './jid/normalize';
 export { XmppError, InvalidJidError, DomainNotAllowedError, NotJoinedToRemoteRoomError, ServerNotRunningError } from './errors';
+export { IqErrorResponse, IqTimeoutError } from './iq/IqTracker';
+export type { IqRequestHandler, IqRequestType } from './iq/IqRegistry';
 export type { Logger } from './logger';
 export { resolveXmppServer } from './s2s/dnsResolver';
 export type { XmppDnsResolver, XmppServerAddress } from './s2s/dnsResolver';
