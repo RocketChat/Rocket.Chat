@@ -77,6 +77,14 @@ export interface IRoomService {
 	removeUserFromRoomAs(fromUserId: string, roomId: string, username: string): Promise<void>;
 	/** Bans or unbans a user from a room on behalf of `fromUserId`, as far as their permissions allow */
 	setUserBanned(fromUserId: string, roomId: string, username: string, banned: boolean): Promise<void>;
+	/** Changes a room's settings on behalf of `fromUserId`, as far as their permissions allow */
+	saveRoomSettingsAs(
+		fromUserId: string,
+		roomId: string,
+		settings: Partial<{ roomName: string; roomDescription: string; roomType: 'c' | 'p'; readOnly: boolean; joinCode: string }>,
+	): Promise<void>;
+	/** Deletes a room on behalf of `fromUserId`, as far as their permissions allow */
+	eraseRoomAs(fromUserId: string, roomId: string): Promise<void>;
 	createUserSubscription(params: {
 		room: IRoom;
 		ts: Date;

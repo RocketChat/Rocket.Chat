@@ -16,6 +16,7 @@ import { getNameForDMs } from './getNameForDMs';
 import { FederationActions } from './hooks/BeforeFederationActions';
 import { RoomMemberActions } from '../../../definition/IRoomTypeConfig';
 import { banUserFromRoomMethod } from '../../lib/banUserFromRoom';
+import { eraseRoom } from '../../lib/eraseRoom';
 import { getSubscriptionAutotranslateDefaultConfig } from '../../lib/getSubscriptionAutotranslateDefaultConfig';
 import { readThread } from '../../lib/messaging/threads/functions';
 import {
@@ -46,6 +47,7 @@ import { removeRoomLeader } from '../../meteor-methods/rooms/removeRoomLeader';
 import { removeRoomModerator } from '../../meteor-methods/rooms/removeRoomModerator';
 import { removeRoomOwner } from '../../meteor-methods/rooms/removeRoomOwner';
 import { removeUserFromRoomMethod } from '../../meteor-methods/rooms/removeUserFromRoom';
+import { saveRoomSettings } from '../../meteor-methods/rooms/saveRoomSettings';
 import { unmuteUserInRoom } from '../../meteor-methods/rooms/unmuteUserInRoom';
 
 export class RoomService extends ServiceClassInternal implements IRoomService {
@@ -315,6 +317,22 @@ export class RoomService extends ServiceClassInternal implements IRoomService {
 
 	async setUserBanned(fromUserId: string, roomId: string, username: string, banned: boolean): Promise<void> {
 		await (banned ? banUserFromRoomMethod : unbanUserFromRoom)(fromUserId, { rid: roomId, username });
+	}
+
+	async saveRoomSettingsAs(
+		fromUserId: string,
+		roomId: string,
+		settings: Partial<{ roomName: string; roomDescription: string; roomType: 'c' | 'p'; readOnly: boolean; joinCode: string }>,
+	): Promise<void> {
+		await saveRoomSettings(fromUserId, roomId, settings);
+	}
+
+	async eraseRoomAs(fromUserId: string, roomId: string): Promise<void> {
+		const user = await Users.findOneById(fromUserId, { projection: { name: 1, username: 1, roles: 1 } });
+		if (!user) {
+			throw new ClientSafeError('error-invalid-user', 'Invalid user');
+		}
+		await eraseRoom(roomId, user);
 	}
 
 	async createUserSubscription({
