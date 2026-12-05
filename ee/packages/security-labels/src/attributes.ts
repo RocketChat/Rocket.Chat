@@ -38,13 +38,14 @@ const ruleOf = (tagType: SecurityCategoryTagType): SpifAttributeRule => {
 	}
 };
 
-const slug = (name: string): string =>
-	name
+const slug = (name: string): string => {
+	const dashed = name
 		.normalize('NFKD')
 		.replace(/[̀-ͯ]/g, '')
 		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, '-')
-		.replace(/^-+|-+$/g, '');
+		.replace(/[^a-z0-9]+/g, '-');
+	return dashed.slice(dashed.startsWith('-') ? 1 : 0, dashed.endsWith('-') ? -1 : undefined);
+};
 
 const uniqueIn = (taken: Set<string>, wanted: string): string => {
 	let candidate = wanted;

@@ -85,6 +85,14 @@ describe('attributesFromPolicy', () => {
 		expect(generated[4].values).toEqual(['Y (1)', 'Y (2)']);
 	});
 
+	it('makes a key from a hostile tag name quickly, without leading or trailing hyphens', () => {
+		const name = `${'- '.repeat(20000)}Top Secret${' -'.repeat(20000)}`;
+		const started = performance.now();
+		const [, generated] = attributesFromPolicy(parseSpif(spif(tagSet('1', name, 'restrictive', '<spif:tagCategory name="X" lacv="1"/>'))));
+		expect(generated.key).toBe('top-secret');
+		expect(performance.now() - started).toBeLessThan(1000);
+	});
+
 	it('keeps all 93 values of a large tag', () => {
 		const values = Array.from({ length: 93 }, (_, index) => `<spif:tagCategory name="V${index}" lacv="${index + 1}"/>`).join('');
 		const [, big] = attributesFromPolicy(parseSpif(spif(tagSet('1', 'Big', 'permissive', values))));
