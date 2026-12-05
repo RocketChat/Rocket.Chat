@@ -41,7 +41,8 @@ and PRF-164. This is WI-6.10 in the plan; it has no intent document of its own.
   the peer's certificate against it, under either profile.
 - **R4** Every peer refused under R2 MUST raise `tls.peerRejected` with the domain, the direction
   and the reason: `no-tls`, `no-certificate`, `untrusted-certificate` or `name-mismatch`. The
-  integration service MUST log the refusal at error level.
+  integration service MUST log the refusal at error level, and audit it and tell administrators as
+  [accounting](../accounting/spec.md) R1 and R2 ask.
 - **R5** Under the profile, a link MUST be closed once it has been authenticated for 48 hours, or
   for `maxSessionAgeMs` when that is set. The next stanza to that domain opens a new link.
 - **R6** Under the default profile, links MUST behave as ADR 0004 decides, except where R3 applies.
@@ -62,6 +63,11 @@ whose certificate cannot be verified. It still exists as an authentication metho
 but only over a link whose certificate already proves the domain. Under the default profile ADR 0004
 holds unchanged, so the native project's behaviour on the public network does not move.
 
+The native project's accepted [accreditation-readiness](../../intents/accreditation-readiness.md)
+intent proposes a fail-closed switch that refuses any peer without a verified certificate, with
+configurable trust anchors. It has no spec yet. When it lands, this profile should turn that switch
+on rather than keep its own check; R2 is written so the two agree.
+
 Building this showed that the receiving side never verified a peer's certificate. Node judges the
 certificate only on a socket that a TLS server accepts, and the STARTTLS upgrade built its socket by
 hand. So inbound SASL EXTERNAL was never offered. That fix is its own commit, below this one.
@@ -70,8 +76,6 @@ hand. So inbound SASL EXTERNAL was never offered. That fix is its own commit, be
 
 - OCSP and OCSP stapling. Revocation is checked only against a configured list (R3); the list's
   refresh is the operator's job.
-- The administrator alert as a Rocket.Chat notification or audit entry. R4 logs the refusal; WI-6.12
-  (event logs) records it as an audit event, and WI-6.15 surfaces it in the profile's health check.
 - Settings in the administration screens. The profile is a core option today; WI-6.15 adds the
   "FMN Spiral 6 profile" preset that sets it.
 - Direct TLS (XEP-0368), as in ADR 0004.

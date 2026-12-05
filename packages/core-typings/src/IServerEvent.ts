@@ -14,6 +14,12 @@ import type {
 	IServerEventAbacSubjectAttributeChanged,
 } from './ServerAudit/IAuditServerAbacAction';
 import type { IServerEventSettingsChanged } from './ServerAudit/IAuditServerSettingEvent';
+import type {
+	IServerEventXmppLinkClosed,
+	IServerEventXmppLinkEstablished,
+	IServerEventXmppPeerRejected,
+	IServerEventXmppRoomJoinRefused,
+} from './ServerAudit/IAuditServerXmppEvent';
 import type { IServerEventUserChanged } from './ServerAudit/IAuditUserChangedEvent';
 
 export enum ServerEventType {
@@ -85,6 +91,10 @@ export interface IServerEvents {
 	'abac.xmpp.peer.clearance.changed': IServerEventAbacXmppPeerClearanceChanged;
 	'abac.xmpp.message.refused': IServerEventAbacXmppMessageRefused;
 	'settings.changed': IServerEventSettingsChanged;
+	'xmpp.link.established': IServerEventXmppLinkEstablished;
+	'xmpp.link.closed': IServerEventXmppLinkClosed;
+	'xmpp.peer.rejected': IServerEventXmppPeerRejected;
+	'xmpp.room.join.refused': IServerEventXmppRoomJoinRefused;
 	'user.changed': IServerEventUserChanged;
 }
 
