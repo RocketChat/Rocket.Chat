@@ -3,8 +3,6 @@ export { attributesFromPolicy, CLASSIFICATION_ATTRIBUTE_KEY, clearanceFromAttrib
 export type { SpifAttribute, SpifAttributeRule, SpifAttributeSource } from './attributes';
 export { accessRequirement, meetsRequirement, readerAccess } from './accessRequirement';
 export { buildCatalog, defaultCatalogEntries, sameLabel } from './catalog';
-export { asConfidentialityLabel, STANAG_4774_NAMESPACE, unsignedBinder } from './codec/binder';
-export type { LabelBinder } from './codec/binder';
 export {
 	DEFAULT_MAX_LABEL_BYTES,
 	decodeConfidentialityLabel,

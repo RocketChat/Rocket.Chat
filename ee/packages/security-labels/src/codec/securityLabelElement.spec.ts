@@ -6,6 +6,7 @@ import type { Element } from '@xmldom/xmldom';
 
 import { STANAG_4774_NAMESPACE, unsignedBinder } from './binder';
 import type { LabelBinder } from './binder';
+import { decodeBoundSecurityLabel, encodeBoundSecurityLabel } from './boundSecurityLabel';
 import { decodeConfidentialityLabel, decodeSecurityLabel, encodeConfidentialityLabel, encodeSecurityLabel } from './securityLabelElement';
 import { LabelCodecError } from '../errors';
 import { displayMarking } from '../marking/displayMarking';
@@ -193,9 +194,9 @@ describe('security label codec (provisional until G3)', () => {
 					return unsignedBinder.unbind(envelope);
 				},
 			};
-			const xml = encodeSecurityLabel(policy, labelOf('L9'), { binder: wrapping });
+			const xml = encodeBoundSecurityLabel(policy, labelOf('L9'), { binder: wrapping });
 			expect(xml).toContain(`<binding xmlns="${WRAP_NS}"><ConfidentialityLabel xmlns="${STANAG_4774_NAMESPACE}">`);
-			expect(decodeSecurityLabel(policy, xml, { binder: wrapping })).toEqual(inSpifOrder(labelOf('L9')));
+			expect(decodeBoundSecurityLabel(policy, xml, { binder: wrapping })).toEqual(inSpifOrder(labelOf('L9')));
 			expect(codeOf(() => decodeSecurityLabel(policy, xml))).toBe('unsupported-binding');
 		});
 	});
