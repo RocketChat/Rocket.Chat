@@ -21,7 +21,12 @@ export type MucJoinDecision =
 /** A refusal names the stanza error condition the sender is answered with. */
 export type MucMessageDecision = { accept: true } | { accept: false; condition: 'policy-violation' | 'not-acceptable' };
 
+/** What a vCard (XEP-0054) may say about a local user. */
+export type UserCard = { fullName?: string; nickname?: string };
+
 export type MucDelegates = {
+	/** The vCard of a local user for the remote user asking, or none when they may not read it (fmn-spiral-6 info-handlers R3). Default: none. */
+	describeUser?: (params: { localpart: string; requesterJid: string }) => Promise<UserCard | undefined>;
 	/** Decides whether a remote occupant may join a hosted room. Default: allow as participant. */
 	authorizeMucJoin?: (params: { roomId: string; occupantJid: string; nick: string }) => Promise<MucJoinDecision>;
 	/** Decides a remote occupant's message before a hosted room reflects it to anyone (security-labels R12). Default: accept. */

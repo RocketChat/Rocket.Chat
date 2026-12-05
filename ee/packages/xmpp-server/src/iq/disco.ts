@@ -3,7 +3,18 @@ import type Element from 'ltx/lib/Element';
 import type { ResolvedXMPPServerConfig } from '../config';
 import { xml } from '../xml/build';
 import { buildStanzaError } from '../xml/errors';
-import { NS_DISCO_INFO, NS_DISCO_ITEMS, NS_MUC, NS_PING, NS_DIALBACK, NS_SEC_LABEL, NS_SEC_LABEL_CATALOG } from '../xml/namespaces';
+import {
+	NS_DISCO_INFO,
+	NS_DISCO_ITEMS,
+	NS_MUC,
+	NS_PING,
+	NS_DIALBACK,
+	NS_SEC_LABEL,
+	NS_SEC_LABEL_CATALOG,
+	NS_TIME,
+	NS_LAST_ACTIVITY,
+	NS_VCARD,
+} from '../xml/namespaces';
 
 export type DiscoItemsProvider = () => { jid: string; name?: string }[];
 
@@ -65,6 +76,9 @@ export function buildDiscoReply(
 			query.cnode(xml('feature', { var: NS_DISCO_ITEMS }));
 			query.cnode(xml('feature', { var: NS_PING }));
 			query.cnode(xml('feature', { var: NS_DIALBACK }));
+			query.cnode(xml('feature', { var: NS_TIME }));
+			query.cnode(xml('feature', { var: NS_LAST_ACTIVITY }));
+			query.cnode(xml('feature', { var: NS_VCARD }));
 		}
 		if (securityLabels) {
 			query.cnode(xml('feature', { var: NS_SEC_LABEL }));
