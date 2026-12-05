@@ -49,7 +49,9 @@ and PRF-164. This is WI-6.10 in the plan; it has no intent document of its own.
 
 ## Design
 
-`tlsProfile` and `maxSessionAgeMs` are options of the protocol core (`src/config.ts`).
+`tlsProfile` and `maxSessionAgeMs` are options of the protocol core (`src/config.ts`). The
+[FMN profile](../profile/spec.md) setting turns the profile on, and its trust anchor and revocation
+list settings fill `tls.ca` and `tls.crl`.
 `tlsSecurityOptions` (`src/s2s/tlsProfile.ts`) turns the profile and the revocation list into the
 TLS options both sides hand to `XmppStream.upgradeToTls`. `peerCertificateProblem`
 (`src/s2s/saslExternal.ts`) judges a certificate exactly as the SASL EXTERNAL check does, and also
@@ -76,8 +78,6 @@ hand. So inbound SASL EXTERNAL was never offered. That fix is its own commit, be
 
 - OCSP and OCSP stapling. Revocation is checked only against a configured list (R3); the list's
   refresh is the operator's job.
-- Settings in the administration screens. The profile is a core option today; WI-6.15 adds the
-  "FMN Spiral 6 profile" preset that sets it.
 - Direct TLS (XEP-0368), as in ADR 0004.
 
 ## Known defects

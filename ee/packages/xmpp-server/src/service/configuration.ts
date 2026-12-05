@@ -6,6 +6,12 @@ export type XMPPServerConfiguration = {
 	port: number;
 	tlsCert: string;
 	tlsKey: string;
+	/** Trust anchors for peer certificates, PEM; empty trusts the system's (fmn-spiral-6 profile R2) */
+	tlsCa: string;
+	/** Revocation lists every peer certificate is checked against, PEM (R2) */
+	tlsCrl: string;
+	/** Whether the server runs the FMN Spiral 6 profile (R1) */
+	fmnProfile: boolean;
 	mucSubdomain: string;
 	domainAllowList: string[];
 	presenceEnabled: boolean;
@@ -18,6 +24,9 @@ export const XMPP_SETTING_KEYS = [
 	'XMPP_Server_Port',
 	'XMPP_Server_TLS_Certificate',
 	'XMPP_Server_TLS_Key',
+	'XMPP_Server_TLS_CA',
+	'XMPP_Server_TLS_CRL',
+	'XMPP_Server_FMN_Profile',
 	'XMPP_Server_MUC_Subdomain',
 	'XMPP_Server_Domain_Allow_List',
 	'XMPP_Server_Presence_Enabled',
@@ -46,6 +55,9 @@ export async function readXMPPServerConfiguration(
 		port: await get('XMPP_Server_Port', XMPP_SERVER_DEFAULTS.port),
 		tlsCert: await get('XMPP_Server_TLS_Certificate', ''),
 		tlsKey: await get('XMPP_Server_TLS_Key', ''),
+		tlsCa: await get('XMPP_Server_TLS_CA', ''),
+		tlsCrl: await get('XMPP_Server_TLS_CRL', ''),
+		fmnProfile: await get('XMPP_Server_FMN_Profile', false),
 		mucSubdomain: await get('XMPP_Server_MUC_Subdomain', XMPP_SERVER_DEFAULTS.mucSubdomain),
 		domainAllowList: parseAllowList(await get('XMPP_Server_Domain_Allow_List', '')),
 		presenceEnabled: await get('XMPP_Server_Presence_Enabled', true),

@@ -211,7 +211,8 @@ by whoever manages the security policy; each change is audited as
 `abac.xmpp.peer.clearance.changed` and broadcast as `abac.xmppPeerClearancesChanged`. The service
 keeps no copy: every decision reads the domain's record, because a broadcast sent before the cluster
 has discovered a freshly started instance never reaches it, and a cached copy would then stay stale
-until the next change. The admin screen for it is not built yet.
+until the next change. The broadcast only tells the instances to report the FMN profile again. The
+admin screen for it is not built yet.
 
 The label codec lives in the engine package (`@rocket.chat/security-labels`, `src/codec/`), not in
 the protocol core: it needs the SPIF to turn names into identifiers. It reads and writes strings,

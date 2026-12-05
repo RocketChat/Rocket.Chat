@@ -17,19 +17,19 @@ change to this package since the security labels branch started.
 | --- | --- | --- | --- |
 | 6.1 | IQ handler registry and outbound IQ correlation | enables 6.4 to 6.8 | done, see [IQ handling](#iq-handling) |
 | 6.2 | Labels on item-carrying IQ stanzas | SREQ-1234 | archive items done with 6.4 ([history R7](history/spec.md)); pub-sub items with 6.7 |
-| 6.3 | Managed rooms: room types and administration | SREQ-133, 134 to 146 (136 semi-anonymous); PRF-2 | partial, [spec](managed-rooms/spec.md): room types, passwords, affiliations, roles and voice; kick, voice, ban, member, admin and owner lists, the subject, the configuration form and destroy from XMPP clients, behind the `roomAdministration` core option until 6.15; membership requests (waits on Q3) next |
+| 6.3 | Managed rooms: room types and administration | SREQ-133, 134 to 146 (136 semi-anonymous); PRF-2 | partial, [spec](managed-rooms/spec.md): room types, passwords, affiliations, roles and voice; kick, voice, ban, member, admin and owner lists, the subject, the configuration form and destroy from XMPP clients, on under the [FMN profile](profile/spec.md); membership requests (waits on Q3) next |
 | 6.4 | History on join and MAM | XEP-0313, 0297, 0203, 0059, 0082; SREQ-383 | done, [spec](history/spec.md): history on join, stanza ids, MAM with RSM paging |
 | 6.5 | Logged-room warning | SREQ-150 | done, [spec](logged-room/spec.md) |
 | 6.6 | Info handlers | XEP-0012, 0054, 0202, 0115, 0160, 0199 (PRF-3) | partial, [spec](info-handlers/spec.md): caps (XEP-0115) left open |
 | 6.7 | Pub-sub and data forms | PRF-175, PRF-118; SREQ-260, 261 | not started |
 | 6.8 | User search and remote room list | PRF-176, SREQ-1267 | blocked: listing remote rooms leads nowhere until a user can join one by its address, which is the native project's accepted [joining-remote-rooms](../intents/joining-remote-rooms.md) intent with no spec or code yet; the list also needs a screen design |
 | 6.9 | Full JID with resource | SREQ-604 | done, [spec](full-jid/spec.md) |
-| 6.10 | Transport security | SREQ-66, 131, 230, 421; PRF-165, 164 | done, [spec](transport-security/spec.md): the `fmn-spiral-6` TLS profile, set as a core option until 6.15 |
+| 6.10 | Transport security | SREQ-66, 131, 230, 421; PRF-165, 164 | done, [spec](transport-security/spec.md): the `fmn-spiral-6` TLS profile, on under the [FMN profile](profile/spec.md), with trust anchor and revocation list settings |
 | 6.11 | Block file transfers | SREQ-67 | met today, pinned by tests: [spec](file-transfer/spec.md) |
 | 6.12 | Event logs and room accounting | SREQ-64, 65, 313, 421 | done, [spec](accounting/spec.md): `xmpp.*` audit events, admin banner, classification in room exports; no screen for the events |
 | 6.13 | High availability | BA-119 | not built by this project (plan Q12) |
 | 6.14 | One mission SPIF, label catalog | CFG-1108, BA-120 | met by the labels work; admin checklist to write |
-| 6.15 | "FMN Spiral 6 profile" preset and health check | all | not started |
+| 6.15 | "FMN Spiral 6 profile" preset and health check | all | done, [spec](profile/spec.md): one setting turns on the TLS profile and room administration; deviations are logged; no screen for the report |
 
 The gap map's other Spiral 6 ids are met today or covered above: SREQ-52, 61, 130, 383 (stored
 messages with time-stamps, authenticated users, messaging and presence), SREQ-1233 (four presence
