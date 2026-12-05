@@ -199,7 +199,8 @@ export class MucRoom {
 		this.broadcastPresence(occupant);
 
 		// Never 201: the room is always created on the Rocket.Chat side before anyone can join,
-		// and 201 would send clients into the room-configuration flow.
+		// and 201 would send clients into the room-configuration flow. Every room is logged, so every
+		// newcomer is told with 170 (fmn-spiral-6 logged-room R1).
 		this.deps.send(
 			buildOccupantPresence({
 				roomJid: this.roomJid,
@@ -207,7 +208,7 @@ export class MucRoom {
 				to: realJid,
 				realJid,
 				role: occupant.role,
-				statusCodes: [MUC_STATUS.selfPresence],
+				statusCodes: [MUC_STATUS.selfPresence, MUC_STATUS.logged],
 			}),
 		);
 
