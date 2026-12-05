@@ -22,6 +22,7 @@ import { useState, useMemo, useEffect, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useErrorHandler } from './useErrorHandler';
+import { ACCEPTED_IMPORT_FILE_TYPES, isValidImportFileName } from '../../../../lib/importer/importFileTypes';
 import { useFormatMemorySize } from '../../../hooks/useFormatMemorySize';
 
 // TODO: review inner logic
@@ -65,6 +66,8 @@ function NewImportPage() {
 			return;
 		}
 
+		setFiles([]);
+
 		router.navigate(
 			{
 				pattern: '/admin/import/new/:importerKey?',
@@ -95,7 +98,17 @@ function NewImportPage() {
 			}
 		}
 
-		setFiles(Array.from(files ?? []));
+		const fileList = Array.from(files ?? []);
+		const invalidFiles = fileList.filter((file) => !isValidImportFileName(file.name, importerKey));
+
+		if (invalidFiles.length > 0) {
+			dispatchToastMessage({ type: 'error', message: t('Invalid_Import_File_Type') });
+			event.target.value = '';
+			setFiles([]);
+			return;
+		}
+
+		setFiles(fileList);
 	};
 
 	const handleFileUploadChipClick = (file: File) => () => {
@@ -103,7 +116,13 @@ function NewImportPage() {
 	};
 
 	const handleFileUploadImportButtonClick = async () => {
-		if (!importerKey) {
+		if (!importerKey || files.length === 0) {
+			return;
+		}
+
+		const hasInvalidFile = files.some((file) => !isValidImportFileName(file.name, importerKey));
+		if (hasInvalidFile) {
+			dispatchToastMessage({ type: 'error', message: t('Invalid_Import_File_Type') });
 			return;
 		}
 
@@ -270,7 +289,13 @@ function NewImportPage() {
 									<Field>
 										<FieldLabel htmlFor={fileSourceInputId}>{t('Importer_Source_File')}</FieldLabel>
 										<FieldRow>
-											<InputBox type='file' id={fileSourceInputId} onChange={handleImportFileChange} />
+											<InputBox
+												type='file'
+												id={fileSourceInputId}
+												key={importerKey}
+												accept={importerKey ? ACCEPTED_IMPORT_FILE_TYPES[importerKey]?.accept : undefined}
+												onChange={handleImportFileChange}
+											/>
 										</FieldRow>
 										{files?.length > 0 && (
 											<FieldRow>
