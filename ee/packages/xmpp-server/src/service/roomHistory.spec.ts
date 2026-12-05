@@ -118,7 +118,10 @@ describe('XMPPServerService room history (fmn-spiral-6 history)', () => {
 				ts: new Date(Date.UTC(2026, 11, 4, 11, i)),
 				u: { _id: 'ub', username: 'bob' },
 			}));
-		const setupArchive = (found: ReturnType<typeof page>, anchors: Record<string, { _id: string; ts: Date; rid: string }> = {}) => {
+		const setupArchive = (
+			found: ReturnType<typeof page>,
+			anchors: Record<string, { _id: string; ts: Date; rid: string } & Record<string, unknown>> = {},
+		) => {
 			const findVisibleUserMessagesPage = jest.fn(() => ({ toArray: async () => found }));
 			mockModel('Rooms', { findOneByXMPPMucJid: async () => ({ _id: 'r1', t: 'c', name: 'team' }) });
 			mockModel('Users', { findOneByUsername: async () => null });
@@ -147,7 +150,7 @@ describe('XMPPServerService room history (fmn-spiral-6 history)', () => {
 
 			expect(find.mock.calls.map((call) => (call as unknown[])[2])).toEqual([
 				{ limit: 3, newestFirst: true },
-				{ before: anchor, limit: 3, newestFirst: true },
+				{ before: { _id: 'm9', ts: anchor.ts }, limit: 3, newestFirst: true },
 			]);
 			expect(fromEnd).toMatchObject({ complete: true, messages: [{ id: 'm1' }, { id: 'm2' }] });
 			expect(before).toMatchObject({ complete: true, messages: [{ id: 'm1' }, { id: 'm2' }] });
@@ -165,6 +168,25 @@ describe('XMPPServerService room history (fmn-spiral-6 history)', () => {
 				allowed: false,
 				condition: 'item-not-found',
 			});
+		});
+
+		it('takes no paging id of a message the requester’s server may not read, so paging cannot reveal it (R7)', async () => {
+			settings.set('ABAC_Security_Labels_In_Use', true);
+			getReaderAccess.mockResolvedValue([{ policyId: '1.2.3', classifications: [1], keys: [] }]);
+			const hidden = {
+				_id: 'secret',
+				ts: new Date(),
+				rid: 'r1',
+				securityLabel: { policyId: '1.2.3', classification: 4, categories: [] },
+				securityAccess: { policyId: '1.2.3', classification: 4, required: [], anyOf: [] },
+			};
+			const find = setupArchive([], { secret: hidden });
+
+			await expect(delegatesOf()?.queryRoomArchive?.({ ...query, after: 'secret' })).resolves.toEqual({
+				allowed: false,
+				condition: 'item-not-found',
+			});
+			expect(find).not.toHaveBeenCalled();
 		});
 
 		it('refuses a requester the room would not let in, without recording a refused join', async () => {
