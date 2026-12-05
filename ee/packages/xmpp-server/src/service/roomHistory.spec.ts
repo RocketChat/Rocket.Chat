@@ -110,4 +110,71 @@ describe('XMPPServerService room history (fmn-spiral-6 history)', () => {
 		mockModel('Messages', { findOneById: async () => ({ _id: expected }) });
 		await expect(delegates?.archiveIdOf?.({ roomId: 'team', occupantJid: 'alice@remote.tld/pc', id: 'a-1' })).resolves.toBeUndefined();
 	});
+	describe('archive queries (R5, R7)', () => {
+		const page = (count: number) =>
+			Array.from({ length: count }, (_, i) => ({
+				_id: `m${i + 1}`,
+				msg: `m${i + 1}`,
+				ts: new Date(Date.UTC(2026, 11, 4, 11, i)),
+				u: { _id: 'ub', username: 'bob' },
+			}));
+		const setupArchive = (found: ReturnType<typeof page>, anchors: Record<string, { _id: string; ts: Date; rid: string }> = {}) => {
+			const findVisibleUserMessagesPage = jest.fn(() => ({ toArray: async () => found }));
+			mockModel('Rooms', { findOneByXMPPMucJid: async () => ({ _id: 'r1', t: 'c', name: 'team' }) });
+			mockModel('Users', { findOneByUsername: async () => null });
+			mockModel('Subscriptions', { findOneByRoomIdAndUserId: async () => null });
+			mockModel('Messages', { findVisibleUserMessagesPage, findOneById: async (id: string) => anchors[id] ?? null });
+			return findVisibleUserMessagesPage;
+		};
+		const query = { roomId: 'team', requesterJid: 'carol@other.tld/pc', fromEnd: false, max: 2 };
+
+		it('pages forward from the oldest, telling whether the archive has more', async () => {
+			const find = setupArchive(page(3));
+
+			const result = await delegatesOf()?.queryRoomArchive?.(query);
+
+			expect(find).toHaveBeenCalledWith('unrestricted', 'r1', { limit: 3, newestFirst: false }, expect.anything());
+			expect(result).toMatchObject({ allowed: true, complete: false, messages: [{ id: 'm1' }, { id: 'm2' }] });
+		});
+
+		it('pages back from the end, or from a message already seen, and still gives the page oldest first', async () => {
+			const anchor = { _id: 'm9', ts: new Date(Date.UTC(2026, 11, 4, 12)), rid: 'r1' };
+			const find = setupArchive(page(2).reverse(), { m9: anchor });
+			const delegates = delegatesOf();
+
+			const fromEnd = await delegates?.queryRoomArchive?.({ ...query, fromEnd: true });
+			const before = await delegates?.queryRoomArchive?.({ ...query, before: 'm9' });
+
+			expect(find.mock.calls.map((call) => (call as unknown[])[2])).toEqual([
+				{ limit: 3, newestFirst: true },
+				{ before: anchor, limit: 3, newestFirst: true },
+			]);
+			expect(fromEnd).toMatchObject({ complete: true, messages: [{ id: 'm1' }, { id: 'm2' }] });
+			expect(before).toMatchObject({ complete: true, messages: [{ id: 'm1' }, { id: 'm2' }] });
+		});
+
+		it('answers a paging id that names no message of the room with item-not-found', async () => {
+			setupArchive([], { other: { _id: 'other', ts: new Date(), rid: 'r2' } });
+			const delegates = delegatesOf();
+
+			await expect(delegates?.queryRoomArchive?.({ ...query, after: 'nope' })).resolves.toEqual({
+				allowed: false,
+				condition: 'item-not-found',
+			});
+			await expect(delegates?.queryRoomArchive?.({ ...query, after: 'other' })).resolves.toEqual({
+				allowed: false,
+				condition: 'item-not-found',
+			});
+		});
+
+		it('refuses a requester the room would not let in, without recording a refused join', async () => {
+			setupArchive(page(1));
+			const createAuditServerEvent = jest.fn();
+			mockModel('ServerEvents', { createAuditServerEvent });
+			mockModel('Rooms', { findOneByXMPPMucJid: async () => ({ _id: 'r1', t: 'p', name: 'team' }) });
+
+			await expect(delegatesOf()?.queryRoomArchive?.(query)).resolves.toEqual({ allowed: false, condition: 'forbidden' });
+			expect(createAuditServerEvent).not.toHaveBeenCalled();
+		});
+	});
 });

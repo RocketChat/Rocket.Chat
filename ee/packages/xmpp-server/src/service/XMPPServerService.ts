@@ -28,7 +28,9 @@ import { XMPPServer } from '../XMPPServer';
 import {
 	XMPP_SERVER_DEFAULTS,
 	type LabelCatalog,
+	type ArchivePage,
 	type MucArchivedMessage,
+	type MucDelegates,
 	type MucJoinDecision,
 	type MucMessageDecision,
 	type UserCard,
@@ -731,6 +733,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 					describeUser: (params) => this.describeUser(params),
 					roomHistory: (params) =>
 						this.roomHistory(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
+					queryRoomArchive: (params) =>
+						this.queryRoomArchive(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
 					archiveIdOf: (params) =>
 						this.archiveIdOf(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
 					labelCatalog: (params) =>
@@ -780,35 +784,39 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	 * private groups only to remote users who already hold a subscription (i.e. were invited),
 	 * and neither to a user banned from the room nor to a JID a user of this server holds as username.
 	 */
-	private async authorizeMucJoin(mucDomain: string, params: { roomId: string; occupantJid: string }): Promise<MucJoinDecision> {
+	private async authorizeMucJoin(
+		mucDomain: string,
+		params: { roomId: string; occupantJid: string },
+		purpose: 'join' | 'archive' = 'join',
+	): Promise<MucJoinDecision> {
 		const mucJid = `${params.roomId}@${mucDomain}`;
 		const room = await Rooms.findOneByXMPPMucJid(mucJid, { projection: { _id: 1, t: 1, name: 1, abacAttributes: 1 } });
 		if (!room) {
-			this.logger.warn({ msg: 'MUC join refused: no room hosts this JID', muc: mucJid, from: params.occupantJid });
-			return this.refuseMucJoin(null, params.occupantJid, 'no-room', 'forbidden');
+			this.logger.warn({ msg: `MUC ${purpose} refused: no room hosts this JID`, muc: mucJid, from: params.occupantJid });
+			return this.refuseMucJoin(null, params.occupantJid, 'no-room', 'forbidden', purpose);
 		}
 
 		const occupant = remoteUsernameOf(params.occupantJid);
 		const holder = occupant ? await Users.findOneByUsername(occupant, { projection: { _id: 1, xmppFederation: 1 } }) : null;
 		if (holder && !isUserXMPPFederated(holder)) {
-			this.logger.warn({ msg: 'MUC join refused: a user of this server holds this JID', muc: mucJid, from: params.occupantJid });
-			return this.refuseMucJoin(room, params.occupantJid, 'local-jid', 'forbidden');
+			this.logger.warn({ msg: `MUC ${purpose} refused: a user of this server holds this JID`, muc: mucJid, from: params.occupantJid });
+			return this.refuseMucJoin(room, params.occupantJid, 'local-jid', 'forbidden', purpose);
 		}
 		const subscription = holder && (await Subscriptions.findOneByRoomIdAndUserId(room._id, holder._id, { projection: { status: 1 } }));
 		if (subscription && isBannedSubscription(subscription)) {
-			this.logger.warn({ msg: 'MUC join refused: banned from this room', muc: mucJid, from: params.occupantJid });
-			return this.refuseMucJoin(room, params.occupantJid, 'banned', 'banned');
+			this.logger.warn({ msg: `MUC ${purpose} refused: banned from this room`, muc: mucJid, from: params.occupantJid });
+			return this.refuseMucJoin(room, params.occupantJid, 'banned', 'banned', purpose);
 		}
 		if (room.abacAttributes?.length && !(await this.admittedByClearance(room, params.occupantJid))) {
-			this.logger.warn({ msg: 'MUC join refused: their server is not cleared for this room', muc: mucJid, from: params.occupantJid });
-			return this.refuseMucJoin(room, params.occupantJid, 'not-cleared', 'forbidden');
+			this.logger.warn({ msg: `MUC ${purpose} refused: their server is not cleared for this room`, muc: mucJid, from: params.occupantJid });
+			return this.refuseMucJoin(room, params.occupantJid, 'not-cleared', 'forbidden', purpose);
 		}
 		if (room.t === 'c') {
 			return { allow: true };
 		}
 		if (!subscription) {
-			this.logger.warn({ msg: 'MUC join refused: not a member of this private room', muc: mucJid, from: params.occupantJid });
-			return this.refuseMucJoin(room, params.occupantJid, 'members-only', 'members-only');
+			this.logger.warn({ msg: `MUC ${purpose} refused: not a member of this private room`, muc: mucJid, from: params.occupantJid });
+			return this.refuseMucJoin(room, params.occupantJid, 'members-only', 'members-only', purpose);
 		}
 		return { allow: true };
 	}
@@ -899,13 +907,63 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		return archiveId;
 	}
 
+	/**
+	 * A page of a hosted room's archive, for a remote user the room would let in, read as them: what Rocket.Chat would
+	 * show them, and nothing above their server's clearance (fmn-spiral-6 history R5, R7).
+	 */
+	private async queryRoomArchive(
+		mucDomain: string,
+		{ roomId, requesterJid, start, end, after, before, fromEnd, max }: Parameters<NonNullable<MucDelegates['queryRoomArchive']>>[0],
+	): Promise<ArchivePage> {
+		const room = await Rooms.findOneByXMPPMucJid(`${roomId}@${mucDomain}`, { projection: { _id: 1 } });
+		if (!room) {
+			return { allowed: false, condition: 'item-not-found' };
+		}
+		if (!(await this.authorizeMucJoin(mucDomain, { roomId, occupantJid: requesterJid }, 'archive')).allow) {
+			return { allowed: false, condition: 'forbidden' };
+		}
+		const anchor = async (id: string | undefined) => {
+			const message = id ? await Messages.findOneById(id, { projection: { _id: 1, ts: 1, rid: 1 } }) : undefined;
+			return message?.rid === room._id ? message : undefined;
+		};
+		const [afterMessage, beforeMessage] = await Promise.all([anchor(after), anchor(before)]);
+		if ((after && !afterMessage) || (before && !beforeMessage)) {
+			return { allowed: false, condition: 'item-not-found' };
+		}
+
+		const newestFirst = fromEnd || !!beforeMessage;
+		const found = await Messages.findVisibleUserMessagesPage(
+			await this.remoteReader(requesterJid),
+			room._id,
+			{
+				...(start && { start }),
+				...(end && { end }),
+				...(afterMessage && { after: afterMessage }),
+				...(beforeMessage && { before: beforeMessage }),
+				limit: max + 1,
+				newestFirst,
+			},
+			{ projection: { _id: 1, msg: 1, ts: 1, u: 1, securityLabel: 1 } },
+		).toArray();
+		const page = found.slice(0, max);
+		return {
+			allowed: true,
+			messages: await this.toArchivedMessages(newestFirst ? [...page].reverse() : page),
+			complete: found.length <= max,
+		};
+	}
+
 	/** Refuses a remote user's join, keeping the refusal in the audit log (fmn-spiral-6 accounting R1). */
 	private async refuseMucJoin(
 		room: Pick<IRoom, '_id' | 'name'> | null,
 		occupant: string,
 		refusal: XmppRoomJoinRefusal,
 		reason: Extract<MucJoinDecision, { allow: false }>['reason'],
+		purpose: 'join' | 'archive',
 	): Promise<MucJoinDecision> {
+		if (purpose === 'archive') {
+			return { allow: false, reason };
+		}
 		await recordSecurityEvent(this.logger, 'xmpp.room.join.refused', {
 			room: room && { _id: room._id, name: room.name },
 			occupant,

@@ -35,6 +35,11 @@ export type MucArchivedMessage = {
 	securityLabel?: Element;
 };
 
+/** What an archive query gets back: a page, or the error that answers the query */
+export type ArchivePage =
+	| { allowed: true; messages: MucArchivedMessage[]; complete: boolean }
+	| { allowed: false; condition: 'forbidden' | 'item-not-found' };
+
 /** What a vCard (XEP-0054) may say about a local user. */
 export type UserCard = { fullName?: string; nickname?: string };
 
@@ -43,6 +48,20 @@ export type MucDelegates = {
 	describeUser?: (params: { localpart: string; requesterJid: string }) => Promise<UserCard | undefined>;
 	/** The latest messages of a hosted room the joining occupant may read, oldest first (fmn-spiral-6 history R2). Default: none. */
 	roomHistory?: (params: { roomId: string; occupantJid: string; limit: number; since?: Date }) => Promise<MucArchivedMessage[]>;
+	/**
+	 * A page of a hosted room's archive the requester may read, oldest first, and whether it reaches the end of what
+	 * was asked; refused when the requester may not read the archive or a paging id names no message (fmn-spiral-6 history R5).
+	 */
+	queryRoomArchive?: (params: {
+		roomId: string;
+		requesterJid: string;
+		start?: Date;
+		end?: Date;
+		after?: string;
+		before?: string;
+		fromEnd: boolean;
+		max: number;
+	}) => Promise<ArchivePage>;
 	/** The archive id a remote occupant's message will be stored under, which its reflection carries (fmn-spiral-6 history R1). */
 	archiveIdOf?: (params: { roomId: string; occupantJid: string; id?: string }) => Promise<string | undefined>;
 	/** Decides whether a remote occupant may join a hosted room. Default: allow as participant. */

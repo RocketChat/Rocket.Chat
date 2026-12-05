@@ -14,11 +14,13 @@ import {
 	NS_TIME,
 	NS_LAST_ACTIVITY,
 	NS_VCARD,
+	NS_MAM,
 } from '../xml/namespaces';
 
 export type DiscoItemsProvider = () => { jid: string; name?: string }[];
 
-export type MucRoomDescription = { roomId: string; public: boolean; subject?: string };
+/** `archive`: whether the room answers archive queries (fmn-spiral-6 history R5) */
+export type MucRoomDescription = { roomId: string; public: boolean; subject?: string; archive?: boolean };
 
 /** Resolves a hosted room by localpart; undefined when we host no such room. */
 export type MucRoomDescriber = (roomId: string) => MucRoomDescription | undefined;
@@ -117,6 +119,7 @@ function buildRoomInfo(room: MucRoomDescription, securityLabels: boolean): Eleme
 		room.public ? 'muc_public' : 'muc_hidden',
 		room.public ? 'muc_open' : 'muc_membersonly',
 		...(securityLabels ? [NS_SEC_LABEL, NS_SEC_LABEL_CATALOG] : []),
+		...(room.archive ? [NS_MAM] : []),
 	]) {
 		query.cnode(xml('feature', { var: feature }));
 	}

@@ -1,8 +1,8 @@
 ---
-status: partial
+status: implemented
 standards: [XEP-0045, XEP-0203, XEP-0359, XEP-0313, XEP-0059, XEP-0297, XEP-0082]
-code: [src/muc/MucRoom.ts, src/muc/stanzas.ts, src/config.ts, src/service/XMPPServerService.ts, ../../../packages/models/src/models/Messages.ts]
-tests: [src/muc/history.spec.ts, src/service/roomHistory.spec.ts]
+code: [src/muc/MucRoom.ts, src/muc/stanzas.ts, src/muc/archive.ts, src/muc/MucService.ts, src/iq/disco.ts, src/config.ts, src/service/XMPPServerService.ts, ../../../packages/models/src/models/Messages.ts]
+tests: [src/muc/history.spec.ts, src/muc/archive.spec.ts, src/service/roomHistory.spec.ts]
 ---
 
 # Spec: Room history and archive
@@ -10,8 +10,9 @@ tests: [src/muc/history.spec.ts, src/service/roomHistory.spec.ts]
 ## Summary
 
 A remote user who joins a room hosted here receives its latest messages, each with its original time
-and its archive id. Every message a hosted room sends carries that archive id, so a later archive
-query (XEP-0313) can page from it. Nothing above the joiner's clearance is replayed.
+and its archive id. Every message a hosted room sends carries that archive id. A remote user's client
+can page through the room's archive (XEP-0313), forward or back from any message it has seen. Nothing
+above the asking server's clearance is replayed or served, and every item keeps its label.
 
 ## Motivation
 
@@ -46,6 +47,22 @@ asking server's clearance (WI-6.2).
   cannot be read, only unlabelled messages MUST be replayed. A replayed message MUST carry its label
   while labels are on. A message whose label the joiner's server is not cleared for, or whose label
   cannot be encoded, MUST be left out.
+- **R5** Each hosted room MUST advertise `urn:xmpp:mam:2` and answer archive queries (XEP-0313) sent
+  to its bare JID by anyone it would let in (hosted-muc join rules), and only them; others MUST get
+  `forbidden`, and a query to a room not hosted here `item-not-found`. A refused query MUST NOT be
+  recorded as a refused join. Results MUST be sent as one `<result/>` message per item, each
+  forwarding (XEP-0297) the message as the room sent it with its original time, oldest first within
+  the page. They MUST be followed by the `<fin/>` result naming the first and last ids sent, and
+  `complete='true'` when the archive has no more in the direction paged.
+- **R6** A query MAY filter by `start` and `end` and page with RSM (XEP-0059) `max`, `after`,
+  `before` and `<before/>` (the last page). A page holds 50 items unless `max` asks for fewer, and
+  never more than 100. A filter or paging option this room does not support (`with`, `index`, any
+  other field) MUST be refused with `feature-not-implemented`, a date or count it cannot read with
+  `bad-request`, and a paging id that names no message of the room with `item-not-found`. A `get`
+  query MUST be answered with the form of the supported filters.
+- **R7** The archive MUST be read as R4 reads the history, for the server of the requester: each item
+  keeps its label while labels are on (SREQ-1234, plan WI-6.2), and an item it is not cleared for,
+  or whose label cannot be encoded, is left out.
 
 ## Design
 
@@ -59,6 +76,12 @@ time and id, so archive queries can use it.
 A second delegate, `archiveIdOf`, gives the id a remote occupant's message will be stored under. The
 service derives it from the room, the author and the sender's id (ADR 0014) before storing. The
 reflection waits for it in turn with the room's other messages.
+
+Archive queries are IQs to the room's bare JID, answered through the IQ registry (WI-6.1).
+`answerArchiveQuery` reads the form and RSM set (`src/muc/archive.ts`), asks a third delegate,
+`queryRoomArchive`, for the page, and sends the results before the `<fin/>`. The service pages
+`findVisibleUserMessagesPage` by the paging message's time and id, fetching one more than asked to
+tell whether the page is the last.
 
 The native [hosted-muc](../../specs/hosted-muc.md) spec lists history on join as out of scope (its
 Q2), and [message-deduplication](../../specs/message-deduplication.md) R7 assumes hosted rooms stamp
@@ -77,8 +100,11 @@ None.
 
 ## Open questions
 
-- **Q1** MAM (XEP-0313) on the room JID is the second part of this item and not built yet. Until the
-  room advertises `urn:xmpp:mam:2`, clients that support MAM still take the join history.
+- **Q1** Clients that support MAM still receive the join history, because a join cannot tell whether
+  the client will query the archive. The intent expects them to join without history; that is the
+  client's choice (`maxstanzas='0'`).
+- **Q2** Should a remote user's own messages be served to them even above their server's clearance?
+  R7 leaves them out like any other.
 
 ## References
 
