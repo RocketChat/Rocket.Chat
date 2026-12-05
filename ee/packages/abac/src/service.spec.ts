@@ -1930,6 +1930,30 @@ describe('AbacService (unit)', () => {
 			);
 		});
 
+		it('records that a room created with labels on has them on', async () => {
+			mockHasPermission.mockReset().mockResolvedValue(false);
+
+			await service.auditRoomAttributesAtCreation({ ...room, securityLabels: { enabled: true } }, fakeActor);
+
+			expect(mockCreateAuditServerEvent).toHaveBeenCalledWith(
+				'abac.object.security.labels.changed',
+				expect.objectContaining({ change: 'enabled', previous: null, current: { enabled: true } }),
+				expect.objectContaining({ _id: fakeActor._id }),
+			);
+		});
+
+		it('records nothing about labels for a room created without them', async () => {
+			mockHasPermission.mockReset().mockResolvedValue(false);
+
+			await service.auditRoomAttributesAtCreation(room, fakeActor);
+
+			expect(mockCreateAuditServerEvent).not.toHaveBeenCalledWith(
+				'abac.object.security.labels.changed',
+				expect.anything(),
+				expect.anything(),
+			);
+		});
+
 		it('records that the creator bypassed store validation', async () => {
 			mockHasPermission.mockReset().mockResolvedValue(true);
 

@@ -57,6 +57,10 @@ const assignCreationAttributes = async (owner: IUser, room: RoomToCreate, member
 	}
 
 	room.abacAttributes = result.attributes;
+
+	if (await Abac.areSecurityLabelsOn()) {
+		room.securityLabels = { enabled: true };
+	}
 };
 
 const refuseRoomsEnforcementWouldLock = (room: RoomToCreate): void => {

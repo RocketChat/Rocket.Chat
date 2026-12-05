@@ -324,6 +324,14 @@ describe('AbacService security labels', () => {
 			stored = { _id: 'r1', t: 'p', ...room, securityLabels: { enabled: true } };
 		});
 
+		it('says labels are on only with ABAC, labels and a policy all on', async () => {
+			expect(await service.areSecurityLabelsOn()).toBe(false);
+			await turnOn();
+			expect(await service.areSecurityLabelsOn()).toBe(true);
+			service.setSecurityPolicy(undefined);
+			expect(await service.areSecurityLabelsOn()).toBe(false);
+		});
+
 		it('labels a message with the label its sender chose, and what a reader must hold to read it', async () => {
 			await turnOn();
 			const labelled = await service.labelMessage({ label: secret, sender: sender('lucas'), rid: 'r1' });

@@ -14,6 +14,7 @@ const getRoomAbacLockContextMock = sinon.stub();
 const getActiveSecurityPolicyMock = sinon.stub().resolves(null);
 const hasPermissionAsyncMock = sinon.stub();
 const validateCreationAttributesMock = sinon.stub();
+const areSecurityLabelsOnMock = sinon.stub();
 
 let guard: Guard;
 
@@ -21,7 +22,11 @@ before(async () => {
 	mock.module('@rocket.chat/core-services', {
 		exports: {
 			...coreServices,
-			Abac: { validateCreationAttributes: validateCreationAttributesMock, getActiveSecurityPolicy: getActiveSecurityPolicyMock },
+			Abac: {
+				validateCreationAttributes: validateCreationAttributesMock,
+				getActiveSecurityPolicy: getActiveSecurityPolicyMock,
+				areSecurityLabelsOn: areSecurityLabelsOnMock,
+			},
 		},
 	});
 	mock.module('@rocket.chat/license', { exports: { License: licenseMock } });
@@ -61,6 +66,8 @@ describe('beforeCreateRoom (ABAC)', () => {
 		getRoomAbacLockContextMock.reset();
 		hasPermissionAsyncMock.reset();
 		validateCreationAttributesMock.reset();
+		areSecurityLabelsOnMock.reset();
+		areSecurityLabelsOnMock.resolves(false);
 
 		settingsMock.get.withArgs('ABAC_Enabled').returns(true);
 		licenseMock.hasModule.withArgs('abac').returns(true);
@@ -164,6 +171,33 @@ describe('beforeCreateRoom (ABAC)', () => {
 			});
 
 			await expect(run(privateRoom({ abacAttributes }))).to.be.rejectedWith('error-abac-creator-not-admitted');
+		});
+
+		it('should take security labels from the start while message labels are on', async () => {
+			areSecurityLabelsOnMock.resolves(true);
+			const room = privateRoom({ abacAttributes });
+
+			await run(room);
+
+			expect(room.securityLabels).to.deep.equal({ enabled: true });
+		});
+
+		it('should be created without security labels while message labels are off', async () => {
+			const room = privateRoom({ abacAttributes });
+
+			await run(room);
+
+			expect(room.securityLabels).to.be.undefined;
+		});
+
+		it('should not take security labels when refused', async () => {
+			areSecurityLabelsOnMock.resolves(true);
+			validateCreationAttributesMock.resolves({ allowed: false, reason: 'unavailable', code: 'error-pdp-unavailable' });
+			const room = privateRoom({ abacAttributes });
+
+			await run(room).catch(() => undefined);
+
+			expect(room.securityLabels).to.be.undefined;
 		});
 	});
 

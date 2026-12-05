@@ -898,6 +898,10 @@ export class AbacService extends ServiceClass implements IAbacService {
 		}
 	}
 
+	async areSecurityLabelsOn(): Promise<boolean> {
+		return this.securityLabelsOn();
+	}
+
 	private securityLabelsOn(): boolean {
 		return this.abacEnabled === true && this.messageLabelSettings.enabled && !!this.securityPolicy;
 	}
@@ -1719,8 +1723,11 @@ export class AbacService extends ServiceClass implements IAbacService {
 		});
 	}
 
+	/**
+	 * Records the attributes a room was created with and, when it was created with labels on, that they are on.
+	 */
 	async auditRoomAttributesAtCreation(
-		room: Pick<IRoom, '_id' | 'name'> & Required<Pick<IRoom, 'abacAttributes'>>,
+		room: Pick<IRoom, '_id' | 'name' | 'securityLabels'> & Required<Pick<IRoom, 'abacAttributes'>>,
 		actor: AbacActor,
 		app?: MinimalApp,
 	): Promise<void> {
@@ -1734,6 +1741,9 @@ export class AbacService extends ServiceClass implements IAbacService {
 			bypassed ? 'store-validation-bypassed' : 'api',
 			app,
 		);
+		if (room.securityLabels?.enabled) {
+			await Audit.roomSecurityLabelsChanged({ _id: room._id, name: room.name }, 'enabled', null, room.securityLabels, actor);
+		}
 	}
 
 	async auditRoomAttributesRemoved(room: Pick<IRoom, '_id' | 'name' | 'abacAttributes'>, actor: AbacActor): Promise<void> {

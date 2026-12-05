@@ -89,7 +89,7 @@ export interface IAbacService {
 	listAssignableAttributes(actor: AbacActor): Promise<IAbacAssignableAttribute[]>;
 	listRoomAssignableAttributes(rid: string, actor: AbacActor, grant: AbacRoomAttributesGrant): Promise<IAbacAssignableAttribute[]>;
 	auditRoomAttributesAtCreation(
-		room: Pick<IRoom, '_id' | 'name'> & Required<Pick<IRoom, 'abacAttributes'>>,
+		room: Pick<IRoom, '_id' | 'name' | 'securityLabels'> & Required<Pick<IRoom, 'abacAttributes'>>,
 		actor: AbacActor,
 		app?: MinimalApp,
 	): Promise<void>;
@@ -178,6 +178,8 @@ export interface IAbacService {
 	}): Promise<SecurityLabelledFields | undefined>;
 	assertMessageEditAllowed(params: { label?: ISecurityLabel; editorId: string; quoted?: ISecurityLabel[] }): Promise<void>;
 	getActiveSecurityPolicy(): Promise<Omit<IAbacSecurityPolicy, 'xml'> | null>;
+	/** Whether messages can carry security labels: labels are turned on, under the local decision point, with a policy loaded. */
+	areSecurityLabelsOn(): Promise<boolean>;
 	checkSecurityPolicy(xml: string): Promise<AbacSecurityPolicyCheck>;
 	activateSecurityPolicy(
 		xml: string,
