@@ -33,6 +33,12 @@ type PaginatedRequest<S extends string = string> = {
 	query?: string;
 };
 export interface IMessagesModel extends IBaseModel<IMessage> {
+	findLabelledByPolicyAfterId(
+		policyId: string,
+		afterId: IMessage['_id'] | undefined,
+		limit: number,
+	): FindCursor<Pick<IMessage, '_id' | 'securityLabel' | 'securityAccess'>>;
+	setSecurityAccessByIds(updates: Required<Pick<IMessage, '_id' | 'securityAccess'>>[]): Promise<void>;
 	findPaginatedVisibleByMentionAndRoomId<
 		T extends Document = IMessage,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,

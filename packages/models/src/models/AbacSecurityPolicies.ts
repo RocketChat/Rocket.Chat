@@ -29,4 +29,35 @@ export class AbacSecurityPoliciesRaw extends BaseRaw<IAbacSecurityPolicy> implem
 	activateById(_id: IAbacSecurityPolicy['_id'], activatedAt: Date): Promise<UpdateResult> {
 		return this.updateOne({ _id }, { $set: { active: true, activatedAt } });
 	}
+
+	claimAccessRecompute(instanceId: string, now: Date, claimedUntil: Date): Promise<Omit<IAbacSecurityPolicy, 'xml'> | null> {
+		return this.findOneAndUpdate(
+			{
+				'active': true,
+				'accessRecompute': { $exists: true },
+				'accessRecompute.doneAt': { $exists: false },
+				'$or': [
+					{ 'accessRecompute.claimedUntil': { $exists: false } },
+					{ 'accessRecompute.claimedUntil': { $lt: now } },
+					{ 'accessRecompute.claimedBy': instanceId },
+				],
+			},
+			{ $set: { 'accessRecompute.claimedBy': instanceId, 'accessRecompute.claimedUntil': claimedUntil } },
+			{ returnDocument: 'after', projection: { xml: 0 } },
+		);
+	}
+
+	saveAccessRecomputeProgress(_id: IAbacSecurityPolicy['_id'], lastMessageId: string, claimedUntil: Date): Promise<UpdateResult> {
+		return this.updateOne(
+			{ _id },
+			{ $set: { 'accessRecompute.lastMessageId': lastMessageId, 'accessRecompute.claimedUntil': claimedUntil } },
+		);
+	}
+
+	finishAccessRecompute(_id: IAbacSecurityPolicy['_id'], doneAt: Date): Promise<UpdateResult> {
+		return this.updateOne(
+			{ _id },
+			{ $set: { 'accessRecompute.doneAt': doneAt }, $unset: { 'accessRecompute.claimedBy': 1, 'accessRecompute.claimedUntil': 1 } },
+		);
+	}
 }

@@ -1,5 +1,6 @@
 import type { IAbacAttribute, IAbacSecurityPolicy, IRoom, IUser } from '@rocket.chat/core-typings';
-import { northShieldSpif } from '@rocket.chat/security-labels/testing';
+import { accessRequirement, parseSpif } from '@rocket.chat/security-labels';
+import { labelFromJson, northShieldSpif } from '@rocket.chat/security-labels/testing';
 import type { Collection, Document } from 'mongodb';
 
 import { AbacService } from './index';
@@ -286,5 +287,31 @@ describe('loading and removing the active security policy', () => {
 		expect(mockSettingsSet).toHaveBeenCalledWith('ABAC_Security_Policy_Id', '');
 
 		await expect(service.deactivateSecurityPolicy(actor)).rejects.toThrow('error-security-policy-not-active');
+	});
+});
+
+describe('replacing a policy with a version of itself', () => {
+	it('recomputes the access requirement of messages labelled under it, once, and leaves other policies alone', async () => {
+		const messagesCol = sharedMongo.db.collection('rocketchat_message');
+		await messagesCol.deleteMany({});
+		const policy = parseSpif(northShieldSpif);
+		const label = labelFromJson(policy, { pol: 'NORTH SHIELD', cls: 'SECRET' });
+		const stale = { ...accessRequirement(policy, label), required: ['stale'] };
+		await messagesCol.insertMany([
+			{ _id: 'm1', rid: 'r1', msg: 'a', securityLabel: label, securityAccess: stale },
+			{ _id: 'm2', rid: 'r1', msg: 'b', securityLabel: { ...label, policyId: '9.9' }, securityAccess: stale },
+		] as Document[]);
+
+		const service = await startedService();
+		await service.activateSecurityPolicy(northShieldSpif, actor);
+		expect(await policiesCol.findOne({ active: true })).not.toHaveProperty('accessRecompute');
+
+		await service.activateSecurityPolicy(version(4), actor);
+		await service.recomputeSecurityAccess(1);
+
+		expect((await messagesCol.findOne({ _id: 'm1' as any }))?.securityAccess).toEqual(accessRequirement(parseSpif(version(4)), label));
+		expect((await messagesCol.findOne({ _id: 'm2' as any }))?.securityAccess).toEqual(stale);
+		expect((await policiesCol.findOne({ active: true }))?.accessRecompute).toMatchObject({ lastMessageId: 'm1', doneAt: expect.any(Date) });
+		expect(await service.recomputeSecurityAccess()).toBe(0);
 	});
 });

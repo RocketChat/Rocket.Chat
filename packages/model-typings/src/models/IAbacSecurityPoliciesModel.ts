@@ -8,4 +8,7 @@ export interface IAbacSecurityPoliciesModel extends IBaseModel<IAbacSecurityPoli
 	insertPolicy(policy: Omit<IAbacSecurityPolicy, '_id' | '_updatedAt'>): Promise<IAbacSecurityPolicy['_id']>;
 	deactivateActive(deactivatedAt: Date): Promise<UpdateResult>;
 	activateById(_id: IAbacSecurityPolicy['_id'], activatedAt: Date): Promise<UpdateResult>;
+	claimAccessRecompute(instanceId: string, now: Date, claimedUntil: Date): Promise<Omit<IAbacSecurityPolicy, 'xml'> | null>;
+	saveAccessRecomputeProgress(_id: IAbacSecurityPolicy['_id'], lastMessageId: string, claimedUntil: Date): Promise<UpdateResult>;
+	finishAccessRecompute(_id: IAbacSecurityPolicy['_id'], doneAt: Date): Promise<UpdateResult>;
 }

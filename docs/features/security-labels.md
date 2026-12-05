@@ -141,6 +141,14 @@ service once per user and kept for ten seconds, and dropped when the security po
 service gives no answer, the subscriber receives nothing labelled. The full message, label included,
 still crosses the broker between services: the filter runs where the subscriber's socket is.
 
+Nothing about who may read a message is stored on it besides its access requirement, so a change to
+someone's clearances (an LDAP sync, an edit) takes effect at their next read; the live stream picks it
+up within ten seconds. When a policy is replaced by a version of itself, the requirement of every
+message labelled under it is recomputed once in the background (`recomputeSecurityAccess`): one instance
+claims the work on the policy document, saves its place after each batch, and another resumes it if
+that instance stops. A policy with another identifier recomputes nothing: messages labelled under the
+old one stay readable by no one.
+
 ### Around a labelled message
 
 Members a label does not clear get nothing from it besides the gap in the room

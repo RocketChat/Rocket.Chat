@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { api, Authorization, License, Message, Room, ServiceClass, Settings } from '@rocket.chat/core-services';
 import type {
 	AbacActor,
@@ -37,7 +39,7 @@ import type {
 	SecurityLabelOptions,
 	SecurityLabelledFields,
 } from '@rocket.chat/core-typings';
-import { Rooms, AbacAttributes, AbacSecurityPolicies, Users, Subscriptions } from '@rocket.chat/models';
+import { Rooms, AbacAttributes, AbacSecurityPolicies, Messages, Users, Subscriptions } from '@rocket.chat/models';
 import {
 	accessRequirement,
 	attributesFromPolicy,
@@ -563,6 +565,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 			active: false,
 			uploadedAt: now,
 			uploadedBy: { _id: actor._id, username: actor.username },
+			...(previous && { accessRecompute: {} }),
 		});
 		await AbacSecurityPolicies.deactivateActive(now);
 		await AbacSecurityPolicies.activateById(_id, now);
@@ -576,6 +579,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 		// Messages may carry labels from now on, so they stay filtered by reader even once the policy is removed.
 		await Settings.set('ABAC_Security_Labels_In_Use', true);
 		void api.broadcast('abac.securityPolicyChanged');
+		void this.recomputeSecurityAccess();
 		void Audit.securityPolicyChanged(
 			active ? 'replaced' : 'activated',
 			policyRef(summary),
@@ -867,6 +871,47 @@ export class AbacService extends ServiceClass implements IAbacService {
 		};
 	}
 
+	private readonly instanceId = randomUUID();
+
+	/**
+	 * Brings the access requirement of labelled messages in line with a policy that replaced a version of itself.
+	 * One instance claims the work at a time and saves its progress after each batch, so another instance resumes it if
+	 * this one stops. Messages labelled under another policy keep their requirement and stay readable by no one.
+	 */
+	async recomputeSecurityAccess(batchSize = 500): Promise<number> {
+		const policy = this.securityPolicy;
+		if (!policy) {
+			return 0;
+		}
+		const claimFor = () => new Date(Date.now() + 2 * 60_000);
+		const claimed = await AbacSecurityPolicies.claimAccessRecompute(this.instanceId, new Date(), claimFor());
+		if (claimed?.policyId !== policy.id || claimed.version !== policy.version) {
+			return 0;
+		}
+
+		let lastMessageId = claimed.accessRecompute?.lastMessageId;
+		let changed = 0;
+		for (;;) {
+			const batch = await Messages.findLabelledByPolicyAfterId(policy.id, lastMessageId, batchSize).toArray();
+			if (!batch.length) {
+				break;
+			}
+			const updates = batch.flatMap(({ _id, securityLabel, securityAccess }) => {
+				if (!securityLabel) {
+					return [];
+				}
+				const next = accessRequirement(policy, securityLabel);
+				return JSON.stringify(next) === JSON.stringify(securityAccess) ? [] : [{ _id, securityAccess: next }];
+			});
+			await Messages.setSecurityAccessByIds(updates);
+			changed += updates.length;
+			lastMessageId = batch[batch.length - 1]._id;
+			await AbacSecurityPolicies.saveAccessRecomputeProgress(claimed._id, lastMessageId, claimFor());
+		}
+		await AbacSecurityPolicies.finishAccessRecompute(claimed._id, new Date());
+		return changed;
+	}
+
 	override async started(): Promise<void> {
 		this.decisionCacheTimeout = await Settings.get<number>('Abac_Cache_Decision_Time_Seconds');
 
@@ -889,6 +934,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 		if (pdpType !== 'virtru') {
 			this.setPdpStrategy('local', restrictToOwnedAttributes);
 			await this.loadSecurityPolicy();
+			void this.recomputeSecurityAccess();
 			return;
 		}
 

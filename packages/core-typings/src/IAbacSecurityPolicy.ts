@@ -33,6 +33,13 @@ export interface IAbacSecurityPolicy extends IRocketChatRecord {
 	uploadedBy: Pick<IUser, '_id' | 'username'>;
 	activatedAt?: Date;
 	deactivatedAt?: Date;
+	/** Present when the policy replaced a version of itself, so labelled messages need their access requirement recomputed. */
+	accessRecompute?: {
+		lastMessageId?: string;
+		claimedBy?: string;
+		claimedUntil?: Date;
+		doneAt?: Date;
+	};
 }
 
 /**

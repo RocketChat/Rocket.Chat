@@ -4,6 +4,7 @@ import {
 	RoomsRaw,
 	AbacAttributesRaw,
 	AbacSecurityPoliciesRaw,
+	MessagesRaw,
 	ServerEventsRaw,
 	SubscriptionsRaw,
 } from '@rocket.chat/models';
@@ -69,6 +70,7 @@ const registerAbacTestModels = (db: Db) => {
 	registerModel('IAbacSecurityPoliciesModel', () => new AbacSecurityPoliciesRaw(db));
 	registerModel('IServerEventsModel', () => new ServerEventsRaw(db));
 	registerModel('ISubscriptionsModel', () => new SubscriptionsRaw(db));
+	registerModel('IMessagesModel', () => new MessagesRaw(db));
 };
 
 export const acquireSharedInMemoryMongo = async (dbName: string): Promise<SharedMongoConnection> => {

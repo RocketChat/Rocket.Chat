@@ -40,6 +40,27 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		super(db, 'message', trash);
 	}
 
+	findLabelledByPolicyAfterId(
+		policyId: string,
+		afterId: IMessage['_id'] | undefined,
+		limit: number,
+	): FindCursor<Pick<IMessage, '_id' | 'securityLabel' | 'securityAccess'>> {
+		return this.find<Pick<IMessage, '_id' | 'securityLabel' | 'securityAccess'>>(
+			{ 'securityLabel.policyId': policyId, ...(afterId && { _id: { $gt: afterId } }) },
+			{ projection: { _id: 1, securityLabel: 1, securityAccess: 1 }, sort: { _id: 1 }, limit },
+		);
+	}
+
+	async setSecurityAccessByIds(updates: Required<Pick<IMessage, '_id' | 'securityAccess'>>[]): Promise<void> {
+		if (!updates.length) {
+			return;
+		}
+		await this.bulkWrite(
+			updates.map(({ _id, securityAccess }) => ({ updateOne: { filter: { _id }, update: { $set: { securityAccess } } } })),
+			{ ordered: false },
+		);
+	}
+
 	protected override modelIndexes(): IndexDescription[] {
 		return [
 			{ key: { rid: 1, ts: 1, _updatedAt: 1 } },
