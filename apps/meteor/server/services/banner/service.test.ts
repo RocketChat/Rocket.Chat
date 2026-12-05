@@ -9,7 +9,7 @@ import type { FindCursor, FindOptions, UpdateResult } from 'mongodb';
 import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
-const { BannerService } = proxyquire.noCallThru().load('./service', {});
+import { BannerService } from './service';
 
 class BannerModel extends BaseRaw<any> {
 	docs = new Map<string, IBanner>();
@@ -128,7 +128,7 @@ describe('Banners service', () => {
 			);
 
 			sinon.replace(userModel, 'findOneById', sinon.fake.returns(Promise.resolve({})));
-			const banners = await service.getBannersForUser('a-fake-id', 'web');
+			const banners = await service.getBannersForUser('a-fake-id', BannerPlatform.Web);
 
 			expect(findActiveByRoleOrIdMock.callCount).to.be.equal(1);
 			expect(findByUserIdAndBannerIdMock.callCount).to.be.equal(1);
@@ -154,7 +154,7 @@ describe('Banners service', () => {
 
 			sinon.replace(userModel, 'findOneById', sinon.fake.returns(Promise.resolve({})));
 
-			const banners = await service.getBannersForUser('a-fake-id', 'web');
+			const banners = await service.getBannersForUser('a-fake-id', BannerPlatform.Web);
 
 			expect(findActiveByRoleOrIdMock.callCount).to.be.equal(1);
 			expect(findByUserIdAndBannerIdMock.callCount).to.be.equal(1);
@@ -178,7 +178,7 @@ describe('Banners service', () => {
 
 			sinon.replace(userModel, 'findOneById', sinon.fake.returns(Promise.resolve({})));
 
-			const banners = await service.getBannersForUser('a-fake-id', 'web');
+			const banners = await service.getBannersForUser('a-fake-id', BannerPlatform.Web);
 
 			expect(findActiveByRoleOrIdMock.callCount).to.be.equal(1);
 			expect(findByUserIdAndBannerIdMock.callCount).to.be.equal(1);
