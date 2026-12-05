@@ -129,13 +129,19 @@ async function continueSendingMessage(store: UploadsAPI, message: IMessage) {
 		confirmFilesQueue.push({ _id: upload.id, name: upload.file.name, content: fileContent, composedMessage });
 	}
 
+	let confirmedCount = 0;
+
 	try {
 		store.setProcessingUploads(true);
 		for (const fileToConfirm of confirmFilesQueue) {
 			await sdk.rest.post(`/v1/rooms.mediaConfirm/${rid}/${fileToConfirm._id}`, fileToConfirm.composedMessage);
+			confirmedCount++;
 			store.removeUpload(fileToConfirm._id);
 		}
 	} catch (error: unknown) {
+		if (confirmedCount === 0) {
+			throw error;
+		}
 		dispatchToastMessage({ type: 'error', message: error });
 	} finally {
 		store.setProcessingUploads(false);
