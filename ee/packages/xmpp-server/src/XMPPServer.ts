@@ -11,6 +11,7 @@ import type { IqRequestHandler, IqRequestType } from './iq/IqRegistry';
 import { IqTracker } from './iq/IqTracker';
 import { registerInfoHandlers } from './iq/info';
 import { normalizeRoomJid, normalizeUserBareJid } from './jid/normalize';
+import { asLocalFullJid } from './jid/resource';
 import type { Logger } from './logger';
 import type { MucOccupant } from './muc/MucRoom';
 import { MucService } from './muc/MucService';
@@ -182,7 +183,7 @@ export class XMPPServer {
 	async sendChatMessage(params: SendChatMessageParams): Promise<void> {
 		const message = xml(
 			'message',
-			{ from: params.from, to: params.to, type: 'chat', id: params.id },
+			{ from: asLocalFullJid(params.from, this.domain), to: params.to, type: 'chat', id: params.id },
 			xml('body', {}, params.body),
 			buildReplace(params.replaceId),
 			securityLabelChild(params.securityLabel),
@@ -200,7 +201,7 @@ export class XMPPServer {
 
 	async sendPresence(params: SendPresenceParams): Promise<void> {
 		const presence = xml('presence', {
-			from: params.from,
+			from: asLocalFullJid(params.from, this.domain),
 			to: params.to,
 			type: params.availability === 'unavailable' ? 'unavailable' : undefined,
 		});
@@ -232,7 +233,9 @@ export class XMPPServer {
 	}
 
 	mucAddLocalOccupant(params: { roomId: string; localJid: string; nick: string; role?: 'moderator' | 'participant' }): void {
-		this.muc.createRoom({ roomId: params.roomId }).addLocalOccupant({ nick: params.nick, realJid: params.localJid, role: params.role });
+		this.muc
+			.createRoom({ roomId: params.roomId })
+			.addLocalOccupant({ nick: params.nick, realJid: asLocalFullJid(params.localJid, this.domain), role: params.role });
 	}
 
 	mucRemoveLocalOccupant(params: { roomId: string; nick: string }): void {
@@ -261,7 +264,7 @@ export class XMPPServer {
 	mucInvite(params: { roomId: string; inviteeJid: string; inviterJid: string; reason?: string }): void {
 		this.muc.getRoom(params.roomId)?.invite({
 			inviteeJid: params.inviteeJid,
-			inviterJid: params.inviterJid,
+			inviterJid: asLocalFullJid(params.inviterJid, this.domain),
 			reason: params.reason,
 		});
 	}
