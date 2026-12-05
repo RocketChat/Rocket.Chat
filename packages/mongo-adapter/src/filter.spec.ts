@@ -30,6 +30,13 @@ describe('createPredicateFromFilter', () => {
 		expect(fn({ foo: new Date() })).toBe(false);
 	});
 
+	it('matches empty $elemMatch against any array element', () => {
+		const fn = createPredicateFromFilter({ a: { $elemMatch: {} } });
+		expect(fn({ a: [{ x: 1 }] })).toBe(true);
+		expect(fn({ a: [1] })).toBe(true);
+		expect(fn({ a: [] })).toBe(false);
+	});
+
 	it('matches $nin', () => {
 		const fn = createPredicateFromFilter({ foo: { $nin: ['a', 'b'] } });
 		expect(fn({ foo: 'a' })).toBe(false);

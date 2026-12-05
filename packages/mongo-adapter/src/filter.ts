@@ -430,7 +430,9 @@ const $elemMatch = <T>(operand: unknown) => {
 		};
 	}
 
-	const subMatcher = compileValueSelector(operand);
+	// Preserve pre-existing behavior for an empty $elemMatch selector (matches any element),
+	// whereas compileValueSelector treats `{}` as literal empty-document equality.
+	const subMatcher = Object.keys(operand).length === 0 ? operatorBranchedMatcher(operand) : compileValueSelector(operand);
 
 	return (value: unknown) => {
 		if (!Array.isArray(value)) {
