@@ -158,6 +158,7 @@ export interface IAbacService {
 		peerAttributes?: IAbacAttributeDefinition[];
 		rid: string;
 	}): Promise<XmppMessageDecision>;
+	encodeXmppLabel(label: ISecurityLabel): Promise<string | undefined>;
 	permittedXmppPeers(params: {
 		label: string;
 		peers: Array<{ domain: string; abacAttributes?: IAbacAttributeDefinition[] }>;

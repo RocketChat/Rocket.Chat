@@ -102,8 +102,9 @@ export class LocalPDP implements IPolicyDecisionPoint {
 		room: Pick<IRoom, 'abacAttributes'>,
 		sender: Pick<EvaluableSubject, 'abacAttributes'> | undefined,
 		lang?: string,
+		peer?: { abacAttributes?: IAbacAttributeDefinition[] },
 	): SecurityLabelOptions | undefined {
-		return this.withLabels(undefined, (labels) => labels.optionsIn(room, sender, lang));
+		return this.withLabels(undefined, (labels) => labels.optionsIn(room, sender, lang, peer));
 	}
 
 	describeSecurityLabel(label: ISecurityLabel, lang?: string): SecurityLabelDescription | undefined {

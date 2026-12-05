@@ -12,6 +12,7 @@ import type { IAbacAttributeDefinition, IMessage, IRoom, ISecurityLabel, IUser, 
 import { Logger } from '@rocket.chat/logger';
 import { AbacSecurityPolicies, Messages, Rooms, Subscriptions, Users, XmppPeerClearances } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
+import { parse as parseXml } from 'ltx';
 import type Element from 'ltx/lib/Element';
 
 import { XMPPServer } from '../XMPPServer';
@@ -61,6 +62,14 @@ type InboundMessage = InboundEventKey & {
 	replaceId?: string;
 	/** The label the message was accepted with (security-labels R7) */
 	securityLabel?: ISecurityLabel;
+};
+
+/** The one remote server a local message in the room goes to: the other end of a direct message, or the server hosting the room */
+const destinationOf = (federation: NonNullable<IRoom['xmppFederation']>): string | undefined => {
+	if (federation.role === 'dm') {
+		return federation.with && domainOfJid(federation.with);
+	}
+	return federation.role === 'remote-muc' && federation.muc ? domainOfJid(federation.muc) : undefined;
 };
 
 /** Every XEP-0258 label a stanza carries, unread */
@@ -330,6 +339,12 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		const federation = room.xmppFederation;
 		// XEP-0308 corrections carry an id of their own and always point back at the original message
 		const stanza = isEditedMessage(message) ? { id: Random.id(), replaceId: message._id } : { id: message._id };
+		const outbound = await this.outboundLabel(message, destinationOf(federation));
+		if (!outbound.send) {
+			this.logger.warn({ msg: 'Labelled message withheld from XMPP', rid: room._id, mid: message._id });
+			return;
+		}
+		const labelled = { ...stanza, ...(outbound.securityLabel && { securityLabel: outbound.securityLabel }) };
 
 		switch (federation.role) {
 			case 'dm':
@@ -338,7 +353,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 						from: localJid,
 						to: federation.with,
 						body: message.msg,
-						...stanza,
+						...labelled,
 					});
 				}
 				break;
@@ -348,7 +363,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 						roomId: coreRoomIdOf(federation.muc),
 						fromNick: user.username,
 						body: message.msg,
-						...stanza,
+						...labelled,
 					});
 				}
 				break;
@@ -360,10 +375,43 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 						localJid,
 						roomJid: federation.muc,
 						body: message.msg,
-						...stanza,
+						...labelled,
 					});
 				}
 				break;
+		}
+	}
+
+	/**
+	 * The label a local message leaves with (security-labels R1), and whether it may leave at all: a labelled message is
+	 * withheld when its label cannot be written, or when `destinationDomain`, the one server it goes to, is not cleared
+	 * for it (R10, R20). A room hosted here filters each server itself (R13). While labels are off nothing is labelled (R4).
+	 */
+	private async outboundLabel(
+		message: Pick<IMessage, 'securityLabel'>,
+		destinationDomain: string | undefined,
+	): Promise<{ send: false } | { send: true; securityLabel?: Element }> {
+		if (!message.securityLabel || !this.securityLabelsOn) {
+			return { send: true };
+		}
+		try {
+			const encoded = await Abac.encodeXmppLabel(message.securityLabel);
+			if (!encoded) {
+				return { send: false };
+			}
+			if (destinationDomain) {
+				const permitted = await Abac.permittedXmppPeers({
+					label: encoded,
+					peers: [{ domain: destinationDomain, abacAttributes: this.getPeerClearance(destinationDomain) }],
+				});
+				if (!permitted.includes(destinationDomain)) {
+					return { send: false };
+				}
+			}
+			return { send: true, securityLabel: parseXml(encoded) };
+		} catch (err) {
+			this.logger.error({ msg: 'Failed to label an outbound XMPP message', err });
+			return { send: false };
 		}
 	}
 

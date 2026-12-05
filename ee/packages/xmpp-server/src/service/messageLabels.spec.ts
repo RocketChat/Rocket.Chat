@@ -10,6 +10,7 @@ import type { IncomingChatMessage, XMPPServerEventMap } from '../events';
 const settings = new Map<string, unknown>();
 const authorizeXmppMessage = jest.fn();
 const permittedXmppPeers = jest.fn();
+const encodeXmppLabel = jest.fn();
 const saveMessageFromFederation = jest.fn();
 
 jest.mock('@rocket.chat/core-services', () => ({
@@ -24,6 +25,7 @@ jest.mock('@rocket.chat/core-services', () => ({
 	Abac: {
 		authorizeXmppMessage: (...args: unknown[]) => authorizeXmppMessage(...args),
 		permittedXmppPeers: (...args: unknown[]) => permittedXmppPeers(...args),
+		encodeXmppLabel: (...args: unknown[]) => encodeXmppLabel(...args),
 	},
 	Message: { saveMessageFromFederation: (...args: unknown[]) => saveMessageFromFederation(...args) },
 	Room: {
@@ -56,7 +58,15 @@ const SECRET_LABEL = { classification: 'SECRET', categories: [] };
 const PEER_CLEARANCE = [{ key: 'classification', values: ['SECRET'] }];
 
 type Internals = {
-	server: { domain: string; refuseMessage: jest.Mock };
+	server: {
+		domain: string;
+		refuseMessage: jest.Mock;
+		sendChatMessage: jest.Mock;
+		mucBroadcastMessage: jest.Mock;
+		mucSendToRemoteRoom: jest.Mock;
+	};
+	sendMessage(message: unknown, room: unknown, user: unknown): Promise<void>;
+	joinRemoteMUC(uid: string, rid: string): Promise<void>;
 	loadSecurityLabelsOn(): Promise<void>;
 	onIncomingDirectMessage(event: IncomingChatMessage): Promise<void>;
 	onRemoteMucMessage(event: XMPPServerEventMap['muc.remoteMessage']): Promise<void>;
@@ -80,7 +90,14 @@ const setup = async ({ labelsOn }: { labelsOn: boolean }) => {
 	const internals = service as unknown as Internals;
 	await service.started().catch(() => undefined);
 	await internals.loadSecurityLabelsOn();
-	internals.server = { domain: 'rc.tld', refuseMessage: jest.fn() };
+	internals.server = {
+		domain: 'rc.tld',
+		refuseMessage: jest.fn(),
+		sendChatMessage: jest.fn(),
+		mucBroadcastMessage: jest.fn(),
+		mucSendToRemoteRoom: jest.fn(),
+	};
+	internals.joinRemoteMUC = jest.fn();
 	return internals;
 };
 
@@ -94,6 +111,7 @@ describe('XMPPServerService message labels', () => {
 		authorizeXmppMessage.mockReset();
 		permittedXmppPeers.mockReset();
 		saveMessageFromFederation.mockReset();
+		encodeXmppLabel.mockReset();
 	});
 
 	it('refuses a direct message the decision refuses, with an error to the sender, and stores nothing (security-labels R7)', async () => {
@@ -193,6 +211,69 @@ describe('XMPPServerService message labels', () => {
 				],
 			});
 			expect(config.securityLabelsOn?.()).toBe(true);
+		});
+	});
+
+	describe('outbound', () => {
+		const user = { _id: 'bob', username: 'bob' };
+		const labelled = { _id: 'm1', rid: 'r', msg: 'hi', securityLabel: SECRET_LABEL };
+		const dmRoom = { _id: 'dm1', xmppFederation: { version: 1, role: 'dm', with: 'alice@remote.tld', origin: 'remote.tld' } };
+		const remoteRoom = {
+			_id: 'r1',
+			xmppFederation: { version: 1, role: 'remote-muc', muc: 'ops@conference.remote.tld', origin: 'conference.remote.tld' },
+		};
+		const hostedRoom = { _id: 'r2', xmppFederation: { version: 1, role: 'host-muc', muc: 'team@conference.rc.tld', origin: 'rc.tld' } };
+
+		it('sends a labelled direct message with its label to a server cleared for it (security-labels R1, R10)', async () => {
+			const service = await setup({ labelsOn: true });
+			encodeXmppLabel.mockResolvedValue(LABEL);
+			permittedXmppPeers.mockResolvedValue(['remote.tld']);
+
+			await service.sendMessage(labelled, dmRoom, user);
+
+			expect(permittedXmppPeers).toHaveBeenCalledWith({ label: LABEL, peers: [{ domain: 'remote.tld', abacAttributes: PEER_CLEARANCE }] });
+			const [sent] = service.server.sendChatMessage.mock.calls[0] as [{ securityLabel?: Element; to: string }];
+			expect(sent.to).toBe('alice@remote.tld');
+			expect(sent.securityLabel?.toString()).toBe(p(LABEL).toString());
+		});
+
+		it('withholds a labelled message from a server not cleared for it, and one whose label cannot be written (security-labels R10, R20)', async () => {
+			const service = await setup({ labelsOn: true });
+			encodeXmppLabel.mockResolvedValue(LABEL);
+			permittedXmppPeers.mockResolvedValue([]);
+			await service.sendMessage(labelled, dmRoom, user);
+			await service.sendMessage(labelled, remoteRoom, user);
+
+			encodeXmppLabel.mockResolvedValue(undefined);
+			await service.sendMessage(labelled, hostedRoom, user);
+
+			expect(permittedXmppPeers).toHaveBeenLastCalledWith(
+				expect.objectContaining({ peers: [expect.objectContaining({ domain: 'conference.remote.tld' })] }),
+			);
+			expect(service.server.sendChatMessage).not.toHaveBeenCalled();
+			expect(service.server.mucSendToRemoteRoom).not.toHaveBeenCalled();
+			expect(service.server.mucBroadcastMessage).not.toHaveBeenCalled();
+		});
+
+		it('hands a hosted room the label and leaves each server to the room (security-labels R13)', async () => {
+			const service = await setup({ labelsOn: true });
+			encodeXmppLabel.mockResolvedValue(LABEL);
+
+			await service.sendMessage(labelled, hostedRoom, user);
+
+			expect(permittedXmppPeers).not.toHaveBeenCalled();
+			const [sent] = service.server.mucBroadcastMessage.mock.calls[0] as [{ securityLabel?: Element; roomId: string }];
+			expect(sent.roomId).toBe('team');
+			expect(sent.securityLabel?.toString()).toBe(p(LABEL).toString());
+		});
+
+		it('sends without a label while labels are off (security-labels R4)', async () => {
+			const service = await setup({ labelsOn: false });
+
+			await service.sendMessage(labelled, remoteRoom, user);
+
+			expect(encodeXmppLabel).not.toHaveBeenCalled();
+			expect(service.server.mucSendToRemoteRoom).toHaveBeenCalledWith(expect.not.objectContaining({ securityLabel: expect.anything() }));
 		});
 	});
 });

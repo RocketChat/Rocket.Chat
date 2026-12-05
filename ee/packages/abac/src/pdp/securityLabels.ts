@@ -96,16 +96,19 @@ export class LabelDecisions {
 
 	/**
 	 * What a label may be composed of in a room, by a sender when one is given: someone without a clearance may compose
-	 * nothing, while a room limits labels only as {@link allowedInRoom} does.
+	 * nothing, while a room limits labels only as {@link allowedInRoom} does. A message bound for a remote server is
+	 * limited by that server's clearance too, and a server without one takes nothing.
 	 */
 	optionsIn(
 		room: Pick<IRoom, 'abacAttributes'>,
 		sender: Pick<EvaluableSubject, 'abacAttributes'> | undefined,
 		lang?: string,
+		peer?: { abacAttributes?: IAbacAttributeDefinition[] },
 	): SecurityLabelOptions {
 		const none: ISecurityClearance = { policyId: this.policy.id, classifications: [], categories: [] };
 		const clearances = [
 			...(sender ? [this.clearanceOf(sender.abacAttributes) ?? none] : []),
+			...(peer ? [this.clearanceOf(peer.abacAttributes) ?? none] : []),
 			...(limitsLabels(room) ? [this.clearanceOf(room.abacAttributes) ?? none] : []),
 		];
 		return labelOptions(this.policy, clearances, { lang });

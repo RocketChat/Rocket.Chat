@@ -152,6 +152,7 @@ export interface IPolicyDecisionPoint {
 		room: Pick<IRoom, 'abacAttributes'>,
 		sender: Pick<EvaluableSubject, 'abacAttributes'> | undefined,
 		lang?: string,
+		peer?: { abacAttributes?: IAbacAttributeDefinition[] },
 	): SecurityLabelOptions | undefined;
 
 	describeSecurityLabel?(label: ISecurityLabel, lang?: string): SecurityLabelDescription | undefined;

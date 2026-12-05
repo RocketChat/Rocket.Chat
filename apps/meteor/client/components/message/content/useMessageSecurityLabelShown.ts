@@ -1,3 +1,4 @@
+import { roomTakesSecurityLabels } from '@rocket.chat/core-typings';
 import type { IMessage } from '@rocket.chat/core-typings';
 import { useSetting } from '@rocket.chat/ui-contexts';
 import { useContext } from 'react';
@@ -10,6 +11,7 @@ import { RoomContext } from '../../../views/room/contexts/RoomContext';
  */
 export const useMessageSecurityLabelShown = (message: Pick<IMessage, 'securityLabel'>): boolean => {
 	const enabled = useSetting('ABAC_Security_Labels_Enabled', false);
-	const roomLabelled = Boolean(useContext(RoomContext)?.room.securityLabels?.enabled);
+	const room = useContext(RoomContext)?.room;
+	const roomLabelled = !!room && roomTakesSecurityLabels(room);
 	return enabled && (Boolean(message.securityLabel) || roomLabelled);
 };

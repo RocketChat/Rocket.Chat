@@ -12,7 +12,13 @@ import type {
 	IAbacService,
 	SecurityLabelAccess,
 } from '@rocket.chat/core-services';
-import { AbacAccessOperation, AbacObjectType, isAbacPdpType, isAbacAttributeStoreType } from '@rocket.chat/core-typings';
+import {
+	AbacAccessOperation,
+	AbacObjectType,
+	isAbacPdpType,
+	isAbacAttributeStoreType,
+	roomTakesSecurityLabels,
+} from '@rocket.chat/core-typings';
 import type {
 	IAbacAttribute,
 	IAbacAttributeDefinition,
@@ -52,6 +58,7 @@ import {
 	decodeSecurityLabel,
 	describePolicy,
 	dominates,
+	encodeSecurityLabel,
 	parseSpif,
 	sameLabel,
 } from '@rocket.chat/security-labels';
@@ -74,6 +81,7 @@ import {
 	PdpUnavailableError,
 	PdpHealthCheckError,
 	AbacContractError,
+	AbacRoomNotFoundError,
 } from './errors';
 import {
 	getAbacRoom,
@@ -115,9 +123,9 @@ const MASS_REMOVAL_SUMMARY_THRESHOLD = 50;
 
 type LabelledRoom = Pick<IRoom, '_id' | 'abacAttributes' | 'securityLabels'>;
 
-type PeerRoom = LabelledRoom & Pick<IRoom, 'name' | 'xmppFederation'>;
+type PeerRoom = LabelledRoom & Pick<IRoom, 't' | 'name' | 'xmppFederation'>;
 
-const PEER_ROOM_PROJECTION = { _id: 1, name: 1, abacAttributes: 1, securityLabels: 1, xmppFederation: 1 } as const;
+const PEER_ROOM_PROJECTION = { _id: 1, t: 1, name: 1, abacAttributes: 1, securityLabels: 1, xmppFederation: 1 } as const;
 
 type PeerLabel = { label: ISecurityLabel; source: 'peer' | 'room-default' | 'workspace-default' };
 
@@ -137,7 +145,9 @@ const peerRefusalCodes: Record<XmppMessageRefusalReason, AbacErrorCode> = {
 };
 
 /** Direct messages with a remote XMPP user carry labels whenever labels are on (security-labels Q4). */
-const roomTakesLabels = (room: PeerRoom): boolean => !!room.securityLabels?.enabled || room.xmppFederation?.role === 'dm';
+/** The remote server a local member's message in `room` goes to as a whole: the other end of a direct message, or the server hosting the room. */
+const xmppDestinationOf = (room: PeerRoom): string | undefined =>
+	room.xmppFederation?.role === 'dm' || room.xmppFederation?.role === 'remote-muc' ? room.xmppFederation.origin : undefined;
 
 type CreationDenial = Extract<AbacCreationAttributesResult, { allowed: false }>;
 
@@ -707,11 +717,16 @@ export class AbacService extends ServiceClass implements IAbacService {
 	 * What a label may be composed of in a room: by its sender when one is given, otherwise as the room's default.
 	 */
 	async getSecurityLabelOptions(rid: string, { senderId, lang }: { senderId?: string; lang?: string }): Promise<SecurityLabelOptions> {
-		const room = await getAbacRoom(rid);
+		const room = await Rooms.findOneById<PeerRoom>(rid, { projection: PEER_ROOM_PROJECTION });
+		if (!room || (room.t !== 'p' && room.xmppFederation?.role !== 'dm')) {
+			throw new AbacRoomNotFoundError();
+		}
 		const sender = senderId
 			? ((await Users.findOneById<Pick<IUser, 'abacAttributes'>>(senderId, { projection: { abacAttributes: 1 } })) ?? {})
 			: undefined;
-		const options = this.pdp?.securityLabelOptions?.(room, sender, lang);
+		const destination = xmppDestinationOf(room);
+		const peer = destination ? ((await XmppPeerClearances.findOneByDomain(destination)) ?? {}) : undefined;
+		const options = this.pdp?.securityLabelOptions?.(room, sender, lang, peer);
 		if (!options) {
 			throw new AbacContractError(AbacErrorCode.SecurityLabelsUnavailable);
 		}
@@ -823,6 +838,43 @@ export class AbacService extends ServiceClass implements IAbacService {
 		return peers.filter(({ abacAttributes }) => allowedForPeer(decoded, abacAttributes).allowed).map(({ domain }) => domain);
 	}
 
+	/**
+	 * Refuses a local member's label that the remote server their message goes to is not cleared for, with the reason a
+	 * label the sender may not use gets (security-labels R11, R16). A room hosted here needs no such check: each server
+	 * receives only what it is cleared for (R13).
+	 */
+	private async assertDestinationCleared(label: ISecurityLabel, room: PeerRoom): Promise<void> {
+		const destination = xmppDestinationOf(room);
+		if (!destination) {
+			return;
+		}
+		const allowedForPeer = this.pdp?.labelAllowedForPeer?.bind(this.pdp);
+		if (!allowedForPeer) {
+			throw new AbacContractError(AbacErrorCode.SecurityLabelsUnavailable);
+		}
+		const peer = await XmppPeerClearances.findOneByDomain(destination);
+		if (!allowedForPeer(label, peer?.abacAttributes).allowed) {
+			throw new AbacContractError(AbacErrorCode.SecurityLabelNotCleared);
+		}
+	}
+
+	/**
+	 * A stored label in the XEP-0258 form it is sent in, with its marking in the policy's default language; none while
+	 * labels are off or the label is not one of the active policy (security-labels R1, R20).
+	 */
+	async encodeXmppLabel(label: ISecurityLabel): Promise<string | undefined> {
+		const policy = this.securityPolicy;
+		if (!this.securityLabelsOn() || !policy) {
+			return undefined;
+		}
+		try {
+			return encodeSecurityLabel(policy, label);
+		} catch (err) {
+			logger.error({ msg: 'Failed to encode a security label for XMPP', err });
+			return undefined;
+		}
+	}
+
 	private securityLabelsOn(): boolean {
 		return this.abacEnabled === true && this.messageLabelSettings.enabled && !!this.securityPolicy;
 	}
@@ -857,7 +909,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 		if (!pdp?.validateSecurityLabel || !pdp.labelAllowedForPeer || !pdp.labelAllowedInRoom) {
 			return refusePeer('peer-not-cleared');
 		}
-		if (!roomTakesLabels(room)) {
+		if (!roomTakesSecurityLabels(room)) {
 			return sent ? refusePeer('room-not-cleared') : { accept: true };
 		}
 		if (!sent) {
@@ -983,7 +1035,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 		if (room && xmppSender?.xmppFederation) {
 			return this.labelXmppMessage(sent, room, sender, xmppSender.xmppFederation.origin);
 		}
-		if (!room?.securityLabels?.enabled) {
+		if (!room || !roomTakesSecurityLabels(room)) {
 			if (sent) {
 				throw new AbacContractError(AbacErrorCode.SecurityLabelsNotEnabledInRoom);
 			}
@@ -1002,6 +1054,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 		}
 
 		await this.assertLabelAllowed({ label: chosen.label, senderId: sender._id, room });
+		await this.assertDestinationCleared(chosen.label, room);
 		const policy = this.securityPolicy;
 		if (!policy) {
 			throw new AbacContractError(AbacErrorCode.SecurityLabelsUnavailable);

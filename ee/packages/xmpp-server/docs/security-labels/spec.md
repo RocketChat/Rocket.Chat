@@ -156,6 +156,17 @@ clearance, and the label is stored with its access requirement for E3.
   decision. The service holds "labels on" as ABAC enabled, *Security labels* on and an active
   policy, and reloads it when those change.
 
+Outbound (WI-5.6). A local member's labelled message is decided as any labelled message is (the
+sender's clearance, then the room's). When it goes to one remote server as a whole, the other end
+of a direct message or the server hosting a remote room, that server's clearance must cover the
+label too, or the send is refused before anything is stored, with the reason a label the sender may
+not use gets (R11, R16). The composer offers, in those rooms, only what the sender and that server
+are both cleared for; XMPP direct messages take labels without being enabled one by one. When the
+message leaves, the service writes the label in XEP-0258 form (`encodeXmppLabel`) and checks that
+server's clearance again; a label it cannot write, or a server no longer cleared, withholds the
+message and logs it (R10, R20). A room hosted here gets the label and filters each server itself
+(R13).
+
 A peer clearance is a list of attributes of the active policy, read as a clearance the same way a
 user's attributes are (WI-5.4). It is kept in `xmpp_peer_clearances`, one record per normalized
 domain, and set through `GET abac/xmpp/peers` and `PUT`/`DELETE abac/xmpp/peers/:domain/clearance`
@@ -184,8 +195,8 @@ and a `GenericValue` per category name. The binding is pluggable; only the unsig
 
 ## Known defects
 
-None yet. Inbound enforcement is in place (WI-5.5). Outbound labelling of direct messages and of
-messages to remote rooms (R1, R10, R11, R16) comes with WI-5.6: until then they leave unlabelled.
+None yet. Inbound enforcement (WI-5.5) and outbound labelling (WI-5.6) are in place; corrections
+(R18), the subject's label (R15) and room attributes on XMPP rooms are still to come.
 
 ## Open questions
 

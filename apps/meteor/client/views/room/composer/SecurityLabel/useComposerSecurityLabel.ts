@@ -1,3 +1,4 @@
+import { roomTakesSecurityLabels } from '@rocket.chat/core-typings';
 import type { IMessage, IRoom, ISecurityLabel, SecurityLabelOptions } from '@rocket.chat/core-typings';
 import { isTruthy } from '@rocket.chat/tools';
 import { useSetting } from '@rocket.chat/ui-contexts';
@@ -43,10 +44,10 @@ type ComposerContext = {
  * The security label the composer of a room shows, and whether sending must wait for one.
  */
 export const useComposerSecurityLabel = (
-	room: Pick<IRoom, '_id' | 'securityLabels'>,
+	room: Pick<IRoom, '_id' | 'securityLabels' | 'xmppFederation'>,
 	{ quotedMessages = [], editing }: ComposerContext = {},
 ): ComposerSecurityLabel => {
-	const offered = useSetting('ABAC_Security_Labels_Enabled', false) && Boolean(room.securityLabels?.enabled);
+	const offered = useSetting('ABAC_Security_Labels_Enabled', false) && roomTakesSecurityLabels(room);
 	const required = useSetting('ABAC_Security_Labels_Required', true);
 	const workspaceDefault = useSetting('ABAC_Security_Labels_Default_Room_Label', 'none');
 	const chosenLabel = useSecurityLabelChoices((choices) => choices[room._id]);

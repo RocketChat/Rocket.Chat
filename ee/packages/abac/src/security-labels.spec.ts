@@ -532,6 +532,74 @@ describe('AbacService security labels', () => {
 				expect(await service.permittedXmppPeers({ label: xml(secret), peers })).toEqual(['peer.example']);
 				expect(await service.permittedXmppPeers({ label: '<not-a-label/>', peers })).toEqual([]);
 			});
+
+			describe('sent by a local member', () => {
+				const dm = {
+					_id: 'r1',
+					t: 'd' as const,
+					xmppFederation: { version: 1 as const, role: 'dm' as const, origin: 'peer.example', with: 'bob@peer.example' },
+				};
+
+				it('labels a direct message to a server cleared for the label, without the room enabling labels (security-labels R1)', async () => {
+					await turnOn();
+					stored = dm;
+					await expect(service.labelMessage({ label: secret, sender: sender('lucas'), rid: 'r1' })).resolves.toMatchObject({
+						securityLabel: { classification: secret.classification },
+					});
+				});
+
+				it('refuses, before it is stored, a label the receiving server is not cleared for (security-labels R11, R16)', async () => {
+					await turnOn();
+					clearances['peer.example'] = [];
+					stored = dm;
+					await expect(service.labelMessage({ label: secret, sender: sender('lucas'), rid: 'r1' })).rejects.toThrow(
+						'error-security-label-not-cleared',
+					);
+
+					stored = {
+						_id: 'r1',
+						t: 'p',
+						...room,
+						securityLabels: { enabled: true },
+						xmppFederation: { version: 1, role: 'remote-muc', origin: 'peer.example', muc: 'ops@peer.example' },
+					};
+					await expect(service.labelMessage({ label: secret, sender: sender('lucas'), rid: 'r1' })).rejects.toThrow(
+						'error-security-label-not-cleared',
+					);
+				});
+
+				it('leaves each server to a room hosted here (security-labels R13)', async () => {
+					await turnOn();
+					clearances['peer.example'] = [];
+					stored = {
+						_id: 'r1',
+						t: 'p',
+						...room,
+						securityLabels: { enabled: true },
+						xmppFederation: { version: 1, role: 'host-muc', origin: 'rc.example', muc: 'team@conference.rc.example' },
+					};
+					await expect(service.labelMessage({ label: secret, sender: sender('lucas'), rid: 'r1' })).resolves.toBeDefined();
+				});
+
+				it('offers in a direct message only what the receiving server is also cleared for (security-labels R11)', async () => {
+					await turnOn();
+					stored = dm;
+					clearances['peer.example'] = people.find(({ _id }) => _id === 'sofia')?.abacAttributes ?? [];
+					const options = await service.getSecurityLabelOptions('r1', { senderId: 'lucas' });
+					expect(options.classifications.map(({ name }) => name)).toEqual(['UNCLASSIFIED', 'RESTRICTED', 'CONFIDENTIAL']);
+
+					clearances['peer.example'] = [];
+					expect((await service.getSecurityLabelOptions('r1', { senderId: 'lucas' })).classifications).toEqual([]);
+				});
+
+				it('writes a stored label in the form it is sent in, and nothing while labels are off (security-labels R1, R4)', async () => {
+					await turnOn();
+					expect(await service.encodeXmppLabel(secret)).toBe(xml(secret));
+
+					await changeSetting('ABAC_Security_Labels_Enabled', false);
+					expect(await service.encodeXmppLabel(secret)).toBeUndefined();
+				});
+			});
 		});
 
 		describe('quoting labelled messages', () => {
@@ -641,7 +709,7 @@ describe('AbacService security labels', () => {
 
 		beforeAll(() => {
 			mockModel('Rooms', {
-				findOneByIdAndType: async (_id: string) => ({ _id, t: 'p', ...room }),
+				findOneById: async (_id: string) => ({ _id, t: 'p', ...room }),
 			});
 		});
 
