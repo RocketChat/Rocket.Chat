@@ -11,6 +11,7 @@ import {
 	CLASSIFICATION_ATTRIBUTE_KEY,
 	attributesFromPolicy,
 	canAccess,
+	categoryKey,
 	clearanceFromAttributes,
 	displayMarking,
 	labelDetails,
@@ -96,8 +97,9 @@ export class LabelDecisions {
 
 	/**
 	 * What a label may be composed of in a room, by a sender when one is given: someone without a clearance may compose
-	 * nothing, while a room limits labels only as {@link allowedInRoom} does. A message bound for a remote server is
-	 * limited by that server's clearance too, and a server without one takes nothing.
+	 * nothing, while a room limits labels only as {@link allowedInRoom} does. A room that limits labels offers only the
+	 * values its own attributes hold, informative ones included, even though those grant nothing. A message bound for a
+	 * remote server is limited by that server's clearance too, and a server without one takes nothing.
 	 */
 	optionsIn(
 		room: Pick<IRoom, 'abacAttributes'>,
@@ -111,7 +113,34 @@ export class LabelDecisions {
 			...(peer ? [this.clearanceOf(peer.abacAttributes) ?? none] : []),
 			...(limitsLabels(room) ? [this.clearanceOf(room.abacAttributes) ?? none] : []),
 		];
-		return labelOptions(this.policy, clearances, { lang });
+		const options = labelOptions(this.policy, clearances, { lang });
+		if (!limitsLabels(room)) {
+			return options;
+		}
+		const informative = this.informativeHeldBy(room);
+		return {
+			...options,
+			tags: options.tags
+				.map((tag) => ({
+					...tag,
+					categories: tag.categories.filter((category) => category.tagType !== 'informative' || informative.has(categoryKey(category))),
+				}))
+				.filter(({ categories }) => categories.length),
+		};
+	}
+
+	private informativeHeldBy(room: Pick<IRoom, 'abacAttributes'>): Set<string> {
+		return new Set(
+			this.attributes.flatMap(({ key, rule, source, values, lacvs }) => {
+				if (rule !== 'informative' || source.kind !== 'tag') {
+					return [];
+				}
+				const held = new Set(room.abacAttributes?.filter((attribute) => attribute.key === key).flatMap((attribute) => attribute.values));
+				return values.flatMap((value, index) =>
+					held.has(value) ? [categoryKey({ tagSetId: source.tagSetId, tagType: source.tagType, lacv: lacvs[index] })] : [],
+				);
+			}),
+		);
 	}
 
 	describe(label: ISecurityLabel, lang?: string): SecurityLabelDescription {

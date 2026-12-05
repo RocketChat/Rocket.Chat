@@ -797,6 +797,34 @@ describe('AbacService security labels', () => {
 			expect(options.tags).toMatchObject({ 'Special Category': ['INTEL'], 'Releasable To': ['NSO'] });
 		});
 
+		it("offers informative categories only where the room's attributes hold them", async () => {
+			expect(names(await service.getSecurityLabelOptions('r1', {})).tags).not.toHaveProperty('Administrative');
+
+			mockModel('Rooms', {
+				findOneById: async (_id: string) => ({
+					_id,
+					t: 'p',
+					abacAttributes: [...room.abacAttributes, { key: 'administrative', values: ['STAFF'] }],
+				}),
+			});
+			try {
+				expect(names(await service.getSecurityLabelOptions('r1', {})).tags).toMatchObject({ Administrative: ['STAFF'] });
+			} finally {
+				mockModel('Rooms', { findOneById: async (_id: string) => ({ _id, t: 'p', ...room }) });
+			}
+		});
+
+		it('offers every informative category in a room that limits no labels', async () => {
+			mockModel('Rooms', { findOneById: async (_id: string) => ({ _id, t: 'p', abacAttributes: [{ key: 'dept', values: ['eng'] }] }) });
+			try {
+				expect(names(await service.getSecurityLabelOptions('r1', {})).tags).toMatchObject({
+					Administrative: ['STAFF', 'MEDICAL', 'COMMERCIAL', 'PERSONAL'],
+				});
+			} finally {
+				mockModel('Rooms', { findOneById: async (_id: string) => ({ _id, t: 'p', ...room }) });
+			}
+		});
+
 		it('narrows the options to what the sender is also cleared for', async () => {
 			expect(names(await service.getSecurityLabelOptions('r1', { senderId: 'sofia' }))).toMatchObject({
 				classifications: ['UNCLASSIFIED', 'RESTRICTED', 'CONFIDENTIAL'],
