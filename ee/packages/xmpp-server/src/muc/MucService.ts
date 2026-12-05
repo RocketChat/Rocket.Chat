@@ -58,6 +58,8 @@ export class MucService {
 			authorizeJoin: this.deps.config.delegates.authorizeMucJoin,
 			authorizeMessage: this.deps.config.delegates.authorizeMucMessage,
 			authorizeDelivery: this.deps.config.delegates.authorizeLabelDelivery,
+			history: this.deps.config.delegates.roomHistory,
+			archiveIdOf: this.deps.config.delegates.archiveIdOf,
 			securityLabelsOn: this.deps.config.securityLabelsOn,
 			decisionTimeoutMs: this.deps.config.mucDecisionTimeoutMs,
 			emit: (event, ...args) => this.forwardRoomEvent(params.roomId, event, args),

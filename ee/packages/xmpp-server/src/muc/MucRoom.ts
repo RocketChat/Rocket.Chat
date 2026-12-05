@@ -6,11 +6,12 @@ import {
 	buildMediatedInvite,
 	buildOccupantPresence,
 	buildSubjectMessage,
+	historyLimits,
 	MUC_STATUS,
 	parseJoinPresence,
 	splitOccupantJid,
 } from './stanzas';
-import type { MucRole, MucStatusCode } from './stanzas';
+import type { HistoryRequest, MucRole, MucStatusCode } from './stanzas';
 import { parseReplaceId } from '../xml/correction';
 import { buildStanzaError } from '../xml/errors';
 import { parseSecurityLabel } from '../xml/securityLabel';
@@ -23,7 +24,7 @@ export type MucOccupant = {
 	isLocal: boolean;
 };
 
-type BroadcastMessage = { fromNick: string; body: string; id?: string; replaceId?: string; securityLabel?: Element };
+type BroadcastMessage = { fromNick: string; body: string; id?: string; replaceId?: string; securityLabel?: Element; stanzaId?: string };
 
 export type MucRoomEvents = {
 	occupantJoined: (occupant: MucOccupant) => void;
@@ -50,6 +51,9 @@ export type MucRoomDeps = {
 	authorizeJoin?: (params: { roomId: string; occupantJid: string; nick: string }) => Promise<MucJoinDecision>;
 	authorizeMessage?: MucDelegates['authorizeMucMessage'];
 	authorizeDelivery?: MucDelegates['authorizeLabelDelivery'];
+	history?: MucDelegates['roomHistory'];
+	archiveIdOf?: MucDelegates['archiveIdOf'];
+	now?: () => Date;
 	/** Whether labels are on; while they are off no reflected stanza carries one (security-labels R4). */
 	securityLabelsOn?: () => boolean;
 	/** How long to wait for a decision before refusing; default 10 s (security-labels R12). */
@@ -212,6 +216,7 @@ export class MucRoom {
 			}),
 		);
 
+		await this.sendHistory(occupant, parsed.history);
 		this.deps.send(await this.subjectFor(occupant));
 
 		this.deps.emit('occupantJoined', occupant);
@@ -256,7 +261,8 @@ export class MucRoom {
 
 		const replaceId = parseReplaceId(message);
 		const securityLabel = parseSecurityLabel(message)?.label;
-		await this.broadcastMessage({ fromNick: occupant.nick, body, id: message.attrs.id, replaceId, securityLabel });
+		const stanzaId = replaceId ? undefined : await this.archiveIdOf(occupant, message.attrs.id);
+		await this.broadcastMessage({ fromNick: occupant.nick, body, id: message.attrs.id, replaceId, securityLabel, stanzaId });
 		this.deps.emit('message', {
 			fromNick: occupant.nick,
 			fromJid: occupant.realJid,
@@ -269,8 +275,9 @@ export class MucRoom {
 	}
 
 	/** Broadcasts a message authored on the Rocket.Chat side into the room, in turn with the occupants' messages. */
-	broadcastFromLocal(message: BroadcastMessage): Promise<void> {
-		return this.inTurn(() => this.broadcastMessage(message));
+	broadcastFromLocal(message: Omit<BroadcastMessage, 'stanzaId'>): Promise<void> {
+		// A Rocket.Chat message leaves with its `_id` as its id, which is also its archive id; a correction has none (ADR 0016)
+		return this.inTurn(() => this.broadcastMessage({ ...message, stanzaId: message.replaceId ? undefined : message.id }));
 	}
 
 	kick(nick: string, _reason?: string): void {
@@ -314,6 +321,87 @@ export class MucRoom {
 		for (const recipient of await this.recipientsFor(securityLabel)) {
 			this.deps.send(buildGroupchatMessage({ ...message, securityLabel, roomJid: this.roomJid, to: recipient.realJid }));
 		}
+	}
+
+	/** The id the archive will keep a remote occupant's message under, when the integration layer can tell it in time */
+	private async archiveIdOf(occupant: MucOccupant, id: string | undefined): Promise<string | undefined> {
+		if (!this.deps.archiveIdOf) {
+			return undefined;
+		}
+		return within(
+			this.deps.archiveIdOf({ roomId: this.roomId, occupantJid: occupant.realJid, id }),
+			this.deps.decisionTimeoutMs ?? DEFAULT_DECISION_TIMEOUT_MS,
+			undefined,
+		);
+	}
+
+	/**
+	 * Replays the room's latest messages to a joiner, oldest first, each with its original time and archive id
+	 * (fmn-spiral-6 history R2, R3). A message whose label the joiner's domain is not cleared for is left out (R4).
+	 */
+	private async sendHistory(occupant: MucOccupant, request: HistoryRequest | undefined): Promise<void> {
+		const { limit, since, maxchars } = historyLimits(request, this.deps.now?.() ?? new Date());
+		if (!this.deps.history || limit === 0) {
+			return;
+		}
+		const messages = await within(
+			this.deps.history({ roomId: this.roomId, occupantJid: occupant.realJid, limit, ...(since && { since }) }),
+			this.deps.decisionTimeoutMs ?? DEFAULT_DECISION_TIMEOUT_MS,
+			[],
+		);
+
+		const clearance = new Map<string, Promise<boolean>>();
+		const cleared = (label: Element): Promise<boolean> => {
+			const key = label.toString();
+			let decision = clearance.get(key);
+			if (!decision) {
+				decision = this.isCleared(occupant, label);
+				clearance.set(key, decision);
+			}
+			return decision;
+		};
+
+		const stanzas: Element[] = [];
+		for (const message of messages.slice(-limit)) {
+			const securityLabel = this.carriedLabel(message.securityLabel);
+			if (securityLabel && !(await cleared(securityLabel))) {
+				continue;
+			}
+			stanzas.push(
+				buildGroupchatMessage({
+					roomJid: this.roomJid,
+					to: occupant.realJid,
+					fromNick: message.nick,
+					body: message.body,
+					securityLabel,
+					stanzaId: message.id,
+					delayedAt: message.ts,
+				}),
+			);
+		}
+
+		// XEP-0045 §7.2.14: `maxchars` counts the whole stanzas, so the oldest go first until the rest fit
+		let total = stanzas.reduce((sum, stanza) => sum + stanza.toString().length, 0);
+		while (maxchars !== undefined && total > maxchars && stanzas.length) {
+			total -= (stanzas.shift() as Element).toString().length;
+		}
+		for (const stanza of stanzas) {
+			this.deps.send(stanza);
+		}
+	}
+
+	/** Whether the occupant's domain may receive a stanza carrying `securityLabel` (security-labels R13) */
+	private async isCleared(occupant: MucOccupant, securityLabel: Element): Promise<boolean> {
+		if (!this.deps.authorizeDelivery) {
+			return true;
+		}
+		const domain = domainOf(occupant.realJid);
+		const permitted = await within(
+			this.deps.authorizeDelivery({ roomId: this.roomId, securityLabel, domains: [domain] }),
+			this.deps.decisionTimeoutMs ?? DEFAULT_DECISION_TIMEOUT_MS,
+			[],
+		);
+		return permitted.includes(domain);
 	}
 
 	private inTurn(task: () => Promise<void>): Promise<void> {

@@ -25,12 +25,26 @@ export type MucJoinDecision =
 /** A refusal names the stanza error condition the sender is answered with. */
 export type MucMessageDecision = { accept: true } | { accept: false; condition: 'policy-violation' | 'not-acceptable' };
 
+/** A message of a hosted room as its archive gives it back: on join, and later to an archive query */
+export type MucArchivedMessage = {
+	/** The archive id: the message's Rocket.Chat `_id` (ADR 0016) */
+	id: string;
+	nick: string;
+	body: string;
+	ts: Date;
+	securityLabel?: Element;
+};
+
 /** What a vCard (XEP-0054) may say about a local user. */
 export type UserCard = { fullName?: string; nickname?: string };
 
 export type MucDelegates = {
 	/** The vCard of a local user for the remote user asking, or none when they may not read it (fmn-spiral-6 info-handlers R3). Default: none. */
 	describeUser?: (params: { localpart: string; requesterJid: string }) => Promise<UserCard | undefined>;
+	/** The latest messages of a hosted room the joining occupant may read, oldest first (fmn-spiral-6 history R2). Default: none. */
+	roomHistory?: (params: { roomId: string; occupantJid: string; limit: number; since?: Date }) => Promise<MucArchivedMessage[]>;
+	/** The archive id a remote occupant's message will be stored under, which its reflection carries (fmn-spiral-6 history R1). */
+	archiveIdOf?: (params: { roomId: string; occupantJid: string; id?: string }) => Promise<string | undefined>;
 	/** Decides whether a remote occupant may join a hosted room. Default: allow as participant. */
 	authorizeMucJoin?: (params: { roomId: string; occupantJid: string; nick: string }) => Promise<MucJoinDecision>;
 	/** Decides a remote occupant's message before a hosted room reflects it to anyone (security-labels R12). Default: accept. */

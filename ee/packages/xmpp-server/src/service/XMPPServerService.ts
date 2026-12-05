@@ -14,6 +14,7 @@ import type {
 	IRoom,
 	ISecurityLabel,
 	IUser,
+	MessageReader,
 	XmppMessageDecision,
 	XmppRoomJoinRefusal,
 } from '@rocket.chat/core-typings';
@@ -27,6 +28,7 @@ import { XMPPServer } from '../XMPPServer';
 import {
 	XMPP_SERVER_DEFAULTS,
 	type LabelCatalog,
+	type MucArchivedMessage,
 	type MucJoinDecision,
 	type MucMessageDecision,
 	type UserCard,
@@ -727,6 +729,10 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 							params,
 						),
 					describeUser: (params) => this.describeUser(params),
+					roomHistory: (params) =>
+						this.roomHistory(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
+					archiveIdOf: (params) =>
+						this.archiveIdOf(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
 					labelCatalog: (params) =>
 						this.labelCatalog(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
 					authorizeLabelDelivery: ({ securityLabel, domains }) =>
@@ -805,6 +811,92 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			return this.refuseMucJoin(room, params.occupantJid, 'members-only', 'members-only');
 		}
 		return { allow: true };
+	}
+
+	/**
+	 * The latest messages of a hosted room, read as the joining remote user: what Rocket.Chat would show them, and
+	 * nothing above their server's clearance (fmn-spiral-6 history R2, R4).
+	 */
+	private async roomHistory(
+		mucDomain: string,
+		{ roomId, occupantJid, limit, since }: { roomId: string; occupantJid: string; limit: number; since?: Date },
+	): Promise<MucArchivedMessage[]> {
+		const room = await Rooms.findOneByXMPPMucJid(`${roomId}@${mucDomain}`, { projection: { _id: 1 } });
+		if (!room) {
+			return [];
+		}
+		const reader = await this.remoteReader(occupantJid);
+		const messages = await Messages.findVisibleUserMessagesPage(
+			reader,
+			room._id,
+			{ ...(since && { start: since }), limit, newestFirst: true },
+			{ projection: { _id: 1, msg: 1, ts: 1, u: 1, securityLabel: 1 } },
+		).toArray();
+		return this.toArchivedMessages([...messages].reverse());
+	}
+
+	/** Gives stored messages as a hosted room's archive gives them back, each label as the XEP-0258 element it travels as. */
+	private async toArchivedMessages(
+		messages: Pick<IMessage, '_id' | 'msg' | 'ts' | 'u' | 'securityLabel'>[],
+	): Promise<MucArchivedMessage[]> {
+		const encoded = new Map<string, Promise<Element | undefined>>();
+		const labelOf = (label: ISecurityLabel): Promise<Element | undefined> => {
+			const key = JSON.stringify(label);
+			let element = encoded.get(key);
+			if (!element) {
+				element = Abac.encodeXmppLabel(label).then(
+					(xml) => (xml ? parseXml(xml) : undefined),
+					() => undefined,
+				);
+				encoded.set(key, element);
+			}
+			return element;
+		};
+
+		const archived: MucArchivedMessage[] = [];
+		for (const message of messages) {
+			const securityLabel = message.securityLabel && this.securityLabelsOn ? await labelOf(message.securityLabel) : undefined;
+			// A label that cannot be encoded must not leave as an unlabelled message (security-labels R11)
+			if (message.securityLabel && this.securityLabelsOn && !securityLabel) {
+				continue;
+			}
+			archived.push({
+				id: message._id,
+				// A remote author's username is their JID and their name the nick they last used (ADR 0006, ADR 0015)
+				nick: (message.u.username?.includes('@') && message.u.name) || message.u.username || message.u._id,
+				body: message.msg,
+				ts: message.ts,
+				...(securityLabel && { securityLabel }),
+			});
+		}
+		return archived;
+	}
+
+	/** Whom a remote user reads as: their mirrored clearance once labels are in use, unlabelled messages only when it cannot be read. */
+	private async remoteReader(occupantJid: string): Promise<MessageReader> {
+		try {
+			if ((await Settings.get<boolean>('ABAC_Security_Labels_In_Use')) !== true) {
+				return 'unrestricted';
+			}
+			const user = await createOrUpdateXMPPUser({ jid: toBareJid(occupantJid), clearanceOf: this.clearanceOf });
+			return (await Abac.getReaderAccess(user._id)) || [];
+		} catch (err) {
+			this.logger.error({ msg: 'Failed to read what a remote user may read; serving unlabelled messages only', occupantJid, err });
+			return [];
+		}
+	}
+
+	/** The `_id` a remote occupant's message will be stored under, when it can be known before storing (ADR 0014, ADR 0016). */
+	private async archiveIdOf(mucDomain: string, { roomId, occupantJid, id }: { roomId: string; occupantJid: string; id?: string }) {
+		if (!id) {
+			return undefined;
+		}
+		const room = await Rooms.findOneByXMPPMucJid(`${roomId}@${mucDomain}`, { projection: { _id: 1 } });
+		const archiveId = room && this.deriveMessageId({ rid: room._id, authorKey: normalizeUserBareJid(occupantJid), senderId: id });
+		if (!archiveId || (await Messages.findOneById(archiveId, { projection: { _id: 1 } }))) {
+			return undefined;
+		}
+		return archiveId;
 	}
 
 	/** Refuses a remote user's join, keeping the refusal in the audit log (fmn-spiral-6 accounting R1). */
