@@ -1,4 +1,4 @@
-import { Abac, api, License, Message, Room, ServiceClass, Settings } from '@rocket.chat/core-services';
+import { Abac, api, Authorization, License, Message, Room, ServiceClass, Settings } from '@rocket.chat/core-services';
 import type { IXMPPServerService } from '@rocket.chat/core-services';
 import {
 	isBannedSubscription,
@@ -51,13 +51,15 @@ import { deriveInboundEventId, deriveInboundMessageId } from './helpers/messageI
 import type { InboundEventKey, InboundMessageKey } from './helpers/messageId';
 import { mapPresenceToStatus, mapStatusToPresence } from './helpers/presence';
 import { mirroredRoomDisplayName, mirroredRoomName } from './helpers/remoteRoom';
+import type { MucAdminOutcome, MucAffiliationList, MucListAffiliation } from '../muc/admin';
 import type { XmppDnsResolver } from '../s2s/dnsResolver';
 import { parseReplaceId } from '../xml/correction';
 import { parseSecurityLabel } from '../xml/securityLabel';
-import { hostedRoomSettings, memberStanding } from './helpers/roomStanding';
+import { affiliationOf, hostedRoomSettings, memberStanding } from './helpers/roomStanding';
 import type { HostedRoomVoice } from './helpers/roomStanding';
 import { createOrUpdateRoomOccupant, createOrUpdateXMPPUser } from './helpers/xmppUser';
 import { PeerRejectionNotifier, recordSecurityEvent } from './securityEvents';
+import { mayChangeAffiliation, mayListAffiliation } from '../muc/admin';
 
 function toCoreLogger(logger: Logger): CoreLogger {
 	const log = (level: 'debug' | 'info' | 'warn' | 'error') => (obj: unknown, msg?: string) => {
@@ -810,6 +812,15 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 						this.queryRoomArchive(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
 					archiveIdOf: (params) =>
 						this.archiveIdOf(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
+					administerRoom: (params) =>
+						this.administerRoom(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
+					listRoomAffiliation: (params) =>
+						this.listRoomAffiliation(
+							normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`),
+							params,
+						),
+					changeRoomSubject: (params) =>
+						this.changeRoomSubject(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
 					labelCatalog: (params) =>
 						this.labelCatalog(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
 					authorizeLabelDelivery: ({ securityLabel, domains }) =>
@@ -983,6 +994,171 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			return undefined;
 		}
 		return archiveId;
+	}
+
+	/** The hosted room a remote user's request names, their Rocket.Chat account, and their affiliation to the room (fmn-spiral-6 managed-rooms R9) */
+	private async roomRequest(
+		mucDomain: string,
+		roomId: string,
+		requesterJid: string,
+	): Promise<
+		| { room: Pick<IRoom, '_id' | 't' | 'name'>; actor: IUser; affiliation: MucListAffiliation }
+		| { condition: 'item-not-found' | 'forbidden' }
+	> {
+		const room = await Rooms.findOneByXMPPMucJid(`${roomId}@${mucDomain}`, { projection: { _id: 1, t: 1, name: 1 } });
+		if (!room) {
+			return { condition: 'item-not-found' };
+		}
+		const actor = await this.findXMPPUser(requesterJid);
+		if (!actor) {
+			return { condition: 'forbidden' };
+		}
+		const subscription = await Subscriptions.findOneByRoomIdAndUserId(room._id, actor._id, { projection: { roles: 1, status: 1 } });
+		return { room, actor, affiliation: affiliationOf(subscription) };
+	}
+
+	/** The Rocket.Chat user a bare JID names: a user of this server by their address, a remote one by their JID, made when `create` asks */
+	private async userOfJid(bareJid: string, create: boolean): Promise<Pick<IUser, '_id' | 'username'> | null> {
+		if (this.server && domainOfJid(bareJid) === this.server.domain) {
+			return this.findLocalUser(bareJid);
+		}
+		const existing = await this.findXMPPUser(bareJid);
+		return existing || !create ? existing : createOrUpdateXMPPUser({ jid: bareJid, clearanceOf: this.clearanceOf });
+	}
+
+	/**
+	 * Makes a change an admin request asks of a hosted room, in Rocket.Chat as the requester, so their permissions there decide.
+	 * Affiliation changes keep XEP-0045's ranks: owners change anyone, admins only those below them (fmn-spiral-6 managed-rooms R9).
+	 */
+	private async administerRoom(
+		mucDomain: string,
+		{ roomId, requesterJid, change }: Parameters<NonNullable<MucDelegates['administerRoom']>>[0],
+	): Promise<MucAdminOutcome> {
+		const request = await this.roomRequest(mucDomain, roomId, requesterJid);
+		if ('condition' in request) {
+			return { ok: false, condition: request.condition };
+		}
+		const { room, actor } = request;
+		const target = await this.userOfJid(change.targetJid, 'affiliation' in change && change.affiliation !== 'none');
+		if (!target?.username) {
+			return { ok: false, condition: 'item-not-found' };
+		}
+		try {
+			if ('kick' in change) {
+				await Room.removeUserFromRoomAs(actor._id, room._id, target.username);
+			} else if ('voice' in change) {
+				await Room.setMemberVoice(actor._id, room._id, target.username, change.voice);
+			} else {
+				const subscription = await Subscriptions.findOneByRoomIdAndUserId(room._id, target._id, { projection: { roles: 1, status: 1 } });
+				const from = affiliationOf(subscription);
+				if (request.affiliation !== 'owner' && request.affiliation !== 'admin') {
+					return { ok: false, condition: 'forbidden' };
+				}
+				if (!mayChangeAffiliation(request.affiliation, from, change.affiliation)) {
+					return { ok: false, condition: 'not-allowed' };
+				}
+				await this.changeAffiliation(actor._id, room._id, { ...target, username: target.username }, from, change.affiliation);
+			}
+			return { ok: true };
+		} catch (err) {
+			const code = (err as { error?: unknown })?.error;
+			if (code === 'error-remove-last-owner' || code === 'error-you-are-last-owner') {
+				return { ok: false, condition: 'conflict' };
+			}
+			if (typeof code === 'string' && code.startsWith('error-')) {
+				return { ok: false, condition: 'not-allowed' };
+			}
+			this.logger.error({ msg: 'Failed to administer a hosted room', room: room._id, err });
+			return { ok: false, condition: 'internal-server-error' };
+		}
+	}
+
+	/** Gives a user an affiliation through the Rocket.Chat changes that stand for it: a ban, membership, the owner or moderator role */
+	private async changeAffiliation(
+		actorId: string,
+		rid: string,
+		target: Pick<IUser, '_id'> & { username: string },
+		from: MucListAffiliation,
+		to: MucListAffiliation,
+	): Promise<void> {
+		if (from === to) {
+			return;
+		}
+		if (to === 'outcast') {
+			await Room.setUserBanned(actorId, rid, target.username, true);
+			return;
+		}
+		if (from === 'outcast') {
+			await Room.setUserBanned(actorId, rid, target.username, false);
+		}
+		if (to === 'none') {
+			if (from !== 'outcast') {
+				await Room.removeUserFromRoomAs(actorId, rid, target.username);
+			}
+			return;
+		}
+		if (from === 'none' || from === 'outcast') {
+			await Room.addUsersToRoomAs(actorId, rid, [target.username]);
+		}
+		if (from === 'owner') {
+			await Room.removeUserRoleRoomScoped(actorId, target._id, rid, 'owner');
+		}
+		if (from === 'admin' || (from === 'owner' && to !== 'admin')) {
+			const roles = (await Subscriptions.findOneByRoomIdAndUserId(rid, target._id, { projection: { roles: 1 } }))?.roles;
+			if (roles?.includes('moderator')) {
+				await Room.removeUserRoleRoomScoped(actorId, target._id, rid, 'moderator');
+			}
+		}
+		if (to === 'admin' && from !== 'owner') {
+			await Room.addUserRoleRoomScoped(actorId, target._id, rid, 'moderator');
+		} else if (to === 'admin') {
+			const roles = (await Subscriptions.findOneByRoomIdAndUserId(rid, target._id, { projection: { roles: 1 } }))?.roles;
+			if (!roles?.includes('moderator')) {
+				await Room.addUserRoleRoomScoped(actorId, target._id, rid, 'moderator');
+			}
+		}
+		if (to === 'owner') {
+			await Room.addUserRoleRoomScoped(actorId, target._id, rid, 'owner');
+		}
+	}
+
+	/** Who in a hosted room holds an affiliation, for a requester XEP-0045 lets read that list (R9) */
+	private async listRoomAffiliation(
+		mucDomain: string,
+		{ roomId, requesterJid, affiliation }: Parameters<NonNullable<MucDelegates['listRoomAffiliation']>>[0],
+	): Promise<MucAffiliationList> {
+		const request = await this.roomRequest(mucDomain, roomId, requesterJid);
+		if ('condition' in request) {
+			return { allowed: false, condition: request.condition };
+		}
+		if (!mayListAffiliation(request.affiliation, affiliation)) {
+			return { allowed: false, condition: 'forbidden' };
+		}
+		const subscriptions = await Subscriptions.findByRoomId(request.room._id, {
+			projection: { 'u._id': 1, 'roles': 1, 'status': 1 },
+		}).toArray();
+		const holders = subscriptions.filter((subscription) => affiliationOf(subscription) === affiliation).map(({ u }) => u._id);
+		const users = await Users.findByIds(holders, { projection: { username: 1, xmppFederation: 1 } }).toArray();
+		const items = users.map((user) => this.occupantJidOf(user)).filter((jid): jid is string => !!jid);
+		return { allowed: true, items: items.map((jid) => ({ jid, affiliation })) };
+	}
+
+	/** Makes a moderator's new subject the hosted room's topic, when Rocket.Chat lets them edit the room (R10) */
+	private async changeRoomSubject(
+		mucDomain: string,
+		{ roomId, requesterJid, subject }: Parameters<NonNullable<MucDelegates['changeRoomSubject']>>[0],
+	): Promise<boolean> {
+		const request = await this.roomRequest(mucDomain, roomId, requesterJid);
+		if ('condition' in request || !(await Authorization.hasPermission(request.actor._id, 'edit-room', request.room._id))) {
+			return false;
+		}
+		try {
+			await Room.saveRoomTopic(request.room._id, subject, request.actor);
+			return true;
+		} catch (err) {
+			this.logger.warn({ msg: 'A hosted room subject change was refused', room: request.room._id, err });
+			return false;
+		}
 	}
 
 	/**

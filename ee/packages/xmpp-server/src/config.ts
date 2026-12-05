@@ -5,6 +5,7 @@ import { pino } from 'pino';
 
 import { normalizeDomain } from './jid/normalize';
 import type { Logger } from './logger';
+import type { MucAdminChange, MucAdminOutcome, MucAffiliationList, MucListAffiliation } from './muc/admin';
 import type { MucStanding } from './muc/standing';
 import { FMN_MAX_SESSION_AGE_MS } from './s2s/tlsProfile';
 import type { TlsProfile } from './s2s/tlsProfile';
@@ -66,6 +67,12 @@ export type MucDelegates = {
 	}) => Promise<ArchivePage>;
 	/** The archive id a remote occupant's message will be stored under, which its reflection carries (fmn-spiral-6 history R1). */
 	archiveIdOf?: (params: { roomId: string; occupantJid: string; id?: string }) => Promise<string | undefined>;
+	/** Makes a change an admin request asks of a hosted room, as the requester's Rocket.Chat account (fmn-spiral-6 managed-rooms R9) */
+	administerRoom?: (params: { roomId: string; requesterJid: string; change: MucAdminChange }) => Promise<MucAdminOutcome>;
+	/** Who in a hosted room holds an affiliation, when the requester may see it (R9) */
+	listRoomAffiliation?: (params: { roomId: string; requesterJid: string; affiliation: MucListAffiliation }) => Promise<MucAffiliationList>;
+	/** Makes a moderator's new subject the hosted room's topic, telling whether Rocket.Chat accepted it (R10) */
+	changeRoomSubject?: (params: { roomId: string; requesterJid: string; subject: string }) => Promise<boolean>;
 	/** Decides whether a remote occupant may join a hosted room. Default: allow as participant. */
 	authorizeMucJoin?: (params: { roomId: string; occupantJid: string; nick: string; password?: string }) => Promise<MucJoinDecision>;
 	/** Decides a remote occupant's message before a hosted room reflects it to anyone (security-labels R12). Default: accept. */
@@ -104,6 +111,7 @@ export const XMPP_SERVER_DEFAULTS = {
 	mucDecisionTimeoutMs: 10_000,
 	iqTimeoutMs: 30_000,
 	tlsProfile: 'default',
+	roomAdministration: false,
 } as const;
 
 /** Inbound: advertise STARTTLS as required. Outbound: abort if the peer lacks STARTTLS. */
@@ -147,6 +155,8 @@ export type XMPPServerConfig = TlsRequirement & {
 	tlsProfile?: TlsProfile;
 	/** Sessions older than this are closed and reopened on demand; 0 never closes them. Default: 48 h under the FMN profile, else 0. */
 	maxSessionAgeMs?: number;
+	/** Whether remote users may administer hosted rooms from their clients (fmn-spiral-6 managed-rooms R9 to R11). Default: no. */
+	roomAdministration?: boolean;
 	logger?: Logger;
 };
 
@@ -204,6 +214,7 @@ export function resolveConfig(config: XMPPServerConfig): ResolvedXMPPServerConfi
 		maxConcurrentDialbackVerifications:
 			config.maxConcurrentDialbackVerifications ?? XMPP_SERVER_DEFAULTS.maxConcurrentDialbackVerifications,
 		delegates: config.delegates ?? {},
+		roomAdministration: config.roomAdministration ?? XMPP_SERVER_DEFAULTS.roomAdministration,
 		securityLabelsOn: config.securityLabelsOn ?? (() => false),
 		mucDecisionTimeoutMs: config.mucDecisionTimeoutMs ?? XMPP_SERVER_DEFAULTS.mucDecisionTimeoutMs,
 		iqTimeoutMs: config.iqTimeoutMs ?? XMPP_SERVER_DEFAULTS.iqTimeoutMs,

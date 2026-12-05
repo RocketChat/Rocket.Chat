@@ -9,7 +9,7 @@ export type MucRole = 'moderator' | 'participant' | 'visitor';
 export type MucAffiliation = 'owner' | 'admin' | 'member' | 'none';
 
 /** The XEP-0045 status codes this server sends or reads. */
-export const MUC_STATUS = { nonAnonymous: 100, selfPresence: 110, logged: 170, kicked: 307 } as const;
+export const MUC_STATUS = { nonAnonymous: 100, selfPresence: 110, logged: 170, banned: 301, kicked: 307 } as const;
 
 export type MucStatusCode = (typeof MUC_STATUS)[keyof typeof MUC_STATUS];
 

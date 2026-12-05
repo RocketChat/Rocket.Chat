@@ -1,6 +1,8 @@
 import type Element from 'ltx/lib/Element';
 
 import type { MucDelegates } from '../config';
+import { buildAdminList, mayListRole, parseAdminQuery, roleChangeRefusal } from './admin';
+import type { MucAdminChange, MucAdminItem, MucAdminError } from './admin';
 import { buildArchiveFin, buildArchiveForm, buildArchiveResult, parseArchiveQuery } from './archive';
 import { roleOf, seesRealJids } from './standing';
 import type { MucRoomSettings, MucStanding } from './standing';
@@ -15,8 +17,10 @@ import {
 	splitOccupantJid,
 } from './stanzas';
 import type { HistoryRequest, MucAffiliation, MucRole, MucStatusCode } from './stanzas';
+import { xml } from '../xml/build';
 import { parseReplaceId } from '../xml/correction';
 import { buildStanzaError } from '../xml/errors';
+import type { StanzaErrorType } from '../xml/errors';
 import { NS_MAM } from '../xml/namespaces';
 import { parseSecurityLabel } from '../xml/securityLabel';
 
@@ -60,6 +64,10 @@ export type MucRoomDeps = {
 	history?: MucDelegates['roomHistory'];
 	archiveIdOf?: MucDelegates['archiveIdOf'];
 	archive?: MucDelegates['queryRoomArchive'];
+	/** Given only while remote users may administer the room (fmn-spiral-6 managed-rooms R9, R10) */
+	administer?: MucDelegates['administerRoom'];
+	listAffiliation?: MucDelegates['listRoomAffiliation'];
+	changeSubject?: MucDelegates['changeRoomSubject'];
 	now?: () => Date;
 	/** Whether labels are on; while they are off no reflected stanza carries one (security-labels R4). */
 	securityLabelsOn?: () => boolean;
@@ -92,6 +100,9 @@ const JOIN_REFUSALS = {
 	'forbidden': 'forbidden',
 	'banned': 'forbidden',
 } as const;
+
+/** The error type of each refusal an admin request can get; any other is `cancel` (RFC 6120 §8.3.2) */
+const ADMIN_ERROR_TYPES: Partial<Record<string, StanzaErrorType>> = { 'bad-request': 'modify', 'forbidden': 'auth' };
 
 const domainOf = (jid: string): string => jid.split('/')[0].split('@').pop() ?? '';
 
@@ -294,6 +305,10 @@ export class MucRoom {
 		const from = message.attrs.from ?? '';
 		const body = message.getChildText('body');
 		const occupant = [...this.occupants.values()].find((o) => o.realJid === from);
+		const subject = message.getChild('subject');
+		if (occupant && !body && subject) {
+			return this.changeSubject(occupant, message, subject.getText());
+		}
 		if (!occupant || !body) {
 			return;
 		}
@@ -335,7 +350,8 @@ export class MucRoom {
 		return this.inTurn(() => this.broadcastMessage({ ...message, stanzaId: message.replaceId ? undefined : message.id }));
 	}
 
-	kick(nick: string, _reason?: string): void {
+	/** Removes an occupant, telling everyone why: kicked (307) or banned (301) */
+	kick(nick: string, _reason?: string, status: MucStatusCode = MUC_STATUS.kicked): void {
 		const occupant = this.occupants.get(nick);
 		if (!occupant) {
 			return;
@@ -344,13 +360,118 @@ export class MucRoom {
 			this.presenceFor(occupant, recipient, { type: 'unavailable', statusCodes });
 
 		if (!occupant.isLocal) {
-			this.deps.send(notice(occupant, [MUC_STATUS.kicked, MUC_STATUS.selfPresence]));
+			this.deps.send(notice(occupant, [status, MUC_STATUS.selfPresence]));
 		}
 		this.occupants.delete(nick);
 		for (const recipient of this.remoteOccupants()) {
-			this.deps.send(notice(recipient, [MUC_STATUS.kicked]));
+			this.deps.send(notice(recipient, [status]));
 		}
 		this.deps.emit('occupantLeft', occupant, 'kicked');
+	}
+
+	/**
+	 * Answers an admin request: a change to occupants' roles or users' affiliations, made in Rocket.Chat as the requester,
+	 * or one of the room's lists (fmn-spiral-6 managed-rooms R9). Changes are made in order; the first refused one answers.
+	 */
+	async answerAdminQuery(iq: Element): Promise<Element> {
+		const { administer, listAffiliation } = this.deps;
+		const requesterJid = iq.attrs.from;
+		if (!administer || !listAffiliation || !requesterJid) {
+			return buildStanzaError(iq, 'service-unavailable', 'cancel');
+		}
+		const request = parseAdminQuery(iq);
+		if ('condition' in request) {
+			return this.adminError(iq, request);
+		}
+		const requester = this.findOccupantByJid(requesterJid.split('/')[0]);
+		const timeoutMs = this.deps.decisionTimeoutMs ?? DEFAULT_DECISION_TIMEOUT_MS;
+
+		if (request.kind === 'list') {
+			if (request.role) {
+				if (!mayListRole(requester, request.role)) {
+					return this.adminError(iq, { condition: 'forbidden' });
+				}
+				const holders = [...this.occupants.values()].filter(({ role }) => role === request.role);
+				return buildAdminList(iq, holders);
+			}
+			const list = await within(
+				listAffiliation({ roomId: this.roomId, requesterJid, affiliation: request.affiliation ?? 'member' }),
+				timeoutMs,
+				undefined,
+			);
+			if (!list) {
+				return buildStanzaError(iq, 'internal-server-error', 'wait');
+			}
+			return list.allowed ? buildAdminList(iq, list.items) : this.adminError(iq, list);
+		}
+
+		for (const item of request.items) {
+			const change = this.adminChangeOf(item, requester);
+			if ('condition' in change) {
+				return this.adminError(iq, change);
+			}
+			const outcome = await within(administer({ roomId: this.roomId, requesterJid, change }), timeoutMs, {
+				ok: false,
+				condition: 'internal-server-error',
+			} as const);
+			if (!outcome.ok) {
+				return buildStanzaError(iq, outcome.condition, outcome.condition === 'internal-server-error' ? 'wait' : 'cancel');
+			}
+			// A banned occupant leaves at once, whatever else Rocket.Chat does about the ban
+			const banned = 'affiliation' in change && change.affiliation === 'outcast' && this.findOccupantByJid(change.targetJid);
+			if (banned) {
+				this.kick(banned.nick, change.reason, MUC_STATUS.banned);
+			}
+		}
+		return xml('iq', { type: 'result', id: iq.attrs.id, from: iq.attrs.to, to: iq.attrs.from });
+	}
+
+	/** The change an admin item asks for, once the rank rules allow it: role items name an occupant, affiliation items a user (R9) */
+	private adminChangeOf(item: MucAdminItem, requester: MucOccupant | undefined): MucAdminChange | MucAdminError {
+		const named = item.nick === undefined ? undefined : this.occupants.get(item.nick);
+		const reason = item.reason === undefined ? {} : { reason: item.reason };
+		if (item.role) {
+			if (!named) {
+				return { condition: 'item-not-found', text: 'No occupant has this nick' };
+			}
+			const refusal = roleChangeRefusal(requester, named, item.role);
+			if (refusal) {
+				return { condition: refusal };
+			}
+			const targetJid = named.realJid.split('/')[0];
+			if (item.role === 'none') {
+				return { targetJid, kick: true, ...reason };
+			}
+			// Rocket.Chat has no moderator for one visit: a moderator is a room admin (managed-rooms Q1)
+			if (item.role === 'moderator') {
+				return { targetJid, affiliation: 'admin', ...reason };
+			}
+			return { targetJid, voice: item.role === 'participant', ...reason };
+		}
+		const targetJid = item.jid?.split('/')[0] ?? named?.realJid.split('/')[0];
+		if (!targetJid) {
+			return { condition: 'bad-request', text: 'An affiliation is given to a JID' };
+		}
+		return { targetJid, affiliation: item.affiliation ?? 'none', ...reason };
+	}
+
+	private adminError(iq: Element, error: { condition: string; text?: string }): Element {
+		return buildStanzaError(iq, error.condition, ADMIN_ERROR_TYPES[error.condition] ?? 'cancel', error.text);
+	}
+
+	/** Makes a moderator's subject the room's topic in Rocket.Chat, which then sends it to everyone; anyone else is refused (R10) */
+	private async changeSubject(occupant: MucOccupant, message: Element, subject: string): Promise<void> {
+		const accepted =
+			occupant.role === 'moderator' &&
+			!!this.deps.changeSubject &&
+			(await within(
+				this.deps.changeSubject({ roomId: this.roomId, requesterJid: occupant.realJid, subject }),
+				this.deps.decisionTimeoutMs ?? DEFAULT_DECISION_TIMEOUT_MS,
+				false,
+			));
+		if (!accepted) {
+			this.deps.send(buildStanzaError(message, 'forbidden', 'auth', 'Only moderators change the subject'));
+		}
 	}
 
 	private broadcastPresence(occupant: MucOccupant, type?: 'unavailable'): void {
