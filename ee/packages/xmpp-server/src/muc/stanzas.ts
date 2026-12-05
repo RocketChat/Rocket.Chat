@@ -5,13 +5,11 @@ import { buildReplace } from '../xml/correction';
 import { NS_CONFERENCE, NS_DELAY, NS_MUC, NS_MUC_USER, NS_SID } from '../xml/namespaces';
 import { securityLabelChild } from '../xml/securityLabel';
 
-export type MucRole = 'moderator' | 'participant';
+export type MucRole = 'moderator' | 'participant' | 'visitor';
 export type MucAffiliation = 'owner' | 'admin' | 'member' | 'none';
 
-const roleAffiliation = (role: MucRole): MucAffiliation => (role === 'moderator' ? 'owner' : 'member');
-
 /** The XEP-0045 status codes this server sends or reads. */
-export const MUC_STATUS = { selfPresence: 110, logged: 170, kicked: 307 } as const;
+export const MUC_STATUS = { nonAnonymous: 100, selfPresence: 110, logged: 170, kicked: 307 } as const;
 
 export type MucStatusCode = (typeof MUC_STATUS)[keyof typeof MUC_STATUS];
 
@@ -21,12 +19,13 @@ export function buildOccupantPresence(params: {
 	nick: string;
 	to: string;
 	realJid?: string;
+	affiliation: MucAffiliation;
 	role: MucRole;
 	type?: 'unavailable';
 	statusCodes?: MucStatusCode[];
 }): Element {
 	const item = xml('item', {
-		affiliation: roleAffiliation(params.role),
+		affiliation: params.affiliation,
 		role: params.type === 'unavailable' ? 'none' : params.role,
 		jid: params.realJid,
 	});
@@ -80,7 +79,7 @@ export function buildSubjectMessage(params: { roomJid: string; to: string; subje
 /** What a joiner asked of the discussion history (XEP-0045 §7.2.13, §7.2.14) */
 export type HistoryRequest = { maxstanzas?: number; maxchars?: number; seconds?: number; since?: Date };
 
-export type ParsedJoin = { nick: string; roomJid: string; history?: HistoryRequest };
+export type ParsedJoin = { nick: string; roomJid: string; history?: HistoryRequest; password?: string };
 
 /** The most history a joiner receives, whatever it asks (fmn-spiral-6 history R2) */
 export const MAX_JOIN_HISTORY = 20;
@@ -130,8 +129,10 @@ export function parseJoinPresence(presence: Element): ParsedJoin | undefined {
 	if (!roomJid || !nick) {
 		return undefined;
 	}
-	const history = parseHistoryRequest(presence.getChild('x', NS_MUC)?.getChild('history'));
-	return { nick, roomJid, ...(history && { history }) };
+	const x = presence.getChild('x', NS_MUC);
+	const history = parseHistoryRequest(x?.getChild('history'));
+	const password = x?.getChildText('password') ?? undefined;
+	return { nick, roomJid, ...(history && { history }), ...(password !== undefined && { password }) };
 }
 
 export function splitOccupantJid(jid: string): [room: string, nick: string | undefined] {

@@ -32,6 +32,7 @@ describe('buildOccupantPresence', () => {
 			nick: 'alice',
 			to: 'bob@remote.tld',
 			realJid: 'alice@rc.tld',
+			affiliation: 'member',
 			role: 'participant',
 			statusCodes: [MUC_STATUS.selfPresence, MUC_STATUS.kicked],
 		});

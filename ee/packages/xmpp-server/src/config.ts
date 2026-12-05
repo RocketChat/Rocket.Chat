@@ -5,6 +5,7 @@ import { pino } from 'pino';
 
 import { normalizeDomain } from './jid/normalize';
 import type { Logger } from './logger';
+import type { MucStanding } from './muc/standing';
 import { FMN_MAX_SESSION_AGE_MS } from './s2s/tlsProfile';
 import type { TlsProfile } from './s2s/tlsProfile';
 import { DEFAULT_MAX_STANZA_SIZE } from './xml/StanzaParser';
@@ -18,9 +19,10 @@ export type TlsConfig = {
 	crl?: string | Buffer | Array<string | Buffer>;
 };
 
+/** An admitted joiner comes in with their standing in the room (fmn-spiral-6 managed-rooms R5, R6); a refusal names why */
 export type MucJoinDecision =
-	| { allow: true; role?: 'moderator' | 'participant' }
-	| { allow: false; reason: 'forbidden' | 'members-only' | 'banned' };
+	| ({ allow: true } & Partial<MucStanding>)
+	| { allow: false; reason: 'forbidden' | 'members-only' | 'banned' | 'not-authorized' };
 
 /** A refusal names the stanza error condition the sender is answered with. */
 export type MucMessageDecision = { accept: true } | { accept: false; condition: 'policy-violation' | 'not-acceptable' };
@@ -65,7 +67,7 @@ export type MucDelegates = {
 	/** The archive id a remote occupant's message will be stored under, which its reflection carries (fmn-spiral-6 history R1). */
 	archiveIdOf?: (params: { roomId: string; occupantJid: string; id?: string }) => Promise<string | undefined>;
 	/** Decides whether a remote occupant may join a hosted room. Default: allow as participant. */
-	authorizeMucJoin?: (params: { roomId: string; occupantJid: string; nick: string }) => Promise<MucJoinDecision>;
+	authorizeMucJoin?: (params: { roomId: string; occupantJid: string; nick: string; password?: string }) => Promise<MucJoinDecision>;
 	/** Decides a remote occupant's message before a hosted room reflects it to anyone (security-labels R12). Default: accept. */
 	authorizeMucMessage?: (params: { roomId: string; occupantJid: string; message: Element }) => Promise<MucMessageDecision>;
 	/** The domains, among `domains`, that may receive a message carrying `securityLabel` (security-labels R13). Default: all. */

@@ -141,13 +141,19 @@ export const isRoomNativeFederated = (room: Partial<IRoom>): room is IRoomNative
 
 type XMPPFederationRole<TRole extends string, TFields> = { version: 1; role: TRole; origin: string } & TFields;
 
+type XMPPHostedMucFields = {
+	muc: string;
+	/** Who may see occupants' real JIDs (XEP-0045 `muc#roomconfig_whois`); absent means `anyone` */
+	whois?: 'anyone' | 'moderators';
+};
+
 /**
  * How a room is federated over native XMPP; such a room never sets `federated` ([ADR 0006](../../../ee/packages/xmpp-server/docs/adr/0006-remote-users-are-local-users-keyed-by-bare-jid.md)).
  * A `host-muc` room's `muc` is `<room>@<mucSubdomain>.<domain>`.
  */
 export type IRoomXMPPFederation =
 	| XMPPFederationRole<'dm', { with: string }>
-	| XMPPFederationRole<'host-muc', { muc: string }>
+	| XMPPFederationRole<'host-muc', XMPPHostedMucFields>
 	| XMPPFederationRole<'remote-muc', { muc: string }>;
 
 export interface IRoomXMPPFederated extends IRoom {

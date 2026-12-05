@@ -1,6 +1,7 @@
 import type Element from 'ltx/lib/Element';
 
 import type { ResolvedXMPPServerConfig } from '../config';
+import type { MucRoomSettings } from '../muc/standing';
 import { xml } from '../xml/build';
 import { buildStanzaError } from '../xml/errors';
 import {
@@ -20,7 +21,7 @@ import {
 export type DiscoItemsProvider = () => { jid: string; name?: string }[];
 
 /** `archive`: whether the room answers archive queries (fmn-spiral-6 history R5) */
-export type MucRoomDescription = { roomId: string; public: boolean; subject?: string; archive?: boolean };
+export type MucRoomDescription = { roomId: string; public: boolean; subject?: string; archive?: boolean } & MucRoomSettings;
 
 /** Resolves a hosted room by localpart; undefined when we host no such room. */
 export type MucRoomDescriber = (roomId: string) => MucRoomDescription | undefined;
@@ -114,8 +115,9 @@ function buildRoomInfo(room: MucRoomDescription, securityLabels: boolean): Eleme
 		NS_DISCO_INFO,
 		NS_MUC,
 		'muc_persistent',
-		'muc_unmoderated',
-		'muc_nonanonymous',
+		room.moderated ? 'muc_moderated' : 'muc_unmoderated',
+		room.whois === 'moderators' ? 'muc_semianonymous' : 'muc_nonanonymous',
+		room.passwordProtected ? 'muc_passwordprotected' : 'muc_unsecured',
 		room.public ? 'muc_public' : 'muc_hidden',
 		room.public ? 'muc_open' : 'muc_membersonly',
 		...(securityLabels ? [NS_SEC_LABEL, NS_SEC_LABEL_CATALOG] : []),

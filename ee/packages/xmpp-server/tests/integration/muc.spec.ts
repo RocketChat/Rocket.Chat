@@ -127,7 +127,7 @@ describe('MUC integration: hosted room joined across servers', () => {
 			roomId: 'invited',
 			localJid: 'diego@a.localhost',
 			nick: 'diego',
-			role: 'moderator',
+			affiliation: 'owner',
 		});
 
 		const roomJid = `invited@${hostServer.mucDomain}`;

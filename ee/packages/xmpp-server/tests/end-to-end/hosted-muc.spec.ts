@@ -70,7 +70,6 @@ describe('XMPP federation: rooms hosted by Rocket.Chat', () => {
 	describe('creation', () => {
 		const conflicting = [
 			['encrypted', { extraData: { xmppFederated: true, encrypted: true } }],
-			['read-only', { readOnly: true, extraData: { xmppFederated: true } }],
 			['broadcast', { extraData: { xmppFederated: true, broadcast: true } }],
 		] as const;
 

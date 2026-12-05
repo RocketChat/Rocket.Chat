@@ -1,7 +1,9 @@
 import type Element from 'ltx/lib/Element';
 
-import type { MucDelegates, MucJoinDecision } from '../config';
+import type { MucDelegates } from '../config';
 import { buildArchiveFin, buildArchiveForm, buildArchiveResult, parseArchiveQuery } from './archive';
+import { roleOf, seesRealJids } from './standing';
+import type { MucRoomSettings, MucStanding } from './standing';
 import {
 	buildGroupchatMessage,
 	buildMediatedInvite,
@@ -12,7 +14,7 @@ import {
 	parseJoinPresence,
 	splitOccupantJid,
 } from './stanzas';
-import type { HistoryRequest, MucRole, MucStatusCode } from './stanzas';
+import type { HistoryRequest, MucAffiliation, MucRole, MucStatusCode } from './stanzas';
 import { parseReplaceId } from '../xml/correction';
 import { buildStanzaError } from '../xml/errors';
 import { NS_MAM } from '../xml/namespaces';
@@ -21,6 +23,7 @@ import { parseSecurityLabel } from '../xml/securityLabel';
 export type MucOccupant = {
 	nick: string;
 	realJid: string;
+	affiliation: MucAffiliation;
 	role: MucRole;
 	/** Local (Rocket.Chat) occupants receive copies as events, not stanzas. */
 	isLocal: boolean;
@@ -48,9 +51,10 @@ export type MucRoomDeps = {
 	subject?: string;
 	/** The XEP-0258 label sent with the subject */
 	subjectLabel?: Element;
+	settings?: MucRoomSettings;
 	send: (stanza: Element) => void;
 	emit: <K extends keyof MucRoomEvents>(event: K, ...args: Parameters<MucRoomEvents[K]>) => void;
-	authorizeJoin?: (params: { roomId: string; occupantJid: string; nick: string }) => Promise<MucJoinDecision>;
+	authorizeJoin?: MucDelegates['authorizeMucJoin'];
 	authorizeMessage?: MucDelegates['authorizeMucMessage'];
 	authorizeDelivery?: MucDelegates['authorizeLabelDelivery'];
 	history?: MucDelegates['roomHistory'];
@@ -81,6 +85,14 @@ const within = <T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> =>
 		);
 	});
 
+/** The stanza error each join refusal is answered with (hosted-muc R4, fmn-spiral-6 managed-rooms R2) */
+const JOIN_REFUSALS = {
+	'members-only': 'registration-required',
+	'not-authorized': 'not-authorized',
+	'forbidden': 'forbidden',
+	'banned': 'forbidden',
+} as const;
+
 const domainOf = (jid: string): string => jid.split('/')[0].split('@').pop() ?? '';
 
 /** A hosted room (XEP-0045 subset): who is in it and what each occupant receives. */
@@ -91,12 +103,24 @@ export class MucRoom {
 
 	private subjectLabel: Element | undefined;
 
+	private settings: MucRoomSettings;
+
 	/** Messages are reflected one at a time, in the order they arrived (security-labels R12) */
 	private reflecting: Promise<void> = Promise.resolve();
 
 	constructor(private readonly deps: MucRoomDeps) {
 		this.subject = deps.subject ?? '';
 		this.subjectLabel = deps.subjectLabel;
+		this.settings = { ...deps.settings };
+	}
+
+	get currentSettings(): MucRoomSettings {
+		return this.settings;
+	}
+
+	/** Takes the room's type as its Rocket.Chat settings give it (fmn-spiral-6 managed-rooms R1, R4) */
+	configure(settings: MucRoomSettings): void {
+		this.settings = { ...settings };
 	}
 
 	get roomJid(): string {
@@ -134,10 +158,36 @@ export class MucRoom {
 		return [...this.occupants.values()].find((occupant) => occupant.realJid.split('/')[0] === bareJid);
 	}
 
-	addLocalOccupant(params: { nick: string; realJid: string; role?: MucRole }): void {
-		const occupant: MucOccupant = { nick: params.nick, realJid: params.realJid, role: params.role ?? 'participant', isLocal: true };
+	addLocalOccupant(params: { nick: string; realJid: string } & Partial<MucStanding>): void {
+		const standing = { affiliation: params.affiliation ?? 'member', voice: params.voice };
+		const occupant: MucOccupant = { nick: params.nick, realJid: params.realJid, ...standing, role: roleOf(standing), isLocal: true };
 		this.occupants.set(params.nick, occupant);
 		this.broadcastPresence(occupant);
+	}
+
+	/** Applies an occupant's standing as Rocket.Chat now gives it, and tells the remote occupants when it changed (R7) */
+	updateStanding(bareJid: string, standing: MucStanding): void {
+		const occupant = this.findOccupantByJid(bareJid);
+		const role = roleOf(standing);
+		if (!occupant || (occupant.role === role && occupant.affiliation === standing.affiliation)) {
+			return;
+		}
+		const sawRealJids = seesRealJids(this.settings.whois, occupant.role);
+		occupant.affiliation = standing.affiliation;
+		occupant.role = role;
+		this.broadcastPresence(occupant);
+		if (occupant.isLocal) {
+			return;
+		}
+		this.deps.send(this.presenceFor(occupant, occupant, { statusCodes: [MUC_STATUS.selfPresence] }));
+		// A new moderator of a semi-anonymous room learns the real JIDs it could not see before (R4)
+		if (!sawRealJids && seesRealJids(this.settings.whois, role)) {
+			for (const other of this.occupants.values()) {
+				if (other !== occupant) {
+					this.deps.send(this.presenceFor(other, occupant));
+				}
+			}
+		}
 	}
 
 	invite(params: { inviteeJid: string; inviterJid: string; reason?: string }): void {
@@ -175,11 +225,16 @@ export class MucRoom {
 			return;
 		}
 
-		let role: MucRole = 'participant';
+		let standing: MucStanding = { affiliation: 'none' };
 		if (this.deps.authorizeJoin) {
-			const decision = await this.deps.authorizeJoin({ roomId: this.roomId, occupantJid: realJid, nick: parsed.nick });
+			const decision = await this.deps.authorizeJoin({
+				roomId: this.roomId,
+				occupantJid: realJid,
+				nick: parsed.nick,
+				...(parsed.password !== undefined && { password: parsed.password }),
+			});
 			if (!decision.allow) {
-				this.deps.send(buildStanzaError(presence, decision.reason === 'members-only' ? 'registration-required' : 'forbidden', 'auth'));
+				this.deps.send(buildStanzaError(presence, JOIN_REFUSALS[decision.reason], 'auth'));
 				return;
 			}
 			// Another join may have taken the nick while this one was being authorized
@@ -187,19 +242,16 @@ export class MucRoom {
 				this.deps.send(buildStanzaError(presence, 'conflict', 'cancel'));
 				return;
 			}
-			role = decision.role ?? role;
+			standing = { affiliation: decision.affiliation ?? standing.affiliation, voice: decision.voice };
 		}
 
-		const occupant: MucOccupant = { nick: parsed.nick, realJid, role, isLocal: false };
+		const occupant: MucOccupant = { nick: parsed.nick, realJid, ...standing, role: roleOf(standing), isLocal: false };
 
 		// XEP-0045 §7.2.2: the newcomer gets every occupant's presence before its own self-presence
 		for (const other of this.occupants.values()) {
-			if (other.nick === occupant.nick) {
-				continue;
+			if (other.nick !== occupant.nick) {
+				this.deps.send(this.presenceFor(other, occupant));
 			}
-			this.deps.send(
-				buildOccupantPresence({ roomJid: this.roomJid, nick: other.nick, to: realJid, realJid: other.realJid, role: other.role }),
-			);
 		}
 
 		this.occupants.set(parsed.nick, occupant);
@@ -207,15 +259,11 @@ export class MucRoom {
 
 		// Never 201: the room is always created on the Rocket.Chat side before anyone can join,
 		// and 201 would send clients into the room-configuration flow. Every room is logged, so every
-		// newcomer is told with 170 (fmn-spiral-6 logged-room R1).
+		// newcomer is told with 170 (fmn-spiral-6 logged-room R1); 100 tells them everyone sees their real JID (managed-rooms R4).
+		const nonAnonymous = this.settings.whois !== 'moderators';
 		this.deps.send(
-			buildOccupantPresence({
-				roomJid: this.roomJid,
-				nick: occupant.nick,
-				to: realJid,
-				realJid,
-				role: occupant.role,
-				statusCodes: [MUC_STATUS.selfPresence, MUC_STATUS.logged],
+			this.presenceFor(occupant, occupant, {
+				statusCodes: [...(nonAnonymous ? [MUC_STATUS.nonAnonymous] : []), MUC_STATUS.selfPresence, MUC_STATUS.logged],
 			}),
 		);
 
@@ -247,6 +295,10 @@ export class MucRoom {
 		const body = message.getChildText('body');
 		const occupant = [...this.occupants.values()].find((o) => o.realJid === from);
 		if (!occupant || !body) {
+			return;
+		}
+		if (occupant.role === 'visitor') {
+			this.deps.send(buildStanzaError(message, 'forbidden', 'auth', 'You have no voice in this room'));
 			return;
 		}
 
@@ -288,35 +340,43 @@ export class MucRoom {
 		if (!occupant) {
 			return;
 		}
-		const notice = (to: string, statusCodes: MucStatusCode[]) =>
-			buildOccupantPresence({ roomJid: this.roomJid, nick: occupant.nick, to, role: occupant.role, type: 'unavailable', statusCodes });
+		const notice = (recipient: MucOccupant, statusCodes: MucStatusCode[]) =>
+			this.presenceFor(occupant, recipient, { type: 'unavailable', statusCodes });
 
 		if (!occupant.isLocal) {
-			this.deps.send(notice(occupant.realJid, [MUC_STATUS.kicked, MUC_STATUS.selfPresence]));
+			this.deps.send(notice(occupant, [MUC_STATUS.kicked, MUC_STATUS.selfPresence]));
 		}
 		this.occupants.delete(nick);
 		for (const recipient of this.remoteOccupants()) {
-			this.deps.send(notice(recipient.realJid, [MUC_STATUS.kicked]));
+			this.deps.send(notice(recipient, [MUC_STATUS.kicked]));
 		}
 		this.deps.emit('occupantLeft', occupant, 'kicked');
 	}
 
 	private broadcastPresence(occupant: MucOccupant, type?: 'unavailable'): void {
 		for (const recipient of this.remoteOccupants()) {
-			if (recipient.nick === occupant.nick) {
-				continue;
+			if (recipient.nick !== occupant.nick) {
+				this.deps.send(this.presenceFor(occupant, recipient, { type }));
 			}
-			this.deps.send(
-				buildOccupantPresence({
-					roomJid: this.roomJid,
-					nick: occupant.nick,
-					to: recipient.realJid,
-					realJid: occupant.realJid,
-					role: occupant.role,
-					type,
-				}),
-			);
 		}
+	}
+
+	/** `occupant`'s presence as `recipient` receives it: with the real JID only when the room shows it to them (R4) */
+	private presenceFor(
+		occupant: MucOccupant,
+		recipient: MucOccupant,
+		extra: { type?: 'unavailable'; statusCodes?: MucStatusCode[] } = {},
+	): Element {
+		const showsRealJid = occupant === recipient || seesRealJids(this.settings.whois, recipient.role);
+		return buildOccupantPresence({
+			roomJid: this.roomJid,
+			nick: occupant.nick,
+			to: recipient.realJid,
+			realJid: showsRealJid ? occupant.realJid : undefined,
+			affiliation: occupant.affiliation,
+			role: occupant.role,
+			...extra,
+		});
 	}
 
 	private async broadcastMessage(message: BroadcastMessage): Promise<void> {

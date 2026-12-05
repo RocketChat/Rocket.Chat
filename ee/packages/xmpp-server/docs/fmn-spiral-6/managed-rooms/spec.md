@@ -1,0 +1,136 @@
+---
+status: partial
+standards: [XEP-0045]
+code: [src/muc/MucRoom.ts, src/muc/stanzas.ts, src/muc/standing.ts, src/muc/MucService.ts, src/iq/disco.ts, src/config.ts, src/XMPPServer.ts, src/service/XMPPServerService.ts, src/service/helpers/roomStanding.ts, ../../../packages/core-typings/src/IRoom.ts, ../../../apps/meteor/ee/server/hooks/xmpp/index.ts, ../../../apps/meteor/client/navbar/NavBarPagesGroup/actions/CreateChannelModal.tsx]
+tests: [src/muc/standing.spec.ts, src/service/roomStanding.spec.ts, tests/end-to-end/hosted-muc.spec.ts]
+---
+
+# Spec: Managed rooms
+
+## Summary
+
+A hosted room tells XMPP users what kind of room it is, and what each occupant may do in it, from
+its Rocket.Chat settings and roles: public or hidden, open or members-only, protected by a password
+or not, moderated or not, and who may see occupants' real JIDs. Owners, admins and moderators on
+other servers can manage the room from their XMPP client, with the same rights Rocket.Chat gives
+their account in the room.
+
+## Motivation
+
+FMN Spiral 6 asks a chat service for every XEP-0045 room type (SREQ-133) and for the full set of
+room management functions: membership requests, real JIDs by room type, who may change the
+subject, kicking, voice, moderator, ban, member, admin and owner lists, and destroying the room
+(SREQ-134 to 146, PRF-2). The native [hosted-muc](../../specs/hosted-muc.md) spec leaves room
+configuration, owner and admin requests and every moderation but kicking out of scope, and the
+native feature list marks room administration from XMPP clients "No" for its first release.
+
+Rocket.Chat already holds what these requirements describe: room types, join codes, read-only
+rooms, mutes, bans, and the owner and moderator roles. This spec shows that state to XMPP users
+and lets them change it, rather than keeping a second copy in the protocol core.
+
+## Behaviour
+
+**Room types (SREQ-133)**
+
+- **R1** A hosted room MUST describe its type in `disco#info` from its Rocket.Chat settings:
+  `muc_public` and `muc_open` for a public channel, `muc_hidden` and `muc_membersonly` for a
+  private group; `muc_passwordprotected` when the room has a join code, `muc_unsecured`
+  otherwise; `muc_moderated` when it is read-only, `muc_unmoderated` otherwise;
+  `muc_nonanonymous` or `muc_semianonymous` as R4 decides; and always `muc_persistent`, since a
+  Rocket.Chat room outlives its occupants.
+- **R2** A join to a room with a join code MUST carry `<password/>` equal to the code, unless the
+  joiner is already a member of the Rocket.Chat room. Otherwise it MUST be refused with
+  `not-authorized` (XEP-0045 §7.2.6). The code never leaves Rocket.Chat.
+- **R3** A hosted room MAY be read-only. In a read-only room only owners, admins and members
+  given voice may speak (R6). Creating an XMPP federated room that is read-only MUST be allowed;
+  one that is Matrix federated, encrypted or broadcast stays refused.
+- **R4** A room is non-anonymous unless it is set to show real JIDs to moderators only. In a
+  non-anonymous room every occupant's presence MUST carry their real JID, and each joiner's own
+  presence MUST carry status code 100 (XEP-0045 §7.2.3, SREQ-135). In a semi-anonymous room an
+  occupant's real JID MUST be sent only to moderators (SREQ-136).
+
+**Affiliations and roles**
+
+- **R5** Each occupant's affiliation MUST follow their Rocket.Chat standing in the room:
+  `owner` for the owner role, `admin` for the moderator role, `member` for any other member, and
+  `none` for an occupant who is not a member. A banned user is `outcast` and never an occupant.
+- **R6** Each occupant's role MUST follow from their affiliation and voice: owners and admins
+  are `moderator`; anyone else is `visitor` when muted, or, in a read-only room, when not given
+  voice; and `participant` otherwise. This holds for Rocket.Chat members and XMPP occupants alike.
+- **R7** When an occupant's affiliation or role changes in Rocket.Chat (a role given or taken,
+  a mute or unmute, the room made read-only or not), every remote occupant MUST receive that
+  occupant's new presence, and the occupant themself with status code 110 (XEP-0045 §8.3, §9).
+  Nothing is sent when neither changed.
+- **R8** A `groupchat` message from a `visitor` MUST be refused with `forbidden` and is neither
+  reflected nor stored (XEP-0045 §7.4).
+
+**Administration from XMPP (planned, parts 2 to 4)**
+
+- **R9** Moderators MUST be able to kick (SREQ-138), grant and revoke voice and read the voice
+  list (SREQ-139). Admins MUST be able to grant and revoke moderator status (SREQ-140), ban and
+  read the ban list (SREQ-141), grant and revoke membership and read the member list
+  (SREQ-142). Owners MUST be able to manage the owner and admin lists (SREQ-144, 145). Each change
+  is made in Rocket.Chat as the requester's account, so Rocket.Chat's permissions decide; a
+  refusal is answered with `not-allowed`.
+- **R10** Only moderators MAY change the subject; the change becomes the room's topic. Anyone
+  else's change MUST be refused with `forbidden` (SREQ-137).
+- **R11** Owners MUST be able to read and submit the room configuration form (XEP-0045 §10.2),
+  whose fields map to R1's settings, and to destroy the room (SREQ-146), which deletes the
+  Rocket.Chat room.
+- **R12** A user MUST be able to request membership of a members-only room (XEP-0045 §7.10,
+  SREQ-134). How the request reaches the room's owners is Q3.
+
+## Design
+
+`src/muc/standing.ts` holds the XEP-0045 rules: the role an affiliation and voice give, and
+whether an occupant may see another's real JID. The room keeps each occupant's affiliation and
+role, and a room description (`password`, `moderated`, `whois`) the service registers with it.
+
+The service reads an occupant's standing from their subscription and the room: subscription
+roles, `muted` and, for a read-only room, `unmuted`. It registers each room again when the room
+changes (`watch.rooms`) and gives the core the standing of the member whose subscription changed
+(`watch.subscriptions`); the room sends presence only for an occupant whose standing changed.
+
+Who sees real JIDs is kept on the room as `xmppFederation.whois` (`anyone` or `moderators`),
+absent meaning `anyone`. Rocket.Chat has no screen to set it; R11's configuration form will.
+
+The join check (R2) is part of the join authorization delegate, which already reads the room
+and the joiner's subscription. `authorizeMucJoin` gets the password the join carried, and a
+refusal is recorded as `wrong-password` (accounting R1). An admitted joiner who is not yet a
+member is given `member`, since admission makes them one (hosted-muc R7).
+
+R3 drops read-only from the options the creation hook refuses, and the creation modal keeps its
+read-only switch on for XMPP federated rooms. The room's edit panel already let a hosted room
+become read-only.
+
+## Out of scope
+
+- Room types Rocket.Chat cannot express: a password-protected private group (Rocket.Chat join
+  codes apply to public channels), and a temporary room.
+- Visit-only roles. XEP-0045 grants voice and moderator status for the current visit; here they
+  are Rocket.Chat state and last until changed.
+- A screen for R4's setting, until a design exists.
+
+## Known defects
+
+None.
+
+## Open questions
+
+- **Q1** Rocket.Chat has no visit-only moderator. Should granting moderator status from XMPP
+  (SREQ-140) make the occupant an admin, which is the Rocket.Chat moderator role, or be refused?
+  Part 2 proposes the first.
+- **Q2** By default only owners and workspace admins may set Rocket.Chat moderators, so a room
+  admin cannot grant moderator status as SREQ-140 asks. Should the FMN profile (WI-6.15) give
+  `set-moderator` to room moderators?
+- **Q3** Rocket.Chat has no request to join a private group. Should a membership request (R12)
+  reach the owners as a direct message from the room, a notification, or a new kind of request?
+- **Q4** Should the setting behind R4 get a screen in the room's edit panel?
+
+## References
+
+- XEP-0045 §6.4 (room features), §7.2.3, §7.2.6, §7.4, §7.10, §8, §9, §10.
+- FMN Spiral 6 Service Instructions for Text-based Collaboration v6.0.0: PRF-2, SREQ-133 to 146,
+  605.
+- Native [hosted-muc](../../specs/hosted-muc.md) spec R1, R2, R4 and its out-of-scope list, which
+  this spec changes without editing.
