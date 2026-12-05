@@ -4,12 +4,9 @@ import { api, ServiceClassInternal } from '@rocket.chat/core-services';
 import type { IBannerService } from '@rocket.chat/core-services';
 import type { BannerPlatform, IBanner, IBannerDismiss, Optional, IUser } from '@rocket.chat/core-typings';
 import { Banners, BannersDismiss, Users } from '@rocket.chat/models';
-import { isEqual } from 'underscore';
+import { isEqual, omit } from 'underscore';
 
 import { notifyOnUserChange } from '../../lib/notifyListener';
-
-const bannerContent = (banner: IBanner): Record<string, unknown> =>
-	Object.fromEntries(Object.entries(banner).filter(([key]) => key !== '_updatedAt'));
 
 export class BannerService extends ServiceClassInternal implements IBannerService {
 	protected name = 'banner';
@@ -48,7 +45,7 @@ export class BannerService extends ServiceClassInternal implements IBannerServic
 		if (
 			previous &&
 			previous.expireAt >= new Date() &&
-			isEqual(bannerContent(previous), bannerContent({ ...previous, active: true, ...doc, _id: bannerId }))
+			isEqual(omit(previous, '_updatedAt'), omit({ ...previous, active: true, ...doc }, '_updatedAt'))
 		) {
 			return previous;
 		}

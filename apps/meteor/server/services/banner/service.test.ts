@@ -63,14 +63,21 @@ const bannersModel = new BannerModel({ collection: () => ({}) } as unknown as an
 const bannerDismissModel = new BannerDismissModel({ collection: () => ({}) } as unknown as any, 'banner_dismiss');
 const userModel = new UserModel({ collection: () => ({}) } as unknown as any, 'user');
 
-// What a workspace sync sends for a cloud announcement.
+// Dates are relative to now and computed once, so the tests do not expire on a fixed date.
+const DAY = 24 * 60 * 60 * 1000;
+const startAt = new Date(Date.now() - 30 * DAY);
+const expireAt = new Date(Date.now() + 30 * DAY);
+
+// What a workspace sync sends for a cloud announcement. The sync stamps a new `_updatedAt` on each run.
+let syncCount = 0;
 const syncAnnouncement = (overrides: Partial<Cloud.Announcement> = {}): Cloud.Announcement => ({
 	_id: 'cloud-announcement-id',
 	platform: [BannerPlatform.Web],
-	startAt: new Date('2026-11-01T00:00:00.000Z'),
-	expireAt: new Date('2026-12-01T00:00:00.000Z'),
+	startAt,
+	expireAt,
 	createdBy: 'cloud',
-	createdAt: new Date('2026-11-01T00:00:00.000Z'),
+	createdAt: startAt,
+	_updatedAt: new Date(Date.now() + ++syncCount * 1000),
 	view: { appId: 'cloud-announcements-core', viewId: 'cloud-announcement' },
 	surface: 'banner',
 	dictionary: { default: { title: 'Monthly mobile notification limit reached' } },
@@ -189,7 +196,7 @@ describe('Banners service', () => {
 
 		it('should send a banner to users when it is created', async () => {
 			const service = new BannerService();
-			const sendToUsers = sinon.spy(service, 'sendToUsers');
+			const sendToUsers = sinon.stub(service, 'sendToUsers').resolves(true);
 
 			await service.create(syncAnnouncement());
 
@@ -199,7 +206,7 @@ describe('Banners service', () => {
 		it('should not write or send a banner whose content did not change', async () => {
 			const service = new BannerService();
 			const createOrUpdate = sinon.spy(bannersModel, 'createOrUpdate');
-			const sendToUsers = sinon.spy(service, 'sendToUsers');
+			const sendToUsers = sinon.stub(service, 'sendToUsers').resolves(true);
 
 			await service.create(syncAnnouncement());
 			const writesAfterFirst = createOrUpdate.callCount;
@@ -213,7 +220,7 @@ describe('Banners service', () => {
 
 		it('should send a banner whose content changed', async () => {
 			const service = new BannerService();
-			const sendToUsers = sinon.spy(service, 'sendToUsers');
+			const sendToUsers = sinon.stub(service, 'sendToUsers').resolves(true);
 
 			await service.create(syncAnnouncement());
 			await service.create(syncAnnouncement({ dictionary: { default: { title: 'Something else' } } }));
@@ -226,16 +233,16 @@ describe('Banners service', () => {
 
 		it('should reject an unchanged banner that has expired', async () => {
 			const service = new BannerService();
-			const sendToUsers = sinon.spy(service, 'sendToUsers');
+			const sendToUsers = sinon.stub(service, 'sendToUsers').resolves(true);
 
 			await service.create(syncAnnouncement());
 
-			const expireAt = new Date(Date.now() - 60 * 60 * 1000);
-			(bannersModel.docs.get('cloud-announcement-id') as IBanner).expireAt = expireAt;
+			const expired = new Date(Date.now() - 60 * 60 * 1000);
+			(bannersModel.docs.get('cloud-announcement-id') as IBanner).expireAt = expired;
 
 			let error: Error | undefined;
 			try {
-				await service.create(syncAnnouncement({ expireAt }));
+				await service.create(syncAnnouncement({ expireAt: expired }));
 			} catch (err) {
 				error = err as Error;
 			}
@@ -246,7 +253,7 @@ describe('Banners service', () => {
 
 		it('should send a banner that is currently inactive', async () => {
 			const service = new BannerService();
-			const sendToUsers = sinon.spy(service, 'sendToUsers');
+			const sendToUsers = sinon.stub(service, 'sendToUsers').resolves(true);
 
 			await service.create(syncAnnouncement());
 			(bannersModel.docs.get('cloud-announcement-id') as IBanner).active = false;
@@ -273,7 +280,7 @@ describe('Banners service', () => {
 
 		it('should announce a cloud announcement once across two syncs', async () => {
 			const service = new BannerService();
-			const sendToUsers = sinon.spy(service, 'sendToUsers');
+			const sendToUsers = sinon.stub(service, 'sendToUsers').resolves(true);
 			const { handleAnnouncementsOnWorkspaceSync } = loadHandler((doc) => service.create(doc));
 
 			await handleAnnouncementsOnWorkspaceSync({ create: [syncAnnouncement()] });
