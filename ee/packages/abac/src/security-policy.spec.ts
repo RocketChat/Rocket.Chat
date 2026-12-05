@@ -369,7 +369,7 @@ describe('XMPP peer clearances', () => {
 	});
 
 	it("gives a domain's remote users what it is cleared for, and takes it away with the clearance (security-labels ADR SL-0003)", async () => {
-		await usersCol.insertMany([
+		await sharedMongo.db.collection('users').insertMany([
 			{ _id: 'xmpp-ana', username: 'ana@peer.example', xmppFederation: { version: 1, jid: 'ana@peer.example', origin: 'peer.example' } },
 			{ _id: 'xmpp-bo', username: 'bo@other.example', xmppFederation: { version: 1, jid: 'bo@other.example', origin: 'other.example' } },
 		] as Document[]);
@@ -377,12 +377,12 @@ describe('XMPP peer clearances', () => {
 		await service.activateSecurityPolicy(northShieldSpif, actor);
 
 		await service.setXmppPeerClearance('peer.example', { classification: ['SECRET'] }, actor);
-		expect((await usersCol.findOne({ _id: 'xmpp-ana' as any }))?.abacAttributes).toEqual([{ key: 'classification', values: ['SECRET'] }]);
-		expect(await usersCol.findOne({ _id: 'xmpp-bo' as any })).not.toHaveProperty('abacAttributes');
+		expect((await usersCol.findOne({ _id: 'xmpp-ana' }))?.abacAttributes).toEqual([{ key: 'classification', values: ['SECRET'] }]);
+		expect(await usersCol.findOne({ _id: 'xmpp-bo' })).not.toHaveProperty('abacAttributes');
 
 		await service.removeXmppPeerClearance('peer.example', actor);
-		expect(await usersCol.findOne({ _id: 'xmpp-ana' as any })).not.toHaveProperty('abacAttributes');
-		await usersCol.deleteMany({ _id: { $in: ['xmpp-ana', 'xmpp-bo'] } as any });
+		expect(await usersCol.findOne({ _id: 'xmpp-ana' })).not.toHaveProperty('abacAttributes');
+		await usersCol.deleteMany({ _id: { $in: ['xmpp-ana', 'xmpp-bo'] } });
 	});
 
 	it('refuses a clearance without an active policy, for an undefined attribute, or for something that is not a domain', async () => {
