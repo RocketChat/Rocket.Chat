@@ -3,12 +3,23 @@ export { attributesFromPolicy, CLASSIFICATION_ATTRIBUTE_KEY, clearanceFromAttrib
 export type { SpifAttribute, SpifAttributeRule, SpifAttributeSource } from './attributes';
 export { accessRequirement, meetsRequirement, readerAccess } from './accessRequirement';
 export { buildCatalog, defaultCatalogEntries, sameLabel } from './catalog';
+export { asConfidentialityLabel, STANAG_4774_NAMESPACE, unsignedBinder } from './codec/binder';
+export type { LabelBinder } from './codec/binder';
+export {
+	DEFAULT_MAX_LABEL_BYTES,
+	decodeConfidentialityLabel,
+	decodeSecurityLabel,
+	encodeConfidentialityLabel,
+	encodeSecurityLabel,
+	XEP_0258_NAMESPACE,
+} from './codec/securityLabelElement';
+export type { DecodeSecurityLabelOptions, EncodeSecurityLabelOptions } from './codec/securityLabelElement';
 export { combineLabels, dominates } from './dominance';
 export { labelDetails } from './labelDetails';
 export { labelOptions } from './labelOptions';
 export type { CatalogEntry } from './catalog';
-export { SpifError, UnknownPolicyError } from './errors';
-export type { SpifErrorCode } from './errors';
+export { LabelCodecError, SpifError, UnknownPolicyError } from './errors';
+export type { LabelCodecErrorCode, SpifErrorCode } from './errors';
 export { displayMarking } from './marking/displayMarking';
 export type { DisplayMarkingOptions } from './marking/displayMarking';
 export { checkSpif, replacementRefusal, summarizePolicy } from './policy/checkSpif';

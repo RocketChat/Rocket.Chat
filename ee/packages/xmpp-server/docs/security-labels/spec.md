@@ -2,8 +2,8 @@
 status: draft
 standards: [XEP-0258, ADatP-4774, ADatP-4778.2]
 adrs: [SL-0001, SL-0002, SL-0003, SL-0004]
-code: []
-tests: []
+code: [ee/packages/security-labels/src/codec/]
+tests: [ee/packages/security-labels/src/codec/securityLabelElement.spec.ts]
 ---
 
 # Spec: Security labels over federation
@@ -121,6 +121,15 @@ Decided in the plan (DEVELOPMENT-PLAN.md, phase 5). In short: the protocol core 
 integration layer decides through the ABAC service (ADR SL-0001, SL-0002). Peer clearances live in
 the integration layer's own collection (ADR SL-0004).
 
+The label codec lives in the engine package (`@rocket.chat/security-labels`, `src/codec/`), not in
+the protocol core: it needs the SPIF to turn names into identifiers. It reads and writes strings,
+so the core keeps its own XML library. Its provisional layout, until G3 (Q1, Q5): `<label>` holds
+one `ConfidentialityLabel` in `urn:nato:stanag:4774:confidentialitymetadatalabel:1:0`
+(`originatorConfidentialityLabel` is accepted too); `PolicyIdentifier` carries the policy name with
+`URI="urn:oid:<policy id>"`; `Classification` the classification name; one `Category` per tag,
+with `TagName`, `Type` (`RESTRICTIVE`, `PERMISSIVE`, `INFORMATIVE`), `URI="urn:oid:<tag set id>"`
+and a `GenericValue` per category name. The binding is pluggable; only the unsigned binder exists.
+
 ## Out of scope
 
 - Signed bindings (ADatP-4778.2 XML-DSig): the binder is pluggable and unsigned first, until the
@@ -133,7 +142,7 @@ the integration layer's own collection (ADR SL-0004).
 
 ## Known defects
 
-None yet: nothing is implemented.
+None yet: only the label codec is implemented (WI-5.2); carriage and enforcement are not.
 
 ## Open questions
 
@@ -146,6 +155,10 @@ None yet: nothing is implemented.
   clients?
 - **Q4** Is ten seconds (R12) the right bound for holding a room's messages while a decision is
   made?
+- **Q5** The codec's element layout above is an agent's choice from public examples, not from
+  the standard: whether `GenericValue` holds the category name or its `lacv` (the codec writes
+  the name and reads either), and whether XMPP carries `ConfidentialityLabel` or
+  `originatorConfidentialityLabel`. Settle with G3 and the interop peer.
 
 ## References
 
