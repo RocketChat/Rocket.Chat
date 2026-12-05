@@ -21,6 +21,7 @@ import type {
 } from '@rocket.chat/core-typings';
 import type { PaginatedResult, PaginatedRequest } from '@rocket.chat/rest-typings';
 import {
+	ABAC_ATTRIBUTE_VALUE_PATTERN,
 	abacCreationAttributesSchema,
 	ajv,
 	ajvQuery,
@@ -50,7 +51,7 @@ const UpdateAbacAttributeBody = {
 		key: { type: 'string', minLength: 1, pattern: ATTRIBUTE_KEY_PATTERN },
 		values: {
 			type: 'array',
-			items: { type: 'string', minLength: 1, pattern: ATTRIBUTE_KEY_PATTERN },
+			items: { type: 'string', minLength: 1, pattern: ABAC_ATTRIBUTE_VALUE_PATTERN },
 			minItems: 1,
 			uniqueItems: true,
 		},
@@ -68,7 +69,7 @@ const AbacAttributeDefinition = {
 		key: { type: 'string', minLength: 1, pattern: ATTRIBUTE_KEY_PATTERN },
 		values: {
 			type: 'array',
-			items: { type: 'string', minLength: 1, pattern: ATTRIBUTE_KEY_PATTERN },
+			items: { type: 'string', minLength: 1, pattern: ABAC_ATTRIBUTE_VALUE_PATTERN },
 			minItems: 1,
 			uniqueItems: true,
 		},
@@ -83,7 +84,7 @@ const GetAbacAttributesQuery = {
 	type: 'object',
 	properties: {
 		key: { type: 'string', minLength: 1, pattern: ATTRIBUTE_KEY_PATTERN },
-		values: { type: 'string', minLength: 1, pattern: ATTRIBUTE_KEY_PATTERN },
+		values: { type: 'string', minLength: 1, pattern: ABAC_ATTRIBUTE_VALUE_PATTERN },
 		...paginationQueryProperties,
 	},
 	additionalProperties: false,
@@ -100,7 +101,7 @@ const AbacAttributeRecord = {
 		key: { type: 'string', minLength: 1, pattern: ATTRIBUTE_KEY_PATTERN },
 		values: {
 			type: 'array',
-			items: { type: 'string', minLength: 1, pattern: ATTRIBUTE_KEY_PATTERN },
+			items: { type: 'string', minLength: 1, pattern: ABAC_ATTRIBUTE_VALUE_PATTERN },
 			minItems: 1,
 			uniqueItems: true,
 		},
@@ -210,7 +211,7 @@ const GetAbacAttributeByIdResponse = {
 		key: { type: 'string', minLength: 1, pattern: ATTRIBUTE_KEY_PATTERN },
 		values: {
 			type: 'array',
-			items: { type: 'string', minLength: 1, pattern: ATTRIBUTE_KEY_PATTERN },
+			items: { type: 'string', minLength: 1, pattern: ABAC_ATTRIBUTE_VALUE_PATTERN },
 			minItems: 1,
 			uniqueItems: true,
 		},
@@ -327,7 +328,7 @@ const PostRoomAbacAttributesBody = {
 			maxProperties: MAX_ROOM_ATTRIBUTE_KEYS,
 			additionalProperties: {
 				type: 'array',
-				items: { type: 'string', minLength: 1, pattern: ATTRIBUTE_KEY_PATTERN },
+				items: { type: 'string', minLength: 1, pattern: ABAC_ATTRIBUTE_VALUE_PATTERN },
 				maxItems: MAX_ROOM_ATTRIBUTE_VALUES,
 				uniqueItems: true,
 			},
@@ -596,7 +597,7 @@ const PostSingleRoomAbacAttributeBody = {
 	properties: {
 		values: {
 			type: 'array',
-			items: { type: 'string', minLength: 1, pattern: ATTRIBUTE_KEY_PATTERN },
+			items: { type: 'string', minLength: 1, pattern: ABAC_ATTRIBUTE_VALUE_PATTERN },
 			minItems: 1,
 			maxItems: MAX_ROOM_ATTRIBUTE_VALUES,
 			uniqueItems: true,
@@ -613,7 +614,7 @@ const PutRoomAbacAttributeValuesBody = {
 	properties: {
 		values: {
 			type: 'array',
-			items: { type: 'string', minLength: 1, pattern: ATTRIBUTE_KEY_PATTERN },
+			items: { type: 'string', minLength: 1, pattern: ABAC_ATTRIBUTE_VALUE_PATTERN },
 			minItems: 1,
 			maxItems: MAX_ROOM_ATTRIBUTE_VALUES,
 			uniqueItems: true,

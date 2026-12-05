@@ -222,7 +222,7 @@ export * from './v1/teams';
 export * from './v1/videoConference';
 export * from './v1/assets';
 export * from './v1/aiSearch';
-export { abacCreationAttributesSchema } from './v1/abacCreationAttributes';
+export { ABAC_ATTRIBUTE_VALUE_PATTERN, abacCreationAttributesSchema } from './v1/abacCreationAttributes';
 export * from './v1/channels';
 export * from './v1/customSounds';
 export type * from './v1/customUserStatus';
