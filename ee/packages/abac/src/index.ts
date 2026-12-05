@@ -94,6 +94,7 @@ import {
 	extractAttribute,
 	diffAttributeSets,
 	validateAndNormalizeAttributes,
+	findOrderedWithSeveralValues,
 	ensureAttributeDefinitionsExist,
 	sortByKey,
 	toCreationDenial,
@@ -1601,6 +1602,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 			if (!normalized.length) {
 				throw new AbacInvalidAttributeValuesError();
 			}
+			this.assertOneLevelPerOrderedAttribute(normalized);
 
 			await this.ensurePdpAvailable();
 			store = await this.resolveAttributeStore();
@@ -1699,6 +1701,14 @@ export class AbacService extends ServiceClass implements IAbacService {
 		}
 
 		return this.withRules(sortByKey((await this.pdp.filterAssignableAttributes?.(definitions, actor)) ?? definitions));
+	}
+
+	/** Refuses an ordered attribute given more than one level. */
+	private assertOneLevelPerOrderedAttribute(attributes: IAbacAttributeDefinition[]): void {
+		const several = findOrderedWithSeveralValues(attributes, this.attributeRules);
+		if (several.length) {
+			throw new AbacInvalidAttributeValuesError({ attributes: several });
+		}
 	}
 
 	/** Adds to each attribute the rule its values are met by, for attributes that have one. */
@@ -1819,6 +1829,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 		await this.enforceCanModifyRoom(store, room, actor);
 
 		const normalized = validateAndNormalizeAttributes(attributes, { unlimitedValues: this.attributeRules });
+		this.assertOneLevelPerOrderedAttribute(normalized);
 
 		if (grant === 'edit-room-abac-attributes') {
 			await this.assertKeepsRequiredAttributes(room, normalized);
@@ -1968,6 +1979,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 			throw new AbacInvalidAttributeValuesError();
 		}
 
+		this.assertOneLevelPerOrderedAttribute([{ key, values }]);
 		await this.enforceStoreValidation(store, [{ key, values }], actor);
 
 		if (isNewKey) {
@@ -2056,6 +2068,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 
 		await this.enforceCanModifyRoom(store, room, actor);
 
+		this.assertOneLevelPerOrderedAttribute([{ key, values }]);
 		await this.enforceStoreValidation(store, [{ key, values }], actor);
 
 		const previous: IAbacAttributeDefinition[] = room.abacAttributes || [];
@@ -2086,6 +2099,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 
 		await this.enforceCanModifyRoom(store, room, actor);
 
+		this.assertOneLevelPerOrderedAttribute([{ key, values }]);
 		await this.enforceStoreValidation(store, [{ key, values }], actor);
 
 		const exists = room?.abacAttributes?.find((a) => a.key === key);

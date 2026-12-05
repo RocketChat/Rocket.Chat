@@ -26,6 +26,7 @@ import {
 	findUnownedValues,
 	previewRoomMembersInSteps,
 	withAttributeValues,
+	withLevelsBelowHeld,
 } from '../helper';
 import type { AttributeRules, PreviewSubject } from '../helper';
 import { LabelDecisions } from './securityLabels';
@@ -287,7 +288,10 @@ export class LocalPDP implements IPolicyDecisionPoint {
 			return [];
 		}
 
-		return findUnownedValues(attributes, withAttributeValues(await this.heldAttributesOf(actor), alreadyAssigned));
+		return findUnownedValues(
+			attributes,
+			withAttributeValues(withLevelsBelowHeld(await this.heldAttributesOf(actor), this.rules), alreadyAssigned),
+		);
 	}
 
 	async filterAssignableAttributes(
@@ -299,7 +303,10 @@ export class LocalPDP implements IPolicyDecisionPoint {
 			return definitions;
 		}
 
-		return findOwnedValues(definitions, withAttributeValues(await this.heldAttributesOf(actor), alreadyAssigned));
+		return findOwnedValues(
+			definitions,
+			withAttributeValues(withLevelsBelowHeld(await this.heldAttributesOf(actor), this.rules), alreadyAssigned),
+		);
 	}
 
 	private async heldAttributesOf(actor: AbacActor): Promise<Map<string, Set<string>>> {

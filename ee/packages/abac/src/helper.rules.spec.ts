@@ -5,6 +5,7 @@ import {
 	MAX_ABAC_ATTRIBUTE_VALUES,
 	buildCompliantConditions,
 	buildNonCompliantConditions,
+	findOrderedWithSeveralValues,
 	readAttributeRules,
 	requirementsTightened,
 	validateAndNormalizeAttributes,
@@ -90,5 +91,20 @@ describe('readAttributeRules', () => {
 				['releasable-to', { rule: 'anyOf', values: ['NSO'] }],
 			]),
 		);
+	});
+});
+
+describe('findOrderedWithSeveralValues', () => {
+	it('finds an ordered attribute given more than one level, and no other attribute', () => {
+		expect(
+			findOrderedWithSeveralValues(
+				[
+					{ key: 'classification', values: ['SECRET', 'TOP SECRET'] },
+					{ key: 'releasable-to', values: ['NSO', 'FRA'] },
+				],
+				rules,
+			),
+		).toEqual([{ key: 'classification', values: ['SECRET', 'TOP SECRET'] }]);
+		expect(findOrderedWithSeveralValues(attribute('classification', 'SECRET'), rules)).toEqual([]);
 	});
 });

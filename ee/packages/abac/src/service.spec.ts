@@ -630,6 +630,18 @@ describe('AbacService (unit)', () => {
 			expect(mockSetAbacAttributesById).toHaveBeenCalled();
 		});
 
+		it('refuses more than one level of an ordered attribute', async () => {
+			(service as any).attributeRules = new Map([['clearance', { rule: 'ordered', values: ['low', 'high'] }]]);
+			mockFindOneByIdAndType.mockResolvedValueOnce({ _id: 'r1', abacAttributes: [] });
+			mockAbacFind.mockReturnValueOnce({ toArray: async () => [{ key: 'clearance', values: ['low', 'high'] }] });
+
+			await expect(
+				service.setRoomAbacAttributes('r1', { clearance: ['low', 'high'] }, fakeActor, 'manage-abac-admin-rooms'),
+			).rejects.toMatchObject({ code: 'error-invalid-attribute-values' });
+			expect(mockSetAbacAttributesById).not.toHaveBeenCalled();
+			(service as any).attributeRules = new Map();
+		});
+
 		describe('room-scoped edits and required attributes', () => {
 			const room = {
 				_id: 'r1',
@@ -1457,6 +1469,14 @@ describe('AbacService (unit)', () => {
 			mockAbacFind.mockReturnValue({ toArray: async () => [{ key: 'dept', values: ['eng', 'sales'] }] });
 			service.setPdpStrategy('local', true);
 			(service as any).attributeStores.local.store = makeStore();
+		});
+
+		it('refuses more than one level of an ordered attribute', async () => {
+			(service as any).attributeRules = new Map([['dept', { rule: 'ordered', values: ['eng', 'sales'] }]]);
+			holding({ dept: ['eng', 'sales'] });
+
+			await expect(service.validateCreationAttributes(requested, fakeActor, creatorExcluded)).resolves.toMatchObject({ allowed: false });
+			(service as any).attributeRules = new Map();
 		});
 
 		describe('under the local PDP', () => {

@@ -274,7 +274,7 @@
   "ABAC_Required_Attributes_Removal_Content_Unknown": "Could not check which attributes you hold. You may not be able to add <bold>{{attributes}}</bold> back to the requirements.",
   "ABAC_Required_Attributes_Removal_Title": "Remove required attribute",
   "ABAC_Restrict_To_Owned_Attributes": "Restrict room creators and editors to attributes they hold",
-  "ABAC_Restrict_To_Owned_Attributes_Description": "When creating a room, or changing a room's attributes through the Edit room ABAC attributes permission, a user can only add attribute values they hold themselves. Values a room already carries can be kept or removed. ABAC administrators are not restricted. Applies to the local Policy Decision Point only; with Virtru, the Policy Decision Point performs the equivalent check.",
+  "ABAC_Restrict_To_Owned_Attributes_Description": "When creating a room, or changing a room's attributes through the Edit room ABAC attributes permission, a user can only add attribute values they hold themselves; for an ordered attribute such as a classification, any level up to the highest one they hold. Values a room already carries can be kept or removed. ABAC administrators are not restricted. Applies to the local Policy Decision Point only; with Virtru, the Policy Decision Point performs the equivalent check.",
   "ABAC_Review_changes": "Review changes",
   "ABAC_Revoked_Object_Access": "Automatic removal",
   "ABAC_Room": "Room",

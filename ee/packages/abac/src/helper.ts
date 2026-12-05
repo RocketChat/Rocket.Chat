@@ -381,6 +381,27 @@ const hasUnknownValue = (rules: AttributeRules, key: string, values: string[]): 
 const valuesAtOrAbove = (rules: AttributeRules, key: string, values: string[]): string[] =>
 	hasUnknownValue(rules, key, values) ? [] : (rules.get(key)?.values ?? []).slice(highestRank(rules, key, values));
 
+/**
+ * What a holder may assign: for an ordered attribute, every level up to the highest one they hold, since a room
+ * requiring a lower level still admits them.
+ */
+export const withLevelsBelowHeld = (held: Map<string, Set<string>>, rules: AttributeRules): Map<string, Set<string>> =>
+	new Map(
+		Array.from(held, ([key, values]) => {
+			if (ruleOf(rules, key) !== 'ordered') {
+				return [key, values];
+			}
+			const below = (rules.get(key)?.values ?? []).slice(0, highestRank(rules, key, [...values]) + 1);
+			return [key, new Set([...values, ...below])];
+		}),
+	);
+
+/**
+ * The ordered attributes given more than one level: a room requires a single level of each.
+ */
+export const findOrderedWithSeveralValues = (attributes: IAbacAttributeDefinition[], rules: AttributeRules): IAbacAttributeDefinition[] =>
+	attributes.filter(({ key, values }) => ruleOf(rules, key) === 'ordered' && values.length > 1);
+
 function complianceMatch(rules: AttributeRules, key: string, values: string[]) {
 	switch (ruleOf(rules, key)) {
 		case 'anyOf':

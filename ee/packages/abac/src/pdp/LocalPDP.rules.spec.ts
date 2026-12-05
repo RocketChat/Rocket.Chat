@@ -168,3 +168,29 @@ describe('LocalPDP.needsEvaluation', () => {
 		expect(pdp.needsEvaluation({ added: true, removed: false })).toBe(true);
 	});
 });
+
+describe('LocalPDP attribute rules: what a creator restricted to their own attributes may assign', () => {
+	const restricted = new LocalPDP(true, rules);
+	const definitions = Array.from(rules, ([key, { values }]) => ({ key, values }));
+
+	it('offers every level of an ordered attribute up to the highest one held, and only held values of the others', async () => {
+		await expect(restricted.filterAssignableAttributes(definitions, { _id: 'lucas', username: 'lucas' })).resolves.toEqual([
+			{ key: 'classification', values: ['UNCLASSIFIED', 'RESTRICTED', 'CONFIDENTIAL', 'SECRET'] },
+			{ key: 'special-category', values: ['INTEL'] },
+			{ key: 'releasable-to', values: ['NSO'] },
+		]);
+	});
+
+	it('refuses a level above the highest one held, and accepts any below it', async () => {
+		await expect(
+			restricted.findUnassignableValues([{ key: 'classification', values: ['TOP SECRET'] }], { _id: 'lucas', username: 'lucas' }),
+		).resolves.toEqual([{ key: 'classification', values: ['TOP SECRET'] }]);
+		await expect(
+			restricted.findUnassignableValues([{ key: 'classification', values: ['RESTRICTED'] }], { _id: 'lucas', username: 'lucas' }),
+		).resolves.toEqual([]);
+	});
+
+	it('offers no level to someone whose level the policy does not know', async () => {
+		await expect(restricted.filterAssignableAttributes(definitions, { _id: 'cosmo', username: 'cosmo' })).resolves.toEqual([]);
+	});
+});
