@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Box } from '../Box';
 import { IconButton } from '../Button';
 import { ButtonGroup } from '../ButtonGroup';
-import Stepper from './Stepper';
+import Stepper, { type StepperProps } from './Stepper';
 import StepperButton from './StepperButton';
 import StepperValue from './StepperValue';
 
@@ -42,7 +42,7 @@ export default {
 type Story = StoryObj<typeof Stepper>;
 
 // Surface behind the stories so the translucent fill reads in both themes.
-const withLightSurface: Decorator = (Story) => (
+const withLightSurface: Decorator<StepperProps> = (Story) => (
 	<Box backgroundColor='light' padding='x16'>
 		<Story />
 	</Box>

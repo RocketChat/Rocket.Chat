@@ -117,6 +117,11 @@ export type WebGroupProps<TContract> = WebProps<TContract, HTMLDivElement> & {
 	title?: string;
 } & Pick<DOMAttributes<HTMLDivElement>, 'onClick' | 'onKeyDownCapture' | 'onFocusCapture' | 'onBlurCapture'>;
 
+/** A contract as a web renderer that is always an `output` takes it: the web attributes, the title and a click. */
+export type WebOutputProps<TContract> = WebProps<TContract, HTMLOutputElement> & {
+	title?: string;
+} & Pick<DOMAttributes<HTMLOutputElement>, 'onClick'>;
+
 /** A contract as a web renderer that is always a `div` takes it: the web attributes and the title. */
 export type WebDivProps<TContract> = WebProps<TContract, HTMLDivElement> & { title?: string };
 

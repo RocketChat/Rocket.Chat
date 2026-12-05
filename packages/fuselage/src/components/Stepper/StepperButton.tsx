@@ -1,27 +1,18 @@
 import { useMergedRefs } from '@rocket.chat/fuselage-hooks';
-import { useContext, useLayoutEffect, useRef } from 'react';
+import { useContext, useInsertionEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { IconButton, type IconButtonProps } from '../Button';
-import { StepperContext } from './StepperContext';
+import type { StepperButtonContract } from './StepperButton.contract';
+import { StepperContext, StepperSegmentContext, type StepperButtonEntry } from './StepperContext';
+import type { IconButtonContract } from '../Button/IconButton.contract';
 
-export type StepperButtonProps = Omit<
-	IconButtonProps,
-	'variant' | 'size' | 'pressed' | 'is' | 'external' | 'color' | 'badge' | 'badgePosition' | 'aria-label' | 'aria-labelledby' | 'onClick'
-> &
-	({ 'aria-label': string } | { 'aria-labelledby': string });
+// Per member of a union, so each way of naming the button keeps its own attribute
+type WithoutHandle<T> = T extends unknown ? Omit<T, 'ref'> : never;
 
-/** The enabled button of the same stepper closest to `button`, preferring the one after it. */
-const nearestEnabledButton = (button: Element) => {
-	const buttons = [...(button.closest('.rcx-stepper')?.querySelectorAll<HTMLButtonElement>('.rcx-stepper__button') ?? [])];
-	const index = buttons.indexOf(button as HTMLButtonElement);
-
-	for (let distance = 1; distance < buttons.length; distance++) {
-		const candidate = [buttons[index + distance], buttons[index - distance]].find((other) => other && !other.disabled);
-		if (candidate) return candidate;
-	}
-
-	return undefined;
-};
+// The contract, plus what the web takes of an `IconButton` except the tag, `external` and the deprecated press alias
+export type StepperButtonProps = WithoutHandle<StepperButtonContract> &
+	Omit<IconButtonProps, keyof IconButtonContract | 'is' | 'external' | 'onClick'> &
+	Pick<IconButtonProps, 'ref'>;
 
 /**
  * A secondary-button segment of a `Stepper` that moves its value one step.
@@ -30,16 +21,36 @@ const nearestEnabledButton = (button: Element) => {
  * pressing it until it reaches the limit doesn't drop the focus to the page.
  */
 function StepperButton({ disabled, className, ref, 'aria-describedby': describedBy, ...props }: StepperButtonProps) {
-	const { size, valueId } = useContext(StepperContext);
-	const buttonRef = useRef<Element>(null);
+	const { size, valueId, registerButton, handOffFocus, claimFocus } = useContext(StepperContext);
+	const index = useContext(StepperSegmentContext);
+	const buttonRef = useRef<HTMLButtonElement>(null);
 	const mergedRef = useMergedRefs(buttonRef, ref);
+	const [entry] = useState<StepperButtonEntry>(() => ({
+		index,
+		disabled: !!disabled,
+		focus: () => {
+			if (!buttonRef.current) return false;
+			buttonRef.current.focus();
+			return true;
+		},
+	}));
+
+	// Ahead of every layout effect of the commit, so a sibling handing the focus on sees this button, just mounted or not, as it is now
+	useInsertionEffect(() => {
+		entry.index = index;
+		entry.disabled = !!disabled;
+	});
+
+	useInsertionEffect(() => registerButton(entry), [registerButton, entry]);
 
 	useLayoutEffect(() => {
 		const button = buttonRef.current;
 		if (!disabled || !button || button !== button.ownerDocument.activeElement) return;
 
-		nearestEnabledButton(button)?.focus();
-	}, [disabled]);
+		handOffFocus(entry);
+	}, [disabled, handOffFocus, entry]);
+
+	useLayoutEffect(() => claimFocus(entry));
 
 	return (
 		<IconButton

@@ -122,6 +122,26 @@ describe('[Stepper Component]', () => {
 		expect(screen.getByRole('button', { name: 'Next page' })).toHaveFocus();
 	});
 
+	it('hands the focus to a button that mounts as the focused one disables', async () => {
+		const { rerender } = render(
+			<Stepper aria-label='Zoom'>
+				<StepperButton icon='h-bar' aria-label='Zoom out' />
+				<StepperValue>50%</StepperValue>
+			</Stepper>,
+		);
+
+		await userEvent.tab();
+		rerender(
+			<Stepper aria-label='Zoom'>
+				<StepperButton icon='h-bar' aria-label='Zoom out' disabled />
+				<StepperValue>25%</StepperValue>
+				<StepperButton icon='plus' aria-label='Zoom in' />
+			</Stepper>,
+		);
+
+		expect(screen.getByRole('button', { name: 'Zoom in' })).toHaveFocus();
+	});
+
 	it('leaves the focus alone when a button it is not on disables', async () => {
 		const { rerender } = render(
 			<Stepper aria-label='Zoom'>
