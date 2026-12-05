@@ -398,7 +398,7 @@ describe('FileUpload', () => {
 			expect(await body).to.equal('data');
 			expect(res.statusCode).to.equal(206);
 			expect(Object.fromEntries(headers)).to.deep.equal({
-				'content-disposition': 'inline; filename="Audio%20record.mp3"',
+				'content-disposition': "inline; filename*=UTF-8''Audio%20record.mp3",
 				'accept-ranges': 'bytes',
 				'content-length': '4',
 				'content-range': 'bytes 2-5/720467',
@@ -416,9 +416,21 @@ describe('FileUpload', () => {
 			expect(request.get.firstCall.args[1]).to.deep.equal({ headers: {} });
 			expect(await body).to.equal('data');
 			expect(res.statusCode).to.equal(200);
-			expect(headers.get('content-disposition')).to.equal('attachment; filename="audio.mp3"');
+			expect(headers.get('content-disposition')).to.equal("attachment; filename*=UTF-8''audio.mp3");
 			expect(headers.get('accept-ranges')).to.equal('bytes');
 			expect(headers.get('content-length')).to.equal('4');
+		});
+
+		it('should name the file with the UTF-8 encoded name the other storages use', async () => {
+			const request = createUpstream(200, { 'content-length': '4' }, 'data');
+			const { res, headers, body } = createResponse();
+
+			FileUpload.proxyFile('रिपोर्ट "final" #2.pdf', fileUrl, true, request, { headers: {} } as any, res);
+			await body;
+
+			expect(headers.get('content-disposition')).to.equal(
+				"attachment; filename*=UTF-8''%E0%A4%B0%E0%A4%BF%E0%A4%AA%E0%A5%8B%E0%A4%B0%E0%A5%8D%E0%A4%9F%20%22final%22%20%232.pdf",
+			);
 		});
 
 		it('should answer an unsatisfiable range with 416 and the file size', async () => {
