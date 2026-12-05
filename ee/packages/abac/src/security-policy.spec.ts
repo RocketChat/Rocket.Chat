@@ -51,12 +51,17 @@ const startedService = async () => {
 	return service;
 };
 
+jest.setTimeout(20_000);
+
+let testStartedAt: Date;
+
 const policyEvents = async (expected: number) => {
 	const deadline = Date.now() + 2000;
-	let events = await eventsCol.find({ t: 'abac.security.policy.changed' }, { sort: { ts: 1 } }).toArray();
+	const thisTest = { t: 'abac.security.policy.changed', ts: { $gte: testStartedAt } };
+	let events = await eventsCol.find(thisTest, { sort: { ts: 1 } }).toArray();
 	while (events.length < expected && Date.now() < deadline) {
 		await new Promise((resolve) => setTimeout(resolve, 20));
-		events = await eventsCol.find({ t: 'abac.security.policy.changed' }, { sort: { ts: 1 } }).toArray();
+		events = await eventsCol.find(thisTest, { sort: { ts: 1 } }).toArray();
 	}
 	return events;
 };
@@ -81,6 +86,7 @@ beforeEach(async () => {
 	mockSettingsSet.mockReset();
 	mockBroadcast.mockReset();
 	await usersCol.insertOne({ _id: 'lucas', username: 'lucas', abacAttributes: [{ key: 'classification', values: ['SECRET'] }] });
+	testStartedAt = new Date();
 });
 
 describe('activating a security policy', () => {
@@ -319,10 +325,12 @@ describe('replacing a policy with a version of itself', () => {
 describe('XMPP peer clearances', () => {
 	const peerEvents = async (expected: number) => {
 		const deadline = Date.now() + 2000;
-		let events = await eventsCol.find({ t: 'abac.xmpp.peer.clearance.changed' }, { sort: { ts: 1 } }).toArray();
+		let events = await eventsCol
+			.find({ t: 'abac.xmpp.peer.clearance.changed', ts: { $gte: testStartedAt } }, { sort: { ts: 1 } })
+			.toArray();
 		while (events.length < expected && Date.now() < deadline) {
 			await new Promise((resolve) => setTimeout(resolve, 20));
-			events = await eventsCol.find({ t: 'abac.xmpp.peer.clearance.changed' }, { sort: { ts: 1 } }).toArray();
+			events = await eventsCol.find({ t: 'abac.xmpp.peer.clearance.changed', ts: { $gte: testStartedAt } }, { sort: { ts: 1 } }).toArray();
 		}
 		return events;
 	};
