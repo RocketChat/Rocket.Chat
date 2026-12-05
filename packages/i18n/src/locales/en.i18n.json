@@ -8000,6 +8000,7 @@
   "Wrap_up_conversation": "Wrap up conversation",
   "XMPP_Federated": "XMPP Federated",
   "XMPP_Federated_Description": "Make this a dedicated XMPP room that remote XMPP users can join over federation. Requires the native XMPP server to be enabled.",
+  "XMPP_Peer_certificate_refused": "Federation with {{domain}} was refused: its server certificate could not be verified ({{reason}}).",
   "XMPP_Server": "XMPP Server (Native)",
   "XMPP_Server_Domain": "XMPP Domain",
   "XMPP_Server_Domain_Alert": "Publish DNS SRV records for `_xmpp-server._tcp.<domain>` and the MUC subdomain pointing at this host. Inform only the domain, without http(s):// or any path.",

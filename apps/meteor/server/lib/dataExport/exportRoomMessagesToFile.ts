@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 
+import { Abac } from '@rocket.chat/core-services';
 import type { IMessage, IRoom, IUser, MessageAttachment, FileProp, RoomType, IExportOperation } from '@rocket.chat/core-typings';
 import { Messages, withReader } from '@rocket.chat/models';
 import { escapeHTML } from '@rocket.chat/tools';
@@ -9,6 +10,7 @@ import { getMessageReader } from '../../hooks/messages/messageReader';
 import { settings } from '../../settings';
 import { joinPath } from '../fileUtils';
 import { i18n } from '../i18n';
+import { createMessageClassifier } from './messageClassification';
 
 const hideUserName = (username: string, userData: Pick<IUser, 'username'> | undefined, usersMap: Record<string, string>) => {
 	if (!usersMap[username]) {
@@ -54,6 +56,8 @@ export type MessageData = Pick<IMessage, 'msg' | 'ts'> & {
 	username?: IUser['username'];
 	attachments?: ReturnType<typeof getAttachmentData>[];
 	type?: IMessage['t'];
+	/** The display marking of the message's security label */
+	classification?: string;
 };
 
 export const getMessageData = (
@@ -183,7 +187,8 @@ export const exportMessageObject = (type: 'json' | 'html', messageObject: Messag
 	const safeMsg = escapeHTML(messageObject.msg ?? '');
 	const message = italicTypes.includes(messageType) ? `<i>${safeMsg}</i>` : safeMsg;
 
-	file.push(`<p><strong>${escapeHTML(messageObject.username ?? '')}</strong> (${timestamp}):<br/>`);
+	const classification = messageObject.classification ? ` [${escapeHTML(messageObject.classification)}]` : '';
+	file.push(`<p><strong>${escapeHTML(messageObject.username ?? '')}</strong> (${timestamp})${classification}:<br/>`);
 	file.push(message);
 
 	for (const messageFile of messageFiles) {
@@ -231,8 +236,12 @@ export const exportRoomMessages = async (
 		uploads: [] as FileProp[],
 	};
 
-	results.forEach((msg) => {
-		const messageObject = getMessageData(msg, hideUsers, userData, usersMap);
+	const classify = createMessageClassifier((label) => Abac.describeSecurityLabel(label, settings.get<string>('Language') || 'en'));
+	const classifications = await Promise.all(results.map(classify));
+
+	results.forEach((msg, index) => {
+		const classification = classifications[index];
+		const messageObject = { ...getMessageData(msg, hideUsers, userData, usersMap), ...(classification && { classification }) };
 
 		// handle both new format (msg.files array) and old format (msg.file) for backward compatibility
 		// and filter out thumbnails (typeGroup === 'thumb') to only include actual files

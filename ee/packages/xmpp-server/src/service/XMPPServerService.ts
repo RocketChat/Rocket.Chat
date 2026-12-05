@@ -8,7 +8,15 @@ import {
 	isRoomXMPPRemoteMuc,
 	isUserXMPPFederated,
 } from '@rocket.chat/core-typings';
-import type { IAbacAttributeDefinition, IMessage, IRoom, ISecurityLabel, IUser, XmppMessageDecision } from '@rocket.chat/core-typings';
+import type {
+	IAbacAttributeDefinition,
+	IMessage,
+	IRoom,
+	ISecurityLabel,
+	IUser,
+	XmppMessageDecision,
+	XmppRoomJoinRefusal,
+} from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
 import { AbacSecurityPolicies, Messages, Rooms, Subscriptions, Users, XmppPeerClearances } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
@@ -40,6 +48,7 @@ import type { XmppDnsResolver } from '../s2s/dnsResolver';
 import { parseReplaceId } from '../xml/correction';
 import { parseSecurityLabel } from '../xml/securityLabel';
 import { createOrUpdateRoomOccupant, createOrUpdateXMPPUser } from './helpers/xmppUser';
+import { PeerRejectionNotifier, recordSecurityEvent } from './securityEvents';
 
 function toCoreLogger(logger: Logger): CoreLogger {
 	const log = (level: 'debug' | 'info' | 'warn' | 'error') => (obj: unknown, msg?: string) => {
@@ -128,6 +137,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	protected name = 'xmpp-server';
 
 	private readonly logger = new Logger('XMPPServer');
+
+	private readonly peerRejectionNotifier = new PeerRejectionNotifier(this.logger);
 
 	private readonly forwardToRocketChat: boolean;
 
@@ -307,7 +318,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		try {
 			const server = new XMPPServer(this.toCoreConfig(config), { resolver: this.resolver });
 			this.observeInboundEvents(server);
-			this.reportPeerRejections(server);
+			this.recordSecurityEvents(server);
 			if (this.forwardToRocketChat) {
 				this.attachHandlers(server, config);
 			} else {
@@ -740,10 +751,21 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 	}
 
-	/** Tells the administrator about every peer refused for its certificate (fmn-spiral-6 transport-security R4). */
-	private reportPeerRejections(server: XMPPServer): void {
+	/** Keeps the federation's security events in the audit log, and tells administrators of refused peers (fmn-spiral-6 accounting). */
+	private recordSecurityEvents(server: XMPPServer): void {
+		server.on('connection.established', ({ domain, direction, authMethod, tls }) => {
+			void recordSecurityEvent(this.logger, 'xmpp.link.established', { domain, direction, authMethod, tls });
+		});
+		server.on('connection.lost', ({ domain, direction, error }) => {
+			void recordSecurityEvent(this.logger, 'xmpp.link.closed', { domain, direction, outcome: 'lost', error: error?.message });
+		});
+		server.on('connection.failed', ({ domain, error }) => {
+			void recordSecurityEvent(this.logger, 'xmpp.link.closed', { domain, direction: 'outbound', outcome: 'failed', error: error.message });
+		});
 		server.on('tls.peerRejected', ({ domain, direction, reason, detail }) => {
 			this.logger.error({ msg: 'XMPP peer refused: its certificate does not prove its domain', domain, direction, reason, detail });
+			void recordSecurityEvent(this.logger, 'xmpp.peer.rejected', { domain, direction, reason, detail });
+			void this.peerRejectionNotifier.notify(domain, reason);
 		});
 	}
 
@@ -757,32 +779,47 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		const room = await Rooms.findOneByXMPPMucJid(mucJid, { projection: { _id: 1, t: 1, name: 1, abacAttributes: 1 } });
 		if (!room) {
 			this.logger.warn({ msg: 'MUC join refused: no room hosts this JID', muc: mucJid, from: params.occupantJid });
-			return { allow: false, reason: 'forbidden' };
+			return this.refuseMucJoin(null, params.occupantJid, 'no-room', 'forbidden');
 		}
 
 		const occupant = remoteUsernameOf(params.occupantJid);
 		const holder = occupant ? await Users.findOneByUsername(occupant, { projection: { _id: 1, xmppFederation: 1 } }) : null;
 		if (holder && !isUserXMPPFederated(holder)) {
 			this.logger.warn({ msg: 'MUC join refused: a user of this server holds this JID', muc: mucJid, from: params.occupantJid });
-			return { allow: false, reason: 'forbidden' };
+			return this.refuseMucJoin(room, params.occupantJid, 'local-jid', 'forbidden');
 		}
 		const subscription = holder && (await Subscriptions.findOneByRoomIdAndUserId(room._id, holder._id, { projection: { status: 1 } }));
 		if (subscription && isBannedSubscription(subscription)) {
 			this.logger.warn({ msg: 'MUC join refused: banned from this room', muc: mucJid, from: params.occupantJid });
-			return { allow: false, reason: 'banned' };
+			return this.refuseMucJoin(room, params.occupantJid, 'banned', 'banned');
 		}
 		if (room.abacAttributes?.length && !(await this.admittedByClearance(room, params.occupantJid))) {
 			this.logger.warn({ msg: 'MUC join refused: their server is not cleared for this room', muc: mucJid, from: params.occupantJid });
-			return { allow: false, reason: 'forbidden' };
+			return this.refuseMucJoin(room, params.occupantJid, 'not-cleared', 'forbidden');
 		}
 		if (room.t === 'c') {
 			return { allow: true };
 		}
 		if (!subscription) {
 			this.logger.warn({ msg: 'MUC join refused: not a member of this private room', muc: mucJid, from: params.occupantJid });
-			return { allow: false, reason: 'members-only' };
+			return this.refuseMucJoin(room, params.occupantJid, 'members-only', 'members-only');
 		}
 		return { allow: true };
+	}
+
+	/** Refuses a remote user's join, keeping the refusal in the audit log (fmn-spiral-6 accounting R1). */
+	private async refuseMucJoin(
+		room: Pick<IRoom, '_id' | 'name'> | null,
+		occupant: string,
+		refusal: XmppRoomJoinRefusal,
+		reason: Extract<MucJoinDecision, { allow: false }>['reason'],
+	): Promise<MucJoinDecision> {
+		await recordSecurityEvent(this.logger, 'xmpp.room.join.refused', {
+			room: room && { _id: room._id, name: room.name },
+			occupant,
+			refusal,
+		});
+		return { allow: false, reason };
 	}
 
 	/** Decides a remote occupant's message before the hosted room reflects it to anyone (security-labels R12). */
