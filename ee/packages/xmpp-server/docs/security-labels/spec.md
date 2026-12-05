@@ -2,8 +2,8 @@
 status: draft
 standards: [XEP-0258, ADatP-4774, ADatP-4778.2]
 adrs: [SL-0001, SL-0002, SL-0003, SL-0004]
-code: [ee/packages/security-labels/src/codec/, src/xml/securityLabel.ts, src/iq/disco.ts]
-tests: [ee/packages/security-labels/src/codec/securityLabelElement.spec.ts, src/xml/securityLabel.spec.ts]
+code: [ee/packages/security-labels/src/codec/, src/xml/securityLabel.ts, src/iq/disco.ts, src/service/XMPPServerService.ts]
+tests: [ee/packages/security-labels/src/codec/securityLabelElement.spec.ts, src/xml/securityLabel.spec.ts, src/service/peerClearances.spec.ts]
 ---
 
 # Spec: Security labels over federation
@@ -130,6 +130,13 @@ The core carries labels without reading them (WI-5.3): `parseSecurityLabel` hand
 every `<securitylabel>` of the stanza, to the events; the outbound builders send a copy of the
 element they are given; disco#info adds `urn:xmpp:sec-label:0` while the integration layer says
 labels are on (`securityLabelsAdvertised`). Enforcement comes with the delegates (WI-5.5).
+
+A peer clearance is a list of attributes of the active policy, read as a clearance the same way a
+user's attributes are (WI-5.4). It is kept in `xmpp_peer_clearances`, one record per normalized
+domain, and set through `GET abac/xmpp/peers` and `PUT`/`DELETE abac/xmpp/peers/:domain/clearance`
+by whoever manages the security policy; each change is audited as
+`abac.xmpp.peer.clearance.changed` and broadcast as `abac.xmppPeerClearancesChanged`, on which
+every instance of the service reloads them. The admin screen for it is not built yet.
 
 The label codec lives in the engine package (`@rocket.chat/security-labels`, `src/codec/`), not in
 the protocol core: it needs the SPIF to turn names into identifiers. It reads and writes strings,

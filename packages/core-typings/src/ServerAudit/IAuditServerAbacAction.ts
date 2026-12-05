@@ -14,7 +14,8 @@ export type AbacAuditReason =
 	| 'attribute-store-switch'
 	| 'store-validation-bypassed'
 	| 'security-policy'
-	| 'room-security-labels-change';
+	| 'room-security-labels-change'
+	| 'xmpp-peer-clearance-change';
 
 export type AbacPdpType = 'local' | 'virtru';
 
@@ -121,6 +122,18 @@ export interface IServerEventAbacObjectSecurityLabelsChanged extends IAuditServe
 	| { key: 'current'; value: IRoomSecurityLabels }
 > {
 	t: 'abac.object.security.labels.changed';
+}
+
+export type AbacXmppPeerClearanceChange = 'set' | 'removed';
+
+export interface IServerEventAbacXmppPeerClearanceChanged extends IAuditServerEventType<
+	| { key: 'domain'; value: string }
+	| { key: 'change'; value: AbacXmppPeerClearanceChange }
+	| { key: 'reason'; value: AbacAuditReason }
+	| { key: 'previous'; value: IAbacAttributeDefinition[] | null }
+	| { key: 'current'; value: IAbacAttributeDefinition[] | null }
+> {
+	t: 'abac.xmpp.peer.clearance.changed';
 }
 
 // Utility type to extract all ABAC-related server event names

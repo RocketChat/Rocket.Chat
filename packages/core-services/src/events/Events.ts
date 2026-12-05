@@ -63,6 +63,8 @@ export type EventSignatures = {
 	'room.video-conference': (params: { rid: string; callId: string }) => void;
 	/** The active security policy changed; every instance reloads it. */
 	'abac.securityPolicyChanged': () => void;
+	/** A remote XMPP domain's clearance was set or removed; every instance reloads the clearances. */
+	'abac.xmppPeerClearancesChanged': () => void;
 	/** A local client reported what its user is doing in a room, such as typing. */
 	'room.user-activity': (data: { rid: string; uid: string; activities: string[] }) => void;
 	'shutdown': (params: Record<string, string[]>) => void;

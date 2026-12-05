@@ -4,6 +4,7 @@ import {
 	RoomsRaw,
 	AbacAttributesRaw,
 	AbacSecurityPoliciesRaw,
+	XmppPeerClearancesRaw,
 	MessagesRaw,
 	ServerEventsRaw,
 	SubscriptionsRaw,
@@ -68,6 +69,7 @@ const registerAbacTestModels = (db: Db) => {
 	registerModel('IRoomsModel', () => new RoomsRaw(db));
 	registerModel('IAbacAttributesModel', () => new AbacAttributesRaw(db));
 	registerModel('IAbacSecurityPoliciesModel', () => new AbacSecurityPoliciesRaw(db));
+	registerModel('IXmppPeerClearancesModel', () => new XmppPeerClearancesRaw(db));
 	registerModel('IServerEventsModel', () => new ServerEventsRaw(db));
 	registerModel('ISubscriptionsModel', () => new SubscriptionsRaw(db));
 	registerModel('IMessagesModel', () => new MessagesRaw(db));

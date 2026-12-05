@@ -46,6 +46,7 @@ export enum AbacErrorCode {
 	SecurityPolicyInvalid = 'error-security-policy-invalid',
 	SecurityPolicyRequiresLocalPdp = 'error-security-policy-requires-local-pdp',
 	SecurityPolicyNotActive = 'error-security-policy-not-active',
+	XmppPeerDomainInvalid = 'error-xmpp-peer-domain-invalid',
 }
 
 export class AbacError extends Error {

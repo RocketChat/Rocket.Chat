@@ -315,3 +315,72 @@ describe('replacing a policy with a version of itself', () => {
 		expect(await service.recomputeSecurityAccess()).toBe(0);
 	});
 });
+
+describe('XMPP peer clearances', () => {
+	const peerEvents = async (expected: number) => {
+		const deadline = Date.now() + 2000;
+		let events = await eventsCol.find({ t: 'abac.xmpp.peer.clearance.changed' }, { sort: { ts: 1 } }).toArray();
+		while (events.length < expected && Date.now() < deadline) {
+			await new Promise((resolve) => setTimeout(resolve, 20));
+			events = await eventsCol.find({ t: 'abac.xmpp.peer.clearance.changed' }, { sort: { ts: 1 } }).toArray();
+		}
+		return events;
+	};
+
+	beforeEach(async () => {
+		await sharedMongo.db.collection('rocketchat_xmpp_peer_clearances').deleteMany({});
+	});
+
+	it('records a domain clearance in one spelling, tells every instance and audits it (security-labels R6)', async () => {
+		const service = await startedService();
+		await service.activateSecurityPolicy(northShieldSpif, actor);
+		mockBroadcast.mockReset();
+
+		const saved = await service.setXmppPeerClearance(' Peer.Example. ', { classification: ['SECRET'] }, actor);
+
+		expect(saved).toMatchObject({ _id: 'peer.example', abacAttributes: [{ key: 'classification', values: ['SECRET'] }] });
+		expect(await service.listXmppPeerClearances()).toEqual([expect.objectContaining({ _id: 'peer.example' })]);
+		expect(mockBroadcast).toHaveBeenCalledWith('abac.xmppPeerClearancesChanged');
+		const [event] = await peerEvents(1);
+		expect(event.data).toEqual(
+			expect.arrayContaining([
+				{ key: 'domain', value: 'peer.example' },
+				{ key: 'change', value: 'set' },
+				{ key: 'previous', value: null },
+			]),
+		);
+	});
+
+	it('removes a clearance, leaving the domain cleared for nothing (security-labels R5)', async () => {
+		const service = await startedService();
+		await service.activateSecurityPolicy(northShieldSpif, actor);
+		await service.setXmppPeerClearance('peer.example', { classification: ['SECRET'] }, actor);
+
+		await service.removeXmppPeerClearance('PEER.example', actor);
+
+		expect(await service.listXmppPeerClearances()).toEqual([]);
+		const events = await peerEvents(2);
+		expect(events[1].data).toEqual(
+			expect.arrayContaining([
+				{ key: 'change', value: 'removed' },
+				{ key: 'current', value: null },
+			]),
+		);
+	});
+
+	it('refuses a clearance without an active policy, for an undefined attribute, or for something that is not a domain', async () => {
+		const service = await startedService();
+		await expect(service.setXmppPeerClearance('peer.example', { classification: ['SECRET'] }, actor)).rejects.toThrow(
+			'error-security-policy-not-active',
+		);
+		await service.activateSecurityPolicy(northShieldSpif, actor);
+		await expect(service.setXmppPeerClearance('peer.example', { 'no-such-key': ['x'] }, actor)).rejects.toThrow();
+		await expect(service.setXmppPeerClearance('user@peer.example', { classification: ['SECRET'] }, actor)).rejects.toThrow(
+			'error-xmpp-peer-domain-invalid',
+		);
+		await expect(service.setXmppPeerClearance('a..b', { classification: ['SECRET'] }, actor)).rejects.toThrow(
+			'error-xmpp-peer-domain-invalid',
+		);
+		expect(await service.listXmppPeerClearances()).toEqual([]);
+	});
+});

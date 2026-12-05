@@ -9,6 +9,7 @@ import type {
 	IServerEventAbacObjectAttributeChanged,
 	IServerEventAbacObjectAttributesRemoved,
 	IServerEventAbacObjectSecurityLabelsChanged,
+	IServerEventAbacXmppPeerClearanceChanged,
 	IServerEventAbacSubjectAttributeChanged,
 } from './ServerAudit/IAuditServerAbacAction';
 import type { IServerEventSettingsChanged } from './ServerAudit/IAuditServerSettingEvent';
@@ -80,6 +81,7 @@ export interface IServerEvents {
 	'abac.membership.evaluated': IServerEventAbacMembershipEvaluated;
 	'abac.security.policy.changed': IServerEventAbacSecurityPolicyChanged;
 	'abac.object.security.labels.changed': IServerEventAbacObjectSecurityLabelsChanged;
+	'abac.xmpp.peer.clearance.changed': IServerEventAbacXmppPeerClearanceChanged;
 	'settings.changed': IServerEventSettingsChanged;
 	'user.changed': IServerEventUserChanged;
 }

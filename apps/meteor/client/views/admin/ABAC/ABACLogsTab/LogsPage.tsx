@@ -3,6 +3,7 @@ import type {
 	AbacActionPerformed,
 	AbacSecurityPolicyChange,
 	AbacRoomSecurityLabelsChange,
+	AbacXmppPeerClearanceChange,
 	Serialized,
 } from '@rocket.chat/core-typings';
 import { Box, InputBox, Pagination } from '@rocket.chat/fuselage';
@@ -33,7 +34,13 @@ type AbacAuditEvent = Serialized<OperationResult<'GET', '/v1/abac/audit'>>['even
 
 const getActionLabel = (
 	t: TFunction,
-	action?: AbacAttributeDefinitionChangeType | AbacActionPerformed | AbacSecurityPolicyChange | AbacRoomSecurityLabelsChange | null,
+	action?:
+		| AbacAttributeDefinitionChangeType
+		| AbacActionPerformed
+		| AbacSecurityPolicyChange
+		| AbacRoomSecurityLabelsChange
+		| AbacXmppPeerClearanceChange
+		| null,
 ) => {
 	switch (action) {
 		case 'created':
@@ -70,6 +77,10 @@ const getActionLabel = (
 			return t('Disabled');
 		case 'default-changed':
 			return t('ABAC_Default_Label_Changed');
+		case 'set':
+			return t('ABAC_Xmpp_Peer_Clearance_Set');
+		case 'removed':
+			return t('ABAC_Xmpp_Peer_Clearance_Removed');
 		default:
 			return '';
 	}
@@ -150,6 +161,11 @@ const getRoomSecurityLabelsChangedFields = (
 	room: event.data?.find((item) => item.key === 'room')?.value?.name ?? '',
 });
 
+const getXmppPeerClearanceChangedFields = (event: Extract<AbacAuditEvent, { t: 'abac.xmpp.peer.clearance.changed' }>, t: TFunction) => ({
+	element: t('ABAC_Xmpp_Peer_Clearance'),
+	name: event.data?.find((item) => item.key === 'domain')?.value ?? '',
+});
+
 const LogsPage = () => {
 	const { t } = useTranslation();
 
@@ -214,6 +230,8 @@ const LogsPage = () => {
 					return { ...eventInfo, ...getSecurityPolicyChangedFields(event, t) };
 				case 'abac.object.security.labels.changed':
 					return { ...eventInfo, ...getRoomSecurityLabelsChangedFields(event, t) };
+				case 'abac.xmpp.peer.clearance.changed':
+					return { ...eventInfo, ...getXmppPeerClearanceChangedFields(event, t) };
 				default:
 					return null;
 			}

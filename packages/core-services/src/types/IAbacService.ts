@@ -18,6 +18,7 @@ import type {
 	ISecurityReaderAccess,
 	IRoomSecurityLabels,
 	SecurityLabelDescription,
+	IXmppPeerClearance,
 	SecurityLabelOptions,
 	SecurityLabelledFields,
 	IAbacSecurityPolicy,
@@ -147,6 +148,9 @@ export interface IAbacService {
 	setRoomSecurityLabels(rid: string, securityLabels: IRoomSecurityLabels, actor: AbacActor): Promise<void>;
 	getSecurityLabelOptions(rid: string, params: { senderId?: string; lang?: string }): Promise<SecurityLabelOptions>;
 	describeSecurityLabel(label: ISecurityLabel, lang?: string): Promise<SecurityLabelDescription>;
+	listXmppPeerClearances(): Promise<IXmppPeerClearance[]>;
+	setXmppPeerClearance(domain: string, attributes: Record<string, string[]>, actor: AbacActor): Promise<IXmppPeerClearance>;
+	removeXmppPeerClearance(domain: string, actor: AbacActor): Promise<void>;
 	labelMessage(params: {
 		label?: unknown;
 		sender: Pick<IUser, '_id' | 'username'>;

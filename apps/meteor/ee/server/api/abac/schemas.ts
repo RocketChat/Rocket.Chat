@@ -17,6 +17,7 @@ import type {
 	SecurityLabelDescription,
 	SecurityLabelOptions,
 	IServerEvents,
+	IXmppPeerClearance,
 } from '@rocket.chat/core-typings';
 import type { PaginatedResult, PaginatedRequest } from '@rocket.chat/rest-typings';
 import {
@@ -309,6 +310,7 @@ export const GETAbacAuditEventsResponseSchema = ajv.compile<{
 		| IServerEvents['abac.membership.evaluated']
 		| IServerEvents['abac.security.policy.changed']
 		| IServerEvents['abac.object.security.labels.changed']
+		| IServerEvents['abac.xmpp.peer.clearance.changed']
 	)[];
 	count: number;
 	offset: number;
@@ -335,6 +337,45 @@ const PostRoomAbacAttributesBody = {
 };
 
 export const POSTRoomAbacAttributesBodySchema = ajv.compile<{ attributes: Record<string, string[]> }>(PostRoomAbacAttributesBody);
+
+export const PUTXmppPeerClearanceBodySchema = ajv.compile<{ attributes: Record<string, string[]> }>(PostRoomAbacAttributesBody);
+
+const XmppPeerClearance = {
+	type: 'object',
+	properties: {
+		_id: { type: 'string' },
+		abacAttributes: { type: 'array', items: AbacAttributeDefinition },
+		updatedBy: {
+			type: 'object',
+			properties: { _id: { type: 'string' }, username: { type: 'string' } },
+			required: ['_id'],
+			additionalProperties: false,
+		},
+		_updatedAt: { type: 'string' },
+	},
+	required: ['_id', 'abacAttributes', 'updatedBy'],
+	additionalProperties: false,
+};
+
+export const GETXmppPeerClearancesResponseSchema = ajv.compile<{ peers: IXmppPeerClearance[] }>({
+	type: 'object',
+	properties: {
+		success: { type: 'boolean', enum: [true] },
+		peers: { type: 'array', items: XmppPeerClearance },
+	},
+	required: ['peers'],
+	additionalProperties: false,
+});
+
+export const PUTXmppPeerClearanceResponseSchema = ajv.compile<{ peer: IXmppPeerClearance }>({
+	type: 'object',
+	properties: {
+		success: { type: 'boolean', enum: [true] },
+		peer: XmppPeerClearance,
+	},
+	required: ['peer'],
+	additionalProperties: false,
+});
 
 const SecurityCategorySchema = {
 	type: 'object',

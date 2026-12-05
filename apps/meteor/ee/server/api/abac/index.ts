@@ -43,6 +43,9 @@ import {
 	POSTAbacSecurityPolicyCheckResponseSchema,
 	POSTAbacSecurityPolicyResponseSchema,
 	GETAbacSecurityPolicyResponseSchema,
+	GETXmppPeerClearancesResponseSchema,
+	PUTXmppPeerClearanceBodySchema,
+	PUTXmppPeerClearanceResponseSchema,
 } from './schemas';
 import { API } from '../../../../server/api';
 import type { ExtractRoutesFromAPI } from '../../../../server/api/ApiClass';
@@ -563,6 +566,7 @@ const abacEndpoints = API.v1
 							'abac.membership.evaluated',
 							'abac.security.policy.changed',
 							'abac.object.security.labels.changed',
+							'abac.xmpp.peer.clearance.changed',
 						],
 					},
 				},
@@ -586,6 +590,7 @@ const abacEndpoints = API.v1
 					| IServerEvents['abac.membership.evaluated']
 					| IServerEvents['abac.security.policy.changed']
 					| IServerEvents['abac.object.security.labels.changed']
+					| IServerEvents['abac.xmpp.peer.clearance.changed']
 				)[],
 				count: events.length,
 				offset,
@@ -785,6 +790,61 @@ const abacEndpoints = API.v1
 		},
 		async function action() {
 			await Abac.deactivateSecurityPolicy(toAbacActor(this.user));
+			return API.v1.success();
+		},
+	)
+	.get(
+		'abac/xmpp/peers',
+		{
+			authRequired: true,
+			permissionsRequired: ['abac-management', 'manage-abac-admin-settings'],
+			license: ['abac'],
+			response: {
+				200: GETXmppPeerClearancesResponseSchema,
+				400: GenericErrorSchema,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
+			return API.v1.success({ peers: await Abac.listXmppPeerClearances() });
+		},
+	)
+	.put(
+		'abac/xmpp/peers/:domain/clearance',
+		{
+			authRequired: true,
+			permissionsRequired: ['abac-management', 'manage-abac-admin-settings'],
+			license: ['abac'],
+			body: PUTXmppPeerClearanceBodySchema,
+			response: {
+				200: PUTXmppPeerClearanceResponseSchema,
+				400: GenericErrorSchema,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
+			assertSecurityPolicyManageable();
+			const peer = await Abac.setXmppPeerClearance(this.urlParams.domain, this.bodyParams.attributes, toAbacActor(this.user));
+			return API.v1.success({ peer });
+		},
+	)
+	.delete(
+		'abac/xmpp/peers/:domain/clearance',
+		{
+			authRequired: true,
+			permissionsRequired: ['abac-management', 'manage-abac-admin-settings'],
+			license: ['abac'],
+			response: {
+				200: GenericSuccessSchema,
+				400: GenericErrorSchema,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+		},
+		async function action() {
+			await Abac.removeXmppPeerClearance(this.urlParams.domain, toAbacActor(this.user));
 			return API.v1.success();
 		},
 	);

@@ -83,6 +83,7 @@ import type {
 	ICallHistoryModel,
 	IAbacAttributesModel,
 	IAbacSecurityPoliciesModel,
+	IXmppPeerClearancesModel,
 	ITwoFactorChallengesModel,
 	ISamlUsedAssertionsModel,
 } from '@rocket.chat/model-typings';
@@ -176,5 +177,6 @@ export const ModerationReports = proxify<IModerationReportsModel>('IModerationRe
 export const WorkspaceCredentials = proxify<IWorkspaceCredentialsModel>('IWorkspaceCredentialsModel');
 export const AbacAttributes = proxify<IAbacAttributesModel>('IAbacAttributesModel');
 export const AbacSecurityPolicies = proxify<IAbacSecurityPoliciesModel>('IAbacSecurityPoliciesModel');
+export const XmppPeerClearances = proxify<IXmppPeerClearancesModel>('IXmppPeerClearancesModel');
 export const TwoFactorChallenges = proxify<ITwoFactorChallengesModel>('ITwoFactorChallengesModel');
 export const SamlUsedAssertions = proxify<ISamlUsedAssertionsModel>('ISamlUsedAssertionsModel');

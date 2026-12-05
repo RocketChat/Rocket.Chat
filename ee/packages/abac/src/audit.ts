@@ -15,6 +15,7 @@ import type {
 	AbacActionPerformed,
 	AbacSecurityPolicyChange,
 	AbacRoomSecurityLabelsChange,
+	AbacXmppPeerClearanceChange,
 	IRoomSecurityLabels,
 } from '@rocket.chat/core-typings';
 import { ServerEvents } from '@rocket.chat/models';
@@ -202,6 +203,19 @@ export const Audit = {
 		return audit(
 			'abac.object.security.labels.changed',
 			{ room, change, reason: 'room-security-labels-change', previous, current },
+			{ type: 'user', _id: actor._id, username: actor.username, ip: '0.0.0.0', useragent: '' },
+		);
+	},
+	xmppPeerClearanceChanged: async (
+		domain: string,
+		change: AbacXmppPeerClearanceChange,
+		previous: IAbacAttributeDefinition[] | null,
+		current: IAbacAttributeDefinition[] | null,
+		actor: AbacActor,
+	) => {
+		return audit(
+			'abac.xmpp.peer.clearance.changed',
+			{ domain, change, reason: 'xmpp-peer-clearance-change', previous, current },
 			{ type: 'user', _id: actor._id, username: actor.username, ip: '0.0.0.0', useragent: '' },
 		);
 	},

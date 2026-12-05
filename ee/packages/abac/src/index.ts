@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { domainToASCII } from 'node:url';
 
 import { api, Authorization, License, Message, Room, ServiceClass, Settings } from '@rocket.chat/core-services';
 import type {
@@ -38,8 +39,9 @@ import type {
 	SecurityLabelDescription,
 	SecurityLabelOptions,
 	SecurityLabelledFields,
+	IXmppPeerClearance,
 } from '@rocket.chat/core-typings';
-import { Rooms, AbacAttributes, AbacSecurityPolicies, Messages, Users, Subscriptions } from '@rocket.chat/models';
+import { Rooms, AbacAttributes, AbacSecurityPolicies, Messages, Users, Subscriptions, XmppPeerClearances } from '@rocket.chat/models';
 import {
 	accessRequirement,
 	attributesFromPolicy,
@@ -113,6 +115,16 @@ type LabelledRoom = Pick<IRoom, '_id' | 'abacAttributes' | 'securityLabels'>;
 type CreationDenial = Extract<AbacCreationAttributesResult, { allowed: false }>;
 
 const policyRef = ({ id, name, version }: AbacSecurityPolicySummary) => ({ policyId: id, name, version });
+
+/** A remote XMPP domain in the one spelling the XMPP server compares, or a refusal for anything that is not a domain. */
+const xmppPeerDomain = (domain: string): string => {
+	const trimmed = domain.trim();
+	const ascii = /[\s/?#\\%@:]/.test(trimmed) ? '' : domainToASCII(trimmed).replace(/\.$/, '');
+	if (!ascii || ascii.split('.').includes('')) {
+		throw new AbacContractError(AbacErrorCode.XmppPeerDomainInvalid);
+	}
+	return ascii.toLowerCase();
+};
 
 const generatedAttribute = ({ key, values, rule, source }: SpifAttribute): Pick<IAbacAttribute, 'key' | 'values' | 'rule' | 'source'> => ({
 	key,
@@ -685,6 +697,49 @@ export class AbacService extends ServiceClass implements IAbacService {
 			throw new AbacContractError(AbacErrorCode.SecurityLabelsUnavailable);
 		}
 		return description;
+	}
+
+	/**
+	 * What each remote XMPP domain is cleared for; a domain not listed is cleared for nothing.
+	 */
+	async listXmppPeerClearances(): Promise<IXmppPeerClearance[]> {
+		return XmppPeerClearances.findAll();
+	}
+
+	/**
+	 * Records what a remote XMPP domain is cleared for, as attributes of the active policy, and has every instance reload
+	 * the clearances.
+	 */
+	async setXmppPeerClearance(domain: string, attributes: Record<string, string[]>, actor: AbacActor): Promise<IXmppPeerClearance> {
+		const peer = xmppPeerDomain(domain);
+		if (!(await AbacSecurityPolicies.findActive({ projection: { _id: 1 } }))) {
+			throw new AbacContractError(AbacErrorCode.SecurityPolicyNotActive);
+		}
+		const normalized = validateAndNormalizeAttributes(attributes);
+		await ensureAttributeDefinitionsExist(normalized);
+
+		const previous = await XmppPeerClearances.findOneByDomain(peer);
+		const updated = await XmppPeerClearances.setByDomain(peer, normalized, { _id: actor._id, username: actor.username });
+		if (!updated) {
+			throw new AbacContractError(AbacErrorCode.XmppPeerDomainInvalid);
+		}
+		void api.broadcast('abac.xmppPeerClearancesChanged');
+		void Audit.xmppPeerClearanceChanged(peer, 'set', previous?.abacAttributes ?? null, normalized, actor);
+		return updated;
+	}
+
+	/**
+	 * Clears a remote XMPP domain for nothing again.
+	 */
+	async removeXmppPeerClearance(domain: string, actor: AbacActor): Promise<void> {
+		const peer = xmppPeerDomain(domain);
+		const previous = await XmppPeerClearances.findOneByDomain(peer);
+		if (!previous) {
+			return;
+		}
+		await XmppPeerClearances.removeByDomain(peer);
+		void api.broadcast('abac.xmppPeerClearancesChanged');
+		void Audit.xmppPeerClearanceChanged(peer, 'removed', previous.abacAttributes, null, actor);
 	}
 
 	/**

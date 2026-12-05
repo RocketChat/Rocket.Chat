@@ -86,5 +86,6 @@ export type * from './models/IWorkspaceCredentialsModel';
 export type * from './models/ICallHistoryModel';
 export type * from './models/IAbacAttributesModel';
 export type * from './models/IAbacSecurityPoliciesModel';
+export type * from './models/IXmppPeerClearancesModel';
 export type * from './models/ITwoFactorChallengesModel';
 export type * from './models/ISamlUsedAssertionsModel';

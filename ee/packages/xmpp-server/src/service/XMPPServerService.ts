@@ -8,9 +8,9 @@ import {
 	isRoomXMPPRemoteMuc,
 	isUserXMPPFederated,
 } from '@rocket.chat/core-typings';
-import type { IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
+import type { IAbacAttributeDefinition, IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
-import { Messages, Rooms, Subscriptions, Users } from '@rocket.chat/models';
+import { Messages, Rooms, Subscriptions, Users, XmppPeerClearances } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 
 import { XMPPServer } from '../XMPPServer';
@@ -123,6 +123,9 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 	private reconfiguring: Promise<void> = Promise.resolve();
 
+	/** What each remote domain is cleared for; a domain missing here is cleared for nothing (security-labels R5) */
+	private peerClearances = new Map<string, IAbacAttributeDefinition[]>();
+
 	constructor({ forwardToRocketChat = true, observeHandler, resolver }: XMPPServerServiceOptions = {}) {
 		super();
 		this.forwardToRocketChat = forwardToRocketChat;
@@ -148,6 +151,10 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			}
 		});
 
+		this.onEvent('abac.xmppPeerClearancesChanged', async (): Promise<void> => {
+			await this.loadPeerClearances();
+		});
+
 		this.onEvent('license.module', async ({ module }): Promise<void> => {
 			if (module === 'federation') {
 				await this.reconfigure();
@@ -156,7 +163,24 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	}
 
 	override async started(): Promise<void> {
+		await this.loadPeerClearances();
 		await this.reconfigure();
+	}
+
+	/** What a remote domain is cleared for, as attributes of the active policy; nothing for a domain cleared for nothing. */
+	getPeerClearance(domain: string): IAbacAttributeDefinition[] | undefined {
+		return this.peerClearances.get(domain);
+	}
+
+	/** Rebuilds the peer clearances from the database (ADR 0012); on failure every peer is cleared for nothing (security-labels R20). */
+	private async loadPeerClearances(): Promise<void> {
+		try {
+			const peers = await XmppPeerClearances.findAll();
+			this.peerClearances = new Map(peers.map(({ _id, abacAttributes }) => [_id, abacAttributes]));
+		} catch (err) {
+			this.peerClearances = new Map();
+			this.logger.error({ msg: 'Failed to load XMPP peer clearances; every peer is cleared for nothing', err });
+		}
 	}
 
 	override async stopped(): Promise<void> {

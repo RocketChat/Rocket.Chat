@@ -78,6 +78,7 @@ import {
 	WorkspaceCredentialsRaw,
 	AbacAttributesRaw,
 	AbacSecurityPoliciesRaw,
+	XmppPeerClearancesRaw,
 	TwoFactorChallengesRaw,
 	SamlUsedAssertionsRaw,
 } from '@rocket.chat/models';
@@ -163,5 +164,6 @@ registerModel('IVideoConferenceModel', new VideoConferenceRaw(db));
 registerModel('IWorkspaceCredentialsModel', new WorkspaceCredentialsRaw(db));
 registerModel('IAbacAttributesModel', new AbacAttributesRaw(db));
 registerModel('IAbacSecurityPoliciesModel', new AbacSecurityPoliciesRaw(db));
+registerModel('IXmppPeerClearancesModel', new XmppPeerClearancesRaw(db));
 registerModel('ITwoFactorChallengesModel', new TwoFactorChallengesRaw(db));
 registerModel('ISamlUsedAssertionsModel', new SamlUsedAssertionsRaw(db));
