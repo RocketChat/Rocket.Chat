@@ -599,6 +599,7 @@ describe('AbacService security labels', () => {
 				it('labels the subject of a room with the highest classification it accepts (security-labels R15)', async () => {
 					await turnOn();
 					expect(await service.xmppSubjectLabel('r1')).toBe(xml(secret));
+					expect(await service.xmppSubjectLabel('r1')).toMatch(/<displaymarking[^>]*>[^<]*SECRET[^<]*<\/displaymarking>/);
 
 					stored.securityLabels = { enabled: false };
 					expect(await service.xmppSubjectLabel('r1')).toBeUndefined();

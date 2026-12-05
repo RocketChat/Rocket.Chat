@@ -1,5 +1,5 @@
 ---
-status: draft
+status: implemented
 standards: [XEP-0258, ADatP-4774, ADatP-4778.2]
 adrs: [SL-0001, SL-0002, SL-0003, SL-0004]
 code: [ee/packages/security-labels/src/codec/, ee/packages/abac/src/index.ts, src/xml/securityLabel.ts, src/iq/disco.ts, src/iq/catalog.ts, src/router/StanzaRouter.ts, src/muc/MucRoom.ts, src/service/XMPPServerService.ts]
@@ -177,7 +177,9 @@ Subject (R15, FMN SREQ-60). A hosted room that takes labels sends its subject wi
 highest classification the room accepts (its clearance, or the policy's top classification when
 the room has no classification attribute) and no categories. The label is recomputed whenever the
 room is registered with the core or changes, and the subject is sent only to cleared domains, like a
-message. The room topic does not show the marking yet.
+message. The label carries its `<displaymarking>`, which is how an XEP-0258 client shows the marking
+with the topic. Rocket.Chat's own room header follows the hi-fi design, which shows the room name
+and a shield icon but no topic or marking (Q9).
 
 Room attributes on XMPP rooms (R14, ADR SL-0003). While a security policy is active, an XMPP room
 accepts ABAC attributes and can turn labels on, at creation and afterwards; Matrix-federated rooms
@@ -229,8 +231,9 @@ and a `GenericValue` per category name. The binding is pluggable; only the unsig
 
 ## Known defects
 
-None yet. Still to come: the marking in the room topic (R15), and an admin screen for peer
-clearances.
+None. Not built yet, and not a requirement here: an admin screen for peer clearances (they are set
+through the REST endpoints). No run against a second server has been made yet; see
+[interop.md](interop.md).
 
 ## Open questions
 
@@ -247,15 +250,18 @@ clearances.
   the standard: whether `GenericValue` holds the category name or its `lacv` (the codec writes
   the name and reads either), and whether XMPP carries `ConfidentialityLabel` or
   `originatorConfidentialityLabel`. Settle with G3 and the interop peer.
-- **Q8** The catalog layout (`to`, `restrict`, `item` with `selector` and `default`) follows
-  XEP-0258 section 4 as the agent recalls it, not a fresh reading; check it against the XEP and the
-  interop peer.
-- **Q7** Remote users' records carry their server's clearance as attributes (Design). An
-  occupant of a remote room whose real JID is on a third server is evaluated by that server's
-  clearance, not the hosting server's; confirm that is wanted.
 - **Q6** A message refused from a room hosted elsewhere is dropped and audited, with no error sent
   into the room, against R9: an agent's choice, since some servers remove an occupant whose server
   answers the room with errors. Confirm, and check what Openfire does.
+- **Q7** Remote users' records carry their server's clearance as attributes (Design). An
+  occupant of a remote room whose real JID is on a third server is evaluated by that server's
+  clearance, not the hosting server's; confirm that is wanted.
+- **Q8** The catalog layout (`to`, `restrict`, `item` with `selector` and `default`) follows
+  XEP-0258 section 4 as the agent recalls it, not a fresh reading; check it against the XEP and the
+  interop peer.
+- **Q9** R15's "the topic MUST show that marking" is met over XMPP by the subject label's
+  `<displaymarking>`; the Rocket.Chat room header shows no marking because the design has none.
+  Confirm that reading of FMN SREQ-60, or add the marking to the design.
 
 ## References
 
