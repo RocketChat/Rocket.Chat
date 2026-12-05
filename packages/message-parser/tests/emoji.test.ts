@@ -122,6 +122,10 @@ test.each([
 	// More than 3 emojis: no BigEmoji, plain paragraph of emoji tokens
 	['😶‍🌫️😮‍💨😵‍💫👍', [paragraph([emojiUnicode('😶‍🌫️'), emojiUnicode('😮‍💨'), emojiUnicode('😵‍💫'), emojiUnicode('👍')])]],
 	['England 🏴󠁧󠁢󠁥󠁮󠁧󠁿 and Scotland 🏴󠁧󠁢󠁳󠁣󠁴󠁿', [paragraph([plain('England '), emojiUnicode('🏴󠁧󠁢󠁥󠁮󠁧󠁿'), plain(' and Scotland '), emojiUnicode('🏴󠁧󠁢󠁳󠁣󠁴󠁿')])]],
+	// Inline digit-starting keycap emojis must match before PlainRun
+	['pick 1️⃣ now', [paragraph([plain('pick '), emojiUnicode('1️⃣'), plain(' now')])]],
+	['pick 0️⃣ now', [paragraph([plain('pick '), emojiUnicode('0️⃣'), plain(' now')])]],
+	['pick 8️⃣ now', [paragraph([plain('pick '), emojiUnicode('8️⃣'), plain(' now')])]],
 ])('parses %p', (input, output) => {
 	expect(parse(input)).toEqual(output);
 });
