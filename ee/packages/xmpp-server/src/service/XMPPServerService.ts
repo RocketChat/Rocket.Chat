@@ -46,6 +46,8 @@ import { unescapeLocalpart } from '../jid/escaping';
 import { normalizeDomain, normalizeUserBareJid } from '../jid/normalize';
 import type { Logger as CoreLogger } from '../logger';
 import { isXMPPSettingKey, readXMPPServerConfiguration } from './configuration';
+import { fmnProfileDeviations } from './helpers/fmnProfile';
+import type { FmnProfileDeviation } from './helpers/fmnProfile';
 import { domainOfJid, localJidOf, localUsernameOf, remoteUsernameOf, toBareJid } from './helpers/jid';
 import { deriveInboundEventId, deriveInboundMessageId } from './helpers/messageId';
 import type { InboundEventKey, InboundMessageKey } from './helpers/messageId';
@@ -128,7 +130,7 @@ const destinationOf = (federation: NonNullable<IRoom['xmppFederation']>): string
 const parseSecurityLabels = (stanza: Element): Element[] => parseSecurityLabel(stanza)?.all ?? [];
 
 /** The settings that, with an active policy, turn security labels on (security-labels R4) */
-const SECURITY_LABEL_SETTING_KEYS = ['ABAC_Enabled', 'ABAC_Security_Labels_Enabled'];
+const SECURITY_LABEL_SETTING_KEYS = ['ABAC_Enabled', 'ABAC_Security_Labels_Enabled', 'ABAC_Security_Labels_Required'];
 
 const INBOUND_EVENTS = [
 	'connection.established',
@@ -205,6 +207,15 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	/** Whether labels are on; while they are off no label is carried either way (security-labels R4) */
 	private securityLabelsOn = false;
 
+	/** Whether a message must carry a label; read only to report on the FMN profile (fmn-spiral-6 profile R3) */
+	private securityLabelsRequired = false;
+
+	/** The configuration last read, which the FMN profile report reads too */
+	private configuration: XMPPServerConfiguration | undefined;
+
+	/** The FMN profile report last logged, so an unchanged one is not logged again (R4) */
+	private lastFmnProfileReport: string | undefined;
+
 	constructor({ forwardToRocketChat = true, observeHandler, resolver }: XMPPServerServiceOptions = {}) {
 		super();
 		this.forwardToRocketChat = forwardToRocketChat;
@@ -224,6 +235,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			}
 			if (SECURITY_LABEL_SETTING_KEYS.includes(setting._id)) {
 				await this.loadSecurityLabelsOn();
+				this.reportFmnProfile();
 			}
 		});
 
@@ -244,10 +256,12 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 		this.onEvent('abac.xmppPeerClearancesChanged', async (): Promise<void> => {
 			await this.loadPeerClearances();
+			this.reportFmnProfile();
 		});
 
 		this.onEvent('abac.securityPolicyChanged', async (): Promise<void> => {
 			await this.loadSecurityLabelsOn();
+			this.reportFmnProfile();
 		});
 
 		this.onEvent('license.module', async ({ module }): Promise<void> => {
@@ -284,7 +298,10 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	/** Labels are on with ABAC, the label setting and an active policy; when that cannot be read they are off (security-labels R4). */
 	private async loadSecurityLabelsOn(): Promise<void> {
 		try {
-			const [abacEnabled, labelsEnabled] = await Promise.all(SECURITY_LABEL_SETTING_KEYS.map((key) => Settings.get<boolean>(key)));
+			const [abacEnabled, labelsEnabled, labelsRequired] = await Promise.all(
+				SECURITY_LABEL_SETTING_KEYS.map((key) => Settings.get<boolean>(key)),
+			);
+			this.securityLabelsRequired = labelsRequired === true;
 			this.securityLabelsOn =
 				abacEnabled === true && labelsEnabled === true && !!(await AbacSecurityPolicies.findActive({ projection: { _id: 1 } }));
 		} catch (err) {
@@ -335,12 +352,50 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		this.reconfiguring = this.reconfiguring.then(async () => {
 			try {
 				const config = await readXMPPServerConfiguration((key) => Settings.get(key), await License.hasModule('federation'));
+				this.configuration = config;
 				await this.applyConfiguration(config);
+				this.reportFmnProfile();
 			} catch (err) {
 				this.logger.error({ msg: 'Failed to configure native XMPP server', err });
 			}
 		});
 		return this.reconfiguring;
+	}
+
+	/** Whether the FMN Spiral 6 profile is on, and every setting that keeps the workspace from it (fmn-spiral-6 profile R3, R5) */
+	async fmnProfileStatus(): Promise<{ on: boolean; deviations: FmnProfileDeviation[] }> {
+		const config = this.configuration;
+		if (!config?.enabled || !config.fmnProfile) {
+			return { on: false, deviations: [] };
+		}
+		return {
+			on: true,
+			deviations: fmnProfileDeviations({
+				config,
+				labelsOn: this.securityLabelsOn,
+				labelsRequired: this.securityLabelsRequired,
+				clearedDomains: new Set(this.peerClearances.keys()),
+			}),
+		};
+	}
+
+	/** Logs where the workspace falls short of the FMN profile while it is on, once per change (R4) */
+	private reportFmnProfile(): void {
+		void this.fmnProfileStatus().then(({ on, deviations }) => {
+			const report = on ? JSON.stringify(deviations) : undefined;
+			if (report === this.lastFmnProfileReport) {
+				return;
+			}
+			this.lastFmnProfileReport = report;
+			if (!on) {
+				return;
+			}
+			if (deviations.length) {
+				this.logger.warn({ msg: 'The workspace falls short of the FMN Spiral 6 profile', deviations });
+			} else {
+				this.logger.info('The workspace meets the FMN Spiral 6 profile');
+			}
+		});
 	}
 
 	private async applyConfiguration(config: XMPPServerConfiguration): Promise<void> {
@@ -818,7 +873,18 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			domain: config.domain,
 			port: config.port,
 			mucSubdomain: config.mucSubdomain,
-			...(tlsProvided ? { requireTls: true, tls: { cert: config.tlsCert, key: config.tlsKey } } : { requireTls: false }),
+			...(tlsProvided
+				? {
+						requireTls: true,
+						tls: {
+							cert: config.tlsCert,
+							key: config.tlsKey,
+							...(config.tlsCa.trim() && { ca: config.tlsCa }),
+							...(config.tlsCrl.trim() && { crl: config.tlsCrl }),
+						},
+					}
+				: { requireTls: false }),
+			...(config.fmnProfile && { tlsProfile: 'fmn-spiral-6' as const, roomAdministration: true }),
 			allowedDomains: config.domainAllowList,
 			// Decode-only mode must not read the database
 			...(this.forwardToRocketChat && {
@@ -1813,6 +1879,15 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 	/** Changes exactly when a setting the listener is bound to changes. */
 	private fingerprintOf(config: XMPPServerConfiguration): string {
-		return [config.domain, config.port, config.mucSubdomain, config.tlsCert, config.tlsKey].join('\0');
+		return [
+			config.domain,
+			config.port,
+			config.mucSubdomain,
+			config.tlsCert,
+			config.tlsKey,
+			config.tlsCa,
+			config.tlsCrl,
+			config.fmnProfile,
+		].join('\0');
 	}
 }

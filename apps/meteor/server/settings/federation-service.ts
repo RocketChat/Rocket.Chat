@@ -205,6 +205,32 @@ export const createFederationServiceSettings = async (): Promise<void> => {
 				enableQuery,
 			});
 
+			await this.add('XMPP_Server_TLS_CA', '', {
+				type: 'string',
+				multiline: true,
+				enterprise: true,
+				modules: ['federation'],
+				invalidValue: '',
+				enableQuery,
+			});
+
+			await this.add('XMPP_Server_TLS_CRL', '', {
+				type: 'string',
+				multiline: true,
+				enterprise: true,
+				modules: ['federation'],
+				invalidValue: '',
+				enableQuery,
+			});
+
+			await this.add('XMPP_Server_FMN_Profile', false, {
+				type: 'boolean',
+				enterprise: true,
+				modules: ['federation'],
+				invalidValue: false,
+				enableQuery,
+			});
+
 			await this.add('XMPP_Server_MUC_Subdomain', XMPP_SERVER_DEFAULTS.mucSubdomain, {
 				type: 'string',
 				enterprise: true,
