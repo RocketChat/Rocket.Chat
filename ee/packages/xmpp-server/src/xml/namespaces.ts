@@ -29,3 +29,11 @@ export const NS_LAST_ACTIVITY = 'jabber:iq:last';
 export const NS_VCARD = 'vcard-temp';
 /** XEP-0203 delayed delivery. */
 export const NS_DELAY = 'urn:xmpp:delay';
+/** XEP-0313 message archive management. */
+export const NS_MAM = 'urn:xmpp:mam:2';
+/** XEP-0297 stanza forwarding. */
+export const NS_FORWARD = 'urn:xmpp:forward:0';
+/** XEP-0059 result set management. */
+export const NS_RSM = 'http://jabber.org/protocol/rsm';
+/** XEP-0004 data forms. */
+export const NS_DATA_FORMS = 'jabber:x:data';

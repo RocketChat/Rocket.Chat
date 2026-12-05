@@ -24,6 +24,7 @@ import { resolveXmppServer } from './s2s/dnsResolver';
 import { xml } from './xml/build';
 import { buildReplace } from './xml/correction';
 import { buildStanzaError } from './xml/errors';
+import { NS_MAM } from './xml/namespaces';
 import { securityLabelChild } from './xml/securityLabel';
 
 export type XMPPServerOptions = {
@@ -96,6 +97,9 @@ export class XMPPServer {
 			iq: this.iqHandlers,
 			settleIq: (response) => this.iqRequests.settle(response),
 		});
+		for (const type of ['get', 'set'] as const) {
+			this.iqHandlers.register(type, 'query', NS_MAM, (iq) => this.muc.answerArchiveQuery(iq));
+		}
 		registerInfoHandlers(this.iqHandlers, {
 			config: this.config,
 			uptimeSeconds: () => (this.startedAt === undefined ? 0 : (Date.now() - this.startedAt) / 1000),

@@ -1,6 +1,7 @@
 import type Element from 'ltx/lib/Element';
 
 import type { MucDelegates, MucJoinDecision } from '../config';
+import { buildArchiveFin, buildArchiveForm, buildArchiveResult, parseArchiveQuery } from './archive';
 import {
 	buildGroupchatMessage,
 	buildMediatedInvite,
@@ -14,6 +15,7 @@ import {
 import type { HistoryRequest, MucRole, MucStatusCode } from './stanzas';
 import { parseReplaceId } from '../xml/correction';
 import { buildStanzaError } from '../xml/errors';
+import { NS_MAM } from '../xml/namespaces';
 import { parseSecurityLabel } from '../xml/securityLabel';
 
 export type MucOccupant = {
@@ -53,6 +55,7 @@ export type MucRoomDeps = {
 	authorizeDelivery?: MucDelegates['authorizeLabelDelivery'];
 	history?: MucDelegates['roomHistory'];
 	archiveIdOf?: MucDelegates['archiveIdOf'];
+	archive?: MucDelegates['queryRoomArchive'];
 	now?: () => Date;
 	/** Whether labels are on; while they are off no reflected stanza carries one (security-labels R4). */
 	securityLabelsOn?: () => boolean;
@@ -350,16 +353,7 @@ export class MucRoom {
 			[],
 		);
 
-		const clearance = new Map<string, Promise<boolean>>();
-		const cleared = (label: Element): Promise<boolean> => {
-			const key = label.toString();
-			let decision = clearance.get(key);
-			if (!decision) {
-				decision = this.isCleared(occupant, label);
-				clearance.set(key, decision);
-			}
-			return decision;
-		};
+		const cleared = this.clearanceCache(occupant.realJid);
 
 		const stanzas: Element[] = [];
 		for (const message of messages.slice(-limit)) {
@@ -390,12 +384,73 @@ export class MucRoom {
 		}
 	}
 
-	/** Whether the occupant's domain may receive a stanza carrying `securityLabel` (security-labels R13) */
-	private async isCleared(occupant: MucOccupant, securityLabel: Element): Promise<boolean> {
+	/**
+	 * Answers an archive query with the page it asks for, one result per message, oldest first (fmn-spiral-6 history R5).
+	 * A message whose label the requester's server is not cleared for is left out (R7).
+	 */
+	async answerArchiveQuery(iq: Element): Promise<Element> {
+		const query = iq.getChild('query', NS_MAM);
+		const requesterJid = iq.attrs.from;
+		if (!query || !requesterJid) {
+			return buildStanzaError(iq, 'bad-request', 'modify');
+		}
+		if (iq.attrs.type === 'get') {
+			return buildArchiveForm(iq);
+		}
+		if (!this.deps.archive) {
+			return buildStanzaError(iq, 'service-unavailable', 'cancel');
+		}
+		const parsed = parseArchiveQuery(query);
+		if ('condition' in parsed) {
+			return buildStanzaError(iq, parsed.condition, parsed.condition === 'bad-request' ? 'modify' : 'cancel', parsed.text);
+		}
+
+		const { queryId, ...request } = parsed;
+		const page = await within(
+			this.deps.archive({ roomId: this.roomId, requesterJid, ...request }),
+			this.deps.decisionTimeoutMs ?? DEFAULT_DECISION_TIMEOUT_MS,
+			undefined,
+		);
+		if (!page) {
+			return buildStanzaError(iq, 'internal-server-error', 'wait');
+		}
+		if (!page.allowed) {
+			return buildStanzaError(iq, page.condition, page.condition === 'forbidden' ? 'auth' : 'cancel');
+		}
+
+		const cleared = this.clearanceCache(requesterJid);
+		const sent = [];
+		for (const message of page.messages) {
+			const securityLabel = this.carriedLabel(message.securityLabel);
+			if (securityLabel && !(await cleared(securityLabel))) {
+				continue;
+			}
+			this.deps.send(buildArchiveResult({ roomJid: this.roomJid, to: requesterJid, queryId, message, securityLabel }));
+			sent.push(message);
+		}
+		return buildArchiveFin(iq, sent, page.complete);
+	}
+
+	/** Decides each distinct label once for the server of `jid` */
+	private clearanceCache(jid: string): (securityLabel: Element) => Promise<boolean> {
+		const decisions = new Map<string, Promise<boolean>>();
+		return (securityLabel) => {
+			const key = securityLabel.toString();
+			let decision = decisions.get(key);
+			if (!decision) {
+				decision = this.isCleared(jid, securityLabel);
+				decisions.set(key, decision);
+			}
+			return decision;
+		};
+	}
+
+	/** Whether the server of `jid` may receive a stanza carrying `securityLabel` (security-labels R13) */
+	private async isCleared(jid: string, securityLabel: Element): Promise<boolean> {
 		if (!this.deps.authorizeDelivery) {
 			return true;
 		}
-		const domain = domainOf(occupant.realJid);
+		const domain = domainOf(jid);
 		const permitted = await within(
 			this.deps.authorizeDelivery({ roomId: this.roomId, securityLabel, domains: [domain] }),
 			this.deps.decisionTimeoutMs ?? DEFAULT_DECISION_TIMEOUT_MS,
