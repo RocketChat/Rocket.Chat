@@ -25,7 +25,7 @@ change to this package since the security labels branch started.
 | 6.8 | User search and remote room list | PRF-176, SREQ-1267 | not started |
 | 6.9 | Full JID with resource | SREQ-604 | not started |
 | 6.10 | Transport security | SREQ-66, 131, 230, 421; PRF-165, 164 | not started |
-| 6.11 | Block file transfers | SREQ-67 | not started |
+| 6.11 | Block file transfers | SREQ-67 | met today, pinned by tests: [spec](file-transfer/spec.md) |
 | 6.12 | Event logs and room accounting | SREQ-64, 65, 313 | not started |
 | 6.13 | High availability | BA-119 | not built by this project (plan Q12) |
 | 6.14 | One mission SPIF, label catalog | CFG-1108, BA-120 | met by the labels work; admin checklist to write |
