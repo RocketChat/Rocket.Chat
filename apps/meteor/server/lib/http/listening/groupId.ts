@@ -6,7 +6,8 @@ const gidOfGroupEntry = (entry: string | undefined): number | undefined => {
 	if (gid === undefined || !/^\d+$/.test(gid)) {
 		return undefined;
 	}
-	return Number(gid);
+	const numericGid = Number(gid);
+	return Number.isSafeInteger(numericGid) && numericGid <= 0xffffffff ? numericGid : undefined;
 };
 
 /**
