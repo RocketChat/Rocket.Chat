@@ -3,12 +3,11 @@ import type Element from 'ltx/lib/Element';
 import type { MucRemoteOccupant } from '../events';
 import { MUC_STATUS, splitOccupantJid } from './stanzas';
 import { normalizeRoomJid } from '../jid/normalize';
+import { LOCAL_USER_RESOURCE } from '../jid/resource';
 import { xml } from '../xml/build';
 import { buildReplace, parseReplaceId } from '../xml/correction';
 import { NS_MUC, NS_MUC_USER, NS_OCCUPANT_ID, NS_SID } from '../xml/namespaces';
 import { parseSecurityLabel, securityLabelChild } from '../xml/securityLabel';
-
-const REMOTE_RESOURCE = 'rocketchat';
 
 export type RemoteMucSessionState = 'joining' | 'joined' | 'leaving' | 'closed';
 
@@ -55,7 +54,7 @@ export class RemoteMucSession {
 	}
 
 	private get occupantJid(): string {
-		return `${this.deps.localBareJid}/${REMOTE_RESOURCE}`;
+		return `${this.deps.localBareJid}/${LOCAL_USER_RESOURCE}`;
 	}
 
 	async join(): Promise<void> {
