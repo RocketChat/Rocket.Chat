@@ -4342,7 +4342,7 @@ export type ILivechatContactWithManagerData = Omit<ILivechatContact, 'contactMan
 
 export type OmnichannelEndpoints = {
 	'/v1/livechat/appearance': {
-		GET: () => {
+		GET: (params?: never) => {
 			appearance: ISetting[];
 		};
 		POST: (params: POSTLivechatAppearanceParams) => void;
