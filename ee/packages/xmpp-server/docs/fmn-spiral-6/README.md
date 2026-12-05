@@ -31,6 +31,9 @@ change to this package since the security labels branch started.
 | 6.14 | One mission SPIF, label catalog | CFG-1108, BA-120 | met by the labels work; [administrator checklist](checklist.md) |
 | 6.15 | "FMN Spiral 6 profile" preset and health check | all | done, [spec](profile/spec.md): one setting turns on the TLS profile and room administration; deviations are logged; no screen for the report |
 
+Every requirement of the service instructions, read line by line, is traced in the
+[conformance matrix](conformance.md).
+
 The gap map's other Spiral 6 ids are met today or covered above: SREQ-52, 61, 130, 383 (stored
 messages with time-stamps, authenticated users, messaging and presence), SREQ-1233 (four presence
 values), SREQ-1266 (one-to-one messages). CFG-300, the client port, does not apply: this package
