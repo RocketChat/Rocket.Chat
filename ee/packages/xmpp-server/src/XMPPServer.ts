@@ -9,6 +9,7 @@ import type { ConnectionStatus, XMPPServerEventMap } from './events';
 import { IqRegistry } from './iq/IqRegistry';
 import type { IqRequestHandler, IqRequestType } from './iq/IqRegistry';
 import { IqTracker } from './iq/IqTracker';
+import { registerInfoHandlers } from './iq/info';
 import { normalizeRoomJid, normalizeUserBareJid } from './jid/normalize';
 import type { Logger } from './logger';
 import type { MucOccupant } from './muc/MucRoom';
@@ -70,6 +71,8 @@ export class XMPPServer {
 
 	private s2s: S2SManager | undefined;
 
+	private startedAt: number | undefined;
+
 	constructor(config: XMPPServerConfig, options: XMPPServerOptions = {}) {
 		this.config = resolveConfig(config);
 		this.logger = this.config.logger;
@@ -91,6 +94,10 @@ export class XMPPServer {
 			handleMucStanza: (stanza) => this.muc.handleStanza(stanza),
 			iq: this.iqHandlers,
 			settleIq: (response) => this.iqRequests.settle(response),
+		});
+		registerInfoHandlers(this.iqHandlers, {
+			config: this.config,
+			uptimeSeconds: () => (this.startedAt === undefined ? 0 : (Date.now() - this.startedAt) / 1000),
 		});
 	}
 
@@ -131,6 +138,7 @@ export class XMPPServer {
 
 		await s2s.startListener();
 		this.s2s = s2s;
+		this.startedAt = Date.now();
 		this.emitter.emit('server.started', { port: s2s.listeningPort ?? this.config.port });
 	}
 
@@ -140,6 +148,7 @@ export class XMPPServer {
 		}
 		const { s2s } = this;
 		this.s2s = undefined;
+		this.startedAt = undefined;
 		await s2s.stopAll();
 		this.iqRequests.cancelAll(new ServerNotRunningError());
 		for (const session of this.remoteMucSessions.values()) {

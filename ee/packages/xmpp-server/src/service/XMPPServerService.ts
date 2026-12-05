@@ -16,10 +16,18 @@ import { parse as parseXml } from 'ltx';
 import type Element from 'ltx/lib/Element';
 
 import { XMPPServer } from '../XMPPServer';
-import { XMPP_SERVER_DEFAULTS, type LabelCatalog, type MucJoinDecision, type MucMessageDecision, type XMPPServerConfig } from '../config';
+import {
+	XMPP_SERVER_DEFAULTS,
+	type LabelCatalog,
+	type MucJoinDecision,
+	type MucMessageDecision,
+	type UserCard,
+	type XMPPServerConfig,
+} from '../config';
 import { InvalidJidError } from '../errors';
 import type { IncomingChatMessage, IncomingPresence, XMPPServerEventMap } from '../events';
 import type { XMPPServerConfiguration } from './configuration';
+import { unescapeLocalpart } from '../jid/escaping';
 import { normalizeDomain, normalizeUserBareJid } from '../jid/normalize';
 import type { Logger as CoreLogger } from '../logger';
 import { isXMPPSettingKey, readXMPPServerConfiguration } from './configuration';
@@ -28,10 +36,10 @@ import { deriveInboundEventId, deriveInboundMessageId } from './helpers/messageI
 import type { InboundEventKey, InboundMessageKey } from './helpers/messageId';
 import { mapPresenceToStatus, mapStatusToPresence } from './helpers/presence';
 import { mirroredRoomDisplayName, mirroredRoomName } from './helpers/remoteRoom';
+import type { XmppDnsResolver } from '../s2s/dnsResolver';
 import { parseReplaceId } from '../xml/correction';
 import { parseSecurityLabel } from '../xml/securityLabel';
 import { createOrUpdateRoomOccupant, createOrUpdateXMPPUser } from './helpers/xmppUser';
-import type { XmppDnsResolver } from '../s2s/dnsResolver';
 
 function toCoreLogger(logger: Logger): CoreLogger {
 	const log = (level: 'debug' | 'info' | 'warn' | 'error') => (obj: unknown, msg?: string) => {
@@ -706,6 +714,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 							normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`),
 							params,
 						),
+					describeUser: (params) => this.describeUser(params),
 					labelCatalog: (params) =>
 						this.labelCatalog(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
 					authorizeLabelDelivery: ({ securityLabel, domains }) =>
@@ -1194,6 +1203,17 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		} else {
 			await this.server.sendSubscription({ from: event.to, to: event.from, type: 'unsubscribed' });
 		}
+	}
+
+	/** A local user's vCard, only for a remote user they already share an XMPP direct message with (fmn-spiral-6 info-handlers R3). */
+	private async describeUser({ localpart, requesterJid }: { localpart: string; requesterJid: string }): Promise<UserCard | undefined> {
+		const user = await Users.findOneLocalByUsernameIgnoringCase(unescapeLocalpart(localpart), {
+			projection: { _id: 1, username: 1, name: 1 },
+		});
+		if (!user?.username || !(await this.sharesDirectMessage(user, requesterJid))) {
+			return undefined;
+		}
+		return { nickname: user.username, ...(user.name && { fullName: user.name }) };
 	}
 
 	/** Whether the remote user `remoteJid` names already shares an XMPP direct message with `localUser` (ADR 0010). */
