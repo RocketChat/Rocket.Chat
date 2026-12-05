@@ -109,6 +109,23 @@ const getObjectAttributeChangedFields = (
 	};
 };
 
+const getAttributeStoreSwitchedFields = (event: Extract<AbacAuditEvent, { t: 'abac.attribute.store.switched' }>, t: TFunction) => ({
+	element: t('ABAC_Attribute_Store'),
+	action: t('ABAC_Attribute_Store_Switched'),
+	name: `${event.data?.find((item) => item.key === 'from')?.value} -> ${event.data?.find((item) => item.key === 'to')?.value}`,
+	room: t('ABAC_Rooms_Affected', { count: Number(event.data?.find((item) => item.key === 'roomsAffected')?.value ?? 0) }),
+});
+
+const getMembershipEvaluatedFields = (event: Extract<AbacAuditEvent, { t: 'abac.membership.evaluated' }>, t: TFunction) => ({
+	element: t('ABAC_room_membership'),
+	action: t('ABAC_Membership_Evaluated'),
+	name:
+		event.data
+			?.find((item) => item.key === 'subjects')
+			?.value?.map((item) => item.username)
+			.join(', ') ?? '',
+});
+
 const getSecurityPolicyChangedFields = (event: Extract<AbacAuditEvent, { t: 'abac.security.policy.changed' }>, t: TFunction) => {
 	const policy =
 		event.data?.find((item) => item.key === 'policy')?.value ?? event.data?.find((item) => item.key === 'previous')?.value ?? undefined;
@@ -190,24 +207,9 @@ const LogsPage = () => {
 						room: event.data?.find((item) => item.key === 'room')?.value?.name ?? '',
 					};
 				case 'abac.attribute.store.switched':
-					return {
-						...eventInfo,
-						element: t('ABAC_Attribute_Store'),
-						action: t('ABAC_Attribute_Store_Switched'),
-						name: `${event.data?.find((item) => item.key === 'from')?.value} -> ${event.data?.find((item) => item.key === 'to')?.value}`,
-						room: t('ABAC_Rooms_Affected', { count: Number(event.data?.find((item) => item.key === 'roomsAffected')?.value ?? 0) }),
-					};
+					return { ...eventInfo, ...getAttributeStoreSwitchedFields(event, t) };
 				case 'abac.membership.evaluated':
-					return {
-						...eventInfo,
-						element: t('ABAC_room_membership'),
-						action: t('ABAC_Membership_Evaluated'),
-						name:
-							event.data
-								?.find((item) => item.key === 'subjects')
-								?.value?.map((item) => item.username)
-								.join(', ') ?? '',
-					};
+					return { ...eventInfo, ...getMembershipEvaluatedFields(event, t) };
 				case 'abac.security.policy.changed':
 					return { ...eventInfo, ...getSecurityPolicyChangedFields(event, t) };
 				case 'abac.object.security.labels.changed':
