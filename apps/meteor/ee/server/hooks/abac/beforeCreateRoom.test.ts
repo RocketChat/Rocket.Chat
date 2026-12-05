@@ -11,6 +11,7 @@ type Guard = (data: { owner: IUser; room: RoomToCreate; members: string[] }) => 
 const settingsMock = { get: sinon.stub() };
 const licenseMock = { hasModule: sinon.stub() };
 const getRoomAbacLockContextMock = sinon.stub();
+const getActiveSecurityPolicyMock = sinon.stub().resolves(null);
 const hasPermissionAsyncMock = sinon.stub();
 const validateCreationAttributesMock = sinon.stub();
 
@@ -18,7 +19,10 @@ let guard: Guard;
 
 before(async () => {
 	mock.module('@rocket.chat/core-services', {
-		exports: { ...coreServices, Abac: { validateCreationAttributes: validateCreationAttributesMock } },
+		exports: {
+			...coreServices,
+			Abac: { validateCreationAttributes: validateCreationAttributesMock, getActiveSecurityPolicy: getActiveSecurityPolicyMock },
+		},
 	});
 	mock.module('@rocket.chat/license', { exports: { License: licenseMock } });
 	mock.module('../../../../server/lib/authorization/getRoomAbacLockContext', {
@@ -88,8 +92,17 @@ describe('beforeCreateRoom (ABAC)', () => {
 			await expect(run(privateRoom({ abacAttributes, federated: true }))).to.be.rejectedWith('error-abac-federated-room-attributes');
 		});
 
-		it('should be refused when XMPP federated, whether or not enforcement is on', async () => {
+		it('should be refused when XMPP federated without an active security policy, whether or not enforcement is on', async () => {
 			await expect(run(privateRoom({ abacAttributes, xmppFederation }))).to.be.rejectedWith('error-abac-federated-room-attributes');
+		});
+
+		it('should be validated like any room when XMPP federated under an active security policy (security-labels ADR SL-0003)', async () => {
+			getActiveSecurityPolicyMock.resolves({ _id: 'policy' });
+			try {
+				await expect(run(privateRoom({ abacAttributes, xmppFederation }))).not.to.be.rejectedWith('error-abac-federated-room-attributes');
+			} finally {
+				getActiveSecurityPolicyMock.resolves(null);
+			}
 		});
 
 		it('should be refused unless it is a private room', async () => {

@@ -12,6 +12,7 @@ const authorizeXmppMessage = jest.fn();
 const permittedXmppPeers = jest.fn();
 const encodeXmppLabel = jest.fn();
 const xmppSubjectLabel = jest.fn();
+const evaluateUsersAllowedInRoom = jest.fn();
 const saveMessageFromFederation = jest.fn();
 
 jest.mock('@rocket.chat/core-services', () => ({
@@ -28,6 +29,7 @@ jest.mock('@rocket.chat/core-services', () => ({
 		permittedXmppPeers: (...args: unknown[]) => permittedXmppPeers(...args),
 		encodeXmppLabel: (...args: unknown[]) => encodeXmppLabel(...args),
 		xmppSubjectLabel: (...args: unknown[]) => xmppSubjectLabel(...args),
+		evaluateUsersAllowedInRoom: (...args: unknown[]) => evaluateUsersAllowedInRoom(...args),
 	},
 	Message: { saveMessageFromFederation: (...args: unknown[]) => saveMessageFromFederation(...args) },
 	Room: {
@@ -314,5 +316,33 @@ describe('XMPPServerService message labels', () => {
 		const off = await setup({ labelsOn: false });
 		await off.registerHostedRoom(room);
 		expect(off.server.mucCreateRoom).toHaveBeenCalledWith(expect.not.objectContaining({ subjectLabel: expect.anything() }));
+	});
+
+	it('admits a remote occupant to a room with attributes only as far as their server is cleared (security-labels R14)', async () => {
+		const service = await setup({ labelsOn: true });
+		const configuration = { domain: 'rc.tld', port: 5269, mucSubdomain: 'conference', tlsCert: '', tlsKey: '', domainAllowList: [] };
+		const { delegates } = service.toCoreConfig(configuration as unknown as XMPPServerConfiguration);
+		mockModel('Rooms', { findOneByXMPPMucJid: async () => ({ _id: 'r1', t: 'p', name: 'ops', abacAttributes: PEER_CLEARANCE }) });
+		mockModel('Users', { findOneByUsername: async () => null });
+
+		evaluateUsersAllowedInRoom.mockResolvedValue({ allowed: true, userIds: [] });
+		await expect(delegates?.authorizeMucJoin?.({ roomId: 'ops', occupantJid: 'alice@remote.tld/pc', nick: 'alice' })).resolves.toEqual({
+			allow: false,
+			reason: 'forbidden',
+		});
+
+		evaluateUsersAllowedInRoom.mockResolvedValue({ allowed: true, userIds: ['u-alice@remote.tld'] });
+		mockModel('Users', {
+			findOneByUsername: async () => ({
+				_id: 'u-alice@remote.tld',
+				xmppFederation: { version: 1, jid: 'alice@remote.tld', origin: 'remote.tld' },
+			}),
+		});
+		await expect(delegates?.authorizeMucJoin?.({ roomId: 'ops', occupantJid: 'alice@remote.tld/pc', nick: 'alice' })).resolves.toEqual({
+			allow: true,
+		});
+		expect(evaluateUsersAllowedInRoom).toHaveBeenCalledWith(['u-alice@remote.tld'], expect.objectContaining({ _id: 'r1' }), {
+			audit: false,
+		});
 	});
 });

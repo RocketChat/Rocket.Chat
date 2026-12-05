@@ -1,5 +1,6 @@
 import type {
 	AvailableAgentsAggregation,
+	IAbacAttributeDefinition,
 	IUser,
 	ISubscription,
 	IRole,
@@ -401,7 +402,13 @@ export interface IUsersModel extends IBaseModel<IUser> {
 	 * Rejects, and changes nothing, when a user that is not a remote XMPP user already holds `jid` as username.
 	 * The record is `federated` but never gets `federation` ([ADR 0006](../../../../ee/packages/xmpp-server/docs/adr/0006-remote-users-are-local-users-keyed-by-bare-jid.md)).
 	 */
-	upsertXMPPUser(jid: string, origin: string, name?: string): Promise<IUser | null>;
+	upsertXMPPUser(jid: string, origin: string, name?: string, abacAttributes?: IAbacAttributeDefinition[]): Promise<IUser | null>;
+
+	/** Gives every remote XMPP user of `origin` the attributes their server is cleared for, or takes them away when it is cleared for nothing. */
+	setXMPPUsersAbacAttributesByOrigin(
+		origin: string,
+		abacAttributes: IAbacAttributeDefinition[] | undefined,
+	): Promise<UpdateResult | Document>;
 
 	updateStatusAndStatusDefaultById(userId: IUser['_id'], status: UserStatus): Promise<UpdateResult>;
 	findOnlineUserFromList<T extends Document = ILivechatAgent>(

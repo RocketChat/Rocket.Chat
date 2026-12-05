@@ -203,6 +203,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		return this.peerClearances.get(domain);
 	}
 
+	private readonly clearanceOf = (domain: string): IAbacAttributeDefinition[] | undefined => this.getPeerClearance(domain);
+
 	/** Rebuilds the peer clearances from the database (ADR 0012); on failure every peer is cleared for nothing (security-labels R20). */
 	private async loadPeerClearances(): Promise<void> {
 		try {
@@ -643,7 +645,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 	async ensureXMPPUsersExistLocally(jids: string[]): Promise<void> {
 		for (const jid of jids) {
-			await createOrUpdateXMPPUser({ jid });
+			await createOrUpdateXMPPUser({ jid, clearanceOf: this.clearanceOf });
 		}
 	}
 
@@ -656,7 +658,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 
 		const remoteJid = normalizeUserBareJid(event.from);
-		const remoteUser = await createOrUpdateXMPPUser({ jid: remoteJid });
+		const remoteUser = await createOrUpdateXMPPUser({ jid: remoteJid, clearanceOf: this.clearanceOf });
 
 		const { rid } = await Room.createDirectMessage({ to: remoteUser._id, from: localUser._id });
 
@@ -733,7 +735,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	 */
 	private async authorizeMucJoin(mucDomain: string, params: { roomId: string; occupantJid: string }): Promise<MucJoinDecision> {
 		const mucJid = `${params.roomId}@${mucDomain}`;
-		const room = await Rooms.findOneByXMPPMucJid(mucJid, { projection: { _id: 1, t: 1 } });
+		const room = await Rooms.findOneByXMPPMucJid(mucJid, { projection: { _id: 1, t: 1, name: 1, abacAttributes: 1 } });
 		if (!room) {
 			this.logger.warn({ msg: 'MUC join refused: no room hosts this JID', muc: mucJid, from: params.occupantJid });
 			return { allow: false, reason: 'forbidden' };
@@ -749,6 +751,10 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		if (subscription && isBannedSubscription(subscription)) {
 			this.logger.warn({ msg: 'MUC join refused: banned from this room', muc: mucJid, from: params.occupantJid });
 			return { allow: false, reason: 'banned' };
+		}
+		if (room.abacAttributes?.length && !(await this.admittedByClearance(room, params.occupantJid))) {
+			this.logger.warn({ msg: 'MUC join refused: their server is not cleared for this room', muc: mucJid, from: params.occupantJid });
+			return { allow: false, reason: 'forbidden' };
 		}
 		if (room.t === 'c') {
 			return { allow: true };
@@ -777,6 +783,18 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			replaceId: parseReplaceId(params.message),
 		});
 		return decision.accept ? { accept: true } : { accept: false, condition: decision.condition };
+	}
+
+	/** Whether the clearance of a remote occupant's server satisfies the room's attributes (security-labels R14, ADR SL-0003). */
+	private async admittedByClearance(room: Pick<IRoom, '_id' | 'name' | 'abacAttributes'>, occupantJid: string): Promise<boolean> {
+		try {
+			const occupant = await createOrUpdateXMPPUser({ jid: toBareJid(occupantJid), clearanceOf: this.clearanceOf });
+			const decision = await Abac.evaluateUsersAllowedInRoom([occupant._id], room, { audit: false });
+			return decision.allowed && decision.userIds.includes(occupant._id);
+		} catch (err) {
+			this.logger.error({ msg: 'Failed to evaluate a remote occupant against the room attributes', err });
+			return false;
+		}
 	}
 
 	private attachHandlers(server: XMPPServer, _config: XMPPServerConfiguration): void {
@@ -848,7 +866,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			return;
 		}
 
-		const user = await createOrUpdateXMPPUser({ jid: toBareJid(occupantJid), name: nick });
+		const user = await createOrUpdateXMPPUser({ jid: toBareJid(occupantJid), name: nick, clearanceOf: this.clearanceOf });
 		const subscription = await Subscriptions.findOneByRoomIdAndUserId(room._id, user._id, { projection: { _id: 1 } });
 		if (subscription) {
 			return;
@@ -914,7 +932,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			return;
 		}
 		const authorJid = normalizeUserBareJid(fromJid);
-		const author = await createOrUpdateXMPPUser({ jid: authorJid, name: fromNick });
+		const author = await createOrUpdateXMPPUser({ jid: authorJid, name: fromNick, clearanceOf: this.clearanceOf });
 		await this.receiveMessage({
 			rid: room._id,
 			author,
@@ -962,8 +980,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 		// Without a real JID nothing ties the nick to the same person in another room
 		const author = fromJid
-			? await createOrUpdateXMPPUser({ jid: fromJid, name: fromNick })
-			: await createOrUpdateRoomOccupant(fromNick, roomJid);
+			? await createOrUpdateXMPPUser({ jid: fromJid, name: fromNick, clearanceOf: this.clearanceOf })
+			: await createOrUpdateRoomOccupant(fromNick, roomJid, this.clearanceOf);
 		await this.ensureRemoteRoomMember(room, author);
 		await this.receiveMessage({
 			rid: room._id,
@@ -1078,7 +1096,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			return;
 		}
 
-		const inviter = await createOrUpdateXMPPUser({ jid: toBareJid(event.fromJid) });
+		const inviter = await createOrUpdateXMPPUser({ jid: toBareJid(event.fromJid), clearanceOf: this.clearanceOf });
 		if (room) {
 			await Room.addUserToRoom(room._id, localUser, inviter);
 		} else {

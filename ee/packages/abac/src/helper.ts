@@ -505,8 +505,13 @@ export async function getAbacRoom(rid: string): Promise<IRoom> {
 	return room;
 }
 
-export function assertRoomAcceptsAttributes(room: IRoom): void {
-	if (isRoomFederated(room) || isRoomXMPPFederated(room)) {
+/**
+ * Refuses attributes on a room whose members cannot all be evaluated: Matrix-federated rooms and discussions, and XMPP
+ * rooms unless a security policy is active, whose remote members are then evaluated by their server's clearance
+ * (security-labels ADR SL-0003).
+ */
+export function assertRoomAcceptsAttributes(room: IRoom, { securityPolicyActive = false }: { securityPolicyActive?: boolean } = {}): void {
+	if (isRoomFederated(room) || (isRoomXMPPFederated(room) && !securityPolicyActive)) {
 		throw new AbacContractError(AbacErrorCode.FederatedRoomAttributes);
 	}
 

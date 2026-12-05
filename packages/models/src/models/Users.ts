@@ -1,6 +1,7 @@
 import type {
 	AvailableAgentsAggregation,
 	AtLeast,
+	IAbacAttributeDefinition,
 	DeepWritable,
 	EmailVerificationTokenRecord,
 	ILivechatAgent,
@@ -1927,7 +1928,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		});
 	}
 
-	upsertXMPPUser(jid: string, origin: string, name?: string): Promise<IUser | null> {
+	upsertXMPPUser(jid: string, origin: string, name?: string, abacAttributes?: IAbacAttributeDefinition[]): Promise<IUser | null> {
 		return this.findOneAndUpdate(
 			{ username: jid, xmppFederation: { $exists: true } },
 			{
@@ -1940,8 +1941,10 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 					requirePasswordChange: false,
 					federated: true,
 					xmppFederation: { version: 1 as const, jid, origin },
+					...(abacAttributes?.length && { abacAttributes }),
 					_updatedAt: new Date(),
 				},
+				...(!abacAttributes?.length && { $unset: { abacAttributes: 1 as const } }),
 				$setOnInsert: {
 					...(!name && { name: jid }),
 					status: UserStatus.OFFLINE,
@@ -1952,6 +1955,13 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 				upsert: true,
 				returnDocument: 'after',
 			},
+		);
+	}
+
+	setXMPPUsersAbacAttributesByOrigin(origin: string, abacAttributes: IAbacAttributeDefinition[] | undefined) {
+		return this.updateMany(
+			{ 'xmppFederation.origin': origin },
+			abacAttributes?.length ? { $set: { abacAttributes } } : { $unset: { abacAttributes: 1 } },
 		);
 	}
 

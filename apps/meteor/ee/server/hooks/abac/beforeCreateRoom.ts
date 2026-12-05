@@ -31,8 +31,8 @@ const assignCreationAttributes = async (owner: IUser, room: RoomToCreate, member
 		throw new AbacContractError(AbacErrorCode.NotEnabled);
 	}
 
-	// Remote members cannot be evaluated by the PDP.
-	if (isRoomFederated(room) || isRoomXMPPFederated(room)) {
+	// Remote members cannot be evaluated by the PDP, except XMPP ones by their server's clearance under a security policy
+	if (isRoomFederated(room) || (isRoomXMPPFederated(room) && !(await Abac.getActiveSecurityPolicy()))) {
 		throw new AbacContractError(AbacErrorCode.FederatedRoomAttributes);
 	}
 

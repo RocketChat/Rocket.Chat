@@ -179,6 +179,15 @@ the room has no classification attribute) and no categories. The label is recomp
 room is registered with the core or changes, and the subject is sent only to cleared domains, like a
 message. The room topic does not show the marking yet.
 
+Room attributes on XMPP rooms (R14, ADR SL-0003). While a security policy is active, an XMPP room
+accepts ABAC attributes and can turn labels on, at creation and afterwards; Matrix-federated rooms
+and discussions stay refused. A remote user's record holds exactly what their server is cleared
+for: it is written on every upsert from the service's cache, and rewritten for every user of a
+domain when its clearance is set or removed, after which room memberships are re-evaluated. The
+existing ABAC checks then evaluate remote members like local ones, and a hosted room admits a
+remote occupant only when that record satisfies its attributes. Mirroring the clearance onto the
+user records, rather than teaching each query about domains, is an agent's choice (Q7).
+
 A peer clearance is a list of attributes of the active policy, read as a clearance the same way a
 user's attributes are (WI-5.4). It is kept in `xmpp_peer_clearances`, one record per normalized
 domain, and set through `GET abac/xmpp/peers` and `PUT`/`DELETE abac/xmpp/peers/:domain/clearance`
@@ -207,8 +216,8 @@ and a `GenericValue` per category name. The binding is pluggable; only the unsig
 
 ## Known defects
 
-None yet. Still to come in WI-5.6: room attributes on XMPP rooms, and the marking in the room
-topic (R15).
+None yet. Still to come: the marking in the room topic (R15), and an admin screen for peer
+clearances.
 
 ## Open questions
 
@@ -225,6 +234,9 @@ topic (R15).
   the standard: whether `GenericValue` holds the category name or its `lacv` (the codec writes
   the name and reads either), and whether XMPP carries `ConfidentialityLabel` or
   `originatorConfidentialityLabel`. Settle with G3 and the interop peer.
+- **Q7** Remote users' records carry their server's clearance as attributes (Design). An
+  occupant of a remote room whose real JID is on a third server is evaluated by that server's
+  clearance, not the hosting server's; confirm that is wanted.
 - **Q6** A message refused from a room hosted elsewhere is dropped and audited, with no error sent
   into the room, against R9: an agent's choice, since some servers remove an occupant whose server
   answers the room with errors. Confirm, and check what Openfire does.

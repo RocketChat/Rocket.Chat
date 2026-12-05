@@ -767,6 +767,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 		if (!updated) {
 			throw new AbacContractError(AbacErrorCode.XmppPeerDomainInvalid);
 		}
+		await this.clearXmppUsers(peer, normalized);
 		void api.broadcast('abac.xmppPeerClearancesChanged');
 		void Audit.xmppPeerClearanceChanged(peer, 'set', previous?.abacAttributes ?? null, normalized, actor);
 		return updated;
@@ -782,8 +783,20 @@ export class AbacService extends ServiceClass implements IAbacService {
 			return;
 		}
 		await XmppPeerClearances.removeByDomain(peer);
+		await this.clearXmppUsers(peer, undefined);
 		void api.broadcast('abac.xmppPeerClearancesChanged');
 		void Audit.xmppPeerClearanceChanged(peer, 'removed', previous.abacAttributes, null, actor);
+	}
+
+	/**
+	 * Gives the remote users of a domain what their server is cleared for, then removes them from the rooms that no longer
+	 * admit them (security-labels ADR SL-0003, R14).
+	 */
+	private async clearXmppUsers(domain: string, attributes: IAbacAttributeDefinition[] | undefined): Promise<void> {
+		await Users.setXMPPUsersAbacAttributesByOrigin(domain, attributes);
+		void this.evaluateRoomMembership().catch((err) =>
+			logger.error({ msg: 'Failed to re-evaluate rooms after a peer clearance change', domain, err }),
+		);
 	}
 
 	/**
@@ -918,7 +931,10 @@ export class AbacService extends ServiceClass implements IAbacService {
 		const accepted = limited ? (clearanceOf(room.abacAttributes)?.classifications ?? []) : undefined;
 		const highest = policy.classifications
 			.filter(({ lacv }) => !accepted || accepted.includes(lacv))
-			.reduce<(typeof policy.classifications)[number] | undefined>((top, next) => (!top || next.hierarchy > top.hierarchy ? next : top), undefined);
+			.reduce<(typeof policy.classifications)[number] | undefined>(
+				(top, next) => (!top || next.hierarchy > top.hierarchy ? next : top),
+				undefined,
+			);
 		return highest ? this.encodeXmppLabel({ policyId: policy.id, classification: highest.lacv, categories: [] }) : undefined;
 	}
 
@@ -1032,7 +1048,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 		const room = await getAbacRoom(rid);
 		const next: IRoomSecurityLabels = { enabled, ...(enabled && defaultLabel && { defaultLabel }) };
 		if (enabled) {
-			assertRoomAcceptsAttributes(room);
+			assertRoomAcceptsAttributes(room, { securityPolicyActive: !!this.securityPolicy });
 		}
 		if (next.defaultLabel && pdp?.labelAllowedInRoom) {
 			assertLabelCheck(pdp.labelAllowedInRoom(next.defaultLabel, room));
@@ -1827,7 +1843,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 	): Promise<IAbacRoomMembershipPreview> {
 		await this.ensurePdpAvailable();
 		const room = await getAbacRoom(rid);
-		assertRoomAcceptsAttributes(room);
+		assertRoomAcceptsAttributes(room, { securityPolicyActive: !!this.securityPolicy });
 		const store = await this.resolveAttributeStore();
 		const normalized = await this.assertRoomAttributesAssignable(store, room, attributes, actor, grant);
 
@@ -1887,7 +1903,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 			return;
 		}
 
-		assertRoomAcceptsAttributes(room);
+		assertRoomAcceptsAttributes(room, { securityPolicyActive: !!this.securityPolicy });
 		const normalized = await this.assertRoomAttributesAssignable(store, room, attributes, actor, grant);
 
 		const updated = await Rooms.setAbacAttributesById(rid, normalized);
@@ -1906,7 +1922,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 	async updateRoomAbacAttributeValues(rid: string, key: string, values: string[], actor: AbacActor): Promise<void> {
 		await this.ensurePdpAvailable();
 		const room = await getAbacRoom(rid);
-		assertRoomAcceptsAttributes(room);
+		assertRoomAcceptsAttributes(room, { securityPolicyActive: !!this.securityPolicy });
 		const store = await this.resolveAttributeStore();
 
 		await this.enforceCanModifyRoom(store, room, actor);
@@ -2002,7 +2018,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 		await this.ensurePdpAvailable();
 
 		const room = await getAbacRoom(rid);
-		assertRoomAcceptsAttributes(room);
+		assertRoomAcceptsAttributes(room, { securityPolicyActive: !!this.securityPolicy });
 		const store = await this.resolveAttributeStore();
 
 		await this.enforceCanModifyRoom(store, room, actor);
@@ -2032,7 +2048,7 @@ export class AbacService extends ServiceClass implements IAbacService {
 		await this.ensurePdpAvailable();
 
 		const room = await getAbacRoom(rid);
-		assertRoomAcceptsAttributes(room);
+		assertRoomAcceptsAttributes(room, { securityPolicyActive: !!this.securityPolicy });
 		const store = await this.resolveAttributeStore();
 
 		await this.enforceCanModifyRoom(store, room, actor);

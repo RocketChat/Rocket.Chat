@@ -1,6 +1,8 @@
+import type { IRoom } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 
 import {
+	assertRoomAcceptsAttributes,
 	validateAndNormalizeAttributes,
 	MAX_ABAC_ATTRIBUTE_KEYS,
 	MAX_ABAC_ATTRIBUTE_VALUES,
@@ -476,5 +478,24 @@ describe('extractAttribute', () => {
 		const result = extractAttribute(ldapUser, 'memberOf', 'dept');
 
 		expect(result).toBeUndefined();
+	});
+});
+
+describe('assertRoomAcceptsAttributes', () => {
+	const xmppRoom = {
+		_id: 'r1',
+		t: 'p',
+		xmppFederation: { version: 1, role: 'host-muc', muc: 'room@conference.example.com', origin: 'example.com' },
+	} as unknown as IRoom;
+
+	it('accepts attributes on an XMPP room only while a security policy is active (security-labels ADR SL-0003)', () => {
+		expect(() => assertRoomAcceptsAttributes(xmppRoom)).toThrow('error-abac-federated-room-attributes');
+		expect(() => assertRoomAcceptsAttributes(xmppRoom, { securityPolicyActive: true })).not.toThrow();
+	});
+
+	it('keeps refusing Matrix-federated rooms with a policy active', () => {
+		expect(() => assertRoomAcceptsAttributes({ _id: 'r1', federated: true } as unknown as IRoom, { securityPolicyActive: true })).toThrow(
+			'error-abac-federated-room-attributes',
+		);
 	});
 });
