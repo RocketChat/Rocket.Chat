@@ -1,6 +1,6 @@
 import { parse } from '../src/index.js';
 import { ALL_EMOJI, EMOJIBASE_VERSION } from './fixtures/allEmoji.js';
-import { emoji, bigEmoji, paragraph, plain, emojiUnicode } from './helpers.js';
+import { emoji, bigEmoji, bold, italic, paragraph, plain, emojiUnicode } from './helpers.js';
 
 test.each([
 	[':smile: asd', [paragraph([emoji('smile'), plain(' asd')])]],
@@ -122,6 +122,14 @@ test.each([
 	// More than 3 emojis: no BigEmoji, plain paragraph of emoji tokens
 	['😶‍🌫️😮‍💨😵‍💫👍', [paragraph([emojiUnicode('😶‍🌫️'), emojiUnicode('😮‍💨'), emojiUnicode('😵‍💫'), emojiUnicode('👍')])]],
 	['England 🏴󠁧󠁢󠁥󠁮󠁧󠁿 and Scotland 🏴󠁧󠁢󠁳󠁣󠁴󠁿', [paragraph([plain('England '), emojiUnicode('🏴󠁧󠁢󠁥󠁮󠁧󠁿'), plain(' and Scotland '), emojiUnicode('🏴󠁧󠁢󠁳󠁣󠁴󠁿')])]],
+	// Inline keycap emojis starting with asterisk or hash
+	['press *️⃣ now', [paragraph([plain('press '), emojiUnicode('*️⃣'), plain(' now')])]],
+	['press *️⃣ then *bold*', [paragraph([plain('press '), emojiUnicode('*️⃣'), plain(' then '), bold([plain('bold')])])]],
+	['_press *️⃣ then *bold*_', [paragraph([italic([plain('press '), emojiUnicode('*️⃣'), plain(' then '), bold([plain('bold')])])])]],
+	['press #️⃣ now', [paragraph([plain('press '), emojiUnicode('#️⃣'), plain(' now')])]],
+	['press#️⃣ now', [paragraph([plain('press'), emojiUnicode('#️⃣'), plain(' now')])]],
+	['*press#️⃣ now*', [paragraph([bold([plain('press'), emojiUnicode('#️⃣'), plain(' now')])])]],
+	['_press#️⃣ now_', [paragraph([italic([plain('press'), emojiUnicode('#️⃣'), plain(' now')])])]],
 ])('parses %p', (input, output) => {
 	expect(parse(input)).toEqual(output);
 });
