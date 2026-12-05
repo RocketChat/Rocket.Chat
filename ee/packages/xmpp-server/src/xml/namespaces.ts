@@ -21,3 +21,9 @@ export const NS_OCCUPANT_ID = 'urn:xmpp:occupant-id:0';
 /** XEP-0258 security labels. */
 export const NS_SEC_LABEL = 'urn:xmpp:sec-label:0';
 export const NS_SEC_LABEL_CATALOG = 'urn:xmpp:sec-label:catalog:2';
+/** XEP-0202 entity time. */
+export const NS_TIME = 'urn:xmpp:time';
+/** XEP-0012 last activity. */
+export const NS_LAST_ACTIVITY = 'jabber:iq:last';
+/** XEP-0054 vcard-temp. */
+export const NS_VCARD = 'vcard-temp';
