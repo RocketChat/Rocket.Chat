@@ -143,6 +143,10 @@ after`,
 		[code([codeLine(plain('code'))]), lineBreak(), paragraph([plain('after')])],
 	],
 	['```\r\ncode\r\n\r\ncode2\r\n```', [code([codeLine(plain('code')), codeLine(plain('')), codeLine(plain('code2'))])]],
+	['```\n\ncode\n```', [code([codeLine(plain('')), codeLine(plain('code'))])]],
+	['```\r\n\r\ncode\r\n```', [code([codeLine(plain('')), codeLine(plain('code'))])]],
+	['```\n\n```', [code([codeLine(plain(''))])]],
+	['```\n```', [paragraph([plain('```')]), paragraph([plain('```')])]],
 	[
 		`\`\`\`diff
 +\`\`\`
@@ -151,4 +155,16 @@ unclosed`,
 	],
 ])('parses %p', (input, output) => {
 	expect(parse(input)).toEqual(output);
+});
+
+test('handles repeated unclosed fence openers in linear time', () => {
+	const count = 2000;
+	const input = '```js\n'.repeat(count);
+	const start = performance.now();
+	const result = parse(input);
+	const elapsedMs = performance.now() - start;
+
+	expect(result).toHaveLength(count);
+	expect(result[0]).toEqual(paragraph([plain('```js')]));
+	expect(elapsedMs).toBeLessThan(2000);
 });
