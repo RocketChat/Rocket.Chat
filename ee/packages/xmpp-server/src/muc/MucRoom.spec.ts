@@ -43,6 +43,34 @@ describe('MucRoom', () => {
 		expect(room.listOccupants().map((o) => o.nick)).toEqual(['alice']);
 	});
 
+	it('tells every newcomer the room is logged, with status 170 in its self-presence (fmn-spiral-6 logged-room R1)', async () => {
+		const { room, sent } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@other.tld/pc', 'bob'));
+
+		const selfCodes = (to: string) =>
+			sent
+				.filter(
+					(s) =>
+						s.attrs.to === to &&
+						s
+							.getChild('x')
+							?.getChildren('status')
+							.some((status) => status.attrs.code === '110'),
+				)
+				.map((s) =>
+					s
+						.getChild('x')
+						?.getChildren('status')
+						.map((status) => status.attrs.code),
+				);
+		expect(selfCodes('alice@remote.tld/pc')).toEqual([['110', '170']]);
+		expect(selfCodes('bob@other.tld/pc')).toEqual([['110', '170']]);
+		const othersPresence = sent.filter((s) => s.attrs.to === 'alice@remote.tld/pc' && s.attrs.from === 'team@conference.rc.tld/bob');
+		expect(othersPresence).toHaveLength(1);
+		expect(othersPresence.flatMap((s) => s.getChild('x')?.getChildren('status') ?? [])).toEqual([]);
+	});
+
 	it.each([
 		['joins', 0],
 		['rejoins', 1],
