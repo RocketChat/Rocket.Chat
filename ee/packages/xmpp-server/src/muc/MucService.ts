@@ -60,6 +60,7 @@ export class MucService {
 			authorizeDelivery: this.deps.config.delegates.authorizeLabelDelivery,
 			history: this.deps.config.delegates.roomHistory,
 			archiveIdOf: this.deps.config.delegates.archiveIdOf,
+			archive: this.deps.config.delegates.queryRoomArchive,
 			securityLabelsOn: this.deps.config.securityLabelsOn,
 			decisionTimeoutMs: this.deps.config.mucDecisionTimeoutMs,
 			emit: (event, ...args) => this.forwardRoomEvent(params.roomId, event, args),
@@ -74,7 +75,23 @@ export class MucService {
 		if (!room) {
 			return undefined;
 		}
-		return { roomId, public: this.publicRooms.has(roomId), subject: room.currentSubject };
+		return {
+			roomId,
+			public: this.publicRooms.has(roomId),
+			subject: room.currentSubject,
+			archive: !!this.deps.config.delegates.queryRoomArchive,
+		};
+	}
+
+	/** Answers an archive query to a hosted room; one to anything else is not the room service's to answer (fmn-spiral-6 history R5). */
+	answerArchiveQuery(iq: Element): Promise<Element> | undefined {
+		const to = iq.attrs.to ?? '';
+		const at = to.indexOf('@');
+		if (at <= 0 || to.includes('/') || to.slice(at + 1) !== this.deps.config.mucDomain) {
+			return undefined;
+		}
+		const room = this.rooms.get(to.slice(0, at));
+		return room ? room.answerArchiveQuery(iq) : Promise.resolve(buildStanzaError(iq, 'item-not-found', 'cancel'));
 	}
 
 	destroyRoom(roomId: string): void {
