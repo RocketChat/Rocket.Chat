@@ -11,6 +11,8 @@ export type IncomingChatMessage = {
 	thread?: string;
 	/** The sender's id for the message this one corrects (XEP-0308). */
 	replaceId?: string;
+	/** The XEP-0258 label the message carries, unread (ADR SL-0001). */
+	securityLabel?: Element;
 	raw: Element;
 };
 
@@ -49,7 +51,16 @@ export type XMPPServerEventMap = {
 
 	'muc.occupantJoined': { roomId: string; nick: string; jid: string; role: string };
 	'muc.occupantLeft': { roomId: string; nick: string; jid: string; reason?: 'left' | 'kicked' };
-	'muc.messageReceived': { roomId: string; fromNick: string; fromJid: string; body: string; id?: string; replaceId?: string; raw: Element };
+	'muc.messageReceived': {
+		roomId: string;
+		fromNick: string;
+		fromJid: string;
+		body: string;
+		id?: string;
+		replaceId?: string;
+		securityLabel?: Element;
+		raw: Element;
+	};
 	'muc.subjectChanged': { roomId: string; fromNick: string; subject: string };
 	'muc.inviteReceived': { roomJid: string; toLocalJid: string; fromJid: string; reason?: string; password?: string };
 
@@ -72,6 +83,7 @@ export type XMPPServerEventMap = {
 		/** The XEP-0421 id that tells apart occupants who held the same nick. */
 		occupantId?: string;
 		replaceId?: string;
+		securityLabel?: Element;
 		raw: Element;
 	};
 	'muc.remoteSessionLost': { roomJid: string; localJid: string };

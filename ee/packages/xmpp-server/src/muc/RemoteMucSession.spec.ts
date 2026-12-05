@@ -7,6 +7,8 @@ import type { RemoteMucSessionDeps } from './RemoteMucSession';
 const NS_MUC = 'http://jabber.org/protocol/muc';
 const NS_CORRECT = 'urn:xmpp:message-correct:0';
 
+const LABEL = "<securitylabel xmlns='urn:xmpp:sec-label:0'><label><x xmlns='urn:example'/></label></securitylabel>";
+
 const p = (xmlString: string): Element => parse(xmlString) as unknown as Element;
 
 const createSession = (overrides: Partial<RemoteMucSessionDeps> = {}): { session: RemoteMucSession; sent: Element[] } => {
@@ -204,5 +206,24 @@ describe('RemoteMucSession', () => {
 		);
 
 		expect(onMessage).toHaveBeenCalledWith(expect.objectContaining({ id: undefined, senderId: 'client-id', originId: 'origin' }));
+	});
+
+	describe('security labels (carriage only)', () => {
+		it('sends a message to the room with the label it is given (security-labels R16)', async () => {
+			const { session, sent } = createSession();
+			await session.sendMessage({ body: 'hi', id: 'm1', securityLabel: p(LABEL) });
+			expect(sent[0].getChild('securitylabel', 'urn:xmpp:sec-label:0')?.toString()).toBe(p(LABEL).toString());
+		});
+
+		it('reports the label of a message from the room (security-labels R17)', () => {
+			const onMessage = jest.fn();
+			const { session } = createSession({ onMessage });
+			session.handleMessage(
+				p(
+					`<message from='team@conference.remote.tld/bob' to='alice@rc.tld/xmpp' type='groupchat' id='m1'><body>hi</body>${LABEL}</message>`,
+				),
+			);
+			expect(onMessage.mock.calls[0][0].securityLabel?.toString()).toBe(p(LABEL).toString());
+		});
 	});
 });

@@ -68,16 +68,19 @@ export type XMPPServerConfig = TlsRequirement & {
 	/** Dialback verifications running at once across the server; a request past it gets the error verdict. */
 	maxConcurrentDialbackVerifications?: number;
 	delegates?: MucDelegates;
+	/** Whether the server, the MUC service and hosted rooms advertise XEP-0258 security labels. Default: never. */
+	securityLabelsAdvertised?: () => boolean;
 	logger?: Logger;
 };
 
 export type ResolvedXMPPServerConfig = Required<
-	Omit<XMPPServerConfig, 'tls' | 'allowedDomains' | 'deniedDomains' | 'delegates' | 'logger'>
+	Omit<XMPPServerConfig, 'tls' | 'allowedDomains' | 'deniedDomains' | 'delegates' | 'securityLabelsAdvertised' | 'logger'>
 > & {
 	tls?: TlsConfig;
 	allowedDomains?: string[];
 	deniedDomains?: string[];
 	delegates: MucDelegates;
+	securityLabelsAdvertised: () => boolean;
 	logger: Logger;
 	mucDomain: string;
 };
@@ -112,6 +115,7 @@ export function resolveConfig(config: XMPPServerConfig): ResolvedXMPPServerConfi
 		maxConcurrentDialbackVerifications:
 			config.maxConcurrentDialbackVerifications ?? XMPP_SERVER_DEFAULTS.maxConcurrentDialbackVerifications,
 		delegates: config.delegates ?? {},
+		securityLabelsAdvertised: config.securityLabelsAdvertised ?? (() => false),
 		logger: config.logger ?? pino({ name: 'xmpp-server' }),
 	};
 }

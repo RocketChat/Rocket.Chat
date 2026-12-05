@@ -3,6 +3,7 @@ import type Element from 'ltx/lib/Element';
 import { xml } from '../xml/build';
 import { buildReplace } from '../xml/correction';
 import { NS_CONFERENCE, NS_MUC, NS_MUC_USER } from '../xml/namespaces';
+import { securityLabelChild } from '../xml/securityLabel';
 
 export type MucRole = 'moderator' | 'participant';
 export type MucAffiliation = 'owner' | 'admin' | 'member' | 'none';
@@ -46,12 +47,14 @@ export function buildGroupchatMessage(params: {
 	body: string;
 	id?: string;
 	replaceId?: string;
+	securityLabel?: Element;
 }): Element {
 	return xml(
 		'message',
 		{ from: `${params.roomJid}/${params.fromNick}`, to: params.to, type: 'groupchat', id: params.id },
 		xml('body', {}, params.body),
 		buildReplace(params.replaceId),
+		securityLabelChild(params.securityLabel),
 	);
 }
 
@@ -59,8 +62,13 @@ export function buildGroupchatMessage(params: {
  * The room subject, which XEP-0045 §7.2.15 requires as the last step of a join —
  * many clients keep showing "joining…" until it arrives, empty subject included.
  */
-export function buildSubjectMessage(params: { roomJid: string; to: string; subject?: string }): Element {
-	return xml('message', { from: params.roomJid, to: params.to, type: 'groupchat' }, xml('subject', {}, params.subject ?? ''));
+export function buildSubjectMessage(params: { roomJid: string; to: string; subject?: string; securityLabel?: Element }): Element {
+	return xml(
+		'message',
+		{ from: params.roomJid, to: params.to, type: 'groupchat' },
+		xml('subject', {}, params.subject ?? ''),
+		securityLabelChild(params.securityLabel),
+	);
 }
 
 export type ParsedJoin = { nick: string; roomJid: string };

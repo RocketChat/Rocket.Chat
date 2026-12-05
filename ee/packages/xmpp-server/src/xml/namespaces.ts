@@ -18,3 +18,5 @@ export const NS_SID = 'urn:xmpp:sid:0';
 export const NS_CORRECT = 'urn:xmpp:message-correct:0';
 /** XEP-0421 anonymous unique occupant identifiers. */
 export const NS_OCCUPANT_ID = 'urn:xmpp:occupant-id:0';
+/** XEP-0258 security labels. */
+export const NS_SEC_LABEL = 'urn:xmpp:sec-label:0';

@@ -27,6 +27,16 @@ describe('parseChatMessage', () => {
 		);
 		expect(message?.replaceId).toBe('old1');
 	});
+
+	it('keeps the XEP-0258 label of a chat message, unread (security-labels R2)', () => {
+		const message = parseChatMessage(
+			p(
+				"<message from='a@x' to='b@y' type='chat'><body>hi</body><securitylabel xmlns='urn:xmpp:sec-label:0'><label/></securitylabel></message>",
+			),
+		);
+		expect(message?.securityLabel?.toString()).toBe('<securitylabel xmlns="urn:xmpp:sec-label:0"><label/></securitylabel>');
+		expect(parseChatMessage(p("<message from='a@x' to='b@y' type='chat'><body>hi</body></message>"))?.securityLabel).toBeUndefined();
+	});
 });
 
 describe('parseAvailabilityPresence', () => {

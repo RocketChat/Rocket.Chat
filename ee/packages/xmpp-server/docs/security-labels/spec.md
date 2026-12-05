@@ -2,8 +2,8 @@
 status: draft
 standards: [XEP-0258, ADatP-4774, ADatP-4778.2]
 adrs: [SL-0001, SL-0002, SL-0003, SL-0004]
-code: [ee/packages/security-labels/src/codec/]
-tests: [ee/packages/security-labels/src/codec/securityLabelElement.spec.ts]
+code: [ee/packages/security-labels/src/codec/, src/xml/securityLabel.ts, src/iq/disco.ts]
+tests: [ee/packages/security-labels/src/codec/securityLabelElement.spec.ts, src/xml/securityLabel.spec.ts]
 ---
 
 # Spec: Security labels over federation
@@ -41,7 +41,7 @@ permits the label for that clearance.
 - **R2** An inbound `message` stanza's `<securitylabel>` MUST be parsed into a label of the active
   policy before anything else is done with it. A label that does not parse, names another
   policy, or uses a classification or category the policy does not define, MUST be refused as in
-  R9 with `not-acceptable`.
+  R9 with `not-acceptable`; so MUST a stanza carrying more than one `<securitylabel>`.
 - **R3** A stored inbound message MUST keep the parsed label; its access requirement is computed
   from the label as for a message sent here. The display marking a peer sent is never stored:
   the marking shown is the one the local policy gives.
@@ -121,6 +121,16 @@ Decided in the plan (DEVELOPMENT-PLAN.md, phase 5). In short: the protocol core 
 integration layer decides through the ABAC service (ADR SL-0001, SL-0002). Peer clearances live in
 the integration layer's own collection (ADR SL-0004).
 
+The sending domain of an inbound stanza is the domain of its `from`: the inbound stream accepts
+only stanzas from a domain it authenticated and rewrites `from` to that domain's one spelling, so
+no separate session metadata reaches the handlers. For a hosted room that is the remote occupant's
+real JID; for a remote room, the room's own domain.
+
+The core carries labels without reading them (WI-5.3): `parseSecurityLabel` hands the element, and
+every `<securitylabel>` of the stanza, to the events; the outbound builders send a copy of the
+element they are given; disco#info adds `urn:xmpp:sec-label:0` while the integration layer says
+labels are on (`securityLabelsAdvertised`). Enforcement comes with the delegates (WI-5.5).
+
 The label codec lives in the engine package (`@rocket.chat/security-labels`, `src/codec/`), not in
 the protocol core: it needs the SPIF to turn names into identifiers. It reads and writes strings,
 so the core keeps its own XML library. Its provisional layout, until G3 (Q1, Q5): `<label>` holds
@@ -142,7 +152,8 @@ and a `GenericValue` per category name. The binding is pluggable; only the unsig
 
 ## Known defects
 
-None yet: only the label codec is implemented (WI-5.2); carriage and enforcement are not.
+None yet: the label codec and the core's carriage are implemented (WI-5.2, WI-5.3); enforcement is
+not, so with labels on a labelled stanza still passes unchecked until WI-5.5 lands.
 
 ## Open questions
 

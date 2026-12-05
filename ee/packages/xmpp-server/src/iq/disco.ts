@@ -3,7 +3,7 @@ import type Element from 'ltx/lib/Element';
 import type { ResolvedXMPPServerConfig } from '../config';
 import { xml } from '../xml/build';
 import { buildStanzaError } from '../xml/errors';
-import { NS_DISCO_INFO, NS_DISCO_ITEMS, NS_MUC, NS_PING, NS_DIALBACK } from '../xml/namespaces';
+import { NS_DISCO_INFO, NS_DISCO_ITEMS, NS_MUC, NS_PING, NS_DIALBACK, NS_SEC_LABEL } from '../xml/namespaces';
 
 export type DiscoItemsProvider = () => { jid: string; name?: string }[];
 
@@ -37,13 +37,15 @@ export function buildDiscoReply(
 		return undefined;
 	}
 
+	const securityLabels = config.securityLabelsAdvertised();
+
 	if (roomId !== undefined) {
 		const room = describeRoom?.(roomId);
 		if (!room) {
 			return buildStanzaError(iq, 'item-not-found', 'cancel');
 		}
 		if (infoQuery) {
-			reply.cnode(buildRoomInfo(room));
+			reply.cnode(buildRoomInfo(room, securityLabels));
 			return reply;
 		}
 		// Occupant lists are not disclosed; an empty result is a valid answer
@@ -63,6 +65,9 @@ export function buildDiscoReply(
 			query.cnode(xml('feature', { var: NS_DISCO_ITEMS }));
 			query.cnode(xml('feature', { var: NS_PING }));
 			query.cnode(xml('feature', { var: NS_DIALBACK }));
+		}
+		if (securityLabels) {
+			query.cnode(xml('feature', { var: NS_SEC_LABEL }));
 		}
 		reply.cnode(query);
 		return reply;
@@ -85,7 +90,7 @@ export function buildDiscoReply(
  * disco#info for a hosted room. Clients read these features before joining to decide
  * whether the JID is a groupchat at all and how to present it.
  */
-function buildRoomInfo(room: MucRoomDescription): Element {
+function buildRoomInfo(room: MucRoomDescription, securityLabels: boolean): Element {
 	const query = xml('query', { xmlns: NS_DISCO_INFO });
 	query.cnode(xml('identity', { category: 'conference', type: 'text', name: room.subject || room.roomId }));
 	for (const feature of [
@@ -96,6 +101,7 @@ function buildRoomInfo(room: MucRoomDescription): Element {
 		'muc_nonanonymous',
 		room.public ? 'muc_public' : 'muc_hidden',
 		room.public ? 'muc_open' : 'muc_membersonly',
+		...(securityLabels ? [NS_SEC_LABEL] : []),
 	]) {
 		query.cnode(xml('feature', { var: feature }));
 	}

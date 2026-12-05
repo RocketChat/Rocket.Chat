@@ -7,6 +7,7 @@ import type { MucRoomDescription } from '../iq/disco';
 import { normalizeRoomJid, normalizeUserBareJid } from '../jid/normalize';
 import type { Logger } from '../logger';
 import { MucRoom } from './MucRoom';
+import type { MucRoomEvents } from './MucRoom';
 import { parseMucInvite, splitOccupantJid } from './stanzas';
 import { buildStanzaError } from '../xml/errors';
 import { NS_MUC } from '../xml/namespaces';
@@ -31,7 +32,7 @@ export class MucService {
 		this.logger = deps.logger.child({ component: 'muc' });
 	}
 
-	createRoom(params: { roomId: string; public?: boolean; subject?: string }): MucRoom {
+	createRoom(params: { roomId: string; public?: boolean; subject?: string; subjectLabel?: Element }): MucRoom {
 		if (params.public !== undefined) {
 			if (params.public) {
 				this.publicRooms.add(params.roomId);
@@ -43,7 +44,7 @@ export class MucService {
 		const existing = this.rooms.get(params.roomId);
 		if (existing) {
 			if (params.subject !== undefined) {
-				existing.setSubject(params.subject);
+				existing.setSubject(params.subject, params.subjectLabel);
 			}
 			return existing;
 		}
@@ -52,6 +53,7 @@ export class MucService {
 		const room = new MucRoom({
 			roomJid,
 			subject: params.subject,
+			subjectLabel: params.subjectLabel,
 			send: this.deps.send,
 			authorizeJoin: this.deps.config.delegates.authorizeMucJoin,
 			emit: (event, ...args) => this.forwardRoomEvent(params.roomId, event, args),
@@ -175,7 +177,7 @@ export class MucService {
 				break;
 			}
 			case 'message': {
-				const [msg] = args as [{ fromNick: string; fromJid: string; body: string; id?: string; replaceId?: string; raw: Element }];
+				const [msg] = args as Parameters<MucRoomEvents['message']>;
 				this.deps.events.emit('muc.messageReceived', { roomId, ...msg });
 				break;
 			}

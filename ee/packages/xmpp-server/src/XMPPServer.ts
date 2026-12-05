@@ -18,13 +18,23 @@ import type { XmppDnsResolver } from './s2s/dnsResolver';
 import { resolveXmppServer } from './s2s/dnsResolver';
 import { xml } from './xml/build';
 import { buildReplace } from './xml/correction';
+import { securityLabelChild } from './xml/securityLabel';
 
 export type XMPPServerOptions = {
 	/** Replaces the DNS lookup of remote domains. */
 	resolver?: XmppDnsResolver;
 };
 
-export type SendChatMessageParams = { from: string; to: string; body: string; id?: string; thread?: string; replaceId?: string };
+export type SendChatMessageParams = {
+	from: string;
+	to: string;
+	body: string;
+	id?: string;
+	thread?: string;
+	replaceId?: string;
+	/** An XEP-0258 `<securitylabel>`, sent as given */
+	securityLabel?: Element;
+};
 export type SendPresenceParams = {
 	from: string;
 	to: string;
@@ -144,6 +154,7 @@ export class XMPPServer {
 			{ from: params.from, to: params.to, type: 'chat', id: params.id },
 			xml('body', {}, params.body),
 			buildReplace(params.replaceId),
+			securityLabelChild(params.securityLabel),
 		);
 		if (params.thread) {
 			message.cnode(xml('thread', {}, params.thread));
@@ -176,7 +187,7 @@ export class XMPPServer {
 
 	// --- Hosted MUC ---
 
-	mucCreateRoom(params: { roomId: string; public?: boolean; subject?: string }): void {
+	mucCreateRoom(params: { roomId: string; public?: boolean; subject?: string; subjectLabel?: Element }): void {
 		this.muc.createRoom(params);
 	}
 
@@ -197,7 +208,17 @@ export class XMPPServer {
 		return this.muc.getRoom(roomId)?.listOccupants();
 	}
 
-	mucBroadcastMessage({ roomId, ...message }: { roomId: string; fromNick: string; body: string; id?: string; replaceId?: string }): void {
+	mucBroadcastMessage({
+		roomId,
+		...message
+	}: {
+		roomId: string;
+		fromNick: string;
+		body: string;
+		id?: string;
+		replaceId?: string;
+		securityLabel?: Element;
+	}): void {
 		this.muc.getRoom(roomId)?.broadcastFromLocal(message);
 	}
 
@@ -285,6 +306,7 @@ export class XMPPServer {
 		body: string;
 		id?: string;
 		replaceId?: string;
+		securityLabel?: Element;
 	}): Promise<void> {
 		const session = this.remoteMucSessions.get(this.remoteKey(localJid, roomJid));
 		if (!session) {

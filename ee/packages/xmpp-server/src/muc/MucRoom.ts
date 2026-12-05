@@ -13,6 +13,7 @@ import {
 import type { MucRole, MucStatusCode } from './stanzas';
 import { parseReplaceId } from '../xml/correction';
 import { buildStanzaError } from '../xml/errors';
+import { parseSecurityLabel } from '../xml/securityLabel';
 
 export type MucOccupant = {
 	nick: string;
@@ -22,18 +23,28 @@ export type MucOccupant = {
 	isLocal: boolean;
 };
 
-type BroadcastMessage = { fromNick: string; body: string; id?: string; replaceId?: string };
+type BroadcastMessage = { fromNick: string; body: string; id?: string; replaceId?: string; securityLabel?: Element };
 
 export type MucRoomEvents = {
 	occupantJoined: (occupant: MucOccupant) => void;
 	occupantLeft: (occupant: MucOccupant, reason: 'left' | 'kicked') => void;
-	message: (params: { fromNick: string; fromJid: string; body: string; id?: string; replaceId?: string; raw: Element }) => void;
+	message: (params: {
+		fromNick: string;
+		fromJid: string;
+		body: string;
+		id?: string;
+		replaceId?: string;
+		securityLabel?: Element;
+		raw: Element;
+	}) => void;
 };
 
 export type MucRoomDeps = {
 	/** Full room JID: `<localpart>@<mucSubdomain>.<domain>`. */
 	roomJid: string;
 	subject?: string;
+	/** The XEP-0258 label sent with the subject */
+	subjectLabel?: Element;
 	send: (stanza: Element) => void;
 	emit: <K extends keyof MucRoomEvents>(event: K, ...args: Parameters<MucRoomEvents[K]>) => void;
 	authorizeJoin?: (params: { roomId: string; occupantJid: string; nick: string }) => Promise<MucJoinDecision>;
@@ -45,8 +56,11 @@ export class MucRoom {
 
 	private subject: string;
 
+	private subjectLabel: Element | undefined;
+
 	constructor(private readonly deps: MucRoomDeps) {
 		this.subject = deps.subject ?? '';
+		this.subjectLabel = deps.subjectLabel;
 	}
 
 	get roomJid(): string {
@@ -57,14 +71,15 @@ export class MucRoom {
 		return this.subject;
 	}
 
-	/** Takes a new subject and tells the occupants already in the room when it differs. */
-	setSubject(subject: string): void {
-		if (subject === this.subject) {
+	/** Takes a new subject, and the label it is sent with, and tells the occupants already in the room when either differs. */
+	setSubject(subject: string, securityLabel?: Element): void {
+		if (subject === this.subject && securityLabel?.toString() === this.subjectLabel?.toString()) {
 			return;
 		}
 		this.subject = subject;
+		this.subjectLabel = securityLabel;
 		for (const recipient of this.remoteOccupants()) {
-			this.deps.send(buildSubjectMessage({ roomJid: this.roomJid, to: recipient.realJid, subject }));
+			this.deps.send(buildSubjectMessage({ roomJid: this.roomJid, to: recipient.realJid, subject, securityLabel }));
 		}
 	}
 
@@ -164,7 +179,7 @@ export class MucRoom {
 			}),
 		);
 
-		this.deps.send(buildSubjectMessage({ roomJid: this.roomJid, to: realJid, subject: this.subject }));
+		this.deps.send(buildSubjectMessage({ roomJid: this.roomJid, to: realJid, subject: this.subject, securityLabel: this.subjectLabel }));
 
 		this.deps.emit('occupantJoined', occupant);
 	}
@@ -190,13 +205,15 @@ export class MucRoom {
 		}
 
 		const replaceId = parseReplaceId(message);
-		this.broadcastMessage({ fromNick: occupant.nick, body, id: message.attrs.id, replaceId });
+		const securityLabel = parseSecurityLabel(message)?.label;
+		this.broadcastMessage({ fromNick: occupant.nick, body, id: message.attrs.id, replaceId, securityLabel });
 		this.deps.emit('message', {
 			fromNick: occupant.nick,
 			fromJid: occupant.realJid,
 			body,
 			id: message.attrs.id,
 			replaceId,
+			securityLabel,
 			raw: message,
 		});
 	}

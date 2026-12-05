@@ -6,6 +6,7 @@ import { normalizeRoomJid } from '../jid/normalize';
 import { xml } from '../xml/build';
 import { buildReplace, parseReplaceId } from '../xml/correction';
 import { NS_MUC, NS_MUC_USER, NS_OCCUPANT_ID, NS_SID } from '../xml/namespaces';
+import { parseSecurityLabel, securityLabelChild } from '../xml/securityLabel';
 
 const REMOTE_RESOURCE = 'rocketchat';
 
@@ -31,6 +32,7 @@ export type RemoteMucSessionDeps = {
 		senderId?: string;
 		occupantId?: string;
 		replaceId?: string;
+		securityLabel?: Element;
 		raw: Element;
 	}) => void;
 };
@@ -71,13 +73,14 @@ export class RemoteMucSession {
 		this.state = 'closed';
 	}
 
-	async sendMessage(params: { body: string; id?: string; replaceId?: string }): Promise<void> {
+	async sendMessage(params: { body: string; id?: string; replaceId?: string; securityLabel?: Element }): Promise<void> {
 		await this.deps.send(
 			xml(
 				'message',
 				{ from: this.occupantJid, to: this.deps.roomJid, type: 'groupchat', id: params.id },
 				xml('body', {}, params.body),
 				buildReplace(params.replaceId),
+				securityLabelChild(params.securityLabel),
 			),
 		);
 	}
@@ -141,6 +144,7 @@ export class RemoteMucSession {
 			senderId: message.attrs.id,
 			occupantId: message.getChild('occupant-id', NS_OCCUPANT_ID)?.attrs.id,
 			replaceId: parseReplaceId(message),
+			securityLabel: parseSecurityLabel(message)?.label,
 			raw: message,
 		});
 	}

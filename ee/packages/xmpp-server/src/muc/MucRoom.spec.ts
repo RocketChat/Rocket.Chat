@@ -8,6 +8,8 @@ const p = (xmlString: string): Element => parse(xmlString) as unknown as Element
 
 const ROOM = 'team@conference.rc.tld';
 
+const LABEL = "<securitylabel xmlns='urn:xmpp:sec-label:0'><label><x xmlns='urn:example'/></label></securitylabel>";
+
 const join = (jid: string, nick: string) =>
 	p(`<presence from='${jid}' to='${ROOM}/${nick}'><x xmlns='http://jabber.org/protocol/muc'/></presence>`);
 
@@ -281,5 +283,54 @@ describe('MucRoom', () => {
 		const aliceIndex = sent.findIndex((s) => s.attrs.to === 'alice@remote.tld/pc' && s.attrs.type === 'unavailable');
 		expect(ownIndex).toBeGreaterThan(-1);
 		expect(aliceIndex).toBeGreaterThan(ownIndex);
+	});
+
+	describe('security labels (carriage only)', () => {
+		const labelOf = (stanza: Element | undefined) => stanza?.getChild('securitylabel', 'urn:xmpp:sec-label:0')?.toString();
+
+		it('reflects an occupant message with its label and reports the label (security-labels R2, R13)', async () => {
+			const { room, sent, events } = setup();
+			await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+			await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+			sent.length = 0;
+
+			room.handleGroupchatMessage(
+				p(`<message from='alice@remote.tld/pc' to='${ROOM}' type='groupchat' id='m1'><body>hi</body>${LABEL}</message>`),
+			);
+
+			const reflected = sent.filter((s) => s.name === 'message');
+			expect(reflected).toHaveLength(2);
+			reflected.forEach((stanza) => expect(labelOf(stanza)).toBe(p(LABEL).toString()));
+			expect(reflected[0].getChild('securitylabel')).not.toBe(reflected[1].getChild('securitylabel'));
+			const [event] = events.find((e) => e.event === 'message')?.args as [{ securityLabel?: Element }];
+			expect(event.securityLabel?.toString()).toBe(p(LABEL).toString());
+		});
+
+		it('sends a local message with the label it is given (security-labels R1)', async () => {
+			const { room, sent } = setup();
+			await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+			sent.length = 0;
+
+			room.broadcastFromLocal({ fromNick: 'carol', body: 'labelled', securityLabel: p(LABEL) });
+			room.broadcastFromLocal({ fromNick: 'carol', body: 'plain' });
+
+			expect(labelOf(sent[0])).toBe(p(LABEL).toString());
+			expect(labelOf(sent[1])).toBeUndefined();
+		});
+
+		it('sends the subject with its label at join and when the label changes (security-labels R15)', async () => {
+			const { room, sent } = setup();
+			room.setSubject('Ops', p(LABEL));
+			await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+			const atJoin = sent.find((s) => s.getChild('subject'));
+			expect(labelOf(atJoin)).toBe(p(LABEL).toString());
+
+			sent.length = 0;
+			room.setSubject('Ops', p(LABEL));
+			expect(sent).toHaveLength(0);
+			room.setSubject('Ops');
+			expect(sent.map((s) => s.getChildText('subject'))).toEqual(['Ops']);
+			expect(labelOf(sent[0])).toBeUndefined();
+		});
 	});
 });
