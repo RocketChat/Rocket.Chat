@@ -125,6 +125,11 @@ The service runs each change through the Room service methods that act as a user
 change goes to `changeRoomSubject`, which checks `edit-room` before saving the topic. The presence
 that tells occupants of a change comes back through R7.
 
+A room deleted in Rocket.Chat is closed in the core: each remote occupant gets its own unavailable
+presence carrying `<destroy/>` and the reason, if any (XEP-0045 §10.9), and the room leaves the
+registry, so discovery no longer lists or describes it. This is what native hosted-muc D4 asks
+for; its entry and its skipped test are left for that project to retire.
+
 The join check (R2) is part of the join authorization delegate, which already reads the room
 and the joiner's subscription. `authorizeMucJoin` gets the password the join carried, and a
 refusal is recorded as `wrong-password` (accounting R1). An admitted joiner who is not yet a

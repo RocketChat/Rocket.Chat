@@ -35,16 +35,17 @@ const configuration = { domain: 'rc.tld', port: 5269, mucSubdomain: 'conference'
 const HOSTED = { version: 1, role: 'host-muc', muc: 'team@conference.rc.tld', origin: 'rc.tld' } as const;
 
 type Internals = {
-	server: { domain: string; mucCreateRoom: jest.Mock; mucUpdateStanding: jest.Mock };
+	server: { domain: string; mucCreateRoom: jest.Mock; mucUpdateStanding: jest.Mock; mucDestroyRoom: jest.Mock };
 	registerHostedRoom(room: unknown): Promise<void>;
 	onRoomUpdated(room: unknown): Promise<void>;
 	onSubscriptionChanged(subscription: unknown): Promise<void>;
+	onRoomDeleted(rid: string): void;
 };
 
 const withServer = () => {
 	const service = new XMPPServerService();
 	const internals = service as unknown as Internals;
-	internals.server = { domain: 'rc.tld', mucCreateRoom: jest.fn(), mucUpdateStanding: jest.fn() };
+	internals.server = { domain: 'rc.tld', mucCreateRoom: jest.fn(), mucUpdateStanding: jest.fn(), mucDestroyRoom: jest.fn() };
 	return { service, internals };
 };
 
@@ -119,6 +120,17 @@ describe('XMPPServerService managed rooms (fmn-spiral-6 managed-rooms)', () => {
 				voice: true,
 			});
 		});
+	});
+
+	it('closes a hosted room in the core when Rocket.Chat deletes it, once, and ignores other rooms (R11)', async () => {
+		const { internals } = withServer();
+		await internals.registerHostedRoom({ _id: 'r1', t: 'c', u: { _id: 'owner' }, xmppFederation: HOSTED, muted: [] });
+
+		internals.onRoomDeleted('elsewhere');
+		internals.onRoomDeleted('r1');
+		internals.onRoomDeleted('r1');
+
+		expect(internals.server.mucDestroyRoom.mock.calls).toEqual([['team']]);
 	});
 
 	describe('keeping standings current (R7)', () => {

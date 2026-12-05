@@ -234,8 +234,8 @@ export class XMPPServer {
 		this.muc.createRoom(params);
 	}
 
-	mucDestroyRoom(roomId: string): void {
-		this.muc.destroyRoom(roomId);
+	mucDestroyRoom(roomId: string, reason?: string): void {
+		this.muc.destroyRoom(roomId, reason);
 	}
 
 	mucAddLocalOccupant({

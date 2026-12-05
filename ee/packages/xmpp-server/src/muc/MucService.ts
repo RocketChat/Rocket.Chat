@@ -115,7 +115,9 @@ export class MucService {
 		return room ? answer(room) : Promise.resolve(buildStanzaError(iq, 'item-not-found', 'cancel'));
 	}
 
-	destroyRoom(roomId: string): void {
+	/** Closes a hosted room and forgets it */
+	destroyRoom(roomId: string, reason?: string): void {
+		this.rooms.get(roomId)?.close(reason);
 		this.rooms.delete(roomId);
 		this.publicRooms.delete(roomId);
 	}
