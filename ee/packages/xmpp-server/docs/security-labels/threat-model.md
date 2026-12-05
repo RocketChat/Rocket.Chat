@@ -73,8 +73,8 @@ size.
 *Goal:* crash the server, exhaust its memory or CPU, or read files through the parser.
 
 - Both parsers refuse a DOCTYPE before parsing, so there are no external entities and no entity
-  expansion. Sizes are capped before parsing: 5 MiB for a SPIF (lower in the setting), 64 KiB for a
-  label. Every failure is the parser's own typed error, with a stable code.
+  expansion. Sizes are capped before parsing: a SPIF at the administrator's limit (1,024 KB by
+  default), a label at 64 KiB. Every failure is the parser's own typed error, with a stable code.
 - `ee/packages/security-labels/src/parsers.fuzz.spec.ts` runs 300 mutated SPIFs and 2,000 mutated
   labels from fixed seeds. It also runs an external entity, an entity expansion, 20,000-deep nesting
   and oversize input. It found no other error type, and no input took longer than its bound.

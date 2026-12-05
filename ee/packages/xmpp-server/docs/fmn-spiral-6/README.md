@@ -32,7 +32,9 @@ change to this package since the security labels branch started.
 | 6.15 | "FMN Spiral 6 profile" preset and health check | all | done, [spec](profile/spec.md): one setting turns on the TLS profile and room administration; deviations are logged; no screen for the report |
 
 Every requirement of the service instructions, read line by line, is traced in the
-[conformance matrix](conformance.md).
+[conformance matrix](conformance.md). Administrators start from the
+[admin guide](../security-labels/admin-guide.md); the security review is the
+[threat model](../security-labels/threat-model.md).
 
 The gap map's other Spiral 6 ids are met today or covered above: SREQ-52, 61, 130, 383 (stored
 messages with time-stamps, authenticated users, messaging and presence), SREQ-1233 (four presence
