@@ -6,11 +6,17 @@ import type { XMPPServerConfig, ResolvedXMPPServerConfig } from './config';
 import { resolveConfig } from './config';
 import { NotJoinedToRemoteRoomError, ServerNotRunningError } from './errors';
 import type { ConnectionStatus, XMPPServerEventMap } from './events';
+import { IqRegistry } from './iq/IqRegistry';
+import type { IqRequestHandler, IqRequestType } from './iq/IqRegistry';
+import { IqTracker } from './iq/IqTracker';
+import { registerInfoHandlers } from './iq/info';
 import { normalizeRoomJid, normalizeUserBareJid } from './jid/normalize';
+import { asLocalFullJid } from './jid/resource';
 import type { Logger } from './logger';
 import type { MucOccupant } from './muc/MucRoom';
 import { MucService } from './muc/MucService';
 import { RemoteMucSession } from './muc/RemoteMucSession';
+import type { MucRoomSettings, MucStanding } from './muc/standing';
 import { splitOccupantJid } from './muc/stanzas';
 import { StanzaRouter } from './router/StanzaRouter';
 import { S2SManager } from './s2s/S2SManager';
@@ -19,6 +25,7 @@ import { resolveXmppServer } from './s2s/dnsResolver';
 import { xml } from './xml/build';
 import { buildReplace } from './xml/correction';
 import { buildStanzaError } from './xml/errors';
+import { NS_MAM, NS_MUC_ADMIN, NS_MUC_OWNER } from './xml/namespaces';
 import { securityLabelChild } from './xml/securityLabel';
 
 export type XMPPServerOptions = {
@@ -57,11 +64,17 @@ export class XMPPServer {
 
 	private readonly router: StanzaRouter;
 
+	private readonly iqHandlers = new IqRegistry();
+
+	private readonly iqRequests: IqTracker;
+
 	private readonly muc: MucService;
 
 	private readonly remoteMucSessions = new Map<string, RemoteMucSession>();
 
 	private s2s: S2SManager | undefined;
+
+	private startedAt: number | undefined;
 
 	constructor(config: XMPPServerConfig, options: XMPPServerOptions = {}) {
 		this.config = resolveConfig(config);
@@ -73,6 +86,7 @@ export class XMPPServer {
 			logger: this.logger,
 			send: (stanza) => this.reply(stanza),
 		});
+		this.iqRequests = new IqTracker({ send: (stanza) => this.send(stanza), timeoutMs: this.config.iqTimeoutMs });
 		this.router = new StanzaRouter({
 			config: this.config,
 			events: this.emitter,
@@ -81,7 +95,28 @@ export class XMPPServer {
 			listPublicRooms: () => this.muc.listPublicRooms(),
 			describeRoom: (roomId) => this.muc.describeRoom(roomId),
 			handleMucStanza: (stanza) => this.muc.handleStanza(stanza),
+			iq: this.iqHandlers,
+			settleIq: (response) => this.iqRequests.settle(response),
 		});
+		for (const type of ['get', 'set'] as const) {
+			this.iqHandlers.register(type, 'query', NS_MAM, (iq) => this.muc.answerArchiveQuery(iq));
+			this.iqHandlers.register(type, 'query', NS_MUC_ADMIN, (iq) => this.muc.answerAdminQuery(iq));
+			this.iqHandlers.register(type, 'query', NS_MUC_OWNER, (iq) => this.muc.answerOwnerQuery(iq));
+		}
+		registerInfoHandlers(this.iqHandlers, {
+			config: this.config,
+			uptimeSeconds: () => (this.startedAt === undefined ? 0 : (Date.now() - this.startedAt) / 1000),
+		});
+	}
+
+	/** Answers `type` requests whose payload is `<name xmlns=xmlns>` with `handler`; the returned function stops it. */
+	handleIq(type: IqRequestType, name: string, xmlns: string, handler: IqRequestHandler): () => void {
+		return this.iqHandlers.register(type, name, xmlns, handler);
+	}
+
+	/** Sends a request IQ to a remote entity and settles with its result; rejects with its error, a time-out or a failed send. */
+	requestIq(iq: Element, options?: { timeoutMs?: number }): Promise<Element> {
+		return this.iqRequests.request(iq, options);
 	}
 
 	get domain(): string {
@@ -111,6 +146,7 @@ export class XMPPServer {
 
 		await s2s.startListener();
 		this.s2s = s2s;
+		this.startedAt = Date.now();
 		this.emitter.emit('server.started', { port: s2s.listeningPort ?? this.config.port });
 	}
 
@@ -120,7 +156,9 @@ export class XMPPServer {
 		}
 		const { s2s } = this;
 		this.s2s = undefined;
+		this.startedAt = undefined;
 		await s2s.stopAll();
+		this.iqRequests.cancelAll(new ServerNotRunningError());
 		for (const session of this.remoteMucSessions.values()) {
 			session.markStale();
 		}
@@ -152,7 +190,7 @@ export class XMPPServer {
 	async sendChatMessage(params: SendChatMessageParams): Promise<void> {
 		const message = xml(
 			'message',
-			{ from: params.from, to: params.to, type: 'chat', id: params.id },
+			{ from: asLocalFullJid(params.from, this.domain), to: params.to, type: 'chat', id: params.id },
 			xml('body', {}, params.body),
 			buildReplace(params.replaceId),
 			securityLabelChild(params.securityLabel),
@@ -170,7 +208,7 @@ export class XMPPServer {
 
 	async sendPresence(params: SendPresenceParams): Promise<void> {
 		const presence = xml('presence', {
-			from: params.from,
+			from: asLocalFullJid(params.from, this.domain),
 			to: params.to,
 			type: params.availability === 'unavailable' ? 'unavailable' : undefined,
 		});
@@ -193,16 +231,27 @@ export class XMPPServer {
 
 	// --- Hosted MUC ---
 
-	mucCreateRoom(params: { roomId: string; public?: boolean; subject?: string; subjectLabel?: Element }): void {
+	mucCreateRoom(params: { roomId: string; public?: boolean; subject?: string; subjectLabel?: Element; settings?: MucRoomSettings }): void {
 		this.muc.createRoom(params);
 	}
 
-	mucDestroyRoom(roomId: string): void {
-		this.muc.destroyRoom(roomId);
+	mucDestroyRoom(roomId: string, reason?: string): void {
+		this.muc.destroyRoom(roomId, reason);
 	}
 
-	mucAddLocalOccupant(params: { roomId: string; localJid: string; nick: string; role?: 'moderator' | 'participant' }): void {
-		this.muc.createRoom({ roomId: params.roomId }).addLocalOccupant({ nick: params.nick, realJid: params.localJid, role: params.role });
+	mucAddLocalOccupant({
+		roomId,
+		localJid,
+		nick,
+		...standing
+	}: { roomId: string; localJid: string; nick: string } & Partial<MucStanding>): void {
+		this.muc.createRoom({ roomId }).addLocalOccupant({ nick, realJid: asLocalFullJid(localJid, this.domain), ...standing });
+	}
+
+	/** Gives an occupant of a hosted room, local or remote, their standing as Rocket.Chat now holds it (fmn-spiral-6 managed-rooms R7) */
+	mucUpdateStanding(params: { roomId: string; bareJid: string } & MucStanding): void {
+		const { roomId, bareJid, ...standing } = params;
+		this.muc.getRoom(roomId)?.updateStanding(bareJid, standing);
 	}
 
 	mucRemoveLocalOccupant(params: { roomId: string; nick: string }): void {
@@ -231,7 +280,7 @@ export class XMPPServer {
 	mucInvite(params: { roomId: string; inviteeJid: string; inviterJid: string; reason?: string }): void {
 		this.muc.getRoom(params.roomId)?.invite({
 			inviteeJid: params.inviteeJid,
-			inviterJid: params.inviterJid,
+			inviterJid: asLocalFullJid(params.inviterJid, this.domain),
 			reason: params.reason,
 		});
 	}

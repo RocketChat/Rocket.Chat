@@ -1,37 +1,68 @@
-import { Abac, api, License, Message, Room, ServiceClass, Settings } from '@rocket.chat/core-services';
+import { Abac, api, Authorization, License, Message, Room, ServiceClass, Settings } from '@rocket.chat/core-services';
 import type { IXMPPServerService } from '@rocket.chat/core-services';
 import {
 	isBannedSubscription,
 	isEditedMessage,
+	isRoomWithJoinCode,
 	isRoomXMPPFederated,
 	isRoomXMPPHostedMuc,
 	isRoomXMPPRemoteMuc,
 	isUserXMPPFederated,
 } from '@rocket.chat/core-typings';
-import type { IAbacAttributeDefinition, IMessage, IRoom, ISecurityLabel, IUser, XmppMessageDecision } from '@rocket.chat/core-typings';
+import type {
+	IAbacAttributeDefinition,
+	IMessage,
+	IRoom,
+	IRoomXMPPHostedMuc,
+	ISecurityLabel,
+	ISubscription,
+	IUser,
+	MessageReader,
+	XmppMessageDecision,
+	XmppRoomJoinRefusal,
+} from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
-import { AbacSecurityPolicies, Messages, Rooms, Subscriptions, Users, XmppPeerClearances } from '@rocket.chat/models';
+import { AbacSecurityPolicies, isReadableBy, Messages, Rooms, Subscriptions, Users, XmppPeerClearances } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import { parse as parseXml } from 'ltx';
 import type Element from 'ltx/lib/Element';
 
 import { XMPPServer } from '../XMPPServer';
-import { XMPP_SERVER_DEFAULTS, type LabelCatalog, type MucJoinDecision, type MucMessageDecision, type XMPPServerConfig } from '../config';
+import {
+	XMPP_SERVER_DEFAULTS,
+	type LabelCatalog,
+	type ArchivePage,
+	type MucArchivedMessage,
+	type MucDelegates,
+	type MucJoinDecision,
+	type MucMessageDecision,
+	type UserCard,
+	type XMPPServerConfig,
+} from '../config';
 import { InvalidJidError } from '../errors';
 import type { IncomingChatMessage, IncomingPresence, XMPPServerEventMap } from '../events';
 import type { XMPPServerConfiguration } from './configuration';
+import { unescapeLocalpart } from '../jid/escaping';
 import { normalizeDomain, normalizeUserBareJid } from '../jid/normalize';
 import type { Logger as CoreLogger } from '../logger';
 import { isXMPPSettingKey, readXMPPServerConfiguration } from './configuration';
+import { fmnProfileDeviations } from './helpers/fmnProfile';
+import type { FmnProfileDeviation } from './helpers/fmnProfile';
 import { domainOfJid, localJidOf, localUsernameOf, remoteUsernameOf, toBareJid } from './helpers/jid';
 import { deriveInboundEventId, deriveInboundMessageId } from './helpers/messageId';
 import type { InboundEventKey, InboundMessageKey } from './helpers/messageId';
 import { mapPresenceToStatus, mapStatusToPresence } from './helpers/presence';
 import { mirroredRoomDisplayName, mirroredRoomName } from './helpers/remoteRoom';
+import type { MucAdminOutcome, MucAffiliationList, MucListAffiliation } from '../muc/admin';
+import type { MucOwnerOutcome, MucRoomConfigAnswer } from '../muc/owner';
+import type { XmppDnsResolver } from '../s2s/dnsResolver';
 import { parseReplaceId } from '../xml/correction';
 import { parseSecurityLabel } from '../xml/securityLabel';
+import { affiliationOf, hostedRoomSettings, memberStanding, roomSettingsChange } from './helpers/roomStanding';
+import type { HostedRoomVoice } from './helpers/roomStanding';
 import { createOrUpdateRoomOccupant, createOrUpdateXMPPUser } from './helpers/xmppUser';
-import type { XmppDnsResolver } from '../s2s/dnsResolver';
+import { PeerRejectionNotifier, recordSecurityEvent } from './securityEvents';
+import { mayChangeAffiliation, mayListAffiliation } from '../muc/admin';
 
 function toCoreLogger(logger: Logger): CoreLogger {
 	const log = (level: 'debug' | 'info' | 'warn' | 'error') => (obj: unknown, msg?: string) => {
@@ -52,7 +83,29 @@ function toCoreLogger(logger: Logger): CoreLogger {
 }
 
 /** Everything the hosted-MUC helpers need from a room document. */
-const HOSTED_ROOM_PROJECTION = { _id: 1, t: 1, u: 1, topic: 1, xmppFederation: 1 } as const;
+/** What an owner's configuration form shows of a hosted room (fmn-spiral-6 managed-rooms R11) */
+const ROOM_CONFIG_PROJECTION = {
+	_id: 1,
+	t: 1,
+	name: 1,
+	fname: 1,
+	description: 1,
+	ro: 1,
+	joinCodeRequired: 1,
+	xmppFederation: 1,
+} as const;
+
+const HOSTED_ROOM_PROJECTION = {
+	_id: 1,
+	t: 1,
+	u: 1,
+	topic: 1,
+	xmppFederation: 1,
+	ro: 1,
+	muted: 1,
+	unmuted: 1,
+	joinCodeRequired: 1,
+} as const;
 
 const coreRoomIdOf = (mucJid: string): string => mucJid.split('@')[0];
 
@@ -77,7 +130,7 @@ const destinationOf = (federation: NonNullable<IRoom['xmppFederation']>): string
 const parseSecurityLabels = (stanza: Element): Element[] => parseSecurityLabel(stanza)?.all ?? [];
 
 /** The settings that, with an active policy, turn security labels on (security-labels R4) */
-const SECURITY_LABEL_SETTING_KEYS = ['ABAC_Enabled', 'ABAC_Security_Labels_Enabled'];
+const SECURITY_LABEL_SETTING_KEYS = ['ABAC_Enabled', 'ABAC_Security_Labels_Enabled', 'ABAC_Security_Labels_Required'];
 
 const INBOUND_EVENTS = [
 	'connection.established',
@@ -121,6 +174,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 	private readonly logger = new Logger('XMPPServer');
 
+	private readonly peerRejectionNotifier = new PeerRejectionNotifier(this.logger);
+
 	private readonly forwardToRocketChat: boolean;
 
 	private readonly observeHandler: InboundHandlerObserver | undefined;
@@ -132,6 +187,9 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	private readonly eventIdsBeingSaved = new Set<string>();
 
 	private readonly latestInviteByRoomJid = new Map<string, Promise<void>>();
+
+	/** The hosted rooms registered with the core, by Rocket.Chat room id, with what decides who may speak in each (fmn-spiral-6 managed-rooms R6) */
+	private readonly hostedRooms = new Map<string, { roomId: string; voice: HostedRoomVoice }>();
 
 	private server: XMPPServer | undefined;
 
@@ -148,6 +206,15 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 	/** Whether labels are on; while they are off no label is carried either way (security-labels R4) */
 	private securityLabelsOn = false;
+
+	/** Whether a message must carry a label; read only to report on the FMN profile (fmn-spiral-6 profile R3) */
+	private securityLabelsRequired = false;
+
+	/** The configuration last read, which the FMN profile report reads too */
+	private configuration: XMPPServerConfiguration | undefined;
+
+	/** The FMN profile report last logged, so an unchanged one is not logged again (R4) */
+	private lastFmnProfileReport: string | undefined;
 
 	constructor({ forwardToRocketChat = true, observeHandler, resolver }: XMPPServerServiceOptions = {}) {
 		super();
@@ -168,6 +235,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			}
 			if (SECURITY_LABEL_SETTING_KEYS.includes(setting._id)) {
 				await this.loadSecurityLabelsOn();
+				this.reportFmnProfile();
 			}
 		});
 
@@ -175,14 +243,25 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			if (clientAction === 'updated') {
 				await this.onRoomUpdated(room);
 			}
+			if (clientAction === 'removed') {
+				this.onRoomDeleted(room._id);
+			}
+		});
+
+		this.onEvent('watch.subscriptions', async (data): Promise<void> => {
+			if (data.clientAction !== 'removed') {
+				await this.onSubscriptionChanged(data.subscription);
+			}
 		});
 
 		this.onEvent('abac.xmppPeerClearancesChanged', async (): Promise<void> => {
 			await this.loadPeerClearances();
+			this.reportFmnProfile();
 		});
 
 		this.onEvent('abac.securityPolicyChanged', async (): Promise<void> => {
 			await this.loadSecurityLabelsOn();
+			this.reportFmnProfile();
 		});
 
 		this.onEvent('license.module', async ({ module }): Promise<void> => {
@@ -219,7 +298,10 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	/** Labels are on with ABAC, the label setting and an active policy; when that cannot be read they are off (security-labels R4). */
 	private async loadSecurityLabelsOn(): Promise<void> {
 		try {
-			const [abacEnabled, labelsEnabled] = await Promise.all(SECURITY_LABEL_SETTING_KEYS.map((key) => Settings.get<boolean>(key)));
+			const [abacEnabled, labelsEnabled, labelsRequired] = await Promise.all(
+				SECURITY_LABEL_SETTING_KEYS.map((key) => Settings.get<boolean>(key)),
+			);
+			this.securityLabelsRequired = labelsRequired === true;
 			this.securityLabelsOn =
 				abacEnabled === true && labelsEnabled === true && !!(await AbacSecurityPolicies.findActive({ projection: { _id: 1 } }));
 		} catch (err) {
@@ -270,12 +352,50 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		this.reconfiguring = this.reconfiguring.then(async () => {
 			try {
 				const config = await readXMPPServerConfiguration((key) => Settings.get(key), await License.hasModule('federation'));
+				this.configuration = config;
 				await this.applyConfiguration(config);
+				this.reportFmnProfile();
 			} catch (err) {
 				this.logger.error({ msg: 'Failed to configure native XMPP server', err });
 			}
 		});
 		return this.reconfiguring;
+	}
+
+	/** Whether the FMN Spiral 6 profile is on, and every setting that keeps the workspace from it (fmn-spiral-6 profile R3, R5) */
+	async fmnProfileStatus(): Promise<{ on: boolean; deviations: FmnProfileDeviation[] }> {
+		const config = this.configuration;
+		if (!config?.enabled || !config.fmnProfile) {
+			return { on: false, deviations: [] };
+		}
+		return {
+			on: true,
+			deviations: fmnProfileDeviations({
+				config,
+				labelsOn: this.securityLabelsOn,
+				labelsRequired: this.securityLabelsRequired,
+				clearedDomains: new Set(this.peerClearances.keys()),
+			}),
+		};
+	}
+
+	/** Logs where the workspace falls short of the FMN profile while it is on, once per change (R4) */
+	private reportFmnProfile(): void {
+		void this.fmnProfileStatus().then(({ on, deviations }) => {
+			const report = on ? JSON.stringify(deviations) : undefined;
+			if (report === this.lastFmnProfileReport) {
+				return;
+			}
+			this.lastFmnProfileReport = report;
+			if (!on) {
+				return;
+			}
+			if (deviations.length) {
+				this.logger.warn({ msg: 'The workspace falls short of the FMN Spiral 6 profile', deviations });
+			} else {
+				this.logger.info('The workspace meets the FMN Spiral 6 profile');
+			}
+		});
 	}
 
 	private async applyConfiguration(config: XMPPServerConfiguration): Promise<void> {
@@ -299,6 +419,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		try {
 			const server = new XMPPServer(this.toCoreConfig(config), { resolver: this.resolver });
 			this.observeInboundEvents(server);
+			this.recordSecurityEvents(server);
 			if (this.forwardToRocketChat) {
 				this.attachHandlers(server, config);
 			} else {
@@ -469,11 +590,12 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 
 		await this.syncHostedRoomWithCore(room);
+		const subscription = await Subscriptions.findOneByRoomIdAndUserId(rid, userId, { projection: { roles: 1 } });
 		this.server.mucAddLocalOccupant({
 			roomId: coreRoomIdOf(room.xmppFederation.muc),
 			localJid,
 			nick: user.username,
-			role: room.u?._id === user._id ? 'moderator' : 'participant',
+			...memberStanding(room, user.username, subscription?.roles),
 		});
 	}
 
@@ -504,23 +626,79 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 		// The payload may be partial; a missing `t` must not read as a private group
 		const current = await Rooms.findOneById(room._id, { projection: HOSTED_ROOM_PROJECTION });
-		if (current) {
-			await this.syncHostedRoomWithCore(current);
+		if (current && isRoomXMPPHostedMuc(current) && (await this.syncHostedRoomWithCore(current))) {
+			await this.refreshStandings(current);
 		}
 	}
 
-	/** Registers a hosted room with the core, its subject labelled with the highest classification the room accepts (security-labels R15). */
-	private async syncHostedRoomWithCore(room: Pick<IRoom, '_id' | 't' | 'topic' | 'xmppFederation'>): Promise<void> {
-		if (!this.server || !isRoomXMPPHostedMuc(room)) {
+	/** Closes a deleted hosted room for its occupants, with the reason its owner gave, if any (fmn-spiral-6 managed-rooms R11) */
+	private onRoomDeleted(rid: string, reason?: string): void {
+		const hosted = this.hostedRooms.get(rid);
+		if (this.server && hosted) {
+			this.hostedRooms.delete(rid);
+			this.server.mucDestroyRoom(hosted.roomId, reason);
+		}
+	}
+
+	/** Gives the core a member's standing when their roles in a hosted room change (fmn-spiral-6 managed-rooms R7) */
+	private async onSubscriptionChanged(subscription: Pick<ISubscription, 'rid' | 'u' | 'roles'>): Promise<void> {
+		const hosted = this.hostedRooms.get(subscription.rid);
+		if (!this.server || !hosted) {
 			return;
 		}
+		const user = await Users.findOneById(subscription.u._id, { projection: { username: 1, xmppFederation: 1 } });
+		const bareJid = user && this.occupantJidOf(user);
+		if (user?.username && bareJid) {
+			this.server.mucUpdateStanding({ roomId: hosted.roomId, bareJid, ...memberStanding(hosted.voice, user.username, subscription.roles) });
+		}
+	}
+
+	/** Gives the core every member's standing, after a change to who may speak in the room (R7) */
+	private async refreshStandings(room: Pick<IRoom, '_id'> & HostedRoomVoice & Pick<IRoomXMPPHostedMuc, 'xmppFederation'>): Promise<void> {
+		const subscriptions = await Subscriptions.findByRoomId(room._id, { projection: { 'u._id': 1, 'roles': 1 } }).toArray();
+		const rolesOf = new Map(subscriptions.map(({ u, roles }) => [u._id, roles]));
+		const members = await Users.findByIds([...rolesOf.keys()], { projection: { username: 1, xmppFederation: 1 } }).toArray();
+		for (const member of members) {
+			const bareJid = this.occupantJidOf(member);
+			if (member.username && bareJid) {
+				this.server?.mucUpdateStanding({
+					roomId: coreRoomIdOf(room.xmppFederation.muc),
+					bareJid,
+					...memberStanding(room, member.username, rolesOf.get(member._id)),
+				});
+			}
+		}
+	}
+
+	/** The bare JID a member occupies a hosted room with: an XMPP user's own, a Rocket.Chat user's address on this server */
+	private occupantJidOf(user: Pick<IUser, '_id' | 'username' | 'xmppFederation'>): string | undefined {
+		return isUserXMPPFederated(user) ? user.username : this.addressOf(user);
+	}
+
+	/**
+	 * Registers a hosted room with the core, with its type (fmn-spiral-6 managed-rooms R1) and its subject labelled with the highest
+	 * classification the room accepts (security-labels R15). Tells whether who may speak in it changed since it was last registered.
+	 */
+	private async syncHostedRoomWithCore(
+		room: Pick<IRoom, '_id' | 't' | 'topic' | 'xmppFederation' | 'ro' | 'muted' | 'unmuted' | 'joinCodeRequired'>,
+	): Promise<boolean> {
+		if (!this.server || !isRoomXMPPHostedMuc(room)) {
+			return false;
+		}
+		const roomId = coreRoomIdOf(room.xmppFederation.muc);
 		const subjectLabel = await this.subjectLabelOf(room._id);
 		this.server?.mucCreateRoom({
-			roomId: coreRoomIdOf(room.xmppFederation.muc),
+			roomId,
 			public: room.t === 'c',
 			subject: room.topic ?? '',
+			settings: hostedRoomSettings(room),
 			...(subjectLabel && { subjectLabel }),
 		});
+
+		const voice = { ro: room.ro, muted: room.muted, unmuted: room.unmuted };
+		const previous = this.hostedRooms.get(room._id);
+		this.hostedRooms.set(room._id, { roomId, voice });
+		return !!previous && JSON.stringify(previous.voice) !== JSON.stringify(voice);
 	}
 
 	private async subjectLabelOf(rid: string): Promise<Element | undefined> {
@@ -538,6 +716,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 	/** Re-registers every hosted room and its local occupants with the core. */
 	private async registerHostedRooms(): Promise<void> {
+		this.hostedRooms.clear();
 		const rooms = await Rooms.findByXMPPRole('host-muc', { projection: HOSTED_ROOM_PROJECTION }).toArray();
 		for (const room of rooms) {
 			await this.syncHostedRoomWithCore(room);
@@ -549,16 +728,16 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	}
 
 	/** Re-publishes the room's local members as virtual occupants after a restart. */
-	private async registerLocalOccupants(room: Pick<IRoom, '_id' | 't' | 'u' | 'xmppFederation'>): Promise<void> {
+	private async registerLocalOccupants(
+		room: Pick<IRoom, '_id' | 't' | 'u' | 'xmppFederation' | 'ro' | 'muted' | 'unmuted'>,
+	): Promise<void> {
 		if (!this.server || !isRoomXMPPHostedMuc(room)) {
 			return;
 		}
 		const roomId = coreRoomIdOf(room.xmppFederation.muc);
-		const subscriptions = await Subscriptions.findByRoomId(room._id, { projection: { 'u._id': 1 } }).toArray();
-		const members = await Users.findByIds(
-			subscriptions.map(({ u }) => u._id),
-			{ projection: { username: 1, xmppFederation: 1 } },
-		).toArray();
+		const subscriptions = await Subscriptions.findByRoomId(room._id, { projection: { 'u._id': 1, 'roles': 1 } }).toArray();
+		const rolesOf = new Map(subscriptions.map(({ u, roles }) => [u._id, roles]));
+		const members = await Users.findByIds([...rolesOf.keys()], { projection: { username: 1, xmppFederation: 1 } }).toArray();
 
 		for (const member of members) {
 			// Remote occupants join by themselves
@@ -573,7 +752,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 				roomId,
 				localJid,
 				nick: member.username,
-				role: room.u?._id === member._id ? 'moderator' : 'participant',
+				...memberStanding(room, member.username, rolesOf.get(member._id)),
 			});
 		}
 	}
@@ -694,7 +873,18 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			domain: config.domain,
 			port: config.port,
 			mucSubdomain: config.mucSubdomain,
-			...(tlsProvided ? { requireTls: true, tls: { cert: config.tlsCert, key: config.tlsKey } } : { requireTls: false }),
+			...(tlsProvided
+				? {
+						requireTls: true,
+						tls: {
+							cert: config.tlsCert,
+							key: config.tlsKey,
+							...(config.tlsCa.trim() && { ca: config.tlsCa }),
+							...(config.tlsCrl.trim() && { crl: config.tlsCrl }),
+						},
+					}
+				: { requireTls: false }),
+			...(config.fmnProfile && { tlsProfile: 'fmn-spiral-6' as const, roomAdministration: true }),
 			allowedDomains: config.domainAllowList,
 			// Decode-only mode must not read the database
 			...(this.forwardToRocketChat && {
@@ -706,6 +896,28 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 							normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`),
 							params,
 						),
+					describeUser: (params) => this.describeUser(params),
+					roomHistory: (params) =>
+						this.roomHistory(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
+					queryRoomArchive: (params) =>
+						this.queryRoomArchive(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
+					archiveIdOf: (params) =>
+						this.archiveIdOf(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
+					administerRoom: (params) =>
+						this.administerRoom(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
+					listRoomAffiliation: (params) =>
+						this.listRoomAffiliation(
+							normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`),
+							params,
+						),
+					changeRoomSubject: (params) =>
+						this.changeRoomSubject(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
+					roomConfiguration: (params) =>
+						this.roomConfiguration(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
+					configureRoom: (params) =>
+						this.configureRoom(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
+					destroyRoom: (params) =>
+						this.destroyRoom(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
 					labelCatalog: (params) =>
 						this.labelCatalog(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
 					authorizeLabelDelivery: ({ securityLabel, domains }) =>
@@ -730,42 +942,490 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 	}
 
+	/** Keeps the federation's security events in the audit log, and tells administrators of refused peers (fmn-spiral-6 accounting). */
+	private recordSecurityEvents(server: XMPPServer): void {
+		server.on('connection.established', ({ domain, direction, authMethod, tls }) => {
+			void recordSecurityEvent(this.logger, 'xmpp.link.established', { domain, direction, authMethod, tls });
+		});
+		server.on('connection.lost', ({ domain, direction, error }) => {
+			void recordSecurityEvent(this.logger, 'xmpp.link.closed', { domain, direction, outcome: 'lost', error: error?.message });
+		});
+		server.on('connection.failed', ({ domain, error }) => {
+			void recordSecurityEvent(this.logger, 'xmpp.link.closed', { domain, direction: 'outbound', outcome: 'failed', error: error.message });
+		});
+		server.on('tls.peerRejected', ({ domain, direction, reason, detail }) => {
+			this.logger.error({ msg: 'XMPP peer refused: its certificate does not prove its domain', domain, direction, reason, detail });
+			void recordSecurityEvent(this.logger, 'xmpp.peer.rejected', { domain, direction, reason, detail });
+			void this.peerRejectionNotifier.notify(domain, reason);
+		});
+	}
+
 	/**
 	 * Hosted-room join policy: public channels are open to any federated domain,
 	 * private groups only to remote users who already hold a subscription (i.e. were invited),
 	 * and neither to a user banned from the room nor to a JID a user of this server holds as username.
 	 */
-	private async authorizeMucJoin(mucDomain: string, params: { roomId: string; occupantJid: string }): Promise<MucJoinDecision> {
+	private async authorizeMucJoin(
+		mucDomain: string,
+		params: { roomId: string; occupantJid: string; password?: string },
+		purpose: 'join' | 'archive' = 'join',
+	): Promise<MucJoinDecision> {
 		const mucJid = `${params.roomId}@${mucDomain}`;
-		const room = await Rooms.findOneByXMPPMucJid(mucJid, { projection: { _id: 1, t: 1, name: 1, abacAttributes: 1 } });
+		const room = await Rooms.findOneByXMPPMucJid(mucJid, {
+			projection: { _id: 1, t: 1, name: 1, abacAttributes: 1, ro: 1, muted: 1, unmuted: 1, joinCodeRequired: 1, joinCode: 1 },
+		});
 		if (!room) {
-			this.logger.warn({ msg: 'MUC join refused: no room hosts this JID', muc: mucJid, from: params.occupantJid });
-			return { allow: false, reason: 'forbidden' };
+			this.logger.warn({ msg: `MUC ${purpose} refused: no room hosts this JID`, muc: mucJid, from: params.occupantJid });
+			return this.refuseMucJoin(null, params.occupantJid, 'no-room', 'forbidden', purpose);
 		}
 
 		const occupant = remoteUsernameOf(params.occupantJid);
 		const holder = occupant ? await Users.findOneByUsername(occupant, { projection: { _id: 1, xmppFederation: 1 } }) : null;
 		if (holder && !isUserXMPPFederated(holder)) {
-			this.logger.warn({ msg: 'MUC join refused: a user of this server holds this JID', muc: mucJid, from: params.occupantJid });
-			return { allow: false, reason: 'forbidden' };
+			this.logger.warn({ msg: `MUC ${purpose} refused: a user of this server holds this JID`, muc: mucJid, from: params.occupantJid });
+			return this.refuseMucJoin(room, params.occupantJid, 'local-jid', 'forbidden', purpose);
 		}
-		const subscription = holder && (await Subscriptions.findOneByRoomIdAndUserId(room._id, holder._id, { projection: { status: 1 } }));
+		const subscription =
+			holder && (await Subscriptions.findOneByRoomIdAndUserId(room._id, holder._id, { projection: { status: 1, roles: 1 } }));
 		if (subscription && isBannedSubscription(subscription)) {
-			this.logger.warn({ msg: 'MUC join refused: banned from this room', muc: mucJid, from: params.occupantJid });
-			return { allow: false, reason: 'banned' };
+			this.logger.warn({ msg: `MUC ${purpose} refused: banned from this room`, muc: mucJid, from: params.occupantJid });
+			return this.refuseMucJoin(room, params.occupantJid, 'banned', 'banned', purpose);
 		}
 		if (room.abacAttributes?.length && !(await this.admittedByClearance(room, params.occupantJid))) {
-			this.logger.warn({ msg: 'MUC join refused: their server is not cleared for this room', muc: mucJid, from: params.occupantJid });
-			return { allow: false, reason: 'forbidden' };
+			this.logger.warn({ msg: `MUC ${purpose} refused: their server is not cleared for this room`, muc: mucJid, from: params.occupantJid });
+			return this.refuseMucJoin(room, params.occupantJid, 'not-cleared', 'forbidden', purpose);
 		}
-		if (room.t === 'c') {
-			return { allow: true };
+		if (isRoomWithJoinCode(room) && !subscription && params.password !== room.joinCode) {
+			this.logger.warn({ msg: `MUC ${purpose} refused: no or wrong password`, muc: mucJid, from: params.occupantJid });
+			return this.refuseMucJoin(room, params.occupantJid, 'wrong-password', 'not-authorized', purpose);
 		}
-		if (!subscription) {
-			this.logger.warn({ msg: 'MUC join refused: not a member of this private room', muc: mucJid, from: params.occupantJid });
-			return { allow: false, reason: 'members-only' };
+		if (room.t !== 'c' && !subscription) {
+			this.logger.warn({ msg: `MUC ${purpose} refused: not a member of this private room`, muc: mucJid, from: params.occupantJid });
+			return this.refuseMucJoin(room, params.occupantJid, 'members-only', 'members-only', purpose);
 		}
-		return { allow: true };
+		// An admitted joiner becomes a member if they were not one (hosted-muc R7)
+		return { allow: true, ...memberStanding(room, occupant ?? '', subscription?.roles) };
+	}
+
+	/**
+	 * The latest messages of a hosted room, read as the joining remote user: what Rocket.Chat would show them, and
+	 * nothing above their server's clearance (fmn-spiral-6 history R2, R4).
+	 */
+	private async roomHistory(
+		mucDomain: string,
+		{ roomId, occupantJid, limit, since }: { roomId: string; occupantJid: string; limit: number; since?: Date },
+	): Promise<MucArchivedMessage[]> {
+		const room = await Rooms.findOneByXMPPMucJid(`${roomId}@${mucDomain}`, { projection: { _id: 1 } });
+		if (!room) {
+			return [];
+		}
+		const reader = await this.remoteReader(occupantJid);
+		const messages = await Messages.findVisibleUserMessagesPage(
+			reader,
+			room._id,
+			{ ...(since && { start: since }), limit, newestFirst: true },
+			{ projection: { _id: 1, msg: 1, ts: 1, u: 1, securityLabel: 1 } },
+		).toArray();
+		return this.toArchivedMessages([...messages].reverse());
+	}
+
+	/** Gives stored messages as a hosted room's archive gives them back, each label as the XEP-0258 element it travels as. */
+	private async toArchivedMessages(
+		messages: Pick<IMessage, '_id' | 'msg' | 'ts' | 'u' | 'securityLabel'>[],
+	): Promise<MucArchivedMessage[]> {
+		const encoded = new Map<string, Promise<Element | undefined>>();
+		const labelOf = (label: ISecurityLabel): Promise<Element | undefined> => {
+			const key = JSON.stringify(label);
+			let element = encoded.get(key);
+			if (!element) {
+				element = Abac.encodeXmppLabel(label).then(
+					(xml) => (xml ? parseXml(xml) : undefined),
+					() => undefined,
+				);
+				encoded.set(key, element);
+			}
+			return element;
+		};
+
+		const archived: MucArchivedMessage[] = [];
+		for (const message of messages) {
+			const securityLabel = message.securityLabel && this.securityLabelsOn ? await labelOf(message.securityLabel) : undefined;
+			// A label that cannot be encoded must not leave as an unlabelled message (security-labels R11)
+			if (message.securityLabel && this.securityLabelsOn && !securityLabel) {
+				continue;
+			}
+			archived.push({
+				id: message._id,
+				// A remote author's username is their JID and their name the nick they last used (ADR 0006, ADR 0015)
+				nick: (message.u.username?.includes('@') && message.u.name) || message.u.username || message.u._id,
+				body: message.msg,
+				ts: message.ts,
+				...(securityLabel && { securityLabel }),
+			});
+		}
+		return archived;
+	}
+
+	/** Whom a remote user reads as: their mirrored clearance once labels are in use, unlabelled messages only when it cannot be read. */
+	private async remoteReader(occupantJid: string): Promise<MessageReader> {
+		try {
+			if ((await Settings.get<boolean>('ABAC_Security_Labels_In_Use')) !== true) {
+				return 'unrestricted';
+			}
+			const user = await createOrUpdateXMPPUser({ jid: toBareJid(occupantJid), clearanceOf: this.clearanceOf });
+			return (await Abac.getReaderAccess(user._id)) || [];
+		} catch (err) {
+			this.logger.error({ msg: 'Failed to read what a remote user may read; serving unlabelled messages only', occupantJid, err });
+			return [];
+		}
+	}
+
+	/** The `_id` a remote occupant's message will be stored under, when it can be known before storing (ADR 0014, ADR 0016). */
+	private async archiveIdOf(mucDomain: string, { roomId, occupantJid, id }: { roomId: string; occupantJid: string; id?: string }) {
+		if (!id) {
+			return undefined;
+		}
+		const room = await Rooms.findOneByXMPPMucJid(`${roomId}@${mucDomain}`, { projection: { _id: 1 } });
+		const archiveId = room && this.deriveMessageId({ rid: room._id, authorKey: normalizeUserBareJid(occupantJid), senderId: id });
+		if (!archiveId || (await Messages.findOneById(archiveId, { projection: { _id: 1 } }))) {
+			return undefined;
+		}
+		return archiveId;
+	}
+
+	/** The hosted room a remote user's request names, their Rocket.Chat account, and their affiliation to the room (fmn-spiral-6 managed-rooms R9) */
+	private async roomRequest(
+		mucDomain: string,
+		roomId: string,
+		requesterJid: string,
+	): Promise<
+		| { room: Pick<IRoom, '_id' | 't' | 'name'>; actor: IUser; affiliation: MucListAffiliation }
+		| { condition: 'item-not-found' | 'forbidden' }
+	> {
+		const room = await Rooms.findOneByXMPPMucJid(`${roomId}@${mucDomain}`, { projection: { _id: 1, t: 1, name: 1 } });
+		if (!room) {
+			return { condition: 'item-not-found' };
+		}
+		const actor = await this.findXMPPUser(requesterJid);
+		if (!actor) {
+			return { condition: 'forbidden' };
+		}
+		const subscription = await Subscriptions.findOneByRoomIdAndUserId(room._id, actor._id, { projection: { roles: 1, status: 1 } });
+		return { room, actor, affiliation: affiliationOf(subscription) };
+	}
+
+	/** The Rocket.Chat user a bare JID names: a user of this server by their address, a remote one by their JID, made when `create` asks */
+	private async userOfJid(bareJid: string, create: boolean): Promise<Pick<IUser, '_id' | 'username'> | null> {
+		if (this.server && domainOfJid(bareJid) === this.server.domain) {
+			return this.findLocalUser(bareJid);
+		}
+		const existing = await this.findXMPPUser(bareJid);
+		return existing || !create ? existing : createOrUpdateXMPPUser({ jid: bareJid, clearanceOf: this.clearanceOf });
+	}
+
+	/**
+	 * Makes a change an admin request asks of a hosted room, in Rocket.Chat as the requester, so their permissions there decide.
+	 * Affiliation changes keep XEP-0045's ranks: owners change anyone, admins only those below them (fmn-spiral-6 managed-rooms R9).
+	 */
+	private async administerRoom(
+		mucDomain: string,
+		{ roomId, requesterJid, change }: Parameters<NonNullable<MucDelegates['administerRoom']>>[0],
+	): Promise<MucAdminOutcome> {
+		const request = await this.roomRequest(mucDomain, roomId, requesterJid);
+		if ('condition' in request) {
+			return { ok: false, condition: request.condition };
+		}
+		const { room, actor } = request;
+		const target = await this.userOfJid(change.targetJid, 'affiliation' in change && change.affiliation !== 'none');
+		if (!target?.username) {
+			return { ok: false, condition: 'item-not-found' };
+		}
+		try {
+			if ('kick' in change) {
+				await Room.removeUserFromRoomAs(actor._id, room._id, target.username);
+			} else if ('voice' in change) {
+				await Room.setMemberVoice(actor._id, room._id, target.username, change.voice);
+			} else {
+				const subscription = await Subscriptions.findOneByRoomIdAndUserId(room._id, target._id, { projection: { roles: 1, status: 1 } });
+				const from = affiliationOf(subscription);
+				if (request.affiliation !== 'owner' && request.affiliation !== 'admin') {
+					return { ok: false, condition: 'forbidden' };
+				}
+				if (!mayChangeAffiliation(request.affiliation, from, change.affiliation)) {
+					return { ok: false, condition: 'not-allowed' };
+				}
+				await this.changeAffiliation(actor._id, room._id, { ...target, username: target.username }, from, change.affiliation);
+			}
+			return { ok: true };
+		} catch (err) {
+			const code = (err as { error?: unknown })?.error;
+			if (code === 'error-remove-last-owner' || code === 'error-you-are-last-owner') {
+				return { ok: false, condition: 'conflict' };
+			}
+			if (typeof code === 'string' && code.startsWith('error-')) {
+				return { ok: false, condition: 'not-allowed' };
+			}
+			this.logger.error({ msg: 'Failed to administer a hosted room', room: room._id, err });
+			return { ok: false, condition: 'internal-server-error' };
+		}
+	}
+
+	/** Gives a user an affiliation through the Rocket.Chat changes that stand for it: a ban, membership, the owner or moderator role */
+	private async changeAffiliation(
+		actorId: string,
+		rid: string,
+		target: Pick<IUser, '_id'> & { username: string },
+		from: MucListAffiliation,
+		to: MucListAffiliation,
+	): Promise<void> {
+		if (from === to) {
+			return;
+		}
+		if (to === 'outcast') {
+			await Room.setUserBanned(actorId, rid, target.username, true);
+			return;
+		}
+		if (from === 'outcast') {
+			await Room.setUserBanned(actorId, rid, target.username, false);
+		}
+		if (to === 'none') {
+			if (from !== 'outcast') {
+				await Room.removeUserFromRoomAs(actorId, rid, target.username);
+			}
+			return;
+		}
+		if (from === 'none' || from === 'outcast') {
+			await Room.addUsersToRoomAs(actorId, rid, [target.username]);
+		}
+		if (from === 'owner') {
+			await Room.removeUserRoleRoomScoped(actorId, target._id, rid, 'owner');
+		}
+		if (from === 'admin' || (from === 'owner' && to !== 'admin')) {
+			const roles = (await Subscriptions.findOneByRoomIdAndUserId(rid, target._id, { projection: { roles: 1 } }))?.roles;
+			if (roles?.includes('moderator')) {
+				await Room.removeUserRoleRoomScoped(actorId, target._id, rid, 'moderator');
+			}
+		}
+		if (to === 'admin' && from !== 'owner') {
+			await Room.addUserRoleRoomScoped(actorId, target._id, rid, 'moderator');
+		} else if (to === 'admin') {
+			const roles = (await Subscriptions.findOneByRoomIdAndUserId(rid, target._id, { projection: { roles: 1 } }))?.roles;
+			if (!roles?.includes('moderator')) {
+				await Room.addUserRoleRoomScoped(actorId, target._id, rid, 'moderator');
+			}
+		}
+		if (to === 'owner') {
+			await Room.addUserRoleRoomScoped(actorId, target._id, rid, 'owner');
+		}
+	}
+
+	/** Who in a hosted room holds an affiliation, for a requester XEP-0045 lets read that list (R9) */
+	private async listRoomAffiliation(
+		mucDomain: string,
+		{ roomId, requesterJid, affiliation }: Parameters<NonNullable<MucDelegates['listRoomAffiliation']>>[0],
+	): Promise<MucAffiliationList> {
+		const request = await this.roomRequest(mucDomain, roomId, requesterJid);
+		if ('condition' in request) {
+			return { allowed: false, condition: request.condition };
+		}
+		if (!mayListAffiliation(request.affiliation, affiliation)) {
+			return { allowed: false, condition: 'forbidden' };
+		}
+		const subscriptions = await Subscriptions.findByRoomId(request.room._id, {
+			projection: { 'u._id': 1, 'roles': 1, 'status': 1 },
+		}).toArray();
+		const holders = subscriptions.filter((subscription) => affiliationOf(subscription) === affiliation).map(({ u }) => u._id);
+		const users = await Users.findByIds(holders, { projection: { username: 1, xmppFederation: 1 } }).toArray();
+		const items = users.map((user) => this.occupantJidOf(user)).filter((jid): jid is string => !!jid);
+		return { allowed: true, items: items.map((jid) => ({ jid, affiliation })) };
+	}
+
+	/** Makes a moderator's new subject the hosted room's topic, when Rocket.Chat lets them edit the room (R10) */
+	private async changeRoomSubject(
+		mucDomain: string,
+		{ roomId, requesterJid, subject }: Parameters<NonNullable<MucDelegates['changeRoomSubject']>>[0],
+	): Promise<boolean> {
+		const request = await this.roomRequest(mucDomain, roomId, requesterJid);
+		if ('condition' in request || !(await Authorization.hasPermission(request.actor._id, 'edit-room', request.room._id))) {
+			return false;
+		}
+		try {
+			await Room.saveRoomTopic(request.room._id, subject, request.actor);
+			return true;
+		} catch (err) {
+			this.logger.warn({ msg: 'A hosted room subject change was refused', room: request.room._id, err });
+			return false;
+		}
+	}
+
+	/** A hosted room's configuration as Rocket.Chat holds it, for the room's owner (R11) */
+	private async roomConfiguration(
+		mucDomain: string,
+		{ roomId, requesterJid }: Parameters<NonNullable<MucDelegates['roomConfiguration']>>[0],
+	): Promise<MucRoomConfigAnswer> {
+		const request = await this.roomRequest(mucDomain, roomId, requesterJid);
+		if ('condition' in request) {
+			return { allowed: false, condition: request.condition };
+		}
+		const room = await Rooms.findOneById(request.room._id, { projection: ROOM_CONFIG_PROJECTION });
+		if (!room || !isRoomXMPPHostedMuc(room)) {
+			return { allowed: false, condition: 'item-not-found' };
+		}
+		if (request.affiliation !== 'owner') {
+			return { allowed: false, condition: 'forbidden' };
+		}
+		return {
+			allowed: true,
+			config: {
+				name: room.fname ?? room.name ?? '',
+				description: room.description ?? '',
+				public: room.t === 'c',
+				passwordProtected: !!room.joinCodeRequired,
+				moderated: !!room.ro,
+				whois: room.xmppFederation.whois ?? 'anyone',
+			},
+		};
+	}
+
+	/**
+	 * Makes the changes an owner's submitted form asks for, as the owner's Rocket.Chat account, so Rocket.Chat's permissions
+	 * decide. A password applies to a public room only, and protecting a room needs one (R11).
+	 */
+	private async configureRoom(
+		mucDomain: string,
+		{ roomId, requesterJid, change }: Parameters<NonNullable<MucDelegates['configureRoom']>>[0],
+	): Promise<MucOwnerOutcome> {
+		const request = await this.roomRequest(mucDomain, roomId, requesterJid);
+		if ('condition' in request) {
+			return { ok: false, condition: request.condition };
+		}
+		const room = await Rooms.findOneById(request.room._id, { projection: ROOM_CONFIG_PROJECTION });
+		if (!room || !isRoomXMPPHostedMuc(room)) {
+			return { ok: false, condition: 'item-not-found' };
+		}
+		if (request.affiliation !== 'owner') {
+			return { ok: false, condition: 'forbidden' };
+		}
+		if (!(await Authorization.hasPermission(request.actor._id, 'edit-room', room._id))) {
+			return { ok: false, condition: 'not-allowed' };
+		}
+
+		const settings = roomSettingsChange(room, change);
+		if ('condition' in settings) {
+			return { ok: false, ...settings };
+		}
+		try {
+			if (Object.keys(settings).length) {
+				await Room.saveRoomSettingsAs(request.actor._id, room._id, settings);
+			}
+			if (change.whois && change.whois !== (room.xmppFederation.whois ?? 'anyone')) {
+				await Rooms.setXMPPFederationById(room._id, { ...room.xmppFederation, whois: change.whois });
+				await this.onRoomUpdated(room);
+			}
+			return { ok: true };
+		} catch (err) {
+			return this.refusalOf(err, room._id, 'configure');
+		}
+	}
+
+	/** Deletes a hosted room as its owner's Rocket.Chat account, then closes it for its occupants with the owner's reason (R11) */
+	private async destroyRoom(
+		mucDomain: string,
+		{ roomId, requesterJid, reason }: Parameters<NonNullable<MucDelegates['destroyRoom']>>[0],
+	): Promise<MucOwnerOutcome> {
+		const request = await this.roomRequest(mucDomain, roomId, requesterJid);
+		if ('condition' in request) {
+			return { ok: false, condition: request.condition };
+		}
+		if (request.affiliation !== 'owner') {
+			return { ok: false, condition: 'forbidden' };
+		}
+		try {
+			await Room.eraseRoomAs(request.actor._id, request.room._id);
+		} catch (err) {
+			return this.refusalOf(err, request.room._id, 'destroy');
+		}
+		this.onRoomDeleted(request.room._id, reason);
+		return { ok: true };
+	}
+
+	/** The error a refused owner request is answered with: Rocket.Chat's refusals are `not-allowed`, anything else a failure */
+	private refusalOf(err: unknown, rid: string, action: string): MucOwnerOutcome {
+		const code = (err as { error?: unknown })?.error;
+		if (typeof code === 'string' && code.startsWith('error-')) {
+			return { ok: false, condition: 'not-allowed' };
+		}
+		this.logger.error({ msg: `Failed to ${action} a hosted room`, room: rid, err });
+		return { ok: false, condition: 'internal-server-error' };
+	}
+
+	/**
+	 * A page of a hosted room's archive, for a remote user the room would let in, read as them: what Rocket.Chat would
+	 * show them, and nothing above their server's clearance (fmn-spiral-6 history R5, R7).
+	 */
+	private async queryRoomArchive(
+		mucDomain: string,
+		{ roomId, requesterJid, start, end, after, before, fromEnd, max }: Parameters<NonNullable<MucDelegates['queryRoomArchive']>>[0],
+	): Promise<ArchivePage> {
+		const room = await Rooms.findOneByXMPPMucJid(`${roomId}@${mucDomain}`, { projection: { _id: 1 } });
+		if (!room) {
+			return { allowed: false, condition: 'item-not-found' };
+		}
+		if (!(await this.authorizeMucJoin(mucDomain, { roomId, occupantJid: requesterJid }, 'archive')).allow) {
+			return { allowed: false, condition: 'forbidden' };
+		}
+		const reader = await this.remoteReader(requesterJid);
+		// A message the requester's server may not read is no anchor, so paging cannot tell it exists
+		const anchor = async (id: string | undefined) => {
+			const message = id
+				? await Messages.findOneById(id, { projection: { _id: 1, ts: 1, rid: 1, securityLabel: 1, securityAccess: 1 } })
+				: undefined;
+			return message?.rid === room._id && isReadableBy(message, reader) ? { _id: message._id, ts: message.ts } : undefined;
+		};
+		const [afterMessage, beforeMessage] = await Promise.all([anchor(after), anchor(before)]);
+		if ((after && !afterMessage) || (before && !beforeMessage)) {
+			return { allowed: false, condition: 'item-not-found' };
+		}
+
+		const newestFirst = fromEnd || !!beforeMessage;
+		const found = await Messages.findVisibleUserMessagesPage(
+			reader,
+			room._id,
+			{
+				...(start && { start }),
+				...(end && { end }),
+				...(afterMessage && { after: afterMessage }),
+				...(beforeMessage && { before: beforeMessage }),
+				limit: max + 1,
+				newestFirst,
+			},
+			{ projection: { _id: 1, msg: 1, ts: 1, u: 1, securityLabel: 1 } },
+		).toArray();
+		const page = found.slice(0, max);
+		return {
+			allowed: true,
+			messages: await this.toArchivedMessages(newestFirst ? [...page].reverse() : page),
+			complete: found.length <= max,
+		};
+	}
+
+	/** Refuses a remote user's join, keeping the refusal in the audit log (fmn-spiral-6 accounting R1). */
+	private async refuseMucJoin(
+		room: Pick<IRoom, '_id' | 'name'> | null,
+		occupant: string,
+		refusal: XmppRoomJoinRefusal,
+		reason: Extract<MucJoinDecision, { allow: false }>['reason'],
+		purpose: 'join' | 'archive',
+	): Promise<MucJoinDecision> {
+		if (purpose === 'archive') {
+			return { allow: false, reason };
+		}
+		await recordSecurityEvent(this.logger, 'xmpp.room.join.refused', {
+			room: room && { _id: room._id, name: room.name },
+			occupant,
+			refusal,
+		});
+		return { allow: false, reason };
 	}
 
 	/** Decides a remote occupant's message before the hosted room reflects it to anyone (security-labels R12). */
@@ -1186,16 +1846,9 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		if (!this.server || !this.presenceEnabled) {
 			return;
 		}
-		const remoteJid = remoteUsernameOf(event.from);
-
 		const localUser = await this.findLocalUser(event.to);
-		const remoteUser = localUser && remoteJid && (await Users.findOneByUsername(remoteJid, { projection: { _id: 1 } }));
-		const sharesDm =
-			localUser &&
-			remoteUser &&
-			(await Rooms.findOneXMPPDirectMessageByUserIdAndRemoteJid(localUser._id, remoteJid, { projection: { _id: 1 } }));
 
-		if (sharesDm) {
+		if (localUser && (await this.sharesDirectMessage(localUser, event.from))) {
 			await this.server.sendSubscription({ from: event.to, to: event.from, type: 'subscribed' });
 			await this.server.sendSubscription({ from: event.to, to: event.from, type: 'subscribe' });
 		} else {
@@ -1203,8 +1856,38 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 	}
 
+	/** A local user's vCard, only for a remote user they already share an XMPP direct message with (fmn-spiral-6 info-handlers R3). */
+	private async describeUser({ localpart, requesterJid }: { localpart: string; requesterJid: string }): Promise<UserCard | undefined> {
+		const user = await Users.findOneLocalByUsernameIgnoringCase(unescapeLocalpart(localpart), {
+			projection: { _id: 1, username: 1, name: 1 },
+		});
+		if (!user?.username || !(await this.sharesDirectMessage(user, requesterJid))) {
+			return undefined;
+		}
+		return { nickname: user.username, ...(user.name && { fullName: user.name }) };
+	}
+
+	/** Whether the remote user `remoteJid` names already shares an XMPP direct message with `localUser` (ADR 0010). */
+	private async sharesDirectMessage(localUser: Pick<IUser, '_id'>, remoteJid: string): Promise<boolean> {
+		const remoteUsername = remoteUsernameOf(remoteJid);
+		const remoteUser = remoteUsername && (await Users.findOneByUsername(remoteUsername, { projection: { _id: 1 } }));
+		return (
+			!!remoteUser &&
+			!!(await Rooms.findOneXMPPDirectMessageByUserIdAndRemoteJid(localUser._id, remoteUsername, { projection: { _id: 1 } }))
+		);
+	}
+
 	/** Changes exactly when a setting the listener is bound to changes. */
 	private fingerprintOf(config: XMPPServerConfiguration): string {
-		return [config.domain, config.port, config.mucSubdomain, config.tlsCert, config.tlsKey].join('\0');
+		return [
+			config.domain,
+			config.port,
+			config.mucSubdomain,
+			config.tlsCert,
+			config.tlsKey,
+			config.tlsCa,
+			config.tlsCrl,
+			config.fmnProfile,
+		].join('\0');
 	}
 }

@@ -1,13 +1,27 @@
 import type Element from 'ltx/lib/Element';
 
 import type { ResolvedXMPPServerConfig } from '../config';
+import type { MucRoomSettings } from '../muc/standing';
 import { xml } from '../xml/build';
 import { buildStanzaError } from '../xml/errors';
-import { NS_DISCO_INFO, NS_DISCO_ITEMS, NS_MUC, NS_PING, NS_DIALBACK, NS_SEC_LABEL, NS_SEC_LABEL_CATALOG } from '../xml/namespaces';
+import {
+	NS_DISCO_INFO,
+	NS_DISCO_ITEMS,
+	NS_MUC,
+	NS_PING,
+	NS_DIALBACK,
+	NS_SEC_LABEL,
+	NS_SEC_LABEL_CATALOG,
+	NS_TIME,
+	NS_LAST_ACTIVITY,
+	NS_VCARD,
+	NS_MAM,
+} from '../xml/namespaces';
 
 export type DiscoItemsProvider = () => { jid: string; name?: string }[];
 
-export type MucRoomDescription = { roomId: string; public: boolean; subject?: string };
+/** `archive`: whether the room answers archive queries (fmn-spiral-6 history R5) */
+export type MucRoomDescription = { roomId: string; public: boolean; subject?: string; archive?: boolean } & MucRoomSettings;
 
 /** Resolves a hosted room by localpart; undefined when we host no such room. */
 export type MucRoomDescriber = (roomId: string) => MucRoomDescription | undefined;
@@ -65,6 +79,9 @@ export function buildDiscoReply(
 			query.cnode(xml('feature', { var: NS_DISCO_ITEMS }));
 			query.cnode(xml('feature', { var: NS_PING }));
 			query.cnode(xml('feature', { var: NS_DIALBACK }));
+			query.cnode(xml('feature', { var: NS_TIME }));
+			query.cnode(xml('feature', { var: NS_LAST_ACTIVITY }));
+			query.cnode(xml('feature', { var: NS_VCARD }));
 		}
 		if (securityLabels) {
 			query.cnode(xml('feature', { var: NS_SEC_LABEL }));
@@ -98,11 +115,13 @@ function buildRoomInfo(room: MucRoomDescription, securityLabels: boolean): Eleme
 		NS_DISCO_INFO,
 		NS_MUC,
 		'muc_persistent',
-		'muc_unmoderated',
-		'muc_nonanonymous',
+		room.moderated ? 'muc_moderated' : 'muc_unmoderated',
+		room.whois === 'moderators' ? 'muc_semianonymous' : 'muc_nonanonymous',
+		room.passwordProtected ? 'muc_passwordprotected' : 'muc_unsecured',
 		room.public ? 'muc_public' : 'muc_hidden',
 		room.public ? 'muc_open' : 'muc_membersonly',
 		...(securityLabels ? [NS_SEC_LABEL, NS_SEC_LABEL_CATALOG] : []),
+		...(room.archive ? [NS_MAM] : []),
 	]) {
 		query.cnode(xml('feature', { var: feature }));
 	}

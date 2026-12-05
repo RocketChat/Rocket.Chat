@@ -4,12 +4,14 @@ import type Element from 'ltx/lib/Element';
 import type { ResolvedXMPPServerConfig } from '../config';
 import type { XMPPServerEventMap } from '../events';
 import { getSubscriptionType, parseAvailabilityPresence, parseChatMessage } from '../handlers/parse';
-import { buildCatalogReply, isCatalogRequest } from '../iq/catalog';
+import type { IqRegistry } from '../iq/IqRegistry';
+import { buildCatalogReply } from '../iq/catalog';
 import { buildDiscoReply } from '../iq/disco';
 import type { DiscoItemsProvider, MucRoomDescriber } from '../iq/disco';
-import { buildPingReply, isPing } from '../iq/ping';
+import { buildPingReply } from '../iq/ping';
 import type { Logger } from '../logger';
 import { buildStanzaError } from '../xml/errors';
+import { NS_DISCO_INFO, NS_DISCO_ITEMS, NS_PING, NS_SEC_LABEL_CATALOG } from '../xml/namespaces';
 
 export type StanzaRouterDeps = {
 	config: ResolvedXMPPServerConfig;
@@ -21,6 +23,10 @@ export type StanzaRouterDeps = {
 	describeRoom?: MucRoomDescriber;
 	/** Returns true when it consumed the MUC-domain stanza. */
 	handleMucStanza?: (stanza: Element) => boolean;
+	/** The request IQ handlers; the router adds ping, disco and the label catalog to them. */
+	iq: IqRegistry;
+	/** Settles the request an IQ `result` or `error` answers; false when it answers none. */
+	settleIq?: (response: Element) => boolean;
 };
 
 /**
@@ -32,6 +38,11 @@ export class StanzaRouter {
 
 	constructor(private readonly deps: StanzaRouterDeps) {
 		this.logger = deps.logger.child({ component: 'router' });
+		const disco = (iq: Element) => buildDiscoReply(iq, deps.config, deps.listPublicRooms, deps.describeRoom);
+		deps.iq.register('get', 'ping', NS_PING, buildPingReply);
+		deps.iq.register('get', 'query', NS_DISCO_INFO, disco);
+		deps.iq.register('get', 'query', NS_DISCO_ITEMS, disco);
+		deps.iq.register('get', 'catalog', NS_SEC_LABEL_CATALOG, (iq) => this.answerCatalog(iq));
 	}
 
 	dispatch(stanza: Element): void {
@@ -101,45 +112,36 @@ export class StanzaRouter {
 	private handleIq(stanza: Element): void {
 		const { type } = stanza.attrs;
 		if (type === 'result' || type === 'error') {
-			this.logger.debug({ id: stanza.attrs.id, type }, 'Unmatched IQ response');
+			if (!this.deps.settleIq?.(stanza)) {
+				this.logger.debug({ id: stanza.attrs.id, type }, 'Unmatched IQ response');
+			}
+			return;
+		}
+		if (type !== 'get' && type !== 'set') {
+			this.deps.reply(buildStanzaError(stanza, 'bad-request', 'modify'));
 			return;
 		}
 
-		if (isPing(stanza)) {
-			return this.deps.reply(buildPingReply(stanza));
-		}
-
-		if (isCatalogRequest(stanza)) {
-			void this.answerCatalog(stanza);
-			return;
-		}
-
-		const disco = buildDiscoReply(stanza, this.deps.config, this.deps.listPublicRooms, this.deps.describeRoom);
-		if (disco) {
-			return this.deps.reply(disco);
-		}
-
-		// RFC 6120: unknown IQ get/set must be answered with an error, or peers hang
-		this.deps.reply(buildStanzaError(stanza, 'service-unavailable', 'cancel'));
+		// RFC 6120: every IQ get/set is answered, with an error when nothing here handles it, or peers hang
+		void this.deps.iq.answer(stanza).then((reply) => this.deps.reply(reply));
 	}
 
 	/** Answers a catalog request for this server or a hosted room with the labels the asking server may use (security-labels R19). */
-	private async answerCatalog(iq: Element): Promise<void> {
+	private async answerCatalog(iq: Element): Promise<Element> {
 		const { config } = this.deps;
 		const bareTo = (iq.attrs.to ?? '').split('/')[0];
 		const roomId = bareTo.endsWith(`@${config.mucDomain}`) ? bareTo.split('@')[0] : undefined;
 		const requesterDomain = (iq.attrs.from ?? '').split('/')[0].split('@').pop() ?? '';
 		const askable = roomId !== undefined || bareTo === config.domain || bareTo === config.mucDomain;
 		if (!askable || !config.securityLabelsOn() || !config.delegates.labelCatalog) {
-			this.deps.reply(buildStanzaError(iq, 'service-unavailable', 'cancel'));
-			return;
+			return buildStanzaError(iq, 'service-unavailable', 'cancel');
 		}
 		try {
 			const catalog = await config.delegates.labelCatalog({ roomId, requesterDomain });
-			this.deps.reply(catalog ? buildCatalogReply(iq, catalog) : buildStanzaError(iq, 'item-not-found', 'cancel'));
+			return catalog ? buildCatalogReply(iq, catalog) : buildStanzaError(iq, 'item-not-found', 'cancel');
 		} catch (err) {
 			this.logger.error({ err }, 'Label catalog failed');
-			this.deps.reply(buildStanzaError(iq, 'internal-server-error', 'wait'));
+			return buildStanzaError(iq, 'internal-server-error', 'wait');
 		}
 	}
 }

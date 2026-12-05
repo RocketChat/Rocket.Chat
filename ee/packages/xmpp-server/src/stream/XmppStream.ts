@@ -101,50 +101,58 @@ export class XmppStream extends Emitter<XmppStreamEvents> {
 	 * cannot be loaded or the handshake fails or times out.
 	 */
 	upgradeToTls(options: tls.TlsOptions & { isServer: boolean; servername?: string }): Promise<tls.TLSSocket> {
-		return new Promise((resolve, reject) => {
-			const rawSocket = this.socket;
-			this.detachSocket(rawSocket);
+		const rawSocket = this.socket;
+		this.detachSocket(rawSocket);
 
-			let tlsSocket: tls.TLSSocket;
-			try {
-				tlsSocket = options.isServer
-					? new tls.TLSSocket(rawSocket, {
-							isServer: true,
-							secureContext: tls.createSecureContext(options),
-							requestCert: true,
-							rejectUnauthorized: false,
-						})
-					: tls.connect({
-							socket: rawSocket,
-							servername: options.servername,
-							cert: options.cert,
-							key: options.key,
-							ca: options.ca,
-							rejectUnauthorized: false,
-						});
-			} catch (error) {
+		return new Promise((resolve, reject) => {
+			const fail = (error: unknown) => {
+				clearTimeout(timeout);
 				rawSocket.destroy();
 				reject(error instanceof Error ? error : new Error(String(error)));
-				return;
-			}
-
-			const timeout = setTimeout(() => {
-				tlsSocket.destroy();
-				reject(new Error('TLS handshake timeout'));
-			}, TLS_HANDSHAKE_TIMEOUT_MS);
-
-			tlsSocket.once(options.isServer ? 'secure' : 'secureConnect', () => {
+			};
+			const secured = (tlsSocket: tls.TLSSocket) => {
 				clearTimeout(timeout);
 				this.socket = tlsSocket;
 				this.attachSocket(tlsSocket);
 				resolve(tlsSocket);
-			});
+			};
+			const timeout = setTimeout(() => fail(new Error('TLS handshake timeout')), TLS_HANDSHAKE_TIMEOUT_MS);
 
-			tlsSocket.once('error', (error: Error) => {
-				clearTimeout(timeout);
-				tlsSocket.destroy();
-				reject(error);
-			});
+			try {
+				if (options.isServer) {
+					// A socket accepted through a TLS server is the only kind whose peer certificate Node verifies
+					const server = tls.createServer({
+						cert: options.cert,
+						key: options.key,
+						ca: options.ca,
+						minVersion: options.minVersion,
+						ciphers: options.ciphers,
+						crl: options.crl,
+						requestCert: true,
+						rejectUnauthorized: false,
+					});
+					server.once('secureConnection', secured);
+					server.once('tlsClientError', fail);
+					server.emit('connection', rawSocket);
+					return;
+				}
+
+				const tlsSocket = tls.connect({
+					socket: rawSocket,
+					servername: options.servername,
+					cert: options.cert,
+					key: options.key,
+					ca: options.ca,
+					minVersion: options.minVersion,
+					ciphers: options.ciphers,
+					crl: options.crl,
+					rejectUnauthorized: false,
+				});
+				tlsSocket.once('secureConnect', () => secured(tlsSocket));
+				tlsSocket.once('error', fail);
+			} catch (error) {
+				fail(error);
+			}
 		});
 	}
 

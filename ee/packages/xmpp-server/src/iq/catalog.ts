@@ -5,11 +5,6 @@ import { xml } from '../xml/build';
 import { NS_SEC_LABEL_CATALOG } from '../xml/namespaces';
 import { securityLabelChild } from '../xml/securityLabel';
 
-/** Whether `iq` asks for an XEP-0258 label catalog. */
-export function isCatalogRequest(iq: Element): boolean {
-	return iq.name === 'iq' && iq.attrs.type === 'get' && !!iq.getChild('catalog', NS_SEC_LABEL_CATALOG);
-}
-
 /** The XEP-0258 catalog result for `iq`, naming the entity the catalog is for. */
 export function buildCatalogReply(iq: Element, catalog: LabelCatalog): Element {
 	const to = iq.getChild('catalog', NS_SEC_LABEL_CATALOG)?.attrs.to ?? iq.attrs.to;

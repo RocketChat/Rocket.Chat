@@ -4,11 +4,14 @@ import type Element from 'ltx/lib/Element';
 
 import type { ResolvedXMPPServerConfig } from '../config';
 import { ConnectionFailedError } from '../errors';
+import type { XMPPServerEventMap } from '../events';
 import type { Logger } from '../logger';
 import { XmppStream } from './XmppStream';
 import type { DialbackVerdict } from '../s2s/dialback';
 import { generateDialbackKey } from '../s2s/dialback';
 import type { XmppDnsResolver } from '../s2s/dnsResolver';
+import { peerCertificateProblem } from '../s2s/saslExternal';
+import { requiresTrustedPeer, tlsSecurityOptions } from '../s2s/tlsProfile';
 import { xml } from '../xml/build';
 import { NS_DIALBACK, NS_SASL, NS_STREAMS, NS_TLS } from '../xml/namespaces';
 import { resolveElement } from '../xml/resolve';
@@ -32,6 +35,8 @@ export type OutboundSessionOptions = {
 		key: string;
 	}) => 'valid' | 'invalid';
 	onClosed?: (error?: Error) => void;
+	/** The peer was refused for its certificate (fmn-spiral-6 transport-security R4). */
+	onPeerRejected?: (rejection: Omit<XMPPServerEventMap['tls.peerRejected'], 'domain' | 'direction'>) => void;
 };
 
 type Waiter = {
@@ -47,6 +52,8 @@ type Waiter = {
  */
 export class OutboundSession {
 	authMethod: 'dialback' | 'sasl-external' | undefined;
+
+	private ageTimer: NodeJS.Timeout | undefined;
 
 	private stream: XmppStream | undefined;
 
@@ -127,6 +134,11 @@ export class OutboundSession {
 		this.assertOpen();
 		this.pending.length = 0;
 		this.authMethod = method;
+		const { maxSessionAgeMs } = this.options.config;
+		if (maxSessionAgeMs > 0) {
+			this.ageTimer = setTimeout(() => void this.close(), maxSessionAgeMs);
+			this.ageTimer.unref();
+		}
 	}
 
 	/**
@@ -195,17 +207,36 @@ export class OutboundSession {
 				cert: config.tls.cert,
 				key: config.tls.key,
 				ca: config.tls.ca,
+				...tlsSecurityOptions(config),
 			});
+			this.refuseUntrustedPeer();
 			this.stream.restart();
 			this.pending.length = 0;
 			this.stream.openStream({ from: this.options.localDomain, to: this.options.targetDomain });
 			await this.waitForStreamStart();
 			features = await this.waitForFeatures();
-		} else if (config.requireTls) {
+		} else if (config.requireTls || requiresTrustedPeer(config)) {
+			if (requiresTrustedPeer(config)) {
+				this.options.onPeerRejected?.({ reason: 'no-tls' });
+			}
 			throw new ConnectionFailedError(this.options.targetDomain, new Error('Peer does not offer STARTTLS'));
 		}
 
 		return features;
+	}
+
+	/** Under a profile that asks for it, ends the connection unless the peer's certificate proves its domain. */
+	private refuseUntrustedPeer(): void {
+		const { tlsSocket } = this.stream ?? {};
+		if (!requiresTrustedPeer(this.options.config) || !tlsSocket) {
+			return;
+		}
+		const reason = peerCertificateProblem(tlsSocket, this.options.targetDomain);
+		if (reason) {
+			const detail = tlsSocket.authorizationError ? String(tlsSocket.authorizationError) : undefined;
+			this.options.onPeerRejected?.({ reason, ...(detail && { detail }) });
+			throw new ConnectionFailedError(this.options.targetDomain, new Error(`Peer certificate refused: ${reason}`));
+		}
 	}
 
 	private async connectSocket(): Promise<net.Socket> {
@@ -384,6 +415,7 @@ export class OutboundSession {
 		this.closed = true;
 		this.closedError = error;
 		this.authMethod = undefined;
+		clearTimeout(this.ageTimer);
 
 		const failure = error ?? new ConnectionFailedError(this.options.targetDomain, new Error('Stream closed'));
 		for (const waiter of this.waiters) {

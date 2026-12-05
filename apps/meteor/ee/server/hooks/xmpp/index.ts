@@ -92,10 +92,11 @@ beforeCreateRoomCallback.add(
 		if (!isXMPPServerEnabled()) {
 			throw new ClientSafeError('error-xmpp-federation-disabled', 'XMPP federation is not enabled');
 		}
-		if (data.federated || data.encrypted || data.ro) {
+		// A read-only room is a moderated room, which XMPP occupants see and obey (fmn-spiral-6 managed-rooms R3)
+		if (data.federated || data.encrypted || data.broadcast) {
 			throw new ClientSafeError(
 				'error-xmpp-room-options-not-allowed',
-				'An XMPP federated room cannot also be Matrix federated, encrypted, read-only or broadcast',
+				'An XMPP federated room cannot also be Matrix federated, encrypted or broadcast',
 			);
 		}
 		if (!data.name) {

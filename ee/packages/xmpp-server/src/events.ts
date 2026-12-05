@@ -39,6 +39,14 @@ export type XMPPServerEventMap = {
 	'connection.established': { domain: string; direction: 'inbound' | 'outbound'; tls: boolean; authMethod: 'dialback' | 'sasl-external' };
 	'connection.lost': { domain: string; direction: 'inbound' | 'outbound'; error?: Error };
 	'connection.failed': { domain: string; attempts: number; error: Error };
+	/** A peer was refused because its certificate does not prove its domain (fmn-spiral-6 transport-security R4). */
+	'tls.peerRejected': {
+		domain: string;
+		direction: 'inbound' | 'outbound';
+		reason: 'no-certificate' | 'untrusted-certificate' | 'name-mismatch' | 'no-tls';
+		/** The TLS library's reason the certificate is untrusted, e.g. `CERT_REVOKED`. */
+		detail?: string;
+	};
 	'error': { scope: 'stream' | 'stanza' | 'dialback' | 'muc' | 'internal'; domain?: string; error: Error; raw?: Element };
 
 	'message.received': IncomingChatMessage;

@@ -8,6 +8,7 @@ import { normalizeRoomJid, normalizeUserBareJid } from '../jid/normalize';
 import type { Logger } from '../logger';
 import { MucRoom } from './MucRoom';
 import type { MucRoomEvents } from './MucRoom';
+import type { MucRoomSettings } from './standing';
 import { parseMucInvite, splitOccupantJid } from './stanzas';
 import { buildStanzaError } from '../xml/errors';
 import { NS_MUC } from '../xml/namespaces';
@@ -32,7 +33,7 @@ export class MucService {
 		this.logger = deps.logger.child({ component: 'muc' });
 	}
 
-	createRoom(params: { roomId: string; public?: boolean; subject?: string; subjectLabel?: Element }): MucRoom {
+	createRoom(params: { roomId: string; public?: boolean; subject?: string; subjectLabel?: Element; settings?: MucRoomSettings }): MucRoom {
 		if (params.public !== undefined) {
 			if (params.public) {
 				this.publicRooms.add(params.roomId);
@@ -43,6 +44,9 @@ export class MucService {
 
 		const existing = this.rooms.get(params.roomId);
 		if (existing) {
+			if (params.settings) {
+				existing.configure(params.settings);
+			}
 			if (params.subject !== undefined) {
 				void existing.setSubject(params.subject, params.subjectLabel).catch((err) => this.logger.error({ err }, 'MUC subject failed'));
 			}
@@ -54,10 +58,22 @@ export class MucService {
 			roomJid,
 			subject: params.subject,
 			subjectLabel: params.subjectLabel,
+			settings: params.settings,
 			send: this.deps.send,
 			authorizeJoin: this.deps.config.delegates.authorizeMucJoin,
 			authorizeMessage: this.deps.config.delegates.authorizeMucMessage,
 			authorizeDelivery: this.deps.config.delegates.authorizeLabelDelivery,
+			history: this.deps.config.delegates.roomHistory,
+			archiveIdOf: this.deps.config.delegates.archiveIdOf,
+			archive: this.deps.config.delegates.queryRoomArchive,
+			...(this.deps.config.roomAdministration && {
+				administer: this.deps.config.delegates.administerRoom,
+				listAffiliation: this.deps.config.delegates.listRoomAffiliation,
+				changeSubject: this.deps.config.delegates.changeRoomSubject,
+				roomConfiguration: this.deps.config.delegates.roomConfiguration,
+				configure: this.deps.config.delegates.configureRoom,
+				destroy: this.deps.config.delegates.destroyRoom,
+			}),
 			securityLabelsOn: this.deps.config.securityLabelsOn,
 			decisionTimeoutMs: this.deps.config.mucDecisionTimeoutMs,
 			emit: (event, ...args) => this.forwardRoomEvent(params.roomId, event, args),
@@ -72,10 +88,44 @@ export class MucService {
 		if (!room) {
 			return undefined;
 		}
-		return { roomId, public: this.publicRooms.has(roomId), subject: room.currentSubject };
+		return {
+			roomId,
+			public: this.publicRooms.has(roomId),
+			subject: room.currentSubject,
+			...room.currentSettings,
+			archive: !!this.deps.config.delegates.queryRoomArchive,
+		};
 	}
 
-	destroyRoom(roomId: string): void {
+	/** Answers an archive query to a hosted room; one to anything else is not the room service's to answer (fmn-spiral-6 history R5). */
+	answerArchiveQuery(iq: Element): Promise<Element> | undefined {
+		return this.answerRoomQuery(iq, (room) => room.answerArchiveQuery(iq));
+	}
+
+	/** Answers an admin request to a hosted room (fmn-spiral-6 managed-rooms R9) */
+	answerAdminQuery(iq: Element): Promise<Element> | undefined {
+		return this.answerRoomQuery(iq, (room) => room.answerAdminQuery(iq));
+	}
+
+	/** Answers an owner request to a hosted room (fmn-spiral-6 managed-rooms R11) */
+	answerOwnerQuery(iq: Element): Promise<Element> | undefined {
+		return this.answerRoomQuery(iq, (room) => room.answerOwnerQuery(iq));
+	}
+
+	/** Hands a query to a hosted room's bare JID to the room; one to anything else is not the room service's to answer */
+	private answerRoomQuery(iq: Element, answer: (room: MucRoom) => Promise<Element>): Promise<Element> | undefined {
+		const to = iq.attrs.to ?? '';
+		const at = to.indexOf('@');
+		if (at <= 0 || to.includes('/') || to.slice(at + 1) !== this.deps.config.mucDomain) {
+			return undefined;
+		}
+		const room = this.rooms.get(to.slice(0, at));
+		return room ? answer(room) : Promise.resolve(buildStanzaError(iq, 'item-not-found', 'cancel'));
+	}
+
+	/** Closes a hosted room and forgets it */
+	destroyRoom(roomId: string, reason?: string): void {
+		this.rooms.get(roomId)?.close(reason);
 		this.rooms.delete(roomId);
 		this.publicRooms.delete(roomId);
 	}
