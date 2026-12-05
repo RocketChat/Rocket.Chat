@@ -81,4 +81,10 @@ export const createMiscSettings = async () => {
 		type: 'boolean',
 		hidden: true,
 	});
+
+	// Records that a security policy was ever activated, so it must keep its value whatever the licence holds
+	await settingsRegistry.add('ABAC_Security_Labels_In_Use', false, {
+		type: 'boolean',
+		hidden: true,
+	});
 };
