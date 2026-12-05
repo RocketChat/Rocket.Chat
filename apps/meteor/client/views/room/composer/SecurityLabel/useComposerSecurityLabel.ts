@@ -2,9 +2,20 @@ import { roomTakesSecurityLabels } from '@rocket.chat/core-typings';
 import type { IMessage, IRoom, ISecurityLabel, SecurityLabelOptions } from '@rocket.chat/core-typings';
 import { isTruthy } from '@rocket.chat/tools';
 import { useSetting } from '@rocket.chat/ui-contexts';
+import { useEffect } from 'react';
 
 import { combineQuotedLabels, useSecurityLabelOptions } from '../../../../components/ABAC/SecurityLabels';
-import { useSecurityLabelChoices } from '../../../../lib/chats/securityLabelChoices';
+import { categoryKeyOf } from '../../../../components/ABAC/SecurityLabels/categoryKey';
+import { chooseSecurityLabel, useSecurityLabelChoices } from '../../../../lib/chats/securityLabelChoices';
+
+const offersLabel = (options: SecurityLabelOptions, label: ISecurityLabel): boolean => {
+	const categories = new Set(options.tags.flatMap(({ categories }) => categories.map(categoryKeyOf)));
+	return (
+		label.policyId === options.policyId &&
+		options.classifications.some(({ lacv }) => lacv === label.classification) &&
+		label.categories.every((category) => categories.has(categoryKeyOf(category)))
+	);
+};
 
 const workspaceDefaultLabel = (options: SecurityLabelOptions | undefined, mode: string): ISecurityLabel | undefined => {
 	const classifications = options?.classifications ?? [];
@@ -53,6 +64,14 @@ export const useComposerSecurityLabel = (
 	const chosenLabel = useSecurityLabelChoices((choices) => choices[room._id]);
 	const { data: options } = useSecurityLabelOptions(room._id, 'sender', offered);
 
+	// A pick the room no longer takes, because labels were turned off or its attributes changed, must not reach the server
+	const pickWithdrawn = Boolean(chosenLabel && (!offered || (options && !offersLabel(options, chosenLabel))));
+	useEffect(() => {
+		if (pickWithdrawn) {
+			chooseSecurityLabel(room._id, undefined);
+		}
+	}, [pickWithdrawn, room._id]);
+
 	if (!offered) {
 		return { offered, chosen: false, missing: false };
 	}
@@ -78,7 +97,8 @@ export const useComposerSecurityLabel = (
 		};
 	}
 
-	const label = chosenLabel ?? defaultLabel;
+	const pick = pickWithdrawn ? undefined : chosenLabel;
+	const label = pick ?? defaultLabel;
 
-	return { offered, label, defaultLabel, chosen: Boolean(chosenLabel), missing: required && !label, options };
+	return { offered, label, defaultLabel, chosen: Boolean(pick), missing: required && !label, options };
 };

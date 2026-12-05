@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import MessageBox from './MessageBox';
 import type { createComposerAPI } from './createComposerAPI';
 import type { ChatAPI } from '../../../../lib/chats/ChatAPI';
+import { chooseSecurityLabel, getChosenSecurityLabel } from '../../../../lib/chats/securityLabelChoices';
 import { Messages } from '../../../../stores';
 import { useFileUpload } from '../../body/hooks/useFileUpload';
 import { useChat } from '../../contexts/ChatContext';
@@ -215,7 +216,12 @@ describe('MessageBox security labels', () => {
 			})
 			.withEndpoint('POST', '/v1/rooms.saveDraft', () => null)
 			.withEndpoint('GET', '/v1/abac/rooms/:rid/security-labels/options', () => ({
-				options: { policyId: '1.2.3', policyName: 'NORTH SHIELD', classifications: [], tags: [] },
+				options: {
+					policyId: '1.2.3',
+					policyName: 'NORTH SHIELD',
+					classifications: [{ lacv: 1, name: 'UNCLASSIFIED', marking: 'NS 1', color: '#2E7D32' }],
+					tags: [],
+				},
 			}))
 			.withEndpoint('POST', '/v1/abac/security-labels/describe', ({ label }) => ({
 				valid: true,
@@ -244,6 +250,34 @@ describe('MessageBox security labels', () => {
 		await userEvent.type(screen.getByRole('textbox', { name: 'Message #intel' }), 'hello');
 
 		expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled();
+	});
+
+	it('drops a label picked before the room turned labels off, so the next message goes without one', async () => {
+		chooseSecurityLabel('rid', { policyId: '1.2.3', classification: 2, categories: [] });
+
+		renderLabelled({ enabled: false });
+
+		await waitFor(() => expect(getChosenSecurityLabel('rid')).toBeUndefined());
+	});
+
+	it('drops a picked label the room no longer offers', async () => {
+		chooseSecurityLabel('rid', { policyId: '1.2.3', classification: 4, categories: [] });
+
+		renderLabelled({ enabled: true });
+
+		await waitFor(() => expect(getChosenSecurityLabel('rid')).toBeUndefined());
+		expect(await screen.findByRole('button', { name: 'Security label' })).toHaveTextContent('Select label');
+	});
+
+	it('keeps a picked label the room still offers', async () => {
+		const picked = { policyId: '1.2.3', classification: 1, categories: [] };
+		chooseSecurityLabel('rid', picked);
+
+		renderLabelled({ enabled: true });
+
+		expect(await screen.findByRole('button', { name: 'Security label' })).toHaveTextContent('NS-1');
+		expect(getChosenSecurityLabel('rid')).toEqual(picked);
+		chooseSecurityLabel('rid', undefined);
 	});
 
 	it('shows no label in a room without labels', () => {
