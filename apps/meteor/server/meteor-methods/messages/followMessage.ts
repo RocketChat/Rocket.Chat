@@ -4,6 +4,7 @@ import type { IMessage, IUser } from '@rocket.chat/core-typings';
 import { Messages } from '@rocket.chat/models';
 
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
+import { isMessageReadableBy } from '../../lib/messages/isMessageReadableBy';
 import { follow } from '../../lib/messaging/threads/functions';
 import { notifyOnMessageChange } from '../../lib/notifyListener';
 import { settings } from '../../settings';
@@ -14,7 +15,7 @@ export const followMessage = async (user: IUser, { mid }: { mid: IMessage['_id']
 	}
 
 	const message = await Messages.findOneById(mid);
-	if (!message) {
+	if (!message || !(await isMessageReadableBy(user._id, message))) {
 		throw new ClientSafeError('error-invalid-message', 'Invalid message', {
 			method: 'followMessage',
 		});

@@ -8,6 +8,7 @@ import { isTruthy } from '@rocket.chat/tools';
 import { settings } from '../../../settings';
 import { canAccessRoomAsync, roomAccessAttributes } from '../../authorization';
 import { hasPermissionAsync } from '../../authorization/hasPermission';
+import { isMessageReadableBy } from '../../messages/isMessageReadableBy';
 import { isTheLastMessage } from '../../messages/isTheLastMessage';
 import { securityLabelFieldsOf } from '../../messages/securityLabelFields';
 import { notifyOnRoomChangedById, notifyOnMessageChange } from '../../notifyListener';
@@ -35,7 +36,7 @@ const shouldAdd = (attachments: MessageAttachment[], attachment: MessageQuoteAtt
 
 export async function pinMessage(message: IMessage, userId: string, pinnedAt?: Date) {
 	let originalMessage = await Messages.findOneById(message._id);
-	if (!originalMessage?.rid) {
+	if (!originalMessage?.rid || !(await isMessageReadableBy(userId, originalMessage))) {
 		throw new ClientSafeError('error-invalid-message', 'Message you are pinning was not found', {
 			method: 'pinMessage',
 			action: 'Message_pinning',
@@ -124,7 +125,7 @@ export const unpinMessage = async (userId: string, message: IMessage) => {
 	}
 
 	let originalMessage = await Messages.findOneById(message._id);
-	if (originalMessage?._id == null) {
+	if (originalMessage?._id == null || !(await isMessageReadableBy(userId, originalMessage))) {
 		throw new ClientSafeError('error-invalid-message', 'Message you are unpinning was not found', {
 			method: 'unpinMessage',
 			action: 'Message_pinning',

@@ -43,6 +43,7 @@ before(async () => {
 	mock.module('../../authorization/hasPermission', { exports: { hasPermissionAsync: hasPermissionAsyncMock } });
 	mock.module('../emoji', { exports: { emoji: { list: emojiList } } });
 	mock.module('../../messages/isTheLastMessage', { exports: { isTheLastMessage: isTheLastMessageMock } });
+	mock.module('../../messages/isMessageReadableBy', { exports: { isMessageReadableBy: sinon.stub().resolves(true) } });
 	mock.module('../../notifyListener', {
 		exports: {
 			notifyOnMessageChange: notifyOnMessageChangeMock,

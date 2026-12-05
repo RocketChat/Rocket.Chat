@@ -141,6 +141,27 @@ service once per user and kept for ten seconds, and dropped when the security po
 service gives no answer, the subscriber receives nothing labelled. The full message, label included,
 still crosses the broker between services: the filter runs where the subscriber's socket is.
 
+### Around a labelled message
+
+Members a label does not clear get nothing from it besides the gap in the room
+(`getUnclearedMemberIds`): no unread, mention, alert or thread-unread count, and no push, e-mail or
+desktop notification. Cleared members are notified without the content ("Sent a labelled message"),
+since notifications leave through services that hold no clearance. The room keeps a labelled last
+message without its content (`roomLastMessage`), because every member receives the same room document,
+and the sidebar shows "Labelled message" in its place.
+
+| Side channel | Outcome |
+|---|---|
+| Reactions, stars, pins, follow, report, read receipts, thread read marks | refused as if the message did not exist, for a user it does not clear |
+| Quotes and permalinks | the quoting message's label must dominate the quoted one (sending rules) |
+| Discussions | rooms with labels cannot have discussions |
+| Outgoing webhooks | not triggered by labelled messages |
+| Typing indicators | accepted: they show activity, not content |
+| Moderation console | open gap: a report keeps a copy of the message, shown to moderators whatever their clearance |
+| Apps-Engine message events (`IPostMessageSent` and the like) | open gap: events reach every app, whatever its user's clearance |
+| AI search index | open gap: the external index receives message text; results are filtered on the way back |
+| Smarsh compliance archive | accepted for now as a server function; who may receive it is an open gap |
+
 ## Where the code lives
 
 | Part | Location |

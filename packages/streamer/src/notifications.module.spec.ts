@@ -249,11 +249,11 @@ describe('NotificationsModule', () => {
 	});
 
 	describe('labelled messages on the room stream', () => {
-		const requirement = { policyId: '1', classification: '2', required: ['k'], anyOf: [] };
+		const requirement = { policyId: '1', classification: 2, required: ['k'], anyOf: [] };
 		const labelled = {
 			_id: 'm1',
 			rid: 'room1',
-			securityLabel: { policyId: '1', classification: '2', categories: [] },
+			securityLabel: { policyId: '1', classification: 2, categories: [] },
 			securityAccess: requirement,
 		};
 		const subscriber = (userId: string | undefined) => ({ userId, _session: { userId } }) as any;
@@ -264,7 +264,7 @@ describe('NotificationsModule', () => {
 			jest
 				.mocked(Abac.getReaderAccess)
 				.mockImplementation(async (userId: string) =>
-					userId === 'cleared' ? [{ policyId: '1', classifications: ['1', '2'], keys: ['k'] }] : [],
+					userId === 'cleared' ? [{ policyId: '1', classifications: [1, 2], keys: ['k'] }] : [],
 				);
 		});
 

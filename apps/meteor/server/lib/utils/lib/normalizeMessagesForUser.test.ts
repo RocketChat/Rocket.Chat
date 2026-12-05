@@ -31,8 +31,8 @@ describe('normalizeMessagesForUser', () => {
 	});
 
 	it('should leave out the labelled messages the reader is not cleared for', async () => {
-		getMessageReader.withArgs('reader').resolves([{ policyId: '1', classifications: ['1'], keys: ['a'] }]);
-		const label = { policyId: '1', classification: '1', categories: [] };
+		getMessageReader.withArgs('reader').resolves([{ policyId: '1', classifications: [1], keys: ['a'] }]);
+		const label = { policyId: '1', classification: 1, categories: [] };
 		const messages = await normalizeMessagesForUser(
 			[
 				{ _id: 'plain', u: { _id: 'u1', username: 'alice' } },
@@ -40,13 +40,13 @@ describe('normalizeMessagesForUser', () => {
 					_id: 'cleared',
 					u: { _id: 'u1', username: 'alice' },
 					securityLabel: label,
-					securityAccess: { policyId: '1', classification: '1', required: ['a'], anyOf: [] },
+					securityAccess: { policyId: '1', classification: 1, required: ['a'], anyOf: [] },
 				},
 				{
 					_id: 'uncleared',
 					u: { _id: 'u1', username: 'alice' },
 					securityLabel: label,
-					securityAccess: { policyId: '1', classification: '1', required: ['b'], anyOf: [] },
+					securityAccess: { policyId: '1', classification: 1, required: ['b'], anyOf: [] },
 				},
 				{ _id: 'no-requirement', u: { _id: 'u1', username: 'alice' }, securityLabel: label },
 			],

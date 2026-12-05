@@ -5,6 +5,7 @@ import { Messages, Subscriptions, Rooms } from '@rocket.chat/models';
 
 import { settings } from '../../../settings';
 import { canAccessRoomAsync, roomAccessAttributes } from '../../authorization';
+import { isMessageReadableBy } from '../../messages/isMessageReadableBy';
 import { isTheLastMessage } from '../../messages/isTheLastMessage';
 import { notifyOnRoomChangedById, notifyOnMessageChange } from '../../notifyListener';
 
@@ -22,7 +23,8 @@ export const starMessage = async (user: IUser, message: Pick<IMessage, 'rid' | '
 	if (!subscription) {
 		return false;
 	}
-	if (!(await Messages.findOneByRoomIdAndMessageId(message.rid, message._id))) {
+	const stored = await Messages.findOneByRoomIdAndMessageId(message.rid, message._id);
+	if (!stored || !(await isMessageReadableBy(user._id, stored))) {
 		return false;
 	}
 

@@ -451,6 +451,11 @@ class RocketChatIntegrationHandler {
 			return;
 		}
 
+		// An outgoing webhook's address holds no clearance, so it is sent no labelled message.
+		if (message && 'securityLabel' in message && message.securityLabel) {
+			return;
+		}
+
 		outgoingLogger.debug({ msg: 'Starting search for triggers for room', roomId: room ? room._id : '__any' });
 
 		const triggersToExecute = this.getTriggersToExecute(room, message);
