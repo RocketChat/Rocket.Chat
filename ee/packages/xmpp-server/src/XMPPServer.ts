@@ -6,6 +6,9 @@ import type { XMPPServerConfig, ResolvedXMPPServerConfig } from './config';
 import { resolveConfig } from './config';
 import { NotJoinedToRemoteRoomError, ServerNotRunningError } from './errors';
 import type { ConnectionStatus, XMPPServerEventMap } from './events';
+import { IqRegistry } from './iq/IqRegistry';
+import type { IqRequestHandler, IqRequestType } from './iq/IqRegistry';
+import { IqTracker } from './iq/IqTracker';
 import { normalizeRoomJid, normalizeUserBareJid } from './jid/normalize';
 import type { Logger } from './logger';
 import type { MucOccupant } from './muc/MucRoom';
@@ -57,6 +60,10 @@ export class XMPPServer {
 
 	private readonly router: StanzaRouter;
 
+	private readonly iqHandlers = new IqRegistry();
+
+	private readonly iqRequests: IqTracker;
+
 	private readonly muc: MucService;
 
 	private readonly remoteMucSessions = new Map<string, RemoteMucSession>();
@@ -73,6 +80,7 @@ export class XMPPServer {
 			logger: this.logger,
 			send: (stanza) => this.reply(stanza),
 		});
+		this.iqRequests = new IqTracker({ send: (stanza) => this.send(stanza), timeoutMs: this.config.iqTimeoutMs });
 		this.router = new StanzaRouter({
 			config: this.config,
 			events: this.emitter,
@@ -81,7 +89,19 @@ export class XMPPServer {
 			listPublicRooms: () => this.muc.listPublicRooms(),
 			describeRoom: (roomId) => this.muc.describeRoom(roomId),
 			handleMucStanza: (stanza) => this.muc.handleStanza(stanza),
+			iq: this.iqHandlers,
+			settleIq: (response) => this.iqRequests.settle(response),
 		});
+	}
+
+	/** Answers `type` requests whose payload is `<name xmlns=xmlns>` with `handler`; the returned function stops it. */
+	handleIq(type: IqRequestType, name: string, xmlns: string, handler: IqRequestHandler): () => void {
+		return this.iqHandlers.register(type, name, xmlns, handler);
+	}
+
+	/** Sends a request IQ to a remote entity and settles with its result; rejects with its error, a time-out or a failed send. */
+	requestIq(iq: Element, options?: { timeoutMs?: number }): Promise<Element> {
+		return this.iqRequests.request(iq, options);
 	}
 
 	get domain(): string {
@@ -121,6 +141,7 @@ export class XMPPServer {
 		const { s2s } = this;
 		this.s2s = undefined;
 		await s2s.stopAll();
+		this.iqRequests.cancelAll(new ServerNotRunningError());
 		for (const session of this.remoteMucSessions.values()) {
 			session.markStale();
 		}

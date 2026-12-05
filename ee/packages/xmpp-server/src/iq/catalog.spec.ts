@@ -2,7 +2,8 @@ import { Emitter } from '@rocket.chat/emitter';
 import { parse } from 'ltx';
 import type Element from 'ltx/lib/Element';
 
-import { buildCatalogReply, isCatalogRequest } from './catalog';
+import { IqRegistry } from './IqRegistry';
+import { buildCatalogReply } from './catalog';
 import { resolveConfig } from '../config';
 import type { LabelCatalog, MucDelegates } from '../config';
 import type { XMPPServerEventMap } from '../events';
@@ -47,6 +48,7 @@ const setup = ({ labelsOn = true, labelCatalog }: { labelsOn?: boolean; labelCat
 		logger: silentLogger,
 		reply: (stanza) => replies.push(stanza),
 		listPublicRooms: () => [],
+		iq: new IqRegistry(),
 	});
 	const answered = async () => {
 		await new Promise((resolve) => setImmediate(resolve));
@@ -56,10 +58,7 @@ const setup = ({ labelsOn = true, labelCatalog }: { labelsOn?: boolean; labelCat
 };
 
 describe('label catalog', () => {
-	it('recognises a catalog request and writes each item with its label (security-labels R19)', () => {
-		expect(isCatalogRequest(request('team@conference.rc.tld'))).toBe(true);
-		expect(isCatalogRequest(p("<iq type='get' id='d1'><query xmlns='http://jabber.org/protocol/disco#info'/></iq>"))).toBe(false);
-
+	it('writes each catalog item with its label (security-labels R19)', () => {
 		const reply = buildCatalogReply(request('team@conference.rc.tld'), catalog);
 		expect(reply.attrs).toMatchObject({ type: 'result', id: 'c1', to: 'alice@remote.tld/pc', from: 'team@conference.rc.tld' });
 		const element = reply.getChild('catalog', 'urn:xmpp:sec-label:catalog:2');
