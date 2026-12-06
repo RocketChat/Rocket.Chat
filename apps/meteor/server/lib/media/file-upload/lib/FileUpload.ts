@@ -556,8 +556,8 @@ export const FileUpload = {
 			return file;
 		}
 
-		// This file type can be pretty much anything, so it's better if we don't mess with the file extension
-		if (file.type !== 'application/octet-stream') {
+		// These file types can be pretty much anything, so it's better if we don't mess with the file extension
+		if (file.type !== 'application/octet-stream' && file.type !== 'application/x-msdownload') {
 			const ext = mime.extension(file.type || '');
 			if (ext && new RegExp(`\\.${ext}$`, 'i').test(file.name || '') === false) {
 				file.name = `${file.name}.${ext}`;
