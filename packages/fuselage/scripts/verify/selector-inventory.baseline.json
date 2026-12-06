@@ -1,7 +1,6 @@
 {
 	"rcx-item": [
 		"apps/meteor/client/hooks/useItemListNavigation.ts: rowSelector = '.rcx-item, .rcx-item-group-header',",
-		"packages/fuselage/src/components/Options/Options.styles.scss: .rcx-item--focused:not(.rcx-item--selected):not(:hover) {",
 		"packages/fuselage/src/styles/normalize.scss: a:where(:not(.rcx-button, .rcx-item, .rcx-item__link, .rcx-tag)) {"
 	],
 	"rcx-message": [
@@ -70,9 +69,6 @@
 	"rcx-grid": [
 		"packages/fuselage/src/components/CardGrid/CardGrid.styles.css: .rcx-grid.rcx-card-grid {",
 		"packages/fuselage/src/components/CardGrid/CardGrid.styles.css: .rcx-grid__item.rcx-card-grid__item {"
-	],
-	"rcx-option": [
-		"packages/fuselage/src/components/Options/Options.styles.scss: .rcx-option--focus:not(.rcx-option--selected):not(:hover),"
 	],
 	"rcx-input-box": [
 		"packages/fuselage/src/components/Select/Select.styles.scss: &:not(.rcx-input-box--undecorated) {",

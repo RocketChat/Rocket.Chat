@@ -6,6 +6,7 @@ import type {
 	HTMLAttributes,
 	LabelHTMLAttributes,
 	Ref,
+	RefAttributes,
 } from 'react';
 
 import type { ElementProps } from './ElementProps';
@@ -58,9 +59,16 @@ export type WebFieldElement = HTMLInputElement | HTMLSelectElement | HTMLTextAre
 /** Every attribute of a field's element: forms and field libraries hand a field more of them than a part could name. */
 export type WebFieldAttributes<TElement extends WebFieldElement> = Omit<ElementProps<TElement, AllHTMLAttributes<TElement>>, 'style'>;
 export type WebInputRef = Ref<HTMLInputElement>;
+export type WebDivRef = Ref<HTMLDivElement>;
+export type WebOListRef = Ref<HTMLOListElement>;
 export type WebSelectRef = Ref<HTMLSelectElement>;
 export type WebTextAreaRef = Ref<HTMLTextAreaElement>;
 /** Every attribute of the `label` an input box wraps its field and addons in. */
 export type WebLabelAttributes = Omit<ElementProps<HTMLLabelElement, LabelHTMLAttributes<HTMLLabelElement>>, 'style'>;
 /** Every attribute of a `div` placeholder. */
 export type WebDivAttributes = Omit<ElementProps<HTMLDivElement>, 'style'>;
+/** Every attribute of an element whose tag is the part's to choose. */
+export type WebAnyElementAttributes = Omit<ElementProps<HTMLElement>, 'style'>;
+/** Every attribute of a `ul`, but the ones the part sets itself. */
+export type WebUListAttributes = Omit<AllHTMLAttributes<HTMLUListElement>, 'id' | 'is' | 'role' | 'children' | 'style'> &
+	RefAttributes<HTMLUListElement>;
