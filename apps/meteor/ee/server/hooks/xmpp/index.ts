@@ -72,8 +72,14 @@ callbacks.add(
 			return;
 		}
 		const jids = await filterXMPPJids(members);
-		if (jids.length) {
-			await XMPPServer.ensureXMPPUsersExistLocally(jids);
+		if (!jids.length) {
+			return;
+		}
+		// An inbound message has already created its sender, and must not depend on reaching the XMPP service again
+		const known = new Set((await Users.findByUsernames(jids, { projection: { username: 1 } }).toArray()).map(({ username }) => username));
+		const missing = jids.filter((jid) => !known.has(jid));
+		if (missing.length) {
+			await XMPPServer.ensureXMPPUsersExistLocally(missing);
 		}
 	},
 	callbacks.priority.HIGH,
