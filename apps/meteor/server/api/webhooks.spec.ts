@@ -812,6 +812,15 @@ describe('Webhooks API', () => {
 
 		const post = (url: string, text: string) => request(app).post(url).send({ text });
 
+		it.each(['add', 'remove'])('counts malformed %s requests against the webhook budget', async (action) => {
+			enableRateLimiter();
+			const url = `/hooks/${action}/integration-id/legacy-user-id/the-token`;
+
+			const invalid = await request(app).post(url).send({}).expect(400);
+			expect(invalid.body.errorType).toBe('error-invalid-params');
+			await request(app).post(url).send({}).expect(429);
+		});
+
 		it('rejects requests over the limit', async () => {
 			enableRateLimiter();
 

@@ -273,6 +273,8 @@ export type TypedOptions = {
 	};
 	query?: ValidateFunction;
 	body?: ValidateFunction;
+	/** Count malformed attempts against the route's budget before returning a validation error. */
+	rateLimitBeforeBodyValidation?: boolean;
 	tags?: string[];
 	typed?: boolean;
 	license?: LicenseModule[];
@@ -292,6 +294,7 @@ export type TypedThis<TOptions extends TypedOptions, TPath extends string = ''> 
 	}>;
 	bodyParams: TOptions['body'] extends ValidateFunction<infer Body> ? Body : never;
 	request: Request;
+	readonly incoming: IncomingMessage;
 	requestIp?: string;
 	route: string;
 	response: Response;
@@ -327,7 +330,7 @@ type Results<TResponse extends TypedOptions['response']> = {
 	[K in keyof TResponse]: K extends SuccessStatusCodes
 		? SuccessResult<InferResult<TResponse[200]>, K>
 		: K extends RedirectStatusCodes
-			? RedirectResult<InferNon200Result<TResponse[300]>, K>
+			? RedirectResult<InferResult<TResponse[K]>, K>
 			: K extends 400
 				? FailureResult<InferResult<TResponse[400]>>
 				: K extends 401
