@@ -123,3 +123,19 @@ describe('ChatMessages Composer API - line prefixes', () => {
 		expect(input.value).toBe('1. one\n2. two');
 	});
 });
+
+describe('ChatMessages Composer API - wrapSelection', () => {
+	afterEach(() => {
+		document.body.innerHTML = '';
+	});
+
+	// `$$`, `$&` and `$'` are special in String.prototype.replace replacements; KaTeX uses `$$`.
+	it.each(['$$x^2$$', 'a $& b', "a $' b", 'a $` b'])('should keep %s unchanged when formatting it', (text) => {
+		const { composer, input } = setupComposer(text, { start: 0, end: text.length });
+
+		composer.wrapSelection('*{{text}}*');
+
+		expect(input.value).toBe(`*${text}*`);
+		expect(input.value.slice(input.selectionStart, input.selectionEnd)).toBe(text);
+	});
+});
