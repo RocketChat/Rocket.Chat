@@ -56,6 +56,9 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
+		flex-grow: 1;
+
+		min-width: 0;
 
 		margin: to-rem(-4);
 		gap: to-rem(4);
@@ -200,4 +203,15 @@
 // beats the spacing .rcx-input-box__addon gets next to an input
 .rcx-select .rcx-select__addon {
 	margin-inline: lengths.margin(4);
+}
+
+// the multi select chevron lines up with, and takes the colours of, the single select one
+.rcx-select > .rcx-select__addon {
+	margin-inline-end: lengths.margin(none);
+
+	color: $input-colors-color;
+}
+
+.rcx-select--disabled > .rcx-select__addon {
+	color: $input-colors-disabled-color;
 }
