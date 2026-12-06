@@ -3,6 +3,7 @@ import { Box, Icon } from '@rocket.chat/fuselage';
 import type { ComponentProps, MouseEvent } from 'react';
 import { forwardRef } from 'react';
 
+import { dropDownAnchorStyle } from './dropDownAnchorStyle';
 import type { RadioDropDownGroup } from '../definitions/RadioDropDownDefinitions';
 
 type RadioDropdownAnchorProps = {
@@ -14,7 +15,7 @@ type RadioDropdownAnchorProps = {
  * The button that opens a marketplace radio filter, showing the option it has selected.
  */
 const RadioDropDownAnchor = forwardRef<HTMLElement, RadioDropdownAnchorProps>(function RadioDropDownAnchor(
-	{ onClick, group, ...props },
+	{ onClick, group, className, ...props },
 	ref,
 ) {
 	const selected = group?.items.find((item) => item.checked)?.label;
@@ -23,6 +24,7 @@ const RadioDropDownAnchor = forwardRef<HTMLElement, RadioDropdownAnchorProps>(fu
 		<Box
 			is='button'
 			ref={ref}
+			className={[dropDownAnchorStyle, className].filter(Boolean)}
 			onClick={onClick}
 			alignItems='center'
 			backgroundColor='light'
@@ -39,7 +41,6 @@ const RadioDropDownAnchor = forwardRef<HTMLElement, RadioDropdownAnchorProps>(fu
 			minWidth='x144'
 			paddingInlineEnd='x8'
 			paddingInlineStart='x12'
-			rcx-input-box
 			{...props}
 		>
 			{selected}
