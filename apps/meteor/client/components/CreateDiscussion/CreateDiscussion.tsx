@@ -97,7 +97,7 @@ const CreateDiscussion = ({
 	const handleCreate = async ({ name, parentRoom, encrypted, usernames, firstMessage, topic }: CreateDiscussionFormValues) => {
 		createDiscussionMutation.mutate({
 			prid: defaultParentRoom || parentRoom,
-			t_name: name,
+			t_name: name.trim(),
 			users: usernames,
 			reply: encrypted ? undefined : firstMessage,
 			topic,
@@ -157,7 +157,7 @@ const CreateDiscussion = ({
 						<Controller
 							name='name'
 							control={control}
-							rules={{ required: t('Required_field', { field: t('Name') }) }}
+							rules={{ validate: (value) => Boolean(value.trim()) || t('Required_field', { field: t('Name') }) }}
 							render={({ field }) => (
 								<TextInput {...field} aria-required='true' endAddon={<Icon name='baloons' size='x20' />} error={errors.name?.message} />
 							)}

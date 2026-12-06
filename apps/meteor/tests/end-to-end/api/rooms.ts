@@ -2094,6 +2094,33 @@ describe('[Rooms]', () => {
 			expect(res.body).to.have.property('success', false);
 			expect(res.body).to.have.property('error').that.includes("must have required property 'prid'");
 		});
+		it('should throw an error when the discussion name contains only whitespace', async () => {
+			const res = await request
+				.post(api('rooms.createDiscussion'))
+				.set(credentials)
+				.send({
+					prid: testChannel._id,
+					t_name: '   ',
+				})
+				.expect(400);
+
+			expect(res.body).to.have.property('success', false);
+			expect(res.body).to.have.property('errorType', 'error-invalid-arguments');
+		});
+		it('should trim the discussion name', async () => {
+			const name = `discussion-trim-${Date.now()}`;
+			const res = await request
+				.post(api('rooms.createDiscussion'))
+				.set(credentials)
+				.send({
+					prid: testChannel._id,
+					t_name: `  ${name}  `,
+				})
+				.expect(200);
+
+			expect(res.body).to.have.property('success', true);
+			expect(res.body).to.have.nested.property('discussion.fname', name);
+		});
 		it('should throw an error when the user tries to create a discussion without the required parameter "t_name"', async () => {
 			const res = await request
 				.post(api('rooms.createDiscussion'))
