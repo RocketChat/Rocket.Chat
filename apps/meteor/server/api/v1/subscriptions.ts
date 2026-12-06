@@ -45,6 +45,9 @@ API.v1.get(
 	'subscriptions.get',
 	{
 		authRequired: true,
+		summary: "List the caller's subscriptions",
+		description:
+			'Returns every subscription of the caller in `update`, one per room the caller is in, and an empty `remove`. With `updatedSince`, `update` holds only the subscriptions changed after that date, and `remove` holds the ids of the subscriptions deleted after it.',
 		query: isSubscriptionsGetProps,
 		response: {
 			200: subscriptionsGetResponseSchema,
@@ -89,6 +92,9 @@ API.v1.get(
 	'subscriptions.getOne',
 	{
 		authRequired: true,
+		summary: "Get the caller's subscription to a room",
+		description:
+			'Returns the subscription of the caller to the room `roomId`, which holds per-user room state such as unread counts and notification preferences. Returns `subscription: null` when the caller is not in the room.',
 		query: isSubscriptionsGetOneProps,
 		response: {
 			200: subscriptionsGetOneResponseSchema,

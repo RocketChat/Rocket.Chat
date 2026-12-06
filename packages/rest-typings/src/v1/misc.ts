@@ -58,18 +58,24 @@ const SpotlightSchema = {
 	properties: {
 		query: {
 			type: 'string',
+			description:
+				'The text to search for. A leading `#` searches only rooms, and a leading `@` searches only users. The match ignores case.',
 		},
 		usernames: {
 			type: 'string',
 			nullable: true,
+			description: 'A comma-separated list of usernames to leave out of the user results.',
 		},
 		type: {
 			type: 'string',
 			nullable: true,
+			description:
+				'A JSON-encoded object with the boolean flags `users`, `rooms`, `mentions` and `includeFederatedRooms`, for example `{"users":true,"rooms":false}`. A flag left out counts as false. `mentions` also returns teams that can be mentioned. When `type` is omitted, users and rooms are searched.',
 		},
 		rid: {
 			type: 'string',
 			nullable: true,
+			description: 'A room id. When set, the members of this room come first in the user results.',
 		},
 	},
 	required: ['query'],

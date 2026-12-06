@@ -16,34 +16,44 @@ const groupsHistoryPropsSchema = withGroupBaseProperties({
 	latest: {
 		type: 'string',
 		nullable: true,
+		description:
+			'A date-time string, such as ISO 8601 `2024-01-31T12:00:00.000Z`. Returns only messages sent before it. The default is now.',
 	},
 	oldest: {
 		type: 'string',
 		nullable: true,
+		description: 'A date-time string, such as ISO 8601 `2024-01-31T12:00:00.000Z`. Returns only messages sent after it.',
 	},
 	inclusive: {
 		type: 'string',
 		nullable: true,
+		description: '`true` also returns the messages sent exactly at `latest` or `oldest`.',
 	},
 	unreads: {
 		type: 'string',
 		nullable: true,
+		description:
+			'`true` adds `firstUnread` and `unreadNotLoaded` to the response when `oldest` is set. `unreadNotLoaded` counts the messages after `oldest` that are older than this page, and `firstUnread` is the oldest of them.',
 	},
 	showThreadMessages: {
 		type: 'string',
 		nullable: true,
+		description: '`false` leaves out the thread replies that were not sent to the room. The default is `true`.',
 	},
 	count: {
 		type: 'number',
 		nullable: true,
+		description: 'How many messages to return. The default is 20.',
 	},
 	offset: {
 		type: 'number',
 		nullable: true,
+		description: 'How many messages to skip before this page.',
 	},
 	sort: {
 		type: 'string',
 		nullable: true,
+		description: 'Ignored. The messages are always newest first.',
 	},
 });
 export const isGroupsHistoryProps = ajv.compile<GroupsHistoryProps>(groupsHistoryPropsSchema);

@@ -13,7 +13,9 @@ import {
 	isDmFileProps,
 	isDmHistoryProps,
 	isDmLeaveProps,
+	isDmListProps,
 	isDmMemberProps,
+	isDmMessagesOthersProps,
 	isDmMessagesProps,
 	paginatedResponseProperties,
 	validateBadRequestErrorResponse,
@@ -448,6 +450,9 @@ const dmFilesResponseSchema = ajv.compile<PaginatedResult<{ files: IUploadWithUs
 
 const dmFilesEndpointsProps = {
 	authRequired: true,
+	summary: 'List the files in a direct message',
+	description:
+		"Returns a page of the files uploaded to the direct message identified by `roomId` or by the other user's `username`, sorted by file name unless `sort` is sent. Thumbnails are left out.",
 	query: isDmFileProps,
 	response: {
 		400: validateBadRequestErrorResponse,
@@ -518,6 +523,9 @@ const dmMembersResponseSchema = ajv.compile<
 
 const dmMembersEndpointsProps = {
 	authRequired: true,
+	summary: 'List the members of a direct message',
+	description:
+		"Returns a page of the active members of the direct message identified by `roomId` or by the other user's `username`, each with their subscription to it. The members are sorted by last update, newest first, then by username.",
 	query: isDmMemberProps,
 	response: {
 		400: validateBadRequestErrorResponse,
@@ -617,6 +625,9 @@ const dmMessagesResponseSchema = ajv.compile<{ messages: IMessage[]; count: numb
 
 const dmMessagesEndpointsProps = {
 	authRequired: true,
+	summary: 'List the messages of a direct message',
+	description:
+		"Returns a page of the messages in the direct message identified by `roomId` or by the other user's `username`, newest first unless `sort` is sent. Use `mentionIds`, `starredIds` and `pinned` to keep only some messages.",
 	query: isDmMessagesProps,
 	response: {
 		400: validateBadRequestErrorResponse,
@@ -691,6 +702,9 @@ const dmHistoryResponseSchema = ajv.compile<{ messages: IMessage[]; firstUnread?
 
 const dmHistoryEndpointsProps = {
 	authRequired: true,
+	summary: 'Get the message history of a direct message',
+	description:
+		'Returns the messages of the direct message `roomId`, newest first. It returns only messages sent before `latest` (default: now) and, when `oldest` is set, after `oldest`, `count` at a time after skipping `offset`. Thread replies that were not also sent to the room are left out unless `showThreadMessages` is `true`.',
 	query: isDmHistoryProps,
 	response: {
 		400: validateBadRequestErrorResponse,
@@ -779,7 +793,11 @@ const paginatedImsResponseSchema = ajv.compile<{ ims: IRoom[]; offset: number; c
 
 const dmMessagesOthersEndpointsProps = {
 	authRequired: true as const,
+	summary: 'List the messages of any direct message',
+	description:
+		'Returns a page of the messages in the direct message given by the `roomId` query parameter, also when the caller is not in it. The messages come newest first unless `sort` is sent. The caller needs the `view-room-administration` permission, and the workspace must enable the direct message history endpoint (`API_Enable_Direct_Message_History_EndPoint`).',
 	permissionsRequired: ['view-room-administration'],
+	query: isDmMessagesOthersProps,
 	response: {
 		200: paginatedMessagesResponseSchema,
 		400: validateBadRequestErrorResponse,
@@ -803,7 +821,6 @@ const dmMessagesOthersAction = <Path extends string>(_name: Path): TypedAction<t
 
 		const room = await Rooms.findOneById<Pick<IRoom, '_id' | 't'>>(roomId, { projection: { _id: 1, t: 1 } });
 		if (room?.t !== 'd') {
-			// oxlint-disable-next-line typescript/restrict-template-expressions -- TODO: the endpoint declares no query schema, so queryParams is typed never; adding one makes it reject requests it accepts today
 			throw new ClientSafeError('error-room-not-found', `No direct message room found by the id of: ${roomId}`);
 		}
 
@@ -834,6 +851,9 @@ const dmMessagesOthersAction = <Path extends string>(_name: Path): TypedAction<t
 
 const dmListEndpointsProps = {
 	authRequired: true as const,
+	summary: "List the caller's direct messages",
+	description: 'Returns a page of the direct messages that the caller is in, each with its last message.',
+	query: isDmListProps,
 	response: {
 		200: paginatedImsResponseSchema,
 		400: validateBadRequestErrorResponse,
@@ -874,7 +894,11 @@ const dmListAction = <Path extends string>(_name: Path): TypedAction<typeof dmLi
 
 const dmListEveryoneEndpointsProps = {
 	authRequired: true as const,
+	summary: 'List every direct message in the workspace',
+	description:
+		'Returns a page of all the direct messages in the workspace, each with its last message. The caller needs the `view-room-administration` permission.',
 	permissionsRequired: ['view-room-administration'],
+	query: isDmListProps,
 	response: {
 		200: paginatedImsResponseSchema,
 		400: validateBadRequestErrorResponse,

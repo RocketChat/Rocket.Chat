@@ -2403,7 +2403,7 @@ describe('[Rooms]', () => {
 			const res = await request.get(api('rooms.getDiscussions')).set(credentials).query({}).expect(400);
 
 			expect(res.body).to.have.property('success', false);
-			expect(res.body).to.have.property('error', 'The parameter "roomId" or "roomName" is required [error-roomid-param-not-provided]');
+			expect(res.body).to.have.property('errorType', 'error-invalid-params');
 		});
 		it('should throw an error when the user tries to gets a list of discussion and he cannot access the room', (_t, done) => {
 			void updatePermission('view-c-room', []).then(() => {

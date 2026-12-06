@@ -12,12 +12,12 @@ export type TeamsListRoomsOfUserProps = PaginatedRequest<
 const teamsListRoomsOfUserPropsSchema = {
 	type: 'object',
 	properties: {
-		teamId: { type: 'string' },
-		teamName: { type: 'string' },
-		userId: { type: 'string' },
-		canUserDelete: { type: 'string', nullable: true },
+		teamId: { type: 'string', description: 'Team id. Send teamId or teamName.' },
+		teamName: { type: 'string', description: 'Team name. Send teamId or teamName.' },
+		userId: { type: 'string', description: 'Id of the user whose rooms to list.' },
+		canUserDelete: { type: 'string', nullable: true, description: 'Set to "true" to return only the rooms that the user can delete.' },
 		...paginationQueryProperties,
-		sort: { type: 'string', nullable: true },
+		sort: { type: 'string', nullable: true, description: 'Ignored by this endpoint.' },
 	},
 	oneOf: [
 		{ type: 'object', required: ['teamId'] },

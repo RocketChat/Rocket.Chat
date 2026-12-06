@@ -9,9 +9,9 @@ type UsersGetPresenceParamsGET = {
 const UsersGetPresenceParamsGetSchema = {
 	type: 'object',
 	properties: {
-		userId: { type: 'string' },
-		username: { type: 'string' },
-		user: { type: 'string' },
+		userId: { type: 'string', description: 'Id of the user. Takes precedence over username and user.' },
+		username: { type: 'string', description: 'Username of the user. Case is ignored.' },
+		user: { type: 'string', description: 'Same as username.' },
 	},
 	additionalProperties: false,
 };
