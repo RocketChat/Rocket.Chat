@@ -293,7 +293,7 @@ it('should store values for 1 month if visitor has no room yet', async () => {
 
     expect(message).to.not.be.null;
     expect(message?.expireAt).to.be.instanceOf(Date);
-    expect(message?.expireAt?.getTime()).to.be.closeTo(Date.now() + 2592000000, 5000);
+    expect(message?.expireAt?.getTime()).to.be.closeTo(message!.ts.getTime() + 2592000000, 5000);
 });
 		it('should store values correctly on visitor room when room is valid', async () => {
 			const visitor = await createVisitor();
