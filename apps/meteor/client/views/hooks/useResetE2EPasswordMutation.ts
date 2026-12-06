@@ -11,6 +11,7 @@ export const useResetE2EPasswordMutation = ({ options }: { options?: MutationOpt
 	const dispatchToastMessage = useToastMessageDispatch();
 
 	return useMutation({
+		// The local search index is not wiped here: the new key cannot open it, so the desktop app replaces it.
 		mutationFn: async () => resetE2eKey({}),
 		onSuccess: () => {
 			dispatchToastMessage({ type: 'success', message: t('E2EE_password_reset') });
