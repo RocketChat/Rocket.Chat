@@ -16,6 +16,7 @@ let CORE_PROVIDER_APP_ID: typeof import('../../../../server/lib/videoConfProvide
 
 before(async () => {
 	mock.module('../../../../server/settings', { exports: { settings: { get: () => undefined } } });
+	mock.module('../../../../server/settings/pexip', { exports: { getPexipSettings: () => undefined } });
 	({ videoConfProviders, CORE_PROVIDER_APP_ID } = await import('../../../../server/lib/videoConfProviders'));
 });
 

@@ -6,6 +6,7 @@ import type {
 	IRoom,
 	RocketChatRecordDeleted,
 	IVoIPVideoConference,
+	IVideoConferenceProviderParticipant,
 	VideoConferenceLeaveReason,
 } from '@rocket.chat/core-typings';
 import { VideoConferenceStatus } from '@rocket.chat/core-typings';
@@ -19,9 +20,19 @@ import type {
 	Collection,
 	Db,
 	CountDocumentsOptions,
+	FindOptions,
 } from 'mongodb';
 
 import { BaseRaw } from './BaseRaw';
+
+/**
+ * Whether a status means the call can take no more participants — the point at which its SIP alias is released.
+ *
+ * `undefined` is "the status is not changing", which is not the same as "it is not finished": a partial update
+ * that names no status must leave the alias exactly where it is.
+ */
+const isFinishedStatus = (status?: VideoConference['status']): boolean =>
+	status !== undefined && [VideoConferenceStatus.EXPIRED, VideoConferenceStatus.ENDED, VideoConferenceStatus.DECLINED].includes(status);
 
 export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVideoConferenceModel {
 	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<VideoConference>>) {
@@ -42,6 +53,10 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 				unique: false,
 				partialFilterExpression: { status: { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] } },
 			},
+			// Unique only among the conferences that have an alias. The space is short enough to reuse, so an
+			// alias is released when a call ends — and without the partial filter every aliasless conference
+			// would collide with every other one on a missing field.
+			{ key: { providerName: 1, sipAlias: 1 }, unique: true, partialFilterExpression: { sipAlias: { $exists: true } } },
 		];
 	}
 
@@ -171,12 +186,17 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 				endedBy,
 				endedAt: endedAt || new Date(),
 			},
+			// The call is over: hand its SIP alias back so the number can be given out again.
+			$unset: {
+				sipAlias: true,
+			},
 		});
 	}
 
-	public async setDataById(callId: string, data: Partial<Omit<VideoConference, '_id'>>): Promise<void> {
+	public async setDataById(callId: string, data: Partial<Omit<VideoConference, '_id' | 'sipAlias'>>): Promise<void> {
 		await this.updateOneById(callId, {
 			$set: data,
+			...(isFinishedStatus(data.status) && { $unset: { sipAlias: true } }),
 		});
 	}
 
@@ -193,6 +213,7 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 			$set: {
 				status,
 			},
+			...(isFinishedStatus(status) && { $unset: { sipAlias: true } }),
 		});
 	}
 
@@ -341,6 +362,160 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 		);
 	}
 
+	/**
+	 * Adds a connection to an existing member, doing nothing if they already have one with that id.
+	 *
+	 * The guard is in the query for the same reason as `addMemberById`: the entry carries dates, so `$addToSet`
+	 * would append a second copy as soon as one of them differed.
+	 */
+	public async addUserProviderParticipantById(
+		callId: string,
+		uid: IUser['_id'],
+		participant: IVideoConferenceProviderParticipant,
+	): Promise<void> {
+		await this.updateOne(
+			{ _id: callId, users: { $elemMatch: { '_id': uid, 'providerParticipants.id': { $ne: participant.id } } } },
+			{ $push: { 'users.$[user].providerParticipants': participant } },
+			{ arrayFilters: [{ 'user._id': uid }] },
+		);
+	}
+
+	/**
+	 * Marks a member as being in the call, if they have a connection still up and are not already marked.
+	 *
+	 * The condition is in the query so that a connection and a disconnection of the same member, reported at
+	 * the same time, settle on the state the connections describe whichever write lands last.
+	 */
+	public async setUserJoinedIfConnectedById(callId: string, uid: IUser['_id'], joinedAt: Date): Promise<boolean> {
+		const { modifiedCount } = await this.updateOne(
+			{
+				_id: callId,
+				endedAt: { $exists: false },
+				users: {
+					$elemMatch: {
+						_id: uid,
+						providerParticipants: { $elemMatch: { leftAt: { $exists: false } } },
+						$or: [{ joined: { $ne: true } }, { leftAt: { $exists: true } }],
+					},
+				},
+			},
+			{
+				$set: { 'users.$[user].joined': true, 'users.$[user].joinedAt': joinedAt },
+				$unset: { 'users.$[user].leftAt': 1, 'users.$[user].leftReason': 1, 'users.$[user].ringingAt': 1 },
+			},
+			{ arrayFilters: [{ 'user._id': uid }] },
+		);
+
+		return modifiedCount > 0;
+	}
+
+	/**
+	 * Marks a member as having left, if none of their connections is still up and they are not already marked.
+	 *
+	 * A connection that ended was one they were in the call on, even when its start was never seen being
+	 * recorded, so this also marks them as having joined — from `connectedAt`, unless they joined earlier.
+	 */
+	public async setUserLeftIfDisconnectedById(callId: string, uid: IUser['_id'], leftAt: Date, connectedAt: Date): Promise<boolean> {
+		const { modifiedCount } = await this.updateOne(
+			{
+				_id: callId,
+				endedAt: { $exists: false },
+				users: {
+					$elemMatch: {
+						_id: uid,
+						leftAt: { $exists: false },
+						providerParticipants: { $not: { $elemMatch: { leftAt: { $exists: false } } } },
+					},
+				},
+			},
+			{
+				$set: { 'users.$[user].leftAt': leftAt, 'users.$[user].joined': true },
+				$min: { 'users.$[user].joinedAt': connectedAt },
+				$unset: { 'users.$[user].leftReason': 1 },
+			},
+			{ arrayFilters: [{ 'user._id': uid }] },
+		);
+
+		return modifiedCount > 0;
+	}
+
+	/** Stops showing a member as being rung, without saying anything about whether they are in the call. */
+	public async unsetUserRingingById(callId: string, uid: IUser['_id']): Promise<void> {
+		await this.updateOne({ _id: callId }, { $unset: { 'users.$[user].ringingAt': 1 } }, { arrayFilters: [{ 'user._id': uid }] });
+	}
+
+	/** Records when one of a member's connections ended. */
+	public async setUserProviderParticipantLeftById(callId: string, uid: IUser['_id'], participantId: string, leftAt: Date): Promise<void> {
+		await this.updateOne(
+			{ _id: callId },
+			{ $set: { 'users.$[user].providerParticipants.$[participant].leftAt': leftAt } },
+			{ arrayFilters: [{ 'user._id': uid }, { 'participant.id': participantId }] },
+		);
+	}
+
+	/** Records whether one of a member's connections is waiting in the lobby, answering whether that changed anything. */
+	public async setUserProviderParticipantWaitingById(
+		callId: string,
+		uid: IUser['_id'],
+		participantId: string,
+		waiting: boolean,
+	): Promise<boolean> {
+		const { modifiedCount } = await this.updateOne(
+			{
+				_id: callId,
+				users: {
+					$elemMatch: {
+						_id: uid,
+						providerParticipants: { $elemMatch: { id: participantId, waiting: waiting ? { $ne: true } : true } },
+					},
+				},
+			},
+			waiting
+				? { $set: { 'users.$[user].providerParticipants.$[participant].waiting': true } }
+				: { $unset: { 'users.$[user].providerParticipants.$[participant].waiting': 1 } },
+			{ arrayFilters: [{ 'user._id': uid }, { 'participant.id': participantId }] },
+		);
+
+		return modifiedCount > 0;
+	}
+
+	/**
+	 * Adds a connection that belongs to no member, doing nothing if the call already has one with that id, and
+	 * answers whether it was added.
+	 */
+	public async addExternalParticipantById(callId: string, participant: IVideoConferenceProviderParticipant): Promise<boolean> {
+		const { modifiedCount } = await this.updateOne(
+			{ '_id': callId, 'externalParticipants.id': { $ne: participant.id } },
+			{ $push: { externalParticipants: participant } },
+		);
+
+		return modifiedCount > 0;
+	}
+
+	/** Records when a connection that belongs to no member ended, answering whether that changed anything. */
+	public async setExternalParticipantLeftById(callId: string, participantId: string, leftAt: Date): Promise<boolean> {
+		const { modifiedCount } = await this.updateOne(
+			{ _id: callId, externalParticipants: { $elemMatch: { id: participantId, leftAt: { $exists: false } } } },
+			{ $set: { 'externalParticipants.$[participant].leftAt': leftAt } },
+			{ arrayFilters: [{ 'participant.id': participantId }] },
+		);
+
+		return modifiedCount > 0;
+	}
+
+	/** Records whether a connection that belongs to no member is waiting for a host, answering whether that changed anything. */
+	public async setExternalParticipantWaitingById(callId: string, participantId: string, waiting: boolean): Promise<boolean> {
+		const { modifiedCount } = await this.updateOne(
+			{ _id: callId, externalParticipants: { $elemMatch: { id: participantId, waiting: waiting ? { $ne: true } : true } } },
+			waiting
+				? { $set: { 'externalParticipants.$[participant].waiting': true } }
+				: { $unset: { 'externalParticipants.$[participant].waiting': 1 } },
+			{ arrayFilters: [{ 'participant.id': participantId }] },
+		);
+
+		return modifiedCount > 0;
+	}
+
 	/** Records that an existing member dismissed the call, mutating their entry in place. */
 	public async setUserDeclinedById(callId: string, uid: IUser['_id'], declinedAt = new Date()): Promise<void> {
 		await this.updateOne(
@@ -441,5 +616,18 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 			},
 			{ projection: { _id: 1, rid: 1, users: 1, providerName: 1 } },
 		);
+	}
+
+	public async setSipAliasById(callId: string, sipAlias: string): Promise<void> {
+		await this.updateOneById(callId, { $set: { sipAlias } });
+	}
+
+	/** Scoped by provider because the alias is only unique within one — the index is on the pair. */
+	public async findOneByProviderNameAndSipAlias<T extends VideoConference>(
+		providerName: string,
+		sipAlias: string,
+		options?: FindOptions<T>,
+	): Promise<T | null> {
+		return this.findOne<T>({ providerName, sipAlias }, options || {});
 	}
 }

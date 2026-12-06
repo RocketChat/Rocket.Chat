@@ -1,4 +1,15 @@
-import type { IVideoConferenceUser, Serialized } from '@rocket.chat/core-typings';
+import type { IVideoConferenceProviderParticipant, IVideoConferenceUser, Serialized } from '@rocket.chat/core-typings';
+
+/** Revives the dates on one connection the provider reported, a member's or one that belongs to nobody. */
+export const mapVideoConfProviderParticipantFromApi = ({
+	connectedAt,
+	leftAt,
+	...participant
+}: Serialized<IVideoConferenceProviderParticipant>): IVideoConferenceProviderParticipant => ({
+	...participant,
+	connectedAt: new Date(connectedAt),
+	...(leftAt && { leftAt: new Date(leftAt) }),
+});
 
 /**
  * Revives the dates on a conference member. Membership carries several optional timestamps and each one
@@ -13,6 +24,7 @@ export const mapVideoConfUserFromApi = ({
 	leftAt,
 	lastSeenAt,
 	ringingAt,
+	providerParticipants,
 	...user
 }: Serialized<IVideoConferenceUser>): IVideoConferenceUser => ({
 	...user,
@@ -22,4 +34,5 @@ export const mapVideoConfUserFromApi = ({
 	...(leftAt && { leftAt: new Date(leftAt) }),
 	...(lastSeenAt && { lastSeenAt: new Date(lastSeenAt) }),
 	...(ringingAt && { ringingAt: new Date(ringingAt) }),
+	...(providerParticipants && { providerParticipants: providerParticipants.map(mapVideoConfProviderParticipantFromApi) }),
 });

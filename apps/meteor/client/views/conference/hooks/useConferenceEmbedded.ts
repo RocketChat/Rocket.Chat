@@ -22,7 +22,7 @@ import type { PersistentChatMode } from '../../../../lib/videoConference/constan
 import { isUnaskedConferenceMember } from '../../../../lib/videoConference/memberStatus';
 import { videoConferenceQueryKeys } from '../../../lib/queryKeys';
 import { isRefusal } from '../../../lib/utils/isRefusal';
-import { mapVideoConfUserFromApi } from '../../../lib/utils/mapVideoConfUserFromApi';
+import { mapVideoConfProviderParticipantFromApi, mapVideoConfUserFromApi } from '../../../lib/utils/mapVideoConfUserFromApi';
 import { NEW_CONFERENCE_ID } from '../lib/callWindow';
 
 /**
@@ -167,6 +167,10 @@ export const useConferenceEmbedded = (callId: string) => {
 	// Members who are in the call but can't read its chat — membership grants no room access.
 	// Membership timestamps arrive as strings over REST; revive them once here so nothing downstream has to care.
 	const members = useMemo(() => info?.users.map(mapVideoConfUserFromApi) ?? [], [info?.users]);
+	const externalParticipants = useMemo(
+		() => info?.externalParticipants?.map(mapVideoConfProviderParticipantFromApi) ?? [],
+		[info?.externalParticipants],
+	);
 
 	/**
 	 * What the call is called. A group call with a title uses that title. A DM or GDM call lists every
@@ -304,6 +308,8 @@ export const useConferenceEmbedded = (callId: string) => {
 			embedded: data ? data.url === '' : false,
 			/** Known before the join, so a provider that runs the call in here can be mounted around the preflight. */
 			providerName: info?.providerName,
+			/** Every connection the provider reported that belongs to no member, a SIP device or a guest from outside. */
+			externalParticipants,
 			/**
 			 * Whether *this window* has joined — which is to say, whether it holds a session to render.
 			 *

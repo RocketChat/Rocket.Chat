@@ -3,6 +3,7 @@ import type {
 	ILivechatVideoConference,
 	IRoom,
 	IUser,
+	IVideoConferenceProviderParticipant,
 	VideoConference,
 	VideoConferenceLeaveReason,
 	VideoConferenceStatus,
@@ -44,7 +45,7 @@ export interface IVideoConferenceModel extends IBaseModel<VideoConference> {
 		options?: UpdateOptions,
 	): Promise<UpdateResult>;
 
-	setDataById(callId: string, data: Partial<Omit<VideoConference, '_id'>>): Promise<void>;
+	setDataById(callId: string, data: Partial<Omit<VideoConference, '_id' | 'sipAlias'>>): Promise<void>;
 
 	setEndedById(callId: string, endedBy?: { _id: string; name: string; username: string }, endedAt?: Date): Promise<void>;
 
@@ -65,6 +66,15 @@ export interface IVideoConferenceModel extends IBaseModel<VideoConference> {
 	setUserJoinedById(callId: string, uid: IUser['_id'], joinedAt?: Date): Promise<void>;
 
 	setUserDeclinedById(callId: string, uid: IUser['_id'], declinedAt?: Date): Promise<void>;
+	addUserProviderParticipantById(callId: string, uid: IUser['_id'], participant: IVideoConferenceProviderParticipant): Promise<void>;
+	setUserProviderParticipantLeftById(callId: string, uid: IUser['_id'], participantId: string, leftAt: Date): Promise<void>;
+	setUserProviderParticipantWaitingById(callId: string, uid: IUser['_id'], participantId: string, waiting: boolean): Promise<boolean>;
+	addExternalParticipantById(callId: string, participant: IVideoConferenceProviderParticipant): Promise<boolean>;
+	setExternalParticipantLeftById(callId: string, participantId: string, leftAt: Date): Promise<boolean>;
+	setExternalParticipantWaitingById(callId: string, participantId: string, waiting: boolean): Promise<boolean>;
+	setUserJoinedIfConnectedById(callId: string, uid: IUser['_id'], joinedAt: Date): Promise<boolean>;
+	setUserLeftIfDisconnectedById(callId: string, uid: IUser['_id'], leftAt: Date, connectedAt: Date): Promise<boolean>;
+	unsetUserRingingById(callId: string, uid: IUser['_id']): Promise<void>;
 	setUserLeftById(callId: string, uid: IUser['_id'], leftAt?: Date, reason?: VideoConferenceLeaveReason): Promise<void>;
 	setUsersRingingById(callId: string, uids: IUser['_id'][], ringingAt?: Date): Promise<void>;
 
@@ -96,4 +106,12 @@ export interface IVideoConferenceModel extends IBaseModel<VideoConference> {
 	unsetDiscussionRid(discussionRid: IRoom['_id']): Promise<void>;
 
 	createVoIP(call: InsertionModel<IVoIPVideoConference>): Promise<string | undefined>;
+
+	setSipAliasById(callId: string, sipAlias: string): Promise<void>;
+
+	findOneByProviderNameAndSipAlias<T extends VideoConference>(
+		providerName: string,
+		sipAlias: string,
+		options?: FindOptions<T>,
+	): Promise<T | null>;
 }

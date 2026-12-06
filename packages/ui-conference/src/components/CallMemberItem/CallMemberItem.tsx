@@ -48,11 +48,16 @@ type CallMemberItemProps = {
 	onRing: (memberId: string) => void;
 };
 
-/** Only shown for members who aren't in the call — for those, presence in the call is the whole story. */
-const statusLabel: Record<Exclude<ConferenceMemberStatus, 'joined'>, string> = {
+/**
+ * Only shown for members who aren't in the call — for those, presence in the call is the whole story. Someone
+ * nobody has asked anything gets no label: there is nothing to say about them, and on a provider that reports
+ * presence that is also what someone still connecting looks like.
+ */
+const statusLabel: Record<Exclude<ConferenceMemberStatus, 'joined'>, string | undefined> = {
 	left: 'Left',
 	declined: 'Declined',
-	invited: 'Waiting_for_answer',
+	unanswered: 'Not_answered',
+	invited: undefined,
 };
 
 const CallMemberItem = ({
@@ -75,6 +80,7 @@ const CallMemberItem = ({
 	const status = getConferenceMemberStatus(member);
 
 	const ringing = useIsRinging(member);
+	const description = status !== 'joined' && (ringing ? 'Ringing' : statusLabel[status]);
 
 	const canRing = status !== 'joined' && !ringing;
 	const isLive = status === 'joined' && !muted;
@@ -94,7 +100,7 @@ const CallMemberItem = ({
 						{nameOrUsername} {displayUsername && <ItemDescription inline>{displayUsername}</ItemDescription>}
 					</ItemTitle>
 				</ItemRow>
-				{status !== 'joined' && <ItemDescription>{t(ringing ? 'Ringing' : statusLabel[status])}</ItemDescription>}
+				{description && <ItemDescription>{t(description)}</ItemDescription>}
 			</ItemContent>
 			{(canMute || showPins || showActivity || (canRingUsers && canRing) || controls || !hasChatAccess || handRaised) && (
 				<ItemActions>
