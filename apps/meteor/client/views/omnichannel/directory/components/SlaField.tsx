@@ -20,7 +20,7 @@ const SlaField = ({ id }: SlaFieldProps) => {
 	}
 
 	if (isLoading) {
-		return <FormSkeleton />;
+		return <FormSkeleton pi={24} />;
 	}
 
 	if (isError || !data) {
