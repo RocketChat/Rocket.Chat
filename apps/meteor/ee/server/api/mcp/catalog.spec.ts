@@ -108,6 +108,12 @@ jest.mock('../../../../server/api', () => ({
 						],
 					},
 				},
+				'/api/v1/channels.files': {
+					get: { tags: ['Channels'], parameters: [{ name: 'roomId', in: 'query', required: false, schema: { type: 'string' } }] },
+				},
+				'/api/v1/groups.files': {
+					get: { tags: ['Groups'], parameters: [{ name: 'roomId', in: 'query', required: false, schema: { type: 'string' } }] },
+				},
 				'/api/v1/dm.files': {
 					get: {
 						tags: ['DM'],
@@ -142,6 +148,29 @@ jest.mock('../../../../server/api', () => ({
 										description: 'Save a draft',
 										properties: { rid: { type: 'string' }, draft: { type: 'string' }, tmid: { type: 'string' } },
 										required: ['rid', 'draft'],
+										additionalProperties: false,
+									},
+								},
+							},
+						},
+					},
+				},
+				'/api/v1/rooms.sendFile': {
+					post: {
+						tags: [],
+						requestBody: {
+							content: {
+								'application/json': {
+									schema: {
+										type: 'object',
+										description: 'Send a file',
+										properties: {
+											rid: { type: 'string' },
+											fileName: { type: 'string' },
+											content: { type: 'string' },
+											encoding: { type: 'string', enum: ['base64', 'utf8'] },
+										},
+										required: ['rid', 'fileName', 'content'],
 										additionalProperties: false,
 									},
 								},
@@ -216,6 +245,21 @@ describe('MCP tool catalog', () => {
 		expect(tool).toMatchObject({ path: '/api/v1/rooms.saveDraft', method: 'post', description: 'Save a draft' });
 		expect(tool?.inputSchema.required).toEqual(['rid', 'draft']);
 		expect(getCuratedTools().some(({ name }) => name === 'post_rooms_saveDraft')).toBe(false);
+	});
+
+	it('exposes rooms.sendFile only in the extended catalog', () => {
+		const tool = getExtendedTools().find(({ name }) => name === 'post_rooms_sendFile');
+
+		expect(tool).toMatchObject({ path: '/api/v1/rooms.sendFile', method: 'post', description: 'Send a file' });
+		expect(tool?.inputSchema.required).toEqual(['rid', 'fileName', 'content']);
+		expect(getCuratedTools().some(({ name }) => name === 'post_rooms_sendFile')).toBe(false);
+	});
+
+	it('exposes the files of channels and groups only in the extended catalog', () => {
+		const paths = getExtendedTools().map(({ path }) => path);
+
+		expect(paths).toEqual(expect.arrayContaining(['/api/v1/channels.files', '/api/v1/groups.files']));
+		expect(getCuratedTools().some(({ path }) => path === '/api/v1/channels.files' || path === '/api/v1/groups.files')).toBe(false);
 	});
 
 	it('keeps curated tool names stable when the extended catalog is enabled', () => {
