@@ -26,7 +26,7 @@ settings.watch<string>('Language', (value) => {
 });
 
 export const replacekey = (str: string, key: string, value = ''): string =>
-	str.replace(new RegExp(`(\\[${key}\\]|__${key}__)`, 'igm'), value);
+	str.replace(new RegExp(`(\\[${key}\\]|__${key}__)`, 'igm'), () => value);
 
 export const translate = (str: string): string => replaceVariables(str, (_match, key) => i18n.t(key, { lng }));
 
@@ -79,7 +79,7 @@ export const wrap = (html: string, data: { [key: string]: unknown } = {}): strin
 		throw new Error('error-email-body-not-initialized');
 	}
 
-	return replaceEscaped(body.replace('{{body}}', html), data);
+	return replaceEscaped(body.replace('{{body}}', () => html), data);
 };
 
 export const inlinecss = (html: string): string => {
