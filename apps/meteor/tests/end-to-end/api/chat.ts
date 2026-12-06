@@ -4148,6 +4148,61 @@ describe('[Chat]', () => {
 		messageWords.forEach((text) => {
 			filterDiscussionsByText(text);
 		});
+
+		describe('when a discussion is started from a message inside another discussion', () => {
+			let parentChannel: IRoom;
+			let originDiscussion: IRoom;
+			let originMessage: IMessage;
+			let discussionFromMessage: IRoom;
+
+			const getDiscussionIds = async (roomId: string) =>
+				(await request.get(api('chat.getDiscussions')).set(credentials).query({ roomId }).expect(200)).body.messages.map(
+					(message: IMessage) => message.drid,
+				);
+
+			before(async () => {
+				parentChannel = (await createRoom({ type: 'c', name: `channel.test.getDiscussions.nested.${Date.now()}` })).body.channel;
+
+				originDiscussion = (
+					await request
+						.post(api('rooms.createDiscussion'))
+						.set(credentials)
+						.send({ prid: parentChannel._id, t_name: `origin-discussion-${Date.now()}` })
+						.expect(200)
+				).body.discussion;
+
+				originMessage = (await sendSimpleMessage({ roomId: originDiscussion._id })).body.message;
+
+				discussionFromMessage = (
+					await request
+						.post(api('rooms.createDiscussion'))
+						.set(credentials)
+						.send({ prid: parentChannel._id, pmid: originMessage._id, t_name: `discussion-from-message-${Date.now()}` })
+						.expect(200)
+				).body.discussion;
+			});
+
+			after(() => deleteRoom({ type: 'c', roomId: parentChannel._id }));
+
+			it('should list the discussion in the parent channel', async () => {
+				expect(await getDiscussionIds(parentChannel._id)).to.have.members([originDiscussion._id, discussionFromMessage._id]);
+			});
+
+			it('should not list the discussion in the discussion the origin message belongs to', async () => {
+				expect(await getDiscussionIds(originDiscussion._id)).to.be.an('array').that.is.empty;
+			});
+
+			it('should keep the card quoting the origin message in the discussion it belongs to', async () => {
+				const res = await request
+					.get(api('channels.history'))
+					.set(credentials)
+					.query({ roomId: originDiscussion._id, count: 50 })
+					.expect(200);
+				const card = res.body.messages.find((message: IMessage) => message.drid === discussionFromMessage._id);
+
+				expect(card.attachments[0]).to.have.property('text', originMessage.msg);
+			});
+		});
 	});
 
 	describe('[/chat.syncMessages]', () => {
