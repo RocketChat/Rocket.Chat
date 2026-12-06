@@ -2,7 +2,15 @@ import type { ISecurityLabel, SecurityLabelDisplayMarking } from '@rocket.chat/c
 
 import { readableTextColor } from './colors';
 import { categoryKey } from '../policy/types';
-import type { Marking, MarkingLocation, MarkingPhrase, Markings, SecurityCategoryDefinition, SecurityPolicy } from '../policy/types';
+import type {
+	Marking,
+	MarkingLocation,
+	MarkingPhrase,
+	MarkingQualifier,
+	Markings,
+	SecurityCategoryDefinition,
+	SecurityPolicy,
+} from '../policy/types';
 
 export type DisplayMarkingOptions = {
 	/** `xml:lang` to render in; its base language, then untagged markings, then English fill whatever it does not define */
@@ -12,6 +20,9 @@ export type DisplayMarkingOptions = {
 
 const FALLBACK_LANGUAGE = 'en';
 
+/** What sets each category group apart in a portion marking whose SPIF names no separator: it is read at a glance */
+const PORTION_GROUP_SEPARATOR = ' • ';
+
 const resolveMarking = (markings: Markings, lang: string): Marking | undefined => {
 	const chain = [...new Set([lang, lang.split(/[-_]/)[0], '', FALLBACK_LANGUAGE])]
 		.map((tag) => markings.get(tag))
@@ -19,16 +30,17 @@ const resolveMarking = (markings: Markings, lang: string): Marking | undefined =
 	if (chain.length <= 1) return chain[0];
 	return {
 		phrases: chain.flatMap(({ phrases }) => phrases),
-		prefix: chain.find(({ prefix }) => prefix !== undefined)?.prefix,
-		suffix: chain.find(({ suffix }) => suffix !== undefined)?.suffix,
-		separator: chain.find(({ separator }) => separator !== undefined)?.separator,
+		qualifiers: chain.flatMap(({ qualifiers }) => qualifiers),
 	};
 };
 
 const appliesAt =
 	(location: MarkingLocation) =>
-	({ locations }: MarkingPhrase): boolean =>
+	({ locations }: MarkingPhrase | MarkingQualifier): boolean =>
 		!locations || locations.includes(location);
+
+const qualifierAt = (marking: Marking | undefined, location: MarkingLocation, code: MarkingQualifier['code']): string | undefined =>
+	marking?.qualifiers.find((qualifier) => qualifier.code === code && appliesAt(location)(qualifier))?.text;
 
 const elementPhrase = (marking: Marking | undefined, location: MarkingLocation, name: string): string => {
 	const applicable = marking?.phrases.filter(appliesAt(location)) ?? [];
@@ -90,7 +102,7 @@ export const displayMarking = (
 	const flushTag = () => {
 		if (currentPhrases.length) {
 			tagParts.push(
-				`${currentTagMarking?.prefix ?? ''}${currentPhrases.join(currentTagMarking?.separator ?? '/')}${currentTagMarking?.suffix ?? ''}`,
+				`${qualifierAt(currentTagMarking, location, 'prefix') ?? ''}${currentPhrases.join(qualifierAt(currentTagMarking, location, 'separator') ?? '/')}${qualifierAt(currentTagMarking, location, 'suffix') ?? ''}`,
 			);
 		}
 		currentPhrases = [];
@@ -109,11 +121,13 @@ export const displayMarking = (
 	}
 	flushTag();
 
-	const body = [policyPart, classificationPart, ...tagParts].filter(Boolean).join(root?.separator ?? ' ');
+	const separator = qualifierAt(root, location, 'separator');
+	const head = [policyPart, classificationPart].filter(Boolean).join(separator ?? ' ');
+	const body = [head, ...tagParts].filter(Boolean).join(separator ?? (location === 'portion' ? PORTION_GROUP_SEPARATOR : ' '));
 	const bgcolor = classification?.color ?? 'white';
 
 	return {
-		text: `${root?.prefix ?? ''}${body}${root?.suffix ?? ''}`,
+		text: `${qualifierAt(root, location, 'prefix') ?? ''}${body}${qualifierAt(root, location, 'suffix') ?? ''}`,
 		fgcolor: readableTextColor(bgcolor),
 		bgcolor,
 	};

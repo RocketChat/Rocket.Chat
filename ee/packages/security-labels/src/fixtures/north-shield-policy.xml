@@ -239,7 +239,7 @@
 					</markingData>
 				</tagCategory>
 				<markingQualifier markingCode="pageTop">
-					<qualifier qualifierCode="prefix" markingQualifier="Releasable To"/>
+					<qualifier qualifierCode="prefix" markingQualifier="Releasable To "/>
 					<qualifier qualifierCode="separator" markingQualifier=", "/>
 				</markingQualifier>
 			</securityCategoryTag>

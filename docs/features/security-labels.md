@@ -101,6 +101,10 @@ discussion notice, edit-history copies) are listed with their reason in
 
 Each message shows its label as a tag at the start of its first line: a dot in the classification's
 colour and the portion marking, or the full marking when the workspace sets *Label display* to full.
+The portion marking is the classification's short phrase, then each category group set apart by ` • `
+(`NS-S • PARTNERS • POLAR DAWN`), with the values of one group joined by `/`. A SPIF qualifier (prefix,
+suffix, separator) applies only where its `markingCode` places it, so a `REL TO ` prefix given for page
+markings stays out of the portion marking, and a SPIF separator given for portion markings replaces the dot.
 A message without a label shows "No label" in a room with labels on. Markings are not stored on the
 message: the client asks `POST /v1/abac/security-labels/describe` once per distinct label, in the
 reader's language, so a message that arrives over the stream needs nothing more than its label. The same

@@ -68,7 +68,10 @@ describe('parseSpif', () => {
 		expect(markings?.get('fr')?.phrases).toEqual([
 			expect.objectContaining({ phrase: 'TRES SECRET', locations: ['pageTop', 'pageBottom'] }),
 		]);
-		expect(exercisePolicy.tagSets[1].tags[0].markings.get('')).toMatchObject({ prefix: 'REL TO ', separator: ', ' });
+		expect(exercisePolicy.tagSets[1].tags[0].markings.get('')?.qualifiers).toEqual([
+			{ code: 'prefix', text: 'REL TO ', locations: ['pageTop', 'pageBottom'] },
+			{ code: 'separator', text: ', ', locations: ['pageTop', 'pageBottom'] },
+		]);
 	});
 
 	it('parses the fixture deterministically', () => {

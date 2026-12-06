@@ -17,13 +17,21 @@ export type MarkingPhrase = {
 };
 
 /**
+ * One SPIF `qualifier`: text put before, after or between an element's phrases.
+ */
+export type MarkingQualifier = {
+	code: 'prefix' | 'suffix' | 'separator';
+	text: string;
+	/** Absent when its `markingQualifier` names no location: the qualifier then applies everywhere */
+	locations?: MarkingLocation[];
+};
+
+/**
  * Everything a SPIF says about rendering one element in one language.
  */
 export type Marking = {
 	phrases: MarkingPhrase[];
-	prefix?: string;
-	suffix?: string;
-	separator?: string;
+	qualifiers: MarkingQualifier[];
 };
 
 /**

@@ -113,13 +113,23 @@ const readSchemaVersion = (root: Element): string | undefined => {
 	return schemaVersion;
 };
 
+/** The marking codes that name where a marking goes; a `markingQualifier` may name only these */
+const locationCodes: Record<string, MarkingLocation[]> = {
+	pageTop: ['pageTop'],
+	pageBottom: ['pageBottom'],
+	pageTopBottom: ['pageTop', 'pageBottom'],
+	documentStart: ['documentStart'],
+	documentEnd: ['documentEnd'],
+	portionMarking: ['portion'],
+};
+
 const markingCodes: Record<string, (phrase: MarkingPhrase, locations: Set<MarkingLocation>) => void> = {
-	pageTop: (_, locations) => locations.add('pageTop'),
-	pageBottom: (_, locations) => locations.add('pageBottom'),
-	pageTopBottom: (_, locations) => locations.add('pageTop').add('pageBottom'),
-	documentStart: (_, locations) => locations.add('documentStart'),
-	documentEnd: (_, locations) => locations.add('documentEnd'),
-	portionMarking: (_, locations) => locations.add('portion'),
+	...Object.fromEntries(
+		Object.entries(locationCodes).map(([code, named]) => [
+			code,
+			(_: MarkingPhrase, locations: Set<MarkingLocation>) => named.forEach((location) => locations.add(location)),
+		]),
+	),
 	noMarkingDisplay: (phrase) => {
 		phrase.noMarkingDisplay = true;
 	},
@@ -139,7 +149,7 @@ const parseMarkings = (holder: Element, tally: Tally): Markings => {
 	const markingFor = (lang: string): Marking => {
 		const existing = markings.get(lang);
 		if (existing) return existing;
-		const created: Marking = { phrases: [] };
+		const created: Marking = { phrases: [], qualifiers: [] };
 		markings.set(lang, created);
 		return created;
 	};
@@ -166,13 +176,19 @@ const parseMarkings = (holder: Element, tally: Tally): Markings => {
 	}
 
 	for (const qualifierGroup of childElements(holder, 'markingQualifier')) {
+		const markingCode = qualifierGroup.getAttribute('markingCode');
+		const locations = markingCode === null || !Object.hasOwn(locationCodes, markingCode) ? undefined : locationCodes[markingCode];
+		if (markingCode !== null && !locations) {
+			tally.unknownMarkingCodes++;
+			continue;
+		}
 		for (const qualifier of childElements(qualifierGroup, 'qualifier')) {
 			const text = qualifier.getAttribute('markingQualifier');
 			const code = qualifier.getAttribute('qualifierCode');
 			if (text === null || (code !== 'prefix' && code !== 'suffix' && code !== 'separator')) {
 				continue;
 			}
-			markingFor(languageOf(qualifier))[code] = text;
+			markingFor(languageOf(qualifier)).qualifiers.push({ code, text, ...(locations && { locations }) });
 		}
 	}
 

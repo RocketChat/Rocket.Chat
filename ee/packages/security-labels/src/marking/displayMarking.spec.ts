@@ -70,6 +70,20 @@ describe('displayMarking', () => {
 		expect(displayMarking(exercisePolicy, label(TOP_SECRET), { location: 'portion' }).text).toBe('COSMIC TOP SECRET');
 	});
 
+	it('sets the parts of a portion marking apart and leaves out qualifiers the SPIF gives only to page markings', () => {
+		const partnersPolarDawn: ISecurityLabel = {
+			policyId: northShield.id,
+			classification: 4,
+			categories: [
+				{ tagSetId: '2.25.61167118399245373540641464296207614648.4.2', tagType: 'permissive', lacv: '1002' },
+				{ tagSetId: '2.25.61167118399245373540641464296207614648.4.4', tagType: 'permissive', lacv: '1001' },
+			],
+		};
+		expect(displayMarking(northShield, partnersPolarDawn, { location: 'portion' }).text).toBe('NS-S • PARTNERS • POLAR DAWN');
+		expect(displayMarking(northShield, partnersPolarDawn).text).toBe('NORTH SHIELD NS SECRET Releasable To Partner nations POLAR DAWN');
+		expect(displayMarking(exercisePolicy, label(SECRET, REL_USA, REL_GBR), { location: 'portion' }).text).toBe('SECRET • GBR/USA');
+	});
+
 	it('only applies phrases at their locations', () => {
 		expect(displayMarking(exercisePolicy, label(TOP_SECRET), { lang: 'fr', location: 'documentStart' }).text).toBe('COSMIC TOP SECRET');
 	});
