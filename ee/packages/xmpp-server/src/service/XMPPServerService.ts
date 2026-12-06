@@ -143,9 +143,6 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 	private reconfiguring: Promise<void> = Promise.resolve();
 
-	/** What each remote domain is cleared for; a domain missing here is cleared for nothing (security-labels R5) */
-	private peerClearances = new Map<string, IAbacAttributeDefinition[]>();
-
 	/** Whether labels are on; while they are off no label is carried either way (security-labels R4) */
 	private securityLabelsOn = false;
 
@@ -177,10 +174,6 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			}
 		});
 
-		this.onEvent('abac.xmppPeerClearancesChanged', async (): Promise<void> => {
-			await this.loadPeerClearances();
-		});
-
 		this.onEvent('abac.securityPolicyChanged', async (): Promise<void> => {
 			await this.loadSecurityLabelsOn();
 		});
@@ -193,28 +186,24 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	}
 
 	override async started(): Promise<void> {
-		await this.loadPeerClearances();
 		await this.loadSecurityLabelsOn();
 		await this.reconfigure();
 	}
 
-	/** What a remote domain is cleared for, as attributes of the active policy; nothing for a domain cleared for nothing. */
-	getPeerClearance(domain: string): IAbacAttributeDefinition[] | undefined {
-		return this.peerClearances.get(domain);
-	}
-
-	private readonly clearanceOf = (domain: string): IAbacAttributeDefinition[] | undefined => this.getPeerClearance(domain);
-
-	/** Rebuilds the peer clearances from the database (ADR 0012); on failure every peer is cleared for nothing (security-labels R20). */
-	private async loadPeerClearances(): Promise<void> {
+	/**
+	 * What a remote domain is cleared for, as attributes of the active policy, as the database holds it now; nothing for a
+	 * domain cleared for nothing or when it cannot be read (security-labels R5, R6, R20).
+	 */
+	async getPeerClearance(domain: string): Promise<IAbacAttributeDefinition[] | undefined> {
 		try {
-			const peers = await XmppPeerClearances.findAll();
-			this.peerClearances = new Map(peers.map(({ _id, abacAttributes }) => [_id, abacAttributes]));
+			return (await XmppPeerClearances.findOneByDomain(domain))?.abacAttributes;
 		} catch (err) {
-			this.peerClearances = new Map();
-			this.logger.error({ msg: 'Failed to load XMPP peer clearances; every peer is cleared for nothing', err });
+			this.logger.error({ msg: 'Failed to read an XMPP peer clearance; the peer is cleared for nothing', domain, err });
+			return undefined;
 		}
 	}
+
+	private readonly clearanceOf = (domain: string): Promise<IAbacAttributeDefinition[] | undefined> => this.getPeerClearance(domain);
 
 	/** Labels are on with ABAC, the label setting and an active policy; when that cannot be read they are off (security-labels R4). */
 	private async loadSecurityLabelsOn(): Promise<void> {
@@ -246,7 +235,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		return Abac.authorizeXmppMessage({
 			labels: securityLabels.map((label) => label.toString()),
 			peerDomain,
-			peerAttributes: this.getPeerClearance(peerDomain),
+			peerAttributes: await this.getPeerClearance(peerDomain),
 			rid,
 			...(replaces && { replaces }),
 		});
@@ -413,7 +402,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			if (destinationDomain) {
 				const permitted = await Abac.permittedXmppPeers({
 					label: encoded,
-					peers: [{ domain: destinationDomain, abacAttributes: this.getPeerClearance(destinationDomain) }],
+					peers: [{ domain: destinationDomain, abacAttributes: await this.getPeerClearance(destinationDomain) }],
 				});
 				if (!permitted.includes(destinationDomain)) {
 					return { send: false };
@@ -708,10 +697,10 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 						),
 					labelCatalog: (params) =>
 						this.labelCatalog(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
-					authorizeLabelDelivery: ({ securityLabel, domains }) =>
+					authorizeLabelDelivery: async ({ securityLabel, domains }) =>
 						Abac.permittedXmppPeers({
 							label: securityLabel.toString(),
-							peers: domains.map((domain) => ({ domain, abacAttributes: this.getPeerClearance(domain) })),
+							peers: await Promise.all(domains.map(async (domain) => ({ domain, abacAttributes: await this.getPeerClearance(domain) }))),
 						}),
 				},
 				securityLabelsOn: () => this.securityLabelsOn,
@@ -796,7 +785,10 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		if (roomId && !room) {
 			return undefined;
 		}
-		const items = await Abac.xmppLabelCatalog({ ...(room && { rid: room._id }), peerAttributes: this.getPeerClearance(requesterDomain) });
+		const items = await Abac.xmppLabelCatalog({
+			...(room && { rid: room._id }),
+			peerAttributes: await this.getPeerClearance(requesterDomain),
+		});
 		if (!items) {
 			return undefined;
 		}

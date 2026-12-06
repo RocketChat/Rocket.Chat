@@ -86,7 +86,10 @@ const setup = async ({ labelsOn }: { labelsOn: boolean }) => {
 	settings.set('ABAC_Enabled', labelsOn);
 	settings.set('ABAC_Security_Labels_Enabled', labelsOn);
 	mockModel('AbacSecurityPolicies', { findActive: async () => ({ _id: 'policy' }) });
-	mockModel('XmppPeerClearances', { findAll: async () => [{ _id: 'remote.tld', abacAttributes: PEER_CLEARANCE }] });
+	mockModel('XmppPeerClearances', {
+		findAll: async () => [{ _id: 'remote.tld', abacAttributes: PEER_CLEARANCE }],
+		findOneByDomain: async (domain: string) => (domain === 'remote.tld' ? { _id: domain, abacAttributes: PEER_CLEARANCE } : null),
+	});
 	mockModel('Users', { findOneLocalByUsernameIgnoringCase: async () => ({ _id: 'bob', username: 'bob' }) });
 	mockModel('Rooms', {
 		findOneById: async () => ({ _id: 'dm1', xmppFederation: { version: 1, role: 'dm' } }),

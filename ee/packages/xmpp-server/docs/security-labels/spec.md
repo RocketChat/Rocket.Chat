@@ -52,8 +52,9 @@ permits the label for that clearance.
 
 - **R5** A domain with no recorded clearance MUST be treated as cleared for nothing: no labelled
   message is accepted from it or sent to it.
-- **R6** A peer clearance MUST be read from the database at start and after every change, on every
-  instance of the service (ADR 0012), and every change MUST be written to the audit log.
+- **R6** A peer clearance MUST be read from the database at each decision that uses it, so a change
+  holds for the next message on every instance of the service, whether or not that instance has
+  heard of it (ADR 0012), and every change MUST be written to the audit log.
 
 ### Inbound checks (E1, E2)
 
@@ -207,8 +208,10 @@ A peer clearance is a list of attributes of the active policy, read as a clearan
 user's attributes are (WI-5.4). It is kept in `xmpp_peer_clearances`, one record per normalized
 domain, and set through `GET abac/xmpp/peers` and `PUT`/`DELETE abac/xmpp/peers/:domain/clearance`
 by whoever manages the security policy; each change is audited as
-`abac.xmpp.peer.clearance.changed` and broadcast as `abac.xmppPeerClearancesChanged`, on which
-every instance of the service reloads them. The admin screen for it is not built yet.
+`abac.xmpp.peer.clearance.changed` and broadcast as `abac.xmppPeerClearancesChanged`. The service
+keeps no copy: every decision reads the domain's record, because a broadcast sent before the cluster
+has discovered a freshly started instance never reaches it, and a cached copy would then stay stale
+until the next change. The admin screen for it is not built yet.
 
 The label codec lives in the engine package (`@rocket.chat/security-labels`, `src/codec/`), not in
 the protocol core: it needs the SPIF to turn names into identifiers. It reads and writes strings,

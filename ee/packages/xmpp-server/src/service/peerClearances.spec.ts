@@ -32,33 +32,24 @@ jest.mock('@rocket.chat/logger', () => ({
 const SECRET = [{ key: 'classification', values: ['SECRET'] }];
 
 describe('XMPPServerService peer clearances', () => {
-	it('reads the clearances at start and again whenever one changes (security-labels R6)', async () => {
-		const findAll = jest
+	it('reads a clearance from the database at each decision, so a change is seen without any event (security-labels R6)', async () => {
+		const findOneByDomain = jest
 			.fn()
-			.mockResolvedValueOnce([{ _id: 'peer.example', abacAttributes: SECRET }])
-			.mockResolvedValueOnce([]);
-		mockModel('XmppPeerClearances', { findAll });
+			.mockResolvedValueOnce({ _id: 'peer.example', abacAttributes: SECRET })
+			.mockResolvedValueOnce(null);
+		mockModel('XmppPeerClearances', { findOneByDomain });
 		const service = new XMPPServerService();
 
-		await service.started();
-		expect(service.getPeerClearance('peer.example')).toEqual(SECRET);
-
-		await handlers.get('abac.xmppPeerClearancesChanged')?.();
-		expect(service.getPeerClearance('peer.example')).toBeUndefined();
+		await expect(service.getPeerClearance('peer.example')).resolves.toEqual(SECRET);
+		await expect(service.getPeerClearance('peer.example')).resolves.toBeUndefined();
+		expect(findOneByDomain).toHaveBeenCalledTimes(2);
+		expect(findOneByDomain).toHaveBeenCalledWith('peer.example');
 	});
 
-	it('clears every peer for nothing when the clearances cannot be read (security-labels R5, R20)', async () => {
-		const findAll = jest
-			.fn()
-			.mockResolvedValueOnce([{ _id: 'peer.example', abacAttributes: SECRET }])
-			.mockRejectedValueOnce(new Error('database down'));
-		mockModel('XmppPeerClearances', { findAll });
+	it('clears a peer for nothing when its clearance cannot be read (security-labels R5, R20)', async () => {
+		mockModel('XmppPeerClearances', { findOneByDomain: jest.fn().mockRejectedValue(new Error('database down')) });
 		const service = new XMPPServerService();
 
-		await service.started();
-		await handlers.get('abac.xmppPeerClearancesChanged')?.();
-
-		expect(service.getPeerClearance('peer.example')).toBeUndefined();
-		expect(service.getPeerClearance('other.example')).toBeUndefined();
+		await expect(service.getPeerClearance('peer.example')).resolves.toBeUndefined();
 	});
 });

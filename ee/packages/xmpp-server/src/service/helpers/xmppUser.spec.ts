@@ -68,7 +68,7 @@ describe('createOrUpdateXMPPUser (addressing R9, R10)', () => {
 
 	it('gives the record what its server is cleared for, and nothing for a server cleared for nothing (security-labels ADR SL-0003)', async () => {
 		const clearance = [{ key: 'classification', values: ['SECRET'] }];
-		const clearanceOf = (origin: string) => (origin === 'remote.tld' ? clearance : undefined);
+		const clearanceOf = async (origin: string) => (origin === 'remote.tld' ? clearance : undefined);
 		await createOrUpdateXMPPUser({ jid: 'alice@remote.tld', clearanceOf });
 		await createOrUpdateXMPPUser({ jid: 'carol@other.tld', clearanceOf });
 
