@@ -460,6 +460,15 @@ describe('RichText Composer API - wrapSelection', () => {
 		expect(input.textContent).not.toContain('bar*r');
 	});
 
+	// `$$`, `$&` and `$'` are special in String.prototype.replace replacements; KaTeX uses `$$`.
+	it.each(['$$x^2$$', 'a $& b', "a $' b", 'a $` b'])('keeps %s unchanged when wrapping it', (text) => {
+		const { composer, input } = setupComposer(text, { start: 0, end: text.length });
+
+		composer.wrapSelection('*{{text}}*');
+
+		expect(input.textContent).toBe(`*${text}*\n`);
+	});
+
 	it('unwraps a selection that is already wrapped with the given pattern', () => {
 		const { composer, input } = setupComposer('*test*', { start: 1, end: 5 });
 
