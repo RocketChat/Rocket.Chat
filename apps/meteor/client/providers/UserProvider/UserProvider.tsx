@@ -93,7 +93,9 @@ const UserProvider = ({ children }: UserProviderProps) => {
 				const subscribe = (onStoreChange: () => void) =>
 					store.subscribe(() => {
 						const newSnapshot = applyQueryOptions(store.getState().filter(predicate), options);
-						if (newSnapshot === snapshot) return;
+						if (newSnapshot.length === snapshot.length && newSnapshot.every((item, i) => item === snapshot[i])) {
+							return;
+						}
 						snapshot = newSnapshot;
 						onStoreChange();
 					});

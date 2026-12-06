@@ -10,6 +10,8 @@ import { legacyEmojioneMap } from './legacyEmojioneMap';
  * It receives the shortname with colons; returning a string uses it as the replacement, returning `undefined` defers to native resolution.
  */
 export function shortnameToUnicode(text: string, transform: (key: string) => string | undefined = () => undefined): string {
+	if (!text.includes(':')) return text;
+
 	const { emojiList } = getEmojiData();
 
 	return text.replace(/:([a-zA-Z0-9_+-]+):/g, (match, shortcode) => {
