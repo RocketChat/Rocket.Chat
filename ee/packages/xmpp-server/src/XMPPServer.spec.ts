@@ -1,8 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import type Element from 'ltx/lib/Element';
+
 import { XMPPServer } from './XMPPServer';
 import type { Logger } from './logger';
+import { xml } from './xml/build';
+import { NS_STANZA_ERRORS } from './xml/namespaces';
 
 const silentLogger: Logger = {
 	debug: () => undefined,
@@ -63,6 +67,22 @@ describe('XMPPServer lifecycle', () => {
 		// @ts-expect-error the guard is for callers the type cannot reach
 		expect(() => new XMPPServer({ domain: 'x.localhost', logger: silentLogger })).toThrow(/TLS material is required/);
 		expect(() => new XMPPServer({ domain: 'x.localhost', requireTls: false, logger: silentLogger })).not.toThrow();
+	});
+});
+
+describe('XMPPServer message errors', () => {
+	it('answers a message it could not handle with internal-server-error, so the sender may send it again', async () => {
+		const server = makeServer();
+		const send = jest.spyOn(server as unknown as { send: (stanza: unknown) => Promise<void> }, 'send').mockResolvedValue(undefined);
+		const message = xml('message', { from: 'alice@remote.tld/pc', to: 'bob@a.localhost', type: 'chat', id: 'm1' }, xml('body', {}, 'hi'));
+
+		await server.failMessage(message);
+
+		const [reply] = send.mock.calls[0] as [Element];
+		expect(reply.attrs).toMatchObject({ from: 'bob@a.localhost', to: 'alice@remote.tld/pc', type: 'error', id: 'm1' });
+		const error = reply.getChild('error');
+		expect(error?.attrs.type).toBe('wait');
+		expect(error?.getChild('internal-server-error', NS_STANZA_ERRORS)).toBeDefined();
 	});
 });
 

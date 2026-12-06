@@ -168,6 +168,11 @@ export class XMPPServer {
 		await this.send(buildStanzaError(message, condition, 'modify'));
 	}
 
+	/** Tells the sender of `message` it could not be handled now, so it is not lost without a word and may be sent again. */
+	async failMessage(message: Element): Promise<void> {
+		await this.send(buildStanzaError(message, 'internal-server-error', 'wait'));
+	}
+
 	async sendPresence(params: SendPresenceParams): Promise<void> {
 		const presence = xml('presence', {
 			from: params.from,

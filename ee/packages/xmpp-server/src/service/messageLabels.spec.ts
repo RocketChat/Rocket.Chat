@@ -67,6 +67,7 @@ type Internals = {
 	server: {
 		domain: string;
 		refuseMessage: jest.Mock;
+		failMessage: jest.Mock;
 		sendChatMessage: jest.Mock;
 		mucBroadcastMessage: jest.Mock;
 		mucSendToRemoteRoom: jest.Mock;
@@ -78,6 +79,7 @@ type Internals = {
 	joinRemoteMUC(uid: string, rid: string): Promise<void>;
 	loadSecurityLabelsOn(): Promise<void>;
 	onIncomingDirectMessage(event: IncomingChatMessage): Promise<void>;
+	handleIncomingDirectMessage(event: IncomingChatMessage): Promise<void>;
 	onRemoteMucMessage(event: XMPPServerEventMap['muc.remoteMessage']): Promise<void>;
 	toCoreConfig(config: XMPPServerConfiguration): XMPPServerConfig;
 };
@@ -105,6 +107,7 @@ const setup = async ({ labelsOn }: { labelsOn: boolean }) => {
 	internals.server = {
 		domain: 'rc.tld',
 		refuseMessage: jest.fn(),
+		failMessage: jest.fn().mockResolvedValue(undefined),
 		sendChatMessage: jest.fn(),
 		mucBroadcastMessage: jest.fn(),
 		mucSendToRemoteRoom: jest.fn(),
@@ -154,6 +157,28 @@ describe('XMPPServerService message labels', () => {
 
 		expect(service.server.refuseMessage).not.toHaveBeenCalled();
 		expect(saveMessageFromFederation).toHaveBeenCalledWith(expect.objectContaining({ rid: 'dm1', msg: 'hi', securityLabel: SECRET_LABEL }));
+	});
+
+	it('answers internal-server-error to the sender of a direct message that could not be stored, instead of dropping it silently', async () => {
+		const service = await setup({ labelsOn: true });
+		authorizeXmppMessage.mockResolvedValue({ accept: true, label: SECRET_LABEL });
+		saveMessageFromFederation.mockRejectedValue(new Error('peer clearance changed'));
+		const event = dm();
+
+		await expect(service.handleIncomingDirectMessage(event)).rejects.toThrow('peer clearance changed');
+
+		expect(service.server.failMessage).toHaveBeenCalledWith(event.raw);
+		expect(service.server.refuseMessage).not.toHaveBeenCalled();
+	});
+
+	it('does not answer a direct message that was stored or refused with a failure', async () => {
+		const service = await setup({ labelsOn: true });
+		authorizeXmppMessage.mockResolvedValueOnce({ accept: true, label: SECRET_LABEL });
+		await service.handleIncomingDirectMessage(dm());
+		authorizeXmppMessage.mockResolvedValueOnce({ accept: false, condition: 'policy-violation', reason: 'peer-not-cleared' });
+		await service.handleIncomingDirectMessage(dm());
+
+		expect(service.server.failMessage).not.toHaveBeenCalled();
 	});
 
 	it('ignores labels and asks for no decision while labels are off (security-labels R4)', async () => {

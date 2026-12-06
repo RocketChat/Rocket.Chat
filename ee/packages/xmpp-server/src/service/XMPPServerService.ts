@@ -638,6 +638,18 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 	}
 
+	/** Stores a remote user's direct message and, when that fails, tells the sender instead of dropping it silently. */
+	private async handleIncomingDirectMessage(event: IncomingChatMessage): Promise<void> {
+		try {
+			await this.onIncomingDirectMessage(event);
+		} catch (err) {
+			await this.server
+				?.failMessage(event.raw)
+				.catch((answerErr) => this.logger.warn({ msg: 'Failed to tell an XMPP sender their message was not stored', err: answerErr }));
+			throw err;
+		}
+	}
+
 	/** Stores a remote user's direct message in their DM with the addressee. */
 	private async onIncomingDirectMessage(event: IncomingChatMessage): Promise<void> {
 		const localUser = await this.findLocalUser(event.to);
@@ -812,7 +824,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 	private attachHandlers(server: XMPPServer, _config: XMPPServerConfiguration): void {
 		server.on('message.received', (event) => {
-			this.track('message.received', this.onIncomingDirectMessage(event), 'Failed to handle inbound XMPP message');
+			this.track('message.received', this.handleIncomingDirectMessage(event), 'Failed to handle inbound XMPP message');
 		});
 
 		server.on('presence.received', (event) => {
