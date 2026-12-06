@@ -505,6 +505,25 @@ describe('Meteor.methods', () => {
 			expect(parsedResponse).to.not.have.property('result');
 		});
 
+		it("should throw an error if type isn't a string", async () => {
+			const res = await request
+				.post(methodCall('getRoomByTypeAndName'))
+				.set(testUserCredentials)
+				.send({
+					message: JSON.stringify({
+						method: 'getRoomByTypeAndName',
+						params: [{ $ne: 'x' }, privateRoom.name],
+						id: 'id',
+						msg: 'method',
+					}),
+				});
+
+			const parsedResponse = JSON.parse(res.body.message);
+
+			expect(parsedResponse).to.have.property('error');
+			expect(parsedResponse.error.error).to.equal('error-invalid-room');
+		});
+
 		it("should throw an error if the user doesn't have access to the room", (_t, done) => {
 			void request
 				.post(methodCall('getRoomByTypeAndName'))
