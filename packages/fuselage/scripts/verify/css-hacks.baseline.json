@@ -180,9 +180,9 @@
 		"displayContents": 0
 	},
 	"InputBox/InputBox.styles.scss": {
-		"rules": 36,
-		"nested": 26,
-		"combinators": 7,
+		"rules": 8,
+		"nested": 3,
+		"combinators": 2,
 		"important": 0,
 		"specificityBumps": 0,
 		"negativeMargins": 0,
@@ -333,11 +333,11 @@
 		"displayContents": 0
 	},
 	"Select/Select.styles.scss": {
-		"rules": 26,
-		"nested": 21,
-		"combinators": 4,
+		"rules": 32,
+		"nested": 25,
+		"combinators": 5,
 		"important": 0,
-		"specificityBumps": 0,
+		"specificityBumps": 1,
 		"negativeMargins": 2,
 		"displayContents": 0
 	},

@@ -13,9 +13,15 @@ export type PaginatedSelectFilteredProps = Omit<PaginatedSelectProps, 'setFilter
 const PaginatedSelectFiltered = ({ filter, setFilter, options, placeholder, ...props }: PaginatedSelectFilteredProps) => {
 	const anchor = useMemo(
 		() =>
-			({ filter, onChange: _onChange, ...props }: InputProps<HTMLInputElement> & { filter?: string }) => (
+			({
+				filter,
+				'onChange': _onChange,
+				'rcx-input-box--undecorated': _undecorated,
+				...props
+			}: InputProps<HTMLInputElement> & { 'filter'?: string; 'rcx-input-box--undecorated'?: boolean }) => (
 				<Input
-					className='rcx-select__focus rcx-select__filter rcx-input-box--undecorated'
+					undecorated
+					className='rcx-select__focus rcx-select__filter'
 					placeholder={placeholder}
 					value={filter}
 					onChange={(e: ChangeEvent<HTMLInputElement>) => {

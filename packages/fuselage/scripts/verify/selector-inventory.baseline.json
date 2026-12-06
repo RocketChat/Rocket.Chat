@@ -71,14 +71,12 @@
 		"packages/fuselage/src/components/CardGrid/CardGrid.styles.css: .rcx-grid.rcx-card-grid {",
 		"packages/fuselage/src/components/CardGrid/CardGrid.styles.css: .rcx-grid__item.rcx-card-grid__item {"
 	],
-	"rcx-skeleton": [
-		"packages/fuselage/src/components/InputBox/InputBox.styles.scss: .rcx-skeleton__input {"
-	],
 	"rcx-option": [
 		"packages/fuselage/src/components/Options/Options.styles.scss: .rcx-option--focus:not(.rcx-option--selected):not(:hover),"
 	],
 	"rcx-input-box": [
-		"packages/fuselage/src/components/Select/Select.styles.scss: @extend .rcx-input-box__addon;"
+		"packages/fuselage/src/components/Select/Select.styles.scss: &:not(.rcx-input-box--undecorated) {",
+		"packages/fuselage/src/components/Select/Select.styles.scss: .rcx-input-box--small:where(.rcx-select) {"
 	],
 	"rcx-tag": [
 		"packages/fuselage/src/styles/normalize.scss: a:where(:not(.rcx-button, .rcx-item, .rcx-item__link, .rcx-tag)) {"

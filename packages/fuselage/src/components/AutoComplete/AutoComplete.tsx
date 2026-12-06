@@ -171,7 +171,8 @@ function AutoComplete<TLabel = ReactNode>({
 					value={filter}
 					disabled={disabled}
 					{...props}
-					className={['rcx-input-box--undecorated', 'rcx-autocomplete__input', props.className].filter(Boolean).join(' ')}
+					undecorated
+					className={['rcx-autocomplete__input', props.className].filter(Boolean).join(' ')}
 				/>
 				{selected.map((itemSelected) =>
 					RenderSelected ? (

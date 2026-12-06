@@ -1,5 +1,14 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, DOMAttributes, HTMLAttributes } from 'react';
+import type {
+	AllHTMLAttributes,
+	AnchorHTMLAttributes,
+	ButtonHTMLAttributes,
+	DOMAttributes,
+	HTMLAttributes,
+	LabelHTMLAttributes,
+	Ref,
+} from 'react';
 
+import type { ElementProps } from './ElementProps';
 import type { WebLinkAttributes, WebPressAlias, WebProps } from './WebAttributes';
 import type { WebInteractionHandlers } from '../helpers/pickWebInteractionHandlers';
 
@@ -43,3 +52,15 @@ export type WebButtonProps<TContract> = WebProps<TContract, HTMLButtonElement> &
 	WebPressAlias<HTMLButtonElement> &
 	WebInteractionHandlers<HTMLButtonElement> &
 	Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'title' | 'name' | 'value' | 'tabIndex' | 'disabled'>;
+
+/** The elements the field of an input box renders as. */
+export type WebFieldElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+/** Every attribute of a field's element: forms and field libraries hand a field more of them than a part could name. */
+export type WebFieldAttributes<TElement extends WebFieldElement> = Omit<ElementProps<TElement, AllHTMLAttributes<TElement>>, 'style'>;
+export type WebInputRef = Ref<HTMLInputElement>;
+export type WebSelectRef = Ref<HTMLSelectElement>;
+export type WebTextAreaRef = Ref<HTMLTextAreaElement>;
+/** Every attribute of the `label` an input box wraps its field and addons in. */
+export type WebLabelAttributes = Omit<ElementProps<HTMLLabelElement, LabelHTMLAttributes<HTMLLabelElement>>, 'style'>;
+/** Every attribute of a `div` placeholder. */
+export type WebDivAttributes = Omit<ElementProps<HTMLDivElement>, 'style'>;

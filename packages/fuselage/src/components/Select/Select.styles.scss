@@ -7,10 +7,62 @@
 @use '../../styles/mixins/shadows.scss' as *;
 @use '../../styles/primitives/input.scss';
 @use '../InputBox/mixins.scss' as *;
-@use '../InputBox/InputBox.styles.scss' as *;
+
+// The look of the input box, which the select shares until it has frames of its own
+%rcx-select-box {
+	position: relative;
+
+	display: inline-flex;
+
+	flex-flow: row nowrap;
+
+	align-items: flex-start;
+
+	flex-grow: 1;
+
+	min-width: lengths.size(144);
+
+	padding-block: lengths.padding(8);
+	padding-inline: calc(lengths.padding(16) - lengths.border-width(default));
+
+	vertical-align: baseline;
+
+	word-break: break-all;
+
+	outline: 0;
+
+	@extend %input;
+
+	&:invalid {
+		@extend %input--invalid;
+	}
+
+	*:disabled &,
+	&:disabled {
+		cursor: not-allowed;
+		pointer-events: none;
+	}
+}
+
+// A small select still says so with the modifier of the small input box
+.rcx-input-box--small:where(.rcx-select) {
+	@include use-font-scale(c1);
+
+	&:not(.rcx-input-box--undecorated) {
+		@extend %input;
+		min-width: lengths.size(112);
+
+		min-height: lengths.size(28);
+		padding: lengths.padding(4) lengths.padding(8);
+
+		&:invalid {
+			@extend %input--invalid;
+		}
+	}
+}
 
 .rcx-select {
-	@extend %rcx-input-box;
+	@extend %rcx-select-box;
 	position: relative;
 
 	align-items: center;
@@ -93,7 +145,13 @@
 	}
 
 	&__addon {
-		@extend .rcx-input-box__addon;
+		display: flex;
+
+		flex-flow: row nowrap;
+
+		align-items: flex-start;
+		flex: 0 0 auto;
+
 		@include clickable;
 		padding: initial;
 	}
@@ -197,7 +255,7 @@
 	color: colors.font(titles-labels);
 }
 
-// beats the spacing .rcx-input-box__addon gets next to an input
+// the addon keeps clear of the value on both sides
 .rcx-select .rcx-select__addon {
 	margin-inline: lengths.margin(4);
 }
