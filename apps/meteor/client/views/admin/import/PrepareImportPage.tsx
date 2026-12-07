@@ -12,7 +12,6 @@ import PrepareContacts from './PrepareContacts';
 import PrepareUsers from './PrepareUsers';
 import type { UserDescriptor } from './UserDescriptor';
 import ImportProgress from './layout/ImportProgress';
-import ImportSelection from './layout/ImportSelection';
 import { useErrorHandler } from './useErrorHandler';
 import {
 	ProgressStep,
@@ -23,6 +22,7 @@ import {
 	ImportingErrorStates,
 } from '../../../../lib/importer/ImporterProgressStep';
 import ContentColumn from '../../../components/ContentColumn';
+import FillingColumn from '../../../components/FillingColumn';
 import { PageTabs } from '../../../components/PageTabs';
 
 const waitFor = <T, U extends T>(fn: () => Promise<T>, predicate: (arg: T) => arg is U) =>
@@ -205,7 +205,7 @@ function PrepareImportPage() {
 			</PageHeader>
 			<PageContent>
 				<ContentColumn padded fill>
-					<ImportSelection>
+					<FillingColumn gap='x24'>
 						<Stack>
 							<Text is='h2' fontScale='p2m'>
 								{statusDebounced && t(statusDebounced.replace('importer_', 'importer_status_'))}
@@ -231,7 +231,7 @@ function PrepareImportPage() {
 						{!isPreparing && tab === 'channels' && (
 							<PrepareChannels channels={channels} channelsCount={channelsCount} setChannels={setChannels} />
 						)}
-					</ImportSelection>
+					</FillingColumn>
 				</ContentColumn>
 			</PageContent>
 		</Page>

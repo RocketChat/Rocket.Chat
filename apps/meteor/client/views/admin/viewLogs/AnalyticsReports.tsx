@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import UsageDataBriefing from './layout/UsageDataBriefing';
 import UsageDataPreview from './layout/UsageDataPreview';
-import UsageDataReport from './layout/UsageDataReport';
+import FillingColumn from '../../../components/FillingColumn';
 import MarkdownText from '../../../components/MarkdownText';
 import { useStatistics } from '../../hooks/useStatistics';
 
@@ -14,7 +14,7 @@ const AnalyticsReports = () => {
 	const { data, isLoading, isSuccess, isError } = useStatistics();
 
 	return (
-		<UsageDataReport>
+		<FillingColumn gap='x16'>
 			<Callout title={t('Server_logs_access_has_changed_callout_title')}>
 				<MarkdownText variant='inline' content={t('Server_logs_access_has_changed_callout_description', { docsUrl: links.go.logsDocs })} />
 			</Callout>
@@ -31,7 +31,7 @@ const AnalyticsReports = () => {
 				{isError && t('Something_went_wrong_try_again_later')}
 				{isLoading && Array.from({ length: 10 }).map((_, index) => <Skeleton key={index} />)}
 			</UsageDataPreview>
-		</UsageDataReport>
+		</FillingColumn>
 	);
 };
 
