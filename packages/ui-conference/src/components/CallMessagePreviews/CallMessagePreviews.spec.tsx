@@ -6,7 +6,7 @@ import CallMessagePreviews from './CallMessagePreviews.js';
 import { ConferenceContext } from '../../context/ConferenceContext.js';
 import type { ConferenceNewMessage } from '../../context/definitions.js';
 import { buildConferenceContext } from '../../fixtures/storyFixtures.js';
-import { MESSAGE_PREVIEW_VISIBLE_MS } from '../../lib/constants.js';
+import { MESSAGE_ANNOUNCEMENT_MS, MESSAGE_PREVIEW_VISIBLE_MS } from '../../lib/constants.js';
 
 const ada = { username: 'ada', name: 'Ada Lovelace' };
 
@@ -108,6 +108,28 @@ it('announces each new message without its buttons', () => {
 	expect(within(screen.getByRole('log')).queryByRole('button')).not.toBeInTheDocument();
 });
 
+// What stays in the log can be read again later, when the message may have been edited or deleted.
+it('forgets an announced message after a while', () => {
+	const { send } = renderPreviews();
+
+	send(message('1'));
+	act(() => jest.advanceTimersByTime(MESSAGE_ANNOUNCEMENT_MS));
+
+	expect(screen.getByRole('log')).toBeEmptyDOMElement();
+});
+
+// An empty list would still be read out as one.
+it('shows no list while there is nothing to preview', () => {
+	const { send } = renderPreviews();
+
+	expect(screen.queryByRole('list')).not.toBeInTheDocument();
+
+	send(message('1'));
+	act(() => jest.advanceTimersByTime(MESSAGE_PREVIEW_VISIBLE_MS));
+
+	expect(screen.queryByRole('list')).not.toBeInTheDocument();
+});
+
 it('says an encrypted message cannot be previewed', () => {
 	const { send } = renderPreviews();
 
@@ -183,6 +205,47 @@ it('lets the previews go once the pointer that dismissed one leaves', async () =
 	expect(previews()).toHaveLength(0);
 });
 
+// A preview removed from under the pointer is never left by it, and would hold back every message after it.
+it('shows the next message after the only preview is dismissed with the pointer', async () => {
+	const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+	const { send } = renderPreviews();
+
+	send(message('1'));
+	await user.click(dismissButtons()[0]);
+	send(message('2'));
+
+	expect(previewed()).toEqual(['ada: Message 2']);
+});
+
+it('holds nothing back after one of several previews is dismissed with the pointer', async () => {
+	const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+	const { send } = renderPreviews();
+
+	send(message('1'), message('2'));
+	await user.click(dismissButtons()[1]);
+	send(message('3'));
+
+	expect(previewed()).toEqual(['ada: Message 1', 'ada: Message 3']);
+
+	act(() => jest.advanceTimersByTime(MESSAGE_PREVIEW_VISIBLE_MS));
+
+	expect(previews()).toHaveLength(0);
+});
+
+// The focus leaves with the preview and not every browser says so, which would hold back every message after it.
+it('shows the next message after the last preview is dismissed from the keyboard', async () => {
+	const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+	const { send } = renderPreviews();
+
+	send(message('1'));
+	await user.tab();
+	await user.tab();
+	await user.keyboard('{Enter}');
+	send(message('2'));
+
+	expect(previewed()).toEqual(['ada: Message 2']);
+});
+
 // Focus a click left behind goes on to a preview that stays, not to the page, when newer messages push its preview out.
 it('moves the focus on when newer messages push out the preview that has it', async () => {
 	const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
@@ -199,6 +262,24 @@ it('moves the focus on when newer messages push out the preview that has it', as
 
 	expect(previewed()).toEqual(['ada: Message 3', 'ada: Message 4', 'ada: Message 5']);
 	expect(previews()[0]).toHaveFocus();
+});
+
+// Each one moving the focus on to the next would leave it on a preview that is leaving too.
+it('hands focus back when the previews that have it leave together', async () => {
+	const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+	const { send, onFocusLeave } = renderPreviews();
+
+	send(message('1'), message('2'), message('3'));
+	await user.click(dismissButtons()[0]);
+	await user.hover(previews()[0]);
+	await user.unhover(previews()[0]);
+
+	expect(previews()[0]).toHaveFocus();
+
+	act(() => jest.advanceTimersByTime(MESSAGE_PREVIEW_VISIBLE_MS));
+
+	expect(previews()).toHaveLength(0);
+	expect(onFocusLeave).toHaveBeenCalledTimes(1);
 });
 
 // The one being read or about to be pressed must not be swapped for another under the pointer.
@@ -233,6 +314,18 @@ it('moves focus to the next preview when one is dismissed from the keyboard', as
 
 	send(message('1'), message('2'));
 	act(() => dismissButtons()[0].focus());
+	await user.keyboard('{Enter}');
+
+	expect(previews()[0]).toHaveFocus();
+	expect(onFocusLeave).not.toHaveBeenCalled();
+});
+
+it('moves focus to the preview before when the last one is dismissed from the keyboard', async () => {
+	const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+	const { send, onFocusLeave } = renderPreviews();
+
+	send(message('1'), message('2'));
+	act(() => dismissButtons()[1].focus());
 	await user.keyboard('{Enter}');
 
 	expect(previews()[0]).toHaveFocus();

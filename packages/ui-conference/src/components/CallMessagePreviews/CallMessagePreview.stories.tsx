@@ -8,7 +8,7 @@ import { CallSurface, conferenceAppRoot, onPhone, withConferenceWindow } from '.
 const inList: Decorator = (Story) => (
 	<CallSurface height='16rem'>
 		<div style={{ alignSelf: 'flex-end', width: 'min(20rem, 100%)', padding: 12 }}>
-			<CallMessagePreviewList aria-label='New messages'>
+			<CallMessagePreviewList aria-label='New messages' onFocusLeave={action('onFocusLeave')}>
 				<Story />
 			</CallMessagePreviewList>
 		</div>

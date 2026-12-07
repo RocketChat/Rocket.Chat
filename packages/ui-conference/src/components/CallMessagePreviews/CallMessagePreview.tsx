@@ -17,9 +17,9 @@ import { useTranslation } from 'react-i18next';
 
 import { useSwipeToDismiss } from '../../hooks/useSwipeToDismiss.js';
 
-/* Without it the browser takes a sideways drag for its own gestures and cancels the swipe. */
+/* Without it the browser takes a sideways drag for its own gestures and cancels the swipe. Scrolling and zooming stay its own. */
 const swipeStyles = css`
-	touch-action: pan-y;
+	touch-action: pan-y pinch-zoom;
 `;
 
 export type CallMessagePreviewProps = {
@@ -32,14 +32,13 @@ export type CallMessagePreviewProps = {
 	/** Also called when a compact preview is swiped away. */
 	onDismiss: () => void;
 	ref?: Ref<HTMLElement>;
-	openButtonRef?: Ref<HTMLElement>;
 };
 
 /**
  * One chat message previewed over the call, as an item of `CallMessagePreviewList`. Both layouts render the same
  * elements, so a window crossing between them keeps the preview and the focus inside it.
  */
-const CallMessagePreview = ({ username, name, text, compact = false, onOpen, onDismiss, ref, openButtonRef }: CallMessagePreviewProps) => {
+const CallMessagePreview = ({ username, name, text, compact = false, onOpen, onDismiss, ref }: CallMessagePreviewProps) => {
 	const { t } = useTranslation();
 	const swipeRef = useSwipeToDismiss(onDismiss);
 	const surfaceRef = useMergedRefsV2(ref, compact ? swipeRef : undefined);
@@ -60,7 +59,7 @@ const CallMessagePreview = ({ username, name, text, compact = false, onOpen, onD
 			</ItemMedia>
 			<ItemContent>
 				<ItemTitle>
-					<ItemLink is='button' ref={openButtonRef} aria-label={t('Chat_message_from_name', { name, message: text })} onPress={onOpen}>
+					<ItemLink is='button' aria-label={t('Chat_message_from_name', { name, message: text })} onPress={onOpen}>
 						{name}
 					</ItemLink>
 				</ItemTitle>

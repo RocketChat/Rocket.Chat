@@ -1,5 +1,5 @@
 import { css } from '@rocket.chat/css-in-js';
-import { Box } from '@rocket.chat/fuselage';
+import { Stack, useStyle } from '@rocket.chat/fuselage';
 import zIndex from '@rocket.chat/fuselage-tokens/dist/zIndex.json' with { type: 'json' };
 import type { Ref } from 'react';
 
@@ -8,8 +8,13 @@ import type { Ref } from 'react';
  * usable around it.
  */
 const hostStyles = css`
+	position: absolute;
+	z-index: ${zIndex.sticky};
+	inset-block: 0;
 	inset-inline-end: max(0.75rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+	overflow-y: clip;
 	width: min(20rem, calc(100% - 2 * max(0.75rem, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))));
+	padding-block: 0.75rem;
 	pointer-events: none;
 
 	& > * {
@@ -18,12 +23,10 @@ const hostStyles = css`
 `;
 
 export type CallStageNoticesHostProps = {
-	ref: Ref<HTMLDivElement>;
+	ref: Ref<HTMLElement>;
 };
 
 /** Where `CallStageNoticesPortal` draws over the call. What does not fit is clipped rather than drawn over the call's controls. */
-const CallStageNoticesHost = ({ ref }: CallStageNoticesHostProps) => (
-	<Box ref={ref} className={hostStyles} position='absolute' insetBlock={0} paddingBlock='x12' zIndex={zIndex.sticky} overflowY='clip' />
-);
+const CallStageNoticesHost = ({ ref }: CallStageNoticesHostProps) => <Stack ref={ref} className={useStyle(hostStyles)} />;
 
 export default CallStageNoticesHost;

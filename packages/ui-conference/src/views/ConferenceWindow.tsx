@@ -132,8 +132,9 @@ const ConferenceWindow = () => {
 
 						<Box display='flex' flexGrow={1} minHeight={0} position='relative'>
 							<Box flexGrow={1} minWidth={0} display='flex' flexDirection='column' position='relative'>
-								{session.url ? <ConferenceIframe url={session.url} /> : <CallStageArea layout={stageLayout} />}
+								{/* Ahead of the call, so the keyboard reaches a notice straight from the top bar's buttons. */}
 								<CallStageNoticesHost ref={setStageNoticesHost} />
+								{session.url ? <ConferenceIframe url={session.url} /> : <CallStageArea layout={stageLayout} />}
 							</Box>
 
 							<CallPanel visible={!!activePanel} sheet={sheetPanel}>
