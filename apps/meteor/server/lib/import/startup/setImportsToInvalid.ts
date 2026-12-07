@@ -6,7 +6,7 @@ export const invalidateStaleImports = async () => {
 	const lastOperation = await Imports.findLastImport();
 
 	// If the operation is still on "ready to start" state, we don't need to invalidate it.
-	if (lastOperation && [ProgressStep.USER_SELECTION].includes(lastOperation.status)) {
+	if (lastOperation?.status === ProgressStep.USER_SELECTION) {
 		await Imports.invalidateOperationsExceptId(lastOperation._id);
 		return;
 	}

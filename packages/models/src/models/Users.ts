@@ -430,6 +430,40 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return this.findOne<T, O>(query, options);
 	}
 
+	findOneByIrcNick<O extends FindOptionsWithProjection<IUser> = FindOptionsWithProjection<IUser>>(
+		nick: string,
+		options?: O,
+	): Promise<DocumentWithProjection<IUser, O> | null> {
+		return this.findOne<IUser, O>({ 'profile.irc.nick': nick }, options);
+	}
+
+	setLocalIrcProfile(_id: IUser['_id'], nick: string) {
+		return this.findOneAndUpdate(
+			{ _id },
+			{
+				$set: {
+					'profile.irc.fromIRC': false,
+					'profile.irc.username': nick,
+					'profile.irc.nick': nick,
+					'profile.irc.hostname': 'rocket.chat',
+				},
+			},
+			{ returnDocument: 'after' },
+		);
+	}
+
+	loginIrcUser({ username, nick, host }: { username: string; nick: string; host: string }) {
+		return this.findOneAndUpdate(
+			{ 'profile.irc.username': username },
+			{ $set: { 'status': UserStatus.ONLINE, 'profile.irc.nick': nick, 'profile.irc.hostname': host } },
+			{ projection: { _id: 1 } },
+		);
+	}
+
+	setIrcNick(_id: IUser['_id'], nick: string) {
+		return this.updateOne({ _id }, { $set: { 'name': nick, 'profile.irc.nick': nick } });
+	}
+
 	findOneAgentById<T extends Document = ILivechatAgent, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		_id: IUser['_id'],
 		options?: O,
