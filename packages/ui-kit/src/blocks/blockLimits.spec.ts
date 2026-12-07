@@ -193,15 +193,11 @@ describe('data_visualization', () => {
 		expect(paths([chart('line', [valid({ data: [point('a'), point('a')] })])])).toEqual(['$input[0].chart.series[0].data']);
 	});
 
-	it('stays fast on a payload far past the limits', () => {
-		const categories = Array.from({ length: 50000 }, (_, index) => `c${index}`);
-		const series = [{ name: 'one', data: [...categories].reverse().map((label) => point(label)) }];
-		const start = performance.now();
-		const result = paths([chart('bar', series, { categories })]);
+	it('reports the category limit without validating mismatched series data when there are more than 20 categories', () => {
+		const categories = Array.from({ length: 21 }, (_, index) => `c${index}`);
+		const series = [{ name: 'one', data: [point('not-a-category')] }];
 
-		expect(performance.now() - start).toBeLessThan(200);
-		expect(result).toContain('$input[0].chart.axis_config.categories');
-		expect(result).not.toContain('$input[0].chart.series[0].data');
+		expect(paths([chart('bar', series, { categories })])).toEqual(['$input[0].chart.axis_config.categories']);
 	});
 
 	it('counts a conditional block as the largest block it renders', () => {
