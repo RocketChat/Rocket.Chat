@@ -9,10 +9,6 @@ export default async function handleOnCreateRoom(this: Bridge, _user: IUser, roo
 		.map(({ u }) => u._id)
 		.toArray();
 	for await (const user of Users.findByIds<IrcUser>(uids)) {
-		if (user.profile?.irc?.fromIRC) {
-			this.sendCommand('joinChannel', { room, user });
-		} else {
-			this.sendCommand('joinedChannel', { room, user });
-		}
+		this.sendCommand(user.profile?.irc?.fromIRC ? 'joinChannel' : 'joinedChannel', { room, user });
 	}
 }

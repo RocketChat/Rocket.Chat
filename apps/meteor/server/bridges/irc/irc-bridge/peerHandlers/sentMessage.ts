@@ -1,14 +1,7 @@
-import type { IUser } from '@rocket.chat/core-typings';
 import { Users, Rooms } from '@rocket.chat/models';
 
 import { sendMessage } from '../../../../lib/messages/sendMessage';
 import { createDirectRoom } from '../../../../lib/rooms/createDirectRoom';
-
-const getDirectRoom = async (source: IUser, target: IUser) => {
-	const uids = [source._id, target._id];
-	const createdRoom = await createDirectRoom([source, target], {}, {});
-	return (await Rooms.findOneDirectRoomContainingAllUserIDs(uids)) ?? createdRoom;
-};
 
 export default async function handleSentMessage(
 	args: { nick: string; message: string } & ({ roomName: string } | { recipientNick: string }),
@@ -34,13 +27,9 @@ export default async function handleSentMessage(
 			throw new Error(`Could not find a user with nick ${args.recipientNick}`);
 		}
 
-		room = await getDirectRoom(user, recipientUser);
+		const created = await createDirectRoom([user, recipientUser], {}, {});
+		room = (await Rooms.findOneById(created._id)) ?? created;
 	}
 
-	const message = {
-		msg: args.message,
-		ts: new Date(),
-	};
-
-	await sendMessage(user, message, room);
+	await sendMessage(user, { msg: args.message, ts: new Date() }, room);
 }

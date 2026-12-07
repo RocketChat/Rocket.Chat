@@ -10,29 +10,48 @@ const findUser = sinon.stub();
 const createUser = sinon.stub();
 const findSubscriptions = sinon.stub();
 const notifyById = sinon.stub();
-let handleOnSaveMessage: typeof import('./localHandlers/onSaveMessage').default;
-let handleUserRegistered: typeof import('./peerHandlers/userRegistered').default;
+const updateUser = sinon.stub();
+const findRooms = sinon.stub();
 
-before(async () => {
+before(() => {
 	mock.module('@rocket.chat/models', {
-		exports: { Users: { findOne: findUser, create: createUser }, Subscriptions: { findByRoomId: findSubscriptions } },
+		exports: {
+			Users: { findOne: findUser, create: createUser, findOneAndUpdate: updateUser },
+			Rooms: { findByIds: findRooms },
+			Subscriptions: { findByRoomId: findSubscriptions },
+		},
 	});
 	mock.module('../../../lib/logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });
 	mock.module('../../../lib/notifyListener', { exports: { notifyOnUserChange: sinon.stub(), notifyOnUserChangeById: notifyById } });
-	({ default: handleOnSaveMessage } = await import('./localHandlers/onSaveMessage'));
-	({ default: handleUserRegistered } = await import('./peerHandlers/userRegistered'));
+	mock.module('@rocket.chat/core-services', { exports: { Room: { getUserRoomIds: async () => ['channel', 'dm'] } } });
 });
 
 describe('IRC bridge handlers', () => {
-	beforeEach(() => {
-		sinon.reset();
+	beforeEach(() => sinon.reset());
+
+	it('rejoins channels on login and only sends direct room joins for newly created users', async () => {
+		const { registerLocalUser } = await import('./registerLocalUser');
+		const user = createFakeUser({ username: 'alice' });
+		const channel = createFakeRoom({ t: 'c' });
+		const dm = createFakeRoom({ t: 'd' });
+		updateUser.resolves(user);
+		findRooms.returns([channel, dm]);
+
+		for (const [event, joined] of [
+			['handleOnLogin', [channel]],
+			['handleOnCreateUser', [channel, dm]],
+		] as const) {
+			const sendCommand = sinon.spy();
+			await registerLocalUser({ loggedInUsers: [], sendCommand, log: sinon.spy() }, user, event);
+			expect(sendCommand.args).to.deep.equal([['registerUser', user], ...joined.map((room) => ['joinedChannel', { room, user }])]);
+		}
 	});
 
-	it('forwards the departing user from the leave-room callback', async () => {
+	it('forwards the departing user from the leave-room callback', () => {
 		const user = createFakeUser();
 		const room = createFakeRoom();
 		const sendCommand = sinon.spy();
-		await handleOnLeaveRoom.call({ sendCommand }, { user }, room);
+		handleOnLeaveRoom.call({ sendCommand }, { user }, room);
 		expect(sendCommand.calledOnceWithExactly('leftChannel', { user, room })).to.be.true;
 	});
 
@@ -44,6 +63,7 @@ describe('IRC bridge handlers', () => {
 		findUser.withArgs({ username: 'bob' }).resolves({ username: 'bob', profile: { irc: { nick: 'bob-irc' } } });
 		findUser.withArgs({ _id: sender._id }).resolves(sender);
 		const sendCommand = sinon.spy();
+		const { default: handleOnSaveMessage } = await import('./localHandlers/onSaveMessage');
 		await handleOnSaveMessage.call({ sendCommand }, message, room);
 		expect(sendCommand.calledOnceWithExactly('sentMessage', { to: 'bob-irc', user: sender, message: 'hello' })).to.be.true;
 	});
@@ -51,6 +71,7 @@ describe('IRC bridge handlers', () => {
 	it('stores the IRC host and notifies listeners with the inserted Rocket.Chat user ID', async () => {
 		findUser.resolves(null);
 		createUser.resolves({ insertedId: 'new-user' });
+		const { default: handleUserRegistered } = await import('./peerHandlers/userRegistered');
 		await handleUserRegistered.call({ log: sinon.spy() }, { nick: 'Bob', username: 'bob', host: 'irc.example.org' });
 		expect(createUser.firstCall.args[0].profile.irc.hostname).to.equal('irc.example.org');
 		expect(notifyById.calledOnceWithExactly({ id: 'new-user', clientAction: 'inserted' })).to.be.true;
