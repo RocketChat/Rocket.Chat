@@ -528,6 +528,20 @@ describe('saveRoomSettings', () => {
 				});
 			}
 
+			it('should finish changing the team type before returning', async () => {
+				givenRoom({ t: 'p', teamId: 'team-id', teamMain: true });
+				grant('create-c');
+				let teamUpdated = false;
+				updateTeam.callsFake(async () => {
+					await new Promise(setImmediate);
+					teamUpdated = true;
+				});
+
+				await saveRoomSettings(userId, rid, { roomType: 'c' });
+
+				expect(teamUpdated).to.be.true;
+			});
+
 			it('should keep the team type when the main room could not change', async () => {
 				givenRoom({ teamId: 'team-id', teamMain: true });
 				grant('create-p');
@@ -553,6 +567,19 @@ describe('saveRoomSettings', () => {
 				expect(updateTeam.calledOnceWith(userId, 'team-id', { type: teamType, name: 'new-name', updateRoom: false })).to.be.true;
 			});
 		}
+
+		it('should finish renaming the team before returning', async () => {
+			givenRoom({ teamId: 'team-id', teamMain: true });
+			let teamUpdated = false;
+			updateTeam.callsFake(async () => {
+				await new Promise(setImmediate);
+				teamUpdated = true;
+			});
+
+			await saveRoomSettings(userId, rid, { roomName: 'new-name' });
+
+			expect(teamUpdated).to.be.true;
+		});
 
 		it('should not rename the team with one of its channels', async () => {
 			givenRoom({ teamId: 'team-id' });
