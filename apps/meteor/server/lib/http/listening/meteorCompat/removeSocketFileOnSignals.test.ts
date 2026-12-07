@@ -7,7 +7,7 @@ import { removeSocketFileOnSignals } from './removeSocketFileOnSignals';
 
 describe('removeSocketFileOnSignals', () => {
 	for (const [signal, exitCode] of [['SIGINT', 130], ['SIGTERM', 143]] as const) {
-		it(`removes the socket file before exiting on ${signal}`, () => {
+		it(`removes the socket file before exiting on ${signal}`, async () => {
 			const removeSocketFile = mock.fn();
 			const processEvents = new EventEmitter();
 			const exit = mock.fn((code: number) => {
@@ -15,28 +15,15 @@ describe('removeSocketFileOnSignals', () => {
 				expect(code).to.equal(exitCode);
 			});
 			removeSocketFileOnSignals(removeSocketFile, processEvents, exit);
+			const logSignal = mock.fn();
+			processEvents.on(signal, logSignal);
 			processEvents.emit(signal);
+			expect(logSignal.mock.callCount()).to.equal(1);
+			expect(exit.mock.callCount()).to.equal(0);
+			await new Promise<void>((resolve) => setImmediate(resolve));
 			expect(exit.mock.callCount()).to.equal(1);
 		});
 	}
-
-	it('lets an existing one-shot signal handler finish shutdown', async () => {
-		const processEvents = new EventEmitter();
-		const removeSocketFile = mock.fn();
-		const exit = mock.fn();
-		const shutdown = new Promise<void>((resolve) => {
-			processEvents.once('SIGTERM', () => {
-				setImmediate(resolve);
-			});
-		});
-
-		removeSocketFileOnSignals(removeSocketFile, processEvents, exit);
-		processEvents.emit('SIGTERM');
-		await shutdown;
-
-		expect(removeSocketFile.mock.callCount()).to.equal(1);
-		expect(exit.mock.callCount()).to.equal(0);
-	});
 
 	it('keeps the socket file on SIGHUP, after which the server keeps running', () => {
 		const removeSocketFile = mock.fn();
