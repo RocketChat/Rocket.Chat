@@ -1,7 +1,6 @@
 import { Accordion, Box } from '@rocket.chat/fuselage';
 import { PageScrollableContentWithShadow } from '@rocket.chat/ui-client';
 import { useRouter } from '@rocket.chat/ui-contexts';
-import { useCallback } from 'react';
 import type { MouseEvent } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
@@ -17,22 +16,18 @@ type EnterpriseGroupPageProps = {
 	onClickBack?: () => void;
 };
 
-const useRedirectToRouteLink = (onClick: (event: MouseEvent<HTMLAnchorElement>) => void) => {
-	const handleClick = useCallback(
-		(event: MouseEvent<HTMLAnchorElement>) => {
-			event.preventDefault();
-			onClick(event);
-		},
-		[onClick],
-	);
-
-	return { href: '#', onClick: handleClick };
-};
+const subscriptionRoute = { name: 'subscription' } as const;
 
 const EnterpriseGroupPage = ({ _id, i18nLabel, hasReset, currentTab, onClickBack, ...props }: EnterpriseGroupPageProps) => {
 	const { t } = useTranslation();
-	const { navigate } = useRouter();
-	const redirectProps = useRedirectToRouteLink(() => navigate('/admin/subscription'));
+	const router = useRouter();
+	const handleSubscriptionClick = (event: MouseEvent<HTMLAnchorElement>) => {
+		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+			return;
+		}
+		event.preventDefault();
+		router.navigate(subscriptionRoute);
+	};
 	const sections = useEditableSettingsGroupSections(_id);
 
 	return (
@@ -41,7 +36,11 @@ const EnterpriseGroupPage = ({ _id, i18nLabel, hasReset, currentTab, onClickBack
 				<Box marginBlock='none' marginInline='auto' width='full' maxWidth='x580'>
 					<Trans
 						i18nKey='Workspace_license_is_now_managed_from_the_subscription_page'
-						components={{ a: <Box is='a' fontScale='p2' color='info' {...redirectProps} /> }}
+						components={{
+							a: (
+								<Box is='a' fontScale='p2' color='info' href={router.buildRoutePath(subscriptionRoute)} onClick={handleSubscriptionClick} />
+							),
+						}}
 					/>
 					<Accordion>
 						{sections.map((sectionName) => (
