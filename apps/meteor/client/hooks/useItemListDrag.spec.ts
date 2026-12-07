@@ -186,5 +186,4 @@ describe('useItemListDrag', () => {
 		expect(document.querySelector('.rcx-item-drag-preview')).not.toBeInTheDocument();
 		expect(result.current.source).toBeUndefined();
 	});
-
 });
