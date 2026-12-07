@@ -8,6 +8,7 @@ import ReactionMessageAction from './ReactionMessageAction';
 import { createFakeMessage, createFakeRoom, createFakeSubscription, createFakeUser } from '../../../../../../tests/mocks/data';
 import { roomCoordinator } from '../../../../../lib/rooms/roomCoordinator';
 import { ChatContext } from '../../../../../views/room/contexts/ChatContext';
+import { MessageGroupContext } from '../../../list/MessageGroupContext';
 
 jest.mock('../../../../../lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: { readOnly: jest.fn() },
@@ -89,6 +90,19 @@ describe('ReactionMessageAction', () => {
 
 		expect(setReaction).toHaveBeenCalledWith({ emoji: ':thumbsup:', messageId: 'message-id' });
 		expect(onChangeMenuVisibility.mock.calls).toEqual([[true], [false]]);
+	});
+
+	it('should react to the parent message of the group the message is in', async () => {
+		render(
+			<MessageGroupContext.Provider value={createFakeMessage({ _id: 'parent-id' })}>
+				<ReactionMessageAction {...defaultProps()} />
+			</MessageGroupContext.Provider>,
+			{ wrapper: wrapperWith() },
+		);
+
+		await userEvent.click(screen.getByTitle('heart'));
+
+		expect(setReaction).toHaveBeenCalledWith({ emoji: ':heart:', messageId: 'parent-id' });
 	});
 
 	it('should keep a click on the reaction button from reaching the message', async () => {

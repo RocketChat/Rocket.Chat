@@ -5638,10 +5638,6 @@
   "React_with__reaction__": "Reacted with {{reaction}}",
   "Reacted_with": "Reacted with",
   "Reactions": "Reactions",
-  "Reactions_count": {
-    "one": "{{count}} reaction",
-    "other": "{{count}} reactions"
-  },
   "Read_by": "Read by",
   "Read_only": "Read-only",
   "Read_only_changed_successfully": "Read only changed successfully",

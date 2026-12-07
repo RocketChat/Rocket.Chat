@@ -1,11 +1,13 @@
 import type { IMessage, MessageAttachment } from '@rocket.chat/core-typings';
 import { mockAppRoot } from '@rocket.chat/mock-providers';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
 import RoomMessageFileGroup from './RoomMessageFileGroup';
+import { createFakeUser } from '../../../../tests/mocks/data';
 import { selectedMessageStore } from '../../../views/room/providers/SelectedMessagesProvider';
+import { MessageListContext, messageListContextDefaultValue } from '../list/MessageListContext';
 
 const fileMessage = (_id: string, attachment: MessageAttachment, overrides: Partial<IMessage> = {}): IMessage => ({
 	_id,
@@ -133,15 +135,63 @@ it('should hide the files when the group is collapsed', async () => {
 	expect(screen.queryByRole('button', { name: 'one.png' })).not.toBeInTheDocument();
 });
 
-it('should flag reactions on files other than the first', () => {
-	renderGroup([
-		fileMessage('a', image('one.png'), { reactions: { ':smile:': { usernames: ['bob'] } } }),
-		fileMessage('b', image('two.png'), { reactions: { ':tada:': { usernames: ['bob', 'carol'] } } }),
-	]);
+describe('reactions', () => {
+	const react = jest.fn();
 
-	const badges = screen.getAllByRole('img', { name: 'Reactions_count' });
-	expect(badges).toHaveLength(1);
-	expect(within(badges[0]).getByText('2')).toBeInTheDocument();
+	const renderWithReactions = (messages: IMessage[]) =>
+		render(<RoomMessageFileGroup messages={messages} showUserAvatar sequential={false} unread={false} />, {
+			wrapper: mockAppRoot()
+				.withUser(createFakeUser({ username: 'bob' }))
+				.withEndpoint('POST', '/v1/chat.react', react)
+				.wrap((children) => (
+					<MessageListContext.Provider value={{ ...messageListContextDefaultValue, username: 'bob' }}>
+						{children}
+					</MessageListContext.Provider>
+				))
+				.build(),
+		});
+
+	beforeEach(() => {
+		react.mockClear();
+	});
+
+	it('should show the reactions of every file together, counting each user once', () => {
+		renderWithReactions([
+			fileMessage('a', image('one.png'), { reactions: { ':smile:': { usernames: ['bob'] } } }),
+			fileMessage('b', image('two.png'), { reactions: { ':smile:': { usernames: ['bob', 'carol'] }, ':tada:': { usernames: ['carol'] } } }),
+		]);
+
+		const [smile, tada] = screen.getAllByRole('button', { name: 'React_with__reaction__' });
+
+		expect(within(smile).getByText('2')).toBeInTheDocument();
+		expect(within(tada).getByText('1')).toBeInTheDocument();
+	});
+
+	it('should add a reaction to the first file of the group', async () => {
+		renderWithReactions([
+			fileMessage('a', image('one.png')),
+			fileMessage('b', image('two.png'), { reactions: { ':tada:': { usernames: ['carol'] } } }),
+		]);
+
+		await userEvent.click(screen.getByRole('button', { name: 'React_with__reaction__' }));
+
+		await waitFor(() => expect(react).toHaveBeenCalledTimes(1));
+		expect(react).toHaveBeenCalledWith({ messageId: 'a', reaction: ':tada:' });
+	});
+
+	it('should remove a reaction from every file the user reacted to', async () => {
+		renderWithReactions([
+			fileMessage('a', image('one.png')),
+			fileMessage('b', image('two.png'), { reactions: { ':tada:': { usernames: ['bob'] } } }),
+			fileMessage('c', image('three.png'), { reactions: { ':tada:': { usernames: ['bob', 'carol'] } } }),
+		]);
+
+		await userEvent.click(screen.getByRole('button', { name: 'React_with__reaction__' }));
+
+		await waitFor(() => expect(react).toHaveBeenCalledTimes(2));
+		expect(react).toHaveBeenCalledWith({ messageId: 'b', reaction: ':tada:' });
+		expect(react).toHaveBeenCalledWith({ messageId: 'c', reaction: ':tada:' });
+	});
 });
 
 describe('selecting messages', () => {

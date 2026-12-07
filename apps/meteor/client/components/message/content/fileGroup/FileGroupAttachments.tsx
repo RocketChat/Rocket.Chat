@@ -75,7 +75,6 @@ const FileGroupAttachments = ({ messages }: { messages: IMessage[] }) => {
 									item={item}
 									overflow={index === visibleMedia.length - 1 ? hiddenMedia : 0}
 									onShowMore={toggleFolded}
-									showReactions={item.message._id !== groupId}
 									natural={lonelyImage}
 								/>
 							))}
