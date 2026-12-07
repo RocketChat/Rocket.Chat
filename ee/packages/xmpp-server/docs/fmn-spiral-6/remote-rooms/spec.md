@@ -1,8 +1,8 @@
 ---
-status: planned
+status: implemented
 standards: [XEP-0030, XEP-0045, XEP-0055, XEP-0059, XEP-0128]
-code: []
-tests: []
+code: [src/iq/remoteDirectory.ts, src/iq/search.ts, src/xml/dataForm.ts, src/muc/remoteJoin.ts, src/service/remoteDirectory.ts, src/service/XMPPServerService.ts, src/service/configuration.ts, src/service/helpers/fmnProfile.ts, src/config.ts, src/iq/disco.ts, src/XMPPServer.ts, ../../../packages/core-services/src/types/IXMPPServerService.ts, ../../../packages/models/src/models/Rooms.ts, ../../../packages/models/src/models/Users.ts, ../../../apps/meteor/ee/server/api/xmpp/index.ts, ../../../apps/meteor/ee/server/api/xmpp/schemas.ts, ../../../apps/meteor/server/settings/federation-service.ts, ../../../apps/meteor/client/views/directory/tabs/servers/ServersTab.tsx]
+tests: [src/iq/search.spec.ts, src/iq/remoteDirectory.spec.ts, src/muc/remoteJoin.spec.ts, src/service/remoteDirectory.spec.ts, src/service/fmnProfile.spec.ts, ../../../apps/meteor/ee/server/api/xmpp/index.test.ts, ../../../apps/meteor/client/views/directory/tabs/servers, tests/end-to-end/remote-rooms.spec.ts]
 ---
 
 # Spec: Finding and joining rooms and people on other servers
@@ -76,10 +76,65 @@ the browsing the intent left for later. The PM decided to build it on 2026-12-07
 
 ## Design
 
-The client calls REST endpoints of the XMPP service through Meteor (`xmpp/rooms.join`,
-`xmpp/rooms.browse`, `xmpp/users.search`), each needing an authenticated user; the service sends the
-IQs with `XMPPServer.requestIq` (WI-6.1) and reuses the invitation path for R2. Joining waits for the
-session's self-presence or error presence (remote-muc R5) to answer R3.
+**Layers.** The protocol core holds the client side of discovery and search
+(`RemoteDirectoryClient` in `src/iq/remoteDirectory.ts`, the XEP-0055 builders and parsers in
+`src/iq/search.ts`, XEP-0004 parsing in `src/xml/dataForm.ts`) and the wait for a join's answer
+(`awaitRemoteJoin` in `src/muc/remoteJoin.ts`). `RemoteDirectory` (`src/service/remoteDirectory.ts`)
+applies Rocket.Chat's rules and models; `XMPPServerService` exposes it as
+`joinRemoteRoomByAddress`, `browseRemoteRooms`, `remoteUserSearchForm` and `searchRemoteUsers`.
+Because errors lose their class across the service broker, each answers an `{ ok: false, reason,
+condition? }` refusal instead of throwing.
+
+**REST.** Four authenticated endpoints under the `federation` licence, validated with ajv and
+rate-limited to 30 calls a minute per user: `POST xmpp/rooms.join {roomJid}`,
+`GET xmpp/rooms.browse {service, after?}`, `GET xmpp/users.searchForm {server}` and
+`POST xmpp/users.search {server, fields}` (at most 20 fields of 256 characters). A refusal is a 400
+whose `error` is a translation key, `error-xmpp-remote-<reason>`, or
+`error-xmpp-remote-refused-<condition>` for the room conditions XEP-0045 section 7.2 explains;
+`details` carries the reason and the remote condition. A direct message with a found user uses the
+existing `dm.create` with the JID as username, which already resolves remote users.
+
+**Join (R1 to R3).** The order is: the server runs; the address is a bare room JID; its domain is
+neither ours nor the MUC domain and the allow list admits it; with labels on, a clearance is
+recorded for the domain (no clearance means nothing may be asked of it); the room's disco#info says
+it is a conference room, not password-protected, and, with labels on, a label it states (an
+XEP-0258 `<securitylabel>` or STANAG 4778 `BindingData` in the disco#info query, since XEP-0045 has
+no field for it) is one `Abac.permittedXmppPeers` clears the room's domain for. Only then is the room
+mirrored, through the same code the invitation path uses (`mirrorRemoteRoom`), before the join
+presence goes out, so the history the room replays after self-presence finds its group. The 30
+seconds of R3 run from the first request. A refusal or a time-out undoes the mirror: the group is
+erased when this join created it, otherwise only the user is removed; a time-out also leaves the
+room. A user already in the mirror is answered at once with `alreadyMember`, after their session is
+rejoined, since sessions do not survive a restart.
+
+**Browse (R4, R5).** A server address is asked its disco#info and, when it is not itself a
+conference service, the first 20 non-JID items of its disco#items, each 5 seconds at most; the
+service found passes the same domain rules. Its rooms are asked 50 at a time with XEP-0059 when it
+pages (the next page continues from `<last>` until `<first index>` plus the page reaches `<count>`),
+otherwise all of them, cut at 200. Each listed room's disco#info is asked 10 at a time within a
+20-second budget, 5 seconds each; a room that does not answer in time is listed without details.
+Only items on the service's own domain are listed. A room the user is in shows its local group,
+found by `Rooms.findByXMPPMucJids` and the user's subscriptions.
+
+**Search (R6, R7).** Our side finds the search service as browse finds the conference service, and
+fetches its form again for each search so the endpoints keep no state; a data form is preferred,
+its hidden fields and `FORM_TYPE` go back with the submission, and results are read from the data
+form's `reported` and `item`s by their `jid` field, or from legacy `<item jid>` elements. The other
+side registers `jabber:iq:search` get and set handlers in the IQ registry for the domain; while
+`XMPP_Server_User_Search` is off they answer nothing, so the registry answers
+`service-unavailable`, and the domain's disco#info leaves the feature out. The form offers `nick`,
+`first` and `last`, legacy and as a data form; a search answers in the shape it came in. An empty
+search is answered `not-acceptable`. `Users.findActiveLocalHumansByUsernameAndName` matches the
+nickname as part of the username and each name field as part of the full name, case-insensitively,
+among active, non-federated users of type `user`, sorted by username, at most 50; a result's first
+name is the full name's first word and its last name the rest.
+
+**Screen (R8).** The Directory's `servers` tab, hidden unless `XMPP_Server_Enabled`, has Rooms and
+People views. Rooms: a join-by-address field and a server field above a table of rooms (name and
+JID, badges, description on wide screens, occupants, then Open, Join or the password reason) with
+*Load more* for the next page and a notice when the list was cut. People: a server field, then the
+server's form fields as text inputs and a results table with one column per reported field and a
+*Message* action. Joins answer with a toast: success, or the refusal's translated reason.
 
 ## Out of scope
 
