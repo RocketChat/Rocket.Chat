@@ -88,11 +88,6 @@ export const removeMessage = async (messageId: string) => {
 	store.setState({ messages: messages.filter(({ _id }) => _id !== messageId) });
 };
 
-export const removeTriggerMessage = async (messageId: string) => {
-	const { renderedTriggers } = store.state;
-	store.setState({ renderedTriggers: renderedTriggers.filter(({ _id }) => _id !== messageId) });
-};
-
 export const hasTriggerCondition = (conditionName: ILivechatTriggerType) => (trigger: ILivechatTrigger) => {
 	return trigger.conditions.some((condition) => condition.name === conditionName);
 };
