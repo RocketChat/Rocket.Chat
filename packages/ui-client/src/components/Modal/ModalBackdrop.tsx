@@ -64,7 +64,10 @@ const ModalBackdrop = ({ children, onDismiss }: ModalBackdropProps) => {
 	const handleEscape = useStableCallback(() => {
 		onDismiss?.();
 	});
-	useShortcut('Escape', handleEscape, { scope: 'global', ignoreInputs: false });
+	const escapeOptions = { scope: 'global' as const, ignoreInputs: false };
+	useShortcut('Escape', handleEscape, escapeOptions);
+	useShortcut('Shift+Escape', handleEscape, escapeOptions);
+	useShortcut('Control+Escape', handleEscape, escapeOptions);
 	const ref = useOutsideClick(onDismiss);
 
 	return (

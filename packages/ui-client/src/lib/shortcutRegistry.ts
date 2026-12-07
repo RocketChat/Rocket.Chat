@@ -82,10 +82,6 @@ class ShortcutRegistry extends Emitter<{ update: void }> {
 		return this.snapshot.entries.filter(({ scope }) => scope === this.activeScope || scope === 'global');
 	}
 
-	getAllShortcuts(): ShortcutEntry[] {
-		return this.snapshot.entries;
-	}
-
 	getSnapshot = (): ShortcutSnapshot => this.snapshot;
 
 	subscribe = (onStoreChange: () => void): (() => void) => this.on('update', onStoreChange);

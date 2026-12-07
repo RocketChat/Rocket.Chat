@@ -14,27 +14,30 @@ type ShortcutDefinition = {
 	combos: readonly KeyCombo[];
 };
 
+const parseKeyToken = (token: string): { mac: string; other: string } => {
+	switch (token) {
+		case '$mod':
+			return { mac: 'Command', other: 'Control' };
+		case 'Shift':
+			return { mac: 'Shift', other: 'Shift' };
+		case 'Control':
+			return { mac: 'Control', other: 'Control' };
+		case 'Alt':
+			return { mac: 'Option', other: 'Alt' };
+		case 'Meta':
+			return { mac: 'Command', other: 'Meta' };
+		default:
+			return { mac: token, other: token };
+	}
+};
+
 const parseTinykeysCombo = (key: string): KeyCombo => {
-	const parts = key.split('+').map((part) => {
-		switch (part) {
-			case '$mod':
-				return { mac: 'Command', other: 'Control' };
-			case 'Shift':
-				return { mac: 'Shift', other: 'Shift' };
-			case 'Control':
-				return { mac: 'Control', other: 'Control' };
-			case 'Alt':
-				return { mac: 'Option', other: 'Alt' };
-			case 'Meta':
-				return { mac: 'Command', other: 'Meta' };
-			default:
-				return { mac: part, other: part };
-		}
-	});
+	const steps = key.split(' ');
+	const allParts = steps.flatMap((step) => step.split('+').map(parseKeyToken));
 
 	return {
-		mac: parts.map((p) => p.mac),
-		other: parts.map((p) => p.other),
+		mac: allParts.map((p) => p.mac),
+		other: allParts.map((p) => p.other),
 	};
 };
 
