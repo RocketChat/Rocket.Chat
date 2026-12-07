@@ -241,6 +241,9 @@ export class Spotlight {
 				projection: options.projection,
 				readPreference: options.readPreference,
 			});
+			if (exactMatch && usernames.some((excludedUsername) => excludedUsername.toLowerCase() === exactMatch.username.toLowerCase())) {
+				usernames.push(exactMatch.username);
+			}
 			if (exactMatch && !usernames.some((excludedUsername) => excludedUsername.toLowerCase() === exactMatch.username.toLowerCase())) {
 				users.push(exactMatch);
 				this.processLimitAndUsernames(options, usernames, users);
@@ -252,6 +255,9 @@ export class Spotlight {
 				projection: options.projection,
 				readPreference: options.readPreference,
 			});
+			if (exactMatch && usernames.some((excludedUsername) => excludedUsername.toLowerCase() === exactMatch.username.toLowerCase())) {
+				usernames.push(exactMatch.username);
+			}
 			if (exactMatch && !usernames.some((excludedUsername) => excludedUsername.toLowerCase() === exactMatch.username.toLowerCase())) {
 				users.push(this.mapOutsiders(exactMatch));
 				this.processLimitAndUsernames(options, usernames, users);
