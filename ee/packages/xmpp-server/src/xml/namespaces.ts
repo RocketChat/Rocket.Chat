@@ -47,3 +47,14 @@ export const NS_RSM = 'http://jabber.org/protocol/rsm';
 export const NS_DATA_FORMS = 'jabber:x:data';
 /** XEP-0055 jabber search. */
 export const NS_SEARCH = 'jabber:iq:search';
+/** XEP-0060 publish-subscribe, its owner use cases, its event notifications and its application-specific errors. */
+export const NS_PUBSUB = 'http://jabber.org/protocol/pubsub';
+export const NS_PUBSUB_OWNER = 'http://jabber.org/protocol/pubsub#owner';
+export const NS_PUBSUB_EVENT = 'http://jabber.org/protocol/pubsub#event';
+export const NS_PUBSUB_ERRORS = 'http://jabber.org/protocol/pubsub#errors';
+/** XEP-0346 form discovery and publishing. */
+export const NS_FDP = 'urn:xmpp:fdp:0';
+/** XEP-0122 data forms validation. */
+export const NS_XDATA_VALIDATE = 'http://jabber.org/protocol/xdata-validate';
+/** XEP-0141 data forms layout. */
+export const NS_XDATA_LAYOUT = 'http://jabber.org/protocol/xdata-layout';

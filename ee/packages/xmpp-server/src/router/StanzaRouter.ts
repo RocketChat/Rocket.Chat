@@ -49,6 +49,11 @@ export class StanzaRouter {
 		if (this.isMucAddressed(stanza) && this.deps.handleMucStanza?.(stanza)) {
 			return;
 		}
+		// The forms service takes requests only (fmn-spiral-6 pubsub-forms R1)
+		if (this.isPubsubAddressed(stanza) && stanza.name !== 'iq') {
+			this.logger.debug({ name: stanza.name }, 'Dropping stanza for the pub-sub service');
+			return;
+		}
 
 		switch (stanza.name) {
 			case 'message':
@@ -63,12 +68,15 @@ export class StanzaRouter {
 	}
 
 	private isMucAddressed(stanza: Element): boolean {
-		const { to } = stanza.attrs;
-		if (!to) {
-			return false;
-		}
-		const domain = to.split('/')[0].split('@').pop();
-		return domain === this.deps.config.mucDomain;
+		return this.domainOf(stanza) === this.deps.config.mucDomain;
+	}
+
+	private isPubsubAddressed(stanza: Element): boolean {
+		return this.domainOf(stanza) === this.deps.config.pubsubDomain;
+	}
+
+	private domainOf(stanza: Element): string | undefined {
+		return stanza.attrs.to?.split('/')[0].split('@').pop();
 	}
 
 	private handleMessage(stanza: Element): void {
@@ -122,6 +130,11 @@ export class StanzaRouter {
 			return;
 		}
 
+		// While forms are off the service answers nothing but this (fmn-spiral-6 pubsub-forms R1)
+		if (this.isPubsubAddressed(stanza) && !this.deps.config.formsOn()) {
+			this.deps.reply(buildStanzaError(stanza, 'service-unavailable', 'cancel'));
+			return;
+		}
 		// RFC 6120: every IQ get/set is answered, with an error when nothing here handles it, or peers hang
 		void this.deps.iq.answer(stanza).then((reply) => this.deps.reply(reply));
 	}

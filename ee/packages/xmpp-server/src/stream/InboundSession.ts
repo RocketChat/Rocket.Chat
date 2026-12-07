@@ -2,6 +2,7 @@ import type net from 'node:net';
 
 import type Element from 'ltx/lib/Element';
 
+import { isHostedDomain } from '../config';
 import type { ResolvedXMPPServerConfig } from '../config';
 import { InvalidJidError } from '../errors';
 import type { XMPPServerEventMap } from '../events';
@@ -121,7 +122,7 @@ export class InboundSession {
 
 		const to = header.attrs.to && this.safeNormalize(header.attrs.to);
 		const { config } = this.deps;
-		if (!to || (to !== config.domain && to !== config.mucDomain)) {
+		if (!to || !isHostedDomain(config, to)) {
 			void this.stream.close({ condition: 'host-unknown' });
 			return;
 		}
@@ -303,7 +304,7 @@ export class InboundSession {
 		const to = stanza.attrs.to && this.safeNormalize(stanza.attrs.to);
 		const key = stanza.getText().trim();
 
-		if (!originatingDomain || !key || !to || (to !== config.domain && to !== config.mucDomain)) {
+		if (!originatingDomain || !key || !to || !isHostedDomain(config, to)) {
 			await this.stream.close({ condition: 'improper-addressing' });
 			return;
 		}
@@ -392,7 +393,7 @@ export class InboundSession {
 
 		const toDomain = this.safeNormalize(to.split('/')[0].split('@').pop() as string);
 		const { config } = this.deps;
-		if (!toDomain || (toDomain !== config.domain && toDomain !== config.mucDomain)) {
+		if (!toDomain || !isHostedDomain(config, toDomain)) {
 			this.logger.warn({ to, remote: this.remoteAddress }, 'Stanza not addressed to this server');
 			return this.stream.close({ condition: 'host-unknown' });
 		}

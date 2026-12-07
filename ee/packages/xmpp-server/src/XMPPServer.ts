@@ -1,3 +1,5 @@
+import crypto from 'node:crypto';
+
 import { Emitter } from '@rocket.chat/emitter';
 import type { EventHandlerOf, OffCallbackHandler } from '@rocket.chat/emitter';
 import type Element from 'ltx/lib/Element';
@@ -20,6 +22,8 @@ import { RemoteMucSession } from './muc/RemoteMucSession';
 import { NS_REGISTER } from './muc/register';
 import type { MucRoomSettings, MucStanding } from './muc/standing';
 import { splitOccupantJid } from './muc/stanzas';
+import { SUBMITTED_NODE_PREFIX, buildItemNotification, buildNodeDeletedNotification, registerFormsService } from './pubsub/forms';
+import type { PubSubFormItem } from './pubsub/forms';
 import { StanzaRouter } from './router/StanzaRouter';
 import { S2SManager } from './s2s/S2SManager';
 import type { XmppDnsResolver } from './s2s/dnsResolver';
@@ -111,6 +115,7 @@ export class XMPPServer {
 			uptimeSeconds: () => (this.startedAt === undefined ? 0 : (Date.now() - this.startedAt) / 1000),
 		});
 		registerUserSearch(this.iqHandlers, this.config);
+		registerFormsService(this.iqHandlers, this.config);
 	}
 
 	/** Answers `type` requests whose payload is `<name xmlns=xmlns>` with `handler`; the returned function stops it. */
@@ -129,6 +134,10 @@ export class XMPPServer {
 
 	get mucDomain(): string {
 		return this.config.mucDomain;
+	}
+
+	get pubsubDomain(): string {
+		return this.config.pubsubDomain;
 	}
 
 	get isRunning(): boolean {
@@ -304,6 +313,35 @@ export class XMPPServer {
 		if (room && occupant) {
 			room.kick(occupant.nick, params.reason);
 		}
+	}
+
+	// --- Forms over pub-sub ---
+
+	/**
+	 * Notifies each subscriber of a form's new completed form (fmn-spiral-6 pubsub-forms R8); the caller has left out those
+	 * not cleared for its label. A failed delivery is logged, not thrown.
+	 */
+	async notifyFormItem(params: { name: string; item: PubSubFormItem; subscribers: string[] }): Promise<void> {
+		const node = `${SUBMITTED_NODE_PREFIX}${params.name}`;
+		await Promise.all(
+			params.subscribers.map((to) =>
+				this.send(buildItemNotification({ from: this.pubsubDomain, to, node, item: params.item, id: crypto.randomUUID() })).catch(
+					(error: Error) => this.logger.debug({ err: error, to }, 'Failed to notify a pub-sub subscriber'),
+				),
+			),
+		);
+	}
+
+	/** Tells a retracted form's subscribers its nodes are gone (R11); a failed delivery is logged, not thrown */
+	async notifyFormDeleted(params: { name: string; subscribers: string[] }): Promise<void> {
+		const node = `${SUBMITTED_NODE_PREFIX}${params.name}`;
+		await Promise.all(
+			params.subscribers.map((to) =>
+				this.send(buildNodeDeletedNotification({ from: this.pubsubDomain, to, node, id: crypto.randomUUID() })).catch((error: Error) =>
+					this.logger.debug({ err: error, to }, 'Failed to tell a pub-sub subscriber a node is gone'),
+				),
+			),
+		);
 	}
 
 	// --- Remote MUC (we join as a client on behalf of a local user) ---

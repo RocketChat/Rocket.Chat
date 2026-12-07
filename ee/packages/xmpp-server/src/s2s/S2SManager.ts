@@ -3,6 +3,7 @@ import net from 'node:net';
 import type { Emitter } from '@rocket.chat/emitter';
 import type Element from 'ltx/lib/Element';
 
+import { isHostedDomain } from '../config';
 import type { ResolvedXMPPServerConfig } from '../config';
 import { ConnectionFailedError, DomainNotAllowedError, InvalidJidError, QueueOverflowError } from '../errors';
 import type { ConnectionStatus, XMPPServerEventMap } from '../events';
@@ -163,11 +164,11 @@ export class S2SManager {
 		const localDomain = normalizeDomain(from.split('/')[0].split('@').pop() as string);
 		const { config } = this.deps;
 
-		if (domain === config.domain || domain === config.mucDomain) {
+		if (isHostedDomain(config, domain)) {
 			throw new InvalidJidError(`Stanza addressed to the local domain: ${to}`);
 		}
 
-		if (localDomain !== config.domain && localDomain !== config.mucDomain) {
+		if (!isHostedDomain(config, localDomain)) {
 			throw new InvalidJidError(`Stanza not originated by the local domain: ${from}`);
 		}
 
@@ -397,8 +398,8 @@ export class S2SManager {
 
 		try {
 			const originatingDomain = normalizeDomain(req.originatingDomain);
-			// We issue keys both as the server domain and as the MUC service domain
-			if (originatingDomain !== config.domain && originatingDomain !== config.mucDomain) {
+			// We issue keys as the server domain and as each of its services' domains
+			if (!isHostedDomain(config, originatingDomain)) {
 				return 'invalid';
 			}
 			return verifyDialbackKey(config.dialbackSecret, normalizeDomain(req.receivingDomain), originatingDomain, req.streamId, req.key)

@@ -10,6 +10,7 @@ import type { MucAdminChange, MucAdminOutcome, MucAffiliationList, MucListAffili
 import type { MucOwnerOutcome, MucRoomConfigAnswer, MucRoomConfigChange } from './muc/owner';
 import type { MucRegistration, MucRegistrationOutcome } from './muc/register';
 import type { MucStanding } from './muc/standing';
+import type { PubSubFormDelegates } from './pubsub/forms';
 import { FMN_MAX_SESSION_AGE_MS } from './s2s/tlsProfile';
 import type { TlsProfile } from './s2s/tlsProfile';
 import { DEFAULT_MAX_STANZA_SIZE } from './xml/StanzaParser';
@@ -52,7 +53,7 @@ export type UserCard = { fullName?: string; nickname?: string };
 /** What the server domain publishes about the service it runs (fmn-spiral-6 server-info R4) */
 export type ServerContactInfo = { location?: string; registrationUrl?: string; informationUrl?: string };
 
-export type MucDelegates = {
+export type MucDelegates = PubSubFormDelegates & {
 	/** The vCard of a local user for the remote user asking, or none when they may not read it (fmn-spiral-6 info-handlers R3). Default: none. */
 	describeUser?: (params: { localpart: string; requesterJid: string }) => Promise<UserCard | undefined>;
 	/** The latest messages of a hosted room the joining occupant may read, oldest first (fmn-spiral-6 history R2). Default: none. */
@@ -118,6 +119,7 @@ export const XMPP_SERVER_DEFAULTS = {
 	dialbackEnabled: true,
 	saslExternalEnabled: true,
 	mucSubdomain: 'conference',
+	pubsubSubdomain: 'pubsub',
 	maxStanzaSize: DEFAULT_MAX_STANZA_SIZE,
 	connectTimeoutMs: 15_000,
 	idleTimeoutMs: 10 * 60_000,
@@ -147,6 +149,8 @@ export type XMPPServerConfig = TlsRequirement & {
 	saslExternalEnabled?: boolean;
 	/** Hosted MUC service subdomain. */
 	mucSubdomain?: string;
+	/** Subdomain of the pub-sub service that carries forms (fmn-spiral-6 pubsub-forms R1). */
+	pubsubSubdomain?: string;
 	/** When set, only these remote domains may federate. */
 	allowedDomains?: string[];
 	deniedDomains?: string[];
@@ -165,6 +169,8 @@ export type XMPPServerConfig = TlsRequirement & {
 	securityLabelsOn?: () => boolean;
 	/** Whether remote servers may search this server's users, advertised in the domain's disco#info (fmn-spiral-6 remote-rooms R7). Default: never. */
 	userSearchOn?: () => boolean;
+	/** Whether the pub-sub service publishes forms; while off every request to it is refused (fmn-spiral-6 pubsub-forms R1). Default: never. */
+	formsOn?: () => boolean;
 	/** How long a hosted room waits for a decision on a message before refusing it. */
 	mucDecisionTimeoutMs?: number;
 	/** How long a request IQ this server sends waits for its answer. */
@@ -192,7 +198,13 @@ export type ResolvedXMPPServerConfig = Required<
 	securityLabelsOn: () => boolean;
 	logger: Logger;
 	mucDomain: string;
+	pubsubDomain: string;
 };
+
+/** Whether `domain` is one this server serves: its own, its conference service's or its pub-sub service's */
+export function isHostedDomain(config: Pick<ResolvedXMPPServerConfig, 'domain' | 'mucDomain' | 'pubsubDomain'>, domain: string): boolean {
+	return domain === config.domain || domain === config.mucDomain || domain === config.pubsubDomain;
+}
 
 /** The profile's own settings, refusing a profile the rest of the configuration cannot meet. */
 function resolveTlsProfile(
@@ -207,6 +219,19 @@ function resolveTlsProfile(
 		tlsProfile,
 		maxSessionAgeMs: config.maxSessionAgeMs ?? (tlsProfile === 'fmn-spiral-6' ? FMN_MAX_SESSION_AGE_MS : 0),
 		ocsp: tlsProfile === 'fmn-spiral-6' && (config.ocsp ?? true),
+	};
+}
+
+/** Where the forms service answers and whether it publishes forms (fmn-spiral-6 pubsub-forms R1) */
+function resolvePubsubService(
+	config: XMPPServerConfig,
+	domain: string,
+): Pick<ResolvedXMPPServerConfig, 'pubsubSubdomain' | 'pubsubDomain' | 'formsOn'> {
+	const pubsubSubdomain = config.pubsubSubdomain?.trim() || XMPP_SERVER_DEFAULTS.pubsubSubdomain;
+	return {
+		pubsubSubdomain,
+		pubsubDomain: normalizeDomain(`${pubsubSubdomain}.${domain}`),
+		formsOn: config.formsOn ?? (() => false),
 	};
 }
 
@@ -230,6 +255,7 @@ export function resolveConfig(config: XMPPServerConfig): ResolvedXMPPServerConfi
 		saslExternalEnabled: (config.saslExternalEnabled ?? XMPP_SERVER_DEFAULTS.saslExternalEnabled) && !!config.tls,
 		mucSubdomain,
 		mucDomain: normalizeDomain(`${mucSubdomain}.${domain}`),
+		...resolvePubsubService(config, domain),
 		allowedDomains: config.allowedDomains?.length ? config.allowedDomains : undefined,
 		deniedDomains: config.deniedDomains?.length ? config.deniedDomains : undefined,
 		maxStanzaSize: config.maxStanzaSize ?? XMPP_SERVER_DEFAULTS.maxStanzaSize,

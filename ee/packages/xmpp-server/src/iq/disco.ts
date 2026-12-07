@@ -120,8 +120,11 @@ export function buildDiscoReply(
 			query.cnode(xml('item', { jid: room.jid, name: room.name }));
 		}
 	} else {
-		// The server domain advertises the MUC service as a child item
+		// The server domain advertises its services as child items, the forms service while it publishes forms (fmn-spiral-6 pubsub-forms R1)
 		query.cnode(xml('item', { jid: config.mucDomain, name: 'Conferences' }));
+		if (config.formsOn()) {
+			query.cnode(xml('item', { jid: config.pubsubDomain, name: 'Forms' }));
+		}
 	}
 	reply.cnode(query);
 	return reply;
