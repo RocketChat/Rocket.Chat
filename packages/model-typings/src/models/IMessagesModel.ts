@@ -279,6 +279,18 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 		},
 		options?: Omit<FindOptions<IMessage>, 'sort' | 'limit'>,
 	): FindCursor<IMessage>;
+	/**
+	 * A page of the completed forms of a form, the items of its submitted node, newest first; `before` pages past an item
+	 * already seen (fmn-spiral-6 pubsub-forms R4).
+	 */
+	findXmppFormItemsPage(
+		roomId: string,
+		formId: string,
+		page: { before?: Pick<IMessage, '_id' | 'ts'>; limit: number },
+		options?: Omit<FindOptions<IMessage>, 'sort' | 'limit'>,
+	): FindCursor<IMessage>;
+	/** The completed forms of a form among the given message ids (R4) */
+	findXmppFormItemsByIds(roomId: string, formId: string, ids: string[], options?: FindOptions<IMessage>): FindCursor<IMessage>;
 	countVisibleByRoomIdBetweenTimestampsNotContainingTypes(
 		reader: MessageReader,
 		roomId: string,

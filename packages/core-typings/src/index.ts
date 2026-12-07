@@ -137,6 +137,7 @@ export type * from './ICallHistoryItem';
 export type * from './IAbacAttribute';
 export type * from './IAbacSecurityPolicy';
 export type * from './IXmppPeerClearance';
+export type * from './IXmppForm';
 export type * from './IClassificationBanner';
 export type * from './ISecurityLabel';
 export type * from './IAbacMembershipPreview';

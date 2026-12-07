@@ -1054,6 +1054,26 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		return this.find(withReader(query, reader), { ...options, sort: { ts: direction, _id: direction }, limit });
 	}
 
+	findXmppFormItemsPage(
+		roomId: string,
+		formId: string,
+		page: { before?: Pick<IMessage, '_id' | 'ts'>; limit: number },
+		options?: Omit<FindOptions<IMessage>, 'sort' | 'limit'>,
+	): FindCursor<IMessage> {
+		const { before, limit } = page;
+		const query: Filter<IMessage> = {
+			'rid': roomId,
+			'xmppForm.formId': formId,
+			'_hidden': { $ne: true },
+			...(before && { $or: [{ ts: { $lt: before.ts } }, { ts: before.ts, _id: { $lt: before._id } }] }),
+		};
+		return this.find(query, { ...options, sort: { ts: -1, _id: -1 }, limit });
+	}
+
+	findXmppFormItemsByIds(roomId: string, formId: string, ids: string[], options?: FindOptions<IMessage>): FindCursor<IMessage> {
+		return this.find({ '_id': { $in: ids }, 'rid': roomId, 'xmppForm.formId': formId, '_hidden': { $ne: true } }, options);
+	}
+
 	countVisibleByRoomIdBetweenTimestampsNotContainingTypes(
 		reader: MessageReader,
 		roomId: string,

@@ -84,6 +84,7 @@ import type {
 	IAbacAttributesModel,
 	IAbacSecurityPoliciesModel,
 	IXmppPeerClearancesModel,
+	IXmppFormsModel,
 	ITwoFactorChallengesModel,
 	ISamlUsedAssertionsModel,
 } from '@rocket.chat/model-typings';
@@ -178,5 +179,6 @@ export const WorkspaceCredentials = proxify<IWorkspaceCredentialsModel>('IWorksp
 export const AbacAttributes = proxify<IAbacAttributesModel>('IAbacAttributesModel');
 export const AbacSecurityPolicies = proxify<IAbacSecurityPoliciesModel>('IAbacSecurityPoliciesModel');
 export const XmppPeerClearances = proxify<IXmppPeerClearancesModel>('IXmppPeerClearancesModel');
+export const XmppForms = proxify<IXmppFormsModel>('IXmppFormsModel');
 export const TwoFactorChallenges = proxify<ITwoFactorChallengesModel>('ITwoFactorChallengesModel');
 export const SamlUsedAssertions = proxify<ISamlUsedAssertionsModel>('ISamlUsedAssertionsModel');
