@@ -591,6 +591,9 @@ class UploadsStore extends Emitter<{ update: void; [x: `cancelling-${Upload['id'
 		} finally {
 			stopCancellingOnLogout();
 			untrackUploadInFlight();
+			if (!this.uploads.some(isUploadInFlight)) {
+				UserAction.stop(this.rid, USER_ACTIVITIES.USER_UPLOADING, { tmid: this.tmid });
+			}
 			this.releaseIfIdle();
 		}
 	}
