@@ -45,3 +45,5 @@ export const NS_FORWARD = 'urn:xmpp:forward:0';
 export const NS_RSM = 'http://jabber.org/protocol/rsm';
 /** XEP-0004 data forms. */
 export const NS_DATA_FORMS = 'jabber:x:data';
+/** XEP-0055 jabber search. */
+export const NS_SEARCH = 'jabber:iq:search';

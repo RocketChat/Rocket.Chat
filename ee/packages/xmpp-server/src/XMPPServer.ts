@@ -10,6 +10,7 @@ import { IqRegistry } from './iq/IqRegistry';
 import type { IqRequestHandler, IqRequestType } from './iq/IqRegistry';
 import { IqTracker } from './iq/IqTracker';
 import { registerInfoHandlers } from './iq/info';
+import { registerUserSearch } from './iq/search';
 import { normalizeRoomJid, normalizeUserBareJid } from './jid/normalize';
 import { asLocalFullJid } from './jid/resource';
 import type { Logger } from './logger';
@@ -109,6 +110,7 @@ export class XMPPServer {
 			config: this.config,
 			uptimeSeconds: () => (this.startedAt === undefined ? 0 : (Date.now() - this.startedAt) / 1000),
 		});
+		registerUserSearch(this.iqHandlers, this.config);
 	}
 
 	/** Answers `type` requests whose payload is `<name xmlns=xmlns>` with `handler`; the returned function stops it. */
