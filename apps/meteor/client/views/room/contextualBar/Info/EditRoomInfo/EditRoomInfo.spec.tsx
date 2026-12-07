@@ -44,6 +44,7 @@ const buildAppRoot = (saveFn: jest.Mock, room: IRoomWithRetentionPolicy) =>
 			Hide_System_Messages: 'Hide system messages',
 			Advanced_settings: 'Advanced settings',
 			Select_messages_to_hide: 'Select messages to hide',
+			XMPP_Whois_Moderators_Only: "Show members' addresses to moderators only",
 		})
 		.withRoom(room)
 		.build();
@@ -171,4 +172,64 @@ it('should NOT send systemMessages when something else changed', async () => {
 	await waitFor(() => expect(saveFn).toHaveBeenCalled());
 
 	expect(saveFn.mock.calls[0][0]).not.toHaveProperty('systemMessages');
+});
+
+describe("who sees members' XMPP addresses (fmn-spiral-6 managed-rooms R4)", () => {
+	const hostedRoom = (whois?: 'anyone' | 'moderators') =>
+		createFakeRoom<IRoomWithRetentionPolicy>({
+			t: 'p',
+			name: 'team',
+			xmppFederation: { version: 1, role: 'host-muc', origin: 'rc.tld', muc: 'team@conference.rc.tld', ...(whois && { whois }) },
+		});
+
+	it('offers the choice on a room this server hosts over XMPP, and saves it as the room whois', async () => {
+		const saveFn = jest.fn((_data: Record<string, unknown>) => ({ rid: 'room-id', success: true }));
+		const room = hostedRoom();
+
+		render(<EditRoomInfo room={room} onClickClose={noop} onClickBack={noop} />, { wrapper: buildAppRoot(saveFn, room) });
+		await openAdvancedSettings();
+
+		const toggle = await screen.findByLabelText(/Show members' addresses to moderators only/i);
+		expect(toggle).not.toBeChecked();
+		expect(toggle).toHaveAccessibleDescription('XMPP_Whois_Moderators_Only_Hint');
+
+		await userEvent.click(toggle);
+		await clickSave();
+		await waitFor(() => expect(saveFn).toHaveBeenCalled());
+
+		expect(saveFn.mock.calls[0][0]).toEqual(expect.objectContaining({ xmppWhois: 'moderators' }));
+	});
+
+	it('shows the room choice and saves anyone when turned off', async () => {
+		const saveFn = jest.fn((_data: Record<string, unknown>) => ({ rid: 'room-id', success: true }));
+		const room = hostedRoom('moderators');
+
+		render(<EditRoomInfo room={room} onClickClose={noop} onClickBack={noop} />, { wrapper: buildAppRoot(saveFn, room) });
+		await openAdvancedSettings();
+
+		const toggle = await screen.findByLabelText(/Show members' addresses to moderators only/i);
+		expect(toggle).toBeChecked();
+
+		await userEvent.click(toggle);
+		await clickSave();
+		await waitFor(() => expect(saveFn).toHaveBeenCalled());
+
+		expect(saveFn.mock.calls[0][0]).toEqual(expect.objectContaining({ xmppWhois: 'anyone' }));
+	});
+
+	it('does not offer it on any other room, nor send it when something else changed', async () => {
+		const saveFn = jest.fn((_data: Record<string, unknown>) => ({ rid: 'room-id', success: true }));
+		const room = createRoom();
+
+		render(<EditRoomInfo room={room} onClickClose={noop} onClickBack={noop} />, { wrapper: buildAppRoot(saveFn, room) });
+		await openAdvancedSettings();
+
+		expect(screen.queryByLabelText(/Show members' addresses to moderators only/i)).not.toBeInTheDocument();
+
+		await userEvent.type(await screen.findByRole('textbox', { name: 'Topic' }), 'new topic');
+		await clickSave();
+		await waitFor(() => expect(saveFn).toHaveBeenCalled());
+
+		expect(saveFn.mock.calls[0][0]).not.toHaveProperty('xmppWhois');
+	});
 });

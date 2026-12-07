@@ -1,6 +1,6 @@
 /* oxlint-disable complexity */
 import type { IRoomWithRetentionPolicy } from '@rocket.chat/core-typings';
-import { isPrivateRoom, isPublicRoom, isRoomFederated } from '@rocket.chat/core-typings';
+import { isPrivateRoom, isPublicRoom, isRoomFederated, isRoomXMPPHostedMuc } from '@rocket.chat/core-typings';
 import type { SelectOption } from '@rocket.chat/fuselage';
 import {
 	FieldError,
@@ -82,6 +82,7 @@ const EditRoomInfo = ({ room, onClickClose, onClickBack }: EditRoomInfoProps) =>
 	const setModal = useSetModal();
 	const isFederated = isRoomFederated(room);
 	const isAbacManaged = useIsABACManagedRoom(room);
+	const isXmppHostedRoom = isRoomXMPPHostedMuc(room);
 	// oxlint-disable-next-line no-nested-ternary
 	const roomType = 'prid' in room ? 'discussion' : room.teamMain ? 'team' : 'channel';
 
@@ -151,6 +152,7 @@ const EditRoomInfo = ({ room, onClickClose, onClickBack }: EditRoomInfoProps) =>
 			retentionExcludePinned,
 			retentionFilesOnly,
 			retentionIgnoreThreads,
+			xmppWhoisModeratorsOnly,
 			...formData
 		}: EditRoomInfoFormData) => {
 			const data = getDirtyFields<Partial<typeof defaultValues>>(formData, dirtyFields);
@@ -164,6 +166,7 @@ const EditRoomInfo = ({ room, onClickClose, onClickBack }: EditRoomInfoProps) =>
 					...((dirtyFields.hideSysMes || dirtyFields.systemMessages) && {
 						systemMessages: hideSysMes ? (data.systemMessages ?? defaultValues.systemMessages) : [],
 					}),
+					...(dirtyFields.xmppWhoisModeratorsOnly && { xmppWhois: xmppWhoisModeratorsOnly ? 'moderators' : 'anyone' }),
 					retentionEnabled,
 					retentionOverrideGlobal,
 					...(retentionEnabled &&
@@ -238,6 +241,7 @@ const EditRoomInfo = ({ room, onClickClose, onClickBack }: EditRoomInfoProps) =>
 	const archivedField = useId();
 	const joinCodeRequiredField = useId();
 	const hideSysMesField = useId();
+	const xmppWhoisField = useId();
 	const retentionEnabledField = useId();
 	const retentionOverrideGlobalField = useId();
 	const retentionMaxAgeField = useId();
@@ -245,7 +249,7 @@ const EditRoomInfo = ({ room, onClickClose, onClickBack }: EditRoomInfoProps) =>
 	const retentionFilesOnlyField = useId();
 	const retentionIgnoreThreads = useId();
 
-	const showAdvancedSettings = canViewReadOnly || readOnly || canViewArchived || canViewJoinCode || canViewHideSysMes;
+	const showAdvancedSettings = canViewReadOnly || readOnly || canViewArchived || canViewJoinCode || canViewHideSysMes || isXmppHostedRoom;
 	const showRetentionPolicy = canEditRoomRetentionPolicy && retentionPolicy?.enabled;
 
 	const showAccordion = showAdvancedSettings || showRetentionPolicy;
@@ -489,6 +493,23 @@ const EditRoomInfo = ({ room, onClickClose, onClickBack }: EditRoomInfoProps) =>
 													/>
 												</FieldRow>
 											)}
+										</Field>
+									)}
+									{isXmppHostedRoom && (
+										<Field>
+											<FieldRow>
+												<FieldLabel htmlFor={xmppWhoisField}>{t('XMPP_Whois_Moderators_Only')}</FieldLabel>
+												<Controller
+													control={control}
+													name='xmppWhoisModeratorsOnly'
+													render={({ field: { value, ...field } }) => (
+														<ToggleSwitch id={xmppWhoisField} {...field} checked={value} aria-describedby={`${xmppWhoisField}-hint`} />
+													)}
+												/>
+											</FieldRow>
+											<FieldRow>
+												<FieldHint id={`${xmppWhoisField}-hint`}>{t('XMPP_Whois_Moderators_Only_Hint')}</FieldHint>
+											</FieldRow>
 										</Field>
 									)}
 									{canViewHideSysMes && (

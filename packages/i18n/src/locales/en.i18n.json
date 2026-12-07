@@ -8112,6 +8112,8 @@
   "XMPP_Server_TLS_CRL_Description": "PEM certificate revocation lists every peer certificate is checked against. Keeping them current is up to you.",
   "XMPP_Server_TLS_Key": "TLS Private Key (PEM)",
   "XMPP_Server_TLS_Key_Description": "PEM private key matching the TLS certificate.",
+  "XMPP_Whois_Moderators_Only": "Show members' addresses to moderators only",
+  "XMPP_Whois_Moderators_Only_Hint": "For people in this room over XMPP federation. When on, only the room's moderators see each member's XMPP address; when off, everyone in the room does.",
   "Yes": "Yes",
   "Yes_archive_it": "Yes, archive it!",
   "Yes_ban_user": "Yes, ban user!",
