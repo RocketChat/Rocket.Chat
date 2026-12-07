@@ -105,7 +105,7 @@ export const addUserToRoom = async (
 			return true;
 		}
 
-		const deletedSub = await Subscriptions.removeByRoomIdAndUserId(rid, userToBeAdded._id);
+		const deletedSub = await Subscriptions.findOneAndDeleteById(subscription._id);
 		if (!deletedSub) {
 			return true;
 		}
