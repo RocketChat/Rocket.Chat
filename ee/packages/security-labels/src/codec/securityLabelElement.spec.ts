@@ -7,7 +7,13 @@ import type { Element } from '@xmldom/xmldom';
 import { STANAG_4774_NAMESPACE, unsignedBinder } from './binder';
 import type { LabelBinder } from './binder';
 import { decodeBoundSecurityLabel, encodeBoundSecurityLabel } from './boundSecurityLabel';
-import { decodeConfidentialityLabel, decodeSecurityLabel, encodeConfidentialityLabel, encodeSecurityLabel } from './securityLabelElement';
+import {
+	decodeConfidentialityLabel,
+	decodeMessageSecurityLabel,
+	decodeSecurityLabel,
+	encodeConfidentialityLabel,
+	encodeSecurityLabel,
+} from './securityLabelElement';
 import { LabelCodecError } from '../errors';
 import { displayMarking } from '../marking/displayMarking';
 import { parseSpif } from '../policy/parseSpif';
@@ -110,6 +116,72 @@ describe('security label codec (provisional until G3)', () => {
 				labelFromJson(policy, { pol: 'NORTH SHIELD', cls: 'RESTRICTED', catl: [{ type: 'P', name: 'Operation', vals: ['POLAR DAWN'] }] })
 					.categories,
 			);
+		});
+	});
+
+	describe('STANAG 4778 XMPP binding (R22)', () => {
+		const binding = (metadata: string, reference = '<b:DataReference URI=""/>') =>
+			`<BindingData xmlns="urn:nato:stanag:4778:profile:xmpp:1:0"><BindingDataObject><b:BindingInformation xmlns:b="urn:nato:stanag:4778:bindinginformation:1:0"><b:MetadataBindingContainer><b:MetadataBinding><b:Metadata>${metadata}</b:Metadata>${reference}</b:MetadataBinding></b:MetadataBindingContainer></b:BindingInformation></BindingDataObject></BindingData>`;
+		const originator = (information: string, attributes = '') =>
+			`<s:originatorConfidentialityLabel ${NS}${attributes}><s:ConfidentialityInformation>${information}</s:ConfidentialityInformation><s:CreationDateTime>2025-04-18T09:27:52Z</s:CreationDateTime></s:originatorConfidentialityLabel>`;
+
+		it('reads a label bound as in the public example of the XMPP profile, review date as an attribute', () => {
+			const xml = binding(originator(`${POLICY}<s:Classification>SECRET</s:Classification>`, ' ReviewDateTime="2034-04-18T09:26:56Z"'));
+			expect(decodeSecurityLabel(policy, xml)).toEqual({
+				...labelFromJson(policy, { pol: 'NORTH SHIELD', cls: 'SECRET', catl: [] }),
+				creationDateTime: new Date('2025-04-18T09:27:52Z'),
+				reviewDateTime: new Date('2034-04-18T09:26:56Z'),
+			});
+		});
+
+		it('refuses a binding to part of the message, or one carrying more than one label', () => {
+			const label = originator(`${POLICY}<s:Classification>SECRET</s:Classification>`);
+			expect(codeOf(() => decodeSecurityLabel(policy, binding(label, '<b:DataReference URI="#body"/>')))).toBe('unsupported-binding');
+			expect(codeOf(() => decodeSecurityLabel(policy, binding(`${label}${label}`)))).toBe('unsupported-binding');
+			expect(codeOf(() => decodeSecurityLabel(policy, binding('<x xmlns="urn:example"/>')))).toBe('unsupported-binding');
+		});
+	});
+
+	describe('a message carrying its label in both forms (R23)', () => {
+		const asBinding = (securityLabel: string): string => {
+			const confidentialityLabel = /<ConfidentialityLabel[\s\S]*<\/ConfidentialityLabel>/.exec(securityLabel)?.[0] ?? '';
+			const originator = confidentialityLabel.replace(/ConfidentialityLabel/g, 'originatorConfidentialityLabel');
+			return `<BindingData xmlns="urn:nato:stanag:4778:profile:xmpp:1:0"><BindingDataObject><BindingInformation xmlns="urn:nato:stanag:4778:bindinginformation:1:0"><MetadataBindingContainer><MetadataBinding><Metadata>${originator}</Metadata><DataReference URI=""/></MetadataBinding></MetadataBindingContainer></BindingInformation></BindingDataObject></BindingData>`;
+		};
+
+		it('reads one label from one form or from both when they agree, and nothing from none', () => {
+			const secret = encodeSecurityLabel(policy, labelOf('L9'));
+			expect(decodeMessageSecurityLabel(policy, [secret])).toEqual(inSpifOrder(labelOf('L9')));
+			expect(decodeMessageSecurityLabel(policy, [secret, asBinding(secret)])).toEqual(inSpifOrder(labelOf('L9')));
+			expect(decodeMessageSecurityLabel(policy, [])).toBeUndefined();
+		});
+
+		it('refuses two labels of the same form, and two forms that are different labels', () => {
+			const secret = encodeSecurityLabel(policy, labelOf('L9'));
+			const other = encodeSecurityLabel(policy, labelOf('L1'));
+			expect(codeOf(() => decodeMessageSecurityLabel(policy, [secret, secret]))).toBe('malformed');
+			expect(codeOf(() => decodeMessageSecurityLabel(policy, [asBinding(secret), asBinding(secret)]))).toBe('malformed');
+			expect(codeOf(() => decodeMessageSecurityLabel(policy, [secret, asBinding(other)]))).toBe('malformed');
+		});
+	});
+
+	describe('review date', () => {
+		it('writes it as an attribute of the label and reads it back', () => {
+			const label = { ...labelOf('L13'), reviewDateTime: new Date('2027-12-04T10:00:00.000Z') };
+			const xml = encodeSecurityLabel(policy, label);
+			expect(xml).toContain('ReviewDateTime="2027-12-04T10:00:00.000Z"');
+			expect(decodeSecurityLabel(policy, xml)).toEqual(inSpifOrder(label));
+		});
+
+		it('still reads it as an element, and refuses a label that gives it both ways', () => {
+			const element = '<s:ReviewDateTime>2027-12-04T10:00:00.000Z</s:ReviewDateTime>';
+			const information = `${POLICY}<s:Classification>SECRET</s:Classification>`;
+			expect(decodeSecurityLabel(policy, wrap(information, element)).reviewDateTime).toEqual(new Date('2027-12-04T10:00:00.000Z'));
+			const both = wrap(information, element).replace(
+				`<s:ConfidentialityLabel ${NS}>`,
+				`<s:ConfidentialityLabel ${NS} ReviewDateTime="2027-12-04T10:00:00.000Z">`,
+			);
+			expect(codeOf(() => decodeSecurityLabel(policy, both))).toBe('malformed');
 		});
 	});
 

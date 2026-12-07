@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import FederatedRoomOriginServer from './FederatedRoomOriginServer';
 import ParentRoom from './ParentRoom';
 import RoomMemberStatus from './RoomMemberStatus';
+import RoomSecurityMarking from './RoomSecurityMarking';
 import RoomTitle from './RoomTitle';
 import RoomToolbox from './RoomToolbox';
 import RoomTopic from './RoomTopic';
@@ -47,6 +48,7 @@ const RoomHeader = ({ room, slots = {} }: RoomHeaderProps) => {
 				<HeaderContentRow>
 					{subscribed && (isOmnichannelRoom(room) ? <Favorite room={room} /> : <RoomHeaderCategoryMenu room={room} />)}
 					<RoomTitle room={room} />
+					<RoomSecurityMarking room={room} />
 					{isRoomFederated(room) && <FederatedRoomOriginServer room={room} />}
 					<Encrypted room={room} />
 					<Translate room={room} />

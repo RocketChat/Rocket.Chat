@@ -21,6 +21,7 @@ import {
 	POSTRoomAbacAttributesBodySchema,
 	POSTRoomSecurityLabelsBodySchema,
 	GETRoomSecurityLabelOptionsQuerySchema,
+	GETRoomSecurityLabelMarkingResponseSchema,
 	GETRoomSecurityLabelOptionsResponseSchema,
 	POSTSecurityLabelDescribeBodySchema,
 	POSTSecurityLabelDescribeResponseSchema,
@@ -202,6 +203,26 @@ const abacEndpoints = API.v1
 				lang: this.user.language || settings.get<string>('Language'),
 			});
 			return API.v1.success({ options });
+		},
+	)
+	.get(
+		'abac/rooms/:rid/security-labels/marking',
+		{
+			authRequired: true,
+			response: {
+				200: GETRoomSecurityLabelMarkingResponseSchema,
+				401: validateUnauthorizedErrorResponse,
+				403: validateForbiddenErrorResponse,
+			},
+			license: ['abac'],
+		},
+		async function action() {
+			const { rid } = this.urlParams;
+			if (!(await canAccessRoomIdAsync(rid, this.userId))) {
+				return API.v1.forbidden('User does not have the permissions required for this action');
+			}
+			const label = await Abac.roomHeaderLabel(rid);
+			return API.v1.success(label ? { label } : {});
 		},
 	)
 	.post(

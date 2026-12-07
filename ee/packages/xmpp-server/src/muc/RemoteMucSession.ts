@@ -7,7 +7,7 @@ import { LOCAL_USER_RESOURCE } from '../jid/resource';
 import { xml } from '../xml/build';
 import { buildReplace, parseReplaceId } from '../xml/correction';
 import { NS_MUC, NS_MUC_USER, NS_OCCUPANT_ID, NS_SID } from '../xml/namespaces';
-import { parseSecurityLabel, securityLabelChild } from '../xml/securityLabel';
+import { parseSecurityLabel, securityLabelChildren } from '../xml/securityLabel';
 
 export type RemoteMucSessionState = 'joining' | 'joined' | 'leaving' | 'closed';
 
@@ -79,7 +79,7 @@ export class RemoteMucSession {
 				{ from: this.occupantJid, to: this.deps.roomJid, type: 'groupchat', id: params.id },
 				xml('body', {}, params.body),
 				buildReplace(params.replaceId),
-				securityLabelChild(params.securityLabel),
+				securityLabelChildren(params.securityLabel),
 			),
 		);
 	}

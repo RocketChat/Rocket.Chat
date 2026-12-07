@@ -24,6 +24,11 @@ export const NS_OCCUPANT_ID = 'urn:xmpp:occupant-id:0';
 /** XEP-0258 security labels. */
 export const NS_SEC_LABEL = 'urn:xmpp:sec-label:0';
 export const NS_SEC_LABEL_CATALOG = 'urn:xmpp:sec-label:catalog:2';
+/** STANAG 4778 XMPP binding profile and its binding information. */
+export const NS_STANAG_4778_XMPP = 'urn:nato:stanag:4778:profile:xmpp:1:0';
+export const NS_STANAG_4778_BINDING = 'urn:nato:stanag:4778:bindinginformation:1:0';
+/** STANAG 4774 confidentiality labels. */
+export const NS_STANAG_4774 = 'urn:nato:stanag:4774:confidentialitymetadatalabel:1:0';
 /** XEP-0202 entity time. */
 export const NS_TIME = 'urn:xmpp:time';
 /** XEP-0012 last activity. */

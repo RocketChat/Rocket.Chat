@@ -26,7 +26,7 @@ import { xml } from './xml/build';
 import { buildReplace } from './xml/correction';
 import { buildStanzaError } from './xml/errors';
 import { NS_MAM, NS_MUC_ADMIN, NS_MUC_OWNER } from './xml/namespaces';
-import { securityLabelChild } from './xml/securityLabel';
+import { securityLabelChildren } from './xml/securityLabel';
 
 export type XMPPServerOptions = {
 	/** Replaces the DNS lookup of remote domains. */
@@ -193,7 +193,7 @@ export class XMPPServer {
 			{ from: asLocalFullJid(params.from, this.domain), to: params.to, type: 'chat', id: params.id },
 			xml('body', {}, params.body),
 			buildReplace(params.replaceId),
-			securityLabelChild(params.securityLabel),
+			securityLabelChildren(params.securityLabel),
 		);
 		if (params.thread) {
 			message.cnode(xml('thread', {}, params.thread));

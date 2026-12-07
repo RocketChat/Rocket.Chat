@@ -429,6 +429,16 @@ export const GETRoomSecurityLabelOptionsResponseSchema = ajv.compile<{ options: 
 	additionalProperties: false,
 });
 
+export const GETRoomSecurityLabelMarkingResponseSchema = ajv.compile<{ label?: ISecurityLabel }>({
+	type: 'object',
+	properties: {
+		success: { type: 'boolean', enum: [true] },
+		label: SecurityLabelSchema,
+	},
+	required: ['success'],
+	additionalProperties: false,
+});
+
 export const POSTSecurityLabelDescribeBodySchema = ajv.compile<{ label: ISecurityLabel }>({
 	type: 'object',
 	properties: { label: SecurityLabelSchema },

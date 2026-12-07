@@ -177,6 +177,8 @@ export const ABACQueryKeys = {
 	securityPolicy: () => [...ABACQueryKeys.all, 'security-policy'] as const,
 	securityLabelOptions: (rid: string, scope: 'room' | 'sender') => [...ABACQueryKeys.all, 'security-label-options', rid, scope] as const,
 	securityLabelDescription: (label: ISecurityLabel) => [...ABACQueryKeys.all, 'security-label-description', label] as const,
+	roomSecurityMarking: (rid: string, classification: string[] | undefined) =>
+		[...ABACQueryKeys.all, 'room-security-marking', rid, classification] as const,
 };
 
 export const callHistoryQueryKeys = {

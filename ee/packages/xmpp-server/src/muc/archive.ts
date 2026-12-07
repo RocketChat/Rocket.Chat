@@ -3,7 +3,7 @@ import type Element from 'ltx/lib/Element';
 import type { MucArchivedMessage } from '../config';
 import { xml } from '../xml/build';
 import { NS_DATA_FORMS, NS_DELAY, NS_FORWARD, NS_MAM, NS_RSM } from '../xml/namespaces';
-import { securityLabelChild } from '../xml/securityLabel';
+import { securityLabelChildren } from '../xml/securityLabel';
 
 /** The page a query asks for when it names no size, and the largest it may ask for (fmn-spiral-6 history R6) */
 export const DEFAULT_ARCHIVE_PAGE = 50;
@@ -101,7 +101,7 @@ export function buildArchiveResult(params: {
 					'message',
 					{ xmlns: 'jabber:client', from: `${roomJid}/${message.nick}`, type: 'groupchat' },
 					xml('body', {}, message.body),
-					securityLabelChild(securityLabel),
+					securityLabelChildren(securityLabel),
 				),
 			),
 		),

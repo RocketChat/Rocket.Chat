@@ -548,6 +548,25 @@ describe('AbacService security labels', () => {
 					mockModel('Messages', { findOneById: async (id: string) => originals[id] ?? null });
 				});
 
+				it('accepts a label carried in two forms only when both are the same label (security-labels R23)', async () => {
+					await turnOn();
+					const restricted = label({ pol: 'NORTH SHIELD', cls: 'RESTRICTED' });
+					const binding = (sent: ISecurityLabel): string => {
+						const confidentialityLabel = /<ConfidentialityLabel[\s\S]*<\/ConfidentialityLabel>/.exec(xml(sent))?.[0] ?? '';
+						return `<BindingData xmlns="urn:nato:stanag:4778:profile:xmpp:1:0"><BindingDataObject><BindingInformation xmlns="urn:nato:stanag:4778:bindinginformation:1:0"><MetadataBindingContainer><MetadataBinding><Metadata>${confidentialityLabel.replace(/ConfidentialityLabel/g, 'originatorConfidentialityLabel')}</Metadata><DataReference URI=""/></MetadataBinding></MetadataBindingContainer></BindingInformation></BindingDataObject></BindingData>`;
+					};
+					const authorize = (labels: string[]) =>
+						service.authorizeXmppMessage({ labels, peerDomain: 'peer.example', peerAttributes: clearances['peer.example'], rid: 'r1' });
+
+					expect(await authorize([xml(secret), binding(secret)])).toEqual({ accept: true, label: secret });
+					expect(await authorize([binding(secret)])).toEqual({ accept: true, label: secret });
+					expect(await authorize([xml(secret), binding(restricted)])).toEqual({
+						accept: false,
+						condition: 'not-acceptable',
+						reason: 'invalid-label',
+					});
+				});
+
 				it('refuses with not-acceptable a correction whose label differs from the message it replaces (security-labels R18)', async () => {
 					await turnOn();
 					const restricted = label({ pol: 'NORTH SHIELD', cls: 'RESTRICTED' });
@@ -615,6 +634,23 @@ describe('AbacService security labels', () => {
 					stored.securityLabels = { enabled: true };
 					await changeSetting('ABAC_Security_Labels_Enabled', false);
 					expect(await service.xmppSubjectLabel('r1')).toBeUndefined();
+				});
+				it('marks the header of a room limited to a classification with the highest it accepts (security-labels R21)', async () => {
+					await turnOn();
+					expect(await service.roomHeaderLabel('r1')).toEqual({
+						policyId: secret.policyId,
+						classification: secret.classification,
+						categories: [],
+					});
+
+					stored = { ...stored, abacAttributes: stored.abacAttributes?.filter(({ key }) => key !== 'classification') };
+					expect(await service.roomHeaderLabel('r1')).toBeUndefined();
+				});
+
+				it('marks no room header while labels are off (security-labels R21)', async () => {
+					await turnOn();
+					await changeSetting('ABAC_Security_Labels_Enabled', false);
+					expect(await service.roomHeaderLabel('r1')).toBeUndefined();
 				});
 			});
 

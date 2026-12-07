@@ -3,7 +3,7 @@ import type Element from 'ltx/lib/Element';
 import { xml } from '../xml/build';
 import { buildReplace } from '../xml/correction';
 import { NS_CONFERENCE, NS_DELAY, NS_MUC, NS_MUC_USER, NS_SID } from '../xml/namespaces';
-import { securityLabelChild } from '../xml/securityLabel';
+import { securityLabelChildren } from '../xml/securityLabel';
 
 export type MucRole = 'moderator' | 'participant' | 'visitor';
 export type MucAffiliation = 'owner' | 'admin' | 'member' | 'none';
@@ -62,7 +62,7 @@ export function buildGroupchatMessage(params: {
 		{ from: `${params.roomJid}/${params.fromNick}`, to: params.to, type: 'groupchat', id: params.id },
 		xml('body', {}, params.body),
 		buildReplace(params.replaceId),
-		securityLabelChild(params.securityLabel),
+		securityLabelChildren(params.securityLabel),
 		params.stanzaId ? xml('stanza-id', { xmlns: NS_SID, id: params.stanzaId, by: params.roomJid }) : undefined,
 		params.delayedAt ? xml('delay', { xmlns: NS_DELAY, from: params.roomJid, stamp: params.delayedAt.toISOString() }) : undefined,
 	);
@@ -77,7 +77,7 @@ export function buildSubjectMessage(params: { roomJid: string; to: string; subje
 		'message',
 		{ from: params.roomJid, to: params.to, type: 'groupchat' },
 		xml('subject', {}, params.subject ?? ''),
-		securityLabelChild(params.securityLabel),
+		securityLabelChildren(params.securityLabel),
 	);
 }
 
