@@ -23,6 +23,10 @@ import {
 
 /** XEP-0045 extended room information. */
 const NS_MUC_ROOMINFO = 'http://jabber.org/protocol/muc#roominfo';
+/** XEP-0157 contact addresses for XMPP services. */
+const NS_SERVER_INFO = 'http://jabber.org/network/serverinfo';
+/** Rocket.Chat's own names for what XEP-0157 registers no field for (XEP-0068) */
+const RC_SERVER_INFO = '{https://rocket.chat/xmpp/serverinfo}';
 
 export type DiscoItemsProvider = () => { jid: string; name?: string }[];
 
@@ -141,7 +145,23 @@ export function buildServerInfo(config: ResolvedXMPPServerConfig): Element {
 	]) {
 		query.cnode(xml('feature', { var: feature }));
 	}
+	const serverInfo = buildServerInfoForm(config);
+	if (serverInfo) {
+		query.cnode(serverInfo);
+	}
 	return query;
+}
+
+/** Where the service is and where to read about it or ask for an account, when the administrator gave any (fmn-spiral-6 server-info R4, R5) */
+function buildServerInfoForm(config: ResolvedXMPPServerConfig): Element | undefined {
+	const { location, registrationUrl, informationUrl } = config.serverInfo();
+	const values = (value: string | undefined): string[] => (value?.trim() ? [value.trim()] : []);
+	const fields: FormField[] = [
+		{ var: 'support-addresses', type: 'list-multi', values: values(informationUrl) },
+		{ var: `${RC_SERVER_INFO}location`, type: 'text-single', values: values(location) },
+		{ var: `${RC_SERVER_INFO}registration`, type: 'text-single', values: values(registrationUrl) },
+	];
+	return fields.some((field) => field.values.length > 0) ? buildResultForm(NS_SERVER_INFO, fields) : undefined;
 }
 
 /** The capabilities the server domain advertises to peers (fmn-spiral-6 info-handlers R6) */

@@ -20,7 +20,7 @@ change to this package since the security labels branch started.
 | 6.3 | Managed rooms: room types and administration | SREQ-133, 134 to 146 (136 semi-anonymous); PRF-2 | partial, [spec](managed-rooms/spec.md): room types, passwords, affiliations, roles and voice; kick, voice, ban, member, admin and owner lists, the subject, the configuration form and destroy from XMPP clients, on under the [FMN profile](profile/spec.md); membership requests (waits on Q3) next |
 | 6.4 | History on join and MAM | XEP-0313, 0297, 0203, 0059, 0082; SREQ-383 | done, [spec](history/spec.md): history on join, stanza ids, MAM with RSM paging |
 | 6.5 | Logged-room warning | SREQ-150 | done, [spec](logged-room/spec.md) |
-| 6.6 | Info handlers | XEP-0012, 0054, 0202, 0115, 0160, 0199 (PRF-3) | partial, [spec](info-handlers/spec.md): caps (XEP-0115) left open |
+| 6.6 | Info handlers | XEP-0012, 0054, 0202, 0115, 0160, 0199 (PRF-3) | done, [spec](info-handlers/spec.md): caps (XEP-0115) as a stream feature of the server domain, which answers the caps node |
 | 6.7 | Pub-sub and data forms | PRF-175, PRF-118; SREQ-260, 261 | use-case note written, [intent](pubsub-forms/intent.md): XEP-0346 forms hosted here recommended; waits on its Q1 to Q4 before a spec |
 | 6.8 | User search and remote room list | PRF-176, SREQ-1267 | done, [spec](remote-rooms/spec.md): join a remote room by its address, browse another server's rooms, XEP-0055 search both ways (answering ours behind `XMPP_Server_User_Search`, off by default and a [profile](profile/spec.md) deviation while off), in the Directory's *Other servers* tab |
 | 6.9 | Full JID with resource | SREQ-604 | done, [spec](full-jid/spec.md) |
@@ -30,6 +30,7 @@ change to this package since the security labels branch started.
 | 6.13 | High availability | BA-119 | not built by this project (plan Q12) |
 | 6.14 | One mission SPIF, label catalog | CFG-1108, BA-120 | met by the labels work; [administrator checklist](checklist.md) |
 | 6.15 | "FMN Spiral 6 profile" preset and health check | all | done, [spec](profile/spec.md): one setting turns on the TLS profile and room administration; deviations are logged and shown in the *FMN profile* tab of the ABAC admin page |
+| 6.16 | Extended room info and contact addresses | PRF-2 (XEP-0128); CFG-298, 299, 302–304, 306 | done, [spec](server-info/spec.md): `muc#roominfo` on room disco#info; location, registration and information URL settings published as XEP-0157 `serverinfo` on the domain; product version left unpublished |
 | 6.17 | Admin screens and procedures | BA-121 | done (D16): *Server clearances* and *FMN profile* tabs in the ABAC admin page, the *XMPP security events* audit page; the [checklist](checklist.md), and draft [operating procedures](sops.md) for the PM to review |
 | 6.18 | Contact lists for remote users | SREQ-130 | deviation (D14): a roster belongs to the user's own server; recorded in the [conformance matrix](conformance.md) |
 

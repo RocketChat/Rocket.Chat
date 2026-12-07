@@ -47,7 +47,7 @@ Abbreviations: *SL* is the [security labels spec](../security-labels/spec.md); *
 | SREQ-62 | Room access on a need-to-know basis, managed by moderators | Rocket.Chat room membership and ABAC room attributes; SL R14 | `ee/packages/abac` suites | met |
 | SREQ-150 | Warn that conversations are logged | [logged room](logged-room/spec.md) R1 | `src/muc/MucRoom.spec.ts` | met |
 | SREQ-1267 | List rooms on federated services | [remote rooms](remote-rooms/spec.md) R1–R5, R8 | `src/iq/remoteDirectory.spec.ts`, `src/muc/remoteJoin.spec.ts`, `src/service/remoteDirectory.spec.ts`, `tests/end-to-end/remote-rooms.spec.ts` | met; password-protected rooms are listed but not joined (remote rooms R1) |
-| PRF-2 | Managed chat room: XEP-0004, 0030, 0045, 0059, 0068, 0082, 0128, 0297, 0313 | MR, H; native hosted-muc, service-discovery | as above | partial: XEP-0128 extended room info is not sent |
+| PRF-2 | Managed chat room: XEP-0004, 0030, 0045, 0059, 0068, 0082, 0128, 0297, 0313 | MR, H; [server info](server-info/spec.md) R1–R3 for 0128; native hosted-muc, service-discovery | as above; `src/iq/disco.spec.ts`, `src/muc/MucService.spec.ts` | met; room info leaves out owners' JIDs and the language (server info out of scope) |
 
 ## History and messaging
 
@@ -81,13 +81,13 @@ Abbreviations: *SL* is the [security labels spec](../security-labels/spec.md); *
 
 | Id | Requirement | Met by | Tests | Status |
 | --- | --- | --- | --- | --- |
-| PRF-3 | Core: RFC 6120–6122, XEP-0012, 0045, 0054, 0106, 0115, 0160, 0199, 0202, 0203, 0220 | native specs; [info handlers](info-handlers/spec.md) R1–R5; H R3 for 0203 | `src/iq/info.spec.ts` and native suites | partial: XEP-0115 entity capabilities left open (info handlers) |
+| PRF-3 | Core: RFC 6120–6122, XEP-0012, 0045, 0054, 0106, 0115, 0160, 0199, 0202, 0203, 0220 | native specs; [info handlers](info-handlers/spec.md) R1–R7; H R3 for 0203 | `src/iq/info.spec.ts`, `src/iq/caps.spec.ts`, `src/iq/disco.spec.ts`, `tests/integration/server-caps.spec.ts` and native suites | met; caps are a stream feature of the server domain, not in users' presence (info handlers R6) |
 | PRF-175 | Pub-sub: XEP-0060 with 0004, 0030, 0059, 0068, 0082, 0131 | WI-6.7 | — | waits on the [pub-sub intent](pubsub-forms/intent.md) |
 | PRF-118 | Data forms: XEP-0346 with 0004, 0068, 0122, 0141 | WI-6.7; room configuration forms only today (MR R11) | `src/muc/owner.spec.ts` | waits, as PRF-175 |
 | SREQ-260, SREQ-261 | Structured data through forms; forms discoverable | WI-6.7 | — | waits, as PRF-175 |
 | PRF-176 | Information discovery (XEP-0055 search) | [remote rooms](remote-rooms/spec.md) R6, R7 | `src/iq/search.spec.ts`, `src/service/remoteDirectory.spec.ts`, `tests/end-to-end/remote-rooms.spec.ts` | met while `XMPP_Server_User_Search` is on, which the [profile](profile/spec.md) reports as a deviation when off |
 | PRF-63 | Internationalization profile, mandatory for client applications | Rocket.Chat clients' i18n | — | not assessed: a client requirement, outside this server work |
-| CFG-298, 181, 299, 302–304, 306 | Service configuration: domain name, S2S port, location, URLs, version | `XMPP_Server_Domain`, `XMPP_Server_Port`; the rest is operator documentation | — | partial: location and URLs are not published by the server |
+| CFG-298, 181, 299, 302–304, 306 | Service configuration: domain name, S2S port, location, URLs, version | `XMPP_Server_Domain`, `XMPP_Server_Port` (CFG-299); `XMPP_Server_Location`, `XMPP_Server_Registration_URL`, `XMPP_Server_Information_URL` published as XEP-0157 `serverinfo` ([server info](server-info/spec.md) R4, R5, CFG-302–304); the rest is operator documentation | `src/iq/disco.spec.ts`, `src/service/serverInfo.spec.ts` | partial: the friendly domain name (CFG-181) and the product version (CFG-306) are operator documentation, not published (server info out of scope) |
 | CFG-300 | C2S port | — | — | n/a: server-to-server only |
 | CFG-305, BA-119 | Load balancing; high-availability server | — | — | gap: one process serves a domain (WI-6.13, plan Q12) |
 | CFG-1109 | Server IP address for ACLs | operator documentation | — | n/a for the code |

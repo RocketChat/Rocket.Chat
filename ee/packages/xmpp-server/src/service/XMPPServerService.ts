@@ -42,6 +42,7 @@ import {
 	type MucDelegates,
 	type MucJoinDecision,
 	type MucMessageDecision,
+	type ServerContactInfo,
 	type UserCard,
 	type XMPPServerConfig,
 } from '../config';
@@ -209,6 +210,9 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	private presenceEnabled = false;
 
 	private messageIdSecret = '';
+
+	/** Published without a restart, since no link depends on it (fmn-spiral-6 server-info R4) */
+	private serverInfo: ServerContactInfo = {};
 
 	private reconfiguring: Promise<void> = Promise.resolve();
 
@@ -453,6 +457,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 
 		this.messageIdSecret = config.messageIdSecret;
+		this.serverInfo = { location: config.location, registrationUrl: config.registrationUrl, informationUrl: config.informationUrl };
 
 		const fingerprint = this.fingerprintOf(config);
 
@@ -960,6 +965,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 					}
 				: { requireTls: false }),
 			...(config.fmnProfile && { tlsProfile: 'fmn-spiral-6' as const, roomAdministration: true }),
+			serverInfo: () => this.serverInfo,
 			allowedDomains: config.domainAllowList,
 			// Decode-only mode must not read the database
 			...(this.forwardToRocketChat && {

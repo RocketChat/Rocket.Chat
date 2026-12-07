@@ -49,6 +49,9 @@ export type ArchivePage =
 /** What a vCard (XEP-0054) may say about a local user. */
 export type UserCard = { fullName?: string; nickname?: string };
 
+/** What the server domain publishes about the service it runs (fmn-spiral-6 server-info R4) */
+export type ServerContactInfo = { location?: string; registrationUrl?: string; informationUrl?: string };
+
 export type MucDelegates = {
 	/** The vCard of a local user for the remote user asking, or none when they may not read it (fmn-spiral-6 info-handlers R3). Default: none. */
 	describeUser?: (params: { localpart: string; requesterJid: string }) => Promise<UserCard | undefined>;
@@ -172,6 +175,8 @@ export type XMPPServerConfig = TlsRequirement & {
 	maxSessionAgeMs?: number;
 	/** Whether remote users may administer hosted rooms from their clients (fmn-spiral-6 managed-rooms R9 to R11). Default: no. */
 	roomAdministration?: boolean;
+	/** What the server domain publishes about the service, as it stands when asked (fmn-spiral-6 server-info R4). Default: nothing. */
+	serverInfo?: () => ServerContactInfo;
 	logger?: Logger;
 };
 
@@ -232,6 +237,7 @@ export function resolveConfig(config: XMPPServerConfig): ResolvedXMPPServerConfi
 		roomAdministration: config.roomAdministration ?? XMPP_SERVER_DEFAULTS.roomAdministration,
 		securityLabelsOn: config.securityLabelsOn ?? (() => false),
 		userSearchOn: config.userSearchOn ?? (() => false),
+		serverInfo: config.serverInfo ?? (() => ({})),
 		mucDecisionTimeoutMs: config.mucDecisionTimeoutMs ?? XMPP_SERVER_DEFAULTS.mucDecisionTimeoutMs,
 		iqTimeoutMs: config.iqTimeoutMs ?? XMPP_SERVER_DEFAULTS.iqTimeoutMs,
 		...resolveTlsProfile(config, requireTls),

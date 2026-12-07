@@ -153,6 +153,55 @@ describe('buildDiscoReply', () => {
 		});
 	});
 
+	describe('contact addresses (fmn-spiral-6 server-info)', () => {
+		const withInfo = (serverInfo: Record<string, string>) =>
+			resolveConfig({ domain: 'rc.tld', requireTls: false, logger: silentLogger, serverInfo: () => serverInfo });
+		const serverInfoOf = (reply: Element | undefined): Record<string, string[]> | undefined => {
+			const form = reply
+				?.getChild('query')
+				?.getChildren('x', 'jabber:x:data')
+				.find((x) => x.getChildren('field').some((field) => field.getChildText('value') === 'http://jabber.org/network/serverinfo'));
+			return (
+				form &&
+				Object.fromEntries(
+					form.getChildren('field').map((field) => [field.attrs.var, field.getChildren('value').map((value) => value.getText())]),
+				)
+			);
+		};
+
+		it('publishes the location, registration address and information address on the server domain (R4)', () => {
+			const config = withInfo({
+				location: ' Brussels, BE ',
+				registrationUrl: 'https://rc.tld/register',
+				informationUrl: 'https://rc.tld/about',
+			});
+			expect(serverInfoOf(buildDiscoReply(info('rc.tld'), config, rooms, describeRoom))).toEqual({
+				'FORM_TYPE': ['http://jabber.org/network/serverinfo'],
+				'support-addresses': ['https://rc.tld/about'],
+				'{https://rocket.chat/xmpp/serverinfo}location': ['Brussels, BE'],
+				'{https://rocket.chat/xmpp/serverinfo}registration': ['https://rc.tld/register'],
+			});
+		});
+
+		it('publishes only the settings that are set, and no form when none is (R5)', () => {
+			expect(serverInfoOf(buildDiscoReply(info('rc.tld'), withInfo({ location: 'Brussels, BE' }), rooms, describeRoom))).toEqual({
+				'FORM_TYPE': ['http://jabber.org/network/serverinfo'],
+				'{https://rocket.chat/xmpp/serverinfo}location': ['Brussels, BE'],
+			});
+			expect(serverInfoOf(buildDiscoReply(info('rc.tld'), withInfo({ location: ' ' }), rooms, describeRoom))).toBeUndefined();
+			expect(serverInfoOf(buildDiscoReply(info('rc.tld'), config, rooms, describeRoom))).toBeUndefined();
+		});
+
+		it('publishes nothing on the MUC domain (R4)', () => {
+			const config = withInfo({ location: 'Brussels, BE' });
+			expect(serverInfoOf(buildDiscoReply(info('conference.rc.tld'), config, rooms, describeRoom))).toBeUndefined();
+		});
+
+		it('counts the published form in the capabilities (R4; info-handlers R6)', () => {
+			expect(buildServerCaps(withInfo({ location: 'Brussels, BE' })).attrs.ver).not.toBe(buildServerCaps(config).attrs.ver);
+		});
+	});
+
 	describe('entity capabilities (fmn-spiral-6 info-handlers)', () => {
 		const nodeInfo = (to: string, node: string): Element =>
 			parse(
