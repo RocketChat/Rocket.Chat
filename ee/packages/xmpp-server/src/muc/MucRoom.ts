@@ -11,8 +11,17 @@ import {
 	splitOccupantJid,
 } from './stanzas';
 import type { MucRole, MucStatusCode } from './stanzas';
+import { normalizeUserBareJid } from '../jid/normalize';
 import { parseReplaceId } from '../xml/correction';
 import { buildStanzaError } from '../xml/errors';
+
+const userOf = (jid: string): string | undefined => {
+	try {
+		return normalizeUserBareJid(jid);
+	} catch {
+		return undefined;
+	}
+};
 
 export type MucOccupant = {
 	nick: string;
@@ -76,8 +85,13 @@ export class MucRoom {
 		return [...this.occupants.values()];
 	}
 
-	findOccupantByJid(bareJid: string): MucOccupant | undefined {
-		return [...this.occupants.values()].find((occupant) => occupant.realJid.split('/')[0] === bareJid);
+	/** The occupants a user is in the room as, whatever nick, resource or letter case their JID arrived with. */
+	findOccupantsByJid(bareJid: string): MucOccupant[] {
+		const user = userOf(bareJid);
+		if (!user) {
+			return [];
+		}
+		return [...this.occupants.values()].filter((occupant) => userOf(occupant.realJid) === user);
 	}
 
 	addLocalOccupant(params: { nick: string; realJid: string; role?: MucRole }): void {

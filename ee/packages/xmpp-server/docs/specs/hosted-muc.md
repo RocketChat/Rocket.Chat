@@ -85,9 +85,10 @@ history in Rocket.Chat and lets remote users join with nothing but a room addres
 - **R8** An `unavailable` presence from an occupant removes them from the room, is broadcast
   to the remaining remote occupants, and removes their Rocket.Chat subscription without
   running the room-leave callbacks.
-- **R9** Removing a remote member on the Rocket.Chat side kicks them (XEP-0045 §8.2): they
-  first receive their own `unavailable` presence with status codes 307 and 110, and then the
-  remaining remote occupants receive it with status code 307.
+- **R9** Removing a remote member on the Rocket.Chat side kicks them (XEP-0045 §8.2) from
+  every nick they occupy the room under, whatever letter case their server sent their JID in:
+  they first receive their own `unavailable` presence with status codes 307 and 110, and then
+  the remaining remote occupants receive it with status code 307.
 - **R10** Removing or a leave by a local member broadcasts their `unavailable` presence to
   remote occupants.
 - **R16** A local member added to the room by a local user, or joining it in Rocket.Chat,

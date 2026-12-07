@@ -215,8 +215,10 @@ export class XMPPServer {
 
 	mucKickOccupantByJid(params: { roomId: string; bareJid: string; reason?: string }): void {
 		const room = this.muc.getRoom(params.roomId);
-		const occupant = room?.findOccupantByJid(params.bareJid);
-		if (room && occupant) {
+		if (!room) {
+			return;
+		}
+		for (const occupant of room.findOccupantsByJid(params.bareJid)) {
 			room.kick(occupant.nick, params.reason);
 		}
 	}

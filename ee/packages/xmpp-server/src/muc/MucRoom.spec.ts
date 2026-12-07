@@ -228,12 +228,15 @@ describe('MucRoom', () => {
 		expect(room.listOccupants()).toHaveLength(0);
 	});
 
-	it('finds an occupant by bare JID regardless of resource', async () => {
+	it('finds every occupant of a user, whatever nick, resource or letter case their JID arrived with (R9)', async () => {
 		const { room } = setup();
-		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('Alice@Remote.TLD/pc', 'alice'));
+		await room.handleJoin(join('alice@remote.tld/phone', 'alice-phone'));
+		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
 
-		expect(room.findOccupantByJid('alice@remote.tld')?.nick).toBe('alice');
-		expect(room.findOccupantByJid('mallory@remote.tld')).toBeUndefined();
+		expect(room.findOccupantsByJid('alice@remote.tld').map((o) => o.nick)).toEqual(['alice', 'alice-phone']);
+		expect(room.findOccupantsByJid('mallory@remote.tld')).toEqual([]);
+		expect(room.findOccupantsByJid('remote.tld')).toEqual([]);
 	});
 
 	it('kicks an occupant with status 307', async () => {
