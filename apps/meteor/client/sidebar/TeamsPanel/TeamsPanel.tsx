@@ -20,6 +20,7 @@ import SidebarVirtualList from '../components/SidebarVirtualList';
 import { usePreventDefault } from '../hooks/usePreventDefault';
 import { useRingingCalls } from '../hooks/useRingingCalls';
 import { useShortcutOpenMenu } from '../hooks/useShortcutOpenMenu';
+import { isSmallSearch } from '../lib/isSmallSearch';
 
 const TeamsPanel = () => {
 	const { t } = useTranslation();
@@ -98,7 +99,7 @@ const TeamsPanel = () => {
 				<SidepanelSearch
 					variant='rooms-list'
 					id={searchId}
-					small={sidebarViewMode === 'condensed'}
+					small={isSmallSearch(sidebarViewMode)}
 					autoFocus
 					value={filterText}
 					onChange={(event: ChangeEvent<HTMLInputElement>) => setFilterText(event.currentTarget.value)}

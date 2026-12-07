@@ -33,7 +33,7 @@ it('filters the room list while the search is open, and clears the filter and re
 
 it.each([
 	['condensed', true],
-	['medium', false],
+	['medium', true],
 ])('sizes the search to the %s sidebar view mode', async (sidebarViewMode, small) => {
 	render(<Inbox />, { wrapper: mockAppRoot().withUserPreference('sidebarViewMode', sidebarViewMode).build() });
 
