@@ -264,7 +264,7 @@ const settingSavers: RoomSettingsSavers = {
 		}
 
 		if (room.teamId && room.teamMain) {
-			void Team.update(user._id, room.teamId, {
+			await Team.update(user._id, room.teamId, {
 				type: room.t === 'c' ? TeamType.PUBLIC : TeamType.PRIVATE,
 				name: value,
 				updateRoom: false,
@@ -311,7 +311,7 @@ const settingSavers: RoomSettingsSavers = {
 
 		if (room.teamId && room.teamMain) {
 			const type = value === 'c' ? TeamType.PUBLIC : TeamType.PRIVATE;
-			void Team.update(user._id, room.teamId, { type, updateRoom: false });
+			await Team.update(user._id, room.teamId, { type, updateRoom: false });
 		}
 	},
 	async readOnly({ value, room, rid, user }) {
