@@ -2,26 +2,6 @@
 @use '../../styles/functions.scss' as *;
 
 .rcx-select {
-	&__field {
-		display: flex;
-		flex-grow: 1;
-
-		margin-inline: to-rem(4);
-	}
-
-	&__values {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-
-		margin: to-rem(-4);
-		gap: to-rem(4);
-
-		&--spacious {
-			gap: to-rem(8);
-		}
-	}
-
 	&__chip {
 		max-width: to-rem(150);
 

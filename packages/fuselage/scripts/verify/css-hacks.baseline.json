@@ -8,15 +8,6 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
-	"AutoComplete/AutoComplete.styles.scss": {
-		"rules": 1,
-		"nested": 0,
-		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
 	"Banner/Banner.styles.scss": {
 		"rules": 1,
 		"nested": 0,
@@ -297,12 +288,12 @@
 		"displayContents": 0
 	},
 	"Select/Select.styles.scss": {
-		"rules": 5,
-		"nested": 4,
+		"rules": 2,
+		"nested": 1,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
-		"negativeMargins": 1,
+		"negativeMargins": 0,
 		"displayContents": 0
 	},
 	"Sidebar/Sidebar.styles.scss": {

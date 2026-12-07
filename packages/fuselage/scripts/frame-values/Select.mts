@@ -176,6 +176,20 @@ const generateItem = () => {
 	].join('\n');
 };
 
+// The values of a multiple select and its control, beside its addon
+const generateField = () =>
+	constant('selectFieldFrame', webDefaults({ render: 'div', display: 'flex', flexGrow: 1, marginInline: space('x4') }));
+
+// Chips and the control, wrapping onto as many lines as they take
+const generateValues = () =>
+	[
+		constant(
+			'selectValuesFrame',
+			webDefaults({ render: 'div', display: 'flex', flexWrap: 'wrap', alignItems: 'center', margin: offScale(-4) }),
+		),
+		constant('selectValuesGaps', { regular: { gap: space('x4') }, spacious: { gap: space('x8') } }),
+	].join('\n');
+
 export default [
 	{ file: component('SelectBox.tsx'), generate: generateBox },
 	{ file: component('SelectValue.tsx'), generate: generateValue },
@@ -184,4 +198,6 @@ export default [
 	{ file: component('SelectFocus.tsx'), generate: generateFocus },
 	{ file: component('SelectWrapper.tsx'), generate: generateWrapper },
 	{ file: component('SelectItem.tsx'), generate: generateItem },
+	{ file: component('SelectField.tsx'), generate: generateField },
+	{ file: component('SelectValues.tsx'), generate: generateValues },
 ] satisfies Target[];

@@ -5,7 +5,6 @@ import { useState, useRef, useEffect } from 'react';
 import { prevent } from '../../helpers/prevent';
 import type { ElementProps } from '../../types/ElementProps';
 import { AnimatedVisibility } from '../AnimatedVisibility';
-import { Box } from '../Box';
 import type { IconProps } from '../Icon';
 import { Icon } from '../Icon';
 import { CheckOption } from '../Option';
@@ -17,6 +16,8 @@ import type { MultiSelectAnchorParams } from './MultiSelectAnchorParams';
 import { SelectedOptions } from './SelectedOptions';
 import SelectAddon from '../Select/SelectAddon';
 import SelectBox from '../Select/SelectBox';
+import SelectField from '../Select/SelectField';
+import SelectValues from '../Select/SelectValues';
 
 export type MultiSelectProps = Omit<ElementProps<HTMLDivElement>, 'ref' | 'onChange' | 'style'> &
 	RefAttributes<HTMLInputElement> & {
@@ -146,8 +147,8 @@ function MultiSelect({
 			onClick={handleClick}
 			{...containerProps}
 		>
-			<Box is='div' rcx-select__field>
-				<Box is='div' rcx-select__values>
+			<SelectField>
+				<SelectValues>
 					<Anchor
 						ref={anchorRef}
 						disabled={disabled ?? false}
@@ -199,8 +200,8 @@ function MultiSelect({
 							</SelectedOptions>
 						);
 					})}
-				</Box>
-			</Box>
+				</SelectValues>
+			</SelectField>
 			<SelectAddon>
 				<Icon name={visible === AnimatedVisibility.VISIBLE ? 'chevron-up' : addonIcon || 'chevron-down'} size='x20' />
 			</SelectAddon>
