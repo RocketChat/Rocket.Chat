@@ -331,7 +331,9 @@ function InputField<T extends FieldElement>({
 				invisible={visibility}
 				last={last || undefined}
 				render={<select {...pickWebAttributes(attributes)} ref={ref as WebSelectRef} size={htmlSize} onScroll={transformed.onScroll} />}
-			/>
+			>
+				{attributes.children}
+			</InputFrame>
 		);
 	}
 

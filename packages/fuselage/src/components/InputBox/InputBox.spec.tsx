@@ -113,3 +113,14 @@ it('should flush the end addon only when requested', () => {
 	// oxlint-disable-next-line testing-library/no-node-access -- the addon wrapper has no role, label or text of its own
 	expect(screen.getByRole('textbox', { name: 'flush' }).parentElement).toHaveClass('rcx-input-box__wrapper--end-addon-flush');
 });
+
+it('should keep the options of a select', () => {
+	render(
+		<InputBox type='select' aria-label='plan'>
+			<option value='free'>Free</option>
+			<option value='pro'>Pro</option>
+		</InputBox>,
+	);
+
+	expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Free', 'Pro']);
+});
