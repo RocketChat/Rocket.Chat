@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/livechat",
-	"version": "4.0.0-rc.0",
+	"version": "4.0.0",
 	"homepage": "https://rocket.chat",
 	"repository": {
 		"type": "git",
@@ -103,8 +103,8 @@
 		"webpack": "~5.104.1"
 	},
 	"peerDependencies": {
-		"@rocket.chat/fuselage-tokens": "0.37.0-rc.0",
-		"@rocket.chat/logo": "0.33.4-rc.0"
+		"@rocket.chat/fuselage-tokens": "0.37.0",
+		"@rocket.chat/logo": "0.33.4"
 	},
 	"volta": {
 		"extends": "../../package.json"

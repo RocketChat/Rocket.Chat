@@ -18,6 +18,7 @@ import {
 } from '@rocket.chat/models';
 
 import { getUserSingleOwnedRooms } from './getUserSingleOwnedRooms';
+import { deleteUserContacts } from '../../../ee/server/lib/contacts/deleteUserContacts';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
 import { i18n } from '../i18n';
@@ -185,6 +186,7 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 
 	await callbacks.run('afterDeleteUser', user);
 
+	await deleteUserContacts(userId);
 	await CalendarEvent.deleteByUserId(userId);
 	await ExchangeCalendarSyncState.deleteByUserId(userId);
 
