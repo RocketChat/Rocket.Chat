@@ -92,6 +92,8 @@ export class MucService {
 			roomId,
 			public: this.publicRooms.has(roomId),
 			subject: room.currentSubject,
+			subjectLabelled: room.hasSubjectLabel,
+			occupants: room.listOccupants().map((occupant) => occupant.realJid.split('/')[0]),
 			...room.currentSettings,
 			archive: !!this.deps.config.delegates.queryRoomArchive,
 		};

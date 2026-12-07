@@ -73,6 +73,13 @@ describe('XMPPServerService managed rooms (fmn-spiral-6 managed-rooms)', () => {
 		});
 	});
 
+	it("gives the room's description with its type (fmn-spiral-6 server-info R1)", () => {
+		expect(hostedRoomSettings({ description: 'Operations room', xmppFederation: HOSTED })).toMatchObject({
+			description: 'Operations room',
+		});
+		expect(hostedRoomSettings({ description: '', xmppFederation: HOSTED })).not.toHaveProperty('description');
+	});
+
 	describe('joining a room with a join code (R2)', () => {
 		const createAuditServerEvent = jest.fn();
 		const setupRoom = (subscription: { status?: string; roles?: string[] } | null) => {

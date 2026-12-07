@@ -105,6 +105,7 @@ const HOSTED_ROOM_PROJECTION = {
 	muted: 1,
 	unmuted: 1,
 	joinCodeRequired: 1,
+	description: 1,
 } as const;
 
 const coreRoomIdOf = (mucJid: string): string => mucJid.split('@')[0];
@@ -682,7 +683,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	 * classification the room accepts (security-labels R15). Tells whether who may speak in it changed since it was last registered.
 	 */
 	private async syncHostedRoomWithCore(
-		room: Pick<IRoom, '_id' | 't' | 'topic' | 'xmppFederation' | 'ro' | 'muted' | 'unmuted' | 'joinCodeRequired'>,
+		room: Pick<IRoom, '_id' | 't' | 'topic' | 'xmppFederation' | 'ro' | 'muted' | 'unmuted' | 'joinCodeRequired' | 'description'>,
 	): Promise<boolean> {
 		if (!this.server || !isRoomXMPPHostedMuc(room)) {
 			return false;

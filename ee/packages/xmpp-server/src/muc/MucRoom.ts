@@ -150,6 +150,11 @@ export class MucRoom {
 		return this.subject;
 	}
 
+	/** Whether the subject is sent with a security label, so only cleared occupants may read it */
+	get hasSubjectLabel(): boolean {
+		return this.subjectLabel !== undefined;
+	}
+
 	/** Takes a new subject, and the label it is sent with, and tells the occupants already in the room when either differs. */
 	setSubject(subject: string, securityLabel?: Element): Promise<void> {
 		if (subject === this.subject && securityLabel?.toString() === this.subjectLabel?.toString()) {

@@ -29,14 +29,15 @@ export function memberStanding(room: HostedRoomVoice, username: string, roles: I
 	return { affiliation, voice };
 }
 
-/** A hosted room's type as its Rocket.Chat settings give it (R1, R4) */
+/** A hosted room's type and description as its Rocket.Chat settings give them (R1, R4; fmn-spiral-6 server-info R1) */
 export function hostedRoomSettings(
-	room: Pick<IRoom, 'ro' | 'joinCodeRequired'> & Pick<IRoomXMPPHostedMuc, 'xmppFederation'>,
+	room: Pick<IRoom, 'ro' | 'joinCodeRequired' | 'description'> & Pick<IRoomXMPPHostedMuc, 'xmppFederation'>,
 ): MucRoomSettings {
 	return {
 		passwordProtected: !!room.joinCodeRequired,
 		moderated: !!room.ro,
 		whois: room.xmppFederation.whois ?? 'anyone',
+		...(room.description && { description: room.description }),
 	};
 }
 

@@ -17,12 +17,26 @@ import {
 	NS_LAST_ACTIVITY,
 	NS_VCARD,
 	NS_MAM,
+	NS_DATA_FORMS,
 } from '../xml/namespaces';
+
+/** XEP-0045 extended room information. */
+const NS_MUC_ROOMINFO = 'http://jabber.org/protocol/muc#roominfo';
 
 export type DiscoItemsProvider = () => { jid: string; name?: string }[];
 
-/** `archive`: whether the room answers archive queries (fmn-spiral-6 history R5) */
-export type MucRoomDescription = { roomId: string; public: boolean; subject?: string; archive?: boolean } & MucRoomSettings;
+/**
+ * `archive`: whether the room answers archive queries (fmn-spiral-6 history R5); `subjectLabelled`: whether the subject is sent
+ * labelled (security-labels R15); `occupants`: the bare real JIDs of the room's occupants (fmn-spiral-6 server-info R1, R2)
+ */
+export type MucRoomDescription = {
+	roomId: string;
+	public: boolean;
+	subject?: string;
+	subjectLabelled?: boolean;
+	occupants?: string[];
+	archive?: boolean;
+} & MucRoomSettings;
 
 /** Resolves a hosted room by localpart; undefined when we host no such room. */
 export type MucRoomDescriber = (roomId: string) => MucRoomDescription | undefined;
@@ -60,7 +74,7 @@ export function buildDiscoReply(
 			return buildStanzaError(iq, 'item-not-found', 'cancel');
 		}
 		if (infoQuery) {
-			reply.cnode(buildRoomInfo(room, securityLabels));
+			reply.cnode(buildRoomInfo(room, securityLabels, iq.attrs.from?.split('/')[0]));
 			return reply;
 		}
 		// Occupant lists are not disclosed; an empty result is a valid answer
@@ -137,7 +151,7 @@ export function buildServerCaps(config: ResolvedXMPPServerConfig): Element {
  * disco#info for a hosted room. Clients read these features before joining to decide
  * whether the JID is a groupchat at all and how to present it.
  */
-function buildRoomInfo(room: MucRoomDescription, securityLabels: boolean): Element {
+function buildRoomInfo(room: MucRoomDescription, securityLabels: boolean, requester: string | undefined): Element {
 	const query = xml('query', { xmlns: NS_DISCO_INFO });
 	query.cnode(xml('identity', { category: 'conference', type: 'text', name: room.subject || room.roomId }));
 	for (const feature of [
@@ -154,5 +168,34 @@ function buildRoomInfo(room: MucRoomDescription, securityLabels: boolean): Eleme
 	]) {
 		query.cnode(xml('feature', { var: feature }));
 	}
+	// A hidden room tells more than its type only to those already in it (fmn-spiral-6 server-info R2)
+	if (room.public || (requester !== undefined && room.occupants?.includes(requester))) {
+		query.cnode(buildRoomInfoForm(room));
+	}
 	return query;
+}
+
+type FormField = { var: string; type: string; values: string[] };
+
+/** A result data form of `formType`, leaving out the fields that have no value */
+function buildResultForm(formType: string, fields: FormField[]): Element {
+	return xml(
+		'x',
+		{ xmlns: NS_DATA_FORMS, type: 'result' },
+		xml('field', { var: 'FORM_TYPE', type: 'hidden' }, xml('value', {}, formType)),
+		...fields
+			.filter((field) => field.values.length > 0)
+			.map((field) => xml('field', { var: field.var, type: field.type }, ...field.values.map((value) => xml('value', {}, value)))),
+	);
+}
+
+/** Extended room information (XEP-0045 section 6.4, XEP-0128); a labelled subject and the description stay with cleared occupants (R1, R3) */
+function buildRoomInfoForm(room: MucRoomDescription): Element {
+	const text = (value: string | undefined): string[] => (value && !room.subjectLabelled ? [value] : []);
+	return buildResultForm(NS_MUC_ROOMINFO, [
+		{ var: 'muc#roominfo_description', type: 'text-single', values: text(room.description) },
+		{ var: 'muc#roominfo_subject', type: 'text-single', values: text(room.subject) },
+		{ var: 'muc#roomconfig_changesubject', type: 'boolean', values: ['0'] },
+		{ var: 'muc#roominfo_occupants', type: 'text-single', values: room.occupants ? [String(room.occupants.length)] : [] },
+	]);
 }

@@ -3,6 +3,7 @@ import type Element from 'ltx/lib/Element';
 
 import { CAPS_NODE, capsVerification } from './caps';
 import { buildDiscoReply, buildServerCaps } from './disco';
+import type { MucRoomDescription } from './disco';
 import { resolveConfig } from '../config';
 import type { Logger } from '../logger';
 
@@ -92,6 +93,64 @@ describe('buildDiscoReply', () => {
 				expect(features(buildDiscoReply(info(to), config, rooms, describeRoom))).not.toContain('urn:xmpp:sec-label:catalog:2');
 			},
 		);
+	});
+
+	describe('extended room information (fmn-spiral-6 server-info)', () => {
+		const room = { roomId: 'ops', subject: 'Readiness', description: 'Operations room', occupants: ['bob@rc.tld', 'alice@remote.tld'] };
+		const infoFrom = (from: string, to: string): Element =>
+			parse(
+				`<iq type='get' from='${from}' to='${to}' id='q4'><query xmlns='http://jabber.org/protocol/disco#info'/></iq>`,
+			) as unknown as Element;
+		const roomInfo = (reply: Element | undefined): Record<string, string[]> | undefined => {
+			const form = reply?.getChild('query')?.getChild('x', 'jabber:x:data');
+			return (
+				form &&
+				Object.fromEntries(
+					form.getChildren('field').map((field) => [field.attrs.var, field.getChildren('value').map((value) => value.getText())]),
+				)
+			);
+		};
+		const roomWith = (overrides: Partial<MucRoomDescription>) => () => ({ ...room, public: true, ...overrides });
+
+		it("gives a public room's description, subject, occupant count and that occupants may not change the subject (R1)", () => {
+			expect(roomInfo(buildDiscoReply(infoFrom('carol@remote.tld/pc', 'ops@conference.rc.tld'), config, rooms, roomWith({})))).toEqual({
+				'FORM_TYPE': ['http://jabber.org/protocol/muc#roominfo'],
+				'muc#roominfo_description': ['Operations room'],
+				'muc#roominfo_subject': ['Readiness'],
+				'muc#roomconfig_changesubject': ['0'],
+				'muc#roominfo_occupants': ['2'],
+			});
+		});
+
+		it('leaves out a description or subject the room does not have (R1)', () => {
+			const info = roomInfo(
+				buildDiscoReply(
+					infoFrom('carol@remote.tld/pc', 'ops@conference.rc.tld'),
+					config,
+					rooms,
+					roomWith({ subject: '', description: undefined }),
+				),
+			);
+			expect(info).not.toHaveProperty(['muc#roominfo_subject']);
+			expect(info).not.toHaveProperty(['muc#roominfo_description']);
+		});
+
+		it('gives a hidden room no extended information unless the requester occupies it (R2)', () => {
+			const hidden = roomWith({ public: false });
+			expect(roomInfo(buildDiscoReply(infoFrom('carol@remote.tld/pc', 'ops@conference.rc.tld'), config, rooms, hidden))).toBeUndefined();
+			expect(roomInfo(buildDiscoReply(infoFrom('alice@remote.tld/pc', 'ops@conference.rc.tld'), config, rooms, hidden))).toMatchObject({
+				'muc#roominfo_occupants': ['2'],
+			});
+		});
+
+		it('leaves out the subject and description of a room whose subject is labelled (R3)', () => {
+			const info = roomInfo(
+				buildDiscoReply(infoFrom('alice@remote.tld/pc', 'ops@conference.rc.tld'), config, rooms, roomWith({ subjectLabelled: true })),
+			);
+			expect(info).not.toHaveProperty(['muc#roominfo_subject']);
+			expect(info).not.toHaveProperty(['muc#roominfo_description']);
+			expect(info).toMatchObject({ 'muc#roominfo_occupants': ['2'] });
+		});
 	});
 
 	describe('entity capabilities (fmn-spiral-6 info-handlers)', () => {

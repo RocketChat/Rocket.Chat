@@ -217,3 +217,25 @@ describe('MucService.handleStanza (hosted-muc R17)', () => {
 		expect(muc.handleStanza(p(`<iq from='alice@remote.tld/pc' to='team@conference.rc.tld' type='get' id='q1'/>`))).toBe(false);
 	});
 });
+
+describe('MucService.describeRoom (fmn-spiral-6 server-info)', () => {
+	it('gives the description, the occupants by bare JID and whether the subject is labelled (R1)', () => {
+		const { muc } = setup();
+		muc.createRoom({ roomId: 'team', public: true, subject: 'Ops', settings: { description: 'Operations room' } });
+		muc.createRoom({ roomId: 'team' }).addLocalOccupant({ nick: 'bob', realJid: 'bob@rc.tld/rocketchat', affiliation: 'member' });
+
+		expect(muc.describeRoom('team')).toMatchObject({
+			description: 'Operations room',
+			subject: 'Ops',
+			subjectLabelled: false,
+			occupants: ['bob@rc.tld'],
+		});
+	});
+
+	it('marks a subject sent with a label (R3)', () => {
+		const { muc } = setup();
+		muc.createRoom({ roomId: 'team', subject: 'Ops', subjectLabel: p(`<securitylabel xmlns='urn:xmpp:sec-label:0'/>`) });
+
+		expect(muc.describeRoom('team')?.subjectLabelled).toBe(true);
+	});
+});
