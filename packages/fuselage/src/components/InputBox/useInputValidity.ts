@@ -28,8 +28,19 @@ export const useInputValidity = (error: string | undefined): [InputValidity, Ref
 	const fieldRef = useRef<FieldElement | null>(null);
 	// The message this hook last set, which it clears once `error` is gone
 	const ownMessageRef = useRef<string | undefined>(undefined);
+	// The `error` of the last render, for the listeners
+	const errorRef = useRef(error);
 
 	const update = useCallback((element: FieldElement) => {
+		// A disabled field reports no message, so its own is cleared once the field is enabled again; a message someone
+		// else set after it stays
+		if (!errorRef.current && ownMessageRef.current && !element.matches(':disabled')) {
+			if (element.validationMessage === ownMessageRef.current) {
+				element.setCustomValidity('');
+			}
+			ownMessageRef.current = undefined;
+		}
+
 		const next = read(element);
 		setValidity((current) => (same(current, next) ? current : next));
 	}, []);
@@ -41,15 +52,10 @@ export const useInputValidity = (error: string | undefined): [InputValidity, Ref
 			return;
 		}
 
+		errorRef.current = error;
 		if (error) {
 			element.setCustomValidity(error);
 			ownMessageRef.current = error;
-		} else if (ownMessageRef.current) {
-			// A message someone else set after this hook's own stays
-			if (element.validationMessage === ownMessageRef.current) {
-				element.setCustomValidity('');
-			}
-			ownMessageRef.current = undefined;
 		}
 
 		update(element);

@@ -92,3 +92,46 @@ it('should keep a message set by someone else after its own once the error is go
 
 	expect(screen.getByRole('textbox')).toBeInvalid();
 });
+
+it('should clear its own message once the field is enabled when the error went away while it was disabled', async () => {
+	const { rerender } = render(
+		<fieldset data-testid='fieldset'>
+			<Field error='Taken' />
+		</fieldset>,
+	);
+	await userEvent.type(screen.getByRole('textbox'), 'typed');
+	const fieldset = screen.getByTestId('fieldset') as HTMLFieldSetElement;
+
+	fieldset.disabled = true;
+	rerender(
+		<fieldset data-testid='fieldset'>
+			<Field />
+		</fieldset>,
+	);
+	fieldset.disabled = false;
+
+	await waitFor(() => expect(state()).toHaveAttribute('data-invalid', 'false'));
+	expect(screen.getByRole('textbox')).toBeValid();
+});
+
+it('should keep a message set by someone else while the field was disabled', async () => {
+	const { rerender } = render(
+		<fieldset data-testid='fieldset'>
+			<Field error='Taken' />
+		</fieldset>,
+	);
+	await userEvent.type(screen.getByRole('textbox'), 'typed');
+	const fieldset = screen.getByTestId('fieldset') as HTMLFieldSetElement;
+
+	fieldset.disabled = true;
+	screen.getByRole<HTMLInputElement>('textbox').setCustomValidity('Rejected');
+	rerender(
+		<fieldset data-testid='fieldset'>
+			<Field />
+		</fieldset>,
+	);
+	fieldset.disabled = false;
+
+	await waitFor(() => expect(state()).toHaveAttribute('data-disabled', 'false'));
+	expect(screen.getByRole('textbox')).toBeInvalid();
+});
