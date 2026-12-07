@@ -17,14 +17,7 @@ export async function registerLocalUser(
 	}
 	bridge.loggedInUsers.push(localUser._id);
 
-	const nick = `${localUser.username}-rkt`;
-	const user = await Users.findOneAndUpdate(
-		{ _id: localUser._id },
-		{
-			$set: { 'profile.irc.fromIRC': false, 'profile.irc.username': nick, 'profile.irc.nick': nick, 'profile.irc.hostname': 'rocket.chat' },
-		},
-		{ returnDocument: 'after' },
-	);
+	const user = await Users.setLocalIrcProfile(localUser._id, `${localUser.username}-rkt`);
 	if (!user) {
 		return bridge.log('Could not find user after updating their IRC profile');
 	}

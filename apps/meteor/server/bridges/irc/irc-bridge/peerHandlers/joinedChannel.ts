@@ -5,9 +5,7 @@ import { addUserToRoom } from '../../../../lib/rooms/addUserToRoom';
 import { createRoom } from '../../../../lib/rooms/createRoom';
 
 export default async function handleJoinedChannel(this: Bridge, args: { nick: string; roomName: string }) {
-	const user = await Users.findOne({
-		'profile.irc.nick': args.nick,
-	});
+	const user = await Users.findOneByIrcNick(args.nick);
 
 	if (!user) {
 		throw new Error(`Could not find a user with nick ${args.nick}`);

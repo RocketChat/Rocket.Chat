@@ -6,9 +6,7 @@ import { createDirectRoom } from '../../../../lib/rooms/createDirectRoom';
 export default async function handleSentMessage(
 	args: { nick: string; message: string } & ({ roomName: string } | { recipientNick: string }),
 ) {
-	const user = await Users.findOne({
-		'profile.irc.nick': args.nick,
-	});
+	const user = await Users.findOneByIrcNick(args.nick);
 
 	if (!user) {
 		throw new Error(`Could not find a user with nick ${args.nick}`);
@@ -19,9 +17,7 @@ export default async function handleSentMessage(
 	if ('roomName' in args) {
 		room = await Rooms.findOneByName(args.roomName);
 	} else {
-		const recipientUser = await Users.findOne({
-			'profile.irc.nick': args.recipientNick,
-		});
+		const recipientUser = await Users.findOneByIrcNick(args.recipientNick);
 
 		if (!recipientUser) {
 			throw new Error(`Could not find a user with nick ${args.recipientNick}`);

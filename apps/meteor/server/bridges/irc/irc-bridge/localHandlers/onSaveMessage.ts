@@ -9,10 +9,10 @@ export default async function handleOnSaveMessage(this: Pick<Bridge, 'sendComman
 	let toIdentification: string | undefined;
 	// Direct message
 	if (to.t === 'd') {
-		const subscriptions = Subscriptions.findByRoomId(to._id);
+		const subscriptions = Subscriptions.findByRoomId(to._id, { projection: { 'u._id': 1, 'u.username': 1 } });
 		for await (const subscription of subscriptions) {
 			if (subscription.u._id !== message.u._id) {
-				const userData = await Users.findOne<IrcUser>({ username: subscription.u.username });
+				const userData = await Users.findOneById<IrcUser>(subscription.u._id, { projection: { 'profile.irc.nick': 1, 'username': 1 } });
 				toIdentification = userData ? userData.profile?.irc?.nick || userData.username : subscription.u.username;
 			}
 		}
@@ -25,7 +25,7 @@ export default async function handleOnSaveMessage(this: Pick<Bridge, 'sendComman
 		toIdentification = `#${to.name}`;
 	}
 
-	const user = await Users.findOne({ _id: message.u._id });
+	const user = await Users.findOneById(message.u._id);
 
 	if (!user) {
 		return;

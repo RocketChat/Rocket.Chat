@@ -8,6 +8,7 @@ import { createFakeMessage, createFakeRoom, createFakeUser } from '../../../../t
 
 const findUser = sinon.stub();
 const createUser = sinon.stub();
+const loginIrcUser = sinon.stub();
 const findSubscriptions = sinon.stub();
 const notifyById = sinon.stub();
 const updateUser = sinon.stub();
@@ -16,7 +17,7 @@ const findRooms = sinon.stub();
 before(() => {
 	mock.module('@rocket.chat/models', {
 		exports: {
-			Users: { findOne: findUser, create: createUser, findOneAndUpdate: updateUser },
+			Users: { findOneById: findUser, create: createUser, setLocalIrcProfile: updateUser, loginIrcUser },
 			Rooms: { findByIds: findRooms },
 			Subscriptions: { findByRoomId: findSubscriptions },
 		},
@@ -60,16 +61,17 @@ describe('IRC bridge handlers', () => {
 		const message = createFakeMessage({ u: { _id: sender._id, username: 'alice' }, msg: 'hello' });
 		const room = createFakeRoom({ t: 'd' });
 		findSubscriptions.returns([{ u: message.u }, { u: { _id: 'recipient', username: 'bob' } }]);
-		findUser.withArgs({ username: 'bob' }).resolves({ username: 'bob', profile: { irc: { nick: 'bob-irc' } } });
-		findUser.withArgs({ _id: sender._id }).resolves(sender);
+		findUser.withArgs('recipient').resolves({ username: 'bob', profile: { irc: { nick: 'bob-irc' } } });
+		findUser.withArgs(sender._id).resolves(sender);
 		const sendCommand = sinon.spy();
 		const { default: handleOnSaveMessage } = await import('./localHandlers/onSaveMessage');
 		await handleOnSaveMessage.call({ sendCommand }, message, room);
+		sinon.assert.calledOnceWithExactly(findSubscriptions, room._id, { projection: { 'u._id': 1, 'u.username': 1 } });
 		expect(sendCommand.calledOnceWithExactly('sentMessage', { to: 'bob-irc', user: sender, message: 'hello' })).to.be.true;
 	});
 
 	it('stores the IRC host and notifies listeners with the inserted Rocket.Chat user ID', async () => {
-		findUser.resolves(null);
+		loginIrcUser.resolves(null);
 		createUser.resolves({ insertedId: 'new-user' });
 		const { default: handleUserRegistered } = await import('./peerHandlers/userRegistered');
 		await handleUserRegistered.call({ log: sinon.spy() }, { nick: 'Bob', username: 'bob', host: 'irc.example.org' });
