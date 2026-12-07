@@ -93,6 +93,18 @@ const inputBoxes = {
 		fontWeight: '400',
 		letterSpacing: 0,
 	},
+	'filter': {
+		display: 'inline-block',
+		flexShrink: 1,
+		minWidth: 'auto',
+		marginInline: '$space.x4',
+		userSelect: 'none',
+		textAlign: 'start',
+		fontSize: '0.875rem',
+		lineHeight: '1.25rem',
+		fontWeight: '500',
+		letterSpacing: 0,
+	},
 } as const;
 const inputPaints = {
 	'outlined|default': {
@@ -134,10 +146,25 @@ const inputPaints = {
 			'default': 'none',
 			'focus-within': 'none',
 		},
+		cursor: 'not-allowed',
 	},
 	'bare|default': {},
 	'bare|invalid': {},
-	'bare|disabled': {},
+	'bare|disabled': {
+		cursor: 'not-allowed',
+	},
+	'filter|default': {
+		backgroundColor: 'inherit',
+		cursor: 'pointer',
+	},
+	'filter|invalid': {
+		backgroundColor: 'inherit',
+		cursor: 'pointer',
+	},
+	'filter|disabled': {
+		backgroundColor: 'inherit',
+		cursor: 'not-allowed',
+	},
 } as const;
 const inputTones = {
 	text: {
@@ -148,7 +175,6 @@ const inputTones = {
 	},
 	disabled: {
 		color: '$rcx-font-disabled',
-		cursor: 'not-allowed',
 	},
 } as const;
 const inputControls = {
@@ -168,11 +194,20 @@ const inputControls = {
 		appearance: 'none',
 		verticalAlign: 'middle',
 	},
+	'filter': {
+		appearance: 'none',
+		verticalAlign: 'middle',
+	},
 } as const;
 const inputInvisible = {
 	true: {
 		visibility: 'hidden',
 		opacity: 0,
+	},
+	collapsed: {
+		width: 0,
+		opacity: 0,
+		transitionProperty: 'none',
 	},
 } as const;
 
@@ -194,6 +229,8 @@ export type InputFieldProps<T extends FieldElement> = FieldProps<T> & {
 	box: keyof typeof inputBoxes;
 	control?: keyof typeof inputControls;
 	placeholderVisible?: boolean;
+	/** Gives way to a value shown in its place. */
+	collapsed?: boolean;
 	/** The `rcx-input-box--*` modifiers the field keeps for the stylesheets that still select it by them. */
 	modifiers?: string[];
 };
@@ -201,6 +238,17 @@ export type InputFieldProps<T extends FieldElement> = FieldProps<T> & {
 const toneOf = (disabled: boolean, placeholderVisible: boolean | undefined) => {
 	if (disabled) return 'disabled';
 	return placeholderVisible ? 'placeholder' : 'text';
+};
+
+// A field on its own draws its outline, and the filter of a select takes the select's fill
+const paintFamilyOf = (box: keyof typeof inputBoxes) => {
+	if (box === 'regular' || box === 'small') return 'outlined';
+	return box === 'filter' ? 'filter' : 'bare';
+};
+
+const visibilityOf = (invisible: boolean | undefined, collapsed: boolean | undefined) => {
+	if (invisible) return true;
+	return collapsed ? 'collapsed' : undefined;
 };
 
 const paintStateOf = ({ invalid, disabled }: InputValidity) => {
@@ -219,10 +267,10 @@ function InputField<T extends FieldElement>({
 	box,
 	control,
 	placeholderVisible,
+	collapsed,
 	modifiers = [],
 	...props
 }: InputFieldProps<T>) {
-	const outlined = box === 'regular' || box === 'small';
 	// Each element takes the handlers of a field of any kind
 	const attributes = props as WebFieldAttributes<FieldElement>;
 	// What a wrapper above the field, like `Margins`, hands the Box it used to be lands on the field
@@ -237,9 +285,9 @@ function InputField<T extends FieldElement>({
 		onScroll: attributes.onScroll,
 	});
 
-	const paint = `${outlined ? 'outlined' : 'bare'}|${paintStateOf(validity)}` as const;
+	const paint = `${paintFamilyOf(box)}|${paintStateOf(validity)}` as const;
 	const tone = toneOf(validity.disabled, placeholderVisible);
-	const visibility = invisible || undefined;
+	const visibility = visibilityOf(invisible, collapsed);
 
 	if (is === 'textarea') {
 		return (

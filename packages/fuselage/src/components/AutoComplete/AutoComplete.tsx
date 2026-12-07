@@ -18,6 +18,7 @@ import { Icon } from '../Icon';
 import { Input } from '../InputBox';
 import { useCursor, Options, type OptionType } from '../Options';
 import { PositionAnimated } from '../PositionAnimated';
+import SelectBox from '../Select/SelectBox';
 
 export type AutoCompleteOption<TLabel> = {
 	value: string;
@@ -151,14 +152,15 @@ function AutoComplete<TLabel = ReactNode>({
 	useEffect(reset, [filter, reset]);
 
 	return (
-		<Box
+		<SelectBox
+			is='div'
+			layout='regular'
+			family='rcx-autocomplete'
 			animated
-			rcx-autocomplete
+			invalid={!!error}
+			disabled={disabled}
 			ref={containerRef}
 			onClick={useStableCallback(() => innerRef.current?.focus())}
-			flexGrow={1}
-			rcx-select--invalid={!!error}
-			rcx-select--disabled={disabled}
 		>
 			<Box display='flex' flexGrow={1} alignItems='center' flexWrap='wrap' gap={4} role='group'>
 				<Input
@@ -190,7 +192,7 @@ function AutoComplete<TLabel = ReactNode>({
 			<PositionAnimated visible={optionsAreVisible} anchor={containerRef} width='anchor'>
 				<Options onSelect={handleSelect} renderItem={renderItem} renderEmpty={renderEmpty} cursor={cursor} options={memoizedOptions} />
 			</PositionAnimated>
-		</Box>
+		</SelectBox>
 	);
 }
 

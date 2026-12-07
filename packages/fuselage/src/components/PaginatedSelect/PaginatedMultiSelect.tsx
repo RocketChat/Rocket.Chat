@@ -12,6 +12,7 @@ import { useVisible } from '../Options/useVisible';
 import { OptionsPaginated } from '../OptionsPaginated';
 import { PositionAnimated } from '../PositionAnimated';
 import SelectAddon from '../Select/SelectAddon';
+import SelectBox from '../Select/SelectBox';
 import SelectFocus from '../Select/SelectFocus';
 
 export type PaginatedMultiSelectOption = {
@@ -19,7 +20,7 @@ export type PaginatedMultiSelectOption = {
 	label: string;
 };
 
-export type PaginatedMultiSelectProps = Omit<ElementProps<HTMLDivElement>, 'onChange'> & {
+export type PaginatedMultiSelectProps = Omit<ElementProps<HTMLDivElement>, 'onChange' | 'style'> & {
 	error?: boolean;
 	name?: string;
 	disabled?: boolean;
@@ -134,16 +135,7 @@ const PaginatedMultiSelect = ({
 	};
 
 	return (
-		<Box
-			is='div'
-			rcx-select
-			rcx-select--invalid={!!error}
-			rcx-select--disabled={disabled}
-			onClick={handleClick}
-			disabled={disabled}
-			{...props}
-			ref={containerMergedRef}
-		>
+		<SelectBox is='div' layout='regular' invalid={!!error} disabled={disabled} onClick={handleClick} {...props} ref={containerMergedRef}>
 			<Box is='div' rcx-select__field>
 				<Box is='div' rcx-select__values rcx-select__values--spacious role='listbox'>
 					<Anchor
@@ -197,7 +189,7 @@ const PaginatedMultiSelect = ({
 					}}
 				/>
 			</PositionAnimated>
-		</Box>
+		</SelectBox>
 	);
 };
 

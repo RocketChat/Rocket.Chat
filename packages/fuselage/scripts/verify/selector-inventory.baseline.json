@@ -56,23 +56,15 @@
 		"apps/uikit-playground/src/_global.css: .rcx-modal:has(.uiKitWrapper){",
 		"apps/uikit-playground/src/_global.css: .rcx-modal__content:has(.uiKitWrapper){"
 	],
-	"rcx-select": [
-		"packages/fuselage/src/components/AutoComplete/AutoComplete.styles.scss: @extend .rcx-select;"
-	],
 	"rcx-icon": [
 		"packages/fuselage/src/components/Bubble/Bubble.styles.scss: &:not(.rcx-bubble__group) &__button:has(> .rcx-icon),",
 		"packages/fuselage/src/components/Bubble/Bubble.styles.scss: &:not(.rcx-bubble__group) &__item:has(> .rcx-icon) {",
 		"packages/fuselage/src/components/Bubble/Bubble.styles.scss: > .rcx-icon {",
-		"packages/fuselage/src/components/Button/Button.styles.scss: .rcx-icon--name-loading {",
-		"packages/fuselage/src/components/Select/Select.styles.scss: .rcx-select > .rcx-icon {"
+		"packages/fuselage/src/components/Button/Button.styles.scss: .rcx-icon--name-loading {"
 	],
 	"rcx-grid": [
 		"packages/fuselage/src/components/CardGrid/CardGrid.styles.css: .rcx-grid.rcx-card-grid {",
 		"packages/fuselage/src/components/CardGrid/CardGrid.styles.css: .rcx-grid__item.rcx-card-grid__item {"
-	],
-	"rcx-input-box": [
-		"packages/fuselage/src/components/Select/Select.styles.scss: &:not(.rcx-input-box--undecorated) {",
-		"packages/fuselage/src/components/Select/Select.styles.scss: .rcx-input-box--small:where(.rcx-select) {"
 	],
 	"rcx-tag": [
 		"packages/fuselage/src/styles/normalize.scss: a:where(:not(.rcx-button, .rcx-item, .rcx-item__link, .rcx-tag)) {"

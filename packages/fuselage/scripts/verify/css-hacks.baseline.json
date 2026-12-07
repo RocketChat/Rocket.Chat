@@ -9,8 +9,8 @@
 		"displayContents": 0
 	},
 	"AutoComplete/AutoComplete.styles.scss": {
-		"rules": 2,
-		"nested": 1,
+		"rules": 1,
+		"nested": 0,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
@@ -188,15 +188,6 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
-	"InputBox/mixins.scss": {
-		"rules": 9,
-		"nested": 1,
-		"combinators": 4,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
 	"Item/Item.styles.scss": {
 		"rules": 24,
 		"nested": 7,
@@ -306,12 +297,12 @@
 		"displayContents": 0
 	},
 	"Select/Select.styles.scss": {
-		"rules": 32,
-		"nested": 25,
-		"combinators": 5,
+		"rules": 5,
+		"nested": 4,
+		"combinators": 0,
 		"important": 0,
-		"specificityBumps": 1,
-		"negativeMargins": 2,
+		"specificityBumps": 0,
+		"negativeMargins": 1,
 		"displayContents": 0
 	},
 	"Sidebar/Sidebar.styles.scss": {

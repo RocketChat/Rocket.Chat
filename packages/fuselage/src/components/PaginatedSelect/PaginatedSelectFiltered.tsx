@@ -1,9 +1,9 @@
 import type { ChangeEvent, RefAttributes } from 'react';
 import { useMemo } from 'react';
 
-import { Input, type InputProps } from '../InputBox';
 import type { PaginatedSelectProps } from './PaginatedSelect';
 import { PaginatedSelect } from './PaginatedSelect';
+import SelectFilter, { type SelectFilterProps } from '../Select/SelectFilter';
 
 export type PaginatedSelectFilteredProps = Omit<PaginatedSelectProps, 'setFilter'> &
 	RefAttributes<HTMLInputElement> & {
@@ -18,10 +18,8 @@ const PaginatedSelectFiltered = ({ filter, setFilter, options, placeholder, ...p
 				'onChange': _onChange,
 				'rcx-input-box--undecorated': _undecorated,
 				...props
-			}: InputProps<HTMLInputElement> & { 'filter'?: string; 'rcx-input-box--undecorated'?: boolean }) => (
-				<Input
-					undecorated
-					className='rcx-select__focus rcx-select__filter'
+			}: SelectFilterProps & { 'filter'?: string; 'rcx-input-box--undecorated'?: boolean }) => (
+				<SelectFilter
 					placeholder={placeholder}
 					value={filter}
 					onChange={(e: ChangeEvent<HTMLInputElement>) => {

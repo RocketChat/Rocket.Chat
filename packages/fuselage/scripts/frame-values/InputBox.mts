@@ -18,7 +18,7 @@ export const steady = (value: Value) => ({ 'default': value, 'focus-within': val
 
 // The border and fill of a field, in each of its states: an invalid field keeps the error stroke while it is hovered,
 // focused or pressed, and a disabled one, invalid or not, has the muted fill
-const fieldPaints = {
+export const fieldPaints = {
 	default: {
 		borderColor: {
 			'default': themed('stroke-light'),
@@ -51,6 +51,9 @@ const fieldPaints = {
 		boxShadow: steady('none'),
 	},
 } satisfies Record<string, Record<string, Value>>;
+
+// What gives way to the value shown in its place: it takes no room, and leaves at once
+export const collapsed = { width: 0, opacity: 0, transitionProperty: 'none' };
 
 const generateInput = () => {
 	const frame: Record<string, Value> = {
@@ -98,30 +101,47 @@ const generateInput = () => {
 		'bare-small': { minWidth: rem(128), ...fontScale('c1') },
 		'inset': { minWidth: 0, ...fontScale('p2m') },
 		'inset-small': { minWidth: 0, ...fontScale('c1') },
+		// The filter of a select, a row item beside its value and its addon
+		'filter': {
+			display: 'inline-block',
+			flexShrink: 1,
+			minWidth: 'auto',
+			marginInline: space('x4'),
+			userSelect: 'none',
+			textAlign: 'start',
+			...fontScale('p2m'),
+		},
 	};
+
+	const notAllowed = { cursor: 'not-allowed' };
 
 	const paints = {
 		...Object.fromEntries(
 			Object.entries(fieldPaints).map(([state, paint]) => [
 				`outlined|${state}`,
-				{ borderWidth: 1, borderRadius: radius('medium'), ...paint },
+				{ borderWidth: 1, borderRadius: radius('medium'), ...paint, ...(state === 'disabled' && notAllowed) },
 			]),
 		),
 		'bare|default': {},
 		'bare|invalid': {},
-		'bare|disabled': {},
+		'bare|disabled': notAllowed,
+		// The filter of a select takes the fill of the select around it, and opens its list
+		'filter|default': { backgroundColor: 'inherit', cursor: 'pointer' },
+		'filter|invalid': { backgroundColor: 'inherit', cursor: 'pointer' },
+		'filter|disabled': { backgroundColor: 'inherit', ...notAllowed },
 	};
 
 	const tones = {
 		text: { color: themed('font-titles-labels') },
 		placeholder: { color: themed('font-hint') },
-		disabled: { color: themed('font-disabled'), cursor: 'not-allowed' },
+		disabled: { color: themed('font-disabled') },
 	};
 
 	const controls = {
 		'textarea': { overflow: 'auto', resize: 'none', wordWrap: 'break-word', verticalAlign: 'middle', whiteSpace: 'normal' },
 		'select': { overflow: 'auto', appearance: 'none' },
 		'select-multiple': { overflow: 'auto', appearance: 'none', verticalAlign: 'middle' },
+		'filter': { appearance: 'none', verticalAlign: 'middle' },
 	};
 
 	return [
@@ -130,7 +150,7 @@ const generateInput = () => {
 		constant('inputPaints', paints),
 		constant('inputTones', tones),
 		constant('inputControls', controls),
-		constant('inputInvisible', { true: { visibility: 'hidden', opacity: 0 } }),
+		constant('inputInvisible', { true: { visibility: 'hidden', opacity: 0 }, collapsed }),
 	].join('\n');
 };
 

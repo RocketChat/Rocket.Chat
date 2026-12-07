@@ -1,9 +1,3 @@
-@use '../Select/Select.styles.scss' as *;
-
-.rcx-autocomplete {
-	@extend .rcx-select;
-
-	&__input {
-		order: 1;
-	}
+.rcx-autocomplete__input {
+	order: 1;
 }
