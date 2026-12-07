@@ -225,6 +225,7 @@ export const createFederationServiceSettings = async (): Promise<void> => {
 
 			await this.add('XMPP_Server_FMN_Profile', false, {
 				type: 'boolean',
+				public: true,
 				enterprise: true,
 				modules: ['federation'],
 				invalidValue: false,

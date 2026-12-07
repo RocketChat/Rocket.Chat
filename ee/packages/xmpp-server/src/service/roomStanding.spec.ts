@@ -2,7 +2,7 @@ import { mockModel } from '@rocket.chat/models/testing';
 
 import { XMPPServerService } from './XMPPServerService';
 import type { XMPPServerConfiguration } from './configuration';
-import { hostedRoomSettings, memberStanding } from './helpers/roomStanding';
+import { hostedRoomSettings, memberStanding, roomSettingsChange } from './helpers/roomStanding';
 
 jest.mock('@rocket.chat/core-services', () => ({
 	ServiceClass: class {
@@ -80,12 +80,27 @@ describe('XMPPServerService managed rooms (fmn-spiral-6 managed-rooms)', () => {
 		expect(hostedRoomSettings({ description: '', xmppFederation: HOSTED })).not.toHaveProperty('description');
 	});
 
+	it('describes a room its owner made temporary (R15)', () => {
+		expect(hostedRoomSettings({ xmppFederation: { ...HOSTED, temporary: true } })).toMatchObject({ temporary: true });
+		expect(hostedRoomSettings({ xmppFederation: HOSTED })).not.toHaveProperty('temporary');
+	});
+
+	it('lets a members-only room take a password only under the FMN profile (R11, R14)', () => {
+		const room = { t: 'p' as const, name: 'team', ro: false };
+		expect(roomSettingsChange(room, { passwordProtected: true, password: 's3cret' })).toEqual({
+			condition: 'not-acceptable',
+			text: 'Only a public room takes a password',
+		});
+		expect(roomSettingsChange(room, { passwordProtected: true, password: 's3cret' }, true)).toEqual({ joinCode: 's3cret' });
+		expect(roomSettingsChange(room, { passwordProtected: true }, true)).toMatchObject({ condition: 'not-acceptable' });
+	});
+
 	describe('joining a room with a join code (R2)', () => {
 		const createAuditServerEvent = jest.fn();
-		const setupRoom = (subscription: { status?: string; roles?: string[] } | null) => {
+		const setupRoom = (subscription: { status?: string; roles?: string[] } | null, t = 'c') => {
 			createAuditServerEvent.mockClear();
 			mockModel('Rooms', {
-				findOneByXMPPMucJid: async () => ({ _id: 'r1', t: 'c', name: 'team', joinCodeRequired: true, joinCode: 's3cret', muted: [] }),
+				findOneByXMPPMucJid: async () => ({ _id: 'r1', t, name: 'team', joinCodeRequired: true, joinCode: 's3cret', muted: [] }),
 			});
 			mockModel('Users', { findOneByUsername: async () => ({ _id: 'u-alice', xmppFederation: { version: 1 } }) });
 			mockModel('Subscriptions', { findOneByRoomIdAndUserId: async () => subscription });
@@ -125,6 +140,26 @@ describe('XMPPServerService managed rooms (fmn-spiral-6 managed-rooms)', () => {
 				allow: true,
 				affiliation: 'admin',
 				voice: true,
+			});
+		});
+
+		it('asks a member of a password-protected members-only room for the code too (fmn-spiral-6 managed-rooms R14)', async () => {
+			setupRoom({ roles: [] }, 'p');
+			const { service } = withServer();
+			await expect(authorizeJoin(service, { occupantJid: 'alice@remote.tld/pc' })).resolves.toEqual({
+				allow: false,
+				reason: 'not-authorized',
+			});
+			await expect(authorizeJoin(service, { occupantJid: 'alice@remote.tld/pc', password: 's3cret' })).resolves.toEqual({
+				allow: true,
+				affiliation: 'member',
+				voice: true,
+			});
+
+			setupRoom(null, 'p');
+			await expect(authorizeJoin(service, { occupantJid: 'alice@remote.tld/pc', password: 's3cret' })).resolves.toEqual({
+				allow: false,
+				reason: 'members-only',
 			});
 		});
 	});

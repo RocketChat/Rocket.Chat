@@ -23,6 +23,7 @@ import type {
 	IServerEventXmppRoomMembershipDenied,
 	IServerEventXmppRoomMembershipRequested,
 	IServerEventXmppRoomModeratorGranted,
+	IServerEventXmppRoomTemporaryDeleted,
 } from './ServerAudit/IAuditServerXmppEvent';
 import type { IServerEventUserChanged } from './ServerAudit/IAuditUserChangedEvent';
 
@@ -103,6 +104,7 @@ export interface IServerEvents {
 	'xmpp.room.membership.requested': IServerEventXmppRoomMembershipRequested;
 	'xmpp.room.membership.approved': IServerEventXmppRoomMembershipApproved;
 	'xmpp.room.membership.denied': IServerEventXmppRoomMembershipDenied;
+	'xmpp.room.temporary.deleted': IServerEventXmppRoomTemporaryDeleted;
 	'user.changed': IServerEventUserChanged;
 }
 

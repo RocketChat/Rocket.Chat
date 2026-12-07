@@ -145,6 +145,8 @@ type XMPPHostedMucFields = {
 	muc: string;
 	/** Who may see occupants' real JIDs (XEP-0045 `muc#roomconfig_whois`); absent means `anyone` */
 	whois?: 'anyone' | 'moderators';
+	/** Deleted when its last member leaves (XEP-0045 temporary room), as its owner chose under the FMN profile; absent means persistent */
+	temporary?: boolean;
 };
 
 /**

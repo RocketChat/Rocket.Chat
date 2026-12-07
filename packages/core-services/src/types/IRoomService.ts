@@ -87,6 +87,8 @@ export interface IRoomService {
 	): Promise<void>;
 	/** Deletes a room on behalf of `fromUserId`, as far as their permissions allow */
 	eraseRoomAs(fromUserId: string, roomId: string): Promise<void>;
+	/** Deletes, as the system, a room nobody belongs to any more; tells whether it did */
+	deleteEmptyRoom(roomId: string): Promise<boolean>;
 	createUserSubscription(params: {
 		room: IRoom;
 		ts: Date;

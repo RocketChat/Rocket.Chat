@@ -98,6 +98,29 @@ describe('managed rooms (fmn-spiral-6 managed-rooms)', () => {
 		expect(featuresOf('guarded')).toEqual(expect.arrayContaining(['muc_unmoderated', 'muc_unsecured', 'muc_nonanonymous']));
 	});
 
+	it('describes a password-protected members-only room, and a temporary one, under the FMN profile (R14, R15)', () => {
+		const config = resolveConfig({ domain: 'rc.tld', requireTls: false, logger: silentLogger });
+		const service = new MucService({ config, events: { emit: () => undefined } as never, logger: silentLogger, send: () => undefined });
+		const featuresOf = (roomId: string) =>
+			buildDiscoReply(
+				p(
+					`<iq type='get' id='d' from='a@b/c' to='${roomId}@conference.rc.tld'><query xmlns='http://jabber.org/protocol/disco#info'/></iq>`,
+				),
+				config,
+				() => [],
+				(id) => service.describeRoom(id),
+			)
+				?.getChild('query')
+				?.getChildren('feature')
+				.map((feature) => feature.attrs.var);
+
+		service.createRoom({ roomId: 'ops', public: false, settings: { passwordProtected: true, temporary: true } });
+
+		const features = featuresOf('ops');
+		expect(features).toEqual(expect.arrayContaining(['muc_membersonly', 'muc_passwordprotected', 'muc_temporary']));
+		expect(features).not.toContain('muc_persistent');
+	});
+
 	it('hands the password a join carries to the room, and answers a refused one with not-authorized (R2)', async () => {
 		const authorizeJoin = jest.fn(async () => ({ allow: false as const, reason: 'not-authorized' as const }));
 		const { room, sent } = setup({ authorizeJoin });

@@ -7,7 +7,13 @@ export type MucStanding = { affiliation: MucAffiliation; voice?: boolean };
 export type MucWhois = 'anyone' | 'moderators';
 
 /** How a hosted room is set up, as its disco#info describes it (R1; `description`: fmn-spiral-6 server-info R1) */
-export type MucRoomSettings = { passwordProtected?: boolean; moderated?: boolean; whois?: MucWhois; description?: string };
+export type MucRoomSettings = {
+	passwordProtected?: boolean;
+	moderated?: boolean;
+	whois?: MucWhois;
+	description?: string;
+	temporary?: boolean;
+};
 
 /** The role an occupant holds: owners and admins moderate, anyone else speaks unless their voice was taken (R6) */
 export function roleOf({ affiliation, voice = true }: MucStanding): MucRole {

@@ -13,6 +13,8 @@ export type MucRoomConfig = {
 	passwordProtected: boolean;
 	moderated: boolean;
 	whois: MucWhois;
+	/** Kept when its last member leaves, unless its owner made it temporary under the FMN profile (R15) */
+	persistent: boolean;
 };
 
 /** What a submitted form changes: only the fields it carries, and the password when it gives one */
@@ -125,9 +127,6 @@ function changeOf(fields: Map<string, string>): { kind: 'submit'; change: MucRoo
 	if (isPublic !== undefined && membersOnly !== undefined && isPublic === membersOnly) {
 		return { condition: 'not-acceptable', text: 'A room is public and open, or hidden and members-only' };
 	}
-	if (persistent === false) {
-		return { condition: 'not-acceptable', text: 'Every room here is persistent' };
-	}
 	const whois = fields.get(FIELD.whois);
 	if (whois !== undefined && !WHOIS.includes(whois)) {
 		return { condition: 'not-acceptable', text: 'Real JIDs are shown to anyone or to moderators' };
@@ -158,6 +157,9 @@ function changeOf(fields: Map<string, string>): { kind: 'submit'; change: MucRoo
 	if (whois !== undefined) {
 		change.whois = whois as MucWhois;
 	}
+	if (persistent !== undefined) {
+		change.persistent = persistent;
+	}
 	return { kind: 'submit', change };
 }
 
@@ -181,7 +183,7 @@ export function buildConfigForm(iq: Element, config: MucRoomConfig): Element {
 				field(FIELD.description, 'text-single', 'Description', config.description),
 				field(FIELD.public, 'boolean', 'Public: listed and open to anyone', flag(config.public)),
 				field(FIELD.membersOnly, 'boolean', 'Members only', flag(!config.public)),
-				field(FIELD.passwordProtected, 'boolean', 'Password protected (public rooms only)', flag(config.passwordProtected)),
+				field(FIELD.passwordProtected, 'boolean', 'Password protected', flag(config.passwordProtected)),
 				field(FIELD.password, 'text-private', 'Password; leave empty to keep the current one'),
 				field(FIELD.moderated, 'boolean', 'Moderated: only those given voice speak', flag(config.moderated)),
 				field(
@@ -192,7 +194,7 @@ export function buildConfigForm(iq: Element, config: MucRoomConfig): Element {
 					xml('option', { label: 'Anyone' }, xml('value', {}, 'anyone')),
 					xml('option', { label: 'Moderators' }, xml('value', {}, 'moderators')),
 				),
-				field(FIELD.persistent, 'boolean', 'Persistent', '1'),
+				field(FIELD.persistent, 'boolean', 'Persistent: kept when its last member leaves', flag(config.persistent)),
 			),
 		),
 	);

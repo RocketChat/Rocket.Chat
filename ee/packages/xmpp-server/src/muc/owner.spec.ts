@@ -45,6 +45,7 @@ const CURRENT: MucRoomConfig = {
 	passwordProtected: false,
 	moderated: true,
 	whois: 'moderators',
+	persistent: true,
 };
 
 describe('owner requests (fmn-spiral-6 managed-rooms R11)', () => {
@@ -84,12 +85,17 @@ describe('owner requests (fmn-spiral-6 managed-rooms R11)', () => {
 		expect(parseOwnerQuery(submit({ 'muc#roomconfig_roomsecret': 's3cret' }))).toEqual({ kind: 'submit', change: { password: 's3cret' } });
 	});
 
-	it('refuses with not-acceptable a room both public and members-only, a temporary one, or an unknown whois (R1)', () => {
+	it('refuses with not-acceptable a room both public and members-only, or an unknown whois (R1)', () => {
 		const condition = (fields: Record<string, string>) => (parseOwnerQuery(submit(fields)) as { condition?: string }).condition;
 		expect(condition({ 'muc#roomconfig_publicroom': '1', 'muc#roomconfig_membersonly': '1' })).toBe('not-acceptable');
-		expect(condition({ 'muc#roomconfig_persistentroom': '0' })).toBe('not-acceptable');
 		expect(condition({ 'muc#roomconfig_whois': 'none' })).toBe('not-acceptable');
 		expect(condition({ 'muc#roomconfig_moderatedroom': 'yes' })).toBe('not-acceptable');
+	});
+
+	it('hands a temporary or persistent room to Rocket.Chat, which decides whether the profile allows it (R15)', () => {
+		expect(parseOwnerQuery(submit({ 'muc#roomconfig_persistentroom': '0' }))).toEqual({ kind: 'submit', change: { persistent: false } });
+		expect(parseOwnerQuery(submit({ 'muc#roomconfig_persistentroom': '1' }))).toEqual({ kind: 'submit', change: { persistent: true } });
+		expect(parseOwnerQuery(submit({ 'muc#roomconfig_persistentroom': 'maybe' }))).toMatchObject({ condition: 'not-acceptable' });
 	});
 
 	it('refuses with bad-request another form, or a set with neither form nor destroy', () => {
@@ -118,6 +124,19 @@ describe('owner requests (fmn-spiral-6 managed-rooms R11)', () => {
 			'muc#roomconfig_whois': 'moderators',
 			'muc#roomconfig_persistentroom': '1',
 		});
+	});
+
+	it('shows a temporary room as not persistent (R15)', () => {
+		const form = buildConfigForm(p(`<iq type='get' id='g' from='bob@remote.tld/pc' to='team@conference.rc.tld'/>`), {
+			...CURRENT,
+			persistent: false,
+		});
+		const persistent = form
+			.getChild('query', OWNER)
+			?.getChild('x', 'jabber:x:data')
+			?.getChildren('field')
+			.find((field) => field.attrs.var === 'muc#roomconfig_persistentroom');
+		expect(persistent?.getChildText('value')).toBe('0');
 	});
 });
 

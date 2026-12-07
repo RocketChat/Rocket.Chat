@@ -662,9 +662,24 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		const roomId = coreRoomIdOf(room.xmppFederation.muc);
 		if (isUserXMPPFederated(user)) {
 			this.server.mucKickOccupantByJid({ roomId, bareJid: user.username });
+		} else {
+			this.server.mucRemoveLocalOccupant({ roomId, nick: user.username });
+		}
+		await this.deleteIfEmptyTemporary(room._id);
+	}
+
+	/** Deletes a temporary room once its last member left, as the system, and audits it (fmn-spiral-6 managed-rooms R15) */
+	private async deleteIfEmptyTemporary(rid: string): Promise<void> {
+		if (!this.configuration?.fmnProfile) {
 			return;
 		}
-		this.server.mucRemoveLocalOccupant({ roomId, nick: user.username });
+		const room = await Rooms.findOneById(rid, { projection: { _id: 1, name: 1, xmppFederation: 1 } });
+		if (!room || !isRoomXMPPHostedMuc(room) || !room.xmppFederation.temporary) {
+			return;
+		}
+		if (await Room.deleteEmptyRoom(room._id)) {
+			await recordSecurityEvent(this.logger, 'xmpp.room.temporary.deleted', { room: { _id: room._id, name: room.name } });
+		}
 	}
 
 	/** Keeps what the MUC service advertises for a hosted room in step with its Rocket.Chat settings. */
@@ -979,7 +994,11 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 					roomConfiguration: (params) =>
 						this.roomConfiguration(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
 					configureRoom: (params) =>
-						this.configureRoom(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
+						this.configureRoom(
+							normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`),
+							params,
+							config.fmnProfile,
+						),
 					destroyRoom: (params) =>
 						this.destroyRoom(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
 					requestMembership: (params) =>
@@ -1070,6 +1089,11 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		if (room.t !== 'c' && !subscription) {
 			this.logger.warn({ msg: `MUC ${purpose} refused: not a member of this private room`, muc: mucJid, from: params.occupantJid });
 			return this.refuseMucJoin(room, params.occupantJid, 'members-only', 'members-only', purpose);
+		}
+		// A members-only room's password binds its members too (fmn-spiral-6 managed-rooms R14)
+		if (purpose === 'join' && room.t === 'p' && isRoomWithJoinCode(room) && params.password !== room.joinCode) {
+			this.logger.warn({ msg: `MUC ${purpose} refused: no or wrong password`, muc: mucJid, from: params.occupantJid });
+			return this.refuseMucJoin(room, params.occupantJid, 'wrong-password', 'not-authorized', purpose);
 		}
 		// An admitted joiner becomes a member if they were not one (hosted-muc R7)
 		return { allow: true, ...memberStanding(room, occupant ?? '', subscription?.roles) };
@@ -1391,17 +1415,20 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 				passwordProtected: !!room.joinCodeRequired,
 				moderated: !!room.ro,
 				whois: room.xmppFederation.whois ?? 'anyone',
+				persistent: !room.xmppFederation.temporary,
 			},
 		};
 	}
 
 	/**
 	 * Makes the changes an owner's submitted form asks for, as the owner's Rocket.Chat account, so Rocket.Chat's permissions
-	 * decide. A password applies to a public room only, and protecting a room needs one (R11).
+	 * decide. A password applies to a public room only, and protecting a room needs one (R11). Under the FMN profile a
+	 * members-only room may take a password (R14) and the room may be made temporary (R15).
 	 */
 	private async configureRoom(
 		mucDomain: string,
 		{ roomId, requesterJid, change }: Parameters<NonNullable<MucDelegates['configureRoom']>>[0],
+		fmnProfile = false,
 	): Promise<MucOwnerOutcome> {
 		const request = await this.roomRequest(mucDomain, roomId, requesterJid);
 		if ('condition' in request) {
@@ -1418,7 +1445,10 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			return { ok: false, condition: 'not-allowed' };
 		}
 
-		const settings = roomSettingsChange(room, change);
+		if (change.persistent === false && !fmnProfile) {
+			return { ok: false, condition: 'not-acceptable', text: 'Every room here is persistent' };
+		}
+		const settings = roomSettingsChange(room, change, fmnProfile);
 		if ('condition' in settings) {
 			return { ok: false, ...settings };
 		}
@@ -1426,8 +1456,15 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			if (Object.keys(settings).length) {
 				await Room.saveRoomSettingsAs(request.actor._id, room._id, settings);
 			}
-			if (change.whois && change.whois !== (room.xmppFederation.whois ?? 'anyone')) {
-				await Rooms.setXMPPFederationById(room._id, { ...room.xmppFederation, whois: change.whois });
+			const { temporary: wasTemporary, ...federation } = room.xmppFederation;
+			const temporary = change.persistent === undefined ? !!wasTemporary : !change.persistent;
+			const whoisChanged = !!change.whois && change.whois !== (room.xmppFederation.whois ?? 'anyone');
+			if (whoisChanged || temporary !== !!wasTemporary) {
+				await Rooms.setXMPPFederationById(room._id, {
+					...federation,
+					...(whoisChanged && { whois: change.whois }),
+					...(temporary && { temporary }),
+				});
 				await this.onRoomUpdated(room);
 			}
 			return { ok: true };
@@ -1747,6 +1784,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 		// performUserRemoval runs no callbacks, so the removal does not bounce back as a kick
 		await Room.performUserRemoval(room, user);
+		await this.deleteIfEmptyTemporary(room._id);
 	}
 
 	/** The record of the remote XMPP user a JID names, never that of a local user holding the same username. */

@@ -72,5 +72,10 @@ export interface IServerEventXmppRoomMembershipDenied extends IAuditServerEventT
 	t: 'xmpp.room.membership.denied';
 }
 
+/** A temporary room was deleted when its last member left (fmn-spiral-6 managed-rooms R15) */
+export interface IServerEventXmppRoomTemporaryDeleted extends IAuditServerEventType<{ key: 'room'; value: MinimalRoom }> {
+	t: 'xmpp.room.temporary.deleted';
+}
+
 /** The federation security events (fmn-spiral-6 accounting R1) */
 export type XmppAuditServerEventKey = Extract<keyof IServerEvents, `xmpp.${string}`>;

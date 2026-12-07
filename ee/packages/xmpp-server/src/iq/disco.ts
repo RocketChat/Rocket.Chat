@@ -159,7 +159,7 @@ function buildRoomInfo(room: MucRoomDescription, securityLabels: boolean, reques
 	for (const feature of [
 		NS_DISCO_INFO,
 		NS_MUC,
-		'muc_persistent',
+		room.temporary ? 'muc_temporary' : 'muc_persistent',
 		room.moderated ? 'muc_moderated' : 'muc_unmoderated',
 		room.whois === 'moderators' ? 'muc_semianonymous' : 'muc_nonanonymous',
 		room.passwordProtected ? 'muc_passwordprotected' : 'muc_unsecured',

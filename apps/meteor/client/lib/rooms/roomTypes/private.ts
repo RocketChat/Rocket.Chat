@@ -1,5 +1,5 @@
 import type { AtLeast, IRoom } from '@rocket.chat/core-typings';
-import { isRoomFederated, isRoomXMPPFederated } from '@rocket.chat/core-typings';
+import { isRoomFederated, isRoomXMPPFederated, isRoomXMPPHostedMuc } from '@rocket.chat/core-typings';
 
 import type { IRoomTypeClientDirectives } from '../../../../definition/IRoomTypeConfig';
 import { RoomSettingsEnum, RoomMemberActions, UiTextContext } from '../../../../definition/IRoomTypeConfig';
@@ -24,7 +24,8 @@ roomCoordinator.add(
 			}
 			switch (setting) {
 				case RoomSettingsEnum.JOIN_CODE:
-					return false;
+					// A members-only room hosted over XMPP takes a password under the FMN profile (fmn-spiral-6 managed-rooms R14)
+					return isRoomXMPPHostedMuc(room) && settings.peek('XMPP_Server_FMN_Profile') === true;
 				case RoomSettingsEnum.BROADCAST:
 					return Boolean(room.broadcast);
 				case RoomSettingsEnum.READ_ONLY:

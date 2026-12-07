@@ -29,6 +29,7 @@ import { performAcceptRoomInvite } from '../../lib/rooms/acceptRoomInvite';
 import { addUserToRoom } from '../../lib/rooms/addUserToRoom';
 import { performUserBan } from '../../lib/rooms/banUserFromRoom';
 import { createRoom } from '../../lib/rooms/createRoom'; // TODO remove this import
+import { deleteRoom } from '../../lib/rooms/deleteRoom';
 import { executeUnbanUserFromRoom } from '../../lib/rooms/executeUnbanUserFromRoom';
 import { removeUserFromRoom, performUserRemoval } from '../../lib/rooms/removeUserFromRoom';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
@@ -341,6 +342,14 @@ export class RoomService extends ServiceClassInternal implements IRoomService {
 			throw new ClientSafeError('error-invalid-user', 'Invalid user');
 		}
 		await eraseRoom(roomId, user);
+	}
+
+	async deleteEmptyRoom(roomId: string): Promise<boolean> {
+		if ((await Subscriptions.countByRoomId(roomId)) > 0) {
+			return false;
+		}
+		await deleteRoom(roomId);
+		return true;
 	}
 
 	async createUserSubscription({

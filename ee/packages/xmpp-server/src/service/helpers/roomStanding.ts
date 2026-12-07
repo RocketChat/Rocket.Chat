@@ -38,6 +38,7 @@ export function hostedRoomSettings(
 		moderated: !!room.ro,
 		whois: room.xmppFederation.whois ?? 'anyone',
 		...(room.description && { description: room.description }),
+		...(room.xmppFederation.temporary && { temporary: true }),
 	};
 }
 
@@ -52,18 +53,19 @@ export type RoomSettingsChange = Partial<{
 
 /**
  * The Rocket.Chat settings an owner's submitted form changes, leaving out what already holds. A password applies to a public
- * room only, and protecting a room needs one (fmn-spiral-6 managed-rooms R11).
+ * room only, or under the FMN profile to a members-only one too, and protecting a room needs one (fmn-spiral-6 managed-rooms R11, R14).
  */
 export function roomSettingsChange(
 	room: Pick<IRoom, 't' | 'name' | 'fname' | 'description' | 'ro' | 'joinCodeRequired'>,
 	change: MucRoomConfigChange,
+	fmnProfile = false,
 ): RoomSettingsChange | { condition: 'not-acceptable'; text: string } {
 	let roomType = room.t;
 	if (change.public !== undefined) {
 		roomType = change.public ? 'c' : 'p';
 	}
 	const protect = change.passwordProtected ?? (change.password ? true : undefined);
-	if (protect && roomType !== 'c') {
+	if (protect && roomType !== 'c' && !fmnProfile) {
 		return { condition: 'not-acceptable', text: 'Only a public room takes a password' };
 	}
 	if (protect && !change.password && !room.joinCodeRequired) {

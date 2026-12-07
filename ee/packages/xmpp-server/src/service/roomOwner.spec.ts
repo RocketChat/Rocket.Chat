@@ -3,7 +3,12 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { XMPPServerService } from './XMPPServerService';
 import type { XMPPServerConfiguration } from './configuration';
 
-const Room = { saveRoomSettingsAs: jest.fn(), eraseRoomAs: jest.fn() };
+const Room = {
+	saveRoomSettingsAs: jest.fn(),
+	eraseRoomAs: jest.fn(),
+	performUserRemoval: jest.fn(),
+	deleteEmptyRoom: jest.fn(async () => true),
+};
 const hasPermission = jest.fn(async () => true);
 
 jest.mock('@rocket.chat/core-services', () => ({
@@ -43,8 +48,9 @@ const HOSTED = { version: 1, role: 'host-muc', muc: 'team@conference.rc.tld', or
 const ROOM = { _id: 'r1', t: 'c', name: 'team', fname: 'Team', description: 'Planning', ro: false, xmppFederation: HOSTED };
 
 /** Bob, a remote user, asks about room r1, holding the room roles given; the room is `room` */
-const setup = (roles: string[] | null, room: Record<string, unknown> = ROOM) => {
+const setup = (roles: string[] | null, room: Record<string, unknown> = ROOM, { fmnProfile = false } = {}) => {
 	const setXMPPFederationById = jest.fn();
+	const createAuditServerEvent = jest.fn();
 	mockModel('Rooms', {
 		findOneByXMPPMucJid: async () => room,
 		findOneById: async () => room,
@@ -57,14 +63,29 @@ const setup = (roles: string[] | null, room: Record<string, unknown> = ROOM) => 
 	mockModel('Subscriptions', {
 		findOneByRoomIdAndUserId: async () => (roles ? { roles } : null),
 	});
+	mockModel('ServerEvents', { createAuditServerEvent });
 	const service = new XMPPServerService();
-	const server = { domain: 'rc.tld', mucCreateRoom: jest.fn(), mucDestroyRoom: jest.fn(), mucUpdateStanding: jest.fn() };
+	const server = {
+		domain: 'rc.tld',
+		mucCreateRoom: jest.fn(),
+		mucDestroyRoom: jest.fn(),
+		mucUpdateStanding: jest.fn(),
+		mucRemoveLocalOccupant: jest.fn(),
+	};
 	(service as unknown as { server: typeof server }).server = server;
-	const { delegates } = service.toCoreConfig(configuration as unknown as XMPPServerConfiguration);
+	const { delegates } = service.toCoreConfig({ ...configuration, fmnProfile } as unknown as XMPPServerConfiguration);
+	(service as unknown as { configuration: unknown }).configuration = { ...configuration, fmnProfile };
 	const requester = { roomId: 'team', requesterJid: 'bob@remote.tld/pc' };
 	return {
 		server,
 		setXMPPFederationById,
+		createAuditServerEvent,
+		memberLeft: (userId: string) => service.removeHostedRoomMember('r1', userId),
+		occupantLeft: () =>
+			(service as unknown as { onHostedOccupantLeft(muc: string, jid: string): Promise<void> }).onHostedOccupantLeft(
+				'team@conference.rc.tld',
+				'bob@remote.tld/pc',
+			),
 		registerHostedRoom: (hosted: unknown) =>
 			(service as unknown as { registerHostedRoom(room: unknown): Promise<void> }).registerHostedRoom(hosted),
 		form: () => delegates?.roomConfiguration?.(requester),
@@ -82,7 +103,15 @@ describe('XMPPServerService room configuration (fmn-spiral-6 managed-rooms R11)'
 	it('shows the room’s settings to its owner only (XEP-0045 §10.2)', async () => {
 		await expect(setup(['owner']).form()).resolves.toEqual({
 			allowed: true,
-			config: { name: 'Team', description: 'Planning', public: true, passwordProtected: false, moderated: false, whois: 'anyone' },
+			config: {
+				name: 'Team',
+				description: 'Planning',
+				public: true,
+				passwordProtected: false,
+				moderated: false,
+				whois: 'anyone',
+				persistent: true,
+			},
 		});
 		await expect(setup(['moderator']).form()).resolves.toEqual({ allowed: false, condition: 'forbidden' });
 		await expect(setup(null).form()).resolves.toEqual({ allowed: false, condition: 'forbidden' });
@@ -162,5 +191,92 @@ describe('XMPPServerService room configuration (fmn-spiral-6 managed-rooms R11)'
 		Room.eraseRoomAs.mockRejectedValueOnce(Object.assign(new Error('no'), { error: 'error-not-allowed' }));
 		await expect(asOwner.destroy()).resolves.toEqual({ ok: false, condition: 'not-allowed' });
 		expect(asOwner.server.mucDestroyRoom).not.toHaveBeenCalled();
+	});
+});
+
+describe('XMPPServerService password-protected members-only and temporary rooms (fmn-spiral-6 managed-rooms R14, R15)', () => {
+	const PRIVATE = { ...ROOM, t: 'p' };
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		hasPermission.mockResolvedValue(true);
+	});
+
+	it('sets a password on a members-only room under the FMN profile only (R14)', async () => {
+		await expect(
+			setup(['owner'], PRIVATE, { fmnProfile: true }).configure({ passwordProtected: true, password: 's3cret' }),
+		).resolves.toEqual({
+			ok: true,
+		});
+		expect(Room.saveRoomSettingsAs).toHaveBeenCalledWith('u-bob', 'r1', { joinCode: 's3cret' });
+
+		Room.saveRoomSettingsAs.mockClear();
+		await expect(setup(['owner'], PRIVATE).configure({ password: 's3cret' })).resolves.toMatchObject({
+			ok: false,
+			condition: 'not-acceptable',
+		});
+		expect(Room.saveRoomSettingsAs).not.toHaveBeenCalled();
+	});
+
+	it('makes a room temporary or persistent again under the FMN profile, and shows it in the form (R15)', async () => {
+		const temporary = setup(['owner'], ROOM, { fmnProfile: true });
+		await expect(temporary.configure({ persistent: false })).resolves.toEqual({ ok: true });
+		expect(temporary.setXMPPFederationById).toHaveBeenCalledWith('r1', { ...HOSTED, temporary: true });
+
+		const madeTemporary = { ...ROOM, xmppFederation: { ...HOSTED, temporary: true } };
+		await expect(setup(['owner'], madeTemporary, { fmnProfile: true }).form()).resolves.toMatchObject({ config: { persistent: false } });
+
+		const persistent = setup(['owner'], madeTemporary, { fmnProfile: true });
+		await persistent.configure({ persistent: true });
+		expect(persistent.setXMPPFederationById).toHaveBeenCalledWith('r1', HOSTED);
+	});
+
+	it('keeps every room persistent off the FMN profile (R11, R15)', async () => {
+		const { configure, setXMPPFederationById } = setup(['owner']);
+		await expect(configure({ persistent: false })).resolves.toEqual({
+			ok: false,
+			condition: 'not-acceptable',
+			text: 'Every room here is persistent',
+		});
+		expect(setXMPPFederationById).not.toHaveBeenCalled();
+	});
+
+	it('deletes a temporary room as the system once its last member left, and audits it (R15)', async () => {
+		const madeTemporary = { ...ROOM, xmppFederation: { ...HOSTED, temporary: true } };
+		const { occupantLeft, createAuditServerEvent } = setup(['member'], madeTemporary, { fmnProfile: true });
+
+		await occupantLeft();
+
+		expect(Room.deleteEmptyRoom).toHaveBeenCalledWith('r1');
+		expect(createAuditServerEvent).toHaveBeenCalledWith(
+			'xmpp.room.temporary.deleted',
+			{ room: { _id: 'r1', name: 'team' } },
+			{ type: 'system', reason: 'xmpp-federation' },
+		);
+	});
+
+	it('deletes a temporary room when its last member on this server leaves it in Rocket.Chat (R15)', async () => {
+		const madeTemporary = { ...ROOM, xmppFederation: { ...HOSTED, temporary: true } };
+		const { memberLeft, server } = setup(['owner'], madeTemporary, { fmnProfile: true });
+		mockModel('Users', { findOneById: async () => ({ _id: 'u-alice', username: 'alice' }) });
+
+		await memberLeft('u-alice');
+
+		expect(server.mucRemoveLocalOccupant).toHaveBeenCalledWith({ roomId: 'team', nick: 'alice' });
+		expect(Room.deleteEmptyRoom).toHaveBeenCalledWith('r1');
+	});
+
+	it('leaves a persistent room, a room with members left, and any room off the FMN profile (R15)', async () => {
+		await setup(['member'], ROOM, { fmnProfile: true }).occupantLeft();
+		expect(Room.deleteEmptyRoom).not.toHaveBeenCalled();
+
+		const madeTemporary = { ...ROOM, xmppFederation: { ...HOSTED, temporary: true } };
+		await setup(['member'], madeTemporary).occupantLeft();
+		expect(Room.deleteEmptyRoom).not.toHaveBeenCalled();
+
+		Room.deleteEmptyRoom.mockResolvedValueOnce(false);
+		const { occupantLeft, createAuditServerEvent } = setup(['member'], madeTemporary, { fmnProfile: true });
+		await occupantLeft();
+		expect(createAuditServerEvent).not.toHaveBeenCalled();
 	});
 });

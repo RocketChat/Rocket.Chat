@@ -18,6 +18,7 @@ const FederationActions = { shouldPerformFederationAction: sandbox.stub() };
 
 const Rooms = { findOneByJoinCodeAndId: sandbox.stub() };
 const Subscriptions = {
+	countByRoomId: sandbox.stub(),
 	findByRoomId: sandbox.stub(),
 	findOneByRoomIdAndUserId: sandbox.stub(),
 	findByUserIdAndRoomIds: sandbox.stub(),
@@ -33,6 +34,7 @@ const notifyOnSubscriptionChangedById = sandbox.stub();
 const notifyOnSubscriptionChangedByRoomIdAndUserId = sandbox.stub();
 
 const allowMemberAction = sandbox.stub();
+const deleteRoom = sandbox.stub();
 const roomCoordinator = { getRoomDirectives: sandbox.stub() };
 
 const readThread = sandbox.stub();
@@ -79,6 +81,7 @@ before(async () => {
 	mock.module('../../lib/rooms/acceptRoomInvite', { exports: {} });
 	mock.module('../../lib/rooms/addUserToRoom', { exports: { addUserToRoom } });
 	mock.module('../../lib/rooms/createRoom', { exports: { createRoom } });
+	mock.module('../../lib/rooms/deleteRoom', { exports: { deleteRoom } });
 	mock.module('../../lib/rooms/removeUserFromRoom', { exports: {} });
 	mock.module('../../lib/rooms/roomCoordinator', { exports: { roomCoordinator } });
 	mock.module('../../lib/rooms/settings', { exports: { saveRoomName } });
@@ -734,6 +737,22 @@ describe('RoomService', () => {
 
 			await expect(service.addModeratorForRoomModerator('from-id', 'room-id', 'user-id')).to.be.rejectedWith('Not allowed');
 			expect(roleMethods.addRoomModerator.notCalled).to.be.true;
+		});
+	});
+
+	describe('deleteEmptyRoom (fmn-spiral-6 managed-rooms R15)', () => {
+		it('deletes a room nobody belongs to', async () => {
+			Subscriptions.countByRoomId.resolves(0);
+
+			expect(await service.deleteEmptyRoom('room-id')).to.be.true;
+			expect(deleteRoom.calledOnceWithExactly('room-id')).to.be.true;
+		});
+
+		it('keeps a room someone still belongs to', async () => {
+			Subscriptions.countByRoomId.resolves(1);
+
+			expect(await service.deleteEmptyRoom('room-id')).to.be.false;
+			expect(deleteRoom.notCalled).to.be.true;
 		});
 	});
 
