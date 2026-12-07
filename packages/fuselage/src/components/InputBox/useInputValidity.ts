@@ -41,9 +41,15 @@ export const useInputValidity = (error: string | undefined): [InputValidity, Ref
 			return;
 		}
 
-		if (error || ownMessageRef.current) {
-			element.setCustomValidity(error || '');
-			ownMessageRef.current = error || undefined;
+		if (error) {
+			element.setCustomValidity(error);
+			ownMessageRef.current = error;
+		} else if (ownMessageRef.current) {
+			// A message someone else set after this hook's own stays
+			if (element.validationMessage === ownMessageRef.current) {
+				element.setCustomValidity('');
+			}
+			ownMessageRef.current = undefined;
 		}
 
 		update(element);

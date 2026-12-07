@@ -82,3 +82,13 @@ it('should clear its own message once the error is gone', async () => {
 	expect(screen.getByRole('textbox')).toBeValid();
 	expect(state()).toHaveAttribute('data-invalid', 'false');
 });
+
+it('should keep a message set by someone else after its own once the error is gone', async () => {
+	const { rerender } = render(<Field error='Taken' />);
+	await userEvent.type(screen.getByRole('textbox'), 'typed');
+	screen.getByRole<HTMLInputElement>('textbox').setCustomValidity('Rejected');
+
+	rerender(<Field />);
+
+	expect(screen.getByRole('textbox')).toBeInvalid();
+});
