@@ -8220,7 +8220,7 @@
   "XMPP_Security_Event_TLS": "TLS",
   "XMPP_Security_Events": "XMPP security events",
   "XMPP_Security_Events_Empty": "No XMPP security events",
-  "XMPP_Security_Events_Empty_Description": "No event matches these filters. Links opened and closed, servers refused for their certificate and remote users refused entry to a room are listed here.",
+  "XMPP_Security_Events_Empty_Description": "No event matches these filters. Links opened and closed, servers refused for their certificate, remote users refused entry to a room, membership requests and their decisions, moderators granted and temporary rooms deleted are listed here.",
   "XMPP_Security_Events_Search_Domain": "Search peer domains",
   "XMPP_Server": "XMPP Server (Native)",
   "XMPP_Server_Domain": "XMPP Domain",
