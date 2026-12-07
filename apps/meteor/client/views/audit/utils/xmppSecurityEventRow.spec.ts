@@ -82,6 +82,60 @@ describe('toXmppSecurityEventRow', () => {
 	});
 });
 
+describe('toXmppSecurityEventRow for managed rooms (fmn-spiral-6 managed-rooms R12, R13, R15)', () => {
+	const tWithArgs = ((key: string, args?: Record<string, string>) =>
+		args ? `${key} ${JSON.stringify(args)}` : key) as unknown as TFunction;
+	const room = { key: 'room', value: { _id: 'rid', name: 'ops' } };
+
+	it('names who made whom a moderator (R13)', () => {
+		expect(
+			toXmppSecurityEventRow(
+				event('xmpp.room.moderator.granted', [
+					room,
+					{ key: 'requester', value: 'bob@allied.example' },
+					{ key: 'member', value: 'carol@allied.example' },
+				]),
+				tWithArgs,
+			),
+		).toMatchObject({
+			event: 'XMPP_Security_Event_Moderator_Granted',
+			domain: 'allied.example',
+			room: 'ops',
+			outcome: 'XMPP_Security_Event_Outcome_Granted',
+			details: 'XMPP_Security_Event_Moderator_Granted_Details {"requester":"bob@allied.example","member":"carol@allied.example"}',
+		});
+	});
+
+	it('follows a membership request from the asking to the owner who decided it (R12)', () => {
+		const requester = { key: 'requester', value: 'frank@allied.example' };
+		expect(
+			toXmppSecurityEventRow(event('xmpp.room.membership.requested', [room, requester, { key: 'nick', value: 'frank' }]), tWithArgs),
+		).toMatchObject({
+			domain: 'allied.example',
+			outcome: 'XMPP_Security_Event_Outcome_Requested',
+			details: 'XMPP_Security_Event_Membership_Requested_Details {"requester":"frank@allied.example","nick":"frank"}',
+		});
+		const owner = { key: 'owner', value: 'alice' };
+		expect(toXmppSecurityEventRow(event('xmpp.room.membership.approved', [room, requester, owner]), tWithArgs)).toMatchObject({
+			event: 'XMPP_Security_Event_Membership_Approved',
+			outcome: 'XMPP_Security_Event_Outcome_Approved',
+			details: 'XMPP_Security_Event_Membership_Decided_Details {"requester":"frank@allied.example","owner":"alice"}',
+		});
+		expect(toXmppSecurityEventRow(event('xmpp.room.membership.denied', [room, requester, owner]), tWithArgs)).toMatchObject({
+			outcome: 'XMPP_Security_Event_Outcome_Denied',
+		});
+	});
+
+	it('shows the temporary room that was deleted (R15)', () => {
+		expect(toXmppSecurityEventRow(event('xmpp.room.temporary.deleted', [room]), tWithArgs)).toMatchObject({
+			event: 'XMPP_Security_Event_Temporary_Room_Deleted',
+			domain: '',
+			room: 'ops',
+			outcome: 'XMPP_Security_Event_Outcome_Deleted',
+		});
+	});
+});
+
 describe('domainOfJid', () => {
 	it.each([
 		['alice@allied.example/laptop', 'allied.example'],

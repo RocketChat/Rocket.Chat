@@ -23,7 +23,9 @@ before(async () => {
 		},
 	});
 	mock.module('../../../server/api/lib/getPaginationItems', {
-		namedExports: { getPaginationItems: async ({ offset, count }: { offset?: number; count?: number }) => ({ offset: offset ?? 0, count: count ?? 25 }) },
+		namedExports: {
+			getPaginationItems: async ({ offset, count }: { offset?: number; count?: number }) => ({ offset: offset ?? 0, count: count ?? 25 }),
+		},
 	});
 	mockModel('ServerEvents', { findPaginatedXmppAuditEventsInPeriod });
 	await import('./auditXmpp');
@@ -61,7 +63,17 @@ describe('audit.xmpp', () => {
 		expect(
 			findPaginatedXmppAuditEventsInPeriod.calledOnceWith(
 				{
-					types: ['xmpp.link.established', 'xmpp.link.closed', 'xmpp.peer.rejected', 'xmpp.room.join.refused'],
+					types: [
+						'xmpp.link.established',
+						'xmpp.link.closed',
+						'xmpp.peer.rejected',
+						'xmpp.room.join.refused',
+						'xmpp.room.moderator.granted',
+						'xmpp.room.membership.requested',
+						'xmpp.room.membership.approved',
+						'xmpp.room.membership.denied',
+						'xmpp.room.temporary.deleted',
+					],
 					start: new Date('2026-12-01T00:00:00.000Z'),
 					end: new Date('2026-12-07T23:59:59.999Z'),
 				},

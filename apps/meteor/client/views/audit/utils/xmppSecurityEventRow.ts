@@ -25,6 +25,11 @@ export const XMPP_SECURITY_EVENT_LABELS = {
 	'xmpp.link.closed': 'XMPP_Security_Event_Link_Closed',
 	'xmpp.peer.rejected': 'XMPP_Security_Event_Peer_Rejected',
 	'xmpp.room.join.refused': 'XMPP_Security_Event_Room_Join_Refused',
+	'xmpp.room.moderator.granted': 'XMPP_Security_Event_Moderator_Granted',
+	'xmpp.room.membership.requested': 'XMPP_Security_Event_Membership_Requested',
+	'xmpp.room.membership.approved': 'XMPP_Security_Event_Membership_Approved',
+	'xmpp.room.membership.denied': 'XMPP_Security_Event_Membership_Denied',
+	'xmpp.room.temporary.deleted': 'XMPP_Security_Event_Temporary_Room_Deleted',
 } as const satisfies Record<XmppAuditServerEventKey, string>;
 
 const directionLabels = {
@@ -60,6 +65,57 @@ const valueOf = <V>(data: { key: string; value: unknown }[] | undefined, key: st
 export const domainOfJid = (jid: string): string => jid.split('/')[0].split('@').pop() ?? '';
 
 const joinDetails = (parts: (string | undefined)[]) => parts.filter(Boolean).join(' · ');
+
+/** The row of an event about managing a hosted room: who asked, and for whom (fmn-spiral-6 managed-rooms R12, R13, R15) */
+const toManagedRoomRow = (
+	kind: Exclude<XmppAuditServerEventKey, 'xmpp.link.established' | 'xmpp.link.closed' | 'xmpp.peer.rejected' | 'xmpp.room.join.refused'>,
+	data: { key: string; value: unknown }[] | undefined,
+	base: Pick<XmppSecurityEventRow, 'id' | 'ts' | 'event' | 'room'>,
+	t: TFunction,
+): XmppSecurityEventRow => {
+	switch (kind) {
+		case 'xmpp.room.moderator.granted': {
+			const requester = valueOf<string>(data, 'requester') ?? '';
+			return {
+				...base,
+				domain: domainOfJid(requester),
+				room: valueOf<{ name?: string }>(data, 'room')?.name ?? '',
+				outcome: t('XMPP_Security_Event_Outcome_Granted'),
+				details: t('XMPP_Security_Event_Moderator_Granted_Details', { requester, member: valueOf<string>(data, 'member') ?? '' }),
+			};
+		}
+		case 'xmpp.room.membership.requested': {
+			const requester = valueOf<string>(data, 'requester') ?? '';
+			return {
+				...base,
+				domain: domainOfJid(requester),
+				room: valueOf<{ name?: string }>(data, 'room')?.name ?? '',
+				outcome: t('XMPP_Security_Event_Outcome_Requested'),
+				details: t('XMPP_Security_Event_Membership_Requested_Details', { requester, nick: valueOf<string>(data, 'nick') ?? '' }),
+			};
+		}
+		case 'xmpp.room.membership.approved':
+		case 'xmpp.room.membership.denied': {
+			const requester = valueOf<string>(data, 'requester') ?? '';
+			return {
+				...base,
+				domain: domainOfJid(requester),
+				room: valueOf<{ name?: string }>(data, 'room')?.name ?? '',
+				outcome:
+					kind === 'xmpp.room.membership.approved' ? t('XMPP_Security_Event_Outcome_Approved') : t('XMPP_Security_Event_Outcome_Denied'),
+				details: t('XMPP_Security_Event_Membership_Decided_Details', { requester, owner: valueOf<string>(data, 'owner') ?? '' }),
+			};
+		}
+		case 'xmpp.room.temporary.deleted':
+			return {
+				...base,
+				domain: '',
+				room: valueOf<{ name?: string }>(data, 'room')?.name ?? '',
+				outcome: t('XMPP_Security_Event_Outcome_Deleted'),
+				details: t('XMPP_Security_Event_Temporary_Room_Deleted_Details'),
+			};
+	}
+};
 
 /**
  * What an XMPP security event says, as the columns of the events table: which event, which peer domain and room it is
@@ -115,5 +171,7 @@ export const toXmppSecurityEventRow = (event: XmppSecurityEvent, t: TFunction): 
 				details: joinDetails([refusal && t(joinRefusalLabels[refusal]), occupant]),
 			};
 		}
+		default:
+			return toManagedRoomRow(event.t, data, base, t);
 	}
 };

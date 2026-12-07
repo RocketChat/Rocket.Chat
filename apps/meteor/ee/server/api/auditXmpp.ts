@@ -20,6 +20,11 @@ export const XMPP_AUDIT_EVENT_TYPES = [
 	'xmpp.link.closed',
 	'xmpp.peer.rejected',
 	'xmpp.room.join.refused',
+	'xmpp.room.moderator.granted',
+	'xmpp.room.membership.requested',
+	'xmpp.room.membership.approved',
+	'xmpp.room.membership.denied',
+	'xmpp.room.temporary.deleted',
 ] as const satisfies readonly XmppAuditServerEventKey[];
 
 type AuditXmppParams = PaginatedRequest<{
