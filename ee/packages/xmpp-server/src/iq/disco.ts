@@ -1,5 +1,6 @@
 import type Element from 'ltx/lib/Element';
 
+import { CAPS_NODE, NS_CAPS, capsElement, capsVerification } from './caps';
 import type { ResolvedXMPPServerConfig } from '../config';
 import type { MucRoomSettings } from '../muc/standing';
 import { xml } from '../xml/build';
@@ -67,22 +68,25 @@ export function buildDiscoReply(
 		return reply;
 	}
 
+	if (infoQuery && !isMucDomain) {
+		const query = buildServerInfo(config);
+		const { node } = infoQuery.attrs;
+		if (node !== undefined) {
+			// Only the node our capabilities name is known here (fmn-spiral-6 info-handlers R7)
+			if (node !== `${CAPS_NODE}#${capsVerification(query)}`) {
+				return buildStanzaError(iq, 'item-not-found', 'cancel');
+			}
+			query.attrs.node = node;
+		}
+		reply.cnode(query);
+		return reply;
+	}
+
 	if (infoQuery) {
 		const query = xml('query', { xmlns: NS_DISCO_INFO });
-		if (isMucDomain) {
-			query.cnode(xml('identity', { category: 'conference', type: 'text', name: 'Rocket.Chat Conferences' }));
-			query.cnode(xml('feature', { var: NS_DISCO_INFO }));
-			query.cnode(xml('feature', { var: NS_MUC }));
-		} else {
-			query.cnode(xml('identity', { category: 'server', type: 'im', name: 'Rocket.Chat' }));
-			query.cnode(xml('feature', { var: NS_DISCO_INFO }));
-			query.cnode(xml('feature', { var: NS_DISCO_ITEMS }));
-			query.cnode(xml('feature', { var: NS_PING }));
-			query.cnode(xml('feature', { var: NS_DIALBACK }));
-			query.cnode(xml('feature', { var: NS_TIME }));
-			query.cnode(xml('feature', { var: NS_LAST_ACTIVITY }));
-			query.cnode(xml('feature', { var: NS_VCARD }));
-		}
+		query.cnode(xml('identity', { category: 'conference', type: 'text', name: 'Rocket.Chat Conferences' }));
+		query.cnode(xml('feature', { var: NS_DISCO_INFO }));
+		query.cnode(xml('feature', { var: NS_MUC }));
 		if (securityLabels) {
 			query.cnode(xml('feature', { var: NS_SEC_LABEL }));
 			query.cnode(xml('feature', { var: NS_SEC_LABEL_CATALOG }));
@@ -102,6 +106,31 @@ export function buildDiscoReply(
 	}
 	reply.cnode(query);
 	return reply;
+}
+
+/** disco#info for the server domain: what this server is and supports */
+export function buildServerInfo(config: ResolvedXMPPServerConfig): Element {
+	const query = xml('query', { xmlns: NS_DISCO_INFO });
+	query.cnode(xml('identity', { category: 'server', type: 'im', name: 'Rocket.Chat' }));
+	for (const feature of [
+		NS_DISCO_INFO,
+		NS_DISCO_ITEMS,
+		NS_PING,
+		NS_DIALBACK,
+		NS_TIME,
+		NS_LAST_ACTIVITY,
+		NS_VCARD,
+		NS_CAPS,
+		...(config.securityLabelsOn() ? [NS_SEC_LABEL, NS_SEC_LABEL_CATALOG] : []),
+	]) {
+		query.cnode(xml('feature', { var: feature }));
+	}
+	return query;
+}
+
+/** The capabilities the server domain advertises to peers (fmn-spiral-6 info-handlers R6) */
+export function buildServerCaps(config: ResolvedXMPPServerConfig): Element {
+	return capsElement(buildServerInfo(config));
 }
 
 /**

@@ -5,6 +5,7 @@ import type Element from 'ltx/lib/Element';
 import type { ResolvedXMPPServerConfig } from '../config';
 import { InvalidJidError } from '../errors';
 import type { XMPPServerEventMap } from '../events';
+import { buildServerCaps } from '../iq/disco';
 import { isDomainAllowed, normalizeDomain, withDomain } from '../jid/normalize';
 import type { Logger } from '../logger';
 import { XmppStream } from './XmppStream';
@@ -137,10 +138,10 @@ export class InboundSession {
 			this.saslAuthenticatedDomain = undefined;
 		}
 
-		this.sendFeatures();
+		this.sendFeatures(to);
 	}
 
-	private sendFeatures(): void {
+	private sendFeatures(localDomain: string): void {
 		const { config } = this.deps;
 		const features = xml('stream:features');
 
@@ -163,6 +164,11 @@ export class InboundSession {
 
 		if (config.dialbackEnabled) {
 			features.cnode(xml('dialback', { xmlns: NS_DIALBACK_FEATURE }));
+		}
+
+		// The capabilities describe the server domain alone (fmn-spiral-6 info-handlers R6)
+		if (localDomain === config.domain) {
+			features.cnode(buildServerCaps(config));
 		}
 
 		this.stream.send(features);

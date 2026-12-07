@@ -1,7 +1,8 @@
 import { parse } from 'ltx';
 import type Element from 'ltx/lib/Element';
 
-import { buildDiscoReply } from './disco';
+import { CAPS_NODE, capsVerification } from './caps';
+import { buildDiscoReply, buildServerCaps } from './disco';
 import { resolveConfig } from '../config';
 import type { Logger } from '../logger';
 
@@ -91,5 +92,40 @@ describe('buildDiscoReply', () => {
 				expect(features(buildDiscoReply(info(to), config, rooms, describeRoom))).not.toContain('urn:xmpp:sec-label:catalog:2');
 			},
 		);
+	});
+
+	describe('entity capabilities (fmn-spiral-6 info-handlers)', () => {
+		const nodeInfo = (to: string, node: string): Element =>
+			parse(
+				`<iq type='get' from='remote.tld' to='${to}' id='q3'><query xmlns='http://jabber.org/protocol/disco#info' node='${node}'/></iq>`,
+			) as unknown as Element;
+
+		it('advertises caps support on the server domain (R6)', () => {
+			expect(features(buildDiscoReply(info('rc.tld'), config, rooms, describeRoom))).toContain('http://jabber.org/protocol/caps');
+		});
+
+		it('names the server domain answer with the capabilities it advertises (R6)', () => {
+			const plain = buildDiscoReply(info('rc.tld'), config, rooms, describeRoom)?.getChild('query') as Element;
+			expect(buildServerCaps(config).attrs.ver).toBe(capsVerification(plain));
+		});
+
+		it('changes the capabilities when the features change (R6)', () => {
+			const labelled = resolveConfig({ domain: 'rc.tld', requireTls: false, logger: silentLogger, securityLabelsOn: () => true });
+			expect(buildServerCaps(labelled).attrs.ver).not.toBe(buildServerCaps(config).attrs.ver);
+		});
+
+		it('answers the caps node on the server domain with its disco#info, the node echoed (R7)', () => {
+			const node = `${CAPS_NODE}#${buildServerCaps(config).attrs.ver}`;
+			const reply = buildDiscoReply(nodeInfo('rc.tld', node), config, rooms, describeRoom);
+			expect(reply?.attrs.type).toBe('result');
+			expect(reply?.getChild('query')?.attrs.node).toBe(node);
+			expect(features(reply)).toEqual(features(buildDiscoReply(info('rc.tld'), config, rooms, describeRoom)));
+		});
+
+		it.each([[`${CAPS_NODE}#stale=`], ['http://example.com/other']])('answers item-not-found for any other node %s (R7)', (node) => {
+			const reply = buildDiscoReply(nodeInfo('rc.tld', node), config, rooms, describeRoom);
+			expect(reply?.attrs.type).toBe('error');
+			expect(reply?.getChild('error')?.getChild('item-not-found')).toBeDefined();
+		});
 	});
 });
