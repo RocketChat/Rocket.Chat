@@ -19,6 +19,7 @@ const notifyOnIntegrationChangedByUserId = sinon.stub();
 const notifyOnLivechatDepartmentAgentChanged = sinon.stub();
 const notifyOnUserChange = sinon.stub();
 const getStore = sinon.stub();
+const deleteUserContacts = sinon.stub();
 
 let deleteUser: any;
 
@@ -27,6 +28,7 @@ before(async () => {
 		exports: { Apps: { self: { triggerEvent } }, AppEvents: { IPostUserDeleted: 'IPostUserDeleted' } },
 	});
 	mock.module('@rocket.chat/core-services', { exports: { api: { broadcast }, ClientSafeError } });
+	mock.module('../../../ee/server/lib/contacts/deleteUserContacts', { exports: { deleteUserContacts } });
 	mock.module('./getUserSingleOwnedRooms', { exports: { getUserSingleOwnedRooms } });
 	mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
 	mock.module('../callbacks', { exports: { callbacks: { run: callbacksRun } } });
@@ -125,6 +127,7 @@ describe('deleteUser', () => {
 			notifyOnLivechatDepartmentAgentChanged,
 			notifyOnUserChange,
 			getStore,
+			deleteUserContacts,
 		].forEach((stub) => stub.reset());
 		getStore.withArgs('Uploads').returns(uploadsStore);
 		getStore.withArgs('Avatars').returns(avatarsStore);
@@ -332,6 +335,15 @@ describe('deleteUser', () => {
 		await deleteUser('uid');
 
 		expect(notifyOnLivechatDepartmentAgentChanged.called).to.be.false;
+	});
+
+	it('removes the personal contacts once the user is removed, even without a username', async () => {
+		Users.findOneById.resolves({ _id: 'uid', roles: ['user'] });
+
+		await deleteUser('uid');
+
+		expect(deleteUserContacts.calledOnceWith('uid')).to.be.true;
+		expect(deleteUserContacts.calledAfter(Users.removeById)).to.be.true;
 	});
 
 	it('removes the calendar events and calendar sync state once the user is removed, even without a username', async () => {

@@ -11,7 +11,6 @@ import { lazy } from 'react';
 
 import { sdk } from './SDKClient';
 import * as banners from './banners';
-import { getErrorMessage } from './errorHandling';
 import { UiKitTriggerTimeoutError } from './errors/UiKitTriggerTimeoutError';
 import { dispatchToastMessage } from './toast';
 import { exhaustiveCheck } from '../../lib/utils/exhaustiveCheck';
@@ -81,6 +80,14 @@ export class ActionManager implements IActionManager {
 		return triggerId;
 	}
 
+	private applyServerInteraction(interaction: UiKit.ServerInteraction) {
+		try {
+			this.handleServerInteraction(interaction);
+		} catch (error) {
+			console.error(error);
+		}
+	}
+
 	public async emitInteraction(appId: string, userInteraction: DistributiveOmit<UiKit.UserInteraction, 'triggerId'>) {
 		if (!isValidAppId(appId)) {
 			return;
@@ -98,7 +105,7 @@ export class ActionManager implements IActionManager {
 						triggerId,
 					})) as UiKit.ServerInteraction;
 
-					this.handleServerInteraction(interaction);
+					this.applyServerInteraction(interaction);
 				} finally {
 					switch (userInteraction.type) {
 						case 'viewSubmit':
@@ -154,7 +161,7 @@ export class ActionManager implements IActionManager {
 					this.disposeView(details.viewId);
 				}
 			} else {
-				dispatchToastMessage({ type: 'error', message: getErrorMessage(error, 'Something_went_wrong') });
+				dispatchToastMessage({ type: 'error', message: t('Something_went_wrong') });
 			}
 		} finally {
 			if (timer) clearTimeout(timer);

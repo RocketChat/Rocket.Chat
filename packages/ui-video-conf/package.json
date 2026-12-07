@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/ui-video-conf",
-	"version": "37.0.0-rc.0",
+	"version": "37.0.0",
 	"private": true,
 	"type": "module",
 	"exports": {
@@ -59,10 +59,10 @@
 	},
 	"peerDependencies": {
 		"@rocket.chat/css-in-js": "workspace:^",
-		"@rocket.chat/fuselage": "2.0.0-rc.0",
-		"@rocket.chat/fuselage-hooks": "0.44.1-rc.0",
-		"@rocket.chat/icons": "0.53.0-rc.0",
-		"@rocket.chat/styled": "0.35.0-rc.0",
+		"@rocket.chat/fuselage": "2.0.0",
+		"@rocket.chat/fuselage-hooks": "0.44.1",
+		"@rocket.chat/icons": "0.53.0",
+		"@rocket.chat/styled": "0.35.0",
 		"@rocket.chat/ui-avatar": "workspace:^",
 		"@rocket.chat/ui-contexts": "workspace:^",
 		"@tanstack/react-query": "*",
