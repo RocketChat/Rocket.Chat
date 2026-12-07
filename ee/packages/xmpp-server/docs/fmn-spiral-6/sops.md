@@ -55,8 +55,11 @@ mission's change log with the audit entry's time.
 - **C4 Change a user's clearance.** Through the attribute store (LDAP) or the user's attributes.
   The user sees the change at once. Messages already received but now above their clearance are
   hidden from them.
-- **C5 Publish or retract a form.** On the XMPP forms page. Retracting keeps the room and the
-  completed forms.
+- **C5 Publish, change or retract a form.** On **Administration › XMPP Forms**, with the
+  `manage-xmpp-forms` permission. Choose the room completed forms land in with its labels and
+  members in mind: they follow its rules. A change publishes a new version; completed forms keep the
+  fields they were sent with. Retracting tells subscribers and keeps the room and the completed
+  forms.
 
 ## Incidents
 

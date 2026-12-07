@@ -55,6 +55,11 @@ mission's SPIF.
   is refused.
 - *Domain Allow List* (`XMPP_Server_Domain_Allow_List`): the mission's peer domains. Left empty,
   any domain may federate.
+- *Publish Forms* (`XMPP_Server_Forms`), when the mission exchanges forms (PRF-175, PRF-118):
+  first publish a DNS SRV record for `pubsub.<domain>` and name it in the TLS certificate, then
+  turn it on. Forms are published on **Administration › XMPP Forms** by holders of the
+  `manage-xmpp-forms` permission (administrators by default); *Import test form* publishes a SITREP
+  test form into a room you pick. See [forms over pub-sub](pubsub-forms/spec.md).
 - *FMN Spiral 6 Profile* (`XMPP_Server_FMN_Profile`): on. This runs the TLS profile (mutual TLS,
   TLS 1.3 or the four RFC 9325 TLS 1.2 suites, links closed after 48 hours) and lets room owners,
   admins and moderators on other servers manage hosted rooms from their XMPP clients.

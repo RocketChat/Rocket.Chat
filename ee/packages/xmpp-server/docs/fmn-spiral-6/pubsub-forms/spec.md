@@ -1,8 +1,8 @@
 ---
-status: planned
+status: implemented
 standards: [XEP-0060, XEP-0346, XEP-0004, XEP-0030, XEP-0059, XEP-0068, XEP-0082, XEP-0122, XEP-0131, XEP-0141]
-code: []
-tests: []
+code: [src/pubsub/forms.ts, src/pubsub/template.ts, src/xml/namespaces.ts, src/config.ts, src/router/StanzaRouter.ts, src/stream/InboundSession.ts, src/s2s/S2SManager.ts, src/iq/disco.ts, src/XMPPServer.ts, src/service/pubsubForms.ts, src/service/helpers/formDefinition.ts, src/service/XMPPServerService.ts, src/service/configuration.ts, ../../../packages/core-typings/src/IXmppForm.ts, ../../../packages/core-services/src/types/IXMPPServerService.ts, ../../../packages/model-typings/src/models/IXmppFormsModel.ts, ../../../packages/models/src/models/XmppForms.ts, ../../../packages/models/src/models/Messages.ts, ../../../apps/meteor/ee/server/api/xmpp/forms.ts, ../../../apps/meteor/ee/server/api/xmpp/formSchemas.ts, ../../../apps/meteor/server/settings/federation-service.ts, ../../../apps/meteor/server/lib/authorization/constant/permissions.ts, ../../../apps/meteor/server/meteor-methods/messages/sendMessage.ts, ../../../apps/meteor/client/views/admin/xmppForms, ../../../apps/meteor/client/views/room/modals/FillXmppFormModal, ../../../apps/meteor/client/hooks/roomActions/useXmppFormsRoomAction.tsx]
+tests: [src/pubsub/template.spec.ts, src/pubsub/forms.spec.ts, src/service/pubsubForms.spec.ts, src/service/helpers/formDefinition.spec.ts, ../../../packages/models/src/models/XmppForms.spec.ts, ../../../apps/meteor/ee/server/api/xmpp/forms.test.ts, ../../../apps/meteor/client/views/admin/xmppForms, ../../../apps/meteor/client/views/room/modals/FillXmppFormModal, tests/end-to-end/pubsub-forms.spec.ts]
 ---
 
 # Spec: Forms over pub-sub
@@ -92,6 +92,52 @@ its IQ handlers registered through the IQ registry (WI-6.1). It holds no state: 
 items live in Rocket.Chat's database (ADR 0012), read and written by the service through model
 methods. Labels follow security-labels R22: an item's label is carried in both forms.
 
+**Layers.** `registerFormsService` (`src/pubsub/forms.ts`) answers disco#info, disco#items and the
+`pubsub` get and set requests addressed to `pubsub.<domain>`, and asks the `MucDelegates` it was
+given (`listForms`, `findForm`, `formItems`, `publishForm`, `subscribeForm`, `unsubscribeForm`,
+`formSubscriptions`) for everything Rocket.Chat knows. `src/pubsub/template.ts` builds a template's
+XEP-0004 form, its XEP-0122 rules and its XEP-0141 page, and checks a completed form against them
+(R5). The router accepts streams for `pubsub.<domain>` always (it is one of `isHostedDomain`'s
+domains), drops messages and presences sent to it, and answers its IQs `service-unavailable` while
+`XMPP_Server_Forms` is off. `PubSubForms` (`src/service/pubsubForms.ts`) applies Rocket.Chat's rules
+and models; `XMPPServerService` exposes it to the core as those delegates and to Meteor as
+`saveXmppForm`, `importXmppTestForm`, `retractXmppForm` and `submitXmppForm`, each answering an
+`{ ok: false, reason }` refusal instead of throwing.
+
+**Data.** A form is an `xmpp_forms` document: slug (unique), title, description, room, fields,
+version (raised by every edit), its subscriptions (full JID, bare JID, subid) and who created and
+changed it. A completed form is a message of the form's room with an empty text, one attachment
+(the form's title, its fields as label-value pairs) that renders it, and `xmppForm` (form id, slug,
+title, version and the submitted fields) from which its item is rebuilt; `sendMessage` drops an
+`xmppForm` a client sends. The node name is `<domain>/<slug>`; the FORM_TYPE is
+`https://<domain>/xmpp/forms/<slug>`; the template item id is the version; a completed form's item id
+is its message id.
+
+**Decisions (R6, R7, R10).** A remote completed form is decided with `Abac.authorizeXmppMessage`, as
+a remote message to the room is, then stored with `Message.sendMessageWithValidation` under the
+remote user's record, which applies the room's labels again without making the submitter a member.
+A form is visible to a domain federation allows; while labels are on, the domain needs a clearance
+and, for a room with attributes, the requester must be a user whose server the clearance admits
+(`admittedByClearance`), so a bare-domain requester sees none. Retrievals and notifications leave
+out items whose label the requester's or subscriber's domain is not cleared for
+(`Abac.permittedXmppPeers`), and an item whose label cannot be encoded is withheld.
+
+**REST.** `GET xmpp/forms.list`, `GET xmpp/forms.info`, `POST xmpp/forms.save`,
+`POST xmpp/forms.importTestForm` and `POST xmpp/forms.retract` need `manage-xmpp-forms`;
+`GET xmpp/forms.forRoom` needs access to the room and answers nothing while forms are off;
+`POST xmpp/forms.submit` needs the right to post in the room (`canSendMessageAsync`), at most 10
+calls a minute. All are under the `federation` licence. A refusal is a 400 whose `error` is
+`error-xmpp-form-<reason>`, or the error a refused label came with.
+
+**Screens (R13).** *Administration › XMPP Forms* lists the forms (title over node, room,
+subscribers, version and last change, a kebab with Edit and Retract), opens a contextual bar to
+publish or edit one (title, node name, instructions, room, and the fields in order, each with label,
+name, type, required, help text and the rules its type takes; list options one per line as
+`value = label`), and imports the test form through a modal with a room picker. A channel or private
+group with forms offers *Fill in a form* in its kebab: a modal with a form picker when there are
+several, the form's instructions, one input per field, and the label picker while the room takes
+labels.
+
 ## Out of scope
 
 - Generic pub-sub (option B): nodes for other payloads, node creation by remote entities, PEP.
@@ -104,4 +150,27 @@ None.
 
 ## Open questions
 
-None.
+Choices made while building that the PM has not confirmed:
+
+1. Node names are `<domain>/<slug>` and the FORM_TYPE is `https://<domain>/xmpp/forms/<slug>`; the
+   slug cannot change once published.
+2. The template item id is the version; a publisher's own item id is ignored and the message id
+   used instead.
+3. Limits: 50 fields, 100 options a list, 1024 characters a line, 10 000 a multi-line text, 256 a
+   pattern; 500 subscriptions a form (`resource-constraint` past it); 20 items a page, 50 at most.
+4. Who may subscribe and read: any user or server of a domain that sees the form (R10); a template
+   node cannot be subscribed to; reads follow the notification rule (R8).
+5. A remote submitter must be a user JID; a bare-domain publish is `forbidden`. The submitter's
+   record authors the message and is not added to the room.
+6. Labels are read from `<item>`, else from `<publish>`; a notification carries them at message
+   level, a retrieved item inside `<item>`.
+7. A form's room is a channel or private group of this workspace, not end-to-end encrypted and not
+   the mirror of a remote room.
+8. Unknown fields in a completed form are ignored; a field carrying XEP-0221 media is refused.
+9. `publish-options`, subscription options, affiliations, retract and purge are not supported.
+10. `XMPP_Server_Forms` is off by default and its absence is not reported as an FMN profile
+    deviation; the service subdomain is fixed to `pubsub`.
+11. Rooms offer their forms, and the REST endpoints submit them, only while forms are on; forms
+    can be managed while the XMPP server is on and forms are off.
+12. The completed form's attachment shows booleans as "Yes" and "No" in English, and a value of 40
+    characters or fewer beside the next one.
