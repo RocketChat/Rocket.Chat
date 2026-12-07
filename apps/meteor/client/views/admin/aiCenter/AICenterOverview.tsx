@@ -5,7 +5,7 @@ import { useRouter, useSetting } from '@rocket.chat/ui-contexts';
 import type { ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import AICenterCapabilityCard from './AICenterCapabilityCard';
+import AICenterCapabilityCard from './layout/AICenterCapabilityCard';
 
 const AICenterOverview = (): ReactElement => {
 	const { t } = useTranslation();
