@@ -9,6 +9,7 @@ import './roles';
 import './apps/uikit';
 import './engagementDashboard';
 import './audit';
+import './auditXmpp';
 import './abac';
 import './contacts';
 import './exchange';

@@ -12,6 +12,7 @@ import MainLayout from '../views/root/MainLayout';
 const AuditPage = lazy(() => import('../views/audit/AuditPage'));
 const AuditLogPage = lazy(() => import('../views/audit/AuditLogPage'));
 const SecurityLogsPage = lazy(() => import('../views/audit/SecurityLogsPage'));
+const XmppSecurityEventsPage = lazy(() => import('../views/audit/XmppSecurityEventsPage'));
 
 declare module '@rocket.chat/ui-contexts' {
 	interface IRouterPaths {
@@ -26,6 +27,10 @@ declare module '@rocket.chat/ui-contexts' {
 		'security-logs': {
 			pathname: '/security-logs';
 			pattern: '/security-logs';
+		};
+		'xmpp-security-events': {
+			pathname: '/xmpp-security-events';
+			pattern: '/xmpp-security-events';
 		};
 	}
 }
@@ -75,6 +80,17 @@ onToggledFeature('auditing', {
 								<SecurityLogsPage />
 							</PermissionGuard>
 						</SettingsProvider>
+					</MainLayout>,
+				),
+			},
+			{
+				path: '/xmpp-security-events',
+				id: 'xmpp-security-events',
+				element: appLayout.wrap(
+					<MainLayout>
+						<PermissionGuard permission='can-audit'>
+							<XmppSecurityEventsPage />
+						</PermissionGuard>
 					</MainLayout>,
 				),
 			},

@@ -1,7 +1,7 @@
 import type { ExtractDataToParams, IAuditServerActor, IRoom, IServerEvent, IServerEvents } from '@rocket.chat/core-typings';
 import type { Document, FindCursor } from 'mongodb';
 
-import type { IBaseModel } from './IBaseModel';
+import type { FindPaginated, IBaseModel } from './IBaseModel';
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
 
 export interface IServerEventsModel extends IBaseModel<IServerEvent> {
@@ -26,4 +26,12 @@ export interface IServerEventsModel extends IBaseModel<IServerEvent> {
 		end: Date,
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
+	/** The audit events of the given types within the period, about the peer domains that contain the domain text when it is given */
+	findPaginatedXmppAuditEventsInPeriod<
+		T extends Document = IServerEvent,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
+		filter: { types: IServerEvent['t'][]; start: Date; end: Date; domain?: string },
+		options?: O,
+	): FindPaginated<FindCursor<DocumentWithProjection<T, O>>>;
 }

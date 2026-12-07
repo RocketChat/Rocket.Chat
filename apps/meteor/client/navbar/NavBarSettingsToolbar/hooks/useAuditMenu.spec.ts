@@ -155,3 +155,33 @@ it('should return auditSecurityLog item if have license and can-audit-log permis
 		),
 	);
 });
+
+describe('XMPP security events item', () => {
+	const appRoot = () =>
+		mockAppRoot()
+			.withEndpoint('GET', '/v1/licenses.info', () => ({
+				license: {
+					license: {
+						// @ts-expect-error: just for testing
+						grantedModules: [{ module: 'auditing' }],
+					},
+					// @ts-expect-error: just for testing
+					activeModules: ['auditing'],
+				},
+			}))
+			.withJohnDoe()
+			.withPermission('can-audit');
+
+	it('is offered to auditors while the XMPP server is on', async () => {
+		const { result } = renderHook(() => useAuditMenu(), { wrapper: appRoot().withSetting('XMPP_Server_Enabled', true).build() });
+
+		await waitFor(() => expect(result.current.items.map(({ id }) => id)).toContain('auditXmppSecurityEvents'));
+	});
+
+	it('is not offered while the XMPP server is off', async () => {
+		const { result } = renderHook(() => useAuditMenu(), { wrapper: appRoot().withSetting('XMPP_Server_Enabled', false).build() });
+
+		await waitFor(() => expect(result.current.items.map(({ id }) => id)).toContain('auditSecurityLog'));
+		expect(result.current.items.map(({ id }) => id)).not.toContain('auditXmppSecurityEvents');
+	});
+});
