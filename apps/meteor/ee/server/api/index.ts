@@ -15,4 +15,5 @@ import './contacts';
 import './exchange';
 import './mcp';
 import './videoConferenceCallConfig';
+import './xmpp';
 import './xmppFmnProfile';
