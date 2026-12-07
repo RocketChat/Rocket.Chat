@@ -32,7 +32,11 @@ jobs:
     permissions:
       contents: read
 
-    name: Unit Tests
+    name: Unit Tests (concurrency ${{ matrix.concurrency }})
+    strategy:
+      fail-fast: false
+      matrix:
+        concurrency: [1, 2]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,14 +54,28 @@ jobs:
       - uses: ./.github/actions/restore-packages
 
       - name: Unit Test
-        run: yarn testunit --concurrency=1
+        id: unit
+        env:
+          WORKSPACE_CONCURRENCY: ${{ matrix.concurrency }}
+        run: |
+          while :; do awk '/^MemAvailable:/ { print $2 }' /proc/meminfo; sleep 1; done > "$RUNNER_TEMP/unit-memory-kib" &
+          sampler=$!
+          trap 'kill "$sampler" 2>/dev/null || true' EXIT
+          yarn testunit --concurrency="$WORKSPACE_CONCURRENCY"
+
+      - name: Report unit test memory
+        if: ${{ !cancelled() && steps.unit.outcome != 'skipped' }}
+        run: |
+          awk 'NR == 1 || $1 < min { min = $1 } END { if (NR) printf "Lowest sampled available runner memory: %.2f GiB\n", min / 1048576 }' \
+            "$RUNNER_TEMP/unit-memory-kib" | tee -a "$GITHUB_STEP_SUMMARY"
+          sudo dmesg --color=never | grep -Ei 'out of memory|oom-kill|killed process' || true
 
       - name: Fuselage frame platform check
         if: ${{ !inputs.cache-only }}
         run: yarn workspace @rocket.chat/fuselage test:verify
 
       - uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7.0.0
-        if: ${{ !inputs.cache-only }}
+        if: ${{ !inputs.cache-only && matrix.concurrency == 1 }}
         with:
           flags: unit
           verbose: true
