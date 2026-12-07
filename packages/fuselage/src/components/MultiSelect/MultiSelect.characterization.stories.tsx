@@ -44,6 +44,7 @@ const storyRoot = (canvas: HTMLElement) =>
 
 const anchorRef = createRef<HTMLInputElement>();
 const onChange = fn();
+const handlers = { onKeyUp: fn(), onMouseEnter: fn() };
 
 export const Forwarding: Story = {
 	render: () => (
@@ -51,6 +52,7 @@ export const Forwarding: Story = {
 			{...{ ref: anchorRef }}
 			options={options}
 			onChange={onChange}
+			{...handlers}
 			className='consumer-class'
 			title='multi title'
 			data-qa='multi-qa'
@@ -70,6 +72,7 @@ export const Forwarding: Story = {
 			'title': 'multi title',
 			'data-qa': 'multi-qa',
 			'data-anything': 'anything',
+			handlers,
 		});
 		await expect(root).not.toHaveAttribute('id');
 
