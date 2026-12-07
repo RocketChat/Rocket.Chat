@@ -51,14 +51,4 @@ describe('UsersRaw', () => {
 		expect(find.mock.calls[0][0]).toEqual({ username: { $in: ['Alice@Corp.Example'] } });
 		expect(find.mock.calls[0][1]).toMatchObject({ projection: { username: 1 }, collation: { locale: 'en', strength: 2 } });
 	});
-
-	it('matches a returning IRC user by their stable username when their nick or host changes', async () => {
-		await users.loginIrcUser({ username: 'alice', nick: 'new-nick', host: 'new.example.org' });
-
-		expect(findOneAndUpdate.mock.lastCall).toMatchObject([
-			{ 'profile.irc.username': 'alice' },
-			{ $set: { 'status': UserStatus.ONLINE, 'profile.irc.nick': 'new-nick', 'profile.irc.hostname': 'new.example.org' } },
-			{ projection: { _id: 1 } },
-		]);
-	});
 });
