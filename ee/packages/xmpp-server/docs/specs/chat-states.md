@@ -1,7 +1,7 @@
 ---
 status: draft
-standards: [XEP-0085, XEP-0030]
-adrs: [0006]
+standards: [XEP-0085, XEP-0030, XEP-0045, XEP-0115]
+adrs: [0006, 0009, 0010, 0015]
 code: []
 tests: []
 ---
@@ -11,7 +11,8 @@ tests: []
 ## Summary
 
 A Rocket.Chat user sees when their XMPP contact is typing, and the XMPP contact sees when
-the Rocket.Chat user is. XEP-0085 Chat State Notifications is the mechanism; Rocket.Chat
+the Rocket.Chat user is, in DMs and in XMPP rooms. XEP-0085 Chat State Notifications is
+the mechanism, and the server publishes entity caps so that XMPP clients know to use it; Rocket.Chat
 already has typing indicators on both the client and the server side.
 
 ## Motivation
@@ -41,10 +42,10 @@ remote activity through the same stream clients listen to. The mapping costs lit
 - **R3** An inbound `<message/>` of type `chat` or `normal` carrying `<composing/>`, from the
   bare JID that is `xmppFederation.with` of an existing DM room with the addressed local
   user, MUST show the sender as typing in that room, the same way a local user's typing is
-  shown. The indicator MUST stay shown until the same partner sends any other chat state
-  (`active`, `paused`, `inactive`, `gone`) or a message with a body, which clears it, or
-  until a bound passes with no new chat state from them (Q5) (XEP-0085 §2; the display is
-  a Rocket.Chat decision).
+  shown. The indicator MUST be cleared when the same partner sends any other chat state
+  (`active`, `paused`, `inactive`, `gone`), a message with a body or any presence, and
+  when 30 seconds pass with no new chat state from them (XEP-0085 §2, §8; the display is a
+  Rocket.Chat decision, matching Gajim).
 - **R4** Chat states MUST NOT be stored, neither as a message nor on one: a stanza carrying
   only a chat state is not a message ([direct-messages R3](direct-messages.md)), and the
   chat state on a message with a body is dropped when that message is stored (XEP-0085
@@ -64,13 +65,32 @@ remote activity through the same stream clients listen to. The mapping costs lit
 
 **Rooms**
 
-- **R7** Until Q1 is decided: a `groupchat` without a body sent to a hosted room MUST NOT be
-  reflected to any occupant, and the reflection of a `groupchat` with a body
-  ([hosted-muc R13](hosted-muc.md)) MUST NOT carry a chat state (XEP-0085 §5.8). A
-  `groupchat` without a body from a remote room MUST NOT show an indicator in the mirrored
-  channel, and no chat state is ever sent to a hosted room's occupants or to a remote room.
-  A private message to an occupant, chat state or not, is refused as
-  [hosted-muc R17](hosted-muc.md) says.
+- **R7** When a local member's activity in a room with role `host-muc` gains or loses
+  `user-typing`, the chat state R1 would send MUST be sent instead as a `groupchat` without
+  a body, from `<room>/<username>` to every remote occupant, under the same once-per-change
+  and `<paused/>` window rules. In a room with role `remote-muc` it MUST be sent to the
+  remote room from the member's session; a member without a session sends nothing
+  ([remote-muc](remote-muc.md), [ADR 0009](../adr/0009-one-remote-muc-session-per-local-member.md)).
+  A private message to an occupant, chat state or not, is still refused as
+  [hosted-muc R17](hosted-muc.md) says (XEP-0085 §5.5; XEP-0045 §7.4).
+- **R9** A `groupchat` without a body, from a current occupant of a hosted room and
+  carrying a chat state, MUST be reflected to every remote occupant under the occupant's
+  nick, the sender included as in [hosted-muc R13](hosted-muc.md), and MUST show or clear typing for the occupant's user in the Rocket.Chat room as
+  R3 says for a DM partner, except that `gone` does not change the indicator (XEP-0045
+  §7.4, §17.2; XEP-0085 §5.5).
+- **R10** A `groupchat` without a body from a remote room, from a nick other than the
+  session's own and carrying a chat state, MUST show or clear typing in the mirrored
+  channel for the user that remote-muc R6 resolves for that nick, as R9 says. A chat state
+  from an occupant with no user record is ignored, and no record is created for it. When
+  several members' sessions receive the same state, it is shown once
+  ([ADR 0015](../adr/0015-remote-room-occupants-are-the-user-their-disclosed-jid-names.md);
+  XEP-0085 §5.5).
+- **R11** A message with a body that a local member sends to a hosted room's remote occupants
+  ([hosted-muc R14](hosted-muc.md)) or to a remote room MUST carry `<active/>`. The
+  reflection of a remote occupant's message with a body ([hosted-muc R13](hosted-muc.md))
+  MUST carry the chat state the occupant put on it, if any. R8 does not apply in rooms.
+  hosted-muc R13 and R14 change in the same PR as the code (XEP-0085 §5.3, §5.5;
+  XEP-0045 §17.2).
 
 **Negotiation**
 
@@ -79,20 +99,53 @@ remote activity through the same stream clients listen to. The mapping costs lit
   to that partner until the partner sends a message carrying a chat state again (XEP-0085
   §5.1).
 
+**Settings**
+
+- **R12** An admin setting, on by default, MUST turn chat states on and off for the
+  workspace. While it is off, no chat state is sent for any user, no inbound chat state
+  shows an indicator, and `http://jabber.org/protocol/chatstates` is left out of the
+  answers of R6 and R15 and out of the features R14 hashes (XEP-0085 §4; a Rocket.Chat
+  decision, as Matrix federation's `Federation_Service_EDU_Process_Typing`).
+- **R13** A per-user preference, on by default, MUST let each local user stop sending chat
+  states. While it is off for a user, no chat state, `<active/>` included, is sent on their
+  behalf in DMs or rooms; they still see other people's typing (XEP-0085 §5.2, §9).
+
+**Capabilities**
+
+- **R14** Every presence a local user sends to a DM partner
+  ([presence R1](presence.md)) MUST carry
+  `<c xmlns='http://jabber.org/protocol/caps' hash='sha-1' node='<node>' ver='<ver>'/>`,
+  where `<node>` is a URI that names Rocket.Chat, and `<ver>` is generated by the method of
+  XEP-0115 §5.1 from the identity and features R6 answers. presence R1 changes in the same
+  PR as the code (XEP-0115 §5.1, §6.1, §9.1).
+- **R15** A `disco#info` with node `<node>#<ver>`, carrying the current `<ver>`, on a local
+  user's bare JID MUST be answered to the requesters R6 answers with the same identity and
+  features, echoing the node. Any other node from those requesters is answered
+  `item-not-found`. Every other requester gets `service-unavailable`, as in R6 (XEP-0115
+  §6.2; XEP-0030 §3.1, §8).
+
 ## Design
 
 Decided in the plan.
 
 ## Out of scope
 
-- `inactive` and `gone` as distinct states on the Rocket.Chat side; both clear the indicator.
+- `inactive` and `gone` as distinct states on the Rocket.Chat side; both clear the indicator
+  in a DM, and in a room only `inactive` does (R3, R9).
   Neither is ever sent, nor `active` without a body: Rocket.Chat reports no focus or
   session-end signal to the server.
 - Recording or uploading activity (`user-recording`, `user-uploading`): no XEP-0085 state
-  matches; they are sent as `composing` or not at all, per the open question.
-- Explicit discovery of a partner's support before sending (XEP-0085 §4), entity
-  capabilities (XEP-0115) and stanza session negotiation (XEP-0155). The server relies on
-  the implicit negotiation of §5.1 (R2, R8).
+  matches, and `composing` means typing in the message input (§2), so neither is sent
+  (Q2).
+- Explicit discovery of a partner's support before sending (XEP-0085 §4), reading a
+  partner's entity capabilities, and stanza session negotiation (XEP-0155). The server
+  relies on the implicit negotiation of §5.1 (R2, R8). It only publishes its own
+  capabilities (R14, R15).
+- Typing from clients that learn a contact's features only from entity caps, such as
+  Gajim, while `XMPP_Server_Presence_Enabled` is off: no presence carries R14's caps, so
+  those clients never send chat states to local users.
+- Chat-state control per contact or per room, as Gajim offers: R13 is one preference per
+  user.
 - Threads (XEP-0085 §5.7): notifications carry no `<thread/>`. Typing in a thread of a DM
   is reported as typing in the DM, since the activity the server receives names no thread.
 
@@ -108,8 +161,12 @@ None; not implemented.
   traffic. The standards leave it open: XEP-0085 §5.5 lets clients send them in rooms, and
   XEP-0045 §17.2 lets a room refuse them, so R7 is compliant. Openfire reflects body-less
   `groupchat` to every occupant without storing it in history, so remote Openfire rooms
-  already send them to our sessions.
-- **Q2** Should `user-recording` and `user-uploading` be sent as `composing`?
+  already send them to our sessions. Answered: both ways, as users of XMPP clients and of
+  Rocket.Chat channels expect. Gajim sends chat states in rooms by default and shows who is
+  typing in each room. R7, R9, R10 and R11 now say so.
+- **Q2** Should `user-recording` and `user-uploading` be sent as `composing`? Answered: no.
+  §2 defines `composing` as typing in the message input, and Gajim sends it only from its
+  text input, never while uploading or recording.
 - **Q3** Rocket.Chat's typing event fires repeatedly while the user types; R1 needs the
   service to collapse that into one `<composing/>` until the state changes. Is the broker
   event already debounced enough? Answered: no. The client renews `user-typing` about every
@@ -129,7 +186,9 @@ None; not implemented.
 - **Q5** How long does an inbound `<composing/>` stay shown with no further chat state (R3)?
   XEP-0085 §5.3 forbids repeating it, while a Rocket.Chat client drops an indicator that is
   not renewed within 15 seconds, and a partner that goes offline never sends another state
-  (§8). XEP-0085 §2 suggests `paused` after about 30 seconds.
+  (§8). XEP-0085 §2 suggests `paused` after about 30 seconds. Answered: 30 seconds, and any
+  presence from the partner clears it too, as Gajim does. A partner who types for longer
+  without pausing disappears from view early; Gajim users see the same. R3 now says so.
 - **Q6** Rocket.Chat reports the same empty activity when the user sends the message and
   when they stop typing without sending, and the two can reach the server in either order.
   Should every stop send `<paused/>`, which puts a `paused` just before the `<active/>`
@@ -143,12 +202,23 @@ None; not implemented.
   standard does not allow "no control": §5.2 says a client MUST let users choose whether to
   send chat states, and the server is the client here. Rocket.Chat has no per-user typing
   preference today. What is left is whether an admin setting is enough or each user needs
-  one.
+  one. Answered: both. A per-user preference meets §5.2, and an admin setting matches Matrix
+  federation. Gajim goes further, with a control per contact and per room (Out of scope).
+  R12 and R13 now say so.
+- **Q8** Clients such as Gajim learn a contact's features only from entity caps in their
+  presence, and send chat states, `<active/>` included, only to contacts whose caps list
+  them. Without caps, they never send any, and R8 then stops ours after the first
+  message. Should the server publish caps for local users? Answered: yes. R14 and R15 add
+  XEP-0115 for the server's own capabilities.
 
 ## References
 
 - XEP-0085 §2 (states), §4 (determining support), §5.1 (generation), §5.3 (repetition),
   §5.5 (groupchat), §5.6 (syntax), §5.8 (server handling)
 - XEP-0030 §3.1 (disco#info on a bare JID), §8 (who may query a bare JID)
-- XEP-0045 §17.2 (a room may refuse chat states)
+- XEP-0045 §7.4 (messages to all occupants), §17.2 (a room may refuse chat states)
+- XEP-0115 §5.1 (verification string), §6.1 (caps in presence), §6.2 (disco#info on the
+  caps node), §9.1 (SHA-1 is mandatory)
+- [ADR 0009](../adr/0009-one-remote-muc-session-per-local-member.md), [ADR 0010](../adr/0010-presence-subscriptions-auto-accepted-only-from-dm-partners.md) (DM partners are the
+  requesters entitled to a user's presence), [ADR 0015](../adr/0015-remote-room-occupants-are-the-user-their-disclosed-jid-names.md)
 - Root repo [ADR 0005](../../../../../docs/adr/0005-stream-fan-out-rides-the-service-broker.md): how `room.user-activity` reaches a service
