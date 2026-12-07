@@ -12,15 +12,19 @@ import { Subscriptions, Users } from '@rocket.chat/models';
 import { isBareJid } from '@rocket.chat/tools';
 import { escapeLocalpart, XMPP_SERVER_DEFAULTS } from '@rocket.chat/xmpp-server';
 
+import { XmppMembershipRequestModule } from './membershipRequest';
 import { callbacks } from '../../../../server/lib/callbacks';
 import { afterLeaveRoomCallback } from '../../../../server/lib/callbacks/afterLeaveRoomCallback';
 import { afterRemoveFromRoomCallback } from '../../../../server/lib/callbacks/afterRemoveFromRoomCallback';
 import { beforeAddUsersToRoom } from '../../../../server/lib/callbacks/beforeAddUserToRoom';
 import { beforeCreateRoomCallback } from '../../../../server/lib/callbacks/beforeCreateRoomCallback';
 import { filterXMPPJids, isXMPPServerEnabled } from '../../../../server/services/federation/utils';
+import { registerCoreApp } from '../../../../server/services/uikit-core-app/service';
 import { settings } from '../../../../server/settings';
 
 const logger = new Logger('XMPPServerHooks');
+
+registerCoreApp(new XmppMembershipRequestModule());
 
 callbacks.add(
 	'afterSaveMessage',

@@ -73,6 +73,7 @@ export class MucService {
 				roomConfiguration: this.deps.config.delegates.roomConfiguration,
 				configure: this.deps.config.delegates.configureRoom,
 				destroy: this.deps.config.delegates.destroyRoom,
+				requestMembership: this.deps.config.delegates.requestMembership,
 			}),
 			securityLabelsOn: this.deps.config.securityLabelsOn,
 			decisionTimeoutMs: this.deps.config.mucDecisionTimeoutMs,
@@ -112,6 +113,11 @@ export class MucService {
 	/** Answers an owner request to a hosted room (fmn-spiral-6 managed-rooms R11) */
 	answerOwnerQuery(iq: Element): Promise<Element> | undefined {
 		return this.answerRoomQuery(iq, (room) => room.answerOwnerQuery(iq));
+	}
+
+	/** Answers a membership request to a hosted room (fmn-spiral-6 managed-rooms R12) */
+	answerRegisterQuery(iq: Element): Promise<Element> | undefined {
+		return this.answerRoomQuery(iq, (room) => room.answerRegisterQuery(iq));
 	}
 
 	/** Hands a query to a hosted room's bare JID to the room; one to anything else is not the room service's to answer */

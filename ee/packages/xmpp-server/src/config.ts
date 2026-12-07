@@ -7,6 +7,7 @@ import { normalizeDomain } from './jid/normalize';
 import type { Logger } from './logger';
 import type { MucAdminChange, MucAdminOutcome, MucAffiliationList, MucListAffiliation } from './muc/admin';
 import type { MucOwnerOutcome, MucRoomConfigAnswer, MucRoomConfigChange } from './muc/owner';
+import type { MucRegistration, MucRegistrationOutcome } from './muc/register';
 import type { MucStanding } from './muc/standing';
 import { FMN_MAX_SESSION_AGE_MS } from './s2s/tlsProfile';
 import type { TlsProfile } from './s2s/tlsProfile';
@@ -80,6 +81,8 @@ export type MucDelegates = {
 	configureRoom?: (params: { roomId: string; requesterJid: string; change: MucRoomConfigChange }) => Promise<MucOwnerOutcome>;
 	/** Deletes a hosted room as its owner's Rocket.Chat account, closing it for its occupants (R11) */
 	destroyRoom?: (params: { roomId: string; requesterJid: string; reason?: string }) => Promise<MucOwnerOutcome>;
+	/** Whether a remote user may ask for membership of a hosted room, and, given their form, asks its owners (fmn-spiral-6 managed-rooms R12) */
+	requestMembership?: (params: { roomId: string; requesterJid: string; registration?: MucRegistration }) => Promise<MucRegistrationOutcome>;
 	/** Decides whether a remote occupant may join a hosted room. Default: allow as participant. */
 	authorizeMucJoin?: (params: { roomId: string; occupantJid: string; nick: string; password?: string }) => Promise<MucJoinDecision>;
 	/** Decides a remote occupant's message before a hosted room reflects it to anyone (security-labels R12). Default: accept. */

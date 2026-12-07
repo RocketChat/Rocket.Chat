@@ -16,6 +16,7 @@ import type { Logger } from './logger';
 import type { MucOccupant } from './muc/MucRoom';
 import { MucService } from './muc/MucService';
 import { RemoteMucSession } from './muc/RemoteMucSession';
+import { NS_REGISTER } from './muc/register';
 import type { MucRoomSettings, MucStanding } from './muc/standing';
 import { splitOccupantJid } from './muc/stanzas';
 import { StanzaRouter } from './router/StanzaRouter';
@@ -102,6 +103,7 @@ export class XMPPServer {
 			this.iqHandlers.register(type, 'query', NS_MAM, (iq) => this.muc.answerArchiveQuery(iq));
 			this.iqHandlers.register(type, 'query', NS_MUC_ADMIN, (iq) => this.muc.answerAdminQuery(iq));
 			this.iqHandlers.register(type, 'query', NS_MUC_OWNER, (iq) => this.muc.answerOwnerQuery(iq));
+			this.iqHandlers.register(type, 'query', NS_REGISTER, (iq) => this.muc.answerRegisterQuery(iq));
 		}
 		registerInfoHandlers(this.iqHandlers, {
 			config: this.config,

@@ -5,6 +5,7 @@ import { buildAdminList, mayListRole, parseAdminQuery, roleChangeRefusal } from 
 import type { MucAdminChange, MucAdminItem, MucAdminError } from './admin';
 import { buildArchiveFin, buildArchiveForm, buildArchiveResult, parseArchiveQuery } from './archive';
 import { buildConfigForm, parseOwnerQuery } from './owner';
+import { buildRegisterForm, buildRegistered, parseRegisterQuery } from './register';
 import { roleOf, seesRealJids } from './standing';
 import type { MucRoomSettings, MucStanding } from './standing';
 import {
@@ -72,6 +73,8 @@ export type MucRoomDeps = {
 	roomConfiguration?: MucDelegates['roomConfiguration'];
 	configure?: MucDelegates['configureRoom'];
 	destroy?: MucDelegates['destroyRoom'];
+	/** Given only while remote users may ask for membership (fmn-spiral-6 managed-rooms R12) */
+	requestMembership?: MucDelegates['requestMembership'];
 	now?: () => Date;
 	/** Whether labels are on; while they are off no reflected stanza carries one (security-labels R4). */
 	securityLabelsOn?: () => boolean;
@@ -496,6 +499,46 @@ export class MucRoom {
 			return outcome.condition === 'internal-server-error' ? buildStanzaError(iq, outcome.condition, 'wait') : this.adminError(iq, outcome);
 		}
 		return done;
+	}
+
+	/**
+	 * Answers a membership request (XEP-0045 §7.10): the form, or a submitted form handed to the room's owners, after which the
+	 * user is told it was received; a member is told they are registered already (fmn-spiral-6 managed-rooms R12)
+	 */
+	async answerRegisterQuery(iq: Element): Promise<Element> {
+		const { requestMembership } = this.deps;
+		const requesterJid = iq.attrs.from;
+		if (!requestMembership || !requesterJid) {
+			return buildStanzaError(iq, 'service-unavailable', 'cancel');
+		}
+		const request = parseRegisterQuery(iq);
+		if ('condition' in request) {
+			return this.adminError(iq, request);
+		}
+		const done = xml('iq', { type: 'result', id: iq.attrs.id, from: iq.attrs.to, to: iq.attrs.from });
+		if (request.kind === 'cancel') {
+			return done;
+		}
+		const outcome = await within(
+			requestMembership({
+				roomId: this.roomId,
+				requesterJid,
+				...(request.kind === 'submit' && { registration: request.registration }),
+			}),
+			this.deps.decisionTimeoutMs ?? DEFAULT_DECISION_TIMEOUT_MS,
+			{ ok: false, condition: 'internal-server-error' } as const,
+		);
+		if (!outcome.ok && outcome.condition === 'conflict' && request.kind === 'form') {
+			return buildRegistered(iq);
+		}
+		if (!outcome.ok) {
+			return buildStanzaError(
+				iq,
+				outcome.condition,
+				outcome.condition === 'internal-server-error' ? 'wait' : (ADMIN_ERROR_TYPES[outcome.condition] ?? 'cancel'),
+			);
+		}
+		return request.kind === 'form' ? buildRegisterForm(iq) : done;
 	}
 
 	/** The change an admin item asks for, once the rank rules allow it: role items name an occupant, affiliation items a user (R9) */

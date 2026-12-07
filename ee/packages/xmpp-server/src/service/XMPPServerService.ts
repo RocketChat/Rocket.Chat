@@ -55,9 +55,11 @@ import { mapPresenceToStatus, mapStatusToPresence } from './helpers/presence';
 import { mirroredRoomDisplayName, mirroredRoomName } from './helpers/remoteRoom';
 import type { MucAdminOutcome, MucAffiliationList, MucListAffiliation } from '../muc/admin';
 import type { MucOwnerOutcome, MucRoomConfigAnswer } from '../muc/owner';
+import type { MucRegistration, MucRegistrationOutcome } from '../muc/register';
 import type { XmppDnsResolver } from '../s2s/dnsResolver';
 import { parseReplaceId } from '../xml/correction';
 import { parseSecurityLabel } from '../xml/securityLabel';
+import { membershipRequestMessage } from './helpers/membershipRequest';
 import { affiliationOf, hostedRoomSettings, memberStanding, roomSettingsChange } from './helpers/roomStanding';
 import type { HostedRoomVoice } from './helpers/roomStanding';
 import { createOrUpdateRoomOccupant, createOrUpdateXMPPUser } from './helpers/xmppUser';
@@ -937,6 +939,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 						this.configureRoom(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
 					destroyRoom: (params) =>
 						this.destroyRoom(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
+					requestMembership: (params) =>
+						this.requestMembership(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
 					labelCatalog: (params) =>
 						this.labelCatalog(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
 					authorizeLabelDelivery: async ({ securityLabel, domains }) =>
@@ -1406,6 +1410,77 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 		this.onRoomDeleted(request.room._id, reason);
 		return { ok: true };
+	}
+
+	/**
+	 * Whether a remote user may ask for membership of a hosted private group, and, once they sent the form, asks each of its owners
+	 * on this server in a direct message from the system user, with Approve and Deny buttons (fmn-spiral-6 managed-rooms R12)
+	 */
+	private async requestMembership(
+		mucDomain: string,
+		{ roomId, requesterJid, registration }: Parameters<NonNullable<MucDelegates['requestMembership']>>[0],
+	): Promise<MucRegistrationOutcome> {
+		const room = await Rooms.findOneByXMPPMucJid(`${roomId}@${mucDomain}`, {
+			projection: { _id: 1, t: 1, name: 1, fname: 1, abacAttributes: 1 },
+		});
+		if (!room) {
+			return { ok: false, condition: 'item-not-found' };
+		}
+		const jid = remoteUsernameOf(requesterJid);
+		const holder = jid ? await Users.findOneByUsername(jid, { projection: { _id: 1, xmppFederation: 1 } }) : null;
+		if (room.t !== 'p' || !jid || (holder && !isUserXMPPFederated(holder))) {
+			return { ok: false, condition: 'not-allowed' };
+		}
+		const subscription = holder && (await Subscriptions.findOneByRoomIdAndUserId(room._id, holder._id, { projection: { status: 1 } }));
+		if (subscription) {
+			return { ok: false, condition: isBannedSubscription(subscription) ? 'forbidden' : 'conflict' };
+		}
+		if (room.abacAttributes?.length && !(await this.admittedByClearance(room, jid))) {
+			return { ok: false, condition: 'not-allowed' };
+		}
+		if (!registration) {
+			return { ok: true };
+		}
+		try {
+			await createOrUpdateXMPPUser({ jid, name: registration.nick, clearanceOf: this.clearanceOf });
+			if (!(await this.askOwners(room, jid, registration))) {
+				this.logger.warn({ msg: 'A membership request found no owner on this server to ask', room: room._id, from: jid });
+				return { ok: false, condition: 'not-allowed' };
+			}
+		} catch (err) {
+			this.logger.error({ msg: 'Failed to ask the owners of a hosted room for membership', room: room._id, err });
+			return { ok: false, condition: 'internal-server-error' };
+		}
+		await recordSecurityEvent(this.logger, 'xmpp.room.membership.requested', {
+			room: { _id: room._id, name: room.name },
+			requester: jid,
+			nick: registration.nick,
+		});
+		return { ok: true };
+	}
+
+	/** Sends each local owner of a room their copy of a membership request; tells whether there was anyone to ask (R12) */
+	private async askOwners(room: Pick<IRoom, '_id' | 'name' | 'fname'>, jid: string, registration: MucRegistration): Promise<boolean> {
+		const ownerIds = (await Subscriptions.findByRoomIdAndRoles(room._id, ['owner'], { projection: { 'u._id': 1 } }).toArray()).map(
+			({ u }) => u._id,
+		);
+		const owners = (await Users.findByIds(ownerIds, { projection: { username: 1, xmppFederation: 1 } }).toArray()).filter(
+			(owner) => owner.username && !isUserXMPPFederated(owner),
+		);
+		const sender = await Users.findOneById('rocket.cat');
+		if (!owners.length || !sender) {
+			return false;
+		}
+		const request = { rid: room._id, jid, nick: registration.nick, messageIds: owners.map(() => Random.id()) };
+		const message = membershipRequestMessage({ roomName: room.fname ?? room.name ?? '', jid, registration, request });
+		for (const [index, owner] of owners.entries()) {
+			const { rid } = await Room.createDirectMessage({ to: owner._id, from: sender._id });
+			const dm = await Rooms.findOneById(rid);
+			if (dm) {
+				await Message.sendMessageWithValidation(sender, { _id: request.messageIds[index], rid, ...message }, dm);
+			}
+		}
+		return true;
 	}
 
 	/** The error a refused owner request is answered with: Rocket.Chat's refusals are `not-allowed`, anything else a failure */

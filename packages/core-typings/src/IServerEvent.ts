@@ -19,6 +19,9 @@ import type {
 	IServerEventXmppLinkEstablished,
 	IServerEventXmppPeerRejected,
 	IServerEventXmppRoomJoinRefused,
+	IServerEventXmppRoomMembershipApproved,
+	IServerEventXmppRoomMembershipDenied,
+	IServerEventXmppRoomMembershipRequested,
 	IServerEventXmppRoomModeratorGranted,
 } from './ServerAudit/IAuditServerXmppEvent';
 import type { IServerEventUserChanged } from './ServerAudit/IAuditUserChangedEvent';
@@ -97,6 +100,9 @@ export interface IServerEvents {
 	'xmpp.peer.rejected': IServerEventXmppPeerRejected;
 	'xmpp.room.join.refused': IServerEventXmppRoomJoinRefused;
 	'xmpp.room.moderator.granted': IServerEventXmppRoomModeratorGranted;
+	'xmpp.room.membership.requested': IServerEventXmppRoomMembershipRequested;
+	'xmpp.room.membership.approved': IServerEventXmppRoomMembershipApproved;
+	'xmpp.room.membership.denied': IServerEventXmppRoomMembershipDenied;
 	'user.changed': IServerEventUserChanged;
 }
 

@@ -51,5 +51,26 @@ export interface IServerEventXmppRoomModeratorGranted extends IAuditServerEventT
 	t: 'xmpp.room.moderator.granted';
 }
 
+/** A remote user asked the owners of a members-only room for membership (fmn-spiral-6 managed-rooms R12) */
+export interface IServerEventXmppRoomMembershipRequested extends IAuditServerEventType<
+	{ key: 'room'; value: MinimalRoom } | { key: 'requester'; value: string } | { key: 'nick'; value: string }
+> {
+	t: 'xmpp.room.membership.requested';
+}
+
+/** An owner approved a membership request, which made the requester a member (R12) */
+export interface IServerEventXmppRoomMembershipApproved extends IAuditServerEventType<
+	{ key: 'room'; value: MinimalRoom } | { key: 'requester'; value: string } | { key: 'owner'; value: string }
+> {
+	t: 'xmpp.room.membership.approved';
+}
+
+/** An owner denied a membership request (R12) */
+export interface IServerEventXmppRoomMembershipDenied extends IAuditServerEventType<
+	{ key: 'room'; value: MinimalRoom } | { key: 'requester'; value: string } | { key: 'owner'; value: string }
+> {
+	t: 'xmpp.room.membership.denied';
+}
+
 /** The federation security events (fmn-spiral-6 accounting R1) */
 export type XmppAuditServerEventKey = Extract<keyof IServerEvents, `xmpp.${string}`>;
