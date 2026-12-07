@@ -42,6 +42,8 @@ export type S2SManagerDeps = {
 	config: ResolvedXMPPServerConfig;
 	logger: Logger;
 	resolver: XmppDnsResolver;
+	/** Asks OCSP responders about peer certificates under the FMN Spiral 6 profile; the default suits production. */
+	ocspChecker?: OcspChecker;
 	events: Emitter<XMPPServerEventMap>;
 	/** Delivery target for authenticated inbound stanzas. */
 	onStanza: (stanza: Element, meta: { authenticatedFromDomains: Set<string> }) => void;
@@ -72,7 +74,7 @@ export class S2SManager {
 		this.logger = deps.logger.child({ component: 's2s' });
 		const { ocsp, tls } = deps.config;
 		const revocationList = [tls?.crl ?? []].flat().some((list) => list.length > 0);
-		this.revocation = ocsp ? new PeerRevocationCheck(new OcspChecker(), revocationList, this.logger) : undefined;
+		this.revocation = ocsp ? new PeerRevocationCheck(deps.ocspChecker ?? new OcspChecker(), revocationList, this.logger) : undefined;
 	}
 
 	async startListener(): Promise<void> {

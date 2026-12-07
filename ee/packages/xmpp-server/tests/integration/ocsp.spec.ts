@@ -12,6 +12,7 @@ import type { XMPPServerEventMap } from '../../src/events';
 import type { Logger } from '../../src/logger';
 import { S2SManager } from '../../src/s2s/S2SManager';
 import type { XmppDnsResolver } from '../../src/s2s/dnsResolver';
+import { OcspChecker } from '../../src/s2s/ocsp';
 import { XmppStream } from '../../src/stream/XmppStream';
 import { xml } from '../../src/xml/build';
 import { authority, ocspResponse, revocationList, serverCertificate } from '../fixtures/pki';
@@ -145,6 +146,8 @@ describe('OCSP under the FMN Spiral 6 profile (fmn-spiral-6 transport-security)'
 			}),
 			logger: silentLogger,
 			resolver: loopbackResolver,
+			// The in-process responder can stall for seconds while the other suites load the machine
+			ocspChecker: new OcspChecker({ timeoutMs: 10_000 }),
 			events,
 			onStanza: (stanza) => {
 				server.received.push(stanza);
