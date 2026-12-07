@@ -7,8 +7,6 @@ type FeaturePreviewImageProps = {
 /**
  * The screenshot under a feature preview's toggle; it repeats the description, so assistive technology skips it.
  */
-const FeaturePreviewImage = ({ src }: FeaturePreviewImageProps) => (
-	<Box is='img' width='100%' height='auto' marginBlockStart='x16' src={src} alt='' />
-);
+const FeaturePreviewImage = ({ src }: FeaturePreviewImageProps) => <Box is='img' width='100%' height='auto' src={src} alt='' />;
 
 export default FeaturePreviewImage;
