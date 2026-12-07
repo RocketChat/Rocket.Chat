@@ -21,6 +21,11 @@ export const FMN_PROFILE_DEVIATIONS = {
 		fix: 'XMPP_FMN_Profile_Deviation_Open_Federation_Fix',
 		target: 'xmpp-settings',
 	},
+	'user-search': {
+		title: 'XMPP_FMN_Profile_Deviation_User_Search',
+		fix: 'XMPP_FMN_Profile_Deviation_User_Search_Fix',
+		target: 'xmpp-settings',
+	},
 	'labels-off': {
 		title: 'XMPP_FMN_Profile_Deviation_Labels_Off',
 		fix: 'XMPP_FMN_Profile_Deviation_Labels_Off_Fix',

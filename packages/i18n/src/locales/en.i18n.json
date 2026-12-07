@@ -8079,6 +8079,8 @@
   "XMPP_FMN_Profile_Deviation_TLS_Fix": "Add the TLS Certificate (PEM) and the TLS Private Key (PEM) in the XMPP server settings.",
   "XMPP_FMN_Profile_Deviation_Trust_Anchors": "No trusted certificate authorities",
   "XMPP_FMN_Profile_Deviation_Trust_Anchors_Fix": "Paste the certificates of the authorities that sign your partners' server certificates into Trusted Certificate Authorities (PEM).",
+  "XMPP_FMN_Profile_Deviation_User_Search": "Other servers cannot search your users",
+  "XMPP_FMN_Profile_Deviation_User_Search_Fix": "Turn on Answer User Searches in the XMPP server settings.",
   "XMPP_FMN_Profile_Deviations": {
     "one": "{{count}} setting keeps the workspace from the profile",
     "other": "{{count}} settings keep the workspace from the profile"
