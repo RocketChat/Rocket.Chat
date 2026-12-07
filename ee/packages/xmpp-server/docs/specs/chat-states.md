@@ -35,11 +35,12 @@ to do.
   a room with role `dm` gains `user-typing`, a `<message type='chat'/>` without a body,
   whose only child is `<composing xmlns='http://jabber.org/protocol/chatstates'/>`, MUST be
   sent from their JID to `xmppFederation.with`. When the activity loses `user-typing` while
-  `<composing/>` is the last state sent to that partner for that room, and within 2 seconds
-  that user neither sends a message with a body in that room nor regains `user-typing`,
-  `<paused/>` MUST be sent the same way. A message sent within the window carries
-  `<active/>` (R2) and no `<paused/>` precedes it; a stop that follows the message sends
-  nothing, since `<active/>` is then the last state sent. The activity repeats while the user
+  `<composing/>` is the last state sent to that partner for that room and no message with a
+  body has been sent to them since, and within 2 seconds that user neither sends a message
+  with a body in that room nor regains `user-typing`, `<paused/>` MUST be sent the same way.
+  A message sent within the window carries `<active/>` (R2) and no `<paused/>` precedes it;
+  a stop that follows a message with a body sends nothing, whether or not R8 let that
+  message carry `<active/>`. The activity repeats while the user
   types; a state that has already been sent to that partner for that room MUST NOT be sent
   again until another state or a message with a body has been sent (XEP-0085 §2, §5.1,
   §5.3, §5.6.3).
