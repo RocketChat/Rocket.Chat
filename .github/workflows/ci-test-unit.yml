@@ -36,15 +36,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - isolation: none
-            concurrency: 2
-          - isolation: process
-            concurrency: 3
-          - isolation: none
-            concurrency: 3
-          - isolation: process
-            concurrency: 1
+        concurrency: [1, 2, 3]
+        isolation: [none, process]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -84,7 +77,7 @@ jobs:
         run: yarn workspace @rocket.chat/fuselage test:verify
 
       - uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7.0.0
-        if: ${{ !inputs.cache-only && matrix.concurrency == 1 }}
+        if: ${{ !inputs.cache-only && matrix.concurrency == 1 && matrix.isolation == 'process' }}
         with:
           flags: unit
           verbose: true
