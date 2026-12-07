@@ -32,11 +32,19 @@ jobs:
     permissions:
       contents: read
 
-    name: Unit Tests (concurrency ${{ matrix.concurrency }})
+    name: Unit Tests (isolation ${{ matrix.isolation }}, concurrency ${{ matrix.concurrency }})
     strategy:
       fail-fast: false
       matrix:
-        concurrency: [1, 2]
+        include:
+          - isolation: none
+            concurrency: 2
+          - isolation: process
+            concurrency: 3
+          - isolation: none
+            concurrency: 3
+          - isolation: process
+            concurrency: 1
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,6 +64,7 @@ jobs:
       - name: Unit Test
         id: unit
         env:
+          METEOR_TEST_ISOLATION: ${{ matrix.isolation }}
           WORKSPACE_CONCURRENCY: ${{ matrix.concurrency }}
         run: |
           while :; do awk '/^MemAvailable:/ { print $2 }' /proc/meminfo; sleep 1; done > "$RUNNER_TEMP/unit-memory-kib" &

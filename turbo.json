@@ -20,6 +20,7 @@
 		},
 		"testunit": {
 			"cache": false,
+			"passThroughEnv": ["METEOR_TEST_ISOLATION"],
 			"dependsOn": ["^build"],
 			"outputs": ["coverage/**"]
 		},
