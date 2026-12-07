@@ -66,6 +66,15 @@ before(async () => {
 		},
 	});
 	mock.module('./hooks/BeforeFederationActions', { exports: { FederationActions } });
+	// Stand-ins for the act-as room methods (fmn-spiral-6 managed-rooms), which these tests do not exercise
+	mock.module('../../lib/banUserFromRoom', { exports: { banUserFromRoomMethod: sandbox.stub() } });
+	mock.module('../../lib/eraseRoom', { exports: { eraseRoom: sandbox.stub() } });
+	mock.module('../../lib/unbanUserFromRoom', { exports: { unbanUserFromRoom: sandbox.stub() } });
+	mock.module('../../meteor-methods/rooms/addUsersToRoom', { exports: { addUsersToRoomMethod: sandbox.stub() } });
+	mock.module('../../meteor-methods/rooms/muteUserInRoom', { exports: { muteUserInRoom: sandbox.stub() } });
+	mock.module('../../meteor-methods/rooms/removeUserFromRoom', { exports: { removeUserFromRoomMethod: sandbox.stub() } });
+	mock.module('../../meteor-methods/rooms/saveRoomSettings', { exports: { saveRoomSettings: sandbox.stub() } });
+	mock.module('../../meteor-methods/rooms/unmuteUserInRoom', { exports: { unmuteUserInRoom: sandbox.stub() } });
 	mock.module('../../lib/getSubscriptionAutotranslateDefaultConfig', {
 		exports: { getSubscriptionAutotranslateDefaultConfig: () => undefined },
 	});
