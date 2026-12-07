@@ -1,6 +1,6 @@
 ---
 status: draft
-standards: [XEP-0085]
+standards: [XEP-0085, XEP-0030]
 adrs: [0006]
 code: []
 tests: []
@@ -28,10 +28,13 @@ remote activity through the same stream clients listen to. The mapping costs lit
 - **R1** When a local user's activity in a room with role `dm` gains `user-typing`, a
   `<message type='chat'/>` without a body, whose only child is
   `<composing xmlns='http://jabber.org/protocol/chatstates'/>`, MUST be sent from their JID
-  to `xmppFederation.with`. When the activity loses `user-typing`, `<paused/>` MUST be sent
-  the same way (Q6 decides which stops count). The activity repeats while the user types; a state
-  that has already been sent to that partner for that room MUST NOT be sent again until
-  another state or a message with a body has been sent (XEP-0085 §5.1, §5.3, §5.6.3).
+  to `xmppFederation.with`. When the activity loses `user-typing` and that user sends no
+  message with a body in that room within a short window, whose length the plan decides,
+  `<paused/>` MUST be sent the same way. A message sent within the window carries
+  `<active/>` (R2) and no `<paused/>` precedes it. The activity repeats while the user
+  types; a state that has already been sent to that partner for that room MUST NOT be sent
+  again until another state or a message with a body has been sent (XEP-0085 §2, §5.1,
+  §5.3, §5.6.3).
 - **R2** Every outbound `chat` message with a body ([direct-messages R5, R9](direct-messages.md))
   MUST carry `<active/>` and no other chat state, unless R8 has stopped chat states to that
   partner (XEP-0085 §5.1, §5.3, §5.6.2).
@@ -50,10 +53,14 @@ remote activity through the same stream clients listen to. The mapping costs lit
   existing DM room with them, or to a username that does not exist, MUST be ignored: no DM
   room is created, no indicator is shown and no error is answered (a Rocket.Chat decision,
   matching [direct-messages R2](direct-messages.md)).
-- **R6** `http://jabber.org/protocol/chatstates` MUST be listed among the features
-  `disco#info` on the server domain answers, beside those of
-  [service-discovery R1](service-discovery.md). Whether a local user's JID answers
-  `disco#info` too is Q4 (XEP-0085 §4).
+- **R6** A `disco#info` without a node on a local user's bare JID, from a JID whose bare JID
+  is `xmppFederation.with` of an XMPP DM room with that user, MUST be answered by the
+  server on the user's behalf with identity `account`/`registered` and the features
+  `http://jabber.org/protocol/disco#info` and `http://jabber.org/protocol/chatstates`. The
+  same query from any other JID, or on a username that does not exist, MUST be answered
+  `service-unavailable`. The server domain's features stay those of
+  [service-discovery R1](service-discovery.md); service-discovery R8 changes in the
+  same PR as the code (XEP-0030 §3.1, §8; XEP-0085 §4).
 
 **Rooms**
 
@@ -98,7 +105,10 @@ None; not implemented.
 - **Q1** Rooms: should a local member's typing be sent to hosted-room occupants and the
   remote room, and remote occupants' typing shown in the mirrored channel? Clients send chat
   states to rooms; rooms reflect them to every occupant, which in a large room is a lot of
-  traffic.
+  traffic. The standards leave it open: XEP-0085 §5.5 lets clients send them in rooms, and
+  XEP-0045 §17.2 lets a room refuse them, so R7 is compliant. Openfire reflects body-less
+  `groupchat` to every occupant without storing it in history, so remote Openfire rooms
+  already send them to our sessions.
 - **Q2** Should `user-recording` and `user-uploading` be sent as `composing`?
 - **Q3** Rocket.Chat's typing event fires repeatedly while the user types; R1 needs the
   service to collapse that into one `<composing/>` until the state changes. Is the broker
@@ -111,7 +121,11 @@ None; not implemented.
   supports it? Today it is answered `service-unavailable`
   ([service-discovery R8](service-discovery.md)), and listing the feature on the server
   domain (R6) tells a client nothing about a contact. Without it, peers fall back to §5.1,
-  which R2 and R8 cover.
+  which R2 and R8 cover. Answered: yes. Local users send presence from their bare JID, so
+  the bare JID is the entity a peer queries. XEP-0030 §3.1 has the server answer for it,
+  and §8 limits the answer to requesters entitled to the user's presence, which here means
+  the DM partner. R6 now says so in place of listing the feature on the server domain,
+  which Openfire does not do either.
 - **Q5** How long does an inbound `<composing/>` stay shown with no further chat state (R3)?
   XEP-0085 §5.3 forbids repeating it, while a Rocket.Chat client drops an indicator that is
   not renewed within 15 seconds, and a partner that goes offline never sends another state
@@ -120,12 +134,21 @@ None; not implemented.
   when they stop typing without sending, and the two can reach the server in either order.
   Should every stop send `<paused/>`, which puts a `paused` just before the `<active/>`
   message, or should the server wait a short window for a message before sending it?
+  Answered: wait. XEP-0085 §2 defines `paused` as having stopped composing, and lists
+  sending a content message as a trigger for `active`, so a `paused` just before the message
+  misstates what happened. R1 now holds `<paused/>` for a window the plan sizes.
 - **Q7** XEP-0085 §5.2 and §9 have the client let a user turn chat states off. Matrix
   federation has the admin setting `Federation_Service_EDU_Process_Typing`. Does XMPP need a
-  setting (admin or per user), or does the client's existing behaviour suffice?
+  setting (admin or per user), or does the client's existing behaviour suffice? The
+  standard does not allow "no control": §5.2 says a client MUST let users choose whether to
+  send chat states, and the server is the client here. Rocket.Chat has no per-user typing
+  preference today. What is left is whether an admin setting is enough or each user needs
+  one.
 
 ## References
 
 - XEP-0085 §2 (states), §4 (determining support), §5.1 (generation), §5.3 (repetition),
   §5.5 (groupchat), §5.6 (syntax), §5.8 (server handling)
+- XEP-0030 §3.1 (disco#info on a bare JID), §8 (who may query a bare JID)
+- XEP-0045 §17.2 (a room may refuse chat states)
 - Root repo [ADR 0005](../../../../../docs/adr/0005-stream-fan-out-rides-the-service-broker.md): how `room.user-activity` reaches a service
