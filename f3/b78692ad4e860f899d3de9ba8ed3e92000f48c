@@ -2,8 +2,10 @@ apps/meteor/ee/server/hooks/xmpp/index.ts
   s_ff69139fe5bc28::t_dcf5ee003c7f57 16,247-261
 ee/packages/xmpp-server/docs/specs/hosted-muc.md
   s_ff69139fe5bc28::t_66300e2adb15b6 57-61,87,149
+  s_083e0f84e259a0::t_c5901c3147b40e 92-98
 ee/packages/xmpp-server/src/XMPPServer.ts
   s_ff69139fe5bc28::t_b6d40b66d92ac3 226-227,232-235
+  s_083e0f84e259a0::t_c5901c3147b40e 228-231
 ee/packages/xmpp-server/src/events.ts
   s_ff69139fe5bc28::t_c6557177590446 51
 ee/packages/xmpp-server/src/muc/MucRoom.spec.ts
@@ -35,6 +37,14 @@ packages/models/src/models/Subscriptions.ts
   "base_commit_sha": "f3b78692ad4e860f899d3de9ba8ed3e92000f48c",
   "prompts": {},
   "sessions": {
+    "s_083e0f84e259a0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d988030a-a044-4118-b5b3-a04ee6edf0da",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    },
     "s_ff69139fe5bc28": {
       "agent_id": {
         "tool": "claude",
