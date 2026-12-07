@@ -146,6 +146,10 @@ MediaPipe's selfie segmenter model finds the participant, and the library blends
   first, until the participant agrees or chooses an effect again.
 - **Blur strength** is a share of the frame's height, so a level looks the same at every resolution. Each level has a
   floor, since the library blurs a quarter-size copy and small radii would otherwise all look alike.
+- **The mask is smoothed over time** by the library, so a still edge does not shimmer: each new mask is blended with
+  the one before, keeping mostly the old one where the picture did not change. The library is patched (`.yarn/patches`)
+  so that a large change in the mask itself also counts as movement; without it, the mask trails behind someone moving
+  in front of anything close to their own colour. The patch goes once the library does this itself.
 - **The participant's own pictures** are decoded, turned upright and scaled down in the browser, and kept in IndexedDB
   for their account, up to a fixed number of them. They are never uploaded; the processor reads them from a `blob:`
   URL.

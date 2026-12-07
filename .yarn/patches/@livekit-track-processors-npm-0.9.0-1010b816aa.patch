@@ -1,0 +1,57 @@
+diff --git a/dist/index.js b/dist/index.js
+index 9afd4bab0c2dcdd286f5b3a3365cfb31d38b0886..bd8177590c5c808fa0fc0e88c40c586153b928eb 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -840,8 +840,12 @@ var temporalMaskFragmentShader = glsl`#version 300 es
+       frameChange(texCoords),
+       max(frameChange(texCoords + vec2(offset.x, 0.0)), frameChange(texCoords + vec2(0.0, offset.y)))
+     );
+-    float currentWeight = mix(0.15, 0.9, smoothstep(0.035, 0.14, change));
+-    float mask = mix(texture(u_previousMask, texCoords).r, texture(u_currentMask, texCoords).r, currentWeight);
++    float previousMask = texture(u_previousMask, texCoords).r;
++    float currentMask = texture(u_currentMask, texCoords).r;
++    // A large change in the mask itself is the person arriving or leaving, even where the picture barely changed.
++    float maskJump = smoothstep(0.3, 0.6, abs(currentMask - previousMask));
++    float currentWeight = max(mix(0.15, 0.9, smoothstep(0.035, 0.14, change)), maskJump);
++    float mask = mix(previousMask, currentMask, currentWeight);
+     fragColor = vec4(vec3(mask), 1.0);
+   }
+ `;
+diff --git a/dist/index.mjs b/dist/index.mjs
+index 5504ea0df2c3ae2a65d18f1289371723cafc7fef..7c7656fbdf0c9686ab2078bcb5590a4aec578c57 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -840,8 +840,12 @@ var temporalMaskFragmentShader = glsl`#version 300 es
+       frameChange(texCoords),
+       max(frameChange(texCoords + vec2(offset.x, 0.0)), frameChange(texCoords + vec2(0.0, offset.y)))
+     );
+-    float currentWeight = mix(0.15, 0.9, smoothstep(0.035, 0.14, change));
+-    float mask = mix(texture(u_previousMask, texCoords).r, texture(u_currentMask, texCoords).r, currentWeight);
++    float previousMask = texture(u_previousMask, texCoords).r;
++    float currentMask = texture(u_currentMask, texCoords).r;
++    // A large change in the mask itself is the person arriving or leaving, even where the picture barely changed.
++    float maskJump = smoothstep(0.3, 0.6, abs(currentMask - previousMask));
++    float currentWeight = max(mix(0.15, 0.9, smoothstep(0.035, 0.14, change)), maskJump);
++    float mask = mix(previousMask, currentMask, currentWeight);
+     fragColor = vec4(vec3(mask), 1.0);
+   }
+ `;
+diff --git a/src/webgl/shader-programs/temporalMaskShader.ts b/src/webgl/shader-programs/temporalMaskShader.ts
+index 0b285e239ca44f372ece79306bd8a2f43bfb3444..062ed68e9036df9b67cb2ead418eb13172f81b3f 100644
+--- a/src/webgl/shader-programs/temporalMaskShader.ts
++++ b/src/webgl/shader-programs/temporalMaskShader.ts
+@@ -21,8 +21,12 @@ export const temporalMaskFragmentShader = glsl`#version 300 es
+       frameChange(texCoords),
+       max(frameChange(texCoords + vec2(offset.x, 0.0)), frameChange(texCoords + vec2(0.0, offset.y)))
+     );
+-    float currentWeight = mix(0.15, 0.9, smoothstep(0.035, 0.14, change));
+-    float mask = mix(texture(u_previousMask, texCoords).r, texture(u_currentMask, texCoords).r, currentWeight);
++    float previousMask = texture(u_previousMask, texCoords).r;
++    float currentMask = texture(u_currentMask, texCoords).r;
++    // A large change in the mask itself is the person arriving or leaving, even where the picture barely changed.
++    float maskJump = smoothstep(0.3, 0.6, abs(currentMask - previousMask));
++    float currentWeight = max(mix(0.15, 0.9, smoothstep(0.035, 0.14, change)), maskJump);
++    float mask = mix(previousMask, currentMask, currentWeight);
+     fragColor = vec4(vec3(mask), 1.0);
+   }
+ `;
