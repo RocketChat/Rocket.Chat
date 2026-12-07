@@ -1,5 +1,52 @@
 import type { IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
 
+/** Why a request to another XMPP server was not made, or what it answered instead (fmn-spiral-6 remote-rooms R1, R4, R6) */
+export type XmppRemoteRefusalReason =
+	| 'federation-off'
+	| 'invalid-address'
+	| 'own-domain'
+	| 'domain-not-allowed'
+	| 'not-cleared'
+	| 'not-found'
+	| 'password-protected'
+	| 'refused'
+	| 'no-search'
+	| 'timeout'
+	| 'unreachable';
+
+/** A refusal; `condition` is the stanza error the remote server answered with, when it answered with one */
+export type XmppRemoteRefusal = { ok: false; reason: XmppRemoteRefusalReason; condition?: string };
+
+/** A room hosted on another server, as its service lists and describes it; `joined` names its mirror when the user is in it */
+export type XmppRemoteRoom = {
+	jid: string;
+	name?: string;
+	description?: string;
+	occupants?: number;
+	membersOnly?: boolean;
+	passwordProtected?: boolean;
+	moderated?: boolean;
+	joined?: { rid: string; name: string };
+};
+
+export type XmppRemoteRoomJoin = { ok: true; rid: string; name: string; alreadyMember: boolean } | XmppRemoteRefusal;
+
+export type XmppRemoteRoomList = { ok: true; service: string; rooms: XmppRemoteRoom[]; next?: string; truncated: boolean } | XmppRemoteRefusal;
+
+/** A field of another server's user search form */
+export type XmppUserSearchField = { var: string; label?: string; type: string; required: boolean };
+
+export type XmppUserSearchForm = { ok: true; service: string; instructions?: string; fields: XmppUserSearchField[] } | XmppRemoteRefusal;
+
+export type XmppUserSearchResults =
+	| {
+			ok: true;
+			service: string;
+			columns: Array<{ var: string; label?: string }>;
+			users: Array<{ jid: string; fields: Record<string, string> }>;
+	  }
+	| XmppRemoteRefusal;
+
 export interface IXMPPServerService {
 	/** Relays a message saved in an XMPP-federated room to its remote recipients. */
 	sendMessage(message: IMessage, room: IRoom, user: IUser): Promise<void>;
@@ -19,4 +66,12 @@ export interface IXMPPServerService {
 	ensureXMPPUsersExistLocally(jids: string[]): Promise<void>;
 	/** Whether the FMN Spiral 6 profile is on, and every setting that keeps the workspace from it */
 	fmnProfileStatus(): Promise<{ on: boolean; deviations: { id: string; detail: string }[] }>;
+	/** Joins a local user into a room on another server by its address, mirroring it as an invitation does */
+	joinRemoteRoomByAddress(userId: string, roomJid: string): Promise<XmppRemoteRoomJoin>;
+	/** Lists the rooms of another server's conference service, or of the one a server names */
+	browseRemoteRooms(userId: string, address: string, after?: string): Promise<XmppRemoteRoomList>;
+	/** The user search form of another server, or of the search service it names */
+	remoteUserSearchForm(address: string): Promise<XmppUserSearchForm>;
+	/** Searches another server's users with the fields of its search form */
+	searchRemoteUsers(address: string, fields: Record<string, string>): Promise<XmppUserSearchResults>;
 }
