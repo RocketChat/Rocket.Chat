@@ -11,6 +11,7 @@ ee/packages/xmpp-server/src/service/XMPPServerService.ts
   s_fda792b4ee3dce::t_8ac7de2a5fabce 386-404,631,633,692,738-741
 ee/packages/xmpp-server/src/muc/MucRoom.spec.ts
   s_fda792b4ee3dce::t_7c5e2a676c6c2e 272,286-304
+  s_ec4c3cde735678::t_b7ed25a4cfa171 285
 ee/packages/xmpp-server/src/muc/MucRoom.ts
   s_fda792b4ee3dce::t_56bef7848f074f 29,210-218,223,225-233,236,240,242
 ee/packages/xmpp-server/src/muc/MucService.ts
@@ -28,6 +29,14 @@ ee/packages/xmpp-server/src/muc/stanzas.ts
   "base_commit_sha": "2d126cbbbcff85e0fc61dcb0364662fdae0334bc",
   "prompts": {},
   "sessions": {
+    "s_ec4c3cde735678": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5c55c078-1053-4b52-a0ec-0a8b9156e44a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    },
     "s_fda792b4ee3dce": {
       "agent_id": {
         "tool": "claude",
