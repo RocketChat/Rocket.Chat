@@ -173,6 +173,8 @@ export type XMPPServerConfig = TlsRequirement & {
 	tlsProfile?: TlsProfile;
 	/** Sessions older than this are closed and reopened on demand; 0 never closes them. Default: 48 h under the FMN profile, else 0. */
 	maxSessionAgeMs?: number;
+	/** Whether the FMN profile asks each peer certificate's OCSP responder if it was revoked (fmn-spiral-6 transport-security R7). Default: yes. */
+	ocsp?: boolean;
 	/** Whether remote users may administer hosted rooms from their clients (fmn-spiral-6 managed-rooms R9 to R11). Default: no. */
 	roomAdministration?: boolean;
 	/** What the server domain publishes about the service, as it stands when asked (fmn-spiral-6 server-info R4). Default: nothing. */
@@ -196,12 +198,16 @@ export type ResolvedXMPPServerConfig = Required<
 function resolveTlsProfile(
 	config: XMPPServerConfig,
 	requireTls: boolean,
-): Pick<ResolvedXMPPServerConfig, 'tlsProfile' | 'maxSessionAgeMs'> {
+): Pick<ResolvedXMPPServerConfig, 'tlsProfile' | 'maxSessionAgeMs' | 'ocsp'> {
 	const tlsProfile = config.tlsProfile ?? XMPP_SERVER_DEFAULTS.tlsProfile;
 	if (tlsProfile === 'fmn-spiral-6' && (!requireTls || !config.tls)) {
 		throw new Error('The fmn-spiral-6 TLS profile requires TLS');
 	}
-	return { tlsProfile, maxSessionAgeMs: config.maxSessionAgeMs ?? (tlsProfile === 'fmn-spiral-6' ? FMN_MAX_SESSION_AGE_MS : 0) };
+	return {
+		tlsProfile,
+		maxSessionAgeMs: config.maxSessionAgeMs ?? (tlsProfile === 'fmn-spiral-6' ? FMN_MAX_SESSION_AGE_MS : 0),
+		ocsp: tlsProfile === 'fmn-spiral-6' && (config.ocsp ?? true),
+	};
 }
 
 export function resolveConfig(config: XMPPServerConfig): ResolvedXMPPServerConfig {

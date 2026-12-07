@@ -16,7 +16,7 @@ export type FmnProfileDeviation = {
 
 /** What the health check reads: the server's configuration, the labels' state and the domains holding a clearance */
 export type FmnProfileInput = {
-	config: Pick<XMPPServerConfiguration, 'tlsCert' | 'tlsKey' | 'tlsCa' | 'tlsCrl' | 'domainAllowList' | 'userSearch'>;
+	config: Pick<XMPPServerConfiguration, 'tlsCert' | 'tlsKey' | 'tlsCa' | 'tlsCrl' | 'tlsOcsp' | 'domainAllowList' | 'userSearch'>;
 	labelsOn: boolean;
 	labelsRequired: boolean;
 	clearedDomains: ReadonlySet<string>;
@@ -36,8 +36,8 @@ export function fmnProfileDeviations({ config, labelsOn, labelsRequired, cleared
 			detail: "No trusted certificate authorities: peers are checked against the system's public ones",
 		});
 	}
-	if (isBlank(config.tlsCrl)) {
-		deviations.push({ id: 'revocation', detail: 'No certificate revocation list: revoked peer certificates are accepted' });
+	if (isBlank(config.tlsCrl) && !config.tlsOcsp) {
+		deviations.push({ id: 'revocation', detail: 'No certificate revocation list and OCSP is off: revoked peer certificates are accepted' });
 	}
 	if (!config.domainAllowList.length) {
 		deviations.push({ id: 'open-federation', detail: 'No domain allow list: any domain may federate' });

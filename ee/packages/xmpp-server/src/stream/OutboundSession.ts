@@ -10,6 +10,7 @@ import { XmppStream } from './XmppStream';
 import type { DialbackVerdict } from '../s2s/dialback';
 import { generateDialbackKey } from '../s2s/dialback';
 import type { XmppDnsResolver } from '../s2s/dnsResolver';
+import type { PeerRevocationCheck } from '../s2s/revocation';
 import { peerCertificateProblem } from '../s2s/saslExternal';
 import { requiresTrustedPeer, tlsSecurityOptions } from '../s2s/tlsProfile';
 import { xml } from '../xml/build';
@@ -37,6 +38,8 @@ export type OutboundSessionOptions = {
 	onClosed?: (error?: Error) => void;
 	/** The peer was refused for its certificate (fmn-spiral-6 transport-security R4). */
 	onPeerRejected?: (rejection: Omit<XMPPServerEventMap['tls.peerRejected'], 'domain' | 'direction'>) => void;
+	/** Refuses a peer whose certificate was revoked (fmn-spiral-6 transport-security R7) */
+	revocation?: PeerRevocationCheck;
 };
 
 type Waiter = {
@@ -207,9 +210,11 @@ export class OutboundSession {
 				cert: config.tls.cert,
 				key: config.tls.key,
 				ca: config.tls.ca,
+				requestOCSP: !!this.options.revocation,
 				...tlsSecurityOptions(config),
 			});
 			this.refuseUntrustedPeer();
+			await this.refuseRevokedPeer();
 			this.stream.restart();
 			this.pending.length = 0;
 			this.stream.openStream({ from: this.options.localDomain, to: this.options.targetDomain });
@@ -236,6 +241,19 @@ export class OutboundSession {
 			const detail = tlsSocket.authorizationError ? String(tlsSocket.authorizationError) : undefined;
 			this.options.onPeerRejected?.({ reason, ...(detail && { detail }) });
 			throw new ConnectionFailedError(this.options.targetDomain, new Error(`Peer certificate refused: ${reason}`));
+		}
+	}
+
+	/** Ends the connection when the peer's certificate was revoked, or when nothing can tell whether it was (R10) */
+	private async refuseRevokedPeer(): Promise<void> {
+		const { tlsSocket } = this.stream ?? {};
+		if (!this.options.revocation || !tlsSocket) {
+			return;
+		}
+		const verdict = await this.options.revocation.verdict(tlsSocket, this.stream?.stapledOcspResponse);
+		if (!verdict.accept) {
+			this.options.onPeerRejected?.({ reason: 'untrusted-certificate', detail: verdict.detail });
+			throw new ConnectionFailedError(this.options.targetDomain, new Error(`Peer certificate refused: ${verdict.detail}`));
 		}
 	}
 

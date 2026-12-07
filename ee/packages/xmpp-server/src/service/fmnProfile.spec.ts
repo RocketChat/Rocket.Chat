@@ -41,6 +41,7 @@ const CONFIG: XMPPServerConfiguration = {
 	tlsKey: 'KEY',
 	tlsCa: 'CA',
 	tlsCrl: 'CRL',
+	tlsOcsp: true,
 	fmnProfile: true,
 	mucSubdomain: 'conference',
 	domainAllowList: ['nato.tld', 'ally.tld'],
@@ -76,12 +77,29 @@ describe('FMN Spiral 6 profile (fmn-spiral-6 profile)', () => {
 			fmnProfileDeviations({ ...MEETS, ...input, config: { ...CONFIG, ...input.config } }).map(({ id }) => id);
 
 		expect(ids({ config: { tlsKey: ' ' } })).toEqual(['tls']);
-		expect(ids({ config: { tlsCa: '', tlsCrl: '' } })).toEqual(['trust-anchors', 'revocation']);
+		expect(ids({ config: { tlsCa: '', tlsCrl: '', tlsOcsp: false } })).toEqual(['trust-anchors', 'revocation']);
 		expect(ids({ config: { domainAllowList: [] } })).toEqual(['open-federation']);
 		expect(ids({ labelsRequired: false })).toEqual(['labels-optional']);
 		expect(ids({ clearedDomains: new Set(['nato.tld']) })).toEqual(['peer-clearance']);
 		// While labels are off, what depends on them is not reported on its own
 		expect(ids({ labelsOn: false, labelsRequired: false, clearedDomains: new Set() })).toEqual(['labels-off']);
+	});
+
+	it('counts OCSP alone as checking revocation (R3; transport-security R11)', () => {
+		const ids = (config: Partial<XMPPServerConfiguration>) =>
+			fmnProfileDeviations({ ...MEETS, config: { ...CONFIG, ...config } }).map(({ id }) => id);
+
+		expect(ids({ tlsCrl: '', tlsOcsp: true })).toEqual([]);
+		expect(ids({ tlsCrl: 'CRL', tlsOcsp: false })).toEqual([]);
+		expect(ids({ tlsCrl: '', tlsOcsp: false })).toEqual(['revocation']);
+	});
+
+	it('turns OCSP on or off under the profile as the setting says (transport-security R11)', () => {
+		const internals = new XMPPServerService({ forwardToRocketChat: false }) as unknown as Internals;
+
+		expect(internals.toCoreConfig(CONFIG)).toMatchObject({ ocsp: true });
+		expect(internals.toCoreConfig({ ...CONFIG, tlsOcsp: false })).toMatchObject({ ocsp: false });
+		expect(internals.toCoreConfig({ ...CONFIG, fmnProfile: false })).not.toHaveProperty('ocsp');
 	});
 
 	it('reports user search off as a deviation (R3; fmn-spiral-6 remote-rooms R7)', () => {

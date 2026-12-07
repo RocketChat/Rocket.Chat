@@ -70,7 +70,7 @@ Abbreviations: *SL* is the [security labels spec](../security-labels/spec.md); *
 | SREQ-63 | Secure log-on when not integrated with the mission IAM | Rocket.Chat sign-in, 2FA, SAML and LDAP | — | met by Rocket.Chat itself; not part of this work |
 | SREQ-66 | TLS with mutual authentication between servers | TS R2; P R1 | `src/s2s/tlsProfile.spec.ts`, `tests/integration/transport-security.spec.ts` | met under the profile |
 | SREQ-131 | Dialback supported on every link | native s2s-connectivity; TS R2 | native suites, `tests/integration/transport-security.spec.ts` | met |
-| SREQ-230 | Path, validity and revocation checks on certificates | TS R2, R3; P R2 | `src/stream/XmppStream.spec.ts`, `tests/integration/transport-security.spec.ts` | partial: revocation from a configured list only, no OCSP |
+| SREQ-230 | Path, validity and revocation checks on certificates | TS R2, R3, R7–R11; P R2, R3 | `src/stream/XmppStream.spec.ts`, `src/s2s/ocsp.spec.ts`, `tests/integration/transport-security.spec.ts`, `tests/integration/ocsp.spec.ts` | met (D12): OCSP with stapling, falling back to the configured list; refusing a peer neither can decide (TS Q3) awaits confirmation |
 | SREQ-421 | Operator told when a certificate check fails | TS R4; AC R1, R2 | `src/service/securityEvents.spec.ts` | met |
 | PRF-165, PRF-164 | TLS 1.3, with the RFC 9325 TLS 1.2 fallback | TS R1, R5 | `src/s2s/tlsProfile.spec.ts` | met under the profile |
 | SREQ-64 | Events logged by every chat server | AC R1, R3 | `src/service/securityEvents.spec.ts` | met |
@@ -96,5 +96,5 @@ Abbreviations: *SL* is the [security labels spec](../security-labels/spec.md); *
 ## What this leaves
 
 - Decisions: MR Q1–Q4, pub-sub intent Q1–Q4, the STANAG texts (G3).
-- Not built: XEP-0115, XEP-0128, OCSP, high availability.
+- Not built: high availability.
 - Not run: the end-to-end suites against Openfire and a second Rocket.Chat (WI-7.2).

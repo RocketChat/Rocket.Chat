@@ -964,7 +964,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 						},
 					}
 				: { requireTls: false }),
-			...(config.fmnProfile && { tlsProfile: 'fmn-spiral-6' as const, roomAdministration: true }),
+			...(config.fmnProfile && { tlsProfile: 'fmn-spiral-6' as const, roomAdministration: true, ocsp: config.tlsOcsp }),
 			serverInfo: () => this.serverInfo,
 			allowedDomains: config.domainAllowList,
 			// Decode-only mode must not read the database
@@ -2155,6 +2155,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			config.tlsKey,
 			config.tlsCa,
 			config.tlsCrl,
+			config.tlsOcsp,
 			config.fmnProfile,
 		].join('\0');
 	}

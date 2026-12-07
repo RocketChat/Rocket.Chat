@@ -44,7 +44,7 @@ export type XMPPServerEventMap = {
 		domain: string;
 		direction: 'inbound' | 'outbound';
 		reason: 'no-certificate' | 'untrusted-certificate' | 'name-mismatch' | 'no-tls';
-		/** The TLS library's reason the certificate is untrusted, e.g. `CERT_REVOKED`. */
+		/** The TLS library's reason the certificate is untrusted, e.g. `CERT_REVOKED`, or OCSP's: `CERT_REVOKED` or `REVOCATION_UNKNOWN` (R10). */
 		detail?: string;
 	};
 	'error': { scope: 'stream' | 'stanza' | 'dialback' | 'muc' | 'internal'; domain?: string; error: Error; raw?: Element };

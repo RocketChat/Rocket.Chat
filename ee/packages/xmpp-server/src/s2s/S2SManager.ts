@@ -10,6 +10,8 @@ import { Backoff } from './backoff';
 import type { DialbackVerdict } from './dialback';
 import { verifyDialbackKey } from './dialback';
 import type { XmppDnsResolver } from './dnsResolver';
+import { OcspChecker } from './ocsp';
+import { PeerRevocationCheck } from './revocation';
 import { isDomainAllowed, normalizeDomain } from '../jid/normalize';
 import type { Logger } from '../logger';
 import { InboundSession } from '../stream/InboundSession';
@@ -63,8 +65,13 @@ export class S2SManager {
 
 	private readonly logger: Logger;
 
+	private readonly revocation: PeerRevocationCheck | undefined;
+
 	constructor(private readonly deps: S2SManagerDeps) {
 		this.logger = deps.logger.child({ component: 's2s' });
+		const { ocsp, tls } = deps.config;
+		const revocationList = [tls?.crl ?? []].flat().some((list) => list.length > 0);
+		this.revocation = ocsp ? new PeerRevocationCheck(new OcspChecker(), revocationList, this.logger) : undefined;
 	}
 
 	async startListener(): Promise<void> {
@@ -226,6 +233,7 @@ export class S2SManager {
 			resolver: this.deps.resolver,
 			answerDialbackVerify: (req) => this.answerDialbackVerify(req),
 			onPeerRejected: (rejection) => this.deps.events.emit('tls.peerRejected', { ...rejection, domain, direction: 'outbound' }),
+			revocation: this.revocation,
 			onClosed: (error) => {
 				if (route.session !== session) {
 					return;
@@ -330,6 +338,7 @@ export class S2SManager {
 				this.deps.onStanza(stanza, { authenticatedFromDomains: inbound.authenticatedFromDomains });
 			},
 			onPeerRejected: (rejection) => this.deps.events.emit('tls.peerRejected', { ...rejection, direction: 'inbound' }),
+			revocation: this.revocation,
 			onClosed: (inbound, error) => {
 				this.inboundSessions.delete(inbound);
 				for (const domain of inbound.authenticatedFromDomains) {
@@ -366,6 +375,7 @@ export class S2SManager {
 			resolver: this.deps.resolver,
 			onPeerRejected: (rejection) =>
 				this.deps.events.emit('tls.peerRejected', { ...rejection, domain: req.originatingDomain, direction: 'outbound' }),
+			revocation: this.revocation,
 		});
 
 		this.dialbackVerificationsInFlight += 1;

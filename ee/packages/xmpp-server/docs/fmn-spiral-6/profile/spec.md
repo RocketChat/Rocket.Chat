@@ -36,7 +36,9 @@ no intent document of its own.
   - `tls`: no TLS certificate or key, so the listener does not start under the profile.
   - `trust-anchors`: no trust anchors, so peers are checked against the system's public
     authorities only.
-  - `revocation`: no revocation list (SREQ-230).
+  - `revocation`: no revocation list and OCSP turned off (`XMPP_Server_TLS_OCSP`), so nothing
+    checks peer certificates for revocation (SREQ-230; [transport security](../transport-security/spec.md)
+    R7 to R11).
   - `open-federation`: no domain allow list, so any domain may connect.
   - `labels-off`: security labels are not on (ABAC, the label setting and an active policy).
   - `labels-optional`: a message may be sent without a label.
@@ -57,9 +59,9 @@ deviation.
 
 ## Design
 
-`readXMPPServerConfiguration` reads the three settings with the others. `toCoreConfig` turns the
-profile into the core's `tlsProfile` and `roomAdministration` options and hands the anchors and the
-list to `tls.ca` and `tls.crl`. They join the configuration fingerprint, so a change restarts the
+`readXMPPServerConfiguration` reads the three settings with the others, and the OCSP setting.
+`toCoreConfig` turns the profile into the core's `tlsProfile`, `roomAdministration` and `ocsp`
+options and hands the anchors and the list to `tls.ca` and `tls.crl`. They join the configuration fingerprint, so a change restarts the
 listener.
 
 `fmnProfileDeviations` (`src/service/helpers/fmnProfile.ts`) is a pure function of the
@@ -76,7 +78,8 @@ guide for is shown by its id and text.
 
 - Turning on settings the profile needs. An administrator chooses the policy, the allow list and
   the clearances; the profile cannot guess them.
-- Giving room moderators `set-moderator` ([managed rooms](../managed-rooms/spec.md) Q2).
+- Giving room moderators `set-moderator`. Under the profile a room moderator makes moderators from
+  XMPP through the room instead ([managed rooms](../managed-rooms/spec.md) R13).
 
 ## Known defects
 

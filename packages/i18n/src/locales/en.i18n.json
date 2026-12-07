@@ -8174,6 +8174,8 @@
   "XMPP_Server_TLS_CRL_Description": "PEM certificate revocation lists every peer certificate is checked against. Keeping them current is up to you.",
   "XMPP_Server_TLS_Key": "TLS Private Key (PEM)",
   "XMPP_Server_TLS_Key_Description": "PEM private key matching the TLS certificate.",
+  "XMPP_Server_TLS_OCSP": "Check Certificates with OCSP",
+  "XMPP_Server_TLS_OCSP_Description": "Under the FMN Spiral 6 profile, ask each peer server certificate's OCSP responder whether it was revoked. When the responder cannot answer, the certificate revocation list decides; without one, the peer is refused. Turn this off on a network with no OCSP responder.",
   "XMPP_Server_User_Search": "Answer User Searches",
   "XMPP_Server_User_Search_Description": "Let users of other XMPP servers that federation allows search this server's user directory (XEP-0055) by username and name. Each search shows at most 50 active users, with their address, username and name; never an email address, a deactivated user or a bot. The FMN Spiral 6 profile needs it on.",
   "XMPP_Whois_Moderators_Only": "Show members' addresses to moderators only",

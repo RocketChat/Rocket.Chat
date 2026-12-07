@@ -247,6 +247,14 @@ export const createFederationServiceSettings = async (): Promise<void> => {
 				enableQuery,
 			});
 
+			await this.add('XMPP_Server_TLS_OCSP', true, {
+				type: 'boolean',
+				enterprise: true,
+				modules: ['federation'],
+				invalidValue: true,
+				enableQuery: [enableQuery, { _id: 'XMPP_Server_FMN_Profile', value: true }],
+			});
+
 			await this.add('XMPP_Server_FMN_Profile', false, {
 				type: 'boolean',
 				public: true,

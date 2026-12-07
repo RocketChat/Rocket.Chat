@@ -24,7 +24,7 @@ change to this package since the security labels branch started.
 | 6.7 | Pub-sub and data forms | PRF-175, PRF-118; SREQ-260, 261 | use-case note written, [intent](pubsub-forms/intent.md): XEP-0346 forms hosted here recommended; waits on its Q1 to Q4 before a spec |
 | 6.8 | User search and remote room list | PRF-176, SREQ-1267 | done, [spec](remote-rooms/spec.md): join a remote room by its address, browse another server's rooms, XEP-0055 search both ways (answering ours behind `XMPP_Server_User_Search`, off by default and a [profile](profile/spec.md) deviation while off), in the Directory's *Other servers* tab |
 | 6.9 | Full JID with resource | SREQ-604 | done, [spec](full-jid/spec.md) |
-| 6.10 | Transport security | SREQ-66, 131, 230, 421; PRF-165, 164 | done, [spec](transport-security/spec.md): the `fmn-spiral-6` TLS profile, on under the [FMN profile](profile/spec.md), with trust anchor and revocation list settings |
+| 6.10 | Transport security | SREQ-66, 131, 230, 421; PRF-165, 164 | done, [spec](transport-security/spec.md): the `fmn-spiral-6` TLS profile, on under the [FMN profile](profile/spec.md), with trust anchor and revocation list settings, and OCSP with stapling that falls back to the list (D12; fail-closed choice in its Q3) |
 | 6.11 | Block file transfers | SREQ-67 | met today, pinned by tests: [spec](file-transfer/spec.md) |
 | 6.12 | Event logs and room accounting | SREQ-64, 65, 313, 421 | done, [spec](accounting/spec.md): `xmpp.*` audit events, admin banner, classification and the room's audit events in room exports; the *XMPP security events* audit page lists the events |
 | 6.13 | High availability | BA-119 | not built by this project (plan Q12) |

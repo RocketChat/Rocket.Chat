@@ -76,6 +76,7 @@ Settings under *Federation → XMPP Server*:
 | FMN Spiral 6 Profile | Requires mutual TLS (TLS 1.3, or the four RFC 9325 TLS 1.2 suites) and 48-hour links. Lets owners, admins and moderators on other servers manage hosted rooms from their XMPP clients. |
 | Trusted Certificate Authorities (PEM) | The authorities that sign peer certificates. Empty means the system's public authorities. |
 | Certificate Revocation List (PEM) | Lists every peer certificate is checked against. Keeping them current is up to you. |
+| Check Certificates with OCSP | On by default, under the profile only. Asks each peer certificate's OCSP responder whether it was revoked; when the responder cannot answer, the revocation list decides, and without one the peer is refused. Turn it off on a network with no responder. |
 
 When the profile is on, the service checks the workspace against it at start and after every
 change. It logs either *The workspace meets the FMN Spiral 6 profile* or a warning that names each
@@ -85,7 +86,7 @@ deviation:
 | --- | --- |
 | `tls` | Set the TLS certificate and key. |
 | `trust-anchors` | Set the trusted authorities to the mission's CA. |
-| `revocation` | Set a revocation list. |
+| `revocation` | Set a revocation list, or turn *Check Certificates with OCSP* on. |
 | `open-federation` | Set a domain allow list with the mission's domains. |
 | `labels-off` | Turn ABAC and security labels on, and activate a policy. |
 | `labels-optional` | Turn *Label required on every message* on. |

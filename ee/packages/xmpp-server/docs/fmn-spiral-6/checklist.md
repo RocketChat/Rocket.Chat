@@ -50,6 +50,9 @@ mission's SPIF.
   Without them, peers are checked against the system's public authorities.
 - *Certificate Revocation List (PEM)* (`XMPP_Server_TLS_CRL`): the mission PKI's revocation lists.
   Keeping them current is your job: the server does not fetch them (SREQ-230).
+- *Check Certificates with OCSP* (`XMPP_Server_TLS_OCSP`): on unless the network has no OCSP
+  responder. When a responder cannot answer, the revocation list decides; with neither, the peer
+  is refused.
 - *Domain Allow List* (`XMPP_Server_Domain_Allow_List`): the mission's peer domains. Left empty,
   any domain may federate.
 - *FMN Spiral 6 Profile* (`XMPP_Server_FMN_Profile`): on. This runs the TLS profile (mutual TLS,

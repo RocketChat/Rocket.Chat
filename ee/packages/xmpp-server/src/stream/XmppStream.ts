@@ -26,6 +26,8 @@ export class XmppStream extends Emitter<XmppStreamEvents> {
 
 	private closedEmitted = false;
 
+	private stapledOcsp: Buffer | undefined;
+
 	private readonly maxStanzaSize?: number;
 
 	private readonly logger: Logger;
@@ -146,7 +148,11 @@ export class XmppStream extends Emitter<XmppStreamEvents> {
 					minVersion: options.minVersion,
 					ciphers: options.ciphers,
 					crl: options.crl,
+					requestOCSP: options.requestOCSP,
 					rejectUnauthorized: false,
+				});
+				tlsSocket.once('OCSPResponse', (response: Buffer) => {
+					this.stapledOcsp = response?.length ? response : undefined;
 				});
 				tlsSocket.once('secureConnect', () => secured(tlsSocket));
 				tlsSocket.once('error', fail);
@@ -174,6 +180,11 @@ export class XmppStream extends Emitter<XmppStreamEvents> {
 
 	get tlsSocket(): tls.TLSSocket | undefined {
 		return this.socket instanceof tls.TLSSocket ? this.socket : undefined;
+	}
+
+	/** The OCSP response the peer stapled to its certificate when asked to (fmn-spiral-6 transport-security R9) */
+	get stapledOcspResponse(): Buffer | undefined {
+		return this.stapledOcsp;
 	}
 
 	get remoteAddress(): string | undefined {

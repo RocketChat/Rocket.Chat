@@ -10,6 +10,8 @@ export type XMPPServerConfiguration = {
 	tlsCa: string;
 	/** Revocation lists every peer certificate is checked against, PEM (R2) */
 	tlsCrl: string;
+	/** Whether, under the profile, peer certificates are checked with their OCSP responders (fmn-spiral-6 transport-security R11) */
+	tlsOcsp: boolean;
 	/** Whether the server runs the FMN Spiral 6 profile (R1) */
 	fmnProfile: boolean;
 	/** Where the service is, and where to read about it or ask for an account (fmn-spiral-6 server-info R4) */
@@ -32,6 +34,7 @@ export const XMPP_SETTING_KEYS = [
 	'XMPP_Server_TLS_Key',
 	'XMPP_Server_TLS_CA',
 	'XMPP_Server_TLS_CRL',
+	'XMPP_Server_TLS_OCSP',
 	'XMPP_Server_FMN_Profile',
 	'XMPP_Server_Location',
 	'XMPP_Server_Registration_URL',
@@ -67,6 +70,7 @@ export async function readXMPPServerConfiguration(
 		tlsKey: await get('XMPP_Server_TLS_Key', ''),
 		tlsCa: await get('XMPP_Server_TLS_CA', ''),
 		tlsCrl: await get('XMPP_Server_TLS_CRL', ''),
+		tlsOcsp: await get('XMPP_Server_TLS_OCSP', true),
 		fmnProfile: await get('XMPP_Server_FMN_Profile', false),
 		location: await get('XMPP_Server_Location', ''),
 		registrationUrl: await get('XMPP_Server_Registration_URL', ''),

@@ -11,6 +11,7 @@ import type { Logger } from '../logger';
 import { XmppStream } from './XmppStream';
 import type { DialbackVerdict } from '../s2s/dialback';
 import { generateStreamId } from '../s2s/dialback';
+import type { PeerRevocationCheck, RevocationVerdict } from '../s2s/revocation';
 import { peerCertificateProblem, verifyPeerCertForDomain } from '../s2s/saslExternal';
 import { requiresTrustedPeer, tlsSecurityOptions } from '../s2s/tlsProfile';
 import { xml } from '../xml/build';
@@ -32,6 +33,8 @@ export type InboundSessionDeps = {
 	onClosed(session: InboundSession, error?: Error): void;
 	/** A peer was refused for its certificate (fmn-spiral-6 transport-security R4). */
 	onPeerRejected?(rejection: Omit<XMPPServerEventMap['tls.peerRejected'], 'direction'>): void;
+	/** Refuses a peer whose certificate was revoked (fmn-spiral-6 transport-security R7) */
+	revocation?: PeerRevocationCheck;
 };
 
 /**
@@ -60,6 +63,10 @@ export class InboundSession {
 	private readonly authTimer: NodeJS.Timeout;
 
 	private ageTimer: NodeJS.Timeout | undefined;
+
+	private revocationVerdict: Promise<RevocationVerdict> | undefined;
+
+	private revokedPeer = false;
 
 	constructor(
 		socket: net.Socket,
@@ -138,7 +145,12 @@ export class InboundSession {
 			this.saslAuthenticatedDomain = undefined;
 		}
 
-		this.sendFeatures(to);
+		// SASL EXTERNAL is offered only once the certificate's revocation status is known (fmn-spiral-6 transport-security R10)
+		if (this.revocationVerdict) {
+			void this.revocationVerdict.then(() => this.sendFeatures(to));
+		} else {
+			this.sendFeatures(to);
+		}
 	}
 
 	private sendFeatures(localDomain: string): void {
@@ -176,7 +188,7 @@ export class InboundSession {
 
 	private canOfferSaslExternal(): boolean {
 		const { tlsSocket } = this.stream;
-		if (!tlsSocket || !this.peerFromDomain) {
+		if (!tlsSocket || !this.peerFromDomain || this.revokedPeer) {
 			return false;
 		}
 		return verifyPeerCertForDomain(tlsSocket, this.peerFromDomain);
@@ -218,12 +230,16 @@ export class InboundSession {
 
 		this.stream.send(xml('proceed', { xmlns: NS_TLS }));
 		try {
-			await this.stream.upgradeToTls({
+			const tlsSocket = await this.stream.upgradeToTls({
 				isServer: true,
 				cert: config.tls.cert,
 				key: config.tls.key,
 				ca: config.tls.ca,
 				...tlsSecurityOptions(config),
+			});
+			this.revocationVerdict = this.deps.revocation?.verdict(tlsSocket).then((verdict) => {
+				this.revokedPeer = !verdict.accept;
+				return verdict;
 			});
 			this.stream.restart();
 		} catch (error) {
@@ -255,7 +271,7 @@ export class InboundSession {
 			return failure('invalid-authzid');
 		}
 
-		if (!verifyPeerCertForDomain(tlsSocket, domain)) {
+		if (!verifyPeerCertForDomain(tlsSocket, domain) || (await this.revocationRefusal())) {
 			return failure('not-authorized');
 		}
 
@@ -322,15 +338,23 @@ export class InboundSession {
 			return false;
 		}
 		const { tlsSocket } = this.stream;
-		const reason = tlsSocket ? peerCertificateProblem(tlsSocket, domain) : 'no-tls';
-		if (!reason) {
+		const problem = tlsSocket ? peerCertificateProblem(tlsSocket, domain) : 'no-tls';
+		const revoked = problem ? undefined : await this.revocationRefusal();
+		if (!problem && !revoked) {
 			return false;
 		}
-		const detail = tlsSocket?.authorizationError ? String(tlsSocket.authorizationError) : undefined;
-		this.logger.warn({ domain, reason, remote: this.remoteAddress }, 'Peer certificate refused');
+		const reason = problem ?? 'untrusted-certificate';
+		const detail = revoked ?? (tlsSocket?.authorizationError ? String(tlsSocket.authorizationError) : undefined);
+		this.logger.warn({ domain, reason, detail, remote: this.remoteAddress }, 'Peer certificate refused');
 		this.deps.onPeerRejected?.({ domain, reason, ...(detail && { detail }) });
 		await this.stream.close({ condition: 'policy-violation', text: 'A trusted certificate for the domain is required' });
 		return true;
+	}
+
+	/** Why the peer's certificate is refused for its revocation status, when it is (fmn-spiral-6 transport-security R10) */
+	private async revocationRefusal(): Promise<string | undefined> {
+		const verdict = await this.revocationVerdict;
+		return verdict && !verdict.accept ? verdict.detail : undefined;
 	}
 
 	private async handleDialbackVerify(stanza: Element): Promise<void> {
