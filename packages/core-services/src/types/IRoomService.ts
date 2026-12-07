@@ -69,6 +69,8 @@ export interface IRoomService {
 	addUserRoleRoomScoped(fromUserId: string, userId: string, roomId: string, role: 'moderator' | 'owner' | 'leader' | 'user'): Promise<void>;
 	/** Takes a room role from a member on behalf of `fromUserId`, as far as their permissions allow */
 	removeUserRoleRoomScoped(fromUserId: string, userId: string, roomId: string, role: 'moderator' | 'owner'): Promise<void>;
+	/** Makes a member a moderator of a room at the request of one of its moderators, whether or not `set-moderator` covers them */
+	addModeratorForRoomModerator(fromUserId: string, roomId: string, userId: string): Promise<void>;
 	/** Mutes or unmutes a member on behalf of `fromUserId`, as far as their permissions allow */
 	setMemberVoice(fromUserId: string, roomId: string, username: string, voice: boolean): Promise<void>;
 	/** Adds users to a room on behalf of `fromUserId`, as far as their permissions allow */

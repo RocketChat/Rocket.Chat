@@ -12,10 +12,14 @@ export type MucAdminItem = { nick?: string; jid?: string; role?: MucRole | 'none
 
 export type MucAdminRequest = { kind: 'set'; items: MucAdminItem[] } | { kind: 'list'; role?: MucRole; affiliation?: MucListAffiliation };
 
-/** A change as the room hands it to Rocket.Chat: who it applies to, by bare JID, and what it does (fmn-spiral-6 managed-rooms R9) */
+/**
+ * A change as the room hands it to Rocket.Chat: who it applies to, by bare JID, and what it does (fmn-spiral-6 managed-rooms R9).
+ * `moderator` grants moderator status, which Rocket.Chat keeps as the room's moderator role (R9, R13).
+ */
 export type MucAdminChange = { targetJid: string; reason?: string } & (
 	| { kick: true }
 	| { voice: boolean }
+	| { moderator: true }
 	| { affiliation: MucListAffiliation }
 );
 

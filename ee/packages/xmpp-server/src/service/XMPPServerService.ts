@@ -919,7 +919,11 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 					archiveIdOf: (params) =>
 						this.archiveIdOf(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
 					administerRoom: (params) =>
-						this.administerRoom(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
+						this.administerRoom(
+							normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`),
+							params,
+							config.fmnProfile,
+						),
 					listRoomAffiliation: (params) =>
 						this.listRoomAffiliation(
 							normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`),
@@ -1141,10 +1145,12 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	/**
 	 * Makes a change an admin request asks of a hosted room, in Rocket.Chat as the requester, so their permissions there decide.
 	 * Affiliation changes keep XEP-0045's ranks: owners change anyone, admins only those below them (fmn-spiral-6 managed-rooms R9).
+	 * Under the FMN profile a room moderator may also make moderators (R13).
 	 */
 	private async administerRoom(
 		mucDomain: string,
 		{ roomId, requesterJid, change }: Parameters<NonNullable<MucDelegates['administerRoom']>>[0],
+		fmnProfile = false,
 	): Promise<MucAdminOutcome> {
 		const request = await this.roomRequest(mucDomain, roomId, requesterJid);
 		if ('condition' in request) {
@@ -1160,6 +1166,13 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 				await Room.removeUserFromRoomAs(actor._id, room._id, target.username);
 			} else if ('voice' in change) {
 				await Room.setMemberVoice(actor._id, room._id, target.username, change.voice);
+			} else if ('moderator' in change) {
+				return await this.grantModerator(
+					{ room, actor, affiliation: request.affiliation, requesterJid },
+					change.targetJid,
+					target,
+					fmnProfile,
+				);
 			} else {
 				const subscription = await Subscriptions.findOneByRoomIdAndUserId(room._id, target._id, { projection: { roles: 1, status: 1 } });
 				const from = affiliationOf(subscription);
@@ -1183,6 +1196,37 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			this.logger.error({ msg: 'Failed to administer a hosted room', room: room._id, err });
 			return { ok: false, condition: 'internal-server-error' };
 		}
+	}
+
+	/**
+	 * Makes an occupant a moderator, which Rocket.Chat keeps as the room's moderator role (R9). An owner does it as themself; under the
+	 * FMN profile a room moderator has the room do it for them, and the audit log names them (R13).
+	 */
+	private async grantModerator(
+		request: { room: Pick<IRoom, '_id' | 'name'>; actor: IUser; affiliation: MucListAffiliation; requesterJid: string },
+		targetJid: string,
+		target: Pick<IUser, '_id' | 'username'>,
+		fmnProfile: boolean,
+	): Promise<MucAdminOutcome> {
+		const { room, actor, affiliation } = request;
+		const from = affiliationOf(await Subscriptions.findOneByRoomIdAndUserId(room._id, target._id, { projection: { roles: 1, status: 1 } }));
+		if (from === 'admin' || from === 'owner') {
+			return { ok: true };
+		}
+		if (affiliation === 'owner') {
+			await this.changeAffiliation(actor._id, room._id, { _id: target._id, username: target.username ?? targetJid }, from, 'admin');
+			return { ok: true };
+		}
+		if (affiliation !== 'admin' || !fmnProfile) {
+			return { ok: false, condition: 'forbidden' };
+		}
+		await Room.addModeratorForRoomModerator(actor._id, room._id, target._id);
+		await recordSecurityEvent(this.logger, 'xmpp.room.moderator.granted', {
+			room: { _id: room._id, name: room.name },
+			requester: toBareJid(request.requesterJid),
+			member: targetJid,
+		});
+		return { ok: true };
 	}
 
 	/** Gives a user an affiliation through the Rocket.Chat changes that stand for it: a ban, membership, the owner or moderator role */

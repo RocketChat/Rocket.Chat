@@ -10,6 +10,7 @@ const Room = {
 	addUsersToRoomAs: jest.fn(),
 	addUserRoleRoomScoped: jest.fn(),
 	removeUserRoleRoomScoped: jest.fn(),
+	addModeratorForRoomModerator: jest.fn(),
 	saveRoomTopic: jest.fn(),
 };
 const hasPermission = jest.fn();
@@ -55,7 +56,11 @@ const configuration = { domain: 'rc.tld', port: 5269, mucSubdomain: 'conference'
 const remote = (jid: string) => ({ _id: `u-${jid}`, username: jid, xmppFederation: { version: 1 } });
 
 /** Bob, a remote user, asks about room r1; each user's subscription to it is `subscriptions[username]` */
-const setup = (subscriptions: Record<string, { roles?: string[]; status?: string } | null>, users: Record<string, unknown> = {}) => {
+const setup = (
+	subscriptions: Record<string, { roles?: string[]; status?: string } | null>,
+	users: Record<string, unknown> = {},
+	fmnProfile = false,
+) => {
 	mockModel('Rooms', { findOneByXMPPMucJid: async () => ({ _id: 'r1', t: 'p', name: 'team' }) });
 	mockModel('Users', {
 		findOneByUsername: async (username: string) =>
@@ -71,7 +76,7 @@ const setup = (subscriptions: Record<string, { roles?: string[]; status?: string
 	});
 	const service = new XMPPServerService();
 	(service as unknown as { server: { domain: string } }).server = { domain: 'rc.tld' };
-	const { delegates } = service.toCoreConfig(configuration as unknown as XMPPServerConfiguration);
+	const { delegates } = service.toCoreConfig({ ...configuration, fmnProfile } as unknown as XMPPServerConfiguration);
 	const administer = (change: Record<string, unknown>) =>
 		delegates?.administerRoom?.({ roomId: 'team', requesterJid: 'bob@remote.tld/pc', change: change as never });
 	return { delegates, administer };
@@ -153,6 +158,52 @@ describe('XMPPServerService room administration (fmn-spiral-6 managed-rooms R9, 
 			condition: 'item-not-found',
 		});
 		expect(Room.setUserBanned).not.toHaveBeenCalled();
+	});
+
+	it('makes a moderator through the room moderator role, as the owner asking (R9, SREQ-140)', async () => {
+		const { administer } = setup({
+			'bob@remote.tld': { roles: ['owner'] },
+			'carol@remote.tld': {},
+			'dave@remote.tld': { roles: ['moderator'] },
+		});
+
+		await expect(administer({ targetJid: 'carol@remote.tld', moderator: true })).resolves.toEqual({ ok: true });
+		await expect(administer({ targetJid: 'dave@remote.tld', moderator: true })).resolves.toEqual({ ok: true });
+
+		expect(Room.addUserRoleRoomScoped).toHaveBeenCalledTimes(1);
+		expect(Room.addUserRoleRoomScoped).toHaveBeenCalledWith('u-bob@remote.tld', 'u-carol@remote.tld', 'r1', 'moderator');
+		expect(Room.addModeratorForRoomModerator).not.toHaveBeenCalled();
+	});
+
+	it('lets a room moderator make a moderator under the FMN profile, through the room, and audits who asked (R13)', async () => {
+		const createAuditServerEvent = jest.fn(async () => undefined);
+		const { administer } = setup({ 'bob@remote.tld': { roles: ['moderator'] }, 'carol@remote.tld': {} }, {}, true);
+		mockModel('ServerEvents', { createAuditServerEvent });
+
+		await expect(administer({ targetJid: 'carol@remote.tld', moderator: true })).resolves.toEqual({ ok: true });
+
+		expect(Room.addModeratorForRoomModerator).toHaveBeenCalledWith('u-bob@remote.tld', 'r1', 'u-carol@remote.tld');
+		expect(Room.addUserRoleRoomScoped).not.toHaveBeenCalled();
+		expect(createAuditServerEvent).toHaveBeenCalledWith(
+			'xmpp.room.moderator.granted',
+			{ room: { _id: 'r1', name: 'team' }, requester: 'bob@remote.tld', member: 'carol@remote.tld' },
+			{ type: 'system', reason: 'xmpp-federation' },
+		);
+	});
+
+	it('refuses a room moderator’s grant off the FMN profile, and a member’s under it (R13)', async () => {
+		const off = setup({ 'bob@remote.tld': { roles: ['moderator'] }, 'carol@remote.tld': {} });
+		await expect(off.administer({ targetJid: 'carol@remote.tld', moderator: true })).resolves.toEqual({
+			ok: false,
+			condition: 'forbidden',
+		});
+
+		const member = setup({ 'bob@remote.tld': {}, 'carol@remote.tld': {} }, {}, true);
+		await expect(member.administer({ targetJid: 'carol@remote.tld', moderator: true })).resolves.toEqual({
+			ok: false,
+			condition: 'forbidden',
+		});
+		expect(Room.addModeratorForRoomModerator).not.toHaveBeenCalled();
 	});
 
 	it('lists who holds an affiliation to those XEP-0045 lets read the list (§9.2, §10.5)', async () => {

@@ -514,9 +514,8 @@ export class MucRoom {
 			if (item.role === 'none') {
 				return { targetJid, kick: true, ...reason };
 			}
-			// Rocket.Chat has no moderator for one visit: a moderator is a room admin (managed-rooms Q1)
 			if (item.role === 'moderator') {
-				return { targetJid, affiliation: 'admin', ...reason };
+				return { targetJid, moderator: true, ...reason };
 			}
 			return { targetJid, voice: item.role === 'participant', ...reason };
 		}

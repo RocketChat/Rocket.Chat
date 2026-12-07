@@ -112,12 +112,14 @@ describe('room administration (fmn-spiral-6 managed-rooms R9, R10)', () => {
 		expect(administer).not.toHaveBeenCalled();
 	});
 
-	it('makes a moderator by making them an admin, which only admins and owners may ask (Q1, SREQ-140)', async () => {
+	it('hands a moderator grant to Rocket.Chat, which only admins and owners may ask (R9, R13, SREQ-140)', async () => {
 		const { room, administer } = await setup();
 
 		await room.answerAdminQuery(adminIq('bob@remote.tld/pc', "<item nick='carol' role='moderator'/>"));
+		expect(administer).toHaveBeenCalledWith(expect.objectContaining({ change: { targetJid: 'carol@remote.tld', moderator: true } }));
 
-		expect(administer).toHaveBeenCalledWith(expect.objectContaining({ change: { targetJid: 'carol@remote.tld', affiliation: 'admin' } }));
+		expect(errorOf(await room.answerAdminQuery(adminIq('carol@remote.tld/pc', "<item nick='dave' role='moderator'/>")))).toBe('forbidden');
+		expect(administer).toHaveBeenCalledTimes(1);
 	});
 
 	it('hands affiliation changes to Rocket.Chat, and removes a banned occupant at once with 301 (SREQ-141, 142, 144, 145)', async () => {

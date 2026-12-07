@@ -44,5 +44,12 @@ export interface IServerEventXmppRoomJoinRefused extends IAuditServerEventType<
 	t: 'xmpp.room.join.refused';
 }
 
+/** A room moderator made a member a moderator from their XMPP client, which Rocket.Chat's `set-moderator` does not cover (fmn-spiral-6 managed-rooms R13) */
+export interface IServerEventXmppRoomModeratorGranted extends IAuditServerEventType<
+	{ key: 'room'; value: MinimalRoom } | { key: 'requester'; value: string } | { key: 'member'; value: string }
+> {
+	t: 'xmpp.room.moderator.granted';
+}
+
 /** The federation security events (fmn-spiral-6 accounting R1) */
 export type XmppAuditServerEventKey = Extract<keyof IServerEvents, `xmpp.${string}`>;

@@ -19,6 +19,7 @@ const FederationActions = { shouldPerformFederationAction: sandbox.stub() };
 const Rooms = { findOneByJoinCodeAndId: sandbox.stub() };
 const Subscriptions = {
 	findByRoomId: sandbox.stub(),
+	findOneByRoomIdAndUserId: sandbox.stub(),
 	findByUserIdAndRoomIds: sandbox.stub(),
 	updateOne: sandbox.stub(),
 	createWithRoomAndUser: sandbox.stub(),
@@ -716,6 +717,23 @@ describe('RoomService', () => {
 			await service.saveRoomName('room-id', 'user-id', 'new-name');
 
 			expect(saveRoomName.calledOnceWithExactly('room-id', 'new-name', user)).to.be.true;
+		});
+	});
+
+	describe('addModeratorForRoomModerator (fmn-spiral-6 managed-rooms R13)', () => {
+		it('makes the member a moderator for a moderator of the room, without asking for set-moderator', async () => {
+			Subscriptions.findOneByRoomIdAndUserId.resolves({ roles: ['moderator'] });
+
+			await service.addModeratorForRoomModerator('from-id', 'room-id', 'user-id');
+
+			expect(roleMethods.addRoomModerator.calledOnceWithExactly('from-id', 'room-id', 'user-id', { byRoomModerator: true })).to.be.true;
+		});
+
+		it('refuses anyone who is not a moderator of the room', async () => {
+			Subscriptions.findOneByRoomIdAndUserId.resolves({ roles: ['owner'] });
+
+			await expect(service.addModeratorForRoomModerator('from-id', 'room-id', 'user-id')).to.be.rejectedWith('Not allowed');
+			expect(roleMethods.addRoomModerator.notCalled).to.be.true;
 		});
 	});
 

@@ -303,6 +303,14 @@ export class RoomService extends ServiceClassInternal implements IRoomService {
 		await (role === 'owner' ? removeRoomOwner : removeRoomModerator)(fromUserId, roomId, userId);
 	}
 
+	async addModeratorForRoomModerator(fromUserId: string, roomId: string, userId: string): Promise<void> {
+		const requester = await Subscriptions.findOneByRoomIdAndUserId(roomId, fromUserId, { projection: { roles: 1 } });
+		if (!requester?.roles?.includes('moderator')) {
+			throw new ClientSafeError('error-not-allowed', 'Not allowed', { method: 'addModeratorForRoomModerator' });
+		}
+		await addRoomModerator(fromUserId, roomId, userId, { byRoomModerator: true });
+	}
+
 	async setMemberVoice(fromUserId: string, roomId: string, username: string, voice: boolean): Promise<void> {
 		await (voice ? unmuteUserInRoom : muteUserInRoom)(fromUserId, { rid: roomId, username });
 	}
