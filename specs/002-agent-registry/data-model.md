@@ -1,0 +1,120 @@
+# Data Model: Agent Registry
+
+**Status**: Draft. Decisions 1 to 3 in [research.md](research.md) are confirmed:
+access through roles, the agent fields in the user document, `bio` as the description,
+and `user.active` tied to the agent status.
+
+## Entities
+
+### Agent (the user document, `users`)
+
+Each agent is one user. The service creates it at Save draft, to reserve the username.
+
+| Field | Type | Rule |
+|-------|------|------|
+| `type` | `'agent'` | The members list (FR-047) and the mention icon (FR-043) group on it. |
+| `name`, `username`, avatar | existing | FR-009. `username` never changes (FR-012). |
+| `bio` | existing | The description. 200 characters at most (FR-013). |
+| `active` | `boolean` | True exactly when `agent.status` is `'active'`. |
+| `roles` | existing | The agent's own roles. Not the access roles. |
+| `services.resume.loginTokens[]` | existing | The agent token, as an `IPersonalAccessToken`. One per agent. `name`, `createdAt` and `lastTokenPart` cover the token row (FR-030). |
+| `agent.status` | `'draft' \| 'active' \| 'disabled'` | FR-004. |
+| `agent.noOwner` | `true`, optional | Set when the owner is deactivated (FR-060). Cleared when a new owner is assigned (FR-063). |
+| `agent.ownerId` | `IUser['_id']` | Defaults to the creator (FR-014). |
+| `agent.createdBy` | `IUser['_id']` | FR-027. |
+| `agent.scope` | `'dms' \| 'channels' \| 'channels_and_dms'` | FR-019. |
+| `agent.channelIds` | `IRoom['_id'][]` | Empty when `scope` is `'dms'`. Saved while Draft (FR-040). |
+| `agent.accessRoles` | `['*'] \| IRole['_id'][]` | Required. See the access rules. |
+
+`createdAt` and `_updatedAt` come from the user. `_updatedAt` drives the default sort (FR-006).
+
+Indexes on `Users`, all partial on `type: 'agent'`:
+
+- `{ 'agent.status': 1, _updatedAt: -1 }` for the list filter and default sort.
+- `{ 'agent.ownerId': 1 }` to flag an owner's agents on deactivation (FR-060).
+- `{ 'agent.accessRoles': 1 }` for the mention filter (FR-043).
+
+Name and username search use the existing indexes.
+
+Projections: `users.list` and `users.info` use allowlists, so `agent` stays hidden by default.
+The agent admin endpoints add it.
+
+### Agent access role (new role, `rocketchat_roles`)
+
+The service creates one custom role per agent, with the agent.
+
+| Field | Value |
+|-------|-------|
+| `_id` | Random, as for every custom role. `agent.accessRoles` stores this id. |
+| `name` | `agent:<username>` |
+| `scope` | `'Users'` |
+| `description` | Empty, so the role is never public. |
+| `protected` | `true` |
+
+Rules:
+
+- Only the agent screen changes who holds the role. Administration › Roles refuses it.
+- The role holds no permissions. The permissions table hides it.
+- Delete agent deletes the role and removes it from every user.
+
+### Approval request (new, `rocketchat_agent_approvals`)
+
+| Field | Type | Rule |
+|-------|------|------|
+| `_id` | `string` | |
+| `agentId` | `IUser['_id']` | |
+| `rid`, `tmid` | `string` | Where the card lives. |
+| `msgId` | `string` | The card message. |
+| `requestedBy` | `IUser['_id']` | The asker, the only approver (FR-053). |
+| `action`, `effect` | `string` | What the card shows (FR-052). |
+| `kind` | `'change_data' \| 'post_on_behalf' \| 'change_permissions' \| 'external_call'` | FR-051. |
+| `state` | `'pending' \| 'approved' \| 'rejected' \| 'expired' \| 'cancelled'` | |
+| `expiresAt` | `Date` | 10 minutes after the request (assumption). |
+| `decidedAt`, `decidedBy` | `Date`, `IUser['_id']` | FR-054. |
+
+`cancelled` is not in the spec's list. Disable needs it (FR-034).
+
+Indexes: `{ agentId: 1, state: 1 }` to cancel on disable; `{ requestedBy: 1, state: 1 }`
+for the badge (FR-064); `{ state: 1, expiresAt: 1 }` for the expiry job.
+
+## Access rules
+
+- `accessRoles` is `['*']`, or a list of role ids. It never mixes the two.
+- Anyone who can edit the agent may add any `scope: 'Users'` role.
+- Every role id names a role with `scope: 'Users'`. A save rejects room roles.
+- An empty list means nobody. A draft may save with it. Activate rejects it.
+- The access picker offers the `agent:<username>` role by default.
+- When an admin deletes a role, the service removes its id from every agent.
+
+- Only human users qualify. An asker whose `type` is `'agent'`, `'bot'` or `'app'` never qualifies.
+- `'*'` excludes holders of the `guest` role. A picked role still applies to guests who hold it.
+
+**May user U use agent X?** U is human, and either `accessRoles` is `['*']` and U does not hold
+`guest`, or `accessRoles` shares an id with `U.roles`.
+
+**Mention suggestions for U** (FR-043): one `Users` query,
+`{ type: 'agent', 'agent.accessRoles': { $in: [...U.roles] } }`, with `'*'` added to the list
+unless U holds `guest`. The service skips the query for non-human askers. The status rules for
+greyed-out agents (FR-057) apply on top.
+
+## State transitions
+
+| From | Event | To | `user.active` |
+|------|-------|----|---------------|
+| — | Save draft | `draft` | false |
+| — | Activate on create | `active` | true |
+| `draft` | Activate, owner active | `active`, joins `channelIds` (FR-042) | true |
+| `active` | Disable | `disabled`, pending approvals → `cancelled` | false |
+| `disabled` | Activate, owner active | `active` | true |
+| any | Owner deactivated | `disabled`, `noOwner: true`, pending approvals → `cancelled` | false |
+| `disabled` + `noOwner` | Owner assigned | `disabled`, `noOwner` removed (FR-063) | false |
+| `disabled` + `noOwner` | Activate | rejected (FR-063a) | false |
+| any | Delete | user deactivated, token removed, access role deleted | false |
+
+With `user.active` false, the existing login check refuses the token. That covers FR-033 and
+FR-034 without new checks. Before implementation, check the room-ownership side effects of the
+deactivation path ([research.md, Decision 3](research.md#decision-3--description-account-state-existing-roles-confirmed)).
+
+## Open points
+
+See [research.md](research.md#points-to-decide).

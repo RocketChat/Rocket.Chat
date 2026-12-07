@@ -115,7 +115,7 @@ A user tries to use a disabled agent, or an agent whose owner left. The user lea
 3. **Given** a DM with a disabled agent, **When** the user opens it, **Then** the history shows and the composer is locked with the same advice.
 4. **Given** the owner's account is deactivated, **When** the deactivation completes, **Then** the agent is disabled and flagged "No owner".
 5. **Given** an agent with no owner, **When** a user mentions it, **Then** only that user sees that a workspace admin must assign a new owner.
-6. **Given** an agent with no owner, **When** a workspace admin assigns an owner, **Then** the agent returns to its last status.
+6. **Given** an agent with no owner, **When** a workspace admin assigns an owner, **Then** the "No owner" flag clears and the agent stays Disabled until someone activates it.
 
 ---
 
@@ -176,8 +176,8 @@ A user works in another room while an approval waits for them. The user sees tha
 
 - **FR-019**: Users MUST be able to set where the agent works: DMs only, Channels and DMs, or Channels only.
 - **FR-020**: Users MUST be able to pick channels when the agent may work in channels.
-- **FR-021**: Users MUST be able to set who can use the agent: All users, Selected users, or All except selected users.
-- **FR-022**: Only the owner or a workspace admin MUST be able to change who can use the agent.
+- **FR-021**: Users MUST be able to set who can use the agent: All users, or the holders of one or more roles. System MUST create a role for each agent and offer it by default. Users MAY add other workspace roles. Only human users MUST qualify: agents, bots and app users never do. "All users" MUST exclude guests; a picked role MUST still apply to guests who hold it.
+- **FR-022**: Only the owner or a workspace admin MUST be able to change who can use the agent. Only the agent's own screen MUST change who holds the agent's role. That role MUST hold no permissions.
 - **FR-023**: Only workspace admins MUST be able to create agents. The owner and workspace admins MUST be able to edit, activate, disable and delete an agent and manage its token.
 - **FR-024**: In a DM, the agent MUST answer only from its own channels that the asker can access.
 - **FR-025**: In a channel, the agent MUST answer only from content that every member of that channel can see.
@@ -236,7 +236,8 @@ A user works in another room while an approval waits for them. The user sees tha
 - **FR-060**: When the owner's account is deactivated, System MUST disable the agent and flag it "No owner". The owner's name MUST show struck through.
 - **FR-061**: When someone mentions an agent with no owner, only that person MUST see that a workspace admin must assign a new owner.
 - **FR-062**: The details of an agent with no owner MUST show a "No active owner" callout with Assign owner.
-- **FR-063**: Assigning a new owner MUST return the agent to its last status and give the new owner the owner's rights.
+- **FR-063**: Assigning a new owner MUST clear the "No owner" flag and give the new owner the owner's rights. The agent MUST stay Disabled. System MUST NOT restore its earlier status.
+- **FR-063a**: Activate MUST require an active owner. System MUST reject the activation of an agent flagged "No owner".
 
 **Pending approvals elsewhere (nice to have)**
 
@@ -250,7 +251,7 @@ A user works in another room while an approval waits for them. The user sees tha
 
 - **Agent**: a non-human member of the workspace. It has a name, username, avatar, description, status, owner, creator and creation date.
 - **Agent token**: the credential the agent uses to connect. One per agent, with a name, creation date, last characters and a revoked state.
-- **Access policy**: where the agent works (DMs, channels or both), its channel list, and who can use it.
+- **Access policy**: where the agent works (DMs, channels or both), its channel list, and the roles whose holders can use it.
 - **Approval request**: a proposed sensitive action. It has the action, its effect, the asker, an expiry and a state: pending, approved, rejected or expired.
 
 ## Success Criteria *(mandatory)*
