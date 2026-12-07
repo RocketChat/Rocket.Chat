@@ -57,42 +57,48 @@ function ColorSettingInput({
 				{hasResetButton && <ResetSettingButton onClick={onResetButtonClick} />}
 			</FieldRow>
 			<FieldRow>
-				<ColorEditorRow>
-					{editor === 'color' && (
-						<InputBox
+				<ColorEditorRow
+					value={
+						<>
+							{editor === 'color' && (
+								<InputBox
+									type='color'
+									id={_id}
+									value={value}
+									placeholder={placeholder}
+									disabled={disabled}
+									readOnly={readonly}
+									autoComplete={autocomplete === false ? 'off' : undefined}
+									onChange={handleChange}
+								/>
+							)}
+							{editor === 'expression' && (
+								<TextInput
+									id={_id}
+									value={value}
+									placeholder={placeholder}
+									disabled={disabled}
+									readOnly={readonly}
+									autoComplete={autocomplete === false ? 'off' : undefined}
+									onChange={handleChange}
+								/>
+							)}
+						</>
+					}
+					editor={
+						<Select
 							type='color'
-							id={_id}
-							value={value}
-							placeholder={placeholder}
+							id={`${_id}_editor`}
+							aria-label={t('Setting_color_editor', { setting: label })}
+							value={editor}
 							disabled={disabled}
 							readOnly={readonly}
 							autoComplete={autocomplete === false ? 'off' : undefined}
-							onChange={handleChange}
+							onChange={handleEditorTypeChange}
+							options={allowedTypes.map((type) => [type, t(type)])}
 						/>
-					)}
-					{editor === 'expression' && (
-						<TextInput
-							id={_id}
-							value={value}
-							placeholder={placeholder}
-							disabled={disabled}
-							readOnly={readonly}
-							autoComplete={autocomplete === false ? 'off' : undefined}
-							onChange={handleChange}
-						/>
-					)}
-					<Select
-						type='color'
-						id={`${_id}_editor`}
-						aria-label={t('Setting_color_editor', { setting: label })}
-						value={editor}
-						disabled={disabled}
-						readOnly={readonly}
-						autoComplete={autocomplete === false ? 'off' : undefined}
-						onChange={handleEditorTypeChange}
-						options={allowedTypes.map((type) => [type, t(type)])}
-					/>
-				</ColorEditorRow>
+					}
+				/>
 			</FieldRow>
 			<FieldHint>Variable name: {_id.replace(/theme-color-/, '@')}</FieldHint>
 			{hint && <FieldHint>{hint}</FieldHint>}
