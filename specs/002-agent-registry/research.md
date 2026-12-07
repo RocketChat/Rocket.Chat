@@ -168,3 +168,34 @@ Small fields on the user, lists in a side collection. Without user lists, it col
 ## Points to decide
 
 None in the data model.
+
+## Contracts — choices to confirm
+
+**Scope**: the endpoints of Administration › Agents. See
+[contracts/admin-agents-api.md](contracts/admin-agents-api.md).
+
+| # | Fact | Evidence |
+|---|------|----------|
+| F17 | A route takes `twoFactorRequired: true` and `license: [...]`. | `apps/meteor/server/api/definition.ts:133`, `apps/meteor/ee/server/api/exchange.ts:38` |
+| F18 | An EE feature registers its endpoints in its own folder and extends `Endpoints` from there. | `apps/meteor/ee/server/api/abac/index.ts` |
+| F19 | Personal access tokens already use 2FA endpoints and store `lastTokenPart` as 6 characters. | `apps/meteor/server/api/v1/users.ts:1350`, `apps/meteor/imports/personal-access-tokens/server/api/methods/generateToken.ts` |
+| F20 | `users.autocomplete` returns users of any `type`. | `apps/meteor/server/api/v1/users.ts:1782` |
+| F21 | A license add-on is an external module named `<a>.<b>`. The route's `license` option checks it through `hasModule`. | `packages/core-typings/src/license/LicenseModule.ts:33`, `apps/meteor/ee/server/api/v1/middlewares/license.ts` |
+
+Each row is an agent's choice and stays a gap until a person confirms it. The Status column records each decision.
+
+| # | Choice | Alternative | Status |
+|---|--------|-------------|--------|
+| C1 | The license add-on `chat.rocket.ai` gates every endpoint (F21). | A new internal module. | Confirmed (2026-12-07) |
+| C2 | A new permission, `manage-agents`, for `admin`. Owner rights come from `agent.ownerId`, checked in the service. | One permission per action. | Confirmed (2026-12-07) |
+| C3 | `agents.create` needs 2FA, because it issues the first token (FR-028). `agents.update`, `activate`, `disable` and `delete` need none. | 2FA on delete too, since it revokes the token. | Open |
+| C4 | Create returns the token and user id once, for drafts as well. | Issue the token at Activate. | Open |
+| C5 | Access input is `{ type: 'all' }` or `{ type: 'roles', includeAgentRole, roleIds }`. The server stores `accessRoles`. | A placeholder id for the agent role inside `roleIds`. | Open |
+| C6 | The Access tab manages the agent role's holders: `agentRoleUserIds` on create, `agentRole.add`/`remove` on update, and a paged `agents.agentRole.users`. | No user picker; holders come only from another flow. | Open |
+| C7 | Lifecycle actions are separate endpoints: `activate`, `disable`, `delete`. Owner assignment goes through `agents.update`. | A `status` field on `agents.update`; a separate `agents.assignOwner`. | Open |
+| C8 | Delete sends `confirmUsername`, and the server checks it. | A client-only check. | Open |
+| C9 | The server names the token. The body carries no `tokenName`. | The admin names the token. | Open |
+| C10 | `total` and `activeCount` ignore the list filters. | Counts that follow the filters. | Open |
+| C11 | Sort by status is alphabetical on the stored value. | A fixed order: Active, Draft, Disabled. | Open |
+| C12 | Activate rejects a channel scope with no channels. | Activate with no channels. | Rejected (2026-12-07): Activate allows no channels. |
+| C13 | `channelIds`, `agentRoleUserIds` and each `agentRole` list cap at 100 items. | Another cap. | Open |
