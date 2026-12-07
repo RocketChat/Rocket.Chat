@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
+import { useState } from 'react';
 import { action } from 'storybook/actions';
 
 import {
@@ -6,15 +7,14 @@ import {
 	SidebarAccordion,
 	SidebarAccordionItem,
 	SidebarBanner,
+	SidebarBannerLink,
 	SidebarCollapseGroup,
 	SidebarFooterContent,
-	SidebarItemAction,
 	SidebarLink,
 	SidebarItemBadge,
 	SidebarMedia,
 	SidebarMediaTitle,
 	SidebarMediaController,
-	SidebarListItem,
 	SidebarSection,
 	SidebarFooter,
 } from '.';
@@ -38,10 +38,6 @@ export default {
 		},
 	},
 	argTypes: {
-		collapsed: {
-			control: 'boolean',
-			description: 'Renders the sidebar in its collapsed (narrow) state.',
-		},
 		children: {
 			control: false,
 			description: 'Content of the sidebar.',
@@ -57,11 +53,10 @@ export const Default: Story = {
 			<Sidebar {...args}>
 				<SidebarBanner
 					title='You’ve reached the limit active contacts this month'
-					linkText='Learn more'
-					linkProps={{ href: '#' }}
-					onClick={action('click')}
 					addon={<Icon name='warning' color='danger' size='x24' />}
-				/>
+				>
+					<SidebarBannerLink href='#'>Learn more</SidebarBannerLink>
+				</SidebarBanner>
 				<SidebarSection>
 					<TextInput endAddon={<Icon name='magnifier' size='x20' />} small placeholder='Search' />
 					<IconButton icon='sort' title='Sort' size='medium' />
@@ -69,25 +64,42 @@ export const Default: Story = {
 				<SidebarAccordion>
 					<SidebarAccordionItem
 						title='Omnichannel'
-						badge={<SidebarItemBadge title='25 unred messages' children={25} variant='primary' />}
+						badge={
+							<SidebarItemBadge title='25 unred messages' variant='primary'>
+								25
+							</SidebarItemBadge>
+						}
 						defaultExpanded
 					>
 						<SidebarLink
 							icon='arrow-down-box'
 							href='#'
 							selected
-							badge={<SidebarItemBadge title='12 unread messages' children={12} variant='primary' />}
+							badge={
+								<SidebarItemBadge title='12 unread messages' variant='primary'>
+									12
+								</SidebarItemBadge>
+							}
 							menu={<MenuTemplate />}
 						>
 							All
 						</SidebarLink>
-						<SidebarLink icon='user' href='#' badge={<SidebarItemBadge title='10 unread messages' children={10} />} menu={<MenuTemplate />}>
+						<SidebarLink
+							icon='user'
+							href='#'
+							badge={<SidebarItemBadge title='10 unread messages'>10</SidebarItemBadge>}
+							menu={<MenuTemplate />}
+						>
 							Assigned to me
 						</SidebarLink>
 						<SidebarLink
 							icon='queue'
 							href='#'
-							badge={<SidebarItemBadge title='3 unread messages' children={3} variant='danger' />}
+							badge={
+								<SidebarItemBadge title='3 unread messages' variant='danger'>
+									3
+								</SidebarItemBadge>
+							}
 							menu={<MenuTemplate />}
 						>
 							Unassigned
@@ -99,12 +111,20 @@ export const Default: Story = {
 					<SidebarAccordionItem
 						title='Team chat'
 						defaultExpanded={true}
-						badge={<SidebarItemBadge title='99+ unread messages' children='99+' variant='danger' />}
+						badge={
+							<SidebarItemBadge title='99+ unread messages' variant='danger'>
+								99+
+							</SidebarItemBadge>
+						}
 					>
 						<SidebarCollapseGroup
 							title='Favorites'
 							defaultExpanded
-							badge={<SidebarItemBadge title='99+ unread messages' children='99+' variant='danger' />}
+							badge={
+								<SidebarItemBadge title='99+ unread messages' variant='danger'>
+									99+
+								</SidebarItemBadge>
+							}
 							menu={
 								<SidebarCollapseGroupMenu>
 									<MenuTemplate />
@@ -118,7 +138,11 @@ export const Default: Story = {
 						<SidebarCollapseGroup
 							title='Teams'
 							defaultExpanded
-							badge={<SidebarItemBadge title='99+ unread messages' children='99+' variant='danger' />}
+							badge={
+								<SidebarItemBadge title='99+ unread messages' variant='danger'>
+									99+
+								</SidebarItemBadge>
+							}
 							menu={
 								<SidebarCollapseGroupMenu>
 									<MenuTemplate />
@@ -126,14 +150,15 @@ export const Default: Story = {
 							}
 						>
 							<Condensed />
-							<SidebarListItem>
-								<SidebarItemAction onClick={action('add team')}>Add team</SidebarItemAction>
-							</SidebarListItem>
 						</SidebarCollapseGroup>
 						<SidebarCollapseGroup
 							title='Discussions'
 							defaultExpanded
-							badge={<SidebarItemBadge title='99+ unread messages' children='99+' variant='danger' />}
+							badge={
+								<SidebarItemBadge title='99+ unread messages' variant='danger'>
+									99+
+								</SidebarItemBadge>
+							}
 							menu={
 								<SidebarCollapseGroupMenu>
 									<MenuTemplate />
@@ -141,9 +166,6 @@ export const Default: Story = {
 							}
 						>
 							<Condensed />
-							<SidebarListItem>
-								<SidebarItemAction onClick={action('add team')}>Add discussion</SidebarItemAction>
-							</SidebarListItem>
 						</SidebarCollapseGroup>
 					</SidebarAccordionItem>
 				</SidebarAccordion>
@@ -164,6 +186,35 @@ export const Default: Story = {
 						</Box>
 					</SidebarFooterContent>
 				</SidebarFooter>
+			</Sidebar>
+		</Box>
+	),
+};
+
+const ControlledCollapseGroup = () => {
+	const [expanded, setExpanded] = useState(true);
+
+	return (
+		<SidebarCollapseGroup
+			title='Favorites'
+			expanded={expanded}
+			onToggle={(next) => {
+				action('toggle')(next);
+				setExpanded(next);
+			}}
+		>
+			{Array.from({ length: 4 }).map((_, i) => (
+				<GenericNoAvatarItem key={i} i={i} />
+			))}
+		</SidebarCollapseGroup>
+	);
+};
+
+export const Controlled: Story = {
+	render: () => (
+		<Box width='x280'>
+			<Sidebar>
+				<ControlledCollapseGroup />
 			</Sidebar>
 		</Box>
 	),

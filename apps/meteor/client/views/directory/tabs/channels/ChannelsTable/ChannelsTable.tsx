@@ -12,16 +12,17 @@ import {
 	useSort,
 	GenericNoResults,
 } from '@rocket.chat/ui-client';
-import { useRoute, useTranslation, useEndpoint } from '@rocket.chat/ui-contexts';
+import { useRoute, useEndpoint } from '@rocket.chat/ui-contexts';
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import ChannelsTableRow from './ChannelsTableRow';
 import FilterByText from '../../../../../components/FilterByText';
 import { useDirectoryQuery } from '../../../hooks/useDirectoryQuery';
 
 const ChannelsTable = () => {
-	const t = useTranslation();
+	const { t } = useTranslation();
 	const mediaQuery = useMediaQuery('(min-width: 768px)');
 	const [text, setText] = useState('');
 
@@ -99,7 +100,11 @@ const ChannelsTable = () => {
 	const onClick = useMemo(
 		() => (name: IRoom['name'], type: IRoom['t']) => (e: KeyboardEvent | MouseEvent) => {
 			if (name && (e.type === 'click' || (e as KeyboardEvent).key === 'Enter')) {
-				type === 'c' ? channelRoute.push({ name }) : groupsRoute.push({ name });
+				if (type === 'c') {
+					channelRoute.push({ name });
+				} else {
+					groupsRoute.push({ name });
+				}
 			}
 		},
 		[channelRoute, groupsRoute],

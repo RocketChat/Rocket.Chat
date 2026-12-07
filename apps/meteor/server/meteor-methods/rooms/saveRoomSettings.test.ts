@@ -1,12 +1,10 @@
-import { after, before, beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { ClientSafeError, LocalBroker, ServiceClass, api } from '@rocket.chat/core-services';
 import type { IAuthorization, IMessageService, IRoomService, ITeamService } from '@rocket.chat/core-services';
 import { TeamType } from '@rocket.chat/core-typings';
-import type { IRoomsModel, ISubscriptionsModel, IUsersModel } from '@rocket.chat/model-typings';
-import { registerModel } from '@rocket.chat/models';
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const sandbox = sinon.createSandbox();
@@ -89,22 +87,19 @@ const findRoomsByIds = sandbox.stub();
 const findUser = sandbox.stub();
 const disableAutoTranslate = sandbox.stub();
 
-const { isABACManagedRoom } = proxyquire.noCallThru().load('../../lib/authorization/isABACManagedRoom', {
-	'../../settings': { settings: { get: settingsGet } },
+mock.module('../../lib/messaging/discussions/updateAndNotifyParentRoomWithParentMessage', {
+	exports: { updateAndNotifyParentRoomWithParentMessage: notifyParentRoom },
 });
-
-const { saveRoomSettings } = proxyquire.noCallThru().load('./saveRoomSettings', {
-	'../../lib/authorization/isABACManagedRoom': { isABACManagedRoom },
-	'../../lib/messaging/discussions/updateAndNotifyParentRoomWithParentMessage': {
-		updateAndNotifyParentRoomWithParentMessage: notifyParentRoom,
-	},
-	'../../lib/rooms/roomCoordinator': { roomCoordinator: { getRoomDirectives: () => ({ allowRoomSettingChange }) } },
-	'../../lib/rooms/setRoomAvatar': { setRoomAvatar: savers.setRoomAvatar },
-	'../../lib/rooms/settings/saveRoomCustomFields': { saveRoomCustomFields: savers.saveRoomCustomFields },
-	'../../lib/rooms/settings/saveRoomName': { saveRoomName: savers.saveRoomName },
-	'../../lib/rooms/settings/saveRoomType': { saveRoomType: savers.saveRoomType },
-	'../../settings': { settings: { get: settingsGet } },
+mock.module('../../lib/rooms/roomCoordinator', {
+	exports: { roomCoordinator: { getRoomDirectives: () => ({ allowRoomSettingChange }) } },
 });
+mock.module('../../lib/rooms/setRoomAvatar', { exports: { setRoomAvatar: savers.setRoomAvatar } });
+mock.module('../../lib/rooms/settings/saveRoomCustomFields', { exports: { saveRoomCustomFields: savers.saveRoomCustomFields } });
+mock.module('../../lib/rooms/settings/saveRoomName', { exports: { saveRoomName: savers.saveRoomName } });
+mock.module('../../lib/rooms/settings/saveRoomType', { exports: { saveRoomType: savers.saveRoomType } });
+mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
+// oxlint-disable-next-line @typescript-eslint/no-require-imports
+const { saveRoomSettings } = require('./saveRoomSettings');
 
 const userId = 'user-id';
 const rid = 'room-id';
@@ -134,9 +129,9 @@ describe('saveRoomSettings', () => {
 	before(() => {
 		api.setBroker(new LocalBroker());
 		services.forEach((service) => api.registerService(service));
-		registerModel('IRoomsModel', { findOneById: findRoom, findByIds: findRoomsByIds, ...roomWrites } as unknown as IRoomsModel);
-		registerModel('IUsersModel', { findOneById: findUser } as unknown as IUsersModel);
-		registerModel('ISubscriptionsModel', { disableAutoTranslateByRoomId: disableAutoTranslate } as unknown as ISubscriptionsModel);
+		mockModel('Rooms', { findOneById: findRoom, findByIds: findRoomsByIds, ...roomWrites });
+		mockModel('Users', { findOneById: findUser });
+		mockModel('Subscriptions', { disableAutoTranslateByRoomId: disableAutoTranslate });
 	});
 
 	after(async () => {
@@ -147,7 +142,7 @@ describe('saveRoomSettings', () => {
 		sandbox.reset();
 		hasPermission.resolves(false);
 		grant('edit-room', rid);
-		allowRoomSettingChange.resolves(true);
+		allowRoomSettingChange.returns(true);
 		findUser.withArgs(userId).resolves(user);
 		savers.saveRoomName.resolves(true);
 		savers.saveRoomType.resolves(true);
@@ -365,7 +360,7 @@ describe('saveRoomSettings', () => {
 
 		it('should refuse a change in rooms that do not support encryption', async () => {
 			grant('toggle-room-e2e-encryption', rid);
-			allowRoomSettingChange.resolves(false);
+			allowRoomSettingChange.returns(false);
 
 			await expectRefused({ encrypted: true });
 		});

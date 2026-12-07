@@ -13,7 +13,6 @@ import type { FindPaginated, IRoomsModel, DocumentWithProjection, FindOptionsWit
 import { escapeRegExp } from '@rocket.chat/tools';
 import type {
 	AggregationCursor,
-	Collection,
 	Db,
 	DeleteResult,
 	Document,
@@ -29,13 +28,12 @@ import type {
 	FindOneAndUpdateOptions,
 } from 'mongodb';
 
-import { Subscriptions } from '../index';
-import { BaseRaw } from './BaseRaw';
+import { BaseRaw, type TrashStore } from './BaseRaw';
 import { readSecondaryPreferred } from '../readSecondaryPreferred';
 import type { Updater } from '../updater';
 
 export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
-	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<IRoom>>) {
+	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<IRoom>>) {
 		super(db, 'room', trash);
 	}
 
@@ -221,9 +219,9 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 			{ $project: { _id: '$_id', avgChatDuration: { $divide: ['$sumChatDuration', '$chats'] } } },
 		];
 
-		const [statistic] = await this.col
-			.aggregate<{ props: { _id: IRoom['_id']; avgChatDuration: number } }>(aggregate, { readPreference: readSecondaryPreferred() })
-			.toArray();
+		const [statistic] = await this.aggregate<{ props: { _id: IRoom['_id']; avgChatDuration: number } }>(aggregate, {
+			readPreference: readSecondaryPreferred(),
+		}).toArray();
 		return statistic;
 	}
 
@@ -548,11 +546,11 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 	}
 
 	findOneByName(name: NonNullable<IRoom['name']>, options: FindOptions<IRoom> = {}): Promise<IRoom | null> {
-		return this.col.findOne({ name }, options);
+		return this.findOne({ name }, options);
 	}
 
 	findDefaultRoomsForTeam(teamId: ITeam['_id']): FindCursor<IRoom> {
-		return this.col.find({
+		return this.find({
 			teamId,
 			teamDefault: true,
 			teamMain: {
@@ -578,7 +576,7 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 	}
 
 	allRoomSourcesCount(): AggregationCursor<{ _id: Required<IOmnichannelGenericRoom['source']>; count: number }> {
-		return this.col.aggregate([
+		return this.aggregate([
 			{
 				$match: {
 					source: {
@@ -1231,6 +1229,13 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 		return this.findOne<T, O>({ _id, prid: { $exists: true } }, options);
 	}
 
+	findDiscussionsWithOriginMessageByParentRoomId<
+		T extends Document = IRoom,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(prid: IRoom['_id'], options?: O): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>({ prid, pmid: { $exists: true } }, options);
+	}
+
 	findByType<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		type: IRoom['t'],
 		options?: O,
@@ -1279,67 +1284,12 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 		return this.find<T, O>(query, options);
 	}
 
-	async findBySubscriptionUserId<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
-		userId: IUser['_id'],
+	findByIdsUpdatedAfter<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		ids: IRoom['_id'][],
+		_updatedAt: IRoom['_updatedAt'],
 		options?: O,
-	): Promise<FindCursor<DocumentWithProjection<T, O>>> {
-		const data = (await Subscriptions.findByUserId(userId, { projection: { rid: 1 } }).toArray()).map((item) => item.rid);
-
-		const query: Filter<IRoom> = {
-			_id: {
-				$in: data,
-			},
-			$or: [
-				{
-					teamId: {
-						$exists: false,
-					},
-				},
-				{
-					teamId: {
-						$exists: true,
-					},
-					_id: {
-						$in: data,
-					},
-				},
-			],
-		};
-
-		return this.find<T, O>(query, options);
-	}
-
-	async findBySubscriptionUserIdUpdatedAfter<
-		T extends Document = IRoom,
-		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
-	>(userId: IUser['_id'], _updatedAt: IRoom['_updatedAt'], options?: O): Promise<FindCursor<DocumentWithProjection<T, O>>> {
-		const ids = (await Subscriptions.findByUserId(userId, { projection: { rid: 1 } }).toArray()).map((item) => item.rid);
-
-		const query: Filter<IRoom> = {
-			_id: {
-				$in: ids,
-			},
-			_updatedAt: {
-				$gt: _updatedAt,
-			},
-			$or: [
-				{
-					teamId: {
-						$exists: false,
-					},
-				},
-				{
-					teamId: {
-						$exists: true,
-					},
-					_id: {
-						$in: ids,
-					},
-				},
-			],
-		};
-
-		return this.find<T, O>(query, options);
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>({ _id: { $in: ids }, _updatedAt: { $gt: _updatedAt } }, options);
 	}
 
 	findByNameAndTypeNotDefault<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
@@ -2090,35 +2040,33 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 
 	async getSubscribedRoomIdsWithoutE2EKeys(uid: IUser['_id']): Promise<IRoom['_id'][]> {
 		return (
-			await this.col
-				.aggregate<Pick<IRoom, '_id'>>([
-					{ $match: { encrypted: true } },
-					{
-						$lookup: {
-							from: 'rocketchat_subscription',
-							localField: '_id',
-							foreignField: 'rid',
-							as: 'subs',
+			await this.aggregate<Pick<IRoom, '_id'>>([
+				{ $match: { encrypted: true } },
+				{
+					$lookup: {
+						from: 'rocketchat_subscription',
+						localField: '_id',
+						foreignField: 'rid',
+						as: 'subs',
+					},
+				},
+				{
+					$unwind: '$subs',
+				},
+				{
+					$match: {
+						'subs.u._id': uid,
+						'subs.E2EKey': {
+							$exists: false,
 						},
 					},
-					{
-						$unwind: '$subs',
+				},
+				{
+					$project: {
+						_id: 1,
 					},
-					{
-						$match: {
-							'subs.u._id': uid,
-							'subs.E2EKey': {
-								$exists: false,
-							},
-						},
-					},
-					{
-						$project: {
-							_id: 1,
-						},
-					},
-				])
-				.toArray()
+				},
+			]).toArray()
 		).map(({ _id }) => _id);
 	}
 
@@ -2199,7 +2147,7 @@ export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 		options?: FindOptions<IRoom>,
 	): AggregationCursor<{ totalCount: { count: number }[]; paginatedResults: IRoom[] }> {
 		const nameFilter = filter ? new RegExp(escapeRegExp(filter), 'i') : undefined;
-		return this.col.aggregate<{ totalCount: { count: number }[]; paginatedResults: IRoom[] }>([
+		return this.aggregate<{ totalCount: { count: number }[]; paginatedResults: IRoom[] }>([
 			{
 				$match: {
 					$and: [

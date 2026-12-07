@@ -1,4 +1,3 @@
-import { useIsEnterprise } from '@rocket.chat/ui-client';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { useSetting, useUserPreference } from '@rocket.chat/ui-contexts';
 import { useMemo } from 'react';
@@ -74,7 +73,6 @@ export const withDynamicFirst = (ids: string[], sectionsOrder: readonly string[]
 
 export const filterGroupVisibility = <T>(
 	groups: Map<string, Set<SubscriptionWithRoom>>,
-	isEnterprise: boolean,
 	makeGroup: (key: string, set: Set<SubscriptionWithRoom>) => T,
 ): T[] => {
 	const filteredGroups: T[] = [];
@@ -88,7 +86,7 @@ export const filterGroupVisibility = <T>(
 			return;
 		}
 
-		if (!isEnterprise || SIDEBAR_DYNAMIC_GROUP_KEYS.includes(key)) {
+		if (SIDEBAR_DYNAMIC_GROUP_KEYS.includes(key)) {
 			if (group.size > 0) {
 				filteredGroups.push(makeGroup(key, group));
 			}
@@ -166,7 +164,6 @@ export const getRoomCategory = (
 };
 
 export const useCategoryList = (showOmnichannel: boolean, inquiriesEnabled: boolean) => {
-	const { data: { isEnterprise = false } = {} } = useIsEnterprise();
 	const { rawCategories: sidebarCategories } = useUserSidebarCategories();
 	const sidebarSectionsOrder = useSidebarSectionsOrder();
 	const sidebarGroupByType = useUserPreference<boolean>('sidebarGroupByType') ?? false;
@@ -174,9 +171,9 @@ export const useCategoryList = (showOmnichannel: boolean, inquiriesEnabled: bool
 	const isDiscussionEnabled = useSetting('Discussion_enabled', true) ?? true;
 	const sidebarShowUnread = useUserPreference<boolean>('sidebarShowUnread', false) ?? false;
 
-	const categoryList = useMemo(() => {
-		if (isEnterprise) {
-			return filterSystemCategories(
+	const categoryList = useMemo(
+		() =>
+			filterSystemCategories(
 				mergeWithSectionsOrder(
 					sidebarCategories.map(({ _id }) => _id),
 					sidebarSectionsOrder,
@@ -189,28 +186,18 @@ export const useCategoryList = (showOmnichannel: boolean, inquiriesEnabled: bool
 					sidebarShowUnread,
 					isDiscussionEnabled,
 				},
-			);
-		}
-
-		return filterSystemCategories(sidebarSectionsOrder, {
+			),
+		[
+			sidebarCategories,
+			sidebarSectionsOrder,
 			showOmnichannel,
 			inquiriesEnabled,
 			sidebarGroupByType,
 			favoritesEnabled,
 			sidebarShowUnread,
 			isDiscussionEnabled,
-		});
-	}, [
-		sidebarCategories,
-		sidebarSectionsOrder,
-		isEnterprise,
-		showOmnichannel,
-		inquiriesEnabled,
-		sidebarGroupByType,
-		favoritesEnabled,
-		sidebarShowUnread,
-		isDiscussionEnabled,
-	]);
+		],
+	);
 
 	return categoryList;
 };

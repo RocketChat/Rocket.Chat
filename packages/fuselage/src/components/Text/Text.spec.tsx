@@ -10,6 +10,8 @@ const { Default, Semantic } = composeStories(stories);
 describe('[Text Component]', () => {
 	it('renders without crashing', () => {
 		render(<Default />);
+
+		expect(screen.getByText('The quick brown fox jumps over the lazy dog')).toBeInTheDocument();
 	});
 
 	it('renders a div by default', () => {
@@ -36,6 +38,11 @@ describe('[Text Component]', () => {
 			'rcx-text--truncate',
 			'extra',
 		);
+	});
+
+	it('maps breakWords to its class', () => {
+		render(<Text breakWords>text</Text>);
+		expect(screen.getByText('text')).toHaveClass('rcx-text--break-words');
 	});
 
 	it('adds no variation classes without variations', () => {

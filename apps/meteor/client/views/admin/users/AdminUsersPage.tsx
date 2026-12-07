@@ -1,5 +1,5 @@
 import type { LicenseInfo } from '@rocket.chat/core-typings';
-import { Box, Callout, Skeleton } from '@rocket.chat/fuselage';
+import { Badge, Callout, Skeleton } from '@rocket.chat/fuselage';
 import { useDebouncedValue, useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { UsersListStatusParamsGET } from '@rocket.chat/rest-typings';
 import type { OptionProp } from '@rocket.chat/ui-client';
@@ -15,10 +15,10 @@ import {
 	PageHeader,
 	PageContent,
 } from '@rocket.chat/ui-client';
-import { useRouteParameter, useTranslation, useRouter, useEndpoint, useSetting } from '@rocket.chat/ui-contexts';
+import { useRouteParameter, useRouter, useEndpoint, useSetting } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { Trans } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 import AdminInviteUsers from './AdminInviteUsers';
 import AdminUserCreated from './AdminUserCreated';
@@ -31,6 +31,7 @@ import UsersTable from './UsersTable';
 import useFilteredUsers from './hooks/useFilteredUsers';
 import usePendingUsersCount from './hooks/usePendingUsersCount';
 import { useSeatsCap } from './useSeatsCap';
+import PageHeaderNotice from '../../../components/PageHeaderNotice';
 import { PageTabs } from '../../../components/PageTabs';
 import { useCanManageUserStatus } from '../../../hooks/useCanManageUserStatus';
 import { useLicenseLimitsByBehavior } from '../../../hooks/useLicenseLimitsByBehavior';
@@ -47,8 +48,18 @@ export type AdminUsersTab = 'all' | 'active' | 'deactivated' | 'pending';
 
 export type UsersTableSortingOption = 'name' | 'username' | 'emails.address' | 'status' | 'active' | 'sipExtension';
 
+const getPendingUsersCounter = ({ isLoading, isSuccess, data }: ReturnType<typeof usePendingUsersCount>) => {
+	if (isLoading) {
+		return <Skeleton variant='circle' height='x16' width='x16' />;
+	}
+
+	if (isSuccess) {
+		return <Badge>{data}</Badge>;
+	}
+};
+
 const AdminUsersPage = () => {
-	const t = useTranslation();
+	const { t } = useTranslation();
 
 	const seatsCap = useSeatsCap();
 
@@ -116,7 +127,7 @@ const AdminUsersPage = () => {
 					<UsersPageHeaderContent isSeatsCapExceeded={isSeatsCapExceeded} seatsCap={seatsCap} />
 				</PageHeader>
 				{preventAction?.includes('activeUsers') && (
-					<Box paddingInline='x24' paddingBlockEnd='x20'>
+					<PageHeaderNotice>
 						<Callout type='danger' title={t('subscription.callout.servicesDisruptionsOccurring')}>
 							<Trans
 								i18nKey='subscription.callout.description.limitsExceeded'
@@ -136,7 +147,7 @@ const AdminUsersPage = () => {
 								to increase limits.
 							</Trans>
 						</Callout>
-					</Box>
+					</PageHeaderNotice>
 				)}
 				<PageTabs
 					items={[
@@ -144,10 +155,7 @@ const AdminUsersPage = () => {
 						{
 							id: 'pending',
 							label: t('Pending'),
-							counter:
-								(pendingUsersCount.isLoading && <Skeleton variant='circle' height='x16' width='x16' />) ||
-								(pendingUsersCount.isSuccess && `(${pendingUsersCount.data})`) ||
-								undefined,
+							counter: getPendingUsersCounter(pendingUsersCount),
 						},
 						{ id: 'active', label: t('Active') },
 						{ id: 'deactivated', label: t('Deactivated') },

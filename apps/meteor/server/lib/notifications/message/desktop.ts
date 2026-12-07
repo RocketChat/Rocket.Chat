@@ -22,6 +22,7 @@ export async function notifyDesktopUser({
 	room,
 	duration,
 	notificationMessage,
+	notificationMessageNamesSender = false,
 	audioNotificationValue,
 }: {
 	userId: string;
@@ -30,6 +31,7 @@ export async function notifyDesktopUser({
 	room: IRoom;
 	duration?: number;
 	notificationMessage: string;
+	notificationMessageNamesSender?: boolean;
 	audioNotificationValue?: string;
 }): Promise<void> {
 	const { title, text, name } = await roomCoordinator
@@ -38,7 +40,7 @@ export async function notifyDesktopUser({
 
 	const payload = {
 		title: title || '',
-		text,
+		text: notificationMessageNamesSender ? notificationMessage : text,
 		duration,
 		payload: {
 			_id: '',

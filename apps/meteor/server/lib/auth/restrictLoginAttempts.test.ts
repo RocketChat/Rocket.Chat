@@ -1,9 +1,7 @@
-import { before, beforeEach, describe, it } from 'node:test';
+import { before, beforeEach, describe, it, mock } from 'node:test';
 
-import type { IRoomsModel, IServerEventsModel, IUsersModel } from '@rocket.chat/model-typings';
-import { registerModel } from '@rocket.chat/models';
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import p from 'proxyquire';
 import sinon from 'sinon';
 
 import type { ILoginAttempt } from './ILoginAttempt';
@@ -24,9 +22,13 @@ const ServerEvents = {
 const Rooms = { findOneByNameOrFname: sandbox.stub() };
 const Users = { findOneById: sandbox.stub() };
 
-const { isValidLoginAttemptByIp, isValidAttemptByUser } = p.noCallThru().load('./restrictLoginAttempts.ts', {
-	'../../settings': { settings: { get: (key: string) => settingValues.get(key) } },
-	'../messages/sendMessage': { sendMessage },
+let isValidLoginAttemptByIp: typeof import('./restrictLoginAttempts').isValidLoginAttemptByIp;
+let isValidAttemptByUser: typeof import('./restrictLoginAttempts').isValidAttemptByUser;
+
+before(async () => {
+	mock.module('../../settings', { exports: { settings: { get: (key: string) => settingValues.get(key) } } });
+	mock.module('../messages/sendMessage', { exports: { sendMessage } });
+	({ isValidLoginAttemptByIp, isValidAttemptByUser } = await import('./restrictLoginAttempts'));
 });
 
 const lastFailedAt = new Date('2026-11-04T10:00:00.000Z');
@@ -37,9 +39,9 @@ const loginAs = (username?: string) => ({ methodArguments: [{ user: username ? {
 
 describe('restrictLoginAttempts', () => {
 	before(() => {
-		registerModel('IServerEventsModel', ServerEvents as unknown as IServerEventsModel);
-		registerModel('IRoomsModel', Rooms as unknown as IRoomsModel);
-		registerModel('IUsersModel', Users as unknown as IUsersModel);
+		mockModel('ServerEvents', ServerEvents);
+		mockModel('Rooms', Rooms);
+		mockModel('Users', Users);
 	});
 
 	beforeEach(() => {

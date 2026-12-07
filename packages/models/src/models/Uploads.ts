@@ -1,12 +1,30 @@
 import type { IUpload, RocketChatRecordDeleted, IRoom } from '@rocket.chat/core-typings';
 import type { FindPaginated, IUploadsModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
-import type { Collection, FindCursor, Db, IndexDescription, WithId, Filter, FindOptions, UpdateResult, Document } from 'mongodb';
+import type {
+	Collection,
+	ReadPreferenceLike,
+	FindCursor,
+	Db,
+	IndexDescription,
+	WithId,
+	Filter,
+	FindOptions,
+	UpdateResult,
+	Document,
+} from 'mongodb';
 
 import { BaseUploadModelRaw } from './BaseUploadModel';
 
 export class UploadsRaw extends BaseUploadModelRaw implements IUploadsModel {
 	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<IUpload>>) {
 		super(db, 'uploads', trash);
+	}
+
+	async getTotalSize(readPreference: ReadPreferenceLike): Promise<number> {
+		const [result] = await this.aggregate<{ total: number }>([{ $group: { _id: null, total: { $sum: '$size' } } }], {
+			readPreference,
+		}).toArray();
+		return result?.total ?? 0;
 	}
 
 	protected override modelIndexes(): IndexDescription[] {
@@ -41,17 +59,20 @@ export class UploadsRaw extends BaseUploadModelRaw implements IUploadsModel {
 		);
 	}
 
-	private confirmedImagesInRoomQuery(rid: IRoom['_id']): Filter<IUpload> {
+	private confirmedUploadsInRoomQuery(rid: IRoom['_id']): Filter<IUpload> {
 		return {
 			rid,
 			_hidden: { $ne: true },
-			typeGroup: 'image',
 			expiresAt: { $exists: false },
 		};
 	}
 
 	findOneConfirmedImageByIdAndRoomId(_id: IUpload['_id'], rid: IRoom['_id']): Promise<IUpload | null> {
-		return this.findOne({ _id, ...this.confirmedImagesInRoomQuery(rid) });
+		return this.findOne({
+			_id,
+			...this.confirmedUploadsInRoomQuery(rid),
+			$or: [{ typeGroup: 'image' }, { content: { $exists: true } }],
+		});
 	}
 
 	findConfirmedImagesByRoomId(
@@ -61,7 +82,8 @@ export class UploadsRaw extends BaseUploadModelRaw implements IUploadsModel {
 	): FindPaginated<FindCursor<WithId<IUpload>>> {
 		return this.findPaginated(
 			{
-				...this.confirmedImagesInRoomQuery(rid),
+				...this.confirmedUploadsInRoomQuery(rid),
+				typeGroup: 'image',
 				...(Boolean(uploadedAt) && {
 					uploadedAt: {
 						$lte: uploadedAt,

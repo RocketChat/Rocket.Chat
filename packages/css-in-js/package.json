@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/css-in-js",
-	"version": "0.33.3",
+	"version": "0.34.0",
 	"description": "Toolset to transpile and use CSS on runtime",
 	"keywords": [
 		"rocket.chat",
@@ -19,15 +19,23 @@
 		"name": "Rocket.Chat",
 		"url": "https://rocket.chat/"
 	},
-	"main": "dist/index.js",
-	"module": "dist/index.module.js",
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"main": "./dist/index.js",
 	"source": "src/index.ts",
-	"types": "dist/index.d.ts",
+	"types": "./dist/index.d.ts",
 	"files": [
 		"/dist"
 	],
 	"scripts": {
 		"build": "rm -rf dist && rollup -c",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix",
 		"test": "jest",

@@ -1,7 +1,7 @@
-import { after, beforeEach, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const checkUsernameAvailability = sinon.stub();
@@ -22,60 +22,49 @@ const models = {
 		findOneByEmailAddress: sinon.stub(),
 		setAvatarData: sinon.stub(),
 		removeById: sinon.stub(),
-	},
-	Roles: {
-		countUsersInRole: sinon.stub(),
+		setPasswordHash: sinon.stub(),
 	},
 };
-const setPasswordAsync = sinon.stub();
+const countUsersInRole = sinon.stub();
 const settingsGet = sinon.stub();
 const avatarStore = {
 	deleteByName: sinon.stub(),
 	insert: sinon.stub(),
 };
 
-const { insertAdminUserFromEnv, insertInitialData } = proxyquire.noCallThru().load('./initialData', {
-	'meteor/accounts-base': {
-		Accounts: {
-			setPasswordAsync,
-		},
-	},
-	'meteor/meteor': {
-		Meteor: {},
-	},
-	'../lib/media/file-upload': {
-		FileUpload: { getStore: () => avatarStore },
-	},
-	'../lib/privateAssets': {
-		readPrivateAsset: sinon.stub().resolves(Buffer.from('png')),
-	},
-	'../lib/rooms/addUserToDefaultChannels': {},
-	'../lib/users/checkUsernameAvailability': {
-		checkUsernameAvailability,
-	},
-	'../settings': {
-		settings: { get: settingsGet },
-	},
-	'@rocket.chat/tools': {
-		validateEmail,
-	},
-	'../lib/roles/addUserRoles': {
-		addUserRolesAsync,
-	},
-	'@rocket.chat/models': models,
+let insertAdminUserFromEnv: any;
+let insertInitialData: any;
+
+before(async () => {
+	const { ClientSafeError } = await import('@rocket.chat/core-services');
+	mock.module('@rocket.chat/core-services', { exports: { ClientSafeError, Authorization: { countUsersInRole } } });
+	mock.module('@rocket.chat/account-utils', { exports: { hashPassword: async (password: string) => `hashed=${password}` } });
+	mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: {} } });
+	mock.module('../lib/media/file-upload', { exports: { FileUpload: { getStore: () => avatarStore } } });
+	mock.module('../lib/privateAssets', { exports: { readPrivateAsset: sinon.stub().resolves(Buffer.from('png')) } });
+	mock.module('../lib/rooms/addUserToDefaultChannels', { exports: {} });
+	mock.module('../lib/users/checkUsernameAvailability', { exports: { checkUsernameAvailability } });
+	mock.module('../settings', { exports: { settings: { get: settingsGet } } });
+	mock.module('@rocket.chat/tools', { exports: { validateEmail } });
+	mock.module('../lib/roles/addUserRoles', { exports: { addUserRolesAsync } });
+	({ insertAdminUserFromEnv, insertInitialData } = await import('./initialData'));
 });
 
 describe('insertAdminUserFromEnv', () => {
+	before(() => {
+		mockModel('Users', models.Users);
+	});
+
 	beforeEach(() => {
 		checkUsernameAvailability.reset();
 		validateEmail.reset();
 		addUserRolesAsync.reset();
 		models.Users.create.reset();
 		models.Users.findOneByEmailAddress.reset();
-		setPasswordAsync.reset();
+		models.Users.setPasswordHash.reset();
 		settingsGet.reset();
 		process.env.ADMIN_PASS = 'pass';
-		models.Roles.countUsersInRole.reset();
+		countUsersInRole.reset();
 	});
 
 	it('should do nothing if process.env.ADMIN_PASS is empty', async () => {
@@ -84,31 +73,31 @@ describe('insertAdminUserFromEnv', () => {
 		expect(result).to.be.undefined;
 	});
 	it('should do nothing if theres already an admin user', async () => {
-		models.Roles.countUsersInRole.resolves(1);
+		countUsersInRole.resolves(1);
 
 		const result = await insertAdminUserFromEnv();
-		expect(models.Roles.countUsersInRole.called).to.be.true;
+		expect(countUsersInRole.called).to.be.true;
 		expect(validateEmail.called).to.be.false;
 		expect(result).to.be.undefined;
 	});
 	it('should try to validate an email when process.env.ADMIN_EMAIL is set', async () => {
 		process.env.ADMIN_EMAIL = 'email';
-		models.Roles.countUsersInRole.resolves(0);
+		countUsersInRole.resolves(0);
 		validateEmail.returns(false);
 		models.Users.create.returns({ insertedId: 'newuserid' });
 
 		const result = await insertAdminUserFromEnv();
-		expect(models.Roles.countUsersInRole.called).to.be.true;
+		expect(countUsersInRole.called).to.be.true;
 		expect(validateEmail.called).to.be.true;
 		expect(validateEmail.calledWith('email')).to.be.true;
 		expect(models.Users.create.called).to.be.true;
-		expect(setPasswordAsync.called).to.be.true;
+		sinon.assert.calledOnceWithExactly(models.Users.setPasswordHash, 'newuserid', 'hashed=pass');
 		expect(result).to.be.undefined;
 	});
 	it('should override the admins name when process.env.ADMIN_NAME is set', async () => {
 		process.env.ADMIN_EMAIL = 'email';
 		process.env.ADMIN_NAME = 'name';
-		models.Roles.countUsersInRole.resolves(0);
+		countUsersInRole.resolves(0);
 		validateEmail.returns(true);
 		validateEmail.returns(false);
 		models.Users.create.returns({ insertedId: 'newuserid' });
@@ -131,7 +120,7 @@ describe('insertAdminUserFromEnv', () => {
 	});
 	it('should ignore the admin email when another user already has it set', async () => {
 		process.env.ADMIN_EMAIL = 'email';
-		models.Roles.countUsersInRole.resolves(0);
+		countUsersInRole.resolves(0);
 		validateEmail.returns(true);
 		models.Users.create.returns({ insertedId: 'newuserid' });
 		models.Users.findOneByEmailAddress.returns({ _id: 'someuser' });
@@ -142,7 +131,7 @@ describe('insertAdminUserFromEnv', () => {
 	});
 	it('should add the email from env when its valid and no users are using it', async () => {
 		process.env.ADMIN_EMAIL = 'email';
-		models.Roles.countUsersInRole.resolves(0);
+		countUsersInRole.resolves(0);
 		validateEmail.returns(true);
 		models.Users.create.returns({ insertedId: 'newuserid' });
 		models.Users.findOneByEmailAddress.returns(undefined);
@@ -156,7 +145,7 @@ describe('insertAdminUserFromEnv', () => {
 	it('should mark the admin email as verified when process.env.ADMIN_EMAIL_VERIFIED is set to true', async () => {
 		process.env.ADMIN_EMAIL = 'email';
 		process.env.ADMIN_EMAIL_VERIFIED = 'true';
-		models.Roles.countUsersInRole.resolves(0);
+		countUsersInRole.resolves(0);
 		validateEmail.returns(true);
 		models.Users.create.returns({ insertedId: 'newuserid' });
 		models.Users.findOneByEmailAddress.returns(undefined);
@@ -169,7 +158,7 @@ describe('insertAdminUserFromEnv', () => {
 	});
 	it('should validate a username with setting UTF8_User_Names_Validation when process.env.ADMIN_USERNAME is set', async () => {
 		process.env.ADMIN_USERNAME = '1234';
-		models.Roles.countUsersInRole.resolves(0);
+		countUsersInRole.resolves(0);
 		validateEmail.returns(true);
 		settingsGet.returns('[0-9]+');
 		models.Users.create.returns({ insertedId: 'newuserid' });
@@ -180,7 +169,7 @@ describe('insertAdminUserFromEnv', () => {
 	});
 	it('should override the username from admin if the env ADMIN_USERNAME is set, is valid and the username is available', async () => {
 		process.env.ADMIN_USERNAME = '1234';
-		models.Roles.countUsersInRole.resolves(0);
+		countUsersInRole.resolves(0);
 		validateEmail.returns(true);
 		settingsGet.returns('[0-9]+');
 		checkUsernameAvailability.returns(true);
@@ -192,7 +181,7 @@ describe('insertAdminUserFromEnv', () => {
 	});
 	it('should ignore the username when it does not pass setting regexp validation', async () => {
 		process.env.ADMIN_USERNAME = '1234';
-		models.Roles.countUsersInRole.resolves(0);
+		countUsersInRole.resolves(0);
 		validateEmail.returns(true);
 		settingsGet.returns('[A-Z]+');
 		checkUsernameAvailability.returns(true);
@@ -208,7 +197,7 @@ describe('insertAdminUserFromEnv', () => {
 		process.env.ADMIN_USERNAME = '1234';
 		process.env.ADMIN_EMAIL_VERIFIED = 'true';
 
-		models.Roles.countUsersInRole.resolves(0);
+		countUsersInRole.resolves(0);
 		validateEmail.returns(true);
 		settingsGet.returns('[0-9]+');
 		checkUsernameAvailability.returns(true);
@@ -218,7 +207,7 @@ describe('insertAdminUserFromEnv', () => {
 		await insertAdminUserFromEnv();
 
 		expect(addUserRolesAsync.called).to.be.true;
-		expect(setPasswordAsync.called).to.be.true;
+		expect(models.Users.setPasswordHash.called).to.be.true;
 		expect(models.Users.create.calledWith(sinon.match({ name: 'name', username: '1234', emails: [{ address: 'email', verified: true }] })))
 			.to.be.true;
 	});
@@ -226,7 +215,7 @@ describe('insertAdminUserFromEnv', () => {
 		process.env.ADMIN_NAME = 'name';
 		process.env.ADMIN_USERNAME = '$$$$$$';
 
-		models.Roles.countUsersInRole.resolves(0);
+		countUsersInRole.resolves(0);
 		settingsGet.returns('[');
 		checkUsernameAvailability.returns(true);
 		models.Users.create.returns({ insertedId: 'newuserid' });
@@ -238,7 +227,7 @@ describe('insertAdminUserFromEnv', () => {
 	it('should ignore the username when is not available', async () => {
 		process.env.ADMIN_USERNAME = '1234';
 
-		models.Roles.countUsersInRole.resolves(0);
+		countUsersInRole.resolves(0);
 		checkUsernameAvailability.throws('some error');
 		models.Users.create.returns({ insertedId: 'newuserid' });
 
@@ -249,8 +238,14 @@ describe('insertAdminUserFromEnv', () => {
 });
 
 describe('initial data startup', () => {
-	const runStartup = insertInitialData;
+	const runStartup = () => insertInitialData();
 	const { TEST_MODE } = process.env;
+
+	before(() => {
+		mockModel('Settings', models.Settings);
+		mockModel('Rooms', models.Rooms);
+		mockModel('Users', models.Users);
+	});
 
 	beforeEach(() => {
 		delete process.env.TEST_MODE;
@@ -268,7 +263,7 @@ describe('initial data startup', () => {
 		models.Users.createIfNotExists.reset();
 		models.Users.createIfNotExists.resolves({ upsertedCount: 1 });
 		models.Settings.updateValueById.resolves({ modifiedCount: 0 });
-		models.Roles.countUsersInRole.resolves(1);
+		countUsersInRole.resolves(1);
 	});
 
 	after(() => {

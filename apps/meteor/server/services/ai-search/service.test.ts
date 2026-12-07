@@ -1,7 +1,7 @@
-import { beforeEach, describe, it } from 'node:test';
+import { before, beforeEach, describe, it, mock } from 'node:test';
 
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const License = {
@@ -32,32 +32,37 @@ const Users = {
 
 const serverFetch = sinon.stub();
 
-const { AISearchService } = proxyquire.noCallThru().load('./service', {
-	'@rocket.chat/core-services': {
-		License,
-		ServiceClass: class {
-			protected name = '';
-		},
-	},
-	'../../settings': {
-		settings: cachedSettings,
-	},
-	'@rocket.chat/logger': {
-		Logger: class {
-			debug = sinon.stub();
+let AISearchService: typeof import('./service').AISearchService;
 
-			warn = sinon.stub();
+before(async () => {
+	mock.module('@rocket.chat/core-services', {
+		exports: {
+			License,
+			ServiceClass: class {
+				protected name = '';
+			},
 		},
-	},
-	'@rocket.chat/models': {
-		Messages,
-		Rooms,
-		Subscriptions,
-		Users,
-	},
-	'@rocket.chat/server-fetch': {
-		serverFetch,
-	},
+	});
+	mock.module('../../settings', {
+		exports: {
+			settings: cachedSettings,
+		},
+	});
+	mock.module('@rocket.chat/logger', {
+		exports: {
+			Logger: class {
+				debug = sinon.stub();
+
+				warn = sinon.stub();
+			},
+		},
+	});
+	mock.module('@rocket.chat/server-fetch', {
+		exports: {
+			serverFetch,
+		},
+	});
+	({ AISearchService } = await import('./service'));
 });
 
 type CursorResult<T> = {
@@ -91,6 +96,13 @@ const settings: Record<string, unknown> = {
 const createService = (): InstanceType<typeof AISearchService> => new AISearchService();
 
 describe('AISearchService', () => {
+	before(() => {
+		mockModel('Messages', Messages);
+		mockModel('Rooms', Rooms);
+		mockModel('Subscriptions', Subscriptions);
+		mockModel('Users', Users);
+	});
+
 	beforeEach(() => {
 		License.hasModule.reset();
 		cachedSettings.get.reset();

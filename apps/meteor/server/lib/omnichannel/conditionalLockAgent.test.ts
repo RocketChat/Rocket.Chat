@@ -1,7 +1,7 @@
-import { beforeEach, describe, it } from 'node:test';
+import { before, beforeEach, describe, it, mock } from 'node:test';
 
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const mockUsers = {
@@ -13,26 +13,32 @@ const mockSettings = {
 	get: sinon.stub(),
 };
 
-const mockHasRoleAsync = sinon.stub();
+const mockHasAnyRole = sinon.stub();
 
-const { conditionalLockAgent } = proxyquire.noCallThru().load('./conditionalLockAgent', {
-	'@rocket.chat/models': { Users: mockUsers },
-	'../authorization/hasRole': { hasRoleAsync: mockHasRoleAsync },
-	'../../settings': { settings: mockSettings },
+let conditionalLockAgent: typeof import('./conditionalLockAgent').conditionalLockAgent;
+
+before(async () => {
+	mock.module('@rocket.chat/core-services', { exports: { Authorization: { hasAnyRole: mockHasAnyRole } } });
+	mock.module('../../settings', { exports: { settings: mockSettings } });
+	({ conditionalLockAgent } = await import('./conditionalLockAgent'));
 });
 
 describe('conditionalLockAgent', () => {
+	before(() => {
+		mockModel('Users', mockUsers);
+	});
+
 	beforeEach(() => {
 		mockUsers.acquireAgentLock.reset();
 		mockUsers.releaseAgentLock.reset();
 		mockSettings.get.reset();
-		mockHasRoleAsync.reset();
+		mockHasAnyRole.reset();
 	});
 
 	describe('when waiting_queue is enabled', () => {
 		beforeEach(() => {
 			mockSettings.get.withArgs('Livechat_waiting_queue').returns(true);
-			mockHasRoleAsync.resolves(false);
+			mockHasAnyRole.resolves(false);
 		});
 
 		it('should return acquired: true when lock is successfully acquired', async () => {
@@ -68,7 +74,7 @@ describe('conditionalLockAgent', () => {
 		});
 
 		it('should skip lock acquisition for bot agents', async () => {
-			mockHasRoleAsync.resolves(true);
+			mockHasAnyRole.resolves(true);
 
 			const result = await conditionalLockAgent('agent1');
 
@@ -89,7 +95,7 @@ describe('conditionalLockAgent', () => {
 			expect(result.acquired).to.equal(false);
 			expect(result.required).to.equal(false);
 			expect(mockUsers.acquireAgentLock.called).to.equal(false);
-			expect(mockHasRoleAsync.called).to.equal(false);
+			expect(mockHasAnyRole.called).to.equal(false);
 		});
 
 		it('should have a no-op unlock function', async () => {

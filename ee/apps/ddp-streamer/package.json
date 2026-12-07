@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/ddp-streamer",
-	"version": "0.4.3",
+	"version": "0.4.4",
 	"private": true,
 	"description": "Rocket.Chat DDP-Streamer service",
 	"keywords": [
@@ -13,6 +13,8 @@
 	],
 	"scripts": {
 		"build": "tsc -p tsconfig.json",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"ms": "TRANSPORTER=${TRANSPORTER:-TCP} MONGO_URL=${MONGO_URL:-mongodb://localhost:3001/meteor} tsx src/service.ts",
 		"test": "jest",
@@ -42,7 +44,7 @@
 		"prometheus-gc-stats": "^1.1.0",
 		"sharp": "^0.35.5",
 		"underscore": "^1.13.8",
-		"ws": "~8.21.3"
+		"ws": "~8.23.0"
 	},
 	"devDependencies": {
 		"@rocket.chat/apps-engine": "workspace:^",

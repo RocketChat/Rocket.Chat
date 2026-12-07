@@ -1,9 +1,12 @@
 import { composeStories } from '@storybook/react';
-import { waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { useEffect, useState } from 'react';
 
 import InputBox from './InputBox';
+import { FlexItem } from '../Flex';
+import { Margins } from '../Margins';
 import * as stories from './InputBox.stories';
 import { render } from '../../testing';
 
@@ -31,36 +34,93 @@ it('should mark the input invalid when error changes asynchronously', async () =
 		return <WithAddon aria-label='test-input' error={error} />;
 	};
 
-	const { getByRole } = render(<TestComponent />);
+	render(<TestComponent />);
 
 	await waitFor(() => {
-		expect(getByRole('textbox', { name: /test-input/i })).toBeInvalid();
+		expect(screen.getByRole('textbox', { name: /test-input/i })).toBeInvalid();
 	});
 });
 
-it('should put className on the wrapper only when there is an addon', () => {
-	const { getByRole } = render(<WithAddon className='custom' aria-label='with-addon' />);
+it.each([
+	['without an addon', InputBox],
+	['with an addon', WithAddon],
+])('should keep the field and what was typed in it when it turns disabled, %s', async (_, Field) => {
+	const { rerender } = render(<Field type='text' aria-label='field' />);
+	const input = screen.getByRole('textbox', { name: 'field' });
+	await userEvent.type(input, 'typed');
 
-	const input = getByRole('textbox', { name: 'with-addon' });
+	rerender(<Field type='text' aria-label='field' disabled />);
+
+	expect(screen.getByRole('textbox', { name: 'field' })).toBe(input);
+	expect(input).toHaveValue('typed');
+});
+
+it('should take what a wrapper like Margins hands it on the outermost element, the field or the box around it', () => {
+	render(
+		<>
+			<Margins inline='x8'>
+				<InputBox type='text' aria-label='plain' />
+			</Margins>
+			<Margins inline='x8'>
+				<WithAddon aria-label='with-addon' />
+			</Margins>
+		</>,
+	);
+
+	const isMargin = (name: string) => name.startsWith('rcx-css-');
+	const plain = screen.getByRole('textbox', { name: 'plain' });
+	const withAddon = screen.getByRole('textbox', { name: 'with-addon' });
+	expect([...plain.classList].some(isMargin)).toBe(true);
+	expect([...(withAddon.parentElement?.classList ?? [])].some(isMargin)).toBe(true);
+	expect([...withAddon.classList].some(isMargin)).toBe(false);
+});
+
+it('should take the place a FlexItem around it gives it', () => {
+	render(
+		<FlexItem order={1}>
+			<InputBox type='text' aria-label='ordered' />
+		</FlexItem>,
+	);
+
+	expect(screen.getByRole('textbox', { name: 'ordered' })).toHaveStyle({ order: '1' });
+});
+
+it('should put className on the wrapper only when there is an addon', () => {
+	render(<WithAddon className='custom' aria-label='with-addon' />);
+
+	const input = screen.getByRole('textbox', { name: 'with-addon' });
+	// oxlint-disable-next-line testing-library/no-node-access -- the addon wrapper has no role, label or text of its own
 	expect(input.parentElement).toHaveClass('custom');
 	expect(input).not.toHaveClass('custom');
 });
 
 it('should put className on the input when there is no addon', () => {
-	const { getByRole } = render(<InputBox type='text' className='custom' aria-label='plain' />);
+	render(<InputBox type='text' className='custom' aria-label='plain' />);
 
-	expect(getByRole('textbox', { name: 'plain' })).toHaveClass('custom');
+	expect(screen.getByRole('textbox', { name: 'plain' })).toHaveClass('custom');
 });
 
 it('should flush the end addon only when requested', () => {
-	const { getAllByRole } = render(
+	render(
 		<>
-			<WithAddon />
-			<WithFlushEndAddon />
+			<WithAddon aria-label='regular' />
+			<WithFlushEndAddon aria-label='flush' />
 		</>,
 	);
 
-	const [regular, flush] = getAllByRole('textbox').map((input) => input.parentElement);
-	expect(regular).not.toHaveClass('rcx-input-box__wrapper--end-addon-flush');
-	expect(flush).toHaveClass('rcx-input-box__wrapper--end-addon-flush');
+	// oxlint-disable-next-line testing-library/no-node-access -- the addon wrapper has no role, label or text of its own
+	expect(screen.getByRole('textbox', { name: 'regular' }).parentElement).not.toHaveClass('rcx-input-box__wrapper--end-addon-flush');
+	// oxlint-disable-next-line testing-library/no-node-access -- the addon wrapper has no role, label or text of its own
+	expect(screen.getByRole('textbox', { name: 'flush' }).parentElement).toHaveClass('rcx-input-box__wrapper--end-addon-flush');
+});
+
+it('should keep the options of a select', () => {
+	render(
+		<InputBox type='select' aria-label='plan'>
+			<option value='free'>Free</option>
+			<option value='pro'>Pro</option>
+		</InputBox>,
+	);
+
+	expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Free', 'Pro']);
 });

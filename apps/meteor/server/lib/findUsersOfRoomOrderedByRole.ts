@@ -1,5 +1,6 @@
 import type { PresenceScope } from '@rocket.chat/core-services';
-import { type IUser, ROOM_ROLE_PRIORITY_MAP, type ISubscription, type UserStatus } from '@rocket.chat/core-typings';
+import { type UserStatus } from '@rocket.chat/core-typings';
+import type { UserWithRoleAndSubscriptionData } from '@rocket.chat/model-typings';
 import { Subscriptions, Users } from '@rocket.chat/models';
 import { escapeRegExp } from '@rocket.chat/tools';
 import type { Document } from 'mongodb';
@@ -17,10 +18,6 @@ type FindUsersParam = {
 	sort?: Record<string, any>;
 	exceptions?: string[];
 	extraQuery?: Document[];
-};
-
-type UserWithRoleAndSubscriptionData = IUser & {
-	subscription: Pick<ISubscription, '_id' | 'status' | 'ts' | 'roles'>;
 };
 
 export async function findUsersOfRoomOrderedByRole({
@@ -68,76 +65,20 @@ export async function findUsersOfRoomOrderedByRole({
 
 	const visibleStatus = effectiveStatusExpression(hidden);
 
-	const membersResult = Users.col.aggregate<UserWithRoleAndSubscriptionData>(
-		[
-			{
-				$match: matchUserFilter,
-			},
-			{
-				$project: {
-					_id: 1,
-					name: 1,
-					username: 1,
-					nickname: 1,
-					status: visibleStatus,
-					avatarETag: 1,
-					_updatedAt: 1,
-					federated: 1,
-					statusSortKey: {
-						// Adding this because offline users should come last
-						$cond: [{ $eq: [visibleStatus, 'offline'] }, null, visibleStatus],
-					},
-					rolePriority: {
-						$ifNull: [`$roomRolePriorities.${rid}`, ROOM_ROLE_PRIORITY_MAP.default],
-					},
-				},
-			},
-			{ $sort: sortCriteria },
-			...(skip > 0 ? [{ $skip: skip }] : []),
-			...(limit > 0 ? [{ $limit: limit }] : []),
-			{
-				$lookup: {
-					from: Subscriptions.getCollectionName(),
-					as: 'subscription',
-					let: { userId: '$_id', roomId: rid },
-					pipeline: [
-						{
-							$match: {
-								$expr: {
-									$and: [{ $eq: ['$rid', '$$roomId'] }, { $eq: ['$u._id', '$$userId'] }],
-								},
-							},
-						},
-						{ $project: { roles: 1, status: 1, ts: 1 } },
-					],
-				},
-			},
-			{
-				$addFields: {
-					roles: { $arrayElemAt: ['$subscription.roles', 0] },
-				},
-			},
-			{
-				$unwind: {
-					path: '$subscription',
-					preserveNullAndEmptyArrays: true,
-				},
-			},
-			{
-				$project: {
-					statusSortKey: 0,
-				},
-			},
-		],
-		{
-			allowDiskUse: true,
-		},
-	);
+	const membersResult = Users.findRoomMembersSortedByRole({
+		rid,
+		matchUserFilter,
+		visibleStatus,
+		sortCriteria,
+		skip,
+		limit,
+		subscriptionsCollection: Subscriptions.getCollectionName(),
+	});
 
 	const [members, totalCount] = await Promise.all([membersResult.toArray(), Users.countDocuments(matchUserFilter)]);
 
 	return {
-		members: members.map((member: any) => {
+		members: members.map((member: UserWithRoleAndSubscriptionData & { rolePriority?: number }) => {
 			delete member.rolePriority;
 			return member;
 		}),

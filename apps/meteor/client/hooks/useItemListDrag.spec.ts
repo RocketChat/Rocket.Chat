@@ -1,4 +1,5 @@
-import { renderHook, act, fireEvent, waitFor } from '@testing-library/react';
+import { renderHook, act, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { useItemListDrag } from './useItemListDrag';
 import { useItemListNavigation } from './useItemListNavigation';
@@ -27,8 +28,10 @@ const attachNavigation = (ref: (node: HTMLElement | null) => void, list: HTMLEle
 
 const createList = () => {
 	const list = document.createElement('div');
+	const groups: HTMLDivElement[] = [];
 	const rows = ['Projects', 'Clients'].map((key) => {
 		const row = document.createElement('div');
+		groups.push(row);
 		row.dataset.dragKey = key;
 		row.dataset.dragKind = 'group';
 		row.dataset.dragGroup = key;
@@ -41,7 +44,7 @@ const createList = () => {
 		return title;
 	});
 	document.body.appendChild(list);
-	return { list, rows };
+	return { list, rows, groups };
 };
 
 describe('useItemListDrag', () => {
@@ -55,14 +58,14 @@ describe('useItemListDrag', () => {
 		attachNavigation(navigation.current, list);
 
 		rows[0].focus();
-		fireEvent.keyDown(rows[0], { key: 'ArrowDown', metaKey: true, shiftKey: true });
+		await userEvent.keyboard('{Meta>}{Shift>}{ArrowDown}{/Shift}{/Meta}');
 
 		expect(onMove).toHaveBeenCalledWith({ key: 'Projects', kind: 'group', group: 'Projects' }, 'down');
-		await waitFor(() => expect(document.querySelector('[role="status"]')).toHaveTextContent('Projects moved to position 2 of 2'));
-		expect(document.activeElement).toBe(rows[0]);
+		await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Projects moved to position 2 of 2'));
+		expect(rows[0]).toHaveFocus();
 	});
 
-	it('advertises the shortcut only on the rows the keyboard can move', () => {
+	it('advertises the shortcut only on the rows the keyboard can move', async () => {
 		const { list, rows } = createList();
 		const onMove = jest.fn();
 
@@ -76,7 +79,7 @@ describe('useItemListDrag', () => {
 		expect(rows[0]).toHaveAttribute('aria-keyshortcuts', expect.stringContaining('Meta+Shift+ArrowDown'));
 		expect(rows[1]).not.toHaveAttribute('aria-keyshortcuts');
 
-		fireEvent.keyDown(rows[1], { key: 'ArrowDown', ctrlKey: true, shiftKey: true });
+		await userEvent.keyboard('{Control>}{Shift>}{ArrowDown}{/Shift}{/Control}');
 		expect(onMove).not.toHaveBeenCalled();
 	});
 
@@ -88,12 +91,12 @@ describe('useItemListDrag', () => {
 		attachDrag(result.current.ref, list);
 
 		rows[0].focus();
-		fireEvent.keyDown(rows[0], { key: 'ArrowDown', metaKey: true, shiftKey: true });
+		await userEvent.keyboard('{Meta>}{Shift>}{ArrowDown}{/Shift}{/Meta}');
 
 		await waitFor(() => expect(onMove).toHaveBeenCalled());
 		await act(async () => undefined);
-		expect(document.querySelector('[role="status"]')).toBeEmptyDOMElement();
-		expect(document.activeElement).toBe(rows[0]);
+		expect(screen.getByRole('status')).toBeEmptyDOMElement();
+		expect(rows[0]).toHaveFocus();
 	});
 
 	it('ignores the shortcut while a move is still saving', async () => {
@@ -110,29 +113,51 @@ describe('useItemListDrag', () => {
 		attachDrag(result.current.ref, list);
 
 		rows[0].focus();
-		fireEvent.keyDown(rows[0], { key: 'ArrowDown', metaKey: true, shiftKey: true });
-		fireEvent.keyDown(rows[0], { key: 'ArrowUp', metaKey: true, shiftKey: true });
+		await userEvent.keyboard('{Meta>}{Shift>}{ArrowDown}{/Shift}{/Meta}');
+		await userEvent.keyboard('{Meta>}{Shift>}{ArrowUp}{/Shift}{/Meta}');
 		expect(onMove).toHaveBeenCalledTimes(1);
 
 		await act(async () => save());
-		fireEvent.keyDown(rows[0], { key: 'ArrowUp', metaKey: true, shiftKey: true });
+		await userEvent.keyboard('{Meta>}{Shift>}{ArrowUp}{/Shift}{/Meta}');
 		expect(onMove).toHaveBeenCalledTimes(2);
 		expect(onMove).toHaveBeenLastCalledWith({ key: 'Projects', kind: 'group', group: 'Projects' }, 'up');
 	});
 
-	it('leaves the shortcut to text fields inside a row', () => {
-		const { list } = createList();
+	it('leaves the shortcut to text fields inside a row', async () => {
+		const { list, groups } = createList();
 		const input = document.createElement('input');
-		list.querySelector('[data-drag-key="Projects"]')!.appendChild(input);
+		groups[0].appendChild(input);
 		const onMove = jest.fn();
 
 		const { result } = renderHook(() => useItemListDrag({ resolveTarget: () => undefined, onDrop: jest.fn(), onMove }));
 		attachDrag(result.current.ref, list);
 
 		input.focus();
-		fireEvent.keyDown(input, { key: 'ArrowDown', metaKey: true, shiftKey: true });
+		await userEvent.keyboard('{Meta>}{Shift>}{ArrowDown}{/Shift}{/Meta}');
 
 		expect(onMove).not.toHaveBeenCalled();
+	});
+
+	it('lifts a copy of the row without its actions', () => {
+		const { list, rows } = createList();
+		const actions = document.createElement('div');
+		actions.className = 'rcx-item__actions';
+		list.querySelector('[data-drag-key="Projects"]')!.appendChild(actions);
+
+		const { result } = renderHook(() => useItemListDrag({ resolveTarget: () => undefined, onDrop: jest.fn() }));
+		attachDrag(result.current.ref, list);
+
+		document.elementsFromPoint = () => [];
+		rows[0].dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 0, clientY: 0 }));
+		act(() => {
+			window.dispatchEvent(new MouseEvent('pointermove', { clientX: 0, clientY: 20 }));
+		});
+
+		const preview = document.querySelector('.rcx-item-drag-preview') as HTMLElement;
+		expect(preview).toBeInTheDocument();
+		expect(preview.querySelector('[data-drag-key="Projects"]')).not.toBeNull();
+		expect(preview.querySelector('.rcx-item__actions')).toBeNull();
+		expect(list.querySelector('.rcx-item__actions')).not.toBeNull();
 	});
 
 	it('ends a drag in progress when the list is detached', () => {
@@ -145,16 +170,19 @@ describe('useItemListDrag', () => {
 		});
 
 		// jsdom has no hit testing nor PointerEvent: nothing is under the pointer, and mouse events carry its coordinates.
-		jest.spyOn(document, 'elementsFromPoint').mockReturnValue([]);
+		document.elementsFromPoint = () => [];
 		rows[0].dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 0, clientY: 0 }));
 		act(() => {
 			window.dispatchEvent(new MouseEvent('pointermove', { clientX: 0, clientY: 20 }));
 		});
+		// oxlint-disable-next-line testing-library/no-node-access -- the drag shield is an inert overlay with no accessible query
 		expect(document.querySelector('.rcx-item-drag-shield')).toBeInTheDocument();
 
 		act(() => detach?.());
 
+		// oxlint-disable-next-line testing-library/no-node-access -- the drag shield is an inert overlay with no accessible query
 		expect(document.querySelector('.rcx-item-drag-shield')).not.toBeInTheDocument();
+		// oxlint-disable-next-line testing-library/no-node-access -- the drag preview is an inert overlay with no accessible query
 		expect(document.querySelector('.rcx-item-drag-preview')).not.toBeInTheDocument();
 		expect(result.current.source).toBeUndefined();
 	});

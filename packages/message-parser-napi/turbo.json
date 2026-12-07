@@ -1,0 +1,9 @@
+{
+	"extends": ["//"],
+	"tasks": {
+		"build": {
+			"env": ["RUNNER_ARCH", "RUNNER_OS"],
+			"outputs": ["*.node", "index.d.ts"]
+		}
+	}
+}

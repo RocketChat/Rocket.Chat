@@ -1,5 +1,5 @@
 import { UserStatus } from '@rocket.chat/core-typings';
-import { Box, Pagination } from '@rocket.chat/fuselage';
+import { Pagination } from '@rocket.chat/fuselage';
 import { useMediaQuery } from '@rocket.chat/fuselage-hooks';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
 import {
@@ -15,13 +15,15 @@ import {
 	useSort,
 	GenericNoResults,
 } from '@rocket.chat/ui-client';
-import { useTranslation, useEndpoint } from '@rocket.chat/ui-contexts';
+import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { QueueListFilter } from './QueueListFilter';
+import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
 
 const QueueListTable = () => {
-	const t = useTranslation();
+	const { t } = useTranslation();
 	const { sortBy, sortDirection, setSort } = useSort<'servedBy' | 'department' | 'total' | 'status'>('servedBy');
 
 	const [filters, setFilters] = useState<{
@@ -93,7 +95,7 @@ const QueueListTable = () => {
 		...paginationProps
 	} = usePagination({ resetKey: queryKey });
 
-	const getUserStatus = (status?: string) => {
+	const getUserStatus = (status?: UserStatus) => {
 		if (!status) {
 			return t('Offline');
 		}
@@ -143,12 +145,10 @@ const QueueListTable = () => {
 							{data?.queue.map(({ user, department, chats }) => (
 								<GenericTableRow key={user._id} tabIndex={0}>
 									<GenericTableCell truncate>
-										<Box display='flex' alignItems='center' marginBlock='x4'>
-											<UserAvatar size={mediaQuery ? 'x28' : 'x40'} username={user.username} />
-											<Box display='flex' marginInline={8}>
-												{user.username}
-											</Box>
-										</Box>
+										<TableIdentityCell
+											media={<UserAvatar size={mediaQuery ? 'x28' : 'x40'} username={user.username} />}
+											title={user.username}
+										/>
 									</GenericTableCell>
 									<GenericTableCell truncate>{department ? department.name : ''}</GenericTableCell>
 									<GenericTableCell truncate>{chats}</GenericTableCell>

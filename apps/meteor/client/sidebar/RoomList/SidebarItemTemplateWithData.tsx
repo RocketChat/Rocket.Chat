@@ -35,6 +35,7 @@ type RoomListRowProps = {
 	style?: AllHTMLAttributes<HTMLElement>['style'];
 
 	selected?: boolean;
+	dragging?: boolean;
 
 	videoConfActions?: {
 		[action: string]: () => void;
@@ -45,6 +46,7 @@ const SidebarItemTemplateWithData = ({
 	room,
 	id,
 	selected,
+	dragging,
 	style,
 	viewMode,
 	showAvatar,
@@ -100,7 +102,7 @@ const SidebarItemTemplateWithData = ({
 	const { enabled: isPriorityEnabled } = useOmnichannelPriorities();
 
 	const message = viewMode === 'extended' && getMessagePreview(room, lastMessage, t);
-	const subtitle = message ? <span className='message-body--unstyled' dangerouslySetInnerHTML={{ __html: message }} /> : null;
+	const subtitle = message ? <span className='message-body--unstyled'>{message}</span> : null;
 
 	return (
 		<RoomListItem
@@ -111,6 +113,7 @@ const SidebarItemTemplateWithData = ({
 			data-unread={highlighted}
 			highlighted={highlighted}
 			selected={selected}
+			dragging={dragging}
 			aria-current={selected ? 'page' : undefined}
 			href={href}
 			onClick={() => {
@@ -153,7 +156,17 @@ function safeDateNotEqualCheck(a: Date | string | undefined, b: Date | string | 
 	return new Date(a).toISOString() !== new Date(b).toISOString();
 }
 
-const keys: (keyof RoomListRowProps)[] = ['id', 'style', 'viewMode', 'showAvatar', 'formatTime', 'selected', 't', 'videoConfActions'];
+const keys: (keyof RoomListRowProps)[] = [
+	'id',
+	'style',
+	'viewMode',
+	'showAvatar',
+	'formatTime',
+	'selected',
+	'dragging',
+	't',
+	'videoConfActions',
+];
 
 export default memo(SidebarItemTemplateWithData, (prevProps, nextProps) => {
 	if (keys.some((key) => prevProps[key] !== nextProps[key])) {
