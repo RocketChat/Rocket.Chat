@@ -42,3 +42,20 @@ it('should leave the first legend of a disabled fieldset enabled', () => {
 	expect(screen.getByTestId('in the legend')).toHaveAttribute('data-disabled', 'false');
 	expect(screen.getByTestId('in the fieldset')).toHaveAttribute('data-disabled', 'true');
 });
+
+it('should follow an element that becomes the first legend of a disabled fieldset without a render', async () => {
+	render(
+		<fieldset disabled>
+			<legend data-testid='first legend'>First</legend>
+			<legend>
+				<Probe label='in the second legend' />
+			</legend>
+		</fieldset>,
+	);
+	const probe = screen.getByTestId('in the second legend');
+	expect(probe).toHaveAttribute('data-disabled', 'true');
+
+	screen.getByTestId('first legend').remove();
+
+	await waitFor(() => expect(probe).toHaveAttribute('data-disabled', 'false'));
+});

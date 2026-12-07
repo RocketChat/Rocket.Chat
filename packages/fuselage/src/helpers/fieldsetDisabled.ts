@@ -20,12 +20,15 @@ export const isElementDisabled = (element: Element): boolean => {
 	return false;
 };
 
-/** Calls back whenever a fieldset around the element is disabled or enabled, until the returned function is called. */
+/**
+ * Calls back whenever a fieldset around the element is disabled or enabled, or its children change, which can change
+ * its first legend, until the returned function is called.
+ */
 export const observeFieldsets = (element: Element, onChange: () => void): (() => void) => {
 	const observer = new MutationObserver(onChange);
 
 	for (let fieldset = element.parentElement?.closest('fieldset'); fieldset; fieldset = fieldset.parentElement?.closest('fieldset')) {
-		observer.observe(fieldset, { attributes: true, attributeFilter: ['disabled'] });
+		observer.observe(fieldset, { attributes: true, attributeFilter: ['disabled'], childList: true });
 	}
 
 	return () => observer.disconnect();
