@@ -1,8 +1,8 @@
 ---
-status: partial
+status: implemented
 standards: [XEP-0045]
-code: [src/muc/MucRoom.ts, src/muc/stanzas.ts, src/muc/standing.ts, src/muc/admin.ts, src/muc/owner.ts, src/muc/MucService.ts, src/iq/disco.ts, src/config.ts, src/XMPPServer.ts, src/service/XMPPServerService.ts, src/service/helpers/roomStanding.ts, ../../../packages/core-typings/src/IRoom.ts, ../../../apps/meteor/ee/server/hooks/xmpp/index.ts, ../../../apps/meteor/client/navbar/NavBarPagesGroup/actions/CreateChannelModal.tsx, ../../../packages/core-services/src/types/IRoomService.ts, ../../../apps/meteor/server/services/room/service.ts]
-tests: [src/muc/standing.spec.ts, src/muc/admin.spec.ts, src/muc/owner.spec.ts, src/service/roomStanding.spec.ts, src/service/roomAdmin.spec.ts, src/service/roomOwner.spec.ts, tests/end-to-end/hosted-muc.spec.ts]
+code: [src/muc/MucRoom.ts, src/muc/stanzas.ts, src/muc/standing.ts, src/muc/admin.ts, src/muc/owner.ts, src/muc/register.ts, src/muc/MucService.ts, src/iq/disco.ts, src/config.ts, src/XMPPServer.ts, src/service/XMPPServerService.ts, src/service/helpers/roomStanding.ts, src/service/helpers/membershipRequest.ts, ../../../packages/core-typings/src/IRoom.ts, ../../../packages/core-typings/src/ServerAudit/IAuditServerXmppEvent.ts, ../../../apps/meteor/ee/server/hooks/xmpp/index.ts, ../../../apps/meteor/ee/server/hooks/xmpp/membershipRequest.ts, ../../../apps/meteor/client/navbar/NavBarPagesGroup/actions/CreateChannelModal.tsx, ../../../apps/meteor/client/views/room/contextualBar/Info/EditRoomInfo/EditRoomInfo.tsx, ../../../apps/meteor/client/views/room/contextualBar/Info/EditRoomInfo/useEditRoomInitialValues.ts, ../../../apps/meteor/client/lib/rooms/roomTypes/private.ts, ../../../apps/meteor/server/lib/rooms/roomTypes/private.ts, ../../../apps/meteor/server/meteor-methods/rooms/saveRoomSettings.ts, ../../../apps/meteor/server/meteor-methods/rooms/addRoomModerator.ts, ../../../packages/rest-typings/src/v1/rooms.ts, ../../../packages/core-services/src/types/IRoomService.ts, ../../../apps/meteor/server/services/room/service.ts, ../../../apps/meteor/client/views/audit/utils/xmppSecurityEventRow.ts]
+tests: [src/muc/standing.spec.ts, src/muc/admin.spec.ts, src/muc/owner.spec.ts, src/muc/register.spec.ts, src/service/roomStanding.spec.ts, src/service/roomAdmin.spec.ts, src/service/roomOwner.spec.ts, src/service/membershipRequest.spec.ts, ../../../apps/meteor/ee/server/hooks/xmpp/membershipRequest.spec.ts, ../../../apps/meteor/client/views/room/contextualBar/Info/EditRoomInfo/EditRoomInfo.spec.tsx, ../../../apps/meteor/client/lib/rooms/roomTypes/private.spec.ts, ../../../apps/meteor/server/meteor-methods/rooms/saveRoomSettings.test.ts, ../../../apps/meteor/server/services/room/service.test.ts, ../../../apps/meteor/client/views/audit/utils/xmppSecurityEventRow.spec.ts, tests/end-to-end/hosted-muc.spec.ts]
 ---
 
 # Spec: Managed rooms
@@ -13,7 +13,8 @@ A hosted room tells XMPP users what kind of room it is, and what each occupant m
 its Rocket.Chat settings and roles: public or hidden, open or members-only, protected by a password
 or not, moderated or not, and who may see occupants' real JIDs. Owners, admins and moderators on
 other servers can manage the room from their XMPP client, with the same rights Rocket.Chat gives
-their account in the room.
+their account in the room, and users on other servers can ask its owners for membership. Under the
+FMN profile an owner may also give a members-only room a password, or make the room temporary.
 
 ## Motivation
 
@@ -36,11 +37,13 @@ and lets them change it, rather than keeping a second copy in the protocol core.
   `muc_public` and `muc_open` for a public channel, `muc_hidden` and `muc_membersonly` for a
   private group; `muc_passwordprotected` when the room has a join code, `muc_unsecured`
   otherwise; `muc_moderated` when it is read-only, `muc_unmoderated` otherwise;
-  `muc_nonanonymous` or `muc_semianonymous` as R4 decides; and always `muc_persistent`, since a
-  Rocket.Chat room outlives its occupants.
-- **R2** A join to a room with a join code MUST carry `<password/>` equal to the code, unless the
-  joiner is already a member of the Rocket.Chat room. Otherwise it MUST be refused with
-  `not-authorized` (XEP-0045 §7.2.6). The code never leaves Rocket.Chat.
+  `muc_nonanonymous` or `muc_semianonymous` as R4 decides; and `muc_persistent`, since a
+  Rocket.Chat room outlives its occupants, or `muc_temporary` for a room its owner made temporary
+  (R15).
+- **R2** A join to a public room with a join code MUST carry `<password/>` equal to the code,
+  unless the joiner is already a member of the Rocket.Chat room. Otherwise it MUST be refused with
+  `not-authorized` (XEP-0045 §7.2.6). The code never leaves Rocket.Chat. R14 covers a members-only
+  room with a password.
 - **R3** A hosted room MAY be read-only. In a read-only room only owners, admins and members
   given voice may speak (R6). Creating an XMPP federated room that is read-only MUST be allowed;
   one that is Matrix federated, encrypted or broadcast stays refused.
@@ -48,6 +51,10 @@ and lets them change it, rather than keeping a second copy in the protocol core.
   non-anonymous room every occupant's presence MUST carry their real JID, and each joiner's own
   presence MUST carry status code 100 (XEP-0045 §7.2.3, SREQ-135). In a semi-anonymous room an
   occupant's real JID MUST be sent only to moderators (SREQ-136).
+  - The owner sets it from the configuration form (R11), or in Rocket.Chat with the room edit
+    panel's "Show members' addresses to moderators only" toggle. The toggle MUST be shown only for
+    a room this server hosts over XMPP, and `rooms.saveRoomSettings` MUST refuse the setting
+    (`xmppWhois`, `anyone` or `moderators`) for any other room.
 
 **Affiliations and roles**
 
@@ -81,8 +88,9 @@ subject change `forbidden`.
   - Each change MUST be made in Rocket.Chat as the requester's account, so Rocket.Chat's
     permissions also decide: a refusal there is answered `not-allowed`, and removing the last
     owner `conflict`. A kick, a voice change and an affiliation change are a removal, a mute or
-    unmute, and a ban, membership or the owner or moderator role. Making a moderator makes an
-    admin (Q1).
+    unmute, and a ban, membership or the owner or moderator role. Making a moderator gives the
+    Rocket.Chat moderator role, which is the `admin` affiliation (R5): Rocket.Chat has no
+    visit-only moderator.
   - Changes in one request are made in order; the first one refused answers the request, and the
     ones before it stay made.
   - A banned occupant MUST leave the room at once, with status code 301. A kicked occupant leaves
@@ -96,22 +104,69 @@ subject change `forbidden`.
 - **R11** Owners MUST be able to read and submit the room configuration form (XEP-0045 §10.2) and
   to destroy the room (§10.9, SREQ-146). Anyone else MUST get `forbidden`.
   - The form shows the room's name, description, type (public and open, or hidden and
-    members-only), password protection, moderation and who sees real JIDs, from Rocket.Chat. It
-    MUST NOT carry the password (R2); an empty password field keeps the current one.
+    members-only), password protection, moderation, who sees real JIDs and whether the room is
+    persistent, from Rocket.Chat. It MUST NOT carry the password (R2); an empty password field
+    keeps the current one.
   - A submitted form MUST be made in Rocket.Chat as the owner's account, so Rocket.Chat's
     permissions also decide: a refusal there is answered `not-allowed`. Only the fields it carries
     change; a field this room does not offer is ignored.
   - A form MUST be refused with `not-acceptable` when it makes a room both public and
-    members-only, temporary, password protected without a password, or gives a password to a
-    room that is not public.
+    members-only, or password protected without a password. Without the FMN profile it MUST also
+    be refused when it makes the room temporary or gives a password to a room that is not public
+    (R14, R15).
   - A destroy MUST delete the Rocket.Chat room as the owner's account. Each remote occupant then
     receives their own unavailable presence carrying `<destroy/>` and the owner's reason.
   - A room deleted in Rocket.Chat closes the same way, without a reason.
 
-**Planned (part 4)**
+**Membership requests**
 
-- **R12** A user MUST be able to request membership of a members-only room (XEP-0045 §7.10,
-  SREQ-134). How the request reaches the room's owners is Q3.
+- **R12** A user on another server MUST be able to ask for membership of a members-only room with
+  the registration form (XEP-0045 §7.10, SREQ-134), while room administration is on; while it is
+  off the request is answered `service-unavailable`.
+  - A get MUST be answered with the `muc#register` form: the nickname, which it needs, and the
+    given name, family name, email address, web page and FAQ entry, which it does not. A member
+    asking MUST be told they are registered already (`<registered/>`).
+  - A submitted form MUST reach every owner of the room on this server as a direct message from
+    `rocket.cat`, carrying the requester's JID, nickname and the fields they filled in, and Approve
+    and Deny buttons. The request is then answered with an empty result; a cancelled form with a
+    result and nothing sent.
+  - Approve MUST make the requester a member as the approving owner, so Rocket.Chat's
+    permissions decide. Deny MUST record the refusal and change nothing. Either MUST replace the
+    buttons of every owner's copy with who decided, so a request is decided once.
+  - A request MUST be refused with `conflict` from a member, `forbidden` from a banned user,
+    `not-allowed` for an open room, from a server not cleared for the room or a JID a user of
+    this server holds, or when no owner is on this server, `item-not-found` for a room that does
+    not exist, and `bad-request` for a form without a nickname or of another type.
+  - The request, the approval and the denial MUST be audit events
+    (`xmpp.room.membership.requested`, `.approved`, `.denied`) naming the room and the requester,
+    with the nickname asked for or the owner who decided.
+
+**Under the FMN profile**
+
+These widen R9 and R11 for the rooms whose owner opts in, and only while the
+[FMN profile](../profile/spec.md) is on.
+
+- **R13** A room moderator (`admin`) MUST be able to grant moderator status to a member or
+  participant (SREQ-140). Rocket.Chat lets only owners and workspace admins set its moderator
+  role (`set-moderator`), so the room makes the change on the requester's behalf once it checks
+  they hold the moderator role in it, and the audit event `xmpp.room.moderator.granted` names the
+  requester and the new moderator. An owner still grants as themself (R9). Revoking stays with
+  owners: the occupant is then an `admin`, whom XEP-0045's ranks keep from another admin's change
+  (`not-allowed`). No other permission or path changes.
+- **R14** An owner MAY give a members-only room a password: in Rocket.Chat, from the edit panel's
+  join code, which a private group this server hosts over XMPP then offers, or from the
+  configuration form (R11). The room then shows `muc_passwordprotected` (R1).
+  - A remote user entering it MUST carry the password, members included; otherwise the join MUST
+    be refused with `not-authorized`, recorded as `wrong-password`. A non-member is still refused
+    as members-only. Members on this server use Rocket.Chat and are not asked, and an
+    archive query is not.
+- **R15** An owner MAY make a room temporary, submitting `muc#roomconfig_persistentroom` as `0`,
+  and persistent again with `1`. The room is marked temporary, shows `muc_temporary` (R1) and a
+  persistent field that is off in the form.
+  - When the last member of a temporary room leaves, whether a user of this server leaves it or is
+    removed in Rocket.Chat or a remote occupant leaves it, the room MUST be deleted as the system,
+    and the audit event `xmpp.room.temporary.deleted` MUST record it. No other room is deleted
+    this way, nor a temporary one while the profile is off.
 
 ## Design
 
@@ -125,7 +180,10 @@ changes (`watch.rooms`) and gives the core the standing of the member whose subs
 (`watch.subscriptions`); the room sends presence only for an occupant whose standing changed.
 
 Who sees real JIDs is kept on the room as `xmppFederation.whois` (`anyone` or `moderators`),
-absent meaning `anyone`. Rocket.Chat has no screen to set it; R11's configuration form does.
+absent meaning `anyone`. R11's configuration form sets it, and so does the edit panel's toggle
+(R4): the panel sends it to `rooms.saveRoomSettings` as `xmppWhois`, whose validator accepts it only
+for a room this server hosts over XMPP and whose saver writes it with `Rooms.setXMPPFederationById`.
+The room change (`watch.rooms`) gives the core the new setting.
 
 Admin requests are IQs to the room's bare JID, answered through the IQ registry (WI-6.1).
 `src/muc/admin.ts` reads them and holds the rank rules; the room resolves nicks to bare JIDs and
@@ -141,6 +199,32 @@ and the room hands the request to `roomConfiguration`, `configureRoom` or `destr
 checks the requester owns the room, maps the form to Rocket.Chat's room settings and saves them
 through `saveRoomSettingsAs`; who sees real JIDs it keeps on the room itself and gives the core at
 once. A destroy goes through `eraseRoomAs`.
+
+A moderator grant reaches the service as its own change (`{ moderator: true }`), not as an
+affiliation. An owner's goes through the moderator role like any affiliation change. A room
+moderator's goes to `addModeratorForRoomModerator`, which checks the requester holds the
+moderator role in the room and calls `addRoomModerator` without its `set-moderator` check (R13).
+
+Membership requests are IQs in `jabber:iq:register` to the room's bare JID (R12).
+`src/muc/register.ts` reads and builds the `muc#register` form; the room hands the request to a
+delegate, `requestMembership`, which the service gives only while room administration is on. The
+service checks the request, makes the requester's user record, and sends each local owner a
+direct message from `rocket.cat` through the Message service, with UiKit blocks for a core UiKit
+app, `xmpp-membership-core` (`apps/meteor/ee/server/hooks/xmpp/membershipRequest.ts`). Each button
+carries the room, the requester and the ids of every owner's copy. The app checks the clicker
+reads that copy and owns the room, adds the requester with `addUsersToRoomMethod` as them,
+records the decision, and replaces the decision block of every copy.
+
+A members-only room's password is its Rocket.Chat join code (R14). The private group directives,
+on the server and the client, offer the join code for a group this server hosts over XMPP while
+`XMPP_Server_FMN_Profile` is on; that setting is public so the client can read it. The join check
+asks a member of such a room for the code too.
+
+A temporary room is marked on the room as `xmppFederation.temporary` (R15), written with
+`Rooms.setXMPPFederationById` and given to the core with the room's other settings. When a member
+leaves a temporary room, after `removeHostedRoomMember` or a remote occupant's leave, the service
+asks the Room service's `deleteEmptyRoom`, which deletes the room only if nobody belongs to it any
+more.
 
 A room deleted in Rocket.Chat is closed in the core: each remote occupant gets its own unavailable
 presence carrying `<destroy/>` and the reason, if any (XEP-0045 §10.9), and the room leaves the
@@ -158,11 +242,13 @@ become read-only.
 
 ## Out of scope
 
-- Room types Rocket.Chat cannot express: a password-protected private group (Rocket.Chat join
-  codes apply to public channels), and a temporary room.
+- A password-protected members-only room or a temporary room without the FMN profile, or one
+  whose owner did not choose it (R14 and R15 are opt-in under the profile).
+- Revoking moderator status by a room moderator (R13), which XEP-0045's ranks refuse.
+- Telling a requester that their membership request was denied, and merging repeated requests:
+  each submitted form asks the owners again (R12).
 - Visit-only roles. XEP-0045 grants voice and moderator status for the current visit; here they
   are Rocket.Chat state and last until changed.
-- A screen for R4's setting, until a design exists.
 - Configuration fields beyond R11's: maximum occupants, history, who may invite or change the
   subject, and the rest of `muc#roomconfig`. They are left off the form.
 - An alternate venue on destroy (XEP-0045 §10.9 `jid`): occupants are told the room is gone, not
@@ -174,19 +260,12 @@ None.
 
 ## Open questions
 
-- **Q1** Rocket.Chat has no visit-only moderator. Granting moderator status from XMPP
-  (SREQ-140) makes the occupant an admin, which is the Rocket.Chat moderator role. Is that right,
-  or should it be refused?
-- **Q2** By default only owners and workspace admins may set Rocket.Chat moderators, so a room
-  admin cannot grant moderator status as SREQ-140 asks. Should the FMN profile (WI-6.15) give
-  `set-moderator` to room moderators?
-- **Q3** Rocket.Chat has no request to join a private group. Should a membership request (R12)
-  reach the owners as a direct message from the room, a notification, or a new kind of request?
-- **Q4** Should the setting behind R4 get a screen in the room's edit panel?
+None. Q1 to Q4 and the two room types are answered by R9, R13, R12, R4, R14 and R15. Decided by
+the PM on 2026-12-07 (DEVELOPMENT-PLAN.md D2–D5, D13).
 
 ## References
 
-- XEP-0045 §6.4 (room features), §7.2.3, §7.2.6, §7.4, §7.10, §8, §9, §10.
+- XEP-0045 §6.4 (room features), §7.2.3, §7.2.6, §7.4, §7.10, §8, §9, §10, and its `muc#register` form.
 - FMN Spiral 6 Service Instructions for Text-based Collaboration v6.0.0: PRF-2, SREQ-133 to 146,
   605.
 - Native [hosted-muc](../../specs/hosted-muc.md) spec R1, R2, R4 and its out-of-scope list, which

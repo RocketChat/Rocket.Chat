@@ -30,14 +30,14 @@ Abbreviations: *SL* is the [security labels spec](../security-labels/spec.md); *
 
 | Id | Requirement | Met by | Tests | Status |
 | --- | --- | --- | --- | --- |
-| SREQ-133 | Public/hidden, persistent, password/unsecured, members-only/open, moderated/unmoderated, semi-anonymous rooms | MR R1–R4, R11 | `src/muc/standing.spec.ts`, `src/service/roomStanding.spec.ts`, `src/muc/owner.spec.ts` | partial: a password-protected private group and a temporary room do not exist in Rocket.Chat (MR out of scope) |
-| SREQ-134 | Users request membership | MR R12 | — | waits on MR Q3 |
+| SREQ-133 | Public/hidden, persistent, password/unsecured, members-only/open, moderated/unmoderated, semi-anonymous rooms | MR R1–R4, R11, R14, R15 | `src/muc/standing.spec.ts`, `src/service/roomStanding.spec.ts`, `src/muc/owner.spec.ts`, `src/service/roomOwner.spec.ts` | met under the FMN profile: a password-protected members-only room and a temporary room only when the room's owner opts in (MR R14, R15) |
+| SREQ-134 | Users request membership | MR R12 | `src/muc/register.spec.ts`, `src/service/membershipRequest.spec.ts`, `apps/meteor/ee/server/hooks/xmpp/membershipRequest.spec.ts` | met under the FMN profile: each owner here approves or denies in a direct message |
 | SREQ-135 | Occupants see full JIDs in a non-anonymous room | MR R4 | `src/muc/MucRoom.spec.ts` | met |
-| SREQ-136 | Moderators see full JIDs in a semi-anonymous room | MR R4 | `src/muc/MucRoom.spec.ts` | met; no Rocket.Chat screen sets it (MR Q4), the configuration form does |
+| SREQ-136 | Moderators see full JIDs in a semi-anonymous room | MR R4 | `src/muc/MucRoom.spec.ts`, `apps/meteor/client/views/room/contextualBar/Info/EditRoomInfo/EditRoomInfo.spec.tsx` | met; set from the room edit panel or the configuration form |
 | SREQ-137 | Only moderators change the subject | MR R10 | `src/muc/admin.spec.ts`, `src/service/roomAdmin.spec.ts` | met under the profile |
 | SREQ-138 | Moderators remove participants and visitors | MR R9 | `src/muc/admin.spec.ts`, `src/service/roomAdmin.spec.ts` | met under the profile |
 | SREQ-139 | Moderators manage voice and the voice list | MR R6, R8, R9 | `src/muc/admin.spec.ts` | met under the profile |
-| SREQ-140 | Admins manage moderators | MR R9 | `src/muc/admin.spec.ts` | partial: a moderator is made a room admin (MR Q1), and by default only owners may set one (MR Q2) |
+| SREQ-140 | Admins manage moderators | MR R9, R13 | `src/muc/admin.spec.ts`, `src/service/roomAdmin.spec.ts` | met under the FMN profile: a moderator is the Rocket.Chat moderator role, which room moderators grant and owners revoke; an admin cannot revoke another admin, as XEP-0045's ranks say (MR R13) |
 | SREQ-141 | Admins ban and manage the ban list | MR R9 | `src/muc/admin.spec.ts`, `src/service/roomAdmin.spec.ts` | met under the profile |
 | SREQ-142 | Admins manage the member list | MR R9 | `src/service/roomAdmin.spec.ts` | met under the profile |
 | SREQ-144 | Owners name other owners | MR R9 | `src/service/roomAdmin.spec.ts` | met under the profile |
@@ -95,6 +95,6 @@ Abbreviations: *SL* is the [security labels spec](../security-labels/spec.md); *
 
 ## What this leaves
 
-- Decisions: MR Q1–Q4, pub-sub intent Q1–Q4, the STANAG texts (G3).
+- Decisions: pub-sub intent Q1–Q4, server info Q1–Q3, the STANAG texts (G3).
 - Not built: high availability.
 - Not run: the end-to-end suites against Openfire and a second Rocket.Chat (WI-7.2).
