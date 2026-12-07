@@ -26,10 +26,11 @@ change to this package since the security labels branch started.
 | 6.9 | Full JID with resource | SREQ-604 | done, [spec](full-jid/spec.md) |
 | 6.10 | Transport security | SREQ-66, 131, 230, 421; PRF-165, 164 | done, [spec](transport-security/spec.md): the `fmn-spiral-6` TLS profile, on under the [FMN profile](profile/spec.md), with trust anchor and revocation list settings |
 | 6.11 | Block file transfers | SREQ-67 | met today, pinned by tests: [spec](file-transfer/spec.md) |
-| 6.12 | Event logs and room accounting | SREQ-64, 65, 313, 421 | done, [spec](accounting/spec.md): `xmpp.*` audit events, admin banner, classification and the room's audit events in room exports; no screen for the events |
+| 6.12 | Event logs and room accounting | SREQ-64, 65, 313, 421 | done, [spec](accounting/spec.md): `xmpp.*` audit events, admin banner, classification and the room's audit events in room exports; the *XMPP security events* audit page lists the events |
 | 6.13 | High availability | BA-119 | not built by this project (plan Q12) |
 | 6.14 | One mission SPIF, label catalog | CFG-1108, BA-120 | met by the labels work; [administrator checklist](checklist.md) |
-| 6.15 | "FMN Spiral 6 profile" preset and health check | all | done, [spec](profile/spec.md): one setting turns on the TLS profile and room administration; deviations are logged; no screen for the report |
+| 6.15 | "FMN Spiral 6 profile" preset and health check | all | done, [spec](profile/spec.md): one setting turns on the TLS profile and room administration; deviations are logged and shown in the *FMN profile* tab of the ABAC admin page |
+| 6.17 | Admin screens and procedures | BA-121 | done (D16): *Server clearances* and *FMN profile* tabs in the ABAC admin page, the *XMPP security events* audit page; the [checklist](checklist.md), and draft [operating procedures](sops.md) for the PM to review |
 | 6.18 | Contact lists for remote users | SREQ-130 | deviation (D14): a roster belongs to the user's own server; recorded in the [conformance matrix](conformance.md) |
 
 Every requirement of the service instructions, read line by line, is traced in the

@@ -64,6 +64,12 @@ writers; `XMPPServerService.recordSecurityEvents` subscribes them to the core's 
 use the `ServerEvents` audit store, which already holds the ABAC and settings audit events, under
 four new `xmpp.*` types in `core-typings`.
 
+Auditors read them on the *XMPP security events* page of the Audit menu, offered while the XMPP
+server is on. It calls `GET audit.xmpp`, which needs `can-audit` and the `auditing` licence module
+as the other audit endpoints do, filters by event type, peer domain and period, and pages through
+`ServerEvents.findPaginatedXmppAuditEventsInPeriod`, newest first. The domain matches part of an
+event's `domain`, or of the domain in a refused occupant's JID.
+
 The banner goes through the core `Banner` service with a fixed id, so a new refusal replaces the
 last one rather than stacking banners. Its text carries an `i18n` key that the client translates,
 so the service needs no translations of its own.
@@ -91,8 +97,6 @@ link is opened rarely, so the volume is small.
 
 ## Out of scope
 
-- A screen for the `xmpp.*` audit events. They are in the audit store and its API; the ABAC Logs
-  screen shows only `abac.*` events.
 - Joins and leaves of remote users in audit events: they are already system messages of the room,
   and so part of its account (R4).
 - A retention period for audit events, and forwarding them to a SIEM.

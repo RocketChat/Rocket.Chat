@@ -48,16 +48,21 @@ Those who manage a room's attributes turn labels on for the room and pick its de
 ## 3. Give peer servers a clearance
 
 A remote server receives only the labelled messages its clearance covers. One with no clearance
-receives none (R5). Clearances are set through the REST API; there is no screen yet:
+receives none (R5). Set clearances in **Administration › ABAC › Server clearances**, offered while
+security labels are on: *Add server clearance* takes the server's domain and the attributes it is
+cleared for, in the same keys and values a member's attributes use; a label reaches the peer only
+when those attributes clear it. Each row's menu edits or removes the clearance.
+
+The REST API does the same:
 
 ```http
 PUT /api/v1/abac/xmpp/peers/<domain>/clearance
 ```
 
-Its body gives the peer's ABAC attributes (`abacAttributes`), in the same keys and values a
-member's attributes use; a label reaches the peer only when those attributes clear it. `GET
-/api/v1/abac/xmpp/peers` lists the peers and their clearances, and `DELETE` on the same path as the
-`PUT` removes one. Every change is written to the audit log.
+Its body gives the peer's ABAC attributes (`abacAttributes`). `GET /api/v1/abac/xmpp/peers` lists
+the peers and their clearances a page at a time (`filter` matches part of the domain), `GET` on the
+same path as the `PUT` reads one, and `DELETE` there removes one. Every change is written to the
+audit log.
 
 Give clearances only on a workspace that runs the FMN profile (step 4). Without it, a peer can be
 accepted without a certificate that proves its domain ([threat model](threat-model.md) T2).
@@ -86,6 +91,10 @@ deviation:
 | `labels-optional` | Turn *Label required on every message* on. |
 | `peer-clearance` | Give each peer a clearance (step 3). |
 
+The same report, with what to change for each deviation and a button to the screen where it
+changes, is the **FMN profile** tab of **Administration › ABAC**. It is offered while the XMPP
+server is on, to those who may view privileged settings.
+
 The [checklist](../fmn-spiral-6/checklist.md) walks through a full setup.
 
 ## REST API
@@ -98,7 +107,8 @@ All endpoints need the `abac` licence module.
 | `POST abac/security-policy` | same | Activate a SPIF |
 | `GET abac/security-policy` | same | The active policy |
 | `DELETE abac/security-policy` | same | Delete the active policy |
-| `GET abac/xmpp/peers` | same | Peers and their clearances |
+| `GET abac/xmpp/peers` | same | Peers and their clearances, a page at a time; `filter` matches part of the domain |
+| `GET abac/xmpp/peers/:domain/clearance` | same | One peer's clearance |
 | `PUT abac/xmpp/peers/:domain/clearance` | same | Set a peer's clearance |
 | `DELETE abac/xmpp/peers/:domain/clearance` | same | Remove a peer's clearance |
 | `POST abac/rooms/:rid/security-labels` | the room's attribute managers | Turn a room's labels on or off and set its default label |
@@ -116,10 +126,11 @@ What to watch once it runs:
 - **Logs of `xmpp-server-service`.** The profile report (step 4) and every peer refused for its
   certificate.
 - **Audit log.** Policy activations and deletions, clearance changes, and peer certificate refusals,
-  with the system as actor ([accounting](../fmn-spiral-6/accounting/spec.md) R1).
+  with the system as actor ([accounting](../fmn-spiral-6/accounting/spec.md) R1). Auditors
+  (`can-audit`) read the `xmpp.*` events in **Audit › XMPP security events**.
 - **Admin banner.** A peer refused for its certificate raises a banner that names it (accounting R2).
 - **Fails closed.** If the policy is not loaded, the decision point gives no answer, or the ABAC
   service is unreachable, labelled messages are refused or withheld rather than delivered (R20).
   Delivery resumes once the ABAC service answers again.
-Known limits: labels need the local decision point; clearances have no screen; equivalent labels
+Known limits: labels need the local decision point; equivalent labels
 between different policies wait on gate G3; Virtru's decision point is out of scope.

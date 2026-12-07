@@ -64,10 +64,14 @@ listener.
 configuration, whether labels are on and required, and the domains holding a clearance. The service
 keeps the last report and logs it only when it changed, so a setting saved twice logs once.
 
+`GET xmpp/fmn-profile` returns `fmnProfileStatus` to those with `view-privileged-setting`, under
+the `federation` licence module. The *FMN profile* tab of the ABAC admin page, offered to them while
+the XMPP server is on, shows it: whether the profile is on and, for each deviation, the service's
+text, what to change and a button to the screen where it changes. A deviation the page has no
+guide for is shown by its id and text.
+
 ## Out of scope
 
-- A screen or REST endpoint for the report. `fmnProfileStatus` is there for one; until a design
-  exists the log is the report.
 - Turning on settings the profile needs. An administrator chooses the policy, the allow list and
   the clearances; the profile cannot guess them.
 - Giving room moderators `set-moderator` ([managed rooms](../managed-rooms/spec.md) Q2).

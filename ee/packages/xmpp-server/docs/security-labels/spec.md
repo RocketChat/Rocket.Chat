@@ -220,13 +220,15 @@ failure, `internal-server-error`.
 
 A peer clearance is a list of attributes of the active policy, read as a clearance the same way a
 user's attributes are (WI-5.4). It is kept in `xmpp_peer_clearances`, one record per normalized
-domain, and set through `GET abac/xmpp/peers` and `PUT`/`DELETE abac/xmpp/peers/:domain/clearance`
-by whoever manages the security policy; each change is audited as
+domain, and managed through `GET abac/xmpp/peers` (a page at a time, filtered by part of the
+domain) and `GET`/`PUT`/`DELETE abac/xmpp/peers/:domain/clearance` by whoever manages the security
+policy; each change is audited as
 `abac.xmpp.peer.clearance.changed` and broadcast as `abac.xmppPeerClearancesChanged`. The service
 keeps no copy: every decision reads the domain's record, because a broadcast sent before the cluster
 has discovered a freshly started instance never reaches it, and a cached copy would then stay stale
 until the next change. The broadcast only tells the instances to report the FMN profile again. The
-admin screen for it is not built yet.
+*Server clearances* tab of the ABAC admin page lists, adds, edits and removes clearances through
+those endpoints; it is offered while security labels are on.
 
 The label codec lives in the engine package (`@rocket.chat/security-labels`, `src/codec/`), not in
 the protocol core: it needs the SPIF to turn names into identifiers. It reads and writes strings,
@@ -258,9 +260,7 @@ the binding, so the two forms cannot differ; the engine package reads both (`dec
 
 ## Known defects
 
-None. Not built yet, and not a requirement here: an admin screen for peer clearances (they are set
-through the REST endpoints). No run against a second server has been made yet; see
-[interop.md](interop.md).
+None. No run against a second server has been made yet; see [interop.md](interop.md).
 
 ## Open questions
 

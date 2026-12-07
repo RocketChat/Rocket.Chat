@@ -34,8 +34,9 @@ mission's SPIF.
   the attribute store the workspace uses).
 - Give each room its classification as room attributes. A room's attributes are its clearance: a
   message above them is refused in that room.
-- Give each peer domain its clearance with `PUT /api/v1/abac/xmpp/peers/:domain/clearance`. A
-  domain with no clearance receives nothing labelled. There is no screen for this yet.
+- Give each peer domain its clearance in **Administration › ABAC › Server clearances** (or with
+  `PUT /api/v1/abac/xmpp/peers/:domain/clearance`). A domain with no clearance receives nothing
+  labelled.
 
 ## 4. XMPP federation
 
@@ -60,7 +61,8 @@ mission's SPIF.
 While the profile is on, the server logs at warning level *The workspace falls short of the FMN
 Spiral 6 profile* with one entry per missing step: `tls`, `trust-anchors`, `revocation`,
 `open-federation`, `labels-off`, `labels-optional`, `peer-clearance`. It logs *The workspace meets
-the FMN Spiral 6 profile* once nothing is missing. See the [profile spec](profile/spec.md).
+the FMN Spiral 6 profile* once nothing is missing. **Administration › ABAC › FMN profile** shows the
+same report, with what to change for each step. See the [profile spec](profile/spec.md).
 
 Every refused peer certificate is also logged, audited as `xmpp.tls.peerRejected` and shown to
 administrators in a banner ([accounting](accounting/spec.md)).

@@ -74,7 +74,7 @@ Abbreviations: *SL* is the [security labels spec](../security-labels/spec.md); *
 | SREQ-421 | Operator told when a certificate check fails | TS R4; AC R1, R2 | `src/service/securityEvents.spec.ts` | met |
 | PRF-165, PRF-164 | TLS 1.3, with the RFC 9325 TLS 1.2 fallback | TS R1, R5 | `src/s2s/tlsProfile.spec.ts` | met under the profile |
 | SREQ-64 | Events logged by every chat server | AC R1, R3 | `src/service/securityEvents.spec.ts` | met |
-| SREQ-65 | Logs carry user ids, times, key events, admin actions | AC R1, R3 | `src/service/securityEvents.spec.ts` | met; no screen lists the `xmpp.*` events |
+| SREQ-65 | Logs carry user ids, times, key events, admin actions | AC R1, R3 | `src/service/securityEvents.spec.ts` | met; auditors list the `xmpp.*` events on the XMPP security events page |
 | SREQ-313 | Full room accounting with classifications | AC R4, R5; Rocket.Chat room export with the room's audit events | `apps/meteor/server/lib/dataExport/messageClassification.test.ts`, `apps/meteor/server/lib/dataExport/roomAuditEvents.test.ts` | met |
 
 ## Profiles and configuration
@@ -96,6 +96,5 @@ Abbreviations: *SL* is the [security labels spec](../security-labels/spec.md); *
 ## What this leaves
 
 - Decisions: MR Q1–Q4, pub-sub intent Q1–Q4, the STANAG texts (G3).
-- Not built: XEP-0115, XEP-0128, OCSP, high availability, screens for peer clearances, `xmpp.*`
-  audit events and the profile report.
+- Not built: XEP-0115, XEP-0128, OCSP, high availability.
 - Not run: the end-to-end suites against Openfire and a second Rocket.Chat (WI-7.2).
