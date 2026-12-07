@@ -8,15 +8,6 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
-	"AutoComplete/AutoComplete.styles.scss": {
-		"rules": 2,
-		"nested": 1,
-		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
 	"Banner/Banner.styles.scss": {
 		"rules": 1,
 		"nested": 0,
@@ -180,18 +171,9 @@
 		"displayContents": 0
 	},
 	"InputBox/InputBox.styles.scss": {
-		"rules": 36,
-		"nested": 26,
-		"combinators": 7,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
-	"InputBox/mixins.scss": {
-		"rules": 9,
-		"nested": 1,
-		"combinators": 4,
+		"rules": 8,
+		"nested": 3,
+		"combinators": 2,
 		"important": 0,
 		"specificityBumps": 0,
 		"negativeMargins": 0,
@@ -209,24 +191,6 @@
 	"LinkButton/LinkButton.styles.scss": {
 		"rules": 2,
 		"nested": 1,
-		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
-	"Listbox/Listbox.styles.scss": {
-		"rules": 1,
-		"nested": 0,
-		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
-	"Menu/Menu.styles.scss": {
-		"rules": 5,
-		"nested": 3,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
@@ -296,15 +260,6 @@
 		"negativeMargins": 1,
 		"displayContents": 0
 	},
-	"Options/Options.styles.scss": {
-		"rules": 7,
-		"nested": 5,
-		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
 	"Pagination/Pagination.styles.scss": {
 		"rules": 1,
 		"nested": 0,
@@ -330,15 +285,6 @@
 		"important": 0,
 		"specificityBumps": 0,
 		"negativeMargins": 0,
-		"displayContents": 0
-	},
-	"Select/Select.styles.scss": {
-		"rules": 26,
-		"nested": 21,
-		"combinators": 4,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 2,
 		"displayContents": 0
 	},
 	"Sidebar/Sidebar.styles.scss": {

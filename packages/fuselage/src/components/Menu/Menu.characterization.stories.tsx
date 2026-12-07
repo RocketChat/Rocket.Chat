@@ -157,6 +157,33 @@ export const Description: Story = {
 	},
 };
 
+const describedItems = [
+	{ id: 'described', name: 'With description', description: 'Some detail' },
+	{ id: 'plain', name: 'Plain' },
+];
+
+/** An item whose value carries a description lays it out on a line of its own. */
+export const DescriptionFromItemValue: Story = {
+	render: () => (
+		<Menu title='Described values'>
+			<MenuSection items={describedItems}>{(item) => <MenuItem key={item.id}>{item.name}</MenuItem>}</MenuSection>
+		</Menu>
+	),
+	play: async ({ canvasElement }) => {
+		stubResizeObserver();
+		await userEvent.click(trigger(canvasElement));
+		await body().findByRole('menu');
+		const described = popupItems('With description');
+		await expect(described).toHaveClass('rcx-menu-item--with-description');
+		await expect(described.querySelector('.rcx-menu-item__description')).toHaveTextContent('Some detail');
+		await expect(popupItems('Plain')).not.toHaveClass('rcx-menu-item--with-description');
+		// jsdom loads no stylesheet
+		if (navigator.userAgent.includes('jsdom')) return;
+		await expect(getComputedStyle(described).flexWrap).toBe('wrap');
+		await expect(getComputedStyle(popupItems('Plain')).flexWrap).toBe('nowrap');
+	},
+};
+
 export const Keyboard: Story = {
 	render: () => (
 		<Menu title='Keyboard'>

@@ -4,6 +4,8 @@ import type { ComponentProps, MouseEventHandler } from 'react';
 import { forwardRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { dropDownAnchorStyle } from './dropDownAnchorStyle';
+
 export type CategoryDropDownAnchorProps = { selectedCategoriesCount: number; onClick?: MouseEventHandler<HTMLElement> } & ComponentProps<
 	typeof Button
 >;
@@ -12,7 +14,7 @@ export type CategoryDropDownAnchorProps = { selectedCategoriesCount: number; onC
  * The button that opens the marketplace category filter, with a count of the selected categories.
  */
 const CategoryDropDownAnchor = forwardRef<HTMLElement, CategoryDropDownAnchorProps>(function CategoryDropDownAnchor(
-	{ onClick, selectedCategoriesCount, ...props },
+	{ onClick, selectedCategoriesCount, className, ...props },
 	ref,
 ) {
 	const { t } = useTranslation();
@@ -22,6 +24,7 @@ const CategoryDropDownAnchor = forwardRef<HTMLElement, CategoryDropDownAnchorPro
 		<Box
 			is='button'
 			ref={ref}
+			className={[dropDownAnchorStyle, className].filter(Boolean)}
 			onClick={onClick}
 			aria-label={hasSelection ? t('Categories_selected', { count: selectedCategoriesCount }) : undefined}
 			alignItems='center'
@@ -39,7 +42,6 @@ const CategoryDropDownAnchor = forwardRef<HTMLElement, CategoryDropDownAnchorPro
 			minWidth='x144'
 			paddingInlineEnd='x8'
 			paddingInlineStart='x12'
-			rcx-input-box
 			{...props}
 		>
 			<Box is='span' flexGrow={1} textAlign='start'>

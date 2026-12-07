@@ -1,5 +1,15 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, DOMAttributes, HTMLAttributes } from 'react';
+import type {
+	AllHTMLAttributes,
+	AnchorHTMLAttributes,
+	ButtonHTMLAttributes,
+	DOMAttributes,
+	HTMLAttributes,
+	LabelHTMLAttributes,
+	Ref,
+	RefAttributes,
+} from 'react';
 
+import type { ElementProps } from './ElementProps';
 import type { WebLinkAttributes, WebPressAlias, WebProps } from './WebAttributes';
 import type { WebInteractionHandlers } from '../helpers/pickWebInteractionHandlers';
 
@@ -43,3 +53,31 @@ export type WebButtonProps<TContract> = WebProps<TContract, HTMLButtonElement> &
 	WebPressAlias<HTMLButtonElement> &
 	WebInteractionHandlers<HTMLButtonElement> &
 	Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'title' | 'name' | 'value' | 'tabIndex' | 'disabled'>;
+
+/** The elements the field of an input box renders as. */
+export type WebFieldElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+/**
+ * Every attribute of a field's element but `style` and the names `Box` reads as styling props (`size` among them, which a
+ * field takes as `htmlSize`): forms and field libraries hand a field more of them than a part could name.
+ */
+export type WebFieldAttributes<TElement extends WebFieldElement> = Omit<ElementProps<TElement, AllHTMLAttributes<TElement>>, 'style'>;
+export type WebInputRef = Ref<HTMLInputElement>;
+export type WebDivRef = Ref<HTMLDivElement>;
+export type WebButtonRef = Ref<HTMLButtonElement>;
+export type WebOListRef = Ref<HTMLOListElement>;
+export type WebSelectRef = Ref<HTMLSelectElement>;
+export type WebTextAreaRef = Ref<HTMLTextAreaElement>;
+/** Every attribute of the `label` an input box wraps its field and addons in. */
+export type WebLabelAttributes = Omit<ElementProps<HTMLLabelElement, LabelHTMLAttributes<HTMLLabelElement>>, 'style'>;
+/** Every attribute of a `div` placeholder. */
+export type WebDivAttributes = Omit<ElementProps<HTMLDivElement>, 'style'>;
+/** Every attribute of an element whose tag is the part's to choose. */
+export type WebAnyElementAttributes = Omit<ElementProps<HTMLElement>, 'style'>;
+/** Every attribute of the button that holds the focus of a select, whose ref a select merges with its own. */
+export type WebSelectControlAttributes = Omit<ElementProps<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement>>, 'style' | 'ref'> &
+	RefAttributes<Element>;
+/** Every attribute of a `ul` but `style`, the names `Box` reads as styling props and the ones the part sets itself. */
+export type WebUListAttributes = Omit<
+	ElementProps<HTMLUListElement, AllHTMLAttributes<HTMLUListElement>>,
+	'id' | 'role' | 'children' | 'style'
+>;
