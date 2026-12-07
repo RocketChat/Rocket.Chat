@@ -32,9 +32,9 @@
 ## Notes
 
 - The spec names the REST API and the MCP server because the product exposes them to agent developers. It does not prescribe their design.
-- The approval card is in scope; a platform-enforced gate is not. Agents register through MCP. The agent type covers new accounts only.
+- The approval card is in scope; a platform-enforced gate is not. Agents register through the admin form on the Agents page (FR-007). The agent type covers new accounts only.
 - The plan phase evaluates more MCP tools beyond FR-041 and FR-042 (FR-036).
-- The plan phase evaluates registration paths RP-1 to RP-7. FR-008 to FR-014 hold on every path that ships.
+- The plan phase evaluates registration paths RP-1 to RP-7. FR-008 to FR-013 hold on every path that ships.
 - Delivery constraints DC-1 to DC-3 govern the plan: fastest path, no shortcut on access scope, and a shortcut ledger in `shortcuts.md`.
-- The dedicated agent dashboard and its audit log are out of scope. The agent records in the existing platform audit trail stay in scope. FR-044 reuses the user administration.
+- The dedicated agent dashboard and its audit log are out of scope. The agent records in the existing platform audit trail stay in scope. FR-044 adds a dedicated Agents page, and the Users list hides agents.
 - The plan's research phase answers RQ-1 to RQ-4. The 5-second delivery and 60-messages-per-minute targets are provisional.

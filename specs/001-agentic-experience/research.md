@@ -47,7 +47,7 @@ Phase 0 output for [plan.md](plan.md). Each entry gives the decision, the ration
 - **Rationale**: Every endpoint already calls the permission and room checks, so a rule there covers REST, DDP, and MCP with no route table. A change to the roles, the owner, or the membership applies on the next check (FR-016). The agent role holds no management permission, so FR-043 holds through the role.
 - **Limits**:
   - An endpoint with no permission check is open to every agent, as to every user. The spec accepts this until the platform policy layer.
-  - Code that checks a role by name (`hasRole`, `hasAnyRole`) skips the owner cap (SH-012).
+  - Code that checks a role by name (`hasRole`, `hasAnyRole`, `roles.includes`) skips the owner cap (SH-012). No such check names `agent`, so it matters only when an admin gives an agent another global role by hand. Deferred 2026-12-07.
 - **Alternatives**:
   - The route table with deny by default. Rejected by the 2026-12-07 clarification: access control for agents waits for a platform-wide policy layer, not a table per route.
   - The owner cap in the REST middleware. Rejected: DDP methods skip it.
@@ -87,8 +87,7 @@ Phase 0 output for [plan.md](plan.md). Each entry gives the decision, the ration
 
 - **Decision**:
   - The shared send path sets `agent: true` on every message an agent posts (D-3). The message header renders an agent badge from that field, next to the existing roles, with an accessible label.
-  - Member lists, the mention autocomplete, the user info panel, and the Agents page read `type === 'agent'` from the user record.
-  - Notifications prefix the sender with the translated "Agent" label.
+  - The user card, the user info panel, and the Agents page read `type === 'agent'` from the user record.
 - **Rationale**: The bot tag reads `message.bot` (`apps/meteor/client/components/message/header/MessageHeaderRoles.tsx:20`). A parallel field keeps the bot tag as is (FR-003) and needs no lookup per message.
 - **Alternatives**: A client lookup of the sender type. Rejected: one query per message author.
 
@@ -216,6 +215,7 @@ The 2026-11-19 RP-2 flow and its token revocation (FR-056) stay valid for the ne
   - The room streams already check `Authorization.canAccessRoom` on read, and `__my_messages__` checks it on each emit. The D-3 pre-check applies there, so a stream delivers only rooms the agent may read.
   - Any change that can narrow the scope broadcasts `user.forceLogout` for the agent: an update, a suspension, a credential rotation or revocation, a deletion, a room removal, an owner change or deletion, an owner role change, and a loss of the AI license module. A change to a permission of the `agent` role broadcasts it for every agent. The harness reconnects, and the new subscriptions pass the checks again.
 - **Rationale**: The read check of a stream runs once, at the subscription. A forced logout makes a narrower scope apply at once, without a check on each event. The reply mode does not filter DDP events (FR-054).
+- **Limits**: A permission change on a role other than `agent` forces no logout, so open subscriptions keep the old scope until the agent reconnects (SH-015).
 - **Alternatives**: An emit check on each event for every stream. Rejected: the cost runs on every message for every subscriber.
 
 ## D-17: Audit of agent denials (FR-017)
@@ -270,7 +270,7 @@ These checks confirm an assumption of D-3 to D-17. Each one is a task with a tes
 - **V-14**: Every send path, including the `sendMessage` method, `chat.postMessage`, `chat.sendMessage`, slash commands, and the agent endpoints, reaches the shared send function that holds the agent check (D-3). A path that skips it gets the check too.
 - **V-15**: The owner lookup in the permission check stays within the latency budget of SC-010. If not, the service caches the owner id per agent and clears it on an agent update.
 - **V-16**: The lists in D-22 hold every own-account endpoint and method. A task greps for routes and methods that act on `this.userId` with no permission, and adds each credential or profile one to the matching list.
-- **V-17**: Resolved by the prerequisite pull request [#42349](https://github.com/RocketChat/Rocket.Chat/pull/42349), which serves MCP tool calls in-process through the REST router. A tool call then reaches its route with the caller's own IP as the socket address, so each route's IP limit counts the real client, not `127.0.0.1` for every MCP caller. Nothing trusts a loopback address. F-2 waits for it. A test with two MCP callers from different IPs checks separate buckets.
+- **V-17**: Resolved by the prerequisite pull request [#42349](https://github.com/RocketChat/Rocket.Chat/pull/42349), which serves MCP tool calls in-process through the REST router. A tool call then reaches its route with the caller's own IP as the socket address, so each route's IP limit counts the real client, not `127.0.0.1` for every MCP caller. Nothing trusts a loopback address. F-2b waits for it. A test with two MCP callers from different IPs checks separate buckets.
 - **V-11**: `createRoom` runs the member callbacks before it inserts the room, so a rethrown refusal leaves no empty room behind (D-19). If not, the agent check moves before the insert.
 
 ## D-19: Who adds an agent to a room (FR-062 to FR-064)
@@ -312,6 +312,8 @@ These checks confirm an assumption of D-3 to D-17. Each one is a task with a tes
 - A granular permission to add agents. Out of scope in the spec.
 
 ## D-20: UiKit blocks in agent messages (FR-057, RQ-5)
+
+*Deferred 2026-12-07: the block check below moves to the next iteration (SH-016). Agent messages accept any block the platform accepts.*
 
 ### Findings
 
@@ -393,7 +395,7 @@ These checks confirm an assumption of D-3 to D-17. Each one is a task with a tes
 - **Decision**: Two new permissions gate the own-account controls that need no permission today.
   - `manage-own-credentials`: the personal access token endpoints and methods, the password change, the email change, the two-factor endpoints, and `users.deleteOwnAccount`.
   - `manage-own-profile`: `users.updateOwnBasicInfo` for the name, the username, and the bio, `users.setAvatar` and `users.resetAvatar` on the own account, the `setUsername` method, `saveUserProfile`, and the status text of `users.setStatus`. The presence status stays open, because a DDP login sets it.
-  - A migration adds both permissions to every default role that exists at upgrade time, except `agent`. The existing settings, such as `Accounts_AllowUserProfileChange` and `Accounts_AllowPasswordChange`, still apply on top.
+  - A migration adds both permissions to every built-in role, except `agent`. Custom roles do not get them (decided 2026-12-07): an admin grants them by hand. Users whose only roles are custom are not a known use case, so DC-2 does not apply. The existing settings, such as `Accounts_AllowUserProfileChange` and `Accounts_AllowPasswordChange`, still apply on top.
   - Each endpoint adds the permission to its `permissionsRequired`, so the D-17 audit and the D-4 tool filter read it with no extra code.
 - **Rationale**: The checks run through `hasPermission`, so they hold on REST, DDP, and MCP, and the owner cap applies too. Two permissions let a later policy grant profile edits without credential control.
 - **Alternatives**: A check on the user type in each endpoint. Rejected: the 2026-12-07 clarification wants access from roles, not from type checks.

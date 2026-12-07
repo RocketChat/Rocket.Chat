@@ -26,7 +26,7 @@ An agent reaches every endpoint below over REST or through its MCP tool (FR-053)
 
 These are regular management endpoints. The admin pages call them, and each one accepts a PAT like every other management endpoint. The MCP catalog holds none of them (D-8, D-21).
 
-### `POST agents.register` (FR-007 to FR-014, FR-058)
+### `POST agents.register` (FR-007 to FR-013, FR-058)
 
 Permission: `register-agents`. The caller must not be an agent. The workspace must hold the AI license module (D-18). The registration form on the Agents page (RP-5) calls it.
 

@@ -48,7 +48,7 @@ Remove `view-joined-room` from `alice`'s roles. Expected: the next `tools/list` 
 ## Scenario 3: Authorize a room (US3)
 
 1. Open Administration → Agents. Expected: the `qs-agent` row shows the agent badge, the `active` status, and the owner.
-2. Edit `qs-agent`, add `#general` to the rooms, and save. Expected: `qs-agent` appears in the `#general` member list with the agent badge, with no other step.
+2. Edit `qs-agent`, add `#general` to the rooms, and save. Expected: `qs-agent` appears in the `#general` member list, with no other step.
 3. As the agent, post a reply to a message in a room that is not on the list. Expected: `error-agent-room-not-allowed` names the room, and the audit trail holds `agent.call.denied`.
 4. As `alice`, who lacks `manage-agents`, run `/invite @qs-agent` in a room she owns. Expected: the command fails with an error that names `manage-agents`, the agent is not a member, and the audit trail holds `agent.room.add.refused` (FR-062, FR-064).
 5. As `alice`, create a private group with `qs-agent` in the members. Expected: the creation fails with the same error.
@@ -61,7 +61,7 @@ Remove `view-joined-room` from `alice`'s roles. Expected: the next `tools/list` 
 2. Within 5 s, `call "$AGENT_ID" "$AGENT_TOKEN" get_agents_messages '{}'`. Expected: the mention is in `messages`.
 3. As `alice`, post `no mention here`. Expected: the next poll does not return it.
 4. `call "$AGENT_ID" "$AGENT_TOKEN" post_agents_reply '{"msgId":"<id>","text":"hi"}'`. Expected: the reply appears in the thread of the mention. The header shows the agent badge, which differs from the Bot tag. A screen reader announces "Agent".
-5. Open the agent profile. Expected: the panel shows the agent type, the description, the owner, the capabilities, and the status.
+5. Open the agent profile. Expected: the panel shows the agent type, the description, the owner, the roles, and the status.
 6. As `alice`, open a direct message with `qs-agent` and write to it. The agent replies to that message. Expected: the reply is in the conversation, not in a thread.
 7. Reply with blocks: `post_agents_reply` with `"blocks":[{"type":"section","text":{"type":"mrkdwn","text":"*done*"}},{"type":"divider"}]`. Expected: the message shows the text and both blocks (FR-057).
 8. Reply with `"blocks":[{"type":"actions","elements":[{"type":"button","text":{"type":"plain_text","text":"Go"},"actionId":"go"}]}]`. Expected: `error-agent-invalid-blocks`, with `index` 0 and `type-not-allowed`. Nothing is posted.

@@ -86,7 +86,7 @@ Only an actor with `manage-agents` adds an agent to a room (FR-062, D-19). Any m
 | `manage-agents` | Permission | `admin`. It gates the Agents page and every lifetime control (FR-044, FR-046). |
 | `access-mcp` | Existing permission | Add `agent` |
 | `view-joined-room`, `view-d-room` | Existing permissions | Add `agent` |
-| `manage-own-credentials` | New permission | Every default role that exists today, such as `user`, `bot`, `app`, `guest`, `admin`, and `anonymous`. Not `agent` (FR-066, D-22). |
+| `manage-own-credentials` | New permission | Every built-in role, such as `user`, `bot`, `app`, `guest`, `admin`, and `anonymous`. No custom role. Not `agent` (FR-066, D-22). |
 | `manage-own-profile` | New permission | The same roles. Not `agent` (FR-067, D-22). |
 
 The agent role holds no other permission. In particular it does not hold `view-c-room`, so an agent reads a public channel it did not join only after an admin grants that permission to the role (FR-022). It does not hold `view-outside-room`, `view-room-administration`, `create-c`, `create-p`, `create-d`, or any user-management, ban, mute, archive, or room-settings permission (FR-043).
