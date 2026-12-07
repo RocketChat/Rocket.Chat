@@ -56,7 +56,10 @@ export type WebButtonProps<TContract> = WebProps<TContract, HTMLButtonElement> &
 
 /** The elements the field of an input box renders as. */
 export type WebFieldElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
-/** Every attribute of a field's element: forms and field libraries hand a field more of them than a part could name. */
+/**
+ * Every attribute of a field's element but `style` and the names `Box` reads as styling props (`size` among them, which a
+ * field takes as `htmlSize`): forms and field libraries hand a field more of them than a part could name.
+ */
 export type WebFieldAttributes<TElement extends WebFieldElement> = Omit<ElementProps<TElement, AllHTMLAttributes<TElement>>, 'style'>;
 export type WebInputRef = Ref<HTMLInputElement>;
 export type WebDivRef = Ref<HTMLDivElement>;
