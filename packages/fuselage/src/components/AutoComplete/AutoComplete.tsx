@@ -12,10 +12,11 @@ import type {
 import { useEffect, useRef, useMemo, useState } from 'react';
 
 import { AnimatedVisibility } from '../AnimatedVisibility';
-import { Box } from '../Box';
+import AutoCompleteAddon from './AutoCompleteAddon';
+import AutoCompleteGroup from './AutoCompleteGroup';
+import AutoCompleteInput from './AutoCompleteInput';
 import { Chip } from '../Chip';
 import { Icon } from '../Icon';
-import { Input } from '../InputBox';
 import { useCursor, Options, type OptionType } from '../Options';
 import { PositionAnimated } from '../PositionAnimated';
 import SelectBox from '../Select/SelectBox';
@@ -162,8 +163,8 @@ function AutoComplete<TLabel = ReactNode>({
 			ref={containerRef}
 			onClick={useStableCallback(() => innerRef.current?.focus())}
 		>
-			<Box display='flex' flexGrow={1} alignItems='center' flexWrap='wrap' gap={4} role='group'>
-				<Input
+			<AutoCompleteGroup>
+				<AutoCompleteInput
 					ref={mergedRefs}
 					onChange={useStableCallback((e: ChangeEvent<HTMLInputElement>) => setFilter?.(e.currentTarget.value))}
 					onBlur={handleOnBlur}
@@ -173,8 +174,6 @@ function AutoComplete<TLabel = ReactNode>({
 					value={filter}
 					disabled={disabled}
 					{...props}
-					undecorated
-					className={['rcx-autocomplete__input', props.className].filter(Boolean).join(' ')}
 				/>
 				{selected.map((itemSelected) =>
 					RenderSelected ? (
@@ -185,10 +184,10 @@ function AutoComplete<TLabel = ReactNode>({
 						</Chip>
 					),
 				)}
-			</Box>
-			<Box rcx-autocomplete__addon color='titles-labels'>
+			</AutoCompleteGroup>
+			<AutoCompleteAddon>
 				<Icon name={optionsAreVisible === AnimatedVisibility.VISIBLE ? 'cross' : 'magnifier'} size='x20' />
-			</Box>
+			</AutoCompleteAddon>
 			<PositionAnimated visible={optionsAreVisible} anchor={containerRef} width='anchor'>
 				<Options onSelect={handleSelect} renderItem={renderItem} renderEmpty={renderEmpty} cursor={cursor} options={memoizedOptions} />
 			</PositionAnimated>

@@ -151,6 +151,8 @@ const generateInput = () => {
 		constant('inputTones', tones),
 		constant('inputControls', controls),
 		constant('inputInvisible', { true: { visibility: 'hidden', opacity: 0 }, collapsed }),
+		// Puts the field after the chips beside it
+		constant('inputLast', { true: { order: 1 } }),
 	].join('\n');
 };
 

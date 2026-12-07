@@ -210,6 +210,11 @@ const inputInvisible = {
 		transitionProperty: 'none',
 	},
 } as const;
+const inputLast = {
+	true: {
+		order: 1,
+	},
+} as const;
 
 // end of generated
 
@@ -221,6 +226,7 @@ const InputFrame = styled(Text, {
 		tone: inputTones,
 		control: inputControls,
 		invisible: inputInvisible,
+		last: inputLast,
 	},
 });
 
@@ -231,6 +237,8 @@ export type InputFieldProps<T extends FieldElement> = FieldProps<T> & {
 	placeholderVisible?: boolean;
 	/** Gives way to a value shown in its place. */
 	collapsed?: boolean;
+	/** Puts the field after the items beside it. */
+	last?: boolean;
 	/** The `rcx-input-box--*` modifiers the field keeps for the stylesheets that still select it by them. */
 	modifiers?: string[];
 };
@@ -268,6 +276,7 @@ function InputField<T extends FieldElement>({
 	control,
 	placeholderVisible,
 	collapsed,
+	last,
 	modifiers = [],
 	...props
 }: InputFieldProps<T>) {
@@ -298,6 +307,7 @@ function InputField<T extends FieldElement>({
 				tone={tone}
 				control={control}
 				invisible={visibility}
+				last={last || undefined}
 				render={
 					<textarea
 						{...pickWebAttributes({ ...attributes, size: htmlSize })}
@@ -319,6 +329,7 @@ function InputField<T extends FieldElement>({
 				tone={tone}
 				control={control}
 				invisible={visibility}
+				last={last || undefined}
 				render={<select {...pickWebAttributes(attributes)} ref={ref as WebSelectRef} size={htmlSize} onScroll={transformed.onScroll} />}
 			/>
 		);
@@ -332,6 +343,7 @@ function InputField<T extends FieldElement>({
 			tone={tone}
 			control={control}
 			invisible={visibility}
+			last={last || undefined}
 			render={<input {...pickWebAttributes(attributes)} ref={ref as WebInputRef} size={htmlSize} onScroll={transformed.onScroll} />}
 		/>
 	);
