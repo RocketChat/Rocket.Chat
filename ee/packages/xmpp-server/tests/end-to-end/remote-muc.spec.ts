@@ -175,6 +175,22 @@ describe('XMPP federation: rooms hosted by the XMPP server', () => {
 		});
 	});
 
+	// Known defect: ../../docs/specs/remote-muc.md#d2-a-member-banned-in-rocketchat-stays-in-the-remote-room
+	it.skip('leaves the room for a member banned in Rocket.Chat (R3, D2)', async () => {
+		const [owner, member] = [await createLocalUser(rc, 'a'), await createLocalUser(rc, 'b')];
+		const { roomJid, shadowName } = await openRoom({ archive: false });
+		await inviteFromXmpp(roomJid, owner);
+		const shadow = await waitForShadowRoom(shadowName, roomJid, owner);
+		await waitForOccupant(roomJid, owner);
+		const joined = alice.cursor();
+		await addFromRocketChat(roomJid, owner, shadow, member);
+		await waitForOccupant(roomJid, member, joined);
+
+		const after = alice.cursor();
+		await banFromRoom(owner, shadow, member._id);
+		await alice.waitFor(isOccupantPresence(roomJid, member.username, { type: 'unavailable' }), `${member.username} to leave`, { after });
+	});
+
 	describe('when invitations into a new room arrive together', () => {
 		let a: LocalUser;
 		let b: LocalUser;
