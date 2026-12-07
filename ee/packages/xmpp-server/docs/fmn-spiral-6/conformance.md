@@ -75,7 +75,7 @@ Abbreviations: *SL* is the [security labels spec](../security-labels/spec.md); *
 | PRF-165, PRF-164 | TLS 1.3, with the RFC 9325 TLS 1.2 fallback | TS R1, R5 | `src/s2s/tlsProfile.spec.ts` | met under the profile |
 | SREQ-64 | Events logged by every chat server | AC R1, R3 | `src/service/securityEvents.spec.ts` | met |
 | SREQ-65 | Logs carry user ids, times, key events, admin actions | AC R1, R3 | `src/service/securityEvents.spec.ts` | met; no screen lists the `xmpp.*` events |
-| SREQ-313 | Full room accounting with classifications | AC R4; Rocket.Chat room export | `apps/meteor/server/lib/dataExport/messageClassification.test.ts` | met |
+| SREQ-313 | Full room accounting with classifications | AC R4, R5; Rocket.Chat room export with the room's audit events | `apps/meteor/server/lib/dataExport/messageClassification.test.ts`, `apps/meteor/server/lib/dataExport/roomAuditEvents.test.ts` | met |
 
 ## Profiles and configuration
 

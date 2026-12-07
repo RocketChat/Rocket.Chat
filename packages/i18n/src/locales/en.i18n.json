@@ -6129,6 +6129,8 @@
   "Room_archivation_state_false": "Active",
   "Room_archivation_state_true": "Archived",
   "Room_archived": "Room archived",
+  "Room_audit_events": "Audit events",
+  "Room_audit_events_none": "No audit events for this room in this period",
   "room_avatar_changed": "changed room avatar",
   "room_changed_announcement": "Room announcement changed to: {{room_announcement}} by {{user_by}}",
   "room_changed_avatar": "Room avatar changed by {{user_by}}",
