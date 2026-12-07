@@ -13,6 +13,12 @@ outside a model never passes a filter or update document to `find`, `findOne`, `
 and the like. Models hold no business logic: they don't call other models or validate their
 arguments. Full rules: [docs/database-access.md](docs/database-access.md).
 
+Unit tests never replace `@rocket.chat/models` with `jest.mock` or `mock.module`. They register
+each model the code reads with `mockModel` from `@rocket.chat/models/testing`. Call it in a
+`before` (`beforeAll` in Jest) or `beforeEach` hook of the `describe`, never at the top level of
+the file.
+Before writing or changing a unit test, read [docs/backend-folder-structure.md#tests](docs/backend-folder-structure.md#tests).
+
 Work starts from a clear definition in the draft pull request body (what, why, out of scope),
 plus the decisions a person made and the open gaps; an agent's own choices are gaps until a
 person confirms them. While in draft, fixes and enabling refactors are their own commits, ordered
