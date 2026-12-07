@@ -3,7 +3,8 @@ import type Element from 'ltx/lib/Element';
 
 import { CAPS_NODE, NS_CAPS, capsElement, capsVerification } from './caps';
 
-const query = (body: string): Element => parse(`<query xmlns='http://jabber.org/protocol/disco#info'>${body}</query>`) as unknown as Element;
+const query = (body: string): Element =>
+	parse(`<query xmlns='http://jabber.org/protocol/disco#info'>${body}</query>`) as unknown as Element;
 
 const FEATURES = `
 	<feature var='http://jabber.org/protocol/muc'/>

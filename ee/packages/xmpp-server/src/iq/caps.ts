@@ -33,7 +33,9 @@ const formTypeOf = (form: Element): string | undefined =>
 export function capsVerification(query: Element): string {
 	const identities = query
 		.getChildren('identity')
-		.map((identity) => [identity.attrs.category, identity.attrs.type, identity.attrs['xml:lang'], identity.attrs.name].map((part) => part ?? ''))
+		.map((identity) =>
+			[identity.attrs.category, identity.attrs.type, identity.attrs['xml:lang'], identity.attrs.name].map((part) => part ?? ''),
+		)
 		.sort(compareFields);
 	const features = query
 		.getChildren('feature')
