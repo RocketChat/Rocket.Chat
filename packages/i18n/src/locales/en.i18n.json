@@ -5738,10 +5738,6 @@
   "Reaction_Notifications_Enabled": "Enable reaction notifications",
   "Reaction_Notifications_Enabled_Description": "Master switch for notifying message authors when someone reacts to their message. Users can still opt out individually in their notification preferences.",
   "Reactions": "Reactions",
-  "Reactions_count": {
-    "one": "{{count}} reaction",
-    "other": "{{count}} reactions"
-  },
   "Read_by": "Read by",
   "Read_only": "Read-only",
   "Read_only_changed_successfully": "Read only changed successfully",
