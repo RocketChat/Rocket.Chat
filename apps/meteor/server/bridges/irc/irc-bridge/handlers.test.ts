@@ -1,5 +1,6 @@
 import { before, beforeEach, describe, it, mock } from 'node:test';
 
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
@@ -15,13 +16,9 @@ const updateUser = sinon.stub();
 const findRooms = sinon.stub();
 
 before(() => {
-	mock.module('@rocket.chat/models', {
-		exports: {
-			Users: { findOneById: findUser, create: createUser, setLocalIrcProfile: updateUser, loginIrcUser },
-			Rooms: { findByIds: findRooms },
-			Subscriptions: { findByRoomId: findSubscriptions },
-		},
-	});
+	mockModel('Users', { findOneById: findUser, create: createUser, setLocalIrcProfile: updateUser, loginIrcUser });
+	mockModel('Rooms', { findByIds: findRooms });
+	mockModel('Subscriptions', { findByRoomId: findSubscriptions });
 	mock.module('../../../lib/logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });
 	mock.module('../../../lib/notifyListener', { exports: { notifyOnUserChange: sinon.stub(), notifyOnUserChangeById: notifyById } });
 	mock.module('@rocket.chat/core-services', { exports: { Room: { getUserRoomIds: async () => ['channel', 'dm'] } } });
