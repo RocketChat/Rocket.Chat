@@ -9,7 +9,7 @@ const absent = {};
 
 const assign = <T>(ref: Ref<T> | undefined, value: T | null): Cleanup | void => {
 	if (typeof ref === 'function') {
-		return ref(value) as Cleanup | void;
+		return ref(value);
 	}
 
 	if (ref) {
@@ -25,7 +25,7 @@ const assign = <T>(ref: Ref<T> | undefined, value: T | null): Cleanup | void => 
 export const mergeRefs = <T>(...refs: (Ref<T> | undefined)[]): RefCallback<T> => {
 	let node = cache;
 	for (const ref of refs) {
-		const key = (ref ?? absent) as object;
+		const key = ref ?? absent;
 		let next = node.next.get(key);
 		if (!next) {
 			next = { next: new WeakMap() };
@@ -40,7 +40,7 @@ export const mergeRefs = <T>(...refs: (Ref<T> | undefined)[]): RefCallback<T> =>
 		return () => {
 			refs.forEach((ref, index) => {
 				const cleanup = cleanups[index];
-				if (cleanup) {
+				if (typeof cleanup === 'function') {
 					cleanup();
 				} else {
 					assign(ref, null);
@@ -49,5 +49,5 @@ export const mergeRefs = <T>(...refs: (Ref<T> | undefined)[]): RefCallback<T> =>
 		};
 	}) as RefCallback<never>;
 
-	return node.merged as RefCallback<T>;
+	return node.merged;
 };

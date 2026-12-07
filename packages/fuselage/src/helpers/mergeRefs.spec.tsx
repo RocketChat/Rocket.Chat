@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react';
+import type { Ref } from 'react';
 import { createRef } from 'react';
 
 import { mergeRefs } from './mergeRefs';
@@ -24,4 +25,14 @@ it('should give back the same function for the same refs', () => {
 
 	expect(mergeRefs(objectRef, undefined, callbackRef)).toBe(mergeRefs(objectRef, undefined, callbackRef));
 	expect(mergeRefs(objectRef, callbackRef)).not.toBe(mergeRefs(callbackRef, objectRef));
+});
+
+it('should hand null to a callback ref that returns no function when the element goes', () => {
+	// A ref written in plain JavaScript can return what it was handed, which React does not run as a cleanup
+	const returning = jest.fn((element: HTMLDivElement | null) => element);
+
+	const { unmount } = render(<div ref={mergeRefs(returning as unknown as Ref<HTMLDivElement>)} />);
+	unmount();
+
+	expect(returning).toHaveBeenLastCalledWith(null);
 });
