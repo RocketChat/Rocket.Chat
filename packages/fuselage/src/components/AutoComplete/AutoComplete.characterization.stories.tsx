@@ -147,10 +147,20 @@ export const SelectWithThePointer: Story = {
 	},
 };
 
+const onDisabledChange = fn();
+
 export const Disabled: Story = {
-	render: () => <AutoComplete aria-label='Off' filter='' options={options} onChange={onChange} disabled />,
+	render: () => <AutoComplete aria-label='Off' filter='' options={options} onChange={onDisabledChange} disabled />,
 	play: async ({ canvasElement }) => {
-		await expect(canvasElement.querySelector('input')).toBeDisabled();
+		stubResizeObserver();
+		const input = canvasElement.querySelector('input') as HTMLInputElement;
+		await expect(input).toBeDisabled();
+		// the browser refuses a pointer on a disabled field; the click and typing are there to show nothing reacts
+		const user = userEvent.setup({ pointerEventsCheck: 0 });
+		await user.click(input);
+		await user.keyboard('Alpha');
+		await expect(input).not.toHaveFocus();
+		await expect(onDisabledChange).not.toHaveBeenCalled();
 	},
 };
 
