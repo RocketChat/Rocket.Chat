@@ -255,6 +255,14 @@ export const createFederationServiceSettings = async (): Promise<void> => {
 				enableQuery,
 			});
 
+			await this.add('XMPP_Server_User_Search', false, {
+				type: 'boolean',
+				enterprise: true,
+				modules: ['federation'],
+				invalidValue: false,
+				enableQuery,
+			});
+
 			// Not enterprise: an invalidValue would replace the secret when the license lapses and orphan every derived id
 			await this.add('XMPP_Server_Message_Id_Secret', Random.secret(), {
 				type: 'string',

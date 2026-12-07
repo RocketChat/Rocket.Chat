@@ -46,7 +46,7 @@ Abbreviations: *SL* is the [security labels spec](../security-labels/spec.md); *
 | SREQ-605 | Users see the room subject | native hosted-muc R19; MR R10 | `src/muc/MucRoom.spec.ts` | met |
 | SREQ-62 | Room access on a need-to-know basis, managed by moderators | Rocket.Chat room membership and ABAC room attributes; SL R14 | `ee/packages/abac` suites | met |
 | SREQ-150 | Warn that conversations are logged | [logged room](logged-room/spec.md) R1 | `src/muc/MucRoom.spec.ts` | met |
-| SREQ-1267 | List rooms on federated services | WI-6.8 | — | waits on the native joining-remote-rooms intent and a screen design |
+| SREQ-1267 | List rooms on federated services | [remote rooms](remote-rooms/spec.md) R1–R5, R8 | `src/iq/remoteDirectory.spec.ts`, `src/muc/remoteJoin.spec.ts`, `src/service/remoteDirectory.spec.ts`, `tests/end-to-end/remote-rooms.spec.ts` | met; password-protected rooms are listed but not joined (remote rooms R1) |
 | PRF-2 | Managed chat room: XEP-0004, 0030, 0045, 0059, 0068, 0082, 0128, 0297, 0313 | MR, H; native hosted-muc, service-discovery | as above | partial: XEP-0128 extended room info is not sent |
 
 ## History and messaging
@@ -85,7 +85,7 @@ Abbreviations: *SL* is the [security labels spec](../security-labels/spec.md); *
 | PRF-175 | Pub-sub: XEP-0060 with 0004, 0030, 0059, 0068, 0082, 0131 | WI-6.7 | — | waits on the [pub-sub intent](pubsub-forms/intent.md) |
 | PRF-118 | Data forms: XEP-0346 with 0004, 0068, 0122, 0141 | WI-6.7; room configuration forms only today (MR R11) | `src/muc/owner.spec.ts` | waits, as PRF-175 |
 | SREQ-260, SREQ-261 | Structured data through forms; forms discoverable | WI-6.7 | — | waits, as PRF-175 |
-| PRF-176 | Information discovery (XEP-0055 search) | WI-6.8 | — | waits, as SREQ-1267 |
+| PRF-176 | Information discovery (XEP-0055 search) | [remote rooms](remote-rooms/spec.md) R6, R7 | `src/iq/search.spec.ts`, `src/service/remoteDirectory.spec.ts`, `tests/end-to-end/remote-rooms.spec.ts` | met while `XMPP_Server_User_Search` is on, which the [profile](profile/spec.md) reports as a deviation when off |
 | PRF-63 | Internationalization profile, mandatory for client applications | Rocket.Chat clients' i18n | — | not assessed: a client requirement, outside this server work |
 | CFG-298, 181, 299, 302–304, 306 | Service configuration: domain name, S2S port, location, URLs, version | `XMPP_Server_Domain`, `XMPP_Server_Port`; the rest is operator documentation | — | partial: location and URLs are not published by the server |
 | CFG-300 | C2S port | — | — | n/a: server-to-server only |

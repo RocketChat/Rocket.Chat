@@ -42,6 +42,8 @@ no intent document of its own.
   - `labels-optional`: a message may be sent without a label.
   - `peer-clearance`: an allowed domain has no clearance, so it receives nothing labelled. Checked
     only while labels are on.
+  - `user-search`: user search (`XMPP_Server_User_Search`) is off, so other servers cannot search
+    this server's users (PRF-176; [remote rooms](../remote-rooms/spec.md) R7).
 - **R4** While the profile is on, the service MUST log the deviations at warning level each time
   any of them may have changed: at start, when a setting it reads changes, when the security
   policy changes and when a peer clearance changes. It MUST log once that the workspace meets the

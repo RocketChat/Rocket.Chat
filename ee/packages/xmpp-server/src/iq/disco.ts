@@ -18,6 +18,7 @@ import {
 	NS_VCARD,
 	NS_MAM,
 	NS_DATA_FORMS,
+	NS_SEARCH,
 } from '../xml/namespaces';
 
 /** XEP-0045 extended room information. */
@@ -136,6 +137,7 @@ export function buildServerInfo(config: ResolvedXMPPServerConfig): Element {
 		NS_VCARD,
 		NS_CAPS,
 		...(config.securityLabelsOn() ? [NS_SEC_LABEL, NS_SEC_LABEL_CATALOG] : []),
+		...(config.userSearchOn() ? [NS_SEARCH] : []),
 	]) {
 		query.cnode(xml('feature', { var: feature }));
 	}

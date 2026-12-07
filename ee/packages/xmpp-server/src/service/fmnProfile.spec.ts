@@ -45,6 +45,7 @@ const CONFIG: XMPPServerConfiguration = {
 	mucSubdomain: 'conference',
 	domainAllowList: ['nato.tld', 'ally.tld'],
 	presenceEnabled: true,
+	userSearch: true,
 	messageIdSecret: '',
 };
 
@@ -81,6 +82,12 @@ describe('FMN Spiral 6 profile (fmn-spiral-6 profile)', () => {
 		expect(ids({ clearedDomains: new Set(['nato.tld']) })).toEqual(['peer-clearance']);
 		// While labels are off, what depends on them is not reported on its own
 		expect(ids({ labelsOn: false, labelsRequired: false, clearedDomains: new Set() })).toEqual(['labels-off']);
+	});
+
+	it('reports user search off as a deviation (R3; fmn-spiral-6 remote-rooms R7)', () => {
+		const ids = fmnProfileDeviations({ ...MEETS, config: { ...CONFIG, userSearch: false } }).map(({ id }) => id);
+
+		expect(ids).toEqual(['user-search']);
 	});
 
 	it('names the allowed domains that hold no clearance', () => {

@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import type Element from 'ltx/lib/Element';
 import { pino } from 'pino';
 
+import type { UserSearchHit, UserSearchQuery } from './iq/search';
 import { normalizeDomain } from './jid/normalize';
 import type { Logger } from './logger';
 import type { MucAdminChange, MucAdminOutcome, MucAffiliationList, MucListAffiliation } from './muc/admin';
@@ -94,6 +95,8 @@ export type MucDelegates = {
 	 * has no catalog to give (security-labels R19). Default: no catalog.
 	 */
 	labelCatalog?: (params: { roomId?: string; requesterDomain: string }) => Promise<LabelCatalog | undefined>;
+	/** The active human users of this server a remote search finds, at most `limit` (fmn-spiral-6 remote-rooms R7). Default: none. */
+	searchUsers?: (params: { query: UserSearchQuery; requesterJid: string; limit: number }) => Promise<UserSearchHit[]>;
 };
 
 /** An XEP-0258 catalog: the labels to offer, each with the path that names it and whether it is the default */
@@ -157,6 +160,8 @@ export type XMPPServerConfig = TlsRequirement & {
 	delegates?: MucDelegates;
 	/** Whether security labels are on: advertised in disco#info and carried on reflected messages. Default: never. */
 	securityLabelsOn?: () => boolean;
+	/** Whether remote servers may search this server's users, advertised in the domain's disco#info (fmn-spiral-6 remote-rooms R7). Default: never. */
+	userSearchOn?: () => boolean;
 	/** How long a hosted room waits for a decision on a message before refusing it. */
 	mucDecisionTimeoutMs?: number;
 	/** How long a request IQ this server sends waits for its answer. */
@@ -226,6 +231,7 @@ export function resolveConfig(config: XMPPServerConfig): ResolvedXMPPServerConfi
 		delegates: config.delegates ?? {},
 		roomAdministration: config.roomAdministration ?? XMPP_SERVER_DEFAULTS.roomAdministration,
 		securityLabelsOn: config.securityLabelsOn ?? (() => false),
+		userSearchOn: config.userSearchOn ?? (() => false),
 		mucDecisionTimeoutMs: config.mucDecisionTimeoutMs ?? XMPP_SERVER_DEFAULTS.mucDecisionTimeoutMs,
 		iqTimeoutMs: config.iqTimeoutMs ?? XMPP_SERVER_DEFAULTS.iqTimeoutMs,
 		...resolveTlsProfile(config, requireTls),

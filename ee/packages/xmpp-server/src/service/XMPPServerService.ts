@@ -1,5 +1,11 @@
 import { Abac, api, Authorization, License, Message, Room, ServiceClass, Settings } from '@rocket.chat/core-services';
-import type { IXMPPServerService } from '@rocket.chat/core-services';
+import type {
+	IXMPPServerService,
+	XmppRemoteRoomJoin,
+	XmppRemoteRoomList,
+	XmppUserSearchForm,
+	XmppUserSearchResults,
+} from '@rocket.chat/core-services';
 import {
 	isBannedSubscription,
 	isEditedMessage,
@@ -63,6 +69,8 @@ import { membershipRequestMessage } from './helpers/membershipRequest';
 import { affiliationOf, hostedRoomSettings, memberStanding, roomSettingsChange } from './helpers/roomStanding';
 import type { HostedRoomVoice } from './helpers/roomStanding';
 import { createOrUpdateRoomOccupant, createOrUpdateXMPPUser } from './helpers/xmppUser';
+import { RemoteDirectory } from './remoteDirectory';
+import type { RemoteRoomMirror } from './remoteDirectory';
 import { PeerRejectionNotifier, recordSecurityEvent } from './securityEvents';
 import { mayChangeAffiliation, mayListAffiliation } from '../muc/admin';
 
@@ -215,6 +223,21 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 	/** The FMN profile report last logged, so an unchanged one is not logged again (R4) */
 	private lastFmnProfileReport: string | undefined;
+
+	/** Finding and joining rooms and people on other servers, and answering their search of ours (fmn-spiral-6 remote-rooms) */
+	private readonly remoteDirectory = new RemoteDirectory({
+		server: () => this.server,
+		allowList: () => this.configuration?.domainAllowList ?? [],
+		securityLabelsOn: () => this.securityLabelsOn,
+		hasClearance: async (domain) => (await this.clearedDomains()).has(domain),
+		clearanceOf: (domain) => this.getPeerClearance(domain),
+		addressOf: (user) => this.addressOf(user),
+		mirrorRemoteRoom: (roomJid, user) => this.mirrorRemoteRoom(roomJid, user),
+		undoMirror: (mirror, user) => this.undoMirror(mirror, user),
+		joinRemoteMUC: (userId, rid) => this.joinRemoteMUC(userId, rid),
+		leaveRemoteMUC: (userId, rid) => this.leaveRemoteMUC(userId, rid),
+		logger: this.logger,
+	});
 
 	constructor({ forwardToRocketChat = true, observeHandler, resolver }: XMPPServerServiceOptions = {}) {
 		super();
@@ -382,6 +405,26 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 				clearedDomains: await this.clearedDomains(),
 			}),
 		};
+	}
+
+	/** Joins a local user into a room on another server by its address (fmn-spiral-6 remote-rooms R1 to R3) */
+	async joinRemoteRoomByAddress(userId: string, roomJid: string): Promise<XmppRemoteRoomJoin> {
+		return this.remoteDirectory.joinRoom(userId, roomJid);
+	}
+
+	/** Lists the rooms of another server's conference service (fmn-spiral-6 remote-rooms R4, R5) */
+	async browseRemoteRooms(userId: string, address: string, after?: string): Promise<XmppRemoteRoomList> {
+		return this.remoteDirectory.browseRooms(userId, address, after);
+	}
+
+	/** The user search form of another server (fmn-spiral-6 remote-rooms R6) */
+	async remoteUserSearchForm(address: string): Promise<XmppUserSearchForm> {
+		return this.remoteDirectory.userSearchForm(address);
+	}
+
+	/** Searches another server's users (fmn-spiral-6 remote-rooms R6) */
+	async searchRemoteUsers(address: string, fields: Record<string, string>): Promise<XmppUserSearchResults> {
+		return this.remoteDirectory.searchUsers(address, fields);
 	}
 
 	/** Logs where the workspace falls short of the FMN profile while it is on, once per change (R4) */
@@ -948,8 +991,10 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 							label: securityLabel.toString(),
 							peers: await Promise.all(domains.map(async (domain) => ({ domain, abacAttributes: await this.getPeerClearance(domain) }))),
 						}),
+					searchUsers: (params) => this.remoteDirectory.searchLocalUsers(params),
 				},
 				securityLabelsOn: () => this.securityLabelsOn,
+				userSearchOn: () => this.configuration?.userSearch === true,
 			}),
 			logger: toCoreLogger(this.logger),
 		};
@@ -1908,30 +1953,72 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			return;
 		}
 
-		let room = await Rooms.findOneByXMPPMucJid(event.roomJid, { projection: { _id: 1, xmppFederation: 1 } });
+		const room = await Rooms.findOneByXMPPMucJid(event.roomJid, { projection: { _id: 1, xmppFederation: 1 } });
 		if (room && !isRoomXMPPRemoteMuc(room)) {
 			this.logger.warn({ msg: 'MUC invite refused: the room is not a remote room', muc: event.roomJid, from: event.fromJid });
 			return;
 		}
 
 		const inviter = await createOrUpdateXMPPUser({ jid: toBareJid(event.fromJid), clearanceOf: this.clearanceOf });
-		if (room) {
-			await Room.addUserToRoom(room._id, localUser, inviter);
-		} else {
+		const mirror = await this.mirrorRemoteRoom(event.roomJid, localUser, inviter);
+		if (mirror) {
+			await this.joinRemoteMUC(localUser._id, mirror.rid);
+		}
+	}
+
+	/**
+	 * Makes a local user a member of the remote room's mirror, creating it as a private group on first use (remote-muc R1);
+	 * none when the JID names a room of another kind.
+	 */
+	private async mirrorRemoteRoom(
+		roomJid: string,
+		localUser: Pick<IUser, '_id' | 'username'>,
+		inviter?: Pick<IUser, '_id' | 'username'>,
+	): Promise<RemoteRoomMirror | undefined> {
+		const existing = await Rooms.findOneByXMPPMucJid(roomJid, { projection: { _id: 1, name: 1, xmppFederation: 1 } });
+		if (existing && !isRoomXMPPRemoteMuc(existing)) {
+			return undefined;
+		}
+		if (existing) {
+			await Room.addUserToRoom(existing._id, localUser, inviter);
+			return { rid: existing._id, name: existing.name ?? '', created: false };
+		}
+		try {
 			const created = await Room.create(localUser._id, {
 				type: 'p',
-				name: mirroredRoomName(event.roomJid),
+				name: mirroredRoomName(roomJid),
 				members: [localUser.username as string],
 				extraData: {
-					fname: mirroredRoomDisplayName(event.roomJid),
-					xmppFederation: { version: 1, role: 'remote-muc', muc: event.roomJid, origin: domainOfJid(event.roomJid) },
+					fname: mirroredRoomDisplayName(roomJid),
+					xmppFederation: { version: 1, role: 'remote-muc', muc: roomJid, origin: domainOfJid(roomJid) },
 				},
 			});
-			room = await Rooms.findOneById(created._id, { projection: { _id: 1, xmppFederation: 1 } });
+			return { rid: created._id, name: created.name ?? mirroredRoomName(roomJid), created: true };
+		} catch (err) {
+			// Another member's first join or invitation may have created it meanwhile
+			const raced = await Rooms.findOneByXMPPMucJid(roomJid, { projection: { _id: 1, name: 1, xmppFederation: 1 } });
+			if (!raced || !isRoomXMPPRemoteMuc(raced)) {
+				throw err;
+			}
+			await Room.addUserToRoom(raced._id, localUser, inviter);
+			return { rid: raced._id, name: raced.name ?? '', created: false };
 		}
+	}
 
-		if (room) {
-			await this.joinRemoteMUC(localUser._id, room._id);
+	/** Leaves nothing of a join a remote room refused: the mirror it created, or the membership it added (fmn-spiral-6 remote-rooms R3) */
+	private async undoMirror(mirror: RemoteRoomMirror, localUser: Pick<IUser, '_id' | 'username'>): Promise<void> {
+		if (mirror.created) {
+			try {
+				await Room.eraseRoomAs(localUser._id, mirror.rid);
+				return;
+			} catch (err) {
+				// The creator may lack the permission to delete groups; they are at least taken out of it
+				this.logger.warn({ msg: 'Failed to delete the mirror of a remote room a join was refused', rid: mirror.rid, err });
+			}
+		}
+		const [room, user] = await Promise.all([Rooms.findOneById(mirror.rid), Users.findOneById(localUser._id)]);
+		if (room && user) {
+			await Room.removeUserFromRoom(room._id, user, { skipSystemMessage: true });
 		}
 	}
 

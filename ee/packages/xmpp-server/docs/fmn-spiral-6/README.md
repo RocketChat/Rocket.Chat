@@ -22,7 +22,7 @@ change to this package since the security labels branch started.
 | 6.5 | Logged-room warning | SREQ-150 | done, [spec](logged-room/spec.md) |
 | 6.6 | Info handlers | XEP-0012, 0054, 0202, 0115, 0160, 0199 (PRF-3) | partial, [spec](info-handlers/spec.md): caps (XEP-0115) left open |
 | 6.7 | Pub-sub and data forms | PRF-175, PRF-118; SREQ-260, 261 | use-case note written, [intent](pubsub-forms/intent.md): XEP-0346 forms hosted here recommended; waits on its Q1 to Q4 before a spec |
-| 6.8 | User search and remote room list | PRF-176, SREQ-1267 | blocked: listing remote rooms leads nowhere until a user can join one by its address, which is the native project's accepted [joining-remote-rooms](../intents/joining-remote-rooms.md) intent with no spec or code yet; the list also needs a screen design |
+| 6.8 | User search and remote room list | PRF-176, SREQ-1267 | done, [spec](remote-rooms/spec.md): join a remote room by its address, browse another server's rooms, XEP-0055 search both ways (answering ours behind `XMPP_Server_User_Search`, off by default and a [profile](profile/spec.md) deviation while off), in the Directory's *Other servers* tab |
 | 6.9 | Full JID with resource | SREQ-604 | done, [spec](full-jid/spec.md) |
 | 6.10 | Transport security | SREQ-66, 131, 230, 421; PRF-165, 164 | done, [spec](transport-security/spec.md): the `fmn-spiral-6` TLS profile, on under the [FMN profile](profile/spec.md), with trust anchor and revocation list settings |
 | 6.11 | Block file transfers | SREQ-67 | met today, pinned by tests: [spec](file-transfer/spec.md) |
