@@ -1,5 +1,4 @@
 import {
-	Box,
 	Button,
 	ButtonGroup,
 	Field,
@@ -113,11 +112,7 @@ const UserPresenceEditorForm = ({ user, defaultUsername, onClose }: UserPresence
 				<UserPresenceConfirmModal
 					title={t('Replace_user_status_settings')}
 					description={
-						<Trans
-							i18nKey='Replace_user_status_settings_description'
-							values={{ name: username }}
-							components={{ bold: <Box is='span' fontWeight='bold' /> }}
-						/>
+						<Trans i18nKey='Replace_user_status_settings_description' values={{ name: username }} components={{ bold: <strong /> }} />
 					}
 					confirmText={t('Replace')}
 					onConfirm={apply}

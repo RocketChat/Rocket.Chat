@@ -1,9 +1,10 @@
-import { Accordion, Box } from '@rocket.chat/fuselage';
+import { Accordion, Text } from '@rocket.chat/fuselage';
 import { PageScrollableContentWithShadow } from '@rocket.chat/ui-client';
 import { useRouter } from '@rocket.chat/ui-contexts';
 import type { MouseEvent } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
+import ContentColumn from '../../../../components/ContentColumn';
 import { useEditableSettingsGroupSections } from '../../EditableSettingsContext';
 import SettingsGroupPage from '../SettingsGroupPage';
 import Section from '../SettingsSection';
@@ -33,15 +34,16 @@ const EnterpriseGroupPage = ({ _id, i18nLabel, hasReset, currentTab, onClickBack
 	return (
 		<SettingsGroupPage isCustom _id={_id} i18nLabel={i18nLabel} onClickBack={onClickBack} {...props}>
 			<PageScrollableContentWithShadow>
-				<Box marginBlock='none' marginInline='auto' width='full' maxWidth='x580'>
-					<Trans
-						i18nKey='Workspace_license_is_now_managed_from_the_subscription_page'
-						components={{
-							a: (
-								<Box is='a' fontScale='p2' color='info' href={router.buildRoutePath(subscriptionRoute)} onClick={handleSubscriptionClick} />
-							),
-						}}
-					/>
+				<ContentColumn>
+					<Text is='p' fontScale='p2'>
+						<Trans
+							i18nKey='Workspace_license_is_now_managed_from_the_subscription_page'
+							components={{
+								// oxlint-disable-next-line jsx-a11y/anchor-has-content -- Trans fills the link with the translated text
+								a: <a href={router.buildRoutePath(subscriptionRoute)} onClick={handleSubscriptionClick} />,
+							}}
+						/>
+					</Text>
 					<Accordion>
 						{sections.map((sectionName) => (
 							<Section
@@ -55,7 +57,7 @@ const EnterpriseGroupPage = ({ _id, i18nLabel, hasReset, currentTab, onClickBack
 							/>
 						))}
 					</Accordion>
-				</Box>
+				</ContentColumn>
 			</PageScrollableContentWithShadow>
 		</SettingsGroupPage>
 	);

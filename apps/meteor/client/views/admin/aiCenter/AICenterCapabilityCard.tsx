@@ -1,6 +1,8 @@
-import { Box, Button, Card, CardBody, CardControls, CardHeader, CardTitle, FramedIcon } from '@rocket.chat/fuselage';
+import { Button, Card, CardBody, CardControls, CardHeader, CardTitle, FramedIcon } from '@rocket.chat/fuselage';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import { useId } from 'react';
+
+import CapabilityStatus from './layout/CapabilityStatus';
 
 export type AICenterCapabilityCardProps = {
 	icon: ComponentProps<typeof FramedIcon>['icon'];
@@ -19,7 +21,7 @@ const AICenterCapabilityCard = ({ icon, title, description, status, actionLabel,
 		<Card role='region' aria-labelledby={titleId} aria-describedby={descriptionId}>
 			<CardHeader>
 				<FramedIcon icon={icon} />
-				{status && <Box marginInlineStart='auto'>{status}</Box>}
+				{status && <CapabilityStatus>{status}</CapabilityStatus>}
 			</CardHeader>
 			<CardTitle id={titleId}>{title}</CardTitle>
 			<CardBody id={descriptionId} flexDirection='column'>

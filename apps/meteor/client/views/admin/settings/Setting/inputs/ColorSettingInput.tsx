@@ -1,20 +1,13 @@
 import type { SettingEditor } from '@rocket.chat/core-typings';
-import { css } from '@rocket.chat/css-in-js';
-import { Box, FieldLabel, FieldRow, FieldHint, InputBox, TextInput, Select, Field } from '@rocket.chat/fuselage';
+import { FieldLabel, FieldRow, FieldHint, InputBox, TextInput, Select, Field } from '@rocket.chat/fuselage';
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
 import type { ChangeEvent, Key } from 'react';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import ResetSettingButton from '../ResetSettingButton';
+import ColorEditorRow from './layout/ColorEditorRow';
 import type { SettingInputProps } from './types';
-
-// The value input takes twice the room the editor select takes
-const editorRow = css`
-	& > .rcx-input-box[class][class] {
-		flex-grow: 2;
-	}
-`;
 
 export type ColorSettingInputProps = SettingInputProps & {
 	value: string;
@@ -64,7 +57,7 @@ function ColorSettingInput({
 				{hasResetButton && <ResetSettingButton onClick={onResetButtonClick} />}
 			</FieldRow>
 			<FieldRow>
-				<Box display='flex' flexGrow={1} gap='x8' className={editorRow}>
+				<ColorEditorRow>
 					{editor === 'color' && (
 						<InputBox
 							type='color'
@@ -99,7 +92,7 @@ function ColorSettingInput({
 						onChange={handleEditorTypeChange}
 						options={allowedTypes.map((type) => [type, t(type)])}
 					/>
-				</Box>
+				</ColorEditorRow>
 			</FieldRow>
 			<FieldHint>Variable name: {_id.replace(/theme-color-/, '@')}</FieldHint>
 			{hint && <FieldHint>{hint}</FieldHint>}
