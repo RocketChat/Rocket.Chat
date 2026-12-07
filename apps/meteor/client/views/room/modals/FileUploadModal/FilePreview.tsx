@@ -1,7 +1,6 @@
-import type { ReactElement } from 'react';
-
 import GenericPreview from './GenericPreview';
 import MediaPreview from './MediaPreview';
+import { MAX_FILE_SIZE_PREVIEW } from '../../../../lib/constants';
 import { isIE11 } from '../../../../lib/utils/isIE11';
 
 export enum FilePreviewType {
@@ -29,7 +28,7 @@ const shouldShowMediaPreview = (file: File, fileType: FilePreviewType | undefine
 		return false;
 	}
 	// Avoid preview if file size bigger than 10mb
-	if (file.size > 10000000) {
+	if (file.size > MAX_FILE_SIZE_PREVIEW) {
 		return false;
 	}
 	if (!Object.values(FilePreviewType).includes(fileType)) {
@@ -38,16 +37,17 @@ const shouldShowMediaPreview = (file: File, fileType: FilePreviewType | undefine
 	return true;
 };
 
-type FilePreviewProps = {
+export type FilePreviewProps = {
 	file: File;
-	description?: string;
+	url?: string;
+	altText?: string;
 };
 
-const FilePreview = ({ file, description }: FilePreviewProps): ReactElement => {
+const FilePreview = ({ file, url, altText }: FilePreviewProps) => {
 	const fileType = getFileType(file.type);
 
 	if (shouldShowMediaPreview(file, fileType)) {
-		return <MediaPreview file={file} fileType={fileType as FilePreviewType} description={description} />;
+		return <MediaPreview file={file} url={url} fileType={fileType as FilePreviewType} altText={altText} />;
 	}
 
 	return <GenericPreview file={file} />;

@@ -1,7 +1,8 @@
 import type { IOutboundProviderTemplate, Serialized, ILivechatContact } from '@rocket.chat/core-typings';
-import { Box, Button, FieldGroup, Scrollable } from '@rocket.chat/fuselage';
-import { useEffectEvent } from '@rocket.chat/fuselage-hooks';
+import { Button, FieldGroup } from '@rocket.chat/fuselage';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useToastBarDispatch } from '@rocket.chat/fuselage-toastbar';
+import { WizardActions } from '@rocket.chat/ui-client';
 import type { ReactNode } from 'react';
 import { useId, useMemo } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -10,9 +11,9 @@ import { useTranslation } from 'react-i18next';
 import TemplateField from './components/TemplateField';
 import TemplatePlaceholderField from './components/TemplatePlaceholderField';
 import TemplatePreviewForm from './components/TemplatePreviewField';
+import OutboundMessageStep from '../../../../layout/OutboundMessageStep';
 import type { TemplateParameters } from '../../../../types/template';
 import { extractParameterMetadata } from '../../../../utils/template';
-import Form from '../../components/OutboundMessageForm';
 import { FormFetchError } from '../../utils/errors';
 
 export type MessageFormData = {
@@ -26,7 +27,7 @@ export type MessageFormSubmitPayload = {
 	templateParameters: TemplateParameters;
 };
 
-type MessageFormProps = {
+export type MessageFormProps = {
 	contact?: Omit<Serialized<ILivechatContact>, 'contactManager'>;
 	templates?: IOutboundProviderTemplate[];
 	onSubmit(values: MessageFormSubmitPayload): void;
@@ -61,7 +62,7 @@ const MessageForm = (props: MessageFormProps) => {
 	const parametersMetadata = useMemo(() => (template ? extractParameterMetadata(template) : []), [template]);
 	const customActions = useMemo(() => renderActions?.({ isSubmitting }), [isSubmitting, renderActions]);
 
-	const submit = useEffectEvent(async (values: MessageFormData) => {
+	const submit = useStableCallback(async (values: MessageFormData) => {
 		try {
 			const { templateId, templateParameters } = values;
 
@@ -78,27 +79,31 @@ const MessageForm = (props: MessageFormProps) => {
 	});
 
 	return (
-		<Form id={messageFormId} onSubmit={handleSubmit(submit)} noValidate>
-			<Scrollable vertical>
-				<FieldGroup justifyContent='start' pi={2}>
-					<TemplateField control={control} templates={templates} onChange={() => setValue('templateParameters', {})} />
+		<OutboundMessageStep
+			is='form'
+			id={messageFormId}
+			onSubmit={handleSubmit(submit)}
+			noValidate
+			actions={
+				customActions ?? (
+					<WizardActions>
+						<Button type='submit' variant='primary' loading={isSubmitting}>
+							{t('Submit')}
+						</Button>
+					</WizardActions>
+				)
+			}
+		>
+			<FieldGroup>
+				<TemplateField control={control} templates={templates} onChange={() => setValue('templateParameters', {})} />
 
-					{parametersMetadata.map((metadata) => (
-						<TemplatePlaceholderField key={metadata.id} control={control} metadata={metadata} contact={contact} />
-					))}
+				{parametersMetadata.map((metadata) => (
+					<TemplatePlaceholderField key={metadata.id} control={control} metadata={metadata} contact={contact} />
+				))}
 
-					{template ? <TemplatePreviewForm control={control} template={template} /> : null}
-				</FieldGroup>
-			</Scrollable>
-
-			{customActions ?? (
-				<Box mbs={24} display='flex' justifyContent='end'>
-					<Button type='submit' primary loading={isSubmitting}>
-						{t('Submit')}
-					</Button>
-				</Box>
-			)}
-		</Form>
+				{template ? <TemplatePreviewForm control={control} template={template} /> : null}
+			</FieldGroup>
+		</OutboundMessageStep>
 	);
 };
 

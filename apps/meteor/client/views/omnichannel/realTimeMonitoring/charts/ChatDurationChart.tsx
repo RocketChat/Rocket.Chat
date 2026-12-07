@@ -1,21 +1,19 @@
 import type { ILivechatDepartment } from '@rocket.chat/core-typings';
-import type { Box } from '@rocket.chat/fuselage';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import type * as chartjs from 'chart.js';
 import type { TFunction } from 'i18next';
-import type { ComponentPropsWithoutRef } from 'react';
 import { useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import Chart from './Chart';
 import { getMomentChartLabelsAndData } from './getMomentChartLabelsAndData';
 import { getMomentCurrentLabel } from './getMomentCurrentLabel';
 import { useChartContext } from './useChartContext';
 import { useUpdateChartData } from './useUpdateChartData';
-import { drawLineChart } from '../../../../../app/livechat/client/lib/chartHandler';
 import { secondsToHHMMSS } from '../../../../../lib/utils/secondsToHHMMSS';
 import { omnichannelQueryKeys } from '../../../../lib/queryKeys';
+import { drawLineChart } from '../../chartHandler';
+import Chart from '../layout/Chart';
 
 const [labels, initialData] = getMomentChartLabelsAndData();
 const tooltipCallbacks = {
@@ -40,12 +38,12 @@ const init = (canvas: HTMLCanvasElement, context: chartjs.Chart<'line'> | undefi
 		tooltipCallbacks,
 	});
 
-type ChatDurationChartProps = {
+export type ChatDurationChartProps = {
 	departmentId: ILivechatDepartment['_id'];
 	dateRange: { start: string; end: string };
-} & ComponentPropsWithoutRef<typeof Box>;
+};
 
-const ChatDurationChart = ({ departmentId, dateRange, ...props }: ChatDurationChartProps) => {
+const ChatDurationChart = ({ departmentId, dateRange }: ChatDurationChartProps) => {
 	const { t } = useTranslation();
 
 	const canvas = useRef<HTMLCanvasElement | null>(null);
@@ -92,7 +90,7 @@ const ChatDurationChart = ({ departmentId, dateRange, ...props }: ChatDurationCh
 		updateChartData(label, [avg, longest]);
 	}, [context, avg, longest, isSuccess, t, updateChartData]);
 
-	return <Chart canvasRef={canvas} {...props} />;
+	return <Chart canvasRef={canvas} />;
 };
 
 export default ChatDurationChart;

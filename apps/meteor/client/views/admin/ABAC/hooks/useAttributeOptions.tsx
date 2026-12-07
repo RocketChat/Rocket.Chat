@@ -1,5 +1,5 @@
-import { Box } from '@rocket.chat/fuselage';
-import { useEffectEvent } from '@rocket.chat/fuselage-hooks';
+import { Text } from '@rocket.chat/fuselage';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { GenericModal } from '@rocket.chat/ui-client';
 import { useRouter, useSetModal, useEndpoint, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
@@ -21,7 +21,7 @@ export const useAttributeOptions = (attribute: { _id: string; key: string }): Ge
 	const isABACAvailable = useIsABACAvailable();
 	const viewRoomsAction = useViewRoomsAction();
 
-	const editAction = useEffectEvent(() => {
+	const editAction = useStableCallback(() => {
 		return router.navigate(
 			{
 				name: 'admin-ABAC',
@@ -49,7 +49,7 @@ export const useAttributeOptions = (attribute: { _id: string; key: string }): Ge
 		},
 	});
 
-	const deleteAction = useEffectEvent(async () => {
+	const deleteAction = useStableCallback(async () => {
 		const isUsed = await isAttributeUsed();
 		if (isUsed.inUse) {
 			return setModal(
@@ -67,7 +67,7 @@ export const useAttributeOptions = (attribute: { _id: string; key: string }): Ge
 					<Trans
 						i18nKey='ABAC_Cannot_delete_attribute_content'
 						values={{ attributeName: attribute.key }}
-						components={{ bold: <Box is='span' fontWeight='bold' /> }}
+						components={{ bold: <strong /> }}
 					/>
 				</GenericModal>,
 			);
@@ -83,11 +83,7 @@ export const useAttributeOptions = (attribute: { _id: string; key: string }): Ge
 				}}
 				onCancel={() => setModal(null)}
 			>
-				<Trans
-					i18nKey='ABAC_Delete_room_attribute_content'
-					values={{ attributeName: attribute.key }}
-					components={{ bold: <Box is='span' fontWeight='bold' /> }}
-				/>
+				<Trans i18nKey='ABAC_Delete_room_attribute_content' values={{ attributeName: attribute.key }} components={{ bold: <strong /> }} />
 			</GenericModal>,
 		);
 	});
@@ -98,8 +94,10 @@ export const useAttributeOptions = (attribute: { _id: string; key: string }): Ge
 			id: 'delete',
 			iconColor: 'danger',
 			icon: 'trash' as const,
-			content: <Box color='danger'>{t('Delete')}</Box>,
-			onClick: () => deleteAction(),
+			content: <Text color='danger'>{t('Delete')}</Text>,
+			onClick: () => {
+				void deleteAction();
+			},
 		},
 	];
 };

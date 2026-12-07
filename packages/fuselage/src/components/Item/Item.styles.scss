@@ -1,0 +1,237 @@
+@use 'sass:map';
+@use '~@rocket.chat/fuselage-tokens/dist/zIndex.scss' as layers;
+@use '../../styles/colors.scss';
+@use '../../styles/lengths.scss';
+@use '../../styles/typography.scss' as *;
+@use '../../styles/mixins/elevation.scss' as *;
+@use '../../styles/primitives/traits.scss';
+
+// Web only. What the frames of the Item parts cannot express: the font family, transitions, pseudo-elements, keyframes,
+// forced colors and the elements a drag creates outside React. No rule here sets a property a frame sets.
+
+$item-color-stroke-focus: colors.stroke(highlight);
+$item-reveal-duration: 0.18s;
+
+@function layer($name) {
+	@if not map.has-key(layers.$z-index, $name) {
+		@error 'The zIndex tokens have no `#{$name}`: rebuild @rocket.chat/fuselage-tokens';
+	}
+
+	@return map.get(layers.$z-index, $name);
+}
+
+@mixin focus-ring {
+	// Forced colors drop the box-shadow and paint the transparent outline instead.
+	outline: lengths.border-width(medium) solid transparent;
+	outline-offset: calc(-1 * #{lengths.border-width(medium)});
+
+	box-shadow: inset 0 0 0 lengths.border-width(medium) $item-color-stroke-focus;
+}
+
+// The font family: the Tamagui config has no fonts, so a frame cannot name one.
+.rcx-item,
+.rcx-item-group-header,
+.rcx-item-drop-slot {
+	font-family: font-family('sans');
+}
+
+// A transition: the frame sets the values the actions move between, and a frame that states a transition needs
+// Tamagui's animation runtime.
+.rcx-item__actions--reveal-hover {
+	transition:
+		grid-template-columns $item-reveal-duration ease,
+		margin-inline-start $item-reveal-duration ease,
+		opacity $item-reveal-duration ease;
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
+// Pseudo-elements: the target of a link and of a collapse button, real or a `div` with its role, stretches over the whole
+// row, and the focus ring of the row is drawn on it.
+.rcx-item__link::after,
+button.rcx-item-group-title::after,
+.rcx-item-group-title[role='button']::after {
+	position: absolute;
+	inset: 0;
+
+	content: '';
+
+	border-radius: inherit;
+}
+
+.rcx-item__link:focus-visible::after,
+button.rcx-item-group-title:focus-visible::after,
+.rcx-item-group-title[role='button']:focus-visible::after {
+	border-radius: lengths.border-radius(small);
+	@include focus-ring;
+}
+
+// The surface a pinned header paints to hide what scrolls under it: the one its holder declares, which a custom property
+// carries and a frame cannot name. A frame holds only the hover surface.
+.rcx-item-group-header--sticky {
+	background-color: var(--rcx-surface, #{colors.surface(light)});
+}
+
+// A pseudo-element: the rule along the bottom edge of a divided row, which adds no height.
+.rcx-item--divided::after {
+	position: absolute;
+	inset-block-end: 0;
+	inset-inline: 0;
+
+	content: '';
+
+	pointer-events: none;
+
+	border-block-end: lengths.border-width(default) solid colors.stroke(extra-light);
+}
+
+// A pseudo-element: the line of a divider.
+.rcx-item-divider::before {
+	display: block;
+
+	content: '';
+
+	border-top: lengths.border-width(default) solid colors.stroke(extra-light);
+}
+
+// A keyframe animation: a row or a group that has just landed.
+@keyframes rcx-item-dropped {
+	from {
+		background-color: colors.surface(selected);
+	}
+}
+
+.rcx-item,
+.rcx-item-group {
+	&--dropped {
+		animation: rcx-item-dropped 0.6s ease-out;
+
+		@media (prefers-reduced-motion: reduce) {
+			animation: none;
+		}
+	}
+
+	// A pseudo-element: the line where a dragged row or group would land.
+	&--drop-before,
+	&--drop-after {
+		&::before {
+			position: absolute;
+			z-index: layer('overlap');
+			inset-inline: 0;
+
+			height: lengths.border-width(medium);
+
+			content: '';
+
+			pointer-events: none;
+
+			border-radius: lengths.border-width(medium);
+			background-color: $item-color-stroke-focus;
+		}
+	}
+
+	// The line sits on the gap between two rows, so "after" one row and "before" the next draw the same line.
+	&--drop-before::before {
+		top: calc(#{lengths.border-width(medium)} / -2);
+	}
+
+	&--drop-after::before {
+		bottom: calc(#{lengths.border-width(medium)} / -2);
+	}
+}
+
+// Forced colors, which the Tamagui config has no condition for: they drop backgrounds and box-shadows, so the drop line
+// and target use system colors instead.
+@media (forced-colors: active) {
+	.rcx-item--drop-before::before,
+	.rcx-item--drop-after::before,
+	.rcx-item-group--drop-before::before,
+	.rcx-item-group--drop-after::before,
+	.rcx-item-drop-line {
+		background-color: Highlight;
+		forced-color-adjust: none;
+	}
+
+	.rcx-item--drop-target-active,
+	.rcx-item-group--drop-target-active,
+	.rcx-item-drop-box {
+		outline: lengths.border-width(medium) solid Highlight;
+		outline-offset: calc(-1 * #{lengths.border-width(medium)});
+	}
+}
+
+// Elements a drag creates outside React. Drawn over a list whose rows are not inside their group's element, such as a
+// virtualized list.
+.rcx-item-drop-line,
+.rcx-item-drop-box {
+	position: fixed;
+	z-index: layer('drop-indicator');
+
+	box-sizing: border-box;
+
+	pointer-events: none;
+}
+
+.rcx-item-drop-line {
+	height: lengths.border-width(medium);
+	margin-block-start: calc(#{lengths.border-width(medium)} / -2);
+
+	border-radius: lengths.border-width(medium);
+	background-color: $item-color-stroke-focus;
+}
+
+.rcx-item-drop-box {
+	border-radius: lengths.border-radius(medium);
+	background-color: color-mix(in srgb, #{$item-color-stroke-focus} 8%, transparent);
+	box-shadow: inset 0 0 0 lengths.border-width(medium) $item-color-stroke-focus;
+
+	&--available {
+		z-index: layer('drop-target');
+
+		outline: lengths.border-width(default) dashed $item-color-stroke-focus;
+		outline-offset: calc(-1 * #{lengths.border-width(default)});
+
+		background-color: transparent;
+		box-shadow: none;
+	}
+}
+
+// Tells assistive technologies where a row moved by keyboard landed.
+.rcx-item-drag-announcer {
+	@extend %visually-hidden;
+}
+
+// Covers the page while a row is dragged, so nothing under the pointer reacts to it.
+.rcx-item-drag-shield {
+	position: fixed;
+	z-index: layer('drag-shield');
+	inset: 0;
+
+	cursor: grabbing;
+
+	&--no-drop {
+		cursor: no-drop;
+	}
+}
+
+// The copy of a row or group header that follows the pointer while it is dragged.
+.rcx-item-drag-preview {
+	position: fixed;
+	z-index: layer('drag-preview');
+	top: 0;
+	left: 0;
+
+	box-sizing: border-box;
+	margin: 0;
+
+	cursor: grabbing;
+	pointer-events: none;
+
+	opacity: 0.92;
+	border-radius: lengths.border-radius(small);
+	background-color: colors.surface(light);
+
+	@include elevation-level(2);
+}

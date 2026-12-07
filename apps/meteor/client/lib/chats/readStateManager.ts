@@ -1,11 +1,11 @@
 import type { IMessage, IRoom, ISubscription } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
 
-import { LegacyRoomManager } from '../../../app/ui-utils/client/lib/LegacyRoomManager';
-import { RoomHistoryManager } from '../../../app/ui-utils/client/lib/RoomHistoryManager';
-import { sdk } from '../../../app/utils/client/lib/SDKClient';
 import { withDebouncing } from '../../../lib/utils/highOrderFunctions';
 import { Messages } from '../../stores';
+import { LegacyRoomManager } from '../LegacyRoomManager';
+import { RoomHistoryManager } from '../RoomHistoryManager';
+import { sdk } from '../SDKClient';
 import { getUserId } from '../user';
 
 export class ReadStateManager extends Emitter {
@@ -22,12 +22,6 @@ export class ReadStateManager extends Emitter {
 
 	public getRid() {
 		return this.rid;
-	}
-
-	// TODO: Use ref to get unreadMark
-	// private unreadMark?: HTMLElement;
-	private get unreadMark() {
-		return document.querySelector<HTMLElement>('.rcx-message-divider--unread');
 	}
 
 	public onUnreadStateChange = (callback: () => void): (() => void) => {
@@ -76,7 +70,10 @@ export class ReadStateManager extends Emitter {
 
 		const firstUnreadRecord = Messages.state.findFirst(
 			(record) =>
-				record.rid === this.subscription?.rid && record.ts.getTime() > this.subscription.ls.getTime() && record.u._id !== getUserId(),
+				record.rid === this.subscription?.rid &&
+				record.ts.getTime() > (this.subscription.ls?.getTime() ?? 0) &&
+				record.u._id !== getUserId() &&
+				(!record.tmid || record.tshow === true),
 			(a, b) => a.ts.getTime() - b.ts.getTime(),
 		);
 
@@ -113,15 +110,19 @@ export class ReadStateManager extends Emitter {
 		};
 	};
 
-	private isUnreadMarkVisible(): boolean {
-		if (!this.unreadMark) {
-			return false;
-		}
+	private isUnreadMarkVisible: () => boolean = () => false;
 
-		return this.unreadMark.offsetTop > (this.unreadMark.offsetParent?.scrollTop || 0);
+	public setIsUnreadMarkVisibleCallback(callback: () => boolean) {
+		this.isUnreadMarkVisible = callback;
 	}
 
-	// This will only mark as read if the unread mark is visible
+	private hasUserReachedLatestMessage: () => boolean = () => false;
+
+	public setHasUserReachedLatestMessageCallback(callback: () => boolean) {
+		this.hasUserReachedLatestMessage = callback;
+	}
+
+	// This will only mark as read if the unread mark is visible or the user scrolled to the latest message
 	public attemptMarkAsRead() {
 		const { alert, unread } = this.subscription || {};
 		if (!alert && unread === 0) {
@@ -132,11 +133,15 @@ export class ReadStateManager extends Emitter {
 			return;
 		}
 
-		if (this.unreadMark && !this.isUnreadMarkVisible()) {
+		if (this.hasUserReachedLatestMessage()) {
+			return this.markAsRead();
+		}
+
+		if (this.firstUnreadRecordId && this.isUnreadMarkVisible() === false) {
 			return;
 		}
 		// if there are unloaded unread messages, don't mark as read
-		if (RoomHistoryManager.getRoom(this.rid).unreadNotLoaded.get() > 0) {
+		if (RoomHistoryManager.getRoom(this.rid).unreadNotLoaded > 0) {
 			return;
 		}
 
@@ -153,12 +158,12 @@ export class ReadStateManager extends Emitter {
 
 	// this will always mark as read.
 	public async markAsRead() {
-		if (!this.rid) {
+		if (!this.rid || !this.subscription?.rid) {
 			return;
 		}
 
 		return sdk.rest.post('/v1/subscriptions.read', { rid: this.rid }).then(() => {
-			RoomHistoryManager.getRoom(this.rid).unreadNotLoaded.set(0);
+			RoomHistoryManager.updateRoom(this.rid, { unreadNotLoaded: 0 });
 		});
 	}
 }

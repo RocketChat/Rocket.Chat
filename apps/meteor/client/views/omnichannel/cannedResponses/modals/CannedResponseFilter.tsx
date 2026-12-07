@@ -1,14 +1,15 @@
 import type { SelectOption } from '@rocket.chat/fuselage';
-import { Box, Icon, TextInput, Select } from '@rocket.chat/fuselage';
+import { Field, FieldLabel, FieldRow, Icon, TextInput, Select } from '@rocket.chat/fuselage';
 import type { ChangeEvent } from 'react';
-import { memo } from 'react';
+import { memo, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import AutoCompleteAgent from '../../components/AutoCompleteAgent';
+import CannedResponsesFilterBar from '../layout/CannedResponsesFilterBar';
 
 type SharingValues = '' | 'user' | 'global' | 'department';
 
-type CannedResponsesFilterProps = {
+export type CannedResponsesFilterProps = {
 	createdBy: string;
 	setCreatedBy: (value: string) => void;
 	sharing: SharingValues;
@@ -20,6 +21,10 @@ type CannedResponsesFilterProps = {
 const CannedResponsesFilter = ({ createdBy, setCreatedBy, sharing, setSharing, text, setText }: CannedResponsesFilterProps) => {
 	const { t } = useTranslation();
 
+	const searchId = useId();
+	const sharingField = useId();
+	const createdByLabelId = useId();
+
 	const sharingList: SelectOption[] = [
 		['', t('All')],
 		['user', t('Private')],
@@ -28,24 +33,31 @@ const CannedResponsesFilter = ({ createdBy, setCreatedBy, sharing, setSharing, t
 	];
 
 	return (
-		<Box mb={16} display='flex' flexDirection='row'>
-			<Box display='flex' mie={8} flexGrow={1} flexDirection='column'>
-				<Box mb={4}>{t('Search')}</Box>
-				<TextInput
-					value={text}
-					onChange={(e: ChangeEvent<HTMLInputElement>) => setText(e.target.value)}
-					addon={<Icon name='magnifier' size='x20' />}
-				/>
-			</Box>
-			<Box display='flex' mie={8} flexGrow={1} flexDirection='column'>
-				<Box mb={4}>{t('Sharing')}</Box>
-				<Select value={sharing} onChange={(value) => setSharing(value as SharingValues)} options={sharingList} />
-			</Box>
-			<Box display='flex' mie={8} flexGrow={1} flexDirection='column'>
-				<Box mb={4}>{t('Created_by')}</Box>
-				<AutoCompleteAgent value={createdBy} onChange={setCreatedBy} haveAll />
-			</Box>
-		</Box>
+		<CannedResponsesFilterBar>
+			<Field>
+				<FieldLabel htmlFor={searchId}>{t('Search')}</FieldLabel>
+				<FieldRow>
+					<TextInput
+						id={searchId}
+						value={text}
+						onChange={(e: ChangeEvent<HTMLInputElement>) => setText(e.target.value)}
+						endAddon={<Icon name='magnifier' size='x20' />}
+					/>
+				</FieldRow>
+			</Field>
+			<Field>
+				<FieldLabel htmlFor={sharingField}>{t('Sharing')}</FieldLabel>
+				<FieldRow>
+					<Select id={sharingField} value={sharing} onChange={(value) => setSharing(value)} options={sharingList} />
+				</FieldRow>
+			</Field>
+			<Field>
+				<FieldLabel id={createdByLabelId}>{t('Created_by')}</FieldLabel>
+				<FieldRow>
+					<AutoCompleteAgent aria-labelledby={createdByLabelId} value={createdBy} onChange={setCreatedBy} haveAll />
+				</FieldRow>
+			</Field>
+		</CannedResponsesFilterBar>
 	);
 };
 

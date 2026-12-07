@@ -31,6 +31,18 @@ export interface IUIKitBlockIncomingInteraction extends IUIKitBaseIncomingIntera
 		| IUIKitIncomingInteractionMessageContainer;
 }
 
+export interface IUIKitBlockSuggestionIncomingInteraction extends IUIKitBaseIncomingInteraction {
+	/** What the user has typed so far. */
+	value: string;
+	message?: IMessage;
+	actionId: string;
+	blockId: string;
+	container:
+		| IUIKitIncomingInteractionModalContainer
+		| IUIKitIncomingInteractionContextualBarContainer
+		| IUIKitIncomingInteractionMessageContainer;
+}
+
 export interface IUIKitViewSubmitIncomingInteraction extends IUIKitBaseIncomingInteraction {
 	view: IUIKitSurface;
 	triggerId: string;

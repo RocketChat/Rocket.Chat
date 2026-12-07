@@ -1,15 +1,16 @@
+import { AuthorizationUtils } from '@rocket.chat/authorization/dist/AuthorizationUtils';
 import type { IRole } from '@rocket.chat/core-typings';
-import { Margins, Box, CheckBox, Throbber } from '@rocket.chat/fuselage';
-import { useEffectEvent } from '@rocket.chat/fuselage-hooks';
+import { CheckBox } from '@rocket.chat/fuselage';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { GenericModal, GenericTableCell } from '@rocket.chat/ui-client';
 import { useSetModal } from '@rocket.chat/ui-contexts';
-import type { ReactElement } from 'react';
 import { useState, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { AuthorizationUtils, confirmationRequiredPermissions } from '../../../../../app/authorization/lib';
+import { confirmationRequiredPermissions } from '../../../../../lib/authorization';
+import RoleToggle from '../layout/RoleToggle';
 
-type RoleCellProps = {
+export type RoleCellProps = {
 	_id: IRole['_id'];
 	name: IRole['name'];
 	description: IRole['description'];
@@ -19,7 +20,7 @@ type RoleCellProps = {
 	grantedRoles: IRole['_id'][];
 };
 
-const RoleCell = ({ _id, name, description, onChange, permissionId, permissionName, grantedRoles = [] }: RoleCellProps): ReactElement => {
+const RoleCell = ({ _id, name, description, onChange, permissionId, permissionName, grantedRoles = [] }: RoleCellProps) => {
 	const { t } = useTranslation();
 	const setModal = useSetModal();
 	const [granted, setGranted] = useState(() => !!grantedRoles.includes(_id));
@@ -28,7 +29,14 @@ const RoleCell = ({ _id, name, description, onChange, permissionId, permissionNa
 	const isRestrictedForRole = AuthorizationUtils.isPermissionRestrictedForRole(permissionId, _id);
 	const shouldDisplayConfirmation = confirmationRequiredPermissions.includes(permissionId) && grantedRoles.length === 1 && granted;
 
-	const handleChange = useEffectEvent(() => {
+	const handleConfirmChange = useStableCallback(async () => {
+		setLoading(true);
+		const result = await onChange(_id, granted);
+		setGranted(result);
+		setLoading(false);
+	});
+
+	const handleChange = useStableCallback(() => {
 		if (shouldDisplayConfirmation) {
 			const handleSubmit = () => {
 				handleConfirmChange();
@@ -45,27 +53,16 @@ const RoleCell = ({ _id, name, description, onChange, permissionId, permissionNa
 		return handleConfirmChange();
 	});
 
-	const handleConfirmChange = useEffectEvent(async () => {
-		setLoading(true);
-		const result = await onChange(_id, granted);
-		setGranted(result);
-		setLoading(false);
-	});
-
 	const isDisabled = !!loading || !!isRestrictedForRole;
 	const checkboxLabel = `${permissionName} - ${description || name}`;
 
 	return (
-		<GenericTableCell withTruncatedText>
-			<Margins inline={2}>
-				<CheckBox aria-label={checkboxLabel} checked={granted} onChange={handleChange} disabled={isDisabled} />
-				{!loading && (
-					<Box display='inline' color='hint' invisible>
-						{description || name}
-					</Box>
-				)}
-				{loading && <Throbber size='x12' display='inline-block' />}
-			</Margins>
+		<GenericTableCell truncate>
+			<RoleToggle
+				control={<CheckBox aria-label={checkboxLabel} checked={granted} onChange={handleChange} disabled={isDisabled} />}
+				label={description || name}
+				busy={!!loading}
+			/>
 		</GenericTableCell>
 	);
 };

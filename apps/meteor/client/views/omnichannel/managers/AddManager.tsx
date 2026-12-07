@@ -1,16 +1,14 @@
-import { Button, Box, Field, FieldLabel, FieldRow } from '@rocket.chat/fuselage';
-import { useEffectEvent } from '@rocket.chat/fuselage-hooks';
-import { UserAutoComplete } from '@rocket.chat/ui-client';
+import { Button, Field, FieldLabel, FieldRow, Stack } from '@rocket.chat/fuselage';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
+import { UserAutoComplete, useEndpointMutation } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useQueryClient } from '@tanstack/react-query';
-import type { ReactElement } from 'react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useEndpointMutation } from '../../../hooks/useEndpointMutation';
 import { omnichannelQueryKeys } from '../../../lib/queryKeys';
 
-const AddManager = (): ReactElement => {
+const AddManager = () => {
 	const { t } = useTranslation();
 	const [username, setUsername] = useState('');
 	const dispatchToastMessage = useToastMessageDispatch();
@@ -27,7 +25,7 @@ const AddManager = (): ReactElement => {
 		},
 	});
 
-	const handleSave = useEffectEvent(async () => {
+	const handleSave = useStableCallback(async () => {
 		await saveAction({ username });
 	});
 
@@ -38,17 +36,17 @@ const AddManager = (): ReactElement => {
 	};
 
 	return (
-		<Box display='flex' alignItems='center'>
-			<Field>
-				<FieldLabel htmlFor={usernameFieldId}>{t('Username')}</FieldLabel>
-				<FieldRow>
+		<Field>
+			<FieldLabel htmlFor={usernameFieldId}>{t('Username')}</FieldLabel>
+			<FieldRow>
+				<Stack direction='row' align='center' justify='space-between' grow gap={8}>
 					<UserAutoComplete id={usernameFieldId} value={username} onChange={handleChange} />
-					<Button disabled={!username} onClick={handleSave} mis={8} primary>
+					<Button disabled={!username} onClick={handleSave} variant='primary'>
 						{t('Add_manager')}
 					</Button>
-				</FieldRow>
-			</Field>
-		</Box>
+				</Stack>
+			</FieldRow>
+		</Field>
 	);
 };
 

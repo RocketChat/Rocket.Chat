@@ -1,0 +1,17 @@
+// Web only. Category: the children are other components' parts, which the group's frame cannot reach. The rules set
+// only flex-grow, flex-basis and flex on them.
+.rcx-button-group {
+	&--stretch {
+		> * {
+			flex-grow: 1;
+		}
+
+		> .rcx-button--square {
+			flex: 0 0 auto;
+		}
+	}
+
+	&--stretch-equal > * {
+		flex-basis: 0;
+	}
+}

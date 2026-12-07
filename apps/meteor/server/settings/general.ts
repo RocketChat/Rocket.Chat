@@ -1,4 +1,4 @@
-import { settingsRegistry } from '../../app/settings/server';
+import { settingsRegistry } from '.';
 
 export const createGeneralSettings = async () => {
 	await settingsRegistry.addGroup('General', async function () {
@@ -287,6 +287,11 @@ export const createGeneralSettings = async () => {
 				type: 'int',
 				public: true,
 				i18nDescription: 'Notifications_Max_Room_Members_Description',
+			});
+			await this.add('Reaction_Notifications_Enabled', true, {
+				type: 'boolean',
+				public: true,
+				i18nDescription: 'Reaction_Notifications_Enabled_Description',
 			});
 		});
 		await this.section('REST API', async function () {

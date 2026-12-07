@@ -1,46 +1,14 @@
 import type { ILivechatDepartment, LivechatDepartmentDTO, RocketChatRecordDeleted } from '@rocket.chat/core-typings';
-import type { ILivechatDepartmentModel } from '@rocket.chat/model-typings';
-import { escapeRegExp } from '@rocket.chat/string-helpers';
-import type {
-	Collection,
-	FindCursor,
-	Db,
-	Filter,
-	FindOptions,
-	UpdateResult,
-	Document,
-	IndexDescription,
-	DeleteResult,
-	UpdateFilter,
-	AggregationCursor,
-} from 'mongodb';
+import type { ILivechatDepartmentModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
+import { escapeRegExp } from '@rocket.chat/tools';
+import type { FindCursor, Db, Filter, FindOptions, UpdateResult, Document, IndexDescription, AggregationCursor } from 'mongodb';
 
-import { LivechatDepartmentAgents, LivechatUnitMonitors } from '../index';
-import { BaseRaw } from './BaseRaw';
+import { LivechatDepartmentAgents } from '../proxies';
+import { BaseRaw, type TrashStore } from './BaseRaw';
 
 export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implements ILivechatDepartmentModel {
-	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<ILivechatDepartment>>) {
+	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<ILivechatDepartment>>) {
 		super(db, 'livechat_department', trash);
-	}
-
-	unfilteredFind(_query: Filter<ILivechatDepartment>, _options: FindOptions<ILivechatDepartment>): FindCursor<ILivechatDepartment> {
-		throw new Error('Method not implemented.');
-	}
-
-	unfilteredFindOne(_query: Filter<ILivechatDepartment>, _options: FindOptions<ILivechatDepartment>): Promise<ILivechatDepartment | null> {
-		throw new Error('Method not implemented.');
-	}
-
-	unfilteredUpdate(
-		_query: Filter<ILivechatDepartment>,
-		_update: UpdateFilter<ILivechatDepartment>,
-		_options: FindOptions<ILivechatDepartment>,
-	): Promise<UpdateResult> {
-		throw new Error('Method not implemented.');
-	}
-
-	unfilteredRemove(_query: Filter<ILivechatDepartment>): Promise<DeleteResult> {
-		throw new Error('Method not implemented.');
 	}
 
 	removeParentAndAncestorById(_id: string): Promise<Document | UpdateResult> {
@@ -97,17 +65,23 @@ export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implemen
 		return this.estimatedDocumentCount();
 	}
 
-	findInIds(departmentsIds: string[], options: FindOptions<ILivechatDepartment>): FindCursor<ILivechatDepartment> {
+	findInIds<T extends Document = ILivechatDepartment, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		departmentsIds: string[],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = { _id: { $in: departmentsIds } };
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
-	findByNameRegexWithExceptionsAndConditions(
+	findByNameRegexWithExceptionsAndConditions<
+		T extends Document = ILivechatDepartment,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
 		searchTerm: string,
 		exceptions: string[] = [],
 		conditions: Filter<ILivechatDepartment> = {},
-		options: FindOptions<ILivechatDepartment> = {},
-	): FindCursor<ILivechatDepartment> {
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		if (!Array.isArray(exceptions)) {
 			exceptions = [exceptions];
 		}
@@ -122,12 +96,15 @@ export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implemen
 			...conditions,
 		};
 
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
-	findByBusinessHourId(businessHourId: string, options: FindOptions<ILivechatDepartment>): FindCursor<ILivechatDepartment> {
+	findByBusinessHourId<T extends Document = ILivechatDepartment, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		businessHourId: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = { businessHourId };
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
 	countByBusinessHourIdExcludingDepartmentId(businessHourId: string, departmentId: string): Promise<number> {
@@ -135,39 +112,31 @@ export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implemen
 		return this.countDocuments(query);
 	}
 
-	findEnabledByBusinessHourId(businessHourId: string, options: FindOptions<ILivechatDepartment>): FindCursor<ILivechatDepartment> {
+	findEnabledByBusinessHourId<
+		T extends Document = ILivechatDepartment,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(businessHourId: string, options?: O): FindCursor<DocumentWithProjection<T, O>> {
 		const query = { businessHourId, enabled: true };
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
-	findActiveDepartmentsWithoutBusinessHour(options: FindOptions<ILivechatDepartment>): FindCursor<ILivechatDepartment> {
+	findActiveDepartmentsWithoutBusinessHour<
+		T extends Document = ILivechatDepartment,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(options?: O): FindCursor<DocumentWithProjection<T, O>> {
 		const query = {
 			enabled: true,
 			businessHourId: { $exists: false },
 		};
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
-	findEnabledByListOfBusinessHourIdsAndDepartmentIds(
-		businessHourIds: string[],
-		departmentIds: string[],
-		options: FindOptions<ILivechatDepartment>,
-	): FindCursor<ILivechatDepartment> {
-		const query: Filter<ILivechatDepartment> = {
-			enabled: true,
-			businessHourId: {
-				$in: businessHourIds,
-			},
-			_id: {
-				$in: departmentIds,
-			},
-		};
-		return this.find(query, options);
-	}
-
-	findEnabledInIds(departmentsIds: string[], options?: FindOptions<ILivechatDepartment>): FindCursor<ILivechatDepartment> {
+	findEnabledInIds<T extends Document = ILivechatDepartment, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		departmentsIds: string[],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = { _id: { $in: departmentsIds }, enabled: true };
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
 	addBusinessHourToDepartmentsByIds(ids: string[] = [], businessHourId: string): Promise<Document | UpdateResult> {
@@ -311,8 +280,12 @@ export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implemen
 		return this.findEnabledWithAgents(projection);
 	}
 
-	findOneByIdOrName(_idOrName: string, options: FindOptions<ILivechatDepartment> = {}): Promise<ILivechatDepartment | null> {
+	findOneByIdOrName<T extends Document = ILivechatDepartment, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		_idOrName: string,
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null> {
 		const query = {
+			type: { $ne: 'u' },
 			$or: [
 				{
 					_id: _idOrName,
@@ -323,10 +296,13 @@ export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implemen
 			],
 		};
 
-		return this.findOne(query, options);
+		return this.findOne<T, O>(query, options);
 	}
 
-	findByUnitIds(unitIds: string[], options: FindOptions<ILivechatDepartment> = {}): FindCursor<ILivechatDepartment> {
+	findByUnitIds<T extends Document = ILivechatDepartment, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		unitIds: string[],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = {
 			parentId: {
 				$exists: true,
@@ -334,21 +310,26 @@ export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implemen
 			},
 		};
 
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
 	countDepartmentsInUnit(unitId: string): Promise<number> {
 		return this.countDocuments({ parentId: unitId });
 	}
 
-	findActiveByUnitIds<T extends Document = ILivechatDepartment>(_unitIds: string[], _options: FindOptions<T> = {}): FindCursor<T> {
+	findActiveByUnitIds<T extends Document = ILivechatDepartment, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		_unitIds: string[],
+		_options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		throw new Error('not-implemented');
 	}
 
-	findNotArchived(options: FindOptions<ILivechatDepartment> = {}): FindCursor<ILivechatDepartment> {
+	findNotArchived<T extends Document = ILivechatDepartment, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = { archived: { $ne: false } };
 
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
 	getBusinessHoursWithDepartmentStatuses(): Promise<
@@ -358,99 +339,63 @@ export class LivechatDepartmentRaw extends BaseRaw<ILivechatDepartment> implemen
 			invalidDepartments: string[];
 		}[]
 	> {
-		return this.col
-			.aggregate<{ _id: string; validDepartments: string[]; invalidDepartments: string[] }>([
-				{
-					$match: {
-						businessHourId: {
-							$exists: true,
-						},
+		return this.aggregate<{ _id: string; validDepartments: string[]; invalidDepartments: string[] }>([
+			{
+				$match: {
+					businessHourId: {
+						$exists: true,
 					},
 				},
-				{
-					$group: {
-						_id: '$businessHourId',
-						validDepartments: {
-							$push: {
-								$cond: {
-									if: {
-										$or: [
-											{
-												$eq: ['$enabled', true],
-											},
-											{
-												$ne: ['$archived', true],
-											},
-										],
-									},
-									then: '$_id',
-									else: '$$REMOVE',
+			},
+			{
+				$group: {
+					_id: '$businessHourId',
+					validDepartments: {
+						$push: {
+							$cond: {
+								if: {
+									$or: [
+										{
+											$eq: ['$enabled', true],
+										},
+										{
+											$ne: ['$archived', true],
+										},
+									],
 								},
-							},
-						},
-						invalidDepartments: {
-							$push: {
-								$cond: {
-									if: {
-										$or: [{ $eq: ['$enabled', false] }, { $eq: ['$archived', true] }],
-									},
-									then: '$_id',
-									else: '$$REMOVE',
-								},
+								then: '$_id',
+								else: '$$REMOVE',
 							},
 						},
 					},
+					invalidDepartments: {
+						$push: {
+							$cond: {
+								if: {
+									$or: [{ $eq: ['$enabled', false] }, { $eq: ['$archived', true] }],
+								},
+								then: '$_id',
+								else: '$$REMOVE',
+							},
+						},
+					},
 				},
-			])
-			.toArray();
+			},
+		]).toArray();
 	}
 
-	checkIfMonitorIsMonitoringDepartmentById(monitorId: string, departmentId: string): Promise<boolean> {
-		const aggregation = [
-			{
-				$match: {
-					enabled: true,
-					_id: departmentId,
-				},
-			},
-			{
-				$lookup: {
-					from: LivechatUnitMonitors.getCollectionName(),
-					localField: 'parentId',
-					foreignField: 'unitId',
-					as: 'monitors',
-					pipeline: [
-						{
-							$match: {
-								monitorId,
-							},
-						},
-					],
-				},
-			},
-			{
-				$match: {
-					monitors: {
-						$exists: true,
-						$ne: [],
-					},
-				},
-			},
-			{
-				$project: {
-					_id: 1,
-				},
-			},
-		];
-
-		return this.col.aggregate(aggregation).hasNext();
+	findOneEnabledByIdAndParentIds<
+		T extends Document = ILivechatDepartment,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(departmentId: ILivechatDepartment['_id'], parentIds: string[], options?: O): Promise<DocumentWithProjection<T, O> | null> {
+		return this.findOne<T, O>({ _id: departmentId, enabled: true, parentId: { $in: parentIds } }, options);
 	}
 
 	countArchived(): Promise<number> {
 		return this.countDocuments({ archived: true });
 	}
 
-	findByParentId(_parentId: string, _options?: FindOptions<ILivechatDepartment> | undefined): FindCursor<ILivechatDepartment> {
+	findByParentId(_parentId: string, _options?: FindOptions<ILivechatDepartment>): FindCursor<ILivechatDepartment> {
 		throw new Error('Method not implemented in CE');
 	}
 

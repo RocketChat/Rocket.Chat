@@ -6,7 +6,7 @@ addMigration({
 	version: 332,
 	name: 'Fill contact information on older call history entries',
 	async up() {
-		const cursor = CallHistory.col.aggregate([
+		const cursor = CallHistory.aggregate([
 			{
 				$match: {
 					external: false,
@@ -18,7 +18,7 @@ addMigration({
 
 			{
 				$lookup: {
-					from: Users.col.collectionName,
+					from: Users.getCollectionName(),
 					localField: 'contactId',
 					foreignField: '_id',
 					as: 'contactDetails',
@@ -38,14 +38,14 @@ addMigration({
 			},
 			{
 				$merge: {
-					into: CallHistory.col.collectionName,
+					into: CallHistory.getCollectionName(),
 					on: '_id',
 					whenMatched: 'merge',
 				},
 			},
 		]);
 
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars
+		// oxlint-disable-next-line @typescript-eslint/no-unused-vars
 		for await (const _item of cursor) {
 			//
 		}

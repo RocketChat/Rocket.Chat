@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/server-fetch",
-	"version": "0.1.2",
+	"version": "0.2.7-rc.0",
 	"private": true,
 	"main": "./dist/index.js",
 	"typings": "./dist/index.d.ts",
@@ -10,8 +10,10 @@
 	"scripts": {
 		"build": "rm -rf dist && tsc -p tsconfig.build.json",
 		"dev": "tsc --watch --preserveWatchOutput",
-		"lint": "eslint .",
-		"lint:fix": "eslint --fix .",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
+		"lint": "yarn run -T oxlint",
+		"lint:fix": "yarn run -T oxlint --fix",
 		"typecheck": "tsc --noEmit",
 		"testunit": "jest"
 	},
@@ -20,18 +22,16 @@
 		"@rocket.chat/models": "workspace:^",
 		"@rocket.chat/tools": "workspace:^",
 		"@types/proxy-from-env": "^1.0.4",
-		"abort-controller": "^3.0.0",
 		"http-proxy-agent": "^7.0.2",
 		"https-proxy-agent": "^7.0.6",
 		"node-fetch": "2.7.0",
 		"proxy-from-env": "^1.1.0"
 	},
 	"devDependencies": {
-		"@types/jest": "^29.5.5",
+		"@rocket.chat/jest-presets": "workspace:~",
 		"@types/node-fetch": "~2.6.13",
-		"eslint": "~9.39.3",
-		"jest": "^29.7.0",
-		"typescript": "~5.9.3"
+		"jest": "~30.5.2",
+		"typescript": "~7.0.2"
 	},
 	"volta": {
 		"extends": "../../package.json"

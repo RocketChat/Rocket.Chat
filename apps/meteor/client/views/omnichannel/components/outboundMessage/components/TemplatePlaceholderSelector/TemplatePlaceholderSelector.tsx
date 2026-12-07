@@ -7,7 +7,7 @@ import { useAgentSection } from './hooks/useAgentSection';
 import { useContactSection } from './hooks/useContactSection';
 import { useCustomFieldsSection } from './hooks/useCustomFieldsSection';
 
-type PlaceholderSelectorProps = Pick<ComponentProps<typeof PlaceholderButton>, 'mis' | 'disabled'> & {
+type PlaceholderSelectorProps = Pick<ComponentProps<typeof PlaceholderButton>, 'disabled'> & {
 	contact?: Serialized<ILivechatContact>;
 	onSelect(value: string): void;
 	onOpenChange?(isOpen: boolean): void;
@@ -24,7 +24,7 @@ const TemplatePlaceholderSelector = ({ contact, disabled, onSelect, onOpenChange
 			onOpenChange={onOpenChange}
 			title=''
 			disabled={disabled}
-			maxWidth='100%'
+			maxWidth='full'
 			sections={[...contactSection, ...customFieldsSection, ...agentSection]}
 			placement='bottom-end'
 		/>

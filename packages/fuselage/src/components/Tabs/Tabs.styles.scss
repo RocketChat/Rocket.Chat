@@ -1,0 +1,8 @@
+// Web only. A pseudo-element of the part's own element, which a frame cannot style
+.rcx-tabs__scroll-box {
+	-ms-overflow-style: none;
+
+	&::-webkit-scrollbar {
+		display: none;
+	}
+}

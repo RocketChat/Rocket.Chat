@@ -1,5 +1,5 @@
 import { Authorization } from '@rocket.chat/core-services';
-import { LivechatUnit, LivechatDepartmentAgents } from '@rocket.chat/models';
+import { mockModel } from '@rocket.chat/models/testing';
 
 import { getUnitsFromUser } from './getUnitsFromUser';
 import { defaultLogger } from '../utils/logger';
@@ -10,29 +10,38 @@ jest.mock('@rocket.chat/core-services', () => ({
 		hasAnyRole: jest.fn(),
 	},
 }));
-jest.mock('@rocket.chat/models', () => ({
-	LivechatUnit: {
-		findByMonitorId: jest.fn(),
-		countUnits: jest.fn(),
-	},
-	LivechatDepartmentAgents: {
-		findByAgentId: jest.fn(),
-	},
-}));
 
 jest.mock('mem', () => (fn: any) => fn);
 jest.mock('../utils/logger');
 
 const mockAuthorization = Authorization as jest.Mocked<typeof Authorization>;
-const mockLivechatUnit = LivechatUnit as jest.Mocked<typeof LivechatUnit>;
-const mockLivechatDepartmentAgents = LivechatDepartmentAgents as jest.Mocked<typeof LivechatDepartmentAgents>;
+const mockLivechatUnit = {
+	countUnits: jest.fn(),
+};
+const mockLivechatUnitMonitors = {
+	findByMonitorId: jest.fn(),
+};
+const monitorsOfUnits = (unitIds: string[]) => ({
+	map: (mapper: (monitor: { unitId: string }) => string) => ({
+		toArray: jest.fn().mockResolvedValue(unitIds.map((unitId) => mapper({ unitId }))),
+	}),
+});
+const mockLivechatDepartmentAgents = {
+	findByAgentId: jest.fn(),
+};
 const mockLogger = defaultLogger as jest.Mocked<typeof defaultLogger>;
 describe('getUnitsFromUser', () => {
+	beforeAll(() => {
+		mockModel('LivechatUnit', mockLivechatUnit);
+		mockModel('LivechatUnitMonitors', mockLivechatUnitMonitors);
+		mockModel('LivechatDepartmentAgents', mockLivechatDepartmentAgents);
+	});
+
 	beforeEach(() => {
 		jest.resetAllMocks();
 
 		// Setup default mock implementations
-		mockLivechatUnit.findByMonitorId.mockResolvedValue(['unit1', 'unit2']);
+		mockLivechatUnitMonitors.findByMonitorId.mockReturnValue(monitorsOfUnits(['unit1', 'unit2']));
 		mockLivechatDepartmentAgents.findByAgentId.mockReturnValue({
 			toArray: jest.fn().mockResolvedValue([{ departmentId: 'dept1' }, { departmentId: 'dept2' }]),
 		} as any);
@@ -120,7 +129,7 @@ describe('getUnitsFromUser', () => {
 				.mockResolvedValueOnce(false) // admin/livechat-manager check
 				.mockResolvedValueOnce(true); // livechat-monitor/agent check
 
-			mockLivechatUnit.findByMonitorId.mockResolvedValue(['unit1', 'unit2']);
+			mockLivechatUnitMonitors.findByMonitorId.mockReturnValue(monitorsOfUnits(['unit1', 'unit2']));
 			mockLivechatDepartmentAgents.findByAgentId.mockReturnValue({
 				toArray: jest.fn().mockResolvedValue([{ departmentId: 'dept1' }, { departmentId: 'dept2' }]),
 			} as any);
@@ -128,7 +137,7 @@ describe('getUnitsFromUser', () => {
 			const result = await getUnitsFromUser(userId);
 
 			expect(result).toEqual(['unit1', 'unit2', 'dept1', 'dept2']);
-			expect(mockLivechatUnit.findByMonitorId).toHaveBeenCalledWith(userId);
+			expect(mockLivechatUnitMonitors.findByMonitorId).toHaveBeenCalledWith(userId);
 			expect(mockLivechatDepartmentAgents.findByAgentId).toHaveBeenCalledWith(userId);
 			expect(mockLogger.debug).toHaveBeenCalledWith({
 				msg: 'Calculating units for monitor',
@@ -145,7 +154,7 @@ describe('getUnitsFromUser', () => {
 				.mockResolvedValueOnce(false) // admin/livechat-manager check
 				.mockResolvedValueOnce(true); // livechat-monitor/agent check
 
-			mockLivechatUnit.findByMonitorId.mockResolvedValue(['unit3']);
+			mockLivechatUnitMonitors.findByMonitorId.mockReturnValue(monitorsOfUnits(['unit3']));
 			mockLivechatDepartmentAgents.findByAgentId.mockReturnValue({
 				toArray: jest.fn().mockResolvedValue([{ departmentId: 'dept3' }, { departmentId: 'dept4' }]),
 			} as any);
@@ -153,7 +162,7 @@ describe('getUnitsFromUser', () => {
 			const result = await getUnitsFromUser(userId);
 
 			expect(result).toEqual(['unit3', 'dept3', 'dept4']);
-			expect(mockLivechatUnit.findByMonitorId).toHaveBeenCalledWith(userId);
+			expect(mockLivechatUnitMonitors.findByMonitorId).toHaveBeenCalledWith(userId);
 			expect(mockLivechatDepartmentAgents.findByAgentId).toHaveBeenCalledWith(userId);
 		});
 	});
@@ -165,7 +174,7 @@ describe('getUnitsFromUser', () => {
 				.mockResolvedValueOnce(false) // admin/livechat-manager check
 				.mockResolvedValueOnce(true); // livechat-monitor/agent check
 
-			mockLivechatUnit.findByMonitorId.mockResolvedValue([]);
+			mockLivechatUnitMonitors.findByMonitorId.mockReturnValue(monitorsOfUnits([]));
 			mockLivechatDepartmentAgents.findByAgentId.mockReturnValue({
 				toArray: jest.fn().mockResolvedValue([]),
 			} as any);
@@ -181,7 +190,7 @@ describe('getUnitsFromUser', () => {
 				.mockResolvedValueOnce(false) // admin/livechat-manager check
 				.mockResolvedValueOnce(true); // livechat-monitor/agent check
 
-			mockLivechatUnit.findByMonitorId.mockResolvedValue(['unit1', 'unit2']);
+			mockLivechatUnitMonitors.findByMonitorId.mockReturnValue(monitorsOfUnits(['unit1', 'unit2']));
 			mockLivechatDepartmentAgents.findByAgentId.mockReturnValue({
 				toArray: jest.fn().mockResolvedValue([]),
 			} as any);
@@ -197,7 +206,7 @@ describe('getUnitsFromUser', () => {
 				.mockResolvedValueOnce(false) // admin/livechat-manager check
 				.mockResolvedValueOnce(true); // livechat-monitor/agent check
 
-			mockLivechatUnit.findByMonitorId.mockResolvedValue([]);
+			mockLivechatUnitMonitors.findByMonitorId.mockReturnValue(monitorsOfUnits([]));
 			mockLivechatDepartmentAgents.findByAgentId.mockReturnValue({
 				toArray: jest.fn().mockResolvedValue([{ departmentId: 'dept1' }, { departmentId: 'dept2' }]),
 			} as any);
@@ -215,7 +224,7 @@ describe('getUnitsFromUser', () => {
 				.mockResolvedValueOnce(false) // admin/livechat-manager check
 				.mockResolvedValueOnce(true); // livechat-monitor/agent check
 
-			mockLivechatUnit.findByMonitorId.mockResolvedValue(['unit1']);
+			mockLivechatUnitMonitors.findByMonitorId.mockReturnValue(monitorsOfUnits(['unit1']));
 			mockLivechatDepartmentAgents.findByAgentId.mockReturnValue({
 				toArray: jest.fn().mockResolvedValue([{ departmentId: 'dept1' }]),
 			} as any);
@@ -223,7 +232,7 @@ describe('getUnitsFromUser', () => {
 			const result = await getUnitsFromUser(userId);
 
 			expect(result).toEqual(['unit1', 'dept1']);
-			expect(mockLivechatUnit.findByMonitorId).toHaveBeenCalledWith(userId);
+			expect(mockLivechatUnitMonitors.findByMonitorId).toHaveBeenCalledWith(userId);
 			expect(mockLivechatDepartmentAgents.findByAgentId).toHaveBeenCalledWith(userId);
 		});
 	});

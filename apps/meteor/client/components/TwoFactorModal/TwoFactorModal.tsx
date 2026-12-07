@@ -1,5 +1,3 @@
-import type { ReactElement } from 'react';
-
 import TwoFactorEmail from './TwoFactorEmailModal';
 import TwoFactorPassword from './TwoFactorPasswordModal';
 import TwoFactorTotp from './TwoFactorTotpModal';
@@ -10,9 +8,9 @@ export enum Method {
 	PASSWORD = 'password',
 }
 
-export type OnConfirm = (code: string, method: Method) => void;
+export type OnConfirm = (code: string, method: Method) => void | Promise<void>;
 
-type TwoFactorModalProps = {
+export type TwoFactorModalProps = {
 	onConfirm: OnConfirm;
 	onClose: () => void;
 	invalidAttempt?: boolean;
@@ -23,21 +21,27 @@ type TwoFactorModalProps = {
 	| {
 			method: 'email';
 			emailOrUsername: string;
+			challengeId?: never;
+	  }
+	| {
+			method: 'email';
+			challengeId: string;
+			emailOrUsername?: never;
 	  }
 );
 
-const TwoFactorModal = ({ onConfirm, onClose, invalidAttempt, ...props }: TwoFactorModalProps): ReactElement => {
-	if (props.method === Method.TOTP) {
+const TwoFactorModal = ({ onConfirm, onClose, invalidAttempt, ...props }: TwoFactorModalProps) => {
+	if (props.method === 'totp') {
 		return <TwoFactorTotp onConfirm={onConfirm} onClose={onClose} invalidAttempt={invalidAttempt} />;
 	}
 
-	if (props.method === Method.EMAIL) {
-		const { emailOrUsername } = props;
+	if (props.method === 'email') {
+		// const { emailOrUsername, challengeId } = props;
 
-		return <TwoFactorEmail onConfirm={onConfirm} onClose={onClose} emailOrUsername={emailOrUsername} invalidAttempt={invalidAttempt} />;
+		return <TwoFactorEmail onConfirm={onConfirm} onClose={onClose} invalidAttempt={invalidAttempt} {...props} />;
 	}
 
-	if (props.method === Method.PASSWORD) {
+	if (props.method === 'password') {
 		return <TwoFactorPassword onConfirm={onConfirm} onClose={onClose} invalidAttempt={invalidAttempt} />;
 	}
 

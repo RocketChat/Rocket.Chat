@@ -11,18 +11,20 @@ const AuthContext = createContext<{
 	logout?: () => void;
 }>({});
 
-export const AuthProvider = ({ children }: { children: ReactNode }) => {
+export type AuthProviderProps = { children: ReactNode };
+
+export const AuthProvider = ({ children }: AuthProviderProps) => {
 	const [user, setUser] = useLocalStorage<userType>('user', null);
 	const navigate = useNavigate();
 
 	const login = async (data: userType) => {
 		setUser(data);
-		navigate('/dashboard/profile', { replace: true });
+		await navigate('/dashboard/profile', { replace: true });
 	};
 
 	const logout = () => {
 		setUser(null);
-		navigate('/', { replace: true });
+		void navigate('/', { replace: true });
 	};
 
 	const value = useMemo(
@@ -31,7 +33,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 			login,
 			logout,
 		}),
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// oxlint-disable-next-line react-hooks/exhaustive-deps
 		[user],
 	);
 

@@ -1,5 +1,5 @@
 import type { IRoom, Serialized } from '@rocket.chat/core-typings';
-import { Box, Avatar } from '@rocket.chat/fuselage';
+import { Box, Avatar, Stack, Text } from '@rocket.chat/fuselage';
 import { GenericTableRow, GenericTableCell } from '@rocket.chat/ui-client';
 import type { KeyboardEvent, MouseEvent } from 'react';
 
@@ -9,7 +9,7 @@ import { useFormatDate } from '../../../../../hooks/useFormatDate';
 import { roomCoordinator } from '../../../../../lib/rooms/roomCoordinator';
 import RoomTags from '../../../RoomTags';
 
-type TeamsTableRowProps = {
+export type TeamsTableRowProps = {
 	onClick: (name: IRoom['name'], type: IRoom['t']) => (e: KeyboardEvent | MouseEvent) => void;
 	team: Serialized<IRoom & { roomsCount: number }>;
 	mediaQuery: boolean;
@@ -25,23 +25,23 @@ const TeamsTableRow = ({ onClick, team, mediaQuery }: TeamsTableRowProps) => {
 			<GenericTableCell>
 				<Box display='flex'>
 					<Box flexGrow={0}>{avatarUrl && <Avatar size='x40' title={fname || name} url={avatarUrl} />}</Box>
-					<Box flexGrow={1} mi={8} withTruncatedText>
-						<Box display='flex' alignItems='center'>
+					<Box flexGrow={1} marginInline={8} withTruncatedText>
+						<Stack direction='row' align='center' gap='x4'>
 							<RoomIcon room={team} />
-							<Box fontScale='p2m' mi={4}>
+							<Text fontScale='p2m' truncate>
 								{fname || name}
-							</Box>
+							</Text>
 							<RoomTags room={team} />
-						</Box>
+						</Stack>
 						{topic && <MarkdownText variant='inlineWithoutBreaks' fontScale='p2' color='hint' withTruncatedText content={topic} />}
 					</Box>
 				</Box>
 			</GenericTableCell>
-			<GenericTableCell fontScale='p2' color='hint' withTruncatedText>
+			<GenericTableCell color='hint' truncate>
 				{roomsCount}
 			</GenericTableCell>
 			{mediaQuery && ts && (
-				<GenericTableCell fontScale='p2' color='hint' withTruncatedText>
+				<GenericTableCell color='hint' truncate>
 					{formatDate(ts)}
 				</GenericTableCell>
 			)}

@@ -1,25 +1,22 @@
-import { Chip, ButtonGroup } from '@rocket.chat/fuselage';
+import { Chip } from '@rocket.chat/fuselage';
 
+import { AppliedFilters } from '../../../../components/FilterBar';
 import type { CategoryDropdownItem, CategoryDropDownListProps } from '../../definitions/CategoryDropdownDefinitions';
 
-type TagListProps = {
+export type TagListProps = {
 	categories: (CategoryDropdownItem & { checked: true })[];
 	onClick: CategoryDropDownListProps['onSelected'];
 };
 
 const TagList = ({ categories, onClick }: TagListProps) => {
-	if (!categories.length) {
-		return null;
-	}
-
 	return (
-		<ButtonGroup wrap small>
+		<AppliedFilters>
 			{categories.map((category) => (
 				<Chip key={category.id} onClick={() => onClick(category)}>
 					{category.label}
 				</Chip>
 			))}
-		</ButtonGroup>
+		</AppliedFilters>
 	);
 };
 

@@ -1,0 +1,86 @@
+diff --git a/dist/cjs/compose-refs.cjs b/dist/cjs/compose-refs.cjs
+index f4555e7ac319bd693792577459a6db1317048b39..c84c40aed2355afbb0650ac71562f309aac2b709 100644
+--- a/dist/cjs/compose-refs.cjs
++++ b/dist/cjs/compose-refs.cjs
+@@ -35,14 +35,36 @@ module.exports = __toCommonJS(compose_refs_exports);
+ var React = __toESM(require("react"), 1);
+ function setRef(ref, value) {
+ 	if (typeof ref === "function") {
+-		ref(value);
++		return ref(value);
+ 	} else if (ref) {
+ 		;
+ 		ref.current = value;
+ 	}
+ }
++function createComposedRef(refs) {
++	return (node) => {
++		const cleanups = refs.map((ref) => setRef(ref, node));
++		// React 19 runs the returned cleanup instead of calling the ref again with null
++		return () => {
++			refs.forEach((ref, i) => {
++				if (typeof cleanups[i] === "function") cleanups[i]();
++				else setRef(ref, null);
++			});
++		};
++	};
++}
++// A stable input list yields the same composed function, so React keeps the ref attached across renders
++const composeCache = { map: new WeakMap() };
++const NULL_KEY = {};
+ function composeRefs(...refs) {
+-	return (node) => refs.forEach((ref) => setRef(ref, node));
++	let node = composeCache;
++	for (const ref of refs) {
++		const key = ref == null ? NULL_KEY : ref;
++		let next = node.map.get(key);
++		if (!next) node.map.set(key, (next = { map: new WeakMap() }));
++		node = next;
++	}
++	return node.fn ?? (node.fn = createComposedRef(refs));
+ }
+ function useComposedRefs(...refs) {
+ 	return React.useCallback(composeRefs(...refs), refs);
+diff --git a/dist/esm/compose-refs.mjs b/dist/esm/compose-refs.mjs
+index 44d51087adc2dcad0d0d37822707954d45dadc82..46435372dd7ca7233eef2bc00039a4ea60f09d1e 100644
+--- a/dist/esm/compose-refs.mjs
++++ b/dist/esm/compose-refs.mjs
+@@ -2,14 +2,36 @@ import * as React from "react";
+ 
+ function setRef(ref, value) {
+ 	if (typeof ref === "function") {
+-		ref(value);
++		return ref(value);
+ 	} else if (ref) {
+ 		;
+ 		ref.current = value;
+ 	}
+ }
++function createComposedRef(refs) {
++	return (node) => {
++		const cleanups = refs.map((ref) => setRef(ref, node));
++		// React 19 runs the returned cleanup instead of calling the ref again with null
++		return () => {
++			refs.forEach((ref, i) => {
++				if (typeof cleanups[i] === "function") cleanups[i]();
++				else setRef(ref, null);
++			});
++		};
++	};
++}
++// A stable input list yields the same composed function, so React keeps the ref attached across renders
++const composeCache = { map: new WeakMap() };
++const NULL_KEY = {};
+ function composeRefs(...refs) {
+-	return (node) => refs.forEach((ref) => setRef(ref, node));
++	let node = composeCache;
++	for (const ref of refs) {
++		const key = ref == null ? NULL_KEY : ref;
++		let next = node.map.get(key);
++		if (!next) node.map.set(key, (next = { map: new WeakMap() }));
++		node = next;
++	}
++	return node.fn ?? (node.fn = createComposedRef(refs));
+ }
+ function useComposedRefs(...refs) {
+ 	return React.useCallback(composeRefs(...refs), refs);

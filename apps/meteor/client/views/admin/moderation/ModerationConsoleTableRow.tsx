@@ -1,10 +1,10 @@
 import type { IModerationAudit, IUser } from '@rocket.chat/core-typings';
-import { GenericTableCell, GenericTableRow } from '@rocket.chat/ui-client';
+import { UserAvatar } from '@rocket.chat/ui-avatar';
+import { GenericTableCell, GenericTableRow, useFormatDateAndTime } from '@rocket.chat/ui-client';
 
 import ModerationConsoleActions from './ModerationConsoleActions';
-import UserColumn from './helpers/UserColumn';
 import { normalizeUsername } from '../../../../lib/utils/normalizeUsername';
-import { useFormatDateAndTime } from '../../../hooks/useFormatDateAndTime';
+import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
 
 export type ModerationConsoleRowProps = {
 	report: IModerationAudit;
@@ -12,7 +12,7 @@ export type ModerationConsoleRowProps = {
 	isDesktopOrLarger: boolean;
 };
 
-const ModerationConsoleTableRow = ({ report, onClick, isDesktopOrLarger }: ModerationConsoleRowProps): JSX.Element => {
+const ModerationConsoleTableRow = ({ report, onClick, isDesktopOrLarger }: ModerationConsoleRowProps) => {
 	const { userId: _id, rooms, name, count, ts } = report;
 	const username = report.username ? normalizeUsername(report.username) : undefined;
 
@@ -29,12 +29,16 @@ const ModerationConsoleTableRow = ({ report, onClick, isDesktopOrLarger }: Moder
 
 	return (
 		<GenericTableRow key={_id} onClick={(): void => onClick(_id)} tabIndex={0} role='link' action>
-			<GenericTableCell withTruncatedText>
-				<UserColumn username={username} name={name} fontSize='micro' size={isDesktopOrLarger ? 'x20' : 'x40'} />
+			<GenericTableCell truncate>
+				<TableIdentityCell
+					media={username && <UserAvatar size={isDesktopOrLarger ? 'x28' : 'x40'} username={username} />}
+					title={name || username}
+					subtitle={name && username && `@${username}`}
+				/>
 			</GenericTableCell>
-			<GenericTableCell withTruncatedText>{concatenatedRoomNames}</GenericTableCell>
-			<GenericTableCell withTruncatedText>{formatDateAndTime(ts)}</GenericTableCell>
-			<GenericTableCell withTruncatedText>{count}</GenericTableCell>
+			<GenericTableCell truncate>{concatenatedRoomNames}</GenericTableCell>
+			<GenericTableCell truncate>{formatDateAndTime(ts)}</GenericTableCell>
+			<GenericTableCell truncate>{count}</GenericTableCell>
 			<GenericTableCell onClick={(e): void => e.stopPropagation()}>
 				<ModerationConsoleActions report={report} onClick={onClick} />
 			</GenericTableCell>

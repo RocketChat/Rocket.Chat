@@ -1,5 +1,5 @@
-import { Field, FieldError, FieldHint, FieldLabel, FieldRow } from '@rocket.chat/fuselage';
-import { useEffectEvent } from '@rocket.chat/fuselage-hooks';
+import { Field, FieldHint, FieldLabel, FieldRow } from '@rocket.chat/fuselage';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { ComponentProps } from 'react';
 import { useId } from 'react';
 import type { Control } from 'react-hook-form';
@@ -7,11 +7,11 @@ import { useController } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import AutoCompleteDepartment from '../../../../../../AutoCompleteDepartment';
-import RetryButton from '../../../components/RetryButton';
+import FieldErrorWithRetry from '../../../../../layout/FieldErrorWithRetry';
 import { cxp } from '../../../utils/cx';
 import type { RepliesFormData } from '../RepliesForm';
 
-type DepartmentFieldProps = ComponentProps<typeof Field> & {
+export type DepartmentFieldProps = ComponentProps<typeof Field> & {
 	control: Control<RepliesFormData>;
 	onlyMyDepartments?: boolean;
 	isError: boolean;
@@ -43,7 +43,7 @@ const DepartmentField = ({
 		},
 	});
 
-	const handleDepartmentChange = useEffectEvent((onChange: (value: string) => void) => {
+	const handleDepartmentChange = useStableCallback((onChange: (value: string) => void) => {
 		return (value: string) => {
 			onChangeExternal();
 			onChange(value);
@@ -52,12 +52,12 @@ const DepartmentField = ({
 
 	return (
 		<Field {...props}>
-			<FieldLabel is='span' id={departmentFieldId}>{`${t('Department')} (${t('optional')})`}</FieldLabel>
+			<FieldLabel htmlFor={departmentFieldId}>{`${t('Department')} (${t('optional')})`}</FieldLabel>
 			<FieldRow>
 				<AutoCompleteDepartment
 					name={departmentField.name}
 					aria-invalid={!!departmentFieldError}
-					aria-labelledby={departmentFieldId}
+					id={departmentFieldId}
 					aria-describedby={cxp(departmentFieldId, {
 						error: !!departmentFieldError,
 						hint: true,
@@ -70,10 +70,9 @@ const DepartmentField = ({
 				/>
 			</FieldRow>
 			{departmentFieldError && (
-				<FieldError aria-live='assertive' id={`${departmentFieldId}-error`} display='flex' alignItems='center'>
+				<FieldErrorWithRetry id={`${departmentFieldId}-error`} canRetry={isError} retrying={isFetching} onRetry={onRefetch}>
 					{departmentFieldError.message}
-					{isError && <RetryButton loading={isFetching} onClick={onRefetch} />}
-				</FieldError>
+				</FieldErrorWithRetry>
 			)}
 			<FieldHint id={`${departmentFieldId}-hint`}>{t('Outbound_message_department_hint')}</FieldHint>
 		</Field>

@@ -1,5 +1,5 @@
 import type { IRoom, Serialized } from '@rocket.chat/core-typings';
-import { useEffectEvent } from '@rocket.chat/fuselage-hooks';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { usePermission } from '@rocket.chat/ui-contexts';
 import { useState, useCallback } from 'react';
 
@@ -11,12 +11,13 @@ const STEPS = {
 	CONFIRM_DELETE: 'CONFIRM_DELETE',
 };
 
-type BaseRemoveUsersModalProps = {
+export type BaseRemoveUsersModalProps = {
 	onClose: () => void;
 	onCancel: () => void;
 	onConfirm: (deletedRooms: { [key: string]: Serialized<IRoom> }) => void;
 	currentStep?: string;
 	rooms?: (Serialized<IRoom> & { isLastOwner?: boolean })[];
+	teamRoomId: IRoom['_id'];
 	username?: string;
 };
 
@@ -26,30 +27,32 @@ const BaseRemoveUsersModal = ({
 	onConfirm,
 	rooms,
 	currentStep = rooms?.length === 0 ? STEPS.CONFIRM_DELETE : STEPS.LIST_ROOMS,
+	teamRoomId,
 	username,
 }: BaseRemoveUsersModalProps) => {
 	const [step, setStep] = useState(currentStep);
 
 	const [selectedRooms, setSelectedRooms] = useState<Record<string, Serialized<IRoom> & { isLastOwner?: boolean }>>({});
 
-	const onContinue = useEffectEvent(() => setStep(STEPS.CONFIRM_DELETE));
-	const onReturn = useEffectEvent(() => setStep(STEPS.LIST_ROOMS));
+	const onContinue = useStableCallback(() => setStep(STEPS.CONFIRM_DELETE));
+	const onReturn = useStableCallback(() => setStep(STEPS.LIST_ROOMS));
 
-	const canViewUserRooms = usePermission('view-all-team-channels');
+	const canViewUserRooms = usePermission('view-all-team-channels', teamRoomId);
 
 	const eligibleRooms = rooms?.filter(({ isLastOwner }) => !isLastOwner);
 
 	const onChangeRoomSelection = useCallback((room: Serialized<IRoom>) => {
 		setSelectedRooms((selectedRooms) => {
 			if (selectedRooms[room._id]) {
-				delete selectedRooms[room._id];
-				return { ...selectedRooms };
+				const next = { ...selectedRooms };
+				delete next[room._id];
+				return next;
 			}
 			return { ...selectedRooms, [room._id]: room };
 		});
 	}, []);
 
-	const onToggleAllRooms = useEffectEvent(() => {
+	const onToggleAllRooms = useStableCallback(() => {
 		if (Object.values(selectedRooms).filter(Boolean).length === 0) {
 			return setSelectedRooms(Object.fromEntries(eligibleRooms?.map((room) => [room._id, room]) ?? []));
 		}

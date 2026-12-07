@@ -2,10 +2,19 @@
 	"name": "@rocket.chat/release-changelog",
 	"version": "0.1.1",
 	"private": true,
+	"type": "module",
+	"exports": {
+		".": {
+			"default": "./dist/index.js"
+		}
+	},
 	"main": "dist/index.js",
 	"scripts": {
 		"build": "tsc",
-		"lint": "eslint ."
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
+		"lint": "yarn run -T oxlint",
+		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
 		"dataloader": "^2.2.3",
@@ -13,9 +22,8 @@
 	},
 	"devDependencies": {
 		"@changesets/types": "^6.0.0",
-		"@types/node": "~22.16.5",
-		"eslint": "~9.39.3",
-		"typescript": "~5.9.3"
+		"@types/node": "~24.13.6",
+		"typescript": "~7.0.2"
 	},
 	"volta": {
 		"extends": "../../package.json"

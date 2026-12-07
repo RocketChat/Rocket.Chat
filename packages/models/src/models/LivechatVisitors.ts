@@ -1,6 +1,6 @@
-import type { IVisitorExternalIdentifier, ILivechatVisitor, RocketChatRecordDeleted } from '@rocket.chat/core-typings';
-import type { FindPaginated, ILivechatVisitorsModel } from '@rocket.chat/model-typings';
-import { escapeRegExp } from '@rocket.chat/string-helpers';
+import type { DeepWritable, IVisitorExternalIdentifier, ILivechatVisitor, RocketChatRecordDeleted } from '@rocket.chat/core-typings';
+import type { FindPaginated, ILivechatVisitorsModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
+import { escapeRegExp } from '@rocket.chat/tools';
 import type {
 	AggregationCursor,
 	Collection,
@@ -18,7 +18,6 @@ import type {
 } from 'mongodb';
 import { ObjectId } from 'mongodb';
 
-import { Settings } from '../index';
 import { BaseRaw } from './BaseRaw';
 
 export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements ILivechatVisitorsModel {
@@ -36,8 +35,6 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 			{ key: { username: 1 } },
 			{ key: { 'contactMananger.username': 1 }, sparse: true },
 			{ key: { 'livechatData.$**': 1 } },
-			// TODO: remove this index in the next major release (8.0.0)
-			// { key: { activity: 1 }, partialFilterExpression: { activity: { $exists: true } } },
 			{ key: { disabled: 1 }, partialFilterExpression: { disabled: { $exists: true } } },
 		];
 	}
@@ -111,16 +108,22 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 	 * Find visitors by _id
 	 * @param {string} token - Visitor token
 	 */
-	findById(_id: string, options: FindOptions<ILivechatVisitor>): FindCursor<ILivechatVisitor> {
+	findById<T extends Document = ILivechatVisitor, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		_id: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
 		const query = {
 			_id,
 		};
 
-		return this.find(query, options);
+		return this.find<T, O>(query, options);
 	}
 
-	findEnabled(query: Filter<ILivechatVisitor>, options?: FindOptions<ILivechatVisitor>): FindCursor<ILivechatVisitor> {
-		return this.find(
+	findEnabled<T extends Document = ILivechatVisitor, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		query: Filter<ILivechatVisitor>,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>(
 			{
 				...query,
 				disabled: { $ne: true },
@@ -129,30 +132,27 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 		);
 	}
 
-	findOneEnabledById<T extends Document = ILivechatVisitor>(_id: string, options?: FindOptions<ILivechatVisitor>): Promise<T | null> {
+	findOneEnabledById<T extends Document = ILivechatVisitor, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		_id: string,
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null> {
 		const query = {
 			_id,
 			disabled: { $ne: true },
 		};
 
-		return this.findOne<T>(query, options);
+		return this.findOne<T, O>(query, options);
 	}
 
-	findVisitorByToken(token: string): FindCursor<ILivechatVisitor> {
-		const query = {
-			token,
-			disabled: { $ne: true },
-		};
-
-		return this.find(query);
-	}
-
-	getVisitorByToken(token: string, options: FindOptions<ILivechatVisitor>): Promise<ILivechatVisitor | null> {
+	getVisitorByToken<T extends Document = ILivechatVisitor, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		token: string,
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null> {
 		const query = {
 			token,
 		};
 
-		return this.findOne(query, options);
+		return this.findOne<T, O>(query, options);
 	}
 
 	countVisitorsBetweenDate({ start, end, department }: { start: Date; end: Date; department?: string }): Promise<number> {
@@ -166,17 +166,6 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 		};
 
 		return this.countDocuments(query);
-	}
-
-	async getNextVisitorUsername(): Promise<string> {
-		// TODO remove dependency from another model - this logic should be inside a service/function
-		const livechatCount = await Settings.incrementValueById('Livechat_guest_count', 1, { returnDocument: 'after' });
-
-		if (!livechatCount) {
-			throw new Error("Can't find Livechat_guest_count setting");
-		}
-
-		return `guest-${livechatCount.value}`;
 	}
 
 	findByNameRegexWithExceptionsAndConditions<P extends Document = ILivechatVisitor>(
@@ -219,20 +208,23 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 			Boolean,
 		) as Record<string, unknown>[];
 
-		return this.col.aggregate(params);
+		return this.aggregate(params);
 	}
 
 	/**
 	 * Find visitors by their email or phone or username or name
 	 */
-	async findPaginatedVisitorsByEmailOrPhoneOrNameOrUsernameOrCustomField(
+	async findPaginatedVisitorsByEmailOrPhoneOrNameOrUsernameOrCustomField<
+		T extends Document = ILivechatVisitor,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
 		emailOrPhone?: string,
 		nameOrUsername?: RegExp,
 		allowedCustomFields: string[] = [],
-		options?: FindOptions<ILivechatVisitor>,
-	): Promise<FindPaginated<FindCursor<ILivechatVisitor>>> {
+		options?: O,
+	): Promise<FindPaginated<FindCursor<DocumentWithProjection<T, O>>>> {
 		if (!emailOrPhone && !nameOrUsername && allowedCustomFields.length === 0) {
-			return this.findPaginated({ disabled: { $ne: true } }, options);
+			return this.findPaginated<T, O>({ disabled: { $ne: true } }, options);
 		}
 
 		const query: Filter<ILivechatVisitor> = {
@@ -262,14 +254,18 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 			disabled: { $ne: true },
 		};
 
-		return this.findPaginated(query, options);
+		return this.findPaginated<T, O>(query, options);
 	}
 
-	async findOneByEmailAndPhoneAndCustomField(
+	async findOneByEmailAndPhoneAndCustomField<
+		T extends Document = ILivechatVisitor,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
 		email: string | null | undefined,
 		phone: string | null | undefined,
 		customFields?: { [key: string]: RegExp },
-	): Promise<ILivechatVisitor | null> {
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null> {
 		const query = Object.assign(
 			{
 				disabled: { $ne: true },
@@ -285,7 +281,7 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 			return null;
 		}
 
-		return this.findOne(query);
+		return this.findOne<T, O>(query, options);
 	}
 
 	updateAllLivechatDataByToken(token: string, livechatDataToUpdate: Record<string, string>): Promise<UpdateResult> {
@@ -313,8 +309,7 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 			$set: {
 				[`livechatData.${key}`]: value,
 			},
-		} as UpdateFilter<ILivechatVisitor>; // TODO: Remove this cast when TypeScript is updated
-		// TypeScript is not smart enough to infer that `messages.${string}` matches keys of `ILivechatVisitor`;
+		};
 
 		return this.updateOne(query, update);
 	}
@@ -355,10 +350,10 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 
 	saveGuestById(
 		_id: string,
-		data: { name?: string; username?: string; email?: string; phone?: string; livechatData: { [k: string]: any } },
+		data: { name?: string; username?: string; email?: string; phone?: string; livechatData: { [k: string]: string | undefined } },
 	): Promise<UpdateResult | Document | boolean> {
-		const setData: DeepWriteable<UpdateFilter<ILivechatVisitor>['$set']> = {};
-		const unsetData: DeepWriteable<UpdateFilter<ILivechatVisitor>['$unset']> = {};
+		const setData: DeepWritable<UpdateFilter<ILivechatVisitor>['$set']> = {};
+		const unsetData: DeepWritable<UpdateFilter<ILivechatVisitor>['$unset']> = {};
 
 		if (data.name) {
 			if (data.name?.trim()) {
@@ -507,6 +502,14 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 	updateDepartmentById(_id: string, department: string) {
 		return this.findOneAndUpdate({ _id }, { $set: { department } }, { returnDocument: 'after' });
 	}
-}
 
-type DeepWriteable<T> = { -readonly [P in keyof T]: DeepWriteable<T[P]> };
+	findByIds<T extends Document = ILivechatVisitor, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		ids: string[],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		const query = {
+			_id: { $in: ids },
+		};
+		return this.find<T, O>(query, options);
+	}
+}

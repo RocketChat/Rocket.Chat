@@ -10,7 +10,6 @@ import { useTranslation } from 'react-i18next';
 import FileGroupImageGrid from './FileGroupImageGrid';
 import { useIsMessageHighlight } from './contexts/MessageHighlightContext';
 import { useCountSelected, useIsSelectedMessage, useIsSelecting, useToggleSelect } from './contexts/SelectedMessagesContext';
-import { useJumpToMessage } from './hooks/useJumpToMessage';
 import { registerFileGroup, unregisterFileGroup } from './lib/fileGroupStore';
 import { isMessageNewDay } from './lib/isMessageNewDay';
 import Emoji from '../../../components/Emoji';
@@ -22,6 +21,7 @@ import StatusIndicators from '../../../components/message/StatusIndicators';
 import Action from '../../../components/message/content/Action';
 import Attachments from '../../../components/message/content/Attachments';
 import Reactions from '../../../components/message/content/Reactions';
+import { messageToolbarScope } from '../../../components/message/toolbar/MessageToolbarReveal';
 import { useCollapse } from '../../../components/message/hooks/useCollapse';
 import { useNormalizedMessage } from '../../../components/message/hooks/useNormalizedMessage';
 import { useMessageListFormatDate, useMessageListReadReceipts } from '../../../components/message/list/MessageListContext';
@@ -74,7 +74,6 @@ export const FileGroupMessage = memo(({ messages, previous, showUnreadDivider, s
 	const selected = useIsSelectedMessage(firstMessage._id);
 	const { enabled: readReceiptEnabled } = useMessageListReadReceipts();
 	useCountSelected();
-	const messageRef = useJumpToMessage(firstMessage._id);
 	const normalizedFirstMessage = useNormalizedMessage(firstMessage);
 
 	const allAttachments = useMemo(() => messages.flatMap(getFileAttachments), [messages]);
@@ -135,7 +134,6 @@ export const FileGroupMessage = memo(({ messages, previous, showUnreadDivider, s
 			)}
 
 			<Message
-				ref={messageRef}
 				id={firstMessage._id}
 				role='listitem'
 				aria-roledescription={t('message')}
@@ -149,6 +147,7 @@ export const FileGroupMessage = memo(({ messages, previous, showUnreadDivider, s
 				data-mid={firstMessage._id}
 				data-own={firstMessage.u._id === uid}
 				aria-busy={firstMessage.temp}
+				className={messageToolbarScope}
 			>
 				<MessageLeftContainer>
 					{!shouldShowAsSequential && firstMessage.u.username && !selecting && showUserAvatar && (

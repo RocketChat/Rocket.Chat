@@ -1,25 +1,21 @@
-import {
-	Box,
-	Button,
-	ButtonGroup,
-	Icon,
-	IconButton,
-	Margins,
-	States,
-	StatesIcon,
-	StatesSubtitle,
-	StatesTitle,
-	TextInput,
-	Throbber,
-} from '@rocket.chat/fuselage';
+import { Button, ButtonGroup, IconButton, States, StatesIcon, StatesSubtitle, StatesTitle } from '@rocket.chat/fuselage';
 import { useDebouncedValue, useResizeObserver } from '@rocket.chat/fuselage-hooks';
-import { VirtualizedScrollbars, ContextualbarContent, ContextualbarEmptyContent, ContextualbarFooter } from '@rocket.chat/ui-client';
+import {
+	VirtualizedScrollbars,
+	ContextualbarContent,
+	ContextualbarEmptyContent,
+	ContextualbarFooter,
+	ContextualbarSection,
+	ContextualbarSkeletonContent,
+} from '@rocket.chat/ui-client';
 import { useSetting, useUserPreference } from '@rocket.chat/ui-contexts';
 import type { ChangeEvent } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 
+import { FilterBar, FilterBarSearch } from '../../../../../components/FilterBar';
+import ListViewport from '../../../../../components/ListViewport';
 import { isMessageNewDay } from '../../../../room/MessageList/lib/isMessageNewDay';
 import { isMessageSequential } from '../../../../room/MessageList/lib/isMessageSequential';
 import ContactHistoryMessage from '../../../contactHistory/MessageList/ContactHistoryMessage';
@@ -58,33 +54,14 @@ const ContactInfoHistoryMessages = ({ chatId, onBack, onOpenRoom }: ContactHisto
 
 	return (
 		<>
-			<ContextualbarContent paddingInline={0}>
-				<Box
-					display='flex'
-					flexDirection='row'
-					p={24}
-					borderBlockEndWidth='default'
-					borderBlockEndStyle='solid'
-					borderBlockEndColor='extra-light'
-					flexShrink={0}
-				>
-					<Box display='flex' alignItems='center' flexDirection='row' flexGrow={1} mi='neg-x4'>
-						<Margins inline={4}>
-							<TextInput
-								placeholder={t('Search')}
-								value={text}
-								onChange={handleSearchChange}
-								addon={<Icon name='magnifier' size='x20' />}
-							/>
-							<IconButton title={t('Back')} small icon='back' onClick={onBack} />
-						</Margins>
-					</Box>
-				</Box>
-				{isPending && (
-					<Box pi={24} pb={12}>
-						<Throbber size='x12' />
-					</Box>
-				)}
+			<ContextualbarSection>
+				<FilterBar compact>
+					<FilterBarSearch placeholder={t('Search')} value={text} onChange={handleSearchChange} />
+					<IconButton title={t('Back')} size='small' icon='back' onClick={onBack} />
+				</FilterBar>
+			</ContextualbarSection>
+			<ContextualbarContent flush spaced={!isPending}>
+				{isPending && <ContextualbarSkeletonContent />}
 				{error && (
 					<States>
 						<StatesIcon name='warning' variation='danger' />
@@ -93,7 +70,7 @@ const ContactInfoHistoryMessages = ({ chatId, onBack, onOpenRoom }: ContactHisto
 					</States>
 				)}
 				{isSuccess && totalItemCount === 0 && <ContextualbarEmptyContent title={t('No_results_found')} />}
-				<Box flexGrow={1} flexShrink={1} overflow='hidden' display='flex' ref={ref}>
+				<ListViewport ref={ref}>
 					{!error && totalItemCount > 0 && messages.length > 0 && (
 						<VirtualizedScrollbars>
 							<Virtuoso
@@ -118,7 +95,7 @@ const ContactInfoHistoryMessages = ({ chatId, onBack, onOpenRoom }: ContactHisto
 							/>
 						</VirtualizedScrollbars>
 					)}
-				</Box>
+				</ListViewport>
 			</ContextualbarContent>
 			{onOpenRoom && (
 				<ContextualbarFooter>

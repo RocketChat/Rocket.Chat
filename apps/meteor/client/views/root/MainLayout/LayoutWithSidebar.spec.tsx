@@ -1,6 +1,6 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
-import { useCurrentRoutePath, useRouter } from '@rocket.chat/ui-contexts';
-import { render } from '@testing-library/react';
+import { LayoutContext, useCurrentRoutePath, useLayout, useRouter } from '@rocket.chat/ui-contexts';
+import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
 import LayoutWithSidebar from './LayoutWithSidebar';
@@ -12,23 +12,21 @@ jest.mock('@rocket.chat/ui-contexts', () => ({
 }));
 
 jest.mock('../../../navbar', () => () => <div>NavBar</div>);
-jest.mock('../../../sidebar', () => () => <div>Sidebar</div>);
-jest.mock('../../navigation', () => () => <div>NavigationRegion</div>);
+jest.mock('../../../sidebar/SidebarRail', () => () => <div>SidebarRail</div>);
+jest.mock('../../../sidebar/SidebarRail/SidebarRailHeader', () => () => <div>SidebarRailHeader</div>);
 jest.mock('./AccessibilityShortcut', () => () => <div>AccessibilityShortcut</div>);
-jest.mock('../../navigation/providers/RoomsNavigationProvider', () => ({
-	__esModule: true,
-	default: ({ children }: { children: ReactNode }) => <>{children}</>,
-}));
-
-jest.mock('@rocket.chat/ui-client', () => ({
-	...jest.requireActual('@rocket.chat/ui-client'),
-	FeaturePreview: ({ children }: { children: ReactNode }) => <>{children}</>,
-	FeaturePreviewOn: ({ children }: { children: ReactNode }) => <>{children}</>,
-	FeaturePreviewOff: ({ children }: { children: ReactNode }) => <>{children}</>,
-}));
+jest.mock('../../navigation/providers/RoomsNavigationProvider', () => () => <div>Navigationprovider</div>);
+jest.mock('../../navigation', () => () => <div>NavigationRegion</div>);
+jest.mock('../../../sidebar', () => ({ collapsed }: { collapsed?: boolean }) => <div>{collapsed ? 'Sidebar collapsed' : 'Sidebar'}</div>);
 
 const mockedUseCurrentRoutePath = useCurrentRoutePath as jest.MockedFunction<typeof useCurrentRoutePath>;
 const mockedUseRouter = useRouter as jest.MockedFunction<typeof useRouter>;
+
+const LayoutWithOverlayedSpy = ({ setOverlayed, children }: { setOverlayed: (value: boolean) => void; children: ReactNode }) => {
+	const layout = useLayout();
+
+	return <LayoutContext.Provider value={{ ...layout, sidebar: { ...layout.sidebar, setOverlayed } }}>{children}</LayoutContext.Provider>;
+};
 
 describe('LayoutWithSidebar - First_Channel_After_Login navigation', () => {
 	beforeEach(() => {
@@ -130,5 +128,78 @@ describe('LayoutWithSidebar - First_Channel_After_Login navigation', () => {
 
 		expect(navigate).toHaveBeenCalledTimes(1);
 		expect(navigate).toHaveBeenCalledWith({ name: '/channel/general' });
+	});
+});
+
+describe('LayoutWithSidebar - sidebarRail feature preview', () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+		mockedUseCurrentRoutePath.mockReturnValue('/channel/general' as any);
+		mockedUseRouter.mockReturnValue({ navigate: jest.fn() } as any);
+	});
+
+	it('renders the legacy NavBar and hides SidebarRail when the sidebarRail feature preview is off', () => {
+		render(<LayoutWithSidebar>content</LayoutWithSidebar>, {
+			wrapper: mockAppRoot().build(),
+		});
+
+		expect(screen.getByText('NavBar')).toBeInTheDocument();
+		expect(screen.queryByText('SidebarRailHeader')).not.toBeInTheDocument();
+		expect(screen.queryByText('SidebarRail')).not.toBeInTheDocument();
+	});
+
+	it('renders SidebarRailHeader and SidebarRail when the sidebarRail feature preview is on', () => {
+		render(<LayoutWithSidebar>content</LayoutWithSidebar>, {
+			wrapper: mockAppRoot()
+				.withSetting('Accounts_AllowFeaturePreview', true)
+				.withUserPreference('featuresPreview', [{ name: 'sidebarRail', value: true }])
+				.build(),
+		});
+
+		expect(screen.getByText('SidebarRailHeader')).toBeInTheDocument();
+		expect(screen.getByText('SidebarRail')).toBeInTheDocument();
+		expect(screen.queryByText('NavBar')).not.toBeInTheDocument();
+	});
+
+	it('collapses the room list on the Directory and Contact Center pages when the sidebarRail feature preview is on', () => {
+		mockedUseCurrentRoutePath.mockReturnValue('/directory/teams' as any);
+
+		const { rerender } = render(<LayoutWithSidebar>content</LayoutWithSidebar>, {
+			wrapper: mockAppRoot()
+				.withSetting('Accounts_AllowFeaturePreview', true)
+				.withUserPreference('featuresPreview', [{ name: 'sidebarRail', value: true }])
+				.build(),
+		});
+
+		expect(screen.getByText('Sidebar collapsed')).toBeInTheDocument();
+
+		mockedUseCurrentRoutePath.mockReturnValue('/omnichannel-directory/chats' as any);
+		rerender(<LayoutWithSidebar>content</LayoutWithSidebar>);
+
+		expect(screen.getByText('Sidebar collapsed')).toBeInTheDocument();
+
+		mockedUseCurrentRoutePath.mockReturnValue('/home');
+		rerender(<LayoutWithSidebar>content</LayoutWithSidebar>);
+
+		expect(screen.getByText('Sidebar')).toBeInTheDocument();
+	});
+
+	it('leaves the secondary sidebar in view on the Directory page when the secondarySidebar feature preview is on too', () => {
+		mockedUseCurrentRoutePath.mockReturnValue('/directory/teams' as any);
+		const setOverlayed = jest.fn();
+
+		render(<LayoutWithSidebar>content</LayoutWithSidebar>, {
+			wrapper: mockAppRoot()
+				.withSetting('Accounts_AllowFeaturePreview', true)
+				.withUserPreference('featuresPreview', [
+					{ name: 'sidebarRail', value: true },
+					{ name: 'secondarySidebar', value: true },
+				])
+				.wrap((children) => <LayoutWithOverlayedSpy setOverlayed={setOverlayed}>{children}</LayoutWithOverlayedSpy>)
+				.build(),
+		});
+
+		expect(screen.getByText('Navigationprovider')).toBeInTheDocument();
+		expect(setOverlayed).not.toHaveBeenCalled();
 	});
 });

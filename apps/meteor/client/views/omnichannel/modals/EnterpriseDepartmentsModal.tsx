@@ -1,7 +1,6 @@
 import {
 	Button,
 	Modal,
-	Box,
 	ModalHeader,
 	ModalHeaderText,
 	ModalTagline,
@@ -11,10 +10,11 @@ import {
 	ModalHeroImage,
 	ModalFooter,
 	ModalFooterControllers,
+	Stack,
+	Text,
 } from '@rocket.chat/fuselage';
 import { useOutsideClick } from '@rocket.chat/fuselage-hooks';
 import { useRouter } from '@rocket.chat/ui-contexts';
-import type { ReactElement } from 'react';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -23,7 +23,7 @@ import { useCheckoutUrl } from '../../admin/subscription/hooks/useCheckoutUrl';
 
 // TODO: use `GenericModal` instead of creating a new modal from scratch
 // This seems a upSell modal for enterprise feature
-const EnterpriseDepartmentsModal = ({ closeModal }: { closeModal: () => void }): ReactElement => {
+const EnterpriseDepartmentsModal = ({ closeModal }: { closeModal: () => void }) => {
 	const { t } = useTranslation();
 	const router = useRouter();
 	const ref = useRef<HTMLDivElement>(null);
@@ -52,17 +52,19 @@ const EnterpriseDepartmentsModal = ({ closeModal }: { closeModal: () => void }):
 				</ModalHeaderText>
 				<ModalClose onClick={onClose} />
 			</ModalHeader>
-			<ModalContent fontScale='p2'>
+			<ModalContent>
 				<ModalHeroImage src='/images/departments.svg' />
-				<Box fontScale='h3' mbe={28}>
-					{t('Premium_Departments_title')}
-				</Box>
-				{t('Premium_Departments_description_upgrade')}
+				<Stack gap='x24'>
+					<Text is='p' fontScale='h3'>
+						{t('Premium_Departments_title')}
+					</Text>
+					<Text is='p'>{t('Premium_Departments_description_upgrade')}</Text>
+				</Stack>
 			</ModalContent>
 			<ModalFooter>
 				<ModalFooterControllers>
 					<Button onClick={onClose}>{t('Cancel')}</Button>
-					<Button onClick={goToManageSubscriptionPage} primary>
+					<Button onClick={goToManageSubscriptionPage} variant='primary'>
 						{t('Upgrade')}
 					</Button>
 				</ModalFooterControllers>

@@ -1,5 +1,6 @@
 import type { IAbacAttribute } from '@rocket.chat/core-typings';
-import type { Db, FindOptions, IndexDescription } from 'mongodb';
+import type { DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
+import type { Db, Document, FindCursor, FindOptions, IndexDescription } from 'mongodb';
 
 import { BaseRaw } from './BaseRaw';
 
@@ -16,23 +17,31 @@ export class AbacAttributesRaw extends BaseRaw<IAbacAttribute> {
 		return this.findOne({ key }, options);
 	}
 
+	findAll<T extends Document = IAbacAttribute, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>({}, options);
+	}
+
+	findAllKeys(): Promise<string[]> {
+		return this.distinct('key');
+	}
+
 	async countTotalValues(): Promise<number> {
-		const [result] = await this.col
-			.aggregate<{ totalValues: number }>([
-				{
-					$group: {
-						_id: null,
-						totalValues: {
-							$sum: {
-								$size: {
-									$ifNull: ['$values', []],
-								},
+		const [result] = await this.aggregate<{ totalValues: number }>([
+			{
+				$group: {
+					_id: null,
+					totalValues: {
+						$sum: {
+							$size: {
+								$ifNull: ['$values', []],
 							},
 						},
 					},
 				},
-			])
-			.toArray();
+			},
+		]).toArray();
 
 		return result?.totalValues ?? 0;
 	}

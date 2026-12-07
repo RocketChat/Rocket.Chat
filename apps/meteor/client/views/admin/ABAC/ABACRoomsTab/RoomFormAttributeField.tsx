@@ -1,10 +1,11 @@
 import type { SelectOption } from '@rocket.chat/fuselage';
-import { Box, Button, FieldError, FieldRow, MultiSelect, SelectFiltered } from '@rocket.chat/fuselage';
+import { Button, FieldError, FieldRow, MultiSelectFiltered, SelectFiltered } from '@rocket.chat/fuselage';
 import { useCallback, useMemo } from 'react';
 import { useController, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import type { RoomFormData } from './RoomForm';
+import RepeatableInputs from '../layout/RepeatableInputs';
 
 type ABACAttributeAutocompleteProps = {
 	labelId: string;
@@ -12,9 +13,21 @@ type ABACAttributeAutocompleteProps = {
 	index: number;
 	attributeList: { value: string; label: string; attributeValues: string[] }[];
 	required?: boolean;
+	disabled?: boolean;
+	lockKey?: boolean;
+	removable?: boolean;
 };
 
-const RoomFormAttributeField = ({ labelId, onRemove, index, attributeList, required = false }: ABACAttributeAutocompleteProps) => {
+const RoomFormAttributeField = ({
+	labelId,
+	onRemove,
+	index,
+	attributeList,
+	required = false,
+	disabled = false,
+	lockKey = false,
+	removable = true,
+}: ABACAttributeAutocompleteProps) => {
 	const { t } = useTranslation();
 
 	const { control, getValues, resetField } = useFormContext<RoomFormData>();
@@ -57,20 +70,27 @@ const RoomFormAttributeField = ({ labelId, onRemove, index, attributeList, requi
 	}, [attributeList, keyField.value]);
 
 	return (
-		<Box display='flex' flexDirection='column' w='full'>
+		<RepeatableInputs
+			action={
+				index !== 0 &&
+				removable && (
+					<Button onClick={onRemove} title={t('Remove')} disabled={disabled}>
+						{t('Remove')}
+					</Button>
+				)
+			}
+		>
 			<FieldRow>
 				<SelectFiltered
 					{...keyField}
 					options={options}
-					required={required}
 					aria-required={required}
 					aria-labelledby={labelId}
 					aria-invalid={keyFieldState.error ? 'true' : 'false'}
 					aria-describedby={keyFieldState.error ? `${keyField.name}-error` : undefined}
 					placeholder={t('ABAC_Search_Attribute')}
-					mbe={4}
 					error={keyFieldState.error?.message}
-					withTruncatedText
+					disabled={disabled || lockKey}
 					onChange={(value) => {
 						keyField.onChange(value);
 						resetField(`attributes.${index}.values`, { defaultValue: [] });
@@ -83,17 +103,16 @@ const RoomFormAttributeField = ({ labelId, onRemove, index, attributeList, requi
 				</FieldError>
 			)}
 			<FieldRow>
-				<MultiSelect
-					required={required}
+				<MultiSelectFiltered
 					aria-required={required}
 					aria-labelledby={labelId}
 					aria-invalid={valuesFieldState.error ? 'true' : 'false'}
 					aria-describedby={valuesFieldState.error ? `${valuesField.name}-error` : undefined}
-					withTruncatedText
 					{...valuesField}
 					options={valueOptions}
 					placeholder={t('ABAC_Select_Attribute_Values')}
 					error={valuesFieldState.error?.message}
+					disabled={disabled}
 				/>
 			</FieldRow>
 			{valuesFieldState.error && (
@@ -101,12 +120,7 @@ const RoomFormAttributeField = ({ labelId, onRemove, index, attributeList, requi
 					{valuesFieldState.error.message}
 				</FieldError>
 			)}
-			{index !== 0 && (
-				<Button onClick={onRemove} title={t('Remove')} mbs={8}>
-					{t('Remove')}
-				</Button>
-			)}
-		</Box>
+		</RepeatableInputs>
 	);
 };
 
