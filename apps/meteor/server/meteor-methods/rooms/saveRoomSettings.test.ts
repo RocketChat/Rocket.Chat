@@ -555,18 +555,22 @@ describe('saveRoomSettings', () => {
 	});
 
 	describe('room name', () => {
-		for (const { t, teamType } of [
-			{ t: 'c', teamType: TeamType.PUBLIC },
-			{ t: 'p', teamType: TeamType.PRIVATE },
-		]) {
-			it(`should rename the team with its main room of type ${t}`, async () => {
-				givenRoom({ t, teamId: 'team-id', teamMain: true });
+		it('should rename the team with its main room', async () => {
+			givenRoom({ teamId: 'team-id', teamMain: true });
 
-				await saveRoomSettings(userId, rid, { roomName: 'new-name' });
+			await saveRoomSettings(userId, rid, { roomName: 'new-name' });
 
-				expect(updateTeam.calledOnceWith(userId, 'team-id', { type: teamType, name: 'new-name', updateRoom: false })).to.be.true;
-			});
-		}
+			expect(updateTeam.calledOnceWith(userId, 'team-id', { name: 'new-name', updateRoom: false })).to.be.true;
+		});
+
+		it('should keep the new team type when the main room changes type and name together', async () => {
+			givenRoom({ t: 'p', teamId: 'team-id', teamMain: true });
+			grant('create-c');
+
+			await saveRoomSettings(userId, rid, { roomType: 'c', roomName: 'new-name' });
+
+			expect(updateTeam.getCalls().map(({ args }) => args[2].type)).to.deep.equal([TeamType.PUBLIC, undefined]);
+		});
 
 		it('should finish renaming the team before returning', async () => {
 			givenRoom({ teamId: 'team-id', teamMain: true });
