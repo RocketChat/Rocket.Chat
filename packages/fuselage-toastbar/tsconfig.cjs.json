@@ -2,7 +2,7 @@
 	"extends": "./tsconfig.json",
 	"compilerOptions": {
 		"module": "commonjs",
-		"moduleResolution": "bundler",
+		"moduleResolution": "node",
 		"esModuleInterop": true,
 		"rootDir": "./src",
 		"outDir": "./dist/cjs",
