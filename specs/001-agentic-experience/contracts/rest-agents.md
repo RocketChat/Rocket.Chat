@@ -28,7 +28,7 @@ These are regular management endpoints. The admin pages call them, and each one 
 
 ### `POST agents.register` (FR-007 to FR-013, FR-058)
 
-Permission: `register-agents`. The caller must not be an agent. The workspace must hold the AI license module (D-18). The registration form on the Agents page (RP-5) calls it.
+Permission: `register-agents` and `manage-agents`. The caller must not be an agent. The workspace must hold the AI license module (D-18). The registration form on the Agents page (RP-5) calls it.
 
 Request:
 

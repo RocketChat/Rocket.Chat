@@ -162,10 +162,10 @@ Every transition leaves `pending` through one atomic update that matches `state:
 
 | Field | Type | Rules |
 |-------|------|-------|
-| `IMessage.agent` | `true \| undefined` | Only the agent endpoints set it (D-7). The badge reads it. |
-| `IMessage.blocks` | `MessageSurfaceLayout \| undefined` | Existing field. On an agent message it holds only the allowed block and element types (FR-057, D-20). |
+| `IMessage.agent` | `true \| undefined` | The shared send path sets it on every agent post and keeps it on an edit, on every send path (D-3, D-7). The badge reads it. |
+| `IMessage.blocks` | `MessageSurfaceLayout \| undefined` | Existing field. On an agent message it holds any block that the platform accepts for every user. The block allow list waits (FR-057, SH-016). |
 
-Allowed in an agent message (`AGENT_BLOCK_TYPES`, a code constant next to `validateAgentBlocks`): the blocks `section`, `context`, `divider`, `header`, `image`, and `markdown`, and the elements `plain_text`, `mrkdwn`, and `image`. A `section` accessory must be an `image`.
+*Deferred 2026-12-07 (SH-016):* the next iteration allows only these types in an agent message (`AGENT_BLOCK_TYPES`, a code constant next to `validateAgentBlocks`): the blocks `section`, `context`, `divider`, `header`, `image`, and `markdown`, and the elements `plain_text`, `mrkdwn`, and `image`. A `section` accessory must be an `image`.
 
 ### Messages model methods (new)
 

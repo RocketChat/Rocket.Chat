@@ -41,7 +41,7 @@ Phase 0 output for [plan.md](plan.md). Each entry gives the decision, the ration
   - **Owner cap**: `Authorization.hasPermission`, `hasAllPermission`, and `hasAtLeastOnePermission` (`packages/authorization/src/Authorization.ts`, the private `all` and `atLeastOne`). For a subject whose roles hold `agent`, a permission passes only when the owner also holds it in the same scope. The service reads the owner id with `Agents.findOneAgentOwnerById(id, { projection })`. A missing owner fails every check (D-11). REST, DDP methods, and MCP tools all call these methods, so the cap covers them all.
   - **Room reads**: a pre-check in `canAccessRoom`, before the validator chain, lets an agent reach a room that is not a public channel only as a joined member (D-5). A public channel follows the platform rules (FR-022).
   - **Room joins**: the FR-062 check refuses every add of an agent by an actor without `manage-agents`, the agent itself included (D-19).
-  - **Posts and edits**: one agent check in the shared send path, the function that `chat.postMessage`, `chat.sendMessage`, the `sendMessage` method, and the agent endpoints all call. The update path (`chat.update`, the `updateMessage` method) runs the block check too and keeps `agent: true`. For an agent sender, it refuses a room off the allow list with `error-agent-room-not-allowed`, counts the post against FR-050, runs `validateAgentBlocks` (D-20), and sets `agent: true` on the message (D-7). V-14 confirms that every send path reaches it.
+  - **Posts and edits**: one agent check in the shared send path, the function that `chat.postMessage`, `chat.sendMessage`, the `sendMessage` method, and the agent endpoints all call. The update path (`chat.update`, the `updateMessage` method) keeps `agent: true`. For an agent sender, it refuses a room off the allow list with `error-agent-room-not-allowed`, counts the post against FR-050, and sets `agent: true` on the message (D-7). V-14 confirms that every send path reaches it.
   - **Suspension and license**: `agentGuard` in the REST auth middleware refuses a suspended agent with `error-agent-suspended` and an unlicensed workspace with `error-agent-unlicensed`. It also applies the call cap (RQ-3). `canAgentLogIn` applies the same two rules to DDP (D-13), and each change to them ends the agent DDP sessions (D-16).
   - **MCP tool list**: `tools/list` shows an agent each tool whose route `permissionsRequired` passes the capped check. Tools under `agents.*` show to agents only (D-4).
 - **Rationale**: Every endpoint already calls the permission and room checks, so a rule there covers REST, DDP, and MCP with no route table. A change to the roles, the owner, or the membership applies on the next check (FR-016). The agent role holds no management permission, so FR-043 holds through the role.
@@ -80,7 +80,7 @@ Phase 0 output for [plan.md](plan.md). Each entry gives the decision, the ration
 - **Decision**: An agent posts through two endpoints only:
   - `agents.reply` takes a message id. It posts into the thread of that message, or into the conversation in a direct message, or into the main timeline when threads are disabled.
   - `agents.post` takes a room id. It accepts only agents in autonomous mode.
-- The generic send endpoints stay open to agents (FR-053). They place a message where the agent asks. The shared send path still applies the allow list, the post limit, the block check, and the badge flag (D-3).
+- The generic send endpoints stay open to agents (FR-053). They place a message where the agent asks. The shared send path still applies the allow list, the post limit, and the badge flag (D-3). The block check waits (SH-016).
 - **Rationale**: On the agent endpoints, the server picks the place, so SC-007 holds no matter what the harness sends. `executeSendMessage` already resolves a thread message onto its root.
 
 ## D-7: Agent badge (FR-001 to FR-006)
@@ -97,7 +97,7 @@ Phase 0 output for [plan.md](plan.md). Each entry gives the decision, the ration
 
 | Path | Decision | Reason |
 |------|----------|--------|
-| RP-5 Admin form | Ships (F-12) | The only path in this iteration (FR-007). `agents.register` backs the form. It is a regular management endpoint, so it accepts a PAT like every other one (decided 2026-12-04). The form on the Agents page calls `agents.register` with the picked owner. Every agent gets the `agent` role (SH-009). |
+| RP-5 Admin form | Ships (F-12) | The only path in this iteration (FR-007). `agents.register` backs the form. It accepts a PAT, but only from a caller with `register-agents` and `manage-agents`, so a direct call follows the form rules (decided 2026-12-04, narrowed 2026-12-07, FR-058). The form on the Agents page calls `agents.register` with the picked owner. Every agent gets the `agent` role (SH-009). |
 | RP-1 MCP tool | Next iteration (SH-005) | The catalog gets no `post_agents_register` tool, so no MCP client can register an agent. |
 | RP-7 REST | Next iteration (SH-005) | A supported REST registration flow for developers with no MCP client. The form's endpoint accepting a PAT is not this path. |
 | RP-2 OAuth consent | Next iteration (SH-005) | REST accepts no OAuth Bearer token, and the catalog has no registration tool, so an OAuth token cannot register an agent. FR-056 waits with it. |

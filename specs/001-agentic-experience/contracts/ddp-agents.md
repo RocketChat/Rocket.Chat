@@ -23,7 +23,7 @@ The REST `login` route and the login screen refuse an agent with `error-agent-lo
 
 ## Methods
 
-Every method is open to an agent. Each method keeps its own checks, and those checks apply the owner cap and the room pre-check (D-3). A method that posts a message, such as `sendMessage`, reaches the shared send path, which applies the room allow list, the post limit, the block allow list, and the `agent: true` flag.
+Every method is open to an agent. Each method keeps its own checks, and those checks apply the owner cap and the room pre-check (D-3). A method that posts a message, such as `sendMessage`, reaches the shared send path, which applies the room allow list, the post limit, and the `agent: true` flag. The block check waits (SH-016).
 
 ## Subscriptions
 

@@ -19,9 +19,9 @@
 
 ### DC-2: No shortcut on access scope
 
-- The following requirements MUST ship in full form: FR-004, FR-009, FR-013, FR-015, FR-016 (open DDP subscriptions may lag a role permission change, SH-015), FR-017 (the denial; the owner-cap audit may ship reduced, SH-013), FR-022, FR-031, FR-037, FR-038, FR-039, FR-040, FR-043, FR-050, FR-053, FR-054, FR-061, FR-062, and FR-066.
+- The following requirements MUST ship in full form: FR-004, FR-009, FR-013, FR-015 (role-name checks skip the owner cap, SH-012), FR-016 (open DDP subscriptions may lag a role permission change, SH-015; role-name checks skip the owner cap, SH-012), FR-017 (the denial; the owner-cap audit may ship reduced, SH-013), FR-022, FR-031, FR-037, FR-038, FR-039, FR-040, FR-043, FR-050, FR-053, FR-054, FR-061, FR-062, and FR-066.
 - FR-056 joins this list when RP-2 ships.
-- A shortcut MUST NOT widen what an agent can read or do beyond its effective scope and room allow list.
+- A shortcut MUST NOT widen what an agent can read or do beyond its effective scope and room allow list. SH-012 is the one exception: the gap opens only when an admin gives an agent a global role other than `agent`.
 - A shortcut MUST NOT break existing bot accounts, personal access tokens, integrations, or MCP use by human users.
 - The constitution rules still apply to every shortcut, including tests for the behavior that ships.
 
@@ -203,7 +203,7 @@ An admin finds an agent on the Agents page. An admin revokes a credential, suspe
 - **FR-013**: Only a human identity with the agent registration permission MUST be able to authorize a registration. An agent MUST NOT be able to register or authorize another agent.
 - **FR-014**: *(Removed 2026-12-07.)* Agents declare no capabilities. FR-015 caps each agent permission at the owner's permission.
 - **FR-056**: *(Next iteration, with RP-2.)* A registration that an OAuth token authorizes MUST revoke the OAuth tokens of that client for that human once the agent exists. The registrant keeps only the agent credential.
-- **FR-058**: An admin with the agent registration permission MUST be able to register an agent from the Agents page (RP-5). The form MUST collect the name, the username, the description, the reply mode, and the owner. The agent MUST get the agent role (SH-009). The form MUST meet FR-009 to FR-013 like every other path, and MUST show the agent credential once (FR-012).
+- **FR-058**: An admin with the agent registration permission MUST be able to register an agent from the Agents page (RP-5). The endpoint behind the form MUST require the agent registration permission and the agent management permission, so a direct call follows the rules of the form. The form MUST collect the name, the username, the description, the reply mode, and the owner. The agent MUST get the agent role (SH-009). The form MUST meet FR-009 to FR-013 like every other path, and MUST show the agent credential once (FR-012).
 - **FR-059**: An agent MUST take a license seat. Every registration path MUST refuse a registration when the workspace has no free seat.
 - **FR-060**: While the workspace lacks the AI license module, every agent call MUST fail on every entry point, the Agents page MUST NOT show the agent-specific controls, and the system MUST refuse an edit of the agent-specific properties. An admin MUST still be able to list agents, revoke an agent credential, and delete an agent user on the Agents page. The agent badge and the info panel stay.
 
@@ -341,6 +341,7 @@ The plan's research phase MUST answer each question below and record the answer 
 - A new "register agents" permission controls who may authorize a registration on any path. The admin role holds it by default, and admins grant it to developers.
 - The workspace already runs an OAuth 2 server with dynamic client registration, under the same license as the MCP server. RP-2 builds on it. The dynamic client registration setting is off by default, so an admin turns it on or creates the OAuth app by hand. RP-2 moves to the next iteration.
 - A new "manage agents" permission controls the Agents page and the agent settings. The admin role holds it by default.
+- In this spec, "an admin" is a human who holds the agent management permission. To register an agent, the admin also needs the agent registration permission.
 - The agent role reuses the existing platform permissions. The spec adds no new permission model.
 - The approval card asks for sign-off. The agent honors the decision. The platform does not block the agent action itself.
 - The approval card uses the UiKit message surface. UiKit PR #43485 is merged (commit `42f9f7efa46`), so the dependency is in place.
