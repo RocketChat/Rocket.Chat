@@ -19,7 +19,7 @@
 
 ### DC-2: No shortcut on access scope
 
-- The following requirements MUST ship in full form: FR-004, FR-009, FR-013, FR-015, FR-016, FR-017, FR-022, FR-031, FR-037, FR-038, FR-039, FR-040, FR-043, FR-050, FR-053, FR-054, FR-061, and FR-062.
+- The following requirements MUST ship in full form: FR-004, FR-009, FR-013, FR-015, FR-016, FR-017, FR-022, FR-031, FR-037, FR-038, FR-039, FR-040, FR-043, FR-050, FR-053, FR-054, FR-061, FR-062, and FR-066.
 - FR-056 joins this list when RP-2 ships.
 - A shortcut MUST NOT widen what an agent can read or do beyond its effective scope and room allow list.
 - A shortcut MUST NOT break existing bot accounts, personal access tokens, integrations, or MCP use by human users.
@@ -160,7 +160,7 @@ An admin finds an agent on the Agents page. An admin revokes a credential, suspe
 - An admin narrows an agent scope while the agent holds an open MCP session: the next tool list and the next tool call use the new scope.
 - An admin deletes a room on the agent room allow list: the system removes the room from the list.
 - A user mentions an agent that is not a member of the room, and the client offers to add it: the add follows FR-062 like every other path.
-- A human starts a group direct message that includes an agent: the spec sets no special rule for this case in this iteration. The plan records the behavior that ships.
+- A human starts a group direct message that includes an agent: the add follows FR-062, so the creator needs the agent management permission. A one-to-one direct message stays open to any human (FR-023).
 - An automated join, such as a default channel join, an LDAP, SAML, or OAuth group sync, a bridge, or a video conference, targets an agent: no automated join adds an agent to a room.
 - A human renames an account to the name of an agent: the agent badge still separates the two accounts.
 - An agent replies to a message that is already in a thread: the reply goes to that same thread.
@@ -229,6 +229,8 @@ Decided 2026-12-04: only RP-5 ships in this iteration. The plan records the othe
 - **FR-017**: The system MUST deny every call outside the effective scope, with an error that names the missing permission or room. The audit trail MUST record each denial by an agent-specific rule: the owner cap, the room allow list, suspension, and the post limit. It MUST hold at most one entry per agent per rule per minute.
 - **FR-018**: An admin MUST be able to revoke and rotate an agent credential, and the change MUST take effect for the next call. The owner gets these controls in the next iteration; the plan records a shortcut.
 - **FR-019**: An agent MUST NOT be able to log in through the interactive login screen.
+- **FR-066**: A new permission, `manage-own-credentials`, MUST gate the controls a user applies to their own credentials and account: personal access tokens, password, email, two-factor authentication, and deletion of the own account. Every default role that exists today MUST hold it, so humans and bots keep their current behavior. The agent role MUST NOT hold it.
+- **FR-067**: A new permission, `manage-own-profile`, MUST gate the controls a user applies to their own profile: name, username, avatar, status text, and bio. Every default role that exists today MUST hold it. The agent role MUST NOT hold it. An admin changes the agent profile on the Agents page.
 - **FR-053**: An agent MUST be able to call any REST endpoint and MCP tool with its credential. The effective scope (FR-015) and the room allow list (FR-022) MUST govern each call the same way on every entry point. The MCP server adds agent-specific tools (FR-029, FR-041, FR-042); it is not the only entry point.
 - **FR-054**: The realtime connection (DDP) MUST accept an agent credential for methods and subscriptions, under FR-053. A subscription MUST deliver only events from the rooms the agent may read under FR-022, and only when its effective scope lets it read their history. The reply mode does not filter DDP events.
 - **FR-055**: *(Removed 2026-12-07.)* No entry point refuses an agent credential, so no entry-point refusal exists to audit.
@@ -237,12 +239,12 @@ Decided 2026-12-04: only RP-5 ships in this iteration. The plan records the othe
 
 - **FR-020**: An admin with the agent management permission MUST be able to add rooms to and remove rooms from an agent room allow list.
 - **FR-021**: The system MUST add the agent to a room when an admin adds the room, and remove it when an admin removes the room.
-- **FR-022**: An agent MUST NOT post in or join a room outside its room allow list. An agent MUST NOT read a private room or a direct message outside it. An agent MAY read a public room outside it, like any user.
+- **FR-022**: An agent MUST NOT post in or join a room outside its room allow list. An agent MUST NOT read a private room or a direct message outside it. An agent MAY read a public room outside it under the platform rules, which need the public room read permission. The agent role does not hold that permission by default; an admin may grant it.
 - **FR-061**: The room allow list MUST be the set of rooms where the agent is a member. The system MUST NOT keep a separate list.
 - **FR-062**: The system MUST refuse to add an agent to a room, on every path, unless the actor holds the agent management permission. The refusal MUST name that permission.
 - **FR-063**: A user who may remove members from a room MUST be able to remove an agent from it. A removal only narrows the agent scope, so it needs no agent permission.
 - **FR-064**: The audit trail MUST record each add and each removal of an agent in a room, and each add that FR-062 refuses, with the actor, the agent, the room, and the time.
-- **FR-023**: An agent MUST be able to read and reply in a direct message that a human starts with it. An agent MUST NOT start a direct message unless its effective scope allows it. The agent role does not allow it by default.
+- **FR-023**: An agent MUST be able to read and reply in a direct message that a human starts with it. An agent MUST NOT start a direct message unless its effective scope allows it. The agent role MUST NOT hold the direct message creation permission (`create-d`) by default.
 
 #### Reply behavior
 
@@ -278,8 +280,8 @@ Decided 2026-12-04: only RP-5 ships in this iteration. The plan records the othe
 
 - **FR-049**: An agent MUST learn of each message that its reply mode delivers to it within 5 seconds of the post.
 - **FR-050**: The system MUST limit each agent to 60 posted messages per minute, across every send path. A post over the limit MUST fail with an error that states when the agent may post again.
-- **FR-051**: Agent load MUST NOT slow message delivery for human users.
-- **FR-052**: Each agent MUST have one active credential at a time. The platform does not detect two harness instances that share one credential in this iteration (SH-002).
+- **FR-051**: Agent load MUST NOT slow message delivery for human users. An agent MUST NOT bypass the platform rate limits on routes outside the agent endpoints and the MCP server.
+- **FR-052**: Each agent MUST have one active credential at a time. FR-066 keeps an agent from minting another one. The platform does not detect two harness instances that share one credential in this iteration (SH-002).
 
 The 5-second and 60-messages-per-minute targets are provisional, and a spec revision may change them.
 
@@ -424,3 +426,7 @@ The plan's research phase MUST answer each question below and record the answer 
 - Q: Do agents keep working over REST and DDP while the MCP server is off or the AI license is missing? → A: Agent calls fail on every entry point only without the AI license module. The MCP enable setting gates only the MCP route. (This answer replaces the 2026-11-19 answer that ties agents to the MCP server.)
 - Q: Which agent denials must the audit trail record? → A: Only the denials by an agent-specific rule (the owner cap, the room allow list, suspension, and the post limit), at most one entry per agent per rule per minute.
 - Q: Which agent message rules apply when an agent posts through a generic send endpoint? → A: The shared send path enforces the badge flag, the post limit, the room allow list, and the block allow list. Reply placement and the autonomous-only main timeline stay on the agent reply and post endpoints.
+- Q: Which controls should a new permission gate, so that agents cannot change their own credentials or profile? → A: Two permissions. `manage-own-credentials` gates personal access tokens, password, email, two-factor authentication, and own account deletion. `manage-own-profile` gates name, username, avatar, status text, and bio. The current default roles get both; the agent role gets neither (FR-066, FR-067).
+- Q: Should agents keep bypassing the platform rate limits now that every endpoint is open? → A: No. The agent role loses `api-bypass-rate-limit`. The agent endpoints and the MCP route get per-agent limits that fit the poll and the posts. Every other route keeps the platform limits (FR-051).
+- Q: Should the agent role hold the public room read permission (`view-c-room`) by default? → A: No. An agent reads only its member rooms until an admin grants the permission to the agent role.
+- Q: Who may start a group direct message that includes an agent? → A: Only a creator with the agent management permission (FR-062). A one-to-one direct message stays open to any human. The agent role does not hold `create-d` by default.

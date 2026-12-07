@@ -41,7 +41,7 @@ Phase 0 output for [plan.md](plan.md). Each entry gives the decision, the ration
   - **Owner cap**: `Authorization.hasPermission`, `hasAllPermission`, and `hasAtLeastOnePermission` (`packages/authorization/src/Authorization.ts`, the private `all` and `atLeastOne`). For a subject whose roles hold `agent`, a permission passes only when the owner also holds it in the same scope. The service reads the owner id with `Agents.findOneAgentOwnerById(id, { projection })`. A missing owner fails every check (D-11). REST, DDP methods, and MCP tools all call these methods, so the cap covers them all.
   - **Room reads**: a pre-check in `canAccessRoom`, before the validator chain, lets an agent reach a room that is not a public channel only as a joined member (D-5). A public channel follows the platform rules (FR-022).
   - **Room joins**: the FR-062 check refuses every add of an agent by an actor without `manage-agents`, the agent itself included (D-19).
-  - **Posts**: one agent check in the shared send path, the function that `chat.postMessage`, `chat.sendMessage`, the `sendMessage` method, and the agent endpoints all call. For an agent sender, it refuses a room off the allow list with `error-agent-room-not-allowed`, counts the post against FR-050, runs `validateAgentBlocks` (D-20), and sets `agent: true` on the message (D-7). V-14 confirms that every send path reaches it.
+  - **Posts and edits**: one agent check in the shared send path, the function that `chat.postMessage`, `chat.sendMessage`, the `sendMessage` method, and the agent endpoints all call. The update path (`chat.update`, the `updateMessage` method) runs the block check too and keeps `agent: true`. For an agent sender, it refuses a room off the allow list with `error-agent-room-not-allowed`, counts the post against FR-050, runs `validateAgentBlocks` (D-20), and sets `agent: true` on the message (D-7). V-14 confirms that every send path reaches it.
   - **Suspension and license**: `agentGuard` in the REST auth middleware refuses a suspended agent with `error-agent-suspended` and an unlicensed workspace with `error-agent-unlicensed`. It also applies the call cap (RQ-3). `canAgentLogIn` applies the same two rules to DDP (D-13), and each change to them ends the agent DDP sessions (D-16).
   - **MCP tool list**: `tools/list` shows an agent each tool whose route `permissionsRequired` passes the capped check. Tools under `agents.*` show to agents only (D-4).
 - **Rationale**: Every endpoint already calls the permission and room checks, so a rule there covers REST, DDP, and MCP with no route table. A change to the roles, the owner, or the membership applies on the next check (FR-016). The agent role holds no management permission, so FR-043 holds through the role.
@@ -154,11 +154,12 @@ The 2026-11-19 RP-2 flow and its token revocation (FR-056) stay valid for the ne
   - `chat.postMessage` allows 10 calls per minute, which is below 60.
   - The MCP endpoint allows 60 requests per minute. A harness that polls and posts needs more.
 - **Decision**:
-  - The agent role holds `api-bypass-rate-limit`, so the IP limits do not apply to agents. `canBypassRateLimit` reads that permission (`apps/meteor/server/api/api.helpers.ts:42`).
+  - *Revised 2026-12-07.* The agent role does not hold `api-bypass-rate-limit`, so every route outside the agent endpoints keeps the platform IP limits (FR-051). For an agent caller only, the `agents.*` routes and the MCP route use a per-agent limit instead, keyed by the authenticated user id: 60 calls per minute for `agents.messages` (a 2 s poll), and 120 per minute for the MCP route, which carries the poll and the posts. Human callers of the MCP route keep its IP limit, so many human accounts behind one IP do not multiply it. The limiter runs after authentication, so a forged `X-User-Id` cannot pick an agent's bucket. The 60-posts limit (FR-050) still applies on top.
+  - *Superseded 2026-12-07:* the role held `api-bypass-rate-limit`, which lifted the IP limits on every route.
   - The shared send path counts the posts of each agent in a fixed one-minute window on the user document, with an atomic model update. Post 61 fails with `error-agent-rate-limited` and a `retryAfter` value (FR-050). The counter lives in MongoDB, so it holds across instances.
   - `agentGuard` also caps the REST and MCP calls of each agent at 300 per minute, in memory per instance (SH-007). DDP methods keep the DDP rate limit. This guard protects FR-051.
   - A start-up burst gets no separate cap. The post limit already bounds it.
-- **Verify**: The MCP endpoint limiter honors `api-bypass-rate-limit`. Its route registers through `API.v1.registerRateLimiterForRoute`, so it should. A task confirms it with a test.
+- **Verify**: V-17.
 
 ## RQ-4: Is one agent role capped by the owner enough?
 
@@ -268,6 +269,8 @@ These checks confirm an assumption of D-3 to D-17. Each one is a task with a tes
 - **V-13**: ddp-streamer runs DDP methods through the monolith wrapper, so D-17 sees their errors.
 - **V-14**: Every send path, including the `sendMessage` method, `chat.postMessage`, `chat.sendMessage`, slash commands, and the agent endpoints, reaches the shared send function that holds the agent check (D-3). A path that skips it gets the check too.
 - **V-15**: The owner lookup in the permission check stays within the latency budget of SC-010. If not, the service caches the owner id per agent and clears it on an agent update.
+- **V-16**: The lists in D-22 hold every own-account endpoint and method. A task greps for routes and methods that act on `this.userId` with no permission, and adds each credential or profile one to the matching list.
+- **V-17**: Resolved by the prerequisite pull request [#42349](https://github.com/RocketChat/Rocket.Chat/pull/42349), which serves MCP tool calls in-process through the REST router. A tool call then reaches its route with the caller's own IP as the socket address, so each route's IP limit counts the real client, not `127.0.0.1` for every MCP caller. Nothing trusts a loopback address. F-2 waits for it. A test with two MCP callers from different IPs checks separate buckets.
 - **V-11**: `createRoom` runs the member callbacks before it inserts the room, so a rethrown refusal leaves no empty room behind (D-19). If not, the agent check moves before the insert.
 
 ## D-19: Who adds an agent to a room (FR-062 to FR-064)
@@ -292,7 +295,7 @@ These checks confirm an assumption of D-3 to D-17. Each one is a task with a tes
 - **Backstop**: `Room.createUserSubscription` refuses an agent unless the caller passes `agentAddAuthorized: true`. Only `addUserToRoom` passes it, after the callback. The federation paths therefore refuse an agent with no change of their own.
 - **Bypassing paths**:
   - `createRoom` rethrows `error-agent-add-not-allowed` instead of skipping the member, before it inserts the room. The creation fails with the error, so the user sees the permission name. Other member refusals keep today's skip.
-  - `createDirectRoom` applies the rule to a group direct message that holds an agent, with `options.creator` as the actor. A one-to-one direct message with an agent stays under FR-023. This is the group direct message behavior that the spec asks the plan to record.
+  - `createDirectRoom` applies the rule to a group direct message that holds an agent, with `options.creator` as the actor. A one-to-one direct message with an agent stays under FR-023. Confirmed 2026-12-07. The `agent` role does not hold `create-d`, so an agent starts no direct message by default.
   - `addAllUserToRoom` and `addUserToDefaultChannels` skip agents. Neither has an actor, so neither can add one. This also answers PQ-1 for every later default channel join.
   - Omnichannel needs no check: the agent role holds no livechat permission, and the role guard (D-14) blocks one.
 - **Audit**: `agentRoomMembership.ts` writes `agent.room.added` from `afterAddedToRoom` and `afterCreateRoom`, and from `afterCreateDirectRoom` for a group direct message. It writes `agent.room.removed` from `afterLeaveRoom`, `afterRemoveFromRoom`, and `deleteRoom`, which reads the agent members before it removes the subscriptions. Each entry holds the actor, the agent, the room, and the path.
@@ -382,6 +385,19 @@ These checks confirm an assumption of D-3 to D-17. Each one is a task with a tes
 - `users.autocomplete` for the owner picker with a server refusal only. Rejected: FR-009 asks the admin to pick from the permitted humans, and DC-2 lists FR-009.
 - A `type` exclusion parameter on `users.listByStatus`. Rejected: a new public parameter for one caller.
 - One condition added to the existing filter outside a model. Rejected: it breaks constitution II (decided 2026-12-04).
+
+## D-22: Own credential and profile controls (FR-066, FR-067)
+
+*Added 2026-12-07.*
+
+- **Decision**: Two new permissions gate the own-account controls that need no permission today.
+  - `manage-own-credentials`: the personal access token endpoints and methods, the password change, the email change, the two-factor endpoints, and `users.deleteOwnAccount`.
+  - `manage-own-profile`: `users.updateOwnBasicInfo` for the name, the username, and the bio, `users.setAvatar` and `users.resetAvatar` on the own account, the `setUsername` method, `saveUserProfile`, and the status text of `users.setStatus`. The presence status stays open, because a DDP login sets it.
+  - A migration adds both permissions to every default role that exists at upgrade time, except `agent`. The existing settings, such as `Accounts_AllowUserProfileChange` and `Accounts_AllowPasswordChange`, still apply on top.
+  - Each endpoint adds the permission to its `permissionsRequired`, so the D-17 audit and the D-4 tool filter read it with no extra code.
+- **Rationale**: The checks run through `hasPermission`, so they hold on REST, DDP, and MCP, and the owner cap applies too. Two permissions let a later policy grant profile edits without credential control.
+- **Alternatives**: A check on the user type in each endpoint. Rejected: the 2026-12-07 clarification wants access from roles, not from type checks.
+- **Verify**: V-16.
 
 ## D-14: Role assignment guard (FR-004)
 
