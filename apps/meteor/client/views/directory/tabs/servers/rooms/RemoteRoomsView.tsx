@@ -1,6 +1,6 @@
 import { useMediaQuery } from '@rocket.chat/fuselage-hooks';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -18,6 +18,7 @@ const RemoteRoomsView = () => {
 	const [service, setService] = useState<string>();
 	const { join, joining, openRoom } = useRemoteRoomActions();
 
+	const queryClient = useQueryClient();
 	const browse = useEndpoint('GET', '/v1/xmpp/rooms.browse');
 	const { data, isLoading, isError, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useInfiniteQuery({
 		queryKey: ['directory', 'remote-rooms', service],
@@ -30,6 +31,15 @@ const RemoteRoomsView = () => {
 	});
 
 	const rooms = data?.pages.flatMap((page) => page.rooms) ?? [];
+
+	/** Browsing the server already shown asks it again from the first page, since its rooms may have changed */
+	const browseServer = (address: string) => {
+		if (address === service) {
+			void queryClient.resetQueries({ queryKey: ['directory', 'remote-rooms', address] });
+			return;
+		}
+		setService(address);
+	};
 
 	return (
 		<>
@@ -48,7 +58,7 @@ const RemoteRoomsView = () => {
 				value={serverAddress}
 				onChange={setServerAddress}
 				submitLabel={t('Remote_rooms_browse')}
-				onSubmit={setService}
+				onSubmit={browseServer}
 				loading={!!service && isLoading}
 			/>
 			<RemoteRoomsTable

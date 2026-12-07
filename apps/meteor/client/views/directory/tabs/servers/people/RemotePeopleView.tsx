@@ -31,7 +31,11 @@ const RemotePeopleView = () => {
 	});
 	const search = useMutation({ mutationFn: searchUsers });
 
+	/** Choosing the server already shown asks it for its form again, since the form may have changed */
 	const chooseServer = (address: string) => {
+		if (address === server) {
+			void form.refetch();
+		}
 		setServer(address);
 		setValues({});
 		search.reset();

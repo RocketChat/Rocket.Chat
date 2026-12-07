@@ -71,4 +71,26 @@ describe('RemoteRoomsView (fmn-spiral-6 remote-rooms R8)', () => {
 		expect(await screen.findByText('Bravo')).toBeInTheDocument();
 		expect(browse).toHaveBeenLastCalledWith({ service: 'remote.tld', after: 'p2' });
 	});
+
+	it('R4: asks the server again when the same server is browsed again', async () => {
+		const browse = jest
+			.fn()
+			.mockResolvedValueOnce({ service: 'conference.remote.tld', rooms: [], truncated: false })
+			.mockResolvedValueOnce({
+				service: 'conference.remote.tld',
+				rooms: [{ jid: 'new@conference.remote.tld', name: 'Newly created' }],
+				truncated: false,
+			});
+		renderView({ browse });
+
+		const server = screen.getByRole('textbox', { name: 'Remote_server' });
+		await userEvent.type(server, 'remote.tld{Enter}');
+		await waitFor(() => expect(browse).toHaveBeenCalledTimes(1));
+
+		await userEvent.type(server, '{Enter}');
+
+		expect(await screen.findByText('Newly created')).toBeInTheDocument();
+		expect(browse).toHaveBeenCalledTimes(2);
+		expect(browse).toHaveBeenLastCalledWith({ service: 'remote.tld' });
+	});
 });
