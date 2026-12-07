@@ -16,15 +16,18 @@ const updateUser = sinon.stub();
 const findRooms = sinon.stub();
 
 before(() => {
-	mockModel('Users', { findOneById: findUser, create: createUser, setLocalIrcProfile: updateUser, loginIrcUser });
-	mockModel('Rooms', { findByIds: findRooms });
-	mockModel('Subscriptions', { findByRoomId: findSubscriptions });
 	mock.module('../../../lib/logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });
 	mock.module('../../../lib/notifyListener', { exports: { notifyOnUserChange: sinon.stub(), notifyOnUserChangeById: notifyById } });
 	mock.module('@rocket.chat/core-services', { exports: { Room: { getUserRoomIds: async () => ['channel', 'dm'] } } });
 });
 
 describe('IRC bridge handlers', () => {
+	before(() => {
+		mockModel('Users', { findOneById: findUser, create: createUser, setLocalIrcProfile: updateUser, loginIrcUser });
+		mockModel('Rooms', { findByIds: findRooms });
+		mockModel('Subscriptions', { findByRoomId: findSubscriptions });
+	});
+
 	beforeEach(() => sinon.reset());
 
 	it('rejoins channels on login and only sends direct room joins for newly created users', async () => {
