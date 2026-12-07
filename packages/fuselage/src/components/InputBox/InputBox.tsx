@@ -1,4 +1,3 @@
-import { useMergedRefs } from '@rocket.chat/fuselage-hooks';
 import type { ReactNode } from 'react';
 import { useRef } from 'react';
 
@@ -9,6 +8,7 @@ import InputBoxAddon from './InputBoxAddon';
 import InputBoxWrapper from './InputBoxWrapper';
 import InputField from './InputField';
 import { useInputValidity } from './useInputValidity';
+import { mergeRefs } from '../../helpers/mergeRefs';
 
 export type InputBoxProps<T extends WebFieldElement = any> = Omit<WebFieldAttributes<T>, 'type' | keyof InputBoxContract> &
 	InputBoxContract & {
@@ -81,8 +81,8 @@ function InputBox<T extends HTMLInputElement | HTMLSelectElement | HTMLTextAreaE
 	...props
 }: InputBoxProps<T>) {
 	const innerRef = useRef<T>(null);
-	const mergedRef = useMergedRefs(ref, innerRef);
-	const validity = useInputValidity(innerRef, error);
+	const [validity, validityRef] = useInputValidity(error);
+	const mergedRef = mergeRefs(ref, innerRef, validityRef);
 	let defaultAddon = endAddon;
 
 	const handleAddonClick = () => (innerRef.current as HTMLInputElement).showPicker();
