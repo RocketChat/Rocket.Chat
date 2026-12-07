@@ -5,7 +5,6 @@ import type { DragEvent } from 'react';
 import { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import AssetPreview from './layout/AssetPreview';
 import AssetSettingControl from './layout/AssetSettingControl';
 import type { SettingInputProps } from './types';
 
@@ -65,7 +64,8 @@ function AssetSettingInput({ _id, label, value, hint, asset, required, disabled,
 			<FieldRow>
 				<AssetSettingControl
 					aria-labelledby={labelId}
-					preview={<AssetPreview url={value?.url ? `${value.url}?_dc=${Random.id()}` : undefined} aria-label={t('Asset_preview')} />}
+					previewUrl={value?.url ? `${value.url}?_dc=${Random.id()}` : undefined}
+					previewLabel={t('Asset_preview')}
 				>
 					{value?.url ? (
 						<Button icon='trash' disabled={disabled} onClick={handleDeleteButtonClick}>

@@ -1,5 +1,5 @@
 import { css } from '@rocket.chat/css-in-js';
-import { Box, Palette } from '@rocket.chat/fuselage';
+import { Box, Icon, Palette } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
 
 const assetSettingControl = css`
@@ -27,17 +27,25 @@ const assetSettingControl = css`
 `;
 
 type AssetSettingControlProps = {
-	'preview': ReactNode;
+	/** The asset's file; without one, an upload placeholder takes its place. */
+	'previewUrl'?: string;
+	'previewLabel': string;
 	'children': ReactNode;
 	'aria-labelledby': string;
 };
 
 /**
- * An asset setting's control: the asset preview, then the actions on it.
+ * An asset setting's control: the asset's thumbnail, then the actions on it.
  */
-const AssetSettingControl = ({ preview, children, 'aria-labelledby': ariaLabelledBy }: AssetSettingControlProps) => (
+const AssetSettingControl = ({ previewUrl, previewLabel, children, 'aria-labelledby': ariaLabelledBy }: AssetSettingControlProps) => (
 	<Box role='group' aria-labelledby={ariaLabelledBy} className={assetSettingControl}>
-		{preview}
+		{previewUrl ? (
+			<div className='preview' style={{ backgroundImage: `url(${previewUrl})` }} role='img' aria-label={previewLabel} />
+		) : (
+			<div className='preview no-file background-transparent-light secondary-font-color'>
+				<Icon size='x16' name='upload' />
+			</div>
+		)}
 		<div className='action'>{children}</div>
 	</Box>
 );
