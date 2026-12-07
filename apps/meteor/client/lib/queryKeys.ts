@@ -187,6 +187,13 @@ export const ABACQueryKeys = {
 	fmnProfile: () => [...ABACQueryKeys.all, 'fmn-profile'] as const,
 };
 
+export const xmppFormsQueryKeys = {
+	all: ['xmpp-forms'] as const,
+	list: (query: PaginatedRequest<{ text?: string }>) => [...xmppFormsQueryKeys.all, 'list', query] as const,
+	form: (formId: string) => [...xmppFormsQueryKeys.all, 'form', formId] as const,
+	room: (rid: string) => [...xmppFormsQueryKeys.all, 'room', rid] as const,
+};
+
 export const callHistoryQueryKeys = {
 	all: ['call-history'] as const,
 	info: (callId?: string) => [...callHistoryQueryKeys.all, 'info', callId] as const,

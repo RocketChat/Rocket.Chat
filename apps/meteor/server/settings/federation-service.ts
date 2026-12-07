@@ -298,6 +298,8 @@ export const createFederationServiceSettings = async (): Promise<void> => {
 
 			await this.add('XMPP_Server_Forms', false, {
 				type: 'boolean',
+				// Rooms offer their forms only while this is on
+				public: true,
 				enterprise: true,
 				modules: ['federation'],
 				invalidValue: false,
