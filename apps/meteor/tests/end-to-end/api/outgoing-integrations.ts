@@ -244,6 +244,78 @@ describe('[Outgoing Integrations]', () => {
 				})
 				.end(() => removeIntegration(integrationId, 'outgoing').then(done));
 		});
+
+		describe('direct message channels', () => {
+			let otherUser: TestUser<IUser>;
+			const createdIntegrationIds: IIntegration['_id'][] = [];
+
+			const createDirectMessageIntegration = (channel: string) =>
+				request
+					.post(api('integrations.create'))
+					.set(userCredentials)
+					.send({
+						type: 'webhook-outgoing',
+						name: 'Direct messages',
+						enabled: true,
+						username: 'rocket.cat',
+						urls: ['http://example.com'],
+						scriptEnabled: false,
+						channel,
+						event: 'sendMessage',
+					});
+
+			before(async () => {
+				otherUser = await createUser();
+			});
+
+			after(async () => {
+				await updatePermission('manage-outgoing-integrations', ['admin']);
+				await Promise.all([
+					...createdIntegrationIds.map((integrationId) => removeIntegration(integrationId, 'outgoing')),
+					deleteUser(otherUser),
+				]);
+				await Promise.all([
+					updatePermission('manage-outgoing-integrations', []),
+					updatePermission('manage-own-outgoing-integrations', ['admin']),
+				]);
+			});
+
+			it('should allow a user with only "manage-own-outgoing-integrations" to listen on their own direct messages', async () => {
+				await updatePermission('manage-outgoing-integrations', []);
+				await updatePermission('manage-own-outgoing-integrations', ['user']);
+
+				const res = await createDirectMessageIntegration(`@${user.username}`);
+
+				expect(res.status).to.equal(200);
+				expect(res.body).to.have.property('success', true);
+				expect(res.body)
+					.to.have.nested.property('integration.channel')
+					.that.deep.equals([`@${user.username}`]);
+				createdIntegrationIds.push(res.body.integration._id);
+			});
+
+			it('should not allow a user with only "manage-own-outgoing-integrations" to listen on another user\'s direct messages', async () => {
+				await updatePermission('manage-outgoing-integrations', []);
+				await updatePermission('manage-own-outgoing-integrations', ['user']);
+
+				const res = await createDirectMessageIntegration(`@${otherUser.username}`);
+
+				expect(res.status).to.equal(400);
+				expect(res.body).to.have.property('success', false);
+				expect(res.body).to.have.property('errorType', 'error-invalid-channel');
+			});
+
+			it('should allow a user with "manage-outgoing-integrations" to listen on another user\'s direct messages', async () => {
+				await updatePermission('manage-outgoing-integrations', ['user']);
+				await updatePermission('manage-own-outgoing-integrations', []);
+
+				const res = await createDirectMessageIntegration(`@${otherUser.username}`);
+
+				expect(res.status).to.equal(200);
+				expect(res.body).to.have.property('success', true);
+				createdIntegrationIds.push(res.body.integration._id);
+			});
+		});
 	});
 
 	describe('[/integrations.list]', () => {
