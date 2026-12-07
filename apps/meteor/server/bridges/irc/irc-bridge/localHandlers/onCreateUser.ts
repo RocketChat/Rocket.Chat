@@ -1,7 +1,10 @@
 import { Room } from '@rocket.chat/core-services';
+import type { IUser } from '@rocket.chat/core-typings';
 import { Rooms, Users } from '@rocket.chat/models';
 
-export default async function handleOnCreateUser(newUser) {
+import type Bridge from '..';
+
+export default async function handleOnCreateUser(this: Bridge, newUser: Pick<IUser, '_id' | 'username'>) {
 	if (!newUser) {
 		return this.log('Invalid handleOnCreateUser call');
 	}
@@ -29,6 +32,10 @@ export default async function handleOnCreateUser(newUser) {
 	const user = await Users.findOne({
 		_id: newUser._id,
 	});
+
+	if (!user) {
+		return this.log('Could not find user after updating their IRC profile');
+	}
 
 	this.sendCommand('registerUser', user);
 

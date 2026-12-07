@@ -1,34 +1,18 @@
+import type { IUser } from '@rocket.chat/core-typings';
 import { Users, Rooms } from '@rocket.chat/models';
 
 import { sendMessage } from '../../../../lib/messages/sendMessage';
 import { createDirectRoom } from '../../../../lib/rooms/createDirectRoom';
 
-/*
- *
- * Get direct chat room helper
- *
- *
- */
-const getDirectRoom = async (source, target) => {
+const getDirectRoom = async (source: IUser, target: IUser) => {
 	const uids = [source._id, target._id];
-	const { _id, ...extraData } = await createDirectRoom([source, target]);
-
-	const room = await Rooms.findOneDirectRoomContainingAllUserIDs(uids);
-	if (room) {
-		return {
-			t: 'd',
-			...room,
-		};
-	}
-
-	return {
-		_id,
-		t: 'd',
-		...extraData,
-	};
+	const createdRoom = await createDirectRoom([source, target], {}, {});
+	return (await Rooms.findOneDirectRoomContainingAllUserIDs(uids)) ?? createdRoom;
 };
 
-export default async function handleSentMessage(args) {
+export default async function handleSentMessage(
+	args: { nick: string; message: string } & ({ roomName: string } | { recipientNick: string }),
+) {
 	const user = await Users.findOne({
 		'profile.irc.nick': args.nick,
 	});
@@ -39,12 +23,16 @@ export default async function handleSentMessage(args) {
 
 	let room;
 
-	if (args.roomName) {
+	if ('roomName' in args) {
 		room = await Rooms.findOneByName(args.roomName);
 	} else {
 		const recipientUser = await Users.findOne({
 			'profile.irc.nick': args.recipientNick,
 		});
+
+		if (!recipientUser) {
+			throw new Error(`Could not find a user with nick ${args.recipientNick}`);
+		}
 
 		room = await getDirectRoom(user, recipientUser);
 	}

@@ -1,8 +1,11 @@
 import { Room } from '@rocket.chat/core-services';
 import { Rooms, Users } from '@rocket.chat/models';
 
-export default async function handleOnLogin(login) {
-	if (login.user === null) {
+import type Bridge from '..';
+import type { ILoginAttempt } from '../../../../lib/auth/ILoginAttempt';
+
+export default async function handleOnLogin(this: Bridge, login: ILoginAttempt) {
+	if (!login.user) {
 		return this.log('Invalid handleOnLogin call');
 	}
 	if (!login.user.username) {
@@ -29,6 +32,10 @@ export default async function handleOnLogin(login) {
 	const user = await Users.findOne({
 		_id: login.user._id,
 	});
+
+	if (!user) {
+		return this.log('Could not find user after updating their IRC profile');
+	}
 
 	this.sendCommand('registerUser', user);
 	const rids = await Room.getUserRoomIds(user._id);

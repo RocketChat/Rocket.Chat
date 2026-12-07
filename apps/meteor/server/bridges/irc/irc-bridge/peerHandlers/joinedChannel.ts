@@ -1,10 +1,10 @@
 import { Users, Rooms } from '@rocket.chat/models';
 
+import type Bridge from '..';
 import { addUserToRoom } from '../../../../lib/rooms/addUserToRoom';
 import { createRoom } from '../../../../lib/rooms/createRoom';
 
-// TODO doesn't seem to be used anywhere, remove
-export default async function handleJoinedChannel(args) {
+export default async function handleJoinedChannel(this: Bridge, args: { nick: string; roomName: string }) {
 	const user = await Users.findOne({
 		'profile.irc.nick': args.nick,
 	});

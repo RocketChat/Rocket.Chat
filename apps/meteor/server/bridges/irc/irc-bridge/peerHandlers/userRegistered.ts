@@ -1,10 +1,12 @@
+import { UserStatus } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
 
-import { notifyOnUserChange } from '../../../../lib/notifyListener';
+import type Bridge from '..';
+import { notifyOnUserChange, notifyOnUserChangeById } from '../../../../lib/notifyListener';
 
-export default async function handleUserRegistered(args) {
+export default async function handleUserRegistered(this: Pick<Bridge, 'log'>, args: { nick: string; username: string; host: string }) {
 	// Check if there is an user with the given username
-	let user = await Users.findOne({
+	const user = await Users.findOne({
 		'profile.irc.username': args.username,
 	});
 
@@ -15,7 +17,7 @@ export default async function handleUserRegistered(args) {
 		const userToInsert = {
 			name: args.nick,
 			username: `${args.username}-irc`,
-			status: 'online',
+			status: UserStatus.ONLINE,
 			utcOffset: 0,
 			active: true,
 			type: 'user',
@@ -24,14 +26,14 @@ export default async function handleUserRegistered(args) {
 					fromIRC: true,
 					nick: args.nick,
 					username: args.username,
-					hostname: args.hostname,
+					hostname: args.host,
 				},
 			},
 		};
 
-		user = await Users.create(userToInsert);
+		const { insertedId } = await Users.create(userToInsert);
 
-		void notifyOnUserChange({ id: user._id, clientAction: 'inserted', data: user });
+		void notifyOnUserChangeById({ id: insertedId, clientAction: 'inserted' });
 	} else {
 		// ...otherwise, log the user in and update the information
 		this.log(`Logging in ${args.username} with nick: ${args.nick}`);
@@ -40,14 +42,14 @@ export default async function handleUserRegistered(args) {
 			{ _id: user._id },
 			{
 				$set: {
-					'status': 'online',
+					'status': UserStatus.ONLINE,
 					'profile.irc.nick': args.nick,
 					'profile.irc.username': args.username,
-					'profile.irc.hostname': args.hostname,
+					'profile.irc.hostname': args.host,
 				},
 			},
 		);
 
-		void notifyOnUserChange({ id: user._id, clientAction: 'updated', diff: { status: 'online' } });
+		void notifyOnUserChange({ id: user._id, clientAction: 'updated', diff: { status: UserStatus.ONLINE } });
 	}
 }

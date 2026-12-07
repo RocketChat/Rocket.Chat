@@ -1,8 +1,9 @@
 import { Users } from '@rocket.chat/models';
 
+import type Bridge from '..';
 import { notifyOnUserChange } from '../../../../lib/notifyListener';
 
-export default async function handleNickChanged(args) {
+export default async function handleNickChanged(this: Bridge, args: { nick: string; newNick: string }) {
 	const user = await Users.findOne({
 		'profile.irc.nick': args.nick,
 	});
