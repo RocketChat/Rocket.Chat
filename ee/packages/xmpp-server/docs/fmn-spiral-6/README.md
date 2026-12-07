@@ -30,6 +30,7 @@ change to this package since the security labels branch started.
 | 6.13 | High availability | BA-119 | not built by this project (plan Q12) |
 | 6.14 | One mission SPIF, label catalog | CFG-1108, BA-120 | met by the labels work; [administrator checklist](checklist.md) |
 | 6.15 | "FMN Spiral 6 profile" preset and health check | all | done, [spec](profile/spec.md): one setting turns on the TLS profile and room administration; deviations are logged; no screen for the report |
+| 6.18 | Contact lists for remote users | SREQ-130 | deviation (D14): a roster belongs to the user's own server; recorded in the [conformance matrix](conformance.md) |
 
 Every requirement of the service instructions, read line by line, is traced in the
 [conformance matrix](conformance.md). Administrators start from the

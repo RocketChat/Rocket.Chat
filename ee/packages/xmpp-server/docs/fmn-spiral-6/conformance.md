@@ -57,7 +57,7 @@ Abbreviations: *SL* is the [security labels spec](../security-labels/spec.md); *
 | SREQ-85 | One-to-one dialogs preserved with time-stamps | Rocket.Chat message store | native suites | met |
 | SREQ-383 | Rooms preserved with time-stamps | H R1–R7 | `src/muc/history.spec.ts`, `src/muc/archive.spec.ts` | met |
 | SREQ-1266 | Private messages between users | native direct-messages | native suites | met |
-| SREQ-130 | Instant messaging, presence and contact lists | native direct-messages, presence | native suites | partial: Rocket.Chat keeps no contact list (roster) for remote users |
+| SREQ-130 | Instant messaging, presence and contact lists | native direct-messages, presence | native suites | deviation (PM, 2026-12-07, D14): Rocket.Chat keeps no contact list (roster) for remote users; a roster belongs to the user's own server, and Rocket.Chat users reach remote users through direct messages and rooms |
 | SREQ-1233 | Presence values away, chat, dnd, xa | native presence | `src/service/helpers/presence.spec.ts` | met |
 | SREQ-604 | Users identified by full JID | [full JID](full-jid/spec.md) R1–R3 | `src/jid/resource.spec.ts`, `tests/integration/routing.spec.ts` | met |
 | SREQ-67 | All file transfers blocked | [file transfer](file-transfer/spec.md) R1–R4 | `src/router/fileTransfer.spec.ts`, `src/service/messageLabels.spec.ts` | met |
@@ -91,7 +91,7 @@ Abbreviations: *SL* is the [security labels spec](../security-labels/spec.md); *
 | CFG-300 | C2S port | — | — | n/a: server-to-server only |
 | CFG-305, BA-119 | Load balancing; high-availability server | — | — | gap: one process serves a domain (WI-6.13, plan Q12) |
 | CFG-1109 | Server IP address for ACLs | operator documentation | — | n/a for the code |
-| BA-121 | Chat standing operating procedures | operator documentation; [checklist](checklist.md) | — | partial: the checklist covers setup, not SOPs |
+| BA-121 | Chat standing operating procedures | [checklist](checklist.md) for setup, [operating procedures](sops.md) for routine, changes and incidents | — | draft procedures written (D16), to be reviewed by the PM and adapted per mission |
 
 ## What this leaves
 

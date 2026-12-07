@@ -71,10 +71,10 @@ administrators in a banner ([accounting](accounting/spec.md)).
 - Security events and room accounting are always recorded ([accounting](accounting/spec.md)).
 - Every hosted room tells joiners it is logged ([logged room](logged-room/spec.md)).
 
-## Not covered yet
+## After the setup
 
-- Membership requests to members-only rooms ([managed rooms](managed-rooms/spec.md) R12, Q3).
-- Pub-sub and data forms beyond room configuration (WI-6.7).
-- User search and browsing remote rooms (WI-6.8, blocked).
-- High availability: one process serves a domain (WI-6.13, not built).
-- Screens for peer clearances, the `xmpp.*` audit events and the profile report.
+Routine work, changes and incidents are in the [operating procedures](sops.md).
+
+## Not built
+
+- High availability: one process serves a domain (WI-6.13, plan Q12).

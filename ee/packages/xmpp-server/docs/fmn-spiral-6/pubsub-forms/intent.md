@@ -1,6 +1,6 @@
 # Intent: Pub-sub and data forms for the FMN profile
 
-Author: Claude, for Milton Rucks. Status: draft, waiting on the open questions.
+Author: Claude, for Milton Rucks. Status: accepted 2026-12-07; the [spec](spec.md) builds it.
 
 This is the use-case note WI-6.7 starts with. Like the other documents in this folder it belongs to
 the security labels project and changes nothing in `../../intents`, `../../specs`, `../../adr` or
@@ -75,13 +75,14 @@ A and C can be combined later. A comes first because the profiles ask for a prov
 
 ## Open questions
 
-- **Q1** Is option A the right scope, or does a mission you know of need B or C?
-- **Q2** Where does a completed form land: one room per form that the administrator chooses, or
-  the submitter's direct message with the form's owner?
-- **Q3** Who designs the three screens? A Figma design from the design team, or Claude drafting
-  them on the canvas as it did for labels (G5)?
-- **Q4** Is there a mission form set to build against? Without one, a SITREP-like test form will
-  stand in.
+Decided by the PM on 2026-12-07 (DEVELOPMENT-PLAN.md D6–D9):
+
+- **Q1** ~~Option A, B or C?~~ Option A: XEP-0346 forms hosted on this server.
+- **Q2** ~~Where does a completed form land?~~ In one room per form, chosen by the administrator; the
+  room's labels and access rules apply.
+- **Q3** ~~Who designs the three screens?~~ Claude designs and implements them to Rocket.Chat
+  product standards.
+- **Q4** ~~Is there a mission form set?~~ No: a SITREP-style test form stands in.
 
 ## References
 
