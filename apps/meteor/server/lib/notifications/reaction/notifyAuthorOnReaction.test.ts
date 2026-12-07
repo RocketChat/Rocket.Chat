@@ -175,6 +175,19 @@ describe('notifyAuthorOnReaction', () => {
 		expect(i18nTStub.calledWith('Reaction_Notification', sinon.match({ message: 'User_uploaded_image' }))).to.be.true;
 	});
 
+	it('keeps the message text unescaped, since the notification body is plain text', async () => {
+		parseMessageTextPerUserStub.resolves("I'll merge <this> & that");
+
+		await notifyAuthorOnReaction(message, { user: reactor, reaction: ':smile:', room });
+
+		expect(
+			i18nTStub.calledWith(
+				'Reaction_Notification',
+				sinon.match({ message: "I'll merge <this> & that", interpolation: { escapeValue: false } }),
+			),
+		).to.be.true;
+	});
+
 	it('presents the reactor as the sender of the notification', async () => {
 		await notifyAuthorOnReaction(message, { user: reactor, reaction: ':smile:', room });
 
