@@ -22,4 +22,5 @@ export const useShortcut = (key: string, handler: (event: KeyboardEvent) => void
 	);
 };
 
-export const useRegisteredShortcuts = (): ShortcutSnapshot => useSyncExternalStore(shortcutRegistry.subscribe, shortcutRegistry.getSnapshot);
+export const useRegisteredShortcuts = (): ShortcutSnapshot =>
+	useSyncExternalStore(shortcutRegistry.subscribe, shortcutRegistry.getSnapshot);
