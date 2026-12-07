@@ -4,6 +4,7 @@ import { useSetModal } from '@rocket.chat/ui-contexts';
 import type { LocalParticipant, LocalVideoTrack, Room } from 'livekit-client';
 import { useEffect, useState } from 'react';
 
+import { logEffectFailure } from './backgroundEffects/effectDiagnostics.js';
 import { processorOf } from './backgroundEffects/effectProcessor.js';
 import { publishCameraWithEffect } from './backgroundEffects/publishCameraWithEffect.js';
 import type { BackgroundEffectControl } from './backgroundEffects/useBackgroundEffect.js';
@@ -53,7 +54,7 @@ export const useCameraToggle = ({
 			arrival.markPublished();
 			onToggled(true);
 		} catch (err) {
-			console.warn('the camera could not start with its background effect', err);
+			logEffectFailure(`the camera could not start with its ${background.wanted.kind} effect`, err);
 			background.reportStartFailure();
 		} finally {
 			setCameraStarting(false);

@@ -6,6 +6,7 @@ import type { LocalVideoTrack } from 'livekit-client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { logEffectFailure } from './effectDiagnostics.js';
 import type { EffectSource } from './effectProcessor.js';
 import { applyEffect, frameHeightOf, supportsBackgroundEffects } from './effectProcessor.js';
 import { useBackgroundEffectAssets } from './useBackgroundEffectAssets.js';
@@ -89,7 +90,7 @@ export const useBackgroundEffect = ({ track, baseUrl, onStalled }: UseBackground
 				setFailure(undefined);
 			}
 		} catch (err) {
-			console.warn('the background effect could not be applied', err);
+			logEffectFailure(`the ${effect.kind} effect could not be applied`, err, track);
 			if (id === attempt.current) {
 				reportFailure();
 			}
@@ -143,7 +144,10 @@ export const useBackgroundEffect = ({ track, baseUrl, onStalled }: UseBackground
 			addImage: (file) => {
 				addImage(file).then(
 					(image) => select({ kind: 'image', id: image.id }),
-					() => reportFailure(t('Background_image_could_not_be_used')),
+					(err: unknown) => {
+						logEffectFailure(`the picture could not be used as a background (${file.type}, ${file.size} bytes)`, err);
+						reportFailure(t('Background_image_could_not_be_used'));
+					},
 				);
 			},
 			removeImage: (id) => {
