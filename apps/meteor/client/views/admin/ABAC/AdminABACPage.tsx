@@ -8,6 +8,8 @@ import AttributesContextualBar from './ABACAttributesTab/AttributesContextualBar
 import AttributesContextualBarWithData from './ABACAttributesTab/AttributesContextualBarWithData';
 import AttributesPage from './ABACAttributesTab/AttributesPage';
 import LogsPage from './ABACLogsTab/LogsPage';
+import PeerClearanceContextualBarRoute from './ABACPeerClearancesTab/PeerClearanceContextualBarRoute';
+import PeerClearancesPage from './ABACPeerClearancesTab/PeerClearancesPage';
 import RoomsContextualBar from './ABACRoomsTab/RoomsContextualBar';
 import RoomsContextualBarWithData from './ABACRoomsTab/RoomsContextualBarWithData';
 import RoomsPage from './ABACRoomsTab/RoomsPage';
@@ -90,6 +92,7 @@ const AdminABACPage = ({ shouldShowWarning }: AdminABACPageProps) => {
 					{tab === 'room-attributes' && tabPermissions['room-attributes'] && <AttributesPage />}
 					{tab === 'rooms' && tabPermissions.rooms && <RoomsPage />}
 					{tab === 'security-labels' && tabPermissions['security-labels'] && <SecurityLabelsPage />}
+					{tab === 'peer-clearances' && tabPermissions['peer-clearances'] && <PeerClearancesPage />}
 					{tab === 'logs' && tabPermissions.logs && <LogsPage />}
 				</PageContent>
 			</Page>
@@ -106,6 +109,9 @@ const AdminABACPage = ({ shouldShowWarning }: AdminABACPageProps) => {
 							{context === 'new' && <RoomsContextualBar onClose={() => handleCloseContextualbar()} />}
 							{context === 'edit' && _id && <RoomsContextualBarWithData id={_id} onClose={() => handleCloseContextualbar()} />}
 						</>
+					)}
+					{tab === 'peer-clearances' && tabPermissions['peer-clearances'] && (
+						<PeerClearanceContextualBarRoute context={context} domain={_id} onClose={() => handleCloseContextualbar()} />
 					)}
 				</ContextualbarDialog>
 			)}

@@ -179,6 +179,11 @@ export const ABACQueryKeys = {
 	securityLabelDescription: (label: ISecurityLabel) => [...ABACQueryKeys.all, 'security-label-description', label] as const,
 	roomSecurityMarking: (rid: string, classification: string[] | undefined) =>
 		[...ABACQueryKeys.all, 'room-security-marking', rid, classification] as const,
+	xmppPeers: {
+		all: () => [...ABACQueryKeys.all, 'xmpp-peers'] as const,
+		list: (...args: [query?: PaginatedRequest]) => [...ABACQueryKeys.xmppPeers.all(), 'list', ...args] as const,
+		peer: (domain: string) => [...ABACQueryKeys.xmppPeers.all(), domain] as const,
+	},
 };
 
 export const callHistoryQueryKeys = {
