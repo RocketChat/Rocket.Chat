@@ -112,9 +112,11 @@ export type KeyboardShortcutsModalProps = {
 const KeyboardShortcutsModal = ({ onClose }: KeyboardShortcutsModalProps) => {
 	const { t } = useTranslation();
 	const isMac = isMacPlatform();
-	const { entries } = useRegisteredShortcuts();
+	const { entries, activeScope } = useRegisteredShortcuts();
 
-	const shortcuts = useMemo(() => [...groupRegisteredShortcuts(entries), ...COMPOSER_SHORTCUTS], [entries]);
+	const activeEntries = useMemo(() => entries.filter(({ scope }) => scope === activeScope || scope === 'global'), [entries, activeScope]);
+
+	const shortcuts = useMemo(() => [...groupRegisteredShortcuts(activeEntries), ...COMPOSER_SHORTCUTS], [activeEntries]);
 
 	return (
 		<GenericModal icon='keyboard' variant='info' title={t('Keyboard_Shortcuts_Title')} cancelText={t('Close')} onCancel={onClose}>
