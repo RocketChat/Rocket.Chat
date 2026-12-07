@@ -1,9 +1,10 @@
 import { writeFile } from 'node:fs/promises';
 
-import type { IAuditServerActor, IRoom, IServerEvent } from '@rocket.chat/core-typings';
+import type { IAuditServerActor, IRoom, IServerEvent, IUser } from '@rocket.chat/core-typings';
 import { ServerEvents } from '@rocket.chat/models';
 import { escapeHTML } from '@rocket.chat/tools';
 
+import { hasAllPermissionAsync, hasPermissionAsync } from '../authorization/hasPermission';
 import { i18n } from '../i18n';
 
 /** Who caused an audit event, without the network details of a user */
@@ -89,17 +90,38 @@ export const exportRoomAuditEvents = (type: 'json' | 'html', events: RoomAuditEv
 	return section.join('\n');
 };
 
-/** Adds the room's audit events of the exported period after its messages, so one document gives the full account of the room (fmn-spiral-6 accounting R5) */
+/** Which audit events the exporter may read, as the audit API grants them; undefined when it grants none (fmn-spiral-6 accounting R5) */
+const getReadableAuditEvents = async (exporter: IUser): Promise<((event: IServerEvent) => boolean) | undefined> => {
+	if (await hasPermissionAsync(exporter, 'can-audit')) {
+		return () => true;
+	}
+	if (await hasAllPermissionAsync(exporter, ['abac-management', 'view-abac-admin-audit'])) {
+		return (event) => event.t.startsWith('abac.');
+	}
+	return undefined;
+};
+
+/**
+ * Adds the room's audit events of the exported period after its messages, so one document gives the full account of the room,
+ * for an exporter allowed to read the audit trail (fmn-spiral-6 accounting R5).
+ */
 export const exportRoomAuditEventsToFile = async (
 	filePath: string,
 	type: 'json' | 'html',
 	rid: IRoom['_id'],
 	start: Date,
 	end: Date,
+	exporter: IUser,
 ): Promise<void> => {
-	const events = await ServerEvents.findAuditEventsByRoomIdInPeriod(rid, start, end, { sort: { ts: 1 } }).toArray();
+	const isReadable = await getReadableAuditEvents(exporter);
+	if (!isReadable) {
+		return;
+	}
 
-	await writeFile(filePath, `${exportRoomAuditEvents(type, events.map((event) => getRoomAuditEventData(event, rid)))}\n`, {
+	const events = await ServerEvents.findAuditEventsByRoomIdInPeriod(rid, start, end, { sort: { ts: 1 } }).toArray();
+	const readable = events.filter(isReadable).map((event) => getRoomAuditEventData(event, rid));
+
+	await writeFile(filePath, `${exportRoomAuditEvents(type, readable)}\n`, {
 		encoding: 'utf8',
 		flag: 'a',
 	});

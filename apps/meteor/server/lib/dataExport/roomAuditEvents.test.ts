@@ -1,6 +1,6 @@
-import { before, describe, it, mock } from 'node:test';
+import { before, beforeEach, describe, it, mock } from 'node:test';
 
-import type { IServerEvent } from '@rocket.chat/core-typings';
+import type { IServerEvent, IUser } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -9,6 +9,8 @@ const stubs = {
 	writeFile: sinon.stub().resolves(),
 	translateKey: sinon.stub().callsFake((key: string) => key),
 	findAuditEventsByRoomIdInPeriod: sinon.stub(),
+	hasPermission: sinon.stub(),
+	hasAllPermission: sinon.stub(),
 };
 
 let getRoomAuditEventData: typeof import('./roomAuditEvents').getRoomAuditEventData;
@@ -18,6 +20,9 @@ let exportRoomAuditEventsToFile: typeof import('./roomAuditEvents').exportRoomAu
 before(async () => {
 	mock.module('node:fs/promises', { exports: { writeFile: stubs.writeFile } });
 	mock.module('../i18n', { exports: { i18n: { t: stubs.translateKey } } });
+	mock.module('../authorization/hasPermission', {
+		exports: { hasPermissionAsync: stubs.hasPermission, hasAllPermissionAsync: stubs.hasAllPermission },
+	});
 	({ getRoomAuditEventData, exportRoomAuditEvents, exportRoomAuditEventsToFile } = await import('./roomAuditEvents'));
 });
 
@@ -108,22 +113,56 @@ describe('Export - the room audit events section (fmn-spiral-6 accounting R5)', 
 	});
 
 	describe('exportRoomAuditEventsToFile', () => {
+		const exporter = { _id: 'exporter-id', roles: ['user'] } as IUser;
+		const start = new Date('2026-11-01T00:00:00.000Z');
+		const end = new Date('2026-12-02T00:00:00.000Z');
+
+		const grant = ({ canAudit, abacAudit }: { canAudit: boolean; abacAudit: boolean }) => {
+			stubs.hasPermission.withArgs(exporter, 'can-audit').resolves(canAudit);
+			stubs.hasAllPermission.withArgs(exporter, ['abac-management', 'view-abac-admin-audit']).resolves(abacAudit);
+		};
+
 		before(() => {
 			mockModel('ServerEvents', { findAuditEventsByRoomIdInPeriod: stubs.findAuditEventsByRoomIdInPeriod });
-			stubs.findAuditEventsByRoomIdInPeriod.returns({ toArray: sinon.stub().resolves([joinRefused]) });
 		});
 
-		it('reads only the events of the room in the exported period, oldest first, and appends them to the export', async () => {
-			const start = new Date('2026-11-01T00:00:00.000Z');
-			const end = new Date('2026-12-02T00:00:00.000Z');
+		beforeEach(() => {
+			stubs.writeFile.resetHistory();
+			stubs.hasPermission.reset();
+			stubs.hasAllPermission.reset();
+			stubs.findAuditEventsByRoomIdInPeriod.reset();
+			stubs.findAuditEventsByRoomIdInPeriod.returns({ toArray: sinon.stub().resolves([joinRefused, labelsChanged]) });
+		});
 
-			await exportRoomAuditEventsToFile('/export/room.json', 'json', rid, start, end);
+		it('appends every event of the room in the exported period, oldest first, for an exporter who may audit', async () => {
+			grant({ canAudit: true, abacAudit: false });
+
+			await exportRoomAuditEventsToFile('/export/room.json', 'json', rid, start, end, exporter);
 
 			expect(stubs.findAuditEventsByRoomIdInPeriod.calledOnceWith(rid, start, end, { sort: { ts: 1 } })).to.be.true;
 			const [path, content, options] = stubs.writeFile.lastCall.args;
 			expect(path).to.equal('/export/room.json');
-			expect(content).to.equal(`${exportRoomAuditEvents('json', [getRoomAuditEventData(joinRefused, rid)])}\n`);
+			expect(content).to.equal(
+				`${exportRoomAuditEvents('json', [getRoomAuditEventData(joinRefused, rid), getRoomAuditEventData(labelsChanged, rid)])}\n`,
+			);
 			expect(options).to.deep.equal({ encoding: 'utf8', flag: 'a' });
+		});
+
+		it('appends only the ABAC events for an exporter who may read the ABAC audit trail alone', async () => {
+			grant({ canAudit: false, abacAudit: true });
+
+			await exportRoomAuditEventsToFile('/export/room.json', 'json', rid, start, end, exporter);
+
+			expect(stubs.writeFile.lastCall.args[1]).to.equal(`${exportRoomAuditEvents('json', [getRoomAuditEventData(labelsChanged, rid)])}\n`);
+		});
+
+		it('writes no section, not even an empty one, for an exporter who may not read the audit trail', async () => {
+			grant({ canAudit: false, abacAudit: false });
+
+			await exportRoomAuditEventsToFile('/export/room.html', 'html', rid, start, end, exporter);
+
+			expect(stubs.writeFile.called).to.be.false;
+			expect(stubs.findAuditEventsByRoomIdInPeriod.called).to.be.false;
 		});
 	});
 });

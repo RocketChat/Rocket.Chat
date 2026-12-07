@@ -52,8 +52,10 @@ This is WI-6.12 in the plan; it has no intent document of its own.
   with its time, type, actor and the details the event records. It MUST use the export's own
   format, JSON or HTML, and MUST still give the section when the period has no events. A user
   actor MUST be given by id and username only, without the address and user agent the audit log
-  keeps. The section is under the export's own permission check: `mail-messages` and access to the
-  room.
+  keeps. The section MUST be written only for an exporter who may read the audit trail, as the
+  audit API grants it: `can-audit` gives every event of the room, and `abac-management` with
+  `view-abac-admin-audit` (the ABAC audit endpoint's permissions) gives its `abac.*` events. For any
+  other exporter the export MUST carry no section at all, not even an empty one.
 
 ## Design
 
@@ -79,7 +81,10 @@ account of a room is one document. An event belongs to the room when its `room` 
 `data.value._id`, and `roomAuditEvents.ts` writes the section: one `{"auditEvents": [...]}` line
 at the end of a JSON export, and an "Audit events" heading with one paragraph per event in HTML.
 The section is written only by the room export (`rooms.export` to a file), not by a user's own
-data download. Link and peer events name no room, so they stay in the audit store only.
+data download. Exporting a room needs `mail-messages` and access to the room; the section also
+needs an audit permission, because it names refused remote addresses, peer domains and label
+changes that the room's members do not otherwise see. The licence the audit endpoints require is
+not checked. Link and peer events name no room, so they stay in the audit store only.
 
 Link events are kept for every peer, not only refusals and failures (decision D27, 2026-12-07): a
 link is opened rarely, so the volume is small.

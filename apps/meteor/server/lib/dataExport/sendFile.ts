@@ -64,7 +64,7 @@ export const sendFile = async (data: ExportFile, user: IUser): Promise<void> => 
 	};
 
 	await exportMessages();
-	await exportRoomAuditEventsToFile(path.join(exportPath, roomData.targetFile), exportType, data.rid, data.dateFrom, data.dateTo);
+	await exportRoomAuditEventsToFile(path.join(exportPath, roomData.targetFile), exportType, data.rid, data.dateFrom, data.dateTo, user);
 
 	const promises: Promise<void>[] = [];
 	for (const attachmentData of fullFileList) {
