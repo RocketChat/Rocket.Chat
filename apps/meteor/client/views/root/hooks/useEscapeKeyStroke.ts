@@ -37,6 +37,8 @@ export const useEscapeKeyStroke = () => {
 
 	const isMac =
 		typeof navigator !== 'undefined' && typeof navigator.platform === 'string' && navigator.platform.toLowerCase().includes('mac');
-	const combo = isMac ? 'Shift+Escape' : 'Control+Escape';
-	useShortcut(combo, handler, { descriptionKey: 'Keyboard_Shortcuts_Mark_all_as_read', category: 'General', ignoreInputs: false });
+	const shownCombo = isMac ? 'Shift+Escape' : 'Control+Escape';
+	const hiddenCombo = isMac ? 'Control+Escape' : 'Shift+Escape';
+	useShortcut(shownCombo, handler, { descriptionKey: 'Keyboard_Shortcuts_Mark_all_as_read', category: 'General', ignoreInputs: false });
+	useShortcut(hiddenCombo, handler, { category: 'General', ignoreInputs: false });
 };
