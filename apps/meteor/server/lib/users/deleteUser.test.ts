@@ -19,7 +19,6 @@ const notifyOnIntegrationChangedByUserId = sinon.stub();
 const notifyOnLivechatDepartmentAgentChanged = sinon.stub();
 const notifyOnUserChange = sinon.stub();
 const getStore = sinon.stub();
-const deleteUserContacts = sinon.stub();
 
 let deleteUser: any;
 
@@ -44,7 +43,6 @@ before(async () => {
 	mock.module('../rooms/getRoomsWithSingleOwner', { exports: { getSubscribedRoomsForUserWithDetails, shouldRemoveOrChangeOwner } });
 	mock.module('../rooms/relinquishRoomOwnerships', { exports: { relinquishRoomOwnerships } });
 	mock.module('../rooms/updateGroupDMsName', { exports: { updateGroupDMsName } });
-	mock.module('../../../ee/server/lib/contacts/deleteUserContacts', { exports: { deleteUserContacts } });
 	({ deleteUser } = await import('./deleteUser'));
 });
 

@@ -140,32 +140,14 @@ const syncAvatars = async (
 	}
 
 	const withPhoto = new Set<string>();
-	const removed: string[] = [];
 
-	try {
-		for await (const photo of provider.getContactPhotos(mailbox, folderId, [...contactIds.keys()])) {
-			const contactId = contactIds.get(photo.externalId);
+	for await (const photo of provider.getContactPhotos(mailbox, folderId, [...contactIds.keys()])) {
+		const contactId = contactIds.get(photo.externalId);
 
-			if (!contactId) {
-				continue;
-			}
-
-			if (photo.kind === 'deleted') {
-				removed.push(contactId);
-				continue;
-			}
-
+		if (contactId) {
 			await saveContactAvatar(uid, contactId, photo);
 			withPhoto.add(photo.externalId);
 		}
-	} catch (err) {
-		try {
-			await deleteContactAvatars(removed);
-		} catch (cleanupErr) {
-			logger.warn({ msg: 'Could not drop the removed Exchange contact photos', uid, folderId, err: scrubForLog(cleanupErr) });
-		}
-
-		throw err;
 	}
 
 	const withoutPhoto = [...contactIds].filter(([externalId]) => !withPhoto.has(externalId)).map(([, contactId]) => contactId);
@@ -205,7 +187,6 @@ export const syncContactFolder = async (
 		);
 
 		let avatarsSynced = true;
-		let throttled: unknown;
 
 		if (syncAvatarsEnabled) {
 			if (fetchAvatars || upserts.size) {
@@ -213,10 +194,6 @@ export const syncContactFolder = async (
 					await syncAvatars(provider, uid, mailbox, folderId, fetchAvatars ? undefined : [...upserts.keys()]);
 				} catch (err) {
 					avatarsSynced = false;
-					if (isExchangeError(err) && err.code === 'mailbox-rate-limited') {
-						throttled = err;
-					}
-
 					logger.warn({ msg: 'Could not read Exchange contact photos for a folder', uid, folderId, err: scrubForLog(err) });
 				}
 			}
@@ -246,9 +223,8 @@ export const syncContactFolder = async (
 			modified: imported.modifiedCount,
 			deleted: deleted?.deletedCount ?? 0,
 			pruned: pruned?.deletedCount ?? 0,
-			failed: throttled !== undefined,
+			failed: false,
 			fatal: false,
-			error: throttled,
 		};
 	} catch (err) {
 		const code = isExchangeError(err) ? err.code : 'unknown';

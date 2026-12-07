@@ -409,15 +409,10 @@ const RichTextMessageBox = ({
 
 		const files = extractImageFilesFromClipboard(event, format);
 
-		if (files.length) {
-			event.preventDefault();
-
-			if (isEditing) {
-				dispatchToastMessage({ type: 'error', message: t('Files_cannot_be_attached_while_editing') });
-			} else {
-				handleUploadFiles?.(files);
-			}
-			return;
+		if (isEditing) {
+			dispatchToastMessage({ type: 'error', message: t('Files_cannot_be_attached_while_editing') });
+		} else {
+			handleUploadFiles?.(files);
 		}
 
 		const pastedText = extractPastedPlainText(event);

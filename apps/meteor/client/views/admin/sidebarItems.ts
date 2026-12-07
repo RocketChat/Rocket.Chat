@@ -1,5 +1,4 @@
 import { defaultFeaturesPreview } from '@rocket.chat/ui-client';
-import { SETTINGS_MANAGEMENT_PERMISSIONS } from '@rocket.chat/ui-contexts';
 
 import { hasPermission, hasAtLeastOnePermission, hasAllPermission } from '../../lib/authorization';
 import { createSidebarItems } from '../../lib/createSidebarItems';
@@ -52,7 +51,8 @@ export const {
 		i18nLabel: 'AI_Center',
 		icon: 'stars',
 		tag: 'Beta',
-		permissionGranted: (): boolean => hasAtLeastOnePermission(SETTINGS_MANAGEMENT_PERMISSIONS),
+		permissionGranted: (): boolean =>
+			hasAtLeastOnePermission(['view-privileged-setting', 'edit-privileged-setting', 'manage-selected-settings']),
 	},
 	{
 		href: '/admin/invites',
@@ -151,14 +151,13 @@ export const {
 		i18nLabel: 'Feature_preview',
 		icon: 'flask',
 		permissionGranted: (): boolean =>
-			hasAtLeastOnePermission(SETTINGS_MANAGEMENT_PERMISSIONS) &&
-			hasPermission('manage-feature-preview') &&
-			defaultFeaturesPreview?.length > 0,
+			hasAllPermission(['manage-feature-preview', 'edit-privileged-setting']) && defaultFeaturesPreview?.length > 0,
 	},
 	{
 		href: '/admin/settings',
 		i18nLabel: 'Settings',
 		icon: 'customize',
-		permissionGranted: (): boolean => hasAtLeastOnePermission(SETTINGS_MANAGEMENT_PERMISSIONS),
+		permissionGranted: (): boolean =>
+			hasAtLeastOnePermission(['view-privileged-setting', 'edit-privileged-setting', 'manage-selected-settings']),
 	},
 ]);

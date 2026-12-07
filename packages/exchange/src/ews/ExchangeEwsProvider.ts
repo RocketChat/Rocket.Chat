@@ -122,10 +122,6 @@ export class ExchangeEwsProvider implements IExchangeProvider {
 		}
 	}
 
-	public cleanup(): void {
-		this.transport.close();
-	}
-
 	/** Asks the folder whether anything moved */
 	private async probeChanges(mailbox: string, from?: string): Promise<{ syncState?: string; changed: boolean }> {
 		let syncState = from;
@@ -486,7 +482,6 @@ export class ExchangeEwsProvider implements IExchangeProvider {
 			}
 
 			photos.push({
-				kind: 'upsert',
 				data,
 				contentType: textOf(firstByTag(attachment, TYPES_NS, 'ContentType')) ?? 'image/jpeg',
 				externalId,
