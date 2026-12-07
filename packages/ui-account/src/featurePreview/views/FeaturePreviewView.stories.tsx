@@ -21,6 +21,7 @@ const features: FeaturePreviewProps[] = [
 		value: false,
 		enabled: true,
 		enableQuery: { name: 'secondarySidebar', value: false },
+		disabledDescription: 'Sidebar_rail_and_secondary_sidebar_cannot_be_combined',
 	},
 	{
 		name: 'roomToolboxLayout',
@@ -45,13 +46,14 @@ const meta = {
 				Feature_preview_page_description:
 					'Welcome to the features preview page! Here, you can enable the latest cutting-edge features that are currently under development and not yet officially released.',
 				Feature_preview_page_callout: 'Feature previews are being tested and may not work as expected.',
-				Feature_preview_unavailable_with_current_selection: 'Not available with the current feature preview selection.',
 				Navigation: 'Navigation',
 				Room: 'Room',
 				Filters_and_secondary_sidebar: 'Filters and secondary sidebar',
 				Filters_and_secondary_sidebar_description: 'Stay on top of important conversations.',
 				Sidebar_rail: 'Sidebar rail',
 				Sidebar_rail_description: 'A compact sidebar.',
+				Sidebar_rail_and_secondary_sidebar_cannot_be_combined:
+					"Sidebar rail and Filters and secondary sidebar can't be used at the same time.",
 				Room_toolbox_layout: 'Room toolbox layout',
 				Room_Toolbox_Layout_description: 'A new layout for the room toolbox.',
 				Cancel: 'Cancel',

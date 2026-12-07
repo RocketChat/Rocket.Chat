@@ -105,8 +105,8 @@ const AdminFeaturePreviewPage = () => {
 														/>
 													</FieldRow>
 													{feature.description && <FieldHint>{t(feature.description)}</FieldHint>}
-													{feature.disabled && <FieldHint>{t('Feature_preview_unavailable_with_current_selection')}</FieldHint>}
 												</Field>
+												{feature.disabled && feature.disabledDescription && <Callout type='info'>{t(feature.disabledDescription)}</Callout>}
 												{feature.imageUrl && <FeaturePreviewImage src={feature.imageUrl} />}
 											</Fragment>
 										))}

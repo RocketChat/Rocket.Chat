@@ -11,6 +11,7 @@ export type FeaturePreviewProps = {
 	value: boolean;
 	enabled: boolean;
 	disabled?: boolean;
+	disabledDescription?: TranslationKey;
 	enableQuery?: {
 		name: FeaturesAvailable;
 		value: boolean;
@@ -61,6 +62,7 @@ export const defaultFeaturesPreview: FeaturePreviewProps[] = [
 		value: false,
 		enabled: true,
 		enableQuery: { name: 'secondarySidebar', value: false },
+		disabledDescription: 'Sidebar_rail_and_secondary_sidebar_cannot_be_combined',
 	},
 ];
 
