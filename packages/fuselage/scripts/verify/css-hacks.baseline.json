@@ -287,15 +287,6 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
-	"Select/Select.styles.scss": {
-		"rules": 2,
-		"nested": 1,
-		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
 	"Sidebar/Sidebar.styles.scss": {
 		"rules": 4,
 		"nested": 3,

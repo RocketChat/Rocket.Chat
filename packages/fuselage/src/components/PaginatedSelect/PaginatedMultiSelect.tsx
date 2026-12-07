@@ -159,6 +159,7 @@ const PaginatedMultiSelect = ({
 						<Chip
 							key={value ?? index}
 							className='rcx-select__chip'
+							capped
 							title={withTitle ? label : undefined}
 							tabIndex={-1}
 							role='option'

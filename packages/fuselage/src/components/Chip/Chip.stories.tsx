@@ -51,6 +51,11 @@ export default {
 			description: 'Renders the text in uppercase, for chips that categorize rather than select.',
 			table: { category: 'Appearance' },
 		},
+		capped: {
+			control: 'boolean',
+			description: 'Truncates the chip past 150px, for a row of chips whose labels can be long.',
+			table: { category: 'Appearance' },
+		},
 		disabled: {
 			control: 'boolean',
 			description: 'Disables the chip and blocks pointer interaction.',
@@ -106,6 +111,14 @@ export const Label: Story = {
 	args: {
 		children: 'Productivity',
 		label: true,
+	},
+};
+
+export const Capped: Story = {
+	args: {
+		children: 'A selected option whose label runs long',
+		capped: true,
+		onClick: action('click'),
 	},
 };
 
