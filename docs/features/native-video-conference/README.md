@@ -158,6 +158,9 @@ MediaPipe's selfie segmenter model finds the participant, and the library blends
   A `manifest.json` (revalidated) names them; every other URL carries its version (runtime version, model checksum,
   picture hash) and is cached for a year. The model is fetched at build time and checked against a pinned SHA-256.
   Nothing is fetched until an effect first starts, apart from the manifest and the preset thumbnails.
+- **The runtime, the model and `@livekit/track-processors` are Apache-2.0,** unlike the rest of the feature. Their
+  license text, notices and the change the patch makes are in `apps/meteor/licenses/THIRD-PARTY-LICENSES.md`, which
+  has to follow any change of model, runtime or patch.
 - **Where it cannot run** (no WebGL2, no `OffscreenCanvas`, hardware acceleration off), no effect is offered, and a
   remembered one stays remembered.
 
