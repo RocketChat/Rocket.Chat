@@ -19,7 +19,7 @@
 
 ### DC-2: No shortcut on access scope
 
-- The following requirements MUST ship in full form: FR-004, FR-009, FR-013, FR-014, FR-015, FR-016, FR-017, FR-022, FR-031, FR-037, FR-038, FR-039, FR-040, FR-043, FR-050, FR-053, FR-054, FR-055, FR-061, and FR-062.
+- The following requirements MUST ship in full form: FR-004, FR-009, FR-013, FR-015, FR-016, FR-017, FR-022, FR-031, FR-037, FR-038, FR-039, FR-040, FR-043, FR-050, FR-053, FR-054, FR-061, and FR-062.
 - FR-056 joins this list when RP-2 ships.
 - A shortcut MUST NOT widen what an agent can read or do beyond its effective scope and room allow list.
 - A shortcut MUST NOT break existing bot accounts, personal access tokens, integrations, or MCP use by human users.
@@ -42,13 +42,13 @@ A room member reads a conversation. Every message, mention, profile, and member-
 
 **Why this priority**: The first job to be done. It addresses the trust and UX gap for every user, not only admins.
 
-**Independent Test**: Register one agent and post a message from it and from a human into a shared room. A member identifies the agent message without opening any menu, then opens the info panel and reads the owner and the capabilities.
+**Independent Test**: Register one agent and post a message from it and from a human into a shared room. A member identifies the agent message without opening any menu, then opens the info panel and reads the owner and the roles.
 
 **Acceptance Scenarios**:
 
 1. **Given** an agent posts a message in a room, **When** a member views the room, **Then** the message header shows an agent badge next to the agent name.
 2. **Given** an agent and a bot account post in the same room, **When** a member views the room, **Then** the agent badge differs from the bot tag.
-3. **Given** a member opens the agent info panel, **When** the panel loads, **Then** it shows the agent type, the description, the owner, the declared capabilities, and the status.
+3. **Given** a member opens the agent info panel, **When** the panel loads, **Then** it shows the agent type, the description, the owner, the agent's roles, and the status.
 4. **Given** a member views the room member list or a mention autocomplete, **When** the list contains an agent, **Then** the agent entry shows the agent badge.
 5. **Given** a member receives a notification for an agent message, **When** the notification appears, **Then** the notification identifies the sender as an agent.
 6. **Given** a human account, **When** that user edits a profile name, avatar, or status, **Then** the user cannot add the agent badge to the account.
@@ -57,21 +57,21 @@ A room member reads a conversation. Every message, mention, profile, and member-
 
 ### User Story 2 - Register an agent (Priority: P1)
 
-An admin registers an agent in the admin form (RP-5) on the Agents page, with its name, username, description, reply mode, and owner. The owner is a human with the agent registration permission, such as the developer who runs the agent. The system creates the agent account with the fixed capability set (SH-009) and shows its scoped credential once. A developer gives the credential to an agent framework, such as Mastra, and the agent connects over the MCP server. The registration paths that an agent framework drives, such as the MCP tool (RP-1) and the OAuth consent (RP-2), move to the next iteration.
+An admin registers an agent in the admin form (RP-5) on the Agents page, with its name, username, description, reply mode, and owner. The owner is a human with the agent registration permission, such as the developer who runs the agent. The system creates the agent account with the agent role and shows its scoped credential once. A developer gives the credential to an agent framework, such as Mastra, and the agent calls the workspace over the MCP server, the REST API, or DDP. The registration paths that an agent framework drives, such as the MCP tool (RP-1) and the OAuth consent (RP-2), move to the next iteration.
 
 **Why this priority**: The onboarding job to be done. Registration replaces a manual bot setup, and the scoped credential closes the security gap of today's bot tokens.
 
-**Independent Test**: An admin registers an agent in the admin form. The agent connects with its credential. The tool list holds only the fixed capability set, and a call to a tool outside it fails.
+**Independent Test**: An admin registers an agent in the admin form. The agent connects with its credential. The tool list holds only the tools whose permissions the agent role and the owner both allow, and a REST call that needs a permission outside them fails.
 
 **Acceptance Scenarios**:
 
-1. **Given** an admin with the agent registration permission, **When** the admin registers an agent in the admin form with a name, a username, a description, a reply mode, and an owner who holds the agent registration permission, **Then** the system creates the agent with the fixed capability set and records the picked owner.
+1. **Given** an admin with the agent registration permission, **When** the admin registers an agent in the admin form with a name, a username, a description, a reply mode, and an owner who holds the agent registration permission, **Then** the system creates the agent with the agent role and records the picked owner.
 2. **Given** a successful registration, **When** the agent receives its credential, **Then** the system shows the secret once and never again.
-3. **Given** a capability set with a capability beyond the agent role or beyond the owner's own permissions, **When** the admin registers the agent, **Then** the system rejects the registration and names each capability it refused.
+3. **Given** an owner who lacks a permission that the agent role holds, **When** the agent makes a call that needs that permission, **Then** the system denies the call and names the permission.
 4. **Given** a user without the agent registration permission, **When** the user tries to register an agent, **Then** the system refuses the registration and creates no agent.
 5. **Given** an agent credential, **When** the agent tries to register another agent on any path, **Then** the system denies the call.
 6. **Given** a new agent, **When** the agent lists the rooms it can reach, **Then** the list is empty until an admin authorizes rooms.
-7. **Given** an agent credential, **When** the agent calls the REST API directly or calls a DDP method, **Then** the system refuses the call, names the MCP server as the entry point, and records the refusal in the audit trail.
+7. **Given** an agent credential, **When** the agent calls a REST endpoint or a DDP method inside its effective scope, **Then** the call succeeds, as the matching MCP tool would.
 8. **Given** an owner without the agent registration permission, **When** the admin registers the agent, **Then** the system refuses the registration and names the missing permission.
 9. **Given** an agent credential, **When** the agent subscribes over DDP to a room on its allow list, **Then** the agent receives the room events only if its effective scope lets it read that room's history.
 
@@ -88,8 +88,8 @@ An admin opens the agent on the Agents page, and adds the rooms where the agent 
 **Acceptance Scenarios**:
 
 1. **Given** an admin with the agent management permission, **When** the admin adds a room to an agent room allow list, **Then** the agent joins the room without a separate manual membership step.
-2. **Given** an agent, **When** the agent tries to read, post in, or join a room outside its room allow list, **Then** the system denies the call, returns an error that names the room, and records the denial in the audit trail.
-3. **Given** an admin removes a room from the agent room allow list, **When** the change saves, **Then** the agent leaves the room and loses access to its history.
+2. **Given** an agent, **When** the agent tries to post in or join a room outside its room allow list, or read a private room outside it, **Then** the system denies the call, returns an error that names the room, and records the denial in the audit trail.
+3. **Given** an admin removes a room from the agent room allow list, **When** the change saves, **Then** the agent leaves the room and loses access to its history, unless the room is public.
 4. **Given** a user without the agent management permission, **When** that user opens the administration area, **Then** the user cannot see the Agents page or change agents.
 5. **Given** a user without the agent management permission, **When** that user adds an agent to a room on any path, **Then** the system refuses the add, names the agent management permission as the requirement, and records the refusal in the audit trail.
 6. **Given** a room owner without the agent management permission, **When** the owner removes an agent from the room, **Then** the agent leaves the room, the room leaves the agent room allow list, and the audit trail records the removal.
@@ -155,7 +155,7 @@ An admin finds an agent on the Agents page. An admin revokes a credential, suspe
 ### Edge Cases
 
 - An agent owner leaves the organization or loses the account: the agent stays active, and the info panel shows no owner until an admin assigns a new owner.
-- An owner loses a permission that the agent declared: the agent loses that capability on its next call.
+- An owner loses a permission that the agent role holds: the agent loses that permission on its next call.
 - An agent credential leaks: an admin revokes it, and every call with it fails from that moment on.
 - An admin narrows an agent scope while the agent holds an open MCP session: the next tool list and the next tool call use the new scope.
 - An admin deletes a room on the agent room allow list: the system removes the room from the list.
@@ -169,9 +169,10 @@ An admin finds an agent on the Agents page. An admin revokes a credential, suspe
 - An approver leaves the room before deciding: the approver can no longer act on the card.
 - An agent posts a card with no approvers in a room where its owner is not a member: the system refuses the card (FR-030).
 - An agent is suspended while its approval card is open: the card still records a decision, and the agent receives it after reactivation.
-- An agent calls a tool that creates a room or a discussion: the new room joins the agent room allow list only if the agent scope allows room creation.
+- An agent calls an endpoint that creates a room or a discussion: the new room joins the agent room allow list only if the agent scope allows room creation.
 - An existing bot account keeps working unchanged, with its current credentials.
-- The MCP server is disabled or unlicensed: no agent can register, and every registered agent call fails. DDP refuses agent logins too. The agent messages and settings stay. The agents work again when the MCP server comes back.
+- The workspace lacks the AI license module: no agent can register, and every agent call fails on every entry point. The agent messages and settings stay. The agents work again when the license comes back.
+- An admin turns off the MCP server: agents lose the MCP tools only. Their REST and DDP calls, registration, and the agent controls keep working.
 - An admin registers the same agent twice: the system creates two separate agents, each with its own credential.
 - Once RP-2 or RP-4 ships, a registration waits for human approval and nobody acts on it: the registration expires and creates no agent.
 - Two agents in ambient mode share a room: through the FR-042 tool, an agent message reaches the other agent only through a mention, so the two agents do not reply to each other in a loop. A DDP subscription delivers every message (FR-054), so a harness that reads DDP must apply the same rule itself.
@@ -184,26 +185,26 @@ An admin finds an agent on the Agents page. An admin revokes a credential, suspe
 #### Agent identity and badge
 
 - **FR-001**: The system MUST support an agent user type, separate from human users and from bot accounts, with its own role and its own system flag.
-- **FR-002**: The system MUST show an agent badge on agent messages, mentions, profiles, member lists, search results, and notifications.
+- **FR-002**: The system MUST show an agent badge on every agent message, whatever send path the agent uses, and on mentions, profiles, member lists, search results, and notifications.
 - **FR-003**: The agent badge MUST differ visibly from the bot tag and from any role tag.
 - **FR-004**: Only the system MUST be able to mark an account as an agent. A user MUST NOT add the agent badge to a human account through a name, an avatar, a status, or a role.
-- **FR-005**: The agent info panel MUST show the agent type, the description, the owner, the declared capabilities, and the status.
+- **FR-005**: The agent info panel MUST show the agent type, the description, the owner, the agent's roles, and the status.
 - **FR-006**: The agent badge MUST meet the platform accessibility rules, so a screen reader announces the sender as an agent.
 
 #### Registration and ownership
 
 - **FR-007**: The admin form (FR-058) MUST be the only registration path in this iteration. The MCP registration tool (RP-1), the OAuth consent (RP-2), and the other paths move to the next iteration. Every path that ships later MUST meet FR-008 to FR-014 the same way.
-- **FR-008**: Every registration path MUST collect a name, a description, a reply mode, and a list of declared capabilities. A capability is an MCP tool. The admin form (FR-058) collects no list and sends a fixed capability set instead (SH-009). Since the admin form is the only path in this iteration, every agent gets that fixed set.
+- **FR-008**: Every registration path MUST collect a name, a description, and a reply mode. An agent declares no capabilities: its roles set what it may do (FR-015). Every agent gets the agent role in this iteration (SH-009).
 - **FR-009**: On the admin form, the admin MUST pick the owner from the humans who hold the agent registration permission. The admin MAY pick themselves. The system MUST refuse an owner without that permission. On every other path, the system MUST record the human identity that authorizes the registration as the owner, and the registrant MUST NOT name another identity.
 - **FR-010**: The system MUST create a new agent with an empty room allow list. A new agent MUST NOT join the workspace default channels.
 - **FR-011**: The system MUST NOT convert an existing bot or human account into an agent.
 - **FR-012**: Every registration path MUST deliver the agent credential once, at registration time.
 - **FR-013**: Only a human identity with the agent registration permission MUST be able to authorize a registration. An agent MUST NOT be able to register or authorize another agent.
-- **FR-014**: The system MUST reject a registration that declares a capability beyond the agent role or beyond the owner's own permissions, and MUST name each refused capability.
+- **FR-014**: *(Removed 2026-12-07.)* Agents declare no capabilities. FR-015 caps each agent permission at the owner's permission.
 - **FR-056**: *(Next iteration, with RP-2.)* A registration that an OAuth token authorizes MUST revoke the OAuth tokens of that client for that human once the agent exists. The registrant keeps only the agent credential.
-- **FR-058**: An admin with the agent registration permission MUST be able to register an agent from the Agents page (RP-5). The form MUST collect the name, the username, the description, the reply mode, and the owner. The agent MUST get the fixed capability set (SH-009). The form MUST meet FR-009 to FR-014 like every other path, and MUST show the agent credential once (FR-012).
+- **FR-058**: An admin with the agent registration permission MUST be able to register an agent from the Agents page (RP-5). The form MUST collect the name, the username, the description, the reply mode, and the owner. The agent MUST get the agent role (SH-009). The form MUST meet FR-009 to FR-014 like every other path, and MUST show the agent credential once (FR-012).
 - **FR-059**: An agent MUST take a license seat. Every registration path MUST refuse a registration when the workspace has no free seat.
-- **FR-060**: While the workspace lacks the AI license module or the MCP server is off, the Agents page MUST NOT show the agent-specific controls, and the system MUST refuse an edit of the agent-specific properties. An admin MUST still be able to list agents, revoke an agent credential, and delete an agent user on the Agents page. The agent badge and the info panel stay.
+- **FR-060**: While the workspace lacks the AI license module, every agent call MUST fail on every entry point, the Agents page MUST NOT show the agent-specific controls, and the system MUST refuse an edit of the agent-specific properties. An admin MUST still be able to list agents, revoke an agent credential, and delete an agent user on the Agents page. The agent badge and the info panel stay.
 
 #### Registration paths to evaluate
 
@@ -219,24 +220,24 @@ Decided 2026-12-04: only RP-5 ships in this iteration. The plan records the othe
 | RP-4 | Pending self-registration: the agent registers without a human, and the agent stays pending until a permitted human approves it in a queue | The human who approves it | Open ecosystems with many agents | Abuse and spam limits on unauthenticated registration |
 | RP-5 | Admin form: an admin creates the agent on the Agents page | The admin | Operators who prefer manual control | Decided: the only path in this iteration (FR-058) |
 | RP-6 | Apps Engine: an installed app declares its agents, and installation registers them | The admin who installs the app | Agents shipped as Marketplace apps | How app permissions map to declared capabilities |
-| RP-7 | REST registration: the same contract as RP-1 over the REST API | Same as RP-1 | Humans who register an agent without an MCP client. The agent itself still calls over MCP (FR-053) | Whether it differs from RP-1 at all |
+| RP-7 | REST registration: the same contract as RP-1 over the REST API | Same as RP-1 | Humans who register an agent without an MCP client | Whether it differs from RP-1 at all |
 
 #### Scoped credential
 
-- **FR-015**: The agent credential MUST grant only the effective scope: the declared capabilities that both the agent role and the owner's current permissions allow, inside the room allow list.
-- **FR-016**: The system MUST recompute the effective scope on each call, so a change to the role, the owner's permissions, or the room allow list takes effect on the next call.
-- **FR-017**: The system MUST deny every call outside the effective scope, with an error that names the missing capability or room, and MUST record each denial in the audit trail.
+- **FR-015**: The agent credential MUST grant only the effective scope: each permission that both the agent's roles and the owner's current permission in the same scope allow, with posts and joins bound by the room allow list and reads by FR-022.
+- **FR-016**: The system MUST recompute the effective scope on each call, so a change to the agent's roles, the owner's permissions, or the room allow list takes effect on the next call.
+- **FR-017**: The system MUST deny every call outside the effective scope, with an error that names the missing permission or room. The audit trail MUST record each denial by an agent-specific rule: the owner cap, the room allow list, suspension, and the post limit. It MUST hold at most one entry per agent per rule per minute.
 - **FR-018**: An admin MUST be able to revoke and rotate an agent credential, and the change MUST take effect for the next call. The owner gets these controls in the next iteration; the plan records a shortcut.
 - **FR-019**: An agent MUST NOT be able to log in through the interactive login screen.
-- **FR-053**: The REST API MUST refuse an agent credential, unless the workspace MCP server makes the call on behalf of the agent. The refusal MUST name the MCP server as the entry point for agents.
-- **FR-054**: The realtime connection (DDP) MUST accept an agent credential for subscriptions only. A subscription MUST deliver only events from the allowed rooms and direct messages whose history the agent's effective scope lets it read. The reply mode does not filter DDP events. DDP MUST refuse every agent method call except the login itself.
-- **FR-055**: The audit trail MUST record each refusal under FR-053 and FR-054, with at most one entry per agent per entry point per minute.
+- **FR-053**: An agent MUST be able to call any REST endpoint and MCP tool with its credential. The effective scope (FR-015) and the room allow list (FR-022) MUST govern each call the same way on every entry point. The MCP server adds agent-specific tools (FR-029, FR-041, FR-042); it is not the only entry point.
+- **FR-054**: The realtime connection (DDP) MUST accept an agent credential for methods and subscriptions, under FR-053. A subscription MUST deliver only events from the rooms the agent may read under FR-022, and only when its effective scope lets it read their history. The reply mode does not filter DDP events.
+- **FR-055**: *(Removed 2026-12-07.)* No entry point refuses an agent credential, so no entry-point refusal exists to audit.
 
 #### Room-level authorization
 
 - **FR-020**: An admin with the agent management permission MUST be able to add rooms to and remove rooms from an agent room allow list.
 - **FR-021**: The system MUST add the agent to a room when an admin adds the room, and remove it when an admin removes the room.
-- **FR-022**: An agent MUST NOT read, post in, or join a room outside its room allow list.
+- **FR-022**: An agent MUST NOT post in or join a room outside its room allow list. An agent MUST NOT read a private room or a direct message outside it. An agent MAY read a public room outside it, like any user.
 - **FR-061**: The room allow list MUST be the set of rooms where the agent is a member. The system MUST NOT keep a separate list.
 - **FR-062**: The system MUST refuse to add an agent to a room, on every path, unless the actor holds the agent management permission. The refusal MUST name that permission.
 - **FR-063**: A user who may remove members from a room MUST be able to remove an agent from it. A removal only narrows the agent scope, so it needs no agent permission.
@@ -247,10 +248,10 @@ Decided 2026-12-04: only RP-5 ships in this iteration. The plan records the othe
 
 - **FR-024**: Each agent MUST have one reply mode: mention, ambient, or autonomous. An admin MUST be able to change it.
 - **FR-025**: An agent in mention mode MUST receive only the messages that mention it in allowed rooms, and the messages in its direct messages. An agent in ambient or autonomous mode MUST receive every message in its allowed rooms and direct messages. A message from another agent MUST reach an agent only when it mentions that agent. This rule governs the FR-042 tool. DDP subscriptions follow FR-054.
-- **FR-026**: When an agent replies to a message in a room, the reply MUST go to the thread of that message by default.
+- **FR-026**: When an agent replies to a message in a room through the agent reply endpoint or tool, the reply MUST go to the thread of that message by default. A generic send endpoint places a message where the agent asks, under the platform rules.
 - **FR-027**: When an agent replies in a direct message with a human, the reply MUST go to the conversation, not to a thread.
-- **FR-028**: An agent in autonomous mode MUST be able to post a message without a triggering message in the main timeline of an allowed room.
-- **FR-057**: An agent MUST be able to add non-interactive UiKit blocks to each message it posts under FR-026 to FR-028. The system MUST reject a message with an invalid block or an interactive element, with an error that names each rejected block. An interactive element is any element that sends a block action, for example a button, a select, an overflow menu, or an input.
+- **FR-028**: An agent in autonomous mode MUST be able to post a message without a triggering message in the main timeline of an allowed room, through the agent post endpoint or tool. Only the agent post endpoint checks the reply mode.
+- **FR-057**: An agent MUST be able to add non-interactive UiKit blocks to each message it posts under FR-026 to FR-028. On every send path, the system MUST reject an agent message with an invalid block or an interactive element, with an error that names each rejected block. An interactive element is any element that sends a block action, for example a button, a select, an overflow menu, or an input.
 
 #### Approval card
 
@@ -266,17 +267,17 @@ Decided 2026-12-04: only RP-5 ships in this iteration. The plan records the othe
 
 - **FR-036**: The MCP server MUST evaluate its tool catalog against agent needs and add the tools that the requirements in this spec call for.
 - **FR-037**: The workspace MCP server MUST accept an agent credential.
-- **FR-038**: The MCP server MUST list to an agent only the tools in its effective scope.
-- **FR-039**: Every MCP tool call by an agent MUST obey the effective scope and the room allow list.
-- **FR-040**: Search, directory, and autocomplete tools MUST return to an agent only the rooms on its room allow list and the users in those rooms.
-- **FR-041**: The MCP server MUST offer a tool that returns the calling agent's owner, declared capabilities, effective scope, reply mode, and room allow list.
+- **FR-038**: The MCP server MUST list to an agent only the tools whose permissions its effective scope holds.
+- **FR-039**: Every agent call, over MCP, REST, or DDP, MUST obey the effective scope and the room allow list.
+- **FR-040**: Search, directory, and autocomplete endpoints and tools MUST return to an agent only the rooms it may read under FR-022, and the users that the platform rules show to any user.
+- **FR-041**: The MCP server MUST offer a tool that returns the calling agent's owner, roles, effective scope, reply mode, and room allow list.
 - **FR-042**: The MCP server MUST offer a tool that returns the messages for the calling agent since a given point, as its reply mode defines them, across its allowed rooms and direct messages.
-- **FR-043**: The agent role MUST NOT allow the MCP tools that manage users, ban or mute users, change room settings, or archive rooms.
+- **FR-043**: The agent role MUST NOT hold the permissions to manage users, ban or mute users, change room settings, or archive rooms.
 
 #### Delivery and load
 
 - **FR-049**: An agent MUST learn of each message that its reply mode delivers to it within 5 seconds of the post.
-- **FR-050**: The system MUST limit each agent to 60 posted messages per minute. A post over the limit MUST fail with an error that states when the agent may post again.
+- **FR-050**: The system MUST limit each agent to 60 posted messages per minute, across every send path. A post over the limit MUST fail with an error that states when the agent may post again.
 - **FR-051**: Agent load MUST NOT slow message delivery for human users.
 - **FR-052**: Each agent MUST have one active credential at a time. The platform does not detect two harness instances that share one credential in this iteration (SH-002).
 
@@ -299,21 +300,20 @@ The plan's research phase MUST answer each question below and record the answer 
 | RQ-1 | How does an agent harness learn of events: mentions, room messages, direct messages, and approval decisions? Candidates: MCP notifications or subscriptions, DDP subscriptions (FR-054), a pub/sub channel, webhooks, and polling of the FR-042 tool. | FR-025, FR-034, FR-042, FR-049 | This is message delivery to the agent, not the excluded streaming of agent replies. Polling of FR-042 is the fastest path, if it meets FR-049. |
 | RQ-2 | Can the platform detect or block one credential in use by two harness instances, and at what cost? | FR-052, SH-002 | The answer feeds the next iteration. It does not block this iteration. |
 | RQ-3 | Do the REST API rate limits that the MCP server inherits meet FR-050 and FR-051? If not, which agent-specific guards are needed, for example per-agent limits or a cap on posts at agent start-up? | FR-050, FR-051 | Agents can post in bursts, for example a mass post at start-up. |
-| RQ-4 | Do one agent role and declared capabilities per MCP tool give enough control, or does the agent need finer scope, for example per room or read versus write? | FR-014, FR-015, FR-043 | The spec decides one agent role on the existing permissions. A finer model is a spec change. |
-| RQ-5 | How does an agent learn to compose valid UiKit blocks? Candidates: the JSON schema in the MCP tool input, an MCP resource or prompt with the UiKit reference and examples, a published skill for agent frameworks, and validation errors that state the fix. | FR-036, FR-057 | The agent sees only what the MCP server exposes, so the answer must reach the agent through MCP. |
+| RQ-4 | Does one agent role, capped by the owner's permissions, give enough control, or does the agent need finer scope, for example per room or read versus write? | FR-015, FR-043 | The spec decides one agent role on the existing permissions. A finer model is a spec change. |
+| RQ-5 | How does an agent learn to compose valid UiKit blocks? Candidates: the JSON schema in the MCP tool input, an MCP resource or prompt with the UiKit reference and examples, a published skill for agent frameworks, and validation errors that state the fix. | FR-036, FR-057 | The answer must reach an agent that speaks only MCP. |
 
 ### Key Entities
 
-- **Agent**: A user of the agent type. It holds a name, a description, an avatar, an owner, a reply mode, a status (active, suspended), declared capabilities, and a room allow list.
+- **Agent**: A user of the agent type. It holds a name, a description, an avatar, an owner, a reply mode, a status (active, suspended), its roles, and a room allow list.
 - **Agent role**: The role that every agent holds. It sets the widest scope that any agent can reach.
-- **Declared capabilities**: The MCP tools that an agent asks for at registration.
-- **Effective scope**: The declared capabilities that both the agent role and the owner's current permissions allow, inside the room allow list.
+- **Effective scope**: The permissions that both the agent's roles and the owner's current permission in the same scope allow. The room allow list bounds posts and joins; FR-022 bounds reads.
 - **Room allow list**: The rooms where the agent is a member (FR-061). Only an actor with the agent management permission adds an agent to a room.
-- **Agent credential**: A secret that authenticates one agent on the MCP server, and on DDP for subscriptions only. It holds an issue date and a status (active, revoked).
+- **Agent credential**: A secret that authenticates one agent on the MCP server, the REST API, and DDP. It holds an issue date and a status (active, revoked).
 - **Registration path**: A way for an agent to come to exist, such as the admin form, the MCP tool, an OAuth consent, or a registration token. Every path produces the same agent entity. Only the admin form ships in this iteration.
 - **Agent owner**: The human who answers for the agent: on the admin form, the human the admin picks; on other paths, the human who authorized the registration. The info panel shows the owner, and the MCP server returns it.
 - **Reply mode**: How an agent receives messages: mention, ambient, or autonomous.
-- **Agent audit entry**: A record in the existing platform audit trail of one change to an agent, one approval decision, or one denied agent call.
+- **Agent audit entry**: A record in the existing platform audit trail of one change to an agent, one approval decision, or one agent call that an agent-specific rule denied (FR-017).
 - **Approval card**: An in-channel card that an agent posts to ask for human sign-off. It holds the request, the approvers, the expiry, the state (pending, approved, rejected, expired), the approver who decided, and the time.
 
 ## Success Criteria *(mandatory)*
@@ -322,11 +322,11 @@ The plan's research phase MUST answer each question below and record the answer 
 
 - **SC-001**: In a usability test, 95% of participants identify which participant in a room is an agent within 5 seconds, without opening a menu.
 - **SC-002**: An admin registers an agent, and a developer connects it and posts a first reply in an authorized room in under 10 minutes, with the published documentation only.
-- **SC-003**: 100% of agent calls outside the effective scope or room allow list fail, in a test suite that covers every public action and every MCP tool.
+- **SC-003**: 100% of agent calls outside the effective scope or room allow list fail, in a test suite that covers each permission of the agent role and a room outside the allow list, over MCP, REST, and DDP.
 - **SC-004**: A revoked or rotated credential fails on the next call, within 5 seconds of the revocation.
-- **SC-005**: 100% of agent changes, approval decisions, and denied agent calls appear in the audit trail with an actor and a time. Refusals under FR-053 and FR-054 follow the cap in FR-055.
+- **SC-005**: 100% of agent changes and approval decisions appear in the audit trail with an actor and a time. Denied agent calls appear under the rules and the cap in FR-017.
 - **SC-006**: Zero manual room membership steps are needed after an admin sets the room allow list.
-- **SC-007**: 100% of agent replies to room messages land in the thread of the triggering message, in a test that covers the three reply modes.
+- **SC-007**: 100% of agent replies to room messages through the agent reply tool land in the thread of the triggering message, in a test that covers the three reply modes.
 - **SC-008**: An approver decides on an approval card with one click, and the agent can read the decision within 5 seconds.
 - **SC-009**: 95% of the messages delivered to an agent reach it within 5 seconds of the post, under the load in SC-010.
 - **SC-010**: With 10 agents that each post at the limit, the time for a human message to reach other humans stays within 10% of the time with no agents.
@@ -342,8 +342,8 @@ The plan's research phase MUST answer each question below and record the answer 
 - The approval card asks for sign-off. The agent honors the decision. The platform does not block the agent action itself.
 - The approval card uses the UiKit message surface. UiKit PR #43485 is merged (commit `42f9f7efa46`), so the dependency is in place.
 - The audit trail is the existing platform audit trail.
-- Agent workloads run outside Rocket.Chat and call it over the workspace MCP server only. They may receive events over DDP subscriptions.
-- The workspace MCP server keeps its current license and enable setting, and its current behavior for human users.
+- Agent workloads run outside Rocket.Chat and call it over the workspace MCP server, the REST API, or DDP. Fine-grained policy for agents waits for a platform-wide policy layer.
+- The workspace MCP server keeps its current license and enable setting, and its current behavior for human users. Its enable setting gates only the MCP route, not agents.
 - FR-041 and FR-042 are the tool gaps found so far, besides the registration tool. The plan phase reviews the full MCP tool catalog under FR-036.
 - Mobile and desktop clients show the agent badge after the web client (SH-001).
 - Existing bot accounts, personal access tokens, and integrations keep working unchanged.
@@ -415,3 +415,12 @@ The plan's research phase MUST answer each question below and record the answer 
 - Q: Where does an owner without the agent management permission revoke, rotate, or suspend their agent? → A: Nowhere in this iteration. Only admins use these controls. FR-018 and FR-046 drop the owner, and the plan records a shortcut. The owner still must hold the agent registration permission (FR-009), so owner controls can arrive later without a data change.
 - Q: Does User Story 6 (revoke, rotate, suspend, and delete an agent) move from P2 to P1? → A: Yes. All its controls ship on the Agents page in this iteration.
 - Q: What happens when an agent posts an approval card with no approvers, in a room where its owner is not a member? → A: The system refuses the card and returns an error that tells the agent to name approvers who are room members (FR-030).
+
+### Session 2026-12-07
+
+- Q: May an agent call only the MCP server? → A: No. An agent calls any REST endpoint, DDP method, or MCP tool it knows. The MCP server only adds agent-specific tools. Access control for agents waits for a platform-wide policy layer; for now, the agent's roles, its room memberships, and its owner's permissions bound it. (This answer replaces the 2026-11-19 answers on the MCP server as the only entry point, on DDP subscriptions only, and on the audit of refused entry points.)
+- Q: How does an agent's scope work once agents can call any endpoint? → A: Agents declare no capabilities. The effective scope is each permission of the agent's roles, capped by the owner's permission in the same scope, inside its room memberships. The MCP tool list shows only the tools whose permissions the agent passes. (This answer replaces the 2026-11-18 answer on declared MCP capabilities and the 2026-11-23 fixed capability set.)
+- Q: Must an agent be a room member to read a public room? → A: No. An agent reads public rooms like any user. The room allow list bounds posts, joins, and reads of private rooms and direct messages.
+- Q: Do agents keep working over REST and DDP while the MCP server is off or the AI license is missing? → A: Agent calls fail on every entry point only without the AI license module. The MCP enable setting gates only the MCP route. (This answer replaces the 2026-11-19 answer that ties agents to the MCP server.)
+- Q: Which agent denials must the audit trail record? → A: Only the denials by an agent-specific rule (the owner cap, the room allow list, suspension, and the post limit), at most one entry per agent per rule per minute.
+- Q: Which agent message rules apply when an agent posts through a generic send endpoint? → A: The shared send path enforces the badge flag, the post limit, the room allow list, and the block allow list. Reply placement and the autonomous-only main timeline stay on the agent reply and post endpoints.

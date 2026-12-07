@@ -5,7 +5,7 @@ This guide proves the feature end to end on a local workspace. Shapes: [contract
 ## Prerequisites
 
 - A local workspace from source ([docs/getting-started.md](../../docs/getting-started.md)), with an EE license that includes the AI add-on.
-- The setting `MCP_Enabled` is on.
+- The setting `MCP_Enabled` is on. Agents need only the AI license module; the setting gates the MCP route alone.
 - An admin account and a second human account (`alice`) in the room `#general`.
 - A PAT for the admin, in `ADMIN_ID` and `ADMIN_TOKEN`.
 
@@ -24,10 +24,10 @@ Give `alice` a role that holds `register-agents`, so she can own an agent.
 1. As the admin, open Administration → Agents. Expected: the page lists no agent. Administration → Users lists no agent either.
 2. Click "Register agent". Fill in the name, the username `qs-agent`, the description, and the reply mode `mention`. In the owner picker, type `ali`. Expected: `alice` appears. A user without `register-agents` does not.
 3. Pick `alice` and save. Expected: the view shows the user id and the token once. Store them in `AGENT_ID` and `AGENT_TOKEN`. The audit trail holds `agent.registered` with the admin as the actor and `alice` as the owner.
-4. Close the view and open the agent. Expected: the token is gone. The info panel shows `alice` as the owner and the fixed capability set (SH-009).
+4. Close the view and open the agent. Expected: the token is gone. The info panel shows `alice` as the owner and the `agent` role (SH-009).
 5. Call `agents.register` with the admin PAT and an `ownerId` of a user without `register-agents`. Expected: `error-agent-owner-not-allowed` naming `register-agents`.
 6. As a user without `manage-agents`, open the administration area. Expected: no "Agents" menu item.
-7. Turn off `MCP_Enabled`. Expected: the "Register agent" button, the edit view, and the suspend and rotate actions are hidden. The list and the revoke and delete actions still show. Turn it back on.
+7. Use a license without the AI module. Expected: the "Register agent" button, the edit view, and the suspend and rotate actions are hidden. The list and the revoke and delete actions still show. Restore the license.
 8. `tools/list` with the admin PAT holds no registration tool.
 
 ## Scenario 1b: Seat limit (FR-059)
@@ -41,9 +41,9 @@ curl -s "$MCP" -H "Content-Type: application/json" -H "X-User-Id: $AGENT_ID" -H 
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-Expected: exactly `get_agents_me` and the fixed capability set (SH-009).
+Expected: the agent-only tools, and each catalog tool whose route permissions the `agent` role and `alice` both hold. No tool that manages users or room settings shows (FR-043).
 
-`call "$AGENT_ID" "$AGENT_TOKEN" get_chat_search '{"roomId":"GENERAL","searchText":"x"}'` returns `error-agent-capability-not-allowed`. `call "$AGENT_ID" "$AGENT_TOKEN" get_agents_me '{}'` shows an empty `allowedRooms`. The agent is a member of no default channel (FR-010).
+Remove `view-joined-room` from `alice`'s roles. Expected: the next `tools/list` drops `get_agents_messages`, and a call to it fails with the route's permission error and writes `agent.call.denied` with the rule `owner-cap`. Restore the permission. `call "$AGENT_ID" "$AGENT_TOKEN" get_agents_me '{}'` shows an empty `allowedRooms`. The agent is a member of no default channel (FR-010).
 
 ## Scenario 3: Authorize a room (US3)
 
@@ -53,7 +53,7 @@ Expected: exactly `get_agents_me` and the fixed capability set (SH-009).
 4. As `alice`, who lacks `manage-agents`, run `/invite @qs-agent` in a room she owns. Expected: the command fails with an error that names `manage-agents`, the agent is not a member, and the audit trail holds `agent.room.add.refused` (FR-062, FR-064).
 5. As `alice`, create a private group with `qs-agent` in the members. Expected: the creation fails with the same error.
 6. As the admin, invite `qs-agent` to `alice`'s room from the member list. Expected: the agent joins, `get_agents_me` lists the room, and the audit trail holds `agent.room.added`.
-7. As `alice`, the room owner, remove `qs-agent` from the member list. Expected: the agent leaves, the next agent call in that room fails with `error-agent-room-not-allowed`, and the audit trail holds `agent.room.removed` with `alice` as the actor (FR-063).
+7. As `alice`, the room owner, remove `qs-agent` from the member list. Expected: the agent leaves, the next agent post in that room fails with `error-agent-room-not-allowed`, and the audit trail holds `agent.room.removed` with `alice` as the actor (FR-063).
 
 ## Scenario 4: Mention and reply in a thread (US4, US1)
 
@@ -89,19 +89,21 @@ Use `qs-agent`, with `#general` on its allow list. `alice`, the owner, is a memb
 4. As `alice`, the owner, call `POST /api/v1/agents.suspend` with her PAT. Expected: `403`. Owner controls wait (SH-011).
 5. Try to log in as `qs-agent` on the login screen. Expected: the login fails.
 
-## Scenario 7b: MCP server as the only entry point (FR-053 to FR-055)
+## Scenario 7b: Every entry point under one scope (FR-053, FR-054)
 
-Use an agent with `get_agents_messages` and `#general` on its allow list. Contract: [contracts/ddp-agents.md](contracts/ddp-agents.md).
+Use an agent with `#general` on its allow list, and a private group `#secret` off it. Contract: [contracts/ddp-agents.md](contracts/ddp-agents.md).
 
-1. `curl -s http://localhost:3000/api/v1/agents.me -H "X-User-Id: $AGENT_ID" -H "X-Auth-Token: $AGENT_TOKEN"`. Expected: `403` with `error-agent-mcp-only` and `details.entryPoint` `/api/v1/mcp`.
-2. Repeat the call five times inside one minute. Expected: the audit trail holds one `agent.entry.refused` entry with the entry point `rest`.
-3. `curl -s http://localhost:3000/api/v1/login -d '{"resume":"'$AGENT_TOKEN'"}' -H "Content-Type: application/json"`. Expected: the login fails.
-4. Open a DDP client on `ws://localhost:3000/websocket` and log in with `{"resume":"<AGENT_TOKEN>"}`. Expected: the login succeeds.
-5. Subscribe to `stream-room-messages` for `GENERAL`. As `alice`, post `no mention here`. Expected: the agent receives the message, whatever its reply mode.
-6. Subscribe to `stream-room-messages` for a room off the allow list. Expected: `nosub` with an error.
-7. Call the method `sendMessage`. Expected: `error-agent-mcp-only`. The audit trail holds one `agent.entry.refused` entry with the entry point `ddp-method`.
-8. Remove `#general` from the allow list. Expected: the server closes the socket. After a new login, the subscription to `GENERAL` gets `nosub`.
-9. Turn off `MCP_Enabled`. Expected: the socket closes, the DDP login fails with `error-agent-mcp-unavailable`, and `agents.register` fails for the admin. Turn it back on. Expected: the agent calls and the DDP login work again with the same token.
+1. `curl -s http://localhost:3000/api/v1/agents.me -H "X-User-Id: $AGENT_ID" -H "X-Auth-Token: $AGENT_TOKEN"`. Expected: `200` with the same body as `get_agents_me`.
+2. `chat.postMessage` with the agent PAT to `#general`. Expected: the message posts with the agent badge (`agent: true`).
+3. `chat.postMessage` with the agent PAT to `#secret`. Expected: `error-agent-room-not-allowed`. Repeat it five times inside one minute. Expected: one `agent.call.denied` entry with the rule `room`.
+4. `curl -s http://localhost:3000/api/v1/login -d '{"resume":"'$AGENT_TOKEN'"}' -H "Content-Type: application/json"`. Expected: the login fails.
+5. Open a DDP client on `ws://localhost:3000/websocket` and log in with `{"resume":"<AGENT_TOKEN>"}`. Expected: the login succeeds.
+6. Subscribe to `stream-room-messages` for `GENERAL`. As `alice`, post `no mention here`. Expected: the agent receives the message, whatever its reply mode.
+7. Subscribe to `stream-room-messages` for `#secret`. Expected: `nosub` with an error.
+8. Call the method `sendMessage` in `#general`. Expected: the message posts with the agent badge, and the call counts against the post limit.
+9. Remove `#general` from the allow list. Expected: the server closes the socket. After a new login, a post to `#general` fails with `error-agent-room-not-allowed`.
+10. Turn off `MCP_Enabled`. Expected: the MCP call fails, and REST and DDP keep working. Turn it back on.
+11. Use a license without the AI module. Expected: the socket closes, the DDP login and every REST call fail with `error-agent-unlicensed`, and `agents.register` fails for the admin. Restore the license. Expected: the same token works again.
 
 ## Scenario 8: No regression (DC-2)
 
@@ -112,12 +114,12 @@ Use an agent with `get_agents_messages` and `#general` on its allow list. Contra
 
 ```bash
 cd apps/meteor
-yarn testunit                                        # guard, scope, reply placement, rate counter
-yarn .testapi 'tests/end-to-end/api/agents*.ts'       # MCP scope suite (SC-003), REST refusal, DDP subscriptions
+yarn testunit                                        # owner cap, room pre-check, send check, denial audit, reply placement
+yarn .testapi 'tests/end-to-end/api/agents*.ts'       # scope suite over MCP, REST, and DDP (SC-003)
 yarn test:e2e --grep agent                           # Agents page, registration form, badge, allow list, approval card
 ```
 
-The API test suite covers every route in the agent tool table and a sample of routes outside it (SC-003). See [plan.md](plan.md#testing).
+The API test suite covers each permission of the `agent` role, with and without the owner, and a room off the allow list, over MCP, REST, and DDP (SC-003). See [plan.md](plan.md#testing).
 
 ## Amendment A-1: Long poll (proposed, F-9)
 

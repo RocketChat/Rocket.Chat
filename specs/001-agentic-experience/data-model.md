@@ -17,10 +17,9 @@ The agent reuses the `users` collection. The existing fields `_id`, `username`, 
 | `agent.ownerId` | `string \| null` | The human the admin picks on the registration form (FR-009). The owner must be an active human whose roles hold `register-agents`. Only an admin can change it, under the same rule (FR-045). `null` after the owner is deleted (D-11). |
 | `agent.description` | `string` | 1 to 500 characters. |
 | `agent.replyMode` | `'mention' \| 'ambient' \| 'autonomous'` | Required (FR-024). |
-| `agent.capabilities` | `string[]` | MCP tool names from the agent tool table. Fixed at registration (FR-008, FR-014). |
 | `agent.status` | `'active' \| 'suspended'` | Default `active` (FR-046). |
 | `agent.postWindow` | `{ start: Date; count: number }` | The FR-050 counter (RQ-3). Internal. No endpoint returns it. |
-| `agent.refusalAuditAt` | `{ rest?: Date; 'ddp-method'?: Date; 'ddp-subscription'?: Date }` | The last audited refusal per entry point (FR-055, D-17). Internal. No endpoint returns it. |
+| `agent.denialAuditAt` | `{ 'owner-cap'?: Date; room?: Date; suspended?: Date; rate?: Date }` | The last audited denial per rule (FR-017, D-17). Internal. No endpoint returns it. |
 
 ### State transitions
 
@@ -52,9 +51,10 @@ The `Agents` model (`AgentsRaw extends UsersRaw`, interface `IAgentsModel extend
 | `unsetAgentOwnerByOwnerId(ownerId)` | Runs on owner deletion (D-11). |
 | `replaceAgentCredential(id, hashedToken)` | Removes every login token and adds one PAT (rotation). The PAT `createdAt` is the credential issue date. |
 | `incrementAgentPostCount(id, windowStart)` | Counts a post inside the window atomically, and returns the new count. It resets the count when the window changes. |
-| `claimAgentRefusalAuditSlot(id, entryPoint, now)` | Sets `agent.refusalAuditAt.<entryPoint>` to `now` only when it is unset or older than 60 s. It returns `true` when it wrote (D-17). |
+| `claimAgentDenialAuditSlot(id, rule, now)` | Sets `agent.denialAuditAt.<rule>` to `now` only when it is unset or older than 60 s. It returns `true` when it wrote (D-17). |
+| `findOneAgentOwnerById(id, options)` | Reads `agent.ownerId` for the owner cap (D-3). |
 | `findPaginatedAgents(searchTerm, options)` | Lists the agents for the Agents page, matched by name or username (D-21). |
-| `findAgentIds(options)` | Lists every agent id, for the forced logout when the MCP server turns off (D-18). |
+| `findAgentIds(options)` | Lists every agent id, for the forced logout when the license loses the AI module (D-18). |
 
 Revocation reuses `unsetLoginTokens(userId)`, inherited from `UsersRaw`.
 
@@ -88,50 +88,37 @@ Only an actor with `manage-agents` adds an agent to a room (FR-062, D-19). Any m
 | `view-joined-room`, `view-d-room` | Existing permissions | Add `agent` |
 | `api-bypass-rate-limit` | Existing permission | Add `agent` (RQ-3) |
 
-The agent role holds no other permission. In particular it does not hold `view-c-room`, `view-outside-room`, `view-room-administration`, `create-c`, `create-p`, `create-d`, or any user-management, ban, mute, archive, or room-settings permission (FR-043).
+The agent role holds no other permission. In particular it does not hold `view-c-room`, so an agent reads a public channel it did not join only after an admin grants that permission to the role (FR-022). It does not hold `view-outside-room`, `view-room-administration`, `create-c`, `create-p`, `create-d`, or any user-management, ban, mute, archive, or room-settings permission (FR-043).
 
-## Effective scope (computed per call, never stored)
+## Effective scope (computed per check, never stored)
 
 ```text
-effectiveScope(agent) =
-  agent.capabilities
-  ∩ AGENT_TOOLS
-  ∩ { tool | the agent role holds every permission in tool.permissions }
-  ∩ { tool | agent.ownerId is set and the owner holds every permission in tool.permissions }
-  ∪ { 'get_agents_me' }
+agentHasPermission(agent, permission, scope) =
+  the agent role holds permission in scope
+  ∧ agent.agent.ownerId is set
+  ∧ the owner holds permission in scope
 ```
 
-Room check per call: the agent holds a subscription to the room whose `status` is not `INVITED` (FR-061). A direct message passes the same check.
+The `Authorization` service applies it in `hasPermission`, `hasAllPermission`, and `hasAtLeastOnePermission` for a subject whose roles hold `agent` (D-3). It applies on every entry point.
 
-The computation and `AGENT_TOOLS` live in `packages/authorization/src/agents/`, so the REST guard and the DDP stream checks in both deployments use one rule (D-16).
+Room rules (FR-022, FR-061):
+
+| Action | Rule | Where |
+|--------|------|-------|
+| Read a private room or a direct message | The agent holds a subscription whose `status` is not `INVITED`. | `canAccessRoom` pre-check |
+| Read a public channel | The platform rules, as for any user. | `canAccessRoom` |
+| Post | The agent holds a subscription whose `status` is not `INVITED`. | `agentSendCheck` in the shared send path |
+| Join | Refused unless the actor holds `manage-agents`. | The FR-062 check (D-19) |
 
 ## Entry points (FR-053, FR-054)
 
 | Entry point | Agent credential | Check |
 |-------------|------------------|-------|
-| `POST /api/v1/mcp` | Accepted | The MCP route checks, then the guard on each loopback call. |
-| Any other REST route | Refused with `error-agent-mcp-only`, unless the request carries the dispatch secret | The guard (D-15). |
+| `POST /api/v1/mcp` | Accepted while `MCP_Enabled` is on | The MCP route checks, then the REST checks on each loopback call. |
+| Any other REST route | Accepted | `agentGuard` (license, suspension, call cap), then the route's own checks under D-3. |
 | REST `login`, the login screen | Refused | `canAgentLogIn` (D-13). |
 | DDP `login` with `resume` | Accepted | `canAgentLogIn` (D-13). |
-| DDP methods other than `login` | Refused with `error-agent-mcp-only` | `checkAgentDdpCall` (D-16). |
-| DDP `stream-room-messages`, `stream-notify-room` | Accepted per room | `Authorization.canAgentReadRoomEvents` (D-16). |
-| Other DDP subscriptions | Refused | `checkAgentDdpCall` (D-16). |
-
-## DDP session field
-
-| Field | Type | Rules |
-|-------|------|-------|
-| `Session.userType` | `string \| undefined` | In `@rocket.chat/ddp-server`. The login method sets it from the login result. It is not stored. |
-
-## Agent tool table entry (`AGENT_TOOLS`, code constant)
-
-| Field | Type | Meaning |
-|-------|------|---------|
-| `name` | `string` | The MCP tool name, the same as in the catalog. |
-| `method`, `path` | `string` | The REST route that the tool calls. |
-| `permissions` | `string[]` | The permissions that the agent role and the owner must both hold. |
-| `roomArg` | `'roomId' \| 'rid' \| 'msgId' \| 'tmid' \| null` | The argument the guard resolves to a room. `msgId` and `tmid` resolve through `Messages.findOneById` with a projection of `rid`. |
-| `posts` | `boolean` | The FR-050 counter applies. |
+| DDP methods and subscriptions | Accepted | The method's or the publication's own checks under D-3. |
 
 ## AgentApproval (new collection `rocketchat_agent_approvals`)
 
@@ -191,14 +178,13 @@ The reply-mode filter (D-10) runs in the endpoint, not in the model.
 
 | Key | Data | Actor |
 |-----|------|-------|
-| `agent.registered` | agent id, owner id, capabilities, reply mode | the admin who registered it |
+| `agent.registered` | agent id, owner id, reply mode | the admin who registered it |
 | `agent.updated` | agent id, changed fields with old and new values | admin |
 | `agent.credential.rotated` | agent id | admin |
 | `agent.credential.revoked` | agent id | admin |
 | `agent.suspended`, `agent.reactivated` | agent id | admin |
 | `agent.deleted` | agent id | admin |
-| `agent.call.denied` | agent id, route, tool, reason (`capability`, `room`, `suspended`, `rate`), room id | system |
-| `agent.entry.refused` | agent id, entry point (`rest`, `ddp-method`, `ddp-subscription`), route, method, or stream name | system. At most one per agent per entry point per minute (FR-055). |
+| `agent.call.denied` | agent id, entry point (`rest`, `mcp`, `ddp-method`), route or method, rule (`owner-cap`, `room`, `suspended`, `rate`), the missing permission or the room id | system. At most one per agent per rule per minute (FR-017, D-17). |
 | `agent.approval.created` | approval id, agent id, room id | the agent |
 | `agent.approval.decided` | approval id, decision | the approver |
 | `agent.approval.expired` | approval id | system |
@@ -210,16 +196,16 @@ The reply-mode filter (D-10) runs in the endpoint, not in the model.
 
 **Status**: To evaluate. The current design (RQ-3, D-17) stays in force until a decision.
 
-`agent.postWindow` and `agent.refusalAuditAt` write to the user document. Each write bumps `_updatedAt`, so every agent post reaches the clients' user sync. The candidate drops both fields, and their methods `incrementAgentPostCount` and `claimAgentRefusalAuditSlot`, and derives each value from data the server already writes.
+`agent.postWindow` and `agent.denialAuditAt` write to the user document. Each write bumps `_updatedAt`, so every agent post reaches the clients' user sync. The candidate drops both fields, and their methods `incrementAgentPostCount` and `claimAgentDenialAuditSlot`, and derives each value from data the server already writes.
 
 | Value | Derived from | Index |
 |-------|--------------|-------|
 | Posts in the FR-050 window | Count the agent's messages with `ts` in the last 60 s. `retryAfter` comes from the oldest one. | New partial index `{ 'u._id': 1, ts: 1 }` where `agent: true`. It reads at most 60 keys per check. |
-| The last refusal audit per entry point (FR-055) | The last `agent.entry.refused` event for the agent in `ServerEvents`. | Existing `{ t: 1, 'u.username': 1, ts: -1 }`. It requires the agent as the event actor instead of "system". |
+| The last denial audit per rule (FR-017) | The last `agent.call.denied` event for the agent and the rule in `ServerEvents`. | Existing `{ t: 1, 'u.username': 1, ts: -1 }`. It requires the agent as the event actor instead of "system". |
 
 Trade-offs:
 
-- Neither check is atomic. Concurrent posts can exceed 60 by a few, and two instances can each write a refusal entry in the same minute.
+- Neither check is atomic. Concurrent posts can exceed 60 by a few, and two instances can each write a denial entry in the same minute.
 - The post window slides instead of resetting each minute.
 - The existing single-field indexes `{ ts: 1 }` and `{ 'u._id': 1 }` do not suffice. The first scans every workspace message from the last minute. The second scans the agent's whole history. A `hint` to `{ ts: 1 }` is the fallback if the new index is refused.
 

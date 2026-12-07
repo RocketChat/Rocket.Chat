@@ -33,7 +33,7 @@ An approval decision fills `approvals` and leaves `messages` empty.
 - Each new message that `get_agents_messages` would return to the agent: its reply mode, its allowed rooms, and its direct messages.
 - Each decision on an approval card of the agent.
 - Nothing for an edit, a reaction, or a message of the agent itself.
-- Nothing while the agent is suspended, lacks `get_agents_messages` in its effective scope, or the MCP server is off or unlicensed (D-18).
+- Nothing while the agent is suspended or the workspace lacks the AI license module (D-18).
 
 ## Response
 

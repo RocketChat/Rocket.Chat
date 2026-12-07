@@ -23,7 +23,7 @@ Phase 0 output for [plan.md](plan.md). Each entry gives the decision, the ration
 
 ## D-1: Agent identity
 
-- **Decision**: An agent is an `IUser` with `type: 'agent'`, the protected role `agent`, and an `agent` subdocument for the owner, description, reply mode, capabilities, and status. The room allow list is the agent membership (D-5). See [data-model.md](data-model.md).
+- **Decision**: An agent is an `IUser` with `type: 'agent'`, the protected role `agent`, and an `agent` subdocument for the owner, description, reply mode, and status. The room allow list is the agent membership (D-5). See [data-model.md](data-model.md).
 - **Rationale**: DC-1 asks to reuse the user model. The user type is already system-only, so FR-004 needs only a guard on the role assignment. Messages, mentions, avatars, and the user administration components work with no change.
 - **Alternatives**: A separate `Agents` collection that points at a bot user. Rejected: two records per agent and a join on every call.
 
@@ -33,26 +33,35 @@ Phase 0 output for [plan.md](plan.md). Each entry gives the decision, the ration
 - **Rationale**: The MCP server already accepts a PAT through `X-User-Id` and `X-Auth-Token`, and it already refuses a session token on POST (`ee/server/api/mcp/index.ts:~92-104`). FR-037 needs no new auth method. One token per agent meets FR-052.
 - **Alternatives**: An OAuth token as the agent credential. Rejected: OAuth tokens resolve to the approving human and carry no scope (`docs/features/oauth2-server.md`). RP-2 uses an OAuth token only to authorize the registration (D-8).
 
-## D-3: Effective scope enforcement (FR-015 to FR-017, FR-038, FR-039, FR-043)
+## D-3: Effective scope enforcement (FR-015 to FR-017, FR-038, FR-039, FR-043, FR-053)
 
-- **Decision**: One agent guard runs in the REST auth middleware for every request by an agent. The guard maps the route to an entry of the agent tool table. It denies the call when:
-  - the request is not an MCP loopback call (D-15),
-  - the route has no entry in the table,
-  - the tool is not in the declared capabilities,
-  - the agent role or the owner lacks a permission that the entry lists,
-  - the agent is not a joined member of the room that the call targets (D-5),
-  - the agent is suspended.
-- The guard returns an error that names the tool or the room, and it writes an `agent.call.denied` audit event.
-- MCP tool calls pass through the guard, because every tool is a loopback REST call. `tools/list` applies the same table, so an agent sees only its effective scope.
-- A pre-check in `canAccessRoom` backs the guard up: an agent reaches a room only when it is a joined member of the room.
-- **Rationale**: One rule serves REST and MCP the same way (FR-039). The guard reads the scope on each call, so a change applies on the next call (FR-016). A route outside the table is denied by default, so FR-043 holds by construction.
-- **Alternatives**: A filter only in the MCP server. Rejected: the tool runs as a REST call, and the REST side needs the agent lookup for D-15 anyway. One guard there covers both.
+*Revised 2026-12-07. The first decision mapped every agent REST call to a declared MCP tool, and denied every route outside the tool table. The spec now opens every entry point and drops declared capabilities.*
 
-## D-4: Agent tool table
+- **Decision**: Each rule lives at the one place that every entry point already passes through:
+  - **Owner cap**: `Authorization.hasPermission`, `hasAllPermission`, and `hasAtLeastOnePermission` (`packages/authorization/src/Authorization.ts`, the private `all` and `atLeastOne`). For a subject whose roles hold `agent`, a permission passes only when the owner also holds it in the same scope. The service reads the owner id with `Agents.findOneAgentOwnerById(id, { projection })`. A missing owner fails every check (D-11). REST, DDP methods, and MCP tools all call these methods, so the cap covers them all.
+  - **Room reads**: a pre-check in `canAccessRoom`, before the validator chain, lets an agent reach a room that is not a public channel only as a joined member (D-5). A public channel follows the platform rules (FR-022).
+  - **Room joins**: the FR-062 check refuses every add of an agent by an actor without `manage-agents`, the agent itself included (D-19).
+  - **Posts**: one agent check in the shared send path, the function that `chat.postMessage`, `chat.sendMessage`, the `sendMessage` method, and the agent endpoints all call. For an agent sender, it refuses a room off the allow list with `error-agent-room-not-allowed`, counts the post against FR-050, runs `validateAgentBlocks` (D-20), and sets `agent: true` on the message (D-7). V-14 confirms that every send path reaches it.
+  - **Suspension and license**: `agentGuard` in the REST auth middleware refuses a suspended agent with `error-agent-suspended` and an unlicensed workspace with `error-agent-unlicensed`. It also applies the call cap (RQ-3). `canAgentLogIn` applies the same two rules to DDP (D-13), and each change to them ends the agent DDP sessions (D-16).
+  - **MCP tool list**: `tools/list` shows an agent each tool whose route `permissionsRequired` passes the capped check. Tools under `agents.*` show to agents only (D-4).
+- **Rationale**: Every endpoint already calls the permission and room checks, so a rule there covers REST, DDP, and MCP with no route table. A change to the roles, the owner, or the membership applies on the next check (FR-016). The agent role holds no management permission, so FR-043 holds through the role.
+- **Limits**:
+  - An endpoint with no permission check is open to every agent, as to every user. The spec accepts this until the platform policy layer.
+  - Code that checks a role by name (`hasRole`, `hasAnyRole`) skips the owner cap (SH-012).
+- **Alternatives**:
+  - The route table with deny by default. Rejected by the 2026-12-07 clarification: access control for agents waits for a platform-wide policy layer, not a table per route.
+  - The owner cap in the REST middleware. Rejected: DDP methods skip it.
 
-- **Decision**: A static table in `packages/authorization/src/agents/agentTools.ts` lists each tool that an agent may declare. Each entry holds the MCP tool name, the REST method and path, the permissions it needs, the argument that names its room (`roomId`, `rid`, `msgId`, `tmid`, or none), and whether it posts a message. The tool list is in [contracts/mcp-tools.md](contracts/mcp-tools.md).
-- The table leaves out the tools that manage users, ban or mute, change room settings, archive rooms, invite members, edit teams, and resolve a room by name.
-- **Rationale**: A declared capability is an MCP tool (FR-008). The table gives the guard the permission and room data that the catalog lacks. The table and the scope computation live in `packages/authorization`, because the DDP stream checks in ddp-streamer need them too (D-16).
+## D-4: MCP tool list for agents
+
+*Revised 2026-12-07. The agent tool table (`AGENT_TOOLS`) is gone.*
+
+- **Decision**: The catalog keeps no agent table. For an agent, `listTools(auth)` keeps each tool whose route lists `permissionsRequired` that the agent passes under the owner cap, and each tool whose route lists none. The `agents.*` tools show to agents only. A human sees the catalog as before.
+- A `tools/call` runs the REST route as before. The route checks apply, so a tool off the list fails like its route.
+- **Rationale**: The route already declares its permissions. The list and the call then agree with no second source.
+- **Verify**: V-12.
+
+
 
 ## D-5: Room allow list and membership (FR-020 to FR-022, FR-061)
 
@@ -71,13 +80,13 @@ Phase 0 output for [plan.md](plan.md). Each entry gives the decision, the ration
 - **Decision**: An agent posts through two endpoints only:
   - `agents.reply` takes a message id. It posts into the thread of that message, or into the conversation in a direct message, or into the main timeline when threads are disabled.
   - `agents.post` takes a room id. It accepts only agents in autonomous mode.
-- The generic post tools (`chat.postMessage`, `chat.sendMessage`) are not in the agent tool table.
-- **Rationale**: The server picks the place, so SC-007 holds no matter what the harness sends. `executeSendMessage` already resolves a thread message onto its root.
+- The generic send endpoints stay open to agents (FR-053). They place a message where the agent asks. The shared send path still applies the allow list, the post limit, the block check, and the badge flag (D-3).
+- **Rationale**: On the agent endpoints, the server picks the place, so SC-007 holds no matter what the harness sends. `executeSendMessage` already resolves a thread message onto its root.
 
 ## D-7: Agent badge (FR-001 to FR-006)
 
 - **Decision**:
-  - The agent endpoints set `agent: true` on every message they post. The message header renders an agent badge from that field, next to the existing roles, with an accessible label.
+  - The shared send path sets `agent: true` on every message an agent posts (D-3). The message header renders an agent badge from that field, next to the existing roles, with an accessible label.
   - Member lists, the mention autocomplete, the user info panel, and the Agents page read `type === 'agent'` from the user record.
   - Notifications prefix the sender with the translated "Agent" label.
 - **Rationale**: The bot tag reads `message.bot` (`apps/meteor/client/components/message/header/MessageHeaderRoles.tsx:20`). A parallel field keeps the bot tag as is (FR-003) and needs no lookup per message.
@@ -89,7 +98,7 @@ Phase 0 output for [plan.md](plan.md). Each entry gives the decision, the ration
 
 | Path | Decision | Reason |
 |------|----------|--------|
-| RP-5 Admin form | Ships (F-12) | The only path in this iteration (FR-007). `agents.register` backs the form. It is a regular management endpoint, so it accepts a PAT like every other one (decided 2026-12-04). The form on the Agents page calls `agents.register` with the picked owner and the fixed capability set (SH-009). |
+| RP-5 Admin form | Ships (F-12) | The only path in this iteration (FR-007). `agents.register` backs the form. It is a regular management endpoint, so it accepts a PAT like every other one (decided 2026-12-04). The form on the Agents page calls `agents.register` with the picked owner. Every agent gets the `agent` role (SH-009). |
 | RP-1 MCP tool | Next iteration (SH-005) | The catalog gets no `post_agents_register` tool, so no MCP client can register an agent. |
 | RP-7 REST | Next iteration (SH-005) | A supported REST registration flow for developers with no MCP client. The form's endpoint accepting a PAT is not this path. |
 | RP-2 OAuth consent | Next iteration (SH-005) | REST accepts no OAuth Bearer token, and the catalog has no registration tool, so an OAuth token cannot register an agent. FR-056 waits with it. |
@@ -121,7 +130,7 @@ The 2026-11-19 RP-2 flow and its token revocation (FR-056) stay valid for the ne
 
 - **Answer**: Two ways ship.
   - The harness polls `get_agents_messages` with a cursor. A poll every 2 s meets FR-049 with a 3 s margin. The response carries messages and approval decisions, filtered by the reply mode.
-  - The harness subscribes over DDP (D-16). It gets each message and each edit in its allowed rooms and direct messages as it happens, with no reply-mode filter. An approval decision reaches it as an edit of the card message.
+  - The harness subscribes over DDP (D-16). It gets each message and each edit in the rooms it may read as it happens, with no reply-mode filter. An approval decision reaches it as an edit of the card message.
 - FR-054 requires the DDP path, so it adds no work beyond D-16. The poll stays the resync after a broken socket, because DDP has no replay.
 - The response may repeat a message near the cursor. The harness removes repeats by `_id`. The server reads from `cursor − 2 s` so that a message with a late `ts` is not lost.
 - Load: 10 agents that poll every 2 s make 5 indexed reads per second.
@@ -146,29 +155,30 @@ The 2026-11-19 RP-2 flow and its token revocation (FR-056) stay valid for the ne
   - The MCP endpoint allows 60 requests per minute. A harness that polls and posts needs more.
 - **Decision**:
   - The agent role holds `api-bypass-rate-limit`, so the IP limits do not apply to agents. `canBypassRateLimit` reads that permission (`apps/meteor/server/api/api.helpers.ts:42`).
-  - The guard counts the posts of each agent in a fixed one-minute window on the user document, with an atomic model update. Post 61 fails with `error-agent-rate-limited` and a `retryAfter` value (FR-050). The counter lives in MongoDB, so it holds across instances.
-  - The guard also caps all calls of each agent at 300 per minute, in memory per instance (SH-007). This guard protects FR-051.
+  - The shared send path counts the posts of each agent in a fixed one-minute window on the user document, with an atomic model update. Post 61 fails with `error-agent-rate-limited` and a `retryAfter` value (FR-050). The counter lives in MongoDB, so it holds across instances.
+  - `agentGuard` also caps the REST and MCP calls of each agent at 300 per minute, in memory per instance (SH-007). DDP methods keep the DDP rate limit. This guard protects FR-051.
   - A start-up burst gets no separate cap. The post limit already bounds it.
 - **Verify**: The MCP endpoint limiter honors `api-bypass-rate-limit`. Its route registers through `API.v1.registerRateLimiterForRoute`, so it should. A task confirms it with a test.
 
-## RQ-4: Is one agent role with per-tool capabilities enough?
+## RQ-4: Is one agent role capped by the owner enough?
+
+*Revised 2026-12-07. The first answer relied on per-tool capabilities.*
 
 - **Answer**: Yes, for this iteration.
-  - A tool is the unit of read versus write, because each REST route is either a read or a write.
-  - The room allow list is the per-room scope.
-  - The owner's permissions cap the scope.
-- Two gaps remain, with no spec change in this iteration:
-  - The scope cannot differ per room, for example read-only in one room. That would need a capability list per allow-list entry.
+  - The agent role sets the widest scope. The owner's permissions cap it in each scope (D-3).
+  - The room allow list bounds posts, joins, and reads of private rooms.
+- Gaps, with no spec change in this iteration:
+  - The scope cannot differ per agent, or per room. That needs per-agent roles or the platform policy layer (SH-009).
   - The OAuth path (RP-2) has no token scope. The registration revokes the OAuth token instead, once RP-2 ships (D-8).
 
 ## D-11: Owner loss
 
-- **Decision**: When the owner account no longer exists, the agent stays active. Its effective scope shrinks to `agents.me` until an admin sets a new owner.
+- **Decision**: When the owner account no longer exists, the agent stays active. The owner cap fails every permission check, so only endpoints with no permission check, such as `agents.me`, answer until an admin sets a new owner.
 - **Rationale**: DC-2 forbids a scope beyond the owner's permissions. With no owner, no permission is proven.
 
 ## D-12: Suspension (FR-046, FR-047)
 
-- **Decision**: Suspension sets `agent.status: 'suspended'`. The guard rejects every call by a suspended agent. Suspension does not use `active: false`.
+- **Decision**: Suspension sets `agent.status: 'suspended'`. `agentGuard` rejects every REST and MCP call by a suspended agent, `canAgentLogIn` rejects its DDP login, and the suspension ends its DDP sessions (D-16). Suspension does not use `active: false`.
 - **Rationale**: `setUserActiveStatus` removes the login tokens of an inactive user (`apps/meteor/server/lib/users/setUserActiveStatus.ts:118-123`). Reactivation must restore the same credential (US6, Independent Test).
 
 ## D-13: Agent login (FR-019, FR-054)
@@ -177,10 +187,10 @@ The 2026-11-19 RP-2 flow and its token revocation (FR-056) stay valid for the ne
   - the login type is `resume`, with the agent PAT,
   - the connection is a DDP session,
   - the agent is active and not suspended,
-  - the MCP server is enabled and licensed (D-18).
+  - the workspace holds the AI license module (D-18).
 - The monolith runs the rule in `Accounts.validateLoginAttempt`, next to the `app` check (`apps/meteor/server/lib/auth/startup.js:391-395`). It tells a DDP session from the REST `login` route by the connection id, which only a DDP session holds in `server/lib/realtime/sessions.ts`.
 - The account service runs the same rule in `loginViaResume` for ddp-streamer.
-- **Effect**: The login screen and the REST `login` route refuse an agent, so no session token is ever issued to an agent. A DDP session logs in with the PAT and gets the limits in D-16.
+- **Effect**: The login screen and the REST `login` route refuse an agent, so no session token is ever issued to an agent. A DDP session logs in with the PAT and calls methods and subscriptions under D-3.
 - **Side effects of a DDP login (V-6)**:
   - The PAT never expires. Only rotation or revocation ends it (D-2).
   - In the monolith, each login updates `lastLogin` and records a session for the active-user count (SAU).
@@ -189,60 +199,63 @@ The 2026-11-19 RP-2 flow and its token revocation (FR-056) stay valid for the ne
   - The agent counts in the active-user metrics while its harness holds a socket. The plan accepts this.
 - **Alternatives**: Refuse every agent login, as before. Rejected: FR-054 requires DDP subscriptions.
 
-## D-15: MCP server as the only entry point (FR-053)
+## D-15: Every entry point open to agents (FR-053)
 
-- **Decision**: The MCP dispatch marks each loopback call with the header `X-RC-MCP-Dispatch`. Its value is a random secret that each process creates at start and keeps in memory. The agent guard accepts an agent request only when the header matches, with a constant-time compare.
-- The `/api/v1/mcp` route itself is exempt. Its own checks apply there.
-- Any other agent request gets `error-agent-mcp-only` (403), with `details.entryPoint` set to the MCP route. The guard writes the throttled audit entry (D-17).
-- **Rationale**: The loopback goes to `127.0.0.1` on the port of the same process, so the secret never leaves the process. An outside client cannot forge it.
-- **Alternatives**:
-  - A check that the remote address is `127.0.0.1`. Rejected: a reverse proxy on the same host makes every request local.
-  - An in-process Hono dispatch with a context flag. Rejected for this iteration: it changes the dispatch path for humans too (DC-2). The `dispatch.ts` comment already names it as a future step.
-  - A signed token per call. Rejected: the same process signs and checks, so a shared secret gives the same proof with less code.
-- **Verify**: V-5 below.
+*Revised 2026-12-07. The first decision made the MCP server the only entry point, with a per-process dispatch secret. The spec drops that rule.*
 
-## D-16: Agent DDP subscriptions (FR-054)
+- **Decision**: No entry point refuses an agent credential. REST, MCP, and DDP apply the same rules (D-3). The MCP dispatch adds no header, and no dispatch secret exists.
+- **Rationale**: Proper access control for agents needs a platform-wide policy layer, not a check of the entry point. The roles, the room membership, and the owner cap bound the agent meanwhile.
+
+## D-16: Agent DDP sessions (FR-054)
+
+*Revised 2026-12-07. The first decision allowed only two room streams and refused every method.*
 
 - **Decision**:
-  - The DDP `Session` gains a generic `userType`, which the login method sets from the login result before it returns. The account methods of `@rocket.chat/ddp-server` set it in both deployments.
-  - A shared call check, `checkAgentDdpCall(session, type, name)` in `packages/streamer`, refuses for a session with `userType === 'agent'`:
-    - every method except `login`, with `error-agent-mcp-only`,
-    - every subscription except `stream-room-messages` and `stream-notify-room`.
-  - The monolith chains the check with the DDP rate limit. ddp-streamer passes it as its first call check.
-  - In `NotificationsModule`, the read check of `stream-room-messages` and `stream-notify-room`, and the emit check of `__my_messages__`, call `Authorization.canAgentReadRoomEvents(room, user)` for an agent. That method returns `true` only when the room passes the room check, and the effective scope holds `get_agents_messages`.
-  - Any change that can narrow the scope broadcasts `user.forceLogout` for the agent: an update, a suspension, a credential rotation or revocation, a deletion, an owner deletion, and an owner role change. A change to a permission in `AGENT_TOOLS` broadcasts it for every agent. The harness reconnects, and the new subscriptions pass the checks again.
-- **Rationale**:
-  - The read check of a stream runs once, at the subscription. A forced logout makes a narrower scope apply at once, without a check on each event.
-  - `get_agents_messages` is the tool that reads the history of every allowed room. A per-room read tool would let the subscription read more than the tool.
-  - The reply mode does not filter DDP events (FR-054). The harness applies the mention rule for messages of other agents (spec edge case).
-- **Alternatives**:
-  - An emit check on each event for every stream. Rejected: the cost runs on every message for every subscriber.
-  - `stream-notify-user`. Left out: an agent learns of a new direct message through `__my_messages__`.
-  - A check only in the monolith. Rejected: in microservices mode the sessions live in ddp-streamer.
+  - A DDP session of an agent calls methods and subscribes like any session. No agent call check exists, and the DDP `Session` needs no user type.
+  - The room streams already check `Authorization.canAccessRoom` on read, and `__my_messages__` checks it on each emit. The D-3 pre-check applies there, so a stream delivers only rooms the agent may read.
+  - Any change that can narrow the scope broadcasts `user.forceLogout` for the agent: an update, a suspension, a credential rotation or revocation, a deletion, a room removal, an owner change or deletion, an owner role change, and a loss of the AI license module. A change to a permission of the `agent` role broadcasts it for every agent. The harness reconnects, and the new subscriptions pass the checks again.
+- **Rationale**: The read check of a stream runs once, at the subscription. A forced logout makes a narrower scope apply at once, without a check on each event. The reply mode does not filter DDP events (FR-054).
+- **Alternatives**: An emit check on each event for every stream. Rejected: the cost runs on every message for every subscriber.
 
-## D-17: Audit of refused entry calls (FR-055)
+## D-17: Audit of agent denials (FR-017)
 
-- **Decision**: A refusal under D-15 or D-16 writes `agent.entry.refused` with the agent id, the entry point (`rest`, `ddp-method`, `ddp-subscription`), and the route, method, or stream name. Before it writes, the server claims a slot with one atomic update on the agent user, `Agents.claimAgentRefusalAuditSlot(id, entryPoint, now)`. The update matches only when the last slot for that entry point is older than 60 s.
-- ddp-streamer cannot write the audit trail itself. It broadcasts `agent.entry.refused`, and the monolith claims the slot and writes the entry.
-- **Rationale**: The slot lives in MongoDB, so the cap holds across instances. A harness that retries in a loop costs one update per call and one entry per minute.
-- **Alternatives**: An in-memory window per instance. Rejected: with N instances the trail would hold N entries per minute.
+*Revised 2026-12-07. The first decision audited refused entry points (FR-055, now removed).*
 
-## D-18: MCP server disabled or unlicensed
+- **Decision**: One response middleware audits agent denials by rule, as the 2026-12-07 clarification asks.
+  - In the REST middleware chain, after the route runs, it reads the error code of a failed agent request and maps it to a rule:
+
+    | Error | Rule |
+    |-------|------|
+    | `error-agent-room-not-allowed` | `room` |
+    | `error-agent-suspended` | `suspended` |
+    | `error-agent-rate-limited` | `rate` |
+    | a permission error on a route with `permissionsRequired` that the agent role passes alone | `owner-cap` |
+
+  - For the `owner-cap` row, the middleware checks the route permissions against the agent roles with no cap. The route failed only through the cap when that check passes.
+  - The monolith method wrapper in `apps/meteor/server/lib/realtime/ddpServer.ts` applies the same map to DDP method errors. ddp-streamer forwards methods to the monolith, so the wrapper sees them too (V-13).
+  - Before it writes `agent.call.denied`, the middleware claims a slot with one atomic update, `Agents.claimAgentDenialAuditSlot(id, rule, now)`. The update matches only when the last slot for that rule is older than 60 s.
+- **Rationale**: Endpoints raise their own errors, so one place that reads the outcome audits every path without a change to each endpoint. The slot lives in MongoDB, so the cap holds across instances.
+- **Limits**: An owner-cap denial on a route without `permissionsRequired`, or one that the route turns into an empty result, is not audited.
+- **Alternatives**: An audit write in the permission check. Rejected: a `false` there is not always a refusal, for example an optional field.
+
+## D-18: AI license module missing
+
+*Revised 2026-12-07. The first decision tied agents to the MCP server and its enable setting.*
 
 - **Decision**:
-  - The agent calls stop, because D-15 makes the MCP route their only way in, and that route checks the license and `MCP_Enabled`.
-  - `agents.register`, `agents.update`, `agents.suspend`, `agents.reactivate`, and `agents.credential.rotate` refuse with `error-agent-mcp-unavailable` (403) when the MCP server is off or unlicensed. The form calls REST, so the check must live in the endpoint. `agents.list`, `agents.credential.revoke`, and `agents.delete` do not refuse, so an admin can list agents, end a leaked credential, and free the seat (FR-060).
-  - The Agents page hides the agent-specific controls in the same state (FR-060). The list, the revoke and delete actions, the badge, and the info panel stay.
-  - `canAgentLogIn` refuses DDP logins in the same state (D-13).
-  - When `MCP_Enabled` turns off or the license loses the AI module, the server broadcasts `user.forceLogout` for every agent.
-  - The agent users, their messages, and their settings stay. Nothing is deleted.
-- **Rationale**: The spec edge case says agents stop and come back with the MCP server, with their data intact.
+  - Without the AI license module, `agentGuard` refuses every agent REST and MCP call, and `canAgentLogIn` refuses every agent DDP login, with `error-agent-unlicensed` (403).
+  - `agents.register`, `agents.update`, `agents.suspend`, `agents.reactivate`, and `agents.credential.rotate` refuse with `error-agent-unlicensed` in the same state. `agents.list`, `agents.credential.revoke`, and `agents.delete` do not refuse (FR-060).
+  - The Agents page hides the agent-specific controls in the same state.
+  - When the license loses the AI module, the server broadcasts `user.forceLogout` for every agent.
+  - `MCP_Enabled` gates only the MCP route. With it off, agents lose the MCP tools and keep REST and DDP.
+  - The agent users, their messages, and their settings stay.
+- **Rationale**: The license gates a licensed feature. The MCP setting serves the MCP route alone (2026-12-07 clarification).
 
 ## Checks for the first tasks
 
-These checks confirm an assumption of D-13 to D-16. Each one is a task with a test, ahead of the step that relies on it.
+These checks confirm an assumption of D-3 to D-17. Each one is a task with a test, ahead of the step that relies on it.
 
-- **V-5**: The loopback reaches the same process in every supported deployment, including a process manager that shares one port across workers. If not, the secret moves to a shared store with a short life.
+- **V-5**: Retired 2026-12-07 with the dispatch secret (D-15).
 - **V-6**: Confirmed by code reading on 2026-11-19. No test proves it yet. Meteor's `resume` login accepts a PAT over DDP, and the account service accepts it too.
   - Meteor finds the token by `hashedToken` only, and it does not check the token type. A PAT has no `when` field, so no expiry applies. The expiry job and the token limit skip PATs too (`packages/models/src/models/Users.ts:1032,1595-1620`). A resume login adds no login token.
   - The two-factor check skips `resume` logins (`apps/meteor/server/lib/2fa/loginHandler.ts:19-21`). The email check runs for `password` logins only (`apps/meteor/server/lib/auth/startup.js:409`).
@@ -251,6 +264,10 @@ These checks confirm an assumption of D-13 to D-16. Each one is a task with a te
   - Proof: an API test logs in with a PAT as `resume` over REST and over DDP, subscribes to a stream, and logs in again with `Accounts_LoginExpiration` set to 1 day. A unit test covers `loginViaResume` with a token that has no `when`.
 - **V-7**: A forced logout ends the stream subscriptions of the session at once, in the monolith and in ddp-streamer.
 - **V-10**: The web client shows the text and the blocks of a message that carries both, in the room and in a thread. If it hides the text, the agent endpoints add the text as a first `markdown` block (D-20).
+- **V-12**: The MCP catalog can read the `permissionsRequired` of the route behind each tool (D-4). If not, the catalog lists the permissions per agent tool.
+- **V-13**: ddp-streamer runs DDP methods through the monolith wrapper, so D-17 sees their errors.
+- **V-14**: Every send path, including the `sendMessage` method, `chat.postMessage`, `chat.sendMessage`, slash commands, and the agent endpoints, reaches the shared send function that holds the agent check (D-3). A path that skips it gets the check too.
+- **V-15**: The owner lookup in the permission check stays within the latency budget of SC-010. If not, the service caches the owner id per agent and clears it on an agent update.
 - **V-11**: `createRoom` runs the member callbacks before it inserts the room, so a rethrown refusal leaves no empty room behind (D-19). If not, the agent check moves before the insert.
 
 ## D-19: Who adds an agent to a room (FR-062 to FR-064)
@@ -304,7 +321,7 @@ These checks confirm an assumption of D-13 to D-16. Each one is a task with a te
 ### Decision
 
 - `agents.reply` and `agents.post` take an optional `blocks` array. `agents.approvals.create` keeps its platform blocks.
-- `validateAgentBlocks(blocks)` runs before the send, whatever the setting:
+- `validateAgentBlocks(blocks)` runs in the shared send path for every agent message, on every send path, whatever the setting (D-3):
   - An allow list of block types: `section`, `context`, `divider`, `header`, `image`, and `markdown`.
   - An allow list of element types inside them: `plain_text`, `mrkdwn`, and `image`. A `section` accessory must be an `image`.
   - `validateLayoutBlocks` then checks the shape of each block.
@@ -482,10 +499,9 @@ An amendment adds a decision after the plan. It does not change the entries abov
 
 - **Registration**: `agents.register` takes an optional `webhookUrl`. The response returns a webhook secret once, next to the credential. An admin sets, changes, or clears the URL with `agents.update`. A credential rotation also rotates the webhook secret.
 - **URL rules**: `https` only, unless the host is on `SSRF_Allowlist`. The server runs the SSRF check at registration, at each update, and at each send. A refused URL gets `error-agent-webhook-url-refused`.
-- **Scope**: A webhook needs `get_agents_messages` in the effective scope. A registration with a URL and without that capability gets `error-agent-webhook-needs-messages`.
 - **Trigger**: A new `afterSaveMessage` callback at low priority, the same hook the integrations use. It skips edits. The F-7 decision path sends each approval decision.
 - **Selection**: Each instance caches the ids of the active agents with a webhook, and refreshes the cache on each agent change. Per saved message, one indexed subscription read keeps the cached agents that are members of the room (FR-061, revised 2026-11-24). With no agent in the cache, the sender reads nothing.
-- **Checks per send**: `canAgentReadRoomEvents` (F-10), the suspension, the MCP license and setting (D-18), and the D-10 reply-mode predicate (R-3 from A-1). A webhook follows the reply mode, the same as `get_agents_messages`.
+- **Checks per send**: `canAccessRoom` with the D-3 pre-check, the suspension, the AI license module (D-18), and the D-10 reply-mode predicate (R-3 from A-1). A webhook follows the reply mode, the same as `get_agents_messages`.
 - **Body**: The `agents.messages` body with one item and a `cursor`. A harness parses both paths with one parser.
 - **Signature**: `X-RC-Agent-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "t.body">`. The harness refuses a timestamp older than 5 minutes. The request carries no agent credential.
 - **Send**: `serverFetch` with the SSRF check, a 5 s timeout, and no redirect. A `2xx` counts as delivered. The server ignores the response body. The agent replies over MCP only (FR-053).
