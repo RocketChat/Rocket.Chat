@@ -76,7 +76,7 @@ export type WebAnyElementAttributes = Omit<ElementProps<HTMLElement>, 'style'>;
 /** Every attribute of the button that holds the focus of a select, whose ref a select merges with its own. */
 export type WebSelectControlAttributes = Omit<ElementProps<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement>>, 'style' | 'ref'> &
 	RefAttributes<Element>;
-/** Every attribute of a `ul`, but the ones the part sets itself. */
+/** Every attribute of a `ul` but `style`, the names `Box` reads as styling props and the ones the part sets itself. */
 export type WebUListAttributes = Omit<
 	ElementProps<HTMLUListElement, AllHTMLAttributes<HTMLUListElement>>,
 	'id' | 'role' | 'children' | 'style'
