@@ -98,7 +98,7 @@ describe('userDataDownload route', () => {
 		['the disabled download 403', {}, 403, () => settingsGet.withArgs('UserData_EnableDownload').returns(false)],
 		['the 404 of a path that is not a file id', { url: `/${FILE_ID}/extra` }, 404],
 		['the 404 of an unknown file', {}, 404, () => UserDataFiles.findOneById.resolves(null)],
-		['the 403 of a request that is not the owner\'s', {}, 403],
+		["the 403 of a request that is not the owner's", {}, 403],
 		['the delivered file', { query: { rc_uid: OWNER_ID, rc_token: OWNER_TOKEN } }, 'delivered'],
 	];
 	for (const [answer, init, status, arrange] of answers) {
