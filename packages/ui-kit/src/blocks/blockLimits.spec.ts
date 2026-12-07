@@ -1,3 +1,5 @@
+import { threadCpuUsage } from 'node:process';
+
 import { checkBlockLimits } from './blockLimits.js';
 
 const text = (length: number) => ({ type: 'plain_text', text: 'a'.repeat(length) });
@@ -198,6 +200,19 @@ describe('data_visualization', () => {
 		const series = [{ name: 'one', data: [point('not-a-category')] }];
 
 		expect(paths([chart('bar', series, { categories })])).toEqual(['$input[0].chart.axis_config.categories']);
+	});
+
+	it('uses less than 200 ms of CPU to validate a chart with 50,000 categories and reversed points', () => {
+		const categories = Array.from({ length: 50_000 }, (_, index) => `c${index}`);
+		const series = [{ name: 'one', data: [...categories].reverse().map((label) => point(label)) }];
+		const blocks = [chart('bar', series, { categories })];
+
+		const start = threadCpuUsage();
+		const result = paths(blocks);
+		const { user, system } = threadCpuUsage(start);
+
+		expect((user + system) / 1000).toBeLessThan(200);
+		expect(result).toEqual(['$input[0].chart.axis_config.categories']);
 	});
 
 	it('counts a conditional block as the largest block it renders', () => {
