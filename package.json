@@ -161,6 +161,7 @@
 		"@react-aria/toolbar@npm:^3.0.0-nightly.5042": "3.0.0-nightly-fb28ab3b4-241024",
 		"xml-crypto/@xmldom/xmldom": "0.8.15",
 		"@react-aria/overlays@npm:^3.25.0": "patch:@react-aria/overlays@npm%3A3.25.0#~/.yarn/patches/@react-aria-overlays-npm-3.25.0-2628866e6e.patch",
+		"@livekit/track-processors@npm:0.9.0": "patch:@livekit/track-processors@npm%3A0.9.0#~/.yarn/patches/@livekit-track-processors-npm-0.9.0-1010b816aa.patch",
 		"xml-encryption/@xmldom/xmldom": "0.8.15",
 		"form-data@npm:^2.5.0": "2.5.6",
 		"form-data@npm:^4.0.0": "4.0.6",
