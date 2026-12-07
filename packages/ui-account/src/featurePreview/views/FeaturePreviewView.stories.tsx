@@ -45,6 +45,7 @@ const meta = {
 				Feature_preview_page_description:
 					'Welcome to the features preview page! Here, you can enable the latest cutting-edge features that are currently under development and not yet officially released.',
 				Feature_preview_page_callout: 'Feature previews are being tested and may not work as expected.',
+				Feature_preview_unavailable_with_current_selection: 'Not available with the current feature preview selection.',
 				Navigation: 'Navigation',
 				Room: 'Room',
 				Filters_and_secondary_sidebar: 'Filters and secondary sidebar',

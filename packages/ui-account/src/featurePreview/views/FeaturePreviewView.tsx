@@ -89,6 +89,7 @@ const FeaturePreviewView = ({ vm: { features, save } }: FeaturePreviewViewProps)
 															/>
 														</FieldRow>
 														{feature.description && <FieldHint>{t(feature.description)}</FieldHint>}
+														{feature.disabled && <FieldHint>{t('Feature_preview_unavailable_with_current_selection')}</FieldHint>}
 													</Field>
 													{feature.imageUrl && (
 														<Box is='img' width='100%' height='auto' marginBlockStart={16} src={feature.imageUrl} alt='' />

@@ -60,6 +60,7 @@ export const defaultFeaturesPreview: FeaturePreviewProps[] = [
 		imageUrl: 'images/featurePreview/sidebar-rail.png',
 		value: false,
 		enabled: true,
+		enableQuery: { name: 'secondarySidebar', value: false },
 	},
 ];
 
