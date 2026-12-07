@@ -200,6 +200,7 @@ function SelectBox({
 	animated,
 	family = 'rcx-select',
 	className,
+	onScroll,
 	children,
 	...props
 }: SelectBoxProps) {
@@ -220,6 +221,7 @@ function SelectBox({
 		]
 			.filter(Boolean)
 			.join(' '),
+		onScroll,
 	});
 
 	const paint = paintOf({ invalid, disabled, inert, expanded });
@@ -230,7 +232,7 @@ function SelectBox({
 				className={transformed.className}
 				layout={layout}
 				paint={paint}
-				render={<button {...pickWebAttributes(props)} ref={mergedRef} type='button' disabled={disabled} />}
+				render={<button {...pickWebAttributes(props)} ref={mergedRef} type='button' disabled={disabled} onScroll={transformed.onScroll} />}
 			>
 				<BoxTransforms.Provider value={null}>{children}</BoxTransforms.Provider>
 			</SelectBoxFrame>
@@ -242,7 +244,7 @@ function SelectBox({
 			className={transformed.className}
 			layout={layout}
 			paint={paint}
-			render={<div {...pickWebAttributes(props)} ref={mergedRef} />}
+			render={<div {...pickWebAttributes(props)} ref={mergedRef} onScroll={transformed.onScroll} />}
 		>
 			<BoxTransforms.Provider value={null}>{children}</BoxTransforms.Provider>
 		</SelectBoxFrame>
