@@ -134,7 +134,7 @@ describe('Export - the room audit events section (fmn-spiral-6 accounting R5)', 
 			stubs.findAuditEventsByRoomIdInPeriod.returns({ toArray: sinon.stub().resolves([joinRefused, labelsChanged]) });
 		});
 
-		it('appends every event of the room in the exported period, oldest first, for an exporter who may audit', async () => {
+		it('appends every event of the room in the exported period, oldest first, ABAC ones included, for an exporter with can-audit alone', async () => {
 			grant({ canAudit: true, abacAudit: false });
 
 			await exportRoomAuditEventsToFile('/export/room.json', 'json', rid, start, end, exporter);

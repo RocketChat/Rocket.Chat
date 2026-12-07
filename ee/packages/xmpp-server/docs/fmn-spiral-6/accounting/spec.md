@@ -89,8 +89,9 @@ at the end of a JSON export, and an "Audit events" heading with one paragraph pe
 The section is written only by the room export (`rooms.export` to a file), not by a user's own
 data download. Exporting a room needs `mail-messages` and access to the room; the section also
 needs an audit permission, because it names refused remote addresses, peer domains and label
-changes that the room's members do not otherwise see. The licence the audit endpoints require is
-not checked. Link and peer events name no room, so they stay in the audit store only.
+changes that the room's members do not otherwise see. `can-audit` alone gives the `abac.*` events
+too, and an exporter holding only the ABAC audit permissions gets the `abac.*` events alone (PM, 2026-12-07,
+C27). The licence the audit endpoints require is not checked. Link and peer events name no room, so they stay in the audit store only.
 
 Link events are kept for every peer, not only refusals and failures (decision D27, 2026-12-07): a
 link is opened rarely, so the volume is small.
