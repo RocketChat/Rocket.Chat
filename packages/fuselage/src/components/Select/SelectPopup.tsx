@@ -1,5 +1,5 @@
 import { styled, View } from '@tamagui/web';
-import type { ReactNode, Ref } from 'react';
+import type { AnimationEventHandler, ReactNode, Ref } from 'react';
 
 import { openStyle } from '../../helpers/openStyle';
 import { pickPositionStyle, type PositionStyle } from '../../helpers/pickPositionStyle';
@@ -12,6 +12,8 @@ export type SelectPopupProps = {
 	style?: PositionStyle;
 	/** The class of the animation `Position` runs. */
 	className?: string;
+	/** Lets `AnimatedVisibility` unmount the popup once it has closed. */
+	onAnimationEnd?: AnimationEventHandler<Element>;
 	ref?: Ref<Element>;
 	children?: ReactNode;
 };
@@ -43,7 +45,7 @@ const SelectPopupFrame = styled(View, {
 });
 
 /** The box `Position` places under the button of a select, holding its list. */
-function SelectPopup({ closed, style, className, ref, children }: SelectPopupProps) {
+function SelectPopup({ closed, style, className, ref, onAnimationEnd, children }: SelectPopupProps) {
 	return (
 		<SelectPopupFrame
 			className={['rcx-box rcx-box--full', className].filter(Boolean).join(' ')}
@@ -53,6 +55,7 @@ function SelectPopup({ closed, style, className, ref, children }: SelectPopupPro
 					{...openStyle(pickPositionStyle(style))}
 					ref={ref as WebDivRef}
 					aria-hidden={closed || undefined}
+					onAnimationEnd={onAnimationEnd}
 					// The list keeps the focus on the button
 					onPointerDown={(event) => event.preventDefault()}
 				/>

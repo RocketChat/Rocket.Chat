@@ -1,5 +1,5 @@
 import { composeStories } from '@storybook/react';
-import { act, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
@@ -105,6 +105,18 @@ describe('[Select Component]', () => {
 		expect(onChange).not.toHaveBeenCalled();
 		expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
 		expect(combobox).toHaveTextContent('Hours');
+	});
+
+	it('should unmount the list once it has closed', async () => {
+		const { combobox } = renderUnitSelect();
+
+		act(() => combobox.focus());
+		await userEvent.keyboard('{ArrowDown}{Escape}');
+		const closedList = screen.getByRole('listbox', { hidden: true });
+		// oxlint-disable-next-line testing-library/no-node-access -- the popup has no role, label or text of its own
+		fireEvent.animationEnd(closedList.closest('[aria-hidden]') as Element);
+
+		expect(screen.queryByRole('listbox', { hidden: true })).not.toBeInTheDocument();
 	});
 
 	it('should select the active option on Tab', async () => {
