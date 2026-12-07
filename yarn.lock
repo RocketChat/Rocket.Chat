@@ -10382,8 +10382,8 @@ __metadata:
   peerDependencies:
     "@rocket.chat/fuselage": 2.0.0
     "@rocket.chat/fuselage-hooks": 0.44.1
-    react: "*"
-    react-dom: "*"
+    react: ^19.0.0
+    react-dom: ^19.0.0
   languageName: unknown
   linkType: soft
 
@@ -10441,8 +10441,8 @@ __metadata:
   peerDependencies:
     "@rocket.chat/fuselage": 2.0.0
     "@rocket.chat/styled": 0.35.0
-    react: "*"
-    react-dom: "*"
+    react: ^19.0.0
+    react-dom: ^19.0.0
   languageName: unknown
   linkType: soft
 
