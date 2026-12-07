@@ -140,12 +140,7 @@ const TeamsPanel = () => {
 						)}
 						renderItem={(item, _itemIndex, team, _teamIndex, rowIndex) => (
 							<RoomListRowWrapper data-index={rowIndex} data-drag-key={item.rid} data-drag-kind='item' data-drag-group={team.key}>
-								<RoomListRow
-									data={itemData}
-									item={item}
-									videoConfActions={ringingCalls.get(item.rid)}
-									dragging={isTeamDragged(team.key)}
-								/>
+								<RoomListRow data={itemData} item={item} videoConfActions={ringingCalls.get(item.rid)} dragging={isTeamDragged(team.key)} />
 							</RoomListRowWrapper>
 						)}
 					/>
