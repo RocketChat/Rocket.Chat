@@ -6,9 +6,9 @@ import { Scrollable } from '../Scrollable';
 export type OptionContainerProps = OptionsRootProps;
 
 /** A popup for options its consumer lays out, such as a `Listbox`. */
-function OptionContainer(props: OptionContainerProps) {
+function OptionContainer({ style, ...props }: OptionContainerProps) {
 	return (
-		<OptionsRoot>
+		<OptionsRoot style={style}>
 			<PopoverSurface elevation='1'>
 				<Scrollable vertical smooth>
 					<OptionsList {...props} is='div' cap='x240' modifiers={['container']} />
