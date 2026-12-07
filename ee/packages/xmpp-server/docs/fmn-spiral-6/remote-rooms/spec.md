@@ -50,8 +50,8 @@ the browsing the intent left for later. The PM decided to build it on 2026-12-07
   (XEP-0030), paged with XEP-0059 when the service supports it and capped at 200 items otherwise.
   Each room shows its name and address and, from its `disco#info` (XEP-0128 `muc#roominfo`), its
   description, occupant count and whether it is members-only, password-protected or moderated, when
-  the service gives them. The same federation and clearance rules as R1 decide whether the service
-  may be asked at all.
+  the service gives them. The same federation rules as R1 decide whether the service may be asked;
+  the clearance of a room's domain is checked only when that room is joined (R1).
 - **R5** Each listed room MUST offer Join (R1); a password-protected room shows why it cannot be
   joined instead. A room already joined shows Open.
 
@@ -95,11 +95,13 @@ whose `error` is a translation key, `error-xmpp-remote-<reason>`, or
 existing `dm.create` with the JID as username, which already resolves remote users.
 
 **Join (R1 to R3).** The order is: the server runs; the address is a bare room JID; its domain is
-neither ours nor the MUC domain and the allow list admits it; with labels on, a clearance is
-recorded for the domain (no clearance means nothing may be asked of it); the room's disco#info says
+neither ours nor the MUC domain and the allow list admits it; the room's disco#info says
 it is a conference room, not password-protected, and, with labels on, a label it states (an
 XEP-0258 `<securitylabel>` or STANAG 4778 `BindingData` in the disco#info query, since XEP-0045 has
-no field for it) is one `Abac.permittedXmppPeers` clears the room's domain for. Only then is the room
+no field for it) is one `Abac.permittedXmppPeers` clears the room's domain for. A domain with no
+recorded clearance is cleared for no label (security-labels R5), so it can be joined only in a room
+that states none; browsing and search ask no clearance, as the PM decided on 2026-12-07 (C1: only
+the restrictions R1 requires). Only then is the room
 mirrored, through the same code the invitation path uses (`mirrorRemoteRoom`), before the join
 presence goes out, so the history the room replays after self-presence finds its group. The 30
 seconds of R3 run from the first request. A refusal or a time-out undoes the mirror: the group is

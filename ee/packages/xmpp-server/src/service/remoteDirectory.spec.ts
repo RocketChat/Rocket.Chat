@@ -60,7 +60,6 @@ const setup = (server: XMPPServer, overrides: Partial<RemoteDirectoryDeps> = {})
 		server: () => server,
 		allowList: () => [],
 		securityLabelsOn: () => false,
-		hasClearance: jest.fn(async () => true),
 		clearanceOf: jest.fn(async () => undefined),
 		addressOf: (user: { username?: string }) => (user.username ? `${user.username}@rc.tld` : undefined),
 		mirrorRemoteRoom: jest.fn(async () => ({ rid: 'mirror', name: 'ops-remote', created: true })),
@@ -102,12 +101,17 @@ describe('RemoteDirectory.joinRoom (fmn-spiral-6 remote-rooms)', () => {
 		expect(requestIq).not.toHaveBeenCalled();
 	});
 
-	it('R1: refuses a domain with no recorded clearance while labels are on', async () => {
-		const { server, requestIq } = fakeServer();
-		const { directory } = setup(server, { securityLabelsOn: () => true, hasClearance: jest.fn(async () => false) });
+	it('R1: joins a room that states no label while labels are on, whatever clearance its domain holds', async () => {
+		const { server, emitter } = fakeServer();
+		const { directory } = setup(server, {
+			securityLabelsOn: () => true,
+			joinRemoteMUC: jest.fn(async () => {
+				emitter.emit('muc.remoteJoined', { roomJid: ROOM, localJid: 'alice@rc.tld', nick: 'alice', occupants: [] });
+			}),
+		});
 
-		await expect(directory.joinRoom('u1', ROOM)).resolves.toMatchObject({ ok: false, reason: 'not-cleared' });
-		expect(requestIq).not.toHaveBeenCalled();
+		await expect(directory.joinRoom('u1', ROOM)).resolves.toMatchObject({ ok: true, rid: 'mirror' });
+		expect(permittedXmppPeers).not.toHaveBeenCalled();
 	});
 
 	it('R1: refuses an address that is not a room, and a password-protected room, without mirroring', async () => {
@@ -249,6 +253,14 @@ describe('RemoteDirectory.browseRooms (fmn-spiral-6 remote-rooms)', () => {
 		});
 	});
 
+	it('R4: lists the rooms of a server with no recorded clearance while labels are on', async () => {
+		mockModel('Rooms', { findByXMPPMucJids: jest.fn(() => cursor([])) });
+		mockModel('Subscriptions', { findByUserIdAndRoomIds: jest.fn(() => cursor([])) });
+		const { directory } = setup(fakeServer({ info, other: items }).server, { securityLabelsOn: () => true });
+
+		await expect(directory.browseRooms('u1', 'remote.tld')).resolves.toMatchObject({ ok: true, service: 'conference.remote.tld' });
+	});
+
 	it('R5: marks the rooms the user is already in with their local room', async () => {
 		mockModel('Rooms', {
 			findByXMPPMucJids: jest.fn(() =>
@@ -300,6 +312,12 @@ describe('RemoteDirectory user search (fmn-spiral-6 remote-rooms)', () => {
 			instructions: 'Find',
 			fields: [{ var: 'nick', type: 'text-single', required: false }],
 		});
+	});
+
+	it('R6: asks a server with no recorded clearance for its search form while labels are on', async () => {
+		const { directory } = setup(searchServer().server, { securityLabelsOn: () => true });
+
+		await expect(directory.userSearchForm('remote.tld')).resolves.toMatchObject({ ok: true, service: 'remote.tld' });
 	});
 
 	it('R6: searches the server with the fields given and gives the users it finds', async () => {

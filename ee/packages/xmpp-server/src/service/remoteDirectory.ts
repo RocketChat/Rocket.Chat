@@ -33,8 +33,6 @@ export type RemoteDirectoryDeps = {
 	/** The domains federation is limited to; empty allows any */
 	allowList: () => string[];
 	securityLabelsOn: () => boolean;
-	/** Whether a clearance is recorded for the domain (security-labels R5) */
-	hasClearance: (domain: string) => Promise<boolean>;
 	clearanceOf: (domain: string) => Promise<IAbacAttributeDefinition[] | undefined>;
 	/** The JID a local user acts under, or none */
 	addressOf: (user: Pick<IUser, '_id' | 'username'>) => string | undefined;
@@ -123,15 +121,6 @@ export class RemoteDirectory {
 		return isDomainAllowed(domain, this.deps.allowList()) ? undefined : refuse('domain-not-allowed');
 	}
 
-	/** Why `domain` may not be asked anything, its clearance included: with labels on, a domain cleared for nothing is not asked (R1, R4) */
-	private async refusalOf(server: XMPPServer, domain: string): Promise<XmppRemoteRefusal | undefined> {
-		const refusal = this.refusalOfDomain(server, domain);
-		if (refusal) {
-			return refusal;
-		}
-		return this.deps.securityLabelsOn() && !(await this.deps.hasClearance(domain)) ? refuse('not-cleared') : undefined;
-	}
-
 	/** The domain an address the user typed names, or none when it names no domain */
 	private static domainOf(address: string): string | undefined {
 		try {
@@ -160,7 +149,7 @@ export class RemoteDirectory {
 			return refuse('invalid-address');
 		}
 		const domain = domainOfJid(roomJid);
-		const refusal = await this.refusalOf(server, domain);
+		const refusal = this.refusalOfDomain(server, domain);
 		if (refusal) {
 			return refusal;
 		}
@@ -269,7 +258,7 @@ export class RemoteDirectory {
 		if (!domain) {
 			return refuse('invalid-address');
 		}
-		const refusal = await this.refusalOf(server, domain);
+		const refusal = this.refusalOfDomain(server, domain);
 		if (refusal) {
 			return refusal;
 		}
@@ -280,7 +269,7 @@ export class RemoteDirectory {
 				return refuse('not-found');
 			}
 			const service = normalizeDomain(found.jid);
-			const serviceRefusal = service === domain ? undefined : await this.refusalOf(server, service);
+			const serviceRefusal = service === domain ? undefined : this.refusalOfDomain(server, service);
 			if (serviceRefusal) {
 				return serviceRefusal;
 			}
@@ -338,7 +327,7 @@ export class RemoteDirectory {
 		if (!domain) {
 			return refuse('invalid-address');
 		}
-		const refusal = await this.refusalOf(server, domain);
+		const refusal = this.refusalOfDomain(server, domain);
 		if (refusal) {
 			return refusal;
 		}
@@ -347,7 +336,7 @@ export class RemoteDirectory {
 			return refuse('no-search');
 		}
 		const service = normalizeDomain(found.jid);
-		const serviceRefusal = service === domain ? undefined : await this.refusalOf(server, service);
+		const serviceRefusal = service === domain ? undefined : this.refusalOfDomain(server, service);
 		return serviceRefusal ?? { service };
 	}
 

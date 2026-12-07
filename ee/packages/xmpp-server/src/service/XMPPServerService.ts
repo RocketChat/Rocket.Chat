@@ -238,7 +238,6 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		server: () => this.server,
 		allowList: () => this.configuration?.domainAllowList ?? [],
 		securityLabelsOn: () => this.securityLabelsOn,
-		hasClearance: async (domain) => (await this.clearedDomains()).has(domain),
 		clearanceOf: (domain) => this.getPeerClearance(domain),
 		addressOf: (user) => this.addressOf(user),
 		mirrorRemoteRoom: (roomJid, user) => this.mirrorRemoteRoom(roomJid, user),
