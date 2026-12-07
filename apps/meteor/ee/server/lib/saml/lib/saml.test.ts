@@ -1161,6 +1161,25 @@ describe('SAML', () => {
 				}
 			});
 
+			it('should decode loginClient when it precedes the provider', () => {
+				expect(SAMLUtils.decodeAuthorizeRelayState('loginClient=mobile&provider=test-sp')).to.be.deep.equal({
+					provider: 'test-sp',
+					loginClient: 'mobile',
+				});
+			});
+
+			it('should decode a fully URL-encoded RelayState', () => {
+				const encoded = encodeURIComponent('provider=test-sp&loginClient=mobile');
+				expect(SAMLUtils.decodeAuthorizeRelayState(encoded)).to.be.deep.equal({ provider: 'test-sp', loginClient: 'mobile' });
+			});
+
+			it('should decode RelayState with encoded parameter separators', () => {
+				expect(SAMLUtils.decodeAuthorizeRelayState('provider%3Dtest-sp&loginClient%3Dmobile')).to.be.deep.equal({
+					provider: 'test-sp',
+					loginClient: 'mobile',
+				});
+			});
+
 			it('should drop an unexpected loginClient echoed back in a compound RelayState', () => {
 				expect(SAMLUtils.decodeAuthorizeRelayState('provider=test-sp&loginClient=hacker')).to.be.deep.equal({
 					provider: 'test-sp',

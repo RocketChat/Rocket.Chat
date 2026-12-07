@@ -164,15 +164,31 @@ export class SAMLUtils {
 			return {};
 		}
 
-		if (relayState.startsWith('provider=') && relayState.includes('&loginClient=')) {
-			const params = new URLSearchParams(relayState);
-			const provider = params.get('provider') ?? undefined;
-			const loginClient = params.get('loginClient');
+		let state = relayState;
+		if (!state.includes('&') && !state.includes('=') && /%3d/i.test(state)) {
+			try {
+				state = decodeURIComponent(state);
+			} catch {
+				return { provider: relayState };
+			}
+		}
 
-			return {
-				provider,
-				loginClient: this.isSupportedLoginClient(loginClient) ? loginClient : undefined,
-			};
+		state = state
+			.split('&')
+			.map((segment) => segment.replace(/^(provider|loginClient)%3D/i, '$1='))
+			.join('&');
+
+		if (state.startsWith('provider=') || state.startsWith('loginClient=')) {
+			const params = new URLSearchParams(state);
+			if (params.has('provider') && params.has('loginClient')) {
+				const provider = params.get('provider') ?? undefined;
+				const loginClient = params.get('loginClient');
+
+				return {
+					provider,
+					loginClient: this.isSupportedLoginClient(loginClient) ? loginClient : undefined,
+				};
+			}
 		}
 
 		return { provider: relayState };
