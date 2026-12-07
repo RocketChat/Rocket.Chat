@@ -1,7 +1,0 @@
-ee/packages/presence/src/lib in RocketChat/Rocket.Chat
-
-What must hold:
-
-1. Ending a claim by its id affects only that claim and restores the displaced status. Ending a claim that is
-   no longer active or stashed changes nothing. Clearing drops every claim and returns to connection-driven
-   online.
