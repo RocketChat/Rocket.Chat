@@ -8,6 +8,7 @@ import { Meteor } from 'meteor/meteor';
 import _ from 'underscore';
 
 import { isValidAttemptByUser, isValidLoginAttemptByIp } from './restrictLoginAttempts';
+import { triggerPostUserCreated } from './triggerPostUserCreated';
 import { parseCSV } from '../../../lib/utils/parseCSV';
 import { safeHtmlDots } from '../../../lib/utils/safeHtmlDots';
 import { getNewUserRoles } from '../../services/user/lib/getNewUserRoles';
@@ -366,10 +367,7 @@ Accounts.insertUserDoc = async function (options, user) {
 	}
 
 	if (!options.skipAppsEngineEvent) {
-		// `post` triggered events don't need to wait for the promise to resolve
-		Apps.self?.triggerEvent(AppEvents.IPostUserCreated, { user, performedBy: options.performedBy }).catch((e) => {
-			Apps.self?.getRocketChatLogger().error({ msg: 'Error while executing post user created event', err: e });
-		});
+		void triggerPostUserCreated(_id, options.performedBy);
 	}
 
 	return _id;

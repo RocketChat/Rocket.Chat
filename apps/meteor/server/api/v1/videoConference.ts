@@ -1,14 +1,25 @@
 import { Authorization, VideoConf } from '@rocket.chat/core-services';
-import type { VideoConference, VideoConferenceCapabilities, VideoConferenceInstructions } from '@rocket.chat/core-typings';
+import type {
+	ConferenceSchedulingOptions,
+	ConferenceSchedulingParticipant,
+	ScheduledConferenceInvitation,
+	VideoConference,
+	VideoConferenceCapabilities,
+	VideoConferenceInstructions,
+} from '@rocket.chat/core-typings';
 import {
 	ajv,
 	isVideoConfAddParticipantsProps,
+	isVideoConfJoinScheduledProps,
 	isVideoConfCallIdProps,
 	isVideoConfInfoProps,
 	isVideoConfJoinProps,
 	isVideoConfListProps,
 	isVideoConfRenameProps,
 	isVideoConfRingProps,
+	isVideoConfScheduleProps,
+	isVideoConfSchedulingOptionsProps,
+	isVideoConfSchedulingParticipantsProps,
 	isVideoConfShareChatProps,
 	isVideoConfStartProps,
 	paginatedResponseProperties,
@@ -96,10 +107,25 @@ const oneValueResponseSchema = <T>(name: string, value: Record<string, unknown>)
 		additionalProperties: false,
 	});
 
-const addParticipantsResponseSchema = oneValueResponseSchema<{ added: string[] }>('added', {
-	type: 'array',
-	items: { type: 'string' },
-	description: 'Ids of the users newly added as members.',
+const addParticipantsResponseSchema = ajv.compile<{ added: string[]; dial: { username: string; number: string }[] }>({
+	type: 'object',
+	properties: {
+		added: { type: 'array', items: { type: 'string' }, description: 'Ids of the users newly added as members.' },
+		dial: {
+			type: 'array',
+			items: {
+				type: 'object',
+				properties: { username: { type: 'string' }, number: { type: 'string' } },
+				required: ['username', 'number'],
+				additionalProperties: false,
+			},
+			description:
+				'Numbers for the caller to dial into the call, for people who take calls on an external device; they are not added as members.',
+		},
+		success: { type: 'boolean', enum: [true] },
+	},
+	required: ['added', 'dial', 'success'],
+	additionalProperties: false,
 });
 
 const joinableResponseSchema = oneValueResponseSchema<{ calls: unknown[] }>('calls', {
@@ -117,6 +143,71 @@ const ringResponseSchema = oneValueResponseSchema<{ rang: boolean }>('rang', {
 const shareChatResponseSchema = oneValueResponseSchema<{ rid: string }>('rid', {
 	type: 'string',
 	description: 'The room the conference chat now lives in.',
+});
+
+const joinScheduledResponseSchema = oneValueResponseSchema<{ callId: string }>('callId', {
+	type: 'string',
+	description: 'The conference the alias or booking stands for.',
+});
+
+const schedulingOptionsResponseSchema = ajv.compile<ConferenceSchedulingOptions>({
+	type: 'object',
+	properties: {
+		canSchedule: { type: 'boolean' },
+		profiles: {
+			type: 'array',
+			description: 'Only the profiles this person may book, in the order to offer them.',
+			items: {
+				type: 'object',
+				properties: {
+					id: { type: 'string' },
+					name: { type: 'string' },
+				},
+				required: ['id', 'name'],
+				additionalProperties: false,
+			},
+		},
+		success: { type: 'boolean', enum: [true] },
+	},
+	required: ['canSchedule', 'profiles', 'success'],
+	additionalProperties: false,
+});
+
+const schedulingParticipantsResponseSchema = ajv.compile<{ participants: ConferenceSchedulingParticipant[] }>({
+	type: 'object',
+	properties: {
+		participants: {
+			type: 'array',
+			items: {
+				type: 'object',
+				properties: {
+					email: { type: 'string', description: 'The invitee address, as it was sent.' },
+					name: { type: 'string' },
+					username: { type: 'string' },
+				},
+				required: ['email', 'name', 'username'],
+				additionalProperties: false,
+			},
+		},
+		success: { type: 'boolean', enum: [true] },
+	},
+	required: ['participants', 'success'],
+	additionalProperties: false,
+});
+
+const scheduleResponseSchema = ajv.compile<ScheduledConferenceInvitation>({
+	type: 'object',
+	properties: {
+		url: { type: 'string', description: 'Opens the conference for whoever follows it, starting one if none is running.' },
+		scheduledConferenceId: { type: 'string', description: 'The booking.' },
+		hostname: { type: 'string', description: "The workspace's host, port included." },
+		sipAlias: { type: 'string', description: 'Present only when one was asked for.' },
+		guestPin: { type: 'string', description: 'Present with the alias: what guests dialling in have to enter.' },
+		text: { type: 'string', description: 'How to join, from the workspace template for meetings with or without an alias.' },
+		success: { type: 'boolean', enum: [true] },
+	},
+	required: ['url', 'scheduledConferenceId', 'hostname', 'text', 'success'],
+	additionalProperties: false,
 });
 
 const infoResponseSchema = ajv.compile<VideoConference & { capabilities: VideoConferenceCapabilities }>({
@@ -255,9 +346,9 @@ API.v1.post(
 		// Non-embedded calls are joinable anonymously, as long as the room is accessible (Accounts_AllowAnonymousRead)
 		// Embedded calls only work for logged in users, so `canAccessRoomIdAsync` is a fallback for older providers
 		// and respects the `Accounts_AllowAnonymousRead` setting internally.
-		const canAccessConference = (await VideoConf.listProviderCapabilities(call.providerName)).embedded
+		const canAccessConference = userId
 			? await Authorization.canAccessConference(call, userId)
-			: await canAccessRoomIdAsync(call.rid, userId);
+			: !(await VideoConf.listProviderCapabilities(call.providerName)).embedded && (await canAccessRoomIdAsync(call.rid, userId));
 
 		if (!canAccessConference) {
 			return API.v1.failure('invalid-params');
@@ -465,7 +556,7 @@ API.v1.post(
 		},
 	},
 	async function action() {
-		const { callId, users, ring } = this.bodyParams;
+		const { callId, users, ring, dialOut } = this.bodyParams;
 
 		const call = await loadAccessibleConference(callId, this.userId);
 		if (!call) {
@@ -473,13 +564,14 @@ API.v1.post(
 		}
 
 		// Membership authorizes joining the call and nothing else — it puts nobody in a room.
-		const added = await VideoConf.addMembers(this.userId, callId, users, {
+		const { added, dial } = await VideoConf.addMembers(this.userId, callId, users, {
 			// Not ringing unless asked: adding someone to a call in progress is often to have them join when
 			// they can, and an unrequested ring is an interruption nobody chose.
 			ring: (ring ?? false) && (await hasPermissionAsync(this.user, 'videoconf-ring-users')),
+			dialOut: dialOut ?? false,
 		});
 
-		return API.v1.success({ added });
+		return API.v1.success({ added, dial });
 	},
 );
 
@@ -513,6 +605,103 @@ API.v1.post(
 	},
 );
 
+/**
+ * The alias may not stand for a conference yet: it can be handed out ahead of the call, and whoever dials first
+ * brings it into being. So this is reached without a callId, and answers with the one it found or made.
+ */
+API.v1.post(
+	'video-conference.join-scheduled',
+	{
+		authRequired: true,
+		body: isVideoConfJoinScheduledProps,
+		rateLimiterOptions: { numRequestsAllowed: 15, intervalTimeInMS: 3000 },
+		response: {
+			200: joinScheduledResponseSchema,
+			400: validateBadRequestErrorResponse,
+			401: validateUnauthorizedErrorResponse,
+		},
+	},
+	async function action() {
+		const { bodyParams, userId } = this;
+
+		try {
+			const callId =
+				'scheduledConferenceId' in bodyParams
+					? await VideoConf.initializeOrJoinScheduledConferenceById(bodyParams.scheduledConferenceId, userId)
+					: await VideoConf.initializeOrJoinScheduledConference(bodyParams.sipAlias, userId);
+
+			return API.v1.success({ callId });
+		} catch {
+			return API.v1.failure('invalid-params');
+		}
+	},
+);
+
+// TODO: authenticate the Outlook add-in before these three leave the test environment
+// Anyone can book conferences on behalf of any address until then; only the rate limit stands in the way.
+API.v1.get(
+	'video-conference.scheduling-options',
+	{
+		authRequired: false,
+		query: isVideoConfSchedulingOptionsProps,
+		rateLimiterOptions: { numRequestsAllowed: 10, intervalTimeInMS: 10000 },
+		response: {
+			200: schedulingOptionsResponseSchema,
+			400: validateBadRequestErrorResponse,
+		},
+	},
+	async function action() {
+		return API.v1.success(await VideoConf.getSchedulingOptions(this.queryParams.email));
+	},
+);
+
+API.v1.post(
+	'video-conference.scheduling-participants',
+	{
+		authRequired: false,
+		body: isVideoConfSchedulingParticipantsProps,
+		rateLimiterOptions: { numRequestsAllowed: 10, intervalTimeInMS: 10000 },
+		response: {
+			200: schedulingParticipantsResponseSchema,
+			400: validateBadRequestErrorResponse,
+		},
+	},
+	async function action() {
+		const { email, invitees } = this.bodyParams;
+
+		return API.v1.success({ participants: await VideoConf.getSchedulingParticipants(email, invitees) });
+	},
+);
+
+API.v1.post(
+	'video-conference.schedule',
+	{
+		authRequired: false,
+		body: isVideoConfScheduleProps,
+		rateLimiterOptions: { numRequestsAllowed: 5, intervalTimeInMS: 10000 },
+		response: {
+			200: scheduleResponseSchema,
+			400: validateBadRequestErrorResponse,
+			403: validateForbiddenErrorResponse,
+		},
+	},
+	async function action() {
+		const { email, invitees, hosts, profile, title } = this.bodyParams;
+
+		try {
+			return API.v1.success(await VideoConf.scheduleConference(email, { invitees, hosts, profile, title }));
+		} catch (err) {
+			const reason = err instanceof Error ? err.message : '';
+
+			if (reason === 'error-not-allowed') {
+				return API.v1.forbidden('User does not have the permissions required for this action');
+			}
+
+			return API.v1.failure(['error-invalid-user', 'error-invalid-profile'].includes(reason) ? reason : 'error-scheduling-failed');
+		}
+	},
+);
+
 API.v1.post(
 	'video-conference.share-chat',
 	{
@@ -527,14 +716,14 @@ API.v1.post(
 		},
 	},
 	async function action() {
-		const { callId, mode } = this.bodyParams;
+		const { callId, mode, users } = this.bodyParams;
 
 		const call = await loadAccessibleConference(callId, this.userId);
 		if (!call) {
 			return API.v1.notFound();
 		}
 
-		return API.v1.success({ rid: await VideoConf.shareChatWithMembers(this.userId, callId, mode) });
+		return API.v1.success({ rid: await VideoConf.shareChatWithMembers(this.userId, callId, mode, users) });
 	},
 );
 
@@ -543,7 +732,7 @@ API.v1.get(
 	{
 		authRequired: true,
 		query: isVideoConfInfoProps,
-		rateLimiterOptions: { numRequestsAllowed: 15, intervalTimeInMS: 3000 },
+		rateLimiterOptions: { numRequestsAllowed: 50, intervalTimeInMS: 3000 },
 		response: {
 			200: infoResponseSchema,
 			400: validateBadRequestErrorResponse,
