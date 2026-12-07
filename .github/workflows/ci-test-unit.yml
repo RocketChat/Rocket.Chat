@@ -10,7 +10,7 @@ on:
         required: false
         type: string
       cache-only:
-        description: Populate Turbo's unit-test cache after the merge queue has passed
+        description: Populate the unit-test cache after a queued merge to develop
         type: boolean
         default: false
     secrets:
@@ -36,8 +36,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        concurrency: [1, 2, 3]
-        isolation: [none, process]
+        concurrency: ${{ fromJSON(inputs.cache-only && '[1]' || '[1,2,3]') }}
+        isolation: ${{ fromJSON(inputs.cache-only && '["none"]' || '["none","process"]') }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -54,7 +54,12 @@ jobs:
 
       - uses: ./.github/actions/restore-packages
 
+      - name: Seed unit-test cache
+        if: inputs.cache-only
+        run: yarn testunit --concurrency=1
+
       - name: Unit Test
+        if: ${{ !inputs.cache-only }}
         id: unit
         env:
           METEOR_TEST_ISOLATION: ${{ matrix.isolation }}
@@ -63,7 +68,8 @@ jobs:
           while :; do awk '/^MemAvailable:/ { print $2 }' /proc/meminfo; sleep 1; done > "$RUNNER_TEMP/unit-memory-kib" &
           sampler=$!
           trap 'kill "$sampler" 2>/dev/null || true' EXIT
-          yarn testunit --concurrency="$WORKSPACE_CONCURRENCY"
+          jq '.tasks.testunit.cache = false' turbo.json > "$RUNNER_TEMP/turbo-benchmark.json"
+          yarn testunit --root-turbo-json="$RUNNER_TEMP/turbo-benchmark.json" --concurrency="$WORKSPACE_CONCURRENCY"
 
       - name: Report unit test memory
         if: ${{ !cancelled() && steps.unit.outcome != 'skipped' }}

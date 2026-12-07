@@ -19,8 +19,7 @@
 			"outputs": ["coverage/**"]
 		},
 		"testunit": {
-			"cache": false,
-			"passThroughEnv": ["METEOR_TEST_ISOLATION"],
+			"env": ["METEOR_TEST_ISOLATION"],
 			"dependsOn": ["^build"],
 			"outputs": ["coverage/**"]
 		},
