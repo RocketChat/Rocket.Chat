@@ -1,8 +1,7 @@
-import { useMergedRefs } from '@rocket.chat/fuselage-hooks';
 import { styled, Text } from '@tamagui/web';
-import { useRef } from 'react';
 
 import { useElementDisabled } from './useElementDisabled';
+import { mergeRefs } from '../../helpers/mergeRefs';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import type { WebAnyElementAttributes } from '../../types/WebBoundProps';
 import { BoxTransforms } from '../Box/BoxTransforms';
@@ -204,9 +203,8 @@ function SelectBox({
 	children,
 	...props
 }: SelectBoxProps) {
-	const innerRef = useRef<Element>(null);
-	const mergedRef = useMergedRefs(ref, innerRef);
-	const inert = useElementDisabled(innerRef, is === 'button' && disabled);
+	const [inert, inertRef] = useElementDisabled(is === 'button' && disabled);
+	const mergedRef = mergeRefs(ref, inertRef);
 
 	// What a wrapper above the select hands the Box it used to be lands on the box
 	const transformed = useFrameBoxTransform({
