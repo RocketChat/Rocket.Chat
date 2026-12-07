@@ -97,6 +97,10 @@ export class RoomSidebar extends Sidebar {
 		return labels.map((label) => label.replace(/^(Collapse|Expand) /, ''));
 	}
 
+	async dragTeamAbove(teamName: string, targetName: string): Promise<void> {
+		await this.dragWithPointer(this.getTeamToggle(teamName), this.getTeamToggle(targetName), 'top');
+	}
+
 	get teamCollabFilters(): Locator {
 		return this.root.getByRole('tablist', { name: 'Team collaboration filters' });
 	}
