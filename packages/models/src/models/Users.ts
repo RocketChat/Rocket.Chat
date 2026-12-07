@@ -1928,6 +1928,22 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		});
 	}
 
+	findActiveLocalHumansByUsernameAndName<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		{ username, nameParts = [] }: { username?: string; nameParts?: string[] },
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		const contains = (text: string) => new RegExp(escapeRegExp(text), 'i');
+		const query: Filter<IUser> = {
+			active: true,
+			type: 'user',
+			federated: { $ne: true },
+			...(username && { username: contains(username) }),
+			...(nameParts.length > 0 && { $and: nameParts.map((part) => ({ name: contains(part) })) }),
+		};
+
+		return this.find<T, O>(query, options);
+	}
+
 	upsertXMPPUser(jid: string, origin: string, name?: string, abacAttributes?: IAbacAttributeDefinition[]): Promise<IUser | null> {
 		return this.findOneAndUpdate(
 			{ username: jid, xmppFederation: { $exists: true } },

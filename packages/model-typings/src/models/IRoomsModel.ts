@@ -231,6 +231,12 @@ export interface IRoomsModel extends IBaseModel<IRoom> {
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null>;
 
+	/** The rooms whose XMPP room JID is one of `mucJids` */
+	findByXMPPMucJids<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		mucJids: string[],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
+
 	findXMPPDirectMessagesByUserId<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		uid: IUser['_id'],
 		options?: O,

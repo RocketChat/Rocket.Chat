@@ -404,6 +404,15 @@ export interface IUsersModel extends IBaseModel<IUser> {
 	 */
 	upsertXMPPUser(jid: string, origin: string, name?: string, abacAttributes?: IAbacAttributeDefinition[]): Promise<IUser | null>;
 
+	/**
+	 * The active human users of this server, never a remote or federated one, whose username contains `username` and
+	 * whose name contains every one of `nameParts`, ignoring case.
+	 */
+	findActiveLocalHumansByUsernameAndName<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		search: { username?: string; nameParts?: string[] },
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
+
 	/** Gives every remote XMPP user of `origin` the attributes their server is cleared for, or takes them away when it is cleared for nothing. */
 	setXMPPUsersAbacAttributesByOrigin(
 		origin: string,
