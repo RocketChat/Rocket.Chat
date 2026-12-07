@@ -387,6 +387,7 @@ const ItemFrame = styled(View, {
 		cursor: itemCursors,
 		ring: itemRings,
 		dragging: { true: { opacity: 0.4 }, false: {} },
+		wrapping: { true: { flexWrap: 'wrap' }, false: {} },
 	},
 });
 
@@ -470,6 +471,7 @@ const Item = (props: ItemProps) => {
 		editing,
 		variant,
 		multiline,
+		wrap,
 		grabbable,
 		dragging,
 		dropIndicator,
@@ -583,6 +585,7 @@ const Item = (props: ItemProps) => {
 					cursor={cursor}
 					ring={ring}
 					dragging={!!dragging}
+					wrapping={!!wrap}
 					className={classes}
 					render={
 						<li
@@ -617,6 +620,7 @@ const Item = (props: ItemProps) => {
 					cursor={cursor}
 					ring={ring}
 					dragging={!!dragging}
+					wrapping={!!wrap}
 					className={classes}
 					render={
 						<a
@@ -654,6 +658,7 @@ const Item = (props: ItemProps) => {
 					cursor={cursor}
 					ring={ring}
 					dragging={!!dragging}
+					wrapping={!!wrap}
 					className={classes}
 					render={
 						<label
@@ -686,6 +691,7 @@ const Item = (props: ItemProps) => {
 				cursor={cursor}
 				ring={ring}
 				dragging={!!dragging}
+				wrapping={!!wrap}
 				className={classes}
 				render={
 					<div
