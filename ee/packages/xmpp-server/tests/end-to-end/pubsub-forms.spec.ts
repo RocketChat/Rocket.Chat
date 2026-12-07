@@ -169,10 +169,8 @@ describe('XMPP federation: forms over pub-sub (fmn-spiral-6 pubsub-forms)', () =
 					xml('publish', { node: `fdp/submitted/${name}` }, xml('item', {}, sitrep(formType, { unit: '1-BN' }))),
 				),
 			),
-			(err: {
-				condition?: string;
-				stanza?: { getChild: (name: string) => { getChild: (name: string, ns: string) => unknown } | undefined };
-			}) => err.condition === 'bad-request' && !!err.stanza?.getChild('error')?.getChild('invalid-payload', NS_PUBSUB_ERRORS),
+			(err: { condition?: string; application?: { is: (name: string, ns: string) => boolean } }) =>
+				err.condition === 'bad-request' && !!err.application?.is('invalid-payload', NS_PUBSUB_ERRORS),
 		);
 		assert.equal((await completedForms()).length, before);
 	});
@@ -204,7 +202,8 @@ describe('XMPP federation: forms over pub-sub (fmn-spiral-6 pubsub-forms)', () =
 	it('R1: answers nothing but service-unavailable while forms are off', async () => {
 		await overrideSetting(rc, 'XMPP_Server_Forms', false);
 
-		await assert.rejects(alice.discoInfo(pubsub), { condition: 'service-unavailable' });
+		// The XMPP service learns of a setting change through an event, so the first requests may still be answered
+		await retry('forms to be off', () => assert.rejects(alice.discoInfo(pubsub), { condition: 'service-unavailable' }), federationPolling);
 		const items = (await alice.discoItems(rc.domain)).getChild('query', NS.discoItems)?.getChildren('item') ?? [];
 		assert.ok(!items.some((item) => item.attrs.jid === pubsub));
 	});

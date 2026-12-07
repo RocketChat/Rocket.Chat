@@ -3,7 +3,7 @@ import { after, before, describe, it } from 'node:test';
 
 import { xml } from '@xmpp/client';
 
-import { config, uniqueSuffix } from './helper/config';
+import { config, federationPolling, uniqueSuffix } from './helper/config';
 import {
 	assertDomainAllowed,
 	createLocalUser,
@@ -17,6 +17,7 @@ import { NS } from './helper/stanza';
 import { assertFederationReachable, registerXmppUser, setupSuite } from './helper/suite';
 import type { XmppUser } from './helper/xmpp-client';
 import { api } from '../../../../../apps/meteor/tests/data/api-data';
+import { retry } from '../../../../../apps/meteor/tests/data/retry';
 
 type Endpoint = Parameters<typeof api>[0];
 
@@ -102,8 +103,15 @@ describe('XMPP federation: rooms and people on other servers (fmn-spiral-6 remot
 	it('R7: answers a search of its users from the other server while user search is on, never with an e-mail address', async () => {
 		await overrideSetting(rc, 'XMPP_Server_User_Search', true);
 
-		const form = await alice.iq('get', rc.domain, xml('query', { xmlns: NS_SEARCH }));
-		assert.ok(form.getChild('query', NS_SEARCH)?.getChild('x', NS.dataForms));
+		// The XMPP service learns of a setting change through an event, so the first searches may still be refused
+		await retry(
+			'user search to be on',
+			async () => {
+				const form = await alice.iq('get', rc.domain, xml('query', { xmlns: NS_SEARCH }));
+				assert.ok(form.getChild('query', NS_SEARCH)?.getChild('x', NS.dataForms));
+			},
+			federationPolling,
+		);
 
 		const result = await alice.iq('set', rc.domain, xml('query', { xmlns: NS_SEARCH }, xml('nick', {}, bob.username)));
 		const items = result.getChild('query', NS_SEARCH)?.getChildren('item') ?? [];
@@ -117,6 +125,10 @@ describe('XMPP federation: rooms and people on other servers (fmn-spiral-6 remot
 	it('R7: is not a search service while user search is off', async () => {
 		await overrideSetting(rc, 'XMPP_Server_User_Search', false);
 
-		await assert.rejects(alice.iq('get', rc.domain, xml('query', { xmlns: NS_SEARCH })), { condition: 'service-unavailable' });
+		await retry(
+			'user search to be off',
+			() => assert.rejects(alice.iq('get', rc.domain, xml('query', { xmlns: NS_SEARCH })), { condition: 'service-unavailable' }),
+			federationPolling,
+		);
 	});
 });
