@@ -184,6 +184,7 @@ export const ABACQueryKeys = {
 		list: (...args: [query?: PaginatedRequest]) => [...ABACQueryKeys.xmppPeers.all(), 'list', ...args] as const,
 		peer: (domain: string) => [...ABACQueryKeys.xmppPeers.all(), domain] as const,
 	},
+	fmnProfile: () => [...ABACQueryKeys.all, 'fmn-profile'] as const,
 };
 
 export const callHistoryQueryKeys = {

@@ -9,12 +9,12 @@ import AttributesContextualBarWithData from './ABACAttributesTab/AttributesConte
 import AttributesPage from './ABACAttributesTab/AttributesPage';
 import LogsPage from './ABACLogsTab/LogsPage';
 import PeerClearanceContextualBarRoute from './ABACPeerClearancesTab/PeerClearanceContextualBarRoute';
-import PeerClearancesPage from './ABACPeerClearancesTab/PeerClearancesPage';
 import RoomsContextualBar from './ABACRoomsTab/RoomsContextualBar';
 import RoomsContextualBarWithData from './ABACRoomsTab/RoomsContextualBarWithData';
 import RoomsPage from './ABACRoomsTab/RoomsPage';
 import SecurityLabelsPage from './ABACSecurityLabelsTab/SecurityLabelsPage';
 import SettingsPage from './ABACSettingTab/SettingsPage';
+import ABACXmppTabContent from './ABACXmppTabContent';
 import AdminABACTabs from './AdminABACTabs';
 import { useABACTabPermissions } from './hooks/useABACTabPermissions';
 import { useIsABACAvailable } from './hooks/useIsABACAvailable';
@@ -92,7 +92,7 @@ const AdminABACPage = ({ shouldShowWarning }: AdminABACPageProps) => {
 					{tab === 'room-attributes' && tabPermissions['room-attributes'] && <AttributesPage />}
 					{tab === 'rooms' && tabPermissions.rooms && <RoomsPage />}
 					{tab === 'security-labels' && tabPermissions['security-labels'] && <SecurityLabelsPage />}
-					{tab === 'peer-clearances' && tabPermissions['peer-clearances'] && <PeerClearancesPage />}
+					<ABACXmppTabContent tab={tab} tabPermissions={tabPermissions} />
 					{tab === 'logs' && tabPermissions.logs && <LogsPage />}
 				</PageContent>
 			</Page>

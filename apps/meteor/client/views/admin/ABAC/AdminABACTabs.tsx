@@ -20,6 +20,7 @@ const AdminABACTabs = () => {
 				{ id: 'rooms', label: t('Rooms'), hidden: !tabPermissions.rooms },
 				{ id: 'security-labels', label: t('ABAC_Security_Labels'), hidden: !tabPermissions['security-labels'] },
 				{ id: 'peer-clearances', label: t('ABAC_Xmpp_Peer_Clearances'), hidden: !tabPermissions['peer-clearances'] },
+				{ id: 'fmn-profile', label: t('XMPP_FMN_Profile'), hidden: !tabPermissions['fmn-profile'] },
 				{ id: 'logs', label: t('ABAC_Logs'), hidden: !tabPermissions.logs },
 			]}
 			selected={tab}
