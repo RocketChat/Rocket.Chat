@@ -55,6 +55,12 @@
 				return option;
 			}),
 		);
+
+		const preferredProfiles = ['video-sip', 'video', 'audio-sip', 'audio'];
+		const preferredProfile = preferredProfiles.find((preferred) => profiles.some(({ id }) => id === preferred));
+		if (preferredProfile) {
+			select.value = preferredProfile;
+		}
 	};
 
 	const renderParticipant = ({ email, name }) => {
@@ -123,6 +129,30 @@
 		renderParticipants(participants);
 	};
 
+	const officeAsync = (call) =>
+		new Promise((resolve, reject) =>
+			call((result) => (result.status === Office.AsyncResultStatus.Succeeded ? resolve(result.value) : reject(result.error))),
+		);
+
+	const appendHtmlToBody = async (html) => {
+		const { body } = Office.context.mailbox.item;
+		const type = await officeAsync((done) => body.getTypeAsync(done));
+
+		if (type === Office.CoercionType.Html) {
+			const current = await officeAsync((done) => body.getAsync(Office.CoercionType.Html, done));
+			const updated = /<\/body>/i.test(current) ? current.replace(/<\/body>/i, `${html}</body>`) : `${current}${html}`;
+			return officeAsync((done) => body.setAsync(updated, { coercionType: Office.CoercionType.Html }, done));
+		}
+
+		const container = document.createElement('div');
+		container.innerHTML = html;
+		const plain = await officeAsync((done) => body.getAsync(Office.CoercionType.Text, done));
+		const text = container.innerText;
+		return officeAsync((done) =>
+			body.setAsync(plain.trim() ? `${plain}\n\n${text}` : text, { coercionType: Office.CoercionType.Text }, done),
+		);
+	};
+
 	const schedule = async (event) => {
 		event.preventDefault();
 
@@ -142,7 +172,8 @@
 				title,
 			});
 
-			await addIn.appendToBody(text);
+			await appendHtmlToBody(text);
+			// await addIn.appendToBody(text);
 
 			elements.form().hidden = true;
 			setStatus(strings.added, 'success');
