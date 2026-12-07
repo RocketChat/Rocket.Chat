@@ -18,7 +18,7 @@ export const useCanManageRoomAbacAttributes = (room: IRoom): boolean => {
 		return false;
 	}
 
-	if (!isPrivateRoom(room) || isDiscussion(room) || isRoomFederated(room) || isRoomXMPPFederated(room)) {
+	if (!isPrivateRoom(room) || isDiscussion(room) || isRoomFederated(room) || (isRoomXMPPFederated(room) && !hasAttributes)) {
 		return false;
 	}
 

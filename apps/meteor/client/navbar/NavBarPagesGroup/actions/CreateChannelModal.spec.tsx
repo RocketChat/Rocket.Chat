@@ -221,6 +221,83 @@ describe('CreateChannelModal', () => {
 			expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
 		});
 
+		it('should keep ABAC-managed open for an XMPP federated room while a security policy is active, even under enforcement', async () => {
+			render(<CreateChannelModalWithData onClose={() => null} />, {
+				wrapper: abacRoot({ enforced: true, xmpp: true, securityPolicy: true }),
+			});
+
+			const managed = await screen.findByLabelText('ABAC_Managed');
+			const xmppFederated = screen.getByLabelText('XMPP_Federated');
+			await waitFor(() => expect(xmppFederated).toBeEnabled());
+
+			await userEvent.click(xmppFederated);
+
+			expect(managed).toBeChecked();
+			expect(managed).toBeEnabled();
+			expect(managed).toHaveAccessibleDescription('ABAC_Managed_XMPP_Hint');
+			expect(screen.getByText('Step 1 of 4')).toBeInTheDocument();
+
+			await userEvent.click(managed);
+
+			expect(managed).not.toBeChecked();
+			expect(screen.getByLabelText('Private')).toBeEnabled();
+			expect(screen.getByText('Step 1 of 2')).toBeInTheDocument();
+
+			await userEvent.click(xmppFederated);
+
+			await waitFor(() => expect(managed).toBeChecked());
+			expect(managed).toBeDisabled();
+			expect(managed).toHaveAccessibleDescription('ABAC_Managed_Enforced_Hint');
+		});
+
+		it('should release ABAC-managed for an XMPP federated room when the creator cannot create one, policy or not', async () => {
+			render(<CreateChannelModalWithData onClose={() => null} />, {
+				wrapper: abacRoot({ enforced: true, xmpp: true, securityPolicy: true, permissions: ['create-c', 'create-p'] }),
+			});
+
+			const xmppFederated = await screen.findByLabelText('XMPP_Federated');
+			await waitFor(() => expect(xmppFederated).toBeEnabled());
+			await userEvent.click(xmppFederated);
+
+			const managed = screen.getByLabelText('ABAC_Managed');
+			await waitFor(() => expect(managed).not.toBeChecked());
+			expect(managed).toBeDisabled();
+			expect(managed).toHaveAccessibleDescription('ABAC_Managed_Federated_Hint');
+			expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+		});
+
+		it('should create an ABAC-managed XMPP federated room with its attributes while a security policy is active', async () => {
+			const createGroup = jest.fn(() => ({ group: { _id: 'group-room' } }));
+			render(<CreateChannelModalWithData onClose={() => null} />, {
+				wrapper: abacRoot({ xmpp: true, securityPolicy: true, requiredAttributes: ['dept'], createGroup }),
+			});
+
+			const xmppFederated = await screen.findByLabelText('XMPP_Federated');
+			await waitFor(() => expect(xmppFederated).toBeEnabled());
+			await userEvent.click(xmppFederated);
+			await userEvent.click(screen.getByLabelText('ABAC_Managed'));
+			await goToAttributesStep();
+
+			await selectAttributeValue('eng');
+			await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+			expect(await screen.findByText('Step 3 of 4')).toBeInTheDocument();
+
+			await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+			const create = await screen.findByRole('button', { name: 'Create' });
+			await waitFor(() => expect(create).toBeEnabled());
+			await userEvent.click(create);
+
+			await waitFor(() =>
+				expect(createGroup).toHaveBeenCalledWith(
+					expect.objectContaining({
+						name: 'restricted',
+						abacAttributes: { dept: ['eng'] },
+						extraData: expect.objectContaining({ xmppFederated: true }),
+					}),
+				),
+			);
+		});
+
 		it('should create a federated room as a public channel for a creator who can only create public channels under enforcement', async () => {
 			const createChannel = jest.fn(() => ({ channel: { _id: 'channel-room' } }));
 			const createGroup = jest.fn(() => ({ group: { _id: 'group-room' } }));

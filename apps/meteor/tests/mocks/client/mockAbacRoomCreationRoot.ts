@@ -6,6 +6,7 @@ export type AbacRoomCreationRootOptions = {
 	enforced?: boolean;
 	federation?: boolean;
 	xmpp?: boolean;
+	securityPolicy?: boolean;
 	requiredAttributes?: string[];
 	assignable?: { key: string; values: string[] }[];
 	permissions?: string[];
@@ -20,10 +21,15 @@ export const mockAbacRoomCreationRoot = ({
 	enforced = false,
 	federation = false,
 	xmpp = false,
+	securityPolicy = false,
 	requiredAttributes = [],
 	assignable = [{ key: 'dept', values: ['eng', 'sales'] }],
 	permissions = ['create-abac-managed-room', 'create-c', 'create-p', 'create-team'],
-	assignableAttributes = () => ({ attributes: assignable, requiredKeys: requiredAttributes }),
+	assignableAttributes = () => ({
+		attributes: assignable,
+		requiredKeys: requiredAttributes,
+		...(securityPolicy && { policy: { name: 'NORTH SHIELD' } }),
+	}),
 	membershipPreview = () => ({
 		compliant: [{ _id: 'john.doe', username: 'john.doe', name: 'John Doe' }],
 		nonCompliant: [],

@@ -9,10 +9,18 @@ import type { AbacRoomCreation } from './useAbacRoomCreation';
 type AbacManagedFieldProps = {
 	abac: AbacRoomCreation;
 	canCreatePrivate: boolean;
+	/** The room is federated in a way that cannot take attributes */
 	federated?: boolean;
+	/** The room is an XMPP room that can take attributes, outside enforcement */
+	xmpp?: boolean;
 } & Omit<ComponentProps<typeof Field>, 'children'>;
 
-const getHintKey = ({ enforced, canCreateManaged }: AbacRoomCreation, canCreatePrivate: boolean, federated: boolean): TranslationKey => {
+const getHintKey = (
+	{ enforced, canCreateManaged }: AbacRoomCreation,
+	canCreatePrivate: boolean,
+	federated: boolean,
+	xmpp: boolean,
+): TranslationKey => {
 	if (federated) {
 		return 'ABAC_Managed_Federated_Hint';
 	}
@@ -25,6 +33,10 @@ const getHintKey = ({ enforced, canCreateManaged }: AbacRoomCreation, canCreateP
 		return 'ABAC_Managed_Private_Only_Hint';
 	}
 
+	if (xmpp) {
+		return 'ABAC_Managed_XMPP_Hint';
+	}
+
 	if (enforced) {
 		return 'ABAC_Managed_Enforced_Hint';
 	}
@@ -32,7 +44,7 @@ const getHintKey = ({ enforced, canCreateManaged }: AbacRoomCreation, canCreateP
 	return 'ABAC_Managed_Hint';
 };
 
-const AbacManagedField = ({ abac, canCreatePrivate, federated = false, ...props }: AbacManagedFieldProps) => {
+const AbacManagedField = ({ abac, canCreatePrivate, federated = false, xmpp = false, ...props }: AbacManagedFieldProps) => {
 	const { t } = useTranslation();
 	const { control } = useFormContext<{ isAbacManaged: boolean }>();
 
@@ -44,11 +56,15 @@ const AbacManagedField = ({ abac, canCreatePrivate, federated = false, ...props 
 					control={control}
 					name='isAbacManaged'
 					render={({ field: { value, ...field } }) => (
-						<ToggleSwitch {...field} checked={value} disabled={federated || abac.enforced || !abac.canCreateManaged || !canCreatePrivate} />
+						<ToggleSwitch
+							{...field}
+							checked={value}
+							disabled={federated || (abac.enforced && !xmpp) || !abac.canCreateManaged || !canCreatePrivate}
+						/>
 					)}
 				/>
 			</FieldRow>
-			<FieldHint>{t(getHintKey(abac, canCreatePrivate, federated))}</FieldHint>
+			<FieldHint>{t(getHintKey(abac, canCreatePrivate, federated, xmpp))}</FieldHint>
 		</Field>
 	);
 };

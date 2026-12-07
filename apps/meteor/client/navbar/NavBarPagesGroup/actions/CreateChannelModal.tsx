@@ -20,6 +20,7 @@ import type { AbacRoomCreation } from '../../../components/ABAC/AbacRoomCreation
 import {
 	AbacManagedField,
 	CreateRoomSteps,
+	getFederatedRoomAbac,
 	getInitialAbacAttributes,
 	isAbacCreationBlocked,
 	useAbacCreationFlow,
@@ -144,13 +145,15 @@ const CreateChannelModal = ({ teamId = '', mainRoom, onClose, reload, onSuccess,
 		}
 	}, [isAbacManaged, canOnlyCreateOneType, setValue]);
 
+	const { excluded: cannotBeManaged, optionalXmpp: managedXmppRoom } = getFederatedRoomAbac(abac, federated, xmppFederated);
+
 	useEffect(() => {
-		if (federated || xmppFederated) {
+		if (cannotBeManaged || (managedXmppRoom && (!abac?.canCreateManaged || !canCreatePrivate))) {
 			setValue('isAbacManaged', false);
-		} else if (abac?.enforced) {
+		} else if (abac?.enforced && !xmppFederated) {
 			setValue('isAbacManaged', true);
 		}
-	}, [federated, xmppFederated, abac?.enforced, setValue]);
+	}, [cannotBeManaged, managedXmppRoom, xmppFederated, abac?.enforced, abac?.canCreateManaged, canCreatePrivate, setValue]);
 
 	useEffect(() => {
 		if (federated || xmppFederated) {
@@ -406,7 +409,9 @@ const CreateChannelModal = ({ teamId = '', mainRoom, onClose, reload, onSuccess,
 									/>
 									{errors.members && <FieldError>{errors.members.message}</FieldError>}
 								</Field>
-								{abac && <AbacManagedField abac={abac} canCreatePrivate={canCreatePrivate} federated={federated || xmppFederated} />}
+								{abac && (
+									<AbacManagedField abac={abac} canCreatePrivate={canCreatePrivate} federated={cannotBeManaged} xmpp={managedXmppRoom} />
+								)}
 								{abac && federatedField}
 								{abac && xmppFederatedField}
 								<Field>

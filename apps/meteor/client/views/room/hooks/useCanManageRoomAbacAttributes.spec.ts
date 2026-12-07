@@ -76,18 +76,22 @@ describe('useCanManageRoomAbacAttributes', () => {
 		expect(canManage(createFakeRoom({ t: 'p', abacAttributes }))).toBe(false);
 	});
 
+	const xmppFederation = { version: 1, role: 'host-muc', muc: 'room@conference.example.com', origin: 'example.com' } as const;
+
+	it('should let a permission holder manage an XMPP private room that carries attributes, which it only gets under a security policy', () => {
+		expect(canManage(createFakeRoom({ t: 'p', xmppFederation, abacAttributes }))).toBe(true);
+	});
+
+	it('should not offer attributes on a Matrix federated private room, even one that carries them', () => {
+		expect(canManage(createFakeRoom({ t: 'p', federated: true, abacAttributes }))).toBe(false);
+	});
+
 	it.each([
 		['a public channel', { t: 'c' as const }],
 		['a public team', { t: 'c' as const, teamMain: true }],
 		['a private discussion', { t: 'p' as const, prid: 'parent-room' }],
 		['a federated private room', { t: 'p' as const, federated: true }],
-		[
-			'an XMPP federated private room',
-			{
-				t: 'p' as const,
-				xmppFederation: { version: 1, role: 'host-muc', muc: 'room@conference.example.com', origin: 'example.com' } as const,
-			},
-		],
+		['an XMPP federated private room', { t: 'p' as const, xmppFederation }],
 	])('should not offer attributes on %s, which no attribute set unlocks', (_name, overrides) => {
 		isLocked.mockReturnValue(true);
 
