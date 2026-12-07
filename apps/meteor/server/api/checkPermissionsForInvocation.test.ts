@@ -1,9 +1,10 @@
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import Sinon from 'sinon';
 
 import type { PermissionsPayload } from './api.helpers';
+import { requireFresh } from '../../tests/mocks/utils/requireFresh';
 
 const userPermissions: { [k: string]: string[] } = {
 	'4r3fsadfasf': ['view-all', 'view-none'],
@@ -14,28 +15,30 @@ const userPermissions: { [k: string]: string[] } = {
 
 let checkPermissionsForInvocation: any;
 
-before(async () => {
-	mock.module('../lib/authorization/hasPermission', {
-		exports: {
-			hasAllPermissionAsync: (userId: string, permissions: string[]): boolean => {
-				return permissions.every((permission) => userPermissions[userId].includes(permission));
-			},
-			hasAtLeastOnePermissionAsync: (userId: string, permissions: string[]): boolean => {
-				return permissions.some((permission) => userPermissions[userId].includes(permission));
-			},
-		},
-	});
-	mock.module('../lib/deprecationWarningLogger', {
-		exports: {
-			apiDeprecationLogger: {
-				endpoint: Sinon.stub(),
-			},
-		},
-	});
-	({ checkPermissionsForInvocation } = await import('./api.helpers'));
-});
-
 describe('checkPermissionsForInvocation', () => {
+	before(() => {
+		mock.module('../lib/authorization/hasPermission', {
+			exports: {
+				hasAllPermissionAsync: (userId: string, permissions: string[]): boolean => {
+					return permissions.every((permission) => userPermissions[userId].includes(permission));
+				},
+				hasAtLeastOnePermissionAsync: (userId: string, permissions: string[]): boolean => {
+					return permissions.some((permission) => userPermissions[userId].includes(permission));
+				},
+			},
+		});
+		mock.module('../lib/deprecationWarningLogger', {
+			exports: {
+				apiDeprecationLogger: {
+					endpoint: Sinon.stub(),
+				},
+			},
+		});
+		({ checkPermissionsForInvocation } = requireFresh<typeof import('./api.helpers')>(require, './api.helpers'));
+	});
+
+	after(() => mock.restoreAll());
+
 	it('should return false when no permissions are provided', async () => {
 		const options = {
 			permissionsRequired: {},

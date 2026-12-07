@@ -80,11 +80,11 @@ const loadSaveUser = () => {
 let saveUser: any;
 let isUpdateUserData: any;
 
-before(() => {
-	({ saveUser, isUpdateUserData } = loadSaveUser());
-});
-
 describe('saveUser', () => {
+	before(() => {
+		({ saveUser, isUpdateUserData } = loadSaveUser());
+	});
+
 	let Users: Record<string, sinon.SinonStub>;
 	let oldUser: Record<string, any>;
 	let updateFilter: Record<string, any> | undefined;

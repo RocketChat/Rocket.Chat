@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -16,16 +16,18 @@ const fakeCollection = {
 
 let LocalStore: typeof LocalStoreClass;
 
-before(async () => {
-	mock.module('./ufs-store', { exports: { Store: Object } });
-	const { UploadFS } = await import('./ufs');
-	mock.restoreAll();
-
-	mock.module('./index', { exports: { UploadFS } });
-	({ LocalStore } = await import('./ufs-local'));
-});
-
 describe('LocalStore', () => {
+	before(async () => {
+		mock.module('./ufs-store', { exports: { Store: Object } });
+		const { UploadFS } = await import('./ufs');
+		mock.restoreAll();
+
+		mock.module('./index', { exports: { UploadFS } });
+		({ LocalStore } = await import('./ufs-local'));
+	});
+
+	after(() => mock.restoreAll());
+
 	let store: LocalStoreClass;
 	let unlinkStub: SinonStub;
 

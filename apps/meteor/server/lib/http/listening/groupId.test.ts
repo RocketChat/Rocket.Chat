@@ -1,7 +1,9 @@
 import fs from 'node:fs';
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
+
+import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
 
 // what `getent group <name>` prints for groups outside /etc/group, by name or by id
 const GETENT_ENTRIES: Record<string, string> = {
@@ -27,10 +29,12 @@ describe('groupId', () => {
 	let groupIdFromGroupFile: typeof import('./groupId').groupIdFromGroupFile;
 	let findGroupId: typeof import('./groupId').findGroupId;
 
-	before(async () => {
+	before(() => {
 		mock.module('node:child_process', { namedExports: { execFileSync } });
-		({ groupIdFromGroupFile, findGroupId } = await import('./groupId'));
+		({ groupIdFromGroupFile, findGroupId } = requireFresh<typeof import('./groupId')>(require, './groupId'));
 	});
+
+	after(() => mock.restoreAll());
 
 	beforeEach(() => {
 		getentInstalled = true;

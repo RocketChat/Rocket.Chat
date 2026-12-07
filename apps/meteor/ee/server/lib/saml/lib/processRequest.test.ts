@@ -1,4 +1,4 @@
-import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { ICredentialTokensModel, ISamlUsedAssertionsModel, IUsersModel } from '@rocket.chat/model-typings';
 import { registerModel } from '@rocket.chat/models';
@@ -8,6 +8,7 @@ import sinon from 'sinon';
 import { SAMLUtils } from './Utils';
 import { getURLWithoutSettings } from '../../../../../lib/getURL';
 import { serviceProviderOptions } from '../../../../../tests/mocks/server/lib/saml/data';
+import { requireFresh } from '../../../../../tests/mocks/utils/requireFresh';
 
 const HOME_URL = 'http://localhost:3000/';
 const IDP_LOGOUT_URL = 'https://idp.example/logout/redirect';
@@ -47,24 +48,6 @@ class SAMLServiceProvider {
 
 let SAML: any;
 
-before(async () => {
-	mock.module('../../../../../server/lib/auth/insertUser', { exports: {} });
-	mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: {} } });
-	mock.module('./ServiceProvider', { exports: { SAMLServiceProvider } });
-	mock.module('./getSAMLEnvelope', { exports: { getSAMLEnvelope } });
-	mock.module('../../../../../server/lib/rooms/addUserToRoom', { exports: {} });
-	mock.module('../../../../../server/lib/rooms/createRoom', { exports: {} });
-	mock.module('../../../../../server/lib/users/getUsernameSuggestion', { exports: {} });
-	mock.module('../../../../../server/lib/users/saveUserIdentity', { exports: {} });
-	mock.module('../../../../../server/lib/utils/getURL', {
-		exports: {
-			getWorkspaceURL: (path = '') => getURLWithoutSettings(path, { full: true, cdn: false }, '', 'http://localhost:3000', ''),
-		},
-	});
-	mock.module('../../../../../server/settings', { exports: { settings: {} } });
-	({ SAML } = await import('./SAML'));
-});
-
 const buildResponse = () => {
 	const response = {
 		status: undefined as number | undefined,
@@ -99,6 +82,26 @@ const processRequest = async (actionName: string, query: Record<string, unknown>
 };
 
 describe('SAML requests', () => {
+	before(() => {
+		mock.module('../../../../../server/lib/auth/insertUser', { exports: {} });
+		mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: {} } });
+		mock.module('./ServiceProvider', { exports: { SAMLServiceProvider } });
+		mock.module('./getSAMLEnvelope', { exports: { getSAMLEnvelope } });
+		mock.module('../../../../../server/lib/rooms/addUserToRoom', { exports: {} });
+		mock.module('../../../../../server/lib/rooms/createRoom', { exports: {} });
+		mock.module('../../../../../server/lib/users/getUsernameSuggestion', { exports: {} });
+		mock.module('../../../../../server/lib/users/saveUserIdentity', { exports: {} });
+		mock.module('../../../../../server/lib/utils/getURL', {
+			exports: {
+				getWorkspaceURL: (path = '') => getURLWithoutSettings(path, { full: true, cdn: false }, '', 'http://localhost:3000', ''),
+			},
+		});
+		mock.module('../../../../../server/settings', { exports: { settings: {} } });
+		({ SAML } = requireFresh<typeof import('./SAML')>(require, './SAML'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		registerModel('IUsersModel', {
 			findBySAMLNameIdOrIdpSession,

@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -17,14 +17,16 @@ const hashPassword = sinon.stub();
 
 let createUser: any;
 
-before(async () => {
-	mock.module('@rocket.chat/account-utils', { exports: { hashPassword } });
-	mock.module('./insertUser', { exports: { insertUser } });
-	mock.module('./triggerPostUserCreated', { exports: { triggerPostUserCreated } });
-	({ createUser } = await import('./createUser'));
-});
-
 describe('createUser', () => {
+	before(async () => {
+		mock.module('@rocket.chat/account-utils', { exports: { hashPassword } });
+		mock.module('./insertUser', { exports: { insertUser } });
+		mock.module('./triggerPostUserCreated', { exports: { triggerPostUserCreated } });
+		({ createUser } = await import('./createUser'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', Users);
 	});

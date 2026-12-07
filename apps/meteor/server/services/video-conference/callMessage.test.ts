@@ -1,10 +1,11 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
 import { buildDirectCall, buildGroupCall, buildMember, commonServiceStubs, providerCapabilities, resetAll } from './testHarness';
+import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
 
 /**
  * What the call's own message in the room carries as text.
@@ -22,23 +23,25 @@ const sendMessageStub = sinon.stub().resolves({ _id: 'msg1' });
 
 let VideoConfService: any;
 
-before(async () => {
-	const stubs: Record<string, Record<string, unknown>> = {
-		...commonServiceStubs,
-		'../../lib/messages/sendMessage': { sendMessage: sendMessageStub },
-		'../../settings': { settings: { get: (key: string) => settingsValues[key] } },
-	};
-	for (const [specifier, exports] of Object.entries(stubs)) {
-		mock.module(specifier, { exports });
-	}
-	({ VideoConfService } = await import('./service'));
-	mock.restoreAll();
-});
-
 /** The record the service handed to `sendMessage`, which is the thing under test. */
 const sentRecord = () => sendMessageStub.firstCall.args[1] as { t: string; msg: string; blocks: unknown[] };
 
 describe('VideoConfService: the call message that names a thread', () => {
+	before(() => {
+		const stubs: Record<string, Record<string, unknown>> = {
+			...commonServiceStubs,
+			'../../lib/messages/sendMessage': { sendMessage: sendMessageStub },
+			'../../settings': { settings: { get: (key: string) => settingsValues[key] } },
+		};
+		for (const [specifier, exports] of Object.entries(stubs)) {
+			mock.module(specifier, { exports });
+		}
+		({ VideoConfService } = requireFresh<typeof import('./service')>(require, './service'));
+		mock.restoreAll();
+	});
+
+	after(() => mock.restoreAll());
+
 	let service: any;
 
 	before(() => {

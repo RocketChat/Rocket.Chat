@@ -1,4 +1,4 @@
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import sinon from 'sinon';
@@ -11,14 +11,16 @@ const updateCasServices = sandbox.stub().resolves();
 
 let refreshLoginServices: any;
 
-before(async () => {
-	mock.module('./notifyListener', { exports: { notifyOnLoginServiceConfigurationChanged } });
-	mock.module('./oauth/updateOAuthServices', { exports: { updateOAuthServices } });
-	mock.module('./cas/updateCasService', { exports: { updateCasServices } });
-	({ refreshLoginServices } = await import('./refreshLoginServices'));
-});
-
 describe('refreshLoginServices', () => {
+	before(async () => {
+		mock.module('./notifyListener', { exports: { notifyOnLoginServiceConfigurationChanged } });
+		mock.module('./oauth/updateOAuthServices', { exports: { updateOAuthServices } });
+		mock.module('./cas/updateCasService', { exports: { updateCasServices } });
+		({ refreshLoginServices } = await import('./refreshLoginServices'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('LoginServiceConfiguration', LoginServiceConfiguration);
 	});

@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 import zlib from 'node:zlib';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
@@ -58,14 +58,16 @@ const getURLStub = {
 let ServiceProviderMetadata: any;
 let SAMLServiceProvider: any;
 
-before(async () => {
-	mock.module('../../../../../server/lib/utils/getURL', { exports: getURLStub });
-	({ ServiceProviderMetadata } = await import('./generators/ServiceProviderMetadata'));
-	({ SAMLServiceProvider } = await import('./ServiceProvider'));
-	mock.restoreAll();
-});
-
 describe('SAML', () => {
+	before(async () => {
+		mock.module('../../../../../server/lib/utils/getURL', { exports: getURLStub });
+		({ ServiceProviderMetadata } = await import('./generators/ServiceProviderMetadata'));
+		({ SAMLServiceProvider } = await import('./ServiceProvider'));
+		mock.restoreAll();
+	});
+
+	after(() => mock.restoreAll());
+
 	describe('[AuthorizeRequest]', () => {
 		describe('AuthorizeRequest.generate', () => {
 			it('should use the custom templates to generate the request', () => {

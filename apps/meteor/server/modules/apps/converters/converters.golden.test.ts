@@ -1,4 +1,4 @@
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 
@@ -12,6 +12,7 @@ import { AppThreadsConverter } from './threads';
 import { AppUsersConverter } from './users';
 import { AppVideoConferencesConverter } from './videoConferences';
 import { AppVisitorsConverter } from './visitors';
+import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
 
 /*
  * Golden snapshots of the converters' deterministic transform methods, captured from the
@@ -482,13 +483,15 @@ describe('apps converters — golden snapshots (pre-codec behaviour)', () => {
 
 		// The uploads codec derives `url` via the server-side `getURL`, which transitively imports
 		// `server/settings` — a module with a top-level await that esbuild cannot emit as CJS.
-		before(async () => {
+		before(() => {
 			mock.module('../../../lib/utils/getURL', {
 				exports: { getURL: (path: string) => `http://siteurl.test${path}` },
 			});
-			const { AppUploadsConverter } = await import('./uploads');
+			const { AppUploadsConverter } = requireFresh<typeof import('./uploads')>(require, './uploads', './codecs/uploads');
 			converter = new AppUploadsConverter(stubOrch);
 		});
+
+		after(() => mock.restoreAll());
 
 		it('convertToApp maps an upload and resolves room/user/visitor via converters', async () => {
 			const upload = {

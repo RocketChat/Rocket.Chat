@@ -2,13 +2,20 @@ import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 
-import { checkDdpRateLimit } from './checkDdpRateLimit';
+import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
+
+let checkDdpRateLimit: typeof import('./checkDdpRateLimit').checkDdpRateLimit;
 
 const login = { type: 'method', name: 'login', userId: null, connectionId: 'conn-1', clientAddress: '203.0.113.7' };
 
 describe('checkDdpRateLimit', () => {
 	beforeEach(() => {
 		mock.timers.enable({ apis: ['Date'], now: Date.now() + 60_000 });
+		({ checkDdpRateLimit } = requireFresh<typeof import('./checkDdpRateLimit')>(
+			require,
+			'./checkDdpRateLimit',
+			'../rateLimiting/ddpRateLimiter',
+		));
 	});
 
 	afterEach(() => {
