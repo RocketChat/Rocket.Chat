@@ -61,6 +61,9 @@ export async function executeSendMessage(
 		});
 	}
 
+	// A completed XMPP form is written only by the forms service, never by a client (fmn-spiral-6 pubsub-forms R7)
+	delete message.xmppForm;
+
 	applyMessageTimestamp(message, extraInfo);
 
 	if (message.msg && message.msg.length > (settings.get<number>('Message_MaxAllowedSize') ?? 0)) {

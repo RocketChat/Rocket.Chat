@@ -1,6 +1,9 @@
 import { Abac, api, Authorization, License, Message, Room, ServiceClass, Settings } from '@rocket.chat/core-services';
 import type {
 	IXMPPServerService,
+	XmppFormInput,
+	XmppFormOutcome,
+	XmppFormSubmission,
 	XmppRemoteRoomJoin,
 	XmppRemoteRoomList,
 	XmppUserSearchForm,
@@ -23,6 +26,7 @@ import type {
 	ISecurityLabel,
 	ISubscription,
 	IUser,
+	IXmppForm,
 	MessageReader,
 	XmppMessageDecision,
 	XmppRoomJoinRefusal,
@@ -70,6 +74,7 @@ import { membershipRequestMessage } from './helpers/membershipRequest';
 import { affiliationOf, hostedRoomSettings, memberStanding, roomSettingsChange } from './helpers/roomStanding';
 import type { HostedRoomVoice } from './helpers/roomStanding';
 import { createOrUpdateRoomOccupant, createOrUpdateXMPPUser } from './helpers/xmppUser';
+import { PubSubForms } from './pubsubForms';
 import { RemoteDirectory } from './remoteDirectory';
 import type { RemoteRoomMirror } from './remoteDirectory';
 import { PeerRejectionNotifier, recordSecurityEvent } from './securityEvents';
@@ -240,6 +245,20 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		undoMirror: (mirror, user) => this.undoMirror(mirror, user),
 		joinRemoteMUC: (userId, rid) => this.joinRemoteMUC(userId, rid),
 		leaveRemoteMUC: (userId, rid) => this.leaveRemoteMUC(userId, rid),
+		logger: this.logger,
+	});
+
+	/** The forms this server publishes over pub-sub, and the completed forms they collect (fmn-spiral-6 pubsub-forms) */
+	private readonly pubsubForms = new PubSubForms({
+		server: () => this.server,
+		domain: () => (this.configuration?.domain ? normalizeDomain(this.configuration.domain) : undefined),
+		allowList: () => this.configuration?.domainAllowList ?? [],
+		securityLabelsOn: () => this.securityLabelsOn,
+		hasClearance: async (domain) => (await this.clearedDomains()).has(domain),
+		clearanceOf: (domain) => this.getPeerClearance(domain),
+		admittedByClearance: (room, jid) => this.admittedByClearance(room, jid),
+		decideLabel: (rid, peerDomain, securityLabels) => this.authorizeLabelledMessage(rid, peerDomain, securityLabels),
+		remoteUser: (jid) => createOrUpdateXMPPUser({ jid, clearanceOf: this.clearanceOf }),
 		logger: this.logger,
 	});
 
@@ -429,6 +448,31 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	/** Searches another server's users (fmn-spiral-6 remote-rooms R6) */
 	async searchRemoteUsers(address: string, fields: Record<string, string>): Promise<XmppUserSearchResults> {
 		return this.remoteDirectory.searchUsers(address, fields);
+	}
+
+	/** Publishes a form, or edits one under a new template version (fmn-spiral-6 pubsub-forms R11) */
+	async saveXmppForm(actor: IXmppForm['updatedBy'], input: XmppFormInput, formId?: string): Promise<XmppFormOutcome> {
+		return this.pubsubForms.save(actor, input, formId);
+	}
+
+	/** Publishes the SITREP-style test form into a room (fmn-spiral-6 pubsub-forms R12) */
+	async importXmppTestForm(actor: IXmppForm['updatedBy'], rid: string): Promise<XmppFormOutcome> {
+		return this.pubsubForms.importTestForm(actor, rid);
+	}
+
+	/** Retracts a form and tells its subscribers (fmn-spiral-6 pubsub-forms R11) */
+	async retractXmppForm(formId: string): Promise<boolean> {
+		return this.pubsubForms.retract(formId);
+	}
+
+	/** Fills in a form from its room (fmn-spiral-6 pubsub-forms R9) */
+	async submitXmppForm(
+		userId: string,
+		formId: string,
+		values: Record<string, string[]>,
+		securityLabel?: ISecurityLabel,
+	): Promise<XmppFormSubmission> {
+		return this.pubsubForms.submitFromRoom(userId, formId, values, securityLabel);
 	}
 
 	/** Logs where the workspace falls short of the FMN profile while it is on, once per change (R4) */
@@ -1017,9 +1061,17 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 							peers: await Promise.all(domains.map(async (domain) => ({ domain, abacAttributes: await this.getPeerClearance(domain) }))),
 						}),
 					searchUsers: (params) => this.remoteDirectory.searchLocalUsers(params),
+					listForms: (params) => this.pubsubForms.listForms(params),
+					findForm: (params) => this.pubsubForms.findForm(params),
+					formItems: (params) => this.pubsubForms.formItems(params),
+					publishForm: (params) => this.pubsubForms.publishForm(params),
+					subscribeForm: (params) => this.pubsubForms.subscribe(params),
+					unsubscribeForm: (params) => this.pubsubForms.unsubscribe(params),
+					formSubscriptions: (params) => this.pubsubForms.subscriptions(params),
 				},
 				securityLabelsOn: () => this.securityLabelsOn,
 				userSearchOn: () => this.configuration?.userSearch === true,
+				formsOn: () => this.configuration?.forms === true,
 			}),
 			logger: toCoreLogger(this.logger),
 		};

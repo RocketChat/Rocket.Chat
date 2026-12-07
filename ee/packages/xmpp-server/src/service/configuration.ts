@@ -23,6 +23,8 @@ export type XMPPServerConfiguration = {
 	presenceEnabled: boolean;
 	/** Whether remote servers may search this server's users (fmn-spiral-6 remote-rooms R7) */
 	userSearch: boolean;
+	/** Whether the pub-sub service publishes forms (fmn-spiral-6 pubsub-forms R1) */
+	forms: boolean;
 	messageIdSecret: string;
 };
 
@@ -43,6 +45,7 @@ export const XMPP_SETTING_KEYS = [
 	'XMPP_Server_Domain_Allow_List',
 	'XMPP_Server_Presence_Enabled',
 	'XMPP_Server_User_Search',
+	'XMPP_Server_Forms',
 	'XMPP_Server_Message_Id_Secret',
 ] as const;
 
@@ -79,6 +82,7 @@ export async function readXMPPServerConfiguration(
 		domainAllowList: parseAllowList(await get('XMPP_Server_Domain_Allow_List', '')),
 		presenceEnabled: await get('XMPP_Server_Presence_Enabled', true),
 		userSearch: await get('XMPP_Server_User_Search', false),
+		forms: await get('XMPP_Server_Forms', false),
 		messageIdSecret: await get('XMPP_Server_Message_Id_Secret', ''),
 	};
 }

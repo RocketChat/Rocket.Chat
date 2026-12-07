@@ -1,4 +1,4 @@
-import type { IMessage, IRoom, IUser } from '@rocket.chat/core-typings';
+import type { IMessage, IRoom, ISecurityLabel, IUser, IXmppForm } from '@rocket.chat/core-typings';
 
 /** Why a request to another XMPP server was not made, or what it answered instead (fmn-spiral-6 remote-rooms R1, R4, R6) */
 export type XmppRemoteRefusalReason =
@@ -31,7 +31,9 @@ export type XmppRemoteRoom = {
 
 export type XmppRemoteRoomJoin = { ok: true; rid: string; name: string; alreadyMember: boolean } | XmppRemoteRefusal;
 
-export type XmppRemoteRoomList = { ok: true; service: string; rooms: XmppRemoteRoom[]; next?: string; truncated: boolean } | XmppRemoteRefusal;
+export type XmppRemoteRoomList =
+	| { ok: true; service: string; rooms: XmppRemoteRoom[]; next?: string; truncated: boolean }
+	| XmppRemoteRefusal;
 
 /** A field of another server's user search form */
 export type XmppUserSearchField = { var: string; label?: string; type: string; required: boolean };
@@ -46,6 +48,24 @@ export type XmppUserSearchResults =
 			users: Array<{ jid: string; fields: Record<string, string> }>;
 	  }
 	| XmppRemoteRefusal;
+
+/** What an administrator gives to publish or edit a form (fmn-spiral-6 pubsub-forms R11) */
+export type XmppFormInput = Pick<IXmppForm, 'slug' | 'title' | 'rid' | 'fields'> & { description?: string };
+
+/**
+ * Why a form or a completed form was refused: `detail` names what is wrong, or the error code a refused label came
+ * with; `field` names the field of a definition at fault
+ */
+export type XmppFormRefusal = {
+	ok: false;
+	reason: 'invalid-slug' | 'slug-taken' | 'invalid-definition' | 'invalid-room' | 'not-found' | 'invalid-form' | 'refused';
+	detail?: string;
+	field?: string;
+};
+
+export type XmppFormOutcome = { ok: true; form: IXmppForm } | XmppFormRefusal;
+
+export type XmppFormSubmission = { ok: true; mid: string } | XmppFormRefusal;
 
 export interface IXMPPServerService {
 	/** Relays a message saved in an XMPP-federated room to its remote recipients. */
@@ -74,4 +94,17 @@ export interface IXMPPServerService {
 	remoteUserSearchForm(address: string): Promise<XmppUserSearchForm>;
 	/** Searches another server's users with the fields of its search form */
 	searchRemoteUsers(address: string, fields: Record<string, string>): Promise<XmppUserSearchResults>;
+	/** Publishes a form, or edits the one `formId` names under a new template version (fmn-spiral-6 pubsub-forms R11) */
+	saveXmppForm(actor: IXmppForm['updatedBy'], input: XmppFormInput, formId?: string): Promise<XmppFormOutcome>;
+	/** Publishes the SITREP-style test form into a room (R12) */
+	importXmppTestForm(actor: IXmppForm['updatedBy'], rid: string): Promise<XmppFormOutcome>;
+	/** Retracts a form: its nodes go, its room and completed forms stay; false when there is no such form (R11) */
+	retractXmppForm(formId: string): Promise<boolean>;
+	/** Fills in a form as a user who may post in its room, with the label they chose (R9) */
+	submitXmppForm(
+		userId: string,
+		formId: string,
+		values: Record<string, string[]>,
+		securityLabel?: ISecurityLabel,
+	): Promise<XmppFormSubmission>;
 }

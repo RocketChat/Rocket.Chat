@@ -95,6 +95,10 @@ export { ServiceClass, ServiceClassInternal } from './types/ServiceClass';
 export type { IFederationMatrixService } from './types/IFederationMatrixService';
 export type {
 	IXMPPServerService,
+	XmppFormInput,
+	XmppFormOutcome,
+	XmppFormRefusal,
+	XmppFormSubmission,
 	XmppRemoteRefusal,
 	XmppRemoteRefusalReason,
 	XmppRemoteRoom,
