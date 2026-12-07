@@ -13,5 +13,6 @@ export type { Logger } from './logger';
 export { resolveXmppServer } from './s2s/dnsResolver';
 export type { XmppDnsResolver, XmppServerAddress } from './s2s/dnsResolver';
 
+export { formTemplateNodeOf } from './service/helpers/formDefinition';
 export { XMPPServerService } from './service/XMPPServerService';
 export type { InboundHandlerObserver, XMPPServerServiceOptions } from './service/XMPPServerService';

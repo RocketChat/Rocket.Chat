@@ -1,5 +1,6 @@
 import type { IXmppForm, IXmppFormField, MessageAttachmentDefault } from '@rocket.chat/core-typings';
 
+import { TEMPLATE_NODE_PREFIX } from '../../pubsub/forms';
 import { FORM_FIELD_TYPES, FORM_LIMITS, fieldPattern } from '../../pubsub/template';
 import type { FormTemplate, SubmittedField } from '../../pubsub/template';
 
@@ -20,6 +21,9 @@ const MAX_OPTION_VALUE = 256;
 
 /** The pub-sub name of a form: what follows the XEP-0346 node prefixes, led by the domain that publishes it */
 export const formNameOf = (domain: string, slug: string): string => `${domain}/${slug}`;
+
+/** The node a remote client reads a form's template from, at the pub-sub service of `domain` (XEP-0346) */
+export const formTemplateNodeOf = (domain: string, slug: string): string => `${TEMPLATE_NODE_PREFIX}${formNameOf(domain, slug)}`;
 
 /** The FORM_TYPE of a form (XEP-0068): a URI under the publishing domain, the same for every version */
 export const formTypeOf = (domain: string, slug: string): string => `https://${domain}/xmpp/forms/${slug}`;

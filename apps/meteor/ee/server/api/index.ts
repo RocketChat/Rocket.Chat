@@ -16,4 +16,5 @@ import './exchange';
 import './mcp';
 import './videoConferenceCallConfig';
 import './xmpp';
+import './xmpp/forms';
 import './xmppFmnProfile';
