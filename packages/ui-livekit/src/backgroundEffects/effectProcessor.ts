@@ -10,6 +10,7 @@ import type { BackgroundEffect } from '@rocket.chat/ui-conference';
 import type { LocalVideoTrack } from 'livekit-client';
 
 import { blurRadiusFor } from './blurRadius.js';
+import { effectCapabilities, logEffectsUnsupported } from './effectDiagnostics.js';
 import type { BackgroundEffectAssets } from './useBackgroundEffectAssets.js';
 
 export const EFFECT_START_LIMIT_MS = 15_000;
@@ -23,30 +24,24 @@ const ALPHA_RANGE: AlphaRange = [0.2, 0.8];
 
 let supported: boolean | undefined;
 
-const supportsWebGL2 = () => {
-	const gl = document.createElement('canvas').getContext('webgl2');
-	gl?.getExtension('WEBGL_lose_context')?.loseContext();
-	return Boolean(gl);
-};
-
 /** The library's own `supportsBackgroundProcessors`, repeated here so asking does not load the library. */
 const checkSupport = () => {
-	const hasStreamProcessor = 'MediaStreamTrackGenerator' in globalThis && 'MediaStreamTrackProcessor' in globalThis;
-	const hasCanvasFallback =
-		typeof HTMLCanvasElement !== 'undefined' && typeof VideoFrame !== 'undefined' && 'captureStream' in HTMLCanvasElement.prototype;
-	const canSegment =
-		typeof OffscreenCanvas !== 'undefined' &&
-		typeof VideoFrame !== 'undefined' &&
-		typeof createImageBitmap !== 'undefined' &&
-		supportsWebGL2();
-	return canSegment && (hasStreamProcessor || hasCanvasFallback);
+	const capabilities = effectCapabilities();
+	const { streamProcessor, canvasCapture, offscreenCanvas, videoFrame, createImageBitmap: imageBitmap, webgl2 } = capabilities;
+	const canSegment = offscreenCanvas && videoFrame && imageBitmap && webgl2;
+	const isSupported = canSegment && (streamProcessor || canvasCapture);
+	if (!isSupported) {
+		logEffectsUnsupported(capabilities);
+	}
+	return isSupported;
 };
 
 export const supportsBackgroundEffects = (): boolean => {
 	supported ??= (() => {
 		try {
 			return checkSupport();
-		} catch {
+		} catch (err) {
+			logEffectsUnsupported(String(err));
 			return false;
 		}
 	})();
@@ -190,7 +185,7 @@ export class EffectProcessor {
 			};
 			const cancel = visibleTimeout(EFFECT_START_LIMIT_MS, () => {
 				this.waiters.delete(done);
-				reject(new Error('The background effect did not start in time'));
+				reject(new Error(`The background effect produced no frame within ${EFFECT_START_LIMIT_MS}ms`));
 			});
 			this.waiters.add(done);
 		});
