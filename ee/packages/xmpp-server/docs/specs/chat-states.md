@@ -1,6 +1,6 @@
 ---
 status: draft
-standards: [XEP-0085, XEP-0030, XEP-0045, XEP-0115]
+standards: [XEP-0085, XEP-0030, XEP-0045, XEP-0115, RFC 6121]
 adrs: [0006, 0009, 0010, 0015]
 code: []
 tests: []
@@ -22,16 +22,21 @@ every XMPP client shows them. Rocket.Chat publishes a user's activity in a room 
 broker event `room.user-activity`, which the Matrix service already consumes, and renders
 remote activity through the same stream clients listen to. The mapping costs little.
 
+The server has no client-to-server connections: a local user's XMPP client is their
+Rocket.Chat client. The server sends chat states on their behalf only from the activity
+that client reports, and never makes one up, which is what XEP-0085 §5.8 forbids servers
+to do.
+
 ## Behaviour
 
 **Direct messages**
 
-- **R1** When a local user's activity in a room with role `dm` gains `user-typing`, a
-  `<message type='chat'/>` without a body, whose only child is
-  `<composing xmlns='http://jabber.org/protocol/chatstates'/>`, MUST be sent from their JID
-  to `xmppFederation.with`. When the activity loses `user-typing` and that user sends no
-  message with a body in that room within a short window, whose length the plan decides,
-  `<paused/>` MUST be sent the same way. A message sent within the window carries
+- **R1** Unless R8 has stopped chat states to that partner, when a local user's activity in
+  a room with role `dm` gains `user-typing`, a `<message type='chat'/>` without a body,
+  whose only child is `<composing xmlns='http://jabber.org/protocol/chatstates'/>`, MUST be
+  sent from their JID to `xmppFederation.with`. When the activity loses `user-typing` and
+  that user sends no message with a body in that room within 2 seconds, `<paused/>` MUST
+  be sent the same way. A message sent within the window carries
   `<active/>` (R2) and no `<paused/>` precedes it. The activity repeats while the user
   types; a state that has already been sent to that partner for that room MUST NOT be sent
   again until another state or a message with a body has been sent (XEP-0085 §2, §5.1,
@@ -102,12 +107,14 @@ remote activity through the same stream clients listen to. The mapping costs lit
 **Settings**
 
 - **R12** An admin setting, on by default, MUST turn chat states on and off for the
-  workspace. While it is off, no chat state is sent for any user, no inbound chat state
+  workspace. It takes precedence over every other requirement in this spec. While it is
+  off, no chat state is sent for any user, no inbound chat state
   shows an indicator, and `http://jabber.org/protocol/chatstates` is left out of the
   answers of R6 and R15 and out of the features R14 hashes (XEP-0085 §4; a Rocket.Chat
   decision, as Matrix federation's `Federation_Service_EDU_Process_Typing`).
 - **R13** A per-user preference, on by default, MUST let each local user stop sending chat
-  states. While it is off for a user, no chat state, `<active/>` included, is sent on their
+  states. It takes precedence over the requirements that send chat states (R1, R2, R7,
+  R11). While it is off for a user, no chat state, `<active/>` included, is sent on their
   behalf in DMs or rooms; they still see other people's typing (XEP-0085 §5.2, §9).
 
 **Capabilities**
@@ -123,6 +130,12 @@ remote activity through the same stream clients listen to. The mapping costs lit
   features, echoing the node. Any other node from those requesters is answered
   `item-not-found`. Every other requester gets `service-unavailable`, as in R6 (XEP-0115
   §6.2; XEP-0030 §3.1, §8).
+- **R16** While presence is enabled ([presence R5](presence.md)), a local user's current
+  presence, carrying R14's caps, MUST be sent to a DM partner right after the server
+  answers that partner's `subscribe` with `subscribed` ([presence R3](presence.md)), and
+  in reply to a `probe` from that partner. A probe from any other JID gets no presence, as
+  [presence R6](presence.md) says. presence R3, R4 and its Out of scope entry "Answering
+  probes" change in the same PR as the code (RFC 6121 §3.1.5, §4.3.2).
 
 ## Design
 
@@ -195,7 +208,8 @@ None; not implemented.
   message, or should the server wait a short window for a message before sending it?
   Answered: wait. XEP-0085 §2 defines `paused` as having stopped composing, and lists
   sending a content message as a trigger for `active`, so a `paused` just before the message
-  misstates what happened. R1 now holds `<paused/>` for a window the plan sizes.
+  misstates what happened. R1 now holds `<paused/>` for 2 seconds, which covers the
+  client's 500 ms debounce and the message save, and matches Gajim's delay before `active`.
 - **Q7** XEP-0085 §5.2 and §9 have the client let a user turn chat states off. Matrix
   federation has the admin setting `Federation_Service_EDU_Process_Typing`. Does XMPP need a
   setting (admin or per user), or does the client's existing behaviour suffice? The
@@ -219,6 +233,8 @@ None; not implemented.
 - XEP-0045 §7.4 (messages to all occupants), §17.2 (a room may refuse chat states)
 - XEP-0115 §5.1 (verification string), §6.1 (caps in presence), §6.2 (disco#info on the
   caps node), §9.1 (SHA-1 is mandatory)
+- RFC 6121 §3.1.5 (current presence after approving a subscription), §4.3.2 (answering a
+  probe)
 - [ADR 0009](../adr/0009-one-remote-muc-session-per-local-member.md), [ADR 0010](../adr/0010-presence-subscriptions-auto-accepted-only-from-dm-partners.md) (DM partners are the
   requesters entitled to a user's presence), [ADR 0015](../adr/0015-remote-room-occupants-are-the-user-their-disclosed-jid-names.md)
 - Root repo [ADR 0005](../../../../../docs/adr/0005-stream-fan-out-rides-the-service-broker.md): how `room.user-activity` reaches a service

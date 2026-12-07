@@ -14,7 +14,7 @@ requirements open), `not-planned` (reason in Notes).
 | Standard | Title | Status | Owner | Notes |
 | --- | --- | --- | --- | --- |
 | [RFC 6120](https://datatracker.ietf.org/doc/html/rfc6120) | XMPP Core | implemented | [s2s-connectivity](specs/s2s-connectivity.md) | S2S only; no C2S |
-| [RFC 6121](https://datatracker.ietf.org/doc/html/rfc6121) | XMPP IM and Presence | partial | [direct-messages](specs/direct-messages.md), [presence](specs/presence.md) | chat messages, availability, subscription stanzas; no roster, probes unanswered |
+| [RFC 6121](https://datatracker.ietf.org/doc/html/rfc6121) | XMPP IM and Presence | partial | [direct-messages](specs/direct-messages.md), [presence](specs/presence.md), [chat-states](specs/chat-states.md) | chat messages, availability, subscription stanzas; no roster, probes unanswered; chat-states (not implemented) answers DM partners' probes |
 | [RFC 6122](https://datatracker.ietf.org/doc/html/rfc6122) | XMPP Address Format | implemented | [addressing](specs/addressing.md) | IDNA domains; no PRECIS |
 | [RFC 2782](https://datatracker.ietf.org/doc/html/rfc2782) | DNS SRV | implemented | [s2s-connectivity](specs/s2s-connectivity.md) | |
 | [RFC 7622](https://datatracker.ietf.org/doc/html/rfc7622) | XMPP Address Format | intent | [accreditation-readiness](intents/accreditation-readiness.md) | structural JID validation with `jid-malformed`; obsoletes RFC 6122 |
@@ -25,8 +25,8 @@ requirements open), `not-planned` (reason in Notes).
 
 | Standard | Title | Status | Owner | Notes |
 | --- | --- | --- | --- | --- |
-| [XEP-0030](https://xmpp.org/extensions/xep-0030.html) | Service Discovery | implemented | [service-discovery](specs/service-discovery.md), [chat-states](specs/chat-states.md) | chat-states (draft) answers disco#info on a user's bare JID for their DM partner |
-| [XEP-0045](https://xmpp.org/extensions/xep-0045.html) | Multi-User Chat | partial | [hosted-muc](specs/hosted-muc.md), [remote-muc](specs/remote-muc.md), [chat-states](specs/chat-states.md) | no configuration, admin IQ, history on join, passwords, nick changes; chat-states (draft) relays chat states in rooms |
+| [XEP-0030](https://xmpp.org/extensions/xep-0030.html) | Service Discovery | implemented | [service-discovery](specs/service-discovery.md), [chat-states](specs/chat-states.md) | chat-states (not implemented) answers disco#info on a user's bare JID for their DM partner |
+| [XEP-0045](https://xmpp.org/extensions/xep-0045.html) | Multi-User Chat | partial | [hosted-muc](specs/hosted-muc.md), [remote-muc](specs/remote-muc.md), [chat-states](specs/chat-states.md) | no configuration, admin IQ, history on join, passwords, nick changes; chat-states (not implemented) relays chat states in rooms |
 | [XEP-0106](https://xmpp.org/extensions/xep-0106.html) | JID Escaping | implemented | [addressing](specs/addressing.md) | |
 | [XEP-0185](https://xmpp.org/extensions/xep-0185.html) | Dialback Key Generation and Validation | implemented | [s2s-connectivity](specs/s2s-connectivity.md) | |
 | [XEP-0199](https://xmpp.org/extensions/xep-0199.html) | XMPP Ping | implemented | [ping](specs/ping.md) | answers only; never sends |
