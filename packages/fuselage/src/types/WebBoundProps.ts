@@ -74,5 +74,7 @@ export type WebAnyElementAttributes = Omit<ElementProps<HTMLElement>, 'style'>;
 export type WebSelectControlAttributes = Omit<ElementProps<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement>>, 'style' | 'ref'> &
 	RefAttributes<Element>;
 /** Every attribute of a `ul`, but the ones the part sets itself. */
-export type WebUListAttributes = Omit<AllHTMLAttributes<HTMLUListElement>, 'id' | 'is' | 'role' | 'children' | 'style'> &
-	RefAttributes<HTMLUListElement>;
+export type WebUListAttributes = Omit<
+	ElementProps<HTMLUListElement, AllHTMLAttributes<HTMLUListElement>>,
+	'id' | 'role' | 'children' | 'style'
+>;
