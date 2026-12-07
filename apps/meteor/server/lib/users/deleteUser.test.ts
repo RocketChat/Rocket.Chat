@@ -127,6 +127,7 @@ describe('deleteUser', () => {
 			notifyOnLivechatDepartmentAgentChanged,
 			notifyOnUserChange,
 			getStore,
+			deleteUserContacts,
 		].forEach((stub) => stub.reset());
 		getStore.withArgs('Uploads').returns(uploadsStore);
 		getStore.withArgs('Avatars').returns(avatarsStore);
@@ -334,6 +335,15 @@ describe('deleteUser', () => {
 		await deleteUser('uid');
 
 		expect(notifyOnLivechatDepartmentAgentChanged.called).to.be.false;
+	});
+
+	it('removes the personal contacts once the user is removed, even without a username', async () => {
+		Users.findOneById.resolves({ _id: 'uid', roles: ['user'] });
+
+		await deleteUser('uid');
+
+		expect(deleteUserContacts.calledOnceWith('uid')).to.be.true;
+		expect(deleteUserContacts.calledAfter(Users.removeById)).to.be.true;
 	});
 
 	it('removes the calendar events and calendar sync state once the user is removed, even without a username', async () => {
