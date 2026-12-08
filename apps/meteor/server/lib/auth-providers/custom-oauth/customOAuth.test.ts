@@ -1,10 +1,8 @@
 import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IUser, OAuthConfiguration } from '@rocket.chat/core-typings';
-import { setDatabase } from '@rocket.chat/models';
-import { mockModel } from '@rocket.chat/models/testing';
+import { mockDatabase, mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import type { Db, MongoClient } from 'mongodb';
 import { OAuth2 } from 'oauth';
 import sinon from 'sinon';
 
@@ -93,7 +91,7 @@ async function setup() {
 	mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts: accounts } });
 	mock.module('@rocket.chat/logger', { exports: { Logger: sinon.stub().callsFake(() => ({ debug: sinon.stub() })) } });
 	mockModel('Users', users);
-	setDatabase({ db: {} as Db, client: { startSession } as unknown as MongoClient });
+	mockDatabase({ client: { startSession } });
 	mock.module('../../../settings/cached', { exports: { settings } });
 	mock.module('../../../settings', { exports: { settings } });
 	mock.module('../../callbacks', { exports: { callbacks: { run: runCallback } } });
