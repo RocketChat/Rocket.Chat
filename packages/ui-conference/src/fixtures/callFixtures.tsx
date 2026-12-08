@@ -14,9 +14,22 @@ import { NoiseSuppressionProvider } from '../devices/NoiseSuppressionContext.js'
 import type { VideoQualitySelection } from '../devices/VideoQualityContext.js';
 import { VideoQualityProvider } from '../devices/VideoQualityContext.js';
 
+/** An initials avatar in a colour of its own per name, so the tiles on a stage are told apart and keep their look. */
+export const initialsAvatar = (displayName: string): string => {
+	const hue = [...displayName].reduce((hash, character) => (hash * 31 + character.charCodeAt(0)) % 360, 0);
+	const initials = displayName
+		.split(' ')
+		.map((word) => word[0])
+		.join('')
+		.slice(0, 2);
+	const markup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="hsl(${hue} 65% 52%)"/><text x="32" y="41" font-family="sans-serif" font-size="24" font-weight="600" fill="white" text-anchor="middle">${initials}</text></svg>`;
+	return `data:image/svg+xml;utf8,${encodeURIComponent(markup)}`;
+};
+
 export const buildCallSelf = (overrides: Partial<CallSelf> = {}): CallSelf => ({
 	id: JOHN_DOE_ID,
 	displayName: 'John Doe',
+	avatarUrl: initialsAvatar(overrides.displayName ?? 'John Doe'),
 	muted: false,
 	cameraOn: false,
 	screenSharing: false,
@@ -27,7 +40,7 @@ export const buildCallSelf = (overrides: Partial<CallSelf> = {}): CallSelf => ({
 
 export const buildRemoteParticipant = (
 	overrides: Partial<RemoteParticipantInfo> & Pick<RemoteParticipantInfo, 'id' | 'displayName'>,
-): RemoteParticipantInfo => ({ muted: false, held: false, ...overrides });
+): RemoteParticipantInfo => ({ muted: false, held: false, avatarUrl: initialsAvatar(overrides.displayName), ...overrides });
 
 /** The same five people every call story is about, so a layout story differs from the next only in its layout. */
 export const remoteParticipants: RemoteParticipantInfo[] = [
