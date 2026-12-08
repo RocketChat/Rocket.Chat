@@ -103,6 +103,25 @@ describe('[StepperCollapsed Component]', () => {
 		expect(screen.getByRole('button', { name: 'Zoom out' })).toHaveFocus();
 	});
 
+	it('moves the focus to a step-up button that mounts as the stepper expands', async () => {
+		const Lazy = () => {
+			const [expanded, setExpanded] = useState(false);
+
+			return (
+				<StepperCollapsed icon='magnifier' aria-label='Zoom' expanded={expanded} onExpandedChange={setExpanded}>
+					<StepperButton icon='h-bar' aria-label='Zoom out' />
+					<StepperValue>100%</StepperValue>
+					{expanded && <StepperButton icon='plus' aria-label='Zoom in' />}
+				</StepperCollapsed>
+			);
+		};
+		render(<Lazy />);
+
+		await userEvent.click(trigger());
+
+		expect(screen.getByRole('button', { name: 'Zoom in' })).toHaveFocus();
+	});
+
 	it('stays expanded on Escape', async () => {
 		render(<Default />);
 

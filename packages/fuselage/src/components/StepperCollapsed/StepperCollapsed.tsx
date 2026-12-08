@@ -1,8 +1,10 @@
 import type { HTMLAttributes, ReactNode, RefAttributes } from 'react';
-import { useId, useLayoutEffect, useRef } from 'react';
+import { useId } from 'react';
 
+import { useExpandedFocus } from './useExpandedFocus';
 import { IconButton, type IconButtonProps } from '../Button';
 import { Stepper, type StepperSize } from '../Stepper';
+import { StepperHolderContext } from '../Stepper/StepperContext';
 
 export type StepperCollapsedProps = RefAttributes<HTMLDivElement> &
 	Omit<HTMLAttributes<HTMLDivElement>, 'aria-label' | 'aria-labelledby'> & {
@@ -21,13 +23,6 @@ export type StepperCollapsedProps = RefAttributes<HTMLDivElement> &
 		/** The segments of the stepper: the button that steps down, a `StepperValue` and the button that steps up. */
 		'children': ReactNode;
 	};
-
-const focusableSelector = 'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])';
-
-/** The control that takes the focus on expanding: the step-up button, the last of the stepper, or the closest one enabled. */
-const entryControl = (content: HTMLElement) =>
-	[...content.querySelectorAll<HTMLButtonElement>('.rcx-stepper__button:not(:disabled)')].at(-1) ??
-	content.querySelector<HTMLElement>(focusableSelector);
 
 /**
  * A `Stepper` folded into a single icon button until it is needed: pressing the button unfolds the stepper in its
@@ -49,32 +44,12 @@ function StepperCollapsed({
 }: StepperCollapsedProps) {
 	const contentId = useId();
 
-	const triggerRef = useRef<HTMLButtonElement>(null);
-	const contentRef = useRef<HTMLDivElement>(null);
-	// Where the focus was when the user pressed the button: the press moves the focus in only if it is still there on
-	// expanding, so an ignored press or an expansion from elsewhere leaves the focus alone
-	const focusAtPress = useRef<Element | null>(null);
+	const { triggerRef, contentRef, registerStepper, notePress } = useExpandedFocus(expanded);
 
 	const expand = () => {
-		focusAtPress.current = triggerRef.current?.ownerDocument.activeElement ?? null;
+		notePress();
 		onExpandedChange(true);
 	};
-
-	// Runs before the browser reacts to the folded part turning inert, so the focus still sits where it was
-	useLayoutEffect(() => {
-		const pressedFrom = focusAtPress.current;
-		focusAtPress.current = null;
-
-		const content = contentRef.current;
-		if (!content) return;
-
-		if (expanded) {
-			if (pressedFrom && content.ownerDocument.activeElement === pressedFrom) entryControl(content)?.focus({ preventScroll: true });
-			return;
-		}
-
-		if (content.contains(content.ownerDocument.activeElement)) triggerRef.current?.focus({ preventScroll: true });
-	}, [expanded]);
 
 	return (
 		<div
@@ -96,9 +71,11 @@ function StepperCollapsed({
 			<div ref={contentRef} id={contentId} className='rcx-stepper-collapsed__content' inert={!expanded}>
 				<div className='rcx-stepper-collapsed__controls'>
 					{extra}
-					<Stepper size={size} aria-label={label}>
-						{children}
-					</Stepper>
+					<StepperHolderContext.Provider value={registerStepper}>
+						<Stepper size={size} aria-label={label}>
+							{children}
+						</Stepper>
+					</StepperHolderContext.Provider>
 				</div>
 			</div>
 		</div>
