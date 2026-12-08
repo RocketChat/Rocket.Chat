@@ -27,7 +27,7 @@ export default async function apiHandler(request: RequestContext): Promise<JsonR
 
 	const [requestData, endpointInfo] = params as Array<unknown>;
 
-	logger.debug(`${path}'s ${call} is being executed...`, requestData);
+	logger.debug(`${path}'s ${call} is being executed...`);
 
 	try {
 		// oxlint-disable-next-line @typescript-eslint/no-unsafe-function-type

@@ -24,7 +24,7 @@ export default async function slashCommandHandler(request: RequestContext): Prom
 
 	let result: Awaited<ReturnType<typeof handleExecutor>>;
 
-	logger.debug({ msg: `Command is being executed...`, commandName, method, params });
+	logger.debug({ msg: `Command is being executed...`, commandName, method });
 
 	try {
 		if (method === 'executor' || method === 'previewer') {
