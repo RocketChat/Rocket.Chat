@@ -172,7 +172,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 									},
 								},
 							},
-							{ $project: { roles: 1, status: 1, ts: 1 } },
+							{ $project: { roles: 1, status: 1, ts: 1, historyVisibleFrom: 1 } },
 						],
 					},
 				},
