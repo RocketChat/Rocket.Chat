@@ -62,15 +62,6 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
-	"Card/Card.styles.scss": {
-		"rules": 12,
-		"nested": 11,
-		"combinators": 1,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
 	"CardGroup/CardGroup.styles.scss": {
 		"rules": 15,
 		"nested": 13,
