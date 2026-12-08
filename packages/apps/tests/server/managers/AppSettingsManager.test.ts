@@ -43,7 +43,6 @@ describe('AppSettingsManager', () => {
 			getStorageItem() {
 				return si;
 			},
-			setStorageItem(item: IAppStorageItem) {},
 			call(method: AppMethod, ...args: Array<any>): Promise<any> {
 				return Promise.resolve();
 			},
