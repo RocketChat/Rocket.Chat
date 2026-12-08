@@ -2,13 +2,13 @@ import type { Db, ReadPreferenceLike } from 'mongodb';
 import { ReadPreference } from 'mongodb';
 
 export function readSecondaryPreferred(db?: Db, tags: any[] = []): ReadPreferenceLike {
-	const { readPreference } = db?.options || {};
-
 	if (tags.length) {
 		return new ReadPreference(ReadPreference.SECONDARY_PREFERRED, tags);
 	}
-	if (readPreference && readPreference instanceof ReadPreference && readPreference.tags?.length) {
-		return new ReadPreference(ReadPreference.SECONDARY_PREFERRED, readPreference.tags);
+
+	const connectionTags = db?.readPreference?.tags;
+	if (connectionTags?.length) {
+		return new ReadPreference(ReadPreference.SECONDARY_PREFERRED, connectionTags);
 	}
 
 	// For some reason the new ReadPreference definition requires the tags parameter even not been
