@@ -36,16 +36,16 @@ to do.
   the client sends while the user types, a `<message type='chat'/>` without a body, whose
   only child is `<composing xmlns='http://jabber.org/protocol/chatstates'/>`, MUST be sent
   from their JID to `xmppFederation.with`, except when `<composing/>` is already the last
-  state sent to that partner for that room and no message with a body has been sent to
-  them since (the once-per-change rule). When the activity loses `user-typing` while
-  `<composing/>` is the last state sent to that partner for that room and no message with a
-  body has been sent to them since, and within 2 seconds that user neither sends a message
-  with a body in that room nor regains `user-typing`, `<paused/>` MUST be sent the same way.
-  A message sent within the window carries `<active/>` (R2) and no `<paused/>` precedes it;
-  a stop that follows a message with a body sends nothing, whether or not R8 let that
-  message carry `<active/>`. The last state sent to a partner for a room is kept across an
-  R8 stop and across R12 and R13 being turned off and on, so the same state is never sent
-  twice in a row (XEP-0085 §2, §5.1, §5.3, §5.6.3).
+  state sent to that partner for that room (the once-per-change rule). When the activity
+  loses `user-typing` while `<composing/>` is the last state sent to that partner for that
+  room, and within 2 seconds that user neither sends a message with a body in that room nor
+  regains `user-typing`, `<paused/>` MUST be sent the same way. A message sent within the
+  window carries `<active/>` (R2) and no `<paused/>` precedes it; a stop that follows it
+  sends nothing, since `<active/>` is then the last state sent. The last state sent is the
+  last chat state that went out, standalone or on a message with a body; a message that
+  R8, R12 or R13 sends without one leaves it unchanged. It is kept across an R8 stop and
+  across R12 and R13 being turned off and on, so the same state is never sent twice in a
+  row (XEP-0085 §2, §5.1, §5.3, §5.6.3).
 - **R2** Every outbound `chat` message with a body ([direct-messages R5, R9](direct-messages.md))
   MUST carry `<active/>` and no other chat state, unless R8 has stopped chat states to that
   partner (XEP-0085 §5.1, §5.3, §5.6.2).
