@@ -378,8 +378,8 @@
 		"displayContents": 0
 	},
 	"Text/Text.styles.scss": {
-		"rules": 6,
-		"nested": 2,
+		"rules": 1,
+		"nested": 0,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,

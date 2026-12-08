@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import type { HTMLAttributes, LabelHTMLAttributes, Ref, TimeHTMLAttributes } from 'react';
 
 import type { WebPressAlias, WebProps } from './WebAttributes';
 
@@ -32,3 +32,15 @@ export type WebDivElement = HTMLDivElement;
 
 /** The element of a `section` part, for a ref the part measures its own size through. */
 export type WebSectionElement = HTMLElement;
+
+/**
+ * A contract as the web renderer of a text part takes it, whatever tag it renders: every attribute of its element, the
+ * control a `label` names and the date a `time` holds. No `style`: a frame cannot take one it does not know at build time.
+ */
+export type WebTextProps<TContract> = WebProps<TContract, HTMLElement> &
+	Omit<HTMLAttributes<HTMLElement>, keyof TContract | 'style' | 'className' | 'children' | 'color'> &
+	Pick<LabelHTMLAttributes<HTMLLabelElement>, 'htmlFor'> &
+	Pick<TimeHTMLAttributes<HTMLTimeElement>, 'dateTime'>;
+
+/** The `ref` of the branch of a part that renders the tag `TTag`, for casting a ref typed for every tag it renders. */
+export type WebTagRef<TTag extends keyof HTMLElementTagNameMap> = Ref<HTMLElementTagNameMap[TTag]>;

@@ -47,7 +47,8 @@ describe('[Text Component]', () => {
 
 	it('adds no variation classes without variations', () => {
 		render(<Text>text</Text>);
-		expect(screen.getByText('text')).toHaveAttribute('class', 'rcx-text');
+		const classes = [...screen.getByText('text').classList].filter((name) => name.startsWith('rcx-'));
+		expect(classes).toEqual(['rcx-text']);
 	});
 
 	it('forwards DOM attributes', () => {

@@ -26,10 +26,9 @@ const require = createRequire(import.meta.url);
 const runtimeModule = join(dirname(fileURLToPath(import.meta.url)), 'StaticBox.ts');
 const virtualPrefix = 'virtual:rcx-static-box/';
 
-type Component = 'Box' | 'Stack' | 'Text';
+type Component = 'Box' | 'Stack';
 
 const stackProps = ['direction', 'gap', 'align', 'justify', 'wrap', 'grow'];
-const textProps = ['fontScale', 'color', 'truncate'];
 
 // The `Box`-only props that render as class names.
 const boxOnlyClassNames: Record<string, (value: unknown) => string> = {
@@ -95,14 +94,13 @@ const walk = (node: unknown, visit: (node: Node) => void): void => {
 	}
 };
 
-// Renders the `Box`, `Stack` and `Text` of the production build whose styling props are literals
+// Renders the `Box` and `Stack` of the production build whose styling props are literals
 // without their runtime: their styles are compiled into a stylesheet,
-// and `StaticBox`, `StaticStack` and `StaticText` render the element with the class names they would give it.
+// and `StaticBox` and `StaticStack` render the element with the class names they would give it.
 export const staticBox = ({ report = false }: { report?: boolean } = {}): Plugin => {
-	const { extractStylingProps, stackStylingProps, textClassName } = require('@rocket.chat/fuselage') as {
+	const { extractStylingProps, stackStylingProps } = require('@rocket.chat/fuselage') as {
 		extractStylingProps: (props: Record<string, unknown>) => [Record<string, unknown>, ((arg?: unknown) => string) | undefined];
 		stackStylingProps: (props: Record<string, unknown>) => Record<string, unknown>;
-		textClassName: (props: Record<string, unknown>) => string;
 	};
 
 	const { createClassName, escapeName, transpile } = require('@rocket.chat/css-in-js') as typeof import('@rocket.chat/css-in-js');
@@ -123,14 +121,11 @@ export const staticBox = ({ report = false }: { report?: boolean } = {}): Plugin
 
 	const isTracked = (component: Component, name: string) => {
 		if (component === 'Stack') return stackProps.includes(name);
-		if (component === 'Text') return textProps.includes(name);
 		return isStylingProp(name) || isBoxOnlyProp(name);
 	};
 
 	// The stylesheet content and class names of a component for its static props.
 	const render = (component: Component, props: Record<string, unknown>) => {
-		if (component === 'Text') return { classNames: [textClassName(props)] };
-
 		const content = extractStylingProps(component === 'Stack' ? stackStylingProps(props) : props)[1]?.();
 
 		return { content, classNames: component === 'Box' ? Object.entries(props).map(([name, value]) => boxOnlyClassName(name, value)) : [] };
@@ -193,7 +188,7 @@ export const staticBox = ({ report = false }: { report?: boolean } = {}): Plugin
 				for (const specifier of statement.specifiers) {
 					if (
 						specifier.type === 'ImportSpecifier' &&
-						['Box', 'Stack', 'Text'].includes(specifier.imported.name) &&
+						['Box', 'Stack'].includes(specifier.imported.name) &&
 						specifier.importKind !== 'type'
 					) {
 						components.set(specifier.local.name, specifier.imported.name);
@@ -365,7 +360,7 @@ export const staticBox = ({ report = false }: { report?: boolean } = {}): Plugin
 			// Prepended to the first line and appended after the last,
 			// so every original line keeps its number.
 			const header = [
-				`import { StaticBox as __RcxStaticBox, StaticStack as __RcxStaticStack, StaticText as __RcxStaticText } from ${JSON.stringify(runtimeModule)};`,
+				`import { StaticBox as __RcxStaticBox, StaticStack as __RcxStaticStack } from ${JSON.stringify(runtimeModule)};`,
 				...imports,
 			].join('');
 
@@ -382,7 +377,7 @@ export const staticBox = ({ report = false }: { report?: boolean } = {}): Plugin
 
 			console.log('\n[RocketChat StaticBox] Compilation diagnostics');
 			console.log(
-				`${compiled}/${boxes} Box, Stack and Text components compiled (${percent}%), ${conditional} of them with conditional styling props.`,
+				`${compiled}/${boxes} Box and Stack components compiled (${percent}%), ${conditional} of them with conditional styling props.`,
 			);
 
 			if (diagnostics.length === 0) return;
@@ -395,7 +390,7 @@ export const staticBox = ({ report = false }: { report?: boolean } = {}): Plugin
 				{} as Record<string, number>,
 			);
 
-			console.log(`\n${diagnostics.length} Box, Stack and Text components could not be compiled:\n`);
+			console.log(`\n${diagnostics.length} Box and Stack components could not be compiled:\n`);
 			console.table(summary);
 
 			for (const reason of Object.keys(summary)) {
