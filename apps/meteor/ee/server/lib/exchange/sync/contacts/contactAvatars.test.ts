@@ -4,8 +4,6 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../../../../tests/mocks/utils/requireFresh';
-
 const sandbox = sinon.createSandbox();
 const findOneContactAvatar = sandbox.stub<[...args: unknown[]], Promise<unknown>>();
 const findContactAvatars = sandbox.stub();
@@ -21,7 +19,7 @@ describe('contactAvatars', () => {
 	let deleteContactAvatars: (typeof import('./contactAvatars'))['deleteContactAvatars'];
 	let saveContactAvatar: (typeof import('./contactAvatars'))['saveContactAvatar'];
 
-	before(() => {
+	before(async () => {
 		mockModel('Avatars', {
 			findOneContactAvatar,
 			findContactAvatars,
@@ -38,7 +36,7 @@ describe('contactAvatars', () => {
 				},
 			},
 		});
-		({ deleteContactAvatars, saveContactAvatar } = requireFresh<typeof import('./contactAvatars')>(require, './contactAvatars'));
+		({ deleteContactAvatars, saveContactAvatar } = await import('./contactAvatars'));
 	});
 
 	after(() => {

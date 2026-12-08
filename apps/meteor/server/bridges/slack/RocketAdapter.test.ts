@@ -4,8 +4,6 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
-
 const mockFindOneByImportId = sinon.stub().callsFake(async (id: string) => (usernames[id] ? { username: usernames[id] } : undefined));
 
 const usernames: Record<string, string> = { U1: 'bob', U2: 'alice' };
@@ -13,7 +11,7 @@ const usernames: Record<string, string> = { U1: 'bob', U2: 'alice' };
 let RocketAdapter: typeof import('./RocketAdapter').default;
 
 describe('RocketAdapter.convertSlackMsgTxtToRocketTxtFormat', () => {
-	before(() => {
+	before(async () => {
 		mockModel('Users', { findOneByImportId: mockFindOneByImportId });
 		mock.module('../../lib/auth/createUser', { exports: { createUser: sinon.stub() } });
 		mock.module('../../lib/auth/triggerPostUserCreated', { exports: { triggerPostUserCreated: sinon.stub() } });
@@ -24,7 +22,7 @@ describe('RocketAdapter.convertSlackMsgTxtToRocketTxtFormat', () => {
 		mock.module('../../lib/users/setUserAvatar', { exports: { setUserAvatar: sinon.stub() } });
 		mock.module('../../lib/utils/getURL', { exports: { getWorkspaceURL: sinon.stub() } });
 		mock.module('../../settings', { exports: { settings: { get: sinon.stub() } } });
-		RocketAdapter = requireFresh<typeof import('./RocketAdapter')>(require, './RocketAdapter').default;
+		RocketAdapter = (await import('./RocketAdapter')).default;
 	});
 	after(() => mock.restoreAll());
 

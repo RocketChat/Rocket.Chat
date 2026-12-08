@@ -7,7 +7,6 @@ import { OAuth2 } from 'oauth';
 import sinon from 'sinon';
 
 import type { CustomOAuthStrategy } from './customOAuth';
-import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
 
 const sandbox = sinon.createSandbox();
 
@@ -60,7 +59,7 @@ const makeUser = (overrides: Partial<IUser> = {}): IUser => ({
 	...overrides,
 });
 
-function setup() {
+async function setup() {
 	const accounts = {
 		addAutopublishFields: sinon.stub(),
 	};
@@ -105,7 +104,7 @@ function setup() {
 		applyCustomOAuthUserFields,
 		isCustomOAuthServiceAllowed,
 		processCustomOAuthUser,
-	} = requireFresh<typeof import('./customOAuth')>(require, './customOAuth', '../../users/validateUsername');
+	} = await import('./customOAuth');
 
 	return {
 		createStrategy: (config: Partial<Config> = {}, name = 'test') => new Strategy(name, makeConfig(config), () => undefined),
@@ -126,10 +125,10 @@ function setup() {
 }
 
 describe('CustomOAuthStrategy', () => {
-	let env: ReturnType<typeof setup>;
+	let env: Awaited<ReturnType<typeof setup>>;
 
-	beforeEach(() => {
-		env = setup();
+	beforeEach(async () => {
+		env = await setup();
 	});
 
 	afterEach(() => {

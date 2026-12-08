@@ -4,8 +4,6 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
-
 const settingsGet = sinon.stub();
 const findByUsernamesIgnoringCase = sinon.stub();
 
@@ -14,9 +12,9 @@ let filterXMPPJids: typeof import('./utils').filterXMPPJids;
 let resolveXMPPUsernames: typeof import('./utils').resolveXMPPUsernames;
 
 describe('utils', () => {
-	before(() => {
+	before(async () => {
 		mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
-		({ isXMPPServerEnabled, filterXMPPJids, resolveXMPPUsernames } = requireFresh<typeof import('./utils')>(require, './utils'));
+		({ isXMPPServerEnabled, filterXMPPJids, resolveXMPPUsernames } = await import('./utils'));
 	});
 
 	after(() => mock.restoreAll());

@@ -5,8 +5,6 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
-
 const mockSendMessagesToAdmins = sinon.stub();
 
 const makeApp = (hasErrors: boolean) =>
@@ -17,7 +15,7 @@ const makeApp = (hasErrors: boolean) =>
 describe('notifyAdminsAboutInvalidApps', () => {
 	let notifyAdminsAboutInvalidApps: (typeof import('./notifyAdminsAboutInvalidApps'))['notifyAdminsAboutInvalidApps'];
 
-	before(() => {
+	before(async () => {
 		mockModel('Users', { removeBannerById: sinon.stub() });
 		mock.module('../../../server/lib/i18n', {
 			exports: {
@@ -29,10 +27,7 @@ describe('notifyAdminsAboutInvalidApps', () => {
 				sendMessagesToAdmins: mockSendMessagesToAdmins,
 			},
 		});
-		({ notifyAdminsAboutInvalidApps } = requireFresh<typeof import('./notifyAdminsAboutInvalidApps')>(
-			require,
-			'./notifyAdminsAboutInvalidApps',
-		));
+		({ notifyAdminsAboutInvalidApps } = await import('./notifyAdminsAboutInvalidApps'));
 	});
 
 	after(() => {

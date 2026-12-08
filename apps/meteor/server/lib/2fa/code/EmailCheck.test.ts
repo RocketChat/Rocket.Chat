@@ -8,7 +8,6 @@ import sinon from 'sinon';
 
 import type { TwoFactorUser } from './ICodeCheck';
 import { createFakeUser } from '../../../../tests/mocks/data';
-import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
 import { i18n } from '../../i18n';
 
 let clock: sinon.SinonFakeTimers;
@@ -53,11 +52,11 @@ const withStoredCode = async (code: string, expire: Date, attempts = 0): Promise
 const sentEmails = () => Mailer.send.args.map(([email]) => email);
 
 describe('EmailCheck', () => {
-	before(() => {
+	before(async () => {
 		mock.module('../../../settings', { exports: { settings } });
 		mock.module('../../notifications/email/api', { exports: Mailer });
 		mockModel('Users', users);
-		({ EmailCheck } = requireFresh<typeof import('./EmailCheck')>(require, './EmailCheck'));
+		({ EmailCheck } = await import('./EmailCheck'));
 	});
 	after(() => mock.restoreAll());
 

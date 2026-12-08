@@ -7,8 +7,6 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 import request from 'supertest';
 
-import { requireFreshApi } from '../../tests/mocks/utils/requireFreshApi';
-
 const mockSettingsStore = new Map<string, unknown>([['API_Enable_Rate_Limiter', false]]);
 
 const ajv = new Ajv();
@@ -38,7 +36,7 @@ let app: ReturnType<typeof createNodeServer>;
 describe('APIClass refusals', () => {
 	const originalEnv = process.env.NODE_ENV;
 
-	before(() => {
+	before(async () => {
 		mock.module('../lib/http/httpServer', { exports: { httpApp: createRootApp() } });
 		mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts: { _accountData: {} as Record<string, unknown> } } });
 		mock.module('../../rocketchat.info', { exports: { Info: { version: '0.0.0' } } });
@@ -61,7 +59,8 @@ describe('APIClass refusals', () => {
 			},
 		});
 		mock.module('../lib/metrics', { exports: { metrics: {} } });
-		const { APIClass } = requireFreshApi<typeof import('./ApiClass')>(require, './ApiClass');
+		await import('./api');
+		const { APIClass } = await import('./ApiClass');
 		const api = new APIClass({ apiPath: 'refusals/', useDefaultAuth: false, enableCors: false, prettyJson: false }).get(
 			'throws',
 			{

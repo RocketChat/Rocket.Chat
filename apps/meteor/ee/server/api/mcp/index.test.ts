@@ -6,8 +6,6 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
-
 const hashLoginToken = sinon.stub<[string], string>().callsFake((token) => `hashed-${token}`);
 type HandleRpcMessage = typeof import('./server').handleRpcMessage;
 const handleRpcMessage = sinon.stub<Parameters<HandleRpcMessage>, ReturnType<HandleRpcMessage>>();
@@ -62,7 +60,7 @@ describe('MCP endpoint', () => {
 	let handleMcpGet: (typeof import('./index'))['handleMcpGet'];
 	let handleMcpPost: (typeof import('./index'))['handleMcpPost'];
 
-	before(() => {
+	before(async () => {
 		mock.module('@rocket.chat/account-utils', { exports: { hashLoginToken } });
 		mockModel('Users', usersModel);
 		mock.module('./metadata', {
@@ -86,7 +84,7 @@ describe('MCP endpoint', () => {
 		mock.module('../../../../server/api/v1/middlewares/permissions', { exports: { permissionsMiddleware } });
 		mock.module('../v1/middlewares/license', { exports: { license } });
 		mock.module('../../../../server/settings/cached', { exports: { settings } });
-		({ checkMcpCredentials, handleMcpGet, handleMcpPost } = requireFresh<typeof import('./index')>(require, './index', './transport'));
+		({ checkMcpCredentials, handleMcpGet, handleMcpPost } = await import('./index'));
 	});
 
 	after(() => {

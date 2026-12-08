@@ -2,8 +2,6 @@ import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
-
 const Accounts = {
 	registerLoginHandler: sinon.stub<Parameters<typeof import('meteor/accounts-base').Accounts.registerLoginHandler>, void>(),
 	LoginCancelledError: { numericError: 400 },
@@ -24,12 +22,12 @@ const updateOrCreateUserFromExternalService = sinon.stub<
 describe('Apple OAuth loginHandler', () => {
 	let loginHandlerCallback: Parameters<typeof Accounts.registerLoginHandler>[1];
 
-	before(() => {
+	before(async () => {
 		mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts } });
 		mock.module('../../../settings', { exports: { settings } });
 		mock.module('../../auth/updateOrCreateUserFromExternalService', { exports: { updateOrCreateUserFromExternalService } });
 		mock.module('./handleIdentityToken', { exports: { handleIdentityToken } });
-		requireFresh(require, './loginHandler');
+		await import('./loginHandler');
 		loginHandlerCallback = Accounts.registerLoginHandler.args[0][1];
 	});
 	after(() => mock.restoreAll());

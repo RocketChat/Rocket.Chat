@@ -6,8 +6,6 @@ import { registerModel } from '@rocket.chat/models';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
-
 const settingsGet = sinon.stub();
 const findOneById = sinon.stub();
 const rememberAuthorization = sinon.stub();
@@ -46,16 +44,13 @@ const user = {
 const connectionWith = (httpHeaders: Record<string, string> = {}) => ({ id: 'connection-id', clientAddress: '127.0.0.1', httpHeaders });
 
 describe('checkCodeForUser - code verification', () => {
-	before(() => {
+	before(async () => {
 		mock.module(require.resolve('meteor/accounts-base'), { exports: { Accounts: { _getLoginToken: getLoginToken } } });
 		mock.module('./TOTPCheck', { exports: { TOTPCheck: buildCheck('totp', totp) } });
 		mock.module('./EmailCheck', { exports: { EmailCheck: buildCheck('email', email) } });
 		mock.module('./PasswordCheckFallback', { exports: { PasswordCheckFallback: buildCheck('password', password) } });
 		mock.module('../../../settings', { exports: { settings: { get: settingsGet } } });
-		({ checkCodeForUser, getFingerprintFromConnection, rememberAuthorizationByToken } = requireFresh<typeof import('./index')>(
-			require,
-			'./index',
-		));
+		({ checkCodeForUser, getFingerprintFromConnection, rememberAuthorizationByToken } = await import('./index'));
 	});
 
 	after(() => mock.restoreAll());

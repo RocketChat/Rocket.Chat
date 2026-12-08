@@ -5,7 +5,6 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 
 import { buildDirectCall, buildGroupCall, buildMember, commonServiceStubs, providerCapabilities, resetAll } from './testHarness';
-import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
 
 /**
  * What the call's own message in the room carries as text.
@@ -27,7 +26,7 @@ let VideoConfService: any;
 const sentRecord = () => sendMessageStub.firstCall.args[1] as { t: string; msg: string; blocks: unknown[] };
 
 describe('VideoConfService: the call message that names a thread', () => {
-	before(() => {
+	before(async () => {
 		const stubs: Record<string, Record<string, unknown>> = {
 			...commonServiceStubs,
 			'../../lib/messages/sendMessage': { sendMessage: sendMessageStub },
@@ -36,7 +35,7 @@ describe('VideoConfService: the call message that names a thread', () => {
 		for (const [specifier, exports] of Object.entries(stubs)) {
 			mock.module(specifier, { exports });
 		}
-		({ VideoConfService } = requireFresh<typeof import('./service')>(require, './service'));
+		({ VideoConfService } = await import('./service'));
 		mock.restoreAll();
 	});
 

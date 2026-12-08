@@ -4,8 +4,6 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
-
 let recordInteractionView: typeof import('./recordedViews').recordInteractionView;
 let withRecordedView: typeof import('./recordedViews').withRecordedView;
 
@@ -16,7 +14,7 @@ const mockFindOneByExternalIdForUser = sinon.stub();
 const appView = { id: 'view', title: { type: 'plain_text', text: 'Form' }, blocks: [{ type: 'divider' }] };
 
 describe('recordedViews', () => {
-	before(() => {
+	before(async () => {
 		mock.module('@rocket.chat/logger', {
 			exports: { Logger: sinon.stub().callsFake(() => ({ debug: sinon.stub(), error: sinon.stub(), warn: sinon.stub() })) },
 		});
@@ -26,7 +24,7 @@ describe('recordedViews', () => {
 			findOneByIdForUser: mockFindOneByIdForUser,
 			findOneByExternalIdForUser: mockFindOneByExternalIdForUser,
 		});
-		({ recordInteractionView, withRecordedView } = requireFresh<typeof import('./recordedViews')>(require, './recordedViews'));
+		({ recordInteractionView, withRecordedView } = await import('./recordedViews'));
 	});
 	after(() => mock.restoreAll());
 	beforeEach(() => {

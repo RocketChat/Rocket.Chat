@@ -4,8 +4,6 @@ import { createRootApp } from '@rocket.chat/http-router';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
-
 const settingValues: Record<string, unknown> = {};
 
 const runtimeGlobal = globalThis as typeof globalThis & { __meteor_runtime_config__?: { ROOT_URL_PATH_PREFIX?: string } };
@@ -23,7 +21,7 @@ describe('MCP protected resource metadata', () => {
 
 	let previousConfig: typeof runtimeGlobal.__meteor_runtime_config__;
 
-	before(() => {
+	before(async () => {
 		mock.module('../../../../server/lib/http/httpServer', { exports: { httpApp: { get: sinon.stub<[string], unknown>() } } });
 		mock.module('../../../../server/settings', {
 			exports: {
@@ -36,12 +34,7 @@ describe('MCP protected resource metadata', () => {
 			},
 		});
 		previousConfig = runtimeGlobal.__meteor_runtime_config__;
-		({ getProtectedResourceMetadataUrl, serveProtectedResourceMetadata } = requireFresh<typeof import('./metadata')>(
-			require,
-			'./metadata',
-			'../../../../server/oauth2-server/metadata',
-			'../../../../server/lib/utils/getURL',
-		));
+		({ getProtectedResourceMetadataUrl, serveProtectedResourceMetadata } = await import('./metadata'));
 		app = createRootApp().get('/.well-known/oauth-protected-resource/*', serveProtectedResourceMetadata);
 	});
 

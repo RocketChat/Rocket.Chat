@@ -4,8 +4,6 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
-
 const deleteContactsByUserId = sinon.stub();
 const deleteSyncStateByUserId = sinon.stub();
 const findContactAvatarsByUserId = sinon.stub();
@@ -14,7 +12,7 @@ const deleteFromStore = sinon.stub<[string], Promise<void>>();
 describe('deleteUserContacts', () => {
 	let deleteUserContacts: (typeof import('./deleteUserContacts'))['deleteUserContacts'];
 
-	before(() => {
+	before(async () => {
 		mock.module('../../../../server/lib/media/file-upload', {
 			exports: {
 				FileUpload: { getStoreByName: () => ({ delete: deleteFromStore }) },
@@ -23,7 +21,7 @@ describe('deleteUserContacts', () => {
 		mockModel('Contacts', { deleteByUserId: deleteContactsByUserId });
 		mockModel('ExchangeContactSyncState', { deleteByUserId: deleteSyncStateByUserId });
 		mockModel('Avatars', { findContactAvatarsByUserId });
-		({ deleteUserContacts } = requireFresh<typeof import('./deleteUserContacts')>(require, './deleteUserContacts'));
+		({ deleteUserContacts } = await import('./deleteUserContacts'));
 	});
 
 	after(() => {

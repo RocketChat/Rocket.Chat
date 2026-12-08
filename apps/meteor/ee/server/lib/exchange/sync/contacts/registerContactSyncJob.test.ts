@@ -3,8 +3,6 @@ import { after, before, beforeEach, describe, it, mock } from 'node:test';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../../../../tests/mocks/utils/requireFresh';
-
 const sandbox = sinon.createSandbox();
 const get = sandbox.stub<[key: string], unknown>();
 const has = sandbox.stub<[...args: unknown[]], Promise<unknown>>();
@@ -29,7 +27,7 @@ describe('Contact sync job', () => {
 	let registerContactSyncJob: (typeof import('./registerContactSyncJob'))['registerContactSyncJob'];
 	let CONTACT_SYNC_JOB: (typeof import('./registerContactSyncJob'))['CONTACT_SYNC_JOB'];
 
-	before(() => {
+	before(async () => {
 		mock.module('../../../../../../server/settings', {
 			exports: {
 				settings: { get, watchMultiple },
@@ -45,10 +43,7 @@ describe('Contact sync job', () => {
 			},
 		});
 		mock.module('./runContactSync', { exports: { runContactSync } });
-		({ configureContactSyncJob, registerContactSyncJob, CONTACT_SYNC_JOB } = requireFresh<typeof import('./registerContactSyncJob')>(
-			require,
-			'./registerContactSyncJob',
-		));
+		({ configureContactSyncJob, registerContactSyncJob, CONTACT_SYNC_JOB } = await import('./registerContactSyncJob'));
 	});
 
 	after(() => {

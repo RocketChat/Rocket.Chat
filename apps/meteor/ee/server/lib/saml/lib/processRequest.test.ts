@@ -8,7 +8,6 @@ import sinon from 'sinon';
 import { SAMLUtils } from './Utils';
 import { getURLWithoutSettings } from '../../../../../lib/getURL';
 import { serviceProviderOptions } from '../../../../../tests/mocks/server/lib/saml/data';
-import { requireFresh } from '../../../../../tests/mocks/utils/requireFresh';
 
 const HOME_URL = 'http://localhost:3000/';
 const IDP_LOGOUT_URL = 'https://idp.example/logout/redirect';
@@ -82,7 +81,7 @@ const processRequest = async (actionName: string, query: Record<string, unknown>
 };
 
 describe('SAML requests', () => {
-	before(() => {
+	before(async () => {
 		mock.module('../../../../../server/lib/auth/insertUser', { exports: {} });
 		mock.module(require.resolve('meteor/meteor'), { exports: { Meteor: {} } });
 		mock.module('./ServiceProvider', { exports: { SAMLServiceProvider } });
@@ -97,7 +96,7 @@ describe('SAML requests', () => {
 			},
 		});
 		mock.module('../../../../../server/settings', { exports: { settings: {} } });
-		({ SAML } = requireFresh<typeof import('./SAML')>(require, './SAML'));
+		({ SAML } = await import('./SAML'));
 	});
 
 	after(() => mock.restoreAll());

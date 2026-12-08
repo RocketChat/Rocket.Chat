@@ -4,8 +4,6 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
-
 const settings = {
 	get: sinon.stub<[string], unknown>(),
 	watch: sinon.stub(),
@@ -29,7 +27,7 @@ describe('Read Receipts Archive', () => {
 
 	let clock: sinon.SinonFakeTimers;
 
-	before(() => {
+	before(async () => {
 		mock.module('@rocket.chat/logger', {
 			exports: {
 				Logger: sinon.stub().callsFake(() => ({
@@ -51,7 +49,7 @@ describe('Read Receipts Archive', () => {
 		mockModel('ReadReceipts', readReceiptsModel);
 		mockModel('ReadReceiptsArchive', readReceiptsArchiveModel);
 		mockModel('Messages', messagesModel);
-		({ archiveOldReadReceipts } = requireFresh<typeof import('./readReceiptsArchive')>(require, './readReceiptsArchive'));
+		({ archiveOldReadReceipts } = await import('./readReceiptsArchive'));
 	});
 
 	after(() => {

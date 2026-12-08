@@ -9,7 +9,6 @@ import sinon from 'sinon';
 
 import type { TwoFactorUser } from './ICodeCheck';
 import { createFakeUser } from '../../../../tests/mocks/data';
-import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
 
 let clock: sinon.SinonFakeTimers;
 let EmailCheckForOAuth: typeof import('./EmailCheckForOAuth').EmailCheckForOAuth;
@@ -51,7 +50,7 @@ const makeUser = async (code?: string): Promise<TwoFactorUser> =>
 	});
 
 describe('EmailCheckForOAuth', () => {
-	before(() => {
+	before(async () => {
 		mock.module('@rocket.chat/core-services', {
 			exports: {
 				ClientSafeError,
@@ -61,7 +60,7 @@ describe('EmailCheckForOAuth', () => {
 		mock.module('../../notifications/email/api', { exports: Mailer });
 		mockModel('Users', users);
 		mockModel('TwoFactorChallenges', challenges);
-		({ EmailCheckForOAuth } = requireFresh<typeof import('./EmailCheckForOAuth')>(require, './EmailCheckForOAuth', './EmailCheck'));
+		({ EmailCheckForOAuth } = await import('./EmailCheckForOAuth'));
 	});
 	after(() => mock.restoreAll());
 

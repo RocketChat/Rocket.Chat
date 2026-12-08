@@ -8,7 +8,6 @@ import { Response } from 'node-fetch';
 import sinon from 'sinon';
 
 import { makeHistory, makeIntegration, makeMessage, makeRoom, makeUser } from '../../../../tests/mocks/utils/outgoingIntegration';
-import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
 
 let clock: sinon.SinonFakeTimers;
 const serverFetch = sinon.stub<
@@ -55,7 +54,7 @@ let triggerHandler: typeof sharedTriggerHandler;
 let engine: Record<'prepareOutgoingRequest' | 'processOutgoingResponse', sinon.SinonStub>;
 
 describe('triggerHandler', () => {
-	before(() => {
+	before(async () => {
 		mock.module('@rocket.chat/server-fetch', { exports: { serverFetch } });
 		mock.module('./isolated-vm/isolated-vm', {
 			exports: {
@@ -75,7 +74,7 @@ describe('triggerHandler', () => {
 		mockModel('Users', usersModel);
 		mockModel('Rooms', roomsModel);
 		mockModel('Messages', messagesModel);
-		({ triggerHandler: sharedTriggerHandler } = requireFresh<typeof import('./triggerHandler')>(require, './triggerHandler'));
+		({ triggerHandler: sharedTriggerHandler } = await import('./triggerHandler'));
 	});
 	after(() => mock.restoreAll());
 	beforeEach(() => {

@@ -8,7 +8,6 @@ import { MongoServerError } from 'mongodb';
 import sinon from 'sinon';
 
 import type { UserContactSyncOutcome } from './syncUserContacts';
-import { requireFresh } from '../../../../../../tests/mocks/utils/requireFresh';
 
 const { ExchangeError, MAILBOX_CONCURRENCY } = exchange;
 
@@ -62,7 +61,7 @@ const deferred = () => {
 describe('runContactSync', () => {
 	let runContactSync: (typeof import('./runContactSync'))['runContactSync'];
 
-	before(() => {
+	before(async () => {
 		mock.module('./syncUserContacts', { exports: { syncUserContacts } });
 		mockModel('ExchangeContactSyncState', { hasSyncedSince });
 		mockModel('Users', { findOneById: findOneUserById });
@@ -80,16 +79,13 @@ describe('runContactSync', () => {
 		mock.module('@rocket.chat/exchange', {
 			exports: {
 				...exchange,
-				...requireFresh<typeof import('@rocket.chat/exchange/dist/sync/throttledStreak')>(
-					require,
-					'@rocket.chat/exchange/dist/sync/throttledStreak',
-				),
+				...(await import('@rocket.chat/exchange/dist/sync/throttledStreak')),
 				iterateMailboxCandidates,
 				getExchangeProvider,
 				isServerSyncEnabled,
 			},
 		});
-		({ runContactSync } = requireFresh<typeof import('./runContactSync')>(require, './runContactSync'));
+		({ runContactSync } = await import('./runContactSync'));
 	});
 
 	after(() => {

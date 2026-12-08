@@ -6,8 +6,6 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 import request from 'supertest';
 
-import { requireFresh } from '../../tests/mocks/utils/requireFresh';
-
 const sandbox = sinon.createSandbox();
 
 const oAuthAppsModel = {
@@ -85,13 +83,13 @@ const refresh = () =>
 		.send({ grant_type: 'refresh_token', refresh_token: 'refresh-token', client_id: client.clientId, client_secret: client.clientSecret });
 
 describe('OAuth2Server', () => {
-	before(() => {
+	before(async () => {
 		mockModel('OAuthApps', oAuthAppsModel);
 		mockModel('OAuthAuthCodes', oAuthAuthCodesModel);
 		mockModel('OAuthAccessTokens', oAuthAccessTokensModel);
 		mockModel('OAuthRefreshTokens', oAuthRefreshTokensModel);
 		mockModel('Users', usersModel);
-		const { OAuth2Server } = requireFresh<typeof import('./oauth')>(require, './oauth', './model');
+		const { OAuth2Server } = await import('./oauth');
 		({ app } = new OAuth2Server({}));
 	});
 	beforeEach(() => {

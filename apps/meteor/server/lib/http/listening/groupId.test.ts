@@ -3,8 +3,6 @@ import { before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 
-import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
-
 // what `getent group <name>` prints for groups outside /etc/group, by name or by id
 const GETENT_ENTRIES: Record<string, string> = {
 	'directory-only-group': 'directory-only-group:*:5000:alice,bob\n',
@@ -29,9 +27,9 @@ describe('groupId', () => {
 	let groupIdFromGroupFile: typeof import('./groupId').groupIdFromGroupFile;
 	let findGroupId: typeof import('./groupId').findGroupId;
 
-	before(() => {
+	before(async () => {
 		mock.module('node:child_process', { namedExports: { execFileSync } });
-		({ groupIdFromGroupFile, findGroupId } = requireFresh<typeof import('./groupId')>(require, './groupId'));
+		({ groupIdFromGroupFile, findGroupId } = await import('./groupId'));
 	});
 
 	beforeEach(() => {

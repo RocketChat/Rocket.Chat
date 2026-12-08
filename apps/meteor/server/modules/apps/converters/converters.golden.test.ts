@@ -12,7 +12,6 @@ import { AppThreadsConverter } from './threads';
 import { AppUsersConverter } from './users';
 import { AppVideoConferencesConverter } from './videoConferences';
 import { AppVisitorsConverter } from './visitors';
-import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
 
 /*
  * Golden snapshots of the converters' deterministic transform methods, captured from the
@@ -483,11 +482,11 @@ describe('apps converters — golden snapshots (pre-codec behaviour)', () => {
 
 		// The uploads codec derives `url` via the server-side `getURL`, which transitively imports
 		// `server/settings` — a module with a top-level await that esbuild cannot emit as CJS.
-		before(() => {
+		before(async () => {
 			mock.module('../../../lib/utils/getURL', {
 				exports: { getURL: (path: string) => `http://siteurl.test${path}` },
 			});
-			const { AppUploadsConverter } = requireFresh<typeof import('./uploads')>(require, './uploads', './codecs/uploads');
+			const { AppUploadsConverter } = await import('./uploads');
 			converter = new AppUploadsConverter(stubOrch);
 		});
 

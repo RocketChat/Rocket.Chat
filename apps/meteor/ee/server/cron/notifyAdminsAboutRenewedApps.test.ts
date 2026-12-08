@@ -5,8 +5,6 @@ import { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
-
 const mockSendMessagesToAdmins = sinon.stub();
 
 const makeApp = (status: AppStatus, previousStatus: AppStatus) =>
@@ -18,7 +16,7 @@ const makeApp = (status: AppStatus, previousStatus: AppStatus) =>
 describe('notifyAdminsAboutRenewedApps', () => {
 	let notifyAdminsAboutRenewedApps: (typeof import('./notifyAdminsAboutRenewedApps'))['notifyAdminsAboutRenewedApps'];
 
-	before(() => {
+	before(async () => {
 		mock.module('../../../server/lib/i18n', {
 			exports: {
 				i18n: { t: (key: string) => key },
@@ -29,10 +27,7 @@ describe('notifyAdminsAboutRenewedApps', () => {
 				sendMessagesToAdmins: mockSendMessagesToAdmins,
 			},
 		});
-		({ notifyAdminsAboutRenewedApps } = requireFresh<typeof import('./notifyAdminsAboutRenewedApps')>(
-			require,
-			'./notifyAdminsAboutRenewedApps',
-		));
+		({ notifyAdminsAboutRenewedApps } = await import('./notifyAdminsAboutRenewedApps'));
 	});
 
 	after(() => {

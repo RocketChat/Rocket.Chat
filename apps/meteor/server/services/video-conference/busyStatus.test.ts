@@ -8,7 +8,6 @@ import sinon from 'sinon';
 
 import { buildGroupCall, buildMember, cloneFixture, commonServiceStubs, providerCapabilities, resetAll } from './testHarness';
 import { PRESENCE_LEASE_MS } from '../../../lib/videoConference/presence';
-import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
 
 /**
  * The claim this suite is about is made through `Presence`, which the shared harness has no stub for — so this one
@@ -70,7 +69,7 @@ const ts = new Date('2026-08-02T10:00:00.000Z');
 const at = (offsetMs: number) => new Date(ts.getTime() + offsetMs);
 
 describe('VideoConfService presence while in a call', () => {
-	before(() => {
+	before(async () => {
 		const stubs: Record<string, Record<string, unknown>> = {
 			...commonServiceStubs,
 			'@rocket.chat/core-services': {
@@ -89,7 +88,7 @@ describe('VideoConfService presence while in a call', () => {
 		for (const [specifier, exports] of Object.entries(stubs)) {
 			mock.module(specifier, { exports });
 		}
-		({ VideoConfService } = requireFresh<typeof import('./service')>(require, './service'));
+		({ VideoConfService } = await import('./service'));
 		mock.restoreAll();
 	});
 

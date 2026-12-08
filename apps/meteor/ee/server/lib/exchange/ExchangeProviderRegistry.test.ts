@@ -1,10 +1,9 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import * as exchange from '@rocket.chat/exchange';
+import * as registry from '@rocket.chat/exchange/dist/registry';
 import { expect } from 'chai';
 import sinon from 'sinon';
-
-import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
 
 const sandbox = sinon.createSandbox();
 const watchMultiple = sandbox.stub<[keys: string[], callback: () => Promise<void>], unknown>();
@@ -13,19 +12,15 @@ const DAY = 24 * 60 * 60 * 1000;
 
 const midnight = new Date('2026-08-31T00:00:00Z');
 
-const registry = requireFresh<typeof import('@rocket.chat/exchange/dist/registry')>(require, '@rocket.chat/exchange/dist/registry');
 const { detachExchangeProvider, getCalendarSyncWindow, getExchangeProvider, isServerSyncEnabled } = registry;
 
 describe('Exchange provider registry', () => {
 	let registerExchangeProviderWatchers: (typeof import('./ExchangeProviderRegistry'))['registerExchangeProviderWatchers'];
 
-	before(() => {
+	before(async () => {
 		mock.module('../../../../server/settings', { exports: { settings } });
 		mock.module('@rocket.chat/exchange', { exports: { ...exchange, ...registry } });
-		({ registerExchangeProviderWatchers } = requireFresh<typeof import('./ExchangeProviderRegistry')>(
-			require,
-			'./ExchangeProviderRegistry',
-		));
+		({ registerExchangeProviderWatchers } = await import('./ExchangeProviderRegistry'));
 	});
 
 	after(() => {

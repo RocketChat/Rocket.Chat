@@ -4,8 +4,6 @@ import { ClientSafeError } from '@rocket.chat/core-services';
 import { LicenseImp, MockedLicenseBuilder } from '@rocket.chat/license';
 import { expect } from 'chai';
 
-import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
-
 const License = new LicenseImp();
 
 describe('validateUserRoles', () => {
@@ -13,12 +11,12 @@ describe('validateUserRoles', () => {
 
 	let previousEnv: string | undefined;
 
-	before(() => {
+	before(async () => {
 		mock.module('@rocket.chat/license', { exports: { License } });
 		mock.module('../../../../server/lib/i18n', { exports: { i18n: { t: (key: string) => key } } });
 		previousEnv = process.env.NODE_ENV;
 		process.env.NODE_ENV = 'test';
-		({ validateUserRoles } = requireFresh<typeof import('./validateUserRoles')>(require, './validateUserRoles'));
+		({ validateUserRoles } = await import('./validateUserRoles'));
 	});
 
 	after(() => {

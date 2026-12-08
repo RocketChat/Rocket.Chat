@@ -2,14 +2,12 @@ import { before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 
-import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
-
 let getDdpTransport: typeof import('./websocket').getDdpTransport;
 
 describe('getDdpTransport', () => {
-	before(() => {
+	before(async () => {
 		mock.module('./ddpServer', { exports: {} });
-		getDdpTransport = requireFresh<typeof import('./websocket')>(require, './websocket').getDdpTransport;
+		getDdpTransport = (await import('./websocket')).getDdpTransport;
 	});
 	(
 		[

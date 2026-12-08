@@ -11,8 +11,6 @@ import { expect } from 'chai';
 import sharp from 'sharp';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
-
 const sandbox = sinon.createSandbox();
 const api = { broadcast: sinon.stub() };
 
@@ -46,7 +44,7 @@ const user = { _id: 'u1', username: 'jane' } as IUser;
 const uploadedAt = new Date('2026-09-01T10:00:00.000Z');
 
 describe('UploadService', () => {
-	before(() => {
+	before(async () => {
 		mock.module('@rocket.chat/core-services', {
 			exports: {
 				api,
@@ -76,7 +74,7 @@ describe('UploadService', () => {
 		mock.module('../../ufs', { exports: { UploadFS } });
 		mockModel('Uploads', uploadsModel);
 		mockModel('Users', usersModel);
-		({ UploadService } = requireFresh<typeof import('./service')>(require, './service'));
+		({ UploadService } = await import('./service'));
 	});
 	after(() => mock.restoreAll());
 

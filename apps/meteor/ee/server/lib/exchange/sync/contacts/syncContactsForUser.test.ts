@@ -7,7 +7,6 @@ import { MongoServerError } from 'mongodb';
 import sinon from 'sinon';
 
 import type { UserContactSyncOutcome } from './syncUserContacts';
-import { requireFresh } from '../../../../../../tests/mocks/utils/requireFresh';
 
 const findOneById = sinon.stub();
 const syncUserContacts = sinon.stub<[unknown, string, ...unknown[]], Promise<UserContactSyncOutcome>>();
@@ -44,7 +43,7 @@ const deferred = () => {
 describe('syncContactsForUser', () => {
 	let syncContactsForUser: (typeof import('./syncContactsForUser'))['syncContactsForUser'];
 
-	before(() => {
+	before(async () => {
 		mockModel('Users', { findOneById });
 		mockModel('ExchangeSyncLease', {
 			acquireLease,
@@ -59,7 +58,7 @@ describe('syncContactsForUser', () => {
 				getExchangeProvider,
 			},
 		});
-		({ syncContactsForUser } = requireFresh<typeof import('./syncContactsForUser')>(require, './syncContactsForUser'));
+		({ syncContactsForUser } = await import('./syncContactsForUser'));
 	});
 
 	after(() => {

@@ -4,8 +4,6 @@ import type { IAppsEngineService } from '@rocket.chat/core-services';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
-
 const AppsMock = {
 	self: {
 		isInitialized: sinon.stub(),
@@ -28,7 +26,7 @@ let AppsEngineService: any;
 let AppsEngineNoNodesFoundError: any;
 
 describe('AppsEngineService', () => {
-	before(() => {
+	before(async () => {
 		mock.module('@rocket.chat/apps', { exports: { Apps: AppsMock } });
 		mock.module('@rocket.chat/core-services', {
 			exports: {
@@ -40,7 +38,7 @@ describe('AppsEngineService', () => {
 		});
 		mock.module('../../lib/isRunningMs', { exports: { isRunningMs: isRunningMsMock } });
 		mock.module('../../lib/logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });
-		({ AppsEngineService, AppsEngineNoNodesFoundError } = requireFresh<typeof import('./service')>(require, './service'));
+		({ AppsEngineService, AppsEngineNoNodesFoundError } = await import('./service'));
 	});
 
 	after(() => mock.restoreAll());

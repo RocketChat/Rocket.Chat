@@ -4,8 +4,6 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../../../tests/mocks/utils/requireFresh';
-
 const sendMessagesToAdmins = sinon.stub();
 
 let originalTestMode: string | undefined;
@@ -20,7 +18,7 @@ const mockSettingsGet = sinon.stub();
 let buildVersionUpdateMessage: typeof import('./buildVersionUpdateMessage').buildVersionUpdateMessage;
 
 describe('buildVersionUpdateMessage', () => {
-	before(() => {
+	before(async () => {
 		mock.module('../../../../../rocketchat.info', {
 			exports: {
 				Info: {
@@ -59,10 +57,7 @@ describe('buildVersionUpdateMessage', () => {
 				notifyOnSettingChangedById: sinon.stub(),
 			},
 		});
-		buildVersionUpdateMessage = requireFresh<typeof import('./buildVersionUpdateMessage')>(
-			require,
-			'./buildVersionUpdateMessage',
-		).buildVersionUpdateMessage;
+		buildVersionUpdateMessage = (await import('./buildVersionUpdateMessage')).buildVersionUpdateMessage;
 	});
 	after(() => mock.restoreAll());
 

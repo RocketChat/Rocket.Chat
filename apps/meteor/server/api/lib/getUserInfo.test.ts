@@ -3,7 +3,6 @@ import { after, before, beforeEach, describe, it, mock } from 'node:test';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
 import type { CachedSettings } from '../../settings/CachedSettings';
 
 const mockInfoVersion = sinon.stub().returns('7.5.0');
@@ -14,7 +13,7 @@ let getUserInfo: typeof import('./getUserInfo').getUserInfo;
 
 describe('getUserInfo', () => {
 	let originalRuntime: PropertyDescriptor | undefined;
-	before(() => {
+	before(async () => {
 		originalRuntime = Object.getOwnPropertyDescriptor(globalThis, '__meteor_runtime_config__');
 		mock.module('../../../rocketchat.info', {
 			exports: {
@@ -40,13 +39,7 @@ describe('getUserInfo', () => {
 				} satisfies Partial<CachedSettings>,
 			},
 		});
-		({ getUserInfo } = requireFresh<typeof import('./getUserInfo')>(
-			require,
-			'./getUserInfo',
-			'../../lib/utils/lib/getUserPreference',
-			'../../lib/utils/getURL',
-			'../../lib/statusVisibility/settings',
-		));
+		({ getUserInfo } = await import('./getUserInfo'));
 		// @ts-expect-error __meteor_runtime_config__ is not defined in the type definitions
 		global.__meteor_runtime_config__ = {
 			ROOT_URL: 'http://localhost:3000',

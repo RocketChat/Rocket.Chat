@@ -4,7 +4,6 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../../../../tests/mocks/utils/requireFresh';
 import { DEFAULT_INTERVAL_HOURS } from '../../../../../lib/exchange/calendarSyncSchedule';
 
 const get = sinon.stub<[key: string], unknown>();
@@ -23,7 +22,7 @@ describe('Calendar sync job', () => {
 	let CALENDAR_SYNC_JOB: (typeof import('./registerCalendarSyncJob'))['CALENDAR_SYNC_JOB'];
 	let registerCalendarSyncJob: (typeof import('./registerCalendarSyncJob'))['registerCalendarSyncJob'];
 
-	before(() => {
+	before(async () => {
 		mock.module('../../../../../../server/settings', {
 			exports: {
 				settings: { get, watchMultiple },
@@ -51,10 +50,7 @@ describe('Calendar sync job', () => {
 			},
 		});
 		mockModel('ExchangeCalendarSyncState', { findAllUserIds, removeAll });
-		({ configureCalendarSyncJob, CALENDAR_SYNC_JOB, registerCalendarSyncJob } = requireFresh<typeof import('./registerCalendarSyncJob')>(
-			require,
-			'./registerCalendarSyncJob',
-		));
+		({ configureCalendarSyncJob, CALENDAR_SYNC_JOB, registerCalendarSyncJob } = await import('./registerCalendarSyncJob'));
 	});
 
 	after(() => {

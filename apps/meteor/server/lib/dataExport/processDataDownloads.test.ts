@@ -6,8 +6,6 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import Sinon from 'sinon';
 
-import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
-
 let exportOperation: IExportOperation | null = null;
 
 const modelsMock = {
@@ -186,11 +184,7 @@ describe('processDataDownloads', () => {
 		({ requestDataDownload } = (await import('../../meteor-methods/platform/requestDataDownload')) as unknown as {
 			requestDataDownload: typeof requestDataDownload;
 		});
-		({ processDataDownloads } = requireFresh<typeof import('./processDataDownloads')>(
-			require,
-			'./processDataDownloads',
-			'./exportRoomMessagesToFile',
-		));
+		({ processDataDownloads } = await import('./processDataDownloads'));
 	});
 
 	after(() => mock.restoreAll());

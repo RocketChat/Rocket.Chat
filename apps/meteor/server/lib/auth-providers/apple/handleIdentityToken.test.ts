@@ -5,8 +5,6 @@ import { expect } from 'chai';
 import { Response } from 'node-fetch';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
-
 const { publicKey, privateKey } = generateKeyPairSync('rsa', {
 	modulusLength: 2048,
 });
@@ -23,9 +21,9 @@ const serverFetch = sinon.stub<
 let handleIdentityToken: typeof import('./handleIdentityToken').handleIdentityToken;
 
 describe('handleIdentityToken', () => {
-	before(() => {
+	before(async () => {
 		mock.module('@rocket.chat/server-fetch', { exports: { serverFetch } });
-		({ handleIdentityToken } = requireFresh<typeof import('./handleIdentityToken')>(require, './handleIdentityToken'));
+		({ handleIdentityToken } = await import('./handleIdentityToken'));
 	});
 	after(() => mock.restoreAll());
 	const mockClientId = 'com.yourcompany.app';

@@ -5,8 +5,6 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
-
 const sandbox = sinon.createSandbox();
 let updateAuditedByUser: typeof import('./auditedSettingUpdates').updateAuditedByUser;
 let updateAuditedBySystem: typeof import('./auditedSettingUpdates').updateAuditedBySystem;
@@ -18,14 +16,13 @@ const mockCreateAuditServerEvent = sandbox.stub();
 const mockSettings = new Map<string, ISetting>();
 
 describe('auditedSettingUpdates', () => {
-	before(() => {
+	before(async () => {
 		mock.module('../cached', { exports: { settings: { getSetting: (key: string) => mockSettings.get(key) } } });
 		mockModel('ServerEvents', {
 			createAuditServerEvent: mockCreateAuditServerEvent,
 		});
-		({ updateAuditedByUser, updateAuditedBySystem, updateAuditedByApp, resetAuditedSettingByUser } = requireFresh<
-			typeof import('./auditedSettingUpdates')
-		>(require, './auditedSettingUpdates'));
+		({ updateAuditedByUser, updateAuditedBySystem, updateAuditedByApp, resetAuditedSettingByUser } =
+			await import('./auditedSettingUpdates'));
 	});
 	beforeEach(() => {
 		sandbox.resetHistory();

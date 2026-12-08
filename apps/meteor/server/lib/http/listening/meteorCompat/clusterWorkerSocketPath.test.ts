@@ -2,8 +2,6 @@ import { before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 
-import { requireFresh } from '../../../../../tests/mocks/utils/requireFresh';
-
 // The expectations are the paths Meteor's webapp 2.3.0 builds for the same worker.
 describe('clusterWorkerSocketPath', () => {
 	let clusterWorkerSocketPath: typeof import('./clusterWorkerSocketPath').clusterWorkerSocketPath;
@@ -12,7 +10,7 @@ describe('clusterWorkerSocketPath', () => {
 	before(async () => {
 		mock.module('node:cluster', { defaultExport: { isWorker: true, worker: { id: 7 } } });
 		({ clusterWorkerSocketPath } = await import('./clusterWorkerSocketPath'));
-		({ parseListenOptions } = requireFresh<typeof import('../listenOptions')>(require, '../listenOptions', './clusterWorkerSocketPath'));
+		({ parseListenOptions } = await import('../listenOptions'));
 	});
 
 	it('names the socket file after the worker id', () => {

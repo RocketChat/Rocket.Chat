@@ -13,7 +13,6 @@ import { AppRoomsConverter } from './rooms';
 import { AppSettingsConverter } from './settings';
 import { AppUsersConverter } from './users';
 import { AppVisitorsConverter } from './visitors';
-import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
 
 const sandbox = sinon.createSandbox();
 
@@ -54,11 +53,11 @@ let uploads: any;
 let videoConferences: any;
 
 describe('converters.lookup', () => {
-	before(() => {
+	before(async () => {
 		mock.module('../../../lib/utils/getURL', { exports: { getURL: (path: string) => path } });
 		mock.module('@rocket.chat/core-services', { exports: { VideoConf: { getUnfiltered: getVideoConf } } });
-		const { AppUploadsConverter } = requireFresh<typeof import('./uploads')>(require, './uploads', './codecs/uploads');
-		const { AppVideoConferencesConverter } = requireFresh<typeof import('./videoConferences')>(require, './videoConferences');
+		const { AppUploadsConverter } = await import('./uploads');
+		const { AppVideoConferencesConverter } = await import('./videoConferences');
 		uploads = new AppUploadsConverter(orch);
 		videoConferences = new AppVideoConferencesConverter();
 	});

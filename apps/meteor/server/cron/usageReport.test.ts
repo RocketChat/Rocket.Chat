@@ -4,8 +4,6 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../tests/mocks/utils/requireFresh';
-
 const AirGappedRestriction = { computeRestriction: sinon.stub() };
 
 const statisticsModel = {
@@ -15,7 +13,7 @@ const statisticsModel = {
 let sendUsageReportAndComputeRestriction: typeof import('./usageReport').sendUsageReportAndComputeRestriction;
 
 describe('sendUsageReportAndComputeRestriction', () => {
-	before(() => {
+	before(async () => {
 		mock.module('@rocket.chat/license', {
 			exports: {
 				AirGappedRestriction,
@@ -26,10 +24,7 @@ describe('sendUsageReportAndComputeRestriction', () => {
 				sendUsageReport: () => undefined,
 			},
 		});
-		sendUsageReportAndComputeRestriction = requireFresh<typeof import('./usageReport')>(
-			require,
-			'./usageReport',
-		).sendUsageReportAndComputeRestriction;
+		sendUsageReportAndComputeRestriction = (await import('./usageReport')).sendUsageReportAndComputeRestriction;
 	});
 	after(() => mock.restoreAll());
 

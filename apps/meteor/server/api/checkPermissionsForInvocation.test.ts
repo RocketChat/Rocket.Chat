@@ -4,7 +4,6 @@ import { expect } from 'chai';
 import Sinon from 'sinon';
 
 import type { PermissionsPayload } from './api.helpers';
-import { requireFresh } from '../../tests/mocks/utils/requireFresh';
 
 const userPermissions: { [k: string]: string[] } = {
 	'4r3fsadfasf': ['view-all', 'view-none'],
@@ -16,7 +15,7 @@ const userPermissions: { [k: string]: string[] } = {
 let checkPermissionsForInvocation: any;
 
 describe('checkPermissionsForInvocation', () => {
-	before(() => {
+	before(async () => {
 		mock.module('../lib/authorization/hasPermission', {
 			exports: {
 				hasAllPermissionAsync: (userId: string, permissions: string[]): boolean => {
@@ -34,7 +33,7 @@ describe('checkPermissionsForInvocation', () => {
 				},
 			},
 		});
-		({ checkPermissionsForInvocation } = requireFresh<typeof import('./api.helpers')>(require, './api.helpers'));
+		({ checkPermissionsForInvocation } = await import('./api.helpers'));
 	});
 
 	after(() => mock.restoreAll());

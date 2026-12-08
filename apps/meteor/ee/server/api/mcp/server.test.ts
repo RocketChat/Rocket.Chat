@@ -4,7 +4,6 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 
 import type { McpAuth } from './server';
-import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
 
 const getCuratedTools = sinon.stub();
 const getExtendedTools = sinon.stub();
@@ -42,7 +41,7 @@ describe('MCP JSON-RPC server', () => {
 	let handleRpcMessage: (typeof import('./server'))['handleRpcMessage'];
 	let isJsonRpcRequest: (typeof import('./server'))['isJsonRpcRequest'];
 
-	before(() => {
+	before(async () => {
 		mock.module('./catalog', {
 			exports: {
 				getCuratedTools,
@@ -56,7 +55,7 @@ describe('MCP JSON-RPC server', () => {
 			},
 		});
 		mock.module('../../../../server/settings/cached', { exports: { settings } });
-		({ handleRpcMessage, isJsonRpcRequest } = requireFresh<typeof import('./server')>(require, './server', './transport'));
+		({ handleRpcMessage, isJsonRpcRequest } = await import('./server'));
 	});
 
 	after(() => {

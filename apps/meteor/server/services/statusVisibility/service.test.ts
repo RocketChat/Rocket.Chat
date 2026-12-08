@@ -6,8 +6,6 @@ import { expect } from 'chai';
 import EJSON from 'ejson';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
-
 const sandbox = sinon.createSandbox();
 let StatusVisibilityService: typeof import('./service').StatusVisibilityService;
 
@@ -27,7 +25,7 @@ const hiddenFrom = async (service: InstanceType<typeof StatusVisibilityService>,
 };
 
 describe('status visibility service', () => {
-	before(() => {
+	before(async () => {
 		mock.module('@rocket.chat/core-services', {
 			exports: {
 				api: { broadcast },
@@ -49,7 +47,7 @@ describe('status visibility service', () => {
 			findPresenceDisabledByAdmin,
 			findUsersNotOffline,
 		});
-		({ StatusVisibilityService } = requireFresh<typeof import('./service')>(require, './service'));
+		({ StatusVisibilityService } = await import('./service'));
 	});
 	after(() => mock.restoreAll());
 

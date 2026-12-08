@@ -3,8 +3,6 @@ import { after, before, beforeEach, describe, it, mock } from 'node:test';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
-
 const settings = { get: sinon.stub<[string], unknown>() };
 
 describe('MCP HTTP transport validation', () => {
@@ -12,12 +10,9 @@ describe('MCP HTTP transport validation', () => {
 	let isMcpProtocolVersionSupported: (typeof import('./transport'))['isMcpProtocolVersionSupported'];
 	let supportsMcpBatching: (typeof import('./transport'))['supportsMcpBatching'];
 
-	before(() => {
+	before(async () => {
 		mock.module('../../../../server/settings/cached', { exports: { settings } });
-		({ isMcpOriginAllowed, isMcpProtocolVersionSupported, supportsMcpBatching } = requireFresh<typeof import('./transport')>(
-			require,
-			'./transport',
-		));
+		({ isMcpOriginAllowed, isMcpProtocolVersionSupported, supportsMcpBatching } = await import('./transport'));
 	});
 
 	after(() => {

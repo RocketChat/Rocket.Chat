@@ -7,7 +7,6 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 import request from 'supertest';
 
-import { requireFreshApi } from '../../tests/mocks/utils/requireFreshApi';
 import { metrics } from '../lib/metrics/lib/metrics';
 import './validation/ajv';
 
@@ -81,7 +80,7 @@ let app: ReturnType<typeof createNodeServer>;
 describe('Webhooks API', () => {
 	const originalEnv = process.env.NODE_ENV;
 
-	before(() => {
+	before(async () => {
 		const httpApp = createRootApp();
 		mock.module('../lib/http/httpServer', { exports: { httpApp } });
 		mock.module('../lib/rateLimiting/RateLimiter', { exports: { RateLimiter: MockRateLimiter } });
@@ -120,7 +119,8 @@ describe('Webhooks API', () => {
 		mock.module('../lib/metrics', { exports: { metrics } });
 		mockModel('Integrations', mockIntegrations);
 		mockModel('Users', mockUsers);
-		requireFreshApi(require, './webhooks');
+		await import('./api');
+		await import('./webhooks');
 		app = createNodeServer(httpApp);
 	});
 	after(() => {

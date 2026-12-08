@@ -6,8 +6,6 @@ import { expect } from 'chai';
 import { ObjectId } from 'mongodb';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
-
 const sandbox = sinon.createSandbox();
 let ImportService: typeof import('./service').ImportService;
 
@@ -41,7 +39,7 @@ const createMockOperation = (overrides?: Partial<IImport>): IImport => ({
 });
 
 describe('ImportService', () => {
-	before(() => {
+	before(async () => {
 		mock.module('@rocket.chat/core-services', {
 			exports: {
 				ServiceClassInternal: class {
@@ -85,7 +83,7 @@ describe('ImportService', () => {
 			deleteMany: mockImportDataDeleteMany,
 			insertMany: mockImportDataInsertMany,
 		});
-		({ ImportService } = requireFresh<typeof import('./service')>(require, './service'));
+		({ ImportService } = await import('./service'));
 	});
 	after(() => mock.restoreAll());
 

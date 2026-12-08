@@ -4,8 +4,6 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
-
 const oAuthAppsModel = { insertOne: sinon.stub() };
 
 const claude = {
@@ -23,11 +21,11 @@ const settings = { get: sinon.stub<[string], unknown>() };
 let registerOAuthClient: typeof import('./registerOAuthClient').registerOAuthClient;
 
 describe('registerOAuthClient', () => {
-	before(() => {
+	before(async () => {
 		mockModel('OAuthApps', oAuthAppsModel);
 		mock.module('@rocket.chat/license', { exports: { License } });
 		mock.module('../../../settings/cached', { exports: { settings } });
-		({ registerOAuthClient } = requireFresh<typeof import('./registerOAuthClient')>(require, './registerOAuthClient'));
+		({ registerOAuthClient } = await import('./registerOAuthClient'));
 	});
 	after(() => mock.restoreAll());
 

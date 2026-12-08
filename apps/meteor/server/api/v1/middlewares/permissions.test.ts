@@ -4,7 +4,6 @@ import { expect } from 'chai';
 import { Hono } from 'hono';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
 import type { TypedOptions } from '../../definition';
 
 const hasAll = sinon.stub<unknown[], Promise<boolean>>();
@@ -31,7 +30,7 @@ const send = (permissionsRequired: unknown, { user = { _id: userId }, method = '
 };
 
 describe('permissionsMiddleware', () => {
-	before(() => {
+	before(async () => {
 		mock.module('../../api', {
 			exports: {
 				API: {
@@ -46,12 +45,7 @@ describe('permissionsMiddleware', () => {
 		mock.module('@rocket.chat/core-services', {
 			exports: { Authorization: { hasAllPermission: hasAll, hasAtLeastOnePermission: hasAny } },
 		});
-		({ permissionsMiddleware } = requireFresh<typeof import('./permissions')>(
-			require,
-			'./permissions',
-			'../../api.helpers',
-			'../../../lib/authorization/hasPermission',
-		));
+		({ permissionsMiddleware } = await import('./permissions'));
 	});
 	after(() => mock.restoreAll());
 

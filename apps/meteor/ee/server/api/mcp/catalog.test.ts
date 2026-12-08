@@ -3,13 +3,11 @@ import { after, before, describe, it, mock } from 'node:test';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
-
 describe('MCP tool catalog', () => {
 	let getCuratedTools: (typeof import('./catalog'))['getCuratedTools'];
 	let getExtendedTools: (typeof import('./catalog'))['getExtendedTools'];
 
-	before(() => {
+	before(async () => {
 		mock.module('../../../../server/api', {
 			exports: {
 				API: {
@@ -183,7 +181,7 @@ describe('MCP tool catalog', () => {
 				},
 			},
 		});
-		({ getCuratedTools, getExtendedTools } = requireFresh<typeof import('./catalog')>(require, './catalog'));
+		({ getCuratedTools, getExtendedTools } = await import('./catalog'));
 	});
 
 	after(() => {

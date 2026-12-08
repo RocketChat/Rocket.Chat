@@ -4,8 +4,6 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
-
 const findOneByUserIdAndPhone = sinon.stub();
 const hasModule = sinon.stub();
 const settingsGet = sinon.stub<[string], unknown>();
@@ -24,11 +22,11 @@ const settingsOf = (over: Record<string, unknown> = {}) => {
 describe('resolveCallerContact', () => {
 	let resolveCallerContact: (typeof import('./resolveCallerContact'))['resolveCallerContact'];
 
-	before(() => {
+	before(async () => {
 		mockModel('Contacts', { findOneByUserIdAndPhone });
 		mock.module('@rocket.chat/license', { exports: { License: { hasModule } } });
 		mock.module('../../../../server/settings', { exports: { settings: { get: settingsGet } } });
-		({ resolveCallerContact } = requireFresh<typeof import('./resolveCallerContact')>(require, './resolveCallerContact'));
+		({ resolveCallerContact } = await import('./resolveCallerContact'));
 	});
 
 	after(() => {

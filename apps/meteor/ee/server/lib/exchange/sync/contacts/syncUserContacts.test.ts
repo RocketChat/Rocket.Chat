@@ -6,8 +6,6 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../../../../tests/mocks/utils/requireFresh';
-
 const sandbox = sinon.createSandbox();
 const deleteImportedByFolder = sandbox.stub<unknown[], Promise<unknown>>();
 const findFolderIdsByUserId = sandbox.stub<unknown[], Promise<unknown>>();
@@ -42,7 +40,7 @@ const folder = (id: string): ContactFolder => ({ id, displayName: id });
 describe('syncUserContacts', () => {
 	let syncUserContacts: (typeof import('./syncUserContacts'))['syncUserContacts'];
 
-	before(() => {
+	before(async () => {
 		mockModel('Contacts', { deleteImportedByFolder });
 		mockModel('ExchangeContactSyncState', {
 			findFolderIdsByUserId,
@@ -51,7 +49,7 @@ describe('syncUserContacts', () => {
 		});
 		mock.module('./syncContactFolder', { exports: { syncContactFolder } });
 		mock.module('./contactAvatars', { exports: { deleteFolderContactAvatars } });
-		({ syncUserContacts } = requireFresh<typeof import('./syncUserContacts')>(require, './syncUserContacts'));
+		({ syncUserContacts } = await import('./syncUserContacts'));
 	});
 
 	beforeEach(() => {

@@ -6,7 +6,6 @@ import sinon from 'sinon';
 import speakeasy from 'speakeasy';
 
 import { createFakeUser } from '../../../../tests/mocks/data';
-import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
 
 const sandbox = sinon.createSandbox();
 
@@ -24,14 +23,9 @@ const user = createFakeUser({ services: { totp: { enabled: true, secret, hashedB
 const currentCode = () => speakeasy.totp({ secret, encoding: 'base32' });
 
 describe('TOTPCheckForOAuth.verifyEmailTwoFactorChallenge', () => {
-	before(() => {
+	before(async () => {
 		mock.module('../../../settings', { exports: { settings } });
-		({ TOTPCheckForOAuth } = requireFresh<typeof import('./TOTPCheckForOAuth')>(
-			require,
-			'./TOTPCheckForOAuth',
-			'./TOTPCheck',
-			'../lib/totp',
-		));
+		({ TOTPCheckForOAuth } = await import('./TOTPCheckForOAuth'));
 	});
 
 	after(() => mock.restoreAll());

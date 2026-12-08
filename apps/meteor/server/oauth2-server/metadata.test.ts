@@ -4,8 +4,6 @@ import { createRootApp } from '@rocket.chat/http-router';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../tests/mocks/utils/requireFresh';
-
 const settings = { get: sinon.stub<[string], unknown>() };
 
 describe('OAuth authorization server metadata', () => {
@@ -13,10 +11,10 @@ describe('OAuth authorization server metadata', () => {
 	let metadata: typeof import('./metadata');
 	let app: ReturnType<typeof createRootApp>;
 
-	before(() => {
+	before(async () => {
 		originalRuntime = Object.getOwnPropertyDescriptor(globalThis, '__meteor_runtime_config__');
 		mock.module('../settings', { exports: { settings } });
-		metadata = requireFresh(require, './metadata', '../lib/utils/getURL');
+		metadata = await import('./metadata');
 		app = createRootApp().get('/.well-known/oauth-authorization-server/*', metadata.serveAuthorizationServerMetadata);
 	});
 	after(() => {

@@ -6,8 +6,6 @@ import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../../../../tests/mocks/utils/requireFresh';
-
 const bulkUpsertImported = sinon.stub();
 const deleteImportedByExternalIds = sinon.stub();
 const deleteImportedOutsideSet = sinon.stub();
@@ -98,7 +96,7 @@ const syncedState = (over: Record<string, unknown> = {}) => ({
 describe('syncContactFolder', () => {
 	let syncContactFolder: (typeof import('./syncContactFolder'))['syncContactFolder'];
 
-	before(() => {
+	before(async () => {
 		mockModel('Contacts', {
 			bulkUpsertImported,
 			deleteImportedByExternalIds,
@@ -119,7 +117,7 @@ describe('syncContactFolder', () => {
 				deleteFolderContactAvatars,
 			},
 		});
-		({ syncContactFolder } = requireFresh<typeof import('./syncContactFolder')>(require, './syncContactFolder'));
+		({ syncContactFolder } = await import('./syncContactFolder'));
 	});
 
 	after(() => {

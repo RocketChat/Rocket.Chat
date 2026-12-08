@@ -3,8 +3,6 @@ import { after, before, beforeEach, describe, it, mock } from 'node:test';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
-import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
-
 let reportInvalidBlocks: typeof import('./reportInvalidBlocks').reportInvalidBlocks;
 let reportInvalidInteractionBlocks: typeof import('./reportInvalidBlocks').reportInvalidInteractionBlocks;
 
@@ -15,7 +13,7 @@ const mockSettingsGet = sinon.stub<[string], boolean>();
 const error = (index: number) => ({ path: `$input[${index}].type`, expected: 'string' });
 
 describe('reportInvalidBlocks', () => {
-	before(() => {
+	before(async () => {
 		mock.module('@rocket.chat/logger', { exports: { Logger: sinon.stub().callsFake(() => ({ warn: mockWarn })) } });
 		mock.module('@rocket.chat/ui-kit/validateLayoutBlocks', {
 			exports: {
@@ -26,10 +24,7 @@ describe('reportInvalidBlocks', () => {
 			},
 		});
 		mock.module('../../settings', { exports: { settings: { get: mockSettingsGet } } });
-		({ reportInvalidBlocks, reportInvalidInteractionBlocks } = requireFresh<typeof import('./reportInvalidBlocks')>(
-			require,
-			'./reportInvalidBlocks',
-		));
+		({ reportInvalidBlocks, reportInvalidInteractionBlocks } = await import('./reportInvalidBlocks'));
 	});
 	after(() => mock.restoreAll());
 	beforeEach(() => {
