@@ -12,7 +12,7 @@ void (async () => {
 
 	startTracing({ service: 'presence-service', db: client });
 
-	registerServiceModels(db);
+	registerServiceModels();
 
 	await cronJobs.start(db);
 
