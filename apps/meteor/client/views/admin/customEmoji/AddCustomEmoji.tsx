@@ -105,7 +105,7 @@ const AddCustomEmoji = ({ close, onChange, ...props }: AddCustomEmojiProps) => {
 					{newEmojiPreview && (
 						<Box display='flex' flexDirection='row' marginInline='neg-x4' justifyContent='center'>
 							<Margins inline={4}>
-								<Box is='img' objectFit='contain' width='x120' height='x120' src={newEmojiPreview} />
+								<Box is='img' objectFit='contain' width='x120' height='x120' src={newEmojiPreview} alt={t('Custom_Emoji')} />
 							</Margins>
 						</Box>
 					)}
