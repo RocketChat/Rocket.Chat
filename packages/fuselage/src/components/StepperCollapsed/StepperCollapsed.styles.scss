@@ -1,62 +1,26 @@
 @use '../../styles/lengths.scss';
 
+// Web only. Completes the collapsed control's reveal animation and focus-ring clipping without overriding frame-owned properties.
+
 $stepper-collapsed-duration: 0.13s;
 
-// The button and the controls share one cell, so the group grows from the button's width to the controls' width.
-.rcx-stepper-collapsed {
-	display: inline-grid;
+.rcx-stepper-collapsed__trigger {
+	transition: opacity $stepper-collapsed-duration ease;
 
-	place-items: center start;
-
-	&__trigger,
-	&__content {
-		grid-area: 1 / 1;
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
 	}
+}
 
-	&__trigger {
-		display: flex;
+.rcx-stepper-collapsed__content {
+	transition:
+		grid-template-columns $stepper-collapsed-duration ease,
+		opacity $stepper-collapsed-duration ease;
 
-		transition: opacity $stepper-collapsed-duration ease;
+	// Cuts the controls at the width the column has reached, leaving room for the focus ring
+	clip-path: inset(calc(-1 * #{lengths.border-width(medium)}));
 
-		@media (prefers-reduced-motion: reduce) {
-			transition: none;
-		}
-	}
-
-	&__content {
-		display: grid;
-
-		transition:
-			grid-template-columns $stepper-collapsed-duration ease,
-			opacity $stepper-collapsed-duration ease;
-
-		opacity: 0;
-
-		// Cuts the controls at the width the column has reached, leaving room for the focus ring
-		clip-path: inset(calc(-1 * #{lengths.border-width(medium)}));
-
-		grid-template-columns: 0fr;
-
-		@media (prefers-reduced-motion: reduce) {
-			transition: none;
-		}
-	}
-
-	&__controls {
-		display: flex;
-
-		align-items: center;
-		gap: lengths.padding(8);
-
-		min-inline-size: 0;
-	}
-
-	&--expanded &__trigger {
-		opacity: 0;
-	}
-
-	&--expanded &__content {
-		opacity: 1;
-		grid-template-columns: 1fr;
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
 	}
 }

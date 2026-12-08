@@ -315,9 +315,9 @@
 		"displayContents": 0
 	},
 	"StepperCollapsed/StepperCollapsed.styles.scss": {
-		"rules": 7,
-		"nested": 6,
-		"combinators": 2,
+		"rules": 2,
+		"nested": 0,
+		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
 		"negativeMargins": 0,
