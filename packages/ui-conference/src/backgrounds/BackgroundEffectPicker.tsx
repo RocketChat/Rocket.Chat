@@ -17,7 +17,7 @@ const BackgroundEffectPicker = () => {
 
 	return (
 		<>
-			<Stack gap={20}>
+			<Stack gap='x20'>
 				{groups.map((group) => (
 					<EffectGrid
 						key={group.key}

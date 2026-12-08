@@ -52,7 +52,7 @@ const EffectTile = ({ ref, thumbnail, label, note, selected, disabled, busy, act
 
 	return (
 		<Box {...rowProps} ref={ref} className={tileStyles} minWidth={0} title={label}>
-			<Stack {...cellProps} gap={4}>
+			<Stack {...cellProps} gap='x4'>
 				<Box
 					data-thumb={highlighted ? 'highlighted' : 'plain'}
 					className={thumbStyles}

@@ -15,11 +15,11 @@ export type EffectTileGroupProps = Omit<HTMLAttributes<HTMLDivElement>, 'is' | '
 };
 
 const EffectTileGroup = ({ ref, heading, headingId, children, ...gridProps }: EffectTileGroupProps) => (
-	<Stack gap={8}>
+	<Stack gap='x8'>
 		<Text is='span' id={headingId} fontScale='c2' color='hint'>
 			{heading}
 		</Text>
-		<Box {...gridProps} ref={ref} className={gridStyles} display='grid' gap={12}>
+		<Box {...gridProps} ref={ref} className={gridStyles} display='grid' gap='x12'>
 			{children}
 		</Box>
 	</Stack>

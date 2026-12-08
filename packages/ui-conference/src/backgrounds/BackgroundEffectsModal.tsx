@@ -33,7 +33,7 @@ const BackgroundEffectsModal = ({ onClose }: BackgroundEffectsModalProps) => {
 					<ModalClose onClick={onClose} />
 				</ModalHeader>
 				<ModalContent>
-					<Stack gap={16}>
+					<Stack gap='x16'>
 						<PreviewFrame>
 							<PreflightPreview />
 						</PreviewFrame>
