@@ -28,6 +28,7 @@ export default {
 					'- Name it with `aria-label` ("Zoom"): the button and the stepper share the name.\n' +
 					'- Keep `expanded` in the caller: the button only asks to expand, and the caller decides when to fold the stepper back, such as when the value is reset.\n' +
 					'- Put the step-down button first and the step-up button last among the children, as in `Stepper`: the last one takes the focus.\n' +
+					'- Disable it when no step is possible, instead of hiding it or letting it expand into a stepper whose buttons are all disabled.\n' +
 					'- Pick an icon that stands for the whole control (`magnifier` for a zoom), not for one of its steps.\n' +
 					'- Give the `extra` control the same `size` as the stepper and a name of its own ("Reset zoom").',
 			},
@@ -128,6 +129,25 @@ export const Expanded: Story = {
 			<StepperButton icon='plus' aria-label='Zoom in' />
 		</StepperCollapsed>
 	),
+};
+
+export const Disabled: Story = {
+	decorators: [withLightSurface],
+	render: () => (
+		<StepperCollapsed icon='magnifier' aria-label='Zoom' disabled expanded={false} onExpandedChange={noop}>
+			<StepperButton icon='h-bar' aria-label='Zoom out' disabled />
+			<StepperValue>100%</StepperValue>
+			<StepperButton icon='plus' aria-label='Zoom in' disabled />
+		</StepperCollapsed>
+	),
+	parameters: {
+		docs: {
+			description: {
+				story:
+					'When no step is possible, such as a zoom that is locked, the button stays in place but disabled, and the stepper does not expand.',
+			},
+		},
+	},
 };
 
 export const Sizes: Story = {

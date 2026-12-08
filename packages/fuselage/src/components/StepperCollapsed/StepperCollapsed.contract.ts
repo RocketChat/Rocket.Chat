@@ -11,6 +11,8 @@ export type StepperCollapsedContract = CommonAttributes & {
 	'aria-label': string;
 	/** The height of the button and of every segment of the stepper. */
 	'size'?: StepperSize;
+	/** Disables the button, so the stepper can't expand: disable it when no step is possible. */
+	'disabled'?: boolean;
 	/** A control shown before the stepper while it is expanded, such as a button that resets the value. */
 	'extra'?: ReactNode;
 	/** Whether the stepper is shown instead of the button. */

@@ -38,7 +38,7 @@ const partOf = (canvas: HTMLElement, part: string) => {
 // The folded part is inert: out of the tab order and the accessibility tree
 const isInert = (element: Element) => element.closest('[inert]') !== null;
 
-const Zoom = ({ withExtra = true, stepUp = true, stepDown = true }: { withExtra?: boolean; stepUp?: boolean; stepDown?: boolean }) => {
+const Zoom = ({ stepUp = true, disabled }: { stepUp?: boolean; disabled?: boolean }) => {
 	const [expanded, setExpanded] = useState(false);
 
 	return (
@@ -46,15 +46,12 @@ const Zoom = ({ withExtra = true, stepUp = true, stepDown = true }: { withExtra?
 			<StepperCollapsed
 				icon='magnifier'
 				aria-label='Zoom'
+				disabled={disabled}
 				expanded={expanded}
 				onExpandedChange={setExpanded}
-				extra={
-					withExtra ? (
-						<IconButton variant='secondary' size='large' icon='undo' aria-label='Reset zoom' onPress={() => setExpanded(false)} />
-					) : undefined
-				}
+				extra={<IconButton variant='secondary' size='large' icon='undo' aria-label='Reset zoom' onPress={() => setExpanded(false)} />}
 			>
-				<StepperButton icon='h-bar' aria-label='Zoom out' disabled={!stepDown} />
+				<StepperButton icon='h-bar' aria-label='Zoom out' />
 				<StepperValue>100%</StepperValue>
 				<StepperButton icon='plus' aria-label='Zoom in' disabled={!stepUp} />
 			</StepperCollapsed>
@@ -152,12 +149,17 @@ export const EntersStepDownAtTheMaximum: Story = {
 	},
 };
 
-export const EntersTheExtraWhenNoStepIsEnabled: Story = {
-	render: () => <Zoom stepUp={false} stepDown={false} />,
+export const StaysFoldedWhileDisabled: Story = {
+	render: () => <Zoom disabled />,
 	play: async ({ canvasElement }) => {
-		await userEvent.click(buttonNamed(canvasElement, 'Zoom'));
+		const trigger = buttonNamed(canvasElement, 'Zoom');
+		await expect(trigger).toBeDisabled();
 
-		await expect(buttonNamed(canvasElement, 'Reset zoom')).toHaveFocus();
+		// The browser refuses a pointer on a disabled button; the click is there to show nothing reacts
+		await userEvent.setup({ pointerEventsCheck: 0 }).click(trigger);
+
+		await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+		await expect(isInert(buttonNamed(canvasElement, 'Zoom in'))).toBe(true);
 	},
 };
 

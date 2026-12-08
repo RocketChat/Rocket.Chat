@@ -9,7 +9,7 @@ import * as stories from './StepperCollapsed.stories';
 import { render } from '../../testing';
 import { StepperButton, StepperValue } from '../Stepper';
 
-const { Default, Expanded } = composeStories(stories);
+const { Default, Expanded, Disabled } = composeStories(stories);
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 
@@ -120,6 +120,16 @@ describe('[StepperCollapsed Component]', () => {
 		await userEvent.click(trigger());
 
 		expect(screen.getByRole('button', { name: 'Zoom in' })).toHaveFocus();
+	});
+
+	it('stays folded while disabled', async () => {
+		render(<Disabled />);
+
+		expect(trigger()).toBeDisabled();
+		await userEvent.click(trigger());
+
+		expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+		expect(isInert(stepper())).toBe(true);
 	});
 
 	it('stays expanded on Escape', async () => {

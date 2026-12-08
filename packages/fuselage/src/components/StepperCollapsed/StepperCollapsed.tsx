@@ -105,7 +105,7 @@ const StepperCollapsedControlsFrame = styled(View, stepperCollapsedControlsFrame
  * whatever sits after it in the layout. Place it where that growth has room, or reserve the expanded width.
  */
 function StepperCollapsed(props: StepperCollapsedProps) {
-	const { icon, 'aria-label': label, size = 'large', extra, expanded, onExpandedChange, className, children } = props;
+	const { icon, 'aria-label': label, size = 'large', disabled, extra, expanded, onExpandedChange, className, children } = props;
 	const contentId = useId();
 
 	const { triggerRef, contentRef, registerStepper, notePress } = useExpandedFocus(expanded);
@@ -135,6 +135,7 @@ function StepperCollapsed(props: StepperCollapsedProps) {
 					variant='secondary'
 					size={size}
 					icon={icon}
+					disabled={disabled}
 					aria-label={label}
 					aria-expanded={expanded}
 					aria-controls={contentId}
