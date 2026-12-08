@@ -2,6 +2,7 @@ import { Import, ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 
 import { ProgressStep } from '../../../lib/importer/ImporterProgressStep';
+import { isValidImportFileName } from '../../../lib/importer/importFileTypes';
 import { Importers } from '../../lib/import';
 import { RocketChatImportFileInstance } from '../../lib/import/startup/store';
 import { RocketChatFile } from '../../lib/media/file';
@@ -18,6 +19,14 @@ export const executeUploadImportFile = async (
 		throw new ClientSafeError(
 			'error-importer-not-defined',
 			`The importer (${importerKey}) has no import class defined.`,
+			'uploadImportFile',
+		);
+	}
+
+	if (!isValidImportFileName(fileName, importerKey)) {
+		throw new ClientSafeError(
+			'error-invalid-import-file-type',
+			`Invalid file type for importer (${importerKey}): ${fileName}`,
 			'uploadImportFile',
 		);
 	}
