@@ -42,7 +42,7 @@ export { registerModel } from './proxify';
 export * from './proxies';
 export { type Updater, UpdaterImpl } from './updater';
 export { getConnection } from './database/connection';
-export { getDb, getMongoClient, readSecondaryPreferred, setDatabase } from './database/database';
+export { type Database, getDb, getMongoClient, readSecondaryPreferred, setDatabase } from './database/database';
 export { onceTransactionCommitedSuccessfully, shouldRetryTransaction, wrapInSessionTransaction } from './database/transactions';
 
 export function registerServiceModels(db: Db): void {
