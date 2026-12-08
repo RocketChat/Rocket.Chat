@@ -3,18 +3,18 @@ import { before, beforeEach, describe, it, mock } from 'node:test';
 import { ExchangeError } from '@rocket.chat/exchange';
 import type { ContactFolder, IExchangeProvider } from '@rocket.chat/exchange';
 import { mockModel } from '@rocket.chat/models/testing';
-import { expect } from 'expect';
-import { ModuleMocker } from 'jest-mock';
+import { expect } from 'chai';
+import sinon from 'sinon';
 
 import { requireFresh } from '../../../../../../tests/mocks/utils/requireFresh';
 
-const mocks = new ModuleMocker(globalThis);
-const deleteImportedByFolder = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
-const findFolderIdsByUserId = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
-const deleteByUserIdAndFolders = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
-const syncContactFolder = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
-const deleteFolderContactAvatars = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
-const clearLastSyncByUserId = mocks.fn();
+const sandbox = sinon.createSandbox();
+const deleteImportedByFolder = sandbox.stub<unknown[], Promise<unknown>>();
+const findFolderIdsByUserId = sandbox.stub<unknown[], Promise<unknown>>();
+const deleteByUserIdAndFolders = sandbox.stub<unknown[], Promise<unknown>>();
+const syncContactFolder = sandbox.stub<unknown[], Promise<unknown>>();
+const deleteFolderContactAvatars = sandbox.stub<unknown[], Promise<unknown>>();
+const clearLastSyncByUserId = sandbox.stub();
 const UID = 'uid';
 const MAILBOX = 'user@corp.example';
 const REGION = 'AR';
@@ -33,8 +33,8 @@ const providerListing = (id: 'graph' | 'ews', folders: ContactFolder[], complete
 	({
 		id,
 		capabilities: { supportsWebhooks: false, syncsFavorites: id === 'ews' },
-		testConnection: mocks.fn(),
-		listContactFolders: mocks.fn(async () => ({ folders, complete })),
+		testConnection: sinon.stub(),
+		listContactFolders: sinon.stub().callsFake(async () => ({ folders, complete })),
 	}) as unknown as IExchangeProvider;
 
 const folder = (id: string): ContactFolder => ({ id, displayName: id });
@@ -55,94 +55,102 @@ describe('syncUserContacts', () => {
 	});
 
 	beforeEach(() => {
-		mocks.clearAllMocks();
-		findFolderIdsByUserId.mockResolvedValue([]);
-		deleteImportedByFolder.mockResolvedValue({ deletedCount: 0 });
-		deleteByUserIdAndFolders.mockResolvedValue({ deletedCount: 0 });
-		deleteFolderContactAvatars.mockResolvedValue(undefined);
-		syncContactFolder.mockResolvedValue(outcome());
+		sandbox.reset();
+		findFolderIdsByUserId.resolves([]);
+		deleteImportedByFolder.resolves({ deletedCount: 0 });
+		deleteByUserIdAndFolders.resolves({ deletedCount: 0 });
+		deleteFolderContactAvatars.resolves(undefined);
+		syncContactFolder.resolves(outcome());
 	});
 
 	describe('walking the mailbox folders', () => {
 		it('syncs every folder the mailbox lists and adds up what each one did', async () => {
 			const provider = providerListing('graph', [folder('default'), folder('Suppliers')]);
-			syncContactFolder.mockResolvedValueOnce(outcome({ upserted: 2, pruned: 1 })).mockResolvedValueOnce(outcome({ modified: 3 }));
+			syncContactFolder
+				.onFirstCall()
+				.resolves(outcome({ upserted: 2, pruned: 1 }))
+				.onSecondCall()
+				.resolves(outcome({ modified: 3 }));
 
 			const summary = await syncUserContacts(provider, UID, MAILBOX, REGION);
 
-			expect(syncContactFolder).toHaveBeenCalledTimes(2);
-			expect(summary).toMatchObject({ folders: 2, upserted: 2, modified: 3, pruned: 1, failed: 0, fatal: false });
+			expect(syncContactFolder.callCount).to.equal(2);
+			expect(summary).to.deep.include({ folders: 2, upserted: 2, modified: 3, pruned: 1, failed: 0, fatal: false });
 		});
 
 		it('counts a failed folder without giving up on the rest', async () => {
 			const provider = providerListing('graph', [folder('default'), folder('Suppliers')]);
-			syncContactFolder.mockResolvedValueOnce(outcome({ failed: true })).mockResolvedValueOnce(outcome({ upserted: 1 }));
+			syncContactFolder
+				.onFirstCall()
+				.resolves(outcome({ failed: true }))
+				.onSecondCall()
+				.resolves(outcome({ upserted: 1 }));
 
 			const summary = await syncUserContacts(provider, UID, MAILBOX, REGION);
 
-			expect(summary).toMatchObject({ failed: 1, upserted: 1, fatal: false });
+			expect(summary).to.deep.include({ failed: 1, upserted: 1, fatal: false });
 		});
 
 		it('stops at a fatal folder, since whatever broke it breaks every other folder the same way', async () => {
 			const provider = providerListing('graph', [folder('default'), folder('Suppliers')]);
-			syncContactFolder.mockResolvedValueOnce(outcome({ failed: true, fatal: true }));
+			syncContactFolder.onFirstCall().resolves(outcome({ failed: true, fatal: true }));
 
 			const summary = await syncUserContacts(provider, UID, MAILBOX, REGION);
 
-			expect(syncContactFolder).toHaveBeenCalledTimes(1);
-			expect(deleteImportedByFolder).not.toHaveBeenCalled();
-			expect(summary.fatal).toBe(true);
+			expect(syncContactFolder.callCount).to.equal(1);
+			expect(deleteImportedByFolder.called).to.be.false;
+			expect(summary.fatal).to.equal(true);
 		});
 
 		it('leaves the rest of a throttled mailbox for the next run, without stopping the run', async () => {
-			findFolderIdsByUserId.mockResolvedValue(['default', 'Suppliers', 'Gone']);
+			findFolderIdsByUserId.resolves(['default', 'Suppliers', 'Gone']);
 			const provider = providerListing('graph', [folder('default'), folder('Suppliers')]);
-			syncContactFolder.mockResolvedValueOnce(outcome({ failed: true, error: new ExchangeError('mailbox-rate-limited', 'x') }));
+			syncContactFolder.onFirstCall().resolves(outcome({ failed: true, error: new ExchangeError('mailbox-rate-limited', 'x') }));
 
 			const summary = await syncUserContacts(provider, UID, MAILBOX, REGION);
 
-			expect(syncContactFolder).toHaveBeenCalledTimes(1);
-			expect(deleteImportedByFolder).not.toHaveBeenCalled();
-			expect(clearLastSyncByUserId).toHaveBeenCalledWith(UID);
-			expect(summary).toMatchObject({ failed: 1, fatal: false });
+			expect(syncContactFolder.callCount).to.equal(1);
+			expect(deleteImportedByFolder.called).to.be.false;
+			sinon.assert.calledWithExactly(clearLastSyncByUserId, UID);
+			expect(summary).to.deep.include({ failed: 1, fatal: false });
 		});
 	});
 
 	describe('folders that stopped being listed', () => {
 		it('leaves everything alone while every known folder is still there', async () => {
-			findFolderIdsByUserId.mockResolvedValue(['default']);
+			findFolderIdsByUserId.resolves(['default']);
 
 			await syncUserContacts(providerListing('graph', [folder('default')]), UID, MAILBOX, REGION);
 
-			expect(deleteImportedByFolder).not.toHaveBeenCalled();
-			expect(deleteByUserIdAndFolders).not.toHaveBeenCalled();
+			expect(deleteImportedByFolder.called).to.be.false;
+			expect(deleteByUserIdAndFolders.called).to.be.false;
 		});
 
 		it('drops the contacts of a folder the user deleted in Outlook', async () => {
-			findFolderIdsByUserId.mockResolvedValue(['default', 'Suppliers']);
+			findFolderIdsByUserId.resolves(['default', 'Suppliers']);
 
 			await syncUserContacts(providerListing('graph', [folder('default')]), UID, MAILBOX, REGION);
 
-			expect(deleteImportedByFolder).toHaveBeenCalledWith(UID, 'Suppliers');
-			expect(deleteByUserIdAndFolders).toHaveBeenCalledWith(UID, ['Suppliers']);
+			sinon.assert.calledWithExactly(deleteImportedByFolder, UID, 'Suppliers');
+			sinon.assert.calledWithExactly(deleteByUserIdAndFolders, UID, ['Suppliers']);
 		});
 
 		it('deletes the avatars of a vanished folder before its contacts, which are how the photos are found', async () => {
-			findFolderIdsByUserId.mockResolvedValue(['Suppliers']);
+			findFolderIdsByUserId.resolves(['Suppliers']);
 
 			await syncUserContacts(providerListing('graph', []), UID, MAILBOX, REGION);
 
-			expect(deleteFolderContactAvatars).toHaveBeenCalledWith(UID, 'Suppliers');
-			expect(deleteFolderContactAvatars.mock.invocationCallOrder[0]).toBeLessThan(deleteImportedByFolder.mock.invocationCallOrder[0]);
+			sinon.assert.calledWithExactly(deleteFolderContactAvatars, UID, 'Suppliers');
+			sinon.assert.callOrder(deleteFolderContactAvatars, deleteImportedByFolder);
 		});
 
 		it('keeps a folder the listing never reached, which is not the same as one the user deleted', async () => {
-			findFolderIdsByUserId.mockResolvedValue(['default', 'Suppliers']);
+			findFolderIdsByUserId.resolves(['default', 'Suppliers']);
 
 			await syncUserContacts(providerListing('graph', [folder('default')], false), UID, MAILBOX, REGION);
 
-			expect(deleteImportedByFolder).not.toHaveBeenCalled();
-			expect(deleteByUserIdAndFolders).not.toHaveBeenCalled();
+			expect(deleteImportedByFolder.called).to.be.false;
+			expect(deleteByUserIdAndFolders.called).to.be.false;
 		});
 	});
 });

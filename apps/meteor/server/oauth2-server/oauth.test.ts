@@ -2,36 +2,36 @@ import { createHash } from 'node:crypto';
 import { before, beforeEach, describe, it } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
-import { expect } from 'expect';
-import { ModuleMocker } from 'jest-mock';
+import { expect } from 'chai';
+import sinon from 'sinon';
 import request from 'supertest';
 
 import { requireFresh } from '../../tests/mocks/utils/requireFresh';
 
-const mocks = new ModuleMocker(globalThis);
+const sandbox = sinon.createSandbox();
 
 const oAuthAppsModel = {
-	findOneActiveByClientId: mocks.fn<(...args: unknown[]) => Promise<unknown>>(),
-	findOneActiveByClientIdAndClientSecret: mocks.fn<(...args: unknown[]) => Promise<unknown>>(),
+	findOneActiveByClientId: sandbox.stub<[...args: unknown[]], Promise<unknown>>(),
+	findOneActiveByClientIdAndClientSecret: sandbox.stub<[...args: unknown[]], Promise<unknown>>(),
 };
 const oAuthAuthCodesModel = {
-	upsertByAuthCode: mocks.fn<(...args: unknown[]) => Promise<unknown>>(),
-	findOneByAuthCode: mocks.fn<(...args: unknown[]) => Promise<unknown>>(),
-	deleteOne: mocks.fn<(...args: unknown[]) => Promise<unknown>>(),
+	upsertByAuthCode: sandbox.stub<[...args: unknown[]], Promise<unknown>>(),
+	findOneByAuthCode: sandbox.stub<[...args: unknown[]], Promise<unknown>>(),
+	deleteOne: sandbox.stub<[...args: unknown[]], Promise<unknown>>(),
 };
 const oAuthAccessTokensModel = {
-	insertOne: mocks.fn<(...args: unknown[]) => Promise<unknown>>(),
-	findOneByRefreshToken: mocks.fn<(refreshToken: string) => Promise<unknown>>(),
-	deleteOne: mocks.fn<(...args: unknown[]) => Promise<unknown>>(),
+	insertOne: sandbox.stub<[...args: unknown[]], Promise<unknown>>(),
+	findOneByRefreshToken: sandbox.stub<[refreshToken: string], Promise<unknown>>(),
+	deleteOne: sandbox.stub<[...args: unknown[]], Promise<unknown>>(),
 };
 const oAuthRefreshTokensModel = {
-	findOneByRefreshToken: mocks.fn<(refreshToken: string) => Promise<unknown>>(),
-	deleteOne: mocks.fn<(filter: { refreshToken: string }) => Promise<unknown>>(),
+	findOneByRefreshToken: sandbox.stub<[refreshToken: string], Promise<unknown>>(),
+	deleteOne: sandbox.stub<[filter: { refreshToken: string }], Promise<unknown>>(),
 };
 const usersModel = {
-	findOne: mocks.fn<(...args: unknown[]) => Promise<unknown>>(),
-	updateOne: mocks.fn<(...args: unknown[]) => Promise<unknown>>(),
-	findOneActiveById: mocks.fn<(...args: unknown[]) => Promise<unknown>>(),
+	findOne: sandbox.stub<[...args: unknown[]], Promise<unknown>>(),
+	updateOne: sandbox.stub<[...args: unknown[]], Promise<unknown>>(),
+	findOneActiveById: sandbox.stub<[...args: unknown[]], Promise<unknown>>(),
 };
 
 const client = {
@@ -95,16 +95,16 @@ describe('OAuth2Server', () => {
 		({ app } = new OAuth2Server({}));
 	});
 	beforeEach(() => {
-		mocks.clearAllMocks();
-		oAuthAppsModel.findOneActiveByClientId.mockResolvedValue(client);
-		oAuthAppsModel.findOneActiveByClientIdAndClientSecret.mockImplementation(async (_clientId, clientSecret) =>
+		sandbox.resetHistory();
+		oAuthAppsModel.findOneActiveByClientId.resolves(client);
+		oAuthAppsModel.findOneActiveByClientIdAndClientSecret.callsFake(async (_clientId, clientSecret) =>
 			clientSecret === client.clientSecret ? client : null,
 		);
-		usersModel.findOne.mockResolvedValue({ _id: 'user-id' });
-		usersModel.findOneActiveById.mockResolvedValue({ _id: 'user-id' });
-		oAuthAccessTokensModel.findOneByRefreshToken.mockResolvedValue(null);
-		oAuthAuthCodesModel.deleteOne.mockResolvedValue({ acknowledged: true, deletedCount: 1 });
-		oAuthAccessTokensModel.insertOne.mockResolvedValue({ acknowledged: true, insertedId: 'token-id' });
+		usersModel.findOne.resolves({ _id: 'user-id' });
+		usersModel.findOneActiveById.resolves({ _id: 'user-id' });
+		oAuthAccessTokensModel.findOneByRefreshToken.resolves(null);
+		oAuthAuthCodesModel.deleteOne.resolves({ acknowledged: true, deletedCount: 1 });
+		oAuthAccessTokensModel.insertOne.resolves({ acknowledged: true, insertedId: 'token-id' });
 	});
 
 	describe('GET /oauth/authorize', () => {
@@ -115,12 +115,12 @@ describe('OAuth2Server', () => {
 			] as const
 		).forEach(([scenario, query, foundClient]) => {
 			it(`sends a request with ${scenario} to the error page`, async () => {
-				oAuthAppsModel.findOneActiveByClientId.mockResolvedValue(foundClient);
+				oAuthAppsModel.findOneActiveByClientId.resolves(foundClient);
 
 				const response = await request(app).get(`/oauth/authorize?${query}`);
 
-				expect(response.status).toBe(302);
-				expect(response.headers.location).toBe('/oauth/error/404');
+				expect(response.status).to.equal(302);
+				expect(response.headers.location).to.equal('/oauth/error/404');
 			});
 		});
 
@@ -130,8 +130,8 @@ describe('OAuth2Server', () => {
 
 			const response = await request(app).get(`/oauth/authorize?${query}`);
 
-			expect(response.status).toBe(302);
-			expect(response.headers.location).toBe('/oauth/error/invalid_redirect_uri');
+			expect(response.status).to.equal(302);
+			expect(response.headers.location).to.equal('/oauth/error/invalid_redirect_uri');
 		});
 	});
 
@@ -144,21 +144,21 @@ describe('OAuth2Server', () => {
 			] as const
 		).forEach(([scenario, fields, userFound]) => {
 			it(`answers 401 and issues no code when ${scenario}`, async () => {
-				usersModel.findOne.mockResolvedValue(userFound ? { _id: 'user-id' } : null);
+				usersModel.findOne.resolves(userFound ? { _id: 'user-id' } : null);
 
 				const response = await request(app)
 					.post(`/oauth/authorize?${authorizeQuery}`)
 					.type('form')
 					.send({ client_id: client.clientId, redirect_uri: client.redirectUri, response_type: 'code', ...fields });
 
-				expect(response.status).toBe(401);
-				expect(oAuthAuthCodesModel.upsertByAuthCode).not.toHaveBeenCalled();
-				expect(usersModel.updateOne).not.toHaveBeenCalled();
+				expect(response.status).to.equal(401);
+				expect(oAuthAuthCodesModel.upsertByAuthCode.called).to.be.false;
+				expect(usersModel.updateOne.called).to.be.false;
 			});
 		});
 
 		it('accepts any of the redirect URIs that the client registered', async () => {
-			oAuthAppsModel.findOneActiveByClientId.mockResolvedValue({
+			oAuthAppsModel.findOneActiveByClientId.resolves({
 				...client,
 				redirectUri: `https://other.example/callback,${client.redirectUri}`,
 			});
@@ -166,16 +166,20 @@ describe('OAuth2Server', () => {
 			const consentPage = await request(app).get(`/oauth/authorize?${authorizeQuery}`);
 			const approval = await approve(authorizeQuery);
 
-			expect(consentPage.status).toBe(404);
+			expect(consentPage.status).to.equal(404);
 			const location = new URL(approval.headers.location);
-			expect(`${location.origin}${location.pathname}`).toBe(client.redirectUri);
+			expect(`${location.origin}${location.pathname}`).to.equal(client.redirectUri);
 		});
 
 		it('records the client as authorized for the user who approves it', async () => {
 			const response = await approve(authorizeQuery);
 
-			expect(response.status).toBe(302);
-			expect(usersModel.updateOne).toHaveBeenCalledWith({ _id: 'user-id' }, { $addToSet: { 'oauth.authorizedClients': client.clientId } });
+			expect(response.status).to.equal(302);
+			sinon.assert.calledWithExactly(
+				usersModel.updateOne,
+				{ _id: 'user-id' },
+				{ $addToSet: { 'oauth.authorizedClients': client.clientId } },
+			);
 		});
 
 		it('issues no code for a redirect URI that the client did not register', async () => {
@@ -187,9 +191,9 @@ describe('OAuth2Server', () => {
 				response_type: 'code',
 			});
 
-			expect(response.status).toBe(400);
-			expect(response.body).toMatchObject({ error: 'invalid_client' });
-			expect(oAuthAuthCodesModel.upsertByAuthCode).not.toHaveBeenCalled();
+			expect(response.status).to.equal(400);
+			sinon.assert.match(response.body, { error: 'invalid_client' });
+			expect(oAuthAuthCodesModel.upsertByAuthCode.called).to.be.false;
 		});
 
 		it('stores the PKCE challenge of the authorization request with the code', async () => {
@@ -199,22 +203,24 @@ describe('OAuth2Server', () => {
 
 			const response = await approve(query);
 
-			expect(response.status).toBe(302);
+			expect(response.status).to.equal(302);
 			const location = new URL(response.headers.location);
-			expect(location.searchParams.get('state')).toBe('client-state');
-			expect(oAuthAuthCodesModel.upsertByAuthCode).toHaveBeenCalledWith(
+			expect(location.searchParams.get('state')).to.equal('client-state');
+			sinon.assert.calledWithExactly(
+				oAuthAuthCodesModel.upsertByAuthCode,
 				location.searchParams.get('code'),
-				expect.objectContaining({ clientId: client.clientId, userId: 'user-id', codeChallenge, codeChallengeMethod: 'S256' }),
+				sinon.match({ clientId: client.clientId, userId: 'user-id', codeChallenge, codeChallengeMethod: 'S256' }),
 			);
 		});
 
 		it('stores no challenge when the client does not use PKCE', async () => {
 			const response = await approve(authorizeQuery);
 
-			expect(response.status).toBe(302);
-			expect(oAuthAuthCodesModel.upsertByAuthCode).toHaveBeenCalledWith(
-				expect.any(String),
-				expect.not.objectContaining({ codeChallenge: expect.anything() }),
+			expect(response.status).to.equal(302);
+			sinon.assert.calledWithExactly(
+				oAuthAuthCodesModel.upsertByAuthCode,
+				sinon.match.string,
+				sinon.match((value) => !sinon.match({ codeChallenge: sinon.match.defined }).test(value)),
 			);
 		});
 
@@ -225,51 +231,51 @@ describe('OAuth2Server', () => {
 
 			const response = await approve(query);
 
-			expect(response.status).toBe(400);
-			expect(response.body).toMatchObject({ error: 'invalid_request' });
-			expect(oAuthAuthCodesModel.upsertByAuthCode).not.toHaveBeenCalled();
+			expect(response.status).to.equal(400);
+			sinon.assert.match(response.body, { error: 'invalid_request' });
+			expect(oAuthAuthCodesModel.upsertByAuthCode.called).to.be.false;
 		});
 	});
 
 	describe('POST /oauth/token', () => {
 		it('issues a token when the verifier matches the stored challenge', async () => {
-			oAuthAuthCodesModel.findOneByAuthCode.mockResolvedValue(storedCode({ codeChallenge, codeChallengeMethod: 'S256' }));
+			oAuthAuthCodesModel.findOneByAuthCode.resolves(storedCode({ codeChallenge, codeChallengeMethod: 'S256' }));
 
 			const response = await exchange({ client_secret: client.clientSecret, code_verifier: codeVerifier });
 
-			expect(response.status).toBe(200);
-			expect(response.body).toMatchObject({ access_token: expect.any(String), token_type: 'Bearer' });
+			expect(response.status).to.equal(200);
+			sinon.assert.match(response.body, { access_token: sinon.match.string, token_type: 'Bearer' });
 		});
 
 		it('rejects a verifier that does not match the stored challenge', async () => {
-			oAuthAuthCodesModel.findOneByAuthCode.mockResolvedValue(storedCode({ codeChallenge, codeChallengeMethod: 'S256' }));
+			oAuthAuthCodesModel.findOneByAuthCode.resolves(storedCode({ codeChallenge, codeChallengeMethod: 'S256' }));
 
 			const response = await exchange({ client_secret: client.clientSecret, code_verifier: 'other-'.repeat(8) });
 
-			expect(response.status).toBe(400);
-			expect(response.body).toMatchObject({ error: 'invalid_grant' });
-			expect(oAuthAccessTokensModel.insertOne).not.toHaveBeenCalled();
-			expect(oAuthAuthCodesModel.deleteOne).toHaveBeenCalledWith({ authCode: 'auth-code' });
+			expect(response.status).to.equal(400);
+			sinon.assert.match(response.body, { error: 'invalid_grant' });
+			expect(oAuthAccessTokensModel.insertOne.called).to.be.false;
+			sinon.assert.calledWithExactly(oAuthAuthCodesModel.deleteOne, { authCode: 'auth-code' });
 		});
 
 		it('rejects a code issued with a challenge when the request carries no verifier', async () => {
-			oAuthAuthCodesModel.findOneByAuthCode.mockResolvedValue(storedCode({ codeChallenge, codeChallengeMethod: 'S256' }));
+			oAuthAuthCodesModel.findOneByAuthCode.resolves(storedCode({ codeChallenge, codeChallengeMethod: 'S256' }));
 
 			const response = await exchange({ client_secret: client.clientSecret });
 
-			expect(response.status).toBe(400);
-			expect(oAuthAccessTokensModel.insertOne).not.toHaveBeenCalled();
+			expect(response.status).to.equal(400);
+			expect(oAuthAccessTokensModel.insertOne.called).to.be.false;
 		});
 
 		// Without this, anyone holding a confidential client's code could redeem it with a verifier of their own choosing.
 		it('requires the client secret even when the request carries a PKCE verifier', async () => {
-			oAuthAuthCodesModel.findOneByAuthCode.mockResolvedValue(storedCode({ codeChallenge, codeChallengeMethod: 'S256' }));
+			oAuthAuthCodesModel.findOneByAuthCode.resolves(storedCode({ codeChallenge, codeChallengeMethod: 'S256' }));
 
 			const response = await exchange({ code_verifier: codeVerifier });
 
-			expect(response.status).toBe(400);
-			expect(response.body).toEqual({ error: 'invalid_request', error_description: 'Missing parameter: `client_secret`' });
-			expect(oAuthAuthCodesModel.findOneByAuthCode).not.toHaveBeenCalled();
+			expect(response.status).to.equal(400);
+			expect(response.body).to.deep.equal({ error: 'invalid_request', error_description: 'Missing parameter: `client_secret`' });
+			expect(oAuthAuthCodesModel.findOneByAuthCode.called).to.be.false;
 		});
 
 		(
@@ -279,26 +285,26 @@ describe('OAuth2Server', () => {
 			] as const
 		).forEach(([scenario, withHeader]) => {
 			it(`does not take ${scenario} for the client secret`, async () => {
-				oAuthAuthCodesModel.findOneByAuthCode.mockResolvedValue(storedCode({ codeChallenge, codeChallengeMethod: 'S256' }));
+				oAuthAuthCodesModel.findOneByAuthCode.resolves(storedCode({ codeChallenge, codeChallengeMethod: 'S256' }));
 
 				const response = await withHeader(exchange({ code_verifier: codeVerifier }));
 
-				expect(response.status).toBe(400);
-				expect(response.body).toEqual({ error: 'invalid_request', error_description: 'Missing parameter: `client_secret`' });
-				expect(oAuthAccessTokensModel.insertOne).not.toHaveBeenCalled();
+				expect(response.status).to.equal(400);
+				expect(response.body).to.deep.equal({ error: 'invalid_request', error_description: 'Missing parameter: `client_secret`' });
+				expect(oAuthAccessTokensModel.insertOne.called).to.be.false;
 			});
 		});
 
 		it('accepts the client secret through HTTP Basic authentication', async () => {
-			oAuthAuthCodesModel.findOneByAuthCode.mockResolvedValue(storedCode({ codeChallenge, codeChallengeMethod: 'S256' }));
+			oAuthAuthCodesModel.findOneByAuthCode.resolves(storedCode({ codeChallenge, codeChallengeMethod: 'S256' }));
 
 			const response = await exchange({ code_verifier: codeVerifier }).auth(client.clientId, client.clientSecret);
 
-			expect(response.status).toBe(200);
+			expect(response.status).to.equal(200);
 		});
 
 		it('issues a token for a request that sends its parameters as query parameters', async () => {
-			oAuthAuthCodesModel.findOneByAuthCode.mockResolvedValue(storedCode());
+			oAuthAuthCodesModel.findOneByAuthCode.resolves(storedCode());
 			const query = new URLSearchParams({
 				grant_type: 'authorization_code',
 				code: 'auth-code',
@@ -309,8 +315,8 @@ describe('OAuth2Server', () => {
 
 			const response = await request(app).post(`/oauth/token?${query}`);
 
-			expect(response.status).toBe(200);
-			expect(response.body).toMatchObject({ access_token: expect.any(String) });
+			expect(response.status).to.equal(200);
+			sinon.assert.match(response.body, { access_token: sinon.match.string });
 		});
 
 		(
@@ -320,40 +326,40 @@ describe('OAuth2Server', () => {
 			] as const
 		).forEach(([scenario, fields, foundCode, description]) => {
 			it(`refuses a token request with ${scenario} with a server error`, async () => {
-				oAuthAuthCodesModel.findOneByAuthCode.mockResolvedValue(foundCode);
+				oAuthAuthCodesModel.findOneByAuthCode.resolves(foundCode);
 
 				const response = await exchange(fields);
 
-				expect(response.status).toBe(503);
-				expect(response.body).toEqual({ error: 'server_error', error_description: description });
-				expect(oAuthAccessTokensModel.insertOne).not.toHaveBeenCalled();
+				expect(response.status).to.equal(503);
+				expect(response.body).to.deep.equal({ error: 'server_error', error_description: description });
+				expect(oAuthAccessTokensModel.insertOne.called).to.be.false;
 			});
 		});
 
 		it('refuses an expired authorization code', async () => {
-			oAuthAuthCodesModel.findOneByAuthCode.mockResolvedValue(storedCode({ expires: new Date(Date.now() - 1000) }));
+			oAuthAuthCodesModel.findOneByAuthCode.resolves(storedCode({ expires: new Date(Date.now() - 1000) }));
 
 			const response = await exchange({ client_secret: client.clientSecret });
 
-			expect(response.status).toBe(400);
-			expect(response.body).toMatchObject({ error: 'invalid_grant' });
-			expect(oAuthAccessTokensModel.insertOne).not.toHaveBeenCalled();
+			expect(response.status).to.equal(400);
+			sinon.assert.match(response.body, { error: 'invalid_grant' });
+			expect(oAuthAccessTokensModel.insertOne.called).to.be.false;
 		});
 
 		it('refuses the refresh token of a deactivated user with a server error', async () => {
-			oAuthAccessTokensModel.findOneByRefreshToken.mockResolvedValue({
+			oAuthAccessTokensModel.findOneByRefreshToken.resolves({
 				refreshToken: 'refresh-token',
 				clientId: client.clientId,
 				userId: 'user-id',
 				refreshTokenExpiresAt: new Date(Date.now() + 60_000),
 			});
-			usersModel.findOneActiveById.mockResolvedValue(null);
+			usersModel.findOneActiveById.resolves(null);
 
 			const response = await refresh();
 
-			expect(response.status).toBe(503);
-			expect(response.body).toEqual({ error: 'server_error', error_description: 'Invalid token' });
-			expect(oAuthAccessTokensModel.insertOne).not.toHaveBeenCalled();
+			expect(response.status).to.equal(503);
+			expect(response.body).to.deep.equal({ error: 'server_error', error_description: 'Invalid token' });
+			expect(oAuthAccessTokensModel.insertOne.called).to.be.false;
 		});
 
 		it('refreshes a legacy refresh token once and refuses it after that with a server error', async () => {
@@ -363,21 +369,17 @@ describe('OAuth2Server', () => {
 					{ refreshToken: 'refresh-token', clientId: client.clientId, userId: 'user-id', expires: new Date(Date.now() + 60_000) },
 				],
 			]);
-			oAuthRefreshTokensModel.findOneByRefreshToken.mockImplementation(
-				async (refreshToken: string) => legacyTokens.get(refreshToken) ?? null,
-			);
-			oAuthRefreshTokensModel.deleteOne.mockImplementation(async ({ refreshToken }: { refreshToken: string }) =>
-				legacyTokens.delete(refreshToken),
-			);
+			oAuthRefreshTokensModel.findOneByRefreshToken.callsFake(async (refreshToken: string) => legacyTokens.get(refreshToken) ?? null);
+			oAuthRefreshTokensModel.deleteOne.callsFake(async ({ refreshToken }: { refreshToken: string }) => legacyTokens.delete(refreshToken));
 
 			const first = await refresh();
 			const second = await refresh();
 
-			expect(first.status).toBe(200);
-			expect(first.body).toMatchObject({ access_token: expect.any(String), refresh_token: expect.any(String) });
-			expect(second.status).toBe(503);
-			expect(second.body).toEqual({ error: 'server_error', error_description: 'Invalid token' });
-			expect(oAuthAccessTokensModel.insertOne).toHaveBeenCalledTimes(1);
+			expect(first.status).to.equal(200);
+			sinon.assert.match(first.body, { access_token: sinon.match.string, refresh_token: sinon.match.string });
+			expect(second.status).to.equal(503);
+			expect(second.body).to.deep.equal({ error: 'server_error', error_description: 'Invalid token' });
+			expect(oAuthAccessTokensModel.insertOne.callCount).to.equal(1);
 		});
 
 		(
@@ -387,7 +389,7 @@ describe('OAuth2Server', () => {
 			] as const
 		).forEach(([scenario, model, expiry]) => {
 			it(`refuses an expired ${scenario} refresh token`, async () => {
-				model.findOneByRefreshToken.mockResolvedValue({
+				model.findOneByRefreshToken.resolves({
 					refreshToken: 'refresh-token',
 					clientId: client.clientId,
 					userId: 'user-id',
@@ -396,18 +398,18 @@ describe('OAuth2Server', () => {
 
 				const response = await refresh();
 
-				expect(response.status).toBe(400);
-				expect(response.body).toMatchObject({ error: 'invalid_grant' });
-				expect(oAuthAccessTokensModel.insertOne).not.toHaveBeenCalled();
+				expect(response.status).to.equal(400);
+				sinon.assert.match(response.body, { error: 'invalid_grant' });
+				expect(oAuthAccessTokensModel.insertOne.called).to.be.false;
 			});
 		});
 
 		it('keeps issuing tokens to clients that do not use PKCE', async () => {
-			oAuthAuthCodesModel.findOneByAuthCode.mockResolvedValue(storedCode());
+			oAuthAuthCodesModel.findOneByAuthCode.resolves(storedCode());
 
 			const response = await exchange({ client_secret: client.clientSecret });
 
-			expect(response.status).toBe(200);
+			expect(response.status).to.equal(200);
 		});
 	});
 });

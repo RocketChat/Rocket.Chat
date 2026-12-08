@@ -1,6 +1,6 @@
 import { before, describe, it, mock } from 'node:test';
 
-import { expect } from 'expect';
+import { expect } from 'chai';
 
 import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
 
@@ -22,7 +22,7 @@ describe('getDdpTransport', () => {
 		] as const
 	).forEach(([pathname, prefix, transport]) => {
 		it(`serves ${pathname} under prefix "${prefix}" as ${transport}`, () => {
-			expect(getDdpTransport(pathname, prefix)).toBe(transport);
+			expect(getDdpTransport(pathname, prefix)).to.equal(transport);
 		});
 	});
 
@@ -39,7 +39,7 @@ describe('getDdpTransport', () => {
 		] as const
 	).forEach(([pathname, prefix]) => {
 		it(`leaves ${pathname} under prefix "${prefix}" alone`, () => {
-			expect(getDdpTransport(pathname, prefix)).toBeUndefined();
+			expect(getDdpTransport(pathname, prefix)).to.be.undefined;
 		});
 	});
 });

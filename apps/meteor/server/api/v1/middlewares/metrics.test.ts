@@ -2,8 +2,8 @@ import { describe, it } from 'node:test';
 
 import { Router, createNodeServer, createRootApp, mountRouter } from '@rocket.chat/http-router';
 import Ajv from 'ajv';
-import { expect } from 'expect';
-import { fn } from 'jest-mock';
+import { expect } from 'chai';
+import sinon from 'sinon';
 import request from 'supertest';
 
 import { metricsMiddleware } from './metrics';
@@ -26,16 +26,16 @@ describe('Metrics middleware', () => {
 		} as any);
 
 		const summary = {
-			startTimer: fn().mockImplementation(() => fn()),
+			startTimer: sinon.stub().callsFake(() => sinon.stub()),
 		};
 
 		// Get the mock startTimer function
-		const mockEndTimer = fn();
-		summary.startTimer.mockReturnValue(mockEndTimer);
+		const mockEndTimer = sinon.stub();
+		summary.startTimer.returns(mockEndTimer);
 
-		const histogram = { startTimer: fn().mockReturnValue(fn()) };
-		const responseSizeHistogram = { observe: fn() };
-		const activeRequestsGauge = { inc: fn(), dec: fn() };
+		const histogram = { startTimer: sinon.stub().returns(sinon.stub()) };
+		const responseSizeHistogram = { observe: sinon.stub() };
+		const activeRequestsGauge = { inc: sinon.stub(), dec: sinon.stub() };
 
 		api
 			.use(
@@ -71,11 +71,11 @@ describe('Metrics middleware', () => {
 			);
 		const app = serve(api);
 		const response = await request(app).get('/api/test').set('user-agent', 'test');
-		expect(response.statusCode).toBe(200);
-		expect(response.body).toHaveProperty('message', 'Metrics test successful');
+		expect(response.statusCode).to.equal(200);
+		expect(response.body).to.have.property('message', 'Metrics test successful');
 
-		expect(summary.startTimer).toHaveBeenCalledTimes(1);
-		expect(mockEndTimer).toHaveBeenCalledWith({ status: 200, method: 'get', version: 1, user_agent: 'test', entrypoint: '/api/test' });
+		expect(summary.startTimer.callCount).to.equal(1);
+		sinon.assert.calledWithExactly(mockEndTimer, { status: 200, method: 'get', version: 1, user_agent: 'test', entrypoint: '/api/test' });
 	});
 
 	it('should strip path from metrics', async () => {
@@ -88,16 +88,16 @@ describe('Metrics middleware', () => {
 		} as any);
 
 		const summary = {
-			startTimer: fn().mockImplementation(() => fn()),
+			startTimer: sinon.stub().callsFake(() => sinon.stub()),
 		};
 
 		// Get the mock startTimer function
-		const mockEndTimer = fn();
-		summary.startTimer.mockReturnValue(mockEndTimer);
+		const mockEndTimer = sinon.stub();
+		summary.startTimer.returns(mockEndTimer);
 
-		const histogram = { startTimer: fn().mockReturnValue(fn()) };
-		const responseSizeHistogram = { observe: fn() };
-		const activeRequestsGauge = { inc: fn(), dec: fn() };
+		const histogram = { startTimer: sinon.stub().returns(sinon.stub()) };
+		const responseSizeHistogram = { observe: sinon.stub() };
+		const activeRequestsGauge = { inc: sinon.stub(), dec: sinon.stub() };
 
 		api
 			.use(
@@ -134,11 +134,11 @@ describe('Metrics middleware', () => {
 			);
 		const app = serve(api);
 		const response = await request(app).get('/api/test').set('user-agent', 'test');
-		expect(response.statusCode).toBe(200);
-		expect(response.body).toHaveProperty('message', 'Metrics test successful');
+		expect(response.statusCode).to.equal(200);
+		expect(response.body).to.have.property('message', 'Metrics test successful');
 
-		expect(summary.startTimer).toHaveBeenCalledTimes(1);
-		expect(mockEndTimer).toHaveBeenCalledWith({ status: 200, method: 'get', version: 1, user_agent: 'test', entrypoint: 'test' });
+		expect(summary.startTimer.callCount).to.equal(1);
+		sinon.assert.calledWithExactly(mockEndTimer, { status: 200, method: 'get', version: 1, user_agent: 'test', entrypoint: 'test' });
 	});
 
 	it('should decode path for method.call endpoints', async () => {
@@ -148,16 +148,16 @@ describe('Metrics middleware', () => {
 		const api = new Router('/api');
 
 		const summary = {
-			startTimer: fn().mockImplementation(() => fn()),
+			startTimer: sinon.stub().callsFake(() => sinon.stub()),
 		};
 
 		// Get the mock startTimer function
-		const mockEndTimer = fn();
-		summary.startTimer.mockReturnValue(mockEndTimer);
+		const mockEndTimer = sinon.stub();
+		summary.startTimer.returns(mockEndTimer);
 
-		const histogram = { startTimer: fn().mockReturnValue(fn()) };
-		const responseSizeHistogram = { observe: fn() };
-		const activeRequestsGauge = { inc: fn(), dec: fn() };
+		const histogram = { startTimer: sinon.stub().returns(sinon.stub()) };
+		const responseSizeHistogram = { observe: sinon.stub() };
+		const activeRequestsGauge = { inc: sinon.stub(), dec: sinon.stub() };
 
 		api
 			.use(
@@ -194,11 +194,11 @@ describe('Metrics middleware', () => {
 			);
 		const app = serve(api);
 		const response = await request(app).get('/api/method.call/get%3Aparam').set('user-agent', 'test');
-		expect(response.statusCode).toBe(200);
-		expect(response.body).toHaveProperty('message', 'Metrics test successful');
+		expect(response.statusCode).to.equal(200);
+		expect(response.body).to.have.property('message', 'Metrics test successful');
 
-		expect(summary.startTimer).toHaveBeenCalledTimes(1);
-		expect(mockEndTimer).toHaveBeenCalledWith({
+		expect(summary.startTimer.callCount).to.equal(1);
+		sinon.assert.calledWithExactly(mockEndTimer, {
 			status: 200,
 			method: 'get',
 			version: 1,
@@ -211,13 +211,13 @@ describe('Metrics middleware', () => {
 		const settings = new CachedSettings();
 
 		const makeMetrics = () => {
-			const endTimer = fn();
+			const endTimer = sinon.stub();
 			return {
 				endTimer,
-				summary: { startTimer: fn().mockReturnValue(endTimer) },
-				histogram: { startTimer: fn().mockReturnValue(fn()) },
-				responseSizeHistogram: { observe: fn() },
-				activeRequestsGauge: { inc: fn(), dec: fn() },
+				summary: { startTimer: sinon.stub().returns(endTimer) },
+				histogram: { startTimer: sinon.stub().returns(sinon.stub()) },
+				responseSizeHistogram: { observe: sinon.stub() },
+				activeRequestsGauge: { inc: sinon.stub(), dec: sinon.stub() },
 			};
 		};
 
@@ -273,23 +273,23 @@ describe('Metrics middleware', () => {
 
 		const app = serve(api);
 
-		expect((await request(app).get('/api/v1/test')).statusCode).toBe(200);
+		expect((await request(app).get('/api/v1/test')).statusCode).to.equal(200);
 
-		expect(v1Metrics.summary.startTimer).toHaveBeenCalledTimes(1);
-		expect(v1Metrics.endTimer).toHaveBeenCalledWith({ status: 200, method: 'get', version: 'v1', entrypoint: 'test' });
-		expect(experimentalMetrics.summary.startTimer).not.toHaveBeenCalled();
-		expect(experimentalMetrics.activeRequestsGauge.inc).not.toHaveBeenCalled();
+		expect(v1Metrics.summary.startTimer.callCount).to.equal(1);
+		sinon.assert.calledWithExactly(v1Metrics.endTimer, { status: 200, method: 'get', version: 'v1', entrypoint: 'test' });
+		expect(experimentalMetrics.summary.startTimer.called).to.be.false;
+		expect(experimentalMetrics.activeRequestsGauge.inc.called).to.be.false;
 
-		expect((await request(app).get('/api/experimental/test')).statusCode).toBe(200);
+		expect((await request(app).get('/api/experimental/test')).statusCode).to.equal(200);
 
-		expect(experimentalMetrics.summary.startTimer).toHaveBeenCalledTimes(1);
-		expect(experimentalMetrics.endTimer).toHaveBeenCalledWith({
+		expect(experimentalMetrics.summary.startTimer.callCount).to.equal(1);
+		sinon.assert.calledWithExactly(experimentalMetrics.endTimer, {
 			status: 200,
 			method: 'get',
 			version: 'experimental',
 			entrypoint: 'test',
 		});
-		expect(v1Metrics.summary.startTimer).toHaveBeenCalledTimes(1);
+		expect(v1Metrics.summary.startTimer.callCount).to.equal(1);
 	});
 
 	it('should sample the default router and unmatched paths exactly once', async () => {
@@ -297,13 +297,13 @@ describe('Metrics middleware', () => {
 		const settings = new CachedSettings();
 
 		const makeMetrics = () => {
-			const endTimer = fn();
+			const endTimer = sinon.stub();
 			return {
 				endTimer,
-				summary: { startTimer: fn().mockReturnValue(endTimer) },
-				histogram: { startTimer: fn().mockReturnValue(fn()) },
-				responseSizeHistogram: { observe: fn() },
-				activeRequestsGauge: { inc: fn(), dec: fn() },
+				summary: { startTimer: sinon.stub().returns(endTimer) },
+				histogram: { startTimer: sinon.stub().returns(sinon.stub()) },
+				responseSizeHistogram: { observe: sinon.stub() },
+				activeRequestsGauge: { inc: sinon.stub(), dec: sinon.stub() },
 			};
 		};
 
@@ -335,21 +335,21 @@ describe('Metrics middleware', () => {
 
 		const app = serve(api);
 
-		expect((await request(app).get('/api/info')).statusCode).toBe(200);
+		expect((await request(app).get('/api/info')).statusCode).to.equal(200);
 
-		expect(v1Metrics.summary.startTimer).not.toHaveBeenCalled();
-		expect(defaultMetrics.endTimer).toHaveBeenCalledWith({ status: 200, method: 'get', version: 'default', entrypoint: '/api/info' });
+		expect(v1Metrics.summary.startTimer.called).to.be.false;
+		sinon.assert.calledWithExactly(defaultMetrics.endTimer, { status: 200, method: 'get', version: 'default', entrypoint: '/api/info' });
 
-		defaultMetrics.endTimer.mockClear();
+		defaultMetrics.endTimer.resetHistory();
 
-		expect((await request(app).get('/api/v1/test')).statusCode).toBe(200);
+		expect((await request(app).get('/api/v1/test')).statusCode).to.equal(200);
 
-		expect(v1Metrics.summary.startTimer).toHaveBeenCalledTimes(1);
-		expect(defaultMetrics.summary.startTimer).toHaveBeenCalledTimes(1); // still just the /api/info call
-		expect(defaultMetrics.endTimer).not.toHaveBeenCalled();
+		expect(v1Metrics.summary.startTimer.callCount).to.equal(1);
+		expect(defaultMetrics.summary.startTimer.callCount).to.equal(1); // still just the /api/info call
+		expect(defaultMetrics.endTimer.called).to.be.false;
 
-		expect((await request(app).get('/api/bogus')).statusCode).toBe(404);
+		expect((await request(app).get('/api/bogus')).statusCode).to.equal(404);
 
-		expect(defaultMetrics.endTimer).toHaveBeenCalledWith({ status: 404, method: 'get', version: 'default', entrypoint: '/api/*' });
+		sinon.assert.calledWithExactly(defaultMetrics.endTimer, { status: 404, method: 'get', version: 'default', entrypoint: '/api/*' });
 	});
 });

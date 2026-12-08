@@ -1,21 +1,21 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
-import { expect } from 'expect';
-import { fn } from 'jest-mock';
+import { expect } from 'chai';
+import sinon from 'sinon';
 
 import { requireFresh } from '../../../../../tests/mocks/utils/requireFresh';
 
-const sendMessagesToAdmins = fn();
+const sendMessagesToAdmins = sinon.stub();
 
 let originalTestMode: string | undefined;
 
-const mockInfoVersion = fn(() => '7.5.0');
+const mockInfoVersion = sinon.stub().returns('7.5.0');
 
-const mockSetBannersInBulk = fn();
-const mockFindUsersInRolesWithQuery = fn();
+const mockSetBannersInBulk = sinon.stub();
+const mockFindUsersInRolesWithQuery = sinon.stub();
 
-const mockSettingsGet = fn();
+const mockSettingsGet = sinon.stub();
 
 let buildVersionUpdateMessage: typeof import('./buildVersionUpdateMessage').buildVersionUpdateMessage;
 
@@ -40,7 +40,7 @@ describe('buildVersionUpdateMessage', () => {
 		mock.module('../../../i18n', {
 			exports: {
 				i18n: {
-					t: fn((key) => key),
+					t: sinon.stub().callsFake((key) => key),
 				},
 			},
 		});
@@ -51,12 +51,12 @@ describe('buildVersionUpdateMessage', () => {
 		});
 		mock.module('../../../../settings/lib/auditedSettingUpdates', {
 			exports: {
-				updateAuditedBySystem: fn(() => () => Promise.resolve({ modifiedCount: 0 })),
+				updateAuditedBySystem: sinon.stub().callsFake(() => () => Promise.resolve({ modifiedCount: 0 })),
 			},
 		});
 		mock.module('../../../notifyListener', {
 			exports: {
-				notifyOnSettingChangedById: fn(),
+				notifyOnSettingChangedById: sinon.stub(),
 			},
 		});
 		buildVersionUpdateMessage = requireFresh<typeof import('./buildVersionUpdateMessage')>(
@@ -68,7 +68,7 @@ describe('buildVersionUpdateMessage', () => {
 
 	before(() => {
 		mockModel('Settings', {
-			updateValueById: fn(async () => ({ modifiedCount: 0 })),
+			updateValueById: sinon.stub().callsFake(async () => ({ modifiedCount: 0 })),
 		});
 		mockModel('Users', {
 			findUsersInRolesWithQuery: () => mockFindUsersInRolesWithQuery(),
@@ -92,47 +92,47 @@ describe('buildVersionUpdateMessage', () => {
 	});
 
 	beforeEach(() => {
-		mockInfoVersion.mockClear();
-		mockSetBannersInBulk.mockClear();
-		mockFindUsersInRolesWithQuery.mockClear();
-		mockSettingsGet.mockClear();
-		sendMessagesToAdmins.mockClear();
-		mockInfoVersion.mockReturnValue('7.5.0');
-		mockSettingsGet.mockReturnValue('7.0.0');
+		mockInfoVersion.resetHistory();
+		mockSetBannersInBulk.resetHistory();
+		mockFindUsersInRolesWithQuery.resetHistory();
+		mockSettingsGet.resetHistory();
+		sendMessagesToAdmins.resetHistory();
+		mockInfoVersion.returns('7.5.0');
+		mockSettingsGet.returns('7.0.0');
 	});
 
 	describe('cleanupOutdatedVersionUpdateBanners', () => {
 		it('should remove outdated version banners (<= current installed)', async () => {
 			const admin = { _id: 'admin1', banners: { 'versionUpdate-6_2_0': { id: 'versionUpdate-6_2_0' } } };
-			mockFindUsersInRolesWithQuery.mockReturnValue([admin]);
+			mockFindUsersInRolesWithQuery.returns([admin]);
 
 			await buildVersionUpdateMessage([]);
 
-			expect(mockSetBannersInBulk).toHaveBeenCalledWith([{ userId: 'admin1', banners: {} }]);
+			sinon.assert.calledWithExactly(mockSetBannersInBulk, [{ userId: 'admin1', banners: {} }]);
 		});
 
 		it('should keep version banners > current installed', async () => {
 			const admin = { _id: 'admin1', banners: { 'versionUpdate-8_0_0': { id: 'versionUpdate-8_0_0' } } };
-			mockFindUsersInRolesWithQuery.mockReturnValue([admin]);
+			mockFindUsersInRolesWithQuery.returns([admin]);
 
 			await buildVersionUpdateMessage([]);
 
-			expect(mockSetBannersInBulk).not.toHaveBeenCalled();
+			expect(mockSetBannersInBulk.called).to.be.false;
 		});
 
 		it('should remove banners with invalid semver version IDs', async () => {
 			const admin = { _id: 'admin1', banners: { 'versionUpdate-invalid_version': { id: 'versionUpdate-invalid_version' } } };
-			mockFindUsersInRolesWithQuery.mockReturnValue([admin]);
+			mockFindUsersInRolesWithQuery.returns([admin]);
 
 			await buildVersionUpdateMessage([]);
 
-			expect(mockSetBannersInBulk).toHaveBeenCalledWith([{ userId: 'admin1', banners: {} }]);
+			sinon.assert.calledWithExactly(mockSetBannersInBulk, [{ userId: 'admin1', banners: {} }]);
 		});
 	});
 
 	describe('version sorting', () => {
 		it('should process versions in descending order (highest first)', async () => {
-			mockFindUsersInRolesWithQuery.mockReturnValue([]);
+			mockFindUsersInRolesWithQuery.returns([]);
 
 			await buildVersionUpdateMessage([
 				{ version: '7.6.0', security: false, infoUrl: 'https://example.com/7.6.0' },
@@ -140,14 +140,11 @@ describe('buildVersionUpdateMessage', () => {
 				{ version: '7.8.0', security: false, infoUrl: 'https://example.com/7.8.0' },
 			]);
 
-			expect(sendMessagesToAdmins).toHaveBeenCalledTimes(1);
-			expect(sendMessagesToAdmins).toHaveBeenCalledWith(
-				expect.objectContaining({
-					banners: expect.arrayContaining([
-						expect.objectContaining({
-							id: 'versionUpdate-8_0_0',
-						}),
-					]),
+			expect(sendMessagesToAdmins.callCount).to.equal(1);
+			sinon.assert.calledWithExactly(
+				sendMessagesToAdmins,
+				sinon.match({
+					banners: sinon.match.some(sinon.match({ id: 'versionUpdate-8_0_0' })),
 				}),
 			);
 		});

@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 
-import { expect } from 'expect';
+import { expect } from 'chai';
 
 import type { ViteManifest } from './clientEntryTags';
 import { getClientEntryTags } from './clientEntryTags';
@@ -20,7 +20,7 @@ const manifest: ViteManifest = {
 
 describe('getClientEntryTags', () => {
 	it('loads the stylesheets of the entry and every chunk it imports, then preloads those chunks and runs the entry', () => {
-		expect(getClientEntryTags(manifest, '').split('\n')).toEqual([
+		expect(getClientEntryTags(manifest, '').split('\n')).to.deep.equal([
 			'<link rel="stylesheet" crossorigin href="/bundle/lib-ghi.css">',
 			'<link rel="stylesheet" crossorigin href="/bundle/index-abc.css">',
 			'<link rel="modulepreload" crossorigin href="/bundle/react-def.js">',
@@ -31,7 +31,7 @@ describe('getClientEntryTags', () => {
 	});
 
 	it('leaves the chunks only loaded on demand out', () => {
-		expect(getClientEntryTags(manifest, '')).not.toContain('admin-mno');
+		expect(getClientEntryTags(manifest, '')).to.not.include('admin-mno');
 	});
 
 	for (const [name, prefix, bundleUrl] of [
@@ -40,18 +40,18 @@ describe('getClientEntryTags', () => {
 	] as const) {
 		it(`serves every file under ${name}`, () => {
 			const tags = getClientEntryTags(manifest, prefix).split('\n');
-			expect(tags).toHaveLength(6);
-			tags.forEach((tag) => expect(tag).toContain(`"${bundleUrl}`));
+			expect(tags).to.have.lengthOf(6);
+			tags.forEach((tag) => expect(tag).to.include(`"${bundleUrl}`));
 		});
 	}
 
 	it('escapes the prefix', () => {
-		expect(getClientEntryTags(manifest, 'https://cdn.example.com/"><x')).toContain(
+		expect(getClientEntryTags(manifest, 'https://cdn.example.com/"><x')).to.include(
 			'src="https://cdn.example.com/&quot;&gt;&lt;x/bundle/index-abc.js"',
 		);
 	});
 
 	it('renders nothing for a manifest without an entry', () => {
-		expect(getClientEntryTags({ '_react.js': { file: 'bundle/react-def.js' } }, '')).toBe('');
+		expect(getClientEntryTags({ '_react.js': { file: 'bundle/react-def.js' } }, '')).to.equal('');
 	});
 });

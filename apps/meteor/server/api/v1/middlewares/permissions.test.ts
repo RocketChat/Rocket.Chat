@@ -1,17 +1,15 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
-import { expect } from 'expect';
+import { expect } from 'chai';
 import { Hono } from 'hono';
-import { ModuleMocker } from 'jest-mock';
+import sinon from 'sinon';
 
 import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
 import type { TypedOptions } from '../../definition';
 
-const mocks = new ModuleMocker(globalThis);
-
-const hasAll = mocks.fn<(...args: unknown[]) => Promise<boolean>>();
-const hasAny = mocks.fn<(...args: unknown[]) => Promise<boolean>>();
-const handler = mocks.fn();
+const hasAll = sinon.stub<unknown[], Promise<boolean>>();
+const hasAny = sinon.stub<unknown[], Promise<boolean>>();
+const handler = sinon.stub();
 
 const userId = 'user-id';
 
@@ -58,55 +56,57 @@ describe('permissionsMiddleware', () => {
 	after(() => mock.restoreAll());
 
 	beforeEach(() => {
-		mocks.clearAllMocks();
-		hasAll.mockResolvedValue(false);
-		hasAny.mockResolvedValue(false);
+		hasAll.resetHistory();
+		hasAny.resetHistory();
+		handler.resetHistory();
+		hasAll.resolves(false);
+		hasAny.resolves(false);
 	});
 
 	it('should let the request through when the route requires no permission', async () => {
 		const response = await send(undefined, { user: null });
 
-		expect(response.status).toBe(200);
-		expect(hasAll).not.toHaveBeenCalled();
+		expect(response.status).to.equal(200);
+		expect(hasAll.called).to.be.false;
 	});
 
 	it('should answer 401 to an anonymous request on a protected route', async () => {
 		const response = await send({ '*': { operation: 'hasAll', permissions: ['view-logs'] } }, { user: null });
 
-		expect(response.status).toBe(401);
-		expect(hasAll).not.toHaveBeenCalled();
-		expect(handler).not.toHaveBeenCalled();
+		expect(response.status).to.equal(401);
+		expect(hasAll.called).to.be.false;
+		expect(handler.called).to.be.false;
 	});
 
 	it('should run the route when the user has every permission', async () => {
-		hasAll.mockResolvedValue(true);
+		hasAll.resolves(true);
 
 		const response = await send({ '*': { operation: 'hasAll', permissions: ['view-logs', 'manage-apps'] } });
 
-		expect(response.status).toBe(200);
-		expect(hasAll).toHaveBeenCalledWith(userId, ['view-logs', 'manage-apps'], undefined);
-		expect(handler).toHaveBeenCalledTimes(1);
+		expect(response.status).to.equal(200);
+		sinon.assert.calledWithExactly(hasAll, userId, ['view-logs', 'manage-apps'], undefined);
+		expect(handler.callCount).to.equal(1);
 	});
 
 	it('should run the route when the user has one of the permissions', async () => {
-		hasAny.mockResolvedValue(true);
+		hasAny.resolves(true);
 
 		const response = await send({ '*': { operation: 'hasAny', permissions: ['view-logs', 'manage-apps'] } });
 
-		expect(response.status).toBe(200);
-		expect(hasAny).toHaveBeenCalledWith(userId, ['view-logs', 'manage-apps'], undefined);
-		expect(hasAll).not.toHaveBeenCalled();
+		expect(response.status).to.equal(200);
+		sinon.assert.calledWithExactly(hasAny, userId, ['view-logs', 'manage-apps'], undefined);
+		expect(hasAll.called).to.be.false;
 	});
 
 	it('should answer 403 and not run the route when the user lacks the permission', async () => {
 		const response = await send({ '*': { operation: 'hasAll', permissions: ['view-logs'] } });
 
-		expect(response.status).toBe(403);
-		expect(handler).not.toHaveBeenCalled();
+		expect(response.status).to.equal(403);
+		expect(handler.called).to.be.false;
 	});
 
 	it('should prefer the permissions of the request method over the ones for any method', async () => {
-		hasAll.mockResolvedValue(true);
+		hasAll.resolves(true);
 
 		await send(
 			{
@@ -116,42 +116,42 @@ describe('permissionsMiddleware', () => {
 			{ method: 'POST' },
 		);
 
-		expect(hasAll).toHaveBeenCalledWith(userId, ['write-thing'], undefined);
+		sinon.assert.calledWithExactly(hasAll, userId, ['write-thing'], undefined);
 	});
 
 	it('should refuse a method the route lists no permissions for', async () => {
-		hasAll.mockResolvedValue(true);
+		hasAll.resolves(true);
 
 		const response = await send({ GET: { operation: 'hasAll', permissions: ['read-thing'] } }, { method: 'DELETE' });
 
-		expect(response.status).toBe(403);
-		expect(handler).not.toHaveBeenCalled();
+		expect(response.status).to.equal(403);
+		expect(handler.called).to.be.false;
 	});
 
 	it('should refuse a route with an unknown permission operation', async () => {
-		hasAll.mockResolvedValue(true);
-		hasAny.mockResolvedValue(true);
+		hasAll.resolves(true);
+		hasAny.resolves(true);
 
 		const response = await send({ '*': { operation: 'hasNone', permissions: ['view-logs'] } });
 
-		expect(response.status).toBe(403);
-		expect(handler).not.toHaveBeenCalled();
+		expect(response.status).to.equal(403);
+		expect(handler.called).to.be.false;
 	});
 
 	it('should run the route when the method lists an empty set of permissions', async () => {
 		const response = await send({ '*': { operation: 'hasAll', permissions: [] } });
 
-		expect(response.status).toBe(200);
-		expect(hasAll).not.toHaveBeenCalled();
+		expect(response.status).to.equal(200);
+		expect(hasAll.called).to.be.false;
 	});
 
 	it('should answer 500 and not run the route when permissions cannot be checked', async () => {
-		hasAll.mockRejectedValue(new Error('database is down'));
+		hasAll.rejects(new Error('database is down'));
 
 		const response = await send({ '*': { operation: 'hasAll', permissions: ['view-logs'] } });
 
-		expect(response.status).toBe(500);
-		expect(await response.text()).not.toContain('database is down');
-		expect(handler).not.toHaveBeenCalled();
+		expect(response.status).to.equal(500);
+		expect(await response.text()).to.not.include('database is down');
+		expect(handler.called).to.be.false;
 	});
 });

@@ -1,16 +1,16 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
-import { expect } from 'expect';
-import { fn } from 'jest-mock';
+import { expect } from 'chai';
+import sinon from 'sinon';
 
 import type { McpAuth } from './server';
 import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
 
-const getCuratedTools = fn();
-const getExtendedTools = fn();
-const dispatchTool = fn<(...args: unknown[]) => Promise<unknown>>();
+const getCuratedTools = sinon.stub();
+const getExtendedTools = sinon.stub();
+const dispatchTool = sinon.stub();
 
-const settings = { get: fn<(key: string) => unknown>() };
+const settings = { get: sinon.stub<[string], unknown>() };
 
 const auth: McpAuth = {
 	userId: 'user-id',
@@ -64,18 +64,20 @@ describe('MCP JSON-RPC server', () => {
 	});
 
 	beforeEach(() => {
-		settings.get.mockReturnValue(false);
-		getCuratedTools.mockReset().mockReturnValue([tool]);
-		getExtendedTools.mockReset().mockReturnValue([]);
-		dispatchTool.mockReset();
+		settings.get.returns(false);
+		getCuratedTools.reset();
+		getCuratedTools.returns([tool]);
+		getExtendedTools.reset();
+		getExtendedTools.returns([]);
+		dispatchTool.reset();
 	});
 
 	it('rejects malformed JSON-RPC messages without throwing', async () => {
-		expect(isJsonRpcRequest({ jsonrpc: '2.0', method: 'ping' })).toBe(true);
-		expect(isJsonRpcRequest({ jsonrpc: '1.0', method: 'ping' })).toBe(false);
-		expect(isJsonRpcRequest({ jsonrpc: '2.0', id: null, method: 'ping' })).toBe(false);
+		expect(isJsonRpcRequest({ jsonrpc: '2.0', method: 'ping' })).to.equal(true);
+		expect(isJsonRpcRequest({ jsonrpc: '1.0', method: 'ping' })).to.equal(false);
+		expect(isJsonRpcRequest({ jsonrpc: '2.0', id: null, method: 'ping' })).to.equal(false);
 
-		await expect(handleRpcMessage(null, auth)).resolves.toEqual({
+		await expect(handleRpcMessage(null, auth)).to.eventually.deep.equal({
 			jsonrpc: '2.0',
 			id: null,
 			error: { code: -32600, message: 'Invalid Request' },
@@ -83,7 +85,9 @@ describe('MCP JSON-RPC server', () => {
 	});
 
 	it('returns server capabilities during initialization', async () => {
-		await expect(handleRpcMessage({ jsonrpc: '2.0', id: 1, method: 'initialize', params: initializeParams }, auth)).resolves.toEqual({
+		await expect(
+			handleRpcMessage({ jsonrpc: '2.0', id: 1, method: 'initialize', params: initializeParams }, auth),
+		).to.eventually.deep.equal({
 			jsonrpc: '2.0',
 			id: 1,
 			result: {
@@ -95,8 +99,8 @@ describe('MCP JSON-RPC server', () => {
 	});
 
 	it('falls back to the latest supported version when negotiation fails', async () => {
-		await expect(
-			handleRpcMessage(
+		sinon.assert.match(
+			await handleRpcMessage(
 				{
 					jsonrpc: '2.0',
 					id: 2,
@@ -105,43 +109,48 @@ describe('MCP JSON-RPC server', () => {
 				},
 				auth,
 			),
-		).resolves.toMatchObject({ result: { protocolVersion: '2025-11-25' } });
+			{ result: { protocolVersion: '2025-11-25' } },
+		);
 	});
 
 	it('rejects initialize requests without the required client information', async () => {
-		await expect(
-			handleRpcMessage({ jsonrpc: '2.0', id: 2, method: 'initialize', params: { protocolVersion: '2025-11-25' } }, auth),
-		).resolves.toMatchObject({ error: { code: -32602, message: 'Invalid initialize parameters' } });
+		sinon.assert.match(
+			await handleRpcMessage({ jsonrpc: '2.0', id: 2, method: 'initialize', params: { protocolVersion: '2025-11-25' } }, auth),
+			{ error: { code: -32602, message: 'Invalid initialize parameters' } },
+		);
 	});
 
 	it('lists the curated toolset by default', async () => {
 		const response = await handleRpcMessage({ jsonrpc: '2.0', id: 3, method: 'tools/list' }, auth);
 
-		expect(getCuratedTools).toHaveBeenCalledTimes(1);
-		expect(getExtendedTools).not.toHaveBeenCalled();
-		expect(response).toMatchObject({ result: { tools: [{ name: tool.name }] } });
+		expect(getCuratedTools.callCount).to.equal(1);
+		expect(getExtendedTools.called).to.be.false;
+		expect(response).to.have.nested.property('result.tools').with.lengthOf(1);
+		expect(response).to.have.nested.property('result.tools[0].name', tool.name);
 	});
 
 	it('lists the extended toolset when enabled', async () => {
-		settings.get.mockReturnValue(true);
-		getExtendedTools.mockReturnValue([extendedTool]);
+		settings.get.returns(true);
+		getExtendedTools.returns([extendedTool]);
 
 		const response = await handleRpcMessage({ jsonrpc: '2.0', id: 3, method: 'tools/list' }, auth);
 
-		expect(getExtendedTools).toHaveBeenCalledTimes(1);
-		expect(getCuratedTools).not.toHaveBeenCalled();
-		expect(response).toMatchObject({ result: { tools: [{ name: extendedTool.name }] } });
+		expect(getExtendedTools.callCount).to.equal(1);
+		expect(getCuratedTools.called).to.be.false;
+		expect(response).to.have.nested.property('result.tools').with.lengthOf(1);
+		expect(response).to.have.nested.property('result.tools[0].name', extendedTool.name);
 	});
 
 	it('validates tool call parameters before dispatch', async () => {
-		await expect(
-			handleRpcMessage({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: tool.name, arguments: [] } }, auth),
-		).resolves.toMatchObject({ error: { code: -32602 } });
-		expect(dispatchTool).not.toHaveBeenCalled();
+		sinon.assert.match(
+			await handleRpcMessage({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: tool.name, arguments: [] } }, auth),
+			{ error: { code: -32602 } },
+		);
+		expect(dispatchTool.called).to.be.false;
 	});
 
 	it('dispatches a known tool as the authenticated user', async () => {
-		dispatchTool.mockResolvedValue({ ok: true, status: 200, body: { message: { _id: 'message-id' } } });
+		dispatchTool.resolves({ ok: true, status: 200, body: { message: { _id: 'message-id' } } });
 
 		const response = await handleRpcMessage(
 			{ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: tool.name, arguments: { msgId: 'message-id' } } },
@@ -149,8 +158,8 @@ describe('MCP JSON-RPC server', () => {
 			'192.0.2.1',
 		);
 
-		expect(dispatchTool).toHaveBeenCalledWith(tool, { msgId: 'message-id' }, auth, '192.0.2.1', undefined);
-		expect(response).toEqual({
+		sinon.assert.calledWithExactly(dispatchTool, tool, { msgId: 'message-id' }, auth, '192.0.2.1', undefined);
+		expect(response).to.deep.equal({
 			jsonrpc: '2.0',
 			id: 4,
 			result: {
@@ -161,30 +170,41 @@ describe('MCP JSON-RPC server', () => {
 	});
 
 	it('marks unsuccessful REST responses as tool errors', async () => {
-		dispatchTool.mockResolvedValue({ ok: false, status: 403, body: { error: 'Forbidden' } });
+		dispatchTool.resolves({ ok: false, status: 403, body: { error: 'Forbidden' } });
 
-		await expect(
-			handleRpcMessage({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: tool.name, arguments: {} } }, auth),
-		).resolves.toMatchObject({ result: { isError: true, content: [{ text: JSON.stringify({ error: 'Forbidden' }) }] } });
+		const response = await handleRpcMessage(
+			{ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: tool.name, arguments: {} } },
+			auth,
+		);
+
+		expect(response).to.have.nested.property('result.isError', true);
+		expect(response).to.have.nested.property('result.content').with.lengthOf(1);
+		expect(response).to.have.nested.property('result.content[0].text', JSON.stringify({ error: 'Forbidden' }));
 	});
 
 	it('returns thrown dispatch failures as tool errors', async () => {
-		dispatchTool.mockRejectedValue(new Error('Connection failed'));
+		dispatchTool.rejects(new Error('Connection failed'));
 
-		await expect(
-			handleRpcMessage({ jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: tool.name, arguments: {} } }, auth),
-		).resolves.toMatchObject({ result: { isError: true, content: [{ text: 'Tool execution failed: Connection failed' }] } });
+		const response = await handleRpcMessage(
+			{ jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: tool.name, arguments: {} } },
+			auth,
+		);
+
+		expect(response).to.have.nested.property('result.isError', true);
+		expect(response).to.have.nested.property('result.content').with.lengthOf(1);
+		expect(response).to.have.nested.property('result.content[0].text', 'Tool execution failed: Connection failed');
 	});
 
 	it('rejects unknown tools without dispatching', async () => {
-		await expect(
-			handleRpcMessage({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'unknown', arguments: {} } }, auth),
-		).resolves.toMatchObject({ error: { code: -32602, message: 'Unknown tool: unknown' } });
-		expect(dispatchTool).not.toHaveBeenCalled();
+		sinon.assert.match(
+			await handleRpcMessage({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'unknown', arguments: {} } }, auth),
+			{ error: { code: -32602, message: 'Unknown tool: unknown' } },
+		);
+		expect(dispatchTool.called).to.be.false;
 	});
 
 	it('does not reply to notifications', async () => {
-		await expect(handleRpcMessage({ jsonrpc: '2.0', method: 'notifications/initialized' }, auth)).resolves.toBeNull();
-		await expect(handleRpcMessage({ jsonrpc: '2.0', method: 'unknown/notification' }, auth)).resolves.toBeNull();
+		await expect(handleRpcMessage({ jsonrpc: '2.0', method: 'notifications/initialized' }, auth)).to.eventually.be.null;
+		await expect(handleRpcMessage({ jsonrpc: '2.0', method: 'unknown/notification' }, auth)).to.eventually.be.null;
 	});
 });

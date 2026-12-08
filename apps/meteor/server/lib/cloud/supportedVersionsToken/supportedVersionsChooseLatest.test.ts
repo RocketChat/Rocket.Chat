@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 
 import type { SignedSupportedVersions } from '@rocket.chat/server-cloud-communication';
-import { expect } from 'expect';
+import { expect } from 'chai';
 
 import { supportedVersionsChooseLatest } from './supportedVersionsChooseLatest';
 
@@ -21,6 +21,6 @@ describe('supportedVersionsChooseLatest', () => {
 
 		const result = await supportedVersionsChooseLatest(versionFromLicense, versionFromCloud);
 
-		expect(result.timestamp).toBe(versionFromCloud.timestamp);
+		expect(result.timestamp).to.equal(versionFromCloud.timestamp);
 	});
 });

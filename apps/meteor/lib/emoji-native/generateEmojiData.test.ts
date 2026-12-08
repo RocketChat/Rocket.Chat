@@ -1,10 +1,10 @@
 import { describe, it } from 'node:test';
 
+import { expect } from 'chai';
 import type { Emoji } from 'emojibase';
 import data from 'emojibase-data/en/data.json';
 import emojibaseShortcodes from 'emojibase-data/en/shortcodes/emojibase.json';
 import joypixelsShortcodes from 'emojibase-data/en/shortcodes/joypixels.json';
-import { expect } from 'expect';
 
 import type { EmojiEntry } from './generateEmojiData';
 import { getEmojiData } from './generateEmojiData';
@@ -70,11 +70,11 @@ describe('native emoji shortcodes', () => {
 	] as const) {
 		describe(`contested shortcode :${contested}:`, () => {
 			it(`resolves to ${expected}, not ${displaced}`, () => {
-				expect(unicodeOf(contested)).toBe(expected);
+				expect(unicodeOf(contested)).to.equal(expected);
 			});
 
 			it(`leaves ${displaced} reachable as :${displacedShortcode}:`, () => {
-				expect(unicodeOf(displacedShortcode)).toBe(displaced);
+				expect(unicodeOf(displacedShortcode)).to.equal(displaced);
 			});
 		});
 	}
@@ -82,10 +82,10 @@ describe('native emoji shortcodes', () => {
 	it('falls back to emojibase for emoji joypixels never named', () => {
 		// joypixels stopped shipping, so everything added to Unicode since then only has an
 		// emojibase name — without the fallback these emoji disappear from the picker entirely
-		expect(unicodeOf('fingerprint')).toBe('🫆');
-		expect(unicodeOf('face_with_eye_bags')).toBe('🫩');
-		expect(unicodeOf('leafless_tree')).toBe('🪾');
-		expect(unicodeOf('root_vegetable')).toBe('🫜');
+		expect(unicodeOf('fingerprint')).to.equal('🫆');
+		expect(unicodeOf('face_with_eye_bags')).to.equal('🫩');
+		expect(unicodeOf('leafless_tree')).to.equal('🪾');
+		expect(unicodeOf('root_vegetable')).to.equal('🫜');
 	});
 
 	it('only backfills legacy shortcodes the presets do not provide', () => {
@@ -93,31 +93,31 @@ describe('native emoji shortcodes', () => {
 		// and, worse, hides which name is authoritative
 		const redundant = Object.keys(legacyEmojioneMap).filter((shortcode) => emojiList[`:${shortcode}:`]);
 
-		expect(redundant).toEqual([]);
+		expect(redundant).to.deep.equal([]);
 	});
 
 	it('resolves the legacy shortcodes that survived', () => {
-		expect(shortnameToUnicode(':bride_with_veil:')).toBe('👰');
-		expect(shortnameToUnicode(':bride_with_veil_tone3:')).toBe('👰🏽');
-		expect(shortnameToUnicode(':digit_zero:')).toBe('0️⃣');
-		expect(shortnameToUnicode(':tone3:')).toBe('🏽');
+		expect(shortnameToUnicode(':bride_with_veil:')).to.equal('👰');
+		expect(shortnameToUnicode(':bride_with_veil_tone3:')).to.equal('👰🏽');
+		expect(shortnameToUnicode(':digit_zero:')).to.equal('0️⃣');
+		expect(shortnameToUnicode(':tone3:')).to.equal('🏽');
 	});
 
 	it('keeps joypixels aliases of contested emoji working', () => {
-		expect(unicodeOf('point_up_2')).toBe('👆️');
-		expect(unicodeOf('cat_face')).toBe('🐱');
-		expect(unicodeOf('tram_car')).toBe('🚋');
+		expect(unicodeOf('point_up_2')).to.equal('👆️');
+		expect(unicodeOf('cat_face')).to.equal('🐱');
+		expect(unicodeOf('tram_car')).to.equal('🚋');
 	});
 
 	it('applies the same precedence to skin tone variants', () => {
-		expect(unicodeOf('point_up_tone1')).toBe('☝🏻');
-		expect(unicodeOf('point_up_2_tone1')).toBe('👆🏻');
+		expect(unicodeOf('point_up_tone1')).to.equal('☝🏻');
+		expect(unicodeOf('point_up_2_tone1')).to.equal('👆🏻');
 	});
 
 	it('resolves contested shortcodes to unicode for shortnameToUnicode consumers', () => {
-		expect(shortnameToUnicode(':up:')).toBe('🆙');
-		expect(shortnameToUnicode(':cat:')).toBe('🐱');
-		expect(shortnameToUnicode(':o:')).toBe('⭕️');
+		expect(shortnameToUnicode(':up:')).to.equal('🆙');
+		expect(shortnameToUnicode(':cat:')).to.equal('🐱');
+		expect(shortnameToUnicode(':o:')).to.equal('⭕️');
 	});
 
 	it('gives joypixels precedence for every shortcode the two presets contest', () => {
@@ -132,7 +132,7 @@ describe('native emoji shortcodes', () => {
 			}
 		}
 
-		expect(contested).toEqual([]);
+		expect(contested).to.deep.equal([]);
 	});
 
 	it('never strands an emoji without a shortcode', () => {
@@ -149,7 +149,7 @@ describe('native emoji shortcodes', () => {
 			}
 		}
 
-		expect(stranded).toEqual([]);
+		expect(stranded).to.deep.equal([]);
 	});
 
 	it('keeps every picker entry resolvable', () => {
@@ -157,7 +157,7 @@ describe('native emoji shortcodes', () => {
 			.flat()
 			.filter((shortcode) => !emojiList[`:${shortcode}:`]);
 
-		expect(unresolvable).toEqual([]);
+		expect(unresolvable).to.deep.equal([]);
 	});
 
 	it('keeps every picker entry pointing at its own emoji', () => {
@@ -166,7 +166,7 @@ describe('native emoji shortcodes', () => {
 			.flat()
 			.filter((shortcode) => emojiList[`:${shortcode}:`]?.name !== shortcode);
 
-		expect(misdirected).toEqual([]);
+		expect(misdirected).to.deep.equal([]);
 	});
 
 	it('registers the primary shortcode before any of its aliases', () => {
@@ -181,7 +181,7 @@ describe('native emoji shortcodes', () => {
 			.flat()
 			.filter((shortcode) => firstSeen.get(emojiList[`:${shortcode}:`]) !== `:${shortcode}:`);
 
-		expect(outOfOrder).toEqual([]);
+		expect(outOfOrder).to.deep.equal([]);
 	});
 
 	it('never lists a shortname that resolves to another emoji', () => {
@@ -196,6 +196,6 @@ describe('native emoji shortcodes', () => {
 			}
 		}
 
-		expect(stale).toEqual([]);
+		expect(stale).to.deep.equal([]);
 	});
 });

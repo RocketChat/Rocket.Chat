@@ -5,7 +5,7 @@ import type { IAuditServerUserActor, IUser } from '@rocket.chat/core-typings';
 import type { Updater } from '@rocket.chat/models';
 import { UpdaterImpl } from '@rocket.chat/models';
 import { mockModel } from '@rocket.chat/models/testing';
-import { expect } from 'expect';
+import { expect } from 'chai';
 
 import { UserChangedAuditStore } from './userChanged';
 import { createFakeUser } from '../../../tests/mocks/data';
@@ -124,7 +124,7 @@ describe('userChanged audit module', () => {
 
 		const event = await store.commitAuditEvent();
 
-		expect(event).toEqual([
+		expect(event).to.deep.equal([
 			'user.changed',
 			{
 				user: { _id: user._id, username: user.username },
@@ -149,7 +149,7 @@ describe('userChanged audit module', () => {
 
 		const event = await store.commitAuditEvent();
 
-		expect(event).toEqual([
+		expect(event).to.deep.equal([
 			'user.changed',
 			{
 				user: { _id: user._id, username: user.username },
@@ -174,7 +174,7 @@ describe('userChanged audit module', () => {
 
 		const event = await store.commitAuditEvent();
 
-		expect(event).toEqual([
+		expect(event).to.deep.equal([
 			'user.changed',
 			{
 				user: { _id: user._id, username: user.username },
@@ -209,7 +209,7 @@ describe('userChanged audit module', () => {
 
 		const event = await store.commitAuditEvent();
 
-		expect(event).toEqual([
+		expect(event).to.deep.equal([
 			'user.changed',
 			{
 				user: { _id: user._id, username: user.username },
@@ -254,7 +254,7 @@ describe('userChanged audit module', () => {
 
 		const event = await store.commitAuditEvent();
 
-		expect(event).toEqual([
+		expect(event).to.deep.equal([
 			'user.changed',
 			{
 				user: { _id: user._id, username: user.username },
@@ -288,7 +288,7 @@ describe('userChanged audit module', () => {
 
 		const event = await store.commitAuditEvent();
 
-		expect(event).toEqual([
+		expect(event).to.deep.equal([
 			'user.changed',
 			{
 				user: { _id: user._id, username: user.username },
@@ -310,7 +310,7 @@ describe('userChanged audit module', () => {
 
 		const event = await store.commitAuditEvent();
 
-		expect(event).toEqual([
+		expect(event).to.deep.equal([
 			'user.changed',
 			{
 				user: { _id: user._id, username: user.username },

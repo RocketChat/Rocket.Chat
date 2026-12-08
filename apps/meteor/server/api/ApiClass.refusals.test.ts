@@ -3,8 +3,8 @@ import { after, before, beforeEach, describe, it, mock } from 'node:test';
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { createNodeServer, createRootApp, mountRouter } from '@rocket.chat/http-router';
 import Ajv from 'ajv';
-import { expect } from 'expect';
-import { fn } from 'jest-mock';
+import { expect } from 'chai';
+import sinon from 'sinon';
 import request from 'supertest';
 
 import { requireFreshApi } from '../../tests/mocks/utils/requireFreshApi';
@@ -46,10 +46,10 @@ describe('APIClass refusals', () => {
 			exports: {
 				settings: {
 					get: (id: string) => mockSettingsStore.get(id),
-					watch: fn(),
-					watchMultiple: fn(),
-					watchByRegex: fn(),
-					getByRegexp: fn(() => []),
+					watch: sinon.stub(),
+					watchMultiple: sinon.stub(),
+					watchByRegex: sinon.stub(),
+					getByRegexp: sinon.stub().returns([]),
 				},
 			},
 		});
@@ -107,8 +107,8 @@ describe('APIClass refusals', () => {
 
 			const response = await request(app).get('/refusals/throws');
 
-			expect(response.statusCode).toBe(403);
-			expect(response.body).toEqual({ success: false, error: code, errorType: 'error-forbidden' });
+			expect(response.statusCode).to.equal(403);
+			expect(response.body).to.deep.equal({ success: false, error: code, errorType: 'error-forbidden' });
 		});
 	});
 
@@ -117,8 +117,8 @@ describe('APIClass refusals', () => {
 
 		const response = await request(app).get('/refusals/throws');
 
-		expect(response.statusCode).toBe(403);
-		expect(response.body).toEqual({ success: false, error: 'Unauthorized', errorType: 'error-forbidden' });
+		expect(response.statusCode).to.equal(403);
+		expect(response.body).to.deep.equal({ success: false, error: 'Unauthorized', errorType: 'error-forbidden' });
 	});
 
 	it('answers a refusal thrown as a ClientSafeError without a reason with the default message', async () => {
@@ -126,7 +126,7 @@ describe('APIClass refusals', () => {
 
 		const response = await request(app).get('/refusals/throws');
 
-		expect(response.statusCode).toBe(403);
-		expect(response.body).toEqual({ success: false, error: 'You are not allowed to do this', errorType: 'error-forbidden' });
+		expect(response.statusCode).to.equal(403);
+		expect(response.body).to.deep.equal({ success: false, error: 'You are not allowed to do this', errorType: 'error-forbidden' });
 	});
 });

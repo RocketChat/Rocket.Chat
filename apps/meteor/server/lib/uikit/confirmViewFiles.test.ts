@@ -1,12 +1,12 @@
 import { before, beforeEach, describe, it } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
-import { expect } from 'expect';
-import { fn } from 'jest-mock';
+import { expect } from 'chai';
+import sinon from 'sinon';
 
 import { confirmViewFiles } from './confirmViewFiles';
 
-const mockConfirmTemporaryFile = fn();
+const mockConfirmTemporaryFile = sinon.stub();
 
 const fileInput = (overrides: Record<string, unknown> = {}) => ({
 	type: 'input',
@@ -20,13 +20,13 @@ describe('confirmViewFiles', () => {
 		mockModel('Uploads', { confirmTemporaryFile: mockConfirmTemporaryFile });
 	});
 	beforeEach(() => {
-		mockConfirmTemporaryFile.mockReset();
+		mockConfirmTemporaryFile.reset();
 	});
 
 	it('confirms the files listed in the state of a file_input, for the submitting user', async () => {
 		await confirmViewFiles({ blocks: [fileInput()], state: { block: { files: ['a', 'b'] } } }, 'user');
 
-		expect(mockConfirmTemporaryFile.mock.calls).toEqual([
+		expect(mockConfirmTemporaryFile.args).to.deep.equal([
 			['a', 'user'],
 			['b', 'user'],
 		]);
@@ -35,19 +35,19 @@ describe('confirmViewFiles', () => {
 	it('reads the block id from the element when it carries its own', async () => {
 		await confirmViewFiles({ blocks: [fileInput({ blockId: 'own' })], state: { own: { files: ['a'] } } }, 'user');
 
-		expect(mockConfirmTemporaryFile).toHaveBeenCalledWith('a', 'user');
+		sinon.assert.calledWithExactly(mockConfirmTemporaryFile, 'a', 'user');
 	});
 
 	it('confirms each file once and ignores values that are not file ids', async () => {
 		await confirmViewFiles({ blocks: [fileInput()], state: { block: { files: ['a', 'a', 7, null] } } }, 'user');
 
-		expect(mockConfirmTemporaryFile).toHaveBeenCalledTimes(1);
+		expect(mockConfirmTemporaryFile.callCount).to.equal(1);
 	});
 
 	it('does not confirm more files than the element allows', async () => {
 		await confirmViewFiles({ blocks: [fileInput({ max_files: 1 })], state: { block: { files: ['a', 'b'] } } }, 'user');
 
-		expect(mockConfirmTemporaryFile.mock.calls).toEqual([['a', 'user']]);
+		expect(mockConfirmTemporaryFile.args).to.deep.equal([['a', 'user']]);
 	});
 
 	it('ignores state of elements that are not file inputs', async () => {
@@ -55,13 +55,13 @@ describe('confirmViewFiles', () => {
 
 		await confirmViewFiles({ blocks, state: { block: { files: ['a'] } } }, 'user');
 
-		expect(mockConfirmTemporaryFile).not.toHaveBeenCalled();
+		expect(mockConfirmTemporaryFile.called).to.be.false;
 	});
 
 	it('confirms nothing for a visitor', async () => {
 		await confirmViewFiles({ blocks: [fileInput()], state: { block: { files: ['a'] } } }, undefined);
 
-		expect(mockConfirmTemporaryFile).not.toHaveBeenCalled();
+		expect(mockConfirmTemporaryFile.called).to.be.false;
 	});
 
 	it('confirms the files of file inputs nested in container, layout and conditional blocks', async () => {
@@ -73,7 +73,7 @@ describe('confirmViewFiles', () => {
 
 		await confirmViewFiles({ blocks, state: { block: { one: ['a'], two: ['b'], three: ['c'] } } }, 'user');
 
-		expect(mockConfirmTemporaryFile.mock.calls).toEqual([
+		expect(mockConfirmTemporaryFile.args).to.deep.equal([
 			['a', 'user'],
 			['b', 'user'],
 			['c', 'user'],
@@ -88,7 +88,7 @@ describe('confirmViewFiles', () => {
 			'user',
 		);
 
-		expect(mockConfirmTemporaryFile.mock.calls).toEqual([['a', 'user']]);
+		expect(mockConfirmTemporaryFile.args).to.deep.equal([['a', 'user']]);
 	});
 
 	it('does not look under the block id of a conditional block, nor confirm files of a branch the web client does not draw', async () => {
@@ -106,6 +106,6 @@ describe('confirmViewFiles', () => {
 
 		await confirmViewFiles({ blocks, state: { holder: { files: ['a'] }, cond: { files: ['b'] }, block: { other: ['c'] } } }, 'user');
 
-		expect(mockConfirmTemporaryFile.mock.calls).toEqual([['a', 'user']]);
+		expect(mockConfirmTemporaryFile.args).to.deep.equal([['a', 'user']]);
 	});
 });

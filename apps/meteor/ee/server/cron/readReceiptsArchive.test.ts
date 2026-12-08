@@ -1,30 +1,27 @@
 import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
-import { expect } from 'expect';
-import { ModuleMocker } from 'jest-mock';
+import { expect } from 'chai';
 import sinon from 'sinon';
 
 import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
 
-const mocks = new ModuleMocker(globalThis);
-
 const settings = {
-	get: mocks.fn<(key: string) => unknown>(),
-	watch: mocks.fn(),
+	get: sinon.stub<[string], unknown>(),
+	watch: sinon.stub(),
 };
 
 const readReceiptsModel = {
-	findOlderThan: mocks.fn<(cutoff: Date) => unknown>(),
-	removeByIds: mocks.fn<(...args: unknown[]) => Promise<unknown>>(),
+	findOlderThan: sinon.stub<[Date], unknown>(),
+	removeByIds: sinon.stub<unknown[], Promise<unknown>>(),
 };
 
 const readReceiptsArchiveModel = {
-	insertMany: mocks.fn<(...args: unknown[]) => Promise<unknown>>(),
+	insertMany: sinon.stub<unknown[], Promise<unknown>>(),
 };
 
 const messagesModel = {
-	setReceiptsArchivedById: mocks.fn<(...args: unknown[]) => Promise<unknown>>(),
+	setReceiptsArchivedById: sinon.stub<unknown[], Promise<unknown>>(),
 };
 
 describe('Read Receipts Archive', () => {
@@ -35,9 +32,9 @@ describe('Read Receipts Archive', () => {
 	before(() => {
 		mock.module('@rocket.chat/logger', {
 			exports: {
-				Logger: mocks.fn().mockImplementation(() => ({
-					info: mocks.fn(),
-					error: mocks.fn(),
+				Logger: sinon.stub().callsFake(() => ({
+					info: sinon.stub(),
+					error: sinon.stub(),
 				})),
 			},
 		});
@@ -45,9 +42,9 @@ describe('Read Receipts Archive', () => {
 		mock.module('@rocket.chat/cron', {
 			exports: {
 				cronJobs: {
-					add: mocks.fn(),
-					has: mocks.fn(),
-					remove: mocks.fn(),
+					add: sinon.stub(),
+					has: sinon.stub(),
+					remove: sinon.stub(),
 				},
 			},
 		});
@@ -62,7 +59,12 @@ describe('Read Receipts Archive', () => {
 	});
 
 	beforeEach(() => {
-		mocks.clearAllMocks();
+		settings.get.resetHistory();
+		settings.watch.resetHistory();
+		readReceiptsModel.findOlderThan.resetHistory();
+		readReceiptsModel.removeByIds.resetHistory();
+		readReceiptsArchiveModel.insertMany.resetHistory();
+		messagesModel.setReceiptsArchivedById.resetHistory();
 		clock = sinon.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
 	});
 
@@ -71,54 +73,54 @@ describe('Read Receipts Archive', () => {
 	});
 
 	it('should use default retention days and batch size when settings are not available', async () => {
-		settings.get.mockReturnValue(undefined);
+		settings.get.returns(undefined);
 
-		const limitMock = mocks.fn().mockReturnValue({ toArray: mocks.fn<(...args: unknown[]) => Promise<unknown>>().mockResolvedValue([]) });
-		readReceiptsModel.findOlderThan.mockReturnValue({ limit: limitMock });
+		const limitMock = sinon.stub().returns({ toArray: sinon.stub<unknown[], Promise<unknown>>().resolves([]) });
+		readReceiptsModel.findOlderThan.returns({ limit: limitMock });
 
 		await archiveOldReadReceipts();
 
-		expect(readReceiptsModel.findOlderThan).toHaveBeenCalled();
-		expect(limitMock).toHaveBeenCalledWith(10000); // Default batch size
-		const cutoffDate = readReceiptsModel.findOlderThan.mock.calls[0][0];
+		expect(readReceiptsModel.findOlderThan.called).to.be.true;
+		sinon.assert.calledWithExactly(limitMock, 10000); // Default batch size
+		const cutoffDate = readReceiptsModel.findOlderThan.args[0][0];
 		const daysDiff = Math.floor((Date.now() - cutoffDate.getTime()) / (24 * 60 * 60 * 1000));
-		expect(daysDiff).toBe(30); // Default 30 days
+		expect(daysDiff).to.equal(30); // Default 30 days
 	});
 
 	it('should use configured retention days and batch size', async () => {
-		settings.get.mockImplementation((key: string) => {
+		settings.get.callsFake((key: string) => {
 			if (key === 'Message_Read_Receipt_Archive_Retention_Days') return 45;
 			if (key === 'Message_Read_Receipt_Archive_Batch_Size') return 5000;
 			return undefined;
 		});
 
-		const limitMock = mocks.fn().mockReturnValue({ toArray: mocks.fn<(...args: unknown[]) => Promise<unknown>>().mockResolvedValue([]) });
-		readReceiptsModel.findOlderThan.mockReturnValue({ limit: limitMock });
+		const limitMock = sinon.stub().returns({ toArray: sinon.stub<unknown[], Promise<unknown>>().resolves([]) });
+		readReceiptsModel.findOlderThan.returns({ limit: limitMock });
 
 		await archiveOldReadReceipts();
 
-		expect(readReceiptsModel.findOlderThan).toHaveBeenCalled();
-		expect(limitMock).toHaveBeenCalledWith(5000); // Custom batch size
-		const cutoffDate = readReceiptsModel.findOlderThan.mock.calls[0][0];
+		expect(readReceiptsModel.findOlderThan.called).to.be.true;
+		sinon.assert.calledWithExactly(limitMock, 5000); // Custom batch size
+		const cutoffDate = readReceiptsModel.findOlderThan.args[0][0];
 		const daysDiff = Math.floor((Date.now() - cutoffDate.getTime()) / (24 * 60 * 60 * 1000));
-		expect(daysDiff).toBe(45);
+		expect(daysDiff).to.equal(45);
 	});
 
 	it('should not process when no old receipts found', async () => {
-		settings.get.mockReturnValue(30);
+		settings.get.returns(30);
 
-		const limitMock = mocks.fn().mockReturnValue({ toArray: mocks.fn<(...args: unknown[]) => Promise<unknown>>().mockResolvedValue([]) });
-		readReceiptsModel.findOlderThan.mockReturnValue({ limit: limitMock });
+		const limitMock = sinon.stub().returns({ toArray: sinon.stub<unknown[], Promise<unknown>>().resolves([]) });
+		readReceiptsModel.findOlderThan.returns({ limit: limitMock });
 
 		await archiveOldReadReceipts();
 
-		expect(readReceiptsArchiveModel.insertMany).not.toHaveBeenCalled();
-		expect(messagesModel.setReceiptsArchivedById).not.toHaveBeenCalled();
-		expect(readReceiptsModel.removeByIds).not.toHaveBeenCalled();
+		expect(readReceiptsArchiveModel.insertMany.called).to.be.false;
+		expect(messagesModel.setReceiptsArchivedById.called).to.be.false;
+		expect(readReceiptsModel.removeByIds.called).to.be.false;
 	});
 
 	it('should archive old receipts in single batch and mark messages', async () => {
-		settings.get.mockReturnValue(30);
+		settings.get.returns(30);
 
 		const oldReceipts = [
 			{ _id: '1', messageId: 'msg1', userId: 'user1', ts: new Date('2020-01-01') },
@@ -126,28 +128,26 @@ describe('Read Receipts Archive', () => {
 			{ _id: '3', messageId: 'msg1', userId: 'user3', ts: new Date('2020-01-03') },
 		];
 
-		const limitMock = mocks
-			.fn()
-			.mockReturnValue({ toArray: mocks.fn<(...args: unknown[]) => Promise<unknown>>().mockResolvedValue(oldReceipts) });
-		readReceiptsModel.findOlderThan.mockReturnValue({ limit: limitMock });
-		readReceiptsArchiveModel.insertMany.mockResolvedValue({ insertedCount: 3 });
-		messagesModel.setReceiptsArchivedById.mockResolvedValue({ modifiedCount: 2 });
-		readReceiptsModel.removeByIds.mockResolvedValue({ deletedCount: 3 });
+		const limitMock = sinon.stub().returns({ toArray: sinon.stub<unknown[], Promise<unknown>>().resolves(oldReceipts) });
+		readReceiptsModel.findOlderThan.returns({ limit: limitMock });
+		readReceiptsArchiveModel.insertMany.resolves({ insertedCount: 3 });
+		messagesModel.setReceiptsArchivedById.resolves({ modifiedCount: 2 });
+		readReceiptsModel.removeByIds.resolves({ deletedCount: 3 });
 
 		await archiveOldReadReceipts();
 
 		// Verify insertMany was called with receipts
-		expect(readReceiptsArchiveModel.insertMany).toHaveBeenCalledWith(oldReceipts, { ordered: false });
+		sinon.assert.calledWithExactly(readReceiptsArchiveModel.insertMany, oldReceipts, { ordered: false });
 
 		// Verify messages were marked
-		expect(messagesModel.setReceiptsArchivedById).toHaveBeenCalledWith(['msg1', 'msg2'], true);
+		sinon.assert.calledWithExactly(messagesModel.setReceiptsArchivedById, ['msg1', 'msg2'], true);
 
 		// Verify old receipts were deleted by ID
-		expect(readReceiptsModel.removeByIds).toHaveBeenCalledWith(['1', '2', '3']);
+		sinon.assert.calledWithExactly(readReceiptsModel.removeByIds, ['1', '2', '3']);
 	});
 
 	it('should process multiple batches with delay', async () => {
-		settings.get.mockImplementation((key: string) => {
+		settings.get.callsFake((key: string) => {
 			if (key === 'Message_Read_Receipt_Archive_Retention_Days') return 30;
 			if (key === 'Message_Read_Receipt_Archive_Batch_Size') return 2;
 			return undefined;
@@ -160,8 +160,8 @@ describe('Read Receipts Archive', () => {
 		const batch2 = [{ _id: '3', messageId: 'msg3', userId: 'user3', ts: new Date('2020-01-03') }];
 
 		let callCount = 0;
-		const limitMock = mocks.fn().mockImplementation(() => ({
-			toArray: mocks.fn().mockImplementation(() => {
+		const limitMock = sinon.stub().callsFake(() => ({
+			toArray: sinon.stub().callsFake(() => {
 				callCount++;
 				if (callCount === 1) return Promise.resolve(batch1);
 				if (callCount === 2) return Promise.resolve(batch2);
@@ -169,10 +169,10 @@ describe('Read Receipts Archive', () => {
 			}),
 		}));
 
-		readReceiptsModel.findOlderThan.mockReturnValue({ limit: limitMock });
-		readReceiptsArchiveModel.insertMany.mockResolvedValue({ insertedCount: 2 });
-		messagesModel.setReceiptsArchivedById.mockResolvedValue({ modifiedCount: 1 });
-		readReceiptsModel.removeByIds.mockResolvedValue({ deletedCount: 2 });
+		readReceiptsModel.findOlderThan.returns({ limit: limitMock });
+		readReceiptsArchiveModel.insertMany.resolves({ insertedCount: 2 });
+		messagesModel.setReceiptsArchivedById.resolves({ modifiedCount: 1 });
+		readReceiptsModel.removeByIds.resolves({ deletedCount: 2 });
 
 		const archivePromise = archiveOldReadReceipts();
 
@@ -181,51 +181,47 @@ describe('Read Receipts Archive', () => {
 		await archivePromise;
 
 		// Should process 2 batches
-		expect(readReceiptsArchiveModel.insertMany).toHaveBeenCalledTimes(2);
-		expect(messagesModel.setReceiptsArchivedById).toHaveBeenCalledTimes(2);
-		expect(readReceiptsModel.removeByIds).toHaveBeenCalledTimes(2);
+		expect(readReceiptsArchiveModel.insertMany.callCount).to.equal(2);
+		expect(messagesModel.setReceiptsArchivedById.callCount).to.equal(2);
+		expect(readReceiptsModel.removeByIds.callCount).to.equal(2);
 	});
 
 	it('should handle duplicate key errors gracefully', async () => {
-		settings.get.mockReturnValue(30);
+		settings.get.returns(30);
 
 		const oldReceipts = [{ _id: '1', messageId: 'msg1', userId: 'user1', ts: new Date('2020-01-01') }];
 
-		const limitMock = mocks
-			.fn()
-			.mockReturnValue({ toArray: mocks.fn<(...args: unknown[]) => Promise<unknown>>().mockResolvedValue(oldReceipts) });
-		readReceiptsModel.findOlderThan.mockReturnValue({ limit: limitMock });
+		const limitMock = sinon.stub().returns({ toArray: sinon.stub<unknown[], Promise<unknown>>().resolves(oldReceipts) });
+		readReceiptsModel.findOlderThan.returns({ limit: limitMock });
 
 		// Simulate duplicate key error
 		const duplicateError = Object.assign(new Error('Duplicate key'), {
 			code: 11000,
 			result: { insertedCount: 0 },
 		});
-		readReceiptsArchiveModel.insertMany.mockRejectedValue(duplicateError);
-		messagesModel.setReceiptsArchivedById.mockResolvedValue({ modifiedCount: 1 });
-		readReceiptsModel.removeByIds.mockResolvedValue({ deletedCount: 1 });
+		readReceiptsArchiveModel.insertMany.rejects(duplicateError);
+		messagesModel.setReceiptsArchivedById.resolves({ modifiedCount: 1 });
+		readReceiptsModel.removeByIds.resolves({ deletedCount: 1 });
 
 		await archiveOldReadReceipts();
 
 		// Should continue despite duplicate error
-		expect(messagesModel.setReceiptsArchivedById).toHaveBeenCalled();
-		expect(readReceiptsModel.removeByIds).toHaveBeenCalled();
+		expect(messagesModel.setReceiptsArchivedById.called).to.be.true;
+		expect(readReceiptsModel.removeByIds.called).to.be.true;
 	});
 
 	it('should rethrow non-duplicate errors', async () => {
-		settings.get.mockReturnValue(30);
+		settings.get.returns(30);
 
 		const oldReceipts = [{ _id: '1', messageId: 'msg1', userId: 'user1', ts: new Date('2020-01-01') }];
 
-		const limitMock = mocks
-			.fn()
-			.mockReturnValue({ toArray: mocks.fn<(...args: unknown[]) => Promise<unknown>>().mockResolvedValue(oldReceipts) });
-		readReceiptsModel.findOlderThan.mockReturnValue({ limit: limitMock });
+		const limitMock = sinon.stub().returns({ toArray: sinon.stub<unknown[], Promise<unknown>>().resolves(oldReceipts) });
+		readReceiptsModel.findOlderThan.returns({ limit: limitMock });
 
 		// Simulate other error
 		const otherError = new Error('Connection failed');
-		readReceiptsArchiveModel.insertMany.mockRejectedValue(otherError);
+		readReceiptsArchiveModel.insertMany.rejects(otherError);
 
-		await expect(archiveOldReadReceipts()).rejects.toThrow('Connection failed');
+		await expect(archiveOldReadReceipts()).to.be.rejectedWith('Connection failed');
 	});
 });

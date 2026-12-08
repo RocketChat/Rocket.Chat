@@ -3,24 +3,23 @@ import { after, before, beforeEach, describe, it, mock } from 'node:test';
 import { ExchangeError } from '@rocket.chat/exchange';
 import type { ExchangeContact, ExchangeContactPhoto, ExchangeContactUpsert, IExchangeProvider, Page } from '@rocket.chat/exchange';
 import { mockModel } from '@rocket.chat/models/testing';
-import { expect } from 'expect';
-import { ModuleMocker } from 'jest-mock';
+import { expect } from 'chai';
+import sinon from 'sinon';
 
 import { requireFresh } from '../../../../../../tests/mocks/utils/requireFresh';
 
-const mocks = new ModuleMocker(globalThis);
-const bulkUpsertImported = mocks.fn<(records: Record<string, unknown>[], ...rest: unknown[]) => Promise<unknown>>();
-const deleteImportedByExternalIds = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
-const deleteImportedOutsideSet = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
-const findImportedByFolder = mocks.fn();
-const findOneByUserIdAndFolder = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
-const saveCursor = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
-const setLastError = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
-const clearCursor = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
-const saveContactAvatar = mocks.fn();
-const deleteContactAvatars = mocks.fn();
-const deleteFolderContactAvatars = mocks.fn();
-const settingsGet = mocks.fn<(key: string) => unknown>();
+const bulkUpsertImported = sinon.stub();
+const deleteImportedByExternalIds = sinon.stub();
+const deleteImportedOutsideSet = sinon.stub();
+const findImportedByFolder = sinon.stub();
+const findOneByUserIdAndFolder = sinon.stub();
+const saveCursor = sinon.stub();
+const setLastError = sinon.stub();
+const clearCursor = sinon.stub();
+const saveContactAvatar = sinon.stub();
+const deleteContactAvatars = sinon.stub();
+const deleteFolderContactAvatars = sinon.stub();
+const settingsGet = sinon.stub<[string], unknown>();
 const UID = 'uid';
 const MAILBOX = 'user@corp.example';
 const FOLDER = 'default';
@@ -52,16 +51,16 @@ const providerReturning = (id: 'graph' | 'ews', ...pages: Page<ExchangeContact>[
 	return {
 		id,
 		capabilities: { supportsWebhooks: false, syncsFavorites: id === 'ews' },
-		testConnection: mocks.fn(),
-		listContacts: mocks.fn(async () => queue.shift() ?? page([])),
-		getContactPhotos: mocks.fn(async function* () {
+		testConnection: sinon.stub(),
+		listContacts: sinon.stub().callsFake(async () => queue.shift() ?? page([])),
+		getContactPhotos: sinon.stub().callsFake(async function* () {
 			yield* [];
 		}),
 	} as unknown as IExchangeProvider;
 };
 
 const photosOf = (provider: IExchangeProvider, photos: ExchangeContactPhoto[], failure?: Error): void => {
-	(provider as any).getContactPhotos = mocks.fn(async function* () {
+	(provider as any).getContactPhotos = sinon.stub().callsFake(async function* () {
 		yield* photos;
 
 		if (failure) {
@@ -78,16 +77,16 @@ const photo = (externalId: string): ExchangeContactPhoto => ({
 });
 
 const storedContacts = (rows: { _id: string; externalId: string }[]): void => {
-	findImportedByFolder.mockReturnValue({
+	findImportedByFolder.returns({
 		async *[Symbol.asyncIterator]() {
 			yield* rows;
 		},
 	});
 };
 
-const importedExternalIds = (): string[] => (bulkUpsertImported.mock.calls[0][0] as { externalId: string }[]).map((c) => c.externalId);
+const importedExternalIds = (): string[] => (bulkUpsertImported.getCall(0).args[0] as { externalId: string }[]).map((c) => c.externalId);
 
-const importedPhones = () => (bulkUpsertImported.mock.calls[0][0] as { phones: unknown[] }[])[0].phones;
+const importedPhones = () => (bulkUpsertImported.getCall(0).args[0] as { phones: unknown[] }[])[0].phones;
 
 const syncedState = (over: Record<string, unknown> = {}) => ({
 	cursor: 'saved',
@@ -128,44 +127,55 @@ describe('syncContactFolder', () => {
 	});
 
 	beforeEach(() => {
-		mocks.clearAllMocks();
-		findOneByUserIdAndFolder.mockResolvedValue(null);
-		bulkUpsertImported.mockResolvedValue({ matchedCount: 0, modifiedCount: 0, upsertedCount: 0 });
-		deleteImportedByExternalIds.mockResolvedValue({ deletedCount: 0 });
-		deleteImportedOutsideSet.mockResolvedValue({ deletedCount: 0 });
-		saveCursor.mockResolvedValue(undefined);
-		setLastError.mockResolvedValue(undefined);
-		clearCursor.mockResolvedValue(undefined);
-		settingsGet.mockReturnValue(false);
+		bulkUpsertImported.resetHistory();
+		deleteImportedByExternalIds.resetHistory();
+		deleteImportedOutsideSet.resetHistory();
+		findImportedByFolder.resetHistory();
+		findOneByUserIdAndFolder.resetHistory();
+		saveCursor.resetHistory();
+		setLastError.resetHistory();
+		clearCursor.resetHistory();
+		saveContactAvatar.resetHistory();
+		deleteContactAvatars.resetHistory();
+		deleteFolderContactAvatars.resetHistory();
+		settingsGet.resetHistory();
+		findOneByUserIdAndFolder.resolves(null);
+		bulkUpsertImported.resolves({ matchedCount: 0, modifiedCount: 0, upsertedCount: 0 });
+		deleteImportedByExternalIds.resolves({ deletedCount: 0 });
+		deleteImportedOutsideSet.resolves({ deletedCount: 0 });
+		saveCursor.resolves(undefined);
+		setLastError.resolves(undefined);
+		clearCursor.resolves(undefined);
+		settingsGet.returns(false);
 		storedContacts([]);
 	});
 
 	describe('reusing a stored cursor', () => {
 		it('resumes from it when the mailbox and the provider are the ones that produced it', async () => {
-			findOneByUserIdAndFolder.mockResolvedValue(syncedState());
+			findOneByUserIdAndFolder.resolves(syncedState());
 			const provider = providerReturning('graph', page([upsert('A')]));
 
 			await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-			expect(provider.listContacts).toHaveBeenCalledWith(MAILBOX, FOLDER, 'saved');
+			sinon.assert.calledWithExactly(provider.listContacts as sinon.SinonStub, MAILBOX, FOLDER, 'saved');
 		});
 
 		it('reads from scratch after a provider switch, whose ids and cursor mean nothing to the new one', async () => {
-			findOneByUserIdAndFolder.mockResolvedValue(syncedState({ provider: 'ews' }));
+			findOneByUserIdAndFolder.resolves(syncedState({ provider: 'ews' }));
 			const provider = providerReturning('graph', page([upsert('A')]));
 
 			await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-			expect(provider.listContacts).toHaveBeenCalledWith(MAILBOX, FOLDER, undefined);
+			sinon.assert.calledWithExactly(provider.listContacts as sinon.SinonStub, MAILBOX, FOLDER, undefined);
 		});
 
 		it('reads from scratch when the mailbox behind the folder changed', async () => {
-			findOneByUserIdAndFolder.mockResolvedValue(syncedState({ mailbox: 'someone.else@corp.example' }));
+			findOneByUserIdAndFolder.resolves(syncedState({ mailbox: 'someone.else@corp.example' }));
 			const provider = providerReturning('graph', page([upsert('A')]));
 
 			await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-			expect(provider.listContacts).toHaveBeenCalledWith(MAILBOX, FOLDER, undefined);
+			sinon.assert.calledWithExactly(provider.listContacts as sinon.SinonStub, MAILBOX, FOLDER, undefined);
 		});
 	});
 
@@ -175,8 +185,8 @@ describe('syncContactFolder', () => {
 
 			await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-			expect(importedExternalIds()).toEqual(['A']);
-			expect(deleteImportedByExternalIds).not.toHaveBeenCalled();
+			expect(importedExternalIds()).to.deep.equal(['A']);
+			expect(deleteImportedByExternalIds.called).to.be.false;
 		});
 
 		it('lets a later deletion win over an earlier upsert of the same contact', async () => {
@@ -184,8 +194,8 @@ describe('syncContactFolder', () => {
 
 			await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-			expect(importedExternalIds()).toEqual([]);
-			expect(deleteImportedByExternalIds).toHaveBeenCalledWith(UID, FOLDER, ['A']);
+			expect(importedExternalIds()).to.deep.equal([]);
+			sinon.assert.calledWithExactly(deleteImportedByExternalIds, UID, FOLDER, ['A']);
 		});
 	});
 
@@ -195,16 +205,16 @@ describe('syncContactFolder', () => {
 
 			await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-			expect(deleteImportedOutsideSet).toHaveBeenCalledWith(UID, FOLDER, ['A', 'B']);
+			sinon.assert.calledWithExactly(deleteImportedOutsideSet, UID, FOLDER, ['A', 'B']);
 		});
 
 		it('never prunes a delta resumed from a stored cursor, which carries changes rather than the folder', async () => {
-			findOneByUserIdAndFolder.mockResolvedValue(syncedState());
+			findOneByUserIdAndFolder.resolves(syncedState());
 			const provider = providerReturning('graph', page([upsert('A')]));
 
 			await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-			expect(deleteImportedOutsideSet).not.toHaveBeenCalled();
+			expect(deleteImportedOutsideSet.called).to.be.false;
 		});
 
 		it('never prunes when a provider came up short, because the collection is missing contacts it still holds', async () => {
@@ -212,7 +222,7 @@ describe('syncContactFolder', () => {
 
 			await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-			expect(deleteImportedOutsideSet).not.toHaveBeenCalled();
+			expect(deleteImportedOutsideSet.called).to.be.false;
 		});
 
 		it('drops the avatars of the pruned contacts first, since the contacts are what the photos are reached through', async () => {
@@ -220,18 +230,18 @@ describe('syncContactFolder', () => {
 
 			await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-			expect(deleteFolderContactAvatars).toHaveBeenCalledWith(UID, FOLDER, { notIn: ['A'] });
-			expect(deleteFolderContactAvatars.mock.invocationCallOrder[0]).toBeLessThan(deleteImportedOutsideSet.mock.invocationCallOrder[0]);
+			sinon.assert.calledWithExactly(deleteFolderContactAvatars, UID, FOLDER, { notIn: ['A'] });
+			expect(deleteFolderContactAvatars.getCall(0).calledBefore(deleteImportedOutsideSet.getCall(0))).to.be.true;
 		});
 
 		it('drops the avatars of the removed contacts before the contacts themselves', async () => {
-			findOneByUserIdAndFolder.mockResolvedValue(syncedState());
+			findOneByUserIdAndFolder.resolves(syncedState());
 			const provider = providerReturning('graph', page([deletion('A')]));
 
 			await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-			expect(deleteFolderContactAvatars).toHaveBeenCalledWith(UID, FOLDER, { in: ['A'] });
-			expect(deleteFolderContactAvatars.mock.invocationCallOrder[0]).toBeLessThan(deleteImportedByExternalIds.mock.invocationCallOrder[0]);
+			sinon.assert.calledWithExactly(deleteFolderContactAvatars, UID, FOLDER, { in: ['A'] });
+			expect(deleteFolderContactAvatars.getCall(0).calledBefore(deleteImportedByExternalIds.getCall(0))).to.be.true;
 		});
 	});
 
@@ -241,7 +251,7 @@ describe('syncContactFolder', () => {
 
 			await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-			expect(importedPhones()).toEqual([{ raw: '011 4321-1000', e164: '+541143211000', label: 'work' }]);
+			expect(importedPhones()).to.deep.equal([{ raw: '011 4321-1000', e164: '+541143211000', label: 'work' }]);
 		});
 
 		it('carries a field Outlook cleared as undefined, which is what tells the upsert to remove it', async () => {
@@ -249,12 +259,12 @@ describe('syncContactFolder', () => {
 
 			await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-			const [imported] = bulkUpsertImported.mock.calls[0][0] as Record<string, unknown>[];
+			const [imported] = bulkUpsertImported.getCall(0).args[0] as Record<string, unknown>[];
 
-			expect(imported.givenName).toBe('Ada');
-			expect(imported).toHaveProperty('surname', undefined);
-			expect(imported).toHaveProperty('companyName', undefined);
-			expect(imported).toHaveProperty('officeLocation', undefined);
+			expect(imported.givenName).to.equal('Ada');
+			expect(imported).to.have.property('surname', undefined);
+			expect(imported).to.have.property('companyName', undefined);
+			expect(imported).to.have.property('officeLocation', undefined);
 		});
 
 		it('stamps each contact with the provider it came from', async () => {
@@ -262,7 +272,7 @@ describe('syncContactFolder', () => {
 
 			await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-			expect(bulkUpsertImported.mock.calls[0][0][0]).toHaveProperty('syncProvider', 'graph');
+			expect(bulkUpsertImported.getCall(0).args[0][0]).to.have.property('syncProvider', 'graph');
 		});
 
 		(
@@ -276,7 +286,7 @@ describe('syncContactFolder', () => {
 
 				await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-				expect('favorite' in bulkUpsertImported.mock.calls[0][0][0]).toBe(kept);
+				expect('favorite' in bulkUpsertImported.getCall(0).args[0][0]).to.equal(kept);
 			});
 		});
 
@@ -285,54 +295,54 @@ describe('syncContactFolder', () => {
 
 			await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-			expect(importedPhones()).toEqual([{ raw: 'ext. 204' }]);
+			expect(importedPhones()).to.deep.equal([{ raw: 'ext. 204' }]);
 		});
 	});
 
 	describe('gathering photos', () => {
 		describe('with Exchange_Contacts_Sync_Avatars enabled', () => {
 			beforeEach(() => {
-				settingsGet.mockReturnValue(true);
+				settingsGet.returns(true);
 			});
 
 			it('covers the whole folder the first time the setting is on, which a delta would never bring back', async () => {
-				findOneByUserIdAndFolder.mockResolvedValue(syncedState());
+				findOneByUserIdAndFolder.resolves(syncedState());
 				storedContacts([{ _id: 'c1', externalId: 'A' }]);
 				const provider = providerReturning('graph', page([]));
 
 				await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-				expect(findImportedByFolder).toHaveBeenCalledWith(UID, FOLDER, undefined, expect.anything());
-				expect(provider.getContactPhotos).toHaveBeenCalledWith(MAILBOX, FOLDER, ['A']);
+				sinon.assert.calledWithExactly(findImportedByFolder, UID, FOLDER, undefined, sinon.match.defined);
+				sinon.assert.calledWithExactly(provider.getContactPhotos as sinon.SinonStub, MAILBOX, FOLDER, ['A']);
 			});
 
 			it('asks only for what changed once the folder has been covered', async () => {
-				findOneByUserIdAndFolder.mockResolvedValue(syncedState({ avatarsSyncedAt: new Date() }));
+				findOneByUserIdAndFolder.resolves(syncedState({ avatarsSyncedAt: new Date() }));
 				storedContacts([{ _id: 'c1', externalId: 'A' }]);
 				const provider = providerReturning('graph', page([upsert('A')]));
 
 				await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-				expect(findImportedByFolder).toHaveBeenCalledWith(UID, FOLDER, { in: ['A'] }, expect.anything());
+				sinon.assert.calledWithExactly(findImportedByFolder, UID, FOLDER, { in: ['A'] }, sinon.match.defined);
 			});
 
 			it('keeps the folder marked as covered, so the sweep does not come back on the next run', async () => {
-				findOneByUserIdAndFolder.mockResolvedValue(syncedState({ avatarsSyncedAt: new Date() }));
+				findOneByUserIdAndFolder.resolves(syncedState({ avatarsSyncedAt: new Date() }));
 				storedContacts([{ _id: 'c1', externalId: 'A' }]);
 				const provider = providerReturning('graph', page([upsert('A')]));
 
 				await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-				expect(saveCursor.mock.calls[0][5]).toBeInstanceOf(Date);
+				expect(saveCursor.getCall(0).args[5]).to.be.instanceOf(Date);
 			});
 
 			it('skips the pass entirely when nothing changed and the folder is already covered', async () => {
-				findOneByUserIdAndFolder.mockResolvedValue(syncedState({ avatarsSyncedAt: new Date() }));
+				findOneByUserIdAndFolder.resolves(syncedState({ avatarsSyncedAt: new Date() }));
 				const provider = providerReturning('graph', page([]));
 
 				await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-				expect(provider.getContactPhotos).not.toHaveBeenCalled();
+				expect((provider.getContactPhotos as sinon.SinonStub).called).to.be.false;
 			});
 
 			it('stores the photo against the contact it belongs to', async () => {
@@ -342,7 +352,7 @@ describe('syncContactFolder', () => {
 
 				await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-				expect(saveContactAvatar).toHaveBeenCalledWith(UID, 'c1', photo('A'));
+				sinon.assert.calledWithExactly(saveContactAvatar, UID, 'c1', photo('A'));
 			});
 
 			it('drops the avatar of a contact whose photo was taken down in Exchange', async () => {
@@ -355,7 +365,7 @@ describe('syncContactFolder', () => {
 
 				await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-				expect(deleteContactAvatars).toHaveBeenCalledWith(['c2']);
+				sinon.assert.calledWithExactly(deleteContactAvatars, ['c2']);
 			});
 
 			it('drops the avatar of a contact whose photo was taken down, even when another photo could not be read', async () => {
@@ -368,30 +378,30 @@ describe('syncContactFolder', () => {
 
 				await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-				expect(deleteContactAvatars.mock.calls).toEqual([[['c1']]]);
-				expect(saveCursor.mock.calls[0][5]).toBeUndefined();
+				expect(deleteContactAvatars.args).to.deep.equal([[['c1']]]);
+				expect(saveCursor.getCall(0).args[5]).to.be.undefined;
 			});
 		});
 
 		describe('with Exchange_Contacts_Sync_Avatars disabled', () => {
 			it('clears the photos it had gathered once the setting is turned off', async () => {
-				findOneByUserIdAndFolder.mockResolvedValue(syncedState({ avatarsSyncedAt: new Date() }));
+				findOneByUserIdAndFolder.resolves(syncedState({ avatarsSyncedAt: new Date() }));
 				const provider = providerReturning('graph', page([]));
 
 				await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-				expect(deleteFolderContactAvatars).toHaveBeenCalledWith(UID, FOLDER);
+				sinon.assert.calledWithExactly(deleteFolderContactAvatars, UID, FOLDER);
 			});
 
 			it('leaves the mailbox alone when the setting was never on', async () => {
-				findOneByUserIdAndFolder.mockResolvedValue(syncedState());
+				findOneByUserIdAndFolder.resolves(syncedState());
 				storedContacts([{ _id: 'c1', externalId: 'A' }]);
 				const provider = providerReturning('graph', page([upsert('A')]));
 
 				await syncContactFolder(provider, UID, MAILBOX, FOLDER, REGION);
 
-				expect(provider.getContactPhotos).not.toHaveBeenCalled();
-				expect(deleteFolderContactAvatars).not.toHaveBeenCalled();
+				expect((provider.getContactPhotos as sinon.SinonStub).called).to.be.false;
+				expect(deleteFolderContactAvatars.called).to.be.false;
 			});
 		});
 	});
@@ -401,15 +411,15 @@ describe('syncContactFolder', () => {
 			({
 				id: 'graph',
 				capabilities: { supportsWebhooks: false, syncsFavorites: false },
-				testConnection: mocks.fn(),
-				listContacts: mocks.fn(async () => {
+				testConnection: sinon.stub(),
+				listContacts: sinon.stub().callsFake(async () => {
 					throw err;
 				}),
-				getContactPhotos: mocks.fn(),
+				getContactPhotos: sinon.stub(),
 			}) as unknown as IExchangeProvider;
 
 		it('discards a cursor the server no longer accepts, so the next run reads from scratch', async () => {
-			findOneByUserIdAndFolder.mockResolvedValue(syncedState());
+			findOneByUserIdAndFolder.resolves(syncedState());
 			const outcome = await syncContactFolder(
 				failingProvider(new ExchangeError('sync-state-invalid', 'stale token')),
 				UID,
@@ -418,8 +428,8 @@ describe('syncContactFolder', () => {
 				REGION,
 			);
 
-			expect(clearCursor).toHaveBeenCalledWith(UID, FOLDER);
-			expect(outcome.failed).toBe(true);
+			sinon.assert.calledWithExactly(clearCursor, UID, FOLDER);
+			expect(outcome.failed).to.equal(true);
 		});
 
 		it('reports a credential failure as fatal, since every other mailbox would fail the same way', async () => {
@@ -431,15 +441,15 @@ describe('syncContactFolder', () => {
 				REGION,
 			);
 
-			expect(outcome).toMatchObject({ failed: true, fatal: true });
-			expect(clearCursor).not.toHaveBeenCalled();
+			expect(outcome).to.deep.include({ failed: true, fatal: true });
+			expect(clearCursor.called).to.be.false;
 		});
 
 		it('leaves the stored cursor untouched, so a failed run never looks like a completed one', async () => {
 			await syncContactFolder(failingProvider(new Error('socket hang up')), UID, MAILBOX, FOLDER, REGION);
 
-			expect(saveCursor).not.toHaveBeenCalled();
-			expect(setLastError).toHaveBeenCalledWith(UID, FOLDER, expect.stringContaining('unknown'));
+			expect(saveCursor.called).to.be.false;
+			sinon.assert.calledWithExactly(setLastError, UID, FOLDER, sinon.match('unknown'));
 		});
 	});
 });

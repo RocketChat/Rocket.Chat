@@ -1,12 +1,12 @@
 import { before, beforeEach, describe, it } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
-import { expect } from 'expect';
-import { fn } from 'jest-mock';
+import { expect } from 'chai';
+import sinon from 'sinon';
 
 import { viewSubmitAnswer, withDefaultCloseTarget } from './interactionResponses';
 
-const mockFindOneByIdForUser = fn<(...args: unknown[]) => Promise<unknown>>();
+const mockFindOneByIdForUser = sinon.stub<unknown[], Promise<unknown>>();
 
 const container = { type: 'view', id: 'view-id' };
 
@@ -15,17 +15,17 @@ describe('interactionResponses', () => {
 		mockModel('UiKitViews', { findOneByIdForUser: mockFindOneByIdForUser });
 	});
 	beforeEach(() => {
-		mockFindOneByIdForUser.mockReset();
+		mockFindOneByIdForUser.reset();
 	});
 
 	describe('withDefaultCloseTarget', () => {
 		it('targets the recorded modal the action came from', async () => {
-			mockFindOneByIdForUser.mockResolvedValue({ type: 'modal' });
+			mockFindOneByIdForUser.resolves({ type: 'modal' });
 			const result: Record<string, unknown> = { type: 'modal.close' };
 
 			await withDefaultCloseTarget(result, container, 'app', 'user');
 
-			expect(result.viewId).toBe('view-id');
+			expect(result.viewId).to.equal('view-id');
 		});
 
 		it('targets the view of a visitor, which has no record', async () => {
@@ -33,14 +33,14 @@ describe('interactionResponses', () => {
 
 			await withDefaultCloseTarget(result, container, 'app', undefined);
 
-			expect(result.viewId).toBe('view-id');
+			expect(result.viewId).to.equal('view-id');
 		});
 
 		(
 			[
-				['a recorded contextual bar', () => mockFindOneByIdForUser.mockResolvedValue({ type: 'contextual_bar' })],
-				['a user view with no record', () => mockFindOneByIdForUser.mockResolvedValue(null)],
-				['a record that cannot be read', () => mockFindOneByIdForUser.mockRejectedValue(new Error('db down'))],
+				['a recorded contextual bar', () => mockFindOneByIdForUser.resolves({ type: 'contextual_bar' })],
+				['a user view with no record', () => mockFindOneByIdForUser.resolves(null)],
+				['a record that cannot be read', () => mockFindOneByIdForUser.rejects(new Error('db down'))],
 			] as const
 		).forEach(([name, arrange]) => {
 			it(`gives no default for ${name}`, async () => {
@@ -49,16 +49,16 @@ describe('interactionResponses', () => {
 
 				await withDefaultCloseTarget(result, container, 'app', 'user');
 
-				expect(result.viewId).toBeUndefined();
+				expect(result.viewId).to.be.undefined;
 			});
 		});
 
 		it('does not throw when the request has no container', async () => {
 			const result: Record<string, unknown> = { type: 'modal.close' };
 
-			await expect(withDefaultCloseTarget(result, undefined as never, 'app', undefined)).resolves.toBeUndefined();
+			await expect(withDefaultCloseTarget(result, undefined as never, 'app', undefined)).to.eventually.be.undefined;
 
-			expect(result.viewId).toBeUndefined();
+			expect(result.viewId).to.be.undefined;
 		});
 
 		(
@@ -74,22 +74,22 @@ describe('interactionResponses', () => {
 
 				await withDefaultCloseTarget(result, source, 'app', undefined);
 
-				expect(JSON.stringify(result)).toBe(before);
+				expect(JSON.stringify(result)).to.equal(before);
 			});
 		});
 	});
 
 	describe('viewSubmitAnswer', () => {
 		it('answers the result of a delivered update', () => {
-			expect(viewSubmitAnswer(true, { type: 'modal.update' })).toEqual({ status: 200, body: { type: 'modal.update' } });
+			expect(viewSubmitAnswer(true, { type: 'modal.update' })).to.deep.equal({ status: 200, body: { type: 'modal.update' } });
 		});
 
 		it('answers an empty object when the app answers nothing', () => {
-			expect(viewSubmitAnswer(true, undefined)).toEqual({ status: 200, body: {} });
+			expect(viewSubmitAnswer(true, undefined)).to.deep.equal({ status: 200, body: {} });
 		});
 
 		it('answers 409 for a dropped update', () => {
-			expect(viewSubmitAnswer(false, { type: 'modal.update' }).status).toBe(409);
+			expect(viewSubmitAnswer(false, { type: 'modal.update' }).status).to.equal(409);
 		});
 	});
 });

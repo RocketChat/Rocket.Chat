@@ -2,18 +2,18 @@ import { before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { ISetting, SettingValue } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
-import { expect } from 'expect';
-import { ModuleMocker } from 'jest-mock';
+import { expect } from 'chai';
+import sinon from 'sinon';
 
 import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
 
-const mocks = new ModuleMocker(globalThis);
+const sandbox = sinon.createSandbox();
 let updateAuditedByUser: typeof import('./auditedSettingUpdates').updateAuditedByUser;
 let updateAuditedBySystem: typeof import('./auditedSettingUpdates').updateAuditedBySystem;
 let updateAuditedByApp: typeof import('./auditedSettingUpdates').updateAuditedByApp;
 let resetAuditedSettingByUser: typeof import('./auditedSettingUpdates').resetAuditedSettingByUser;
 
-const mockCreateAuditServerEvent = mocks.fn();
+const mockCreateAuditServerEvent = sandbox.stub();
 
 const mockSettings = new Map<string, ISetting>();
 
@@ -28,7 +28,7 @@ describe('auditedSettingUpdates', () => {
 		>(require, './auditedSettingUpdates'));
 	});
 	beforeEach(() => {
-		mocks.clearAllMocks();
+		sandbox.resetHistory();
 		mockSettings.clear();
 	});
 
@@ -51,11 +51,12 @@ describe('auditedSettingUpdates', () => {
 				useragent: 'test-agent',
 			};
 
-			const mockFn = mocks.fn((_key: string, value: SettingValue) => value);
+			const mockFn = sinon.stub<[string, SettingValue], SettingValue>().callsFake((_key, value) => value);
 			const auditedFn = updateAuditedByUser(actor)(mockFn, settingId, newValue);
 
-			expect(auditedFn).toBe(newValue);
-			expect(mockCreateAuditServerEvent).toHaveBeenCalledWith(
+			expect(auditedFn).to.equal(newValue);
+			sinon.assert.calledWithExactly(
+				mockCreateAuditServerEvent,
 				'settings.changed',
 				{
 					id: settingId,
@@ -85,11 +86,12 @@ describe('auditedSettingUpdates', () => {
 				useragent: 'test-agent',
 			};
 
-			const mockFn = mocks.fn((_key: string, value: SettingValue) => value);
+			const mockFn = sinon.stub<[string, SettingValue], SettingValue>().callsFake((_key, value) => value);
 			const auditedFn = updateAuditedByUser(actor)(mockFn, settingId, 'xy');
 
-			expect(auditedFn).toBe('xy');
-			expect(mockCreateAuditServerEvent).toHaveBeenCalledWith(
+			expect(auditedFn).to.equal('xy');
+			sinon.assert.calledWithExactly(
+				mockCreateAuditServerEvent,
 				'settings.changed',
 				{
 					id: settingId,
@@ -120,11 +122,12 @@ describe('auditedSettingUpdates', () => {
 				useragent: 'test-agent',
 			};
 
-			const mockFn = mocks.fn((_key: string, value: SettingValue) => value);
+			const mockFn = sinon.stub<[string, SettingValue], SettingValue>().callsFake((_key, value) => value);
 			const auditedFn = updateAuditedByUser(actor)(mockFn, settingId, 'newusername');
 
-			expect(auditedFn).toBe('newusername');
-			expect(mockCreateAuditServerEvent).toHaveBeenCalledWith(
+			expect(auditedFn).to.equal('newusername');
+			sinon.assert.calledWithExactly(
+				mockCreateAuditServerEvent,
 				'settings.changed',
 				{
 					id: settingId,
@@ -149,12 +152,13 @@ describe('auditedSettingUpdates', () => {
 				value: 'oldpassword',
 			} as ISetting);
 
-			const mockFn = mocks.fn((_key: string, value: SettingValue) => value);
+			const mockFn = sinon.stub<[string, SettingValue], SettingValue>().callsFake((_key, value) => value);
 			const auditedFn = updateAuditedBySystem({});
 
 			auditedFn(mockFn, settingId, 'newpassword123');
 
-			expect(mockCreateAuditServerEvent).toHaveBeenCalledWith(
+			sinon.assert.calledWithExactly(
+				mockCreateAuditServerEvent,
 				'settings.changed',
 				{
 					id: settingId,
@@ -183,12 +187,13 @@ describe('auditedSettingUpdates', () => {
 				_id: 'app123',
 			};
 
-			const mockFn = mocks.fn((_key: string, value: SettingValue) => value);
+			const mockFn = sinon.stub<[string, SettingValue], SettingValue>().callsFake((_key, value) => value);
 			const auditedFn = updateAuditedByApp(actor);
 
 			auditedFn(mockFn, settingId, 'ldappass');
 
-			expect(mockCreateAuditServerEvent).toHaveBeenCalledWith(
+			sinon.assert.calledWithExactly(
+				mockCreateAuditServerEvent,
 				'settings.changed',
 				{
 					id: settingId,
@@ -221,12 +226,13 @@ describe('auditedSettingUpdates', () => {
 				useragent: 'test-agent',
 			};
 
-			const mockFn = mocks.fn((key: string) => key);
+			const mockFn = sinon.stub<[string], string>().callsFake((key) => key);
 			const auditedFn = resetAuditedSettingByUser(actor);
 
 			auditedFn(mockFn, settingId);
 
-			expect(mockCreateAuditServerEvent).toHaveBeenCalledWith(
+			sinon.assert.calledWithExactly(
+				mockCreateAuditServerEvent,
 				'settings.changed',
 				{
 					id: settingId,
@@ -258,11 +264,12 @@ describe('auditedSettingUpdates', () => {
 				useragent: 'test-agent',
 			};
 
-			const mockFn = mocks.fn((_key: string, value: SettingValue) => value);
+			const mockFn = sinon.stub<[string, SettingValue], SettingValue>().callsFake((_key, value) => value);
 			const auditedFn = updateAuditedByUser(actor)(mockFn, settingId, 'xyz');
 
-			expect(auditedFn).toBe('xyz');
-			expect(mockCreateAuditServerEvent).toHaveBeenCalledWith(
+			expect(auditedFn).to.equal('xyz');
+			sinon.assert.calledWithExactly(
+				mockCreateAuditServerEvent,
 				'settings.changed',
 				{
 					id: settingId,
@@ -292,11 +299,12 @@ describe('auditedSettingUpdates', () => {
 				useragent: 'test-agent',
 			};
 
-			const mockFn = mocks.fn((_key: string, value: SettingValue) => value);
+			const mockFn = sinon.stub<[string, SettingValue], SettingValue>().callsFake((_key, value) => value);
 			const auditedFn = updateAuditedByUser(actor)(mockFn, settingId, 67890);
 
-			expect(auditedFn).toBe(67890);
-			expect(mockCreateAuditServerEvent).toHaveBeenCalledWith(
+			expect(auditedFn).to.equal(67890);
+			sinon.assert.calledWithExactly(
+				mockCreateAuditServerEvent,
 				'settings.changed',
 				{
 					id: settingId,

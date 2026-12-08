@@ -4,19 +4,17 @@ import { ClientSafeError } from '@rocket.chat/core-services/dist/ClientSafeError
 import type { SettingValue } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 import bcrypt from 'bcrypt';
-import { expect } from 'expect';
-import { ModuleMocker } from 'jest-mock';
+import { expect } from 'chai';
 import sinon from 'sinon';
 
 import type { TwoFactorUser } from './ICodeCheck';
 import { createFakeUser } from '../../../../tests/mocks/data';
 import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
 
-const mocks = new ModuleMocker(globalThis);
 let clock: sinon.SinonFakeTimers;
 let EmailCheckForOAuth: typeof import('./EmailCheckForOAuth').EmailCheckForOAuth;
-const settings = { get: mocks.fn<(key: string) => SettingValue>() };
-const Mailer = { send: mocks.fn<typeof import('../../notifications/email/api').send>() };
+const settings = { get: sinon.stub<[string], SettingValue>() };
+const Mailer = { send: sinon.stub() };
 
 const NOW = new Date('2026-10-15T12:00:00.000Z');
 const FIVE_MINUTES = 5 * 60 * 1000;
@@ -29,17 +27,17 @@ const workspaceSettings: Record<string, SettingValue> = {
 };
 
 const users = {
-	addEmailCodeByUserId: mocks.fn<(userId: string, hash: string, expire: Date, notSentSince: Date) => Promise<{ modifiedCount: number }>>(),
-	removeEmailCodeOfUserId: mocks.fn(),
-	removeExpiredEmailCodeOfUserId: mocks.fn(),
-	incrementInvalidEmailCodeAttempt: mocks.fn(),
-	maxInvalidEmailCodeAttemptsReached: mocks.fn<(userId: string, maxAttempts: number) => Promise<boolean>>(),
+	addEmailCodeByUserId: sinon.stub<[string, string, Date, Date], Promise<{ modifiedCount: number }>>(),
+	removeEmailCodeOfUserId: sinon.stub(),
+	removeExpiredEmailCodeOfUserId: sinon.stub(),
+	incrementInvalidEmailCodeAttempt: sinon.stub(),
+	maxInvalidEmailCodeAttemptsReached: sinon.stub<[string, number], Promise<boolean>>(),
 };
 
 const challenges = {
-	createTwoFactorChallenge: mocks.fn<(...args: unknown[]) => Promise<unknown>>(),
-	findOneByPendingChallengeId: mocks.fn<(...args: unknown[]) => Promise<unknown>>(),
-	removeByPendingChallengeId: mocks.fn(),
+	createTwoFactorChallenge: sinon.stub(),
+	findOneByPendingChallengeId: sinon.stub(),
+	removeByPendingChallengeId: sinon.stub(),
 };
 
 const makeUser = async (code?: string): Promise<TwoFactorUser> =>
@@ -68,10 +66,10 @@ describe('EmailCheckForOAuth', () => {
 	after(() => mock.restoreAll());
 
 	beforeEach(() => {
-		mocks.clearAllMocks();
+		[settings.get, Mailer.send, ...Object.values(users), ...Object.values(challenges)].forEach((stub) => stub.resetHistory());
 		clock = sinon.useFakeTimers({ now: NOW, toFake: ['Date'] });
-		settings.get.mockImplementation((key: string) => workspaceSettings[key]);
-		users.addEmailCodeByUserId.mockResolvedValue({ modifiedCount: 1 });
+		settings.get.callsFake((key: string) => workspaceSettings[key]);
+		users.addEmailCodeByUserId.resolves({ modifiedCount: 1 });
 	});
 
 	afterEach(() => {
@@ -79,49 +77,49 @@ describe('EmailCheckForOAuth', () => {
 	});
 
 	it('emails a code to the user and returns the challenge to answer', async () => {
-		challenges.createTwoFactorChallenge.mockResolvedValue('challenge-id');
+		challenges.createTwoFactorChallenge.resolves('challenge-id');
 		const user = await makeUser();
 
-		await expect(new EmailCheckForOAuth().sendTwoFactorChallenge(user)).resolves.toBe('challenge-id');
+		await expect(new EmailCheckForOAuth().sendTwoFactorChallenge(user)).to.eventually.equal('challenge-id');
 
-		expect(challenges.createTwoFactorChallenge).toHaveBeenCalledWith(user._id, 'email');
-		expect(Mailer.send.mock.calls.map(([email]) => email.to)).toEqual(['alice@example.com']);
+		sinon.assert.calledWithExactly(challenges.createTwoFactorChallenge, user._id, 'email');
+		expect(Mailer.send.args.map(([email]) => email.to)).to.deep.equal(['alice@example.com']);
 	});
 
 	it('accepts the emailed code for a pending challenge and closes the challenge', async () => {
-		challenges.findOneByPendingChallengeId.mockResolvedValue({ _id: 'challenge-id' });
-
-		await expect(new EmailCheckForOAuth().verifyEmailTwoFactorChallenge(await makeUser('123456'), 'challenge-id', '123456')).resolves.toBe(
-			true,
-		);
-
-		expect(challenges.removeByPendingChallengeId).toHaveBeenCalledWith('challenge-id');
-	});
-
-	it('refuses a wrong code and keeps the challenge open', async () => {
-		challenges.findOneByPendingChallengeId.mockResolvedValue({ _id: 'challenge-id' });
-
-		await expect(new EmailCheckForOAuth().verifyEmailTwoFactorChallenge(await makeUser('123456'), 'challenge-id', '654321')).resolves.toBe(
-			false,
-		);
-
-		expect(challenges.removeByPendingChallengeId).not.toHaveBeenCalled();
-	});
-
-	it('refuses a challenge that is not pending', async () => {
-		challenges.findOneByPendingChallengeId.mockResolvedValue(null);
-
-		await expect(new EmailCheckForOAuth().verifyEmailTwoFactorChallenge(await makeUser('123456'), 'other-id', '123456')).resolves.toBe(
-			false,
-		);
-	});
-
-	it('tells the user when the challenge expired', async () => {
-		challenges.findOneByPendingChallengeId.mockResolvedValue({ _id: 'challenge-id', expireAt: new Date(NOW.getTime() - 1) });
+		challenges.findOneByPendingChallengeId.resolves({ _id: 'challenge-id' });
 
 		await expect(
 			new EmailCheckForOAuth().verifyEmailTwoFactorChallenge(await makeUser('123456'), 'challenge-id', '123456'),
-		).rejects.toMatchObject({ error: 'error-challenge-expired' });
-		expect(challenges.removeByPendingChallengeId).not.toHaveBeenCalled();
+		).to.eventually.equal(true);
+
+		sinon.assert.calledWithExactly(challenges.removeByPendingChallengeId, 'challenge-id');
+	});
+
+	it('refuses a wrong code and keeps the challenge open', async () => {
+		challenges.findOneByPendingChallengeId.resolves({ _id: 'challenge-id' });
+
+		await expect(
+			new EmailCheckForOAuth().verifyEmailTwoFactorChallenge(await makeUser('123456'), 'challenge-id', '654321'),
+		).to.eventually.equal(false);
+
+		expect(challenges.removeByPendingChallengeId.called).to.be.false;
+	});
+
+	it('refuses a challenge that is not pending', async () => {
+		challenges.findOneByPendingChallengeId.resolves(null);
+
+		await expect(
+			new EmailCheckForOAuth().verifyEmailTwoFactorChallenge(await makeUser('123456'), 'other-id', '123456'),
+		).to.eventually.equal(false);
+	});
+
+	it('tells the user when the challenge expired', async () => {
+		challenges.findOneByPendingChallengeId.resolves({ _id: 'challenge-id', expireAt: new Date(NOW.getTime() - 1) });
+
+		await expect(
+			new EmailCheckForOAuth().verifyEmailTwoFactorChallenge(await makeUser('123456'), 'challenge-id', '123456'),
+		).to.be.rejected.and.eventually.have.property('error', 'error-challenge-expired');
+		expect(challenges.removeByPendingChallengeId.called).to.be.false;
 	});
 });

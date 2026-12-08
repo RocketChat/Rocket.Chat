@@ -3,33 +3,44 @@ import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:t
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IOutgoingIntegration, IUser } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
-import { expect } from 'expect';
-import { ModuleMocker, mocked } from 'jest-mock';
-import type { MockedObject } from 'jest-mock';
+import { expect } from 'chai';
 import { Response } from 'node-fetch';
 import sinon from 'sinon';
 
 import { makeHistory, makeIntegration, makeMessage, makeRoom, makeUser } from '../../../../tests/mocks/utils/outgoingIntegration';
 import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
 
-const mocks = new ModuleMocker(globalThis);
 let clock: sinon.SinonFakeTimers;
-const serverFetch = mocks.fn<typeof import('@rocket.chat/server-fetch').serverFetch>();
+const serverFetch = sinon.stub<
+	Parameters<typeof import('@rocket.chat/server-fetch').serverFetch>,
+	ReturnType<typeof import('@rocket.chat/server-fetch').serverFetch>
+>();
 let sharedTriggerHandler: typeof import('./triggerHandler').triggerHandler;
-const updateHistory = mocks.fn<typeof import('./updateHistory').updateHistory>();
-const settings = { get: mocks.fn<(key: string) => unknown>() };
-const processWebhookMessage = mocks.fn<typeof import('../../messages/processWebhookMessage').processWebhookMessage>();
-const notifyOnIntegrationChangedById = mocks.fn<typeof import('../../notifyListener').notifyOnIntegrationChangedById>();
-const getRoomByNameOrIdWithOptionToJoin =
-	mocks.fn<typeof import('../../rooms/getRoomByNameOrIdWithOptionToJoin').getRoomByNameOrIdWithOptionToJoin>();
+const updateHistory = sinon.stub<
+	Parameters<typeof import('./updateHistory').updateHistory>,
+	ReturnType<typeof import('./updateHistory').updateHistory>
+>();
+const settings = { get: sinon.stub<[string], unknown>() };
+const processWebhookMessage = sinon.stub<
+	Parameters<typeof import('../../messages/processWebhookMessage').processWebhookMessage>,
+	ReturnType<typeof import('../../messages/processWebhookMessage').processWebhookMessage>
+>();
+const notifyOnIntegrationChangedById = sinon.stub<
+	Parameters<typeof import('../../notifyListener').notifyOnIntegrationChangedById>,
+	ReturnType<typeof import('../../notifyListener').notifyOnIntegrationChangedById>
+>();
+const getRoomByNameOrIdWithOptionToJoin = sinon.stub<
+	Parameters<typeof import('../../rooms/getRoomByNameOrIdWithOptionToJoin').getRoomByNameOrIdWithOptionToJoin>,
+	ReturnType<typeof import('../../rooms/getRoomByNameOrIdWithOptionToJoin').getRoomByNameOrIdWithOptionToJoin>
+>();
 
-const integrationsModel = { updateOne: mocks.fn() };
+const integrationsModel = { updateOne: sinon.stub() };
 const usersModel = {
-	findOneByUsernameIgnoringCase: mocks.fn<(username: string) => Promise<IUser | null>>(),
-	findOneById: mocks.fn<(id: string) => Promise<unknown>>(),
+	findOneByUsernameIgnoringCase: sinon.stub<[string], Promise<IUser | null>>(),
+	findOneById: sinon.stub<[string], Promise<unknown>>(),
 };
-const roomsModel = { findOneById: mocks.fn<(id: string) => Promise<unknown>>() };
-const messagesModel = { findOneById: mocks.fn<(id: string) => Promise<unknown>>() };
+const roomsModel = { findOneById: sinon.stub<[string], Promise<unknown>>() };
+const messagesModel = { findOneById: sinon.stub<[string], Promise<unknown>>() };
 
 const SITE_URL = 'https://rocket.example';
 
@@ -41,7 +52,7 @@ const settle = async () => {
 };
 
 let triggerHandler: typeof sharedTriggerHandler;
-let engine: MockedObject<ReturnType<typeof sharedTriggerHandler.getEngine>>;
+let engine: Record<'prepareOutgoingRequest' | 'processOutgoingResponse', sinon.SinonStub>;
 
 describe('triggerHandler', () => {
 	before(() => {
@@ -49,9 +60,9 @@ describe('triggerHandler', () => {
 		mock.module('./isolated-vm/isolated-vm', {
 			exports: {
 				IsolatedVMScriptEngine: class {
-					public prepareOutgoingRequest = mocks.fn();
+					public prepareOutgoingRequest = sinon.stub();
 
-					public processOutgoingResponse = mocks.fn();
+					public processOutgoingResponse = sinon.stub();
 				},
 			},
 		});
@@ -68,17 +79,29 @@ describe('triggerHandler', () => {
 	});
 	after(() => mock.restoreAll());
 	beforeEach(() => {
-		mocks.resetAllMocks();
+		[
+			serverFetch,
+			updateHistory,
+			settings.get,
+			processWebhookMessage,
+			notifyOnIntegrationChangedById,
+			getRoomByNameOrIdWithOptionToJoin,
+			integrationsModel.updateOne,
+			usersModel.findOneByUsernameIgnoringCase,
+			usersModel.findOneById,
+			roomsModel.findOneById,
+			messagesModel.findOneById,
+		].forEach((stub) => stub.reset());
 		// setImmediate must stay real for settle() to drain that chain while retries control setTimeout.
 		clock = sinon.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
 
 		triggerHandler = new (sharedTriggerHandler.constructor as new () => typeof sharedTriggerHandler)();
-		engine = mocked(triggerHandler.getEngine(undefined), { shallow: false });
+		engine = triggerHandler.getEngine(undefined) as unknown as typeof engine;
 
-		settings.get.mockImplementation((key: string) => (key === 'Site_Url' ? SITE_URL : undefined));
-		usersModel.findOneByUsernameIgnoringCase.mockResolvedValue(makeUser({ _id: 'bot-user', username: 'rocket.cat' }));
-		processWebhookMessage.mockResolvedValue([{ channel: '#room-1', message: { _id: 'sent-1' } }] as any);
-		engine.prepareOutgoingRequest.mockImplementation(async ({ url, data }) => ({
+		settings.get.callsFake((key: string) => (key === 'Site_Url' ? SITE_URL : undefined));
+		usersModel.findOneByUsernameIgnoringCase.resolves(makeUser({ _id: 'bot-user', username: 'rocket.cat' }));
+		processWebhookMessage.resolves([{ channel: '#room-1', message: { _id: 'sent-1' } }] as any);
+		engine.prepareOutgoingRequest.callsFake(async ({ url, data }) => ({
 			params: {},
 			method: 'POST',
 			url,
@@ -86,19 +109,17 @@ describe('triggerHandler', () => {
 			auth: undefined,
 			headers: { 'User-Agent': 'rocket.chat-test' },
 		}));
-		serverFetch.mockImplementation(
-			async () => new Response('{"text":"from webhook"}', { headers: { 'Content-Type': 'application/json' } }),
-		);
+		serverFetch.callsFake(async () => new Response('{"text":"from webhook"}', { headers: { 'Content-Type': 'application/json' } }));
 	});
 
 	afterEach(() => {
 		clock.restore();
 	});
 
-	const historySteps = () => updateHistory.mock.calls.map(([arg]) => arg.step);
-	const historyCall = (step: string) => updateHistory.mock.calls.map(([arg]) => arg).find((arg) => arg.step === step);
-	const fetchedUrls = () => serverFetch.mock.calls.map(([url]) => url);
-	const fetchOptions = (call = 0) => serverFetch.mock.calls[call][1] as Record<string, any>;
+	const historySteps = () => updateHistory.args.map(([arg]) => arg.step);
+	const historyCall = (step: string) => updateHistory.args.map(([arg]) => arg).find((arg) => arg.step === step);
+	const fetchedUrls = () => serverFetch.args.map(([url]) => url);
+	const fetchOptions = (call = 0) => serverFetch.args[call][1] as Record<string, any>;
 
 	const integrationOn = (id: string, channel: string, overrides: Partial<IOutgoingIntegration> = {}) =>
 		makeIntegration({ _id: id, urls: [`https://hooks.example/${id}`], channel: [channel], ...overrides });
@@ -134,7 +155,7 @@ describe('triggerHandler', () => {
 			await triggerHandler.executeTriggers('roomArchived', makeRoom({ _id: 'dm-1', t: 'd', name: undefined }), makeUser());
 			await settle();
 
-			expect(serverFetch).toHaveBeenCalledTimes(2);
+			expect(serverFetch.callCount).to.equal(2);
 		});
 
 		it('registers an integration without channels on public channels only', async () => {
@@ -144,7 +165,7 @@ describe('triggerHandler', () => {
 			await triggerHandler.executeTriggers('sendMessage', makeMessage(), makeRoom({ t: 'p', _id: 'private-1', name: 'private-1' }));
 			await settle();
 
-			expect(serverFetch).toHaveBeenCalledTimes(1);
+			expect(serverFetch.callCount).to.equal(1);
 		});
 
 		it('registers an integration under each configured channel only', async () => {
@@ -156,7 +177,7 @@ describe('triggerHandler', () => {
 			}
 			await settle();
 
-			expect(fetchedUrls()).toEqual(['https://hooks.example/list', 'https://hooks.example/list', 'https://hooks.example/string']);
+			expect(fetchedUrls()).to.deep.equal(['https://hooks.example/list', 'https://hooks.example/list', 'https://hooks.example/string']);
 		});
 	});
 
@@ -171,8 +192,8 @@ describe('triggerHandler', () => {
 			await triggerHandler.executeTriggers('sendMessage', makeMessage(), makeRoom({ t: 'c', _id: 'r-b', name: 'beta' }));
 			await settle();
 
-			expect(fetchedUrls()).toEqual(['https://hooks.example/kept']);
-			expect(triggerHandler.isTriggerEnabled(removed)).toBe(false);
+			expect(fetchedUrls()).to.deep.equal(['https://hooks.example/kept']);
+			expect(triggerHandler.isTriggerEnabled(removed)).to.equal(false);
 		});
 	});
 
@@ -191,7 +212,7 @@ describe('triggerHandler', () => {
 			);
 			await settle();
 
-			expect(fetchedUrls().sort()).toEqual([
+			expect(fetchedUrls().sort()).to.deep.equal([
 				'https://hooks.example/global',
 				'https://hooks.example/recipient',
 				'https://hooks.example/uid',
@@ -208,7 +229,7 @@ describe('triggerHandler', () => {
 			await triggerHandler.executeTriggers('sendMessage', makeMessage(), makeRoom({ t: 'c', _id: 'room-1', name: 'general' }));
 			await settle();
 
-			expect(fetchedUrls().sort()).toEqual([
+			expect(fetchedUrls().sort()).to.deep.equal([
 				'https://hooks.example/every-bucket',
 				'https://hooks.example/global',
 				'https://hooks.example/id',
@@ -225,7 +246,11 @@ describe('triggerHandler', () => {
 			await triggerHandler.executeTriggers('sendMessage', makeMessage(), makeRoom({ t: 'p', _id: 'group-1', name: 'secret' }));
 			await settle();
 
-			expect(fetchedUrls().sort()).toEqual(['https://hooks.example/global', 'https://hooks.example/id', 'https://hooks.example/name']);
+			expect(fetchedUrls().sort()).to.deep.equal([
+				'https://hooks.example/global',
+				'https://hooks.example/id',
+				'https://hooks.example/name',
+			]);
 		});
 	});
 
@@ -238,7 +263,7 @@ describe('triggerHandler', () => {
 			await triggerHandler.executeTriggers('sendMessage', makeMessage(), makeRoom());
 			await settle();
 
-			expect(fetchedUrls()).toEqual(['https://hooks.example/a', 'https://hooks.example/b']);
+			expect(fetchedUrls()).to.deep.equal(['https://hooks.example/a', 'https://hooks.example/b']);
 		});
 
 		it('does nothing for an integration without urls', async () => {
@@ -247,8 +272,8 @@ describe('triggerHandler', () => {
 			await triggerHandler.executeTriggers('sendMessage', makeMessage(), makeRoom());
 			await settle();
 
-			expect(serverFetch).not.toHaveBeenCalled();
-			expect(updateHistory).not.toHaveBeenCalled();
+			expect(serverFetch.called).to.be.false;
+			expect(updateHistory.called).to.be.false;
 		});
 	});
 
@@ -258,25 +283,33 @@ describe('triggerHandler', () => {
 			const room = makeRoom();
 			const user = makeUser();
 
-			expect(triggerHandler.eventNameArgumentsToObject('sendMessage', message, room)).toEqual({ event: 'sendMessage', message, room });
-			expect(triggerHandler.eventNameArgumentsToObject('fileUploaded', { user, room, message })).toEqual({
+			expect(triggerHandler.eventNameArgumentsToObject('sendMessage', message, room)).to.deep.equal({
+				event: 'sendMessage',
+				message,
+				room,
+			});
+			expect(triggerHandler.eventNameArgumentsToObject('fileUploaded', { user, room, message })).to.deep.equal({
 				event: 'fileUploaded',
 				message,
 				room,
 				user,
 			});
-			expect(triggerHandler.eventNameArgumentsToObject('roomArchived', room, user)).toEqual({ event: 'roomArchived', room, user });
-			expect(triggerHandler.eventNameArgumentsToObject('roomCreated', user, room)).toEqual({ event: 'roomCreated', owner: user, room });
-			expect(triggerHandler.eventNameArgumentsToObject('roomJoined', user, room)).toEqual({ event: 'roomJoined', user, room });
-			expect(triggerHandler.eventNameArgumentsToObject('roomLeft', { user }, room)).toEqual({ event: 'roomLeft', user, room });
-			expect(triggerHandler.eventNameArgumentsToObject('userCreated', user)).toEqual({ event: 'userCreated', user });
+			expect(triggerHandler.eventNameArgumentsToObject('roomArchived', room, user)).to.deep.equal({ event: 'roomArchived', room, user });
+			expect(triggerHandler.eventNameArgumentsToObject('roomCreated', user, room)).to.deep.equal({
+				event: 'roomCreated',
+				owner: user,
+				room,
+			});
+			expect(triggerHandler.eventNameArgumentsToObject('roomJoined', user, room)).to.deep.equal({ event: 'roomJoined', user, room });
+			expect(triggerHandler.eventNameArgumentsToObject('roomLeft', { user }, room)).to.deep.equal({ event: 'roomLeft', user, room });
+			expect(triggerHandler.eventNameArgumentsToObject('userCreated', user)).to.deep.equal({ event: 'userCreated', user });
 		});
 
 		it('drops context when arguments are missing and discards unsupported events', () => {
-			expect(triggerHandler.eventNameArgumentsToObject('sendMessage', makeMessage())).toEqual({ event: 'sendMessage' });
-			expect(triggerHandler.eventNameArgumentsToObject('roomCreated', makeUser())).toEqual({ event: 'roomCreated' });
-			expect(triggerHandler.eventNameArgumentsToObject('userCreated')).toEqual({ event: 'userCreated' });
-			expect(triggerHandler.eventNameArgumentsToObject('somethingElse', makeMessage(), makeRoom())).toEqual({ event: undefined });
+			expect(triggerHandler.eventNameArgumentsToObject('sendMessage', makeMessage())).to.deep.equal({ event: 'sendMessage' });
+			expect(triggerHandler.eventNameArgumentsToObject('roomCreated', makeUser())).to.deep.equal({ event: 'roomCreated' });
+			expect(triggerHandler.eventNameArgumentsToObject('userCreated')).to.deep.equal({ event: 'userCreated' });
+			expect(triggerHandler.eventNameArgumentsToObject('somethingElse', makeMessage(), makeRoom())).to.deep.equal({ event: undefined });
 		});
 	});
 
@@ -286,7 +319,7 @@ describe('triggerHandler', () => {
 
 			const data = mapped({ event: 'sendMessage', message, room: makeRoom() });
 
-			expect(data).toStrictEqual({
+			expect(data).to.deep.equal({
 				token: 'tok',
 				bot: false,
 				channel_id: 'room-1',
@@ -308,7 +341,7 @@ describe('triggerHandler', () => {
 				tmid: 'thread-1',
 			});
 
-			expect(mapped({ event: 'sendMessage', message, room: makeRoom() })).toMatchObject({
+			sinon.assert.match(mapped({ event: 'sendMessage', message, room: makeRoom() }), {
 				alias: 'Alias Name',
 				bot: true,
 				isEdited: true,
@@ -323,7 +356,7 @@ describe('triggerHandler', () => {
 
 			const data = mapped({ event: 'fileUploaded', message, room, user });
 
-			expect(data).toMatchObject({
+			sinon.assert.match(data, {
 				channel_id: 'room-1',
 				channel_name: 'general',
 				message_id: 'message-1',
@@ -337,14 +370,14 @@ describe('triggerHandler', () => {
 				alias: 'Uploader',
 				bot: true,
 			});
-			expect(data).not.toHaveProperty('siteUrl');
+			expect(data).to.not.have.property('siteUrl');
 		});
 
 		it('maps the roomCreated payload from the owner', () => {
 			const room = makeRoom();
 			const owner = makeUser({ _id: 'owner-9', username: 'creator' });
 
-			expect(mapped({ event: 'roomCreated', message: makeMessage(), room, owner })).toMatchObject({
+			sinon.assert.match(mapped({ event: 'roomCreated', message: makeMessage(), room, owner }), {
 				channel_id: 'room-1',
 				channel_name: 'general',
 				timestamp: room.ts,
@@ -362,7 +395,7 @@ describe('triggerHandler', () => {
 			for (const event of ['roomArchived', 'roomJoined', 'roomLeft'] as const) {
 				const data = mapped({ event, message: makeMessage(), room, user });
 
-				expect(data).toMatchObject({
+				sinon.assert.match(data, {
 					channel_id: 'room-1',
 					channel_name: 'general',
 					user_id: 'user-7',
@@ -371,7 +404,7 @@ describe('triggerHandler', () => {
 					room,
 					bot: false,
 				});
-				expect(data.timestamp).toBeInstanceOf(Date);
+				expect(data.timestamp).to.be.instanceOf(Date);
 			}
 		});
 
@@ -380,15 +413,15 @@ describe('triggerHandler', () => {
 
 			const data = mapped({ event: 'userCreated', message: makeMessage(), room: makeRoom(), user });
 
-			expect(data).toMatchObject({ timestamp: user.createdAt, user_id: 'user-7', user_name: 'newbie', user });
-			expect(data).not.toHaveProperty('channel_id');
+			sinon.assert.match(data, { timestamp: user.createdAt, user_id: 'user-7', user_name: 'newbie', user });
+			expect(data).to.not.have.property('channel_id');
 		});
 
 		it('flags bot users on room and user events', () => {
 			const bot = makeUser({ type: 'bot' });
 
-			expect(mapped({ event: 'roomJoined', message: makeMessage(), room: makeRoom(), user: bot }).bot).toBe(true);
-			expect(mapped({ event: 'userCreated', message: makeMessage(), room: makeRoom(), user: bot }).bot).toBe(true);
+			expect(mapped({ event: 'roomJoined', message: makeMessage(), room: makeRoom(), user: bot }).bot).to.equal(true);
+			expect(mapped({ event: 'userCreated', message: makeMessage(), room: makeRoom(), user: bot }).bot).to.equal(true);
 		});
 
 		it('strips the services field from the user and owner before they reach the payload', () => {
@@ -409,10 +442,10 @@ describe('triggerHandler', () => {
 			});
 			const untouched = mapped({ event: 'fileUploaded', message: makeMessage(), room: makeRoom(), user: plainUser });
 
-			expect(withUser.user).not.toHaveProperty('services');
-			expect(withOwner.owner).not.toHaveProperty('services');
-			expect(JSON.stringify([withUser, withOwner])).not.toContain('super-secret-hash');
-			expect(untouched.user).toBe(plainUser);
+			expect(withUser.user).to.not.have.property('services');
+			expect(withOwner.owner).to.not.have.property('services');
+			expect(JSON.stringify([withUser, withOwner])).to.not.include('super-secret-hash');
+			expect(untouched.user).to.equal(plainUser);
 		});
 
 		it('maps nothing when the event lacks the context it needs', () => {
@@ -433,7 +466,7 @@ describe('triggerHandler', () => {
 			];
 
 			for (const args of incomplete) {
-				expect(mapped(args)).toEqual({ token: 'tok', bot: false });
+				expect(mapped(args)).to.deep.equal({ token: 'tok', bot: false });
 			}
 		});
 	});
@@ -443,7 +476,7 @@ describe('triggerHandler', () => {
 
 		it('sends as the impersonated user', async () => {
 			const impersonated = makeUser({ username: 'sender' });
-			usersModel.findOneByUsernameIgnoringCase.mockResolvedValue(impersonated);
+			usersModel.findOneByUsernameIgnoringCase.resolves(impersonated);
 
 			await triggerHandler.sendMessage({
 				trigger: makeIntegration({ impersonateUser: true }),
@@ -452,12 +485,12 @@ describe('triggerHandler', () => {
 				data: { bot: false, user_name: 'sender' },
 			});
 
-			expect(usersModel.findOneByUsernameIgnoringCase.mock.calls).toEqual([['sender']]);
-			expect(processWebhookMessage.mock.calls).toContainEqual([expect.anything(), impersonated, expect.anything()]);
+			expect(usersModel.findOneByUsernameIgnoringCase.args).to.deep.equal([['sender']]);
+			sinon.assert.calledWithExactly(processWebhookMessage, sinon.match.defined, sinon.match.same(impersonated), sinon.match.defined);
 		});
 
 		it('falls back to the integration user when the impersonated user does not exist', async () => {
-			usersModel.findOneByUsernameIgnoringCase.mockResolvedValueOnce(null);
+			usersModel.findOneByUsernameIgnoringCase.onFirstCall().resolves(null);
 
 			const result = await triggerHandler.sendMessage({
 				trigger: makeIntegration({ impersonateUser: true, username: 'rocket.cat' }),
@@ -466,12 +499,12 @@ describe('triggerHandler', () => {
 				data: { bot: false, user_name: 'ghost' },
 			});
 
-			expect(usersModel.findOneByUsernameIgnoringCase.mock.calls).toEqual([['ghost'], ['rocket.cat']]);
-			expect(result).toEqual([{ channel: '#room-1', message: { _id: 'sent-1' } }]);
+			expect(usersModel.findOneByUsernameIgnoringCase.args).to.deep.equal([['ghost'], ['rocket.cat']]);
+			expect(result).to.deep.equal([{ channel: '#room-1', message: { _id: 'sent-1' } }]);
 		});
 
 		it('sends nothing when the integration user does not exist', async () => {
-			usersModel.findOneByUsernameIgnoringCase.mockResolvedValue(null);
+			usersModel.findOneByUsernameIgnoringCase.resolves(null);
 
 			const result = await triggerHandler.sendMessage({
 				trigger: makeIntegration(),
@@ -480,19 +513,19 @@ describe('triggerHandler', () => {
 				data: { bot: false },
 			});
 
-			expect(result).toBeUndefined();
-			expect(processWebhookMessage).not.toHaveBeenCalled();
+			expect(result).to.be.undefined;
+			expect(processWebhookMessage.called).to.be.false;
 		});
 
 		it('resolves the destination from the supplied name, then the message channel, then the target room', async () => {
-			getRoomByNameOrIdWithOptionToJoin.mockResolvedValue(makeRoom());
+			getRoomByNameOrIdWithOptionToJoin.resolves(makeRoom());
 			const trigger = makeIntegration({ targetRoom: '#target' });
 
 			await triggerHandler.sendMessage({ trigger, nameOrId: '#explicit', message: outgoing('#from-message'), data: { bot: false } });
 			await triggerHandler.sendMessage({ trigger, message: outgoing('#from-message'), data: { bot: false } });
 			await triggerHandler.sendMessage({ trigger, message: outgoing(), data: { bot: false } });
 
-			expect(getRoomByNameOrIdWithOptionToJoin.mock.calls.map(([arg]) => [arg.nameOrId, arg.errorOnEmpty])).toEqual([
+			expect(getRoomByNameOrIdWithOptionToJoin.args.map(([arg]) => [arg.nameOrId, arg.errorOnEmpty])).to.deep.equal([
 				['#explicit', false],
 				['#from-message', false],
 				['#target', false],
@@ -505,15 +538,15 @@ describe('triggerHandler', () => {
 			await triggerHandler.sendMessage({ trigger: makeIntegration(), room, message: outgoing('#missing'), data: { bot: false } });
 			await triggerHandler.sendMessage({ trigger: makeIntegration(), room, message: outgoing(), data: { bot: false } });
 
-			expect(getRoomByNameOrIdWithOptionToJoin).toHaveBeenCalledTimes(1);
-			expect(processWebhookMessage.mock.calls.map(([, , defaults]) => defaults?.channel)).toEqual(['#fallback-room', '#fallback-room']);
+			expect(getRoomByNameOrIdWithOptionToJoin.callCount).to.equal(1);
+			expect(processWebhookMessage.args.map(([, , defaults]) => defaults?.channel)).to.deep.equal(['#fallback-room', '#fallback-room']);
 		});
 
 		it('sends nothing when no room is available at all', async () => {
 			const result = await triggerHandler.sendMessage({ trigger: makeIntegration(), message: outgoing(), data: { bot: false } });
 
-			expect(result).toBeUndefined();
-			expect(processWebhookMessage).not.toHaveBeenCalled();
+			expect(result).to.be.undefined;
+			expect(processWebhookMessage.called).to.be.false;
 		});
 
 		it('tags the message with the integration and passes its defaults, addressing direct messages with @', async () => {
@@ -526,8 +559,8 @@ describe('triggerHandler', () => {
 				data: { bot: false },
 			});
 
-			expect(message.bot).toEqual({ i: 'integration-42' });
-			expect(processWebhookMessage).toHaveBeenCalledWith(message, expect.anything(), {
+			expect(message.bot).to.deep.equal({ i: 'integration-42' });
+			sinon.assert.calledWithExactly(processWebhookMessage, message, sinon.match.defined, {
 				alias: 'Robot',
 				avatar: 'https://avatar.example/a.png',
 				emoji: ':robot:',
@@ -538,7 +571,7 @@ describe('triggerHandler', () => {
 		it('defaults alias, avatar and emoji to empty strings, addressing channels with #', async () => {
 			await triggerHandler.sendMessage({ trigger: makeIntegration(), room: makeRoom(), message: outgoing(), data: { bot: false } });
 
-			expect(processWebhookMessage).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
+			sinon.assert.calledWithExactly(processWebhookMessage, sinon.match.defined, sinon.match.defined, {
 				alias: '',
 				avatar: '',
 				emoji: '',
@@ -551,8 +584,8 @@ describe('triggerHandler', () => {
 		it('does nothing when the integration is not enabled', async () => {
 			await runUrl(register({ enabled: false }));
 
-			expect(updateHistory).not.toHaveBeenCalled();
-			expect(serverFetch).not.toHaveBeenCalled();
+			expect(updateHistory.called).to.be.false;
+			expect(serverFetch.called).to.be.false;
 		});
 
 		it('runs when a trigger word starts the message, or appears anywhere when that is allowed', async () => {
@@ -564,8 +597,8 @@ describe('triggerHandler', () => {
 			await runUrl(anywhere, { message: makeMessage({ msg: 'please deploy it' }) });
 			await runUrl(anywhere, { message: makeMessage({ msg: 'nothing to see' }) });
 
-			expect(serverFetch).toHaveBeenCalledTimes(2);
-			expect(updateHistory.mock.calls.filter(([arg]) => arg.step === 'mapped-args-to-data').map(([arg]) => arg.triggerWord)).toEqual([
+			expect(serverFetch.callCount).to.equal(2);
+			expect(updateHistory.args.filter(([arg]) => arg.step === 'mapped-args-to-data').map(([arg]) => arg.triggerWord)).to.deep.equal([
 				'deploy',
 				'deploy',
 			]);
@@ -577,7 +610,7 @@ describe('triggerHandler', () => {
 				message: makeMessage({ msg: 'nothing to see' }),
 			});
 
-			expect(serverFetch).toHaveBeenCalledTimes(1);
+			expect(serverFetch.callCount).to.equal(1);
 		});
 
 		it('skips edited messages unless the integration runs on edits', async () => {
@@ -586,21 +619,21 @@ describe('triggerHandler', () => {
 			await runUrl(register({ _id: 'no-edits', runOnEdits: false }), { message: edited });
 			await runUrl(register({ _id: 'edits', runOnEdits: true }), { message: edited });
 
-			expect(serverFetch).toHaveBeenCalledTimes(1);
-			expect(historyCall('start-execute-trigger-url')).toMatchObject({ integration: expect.objectContaining({ _id: 'edits' }) });
+			expect(serverFetch.callCount).to.equal(1);
+			sinon.assert.match(historyCall('start-execute-trigger-url'), { integration: sinon.match({ _id: 'edits' }) });
 		});
 
 		it('stops when the preparation script returns no request options', async () => {
-			engine.prepareOutgoingRequest.mockResolvedValue(undefined as any);
+			engine.prepareOutgoingRequest.resolves(undefined as any);
 
 			await runUrl(register());
 
-			expect(historyCall('after-prepare-no-opts')).toMatchObject({ finished: true });
-			expect(serverFetch).not.toHaveBeenCalled();
+			sinon.assert.match(historyCall('after-prepare-no-opts'), { finished: true });
+			expect(serverFetch.called).to.be.false;
 		});
 
 		it('sends a message returned by the preparation script before calling the webhook', async () => {
-			engine.prepareOutgoingRequest.mockResolvedValue({
+			engine.prepareOutgoingRequest.resolves({
 				url: 'https://hooks.example/one',
 				method: 'POST',
 				headers: {},
@@ -609,15 +642,15 @@ describe('triggerHandler', () => {
 
 			await runUrl(register());
 
-			expect(historyCall('after-prepare-send-message')).toMatchObject({
+			sinon.assert.match(historyCall('after-prepare-send-message'), {
 				prepareSentMessage: [{ channel: '#room-1', message: { _id: 'sent-1' } }],
 			});
-			expect(serverFetch).toHaveBeenCalledTimes(1);
+			expect(serverFetch.callCount).to.equal(1);
 		});
 
 		it('stops when the message returned by the preparation script cannot be delivered', async () => {
-			processWebhookMessage.mockResolvedValue(undefined as any);
-			engine.prepareOutgoingRequest.mockResolvedValue({
+			processWebhookMessage.resolves(undefined as any);
+			engine.prepareOutgoingRequest.resolves({
 				url: 'https://hooks.example/one',
 				method: 'POST',
 				headers: {},
@@ -626,72 +659,72 @@ describe('triggerHandler', () => {
 
 			await runUrl(register());
 
-			expect(historyCall('after-prepare-send-message-failed')).toMatchObject({ finished: true });
-			expect(serverFetch).not.toHaveBeenCalled();
+			sinon.assert.match(historyCall('after-prepare-send-message-failed'), { finished: true });
+			expect(serverFetch.called).to.be.false;
 		});
 
 		it('stops when the prepared request has no url or no method', async () => {
 			const integration = register();
-			engine.prepareOutgoingRequest.mockResolvedValueOnce({ method: 'POST', headers: {} });
-			engine.prepareOutgoingRequest.mockResolvedValueOnce({ url: 'https://hooks.example/one', headers: {} });
+			engine.prepareOutgoingRequest.onFirstCall().resolves({ method: 'POST', headers: {} });
+			engine.prepareOutgoingRequest.onSecondCall().resolves({ url: 'https://hooks.example/one', headers: {} });
 
 			await runUrl(integration);
 			await runUrl(integration);
 
-			expect(historySteps().filter((step) => step === 'after-prepare-no-url_or_method')).toHaveLength(2);
-			expect(serverFetch).not.toHaveBeenCalled();
+			expect(historySteps().filter((step) => step === 'after-prepare-no-url_or_method')).to.have.lengthOf(2);
+			expect(serverFetch.called).to.be.false;
 		});
 
 		it('wraps script engine errors in ClientSafeError and rethrows anything else untouched', async () => {
 			const integration = register();
-			engine.prepareOutgoingRequest.mockRejectedValueOnce(new Error('the script blew up'));
-			engine.prepareOutgoingRequest.mockRejectedValueOnce('just a string');
+			engine.prepareOutgoingRequest.onFirstCall().rejects(new Error('the script blew up'));
+			engine.prepareOutgoingRequest.onSecondCall().callsFake(() => Promise.reject('just a string'));
 
 			const error = await runUrl(integration).catch((e) => e);
-			expect(error).toBeInstanceOf(ClientSafeError);
-			expect(error.error).toBe('the script blew up');
-			await expect(runUrl(integration)).rejects.toBe('just a string');
-			expect(serverFetch).not.toHaveBeenCalled();
+			expect(error).to.be.instanceOf(ClientSafeError);
+			expect(error.error).to.equal('the script blew up');
+			await expect(runUrl(integration)).to.be.rejected.and.eventually.equal('just a string');
+			expect(serverFetch.called).to.be.false;
 		});
 
 		it('rejects a malformed auth option and turns a valid one into a basic authorization header', async () => {
 			const integration = register();
-			engine.prepareOutgoingRequest.mockResolvedValueOnce({
+			engine.prepareOutgoingRequest.onFirstCall().resolves({
 				url: 'https://hooks.example/one',
 				method: 'POST',
 				headers: {},
 				auth: 'nocolon',
 			});
-			engine.prepareOutgoingRequest.mockResolvedValueOnce({
+			engine.prepareOutgoingRequest.onSecondCall().resolves({
 				url: 'https://hooks.example/one',
 				method: 'POST',
 				headers: {},
 				auth: 'user:pass',
 			});
 
-			await expect(runUrl(integration)).rejects.toThrow('auth option should be of the form "username:password"');
-			expect(serverFetch).not.toHaveBeenCalled();
+			await expect(runUrl(integration)).to.be.rejectedWith('auth option should be of the form "username:password"');
+			expect(serverFetch.called).to.be.false;
 
 			await runUrl(integration);
-			expect(fetchOptions().headers).toMatchObject({ Authorization: `Basic ${Buffer.from('user:pass').toString('base64')}` });
+			sinon.assert.match(fetchOptions().headers, { Authorization: `Basic ${Buffer.from('user:pass').toString('base64')}` });
 		});
 
 		it('sends data as a json body with the fixed request options', async () => {
-			settings.get.mockImplementation((key: string) => key === 'Allow_Invalid_SelfSigned_Certs');
+			settings.get.callsFake((key: string) => key === 'Allow_Invalid_SelfSigned_Certs');
 
 			await runUrl(register());
 
-			const [url, options, allowInvalidCerts] = serverFetch.mock.calls[0] as unknown as [string, Record<string, any>, boolean];
-			expect(url).toBe('https://hooks.example/one');
-			expect(options).toMatchObject({ method: 'POST', ignoreSsrfValidation: true, size: 10 * 1024 * 1024 });
-			expect(options.headers['Content-Type']).toBe('application/json');
-			expect(options.body).toMatchObject({ token: 'integration-token', text: 'hello world', channel_id: 'room-1' });
-			expect(allowInvalidCerts).toBe(true);
-			expect(historyCall('pre-http-call')).toMatchObject({ httpCallData: options.body });
+			const [url, options, allowInvalidCerts] = serverFetch.args[0] as unknown as [string, Record<string, any>, boolean];
+			expect(url).to.equal('https://hooks.example/one');
+			sinon.assert.match(options, { method: 'POST', ignoreSsrfValidation: true, size: 10 * 1024 * 1024 });
+			expect(options.headers['Content-Type']).to.equal('application/json');
+			sinon.assert.match(options.body, { token: 'integration-token', text: 'hello world', channel_id: 'room-1' });
+			expect(allowInvalidCerts).to.equal(true);
+			sinon.assert.match(historyCall('pre-http-call'), { httpCallData: options.body });
 		});
 
 		it('omits the json header and body without data, and forwards a configured timeout', async () => {
-			engine.prepareOutgoingRequest.mockResolvedValue({
+			engine.prepareOutgoingRequest.resolves({
 				url: 'https://hooks.example/one',
 				method: 'POST',
 				headers: {},
@@ -700,9 +733,9 @@ describe('triggerHandler', () => {
 
 			await runUrl(register());
 
-			expect(fetchOptions().headers['Content-Type']).toBeUndefined();
-			expect(fetchOptions().body).toBeUndefined();
-			expect(fetchOptions().timeout).toBe(4000);
+			expect(fetchOptions().headers['Content-Type']).to.be.undefined;
+			expect(fetchOptions().body).to.be.undefined;
+			expect(fetchOptions().timeout).to.equal(4000);
 		});
 	});
 
@@ -718,7 +751,7 @@ describe('triggerHandler', () => {
 			];
 
 			for (const contentType of [...parseable, 'text/html', null]) {
-				serverFetch.mockResolvedValueOnce(
+				serverFetch.onCall(serverFetch.callCount).resolves(
 					// A Buffer body is the only way to get a response with no content-type header at all.
 					contentType
 						? new Response('{"text":"parsed"}', { headers: { 'Content-Type': contentType } })
@@ -727,137 +760,138 @@ describe('triggerHandler', () => {
 				await runUrl(integration);
 			}
 
-			expect(processWebhookMessage.mock.calls.map(([message]) => message.text)).toEqual(parseable.map(() => 'parsed'));
+			expect(processWebhookMessage.args.map(([message]) => message.text)).to.deep.equal(parseable.map(() => 'parsed'));
 		});
 
 		it('tolerates an unparseable json body', async () => {
-			serverFetch.mockResolvedValue(new Response('not json at all', { headers: { 'Content-Type': 'application/json' } }));
+			serverFetch.resolves(new Response('not json at all', { headers: { 'Content-Type': 'application/json' } }));
 
 			await runUrl(register());
 
-			expect(historyCall('after-http-call')).toMatchObject({ httpResult: 'not json at all' });
-			expect(processWebhookMessage).not.toHaveBeenCalled();
+			sinon.assert.match(historyCall('after-http-call'), { httpResult: 'not json at all' });
+			expect(processWebhookMessage.called).to.be.false;
 		});
 
 		it('records an empty body as a failed call', async () => {
-			serverFetch.mockResolvedValue(new Response(''));
+			serverFetch.resolves(new Response(''));
 
 			await runUrl(register());
 
-			expect(historyCall('after-http-call')).toMatchObject({ httpError: null, httpResult: '' });
-			expect(historyCall('failed-and-not-configured-to-retry')).toMatchObject({ error: true });
+			sinon.assert.match(historyCall('after-http-call'), { httpError: null, httpResult: '' });
+			sinon.assert.match(historyCall('failed-and-not-configured-to-retry'), { error: true });
 		});
 
 		it('sends a message returned by the response script', async () => {
-			engine.processOutgoingResponse.mockResolvedValue({ text: 'from the script' } as any);
+			engine.processOutgoingResponse.resolves({ text: 'from the script' } as any);
 
 			await runUrl(register());
 
-			expect(historyCall('after-process-send-message')).toMatchObject({
+			sinon.assert.match(historyCall('after-process-send-message'), {
 				processSentMessage: [{ channel: '#room-1', message: { _id: 'sent-1' } }],
 				finished: true,
 			});
-			expect(historyCall('url-response-sent-message')).toBeUndefined();
+			expect(historyCall('url-response-sent-message')).to.be.undefined;
 		});
 
 		it('stops when a message returned by the response script cannot be delivered', async () => {
-			engine.processOutgoingResponse.mockResolvedValue({ text: 'from the script' } as any);
-			processWebhookMessage.mockResolvedValue(undefined as any);
+			engine.processOutgoingResponse.resolves({ text: 'from the script' } as any);
+			processWebhookMessage.resolves(undefined as any);
 
 			await runUrl(register());
 
-			expect(historyCall('after-process-send-message-failed')).toMatchObject({ finished: true });
+			sinon.assert.match(historyCall('after-process-send-message-failed'), { finished: true });
 		});
 
 		it('stops when the response script explicitly returns false', async () => {
-			engine.processOutgoingResponse.mockResolvedValue(false);
+			engine.processOutgoingResponse.resolves(false);
 
 			await runUrl(register());
 
-			expect(historyCall('after-process-false-result')).toMatchObject({ finished: true });
-			expect(processWebhookMessage).not.toHaveBeenCalled();
+			sinon.assert.match(historyCall('after-process-false-result'), { finished: true });
+			expect(processWebhookMessage.called).to.be.false;
 		});
 
 		it('posts a successful response carrying text or attachments', async () => {
 			const integration = register();
-			serverFetch.mockResolvedValueOnce(
-				new Response('{"text":"all good"}', { status: 201, headers: { 'Content-Type': 'application/json' } }),
-			);
-			serverFetch.mockResolvedValueOnce(
-				new Response('{"attachments":[{"title":"report"}]}', { status: 202, headers: { 'Content-Type': 'application/json' } }),
-			);
+			serverFetch
+				.onFirstCall()
+				.resolves(new Response('{"text":"all good"}', { status: 201, headers: { 'Content-Type': 'application/json' } }));
+			serverFetch
+				.onSecondCall()
+				.resolves(new Response('{"attachments":[{"title":"report"}]}', { status: 202, headers: { 'Content-Type': 'application/json' } }));
 
 			await runUrl(integration);
 			await runUrl(integration);
 
-			expect(processWebhookMessage.mock.calls.map(([message]) => message)).toEqual([
-				expect.objectContaining({ text: 'all good' }),
-				expect.objectContaining({ attachments: [{ title: 'report' }] }),
-			]);
-			expect(historyCall('url-response-sent-message')).toMatchObject({
+			const messages = processWebhookMessage.args.map(([message]) => message);
+			expect(messages).to.have.lengthOf(2);
+			sinon.assert.match(messages[0], { text: 'all good' });
+			sinon.assert.match(messages[1], { attachments: [{ title: 'report' }] });
+			sinon.assert.match(historyCall('url-response-sent-message'), {
 				resultMessage: [{ channel: '#room-1', message: { _id: 'sent-1' } }],
 				finished: true,
 			});
 		});
 
 		it('posts nothing for a successful response with neither text nor attachments', async () => {
-			serverFetch.mockResolvedValue(new Response('{"other":"value"}', { headers: { 'Content-Type': 'application/json' } }));
+			serverFetch.resolves(new Response('{"other":"value"}', { headers: { 'Content-Type': 'application/json' } }));
 
 			await runUrl(register());
 
-			expect(processWebhookMessage).not.toHaveBeenCalled();
-			expect(historyCall('url-response-sent-message')).toBeUndefined();
+			expect(processWebhookMessage.called).to.be.false;
+			expect(historyCall('url-response-sent-message')).to.be.undefined;
 		});
 
 		it('records a failure when the successful response message cannot be delivered', async () => {
-			processWebhookMessage.mockResolvedValue(undefined as any);
+			processWebhookMessage.resolves(undefined as any);
 
 			await runUrl(register());
 
-			expect(historyCall('after-http-call-send-message-failed')).toMatchObject({ finished: true });
+			sinon.assert.match(historyCall('after-http-call-send-message-failed'), { finished: true });
 		});
 
 		it('disables the integration on a 410 response', async () => {
-			serverFetch.mockResolvedValue(new Response('gone forever', { status: 410 }));
+			serverFetch.resolves(new Response('gone forever', { status: 410 }));
 
 			await runUrl(register({ _id: 'gone-1' }));
 
-			expect(integrationsModel.updateOne).toHaveBeenCalledWith({ _id: 'gone-1' }, { $set: { enabled: false } });
-			expect(notifyOnIntegrationChangedById).toHaveBeenCalledWith('gone-1');
-			expect(historyCall('after-process-http-status-410')).toMatchObject({ error: true });
+			sinon.assert.calledWithExactly(integrationsModel.updateOne, { _id: 'gone-1' }, { $set: { enabled: false } });
+			sinon.assert.calledWithExactly(notifyOnIntegrationChangedById, 'gone-1');
+			sinon.assert.match(historyCall('after-process-http-status-410'), { error: true });
 		});
 
 		it('records a 500 response without disabling the integration', async () => {
-			serverFetch.mockResolvedValue(new Response('kaboom', { status: 500 }));
+			serverFetch.resolves(new Response('kaboom', { status: 500 }));
 
 			await runUrl(register());
 
-			expect(historyCall('after-process-http-status-500')).toMatchObject({ error: true });
-			expect(integrationsModel.updateOne).not.toHaveBeenCalled();
+			sinon.assert.match(historyCall('after-process-http-status-500'), { error: true });
+			expect(integrationsModel.updateOne.called).to.be.false;
 		});
 
 		it('records a failure that is not configured to retry', async () => {
-			serverFetch.mockResolvedValue(new Response('bad request', { status: 400 }));
+			serverFetch.resolves(new Response('bad request', { status: 400 }));
 
 			await runUrl(register({ retryFailedCalls: false }));
 
-			expect(historyCall('failed-and-not-configured-to-retry')).toMatchObject({ error: true });
+			sinon.assert.match(historyCall('failed-and-not-configured-to-retry'), { error: true });
 		});
 
 		it('records a rejected request', async () => {
 			const err = new Error('connection refused');
-			serverFetch.mockRejectedValue(err);
+			serverFetch.rejects(err);
 
 			await runUrl(register());
 
-			expect(historyCall('after-http-call')).toMatchObject({ httpError: err, httpResult: null });
-			expect(processWebhookMessage).not.toHaveBeenCalled();
+			expect(historyCall('after-http-call')?.httpError).to.equal(err);
+			expect(historyCall('after-http-call')?.httpResult).to.be.null;
+			expect(processWebhookMessage.called).to.be.false;
 		});
 	});
 
 	describe('retries', () => {
 		beforeEach(() => {
-			serverFetch.mockImplementation(async () => new Response('bad request', { status: 400 }));
+			serverFetch.callsFake(async () => new Response('bad request', { status: 400 }));
 		});
 
 		(
@@ -869,7 +903,7 @@ describe('triggerHandler', () => {
 		).forEach(([retryDelay, firstWait, secondWait]) => {
 			it(`retries with ${retryDelay} delays of ${firstWait}ms and then ${secondWait}ms`, async () => {
 				await runUrl(register({ retryFailedCalls: true, retryCount: 3, retryDelay }));
-				expect(historyCall('going-to-retry-1')).toMatchObject({ error: true });
+				sinon.assert.match(historyCall('going-to-retry-1'), { error: true });
 
 				for (const [wait, expectedCalls] of [
 					[firstWait, 2],
@@ -877,11 +911,11 @@ describe('triggerHandler', () => {
 				]) {
 					clock.tick(wait - 1);
 					await settle();
-					expect(serverFetch).toHaveBeenCalledTimes(expectedCalls - 1);
+					expect(serverFetch.callCount).to.equal(expectedCalls - 1);
 
 					clock.tick(1);
 					await settle();
-					expect(serverFetch).toHaveBeenCalledTimes(expectedCalls);
+					expect(serverFetch.callCount).to.equal(expectedCalls);
 				}
 			});
 		});
@@ -889,10 +923,10 @@ describe('triggerHandler', () => {
 		it('records an invalid retry delay without retrying', async () => {
 			await runUrl(register({ retryFailedCalls: true, retryCount: 3, retryDelay: 'every-other-tuesday' as any }));
 
-			expect(historyCall('failed-and-retry-delay-is-invalid')).toMatchObject({ error: true, errorStack: expect.any(String) });
+			sinon.assert.match(historyCall('failed-and-retry-delay-is-invalid'), { error: true, errorStack: sinon.match.string });
 			clock.tick(60_000);
 			await settle();
-			expect(serverFetch).toHaveBeenCalledTimes(1);
+			expect(serverFetch.callCount).to.equal(1);
 		});
 
 		it('does not retry once retries are exhausted or when they are not fully configured', async () => {
@@ -900,53 +934,53 @@ describe('triggerHandler', () => {
 			await runUrl(register({ _id: 'no-delay', retryFailedCalls: true, retryCount: 3, retryDelay: undefined }));
 			await runUrl(register({ _id: 'no-count', retryFailedCalls: true, retryCount: 0, retryDelay: 'powers-of-two' }));
 
-			expect(historySteps().filter((step) => step === 'too-many-retries' || step === 'failed-and-not-configured-to-retry')).toEqual([
+			expect(historySteps().filter((step) => step === 'too-many-retries' || step === 'failed-and-not-configured-to-retry')).to.deep.equal([
 				'too-many-retries',
 				'too-many-retries',
 				'failed-and-not-configured-to-retry',
 			]);
 			clock.tick(60_000);
 			await settle();
-			expect(serverFetch).toHaveBeenCalledTimes(3);
+			expect(serverFetch.callCount).to.equal(3);
 		});
 	});
 
 	describe('replay', () => {
 		it('refuses to replay a non-outgoing integration or a history record without data', async () => {
-			await expect(triggerHandler.replay(makeIntegration({ type: 'webhook-incoming' as any }), makeHistory())).rejects.toThrow(
+			await expect(triggerHandler.replay(makeIntegration({ type: 'webhook-incoming' as any }), makeHistory())).to.be.rejectedWith(
 				'integration-type-must-be-outgoing',
 			);
-			await expect(triggerHandler.replay(makeIntegration(), makeHistory({ data: undefined }))).rejects.toThrow(
+			await expect(triggerHandler.replay(makeIntegration(), makeHistory({ data: undefined }))).to.be.rejectedWith(
 				'history-data-must-be-defined',
 			);
-			expect(serverFetch).not.toHaveBeenCalled();
+			expect(serverFetch.called).to.be.false;
 		});
 
 		it('does nothing when the history record has no url', async () => {
 			const integration = register();
 
-			await expect(triggerHandler.replay(integration, makeHistory({ url: undefined }))).resolves.toBeUndefined();
+			await expect(triggerHandler.replay(integration, makeHistory({ url: undefined }))).to.eventually.be.undefined;
 			await settle();
 
-			expect(serverFetch).not.toHaveBeenCalled();
-			expect(updateHistory).not.toHaveBeenCalled();
+			expect(serverFetch.called).to.be.false;
+			expect(updateHistory.called).to.be.false;
 		});
 
 		it('resolves the referenced records and replays against the stored url and event', async () => {
 			const integration = register();
-			usersModel.findOneById.mockImplementation(async (id: string) => makeUser({ _id: id }));
-			messagesModel.findOneById.mockResolvedValue(makeMessage({ msg: 'replayed message' }));
-			roomsModel.findOneById.mockResolvedValue(makeRoom());
+			usersModel.findOneById.callsFake(async (id: string) => makeUser({ _id: id }));
+			messagesModel.findOneById.resolves(makeMessage({ msg: 'replayed message' }));
+			roomsModel.findOneById.resolves(makeRoom());
 
 			await triggerHandler.replay(integration, makeHistory());
 			await settle();
 
-			expect(usersModel.findOneById.mock.calls).toEqual([['owner-9'], ['user-1']]);
-			expect(messagesModel.findOneById).toHaveBeenCalledWith('message-1');
-			expect(roomsModel.findOneById).toHaveBeenCalledWith('room-1');
-			expect(historyCall('start-execute-trigger-url')).toMatchObject({ event: 'sendMessage', integration });
-			expect(fetchedUrls()).toEqual(['https://hooks.example/replayed']);
-			expect(fetchOptions().body).toMatchObject({ channel_id: 'room-1', channel_name: 'general', text: 'replayed message' });
+			expect(usersModel.findOneById.args).to.deep.equal([['owner-9'], ['user-1']]);
+			sinon.assert.calledWithExactly(messagesModel.findOneById, 'message-1');
+			sinon.assert.calledWithExactly(roomsModel.findOneById, 'room-1');
+			sinon.assert.match(historyCall('start-execute-trigger-url'), { event: 'sendMessage', integration });
+			expect(fetchedUrls()).to.deep.equal(['https://hooks.example/replayed']);
+			sinon.assert.match(fetchOptions().body, { channel_id: 'room-1', channel_name: 'general', text: 'replayed message' });
 		});
 	});
 
@@ -969,7 +1003,7 @@ describe('triggerHandler', () => {
 			}
 			await settle();
 
-			expect(serverFetch.mock.calls.map(([, options]) => (options as Record<string, any>).body)).toEqual(
+			expect(serverFetch.args.map(([, options]) => (options as Record<string, any>).body)).to.deep.equal(
 				events.map(() => ({ token: 'integration-token', bot: false })),
 			);
 		});

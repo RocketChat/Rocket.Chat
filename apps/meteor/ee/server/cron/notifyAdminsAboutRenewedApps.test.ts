@@ -2,17 +2,17 @@ import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { ProxiedApp } from '@rocket.chat/apps/dist/server/ProxiedApp';
 import { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
-import { expect } from 'expect';
-import { fn } from 'jest-mock';
+import { expect } from 'chai';
+import sinon from 'sinon';
 
 import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
 
-const mockSendMessagesToAdmins = fn();
+const mockSendMessagesToAdmins = sinon.stub();
 
 const makeApp = (status: AppStatus, previousStatus: AppStatus) =>
 	({
-		getStatus: fn<(...args: unknown[]) => Promise<unknown>>().mockResolvedValue(status),
-		getPreviousStatus: fn().mockReturnValue(previousStatus),
+		getStatus: sinon.stub<unknown[], Promise<unknown>>().resolves(status),
+		getPreviousStatus: sinon.stub().returns(previousStatus),
 	}) as unknown as ProxiedApp;
 
 describe('notifyAdminsAboutRenewedApps', () => {
@@ -40,7 +40,7 @@ describe('notifyAdminsAboutRenewedApps', () => {
 	});
 
 	beforeEach(() => {
-		mockSendMessagesToAdmins.mockClear();
+		mockSendMessagesToAdmins.resetHistory();
 	});
 
 	it('should not notify admins when no app was previously INVALID_LICENSE_DISABLED', async () => {
@@ -49,13 +49,13 @@ describe('notifyAdminsAboutRenewedApps', () => {
 			makeApp(AppStatus.AUTO_ENABLED, AppStatus.INITIALIZED),
 		]);
 
-		expect(mockSendMessagesToAdmins).not.toHaveBeenCalled();
+		expect(mockSendMessagesToAdmins.called).to.be.false;
 	});
 
 	it('should not notify admins when the app was INVALID_LICENSE_DISABLED but is not DISABLED now', async () => {
 		await notifyAdminsAboutRenewedApps([makeApp(AppStatus.INVALID_LICENSE_DISABLED, AppStatus.INVALID_LICENSE_DISABLED)]);
 
-		expect(mockSendMessagesToAdmins).not.toHaveBeenCalled();
+		expect(mockSendMessagesToAdmins.called).to.be.false;
 	});
 
 	it('should notify admins when an app moved from INVALID_LICENSE_DISABLED to DISABLED', async () => {
@@ -64,12 +64,12 @@ describe('notifyAdminsAboutRenewedApps', () => {
 			makeApp(AppStatus.DISABLED, AppStatus.INVALID_LICENSE_DISABLED),
 		]);
 
-		expect(mockSendMessagesToAdmins).toHaveBeenCalledTimes(1);
+		expect(mockSendMessagesToAdmins.callCount).to.equal(1);
 	});
 
 	it('should not notify admins when apps are not provided', async () => {
 		await notifyAdminsAboutRenewedApps(undefined);
 
-		expect(mockSendMessagesToAdmins).not.toHaveBeenCalled();
+		expect(mockSendMessagesToAdmins.called).to.be.false;
 	});
 });

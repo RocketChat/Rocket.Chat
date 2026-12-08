@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 
 import { Router, createNodeServer, createRootApp, mountRouter } from '@rocket.chat/http-router';
 import Ajv from 'ajv';
-import { expect } from 'expect';
+import { expect } from 'chai';
 import request from 'supertest';
 
 import { cors } from './cors';
@@ -55,11 +55,11 @@ describe('Cors middleware', () => {
 
 		const response = await request(app).get('/api/test').set('origin', 'http://localhost');
 
-		expect(response.statusCode).toBe(200);
-		expect(response.body).toHaveProperty('message', 'CORS test successful');
-		expect(response.headers).toHaveProperty('access-control-allow-origin', '*');
-		expect(response.headers).not.toHaveProperty('access-control-allow-methods');
-		expect(response.headers).toHaveProperty('access-control-allow-headers');
+		expect(response.statusCode).to.equal(200);
+		expect(response.body).to.have.property('message', 'CORS test successful');
+		expect(response.headers).to.have.property('access-control-allow-origin', '*');
+		expect(response.headers).to.not.have.property('access-control-allow-methods');
+		expect(response.headers).to.have.property('access-control-allow-headers');
 	});
 
 	it('should return allow-origin header for GET if CORS disabled', async () => {
@@ -98,11 +98,11 @@ describe('Cors middleware', () => {
 
 		const response = await request(app).get('/api/test').set('origin', 'http://localhost');
 
-		expect(response.statusCode).toBe(200);
-		expect(response.body).toHaveProperty('message', 'CORS test successful');
-		expect(response.headers).toHaveProperty('access-control-allow-origin', '*');
-		expect(response.headers).not.toHaveProperty('access-control-allow-methods');
-		expect(response.headers).toHaveProperty('access-control-allow-headers');
+		expect(response.statusCode).to.equal(200);
+		expect(response.body).to.have.property('message', 'CORS test successful');
+		expect(response.headers).to.have.property('access-control-allow-origin', '*');
+		expect(response.headers).to.not.have.property('access-control-allow-methods');
+		expect(response.headers).to.have.property('access-control-allow-headers');
 	});
 
 	it('should handle CORS if enabled to *', async () => {
@@ -153,11 +153,11 @@ describe('Cors middleware', () => {
 			.set('access-control-request-method', 'POST')
 			.set('access-control-request-headers', 'Content-Type, MCP-Protocol-Version');
 
-		expect(response.statusCode).toBe(200);
-		expect(response.body).not.toHaveProperty('message', 'CORS test successful');
-		expect(response.headers).toHaveProperty('access-control-allow-origin', '*');
-		expect(response.headers).toHaveProperty('access-control-allow-methods', 'GET, POST, PUT, DELETE, HEAD, PATCH');
-		expect(response.headers).toHaveProperty(
+		expect(response.statusCode).to.equal(200);
+		expect(response.body).to.not.have.property('message', 'CORS test successful');
+		expect(response.headers).to.have.property('access-control-allow-origin', '*');
+		expect(response.headers).to.have.property('access-control-allow-methods', 'GET, POST, PUT, DELETE, HEAD, PATCH');
+		expect(response.headers).to.have.property(
 			'access-control-allow-headers',
 			'Origin, X-Requested-With, Content-Type, Accept, X-User-Id, X-Auth-Token, x-visitor-token, Authorization, MCP-Protocol-Version',
 		);
@@ -211,11 +211,11 @@ describe('Cors middleware', () => {
 			.set('access-control-request-method', 'POST')
 			.set('access-control-request-headers', 'Content-Type, MCP-Protocol-Version');
 
-		expect(response.statusCode).toBe(200);
-		expect(response.body).not.toHaveProperty('message', 'CORS test successful');
-		expect(response.headers).toHaveProperty('access-control-allow-origin', 'http://localhost');
-		expect(response.headers).toHaveProperty('access-control-allow-methods', 'GET, POST, PUT, DELETE, HEAD, PATCH');
-		expect(response.headers).toHaveProperty(
+		expect(response.statusCode).to.equal(200);
+		expect(response.body).to.not.have.property('message', 'CORS test successful');
+		expect(response.headers).to.have.property('access-control-allow-origin', 'http://localhost');
+		expect(response.headers).to.have.property('access-control-allow-methods', 'GET, POST, PUT, DELETE, HEAD, PATCH');
+		expect(response.headers).to.have.property(
 			'access-control-allow-headers',
 			'Origin, X-Requested-With, Content-Type, Accept, X-User-Id, X-Auth-Token, x-visitor-token, Authorization, MCP-Protocol-Version',
 		);
@@ -237,8 +237,8 @@ describe('Cors middleware', () => {
 
 		const response = await request(app).options('/api/test').set('origin', 'http://localhost').set('access-control-request-method', 'POST');
 
-		expect(response.statusCode).toBe(200);
-		expect(response.headers['access-control-allow-headers']).not.toContain('MCP-Protocol-Version');
+		expect(response.statusCode).to.equal(200);
+		expect(response.headers['access-control-allow-headers']).to.not.include('MCP-Protocol-Version');
 	});
 
 	it('should not handle CORS if origin is not allowed', async () => {
@@ -281,7 +281,7 @@ describe('Cors middleware', () => {
 
 		const response = await request(app).options('/api/test').set('origin', 'http://example.com');
 
-		expect(response.statusCode).toBe(403);
+		expect(response.statusCode).to.equal(403);
 	});
 
 	it('should not handle CORS if disabled', async () => {
@@ -320,8 +320,8 @@ describe('Cors middleware', () => {
 
 		const response = await request(app).options('/api/test').set('origin', 'http://localhost');
 
-		expect(response.statusCode).toBe(405);
-		expect(response.text).toBe('CORS not enabled. Go to "Admin > General > REST Api" to enable it.');
-		expect(response.headers).not.toHaveProperty('access-control-allow-origin');
+		expect(response.statusCode).to.equal(405);
+		expect(response.text).to.equal('CORS not enabled. Go to "Admin > General > REST Api" to enable it.');
+		expect(response.headers).to.not.have.property('access-control-allow-origin');
 	});
 });

@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import { Router, createNodeServer, createRootApp, mountRouter } from '@rocket.chat/http-router';
 import Ajv from 'ajv';
-import { expect } from 'expect';
+import { expect } from 'chai';
 import request from 'supertest';
 
 import { cors } from './cors';
@@ -42,24 +42,24 @@ describe('Experimental middleware', () => {
 	it('should stamp the unstable signal headers on experimental responses', async () => {
 		const res = await request(buildApp({ corsEnabled: true })).get('/api/experimental/test');
 
-		expect(res.statusCode).toBe(200);
-		expect(res.headers['x-experimental']).toBe('true');
-		expect(res.headers.warning).toBe(WARNING_HEADER);
+		expect(res.statusCode).to.equal(200);
+		expect(res.headers['x-experimental']).to.equal('true');
+		expect(res.headers.warning).to.equal(WARNING_HEADER);
 	});
 
 	it('should not stamp responses from other versions', async () => {
 		const res = await request(buildApp({ corsEnabled: true })).get('/api/v1/test');
 
-		expect(res.statusCode).toBe(200);
-		expect(res.headers['x-experimental']).toBeUndefined();
-		expect(res.headers.warning).toBeUndefined();
+		expect(res.statusCode).to.equal(200);
+		expect(res.headers['x-experimental']).to.be.undefined;
+		expect(res.headers.warning).to.be.undefined;
 	});
 
 	it('should stamp 404s for unmatched experimental paths', async () => {
 		const res = await request(buildApp({ corsEnabled: true })).get('/api/experimental/nope');
 
-		expect(res.statusCode).toBe(404);
-		expect(res.headers['x-experimental']).toBe('true');
+		expect(res.statusCode).to.equal(404);
+		expect(res.headers['x-experimental']).to.equal('true');
 	});
 
 	// cors answers rejected preflights without calling next(), so these only carry the headers
@@ -67,23 +67,23 @@ describe('Experimental middleware', () => {
 	it('should stamp preflight rejections when CORS is disabled', async () => {
 		const res = await preflight(buildApp({ corsEnabled: false }), '/api/experimental/test', 'https://allowed.example');
 
-		expect(res.statusCode).toBe(405);
-		expect(res.headers['x-experimental']).toBe('true');
-		expect(res.headers.warning).toBe(WARNING_HEADER);
+		expect(res.statusCode).to.equal(405);
+		expect(res.headers['x-experimental']).to.equal('true');
+		expect(res.headers.warning).to.equal(WARNING_HEADER);
 	});
 
 	it('should stamp preflight rejections from disallowed origins', async () => {
 		const res = await preflight(buildApp({ corsEnabled: true }), '/api/experimental/test', 'https://evil.example');
 
-		expect(res.statusCode).toBe(403);
-		expect(res.headers['x-experimental']).toBe('true');
-		expect(res.headers.warning).toBe(WARNING_HEADER);
+		expect(res.statusCode).to.equal(403);
+		expect(res.headers['x-experimental']).to.equal('true');
+		expect(res.headers.warning).to.equal(WARNING_HEADER);
 	});
 
 	it('should not stamp preflight rejections from other versions', async () => {
 		const res = await preflight(buildApp({ corsEnabled: true }), '/api/v1/test', 'https://evil.example');
 
-		expect(res.statusCode).toBe(403);
-		expect(res.headers['x-experimental']).toBeUndefined();
+		expect(res.statusCode).to.equal(403);
+		expect(res.headers['x-experimental']).to.be.undefined;
 	});
 });

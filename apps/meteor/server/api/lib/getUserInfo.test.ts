@@ -1,12 +1,12 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
-import { expect } from 'expect';
-import { fn } from 'jest-mock';
+import { expect } from 'chai';
+import sinon from 'sinon';
 
 import { requireFresh } from '../../../tests/mocks/utils/requireFresh';
 import type { CachedSettings } from '../../settings/CachedSettings';
 
-const mockInfoVersion = fn(() => '7.5.0');
+const mockInfoVersion = sinon.stub().returns('7.5.0');
 
 const settings = new Map<string, unknown>();
 
@@ -76,47 +76,45 @@ describe('getUserInfo', () => {
 	it('should return user info', async () => {
 		const userInfo = await getUserInfo(user);
 
-		expect(userInfo).toEqual(
-			expect.objectContaining({
-				_id: '123',
-				type: 'user',
-				roles: [],
-				active: true,
-				_updatedAt: expect.any(Date),
-				createdAt: expect.any(Date),
-				email: undefined,
-				avatarUrl: 'http://localhost:3000/avatar/undefined',
-				settings: {
-					calendar: {},
-					profile: {},
-					preferences: {},
-				},
-			}),
-		);
+		expect(userInfo).to.deep.include({
+			_id: '123',
+			type: 'user',
+			roles: [],
+			active: true,
+			email: undefined,
+			avatarUrl: 'http://localhost:3000/avatar/undefined',
+			settings: {
+				calendar: {},
+				profile: {},
+				preferences: {},
+			},
+		});
+		expect(userInfo._updatedAt).to.be.instanceOf(Date);
+		expect(userInfo.createdAt).to.be.instanceOf(Date);
 	});
 
 	it("should NOT return user preferences when 'pullPreferences' param is false", async () => {
 		const userInfo = await getUserInfo(user, false);
-		expect(userInfo.settings).not.toHaveProperty('preferences');
+		expect(userInfo.settings).to.not.have.property('preferences');
 	});
 
 	describe('email handling', () => {
 		it('should not include email if no emails are present', async () => {
 			user.emails = [];
 			const userInfo = await getUserInfo(user);
-			expect(userInfo.email).toBe(undefined);
+			expect(userInfo.email).to.equal(undefined);
 		});
 
 		it('should include email if one email is present and verified', async () => {
 			user.emails = [{ address: 'test@example.com', verified: true }];
 			const userInfo = await getUserInfo(user);
-			expect(userInfo.email).toEqual('test@example.com');
+			expect(userInfo.email).to.deep.equal('test@example.com');
 		});
 
 		it('should not include email if one email is present and not verified', async () => {
 			user.emails = [{ address: 'test@example.com', verified: false }];
 			const userInfo = await getUserInfo(user);
-			expect(userInfo.email).toBe(undefined);
+			expect(userInfo.email).to.equal(undefined);
 		});
 
 		it('should include email if multiple emails are present and one is verified', async () => {
@@ -125,7 +123,7 @@ describe('getUserInfo', () => {
 				{ address: 'test2@example.com', verified: true },
 			];
 			const userInfo = await getUserInfo(user);
-			expect(userInfo.email).toEqual('test2@example.com');
+			expect(userInfo.email).to.deep.equal('test2@example.com');
 		});
 
 		it('should not include email if multiple emails are present and none are verified', async () => {
@@ -134,7 +132,7 @@ describe('getUserInfo', () => {
 				{ address: 'test2@example.com', verified: false },
 			];
 			const userInfo = await getUserInfo(user);
-			expect(userInfo.email).toBe(undefined);
+			expect(userInfo.email).to.equal(undefined);
 		});
 	});
 
@@ -150,12 +148,12 @@ describe('getUserInfo', () => {
 		it('should return empty calendar settings if Outlook is disabled', async () => {
 			settings.set('Outlook_Calendar_Enabled', false);
 			const userInfo = await getUserInfo(user);
-			expect(userInfo.settings?.calendar).toEqual({});
+			expect(userInfo.settings?.calendar).to.deep.equal({});
 		});
 
 		it('should return calendar settings with Outlook enabled and default URLs', async () => {
 			const userInfo = await getUserInfo(user);
-			expect(userInfo.settings?.calendar?.outlook).toEqual({
+			expect(userInfo.settings?.calendar?.outlook).to.deep.equal({
 				Enabled: true,
 				Exchange_Url: 'https://outlook.office365.com/',
 				Outlook_Url: 'https://outlook.office365.com/owa/#calendar/view/month',
@@ -170,7 +168,7 @@ describe('getUserInfo', () => {
 				}),
 			);
 			const userInfo = await getUserInfo(user);
-			expect(userInfo.settings?.calendar).toEqual({
+			expect(userInfo.settings?.calendar).to.deep.equal({
 				outlook: {
 					Enabled: true,
 					Exchange_Url: 'https://custom.exchange.com/',
@@ -189,7 +187,7 @@ describe('getUserInfo', () => {
 			);
 			user.emails = [{ address: 'me@specific.com', verified: true }];
 			const userInfo = await getUserInfo(user);
-			expect(userInfo.settings?.calendar).toEqual({
+			expect(userInfo.settings?.calendar).to.deep.equal({
 				outlook: {
 					Enabled: true,
 					Exchange_Url: 'https://specific.exchange.com/',
@@ -201,7 +199,7 @@ describe('getUserInfo', () => {
 		it('should return calendar settings with Outlook enabled and default mapping for unknown domain', async () => {
 			user.emails = [{ address: 'unknown@example.com', verified: true }];
 			const userInfo = await getUserInfo(user);
-			expect(userInfo.settings?.calendar).toEqual({
+			expect(userInfo.settings?.calendar).to.deep.equal({
 				outlook: {
 					Enabled: true,
 					Exchange_Url: 'https://outlook.office365.com/',
@@ -213,7 +211,7 @@ describe('getUserInfo', () => {
 		it('should handle invalid JSON in Outlook_Calendar_Url_Mapping', async () => {
 			settings.set('Outlook_Calendar_Url_Mapping', 'invalid json');
 			const userInfo = await getUserInfo(user);
-			expect(userInfo.settings?.calendar).toEqual({
+			expect(userInfo.settings?.calendar).to.deep.equal({
 				outlook: {
 					Enabled: true,
 					Exchange_Url: 'https://outlook.office365.com/',
@@ -225,7 +223,7 @@ describe('getUserInfo', () => {
 
 	describe('version update banner filtering', () => {
 		beforeEach(() => {
-			mockInfoVersion.mockReturnValue('7.5.0');
+			mockInfoVersion.returns('7.5.0');
 		});
 
 		it('should filter out versionUpdate banners for versions <= current installed', async () => {
@@ -241,7 +239,7 @@ describe('getUserInfo', () => {
 				},
 			};
 			const userInfo = await getUserInfo(user);
-			expect(userInfo.banners).toEqual({});
+			expect(userInfo.banners).to.deep.equal({});
 		});
 
 		it('should keep versionUpdate banners for versions > current installed', async () => {
@@ -257,7 +255,7 @@ describe('getUserInfo', () => {
 				},
 			};
 			const userInfo = await getUserInfo(user);
-			expect(userInfo.banners).toHaveProperty('versionUpdate-8_0_0');
+			expect(userInfo.banners).to.have.property('versionUpdate-8_0_0');
 		});
 
 		it('should keep non-versionUpdate banners unchanged', async () => {
@@ -265,7 +263,7 @@ describe('getUserInfo', () => {
 				'other-banner': { id: 'other-banner', priority: 10, title: 'Other', text: 'Other banner', modifiers: [], link: '', read: false },
 			};
 			const userInfo = await getUserInfo(user);
-			expect(userInfo.banners).toHaveProperty('other-banner');
+			expect(userInfo.banners).to.have.property('other-banner');
 		});
 	});
 });

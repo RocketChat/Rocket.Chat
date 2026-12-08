@@ -1,18 +1,18 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
-import { expect } from 'expect';
-import { ModuleMocker } from 'jest-mock';
+import { expect } from 'chai';
+import sinon from 'sinon';
 
 import { requireFresh } from '../../../../../../tests/mocks/utils/requireFresh';
 
-const mocks = new ModuleMocker(globalThis);
-const get = mocks.fn<(key: string) => unknown>();
-const has = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
-const add = mocks.fn<(job: string, schedule: string, callback: () => Promise<void>, ...options: unknown[]) => Promise<unknown>>();
-const remove = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
-const watchMultiple = mocks.fn<(keys: string[], callback: () => Promise<void>) => unknown>();
-const stopWatching = mocks.fn();
-const runContactSync = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
+const sandbox = sinon.createSandbox();
+const get = sandbox.stub<[key: string], unknown>();
+const has = sandbox.stub<[...args: unknown[]], Promise<unknown>>();
+const add = sandbox.stub<[job: string, schedule: string, callback: () => Promise<void>, ...options: unknown[]], Promise<unknown>>();
+const remove = sandbox.stub<[...args: unknown[]], Promise<unknown>>();
+const watchMultiple = sandbox.stub<[keys: string[], callback: () => Promise<void>], unknown>();
+const stopWatching = sandbox.stub();
+const runContactSync = sandbox.stub<[...args: unknown[]], Promise<unknown>>();
 
 const settingsOf = (over: Record<string, unknown> = {}) => {
 	const values: Record<string, unknown> = {
@@ -21,7 +21,7 @@ const settingsOf = (over: Record<string, unknown> = {}) => {
 		Exchange_Contacts_Sync_Enabled: true,
 		...over,
 	};
-	get.mockImplementation((key: string) => values[key]);
+	get.callsFake((key: string) => values[key]);
 };
 
 describe('Contact sync job', () => {
@@ -57,12 +57,12 @@ describe('Contact sync job', () => {
 
 	describe('configureContactSyncJob', () => {
 		beforeEach(() => {
-			mocks.clearAllMocks();
-			has.mockResolvedValue(false);
-			add.mockResolvedValue(undefined);
-			remove.mockResolvedValue(undefined);
-			watchMultiple.mockReturnValue(stopWatching);
-			runContactSync.mockResolvedValue(undefined);
+			sandbox.reset();
+			has.resolves(false);
+			add.resolves(undefined);
+			remove.resolves(undefined);
+			watchMultiple.returns(stopWatching);
+			runContactSync.resolves(undefined);
 			settingsOf();
 		});
 
@@ -70,30 +70,30 @@ describe('Contact sync job', () => {
 			it('runs the contact sync when the job fires', async () => {
 				await configureContactSyncJob();
 
-				await add.mock.calls[0][2]();
+				await add.args[0][2]();
 
-				expect(runContactSync).toHaveBeenCalled();
+				expect(runContactSync.called).to.be.true;
 			});
 
 			it('keeps the job locked for as long as a run lasts', async () => {
 				await configureContactSyncJob();
 
-				expect(add).toHaveBeenCalledWith(CONTACT_SYNC_JOB, expect.any(String), expect.any(Function), { renewLock: true });
+				sinon.assert.calledWithExactly(add, CONTACT_SYNC_JOB, sinon.match.string, sinon.match.func, { renewLock: true });
 			});
 
 			it('removes the job it already had, so a settings change does not stack two of them', async () => {
-				has.mockResolvedValue(true);
+				has.resolves(true);
 
 				await configureContactSyncJob();
 
-				expect(remove).toHaveBeenCalledWith(CONTACT_SYNC_JOB);
-				expect(remove.mock.invocationCallOrder[0]).toBeLessThan(add.mock.invocationCallOrder[0]);
+				sinon.assert.calledWithExactly(remove, CONTACT_SYNC_JOB);
+				sinon.assert.callOrder(remove, add);
 			});
 
 			it('does not reach for a job that was never scheduled', async () => {
 				await configureContactSyncJob();
 
-				expect(remove).not.toHaveBeenCalled();
+				expect(remove.called).to.be.false;
 			});
 		});
 
@@ -110,18 +110,18 @@ describe('Contact sync job', () => {
 
 					await configureContactSyncJob();
 
-					expect(add).not.toHaveBeenCalled();
+					expect(add.called).to.be.false;
 				});
 			});
 
 			it('takes the running job down when the setting that justified it is turned off', async () => {
 				settingsOf({ Exchange_Contacts_Sync_Enabled: false });
-				has.mockResolvedValue(true);
+				has.resolves(true);
 
 				await configureContactSyncJob();
 
-				expect(remove).toHaveBeenCalledWith(CONTACT_SYNC_JOB);
-				expect(add).not.toHaveBeenCalled();
+				sinon.assert.calledWithExactly(remove, CONTACT_SYNC_JOB);
+				expect(add.called).to.be.false;
 			});
 		});
 	});
@@ -130,27 +130,28 @@ describe('Contact sync job', () => {
 		const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 		beforeEach(() => {
-			mocks.clearAllMocks();
-			has.mockResolvedValue(false);
-			add.mockResolvedValue(undefined);
-			remove.mockResolvedValue(undefined);
-			watchMultiple.mockReturnValue(stopWatching);
-			runContactSync.mockResolvedValue(undefined);
+			sandbox.reset();
+			has.resolves(false);
+			add.resolves(undefined);
+			remove.resolves(undefined);
+			watchMultiple.returns(stopWatching);
+			runContactSync.resolves(undefined);
 			settingsOf();
 		});
 
 		it('watches the settings that decide whether the job exists at all', () => {
 			registerContactSyncJob();
 
-			expect(watchMultiple).toHaveBeenCalledWith(
+			sinon.assert.calledWithExactly(
+				watchMultiple,
 				['Outlook_Calendar_Enabled', 'Exchange_Mode', 'Exchange_Contacts_Sync_Enabled'],
-				expect.any(Function),
+				sinon.match.func,
 			);
 		});
 
 		it('does not re-add the job when the cleanup lands while a reconfiguration is in flight', async () => {
 			let resume: (exists: boolean) => void = () => undefined;
-			has.mockImplementationOnce(
+			has.onFirstCall().callsFake(
 				() =>
 					new Promise<boolean>((resolve) => {
 						resume = resolve;
@@ -158,23 +159,23 @@ describe('Contact sync job', () => {
 			);
 
 			const unregister = registerContactSyncJob();
-			watchMultiple.mock.calls[0][1]();
+			watchMultiple.args[0][1]();
 
 			unregister();
 			resume(false);
 			await flush();
 
-			expect(add).not.toHaveBeenCalled();
+			expect(add.called).to.be.false;
 		});
 
 		it('stops watching and drops the job when the returned cleanup runs', async () => {
-			has.mockResolvedValue(true);
+			has.resolves(true);
 
 			registerContactSyncJob()();
 			await flush();
 
-			expect(stopWatching).toHaveBeenCalled();
-			expect(remove).toHaveBeenCalledWith(CONTACT_SYNC_JOB);
+			expect(stopWatching.called).to.be.true;
+			sinon.assert.calledWithExactly(remove, CONTACT_SYNC_JOB);
 		});
 	});
 });

@@ -1,14 +1,12 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
-import { expect } from 'expect';
-import { ModuleMocker } from 'jest-mock';
+import { expect } from 'chai';
+import sinon from 'sinon';
 
 import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
 
-const mocks = new ModuleMocker(globalThis);
-
-const oAuthAppsModel = { insertOne: mocks.fn<(...args: unknown[]) => Promise<unknown>>() };
+const oAuthAppsModel = { insertOne: sinon.stub() };
 
 const claude = {
 	client_name: 'Claude',
@@ -18,9 +16,9 @@ const claude = {
 	token_endpoint_auth_method: 'client_secret_post',
 };
 
-const License = { hasModule: mocks.fn() };
+const License = { hasModule: sinon.stub() };
 
-const settings = { get: mocks.fn<(id: string) => unknown>() };
+const settings = { get: sinon.stub<[string], unknown>() };
 
 let registerOAuthClient: typeof import('./registerOAuthClient').registerOAuthClient;
 
@@ -34,17 +32,17 @@ describe('registerOAuthClient', () => {
 	after(() => mock.restoreAll());
 
 	beforeEach(() => {
-		mocks.clearAllMocks();
-		License.hasModule.mockReturnValue(true);
-		settings.get.mockImplementation((id) => ['MCP_Enabled', 'OAuth2_Allow_Dynamic_Client_Registration'].includes(id));
-		oAuthAppsModel.insertOne.mockResolvedValue({ acknowledged: true, insertedId: 'app-id' });
+		[License.hasModule, settings.get, oAuthAppsModel.insertOne].forEach((stub) => stub.resetHistory());
+		License.hasModule.returns(true);
+		settings.get.callsFake((id) => ['MCP_Enabled', 'OAuth2_Allow_Dynamic_Client_Registration'].includes(id));
+		oAuthAppsModel.insertOne.resolves({ acknowledged: true, insertedId: 'app-id' });
 	});
 
 	(
 		[
-			['the setting is off', () => settings.get.mockImplementation((id) => id === 'MCP_Enabled')],
-			['MCP is disabled', () => settings.get.mockImplementation((id) => id === 'OAuth2_Allow_Dynamic_Client_Registration')],
-			['the workspace lacks the AI add-on', () => License.hasModule.mockReturnValue(false)],
+			['the setting is off', () => settings.get.callsFake((id) => id === 'MCP_Enabled')],
+			['MCP is disabled', () => settings.get.callsFake((id) => id === 'OAuth2_Allow_Dynamic_Client_Registration')],
+			['the workspace lacks the AI add-on', () => License.hasModule.returns(false)],
 		] as const
 	).forEach(([scenario, arrange]) => {
 		it(`refuses to register while ${scenario}, and says why`, async () => {
@@ -52,30 +50,30 @@ describe('registerOAuthClient', () => {
 
 			const result = await registerOAuthClient(claude);
 
-			expect(result).toMatchObject({
+			sinon.assert.match(result, {
 				statusCode: 403,
-				body: { error: 'access_denied', error_description: expect.stringContaining('not enabled') },
+				body: { error: 'access_denied', error_description: sinon.match('not enabled') },
 			});
-			expect(oAuthAppsModel.insertOne).not.toHaveBeenCalled();
+			expect(oAuthAppsModel.insertOne.called).to.be.false;
 		});
 	});
 
 	it('checks the AI license module', async () => {
 		await registerOAuthClient(claude);
 
-		expect(License.hasModule).toHaveBeenCalledWith('chat.rocket.rc-ai');
+		sinon.assert.calledWithExactly(License.hasModule, 'chat.rocket.rc-ai');
 	});
 
 	it('creates an active OAuth app and returns its credentials', async () => {
 		const result = await registerOAuthClient(claude);
 
-		expect(result.statusCode).toBe(201);
+		expect(result.statusCode).to.equal(201);
 		if (result.statusCode !== 201) {
 			throw new Error('Expected the client to be registered');
 		}
-		expect(result.body).toMatchObject({
-			client_id: expect.any(String),
-			client_secret: expect.any(String),
+		sinon.assert.match(result.body, {
+			client_id: sinon.match.string,
+			client_secret: sinon.match.string,
 			client_secret_expires_at: 0,
 			client_name: 'Claude',
 			redirect_uris: claude.redirect_uris,
@@ -83,8 +81,9 @@ describe('registerOAuthClient', () => {
 			response_types: ['code'],
 			token_endpoint_auth_method: 'client_secret_post',
 		});
-		expect(oAuthAppsModel.insertOne).toHaveBeenCalledWith(
-			expect.objectContaining({
+		sinon.assert.calledWithExactly(
+			oAuthAppsModel.insertOne,
+			sinon.match({
 				name: 'Claude',
 				active: true,
 				clientId: result.body.client_id,
@@ -100,8 +99,9 @@ describe('registerOAuthClient', () => {
 			redirect_uris: ['http://127.0.0.1:33418/callback', 'cursor://anysphere.cursor-mcp/oauth/callback'],
 		});
 
-		expect(oAuthAppsModel.insertOne).toHaveBeenCalledWith(
-			expect.objectContaining({ redirectUri: 'http://127.0.0.1:33418/callback,cursor://anysphere.cursor-mcp/oauth/callback' }),
+		sinon.assert.calledWithExactly(
+			oAuthAppsModel.insertOne,
+			sinon.match({ redirectUri: 'http://127.0.0.1:33418/callback,cursor://anysphere.cursor-mcp/oauth/callback' }),
 		);
 	});
 
@@ -109,20 +109,20 @@ describe('registerOAuthClient', () => {
 	it('issues a secret to a client that asks to be public', async () => {
 		const result = await registerOAuthClient({ ...claude, token_endpoint_auth_method: 'none' });
 
-		expect(result).toMatchObject({
+		sinon.assert.match(result, {
 			statusCode: 201,
-			body: { client_secret: expect.any(String), token_endpoint_auth_method: 'client_secret_basic' },
+			body: { client_secret: sinon.match.string, token_endpoint_auth_method: 'client_secret_basic' },
 		});
 	});
 
 	it('defaults to HTTP Basic client authentication', async () => {
 		const { token_endpoint_auth_method: _, ...metadata } = claude;
 
-		await expect(registerOAuthClient(metadata)).resolves.toMatchObject({ body: { token_endpoint_auth_method: 'client_secret_basic' } });
+		sinon.assert.match(await registerOAuthClient(metadata), { body: { token_endpoint_auth_method: 'client_secret_basic' } });
 	});
 
 	it('accepts the private-use scheme of a native app', async () => {
-		await expect(registerOAuthClient({ ...claude, redirect_uris: ['com.example.app:/oauth/callback'] })).resolves.toMatchObject({
+		sinon.assert.match(await registerOAuthClient({ ...claude, redirect_uris: ['com.example.app:/oauth/callback'] }), {
 			statusCode: 201,
 		});
 	});
@@ -133,13 +133,13 @@ describe('registerOAuthClient', () => {
 
 		const result = await registerOAuthClient({ ...metadata, redirect_uris: [redirectUri] });
 
-		expect(result).toMatchObject({ statusCode: 201, body: { client_name: redirectUri.slice(0, 100) } });
+		sinon.assert.match(result, { statusCode: 201, body: { client_name: redirectUri.slice(0, 100) } });
 	});
 
 	it('names an unnamed client after its redirect host', async () => {
 		const { client_name: _, ...metadata } = claude;
 
-		await expect(registerOAuthClient(metadata)).resolves.toMatchObject({ body: { client_name: 'claude.ai' } });
+		sinon.assert.match(await registerOAuthClient(metadata), { body: { client_name: 'claude.ai' } });
 	});
 
 	(
@@ -160,11 +160,11 @@ describe('registerOAuthClient', () => {
 		] as const
 	).forEach(([scenario, metadata]) => {
 		it(`rejects ${scenario}`, async () => {
-			await expect(registerOAuthClient({ ...claude, ...metadata })).resolves.toMatchObject({
+			sinon.assert.match(await registerOAuthClient({ ...claude, ...metadata }), {
 				statusCode: 400,
 				body: { error: 'invalid_redirect_uri' },
 			});
-			expect(oAuthAppsModel.insertOne).not.toHaveBeenCalled();
+			expect(oAuthAppsModel.insertOne.called).to.be.false;
 		});
 	});
 
@@ -177,16 +177,16 @@ describe('registerOAuthClient', () => {
 		] as const
 	).forEach(([scenario, metadata]) => {
 		it(`rejects ${scenario}`, async () => {
-			await expect(registerOAuthClient({ ...claude, ...metadata })).resolves.toMatchObject({
+			sinon.assert.match(await registerOAuthClient({ ...claude, ...metadata }), {
 				statusCode: 400,
 				body: { error: 'invalid_client_metadata' },
 			});
-			expect(oAuthAppsModel.insertOne).not.toHaveBeenCalled();
+			expect(oAuthAppsModel.insertOne.called).to.be.false;
 		});
 	});
 
 	it('rejects a body that is not a JSON object', async () => {
-		await expect(registerOAuthClient(undefined)).resolves.toMatchObject({ statusCode: 400 });
-		await expect(registerOAuthClient([claude])).resolves.toMatchObject({ statusCode: 400 });
+		sinon.assert.match(await registerOAuthClient(undefined), { statusCode: 400 });
+		sinon.assert.match(await registerOAuthClient([claude]), { statusCode: 400 });
 	});
 });

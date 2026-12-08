@@ -1,11 +1,11 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
-import { expect } from 'expect';
-import { fn } from 'jest-mock';
+import { expect } from 'chai';
+import sinon from 'sinon';
 
 import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
 
-const settings = { get: fn<(key: string) => unknown>() };
+const settings = { get: sinon.stub<[string], unknown>() };
 
 describe('MCP HTTP transport validation', () => {
 	let isMcpOriginAllowed: (typeof import('./transport'))['isMcpOriginAllowed'];
@@ -25,7 +25,7 @@ describe('MCP HTTP transport validation', () => {
 	});
 
 	beforeEach(() => {
-		settings.get.mockImplementation((setting) => {
+		settings.get.callsFake((setting) => {
 			switch (setting) {
 				case 'Site_Url':
 					return 'https://chat.example.com/';
@@ -40,17 +40,17 @@ describe('MCP HTTP transport validation', () => {
 	});
 
 	it('allows non-browser, same-origin, and explicitly configured browser requests', () => {
-		expect(isMcpOriginAllowed(null)).toBe(true);
-		expect(isMcpOriginAllowed('https://chat.example.com')).toBe(true);
-		expect(isMcpOriginAllowed('https://client.example')).toBe(true);
-		expect(isMcpOriginAllowed('https://other.example')).toBe(true);
+		expect(isMcpOriginAllowed(null)).to.equal(true);
+		expect(isMcpOriginAllowed('https://chat.example.com')).to.equal(true);
+		expect(isMcpOriginAllowed('https://client.example')).to.equal(true);
+		expect(isMcpOriginAllowed('https://other.example')).to.equal(true);
 	});
 
 	it('rejects malformed, untrusted, and wildcard-only browser origins', () => {
-		expect(isMcpOriginAllowed('not-an-origin')).toBe(false);
-		expect(isMcpOriginAllowed('https://attacker.example')).toBe(false);
+		expect(isMcpOriginAllowed('not-an-origin')).to.equal(false);
+		expect(isMcpOriginAllowed('https://attacker.example')).to.equal(false);
 
-		settings.get.mockImplementation((setting) => {
+		settings.get.callsFake((setting) => {
 			if (setting === 'Site_Url') {
 				return 'https://chat.example.com';
 			}
@@ -63,19 +63,19 @@ describe('MCP HTTP transport validation', () => {
 			return undefined;
 		});
 
-		expect(isMcpOriginAllowed('https://attacker.example')).toBe(false);
+		expect(isMcpOriginAllowed('https://attacker.example')).to.equal(false);
 	});
 
 	it('accepts an absent or supported protocol version only', () => {
-		expect(isMcpProtocolVersionSupported(null)).toBe(true);
-		expect(isMcpProtocolVersionSupported('2025-11-25')).toBe(true);
-		expect(isMcpProtocolVersionSupported('2099-01-01')).toBe(false);
+		expect(isMcpProtocolVersionSupported(null)).to.equal(true);
+		expect(isMcpProtocolVersionSupported('2025-11-25')).to.equal(true);
+		expect(isMcpProtocolVersionSupported('2099-01-01')).to.equal(false);
 	});
 
 	it('only accepts JSON-RPC batches for the 2025-03-26 transport revision', () => {
-		expect(supportsMcpBatching(null)).toBe(true);
-		expect(supportsMcpBatching('2025-03-26')).toBe(true);
-		expect(supportsMcpBatching('2025-06-18')).toBe(false);
-		expect(supportsMcpBatching('2025-11-25')).toBe(false);
+		expect(supportsMcpBatching(null)).to.equal(true);
+		expect(supportsMcpBatching('2025-03-26')).to.equal(true);
+		expect(supportsMcpBatching('2025-06-18')).to.equal(false);
+		expect(supportsMcpBatching('2025-11-25')).to.equal(false);
 	});
 });

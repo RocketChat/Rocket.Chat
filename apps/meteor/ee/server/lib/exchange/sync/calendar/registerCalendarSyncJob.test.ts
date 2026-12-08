@@ -1,23 +1,22 @@
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
-import { expect } from 'expect';
-import { ModuleMocker } from 'jest-mock';
+import { expect } from 'chai';
+import sinon from 'sinon';
 
 import { requireFresh } from '../../../../../../tests/mocks/utils/requireFresh';
 import { DEFAULT_INTERVAL_HOURS } from '../../../../../lib/exchange/calendarSyncSchedule';
 
-const mocks = new ModuleMocker(globalThis);
-const get = mocks.fn<(key: string) => unknown>();
-const has = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
-const add = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
-const remove = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
-const watchMultiple = mocks.fn<(keys: string[], callback: () => Promise<void>) => unknown>();
-const stopWatching = mocks.fn();
-const discardUpcomingImportedBySource = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
-const removeAll = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
-const whenSyncsIdle = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
-const findAllUserIds = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
+const get = sinon.stub<[key: string], unknown>();
+const has = sinon.stub();
+const add = sinon.stub();
+const remove = sinon.stub();
+const watchMultiple = sinon.stub<[keys: string[], callback: () => Promise<void>], unknown>();
+const stopWatching = sinon.stub();
+const discardUpcomingImportedBySource = sinon.stub();
+const removeAll = sinon.stub();
+const whenSyncsIdle = sinon.stub();
+const findAllUserIds = sinon.stub();
 
 describe('Calendar sync job', () => {
 	let configureCalendarSyncJob: (typeof import('./registerCalendarSyncJob'))['configureCalendarSyncJob'];
@@ -41,8 +40,8 @@ describe('Calendar sync job', () => {
 		});
 		mock.module('@rocket.chat/exchange', {
 			exports: {
-				logger: { debug: mocks.fn(), info: mocks.fn(), warn: mocks.fn(), error: mocks.fn() },
-				runCalendarSync: mocks.fn(),
+				logger: { debug: sinon.stub(), info: sinon.stub(), warn: sinon.stub(), error: sinon.stub() },
+				runCalendarSync: sinon.stub(),
 				whenSyncsIdle,
 			},
 		});
@@ -70,14 +69,23 @@ describe('Calendar sync job', () => {
 				Exchange_Calendar_Sync_Interval: 1,
 				...over,
 			};
-			get.mockImplementation((key: string) => values[key]);
+			get.callsFake((key: string) => values[key]);
 		};
 
 		beforeEach(() => {
-			mocks.clearAllMocks();
-			has.mockResolvedValue(false);
-			add.mockResolvedValue(undefined);
-			remove.mockResolvedValue(undefined);
+			get.reset();
+			has.reset();
+			add.reset();
+			remove.reset();
+			watchMultiple.reset();
+			stopWatching.reset();
+			discardUpcomingImportedBySource.reset();
+			removeAll.reset();
+			whenSyncsIdle.reset();
+			findAllUserIds.reset();
+			has.resolves(false);
+			add.resolves(undefined);
+			remove.resolves(undefined);
 			settingsOf();
 		});
 
@@ -94,7 +102,7 @@ describe('Calendar sync job', () => {
 
 				await configureCalendarSyncJob();
 
-				expect(add).toHaveBeenCalledWith(CALENDAR_SYNC_JOB, schedule, expect.any(Function), { renewLock: true });
+				sinon.assert.calledWithExactly(add, CALENDAR_SYNC_JOB, schedule, sinon.match.func, { renewLock: true });
 			});
 		});
 
@@ -111,7 +119,7 @@ describe('Calendar sync job', () => {
 
 				await configureCalendarSyncJob();
 
-				expect(add).toHaveBeenCalledWith(CALENDAR_SYNC_JOB, schedule, expect.any(Function), { renewLock: true });
+				sinon.assert.calledWithExactly(add, CALENDAR_SYNC_JOB, schedule, sinon.match.func, { renewLock: true });
 			});
 		});
 
@@ -121,7 +129,7 @@ describe('Calendar sync job', () => {
 
 				await configureCalendarSyncJob();
 
-				expect(add).toHaveBeenCalledWith(CALENDAR_SYNC_JOB, `0 */${DEFAULT_INTERVAL_HOURS} * * *`, expect.any(Function), {
+				sinon.assert.calledWithExactly(add, CALENDAR_SYNC_JOB, `0 */${DEFAULT_INTERVAL_HOURS} * * *`, sinon.match.func, {
 					renewLock: true,
 				});
 			});
@@ -138,17 +146,17 @@ describe('Calendar sync job', () => {
 
 				await configureCalendarSyncJob();
 
-				expect(add).not.toHaveBeenCalled();
+				expect(add.called).to.be.false;
 			});
 		});
 
 		it('removes the existing job before scheduling it again', async () => {
-			has.mockResolvedValue(true);
+			has.resolves(true);
 
 			await configureCalendarSyncJob();
 
-			expect(remove).toHaveBeenCalledWith(CALENDAR_SYNC_JOB);
-			expect(add).toHaveBeenCalledWith(CALENDAR_SYNC_JOB, expect.anything(), expect.any(Function), { renewLock: true });
+			sinon.assert.calledWithExactly(remove, CALENDAR_SYNC_JOB);
+			sinon.assert.calledWithExactly(add, CALENDAR_SYNC_JOB, sinon.match.defined, sinon.match.func, { renewLock: true });
 		});
 	});
 
@@ -156,39 +164,49 @@ describe('Calendar sync job', () => {
 		const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 		beforeEach(() => {
-			mocks.clearAllMocks();
-			has.mockResolvedValue(false);
-			add.mockResolvedValue(undefined);
-			remove.mockResolvedValue(undefined);
-			watchMultiple.mockReturnValue(stopWatching);
-			discardUpcomingImportedBySource.mockResolvedValue(0);
-			removeAll.mockResolvedValue(undefined);
-			whenSyncsIdle.mockResolvedValue(undefined);
-			findAllUserIds.mockResolvedValue([]);
-			get.mockImplementation((key: string) => ({ Outlook_Calendar_Enabled: true, Exchange_Mode: 'server' })[key]);
+			get.reset();
+			has.reset();
+			add.reset();
+			remove.reset();
+			watchMultiple.reset();
+			stopWatching.reset();
+			discardUpcomingImportedBySource.reset();
+			removeAll.reset();
+			whenSyncsIdle.reset();
+			findAllUserIds.reset();
+			has.resolves(false);
+			add.resolves(undefined);
+			remove.resolves(undefined);
+			watchMultiple.returns(stopWatching);
+			discardUpcomingImportedBySource.resolves(0);
+			removeAll.resolves(undefined);
+			whenSyncsIdle.resolves(undefined);
+			findAllUserIds.resolves([]);
+			get.callsFake((key: string) => ({ Outlook_Calendar_Enabled: true, Exchange_Mode: 'server' })[key]);
 		});
 
 		it('watches the settings that decide whether the job exists at all', () => {
 			registerCalendarSyncJob();
 
-			expect(watchMultiple).toHaveBeenCalledWith(
+			sinon.assert.calledWithExactly(
+				watchMultiple,
 				['Outlook_Calendar_Enabled', 'Exchange_Mode', 'Exchange_Calendar_Sync_Interval'],
-				expect.any(Function),
+				sinon.match.func,
 			);
 		});
 
 		it('reconfigures the job when a watched setting changes', async () => {
 			registerCalendarSyncJob();
 
-			await watchMultiple.mock.calls[0][1]();
+			await watchMultiple.getCall(0).args[1]();
 			await flush();
 
-			expect(add).toHaveBeenCalled();
+			expect(add.called).to.be.true;
 		});
 
 		it('does not re-add the job when the cleanup lands while a reconfiguration is in flight', async () => {
 			let resume: (exists: boolean) => void = () => undefined;
-			has.mockImplementationOnce(
+			has.onFirstCall().callsFake(
 				() =>
 					new Promise<boolean>((resolve) => {
 						resume = resolve;
@@ -196,73 +214,73 @@ describe('Calendar sync job', () => {
 			);
 
 			const unregister = registerCalendarSyncJob();
-			watchMultiple.mock.calls[0][1]();
+			watchMultiple.getCall(0).args[1]();
 
 			unregister();
 			resume(false);
 			await flush();
 
-			expect(add).not.toHaveBeenCalled();
+			expect(add.called).to.be.false;
 		});
 
 		it('discards the upcoming events the sync imported, and the cursors with it, when it is switched off', async () => {
 			registerCalendarSyncJob();
 
-			await watchMultiple.mock.calls[0][1]();
+			await watchMultiple.getCall(0).args[1]();
 			await flush();
 
-			get.mockImplementation((key: string) => ({ Outlook_Calendar_Enabled: true, Exchange_Mode: 'legacy' })[key]);
+			get.callsFake((key: string) => ({ Outlook_Calendar_Enabled: true, Exchange_Mode: 'legacy' })[key]);
 
-			await watchMultiple.mock.calls[0][1]();
+			await watchMultiple.getCall(0).args[1]();
 			await flush();
 
-			expect(discardUpcomingImportedBySource).toHaveBeenCalledWith('outlook', []);
-			expect(removeAll).toHaveBeenCalled();
+			sinon.assert.calledWithExactly(discardUpcomingImportedBySource, 'outlook', []);
+			expect(removeAll.called).to.be.true;
 		});
 
 		it('refreshes the presence of every mailbox the sync had touched', async () => {
-			findAllUserIds.mockResolvedValue(['u1', 'u2']);
-			removeAll.mockImplementation(async () => findAllUserIds.mockResolvedValue([]));
+			findAllUserIds.resolves(['u1', 'u2']);
+			removeAll.callsFake(async () => findAllUserIds.resolves([]));
 
 			registerCalendarSyncJob();
-			const notify = watchMultiple.mock.calls[0][1];
+			const notify = watchMultiple.getCall(0).args[1];
 
 			await notify();
 			await flush();
 
-			get.mockImplementation((key: string) => ({ Outlook_Calendar_Enabled: true, Exchange_Mode: 'legacy' })[key]);
+			get.callsFake((key: string) => ({ Outlook_Calendar_Enabled: true, Exchange_Mode: 'legacy' })[key]);
 
 			await notify();
 			await flush();
 
-			expect(discardUpcomingImportedBySource).toHaveBeenCalledWith('outlook', ['u1', 'u2']);
+			sinon.assert.calledWithExactly(discardUpcomingImportedBySource, 'outlook', ['u1', 'u2']);
 		});
 
 		it('leaves the imported events alone when the cursors cannot be cleared', async () => {
 			registerCalendarSyncJob();
-			const notify = watchMultiple.mock.calls[0][1];
+			const notify = watchMultiple.getCall(0).args[1];
 
 			await notify();
 			await flush();
 
-			removeAll.mockRejectedValueOnce(new Error('mongo is down'));
+			removeAll.onFirstCall().rejects(new Error('mongo is down'));
 
-			get.mockImplementation((key: string) => ({ Outlook_Calendar_Enabled: true, Exchange_Mode: 'legacy' })[key]);
+			get.callsFake((key: string) => ({ Outlook_Calendar_Enabled: true, Exchange_Mode: 'legacy' })[key]);
 
 			await notify();
 			await flush();
 
-			expect(discardUpcomingImportedBySource).not.toHaveBeenCalled();
+			expect(discardUpcomingImportedBySource.called).to.be.false;
 		});
 
 		it('stops watching and drops the job when the returned cleanup runs', async () => {
-			has.mockResolvedValue(true);
+			has.resolves(true);
 
 			registerCalendarSyncJob()();
 			await flush();
 
-			expect(stopWatching).toHaveBeenCalled();
-			expect(remove).toHaveBeenCalledWith(CALENDAR_SYNC_JOB);
+			expect(stopWatching.called).to.be.true;
+			sinon.assert.calledWithExactly(remove, CALENDAR_SYNC_JOB);
 		});
 	});
 });

@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 
 import { createNodeServer, createRootApp, mountRouter } from '@rocket.chat/http-router';
 import Ajv from 'ajv';
-import { expect } from 'expect';
+import { expect } from 'chai';
 import request from 'supertest';
 
 import type { APIActionContext } from './router';
@@ -57,8 +57,8 @@ describe('Router use method', () => {
 
 		const response1 = await request(app).get('/api/test?outerProperty[innerProperty]=test');
 
-		expect(response1.statusCode).toBe(200);
-		expect(response1.body).toHaveProperty('outerProperty');
-		expect(response1.body.outerProperty).toHaveProperty('innerProperty', 'test');
+		expect(response1.statusCode).to.equal(200);
+		expect(response1.body).to.have.property('outerProperty');
+		expect(response1.body.outerProperty).to.have.property('innerProperty', 'test');
 	});
 });

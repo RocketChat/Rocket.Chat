@@ -1,12 +1,12 @@
 import { after, before, describe, it, mock } from 'node:test';
 
 import { createRootApp } from '@rocket.chat/http-router';
-import { expect } from 'expect';
-import { fn } from 'jest-mock';
+import { expect } from 'chai';
+import sinon from 'sinon';
 
 import { requireFresh } from '../../tests/mocks/utils/requireFresh';
 
-const settings = { get: fn<(id: string) => unknown>() };
+const settings = { get: sinon.stub<[string], unknown>() };
 
 describe('OAuth authorization server metadata', () => {
 	let originalRuntime: PropertyDescriptor | undefined;
@@ -27,7 +27,7 @@ describe('OAuth authorization server metadata', () => {
 	const runtimeGlobal = globalThis as typeof globalThis & { __meteor_runtime_config__?: { ROOT_URL_PATH_PREFIX?: string } };
 
 	const deploy = (siteUrl: string, pathPrefix = '') => {
-		settings.get.mockImplementation((id) => (id === 'Site_Url' ? siteUrl : undefined) as never);
+		settings.get.callsFake((id) => (id === 'Site_Url' ? siteUrl : undefined));
 		runtimeGlobal.__meteor_runtime_config__ = { ROOT_URL_PATH_PREFIX: pathPrefix };
 	};
 
@@ -35,31 +35,31 @@ describe('OAuth authorization server metadata', () => {
 		it('derives the issuer from the site URL without a trailing slash', () => {
 			deploy('https://chat.example.com/');
 
-			expect(metadata.getOAuthIssuer()).toBe('https://chat.example.com');
+			expect(metadata.getOAuthIssuer()).to.equal('https://chat.example.com');
 		});
 
 		it('keeps the path of a workspace served under a prefix', () => {
 			deploy('https://example.com/chat', '/chat');
 
-			expect(metadata.getOAuthIssuer()).toBe('https://example.com/chat');
+			expect(metadata.getOAuthIssuer()).to.equal('https://example.com/chat');
 		});
 
 		it('adds a path prefix the site URL leaves out', () => {
 			deploy('https://example.com', '/chat');
 
-			expect(metadata.getOAuthIssuer()).toBe('https://example.com/chat');
+			expect(metadata.getOAuthIssuer()).to.equal('https://example.com/chat');
 		});
 	});
 
 	describe('getWellKnownUrl', () => {
 		it('appends the well-known segment to an identifier without a path', () => {
-			expect(metadata.getWellKnownUrl('https://chat.example.com', 'oauth-authorization-server')).toBe(
+			expect(metadata.getWellKnownUrl('https://chat.example.com', 'oauth-authorization-server')).to.equal(
 				'https://chat.example.com/.well-known/oauth-authorization-server',
 			);
 		});
 
 		it('inserts the well-known segment between the host and the path', () => {
-			expect(metadata.getWellKnownUrl('https://example.com/chat/api/v1/mcp', 'oauth-protected-resource')).toBe(
+			expect(metadata.getWellKnownUrl('https://example.com/chat/api/v1/mcp', 'oauth-protected-resource')).to.equal(
 				'https://example.com/.well-known/oauth-protected-resource/chat/api/v1/mcp',
 			);
 		});
@@ -68,7 +68,7 @@ describe('OAuth authorization server metadata', () => {
 	describe('getAuthorizationServerMetadata', () => {
 		// The token endpoint requires a client secret, and the library rejects the plain method.
 		it('describes the code flow with S256 PKCE and secret-based client authentication, at endpoints under the issuer', () => {
-			expect(metadata.getAuthorizationServerMetadata('https://chat.example.com')).toEqual({
+			expect(metadata.getAuthorizationServerMetadata('https://chat.example.com')).to.deep.equal({
 				issuer: 'https://chat.example.com',
 				authorization_endpoint: 'https://chat.example.com/oauth/authorize',
 				token_endpoint: 'https://chat.example.com/oauth/token',
@@ -82,7 +82,7 @@ describe('OAuth authorization server metadata', () => {
 
 		// A client that finds no registration endpoint guesses one, and gets an empty 405 from the workspace.
 		it('advertises the registration endpoint', () => {
-			expect(metadata.getAuthorizationServerMetadata('https://chat.example.com')).toMatchObject({
+			expect(metadata.getAuthorizationServerMetadata('https://chat.example.com')).to.deep.include({
 				registration_endpoint: 'https://chat.example.com/oauth/register',
 			});
 		});
@@ -94,8 +94,8 @@ describe('OAuth authorization server metadata', () => {
 
 			const response = await app.request('/.well-known/oauth-authorization-server');
 
-			expect(response.status).toBe(200);
-			expect(await response.json()).toMatchObject({ issuer: 'https://chat.example.com' });
+			expect(response.status).to.equal(200);
+			expect(await response.json()).to.deep.include({ issuer: 'https://chat.example.com' });
 		});
 
 		it('serves the metadata of a workspace under a prefix at the host root, followed by the prefix', async () => {
@@ -103,22 +103,22 @@ describe('OAuth authorization server metadata', () => {
 
 			const response = await app.request('/.well-known/oauth-authorization-server/chat');
 
-			expect(response.status).toBe(200);
-			expect(await response.json()).toMatchObject({ issuer: 'https://example.com/chat' });
-			expect((await app.request('/.well-known/oauth-authorization-server')).status).toBe(404);
+			expect(response.status).to.equal(200);
+			expect(await response.json()).to.deep.include({ issuer: 'https://example.com/chat' });
+			expect((await app.request('/.well-known/oauth-authorization-server')).status).to.equal(404);
 		});
 
 		it('accepts a trailing slash', async () => {
 			deploy('https://chat.example.com');
 
-			expect((await app.request('/.well-known/oauth-authorization-server/')).status).toBe(200);
+			expect((await app.request('/.well-known/oauth-authorization-server/')).status).to.equal(200);
 		});
 
 		it('answers GET and HEAD only', async () => {
 			deploy('https://chat.example.com');
 
-			expect((await app.request('/.well-known/oauth-authorization-server', { method: 'HEAD' })).status).toBe(200);
-			expect((await app.request('/.well-known/oauth-authorization-server', { method: 'POST' })).status).toBe(404);
+			expect((await app.request('/.well-known/oauth-authorization-server', { method: 'HEAD' })).status).to.equal(200);
+			expect((await app.request('/.well-known/oauth-authorization-server', { method: 'POST' })).status).to.equal(404);
 		});
 	});
 });

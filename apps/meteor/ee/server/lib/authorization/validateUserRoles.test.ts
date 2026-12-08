@@ -2,7 +2,7 @@ import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:t
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { LicenseImp, MockedLicenseBuilder } from '@rocket.chat/license';
-import { expect } from 'expect';
+import { expect } from 'chai';
 
 import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
 
@@ -70,7 +70,7 @@ describe('validateUserRoles', () => {
 					roles: ['user'],
 				};
 
-				await expect(validateUserRoles(user)).rejects.toThrow(ClientSafeError);
+				await expect(validateUserRoles(user)).to.be.rejectedWith(ClientSafeError);
 			});
 
 			it('should not throw error when user is not active', async () => {
@@ -79,7 +79,7 @@ describe('validateUserRoles', () => {
 					type: 'user',
 				};
 
-				await expect(validateUserRoles(user)).resolves.not.toThrow();
+				await expect(validateUserRoles(user)).to.be.fulfilled;
 			});
 
 			it('should not throw error when user is an app', async () => {
@@ -88,7 +88,7 @@ describe('validateUserRoles', () => {
 					type: 'app',
 				};
 
-				await expect(validateUserRoles(user)).resolves.not.toThrow();
+				await expect(validateUserRoles(user)).to.be.fulfilled;
 			});
 
 			it('should not throw error when user is a bot', async () => {
@@ -97,7 +97,7 @@ describe('validateUserRoles', () => {
 					type: 'bot',
 				};
 
-				await expect(validateUserRoles(user)).resolves.not.toThrow();
+				await expect(validateUserRoles(user)).to.be.fulfilled;
 			});
 
 			it('should not throw error when user is a guest', async () => {
@@ -107,7 +107,7 @@ describe('validateUserRoles', () => {
 					roles: ['guest'],
 				};
 
-				await expect(validateUserRoles(user)).resolves.not.toThrow();
+				await expect(validateUserRoles(user)).to.be.fulfilled;
 			});
 
 			it('should throw error when user is active', async () => {
@@ -115,7 +115,7 @@ describe('validateUserRoles', () => {
 					active: true,
 					type: 'user',
 				};
-				await expect(validateUserRoles(user)).rejects.toThrow(ClientSafeError);
+				await expect(validateUserRoles(user)).to.be.rejectedWith(ClientSafeError);
 			});
 		});
 
@@ -136,7 +136,7 @@ describe('validateUserRoles', () => {
 					active: false,
 					type: 'user',
 				};
-				await expect(validateUserRoles(user, currentUser)).rejects.toThrow(ClientSafeError);
+				await expect(validateUserRoles(user, currentUser)).to.be.rejectedWith(ClientSafeError);
 			});
 
 			it('should not throw an error when we try to deactivate a user', async () => {
@@ -148,7 +148,7 @@ describe('validateUserRoles', () => {
 					active: true,
 					type: 'user',
 				};
-				await expect(validateUserRoles(user, currentUser)).resolves.not.toThrow();
+				await expect(validateUserRoles(user, currentUser)).to.be.fulfilled;
 			});
 
 			it('should not throw an error when we try to change an active user', async () => {
@@ -160,7 +160,7 @@ describe('validateUserRoles', () => {
 					active: true,
 					type: 'user',
 				};
-				await expect(validateUserRoles(user, currentUser)).resolves.not.toThrow();
+				await expect(validateUserRoles(user, currentUser)).to.be.fulfilled;
 			});
 
 			it('should throw an error when we try to convert a bot to a user', async () => {
@@ -172,7 +172,7 @@ describe('validateUserRoles', () => {
 					active: true,
 					type: 'bot',
 				};
-				await expect(validateUserRoles(user, currentUser)).rejects.toThrow(ClientSafeError);
+				await expect(validateUserRoles(user, currentUser)).to.be.rejectedWith(ClientSafeError);
 			});
 		});
 	});
@@ -192,7 +192,7 @@ describe('validateUserRoles', () => {
 				active: true,
 				type: 'user',
 			};
-			await expect(validateUserRoles(user, currentUser)).rejects.toThrow(ClientSafeError);
+			await expect(validateUserRoles(user, currentUser)).to.be.rejectedWith(ClientSafeError);
 		});
 
 		it('should  throw an error when we try to convert app to guest', async () => {
@@ -205,7 +205,7 @@ describe('validateUserRoles', () => {
 				active: true,
 				type: 'app',
 			};
-			await expect(validateUserRoles(user, currentUser)).rejects.toThrow(ClientSafeError);
+			await expect(validateUserRoles(user, currentUser)).to.be.rejectedWith(ClientSafeError);
 		});
 
 		it('should not throw an error when we try to edit a guest', async () => {
@@ -219,7 +219,7 @@ describe('validateUserRoles', () => {
 				type: 'user',
 				roles: ['guest'],
 			};
-			await expect(validateUserRoles(user, currentUser)).resolves.not.toThrow();
+			await expect(validateUserRoles(user, currentUser)).to.be.fulfilled;
 		});
 	});
 
@@ -234,7 +234,7 @@ describe('validateUserRoles', () => {
 					active: true,
 					type: 'user',
 				};
-				await expect(validateUserRoles(user)).resolves.not.toThrow();
+				await expect(validateUserRoles(user)).to.be.fulfilled;
 			});
 		});
 
@@ -248,7 +248,7 @@ describe('validateUserRoles', () => {
 					active: false,
 					type: 'user',
 				};
-				await expect(validateUserRoles(user, currentUser)).resolves.not.toThrow();
+				await expect(validateUserRoles(user, currentUser)).to.be.fulfilled;
 			});
 
 			it('should not throw an error when we try to convert a guest to a user', async () => {
@@ -261,7 +261,7 @@ describe('validateUserRoles', () => {
 					type: 'user',
 					roles: ['guest'],
 				};
-				await expect(validateUserRoles(user, currentUser)).resolves.not.toThrow();
+				await expect(validateUserRoles(user, currentUser)).to.be.fulfilled;
 			});
 			it('should not throw an error when we try to convert a bot to a user', async () => {
 				const user = {
@@ -272,7 +272,7 @@ describe('validateUserRoles', () => {
 					active: true,
 					type: 'bot',
 				};
-				await expect(validateUserRoles(user, currentUser)).resolves.not.toThrow();
+				await expect(validateUserRoles(user, currentUser)).to.be.fulfilled;
 			});
 			it('should not throw an error when we try to convert an app to a user', async () => {
 				const user = {
@@ -283,7 +283,7 @@ describe('validateUserRoles', () => {
 					active: true,
 					type: 'app',
 				};
-				await expect(validateUserRoles(user, currentUser)).resolves.not.toThrow();
+				await expect(validateUserRoles(user, currentUser)).to.be.fulfilled;
 			});
 		});
 	});

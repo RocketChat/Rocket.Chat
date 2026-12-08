@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, it } from 'node:test';
 
 import { LivechatBusinessHourTypes } from '@rocket.chat/core-typings';
-import { expect } from 'expect';
+import { expect } from 'chai';
 import sinon from 'sinon';
 
 import { filterBusinessHoursThatMustBeOpened } from './filterBusinessHoursThatMustBeOpened';
@@ -51,7 +51,7 @@ describe('different timezones between server and business hours saturday', () =>
 			},
 		]);
 
-		expect(bh.length).toEqual(1);
+		expect(bh.length).to.deep.equal(1);
 	});
 });
 
@@ -260,7 +260,7 @@ describe('different timezones between server and business hours sunday', () => {
 			},
 		]);
 
-		expect(bh.length).toEqual(1);
+		expect(bh.length).to.deep.equal(1);
 	});
 });
 
@@ -469,7 +469,7 @@ describe('regular business hours', () => {
 			},
 		]);
 
-		expect(bh.length).toEqual(0);
+		expect(bh.length).to.deep.equal(0);
 	});
 });
 
@@ -511,13 +511,13 @@ describe('finish time boundary', () => {
 	it('should keep the business hour open during its finish minute', async () => {
 		clock = sinon.useFakeTimers({ now: new Date('2025-07-27T18:29:30'), toFake: ['Date'] });
 
-		expect(await filterBusinessHoursThatMustBeOpened(alwaysOpenSunday)).toHaveLength(1);
+		expect(await filterBusinessHoursThatMustBeOpened(alwaysOpenSunday)).to.have.lengthOf(1);
 	});
 
 	it('should close the business hour once the finish minute has elapsed', async () => {
 		clock = sinon.useFakeTimers({ now: new Date('2025-07-27T18:30:30'), toFake: ['Date'] });
 
-		expect(await filterBusinessHoursThatMustBeOpened(alwaysOpenSunday)).toHaveLength(0);
+		expect(await filterBusinessHoursThatMustBeOpened(alwaysOpenSunday)).to.have.lengthOf(0);
 	});
 
 	it('should keep a same-day business hour open during its finish minute', async () => {
@@ -548,6 +548,6 @@ describe('finish time boundary', () => {
 			},
 		]);
 
-		expect(bh).toHaveLength(1);
+		expect(bh).to.have.lengthOf(1);
 	});
 });

@@ -3,29 +3,27 @@ import { after, before, beforeEach, describe, it, mock } from 'node:test';
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { createNodeServer, createRootApp } from '@rocket.chat/http-router';
 import { mockModel } from '@rocket.chat/models/testing';
-import { expect } from 'expect';
-import { ModuleMocker } from 'jest-mock';
+import { expect } from 'chai';
+import sinon from 'sinon';
 import request from 'supertest';
 
 import { requireFreshApi } from '../../tests/mocks/utils/requireFreshApi';
 import { metrics } from '../lib/metrics/lib/metrics';
 import './validation/ajv';
 
-const mocks = new ModuleMocker(globalThis);
-
 const mockIntegrations = {
-	findOneByIdAndToken: mocks.fn<(...args: unknown[]) => Promise<unknown>>(),
-	findOneByUrl: mocks.fn<(...args: unknown[]) => Promise<unknown>>(),
+	findOneByIdAndToken: sinon.stub(),
+	findOneByUrl: sinon.stub(),
 };
 
 const mockUsers = {
-	findOneById: mocks.fn<(...args: unknown[]) => Promise<unknown>>(),
+	findOneById: sinon.stub(),
 };
 
-const mockHasPermissionAsync = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
-const mockProcessWebhookMessage = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
-const mockAddOutgoingIntegration = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
-const mockDeleteOutgoingIntegration = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
+const mockHasPermissionAsync = sinon.stub();
+const mockProcessWebhookMessage = sinon.stub();
+const mockAddOutgoingIntegration = sinon.stub();
+const mockDeleteOutgoingIntegration = sinon.stub();
 
 const mockSettingsStore = new Map<string, unknown>([
 	['API_Enable_Rate_Limiter_Limit_Calls_Default', 1],
@@ -93,10 +91,10 @@ describe('Webhooks API', () => {
 			exports: {
 				settings: {
 					get: (id: string) => mockSettingsStore.get(id),
-					watch: mocks.fn(),
-					watchMultiple: mocks.fn(),
-					watchByRegex: mocks.fn(),
-					getByRegexp: mocks.fn(() => []),
+					watch: sinon.stub(),
+					watchMultiple: sinon.stub(),
+					watchByRegex: sinon.stub(),
+					getByRegexp: sinon.stub().returns([]),
 				},
 			},
 		});
@@ -132,77 +130,81 @@ describe('Webhooks API', () => {
 	});
 
 	beforeEach(() => {
-		mocks.clearAllMocks();
+		[
+			mockIntegrations.findOneByIdAndToken,
+			mockIntegrations.findOneByUrl,
+			mockUsers.findOneById,
+			mockHasPermissionAsync,
+			mockProcessWebhookMessage,
+			mockAddOutgoingIntegration,
+			mockDeleteOutgoingIntegration,
+		].forEach((stub) => stub.reset());
 		rateLimiterCounters.clear();
 		mockSettingsStore.set('API_Enable_Rate_Limiter', false);
 		process.env.NODE_ENV = 'test';
 
-		mockIntegrations.findOneByIdAndToken.mockResolvedValue({ ...INTEGRATION });
-		mockUsers.findOneById.mockResolvedValue({ ...ASSIGNED_USER });
-		mockHasPermissionAsync.mockResolvedValue(true);
-		mockProcessWebhookMessage.mockResolvedValue([{ _id: 'message-id' }]);
+		mockIntegrations.findOneByIdAndToken.resolves({ ...INTEGRATION });
+		mockUsers.findOneById.resolves({ ...ASSIGNED_USER });
+		mockHasPermissionAsync.resolves(true);
+		mockProcessWebhookMessage.resolves([{ _id: 'message-id' }]);
 	});
 
 	describe('authentication and routing', () => {
 		it('accepts a POST for a valid integration id and token', async () => {
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(200);
-			expect(response.body).toEqual({ success: true });
-			expect(mockIntegrations.findOneByIdAndToken).toHaveBeenCalledWith('integration-id', 'the-token');
+			expect(response.statusCode).to.equal(200);
+			expect(response.body).to.deep.equal({ success: true });
+			sinon.assert.calledWithExactly(mockIntegrations.findOneByIdAndToken, 'integration-id', 'the-token');
 		});
 
 		it('accepts a GET for a valid integration id and token', async () => {
 			const response = await request(app).get(`${HOOK_URL}?text=hello`);
 
-			expect(response.statusCode).toBe(200);
-			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
+			expect(response.statusCode).to.equal(200);
+			expect(mockProcessWebhookMessage.called).to.be.false;
 		});
 
 		it('accepts the legacy route carrying a userId segment', async () => {
 			const response = await request(app).post(LEGACY_HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(200);
-			expect(mockIntegrations.findOneByIdAndToken).toHaveBeenCalledWith('integration-id', 'the-token');
-			expect(mockProcessWebhookMessage).toHaveBeenCalledTimes(1);
+			expect(response.statusCode).to.equal(200);
+			sinon.assert.calledWithExactly(mockIntegrations.findOneByIdAndToken, 'integration-id', 'the-token');
+			expect(mockProcessWebhookMessage.callCount).to.equal(1);
 		});
 
 		it('url-decodes the token before looking the integration up', async () => {
 			await request(app).post('/hooks/integration-id/token%2520with%2520spaces').send({ text: 'hello' });
 
-			expect(mockIntegrations.findOneByIdAndToken).toHaveBeenCalledWith('integration-id', 'token with spaces');
+			sinon.assert.calledWithExactly(mockIntegrations.findOneByIdAndToken, 'integration-id', 'token with spaces');
 		});
 
 		// 500 is the current behavior and it is wrong: authenticatedRoute throws instead of returning null, so this never reaches the 401 path.
 		it('rejects an unknown integration id or token without processing anything', async () => {
-			mockIntegrations.findOneByIdAndToken.mockResolvedValue(null);
+			mockIntegrations.findOneByIdAndToken.resolves(null);
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(500);
-			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
+			expect(response.statusCode).to.equal(500);
+			expect(mockProcessWebhookMessage.called).to.be.false;
 		});
 
 		it('rejects the request when the integration has no assigned user', async () => {
-			mockUsers.findOneById.mockResolvedValue(null);
+			mockUsers.findOneById.resolves(null);
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(401);
-			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
+			expect(response.statusCode).to.equal(401);
+			expect(mockProcessWebhookMessage.called).to.be.false;
 		});
 
 		it('impersonates the user assigned to the integration', async () => {
-			mockUsers.findOneById.mockResolvedValue({ _id: 'other-user', username: 'other', name: 'Other' });
+			mockUsers.findOneById.resolves({ _id: 'other-user', username: 'other', name: 'Other' });
 
 			await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(mockUsers.findOneById).toHaveBeenCalledWith('assigned-user-id');
-			expect(mockProcessWebhookMessage).toHaveBeenCalledWith(
-				expect.anything(),
-				expect.objectContaining({ _id: 'other-user' }),
-				expect.anything(),
-			);
+			sinon.assert.calledWithExactly(mockUsers.findOneById, 'assigned-user-id');
+			sinon.assert.calledWithExactly(mockProcessWebhookMessage, sinon.match.object, sinon.match({ _id: 'other-user' }), sinon.match.object);
 		});
 	});
 
@@ -212,10 +214,11 @@ describe('Webhooks API', () => {
 				.post(HOOK_URL)
 				.send({ text: 'hello', attachments: [{ title: 't' }] });
 
-			expect(mockProcessWebhookMessage).toHaveBeenCalledWith(
-				expect.objectContaining({ text: 'hello', attachments: [{ title: 't' }] }),
-				expect.anything(),
-				expect.anything(),
+			sinon.assert.calledWithExactly(
+				mockProcessWebhookMessage,
+				sinon.match({ text: 'hello', attachments: [{ title: 't' }] }),
+				sinon.match.object,
+				sinon.match.object,
 			);
 		});
 
@@ -225,20 +228,22 @@ describe('Webhooks API', () => {
 				.type('form')
 				.send({ payload: JSON.stringify({ text: 'from payload' }) });
 
-			expect(mockProcessWebhookMessage).toHaveBeenCalledWith(
-				expect.objectContaining({ text: 'from payload' }),
-				expect.anything(),
-				expect.anything(),
+			sinon.assert.calledWithExactly(
+				mockProcessWebhookMessage,
+				sinon.match({ text: 'from payload' }),
+				sinon.match.object,
+				sinon.match.object,
 			);
 		});
 
 		it('keeps the original body when the url-encoded `payload` is not valid JSON', async () => {
 			await request(app).post(HOOK_URL).type('form').send({ payload: '{not json' });
 
-			expect(mockProcessWebhookMessage).toHaveBeenCalledWith(
-				expect.objectContaining({ payload: '{not json' }),
-				expect.anything(),
-				expect.anything(),
+			sinon.assert.calledWithExactly(
+				mockProcessWebhookMessage,
+				sinon.match({ payload: '{not json' }),
+				sinon.match.object,
+				sinon.match.object,
 			);
 		});
 
@@ -251,9 +256,9 @@ describe('Webhooks API', () => {
 			it(`rejects a url-encoded \`payload\` holding ${label}`, async () => {
 				const response = await request(app).post(HOOK_URL).type('form').send({ payload });
 
-				expect(response.statusCode).toBe(400);
-				expect(response.body.error).toBe('Integration payload must be a JSON object, not an array or primitive');
-				expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
+				expect(response.statusCode).to.equal(400);
+				expect(response.body.error).to.equal('Integration payload must be a JSON object, not an array or primitive');
+				expect(mockProcessWebhookMessage.called).to.be.false;
 			});
 		});
 
@@ -263,10 +268,11 @@ describe('Webhooks API', () => {
 				.type('form')
 				.send({ payload: JSON.stringify({ text: 'from payload' }), token: 'abc' });
 
-			expect(mockProcessWebhookMessage).toHaveBeenCalledWith(
-				expect.objectContaining({ payload: JSON.stringify({ text: 'from payload' }), token: 'abc' }),
-				expect.anything(),
-				expect.anything(),
+			sinon.assert.calledWithExactly(
+				mockProcessWebhookMessage,
+				sinon.match({ payload: JSON.stringify({ text: 'from payload' }), token: 'abc' }),
+				sinon.match.object,
+				sinon.match.object,
 			);
 		});
 
@@ -275,19 +281,20 @@ describe('Webhooks API', () => {
 				.post(HOOK_URL)
 				.send({ payload: JSON.stringify({ text: 'from payload' }) });
 
-			expect(mockProcessWebhookMessage).toHaveBeenCalledWith(
-				expect.objectContaining({ payload: JSON.stringify({ text: 'from payload' }) }),
-				expect.anything(),
-				expect.anything(),
+			sinon.assert.calledWithExactly(
+				mockProcessWebhookMessage,
+				sinon.match({ payload: JSON.stringify({ text: 'from payload' }) }),
+				sinon.match.object,
+				sinon.match.object,
 			);
 		});
 
 		it('accepts an empty body without producing a message', async () => {
 			const response = await request(app).post(HOOK_URL);
 
-			expect(response.statusCode).toBe(200);
-			expect(response.body).toEqual({ success: true });
-			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
+			expect(response.statusCode).to.equal(200);
+			expect(response.body).to.deep.equal({ success: true });
+			expect(mockProcessWebhookMessage.called).to.be.false;
 		});
 
 		it('discards a JSON body that is not an object', async () => {
@@ -295,53 +302,54 @@ describe('Webhooks API', () => {
 				.post(HOOK_URL)
 				.send([{ text: 'hello' }]);
 
-			expect(response.statusCode).toBe(200);
-			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
+			expect(response.statusCode).to.equal(200);
+			expect(mockProcessWebhookMessage.called).to.be.false;
 		});
 
 		it('still processes an empty body when the integration has scripting enabled', async () => {
-			mockIntegrations.findOneByIdAndToken.mockResolvedValue({ ...INTEGRATION, scriptEnabled: true });
+			mockIntegrations.findOneByIdAndToken.resolves({ ...INTEGRATION, scriptEnabled: true });
 
 			const response = await request(app).post(HOOK_URL);
 
-			expect(response.statusCode).toBe(200);
-			expect(mockProcessWebhookMessage).toHaveBeenCalledTimes(1);
+			expect(response.statusCode).to.equal(200);
+			expect(mockProcessWebhookMessage.callCount).to.equal(1);
 		});
 	});
 
 	describe('integration execution', () => {
 		it('reports the service as unavailable when the integration is disabled', async () => {
-			mockIntegrations.findOneByIdAndToken.mockResolvedValue({ ...INTEGRATION, enabled: false });
+			mockIntegrations.findOneByIdAndToken.resolves({ ...INTEGRATION, enabled: false });
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(503);
-			expect(response.body).toEqual({ success: false, error: 'Service Unavailable' });
-			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
+			expect(response.statusCode).to.equal(503);
+			expect(response.body).to.deep.equal({ success: false, error: 'Service Unavailable' });
+			expect(mockProcessWebhookMessage.called).to.be.false;
 		});
 
 		it('refuses to post when the assigned user lacks message-impersonate', async () => {
-			mockHasPermissionAsync.mockResolvedValue(false);
+			mockHasPermissionAsync.resolves(false);
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(403);
-			expect(response.body.error).toBe('error-user-lacks-message-impersonate-permission');
-			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
+			expect(response.statusCode).to.equal(403);
+			expect(response.body.error).to.equal('error-user-lacks-message-impersonate-permission');
+			expect(mockProcessWebhookMessage.called).to.be.false;
 		});
 
 		it('sends the integration defaults and bot marker along with the message', async () => {
 			await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(mockProcessWebhookMessage).toHaveBeenCalledWith(
-				expect.objectContaining({ text: 'hello', bot: { i: 'integration-id' } }),
-				expect.objectContaining({ _id: 'assigned-user-id' }),
+			sinon.assert.calledWithExactly(
+				mockProcessWebhookMessage,
+				sinon.match({ text: 'hello', bot: { i: 'integration-id' } }),
+				sinon.match({ _id: 'assigned-user-id' }),
 				{ channel: ['#general'], alias: 'alias', avatar: 'avatar-url', emoji: ':ghost:' },
 			);
 		});
 
 		it('falls back to empty defaults when the integration sets no alias, avatar or emoji', async () => {
-			mockIntegrations.findOneByIdAndToken.mockResolvedValue({
+			mockIntegrations.findOneByIdAndToken.resolves({
 				...INTEGRATION,
 				alias: undefined,
 				avatar: undefined,
@@ -350,7 +358,7 @@ describe('Webhooks API', () => {
 
 			await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(mockProcessWebhookMessage).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
+			sinon.assert.calledWithExactly(mockProcessWebhookMessage, sinon.match.object, sinon.match.object, {
 				channel: ['#general'],
 				alias: '',
 				avatar: '',
@@ -361,106 +369,102 @@ describe('Webhooks API', () => {
 		it('refuses a `channel` override when overriding is disabled', async () => {
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello', channel: '#other' });
 
-			expect(response.statusCode).toBe(403);
-			expect(response.body.error).toBe('overriding destination channel is disabled for this integration');
-			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
+			expect(response.statusCode).to.equal(403);
+			expect(response.body.error).to.equal('overriding destination channel is disabled for this integration');
+			expect(mockProcessWebhookMessage.called).to.be.false;
 		});
 
 		it('refuses a `roomId` override when overriding is disabled', async () => {
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello', roomId: 'room-id' });
 
-			expect(response.statusCode).toBe(403);
-			expect(response.body.error).toBe('overriding destination channel is disabled for this integration');
-			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
+			expect(response.statusCode).to.equal(403);
+			expect(response.body.error).to.equal('overriding destination channel is disabled for this integration');
+			expect(mockProcessWebhookMessage.called).to.be.false;
 		});
 
 		it('forwards a `channel` override when the integration allows it', async () => {
-			mockIntegrations.findOneByIdAndToken.mockResolvedValue({ ...INTEGRATION, overrideDestinationChannelEnabled: true });
+			mockIntegrations.findOneByIdAndToken.resolves({ ...INTEGRATION, overrideDestinationChannelEnabled: true });
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello', channel: '#other' });
 
-			expect(response.statusCode).toBe(200);
-			expect(mockProcessWebhookMessage).toHaveBeenCalledWith(
-				expect.objectContaining({ channel: '#other' }),
-				expect.anything(),
-				expect.anything(),
-			);
+			expect(response.statusCode).to.equal(200);
+			sinon.assert.calledWithExactly(mockProcessWebhookMessage, sinon.match({ channel: '#other' }), sinon.match.object, sinon.match.object);
 		});
 
 		it('fails when message processing produces no message', async () => {
-			mockProcessWebhookMessage.mockResolvedValue([]);
+			mockProcessWebhookMessage.resolves([]);
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(500);
-			expect(response.body.error).toBe('unknown-error');
+			expect(response.statusCode).to.equal(500);
+			expect(response.body.error).to.equal('unknown-error');
 		});
 
 		it('surfaces the error code when message processing rejects with one', async () => {
-			mockProcessWebhookMessage.mockRejectedValue(Object.assign(new Error('boom'), { error: 'error-invalid-room' }));
+			mockProcessWebhookMessage.rejects(Object.assign(new Error('boom'), { error: 'error-invalid-room' }));
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(404);
-			expect(response.body.error).toBe('error-invalid-room');
+			expect(response.statusCode).to.equal(404);
+			expect(response.body.error).to.equal('error-invalid-room');
 		});
 
 		['error-not-allowed', 'error-not-authorized', 'not-authorized', 'not_authorized', 'no-permission', 'error-forbidden'].forEach(
 			(code) => {
 				it(`answers 403 when message processing rejects with the refusal code ${code}`, async () => {
-					mockProcessWebhookMessage.mockRejectedValue(Object.assign(new Error('boom'), { error: code }));
+					mockProcessWebhookMessage.rejects(Object.assign(new Error('boom'), { error: code }));
 
 					const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-					expect(response.statusCode).toBe(403);
-					expect(response.body).toEqual({ success: false, error: code, errorType: 'error-forbidden' });
+					expect(response.statusCode).to.equal(403);
+					expect(response.body).to.deep.equal({ success: false, error: code, errorType: 'error-forbidden' });
 				});
 			},
 		);
 
 		it('answers a refusal thrown as a ClientSafeError with its reason, without the code suffix', async () => {
-			mockProcessWebhookMessage.mockRejectedValue(new ClientSafeError('error-not-allowed', 'Not allowed'));
+			mockProcessWebhookMessage.rejects(new ClientSafeError('error-not-allowed', 'Not allowed'));
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(403);
-			expect(response.body).toEqual({ success: false, error: 'Not allowed', errorType: 'error-forbidden' });
+			expect(response.statusCode).to.equal(403);
+			expect(response.body).to.deep.equal({ success: false, error: 'Not allowed', errorType: 'error-forbidden' });
 		});
 
 		it('answers a refusal thrown as a ClientSafeError without a reason with the default message', async () => {
-			mockProcessWebhookMessage.mockRejectedValue(new ClientSafeError('not_authorized'));
+			mockProcessWebhookMessage.rejects(new ClientSafeError('not_authorized'));
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(403);
-			expect(response.body).toEqual({ success: false, error: 'You are not allowed to do this', errorType: 'error-forbidden' });
+			expect(response.statusCode).to.equal(403);
+			expect(response.body).to.deep.equal({ success: false, error: 'You are not allowed to do this', errorType: 'error-forbidden' });
 		});
 
 		it('answers 400 with the code when message processing rejects with a ClientSafeError that is not a refusal', async () => {
-			mockProcessWebhookMessage.mockRejectedValue(new ClientSafeError('invalid-channel'));
+			mockProcessWebhookMessage.rejects(new ClientSafeError('invalid-channel'));
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(400);
-			expect(response.body.error).toBe('invalid-channel');
+			expect(response.statusCode).to.equal(400);
+			expect(response.body.error).to.equal('invalid-channel');
 		});
 
 		it('surfaces the message when message processing rejects without an error code', async () => {
-			mockProcessWebhookMessage.mockRejectedValue(new Error('something exploded'));
+			mockProcessWebhookMessage.rejects(new Error('something exploded'));
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(400);
-			expect(response.body.error).toBe('something exploded');
+			expect(response.statusCode).to.equal(400);
+			expect(response.body.error).to.equal('something exploded');
 		});
 
 		it('reports an unknown error when message processing rejects with no detail', async () => {
-			mockProcessWebhookMessage.mockRejectedValue({});
+			mockProcessWebhookMessage.rejects({});
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(400);
-			expect(response.body.error).toBe('Unknown error');
+			expect(response.statusCode).to.equal(400);
+			expect(response.body.error).to.equal('Unknown error');
 		});
 	});
 
@@ -470,7 +474,7 @@ describe('Webhooks API', () => {
 
 		const withScript = (body: string, overrides: Record<string, unknown> = {}): void => {
 			scriptSeq += 1;
-			mockIntegrations.findOneByIdAndToken.mockResolvedValue({
+			mockIntegrations.findOneByIdAndToken.resolves({
 				...INTEGRATION,
 				_id: `integration-${scriptSeq}`,
 				_updatedAt: new Date(scriptSeq * 1000),
@@ -486,11 +490,12 @@ describe('Webhooks API', () => {
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'original' });
 
-			expect(response.statusCode).toBe(200);
-			expect(mockProcessWebhookMessage).toHaveBeenCalledWith(
-				expect.objectContaining({ text: 'rewritten by script' }),
-				expect.anything(),
-				expect.anything(),
+			expect(response.statusCode).to.equal(200);
+			sinon.assert.calledWithExactly(
+				mockProcessWebhookMessage,
+				sinon.match({ text: 'rewritten by script' }),
+				sinon.match.object,
+				sinon.match.object,
 			);
 		});
 
@@ -501,21 +506,18 @@ describe('Webhooks API', () => {
 
 			await request(app).post(`${HOOK_URL}?a=1`).set('host', 'example.com').send({ text: 'hello' });
 
-			expect(mockProcessWebhookMessage).toHaveBeenCalledWith(
-				expect.objectContaining({
-					seen: {
-						content: { text: 'hello' },
-						content_raw: JSON.stringify({ text: 'hello' }),
-						url_params: { integrationId: 'integration-id', token: 'the-token' },
-						pathname: HOOK_URL,
-						query: { a: '1' },
-						host: 'example.com',
-						user: { _id: 'assigned-user-id', name: 'Rocket Cat', username: 'rocket.cat' },
-					},
-				}),
-				expect.anything(),
-				expect.anything(),
-			);
+			sinon.assert.calledWithExactly(mockProcessWebhookMessage, sinon.match.object, sinon.match.object, sinon.match.object);
+			expect(mockProcessWebhookMessage.firstCall.args[0]).to.deep.include({
+				seen: {
+					content: { text: 'hello' },
+					content_raw: JSON.stringify({ text: 'hello' }),
+					url_params: { integrationId: 'integration-id', token: 'the-token' },
+					pathname: HOOK_URL,
+					query: { a: '1' },
+					host: 'example.com',
+					user: { _id: 'assigned-user-id', name: 'Rocket Cat', username: 'rocket.cat' },
+				},
+			});
 		});
 
 		it('leaves the payload alone when the integration has no compiled script', async () => {
@@ -523,11 +525,7 @@ describe('Webhooks API', () => {
 
 			await request(app).post(HOOK_URL).send({ text: 'original' });
 
-			expect(mockProcessWebhookMessage).toHaveBeenCalledWith(
-				expect.objectContaining({ text: 'original' }),
-				expect.anything(),
-				expect.anything(),
-			);
+			sinon.assert.calledWithExactly(mockProcessWebhookMessage, sinon.match({ text: 'original' }), sinon.match.object, sinon.match.object);
 		});
 
 		it('leaves the payload alone for a GET request, which carries no body', async () => {
@@ -535,11 +533,12 @@ describe('Webhooks API', () => {
 
 			const response = await request(app).get(`${HOOK_URL}?text=hello`);
 
-			expect(response.statusCode).toBe(200);
-			expect(mockProcessWebhookMessage).toHaveBeenCalledWith(
+			expect(response.statusCode).to.equal(200);
+			sinon.assert.calledWithExactly(
+				mockProcessWebhookMessage,
 				{ bot: { i: `integration-${scriptSeq}` } },
-				expect.anything(),
-				expect.anything(),
+				sinon.match.object,
+				sinon.match.object,
 			);
 		});
 
@@ -548,9 +547,9 @@ describe('Webhooks API', () => {
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(200);
-			expect(response.body).toEqual({ success: true });
-			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
+			expect(response.statusCode).to.equal(200);
+			expect(response.body).to.deep.equal({ success: true });
+			expect(mockProcessWebhookMessage.called).to.be.false;
 		});
 
 		it('propagates an error reported by the script', async () => {
@@ -558,9 +557,9 @@ describe('Webhooks API', () => {
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(400);
-			expect(response.body.error).toBe('script-said-no');
-			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
+			expect(response.statusCode).to.equal(400);
+			expect(response.body.error).to.equal('script-said-no');
+			expect(mockProcessWebhookMessage.called).to.be.false;
 		});
 
 		it('keeps custom fields in a script-defined error response', async () => {
@@ -568,9 +567,9 @@ describe('Webhooks API', () => {
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(400);
-			expect(response.body).toEqual({ success: false, code: 'order-closed', retryable: false });
-			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
+			expect(response.statusCode).to.equal(400);
+			expect(response.body).to.deep.equal({ success: false, code: 'order-closed', retryable: false });
+			expect(mockProcessWebhookMessage.called).to.be.false;
 		});
 
 		it('fails when the script returns no usable payload', async () => {
@@ -578,9 +577,9 @@ describe('Webhooks API', () => {
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(500);
-			expect(response.body.error).toBe('error-running-script');
-			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
+			expect(response.statusCode).to.equal(500);
+			expect(response.body.error).to.equal('error-running-script');
+			expect(mockProcessWebhookMessage.called).to.be.false;
 		});
 
 		it('fails when running the script throws', async () => {
@@ -588,9 +587,9 @@ describe('Webhooks API', () => {
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(500);
-			expect(response.body.error).toBe('error-running-script');
-			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
+			expect(response.statusCode).to.equal(500);
+			expect(response.body.error).to.equal('error-running-script');
+			expect(mockProcessWebhookMessage.called).to.be.false;
 		});
 
 		it('keeps the requested separateResponse when the script does not set one', async () => {
@@ -598,8 +597,8 @@ describe('Webhooks API', () => {
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'original', separateResponse: true });
 
-			expect(response.statusCode).toBe(200);
-			expect(response.body).toEqual({ responses: [{ _id: 'message-id' }], success: true });
+			expect(response.statusCode).to.equal(200);
+			expect(response.body).to.deep.equal({ responses: [{ _id: 'message-id' }], success: true });
 		});
 
 		it('lets the script turn separateResponse off', async () => {
@@ -607,8 +606,8 @@ describe('Webhooks API', () => {
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'original', separateResponse: true });
 
-			expect(response.statusCode).toBe(200);
-			expect(response.body).toEqual({ success: true });
+			expect(response.statusCode).to.equal(200);
+			expect(response.body).to.deep.equal({ success: true });
 		});
 
 		it('posts as the user the script returned', async () => {
@@ -616,10 +615,11 @@ describe('Webhooks API', () => {
 
 			await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(mockProcessWebhookMessage).toHaveBeenCalledWith(
-				expect.anything(),
-				expect.objectContaining({ _id: 'script-user' }),
-				expect.anything(),
+			sinon.assert.calledWithExactly(
+				mockProcessWebhookMessage,
+				sinon.match.object,
+				sinon.match({ _id: 'script-user' }),
+				sinon.match.object,
 			);
 		});
 
@@ -629,8 +629,8 @@ describe('Webhooks API', () => {
 
 				const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-				expect(response.statusCode).toBe(200);
-				expect(response.body).toEqual(value);
+				expect(response.statusCode).to.equal(200);
+				expect(response.body).to.deep.equal(value);
 			});
 		});
 
@@ -640,8 +640,8 @@ describe('Webhooks API', () => {
 
 				const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-				expect(response.statusCode).toBe(200);
-				expect(response.body).toEqual({ success: true });
+				expect(response.statusCode).to.equal(200);
+				expect(response.body).to.deep.equal({ success: true });
 			});
 		});
 
@@ -650,28 +650,28 @@ describe('Webhooks API', () => {
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
 
-			expect(response.statusCode).toBe(200);
-			expect(response.body).toEqual({ custom: 'body', success: true });
+			expect(response.statusCode).to.equal(200);
+			expect(response.body).to.deep.equal({ custom: 'body', success: true });
 		});
 	});
 
 	describe('separate responses', () => {
 		it('returns every delivery when at least one succeeded', async () => {
-			mockProcessWebhookMessage.mockResolvedValue([{ _id: 'ok' }, { error: 'error-invalid-room' }]);
+			mockProcessWebhookMessage.resolves([{ _id: 'ok' }, { error: 'error-invalid-room' }]);
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello', separateResponse: true });
 
-			expect(response.statusCode).toBe(200);
-			expect(response.body).toEqual({ responses: [{ _id: 'ok' }, { error: 'error-invalid-room' }], success: true });
+			expect(response.statusCode).to.equal(200);
+			expect(response.body).to.deep.equal({ responses: [{ _id: 'ok' }, { error: 'error-invalid-room' }], success: true });
 		});
 
 		it('fails when every delivery failed', async () => {
-			mockProcessWebhookMessage.mockResolvedValue([{ error: 'error-invalid-room' }, { error: 'error-not-allowed' }]);
+			mockProcessWebhookMessage.resolves([{ error: 'error-invalid-room' }, { error: 'error-not-allowed' }]);
 
 			const response = await request(app).post(HOOK_URL).send({ text: 'hello', separateResponse: true });
 
-			expect(response.statusCode).toBe(400);
-			expect(response.body).toEqual({
+			expect(response.statusCode).to.equal(400);
+			expect(response.body).to.deep.equal({
 				responses: [{ error: 'error-invalid-room' }, { error: 'error-not-allowed' }],
 				success: false,
 			});
@@ -683,24 +683,27 @@ describe('Webhooks API', () => {
 		it('returns sample messages', async () => {
 			const response = await request(app).get('/hooks/sample/integration-id/legacy-user-id/the-token');
 
-			expect(response.statusCode).toBe(200);
-			expect(response.body).toHaveLength(3);
-			expect(response.body[0]).toEqual(
-				expect.objectContaining({ channel_name: 'general', user_name: 'rocket.cat', text: 'Sample text 1', trigger_word: 'Sample' }),
-			);
+			expect(response.statusCode).to.equal(200);
+			expect(response.body).to.have.lengthOf(3);
+			sinon.assert.match(response.body[0], {
+				channel_name: 'general',
+				user_name: 'rocket.cat',
+				text: 'Sample text 1',
+				trigger_word: 'Sample',
+			});
 		});
 
 		it('reports integration info', async () => {
 			const response = await request(app).get('/hooks/info/integration-id/legacy-user-id/the-token');
 
-			expect(response.statusCode).toBe(200);
-			expect(response.body).toEqual({ success: true });
+			expect(response.statusCode).to.equal(200);
+			expect(response.body).to.deep.equal({ success: true });
 		});
 	});
 
 	describe('creating outgoing integrations', () => {
 		beforeEach(() => {
-			mockAddOutgoingIntegration.mockResolvedValue({
+			mockAddOutgoingIntegration.resolves({
 				...INTEGRATION,
 				_id: 'created-id',
 				type: 'webhook-outgoing',
@@ -721,11 +724,12 @@ describe('Webhooks API', () => {
 					data: { channel_name: 'general' },
 				});
 
-			expect(response.statusCode).toBe(200);
-			expect(response.body).toMatchObject({ success: true, _id: 'created-id', type: 'webhook-outgoing' });
-			expect(mockAddOutgoingIntegration).toHaveBeenCalledWith(
+			expect(response.statusCode).to.equal(200);
+			sinon.assert.match(response.body, { success: true, _id: 'created-id', type: 'webhook-outgoing' });
+			sinon.assert.calledWithExactly(
+				mockAddOutgoingIntegration,
 				'assigned-user-id',
-				expect.objectContaining({ channel: '#general', name: 'my hook', urls: ['https://example.com/hook'], enabled: true }),
+				sinon.match({ channel: '#general', name: 'my hook', urls: ['https://example.com/hook'], enabled: true }),
 			);
 		});
 
@@ -739,7 +743,7 @@ describe('Webhooks API', () => {
 					data: { channel_name: '#general' },
 				});
 
-			expect(mockAddOutgoingIntegration).toHaveBeenCalledWith('assigned-user-id', expect.objectContaining({ channel: '#general' }));
+			sinon.assert.calledWithExactly(mockAddOutgoingIntegration, 'assigned-user-id', sinon.match({ channel: '#general' }));
 		});
 
 		it('creates a channel integration with no channel when none was given', async () => {
@@ -747,7 +751,8 @@ describe('Webhooks API', () => {
 				.post('/hooks/add/integration-id/legacy-user-id/the-token')
 				.send({ event: 'newMessageOnChannel', name: 'my hook', target_url: 'https://example.com/hook' });
 
-			expect(mockAddOutgoingIntegration).toHaveBeenCalledWith('assigned-user-id', expect.objectContaining({ channel: undefined }));
+			sinon.assert.calledWithExactly(mockAddOutgoingIntegration, 'assigned-user-id', sinon.match.object);
+			expect(mockAddOutgoingIntegration.firstCall.args[1]).to.have.property('channel', undefined);
 		});
 
 		it('creates a user integration, prefixing the username with @', async () => {
@@ -760,7 +765,7 @@ describe('Webhooks API', () => {
 					data: { username: 'rocket.cat' },
 				});
 
-			expect(mockAddOutgoingIntegration).toHaveBeenCalledWith('assigned-user-id', expect.objectContaining({ channel: '@rocket.cat' }));
+			sinon.assert.calledWithExactly(mockAddOutgoingIntegration, 'assigned-user-id', sinon.match({ channel: '@rocket.cat' }));
 		});
 
 		it('keeps a username that already starts with @', async () => {
@@ -773,7 +778,7 @@ describe('Webhooks API', () => {
 					data: { username: '@rocket.cat' },
 				});
 
-			expect(mockAddOutgoingIntegration).toHaveBeenCalledWith('assigned-user-id', expect.objectContaining({ channel: '@rocket.cat' }));
+			sinon.assert.calledWithExactly(mockAddOutgoingIntegration, 'assigned-user-id', sinon.match({ channel: '@rocket.cat' }));
 		});
 
 		it('refuses a user integration with no username', async () => {
@@ -781,9 +786,9 @@ describe('Webhooks API', () => {
 				.post('/hooks/add/integration-id/legacy-user-id/the-token')
 				.send({ event: 'newMessageToUser', name: 'my hook', target_url: 'https://example.com/hook' });
 
-			expect(response.statusCode).toBe(400);
-			expect(response.body.error).toBe('username-required');
-			expect(mockAddOutgoingIntegration).not.toHaveBeenCalled();
+			expect(response.statusCode).to.equal(400);
+			expect(response.body.error).to.equal('username-required');
+			expect(mockAddOutgoingIntegration.called).to.be.false;
 		});
 
 		it('refuses an unsupported event', async () => {
@@ -791,35 +796,35 @@ describe('Webhooks API', () => {
 				.post('/hooks/add/integration-id/legacy-user-id/the-token')
 				.send({ event: 'somethingElse', name: 'my hook', target_url: 'https://example.com/hook' });
 
-			expect(response.statusCode).toBe(400);
-			expect(response.body.errorType).toBe('error-invalid-params');
-			expect(mockAddOutgoingIntegration).not.toHaveBeenCalled();
+			expect(response.statusCode).to.equal(400);
+			expect(response.body.errorType).to.equal('error-invalid-params');
+			expect(mockAddOutgoingIntegration.called).to.be.false;
 		});
 	});
 
 	describe('removing outgoing integrations', () => {
 		it('removes the integration registered for the given url', async () => {
-			mockIntegrations.findOneByUrl.mockResolvedValue({ _id: 'outgoing-id' });
+			mockIntegrations.findOneByUrl.resolves({ _id: 'outgoing-id' });
 
 			const response = await request(app)
 				.post('/hooks/remove/integration-id/legacy-user-id/the-token')
 				.send({ target_url: 'https://example.com/hook' });
 
-			expect(response.statusCode).toBe(200);
-			expect(mockIntegrations.findOneByUrl).toHaveBeenCalledWith('https://example.com/hook');
-			expect(mockDeleteOutgoingIntegration).toHaveBeenCalledWith('outgoing-id', 'assigned-user-id');
+			expect(response.statusCode).to.equal(200);
+			sinon.assert.calledWithExactly(mockIntegrations.findOneByUrl, 'https://example.com/hook');
+			sinon.assert.calledWithExactly(mockDeleteOutgoingIntegration, 'outgoing-id', 'assigned-user-id');
 		});
 
 		it('reports integration-not-found and deletes nothing when no integration matches the url', async () => {
-			mockIntegrations.findOneByUrl.mockResolvedValue(null);
+			mockIntegrations.findOneByUrl.resolves(null);
 
 			const response = await request(app)
 				.post('/hooks/remove/integration-id/legacy-user-id/the-token')
 				.send({ target_url: 'https://example.com/missing' });
 
-			expect(response.statusCode).toBe(404);
-			expect(response.body.error).toBe('integration-not-found');
-			expect(mockDeleteOutgoingIntegration).not.toHaveBeenCalled();
+			expect(response.statusCode).to.equal(404);
+			expect(response.body.error).to.equal('integration-not-found');
+			expect(mockDeleteOutgoingIntegration.called).to.be.false;
 		});
 	});
 
@@ -837,9 +842,9 @@ describe('Webhooks API', () => {
 			const first = await post(HOOK_URL, 'a');
 			const second = await post(HOOK_URL, 'b');
 
-			expect(first.statusCode).toBe(200);
-			expect(second.statusCode).toBe(429);
-			expect(second.body.error).toMatch(/too many requests/i);
+			expect(first.statusCode).to.equal(200);
+			expect(second.statusCode).to.equal(429);
+			expect(second.body.error).to.match(/too many requests/i);
 		});
 
 		it('does not limit requests while the rate limiter is disabled', async () => {
@@ -847,9 +852,9 @@ describe('Webhooks API', () => {
 			const second = await post(HOOK_URL, 'b');
 			const third = await post(HOOK_URL, 'c');
 
-			expect(first.statusCode).toBe(200);
-			expect(second.statusCode).toBe(200);
-			expect(third.statusCode).toBe(200);
+			expect(first.statusCode).to.equal(200);
+			expect(second.statusCode).to.equal(200);
+			expect(third.statusCode).to.equal(200);
 		});
 
 		it('does not limit requests in development unless the dev rate limiter is enabled', async () => {
@@ -859,8 +864,8 @@ describe('Webhooks API', () => {
 			const first = await post(HOOK_URL, 'a');
 			const second = await post(HOOK_URL, 'b');
 
-			expect(first.statusCode).toBe(200);
-			expect(second.statusCode).toBe(200);
+			expect(first.statusCode).to.equal(200);
+			expect(second.statusCode).to.equal(200);
 		});
 
 		it('limits requests in development when the dev rate limiter is enabled', async () => {
@@ -870,8 +875,8 @@ describe('Webhooks API', () => {
 			const first = await post(HOOK_URL, 'a');
 			const second = await post(HOOK_URL, 'b');
 
-			expect(first.statusCode).toBe(200);
-			expect(second.statusCode).toBe(429);
+			expect(first.statusCode).to.equal(200);
+			expect(second.statusCode).to.equal(429);
 		});
 
 		it('gives each webhook url its own budget', async () => {
@@ -882,10 +887,10 @@ describe('Webhooks API', () => {
 			const firstOnLegacy = await post(LEGACY_HOOK_URL, 'c');
 			const secondOnA = await post('/hooks/integration-a/the-token', 'd');
 
-			expect(firstOnA.statusCode).toBe(200);
-			expect(firstOnB.statusCode).toBe(200);
-			expect(firstOnLegacy.statusCode).toBe(200);
-			expect(secondOnA.statusCode).toBe(429);
+			expect(firstOnA.statusCode).to.equal(200);
+			expect(firstOnB.statusCode).to.equal(200);
+			expect(firstOnLegacy.statusCode).to.equal(200);
+			expect(secondOnA.statusCode).to.equal(429);
 		});
 
 		it('counts a webhook url against one budget whatever host it is called on', async () => {
@@ -894,8 +899,8 @@ describe('Webhooks API', () => {
 			const first = await request(app).post(HOOK_URL).set('Host', 'chat.example.com').send({ text: 'a' });
 			const second = await request(app).post(HOOK_URL).set('Host', 'internal.example.com:3000').send({ text: 'b' });
 
-			expect(first.statusCode).toBe(200);
-			expect(second.statusCode).toBe(429);
+			expect(first.statusCode).to.equal(200);
+			expect(second.statusCode).to.equal(429);
 		});
 
 		it('counts a webhook url against one budget whatever query string it carries', async () => {
@@ -904,8 +909,8 @@ describe('Webhooks API', () => {
 			const first = await post(`${HOOK_URL}?attempt=1`, 'a');
 			const second = await post(`${HOOK_URL}?attempt=2`, 'b');
 
-			expect(first.statusCode).toBe(200);
-			expect(second.statusCode).toBe(429);
+			expect(first.statusCode).to.equal(200);
+			expect(second.statusCode).to.equal(429);
 		});
 	});
 });

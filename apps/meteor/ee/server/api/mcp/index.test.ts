@@ -3,39 +3,40 @@ import { after, before, beforeEach, describe, it, mock } from 'node:test';
 import { AI_LICENSE_MODULE } from '@rocket.chat/ai-search';
 import type { IUser } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
-import { expect } from 'expect';
-import { fn } from 'jest-mock';
+import { expect } from 'chai';
+import sinon from 'sinon';
 
 import { requireFresh } from '../../../../tests/mocks/utils/requireFresh';
 
-const hashLoginToken = fn((token: string) => `hashed-${token}`);
-const handleRpcMessage = fn<typeof import('./server').handleRpcMessage>();
+const hashLoginToken = sinon.stub<[string], string>().callsFake((token) => `hashed-${token}`);
+type HandleRpcMessage = typeof import('./server').handleRpcMessage;
+const handleRpcMessage = sinon.stub<Parameters<HandleRpcMessage>, ReturnType<HandleRpcMessage>>();
 type Handler = (context: unknown, next?: () => unknown) => Promise<Response>;
 const mockRouter = {
-	use: fn<(path: string, ...middleware: Handler[]) => void>(),
-	post: fn<(path: string, handler: Handler) => void>(),
-	get: fn<(path: string, handler: Handler) => void>(),
+	use: sinon.stub<[path: string, ...middleware: Handler[]], void>(),
+	post: sinon.stub<[path: string, handler: Handler], void>(),
+	get: sinon.stub<[path: string, handler: Handler], void>(),
 };
 
 const API = {
 	v1: {
-		registerRateLimiterForRoute: fn(),
-		enforceRateLimitForRoute: fn<(input: { response: Response; [key: string]: unknown }) => Promise<void>>(),
+		registerRateLimiterForRoute: sinon.stub(),
+		enforceRateLimitForRoute: sinon.stub<[input: { response: Response; [key: string]: unknown }], Promise<void>>(),
 		router: {
-			getHonoRouter: fn(() => mockRouter),
+			getHonoRouter: sinon.stub().returns(mockRouter),
 		},
 	},
 };
-const authenticationMiddlewareForHono = fn((..._args: unknown[]) => fn());
-const permissionsMiddleware = fn((..._args: unknown[]) => fn());
+const authenticationMiddlewareForHono = sinon.stub().callsFake(() => sinon.stub());
+const permissionsMiddleware = sinon.stub().callsFake(() => sinon.stub());
 
-const settings = { get: fn<(key: string) => unknown>() };
-const license = fn((..._args: unknown[]) => fn());
+const settings = { get: sinon.stub<[key: string], unknown>() };
+const license = sinon.stub().callsFake(() => sinon.stub());
 
-const usersModel = { findPersonalAccessTokenByHashedTokenAndUserId: fn<(...args: unknown[]) => Promise<unknown>>() };
+const usersModel = { findPersonalAccessTokenByHashedTokenAndUserId: sinon.stub<[...args: unknown[]], Promise<unknown>>() };
 
 const getMiddleware = (index: number) => {
-	const middleware = mockRouter.use.mock.calls[0]?.[index];
+	const middleware = mockRouter.use.args[0]?.[index];
 	if (typeof middleware !== 'function') {
 		throw new Error(`MCP middleware ${index} was not registered`);
 	}
@@ -72,10 +73,12 @@ describe('MCP endpoint', () => {
 		mock.module('./server', {
 			exports: {
 				handleRpcMessage,
-				isJsonRpcRequest: fn(
-					(value: unknown) =>
-						typeof value === 'object' && value !== null && 'jsonrpc' in value && value.jsonrpc === '2.0' && 'method' in value,
-				),
+				isJsonRpcRequest: sinon
+					.stub()
+					.callsFake(
+						(value: unknown) =>
+							typeof value === 'object' && value !== null && 'jsonrpc' in value && value.jsonrpc === '2.0' && 'method' in value,
+					),
 			},
 		});
 		mock.module('../../../../server/api', { exports: { API } });
@@ -92,10 +95,12 @@ describe('MCP endpoint', () => {
 
 	describe('MCP HTTP route', () => {
 		beforeEach(() => {
-			settings.get.mockReturnValue(true);
-			handleRpcMessage.mockReset();
-			API.v1.enforceRateLimitForRoute.mockReset().mockResolvedValue(undefined);
-			usersModel.findPersonalAccessTokenByHashedTokenAndUserId.mockReset().mockResolvedValue({ _id: 'user-id' });
+			settings.get.returns(true);
+			handleRpcMessage.reset();
+			API.v1.enforceRateLimitForRoute.reset();
+			API.v1.enforceRateLimitForRoute.resolves(undefined);
+			usersModel.findPersonalAccessTokenByHashedTokenAndUserId.reset();
+			usersModel.findPersonalAccessTokenByHashedTokenAndUserId.resolves({ _id: 'user-id' });
 		});
 
 		it('applies the API rate limiter to the authenticated user before handling MCP requests', async () => {
@@ -104,7 +109,7 @@ describe('MCP endpoint', () => {
 				headers: { authorization: 'Bearer access-token' },
 			});
 			const response = new Response();
-			const next = fn<(...args: unknown[]) => Promise<unknown>>().mockResolvedValue(undefined);
+			const next = sinon.stub<[...args: unknown[]], Promise<unknown>>().resolves(undefined);
 			await rateLimitMiddleware()(
 				{
 					req: { method: 'POST', raw: request },
@@ -114,7 +119,7 @@ describe('MCP endpoint', () => {
 				next,
 			);
 
-			expect(API.v1.enforceRateLimitForRoute).toHaveBeenCalledWith({
+			sinon.assert.calledWithExactly(API.v1.enforceRateLimitForRoute, {
 				route: 'mcp',
 				method: 'post',
 				request,
@@ -122,11 +127,11 @@ describe('MCP endpoint', () => {
 				requestIp: '192.0.2.1',
 				userId: 'user-id',
 			});
-			expect(next).toHaveBeenCalledTimes(1);
+			expect(next.callCount).to.equal(1);
 		});
 
 		it('returns a JSON-RPC error with rate-limit headers when the limit is exceeded', async () => {
-			API.v1.enforceRateLimitForRoute.mockImplementationOnce(async ({ response }: { response: Response }) => {
+			API.v1.enforceRateLimitForRoute.onFirstCall().callsFake(async ({ response }: { response: Response }) => {
 				response.headers.set('X-RateLimit-Remaining', '0');
 				throw Object.assign(new Error('Please slow down'), { error: 'error-too-many-requests', reason: 'Please slow down' });
 			});
@@ -137,51 +142,53 @@ describe('MCP endpoint', () => {
 					res: new Response(),
 					get: (key: string) => (key === 'user' ? user : '192.0.2.1'),
 				},
-				fn(),
+				sinon.stub(),
 			);
 
-			expect(result).toBeInstanceOf(Response);
-			expect(result?.status).toBe(429);
-			expect(result?.headers.get('X-RateLimit-Remaining')).toBe('0');
-			await expect(result?.json()).resolves.toMatchObject({ error: { message: 'Please slow down' } });
+			expect(result).to.be.instanceOf(Response);
+			expect(result?.status).to.equal(429);
+			expect(result?.headers.get('X-RateLimit-Remaining')).to.equal('0');
+			sinon.assert.match(await result?.json(), { error: { message: 'Please slow down' } });
 		});
 
 		it('registers the endpoint with authentication, permission, and license gates', () => {
-			expect(API.v1.router.getHonoRouter).toHaveBeenCalledTimes(1);
-			expect(authenticationMiddlewareForHono).toHaveBeenCalledWith(API.v1, expect.objectContaining({ authRequired: false }));
-			expect(API.v1.registerRateLimiterForRoute).toHaveBeenCalledWith({
+			expect(API.v1.router.getHonoRouter.callCount).to.equal(1);
+			sinon.assert.calledWithExactly(authenticationMiddlewareForHono, API.v1, sinon.match({ authRequired: false }));
+			sinon.assert.calledWithExactly(API.v1.registerRateLimiterForRoute, {
 				route: 'mcp',
 				rateLimiterOptions: { numRequestsAllowed: 60, intervalTimeInMS: 60_000 },
 				methods: ['post'],
 			});
-			expect(permissionsMiddleware).toHaveBeenCalledWith(
-				expect.objectContaining({
+			sinon.assert.calledWithExactly(
+				permissionsMiddleware,
+				sinon.match({
 					permissionsRequired: { '*': { permissions: ['access-mcp'], operation: 'hasAll' } },
 				}),
 			);
-			expect(license).toHaveBeenCalledWith(expect.objectContaining({ license: [AI_LICENSE_MODULE] }), expect.anything());
-			expect(mockRouter.use).toHaveBeenCalledWith(
+			sinon.assert.calledWithExactly(license, sinon.match({ license: [AI_LICENSE_MODULE] }), sinon.match.defined);
+			sinon.assert.calledWithExactly(
+				mockRouter.use,
 				'/mcp',
-				expect.any(Function),
-				expect.any(Function),
-				expect.any(Function),
-				expect.any(Function),
-				expect.any(Function),
+				sinon.match.func,
+				sinon.match.func,
+				sinon.match.func,
+				sinon.match.func,
+				sinon.match.func,
 			);
-			expect(mockRouter.post).toHaveBeenCalledWith('/mcp', expect.any(Function));
-			expect(mockRouter.get).toHaveBeenCalledWith('/mcp', expect.any(Function));
+			sinon.assert.calledWithExactly(mockRouter.post, '/mcp', sinon.match.func);
+			sinon.assert.calledWithExactly(mockRouter.get, '/mcp', sinon.match.func);
 		});
 
 		it('adapts Hono POST requests to exact JSON-RPC responses', async () => {
 			const response = { jsonrpc: '2.0' as const, id: 7, result: {} };
-			handleRpcMessage.mockResolvedValue(response);
+			handleRpcMessage.resolves(response);
 			const request = new Request('http://localhost/api/v1/mcp', {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json', 'x-auth-token': 'auth-token', 'x-user-id': 'user-id' },
 				body: JSON.stringify({ jsonrpc: '2.0', id: 7, method: 'ping' }),
 			});
-			const handler = mockRouter.post.mock.calls[0]?.[1];
-			expect(handler).toBeDefined();
+			const handler = mockRouter.post.args[0]?.[1];
+			expect(handler).to.not.be.undefined;
 			if (!handler) {
 				throw new Error('MCP POST handler was not registered');
 			}
@@ -191,10 +198,11 @@ describe('MCP endpoint', () => {
 				get: (key: string) => (key === 'user' ? user : '192.0.2.1'),
 			});
 
-			expect(result).toBeInstanceOf(Response);
-			expect(result.status).toBe(200);
-			await expect(result.json()).resolves.toEqual(response);
-			expect(handleRpcMessage).toHaveBeenCalledWith(
+			expect(result).to.be.instanceOf(Response);
+			expect(result.status).to.equal(200);
+			await expect(result.json()).to.eventually.deep.equal(response);
+			sinon.assert.calledWithExactly(
+				handleRpcMessage,
 				{ jsonrpc: '2.0', id: 7, method: 'ping' },
 				{ userId: 'user-id', authToken: 'auth-token' },
 				'192.0.2.1',
@@ -202,8 +210,8 @@ describe('MCP endpoint', () => {
 		});
 
 		it('dispatches tool calls with the OAuth access token the request was authenticated with', async () => {
-			handleRpcMessage.mockResolvedValue({ jsonrpc: '2.0', id: 7, result: {} });
-			const handler = mockRouter.post.mock.calls[0]?.[1];
+			handleRpcMessage.resolves({ jsonrpc: '2.0', id: 7, result: {} });
+			const handler = mockRouter.post.args[0]?.[1];
 
 			await handler({
 				req: {
@@ -216,12 +224,17 @@ describe('MCP endpoint', () => {
 				get: (key: string) => (key === 'user' ? user : '192.0.2.1'),
 			});
 
-			expect(handleRpcMessage).toHaveBeenCalledWith(expect.anything(), { userId: 'user-id', accessToken: 'access-token' }, '192.0.2.1');
+			sinon.assert.calledWithExactly(
+				handleRpcMessage,
+				sinon.match.defined,
+				{ userId: 'user-id', accessToken: 'access-token' },
+				'192.0.2.1',
+			);
 		});
 
 		it('returns a JSON-RPC parse error for malformed JSON', async () => {
-			const handler = mockRouter.post.mock.calls[0]?.[1];
-			expect(handler).toBeDefined();
+			const handler = mockRouter.post.args[0]?.[1];
+			expect(handler).to.not.be.undefined;
 			if (!handler) {
 				throw new Error('MCP POST handler was not registered');
 			}
@@ -237,72 +250,85 @@ describe('MCP endpoint', () => {
 				get: (key: string) => (key === 'user' ? user : '192.0.2.1'),
 			});
 
-			expect(result.status).toBe(400);
-			await expect(result.json()).resolves.toMatchObject({ id: null, error: { code: -32700, message: 'Parse error' } });
-			expect(handleRpcMessage).not.toHaveBeenCalled();
+			expect(result.status).to.equal(400);
+			sinon.assert.match(await result.json(), { id: null, error: { code: -32700, message: 'Parse error' } });
+			expect(handleRpcMessage.called).to.be.false;
 		});
 
 		it('returns not found while MCP is disabled', async () => {
-			settings.get.mockReturnValue(false);
+			settings.get.returns(false);
 
-			await expect(handleMcpPost(context)).resolves.toMatchObject({ statusCode: 404 });
-			expect(handleMcpGet(context)).toMatchObject({ statusCode: 404 });
+			sinon.assert.match(await handleMcpPost(context), { statusCode: 404 });
+			sinon.assert.match(handleMcpGet(context), { statusCode: 404 });
 		});
 
 		it('rejects empty and oversized JSON-RPC batches', async () => {
-			await expect(handleMcpPost({ ...context, bodyParams: [] })).resolves.toMatchObject({
+			sinon.assert.match(await handleMcpPost({ ...context, bodyParams: [] }), {
 				statusCode: 400,
 				body: { error: { code: -32600 } },
 			});
-			await expect(handleMcpPost({ ...context, bodyParams: Array.from({ length: 21 }, () => context.bodyParams) })).resolves.toMatchObject({
+			sinon.assert.match(await handleMcpPost({ ...context, bodyParams: Array.from({ length: 21 }, () => context.bodyParams) }), {
 				statusCode: 400,
 				body: { error: { code: -32600 } },
 			});
-			expect(handleRpcMessage).not.toHaveBeenCalled();
+			expect(handleRpcMessage.called).to.be.false;
 		});
 
 		it('rejects JSON-RPC batches for protocol revisions that require one message per POST', async () => {
-			await expect(
-				handleMcpPost({
+			sinon.assert.match(
+				await handleMcpPost({
 					...context,
 					bodyParams: [context.bodyParams],
 					request: new Request('http://localhost/api/v1/mcp', {
 						headers: { 'mcp-protocol-version': '2025-11-25', 'x-auth-token': 'auth-token' },
 					}),
 				}),
-			).resolves.toMatchObject({ statusCode: 400, body: { error: { code: -32600 } } });
-			expect(handleRpcMessage).not.toHaveBeenCalled();
+				{ statusCode: 400, body: { error: { code: -32600 } } },
+			);
+			expect(handleRpcMessage.called).to.be.false;
 		});
 
 		it('rejects a JSON-RPC response because this server does not issue client requests', async () => {
 			const response = { jsonrpc: '2.0', id: 1, result: {} };
 
-			await expect(handleMcpPost({ ...context, bodyParams: response })).resolves.toMatchObject({
+			sinon.assert.match(await handleMcpPost({ ...context, bodyParams: response }), {
 				statusCode: 400,
 				body: { error: { code: -32600 } },
 			});
-			expect(handleRpcMessage).not.toHaveBeenCalled();
+			expect(handleRpcMessage.called).to.be.false;
 		});
 
 		it('processes valid and malformed entries independently in legacy JSON-RPC batches', async () => {
 			const validResponse = { jsonrpc: '2.0' as const, id: 1, result: {} };
 			const invalidResponse = { jsonrpc: '2.0' as const, id: null, error: { code: -32600, message: 'Invalid Request' } };
 			const malformedEntry = { jsonrpc: '2.0', id: 2, result: {} };
-			handleRpcMessage.mockResolvedValueOnce(validResponse).mockResolvedValueOnce(invalidResponse);
+			handleRpcMessage.onFirstCall().resolves(validResponse).onSecondCall().resolves(invalidResponse);
 
-			await expect(handleMcpPost({ ...context, bodyParams: [context.bodyParams, malformedEntry] })).resolves.toEqual({
+			await expect(handleMcpPost({ ...context, bodyParams: [context.bodyParams, malformedEntry] })).to.eventually.deep.equal({
 				statusCode: 200,
 				body: [validResponse, invalidResponse],
 			});
-			expect(handleRpcMessage).toHaveBeenNthCalledWith(1, context.bodyParams, expect.anything(), context.requestIp, expect.anything());
-			expect(handleRpcMessage).toHaveBeenNthCalledWith(2, malformedEntry, expect.anything(), context.requestIp, expect.anything());
+			sinon.assert.calledWithExactly(
+				handleRpcMessage.getCall(0),
+				context.bodyParams,
+				sinon.match.defined,
+				context.requestIp,
+				sinon.match.defined,
+			);
+			sinon.assert.calledWithExactly(
+				handleRpcMessage.getCall(1),
+				malformedEntry,
+				sinon.match.defined,
+				context.requestIp,
+				sinon.match.defined,
+			);
 		});
 
 		it('acknowledges notifications without a response body', async () => {
-			handleRpcMessage.mockResolvedValue(null);
+			handleRpcMessage.resolves(null);
 
-			await expect(handleMcpPost(context)).resolves.toEqual({ statusCode: 202, body: undefined });
-			await expect(handleMcpPost({ ...context, bodyParams: [context.bodyParams] })).resolves.toEqual({
+			await expect(handleMcpPost(context)).to.eventually.deep.equal({ statusCode: 202, body: undefined });
+			await expect(handleMcpPost({ ...context, bodyParams: [context.bodyParams] })).to.eventually.deep.equal({
 				statusCode: 202,
 				body: undefined,
 			});
@@ -310,21 +336,21 @@ describe('MCP endpoint', () => {
 
 		it('omits notification entries from batch responses', async () => {
 			const response = { jsonrpc: '2.0' as const, id: 1, result: {} };
-			handleRpcMessage.mockResolvedValueOnce(response).mockResolvedValueOnce(null);
+			handleRpcMessage.onFirstCall().resolves(response).onSecondCall().resolves(null);
 
-			await expect(handleMcpPost({ ...context, bodyParams: [context.bodyParams, context.bodyParams] })).resolves.toEqual({
+			await expect(handleMcpPost({ ...context, bodyParams: [context.bodyParams, context.bodyParams] })).to.eventually.deep.equal({
 				statusCode: 200,
 				body: [response],
 			});
-			const [firstCall, secondCall] = handleRpcMessage.mock.calls;
-			expect(firstCall?.[3]).toBeDefined();
-			expect(firstCall?.[3]).toBe(secondCall?.[3]);
+			const [firstCall, secondCall] = handleRpcMessage.args;
+			expect(firstCall?.[3]).to.not.be.undefined;
+			expect(firstCall?.[3]).to.equal(secondCall?.[3]);
 		});
 
 		it('limits concurrent calls while preserving batch response order', async () => {
 			let inFlight = 0;
 			let maxInFlight = 0;
-			handleRpcMessage.mockImplementation(async (message) => {
+			handleRpcMessage.callsFake(async (message) => {
 				inFlight += 1;
 				maxInFlight = Math.max(maxInFlight, inFlight);
 				await Promise.resolve();
@@ -338,26 +364,26 @@ describe('MCP endpoint', () => {
 
 			const response = await handleMcpPost({ ...context, bodyParams });
 
-			expect(maxInFlight).toBe(4);
-			expect(response.body).toEqual(bodyParams.map(({ id }) => ({ jsonrpc: '2.0', id, result: {} })));
+			expect(maxInFlight).to.equal(4);
+			expect(response.body).to.deep.equal(bodyParams.map(({ id }) => ({ jsonrpc: '2.0', id, result: {} })));
 		});
 
 		it('returns method not allowed for GET requests', () => {
-			expect(handleMcpGet(context)).toMatchObject({ statusCode: 405, headers: { Allow: 'POST' } });
-			expect(usersModel.findPersonalAccessTokenByHashedTokenAndUserId).not.toHaveBeenCalled();
+			sinon.assert.match(handleMcpGet(context), { statusCode: 405, headers: { Allow: 'POST' } });
+			expect(usersModel.findPersonalAccessTokenByHashedTokenAndUserId.called).to.be.false;
 		});
 
 		it('rejects final encoded responses that exceed the MCP response limit', async () => {
-			handleRpcMessage.mockResolvedValue({ jsonrpc: '2.0', id: 1, result: 'x'.repeat(5 * 1024 * 1024) });
+			handleRpcMessage.resolves({ jsonrpc: '2.0', id: 1, result: 'x'.repeat(5 * 1024 * 1024) });
 
-			await expect(handleMcpPost(context)).resolves.toMatchObject({
+			sinon.assert.match(await handleMcpPost(context), {
 				statusCode: 413,
 				body: { error: { message: 'MCP response exceeds the 5 MiB limit' } },
 			});
 		});
 
 		it('rejects browser requests from untrusted origins', async () => {
-			settings.get.mockImplementation((setting) => {
+			settings.get.callsFake((setting) => {
 				if (setting === 'MCP_Enabled') {
 					return true;
 				}
@@ -367,32 +393,35 @@ describe('MCP endpoint', () => {
 				return false;
 			});
 
-			await expect(
-				handleMcpPost({
+			sinon.assert.match(
+				await handleMcpPost({
 					...context,
 					request: new Request('https://chat.example.com/api/v1/mcp', {
 						headers: { 'origin': 'https://attacker.example', 'x-auth-token': 'auth-token' },
 					}),
 				}),
-			).resolves.toMatchObject({ statusCode: 403 });
-			expect(handleRpcMessage).not.toHaveBeenCalled();
-			expect(
+				{ statusCode: 403 },
+			);
+			expect(handleRpcMessage.called).to.be.false;
+			sinon.assert.match(
 				handleMcpGet({
 					request: new Request('https://chat.example.com/api/v1/mcp', { headers: { origin: 'https://attacker.example' } }),
 				}),
-			).toMatchObject({ statusCode: 403 });
+				{ statusCode: 403 },
+			);
 		});
 
 		it('rejects unsupported protocol-version headers', async () => {
-			await expect(
-				handleMcpPost({
+			sinon.assert.match(
+				await handleMcpPost({
 					...context,
 					request: new Request('http://localhost/api/v1/mcp', {
 						headers: { 'mcp-protocol-version': '2099-01-01', 'x-auth-token': 'auth-token' },
 					}),
 				}),
-			).resolves.toMatchObject({ statusCode: 400 });
-			expect(handleRpcMessage).not.toHaveBeenCalled();
+				{ statusCode: 400 },
+			);
+			expect(handleRpcMessage.called).to.be.false;
 		});
 	});
 
@@ -401,12 +430,13 @@ describe('MCP endpoint', () => {
 			new Request(url, { method: 'POST', headers });
 
 		beforeEach(() => {
-			settings.get.mockReturnValue(true);
-			usersModel.findPersonalAccessTokenByHashedTokenAndUserId.mockReset().mockResolvedValue({ _id: 'user-id' });
+			settings.get.returns(true);
+			usersModel.findPersonalAccessTokenByHashedTokenAndUserId.reset();
+			usersModel.findPersonalAccessTokenByHashedTokenAndUserId.resolves({ _id: 'user-id' });
 		});
 
 		it('challenges a request without credentials, pointing at the protected resource metadata', async () => {
-			await expect(checkMcpCredentials(mcpRequest({}), null)).resolves.toMatchObject({
+			sinon.assert.match(await checkMcpCredentials(mcpRequest({}), null), {
 				statusCode: 401,
 				headers: { 'WWW-Authenticate': challenge },
 				body: { jsonrpc: '2.0', id: null, error: { code: -32001 } },
@@ -414,22 +444,19 @@ describe('MCP endpoint', () => {
 		});
 
 		it('accepts a Personal Access Token', async () => {
-			await expect(
-				checkMcpCredentials(mcpRequest({ 'x-user-id': 'user-id', 'x-auth-token': 'auth-token' }), user),
-			).resolves.toBeUndefined();
-			expect(hashLoginToken).toHaveBeenCalledWith('auth-token');
-			expect(usersModel.findPersonalAccessTokenByHashedTokenAndUserId).toHaveBeenCalledWith({
+			await expect(checkMcpCredentials(mcpRequest({ 'x-user-id': 'user-id', 'x-auth-token': 'auth-token' }), user)).to.eventually.be
+				.undefined;
+			sinon.assert.calledWithExactly(hashLoginToken, 'auth-token');
+			sinon.assert.calledWithExactly(usersModel.findPersonalAccessTokenByHashedTokenAndUserId, {
 				userId: 'user-id',
 				hashedToken: 'hashed-auth-token',
 			});
 		});
 
 		it('refuses a login session token', async () => {
-			usersModel.findPersonalAccessTokenByHashedTokenAndUserId.mockResolvedValue(null);
+			usersModel.findPersonalAccessTokenByHashedTokenAndUserId.resolves(null);
 
-			await expect(
-				checkMcpCredentials(mcpRequest({ 'x-user-id': 'user-id', 'x-auth-token': 'session-token' }), user),
-			).resolves.toMatchObject({
+			sinon.assert.match(await checkMcpCredentials(mcpRequest({ 'x-user-id': 'user-id', 'x-auth-token': 'session-token' }), user), {
 				statusCode: 401,
 				headers: { 'WWW-Authenticate': `${challenge}, error="invalid_token"` },
 				body: { error: { message: 'Personal Access Token required' } },
@@ -439,17 +466,17 @@ describe('MCP endpoint', () => {
 		it('skips the token type lookup for GET, which runs no tools', async () => {
 			const request = new Request('http://localhost/api/v1/mcp', { headers: { 'x-user-id': 'user-id', 'x-auth-token': 'session-token' } });
 
-			await expect(checkMcpCredentials(request, user)).resolves.toBeUndefined();
-			expect(usersModel.findPersonalAccessTokenByHashedTokenAndUserId).not.toHaveBeenCalled();
+			await expect(checkMcpCredentials(request, user)).to.eventually.be.undefined;
+			expect(usersModel.findPersonalAccessTokenByHashedTokenAndUserId.called).to.be.false;
 		});
 
 		it('accepts an OAuth access token sent as a Bearer credential', async () => {
-			await expect(checkMcpCredentials(mcpRequest({ authorization: 'Bearer access-token' }), user)).resolves.toBeUndefined();
-			expect(usersModel.findPersonalAccessTokenByHashedTokenAndUserId).not.toHaveBeenCalled();
+			await expect(checkMcpCredentials(mcpRequest({ authorization: 'Bearer access-token' }), user)).to.eventually.be.undefined;
+			expect(usersModel.findPersonalAccessTokenByHashedTokenAndUserId.called).to.be.false;
 		});
 
 		it('marks an access token the REST authentication did not accept as invalid', async () => {
-			await expect(checkMcpCredentials(mcpRequest({ authorization: 'Bearer expired-token' }), null)).resolves.toMatchObject({
+			sinon.assert.match(await checkMcpCredentials(mcpRequest({ authorization: 'Bearer expired-token' }), null), {
 				statusCode: 401,
 				headers: { 'WWW-Authenticate': `${challenge}, error="invalid_token"` },
 			});
@@ -457,36 +484,37 @@ describe('MCP endpoint', () => {
 
 		// The REST authentication also reads `access_token` from the query string, which MCP clients must not use.
 		it('challenges a request whose only token is in the query string', async () => {
-			await expect(
-				checkMcpCredentials(mcpRequest({}, 'http://localhost/api/v1/mcp?access_token=access-token'), user),
-			).resolves.toMatchObject({ statusCode: 401, headers: { 'WWW-Authenticate': challenge } });
+			sinon.assert.match(await checkMcpCredentials(mcpRequest({}, 'http://localhost/api/v1/mcp?access_token=access-token'), user), {
+				statusCode: 401,
+				headers: { 'WWW-Authenticate': challenge },
+			});
 		});
 
 		it('lets authenticated requests through the route middleware', async () => {
-			const next = fn<(...args: unknown[]) => Promise<unknown>>().mockResolvedValue(undefined);
+			const next = sinon.stub<[...args: unknown[]], Promise<unknown>>().resolves(undefined);
 
 			await mcpAuthenticationMiddleware()({ req: { raw: mcpRequest({ authorization: 'Bearer access-token' }) }, get: () => user }, next);
 
-			expect(next).toHaveBeenCalledTimes(1);
+			expect(next.callCount).to.equal(1);
 		});
 
 		it('answers an unauthenticated request with the challenge from the route middleware', async () => {
-			const next = fn();
+			const next = sinon.stub();
 
 			const result = await mcpAuthenticationMiddleware()({ req: { raw: mcpRequest({}) }, get: () => null }, next);
 
-			expect(result.status).toBe(401);
-			expect(result.headers.get('WWW-Authenticate')).toBe(challenge);
-			expect(next).not.toHaveBeenCalled();
+			expect(result.status).to.equal(401);
+			expect(result.headers.get('WWW-Authenticate')).to.equal(challenge);
+			expect(next.called).to.be.false;
 		});
 
 		it('does not advertise OAuth while MCP is disabled', async () => {
-			settings.get.mockReturnValue(false);
+			settings.get.returns(false);
 
-			const result = await mcpAuthenticationMiddleware()({ req: { raw: mcpRequest({}) }, get: () => null }, fn());
+			const result = await mcpAuthenticationMiddleware()({ req: { raw: mcpRequest({}) }, get: () => null }, sinon.stub());
 
-			expect(result.status).toBe(404);
-			expect(result.headers.get('WWW-Authenticate')).toBeNull();
+			expect(result.status).to.equal(404);
+			expect(result.headers.get('WWW-Authenticate')).to.be.null;
 		});
 	});
 });

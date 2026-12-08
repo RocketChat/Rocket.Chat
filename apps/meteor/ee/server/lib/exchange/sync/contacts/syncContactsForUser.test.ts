@@ -2,21 +2,20 @@ import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import * as exchange from '@rocket.chat/exchange';
 import { mockModel } from '@rocket.chat/models/testing';
-import { expect } from 'expect';
-import { ModuleMocker } from 'jest-mock';
+import { expect } from 'chai';
 import { MongoServerError } from 'mongodb';
+import sinon from 'sinon';
 
 import type { UserContactSyncOutcome } from './syncUserContacts';
 import { requireFresh } from '../../../../../../tests/mocks/utils/requireFresh';
 
-const mocks = new ModuleMocker(globalThis);
-const findOneById = mocks.fn<(...args: unknown[]) => Promise<unknown>>();
-const syncUserContacts = mocks.fn<(provider: unknown, uid: string, ...rest: unknown[]) => Promise<UserContactSyncOutcome>>();
-const resolveMailbox = mocks.fn();
-const getExchangeProvider = mocks.fn();
-const settingsGet = mocks.fn<(key: string) => unknown>();
-const acquireLease = mocks.fn<(scope: string, uid: string, token: string, ...rest: unknown[]) => Promise<unknown>>();
-const releaseLease = mocks.fn<(scope: string, uid: string, token: string, ...rest: unknown[]) => Promise<unknown>>();
+const findOneById = sinon.stub();
+const syncUserContacts = sinon.stub<[unknown, string, ...unknown[]], Promise<UserContactSyncOutcome>>();
+const resolveMailbox = sinon.stub();
+const getExchangeProvider = sinon.stub();
+const settingsGet = sinon.stub<[string], unknown>();
+const acquireLease = sinon.stub<[string, string, string, ...unknown[]], Promise<unknown>>();
+const releaseLease = sinon.stub<[string, string, string, ...unknown[]], Promise<unknown>>();
 
 const leases = new Map<string, string>();
 
@@ -68,21 +67,23 @@ describe('syncContactsForUser', () => {
 	});
 
 	beforeEach(() => {
-		mocks.clearAllMocks();
-		resolveMailbox.mockReturnValue('user@corp.example');
-		getExchangeProvider.mockReturnValue({ id: 'ews' });
-		findOneById.mockResolvedValue(verified);
-		syncUserContacts.mockResolvedValue(outcome());
-		settingsGet.mockReturnValue('AR');
+		[findOneById, syncUserContacts, resolveMailbox, getExchangeProvider, settingsGet, acquireLease, releaseLease].forEach((stub) =>
+			stub.reset(),
+		);
+		resolveMailbox.returns('user@corp.example');
+		getExchangeProvider.returns({ id: 'ews' });
+		findOneById.resolves(verified);
+		syncUserContacts.resolves(outcome());
+		settingsGet.returns('AR');
 		leases.clear();
-		acquireLease.mockImplementation(async (scope: string, uid: string, token: string) => {
+		acquireLease.callsFake(async (scope: string, uid: string, token: string) => {
 			if (leases.has(`${scope}:${uid}`)) {
 				throw new MongoServerError({ code: 11000, message: 'E11000 duplicate key error' });
 			}
 			leases.set(`${scope}:${uid}`, token);
 			return { upsertedCount: 1, modifiedCount: 0 };
 		});
-		releaseLease.mockImplementation(async (scope: string, uid: string, token: string) => {
+		releaseLease.callsFake(async (scope: string, uid: string, token: string) => {
 			if (leases.get(`${scope}:${uid}`) !== token) {
 				return { deletedCount: 0 };
 			}
@@ -94,72 +95,72 @@ describe('syncContactsForUser', () => {
 	it('syncs the mailbox resolved for the user, with the configured region', async () => {
 		await syncContactsForUser('uid');
 
-		expect(syncUserContacts).toHaveBeenCalledWith({ id: 'ews' }, 'uid', 'user@corp.example', 'AR');
+		sinon.assert.calledWithExactly(syncUserContacts, { id: 'ews' }, 'uid', 'user@corp.example', 'AR');
 	});
 
 	it('falls back to no region rather than passing undefined down', async () => {
-		settingsGet.mockReturnValue(undefined);
+		settingsGet.returns(undefined);
 
 		await syncContactsForUser('uid');
 
-		expect(syncUserContacts).toHaveBeenCalledWith({ id: 'ews' }, 'uid', 'user@corp.example', '');
+		sinon.assert.calledWithExactly(syncUserContacts, { id: 'ews' }, 'uid', 'user@corp.example', '');
 	});
 
 	describe('when there is no mailbox to sync', () => {
 		it('tells an unverified address apart from a user that is not there', async () => {
-			resolveMailbox.mockReturnValue(undefined);
+			resolveMailbox.returns(undefined);
 
-			await expect(syncContactsForUser('uid')).rejects.toMatchObject({ code: 'email-not-verified' });
-			expect(syncUserContacts).not.toHaveBeenCalled();
+			await expect(syncContactsForUser('uid')).to.be.rejected.and.eventually.have.property('code', 'email-not-verified');
+			expect(syncUserContacts.called).to.be.false;
 		});
 
 		it('reports a user that no longer exists as a missing mailbox', async () => {
-			findOneById.mockResolvedValue(null);
+			findOneById.resolves(null);
 
-			await expect(syncContactsForUser('uid')).rejects.toMatchObject({ code: 'mailbox-not-found' });
-			expect(resolveMailbox).not.toHaveBeenCalled();
+			await expect(syncContactsForUser('uid')).to.be.rejected.and.eventually.have.property('code', 'mailbox-not-found');
+			expect(resolveMailbox.called).to.be.false;
 		});
 	});
 
 	describe('one sync per mailbox at a time', () => {
 		it('refuses a second run for the same user while the first is still going', async () => {
 			const first = deferred();
-			syncUserContacts.mockReturnValueOnce(first.promise);
+			syncUserContacts.onFirstCall().returns(first.promise);
 
 			const running = syncContactsForUser('uid');
 
-			await expect(syncContactsForUser('uid')).rejects.toMatchObject({ code: 'sync-in-progress' });
+			await expect(syncContactsForUser('uid')).to.be.rejected.and.eventually.have.property('code', 'sync-in-progress');
 
 			first.resolve(outcome());
 			await running;
-			expect(syncUserContacts).toHaveBeenCalledTimes(1);
+			expect(syncUserContacts.callCount).to.equal(1);
 		});
 
 		it('lets another user through, since the lease is on the mailbox and not on the feature', async () => {
 			const first = deferred();
-			syncUserContacts.mockReturnValueOnce(first.promise);
+			syncUserContacts.onFirstCall().returns(first.promise);
 
 			const running = syncContactsForUser('uid');
 
-			await expect(syncContactsForUser('other')).resolves.toBeDefined();
+			await expect(syncContactsForUser('other')).to.eventually.not.be.undefined;
 
 			first.resolve(outcome());
 			await running;
 		});
 
 		it('releases the lease after a failed run, so a retry is not locked out by it', async () => {
-			syncUserContacts.mockRejectedValueOnce(new Error('transport died'));
+			syncUserContacts.onFirstCall().rejects(new Error('transport died'));
 
-			await expect(syncContactsForUser('uid')).rejects.toThrow('transport died');
-			await expect(syncContactsForUser('uid')).resolves.toBeDefined();
+			await expect(syncContactsForUser('uid')).to.be.rejectedWith('transport died');
+			await expect(syncContactsForUser('uid')).to.eventually.not.be.undefined;
 		});
 
 		it('does not take the lease when the mailbox could not be resolved', async () => {
-			resolveMailbox.mockReturnValueOnce(undefined);
+			resolveMailbox.onFirstCall().returns(undefined);
 
-			await expect(syncContactsForUser('uid')).rejects.toMatchObject({ code: 'email-not-verified' });
-			expect(acquireLease).not.toHaveBeenCalled();
-			await expect(syncContactsForUser('uid')).resolves.toBeDefined();
+			await expect(syncContactsForUser('uid')).to.be.rejected.and.eventually.have.property('code', 'email-not-verified');
+			expect(acquireLease.called).to.be.false;
+			await expect(syncContactsForUser('uid')).to.eventually.not.be.undefined;
 		});
 	});
 });
