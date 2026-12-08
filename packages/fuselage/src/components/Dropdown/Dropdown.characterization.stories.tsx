@@ -146,7 +146,7 @@ export const MobileClassContract: Story = {
 	play: async ({ canvasElement }) => {
 		await expect(classContract(canvasElement)).toBe(
 			[
-				'root > div: rcx-box rcx-box--full rcx-dropdown__bottom-sheet rcx-tile rcx-tile--elevation-2 rcx-tile--flush',
+				'root > div: rcx-box rcx-box--full rcx-dropdown__bottom-sheet rcx-popover-surface--max-height-most-of-screen rcx-tile rcx-tile--elevation-2 rcx-tile--flush',
 				'root > div > div: rcx-box rcx-box--full rcx-dropdown__bottom-sheet-content',
 			].join('\n'),
 		);

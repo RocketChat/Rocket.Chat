@@ -278,6 +278,15 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
+	"PopoverSurface/PopoverSurface.styles.scss": {
+		"rules": 2,
+		"nested": 0,
+		"combinators": 0,
+		"important": 0,
+		"specificityBumps": 0,
+		"negativeMargins": 0,
+		"displayContents": 0
+	},
 	"ProgressBar/ProgressBar.styles.scss": {
 		"rules": 4,
 		"nested": 0,

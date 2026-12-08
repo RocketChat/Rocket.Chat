@@ -85,8 +85,8 @@ export const ClassContract: Story = {
 				'root > div > div[0]: rcx-box rcx-box--full rcx-tile rcx-tile--elevation-2 rcx-tile--flush',
 				'root > div > div[1]: rcx-box rcx-box--full rcx-tile rcx-tile--elevation-2 rcx-tile--flush',
 				'root > div > div[2]: rcx-box rcx-box--full rcx-tile rcx-tile--elevation-1 rcx-tile--flush',
-				'root > div > div[3]: rcx-box rcx-box--full rcx-tile rcx-tile--elevation-2 rcx-tile--flush',
-				'root > div > div[4]: rcx-box rcx-box--full rcx-tile rcx-tile--elevation-2 rcx-tile--flush',
+				'root > div > div[3]: rcx-box rcx-box--full rcx-popover-surface--max-height-half-screen rcx-tile rcx-tile--elevation-2 rcx-tile--flush',
+				'root > div > div[4]: rcx-box rcx-box--full rcx-popover-surface--max-height-most-of-screen rcx-tile rcx-tile--elevation-2 rcx-tile--flush',
 			].join('\n'),
 		);
 	},

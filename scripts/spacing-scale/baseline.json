@@ -233,7 +233,6 @@
 	"packages/fuselage/src/components/Modal/Modal.stories.tsx": 1,
 	"packages/fuselage/src/components/Option/Option.stories.tsx": 1,
 	"packages/fuselage/src/components/PaletteStyleTag/PaletteStyleTag.stories.tsx": 1,
-	"packages/fuselage/src/components/PopoverSurface/PopoverSurface.tsx": 1,
 	"packages/fuselage/src/components/PositionAnimated/PositionAnimated.stories.tsx": 1,
 	"packages/fuselage/src/components/Skeleton/Skeleton.stories.tsx": 1,
 	"packages/fuselage/src/components/Stack/Stack.stories.tsx": 2,
