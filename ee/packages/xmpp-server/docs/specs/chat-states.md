@@ -109,11 +109,15 @@ to do.
 
 **Negotiation**
 
-- **R8** When a remote partner sends a `chat` or `normal` message with a body and no chat
-  state to a local user, no further chat state, `<active/>` included, MUST be sent from that
-  local user to that partner until the partner sends a message carrying a chat state again.
-  Stopping also forgets the last state sent to that partner, so R1's once-per-change rule
-  and its `<paused/>` condition start over when chat states resume (XEP-0085 §5.1).
+- **R8** When a remote partner replies to a local user with a `chat` or `normal` message
+  with a body and no chat state, no further chat state, `<active/>` included, MUST be sent
+  from that local user to that partner until the partner sends a message carrying a chat
+  state again. The partner's message is a reply when a chat state has been sent from that
+  local user to that partner since chat states last stopped to them; a message without a
+  chat state that is not a reply stops nothing, and the local user's next message carries
+  `<active/>` as R2 says. Stopping also forgets the last state sent to that partner, so
+  R1's once-per-change rule and its `<paused/>` condition start over when chat states
+  resume (XEP-0085 §5.1).
 
 **Settings**
 
@@ -121,12 +125,16 @@ to do.
   workspace. It takes precedence over every other requirement in this spec. While it is
   off, no chat state is sent for any user, no inbound chat state
   shows an indicator, and `http://jabber.org/protocol/chatstates` is left out of the
-  answers of R6 and R15 and out of the features R14 hashes (XEP-0085 §4; a Rocket.Chat
-  decision, as Matrix federation's `Federation_Service_EDU_Process_Typing`).
+  answers of R6 and R15 and out of the features R14 hashes. Turning it off forgets the last
+  state sent to every partner and room, as R8's stop does, so R1 and R7 start over when it
+  is turned back on (XEP-0085 §4; a Rocket.Chat decision, as Matrix federation's
+  `Federation_Service_EDU_Process_Typing`).
 - **R13** A per-user preference, on by default, MUST let each local user stop sending chat
   states. It takes precedence over the requirements that send chat states (R1, R2, R7,
   R11). While it is off for a user, no chat state, `<active/>` included, is sent on their
-  behalf in DMs or rooms; they still see other people's typing (XEP-0085 §5.2, §9).
+  behalf in DMs or rooms; they still see other people's typing. Turning it off forgets the
+  last state sent on that user's behalf, as R8's stop does, so R1 and R7 start over when it
+  is turned back on (XEP-0085 §5.2, §9).
 
 **Capabilities**
 
