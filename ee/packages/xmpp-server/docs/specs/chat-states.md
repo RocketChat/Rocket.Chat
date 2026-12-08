@@ -120,8 +120,8 @@ to do.
   from that local user to that partner until the partner sends a message carrying a chat
   state again. The partner's message is a reply when a chat state has been sent from that
   local user to that partner since chat states last stopped to them; a message without a
-  chat state that is not a reply changes nothing. A stop and the last state sent (R1) last
-  only while the service runs ([ADR 0012](../adr/0012-core-state-is-ephemeral-and-rebuilt-from-the-database.md)):
+  chat state that is not a reply changes nothing. A stop, the last state sent and an owed
+  `<active/>` (R1) last only while the service runs ([ADR 0012](../adr/0012-core-state-is-ephemeral-and-rebuilt-from-the-database.md)):
   after a restart, each partner is treated as a new chat session, so the next message
   carries `<active/>` and a reply without a chat state stops them again (XEP-0085 §5.1).
 
@@ -173,8 +173,9 @@ Decided in the plan.
 
 - `inactive` and `gone` as distinct states on the Rocket.Chat side; both clear the indicator
   in a DM, and in a room only `inactive` does (R3, R9).
-  Neither is ever sent, nor `active` without a body: Rocket.Chat reports no focus or
-  session-end signal to the server.
+  Neither is ever sent, and `active` goes without a body only when R1 owes one after a
+  message sent without a chat state: Rocket.Chat reports no focus or session-end signal to
+  the server.
 - Recording or uploading activity (`user-recording`, `user-uploading`): no XEP-0085 state
   matches, and `composing` means typing in the message input (§2), so neither is sent
   (Q2).
