@@ -40,10 +40,10 @@ to do.
   with a body in that room nor regains `user-typing`, `<paused/>` MUST be sent the same way.
   A message sent within the window carries `<active/>` (R2) and no `<paused/>` precedes it;
   a stop that follows a message with a body sends nothing, whether or not R8 let that
-  message carry `<active/>`. The activity repeats while the user
-  types; a state that has already been sent to that partner for that room MUST NOT be sent
-  again until another state or a message with a body has been sent (XEP-0085 §2, §5.1,
-  §5.3, §5.6.3).
+  message carry `<active/>`. The activity repeats while the user types, and each repeat
+  counts as gaining `user-typing` again; a state that has already been sent to that partner
+  for that room MUST NOT be sent again until another state or a message with a body has
+  been sent (XEP-0085 §2, §5.1, §5.3, §5.6.3).
 - **R2** Every outbound `chat` message with a body ([direct-messages R5, R9](direct-messages.md))
   MUST carry `<active/>` and no other chat state, unless R8 has stopped chat states to that
   partner (XEP-0085 §5.1, §5.3, §5.6.2).
@@ -114,10 +114,9 @@ to do.
   from that local user to that partner until the partner sends a message carrying a chat
   state again. The partner's message is a reply when a chat state has been sent from that
   local user to that partner since chat states last stopped to them; a message without a
-  chat state that is not a reply stops nothing, and the local user's next message carries
-  `<active/>` as R2 says. Stopping also forgets the last state sent to that partner, so
-  R1's once-per-change rule and its `<paused/>` condition start over when chat states
-  resume (XEP-0085 §5.1).
+  chat state that is not a reply changes nothing. Stopping also forgets the last state sent
+  to that partner, so R1's once-per-change rule and its `<paused/>` condition start over
+  when chat states resume (XEP-0085 §5.1).
 
 **Settings**
 
@@ -126,15 +125,17 @@ to do.
   off, no chat state is sent for any user, no inbound chat state
   shows an indicator, and `http://jabber.org/protocol/chatstates` is left out of the
   answers of R6 and R15 and out of the features R14 hashes. Turning it off forgets the last
-  state sent to every partner and room, as R8's stop does, so R1 and R7 start over when it
-  is turned back on (XEP-0085 §4; a Rocket.Chat decision, as Matrix federation's
-  `Federation_Service_EDU_Process_Typing`).
+  state sent to every partner and room, so the once-per-change rule and `<paused/>`
+  condition of R1 and R7 start over when it is turned back on, and a user still typing then
+  sends `<composing/>` at the next repeat. A stop under R8 is kept, since it records what
+  the partner sends, not what we choose (XEP-0085 §4; a Rocket.Chat decision, as Matrix
+  federation's `Federation_Service_EDU_Process_Typing`).
 - **R13** A per-user preference, on by default, MUST let each local user stop sending chat
   states. It takes precedence over the requirements that send chat states (R1, R2, R7,
   R11). While it is off for a user, no chat state, `<active/>` included, is sent on their
   behalf in DMs or rooms; they still see other people's typing. Turning it off forgets the
-  last state sent on that user's behalf, as R8's stop does, so R1 and R7 start over when it
-  is turned back on (XEP-0085 §5.2, §9).
+  last state sent on that user's behalf, with the same effect on R1, R7 and R8 as R12
+  (XEP-0085 §5.2, §9).
 
 **Capabilities**
 
