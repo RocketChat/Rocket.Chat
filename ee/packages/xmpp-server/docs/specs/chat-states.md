@@ -173,9 +173,10 @@ Decided in the plan.
 
 - `inactive` and `gone` as distinct states on the Rocket.Chat side; both clear the indicator
   in a DM, and in a room only `inactive` does (R3, R9).
-  Neither is ever sent, and `active` goes without a body only when R1 owes one after a
-  message sent without a chat state: Rocket.Chat reports no focus or session-end signal to
-  the server.
+  Neither is ever sent on behalf of a local user, and `active` goes without a body on their
+  behalf only when R1 owes one after a message sent without a chat state: Rocket.Chat
+  reports no focus or session-end signal to the server. A hosted room still reflects any
+  state a remote occupant sends (R9).
 - Recording or uploading activity (`user-recording`, `user-uploading`): no XEP-0085 state
   matches, and `composing` means typing in the message input (§2), so neither is sent
   (Q2).
