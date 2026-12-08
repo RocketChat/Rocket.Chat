@@ -19,7 +19,6 @@
 			"outputs": ["coverage/**"]
 		},
 		"testunit": {
-			"env": ["METEOR_TEST_ISOLATION"],
 			"dependsOn": ["^build"],
 			"outputs": ["coverage/**"]
 		},
