@@ -30,7 +30,7 @@ test.describe.serial('admin-rooms', () => {
 	test('should filter room by name', async ({ page }) => {
 		await adminRooms.inputSearchRooms.fill(channel);
 
-		await expect(page.locator(`[qa-room-name="${channel}"]`)).toBeVisible();
+		await expect(page.getByRole('main').getByRole('table').getByText(channel, { exact: true })).toBeVisible();
 	});
 
 	test('should filter rooms by type', async ({ page }) => {
@@ -56,7 +56,7 @@ test.describe.serial('admin-rooms', () => {
 
 		await page.locator('text=Private channels').click();
 
-		await expect(page.locator(`[qa-room-name="${privateRoom}"]`)).toBeVisible();
+		await expect(page.getByRole('main').getByRole('table').getByText(privateRoom, { exact: true })).toBeVisible();
 	});
 
 	test('should be empty in case of the search does not find any room', async ({ page }) => {

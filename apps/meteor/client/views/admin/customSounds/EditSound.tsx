@@ -1,4 +1,4 @@
-import { Box, Button, ButtonGroup, TextInput, Field, FieldLabel, FieldRow, IconButton } from '@rocket.chat/fuselage';
+import { Stack, Button, ButtonGroup, TextInput, Field, FieldLabel, FieldRow, IconButton } from '@rocket.chat/fuselage';
 import {
 	GenericModal,
 	ContextualbarScrollableContent,
@@ -129,26 +129,28 @@ function EditSound({ close, onChange, data, ...props }: EditSoundProps) {
 				</Field>
 				<Field>
 					<FieldLabel id={soundFileLabelId}>{t('Sound File')}</FieldLabel>
-					<Box display='flex' flexDirection='row' marginBlockStart='none' alignItems='center' gap={4} paddingInlineStart={4}>
-						<IconButton aria-labelledby={soundFileLabelId} variant='secondary' size='small' icon='upload' onClick={clickUpload} />
-						{file?.name || (data?.name && data?.extension && `${data.name}.${data.extension}`) || t('None')}
-					</Box>
+					<FieldRow>
+						<Stack direction='row' align='center' gap={4}>
+							<IconButton aria-labelledby={soundFileLabelId} variant='secondary' size='small' icon='upload' onClick={clickUpload} />
+							{file?.name || (data?.name && data?.extension && `${data.name}.${data.extension}`) || t('None')}
+						</Stack>
+					</FieldRow>
 				</Field>
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>
-				<ButtonGroup stretch>
-					<Button onClick={close}>{t('Cancel')}</Button>
-					<Button variant='primary' onClick={handleSave} disabled={!hasUnsavedChanges}>
-						{t('Save')}
-					</Button>
-				</ButtonGroup>
-				<Box marginBlockStart={8}>
+				<Stack gap='x8'>
+					<ButtonGroup stretch>
+						<Button onClick={close}>{t('Cancel')}</Button>
+						<Button variant='primary' onClick={handleSave} disabled={!hasUnsavedChanges}>
+							{t('Save')}
+						</Button>
+					</ButtonGroup>
 					<ButtonGroup stretch>
 						<Button icon='trash' variant='danger' onClick={handleDeleteButtonClick}>
 							{t('Delete')}
 						</Button>
 					</ButtonGroup>
-				</Box>
+				</Stack>
 			</ContextualbarFooter>
 		</>
 	);

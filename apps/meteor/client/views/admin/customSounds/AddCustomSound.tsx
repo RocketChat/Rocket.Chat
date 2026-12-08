@@ -1,4 +1,4 @@
-import { Field, FieldLabel, FieldRow, TextInput, Box, Button, ButtonGroup, IconButton } from '@rocket.chat/fuselage';
+import { Field, FieldLabel, FieldRow, TextInput, Stack, Button, ButtonGroup, IconButton } from '@rocket.chat/fuselage';
 import { ContextualbarScrollableContent, ContextualbarFooter, useEndpointUploadMutation, useSingleFileInput } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch, type UploadResult } from '@rocket.chat/ui-contexts';
 import fileSize from 'filesize';
@@ -92,10 +92,12 @@ const AddCustomSound = ({ goToNew, close, onChange, ...props }: AddCustomSoundPr
 				</Field>
 				<Field>
 					<FieldLabel id={soundFileLabelId}>{t('Sound File')}</FieldLabel>
-					<Box display='flex' flexDirection='row' marginBlockStart='none' alignItems='center' gap={4} paddingInlineStart={4}>
-						<IconButton aria-labelledby={soundFileLabelId} variant='secondary' size='small' icon='upload' onClick={clickUpload} />
-						{sound?.name || t('None')}
-					</Box>
+					<FieldRow>
+						<Stack direction='row' align='center' gap={4}>
+							<IconButton aria-labelledby={soundFileLabelId} variant='secondary' size='small' icon='upload' onClick={clickUpload} />
+							{sound?.name || t('None')}
+						</Stack>
+					</FieldRow>
 				</Field>
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>

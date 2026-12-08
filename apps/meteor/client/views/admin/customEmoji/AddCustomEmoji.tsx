@@ -1,10 +1,12 @@
-import { Box, Button, ButtonGroup, Margins, TextInput, Field, FieldLabel, FieldRow, FieldError, IconButton } from '@rocket.chat/fuselage';
+import { Button, ButtonGroup, TextInput, Field, FieldLabel, FieldRow, FieldError, IconButton } from '@rocket.chat/fuselage';
 import { ContextualbarScrollableContent, ContextualbarFooter, useEndpointUploadMutation, useSingleFileInput } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ChangeEvent } from 'react';
 import { useCallback, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import EmojiPreview from './layout/EmojiPreview';
 
 export type AddCustomEmojiProps = {
 	close: () => void;
@@ -102,13 +104,7 @@ const AddCustomEmoji = ({ close, onChange, ...props }: AddCustomEmojiProps) => {
 						<IconButton aria-labelledby={emojiLabelId} variant='secondary' size='small' icon='upload' onClick={clickUpload} />
 					</FieldRow>
 					{errors.emoji && <FieldError>{t('Required_field', { field: t('Custom_Emoji') })}</FieldError>}
-					{newEmojiPreview && (
-						<Box display='flex' flexDirection='row' marginInline='neg-x4' justifyContent='center'>
-							<Margins inline={4}>
-								<Box is='img' objectFit='contain' width='x120' height='x120' src={newEmojiPreview} alt={t('Custom_Emoji')} />
-							</Margins>
-						</Box>
-					)}
+					{newEmojiPreview && <EmojiPreview src={newEmojiPreview} alt={t('Custom_Emoji')} />}
 				</Field>
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>
