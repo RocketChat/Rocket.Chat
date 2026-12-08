@@ -37,7 +37,6 @@ export const FontScales: Story = {
 			<Box fontScale='c1'>c1</Box>
 			<Box fontScale='c2'>c2</Box>
 			<Box fontScale='micro'>micro</Box>
-			<Box fontScale='microm'>microm</Box>
 		</Box>
 	),
 };
@@ -60,7 +59,6 @@ export const FontSizes: Story = {
 			<Box fontSize='c1'>c1</Box>
 			<Box fontSize='c2'>c2</Box>
 			<Box fontSize='micro'>micro</Box>
-			<Box fontSize='microm'>microm</Box>
 		</Box>
 	),
 };
@@ -92,7 +90,6 @@ export const FontWeights: Story = {
 			<Box fontWeight='c1'>c1</Box>
 			<Box fontWeight='c2'>c2</Box>
 			<Box fontWeight='micro'>micro</Box>
-			<Box fontWeight='microm'>microm</Box>
 		</Box>
 	),
 };
@@ -115,7 +112,6 @@ export const LineHeights: Story = {
 			<Box lineHeight='c1'>c1</Box>
 			<Box lineHeight='c2'>c2</Box>
 			<Box lineHeight='micro'>micro</Box>
-			<Box lineHeight='microm'>microm</Box>
 		</Box>
 	),
 };
@@ -138,7 +134,6 @@ export const LetterSpacings: Story = {
 			<Box letterSpacing='c1'>c1</Box>
 			<Box letterSpacing='c2'>c2</Box>
 			<Box letterSpacing='micro'>micro</Box>
-			<Box letterSpacing='microm'>microm</Box>
 		</Box>
 	),
 };

@@ -7,23 +7,7 @@ import type { ElementProps } from '../../types/ElementProps';
 
 type FontColor<T> = T extends `font-${infer Color}` ? Color : never;
 
-export type TextFontScale =
-	| 'hero'
-	| 'h1'
-	| 'h2'
-	| 'h3'
-	| 'h4'
-	| 'h5'
-	| 'p1'
-	| 'p1m'
-	| 'p1b'
-	| 'p2'
-	| 'p2m'
-	| 'p2b'
-	| 'c1'
-	| 'c2'
-	| 'micro'
-	| 'microm';
+export type TextFontScale = 'hero' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'p1' | 'p1m' | 'p1b' | 'p2' | 'p2m' | 'p2b' | 'c1' | 'c2' | 'micro';
 
 /** A semantic text or status font token. */
 export type TextColor = FontColor<keyof typeof textIconColors> | keyof typeof statusColors;

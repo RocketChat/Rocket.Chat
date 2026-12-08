@@ -89,7 +89,6 @@ export const fontScale = {
 	c1: { fontSize: 12, lineHeight: 16, fontWeight: '400', letterSpacing: 0 },
 	c2: { fontSize: 12, lineHeight: 16, fontWeight: '700', letterSpacing: 0 },
 	micro: { fontSize: 10, lineHeight: 12, fontWeight: '700', letterSpacing: 0 },
-	microm: { fontSize: 10, lineHeight: 12, fontWeight: '500', letterSpacing: 0 },
 } as const;
 
 /** A media query per breakpoint, by its minimum width in pixels. */

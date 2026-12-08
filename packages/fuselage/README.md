@@ -86,7 +86,7 @@ export function ProfileForm({ onSave }: { onSave: (name: string) => void }) {
 
 - Spacing and sizes: `x4`, `x8`, `x16`… (a pixel value converted to `rem`), `neg-x8` for negative values, `none`, and for sizes `full`. Plain numbers are pixels; other strings pass through as CSS.
 - Colors: palette names such as `surface-light`, `font-default`, `stroke-light`, `status-background-info`.
-- Typography: `fontScale` takes `hero`, `h1`–`h5`, `p1`, `p1m`, `p1b`, `p2`, `p2m`, `p2b`, `c1`, `c2`, `micro` and `microm`.
+- Typography: `fontScale` takes `hero`, `h1`–`h5`, `p1`, `p1m`, `p1b`, `p2`, `p2m`, `p2b`, `c1`, `c2` and `micro`.
 - Border: `borderWidth` and `borderRadius` take token names such as `none`, `default`, `medium` and `large`; `borderRadius` also takes `small` and `full`.
 
 ```tsx

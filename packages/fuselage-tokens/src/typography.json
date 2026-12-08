@@ -123,12 +123,6 @@
         "fontWeight": { "value": 700, "type": "fontWeight" },
         "letterSpacing": { "value": 0, "type": "dimension", "unit": "px" },
         "lineHeight": { "value": 12, "type": "dimension", "unit": "px" }
-      },
-      "microm": {
-        "fontSize": { "value": 10, "type": "dimension", "unit": "px" },
-        "fontWeight": { "value": 500, "type": "fontWeight" },
-        "letterSpacing": { "value": 0, "type": "dimension", "unit": "px" },
-        "lineHeight": { "value": 12, "type": "dimension", "unit": "px" }
       }
     }
   }
