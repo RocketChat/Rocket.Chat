@@ -9,7 +9,7 @@ import {
 import { useSetModal, useToastMessageDispatch, useEndpoint } from '@rocket.chat/ui-contexts';
 import fileSize from 'filesize';
 import type { ChangeEvent } from 'react';
-import { useCallback, useState, useMemo, useEffect } from 'react';
+import { useCallback, useState, useMemo, useEffect, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { validate } from './lib';
@@ -27,6 +27,7 @@ export type EditSoundProps = {
 
 function EditSound({ close, onChange, data, ...props }: EditSoundProps) {
 	const { t } = useTranslation();
+	const soundFileLabelId = useId();
 	const dispatchToastMessage = useToastMessageDispatch();
 	const setModal = useSetModal();
 
@@ -127,9 +128,9 @@ function EditSound({ close, onChange, data, ...props }: EditSoundProps) {
 					</FieldRow>
 				</Field>
 				<Field>
-					<FieldLabel>{t('Sound File')}</FieldLabel>
+					<FieldLabel id={soundFileLabelId}>{t('Sound File')}</FieldLabel>
 					<Box display='flex' flexDirection='row' marginBlockStart='none' alignItems='center' gap={4} paddingInlineStart={4}>
-						<IconButton variant='secondary' size='small' icon='upload' onClick={clickUpload} />
+						<IconButton aria-labelledby={soundFileLabelId} variant='secondary' size='small' icon='upload' onClick={clickUpload} />
 						{file?.name || (data?.name && data?.extension && `${data.name}.${data.extension}`) || t('None')}
 					</Box>
 				</Field>
