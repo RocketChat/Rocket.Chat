@@ -92,3 +92,11 @@ export type WebStackProps<TContract> = WebProps<TContract, HTMLElement> &
 	Omit<HTMLAttributes<HTMLElement>, keyof TContract | 'style' | 'className' | 'children' | 'color' | 'is'> &
 	Pick<FormHTMLAttributes<HTMLFormElement>, 'action' | 'method' | 'noValidate' | 'autoComplete'> &
 	Pick<FieldsetHTMLAttributes<HTMLFieldSetElement>, 'disabled' | 'name' | 'form'>;
+
+/**
+ * A contract as a web renderer that is a `button` taking the whole attribute set of its element takes it, with the
+ * deprecated press alias. No `style`: a frame cannot take one it does not know at build time.
+ */
+export type WebFullButtonProps<TContract> = WebProps<TContract, HTMLButtonElement> &
+	WebPressAlias<HTMLButtonElement> &
+	Omit<ButtonHTMLAttributes<HTMLButtonElement>, keyof TContract | 'style' | 'className' | 'children' | 'color' | 'onClick'>;
