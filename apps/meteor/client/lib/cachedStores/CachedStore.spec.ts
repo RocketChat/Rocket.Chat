@@ -375,6 +375,81 @@ describe('CachedStore', () => {
 
 			expect(records[0].lastMessage).toEqual(lastMessage);
 		});
+
+		it('never writes the drafts of an encrypted room to the persistent cache, and keeps the drafts of another room', async () => {
+			const cachedStore = new TestCachedStore();
+			const drafts = { draft: 'okapi draft', threadDrafts: { 'thread-1': 'okapi thread draft' } };
+			mockCall.mockResolvedValue([
+				{ ...fresh, encrypted: true, ...drafts },
+				{ ...stale, ...drafts },
+			]);
+
+			await cachedStore.init();
+			const records = await savedRecords();
+
+			expect(records[0]).not.toHaveProperty('draft');
+			expect(records[0]).not.toHaveProperty('threadDrafts');
+			expect(records[0]).toHaveProperty('hadDraft', true);
+			expect(records[1]).toMatchObject(drafts);
+			expect(records[1]).not.toHaveProperty('hadDraft');
+			// The drafts stay in memory for the composer.
+			expect(recordsOf(cachedStore)[0]).toMatchObject(drafts);
+		});
+
+		it('removes the drafts of an encrypted room from a cache that an old client left on disk', async () => {
+			mockGetItem.mockResolvedValue({
+				version: 19,
+				token: 't',
+				updatedAt: new Date(5),
+				records: [
+					{ ...fresh, encrypted: true, draft: 'okapi draft' },
+					{ ...stale, encrypted: true, threadDrafts: { 'thread-1': 'okapi thread draft' } },
+				],
+			});
+
+			new TestCachedStore();
+			const records = await savedRecords();
+
+			expect(JSON.stringify(records)).not.toContain('okapi');
+			expect(records).toEqual([
+				{ ...fresh, encrypted: true, hadDraft: true },
+				{ ...stale, encrypted: true, hadDraft: true },
+			]);
+		});
+
+		it('loads every record from the server after a restart when the cache left out the draft of an encrypted room, so the draft shows again', async () => {
+			localStorage.setItem(STORAGE_KEYS.LOGIN_TOKEN, 'token');
+			mockGetItem.mockResolvedValue({
+				version: Number.MAX_SAFE_INTEGER,
+				token: 'token',
+				updatedAt: new Date(),
+				records: [{ ...fresh, encrypted: true, hadDraft: true }, stale],
+			});
+			mockCall.mockResolvedValue([{ ...fresh, encrypted: true, draft: 'okapi draft' }, stale]);
+			const cachedStore = new TestCachedStore();
+
+			await cachedStore.init();
+
+			expect(mockCall.mock.calls).toEqual([['subscriptions/get']]);
+			expect(recordsOf(cachedStore)[0]).toMatchObject({ draft: 'okapi draft' });
+		});
+
+		it('syncs only the changes after a restart when the cache left out no draft', async () => {
+			localStorage.setItem(STORAGE_KEYS.LOGIN_TOKEN, 'token');
+			mockGetItem.mockResolvedValue({
+				version: Number.MAX_SAFE_INTEGER,
+				token: 'token',
+				updatedAt: new Date(),
+				records: [{ ...fresh, encrypted: true }, stale],
+			});
+			mockCall.mockResolvedValue({ update: [], remove: [] });
+			const cachedStore = new TestCachedStore();
+
+			await cachedStore.init();
+			await new Promise((resolve) => setTimeout(resolve, 50));
+
+			expect(mockCall.mock.calls).toEqual([['subscriptions/get', expect.any(Date)]]);
+		});
 	});
 
 	it('hands the records restored from the cache to the same hook as the records loaded from the server', async () => {

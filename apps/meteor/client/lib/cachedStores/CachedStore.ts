@@ -1,4 +1,4 @@
-import type { EncryptedMessageContent, IMessage, IRocketChatRecord } from '@rocket.chat/core-typings';
+import type { EncryptedMessageContent, IMessage, IRocketChatRecord, ISubscription } from '@rocket.chat/core-typings';
 import { isEncryptedMessageContent, isRemovedFileAttachment } from '@rocket.chat/core-typings';
 import type { StreamNames } from '@rocket.chat/ddp-client';
 import { isTruthy } from '@rocket.chat/tools';
@@ -16,6 +16,7 @@ import { getDdpSdk } from '../sdk/ddpSdk';
 import { STORAGE_KEYS, getStoredItem } from '../sdk/storage';
 import { getUserId } from '../user';
 import { getConfig } from '../utils/getConfig';
+import { getSubscriptionDraft } from '../utils/getSubscriptionDraft';
 
 type Name = 'rooms' | 'subscriptions' | 'permissions' | 'public-settings' | 'private-settings';
 
@@ -36,10 +37,31 @@ const hasUnserializedUpdatedAt = <T>(record: T): record is T & { _updatedAt: Con
 	'_updatedAt' in record &&
 	!((record as unknown as { _updatedAt: unknown })._updatedAt instanceof Date);
 
+// The server keeps the unsent drafts of an encrypted room in plain text: keep them off the disk.
+const hasEncryptedRoomDraft = (record: unknown): record is { encrypted: true; draft?: unknown; threadDrafts?: unknown } =>
+	typeof record === 'object' &&
+	record !== null &&
+	'encrypted' in record &&
+	record.encrypted === true &&
+	('draft' in record || 'threadDrafts' in record);
+
+// Marks a cached record whose draft was left out. Only a full load sends the draft again: the sync skips an unchanged record.
+const DRAFT_OMITTED = 'hadDraft';
+
+const hasOmittedDraft = (record: unknown): boolean =>
+	typeof record === 'object' && record !== null && DRAFT_OMITTED in record && record[DRAFT_OMITTED] === true;
+
 // The cache is written to disk (IndexedDB), and the client decrypts end-to-end encrypted last messages in memory.
 // Keep only the ciphertext form of an encrypted last message, so the client decrypts it again after a reload.
 // An old-format message carried its ciphertext in `msg`, which the decryption replaced: drop it.
-const toCacheRecord = <T>(record: T): T => {
+const toCacheRecord = <T>(input: T): T => {
+	let record = input;
+	if (hasEncryptedRoomDraft(record)) {
+		const { draft, threadDrafts, ...rest } = record;
+		const hadDraft = !!getSubscriptionDraft({ draft, threadDrafts } as Pick<ISubscription, 'draft' | 'threadDrafts'>);
+		record = (hadDraft ? { ...rest, [DRAFT_OMITTED]: true } : rest) as T;
+	}
+
 	if (typeof record !== 'object' || record === null || !('lastMessage' in record)) {
 		return record;
 	}
@@ -137,7 +159,7 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 		this.scrubbedCache = this.scrubPersistedCache();
 	}
 
-	// Older clients wrote decrypted last messages of encrypted rooms to the cache.
+	// Older clients wrote decrypted last messages and drafts of encrypted rooms to the cache.
 	// Rewrite such a cache in place when the store starts, also with no login, and keep the rest of it.
 	private async scrubPersistedCache() {
 		try {
@@ -146,7 +168,7 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 				return;
 			}
 
-			if (!data.records.some(hasDecryptedLastMessage)) {
+			if (!data.records.some((record) => hasDecryptedLastMessage(record) || hasEncryptedRoomDraft(record))) {
 				return;
 			}
 
@@ -206,9 +228,12 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 		this.handleLoadedFromServer(records);
 
 		this.updatedAt = data.updatedAt || this.updatedAt;
+		this.cacheOmittedDrafts = records.some(hasOmittedDraft);
 
 		return true;
 	}
+
+	private cacheOmittedDrafts = false;
 
 	protected deserializeFromCache(record: unknown): T | undefined {
 		if (typeof record !== 'object' || record === null) {
@@ -407,10 +432,16 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 	private listenerUnsubscriber: (() => void) | undefined;
 
 	private async performInitialization() {
-		if (await this.loadFromCache()) {
-			this.trySync();
-		} else {
+		if (!(await this.loadFromCache())) {
 			await this.loadFromServerAndPopulate();
+		} else if (this.cacheOmittedDrafts) {
+			// The cached records stay on screen. When the full load fails, the sync keeps the store current.
+			await this.loadFromServerAndPopulate().catch((error) => {
+				console.error(error);
+				this.trySync();
+			});
+		} else {
+			this.trySync();
 		}
 
 		this.reconnectionUnsubscribe?.();
