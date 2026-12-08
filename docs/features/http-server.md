@@ -28,9 +28,10 @@ Every request goes through three stages:
      seats (`/requestSeats/*`, `/links/manage-subscription/*`) and the swagger page (`/api-docs/*`);
    - the DDP endpoints' non-websocket answers (see [DDP sessions](ddp-sessions.md));
    - the file handlers, under the path prefix: avatars, uploads, `/file-decrypt/`, `/data-export/`, custom emoji and
-     sounds, `/assets/`, RNNoise, `/i18n/`, `/robots.txt` (also at the root) and the page's injected script and
-     stylesheet. Their answers carry the CORS header and the cache version reset that Meteor's static files give the
-     fallback's. The default file of an asset with none uploaded is handed on to Meteor's static files.
+     sounds, `/assets/`, RNNoise, background effects, `/i18n/`, `/robots.txt` (also at the root) and the page's
+     injected script and stylesheet. Their answers carry the CORS header and the cache version reset that Meteor's
+     static files give the fallback's. The default file of an asset with none uploaded is handed on to Meteor's static
+     files.
 3. **Meteor's app** gets every request no route answered, untouched. That is still most of the product's pages and
    files: the client page, `public/`, `/bundle/`, the browser check, livechat, SAML, CAS and every
    other `WebApp.connectHandlers` site. Meteor strips the `ROOT_URL` path prefix and serves its static files before

@@ -8,12 +8,14 @@ import { nodeHandler } from '@rocket.chat/http-router';
 import type { Context } from 'hono';
 
 import { nodeLoggerMiddleware } from '../api/v1/middlewares/logger';
+import { setStaticFilesHeaders } from '../lib/cors/cors';
+import { fallbackUrlUnder, routePatternUnder } from '../lib/http/fallbackUrl';
 import { httpApp } from '../lib/http/httpServer';
 import { installedRequire } from '../lib/installedRequire';
 import { HttpLogger } from '../lib/logger/http';
 import { SystemLogger } from '../lib/logger/system';
 
-const BASE = `${__meteor_runtime_config__.ROOT_URL_PATH_PREFIX || ''}/video-conference/background-effects`;
+const mountPath = '/video-conference/background-effects';
 
 const RUNTIME_FILES = new Map(
 	Object.entries({
@@ -27,7 +29,7 @@ const RUNTIME_FILES = new Map(
 type Served = { file: string; contentType: string };
 
 type Catalogue = {
-	/** Every servable path below `BASE`, each carrying the version of what it serves. */
+	/** Every servable path below `mountPath`, each carrying the version of what it serves. */
 	files: Map<string, Served>;
 	manifest: { runtime: string; model: string; presets: { id: string; path: string }[] };
 };
@@ -91,7 +93,13 @@ const notFound = (c: Context) => c.body(null, 404);
  * Serves the background effects' files from the installation, so clients never reach a third party and airgapped
  * workspaces work. File URLs are versioned and cached for a year; the manifest is revalidated.
  */
-httpApp.all(`${BASE}/*`, nodeHandler(nodeLoggerMiddleware(HttpLogger)), async (c) => {
+httpApp.all(routePatternUnder(mountPath), nodeHandler(nodeLoggerMiddleware(HttpLogger)), async (c, next) => {
+	const url = fallbackUrlUnder(c.env.incoming.url, mountPath);
+	if (url === undefined) {
+		return next();
+	}
+	setStaticFilesHeaders(c.env.incoming, c.env.outgoing);
+
 	if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
 		return notFound(c);
 	}
@@ -104,7 +112,7 @@ httpApp.all(`${BASE}/*`, nodeHandler(nodeLoggerMiddleware(HttpLogger)), async (c
 		return notFound(c);
 	}
 
-	const subpath = c.req.path.slice(BASE.length);
+	const subpath = new URL(url, 'http://localhost').pathname;
 
 	if (subpath === '/manifest.json') {
 		return c.json(current.manifest, 200, { 'Cache-Control': 'no-cache' });

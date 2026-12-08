@@ -762,6 +762,7 @@ describe('[HTTP routes outside the REST API]', () => {
 			'/robots.txt',
 			'/file-decrypt/x',
 			'/video-conference/rnnoise/rnnoise.wasm',
+			'/video-conference/background-effects/manifest.json',
 		];
 
 		it('sends Access-Control-Allow-Origin: * on every route, whatever the status', async () => {
