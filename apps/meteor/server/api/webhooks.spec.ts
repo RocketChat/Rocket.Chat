@@ -830,6 +830,7 @@ describe('Webhooks API', () => {
 			expect(first.statusCode).toBe(200);
 			expect(second.statusCode).toBe(429);
 			expect(second.body.error).toMatch(/too many requests/i);
+			expect(second.headers['cache-control']).toBe('no-store');
 		});
 
 		it('does not limit requests while the rate limiter is disabled', async () => {

@@ -422,6 +422,24 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 		};
 	}
 
+	public errorResult(e: any) {
+		// plain `Error`s carry the code in `message`
+		const code = typeof e === 'string' ? e : (e.error ?? e.message);
+		const message: string = typeof e === 'string' ? e : e.message;
+		if (refusalErrorCodes.has(code)) {
+			// a ClientSafeError's message ends in a `[code]` suffix; its reason is the readable part
+			return this.forbidden(isClientSafeError(e) ? e.reason : message);
+		}
+		switch (code) {
+			case 'error-too-many-requests':
+				return this.tooManyRequests(message);
+			case 'error-unauthenticated':
+				return this.unauthorized(message);
+			default:
+				return this.failure(message, e.error, process.env.TEST_MODE ? e.stack : undefined, e);
+		}
+	}
+
 	protected getRateLimiter(route: string): RouteRateLimiter {
 		return getRouteRateLimiter(route);
 	}
@@ -801,23 +819,7 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 								result = await originalAction.apply(this);
 							}
 						} catch (e: any) {
-							result = ((e: any) => {
-								// plain `Error`s carry the code in `message`
-								const code = typeof e === 'string' ? e : (e.error ?? e.message);
-								const message: string = typeof e === 'string' ? e : e.message;
-								if (refusalErrorCodes.has(code)) {
-									// a ClientSafeError's message ends in a `[code]` suffix; its reason is the readable part
-									return api.forbidden(isClientSafeError(e) ? e.reason : message);
-								}
-								switch (code) {
-									case 'error-too-many-requests':
-										return api.tooManyRequests(message);
-									case 'error-unauthenticated':
-										return api.unauthorized(message);
-									default:
-										return api.failure(message, e.error, process.env.TEST_MODE ? e.stack : undefined, e);
-								}
-							})(e);
+							result = api.errorResult(e);
 						} finally {
 							delete Accounts._accountData[connection.id];
 						}
@@ -847,11 +849,8 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 								c.get('user')?._id,
 							);
 						} catch (e) {
-							if (!isClientSafeError(e) || e.error !== 'error-too-many-requests') {
-								throw e;
-							}
-							const { body, statusCode } = api.tooManyRequests(e.message);
-							return c.json(body, statusCode);
+							const { body, statusCode } = api.errorResult(e);
+							return c.json(body, statusCode, { 'Cache-Control': 'no-store', 'Pragma': 'no-cache' });
 						}
 						return next();
 					},
