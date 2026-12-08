@@ -59,9 +59,11 @@ to do.
   chat state on a message with a body is dropped when that message is stored (XEP-0085
   §5.8).
 - **R5** A chat state addressed to a local user from a JID that is not the partner of an
-  existing DM room with them, or to a username that does not exist, MUST be ignored: no DM
-  room is created, no indicator is shown and no error is answered (a Rocket.Chat decision,
-  matching [direct-messages R2](direct-messages.md)).
+  existing DM room with them, or to a username that does not exist, MUST be ignored: the
+  chat state creates no DM room, shows no indicator and is answered with no error. A
+  message with a body that carries it is still handled by
+  [direct-messages R1, R2](direct-messages.md) as if it carried no chat state (a
+  Rocket.Chat decision, matching direct-messages R2).
 - **R6** A `disco#info` without a node on a local user's bare JID, from a JID whose bare JID
   is `xmppFederation.with` of an XMPP DM room with that user, MUST be answered by the
   server on the user's behalf with identity `account`/`registered` and the features
@@ -92,8 +94,10 @@ to do.
   channel for the user that remote-muc R6 resolves for that nick, as R9 says. A chat state
   the room reflects from one of our members' nicks is ignored, since that member's typing
   is already shown locally. A chat state from an occupant with no user record is ignored,
-  and no record is created for it. When several members' sessions receive the same state,
-  it is shown once
+  and no record is created for it. When several members' sessions receive copies of the
+  same states, the indicator follows the latest copy received for that occupant in that
+  room, whichever session received it, and a copy of the state already shown changes
+  nothing
   ([ADR 0015](../adr/0015-remote-room-occupants-are-the-user-their-disclosed-jid-names.md);
   XEP-0085 §5.5).
 - **R11** A message with a body that a local member sends to a hosted room's remote occupants
@@ -105,10 +109,11 @@ to do.
 
 **Negotiation**
 
-- **R8** When a remote partner sends a `chat` message with a body and no chat state to a
-  local user, no further chat state, `<active/>` included, MUST be sent from that local user
-  to that partner until the partner sends a message carrying a chat state again (XEP-0085
-  §5.1).
+- **R8** When a remote partner sends a `chat` or `normal` message with a body and no chat
+  state to a local user, no further chat state, `<active/>` included, MUST be sent from that
+  local user to that partner until the partner sends a message carrying a chat state again.
+  Stopping also forgets the last state sent to that partner, so R1's once-per-change rule
+  and its `<paused/>` condition start over when chat states resume (XEP-0085 §5.1).
 
 **Settings**
 
