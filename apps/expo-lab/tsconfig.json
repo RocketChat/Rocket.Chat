@@ -3,7 +3,10 @@
 	"compilerOptions": {
 		"strict": true,
 		"noEmit": true,
-		"paths": { "@tamagui/web": ["./node_modules/@tamagui/web"] }
+		"paths": {
+			"@tamagui/core": ["./node_modules/@tamagui/core"],
+			"@tamagui/web": ["./node_modules/@tamagui/web"]
+		}
 	},
 	"include": ["**/*.ts", "**/*.tsx"],
 	"exclude": ["node_modules"]
