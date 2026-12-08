@@ -73,6 +73,7 @@ const FillFrame = styled(View, {
 	...progressBarFill,
 	variants: {
 		tone: progressBarTones,
+		containsHighlight: { true: { position: 'relative' } },
 	},
 });
 
@@ -98,6 +99,7 @@ function ProgressBar(props: ProgressBarProps) {
 		>
 			<FillFrame
 				tone={light ? `light-${tone}` : tone}
+				containsHighlight={animated}
 				className={`rcx-box rcx-box--full rcx-progress-bar__fill${animated ? ' rcx-progress-bar__fill--animated' : ''}`}
 				render={<div {...openStyle({ width: getWidth(percentage) })} />}
 			/>
