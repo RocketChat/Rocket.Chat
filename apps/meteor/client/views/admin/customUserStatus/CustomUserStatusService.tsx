@@ -14,12 +14,14 @@ import {
 import { ContextualbarContent, ContextualbarFooter, links, useIsEnterprise } from '@rocket.chat/ui-client';
 import { useEndpoint, useSetting } from '@rocket.chat/ui-contexts';
 import { useMutation } from '@tanstack/react-query';
+import { useId } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { useActiveConnections } from '../../hooks/useActiveConnections';
 
 const CustomUserStatusService = () => {
 	const { t } = useTranslation();
+	const serviceStatusLabelId = useId();
 	const result = useActiveConnections();
 	const presenceDisabled = useSetting('Presence_broadcast_disabled', false);
 	const togglePresenceServiceEndpoint = useEndpoint('POST', '/v1/presence.enableBroadcast');
@@ -58,8 +60,9 @@ const CustomUserStatusService = () => {
 			<ContextualbarContent>
 				<Box display='flex' flexDirection='column' gap={16} paddingBlock={16} flexGrow={1}>
 					<Box display='flex' justifyContent='space-between'>
-						<Text fontScale='p1'>{t('Service_status')}</Text>
+						<Text id={serviceStatusLabelId} fontScale='p1'>{t('Service_status')}</Text>
 						<ToggleSwitch
+							aria-labelledby={serviceStatusLabelId}
 							disabled={disablePresenceService.isPending || !presenceDisabled || percentage === 100}
 							checked={!presenceDisabled}
 							onChange={() => disablePresenceService.mutate()}
