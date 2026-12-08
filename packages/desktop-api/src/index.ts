@@ -145,7 +145,7 @@ export type E2EESearchSettings = {
 	backoffMaxSeconds: number;
 };
 
-/** An encrypted room of the user, so that the desktop settings can show its name. */
+/** An encrypted room of the user, or a chosen room whose encryption was turned off, so that the desktop settings can show its name. */
 export type E2EESearchRoomInfo = { rid: string; name: string };
 
 /** A local full-text index of decrypted end-to-end encrypted messages. The plaintext never leaves the user's device. */
@@ -178,7 +178,7 @@ export interface ISearchIndexBackend {
 	onSettingsChange?(listener: (settings: E2EESearchSettings) => void): () => void;
 	/** Adds the room to the indexed rooms of the bound user and returns the new settings. */
 	indexRoom?(rid: string): Promise<E2EESearchSettings>;
-	/** The user's encrypted rooms, for the desktop settings. The desktop app keeps them in memory only. */
+	/** The user's encrypted rooms and chosen rooms, for the desktop settings. The desktop app keeps them in memory only. */
 	setRoomNames?(rooms: E2EESearchRoomInfo[]): Promise<void>;
 	/** Opens the local search settings of the desktop app. Rejects when the page has no user gesture: call it from a click handler. */
 	openSettings?(): Promise<void>;

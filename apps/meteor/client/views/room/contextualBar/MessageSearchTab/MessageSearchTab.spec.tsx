@@ -77,9 +77,12 @@ jest.mock('../../../../lib/e2eeSearch/desktopSearchIndexBackend', () => ({
 	getSearchIndexBackend: () => ({ indexRoom: mockDesktopIndexRoom }),
 }));
 
+let mockRoomEncrypted = true;
+let mockSubscription: object | undefined;
+
 jest.mock('../../contexts/RoomContext', () => ({
-	useRoom: () => ({ _id: 'r1', t: 'p', name: 'secret', encrypted: true }),
-	useRoomSubscription: () => undefined,
+	useRoom: () => ({ _id: 'r1', t: 'p', name: 'secret', encrypted: mockRoomEncrypted }),
+	useRoomSubscription: () => mockSubscription,
 }));
 
 jest.mock('../../../../stores', () => ({
@@ -595,5 +598,63 @@ describe('MessageSearchTab in an encrypted room that this device does not index'
 
 		expect(await screen.findByRole('textbox', { name: 'Search_Messages' })).toBeInTheDocument();
 		expect(screen.queryByText('E2E_Local_Search_Room_Not_Chosen_Title')).not.toBeInTheDocument();
+	});
+});
+
+describe('MessageSearchTab in a room whose encryption was turned off', () => {
+	beforeEach(async () => {
+		const backend = createFakeSearchIndexBackend();
+		await backend.open({ userId: self._id });
+		await backend.upsert([message('old', 'u-bob', new Date(2025, 3, 1), 'old secret note')]);
+		mockBackend = backend;
+		mockProgress = undefined;
+		mockIndexExpected = true;
+		mockRoomEncrypted = false;
+		mockSubscription = { rid: 'r1' };
+	});
+
+	afterEach(() => {
+		mockBackend = undefined;
+		mockRoomEncrypted = true;
+		mockSubscription = undefined;
+		mockChosenRooms = ['r1'];
+	});
+
+	it('searches the local index for the old encrypted messages and the server for the others, in a chosen room', async () => {
+		const serverSearch = jest.fn(() => ({
+			message: {
+				docs: [{ _id: 'plain', rid: 'r1', ts: new Date(2025, 4, 15), msg: 'plain note', u: { _id: 'u-bob', username: 'bob' } }] as never[],
+			},
+		}));
+		render(<MessageSearchTab />, {
+			wrapper: mockAppRoot().withUser(self).withSetting('PageSize', 10).withMethod('rocketchatSearch.search', serverSearch).build(),
+		});
+
+		await userEvent.type(screen.getByRole('textbox', { name: 'Search_Messages' }), 'note');
+
+		await waitFor(() =>
+			expect(screen.getAllByRole('button', { name: /note/ }).map((hit) => hit.textContent)).toEqual([
+				expect.stringContaining('plain note'),
+				expect.stringContaining('old secret note'),
+			]),
+		);
+	});
+
+	it('searches only the server, and does not ask to index, in a room that the user did not choose', async () => {
+		mockChosenRooms = [];
+		renderTab();
+
+		expect(await screen.findByRole('textbox', { name: 'Search_Messages' })).toBeInTheDocument();
+		expect(screen.queryByText('E2E_Local_Search_Server_Hint')).not.toBeInTheDocument();
+		expect(screen.queryByText('E2E_Local_Search_Room_Not_Chosen_Title')).not.toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'E2E_Local_Search_Index_Room' })).not.toBeInTheDocument();
+	});
+
+	it('searches only the server after the user left the chosen room', async () => {
+		mockSubscription = undefined;
+		renderTab();
+
+		expect(await screen.findByRole('textbox', { name: 'Search_Messages' })).toBeInTheDocument();
+		expect(screen.queryByText('E2E_Local_Search_Server_Hint')).not.toBeInTheDocument();
 	});
 });

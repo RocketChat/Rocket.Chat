@@ -694,6 +694,23 @@ describe('E2E client and the local search index', () => {
 		await e2e.stopClient();
 	});
 
+	it('keeps the name of a chosen room after its encryption was turned off, and does not crawl that room', async () => {
+		const { privateKey } = await generate();
+		(e2e as unknown as { userId: string }).userId = 'u1';
+		e2e.privateKey = privateKey;
+		Subscriptions.state.replaceAll([
+			{ _id: 's1', rid: 'r1', u: { _id: 'u1' }, encrypted: false, name: 'secret', fname: 'Secret' },
+			{ _id: 's2', rid: 'r2', u: { _id: 'u1' }, name: 'general' },
+		] as never);
+
+		await becomeReady();
+
+		expect(bridge.setRoomNames).toHaveBeenLastCalledWith([{ rid: 'r1', name: 'Secret' }]);
+		expect(e2eSearchIndexRuntime.getProgress()?.rooms).toBe(0);
+
+		await e2e.stopClient();
+	});
+
 	describe('quoted message links', () => {
 		const loopingMessage = () => ({
 			_id: 'm-loop',

@@ -1195,13 +1195,17 @@ e2eSearchIndexSettings.subscribe((previous) => {
 	e2eSearchIndexRuntime.onSettingsChanged();
 });
 
-/** The user's encrypted rooms, so that the desktop settings show their names and offer them. */
+/**
+ * The user's encrypted rooms, so that the desktop settings show their names and offer them. A chosen room whose encryption
+ * was turned off stays in the list: its index rows are still searched.
+ */
 const sendSearchIndexRoomNames = () => {
 	// Every subscription change calls this: a client with no desktop index builds no list.
 	if (!getSearchIndexBackend()) return;
+	const chosen = getChosenRids();
 	e2eSearchIndexSettings.setRoomNames(
 		Array.from(Subscriptions.state.records.values())
-			.filter((sub) => sub.encrypted === true)
+			.filter((sub) => sub.encrypted === true || chosen.has(sub.rid))
 			.map((sub) => ({ rid: sub.rid, name: sub.fname || sub.name }))
 			.sort((a, b) => a.rid.localeCompare(b.rid)),
 	);
@@ -1221,6 +1225,8 @@ Subscriptions.useStore.subscribe(() => {
 	e2eSearchIndexRuntime.onRoomsChanged();
 	sendSearchIndexRoomNames();
 });
+// The chosen rooms are part of the list.
+e2eSearchIndexSettings.subscribe(() => sendSearchIndexRoomNames());
 
 // An edit or a delete does not move the room's activity, so opening a room catches it up.
 RoomManager.on('opened', (rid) => {
