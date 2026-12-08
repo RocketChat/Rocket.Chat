@@ -5597,6 +5597,30 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@livekit/track-processors@npm:0.9.0":
+  version: 0.9.0
+  resolution: "@livekit/track-processors@npm:0.9.0"
+  dependencies:
+    "@mediapipe/tasks-vision": "npm:0.10.14"
+  peerDependencies:
+    "@types/dom-mediacapture-transform": ^0.1.9
+    livekit-client: ^1.12.0 || ^2.1.0
+  checksum: 10/fd3b9c664a332deaa139345f5ee378b2e665c5b6397ee95393286f2b198f3b22e058473b6975e4115b7bdcd7bca0be4392ea75fab01270dda1e7a6a00ae29b02
+  languageName: node
+  linkType: hard
+
+"@livekit/track-processors@patch:@livekit/track-processors@npm%3A0.9.0#~/.yarn/patches/@livekit-track-processors-npm-0.9.0-1010b816aa.patch":
+  version: 0.9.0
+  resolution: "@livekit/track-processors@patch:@livekit/track-processors@npm%3A0.9.0#~/.yarn/patches/@livekit-track-processors-npm-0.9.0-1010b816aa.patch::version=0.9.0&hash=4cdc28"
+  dependencies:
+    "@mediapipe/tasks-vision": "npm:0.10.14"
+  peerDependencies:
+    "@types/dom-mediacapture-transform": ^0.1.9
+    livekit-client: ^1.12.0 || ^2.1.0
+  checksum: 10/bc1d1311759dd42fa0703aec552f617003c21073a598d46ef7bebc75f931d16c67d483209a5af43682c7e535256f37f36d3df77a9a779fe3039115ecdec7814c
+  languageName: node
+  linkType: hard
+
 "@manypkg/find-root@npm:^1.1.0":
   version: 1.1.0
   resolution: "@manypkg/find-root@npm:1.1.0"
@@ -12507,6 +12531,8 @@ __metadata:
   resolution: "@rocket.chat/ui-livekit@workspace:packages/ui-livekit"
   dependencies:
     "@livekit/components-react": "npm:2.9.23"
+    "@livekit/track-processors": "npm:0.9.0"
+    "@rocket.chat/emitter": "workspace:~"
     "@rocket.chat/fuselage-hooks": "workspace:^"
     "@rocket.chat/jest-presets": "workspace:~"
     "@rocket.chat/tsconfig": "workspace:*"
@@ -12530,6 +12556,7 @@ __metadata:
     react-i18next: "npm:~17.0.16"
     typescript: "npm:~7.0.2"
   peerDependencies:
+    "@rocket.chat/emitter": "workspace:~"
     "@rocket.chat/fuselage-hooks": 0.44.1
     "@rocket.chat/ui-client": "workspace:^"
     "@rocket.chat/ui-conference": "workspace:^"
