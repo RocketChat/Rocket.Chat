@@ -31,4 +31,6 @@ export const appMediaCallEventsTest = path.resolve(__dirname, './media-call-even
 
 export const appAbacRoomCreationTest = path.resolve(__dirname, './abac-room-creation-test_0.0.1.zip');
 
+export const appLivechatRoomCreationTest = path.resolve(__dirname, './livechat-room-creation-test_0.0.1.zip');
+
 export const appRocketChatTester = path.resolve(__dirname, './appsrocketchattester.zip');
