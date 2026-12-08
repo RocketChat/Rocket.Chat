@@ -830,6 +830,33 @@ describe('createSyncMessagesFetcher', () => {
 		expect(page.updated[0]._updatedAt).toBeInstanceOf(Date);
 		expect(page.cursor).toEqual({ next: '1', previous: null });
 	});
+
+	const fetchPageWith = (headers: Record<string, string>) =>
+		createSyncMessagesFetcher({
+			baseUrl: 'https://chat.example',
+			getCredentials: () => credentials,
+			fetch: async () => fakeResponse(200, { success: true, result: { updated: [], deleted: [] } }, headers),
+		})({ roomId: 'r1', type: 'UPDATED', count: 10, previous: '5' });
+
+	it('gives the rate-limit headers of a successful answer to the scheduler', async () => {
+		const page = await fetchPageWith({ 'X-RateLimit-Limit': '10', 'X-RateLimit-Remaining': '4', 'X-RateLimit-Reset': '1700000060000' });
+
+		expect(page.rateLimit).toEqual({ limit: 10, remaining: 4, resetAt: 1700000060000 });
+	});
+
+	it.each([
+		['no headers', {}],
+		[
+			'an empty limit (the server has no limit for the route)',
+			{ 'X-RateLimit-Limit': '', 'X-RateLimit-Remaining': '4', 'X-RateLimit-Reset': '1' },
+		],
+		['a reset that is not a number', { 'X-RateLimit-Limit': '10', 'X-RateLimit-Remaining': '4', 'X-RateLimit-Reset': 'soon' }],
+		['no remaining header', { 'X-RateLimit-Limit': '10', 'X-RateLimit-Reset': '1' }],
+	])('gives no rate limit for %s', async (_case, headers) => {
+		const page = await fetchPageWith(headers);
+
+		expect(page).not.toHaveProperty('rateLimit');
+	});
 });
 
 describe('toSearchIndexRooms', () => {

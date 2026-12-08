@@ -7,14 +7,20 @@ import { isDecryptFailed, isDeletionPlaceholder } from './toSearchDoc';
 
 /** Always one paging cursor: a call without one has no page-size limit on the server. */
 export type SyncMessagesParams = { roomId: string; type: 'UPDATED' | 'DELETED'; count: number } & (
-	{ next: string; previous?: never } | { previous: string; next?: never }
+	| { next: string; previous?: never }
+	| { previous: string; next?: never }
 );
+
+/** The `X-RateLimit-*` headers of a request: the calls of the window, the calls left, and the server time of its reset (ms). */
+export type SyncMessagesRateLimit = { limit: number; remaining: number; resetAt: number };
 
 /** A `chat.syncMessages` result, with the messages already mapped from the API shape (dates as `Date`). */
 export type SyncMessagesPage = {
 	updated: IMessage[];
 	deleted: { _id: string; _deletedAt: string | Date }[];
 	cursor?: { next: string | null; previous: string | null };
+	/** Missing when the server sent no usable rate-limit headers. */
+	rateLimit?: SyncMessagesRateLimit;
 };
 
 type SearchIndexCrawlerOptions = {
@@ -45,12 +51,18 @@ type PageOptions = { waitForKey?: boolean };
 
 export type SearchIndexCrawler = {
 	/** Indexes the next older page of the room and saves the cursor, so a restart continues from there. */
-	backfillRoomPage(rid: string, options?: PageOptions): Promise<{ done: boolean; indexed: number; waitingForKey?: true }>;
+	backfillRoomPage(
+		rid: string,
+		options?: PageOptions,
+	): Promise<{ done: boolean; indexed: number; waitingForKey?: true; rateLimit?: SyncMessagesRateLimit }>;
 	/**
 	 * Applies the next page of the changes since the room's `lastUpdate`. `lastUpdate` moves only after the last page, so
 	 * an interrupted catch-up starts again from it.
 	 */
-	catchUpRoomPage(rid: string, options?: PageOptions): Promise<{ done: boolean; indexed: number; removed: number; waitingForKey?: true }>;
+	catchUpRoomPage(
+		rid: string,
+		options?: PageOptions,
+	): Promise<{ done: boolean; indexed: number; removed: number; waitingForKey?: true; rateLimit?: SyncMessagesRateLimit }>;
 	/**
 	 * Decrypts the pending messages of the room again, after its room key arrived. `readAgain` means that the limit of pending
 	 * messages dropped some of the room: the progress past them is not saved, so the room needs its backfill and catch-up again.
@@ -219,7 +231,7 @@ export const createSearchIndexCrawler = ({
 			const oldestSendTime = oldestSendTimeAt(startedAt);
 			const inDepth = page.updated.filter((message) => isInDepth(message, oldestSendTime));
 			const { indexed, noneDecrypted, someFailed } = await decryptAll(inDepth.filter((message) => !isDeletionPlaceholder(message)));
-			if (waitForKey && noneDecrypted) return { done: false, indexed, waitingForKey: true };
+			if (waitForKey && noneDecrypted) return { done: false, indexed, waitingForKey: true, rateLimit: page.rateLimit };
 			const reachedLimit = maxBackfillMessagesPerRoom !== undefined && counted + inDepth.length >= maxBackfillMessagesPerRoom;
 
 			const updatedAts = page.updated.map(updatedAtOf);
@@ -242,7 +254,7 @@ export const createSearchIndexCrawler = ({
 			// Counted only after the state is saved: a page read again from the same cursor does not count twice.
 			backfilled.set(rid, counted + inDepth.length);
 
-			return { done, indexed };
+			return { done, indexed, rateLimit: page.rateLimit };
 		},
 
 		async catchUpRoomPage(rid, { waitForKey = false } = {}) {
@@ -281,7 +293,8 @@ export const createSearchIndexCrawler = ({
 					isNew,
 				);
 				// The cursor does not move, so the page is read again after the key arrives.
-				if (waitForKey && decrypted.noneDecrypted) return { done: false, indexed: decrypted.indexed, removed, waitingForKey: true };
+				if (waitForKey && decrypted.noneDecrypted)
+					return { done: false, indexed: decrypted.indexed, removed, waitingForKey: true, rateLimit: page.rateLimit };
 				indexed = decrypted.indexed;
 				keepsPending ||= !waitForKey && decrypted.someFailed && !(await hasRoomKey(rid));
 				newestUpdate = Math.max(newestUpdate, ...page.updated.map(updatedAtOf));
@@ -291,7 +304,7 @@ export const createSearchIndexCrawler = ({
 				for (const id of deletedIds) pendingDecrypt.delete(id);
 				removed = deletedIds.length;
 			}
-			const result = { indexed, removed };
+			const result = { indexed, removed, rateLimit: page.rateLimit };
 
 			const next = page.cursor?.next;
 			if (next) {

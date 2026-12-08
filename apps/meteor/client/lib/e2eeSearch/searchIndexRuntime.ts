@@ -2,7 +2,7 @@ import type { IMessage, Serialized } from '@rocket.chat/core-typings';
 import type { E2EESearchSettings, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 
 import { createSearchIndexCrawler, DEFAULT_PAGE_SIZE } from './searchIndexCrawler';
-import type { SearchIndexCrawler, SyncMessagesPage, SyncMessagesParams } from './searchIndexCrawler';
+import type { SearchIndexCrawler, SyncMessagesPage, SyncMessagesParams, SyncMessagesRateLimit } from './searchIndexCrawler';
 import { createSearchIndexScheduler, DEFAULT_BACKOFF_BASE_MS, DEFAULT_BACKOFF_MAX_MS, DEFAULT_PAUSE_MS } from './searchIndexScheduler';
 import type { SearchIndexProgress, SearchIndexRoom, SearchIndexScheduler } from './searchIndexScheduler';
 import type { SearchIndexSession } from './searchIndexSession';
@@ -26,6 +26,21 @@ type SyncMessagesBody = {
 	};
 };
 
+/** A header as a number, or `NaN` when it is missing or empty: `Number('')` would read as 0. */
+const numberHeader = (headers: Headers, name: string): number => {
+	const value = headers.get(name)?.trim();
+	return value ? Number(value) : Number.NaN;
+};
+
+/** The rate limit that the server reports for the route, when all three headers are numbers. */
+const rateLimitOf = (headers: Headers): SyncMessagesRateLimit | undefined => {
+	const limit = numberHeader(headers, 'X-RateLimit-Limit');
+	const remaining = numberHeader(headers, 'X-RateLimit-Remaining');
+	const resetAt = numberHeader(headers, 'X-RateLimit-Reset');
+	if (![limit, remaining, resetAt].every(Number.isFinite) || limit <= 0) return undefined;
+	return { limit, remaining, resetAt };
+};
+
 /** Calls `chat.syncMessages` for the crawler. A failed call rejects with the `Response`, so the scheduler can read its headers. */
 export const createSyncMessagesFetcher =
 	({ baseUrl, getCredentials, fetch: fetchFn = (...args) => fetch(...args) }: SyncMessagesFetcherOptions) =>
@@ -43,10 +58,12 @@ export const createSyncMessagesFetcher =
 		if (!response.ok) throw response;
 
 		const { result } = (await response.json()) as SyncMessagesBody;
+		const rateLimit = rateLimitOf(response.headers);
 		return {
 			updated: result.updated.map((message) => mapMessageFromApi(message)),
 			deleted: result.deleted,
 			...(result.cursor && { cursor: result.cursor }),
+			...(rateLimit && { rateLimit }),
 		};
 	};
 

@@ -1,7 +1,7 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import type { ISearchIndexBackend } from '@rocket.chat/desktop-api';
 
-import type { SearchIndexCrawler } from './searchIndexCrawler';
+import type { SearchIndexCrawler, SyncMessagesRateLimit } from './searchIndexCrawler';
 import { isSearchIndexFullError } from './searchIndexWriter';
 
 /** An encrypted room to index, with the time of its last message: the most recent rooms are indexed first. */
@@ -92,7 +92,10 @@ type HttpErrorResponse = {
 };
 
 type Failure =
-	{ kind: 'retry'; retryAfterMs?: number; limited: boolean } | { kind: 'room-gone' } | { kind: 'skip-room' } | { kind: 'index-full' };
+	| { kind: 'retry'; retryAfterMs?: number; limited: boolean }
+	| { kind: 'room-gone' }
+	| { kind: 'skip-room' }
+	| { kind: 'index-full' };
 
 /**
  * `waitForKey: false` indexes a page that failed to decrypt instead of waiting for the room key. A finished catch-up
@@ -207,6 +210,8 @@ export const createSearchIndexScheduler = ({
 	let owedPauses = 0;
 	let pauseCanBeCut = false;
 	let pauseCut = false;
+	/** True when the next request waits for the reset of the server's rate-limit window. */
+	let waitingForReset = false;
 
 	const rooms = () =>
 		getRooms()
@@ -266,10 +271,22 @@ export const createSearchIndexScheduler = ({
 			cancelSleep = finish;
 		});
 
+	// A wrong or hostile header does not stop the crawler for longer than the longest back-off.
 	const backoffDelay = (retryAfterMs?: number) => {
 		const step = Math.min(backoffMaxMs, backoffBaseMs * 2 ** (consecutiveFailures - 1));
 		const jittered = step / 2 + random() * (step / 2);
-		return Math.round(Math.max(jittered, retryAfterMs ?? 0));
+		return Math.round(Math.max(jittered, Math.min(retryAfterMs ?? 0, backoffMaxMs)));
+	};
+
+	/**
+	 * Other devices at the same address and the client's own calls share the server's limit: once half of the window is
+	 * used, the crawler waits for its reset, with jitter so that the devices do not all start again at once.
+	 */
+	const pauseAfter = (rateLimit: SyncMessagesRateLimit | undefined) => {
+		waitingForReset = !!rateLimit && rateLimit.remaining <= Math.ceil(rateLimit.limit / 2);
+		if (!rateLimit || !waitingForReset) return pauseMs;
+		const untilReset = rateLimit.resetAt - now() + random() * pauseMs;
+		return Math.round(Math.max(pauseMs, Math.min(untilReset, backoffMaxMs)));
 	};
 
 	const loadBackfillStates = async () => {
@@ -377,13 +394,14 @@ export const createSearchIndexScheduler = ({
 				catchUpPending.delete(rid);
 				if (activityMark !== undefined && activityPending.get(rid) === activityMark) activityPending.delete(rid);
 			}
-			return;
+			return result.rateLimit;
 		}
 
 		if (result.done) {
 			backfillDone.set(rid, true);
 			catchUpAfterBackfill.add(rid);
 		}
+		return result.rateLimit;
 	};
 
 	const removeRoom = async (rid: string) => {
@@ -409,12 +427,13 @@ export const createSearchIndexScheduler = ({
 	/** Returns how long to wait before the next request. */
 	const attempt = async (run: number, job: Job): Promise<number> => {
 		try {
-			await track(job.rid, runJob(job));
+			const rateLimit = await track(job.rid, runJob(job));
 			consecutiveFailures = 0;
 			jobAttempts = 0;
 			publish();
-			return pauseMs;
+			return pauseAfter(rateLimit);
 		} catch (error) {
+			waitingForReset = false;
 			const failure = await classify(error, now());
 			if (failure.kind === 'retry' && (!failure.limited || jobAttempts + 1 < MAX_ATTEMPTS_WITHOUT_STATUS)) {
 				consecutiveFailures++;
@@ -490,7 +509,8 @@ export const createSearchIndexScheduler = ({
 				setStatus(run, 'indexing');
 				const delay = await attempt(run, job);
 				if (run !== generation) return;
-				const paced = consecutiveFailures === 0;
+				// The wait for a rate-limit reset is neither cut nor repeated for owed pauses.
+				const paced = consecutiveFailures === 0 && !waitingForReset;
 				const canSkip = paced && owedPauses < MAX_OWED_PAUSES;
 				const opened = focusOrder.at(0);
 				if (canSkip && opened !== undefined && catchUpPending.has(opened)) {

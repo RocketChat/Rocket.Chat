@@ -1,7 +1,8 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 
 import { createSearchIndexCrawler } from './searchIndexCrawler';
-import { createSearchIndexScheduler } from './searchIndexScheduler';
+import type { SyncMessagesRateLimit } from './searchIndexCrawler';
+import { createSearchIndexScheduler, DEFAULT_PAUSE_MS } from './searchIndexScheduler';
 import type { SearchIndexRoom } from './searchIndexScheduler';
 import { createFakeSearchIndexBackend } from '../../../tests/mocks/client/fakeSearchIndexBackend';
 import { createSyncMessagesServerMock } from '../../../tests/mocks/client/syncMessagesServerMock';
@@ -899,5 +900,153 @@ describe('createSearchIndexScheduler', () => {
 
 			expect(await stopping).toBe('recent');
 		});
+	});
+});
+
+describe('createSearchIndexScheduler and the rate limit that devices at one address share', () => {
+	beforeEach(() => {
+		jest.useFakeTimers({ now: NOW });
+	});
+
+	afterEach(() => {
+		jest.useRealTimers();
+	});
+
+	/** Counts the calls of a fixed window, as the server's route limiter does, and answers with its headers. */
+	const createLimiter = (limit: number, windowMs: number) => {
+		let windowStart = Number.NEGATIVE_INFINITY;
+		let used = 0;
+		let lowest = limit;
+		return {
+			call(): SyncMessagesRateLimit {
+				const at = Date.now();
+				if (at >= windowStart + windowMs) {
+					windowStart = at;
+					used = 0;
+				}
+				used++;
+				lowest = Math.min(lowest, limit - used);
+				return { limit, remaining: Math.max(0, limit - used), resetAt: windowStart + windowMs };
+			},
+			lowestRemaining: () => lowest,
+		};
+	};
+
+	/** A scheduler of one room whose every backfill page is one request, answered by `request`. */
+	const setupStub = (
+		request: () => SyncMessagesRateLimit | undefined,
+		options: Partial<Parameters<typeof createSearchIndexScheduler>[0]> = {},
+	) => {
+		const requests: number[] = [];
+		const scheduler = createSearchIndexScheduler({
+			crawler: {
+				backfillRoomPage: async () => {
+					requests.push(Date.now());
+					return { done: false, indexed: 0, rateLimit: request() };
+				},
+				catchUpRoomPage: async () => ({ done: true, indexed: 0, removed: 0 }),
+				retryPendingDecrypt: async () => ({ indexed: 0 }),
+				addPendingDecrypt: () => undefined,
+				countPendingDecrypt: () => 0,
+				forgetRoom: () => undefined,
+			},
+			backend: { getRoomState: async () => undefined, removeRoom: async () => undefined },
+			getRooms: () => [{ rid: 'r1', lastActivityAt: NOW }],
+			random: () => 0.5,
+			...options,
+		});
+		return { scheduler, requests, gaps: () => requests.slice(1).map((at, i) => at - requests[i]) };
+	};
+
+	it('keeps the normal pause while more than half of the window is left', async () => {
+		const { scheduler, gaps } = setupStub(() => ({ limit: 10, remaining: 6, resetAt: Date.now() + 50_000 }));
+
+		scheduler.start();
+		await jest.advanceTimersByTimeAsync(3 * DEFAULT_PAUSE_MS);
+		await scheduler.stop();
+
+		expect(gaps()).toEqual([DEFAULT_PAUSE_MS, DEFAULT_PAUSE_MS, DEFAULT_PAUSE_MS]);
+	});
+
+	it.each([
+		['half of the window is left', 10, 5],
+		['less than half is left', 10, 2],
+		['half of an odd limit, rounded up, is left', 9, 5],
+	])('waits for the reset of the window, with jitter, when %s', async (_case, limit, remaining) => {
+		const { scheduler, gaps } = setupStub(() => ({ limit, remaining, resetAt: Date.now() + 40_000 }));
+
+		scheduler.start();
+		await jest.advanceTimersByTimeAsync(2 * 46_000);
+		await scheduler.stop();
+
+		// 40 s until the reset, and half of the pause as jitter (random 0.5).
+		expect(gaps()).toEqual([40_000 + DEFAULT_PAUSE_MS / 2, 40_000 + DEFAULT_PAUSE_MS / 2]);
+	});
+
+	it('waits no longer than backoffMaxMs for a reset far away, and no shorter than the pause for one that passed', async () => {
+		const resets = [Date.now() + 24 * 60 * 60_000, Date.now() - 60_000];
+		const { scheduler, gaps } = setupStub(() => ({ limit: 10, remaining: 1, resetAt: resets.shift() ?? Number.NaN }), {
+			backoffMaxMs: 60_000,
+		});
+
+		scheduler.start();
+		await jest.advanceTimersByTimeAsync(60_000 + DEFAULT_PAUSE_MS);
+		await scheduler.stop();
+
+		expect(gaps()).toEqual([60_000, DEFAULT_PAUSE_MS]);
+	});
+
+	it('ends the wait for a reset at stop', async () => {
+		const { scheduler, requests } = setupStub(() => ({ limit: 10, remaining: 0, resetAt: Date.now() + 50_000 }));
+
+		scheduler.start();
+		await jest.advanceTimersByTimeAsync(1);
+		const stopped = scheduler.stop();
+		await jest.advanceTimersByTimeAsync(0);
+
+		await expect(stopped).resolves.toBe('r1');
+		await jest.advanceTimersByTimeAsync(120_000);
+		expect(requests).toHaveLength(1);
+	});
+
+	it('leaves at least half of a shared window of 10 calls per 60 s, less the one call that the other device can send at the same time', async () => {
+		const limiter = createLimiter(10, 60_000);
+		const first = setupStub(() => limiter.call(), { random: () => 0.2 });
+		const second = setupStub(() => limiter.call(), { random: () => 0.7 });
+
+		first.scheduler.start();
+		await jest.advanceTimersByTimeAsync(5_000);
+		second.scheduler.start();
+		await jest.advanceTimersByTimeAsync(30 * 60_000);
+		await Promise.all([first.scheduler.stop(), second.scheduler.stop()]);
+
+		expect(first.requests.length + second.requests.length).toBeGreaterThan(100);
+		// Each device stops at half of the window. The other device sees the same window only after its own next request.
+		expect(limiter.lowestRemaining()).toBeGreaterThanOrEqual(4);
+	});
+
+	it('clamps a Retry-After of one day to backoffMaxMs', async () => {
+		let failed = false;
+		const { scheduler, gaps } = setupStub(() => {
+			if (failed) return undefined;
+			failed = true;
+			throw httpError(429, { 'Retry-After': String(24 * 60 * 60) });
+		});
+
+		scheduler.start();
+		await jest.advanceTimersByTimeAsync(10 * 60_000 + 1);
+		await scheduler.stop();
+
+		expect(gaps()).toEqual([10 * 60_000]);
+	});
+
+	it('keeps the fixed pause when the server sends no rate-limit headers', async () => {
+		const { scheduler, gaps } = setupStub(() => undefined);
+
+		scheduler.start();
+		await jest.advanceTimersByTimeAsync(3 * DEFAULT_PAUSE_MS);
+		await scheduler.stop();
+
+		expect(gaps()).toEqual([DEFAULT_PAUSE_MS, DEFAULT_PAUSE_MS, DEFAULT_PAUSE_MS]);
 	});
 });
