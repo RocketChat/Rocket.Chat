@@ -281,8 +281,10 @@ export const HighlightedAndSelected: Story = {
 		}
 		await expect(color('#highlighted-description')).not.toBe(color('#resting-description'));
 
-		// The time has one weight, so its color alone tells an unread row
-		await expect(weight('#highlighted-time')).toBe(weight('#resting-time'));
+		// The time has one weight, the medium one, so its color alone tells an unread row
+		for (const row of ['highlighted', 'resting']) {
+			await expect(weight(`#${row}-time`)).toBe('500');
+		}
 		await expect(color('#highlighted-time')).not.toBe(color('#resting-time'));
 
 		// On the selected surface it takes the title's color, which stays legible there
