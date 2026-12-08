@@ -76,6 +76,7 @@ export async function notifyAuthorOnReaction(
 			reaction: shortnameToUnicode(reaction),
 			message: messageExcerpt,
 			lng: author.language,
+			interpolation: { escapeValue: false },
 		}),
 		notificationMessageNamesSender: true,
 		audioNotificationValue: subscription.audioNotificationValue,
