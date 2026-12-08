@@ -94,6 +94,8 @@ export type E2EESearchRoomState = {
 	backfillDone: boolean;
 	/** Set when the backfill ended at the history depth or the message limit: every message sent since this time (epoch ms) is indexed. */
 	limitedSince?: number;
+	/** The limit that stopped the backfill, with its value then: a larger limit reads the room again. Set with `limitedSince`. */
+	limitedBy?: { maxAgeMs: number } | { maxMessages: number };
 };
 
 /** `lost`: rows of the open index are gone. `changed`: the index changed outside this page. */

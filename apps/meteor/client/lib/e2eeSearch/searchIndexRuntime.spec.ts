@@ -629,7 +629,11 @@ describe('createSearchIndexRuntime with the admin depth limit', () => {
 		expect(await backfill(() => 0)).toEqual({ old: false, recent: false, m0: false });
 	});
 
-	it('reads a room that the depth stopped again after the depth grew, and indexes its older messages', async () => {
+	it.each([
+		['a deeper history set before the next start', 'start', 2 * YEAR, true],
+		['a deeper history set while the crawler runs', 'restart', 2 * YEAR, true],
+		['the same history at the next start', 'start', 6 * MONTH, false],
+	] as const)('reads a room that the depth stopped again only after the depth grew: %s', async (_case, when, nextMaxAgeMs, reopened) => {
 		jest.useFakeTimers({ now: NOW });
 		try {
 			const server = createSyncMessagesServerMock({ startAt: NOW });
@@ -675,15 +679,23 @@ describe('createSearchIndexRuntime with the admin depth limit', () => {
 			session.set(backend);
 			await jest.advanceTimersByTimeAsync(5 * 60_000);
 			expect(await found('old')).toBe(false);
-			expect(await backend.getRoomState('r1')).toMatchObject({ backfillDone: true, limitedSince: NOW - 6 * MONTH });
+			const limited = { backfillDone: true, limitedSince: NOW - 6 * MONTH, limitedBy: { maxAgeMs: 6 * MONTH } };
+			expect(await backend.getRoomState('r1')).toMatchObject(limited);
 
-			maxAgeMs = 2 * YEAR;
-			runtime.restartScheduler({ reopenLimitedRooms: true });
+			if (when === 'start') {
+				session.set(undefined);
+				maxAgeMs = nextMaxAgeMs;
+				session.set(backend);
+			} else {
+				maxAgeMs = nextMaxAgeMs;
+				runtime.restartScheduler();
+			}
 			await jest.advanceTimersByTimeAsync(5 * 60_000);
 
-			expect(await found('old')).toBe(true);
-			expect(await backend.getRoomState('r1')).toMatchObject({ backfillDone: true });
-			expect(await backend.getRoomState('r1')).not.toHaveProperty('limitedSince');
+			expect(await found('old')).toBe(reopened);
+			const state = await backend.getRoomState('r1');
+			expect(state?.backfillDone).toBe(true);
+			expect(state?.limitedSince).toBe(reopened ? undefined : NOW - 6 * MONTH);
 			runtime.dispose();
 		} finally {
 			jest.useRealTimers();

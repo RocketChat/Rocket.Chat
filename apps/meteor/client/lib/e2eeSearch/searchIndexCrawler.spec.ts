@@ -257,7 +257,11 @@ describe('createSearchIndexCrawler', () => {
 
 			expect(await crawler.backfillRoomPage('room1')).toEqual({ done: true, indexed: 1 });
 			// Every message sent since the depth limit is indexed.
-			expect(await backend.getRoomState('room1')).toMatchObject({ backfillDone: true, limitedSince: NOW - 30 * DAY });
+			expect(await backend.getRoomState('room1')).toMatchObject({
+				backfillDone: true,
+				limitedSince: NOW - 30 * DAY,
+				limitedBy: { maxAgeMs: 30 * DAY },
+			});
 		});
 
 		it('stops the backfill of a room at the message limit, and asks only for the messages left under it', async () => {
@@ -278,7 +282,11 @@ describe('createSearchIndexCrawler', () => {
 			expect(await crawler.backfillRoomPage('room1')).toEqual({ done: true, indexed: 1 });
 			expect(await crawler.backfillRoomPage('room1')).toEqual({ done: true, indexed: 0 });
 			// Every message sent since the oldest update of the last page is indexed.
-			expect(await backend.getRoomState('room1')).toMatchObject({ backfillDone: true, limitedSince: NOW - 3000 });
+			expect(await backend.getRoomState('room1')).toMatchObject({
+				backfillDone: true,
+				limitedSince: NOW - 3000,
+				limitedBy: { maxMessages: 3 },
+			});
 
 			// The catch-up of new messages has no limit: it asks for full pages.
 			await crawler.catchUpRoomPage('room1');
@@ -287,6 +295,25 @@ describe('createSearchIndexCrawler', () => {
 				['UPDATED', 1],
 				['UPDATED', 2],
 			]);
+		});
+
+		it.each([
+			['a higher message limit', 5, true],
+			['no message limit', undefined, true],
+			['the same message limit', 3, false],
+		] as const)('reads again from the newest message a room that a message limit stopped, with %s', async (_case, limit, reopened) => {
+			const { crawler, calls, backend } = await setup({
+				maxBackfillMessagesPerRoom: limit,
+				pages: [{ updated: [encrypted('m4', NOW - 1000)], deleted: [], cursor: { next: null, previous: null } }],
+			});
+			const state = { lastUpdate: NOW, backfillDone: true, limitedSince: NOW - 3000, limitedBy: { maxMessages: 3 } };
+			await backend.setRoomState('room1', state);
+
+			expect(crawler.isBackfillDone(state)).toBe(!reopened);
+			await crawler.backfillRoomPage('room1');
+
+			expect(calls.map(({ previous }) => previous)).toEqual(reopened ? [`${NOW}_`] : []);
+			expect(await backend.getRoomState('room1')).toEqual(reopened ? { lastUpdate: NOW, backfillDone: true } : state);
 		});
 
 		it('has no message limit by default', async () => {

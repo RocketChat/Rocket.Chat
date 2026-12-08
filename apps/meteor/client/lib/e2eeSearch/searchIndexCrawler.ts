@@ -73,6 +73,8 @@ export type SearchIndexCrawler = {
 	getPendingDecrypt(rid: string): IMessage[];
 	/** Counts the pending messages of the given rooms in one pass over all of them. */
 	countPendingDecrypt(rids: ReadonlySet<string>): number;
+	/** Whether the backfill of the room is done. A room that a smaller depth or message limit stopped reads its history again. */
+	isBackfillDone(state: E2EESearchRoomState | undefined): boolean;
 	/** Drops what the crawler holds in memory for the room, after the room left the index. */
 	forgetRoom(rid: string): void;
 };
@@ -96,20 +98,26 @@ const toCompoundPreviousCursor = (cursor: string | number): string => {
 
 const updatedAtOf = (message: IMessage): number => new Date(message._updatedAt).getTime();
 
+type RoomLimit = Pick<E2EESearchRoomState, 'limitedSince' | 'limitedBy'>;
+
 /**
- * The time since which every message of the room is indexed, when the depth or the message limit ended its backfill
- * before the first message of the room. A message is never sent after its last update.
+ * The time since which every message of the room is indexed, and the limit that stopped it, when the depth or the message
+ * limit ended its backfill before the first message of the room. A message is never sent after its last update.
  */
-const limitedSinceOf = (stop: {
+const roomLimitOf = (stop: {
 	reachedDepth: boolean;
 	oldestSendTime: number | undefined;
+	maxAgeMs: number | undefined;
 	reachedLimit: boolean;
 	hasOlderPage: boolean;
 	oldest: number | undefined;
-}): number | undefined => {
-	if (stop.reachedDepth) return stop.oldestSendTime;
-	if (stop.reachedLimit && stop.hasOlderPage) return stop.oldest;
-	return undefined;
+	maxMessages: number | undefined;
+}): RoomLimit => {
+	if (stop.reachedDepth && stop.oldestSendTime !== undefined && stop.maxAgeMs !== undefined)
+		return { limitedSince: stop.oldestSendTime, limitedBy: { maxAgeMs: stop.maxAgeMs } };
+	if (stop.reachedLimit && stop.hasOlderPage && stop.oldest !== undefined && stop.maxMessages !== undefined)
+		return { limitedSince: stop.oldest, limitedBy: { maxMessages: stop.maxMessages } };
+	return {};
 };
 
 /**
@@ -134,7 +142,7 @@ export const createSearchIndexCrawler = ({
 	const backfilled = new Map<string, number>();
 	// Progress past messages that went pending without waiting for their key stays in memory, so a restart reads them again.
 	// `counted` is the backfill count at the saved cursor, for a backfill that reads the room again from there.
-	const unsavedBackfill = new Map<string, { cursor?: string; done: boolean; counted: number; limitedSince?: number }>();
+	const unsavedBackfill = new Map<string, { cursor?: string; done: boolean; counted: number; limit: RoomLimit }>();
 	const unsavedLastUpdate = new Map<string, number>();
 	/** Rooms with pending messages that the cap dropped: only a new read from the saved progress indexes them. */
 	const droppedPending = new Set<string>();
@@ -213,28 +221,41 @@ export const createSearchIndexCrawler = ({
 		const lastUpdate = unsavedLastUpdate.get(rid);
 		if (backfill === undefined && lastUpdate === undefined) return false;
 
-		const { backfillCursor, limitedSince, ...state }: E2EESearchRoomState = (await backend.getRoomState(rid)) ?? { backfillDone: false };
+		const { backfillCursor, limitedSince, limitedBy, ...state }: E2EESearchRoomState = (await backend.getRoomState(rid)) ?? {
+			backfillDone: false,
+		};
 		const cursor = backfill ? !backfill.done && backfill.cursor : backfillCursor;
-		const limit = backfill ? backfill.limitedSince : limitedSince;
 		await backend.setRoomState(rid, {
 			...state,
 			...(lastUpdate !== undefined && { lastUpdate }),
 			...(backfill && { backfillDone: backfill.done }),
 			...(cursor && { backfillCursor: cursor }),
-			...(limit !== undefined && { limitedSince: limit }),
+			...(backfill ? backfill.limit : limitedSince !== undefined && { limitedSince, limitedBy }),
 		});
 		unsavedBackfill.delete(rid);
 		unsavedLastUpdate.delete(rid);
 		return false;
 	};
 
+	const reachesFurther = (limitedBy: E2EESearchRoomState['limitedBy']): boolean => {
+		if (!limitedBy) return false;
+		if ('maxAgeMs' in limitedBy) return maxAgeMs === undefined || maxAgeMs > limitedBy.maxAgeMs;
+		return maxBackfillMessagesPerRoom === undefined || maxBackfillMessagesPerRoom > limitedBy.maxMessages;
+	};
+
+	const isBackfillDone = (state: E2EESearchRoomState | undefined): boolean =>
+		state?.backfillDone === true && !reachesFurther(state.limitedBy);
+
 	return {
+		isBackfillDone,
+
 		async backfillRoomPage(rid, { waitForKey = false } = {}) {
 			const state: E2EESearchRoomState = (await backend.getRoomState(rid)) ?? { backfillDone: false };
-			if (state.backfillDone) return { done: true, indexed: 0 };
+			if (isBackfillDone(state)) return { done: true, indexed: 0 };
 			const unsaved = unsavedBackfill.get(rid);
 			if (unsaved?.done) return { done: true, indexed: 0 };
-			const fromCursor = unsaved?.cursor ?? state.backfillCursor;
+			// A room that a larger limit reopened reads its history again from the newest message.
+			const fromCursor = state.backfillDone ? undefined : (unsaved?.cursor ?? state.backfillCursor);
 
 			const startedAt = now();
 			const counted = backfilled.get(rid) ?? 0;
@@ -258,7 +279,15 @@ export const createSearchIndexCrawler = ({
 			// A message is never sent after its last update, so no older page holds a message inside the depth limit.
 			const reachedDepth = oldestSendTime !== undefined && oldest !== undefined && oldest < oldestSendTime;
 			const done = !cursor || page.updated.length === 0 || reachedDepth || reachedLimit;
-			const limitedSince = limitedSinceOf({ reachedDepth, oldestSendTime, reachedLimit, hasOlderPage: !!cursor, oldest });
+			const limit = roomLimitOf({
+				reachedDepth,
+				oldestSendTime,
+				maxAgeMs,
+				reachedLimit,
+				hasOlderPage: !!cursor,
+				oldest,
+				maxMessages: maxBackfillMessagesPerRoom,
+			});
 
 			// An empty room starts its catch-up at 0, not at the client clock, which can be ahead of the server's.
 			// With a depth of 0 the newest message before the start is history, so the catch-up starts after its millisecond.
@@ -273,10 +302,10 @@ export const createSearchIndexCrawler = ({
 							lastUpdate,
 							...(!done && { backfillCursor: cursor }),
 							backfillDone: done,
-							...(limitedSince !== undefined && { limitedSince }),
+							...limit,
 						},
 			);
-			if (keepsPending) unsavedBackfill.set(rid, { cursor, done, counted: unsaved?.counted ?? counted, limitedSince });
+			if (keepsPending) unsavedBackfill.set(rid, { cursor, done, counted: unsaved?.counted ?? counted, limit });
 			// Counted only after the state is saved: a page read again from the same cursor does not count twice.
 			backfilled.set(rid, counted + inDepth.length);
 

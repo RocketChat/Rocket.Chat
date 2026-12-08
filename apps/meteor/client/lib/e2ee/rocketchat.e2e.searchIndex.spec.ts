@@ -632,26 +632,6 @@ describe('E2E client and the local search index', () => {
 		await e2e.stopClient();
 	});
 
-	it.each([
-		['a deeper history', { backfillMonths: 24 }, true],
-		['a message limit removed', { maxMessagesPerRoom: 0 }, true],
-		['a lower message limit', { maxMessagesPerRoom: 100 }, false],
-		['a shorter history', { backfillMonths: 6 }, false],
-	] as const)('reads again the rooms that a limit stopped only after a limit grew: %s', async (_case, change, reopen) => {
-		userSettings.u1 = { ...settingsOf(['r1']), maxMessagesPerRoom: 500 };
-		const { privateKey } = await generate();
-		(e2e as unknown as { userId: string }).userId = 'u1';
-		e2e.privateKey = privateKey;
-		await becomeReady();
-		const restartScheduler = jest.spyOn(e2eSearchIndexRuntime, 'restartScheduler');
-
-		changeSettings({ ...userSettings.u1, ...change });
-
-		expect(restartScheduler).toHaveBeenCalledWith({ reopenLimitedRooms: reopen });
-
-		await e2e.stopClient();
-	});
-
 	it('removes at open the rows of a room that the user removed in the desktop app while the page was closed', async () => {
 		const { privateKey } = await generate();
 		(e2e as unknown as { userId: string }).userId = 'u1';

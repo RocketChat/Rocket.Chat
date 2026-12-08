@@ -948,6 +948,7 @@ describe('createSearchIndexScheduler and the rate limit that devices at one addr
 				retryPendingDecrypt: async () => ({ indexed: 0 }),
 				addPendingDecrypt: () => undefined,
 				countPendingDecrypt: () => 0,
+				isBackfillDone: (state) => state?.backfillDone === true,
 				forgetRoom: () => undefined,
 			},
 			backend: { getRoomState: async () => undefined, removeRoom: async () => undefined },
