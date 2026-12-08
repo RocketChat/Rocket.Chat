@@ -143,11 +143,11 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
-	"Dropdown/Dropdown.styles.css": {
-		"rules": 6,
+	"Dropdown/Dropdown.styles.scss": {
+		"rules": 1,
 		"nested": 0,
 		"combinators": 0,
-		"important": 1,
+		"important": 0,
 		"specificityBumps": 0,
 		"negativeMargins": 0,
 		"displayContents": 0

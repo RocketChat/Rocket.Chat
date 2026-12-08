@@ -117,3 +117,5 @@ export type WebFullButtonProps<TContract> = WebProps<TContract, HTMLButtonElemen
  */
 export type WebFullSpanProps<TContract> = WebProps<TContract, HTMLSpanElement> &
 	Omit<HTMLAttributes<HTMLSpanElement>, keyof TContract | 'style' | 'className' | 'children' | 'color'>;
+/** Every attribute of the surface a dropdown renders but its content, `style` and `color`, with a ref to it. */
+export type WebDropdownSurfaceAttributes = Omit<HTMLAttributes<HTMLElement>, 'children' | 'style' | 'color'> & RefAttributes<HTMLElement>;
