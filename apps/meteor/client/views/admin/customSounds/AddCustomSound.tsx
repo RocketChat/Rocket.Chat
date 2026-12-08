@@ -1,4 +1,4 @@
-import { Field, FieldLabel, FieldRow, TextInput, Stack, Button, ButtonGroup, IconButton } from '@rocket.chat/fuselage';
+import { Field, FieldGroup, FieldHint, FieldLabel, FieldRow, TextInput, Button, ButtonGroup, IconButton } from '@rocket.chat/fuselage';
 import { ContextualbarScrollableContent, ContextualbarFooter, useEndpointUploadMutation, useSingleFileInput } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch, type UploadResult } from '@rocket.chat/ui-contexts';
 import fileSize from 'filesize';
@@ -80,25 +80,25 @@ const AddCustomSound = ({ goToNew, close, onChange, ...props }: AddCustomSoundPr
 	return (
 		<>
 			<ContextualbarScrollableContent {...props}>
-				<Field>
-					<FieldLabel>{t('Name')}</FieldLabel>
-					<FieldRow>
-						<TextInput
-							value={name}
-							onChange={(e: ChangeEvent<HTMLInputElement>): void => setName(e.currentTarget.value)}
-							placeholder={t('Name')}
-						/>
-					</FieldRow>
-				</Field>
-				<Field>
-					<FieldLabel id={soundFileLabelId}>{t('Sound File')}</FieldLabel>
-					<FieldRow>
-						<Stack direction='row' align='center' gap={4}>
+				<FieldGroup>
+					<Field>
+						<FieldLabel>{t('Name')}</FieldLabel>
+						<FieldRow>
+							<TextInput
+								value={name}
+								onChange={(e: ChangeEvent<HTMLInputElement>): void => setName(e.currentTarget.value)}
+								placeholder={t('Name')}
+							/>
+						</FieldRow>
+					</Field>
+					<Field>
+						<FieldRow>
+							<FieldLabel id={soundFileLabelId}>{t('Sound File')}</FieldLabel>
 							<IconButton aria-labelledby={soundFileLabelId} variant='secondary' size='small' icon='upload' onClick={clickUpload} />
-							{sound?.name || t('None')}
-						</Stack>
-					</FieldRow>
-				</Field>
+						</FieldRow>
+						<FieldHint>{sound?.name || t('None')}</FieldHint>
+					</Field>
+				</FieldGroup>
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>
 				<ButtonGroup stretch>

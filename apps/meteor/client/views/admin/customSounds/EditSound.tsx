@@ -1,4 +1,15 @@
-import { Stack, Button, ButtonGroup, TextInput, Field, FieldLabel, FieldRow, IconButton } from '@rocket.chat/fuselage';
+import {
+	Stack,
+	Button,
+	ButtonGroup,
+	TextInput,
+	Field,
+	FieldGroup,
+	FieldHint,
+	FieldLabel,
+	FieldRow,
+	IconButton,
+} from '@rocket.chat/fuselage';
 import {
 	GenericModal,
 	ContextualbarScrollableContent,
@@ -117,25 +128,25 @@ function EditSound({ close, onChange, data, ...props }: EditSoundProps) {
 	return (
 		<>
 			<ContextualbarScrollableContent {...props}>
-				<Field>
-					<FieldLabel>{t('Name')}</FieldLabel>
-					<FieldRow>
-						<TextInput
-							value={name}
-							onChange={(e: ChangeEvent<HTMLInputElement>): void => setName(e.currentTarget.value)}
-							placeholder={t('Name')}
-						/>
-					</FieldRow>
-				</Field>
-				<Field>
-					<FieldLabel id={soundFileLabelId}>{t('Sound File')}</FieldLabel>
-					<FieldRow>
-						<Stack direction='row' align='center' gap={4}>
+				<FieldGroup>
+					<Field>
+						<FieldLabel>{t('Name')}</FieldLabel>
+						<FieldRow>
+							<TextInput
+								value={name}
+								onChange={(e: ChangeEvent<HTMLInputElement>): void => setName(e.currentTarget.value)}
+								placeholder={t('Name')}
+							/>
+						</FieldRow>
+					</Field>
+					<Field>
+						<FieldRow>
+							<FieldLabel id={soundFileLabelId}>{t('Sound File')}</FieldLabel>
 							<IconButton aria-labelledby={soundFileLabelId} variant='secondary' size='small' icon='upload' onClick={clickUpload} />
-							{file?.name || (data?.name && data?.extension && `${data.name}.${data.extension}`) || t('None')}
-						</Stack>
-					</FieldRow>
-				</Field>
+						</FieldRow>
+						<FieldHint>{file?.name || (data?.name && data?.extension && `${data.name}.${data.extension}`) || t('None')}</FieldHint>
+					</Field>
+				</FieldGroup>
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>
 				<Stack gap='x8'>

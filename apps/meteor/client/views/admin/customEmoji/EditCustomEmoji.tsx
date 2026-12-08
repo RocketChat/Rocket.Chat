@@ -177,7 +177,7 @@ const EditCustomEmoji = ({ close, onChange, data, ...props }: EditCustomEmojiPro
 					<Field>
 						<FieldRow>
 							<FieldLabel id={emojiLabelId}>{t('Custom_Emoji')}</FieldLabel>
-							<IconButton aria-labelledby={emojiLabelId} icon='upload' variant='secondary' onClick={clickUpload} />
+							<IconButton aria-labelledby={emojiLabelId} variant='secondary' size='small' icon='upload' onClick={clickUpload} />
 						</FieldRow>
 						{newEmojiPreview && <EmojiPreview src={newEmojiPreview} alt={t('Custom_Emoji')} />}
 					</Field>
