@@ -1958,7 +1958,7 @@ An app that creates a livechat room through `ILivechatCreator.createRoom()`, pas
 
 **Endpoints:**
 
-- `POST /api/apps/public/:appId/create-livechat-room` with `{ "visitorToken", "agentId"?, "customFields"? }`. Without `customFields` the app passes no extra params. It returns `{ "roomId", "customFields" }`, where `customFields` is what the app reads back on the room `createRoom()` resolved with (`null` when it has none), or a 400 with `{ "error" }` holding the message of the error `createRoom()` threw.
+- `POST /api/apps/public/:appId/create-livechat-room` with `{ "visitorToken", "agentId"?, "customFields"? }`. Without `customFields` the app passes no extra params. It returns `{ "roomId", "customFields" }`, where `customFields` is what the app reads back on the room `createRoom()` resolved with (`null` when it has none). It returns a 400 with `{ "error": "visitor-not-found" }` when no visitor matches `visitorToken`, or a 400 with `{ "error" }` holding the message of the error `createRoom()` threw.
 
 <details>
 <summary>App source code</summary>

@@ -29,18 +29,24 @@ import { IS_EE } from '../../e2e/config/constants';
 	});
 
 	after(async () => {
-		await cleanupApps();
+		try {
+			// Rooms are closed before their visitors are deleted.
+			const results = [
+				...(await Promise.allSettled([cleanupApps(), ...createdRoomIds.map((roomId) => closeOmnichannelRoom(roomId))])),
+				...(await Promise.allSettled(visitors.map((visitor) => deleteVisitor(visitor.token)))),
+			];
+			const failures = results.filter((result): result is PromiseRejectedResult => result.status === 'rejected');
 
-		for (const roomId of createdRoomIds) {
-			await closeOmnichannelRoom(roomId);
-		}
-
-		for (const visitor of visitors) {
-			await deleteVisitor(visitor.token);
-		}
-
-		if (settingLivechatEnabled !== undefined) {
-			await updateSetting('Livechat_enabled', settingLivechatEnabled);
+			if (failures.length) {
+				throw new AggregateError(
+					failures.map(({ reason }) => reason),
+					'Livechat room creation cleanup failed',
+				);
+			}
+		} finally {
+			if (settingLivechatEnabled !== undefined) {
+				await updateSetting('Livechat_enabled', settingLivechatEnabled);
+			}
 		}
 	});
 
