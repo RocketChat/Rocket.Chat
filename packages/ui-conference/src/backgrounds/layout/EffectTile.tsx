@@ -1,5 +1,5 @@
 import { css } from '@rocket.chat/css-in-js';
-import { Box, Palette, Text } from '@rocket.chat/fuselage';
+import { Box, Palette, Stack, Text } from '@rocket.chat/fuselage';
 import type { DOMAttributes, HTMLAttributes, ReactNode, Ref } from 'react';
 
 const highlightRing = `0 0 0 2px ${Palette.stroke['stroke-highlight'].toString()}`;
@@ -52,7 +52,7 @@ const EffectTile = ({ ref, thumbnail, label, note, selected, disabled, busy, act
 
 	return (
 		<Box {...rowProps} ref={ref} className={tileStyles} minWidth={0} title={label}>
-			<Box {...cellProps} display='flex' flexDirection='column' gap={4} minWidth={0}>
+			<Stack {...cellProps} gap={4}>
 				<Box
 					data-thumb={highlighted ? 'highlighted' : 'plain'}
 					className={thumbStyles}
@@ -93,7 +93,7 @@ const EffectTile = ({ ref, thumbnail, label, note, selected, disabled, busy, act
 						{note}
 					</Text>
 				)}
-			</Box>
+			</Stack>
 		</Box>
 	);
 };
