@@ -1,6 +1,15 @@
 import type { IUser } from '@rocket.chat/core-typings';
 import type { Updater } from '@rocket.chat/models';
-import { Messages, VideoConference, LivechatDepartmentAgents, Rooms, Subscriptions, Users, CallHistory } from '@rocket.chat/models';
+import {
+	Messages,
+	VideoConference,
+	LivechatDepartmentAgents,
+	Rooms,
+	Subscriptions,
+	Users,
+	CallHistory,
+	Integrations,
+} from '@rocket.chat/models';
 import type { ClientSession } from 'mongodb';
 
 import { setRealName } from './setRealName';
@@ -9,6 +18,7 @@ import { onceTransactionCommitedSuccessfully } from '../../database/utils';
 import { SystemLogger } from '../logger/system';
 import { FileUpload } from '../media/file-upload';
 import {
+	notifyOnIntegrationChangedByChannels,
 	notifyOnRoomChangedByUsernamesOrUids,
 	notifyOnSubscriptionChangedByUserId,
 	notifyOnSubscriptionChangedByNameAndRoomType,
@@ -157,6 +167,11 @@ async function updateUsernameReferences({
 
 		if (responses[0]?.modifiedCount || responses[1]?.modifiedCount || responses[2]?.modifiedCount) {
 			void notifyOnRoomChangedByUsernamesOrUids([user._id], [previousUsername, username]);
+		}
+
+		const integrationsResponse = await Integrations.updateUsername(previousUsername, username);
+		if (integrationsResponse.modifiedCount) {
+			void notifyOnIntegrationChangedByChannels([`@${username}`]);
 		}
 	}
 

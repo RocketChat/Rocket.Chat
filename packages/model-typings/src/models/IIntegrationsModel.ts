@@ -21,6 +21,7 @@ export interface IIntegrationsModel extends IBaseModel<IIntegration> {
 	removeByIdAndCreatedByIfExists(params: { _id: IIntegration['_id']; createdBy?: IUser['_id'] }): Promise<IIntegration | null>;
 	findOneByUrl(url: string): Promise<IIntegration | null>;
 	updateRoomName(oldRoomName: string, newRoomName: string): ReturnType<IBaseModel<IIntegration>['updateMany']>;
+	updateUsername(oldUsername: string, newUsername: string): ReturnType<IBaseModel<IIntegration>['updateMany']>;
 	findOneByIdAndToken<P extends Document = IIntegration, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
 		id: IIntegration['_id'],
 		token: string,

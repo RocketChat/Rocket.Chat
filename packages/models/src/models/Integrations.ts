@@ -39,6 +39,22 @@ export class IntegrationsRaw extends BaseRaw<IIntegration> implements IIntegrati
 		);
 	}
 
+	updateUsername(oldUsername: string, newUsername: string): ReturnType<IBaseModel<IIntegration>['updateMany']> {
+		return this.updateMany(
+			{
+				channel: `@${oldUsername}`,
+			},
+			{
+				$set: {
+					'channel.$[target]': `@${newUsername}`,
+				},
+			},
+			{
+				arrayFilters: [{ target: `@${oldUsername}` }],
+			},
+		);
+	}
+
 	findOneByIdAndCreatedByIfExists({
 		_id,
 		createdBy,

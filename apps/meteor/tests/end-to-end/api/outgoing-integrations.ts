@@ -807,4 +807,53 @@ describe('[Outgoing Integrations]', () => {
 			});
 		});
 	});
+
+	describe('username changes', () => {
+		let renamedUser: TestUser<IUser>;
+		let integrationId: IIntegration['_id'];
+
+		before(async () => {
+			await Promise.all([
+				updatePermission('manage-outgoing-integrations', ['admin']),
+				updatePermission('manage-own-outgoing-integrations', ['admin']),
+			]);
+			renamedUser = await createUser();
+			integrationId = (
+				await createIntegration(
+					{
+						type: 'webhook-outgoing',
+						name: 'Renamed user direct messages',
+						enabled: true,
+						username: 'rocket.cat',
+						urls: ['http://example.com'],
+						scriptEnabled: false,
+						channel: `@${renamedUser.username},#general,@${renamedUser.username}`,
+						event: 'sendMessage',
+					},
+					credentials,
+				)
+			)._id;
+		});
+
+		after(async () => {
+			await removeIntegration(integrationId, 'outgoing');
+			await deleteUser(renamedUser);
+		});
+
+		it('should follow the user to their new username in every entry of the channel list', async () => {
+			const newUsername = `renamed-${Date.now()}`;
+
+			await request
+				.post(api('users.updateOwnBasicInfo'))
+				.set(await login(renamedUser.username, password))
+				.send({ data: { username: newUsername } })
+				.expect(200);
+
+			const res = await request.get(api('integrations.get')).set(credentials).query({ integrationId }).expect(200);
+
+			expect(res.body)
+				.to.have.nested.property('integration.channel')
+				.that.deep.equals([`@${newUsername}`, '#general', `@${newUsername}`]);
+		});
+	});
 });
