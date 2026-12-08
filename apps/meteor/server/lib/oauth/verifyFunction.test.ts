@@ -1,4 +1,4 @@
-import { after, before, describe, it, mock } from 'node:test';
+import { before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -12,8 +12,6 @@ describe('verifyFunction', () => {
 		mock.module('../auth/updateOrCreateUserFromExternalService', { exports: { updateOrCreateUserFromExternalService } });
 		({ verifyFunction } = await import('./verifyFunction'));
 	});
-
-	after(() => mock.restoreAll());
 
 	it('should hand a rejected login to passport instead of leaving the request pending', async () => {
 		const error = new Error('error-invalid-username');

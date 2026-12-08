@@ -1,4 +1,4 @@
-import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IVideoConferenceUser, VideoConference } from '@rocket.chat/core-typings';
 import { UserStatus } from '@rocket.chat/core-typings';
@@ -92,8 +92,6 @@ describe('VideoConfService presence while in a call', () => {
 		({ VideoConfService } = requireFresh<typeof import('./service')>(require, './service'));
 		mock.restoreAll();
 	});
-
-	after(() => mock.restoreAll());
 
 	let service: any;
 

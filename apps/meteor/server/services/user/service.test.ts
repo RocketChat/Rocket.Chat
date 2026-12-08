@@ -1,4 +1,4 @@
-import { after, afterEach, before, describe, it, mock } from 'node:test';
+import { afterEach, before, describe, it, mock } from 'node:test';
 
 import { BaseRaw } from '@rocket.chat/models';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -28,8 +28,6 @@ describe('User service', () => {
 		mock.module('../../lib/getMaxLoginTokens', { exports: { default: maxTokens } });
 		({ UserService } = await import('./service'));
 	});
-
-	after(() => mock.restoreAll());
 
 	before(() => {
 		mockModel('Users', usersModel);

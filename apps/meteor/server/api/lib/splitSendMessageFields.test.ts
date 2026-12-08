@@ -1,4 +1,4 @@
-import { after, before, describe, it, mock } from 'node:test';
+import { before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 
@@ -12,8 +12,6 @@ describe('splitSendMessageFields', () => {
 		({ splitSendMessageFields } = await import('./splitSendMessageFields'));
 		mock.restoreAll();
 	});
-
-	after(() => mock.restoreAll());
 
 	describe('splitSendMessageFields', () => {
 		it('should keep the fields a caller may set', () => {

@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -25,8 +25,6 @@ describe('LocalStore', () => {
 		mock.module('./index', { exports: { UploadFS } });
 		({ LocalStore } = await import('./ufs-local'));
 	});
-
-	after(() => mock.restoreAll());
 
 	let store: LocalStoreClass;
 	let unlinkStub: SinonStub;

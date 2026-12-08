@@ -1,4 +1,4 @@
-import { after, before, beforeEach, describe, it, mock } from 'node:test';
+import { before, beforeEach, describe, it, mock } from 'node:test';
 
 import { ExchangeError } from '@rocket.chat/exchange';
 import type { ContactFolder, IExchangeProvider } from '@rocket.chat/exchange';
@@ -52,10 +52,6 @@ describe('syncUserContacts', () => {
 		mock.module('./syncContactFolder', { exports: { syncContactFolder } });
 		mock.module('./contactAvatars', { exports: { deleteFolderContactAvatars } });
 		({ syncUserContacts } = requireFresh<typeof import('./syncUserContacts')>(require, './syncUserContacts'));
-	});
-
-	after(() => {
-		mock.restoreAll();
 	});
 
 	beforeEach(() => {

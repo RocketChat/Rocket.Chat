@@ -1,4 +1,4 @@
-import { after, before, beforeEach, describe, it, mock } from 'node:test';
+import { before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -39,8 +39,6 @@ describe('VideoConfService: the call message that names a thread', () => {
 		({ VideoConfService } = requireFresh<typeof import('./service')>(require, './service'));
 		mock.restoreAll();
 	});
-
-	after(() => mock.restoreAll());
 
 	let service: any;
 

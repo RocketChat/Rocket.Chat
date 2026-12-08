@@ -1,4 +1,4 @@
-import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { VideoConference } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -81,8 +81,6 @@ describe('VideoConfService.addUserToCall provider gating', () => {
 		({ VideoConfService } = await import('./service'));
 		mock.restoreAll();
 	});
-
-	after(() => mock.restoreAll());
 
 	let service: any;
 

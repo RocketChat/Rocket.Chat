@@ -1,4 +1,4 @@
-import { after, before, describe, it, mock } from 'node:test';
+import { before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -15,8 +15,6 @@ describe('browserVersion', () => {
 		});
 		({ handleBrowserVersionCheck, isIEOlderThan11 } = await import('./browserVersion'));
 	});
-
-	after(() => mock.restoreAll());
 
 	describe('#isIEOlderThan11()', () => {
 		it('should return false if user agent is IE11', () => {

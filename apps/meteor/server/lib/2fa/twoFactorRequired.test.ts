@@ -1,4 +1,4 @@
-import { after, before, beforeEach, describe, it, mock } from 'node:test';
+import { before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -13,8 +13,6 @@ describe('twoFactorRequired', () => {
 		mock.module('./code', { exports: { checkCodeForUser } });
 		({ twoFactorRequired } = await import('./twoFactorRequired'));
 	});
-
-	after(() => mock.restoreAll());
 
 	const connection = { id: 'connection-id', clientAddress: '127.0.0.1', httpHeaders: {} };
 	const options = { requireSecondFactor: true };

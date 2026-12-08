@@ -1,4 +1,4 @@
-import { after, before, describe, it, mock } from 'node:test';
+import { before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 
@@ -14,8 +14,6 @@ describe('clusterWorkerSocketPath', () => {
 		({ clusterWorkerSocketPath } = await import('./clusterWorkerSocketPath'));
 		({ parseListenOptions } = requireFresh<typeof import('../listenOptions')>(require, '../listenOptions', './clusterWorkerSocketPath'));
 	});
-
-	after(() => mock.restoreAll());
 
 	it('names the socket file after the worker id', () => {
 		expect(clusterWorkerSocketPath('/var/run/rc.sock', {}, { id: 3 })).to.equal('/var/run/rc.sock.3.sock');

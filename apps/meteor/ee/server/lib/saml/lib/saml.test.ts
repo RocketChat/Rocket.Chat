@@ -1,4 +1,4 @@
-import { after, before, beforeEach, describe, it, mock } from 'node:test';
+import { before, beforeEach, describe, it, mock } from 'node:test';
 import zlib from 'node:zlib';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
@@ -65,8 +65,6 @@ describe('SAML', () => {
 		({ SAMLServiceProvider } = await import('./ServiceProvider'));
 		mock.restoreAll();
 	});
-
-	after(() => mock.restoreAll());
 
 	describe('[AuthorizeRequest]', () => {
 		describe('AuthorizeRequest.generate', () => {

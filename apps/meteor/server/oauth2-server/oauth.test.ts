@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { after, before, beforeEach, describe, it, mock } from 'node:test';
+import { before, beforeEach, describe, it } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'expect';
@@ -94,8 +94,6 @@ describe('OAuth2Server', () => {
 		const { OAuth2Server } = requireFresh<typeof import('./oauth')>(require, './oauth', './model');
 		({ app } = new OAuth2Server({}));
 	});
-	after(() => mock.restoreAll());
-
 	beforeEach(() => {
 		mocks.clearAllMocks();
 		oAuthAppsModel.findOneActiveByClientId.mockResolvedValue(client);

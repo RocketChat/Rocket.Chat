@@ -1,4 +1,4 @@
-import { after, before, describe, it, mock } from 'node:test';
+import { before, describe, it, mock } from 'node:test';
 
 import { expect } from 'expect';
 
@@ -11,8 +11,6 @@ describe('getDdpTransport', () => {
 		mock.module('./ddpServer', { exports: {} });
 		getDdpTransport = requireFresh<typeof import('./websocket')>(require, './websocket').getDdpTransport;
 	});
-	after(() => mock.restoreAll());
-
 	(
 		[
 			['/websocket', '', 'raw'],
