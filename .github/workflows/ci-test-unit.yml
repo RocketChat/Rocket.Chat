@@ -32,12 +32,14 @@ jobs:
     permissions:
       contents: read
 
-    name: Unit Tests (isolation ${{ matrix.isolation }}, concurrency ${{ matrix.concurrency }})
+    name: Unit Tests (concurrency ${{ matrix.concurrency }}, ${{ matrix.first }} first)
+    env:
+      WORKSPACE_CONCURRENCY: ${{ matrix.concurrency }}
     strategy:
       fail-fast: false
       matrix:
         concurrency: ${{ fromJSON(inputs.cache-only && '[1]' || '[1,2,3]') }}
-        isolation: ${{ fromJSON(inputs.cache-only && '["none"]' || '["none","process"]') }}
+        first: ${{ fromJSON(inputs.cache-only && '["none"]' || '["none","process"]') }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -58,32 +60,34 @@ jobs:
         if: inputs.cache-only
         run: yarn testunit --concurrency=1
 
-      - name: Unit Test
+      - name: Prepare paired benchmark
         if: ${{ !inputs.cache-only }}
-        id: unit
-        env:
-          METEOR_TEST_ISOLATION: ${{ matrix.isolation }}
-          WORKSPACE_CONCURRENCY: ${{ matrix.concurrency }}
         run: |
-          while :; do awk '/^MemAvailable:/ { print $2 }' /proc/meminfo; sleep 1; done > "$RUNNER_TEMP/unit-memory-kib" &
-          sampler=$!
-          trap 'kill "$sampler" 2>/dev/null || true' EXIT
-          jq '.tasks.testunit.cache = false' turbo.json > "$RUNNER_TEMP/turbo-benchmark.json"
-          yarn testunit --root-turbo-json="$RUNNER_TEMP/turbo-benchmark.json" --concurrency="$WORKSPACE_CONCURRENCY"
+          jq '.tasks.testunit.cache = false | .tasks.testunit.passThroughEnv += ["TMPDIR"]' turbo.json > "$RUNNER_TEMP/turbo-benchmark.json"
 
-      - name: Report unit test memory
-        if: ${{ !cancelled() && steps.unit.outcome != 'skipped' }}
-        run: |
-          awk 'NR == 1 || $1 < min { min = $1 } END { if (NR) printf "Lowest sampled available runner memory: %.2f GiB\n", min / 1048576 }' \
-            "$RUNNER_TEMP/unit-memory-kib" | tee -a "$GITHUB_STEP_SUMMARY"
-          sudo dmesg --color=never | grep -Ei 'out of memory|oom-kill|killed process' || true
+      - name: "First run: ${{ matrix.first }}"
+        if: ${{ !inputs.cache-only }}
+        id: first
+        env:
+          METEOR_TEST_ISOLATION: ${{ matrix.first }}
+        run: bash scripts/benchmark-unit-tests.sh
+
+      - name: "Second run: ${{ matrix.first == 'none' && 'process' || 'none' }}"
+        if: ${{ !cancelled() && (steps.first.outcome == 'success' || steps.first.outcome == 'failure') }}
+        env:
+          METEOR_TEST_ISOLATION: ${{ matrix.first == 'none' && 'process' || 'none' }}
+        run: bash scripts/benchmark-unit-tests.sh
+
+      - name: Check kernel log for OOM kills
+        if: ${{ !cancelled() && (steps.first.outcome == 'success' || steps.first.outcome == 'failure') }}
+        run: sudo dmesg --color=never | grep -Ei 'out of memory|oom-kill|killed process' || true
 
       - name: Fuselage frame platform check
         if: ${{ !inputs.cache-only }}
         run: yarn workspace @rocket.chat/fuselage test:verify
 
       - uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7.0.0
-        if: ${{ !inputs.cache-only && matrix.concurrency == 1 && matrix.isolation == 'process' }}
+        if: ${{ !inputs.cache-only && matrix.concurrency == 1 && matrix.first == 'none' }}
         with:
           flags: unit
           verbose: true
