@@ -23,6 +23,7 @@ export default {
 			coveragePathIgnorePatterns: ['<rootDir>/tests/', '/node_modules/'],
 		},
 	],
+	coverageDirectory: '<rootDir>/coverage/client',
 	coverageProvider: 'v8',
 	collectCoverage: true,
 };

@@ -11341,6 +11341,7 @@ __metadata:
     node-fetch: "npm:2.7.0"
     node-rsa: "npm:^1.1.1"
     nodemailer: "npm:^10.1.4"
+    npm-run-all: "npm:^4.1.5"
     nyc: "npm:^17.1.0"
     object-path: "npm:^0.11.8"
     outdent: "npm:~0.8.0"
