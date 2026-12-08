@@ -1,6 +1,6 @@
 import type { IOmnichannelBusinessUnit } from '@rocket.chat/core-typings';
 import type { FindPaginated, ILivechatUnitModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
-import { LivechatUnitMonitors, LivechatDepartment, LivechatRooms, BaseRaw } from '@rocket.chat/models';
+import { BaseRaw } from '@rocket.chat/models';
 import type { Filter, FindCursor, Db, FilterOperators, UpdateResult, DeleteResult, Document, UpdateFilter } from 'mongodb';
 
 const addQueryRestrictions = async (originalQuery: Filter<IOmnichannelBusinessUnit> = {}, unitsFromUser?: string[]) => {
@@ -48,13 +48,9 @@ export class LivechatUnitRaw extends BaseRaw<IOmnichannelBusinessUnit> implement
 	async createOrUpdateUnit(
 		_id: string | null,
 		{ name, visibility }: { name: string; visibility: IOmnichannelBusinessUnit['visibility'] },
-		ancestors: string[],
 		monitors: { monitorId: string; username: string }[],
 		departments: { departmentId: string }[],
 	): Promise<Omit<IOmnichannelBusinessUnit, '_updatedAt'>> {
-		monitors = ([] as { monitorId: string; username: string }[]).concat(monitors || []);
-		ancestors = ([] as string[]).concat(ancestors || []);
-
 		const record = {
 			name,
 			visibility,
@@ -72,42 +68,6 @@ export class LivechatUnitRaw extends BaseRaw<IOmnichannelBusinessUnit> implement
 		if (!_id) {
 			throw new Error('Error creating/updating unit');
 		}
-
-		ancestors.splice(0, 0, _id);
-
-		const savedMonitors = (await LivechatUnitMonitors.findByUnitId(_id).toArray()).map(({ monitorId }) => monitorId);
-		const monitorsToSave = monitors.map(({ monitorId }) => monitorId);
-
-		// remove other monitors
-		for (const monitorId of savedMonitors) {
-			if (!monitorsToSave.includes(monitorId)) {
-				await LivechatUnitMonitors.removeByUnitIdAndMonitorId(_id, monitorId);
-			}
-		}
-
-		for (const monitor of monitors) {
-			await LivechatUnitMonitors.saveMonitor({
-				monitorId: monitor.monitorId,
-				unitId: _id,
-				username: monitor.username,
-			});
-		}
-
-		const savedDepartments = (await LivechatDepartment.findByParentId(_id, { projection: { _id: 1 } }).toArray()).map(({ _id }) => _id);
-		const departmentsToSave = departments.map(({ departmentId }) => departmentId);
-
-		// remove other departments
-		for (const departmentId of savedDepartments) {
-			if (!departmentsToSave.includes(departmentId)) {
-				await LivechatDepartment.removeDepartmentFromUnit(departmentId);
-			}
-		}
-
-		for (const departmentId of departmentsToSave) {
-			await LivechatDepartment.addDepartmentToUnit(departmentId, _id, ancestors);
-		}
-
-		await LivechatRooms.associateRoomsWithDepartmentToUnit(departmentsToSave, _id);
 
 		return {
 			...record,
@@ -136,26 +96,10 @@ export class LivechatUnitRaw extends BaseRaw<IOmnichannelBusinessUnit> implement
 		return this.updateOne({ _id }, { $inc: { numDepartments: -1 } });
 	}
 
-	override async removeById(_id: string): Promise<DeleteResult> {
-		await LivechatUnitMonitors.removeByUnitId(_id);
-		await this.removeParentAndAncestorById(_id);
-		await LivechatRooms.removeUnitAssociationFromRooms(_id);
-
-		const query = { _id };
-		return this.deleteOne(query);
-	}
-
 	async removeByIdAndUnit(_id: string, unitsFromUser?: string[]): Promise<DeleteResult> {
 		const originalQuery = { _id };
 		const query = await addQueryRestrictions(originalQuery, unitsFromUser);
-		const result = await this.deleteOne(query);
-		if (result.deletedCount > 0) {
-			await LivechatUnitMonitors.removeByUnitId(_id);
-			await this.removeParentAndAncestorById(_id);
-			await LivechatRooms.removeUnitAssociationFromRooms(_id);
-		}
-
-		return result;
+		return this.deleteOne(query);
 	}
 
 	findOneByIdOrName<T extends Document = IOmnichannelBusinessUnit, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(

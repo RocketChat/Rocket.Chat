@@ -12,7 +12,7 @@ const selfTriggerEvent = sandbox.stub();
 const appsTriggerEvent = sandbox.stub();
 const FederationMatrix = { canUserAccessFederation: sandbox.stub(), ensureFederatedUsersExistLocally: sandbox.stub() };
 const Message = { saveSystemMessage: sandbox.stub() };
-const Room = { createUserSubscription: sandbox.stub() };
+const Room = { createUserSubscription: sandbox.stub(), addSubscription: sandbox.stub() };
 const Team = { getOneById: sandbox.stub() };
 const XMPPServer = { ensureXMPPUsersExistLocally: sandbox.stub() };
 const createDirectRoom = sandbox.stub();
@@ -368,7 +368,7 @@ describe('createRoom', () => {
 	describe('federated rooms', () => {
 		beforeEach(() => {
 			FederationMatrix.canUserAccessFederation.resolves(true);
-			Subscriptions.createWithRoomAndUser.resolves({ insertedId: 'ownerSub' });
+			Room.addSubscription.resolves({ insertedId: 'ownerSub' });
 			Users.findOneByUsername.withArgs('bob:server@remote').resolves({ _id: 'remote1', username: 'bob:server@remote' });
 		});
 
@@ -381,9 +381,9 @@ describe('createRoom', () => {
 				originalMemberList: ['bob:server@remote', 'owner'],
 				options: { subscriptionExtra: { prid: 'x' } },
 			});
-			expect(federationCall?.calledBefore(Subscriptions.createWithRoomAndUser.firstCall)).to.be.true;
+			expect(federationCall?.calledBefore(Room.addSubscription.firstCall)).to.be.true;
 
-			const [room, user, extra] = Subscriptions.createWithRoomAndUser.firstCall.args;
+			const [room, user, extra] = Room.addSubscription.firstCall.args;
 			expect(room._id).to.equal('rid1');
 			expect(user).to.equal(owner);
 			expect(extra).to.deep.include({ prid: 'x', open: true, roles: ['owner'] });
