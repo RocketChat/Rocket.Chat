@@ -1,8 +1,8 @@
 import { api } from '@rocket.chat/core-services';
 import { Logger } from '@rocket.chat/logger';
+import { getDb } from '@rocket.chat/models';
 import { OmnichannelTranscript, QueueWorker } from '@rocket.chat/omnichannel-services';
 
-import { db } from '../database/utils';
 import { isRunningMs } from '../lib/isRunningMs';
 import { AISearchService } from './ai-search/service';
 import { AnalyticsService } from './analytics/service';
@@ -76,7 +76,7 @@ export const registerServices = async (): Promise<void> => {
 		// Run EE services defined outside of the main repo
 		// Otherwise, monolith would ignore them :(
 		// Always register the service and manage licensing inside the service (tbd)
-		api.registerService(new QueueWorker(db, Logger));
+		api.registerService(new QueueWorker(getDb(), Logger));
 		api.registerService(new OmnichannelTranscript(Logger, i18n));
 	}
 };

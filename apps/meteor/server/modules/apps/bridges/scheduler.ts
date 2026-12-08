@@ -4,9 +4,8 @@ import type { IAppServerOrchestrator } from '@rocket.chat/apps';
 import { SchedulerBridge } from '@rocket.chat/apps/dist/server/bridges/SchedulerBridge';
 import type { IProcessor, IOnetimeSchedule, IRecurringSchedule, IJobContext } from '@rocket.chat/apps-engine/definition/scheduler';
 import { StartupType } from '@rocket.chat/apps-engine/definition/scheduler';
+import { getMongoClient } from '@rocket.chat/models';
 import { ObjectId } from 'bson';
-
-import { client } from '../../../database/utils';
 
 function _callProcessor(processor: IProcessor['processor']): (job: Job) => Promise<void> {
 	return (job) => {
@@ -39,7 +38,7 @@ export class AppSchedulerBridge extends SchedulerBridge {
 	constructor(private readonly orch: IAppServerOrchestrator) {
 		super();
 		this.scheduler = new Agenda({
-			mongo: client.db(),
+			mongo: getMongoClient().db(),
 			db: { collection: 'rocketchat_apps_scheduler' },
 			// this ensures the same job doesn't get executed multiple times in a cluster
 			defaultConcurrency: 1,

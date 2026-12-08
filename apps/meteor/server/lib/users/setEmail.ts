@@ -1,12 +1,11 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import type { Updater } from '@rocket.chat/models';
-import { Users } from '@rocket.chat/models';
+import { onceTransactionCommitedSuccessfully, Users } from '@rocket.chat/models';
 import { escapeHTML } from '@rocket.chat/tools';
 import type { ClientSession } from 'mongodb';
 
 import { checkEmailAvailability } from './checkEmailAvailability';
-import { onceTransactionCommitedSuccessfully } from '../../database/utils';
 import { sendConfirmationEmail } from '../../meteor-methods/auth/sendConfirmationEmail';
 import { settings } from '../../settings';
 import * as Mailer from '../notifications/email/api';

@@ -1,13 +1,12 @@
 import { api, ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import type { Updater } from '@rocket.chat/models';
-import { Users } from '@rocket.chat/models';
+import { onceTransactionCommitedSuccessfully, Users } from '@rocket.chat/models';
 import type { Response } from '@rocket.chat/server-fetch';
 import { serverFetch as fetch } from '@rocket.chat/server-fetch';
 import type { ClientSession } from 'mongodb';
 
 import { isRenderableImageType } from '../../../lib/renderableImageTypes';
-import { onceTransactionCommitedSuccessfully } from '../../database/utils';
 import { settings } from '../../settings';
 import { hasPermissionAsync } from '../authorization/hasPermission';
 import { SystemLogger } from '../logger/system';

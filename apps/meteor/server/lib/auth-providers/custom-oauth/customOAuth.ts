@@ -2,7 +2,7 @@ import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser, OAuthConfiguration } from '@rocket.chat/core-typings';
 import { License } from '@rocket.chat/license';
 import { Logger } from '@rocket.chat/logger';
-import { Users } from '@rocket.chat/models';
+import { getMongoClient, Users } from '@rocket.chat/models';
 import { capitalize, isAbsoluteURL } from '@rocket.chat/tools';
 import { Accounts } from 'meteor/accounts-base';
 import type { DoneCallback } from 'passport';
@@ -10,7 +10,6 @@ import type { VerifyFunction, StrategyOptions } from 'passport-oauth2';
 import { Strategy } from 'passport-oauth2';
 
 import { normalizers, fromTemplate, renameInvalidProperties } from './transform_helpers';
-import { client } from '../../../database/utils';
 import { settings } from '../../../settings/cached';
 import { callbacks } from '../../callbacks';
 import { notifyOnUserChange } from '../../notifyListener';
@@ -312,7 +311,7 @@ export class CustomOAuthStrategy extends Strategy {
 					},
 				];
 
-				const session = client.startSession();
+				const session = getMongoClient().startSession();
 				try {
 					// Extend the session to match the ExtendedSession type expected by saveUserIdentity
 					Object.assign(session, {

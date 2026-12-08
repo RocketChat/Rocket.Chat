@@ -31,7 +31,7 @@ import type {
 
 import type { Updater } from '../updater';
 import { BaseRaw, type TrashStore } from './BaseRaw';
-import { readSecondaryPreferred } from '../readSecondaryPreferred';
+import { readSecondaryPreferred } from '../database/database';
 
 export class LivechatRoomsRaw extends BaseRaw<IOmnichannelRoom> implements ILivechatRoomsModel {
 	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<IOmnichannelRoom>>) {

@@ -1,21 +1,22 @@
-import type { Db } from 'mongodb';
+import type { Db, MongoClient } from 'mongodb';
 import { ReadPreference } from 'mongodb';
 
-import { readSecondaryPreferred } from './readSecondaryPreferred';
+import { readSecondaryPreferred, setDatabase } from './database';
 
 describe('readSecondaryPreferred', () => {
 	it('keeps the connection read-preference tags when the db comes from another copy of the driver', () => {
 		const tags = [{ dc: 'ny' }];
-		const db = { readPreference: { mode: 'secondaryPreferred', tags } } as unknown as Db;
+		setDatabase({ db: { readPreference: { mode: 'secondaryPreferred', tags } } as unknown as Db, client: {} as MongoClient });
 
-		const result = readSecondaryPreferred(db);
+		const result = readSecondaryPreferred();
 
 		expect(result).toBeInstanceOf(ReadPreference);
 		expect(result).toMatchObject({ mode: ReadPreference.SECONDARY_PREFERRED, tags });
 	});
 
 	it('falls back to plain secondaryPreferred when the connection has no tags', () => {
-		expect(readSecondaryPreferred({ readPreference: { mode: 'primary' } } as unknown as Db)).toBe(ReadPreference.SECONDARY_PREFERRED);
+		setDatabase({ db: { readPreference: { mode: 'primary' } } as unknown as Db, client: {} as MongoClient });
+
 		expect(readSecondaryPreferred()).toBe(ReadPreference.SECONDARY_PREFERRED);
 	});
 });

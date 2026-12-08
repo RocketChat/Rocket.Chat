@@ -1,6 +1,5 @@
-import { registerModel } from '@rocket.chat/models';
+import { getDb, registerModel } from '@rocket.chat/models';
 
 import { LivechatTagRaw } from './raw/LivechatTag';
-import { db } from '../../../server/database/utils';
 
-registerModel('ILivechatTagModel', new LivechatTagRaw(db));
+registerModel('ILivechatTagModel', new LivechatTagRaw(getDb()));

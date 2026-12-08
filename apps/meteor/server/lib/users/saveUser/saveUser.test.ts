@@ -1,6 +1,7 @@
 import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
+import * as models from '@rocket.chat/models';
 import { UpdaterImpl } from '@rocket.chat/models';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -46,8 +47,9 @@ const loadSaveUser = () => {
 	mock.module('./setPasswordUpdater', { exports: { setPasswordUpdater } });
 	mock.module('./validateUserData', { exports: { validateUserData } });
 	mock.module('./validateUserEditing', { exports: { validateUserEditing } });
-	mock.module('../../../database/utils', {
+	mock.module('@rocket.chat/models', {
 		exports: {
+			...models,
 			wrapInSessionTransaction:
 				(curried: (s: unknown) => (...args: unknown[]) => unknown) =>
 				(...args: unknown[]) =>

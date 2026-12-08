@@ -2,7 +2,7 @@ import { api, ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import { isUserNativeFederated } from '@rocket.chat/core-typings';
 import type { Updater } from '@rocket.chat/models';
-import { Invites, Users, Subscriptions } from '@rocket.chat/models';
+import { Invites, onceTransactionCommitedSuccessfully, Subscriptions, Users } from '@rocket.chat/models';
 import type { ClientSession } from 'mongodb';
 import _ from 'underscore';
 
@@ -11,7 +11,6 @@ import { getAvatarSuggestionForUser } from './getAvatarSuggestionForUser';
 import { saveUserIdentity } from './saveUserIdentity';
 import { setUserAvatar } from './setUserAvatar';
 import { validateUsername } from './validateUsername';
-import { onceTransactionCommitedSuccessfully } from '../../database/utils';
 import { settings } from '../../settings';
 import { sendEnrollmentEmail } from '../auth/accountEmails';
 import { callbacks } from '../callbacks';

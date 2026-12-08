@@ -51,7 +51,6 @@ describe('setUsername', () => {
 	let _setUsername: any;
 
 	before(async () => {
-		mock.module('../../database/utils', { exports: { onceTransactionCommitedSuccessfully: async (cb: any, _sess: any) => cb() } });
 		mock.module('@rocket.chat/core-services', { exports: { api: stubs.api, ClientSafeError } });
 		mock.module('../auth/accountEmails', { exports: stubs.accountEmails });
 		mock.module('underscore', { exports: { default: stubs.underscore } });

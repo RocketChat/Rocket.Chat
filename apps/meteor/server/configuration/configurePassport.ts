@@ -1,6 +1,6 @@
 import { nodeHandler } from '@rocket.chat/http-router';
 import { Logger } from '@rocket.chat/logger';
-import { Users } from '@rocket.chat/models';
+import { getMongoClient, Users } from '@rocket.chat/models';
 import bodyParser from 'body-parser';
 import MongoStore from 'connect-mongo';
 import express from 'express';
@@ -9,7 +9,6 @@ import session from 'express-session';
 import passport from 'passport';
 
 import { nodeLoggerMiddleware } from '../api/v1/middlewares/logger';
-import { client } from '../database/utils';
 import { httpApp } from '../lib/http/httpServer';
 import { configureOAuthServices } from '../lib/oauth/configureOAuthServices';
 import { createOAuthServiceConfig } from '../lib/oauth/createOAuthServiceConfig';
@@ -37,7 +36,7 @@ export const configurePassport = (settings: ICachedSettings) => {
 			saveUninitialized: false,
 			proxy: true,
 			store: MongoStore.create({
-				client,
+				client: getMongoClient(),
 				collectionName: 'rocketchat_oauth_sessions',
 				ttl: 5 * 60,
 				autoRemove: 'native',

@@ -41,8 +41,9 @@ export * from './helpers';
 export { registerModel } from './proxify';
 export * from './proxies';
 export { type Updater, UpdaterImpl } from './updater';
-export { readSecondaryPreferred } from './readSecondaryPreferred';
 export { getConnection } from './database/connection';
+export { getDb, getMongoClient, readSecondaryPreferred, setDatabase } from './database/database';
+export { onceTransactionCommitedSuccessfully, shouldRetryTransaction, wrapInSessionTransaction } from './database/transactions';
 
 export function registerServiceModels(db: Db): void {
 	const trash = new TrashRaw(db);

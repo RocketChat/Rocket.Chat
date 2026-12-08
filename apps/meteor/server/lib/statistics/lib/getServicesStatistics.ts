@@ -1,7 +1,5 @@
-import { Users } from '@rocket.chat/models';
+import { readSecondaryPreferred, Users } from '@rocket.chat/models';
 
-import { readSecondaryPreferred } from '../../../database/readSecondaryPreferred';
-import { db } from '../../../database/utils';
 import { settings } from '../../../settings';
 
 async function getCustomOAuthServices(): Promise<
@@ -14,7 +12,7 @@ async function getCustomOAuthServices(): Promise<
 		}
 	>
 > {
-	const readPreference = readSecondaryPreferred(db);
+	const readPreference = readSecondaryPreferred();
 
 	const customOauth = settings.getByRegexp(/Accounts_OAuth_Custom-[^-]+$/im);
 	return Object.fromEntries(
@@ -37,7 +35,7 @@ async function getCustomOAuthServices(): Promise<
 }
 
 export async function getServicesStatistics(): Promise<Record<string, unknown>> {
-	const readPreference = readSecondaryPreferred(db);
+	const readPreference = readSecondaryPreferred();
 
 	return {
 		ldap: {

@@ -14,7 +14,15 @@ import type {
 import { LivechatInquiryStatus } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
 import type { InsertionModel } from '@rocket.chat/model-typings';
-import { LivechatContacts, LivechatDepartment, LivechatInquiry, LivechatRooms, Users } from '@rocket.chat/models';
+import {
+	getMongoClient,
+	LivechatContacts,
+	LivechatDepartment,
+	LivechatInquiry,
+	LivechatRooms,
+	shouldRetryTransaction,
+	Users,
+} from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 
 import { createLivechatRoom, createLivechatInquiry, allowAgentSkipQueue, prepareLivechatRoom } from './Helper';
@@ -27,7 +35,6 @@ import { getInquirySortMechanismSetting } from './settings';
 import { dispatchInquiryPosition } from '../../../ee/server/lib/omnichannel/Helper';
 import { i18n } from '../../../lib/i18n';
 import { getOmniChatSortQuery } from '../../../lib/livechat/inquiries';
-import { client, shouldRetryTransaction } from '../../database/utils';
 import { sendNotification } from '../../hooks/messages/sendNotificationsOnMessage';
 import { settings } from '../../settings';
 import { notifyOnLivechatInquiryChangedById, notifyOnLivechatInquiryChanged } from '../notifyListener';
@@ -254,7 +261,7 @@ export class QueueManager {
 		extraData?: IOmnichannelRoomExtraData,
 		attempts = 3,
 	): Promise<{ room: IOmnichannelRoom; inquiry: ILivechatInquiryRecord }> {
-		const session = client.startSession();
+		const session = getMongoClient().startSession();
 		try {
 			session.startTransaction();
 			const room = await createLivechatRoom(insertionRoom, session);
