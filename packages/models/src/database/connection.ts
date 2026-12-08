@@ -21,22 +21,13 @@ function connectDb(options?: MongoClientOptions): Promise<MongoClient> {
 	});
 }
 
-let db: Db;
+let connection: Promise<{ db: Db; client: MongoClient }> | undefined;
 
-export const getConnection = ((): ((options?: MongoClientOptions) => Promise<{ db: Db; client: MongoClient }>) => {
-	let client: MongoClient;
-
-	return async (options): Promise<{ db: Db; client: MongoClient }> => {
-		if (db) {
-			return { db, client };
-		}
-		if (client == null) {
-			client = await connectDb(options);
-			db = client.db(name);
-			setDatabase({ db, client });
-		}
-
-		// if getConnection was called multiple times before it was connected, wait for the connection
-		return { client, db: client.db(name) };
-	};
-})();
+export function getConnection(options?: MongoClientOptions): Promise<{ db: Db; client: MongoClient }> {
+	connection ??= connectDb(options).then((client) => {
+		const db = client.db(name);
+		setDatabase({ db, client });
+		return { db, client };
+	});
+	return connection;
+}
