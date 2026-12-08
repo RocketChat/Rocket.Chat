@@ -5883,6 +5883,44 @@ describe('[Rooms]', () => {
 		});
 	});
 
+	describe('adding a banned user back to a team', () => {
+		let team: ITeam;
+		let bannedUser: TestUser<IUser>;
+
+		const getUsersCount = async () => {
+			const res = await request.get(api('rooms.info')).set(credentials).query({ roomId: team.roomId }).expect(200);
+			return res.body.room.usersCount;
+		};
+
+		before(async () => {
+			bannedUser = await createUser();
+			team = await createTeam(credentials, `ban-readd-team-${Date.now()}`, TeamType.PUBLIC);
+			await request
+				.post(api('teams.addMembers'))
+				.set(credentials)
+				.send({ teamId: team._id, members: [{ userId: bannedUser._id }] })
+				.expect(200);
+			await request.post(api('rooms.banUser')).set(credentials).send({ roomId: team.roomId, userId: bannedUser._id }).expect(200);
+		});
+
+		after(async () => {
+			await deleteTeam(credentials, team.name);
+			await deleteUser(bannedUser);
+		});
+
+		it('should count the user once again in the room members', async () => {
+			expect(await getUsersCount()).to.equal(1);
+
+			await request
+				.post(api('teams.addMembers'))
+				.set(credentials)
+				.send({ teamId: team._id, members: [{ userId: bannedUser._id }] })
+				.expect(200);
+
+			expect(await getUsersCount()).to.equal(2);
+		});
+	});
+
 	describe('/rooms.bannedUsers', () => {
 		let testChannel: IRoom;
 		let bannedUsers: TestUser<IUser>[];
