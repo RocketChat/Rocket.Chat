@@ -154,6 +154,7 @@ Results that recur and were decided once, so a G6 row can cite them.
 | Container `rcx-item-group` | `ItemGroup` (`inline-size`) | `'@narrow/rcx-item-group'` |
 | `ItemContext` | `Item` | `useItemContext()`: `highlighted`, `grabbable`, `dragging`, `wide` (the gap is the wide one), and the id registries. A state a part needs and that is not a pseudo-class of the row (`selected`, `disabled`, `editing`) is added here when a part first needs it |
 | `ItemRowContext` | `ItemRow` (`{ fixedHeight }`), `ItemContent` (`'detached'`), `ItemGroupHeader` (`null`) | by `ItemActions`: hidden actions pull in the gap in front of them as a slot of the row or on a line, and overhang a line. A wrapper element between a row and its actions provides `'detached'` |
+| `ItemSurfaceContext` | `ToastBarSurface` (`'toast'`) | by `Item`: the surface the row is drawn as, a variant under the states of the row. The provider hands the content of the row `'none'`, so a row inside it is drawn as a plain row |
 | `ItemActionsContext` | `ItemActions reveal='hover'` | by Fuselage's `Menu`, which reports that it is open so the actions stay shown while the focus is in the menu. Any other popup hidden actions hold reports the same way |
 
 States of `Item`, each a prop and one owner per property:

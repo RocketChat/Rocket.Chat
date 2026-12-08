@@ -369,11 +369,11 @@
 		"displayContents": 0
 	},
 	"ToastBar/ToastBar.styles.scss": {
-		"rules": 14,
-		"nested": 9,
+		"rules": 11,
+		"nested": 5,
 		"combinators": 0,
 		"important": 0,
-		"specificityBumps": 1,
+		"specificityBumps": 0,
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
