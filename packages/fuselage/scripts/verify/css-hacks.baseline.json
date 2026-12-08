@@ -296,6 +296,15 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
+	"Scrollable/Scrollable.styles.scss": {
+		"rules": 9,
+		"nested": 8,
+		"combinators": 0,
+		"important": 0,
+		"specificityBumps": 0,
+		"negativeMargins": 0,
+		"displayContents": 0
+	},
 	"Sidebar/Sidebar.styles.scss": {
 		"rules": 4,
 		"nested": 3,

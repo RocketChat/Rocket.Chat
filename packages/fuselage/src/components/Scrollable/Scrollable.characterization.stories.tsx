@@ -53,10 +53,10 @@ export const PatchedChild: Story = {
 		// The child keeps its own classes and the consumer's, and takes the component's class after them
 		await expect(classContract(canvasElement)).toBe(
 			[
-				'root > div > div[0]: rcx-box rcx-box--full',
-				'root > div > div[1]: rcx-box rcx-box--full',
-				'root > div > div[2]: rcx-box rcx-box--full',
-				'root > div > div[3]: rcx-box rcx-box--full',
+				'root > div > div[0]: rcx-box rcx-box--full rcx-scrollable rcx-scrollable--both',
+				'root > div > div[1]: rcx-box rcx-box--full rcx-scrollable rcx-scrollable--horizontal',
+				'root > div > div[2]: rcx-box rcx-box--full rcx-scrollable rcx-scrollable--vertical',
+				'root > div > div[3]: rcx-box rcx-box--full rcx-scrollable rcx-scrollable--both rcx-scrollable--smooth',
 			].join('\n'),
 		);
 		const both = part(canvasElement, 'both');

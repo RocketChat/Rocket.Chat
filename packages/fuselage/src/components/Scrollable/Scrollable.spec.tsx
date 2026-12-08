@@ -12,6 +12,7 @@ describe('Scrollabe Component', () => {
 			</Scrollable>,
 		);
 
-		expect(screen.getByTestId('content')).toHaveStyle({ overflow: 'auto' });
+		// The stylesheet that scrolls it is not loaded in jsdom; the Overflow characterization reads the style in a browser
+		expect(screen.getByTestId('content')).toHaveClass('rcx-scrollable', 'rcx-scrollable--both');
 	});
 });
