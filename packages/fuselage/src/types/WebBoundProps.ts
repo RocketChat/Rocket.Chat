@@ -100,3 +100,10 @@ export type WebStackProps<TContract> = WebProps<TContract, HTMLElement> &
 export type WebFullButtonProps<TContract> = WebProps<TContract, HTMLButtonElement> &
 	WebPressAlias<HTMLButtonElement> &
 	Omit<ButtonHTMLAttributes<HTMLButtonElement>, keyof TContract | 'style' | 'className' | 'children' | 'color' | 'onClick'>;
+
+/**
+ * A `span` part as the web renders it, taking the whole attribute set of its element. No `style`: a frame cannot take
+ * one it does not know at build time.
+ */
+export type WebFullSpanProps<TContract> = WebProps<TContract, HTMLSpanElement> &
+	Omit<HTMLAttributes<HTMLSpanElement>, keyof TContract | 'style' | 'className' | 'children' | 'color'>;

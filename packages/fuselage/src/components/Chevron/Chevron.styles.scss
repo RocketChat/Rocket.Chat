@@ -1,15 +1,6 @@
+// Web only. Left and right mirror with the direction of the text, which a frame cannot follow without a direction; the
+// frame sets no transform for them.
 .rcx-chevron {
-	display: inline-flex;
-	align-self: center;
-
-	&--up {
-		transform: rotate(-180deg);
-	}
-
-	&--down {
-		transform: rotate(0deg);
-	}
-
 	&--right {
 		transform: rotate(-90deg);
 
