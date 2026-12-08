@@ -1,5 +1,5 @@
 import type { IAuditServerAppActor, IAuditServerSystemActor, IAuditServerUserActor } from '@rocket.chat/core-typings';
-import { Box, Button, Field, FieldLabel, Pagination, Text } from '@rocket.chat/fuselage';
+import { Button, ButtonGroup, Field, FieldLabel, FieldRow, Pagination } from '@rocket.chat/fuselage';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
 import {
 	GenericTable,
@@ -21,6 +21,8 @@ import { useTranslation } from 'react-i18next';
 import SecurityLogDisplayModal from './SecurityLogDisplayModal';
 import { SettingSelect } from './SettingSelect';
 import DateRangePicker from './forms/DateRangePicker';
+import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
+import SecurityLogsFilters from '../layout/SecurityLogsFilters';
 import type { DateRange } from '../utils/dateRange';
 import { getTypeTranslation } from '../utils/getAppTypeTranslation';
 
@@ -110,32 +112,34 @@ const SecurityLogsTable = () => {
 
 	return (
 		<>
-			<Box marginBlock={16} display='flex' flexWrap='wrap' alignItems='flex-end'>
-				<Box flexGrow={1}>
+			<SecurityLogsFilters
+				range={
 					<Field>
-						<Box display='flex' flexDirection='column' paddingInline='x4'>
-							<FieldLabel>{t('Date')}</FieldLabel>
-							<DateRangePicker flexGrow={1} value={dateRange} onChange={setDateRange} />
-						</Box>
+						<FieldLabel>{t('Date')}</FieldLabel>
+						<FieldRow>
+							<DateRangePicker value={dateRange} onChange={setDateRange} />
+						</FieldRow>
 					</Field>
-				</Box>
-				<Box width={300} flexShrink={0}>
+				}
+				setting={
 					<Field>
-						<Box display='flex' flexDirection='column' paddingInline='x4'>
-							<FieldLabel>{t('Setting')}</FieldLabel>
+						<FieldLabel>{t('Setting')}</FieldLabel>
+						<FieldRow>
 							<SettingSelect value={setting} onChange={setSetting} />
-						</Box>
+						</FieldRow>
 					</Field>
-				</Box>
-				<Box role='group' display='flex' alignItems='center' gap='x20' paddingInline='x4' paddingBlockStart='x12'>
-					<Button variant='secondary' onClick={handleClearFilters}>
-						{t('Clear_filters')}
-					</Button>
-					<Button variant='primary' onClick={handleApplyFilters}>
-						{t('Apply_filters')}
-					</Button>
-				</Box>
-			</Box>
+				}
+				actions={
+					<ButtonGroup>
+						<Button variant='secondary' onClick={handleClearFilters}>
+							{t('Clear_filters')}
+						</Button>
+						<Button variant='primary' onClick={handleApplyFilters}>
+							{t('Apply_filters')}
+						</Button>
+					</ButtonGroup>
+				}
+			/>
 
 			{isLoading && (
 				<GenericTable>
@@ -192,16 +196,10 @@ const SecurityLogsTable = () => {
 									}
 								>
 									<GenericTableCell truncate>
-										<Box display='flex' alignItems='center' minHeight={28}>
-											{item.actor.type === 'user' && (
-												<Box marginInlineEnd={4}>
-													<UserAvatar size='x24' userId={item.actor._id} />
-												</Box>
-											)}
-											<Text fontScale='p2m' truncate color='default'>
-												{item.actor.type === 'user' ? item.actor.username : t(getTypeTranslation(item.actor.type))}
-											</Text>
-										</Box>
+										<TableIdentityCell
+											media={item.actor.type === 'user' && <UserAvatar size='x24' userId={item.actor._id} />}
+											title={item.actor.type === 'user' ? item.actor.username : t(getTypeTranslation(item.actor.type))}
+										/>
 									</GenericTableCell>
 									<GenericTableCell truncate>{format(new Date(item.ts), 'MMMM d yyyy, h:mm:ss a')}</GenericTableCell>
 									<GenericTableCell truncate title={setting && String(setting)}>
