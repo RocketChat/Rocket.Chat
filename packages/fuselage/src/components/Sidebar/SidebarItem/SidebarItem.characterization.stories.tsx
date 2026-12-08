@@ -274,17 +274,14 @@ export const HighlightedAndSelected: Story = {
 
 		const color = (selector: string) => computed(find(selector), 'color');
 
-		// An unread row is highlighted as a whole: its title and subtitle take the emphasis
-		for (const part of ['title', 'description']) {
+		// An unread row is highlighted as a whole: its title, subtitle and time take the medium weight
+		for (const part of ['title', 'time', 'description']) {
 			await expect(weight(`#highlighted-${part}`)).toBe('500');
 			await expect(weight(`#resting-${part}`)).not.toBe('500');
 		}
 		await expect(color('#highlighted-description')).not.toBe(color('#resting-description'));
 
-		// The time has one weight, the medium one, so its color alone tells an unread row
-		for (const row of ['highlighted', 'resting']) {
-			await expect(weight(`#${row}-time`)).toBe('500');
-		}
+		// Its time also takes a color of its own
 		await expect(color('#highlighted-time')).not.toBe(color('#resting-time'));
 
 		// On the selected surface it takes the title's color, which stays legible there

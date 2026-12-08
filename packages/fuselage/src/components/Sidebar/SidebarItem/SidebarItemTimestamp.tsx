@@ -16,7 +16,7 @@ export const SidebarItemTimestamp = ({ className, highlighted, ...props }: Sideb
 
 	return (
 		<ItemContext.Provider value={value}>
-			<ItemMeta {...props} size='small' className={cx('rcx-sidebar-item__timestamp', className)} />
+			<ItemMeta {...props} className={cx('rcx-sidebar-item__timestamp', className)} />
 		</ItemContext.Provider>
 	);
 };

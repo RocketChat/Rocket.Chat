@@ -228,10 +228,6 @@ export type ItemMetaContract = ItemPartContract & {
 	 * Lets longer trailing text, such as a command description, shrink and end in an ellipsis.
 	 */
 	truncate?: boolean;
-	/**
-	 * `small` uses the `microm` step of the type scale, for a time that must not compete with the title beside it.
-	 */
-	size?: 'default' | 'small';
 };
 
 export type ItemRowContract = ItemPartContract & {

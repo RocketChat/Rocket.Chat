@@ -329,23 +329,14 @@ const generateItemMeta = () => {
 		color: themed('font-secondary-info'),
 		...fontScale('c1'),
 	});
-	const small = fontScale('microm');
-	// The meta of a highlighted row tells it apart from the read ones at a glance, so it takes the info color
-	const emphasis = { ...highlighted, color: themed('font-info') };
 
 	return [
 		constant('itemMetaFrame', frame),
 		constant('itemMetaVariants', {
 			truncate: { true: { overflow: 'hidden', flexShrink: 1, minWidth: 0, textOverflow: 'ellipsis' } },
-			// One owner of the size, the weight and the color. The info color is too faint on the selected surface, so a
-			// highlighted row that is selected keeps the title's
-			scale: {
-				small,
-				'highlighted': emphasis,
-				'highlighted-selected': highlighted,
-				'small-highlighted': { ...small, ...emphasis },
-				'small-highlighted-selected': { ...small, ...highlighted },
-			},
+			// The meta of a highlighted row tells it apart from the read ones at a glance, so it takes the info color. That
+			// color is too faint on the selected surface, where the meta keeps the title's
+			emphasis: { info: { ...highlighted, color: themed('font-info') }, title: highlighted },
 		}),
 	].join('\n\n');
 };

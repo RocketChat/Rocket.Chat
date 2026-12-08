@@ -40,34 +40,14 @@ const itemMetaVariants = {
 			textOverflow: 'ellipsis',
 		},
 	},
-	scale: {
-		'small': {
-			fontSize: '0.625rem',
-			lineHeight: '0.75rem',
-			fontWeight: '500',
-			letterSpacing: 0,
-		},
-		'highlighted': {
+	emphasis: {
+		info: {
 			color: '$rcx-font-info',
 			fontWeight: '500',
 		},
-		'highlighted-selected': {
+		title: {
 			color: '$rcx-font-titles-labels',
 			fontWeight: '500',
-		},
-		'small-highlighted': {
-			fontSize: '0.625rem',
-			lineHeight: '0.75rem',
-			fontWeight: '500',
-			letterSpacing: 0,
-			color: '$rcx-font-info',
-		},
-		'small-highlighted-selected': {
-			fontSize: '0.625rem',
-			lineHeight: '0.75rem',
-			fontWeight: '500',
-			letterSpacing: 0,
-			color: '$rcx-font-titles-labels',
 		},
 	},
 } as const;
@@ -79,34 +59,27 @@ const ItemMetaFrame = styled(Text, {
 	variants: itemMetaVariants,
 });
 
-const scaleOf = (small: boolean, highlighted: boolean, selected: boolean) => {
+const emphasisOf = (highlighted: boolean, selected: boolean) => {
 	if (!highlighted) {
-		return small ? 'small' : undefined;
+		return undefined;
 	}
-	if (selected) {
-		return small ? 'small-highlighted-selected' : 'highlighted-selected';
-	}
-	return small ? 'small-highlighted' : 'highlighted';
+	return selected ? 'title' : 'info';
 };
 
 /**
  * Short trailing text, such as a timestamp, count or file size. It never truncates unless `truncate` is set.
  */
 const ItemMeta = (props: ItemMetaProps) => {
-	const { is = 'div', truncate, size = 'default', children } = props;
+	const { is = 'div', truncate, children } = props;
 	const { highlighted, selected } = useItemContext();
-	const small = size === 'small';
-	const classes = joinClasses(
-		`rcx-item__meta${truncate ? ' rcx-item__meta--truncate' : ''}${small ? ' rcx-item__meta--small' : ''}`,
-		props.className,
-	);
-	const scale = scaleOf(small, highlighted, selected);
+	const classes = joinClasses(truncate ? 'rcx-item__meta rcx-item__meta--truncate' : 'rcx-item__meta', props.className);
+	const emphasis = emphasisOf(highlighted, selected);
 
 	// One literal element per tag: the zero-runtime compiler has to know the tag
 	return is === 'span' ? (
 		<ItemMetaFrame
 			truncate={!!truncate}
-			scale={scale}
+			emphasis={emphasis}
 			className={classes}
 			render={
 				<span
@@ -126,7 +99,7 @@ const ItemMeta = (props: ItemMetaProps) => {
 	) : (
 		<ItemMetaFrame
 			truncate={!!truncate}
-			scale={scale}
+			emphasis={emphasis}
 			className={classes}
 			render={
 				<div
