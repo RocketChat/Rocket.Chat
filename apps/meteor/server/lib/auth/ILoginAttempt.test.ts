@@ -98,13 +98,13 @@ describe('isLoginAttempt', () => {
 		});
 
 		it('accepts a connection without clientAddress', () => {
-	expect(isLoginAttempt(attempt({ resume: 'token123' }, { connection: {} }))).to.be.true;
-        });
+			expect(isLoginAttempt(attempt({ resume: 'token123' }, { connection: {} }))).to.be.true;
+		});
 
-    it('accepts a connection with undefined or null clientAddress', () => {
-	expect(isLoginAttempt(attempt({ resume: 'token123' }, { connection: { clientAddress: undefined } }))).to.be.true;
-	expect(isLoginAttempt(attempt({ resume: 'token123' }, { connection: { clientAddress: null } }))).to.be.true;
-});
+		it('accepts a connection with undefined or null clientAddress', () => {
+			expect(isLoginAttempt(attempt({ resume: 'token123' }, { connection: { clientAddress: undefined } }))).to.be.true;
+			expect(isLoginAttempt(attempt({ resume: 'token123' }, { connection: { clientAddress: null } }))).to.be.true;
+		});
 
 		it('rejects a non-string clientAddress', () => {
 			expect(isLoginAttempt(attempt({ resume: 'token123' }, { connection: { clientAddress: { $ne: '' } } }))).to.be.false;
