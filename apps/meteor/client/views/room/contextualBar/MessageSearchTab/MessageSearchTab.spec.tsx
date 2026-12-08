@@ -534,6 +534,8 @@ describe('MessageSearchTab in an encrypted room that this device does not index'
 	afterEach(() => {
 		mockChosenRooms = ['r1'];
 		mockDesktopIndexRoom = jest.fn();
+		mockIndexStatus = undefined;
+		mockOpenSettings.mockClear();
 	});
 
 	it('asks the user to index the room, and starts it on a click', async () => {
@@ -571,6 +573,19 @@ describe('MessageSearchTab in an encrypted room that this device does not index'
 
 		await userEvent.click(await screen.findByRole('button', { name: 'E2E_Local_Search_Open_Settings' }));
 
+		expect(mockOpenSettings).toHaveBeenCalledTimes(1);
+	});
+
+	it('does not ask to index the room while the index is unavailable, and keeps the warning with its settings action', async () => {
+		mockBackend = undefined;
+		mockIndexStatus = 'unavailable';
+		renderTab();
+
+		expect(await screen.findByText(/^Local search is off on this computer/)).toBeInTheDocument();
+		expect(screen.queryByText('E2E_Local_Search_Room_Not_Chosen_Title')).not.toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'E2E_Local_Search_Index_Room' })).not.toBeInTheDocument();
+
+		await userEvent.click(screen.getByRole('button', { name: 'E2E_Local_Search_Open_Settings' }));
 		expect(mockOpenSettings).toHaveBeenCalledTimes(1);
 	});
 
