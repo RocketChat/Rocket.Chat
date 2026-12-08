@@ -11,6 +11,9 @@ export type AICenterCapabilityCardProps = {
 	href: string;
 };
 
+/**
+ * An AI capability on the AI center overview, named for assistive technology by its title and description.
+ */
 const AICenterCapabilityCard = ({ icon, title, description, status, actionLabel, href }: AICenterCapabilityCardProps): ReactElement => {
 	const titleId = useId();
 	const descriptionId = useId();

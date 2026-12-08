@@ -23,7 +23,8 @@ Screens compose named layout containers. They don't lay themselves out with `Box
 | a callout that is a modal's whole content                           | `ModalCalloutContent`                                                                                                       |
 | a row of a `role='list'` container that isn't a Fuselage item       | `ListRow`                                                                                                                   |
 | a list whose rows the arrow keys move between, as a Virtuoso `List` | `NavigableList`                                                                                                             |
-| a page's or a tab's content in a centred column                     | `ContentColumn` (`size='form'`, 600px; `size='wide'`, 640px)                                                                |
+| a page's or a tab's content in a centred column                     | `ContentColumn` (`size='form'`, 600px; `size='wide'`, 640px; `padded` for 24px above and below; `fill` for a table that scrolls with its pagination at the bottom) |
+| a column whose last block takes the remaining height and scrolls    | `FillingColumn` (`gap`)                                                                                                                                             |
 | things in a row or a column, inside a container                     | `Stack` (`direction`, `gap`, `align`, `justify`, `wrap`, and `is` for the element: `section`, `ul`, `li`, `form`…)          |
 | buttons side by side                                                | `ButtonGroup` (`stretch='equal'` for equal widths)                                                                          |
 | a grid of cards                                                     | `CardGrid` › `Card`                                                                                                         |
