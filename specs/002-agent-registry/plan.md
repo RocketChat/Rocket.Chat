@@ -36,7 +36,7 @@ actions and create need 2FA. See [contracts/admin-agents-api.md](contracts/admin
 
 **Constraints**: No growth of the user document on the hot path. No model calls another model.
 
-**Scale/Scope**: No list grows with the user count. `channelIds` and `accessRoles` grow only by admin choice.
+**Scale/Scope**: No list grows with the user count. `draftChannelIds` and `accessRoles` grow only by admin choice.
 
 ## Constitution Check
 

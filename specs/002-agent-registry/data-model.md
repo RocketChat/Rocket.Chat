@@ -23,7 +23,7 @@ Each agent is one user. The service creates it at Save draft, to reserve the use
 | `agent.ownerId` | `IUser['_id']` | Defaults to the creator (FR-014). |
 | `agent.createdBy` | `IUser['_id']` | FR-027. |
 | `agent.scope` | `'dms' \| 'channels' \| 'channels_and_dms'` | FR-019. |
-| `agent.channelIds` | `IRoom['_id'][]` | Empty when `scope` is `'dms'`. Saved while Draft (FR-040). |
+| `agent.draftChannelIds` | `IRoom['_id'][]` | Empty when `scope` is `'dms'`. Saved while Draft (FR-040). |
 | `agent.accessRoles` | `['*'] \| IRole['_id'][]` | Required. See the access rules. |
 
 `createdAt` and `_updatedAt` come from the user. `_updatedAt` drives the default sort (FR-006).
@@ -49,12 +49,17 @@ The service creates one custom role per agent, with the agent.
 | `name` | `agent:<username>` |
 | `scope` | `'Users'` |
 | `description` | Empty, so the role is never public. |
-| `protected` | `true` |
+| `hidden` | `true`. A new optional `IRole` field. `protected` stays reserved for built-in roles. |
 
 Rules:
 
-- Only the agent screen changes who holds the role. Administration › Roles refuses it.
-- The role holds no permissions. The permissions table hides it.
+- No role list or role picker shows a `hidden` role: not Administration › Roles, not the user
+  edit form, not any other screen that lists roles. So no screen offers an edit or delete for one.
+- A user's role tags never show a `hidden` role on the message header, the user card, the user
+  info panel in a room, or the OAuth consent screen. The admin screens are a deferred decision.
+- Only the agent screen changes who holds the role. The role endpoints refuse holder changes to a `hidden` role.
+- `roles.delete` refuses a `hidden` role. Only Delete agent removes it.
+- The role holds no permissions. The permissions table hides every `hidden` role.
 - Delete agent deletes the role and removes it from every user.
 
 ### Approval request (new, `rocketchat_agent_approvals`)
@@ -82,19 +87,21 @@ for the badge (FR-064); `{ state: 1, expiresAt: 1 }` for the expiry job.
 - `accessRoles` is `['*']`, or a list of role ids. It never mixes the two.
 - Anyone who can edit the agent may add any `scope: 'Users'` role.
 - Every role id names a role with `scope: 'Users'`. A save rejects room roles.
-- An empty list means nobody. A draft may save with it. Activate rejects it.
-- The access picker offers the `agent:<username>` role by default.
-- When an admin deletes a role, the service removes its id from every agent.
+- An empty list means only the owner. Save draft and Activate both accept it.
+- The access picker offers the `agent:<username>` role by default. It never offers another agent's role.
+- When an admin deletes a role, a background job removes its id from every agent. The delete
+  does not wait for it. Until the job runs, the stale id grants nothing: no user holds a deleted role.
 
+- The owner always qualifies, whatever `accessRoles` holds.
 - Only human users qualify. An asker whose `type` is `'agent'`, `'bot'` or `'app'` never qualifies.
 - `'*'` excludes holders of the `guest` role. A picked role still applies to guests who hold it.
 
-**May user U use agent X?** U is human, and either `accessRoles` is `['*']` and U does not hold
-`guest`, or `accessRoles` shares an id with `U.roles`.
+**May user U use agent X?** U is human, and U is the owner, or `accessRoles` is `['*']` and U does
+not hold `guest`, or `accessRoles` shares an id with `U.roles`.
 
 **Mention suggestions for U** (FR-043): one `Users` query,
-`{ type: 'agent', 'agent.accessRoles': { $in: [...U.roles] } }`, with `'*'` added to the list
-unless U holds `guest`. The service skips the query for non-human askers. The status rules for
+`{ type: 'agent', $or: [{ 'agent.ownerId': U._id }, { 'agent.accessRoles': { $in: [...U.roles] } }] }`,
+with `'*'` added to the list unless U holds `guest`. The service skips the query for non-human askers. The status rules for
 greyed-out agents (FR-057) apply on top.
 
 ## State transitions
@@ -103,7 +110,7 @@ greyed-out agents (FR-057) apply on top.
 |------|-------|----|---------------|
 | — | Save draft | `draft` | false |
 | — | Activate on create | `active` | true |
-| `draft` | Activate, owner active | `active`, joins `channelIds` (FR-042) | true |
+| `draft` | Activate, owner active | `active`, joins `draftChannelIds` (FR-042) | true |
 | `active` | Disable | `disabled`, pending approvals → `cancelled` | false |
 | `disabled` | Activate, owner active | `active` | true |
 | any | Owner deactivated | `disabled`, `noOwner: true`, pending approvals → `cancelled` | false |

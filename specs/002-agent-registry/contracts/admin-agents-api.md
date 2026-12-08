@@ -133,7 +133,7 @@ Body:
 | `bio` | `string`, optional | `maxLength: 200` (FR-013). |
 | `ownerId` | `string`, optional | Defaults to the caller (FR-014). Must be an active human user. |
 | `scope` | `AgentScope` | FR-019. |
-| `channelIds` | `string[]` | `maxItems: 100`. Must be empty when `scope` is `'dms'`. |
+| `draftChannelIds` | `string[]` | `maxItems: 100`. Must be empty when `scope` is `'dms'`. |
 | `access` | `AgentAccessInput` | FR-021. |
 | `agentRoleUserIds` | `string[]`, optional | `maxItems: 100`. First holders of the agent role. Requires `includeAgentRole`. |
 | `activate` | `boolean` | `false` is Save draft, `true` is Activate (FR-015). |
@@ -154,7 +154,7 @@ The avatar uses the existing `users.setAvatar` with `userId`, after the create.
 
 ### `POST agents.update`
 
-Body: `{ agentId: string }` plus any of `name`, `bio`, `ownerId`, `scope`, `channelIds`,
+Body: `{ agentId: string }` plus any of `name`, `bio`, `ownerId`, `scope`, `draftChannelIds`,
 `access`, `agentRole`.
 
 | Field | Type | Rule |
@@ -172,7 +172,7 @@ leave it, and an added channel makes it join.
 
 Body: `{ agentId: string }`.
 
-Rejects when the agent has `noOwner` (FR-063a) or when the access resolves to nobody.
+Rejects when the agent has `noOwner` (FR-063a). An empty access list is valid: the owner always qualifies.
 An agent may activate with a channel scope and no channels.
 
 200: `{ agent: AgentDetails; joinedChannelsCount: number }` (FR-036, FR-042).
@@ -224,7 +224,6 @@ Body: `{ agentId: string }`. Removes the token and keeps the settings (FR-032). 
 | `error-agent-invalid-role` | A role id is unknown or has a scope other than `'Users'`. | `{ field: 'access', roleIds }` |
 | `error-agent-invalid-owner` | The owner is inactive, not human, or unknown. | `{ field: 'ownerId' }` |
 | `error-agent-no-owner` | Activate on an agent flagged `noOwner` (FR-063a). | |
-| `error-agent-no-access` | Activate with access that resolves to nobody. | `{ field: 'access' }` |
 | `error-agent-invalid-status` | The action does not fit the current status, for example Disable on a draft. | `{ status }` |
 | `error-agent-token-exists` | Generate when a token exists. | |
 | `error-agent-no-token` | Regenerate when no token exists. | |

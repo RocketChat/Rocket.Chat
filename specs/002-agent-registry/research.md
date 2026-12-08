@@ -40,8 +40,8 @@ The question is narrower: where do the agent-only fields live?
 - `['*']` means all users.
 - Otherwise the array holds `_id`s of `scope: 'Users'` roles (F12). A user may use the agent
   when `user.roles` contains one of them.
-- An empty array means nobody. A draft may save with an empty array. Activate needs at least
-  one entry.
+- An empty array means only the owner. The owner always qualifies (confirmed 2026-12-08).
+  Save draft and Activate both accept an empty array.
 - `'*'` never mixes with role ids.
 - "All users except selected" is dropped.
 
@@ -51,9 +51,14 @@ synced from LDAP or SAML.
 
 Rules for the `agent:<username>` role (confirmed):
 
-1. Only the agent screen changes who holds it. Administration › Roles refuses it (F15).
+1. Only the agent screen changes who holds it. The role endpoints refuse holder changes to it (F15).
 2. Nobody can grant it permissions. The permissions table hides it.
 3. Its description stays empty, so it never counts as a public role (F14).
+4. It carries `hidden: true`, a new `IRole` field. `protected` stays reserved for built-in roles.
+   No role list or role picker shows it, Administration › Roles and the user edit form included,
+   so no screen offers an edit or delete for it. `roles.delete` refuses it, because nothing
+   could recreate a deleted access role. Only Delete agent removes it.
+   The agent's access picker offers its own role, never another agent's (confirmed 2026-12-08).
 
 **Rationale**:
 
@@ -77,12 +82,13 @@ Rules for the `agent:<username>` role (confirmed):
 
 **Follow-ups**:
 
-- When an admin deletes a role, the service removes its id from every agent.
+- When an admin deletes a role, a background job removes its id from every agent. The delete
+  does not wait for it (confirmed 2026-12-08).
 - Room roles such as `moderator` are out of scope. The picker hides them, and a save rejects them.
 
 ## Decision 2 — Where the agent fields live (confirmed: Option A)
 
-The access decision removes both unbounded user lists. The only list left is `channelIds`,
+The access decision removes both unbounded user lists. The only list left is `draftChannelIds`,
 and admins pick those by hand.
 
 ### Option A — Embed in the user document (chosen)
@@ -95,7 +101,7 @@ agent?: {
   ownerId: IUser['_id'];
   createdBy: IUser['_id'];
   scope: 'dms' | 'channels' | 'channels_and_dms';
-  channelIds: IRoom['_id'][];
+  draftChannelIds: IRoom['_id'][];
   accessRoles: ['*'] | IRole['_id'][];
 };
 ```
@@ -167,7 +173,13 @@ Small fields on the user, lists in a side collection. Without user lists, it col
 
 ## Points to decide
 
-None in the data model.
+- Deferred: does Activate clear `draftChannelIds` after the agent joins them?
+- Deferred: do these admin screens show a user's `hidden` roles?
+  - Admin › Users, the user info panel (`AdminUserInfoWithData.tsx:79`). It falls back to the raw
+    role id when the role store lacks the role.
+  - Admin › Users, the Roles column of the table (`UsersTableRow.tsx:58`).
+  - Admin › Moderation, the report info (`UserReportInfo.tsx:96`). It shows raw role ids for every
+    role today.
 
 ## Contracts — choices to confirm
 
@@ -198,4 +210,4 @@ Each row is an agent's choice and stays a gap until a person confirms it. The St
 | C10 | `total` and `activeCount` ignore the list filters. | Counts that follow the filters. | Open |
 | C11 | Sort by status is alphabetical on the stored value. | A fixed order: Active, Draft, Disabled. | Open |
 | C12 | Activate rejects a channel scope with no channels. | Activate with no channels. | Rejected (2026-12-07): Activate allows no channels. |
-| C13 | `channelIds`, `agentRoleUserIds` and each `agentRole` list cap at 100 items. | Another cap. | Open |
+| C13 | `draftChannelIds`, `agentRoleUserIds` and each `agentRole` list cap at 100 items. | Another cap. | Open |
