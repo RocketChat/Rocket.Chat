@@ -10,6 +10,7 @@ import { validateForbiddenErrorResponse } from '@rocket.chat/rest-typings';
 import type { JoinPathPattern, Method } from '@rocket.chat/rest-typings';
 import { wrapExceptions } from '@rocket.chat/tools';
 import type { ValidateFunction } from 'ajv';
+import type { Next } from 'hono';
 import { Accounts } from 'meteor/accounts-base';
 import { DDP } from 'meteor/ddp';
 import { DDPCommon } from 'meteor/ddp-common';
@@ -48,7 +49,7 @@ import {
 	hasRouteRateLimiter,
 	updateRouteRateLimiterOptions,
 } from './lib/routeRateLimiters';
-import type { APIActionContext } from './router';
+import type { APIActionContext, HonoContext } from './router';
 import { RocketChatAPIRouter } from './router';
 import { isObject } from '../../lib/utils/isObject';
 import { checkCodeForUser } from '../lib/2fa/code';
@@ -759,11 +760,6 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 						const authToken = this.request.headers.get('x-auth-token');
 						this.token = hashLoginToken(String(authToken));
 
-						const objectForRateLimitMatch = {
-							IPAddr: this.requestIp,
-							route: api.getFullRouteName(route, this.request.method.toLowerCase()),
-						};
-
 						let result;
 
 						const connection = { ...generateConnection(this.requestIp, this.request.headers), token: this.token };
@@ -773,8 +769,6 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 							if (options.deprecation) {
 								parseDeprecation(this, options.deprecation);
 							}
-
-							await api.enforceRateLimit(objectForRateLimitMatch, this.request, this.response, this.userId);
 
 							if (_options.validateParams) {
 								const requestMethod = this.request.method as Method;
@@ -844,6 +838,23 @@ export class APIClass<TBasePath extends string = '', TOperations extends Record<
 					permissionsMiddleware(_options as TypedOptions),
 					licenseRequired(_options as TypedOptions, License),
 					license(_options as TypedOptions, License),
+					async (c: HonoContext, next: Next) => {
+						try {
+							await api.enforceRateLimit(
+								{ IPAddr: c.get('remoteAddress'), route: api.getFullRouteName(route, c.req.method.toLowerCase()) },
+								c.req.raw,
+								c.res,
+								c.get('user')?._id,
+							);
+						} catch (e) {
+							if (!isClientSafeError(e) || e.error !== 'error-too-many-requests') {
+								throw e;
+							}
+							const { body, statusCode } = api.tooManyRequests(e.message);
+							return c.json(body, statusCode);
+						}
+						return next();
+					},
 					(operations[method as keyof Operations<TPathPattern, TOptions>] as Record<string, any>).action,
 				);
 				this._routes.push({
