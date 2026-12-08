@@ -12288,9 +12288,15 @@ __metadata:
   resolution: "@rocket.chat/ui-conference@workspace:packages/ui-conference"
   dependencies:
     "@react-aria/focus": "npm:^3.19.1"
+    "@react-aria/gridlist": "npm:^3.10.1"
+    "@react-aria/i18n": "npm:^3.12.5"
+    "@react-aria/selection": "npm:^3.22.0"
     "@react-aria/visually-hidden": "npm:^3.8.19"
+    "@react-stately/collections": "npm:^3.12.1"
+    "@react-stately/list": "npm:^3.11.2"
     "@rocket.chat/core-typings": "workspace:^"
     "@rocket.chat/css-in-js": "workspace:^"
+    "@rocket.chat/emitter": "workspace:~"
     "@rocket.chat/fuselage": "workspace:~"
     "@rocket.chat/fuselage-forms": "workspace:^"
     "@rocket.chat/fuselage-hooks": "workspace:^"
@@ -12325,9 +12331,15 @@ __metadata:
     typescript: "npm:~7.0.2"
   peerDependencies:
     "@react-aria/focus": "*"
+    "@react-aria/gridlist": "*"
+    "@react-aria/i18n": "*"
+    "@react-aria/selection": "*"
     "@react-aria/visually-hidden": "*"
+    "@react-stately/collections": "*"
+    "@react-stately/list": "*"
     "@rocket.chat/core-typings": "workspace:^"
     "@rocket.chat/css-in-js": "workspace:^"
+    "@rocket.chat/emitter": "workspace:~"
     "@rocket.chat/fuselage": 2.0.0
     "@rocket.chat/fuselage-forms": 3.0.0
     "@rocket.chat/fuselage-hooks": 0.44.1

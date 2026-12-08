@@ -9,6 +9,8 @@ export type CallSelf = {
 	avatarUrl?: string;
 	muted: boolean;
 	cameraOn: boolean;
+	/** On its way on, but not sending yet. */
+	cameraStarting?: boolean;
 	screenSharing: boolean;
 	/** Whether the audio of the screen they share is silenced. Undefined while no screen audio is being shared. */
 	screenAudioMuted?: boolean;

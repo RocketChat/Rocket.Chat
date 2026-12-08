@@ -5,6 +5,8 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { action } from 'storybook/actions';
 
+import type { BackgroundEffectFixture } from './backgroundFixtures.js';
+import { FakeBackgroundEffectProvider } from './backgroundFixtures.js';
 import { JOHN_DOE_ID } from './storyFixtures.js';
 import CallPinScope from '../call/CallPinScope.js';
 import type { CallActions, CallDiagnosticsData, CallSelf, CallState, RemoteParticipantInfo } from '../call/context.js';
@@ -165,6 +167,7 @@ export type CallFixture = {
 	deviceSelection?: Partial<DeviceSelection>;
 	videoQuality?: Partial<VideoQualitySelection>;
 	noiseSuppression?: Partial<NoiseSuppressionSelection>;
+	backgroundEffect?: BackgroundEffectFixture;
 	diagnostics?: CallDiagnosticsData | null;
 };
 
@@ -173,6 +176,7 @@ const CallContexts = ({
 	deviceSelection,
 	videoQuality,
 	noiseSuppression,
+	backgroundEffect,
 	diagnostics = null,
 	children,
 }: CallFixture & { children: ReactNode }) => {
@@ -189,9 +193,11 @@ const CallContexts = ({
 				<DeviceSelectionProvider value={devices}>
 					<VideoQualityProvider value={quality}>
 						<NoiseSuppressionProvider value={noise}>
-							<CallDiagnosticsProvider value={diagnostics}>
-								<CallPinScope>{children}</CallPinScope>
-							</CallDiagnosticsProvider>
+							<FakeBackgroundEffectProvider {...backgroundEffect}>
+								<CallDiagnosticsProvider value={diagnostics}>
+									<CallPinScope>{children}</CallPinScope>
+								</CallDiagnosticsProvider>
+							</FakeBackgroundEffectProvider>
 						</NoiseSuppressionProvider>
 					</VideoQualityProvider>
 				</DeviceSelectionProvider>
@@ -210,6 +216,7 @@ export const withCall =
 			deviceSelection={fixture.deviceSelection}
 			videoQuality={fixture.videoQuality}
 			noiseSuppression={fixture.noiseSuppression}
+			backgroundEffect={fixture.backgroundEffect}
 			diagnostics={fixture.diagnostics}
 		>
 			<Story />

@@ -5,6 +5,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 
 import ConferencePanelToggles from './ConferencePanelToggles.js';
 import ConferenceWindowGate from './ConferenceWindowGate.js';
+import BackgroundEffectsPanel from '../backgrounds/BackgroundEffectsPanel.js';
 import CallControls from '../call/CallControls.js';
 import CallHeader from '../call/CallHeader.js';
 import CallPinScope from '../call/CallPinScope.js';
@@ -149,6 +150,7 @@ const ConferenceWindow = () => {
 							    handed down rather than handed in. */}
 								{activePanel === 'chat' && <ChatPanelContext.Provider value={closeChat}>{slots.chat}</ChatPanelContext.Provider>}
 								{activePanel === 'diagnostics' && embeddedCall && <CallDiagnosticsPanel onClose={() => togglePanel('diagnostics')} />}
+								{activePanel === 'backgrounds' && embeddedCall && <BackgroundEffectsPanel onClose={() => togglePanel('backgrounds')} />}
 							</CallPanel>
 						</Box>
 
@@ -156,7 +158,13 @@ const ConferenceWindow = () => {
 						{embeddedCall && (
 							<CallBar
 								centre={
-									<CallControls layout={stageLayout} onLayoutChange={setStageLayout} onOpenDiagnostics={() => togglePanel('diagnostics')} />
+									<CallControls
+										layout={stageLayout}
+										onLayoutChange={setStageLayout}
+										onOpenDiagnostics={() => togglePanel('diagnostics')}
+										// Opens without toggling: the menu entry reads "settings", so a second press closing it would surprise.
+										onOpenBackgrounds={() => setActivePanel('backgrounds')}
+									/>
 								}
 							/>
 						)}
