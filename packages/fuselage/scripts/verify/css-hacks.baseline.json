@@ -63,12 +63,12 @@
 		"displayContents": 0
 	},
 	"CardGroup/CardGroup.styles.scss": {
-		"rules": 15,
-		"nested": 13,
-		"combinators": 3,
+		"rules": 1,
+		"nested": 0,
+		"combinators": 1,
 		"important": 0,
 		"specificityBumps": 0,
-		"negativeMargins": 1,
+		"negativeMargins": 0,
 		"displayContents": 0
 	},
 	"CheckBox/CheckBox.styles.scss": {
