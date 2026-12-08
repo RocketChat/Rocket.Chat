@@ -119,3 +119,15 @@ export type WebFullSpanProps<TContract> = WebProps<TContract, HTMLSpanElement> &
 	Omit<HTMLAttributes<HTMLSpanElement>, keyof TContract | 'style' | 'className' | 'children' | 'color'>;
 /** Every attribute of the surface a dropdown renders but its content, `style` and `color`, with a ref to it. */
 export type WebDropdownSurfaceAttributes = Omit<HTMLAttributes<HTMLElement>, 'children' | 'style' | 'color'> & RefAttributes<HTMLElement>;
+
+/**
+ * A tooltip as the web renders it: the handlers a trigger hangs on it to keep it open, the end of the animation a
+ * positioner runs on it, and where the positioner places it.
+ */
+export type WebTooltipProps<TContract> = WebProps<TContract, HTMLElement> &
+	WebInteractionHandlers<HTMLElement> &
+	Pick<DOMAttributes<HTMLElement>, 'onAnimationEnd'> & {
+		title?: string;
+		/** Where a positioner such as `Position` places the tooltip: no other key reaches it. */
+		style?: PositionStyle;
+	};
