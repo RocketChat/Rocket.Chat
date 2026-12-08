@@ -404,15 +404,6 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
-	"Tile/Tile.styles.scss": {
-		"rules": 5,
-		"nested": 4,
-		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
 	"ToastBar/ToastBar.styles.scss": {
 		"rules": 14,
 		"nested": 9,

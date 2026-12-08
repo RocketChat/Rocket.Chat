@@ -13,6 +13,7 @@ import type {
 
 import type { ElementProps } from './ElementProps';
 import type { WebLinkAttributes, WebPressAlias, WebProps } from './WebAttributes';
+import type { PositionStyle } from '../helpers/pickPositionStyle';
 import type { WebInteractionHandlers } from '../helpers/pickWebInteractionHandlers';
 
 // A frame module names no DOM type, so the props of each element a part renders are bound here.
@@ -27,6 +28,15 @@ type WebContainerProps<TContract, TElement extends Element> = WebProps<TContract
 	Pick<HTMLAttributes<TElement>, 'title' | 'tabIndex' | 'onClick'>;
 
 export type WebDivProps<TContract> = WebContainerProps<TContract, HTMLDivElement>;
+/**
+ * A `div` container a positioner such as `Position` may place: it also takes where the positioner puts it and the end of
+ * the animation it runs on it.
+ */
+export type WebPositionedDivProps<TContract> = WebDivProps<TContract> &
+	Pick<DOMAttributes<HTMLDivElement>, 'onAnimationEnd'> & {
+		/** Where a positioner places the element: no other key reaches it. */
+		style?: PositionStyle;
+	};
 /**
  * A `div` container a toolbar hook drives: it also takes the capture handlers that move the focus between its items with
  * the arrow keys.
