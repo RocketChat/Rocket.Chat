@@ -189,8 +189,8 @@
 		"displayContents": 0
 	},
 	"Message/MessageGenericPreview/MessageGenericPreview.styles.scss": {
-		"rules": 15,
-		"nested": 14,
+		"rules": 3,
+		"nested": 1,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,

@@ -6,6 +6,7 @@ import type {
 	FieldsetHTMLAttributes,
 	FormHTMLAttributes,
 	HTMLAttributes,
+	ImgHTMLAttributes,
 	LabelHTMLAttributes,
 	Ref,
 	RefAttributes,
@@ -131,3 +132,15 @@ export type WebTooltipProps<TContract> = WebProps<TContract, HTMLElement> &
 		/** Where a positioner such as `Position` places the tooltip: no other key reaches it. */
 		style?: PositionStyle;
 	};
+/** Every attribute of a part's element but `style`, which a frame cannot take, for a part whose consumers hand it any of them. */
+type WebEveryAttribute<TElement extends Element, TAttributes> = Omit<TAttributes, 'style'> & RefAttributes<TElement>;
+/** Every attribute of a `div` but `style`, the `Box` styling names included. */
+export type WebEveryDivAttribute = WebEveryAttribute<HTMLDivElement, HTMLAttributes<HTMLDivElement>>;
+/** Every attribute of a part that is a `span` or, with an address, an `a`, but `style`. */
+export type WebEverySpanOrAnchorAttribute = WebEveryAttribute<
+	HTMLSpanElement | HTMLAnchorElement,
+	HTMLAttributes<HTMLSpanElement> & AnchorHTMLAttributes<HTMLAnchorElement>
+>;
+/** Every attribute of an `img` but `style`. */
+export type WebEveryImageAttribute = WebEveryAttribute<HTMLImageElement, ImgHTMLAttributes<HTMLImageElement>>;
+export type WebAnchorRef = Ref<HTMLAnchorElement>;

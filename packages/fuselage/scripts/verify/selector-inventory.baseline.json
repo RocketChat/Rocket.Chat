@@ -1,7 +1,7 @@
 {
 	"rcx-item": [
 		"apps/meteor/client/hooks/useItemListNavigation.ts: rowSelector = '.rcx-item, .rcx-item-group-header',",
-		"packages/fuselage/src/styles/normalize.scss: a:where(:not(.rcx-button, .rcx-item, .rcx-item__link, .rcx-tag)) {"
+		"packages/fuselage/src/styles/normalize.scss: a:where(:not(.rcx-button, .rcx-item, .rcx-item__link, .rcx-tag, .rcx-message-generic-preview__title-link)) {"
 	],
 	"rcx-message": [
 		"apps/meteor/client/hooks/useMessageRowListNavigation.ts: export const messageRowSelector = '.rcx-message[tabindex=\"0\"], .rcx-message-system[tabindex=\"0\"], .rcx-message-thread[tabindex=\"0\"]';",
@@ -23,7 +23,7 @@
 		"apps/meteor/server/routes/avatar/middlewares/browserVersion.ts: .rcx-button--primary {",
 		"packages/fuselage/src/components/ButtonGroup/ButtonGroup.styles.scss: > .rcx-button--square {",
 		"packages/fuselage/src/styles/mixins/button.scss: .rcx-button--content {",
-		"packages/fuselage/src/styles/normalize.scss: a:where(:not(.rcx-button, .rcx-item, .rcx-item__link, .rcx-tag)) {",
+		"packages/fuselage/src/styles/normalize.scss: a:where(:not(.rcx-button, .rcx-item, .rcx-item__link, .rcx-tag, .rcx-message-generic-preview__title-link)) {",
 		"packages/ui-conference/src/preflight/PreflightDeviceMenuButton.tsx: & > .rcx-button--content {",
 		"packages/ui-voip/src/components/Keypad/Key.tsx: > .rcx-button--content {"
 	],
@@ -59,7 +59,10 @@
 	"rcx-icon": [
 		"packages/fuselage/src/components/Button/Button.styles.scss: .rcx-icon--name-loading {"
 	],
+	"rcx-message-generic-preview": [
+		"packages/fuselage/src/styles/normalize.scss: a:where(:not(.rcx-button, .rcx-item, .rcx-item__link, .rcx-tag, .rcx-message-generic-preview__title-link)) {"
+	],
 	"rcx-tag": [
-		"packages/fuselage/src/styles/normalize.scss: a:where(:not(.rcx-button, .rcx-item, .rcx-item__link, .rcx-tag)) {"
+		"packages/fuselage/src/styles/normalize.scss: a:where(:not(.rcx-button, .rcx-item, .rcx-item__link, .rcx-tag, .rcx-message-generic-preview__title-link)) {"
 	]
 }
