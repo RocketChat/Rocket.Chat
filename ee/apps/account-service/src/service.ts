@@ -7,11 +7,11 @@ import polka from 'polka';
 const PORT = process.env.PORT || 3033;
 
 void (async () => {
-	const { db, client } = await getConnection();
+	const { client } = await getConnection();
 
 	startTracing({ service: 'account-service', db: client });
 
-	registerServiceModels(db);
+	registerServiceModels();
 
 	api.setBroker(startBroker());
 

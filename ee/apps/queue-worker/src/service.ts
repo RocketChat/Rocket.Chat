@@ -12,7 +12,7 @@ void (async () => {
 
 	startTracing({ service: 'queue-worker', db: client });
 
-	registerServiceModels(db);
+	registerServiceModels();
 
 	api.setBroker(startBroker());
 

@@ -22,11 +22,11 @@ import { sessionAccounts } from './methods/accounts';
 import { callMeteorMethod } from './methods/meteorFallback';
 
 void (async () => {
-	const { db, client } = await getConnection();
+	const { client } = await getConnection();
 
 	startTracing({ service: 'ddp-streamer', db: client });
 
-	registerServiceModels(db);
+	registerServiceModels();
 
 	api.setBroker(
 		startBroker({

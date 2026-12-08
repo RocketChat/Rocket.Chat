@@ -10,11 +10,11 @@ import { i18n } from './i18n';
 const PORT = process.env.PORT || 3036;
 
 void (async () => {
-	const { db, client } = await getConnection();
+	const { client } = await getConnection();
 
 	startTracing({ service: 'omnichannel-transcript', db: client });
 
-	registerServiceModels(db);
+	registerServiceModels();
 
 	api.setBroker(startBroker());
 
