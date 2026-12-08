@@ -129,6 +129,7 @@ const MessageSearchTab = () => {
 						searchListId={searchListId}
 						isSuccess={localSearch ? localQuery.isSuccess : isSuccess}
 						localSearch={localSearch}
+						localIndexUnavailable={indexStatus === 'unavailable'}
 					/>
 				</ContextualbarSection>
 			)}

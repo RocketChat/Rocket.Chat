@@ -16,9 +16,18 @@ export type MessageSearchFormProps = {
 	isSuccess: boolean;
 	/** True when the room's messages are searched in the local index of decrypted messages. */
 	localSearch?: boolean;
+	/** True when this computer cannot search encrypted messages, so the hint does not say that it does. */
+	localIndexUnavailable?: boolean;
 };
 
-const MessageSearchForm = ({ provider, onSearch, searchListId, isSuccess, localSearch = false }: MessageSearchFormProps) => {
+const MessageSearchForm = ({
+	provider,
+	onSearch,
+	searchListId,
+	isSuccess,
+	localSearch = false,
+	localIndexUnavailable = false,
+}: MessageSearchFormProps) => {
 	const { handleSubmit, register, setFocus, control } = useForm({
 		defaultValues: {
 			searchText: '',
@@ -66,7 +75,7 @@ const MessageSearchForm = ({ provider, onSearch, searchListId, isSuccess, localS
 					{!localSearch && provider.description && (
 						<FieldHint dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(t(provider.description)) }} />
 					)}
-					{localSearch && <FieldHint>{t('E2E_Local_Search_Server_Hint')}</FieldHint>}
+					{localSearch && !localIndexUnavailable && <FieldHint>{t('E2E_Local_Search_Server_Hint')}</FieldHint>}
 				</Field>
 				{globalSearchEnabled && !localSearch && (
 					<Field>

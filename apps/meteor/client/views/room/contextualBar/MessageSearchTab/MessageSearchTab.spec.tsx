@@ -502,6 +502,17 @@ describe('MessageSearchTab while the local index of this device is not open yet'
 		expect(mockOpenSettings).toHaveBeenCalledTimes(1);
 	});
 
+	it('does not say that encrypted messages are searched on this device while the index is unavailable', async () => {
+		mockBackend = undefined;
+		mockIndexExpected = true;
+		mockIndexStatus = 'unavailable';
+		renderTab();
+
+		expect(await screen.findByText(/^Local search is off on this computer/)).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'E2E_Local_Search_Open_Settings' })).toBeInTheDocument();
+		expect(screen.queryByText('E2E_Local_Search_Server_Hint')).not.toBeInTheDocument();
+	});
+
 	it.each(['failed', 'closed'] as const)('offers no settings action in the warning when the index is %s', async (status) => {
 		mockBackend = undefined;
 		mockIndexExpected = true;
