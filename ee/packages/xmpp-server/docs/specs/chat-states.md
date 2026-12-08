@@ -31,19 +31,21 @@ to do.
 
 **Direct messages**
 
-- **R1** Unless R8 has stopped chat states to that partner, when a local user's activity in
-  a room with role `dm` gains `user-typing`, a `<message type='chat'/>` without a body,
-  whose only child is `<composing xmlns='http://jabber.org/protocol/chatstates'/>`, MUST be
-  sent from their JID to `xmppFederation.with`. When the activity loses `user-typing` while
+- **R1** Unless R8 has stopped chat states to that partner, each time a local user's
+  activity in a room with role `dm` is reported with `user-typing`, the repeats the client
+  sends while the user types included, a `<message type='chat'/>` without a body, whose
+  only child is `<composing xmlns='http://jabber.org/protocol/chatstates'/>`, MUST be sent
+  from their JID to `xmppFederation.with`, except when `<composing/>` is already the last
+  state sent to that partner for that room and no message with a body has been sent to
+  them since (the once-per-change rule). When the activity loses `user-typing` while
   `<composing/>` is the last state sent to that partner for that room and no message with a
   body has been sent to them since, and within 2 seconds that user neither sends a message
   with a body in that room nor regains `user-typing`, `<paused/>` MUST be sent the same way.
   A message sent within the window carries `<active/>` (R2) and no `<paused/>` precedes it;
   a stop that follows a message with a body sends nothing, whether or not R8 let that
-  message carry `<active/>`. The activity repeats while the user types, and each repeat
-  counts as gaining `user-typing` again; a state that has already been sent to that partner
-  for that room MUST NOT be sent again until another state or a message with a body has
-  been sent (XEP-0085 §2, §5.1, §5.3, §5.6.3).
+  message carry `<active/>`. The last state sent to a partner for a room is kept across an
+  R8 stop and across R12 and R13 being turned off and on, so the same state is never sent
+  twice in a row (XEP-0085 §2, §5.1, §5.3, §5.6.3).
 - **R2** Every outbound `chat` message with a body ([direct-messages R5, R9](direct-messages.md))
   MUST carry `<active/>` and no other chat state, unless R8 has stopped chat states to that
   partner (XEP-0085 §5.1, §5.3, §5.6.2).
@@ -75,10 +77,10 @@ to do.
 
 **Rooms**
 
-- **R7** When a local member's activity in a room with role `host-muc` gains or loses
-  `user-typing`, the chat state R1 would send MUST be sent instead as a `groupchat` without
-  a body, from `<room>/<username>` to every remote occupant, under the same once-per-change
-  and `<paused/>` window rules. In a room with role `remote-muc` it MUST be sent to the
+- **R7** When a local member's activity in a room with role `host-muc` is reported with
+  `user-typing` or loses it, the chat state R1 would send MUST be sent instead as a
+  `groupchat` without a body, from `<room>/<username>` to every remote occupant, under the
+  same once-per-change and `<paused/>` window rules. In a room with role `remote-muc` it MUST be sent to the
   remote room from the member's session; a member without a session sends nothing
   ([remote-muc](remote-muc.md), [ADR 0009](../adr/0009-one-remote-muc-session-per-local-member.md)).
   A private message to an occupant, chat state or not, is still refused as
@@ -114,9 +116,7 @@ to do.
   from that local user to that partner until the partner sends a message carrying a chat
   state again. The partner's message is a reply when a chat state has been sent from that
   local user to that partner since chat states last stopped to them; a message without a
-  chat state that is not a reply changes nothing. Stopping also forgets the last state sent
-  to that partner, so R1's once-per-change rule and its `<paused/>` condition start over
-  when chat states resume (XEP-0085 §5.1).
+  chat state that is not a reply changes nothing (XEP-0085 §5.1).
 
 **Settings**
 
@@ -124,18 +124,16 @@ to do.
   workspace. It takes precedence over every other requirement in this spec. While it is
   off, no chat state is sent for any user, no inbound chat state
   shows an indicator, and `http://jabber.org/protocol/chatstates` is left out of the
-  answers of R6 and R15 and out of the features R14 hashes. Turning it off forgets the last
-  state sent to every partner and room, so the once-per-change rule and `<paused/>`
-  condition of R1 and R7 start over when it is turned back on, and a user still typing then
-  sends `<composing/>` at the next repeat. A stop under R8 is kept, since it records what
-  the partner sends, not what we choose (XEP-0085 §4; a Rocket.Chat decision, as Matrix
-  federation's `Federation_Service_EDU_Process_Typing`).
+  answers of R6 and R15 and out of the features R14 hashes. Once it is turned back on, a
+  user still typing sends `<composing/>` at the next report, unless R1's once-per-change
+  rule holds it back. A stop under R8 is kept, since it records what the partner sends, not
+  what we choose (XEP-0085 §4; a Rocket.Chat decision, as Matrix federation's
+  `Federation_Service_EDU_Process_Typing`).
 - **R13** A per-user preference, on by default, MUST let each local user stop sending chat
   states. It takes precedence over the requirements that send chat states (R1, R2, R7,
   R11). While it is off for a user, no chat state, `<active/>` included, is sent on their
-  behalf in DMs or rooms; they still see other people's typing. Turning it off forgets the
-  last state sent on that user's behalf, with the same effect on R1, R7 and R8 as R12
-  (XEP-0085 §5.2, §9).
+  behalf in DMs or rooms; they still see other people's typing. Turning it back on resumes
+  sending as R12 says (XEP-0085 §5.2, §9).
 
 **Capabilities**
 
