@@ -1,5 +1,5 @@
 import { composeStories } from '@storybook/react';
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import * as stories from './AudioPlayerControls.stories';
@@ -79,5 +79,53 @@ describe('[AudioPlayerControls Component]', () => {
 		// oxlint-disable-next-line testing-library/prefer-user-event -- user-event cannot move a range input
 		fireEvent.change(range, { target: { value: '18' } });
 		expect(onSeek).toHaveBeenCalledWith(18);
+	});
+
+	it('seeks and exposes fractional progress on a sub-second waveform', () => {
+		const onSeek = jest.fn();
+		const { rerender } = render(<Waveform currentTime={0} durationTime={0.6} onSeek={onSeek} />);
+		const range = screen.getByRole('slider', { name: 'Audio Playback Range' });
+		expect(range).toHaveAttribute('step', 'any');
+		expect(range).toHaveAttribute('aria-valuetext', '0 milliseconds');
+		// oxlint-disable-next-line testing-library/prefer-user-event -- user-event cannot move a range input
+		fireEvent.change(range, { target: { value: '0.3' } });
+		expect(onSeek).toHaveBeenCalledWith(0.3);
+
+		rerender(<Waveform currentTime={0.3} durationTime={0.6} onSeek={onSeek} />);
+		expect(range).toHaveValue('0.3');
+		expect(range).toHaveAttribute('aria-valuetext', '300 milliseconds');
+
+		rerender(<Waveform currentTime={0.8} durationTime={0.6} onSeek={onSeek} />);
+		expect(range).toHaveValue('0.6');
+		expect(range).toHaveAttribute('aria-valuetext', '600 milliseconds');
+	});
+
+	it('moves by one percent with arrow keys and clamps the final step', async () => {
+		const onSeek = jest.fn();
+		const { rerender } = render(<Waveform currentTime={0} durationTime={0.6} onSeek={onSeek} />);
+		const range = screen.getByRole('slider', { name: 'Audio Playback Range' });
+		act(() => range.focus());
+		await userEvent.keyboard('{ArrowRight}');
+		expect(onSeek).toHaveBeenLastCalledWith(0.006);
+
+		rerender(<Waveform currentTime={0.597} durationTime={0.6} onSeek={onSeek} />);
+		await userEvent.keyboard('{ArrowUp}');
+		expect(onSeek).toHaveBeenLastCalledWith(0.6);
+
+		rerender(<Waveform currentTime={0.003} durationTime={0.6} onSeek={onSeek} />);
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(onSeek).toHaveBeenLastCalledWith(0);
+	});
+
+	it.each([1, 24])('keeps native whole-second stepping for a %s-second waveform', async (durationTime) => {
+		const onSeek = jest.fn();
+		render(<Waveform currentTime={0} durationTime={durationTime} onSeek={onSeek} />);
+		const range = screen.getByRole('slider', { name: 'Audio Playback Range' });
+		expect(range).toHaveAttribute('step', '1');
+		expect(range).toHaveAttribute('aria-valuetext', '0:00');
+		act(() => range.focus());
+		await userEvent.keyboard('{ArrowRight}');
+		// jsdom does not implement the native arrow-key action; no custom seek should run.
+		expect(onSeek).not.toHaveBeenCalled();
 	});
 });

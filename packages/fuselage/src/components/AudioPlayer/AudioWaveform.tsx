@@ -1,4 +1,4 @@
-import type { ChangeEvent, FocusEvent } from 'react';
+import type { ChangeEvent, FocusEvent, KeyboardEvent } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 
 import { formatMediaTime } from '../../helpers/formatMediaTime';
@@ -6,6 +6,13 @@ import { Box } from '../Box';
 
 const BAR_WIDTH = 3;
 const MIN_BAR_GAP = 1;
+
+const millisecondFormatter = new Intl.NumberFormat(undefined, {
+	style: 'unit',
+	unit: 'millisecond',
+	unitDisplay: 'long',
+	maximumFractionDigits: 0,
+});
 
 /**
  * Picks how many bars to draw and the whole-pixel gap between them, so every gap
@@ -67,6 +74,28 @@ export type AudioWaveformProps = {
 const AudioWaveform = ({ peaks, value, maxValue, onChange, 'aria-label': ariaLabel }: AudioWaveformProps) => {
 	const [focusVisible, setFocusVisible] = useState(false);
 	const progress = maxValue > 0 ? value / maxValue : 0;
+	const isSubSecond = maxValue > 0 && maxValue < 1;
+	const rangeValue = Math.min(value, maxValue || 0);
+	const valueText =
+		isSubSecond && Number.isFinite(rangeValue) ? millisecondFormatter.format(Math.max(0, rangeValue) * 1000) : formatMediaTime(value);
+
+	const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+		const { key, currentTarget } = event;
+		const horizontal = key === 'ArrowLeft' || key === 'ArrowRight';
+		if (!isSubSecond || (!horizontal && key !== 'ArrowUp' && key !== 'ArrowDown') || event.altKey || event.ctrlKey || event.metaKey) {
+			return;
+		}
+
+		// Keep pointer input unrestricted, but use the same arrow increment in every browser.
+		const direction = key === 'ArrowUp' || key === 'ArrowRight' ? 1 : -1;
+		const rtl = horizontal && getComputedStyle(currentTarget).direction === 'rtl';
+		const current = currentTarget.valueAsNumber;
+		const next = Math.min(maxValue, Math.max(0, current + ((rtl ? -direction : direction) * maxValue) / 100));
+		event.preventDefault();
+		if (next !== current) {
+			onChange(next);
+		}
+	};
 	const [ref, inlineSize] = useInlineSize();
 	const { count, gap } = useMemo(
 		() => (inlineSize === undefined ? { count: peaks.length, gap: MIN_BAR_GAP } : layoutBars(inlineSize, peaks.length)),
@@ -111,10 +140,11 @@ const AudioWaveform = ({ peaks, value, maxValue, onChange, 'aria-label': ariaLab
 				opacity={0}
 				min={0}
 				max={maxValue || 0}
-				step={maxValue > 0 && maxValue < 1 ? 'any' : 1}
-				value={Math.min(value, maxValue || 0)}
+				step={isSubSecond ? 'any' : 1}
+				value={rangeValue}
 				aria-label={ariaLabel}
-				aria-valuetext={formatMediaTime(value)}
+				aria-valuetext={valueText}
+				onKeyDown={handleKeyDown}
 				onChange={(event: ChangeEvent<HTMLInputElement>) => onChange(Number(event.currentTarget.value))}
 				onFocus={(event: FocusEvent<HTMLElement>) => setFocusVisible(event.currentTarget.matches(':focus-visible'))}
 				onBlur={() => setFocusVisible(false)}
