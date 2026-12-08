@@ -176,10 +176,11 @@ to do.
 - **R16** While presence is enabled ([presence R5](presence.md)), a local user's current
   presence, carrying R14's caps, MUST be sent to a DM partner right after the server
   answers that partner's `subscribe` with `subscribed` ([presence R3](presence.md)), and
-  in reply to a `probe` from that partner, as `unavailable` from the user's bare JID with
-  the probe's `id` when the user is offline. A probe from any other JID, or to a username
-  that does not exist, MUST be answered with `<presence type='unsubscribed'/>` from the
-  bare JID it was addressed to, with the probe's `id`, and with nothing else. presence R3,
+  in reply to a `probe` from that partner, as `unavailable` from the user's bare JID when
+  the user is offline. A probe from any other JID, or to a username that does not exist,
+  MUST be answered with `<presence type='unsubscribed'/>` from the bare JID it was
+  addressed to, and with nothing else. An `unavailable` or `unsubscribed` answer carries
+  the probe's `id` when the probe has one, and no `id` otherwise. presence R3,
   R4, R6 and its Out of scope entry "Answering probes" change in the same PR as the code
   (RFC 6121 §3.1.5, §4.3.2, §4.3.2.1, §8.5.1).
 
