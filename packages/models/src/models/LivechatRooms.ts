@@ -29,7 +29,7 @@ import type {
 	UpdateOptions,
 } from 'mongodb';
 
-import { readSecondaryPreferred } from '../readSecondaryPreferred';
+import { readSecondaryPreferred } from '../database/database';
 import type { Updater } from '../updater';
 import { BaseRaw, type TrashStore } from './BaseRaw';
 

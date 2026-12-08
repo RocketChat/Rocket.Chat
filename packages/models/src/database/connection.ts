@@ -2,6 +2,8 @@ import { isTracingEnabled } from '@rocket.chat/tracing';
 import { MongoClient } from 'mongodb';
 import type { Db, MongoClientOptions } from 'mongodb';
 
+import { setDatabase } from './database';
+
 const { MONGO_URL = 'mongodb://localhost:27017/rocketchat' } = process.env;
 
 const name = /^mongodb:\/\/.*?(?::[0-9]+)?\/([^?]*)/.exec(MONGO_URL)?.[1];
@@ -31,6 +33,7 @@ export const getConnection = ((): ((options?: MongoClientOptions) => Promise<{ d
 		if (client == null) {
 			client = await connectDb(options);
 			db = client.db(name);
+			setDatabase({ db, client });
 		}
 
 		// if getConnection was called multiple times before it was connected, wait for the connection

@@ -4,12 +4,13 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 
+import { getDb } from '@rocket.chat/models';
 import type { ObjectId } from 'bson';
 import mime from 'mime-type/with-db';
 import mkdirp from 'mkdirp';
 import type { GridFSBucketReadStream } from 'mongodb';
 
-import { db, GridFSBucket } from '../../../database/utils';
+import { GridFSBucket } from '../../../database/utils';
 import { sanitizeFileName } from './functions/sanitizeFileName';
 
 type IFile = {
@@ -49,7 +50,7 @@ class GridFS implements IRocketChatFileStore {
 	constructor({ name = 'file' } = {}) {
 		this.name = name;
 
-		this.bucket = new GridFSBucket(db, { bucketName: this.name });
+		this.bucket = new GridFSBucket(getDb(), { bucketName: this.name });
 	}
 
 	private async findOne(filename: string) {

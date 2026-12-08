@@ -1,10 +1,9 @@
 import { Agenda } from '@rocket.chat/agenda';
 import type { IUser } from '@rocket.chat/core-typings';
 import type { MainLogger } from '@rocket.chat/logger';
-import { LivechatRooms, Users } from '@rocket.chat/models';
+import { getMongoClient, LivechatRooms, Users } from '@rocket.chat/models';
 import moment from 'moment';
 
-import { client } from '../../../../server/database/utils';
 import { closeRoom } from '../../../../server/lib/omnichannel/closeRoom';
 import { schedulerLogger } from './logger';
 
@@ -29,7 +28,7 @@ export class AutoCloseOnHoldSchedulerClass {
 		}
 
 		this.scheduler = new Agenda({
-			mongo: client.db(),
+			mongo: getMongoClient().db(),
 			db: { collection: SCHEDULER_NAME },
 			defaultConcurrency: 1,
 			processEvery: process.env.TEST_MODE === 'true' || process.env.TEST_MODE === 'api' ? '3 seconds' : '1 minute',
