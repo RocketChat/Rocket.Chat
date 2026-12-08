@@ -1,5 +1,5 @@
 /* oxlint-disable jsx-a11y/label-has-associated-control -- the consumer sets the control of the row */
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 import { isValidElement, useCallback, useMemo, useState } from 'react';
 import type { ElementType, ReactNode } from 'react';
 

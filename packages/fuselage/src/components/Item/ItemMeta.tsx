@@ -1,4 +1,4 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 
 import type { ItemMetaContract } from './Item.contract';
 import { useItemContext } from './ItemContext';

@@ -1,4 +1,4 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 import { useContext } from 'react';
 
 import type { MessagePartContract } from './Message.contract';

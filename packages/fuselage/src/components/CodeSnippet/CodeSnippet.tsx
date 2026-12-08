@@ -1,4 +1,4 @@
-import { styled, Text, View } from '@tamagui/web';
+import { styled, Text, View } from '@tamagui/core';
 import type { ReactElement } from 'react';
 
 import type { CodeSnippetContract } from './CodeSnippet.contract';

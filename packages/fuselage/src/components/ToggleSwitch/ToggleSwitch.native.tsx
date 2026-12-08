@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 import { useState } from 'react';
 import { Pressable, Text } from 'react-native';
 

@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 
 import type { TableColumnWidth } from './Table.contract';
 import { TableStickyContext } from './TableContext';

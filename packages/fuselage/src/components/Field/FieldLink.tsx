@@ -1,4 +1,4 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 
 import { FieldContext } from './Field';
 import type { FieldLinkContract } from './Field.contract';

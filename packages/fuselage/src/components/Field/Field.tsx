@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 import { createContext } from 'react';
 
 import type { FieldContract } from './Field.contract';

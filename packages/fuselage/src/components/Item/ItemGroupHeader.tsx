@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 import { useCallback, useState } from 'react';
 
 import type { ItemGroupHeaderContract } from './Item.contract';

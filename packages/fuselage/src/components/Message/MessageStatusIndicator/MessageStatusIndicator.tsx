@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 import { Children } from 'react';
 
 import type { MessageStatusIndicatorContract } from './MessageStatusIndicator.contract';

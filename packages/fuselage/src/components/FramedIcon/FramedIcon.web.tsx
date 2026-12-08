@@ -1,4 +1,4 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 
 import type { FramedIconProps } from './FramedIcon';
 import { framedIconKinds } from './FramedIcon.contract';

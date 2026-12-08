@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 import { useMemo } from 'react';
 
 import type { ItemGroupContract } from './Item.contract';

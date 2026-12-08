@@ -1,4 +1,4 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 
 import { useElementDisabled } from './useElementDisabled';
 import { mergeRefs } from '../../helpers/mergeRefs';

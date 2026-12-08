@@ -14,6 +14,7 @@
 	"dependencies": {
 		"@rocket.chat/fuselage": "workspace:^",
 		"@rocket.chat/icons": "workspace:~",
+		"@tamagui/core": "3.0.18",
 		"@tamagui/web": "3.0.18",
 		"expo": "~58.0.23",
 		"expo-dev-client": "~58.0.18",

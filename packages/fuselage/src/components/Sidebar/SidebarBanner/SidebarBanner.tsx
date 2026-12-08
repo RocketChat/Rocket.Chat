@@ -1,4 +1,4 @@
-import { styled, Text, View } from '@tamagui/web';
+import { styled, Text, View } from '@tamagui/core';
 
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';

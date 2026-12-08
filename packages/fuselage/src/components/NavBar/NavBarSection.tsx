@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 import { Fragment } from 'react';
 import { isElement } from 'react-is';
 import flattenChildren from 'react-keyed-flatten-children';

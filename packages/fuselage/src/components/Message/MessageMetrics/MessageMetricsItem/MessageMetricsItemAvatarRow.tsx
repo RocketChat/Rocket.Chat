@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 
 import { ariaAndDataAttributes } from '../../../../helpers/ariaAndDataAttributes';
 import { cx } from '../../../../helpers/composeClassNames';

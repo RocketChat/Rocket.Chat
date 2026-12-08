@@ -1,4 +1,4 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 
 import type { ItemDropSlotContract } from './Item.contract';
 import type { ItemPartProps } from './types';

@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 
 import type { ItemDragHandleContract } from './Item.contract';
 import { useItemContext } from './ItemContext';

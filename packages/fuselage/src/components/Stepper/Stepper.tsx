@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 import { useCallback, useMemo, useState } from 'react';
 
 import type { StepperContract } from './Stepper.contract';

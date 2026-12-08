@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 
 import { FieldContext } from './Field';
 import type { FieldRowContract } from './Field.contract';

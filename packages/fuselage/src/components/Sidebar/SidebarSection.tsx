@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 
 import type { SidebarSectionContract } from './Sidebar.contract';
 import { SidebarDivider } from './SidebarDivider';
