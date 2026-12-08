@@ -1,7 +1,7 @@
 import type { IStats, IWorkspaceInfo, Serialized } from '@rocket.chat/core-typings';
 import type { IInstance } from '@rocket.chat/rest-typings';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
-import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 
 const useServerInfoQueryOptions = () => {
 	const getServerInfo = useEndpoint('GET', '/info');
@@ -70,15 +70,5 @@ export const useWorkspaceInfo = ({ refreshStatistics }: { refreshStatistics?: bo
 				},
 			},
 		] as const,
-	});
-};
-
-export const useRefreshStatistics = () => {
-	const queryClient = useQueryClient();
-	return useMutation({
-		mutationFn: () =>
-			queryClient.invalidateQueries({
-				queryKey: ['info', 'statistics'],
-			}),
 	});
 };
