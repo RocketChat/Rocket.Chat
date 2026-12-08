@@ -170,15 +170,6 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
-	"Grid/Grid.styles.scss": {
-		"rules": 5,
-		"nested": 1,
-		"combinators": 1,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 2,
-		"displayContents": 0
-	},
 	"InputBox/InputBox.styles.scss": {
 		"rules": 8,
 		"nested": 3,
