@@ -11,9 +11,8 @@ import { toSearchDoc } from '../../../../lib/e2eeSearch/toSearchDoc';
 
 let mockBackend: ISearchIndexBackend | undefined;
 let mockProgress: SearchIndexProgress | undefined;
-let mockEncryptedAtRest: boolean | undefined;
 let mockIndexExpected = false;
-let mockIndexStatus: 'closed' | 'opening' | 'failed' | undefined;
+let mockIndexStatus: 'closed' | 'opening' | 'failed' | 'unavailable' | undefined;
 let mockChosenRooms: string[] = ['r1'];
 const mockStartIndexing = jest.fn(async (_rid: string) => true);
 let mockDesktopIndexRoom: (() => void) | undefined = jest.fn();
@@ -78,10 +77,6 @@ jest.mock('../../../../lib/e2eeSearch/desktopSearchIndexBackend', () => ({
 	getSearchIndexBackend: () => ({ indexRoom: mockDesktopIndexRoom }),
 }));
 
-jest.mock('./hooks/useLocalSearchIndexEncryptedAtRest', () => ({
-	useLocalSearchIndexEncryptedAtRest: () => mockEncryptedAtRest,
-}));
-
 jest.mock('../../contexts/RoomContext', () => ({
 	useRoom: () => ({ _id: 'r1', t: 'p', name: 'secret', encrypted: true }),
 	useRoomSubscription: () => undefined,
@@ -133,7 +128,8 @@ const renderTab = (dispatchToast: (...args: unknown[]) => void = () => undefined
 				Encrypted_content_cannot_be_searched: 'Encrypted content cannot be searched.',
 				E2E_Local_Search_Room_Indexed_Since: 'Results include every message since {{date}}. Older messages are still being indexed.',
 				E2E_Local_Search_Room_Not_Indexed_Yet: 'Older messages of this room are not indexed yet.',
-				E2E_Local_Search_Memory_Only: 'On this device, the app keeps the search index in memory only and builds it again after a restart.',
+				E2E_Local_Search_Unavailable:
+					'Local search is off on this computer, because the system keyring cannot protect the search index. Open the app settings to see how to turn it on.',
 			})
 			.build(),
 	});
@@ -164,7 +160,6 @@ describe('MessageSearchTab local search', () => {
 	afterEach(() => {
 		mockBackend = undefined;
 		mockProgress = undefined;
-		mockEncryptedAtRest = undefined;
 		jest.restoreAllMocks();
 	});
 
@@ -380,26 +375,6 @@ describe('MessageSearchTab local search', () => {
 		await new Promise((resolve) => setTimeout(resolve, 100));
 		expect(screen.queryByText('E2E_Local_Search_Room_Indexed_Title')).not.toBeInTheDocument();
 	});
-
-	it('shows a note when the index is kept in memory only (encryptedAtRest false)', async () => {
-		mockEncryptedAtRest = false;
-		renderTab();
-
-		expect(await screen.findByText(/in memory only/)).toHaveTextContent(
-			'On this device, the app keeps the search index in memory only and builds it again after a restart.',
-		);
-	});
-
-	it.each([
-		['the index is encrypted at rest', true],
-		['the open result is not known', undefined],
-	])('shows no memory-only note when %s', async (_case, value) => {
-		mockEncryptedAtRest = value;
-		renderTab();
-
-		expect(await screen.findByRole('textbox', { name: 'Search_Messages' })).toBeInTheDocument();
-		expect(screen.queryByText(/in memory only/)).not.toBeInTheDocument();
-	});
 });
 
 describe('MessageSearchTab local search of file messages', () => {
@@ -457,6 +432,7 @@ describe('MessageSearchTab while the local index of this device is not open yet'
 	afterEach(() => {
 		mockIndexExpected = false;
 		mockIndexStatus = undefined;
+		mockOpenSettings.mockClear();
 	});
 
 	it('shows the server hits before the index opens', async () => {
@@ -506,20 +482,43 @@ describe('MessageSearchTab while the local index of this device is not open yet'
 			expect(document.querySelector('.rcx-throbber__circle')).toBeNull();
 		},
 	);
+
+	it('says that local search is off on this computer when the index is unavailable, and opens the desktop settings', async () => {
+		mockBackend = undefined;
+		mockIndexExpected = true;
+		mockIndexStatus = 'unavailable';
+		renderTab();
+
+		await userEvent.type(screen.getByRole('textbox', { name: 'Search_Messages' }), 'secret');
+
+		expect(screen.getByText(/^Local search is off on this computer/)).toBeInTheDocument();
+		expect(screen.queryByText('E2E_Local_Search_Index_Closed')).not.toBeInTheDocument();
+		expect(await screen.findByText('No_results_found')).toBeInTheDocument();
+
+		await userEvent.click(screen.getByRole('button', { name: 'E2E_Local_Search_Open_Settings' }));
+		expect(mockOpenSettings).toHaveBeenCalledTimes(1);
+	});
+
+	it.each(['failed', 'closed'] as const)('offers no settings action in the warning when the index is %s', async (status) => {
+		mockBackend = undefined;
+		mockIndexExpected = true;
+		mockIndexStatus = status;
+		renderTab();
+
+		expect(await screen.findByRole('textbox', { name: 'Search_Messages' })).toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'E2E_Local_Search_Open_Settings' })).not.toBeInTheDocument();
+	});
 });
 
 describe('MessageSearchTab without a local search backend', () => {
 	it('shows the callout of today and no state of the local index', async () => {
 		mockBackend = undefined;
 		mockProgress = progress('indexing', 12);
-		mockEncryptedAtRest = false;
 		renderTab();
 
 		expect(await screen.findByText('Encrypted content cannot be searched.')).toBeInTheDocument();
 		expect(screen.queryByText(/Results include every message since|not indexed yet/)).not.toBeInTheDocument();
-		expect(screen.queryByText(/in memory only/)).not.toBeInTheDocument();
 		mockProgress = undefined;
-		mockEncryptedAtRest = undefined;
 	});
 });
 
@@ -527,7 +526,6 @@ describe('MessageSearchTab in an encrypted room that this device does not index'
 	beforeEach(() => {
 		mockBackend = createFakeSearchIndexBackend();
 		mockProgress = undefined;
-		mockEncryptedAtRest = true;
 		mockIndexExpected = true;
 		mockChosenRooms = [];
 		mockStartIndexing.mockClear();

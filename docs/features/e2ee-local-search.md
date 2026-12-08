@@ -31,8 +31,12 @@ The contract:
 
 - `open({ userId, wrapKey })` opens the index of the user. The wrap key is 32 bytes derived from the user's E2EE
   private key, never the private key itself. Thus the index opens only for the same key. It survives a logout, and no
-  server can open it for another user. The result tells whether the index is encrypted on disk (`encryptedAtRest`). On
-  Linux with no key store, the desktop app keeps the index in memory only.
+  server can open it for another user.
+- A search index never lives in memory only. The desktop app saves the index to disk, encrypted with a key that the OS
+  keychain protects, or it opens no index. When the keychain cannot protect the key, `open` returns `unavailable` with
+  the reason (`no-encryption`, `basic-text-backend`, `keychain-timeout` or `hard-coded-wrap`). The desktop app then
+  opens nothing, writes nothing and keeps nothing in memory. The web client does not keep this answer: the next open
+  asks again, so a fixed keychain works after a reload or the next E2EE unlock.
 - `open` returns `locked: true` when it got no wrap key and the server holds an E2EE key for the user, or cannot tell.
   The desktop app then opens nothing and writes nothing. Each index call fails until an open with the wrap key.
 - `upsert`, `remove`, `removeRoom` and `search` change and read the documents. A document is one decrypted message,
@@ -61,7 +65,7 @@ The contract:
 The desktop app sets limits on the documents, the batch size and the body length. The writer and `toSearchDoc` use the
 same limits, so the desktop app does not reject a normal batch.
 
-`searchIndexBackendContract.ts` is a test suite that every backend runs: the desktop index and the memory-only fake. It
+`searchIndexBackendContract.ts` is a test suite that every backend runs: the desktop index and the fake of the specs. It
 makes sure that the web client gets the same hits from each backend. Both follow the text rules in
 `searchIndexText.ts`. The suite, the fake and the text rules are test code in `apps/meteor/tests/mocks/client/`, so the
 app does not ship them. These rules set the word characters, the case and diacritic folding, and the snippet escaping.
@@ -104,7 +108,7 @@ index stays on the device after a logout. Without the catch-up time, the next op
 
 ## The index session
 
-The session (`searchIndexSession.ts`) has four states: `closed`, `opening`, `open` and `failed`.
+The session (`searchIndexSession.ts`) has five states: `closed`, `opening`, `open`, `failed` and `unavailable`.
 
 - E2EE becomes ready (`READY` or `SAVE_PASSWORD`). If the local search is on, the session derives the wrap key and opens the
   index. The wrap key is an HKDF-SHA-256 of the private key with a fixed label and the user ID. The same key and user
@@ -113,6 +117,10 @@ The session (`searchIndexSession.ts`) has four states: `closed`, `opening`, `ope
 - If the local search is off, the session does not open the index. It never wipes for an opt-out: the desktop app
   deletes the index when the user turns the local search off.
 - E2EE is locked (keys loading, password needed). The session keeps the index closed.
+- The desktop app reports the index as `unavailable`. The session has no active index, so the crawler does not start
+  and the client requests no history for the index. `getUnavailableReason` gives the reason. A search in an encrypted
+  room then shows the server results only, as in a browser. The search panel shows a warning that local search is off
+  on this computer, with a button that opens the desktop settings.
 - E2EE stops (`DISABLED`, `NOT_STARTED`, `ERROR`). A logout ends in `DISABLED`. The session stops using the index and
   closes it when the desktop app offers `close`.
 - The local search goes off or comes on (see [Settings](#settings)). If an open resolves after the local search went

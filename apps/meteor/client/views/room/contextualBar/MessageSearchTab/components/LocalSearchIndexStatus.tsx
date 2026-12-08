@@ -5,7 +5,6 @@ import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { SearchIndexProgress } from '../../../../../lib/e2eeSearch/searchIndexScheduler';
-import { useLocalSearchIndexEncryptedAtRest } from '../hooks/useLocalSearchIndexEncryptedAtRest';
 import { useLocalSearchIndexProgress } from '../hooks/useLocalSearchIndexProgress';
 import { useLocalSearchIndexRoomCoverage } from '../hooks/useLocalSearchIndexRoomCoverage';
 import LocalSearchIndexNoteHeader from '../layout/LocalSearchIndexNoteHeader';
@@ -28,14 +27,13 @@ const LocalSearchIndexStatus = ({ backend, rid }: LocalSearchIndexStatusProps) =
 	const { t } = useTranslation();
 	const formatDateAndTime = useFormatDateAndTime();
 	const progress = useLocalSearchIndexProgress();
-	const memoryOnly = useLocalSearchIndexEncryptedAtRest() === false;
 	const coverage = useLocalSearchIndexRoomCoverage(backend, rid, !!progress);
 	const roomPending = hasRoomsLeft(progress) && coverage?.done === false;
 	const roomIndexed = coverage?.done === true;
 	const [detailsShown, setDetailsShown] = useState(false);
 	const detailsId = useId();
 
-	if (!roomPending && !roomIndexed && !memoryOnly) return null;
+	if (!roomPending && !roomIndexed) return null;
 
 	return (
 		<LocalSearchIndexStatusPanel>
@@ -61,7 +59,6 @@ const LocalSearchIndexStatus = ({ backend, rid }: LocalSearchIndexStatusProps) =
 					)}
 				</Callout>
 			)}
-			{memoryOnly && <Callout type='info'>{t('E2E_Local_Search_Memory_Only')}</Callout>}
 			{roomPending && (
 				<Text role='status' fontScale='c1' color='hint' data-qa='local-search-index-progress'>
 					{coverage.since === undefined

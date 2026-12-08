@@ -101,7 +101,7 @@ describe('E2E client and the local search index', () => {
 		bridge = Object.fromEntries(methods.map((method) => [method, jest.fn(async () => undefined)])) as unknown as jest.Mocked<
 			Required<ISearchIndexBackend>
 		>;
-		bridge.open.mockResolvedValue({ schemaVersion: 1, encryptedAtRest: true });
+		bridge.open.mockResolvedValue({ schemaVersion: 1 });
 		bridge.getSettings.mockImplementation(async (userId) => userSettings[userId] ?? settingsOf([], false));
 		bridge.onSettingsChange.mockImplementation((listener) => {
 			changeSettings = listener;
@@ -516,6 +516,33 @@ describe('E2E client and the local search index', () => {
 
 		off();
 		Rooms.state.delete('r1');
+		await e2e.stopClient();
+	});
+
+	it('indexes nothing and requests no history when the desktop app reports the index as unavailable', async () => {
+		bridge.open.mockResolvedValue({ schemaVersion: 1, unavailable: 'basic-text-backend' });
+		// jsdom has no `fetch`: a history request of the crawler would reach this mock.
+		const fetchSpy = jest.fn(async (_url: unknown, _init?: unknown): Promise<Response> => {
+			throw new Error('no network in this spec');
+		});
+		Object.assign(globalThis, { fetch: fetchSpy });
+		SubscriptionsCachedStore.useReady.setState(true);
+		const { privateKey } = await generate();
+		(e2e as unknown as { userId: string }).userId = 'u1';
+		e2e.privateKey = privateKey;
+
+		await becomeReady();
+		await e2eSearchIndexRuntime.whenSettled();
+
+		expect(bridge.open).toHaveBeenCalledTimes(1);
+		expect(e2eSearchIndexSession.getStatus()).toBe('unavailable');
+		expect(e2eSearchIndexSession.getActiveBackend()).toBeUndefined();
+		expect(e2eSearchIndexRuntime.getScheduler()).toBeUndefined();
+		expect(fetchSpy.mock.calls.filter(([url]) => String(url).includes('chat.syncMessages'))).toEqual([]);
+		expect(bridge.getRoomState).not.toHaveBeenCalled();
+		expect(bridge.upsert).not.toHaveBeenCalled();
+
+		delete (globalThis as { fetch?: unknown }).fetch;
 		await e2e.stopClient();
 	});
 

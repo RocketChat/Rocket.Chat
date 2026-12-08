@@ -1,4 +1,4 @@
-import { Callout, MessageDivider, Throbber } from '@rocket.chat/fuselage';
+import { Button, Callout, MessageDivider, Throbber } from '@rocket.chat/fuselage';
 import { MessageTypes } from '@rocket.chat/message-types';
 import {
 	ContextualbarClose,
@@ -12,6 +12,7 @@ import {
 	ContextualbarEmptyContent,
 	ContextualbarSkeletonContent,
 } from '@rocket.chat/ui-client';
+import type { TranslationKey } from '@rocket.chat/ui-contexts';
 import { useRoomToolbox, useUserPreference, useSetting, useUser } from '@rocket.chat/ui-contexts';
 import { useState, memo, Fragment, useId } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -35,12 +36,23 @@ import SystemMessage from '../../../../components/message/variants/SystemMessage
 import { useE2EESearchSettings } from '../../../../hooks/useE2EESearchSettings';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
 import { useMessageRowListNavigation } from '../../../../hooks/useMessageRowListNavigation';
+import { e2eSearchIndexSettings } from '../../../../lib/e2ee/rocketchat.e2e';
 import { parseLocalSearchQuery } from '../../../../lib/e2eeSearch/parseLocalSearchQuery';
+import type { SearchIndexStatus } from '../../../../lib/e2eeSearch/searchIndexSession';
 import { mergeSearchHits, toServerSearchHit } from '../../../../lib/e2eeSearch/serverSearchHits';
 import MessageListErrorBoundary from '../../MessageList/MessageListErrorBoundary';
 import { isMessageNewDay } from '../../MessageList/lib/isMessageNewDay';
 import MessageListProvider from '../../MessageList/providers/MessageListProvider';
 import { useRoom, useRoomSubscription } from '../../contexts/RoomContext';
+
+/** Why encrypted messages are not searched while no index is open. */
+const noIndexNotes = {
+	closed: 'E2E_Local_Search_Index_Closed',
+	opening: 'E2E_Local_Search_Index_Closed',
+	open: 'E2E_Local_Search_Index_Closed',
+	failed: 'E2E_Local_Search_Index_Failed',
+	unavailable: 'E2E_Local_Search_Unavailable',
+} as const satisfies Record<SearchIndexStatus, TranslationKey>;
 
 // TODO: Refactor this component to isolate the data from the visual
 const MessageSearchTab = () => {
@@ -125,8 +137,18 @@ const MessageSearchTab = () => {
 						{roomChosen ? <LocalSearchIndexStatus backend={localBackend} rid={room._id} /> : <LocalSearchIndexRoomPrompt rid={room._id} />}
 						{!localBackend && indexStatus !== 'opening' && (
 							<LocalSearchIndexStatusPanel>
-								<Callout type='warning' data-qa='local-search-index-unavailable'>
-									{t(indexStatus === 'failed' ? 'E2E_Local_Search_Index_Failed' : 'E2E_Local_Search_Index_Closed')}
+								<Callout
+									type='warning'
+									data-qa='local-search-index-unavailable'
+									actions={
+										indexStatus === 'unavailable' ? (
+											<Button size='small' onClick={() => e2eSearchIndexSettings.openSettings()}>
+												{t('E2E_Local_Search_Open_Settings')}
+											</Button>
+										) : undefined
+									}
+								>
+									{t(noIndexNotes[indexStatus])}
 								</Callout>
 							</LocalSearchIndexStatusPanel>
 						)}

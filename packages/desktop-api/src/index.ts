@@ -99,11 +99,24 @@ export type E2EESearchIndexEvent = { type: 'lost' } | { type: 'changed' };
 
 export type E2EESearchStats = { docs: number; bytes: number; rooms: number };
 
+/** Why the OS keychain cannot protect the key of the search index on this computer. */
+export type E2EESearchUnavailableReason = 'no-encryption' | 'basic-text-backend' | 'keychain-timeout' | 'hard-coded-wrap';
+
 export type E2EESearchOpenResult = {
 	schemaVersion: number;
-	encryptedAtRest: boolean;
+	/** The store that holds the open index on disk. */
+	store?: 'file' | 'snapshot';
+	/** Why the open index runs with limits. */
+	limitedReason?: 'native-module-unavailable';
+	/** The optional bridge features that this desktop version has, with their versions. */
+	capabilities?: Readonly<Record<string, number>>;
 	/** The desktop app opened no index, because it needs the wrap key. Each index call fails until an open with it. */
 	locked?: true;
+	/**
+	 * The desktop app opened no index, wrote nothing and keeps nothing in memory, because the OS keychain cannot protect
+	 * the index key. A later open can succeed.
+	 */
+	unavailable?: E2EESearchUnavailableReason;
 };
 
 export type E2EESearchScope = {

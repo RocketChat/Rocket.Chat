@@ -1,4 +1,4 @@
-import type { ISearchIndexBackend } from '@rocket.chat/desktop-api';
+import type { E2EESearchOpenResult, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 import { Emitter } from '@rocket.chat/emitter';
 
 import { createSearchIndexSession, deriveSearchIndexWrapKey } from './searchIndexSession';
@@ -10,7 +10,7 @@ const createBackend = () => {
 	const backend = Object.fromEntries(
 		methods.map((method) => [method, jest.fn(async () => undefined)]),
 	) as unknown as jest.Mocked<ISearchIndexBackend>;
-	backend.open.mockResolvedValue({ schemaVersion: 1, encryptedAtRest: true });
+	backend.open.mockResolvedValue({ schemaVersion: 1 });
 	return backend;
 };
 
@@ -37,7 +37,7 @@ const createSource = (privateKey: CryptoKey | undefined, userId: string | undefi
 };
 
 const holdOpen = (backend: jest.Mocked<ISearchIndexBackend>) => {
-	let resolveOpen: (value: { schemaVersion: number; encryptedAtRest: boolean }) => void = () => undefined;
+	let resolveOpen: (value: E2EESearchOpenResult) => void = () => undefined;
 	let markOpened: () => void = () => undefined;
 	const opened = new Promise<void>((resolve) => {
 		markOpened = resolve;
@@ -49,7 +49,7 @@ const holdOpen = (backend: jest.Mocked<ISearchIndexBackend>) => {
 				markOpened();
 			}),
 	);
-	return { opened, resolveOpen: (value: { schemaVersion: number; encryptedAtRest: boolean }) => resolveOpen(value) };
+	return { opened, resolveOpen: (value: E2EESearchOpenResult) => resolveOpen(value) };
 };
 
 const toHex = (bytes: Uint8Array) => Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -164,7 +164,7 @@ describe('createSearchIndexSession', () => {
 		expect(session.getActiveBackend()).toBeUndefined();
 		expect(session.getStatus()).toBe('opening');
 
-		resolveOpen({ schemaVersion: 1, encryptedAtRest: true });
+		resolveOpen({ schemaVersion: 1 });
 		await session.whenSettled();
 
 		expect(session.getActiveBackend()).toBeDefined();
@@ -226,7 +226,6 @@ describe('createSearchIndexSession', () => {
 		state.privateKey = otherPrivateKey;
 
 		expect(session.getActiveBackend()).toBeUndefined();
-		expect(session.isEncryptedAtRest()).toBeUndefined();
 
 		setState('READY');
 		await session.whenSettled();
@@ -276,7 +275,7 @@ describe('createSearchIndexSession', () => {
 		await opened;
 		state.userId = 'u2';
 		setState('ENTER_PASSWORD');
-		resolveOpen({ schemaVersion: 1, encryptedAtRest: true });
+		resolveOpen({ schemaVersion: 1 });
 		await session.whenSettled();
 
 		expect(session.getActiveBackend()).toBeUndefined();
@@ -291,7 +290,7 @@ describe('createSearchIndexSession', () => {
 		setState('READY');
 		await opened;
 		setState('DISABLED');
-		resolveOpen({ schemaVersion: 1, encryptedAtRest: true });
+		resolveOpen({ schemaVersion: 1 });
 		await session.whenSettled();
 
 		expect(session.getActiveBackend()).toBeUndefined();
@@ -416,7 +415,7 @@ describe('createSearchIndexSession', () => {
 
 	it('does not use an index that the desktop app reports as locked, and opens it again on the next ready state', async () => {
 		const backend = createBackend();
-		backend.open.mockResolvedValueOnce({ schemaVersion: 1, encryptedAtRest: false, locked: true });
+		backend.open.mockResolvedValueOnce({ schemaVersion: 1, locked: true });
 		const onError = jest.fn();
 		const { source, setState } = createSource(privateKey);
 		const session = createSearchIndexSession(source, { getBackend: () => backend, onError });
@@ -492,25 +491,57 @@ describe('createSearchIndexSession', () => {
 		expect(listener).not.toHaveBeenCalled();
 	});
 
-	it('reports whether the open index is encrypted at rest, as the open reported it, and nothing while no index is open', async () => {
+	it('has no active index when the desktop app reports the index as unavailable, and keeps the reason', async () => {
 		const backend = createBackend();
-		backend.open.mockResolvedValue({ schemaVersion: 1, encryptedAtRest: false });
+		backend.open.mockResolvedValueOnce({ schemaVersion: 1, unavailable: 'basic-text-backend' });
+		backend.close = jest.fn(async () => undefined);
+		const onError = jest.fn();
+		const { source, setState } = createSource(privateKey);
+		const session = createSearchIndexSession(source, { getBackend: () => backend, onError });
+
+		setState('READY');
+		await session.whenSettled();
+
+		expect(session.getActiveBackend()).toBeUndefined();
+		expect(session.getStatus()).toBe('unavailable');
+		expect(session.getUnavailableReason()).toBe('basic-text-backend');
+		// No index opened, so there is none to close.
+		expect(backend.close).not.toHaveBeenCalled();
+		expect(onError).not.toHaveBeenCalled();
+	});
+
+	it('asks the desktop app again on the next open after an unavailable result, and uses a normal result', async () => {
+		const backend = createBackend();
+		backend.open.mockResolvedValueOnce({ schemaVersion: 1, unavailable: 'keychain-timeout' });
 		const { source, setState } = createSource(privateKey);
 		const session = createSearchIndexSession(source, { getBackend: () => backend });
 
-		expect(session.isEncryptedAtRest()).toBeUndefined();
+		setState('READY');
+		await session.whenSettled();
+		expect(session.getStatus()).toBe('unavailable');
+
+		// The user fixed the keyring and the settings changed: the session opens again.
+		session.recheck();
+		await session.whenSettled();
+
+		expect(backend.open).toHaveBeenCalledTimes(2);
+		expect(session.getActiveBackend()).toBeDefined();
+		expect(session.getStatus()).toBe('open');
+		expect(session.getUnavailableReason()).toBeUndefined();
+	});
+
+	it('forgets the unavailable reason at logout', async () => {
+		const backend = createBackend();
+		backend.open.mockResolvedValueOnce({ schemaVersion: 1, unavailable: 'no-encryption' });
+		const { source, setState } = createSource(privateKey);
+		const session = createSearchIndexSession(source, { getBackend: () => backend });
 
 		setState('READY');
 		await session.whenSettled();
-		expect(session.isEncryptedAtRest()).toBe(false);
-
 		setState('DISABLED');
-		expect(session.isEncryptedAtRest()).toBeUndefined();
 
-		backend.open.mockResolvedValue({ schemaVersion: 1, encryptedAtRest: true });
-		setState('READY');
-		await session.whenSettled();
-		expect(session.isEncryptedAtRest()).toBe(true);
+		expect(session.getStatus()).toBe('closed');
+		expect(session.getUnavailableReason()).toBeUndefined();
 	});
 });
 
@@ -618,7 +649,7 @@ describe('createSearchIndexSession backend of one open', () => {
 		setState('READY');
 		await opened;
 		setState('DISABLED');
-		resolveOpen({ schemaVersion: 1, encryptedAtRest: true });
+		resolveOpen({ schemaVersion: 1 });
 		await session.whenSettled();
 
 		expect(session.getActiveBackend()).toBeUndefined();
@@ -711,7 +742,7 @@ describe('createSearchIndexSession with the local search setting', () => {
 		await opened;
 		allowed = false;
 		session.recheck();
-		resolveOpen({ schemaVersion: 1, encryptedAtRest: true });
+		resolveOpen({ schemaVersion: 1 });
 		await session.whenSettled();
 
 		expect(backend.close).toHaveBeenCalledTimes(1);

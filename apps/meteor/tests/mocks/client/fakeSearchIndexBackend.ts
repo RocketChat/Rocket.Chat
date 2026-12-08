@@ -12,7 +12,7 @@ import {
 	utf8Length,
 } from './searchIndexText';
 
-/** A memory-only search index with the same contract as the desktop index, for the unit tests. */
+/** A search index for the unit tests, with the same contract as the desktop index. It writes nothing to disk. */
 export const createFakeSearchIndexBackend = (): ISearchIndexBackend => {
 	let userId: string | undefined;
 	/** The user whose documents `docs` holds. It stays set after `close`, so the next user's open drops them. */
@@ -34,7 +34,7 @@ export const createFakeSearchIndexBackend = (): ISearchIndexBackend => {
 			if (owner !== undefined && owner !== scope.userId) clear();
 			userId = scope.userId;
 			owner = scope.userId;
-			return { schemaVersion: 1, encryptedAtRest: false };
+			return { schemaVersion: 1 };
 		},
 
 		async upsert(list) {
