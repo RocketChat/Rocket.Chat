@@ -233,15 +233,6 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
-	"Modal/Modal.styles.scss": {
-		"rules": 23,
-		"nested": 22,
-		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 1,
-		"displayContents": 0
-	},
 	"Pagination/Pagination.styles.scss": {
 		"rules": 1,
 		"nested": 0,
