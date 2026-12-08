@@ -5898,6 +5898,55 @@ describe('[Users]', () => {
 				});
 		});
 
+		it('should return 400 when daysIdle is negative', async () => {
+			await updatePermission('edit-other-user-active-status', ['admin']);
+
+			await request
+				.post(api('users.deactivateIdle'))
+				.set(credentials)
+				.send({ daysIdle: -1 })
+				.expect('Content-Type', 'application/json')
+				.expect(400)
+				.expect((res: Response) => {
+					expect(res.body).to.have.property('success', false);
+				});
+		});
+
+		it('should not deactivate the calling user', async () => {
+			const sharedRoleId = 'livechat-manager';
+			const callerUser = await createUser();
+			const otherUser = await createUser();
+			await request.post(api('roles.addUserToRole')).set(credentials).send({ roleId: 'admin', username: callerUser.username }).expect(200);
+			await request.post(api('roles.addUserToRole')).set(credentials).send({ roleId: sharedRoleId, username: callerUser.username }).expect(200);
+			await request.post(api('roles.addUserToRole')).set(credentials).send({ roleId: sharedRoleId, username: otherUser.username }).expect(200);
+
+			const callerCredentials = await login(callerUser.username, password);
+
+			await request
+				.post(api('users.deactivateIdle'))
+				.set(callerCredentials)
+				.send({ daysIdle: 0, role: sharedRoleId })
+				.expect('Content-Type', 'application/json')
+				.expect(200)
+				.expect((res: Response) => {
+					expect(res.body).to.have.property('success', true);
+					expect(res.body).to.have.property('count').that.is.at.least(1);
+				});
+
+			await request.get(api('me')).set(callerCredentials).expect(200);
+
+			await request
+				.get(api('users.info'))
+				.set(credentials)
+				.query({ userId: otherUser._id })
+				.expect(200)
+				.expect((res: Response) => {
+					expect(res.body).to.have.nested.property('user.active', false);
+				});
+
+			await Promise.all([deleteUser(callerUser), deleteUser(otherUser)]);
+		});
+
 		it('should revoke login tokens of deactivated idle users', async () => {
 			const idleUser = await createUser();
 			await request.post(api('roles.addUserToRole')).set(credentials).send({ roleId: testRoleId, username: idleUser.username }).expect(200);

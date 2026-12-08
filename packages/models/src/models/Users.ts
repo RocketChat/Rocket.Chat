@@ -3250,15 +3250,22 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 	 * @param latestLastLoginDate
 	 * @param {IRole['_id']} role the role id
 	 * @param {boolean} active
+	 * @param exceptUserId a user left untouched even when idle
 	 */
-	setActiveNotLoggedInAfterWithRole(latestLastLoginDate: Date, role: IRole['_id'] = 'user', active = false) {
+	setActiveNotLoggedInAfterWithRole(
+		latestLastLoginDate: Date,
+		role: IRole['_id'] = 'user',
+		active = false,
+		exceptUserId?: IUser['_id'],
+	) {
 		const neverActive = { lastLogin: { $exists: false }, createdAt: { $lte: latestLastLoginDate } };
 		const idleTooLong = { lastLogin: { $lte: latestLastLoginDate } };
 
-		const query = {
+		const query: Filter<IUser> = {
 			$or: [neverActive, idleTooLong],
 			active: true,
 			roles: role,
+			...(exceptUserId && { _id: { $ne: exceptUserId } }),
 		};
 
 		const update: UpdateFilter<IUser> = {
@@ -3277,14 +3284,16 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		latestLastLoginDate: Date,
 		role: IRole['_id'] = 'user',
 		options?: O,
+		exceptUserId?: IUser['_id'],
 	): FindCursor<DocumentWithProjection<T, O>> {
 		const neverActive = { lastLogin: { $exists: false }, createdAt: { $lte: latestLastLoginDate } };
 		const idleTooLong = { lastLogin: { $lte: latestLastLoginDate } };
 
-		const query = {
+		const query: Filter<IUser> = {
 			$or: [neverActive, idleTooLong],
 			active: true,
 			roles: role,
+			...(exceptUserId && { _id: { $ne: exceptUserId } }),
 		};
 
 		return this.find<T, O>(query, options);

@@ -635,11 +635,17 @@ export interface IUsersModel extends IBaseModel<IUser> {
 	setAvatarData(userId: string, origin: string, etag?: Date | null | string, options?: UpdateOptions): Promise<UpdateResult>;
 	unsetAvatarData(userId: string): Promise<UpdateResult>;
 	setUserActive(userId: string, active: boolean): Promise<UpdateResult>;
-	setActiveNotLoggedInAfterWithRole(latestLastLoginDate: Date, role?: string, active?: boolean): Promise<UpdateResult | Document>;
+	setActiveNotLoggedInAfterWithRole(
+		latestLastLoginDate: Date,
+		role?: string,
+		active?: boolean,
+		exceptUserId?: IUser['_id'],
+	): Promise<UpdateResult | Document>;
 	findActiveNotLoggedInAfterWithRole<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		latestLastLoginDate: Date,
 		role?: string,
 		options?: O,
+		exceptUserId?: IUser['_id'],
 	): FindCursor<DocumentWithProjection<T, O>>;
 	unsetRequirePasswordChange(userId: string): Promise<UpdateResult>;
 	setPasswordHash(_id: IUser['_id'], passwordHash: string): Promise<UpdateResult>;
