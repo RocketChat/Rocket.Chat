@@ -1,6 +1,5 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser, OAuthConfiguration } from '@rocket.chat/core-typings';
-import type { Db, MongoClient } from 'mongodb';
 import type { OAuth2 } from 'oauth';
 
 import type { CustomOAuthStrategy } from './customOAuth';
@@ -95,8 +94,8 @@ function setup() {
 		const { mockModel } = jest.requireActual<typeof import('@rocket.chat/models/testing')>('@rocket.chat/models/testing');
 		mockModel('Users', users);
 		jest
-			.requireActual<typeof import('@rocket.chat/models')>('@rocket.chat/models')
-			.setDatabase({ db: {} as Db, client: { startSession } as unknown as MongoClient });
+			.requireActual<typeof import('@rocket.chat/models/testing')>('@rocket.chat/models/testing')
+			.mockDatabase({ client: { startSession } });
 		jest.doMock('../../../settings/cached', () => ({ settings }));
 		jest.doMock('../../../settings', () => ({ settings }));
 		jest.doMock('../../callbacks', () => ({ callbacks: { run: runCallback } }));

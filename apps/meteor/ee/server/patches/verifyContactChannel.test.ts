@@ -1,9 +1,7 @@
 import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
-import { setDatabase } from '@rocket.chat/models';
-import { mockModel } from '@rocket.chat/models/testing';
+import { mockDatabase, mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import type { Db, MongoClient } from 'mongodb';
 import sinon from 'sinon';
 
 const modelsMock = {
@@ -48,7 +46,7 @@ before(async () => {
 		exports: { verifyContactChannel: { patch: sinon.stub() } },
 	});
 	mock.module('../../../server/lib/omnichannel/QueueManager', { exports: { QueueManager: queueManager } });
-	setDatabase({ db: {} as Db, client: clientMock as unknown as MongoClient });
+	mockDatabase({ client: clientMock });
 	mock.module('../lib/omnichannel/logger', { exports: { contactLogger: { info: sinon.stub(), debug: sinon.stub() } } });
 	({ runVerifyContactChannel } = await import('./verifyContactChannel'));
 });

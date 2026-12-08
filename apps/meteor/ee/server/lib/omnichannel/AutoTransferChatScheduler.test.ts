@@ -1,11 +1,9 @@
 import { before, beforeEach, describe, it, mock } from 'node:test';
 
-import { setDatabase } from '@rocket.chat/models';
-import { mockModel } from '@rocket.chat/models/testing';
+import { mockDatabase, mockModel } from '@rocket.chat/models/testing';
 import chai, { expect } from 'chai';
 import chaiDateTime from 'chai-datetime';
 import moment from 'moment';
-import type { Db, MongoClient } from 'mongodb';
 import sinon from 'sinon';
 
 chai.use(chaiDateTime);
@@ -64,7 +62,7 @@ let AutoTransferChatSchedulerClass: any;
 
 before(async () => {
 	mock.module('@rocket.chat/agenda', { exports: { Agenda: MockAgendaClass } });
-	setDatabase({ db: {} as Db, client: { db: sinon.stub() } as unknown as MongoClient });
+	mockDatabase({ client: { db: sinon.stub() } });
 	mock.module('../../../../server/lib/omnichannel/RoutingManager', {
 		exports: { RoutingManager: { getConfig: routingConfigMock, getNextAgent } },
 	});

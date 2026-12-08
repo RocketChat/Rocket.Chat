@@ -1,7 +1,6 @@
 import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
-import { setDatabase } from '@rocket.chat/models';
-import { mockModel } from '@rocket.chat/models/testing';
+import { mockDatabase, mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
@@ -38,7 +37,7 @@ before(async () => {
 			Agenda: sinon.stub().returns(AgendaStub),
 		},
 	});
-	setDatabase(databaseUtilsMock as unknown as Parameters<typeof setDatabase>[0]);
+	mockDatabase(databaseUtilsMock);
 	mock.module('../../../../server/lib/omnichannel/closeRoom', { exports: { default: livechatMock } });
 	mock.module('../../../../server/settings', { exports: { default: settingsMock } });
 	mock.module('../../../../server/lib/i18n', { exports: { i18n: { t: sinon.stub().returns('Closed automatically') } } });
