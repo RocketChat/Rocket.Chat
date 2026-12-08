@@ -14,7 +14,7 @@ Screens compose named layout containers. They don't lay themselves out with `Box
 | a side panel                                                        | `Contextualbar` and its parts                                                                                               |
 | a dialog                                                            | `GenericModal`, or `Modal` and its parts                                                                                    |
 | a list of records                                                   | `GenericTable`                                                                                                              |
-| who or what a table row is about                                    | `TableIdentityCell` (avatar or icon, name, quieter line)                                                                    |
+| who or what a table row is about                                    | `TableIdentityCell` (avatar or icon, name with an optional icon, quieter line)                                              |
 | a table cell's value led by an icon, or a date over "x ago"         | `TableIconLabel`, `TableTimestamp`                                                                                          |
 | tags in a row that wraps, or removable chips                        | `TagList`, `ChipList`                                                                                                       |
 | a list that fills the rest of a panel and scrolls inside it         | `ListViewport`                                                                                                              |
