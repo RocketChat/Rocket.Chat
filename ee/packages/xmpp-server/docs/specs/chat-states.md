@@ -40,12 +40,16 @@ to do.
   loses `user-typing` while `<composing/>` is the last state sent to that partner for that
   room, and within 2 seconds that user neither sends a message with a body in that room nor
   regains `user-typing`, `<paused/>` MUST be sent the same way. A message sent within the
-  window carries `<active/>` (R2) and no `<paused/>` precedes it; a stop that follows it
+  window cancels that `<paused/>`; when it carries `<active/>` (R2), a stop that follows it
   sends nothing, since `<active/>` is then the last state sent. The last state sent is the
   last chat state that went out, standalone or on a message with a body; a message that
-  R8, R12 or R13 sends without one leaves it unchanged. It is kept across an R8 stop and
-  across R12 and R13 being turned off and on, so the same state is never sent twice in a
-  row (XEP-0085 §2, §5.1, §5.3, §5.6.3).
+  R8, R12 or R13 sends without one leaves it unchanged. Such a message, sent while
+  `<composing/>` is the last state sent, makes `<active/>` owed to that partner for that
+  room until one goes out, since sending a message is a trigger for `active`: at the next
+  report with `user-typing`, a standalone `<active/>` and then `<composing/>` MUST be sent,
+  and on a stop a standalone `<active/>` MUST be sent instead of `<paused/>`. The last state
+  sent and an owed `<active/>` are kept across an R8 stop and across R12 and R13 being turned off and
+  on, so the same state is never sent twice in a row (XEP-0085 §2, §5.1, §5.3, §5.6.3).
 - **R2** Every outbound `chat` message with a body ([direct-messages R5, R9](direct-messages.md))
   MUST carry `<active/>` and no other chat state, unless R8 has stopped chat states to that
   partner (XEP-0085 §5.1, §5.3, §5.6.2).
