@@ -297,8 +297,8 @@
 		"displayContents": 0
 	},
 	"Slider/Slider.styles.scss": {
-		"rules": 19,
-		"nested": 16,
+		"rules": 8,
+		"nested": 5,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,

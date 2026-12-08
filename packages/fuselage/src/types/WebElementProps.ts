@@ -44,3 +44,5 @@ export type WebTextProps<TContract> = WebProps<TContract, HTMLElement> &
 
 /** The `ref` of the branch of a part that renders the tag `TTag`, for casting a ref typed for every tag it renders. */
 export type WebTagRef<TTag extends keyof HTMLElementTagNameMap> = Ref<HTMLElementTagNameMap[TTag]>;
+/** The element of an `input` a part renders, for a ref a hook drives it through. */
+export type WebInputElement = HTMLInputElement;

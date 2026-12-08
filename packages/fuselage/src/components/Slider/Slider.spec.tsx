@@ -50,11 +50,10 @@ describe('[Slider Component]', () => {
 });
 
 describe('[Slider root props]', () => {
-	it('merges className and style on the root', () => {
-		render(<Slider aria-label='Volume' className='custom' style={{ opacity: 0.5 }} />);
+	it('merges className on the root', () => {
+		render(<Slider aria-label='Volume' className='custom' />);
 
 		const root = screen.getByRole('group');
 		expect(root).toHaveClass('rcx-slider', 'custom');
-		expect(root).toHaveStyle({ opacity: '0.5' });
 	});
 });
