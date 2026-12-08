@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react-webpack5';
+import type { Meta, StoryObj } from '@storybook/react';
 
 import { Box } from '../Box';
 import Badge from './Badge';
@@ -39,11 +39,6 @@ export default {
 			control: 'boolean',
 			description: 'Renders the badge in a smaller size.',
 			table: { category: 'Size' },
-		},
-		is: {
-			control: false,
-			description: 'Underlying element or component rendered.',
-			table: { category: 'Polymorphism', defaultValue: { summary: 'span' } },
 		},
 	},
 	render: (args) => (
@@ -86,10 +81,30 @@ export const WithValue: Story = {
 		<Box display='inline-flex' alignItems='flex-start' gap='x16'>
 			{(
 				[
-					['secondary', <Badge variant='secondary'>99</Badge>],
-					['primary', <Badge variant='primary'>99</Badge>],
-					['danger', <Badge variant='danger'>99</Badge>],
-					['warning', <Badge variant='warning'>99</Badge>],
+					[
+						'secondary',
+						<Badge key='secondary' variant='secondary'>
+							99
+						</Badge>,
+					],
+					[
+						'primary',
+						<Badge key='primary' variant='primary'>
+							99
+						</Badge>,
+					],
+					[
+						'danger',
+						<Badge key='danger' variant='danger'>
+							99
+						</Badge>,
+					],
+					[
+						'warning',
+						<Badge key='warning' variant='warning'>
+							99
+						</Badge>,
+					],
 				] as const
 			).map(([label, badge]) => (
 				<Box key={label} display='flex' flexDirection='column' alignItems='center' gap='x4'>

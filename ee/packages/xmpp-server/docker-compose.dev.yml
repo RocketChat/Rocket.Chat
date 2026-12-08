@@ -1,0 +1,6 @@
+# Layered over docker-compose.test.yml by tests/scripts/run-e2e-stack.sh --dev, so a change to the
+# package reaches the stack with a compile and a restart instead of an image build.
+services:
+  xmpp-server-service:
+    volumes:
+      - ./dist:/app/ee/packages/xmpp-server/dist:ro

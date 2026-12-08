@@ -331,6 +331,13 @@ export interface IRoomsModel extends IBaseModel<IRoom> {
 		rid: string,
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null>;
+	findDiscussionsWithOriginMessageByParentRoomId<
+		T extends Document = IRoom,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
+		prid: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
 	findByType<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		type: IRoom['t'],
 		options?: O,
@@ -350,15 +357,11 @@ export interface IRoomsModel extends IBaseModel<IRoom> {
 	findAllPrivateRoomsWithAbacAttributes<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
-	findBySubscriptionUserId<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
-		userId: string,
-		options?: O,
-	): Promise<FindCursor<DocumentWithProjection<T, O>>>;
-	findBySubscriptionUserIdUpdatedAfter<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
-		userId: string,
+	findByIdsUpdatedAfter<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		ids: IRoom['_id'][],
 		updatedAfter: Date,
 		options?: O,
-	): Promise<FindCursor<DocumentWithProjection<T, O>>>;
+	): FindCursor<DocumentWithProjection<T, O>>;
 	findByNameAndTypeNotDefault<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		name: IRoom['name'] | RegExp,
 		type: IRoom['t'],
@@ -448,7 +451,7 @@ export interface IRoomsModel extends IBaseModel<IRoom> {
 	saveRetentionOverrideGlobalById(rid: string, retentionOverrideGlobal: boolean): Promise<UpdateResult>;
 	saveEncryptedById(rid: string, encrypted: boolean): Promise<UpdateResult>;
 	updateGroupDMsRemovingUsernamesByUsername(username: string, userId: string): Promise<UpdateResult | Document>;
-	createWithIdTypeAndName(id: string, type: IRoom['t'], name: string, extraData?: Record<string, unknown>): Promise<IRoom>;
+	createWithIdTypeAndNameIfNotExists(id: string, type: IRoom['t'], name: string, extraData?: Partial<IRoom>): Promise<UpdateResult>;
 	createWithFullRoomData(room: Omit<IRoom, '_id' | '_updatedAt'>): Promise<IRoom>;
 	removeById(rid: string): Promise<DeleteResult>;
 	removeByIds(rids: string[]): Promise<DeleteResult>;

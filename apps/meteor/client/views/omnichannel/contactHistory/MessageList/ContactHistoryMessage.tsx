@@ -9,7 +9,6 @@ import {
 	MessageTimestamp,
 	MessageHeader as MessageHeaderTemplate,
 	MessageSystem,
-	MessageSystemLeftContainer,
 	MessageSystemContainer,
 	MessageSystemBlock,
 	MessageSystemName,
@@ -52,19 +51,18 @@ const ContactHistoryMessage = ({ message, sequential, isNewDay, showUserAvatar }
 	if (message.t === 'livechat-close') {
 		return (
 			<MessageSystem>
-				<MessageSystemLeftContainer>
+				<MessageLeftContainer>
 					{showUserAvatar && (
 						<UserAvatar
 							url={message.avatar}
 							username={message.u.username}
 							size='x18'
 							onClick={(e) => openUserCard(e, message.u.username)}
-							style={{ cursor: 'pointer' }}
 							role='button'
 							{...triggerProps}
 						/>
 					)}
-				</MessageSystemLeftContainer>
+				</MessageLeftContainer>
 				<MessageSystemContainer>
 					<MessageSystemBlock>
 						<MessageSystemName data-username={message.u.username} data-qa-type='username'>
@@ -95,7 +93,6 @@ const ContactHistoryMessage = ({ message, sequential, isNewDay, showUserAvatar }
 							username={message.u.username}
 							size='x36'
 							onClick={(e) => openUserCard(e, message.u.username)}
-							style={{ cursor: 'pointer' }}
 							role='button'
 							{...triggerProps}
 						/>

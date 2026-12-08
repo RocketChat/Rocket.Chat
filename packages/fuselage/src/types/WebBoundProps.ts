@@ -1,0 +1,83 @@
+import type {
+	AllHTMLAttributes,
+	AnchorHTMLAttributes,
+	ButtonHTMLAttributes,
+	DOMAttributes,
+	HTMLAttributes,
+	LabelHTMLAttributes,
+	Ref,
+	RefAttributes,
+} from 'react';
+
+import type { ElementProps } from './ElementProps';
+import type { WebLinkAttributes, WebPressAlias, WebProps } from './WebAttributes';
+import type { WebInteractionHandlers } from '../helpers/pickWebInteractionHandlers';
+
+// A frame module names no DOM type, so the props of each element a part renders are bound here.
+
+/**
+ * A container contract as the web renders it: besides the web attributes it takes the handlers a consumer hangs on a
+ * region to follow the pointer, the focus and the keys inside it. A container has no press of its own, so `onClick` is
+ * the plain DOM handler here and not an alias of `onPress`.
+ */
+type WebContainerProps<TContract, TElement extends Element> = WebProps<TContract, TElement> &
+	WebInteractionHandlers<TElement> &
+	Pick<HTMLAttributes<TElement>, 'title' | 'tabIndex' | 'onClick'>;
+
+export type WebDivProps<TContract> = WebContainerProps<TContract, HTMLDivElement>;
+/**
+ * A `div` container a toolbar hook drives: it also takes the capture handlers that move the focus between its items with
+ * the arrow keys.
+ */
+export type WebToolbarDivProps<TContract> = WebDivProps<TContract> &
+	Pick<DOMAttributes<HTMLDivElement>, 'onKeyDownCapture' | 'onFocusCapture' | 'onBlurCapture'>;
+export type WebSpanProps<TContract> = WebContainerProps<TContract, HTMLSpanElement>;
+/** For the sectioning elements, which have no interface of their own: `nav`, `footer`, `section`. */
+export type WebSectionProps<TContract> = WebContainerProps<TContract, HTMLElement>;
+
+/** A pressable `div`: its press comes through `onPress`, with `onClick` as the deprecated alias. */
+export type WebPressableDivProps<TContract> = WebProps<TContract, HTMLDivElement> &
+	WebPressAlias<HTMLDivElement> &
+	WebInteractionHandlers<HTMLDivElement> &
+	Pick<HTMLAttributes<HTMLDivElement>, 'tabIndex'>;
+
+/** An action contract rendered as an `a`: where it goes, the press alias and the handlers a trigger hands it. */
+export type WebAnchorProps<TContract> = WebProps<TContract, HTMLAnchorElement> &
+	WebLinkAttributes &
+	WebPressAlias<HTMLAnchorElement> &
+	WebInteractionHandlers<HTMLAnchorElement> &
+	Pick<AnchorHTMLAttributes<HTMLAnchorElement>, 'target' | 'download' | 'title' | 'tabIndex'>;
+
+/** An action contract rendered as a `button`: the press alias, the handlers a trigger hands it, and its form name and value. */
+export type WebButtonProps<TContract> = WebProps<TContract, HTMLButtonElement> &
+	WebPressAlias<HTMLButtonElement> &
+	WebInteractionHandlers<HTMLButtonElement> &
+	Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'title' | 'name' | 'value' | 'tabIndex' | 'disabled'>;
+
+/** The elements the field of an input box renders as. */
+export type WebFieldElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+/**
+ * Every attribute of a field's element but `style` and the names `Box` reads as styling props (`size` among them, which a
+ * field takes as `htmlSize`): forms and field libraries hand a field more of them than a part could name.
+ */
+export type WebFieldAttributes<TElement extends WebFieldElement> = Omit<ElementProps<TElement, AllHTMLAttributes<TElement>>, 'style'>;
+export type WebInputRef = Ref<HTMLInputElement>;
+export type WebDivRef = Ref<HTMLDivElement>;
+export type WebButtonRef = Ref<HTMLButtonElement>;
+export type WebOListRef = Ref<HTMLOListElement>;
+export type WebSelectRef = Ref<HTMLSelectElement>;
+export type WebTextAreaRef = Ref<HTMLTextAreaElement>;
+/** Every attribute of the `label` an input box wraps its field and addons in. */
+export type WebLabelAttributes = Omit<ElementProps<HTMLLabelElement, LabelHTMLAttributes<HTMLLabelElement>>, 'style'>;
+/** Every attribute of a `div` placeholder. */
+export type WebDivAttributes = Omit<ElementProps<HTMLDivElement>, 'style'>;
+/** Every attribute of an element whose tag is the part's to choose. */
+export type WebAnyElementAttributes = Omit<ElementProps<HTMLElement>, 'style'>;
+/** Every attribute of the button that holds the focus of a select, whose ref a select merges with its own. */
+export type WebSelectControlAttributes = Omit<ElementProps<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement>>, 'style' | 'ref'> &
+	RefAttributes<Element>;
+/** Every attribute of a `ul` but `style`, the names `Box` reads as styling props and the ones the part sets itself. */
+export type WebUListAttributes = Omit<
+	ElementProps<HTMLUListElement, AllHTMLAttributes<HTMLUListElement>>,
+	'id' | 'role' | 'children' | 'style'
+>;

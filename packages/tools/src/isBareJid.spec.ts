@@ -1,4 +1,4 @@
-import { isBareJid, normalizeBareJid } from './isBareJid';
+import { isBareJid, normalizeBareJid } from './isBareJid.js';
 
 describe('isBareJid', () => {
 	test.each([
@@ -46,6 +46,7 @@ describe('isBareJid', () => {
 		['alice@example.com\u0001', 'control character at the end of the domain'],
 		['alice@example.com\u001f', 'unit separator at the end of the domain'],
 		[`${'é'.repeat(129)}@example.com`, 'node over 256 bytes'],
+		[`${'İ'.repeat(128)}@example.com`, 'node over 256 bytes once lowercased'],
 		[`alice@${'a.'.repeat(127)}ab`, 'domain over 255 bytes'],
 	])('rejects %s (%s)', (value) => {
 		expect(isBareJid(value)).toBe(false);
@@ -59,15 +60,18 @@ describe('isBareJid', () => {
 describe('normalizeBareJid', () => {
 	test.each([
 		['alice@example.com', 'alice@example.com'],
-		['Alice@Example.COM', 'Alice@example.com'],
+		['Alice@Example.COM', 'alice@example.com'],
 		['alice@exämple.com', 'alice@xn--exmple-cua.com'],
 		['alice@xn--exmple-cua.com', 'alice@xn--exmple-cua.com'],
 		['alice@example.com.', 'alice@example.com'],
-	])('spells %s as %s, keeping the node as typed', (value, expected) => {
+	])('spells %s as %s, in lowercase', (value, expected) => {
 		expect(normalizeBareJid(value)).toBe(expected);
 	});
 
-	test.each([['example.com'], ['alice@example.com/phone'], ['alice@example.com..'], [42]])('is undefined for %p', (value) => {
-		expect(normalizeBareJid(value)).toBeUndefined();
-	});
+	test.each([['example.com'], ['alice@example.com/phone'], ['alice@example.com..'], [`${'İ'.repeat(128)}@example.com`], [42]])(
+		'is undefined for %p',
+		(value) => {
+			expect(normalizeBareJid(value)).toBeUndefined();
+		},
+	);
 });

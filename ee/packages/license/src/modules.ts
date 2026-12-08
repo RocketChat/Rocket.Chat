@@ -8,13 +8,6 @@ export function isInternalModuleName(module: string): module is InternalModuleNa
 	return CoreModules.includes(module as InternalModuleName);
 }
 
-export function notifyValidatedModules(this: LicenseManager, licenseModules: LicenseModule[]) {
-	licenseModules.forEach((module) => {
-		this.modules.add(module);
-		moduleValidated.call(this, module);
-	});
-}
-
 export function notifyInvalidatedModules(this: LicenseManager, licenseModules: LicenseModule[]) {
 	licenseModules.forEach((module) => {
 		moduleRemoved.call(this, module);

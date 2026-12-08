@@ -1,4 +1,4 @@
-import { ILivechatAgentStatus } from '@rocket.chat/core-typings';
+import { ILivechatAgentStatus, UserStatus } from '@rocket.chat/core-typings';
 import type {
 	AtLeast,
 	ILivechatDepartment,
@@ -12,7 +12,9 @@ import type {
 	ILivechatInquiryRecord,
 } from '@rocket.chat/core-typings';
 import { LivechatContacts, LivechatDepartmentAgents, LivechatVisitors, Users } from '@rocket.chat/models';
+import { getDepartmentAgentUsernames } from '@rocket.chat/omni-core';
 import { makeFunction } from '@rocket.chat/patch-injection';
+import { isTruthy } from '@rocket.chat/tools';
 
 import { setUserStatusLivechat } from './utils';
 import { sendToCRM } from '../../hooks/omnichannel/sendToCRM';
@@ -28,7 +30,10 @@ export async function afterAgentUserActivated(user: IUser) {
 }
 
 export async function afterAgentAdded<T extends AtLeast<IUser, '_id'>>(user: T): Promise<T> {
-	await setUserStatusLivechat(user._id, user.status !== 'offline' ? ILivechatAgentStatus.AVAILABLE : ILivechatAgentStatus.NOT_AVAILABLE);
+	await setUserStatusLivechat(
+		user._id,
+		user.status !== UserStatus.OFFLINE ? ILivechatAgentStatus.AVAILABLE : ILivechatAgentStatus.NOT_AVAILABLE,
+	);
 	callbacks.runAsync('livechat.onNewAgentCreated', user._id);
 
 	return user;
@@ -70,7 +75,15 @@ export const beforeDelegateAgent = async (
 	}
 
 	if (department) {
-		return LivechatDepartmentAgents.getNextBotForDepartment(department);
+		const departmentUsernames = await getDepartmentAgentUsernames(department);
+		if (!departmentUsernames.length) {
+			return;
+		}
+
+		const botUsernames = await Users.findBotAgents(departmentUsernames)
+			.map(({ username }) => username)
+			.toArray();
+		return LivechatDepartmentAgents.getNextBotForDepartment(department, botUsernames.filter(isTruthy));
 	}
 
 	return Users.getNextBotAgent();

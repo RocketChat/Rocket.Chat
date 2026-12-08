@@ -1,18 +1,21 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
+
 import type { IUser } from '@rocket.chat/core-typings';
+import { mountNodeHandler, nodeHandler } from '@rocket.chat/http-router';
+import { Logger } from '@rocket.chat/logger';
 import { OAuthAccessTokens, Users } from '@rocket.chat/models';
 import type { NextFunction, Request, Response } from 'express';
-import type express from 'express';
 import rateLimit from 'express-rate-limit';
-import { Meteor } from 'meteor/meteor';
-import { WebApp } from 'meteor/webapp';
 
 import { registerOAuthClient } from './registerOAuthClient';
 import { isPlainObject } from '../../../../lib/utils/isPlainObject';
 import { API } from '../../../api';
+import { nodeLoggerMiddleware } from '../../../api/v1/middlewares/logger';
 import { serveAuthorizationServerMetadata } from '../../../oauth2-server/metadata';
 import { OAuth2Server } from '../../../oauth2-server/oauth';
 import { settings } from '../../../settings/cached';
 import { httpApp } from '../../http/httpServer';
+import { getWorkspaceURL } from '../../utils/getURL';
 
 const oauth2server = new OAuth2Server({
 	// If you're developing something related to oauth servers, you should change this to true
@@ -72,7 +75,7 @@ oauth2server.app.get('/oauth/userinfo', async (req: Request, res: Response) => {
 		birthdate: '',
 		preffered_username: user.username,
 		updated_at: user._updatedAt,
-		picture: `${Meteor.absoluteUrl()}avatar/${user.username}`,
+		picture: getWorkspaceURL(`avatar/${user.username}`),
 	});
 });
 
@@ -114,5 +117,25 @@ API.v1.addAuthMethod((routeContext) => {
 	return oAuth2ServerAuth({ authorization, accessToken });
 });
 
-(WebApp.connectHandlers as unknown as ReturnType<typeof express>).use(oauth2server.app);
-httpApp.get('/.well-known/oauth-authorization-server/*', serveAuthorizationServerMetadata);
+/**
+ * Serves the OAuth2 server under the path prefix. Call it after passport is mounted: without a prefix, passport sees the
+ * `/oauth` requests first and hands them on.
+ */
+export const mountOAuth2Server = (): void => {
+	const handle: (req: IncomingMessage, res: ServerResponse, next: (err?: unknown) => void) => unknown = oauth2server.app;
+	mountNodeHandler(
+		httpApp,
+		(req, res, next) => {
+			// browser clients of the OAuth2 server may call it from any origin
+			res.setHeader('Access-Control-Allow-Origin', '*');
+			return handle(req, res, next);
+		},
+		{ prefix: __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '', paths: ['/oauth'] },
+	);
+};
+
+httpApp.get(
+	'/.well-known/oauth-authorization-server/*',
+	nodeHandler(nodeLoggerMiddleware(new Logger('OAuth'))),
+	serveAuthorizationServerMetadata,
+);

@@ -1,15 +1,4 @@
-import {
-	Box,
-	Button,
-	ButtonGroup,
-	Icon,
-	States,
-	StatesIcon,
-	StatesSubtitle,
-	StatesTitle,
-	TextInput,
-	Throbber,
-} from '@rocket.chat/fuselage';
+import { Button, ButtonGroup, Icon, States, StatesIcon, StatesSubtitle, StatesTitle, TextInput } from '@rocket.chat/fuselage';
 import { useDebouncedValue, useResizeObserver } from '@rocket.chat/fuselage-hooks';
 import {
 	VirtualizedScrollbars,
@@ -18,9 +7,11 @@ import {
 	ContextualbarTitle,
 	ContextualbarClose,
 	ContextualbarContent,
+	ContextualbarSection,
 	ContextualbarEmptyContent,
 	ContextualbarDialog,
 	ContextualbarFooter,
+	ContextualbarSkeletonContent,
 } from '@rocket.chat/ui-client';
 import { useSetting, useUserPreference } from '@rocket.chat/ui-contexts';
 import type { ChangeEvent } from 'react';
@@ -30,6 +21,7 @@ import { Virtuoso } from 'react-virtuoso';
 
 import ContactHistoryMessage from './ContactHistoryMessage';
 import { useHistoryMessageList } from './useHistoryMessageList';
+import ListViewport from '../../../../components/ListViewport';
 import { isMessageNewDay } from '../../../room/MessageList/lib/isMessageNewDay';
 import { isMessageSequential } from '../../../room/MessageList/lib/isMessageSequential';
 
@@ -78,30 +70,11 @@ const ContactHistoryMessagesList = ({ chatId, onClose, onOpenRoom }: ContactHist
 				<ContextualbarClose onClick={onClose} />
 			</ContextualbarHeader>
 
-			<ContextualbarContent flush>
-				<Box
-					display='flex'
-					flexDirection='row'
-					padding={24}
-					borderBlockEndWidth='default'
-					borderBlockEndStyle='solid'
-					borderBlockEndColor='extra-light'
-					flexShrink={0}
-				>
-					<Box display='flex' flexDirection='row' flexGrow={1}>
-						<TextInput
-							placeholder={t('Search')}
-							value={text}
-							onChange={handleSearchChange}
-							endAddon={<Icon name='magnifier' size='x20' />}
-						/>
-					</Box>
-				</Box>
-				{isPending && (
-					<Box paddingInline={24} paddingBlock={12}>
-						<Throbber size='x12' />
-					</Box>
-				)}
+			<ContextualbarSection>
+				<TextInput placeholder={t('Search')} value={text} onChange={handleSearchChange} endAddon={<Icon name='magnifier' size='x20' />} />
+			</ContextualbarSection>
+			<ContextualbarContent flush spaced={!isPending}>
+				{isPending && <ContextualbarSkeletonContent />}
 				{error && (
 					<States>
 						<StatesIcon name='warning' variation='danger' />
@@ -110,7 +83,7 @@ const ContactHistoryMessagesList = ({ chatId, onClose, onOpenRoom }: ContactHist
 					</States>
 				)}
 				{isSuccess && totalItemCount === 0 && <ContextualbarEmptyContent title={t('No_results_found')} />}
-				<Box flexGrow={1} flexShrink={1} overflow='hidden' display='flex' ref={ref}>
+				<ListViewport ref={ref}>
 					{!error && totalItemCount > 0 && messages.length > 0 && (
 						<VirtualizedScrollbars>
 							<Virtuoso
@@ -135,7 +108,7 @@ const ContactHistoryMessagesList = ({ chatId, onClose, onOpenRoom }: ContactHist
 							/>
 						</VirtualizedScrollbars>
 					)}
-				</Box>
+				</ListViewport>
 			</ContextualbarContent>
 			{onOpenRoom && (
 				<ContextualbarFooter>

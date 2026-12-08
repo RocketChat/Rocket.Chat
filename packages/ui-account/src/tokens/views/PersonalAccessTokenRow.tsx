@@ -2,7 +2,7 @@ import { ButtonGroup, IconButton } from '@rocket.chat/fuselage';
 import { GenericTableRow, GenericTableCell, useFormatDateAndTime } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-import type { PersonalAccessToken } from '../logic/personalAccessTokens';
+import type { PersonalAccessToken } from '../logic/personalAccessTokens.js';
 
 type PersonalAccessTokenRowProps = {
 	token: PersonalAccessToken;
@@ -21,7 +21,7 @@ const PersonalAccessTokenRow = ({
 	const formatDateAndTime = useFormatDateAndTime();
 
 	return (
-		<GenericTableRow tabIndex={0} role='link' qa-token-name={name}>
+		<GenericTableRow tabIndex={0} role='link' data-qa-token-name={name}>
 			<GenericTableCell truncate color='default' strong>
 				{name}
 			</GenericTableCell>

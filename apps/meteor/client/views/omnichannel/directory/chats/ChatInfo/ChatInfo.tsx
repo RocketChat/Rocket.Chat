@@ -1,5 +1,5 @@
 import type { IOmnichannelRoom, IVisitor } from '@rocket.chat/core-typings';
-import { Box, Margins, Tag, Button, ButtonGroup } from '@rocket.chat/fuselage';
+import { Button, ButtonGroup } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import {
 	ContextualbarScrollableContent,
@@ -7,16 +7,18 @@ import {
 	InfoPanelField,
 	InfoPanelLabel,
 	InfoPanelText,
-	useFormatDateAndTime,
+	InfoPanel,
 } from '@rocket.chat/ui-client';
 import type { IRouterPaths } from '@rocket.chat/ui-contexts';
-import { useToastMessageDispatch, useRoute, useUserSubscription, useTranslation, usePermission, useUserId } from '@rocket.chat/ui-contexts';
+import { useToastMessageDispatch, useRoute, useUserSubscription, usePermission, useUserId } from '@rocket.chat/ui-contexts';
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
+import ChatTimingFields from './ChatTimingFields';
 import DepartmentField from './DepartmentField';
 import VisitorClientInfo from './VisitorClientInfo';
-import { useFormatDuration } from './useFormatDuration';
 import MarkdownText from '../../../../../components/MarkdownText';
+import TagList from '../../../../../components/TagList';
 import { useFormattedRelativeTime } from '../../../../../hooks/useFormattedRelativeTime';
 import CustomField from '../../../components/CustomField';
 import { useValidCustomFields } from '../../../contactInfo/hooks/useValidCustomFields';
@@ -31,11 +33,8 @@ export type ChatInfoProps = {
 };
 
 function ChatInfo({ id, route }: ChatInfoProps) {
-	const t = useTranslation();
+	const { t } = useTranslation();
 	const dispatchToastMessage = useToastMessageDispatch();
-
-	const formatDateAndTime = useFormatDateAndTime();
-	const formatDuration = useFormatDuration();
 
 	const { data: room } = useOmnichannelRoomInfo(id); // FIXME: `room` is serialized, but we need to deserialize it
 
@@ -96,8 +95,8 @@ function ChatInfo({ id, route }: ChatInfoProps) {
 
 	return (
 		<>
-			<ContextualbarScrollableContent padding={24}>
-				<Margins block='x4'>
+			<ContextualbarScrollableContent padding='x24' gap={0}>
+				<InfoPanel>
 					{source && <SourceField room={room as unknown as IOmnichannelRoom} />}
 					{room && v && <ContactField contact={v as IVisitor} room={room as unknown as IOmnichannelRoom} />}
 					{visitorId && <VisitorClientInfo uid={visitorId} />}
@@ -107,15 +106,7 @@ function ChatInfo({ id, route }: ChatInfoProps) {
 						<InfoPanelField>
 							<InfoPanelLabel id={`${roomId}-tags`}>{t('Tags')}</InfoPanelLabel>
 							<InfoPanelText>
-								<ul aria-labelledby={`${roomId}-tags`}>
-									{tags.map((tag) => (
-										<Box is='li' key={tag} marginInlineEnd={4} display='inline'>
-											<Tag style={{ display: 'inline' }} disabled>
-												{tag}
-											</Tag>
-										</Box>
-									))}
-								</ul>
+								<TagList tags={tags} disabled aria-labelledby={`${roomId}-tags`} />
 							</InfoPanelText>
 						</InfoPanelField>
 					)}
@@ -133,36 +124,7 @@ function ChatInfo({ id, route }: ChatInfoProps) {
 							<InfoPanelText>{queueTime}</InfoPanelText>
 						</InfoPanelField>
 					)}
-					{closedAt && ts && (
-						<InfoPanelField>
-							<InfoPanelLabel>{t('Chat_Duration')}</InfoPanelLabel>
-							<InfoPanelText>{formatDuration((new Date(closedAt).getTime() - new Date(ts).getTime()) / 1000)}</InfoPanelText>
-						</InfoPanelField>
-					)}
-					{ts && (
-						<InfoPanelField>
-							<InfoPanelLabel>{t('Created_at')}</InfoPanelLabel>
-							<InfoPanelText>{formatDateAndTime(ts)}</InfoPanelText>
-						</InfoPanelField>
-					)}
-					{closedAt && (
-						<InfoPanelField>
-							<InfoPanelLabel>{t('Closed_At')}</InfoPanelLabel>
-							<InfoPanelText>{formatDateAndTime(closedAt)}</InfoPanelText>
-						</InfoPanelField>
-					)}
-					{servedBy?.ts && (
-						<InfoPanelField>
-							<InfoPanelLabel>{t('Taken_at')}</InfoPanelLabel>
-							<InfoPanelText>{formatDateAndTime(servedBy.ts)}</InfoPanelText>
-						</InfoPanelField>
-					)}
-					{metrics?.response?.avg && formatDuration(metrics.response.avg) && (
-						<InfoPanelField>
-							<InfoPanelLabel>{t('Avg_response_time')}</InfoPanelLabel>
-							<InfoPanelText>{formatDuration(metrics.response.avg)}</InfoPanelText>
-						</InfoPanelField>
-					)}
+					<ChatTimingFields ts={ts} closedAt={closedAt} servedBy={servedBy} metrics={metrics} />
 					{!waitingResponse && responseBy?.lastMessageTs && (
 						<InfoPanelField>
 							<InfoPanelLabel>{t('Inactivity_Time')}</InfoPanelLabel>
@@ -173,7 +135,7 @@ function ChatInfo({ id, route }: ChatInfoProps) {
 						customFieldEntries.map(([key, value]) => <CustomField key={key} id={key} value={value as string} />)}
 					{slaId && <SlaField id={slaId} />}
 					{priorityId && <PriorityField id={priorityId} />}
-				</Margins>
+				</InfoPanel>
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>
 				<ButtonGroup stretch>

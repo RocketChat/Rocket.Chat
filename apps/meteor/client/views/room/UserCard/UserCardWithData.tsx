@@ -16,6 +16,8 @@ import { useMemberExists } from '../../hooks/useMemberExists';
 import { useUserInfoActions } from '../hooks/useUserInfoActions';
 import type { UserInfoAction } from '../hooks/useUserInfoActions/useUserInfoActions';
 
+const staleTime = 10_000;
+
 export type UserCardWithDataProps = {
 	username: string;
 	rid: IRoom['_id'];
@@ -28,14 +30,14 @@ const UserCardWithData = ({ username, rid, onOpenUserInfo, onClose }: UserCardWi
 	const showRealNames = useSetting('UI_Use_Real_Name', false);
 
 	// no placeholder: a card handed off to another author shows a skeleton, not the previous user's data
-	const { data, isLoading: isUserInfoLoading } = useUserInfoQuery({ username }, { placeholderData: undefined });
-	const { workspaceRoles, roomRoles } = useUserRolesByScope(data?.user?._id, rid, { userRoleIds: data?.user?.roles });
+	const { data, isLoading: isUserInfoLoading } = useUserInfoQuery({ username }, { placeholderData: undefined, staleTime });
+	const { workspaceRoles, roomRoles } = useUserRolesByScope(data?.user?._id, rid, { userRoleIds: data?.user?.roles, staleTime });
 	const {
 		data: isMemberData,
 		refetch,
 		isSuccess: membershipCheckSuccess,
 		isLoading: isMembershipStatusLoading,
-	} = useMemberExists({ roomId: rid, username });
+	} = useMemberExists({ roomId: rid, username }, { staleTime });
 
 	const isLoading = isUserInfoLoading || isMembershipStatusLoading;
 	const isMember = membershipCheckSuccess && isMemberData?.isMember;
@@ -77,7 +79,9 @@ const UserCardWithData = ({ username, rid, onOpenUserInfo, onClose }: UserCardWi
 		},
 		size: 2,
 		isMember,
-		reload: refetch,
+		reload: () => {
+			void refetch();
+		},
 	});
 
 	const menu = useMemo(() => {

@@ -21,7 +21,6 @@ const DeviceIcon = ({ deviceType }: DeviceIconProps) => (
 		color='hint'
 		size='x24'
 		borderRadius='full'
-		marginInlineEnd={8}
 	>
 		<Icon name={iconMap[deviceType] || 'globe'} size='x16' />
 	</Box>

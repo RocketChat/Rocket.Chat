@@ -7,8 +7,8 @@ import type {
 	ConferenceSession,
 	ConferenceSlots,
 	ConferenceViewer,
-} from './definitions';
-import type { ProviderPluginControls } from '../lib/providerPlugin';
+} from './definitions.js';
+import type { ProviderPluginControls } from '../lib/providerPlugin.js';
 
 /** What the window can show beside the call. */
 export type ConferencePanel = 'members' | 'chat' | 'diagnostics';
@@ -116,14 +116,8 @@ export const useConference = (): ConferenceContextValue => useContext(Conference
 
 export const useConferenceCall = (): ConferenceCall => useContext(ConferenceContext).call;
 
-export const useConferenceRoom = (): ConferenceRoom => useContext(ConferenceContext).room;
-
-export const useConferenceSession = (): ConferenceSession => useContext(ConferenceContext).session;
-
 export const useConferenceActions = (): ConferenceActions => useContext(ConferenceContext).actions;
 
 export const useConferenceSlots = (): ConferenceSlots => useContext(ConferenceContext).slots;
 
 export const useConferenceViewer = (): ConferenceViewer => useContext(ConferenceContext).viewer;
-
-export const useConferenceProvider = (): ProviderPluginControls | undefined => useContext(ConferenceContext).provider;

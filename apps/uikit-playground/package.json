@@ -1,12 +1,14 @@
 {
 	"name": "@rocket.chat/uikit-playground",
-	"version": "0.7.18-rc.0",
+	"version": "0.7.19",
 	"private": true,
 	"type": "module",
 	"scripts": {
 		".:build-preview-move": "mkdir -p ../../.preview/ && cp -r ./dist ../../.preview/uikit-playground",
 		"build-preview": "tsc && vite build",
 		"dev": "vite",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"preview": "vite preview",
 		"typecheck": "tsc --noEmit"
@@ -34,7 +36,7 @@
 		"rc-scrollbars": "^1.1.6",
 		"react": "~19.2.8",
 		"react-dom": "~19.2.8",
-		"react-router-dom": "^6.30.6",
+		"react-router-dom": "^7.18.6",
 		"react-split-pane": "^3.2.0",
 		"react-virtuoso": "~4.18.16",
 		"reactflow": "^11.11.4"

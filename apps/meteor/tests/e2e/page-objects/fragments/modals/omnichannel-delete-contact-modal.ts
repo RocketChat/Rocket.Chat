@@ -8,7 +8,7 @@ export class OmnichannelDeleteContactModal extends Modal {
 	}
 
 	get inputConfirmation(): Locator {
-		return this.root.getByRole('textbox', { name: 'Confirm contact removal' });
+		return this.root.getByRole('textbox', { name: /To confirm, type 'delete' in the field below\./ });
 	}
 
 	get btnDelete(): Locator {

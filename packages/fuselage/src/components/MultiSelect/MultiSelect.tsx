@@ -1,15 +1,12 @@
-import { useMergedRefs, useStableCallback, useResizeObserver, useOutsideClick } from '@rocket.chat/fuselage-hooks';
+import { useMergedRefs, useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { ElementType, MouseEventHandler, ReactNode, RefAttributes } from 'react';
 import { useState, useRef, useEffect } from 'react';
 
 import { prevent } from '../../helpers/prevent';
 import type { ElementProps } from '../../types/ElementProps';
 import { AnimatedVisibility } from '../AnimatedVisibility';
-import { Box } from '../Box';
-import { FlexContainer, FlexItem } from '../Flex';
 import type { IconProps } from '../Icon';
 import { Icon } from '../Icon';
-import { Margins } from '../Margins';
 import { CheckOption } from '../Option';
 import { Options, useCursor } from '../Options';
 import { PositionAnimated } from '../PositionAnimated';
@@ -18,8 +15,11 @@ import MultiSelectAnchor from './MultiSelectAnchor';
 import type { MultiSelectAnchorParams } from './MultiSelectAnchorParams';
 import { SelectedOptions } from './SelectedOptions';
 import SelectAddon from '../Select/SelectAddon';
+import SelectBox from '../Select/SelectBox';
+import SelectField from '../Select/SelectField';
+import SelectValues from '../Select/SelectValues';
 
-export type MultiSelectProps = Omit<ElementProps<HTMLDivElement>, 'ref' | 'onChange'> &
+export type MultiSelectProps = Omit<ElementProps<HTMLDivElement>, 'ref' | 'onChange' | 'style'> &
 	RefAttributes<HTMLInputElement> & {
 		name?: string;
 		disabled?: boolean;
@@ -39,6 +39,7 @@ export type MultiSelectProps = Omit<ElementProps<HTMLDivElement>, 'ref' | 'onCha
 			value: SelectOption[0];
 			label: SelectOption[1];
 			onMouseDown: MouseEventHandler;
+			onClick: MouseEventHandler;
 			children: ReactNode;
 		}>;
 		addonIcon?: IconProps['name'];
@@ -57,7 +58,7 @@ function MultiSelect({
 	error,
 	disabled,
 	anchor: Anchor = MultiSelectAnchor,
-	onChange = () => {},
+	onChange = () => undefined,
 	getLabel = ([, label] = ['', '']) => label,
 	getValue = ([value]) => value,
 	placeholder,
@@ -69,14 +70,15 @@ function MultiSelect({
 	...props
 }: MultiSelectProps) {
 	const [internalValue, setInternalValue] = useState<SelectOption[0][]>(value || []);
-
-	useEffect((): void => setInternalValue(value || []), [value]);
+	const [syncedValue, setSyncedValue] = useState(value);
+	if (value !== syncedValue) {
+		setSyncedValue(value);
+		setInternalValue(value || []);
+	}
 
 	const [currentOptionValue, setCurrentOption] = useState<SelectOption[0]>();
 
 	const index = options.findIndex((option) => getValue(option) === currentOptionValue);
-
-	const removeFocusClass = () => innerRef.current?.classList.remove('focus-visible');
 
 	const internalChanged = ([value]: SelectOption) => {
 		if (internalValue.includes(value)) {
@@ -105,13 +107,12 @@ function MultiSelect({
 
 	const [cursor, handleKeyDown, handleKeyUp, reset, [visible, hide, show]] = useCursor(index, filteredOptions, internalChanged);
 
-	useEffect(reset, [filter]);
+	useEffect(reset, [filter, reset]);
 
 	const innerRef = useRef<HTMLElement>(null);
 	const anchorRef = useMergedRefs(ref, innerRef);
 
-	const { ref: containerRef, borderBoxSize } = useResizeObserver();
-	useOutsideClick([containerRef], removeFocusClass);
+	const containerRef = useRef<HTMLElement>(null);
 
 	const handleClick = useStableCallback(() => {
 		if (visible === AnimatedVisibility.VISIBLE) {
@@ -131,88 +132,81 @@ function MultiSelect({
 		'aria-describedby': ariaDescribedBy,
 		'aria-invalid': ariaInvalid,
 		'aria-required': ariaRequired,
+		autoFocus,
 		...containerProps
 	} = props;
 
 	return (
-		<Box
+		<SelectBox
 			is='div'
+			layout='regular'
 			animated
-			rcx-select
-			className={[error && 'invalid', disabled && 'disabled']}
+			invalid={!!error}
+			disabled={disabled}
 			ref={containerRef}
 			onClick={handleClick}
-			disabled={disabled}
 			{...containerProps}
 		>
-			<FlexItem grow={1}>
-				<Margins inline='x4'>
-					<FlexContainer>
-						<Box is='div'>
-							<Box is='div' display='flex' alignItems='center' flexWrap='wrap' margin='-x4' gap={4}>
-								<Anchor
-									ref={anchorRef}
-									disabled={disabled ?? false}
-									onClick={show}
-									onBlur={hide}
-									onKeyDown={handleKeyDown}
-									onKeyUp={handleKeyUp}
-									role='combobox'
-									aria-expanded={visible === AnimatedVisibility.VISIBLE}
-									aria-haspopup='listbox'
-									aria-controls={listboxId}
-									id={id}
-									name={name}
-									aria-label={ariaLabel}
-									aria-labelledby={ariaLabelledBy}
-									aria-describedby={ariaDescribedBy}
-									aria-invalid={ariaInvalid}
-									aria-required={ariaRequired}
-								>
-									{internalValue.length === 0 ? placeholder : null}
-								</Anchor>
-								{internalValue.map((value: SelectOption[0]) => {
-									const currentOption = options.find(([val]) => val === value) as SelectOption;
-									return RenderSelected ? (
-										<RenderSelected
-											value={value}
-											key={value}
-											label={getLabel(currentOption)}
-											onMouseDown={(e) => {
-												prevent(e);
-												internalChanged(currentOption);
-												removeFocusClass();
-											}}
-										>
-											{getLabel(currentOption)}
-										</RenderSelected>
-									) : (
-										<SelectedOptions
-											tabIndex={-1}
-											key={String(value)}
-											onMouseDown={(e) => {
-												prevent(e);
-												internalChanged(currentOption);
-												removeFocusClass();
-											}}
-										>
-											{getLabel(currentOption)}
-										</SelectedOptions>
-									);
-								})}
-							</Box>
-						</Box>
-					</FlexContainer>
-				</Margins>
-			</FlexItem>
-			<FlexItem grow={0} shrink={0}>
-				<SelectAddon>
-					<Icon name={visible === AnimatedVisibility.VISIBLE ? 'chevron-up' : addonIcon || 'chevron-down'} size='x20' />
-				</SelectAddon>
-			</FlexItem>
-			<PositionAnimated visible={visible} anchor={containerRef}>
+			<SelectField>
+				<SelectValues>
+					<Anchor
+						ref={anchorRef}
+						disabled={disabled ?? false}
+						onClick={show}
+						onBlur={hide}
+						onKeyDown={handleKeyDown}
+						onKeyUp={handleKeyUp}
+						role='combobox'
+						aria-expanded={visible === AnimatedVisibility.VISIBLE}
+						aria-haspopup='listbox'
+						aria-controls={listboxId}
+						id={id}
+						name={name}
+						aria-label={ariaLabel}
+						aria-labelledby={ariaLabelledBy}
+						aria-describedby={ariaDescribedBy}
+						aria-invalid={ariaInvalid}
+						aria-required={ariaRequired}
+						autoFocus={autoFocus}
+					>
+						{internalValue.length === 0 ? placeholder : null}
+					</Anchor>
+					{internalValue.map((value: SelectOption[0]) => {
+						const currentOption = options.find(([val]) => val === value) as SelectOption;
+						return RenderSelected ? (
+							<RenderSelected
+								value={value}
+								key={value}
+								label={getLabel(currentOption)}
+								onMouseDown={prevent}
+								onClick={(e) => {
+									prevent(e);
+									internalChanged(currentOption);
+								}}
+							>
+								{getLabel(currentOption)}
+							</RenderSelected>
+						) : (
+							<SelectedOptions
+								tabIndex={-1}
+								key={String(value)}
+								onMouseDown={prevent}
+								onClick={(e) => {
+									prevent(e);
+									internalChanged(currentOption);
+								}}
+							>
+								{getLabel(currentOption)}
+							</SelectedOptions>
+						);
+					})}
+				</SelectValues>
+			</SelectField>
+			<SelectAddon>
+				<Icon name={visible === AnimatedVisibility.VISIBLE ? 'chevron-up' : addonIcon || 'chevron-down'} size='x20' />
+			</SelectAddon>
+			<PositionAnimated visible={visible} anchor={containerRef} width='anchor'>
 				<_Options
-					width={borderBoxSize.inlineSize}
 					onMouseDown={prevent}
 					multiple
 					filter={filter}
@@ -224,7 +218,7 @@ function MultiSelect({
 					customEmpty={customEmpty}
 				/>
 			</PositionAnimated>
-		</Box>
+		</SelectBox>
 	);
 }
 

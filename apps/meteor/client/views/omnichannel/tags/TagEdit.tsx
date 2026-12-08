@@ -1,20 +1,20 @@
 import type { ILivechatDepartment, ILivechatTag, Serialized } from '@rocket.chat/core-typings';
-import { Field, FieldLabel, FieldRow, FieldError, TextInput, Button, ButtonGroup, FieldGroup, Box } from '@rocket.chat/fuselage';
+import { Field, FieldLabel, FieldRow, FieldError, TextInput, Button, ButtonGroup, FieldGroup, Stack } from '@rocket.chat/fuselage';
 import {
 	ContextualbarScrollableContent,
 	ContextualbarFooter,
 	ContextualbarTitle,
 	ContextualbarHeader,
 	ContextualbarClose,
+	useFormSubmitWithDirtyCheck,
 } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch, useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useId } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { useRemoveTag } from './useRemoveTag';
-import { useFormSubmitWithDirtyCheck } from '../../../hooks/useFormSubmitWithDirtyCheck';
 import AutoCompleteDepartmentMultiple from '../components/AutoCompleteDepartmentMultiple';
 
 type TagEditPayload = {
@@ -39,17 +39,14 @@ const TagEdit = ({ tagData, currentDepartments, onClose }: TagEditProps) => {
 
 	const { _id, name, description } = tagData || {};
 
-	const {
-		control,
-		formState: { isDirty, errors },
-		handleSubmit,
-	} = useForm<TagEditPayload>({
+	const { control, handleSubmit } = useForm<TagEditPayload>({
 		values: {
 			name: name || '',
 			description: description || '',
 			departments: currentDepartments?.map((dep) => ({ label: dep.name, value: dep._id })) || [],
 		},
 	});
+	const { isDirty, errors } = useFormState({ control });
 
 	const handleSave = useFormSubmitWithDirtyCheck(
 		async ({ name, description, departments }: TagEditPayload) => {
@@ -84,66 +81,64 @@ const TagEdit = ({ tagData, currentDepartments, onClose }: TagEditProps) => {
 				<ContextualbarTitle>{_id ? t('Edit_Tag') : t('New_Tag')}</ContextualbarTitle>
 				<ContextualbarClose onClick={onClose}></ContextualbarClose>
 			</ContextualbarHeader>
-			<ContextualbarScrollableContent>
-				<Box id={formId} is='form' autoComplete='off' onSubmit={handleSubmit(handleSave)}>
-					<FieldGroup>
-						<Field>
-							<FieldLabel htmlFor={nameField} required>
-								{t('Name')}
-							</FieldLabel>
-							<FieldRow>
-								<Controller
-									name='name'
-									control={control}
-									rules={{ required: t('Required_field', { field: t('Name') }) }}
-									render={({ field }) => (
-										<TextInput id={nameField} {...field} error={errors?.name?.message} aria-describedby={`${nameField}-error`} />
-									)}
-								/>
-							</FieldRow>
-							{errors?.name && (
-								<FieldError role='alert' id={`${nameField}-error`}>
-									{errors?.name?.message}
-								</FieldError>
-							)}
-						</Field>
-						<Field>
-							<FieldLabel htmlFor={descriptionField}>{t('Description')}</FieldLabel>
-							<FieldRow>
-								<Controller name='description' control={control} render={({ field }) => <TextInput id={descriptionField} {...field} />} />
-							</FieldRow>
-						</Field>
-						<Field>
-							<FieldLabel id={departmentsField}>{t('Departments')}</FieldLabel>
-							<FieldRow>
-								<Controller
-									name='departments'
-									control={control}
-									render={({ field }) => (
-										<AutoCompleteDepartmentMultiple withCheckbox aria-labelledby={departmentsField} showArchived {...field} />
-									)}
-								/>
-							</FieldRow>
-						</Field>
-					</FieldGroup>
-				</Box>
+			<ContextualbarScrollableContent id={formId} is='form' autoComplete='off' onSubmit={handleSubmit(handleSave)}>
+				<FieldGroup>
+					<Field>
+						<FieldLabel htmlFor={nameField} required>
+							{t('Name')}
+						</FieldLabel>
+						<FieldRow>
+							<Controller
+								name='name'
+								control={control}
+								rules={{ required: t('Required_field', { field: t('Name') }) }}
+								render={({ field }) => (
+									<TextInput id={nameField} {...field} error={errors?.name?.message} aria-describedby={`${nameField}-error`} />
+								)}
+							/>
+						</FieldRow>
+						{errors?.name && (
+							<FieldError role='alert' id={`${nameField}-error`}>
+								{errors?.name?.message}
+							</FieldError>
+						)}
+					</Field>
+					<Field>
+						<FieldLabel htmlFor={descriptionField}>{t('Description')}</FieldLabel>
+						<FieldRow>
+							<Controller name='description' control={control} render={({ field }) => <TextInput id={descriptionField} {...field} />} />
+						</FieldRow>
+					</Field>
+					<Field>
+						<FieldLabel id={departmentsField}>{t('Departments')}</FieldLabel>
+						<FieldRow>
+							<Controller
+								name='departments'
+								control={control}
+								render={({ field }) => (
+									<AutoCompleteDepartmentMultiple withCheckbox aria-labelledby={departmentsField} showArchived {...field} />
+								)}
+							/>
+						</FieldRow>
+					</Field>
+				</FieldGroup>
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>
-				<ButtonGroup stretch>
-					<Button onClick={onClose}>{t('Cancel')}</Button>
-					<Button form={formId} type='submit' variant='primary'>
-						{t('Save')}
-					</Button>
-				</ButtonGroup>
-				{_id && (
-					<Box marginBlockStart={8}>
+				<Stack gap='x8'>
+					<ButtonGroup stretch>
+						<Button onClick={onClose}>{t('Cancel')}</Button>
+						<Button form={formId} type='submit' variant='primary'>
+							{t('Save')}
+						</Button>
+					</ButtonGroup>
+					{_id && (
 						<ButtonGroup stretch>
 							<Button icon='trash' variant='danger' onClick={() => handleDeleteTag(_id)}>
 								{t('Delete')}
 							</Button>
 						</ButtonGroup>
-					</Box>
-				)}
+					)}
+				</Stack>
 			</ContextualbarFooter>
 		</>
 	);

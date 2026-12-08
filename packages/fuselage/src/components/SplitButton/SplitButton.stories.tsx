@@ -1,4 +1,4 @@
-import type { Decorator, Meta, StoryObj } from '@storybook/react-webpack5';
+import type { Decorator, Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 
 import { Box } from '../Box';
@@ -16,7 +16,7 @@ export default {
 			description: {
 				component:
 					'Fuses a menu trigger and its primary action into a single control, with no gap and group-level rounded corners.\n\n' +
-					'The `SplitButtonTrigger` is a **ghost** segment: it stays transparent so the translucent group background (the secondary button background at 70% opacity) shows through. Pass it as the `Menu` `button`, next to the primary action.\n\n' +
+					'The `SplitButtonTrigger` is a **ghost** segment: it stays transparent so the translucent group background (the secondary button background at 70% opacity) shows through. Pass it as the `Menu` `button`, next to the primary action. When disabled, it has the same paint as the disabled action.\n\n' +
 					"A variant set on the group (`danger`, `warning`, `success`, `primary`) keeps its identity on the ghost segment: the group background, the trigger glyph and its hover/active/focus feedback use the variant's own tokens at the same 70% translucency.\n\n" +
 					'**Rules**\n' +
 					'- Exactly two children: a `Menu` whose `button` is a `SplitButtonTrigger`, and the primary action.\n' +
@@ -93,6 +93,16 @@ export const Danger: Story = {
 				<MenuItem key='end-for-all'>End call for everyone</MenuItem>
 			</Menu>
 			<IconButton variant='secondary-danger' size='small' icon='phone-off' aria-label='Leave call' />
+		</SplitButton>
+	),
+};
+
+export const Disabled: Story = {
+	decorators: [withLightSurface],
+	render: () => (
+		<SplitButton aria-label='Send'>
+			<IconButton variant='secondary' size='small' disabled icon='send' aria-label='Send' />
+			<SplitButtonTrigger variant='secondary' size='small' disabled icon='chevron-up' aria-label='Send options' />
 		</SplitButton>
 	),
 };

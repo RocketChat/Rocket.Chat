@@ -6,7 +6,7 @@ import { expect } from 'chai';
 
 import { api, credentials, request } from '../api-data';
 import { makeAgentAvailable } from './rooms';
-import { createAgentAndReLogin, createAnAwayAgent, createAnOfflineAgent } from './users';
+import { createAgentAndReLogin, createAnOfflineAgent } from './users';
 import type { WithRequiredProperty } from './utils';
 
 const NewDepartmentData = ((): Partial<ILivechatDepartment> => ({
@@ -161,40 +161,6 @@ export const createDepartmentWithAnOfflineAgent = async ({
 	};
 };
 
-export const createDepartmentWithAnAwayAgent = async ({
-	allowReceiveForwardOffline = false,
-	fallbackForwardDepartment,
-	departmentsAllowedToForward,
-}: {
-	allowReceiveForwardOffline?: boolean;
-	fallbackForwardDepartment?: string;
-	departmentsAllowedToForward?: string[];
-}): Promise<{
-	department: ILivechatDepartment;
-	agent: {
-		credentials: Credentials;
-		user: WithRequiredProperty<IUser, 'username'>;
-	};
-}> => {
-	const { user, credentials } = await createAnAwayAgent();
-
-	const department = (await createDepartment({
-		allowReceiveForwardOffline,
-		fallbackForwardDepartment,
-		departmentsAllowedToForward,
-	})) as ILivechatDepartment;
-
-	await addOrRemoveAgentFromDepartment(department._id, { agentId: user._id, username: user.username }, true);
-
-	return {
-		department,
-		agent: {
-			credentials,
-			user,
-		},
-	};
-};
-
 export const archiveDepartment = async (departmentId: string): Promise<void> => {
 	await request
 		.post(api(`livechat/department/${departmentId}/archive`))
@@ -206,7 +172,7 @@ export const disableDepartment = async (department: Omit<ILivechatDepartment, '_
 	department.enabled = false;
 	delete department._updatedAt;
 	const updatedDepartment = await updateDepartment(department._id, department);
-	expect(updatedDepartment.enabled).to.be.false;
+	expect(updatedDepartment.enabled).to.equal(false);
 };
 
 export const deleteDepartment = async (departmentId: string): Promise<void> => {
