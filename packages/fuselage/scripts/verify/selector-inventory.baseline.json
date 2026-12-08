@@ -62,10 +62,6 @@
 		"packages/fuselage/src/components/Bubble/Bubble.styles.scss: > .rcx-icon {",
 		"packages/fuselage/src/components/Button/Button.styles.scss: .rcx-icon--name-loading {"
 	],
-	"rcx-grid": [
-		"packages/fuselage/src/components/CardGrid/CardGrid.styles.css: .rcx-grid.rcx-card-grid {",
-		"packages/fuselage/src/components/CardGrid/CardGrid.styles.css: .rcx-grid__item.rcx-card-grid__item {"
-	],
 	"rcx-tag": [
 		"packages/fuselage/src/styles/normalize.scss: a:where(:not(.rcx-button, .rcx-item, .rcx-item__link, .rcx-tag)) {"
 	]
