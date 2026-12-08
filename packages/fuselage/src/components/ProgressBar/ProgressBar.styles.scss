@@ -2,11 +2,15 @@
 @use '../../styles/lengths.scss';
 
 // Web only. The shine is a pseudo-element the fill draws itself, moved by a keyframe animation: a frame can state neither.
+.rcx-progress-bar__fill--animated {
+	position: relative;
+}
+
 .rcx-progress-bar__fill--animated::before {
 	position: absolute;
 	inset: 0;
 
-	width: inherit;
+	width: 100%;
 
 	content: '';
 	animation: rcx-progress-bar__animation 2s ease-out infinite;
@@ -28,7 +32,7 @@
 	}
 
 	100% {
-		width: inherit;
+		width: 100%;
 
 		opacity: 0;
 	}
