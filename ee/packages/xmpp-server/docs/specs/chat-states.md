@@ -1,7 +1,7 @@
 ---
 status: draft
 standards: [XEP-0085, XEP-0030, XEP-0045, XEP-0115, RFC 6121]
-adrs: [0006, 0009, 0010, 0015]
+adrs: [0006, 0009, 0010, 0012, 0015]
 code: []
 tests: []
 ---
@@ -32,8 +32,8 @@ to do.
 **Direct messages**
 
 - **R1** Unless R8 has stopped chat states to that partner, each time a local user's
-  activity in a room with role `dm` is reported with `user-typing`, the repeats the client
-  sends while the user types included, a `<message type='chat'/>` without a body, whose
+  activity in a room with role `dm` is reported with `user-typing`, including the repeats
+  the client sends while the user types, a `<message type='chat'/>` without a body, whose
   only child is `<composing xmlns='http://jabber.org/protocol/chatstates'/>`, MUST be sent
   from their JID to `xmppFederation.with`, except when `<composing/>` is already the last
   state sent to that partner for that room and no message with a body has been sent to
@@ -116,7 +116,10 @@ to do.
   from that local user to that partner until the partner sends a message carrying a chat
   state again. The partner's message is a reply when a chat state has been sent from that
   local user to that partner since chat states last stopped to them; a message without a
-  chat state that is not a reply changes nothing (XEP-0085 §5.1).
+  chat state that is not a reply changes nothing. A stop and the last state sent (R1) last
+  only while the service runs ([ADR 0012](../adr/0012-core-state-is-ephemeral-and-rebuilt-from-the-database.md)):
+  after a restart, each partner is treated as a new chat session, so the next message
+  carries `<active/>` and a reply without a chat state stops them again (XEP-0085 §5.1).
 
 **Settings**
 
