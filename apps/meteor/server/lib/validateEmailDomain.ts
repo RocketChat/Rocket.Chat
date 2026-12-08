@@ -9,10 +9,10 @@ import { settings } from '../settings';
 
 const dnsResolveMx = util.promisify(dns.resolveMx);
 
-let emailDomainBlackList = [];
-let emailDomainWhiteList = [];
+let emailDomainBlackList: string[] = [];
+let emailDomainWhiteList: string[] = [];
 
-settings.watch('Accounts_BlockedDomainsList', (value) => {
+settings.watch<string>('Accounts_BlockedDomainsList', (value) => {
 	if (!value) {
 		emailDomainBlackList = [];
 		return;
@@ -23,7 +23,7 @@ settings.watch('Accounts_BlockedDomainsList', (value) => {
 		.filter(Boolean)
 		.map((domain) => domain.trim());
 });
-settings.watch('Accounts_AllowedDomainsList', (value) => {
+settings.watch<string>('Accounts_AllowedDomainsList', (value) => {
 	if (!value) {
 		emailDomainWhiteList = [];
 		return;
@@ -35,8 +35,8 @@ settings.watch('Accounts_AllowedDomainsList', (value) => {
 		.map((domain) => domain.trim());
 });
 
-export const validateEmailDomain = async function (email) {
-	if (!validateEmail(email)) {
+export const validateEmailDomain = async function (email: string | undefined) {
+	if (!email || !validateEmail(email)) {
 		throw new ClientSafeError('error-invalid-email', `Invalid email ${email}`, {
 			function: 'RocketChat.validateEmailDomain',
 			email,

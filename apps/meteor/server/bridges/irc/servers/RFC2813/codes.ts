@@ -3,7 +3,7 @@
  * by https://github.com/martynsmith
  */
 
-module.exports = {
+const codes: Record<string, { name: string; type: 'reply' | 'error' }> = {
 	'001': {
 		name: 'rpl_welcome',
 		type: 'reply',
@@ -517,3 +517,5 @@ module.exports = {
 		type: 'error',
 	},
 };
+
+export default codes;

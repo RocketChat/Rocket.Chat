@@ -3,7 +3,19 @@
  * by https://github.com/martynsmith
  */
 
-const replyFor = require('./codes');
+import replyFor from './codes';
+
+type ParsedMessage = {
+	prefix?: string;
+	nick?: string;
+	user?: string;
+	host?: string;
+	server?: string;
+	command: string;
+	rawCommand: string;
+	commandType: string;
+	args: string[];
+};
 
 /**
  * parseMessage(line, stripColors)
@@ -13,8 +25,8 @@ const replyFor = require('./codes');
  * @param {String} line Raw message from IRC server.
  * @return {Object} A parsed message object.
  */
-module.exports = function parseMessage(line) {
-	const message = {};
+export default function parseMessage(line: string): ParsedMessage {
+	const message: ParsedMessage = { command: '', rawCommand: '', commandType: 'normal', args: [] };
 	let match;
 
 	// Parse prefix
@@ -34,9 +46,12 @@ module.exports = function parseMessage(line) {
 
 	// Parse command
 	match = line.match(/^([^ ]+) */);
+	if (!match) {
+		throw new Error('Missing IRC command');
+	}
 	message.command = match[1];
 	message.rawCommand = match[1];
-	message.commandType = 'normal';
+
 	line = line.replace(/^[^ ]+ +/, '');
 
 	if (replyFor[message.rawCommand]) {
@@ -44,14 +59,13 @@ module.exports = function parseMessage(line) {
 		message.commandType = replyFor[message.rawCommand].type;
 	}
 
-	message.args = [];
 	let middle;
-	let trailing;
+	let trailing: string | undefined;
 
 	// Parse parameters
-	if (line.search(/^:|\s+:/) !== -1) {
-		match = line.match(/(.*?)(?:^:|\s+:)(.*)/);
-		middle = match[1].trimRight();
+	match = line.match(/(.*?)(?:^:|\s+:)(.*)/);
+	if (match) {
+		middle = match[1].trimEnd();
 		trailing = match[2];
 	} else {
 		middle = line;
@@ -66,4 +80,4 @@ module.exports = function parseMessage(line) {
 	}
 
 	return message;
-};
+}

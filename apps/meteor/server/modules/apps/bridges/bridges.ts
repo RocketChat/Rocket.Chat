@@ -1,3 +1,4 @@
+import type { IAppServerOrchestrator } from '@rocket.chat/apps';
 import { AppBridges } from '@rocket.chat/apps/dist/server/bridges/AppBridges';
 
 import { AppActivationBridge } from './activation';
@@ -31,7 +32,65 @@ import { AppUserBridge } from './users';
 import { AppVideoConferenceBridge } from './videoConferences';
 
 export class RealAppBridges extends AppBridges {
-	constructor(orch) {
+	private readonly _actBridge;
+
+	private readonly _cmdBridge;
+
+	private readonly _apiBridge;
+
+	private readonly _detBridge;
+
+	private readonly _envBridge;
+
+	private readonly _httpBridge;
+
+	private readonly _lisnBridge;
+
+	private readonly _msgBridge;
+
+	private readonly _persistBridge;
+
+	private readonly _roomBridge;
+
+	private readonly _internalBridge;
+
+	private readonly _setsBridge;
+
+	private readonly _userBridge;
+
+	private readonly _livechatBridge;
+
+	private readonly _uploadBridge;
+
+	private readonly _uiInteractionBridge;
+
+	private readonly _schedulerBridge;
+
+	private readonly _cloudWorkspaceBridge;
+
+	private readonly _videoConfBridge;
+
+	private readonly _oAuthBridge;
+
+	private readonly _internalFedBridge;
+
+	private readonly _moderationBridge;
+
+	private readonly _threadBridge;
+
+	private readonly _roleBridge;
+
+	private readonly _emailBridge;
+
+	private readonly _contactBridge;
+
+	private readonly _outboundMessageBridge;
+
+	private readonly _experimentalBridge;
+
+	private readonly _callHistoryBridge;
+
+	constructor(orch: IAppServerOrchestrator) {
 		super();
 
 		this._actBridge = new AppActivationBridge(orch);

@@ -1,3 +1,4 @@
+import type { IMessage, IRoom, ISubscription, IUser } from '@rocket.chat/core-typings';
 import { Subscriptions } from '@rocket.chat/models';
 
 import { settings } from '../../../settings';
@@ -8,13 +9,13 @@ import { roomCoordinator } from '../../rooms/roomCoordinator';
 const CATEGORY_MESSAGE = 'MESSAGE';
 const CATEGORY_MESSAGE_NOREPLY = 'MESSAGE_NOREPLY';
 
-function enableNotificationReplyButton(room, username) {
+function enableNotificationReplyButton(room: IRoom, username: IUser['username']) {
 	// Some users may have permission to send messages even on readonly rooms, but we're ok with false negatives here in exchange of better perfomance
 	if (room.ro === true) {
 		return false;
 	}
 
-	if (!room.muted) {
+	if (!room.muted || !username) {
 		return true;
 	}
 
@@ -30,8 +31,17 @@ export async function getPushData({
 	notificationMessage,
 	receiver,
 	shouldOmitMessage = true,
+}: {
+	room: IRoom;
+	message: Pick<IMessage, 'u' | 't' | 'msg' | 'tmid' | 'content'>;
+	userId: string;
+	senderUsername?: string;
+	senderName?: string;
+	notificationMessage: string;
+	receiver: Pick<IUser, 'language' | 'username'>;
+	shouldOmitMessage?: boolean;
 }) {
-	const username = settings.get('Push_show_username_room') ? (settings.get('UI_Use_Real_Name') && senderName) || senderUsername : '';
+	const username = settings.get('Push_show_username_room') ? (settings.get('UI_Use_Real_Name') && senderName) || senderUsername || '' : '';
 
 	const lng = receiver.language || settings.get('Language') || 'en';
 
@@ -77,6 +87,18 @@ export function shouldNotifyMobile({
 	isVideoConf,
 	userPreferences,
 	roomUids,
+}: {
+	disableAllMessageNotifications: boolean;
+	mobilePushNotifications: ISubscription['mobilePushNotifications'];
+	hasMentionToAll: boolean;
+	isHighlighted: boolean;
+	hasMentionToUser: boolean;
+	hasReplyToThread: boolean;
+	roomType: IRoom['t'];
+	isThread: boolean;
+	isVideoConf: boolean;
+	userPreferences?: NonNullable<IUser['settings']>['preferences'];
+	roomUids: IRoom['uids'];
 }) {
 	if (settings.get('Push_enable') !== true) {
 		return false;
