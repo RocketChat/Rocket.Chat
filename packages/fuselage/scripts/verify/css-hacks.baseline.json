@@ -350,15 +350,6 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
-	"SplitButton/SplitButton.styles.scss": {
-		"rules": 5,
-		"nested": 4,
-		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
 	"States/States.styles.scss": {
 		"rules": 3,
 		"nested": 2,
