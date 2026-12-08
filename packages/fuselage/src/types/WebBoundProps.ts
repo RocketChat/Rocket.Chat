@@ -3,6 +3,8 @@ import type {
 	AnchorHTMLAttributes,
 	ButtonHTMLAttributes,
 	DOMAttributes,
+	FieldsetHTMLAttributes,
+	FormHTMLAttributes,
 	HTMLAttributes,
 	LabelHTMLAttributes,
 	Ref,
@@ -81,3 +83,12 @@ export type WebUListAttributes = Omit<
 	ElementProps<HTMLUListElement, AllHTMLAttributes<HTMLUListElement>>,
 	'id' | 'role' | 'children' | 'style'
 >;
+
+/**
+ * A layout container as the web renders it, whatever tag it is: every attribute of its element, the attributes of a
+ * `form` and of a `fieldset`. No `style`: a frame cannot take one it does not know at build time.
+ */
+export type WebStackProps<TContract> = WebProps<TContract, HTMLElement> &
+	Omit<HTMLAttributes<HTMLElement>, keyof TContract | 'style' | 'className' | 'children' | 'color' | 'is'> &
+	Pick<FormHTMLAttributes<HTMLFormElement>, 'action' | 'method' | 'noValidate' | 'autoComplete'> &
+	Pick<FieldsetHTMLAttributes<HTMLFieldSetElement>, 'disabled' | 'name' | 'form'>;

@@ -26,9 +26,7 @@ const require = createRequire(import.meta.url);
 const runtimeModule = join(dirname(fileURLToPath(import.meta.url)), 'StaticBox.ts');
 const virtualPrefix = 'virtual:rcx-static-box/';
 
-type Component = 'Box' | 'Stack';
-
-const stackProps = ['direction', 'gap', 'align', 'justify', 'wrap', 'grow'];
+type Component = 'Box';
 
 // The `Box`-only props that render as class names.
 const boxOnlyClassNames: Record<string, (value: unknown) => string> = {
@@ -94,13 +92,12 @@ const walk = (node: unknown, visit: (node: Node) => void): void => {
 	}
 };
 
-// Renders the `Box` and `Stack` of the production build whose styling props are literals
+// Renders the `Box` of the production build whose styling props are literals
 // without their runtime: their styles are compiled into a stylesheet,
-// and `StaticBox` and `StaticStack` render the element with the class names they would give it.
+// and `StaticBox` renders the element with the class names it would give it.
 export const staticBox = ({ report = false }: { report?: boolean } = {}): Plugin => {
-	const { extractStylingProps, stackStylingProps } = require('@rocket.chat/fuselage') as {
+	const { extractStylingProps } = require('@rocket.chat/fuselage') as {
 		extractStylingProps: (props: Record<string, unknown>) => [Record<string, unknown>, ((arg?: unknown) => string) | undefined];
-		stackStylingProps: (props: Record<string, unknown>) => Record<string, unknown>;
 	};
 
 	const { createClassName, escapeName, transpile } = require('@rocket.chat/css-in-js') as typeof import('@rocket.chat/css-in-js');
@@ -119,16 +116,13 @@ export const staticBox = ({ report = false }: { report?: boolean } = {}): Plugin
 
 	const isStylingProp = (name: string) => !(name in extractStylingProps({ [name]: undefined })[0]);
 
-	const isTracked = (component: Component, name: string) => {
-		if (component === 'Stack') return stackProps.includes(name);
-		return isStylingProp(name) || isBoxOnlyProp(name);
-	};
+	const isTracked = (name: string) => isStylingProp(name) || isBoxOnlyProp(name);
 
-	// The stylesheet content and class names of a component for its static props.
-	const render = (component: Component, props: Record<string, unknown>) => {
-		const content = extractStylingProps(component === 'Stack' ? stackStylingProps(props) : props)[1]?.();
+	// The stylesheet content and class names of a `Box` for its static props.
+	const render = (props: Record<string, unknown>) => {
+		const content = extractStylingProps(props)[1]?.();
 
-		return { content, classNames: component === 'Box' ? Object.entries(props).map(([name, value]) => boxOnlyClassName(name, value)) : [] };
+		return { content, classNames: Object.entries(props).map(([name, value]) => boxOnlyClassName(name, value)) };
 	};
 
 	const stylesheets = new Map<string, string>();
@@ -186,11 +180,7 @@ export const staticBox = ({ report = false }: { report?: boolean } = {}): Plugin
 				}
 
 				for (const specifier of statement.specifiers) {
-					if (
-						specifier.type === 'ImportSpecifier' &&
-						['Box', 'Stack'].includes(specifier.imported.name) &&
-						specifier.importKind !== 'type'
-					) {
+					if (specifier.type === 'ImportSpecifier' && specifier.imported.name === 'Box' && specifier.importKind !== 'type') {
 						components.set(specifier.local.name, specifier.imported.name);
 					}
 				}
@@ -226,7 +216,7 @@ export const staticBox = ({ report = false }: { report?: boolean } = {}): Plugin
 
 					const { name } = attribute.name;
 
-					if (!isTracked(component, name)) continue;
+					if (!isTracked(name)) continue;
 
 					// A spread can only be overridden by the props that follow it, which `StaticBox` can't tell apart from the
 					// props it spreads when it falls back to `Box`.
@@ -294,7 +284,7 @@ export const staticBox = ({ report = false }: { report?: boolean } = {}): Plugin
 						props[name] = values[(index >> j) & 1];
 					});
 
-					const { content, classNames } = render(component, props);
+					const { content, classNames } = render(props);
 
 					if (content) {
 						const className = createClassName(content);
@@ -359,10 +349,7 @@ export const staticBox = ({ report = false }: { report?: boolean } = {}): Plugin
 
 			// Prepended to the first line and appended after the last,
 			// so every original line keeps its number.
-			const header = [
-				`import { StaticBox as __RcxStaticBox, StaticStack as __RcxStaticStack } from ${JSON.stringify(runtimeModule)};`,
-				...imports,
-			].join('');
+			const header = [`import { StaticBox as __RcxStaticBox } from ${JSON.stringify(runtimeModule)};`, ...imports].join('');
 
 			return {
 				code: `${header}${result}\n${hoisted.join('\n')}\n`,
@@ -376,9 +363,7 @@ export const staticBox = ({ report = false }: { report?: boolean } = {}): Plugin
 			const percent = boxes ? ((compiled / boxes) * 100).toFixed(1) : '0.0';
 
 			console.log('\n[RocketChat StaticBox] Compilation diagnostics');
-			console.log(
-				`${compiled}/${boxes} Box and Stack components compiled (${percent}%), ${conditional} of them with conditional styling props.`,
-			);
+			console.log(`${compiled}/${boxes} Box components compiled (${percent}%), ${conditional} of them with conditional styling props.`);
 
 			if (diagnostics.length === 0) return;
 
@@ -390,7 +375,7 @@ export const staticBox = ({ report = false }: { report?: boolean } = {}): Plugin
 				{} as Record<string, number>,
 			);
 
-			console.log(`\n${diagnostics.length} Box and Stack components could not be compiled:\n`);
+			console.log(`\n${diagnostics.length} Box components could not be compiled:\n`);
 			console.table(summary);
 
 			for (const reason of Object.keys(summary)) {

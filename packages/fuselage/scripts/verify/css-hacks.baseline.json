@@ -332,15 +332,6 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
-	"Stack/Stack.styles.scss": {
-		"rules": 2,
-		"nested": 0,
-		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
 	"States/States.styles.scss": {
 		"rules": 3,
 		"nested": 2,
