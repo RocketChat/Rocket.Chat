@@ -5,6 +5,7 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import Inbox from './Inbox';
+import OmnichannelPanel from './OmnichannelPanel';
 import SidebarRoomList from './RoomList';
 import TeamsPanel from './TeamsPanel';
 import SidebarFooter from './footer';
@@ -36,7 +37,11 @@ const Sidebar = () => {
 		>
 			<BannerSection />
 			<FeaturePreview feature='sidebarRail' disabled={shouldToggle || isEmbedded}>
-				<FeaturePreviewOn>{section === 'teams' ? <TeamsPanel /> : <Inbox />}</FeaturePreviewOn>
+				<FeaturePreviewOn>
+					{section === 'teams' && <TeamsPanel />}
+					{section === 'omnichannel' && <OmnichannelPanel />}
+					{section === 'inbox' && <Inbox />}
+				</FeaturePreviewOn>
 				<FeaturePreviewOff>
 					<SidebarRoomList />
 				</FeaturePreviewOff>

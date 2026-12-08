@@ -47,9 +47,11 @@ const matchesFilter = (room: { fname?: string; name?: string }, text: string) =>
 export const useRoomList = ({
 	collapsedGroups,
 	filterText = '',
+	categories,
 }: {
 	collapsedGroups?: string[];
 	filterText?: string;
+	categories?: readonly string[];
 }): useRoomListReturnType => {
 	const showOmnichannel = useOmnichannelEnabled();
 
@@ -62,7 +64,11 @@ export const useRoomList = ({
 
 	const inquiries = useQueuedInquiries();
 
-	const categoryList = useCategoryList(showOmnichannel, inquiries.enabled);
+	const allCategories = useCategoryList(showOmnichannel, inquiries.enabled);
+	const categoryList = useMemo(
+		() => (categories ? allCategories.filter((category) => categories.includes(category)) : allCategories),
+		[allCategories, categories],
+	);
 
 	const incomingCalls = useVideoConfIncomingCalls();
 
