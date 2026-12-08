@@ -11,7 +11,7 @@ in the round before. In-room behavior, approvals, UI and `quickstart.md` come la
 
 An agent is a user with `type: 'agent'`. The user exists from Save draft, to reserve the
 username and hold the token. Access is a required list of role ids, `accessRoles`, with a
-per-agent `agent:<username>` role offered by default (confirmed). The agent-only fields sit
+per-agent `agent:<username>` role always in the list (confirmed). The agent-only fields sit
 in a `user.agent` subdocument (confirmed). Approval requests go in their own
 collection. See [research.md](research.md).
 

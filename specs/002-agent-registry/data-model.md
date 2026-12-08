@@ -24,7 +24,7 @@ Each agent is one user. The service creates it at Save draft, to reserve the use
 | `agent.createdBy` | `IUser['_id']` | FR-027. |
 | `agent.scope` | `'dms' \| 'channels' \| 'channels_and_dms'` | FR-019. |
 | `agent.draftChannelIds` | `IRoom['_id'][]` | Empty when `scope` is `'dms'`. Saved while Draft (FR-040). |
-| `agent.accessRoles` | `['*'] \| IRole['_id'][]` | Required. See the access rules. |
+| `agent.accessRoles` | `IRole['_id'][]` | Required. Always holds the agent's own role. See the access rules. |
 
 `createdAt` and `_updatedAt` come from the user. `_updatedAt` drives the default sort (FR-006).
 
@@ -84,24 +84,28 @@ for the badge (FR-064); `{ state: 1, expiresAt: 1 }` for the expiry job.
 
 ## Access rules
 
-- `accessRoles` is `['*']`, or a list of role ids. It never mixes the two.
-- Anyone who can edit the agent may add any `scope: 'Users'` role.
-- Every role id names a role with `scope: 'Users'`. A save rejects room roles.
-- An empty list means only the owner. Save draft and Activate both accept it.
-- The access picker offers the `agent:<username>` role by default. It never offers another agent's role.
+- `accessRoles` is a list of role ids. It always holds the agent's own `agent:<username>` role,
+  and no save removes it.
+- The form has two inputs. Roles picks the other roles. Users picks who holds the agent's own role.
+- Anyone who can edit the agent may add any `scope: 'Users'` role that is not `hidden`.
+- Every other role id names a role with `scope: 'Users'`. A save rejects room roles and `hidden` roles.
+- The Roles picker never offers a `hidden` role, so it never offers another agent's role.
+- To open the agent to everyone, the admin picks the built-in `user` role. Users who lack `user`
+  stay out (F16).
+- With no other roles and no holders of the agent's role, only the owner qualifies. Save draft
+  and Activate both accept it.
 - When an admin deletes a role, a background job removes its id from every agent. The delete
   does not wait for it. Until the job runs, the stale id grants nothing: no user holds a deleted role.
 
 - The owner always qualifies, whatever `accessRoles` holds.
 - Only human users qualify. An asker whose `type` is `'agent'`, `'bot'` or `'app'` never qualifies.
-- `'*'` excludes holders of the `guest` role. A picked role still applies to guests who hold it.
+- A picked role applies to the guests who hold it.
 
-**May user U use agent X?** U is human, and U is the owner, or `accessRoles` is `['*']` and U does
-not hold `guest`, or `accessRoles` shares an id with `U.roles`.
+**May user U use agent X?** U is human, and U is the owner or `accessRoles` shares an id with `U.roles`.
 
 **Mention suggestions for U** (FR-043): one `Users` query,
-`{ type: 'agent', $or: [{ 'agent.ownerId': U._id }, { 'agent.accessRoles': { $in: [...U.roles] } }] }`,
-with `'*'` added to the list unless U holds `guest`. The service skips the query for non-human askers. The status rules for
+`{ type: 'agent', $or: [{ 'agent.ownerId': U._id }, { 'agent.accessRoles': { $in: U.roles } }] }`.
+The service skips the query for non-human askers. The status rules for
 greyed-out agents (FR-057) apply on top.
 
 ## State transitions

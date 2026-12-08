@@ -176,7 +176,7 @@ A user works in another room while an approval waits for them. The user sees tha
 
 - **FR-019**: Users MUST be able to set where the agent works: DMs only, Channels and DMs, or Channels only.
 - **FR-020**: Users MUST be able to pick channels when the agent may work in channels.
-- **FR-021**: Users MUST be able to set who can use the agent: All users, or the holders of one or more roles. System MUST create a role for each agent and offer it by default. Users MAY add other workspace roles. The owner MUST always qualify. Only human users MUST qualify: agents, bots and app users never do. "All users" MUST exclude guests; a picked role MUST still apply to guests who hold it.
+- **FR-021**: Users MUST be able to set who can use the agent in two inputs: Roles, the workspace roles whose holders qualify, and Users, the people added to the agent's own role. System MUST create a role for each agent and MUST always grant it access. Picking the `user` role MUST open the agent to everyone who holds it. The owner MUST always qualify. Only human users MUST qualify: agents, bots and app users never do. A picked role MUST apply to the guests who hold it.
 - **FR-022**: Only the owner or a workspace admin MUST be able to change who can use the agent. Only the agent's own screen MUST change who holds the agent's role. That role MUST hold no permissions.
 - **FR-023**: Only workspace admins MUST be able to create agents. The owner and workspace admins MUST be able to edit, activate, disable and delete an agent and manage its token.
 - **FR-024**: In a DM, the agent MUST answer only from its own channels that the asker can access.

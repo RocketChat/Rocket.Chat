@@ -37,17 +37,20 @@ The question is narrower: where do the agent-only fields live?
 
 **Decision**: The agent holds `accessRoles`, a required array of role `_id`s.
 
-- `['*']` means all users.
-- Otherwise the array holds `_id`s of `scope: 'Users'` roles (F12). A user may use the agent
-  when `user.roles` contains one of them.
-- An empty array means only the owner. The owner always qualifies (confirmed 2026-12-08).
-  Save draft and Activate both accept an empty array.
-- `'*'` never mixes with role ids.
+- The array holds `_id`s of `scope: 'Users'` roles (F12). A user may use the agent when
+  `user.roles` contains one of them.
+- The array always holds the agent's own `agent:<username>` role (confirmed 2026-12-08).
+- The owner always qualifies (confirmed 2026-12-08). With no other roles and no holders of the
+  agent's role, only the owner qualifies. Save draft and Activate both accept it.
+- No `'*'` value exists (confirmed 2026-12-08). To open the agent to everyone, the admin picks
+  the built-in `user` role. Users who lack `user` stay out (F16).
 - "All users except selected" is dropped.
 
-The service creates a custom role named `agent:<username>` with the agent, and the access
-picker offers it by default. Admins may add other `scope: 'Users'` roles, for example a group
-synced from LDAP or SAML.
+The service creates a custom role named `agent:<username>` with the agent. The access form has
+two inputs (confirmed 2026-12-08):
+
+- **Roles**: other `scope: 'Users'` roles, for example `user` or a group synced from LDAP or SAML.
+- **Users**: the holders of the agent's own role. This form is the only place that changes them.
 
 Rules for the `agent:<username>` role (confirmed):
 
@@ -66,7 +69,7 @@ Rules for the `agent:<username>` role (confirmed):
 - It holds role `_id`s, so it compares straight with `user.roles` without a lookup (F13).
 - Role sync from login providers fills it with no new code.
 - The mention filter (FR-043) is one query:
-  `{ 'agent.accessRoles': { $in: ['*', ...user.roles] } }`.
+  `{ 'agent.accessRoles': { $in: user.roles } }`, plus the owner.
 - No list of user ids exists any more, so no document grows with the user count.
 
 **Alternatives considered**:
@@ -75,7 +78,8 @@ Rules for the `agent:<username>` role (confirmed):
   list of other users on a user document, which nothing else does (F11).
 - **One role id, `'*' | roleId`**: cannot combine the agent role with an existing group.
   A deleted role makes the agent unusable with no trace.
-- **The built-in `user` role for "all users"**: not every user holds it (F16).
+- **A `'*'` value for "all users"**: dropped (2026-12-08). The `user` role covers it, with the
+  F16 limit.
 - **The agent as an RBAC scope**: fits management rights (owner, agent admins), not usage.
   `hasPermission` takes one scope, so a mention in a channel cannot weigh both room and agent.
   RBAC cannot deny, so "all users" per agent needs a document per user.
@@ -102,7 +106,7 @@ agent?: {
   createdBy: IUser['_id'];
   scope: 'dms' | 'channels' | 'channels_and_dms';
   draftChannelIds: IRoom['_id'][];
-  accessRoles: ['*'] | IRole['_id'][];
+  accessRoles: IRole['_id'][];
 };
 ```
 
@@ -157,13 +161,12 @@ Small fields on the user, lists in a side collection. Without user lists, it col
 1. **Access changes outside the agent screen.** Administration › Roles and login-provider sync
    change who holds an existing role. The agent's owner sees no event. The audit trail lives in
    role changes, not in agent changes.
-2. **Service users and other agents.** A role such as `bot`, or `'*'`, may include bots, app users
+2. **Service users and other agents.** A role such as `bot` or `user` may include bots, app users
    and other agents. One agent could then mention another and start a reply loop.
-   Decision (confirmed): `'*'` and every role match only human users. The service refuses
+   Decision (confirmed): every role matches only human users. The service refuses
    askers whose `type` is `'agent'`, `'bot'` or `'app'`.
 3. **Guests.** Picking `guest`, or a role that guests hold, opens the agent to them.
-   Decision (confirmed): `'*'` excludes holders of the `guest` role. A role an admin picks
-   still applies to the guests who hold it.
+   Decision (confirmed): a role an admin picks applies to the guests who hold it.
 4. **Cost and noise, not data.** A wide role does not expose data: FR-024 and FR-025 limit
    answers to what the asker or the channel can already see. It raises usage cost and the number
    of approval requests.
@@ -202,8 +205,8 @@ Each row is an agent's choice and stays a gap until a person confirms it. The St
 | C2 | A new permission, `manage-agents`, for `admin`. Owner rights come from `agent.ownerId`, checked in the service. | One permission per action. | Confirmed (2026-12-07) |
 | C3 | `agents.create` needs 2FA, because it issues the first token (FR-028). `agents.update`, `activate`, `disable` and `delete` need none. | 2FA on delete too, since it revokes the token. | Open |
 | C4 | Create returns the token and user id once, for drafts as well. | Issue the token at Activate. | Open |
-| C5 | Access input is `{ type: 'all' }` or `{ type: 'roles', includeAgentRole, roleIds }`. The server stores `accessRoles`. | A placeholder id for the agent role inside `roleIds`. | Open |
-| C6 | The Access tab manages the agent role's holders: `agentRoleUserIds` on create, `agentRole.add`/`remove` on update, and a paged `agents.agentRole.users`. | No user picker; holders come only from another flow. | Open |
+| C5 | Access input is `{ roleIds }`, the other roles. The server adds the agent's own role and stores `accessRoles`. | A placeholder id for the agent role inside `roleIds`. | Confirmed (2026-12-08) |
+| C6 | The Access tab manages the agent role's holders: `agentRoleUserIds` on create, `agentRole.add`/`remove` on update, and a paged `agents.agentRole.users`. | No user picker; holders come only from another flow. | Confirmed (2026-12-08) |
 | C7 | Lifecycle actions are separate endpoints: `activate`, `disable`, `delete`. Owner assignment goes through `agents.update`. | A `status` field on `agents.update`; a separate `agents.assignOwner`. | Open |
 | C8 | Delete sends `confirmUsername`, and the server checks it. | A client-only check. | Open |
 | C9 | The server names the token. The body carries no `tokenName`. | The admin names the token. | Open |

@@ -31,14 +31,10 @@ These types go in `packages/core-typings/src/IAgent.ts`.
 type AgentStatus = 'draft' | 'active' | 'disabled';
 type AgentScope = 'dms' | 'channels' | 'channels_and_dms';
 
-// Request form of access. The server turns it into `agent.accessRoles`.
-type AgentAccessInput =
-	| { type: 'all' }
-	| {
-			type: 'roles';
-			includeAgentRole: boolean; // the agent:<username> role (FR-021)
-			roleIds: IRole['_id'][]; // other roles, scope 'Users' only
-	  };
+// Request form of access. The server adds the agent's own role and stores `agent.accessRoles`.
+type AgentAccessInput = {
+	roleIds: IRole['_id'][]; // the Roles input: scope 'Users', never `hidden` (FR-021)
+};
 
 type AgentUserRef = Pick<IUser, '_id' | 'username' | 'name'> & { active: boolean };
 
@@ -61,13 +57,10 @@ type AgentDetails = Omit<AgentListItem, 'hasToken' | 'channelsCount'> & {
 	createdAt: string;
 	createdBy: AgentUserRef | null;
 	channels: Pick<IRoom, '_id' | 'name' | 'fname' | 't'>[];
-	access:
-		| { type: 'all' }
-		| {
-				type: 'roles';
-				agentRole: { _id: string; name: string; usersCount: number } | null;
-				roles: Pick<IRole, '_id' | 'name' | 'description'>[]; // other roles
-		  };
+	access: {
+		agentRole: { _id: string; name: string; usersCount: number }; // the Users input
+		roles: Pick<IRole, '_id' | 'name' | 'description'>[]; // the Roles input
+	};
 	token: { name: string; createdAt: string; lastTokenPart: string } | null; // FR-030
 };
 
@@ -135,7 +128,7 @@ Body:
 | `scope` | `AgentScope` | FR-019. |
 | `draftChannelIds` | `string[]` | `maxItems: 100`. Must be empty when `scope` is `'dms'`. |
 | `access` | `AgentAccessInput` | FR-021. |
-| `agentRoleUserIds` | `string[]`, optional | `maxItems: 100`. First holders of the agent role. Requires `includeAgentRole`. |
+| `agentRoleUserIds` | `string[]`, optional | `maxItems: 100`. The Users input: first holders of the agent role. |
 | `activate` | `boolean` | `false` is Save draft, `true` is Activate (FR-015). |
 
 Rules:
