@@ -36,30 +36,39 @@ to do.
   the client sends while the user types, a `<message type='chat'/>` without a body, whose
   only child is `<composing xmlns='http://jabber.org/protocol/chatstates'/>`, MUST be sent
   from their JID to `xmppFederation.with`, except when `<composing/>` is already the last
-  state sent to that partner for that room (the once-per-change rule). When the activity
-  loses `user-typing` while `<composing/>` is the last state sent to that partner for that
-  room, and within 2 seconds that user neither sends a message with a body in that room nor
-  regains `user-typing`, `<paused/>` MUST be sent the same way. A message sent within the
-  window cancels that `<paused/>`; when it carries `<active/>` (R2), a stop that follows it
-  sends nothing, since `<active/>` is then the last state sent. The last state sent is the
-  last chat state that went out, standalone or on a message with a body; a message that
-  R8, R12 or R13 sends without one leaves it unchanged. Such a message, sent while
+  state sent (R18) to that partner for that room (the once-per-change rule). When R18 owes
+  `<active/>` to that partner for that room, a standalone `<active/>` and then
+  `<composing/>` MUST be sent instead (XEP-0085 §2, §5.1, §5.3, §5.6.3).
+- **R17** Unless R8 has stopped chat states to that partner, when a local user's activity
+  in a room with role `dm` loses `user-typing` while `<composing/>` is the last state sent
+  (R18) to that partner for that room, and within 2 seconds that user neither sends a
+  message with a body in that room nor regains `user-typing`, `<paused/>` MUST be sent the
+  way R1 sends `<composing/>`, or a standalone `<active/>` in its place when R18 owes one. A
+  message sent within the window cancels that `<paused/>`; when it carries `<active/>`
+  (R2), a stop that follows it sends nothing, since `<active/>` is then the last state sent
+  (XEP-0085 §2, §5.3).
+- **R18** The last state sent to a partner for a room is the last chat state that went out
+  to them for that room, standalone or on a message with a body; a message that goes out
+  without one because of R8, R12 or R13 leaves it unchanged. Such a message, sent while
   `<composing/>` is the last state sent, makes `<active/>` owed to that partner for that
-  room until one goes out, since sending a message is a trigger for `active`: at the next
-  report with `user-typing`, a standalone `<active/>` and then `<composing/>` MUST be sent,
-  and on a stop a standalone `<active/>` MUST be sent instead of `<paused/>`. The last state
-  sent and an owed `<active/>` are kept across an R8 stop and across R12 and R13 being turned off and
-  on, so the same state is never sent twice in a row (XEP-0085 §2, §5.1, §5.3, §5.6.3).
+  room until one goes out, since sending a message is a trigger for `active`; R1 and R17
+  say when it goes out. That standalone `<active/>` departs from the SHOULD of XEP-0085
+  §5.6.3, since §5.3 leaves no other way out of `composing` without a body. The last state
+  sent and an owed `<active/>` are kept across an R8 stop and across R12 and R13 being
+  turned off and on, so the same state is never sent twice in a row (XEP-0085 §2, §5.3,
+  §5.6.3).
 - **R2** Every outbound `chat` message with a body ([direct-messages R5, R9](direct-messages.md))
   MUST carry `<active/>` and no other chat state, unless R8 has stopped chat states to that
   partner (XEP-0085 §5.1, §5.3, §5.6.2).
 - **R3** An inbound `<message/>` of type `chat` or `normal` carrying `<composing/>`, with or
   without a body, from a JID whose bare JID is `xmppFederation.with` of an existing DM room
   with the addressed local user, MUST show the sender as typing in that room, the same way
-  a local user's typing is shown. The indicator MUST be cleared when the same partner sends
-  any other chat state (`active`, `paused`, `inactive`, `gone`), a message with a body and
-  no chat state, or any presence, and when 30 seconds pass with no new chat state from them
-  (XEP-0085 §2, §5.3, §8; the display is a Rocket.Chat decision, matching Gajim).
+  a local user's typing is shown, and keep showing them until the indicator is cleared,
+  past the client's own expiry if need be. The indicator MUST be cleared when the same
+  partner sends any other chat state (`active`, `paused`, `inactive`, `gone`), a message
+  with a body and no chat state, or any presence, and when 30 seconds pass with no new chat
+  state from them (XEP-0085 §2, §5.3, §8; the display is a Rocket.Chat decision, matching
+  Gajim).
 - **R4** Chat states MUST NOT be stored, neither as a message nor on one: a stanza carrying
   only a chat state is not a message ([direct-messages R3](direct-messages.md)), and the
   chat state on a message with a body is dropped when that message is stored (XEP-0085
@@ -74,15 +83,20 @@ to do.
   is `xmppFederation.with` of an XMPP DM room with that user, MUST be answered by the
   server on the user's behalf with identity `account`/`registered` and the features
   `http://jabber.org/protocol/disco#info`, `http://jabber.org/protocol/caps` and
-  `http://jabber.org/protocol/chatstates`. The same query from any other JID, or on a
+  `http://jabber.org/protocol/chatstates`, together with the feature of every other
+  implemented capability whose standard has a local user's entity advertise it: today
+  `urn:xmpp:message-correct:0` ([message-corrections](message-corrections.md)) and
+  `jabber:x:conference` ([remote-muc](remote-muc.md)), each of which gains a requirement
+  naming its feature in the same PR as the code. The same query from any other JID, or on a
   username that does not exist, MUST be answered `service-unavailable`. The server domain's
   features stay those of [service-discovery R1](service-discovery.md); service-discovery R8
-  changes in the same PR as the code (XEP-0030 §3.1, §8; XEP-0085 §4; XEP-0115 §7).
+  and its Out of scope entry on XEP-0115 change in the same PR as the code (XEP-0030 §3.1,
+  §8; XEP-0085 §4; XEP-0115 §7).
 
 **Rooms**
 
 - **R7** When a local member's activity in a room with role `host-muc` is reported with
-  `user-typing` or loses it, the chat state R1 would send MUST be sent instead as a
+  `user-typing` or loses it, the chat state R1 or R17 would send MUST be sent instead as a
   `groupchat` without a body, from `<room>/<username>` to every remote occupant, under the
   same once-per-change and `<paused/>` window rules. In a room with role `remote-muc` it MUST be sent to the
   remote room from the member's session; a member without a session sends nothing
@@ -121,7 +135,7 @@ to do.
   state again. The partner's message is a reply when a chat state has been sent from that
   local user to that partner since chat states last stopped to them; a message without a
   chat state that is not a reply changes nothing. A stop, the last state sent and an owed
-  `<active/>` (R1) last only while the service runs ([ADR 0012](../adr/0012-core-state-is-ephemeral-and-rebuilt-from-the-database.md)):
+  `<active/>` (R18) last only while the service runs ([ADR 0012](../adr/0012-core-state-is-ephemeral-and-rebuilt-from-the-database.md)):
   after a restart, each partner is treated as a new chat session, so the next message
   carries `<active/>` and a reply without a chat state stops them again (XEP-0085 §5.1).
 
@@ -129,7 +143,8 @@ to do.
 
 - **R12** An admin setting, on by default, MUST turn chat states on and off for the
   workspace. It takes precedence over every other requirement in this spec. While it is
-  off, no chat state is sent for any user, no inbound chat state
+  off, no chat state is sent for any user, a hosted room's reflections (R9, R11) included,
+  no inbound chat state
   shows an indicator, and `http://jabber.org/protocol/chatstates` is left out of the
   answers of R6 and R15 and out of the features R14 hashes. Once it is turned back on, a
   user still typing sends `<composing/>` at the next report, unless R1's once-per-change
@@ -138,7 +153,7 @@ to do.
   `Federation_Service_EDU_Process_Typing`).
 - **R13** A per-user preference, on by default, MUST let each local user stop sending chat
   states. It takes precedence over the requirements that send chat states (R1, R2, R7,
-  R11). While it is off for a user, no chat state, `<active/>` included, is sent on their
+  R11, R17, R18). While it is off for a user, no chat state, `<active/>` included, is sent on their
   behalf in DMs or rooms; they still see other people's typing. Turning it back on resumes
   sending as R12 says (XEP-0085 §5.2, §9).
 
@@ -161,9 +176,12 @@ to do.
 - **R16** While presence is enabled ([presence R5](presence.md)), a local user's current
   presence, carrying R14's caps, MUST be sent to a DM partner right after the server
   answers that partner's `subscribe` with `subscribed` ([presence R3](presence.md)), and
-  in reply to a `probe` from that partner. A probe from any other JID gets no presence, as
-  [presence R6](presence.md) says. presence R3, R4 and its Out of scope entry "Answering
-  probes" change in the same PR as the code (RFC 6121 §3.1.5, §4.3.2).
+  in reply to a `probe` from that partner, as `unavailable` from the user's bare JID with
+  the probe's `id` when the user is offline. A probe from any other JID, or to a username
+  that does not exist, MUST be answered with `<presence type='unsubscribed'/>` from the
+  bare JID it was addressed to, with the probe's `id`, and with nothing else. presence R3,
+  R4, R6 and its Out of scope entry "Answering probes" change in the same PR as the code
+  (RFC 6121 §3.1.5, §4.3.2, §4.3.2.1, §8.5.1).
 
 ## Design
 
@@ -174,7 +192,7 @@ Decided in the plan.
 - `inactive` and `gone` as distinct states on the Rocket.Chat side; both clear the indicator
   in a DM, and in a room only `inactive` does (R3, R9).
   Neither is ever sent on behalf of a local user, and `active` goes without a body on their
-  behalf only when R1 owes one after a message sent without a chat state: Rocket.Chat
+  behalf only when R18 owes one after a message sent without a chat state: Rocket.Chat
   reports no focus or session-end signal to the server. A hosted room still reflects any
   state a remote occupant sends (R9).
 - Recording or uploading activity (`user-recording`, `user-uploading`): no XEP-0085 state
@@ -238,7 +256,7 @@ None; not implemented.
   message, or should the server wait a short window for a message before sending it?
   Answered: wait. XEP-0085 §2 defines `paused` as having stopped composing, and lists
   sending a content message as a trigger for `active`, so a `paused` just before the message
-  misstates what happened. R1 now holds `<paused/>` for 2 seconds, which covers the
+  misstates what happened. R17 now holds `<paused/>` for 2 seconds, which covers the
   client's 500 ms debounce and the message save, and matches Gajim's delay before `active`.
 - **Q7** XEP-0085 §5.2 and §9 have the client let a user turn chat states off. Matrix
   federation has the admin setting `Federation_Service_EDU_Process_Typing`. Does XMPP need a
@@ -254,6 +272,14 @@ None; not implemented.
   them. Without caps, they never send any, and R8 then stops ours after the first
   message. Should the server publish caps for local users? Answered: yes. R14 and R15 add
   XEP-0115 for the server's own capabilities.
+- **Q9** ~~R16 leaves a probe from a JID that is not a DM partner unanswered. RFC 6121 §4.3.2
+  says the server SHOULD answer it, and a probe to an account that does not exist, with
+  `<presence type='unsubscribed'/>` from the user's bare JID. That discloses nothing a
+  non-partner's `subscribe` does not already get under [presence R3](presence.md). Should
+  R16 answer `unsubscribed`, or keep the silence and say it is a Rocket.Chat decision?~~
+  Answer `unsubscribed`, as Prosody does: a server probes only contacts its roster says it
+  is subscribed to (§4.3.1), and acts on the answer only then (§3.2.3), so it clears a
+  subscription left behind by a deleted DM and reaches no one else. R16 now says so.
 
 ## References
 
@@ -264,7 +290,8 @@ None; not implemented.
 - XEP-0115 §5.1 (verification string), §6.1 (caps in presence), §6.2 (disco#info on the
   caps node), §7 (advertising caps in disco#info), §9.1 (SHA-1 is mandatory)
 - RFC 6121 §3.1.5 (current presence after approving a subscription), §4.3.2 (answering a
-  probe)
+  probe), §4.3.2.1 (the `id` of a probe's answer), §8.5.1 (a probe to an account that does
+  not exist)
 - [ADR 0009](../adr/0009-one-remote-muc-session-per-local-member.md), [ADR 0010](../adr/0010-presence-subscriptions-auto-accepted-only-from-dm-partners.md) (DM partners are the
   requesters entitled to a user's presence), [ADR 0015](../adr/0015-remote-room-occupants-are-the-user-their-disclosed-jid-names.md)
 - Root repo [ADR 0005](../../../../../docs/adr/0005-stream-fan-out-rides-the-service-broker.md): how `room.user-activity` reaches a service

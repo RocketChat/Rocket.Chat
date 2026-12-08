@@ -14,7 +14,7 @@ requirements open), `not-planned` (reason in Notes).
 | Standard | Title | Status | Owner | Notes |
 | --- | --- | --- | --- | --- |
 | [RFC 6120](https://datatracker.ietf.org/doc/html/rfc6120) | XMPP Core | implemented | [s2s-connectivity](specs/s2s-connectivity.md) | S2S only; no C2S |
-| [RFC 6121](https://datatracker.ietf.org/doc/html/rfc6121) | XMPP IM and Presence | partial | [direct-messages](specs/direct-messages.md), [presence](specs/presence.md), [chat-states](specs/chat-states.md) | chat messages, availability, subscription stanzas; no roster, probes unanswered; chat-states (not implemented) answers DM partners' probes |
+| [RFC 6121](https://datatracker.ietf.org/doc/html/rfc6121) | XMPP IM and Presence | partial | [direct-messages](specs/direct-messages.md), [presence](specs/presence.md), [chat-states](specs/chat-states.md) | chat messages, availability, subscription stanzas; no roster, probes unanswered; chat-states (not implemented) answers probes, `unsubscribed` to anyone but a DM partner |
 | [RFC 6122](https://datatracker.ietf.org/doc/html/rfc6122) | XMPP Address Format | implemented | [addressing](specs/addressing.md) | IDNA domains; no PRECIS |
 | [RFC 2782](https://datatracker.ietf.org/doc/html/rfc2782) | DNS SRV | implemented | [s2s-connectivity](specs/s2s-connectivity.md) | |
 | [RFC 7622](https://datatracker.ietf.org/doc/html/rfc7622) | XMPP Address Format | intent | [accreditation-readiness](intents/accreditation-readiness.md) | structural JID validation with `jid-malformed`; obsoletes RFC 6122 |
