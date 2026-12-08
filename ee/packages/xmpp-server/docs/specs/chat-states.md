@@ -65,11 +65,11 @@ to do.
 - **R6** A `disco#info` without a node on a local user's bare JID, from a JID whose bare JID
   is `xmppFederation.with` of an XMPP DM room with that user, MUST be answered by the
   server on the user's behalf with identity `account`/`registered` and the features
-  `http://jabber.org/protocol/disco#info` and `http://jabber.org/protocol/chatstates`. The
-  same query from any other JID, or on a username that does not exist, MUST be answered
-  `service-unavailable`. The server domain's features stay those of
-  [service-discovery R1](service-discovery.md); service-discovery R8 changes in the
-  same PR as the code (XEP-0030 §3.1, §8; XEP-0085 §4).
+  `http://jabber.org/protocol/disco#info`, `http://jabber.org/protocol/caps` and
+  `http://jabber.org/protocol/chatstates`. The same query from any other JID, or on a
+  username that does not exist, MUST be answered `service-unavailable`. The server domain's
+  features stay those of [service-discovery R1](service-discovery.md); service-discovery R8
+  changes in the same PR as the code (XEP-0030 §3.1, §8; XEP-0085 §4; XEP-0115 §7).
 
 **Rooms**
 
@@ -83,14 +83,17 @@ to do.
   [hosted-muc R17](hosted-muc.md) says (XEP-0085 §5.5; XEP-0045 §7.4).
 - **R9** A `groupchat` without a body, from a current occupant of a hosted room and
   carrying a chat state, MUST be reflected to every remote occupant under the occupant's
-  nick, the sender included as in [hosted-muc R13](hosted-muc.md), and MUST show or clear typing for the occupant's user in the Rocket.Chat room as
-  R3 says for a DM partner, except that `gone` does not change the indicator (XEP-0045
-  §7.4, §17.2; XEP-0085 §5.5).
-- **R10** A `groupchat` without a body from a remote room, from a nick other than the
-  session's own and carrying a chat state, MUST show or clear typing in the mirrored
+  nick, the sender included as in [hosted-muc R13](hosted-muc.md). A `groupchat` from a
+  current occupant, with or without a body, MUST show or clear typing for the occupant's
+  user in the Rocket.Chat room as R3 says for a DM partner, except that `gone` does not
+  change the indicator (XEP-0045 §7.4, §17.2; XEP-0085 §5.5).
+- **R10** A `groupchat` from a remote room, with or without a body, from a nick that none
+  of our members' sessions in that room holds, MUST show or clear typing in the mirrored
   channel for the user that remote-muc R6 resolves for that nick, as R9 says. A chat state
-  from an occupant with no user record is ignored, and no record is created for it. When
-  several members' sessions receive the same state, it is shown once
+  the room reflects from one of our members' nicks is ignored, since that member's typing
+  is already shown locally. A chat state from an occupant with no user record is ignored,
+  and no record is created for it. When several members' sessions receive the same state,
+  it is shown once
   ([ADR 0015](../adr/0015-remote-room-occupants-are-the-user-their-disclosed-jid-names.md);
   XEP-0085 §5.5).
 - **R11** A message with a body that a local member sends to a hosted room's remote occupants
@@ -238,7 +241,7 @@ None; not implemented.
 - XEP-0030 §3.1 (disco#info on a bare JID), §8 (who may query a bare JID)
 - XEP-0045 §7.4 (messages to all occupants), §17.2 (a room may refuse chat states)
 - XEP-0115 §5.1 (verification string), §6.1 (caps in presence), §6.2 (disco#info on the
-  caps node), §9.1 (SHA-1 is mandatory)
+  caps node), §7 (advertising caps in disco#info), §9.1 (SHA-1 is mandatory)
 - RFC 6121 §3.1.5 (current presence after approving a subscription), §4.3.2 (answering a
   probe)
 - [ADR 0009](../adr/0009-one-remote-muc-session-per-local-member.md), [ADR 0010](../adr/0010-presence-subscriptions-auto-accepted-only-from-dm-partners.md) (DM partners are the
