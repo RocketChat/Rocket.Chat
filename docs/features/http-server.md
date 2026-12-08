@@ -28,9 +28,9 @@ Every request goes through three stages:
      seats (`/requestSeats/*`, `/links/manage-subscription/*`) and the swagger page (`/api-docs/*`);
    - the DDP endpoints' non-websocket answers (see [DDP sessions](ddp-sessions.md));
    - the file handlers, under the path prefix: avatars, uploads, `/file-decrypt/`, `/data-export/`, custom emoji and
-     sounds, `/assets/`, RNNoise, `/i18n/`, `/robots.txt` (also at the root) and the page's injected script and
-     stylesheet. Their answers carry the CORS header and the cache version reset that Meteor's static files give the
-     fallback's;
+     sounds, `/assets/`, RNNoise, background effects, `/i18n/`, `/robots.txt` (also at the root) and the page's
+     injected script and stylesheet. Their answers carry the CORS header and the cache version reset that Meteor's
+     static files give the fallback's;
    - the web client's files (`GET` and `HEAD`, under the path prefix, and `/favicon.ico` also at the root), after the
      routes above (see [Client files](#client-files)). The default file of an asset with none uploaded is answered the same way;
    - the livechat widget's page (`/livechat`), under the path prefix;
