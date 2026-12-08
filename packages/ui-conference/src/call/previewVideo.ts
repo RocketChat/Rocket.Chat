@@ -22,6 +22,8 @@ export type PreviewVideoProviderProps = {
 	enabled: boolean;
 	deviceId?: string;
 	quality: VideoQuality;
+	/** Where the workspace serves the background effects; without it, the preview offers none. */
+	backgroundEffectsBaseUrl?: string;
 	children: ReactNode;
 };
 
