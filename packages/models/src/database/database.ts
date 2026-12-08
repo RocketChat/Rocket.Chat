@@ -1,7 +1,7 @@
 import type { Db, MongoClient, ReadPreferenceLike } from 'mongodb';
 import { ReadPreference } from 'mongodb';
 
-type Database = { db: Db; client: MongoClient };
+export type Database = { db: Db; client: MongoClient };
 
 let database: Database | undefined;
 
