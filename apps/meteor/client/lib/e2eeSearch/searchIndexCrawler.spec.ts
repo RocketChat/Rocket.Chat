@@ -174,6 +174,8 @@ describe('createSearchIndexCrawler', () => {
 			expect(calls[1]).toEqual({ roomId: 'room1', type: 'UPDATED', count: 2, previous: `${NOW - 2000}_` });
 			expect(result).toEqual({ done: true, indexed: 1 });
 			expect(await backend.getRoomState('room1')).toMatchObject({ backfillDone: true });
+			// The backfill reached the first message of the room: no limit left messages out.
+			expect(await backend.getRoomState('room1')).not.toHaveProperty('limitedSince');
 		});
 
 		it('saves the compound cursor that the server returns as it is, and sends it back unchanged', async () => {
@@ -254,7 +256,8 @@ describe('createSearchIndexCrawler', () => {
 			});
 
 			expect(await crawler.backfillRoomPage('room1')).toEqual({ done: true, indexed: 1 });
-			expect(await backend.getRoomState('room1')).toMatchObject({ backfillDone: true });
+			// Every message sent since the depth limit is indexed.
+			expect(await backend.getRoomState('room1')).toMatchObject({ backfillDone: true, limitedSince: NOW - 30 * DAY });
 		});
 
 		it('stops the backfill of a room at the message limit, and asks only for the messages left under it', async () => {
@@ -274,7 +277,8 @@ describe('createSearchIndexCrawler', () => {
 			expect(await crawler.backfillRoomPage('room1')).toEqual({ done: false, indexed: 2 });
 			expect(await crawler.backfillRoomPage('room1')).toEqual({ done: true, indexed: 1 });
 			expect(await crawler.backfillRoomPage('room1')).toEqual({ done: true, indexed: 0 });
-			expect(await backend.getRoomState('room1')).toMatchObject({ backfillDone: true });
+			// Every message sent since the oldest update of the last page is indexed.
+			expect(await backend.getRoomState('room1')).toMatchObject({ backfillDone: true, limitedSince: NOW - 3000 });
 
 			// The catch-up of new messages has no limit: it asks for full pages.
 			await crawler.catchUpRoomPage('room1');

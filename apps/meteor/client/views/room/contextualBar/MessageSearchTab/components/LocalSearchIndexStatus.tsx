@@ -29,11 +29,12 @@ const LocalSearchIndexStatus = ({ backend, rid }: LocalSearchIndexStatusProps) =
 	const progress = useLocalSearchIndexProgress();
 	const coverage = useLocalSearchIndexRoomCoverage(backend, rid, !!progress);
 	const roomPending = hasRoomsLeft(progress) && coverage?.done === false;
-	const roomIndexed = coverage?.done === true;
+	const roomIndexed = coverage?.done === true && coverage.limitedSince === undefined;
+	const limitedSince = coverage?.done ? coverage.limitedSince : undefined;
 	const [detailsShown, setDetailsShown] = useState(false);
 	const detailsId = useId();
 
-	if (!roomPending && !roomIndexed) return null;
+	if (!roomPending && !roomIndexed && limitedSince === undefined) return null;
 
 	return (
 		<LocalSearchIndexStatusPanel>
@@ -58,6 +59,11 @@ const LocalSearchIndexStatus = ({ backend, rid }: LocalSearchIndexStatusProps) =
 						</Text>
 					)}
 				</Callout>
+			)}
+			{limitedSince !== undefined && (
+				<Text role='status' fontScale='c1' color='hint' data-qa='local-search-index-limited'>
+					{t('E2E_Local_Search_Room_Indexed_Limited_Since', { date: formatDateAndTime(limitedSince) })}
+				</Text>
 			)}
 			{roomPending && (
 				<Text role='status' fontScale='c1' color='hint' data-qa='local-search-index-progress'>

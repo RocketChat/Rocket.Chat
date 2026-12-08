@@ -4,15 +4,18 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchIndexVersion } from './useLocalSearchIndexChanges';
 import { useLocalSearchIndexProgress } from './useLocalSearchIndexProgress';
 
-/** How much of the history of a room the local search index holds. `since` is set once the backfill read a page. */
-export type LocalSearchIndexRoomCoverage = { done: true } | { done: false; since?: number };
+/**
+ * How much of the history of a room the local search index holds. `since` is set once the backfill read a page.
+ * `limitedSince` is set when the history depth or the message limit stopped the backfill.
+ */
+export type LocalSearchIndexRoomCoverage = { done: true; limitedSince?: number } | { done: false; since?: number };
 
 /**
  * Reads the coverage from the backfill cursor. A message is never sent after its last update, so the index holds every
  * message sent since the cursor time.
  */
 export const toRoomCoverage = (state: E2EESearchRoomState | undefined): LocalSearchIndexRoomCoverage => {
-	if (state?.backfillDone) return { done: true };
+	if (state?.backfillDone) return state.limitedSince === undefined ? { done: true } : { done: true, limitedSince: state.limitedSince };
 	const since = state?.backfillCursor === undefined ? Number.NaN : Number.parseInt(`${state.backfillCursor}`, 10);
 	return Number.isFinite(since) ? { done: false, since } : { done: false };
 };

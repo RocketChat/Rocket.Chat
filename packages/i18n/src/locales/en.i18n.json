@@ -2392,6 +2392,7 @@
   "E2E_Local_Search_Index_Room_Failed": "This room could not be added to the search index of this device. Try again, or add it in the search settings.",
   "E2E_Local_Search_Open_Settings": "Search settings",
   "E2E_Local_Search_Room_Indexed_Description": "This device indexed the encrypted messages of this room, so the search finds them. The app adds new messages to the index when they arrive.",
+  "E2E_Local_Search_Room_Indexed_Limited_Since": "Messages since {{date}} are indexed in this room. Older messages are past the history limit in the desktop app's settings.",
   "E2E_Local_Search_Room_Indexed_Since": "Results include every message since {{date}}. Older messages are still being indexed.",
   "E2E_Local_Search_Room_Indexed_Title": "This room is indexed",
   "E2E_Local_Search_Room_Not_Chosen_Description": "To search the encrypted messages of this room, index it on this device. The app then downloads and indexes its old messages in the background.",

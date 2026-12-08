@@ -189,8 +189,11 @@ export type SearchIndexRuntime = {
 	onRoomKeyReady(rid: string): void;
 	/** Keeps a live message that failed to decrypt (room key missing), so `onRoomKeyReady` indexes it. Pass the encrypted message. */
 	onDecryptFailed(message: IMessage): void;
-	/** Starts the crawler of the open index again with the current tuning and backfill depth, after the user changed them. */
-	restartScheduler(): void;
+	/**
+	 * Starts the crawler of the open index again with the current tuning and backfill depth, after the user changed them.
+	 * `reopenLimitedRooms` reads again the rooms whose backfill stopped at the depth or the message limit, after a limit grew.
+	 */
+	restartScheduler(options?: { reopenLimitedRooms?: boolean }): void;
 	/** Removes the rows of a room whose subscription was removed (the user left the room or was removed from it). */
 	onRoomRemoved(rid: string): Promise<void>;
 	/** Resolves when the removal of the left rooms after the last open, and a restart of the scheduler, are done. Specs use it. */
@@ -340,6 +343,16 @@ export const createSearchIndexRuntime = ({
 			if (lastRoom) await lost.removeRoom(lastRoom).catch(onError);
 		});
 
+	/** Marks the backfill of each room that a limit stopped as not done, so it reads the room again from its newest message. */
+	const reopenLimitedRooms = async (opened: ISearchIndexBackend) => {
+		for (const { rid } of getRooms()) {
+			if (backend !== opened) return;
+			const state = await opened.getRoomState(rid);
+			if (!state?.backfillDone || state.limitedSince === undefined) continue;
+			await opened.setRoomState(rid, { ...(state.lastUpdate !== undefined && { lastUpdate: state.lastUpdate }), backfillDone: false });
+		}
+	};
+
 	const watchIndexEvents = (opened: ISearchIndexBackend) => {
 		try {
 			unsubscribeIndexEvents = opened.onIndexEvent?.(({ type }) => {
@@ -428,15 +441,19 @@ export const createSearchIndexRuntime = ({
 		},
 		onRoomKeyReady: (rid) => scheduler?.retryPendingDecrypt(rid),
 		onDecryptFailed: (message) => scheduler?.addPendingDecrypt(message),
-		restartScheduler() {
+		restartScheduler({ reopenLimitedRooms: reopen = false } = {}) {
 			const opened = backend;
 			if (!opened || !scheduler) return;
 			// The scheduler that waits for its start is replaced when it starts.
 			if (scheduler !== startedScheduler) {
 				tuningChanged = true;
+				if (reopen) restarting = restarting.then(() => reopenLimitedRooms(opened)).catch(onError);
 				return;
 			}
-			restarting = restarting.then(() => replaceStartedScheduler(opened)).catch(onError);
+			// The rooms are reopened while no scheduler runs, so no page of the old one writes their state after.
+			restarting = restarting
+				.then(() => replaceStartedScheduler(opened, reopen ? () => reopenLimitedRooms(opened) : undefined))
+				.catch(onError);
 		},
 		async onRoomRemoved(rid) {
 			const current = backend;

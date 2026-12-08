@@ -97,6 +97,22 @@ const toCompoundPreviousCursor = (cursor: string | number): string => {
 const updatedAtOf = (message: IMessage): number => new Date(message._updatedAt).getTime();
 
 /**
+ * The time since which every message of the room is indexed, when the depth or the message limit ended its backfill
+ * before the first message of the room. A message is never sent after its last update.
+ */
+const limitedSinceOf = (stop: {
+	reachedDepth: boolean;
+	oldestSendTime: number | undefined;
+	reachedLimit: boolean;
+	hasOlderPage: boolean;
+	oldest: number | undefined;
+}): number | undefined => {
+	if (stop.reachedDepth) return stop.oldestSendTime;
+	if (stop.reachedLimit && stop.hasOlderPage) return stop.oldest;
+	return undefined;
+};
+
+/**
  * Indexes the history of encrypted rooms that the client did not see live, page by page. The room state is saved only
  * after the page is decrypted and flushed: an interrupted page is fetched again, never skipped.
  */
@@ -118,7 +134,7 @@ export const createSearchIndexCrawler = ({
 	const backfilled = new Map<string, number>();
 	// Progress past messages that went pending without waiting for their key stays in memory, so a restart reads them again.
 	// `counted` is the backfill count at the saved cursor, for a backfill that reads the room again from there.
-	const unsavedBackfill = new Map<string, { cursor?: string; done: boolean; counted: number }>();
+	const unsavedBackfill = new Map<string, { cursor?: string; done: boolean; counted: number; limitedSince?: number }>();
 	const unsavedLastUpdate = new Map<string, number>();
 	/** Rooms with pending messages that the cap dropped: only a new read from the saved progress indexes them. */
 	const droppedPending = new Set<string>();
@@ -197,13 +213,15 @@ export const createSearchIndexCrawler = ({
 		const lastUpdate = unsavedLastUpdate.get(rid);
 		if (backfill === undefined && lastUpdate === undefined) return false;
 
-		const { backfillCursor, ...state }: E2EESearchRoomState = (await backend.getRoomState(rid)) ?? { backfillDone: false };
+		const { backfillCursor, limitedSince, ...state }: E2EESearchRoomState = (await backend.getRoomState(rid)) ?? { backfillDone: false };
 		const cursor = backfill ? !backfill.done && backfill.cursor : backfillCursor;
+		const limit = backfill ? backfill.limitedSince : limitedSince;
 		await backend.setRoomState(rid, {
 			...state,
 			...(lastUpdate !== undefined && { lastUpdate }),
 			...(backfill && { backfillDone: backfill.done }),
 			...(cursor && { backfillCursor: cursor }),
+			...(limit !== undefined && { limitedSince: limit }),
 		});
 		unsavedBackfill.delete(rid);
 		unsavedLastUpdate.delete(rid);
@@ -240,6 +258,7 @@ export const createSearchIndexCrawler = ({
 			// A message is never sent after its last update, so no older page holds a message inside the depth limit.
 			const reachedDepth = oldestSendTime !== undefined && oldest !== undefined && oldest < oldestSendTime;
 			const done = !cursor || page.updated.length === 0 || reachedDepth || reachedLimit;
+			const limitedSince = limitedSinceOf({ reachedDepth, oldestSendTime, reachedLimit, hasOlderPage: !!cursor, oldest });
 
 			// An empty room starts its catch-up at 0, not at the client clock, which can be ahead of the server's.
 			// With a depth of 0 the newest message before the start is history, so the catch-up starts after its millisecond.
@@ -248,9 +267,16 @@ export const createSearchIndexCrawler = ({
 			const keepsPending = unsaved !== undefined || (!waitForKey && someFailed && !(await hasRoomKey(rid)));
 			await backend.setRoomState(
 				rid,
-				keepsPending ? { ...state, lastUpdate } : { lastUpdate, ...(!done && { backfillCursor: cursor }), backfillDone: done },
+				keepsPending
+					? { ...state, lastUpdate }
+					: {
+							lastUpdate,
+							...(!done && { backfillCursor: cursor }),
+							backfillDone: done,
+							...(limitedSince !== undefined && { limitedSince }),
+						},
 			);
-			if (keepsPending) unsavedBackfill.set(rid, { cursor, done, counted: unsaved?.counted ?? counted });
+			if (keepsPending) unsavedBackfill.set(rid, { cursor, done, counted: unsaved?.counted ?? counted, limitedSince });
 			// Counted only after the state is saved: a page read again from the same cursor does not count twice.
 			backfilled.set(rid, counted + inDepth.length);
 

@@ -129,6 +129,8 @@ const renderTab = (dispatchToast: (...args: unknown[]) => void = () => undefined
 			.withMethod('rocketchatSearch.search', () => ({ message: { docs: [] } }))
 			.withTranslations('en', 'core', {
 				Encrypted_content_cannot_be_searched: 'Encrypted content cannot be searched.',
+				E2E_Local_Search_Room_Indexed_Limited_Since:
+					"Messages since {{date}} are indexed in this room. Older messages are past the history limit in the desktop app's settings.",
 				E2E_Local_Search_Room_Indexed_Since: 'Results include every message since {{date}}. Older messages are still being indexed.',
 				E2E_Local_Search_Room_Not_Indexed_Yet: 'Older messages of this room are not indexed yet.',
 				E2E_Local_Search_Unavailable:
@@ -364,6 +366,21 @@ describe('MessageSearchTab local search', () => {
 
 		await userEvent.click(screen.getByRole('button', { name: 'Collapse' }));
 		expect(screen.queryByText('E2E_Local_Search_Room_Indexed_Description')).not.toBeInTheDocument();
+	});
+
+	it('says since when the room is indexed, instead of that it is indexed, when a history limit stopped its backfill', async () => {
+		mockProgress = progress('done', 40);
+		await mockBackend?.setRoomState('r1', {
+			lastUpdate: Date.UTC(2026, 10, 9),
+			backfillDone: true,
+			limitedSince: Date.UTC(2025, 7, 14, 15),
+		});
+		renderTab();
+
+		expect(
+			await screen.findByText(/^Messages since August 14th, 2025 .* are indexed in this room\. Older messages are past the history limit/),
+		).toBeInTheDocument();
+		expect(screen.queryByText('E2E_Local_Search_Room_Indexed_Title')).not.toBeInTheDocument();
 	});
 
 	it.each([

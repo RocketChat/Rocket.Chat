@@ -628,6 +628,67 @@ describe('createSearchIndexRuntime with the admin depth limit', () => {
 	it('indexes only new messages with a depth of 0 months', async () => {
 		expect(await backfill(() => 0)).toEqual({ old: false, recent: false, m0: false });
 	});
+
+	it('reads a room that the depth stopped again after the depth grew, and indexes its older messages', async () => {
+		jest.useFakeTimers({ now: NOW });
+		try {
+			const server = createSyncMessagesServerMock({ startAt: NOW });
+			server.addHistory('old', 'r1', NOW - YEAR);
+			server.addHistory('recent', 'r1', NOW - 2 * MONTH);
+
+			const backend = createFakeSearchIndexBackend();
+			await backend.open({ userId: 'u1' });
+			const session = createSessionStub();
+			const queued: IMessage[] = [];
+			let maxAgeMs = 6 * MONTH;
+
+			const runtime = createSearchIndexRuntime({
+				session,
+				writer: {
+					remove: async () => undefined,
+					flush: async () => {
+						await backend.upsert(
+							queued.splice(0).map((message) => ({
+								id: message._id,
+								rid: message.rid,
+								uid: message.u._id,
+								username: message.u.username,
+								ts: new Date(message.ts).getTime(),
+								updatedAt: new Date(message._updatedAt).getTime(),
+								kind: 'text' as const,
+								body: `plain ${message._id}`,
+							})),
+						);
+					},
+				},
+				syncMessages: (params) => server.syncMessages(params),
+				decryptMessage: async (message) => {
+					const decrypted = { ...message, e2e: 'done' } as IMessage;
+					queued.push(decrypted);
+					return decrypted;
+				},
+				getRooms: () => [{ rid: 'r1', lastActivityAt: NOW }],
+				getMaxAgeMs: () => maxAgeMs,
+			});
+			const found = async (id: string) => (await backend.search({ text: `plain ${id}` })).some((hit) => hit.id === id);
+
+			session.set(backend);
+			await jest.advanceTimersByTimeAsync(5 * 60_000);
+			expect(await found('old')).toBe(false);
+			expect(await backend.getRoomState('r1')).toMatchObject({ backfillDone: true, limitedSince: NOW - 6 * MONTH });
+
+			maxAgeMs = 2 * YEAR;
+			runtime.restartScheduler({ reopenLimitedRooms: true });
+			await jest.advanceTimersByTimeAsync(5 * 60_000);
+
+			expect(await found('old')).toBe(true);
+			expect(await backend.getRoomState('r1')).toMatchObject({ backfillDone: true });
+			expect(await backend.getRoomState('r1')).not.toHaveProperty('limitedSince');
+			runtime.dispose();
+		} finally {
+			jest.useRealTimers();
+		}
+	});
 });
 
 describe('createSearchIndexRuntime with the admin tuning', () => {

@@ -1190,7 +1190,11 @@ e2eSearchIndexSettings.subscribe((previous) => {
 			'backoffMinSeconds',
 			'backoffMaxSeconds',
 		] as const;
-		if (tuningKeys.some((key) => previous[key] !== next[key])) e2eSearchIndexRuntime.restartScheduler();
+		// A deeper history, or a higher or removed message limit (0), lets a room that a limit stopped index older messages.
+		const limitRaised =
+			next.backfillMonths > previous.backfillMonths ||
+			(previous.maxMessagesPerRoom > 0 && (next.maxMessagesPerRoom === 0 || next.maxMessagesPerRoom > previous.maxMessagesPerRoom));
+		if (tuningKeys.some((key) => previous[key] !== next[key])) e2eSearchIndexRuntime.restartScheduler({ reopenLimitedRooms: limitRaised });
 	}
 	e2eSearchIndexRuntime.onSettingsChanged();
 });
