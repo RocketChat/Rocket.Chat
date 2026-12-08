@@ -46,3 +46,9 @@ export type WebTextProps<TContract> = WebProps<TContract, HTMLElement> &
 export type WebTagRef<TTag extends keyof HTMLElementTagNameMap> = Ref<HTMLElementTagNameMap[TTag]>;
 /** The element of an `input` a part renders, for a ref a hook drives it through. */
 export type WebInputElement = HTMLInputElement;
+
+/** The element of a `video` a part renders, for a ref the player drives it through. */
+export type WebVideoElement = HTMLVideoElement;
+
+/** The element of a `button` a part renders, for a ref that moves the focus to it. */
+export type WebButtonElement = HTMLButtonElement;

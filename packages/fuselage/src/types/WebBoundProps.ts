@@ -10,6 +10,7 @@ import type {
 	LabelHTMLAttributes,
 	Ref,
 	RefAttributes,
+	TrackHTMLAttributes,
 } from 'react';
 
 import type { ElementProps } from './ElementProps';
@@ -146,3 +147,5 @@ export type WebEverySpanOrAnchorAttribute = WebEveryAttribute<
 /** Every attribute of an `img` but `style`. */
 export type WebEveryImageAttribute = WebEveryAttribute<HTMLImageElement, ImgHTMLAttributes<HTMLImageElement>>;
 export type WebAnchorRef = Ref<HTMLAnchorElement>;
+/** The attributes of the captions `track` a media player renders. */
+export type WebTrackAttributes = TrackHTMLAttributes<HTMLTrackElement>;
