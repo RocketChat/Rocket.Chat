@@ -1,4 +1,4 @@
-import './database/utils';
+import './database/connection';
 import './tracing';
 import './lib/http/httpServer';
 import './models';
