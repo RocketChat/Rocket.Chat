@@ -82,7 +82,7 @@ const AdminFeaturePreviewPage = () => {
 			<PageHeader title={t('Feature_preview')} />
 			<PageScrollableContentWithShadow>
 				<ContentColumn padded>
-					<Stack gap={24}>
+					<Stack gap='x24'>
 						<Text fontScale='p1'>{t('Feature_preview_admin_page_description')}</Text>
 						<Callout>{t('Feature_preview_page_callout')}</Callout>
 						<Callout>{t('Feature_preview_admin_page_callout')}</Callout>

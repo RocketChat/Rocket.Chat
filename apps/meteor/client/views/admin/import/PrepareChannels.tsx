@@ -30,7 +30,7 @@ const PrepareChannels = ({ channels, channelsCount, setChannels }: PrepareChanne
 
 	return (
 		<>
-			<GenericTable columns={['x36', 'auto', 'auto']}>
+			<GenericTable fixed={false} columns={['x36', 'auto', 'auto']}>
 				<TableHead>
 					<TableRow>
 						<TableCell>

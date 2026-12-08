@@ -223,7 +223,7 @@ function PrepareImportPage() {
 								/>
 							)}
 						</Stack>
-						{isPreparing && <>{progressRate ? <ImportProgress percentage={Math.floor(progressRate)} /> : <Throbber />}</>}
+						{isPreparing && <>{progressRate ? <ImportProgress percentage={progressRate} /> : <Throbber />}</>}
 						{!isPreparing && tab === 'users' && <PrepareUsers usersCount={usersCount} users={users} setUsers={setUsers} />}
 						{!isPreparing && tab === 'contacts' && (
 							<PrepareContacts contactsCount={contactsCount} contacts={contacts} setContacts={setContacts} />

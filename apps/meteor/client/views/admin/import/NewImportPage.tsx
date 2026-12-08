@@ -218,7 +218,7 @@ function NewImportPage() {
 			</PageHeader>
 			<PageScrollableContentWithShadow>
 				<ContentColumn>
-					<Stack gap={24}>
+					<Stack gap='x24'>
 						<Field>
 							<FieldLabel htmlFor={importerKeySelectId}>{t('Import_Type')}</FieldLabel>
 							<FieldRow>

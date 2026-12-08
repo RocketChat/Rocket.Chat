@@ -29,7 +29,7 @@ function BooleanSettingInput({
 				<FieldLabel htmlFor={_id} title={_id} required={required}>
 					{label}
 				</FieldLabel>
-				<Stack direction='row' align='center' gap={8}>
+				<Stack direction='row' align='center' gap='x8'>
 					{hasResetButton && <ResetSettingButton onClick={onResetButtonClick} />}
 					<ToggleSwitch id={_id} checked={value === true} disabled={disabled || readonly} onChange={handleChange} />
 				</Stack>

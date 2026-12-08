@@ -25,7 +25,9 @@ const UsageDataBriefing = ({ title, children }: UsageDataBriefingProps) => (
 			>
 				<Icon name='info' size={20} />
 			</Box>
-			<Text fontScale='h4'>{title}</Text>
+			<Text is='h2' fontScale='h4'>
+				{title}
+			</Text>
 		</Box>
 		<Box display='flex' flexDirection='column' gap='x16'>
 			{children}

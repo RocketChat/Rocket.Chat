@@ -12,7 +12,7 @@ export type AICenterCapabilityCardProps = {
 };
 
 /**
- * An AI capability: its icon with its status at the far end, its name, what it does, and the link to configure it.
+ * An AI capability on the AI center overview, named for assistive technology by its title and description.
  */
 const AICenterCapabilityCard = ({ icon, title, description, status, actionLabel, href }: AICenterCapabilityCardProps): ReactElement => {
 	const titleId = useId();

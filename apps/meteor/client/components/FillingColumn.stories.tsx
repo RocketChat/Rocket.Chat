@@ -1,4 +1,4 @@
-import { Callout, Scrollable } from '@rocket.chat/fuselage';
+import { Box, Callout, Scrollable } from '@rocket.chat/fuselage';
 import { Page, PageContent, PageHeader } from '@rocket.chat/ui-client';
 import type { Meta, StoryObj } from '@storybook/react';
 
@@ -29,11 +29,11 @@ const meta = {
 			<>
 				<Callout title='A block of its own height'>The last block takes the rest of the page and scrolls.</Callout>
 				<Scrollable vertical>
-					<div>
+					<Box>
 						{lines.map((line) => (
 							<p key={line}>{line}</p>
 						))}
-					</div>
+					</Box>
 				</Scrollable>
 			</>
 		),

@@ -4,7 +4,7 @@ import type { ComponentProps, ReactNode } from 'react';
 export type FillingColumnProps = {
 	/** The space between the blocks. */
 	gap: ComponentProps<typeof Box>['gap'];
-	/** The blocks, top to bottom; the last one is the one that scrolls. */
+	/** The blocks, top to bottom. The last one must scroll on its own, as a `Scrollable` or a `GenericTable` does; the column only gives it the height. */
 	children: ReactNode;
 };
 

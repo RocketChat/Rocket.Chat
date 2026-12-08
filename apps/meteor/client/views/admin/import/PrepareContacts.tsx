@@ -16,7 +16,7 @@ const PrepareContacts = ({ contactsCount, contacts, setContacts }: PrepareContac
 
 	return (
 		<>
-			<GenericTable columns={['x36', 'auto', 'auto', 'auto']}>
+			<GenericTable fixed={false} columns={['x36', 'auto', 'auto', 'auto']}>
 				<TableHead>
 					<TableRow>
 						<TableCell>

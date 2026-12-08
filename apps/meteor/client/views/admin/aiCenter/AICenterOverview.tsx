@@ -39,10 +39,10 @@ const AICenterOverview = (): ReactElement => {
 		<Page background='tint'>
 			<PageHeader title={t('AI_Center')} />
 			<PageScrollableContentWithShadow padding={24}>
-				<Stack gap={24}>
+				<Stack gap='x24'>
 					{hasAILicense === false && (
 						<Callout type='info' icon='stars' title={t('AI_Center_license_required_title')}>
-							<Stack gap={12} align='start'>
+							<Stack gap='x12' align='start'>
 								<Text is='p'>{t('AI_Center_license_required_description')}</Text>
 								<Button is='a' href={subscriptionHref} size='small'>
 									{t('View_options')}
@@ -50,7 +50,7 @@ const AICenterOverview = (): ReactElement => {
 							</Stack>
 						</Callout>
 					)}
-					<Stack gap={16}>
+					<Stack gap='x16'>
 						<Text is='h2' fontScale='h3'>
 							{t('Capabilities')}
 						</Text>

@@ -164,7 +164,7 @@ const ImportProgressPage = function ImportProgressPage() {
 			<PageHeader title={t('Importing_Data')} />
 			<PageScrollableContentWithShadow>
 				<ContentColumn>
-					<Stack gap={24}>
+					<Stack gap='x24'>
 						{currentOperation.isLoading && <Throbber />}
 						{progress.fetchStatus !== 'idle' && progress.isLoading && <Throbber />}
 

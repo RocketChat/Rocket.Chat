@@ -91,7 +91,7 @@ const SamlMetadataModal = ({ onClose, onFetch, onApply, showIdentifierFormat = f
 			confirmDisabled={fetching || (!values && url.trim() === '')}
 			confirmLoading={fetching}
 		>
-			<Stack gap={16}>
+			<Stack gap='x16'>
 				<Text is='p'>{t('SAML_Metadata_modal_description')}</Text>
 				<Field>
 					<FieldLabel htmlFor={urlFieldId}>{t('SAML_Metadata_url')}</FieldLabel>
