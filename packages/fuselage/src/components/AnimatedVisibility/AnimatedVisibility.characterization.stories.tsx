@@ -18,7 +18,8 @@ export default {
 
 type Story = StoryObj<typeof AnimatedVisibility>;
 
-const generated = (element: Element) => [...element.classList].filter((name) => /^rcx-css-/.test(name));
+// The classes the component adds to the child: neither the consumer's nor a Box's own
+const ownClasses = (element: Element) => [...element.classList].filter((name) => !/^consumer-|^rcx-box/.test(name));
 
 export const EveryVisibility: Story = {
 	render: () => (
@@ -43,14 +44,20 @@ export const EveryVisibility: Story = {
 	play: async ({ canvasElement }) => {
 		// Hidden, or no visibility at all, renders nothing; any other state renders the child as it is
 		await expect(ariaSnapshot(canvasElement)).toBe(['- text: "Visible"', '- text: "Unhiding"', '- text: "Hiding"'].join('\n'));
-		await expect(classContract(canvasElement)).toBe('');
+		await expect(classContract(canvasElement)).toBe(
+			[
+				'root > div > div[0]: rcx-animated-visibility--visible',
+				'root > div > div[1]: rcx-animated-visibility--unhiding',
+				'root > div > div[2]: rcx-animated-visibility--hiding',
+			].join('\n'),
+		);
 		await expect(canvasElement.querySelectorAll(':scope > div > div')).toHaveLength(3);
 
 		// The consumer's class stays first, and one class of the component's own follows it
 		for (const name of ['consumer-visible', 'consumer-unhiding', 'consumer-hiding']) {
 			const child = canvasElement.querySelector(`.${name}`) as HTMLElement;
 			await expect(child.classList[0]).toBe(name);
-			await expect(generated(child)).toHaveLength(1);
+			await expect(ownClasses(child)).toHaveLength(1);
 		}
 	},
 };
@@ -66,9 +73,9 @@ export const BoxChild: Story = {
 	play: async ({ canvasElement }) => {
 		// A Box child keeps its own classes and the consumer's, and takes the component's class as well
 		const child = canvasElement.querySelector('[data-qa="box-child"]') as HTMLElement;
-		await expect(classContract(canvasElement)).toBe('root > div: rcx-box rcx-box--full');
+		await expect(classContract(canvasElement)).toBe('root > div: rcx-animated-visibility--visible rcx-box rcx-box--full');
 		await expect(child).toHaveClass('consumer-class');
-		await expect(generated(child).length).toBeGreaterThanOrEqual(1);
+		await expect(ownClasses(child).length).toBeGreaterThanOrEqual(1);
 	},
 };
 
