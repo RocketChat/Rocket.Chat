@@ -1800,7 +1800,7 @@ API.v1.post(
 
 		return API.v1.success({
 			channel: await findChannelByIdOrName({
-				params: this.bodyParams,
+				params: { roomId: findResult._id },
 				userId: this.userId,
 			}),
 		});

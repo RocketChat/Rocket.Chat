@@ -624,6 +624,36 @@ describe('[Channels]', () => {
 			});
 	});
 
+	describe('/channels.rename identifying the channel by roomName', () => {
+		const originalName = `api-channel-rename-by-name-${Date.now()}`;
+		const newName = `${originalName}-renamed`;
+		let renamedChannel: Pick<IRoom, '_id' | 'name'>;
+
+		before(async () => {
+			renamedChannel = (await createRoom({ type: 'c', name: originalName })).body.channel;
+		});
+
+		after(async () => {
+			await deleteRoom({ type: 'c', roomId: renamedChannel._id });
+		});
+
+		it('should return the renamed channel', async () => {
+			const res = await request
+				.post(api('channels.rename'))
+				.set(credentials)
+				.send({
+					roomName: originalName,
+					name: newName,
+				})
+				.expect('Content-Type', 'application/json')
+				.expect(200);
+
+			expect(res.body).to.have.property('success', true);
+			expect(res.body).to.have.nested.property('channel._id', renamedChannel._id);
+			expect(res.body).to.have.nested.property('channel.name', newName);
+		});
+	});
+
 	it('/channels.addAll', async () => {
 		const res = await request
 			.post(api('channels.addAll'))
