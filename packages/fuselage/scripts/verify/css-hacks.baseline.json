@@ -36,9 +36,9 @@
 		"displayContents": 0
 	},
 	"Bubble/Bubble.styles.scss": {
-		"rules": 15,
-		"nested": 14,
-		"combinators": 4,
+		"rules": 3,
+		"nested": 0,
+		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
 		"negativeMargins": 0,

@@ -1,88 +1,20 @@
 @use '../../styles/colors.scss';
-@use '../../styles/lengths.scss';
-@use '../../styles/typography.scss' as *;
-@use '../../styles/variables/buttons.scss';
-@use '../../styles/variables/button-colors.scss';
-@use '../../styles/mixins/button.scss' as *;
-@use '../../styles/mixins/interactivity.scss' as *;
 
-.rcx-bubble {
-	display: flex;
+// Web only. The native button's own look, which a frame cannot state.
+.rcx-bubble__button {
+	appearance: none;
+}
 
-	overflow: hidden;
+// A disabled fieldset disables the buttons inside it, which the `disabled` the frames follow cannot know. The selectors
+// outrank the compiled hover and press rules, which come last in the page.
+fieldset:disabled {
+	@each $kind in 'primary', 'secondary' {
+		.rcx-bubble__button--#{$kind} {
+			cursor: not-allowed;
 
-	align-items: center;
-
-	&__button {
-		&--primary {
-			@include kind-variant(buttons.$primary);
-		}
-
-		&--secondary {
-			@include kind-variant(buttons.$secondary);
-		}
-
-		@include clickable;
-		@include click-animation;
-	}
-
-	&__item {
-		> .rcx-icon {
-			margin-inline-end: lengths.margin(8);
-		}
-
-		&--primary {
-			color: button-colors.$button-primary-color;
-			background-color: button-colors.$button-primary-background-color;
-		}
-
-		&--secondary {
-			color: button-colors.$button-secondary-color;
-			background-color: button-colors.$button-secondary-background-color;
-		}
-	}
-
-	&__button,
-	&__item {
-		@include use-font-scale(c2);
-		display: flex;
-		justify-content: center;
-		align-items: center;
-
-		height: lengths.size(28);
-
-		padding-inline: lengths.padding(8);
-
-		border-radius: lengths.border-radius(extra-large);
-		column-gap: lengths.padding(4);
-
-		@include use-with-truncated-text;
-
-		> span {
-			@include use-with-truncated-text;
-		}
-	}
-
-	&:not(.rcx-bubble__group) &__button:has(> .rcx-icon),
-	&:not(.rcx-bubble__group) &__item:has(> .rcx-icon) {
-		padding-inline-end: lengths.padding(12);
-	}
-
-	&--small &__button,
-	&--small &__item {
-		@include use-font-scale(micro);
-		height: lengths.size(20);
-	}
-
-	&__group {
-		:first-child {
-			border-top-right-radius: 0;
-			border-bottom-right-radius: 0;
-		}
-
-		:last-child {
-			border-top-left-radius: 0;
-			border-bottom-left-radius: 0;
+			color: colors.button(on-#{$kind}-disabled);
+			border-color: colors.button(#{$kind}-disabled);
+			background-color: colors.button(#{$kind}-disabled);
 		}
 	}
 }

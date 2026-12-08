@@ -57,9 +57,6 @@
 		"apps/uikit-playground/src/_global.css: .rcx-modal__content:has(.uiKitWrapper){"
 	],
 	"rcx-icon": [
-		"packages/fuselage/src/components/Bubble/Bubble.styles.scss: &:not(.rcx-bubble__group) &__button:has(> .rcx-icon),",
-		"packages/fuselage/src/components/Bubble/Bubble.styles.scss: &:not(.rcx-bubble__group) &__item:has(> .rcx-icon) {",
-		"packages/fuselage/src/components/Bubble/Bubble.styles.scss: > .rcx-icon {",
 		"packages/fuselage/src/components/Button/Button.styles.scss: .rcx-icon--name-loading {"
 	],
 	"rcx-tag": [
