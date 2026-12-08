@@ -136,6 +136,8 @@ export type WebTooltipProps<TContract> = WebProps<TContract, HTMLElement> &
 type WebEveryAttribute<TElement extends Element, TAttributes> = Omit<TAttributes, 'style'> & RefAttributes<TElement>;
 /** Every attribute of a `div` but `style`, the `Box` styling names included. */
 export type WebEveryDivAttribute = WebEveryAttribute<HTMLDivElement, HTMLAttributes<HTMLDivElement>>;
+/** Every attribute of a `span` but `style`. */
+export type WebEverySpanAttribute = WebEveryAttribute<HTMLSpanElement, HTMLAttributes<HTMLSpanElement>>;
 /** Every attribute of a part that is a `span` or, with an address, an `a`, but `style`. */
 export type WebEverySpanOrAnchorAttribute = WebEveryAttribute<
 	HTMLSpanElement | HTMLAnchorElement,
