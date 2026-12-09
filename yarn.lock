@@ -2467,7 +2467,7 @@ __metadata:
 
 "@bundled-es-modules/glob@patch:@bundled-es-modules/glob@npm%3A13.0.6#~/.yarn/patches/@bundled-es-modules-glob-npm-13.0.6-secure-glob.patch":
   version: 13.0.6
-  resolution: "@bundled-es-modules/glob@patch:@bundled-es-modules/glob@npm%3A13.0.6#~/.yarn/patches/@bundled-es-modules-glob-npm-13.0.6-secure-glob.patch::version=13.0.6&hash=2c89c0"
+  resolution: "@bundled-es-modules/glob@patch:@bundled-es-modules/glob@npm%3A13.0.6#~/.yarn/patches/@bundled-es-modules-glob-npm-13.0.6-secure-glob.patch::version=13.0.6&hash=1db141"
   dependencies:
     buffer: "npm:^6.0.3"
     events: "npm:^3.3.0"
@@ -2476,7 +2476,7 @@ __metadata:
     stream: "npm:^0.0.3"
     string_decoder: "npm:^1.3.0"
     url: "npm:^0.11.4"
-  checksum: 10/f98c474d58ea6ed1310ff54c8da22ac3b77bc3baafcd0b1c875a1774496637d85f4f6b5a1147ee123a4d62caa1ecbc3fda3a21da31204dd04d4d354c17cb7e7c
+  checksum: 10/6ee244d9ddcc20e084b5ab3b182e3d91beddc3e6fd4d659563791b3183999761fd4f93df485c2aba94e4aa8559cbe6da7915b3c160c0ea29e40479cceaad9ba6
   languageName: node
   linkType: hard
 
