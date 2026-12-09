@@ -1,4 +1,4 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 
 import type { SidepanelHeaderTitleContract } from './Sidepanel.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';

@@ -1,5 +1,5 @@
 /* oxlint-disable jsx-a11y/scope -- a consumer's scope reaches the cell whatever tag it renders */
-import { styled, Text, View } from '@tamagui/web';
+import { styled, Text, View } from '@tamagui/core';
 import { useContext } from 'react';
 
 import { TableHeadContext } from './TableHead';

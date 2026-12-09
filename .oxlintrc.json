@@ -510,6 +510,22 @@
 			}
 		},
 		{
+			"files": ["packages/fuselage/src/**/*.{ts,tsx}", "apps/expo-lab/src/**/*.{ts,tsx}"],
+			"rules": {
+				"no-restricted-imports": [
+					"error",
+					{
+						"paths": [
+							{
+								"name": "@tamagui/web",
+								"message": "Import from @tamagui/core instead (ADR 0013 decision 7)."
+							}
+						]
+					}
+				]
+			}
+		},
+		{
 			"files": [
 				"**/*.d.ts",
 				"**/__tests__/**",
