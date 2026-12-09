@@ -11403,7 +11403,7 @@ __metadata:
     swc-plugin-coverage-instrument: "npm:0.0.32"
     swiper: "npm:12.1.4"
     template-file: "npm:^6.0.1"
-    tinykeys: "npm:^1.4.0"
+    tinykeys: "npm:^4.0.1"
     ts-node: "npm:^10.9.2"
     tsx: "npm:~4.22.5"
     tsyringe: "npm:^4.10.0"
@@ -37838,10 +37838,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tinykeys@npm:^1.4.0":
-  version: 1.4.0
-  resolution: "tinykeys@npm:1.4.0"
-  checksum: 10/3778d5db869ea2e37ae242223a05979c48f78ce8d0f60aac0b2980406c250eac1761c1b61ec92c1b6a2abf7efd1b67a983dc41794dabda4b97aed7a07a88b66d
+"tinykeys@npm:^4.0.1":
+  version: 4.0.1
+  resolution: "tinykeys@npm:4.0.1"
+  checksum: 10/0887919562a119cced330204584c7c281509c35647c4d165b43ef43239c854d031a1187606d0716a83246f93349e88c14a817f2626add458898b716411b8358c
   languageName: node
   linkType: hard
 

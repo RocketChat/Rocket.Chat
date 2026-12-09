@@ -313,7 +313,7 @@
 		"swagger-ui-express": "^5.0.1",
 		"swc-plugin-coverage-instrument": "0.0.32",
 		"swiper": "12.1.4",
-		"tinykeys": "^1.4.0",
+		"tinykeys": "^4.0.1",
 		"tsyringe": "^4.10.0",
 		"tweetnacl": "^1.0.3",
 		"twilio": "~5.4.5",
