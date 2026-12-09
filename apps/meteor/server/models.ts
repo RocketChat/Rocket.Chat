@@ -82,7 +82,6 @@ import {
 	getDb,
 } from '@rocket.chat/models';
 
-import './database/connection';
 import { trash } from './database/trash';
 
 const db = getDb();

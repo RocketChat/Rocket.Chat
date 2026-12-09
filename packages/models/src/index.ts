@@ -40,7 +40,7 @@ export * from './helpers';
 export { registerModel } from './proxify';
 export * from './proxies';
 export { type Updater, UpdaterImpl } from './updater';
-export { getConnection } from './database/connection';
+export { getConnection, openConnection } from './database/connection';
 export { type Database, getDb, getMongoClient, readSecondaryPreferred, setDatabase } from './database/database';
 export { onceTransactionCommitedSuccessfully, shouldRetryTransaction, wrapInSessionTransaction } from './database/transactions';
 

@@ -2,10 +2,8 @@ import { AppSourceStorage } from '@rocket.chat/apps/dist/server/storage/AppSourc
 import type { IAppStorageItem } from '@rocket.chat/apps/dist/server/storage/IAppStorageItem';
 import { getDb } from '@rocket.chat/models';
 import { streamToBuffer } from '@rocket.chat/tools';
-import { ObjectId } from 'mongodb';
+import { GridFSBucket, ObjectId } from 'mongodb';
 import type { GridFSBucketWriteStream } from 'mongodb';
-
-import { GridFSBucket } from '../../../../../server/database/utils';
 
 export class AppGridFSSourceStorage extends AppSourceStorage {
 	private pathPrefix = 'GridFS:/';

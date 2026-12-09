@@ -8,9 +8,8 @@ import { getDb } from '@rocket.chat/models';
 import type { ObjectId } from 'bson';
 import mime from 'mime-type/with-db';
 import mkdirp from 'mkdirp';
-import type { GridFSBucketReadStream } from 'mongodb';
+import { GridFSBucket, type GridFSBucketReadStream } from 'mongodb';
 
-import { GridFSBucket } from '../../../database/utils';
 import { sanitizeFileName } from './functions/sanitizeFileName';
 
 type IFile = {
