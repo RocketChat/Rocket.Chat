@@ -31,10 +31,10 @@ jest.mock('../components/SidebarVirtualList', () => ({
 	),
 }));
 
-jest.mock('../RoomList/RoomListRow', () => ({
+jest.mock('../RoomList/SidebarItemTemplateWithData', () => ({
 	__esModule: true,
-	default: ({ item, draft }: { item: SubscriptionWithRoom; draft?: RoomListRowDraft }) => (
-		<div>{draft?.tmid ? `${item.name} thread ${draft.tmid}: ${draft.text}` : `${item.name}: ${draft?.text}`}</div>
+	default: ({ room, draft }: { room: SubscriptionWithRoom; draft?: RoomListRowDraft }) => (
+		<div>{draft?.tmid ? `${room.name} thread ${draft.tmid}: ${draft.text}` : `${room.name}: ${draft?.text}`}</div>
 	),
 }));
 

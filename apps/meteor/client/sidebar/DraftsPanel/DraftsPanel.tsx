@@ -4,10 +4,9 @@ import { useUserId, useUserPreference } from '@rocket.chat/ui-contexts';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import DraftRow from './DraftRow';
 import DraftsListWrapper from './DraftsListWrapper';
 import { useDrafts } from './useDrafts';
-import type { RoomListItemViewMode } from '../../components/RoomListItem/RoomListItem';
-import RoomListRow from '../RoomList/RoomListRow';
 import RoomListRowWrapper from '../RoomList/RoomListRowWrapper';
 import SidebarVirtualList from '../components/SidebarVirtualList';
 import { usePreventDefault } from '../hooks/usePreventDefault';
@@ -21,19 +20,18 @@ const DraftsPanel = () => {
 
 	const ringingCalls = useRingingCalls();
 	const formatTime = useShortTimeAgo();
-	const sidebarViewMode = useUserPreference<RoomListItemViewMode>('sidebarViewMode') || 'extended';
 	const sidebarDisplayAvatar = !!useUserPreference<boolean>('sidebarDisplayAvatar');
 
 	const itemData = useMemo(
 		() => ({
 			t,
-			viewMode: sidebarViewMode,
+			viewMode: 'extended' as const,
 			showAvatar: sidebarDisplayAvatar,
 			formatTime,
 			isAnonymous: !userId,
 			userId,
 		}),
-		[formatTime, sidebarDisplayAvatar, sidebarViewMode, t, userId],
+		[formatTime, sidebarDisplayAvatar, t, userId],
 	);
 
 	const virtualGroups = useMemo(() => [{ key: 'drafts', group: null, items: drafts }], [drafts]);
@@ -59,7 +57,7 @@ const DraftsPanel = () => {
 						renderGroup={() => null}
 						renderItem={(draft, _itemIndex, _group, _groupIndex, rowIndex) => (
 							<RoomListRowWrapper data-index={rowIndex}>
-								<RoomListRow data={itemData} item={draft.room} draft={draft} videoConfActions={ringingCalls.get(draft.room.rid)} />
+								<DraftRow data={itemData} draft={draft} videoConfActions={ringingCalls.get(draft.room.rid)} />
 							</RoomListRowWrapper>
 						)}
 					/>
