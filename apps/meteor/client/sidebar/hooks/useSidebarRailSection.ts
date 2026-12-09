@@ -22,8 +22,7 @@ export const useSidebarRailSection = () => {
 
 	const available = railEnabled && !secondarySidebarEnabled && !isEmbedded && !shouldToggle;
 	const sectionAvailable = storedSection !== 'omnichannel' || omnichannelEnabled;
-	const section: SidebarRailSection =
-		available && sectionAvailable && isSidebarRailSection(storedSection) ? storedSection : 'inbox';
+	const section: SidebarRailSection = available && sectionAvailable && isSidebarRailSection(storedSection) ? storedSection : 'inbox';
 
 	return { available, section, setSection };
 };
