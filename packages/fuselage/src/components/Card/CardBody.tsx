@@ -59,10 +59,13 @@ const CardBodyFrame = styled(Text, {
 /** The text of a card, which grows to take the room its siblings leave. */
 const CardBody = (props: CardBodyProps) => {
 	// What a wrapper above the body, like `Scrollable`, hands the Box it used to be lands on the body
-	const transformed = useFrameBoxTransform({
-		className: prependClassName(props.className, 'rcx-box rcx-box--full rcx-card__body'),
-		onScroll: props.onScroll,
-	});
+	const transformed = useFrameBoxTransform(
+		{
+			className: prependClassName(props.className, 'rcx-box rcx-box--full rcx-card__body'),
+			onScroll: props.onScroll,
+		},
+		{ flexDirection: props.flexDirection },
+	);
 
 	return (
 		<CardBodyFrame
