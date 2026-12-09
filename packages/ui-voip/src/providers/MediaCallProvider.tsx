@@ -1,6 +1,7 @@
 import type { MediaSignalingSession } from '@rocket.chat/media-signaling';
 import type { ReactNode } from 'react';
 import { lazy, Suspense, useState } from 'react';
+import { ErrorBoundary } from 'react-error-boundary';
 
 import MediaCallInstanceProvider from './MediaCallInstanceProvider';
 
@@ -23,9 +24,12 @@ const MediaCallProvider = ({ children, enabled = true }: MediaCallProviderProps)
 	return (
 		<MediaCallInstanceProvider instance={instance}>
 			{started && (
-				<Suspense fallback={null}>
-					<MediaCallSession enabled={enabled} onInstance={setInstance} />
-				</Suspense>
+				// A session that fails to load or run leaves calls unavailable, not the whole application.
+				<ErrorBoundary fallback={null}>
+					<Suspense fallback={null}>
+						<MediaCallSession enabled={enabled} onInstance={setInstance} />
+					</Suspense>
+				</ErrorBoundary>
 			)}
 			{children}
 		</MediaCallInstanceProvider>
