@@ -1854,6 +1854,25 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			this.track('muc.remoteMessage', this.onRemoteMucMessage(event), 'Failed to persist remote MUC message');
 		});
 
+		server.on('muc.remoteJoined', (event) => {
+			this.track(
+				'muc.remoteJoined',
+				this.addRemoteOccupants(
+					event.roomJid,
+					event.occupants.map(({ nick }) => nick),
+				),
+				'Failed to add the occupants of a remote room',
+			);
+		});
+
+		server.on('muc.remoteOccupantJoined', (event) => {
+			this.track(
+				'muc.remoteOccupantJoined',
+				this.addRemoteOccupants(event.roomJid, [event.occupant.nick]),
+				'Failed to add the occupant of a remote room',
+			);
+		});
+
 		server.on('muc.inviteReceived', (event) => {
 			this.track('muc.inviteReceived', this.handleInviteInTurn(event), 'Failed to handle MUC invite');
 		});
@@ -2011,6 +2030,25 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			replaceId,
 			securityLabel: decision.label,
 		});
+	}
+
+	/** Makes the people the remote room shows in it members of its mirror, except this server's own users (fmn-spiral-6 remote-rooms R9) */
+	private async addRemoteOccupants(roomJid: string, nicks: string[]): Promise<void> {
+		const room = await Rooms.findOneByXMPPMucJid(roomJid);
+		if (!room || !this.server) {
+			return;
+		}
+		for (const nick of nicks) {
+			const occupant = this.server.remoteOccupantOf(roomJid, nick);
+			if (occupant.ours) {
+				continue;
+			}
+			// Without a real JID nothing ties the nick to the same person in another room
+			const user = occupant.jid
+				? await createOrUpdateXMPPUser({ jid: occupant.jid, name: nick, clearanceOf: this.clearanceOf })
+				: await createOrUpdateRoomOccupant(nick, roomJid, this.clearanceOf);
+			await this.ensureRemoteRoomMember(room, user);
+		}
 	}
 
 	/** Makes the author of a remote room's message a member of its mirror, however many copies of their messages arrive at once. */

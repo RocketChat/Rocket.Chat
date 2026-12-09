@@ -48,6 +48,11 @@ export class RemoteMucSession {
 		return this.deps.roomJid;
 	}
 
+	/** The nick this session's local user holds in the room */
+	get nick(): string {
+		return this.deps.nick;
+	}
+
 	/** The real JID the room disclosed for the occupant now holding `nick`, if it disclosed one to this session. */
 	realJidOf(nick: string): string | undefined {
 		return this.occupants.get(nick)?.jid;

@@ -1,8 +1,8 @@
 ---
 status: implemented
 standards: [XEP-0030, XEP-0045, XEP-0055, XEP-0059, XEP-0128]
-code: [src/iq/remoteDirectory.ts, src/iq/search.ts, src/xml/dataForm.ts, src/muc/remoteJoin.ts, src/service/remoteDirectory.ts, src/service/XMPPServerService.ts, src/service/configuration.ts, src/service/helpers/fmnProfile.ts, src/config.ts, src/iq/disco.ts, src/XMPPServer.ts, ../../../packages/core-services/src/types/IXMPPServerService.ts, ../../../packages/models/src/models/Rooms.ts, ../../../packages/models/src/models/Users.ts, ../../../apps/meteor/ee/server/api/xmpp/index.ts, ../../../apps/meteor/ee/server/api/xmpp/schemas.ts, ../../../apps/meteor/server/settings/federation-service.ts, ../../../apps/meteor/client/views/directory/tabs/servers/ServersTab.tsx]
-tests: [src/iq/search.spec.ts, src/iq/remoteDirectory.spec.ts, src/muc/remoteJoin.spec.ts, src/service/remoteDirectory.spec.ts, src/service/fmnProfile.spec.ts, ../../../apps/meteor/ee/server/api/xmpp/index.test.ts, ../../../apps/meteor/client/views/directory/tabs/servers, tests/end-to-end/remote-rooms.spec.ts]
+code: [src/muc/RemoteMucSession.ts, src/iq/remoteDirectory.ts, src/iq/search.ts, src/xml/dataForm.ts, src/muc/remoteJoin.ts, src/service/remoteDirectory.ts, src/service/XMPPServerService.ts, src/service/configuration.ts, src/service/helpers/fmnProfile.ts, src/config.ts, src/iq/disco.ts, src/XMPPServer.ts, ../../../packages/core-services/src/types/IXMPPServerService.ts, ../../../packages/models/src/models/Rooms.ts, ../../../packages/models/src/models/Users.ts, ../../../apps/meteor/ee/server/api/xmpp/index.ts, ../../../apps/meteor/ee/server/api/xmpp/schemas.ts, ../../../apps/meteor/server/settings/federation-service.ts, ../../../apps/meteor/client/views/directory/tabs/servers/ServersTab.tsx]
+tests: [src/service/remoteOccupants.spec.ts, tests/integration/muc.spec.ts, src/iq/search.spec.ts, src/iq/remoteDirectory.spec.ts, src/muc/remoteJoin.spec.ts, src/service/remoteDirectory.spec.ts, src/service/fmnProfile.spec.ts, ../../../apps/meteor/ee/server/api/xmpp/index.test.ts, ../../../apps/meteor/client/views/directory/tabs/servers, tests/end-to-end/remote-rooms.spec.ts]
 ---
 
 # Spec: Finding and joining rooms and people on other servers
@@ -74,6 +74,17 @@ the browsing the intent left for later. The PM decided to build it on 2026-12-07
   server's directory, R6), following the Directory's existing tabs: the same search field, table,
   empty and error states, and keyboard behaviour.
 
+**Who is in a joined room**
+
+- **R9** Every person a joined remote room shows as an occupant, other than this server's own
+  users, MUST become a member of its mirror as soon as one of our sessions sees them: those already
+  there when the session joins, and each later arrival. They are recorded as an author is
+  (remote-muc R12, ADR 0015): by the real JID the room disclosed to any of our sessions, or by the
+  per-room record of their nick. They stay members when they leave, without a system message.
+  This widens [remote-muc](../../specs/remote-muc.md) R11, where occupants had no effect on
+  membership, and its out-of-scope item on mirroring occupants (PM decision 2026-12-09, hand
+  test G3: a Gajim user in a Prosody room was missing from the Rocket.Chat members list).
+
 ## Design
 
 **Layers.** The protocol core holds the client side of discovery and search
@@ -138,8 +149,13 @@ JID, badges, description on wide screens, occupants, then Open, Join or the pass
 server's form fields as text inputs and a results table with one column per reported field and a
 *Message* action. Joins answer with a toast: success, or the refusal's translated reason.
 
+**Occupants (R9).** `XMPPServer.remoteOccupantOf` tells our own sessions' nicks apart from other
+occupants and gives the real JID any of our sessions was shown. The service adds the roster of
+`muc.remoteJoined` and each `muc.remoteOccupantJoined`, through the same member path as authors.
+
 ## Out of scope
 
+- Removing an occupant who left from the mirror's members (R9 keeps them).
 - Password-protected remote rooms: refused (native intent).
 - Creating rooms on another server.
 - Searching our own users from Rocket.Chat through XMPP: the existing Directory does that.

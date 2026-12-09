@@ -393,6 +393,17 @@ export class XMPPServer {
 		}
 	}
 
+	/**
+	 * Who holds `nick` in a remote room as our sessions see it: one of our own users, or someone else, with the real JID the
+	 * room disclosed to any of our sessions (fmn-spiral-6 remote-rooms R9)
+	 */
+	remoteOccupantOf(roomJid: string, nick: string): { ours: true } | { ours: false; jid?: string } {
+		if ([...this.remoteMucSessions.values()].some((session) => session.roomJid === roomJid && session.nick === nick)) {
+			return { ours: true };
+		}
+		return { ours: false, jid: this.disclosedRemoteOccupantJid(roomJid, nick) };
+	}
+
 	/** Whether we hold a session for this user in this remote room (sessions do not survive a restart). */
 	hasRemoteMucSession(params: { localJid: string; roomJid: string }): boolean {
 		return this.remoteMucSessions.has(this.remoteKey(params.localJid, params.roomJid));
