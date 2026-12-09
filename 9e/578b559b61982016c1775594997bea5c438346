@@ -1,0 +1,21 @@
+ee/packages/xmpp-server/docs/compliance.md
+  s_25c200debd5f6a::t_a89bff03ef54ae 42-43
+ee/packages/xmpp-server/docs/specs/chat-states.md
+  s_25c200debd5f6a::t_8fa031e4ddc1f9 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9e578b559b61982016c1775594997bea5c438346",
+  "prompts": {},
+  "sessions": {
+    "s_25c200debd5f6a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b270e3f8-fa36-4e08-8ddd-51aafd5f1a5d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
