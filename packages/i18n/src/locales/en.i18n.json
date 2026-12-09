@@ -2352,6 +2352,10 @@
   "Downloading_file_from_external_URL": "Downloading file from external URL",
   "Draft": "Draft",
   "Drafts": "Drafts",
+  "Drafts_count": {
+    "one": "{{count}} draft",
+    "other": "{{count}} drafts"
+  },
   "Drag_and_drop_license_placeholder": "Drag and drop a file here, or paste your license string",
   "Drop_to_upload_file": "Drop to upload file",
   "Dry_run": "Dry run",
@@ -6477,7 +6481,7 @@
   "Sidebar_list_mode": "Sidebar items view mode",
   "Sidebar_preferences": "Sidebar preferences",
   "Sidebar_rail": "Sidebar rail",
-  "Sidebar_rail_description": "Navigate with a compact, icon-only sidebar rail, alongside a new quick access Voice Call panel unified with Call History.",
+  "Sidebar_rail_description": "Compact, icon-only navigation for the main areas of the workspace, including inbox, teams and calls.",
   "Sidebar_rail_header": "Sidebar rail header",
   "Sidebar_Sections_Order": "Sidebar sections order",
   "Sidebar_Sections_Order_Description": "Select the categories in your preferred order",
