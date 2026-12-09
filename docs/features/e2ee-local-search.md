@@ -80,7 +80,10 @@ changes them in the desktop app's settings window, not in the web client. The se
 - `rooms`: the rooms to index. The device indexes only the encrypted rooms that the user chose. The search of another
   encrypted room asks the user to index it (`indexRoom`), or opens the desktop settings (`openSettings`).
 - `backfillMonths`: how many months of history to index. 0 indexes only new messages.
-- `maxMessagesPerRoom`: a limit of messages for each room. 0 sets no limit.
+- `maxMessagesPerRoom`: a limit of messages for each room. 0 sets no limit. It counts the encrypted messages that the
+  backfill indexed or keeps until their room key arrives. A message that cannot be decrypted at all, a system message and
+  a deleted message do not count. The count is saved with the backfill cursor, so it holds after a restart. A message
+  that the room view loads outside the indexed range of a limited room stays out of the index.
 - `pageSize`, `pauseSeconds`, `backoffMinSeconds` and `backoffMaxSeconds`: the page size, the pause between two
   requests, and the backoff after errors.
 
@@ -205,7 +208,9 @@ active. It waits between two requests.
 
 The order of work:
 
-1. A catch-up of every room, the room that the user opened first.
+1. A catch-up of every room, the room that the user opened first. A catch-up takes at least two requests (the updates,
+   then the deletes), and each request is followed by the pause. So after a start or a restart, the backfill goes on
+   after about 2 × rooms × pause. The room that the user opened can skip up to two pauses (see Pacing).
 2. The backfill, one page for each room in turn, the most recently active rooms first.
 3. A catch-up of each room whose backfill finished, for the messages sent while it ran.
 
@@ -271,6 +276,10 @@ A delete reaches the index by one of these paths:
 
 - The room stream sends `deleteMessage` or `deleteMessageBulk` for an open room. The room manager publishes it on
   `roomMessageDeletes`, so it does not import the E2EE client. The runtime applies it only to the chosen rooms.
+- While the index is open, the client also follows `deleteMessage` and `deleteMessageBulk` of every chosen room that has
+  no open room stream (`searchIndexDeleteStreams.ts`). Deleting an older message does not move the room's activity, so
+  without them a delete in another room stays searchable until its next catch-up. Such a room has no current copy of its
+  messages, so a `filesOnly` delete removes the document until a sync brings it back.
 - A bulk delete with `filesOnly` keeps the messages. A loaded message is indexed again without its file names. A
   message that is not loaded, or has no text left, leaves the index until a sync brings it back.
 - With `Message_ShowDeletedStatus` on, the server keeps a deleted message as a placeholder (`t: 'rm'`), so the delete
