@@ -36,7 +36,6 @@ before(async () => {
 	mock.module('../../../../ufs', { exports: {} });
 	mock.module('../../../../ufs/ufs-methods', { exports: {} });
 	mock.module('../../../../settings', { exports: { settings: settingsStub } });
-	mock.module('../../../../../lib/mimeTypes', { exports: {} });
 	mock.module('../../../utils/getURL', { exports: { getURL: sinon.stub() } });
 	mock.module('../../../utils/lib/JWTHelper', {
 		exports: { validateAndDecodeJWT: validateAndDecodeJWTStub, generateJWT: sinon.stub() },
@@ -121,6 +120,22 @@ describe('FileUpload', () => {
 		expect(fakeStorageModel.deleteFile.calledTwice).to.be.true;
 		expect(fakeStorageModel.deleteFile.calledWith('file-id')).to.be.true;
 		expect(fakeStorageModel.deleteFile.calledWith('thumbnail-id')).to.be.true;
+	});
+
+	describe('addExtensionTo', () => {
+		['setup.exe', 'SETUP.EXE', 'library.dll', 'installer.msi', 'setup'].forEach((name) => {
+			it(`should keep the name of "${name}" when its type is application/x-msdownload`, () => {
+				expect(FileUpload.addExtensionTo({ name, type: 'application/x-msdownload' })).to.have.property('name', name);
+			});
+		});
+
+		it('should keep the name of a file whose type is application/octet-stream', () => {
+			expect(FileUpload.addExtensionTo({ name: 'data', type: 'application/octet-stream' })).to.have.property('name', 'data');
+		});
+
+		it('should add the extension of the file type when the name lacks it', () => {
+			expect(FileUpload.addExtensionTo({ name: 'image', type: 'image/png' })).to.have.property('name', 'image.png');
+		});
 	});
 
 	describe('requestCanAccessFiles', () => {
