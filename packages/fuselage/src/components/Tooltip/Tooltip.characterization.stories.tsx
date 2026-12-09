@@ -124,7 +124,7 @@ export const UnderPosition: Story = {
 
 		await expect(tooltip).toHaveTextContent('Anchored tooltip');
 		await expect(tooltip.style.position).toBe('fixed');
-		await expect(tooltip.className).toMatch(/rcx-animated-visibility--/);
+		await expect(tooltip.className).toMatch(/rcx-animated-visibility--visible/);
 	},
 };
 
