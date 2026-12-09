@@ -56,4 +56,10 @@ describe('[Slider root props]', () => {
 		const root = screen.getByRole('group');
 		expect(root).toHaveClass('rcx-slider', 'custom');
 	});
+
+	it('renders the testID on the root', () => {
+		render(<Slider aria-label='Volume' testID='volume' />);
+
+		expect(screen.getByTestId('volume')).toBe(screen.getByRole('group'));
+	});
 });

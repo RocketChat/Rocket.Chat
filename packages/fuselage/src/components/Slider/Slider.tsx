@@ -101,7 +101,7 @@ function Slider<T extends number | [min: number, max: number]>({
 		<SliderFrame
 			orientation={sliderState.orientation}
 			className={prependClassName(className, `rcx-slider rcx-slider--${sliderState.orientation}`)}
-			render={<div {...pickWebAttributes(groupProps)} ref={ref} />}
+			render={<div {...pickWebAttributes(groupProps)} data-testid={props.testID} ref={ref} />}
 		>
 			<SliderHead
 				labelProps={labelProps}
