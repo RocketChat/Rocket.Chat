@@ -30,7 +30,7 @@ const generate = () => {
 		end: { justifyContent: 'flex-end' },
 	};
 
-	// The distances develop's margins on each card left between them, stated once on the group
+	// The group spaces its cards, so a card carries no margin of its own
 	const spacings = {
 		// 16px between the cards, none before the first or after the last
 		'row': { columnGap: space('x16') },
@@ -38,7 +38,7 @@ const generate = () => {
 		'column': { flexDirection: 'column', rowGap: space('x8') },
 		// 16px both ways, and the outer edges of each line 8px inside the group
 		'wrap': { flexWrap: 'wrap', rowGap: space('x16'), columnGap: space('x16'), paddingInline: space('x8') },
-		// A stacked group keeps its own spacing when it wraps, and the margin develop pulled what follows up by
+		// A stacked group that wraps keeps its spacing, and pulls what follows it 16px closer
 		'column-wrap': { flexDirection: 'column', flexWrap: 'wrap', rowGap: space('x8'), marginBlockEnd: offScale(-16) },
 	};
 
