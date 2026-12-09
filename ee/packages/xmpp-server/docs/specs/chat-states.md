@@ -215,11 +215,13 @@ Decided in the plan.
   those clients never send chat states to local users.
 - Chat-state control per contact or per room, as Gajim offers: R13 is one preference per
   user.
-- Typing from a remote user whose shown name, a name or a username as the workspace shows
-  users, equals the viewer's own: the activity stream names a typing user only by that
-  string, and the Rocket.Chat client drops its own. Two local users with the same name
-  already have this limit; telling them apart needs the stream to carry a user id, which
-  is outside this package.
+- Telling apart users who are shown under the same name, a name or a username as the
+  workspace shows users: the activity stream names a typing user only by that string. Two
+  such users in a room share one indicator, so one's stop clears the other's typing, and a
+  remote user shown under the viewer's own name is never shown typing to them, since the
+  Rocket.Chat client drops its own. Local users with the same name already have these
+  limits; telling them apart needs the stream to carry a user id, which is outside this
+  package.
 - Threads (XEP-0085 §5.7): notifications carry no `<thread/>`. Typing in a thread of a DM
   is reported as typing in the DM, since the activity the server receives names no thread.
 
