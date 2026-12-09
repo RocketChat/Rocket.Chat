@@ -16,7 +16,8 @@ const publications: Record<string, unknown> = {
 };
 const localParticipant = {
 	identity: 'me',
-	getTrackPublication: (source: string) => (sharing && (source !== 'screen_share_audio' || sharing.audio) ? publications[source] : undefined),
+	getTrackPublication: (source: string) =>
+		sharing && (source !== 'screen_share_audio' || sharing.audio) ? publications[source] : undefined,
 	setMicrophoneEnabled: jest.fn(),
 	setCameraEnabled: jest.fn(),
 	setScreenShareEnabled: jest.fn(),
