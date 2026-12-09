@@ -3,6 +3,7 @@
 	"compilerOptions": {
 		"strict": true,
 		"noEmit": true,
+		"allowImportingTsExtensions": true,
 		"paths": {
 			"@tamagui/core": ["./node_modules/@tamagui/core"],
 			"@tamagui/web": ["./node_modules/@tamagui/web"]
