@@ -1429,16 +1429,17 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.updateMany(query, update);
 	}
 
-	incGroupMentionsAndUnreadForRoomIdExcludingUserId(
+	incGroupMentionsAndUnreadForRoomIdExcludingUserIds(
 		roomId: IRoom['_id'],
+		excludedUserIds: IUser['_id'][],
+		incGroup: number,
+		incUnread: number,
 		senderId: IUser['_id'],
-		incGroup = 1,
-		incUnread = 1,
 	): Promise<UpdateResult | Document> {
 		const query = {
 			'rid': roomId,
 			'u._id': {
-				$ne: senderId,
+				$nin: excludedUserIds,
 			},
 			'ignored': { $ne: senderId },
 		};

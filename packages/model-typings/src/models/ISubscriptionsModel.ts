@@ -311,11 +311,12 @@ export interface ISubscriptionsModel extends IBaseModel<ISubscription> {
 
 	updateDirectNameAndFnameByName(name: string, newName?: string, newFname?: string): Promise<UpdateResult | Document>;
 
-	incGroupMentionsAndUnreadForRoomIdExcludingUserId(
+	incGroupMentionsAndUnreadForRoomIdExcludingUserIds(
 		roomId: IRoom['_id'],
+		excludedUserIds: IUser['_id'][],
+		incGroup: number,
+		incUnread: number,
 		senderId: IUser['_id'],
-		incGroup?: number,
-		incUnread?: number,
 	): Promise<UpdateResult | Document>;
 	unsetBlockedByRoomId(rid: string, blocked: string, blocker: string): Promise<UpdateResult[]>;
 	setLastReplyForRoomIdAndUserIds(roomId: IRoom['_id'], uids: IUser['_id'][], lr: Date): Promise<UpdateResult | Document>;
