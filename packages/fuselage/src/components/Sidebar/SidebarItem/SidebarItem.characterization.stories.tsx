@@ -19,6 +19,7 @@ import {
 } from '.';
 import { ariaSnapshot, computed, expectForwards, expectTabOrder, isJsdom, shellClasses } from '../../../testing/g0';
 import { IconButton } from '../../Button';
+import { ItemMeta } from '../../Item';
 import SidebarLink from '../SidebarLink';
 
 // G0 characterization of the SidebarItem family on its develop implementation. A rewrite passes these unedited, in jest and in the
@@ -326,6 +327,7 @@ export const HighlightedParts: Story = {
 						</SidebarItemRow>
 						<SidebarItemContent id='highlighted-description'>Description</SidebarItemContent>
 					</SidebarItemCol>
+					<ItemMeta id='highlighted-meta'>3</ItemMeta>
 				</SidebarItem>
 			</div>
 		</div>
@@ -335,14 +337,14 @@ export const HighlightedParts: Story = {
 		if (isJsdom()) return;
 		const color = (selector: string) => computed(canvasElement.querySelector(selector) as Element, 'color');
 
-		// A highlighted row paints its title, icon and description in one emphasized color
+		// A highlighted row paints its title, icon, description and any meta in one emphasized color
 		const emphasis = color('#highlighted-title');
-		for (const selector of ['.highlighted-icon', '#highlighted-description']) {
+		for (const selector of ['.highlighted-icon', '#highlighted-description', '#highlighted-meta']) {
 			await expect(color(selector)).toBe(emphasis);
 		}
 		await expect(computed(canvasElement.querySelector('.highlighted-icon') as Element, 'font-weight')).toBe('500');
 
-		// Its time takes a color of its own, which tells the row from a resting one at a glance
+		// Only its time takes a color of its own, which tells the row from a resting one at a glance
 		await expect(color('#highlighted-time')).not.toBe(emphasis);
 		await expect(color('#highlighted-time')).not.toBe(color('#resting-time'));
 		for (const selector of ['#resting-title', '.resting-icon', '#resting-time', '#resting-description']) {

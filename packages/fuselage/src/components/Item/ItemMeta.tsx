@@ -41,12 +41,12 @@ const itemMetaVariants = {
 		},
 	},
 	emphasis: {
-		info: {
-			color: '$rcx-font-info',
+		default: {
+			color: '$rcx-font-titles-labels',
 			fontWeight: '500',
 		},
-		title: {
-			color: '$rcx-font-titles-labels',
+		info: {
+			color: '$rcx-font-info',
 			fontWeight: '500',
 		},
 	},
@@ -59,11 +59,12 @@ const ItemMetaFrame = styled(Text, {
 	variants: itemMetaVariants,
 });
 
-const emphasisOf = (highlighted: boolean, selected: boolean) => {
+// The info color is too faint on the selected surface, where the meta keeps the row's own emphasis
+const shownEmphasis = (asked: ItemMetaProps['emphasis'], highlighted: boolean, selected: boolean) => {
 	if (!highlighted) {
 		return undefined;
 	}
-	return selected ? 'title' : 'info';
+	return asked === 'info' && !selected ? 'info' : 'default';
 };
 
 /**
@@ -73,7 +74,7 @@ const ItemMeta = (props: ItemMetaProps) => {
 	const { is = 'div', truncate, children } = props;
 	const { highlighted, selected } = useItemContext();
 	const classes = joinClasses(truncate ? 'rcx-item__meta rcx-item__meta--truncate' : 'rcx-item__meta', props.className);
-	const emphasis = emphasisOf(highlighted, selected);
+	const emphasis = shownEmphasis(props.emphasis, highlighted, selected);
 
 	// One literal element per tag: the zero-runtime compiler has to know the tag
 	return is === 'span' ? (

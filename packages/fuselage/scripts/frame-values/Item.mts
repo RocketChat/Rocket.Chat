@@ -334,9 +334,9 @@ const generateItemMeta = () => {
 		constant('itemMetaFrame', frame),
 		constant('itemMetaVariants', {
 			truncate: { true: { overflow: 'hidden', flexShrink: 1, minWidth: 0, textOverflow: 'ellipsis' } },
-			// The meta of a highlighted row tells it apart from the read ones at a glance, so it takes the info color. That
-			// color is too faint on the selected surface, where the meta keeps the title's
-			emphasis: { info: { ...highlighted, color: themed('font-info') }, title: highlighted },
+			// One owner of the color and the weight of a highlighted row's meta: the row's own emphasis, or the info color,
+			// which tells the row apart at a glance
+			emphasis: { default: highlighted, info: { ...highlighted, color: themed('font-info') } },
 		}),
 	].join('\n\n');
 };

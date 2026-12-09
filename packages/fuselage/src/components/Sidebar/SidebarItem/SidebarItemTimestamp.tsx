@@ -10,13 +10,17 @@ export type SidebarItemTimestampProps = ItemPartAttributes & {
 	highlighted?: boolean;
 };
 
+/**
+ * The time of a room's last activity. On an unread room it takes the info color, so the room stands out from the read
+ * ones at a glance.
+ */
 export const SidebarItemTimestamp = ({ className, highlighted, ...props }: SidebarItemTimestampProps) => {
 	const item = useItemContext();
 	const value = useMemo(() => (highlighted === undefined ? item : { ...item, highlighted }), [item, highlighted]);
 
 	return (
 		<ItemContext.Provider value={value}>
-			<ItemMeta {...props} className={cx('rcx-sidebar-item__timestamp', className)} />
+			<ItemMeta {...props} emphasis='info' className={cx('rcx-sidebar-item__timestamp', className)} />
 		</ItemContext.Provider>
 	);
 };
