@@ -53,7 +53,7 @@ Meteor.methods<ServerMethods>({
 	},
 
 	async 'getRoomByTypeAndName'(type, name) {
-		if (!type || !name) {
+		if (typeof type !== 'string' || typeof name !== 'string' || !type || !name) {
 			throw new ClientSafeError('error-invalid-room', 'Invalid room', {
 				method: 'getRoomByTypeAndName',
 			});

@@ -12,14 +12,22 @@ export type PaginatedMultiSelectFilteredProps = {
 
 const PaginatedMultiSelectFiltered = ({ filter, setFilter, options, placeholder, ...props }: PaginatedMultiSelectFilteredProps) => {
 	const anchor = useStableCallback(
-		({ children: _children, filter, className, ...props }: InputProps<HTMLInputElement> & { filter?: string }) => (
-			<FlexItem grow={1}>
+		({
+			'children': _children,
+			filter,
+			className,
+			order,
+			'rcx-input-box--undecorated': _undecorated,
+			...props
+		}: InputProps<HTMLInputElement> & { 'filter'?: string; 'order'?: number; 'rcx-input-box--undecorated'?: boolean }) => (
+			<FlexItem grow={1} order={order}>
 				<Input
 					placeholder={placeholder}
 					value={filter}
 					onInput={(e: InputEvent<HTMLInputElement>) => setFilter?.(e.currentTarget.value)}
 					{...props}
-					className={['rcx-input-box--undecorated', className].filter(Boolean).join(' ')}
+					undecorated
+					className={className}
 				/>
 			</FlexItem>
 		),

@@ -1,4 +1,4 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 import { createContext, useContext } from 'react';
 
 import type { LabelContract } from './Label.contract';

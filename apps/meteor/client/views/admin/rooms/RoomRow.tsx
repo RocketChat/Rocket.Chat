@@ -1,6 +1,6 @@
 import { isDiscussion } from '@rocket.chat/core-typings';
 import type { IRoom, RoomAdminFieldsType, Serialized } from '@rocket.chat/core-typings';
-import { Box, Icon, Text } from '@rocket.chat/fuselage';
+import { Icon, Text } from '@rocket.chat/fuselage';
 import { useMediaQuery } from '@rocket.chat/fuselage-hooks';
 import { RoomAvatar } from '@rocket.chat/ui-avatar';
 import { GenericTableCell, GenericTableRow } from '@rocket.chat/ui-client';
@@ -8,6 +8,7 @@ import { useRouter } from '@rocket.chat/ui-contexts';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
 import { useFormatDate } from '../../../hooks/useFormatDate';
 import { roomCoordinator } from '../../../lib/rooms/roomCoordinator';
 
@@ -60,28 +61,11 @@ const RoomRow = ({ room }: RoomRowProps) => {
 	return (
 		<GenericTableRow action key={_id} onKeyDown={onClick(_id)} onClick={onClick(_id)} tabIndex={0} role='link' data-qa-room-id={_id}>
 			<GenericTableCell truncate>
-				<Box display='flex' alignContent='center'>
-					<RoomAvatar size={mediaQuery ? 'x28' : 'x40'} room={{ type, name: roomName, _id, ...args }} />
-					<Box
-						display='flex'
-						flexGrow={1}
-						flexShrink={1}
-						flexBasis='0%'
-						flexDirection='row'
-						alignSelf='center'
-						alignItems='center'
-						withTruncatedText
-						gap={4}
-						paddingInlineStart={icon ? 4 : undefined}
-						fontScale='p2m'
-						color='hint'
-					>
-						{icon && <Icon name={icon} />}
-						<Box fontScale='p2m' withTruncatedText color='default' qa-room-name={roomName}>
-							{roomName}
-						</Box>
-					</Box>
-				</Box>
+				<TableIdentityCell
+					media={<RoomAvatar size={mediaQuery ? 'x28' : 'x40'} room={{ type, name: roomName, _id, ...args }} />}
+					titleIcon={icon && <Icon name={icon} size='x16' />}
+					title={roomName}
+				/>
 			</GenericTableCell>
 			<GenericTableCell>
 				<Text color='hint' fontScale='p2m' truncate>

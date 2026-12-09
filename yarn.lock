@@ -10281,6 +10281,7 @@ __metadata:
     "@babel/core": "npm:^7.26.0"
     "@rocket.chat/fuselage": "workspace:^"
     "@rocket.chat/icons": "workspace:~"
+    "@tamagui/core": "npm:3.0.18"
     "@tamagui/web": "npm:3.0.18"
     "@types/react": "npm:~19.2.18"
     expo: "npm:~58.0.23"
@@ -10380,10 +10381,10 @@ __metadata:
     storybook: "npm:~10.6.5"
     typescript: "npm:~7.0.2"
   peerDependencies:
-    "@rocket.chat/fuselage": 2.0.0-rc.0
-    "@rocket.chat/fuselage-hooks": 0.44.1-rc.0
-    react: ^19.0.0
-    react-dom: ^19.0.0
+    "@rocket.chat/fuselage": 2.0.0
+    "@rocket.chat/fuselage-hooks": 0.44.1
+    react: "*"
+    react-dom: "*"
   languageName: unknown
   linkType: soft
 
@@ -10439,10 +10440,10 @@ __metadata:
     storybook: "npm:~10.6.5"
     typescript: "npm:~7.0.2"
   peerDependencies:
-    "@rocket.chat/fuselage": 2.0.0-rc.0
-    "@rocket.chat/styled": 0.35.0-rc.0
-    react: ^19.0.0
-    react-dom: ^19.0.0
+    "@rocket.chat/fuselage": 2.0.0
+    "@rocket.chat/styled": 0.35.0
+    react: "*"
+    react-dom: "*"
   languageName: unknown
   linkType: soft
 
@@ -10505,10 +10506,10 @@ __metadata:
     "@nivo/line": 0.88.0
     "@nivo/pie": 0.88.0
     "@rocket.chat/apps-engine": "workspace:^"
-    "@rocket.chat/fuselage": 2.0.0-rc.0
-    "@rocket.chat/fuselage-hooks": 0.44.1-rc.0
-    "@rocket.chat/icons": 0.53.0-rc.0
-    "@rocket.chat/styled": 0.35.0-rc.0
+    "@rocket.chat/fuselage": 2.0.0
+    "@rocket.chat/fuselage-hooks": 0.44.1
+    "@rocket.chat/icons": 0.53.0
+    "@rocket.chat/styled": 0.35.0
     "@rocket.chat/ui-avatar": "workspace:^"
     "@rocket.chat/ui-contexts": "workspace:^"
     "@rocket.chat/ui-kit": "workspace:^"
@@ -10539,8 +10540,8 @@ __metadata:
     "@storybook/react": "npm:~10.6.5"
     "@storybook/react-vite": "npm:~10.6.5"
     "@storybook/test-runner": "npm:~0.26.0"
+    "@tamagui/core": "npm:3.0.18"
     "@tamagui/vite-plugin": "npm:3.0.18"
-    "@tamagui/web": "npm:3.0.18"
     "@testing-library/dom": "npm:~10.4.2"
     "@testing-library/react": "npm:~16.3.3"
     "@testing-library/user-event": "npm:~14.6.7"
@@ -10578,10 +10579,10 @@ __metadata:
     typescript: "npm:~7.0.2"
     vite: "npm:~8.2.2"
   peerDependencies:
-    "@rocket.chat/fuselage-hooks": 0.44.1-rc.0
-    "@rocket.chat/icons": 0.53.0-rc.0
-    react: ^19.0.0
-    react-dom: ^19.0.0
+    "@rocket.chat/fuselage-hooks": 0.44.1
+    "@rocket.chat/icons": 0.53.0
+    react: "*"
+    react-dom: "*"
     react-virtuoso: "*"
   languageName: unknown
   linkType: soft
@@ -10653,10 +10654,10 @@ __metadata:
   peerDependencies:
     "@rocket.chat/core-typings": "workspace:^"
     "@rocket.chat/css-in-js": "workspace:^"
-    "@rocket.chat/fuselage": 2.0.0-rc.0
-    "@rocket.chat/fuselage-tokens": 0.37.0-rc.0
+    "@rocket.chat/fuselage": 2.0.0
+    "@rocket.chat/fuselage-tokens": 0.37.0
     "@rocket.chat/message-parser": "workspace:^"
-    "@rocket.chat/styled": 0.35.0-rc.0
+    "@rocket.chat/styled": 0.35.0
     "@rocket.chat/ui-client": "workspace:^"
     "@rocket.chat/ui-contexts": "workspace:^"
     katex: "*"
@@ -10784,7 +10785,7 @@ __metadata:
     storybook: "npm:~10.6.5"
     typescript: "npm:~7.0.2"
   peerDependencies:
-    "@rocket.chat/fuselage": 2.0.0-rc.0
+    "@rocket.chat/fuselage": 2.0.0
     react: ">=19"
     react-dom: ">=19"
     react-i18next: "*"
@@ -10899,8 +10900,8 @@ __metadata:
     webpack: "npm:~5.104.1"
     whatwg-fetch: "npm:^3.6.20"
   peerDependencies:
-    "@rocket.chat/fuselage-tokens": 0.37.0-rc.0
-    "@rocket.chat/logo": 0.33.4-rc.0
+    "@rocket.chat/fuselage-tokens": 0.37.0
+    "@rocket.chat/logo": 0.33.4
   languageName: unknown
   linkType: soft
 
@@ -11402,7 +11403,7 @@ __metadata:
     swc-plugin-coverage-instrument: "npm:0.0.32"
     swiper: "npm:12.1.4"
     template-file: "npm:^6.0.1"
-    tinykeys: "npm:^1.4.0"
+    tinykeys: "npm:^4.0.1"
     ts-node: "npm:^10.9.2"
     tsx: "npm:~4.22.5"
     tsyringe: "npm:^4.10.0"
@@ -11688,12 +11689,12 @@ __metadata:
     storybook: "npm:~10.6.5"
     typescript: "npm:~7.0.2"
   peerDependencies:
-    "@rocket.chat/fuselage": 2.0.0-rc.0
-    "@rocket.chat/fuselage-hooks": 0.44.1-rc.0
-    "@rocket.chat/icons": 0.53.0-rc.0
-    "@rocket.chat/layout": 2.0.0-rc.0
-    "@rocket.chat/logo": 0.33.4-rc.0
-    "@rocket.chat/styled": 0.35.0-rc.0
+    "@rocket.chat/fuselage": 2.0.0
+    "@rocket.chat/fuselage-hooks": 0.44.1
+    "@rocket.chat/icons": 0.53.0
+    "@rocket.chat/layout": 2.0.0
+    "@rocket.chat/logo": 0.33.4
+    "@rocket.chat/styled": 0.35.0
     react: "*"
     react-dom: "*"
     react-i18next: "*"
@@ -11984,8 +11985,8 @@ __metadata:
     typescript: "npm:~7.0.2"
     webpack: "npm:~5.104.1"
   peerDependencies:
-    "@rocket.chat/fuselage": 2.0.0-rc.0
-    "@rocket.chat/icons": 0.53.0-rc.0
+    "@rocket.chat/fuselage": 2.0.0
+    "@rocket.chat/icons": 0.53.0
     "@storybook/react": "*"
     react: "*"
   languageName: unknown
@@ -12121,9 +12122,9 @@ __metadata:
   peerDependencies:
     "@react-aria/visually-hidden": "*"
     "@rocket.chat/css-in-js": "workspace:^"
-    "@rocket.chat/fuselage": 2.0.0-rc.0
-    "@rocket.chat/fuselage-forms": 3.0.0-rc.0
-    "@rocket.chat/fuselage-hooks": 0.44.1-rc.0
+    "@rocket.chat/fuselage": 2.0.0
+    "@rocket.chat/fuselage-forms": 3.0.0
+    "@rocket.chat/fuselage-hooks": 0.44.1
     "@rocket.chat/rest-typings": "workspace:^"
     "@rocket.chat/ui-client": "workspace:^"
     "@rocket.chat/ui-contexts": "workspace:^"
@@ -12151,7 +12152,7 @@ __metadata:
     react-virtuoso: "npm:~4.18.16"
     typescript: "npm:~7.0.2"
   peerDependencies:
-    "@rocket.chat/fuselage": 2.0.0-rc.0
+    "@rocket.chat/fuselage": 2.0.0
     "@rocket.chat/ui-contexts": "workspace:^"
     react: "*"
   languageName: unknown
@@ -12203,9 +12204,9 @@ __metadata:
   peerDependencies:
     "@react-aria/toolbar": "*"
     "@rocket.chat/css-in-js": "workspace:^"
-    "@rocket.chat/fuselage": 2.0.0-rc.0
-    "@rocket.chat/fuselage-hooks": 0.44.1-rc.0
-    "@rocket.chat/icons": 0.53.0-rc.0
+    "@rocket.chat/fuselage": 2.0.0
+    "@rocket.chat/fuselage-hooks": 0.44.1
+    "@rocket.chat/icons": 0.53.0
     "@rocket.chat/rest-typings": "workspace:^"
     "@rocket.chat/ui-avatar": "workspace:^"
     "@rocket.chat/ui-contexts": "workspace:^"
@@ -12250,8 +12251,8 @@ __metadata:
     webpack: "npm:~5.104.1"
   peerDependencies:
     "@react-aria/toolbar": "*"
-    "@rocket.chat/fuselage": 2.0.0-rc.0
-    "@rocket.chat/icons": 0.53.0-rc.0
+    "@rocket.chat/fuselage": 2.0.0
+    "@rocket.chat/icons": 0.53.0
     "@rocket.chat/ui-client": "workspace:^"
     react: "*"
     react-dom: "*"
@@ -12303,11 +12304,11 @@ __metadata:
     "@react-aria/visually-hidden": "*"
     "@rocket.chat/core-typings": "workspace:^"
     "@rocket.chat/css-in-js": "workspace:^"
-    "@rocket.chat/fuselage": 2.0.0-rc.0
-    "@rocket.chat/fuselage-forms": 3.0.0-rc.0
-    "@rocket.chat/fuselage-hooks": 0.44.1-rc.0
-    "@rocket.chat/icons": 0.53.0-rc.0
-    "@rocket.chat/styled": 0.35.0-rc.0
+    "@rocket.chat/fuselage": 2.0.0
+    "@rocket.chat/fuselage-forms": 3.0.0
+    "@rocket.chat/fuselage-hooks": 0.44.1
+    "@rocket.chat/icons": 0.53.0
+    "@rocket.chat/styled": 0.35.0
     "@rocket.chat/ui-avatar": "workspace:^"
     "@rocket.chat/ui-client": "workspace:^"
     "@rocket.chat/ui-contexts": "workspace:^"
@@ -12354,9 +12355,9 @@ __metadata:
     "@react-aria/focus": "*"
     "@react-aria/interactions": "*"
     "@rocket.chat/core-typings": "workspace:^"
-    "@rocket.chat/fuselage": 2.0.0-rc.0
-    "@rocket.chat/fuselage-forms": 3.0.0-rc.0
-    "@rocket.chat/fuselage-hooks": 0.44.1-rc.0
+    "@rocket.chat/fuselage": 2.0.0
+    "@rocket.chat/fuselage-forms": 3.0.0
+    "@rocket.chat/fuselage-hooks": 0.44.1
     "@rocket.chat/rest-typings": "workspace:^"
     "@rocket.chat/ui-avatar": "workspace:^"
     "@rocket.chat/ui-client": "workspace:^"
@@ -12396,7 +12397,7 @@ __metadata:
     "@rocket.chat/core-typings": "workspace:^"
     "@rocket.chat/ddp-client": "workspace:^"
     "@rocket.chat/emitter": "workspace:~"
-    "@rocket.chat/fuselage-hooks": 0.44.1-rc.0
+    "@rocket.chat/fuselage-hooks": 0.44.1
     "@rocket.chat/i18n": "workspace:~"
     "@rocket.chat/rest-typings": "workspace:^"
     react: "*"
@@ -12437,8 +12438,8 @@ __metadata:
     typescript: "npm:~7.0.2"
   peerDependencies:
     "@rocket.chat/css-in-js": "workspace:^"
-    "@rocket.chat/fuselage": 2.0.0-rc.0
-    "@rocket.chat/fuselage-hooks": 0.44.1-rc.0
+    "@rocket.chat/fuselage": 2.0.0
+    "@rocket.chat/fuselage-hooks": 0.44.1
     "@rocket.chat/ui-client": "workspace:^"
     "@rocket.chat/ui-contexts": "workspace:^"
     react: "*"
@@ -12461,7 +12462,7 @@ __metadata:
     typescript: "npm:~5.9.3"
     typia: "npm:13.0.2"
   peerDependencies:
-    "@rocket.chat/icons": 0.53.0-rc.0
+    "@rocket.chat/icons": 0.53.0
   languageName: unknown
   linkType: soft
 
@@ -12493,7 +12494,7 @@ __metadata:
     react-i18next: "npm:~17.0.16"
     typescript: "npm:~7.0.2"
   peerDependencies:
-    "@rocket.chat/fuselage-hooks": 0.44.1-rc.0
+    "@rocket.chat/fuselage-hooks": 0.44.1
     "@rocket.chat/ui-client": "workspace:^"
     "@rocket.chat/ui-conference": "workspace:^"
     "@rocket.chat/ui-contexts": "workspace:^"
@@ -12540,9 +12541,9 @@ __metadata:
     typescript: "npm:~7.0.2"
   peerDependencies:
     "@rocket.chat/css-in-js": "workspace:^"
-    "@rocket.chat/fuselage": 2.0.0-rc.0
-    "@rocket.chat/fuselage-hooks": 0.44.1-rc.0
-    "@rocket.chat/icons": 0.53.0-rc.0
+    "@rocket.chat/fuselage": 2.0.0
+    "@rocket.chat/fuselage-hooks": 0.44.1
+    "@rocket.chat/icons": 0.53.0
     "@rocket.chat/ui-client": "workspace:^"
     "@rocket.chat/ui-contexts": "workspace:^"
     "@tanstack/react-query": ~5.65.1
@@ -12599,7 +12600,7 @@ __metadata:
     storybook: "npm:~10.6.5"
     typescript: "npm:~7.0.2"
   peerDependencies:
-    "@rocket.chat/layout": 2.0.0-rc.0
+    "@rocket.chat/layout": 2.0.0
     "@rocket.chat/tools": "workspace:^"
     "@rocket.chat/ui-contexts": "workspace:^"
     "@tanstack/react-query": "*"
@@ -12643,9 +12644,9 @@ __metadata:
     typescript: "npm:~7.0.2"
   peerDependencies:
     "@rocket.chat/css-in-js": "workspace:^"
-    "@rocket.chat/fuselage": 2.0.0-rc.0
-    "@rocket.chat/fuselage-hooks": 0.44.1-rc.0
-    "@rocket.chat/layout": 2.0.0-rc.0
+    "@rocket.chat/fuselage": 2.0.0
+    "@rocket.chat/fuselage-hooks": 0.44.1
+    "@rocket.chat/layout": 2.0.0
     "@rocket.chat/ui-client": "workspace:^"
     "@rocket.chat/ui-contexts": "workspace:^"
     "@tanstack/react-query": ~5.65.1
@@ -12686,10 +12687,10 @@ __metadata:
     webpack: "npm:~5.104.1"
   peerDependencies:
     "@rocket.chat/css-in-js": "workspace:^"
-    "@rocket.chat/fuselage": 2.0.0-rc.0
-    "@rocket.chat/fuselage-hooks": 0.44.1-rc.0
-    "@rocket.chat/icons": 0.53.0-rc.0
-    "@rocket.chat/styled": 0.35.0-rc.0
+    "@rocket.chat/fuselage": 2.0.0
+    "@rocket.chat/fuselage-hooks": 0.44.1
+    "@rocket.chat/icons": 0.53.0
+    "@rocket.chat/styled": 0.35.0
     "@rocket.chat/ui-avatar": "workspace:^"
     "@rocket.chat/ui-contexts": "workspace:^"
     "@tanstack/react-query": "*"
@@ -12746,11 +12747,11 @@ __metadata:
     typescript: "npm:~7.0.2"
   peerDependencies:
     "@rocket.chat/css-in-js": "workspace:^"
-    "@rocket.chat/fuselage": 2.0.0-rc.0
-    "@rocket.chat/fuselage-hooks": 0.44.1-rc.0
+    "@rocket.chat/fuselage": 2.0.0
+    "@rocket.chat/fuselage-hooks": 0.44.1
     "@rocket.chat/fuselage-ui-kit": "workspace:^"
-    "@rocket.chat/icons": 0.53.0-rc.0
-    "@rocket.chat/styled": 0.35.0-rc.0
+    "@rocket.chat/icons": 0.53.0
+    "@rocket.chat/styled": 0.35.0
     "@rocket.chat/ui-avatar": "workspace:^"
     "@rocket.chat/ui-client": "workspace:^"
     "@rocket.chat/ui-contexts": "workspace:^"
@@ -37837,10 +37838,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tinykeys@npm:^1.4.0":
-  version: 1.4.0
-  resolution: "tinykeys@npm:1.4.0"
-  checksum: 10/3778d5db869ea2e37ae242223a05979c48f78ce8d0f60aac0b2980406c250eac1761c1b61ec92c1b6a2abf7efd1b67a983dc41794dabda4b97aed7a07a88b66d
+"tinykeys@npm:^4.0.1":
+  version: 4.0.1
+  resolution: "tinykeys@npm:4.0.1"
+  checksum: 10/0887919562a119cced330204584c7c281509c35647c4d165b43ef43239c854d031a1187606d0716a83246f93349e88c14a817f2626add458898b716411b8358c
   languageName: node
   linkType: hard
 

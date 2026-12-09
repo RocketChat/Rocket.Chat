@@ -3642,6 +3642,57 @@ describe('[Rooms]', () => {
 				});
 			});
 		});
+		describe('on a team main room', () => {
+			const teamNames: string[] = [];
+
+			const createTeamRoom = async (type: TeamType) => {
+				const name = `team-settings-${Date.now()}-${Random.id()}`;
+				teamNames.push(name);
+				return createTeam(credentials, name, type);
+			};
+
+			const getTeam = async (teamId: string) =>
+				(await request.get(api('teams.info')).set(credentials).query({ teamId }).expect(200)).body.teamInfo;
+
+			const saveSettings = (rid: string, settings: Record<string, unknown>) =>
+				request
+					.post(api('rooms.saveRoomSettings'))
+					.set(credentials)
+					.send({ rid, ...settings })
+					.expect(200);
+
+			after(() => Promise.all(teamNames.map((name) => deleteTeam(credentials, name))));
+
+			for (const type of [TeamType.PUBLIC, TeamType.PRIVATE]) {
+				it(`should rename a ${type === TeamType.PUBLIC ? 'public' : 'private'} team and keep its type`, async () => {
+					const team = await createTeamRoom(type);
+					const newName = `renamed-${Random.id()}`;
+					teamNames.push(newName);
+
+					await saveSettings(team.roomId, { roomName: newName });
+
+					expect(await getTeam(team._id)).to.include({ name: newName, type });
+				});
+			}
+
+			it('should change the team type as soon as the main room changes type', async () => {
+				const team = await createTeamRoom(TeamType.PRIVATE);
+
+				await saveSettings(team.roomId, { roomType: 'c' });
+
+				expect(await getTeam(team._id)).to.have.property('type', TeamType.PUBLIC);
+			});
+
+			it('should keep the new team type when the main room changes type and name together', async () => {
+				const team = await createTeamRoom(TeamType.PRIVATE);
+				const newName = `renamed-${Random.id()}`;
+				teamNames.push(newName);
+
+				await saveSettings(team.roomId, { roomType: 'c', roomName: newName });
+
+				expect(await getTeam(team._id)).to.include({ name: newName, type: TeamType.PUBLIC });
+			});
+		});
 	});
 
 	describe('access to rooms', () => {

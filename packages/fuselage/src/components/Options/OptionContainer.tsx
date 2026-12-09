@@ -1,19 +1,20 @@
-import type { ElementProps } from '../../types/ElementProps';
-import { Box } from '../Box';
+import OptionsList from './OptionsList';
+import OptionsRoot, { type OptionsRootProps } from './OptionsRoot';
 import { PopoverSurface } from '../PopoverSurface';
 import { Scrollable } from '../Scrollable';
 
-export type OptionContainerProps = ElementProps<HTMLElement>;
+export type OptionContainerProps = OptionsRootProps;
 
-function OptionContainer(props: OptionContainerProps) {
+/** A popup for options its consumer lays out, such as a `Listbox`. */
+function OptionContainer({ style, ...props }: OptionContainerProps) {
 	return (
-		<Box rcx-options>
+		<OptionsRoot style={style}>
 			<PopoverSurface elevation='1'>
 				<Scrollable vertical smooth>
-					<Box rcx-options__list rcx-options__list--container {...props} />
+					<OptionsList {...props} is='div' cap='x240' modifiers={['container']} />
 				</Scrollable>
 			</PopoverSurface>
-		</Box>
+		</OptionsRoot>
 	);
 }
 

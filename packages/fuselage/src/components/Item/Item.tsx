@@ -1,11 +1,12 @@
 /* oxlint-disable jsx-a11y/label-has-associated-control -- the consumer sets the control of the row */
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 import { isValidElement, useCallback, useMemo, useState } from 'react';
 import type { ElementType, ReactNode } from 'react';
 
 import type { ItemContract } from './Item.contract';
 import ItemContent from './ItemContent';
 import { ItemContext } from './ItemContext';
+import { useItemSurface, type ItemSurface } from './ItemSurfaceContext';
 import { countLines, forEachSlot } from './lines';
 import type { ItemAttributes } from './types';
 import { useIdRegistry } from './useIdRegistry';
@@ -120,6 +121,14 @@ const itemFrame = {
 	lineHeight: '1.25rem',
 	fontWeight: '400',
 	letterSpacing: 0,
+} as const;
+
+const itemSurfaces = {
+	none: {},
+	toast: {
+		minWidth: '14.5rem',
+		maxWidth: '26rem',
+	},
 } as const;
 
 const itemInsets = {
@@ -284,26 +293,35 @@ const itemTones = {
 } as const;
 
 const itemPaints = {
-	editing: {
+	'editing': {
 		backgroundColor: '$rcx-status-background-warning-2',
 	},
-	disabled: {
+	'disabled': {
 		backgroundColor: 'transparent',
 	},
-	selected: {
+	'selected': {
 		backgroundColor: '$rcx-surface-selected',
 	},
-	focused: {
+	'focused': {
 		backgroundColor: '$rcx-surface-hover',
 	},
-	dropActive: {
+	'dropActive': {
 		backgroundColor: '$rcx-status-background-info',
 	},
-	dropDisabled: {
+	'dropDisabled': {
 		backgroundColor: 'transparent',
 	},
-	hover: {
+	'hover': {
 		backgroundColor: {
+			hover: '$rcx-surface-hover',
+		},
+	},
+	'toast': {
+		backgroundColor: '$rcx-surface-tint',
+	},
+	'toast-hover': {
+		backgroundColor: {
+			default: '$rcx-surface-tint',
 			hover: '$rcx-surface-hover',
 		},
 	},
@@ -371,6 +389,49 @@ const itemRings = {
 		outlineColor: '$rcx-stroke-highlight',
 		outlineOffset: -1,
 	},
+	'toast-native': {
+		outlineWidth: {
+			'focus-visible': 2,
+		},
+		outlineStyle: {
+			'focus-visible': 'solid',
+		},
+		outlineColor: {
+			'focus-visible': 'transparent',
+		},
+		outlineOffset: {
+			'focus-visible': -2,
+		},
+		boxShadow: {
+			'default': '0px 0px 2px 0px $rcx-shadow-elevation-2x, 0px 0px 12px 0px $rcx-shadow-elevation-2y',
+			'focus-visible': 'inset 0 0 0 2px $rcx-stroke-highlight',
+		},
+		borderRadius: '$radius.medium',
+	},
+	'toast-managed': {
+		outlineStyle: {
+			focus: 'none',
+		},
+		outlineWidth: {
+			focus: 0,
+		},
+		borderRadius: '$radius.medium',
+		boxShadow: '0px 0px 2px 0px $rcx-shadow-elevation-2x, 0px 0px 12px 0px $rcx-shadow-elevation-2y',
+	},
+	'toast-managed-visible': {
+		outlineWidth: {
+			default: 2,
+			focus: 0,
+		},
+		outlineStyle: {
+			default: 'solid',
+			focus: 'none',
+		},
+		outlineColor: 'transparent',
+		outlineOffset: -2,
+		boxShadow: 'inset 0 0 0 2px $rcx-stroke-highlight',
+		borderRadius: '$radius.medium',
+	},
 } as const;
 
 // end of generated
@@ -379,6 +440,7 @@ const ItemFrame = styled(View, {
 	...itemFrame,
 	group: 'item',
 	variants: {
+		surface: itemSurfaces,
 		inset: itemInsets,
 		gutter: itemGutters,
 		align: { center: {}, start: { alignItems: 'flex-start' } },
@@ -387,14 +449,16 @@ const ItemFrame = styled(View, {
 		cursor: itemCursors,
 		ring: itemRings,
 		dragging: { true: { opacity: 0.4 }, false: {} },
+		wrapping: { true: { flexWrap: 'wrap' }, false: {} },
 	},
 });
 
 type PaintStates = Pick<ItemProps, 'editing' | 'disabled' | 'selected' | 'focused' | 'dropDisabled' | 'dropTarget'> & {
 	reactsToPointer: boolean;
+	surface: ItemSurface;
 };
 
-const paintOf = ({ editing, disabled, selected, focused, dropDisabled, dropTarget, reactsToPointer }: PaintStates) => {
+const paintOf = ({ editing, disabled, selected, focused, dropDisabled, dropTarget, reactsToPointer, surface }: PaintStates) => {
 	if (editing) {
 		return 'editing';
 	}
@@ -412,6 +476,9 @@ const paintOf = ({ editing, disabled, selected, focused, dropDisabled, dropTarge
 	}
 	if (dropTarget === 'active') {
 		return 'dropActive';
+	}
+	if (surface === 'toast') {
+		return reactsToPointer ? 'toast-hover' : 'toast';
 	}
 	return reactsToPointer ? 'hover' : undefined;
 };
@@ -438,7 +505,13 @@ const cursorOf = ({
 	return interactive ? 'pointer' : undefined;
 };
 
-const ringOf = ({ dropTarget, focusVisible }: Pick<ItemProps, 'dropTarget' | 'focusVisible'>) => {
+const ringOf = ({ dropTarget, focusVisible, surface }: Pick<ItemProps, 'dropTarget' | 'focusVisible'> & { surface: ItemSurface }) => {
+	if (surface === 'toast' && dropTarget === undefined) {
+		if (focusVisible) {
+			return 'toast-managed-visible';
+		}
+		return focusVisible === undefined ? 'toast-native' : 'toast-managed';
+	}
 	if (focusVisible) {
 		return 'managed-visible';
 	}
@@ -470,6 +543,7 @@ const Item = (props: ItemProps) => {
 		editing,
 		variant,
 		multiline,
+		wrap,
 		grabbable,
 		dragging,
 		dropIndicator,
@@ -478,6 +552,7 @@ const Item = (props: ItemProps) => {
 		dropped,
 		children,
 	} = props;
+	const surface = useItemSurface();
 	const [descriptionIds, registerDescription] = useIdRegistry();
 	const [titleIds, registerTitle] = useIdRegistry();
 
@@ -566,15 +641,25 @@ const Item = (props: ItemProps) => {
 	);
 
 	const tone = toneOf({ editing, disabled, variant });
-	const paint = paintOf({ editing, disabled, selected, focused, dropDisabled, dropTarget, reactsToPointer: !!hoverable || interactive });
+	const paint = paintOf({
+		editing,
+		disabled,
+		selected,
+		focused,
+		dropDisabled,
+		dropTarget,
+		reactsToPointer: !!hoverable || interactive,
+		surface,
+	});
 	const cursor = cursorOf({ disabled, dropDisabled, grabbable, interactive });
-	const ring = ringOf({ dropTarget, focusVisible });
+	const ring = ringOf({ dropTarget, focusVisible, surface });
 
 	// One literal element per tag: the zero-runtime compiler has to know the tag
 	const renderRow = () => {
 		if (is === 'li') {
 			return (
 				<ItemFrame
+					surface={surface}
 					inset={`${inset}-${insetBlock}`}
 					gutter={wide ? 'wide' : 'narrow'}
 					align={align}
@@ -583,6 +668,7 @@ const Item = (props: ItemProps) => {
 					cursor={cursor}
 					ring={ring}
 					dragging={!!dragging}
+					wrapping={!!wrap}
 					className={classes}
 					render={
 						<li
@@ -609,6 +695,7 @@ const Item = (props: ItemProps) => {
 		if (is === 'a') {
 			return (
 				<ItemFrame
+					surface={surface}
 					inset={`${inset}-${insetBlock}`}
 					gutter={wide ? 'wide' : 'narrow'}
 					align={align}
@@ -617,6 +704,7 @@ const Item = (props: ItemProps) => {
 					cursor={cursor}
 					ring={ring}
 					dragging={!!dragging}
+					wrapping={!!wrap}
 					className={classes}
 					render={
 						<a
@@ -646,6 +734,7 @@ const Item = (props: ItemProps) => {
 		if (is === 'label') {
 			return (
 				<ItemFrame
+					surface={surface}
 					inset={`${inset}-${insetBlock}`}
 					gutter={wide ? 'wide' : 'narrow'}
 					align={align}
@@ -654,6 +743,7 @@ const Item = (props: ItemProps) => {
 					cursor={cursor}
 					ring={ring}
 					dragging={!!dragging}
+					wrapping={!!wrap}
 					className={classes}
 					render={
 						<label
@@ -678,6 +768,7 @@ const Item = (props: ItemProps) => {
 
 		return (
 			<ItemFrame
+				surface={surface}
 				inset={`${inset}-${insetBlock}`}
 				gutter={wide ? 'wide' : 'narrow'}
 				align={align}
@@ -686,6 +777,7 @@ const Item = (props: ItemProps) => {
 				cursor={cursor}
 				ring={ring}
 				dragging={!!dragging}
+				wrapping={!!wrap}
 				className={classes}
 				render={
 					<div

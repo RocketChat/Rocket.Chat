@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 
 import type { StatusBulletContract } from './StatusBullet.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';

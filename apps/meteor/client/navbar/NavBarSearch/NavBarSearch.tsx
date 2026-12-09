@@ -6,7 +6,7 @@ import { useStableCallback, useMergedRefs } from '@rocket.chat/fuselage-hooks';
 import { useCallback, useEffect, useRef } from 'react';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import tinykeys from 'tinykeys';
+import { tinykeys } from 'tinykeys';
 
 import NavBarSearchListBox from './NavBarSearchListbox';
 import { getShortcutLabel } from './getShortcutLabel';
@@ -50,20 +50,24 @@ const NavBarSearch = () => {
 	});
 
 	useEffect(() => {
-		const unsubscribe = tinykeys(window, {
-			'$mod+K': (event) => {
-				event.preventDefault();
-				setFocus('filterText');
+		const unsubscribe = tinykeys(
+			window,
+			{
+				'$mod+K': (event) => {
+					event.preventDefault();
+					setFocus('filterText');
+				},
+				'$mod+P': (event) => {
+					event.preventDefault();
+					setFocus('filterText');
+				},
+				'Escape': (event) => {
+					event.preventDefault();
+					handleEscSearch();
+				},
 			},
-			'$mod+P': (event) => {
-				event.preventDefault();
-				setFocus('filterText');
-			},
-			'Escape': (event) => {
-				event.preventDefault();
-				handleEscSearch();
-			},
-		});
+			{ ignore: () => false },
+		);
 
 		return (): void => {
 			unsubscribe();

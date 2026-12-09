@@ -85,7 +85,7 @@ describe('[SelectLegacy Component] keyboard', () => {
 		render(<SelectLegacy placeholder='Pick one' options={options} onChange={jest.fn()} />);
 		const isOpen = () => screen.queryByText(nameToCharacterMapping['chevron-up']) !== null;
 
-		screen.getByRole('button').focus();
+		act(() => screen.getByRole('button').focus());
 		await user.keyboard('[Space>]');
 		act(() => jest.advanceTimersByTime(20));
 		expect(isOpen()).toBe(true);

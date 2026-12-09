@@ -1,16 +1,7 @@
 {
-	"AudioPlayer/AudioPlayer.styles.scss": {
+	"AnimatedVisibility/AnimatedVisibility.styles.scss": {
 		"rules": 7,
-		"nested": 6,
-		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
-	"AutoComplete/AutoComplete.styles.scss": {
-		"rules": 2,
-		"nested": 1,
+		"nested": 0,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
@@ -36,9 +27,9 @@
 		"displayContents": 0
 	},
 	"Bubble/Bubble.styles.scss": {
-		"rules": 15,
-		"nested": 14,
-		"combinators": 4,
+		"rules": 3,
+		"nested": 0,
+		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
 		"negativeMargins": 0,
@@ -62,31 +53,13 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
-	"Card/Card.styles.scss": {
-		"rules": 12,
-		"nested": 11,
+	"CardGroup/CardGroup.styles.scss": {
+		"rules": 1,
+		"nested": 0,
 		"combinators": 1,
 		"important": 0,
 		"specificityBumps": 0,
 		"negativeMargins": 0,
-		"displayContents": 0
-	},
-	"CardGrid/CardGrid.styles.css": {
-		"rules": 3,
-		"nested": 0,
-		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 1,
-		"displayContents": 0
-	},
-	"CardGroup/CardGroup.styles.scss": {
-		"rules": 15,
-		"nested": 13,
-		"combinators": 3,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 1,
 		"displayContents": 0
 	},
 	"CheckBox/CheckBox.styles.scss": {
@@ -99,8 +72,8 @@
 		"displayContents": 0
 	},
 	"Chevron/Chevron.styles.scss": {
-		"rules": 7,
-		"nested": 6,
+		"rules": 5,
+		"nested": 4,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
@@ -143,11 +116,11 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
-	"Dropdown/Dropdown.styles.css": {
-		"rules": 6,
+	"Dropdown/Dropdown.styles.scss": {
+		"rules": 1,
 		"nested": 0,
 		"combinators": 0,
-		"important": 1,
+		"important": 0,
 		"specificityBumps": 0,
 		"negativeMargins": 0,
 		"displayContents": 0
@@ -170,28 +143,10 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
-	"Grid/Grid.styles.scss": {
-		"rules": 5,
-		"nested": 1,
-		"combinators": 1,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 2,
-		"displayContents": 0
-	},
 	"InputBox/InputBox.styles.scss": {
-		"rules": 36,
-		"nested": 26,
-		"combinators": 7,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
-	"InputBox/mixins.scss": {
-		"rules": 9,
-		"nested": 1,
-		"combinators": 4,
+		"rules": 8,
+		"nested": 3,
+		"combinators": 2,
 		"important": 0,
 		"specificityBumps": 0,
 		"negativeMargins": 0,
@@ -207,26 +162,8 @@
 		"displayContents": 0
 	},
 	"LinkButton/LinkButton.styles.scss": {
-		"rules": 2,
-		"nested": 1,
-		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
-	"Listbox/Listbox.styles.scss": {
 		"rules": 1,
 		"nested": 0,
-		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
-	"Menu/Menu.styles.scss": {
-		"rules": 5,
-		"nested": 3,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
@@ -243,17 +180,8 @@
 		"displayContents": 0
 	},
 	"Message/MessageGenericPreview/MessageGenericPreview.styles.scss": {
-		"rules": 15,
-		"nested": 14,
-		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
-	"Message/MessageReactions/MessageReactions.styles.scss": {
-		"rules": 1,
-		"nested": 0,
+		"rules": 3,
+		"nested": 1,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
@@ -287,26 +215,17 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
-	"Modal/Modal.styles.scss": {
-		"rules": 23,
-		"nested": 22,
-		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 1,
-		"displayContents": 0
-	},
-	"Options/Options.styles.scss": {
-		"rules": 7,
-		"nested": 5,
+	"Pagination/Pagination.styles.scss": {
+		"rules": 1,
+		"nested": 0,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
-	"Pagination/Pagination.styles.scss": {
-		"rules": 1,
+	"PopoverSurface/PopoverSurface.styles.scss": {
+		"rules": 2,
 		"nested": 0,
 		"combinators": 0,
 		"important": 0,
@@ -332,13 +251,13 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
-	"Select/Select.styles.scss": {
-		"rules": 26,
-		"nested": 21,
-		"combinators": 4,
+	"Scrollable/Scrollable.styles.scss": {
+		"rules": 9,
+		"nested": 8,
+		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
-		"negativeMargins": 2,
+		"negativeMargins": 0,
 		"displayContents": 0
 	},
 	"Sidebar/Sidebar.styles.scss": {
@@ -369,26 +288,8 @@
 		"displayContents": 0
 	},
 	"Slider/Slider.styles.scss": {
-		"rules": 19,
-		"nested": 16,
-		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
-	"SplitButton/SplitButton.styles.scss": {
-		"rules": 5,
-		"nested": 4,
-		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 0,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
-	"Stack/Stack.styles.scss": {
-		"rules": 2,
-		"nested": 0,
+		"rules": 8,
+		"nested": 5,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
@@ -404,21 +305,21 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
+	"Stepper/Stepper.styles.scss": {
+		"rules": 1,
+		"nested": 0,
+		"combinators": 0,
+		"important": 0,
+		"specificityBumps": 0,
+		"negativeMargins": 0,
+		"displayContents": 0
+	},
 	"Table/Table.styles.scss": {
 		"rules": 4,
 		"nested": 1,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 1,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
-	"Stepper/Stepper.styles.scss": {
-		"rules": 3,
-		"nested": 2,
-		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 0,
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
@@ -432,8 +333,8 @@
 		"displayContents": 0
 	},
 	"Text/Text.styles.scss": {
-		"rules": 6,
-		"nested": 2,
+		"rules": 1,
+		"nested": 0,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
@@ -449,21 +350,12 @@
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
-	"Tile/Tile.styles.scss": {
-		"rules": 5,
-		"nested": 4,
+	"ToastBar/ToastBar.styles.scss": {
+		"rules": 11,
+		"nested": 5,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,
-		"negativeMargins": 0,
-		"displayContents": 0
-	},
-	"ToastBar/ToastBar.styles.scss": {
-		"rules": 14,
-		"nested": 9,
-		"combinators": 0,
-		"important": 0,
-		"specificityBumps": 1,
 		"negativeMargins": 0,
 		"displayContents": 0
 	},
@@ -477,8 +369,8 @@
 		"displayContents": 0
 	},
 	"Tooltip/Tooltip.styles.scss": {
-		"rules": 20,
-		"nested": 19,
+		"rules": 18,
+		"nested": 17,
 		"combinators": 0,
 		"important": 0,
 		"specificityBumps": 0,

@@ -4,7 +4,14 @@ import type { Duplex } from 'node:stream';
 import { RESPONSE_ALREADY_SENT, createMiddlewareSlot, createNodeServer, createRootApp } from '@rocket.chat/http-router';
 import { WebApp } from 'meteor/webapp';
 
-const IDLE_SOCKET_TIMEOUT_MS = 5_000;
+import { listen } from './listening/listen';
+import { takeSocketSettingsFromMeteorMain } from './listening/takeSocketSettingsFromMeteorMain';
+import { closeIdleSocketsQuickly } from './socketTimeouts';
+
+// trusts one reverse proxy in front of the server unless told otherwise
+process.env.HTTP_FORWARDED_COUNT ||= '1';
+
+const socketSettings = takeSocketSettingsFromMeteorMain(process.env);
 
 /**
  * The root of every HTTP route the server answers. Requests no route claims are handed, untouched, to Meteor's webapp.
@@ -37,8 +44,7 @@ if (socketTimeout > 0) {
 	httpServer.keepAliveTimeout = socketTimeout;
 	httpServer.headersTimeout = socketTimeout + 1000;
 } else {
-	httpServer.setTimeout(IDLE_SOCKET_TIMEOUT_MS);
-	httpServer.on('request', WebApp._timeoutAdjustmentRequestCallback);
+	closeIdleSocketsQuickly(httpServer);
 }
 
 type UpgradeHandler = (req: IncomingMessage, socket: Duplex, head: Buffer) => boolean;
@@ -59,6 +65,6 @@ httpServer.on('upgrade', (req, socket, head) => {
 	WebApp.httpServer.emit('upgrade', req, socket, head);
 });
 
-WebApp.startListening = (_meteorHttpServer, listenOptions, cb) => {
-	httpServer.listen(listenOptions, cb);
+WebApp.startListening = (_meteorHttpServer, _meteorListenOptions, cb) => {
+	listen(httpServer, cb, { ...process.env, ...socketSettings });
 };

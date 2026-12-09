@@ -68,6 +68,10 @@ describe('viewSubmitAnswer', () => {
 		expect(viewSubmitAnswer(true, { type: 'modal.update' })).toEqual({ status: 200, body: { type: 'modal.update' } });
 	});
 
+	it('answers an empty object when the app answers nothing', () => {
+		expect(viewSubmitAnswer(true, undefined)).toEqual({ status: 200, body: {} });
+	});
+
 	it('answers 409 for a dropped update', () => {
 		expect(viewSubmitAnswer(false, { type: 'modal.update' }).status).toBe(409);
 	});

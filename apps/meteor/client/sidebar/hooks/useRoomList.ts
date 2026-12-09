@@ -64,11 +64,13 @@ export const useRoomList = ({
 	collapsedGroups,
 	liftedFilters,
 	filterText = '',
+	categories,
 }: {
 	collapsedGroups?: string[];
 	/** The groups showing their inactive rooms this session, each at the window it was lifted at. */
 	liftedFilters?: LiftedActivityFilters;
 	filterText?: string;
+	categories?: readonly string[];
 }): useRoomListReturnType => {
 	const showOmnichannel = useOmnichannelEnabled();
 
@@ -83,7 +85,11 @@ export const useRoomList = ({
 
 	const inquiries = useQueuedInquiries();
 
-	const categoryList = useCategoryList(showOmnichannel, inquiries.enabled);
+	const allCategories = useCategoryList(showOmnichannel, inquiries.enabled);
+	const categoryList = useMemo(
+		() => (categories ? allCategories.filter((category) => categories.includes(category)) : allCategories),
+		[allCategories, categories],
+	);
 
 	const incomingCalls = useVideoConfIncomingCalls();
 

@@ -75,6 +75,13 @@ export interface IUsersModel extends IBaseModel<IUser> {
 		username: string,
 		options?: O,
 	): Promise<DocumentWithProjection<T, O> | null>;
+	findOneByIrcNick<O extends FindOptionsWithProjection<IUser> = FindOptionsWithProjection<IUser>>(
+		nick: string,
+		options?: O,
+	): Promise<DocumentWithProjection<IUser, O> | null>;
+	setLocalIrcProfile(_id: IUser['_id'], nick: string): Promise<IUser | null>;
+	loginIrcUser(profile: { username: string; nick: string; host: string }): Promise<Pick<IUser, '_id'> | null>;
+	setIrcNick(_id: IUser['_id'], nick: string): Promise<UpdateResult>;
 	findOneAgentById<T extends Document = ILivechatAgent, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		_id: IUser['_id'],
 		options?: O,

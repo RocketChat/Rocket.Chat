@@ -1,5 +1,5 @@
 import type { ISettingBase, SettingEditor, SettingValue } from '@rocket.chat/core-typings';
-import { Box, Callout } from '@rocket.chat/fuselage';
+import { Callout } from '@rocket.chat/fuselage';
 import type { ElementType, ReactNode } from 'react';
 import { memo } from 'react';
 
@@ -23,6 +23,7 @@ import SelectSettingInput from './inputs/SelectSettingInput';
 import SelectTimezoneSettingInput from './inputs/SelectTimezoneSettingInput';
 import StringSettingInput from './inputs/StringSettingInput';
 import TimespanSettingInput from './inputs/TimespanSettingInput';
+import SettingFrame from './layout/SettingFrame';
 
 // @todo: the props are loosely typed because `Setting` needs to typecheck them.
 const inputsByType: Record<ISettingBase['type'], ElementType<any>> = {
@@ -92,7 +93,7 @@ const MemoizedSetting = ({
 	const InputComponent = inputsByType[type];
 
 	return (
-		<Box className={className} display='flex' flexDirection='column' gap={8} wordBreak='break-word'>
+		<SettingFrame className={className}>
 			<InputComponent
 				value={value}
 				hint={hint}
@@ -104,7 +105,7 @@ const MemoizedSetting = ({
 			/>
 			{callout && <Callout type='warning'>{callout}</Callout>}
 			{showUpgradeButton}
-		</Box>
+		</SettingFrame>
 	);
 };
 
