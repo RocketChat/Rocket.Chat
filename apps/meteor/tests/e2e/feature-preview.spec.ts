@@ -217,7 +217,7 @@ test.describe.serial('feature preview', () => {
 
 			await expect(page).toHaveURL(`/group/${sidepanelTeam}`);
 			await expect(poHomeChannel.sidepanel.getSidepanelHeader(sidepanelTeam)).toBeVisible();
-			await expect(poHomeChannel.sidepanel.getItemByName(sidepanelTeam)).toHaveAttribute('aria-current', 'page');
+			await expect(poHomeChannel.sidepanel.getItemLinkByName(sidepanelTeam)).toHaveAttribute('aria-current', 'page');
 		});
 
 		test('sidepanel should not open the respective parent room filter if its not a room filter', async ({ page }) => {
@@ -330,7 +330,7 @@ test.describe.serial('feature preview', () => {
 				poHomeChannel.sidepanel.getItemByName(targetChannel).getByRole('status', { name: '1 unread threaded message' }),
 			).toBeVisible();
 
-			await poHomeChannel.sidepanel.getItemByName(targetChannel).click();
+			await poHomeChannel.sidepanel.getItemLinkByName(targetChannel).click();
 			await poHomeChannel.content.waitForChannel();
 
 			await expect(poHomeChannel.sidepanel.getItemByName(targetChannel)).toBeVisible();
@@ -396,7 +396,7 @@ test.describe.serial('feature preview', () => {
 			});
 
 			await test.step('read the room', async () => {
-				await poHomeChannel.sidepanel.getItemByName(targetChannel).click();
+				await poHomeChannel.sidepanel.getItemLinkByName(targetChannel).click();
 				await poHomeChannel.content.waitForChannel();
 			});
 
@@ -495,7 +495,7 @@ test.describe.serial('feature preview', () => {
 
 				await expect(poHomeChannel.sidepanel.sidepanel).toBeVisible();
 
-				await poHomeChannel.sidepanel.getItemByName(targetChannel).click();
+				await poHomeChannel.sidepanel.getItemLinkByName(targetChannel).click();
 				await poHomeChannel.content.waitForChannel();
 				await expect(poHomeChannel.content.channelHeader).toContainText(targetChannel);
 
@@ -604,18 +604,18 @@ test.describe.serial('feature preview', () => {
 				await expect(poHomeChannel.sidepanel.getItemByName(discussionName)).toBeVisible();
 				await expect(poHomeChannel.sidepanel.getItemByName(discussionName)).toContainText('hello');
 
-				await poHomeChannel.sidepanel.getMainRoomByName(Users.user1.data.username).click();
+				await poHomeChannel.sidepanel.getTeamItemByName(Users.user1.data.username).click();
 				await poHomeChannel.content.waitForChannel();
 				await poHomeChannel.content.sendMessage('hello DM');
 
 				await expect(poHomeChannel.content.channelHeader).toContainText(Users.user1.data.username);
 				await expect(page).toHaveURL(/direct/);
-				await expect(poHomeChannel.sidepanel.getMainRoomByName(Users.user1.data.username)).toHaveAttribute('aria-current', 'page');
+				await expect(poHomeChannel.sidepanel.getTeamItemByName(Users.user1.data.username)).toHaveAttribute('aria-current', 'page');
 				await expect(poHomeChannel.sidepanel.getMainRoomByName(Users.user1.data.username)).toContainText('hello DM');
-				await expect(poHomeChannel.sidepanel.getItemByName(discussionName)).not.toHaveAttribute('aria-current');
+				await expect(poHomeChannel.sidepanel.getItemLinkByName(discussionName)).not.toHaveAttribute('aria-current');
 				await expect(poHomeChannel.sidepanel.getItemByName(discussionName)).toContainText('hello');
 
-				await poHomeChannel.sidepanel.getItemByName(discussionName).click();
+				await poHomeChannel.sidepanel.getItemLinkByName(discussionName).click();
 				await poHomeChannel.content.waitForChannel();
 
 				await expect(page).toHaveURL(/group/);

@@ -43,10 +43,14 @@ export class Sidepanel {
 	}
 
 	getMainRoomByName(name: string): Locator {
-		return this.getTeamItemByName(name);
+		return this.sidepanelList.getByRole('listitem').filter({ has: this.getTeamItemByName(name) });
 	}
 
 	getItemByName(name: string): Locator {
+		return this.sidepanelList.getByRole('listitem').filter({ has: this.getItemLinkByName(name) });
+	}
+
+	getItemLinkByName(name: string): Locator {
 		return this.sidepanelList.getByRole('link', { name });
 	}
 
