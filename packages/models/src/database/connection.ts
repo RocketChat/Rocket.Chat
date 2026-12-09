@@ -8,26 +8,29 @@ const { MONGO_URL = 'mongodb://localhost:27017/rocketchat' } = process.env;
 
 const name = /^mongodb:\/\/.*?(?::[0-9]+)?\/([^?]*)/.exec(MONGO_URL)?.[1];
 
-function connectDb(options?: MongoClientOptions): Promise<MongoClient> {
-	const client = new MongoClient(MONGO_URL, {
-		...options,
-		monitorCommands: isTracingEnabled(),
-	});
+type Connection = { db: Db; client: MongoClient };
 
-	return client.connect().catch((error) => {
-		// exits the process in case of any error
-		console.error(error);
-		process.exit(1);
-	});
+let connection: Connection | undefined;
+let connected: Promise<Connection> | undefined;
+
+export function openConnection(options?: MongoClientOptions): Connection {
+	if (!connection) {
+		const client = new MongoClient(MONGO_URL, { ...options, monitorCommands: isTracingEnabled() });
+		connection = { client, db: client.db(name) };
+		setDatabase(connection);
+	}
+	return connection;
 }
 
-let connection: Promise<{ db: Db; client: MongoClient }> | undefined;
-
-export function getConnection(options?: MongoClientOptions): Promise<{ db: Db; client: MongoClient }> {
-	connection ??= connectDb(options).then((client) => {
-		const db = client.db(name);
-		setDatabase({ db, client });
-		return { db, client };
-	});
-	return connection;
+export function getConnection(options?: MongoClientOptions): Promise<Connection> {
+	const opened = openConnection(options);
+	connected ??= opened.client.connect().then(
+		() => opened,
+		(error) => {
+			// exits the process in case of any error
+			console.error(error);
+			process.exit(1);
+		},
+	);
+	return connected;
 }
