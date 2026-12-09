@@ -27,6 +27,9 @@ describe('sendFileMessage', () => {
 		delete require.cache[require.resolve('./sendFileMessage')];
 		// oxlint-disable-next-line @typescript-eslint/no-require-imports
 		({ parseFileIntoMessageAttachments, sendFileMessage } = require('./sendFileMessage'));
+		mockModel('Uploads', { findOneByIdAndUserIdAndRoomId, updateFileMetadata });
+		mockModel('Rooms', { findOneById: sinon.stub().resolves({ _id: 'room123' }) });
+		mockModel('Users', { findOneById: sinon.stub().resolves({ _id: 'user123' }) });
 	});
 
 	after(() => mock.restoreAll());
@@ -34,12 +37,6 @@ describe('sendFileMessage', () => {
 	describe('sendFileMessage - Mass Assignment & Type Pollution Prevention', () => {
 		const mockUser = { _id: 'user123' };
 		const roomId = 'room123';
-
-		before(() => {
-			mockModel('Uploads', { findOneByIdAndUserIdAndRoomId, updateFileMetadata });
-			mockModel('Rooms', { findOneById: sinon.stub().resolves({ _id: 'room123' }) });
-			mockModel('Users', { findOneById: sinon.stub().resolves({ _id: 'user123' }) });
-		});
 
 		beforeEach(() => {
 			findOneByIdAndUserIdAndRoomId.reset();
