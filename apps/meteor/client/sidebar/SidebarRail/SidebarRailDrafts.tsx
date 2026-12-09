@@ -31,6 +31,7 @@ const SidebarRailDrafts = (props: SidebarRailDraftsProps) => {
 			{...props}
 			icon='pencil'
 			title={t('Drafts')}
+			aria-label={draftCount > 0 ? t('Drafts_count', { count: draftCount }) : t('Drafts')}
 			badge={draftCount > 0 ? <Badge variant='secondary'>{draftCount > 99 ? '99+' : draftCount}</Badge> : undefined}
 			pressed={pressed}
 			aria-current={pressed ? 'page' : undefined}
