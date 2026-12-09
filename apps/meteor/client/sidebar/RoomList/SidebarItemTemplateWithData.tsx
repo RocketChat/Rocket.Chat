@@ -30,6 +30,8 @@ type RoomListRowProps = {
 	userId?: string;
 
 	room: SubscriptionWithRoom;
+	/** Thread the row opens instead of the room's main view. */
+	tmid?: string;
 	id?: string;
 	/* @deprecated */
 	style?: AllHTMLAttributes<HTMLElement>['style'];
@@ -44,6 +46,7 @@ type RoomListRowProps = {
 
 const SidebarItemTemplateWithData = ({
 	room,
+	tmid,
 	id,
 	selected,
 	dragging,
@@ -58,7 +61,8 @@ const SidebarItemTemplateWithData = ({
 }: RoomListRowProps) => {
 	const { sidebar } = useLayout();
 
-	const href = roomCoordinator.getRouteLink(room.t, room) || '';
+	const roomHref = roomCoordinator.getRouteLink(room.t, room) || '';
+	const href = tmid && roomHref ? `${roomHref}/thread/${tmid}` : roomHref;
 	const title = roomCoordinator.getRoomName(room.t, room) || '';
 
 	const dmUserId = getUidDirectMessage(room, userId);
@@ -178,6 +182,9 @@ export default memo(SidebarItemTemplateWithData, (prevProps, nextProps) => {
 	}
 
 	if (prevProps.room._id !== nextProps.room._id) {
+		return false;
+	}
+	if (prevProps.tmid !== nextProps.tmid) {
 		return false;
 	}
 	if (prevProps.room._updatedAt?.toISOString() !== nextProps.room._updatedAt?.toISOString()) {

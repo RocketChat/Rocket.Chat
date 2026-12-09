@@ -17,12 +17,14 @@ export type RoomListRowProps = {
 		userId?: string;
 	};
 	item: SubscriptionWithRoom;
+	/** Thread the row opens instead of the room's main view. */
+	tmid?: string;
 	/** Present only while this room's call is ringing and this list is where it is answered. */
 	videoConfActions?: RingingCallActions;
 	dragging?: boolean;
 };
 
-const RoomListRow = ({ data, item, videoConfActions, dragging }: RoomListRowProps) => {
+const RoomListRow = ({ data, item, tmid, videoConfActions, dragging }: RoomListRowProps) => {
 	const { t, viewMode, showAvatar, formatTime, userId } = data;
 	const selected = useIsOpenedRoom(item.rid);
 
@@ -34,6 +36,7 @@ const RoomListRow = ({ data, item, videoConfActions, dragging }: RoomListRowProp
 			selected={selected}
 			t={t}
 			room={item}
+			tmid={tmid}
 			videoConfActions={videoConfActions}
 			userId={userId}
 			dragging={dragging}

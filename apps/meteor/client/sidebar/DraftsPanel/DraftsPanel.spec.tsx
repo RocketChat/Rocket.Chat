@@ -3,7 +3,7 @@ import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
-import DraftsPanel from './DraftsPanel';
+import DraftsPanel, { getDraftThreadId } from './DraftsPanel';
 import { createFakeSubscription } from '../../../tests/mocks/data';
 
 type MockGroup = { key: string; group: unknown; items: SubscriptionWithRoom[] };
@@ -64,5 +64,15 @@ describe('DraftsPanel', () => {
 		renderPanel([noDraft]);
 
 		expect(screen.getByText('No drafts')).toBeInTheDocument();
+	});
+});
+
+describe('getDraftThreadId', () => {
+	it('opens the room when it holds a room draft, even with thread drafts', () => {
+		expect(getDraftThreadId(createFakeSubscription({ draft: 'hello', threadDrafts: { tmid: 'reply' } }))).toBeUndefined();
+	});
+
+	it('opens the thread holding a draft when the room has none', () => {
+		expect(getDraftThreadId(createFakeSubscription({ draft: undefined, threadDrafts: { empty: '', tmid: 'reply' } }))).toBe('tmid');
 	});
 });

@@ -1,5 +1,6 @@
 import { Box, SidepanelHeader, SidepanelHeaderTitle } from '@rocket.chat/fuselage';
 import { GenericNoResults, useMergedRefsV2, useShortTimeAgo } from '@rocket.chat/ui-client';
+import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { useUserId, useUserPreference } from '@rocket.chat/ui-contexts';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +14,10 @@ import SidebarVirtualList from '../components/SidebarVirtualList';
 import { usePreventDefault } from '../hooks/usePreventDefault';
 import { useRingingCalls } from '../hooks/useRingingCalls';
 import { useShortcutOpenMenu } from '../hooks/useShortcutOpenMenu';
+
+/** A room whose only drafts are in threads opens on the thread holding one. */
+export const getDraftThreadId = ({ draft, threadDrafts }: SubscriptionWithRoom): string | undefined =>
+	draft ? undefined : Object.keys(threadDrafts ?? {}).find((tmid) => threadDrafts?.[tmid]);
 
 const DraftsPanel = () => {
 	const { t } = useTranslation();
@@ -59,7 +64,7 @@ const DraftsPanel = () => {
 						renderGroup={() => null}
 						renderItem={(item, _itemIndex, _group, _groupIndex, rowIndex) => (
 							<RoomListRowWrapper data-index={rowIndex}>
-								<RoomListRow data={itemData} item={item} videoConfActions={ringingCalls.get(item.rid)} />
+								<RoomListRow data={itemData} item={item} tmid={getDraftThreadId(item)} videoConfActions={ringingCalls.get(item.rid)} />
 							</RoomListRowWrapper>
 						)}
 					/>
