@@ -23,6 +23,7 @@ import { useCallSounds } from '../context/CallSoundsContext.js';
 import { ChatPanelContext } from '../context/ChatPanelContext.js';
 import type { ConferencePanel } from '../context/ConferenceContext.js';
 import { useConference } from '../context/ConferenceContext.js';
+import { usePanelShortcuts } from '../hooks/usePanelShortcuts.js';
 import { useRinging } from '../hooks/useRinging.js';
 
 /**
@@ -44,6 +45,8 @@ const ConferenceWindow = () => {
 		(target: ConferencePanel) => setActivePanel(activePanel === target ? undefined : target),
 		[activePanel, setActivePanel],
 	);
+
+	usePanelShortcuts(togglePanel);
 
 	// A thread is shown inside the chat panel, so it goes when the chat does. Keyed on the panel rather than on
 	// the click because the provider's own chat button reaches `panel.set` directly, and a thread left behind by

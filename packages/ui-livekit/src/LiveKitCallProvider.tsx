@@ -234,6 +234,9 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 			toggleMic: () => {
 				localParticipant.setMicrophoneEnabled(!micEnabled).then(() => persistDevicePreference({ mic: !micEnabled }), onToggleError);
 			},
+			pushToTalk: (talking) => {
+				localParticipant.setMicrophoneEnabled(talking).catch(onToggleError);
+			},
 			toggleCamera: () => {
 				localParticipant.setCameraEnabled(!camEnabled).then(() => persistDevicePreference({ cam: !camEnabled }), onToggleError);
 			},

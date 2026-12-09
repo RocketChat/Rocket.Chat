@@ -35,6 +35,7 @@ const buildCallState = (overrides: Partial<CallState> = {}): CallState => ({
 
 const actions = {
 	toggleMic: jest.fn(),
+	pushToTalk: jest.fn(),
 	toggleCamera: jest.fn(),
 	toggleScreenShare: jest.fn(),
 	toggleHand: jest.fn(),

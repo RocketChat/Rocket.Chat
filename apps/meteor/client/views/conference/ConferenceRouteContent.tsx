@@ -8,11 +8,14 @@ import { NEW_CONFERENCE_ID } from './lib/callWindow';
 import ConferenceProvider from './providers/ConferenceProvider';
 import AuthenticationCheck from '../root/MainLayout/AuthenticationCheck';
 import PageLoading from '../root/PageLoading';
+import { useKeyboardShortcutsHotkey } from '../root/hooks/useKeyboardShortcutsHotkey';
 
 const ConferenceRouteContent = () => {
 	const id = useRouteParameter('id');
 	const callUrlParam = useSearchParameter('callUrl');
 	const rid = useSearchParameter('rid');
+
+	useKeyboardShortcutsHotkey('conference');
 
 	if (callUrlParam) {
 		return (
