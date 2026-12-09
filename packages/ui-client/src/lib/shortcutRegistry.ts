@@ -113,6 +113,9 @@ class ShortcutRegistry extends Emitter<{ update: void }> {
 			const previous = bindings[entry.key];
 			bindings[entry.key] = (event) => {
 				previous?.(event);
+				if (event.isComposing) {
+					return;
+				}
 				if (entry.ignoreInputs && shouldIgnoreKeyStroke(event.target)) {
 					return;
 				}
@@ -121,7 +124,7 @@ class ShortcutRegistry extends Emitter<{ update: void }> {
 		}
 
 		if (Object.keys(bindings).length > 0) {
-			const listener = createKeybindingsHandler(bindings);
+			const listener = createKeybindingsHandler(bindings, { ignore: () => false });
 			window.addEventListener('keydown', listener);
 			this.unbindTinykeys = () => window.removeEventListener('keydown', listener);
 		}

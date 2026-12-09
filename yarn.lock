@@ -12208,7 +12208,7 @@ __metadata:
     react-i18next: "npm:~17.0.16"
     react-virtuoso: "npm:~4.18.16"
     storybook: "npm:~10.6.5"
-    tinykeys: "npm:^1.4.0"
+    tinykeys: "npm:^4.0.1"
     typescript: "npm:~7.0.2"
   peerDependencies:
     "@react-aria/toolbar": "*"

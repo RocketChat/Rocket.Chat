@@ -3,7 +3,7 @@ import { shortcutRegistry } from './shortcutRegistry';
 const flush = () => new Promise<void>((resolve) => queueMicrotask(resolve));
 
 const press = (key: string, target: EventTarget = window) => {
-	target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+	target.dispatchEvent(new KeyboardEvent('keydown', { key, code: `Key${key.toUpperCase()}`, bubbles: true }));
 };
 
 describe('shortcutRegistry', () => {
