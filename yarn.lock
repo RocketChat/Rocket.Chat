@@ -12748,7 +12748,6 @@ __metadata:
     jsdom: "npm:^26.1.0"
     react: "npm:~19.2.8"
     react-dom: "npm:~19.2.8"
-    react-error-boundary: "npm:~6.1.6"
     react-i18next: "npm:~17.0.16"
     react-virtuoso: "npm:~4.18.16"
     storybook: "npm:~10.6.5"

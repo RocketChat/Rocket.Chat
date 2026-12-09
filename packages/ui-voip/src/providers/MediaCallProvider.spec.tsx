@@ -3,16 +3,13 @@ import { render, screen, waitFor } from '@testing-library/react';
 
 import MediaCallProvider from './MediaCallProvider';
 
-const loadError = new Error('Failed to fetch dynamically imported module');
+const mockLoadError = new Error('Failed to fetch dynamically imported module');
 
-jest.mock('./MediaCallSession', () => ({
-	__esModule: true,
-	get default() {
-		throw loadError;
-	},
-}));
+jest.mock('./MediaCallSession', () => {
+	throw mockLoadError;
+});
 
-it('keeps the application rendered when the media call session fails to load', async () => {
+it('keeps the application rendered when the media call session fails to download', async () => {
 	const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
 
 	render(
@@ -22,7 +19,7 @@ it('keeps the application rendered when the media call session fails to load', a
 		{ wrapper: mockAppRoot().build() },
 	);
 
-	await waitFor(() => expect(consoleError.mock.calls.flat()).toContain(loadError), { timeout: 10_000 });
+	await waitFor(() => expect(consoleError.mock.calls.flat()).toContain(mockLoadError), { timeout: 10_000 });
 
 	expect(screen.getByText('Application')).toBeInTheDocument();
 	consoleError.mockRestore();

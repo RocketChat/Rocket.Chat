@@ -26,7 +26,6 @@
 		"@rocket.chat/emitter": "workspace:~",
 		"@rocket.chat/media-signaling": "workspace:~",
 		"@tanstack/react-query": "~5.65.1",
-		"react-error-boundary": "~6.1.6",
 		"react-i18next": "~17.0.16"
 	},
 	"devDependencies": {
