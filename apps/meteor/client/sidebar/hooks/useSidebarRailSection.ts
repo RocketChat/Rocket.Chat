@@ -2,7 +2,7 @@ import { useLocalStorage } from '@rocket.chat/fuselage-hooks';
 import { useFeaturePreview } from '@rocket.chat/ui-client';
 import { useLayout } from '@rocket.chat/ui-contexts';
 
-type SidebarRailSection = 'inbox' | 'teams';
+type SidebarRailSection = 'inbox' | 'teams' | 'drafts';
 
 export const useSidebarRailSection = () => {
 	const railEnabled = useFeaturePreview('sidebarRail');

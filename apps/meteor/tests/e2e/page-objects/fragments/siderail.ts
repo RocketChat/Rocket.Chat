@@ -28,6 +28,10 @@ export class SidebarRail {
 		return this.navigationGroup.getByRole('button', { name: 'Teams' });
 	}
 
+	get btnDrafts() {
+		return this.navigationGroup.getByRole('button', { name: 'Drafts' });
+	}
+
 	get btnSidebarPreferences() {
 		return this.root.getByRole('button', { name: 'Sidebar preferences' });
 	}
