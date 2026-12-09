@@ -44,6 +44,9 @@ const buildAppRoot = (saveFn: jest.Mock, room: IRoomWithRetentionPolicy) =>
 			Hide_System_Messages: 'Hide system messages',
 			Advanced_settings: 'Advanced settings',
 			Select_messages_to_hide: 'Select messages to hide',
+			Discussion_private_hint: 'Anyone who can access the parent room can still open this discussion',
+			Only_invited_people: 'People can only join by being invited',
+			Anyone_can_access: 'Anyone can access',
 		})
 		.withRoom(room)
 		.build();
@@ -171,4 +174,22 @@ it('should NOT send systemMessages when something else changed', async () => {
 	await waitFor(() => expect(saveFn).toHaveBeenCalled());
 
 	expect(saveFn.mock.calls[0][0]).not.toHaveProperty('systemMessages');
+});
+
+describe('Private toggle hint', () => {
+	it.each([
+		{
+			scenario: 'a private discussion',
+			room: { t: 'p', prid: 'parent-room-id' },
+			hint: 'Anyone who can access the parent room can still open this discussion',
+		},
+		{ scenario: 'a private room that is not a discussion', room: { t: 'p' }, hint: 'People can only join by being invited' },
+		{ scenario: 'a public discussion', room: { t: 'c', prid: 'parent-room-id' }, hint: 'Anyone can access' },
+	] as const)('should describe access for $scenario', async ({ room: overrides, hint }) => {
+		const room = createFakeRoom<IRoomWithRetentionPolicy>({ name: 'test-room', ...overrides });
+
+		render(<EditRoomInfo room={room} onClickClose={noop} onClickBack={noop} />, { wrapper: buildAppRoot(jest.fn(), room) });
+
+		expect(await screen.findByText(hint)).toBeInTheDocument();
+	});
 });
