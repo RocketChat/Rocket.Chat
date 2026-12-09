@@ -10280,7 +10280,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rocket.chat/emitter@workspace:^, @rocket.chat/emitter@workspace:packages/emitter, @rocket.chat/emitter@workspace:~":
+"@rocket.chat/emitter@workspace:packages/emitter, @rocket.chat/emitter@workspace:~":
   version: 0.0.0-use.local
   resolution: "@rocket.chat/emitter@workspace:packages/emitter"
   dependencies:
@@ -10321,15 +10321,11 @@ __metadata:
   resolution: "@rocket.chat/expo-lab@workspace:apps/expo-lab"
   dependencies:
     "@babel/core": "npm:^7.26.0"
-    "@rocket.chat/api-client": "workspace:^"
     "@rocket.chat/core-typings": "workspace:^"
-    "@rocket.chat/ddp-client": "workspace:^"
-    "@rocket.chat/emitter": "workspace:^"
     "@rocket.chat/fuselage": "workspace:^"
     "@rocket.chat/fuselage-hooks": "workspace:^"
     "@rocket.chat/icons": "workspace:~"
     "@rocket.chat/message-parser": "workspace:^"
-    "@rocket.chat/ui-composer": "workspace:^"
     "@rocket.chat/ui-kit": "workspace:^"
     "@tamagui/config": "npm:3.0.18"
     "@tamagui/core": "npm:3.0.18"
@@ -10339,7 +10335,6 @@ __metadata:
     expo-audio: "npm:~58.0.12"
     expo-dev-client: "npm:~58.0.18"
     expo-font: "npm:~58.0.12"
-    expo-secure-store: "npm:~58.0.3"
     expo-status-bar: "npm:~58.0.4"
     expo-video: "npm:~58.0.14"
     react: "npm:19.3.0"
@@ -10349,7 +10344,6 @@ __metadata:
     react-native-safe-area-context: "npm:~5.11.1"
     react-native-svg: "npm:15.16.0"
     react-native-worklets: "npm:0.13.0"
-    react-virtuoso: "npm:~4.18.16"
     tamagui: "npm:3.0.18"
     typescript: "npm:~5.9.3"
   languageName: unknown
@@ -25730,15 +25724,6 @@ __metadata:
     "@expo/modules-macros-win32-x64":
       optional: true
   checksum: 10/b37ef13bb58e747441be58f3d263a1e9b0b54aecc70b16af96612821e1de790627a999d2df64f4ac584b03c1435f827c5d7eb541439186a2461f26d8b01d8ad7
-  languageName: node
-  linkType: hard
-
-"expo-secure-store@npm:~58.0.3":
-  version: 58.0.3
-  resolution: "expo-secure-store@npm:58.0.3"
-  peerDependencies:
-    expo: "*"
-  checksum: 10/da42d8ea76f5254b3f8079f698a92e1e698b122a3683a0f847d7b400faeb00c3dea029e316213ade81871c1e774d85f5af5e99b4637347bd20d770a4c0bd7651
   languageName: node
   linkType: hard
 
