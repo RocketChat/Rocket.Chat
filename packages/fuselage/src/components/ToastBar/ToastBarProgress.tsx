@@ -39,7 +39,9 @@ const ToastBarProgress = ({ time = 5, paused, className, ...props }: ToastBarPro
 		className={cx(cxx('rcx-toastbar_progressbar')({ paused: !!paused }), className)}
 		// The fill is a pseudo-element of the bar, which reads the duration from it
 		render={<div {...pickWebAttributes(props)} {...openStyle({ '--toast-time': `${time}s` } as CSSProperties)} />}
-	/>
+	>
+		{props.children}
+	</ProgressFrame>
 );
 
 export default ToastBarProgress;
