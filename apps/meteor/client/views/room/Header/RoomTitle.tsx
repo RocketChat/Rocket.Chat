@@ -1,4 +1,4 @@
-import { isTeamRoom, type IRoom } from '@rocket.chat/core-typings';
+import { isPrivateDiscussion, isTeamRoom, type IRoom } from '@rocket.chat/core-typings';
 import { useButtonPattern, useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useDocumentTitle, HeaderTitle, HeaderTitleButton } from '@rocket.chat/ui-client';
 import { useRoomToolbox } from '@rocket.chat/ui-contexts';
@@ -41,7 +41,11 @@ const RoomTitle = ({ room }: RoomTitleProps) => {
 	const buttonProps = useButtonPattern(handleOpenRoomInfo);
 
 	return (
-		<HeaderTitleButton aria-label={`${room.name}${room.encrypted ? ` - ${t('encrypted')}` : ''}`} {...buttonProps}>
+		<HeaderTitleButton
+			aria-label={`${room.name}${room.encrypted ? ` - ${t('encrypted')}` : ''}`}
+			title={isPrivateDiscussion(room) ? t('Discussion_private_hint') : undefined}
+			{...buttonProps}
+		>
 			<HeaderIconWithRoom room={room} />
 			<HeaderTitle>{room.name}</HeaderTitle>
 		</HeaderTitleButton>
