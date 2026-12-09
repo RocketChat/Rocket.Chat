@@ -74,6 +74,7 @@ export class MucService {
 				configure: this.deps.config.delegates.configureRoom,
 				destroy: this.deps.config.delegates.destroyRoom,
 				requestMembership: this.deps.config.delegates.requestMembership,
+				cancelMembership: this.deps.config.delegates.cancelMembership,
 			}),
 			securityLabelsOn: this.deps.config.securityLabelsOn,
 			decisionTimeoutMs: this.deps.config.mucDecisionTimeoutMs,

@@ -88,6 +88,8 @@ export type MucDelegates = PubSubFormDelegates & {
 	destroyRoom?: (params: { roomId: string; requesterJid: string; reason?: string }) => Promise<MucOwnerOutcome>;
 	/** Whether a remote user may ask for membership of a hosted room, and, given their form, asks its owners (fmn-spiral-6 managed-rooms R12) */
 	requestMembership?: (params: { roomId: string; requesterJid: string; registration?: MucRegistration }) => Promise<MucRegistrationOutcome>;
+	/** Ends a remote user's membership of a hosted room at their request (fmn-spiral-6 managed-rooms R16) */
+	cancelMembership?: (params: { roomId: string; requesterJid: string }) => Promise<MucRegistrationOutcome>;
 	/** Decides whether a remote occupant may join a hosted room. Default: allow as participant. */
 	authorizeMucJoin?: (params: { roomId: string; occupantJid: string; nick: string; password?: string }) => Promise<MucJoinDecision>;
 	/** Decides a remote occupant's message before a hosted room reflects it to anyone (security-labels R12). Default: accept. */

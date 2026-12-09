@@ -120,4 +120,26 @@ describe('membership requests (fmn-spiral-6 managed-rooms R12)', () => {
 		expect(errorOf(await service(false).answerRegisterQuery(getForm()))).toBe('service-unavailable');
 		expect((await service(true).answerRegisterQuery(getForm()))?.attrs.type).toBe('result');
 	});
+
+	it('ends a membership the user gives up, and answers what the service refuses (XEP-0077 §3.2, managed-rooms R16)', async () => {
+		const remove = p(`<iq type='set' id='r3' from='frank@else.tld/pc' to='${ROOM}'><query xmlns='${NS_REGISTER}'><remove/></query></iq>`);
+		expect(parseRegisterQuery(remove)).toEqual({ kind: 'remove' });
+
+		const cancelMembership = jest.fn(async (): Promise<MucRegistrationOutcome> => ({ ok: true }));
+		const room = new MucRoom({
+			roomJid: ROOM,
+			send: () => undefined,
+			emit: () => undefined,
+			requestMembership: jest.fn(),
+			cancelMembership,
+		});
+		const reply = await room.answerRegisterQuery(remove);
+		expect(reply.attrs.type).toBe('result');
+		expect(cancelMembership).toHaveBeenCalledWith({ roomId: 'team', requesterJid: 'frank@else.tld/pc' });
+
+		cancelMembership.mockResolvedValueOnce({ ok: false, condition: 'not-allowed' });
+		expect(errorOf(await room.answerRegisterQuery(remove))).toBe('not-allowed');
+
+		expect(errorOf(await roomWith({ ok: true }).room.answerRegisterQuery(remove))).toBe('service-unavailable');
+	});
 });

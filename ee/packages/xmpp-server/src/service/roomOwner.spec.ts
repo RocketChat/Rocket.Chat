@@ -48,7 +48,7 @@ const HOSTED = { version: 1, role: 'host-muc', muc: 'team@conference.rc.tld', or
 const ROOM = { _id: 'r1', t: 'c', name: 'team', fname: 'Team', description: 'Planning', ro: false, xmppFederation: HOSTED };
 
 /** Bob, a remote user, asks about room r1, holding the room roles given; the room is `room` */
-const setup = (roles: string[] | null, room: Record<string, unknown> = ROOM, { fmnProfile = false } = {}) => {
+const setup = (roles: string[] | null, room: Record<string, unknown> = ROOM, { fmnProfile = false, owners = 1, banned = false } = {}) => {
 	const setXMPPFederationById = jest.fn();
 	const createAuditServerEvent = jest.fn();
 	mockModel('Rooms', {
@@ -61,7 +61,8 @@ const setup = (roles: string[] | null, room: Record<string, unknown> = ROOM, { f
 			username === 'bob@remote.tld' ? { _id: 'u-bob', username, xmppFederation: { version: 1 } } : null,
 	});
 	mockModel('Subscriptions', {
-		findOneByRoomIdAndUserId: async () => (roles ? { roles } : null),
+		findOneByRoomIdAndUserId: async () => (roles ? { roles, ...(banned && { status: 'BANNED' }) } : null),
+		findByRoomIdAndRoles: () => ({ toArray: async () => Array.from({ length: owners }, (_, i) => ({ _id: `s${i}` })) }),
 	});
 	mockModel('ServerEvents', { createAuditServerEvent });
 	const service = new XMPPServerService();
@@ -71,6 +72,7 @@ const setup = (roles: string[] | null, room: Record<string, unknown> = ROOM, { f
 		mucDestroyRoom: jest.fn(),
 		mucUpdateStanding: jest.fn(),
 		mucRemoveLocalOccupant: jest.fn(),
+		mucKickOccupantByJid: jest.fn(),
 	};
 	(service as unknown as { server: typeof server }).server = server;
 	const { delegates } = service.toCoreConfig({ ...configuration, fmnProfile } as unknown as XMPPServerConfiguration);
@@ -91,6 +93,7 @@ const setup = (roles: string[] | null, room: Record<string, unknown> = ROOM, { f
 		form: () => delegates?.roomConfiguration?.(requester),
 		configure: (change: Record<string, unknown>) => delegates?.configureRoom?.({ ...requester, change }),
 		destroy: (reason?: string) => delegates?.destroyRoom?.({ ...requester, ...(reason && { reason }) }),
+		cancelMembership: () => delegates?.cancelMembership?.(requester),
 	};
 };
 
@@ -303,5 +306,42 @@ describe('XMPPServerService password-protected members-only and temporary rooms 
 		const { occupantLeft, createAuditServerEvent } = setup(['member'], madeTemporary, { fmnProfile: true });
 		await occupantLeft();
 		expect(createAuditServerEvent).not.toHaveBeenCalled();
+	});
+});
+
+describe('XMPPServerService remote members of members-only rooms (fmn-spiral-6 managed-rooms R16)', () => {
+	const MEMBERS_ONLY = { ...ROOM, t: 'p' };
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+	});
+
+	it('keeps a remote member of a members-only room when their presence ends, and removes one of an open room (R16, hosted-muc R8)', async () => {
+		await setup(['member'], MEMBERS_ONLY).occupantLeft();
+		expect(Room.performUserRemoval).not.toHaveBeenCalled();
+
+		await setup(['member'], ROOM).occupantLeft();
+		expect(Room.performUserRemoval).toHaveBeenCalledWith(ROOM, expect.objectContaining({ _id: 'u-bob' }));
+	});
+
+	it('ends a remote member’s membership when they give it up, and takes them out of the live room', async () => {
+		const { cancelMembership, server } = setup(['member'], MEMBERS_ONLY);
+
+		await expect(cancelMembership()).resolves.toEqual({ ok: true });
+
+		expect(Room.performUserRemoval).toHaveBeenCalledWith(MEMBERS_ONLY, expect.objectContaining({ _id: 'u-bob' }));
+		expect(server.mucKickOccupantByJid).toHaveBeenCalledWith({ roomId: 'team', bareJid: 'bob@remote.tld' });
+	});
+
+	it('refuses to end the membership of a non-member, a banned user, or the room’s last owner', async () => {
+		await expect(setup(null, MEMBERS_ONLY).cancelMembership()).resolves.toEqual({ ok: false, condition: 'item-not-found' });
+		await expect(setup(['owner'], MEMBERS_ONLY).cancelMembership()).resolves.toEqual({ ok: false, condition: 'not-allowed' });
+		await expect(setup(['member'], MEMBERS_ONLY, { banned: true }).cancelMembership()).resolves.toEqual({
+			ok: false,
+			condition: 'forbidden',
+		});
+		expect(Room.performUserRemoval).not.toHaveBeenCalled();
+
+		await expect(setup(['owner'], MEMBERS_ONLY, { owners: 2 }).cancelMembership()).resolves.toEqual({ ok: true });
 	});
 });

@@ -1063,6 +1063,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 						this.destroyRoom(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
 					requestMembership: (params) =>
 						this.requestMembership(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
+					cancelMembership: (params) =>
+						this.cancelMembership(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
 					labelCatalog: (params) =>
 						this.labelCatalog(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
 					authorizeLabelDelivery: async ({ securityLabel, domains }) =>
@@ -1609,6 +1611,39 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		return { ok: true };
 	}
 
+	/** Ends a remote user's membership of a hosted room at their request, unless they are banned or its last owner (R16) */
+	private async cancelMembership(
+		mucDomain: string,
+		{ roomId, requesterJid }: Parameters<NonNullable<MucDelegates['cancelMembership']>>[0],
+	): Promise<MucRegistrationOutcome> {
+		const room = await Rooms.findOneByXMPPMucJid(`${roomId}@${mucDomain}`);
+		const user = room && (await this.findXMPPUser(requesterJid));
+		const subscription =
+			room && user && (await Subscriptions.findOneByRoomIdAndUserId(room._id, user._id, { projection: { roles: 1, status: 1 } }));
+		if (!room || !isRoomXMPPHostedMuc(room) || !user?.username || !subscription) {
+			return { ok: false, condition: 'item-not-found' };
+		}
+		if (isBannedSubscription(subscription)) {
+			return { ok: false, condition: 'forbidden' };
+		}
+		if (subscription.roles?.includes('owner')) {
+			const owners = await Subscriptions.findByRoomIdAndRoles(room._id, ['owner'], { projection: { _id: 1 } }).toArray();
+			if (owners.length <= 1) {
+				return { ok: false, condition: 'not-allowed' };
+			}
+		}
+		try {
+			// performUserRemoval runs no callbacks, so the live room is told here
+			await Room.performUserRemoval(room, user);
+			this.server?.mucKickOccupantByJid({ roomId: coreRoomIdOf(room.xmppFederation.muc), bareJid: user.username });
+			await this.deleteIfEmptyTemporary(room._id);
+		} catch (err) {
+			this.logger.error({ msg: 'Failed to end a membership of a hosted room', room: room._id, err });
+			return { ok: false, condition: 'internal-server-error' };
+		}
+		return { ok: true };
+	}
+
 	/** Sends each local owner of a room their copy of a membership request; tells whether there was anyone to ask (R12) */
 	private async askOwners(room: Pick<IRoom, '_id' | 'name' | 'fname'>, jid: string, registration: MucRegistration): Promise<boolean> {
 		const ownerIds = (await Subscriptions.findByRoomIdAndRoles(room._id, ['owner'], { projection: { 'u._id': 1 } }).toArray()).map(
@@ -1848,6 +1883,10 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		const room = await Rooms.findOneByXMPPMucJid(mucJid);
 		const user = room && (await this.findXMPPUser(occupantJid));
 		if (!room || !user) {
+			return;
+		}
+		// A members-only room keeps its members while they are away (fmn-spiral-6 managed-rooms R16)
+		if (room.t === 'p') {
 			return;
 		}
 		// performUserRemoval runs no callbacks, so the removal does not bounce back as a kick

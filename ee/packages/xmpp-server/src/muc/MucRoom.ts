@@ -76,6 +76,7 @@ export type MucRoomDeps = {
 	destroy?: MucDelegates['destroyRoom'];
 	/** Given only while remote users may ask for membership (fmn-spiral-6 managed-rooms R12) */
 	requestMembership?: MucDelegates['requestMembership'];
+	cancelMembership?: MucDelegates['cancelMembership'];
 	now?: () => Date;
 	/** Whether labels are on; while they are off no reflected stanza carries one (security-labels R4). */
 	securityLabelsOn?: () => boolean;
@@ -538,12 +539,18 @@ export class MucRoom {
 		if (request.kind === 'cancel') {
 			return done;
 		}
+		const { cancelMembership } = this.deps;
+		if (request.kind === 'remove' && !cancelMembership) {
+			return buildStanzaError(iq, 'service-unavailable', 'cancel');
+		}
 		const outcome = await within(
-			requestMembership({
-				roomId: this.roomId,
-				requesterJid,
-				...(request.kind === 'submit' && { registration: request.registration }),
-			}),
+			request.kind === 'remove' && cancelMembership
+				? cancelMembership({ roomId: this.roomId, requesterJid })
+				: requestMembership({
+						roomId: this.roomId,
+						requesterJid,
+						...(request.kind === 'submit' && { registration: request.registration }),
+					}),
 			this.deps.decisionTimeoutMs ?? DEFAULT_DECISION_TIMEOUT_MS,
 			{ ok: false, condition: 'internal-server-error' } as const,
 		);

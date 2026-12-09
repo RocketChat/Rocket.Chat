@@ -18,7 +18,11 @@ export type MucRegistration = {
 	faqEntry?: string;
 };
 
-export type MucRegisterRequest = { kind: 'form' } | { kind: 'submit'; registration: MucRegistration } | { kind: 'cancel' };
+export type MucRegisterRequest =
+	| { kind: 'form' }
+	| { kind: 'submit'; registration: MucRegistration }
+	| { kind: 'cancel' }
+	| { kind: 'remove' };
 
 export type MucRegisterError = { condition: 'bad-request'; text: string };
 
@@ -39,12 +43,19 @@ const FIELD = {
 	faqEntry: 'muc#register_faqentry',
 } as const satisfies Record<keyof MucRegistration, string>;
 
-/** Reads a registration request: the form asked for, or a form submitted or cancelled (XEP-0045 §7.10) */
+/**
+ * Reads a registration request: the form asked for, a form submitted or cancelled (XEP-0045 §7.10), or a membership given up
+ * (XEP-0077 §3.2)
+ */
 export function parseRegisterQuery(iq: Element): MucRegisterRequest | MucRegisterError {
 	if (iq.attrs.type === 'get') {
 		return { kind: 'form' };
 	}
-	const form = iq.getChild('query', NS_REGISTER)?.getChild('x', NS_DATA_FORMS);
+	const query = iq.getChild('query', NS_REGISTER);
+	if (query?.getChild('remove')) {
+		return { kind: 'remove' };
+	}
+	const form = query?.getChild('x', NS_DATA_FORMS);
 	if (form?.attrs.type === 'cancel') {
 		return { kind: 'cancel' };
 	}

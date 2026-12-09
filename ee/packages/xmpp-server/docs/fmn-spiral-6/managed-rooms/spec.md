@@ -172,6 +172,20 @@ These widen R9 and R11 for the rooms whose owner opts in, and only while the
     and the audit event `xmpp.room.temporary.deleted` MUST record it. No other room is deleted
     this way, nor a temporary one while the profile is off.
 
+**Remote members of members-only rooms**
+
+- **R16** In a members-only room, an `unavailable` presence from a remote member MUST end their
+  occupancy only: their membership stays, as XEP-0045 keeps an affiliation apart from presence.
+  This narrows [hosted-muc R8](../../specs/hosted-muc.md), which still applies to open rooms,
+  where anyone may join again.
+  - The membership ends when an owner or admin removes them in Rocket.Chat or over XMPP (R9), or
+    when they give it up with a registration removal (`<remove/>` in `jabber:iq:register`,
+    XEP-0077 §3.2) sent to the room's bare JID. That request MUST be answered with an empty
+    result, and the user, if present, removed from the live room. It MUST be refused with
+    `item-not-found` from a non-member, `forbidden` from a banned user, and `not-allowed` from
+    the room's last owner; while room administration is off it is answered
+    `service-unavailable`, like R12.
+
 ## Design
 
 `src/muc/standing.ts` holds the XEP-0045 rules: the role an affiliation and voice give, and
