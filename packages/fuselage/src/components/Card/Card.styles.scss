@@ -92,4 +92,8 @@ $card-background-color: theme('card-background-color', colors.surface(light));
 		display: flex;
 		align-items: center;
 	}
+
+	&__controls {
+		flex-wrap: wrap;
+	}
 }

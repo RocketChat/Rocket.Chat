@@ -54,8 +54,8 @@
 		"displayContents": 0
 	},
 	"Card/Card.styles.scss": {
-		"rules": 12,
-		"nested": 11,
+		"rules": 13,
+		"nested": 12,
 		"combinators": 1,
 		"important": 0,
 		"specificityBumps": 0,
