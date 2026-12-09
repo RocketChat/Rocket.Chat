@@ -1107,8 +1107,18 @@ e2eSearchIndexSession.subscribe(() => {
 
 const getSearchIndexMaxAgeMs = () => backfillMonthsToMaxAgeMs(e2eSearchIndexSettings.get()?.backfillMonths);
 
-/** The rooms that the user chose to index: the index holds no other room. */
-const getChosenRids = (): ReadonlySet<string> => new Set(e2eSearchIndexSettings.get()?.rooms);
+let chosenRidsOf: ReturnType<typeof e2eSearchIndexSettings.get>;
+let chosenRids: ReadonlySet<string> = new Set();
+
+/** The rooms that the user chose to index: the index holds no other room. Built once for each settings change. */
+const getChosenRids = (): ReadonlySet<string> => {
+	const settings = e2eSearchIndexSettings.get();
+	if (settings !== chosenRidsOf) {
+		chosenRidsOf = settings;
+		chosenRids = new Set(settings?.rooms);
+	}
+	return chosenRids;
+};
 
 /** Sends the decrypted messages to the local search index in batches, only while that index is open. */
 export const e2eSearchIndexWriter = createSearchIndexWriter({
@@ -1200,8 +1210,8 @@ e2eSearchIndexSettings.subscribe((previous) => {
  * was turned off stays in the list: its index rows are still searched.
  */
 const sendSearchIndexRoomNames = () => {
-	// Every subscription change calls this: a client with no desktop index builds no list.
-	if (!getSearchIndexBackend()) return;
+	// Every subscription change calls this: a client with no desktop index or no loaded settings builds no list.
+	if (!getSearchIndexBackend() || !e2eSearchIndexSettings.get()) return;
 	const chosen = getChosenRids();
 	e2eSearchIndexSettings.setRoomNames(
 		Array.from(Subscriptions.state.records.values())
