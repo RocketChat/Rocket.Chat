@@ -75,8 +75,17 @@ export const toSearchDoc = (message: IMessage): E2EESearchDoc | undefined => {
 	}
 
 	const attachments = message.attachments ?? [];
-	const fileNames = [message.file, ...(message.files ?? [])].map((file) => file?.name);
-	const hasFile = fileNames.some(Boolean) || attachments.some((attachment) => isFileAttachment(attachment));
+	// The encrypted content keeps the files of the upload, which the server cannot change: its removed-file markers say which are gone.
+	const removed = attachments.filter(isRemovedFileAttachment);
+	const allFilesRemoved = removed.some(({ fileId }) => !fileId);
+	const removedIds = new Set(removed.map(({ fileId }) => fileId));
+	const isRemovedFile = (fileId: string | undefined) => allFilesRemoved || (fileId !== undefined && removedIds.has(fileId));
+	const fileNames = [message.file, ...(message.files ?? [])].filter((file) => file && !isRemovedFile(file._id)).map((file) => file?.name);
+	// A file attachment without its own fileId belongs to the file of the message.
+	const fileAttachments = attachments.filter(
+		(attachment) => isFileAttachment(attachment) && !isRemovedFile(attachment.fileId ?? message.file?._id),
+	);
+	const hasFile = fileNames.some(Boolean) || fileAttachments.length > 0;
 
 	const parts: string[] = [];
 	const add = (value: string | undefined) => {
@@ -90,7 +99,7 @@ export const toSearchDoc = (message: IMessage): E2EESearchDoc | undefined => {
 	add(message.msg);
 	const textParts = parts.length;
 	attachments.flatMap(attachmentTexts).forEach(add);
-	attachments.map(fileTitle).forEach(add);
+	fileAttachments.map(fileTitle).forEach(add);
 	fileNames.forEach(add);
 	const hasAttachmentText = parts.length > textParts;
 

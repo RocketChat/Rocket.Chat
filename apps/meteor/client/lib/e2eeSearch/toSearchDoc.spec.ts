@@ -128,6 +128,42 @@ describe('toSearchDoc', () => {
 			expect(doc).toBeUndefined();
 		});
 
+		it('files-only prune: the decrypted content keeps the upload files, but a removed-file marker with no fileId drops every file name', () => {
+			// What the decrypt gives after rooms.cleanHistory with filesOnly: the server marker replaces the file attachment, and
+			// `file` and `files` come back from the encrypted content.
+			const doc = toSearchDoc(
+				decrypted({
+					msg: '',
+					file: { _id: 'f1', name: 'tamarind-notes.txt', type: 'text/plain' },
+					files: [{ _id: 'f1', name: 'tamarind-notes.txt', type: 'text/plain' }],
+					attachments: [
+						{ type: 'removed-file', text: '_File deleted_', color: '#cccccc' },
+						{ type: 'file', title: 'tamarind-notes.txt', description: 'tamarind caption', title_link: '/file-upload/f1' },
+					],
+				} as Partial<IMessage>),
+			);
+
+			expect(doc?.body).toBe('tamarind caption');
+			expect(doc?.body).not.toContain('tamarind-notes.txt');
+			expect(doc?.kind).toBe('attachment');
+		});
+
+		it('removed file with a fileId: drops only the name of that file and keeps the others', () => {
+			const doc = toSearchDoc(
+				decrypted({
+					msg: 'two files',
+					files: [
+						{ _id: 'f1', name: 'gone.pdf', type: 'application/pdf' },
+						{ _id: 'f2', name: 'kept.png', type: 'image/png' },
+					],
+					attachments: [{ type: 'removed-file', fileId: 'f1', title: 'File removed' }],
+				} as Partial<IMessage>),
+			);
+
+			expect(doc?.body.split('\n')).toEqual(['two files', 'kept.png']);
+			expect(doc?.kind).toBe('file');
+		});
+
 		it('pinned message notice (system type message_pinned_e2e): no document', () => {
 			expect(
 				toSearchDoc(
