@@ -869,6 +869,171 @@ describe('[Rooms]', () => {
 		});
 	});
 
+	describe('/rooms.sendFile', () => {
+		let testChannel: IRoom;
+		let privateGroup: IRoom;
+		let outsider: TestUser<IUser>;
+		let outsiderCredentials: Credentials;
+		let blockedMediaTypes: SettingValue;
+		let maxFileSize: SettingValue;
+
+		before(async () => {
+			outsider = await createUser({ joinDefaultChannels: false });
+			outsiderCredentials = await login(outsider.username, password);
+			testChannel = (await createRoom({ type: 'c', name: `channel.test.sendFile.${Date.now()}-${Math.random()}` })).body.channel;
+			privateGroup = (await createRoom({ type: 'p', name: `group.test.sendFile.${Date.now()}-${Math.random()}` })).body.group;
+			blockedMediaTypes = await getSettingValueById('FileUpload_MediaTypeBlackList');
+			maxFileSize = await getSettingValueById('FileUpload_MaxFileSize');
+		});
+
+		after(() =>
+			Promise.all([
+				deleteRoom({ type: 'c', roomId: testChannel._id }),
+				deleteRoom({ type: 'p', roomId: privateGroup._id }),
+				deleteUser(outsider),
+				updateSetting('FileUpload_MediaTypeBlackList', blockedMediaTypes),
+				updateSetting('FileUpload_MaxFileSize', maxFileSize),
+			]),
+		);
+
+		it('should post a text file sent as plain text, with its message and description', async () => {
+			const res = await request
+				.post(api('rooms.sendFile'))
+				.set(credentials)
+				.send({
+					rid: testChannel._id,
+					fileName: 'notes.md',
+					content: '# Notes',
+					encoding: 'utf8',
+					msg: 'notes attached',
+					description: 'meeting notes',
+				})
+				.expect('Content-Type', 'application/json')
+				.expect(200);
+
+			expect(res.body).to.have.property('success', true);
+			expect(res.body.message).to.have.property('rid', testChannel._id);
+			expect(res.body.message).to.have.property('msg', 'notes attached');
+			expect(res.body.message.files).to.be.an('array').of.length(1);
+			expect(res.body.message.files[0]).to.have.property('name', 'notes.md');
+			expect(res.body.message.files[0]).to.have.property('type', 'text/markdown');
+			expect(res.body.message.files[0]).to.have.property('size', 7);
+			expect(res.body.message.attachments[0]).to.have.property('description', 'meeting notes');
+
+			const download = await request.get(res.body.message.attachments[0].title_link).set(credentials).expect(200);
+			expect(download.text).to.equal('# Notes');
+		});
+
+		it('should post an image sent as base64, as an upload through rooms.media is posted', async () => {
+			const res = await request
+				.post(api('rooms.sendFile'))
+				.set(credentials)
+				.send({ rid: testChannel._id, fileName: '1024x1024.png', content: fs.readFileSync(imgURL).toString('base64') })
+				.expect('Content-Type', 'application/json')
+				.expect(200);
+
+			expect(res.body).to.have.property('success', true);
+			expect(res.body.message.attachments).to.be.an('array').of.length(1);
+			expect(res.body.message.attachments[0]).to.have.property('image_type', 'image/png');
+			expect(res.body.message.attachments[0]).to.have.property('title', '1024x1024.png');
+			expect(res.body.message.files).to.be.an('array').of.length(2);
+			expect(res.body.message.files[0]).to.have.property('type', 'image/png');
+		});
+
+		it('should post the file in a thread', async () => {
+			const parent = (await sendSimpleMessage({ roomId: testChannel._id })).body.message;
+
+			const res = await request
+				.post(api('rooms.sendFile'))
+				.set(credentials)
+				.send({ rid: testChannel._id, fileName: 'reply.txt', content: 'in the thread', encoding: 'utf8', tmid: parent._id })
+				.expect('Content-Type', 'application/json')
+				.expect(200);
+
+			expect(res.body.message).to.have.property('tmid', parent._id);
+		});
+
+		it('should reject content that is not base64 when no encoding is given', async () => {
+			const res = await request
+				.post(api('rooms.sendFile'))
+				.set(credentials)
+				.send({ rid: testChannel._id, fileName: 'notes.md', content: '# Notes' })
+				.expect('Content-Type', 'application/json')
+				.expect(400);
+
+			expect(res.body).to.have.property('success', false);
+			expect(res.body).to.have.property('errorType', 'error-invalid-params');
+		});
+
+		it('should reject a file name with a path', async () => {
+			const res = await request
+				.post(api('rooms.sendFile'))
+				.set(credentials)
+				.send({ rid: testChannel._id, fileName: '../notes.md', content: '# Notes', encoding: 'utf8' })
+				.expect('Content-Type', 'application/json')
+				.expect(400);
+
+			expect(res.body).to.have.property('success', false);
+			expect(res.body).to.have.property('errorType', 'error-invalid-params');
+		});
+
+		it('should reject a file larger than 10 MiB', async () => {
+			const res = await request
+				.post(api('rooms.sendFile'))
+				.set(credentials)
+				.send({ rid: testChannel._id, fileName: 'large.txt', content: 'a'.repeat(10 * 1024 * 1024 + 1), encoding: 'utf8' })
+				.expect('Content-Type', 'application/json')
+				.expect(400);
+
+			expect(res.body).to.have.property('success', false);
+			expect(res.body).to.have.property('errorType', 'error-file-too-large');
+		});
+
+		it('should not let a user send a file to a room they cannot access', async () => {
+			await request
+				.post(api('rooms.sendFile'))
+				.set(outsiderCredentials)
+				.send({ rid: privateGroup._id, fileName: 'notes.md', content: '# Notes', encoding: 'utf8' })
+				.expect('Content-Type', 'application/json')
+				.expect(403);
+		});
+
+		describe('rules shared with rooms.media', () => {
+			afterEach(() =>
+				Promise.all([
+					updateSetting('FileUpload_MediaTypeBlackList', blockedMediaTypes),
+					updateSetting('FileUpload_MaxFileSize', maxFileSize),
+				]),
+			);
+
+			it('should reject a blocked media type', async () => {
+				await updateSetting('FileUpload_MediaTypeBlackList', 'text/plain');
+
+				const res = await request
+					.post(api('rooms.sendFile'))
+					.set(credentials)
+					.send({ rid: testChannel._id, fileName: 'notes.txt', content: 'notes', encoding: 'utf8' })
+					.expect('Content-Type', 'application/json')
+					.expect(400);
+
+				expect(res.body).to.have.property('errorType', 'error-invalid-file-type');
+			});
+
+			it('should reject a file larger than the workspace maximum file size', async () => {
+				await updateSetting('FileUpload_MaxFileSize', 4);
+
+				const res = await request
+					.post(api('rooms.sendFile'))
+					.set(credentials)
+					.send({ rid: testChannel._id, fileName: 'notes.txt', content: 'notes', encoding: 'utf8' })
+					.expect('Content-Type', 'application/json')
+					.expect(400);
+
+				expect(res.body).to.have.property('errorType', 'error-file-too-large');
+			});
+		});
+	});
+
 	describe('/rooms.favorite', () => {
 		let testChannel: IRoom;
 		const testChannelName = `channel.test.${Date.now()}-${Math.random()}`;
