@@ -20,6 +20,7 @@ const actions: ProviderPluginActions = {
 	disconnect: jest.fn(),
 	spotlight: jest.fn(),
 	setRole: jest.fn(),
+	refreshRoster: jest.fn(),
 	raiseHand: jest.fn(),
 };
 

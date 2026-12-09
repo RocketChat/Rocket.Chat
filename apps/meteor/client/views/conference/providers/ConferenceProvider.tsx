@@ -20,6 +20,7 @@ import { useConferencePresenceLease } from '../hooks/useConferencePresenceLease'
 import { useConferenceSubscription } from '../hooks/useConferenceSubscription';
 import { useConfinedNavigation } from '../hooks/useConfinedNavigation';
 import { useLeaveConferenceOnClose } from '../hooks/useLeaveConferenceOnClose';
+import { useLobbyRefresh } from '../hooks/useLobbyRefresh';
 import { useProviderPlugin } from '../hooks/useProviderPlugin';
 import { conferencePreflightMedia } from '../lib/conferencePreflightMedia';
 
@@ -57,7 +58,8 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 
 	const { leaveNow } = useLeaveConferenceOnClose(callId, conference.departure);
 
-	useConferencePresenceLease(callId, conference.joined);
+	// A provider that reports who is connected decides presence alone, so there is no lease for this window to renew.
+	useConferencePresenceLease(callId, conference.joined && !call.capabilities.providerPresence);
 	useConferenceSubscription(room.rid);
 
 	// Who is reading, and what the workspace and their preferences have already settled. Read once here rather
@@ -70,6 +72,8 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 	// `video-conference.ring` refuses without it, so a caller who lacks it is offered nothing to press rather
 	// than a button that can only fail.
 	const canRingUsers = usePermission('videoconf-ring-users');
+	// Scoped to the room, so its owners and moderators are granted it there whatever their global roles.
+	const canShareScreen = usePermission('videoconf-share-screen', room.rid);
 
 	// What the chat button's mark says, worked out here because which unread rules a room honours — and whether
 	// its reader asked not to be told about it at all — is the product's business rather than the window's.
@@ -97,12 +101,14 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 		chatVisible,
 		participantsVisible: activePanel === 'members',
 		hasUnread,
+		screenShareAllowed: canShareScreen,
 		onToggleChat: (active) => setActivePanel(active ? 'chat' : undefined),
 		onToggleParticipants: (active) => setActivePanel(active ? 'members' : undefined),
 		// The same thing hanging up does for a provider that runs the call in here: report the departure and
 		// close the window, rather than leave a dead frame open and the roster claiming they are still in it.
 		onLeave: leaveNow,
 	});
+	useLobbyRefresh(call.members, conference.externalParticipants, provider);
 
 	// A provider that runs the call in here wraps the window from before the join, so joining connects it rather than
 	// mounting anything. Without one registered, a join with no URL has nothing to show.
