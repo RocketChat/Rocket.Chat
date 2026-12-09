@@ -1,6 +1,8 @@
 import { styled, Text, View } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
+import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
+
 export type MessageGenericPreviewContentProps = {
 	children?: ReactNode;
 	thumb?: ReactNode;
@@ -45,11 +47,14 @@ const MessageGenericPreviewContentFrame = styled(View, messageGenericPreviewCont
 const MessageGenericPreviewContentWrapper = styled(Text, messageGenericPreviewContentWrapper);
 
 /** A row of the preview: an optional thumb, then the title, description and footer stacked beside it. */
-const MessageGenericPreviewContent = ({ thumb, children }: MessageGenericPreviewContentProps) => (
+const MessageGenericPreviewContent = (props: MessageGenericPreviewContentProps) => (
 	<MessageGenericPreviewContentFrame className='rcx-message-generic-preview__content'>
-		{thumb}
-		<MessageGenericPreviewContentWrapper className='rcx-message-generic-preview__content-wrapper'>
-			{children}
+		{props.thumb}
+		<MessageGenericPreviewContentWrapper
+			className='rcx-message-generic-preview__content-wrapper'
+			render={<div {...ariaAndDataAttributes(props)} />}
+		>
+			{props.children}
 		</MessageGenericPreviewContentWrapper>
 	</MessageGenericPreviewContentFrame>
 );

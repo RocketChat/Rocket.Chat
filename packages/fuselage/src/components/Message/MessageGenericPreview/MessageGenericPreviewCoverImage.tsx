@@ -1,5 +1,6 @@
 import { styled, View } from '@tamagui/core';
 
+import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
 import { openStyle } from '../../../helpers/openStyle';
 import { prependClassName } from '../../../helpers/prependClassName';
 
@@ -46,12 +47,12 @@ const MessageGenericPreviewCoverFrame = styled(View, messageGenericPreviewCoverF
 const MessageGenericPreviewCoverRatio = styled(View, messageGenericPreviewCoverRatio);
 
 /** An image that covers the full width of the preview, at the aspect ratio of the dimensions given. */
-const MessageGenericPreviewCoverImage = ({ url, width, height, className }: MessageGenericPreviewCoverImageProps) => (
+const MessageGenericPreviewCoverImage = (props: MessageGenericPreviewCoverImageProps) => (
 	<MessageGenericPreviewCoverFrame
-		className={prependClassName(className, 'rcx-message-generic-preview__preview')}
-		render={<div {...openStyle({ backgroundImage: `url(${url})` })} data-testid='preview-image' />}
+		className={prependClassName(props.className, 'rcx-message-generic-preview__preview')}
+		render={<div {...openStyle({ backgroundImage: `url(${props.url})` })} data-testid='preview-image' {...ariaAndDataAttributes(props)} />}
 	>
-		<MessageGenericPreviewCoverRatio render={<div {...openStyle({ paddingTop: `${(height / width) * 100}%` })} />} />
+		<MessageGenericPreviewCoverRatio render={<div {...openStyle({ paddingTop: `${(props.height / props.width) * 100}%` })} />} />
 	</MessageGenericPreviewCoverFrame>
 );
 
