@@ -47,19 +47,43 @@ const isAbacError = (error: unknown): boolean => {
 	return error instanceof Error && error.message.startsWith('error-abac-');
 };
 
+const validateCreateParams = ({ team, members, owner }: Pick<ITeamCreateParams, 'team' | 'members' | 'owner'>): string[] => {
+	if (!team || typeof team !== 'object' || typeof team.name !== 'string' || team.name.trim().length === 0) {
+		throw new Error('invalid-team-name');
+	}
+
+	if (team.type !== TeamType.PUBLIC && team.type !== TeamType.PRIVATE) {
+		throw new Error('invalid-team-type');
+	}
+
+	if (members !== undefined && !Array.isArray(members)) {
+		throw new Error('invalid-members');
+	}
+
+	if (owner !== undefined && (typeof owner !== 'string' || owner.trim().length === 0)) {
+		throw new Error('invalid-owner');
+	}
+
+	return Array.isArray(members) ? members.filter((m): m is string => typeof m === 'string' && m.trim().length > 0) : [];
+};
+
 export class TeamService extends ServiceClassInternal implements ITeamService {
 	protected name = 'team';
 
 	async create(
 		uid: string,
-		{ team, room = { name: team.name, extraData: {} }, members, owner, abacAttributes }: ITeamCreateParams,
+		{ team, room, members, owner, abacAttributes }: ITeamCreateParams,
 	): Promise<ITeam & { skippedMembers?: string[] }> {
+		const validMembers = validateCreateParams({ team, members, owner });
+
+		const targetRoom = room ?? { name: team.name, extraData: {} };
+
 		if (!(await checkUsernameAvailability(team.name, 'room'))) {
 			throw new Error('team-name-already-exists');
 		}
 
 		const existingRoom = await Rooms.findOneByName(team.name, { projection: { _id: 1 } });
-		if (existingRoom && existingRoom._id !== room.id) {
+		if (existingRoom && existingRoom._id !== targetRoom.id) {
 			throw new Error('room-name-already-exists');
 		}
 
@@ -70,21 +94,22 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 			throw new Error('invalid-user');
 		}
 
-		const convertedRoom = room.id
-			? await Rooms.findOneById<Pick<IRoom, '_id' | 'name' | 'abacAttributes'>>(room.id, {
+		const convertedRoom = targetRoom.id
+			? await Rooms.findOneById<Pick<IRoom, '_id' | 'name' | 'abacAttributes'>>(targetRoom.id, {
 					projection: { name: 1, abacAttributes: 1 },
 				})
 			: null;
+		if (targetRoom.id && !convertedRoom) {
+			throw new Error('invalid-room');
+		}
 		if (convertedRoom) {
 			await assertCanRemoveRoomAbacAttributes(convertedRoom, createdBy);
 		}
 
-		// TODO add validations to `data` and `members`
-
 		const membersResult =
-			!members || !Array.isArray(members) || members.length === 0
+			validMembers.length === 0
 				? []
-				: await Users.findActiveByIdsOrUsernames(members, {
+				: await Users.findActiveByIdsOrUsernames(validMembers, {
 						projection: { username: 1 },
 					}).toArray();
 		const memberUsernames = membersResult.map(({ username }) => username);
@@ -98,11 +123,11 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 			roomId: '', // this will be populated at the end
 		};
 
-		const { abacAttributes: _untrustedAbacAttributes, ...roomExtraData } = room.extraData ?? {};
-		const { options: _untrustedOptions, ...roomProps } = room as typeof room & { options?: unknown };
+		const { abacAttributes: _untrustedAbacAttributes, ...roomExtraData } = targetRoom.extraData ?? {};
+		const { options: _untrustedOptions, ...roomProps } = targetRoom as typeof targetRoom & { options?: unknown };
 
 		try {
-			let roomId = room.id;
+			let roomId = targetRoom.id;
 			let skippedMembers: string[] | undefined;
 			if (!roomId) {
 				const createdRoom = await Room.create(owner || uid, {
@@ -158,7 +183,7 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 			await Team.updateMainRoomForTeam(teamId, roomId);
 			teamData.roomId = roomId;
 
-			if (room.id) {
+			if (targetRoom.id) {
 				await Message.saveSystemMessage('user-converted-to-team', roomId, team.name, createdBy);
 			}
 
