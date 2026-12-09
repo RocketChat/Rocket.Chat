@@ -183,6 +183,8 @@ it('switches to a picture once a frame carries it', async () => {
 	await starting;
 
 	const switching = applyEffect(track, { kind: 'preset', id: 'dusk' }, sourceFor);
+	await jest.advanceTimersByTimeAsync(5);
+	expect(processorOf(track)?.effect).toEqual(BLUR);
 	await jest.advanceTimersByTimeAsync(100);
 	await switching;
 
