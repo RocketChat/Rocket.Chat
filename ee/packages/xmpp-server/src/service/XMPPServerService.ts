@@ -143,6 +143,17 @@ const destinationOf = (federation: NonNullable<IRoom['xmppFederation']>): string
 	return federation.role === 'remote-muc' && federation.muc ? domainOfJid(federation.muc) : undefined;
 };
 
+/** Whether an error is Rocket.Chat refusing an action, as opposed to failing at it, including one that crossed the service broker */
+const isRocketChatRefusal = (err: unknown): boolean => {
+	const { error, errorType, isClientSafe, message } = (err ?? {}) as Record<string, unknown>;
+	return (
+		isClientSafe === true ||
+		errorType === 'Meteor.Error' ||
+		(typeof error === 'string' && error.startsWith('error-')) ||
+		(typeof message === 'string' && /\[error-[\w-]+\]$/.test(message))
+	);
+};
+
 /** Every XEP-0258 label a stanza carries, unread */
 const parseSecurityLabels = (stanza: Element): Element[] => parseSecurityLabel(stanza)?.all ?? [];
 
@@ -1624,9 +1635,9 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 	/** The error a refused owner request is answered with: Rocket.Chat's refusals are `not-allowed`, anything else a failure */
 	private refusalOf(err: unknown, rid: string, action: string): MucOwnerOutcome {
-		const code = (err as { error?: unknown })?.error;
-		if (typeof code === 'string' && code.startsWith('error-')) {
-			return { ok: false, condition: 'not-allowed' };
+		if (isRocketChatRefusal(err)) {
+			const { reason } = err as { reason?: unknown };
+			return { ok: false, condition: 'not-allowed', ...(typeof reason === 'string' && reason && { text: reason }) };
 		}
 		this.logger.error({ msg: `Failed to ${action} a hosted room`, room: rid, err });
 		return { ok: false, condition: 'internal-server-error' };

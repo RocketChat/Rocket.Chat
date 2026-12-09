@@ -172,6 +172,31 @@ describe('XMPPServerService room configuration (fmn-spiral-6 managed-rooms R11)'
 		await expect(setup(['owner']).configure({ public: false })).resolves.toEqual({ ok: false, condition: 'not-allowed' });
 	});
 
+	it('answers a refusal that crossed the service broker not-allowed, with Rocket.Chat’s reason (R11)', async () => {
+		const reason = "Editing an ABAC managed room's description is not allowed";
+		Room.saveRoomSettingsAs.mockRejectedValueOnce(
+			Object.assign(new Error(`${reason} [error-action-not-allowed]`), {
+				type: 'ClientSafeError',
+				error: `${reason} [error-action-not-allowed]`,
+				reason,
+				isClientSafe: true,
+				errorType: 'Meteor.Error',
+			}),
+		);
+
+		await expect(setup(['owner']).configure({ description: 'Ops' })).resolves.toEqual({
+			ok: false,
+			condition: 'not-allowed',
+			text: reason,
+		});
+	});
+
+	it('answers a failure internal-server-error', async () => {
+		Room.saveRoomSettingsAs.mockRejectedValueOnce(new Error('connection lost'));
+
+		await expect(setup(['owner']).configure({ description: 'Ops' })).resolves.toEqual({ ok: false, condition: 'internal-server-error' });
+	});
+
 	it('deletes the room as its owner, then closes it for its occupants with the owner’s reason (§10.9)', async () => {
 		const { destroy, server, registerHostedRoom } = setup(['owner']);
 		await registerHostedRoom(ROOM);
