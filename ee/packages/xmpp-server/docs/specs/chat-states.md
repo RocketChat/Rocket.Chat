@@ -69,9 +69,9 @@ to do.
   a local user's typing is shown, and keep showing them until the indicator is cleared,
   past the client's own expiry if need be. The indicator MUST be cleared when the same
   partner sends any other chat state (`active`, `paused`, `inactive`, `gone`), a message
-  with a body and no chat state, or any presence, and when 30 seconds pass with no new chat
-  state from them (XEP-0085 §2, §5.3, §8; the display is a Rocket.Chat decision, matching
-  Gajim).
+  with a body and no chat state, or an `unavailable` or `error` presence, and when 30
+  seconds pass with no new chat state from them. Any other presence leaves it as it is
+  (XEP-0085 §2, §5.3, §8; the display is a Rocket.Chat decision, matching Gajim).
 - **R4** Chat states MUST NOT be stored, neither as a message nor on one: a stanza carrying
   only a chat state is not a message ([direct-messages R3](direct-messages.md)), and the
   chat state on a message with a body is dropped when that message is stored (XEP-0085
@@ -272,9 +272,10 @@ None; not implemented.
   (R3)? XEP-0085 §5.3 forbids repeating it, while a Rocket.Chat client drops an indicator
   that is not renewed within 15 seconds, and a partner that goes offline never sends
   another state (§8). XEP-0085 §2 suggests `paused` after about 30 seconds.~~ 30 seconds,
-  and any presence from the partner clears it too, as Gajim does. A partner who types for
-  longer without pausing disappears from view early; Gajim users see the same. R3 now says
-  so.
+  and an `unavailable` or `error` presence from the partner clears it too, as Gajim does;
+  an available presence does not, since the partner may change status while typing. A
+  partner who types for longer without pausing disappears from view early; Gajim users see
+  the same. R3 now says so.
 - **Q6** ~~Rocket.Chat reports the same empty activity when the user sends the message and
   when they stop typing without sending, and the two can reach the server in either order.
   Should every stop send `<paused/>`, which puts a `paused` just before the `<active/>`
