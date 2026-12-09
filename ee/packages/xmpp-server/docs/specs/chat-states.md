@@ -46,7 +46,9 @@ to do.
   those 2 seconds, or a standalone `<active/>` in its place when R18 owes one, unless R8 has
   stopped chat states to that partner by then. A message sent within the window cancels
   that `<paused/>`; when it carries `<active/>` (R2), a stop that follows it sends nothing,
-  since `<active/>` is then the last state sent (XEP-0085 §2, §5.3).
+  since `<active/>` is then the last state sent. The window runs while R12 or R13 holds
+  sending back too: what is due at its end goes out only if sending is on by then
+  (XEP-0085 §2, §5.3).
 - **R18** The last state sent from a local user to a partner for a room is the last chat
   state that went out from that user to them for that room, standalone or on a message with
   a body; a message that goes out without one because of R8, R12 or R13 leaves it
@@ -153,11 +155,13 @@ to do.
   answers of R6 and R15 and out of the features R14 hashes. Once it is turned back on, a
   user still typing sends `<composing/>` at the next report, unless R1's once-per-change
   rule holds it back. A user not typing then, while `<composing/>` is the last state sent
-  (R18) from them to a partner for a room, MUST send that partner at once what R17 sends
-  at the end of its window: `<paused/>`, or a standalone `<active/>` when R18 owes one,
-  unless R8 has stopped chat states to that partner. A stop under R8 is kept, since it
-  records what the partner sends, not what we choose (XEP-0085 §2, §4; a Rocket.Chat
-  decision, as Matrix federation's `Federation_Service_EDU_Process_Typing`).
+  (R18) from them to a partner for a room, MUST send that partner what R17 sends at the end
+  of its window: `<paused/>`, or a standalone `<active/>` when R18 owes one, unless R8 has
+  stopped chat states to that partner. It goes out at once, in rooms as R7 sends it, unless
+  R17's window is still open, in which case R17 sends it at the window's end. A stop under
+  R8 is kept, since it records what the partner sends, not what we choose (XEP-0085 §2,
+  §4; a Rocket.Chat decision, as Matrix federation's
+  `Federation_Service_EDU_Process_Typing`).
 - **R13** A per-user preference, on by default, MUST let each local user stop sending chat
   states. It takes precedence over the requirements that send chat states (R1, R2, R7,
   R11, R17, R18). While it is off for a user, no chat state, `<active/>` included, is sent on their
