@@ -1,6 +1,9 @@
 import { Team } from '@rocket.chat/core-services';
+import { UserStatus } from '@rocket.chat/core-typings';
+import type { AtLeast, IRoom, ITeam, IUser, RoomType, SpotlightUser } from '@rocket.chat/core-typings';
 import { Users, Subscriptions as SubscriptionsRaw, Rooms } from '@rocket.chat/models';
 import { escapeRegExp } from '@rocket.chat/tools';
+import type { Filter } from 'mongodb';
 
 import { canAccessRoomAsync, roomAccessAttributes } from './authorization';
 import { settings } from '../settings';
@@ -10,8 +13,37 @@ import { trim } from '../../lib/utils/stringUtils';
 import { readSecondaryPreferred } from '../database/readSecondaryPreferred';
 import { db } from '../database/utils';
 
+type UserId = string | null | undefined;
+type SearchResult = AtLeast<SpotlightUser, '_id'> & { outside?: boolean; isTeam?: boolean };
+function getUserOptions() {
+	return {
+		limit: settings.get<number>('Number_of_users_autocomplete_suggestions'),
+		projection: {
+			username: 1,
+			nickname: 1,
+			name: 1,
+			status: 1,
+			statusText: 1,
+			avatarETag: 1,
+		},
+		sort: {
+			[settings.get('UI_Use_Real_Name') ? 'name' : 'username']: 1 as const,
+		},
+		readPreference: readSecondaryPreferred(db),
+	};
+}
+type SearchParams = {
+	text: string;
+	rid?: string;
+	usernames: string[];
+	users: SearchResult[];
+	options: ReturnType<typeof getUserOptions>;
+	insiderExtraQuery: Filter<IUser>[];
+	canListOutsiders: boolean;
+	mentions?: boolean;
+};
 export class Spotlight {
-	async fetchRooms(userId, rooms) {
+	async fetchRooms<T extends Pick<IRoom, 'lastMessage'>>(userId: UserId, rooms: T[]) {
 		if (!settings.get('Store_Last_Message') || (userId && (await hasPermissionAsync(userId, 'preview-c-room')))) {
 			return rooms;
 		}
@@ -22,7 +54,7 @@ export class Spotlight {
 		});
 	}
 
-	async searchRooms({ userId, text, includeFederatedRooms = false }) {
+	async searchRooms({ userId, text, includeFederatedRooms = false }: { userId: UserId; text: string; includeFederatedRooms?: boolean }) {
 		const regex = new RegExp(trim(escapeRegExp(text)), 'i');
 
 		const roomOptions = {
@@ -38,7 +70,7 @@ export class Spotlight {
 				prid: 1,
 			},
 			sort: {
-				name: 1,
+				name: 1 as const,
 			},
 			readPreference: readSecondaryPreferred(db),
 		};
@@ -55,20 +87,16 @@ export class Spotlight {
 			return [];
 		}
 
-		const searchableRoomTypeIds = roomCoordinator.searchableRoomTypes();
+		const searchableRoomTypeIds = roomCoordinator
+			.searchableRoomTypes()
+			.filter((id): id is RoomType => id === 'c' || id === 'p' || id === 'd' || id === 'l');
 
-		const [subscriptions, exactRoom] = await Promise.all([
-			SubscriptionsRaw.findByUserIdAndTypes(userId, searchableRoomTypeIds, {
-				projection: { rid: 1 },
-				readPreference: roomOptions.readPreference,
-			}).toArray(),
-			Rooms.findOneByNameAndType(text, searchableRoomTypeIds, roomOptions, includeFederatedRooms),
-		]);
+		const subscriptions = await SubscriptionsRaw.findByUserIdAndTypes(userId, searchableRoomTypeIds, {
+			projection: { rid: 1 },
+			readPreference: roomOptions.readPreference,
+		}).toArray();
 
 		const roomIds = subscriptions.map((s) => s.rid);
-		if (exactRoom) {
-			roomIds.push(exactRoom.rid);
-		}
 
 		return this.fetchRooms(
 			userId,
@@ -76,12 +104,11 @@ export class Spotlight {
 		);
 	}
 
-	mapOutsiders(u) {
-		u.outside = true;
-		return u;
+	mapOutsiders(u: SearchResult) {
+		return { ...u, outside: true };
 	}
 
-	processLimitAndUsernames(options, usernames, users) {
+	processLimitAndUsernames(options: SearchParams['options'], usernames: string[], users: SearchResult[]) {
 		// Reduce the results from the limit for the next query
 		options.limit -= users.length;
 
@@ -91,15 +118,15 @@ export class Spotlight {
 		}
 
 		// Prevent the next query to get the same users
-		usernames.push(...users.map((u) => u.username).filter((u) => !usernames.includes(u)));
+		usernames.push(...users.map((u) => u.username).filter((u): u is string => u !== undefined && !usernames.includes(u)));
 	}
 
-	async _searchInsiderUsers({ rid, text, usernames, options, users, insiderExtraQuery, match = { startsWith: false, endsWith: false } }) {
+	async _searchInsiderUsers({ rid, text, usernames, options, users, insiderExtraQuery }: SearchParams) {
 		// Get insiders first
 		if (rid) {
-			const searchFields = settings.get('Accounts_SearchFields').trim().split(',');
+			const searchFields = settings.get<string>('Accounts_SearchFields').trim().split(',');
 
-			users.push(...(await Users.findByActiveUsersExcept(text, usernames, options, searchFields, insiderExtraQuery, match).toArray()));
+			users.push(...(await Users.findByActiveUsersExcept(text, usernames, options, searchFields, insiderExtraQuery).toArray()));
 
 			// If the limit was reached, return
 			if (this.processLimitAndUsernames(options, usernames, users)) {
@@ -108,14 +135,24 @@ export class Spotlight {
 		}
 	}
 
-	async _searchConnectedUsers(userId, { text, usernames, options, users, match = { startsWith: false, endsWith: false } }, roomType) {
-		const searchFields = settings.get('Accounts_SearchFields').trim().split(',');
+	async _searchConnectedUsers(userId: string, { text, usernames, options, users }: SearchParams, roomType: RoomType) {
+		const searchFields = settings.get<string>('Accounts_SearchFields').trim().split(',');
 
 		users.push(
 			...(
-				await SubscriptionsRaw.findConnectedUsersExcept(userId, text, usernames, searchFields, {}, options.limit || 5, roomType, match, {
-					readPreference: options.readPreference,
-				})
+				await SubscriptionsRaw.findConnectedUsersExcept(
+					userId,
+					text,
+					usernames,
+					searchFields,
+					{},
+					options.limit || 5,
+					roomType,
+					undefined,
+					{
+						readPreference: options.readPreference,
+					},
+				)
 			).map(this.mapOutsiders),
 		);
 
@@ -125,12 +162,12 @@ export class Spotlight {
 		}
 	}
 
-	async _searchOutsiderUsers({ text, usernames, options, users, canListOutsiders, match = { startsWith: false, endsWith: false } }) {
+	async _searchOutsiderUsers({ text, usernames, options, users, canListOutsiders }: SearchParams) {
 		// Then get the outsiders if allowed
 		if (canListOutsiders) {
-			const searchFields = settings.get('Accounts_SearchFields').trim().split(',');
+			const searchFields = settings.get<string>('Accounts_SearchFields').trim().split(',');
 			users.push(
-				...(await Users.findByActiveUsersExcept(text, usernames, options, searchFields, undefined, match).toArray()).map(this.mapOutsiders),
+				...(await Users.findByActiveUsersExcept(text, usernames, options, searchFields, undefined).toArray()).map(this.mapOutsiders),
 			);
 
 			// If the limit was reached, return
@@ -140,16 +177,11 @@ export class Spotlight {
 		}
 	}
 
-	mapTeams(teams) {
-		return teams.map((t) => {
-			t.isTeam = true;
-			t.username = t.name;
-			t.status = 'online';
-			return t;
-		});
+	mapTeams(teams: ITeam[]) {
+		return teams.map((t) => ({ ...t, isTeam: true, username: t.name, status: UserStatus.ONLINE }));
 	}
 
-	async _searchTeams(userId, { text, options, users, mentions }) {
+	async _searchTeams(userId: string, { text, options, users, mentions }: SearchParams) {
 		if (!mentions || settings.get('Troubleshoot_Disable_Teams_Mention')) {
 			return users;
 		}
@@ -167,53 +199,53 @@ export class Spotlight {
 		return users;
 	}
 
-	async searchUsers({ userId, rid, text, usernames, mentions }) {
-		const users = [];
+	async searchUsers({
+		userId,
+		rid,
+		text,
+		usernames,
+		mentions,
+	}: {
+		userId: UserId;
+		rid?: string;
+		text: string;
+		usernames: string[];
+		mentions?: boolean;
+	}) {
+		const users: SearchResult[] = [];
 
-		const options = {
-			limit: settings.get('Number_of_users_autocomplete_suggestions'),
-			projection: {
-				username: 1,
-				nickname: 1,
-				name: 1,
-				status: 1,
-				statusText: 1,
-				avatarETag: 1,
-			},
-			sort: {
-				[settings.get('UI_Use_Real_Name') ? 'name' : 'username']: 1,
-			},
-			readPreference: readSecondaryPreferred(db),
-		};
+		const options = getUserOptions();
 
-		const room = await Rooms.findOneById(rid, { projection: { ...roomAccessAttributes, _id: 1, t: 1, uids: 1 } });
+		const room = rid ? await Rooms.findOneById(rid, { projection: { ...roomAccessAttributes, _id: 1, t: 1, uids: 1 } }) : null;
 
 		if (rid && !room) {
 			return users;
 		}
 
 		const canListOutsiders = !!userId && (await hasAllPermissionAsync(userId, ['view-outside-room', 'view-d-room']));
-		const canListInsiders = canListOutsiders || (rid && (await canAccessRoomAsync(room, { _id: userId })));
+		const canListInsiders = canListOutsiders || (room && (await canAccessRoomAsync(room, userId ? { _id: userId } : undefined)));
 
-		const insiderExtraQuery = [];
+		const insiderExtraQuery: Filter<IUser>[] = [];
 
-		if (rid) {
+		if (room) {
 			switch (room.t) {
 				case 'd':
 					insiderExtraQuery.push({
-						_id: { $in: room.uids.filter((id) => id !== userId) },
+						_id: { $in: (room.uids ?? []).filter((id) => id !== userId) },
 					});
 					break;
 				case 'l':
 					insiderExtraQuery.push({
 						_id: {
-							$in: (await SubscriptionsRaw.findByRoomId(room._id).toArray()).map((s) => s.u?._id).filter((id) => id && id !== userId),
+							$in: (await SubscriptionsRaw.findByRoomId(room._id, { projection: { 'u._id': 1 } }).toArray())
+								.map((s) => s.u?._id)
+								.filter((id) => id && id !== userId),
 						},
 					});
 					break;
 				default:
 					insiderExtraQuery.push({
-						__rooms: rid,
+						__rooms: room._id,
 					});
 					break;
 			}
@@ -264,7 +296,7 @@ export class Spotlight {
 			}
 
 			// Search for users that the requester has DMs with
-			if (await this._searchConnectedUsers(userId, searchParams, 'd')) {
+			if (userId && (await this._searchConnectedUsers(userId, searchParams, 'd'))) {
 				return users;
 			}
 		}
@@ -275,11 +307,11 @@ export class Spotlight {
 			if (await this._searchOutsiderUsers(searchParams)) {
 				return users;
 			}
-		} else if (await this._searchConnectedUsers(userId, searchParams, 'd')) {
+		} else if (userId && (await this._searchConnectedUsers(userId, searchParams, 'd'))) {
 			return users;
 		}
 
-		if (await this._searchTeams(userId, searchParams)) {
+		if (userId && (await this._searchTeams(userId, searchParams))) {
 			return users;
 		}
 

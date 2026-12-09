@@ -1,5 +1,7 @@
+import type { AtLeast, IMessage, IRoom, ISubscription, IUser, INotificationItemEmail } from '@rocket.chat/core-typings';
 import { escapeHTML } from '@rocket.chat/tools';
 
+import type { RoomIdentification } from '../../../../definition/IRoomTypeConfig';
 import { ltrim } from '../../../../lib/utils/stringUtils';
 import { settings } from '../../../settings';
 import { callbacks } from '../../callbacks';
@@ -8,6 +10,8 @@ import { metrics } from '../../metrics';
 import { roomCoordinator } from '../../rooms/roomCoordinator';
 import { getURL } from '../../utils/getURL';
 import * as Mailer from '../email/api';
+
+type EmailMessage = AtLeast<IMessage, '_id' | 'u' | 'msg' | 't' | 'attachments'>;
 
 let advice = '';
 let goToMessage = '';
@@ -18,15 +22,15 @@ Mailer.getTemplate('Email_Footer_Direct_Reply', (value) => {
 	advice = value;
 });
 
-export async function getEmailContent({ message, user, room }) {
-	const lng = user?.language || settings.get('Language') || 'en';
+export async function getEmailContent({ message, user, room }: { message: EmailMessage; user?: Pick<IUser, 'language'>; room: IRoom }) {
+	const lng = user?.language || settings.get<string>('Language') || 'en';
 
 	const roomName = escapeHTML(`#${await roomCoordinator.getRoomName(room.t, room)}`);
 	const userName = escapeHTML(settings.get('UI_Use_Real_Name') ? message.u.name || message.u.username : message.u.username);
 
 	const roomDirectives = roomCoordinator.getRoomDirectives(room.t);
 
-	const files = (message.files || [message.file]).filter((file) => file && file.typeGroup !== 'thumb');
+	const files = (message.files || [message.file]).filter((file): file is NonNullable<typeof file> => !!file && file.typeGroup !== 'thumb');
 	const hasFiles = files.length > 0;
 	const hasText = typeof message.msg === 'string' && message.msg.trim() !== '';
 	const isGroupChat = roomDirectives.isGroupChat(room);
@@ -107,7 +111,7 @@ export async function getEmailContent({ message, user, room }) {
 	return header;
 }
 
-const getButtonUrl = (room, subscription, message) => {
+const getButtonUrl = (room: IRoom, subscription: RoomIdentification, message: Pick<IMessage, '_id'>) => {
 	const basePath = roomCoordinator.getRouteLink(room.t, subscription);
 
 	const path = `${ltrim(basePath, '/')}?msg=${message._id}`;
@@ -126,11 +130,27 @@ const getButtonUrl = (room, subscription, message) => {
 	);
 };
 
-function generateNameEmail(name, email) {
+function generateNameEmail(name: string | undefined, email: string) {
 	return `${String(name).replace(/@/g, '%40').replace(/[<>,]/g, '')} <${email}>`;
 }
 
-export async function getEmailData({ message, receiver, sender, subscription, room, emailAddress, hasMentionToUser }) {
+export async function getEmailData({
+	message,
+	receiver,
+	sender,
+	subscription,
+	room,
+	emailAddress,
+	hasMentionToUser,
+}: {
+	message: EmailMessage;
+	receiver: Pick<IUser, 'language' | 'name' | 'username'>;
+	sender: Pick<IUser, '_id' | 'emails'>;
+	subscription: RoomIdentification;
+	room: IRoom;
+	emailAddress: string;
+	hasMentionToUser: boolean;
+}) {
 	const username = settings.get('UI_Use_Real_Name') ? message.u.name || message.u.username : message.u.username;
 	let subjectKey = 'Offline_Mention_All_Email';
 
@@ -140,7 +160,7 @@ export async function getEmailData({ message, receiver, sender, subscription, ro
 		subjectKey = 'Offline_Mention_Email';
 	}
 
-	const emailSubject = Mailer.replace(settings.get(subjectKey), {
+	const emailSubject = Mailer.replace(settings.get<string>(subjectKey), {
 		user: username,
 		room: await roomCoordinator.getRoomName(room.t, room),
 	});
@@ -154,36 +174,36 @@ export async function getEmailData({ message, receiver, sender, subscription, ro
 
 	const receiverName = settings.get('UI_Use_Real_Name') ? receiver.name || receiver.username : receiver.username;
 
-	const email = {
-		from: generateNameEmail(username, settings.get('From_Email')),
+	const email: INotificationItemEmail['data'] & { headers: Record<string, string> } = {
+		from: generateNameEmail(username, settings.get<string>('From_Email')),
 		to: generateNameEmail(receiverName, emailAddress),
 		subject: emailSubject,
-		html: content + goToMessage + (settings.get('Direct_Reply_Enable') ? advice : ''),
+		html: content + goToMessage + (settings.get<boolean>('Direct_Reply_Enable') ? advice : ''),
 		data: {
 			room_path,
 		},
 		headers: {},
 	};
 
-	if (sender.emails?.length > 0 && settings.get('Add_Sender_To_ReplyTo')) {
+	if (sender.emails?.length && settings.get('Add_Sender_To_ReplyTo')) {
 		const [senderEmail] = sender.emails;
 		email.headers['Reply-To'] = generateNameEmail(username, senderEmail.address);
 	}
 
 	// If direct reply enabled, email content with headers
-	if (settings.get('Direct_Reply_Enable')) {
-		const replyto = settings.get('Direct_Reply_ReplyTo') || settings.get('Direct_Reply_Username');
+	if (settings.get<boolean>('Direct_Reply_Enable')) {
+		const replyto = settings.get<string>('Direct_Reply_ReplyTo') || settings.get<string>('Direct_Reply_Username');
 
+		const separator = settings.get<string>('Direct_Reply_Separator');
 		// Reply-To header with format "username+messageId@domain"
-		email.headers['Reply-To'] = `${replyto.split('@')[0].split(settings.get('Direct_Reply_Separator'))[0]}${settings.get(
-			'Direct_Reply_Separator',
-		)}${message.tmid || message._id}@${replyto.split('@')[1]}`;
+		email.headers['Reply-To'] =
+			`${replyto.split('@')[0].split(separator)[0]}${separator}${message.tmid || message._id}@${replyto.split('@')[1]}`;
 	}
 
 	return email;
 }
 
-export function sendEmailFromData(data) {
+export function sendEmailFromData(data: INotificationItemEmail['data']) {
 	return Mailer.send(data).then(() => {
 		metrics.notificationsSent.inc({ notification_type: 'email' });
 		metrics.notificationsSentTotal.inc({ notification_type: 'email' });
@@ -200,6 +220,16 @@ export function shouldNotifyEmail({
 	hasReplyToThread,
 	roomType,
 	isThread,
+}: {
+	disableAllMessageNotifications: boolean;
+	statusConnection?: string;
+	emailNotifications: ISubscription['emailNotifications'];
+	isHighlighted: boolean;
+	hasMentionToUser: boolean;
+	hasMentionToAll: boolean;
+	hasReplyToThread: boolean;
+	roomType: IRoom['t'];
+	isThread: boolean;
 }) {
 	// email notifications are disabled globally
 	if (!settings.get('Accounts_AllowEmailNotifications')) {

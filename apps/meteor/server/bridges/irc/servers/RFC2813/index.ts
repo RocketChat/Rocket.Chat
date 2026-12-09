@@ -1,28 +1,34 @@
 import { EventEmitter } from 'node:events';
 import net from 'node:net';
-import util from 'node:util';
 
 import { Logger } from '@rocket.chat/logger';
 
-import localCommandHandlers from './localCommandHandlers';
+import localHandlers from './localCommandHandlers';
 import parseMessage from './parseMessage';
-import peerCommandHandlers from './peerCommandHandlers';
+import peerHandlers from './peerCommandHandlers';
 
 const logger = new Logger('IRC Server');
 
-class RFC2813 {
-	constructor(config) {
-		this.config = config;
+type Config = {
+	server: { host: string; port: number; name: string; description: string };
+	passwords: { local: string };
+};
+const peerCommandHandlers: Record<string, (this: RFC2813, message: ReturnType<typeof parseMessage>) => unknown> = peerHandlers;
+const localCommandHandlers: Record<string, (this: RFC2813, parameters: unknown, handler: RFC2813) => void> = localHandlers;
 
-		// Hold registered state
-		this.registerSteps = [];
-		this.isRegistered = false;
+class RFC2813 extends EventEmitter {
+	registerSteps: string[] = [];
 
-		// Hold peer server information
-		this.serverPrefix = null;
+	isRegistered = false;
 
-		// Hold the buffer while receiving
-		this.receiveBuffer = Buffer.from('');
+	serverPrefix: string | null = null;
+
+	private receiveBuffer = '';
+
+	private socket?: net.Socket;
+
+	constructor(readonly config: Config) {
+		super();
 	}
 
 	/**
@@ -44,12 +50,13 @@ class RFC2813 {
 		this.socket.on('close', () => this.log({ msg: 'Connection Closed' }));
 		// Setup local
 		this.on('onReceiveFromLocal', this.onReceiveFromLocal.bind(this));
+		return this.socket;
 	}
 
 	/**
 	 * Log helper
 	 */
-	log(message) {
+	log(message: string | Record<string, unknown>) {
 		// TODO logger: debug?
 		if (typeof message === 'string') {
 			logger.info({ msg: message });
@@ -69,11 +76,8 @@ class RFC2813 {
 			port: this.config.server.port,
 		});
 
-		if (!this.socket) {
-			this.setupSocket();
-		}
-
-		this.socket.connect(this.config.server.port, this.config.server.host);
+		const socket = this.socket ?? this.setupSocket();
+		socket.connect(this.config.server.port, this.config.server.host);
 	}
 
 	/**
@@ -111,7 +115,7 @@ class RFC2813 {
 	/**
 	 * Sends a command message through the socket
 	 */
-	write(command) {
+	write(command: { command: string; prefix?: string; parameters?: string[]; trailer?: string }) {
 		let buffer = command.prefix ? `:${command.prefix} ` : '';
 		buffer += command.command;
 
@@ -125,6 +129,7 @@ class RFC2813 {
 
 		this.log({ msg: 'Sending Command', buffer });
 
+		if (!this.socket) throw new Error('IRC socket is not connected');
 		return this.socket.write(`${buffer}\r\n`);
 	}
 
@@ -135,14 +140,9 @@ class RFC2813 {
 	 *
 	 *
 	 */
-	onReceiveFromPeer(chunk) {
-		if (typeof chunk === 'string') {
-			this.receiveBuffer += chunk;
-		} else {
-			this.receiveBuffer = Buffer.concat([this.receiveBuffer, chunk]);
-		}
-
-		const lines = this.receiveBuffer.toString().split(/\r\n|\r|\n|\u0007/); // oxlint-disable-line no-control-regex
+	onReceiveFromPeer(chunk: string) {
+		this.receiveBuffer += chunk;
+		const lines = this.receiveBuffer.split(/\r\n|\r|\n|\u0007/); // oxlint-disable-line no-control-regex
 
 		// If the buffer does not end with \r\n, more chunks are coming
 		if (lines.pop()) {
@@ -150,13 +150,13 @@ class RFC2813 {
 		}
 
 		// Reset the buffer
-		this.receiveBuffer = Buffer.from('');
+		this.receiveBuffer = '';
 
 		lines.forEach((line) => {
 			if (line.length && !line.startsWith('a')) {
 				const parsedMessage = parseMessage(line);
 
-				if (peerCommandHandlers[parsedMessage.command]) {
+				if (Object.hasOwn(peerCommandHandlers, parsedMessage.command)) {
 					this.log({ msg: 'Handling peer message', line });
 
 					const command = peerCommandHandlers[parsedMessage.command].call(this, parsedMessage);
@@ -179,8 +179,8 @@ class RFC2813 {
 	 *
 	 *
 	 */
-	onReceiveFromLocal(command, parameters) {
-		if (localCommandHandlers[command]) {
+	onReceiveFromLocal(command: string, parameters: unknown) {
+		if (Object.hasOwn(localCommandHandlers, command)) {
 			this.log({ msg: 'Handling local command', command });
 
 			localCommandHandlers[command].call(this, parameters, this);
@@ -189,7 +189,5 @@ class RFC2813 {
 		}
 	}
 }
-
-util.inherits(RFC2813, EventEmitter);
 
 export default RFC2813;
