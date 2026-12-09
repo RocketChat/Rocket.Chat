@@ -104,30 +104,36 @@ const isNotNullOrUndefined = (value: unknown): boolean => value !== null && valu
 // In a previous version of the app, some values were being set to null.
 // This is a workaround to remove those null values.
 // A migration script should be created to remove this code.
-export const removePossibleNullMessageValues = <TMessage extends IMessage = IMessage>({
-	editedBy,
-	editedAt,
-	emoji,
-	avatar,
-	alias,
-	customFields,
-	groupable,
-	attachments,
-	reactions,
-	...message
-	// oxlint-disable-next-line typescript/no-unsafe-return -- rebuilds the message without its null fields; the spread cannot be typed back to TMessage
-}: any): TMessage => ({
-	...message,
-	...(isNotNullOrUndefined(editedBy) && { editedBy }),
-	...(isNotNullOrUndefined(editedAt) && { editedAt }),
-	...(isNotNullOrUndefined(emoji) && { emoji }),
-	...(isNotNullOrUndefined(avatar) && { avatar }),
-	...(isNotNullOrUndefined(alias) && { alias }),
-	...(isNotNullOrUndefined(customFields) && { customFields }),
-	...(isNotNullOrUndefined(groupable) && { groupable }),
-	...(isNotNullOrUndefined(attachments) && { attachments }),
-	...(isNotNullOrUndefined(reactions) && { reactions }),
-});
+export const removePossibleNullMessageValues = <TMessage extends IMessage = IMessage>(message: TMessage): TMessage => {
+	const m = message as Record<string, unknown>;
+	if (
+		m.editedBy !== null &&
+		m.editedAt !== null &&
+		m.emoji !== null &&
+		m.avatar !== null &&
+		m.alias !== null &&
+		m.customFields !== null &&
+		m.groupable !== null &&
+		m.attachments !== null &&
+		m.reactions !== null
+	) {
+		return message;
+	}
+
+	const { editedBy, editedAt, emoji, avatar, alias, customFields, groupable, attachments, reactions, ...rest } = m;
+	return {
+		...rest,
+		...(isNotNullOrUndefined(editedBy) && { editedBy }),
+		...(isNotNullOrUndefined(editedAt) && { editedAt }),
+		...(isNotNullOrUndefined(emoji) && { emoji }),
+		...(isNotNullOrUndefined(avatar) && { avatar }),
+		...(isNotNullOrUndefined(alias) && { alias }),
+		...(isNotNullOrUndefined(customFields) && { customFields }),
+		...(isNotNullOrUndefined(groupable) && { groupable }),
+		...(isNotNullOrUndefined(attachments) && { attachments }),
+		...(isNotNullOrUndefined(reactions) && { reactions }),
+	} as TMessage;
+};
 
 const textToMessageToken = (textOrRoot: string | Root, parseOptions: Options): Root => {
 	if (!textOrRoot) {

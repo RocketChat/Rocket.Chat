@@ -19,6 +19,7 @@ export const useUserTeamsQuery = <TData = ITeam[]>(userId: string, options: User
 			const response = await userTeamsListEndpoint({ userId });
 			return response.teams;
 		},
+		staleTime: 30_000,
 		...options,
 	});
 };
