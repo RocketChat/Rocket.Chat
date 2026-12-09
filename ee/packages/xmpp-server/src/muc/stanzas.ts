@@ -9,7 +9,15 @@ export type MucRole = 'moderator' | 'participant' | 'visitor';
 export type MucAffiliation = 'owner' | 'admin' | 'member' | 'none';
 
 /** The XEP-0045 status codes this server sends or reads. */
-export const MUC_STATUS = { nonAnonymous: 100, selfPresence: 110, logged: 170, banned: 301, kicked: 307 } as const;
+export const MUC_STATUS = {
+	nonAnonymous: 100,
+	selfPresence: 110,
+	logged: 170,
+	nowNonAnonymous: 172,
+	nowSemiAnonymous: 173,
+	banned: 301,
+	kicked: 307,
+} as const;
 
 export type MucStatusCode = (typeof MUC_STATUS)[keyof typeof MUC_STATUS];
 
@@ -41,6 +49,15 @@ export function buildOccupantPresence(params: {
 	}
 
 	return xml('presence', { from: `${params.roomJid}/${params.nick}`, to: params.to, type: params.type }, x);
+}
+
+/** Tells an occupant the room's configuration changed in a way that affects their privacy (XEP-0045 §10.2.1) */
+export function buildConfigChangeMessage(params: { roomJid: string; to: string; statusCodes: MucStatusCode[] }): Element {
+	const x = xml('x', { xmlns: NS_MUC_USER });
+	for (const code of params.statusCodes) {
+		x.cnode(xml('status', { code: String(code) }));
+	}
+	return xml('message', { from: params.roomJid, to: params.to, type: 'groupchat' }, x);
 }
 
 /** Builds a groupchat message reflected from a room occupant to a recipient. */

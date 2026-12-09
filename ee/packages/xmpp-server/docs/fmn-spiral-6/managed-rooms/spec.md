@@ -55,6 +55,10 @@ and lets them change it, rather than keeping a second copy in the protocol core.
     panel's "Show members' addresses to moderators only" toggle. The toggle MUST be shown only for
     a room this server hosts over XMPP, and `rooms.saveRoomSettings` MUST refuse the setting
     (`xmppWhois`, `anyone` or `moderators`) for any other room.
+  - When the setting changes while the room has remote occupants, each of them MUST receive a
+    groupchat message from the room with status code 173 (now semi-anonymous) or 172 (now
+    non-anonymous), XEP-0045 §10.2.1, followed by every other occupant's presence as the new
+    setting shows it, so a participant's client replaces the real JIDs it was shown before.
 
 **Affiliations and roles**
 

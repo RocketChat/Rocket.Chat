@@ -9,6 +9,7 @@ import { buildRegisterForm, buildRegistered, parseRegisterQuery } from './regist
 import { roleOf, seesRealJids } from './standing';
 import type { MucRoomSettings, MucStanding } from './standing';
 import {
+	buildConfigChangeMessage,
 	buildGroupchatMessage,
 	buildMediatedInvite,
 	buildOccupantPresence,
@@ -142,7 +143,25 @@ export class MucRoom {
 
 	/** Takes the room's type as its Rocket.Chat settings give it (fmn-spiral-6 managed-rooms R1, R4) */
 	configure(settings: MucRoomSettings): void {
+		const nonAnonymousBefore = this.settings.whois !== 'moderators';
 		this.settings = { ...settings };
+		const nonAnonymous = this.settings.whois !== 'moderators';
+		if (nonAnonymous !== nonAnonymousBefore) {
+			this.announceWhoSeesRealJids(nonAnonymous);
+		}
+	}
+
+	/** Tells each remote occupant who now sees real JIDs, and shows them every other occupant as the new setting allows (R4) */
+	private announceWhoSeesRealJids(nonAnonymous: boolean): void {
+		const statusCodes = [nonAnonymous ? MUC_STATUS.nowNonAnonymous : MUC_STATUS.nowSemiAnonymous];
+		for (const recipient of this.remoteOccupants()) {
+			this.deps.send(buildConfigChangeMessage({ roomJid: this.roomJid, to: recipient.realJid, statusCodes }));
+			for (const occupant of this.occupants.values()) {
+				if (occupant !== recipient) {
+					this.deps.send(this.presenceFor(occupant, recipient));
+				}
+			}
+		}
 	}
 
 	get roomJid(): string {

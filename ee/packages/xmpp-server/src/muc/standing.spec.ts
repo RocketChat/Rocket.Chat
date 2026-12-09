@@ -223,4 +223,39 @@ describe('managed rooms (fmn-spiral-6 managed-rooms)', () => {
 
 		expect(itemSeenBy(sent, 'bob@other.tld/pc', 'alice')?.jid).toBe('alice@remote.tld/pc');
 	});
+
+	it('tells occupants a room turned semi-anonymous and shows participants the others without their real JIDs (R4)', async () => {
+		const { room, sent } = setup({ authorizeJoin: authorizeAs({ 'alice@remote.tld': { affiliation: 'admin' } }) });
+		room.addLocalOccupant({ nick: 'diego', realJid: 'diego@rc.tld/rocketchat' });
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@other.tld/pc', 'bob'));
+		expect(itemSeenBy(sent, 'bob@other.tld/pc', 'diego')?.jid).toBe('diego@rc.tld/rocketchat');
+		sent.length = 0;
+
+		room.configure({ whois: 'moderators' });
+
+		const notices = sent.filter((stanza) => stanza.name === 'message' && stanza.attrs.from === ROOM);
+		expect(notices.map((stanza) => [stanza.attrs.to, statusCodes(stanza)])).toEqual([
+			['alice@remote.tld/pc', ['173']],
+			['bob@other.tld/pc', ['173']],
+		]);
+		expect(itemSeenBy(sent, 'bob@other.tld/pc', 'diego')?.jid).toBeUndefined();
+		expect(itemSeenBy(sent, 'bob@other.tld/pc', 'alice')?.jid).toBeUndefined();
+		expect(itemSeenBy(sent, 'alice@remote.tld/pc', 'bob')?.jid).toBe('bob@other.tld/pc');
+	});
+
+	it('tells occupants a room turned non-anonymous and shows everyone the real JIDs, and says nothing when the setting stays (R4)', async () => {
+		const { room, sent } = setup({ settings: { whois: 'moderators' }, authorizeJoin: authorizeAs({}) });
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@other.tld/pc', 'bob'));
+		sent.length = 0;
+
+		room.configure({ whois: 'moderators', moderated: true });
+		expect(sent).toEqual([]);
+
+		room.configure({ whois: 'anyone' });
+
+		expect(statusCodes(sent.find((stanza) => stanza.name === 'message' && stanza.attrs.to === 'bob@other.tld/pc'))).toEqual(['172']);
+		expect(itemSeenBy(sent, 'bob@other.tld/pc', 'alice')?.jid).toBe('alice@remote.tld/pc');
+	});
 });
