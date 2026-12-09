@@ -102,9 +102,9 @@ class Bridge {
 		logger.info(message);
 	}
 
-	logQueue(message: string | object) {
+	logQueue(message: unknown) {
 		// TODO logger: debug?
-		queueLogger.info(message);
+		queueLogger.info(typeof message === 'object' && message !== null ? message : String(message));
 	}
 
 	private local<K extends keyof LocalHandlers>(command: K) {
@@ -139,7 +139,7 @@ class Bridge {
 		try {
 			await item.run();
 		} catch (e) {
-			this.logQueue(e instanceof Error ? e : String(e));
+			this.logQueue(e);
 		}
 
 		// Keep the queue going
