@@ -21,9 +21,9 @@ export const initialsAvatar = (displayName: string): string => {
 	const hue = [...displayName].reduce((hash, character) => (hash * 31 + character.charCodeAt(0)) % 360, 0);
 	const initials = displayName
 		.split(' ')
-		.map((word) => word[0])
-		.join('')
+		.map((word) => [...word][0])
 		.slice(0, 2)
+		.join('')
 		.replaceAll('&', '&amp;')
 		.replaceAll('<', '&lt;');
 	const markup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="hsl(${hue} 65% 52%)"/><text x="32" y="41" font-family="sans-serif" font-size="24" font-weight="600" fill="white" text-anchor="middle">${initials}</text></svg>`;
