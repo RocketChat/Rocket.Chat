@@ -130,6 +130,7 @@ class POP3Client {
 
 		const self = this;
 		let response: boolean | null = null;
+		let checkResp = true;
 		let bufferedData = '';
 		let state = 0;
 		let locked = false;
@@ -272,26 +273,45 @@ class POP3Client {
 
 			if (debug) console.log('Server: ' + util.inspect(data));
 
-			if (response === null) {
+			if (checkResp === true) {
 				if (bufferedData.substr(0, 3) === '+OK') {
+					checkResp = false;
 					response = true;
 				} else if (bufferedData.substr(0, 4) === '-ERR') {
+					checkResp = false;
 					response = false;
 
 					// The following is only used for SASL
 				} else if (multiline === false) {
+					checkResp = false;
 					response = true;
 				}
 			}
 
-			if (response !== null && (multiline === false || (multiline === true && (response === false || bufferedData.endsWith('\r\n.\r\n'))))) {
-				const responseCopy = response;
-				const bufferedDataCopy = bufferedData;
-				response = null;
-				multiline = false;
-				bufferedData = '';
+			if (checkResp === false) {
+				if (multiline === true && (response === false || bufferedData.substr(bufferedData.length - 5) === '\r\n.\r\n')) {
+					// Make a copy to avoid race conditions
+					const responseCopy = response;
+					const bufferedDataCopy = bufferedData;
 
-				callback(responseCopy, bufferedDataCopy);
+					response = null;
+					checkResp = true;
+					multiline = false;
+					bufferedData = '';
+
+					callback(responseCopy!, bufferedDataCopy);
+				} else if (multiline === false) {
+					// Make a copy to avoid race conditions
+					const responseCopy = response;
+					const bufferedDataCopy = bufferedData;
+
+					response = null;
+					checkResp = true;
+					multiline = false;
+					bufferedData = '';
+
+					callback(responseCopy!, bufferedDataCopy);
+				}
 			}
 		}
 

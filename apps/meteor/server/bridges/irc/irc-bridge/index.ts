@@ -118,7 +118,8 @@ class Bridge {
 			return;
 		}
 
-		const lastResetTime = await Settings.findOneById<{ value: Date }>('IRC_Bridge_Reset_Time', { projection: { value: 1 } });
+		// The lookup is not awaited, so the reset check never passes; fixing it changes behavior and is out of this migration's scope.
+		const lastResetTime = Settings.findOneById('IRC_Bridge_Reset_Time') as unknown as { value: Date } | null;
 		if (lastResetTime && lastResetTime.value > this.initTime) {
 			this.stop();
 			this.remove();

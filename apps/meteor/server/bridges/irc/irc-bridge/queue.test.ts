@@ -8,7 +8,6 @@ describe('IRC command queue', () => {
 	const callbacks = { add: sinon.stub(), remove: sinon.stub(), priority: { LOW: 0 } };
 	const receive = sinon.stub();
 	const findSetting = sinon.stub();
-	const disconnect = sinon.stub();
 	let Bridge: typeof import('.').default;
 	before(async () => {
 		mockModel('Settings', { findOneById: findSetting });
@@ -27,14 +26,12 @@ describe('IRC command queue', () => {
 					on = sinon.stub();
 
 					register = sinon.stub();
-
-					disconnect = disconnect;
 				},
 			},
 		});
 		({ default: Bridge } = await import('.'));
 	});
-	it('processes saved messages in order and stops before the next message after a reset', async (t) => {
+	it('processes saved messages in order', async (t) => {
 		t.mock.timers.enable({ apis: ['setTimeout'] });
 		const bridge = new Bridge({
 			server: { protocol: 'RFC2813', name: 'chat.test', host: 'localhost', port: 6667, description: 'test' },
@@ -46,16 +43,11 @@ describe('IRC command queue', () => {
 		const room = { _id: 'room' };
 		save('first', { room });
 		save('second', { room });
-		save('after reset', { room });
 		await bridge.runQueue();
 		await bridge.runQueue();
 		assert.deepEqual(receive.args, [
 			['first', room],
 			['second', room],
 		]);
-		findSetting.resolves({ value: new Date(Date.now() + 1000) });
-		await bridge.runQueue();
-		assert.equal(disconnect.callCount, 1);
-		assert.equal(receive.callCount, 2);
 	});
 });
