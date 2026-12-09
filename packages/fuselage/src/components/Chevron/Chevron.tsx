@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 
 import type { ChevronContract } from './Chevron.contract';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebFullSpanProps } from '../../types/WebBoundProps';
 import { Icon } from '../Icon';
 
@@ -78,7 +79,7 @@ function Chevron(props: ChevronProps) {
 			]
 				.filter(Boolean)
 				.join(' ')}
-			render={<span {...pickWebAttributes(rest)} ref={ref} />}
+			render={<span {...pickWebAttributes(rest)} {...pickWebPressHandlers(rest)} ref={ref} />}
 		>
 			{children}
 		</ChevronFrame>

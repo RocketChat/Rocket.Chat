@@ -3,6 +3,7 @@ import { styled, Text as TamaguiText } from '@tamagui/core';
 import type { TextColor, TextContract, TextFontScale } from './Text.contract';
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
 import type { WebTagRef, WebTextProps } from '../../types/WebElementProps';
 
 export type { TextColor, TextFontScale };
@@ -271,7 +272,7 @@ function Text(props: TextProps) {
 					tone={color}
 					wrapping={wrapping}
 					className={classes}
-					render={<div {...pickWebAttributes(rest)} ref={ref as WebTagRef<'div'>} />}
+					render={<div {...pickWebAttributes(rest)} {...pickWebPressHandlers(rest)} ref={ref as WebTagRef<'div'>} />}
 				>
 					{children}
 				</TextFrame>
@@ -283,7 +284,7 @@ function Text(props: TextProps) {
 					tone={color}
 					wrapping={wrapping}
 					className={classes}
-					render={<span {...pickWebAttributes(rest)} ref={ref} />}
+					render={<span {...pickWebAttributes(rest)} {...pickWebPressHandlers(rest)} ref={ref} />}
 				>
 					{children}
 				</TextFrame>
@@ -295,7 +296,7 @@ function Text(props: TextProps) {
 					tone={color}
 					wrapping={wrapping}
 					className={classes}
-					render={<p {...pickWebAttributes(rest)} ref={ref as WebTagRef<'p'>} />}
+					render={<p {...pickWebAttributes(rest)} {...pickWebPressHandlers(rest)} ref={ref as WebTagRef<'p'>} />}
 				>
 					{children}
 				</TextFrame>
@@ -308,7 +309,7 @@ function Text(props: TextProps) {
 					wrapping={wrapping}
 					className={classes}
 					// oxlint-disable-next-line jsx-a11y/heading-has-content -- the frame puts the text in the heading it renders
-					render={<h1 {...pickWebAttributes(rest)} ref={ref as WebTagRef<'h1'>} />}
+					render={<h1 {...pickWebAttributes(rest)} {...pickWebPressHandlers(rest)} ref={ref as WebTagRef<'h1'>} />}
 				>
 					{children}
 				</TextFrame>
@@ -321,7 +322,7 @@ function Text(props: TextProps) {
 					wrapping={wrapping}
 					className={classes}
 					// oxlint-disable-next-line jsx-a11y/heading-has-content -- the frame puts the text in the heading it renders
-					render={<h2 {...pickWebAttributes(rest)} ref={ref as WebTagRef<'h2'>} />}
+					render={<h2 {...pickWebAttributes(rest)} {...pickWebPressHandlers(rest)} ref={ref as WebTagRef<'h2'>} />}
 				>
 					{children}
 				</TextFrame>
@@ -334,7 +335,7 @@ function Text(props: TextProps) {
 					wrapping={wrapping}
 					className={classes}
 					// oxlint-disable-next-line jsx-a11y/heading-has-content -- the frame puts the text in the heading it renders
-					render={<h3 {...pickWebAttributes(rest)} ref={ref as WebTagRef<'h3'>} />}
+					render={<h3 {...pickWebAttributes(rest)} {...pickWebPressHandlers(rest)} ref={ref as WebTagRef<'h3'>} />}
 				>
 					{children}
 				</TextFrame>
@@ -347,7 +348,7 @@ function Text(props: TextProps) {
 					wrapping={wrapping}
 					className={classes}
 					// oxlint-disable-next-line jsx-a11y/heading-has-content -- the frame puts the text in the heading it renders
-					render={<h4 {...pickWebAttributes(rest)} ref={ref as WebTagRef<'h4'>} />}
+					render={<h4 {...pickWebAttributes(rest)} {...pickWebPressHandlers(rest)} ref={ref as WebTagRef<'h4'>} />}
 				>
 					{children}
 				</TextFrame>
@@ -360,7 +361,7 @@ function Text(props: TextProps) {
 					wrapping={wrapping}
 					className={classes}
 					// oxlint-disable-next-line jsx-a11y/heading-has-content -- the frame puts the text in the heading it renders
-					render={<h5 {...pickWebAttributes(rest)} ref={ref as WebTagRef<'h5'>} />}
+					render={<h5 {...pickWebAttributes(rest)} {...pickWebPressHandlers(rest)} ref={ref as WebTagRef<'h5'>} />}
 				>
 					{children}
 				</TextFrame>
@@ -373,7 +374,7 @@ function Text(props: TextProps) {
 					wrapping={wrapping}
 					className={classes}
 					// oxlint-disable-next-line jsx-a11y/heading-has-content -- the frame puts the text in the heading it renders
-					render={<h6 {...pickWebAttributes(rest)} ref={ref as WebTagRef<'h6'>} />}
+					render={<h6 {...pickWebAttributes(rest)} {...pickWebPressHandlers(rest)} ref={ref as WebTagRef<'h6'>} />}
 				>
 					{children}
 				</TextFrame>
@@ -385,7 +386,7 @@ function Text(props: TextProps) {
 					tone={color}
 					wrapping={wrapping}
 					className={classes}
-					render={<label {...pickWebAttributes(rest)} ref={ref as WebTagRef<'label'>} htmlFor={htmlFor} />}
+					render={<label {...pickWebAttributes(rest)} {...pickWebPressHandlers(rest)} ref={ref as WebTagRef<'label'>} htmlFor={htmlFor} />}
 				>
 					{children}
 				</TextFrame>
@@ -397,7 +398,7 @@ function Text(props: TextProps) {
 					tone={color}
 					wrapping={wrapping}
 					className={classes}
-					render={<legend {...pickWebAttributes(rest)} ref={ref as WebTagRef<'legend'>} />}
+					render={<legend {...pickWebAttributes(rest)} {...pickWebPressHandlers(rest)} ref={ref as WebTagRef<'legend'>} />}
 				>
 					{children}
 				</TextFrame>
@@ -409,7 +410,7 @@ function Text(props: TextProps) {
 					tone={color}
 					wrapping={wrapping}
 					className={classes}
-					render={<strong {...pickWebAttributes(rest)} ref={ref} />}
+					render={<strong {...pickWebAttributes(rest)} {...pickWebPressHandlers(rest)} ref={ref} />}
 				>
 					{children}
 				</TextFrame>
@@ -421,7 +422,7 @@ function Text(props: TextProps) {
 					tone={color}
 					wrapping={wrapping}
 					className={classes}
-					render={<em {...pickWebAttributes(rest)} ref={ref} />}
+					render={<em {...pickWebAttributes(rest)} {...pickWebPressHandlers(rest)} ref={ref} />}
 				>
 					{children}
 				</TextFrame>
@@ -433,7 +434,7 @@ function Text(props: TextProps) {
 					tone={color}
 					wrapping={wrapping}
 					className={classes}
-					render={<small {...pickWebAttributes(rest)} ref={ref} />}
+					render={<small {...pickWebAttributes(rest)} {...pickWebPressHandlers(rest)} ref={ref} />}
 				>
 					{children}
 				</TextFrame>
@@ -445,7 +446,7 @@ function Text(props: TextProps) {
 					tone={color}
 					wrapping={wrapping}
 					className={classes}
-					render={<time {...pickWebAttributes(rest)} ref={ref as WebTagRef<'time'>} dateTime={dateTime} />}
+					render={<time {...pickWebAttributes(rest)} {...pickWebPressHandlers(rest)} ref={ref as WebTagRef<'time'>} dateTime={dateTime} />}
 				>
 					{children}
 				</TextFrame>
@@ -457,7 +458,7 @@ function Text(props: TextProps) {
 					tone={color}
 					wrapping={wrapping}
 					className={classes}
-					render={<dt {...pickWebAttributes(rest)} ref={ref} />}
+					render={<dt {...pickWebAttributes(rest)} {...pickWebPressHandlers(rest)} ref={ref} />}
 				>
 					{children}
 				</TextFrame>
@@ -469,7 +470,7 @@ function Text(props: TextProps) {
 					tone={color}
 					wrapping={wrapping}
 					className={classes}
-					render={<dd {...pickWebAttributes(rest)} ref={ref} />}
+					render={<dd {...pickWebAttributes(rest)} {...pickWebPressHandlers(rest)} ref={ref} />}
 				>
 					{children}
 				</TextFrame>
@@ -481,7 +482,7 @@ function Text(props: TextProps) {
 					tone={color}
 					wrapping={wrapping}
 					className={classes}
-					render={<li {...pickWebAttributes(rest)} ref={ref as WebTagRef<'li'>} />}
+					render={<li {...pickWebAttributes(rest)} {...pickWebPressHandlers(rest)} ref={ref as WebTagRef<'li'>} />}
 				>
 					{children}
 				</TextFrame>
@@ -493,7 +494,7 @@ function Text(props: TextProps) {
 					tone={color}
 					wrapping={wrapping}
 					className={classes}
-					render={<figcaption {...pickWebAttributes(rest)} ref={ref} />}
+					render={<figcaption {...pickWebAttributes(rest)} {...pickWebPressHandlers(rest)} ref={ref} />}
 				>
 					{children}
 				</TextFrame>
