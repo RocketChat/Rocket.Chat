@@ -1,0 +1,42 @@
+ee/packages/xmpp-server/docs/specs/chat-states.md
+  s_25c200debd5f6a::t_53e0f4cd4a1669 27-30,46-57,61-73,78-91,143,145-147,162-163,166-174,196-197,205-218,222-233,302-305,380-383,419-420,425-430
+  s_25c200debd5f6a::t_09a62d54a2f113 99-113,151-153,155-161,329-331
+  s_25c200debd5f6a::t_107a2777cda674 416-417
+  s_25c200debd5f6a::t_1e8db4a413ba2a 131-132
+  s_25c200debd5f6a::t_3939523020e68d 264-266
+  s_25c200debd5f6a::t_901cf2c0c9a213 308-311,313,327-328
+  s_25c200debd5f6a::t_feb79fd0374df4 321-325
+  s_25c200debd5f6a::t_5422797db7b64b 257,259-261,263
+  s_25c200debd5f6a::t_431eb5f71e158b 76-77,148-150
+  s_25c200debd5f6a::t_ccb85ae8cfee38 43,60,75
+  s_25c200debd5f6a::t_eb4f49c927fe5f 188-193
+  s_25c200debd5f6a::t_79b78f60548b22 44-45,276-278
+  s_25c200debd5f6a::t_13229b5ef718a9 94-96,154,180-182,236-237,253-255,288-289,301,314-320,355,421-423
+  s_25c200debd5f6a::t_39923c5e20e73e 290-293,390-392,407,409
+  s_25c200debd5f6a::t_caac1d2eb00e3c 201-203
+  s_25c200debd5f6a::t_de2352cf481c30 406,408,410
+  s_25c200debd5f6a::t_2bbf50d7947f0d 117-118,431-433
+  s_25c200debd5f6a::t_1c5fece32f1661 165
+  s_25c200debd5f6a::t_25e2263297f8a9 58,74,234,240,242-243,256,258,262,285,287,306,312,396,398,402,405,411,434
+  s_25c200debd5f6a::t_db525f0d69dc45 187,194-195,204
+ee/packages/xmpp-server/docs/examples.md
+  s_25c200debd5f6a::t_13229b5ef718a9 165-166,176
+ee/packages/xmpp-server/docs/compliance.md
+  s_25c200debd5f6a::t_39923c5e20e73e 42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "752162c0dabc3f505926db1400b14ad7122f5d51",
+  "prompts": {},
+  "sessions": {
+    "s_25c200debd5f6a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b270e3f8-fa36-4e08-8ddd-51aafd5f1a5d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
