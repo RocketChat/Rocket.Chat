@@ -165,12 +165,23 @@ function Stack(props: StackProps) {
 	const flow = `${direction}${wrap ? '-wrap' : ''}${grow ? '-grow' : ''}` as const;
 
 	// What a wrapper above the stack, like `Margins` or `FlexItem`, hands the Box it used to be lands on the stack
-	const transformed = useFrameBoxTransform({
-		className: ['rcx-box rcx-box--full', tag === 'ul' && 'rcx-stack--list', tag === 'fieldset' && 'rcx-stack--fieldset', className]
-			.filter(Boolean)
-			.join(' '),
-		onScroll,
-	});
+	const transformed = useFrameBoxTransform(
+		{
+			className: ['rcx-box rcx-box--full', tag === 'ul' && 'rcx-stack--list', tag === 'fieldset' && 'rcx-stack--fieldset', className]
+				.filter(Boolean)
+				.join(' '),
+			onScroll,
+		},
+		{
+			display: 'flex',
+			flexDirection: direction,
+			flexWrap: wrap ? 'wrap' : undefined,
+			flexGrow: grow ? 1 : undefined,
+			alignItems: align,
+			justifyContent: justify,
+			gap: spacing,
+		},
+	);
 
 	const content = <BoxTransforms.Provider value={null}>{children}</BoxTransforms.Provider>;
 

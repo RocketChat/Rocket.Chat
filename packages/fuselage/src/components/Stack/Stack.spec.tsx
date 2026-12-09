@@ -1,8 +1,10 @@
 import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
 
+import Stack from './Stack';
 import * as stories from './Stack.stories';
 import { render } from '../../testing';
+import { FlexContainer } from '../Flex';
 
 const { Default, Row, List, Form, Inline } = composeStories(stories);
 
@@ -49,5 +51,21 @@ describe('[Stack Component]', () => {
 	it('adds no class of its own to other elements', () => {
 		const { container } = render(<Default />);
 		expect(container.firstElementChild?.className).not.toMatch(/rcx-stack/);
+	});
+});
+
+describe('[Stack under a FlexContainer]', () => {
+	it('keeps the layout it states over the container default', () => {
+		render(
+			<FlexContainer direction='column' wrap='wrap' alignItems='center'>
+				<Stack data-testid='stack' direction='row' align='end'>
+					<span>One</span>
+				</Stack>
+			</FlexContainer>,
+		);
+
+		const stack = screen.getByTestId('stack');
+		expect(stack.className.split(' ').filter((name) => name.startsWith('rcx-css-'))).toHaveLength(1);
+		expect(getComputedStyle(stack)).toMatchObject({ flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap' });
 	});
 });
