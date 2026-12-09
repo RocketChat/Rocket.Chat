@@ -33,7 +33,7 @@ import { IS_EE } from '../../e2e/config/constants';
 		await Promise.all([cleanupApps(), ...createdRoomIds.map((roomId) => closeOmnichannelRoom(roomId))]);
 		await Promise.all([
 			...visitors.map((visitor) => deleteVisitor(visitor.token)),
-			updateSetting('Livechat_enabled', settingLivechatEnabled),
+			...(settingLivechatEnabled !== undefined ? [updateSetting('Livechat_enabled', settingLivechatEnabled)] : []),
 		]);
 	});
 
