@@ -166,11 +166,14 @@ export const createSearchIndexCrawler = ({
 	const isInDepth = (message: IMessage, oldestSendTime: number | undefined) =>
 		oldestSendTime === undefined || new Date(message.ts).getTime() >= oldestSendTime;
 
-	/** Decrypts the messages, so the client indexes them. `indexed` counts only the messages that `counts` accepts. */
+	/**
+	 * Decrypts the messages, so the client indexes them. `indexed` counts only the messages that `counts` accepts. `kept`
+	 * counts the encrypted messages that are indexed now or wait for their room key: the per-room message limit counts them.
+	 */
 	const decryptAll = async (
 		messages: IMessage[],
 		counts: (message: IMessage) => boolean = () => true,
-	): Promise<{ indexed: number; noneDecrypted: boolean; someFailed: boolean }> => {
+	): Promise<{ indexed: number; kept: number; noneDecrypted: boolean; someFailed: boolean }> => {
 		let indexed = 0;
 		let encrypted = 0;
 		let failed = 0;
@@ -202,7 +205,7 @@ export const createSearchIndexCrawler = ({
 			const pending = pendingDecrypt.get(message._id);
 			if (pending && !(updatedAtOf(pending) > updatedAtOf(message))) pendingDecrypt.delete(message._id);
 		}
-		return { indexed, noneDecrypted: encrypted > 0 && failed === encrypted, someFailed: failed > 0 };
+		return { indexed, kept: encrypted, noneDecrypted: encrypted > 0 && failed === encrypted, someFailed: failed > 0 };
 	};
 
 	/** Removes the deletion placeholders of the page from the index and from the pending set. */
@@ -295,9 +298,9 @@ export const createSearchIndexCrawler = ({
 			await removeDeletionPlaceholders(page.updated);
 			const oldestSendTime = oldestSendTimeAt(startedAt);
 			const inDepth = page.updated.filter((message) => isInDepth(message, oldestSendTime));
-			const { indexed, noneDecrypted, someFailed } = await decryptAll(inDepth.filter((message) => !isDeletionPlaceholder(message)));
+			const { indexed, kept, noneDecrypted, someFailed } = await decryptAll(inDepth.filter((message) => !isDeletionPlaceholder(message)));
 			if (waitForKey && noneDecrypted) return { done: false, indexed, waitingForKey: true, rateLimit: page.rateLimit };
-			const reachedLimit = maxBackfillMessagesPerRoom !== undefined && counted + inDepth.length >= maxBackfillMessagesPerRoom;
+			const reachedLimit = maxBackfillMessagesPerRoom !== undefined && counted + kept >= maxBackfillMessagesPerRoom;
 
 			const updatedAts = page.updated.map(updatedAtOf);
 			const oldest = updatedAts.length ? Math.min(...updatedAts) : undefined;
@@ -324,14 +327,14 @@ export const createSearchIndexCrawler = ({
 					? { ...state, lastUpdate }
 					: {
 							lastUpdate,
-							...(!done && { backfillCursor: cursor, backfillCount: counted + inDepth.length }),
+							...(!done && { backfillCursor: cursor, backfillCount: counted + kept }),
 							backfillDone: done,
 							...limit,
 						},
 			);
 			if (keepsPending) unsavedBackfill.set(rid, { cursor, done, counted: unsaved?.counted ?? counted, limit });
 			// Counted only after the state is saved: a page read again from the same cursor does not count twice.
-			backfilled.set(rid, counted + inDepth.length);
+			backfilled.set(rid, counted + kept);
 
 			return { done, indexed, rateLimit: page.rateLimit };
 		},

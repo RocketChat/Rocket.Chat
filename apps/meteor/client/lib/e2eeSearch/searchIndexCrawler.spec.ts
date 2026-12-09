@@ -326,6 +326,43 @@ describe('createSearchIndexCrawler', () => {
 			]);
 		});
 
+		it('counts toward the message limit only the encrypted messages it indexes or keeps for their key', async () => {
+			const { crawler, decryptMessage, backend } = await setup({
+				maxBackfillMessagesPerRoom: 3,
+				pages: [
+					{
+						updated: [
+							encrypted('m4', NOW - 1000),
+							encrypted('bad', NOW - 1500),
+							{
+								_id: 'joined',
+								rid: 'room1',
+								t: 'uj',
+								msg: '',
+								u: { _id: 'u2', username: 'bob' },
+								ts: new Date(NOW - 1600),
+								_updatedAt: new Date(NOW - 1600),
+							} as IMessage,
+							encrypted('m3', NOW - 2000),
+						],
+						deleted: [],
+						cursor: { next: null, previous: `${NOW - 2000}` },
+					},
+					{ updated: [encrypted('m2', NOW - 3000)], deleted: [], cursor: { next: null, previous: `${NOW - 3000}` } },
+				],
+			});
+			decryptMessage.mockImplementation(async (message: IMessage) => {
+				if (message._id === 'bad') throw new Error('Invalid v1 ciphertext: too short for kid extraction');
+				return message.t === 'e2e' ? ({ ...message, e2e: 'done' } as IMessage) : message;
+			});
+
+			// The malformed message and the system message do not count: 2 of the 3 after the first page.
+			expect(await crawler.backfillRoomPage('room1')).toEqual({ done: false, indexed: 2 });
+			expect(await backend.getRoomState('room1')).toMatchObject({ backfillCount: 2, backfillDone: false });
+			expect(await crawler.backfillRoomPage('room1')).toEqual({ done: true, indexed: 1 });
+			expect(await backend.getRoomState('room1')).toMatchObject({ backfillDone: true, limitedBy: { maxMessages: 3 } });
+		});
+
 		it('keeps the message count of a room in its state, so a new crawler stops at the same limit', async () => {
 			const first = await setup({
 				maxBackfillMessagesPerRoom: 3,
