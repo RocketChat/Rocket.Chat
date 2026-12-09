@@ -270,8 +270,7 @@ export const createSearchIndexCrawler = ({
 	 * which can be ahead of the server's. With a depth of 0 the newest message before the start is history, so the catch-up
 	 * starts after its millisecond.
 	 */
-	const firstLastUpdate = (updatedAts: number[]): number =>
-		updatedAts.length ? Math.max(...updatedAts) + (maxAgeMs === 0 ? 1 : 0) : 0;
+	const firstLastUpdate = (updatedAts: number[]): number => (updatedAts.length ? Math.max(...updatedAts) + (maxAgeMs === 0 ? 1 : 0) : 0);
 
 	return {
 		isBackfillDone,

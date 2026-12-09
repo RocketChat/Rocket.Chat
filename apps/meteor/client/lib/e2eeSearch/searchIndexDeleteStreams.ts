@@ -19,7 +19,11 @@ export type SearchIndexDeleteStreams = {
  * Follows the deletes of indexed rooms that have no open room stream. Deleting an older message does not move the room's
  * activity, so without these streams the deleted message stays searchable until the next catch-up of the room.
  */
-export const createSearchIndexDeleteStreams = ({ subscribe, onDelete, onDeleteBulk }: SearchIndexDeleteStreamsOptions): SearchIndexDeleteStreams => {
+export const createSearchIndexDeleteStreams = ({
+	subscribe,
+	onDelete,
+	onDeleteBulk,
+}: SearchIndexDeleteStreamsOptions): SearchIndexDeleteStreams => {
 	const streams = new Map<string, () => void>();
 	return {
 		sync(rids) {

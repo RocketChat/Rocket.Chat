@@ -695,7 +695,12 @@ describe('createSearchIndexCrawler', () => {
 			});
 
 			await crawler.backfillRoomPage('room1', { waitForKey: false });
-			expect(await backend.getRoomState('room1')).toEqual({ lastUpdate: NOW - 1000, backfillCursor: `${NOW - 2000}`, backfillCount: 2, backfillDone: false });
+			expect(await backend.getRoomState('room1')).toEqual({
+				lastUpdate: NOW - 1000,
+				backfillCursor: `${NOW - 2000}`,
+				backfillCount: 2,
+				backfillDone: false,
+			});
 
 			await crawler.backfillRoomPage('room1', { waitForKey: false });
 			expect(await backend.getRoomState('room1')).toEqual({ lastUpdate: NOW - 1000, backfillDone: true });

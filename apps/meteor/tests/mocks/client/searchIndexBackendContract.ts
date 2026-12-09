@@ -203,7 +203,12 @@ export const describeSearchIndexBackendContract = (
 			await backend.upsert([doc({ id: 'm1', body: 'café', rid: 'r1' }), doc({ id: 'm2', body: 'abc', rid: 'r2' })]);
 			await backend.setRoomState('r1', { lastUpdate: 5, backfillCursor: 'c1', backfillCount: 40, backfillDone: false });
 
-			await expect(backend.getRoomState('r1')).resolves.toEqual({ lastUpdate: 5, backfillCursor: 'c1', backfillCount: 40, backfillDone: false });
+			await expect(backend.getRoomState('r1')).resolves.toEqual({
+				lastUpdate: 5,
+				backfillCursor: 'c1',
+				backfillCount: 40,
+				backfillDone: false,
+			});
 			await expect(backend.getRoomState('r9')).resolves.toBeUndefined();
 			await expect(backend.stats()).resolves.toEqual({ docs: 2, bytes: 8, rooms: 2 });
 		});
