@@ -31,7 +31,7 @@ jest.mock('@livekit/track-processors', () => {
 	const later = (frame: FrameListener) => setTimeout(() => mockLibrary.frames && frame(), 10);
 
 	class BackgroundTransformer {
-		constructor(private readonly options: { onFrameProcessed: FrameListener }) {
+		constructor(readonly options: { onFrameProcessed: FrameListener; imagePath?: string }) {
 			mockLibrary.transformers.push(this);
 		}
 
@@ -58,7 +58,10 @@ jest.mock('@livekit/track-processors', () => {
 const fakeTrack = () =>
 	({
 		mediaStreamTrack: { getSettings: () => ({ height: 720 }) },
-		setProcessor: jest.fn(async () => {
+		setProcessor: jest.fn(async (processor: { transformer: { options: { imagePath?: string } } }) => {
+			if (processor.transformer.options.imagePath?.includes('/broken/')) {
+				throw new Error('Failed to load background image');
+			}
 			setTimeout(() => mockLibrary.frames && mockLibrary.transformers.at(-1)?.frame(), 10);
 		}),
 		stopProcessor: jest.fn(async () => undefined),
@@ -117,6 +120,15 @@ it('leaves the camera without an effect that produces no frame within the start 
 	starting.catch(() => undefined);
 	await jest.advanceTimersByTimeAsync(EFFECT_START_LIMIT_MS + 1_000);
 	await expect(starting).rejects.toThrow(`within ${EFFECT_START_LIMIT_MS}ms`);
+
+	expect(processorOf(track)).toBeUndefined();
+	expect(track.stopProcessor).toHaveBeenCalled();
+});
+
+it('leaves the camera without an effect whose picture cannot be shown', async () => {
+	const track = fakeTrack();
+
+	await expect(startEffect(track, { kind: 'preset', id: 'missing' }, sourceFor)).rejects.toThrow('Failed to load background image');
 
 	expect(processorOf(track)).toBeUndefined();
 	expect(track.stopProcessor).toHaveBeenCalled();
