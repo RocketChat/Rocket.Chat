@@ -54,11 +54,15 @@ export type SearchIndexWriter = {
 	dispose(): void;
 };
 
-const INDEX_FULL_ERROR_NAME = 'E2EESearchQuotaError';
+/** An error of the desktop index can reach the page with its name only in the message. */
+const isDesktopError = (error: unknown, name: string): boolean =>
+	error instanceof Error && (error.name === name || error.message.includes(name));
 
-/** True when the desktop index is at its size limit. The error can reach the page with its name only in the message. */
-export const isSearchIndexFullError = (error: unknown): boolean =>
-	error instanceof Error && (error.name === INDEX_FULL_ERROR_NAME || error.message.includes(INDEX_FULL_ERROR_NAME));
+/** True when the desktop index is at its size limit. */
+export const isSearchIndexFullError = (error: unknown): boolean => isDesktopError(error, 'E2EESearchQuotaError');
+
+/** True when the desktop index refused the documents themselves: another error says nothing about them. */
+const isRejectedInputError = (error: unknown): boolean => isDesktopError(error, 'E2EESearchInputError');
 
 const isDecryptedE2EEMessage = (message: IMessage): boolean => message.t === 'e2e' && message.e2e === 'done' && !isDecryptFailed(message);
 
@@ -163,8 +167,8 @@ export const createSearchIndexWriter = ({
 	};
 
 	/**
-	 * Sends the documents. A rejected call is split until the rejected document is found, which gets one retry with a shorter body.
-	 * Returns false when the index is full: it rejects every other call too.
+	 * Sends the documents. A call that the index refused for its input is split until the refused document is found, which
+	 * gets one retry with a shorter body. Returns false when the call failed for another reason: the next calls would fail too.
 	 */
 	const upsert = async (backend: ISearchIndexBackend, docs: E2EESearchDoc[]): Promise<boolean> => {
 		if (getBackend() !== backend) return true;
@@ -172,7 +176,7 @@ export const createSearchIndexWriter = ({
 			await backend.upsert(docs);
 		} catch (error) {
 			if (getBackend() !== backend) return true;
-			if (isSearchIndexFullError(error)) {
+			if (!isRejectedInputError(error)) {
 				fail(backend, error);
 				return false;
 			}
@@ -194,7 +198,7 @@ export const createSearchIndexWriter = ({
 				if (getBackend() !== backend) return true;
 				onWarn(`The index rejected document ${doc.id} also with its body cut; it is not indexed`);
 				fail(backend, retryError);
-				return !isSearchIndexFullError(retryError);
+				return isRejectedInputError(retryError);
 			}
 		}
 		return true;

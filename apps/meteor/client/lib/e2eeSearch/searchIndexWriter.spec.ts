@@ -223,11 +223,11 @@ describe('createSearchIndexWriter', () => {
 		expect(backend.upsert.mock.calls.flatMap(([docs]) => docs)).toHaveLength(70);
 	});
 
-	it('reports a document that the index rejects also with its body cut, and keeps working for the next window', async () => {
+	it('reports a failed call once, with no retry and no cut body, and keeps working for the next window', async () => {
 		const backend = createBackend();
 		const onError = jest.fn();
 		const writer = createSearchIndexWriter({ getBackend: () => backend, delayMs: DELAY, onError });
-		backend.upsert.mockRejectedValueOnce(new Error('index is full')).mockRejectedValueOnce(new Error('index is full'));
+		backend.upsert.mockRejectedValueOnce(new Error('index busy'));
 
 		writer.index(message('m1'));
 		await jest.advanceTimersByTimeAsync(DELAY);
@@ -235,8 +235,8 @@ describe('createSearchIndexWriter', () => {
 		await jest.advanceTimersByTimeAsync(DELAY);
 
 		expect(onError).toHaveBeenCalledTimes(1);
-		expect(backend.upsert).toHaveBeenCalledTimes(3);
-		expect(backend.upsert.mock.calls[2][0].map((doc) => doc.id)).toEqual(['m2']);
+		expect(backend.upsert).toHaveBeenCalledTimes(2);
+		expect(backend.upsert.mock.calls[1][0].map((doc) => doc.id)).toEqual(['m2']);
 	});
 
 	it('does not change the message that it indexes', () => {
@@ -274,7 +274,8 @@ describe('createSearchIndexWriter with a rejected batch', () => {
 		const backend = createBackend();
 		const accepted: E2EESearchDoc[] = [];
 		backend.upsert.mockImplementation(async (docs) => {
-			if (docs.some(isRejected)) throw new Error('docs are not valid');
+			// What the page reads after the bridge: the error name survives only in the message.
+			if (docs.some(isRejected)) throw new Error("Error invoking remote method 'e2ee-search': E2EESearchInputError: docs are not valid");
 			accepted.push(...docs);
 		});
 		return { backend, accepted };
@@ -289,6 +290,19 @@ describe('createSearchIndexWriter with a rejected batch', () => {
 
 		expect(accepted.map((doc) => doc.id).sort()).toEqual(['m0', 'm1', 'm2', 'm4', 'm5', 'm6', 'm7']);
 		expect(backend.upsert.mock.calls.map(([docs]) => docs.length)).toEqual([8, 4, 2, 2, 1, 1, 1, 4]);
+	});
+
+	it('does not split a batch when the call failed for a reason other than its documents', async () => {
+		const backend = createBackend();
+		backend.upsert.mockRejectedValue(new Error('database is locked'));
+		const onWarn = jest.fn();
+		const writer = createSearchIndexWriter({ getBackend: () => backend, delayMs: DELAY, onWarn });
+
+		for (let i = 0; i < 8; i++) writer.index(message(`m${i}`));
+
+		await expect(writer.flush({ throwOnError: true })).rejects.toThrow('database is locked');
+		expect(backend.upsert).toHaveBeenCalledTimes(1);
+		expect(onWarn).not.toHaveBeenCalled();
 	});
 
 	it('sends no other call when the index is full, and rejects the flush with the quota error once', async () => {
