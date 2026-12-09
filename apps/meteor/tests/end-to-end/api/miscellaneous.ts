@@ -551,9 +551,22 @@ describe('miscellaneous', () => {
 			const res = await request
 				.get(api('spotlight'))
 				.query({
-					// Use a non-exact (prefix) query so the regex search path runs; the exact-username
-					// match branch in Spotlight.searchUsers does not honor the usernames exclusion list.
 					query: adminUsername.slice(0, -2),
+					usernames: adminUsername,
+				})
+				.set(credentials)
+				.expect('Content-Type', 'application/json')
+				.expect(200);
+
+			expect(res.body).to.have.property('success', true);
+			expect(res.body).to.have.property('users').and.to.be.an('array');
+			expect(res.body.users.map((u: { username: string }) => u.username)).to.not.include(adminUsername);
+		});
+		it('should exclude exact-username matches when passed in the usernames param', async () => {
+			const res = await request
+				.get(api('spotlight'))
+				.query({
+					query: adminUsername,
 					usernames: adminUsername,
 				})
 				.set(credentials)
