@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 
 import TeamsChannelItem from './TeamsChannelItem';
+import TeamsChannelsListWrapper from './TeamsChannelsListWrapper';
 import ContextualbarListSummary from '../../../../components/ContextualbarListSummary';
 import { FilterBar, FilterBarFilters, FilterBarSearch } from '../../../../components/FilterBar';
 import InfiniteListAnchor from '../../../../components/InfiniteListAnchor';
@@ -105,12 +106,15 @@ const TeamsChannels = ({
 				{!loading && channels.length > 0 && (
 					<>
 						<ContextualbarListSummary>{t('Showing_current_of_total', { current: channels.length, total })}</ContextualbarListSummary>
-						<ListViewport role='list'>
+						<ListViewport>
 							<VirtualizedScrollbars>
 								<Virtuoso
 									totalCount={total}
 									data={channels}
-									components={{ Footer: () => <InfiniteListAnchor loadMore={loadMoreChannels} /> }}
+									components={{
+										Footer: () => <InfiniteListAnchor loadMore={loadMoreChannels} />,
+										List: TeamsChannelsListWrapper,
+									}}
 									itemContent={(index, data) => (
 										<TeamsChannelItem onClickView={onClickView} room={data} mainRoom={mainRoom} reload={reload} key={index} />
 									)}
