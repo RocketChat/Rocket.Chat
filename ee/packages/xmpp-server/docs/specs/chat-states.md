@@ -152,9 +152,12 @@ to do.
   shows an indicator, and `http://jabber.org/protocol/chatstates` is left out of the
   answers of R6 and R15 and out of the features R14 hashes. Once it is turned back on, a
   user still typing sends `<composing/>` at the next report, unless R1's once-per-change
-  rule holds it back. A stop under R8 is kept, since it records what the partner sends, not
-  what we choose (XEP-0085 §4; a Rocket.Chat decision, as Matrix federation's
-  `Federation_Service_EDU_Process_Typing`).
+  rule holds it back. A user not typing then, while `<composing/>` is the last state sent
+  (R18) from them to a partner for a room, MUST send that partner at once what R17 sends
+  at the end of its window: `<paused/>`, or a standalone `<active/>` when R18 owes one,
+  unless R8 has stopped chat states to that partner. A stop under R8 is kept, since it
+  records what the partner sends, not what we choose (XEP-0085 §2, §4; a Rocket.Chat
+  decision, as Matrix federation's `Federation_Service_EDU_Process_Typing`).
 - **R13** A per-user preference, on by default, MUST let each local user stop sending chat
   states. It takes precedence over the requirements that send chat states (R1, R2, R7,
   R11, R17, R18). While it is off for a user, no chat state, `<active/>` included, is sent on their
@@ -244,7 +247,7 @@ None; not implemented.
   typing in each room. R7, R9, R10 and R11 now say so.
 - **Q2** ~~Should `user-recording` and `user-uploading` be sent as `composing`?~~ No.
   §2 defines `composing` as typing in the message input, and Gajim sends it only from its
-  text input, never while uploading or recording.
+  text input, never while uploading or recording. Out of scope says so.
 - **Q3** ~~Rocket.Chat's typing event fires repeatedly while the user types; R1 needs the
   service to collapse that into one `<composing/>` until the state changes. Is the broker
   event already debounced enough?~~ No. The client renews `user-typing` about every
