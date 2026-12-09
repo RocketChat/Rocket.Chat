@@ -33,11 +33,16 @@ export const EveryVisibility: Story = {
 			<AnimatedVisibility>
 				<div className='consumer-default'>Default</div>
 			</AnimatedVisibility>
+			{/* Paused, so a browser does not end the animation and leave these states before the checks */}
 			<AnimatedVisibility visibility='unhiding'>
-				<div className='consumer-unhiding'>Unhiding</div>
+				<div className='consumer-unhiding' style={{ animationPlayState: 'paused' }}>
+					Unhiding
+				</div>
 			</AnimatedVisibility>
 			<AnimatedVisibility visibility='hiding'>
-				<div className='consumer-hiding'>Hiding</div>
+				<div className='consumer-hiding' style={{ animationPlayState: 'paused' }}>
+					Hiding
+				</div>
 			</AnimatedVisibility>
 		</div>
 	),
@@ -110,14 +115,14 @@ export const ShowAndHide: Story = {
 
 		await expect(child()).toBeNull();
 
-		// Showing mounts the child while it animates in
+		// Showing mounts the child while it animates in; a browser may end the animation before the next check
+		const calls = onAnimationEnd.mock.calls.length;
 		await userEvent.click(canvas.getByRole('button', { name: 'Show' }));
 		await waitFor(() => expect(child()).not.toBeNull());
 		if (!isJsdom()) {
 			await expectComputed(child() as HTMLElement, 'animation-duration', '0.23s');
 			await expectComputed(child() as HTMLElement, 'animation-fill-mode', 'both');
 		}
-		const calls = onAnimationEnd.mock.calls.length;
 		await endAnimation(child() as HTMLElement);
 		// The consumer's own handler still hears the animation end
 		await waitFor(() => expect(onAnimationEnd.mock.calls.length).toBeGreaterThan(calls));
