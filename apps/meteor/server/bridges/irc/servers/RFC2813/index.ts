@@ -188,7 +188,7 @@ class RFC2813 extends EventEmitter<{
 		if (Object.hasOwn(localHandlers, command)) {
 			this.log({ msg: 'Handling local command', command });
 
-			localHandlers[command].call(this, parameters);
+			localHandlers[command].call(this, parameters, this);
 		} else {
 			this.log({ msg: 'Unhandled local command', command });
 		}

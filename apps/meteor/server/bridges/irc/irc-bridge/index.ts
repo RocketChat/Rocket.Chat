@@ -3,8 +3,8 @@ import { Settings } from '@rocket.chat/models';
 import moment from 'moment';
 import Queue from 'queue-fifo';
 
-import * as localCommandHandlers from './localHandlers';
-import * as peerCommandHandlers from './peerHandlers';
+import * as localHandlerModules from './localHandlers';
+import * as peerHandlerModules from './peerHandlers';
 import { withThrottling } from '../../../../lib/utils/highOrderFunctions';
 import { callbacks } from '../../../lib/callbacks';
 import { afterLeaveRoomCallback } from '../../../lib/callbacks/afterLeaveRoomCallback';
@@ -13,7 +13,6 @@ import { notifyOnSettingChangedById } from '../../../lib/notifyListener';
 import { updateAuditedBySystem } from '../../../settings/lib/auditedSettingUpdates';
 import * as servers from '../servers';
 import type { LocalCommand } from '../servers/RFC2813/localCommandHandlers';
-import type { PeerCommand } from '../servers/RFC2813/peerCommandHandlers';
 
 const logger = new Logger('IRC Bridge');
 const queueLogger = logger.section('Queue');
@@ -35,32 +34,43 @@ const updateLastPing = withThrottling({ wait: 10_000 })(() => {
 });
 
 type Config = ConstructorParameters<typeof servers.RFC2813>[0] & { server: { protocol: keyof typeof servers } };
-type Command = { from: 'peer' | 'local'; command: string; run: () => unknown };
+type Command = { from: 'peer' | 'local'; command: string; parameters: unknown[] };
+type Handler = (this: Bridge, ...args: any[]) => unknown;
 
-type LocalHandlers = typeof localCommandHandlers;
-const localHandlers: { [K in keyof LocalHandlers]: (this: Bridge, ...args: Parameters<LocalHandlers[K]>) => unknown } =
-	localCommandHandlers;
-
-const peerHandlers: { [K in PeerCommand['identifier']]: (this: Bridge, args: PeerCommand<K>['args']) => Promise<unknown> } =
-	peerCommandHandlers;
+const localCommandHandlers: Partial<Record<string, Handler>> = localHandlerModules;
+const peerCommandHandlers: Partial<Record<string, Handler>> = peerHandlerModules;
 
 class Bridge {
-	loggedInUsers: string[] = [];
+	config: Config;
 
-	private server: servers.RFC2813 | null;
+	loggedInUsers: string[];
 
-	private readonly queue = new Queue<Command>();
+	server: servers.RFC2813 | null;
 
-	private initTime = new Date();
+	queue: Queue<Command>;
 
-	private readonly queueTimeout = 5;
+	queueTimeout: number;
+
+	initTime!: Date;
 
 	constructor(config: Config) {
-		const Server = servers[config.server.protocol];
-		this.server = new Server(config);
+		// General
+		this.config = config;
+
+		// Workaround for Rocket.Chat callbacks being called multiple times
+		this.loggedInUsers = [];
+
+		// Server
+		const Server = servers[this.config.server.protocol];
+
+		this.server = new Server(this.config);
 
 		this.setupPeerHandlers();
 		this.setupLocalHandlers();
+
+		// Command queue
+		this.queue = new Queue();
+		this.queueTimeout = 5;
 	}
 
 	async init() {
@@ -68,11 +78,13 @@ class Bridge {
 		removed = false;
 		this.loggedInUsers = [];
 
-		const lastPing = await Settings.findOneById<{ value: Date }>('IRC_Bridge_Last_Ping', { projection: { value: 1 } });
-		if (lastPing && Math.abs(moment(lastPing.value).diff(Date.now())) < 30_000) {
-			this.log('Not trying to connect.');
-			this.remove();
-			return;
+		const lastPing = await Settings.findOneById<{ value: Date }>('IRC_Bridge_Last_Ping');
+		if (lastPing) {
+			if (Math.abs(moment(lastPing.value).diff(Date.now())) < 1000 * 30) {
+				this.log('Not trying to connect.');
+				this.remove();
+				return;
+			}
 		}
 
 		this.log('Connecting.');
@@ -97,6 +109,9 @@ class Bridge {
 		this.removeLocalHandlers();
 	}
 
+	/**
+	 * Log helper
+	 */
 	log(message: string | object) {
 		// TODO logger: debug?
 		logger.info(message);
@@ -107,10 +122,15 @@ class Bridge {
 		queueLogger.info(typeof message === 'object' && message !== null ? message : String(message));
 	}
 
-	private local<K extends keyof LocalHandlers>(command: K) {
-		return (...args: Parameters<LocalHandlers[K]>) => {
-			this.queue.enqueue({ from: 'local', command, run: () => localHandlers[command].apply(this, args) });
-		};
+	/**
+	 *
+	 *
+	 * Queue
+	 *
+	 *
+	 */
+	onMessageReceived(from: Command['from'], command: string, ...parameters: unknown[]) {
+		this.queue.enqueue({ from, command, parameters });
 	}
 
 	async runQueue() {
@@ -138,7 +158,27 @@ class Bridge {
 
 		// Handle the command accordingly
 		try {
-			await item.run();
+			// Handle the command accordingly
+			switch (item.from) {
+				case 'local': {
+					const handler = localCommandHandlers[item.command];
+					if (!handler) {
+						throw new Error(`Could not find handler for local:${item.command}`);
+					}
+
+					await handler.apply(this, item.parameters);
+					break;
+				}
+				case 'peer': {
+					const handler = peerCommandHandlers[item.command];
+					if (!handler) {
+						throw new Error(`Could not find handler for peer:${item.command}`);
+					}
+
+					await handler.apply(this, item.parameters);
+					break;
+				}
+			}
 		} catch (e) {
 			this.logQueue(e);
 		}
@@ -147,26 +187,60 @@ class Bridge {
 		setTimeout(this.runQueue.bind(this), this.queueTimeout);
 	}
 
+	/**
+	 *
+	 *
+	 * Peer
+	 *
+	 *
+	 */
 	setupPeerHandlers() {
-		this.server?.on('peerCommand', <K extends PeerCommand['identifier']>(cmd: PeerCommand<K>) => {
-			this.queue.enqueue({ from: 'peer', command: cmd.identifier, run: () => peerHandlers[cmd.identifier].call(this, cmd.args) });
+		this.server?.on('peerCommand', (cmd) => {
+			this.onMessageReceived('peer', cmd.identifier, cmd.args);
 		});
 	}
 
+	/**
+	 *
+	 *
+	 * Local
+	 *
+	 *
+	 */
 	setupLocalHandlers() {
 		// Auth
-		callbacks.add('afterValidateLogin', this.local('onLogin'), callbacks.priority.LOW, 'irc-on-login');
-		callbacks.add('afterCreateUser', this.local('onCreateUser'), callbacks.priority.LOW, 'irc-on-create-user');
+		callbacks.add('afterValidateLogin', this.onMessageReceived.bind(this, 'local', 'onLogin'), callbacks.priority.LOW, 'irc-on-login');
+		callbacks.add(
+			'afterCreateUser',
+			this.onMessageReceived.bind(this, 'local', 'onCreateUser'),
+			callbacks.priority.LOW,
+			'irc-on-create-user',
+		);
 		// Joining rooms or channels
-		callbacks.add('afterCreateChannel', this.local('onCreateRoom'), callbacks.priority.LOW, 'irc-on-create-channel');
-		callbacks.add('afterCreateRoom', this.local('onCreateRoom'), callbacks.priority.LOW, 'irc-on-create-room');
-		callbacks.add('afterJoinRoom', this.local('onJoinRoom'), callbacks.priority.LOW, 'irc-on-join-room');
+		callbacks.add(
+			'afterCreateChannel',
+			this.onMessageReceived.bind(this, 'local', 'onCreateRoom'),
+			callbacks.priority.LOW,
+			'irc-on-create-channel',
+		);
+		callbacks.add(
+			'afterCreateRoom',
+			this.onMessageReceived.bind(this, 'local', 'onCreateRoom'),
+			callbacks.priority.LOW,
+			'irc-on-create-room',
+		);
+		callbacks.add('afterJoinRoom', this.onMessageReceived.bind(this, 'local', 'onJoinRoom'), callbacks.priority.LOW, 'irc-on-join-room');
 		// Leaving rooms or channels
-		afterLeaveRoomCallback.add(this.local('onLeaveRoom'), callbacks.priority.LOW, 'irc-on-leave-room');
-		const onSaveMessage = this.local('onSaveMessage');
-		callbacks.add('afterSaveMessage', (message, { room }) => onSaveMessage(message, room), callbacks.priority.LOW, 'irc-on-save-message');
+		afterLeaveRoomCallback.add(this.onMessageReceived.bind(this, 'local', 'onLeaveRoom'), callbacks.priority.LOW, 'irc-on-leave-room');
+		// Chatting
+		callbacks.add(
+			'afterSaveMessage',
+			(message, { room }) => this.onMessageReceived('local', 'onSaveMessage', message, room),
+			callbacks.priority.LOW,
+			'irc-on-save-message',
+		);
 		// Leaving
-		afterLogoutCleanUpCallback.add(this.local('onLogout'), callbacks.priority.LOW, 'irc-on-logout');
+		afterLogoutCleanUpCallback.add(this.onMessageReceived.bind(this, 'local', 'onLogout'), callbacks.priority.LOW, 'irc-on-logout');
 	}
 
 	removeLocalHandlers() {

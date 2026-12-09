@@ -36,11 +36,13 @@ function PING(this: RFC2813) {
 	});
 }
 
-function NICK(this: RFC2813, parsedMessage: Message): PeerCommand<'userRegistered' | 'nickChanged'> | undefined {
+function NICK(this: RFC2813, parsedMessage: Message) {
+	let command: PeerCommand<'userRegistered' | 'nickChanged'> | undefined;
+
 	// Check if the message comes from the server,
 	// which means it is a new user
 	if (parsedMessage.prefix === this.serverPrefix) {
-		return {
+		command = {
 			identifier: 'userRegistered',
 			args: {
 				nick: parsedMessage.args[0],
@@ -49,62 +51,70 @@ function NICK(this: RFC2813, parsedMessage: Message): PeerCommand<'userRegistere
 				name: parsedMessage.args[6],
 			},
 		};
+	} else if (parsedMessage.nick !== undefined) {
+		// Otherwise, it is a nick change
+		command = {
+			identifier: 'nickChanged',
+			args: {
+				nick: parsedMessage.nick,
+				newNick: parsedMessage.args[0],
+			},
+		};
 	}
-	if (parsedMessage.nick === undefined) return;
-	// Otherwise, it is a nick change
-	return {
-		identifier: 'nickChanged',
-		args: {
-			nick: parsedMessage.nick,
-			newNick: parsedMessage.args[0],
-		},
-	};
+
+	return command;
 }
 
-function JOIN(parsedMessage: Message): PeerCommand<'joinedChannel'> | undefined {
+function JOIN(parsedMessage: Message) {
 	if (parsedMessage.prefix === undefined) return;
-	return {
+	const command: PeerCommand<'joinedChannel'> = {
 		identifier: 'joinedChannel',
 		args: {
 			roomName: parsedMessage.args[0].substring(1),
 			nick: parsedMessage.prefix,
 		},
 	};
+
+	return command;
 }
 
-function PART(parsedMessage: Message): PeerCommand<'leftChannel'> | undefined {
+function PART(parsedMessage: Message) {
 	if (parsedMessage.prefix === undefined) return;
-	return {
+	const command: PeerCommand<'leftChannel'> = {
 		identifier: 'leftChannel',
 		args: {
 			roomName: parsedMessage.args[0].substring(1),
 			nick: parsedMessage.prefix,
 		},
 	};
+
+	return command;
 }
 
-function PRIVMSG(parsedMessage: Message): PeerCommand<'sentMessage'> | undefined {
+function PRIVMSG(parsedMessage: Message) {
 	if (parsedMessage.prefix === undefined) return;
-	return {
+	const command: PeerCommand<'sentMessage'> = {
 		identifier: 'sentMessage',
 		args: {
 			nick: parsedMessage.prefix,
 			message: parsedMessage.args[1],
-			...(parsedMessage.args[0].startsWith('#')
-				? { roomName: parsedMessage.args[0].substring(1) }
-				: { recipientNick: parsedMessage.args[0] }),
+			...(parsedMessage.args[0][0] === '#' ? { roomName: parsedMessage.args[0].substring(1) } : { recipientNick: parsedMessage.args[0] }),
 		},
 	};
+
+	return command;
 }
 
-function QUIT(parsedMessage: Message): PeerCommand<'disconnected'> | undefined {
+function QUIT(parsedMessage: Message) {
 	if (parsedMessage.prefix === undefined) return;
-	return {
+	const command: PeerCommand<'disconnected'> = {
 		identifier: 'disconnected',
 		args: {
 			nick: parsedMessage.prefix,
 		},
 	};
+
+	return command;
 }
 
 export default { PASS, SERVER, PING, NICK, JOIN, PART, PRIVMSG, QUIT };

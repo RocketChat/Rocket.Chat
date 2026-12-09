@@ -2,17 +2,17 @@
 	type Point = { x: number; y: number };
 	type DragState = { dragOffset?: Point | null };
 	type Listener = (data?: unknown) => unknown;
-	type ReadyCallback = (this: typeof livechat) => void;
-	type Dispatch = (callback: ReadyCallback) => void;
-	type Bootstrap = { url?: string; _: { push(callback: ReadyCallback): void; forEach(dispatch: Dispatch): void } };
-	type Client = Dispatch & { livechat: typeof livechat };
+	type Livechat = Record<string, (...args: never[]) => void>;
+	type ReadyCallback = (this: Livechat | undefined) => void;
+	type Bootstrap = { url?: string; _: { push(callback: ReadyCallback): void; forEach(fn: (callback: ReadyCallback) => void): void } };
+	type Client = ((callback: ReadyCallback) => void) & { livechat?: Livechat };
 	const w = window as typeof window & {
 		RocketChat?: Bootstrap | Client;
 		initRocket?: string[];
 		EventEmitter: new () => { on(event: string, listener: Listener): unknown; emit(event: string, data?: unknown): unknown };
 	};
 	const bootstrap = (w.RocketChat = w.RocketChat || { _: [] }) as Bootstrap;
-	let widgetUrl: string | undefined;
+	const config: { url?: string } = {};
 	let widget: HTMLDivElement;
 	let iframe: HTMLIFrameElement;
 	let hookQueue: [action: string, params?: unknown][] = [];
@@ -28,7 +28,7 @@
 	const validCallbacks = ['chat-maximized', 'chat-minimized', 'chat-started', 'chat-ended', 'pre-chat-form-submit', 'offline-form-submit'];
 	const callbacks = new w.EventEmitter();
 
-	const registerCallback = (eventName: string, fn: Listener) => {
+	const registerCallback = function (eventName: string, fn: Listener) {
 		if (validCallbacks.indexOf(eventName) === -1) {
 			return false;
 		}
@@ -36,7 +36,7 @@
 		return callbacks.on(eventName, fn);
 	};
 
-	const emitCallback = (eventName: string, data?: unknown) => {
+	const emitCallback = function (eventName: string, data?: unknown) {
 		if (typeof data !== 'undefined') {
 			callbacks.emit(eventName, data);
 		} else {
@@ -45,7 +45,7 @@
 	};
 
 	// hooks
-	const callHook = (action: string, params?: unknown) => {
+	const callHook = function (action: string, params?: unknown) {
 		if (!ready) {
 			return hookQueue.push([action, params]);
 		}
@@ -57,7 +57,7 @@
 		iframe.contentWindow!.postMessage(data, '*');
 	};
 
-	const closeWidget = () => {
+	const closeWidget = function () {
 		if (widget.dataset.state === 'closed') {
 			return;
 		}
@@ -76,7 +76,7 @@
 		emitCallback('chat-minimized');
 	};
 
-	const openWidget = () => {
+	const openWidget = function () {
 		if (widget.dataset.state === 'opened') {
 			return;
 		}
@@ -96,38 +96,40 @@
 	};
 
 	const api = {
-		ready() {
+		ready: function () {
 			ready = true;
 			if (hookQueue.length > 0) {
-				hookQueue.forEach((hook) => callHook.apply(null, hook));
+				hookQueue.forEach(function (hookParams) {
+					callHook.apply(null, hookParams);
+				});
 				hookQueue = [];
 			}
 		},
-		toggleWindow() {
+		toggleWindow: function (/*forceClose*/) {
 			if (widget.dataset.state === 'closed') {
 				openWidget();
 			} else {
 				closeWidget();
 			}
 		},
-		restoreWindow() {
+		restoreWindow: function () {
 			if (widget.dataset.state === 'closed') {
 				openWidget();
 			}
 		},
-		startDragWindow(this: DragState, offset: Point) {
+		startDragWindow: function (this: DragState, offset: Point) {
 			if (widget.dataset.state !== 'opened') {
 				return;
 			}
 			this.dragOffset = offset;
 		},
-		stopDragWindow(this: DragState) {
+		stopDragWindow: function (this: DragState) {
 			if (widget.dataset.state !== 'opened') {
 				return;
 			}
 			this.dragOffset = null;
 		},
-		dragWindow(this: DragState, displacement: Point) {
+		dragWindow: function (this: DragState, displacement: Point) {
 			if (!this.dragOffset) {
 				return;
 			}
@@ -137,23 +139,23 @@
 			widget.style.right = right - (displacement.x - this.dragOffset.x) + 'px';
 			widget.style.bottom = bottom - (displacement.y - this.dragOffset.y) + 'px';
 		},
-		openPopout() {
+		openPopout: function () {
 			closeWidget();
-			const popup = window.open(widgetUrl + '?mode=popout', 'livechat-popout', 'width=400, height=450, toolbars=no');
+			const popup = window.open(config.url + '?mode=popout', 'livechat-popout', 'width=400, height=450, toolbars=no');
 			popup!.focus();
 		},
-		openWidget() {
+		openWidget: function () {
 			openWidget();
 		},
-		removeWidget() {
+		removeWidget: function () {
 			document.getElementsByTagName('body')[0].removeChild(widget);
 		},
-		callback(eventName: string, data?: unknown) {
+		callback: function (eventName: string, data?: unknown) {
 			emitCallback(eventName, data);
 		},
 	};
 
-	const pageVisited = (change: string) => {
+	const pageVisited = function (change: string) {
 		callHook('pageVisited', {
 			change: change,
 			location: JSON.parse(JSON.stringify(document.location)),
@@ -161,35 +163,38 @@
 		});
 	};
 
-	const setCustomField = (key: string, value: unknown, overwrite = true) => {
+	const setCustomField = function (key: string, value: unknown, overwrite?: boolean) {
+		if (typeof overwrite === 'undefined') {
+			overwrite = true;
+		}
 		callHook('setCustomField', [key, value, overwrite]);
 	};
 
-	const setTheme = (theme: unknown) => {
+	const setTheme = function (theme: unknown) {
 		callHook('setTheme', theme);
 	};
 
-	const setDepartment = (department: string) => {
+	const setDepartment = function (department: string) {
 		callHook('setDepartment', department);
 	};
 
-	const setGuestToken = (token: string) => {
+	const setGuestToken = function (token: string) {
 		callHook('setGuestToken', token);
 	};
 
-	const setGuestName = (name: string) => {
+	const setGuestName = function (name: string) {
 		callHook('setGuestName', name);
 	};
 
-	const setGuestEmail = (email: string) => {
+	const setGuestEmail = function (email: string) {
 		callHook('setGuestEmail', email);
 	};
 
-	const registerGuest = (guest: unknown) => {
+	const registerGuest = function (guest: unknown) {
 		callHook('registerGuest', guest);
 	};
 
-	const clearDepartment = () => {
+	const clearDepartment = function () {
 		callHook('clearDepartment');
 	};
 
@@ -197,7 +202,7 @@
 		href: null,
 		title: null,
 	};
-	const trackNavigation = () => {
+	const trackNavigation = function () {
 		setInterval(function () {
 			if (document.location.href !== currentPage.href) {
 				pageVisited('url');
@@ -210,12 +215,12 @@
 		}, 800);
 	};
 
-	const init = (url?: string) => {
+	const init = function (url?: string) {
 		if (!url) {
 			return;
 		}
 
-		widgetUrl = url;
+		config.url = url;
 
 		const chatWidget = document.createElement('div');
 		chatWidget.dataset.state = 'closed';
@@ -245,17 +250,16 @@
 			'message',
 			function (msg: MessageEvent<{ src?: string; fn: keyof typeof api; args?: unknown }>) {
 				if (typeof msg.data === 'object' && msg.data.src !== undefined && msg.data.src === 'rocketchat') {
-					const action = api[msg.data.fn] as (...args: unknown[]) => void;
-					if (typeof action === 'function') {
+					if (api[msg.data.fn] !== undefined && typeof api[msg.data.fn] === 'function') {
 						const args = ([] as unknown[]).concat(msg.data.args || []);
-						action.apply(null, args);
+						(api[msg.data.fn] as (...args: unknown[]) => void).apply(null, args);
 					}
 				}
 			},
 			false,
 		);
 
-		const mediaqueryresponse = (mql: { matches: boolean }) => {
+		const mediaqueryresponse = function (mql: { matches: boolean }) {
 			if (mql.matches) {
 				smallScreen = true;
 				chatWidget.style.left = '0';
@@ -285,43 +289,48 @@
 		init(bootstrap.url);
 	}
 
-	const livechat = {
+	const queue = bootstrap._;
+
+	w.RocketChat = bootstrap._.push = function (c: ReadyCallback) {
+		c.call((w.RocketChat as Client).livechat);
+	} as Client;
+
+	// exports
+	w.RocketChat.livechat = {
 		// methods
-		pageVisited,
-		setCustomField,
-		setTheme,
-		setDepartment,
-		clearDepartment,
-		setGuestToken,
-		setGuestName,
-		setGuestEmail,
-		registerGuest,
+		pageVisited: pageVisited,
+		setCustomField: setCustomField,
+		setTheme: setTheme,
+		setDepartment: setDepartment,
+		clearDepartment: clearDepartment,
+		setGuestToken: setGuestToken,
+		setGuestName: setGuestName,
+		setGuestEmail: setGuestEmail,
+		registerGuest: registerGuest,
 
 		// callbacks
-		onChatMaximized(fn: Listener) {
+		onChatMaximized: function (fn: Listener) {
 			registerCallback('chat-maximized', fn);
 		},
-		onChatMinimized(fn: Listener) {
+		onChatMinimized: function (fn: Listener) {
 			registerCallback('chat-minimized', fn);
 		},
-		onChatStarted(fn: Listener) {
+		onChatStarted: function (fn: Listener) {
 			registerCallback('chat-started', fn);
 		},
-		onChatEnded(fn: Listener) {
+		onChatEnded: function (fn: Listener) {
 			registerCallback('chat-ended', fn);
 		},
-		onPrechatFormSubmit(fn: Listener) {
+		onPrechatFormSubmit: function (fn: Listener) {
 			registerCallback('pre-chat-form-submit', fn);
 		},
-		onOfflineFormSubmit(fn: Listener) {
+		onOfflineFormSubmit: function (fn: Listener) {
 			registerCallback('offline-form-submit', fn);
 		},
 	};
 
-	const dispatch: Client = (callback) => {
-		callback.call((w.RocketChat as Client).livechat);
-	};
-	w.RocketChat = bootstrap._.push = dispatch;
-	dispatch.livechat = livechat;
-	bootstrap._.forEach(dispatch);
+	// proccess queue
+	queue.forEach(function (c) {
+		c.call((w.RocketChat as Client).livechat);
+	});
 })();

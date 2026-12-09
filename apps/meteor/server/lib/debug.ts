@@ -11,8 +11,8 @@ import { getModifiedHttpHeaders } from './shared/getModifiedHttpHeaders';
 
 const logger = new Logger('Meteor');
 
-let Log_Trace_Methods = false;
-let Log_Trace_Subscriptions = false;
+let Log_Trace_Methods: boolean | undefined;
+let Log_Trace_Subscriptions: boolean | undefined;
 settings.watch<boolean>('Log_Trace_Methods', (value) => {
 	Log_Trace_Methods = value;
 });
@@ -30,7 +30,7 @@ settings.watch<string>('Log_Trace_Subscriptions_Filter', (value) => {
 });
 
 const traceConnection = (
-	enable: boolean,
+	enable: boolean | undefined,
 	filter: RegExp | undefined,
 	name: string | null,
 	connection: Meteor.Connection | null,
@@ -57,8 +57,8 @@ const traceConnection = (
 };
 
 type Method = (this: Meteor.MethodThisType, ...args: unknown[]) => unknown;
-const wrapMethod = (name: string, originalHandler: Method): Method => {
-	return function (...originalArgs) {
+const wrapMethods = function (name: string, originalHandler: Method, methodsMap: Partial<Record<string, Method>>) {
+	methodsMap[name] = function (...originalArgs) {
 		traceConnection(Log_Trace_Methods, Log_Trace_Methods_Filter, name, this.connection, this.userId);
 
 		const method = name === 'stream' ? `${name}:${String(originalArgs[0])}` : name;
@@ -103,9 +103,9 @@ const wrapMethod = (name: string, originalHandler: Method): Method => {
 const originalMeteorMethods = Meteor.methods;
 
 Meteor.methods = function (methodMap: Partial<Record<string, Method>>) {
-	for (const [name, handler] of Object.entries(methodMap)) {
-		if (handler) methodMap[name] = wrapMethod(name, handler);
-	}
+	Object.entries(methodMap).forEach(([name, handler]) => {
+		if (handler) wrapMethods(name, handler, methodMap);
+	});
 	originalMeteorMethods(methodMap);
 };
 

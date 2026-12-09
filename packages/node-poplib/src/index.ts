@@ -761,7 +761,8 @@ POP3Client.prototype.capa = function () {
 			if (resp === true) {
 				const startOffset = data.indexOf('\r\n', 0) + 2;
 				let endOffset = data.indexOf('\r\n.\r\n', 0);
-				returnValue = data.substr(startOffset, endOffset - startOffset).split('\r\n');
+				returnValue = data.substr(startOffset, endOffset - startOffset);
+				returnValue = returnValue.split('\r\n');
 			}
 
 			self.emit('capa', resp, returnValue, data);
