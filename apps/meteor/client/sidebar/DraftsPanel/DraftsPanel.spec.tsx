@@ -3,23 +3,29 @@ import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
-import DraftsPanel, { getDraftThreadId } from './DraftsPanel';
+import DraftsPanel from './DraftsPanel';
+import { getDrafts } from './useDrafts';
 import { createFakeSubscription } from '../../../tests/mocks/data';
+import type { RoomListRowDraft } from '../RoomList/SidebarItemTemplateWithData';
 
-type MockGroup = { key: string; group: unknown; items: SubscriptionWithRoom[] };
+type MockGroup = { key: string; group: unknown; items: unknown[] };
 
 jest.mock('../components/SidebarVirtualList', () => ({
 	__esModule: true,
 	default: ({
 		groups,
 		renderItem,
+		getItemKey,
 	}: {
 		groups: MockGroup[];
-		renderItem: (item: SubscriptionWithRoom, itemIndex: number, group: unknown, groupIndex: number, rowIndex: number) => ReactNode;
+		renderItem: (item: unknown, itemIndex: number, group: unknown, groupIndex: number, rowIndex: number) => ReactNode;
+		getItemKey: (item: unknown, itemIndex: number, group: unknown, groupIndex: number) => string;
 	}) => (
 		<div>
 			{groups.flatMap(({ group, items }, groupIndex) =>
-				items.map((item, itemIndex) => <div key={item._id}>{renderItem(item, itemIndex, group, groupIndex, itemIndex)}</div>),
+				items.map((item, itemIndex) => (
+					<div key={getItemKey(item, itemIndex, group, groupIndex)}>{renderItem(item, itemIndex, group, groupIndex, itemIndex)}</div>
+				)),
 			)}
 		</div>
 	),
@@ -27,7 +33,9 @@ jest.mock('../components/SidebarVirtualList', () => ({
 
 jest.mock('../RoomList/RoomListRow', () => ({
 	__esModule: true,
-	default: ({ item }: { item: SubscriptionWithRoom }) => <div>{item.name}</div>,
+	default: ({ item, draft }: { item: SubscriptionWithRoom; draft?: RoomListRowDraft }) => (
+		<div>{draft?.tmid ? `${item.name} thread ${draft.tmid}: ${draft.text}` : `${item.name}: ${draft?.text}`}</div>
+	),
 }));
 
 jest.mock('../hooks/useRingingCalls', () => ({
@@ -38,9 +46,9 @@ jest.mock('../hooks/useShortcutOpenMenu', () => ({
 	useShortcutOpenMenu: () => () => undefined,
 }));
 
-const roomDraft = createFakeSubscription({ rid: 'general', name: 'general', open: true, draft: 'hello' });
-const threadDraft = createFakeSubscription({ rid: 'random', name: 'random', open: true, threadDrafts: { tmid: 'reply' } });
-const noDraft = createFakeSubscription({ rid: 'sandbox', name: 'sandbox', open: true });
+const bothDrafts = createFakeSubscription({ rid: 'general', name: 'general', open: true, draft: 'hello', threadDrafts: { t1: 'reply' } });
+const threadDraft = createFakeSubscription({ rid: 'random', name: 'random', open: true, draft: undefined, threadDrafts: { t2: 'answer' } });
+const noDraft = createFakeSubscription({ rid: 'sandbox', name: 'sandbox', open: true, draft: undefined, threadDrafts: undefined });
 
 const renderPanel = (subscriptions: SubscriptionWithRoom[]) =>
 	render(<DraftsPanel />, {
@@ -51,13 +59,14 @@ const renderPanel = (subscriptions: SubscriptionWithRoom[]) =>
 	});
 
 describe('DraftsPanel', () => {
-	it('lists the rooms holding a room or thread draft', () => {
-		renderPanel([roomDraft, threadDraft, noDraft]);
+	it('lists one row per draft, the room draft and each thread draft apart', () => {
+		renderPanel([bothDrafts, threadDraft, noDraft]);
 
 		expect(screen.getByRole('heading', { name: 'Drafts' })).toBeInTheDocument();
-		expect(screen.getByText('general')).toBeInTheDocument();
-		expect(screen.getByText('random')).toBeInTheDocument();
-		expect(screen.queryByText('sandbox')).not.toBeInTheDocument();
+		expect(screen.getByText('general: hello')).toBeInTheDocument();
+		expect(screen.getByText('general thread t1: reply')).toBeInTheDocument();
+		expect(screen.getByText('random thread t2: answer')).toBeInTheDocument();
+		expect(screen.queryByText(/sandbox/)).not.toBeInTheDocument();
 	});
 
 	it('shows the empty state when no room holds a draft', () => {
@@ -67,12 +76,11 @@ describe('DraftsPanel', () => {
 	});
 });
 
-describe('getDraftThreadId', () => {
-	it('opens the room when it holds a room draft, even with thread drafts', () => {
-		expect(getDraftThreadId(createFakeSubscription({ draft: 'hello', threadDrafts: { tmid: 'reply' } }))).toBeUndefined();
-	});
+describe('getDrafts', () => {
+	it('skips empty thread drafts and archived rooms', () => {
+		const archived = createFakeSubscription({ name: 'old', archived: true, draft: 'hello' });
+		const emptyThread = createFakeSubscription({ name: 'quiet', draft: undefined, threadDrafts: { t3: '' } });
 
-	it('opens the thread holding a draft when the room has none', () => {
-		expect(getDraftThreadId(createFakeSubscription({ draft: undefined, threadDrafts: { empty: '', tmid: 'reply' } }))).toBe('tmid');
+		expect(getDrafts([archived, emptyThread, bothDrafts]).map(({ key }) => key)).toEqual([bothDrafts._id, `${bothDrafts._id}:t1`]);
 	});
 });
