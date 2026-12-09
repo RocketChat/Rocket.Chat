@@ -67,6 +67,10 @@ export type ItemContract = ItemPartContract & {
 	 */
 	multiline?: boolean;
 	/**
+	 * Lets the slots wrap onto more lines, for a row whose last slot takes its full width, such as a menu item's description.
+	 */
+	wrap?: boolean;
+	/**
 	 * Declares that the row reacts to the pointer: set it for a row that holds an `ItemLink`, a button or any other target.
 	 * A row with `onPress`, a link row, an option and a menu item already do.
 	 */

@@ -6,6 +6,8 @@ import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import SidebarRoomList from './RoomList';
+import { isSmallSearch } from './lib/isSmallSearch';
+import type { RoomListItemViewMode } from '../components/RoomListItem/RoomListItem';
 import { useCreateNewMenu } from '../navbar/NavBarPagesGroup/hooks/useCreateNewMenu';
 
 const Inbox = () => {
@@ -14,7 +16,7 @@ const Inbox = () => {
 	const searchButtonRef = useRef<HTMLButtonElement>(null);
 	const [searchOpen, setSearchOpen] = useState(false);
 	const [filterText, setFilterText] = useState('');
-	const sidebarViewMode = useUserPreference('sidebarViewMode');
+	const sidebarViewMode = useUserPreference<RoomListItemViewMode>('sidebarViewMode');
 	const createNewSections = useCreateNewMenu();
 
 	const closeSearch = () => {
@@ -57,7 +59,7 @@ const Inbox = () => {
 				<SidepanelSearch
 					variant='rooms-list'
 					id={searchId}
-					small={sidebarViewMode === 'condensed'}
+					small={isSmallSearch(sidebarViewMode)}
 					autoFocus
 					value={filterText}
 					onChange={(event: ChangeEvent<HTMLInputElement>) => setFilterText(event.currentTarget.value)}

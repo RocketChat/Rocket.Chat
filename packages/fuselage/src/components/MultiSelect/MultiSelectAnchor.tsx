@@ -1,6 +1,6 @@
 import type { AriaAttributes, FocusEventHandler, KeyboardEventHandler, MouseEventHandler, ReactNode, RefAttributes } from 'react';
 
-import { Box } from '../Box';
+import SelectFocus from '../Select/SelectFocus';
 
 type MultiSelectAnchorProps = RefAttributes<Element> & {
 	children: ReactNode;
@@ -15,7 +15,7 @@ type MultiSelectAnchorProps = RefAttributes<Element> & {
 } & AriaAttributes;
 
 function MultiSelectAnchor(props: MultiSelectAnchorProps) {
-	return <Box rcx-select__focus rcx-select__focus--button is='button' type='button' rcx-input-box--undecorated order={1} {...props} />;
+	return <SelectFocus rcx-input-box--undecorated order={1} {...props} />;
 }
 
 export default MultiSelectAnchor;

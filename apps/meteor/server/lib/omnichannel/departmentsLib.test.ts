@@ -11,6 +11,9 @@ const modelsMock = {
 		countDepartmentsInUnit: sinon.stub(),
 		createOrUpdateDepartment: sinon.stub(),
 	},
+	LivechatDepartmentAgents: {
+		setDepartmentEnabledByDepartmentId: sinon.stub(),
+	},
 };
 
 const callbacksRun = sinon.stub();
@@ -47,10 +50,12 @@ before(async () => {
 describe('saveDepartment', () => {
 	before(() => {
 		mockModel('LivechatDepartment', modelsMock.LivechatDepartment);
+		mockModel('LivechatDepartmentAgents', modelsMock.LivechatDepartmentAgents);
 	});
 
 	beforeEach(() => {
 		Object.values(modelsMock.LivechatDepartment).forEach((stub) => stub.reset());
+		Object.values(modelsMock.LivechatDepartmentAgents).forEach((stub) => stub.reset());
 		[
 			callbacksRun,
 			triggerEvent,
@@ -227,6 +232,7 @@ describe('saveDepartment', () => {
 
 		expect(modelsMock.LivechatDepartment.createOrUpdateDepartment.calledOnceWithExactly(null, { enabled: true })).to.be.true;
 		expect(notifyOnLivechatDepartmentAgentChangedByDepartmentId.calledOnceWithExactly('new-id', 'inserted')).to.be.true;
+		expect(modelsMock.LivechatDepartmentAgents.setDepartmentEnabledByDepartmentId.calledOnceWithExactly('new-id', true)).to.be.true;
 	});
 
 	it('should run the disabled hooks when disabling a department', async () => {

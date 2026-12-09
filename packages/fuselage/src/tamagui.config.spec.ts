@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { mediaObjectToString } from '@tamagui/web';
+import { mediaObjectToString } from '@tamagui/core';
 
 import { tamaguiConfig } from './tamagui.config';
 

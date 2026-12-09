@@ -1,5 +1,5 @@
 import type { DeviceManagementPopulatedSession } from '@rocket.chat/core-typings';
-import { Box, Button, ButtonGroup, StatusBullet, Text } from '@rocket.chat/fuselage';
+import { Button, ButtonGroup, StatusBullet, Text } from '@rocket.chat/fuselage';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
 import {
 	ContextualbarHeader,
@@ -18,6 +18,7 @@ import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useDeviceLogout } from '../../../../hooks/useDeviceLogout';
+import DeviceUser from '../layout/DeviceUser';
 
 export type DeviceManagementInfoProps = DeviceManagementPopulatedSession;
 
@@ -60,16 +61,15 @@ const DeviceManagementInfo = ({ device, sessionId, loginAt, ip, userId, _user }:
 					{username && (
 						<InfoPanelField>
 							<InfoPanelLabel>{t('User')}</InfoPanelLabel>
-							<Box>
-								<UserAvatar username={username} etag={userPresence?.avatarETag} />
-								<Box is='span' paddingInline={8}>
-									<StatusBullet status={userPresence?.status} />
-								</Box>
-								{name && <Box is='span'>{name}</Box>}
+							<DeviceUser
+								avatar={<UserAvatar username={username} etag={userPresence?.avatarETag} />}
+								status={<StatusBullet status={userPresence?.status} />}
+							>
+								{name && <Text is='span'>{name}</Text>}
 								<Text is='span' color='hint'>
 									{`(${username})`}
 								</Text>
-							</Box>
+							</DeviceUser>
 						</InfoPanelField>
 					)}
 

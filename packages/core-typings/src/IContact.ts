@@ -32,6 +32,7 @@ export interface IContact extends IRocketChatRecord {
 	phones: IContactPhone[];
 	categories?: string[];
 	favorite?: boolean;
+	avatarETag?: string;
 	syncProvider?: ContactSyncProvider;
 	externalId?: string;
 	folderId?: string;

@@ -399,7 +399,9 @@ describe('ItemDisclosure', () => {
 			</ItemGroup>,
 		);
 
+		// oxlint-disable-next-line testing-library/no-node-access -- the column is an aria-hidden slot with no accessible query
 		expect(screen.getByTestId('parent').firstElementChild).toBe(screen.getByRole('button', { name: 'Engineering rooms' }));
+		// oxlint-disable-next-line testing-library/no-node-access -- the column is an aria-hidden slot with no accessible query
 		expect(screen.getByTestId('leaf').firstElementChild).toHaveClass('rcx-item__disclosure-spacer');
 	});
 

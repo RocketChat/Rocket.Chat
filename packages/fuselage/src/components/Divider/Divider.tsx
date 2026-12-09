@@ -1,4 +1,4 @@
-import { styled, Text, View } from '@tamagui/web';
+import { styled, Text, View } from '@tamagui/core';
 
 import type { DividerContract } from './Divider.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';

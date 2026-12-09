@@ -122,6 +122,14 @@ export class ContactsRaw extends BaseRaw<IContact> implements IContactsModel {
 		);
 	}
 
+	public setAvatarETag(contactId: IContact['_id'], avatarETag: string): Promise<UpdateResult> {
+		return this.updateOne({ _id: contactId }, { $set: { avatarETag } });
+	}
+
+	public unsetAvatarETags(contactIds: IContact['_id'][]): Promise<Document | UpdateResult> {
+		return this.updateMany({ _id: { $in: contactIds } }, { $unset: { avatarETag: 1 } });
+	}
+
 	public async bulkUpsertImported(contacts: ImportedContact[], lastSyncAt: Date): Promise<ContactBulkUpsertResult> {
 		if (!contacts.length) {
 			return { matchedCount: 0, modifiedCount: 0, upsertedCount: 0 };
@@ -193,5 +201,9 @@ export class ContactsRaw extends BaseRaw<IContact> implements IContactsModel {
 
 	public deleteImportedByFolder(uid: IUser['_id'], folderId: string): Promise<DeleteResult> {
 		return this.deleteMany({ uid, source: OUTLOOK, folderId });
+	}
+
+	public deleteByUserId(uid: IUser['_id']): Promise<DeleteResult> {
+		return this.deleteMany({ uid });
 	}
 }

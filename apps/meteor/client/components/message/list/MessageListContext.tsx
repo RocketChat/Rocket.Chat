@@ -37,7 +37,6 @@ export type MessageListContextValue = {
 	autoTranslateLanguage?: string;
 	/** Stable for the list: changes only when a setting or the room's auto-translate state does, never per message. */
 	normalizeMessage: MessageNormalizer;
-	jumpToMessageParam?: string;
 	username: string | undefined;
 	apiEmbedEnabled: boolean;
 	readReceipts: {
@@ -98,8 +97,6 @@ export const useMessageListShowRealName = (): MessageListContextValue['showRealN
 export const useMessageListAuthorUsername: MessageListContextValue['getAuthorUsername'] = (author) =>
 	useContext(MessageListContext).getAuthorUsername(author);
 export const useMessageListHighlights = (): MessageListContextValue['highlights'] => useContext(MessageListContext).highlights;
-export const useMessageListJumpToMessageParam = (): MessageListContextValue['jumpToMessageParam'] =>
-	useContext(MessageListContext).jumpToMessageParam;
 
 export const useUserHasReacted: MessageListContextValue['userHasReacted'] = (message: IMessage) =>
 	useContext(MessageListContext).userHasReacted(message);

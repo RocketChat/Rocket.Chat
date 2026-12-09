@@ -8,8 +8,8 @@ This page explains how a request finds its handler and where to add a new one. T
 ## How a request is answered
 
 The server (`apps/meteor/server/lib/http/httpServer.ts`) is a Node `http.Server` answered by a root Hono app,
-`httpApp`. Meteor still parses `PORT`, `BIND_IP` and `UNIX_SOCKET_PATH`; overriding `WebApp.startListening`, a hook
-Meteor documents as overridable, makes our server listen with those options instead of Meteor's.
+`httpApp`. It listens when Meteor's boot calls `WebApp.startListening`, a hook Meteor documents as overridable, on
+the address it reads from the environment itself (see [Connection handling](#connection-handling)).
 
 Every request goes through three stages:
 
@@ -22,12 +22,17 @@ Every request goes through three stages:
      on the root app;
    - the health probes (`/health`, `/livez`, `/readyz`), `/_timesync`, `/theme.css`, and the OAuth and MCP
      `.well-known` metadata, as plain Hono routes;
-   - Express apps, each under the paths it serves: passport (`/oauth/*`, `/_oauth/*`), the
-     Apps-Engine HTTP API (`/api/apps/private/*`, `/api/apps/public/*`) and UiKit interactions
-     (`/api/apps/ui.interaction/*`);
-   - the DDP endpoints' non-websocket answers (see [DDP sessions](ddp-sessions.md)).
+   - Express apps, each under the paths it serves: passport (`/oauth/*`, `/_oauth/*`), the OAuth2 server
+     (`/oauth/*` under the path prefix, after passport), the Apps-Engine HTTP API (`/api/apps/private/*`,
+     `/api/apps/public/*`), UiKit interactions (`/api/apps/ui.interaction/*`), and, under the path prefix, request
+     seats (`/requestSeats/*`, `/links/manage-subscription/*`) and the swagger page (`/api-docs/*`);
+   - the DDP endpoints' non-websocket answers (see [DDP sessions](ddp-sessions.md));
+   - the file handlers, under the path prefix: avatars, uploads, `/file-decrypt/`, `/data-export/`, custom emoji and
+     sounds, `/assets/`, RNNoise, `/i18n/`, `/robots.txt` (also at the root) and the page's injected script and
+     stylesheet. Their answers carry the CORS header and the cache version reset that Meteor's static files give the
+     fallback's. The default file of an asset with none uploaded is handed on to Meteor's static files.
 3. **Meteor's app** gets every request no route answered, untouched. That is still most of the product's pages and
-   files: the client page, `public/`, avatars, uploads, assets, livechat, i18n, SAML, CAS, the OAuth2 server and every
+   files: the client page, `public/`, `/bundle/`, the browser check, livechat, SAML, CAS and every
    other `WebApp.connectHandlers` site. Meteor strips the `ROOT_URL` path prefix and serves its static files before
    those handlers run, as it always did.
 
@@ -66,11 +71,12 @@ DDP server claims its endpoints. Any other upgrade goes to Meteor's server.
   registered before it, so it does not depend on module evaluation order.
 - **A `WebApp.connectHandlers` handler** still works and is reached through the fallback. Don't add new ones.
 
-Routes on the root app see the request before Meteor strips the `ROOT_URL` path prefix. `/theme.css` and the DDP
-endpoints add the prefix to their path. Every other route answers at the root, as the raw handlers it replaced did:
-the REST API, webhooks and health probes
-([ADR 0009](../adr/0009-web-client-built-by-vite-served-by-the-server.md)), and `/_timesync`, which reads a prefix
-global that is never set.
+Routes on the root app see the request before Meteor strips the `ROOT_URL` path prefix, so each keeps the URL the
+handler it replaced answered at. A route moved off `WebApp.connectHandlers`, which Meteor reached with the prefix
+stripped, adds the prefix to its path, such as `/theme.css`, the OAuth2 server and the file handlers; so do the DDP
+endpoints, as Meteor's did. A route that replaced a raw handler answers at the root, such as the REST API, webhooks and
+health probes ([ADR 0009](../adr/0009-web-client-built-by-vite-served-by-the-server.md)). `/_timesync` answers at the
+root as well: it reads a prefix global that is never set.
 
 The Hono and Node plumbing (`createRootApp`, `createNodeServer`, `createMiddlewareSlot`, `mountRouter`, `nodeHandler`,
 `mountNodeHandler`) lives in `@rocket.chat/http-router`: Meteor's bundler cannot load ESM-only packages or package
@@ -79,15 +85,45 @@ load through Node.
 
 ## Connection handling
 
+- **Listening address:** with `UNIX_SOCKET_PATH`, the server listens on that unix socket file and ignores `PORT`. It
+  replaces a socket file a previous run left there and refuses to start over any other kind of file, sets the mode in
+  `UNIX_SOCKET_PERMISSIONS` and the group in `UNIX_SOCKET_GROUP`, and removes the file when the process exits. A mode
+  that is not three octal digits or a group that does not exist stops the boot. Otherwise it listens on `PORT`, on the
+  address in `BIND_IP`, and a `PORT` that is neither a number nor a pipe name stops the boot. Both stop with the
+  messages Meteor gave.
+- **Kept only to match Meteor's webapp**, in three forms, so each can be dropped alone:
+  - a file of its own under `server/lib/http/listening/meteorCompat/`, with its test, removed with its one call:
+    - `PORT` read as any JavaScript number: hexadecimal, exponent, surrounding spaces, and fractions that Node then
+      rejects (`portNumber.ts`);
+    - a Windows named pipe in `PORT`, such as `\\.\pipe\rocketchat` (`windowsNamedPipe.ts`);
+    - a `cluster` worker listens on `<UNIX_SOCKET_PATH>.<name>.sock`, named after its `name` environment variable or
+      its worker id (`clusterWorkerSocketPath.ts`);
+    - when the user may not give the socket file its group, the server logs it and goes on
+      (`socketGroupPermission.ts`);
+    - the socket file is also removed on `SIGINT` and `SIGTERM` (`removeSocketFileOnSignals.ts`). Not on `SIGHUP`,
+      after which the process keeps running: removing it there left the server unreachable;
+  - a named constant, with its reason next to it:
+    - an unset `PORT` listens on a random port, and an unset `BIND_IP` on every IPv4 address (`0.0.0.0`);
+    - the error for a file that is not a socket at `UNIX_SOCKET_PATH` names `PORT`, word for word as Meteor's;
+  - marked inline, where the order of the steps is decided: an invalid mode or group stops the boot only once the
+    server is listening, and before the file's removal is registered, so the socket file stays behind.
+- **Meteor's `main`, until the boot cutover:** Meteor's boot still runs `webapp`'s `main`, which reads the same
+  variables and calls the server's `WebApp.startListening` override. While loading, the server takes
+  `UNIX_SOCKET_PATH`, `UNIX_SOCKET_PERMISSIONS` and `UNIX_SOCKET_GROUP` out of the environment for itself
+  (`listening/takeSocketSettingsFromMeteorMain.ts`), so `main` takes its `PORT` path, whose options the override
+  ignores, and never touches the socket file: it would otherwise remove it on `SIGHUP`. With a socket path, a `PORT`
+  that `main` would refuse (neither a number nor a pipe name) is taken out too, so it keeps being ignored as before.
+  This piece goes away with Meteor's boot.
 - **Idle sockets:** `HTTP_SOCKET_TIMEOUT_MS`, when set, is the socket and keep-alive timeout, so it can be put above a
-  proxy's idle timeout. Otherwise the server keeps Meteor's behavior: a 5 second idle timeout that Meteor's own
-  per-request adjustment extends for long requests.
+  proxy's idle timeout. Otherwise a socket closes after 5 seconds without data, and gets 2 minutes while a request on
+  it is being answered, the values Meteor's webapp used.
 - **Malformed requests** get Node's answer, `400 Bad Request` (`431` for oversized headers, `408` on a request
   timeout), instead of a dropped connection, so a load balancer can tell them apart from a failing server.
 - **Client address:** `HTTP_FORWARDED_COUNT` decides which `X-Forwarded-For` entry is the client for REST (the
   `remoteAddress` middleware) and DDP sessions. With more entries than the count, the one that many hops from the end
-  is used. The Express apps keep their own `trust proxy` setting: passport trusts one proxy, the OAuth2 server
-  `HTTP_FORWARDED_COUNT`.
+  is used. The server sets it to `1`, one reverse proxy, when it is unset or empty; until the boot cutover the
+  `rocketchat:mongo-config` Meteor package does the same, earlier. The Express apps keep their own `trust proxy`
+  setting: passport trusts one proxy, the OAuth2 server `HTTP_FORWARDED_COUNT`.
 
 ## Compression
 

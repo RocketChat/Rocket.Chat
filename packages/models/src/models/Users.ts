@@ -40,7 +40,6 @@ import type {
 	AnyBulkWriteOperation,
 } from 'mongodb';
 
-import { Rooms, Subscriptions } from '../proxies';
 import { BaseRaw, type TrashStore } from './BaseRaw';
 import { queryAvailableAgentsForSelection, queryStatusAgentOnline } from '../helpers';
 
@@ -429,6 +428,40 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		const query = { username };
 
 		return this.findOne<T, O>(query, options);
+	}
+
+	findOneByIrcNick<O extends FindOptionsWithProjection<IUser> = FindOptionsWithProjection<IUser>>(
+		nick: string,
+		options?: O,
+	): Promise<DocumentWithProjection<IUser, O> | null> {
+		return this.findOne<IUser, O>({ 'profile.irc.nick': nick }, options);
+	}
+
+	setLocalIrcProfile(_id: IUser['_id'], nick: string) {
+		return this.findOneAndUpdate(
+			{ _id },
+			{
+				$set: {
+					'profile.irc.fromIRC': false,
+					'profile.irc.username': nick,
+					'profile.irc.nick': nick,
+					'profile.irc.hostname': 'rocket.chat',
+				},
+			},
+			{ returnDocument: 'after' },
+		);
+	}
+
+	loginIrcUser({ username, nick, host }: { username: string; nick: string; host: string }) {
+		return this.findOneAndUpdate(
+			{ 'profile.irc.username': username },
+			{ $set: { 'status': UserStatus.ONLINE, 'profile.irc.nick': nick, 'profile.irc.hostname': host } },
+			{ projection: { _id: 1 } },
+		);
+	}
+
+	setIrcNick(_id: IUser['_id'], nick: string) {
+		return this.updateOne({ _id }, { $set: { 'name': nick, 'profile.irc.nick': nick } });
 	}
 
 	findOneAgentById<T extends Document = ILivechatAgent, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
@@ -2879,20 +2912,6 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return this.findOne<T, O>(query, options);
 	}
 
-	async findByRoomId<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
-		rid: IRoom['_id'],
-		options?: O,
-	): Promise<FindCursor<DocumentWithProjection<T, O>>> {
-		const data = (await Subscriptions.findByRoomId(rid).toArray()).map((item) => item.u._id);
-		const query = {
-			_id: {
-				$in: data,
-			},
-		};
-
-		return this.find<T, O>(query, options);
-	}
-
 	findByUsernames<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		usernames: string[],
 		options?: O,
@@ -3677,12 +3696,8 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return this.countDocuments({ active: true, __rooms: rid });
 	}
 
-	async countActiveUsersInDMRoom(rid: string) {
-		const room = await Rooms.findOneById(rid, { projection: { uids: 1 } });
-		if (!room?.uids?.length) {
-			return 0;
-		}
-		return this.countDocuments({ _id: { $in: room.uids }, active: true });
+	countActiveUsersByIds(ids: IUser['_id'][]) {
+		return this.countDocuments({ _id: { $in: ids }, active: true });
 	}
 
 	addEmailVerificationToken(_id: IUser['_id'], tokenRecord: EmailVerificationTokenRecord) {

@@ -1,4 +1,3 @@
-import { Box } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useSetModal } from '@rocket.chat/ui-contexts';
 import { Trans, useTranslation } from 'react-i18next';
@@ -31,11 +30,7 @@ export const useResetUserPresenceRules = () => {
 			<UserPresenceConfirmModal
 				title={t('Remove_user_status_settings')}
 				description={
-					<Trans
-						i18nKey='Remove_user_status_settings_description'
-						values={{ name: username }}
-						components={{ bold: <Box is='span' fontWeight='bold' /> }}
-					/>
+					<Trans i18nKey='Remove_user_status_settings_description' values={{ name: username }} components={{ bold: <strong /> }} />
 				}
 				confirmText={t('Reset')}
 				icon={null}

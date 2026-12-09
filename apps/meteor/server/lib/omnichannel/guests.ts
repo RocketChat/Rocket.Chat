@@ -1,4 +1,5 @@
 import { Apps, AppEvents } from '@rocket.chat/apps';
+import { Room } from '@rocket.chat/core-services';
 import type { ILivechatVisitor, IOmnichannelRoom, IUser, UserStatus } from '@rocket.chat/core-typings';
 import {
 	LivechatVisitors,
@@ -8,7 +9,6 @@ import {
 	Messages,
 	ReadReceipts,
 	ReadReceiptsArchive,
-	Subscriptions,
 	LivechatContacts,
 	Users,
 } from '@rocket.chat/models';
@@ -110,7 +110,7 @@ async function cleanGuestHistory(_id: string) {
 	const cursor = LivechatRooms.findByVisitorId(_id, { projection: { _id: 1 } });
 	for await (const room of cursor) {
 		await Promise.all([
-			Subscriptions.removeByRoomId(room._id, {
+			Room.removeRoomSubscriptions(room._id, {
 				async onTrash(doc) {
 					void notifyOnSubscriptionChanged(doc, 'removed');
 				},

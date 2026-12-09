@@ -8,6 +8,7 @@ import type { Credentials } from '@rocket.chat/api-client';
 import type { IRoom, ISetting, IUser } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
 import { GridFSBucket } from 'mongodb';
+import type { Response as AgentResponse } from 'superagent';
 
 import { api, apiUrl, credentials, getCredentials, request } from '../../data/api-data';
 import { withDatabase } from '../../data/database.helper';
@@ -30,6 +31,14 @@ const expectUnsupportedBrowserPage = (res: { status: number; headers: Record<str
 	expect(res.status).to.equal(200);
 	expect(res.headers['content-type']).to.equal('text/html; charset=utf-8');
 	expect(res.text).to.include('Browser not supported');
+};
+
+const asText = (res: AgentResponse, callback: (err: Error | null, body: string) => void) => {
+	let text = '';
+	res.on('data', (chunk) => {
+		text += chunk;
+	});
+	res.on('end', () => callback(null, text));
 };
 
 const expectClientPage = (res: { status: number; headers: Record<string, string>; text: string }) => {
@@ -663,7 +672,7 @@ describe('[HTTP routes outside the REST API]', () => {
 			robots = String(await getSettingValueById('Robot_Instructions_File_Content'));
 		});
 
-		it('serves the Robot_Instructions_File_Content setting without a content type', async () => {
+		it('serves the Robot_Instructions_File_Content setting as plain text', async () => {
 			const res = await request
 				.get('/robots.txt')
 				.buffer(true)
@@ -676,7 +685,7 @@ describe('[HTTP routes outside the REST API]', () => {
 				});
 
 			expect(res.status).to.equal(200);
-			expect(res.headers).to.not.have.property('content-type');
+			expect(res.headers).to.have.property('content-type', 'text/plain; charset=UTF-8');
 			expect(res.body).to.equal(robots);
 		});
 
@@ -695,6 +704,7 @@ describe('[HTTP routes outside the REST API]', () => {
 			await request.get('/file-decrypt').expect(404);
 
 			expect(res.text).to.equal('Not found');
+			expect(res.headers).to.have.property('content-type', 'text/plain; charset=UTF-8');
 		});
 	});
 
@@ -804,13 +814,17 @@ describe('[HTTP routes outside the REST API]', () => {
 			expect(info.headers).to.have.property('content-type', 'application/json');
 		});
 
-		it('matches the mounted paths case-insensitively', async () => {
-			expect((await request.get(`/AVATAR/${user.username}`).expect(200)).headers).to.have.property('content-type', 'image/svg+xml');
-			expect((await request.get('/I18N/en.json').expect(200)).headers).to.have.property('content-type', 'application/json');
-			expect((await request.get('/ASSETS/favicon.svg').expect(200)).headers).to.have.property('content-type', 'image/svg+xml');
-			expect((await request.get('/EMOJI-CUSTOM/unknown.png').expect(200)).headers).to.have.property('content-type', 'image/svg+xml');
-			expect((await request.get('/FILE-DECRYPT/x').expect(404)).text).to.equal('Not found');
-			await request.get('/ROBOTS.TXT').expect(200);
+		it('leaves the mounted paths in another case to the client page', async () => {
+			for (const path of [
+				`/AVATAR/${user.username}`,
+				'/I18N/en.json',
+				'/ASSETS/favicon.svg',
+				'/EMOJI-CUSTOM/unknown.png',
+				'/FILE-DECRYPT/x',
+				'/ROBOTS.TXT',
+			]) {
+				expectClientPage(await request.get(path));
+			}
 		});
 
 		it('leaves paths that only start with a mounted path to the client page', async () => {
@@ -818,10 +832,26 @@ describe('[HTTP routes outside the REST API]', () => {
 			expectClientPage(await request.get('/avatar.png'));
 		});
 
-		it('shows the unsupported-browser page instead of avatars, data exports and robots.txt to a forced check or IE 10', async () => {
-			for (const target of [`/avatar/${user.username}`, '/avatar/uid/unknown-id', '/data-export/unknown-id', '/robots.txt']) {
-				expectUnsupportedBrowserPage(await request.get(target).set('Cookie', 'browser_version_check=force'));
-				expectUnsupportedBrowserPage(await request.get(target).set('User-Agent', IE10));
+		it('shows the unsupported-browser page to a forced check or IE 10, but serves them avatars, data exports and robots.txt', async () => {
+			expectUnsupportedBrowserPage(await request.get('/home').set('Cookie', 'browser_version_check=force'));
+			expectUnsupportedBrowserPage(await request.get('/home').set('User-Agent', IE10));
+
+			const targets: [path: string, status: number, contentType: string | undefined][] = [
+				[`/avatar/${user.username}`, 200, 'image/svg+xml'],
+				['/avatar/uid/unknown-id', 404, undefined],
+				['/data-export/unknown-id', 404, undefined],
+				['/robots.txt', 200, 'text/plain; charset=UTF-8'],
+			];
+			for (const [target, status, contentType] of targets) {
+				const unchecked = await request.get(target).buffer(true).parse(asText);
+				for (const res of [
+					await request.get(target).set('Cookie', 'browser_version_check=force').buffer(true).parse(asText),
+					await request.get(target).set('User-Agent', IE10).buffer(true).parse(asText),
+				]) {
+					expect(res.status, target).to.equal(status);
+					expect(res.headers['content-type'], target).to.equal(contentType);
+					expect(res.body, target).to.equal(unchecked.body);
+				}
 			}
 		});
 

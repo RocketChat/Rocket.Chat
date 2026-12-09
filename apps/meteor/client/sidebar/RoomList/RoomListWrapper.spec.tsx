@@ -33,4 +33,14 @@ describe('RoomListWrapper', () => {
 		expect(screen.getByTestId('room-list-wrapper')).toHaveStyle({ height: '100%' });
 		expect(screen.getByText('general')).toBeInTheDocument();
 	});
+
+	it('takes the name the caller gives the list', () => {
+		render(
+			<RoomListWrapper aria-label='Teams' style={{ height: '100%' }}>
+				<div>engineering</div>
+			</RoomListWrapper>,
+		);
+
+		expect(screen.getByRole('list', { name: 'Teams' })).toBeInTheDocument();
+	});
 });

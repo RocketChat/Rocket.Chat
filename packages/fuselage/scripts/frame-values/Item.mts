@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { literal, type Value } from './lib/literal.mts';
 import type { Target } from './lib/target.mts';
 import { textFrameDefaults } from './lib/textFrameDefaults.mts';
-import { fontScale, fraction, offScale, percent, radius, size, space, themed, zIndex } from './lib/tokens.mts';
+import { fontScale, fraction, offScale, percent, radius, rem, size, space, themed, zIndex } from './lib/tokens.mts';
 import { webDefaults } from './lib/webDefaults.mts';
 import { tokens } from '../../src/tamagui.tokens.ts';
 
@@ -49,6 +49,9 @@ const focusRing = {
 	outlineOffset: -medium,
 	boxShadow: `inset 0 0 0 ${medium}px ${themed('stroke-highlight')}`,
 };
+
+// The shadow of a raised surface at elevation 2, without its border
+const toastShadow = `0px 0px 2px 0px ${themed('shadow-elevation-2x')}, 0px 0px 12px 0px ${themed('shadow-elevation-2y')}`;
 
 const whenFocusVisible = (style: Record<string, Value>) =>
 	Object.fromEntries(Object.entries(style).map(([property, value]) => [property, { 'focus-visible': value }]));
@@ -153,12 +156,15 @@ const generateItem = () => {
 
 	// One owner of the background: the first state that applies wins, in the order the stylesheet gave them
 	const paints = {
-		editing: { backgroundColor: themed('status-background-warning-2') },
-		disabled: { backgroundColor: 'transparent' },
-		selected: { backgroundColor: themed('surface-selected') },
-		focused: { backgroundColor: themed('surface-hover') },
+		'editing': { backgroundColor: themed('status-background-warning-2') },
+		'disabled': { backgroundColor: 'transparent' },
+		'selected': { backgroundColor: themed('surface-selected') },
+		'focused': { backgroundColor: themed('surface-hover') },
 		...dropPaints,
-		hover: { backgroundColor: { hover: themed('surface-hover') } },
+		'hover': { backgroundColor: { hover: themed('surface-hover') } },
+		// A toast is tinted under every state of the row
+		'toast': { backgroundColor: themed('surface-tint') },
+		'toast-hover': { backgroundColor: { default: themed('surface-tint'), hover: themed('surface-hover') } },
 	};
 
 	const cursors = { 'pointer': { cursor: 'pointer' }, 'grab': { cursor: 'grab' }, 'not-allowed': { cursor: 'not-allowed' } };
@@ -173,10 +179,33 @@ const generateItem = () => {
 			outlineStyle: { default: 'solid', focus: 'none' },
 		},
 		...dropRings,
+		// A toast is raised, and rounder than a row: the focus ring replaces the shadow
+		'toast-native': {
+			...whenFocusVisible(focusRing),
+			borderRadius: radius('medium'),
+			boxShadow: { 'default': toastShadow, 'focus-visible': focusRing.boxShadow },
+		},
+		'toast-managed': {
+			outlineStyle: { focus: 'none' },
+			outlineWidth: { focus: 0 },
+			borderRadius: radius('medium'),
+			boxShadow: toastShadow,
+		},
+		'toast-managed-visible': {
+			...focusRing,
+			outlineWidth: { default: medium, focus: 0 },
+			outlineStyle: { default: 'solid', focus: 'none' },
+			borderRadius: radius('medium'),
+		},
 	};
+
+	// The size of the surface a component built on the row draws it as, through `ItemSurfaceContext`; its background is a
+	// paint and its shadow and radius a ring, each with its single owner
+	const surfaces = { none: {}, toast: { minWidth: rem(232), maxWidth: rem(416) } };
 
 	return [
 		constant('itemFrame', frame),
+		constant('itemSurfaces', surfaces),
 		constant('itemInsets', rowInsets(edges, blockEdges)),
 		constant('itemIndentFrame', viewFrame({ ...slot, height: size('x20') })),
 		constant('itemIndents', rowIndents()),

@@ -1,4 +1,4 @@
-import { composeRefs, styled, View } from '@tamagui/web';
+import { composeRefs, styled, View } from '@tamagui/core';
 import { render, screen } from '@testing-library/react';
 import type { ReactNode, Ref } from 'react';
 import { createRef } from 'react';
