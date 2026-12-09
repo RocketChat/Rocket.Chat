@@ -577,6 +577,10 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		return this.findOne({ 'federation.eventId': federationEventId });
 	}
 
+	setXmppRoomStanzaIdByIdAndRoomId(_id: IMessage['_id'], rid: IMessage['rid'], stanzaId: string): Promise<UpdateResult> {
+		return this.updateOne({ _id, rid }, { $set: { xmppRoomStanzaId: stanzaId } });
+	}
+
 	async findLatestFederationThreadMessageByTmid(tmid: string, messageId: IMessage['_id']): Promise<IMessage | null> {
 		return this.findOne(
 			{

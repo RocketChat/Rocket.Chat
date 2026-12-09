@@ -32,6 +32,7 @@ import { xml } from './xml/build';
 import { buildReplace } from './xml/correction';
 import { buildStanzaError } from './xml/errors';
 import { NS_MAM, NS_MUC_ADMIN, NS_MUC_OWNER } from './xml/namespaces';
+import { buildRetraction } from './xml/retraction';
 import { securityLabelChildren } from './xml/securityLabel';
 
 export type XMPPServerOptions = {
@@ -46,6 +47,7 @@ export type SendChatMessageParams = {
 	id?: string;
 	thread?: string;
 	replaceId?: string;
+	retractId?: string;
 	/** An XEP-0258 `<securitylabel>`, sent as given */
 	securityLabel?: Element;
 };
@@ -206,6 +208,7 @@ export class XMPPServer {
 			{ from: asLocalFullJid(params.from, this.domain), to: params.to, type: 'chat', id: params.id },
 			xml('body', {}, params.body),
 			buildReplace(params.replaceId),
+			buildRetraction(params.retractId),
 			securityLabelChildren(params.securityLabel),
 		);
 		if (params.thread) {
@@ -290,6 +293,7 @@ export class XMPPServer {
 		body: string;
 		id?: string;
 		replaceId?: string;
+		retractId?: string;
 		securityLabel?: Element;
 	}): Promise<void> {
 		return this.muc.getRoom(roomId)?.broadcastFromLocal(message) ?? Promise.resolve();
@@ -365,6 +369,8 @@ export class XMPPServer {
 			},
 			onOccupantJoined: (occupant) => this.emitter.emit('muc.remoteOccupantJoined', { roomJid: params.roomJid, occupant }),
 			onOccupantLeft: (nick) => this.emitter.emit('muc.remoteOccupantLeft', { roomJid: params.roomJid, nick }),
+			onOwnMessageArchived: ({ id, stanzaId }) =>
+				this.emitter.emit('muc.remoteOwnMessageArchived', { roomJid: params.roomJid, localJid: params.localJid, id, stanzaId }),
 			onMessage: (msg) =>
 				this.emitter.emit('muc.remoteMessage', {
 					roomJid: params.roomJid,
@@ -419,6 +425,7 @@ export class XMPPServer {
 		body: string;
 		id?: string;
 		replaceId?: string;
+		retractId?: string;
 		securityLabel?: Element;
 	}): Promise<void> {
 		const session = this.remoteMucSessions.get(this.remoteKey(localJid, roomJid));

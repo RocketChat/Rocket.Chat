@@ -51,6 +51,27 @@ callbacks.add(
 	'xmpp-server-after-save-message',
 );
 
+callbacks.add(
+	'afterDeleteMessage',
+	async (message, { room, user }) => {
+		if (!message || !room || !isRoomXMPPFederated(room)) {
+			return;
+		}
+		// Only the author's own delete of a message written here reaches XMPP; a moderator's stays local (fmn-spiral-6 message-retraction R5)
+		if (message.federation?.eventId || message.t || message.u._id !== user._id) {
+			return;
+		}
+
+		try {
+			await XMPPServer.retractMessage(message, room, user);
+		} catch (error) {
+			logger.error({ msg: 'Failed to retract a message over XMPP', err: error });
+		}
+	},
+	callbacks.priority.HIGH,
+	'xmpp-server-after-delete-message',
+);
+
 callbacks.add('federation.beforeCreateDirectMessage', async (roomUsers, extraData) => {
 	if (!isXMPPServerEnabled()) {
 		return;

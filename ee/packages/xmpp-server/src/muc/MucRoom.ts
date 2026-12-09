@@ -25,6 +25,7 @@ import { parseReplaceId } from '../xml/correction';
 import { buildStanzaError } from '../xml/errors';
 import type { StanzaErrorType } from '../xml/errors';
 import { NS_MAM } from '../xml/namespaces';
+import { parseRetractId, RETRACTION_FALLBACK_BODY } from '../xml/retraction';
 import { parseSecurityLabel } from '../xml/securityLabel';
 
 export type MucOccupant = {
@@ -36,7 +37,15 @@ export type MucOccupant = {
 	isLocal: boolean;
 };
 
-type BroadcastMessage = { fromNick: string; body: string; id?: string; replaceId?: string; securityLabel?: Element; stanzaId?: string };
+type BroadcastMessage = {
+	fromNick: string;
+	body: string;
+	id?: string;
+	replaceId?: string;
+	retractId?: string;
+	securityLabel?: Element;
+	stanzaId?: string;
+};
 
 export type MucRoomEvents = {
 	occupantJoined: (occupant: MucOccupant) => void;
@@ -47,6 +56,7 @@ export type MucRoomEvents = {
 		body: string;
 		id?: string;
 		replaceId?: string;
+		retractId?: string;
 		securityLabel?: Element;
 		raw: Element;
 	}) => void;
@@ -340,12 +350,13 @@ export class MucRoom {
 		// A participant addresses the room with their real JID as `from`; identify the occupant by it.
 		const from = message.attrs.from ?? '';
 		const body = message.getChildText('body');
+		const retractId = parseRetractId(message);
 		const occupant = [...this.occupants.values()].find((o) => o.realJid === from);
 		const subject = message.getChild('subject');
-		if (occupant && !body && subject) {
+		if (occupant && !body && !retractId && subject) {
 			return this.changeSubject(occupant, message, subject.getText());
 		}
-		if (!occupant || !body) {
+		if (!occupant || (!body && !retractId)) {
 			return;
 		}
 		if (occupant.role === 'visitor') {
@@ -367,14 +378,25 @@ export class MucRoom {
 
 		const replaceId = parseReplaceId(message);
 		const securityLabel = parseSecurityLabel(message)?.label;
-		const stanzaId = replaceId ? undefined : await this.archiveIdOf(occupant, message.attrs.id);
-		await this.broadcastMessage({ fromNick: occupant.nick, body, id: message.attrs.id, replaceId, securityLabel, stanzaId });
+		// Only a new message gets an archive id; a correction or retraction refers to one
+		const stanzaId = replaceId || retractId ? undefined : await this.archiveIdOf(occupant, message.attrs.id);
+		const text = body ?? RETRACTION_FALLBACK_BODY;
+		await this.broadcastMessage({
+			fromNick: occupant.nick,
+			body: text,
+			id: message.attrs.id,
+			replaceId,
+			retractId,
+			securityLabel,
+			stanzaId,
+		});
 		this.deps.emit('message', {
 			fromNick: occupant.nick,
 			fromJid: occupant.realJid,
-			body,
+			body: text,
 			id: message.attrs.id,
 			replaceId,
+			retractId,
 			securityLabel,
 			raw: message,
 		});
@@ -383,7 +405,9 @@ export class MucRoom {
 	/** Broadcasts a message authored on the Rocket.Chat side into the room, in turn with the occupants' messages. */
 	broadcastFromLocal(message: Omit<BroadcastMessage, 'stanzaId'>): Promise<void> {
 		// A Rocket.Chat message leaves with its `_id` as its id, which is also its archive id; a correction has none (ADR 0016)
-		return this.inTurn(() => this.broadcastMessage({ ...message, stanzaId: message.replaceId ? undefined : message.id }));
+		return this.inTurn(() =>
+			this.broadcastMessage({ ...message, stanzaId: message.replaceId || message.retractId ? undefined : message.id }),
+		);
 	}
 
 	/** Removes an occupant, telling everyone why: kicked (307) or banned (301) */

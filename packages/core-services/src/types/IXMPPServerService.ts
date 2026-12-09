@@ -70,6 +70,8 @@ export type XmppFormSubmission = { ok: true; mid: string } | XmppFormRefusal;
 export interface IXMPPServerService {
 	/** Relays a message saved in an XMPP-federated room to its remote recipients. */
 	sendMessage(message: IMessage, room: IRoom, user: IUser): Promise<void>;
+	/** Tells the remote recipients of a message its author deleted to remove it too (XEP-0424). */
+	retractMessage(message: IMessage, room: IRoom, user: IUser): Promise<void>;
 	/** Makes a newly created hosted room reachable over XMPP. */
 	registerHostedRoom(room: IRoom): Promise<void>;
 	/** Sends a MUC invitation for a hosted room to a remote XMPP user. */

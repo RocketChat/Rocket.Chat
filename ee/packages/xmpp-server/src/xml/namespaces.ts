@@ -19,6 +19,10 @@ export const NS_CONFERENCE = 'jabber:x:conference';
 export const NS_SID = 'urn:xmpp:sid:0';
 /** XEP-0308 last message correction. */
 export const NS_CORRECT = 'urn:xmpp:message-correct:0';
+/** XEP-0424 message retraction, its XEP-0428 fallback indication and the XEP-0334 storage hint. */
+export const NS_RETRACT = 'urn:xmpp:message-retract:1';
+export const NS_FALLBACK = 'urn:xmpp:fallback:0';
+export const NS_HINTS = 'urn:xmpp:hints';
 /** XEP-0421 anonymous unique occupant identifiers. */
 export const NS_OCCUPANT_ID = 'urn:xmpp:occupant-id:0';
 /** XEP-0258 security labels. */

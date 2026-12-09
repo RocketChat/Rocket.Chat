@@ -59,6 +59,37 @@ describe('RemoteMucSession', () => {
 		expect(sent[0].getChild('replace', NS_CORRECT)?.attrs.id).toBe('m1');
 	});
 
+	it('sends a retraction naming the message, with a fallback for clients without it (fmn-spiral-6 message-retraction R2)', async () => {
+		const { session, sent } = createSession();
+
+		await session.sendMessage({ body: 'fallback', id: 'r1', retractId: 'stanza-1' });
+
+		expect(sent[0].getChild('retract', 'urn:xmpp:message-retract:1')?.attrs.id).toBe('stanza-1');
+		expect(sent[0].getChild('fallback', 'urn:xmpp:fallback:0')?.attrs.for).toBe('urn:xmpp:message-retract:1');
+		expect(sent[0].getChildText('body')).toBe('fallback');
+	});
+
+	it('reports a received retraction, and the archive id the room gave our own message (fmn-spiral-6 message-retraction R2, R3)', () => {
+		const onMessage = jest.fn();
+		const onOwnMessageArchived = jest.fn();
+		const { session } = createSession({ onMessage, onOwnMessageArchived });
+
+		session.handleMessage(
+			p(
+				"<message from='team@conference.remote.tld/bob' type='groupchat' id='r1'><retract xmlns='urn:xmpp:message-retract:1' id='s9'/></message>",
+			),
+		);
+		session.handleMessage(
+			p(
+				"<message from='team@conference.remote.tld/alice' type='groupchat' id='m1'><body>mine</body><stanza-id xmlns='urn:xmpp:sid:0' id='s10' by='team@conference.remote.tld'/></message>",
+			),
+		);
+
+		expect(onMessage).toHaveBeenCalledTimes(1);
+		expect(onMessage).toHaveBeenCalledWith(expect.objectContaining({ fromNick: 'bob', retractId: 's9' }));
+		expect(onOwnMessageArchived).toHaveBeenCalledWith({ id: 'm1', stanzaId: 's10' });
+	});
+
 	it('reports the message a received correction replaces', () => {
 		const onMessage = jest.fn();
 		const { session } = createSession({ onMessage });

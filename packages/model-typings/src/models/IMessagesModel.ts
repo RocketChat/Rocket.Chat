@@ -126,6 +126,7 @@ export interface IMessagesModel extends IBaseModel<IMessage> {
 	unsetFederationReactionEventId(federationEventId: string, _id: string, reaction: string): Promise<void>;
 
 	findOneByFederationId(federationEventId: string): Promise<IMessage | null>;
+	setXmppRoomStanzaIdByIdAndRoomId(_id: IMessage['_id'], rid: IMessage['rid'], stanzaId: string): Promise<UpdateResult>;
 
 	findLatestFederationThreadMessageByTmid(tmid: string, messageId: IMessage['_id']): Promise<IMessage | null>;
 

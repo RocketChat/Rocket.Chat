@@ -11,6 +11,8 @@ export type IncomingChatMessage = {
 	thread?: string;
 	/** The sender's id for the message this one corrects (XEP-0308). */
 	replaceId?: string;
+	/** The id of the message this one retracts (XEP-0424): the sender's id in a direct message. */
+	retractId?: string;
 	/** The XEP-0258 label the message carries, unread (ADR SL-0001). */
 	securityLabel?: Element;
 	raw: Element;
@@ -66,6 +68,8 @@ export type XMPPServerEventMap = {
 		body: string;
 		id?: string;
 		replaceId?: string;
+		/** The archive id the room gave the message this one retracts (XEP-0424) */
+		retractId?: string;
 		securityLabel?: Element;
 		raw: Element;
 	};
@@ -91,8 +95,12 @@ export type XMPPServerEventMap = {
 		/** The XEP-0421 id that tells apart occupants who held the same nick. */
 		occupantId?: string;
 		replaceId?: string;
+		/** The id of the message this one retracts (XEP-0424): the room's stanza id, or the sender's id when it stamps none. */
+		retractId?: string;
 		securityLabel?: Element;
 		raw: Element;
 	};
+	/** The room stamped its archive id on a message a local user sent it (XEP-0359), which a later retraction names */
+	'muc.remoteOwnMessageArchived': { roomJid: string; localJid: string; id: string; stanzaId: string };
 	'muc.remoteSessionLost': { roomJid: string; localJid: string };
 };

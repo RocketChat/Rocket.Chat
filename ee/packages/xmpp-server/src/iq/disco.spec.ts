@@ -51,6 +51,12 @@ describe('buildDiscoReply', () => {
 		expect(features(reply)).toEqual(expect.arrayContaining(['http://jabber.org/protocol/muc', 'muc_public', 'muc_open']));
 	});
 
+	it('advertises message retraction on the server and in a hosted room (fmn-spiral-6 message-retraction R1)', () => {
+		for (const to of ['rc.tld', 'team@conference.rc.tld']) {
+			expect(features(buildDiscoReply(info(to), config, rooms, describeRoom))).toContain('urn:xmpp:message-retract:1');
+		}
+	});
+
 	it('marks a private room as members-only and hidden', () => {
 		const reply = buildDiscoReply(info('secret@conference.rc.tld'), config, rooms, describeRoom);
 		expect(features(reply)).toEqual(expect.arrayContaining(['muc_hidden', 'muc_membersonly']));

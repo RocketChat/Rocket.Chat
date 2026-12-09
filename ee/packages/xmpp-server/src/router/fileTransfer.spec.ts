@@ -80,7 +80,7 @@ describe('file transfers (fmn-spiral-6 file-transfer)', () => {
 
 		expect(received).toHaveLength(1);
 		expect(received[0]).toEqual(expect.objectContaining({ body: 'report' }));
-		expect(Object.keys(received[0]).sort()).toEqual(['body', 'from', 'id', 'raw', 'replaceId', 'securityLabel', 'thread', 'to']);
+		expect(Object.keys(received[0]).sort()).toEqual(['body', 'from', 'id', 'raw', 'replaceId', 'retractId', 'securityLabel', 'thread', 'to']);
 	});
 
 	it.each([

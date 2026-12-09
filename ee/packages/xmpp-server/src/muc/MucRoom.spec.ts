@@ -201,6 +201,25 @@ describe('MucRoom', () => {
 		expect(relayed?.getChild('replace', 'urn:xmpp:message-correct:0')?.attrs.id).toBe('m1');
 	});
 
+	it('relays a retraction to the other occupants without an archive id of its own, and reports it (fmn-spiral-6 message-retraction R3, R6)', async () => {
+		const { room, sent, events } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+		sent.length = 0;
+		events.length = 0;
+
+		await room.handleGroupchatMessage(
+			p(
+				`<message from='alice@remote.tld/pc' to='${ROOM}' type='groupchat' id='r1'><retract xmlns='urn:xmpp:message-retract:1' id='m1'/></message>`,
+			),
+		);
+
+		const relayed = sent.find((s) => s.attrs.to === 'bob@remote.tld/pc' && s.name === 'message');
+		expect(relayed?.getChild('retract', 'urn:xmpp:message-retract:1')?.attrs.id).toBe('m1');
+		expect(relayed?.getChild('stanza-id', 'urn:xmpp:sid:0')).toBeUndefined();
+		expect(events.find((e) => e.event === 'message')?.args[0]).toMatchObject({ retractId: 'm1' });
+	});
+
 	it('does not deliver stanzas to local (virtual) occupants but keeps them in the roster', async () => {
 		const { room, sent } = setup();
 		room.addLocalOccupant({ nick: 'carol', realJid: 'carol@rc.tld' });

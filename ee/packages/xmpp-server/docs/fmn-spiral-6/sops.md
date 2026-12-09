@@ -74,7 +74,9 @@ mission's change log with the audit entry's time.
 - **I3 A message was labelled too low (spill).** Delete the message at once (room moderators or the
   administrator). Record its id, room, label and the readers who could have seen it, from the room's
   read receipts if they are on and from the room's members otherwise. Report it as a security
-  incident under the mission's procedure. A message already delivered to another server must be
+  incident under the mission's procedure. When the author deletes it, the deletion reaches the
+  other servers ([message retraction](message-retraction/spec.md)); a moderator's or the
+  administrator's delete stays here, so a message already delivered to another server must then be
   deleted there by that server's administrators.
 - **I4 The ABAC service or the policy is unavailable.** Labelled traffic stops in both directions
   (security-labels R20); unlabelled traffic is refused while labels are required. Restore the

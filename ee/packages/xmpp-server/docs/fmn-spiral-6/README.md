@@ -33,6 +33,7 @@ change to this package since the security labels branch started.
 | 6.16 | Extended room info and contact addresses | PRF-2 (XEP-0128); CFG-298, 299, 302–304, 306 | done, [spec](server-info/spec.md): `muc#roominfo` on room disco#info; location, registration and information URL settings published as XEP-0157 `serverinfo` on the domain; product version left unpublished |
 | 6.17 | Admin screens and procedures | BA-121 | done (D16): *Server clearances* and *FMN profile* tabs in the ABAC admin page, the *XMPP security events* audit page; the [checklist](checklist.md), and draft [operating procedures](sops.md) for the PM to review |
 | 6.18 | Contact lists for remote users | SREQ-130 | deviation (D14): a roster belongs to the user's own server; recorded in the [conformance matrix](conformance.md) |
+| 6.19 | Deleting messages over XMPP | none (XEP-0424; SREQ-64 and BA-121 constrain it) | done, [spec](message-retraction/spec.md): an author's delete reaches the other side and an XMPP user's retraction deletes their message here, under the workspace's own delete settings; moderator deletes stay local (PM decision 2026-12-09, from hand test H10) |
 
 Every requirement of the service instructions, read line by line, is traced in the
 [conformance matrix](conformance.md). Administrators start from the

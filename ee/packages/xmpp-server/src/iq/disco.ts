@@ -19,6 +19,7 @@ import {
 	NS_MAM,
 	NS_DATA_FORMS,
 	NS_SEARCH,
+	NS_RETRACT,
 } from '../xml/namespaces';
 
 /** XEP-0045 extended room information. */
@@ -143,6 +144,7 @@ export function buildServerInfo(config: ResolvedXMPPServerConfig): Element {
 		NS_LAST_ACTIVITY,
 		NS_VCARD,
 		NS_CAPS,
+		NS_RETRACT,
 		...(config.securityLabelsOn() ? [NS_SEC_LABEL, NS_SEC_LABEL_CATALOG] : []),
 		...(config.userSearchOn() ? [NS_SEARCH] : []),
 	]) {
@@ -182,6 +184,7 @@ function buildRoomInfo(room: MucRoomDescription, securityLabels: boolean, reques
 	for (const feature of [
 		NS_DISCO_INFO,
 		NS_MUC,
+		NS_RETRACT,
 		room.temporary ? 'muc_temporary' : 'muc_persistent',
 		room.moderated ? 'muc_moderated' : 'muc_unmoderated',
 		room.whois === 'moderators' ? 'muc_semianonymous' : 'muc_nonanonymous',

@@ -70,6 +70,7 @@ import type { MucOwnerOutcome, MucRoomConfigAnswer } from '../muc/owner';
 import type { MucRegistration, MucRegistrationOutcome } from '../muc/register';
 import type { XmppDnsResolver } from '../s2s/dnsResolver';
 import { parseReplaceId } from '../xml/correction';
+import { RETRACTION_FALLBACK_BODY } from '../xml/retraction';
 import { parseSecurityLabel } from '../xml/securityLabel';
 import { membershipRequestMessage } from './helpers/membershipRequest';
 import { affiliationOf, hostedRoomSettings, memberStanding, roomSettingsChange } from './helpers/roomStanding';
@@ -132,6 +133,8 @@ type InboundMessage = InboundEventKey & {
 	author: IUser;
 	body: string;
 	replaceId?: string;
+	/** The id the sender or the room gave the message this one retracts (XEP-0424) */
+	retractId?: string;
 	/** The label the message was accepted with (security-labels R7) */
 	securityLabel?: ISecurityLabel;
 };
@@ -183,6 +186,7 @@ const INBOUND_EVENTS = [
 	'muc.remoteOccupantJoined',
 	'muc.remoteOccupantLeft',
 	'muc.remoteMessage',
+	'muc.remoteOwnMessageArchived',
 	'muc.remoteSessionLost',
 ] as const satisfies readonly (keyof XMPPServerEventMap)[];
 
@@ -214,6 +218,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	private readonly inboundEventCounts = new Map<string, number>(INBOUND_EVENTS.map((type) => [type, 0]));
 
 	private readonly eventIdsBeingSaved = new Set<string>();
+
+	private readonly retractionsBeingApplied = new Set<string>();
 
 	private readonly latestInviteByRoomJid = new Map<string, Promise<void>>();
 
@@ -568,6 +574,24 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	}
 
 	async sendMessage(message: IMessage, room: IRoom, user: IUser): Promise<void> {
+		// XEP-0308 corrections carry an id of their own and always point back at the original message
+		const stanza = isEditedMessage(message) ? { id: Random.id(), replaceId: message._id } : { id: message._id };
+		await this.relayToXmpp(message, room, user, { ...stanza, body: message.msg });
+	}
+
+	/** Asks the other side to remove a message its author deleted (fmn-spiral-6 message-retraction R2) */
+	async retractMessage(message: IMessage, room: IRoom, user: IUser): Promise<void> {
+		// In a remote room a retraction names the archive id the room gave the message (XEP-0424 §4)
+		const retractId = (room.xmppFederation?.role === 'remote-muc' && message.xmppRoomStanzaId) || message._id;
+		await this.relayToXmpp(message, room, user, { id: Random.id(), retractId, body: RETRACTION_FALLBACK_BODY });
+	}
+
+	private async relayToXmpp(
+		message: IMessage,
+		room: IRoom,
+		user: IUser,
+		stanza: { id: string; body: string; replaceId?: string; retractId?: string },
+	): Promise<void> {
 		if (!this.server || !isRoomXMPPFederated(room) || !user.username) {
 			return;
 		}
@@ -577,8 +601,6 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 
 		const federation = room.xmppFederation;
-		// XEP-0308 corrections carry an id of their own and always point back at the original message
-		const stanza = isEditedMessage(message) ? { id: Random.id(), replaceId: message._id } : { id: message._id };
 		const outbound = await this.outboundLabel(message, destinationOf(federation));
 		if (!outbound.send) {
 			this.logger.warn({ msg: 'Labelled message withheld from XMPP', rid: room._id, mid: message._id });
@@ -592,7 +614,6 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 					await this.server.sendChatMessage({
 						from: localJid,
 						to: federation.with,
-						body: message.msg,
 						...labelled,
 					});
 				}
@@ -602,7 +623,6 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 					await this.server.mucBroadcastMessage({
 						roomId: coreRoomIdOf(federation.muc),
 						fromNick: user.username,
-						body: message.msg,
 						...labelled,
 					});
 				}
@@ -614,7 +634,6 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 					await this.server.mucSendToRemoteRoom({
 						localJid,
 						roomJid: federation.muc,
-						body: message.msg,
 						...labelled,
 					});
 				}
@@ -998,6 +1017,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			body: event.body,
 			senderId: event.id,
 			replaceId: event.replaceId,
+			retractId: event.retractId,
 			securityLabel: decision.label,
 		});
 	}
@@ -1854,6 +1874,14 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			this.track('muc.remoteMessage', this.onRemoteMucMessage(event), 'Failed to persist remote MUC message');
 		});
 
+		server.on('muc.remoteOwnMessageArchived', (event) => {
+			this.track(
+				'muc.remoteOwnMessageArchived',
+				this.recordRemoteArchiveId(event),
+				'Failed to record the archive id of a message in a remote room',
+			);
+		});
+
 		server.on('muc.remoteJoined', (event) => {
 			this.track(
 				'muc.remoteJoined',
@@ -1953,7 +1981,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	/** Persists a message received in a hosted MUC room (author addressed by real JID). */
 	private async persistMucMessage(
 		mucJid: string,
-		{ fromJid, fromNick, body, id, replaceId, securityLabel }: XMPPServerEventMap['muc.messageReceived'],
+		{ fromJid, fromNick, body, id, replaceId, retractId, securityLabel }: XMPPServerEventMap['muc.messageReceived'],
 	): Promise<void> {
 		const room = await Rooms.findOneByXMPPMucJid(mucJid, { projection: { _id: 1 } });
 		if (!room) {
@@ -1977,6 +2005,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			body,
 			senderId: id,
 			replaceId,
+			retractId,
 			securityLabel: decision.label,
 		});
 	}
@@ -1992,10 +2021,15 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		senderId,
 		occupantId,
 		replaceId,
+		retractId,
 		raw,
 	}: XMPPServerEventMap['muc.remoteMessage']): Promise<void> {
 		const room = await Rooms.findOneByXMPPMucJid(roomJid);
 		if (!room) {
+			return;
+		}
+		// A local user's retraction reaches the other members' sessions too; the delete it reports already happened here
+		if (retractId && this.server?.remoteOccupantOf(roomJid, fromNick).ours) {
 			return;
 		}
 
@@ -2028,8 +2062,17 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			roomStanzaId,
 			senderId,
 			replaceId,
+			retractId,
 			securityLabel: decision.label,
 		});
+	}
+
+	/** Keeps the archive id a remote room gave a local user's message, which a retraction of it must name (fmn-spiral-6 message-retraction R2) */
+	private async recordRemoteArchiveId({ roomJid, id, stanzaId }: XMPPServerEventMap['muc.remoteOwnMessageArchived']): Promise<void> {
+		const room = await Rooms.findOneByXMPPMucJid(roomJid, { projection: { _id: 1 } });
+		if (room) {
+			await Messages.setXmppRoomStanzaIdByIdAndRoomId(id, room._id, stanzaId);
+		}
 	}
 
 	/** Makes the people the remote room shows in it members of its mirror, except this server's own users (fmn-spiral-6 remote-rooms R9) */
@@ -2067,8 +2110,13 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 	}
 
-	/** Stores an inbound message, or applies it to the one it corrects, once however many copies arrive and however close together. */
+	/** Stores an inbound message, or applies it to the one it corrects or retracts, once however many copies arrive and however close together. */
 	private async receiveMessage(message: InboundMessage): Promise<void> {
+		// A retraction is never stored, whether or not it names a message (fmn-spiral-6 message-retraction R4)
+		if (message.retractId) {
+			await this.applyRetraction(message, message.retractId);
+			return;
+		}
 		const eventId = deriveInboundEventId(message) ?? `xmpp:${message.originDomain}:${message.rid}:${Random.id()}`;
 		if (this.eventIdsBeingSaved.has(eventId)) {
 			return;
@@ -2084,6 +2132,31 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			await this.storeMessage(message, eventId);
 		} finally {
 			this.eventIdsBeingSaved.delete(eventId);
+		}
+	}
+
+	/**
+	 * Deletes the message `retractId` names as a local delete would, when its author sent the retraction
+	 * (fmn-spiral-6 message-retraction R3, R4): named by the sender's own id, by the archive id a room hosted here gave it,
+	 * or by the archive id the remote room stamped on it.
+	 */
+	private async applyRetraction({ rid, author, authorKey, originDomain }: InboundMessage, retractId: string): Promise<void> {
+		const derivedId = this.deriveMessageId({ rid, authorKey, senderId: retractId });
+		const candidates = [
+			derivedId && (await Messages.findOneById(derivedId)),
+			await Messages.findOneById(retractId),
+			await Messages.findOneByFederationId(`xmpp:${originDomain}:${rid}:${retractId}`),
+		];
+		const original = candidates.find((message): message is IMessage => !!message && message.rid === rid && message.u._id === author._id);
+		if (!original || original.t === 'rm' || original._hidden || this.retractionsBeingApplied.has(original._id)) {
+			return;
+		}
+		// Every member session of a remote room delivers its own copy of the retraction
+		this.retractionsBeingApplied.add(original._id);
+		try {
+			await Message.deleteMessage(author, original);
+		} finally {
+			this.retractionsBeingApplied.delete(original._id);
 		}
 	}
 

@@ -257,6 +257,8 @@ export interface IMessage extends IRocketChatRecord {
 
 	/** The completed form the message is, when it is one: an item of the form's submitted node (fmn-spiral-6 pubsub-forms R7) */
 	xmppForm?: IMessageXmppForm;
+	/** The archive id the remote XMPP room this message was sent to gave it, which a retraction of it names (xmpp-server fmn-spiral-6 message-retraction R2) */
+	xmppRoomStanzaId?: string;
 }
 
 export type EncryptedMessageContent = Required<Pick<IMessage, 'content'>>;
