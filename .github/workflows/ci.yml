@@ -792,6 +792,17 @@ jobs:
           path: /tmp/e2e-impact-map.json
           key: e2e-impact-map-${{ github.sha }}
 
+  seed-unit-cache:
+    name: Seed unit-test cache on develop
+    needs: [packages-build, release-versions, test-guard]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop' && needs.test-guard.outputs.skip-tests == 'true'
+    concurrency: develop-unit-cache
+    uses: ./.github/workflows/ci-test-unit.yml
+    with:
+      node-version: ${{ needs.release-versions.outputs.node-version }}
+      enterprise-license: ${{ needs.release-versions.outputs.enterprise-license }}
+      cache-only: true
+
   test-api:
     name: 🔨 Test API (CE)
     needs: [checks, build-gh-docker-publish, release-versions]

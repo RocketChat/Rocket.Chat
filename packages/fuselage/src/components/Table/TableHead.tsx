@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 import { createContext, useContext } from 'react';
 
 import { TableStickyContext } from './TableContext';

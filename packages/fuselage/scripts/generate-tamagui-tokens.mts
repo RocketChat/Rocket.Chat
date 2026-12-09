@@ -17,7 +17,7 @@ import size from '@rocket.chat/fuselage-tokens/dist/size.json';
 import spacing from '@rocket.chat/fuselage-tokens/dist/spacing.json';
 import typography from '@rocket.chat/fuselage-tokens/dist/typography.json';
 import zIndex from '@rocket.chat/fuselage-tokens/dist/zIndex.json';
-import { stylePropsAll } from '@tamagui/web';
+import { stylePropsAll } from '@tamagui/core';
 
 import { formatSource } from './frame-values/lib/format.mts';
 import { toRem } from './frame-values/lib/literal.mts';
