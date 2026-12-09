@@ -530,6 +530,17 @@ describe('AbacService security labels', () => {
 				expect(await decide([xml(secret)])).toEqual({ accept: true, label: secret });
 			});
 
+			it('takes labels in every room federated over XMPP without the room enabling them (security-labels R24)', async () => {
+				await turnOn();
+				for (const xmppFederation of [
+					{ version: 1, role: 'remote-muc', origin: 'peer.example', muc: 'ops@peer.example' },
+					{ version: 1, role: 'host-muc', origin: 'rc.example', muc: 'lobby@conference.rc.example' },
+				]) {
+					stored = { _id: 'r1', t: 'c', securityLabels: undefined, xmppFederation };
+					expect(await decide([xml(secret)])).toEqual({ accept: true, label: secret });
+				}
+			});
+
 			it('names, among the peers, only those cleared for a label (security-labels R10, R20)', async () => {
 				await turnOn();
 				const peers = [

@@ -127,6 +127,12 @@ permits the label for that clearance.
 - **R23** An inbound stanza MAY carry one label of each form; it MUST be refused as R2 says when it
   carries two of the same form, or when its two forms are not the same label (same policy,
   classification and categories).
+- **R24** With labels on, every room federated over XMPP MUST take labels without having them
+  turned on one by one: direct messages, rooms hosted here and mirrors of rooms hosted elsewhere.
+  A labelled message to or from such a room is decided by R7 and the readers' clearance, never
+  refused because the room has no labels on; a room without ABAC attributes sets no ceiling of its
+  own. Its Rocket.Chat members get the label picker there, and *Label required on every message*
+  applies (PM decision 2026-12-09: an FMN client labels every message, SREQ-59).
 
 ## Design
 
@@ -151,7 +157,7 @@ Inbound enforcement (WI-5.5). The ABAC service makes every decision about a peer
 with `not-acceptable`), the peer clearance must cover it (E1, `peer-not-cleared`), then the room's
 clearance (E2, `room-not-cleared`); an unlabelled message takes the room's or the workspace default,
 or is refused as `no-label` when labels are required. Each refusal is audited as
-`abac.xmpp.message.refused`. XMPP direct-message rooms take labels without being enabled one by one.
+`abac.xmpp.message.refused`. Every XMPP room and direct message takes labels without being enabled one by one (R24).
 When the message is then stored, the same decision runs again inside the send path (`labelMessage`
 sees a sender with `xmppFederation`), so a remote user is never checked against a local reader's
 clearance, and the label is stored with its access requirement for E3.
@@ -176,7 +182,7 @@ sender's clearance, then the room's). When it goes to one remote server as a who
 of a direct message or the server hosting a remote room, that server's clearance must cover the
 label too, or the send is refused before anything is stored, with the reason a label the sender may
 not use gets (R11, R16). The composer offers, in those rooms, only what the sender and that server
-are both cleared for; XMPP direct messages take labels without being enabled one by one. When the
+are both cleared for; every XMPP room and direct message takes labels (R24). When the
 message leaves, the service writes the label in XEP-0258 form (`encodeXmppLabel`) and checks that
 server's clearance again; a label it cannot write, or a server no longer cleared, withholds the
 message and logs it (R10, R20). A room hosted here gets the label and filters each server itself

@@ -181,9 +181,9 @@ export interface IRoomXMPPRemoteMuc extends IRoomXMPPFederated {
 export const isRoomXMPPRemoteMuc = (room: Partial<IRoom>): room is IRoomXMPPRemoteMuc =>
 	isRoomXMPPFederated(room) && room.xmppFederation.role === 'remote-muc' && !!room.xmppFederation.muc;
 
-/** Whether messages in a room carry security labels: rooms that turned them on, and every XMPP direct message. */
+/** Whether messages in a room carry security labels: rooms that turned them on, and every room federated over XMPP (xmpp-server security-labels R24). */
 export const roomTakesSecurityLabels = (room: Pick<IRoom, 'securityLabels' | 'xmppFederation'>): boolean =>
-	!!room.securityLabels?.enabled || room.xmppFederation?.role === 'dm';
+	!!room.securityLabels?.enabled || room.xmppFederation !== undefined;
 
 export interface ICreatedRoom extends IRoom {
 	rid: string;
