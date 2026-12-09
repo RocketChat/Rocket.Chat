@@ -4,6 +4,7 @@ import { useLayout, useUserPreference } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import DraftsPanel from './DraftsPanel';
 import Inbox from './Inbox';
 import OmnichannelPanel from './OmnichannelPanel';
 import SidebarRoomList from './RoomList';
@@ -40,6 +41,7 @@ const Sidebar = () => {
 				<FeaturePreviewOn>
 					{section === 'teams' && <TeamsPanel />}
 					{section === 'omnichannel' && <OmnichannelPanel />}
+					{section === 'drafts' && <DraftsPanel />}
 					{section === 'inbox' && <Inbox />}
 				</FeaturePreviewOn>
 				<FeaturePreviewOff>

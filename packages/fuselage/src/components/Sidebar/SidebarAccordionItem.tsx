@@ -1,5 +1,5 @@
 /* oxlint-disable jsx-a11y/heading-has-content -- the title is the consumer's */
-import { styled, Text, View } from '@tamagui/web';
+import { styled, Text, View } from '@tamagui/core';
 
 import type { SidebarAccordionItemContract } from './SidebarAccordion.contract';
 import { useCollapse } from './hooks/useCollapse';

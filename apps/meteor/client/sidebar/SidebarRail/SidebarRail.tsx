@@ -5,6 +5,7 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import SidebarRailDivider from './SidebarRailDivider';
+import SidebarRailDrafts from './SidebarRailDrafts';
 import SidebarRailInbox from './SidebarRailInbox';
 import SidebarRailLoginPage from './SidebarRailLoginPage';
 import SidebarRailOmnichannel from './SidebarRailOmnichannel';
@@ -50,6 +51,7 @@ const SidebarRail = () => {
 					<SidebarRailInbox />
 					<SidebarRailTeams />
 					{showOmnichannel && <SidebarRailOmnichannel />}
+					<SidebarRailDrafts />
 				</NavBarGroup>
 				<SidebarRailDivider />
 				<NavBarGroup vertical aria-label={t('Pages_and_actions')}>

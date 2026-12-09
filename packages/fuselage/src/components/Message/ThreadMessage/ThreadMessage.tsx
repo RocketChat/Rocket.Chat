@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 
 import { cx } from '../../../helpers/composeClassNames';
 import Item from '../../Item/Item';
