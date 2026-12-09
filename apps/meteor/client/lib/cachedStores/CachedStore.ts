@@ -45,7 +45,7 @@ const hasEncryptedRoomDraft = (record: unknown): record is { encrypted: true; dr
 	record.encrypted === true &&
 	('draft' in record || 'threadDrafts' in record);
 
-// Marks a cached record whose draft was left out. Only a full load sends the draft again: the sync skips an unchanged record.
+// Marks a cached record whose draft was left out. The sync skips an unchanged record, so the store fetches its draft after a reload.
 const DRAFT_OMITTED = 'hadDraft';
 
 const hasOmittedDraft = (record: unknown): boolean =>
@@ -116,6 +116,8 @@ const hasDecryptedLastMessage = (record: unknown): boolean => {
 
 localforage.config({ name: baseURI });
 
+type CacheData = { version: number; token: unknown; records: unknown[]; updatedAt: Date | string };
+
 export interface IWithManageableCache {
 	clearCacheOnLogout(): void;
 }
@@ -145,6 +147,9 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 
 	private readonly scrubbedCache: Promise<void>;
 
+	// What the startup scrub read, so the first load does not read the disk again. Dropped when the cache changes.
+	private startupCache: { data: CacheData | null } | undefined;
+
 	constructor({ name, eventType, store }: { name: Name; eventType: StreamNames; store: UseBoundStore<StoreApi<IDocumentMapStore<T>>> }) {
 		this.name = name;
 		this.eventType = eventType;
@@ -163,16 +168,20 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 	// Rewrite such a cache in place when the store starts, also with no login, and keep the rest of it.
 	private async scrubPersistedCache() {
 		try {
-			const data = await localforage.getItem<{ records?: unknown }>(this.name);
+			const data = await localforage.getItem<CacheData>(this.name);
 			if (!data || !Array.isArray(data.records)) {
+				this.startupCache = { data };
 				return;
 			}
 
 			if (!data.records.some((record) => hasDecryptedLastMessage(record) || hasEncryptedRoomDraft(record))) {
+				this.startupCache = { data };
 				return;
 			}
 
-			await localforage.setItem(this.name, { ...data, records: data.records.map(toCacheRecord) });
+			const scrubbed = { ...data, records: data.records.map(toCacheRecord) };
+			await localforage.setItem(this.name, scrubbed);
+			this.startupCache = { data: scrubbed };
 			this.log('scrubbed decrypted messages from the cache');
 		} catch (error) {
 			console.error(`CachedCollection ${this.name}: could not scrub the cache`, error);
@@ -190,7 +199,9 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 
 	private async loadFromCache() {
 		await this.scrubbedCache;
-		const data = await localforage.getItem<{ version: number; token: unknown; records: unknown[]; updatedAt: Date | string }>(this.name);
+		const { startupCache } = this;
+		this.startupCache = undefined;
+		const data = startupCache ? startupCache.data : await localforage.getItem<CacheData>(this.name);
 
 		if (!data) {
 			return false;
@@ -228,12 +239,9 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 		this.handleLoadedFromServer(records);
 
 		this.updatedAt = data.updatedAt || this.updatedAt;
-		this.cacheOmittedDrafts = records.some(hasOmittedDraft);
 
 		return true;
 	}
-
-	private cacheOmittedDrafts = false;
 
 	protected deserializeFromCache(record: unknown): T | undefined {
 		if (typeof record !== 'object' || record === null) {
@@ -294,6 +302,21 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 		// This method can be overridden to handle sync events
 	}
 
+	// Fetches the drafts that the cache left out of these records, and gives each one to restoreDraft.
+	protected async restoreOmittedDrafts(_records: T[]): Promise<void> {
+		// This method can be overridden by stores whose records carry drafts
+	}
+
+	// Puts a fetched draft back on a record that the server has not replaced since the cache load.
+	protected restoreDraft(_id: T['_id'], drafts: Partial<T>): void {
+		const current = this.store.getState().get(_id);
+		if (!current || !hasOmittedDraft(current)) {
+			return;
+		}
+		const { [DRAFT_OMITTED]: _mark, ...record } = current as T & { [DRAFT_OMITTED]?: true };
+		this.store.getState().store({ ...record, ...drafts } as T);
+	}
+
 	private async loadFromServerAndPopulate() {
 		await this.loadFromServer();
 		await this.save();
@@ -309,6 +332,7 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 
 	private async writeCache() {
 		await this.scrubbedCache;
+		this.startupCache = undefined;
 		this.log('saving cache');
 		await localforage.setItem(this.name, {
 			updatedAt: this.updatedAt,
@@ -327,6 +351,7 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 		this.store.getState().replaceAll([]);
 		this.save.cancel();
 		await this.scrubbedCache;
+		this.startupCache = undefined;
 		await this.saving;
 		await localforage.removeItem(this.name);
 	}
@@ -434,14 +459,12 @@ export abstract class CachedStore<T extends IRocketChatRecord, U = T> implements
 	private async performInitialization() {
 		if (!(await this.loadFromCache())) {
 			await this.loadFromServerAndPopulate();
-		} else if (this.cacheOmittedDrafts) {
-			// The cached records stay on screen. When the full load fails, the sync keeps the store current.
-			await this.loadFromServerAndPopulate().catch((error) => {
-				console.error(error);
-				this.trySync();
-			});
 		} else {
 			this.trySync();
+			const omitted = Array.from(this.store.getState().records.values()).filter(hasOmittedDraft);
+			if (omitted.length > 0) {
+				await this.restoreOmittedDrafts(omitted).catch(console.error);
+			}
 		}
 
 		this.reconnectionUnsubscribe?.();

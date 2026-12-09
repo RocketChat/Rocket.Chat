@@ -2,6 +2,7 @@ import type { IOmnichannelRoom, IRoom, IRoomWithRetentionPolicy, ISubscription }
 import { DEFAULT_SLA_CONFIG, isRoomNativeFederated, LivechatPriorityWeight } from '@rocket.chat/core-typings';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 
+import { sdk } from '../lib/SDKClient';
 import { PrivateCachedStore } from '../lib/cachedStores/CachedStore';
 import { subscriptionRemovals } from '../lib/e2eeSearch/subscriptionRemovals';
 import { Rooms, Subscriptions } from '../stores';
@@ -88,6 +89,22 @@ class SubscriptionsCachedStore extends PrivateCachedStore<SubscriptionWithRoom, 
 	// Publishes the rooms of the subscriptions that a sync removed.
 	protected override handleSyncEvent(action: 'removed' | 'changed', record: SubscriptionWithRoom): void {
 		if (action === 'removed' && record.rid) subscriptionRemovals.emit('removed', { rid: record.rid });
+	}
+
+	protected override async restoreOmittedDrafts(records: SubscriptionWithRoom[]): Promise<void> {
+		await Promise.all(
+			records.map(async ({ _id, rid }) => {
+				try {
+					const { subscription } = await sdk.rest.get('/v1/subscriptions.getOne', { roomId: rid });
+					this.restoreDraft(_id, {
+						...(subscription?.draft !== undefined && { draft: subscription.draft }),
+						...(subscription?.threadDrafts !== undefined && { threadDrafts: subscription.threadDrafts }),
+					});
+				} catch (error) {
+					console.error(`CachedCollection ${this.name}: could not restore the draft of room ${rid}`, error);
+				}
+			}),
+		);
 	}
 
 	async upsertSubscription(record: ISubscription): Promise<void> {

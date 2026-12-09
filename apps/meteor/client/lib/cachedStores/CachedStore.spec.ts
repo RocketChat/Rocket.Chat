@@ -77,8 +77,6 @@ describe('CachedStore', () => {
 	});
 
 	it('drops them when the cache belongs to a previous session, which is what a deleted user leaves behind', async () => {
-		const cachedStore = new TestCachedStore();
-		cachedStore.store.getState().store(stale);
 		localStorage.setItem(STORAGE_KEYS.LOGIN_TOKEN, 'token-of-the-current-session');
 		mockGetItem.mockResolvedValue({
 			// Above the store's own version, so the token is what decides this case.
@@ -88,6 +86,8 @@ describe('CachedStore', () => {
 			updatedAt: new Date(),
 		});
 		mockCall.mockResolvedValue([fresh]);
+		const cachedStore = new TestCachedStore();
+		cachedStore.store.getState().store(stale);
 
 		await cachedStore.init();
 
@@ -122,10 +122,10 @@ describe('CachedStore', () => {
 				if (action === 'removed') removals.push(record);
 			}
 		}
-		const cachedStore = new ListeningCachedStore();
 		localStorage.setItem(STORAGE_KEYS.LOGIN_TOKEN, 'token');
 		mockGetItem.mockResolvedValue({ version: Number.MAX_SAFE_INTEGER, token: 'token', records: [stale], updatedAt: new Date() });
 		mockCall.mockResolvedValue({ update: [], remove: [{ _id: stale._id, _deletedAt: new Date() }] });
+		const cachedStore = new ListeningCachedStore();
 
 		await cachedStore.init();
 		await new Promise((resolve) => setTimeout(resolve, 50));
@@ -417,7 +417,8 @@ describe('CachedStore', () => {
 			]);
 		});
 
-		it('loads every record from the server after a restart when the cache left out the draft of an encrypted room, so the draft shows again', async () => {
+		it('syncs only the changes after a restart when the cache left out the draft of an encrypted room, and restores only the drafts it left out', async () => {
+			const restored: TestRecord[][] = [];
 			localStorage.setItem(STORAGE_KEYS.LOGIN_TOKEN, 'token');
 			mockGetItem.mockResolvedValue({
 				version: Number.MAX_SAFE_INTEGER,
@@ -425,13 +426,20 @@ describe('CachedStore', () => {
 				updatedAt: new Date(),
 				records: [{ ...fresh, encrypted: true, hadDraft: true }, stale],
 			});
-			mockCall.mockResolvedValue([{ ...fresh, encrypted: true, draft: 'okapi draft' }, stale]);
-			const cachedStore = new TestCachedStore();
+			mockCall.mockResolvedValue({ update: [], remove: [] });
+			const cachedStore = new (class extends TestCachedStore {
+				protected override async restoreOmittedDrafts(records: TestRecord[]) {
+					restored.push(records);
+					this.restoreDraft(fresh._id, { draft: 'okapi draft' } as Partial<TestRecord>);
+				}
+			})();
 
 			await cachedStore.init();
+			await new Promise((resolve) => setTimeout(resolve, 50));
 
-			expect(mockCall.mock.calls).toEqual([['subscriptions/get']]);
-			expect(recordsOf(cachedStore)[0]).toMatchObject({ draft: 'okapi draft' });
+			expect(mockCall.mock.calls).toEqual([['subscriptions/get', expect.any(Date)]]);
+			expect(restored).toEqual([[{ ...fresh, encrypted: true, hadDraft: true }]]);
+			expect(cachedStore.store.getState().get(fresh._id)).toEqual({ ...fresh, encrypted: true, draft: 'okapi draft' });
 		});
 
 		it('syncs only the changes after a restart when the cache left out no draft', async () => {
@@ -452,16 +460,73 @@ describe('CachedStore', () => {
 		});
 	});
 
+	describe('startup read of the cache', () => {
+		const cache = () => ({ version: Number.MAX_SAFE_INTEGER, token: 'token', records: [fresh], updatedAt: new Date() });
+
+		beforeEach(() => {
+			localStorage.setItem(STORAGE_KEYS.LOGIN_TOKEN, 'token');
+			mockCall.mockResolvedValue({ update: [], remove: [] });
+		});
+
+		it('reads the cache from the disk once for the startup scrub and the first load', async () => {
+			mockGetItem.mockResolvedValue(cache());
+			const cachedStore = new TestCachedStore();
+
+			await cachedStore.init();
+
+			expect(mockGetItem).toHaveBeenCalledTimes(1);
+			expect(recordsOf(cachedStore)).toEqual([fresh]);
+			await cachedStore.release();
+		});
+
+		it('reads the disk again after the cache was cleared', async () => {
+			mockGetItem.mockResolvedValue(cache());
+			const cachedStore = new TestCachedStore();
+
+			await cachedStore.clear();
+			mockGetItem.mockResolvedValue(null);
+			mockCall.mockResolvedValue([fresh]);
+			await cachedStore.init();
+
+			expect(mockGetItem).toHaveBeenCalledTimes(2);
+			expect(mockCall.mock.calls).toEqual([['subscriptions/get']]);
+			await cachedStore.release();
+		});
+
+		it('reads the disk again after a save wrote the cache', async () => {
+			mockGetItem.mockResolvedValue(cache());
+			const cachedStore = new TestCachedStore();
+
+			await (cachedStore as unknown as { writeCache(): Promise<void> }).writeCache();
+			await cachedStore.init();
+
+			expect(mockGetItem).toHaveBeenCalledTimes(2);
+			await cachedStore.release();
+		});
+
+		it('reads the disk on a second load, because the startup read is used once', async () => {
+			mockGetItem.mockResolvedValue(cache());
+			const cachedStore = new TestCachedStore();
+
+			await cachedStore.init();
+			await cachedStore.release();
+			await cachedStore.init();
+
+			expect(mockGetItem).toHaveBeenCalledTimes(2);
+			await cachedStore.release();
+		});
+	});
+
 	it('hands the records restored from the cache to the same hook as the records loaded from the server', async () => {
 		const loaded = jest.fn();
+		localStorage.setItem(STORAGE_KEYS.LOGIN_TOKEN, 'token');
+		mockGetItem.mockResolvedValue({ version: Number.MAX_SAFE_INTEGER, token: 'token', records: [fresh], updatedAt: new Date() });
+		mockCall.mockResolvedValue({ update: [], remove: [] });
 		const cachedStore = new (class extends TestCachedStore {
 			protected override handleLoadedFromServer(records: TestRecord[]) {
 				loaded(records);
 			}
 		})();
-		localStorage.setItem(STORAGE_KEYS.LOGIN_TOKEN, 'token');
-		mockGetItem.mockResolvedValue({ version: Number.MAX_SAFE_INTEGER, token: 'token', records: [fresh], updatedAt: new Date() });
-		mockCall.mockResolvedValue({ update: [], remove: [] });
 
 		await cachedStore.init();
 		await cachedStore.release();
