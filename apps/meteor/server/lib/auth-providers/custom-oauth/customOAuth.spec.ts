@@ -93,7 +93,9 @@ function setup() {
 		jest.doMock('@rocket.chat/logger', () => ({ Logger: jest.fn(() => ({ debug: jest.fn() })) }));
 		const { mockModel } = jest.requireActual<typeof import('@rocket.chat/models/testing')>('@rocket.chat/models/testing');
 		mockModel('Users', users);
-		jest.doMock('../../../database/utils', () => ({ client: { startSession } }));
+		jest
+			.requireActual<typeof import('@rocket.chat/models/testing')>('@rocket.chat/models/testing')
+			.mockDatabase({ client: { startSession } });
 		jest.doMock('../../../settings/cached', () => ({ settings }));
 		jest.doMock('../../../settings', () => ({ settings }));
 		jest.doMock('../../callbacks', () => ({ callbacks: { run: runCallback } }));

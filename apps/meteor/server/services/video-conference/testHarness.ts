@@ -59,8 +59,6 @@ export const commonServiceStubs = {
 	'@rocket.chat/tools': { wrapExceptions: (fn: () => unknown) => fn() },
 	'../../../definition/IRoomTypeConfig': { RoomMemberActions: {} },
 	'../../../lib/videoConference/chatAccess': { resolveChatAccessMode: () => undefined },
-	'../../database/readSecondaryPreferred': { readSecondaryPreferred: () => undefined },
-	'../../database/utils': { db: {} },
 	'../../lib/authorization/canAccessRoom': { canAccessRoomIdAsync: async () => true },
 	'../../lib/authorization/hasPermission': { hasAtLeastOnePermissionAsync: async () => true },
 	'../../lib/callbacks': { callbacks: { runAsync: () => undefined, run: () => undefined } },

@@ -1,6 +1,5 @@
-import { registerModel } from '@rocket.chat/models';
+import { getDb, registerModel } from '@rocket.chat/models';
 
 import { CannedResponseRaw } from './raw/CannedResponse';
-import { db } from '../../../server/database/utils';
 
-registerModel('ICannedResponseModel', new CannedResponseRaw(db));
+registerModel('ICannedResponseModel', new CannedResponseRaw(getDb()));

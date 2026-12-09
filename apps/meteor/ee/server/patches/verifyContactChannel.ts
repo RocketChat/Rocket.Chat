@@ -1,9 +1,8 @@
 import { LivechatInquiryStatus } from '@rocket.chat/core-typings';
 import type { ILivechatContact, IOmnichannelRoom } from '@rocket.chat/core-typings';
 import { License } from '@rocket.chat/license';
-import { LivechatContacts, LivechatInquiry, LivechatRooms } from '@rocket.chat/models';
+import { getMongoClient, LivechatContacts, LivechatInquiry, LivechatRooms, shouldRetryTransaction } from '@rocket.chat/models';
 
-import { client, shouldRetryTransaction } from '../../../server/database/utils';
 import { QueueManager } from '../../../server/lib/omnichannel/QueueManager';
 import { mergeContacts } from '../../../server/lib/omnichannel/contacts/mergeContacts';
 import { verifyContactChannel } from '../../../server/lib/omnichannel/contacts/verifyContactChannel';
@@ -24,7 +23,7 @@ async function _verifyContactChannel(
 ): Promise<ILivechatContact | null> {
 	const { contactId, field, value, visitorId, roomId } = params;
 
-	const session = client.startSession();
+	const session = getMongoClient().startSession();
 	try {
 		session.startTransaction();
 		logger.debug({ msg: 'Start verifying contact channel', contactId, visitorId, roomId });

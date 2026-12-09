@@ -8,11 +8,9 @@ import type {
 } from '@rocket.chat/core-typings';
 import { LivechatPriorityWeight, DEFAULT_SLA_CONFIG } from '@rocket.chat/core-typings';
 import type { FindPaginated, ILivechatRoomsModel } from '@rocket.chat/model-typings';
-import { LivechatRoomsRaw, type TrashStore, type Updater } from '@rocket.chat/models';
+import { LivechatRoomsRaw, readSecondaryPreferred, type TrashStore, type Updater } from '@rocket.chat/models';
 import { escapeRegExp } from '@rocket.chat/tools';
 import type { FindCursor, UpdateResult, Document, FindOptions, Db, Filter, AggregationCursor, UpdateOptions } from 'mongodb';
-
-import { readSecondaryPreferred } from '../../../../server/database/readSecondaryPreferred';
 
 declare module '@rocket.chat/model-typings' {
 	interface ILivechatRoomsModel {

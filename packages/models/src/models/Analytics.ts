@@ -4,12 +4,12 @@ import { Random } from '@rocket.chat/random';
 import type { AggregationCursor, Db, IndexDescription, FindOptions, UpdateResult, Document, Collection } from 'mongodb';
 
 import { BaseRaw } from './BaseRaw';
-import { readSecondaryPreferred } from '../readSecondaryPreferred';
+import { readSecondaryPreferred } from '../database/database';
 
 export class AnalyticsRaw extends BaseRaw<IAnalytics> implements IAnalyticsModel {
 	constructor(db: Db) {
 		super(db, 'analytics', undefined, {
-			collection: { readPreference: readSecondaryPreferred(db) },
+			collection: { readPreference: readSecondaryPreferred() },
 		});
 	}
 

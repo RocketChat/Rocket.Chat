@@ -1,15 +1,11 @@
 import type { OffCallbackHandler } from '@rocket.chat/emitter';
 import { Emitter } from '@rocket.chat/emitter';
-import { MongoInternals } from 'meteor/mongo';
+import { Logger } from '@rocket.chat/logger';
 import type { ClientSession, MongoError } from 'mongodb';
 
-import { SystemLogger } from '../lib/logger/system';
+import { getMongoClient } from './database';
 
-export const { db, client } = MongoInternals.defaultRemoteCollectionDriver().mongo;
-
-// Must be the driver copy that created `db`: GridFS recognizes the driver's own errors with `instanceof`.
-export const { GridFSBucket } = MongoInternals.NpmModules.mongodb.module;
-export type GridFSBucket = InstanceType<typeof GridFSBucket>;
+const logger = new Logger('System');
 
 /**
  * In MongoDB, errors like UnknownTransactionCommitResult and TransientTransactionError occur primarily in the context of distributed transactions
@@ -40,7 +36,7 @@ export const onceTransactionCommitedSuccessfully = async <T extends ClientSessio
 			try {
 				await cb();
 			} catch (error) {
-				SystemLogger.error({ err: error });
+				logger.error({ err: error });
 			}
 		};
 
@@ -71,14 +67,14 @@ export const wrapInSessionTransaction =
 	async (...args: T): Promise<Awaited<U>> => {
 		const ee = new Emitter<{ success: ClientSession }>();
 
-		const extendedSession = getExtendedSession(client.startSession(), (cb) => ee.once('success', cb));
+		const extendedSession = getExtendedSession(getMongoClient().startSession(), (cb) => ee.once('success', cb));
 
 		const dispatch = (session: ClientSession) => ee.emit('success', session);
 		try {
 			extendedSession.startTransaction();
 			extendedSession.once('ended', dispatch);
 
-			const result = await curriedCallback(extendedSession).apply(this, args);
+			const result = await curriedCallback(extendedSession)(...args);
 			await extendedSession.commitTransaction();
 			return result;
 		} catch (error) {

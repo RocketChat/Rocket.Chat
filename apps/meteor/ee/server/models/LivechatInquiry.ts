@@ -1,7 +1,6 @@
-import { registerModel } from '@rocket.chat/models';
+import { getDb, registerModel } from '@rocket.chat/models';
 
 import { LivechatInquiryRawEE } from './raw/LivechatInquiry';
 import { trash } from '../../../server/database/trash';
-import { db } from '../../../server/database/utils';
 
-registerModel('ILivechatInquiryModel', new LivechatInquiryRawEE(db, trash));
+registerModel('ILivechatInquiryModel', new LivechatInquiryRawEE(getDb(), trash));

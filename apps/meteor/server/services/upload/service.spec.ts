@@ -36,7 +36,8 @@ jest.mock('../../meteor-methods/messages/sendFileMessage', () => ({
 jest.mock('../../meteor-methods/omnichannel/sendFileLivechatMessage', () => ({ sendFileLivechatMessage: jest.fn() }));
 jest.mock('../../ufs', () => ({ UploadFS: { getTempFilePath: jest.fn() } }));
 
-const { error: logError } = jest.mocked(Logger).mock.results[0].value;
+const loggers = jest.mocked(Logger).mock;
+const { error: logError } = loggers.results[loggers.calls.findIndex(([name]) => name === 'UploadService')].value;
 
 const uploadsModel = { findAllByOriginalFileId: jest.fn() };
 const usersModel = { unsetAvatarData: jest.fn() };

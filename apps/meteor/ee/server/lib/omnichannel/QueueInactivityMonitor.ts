@@ -2,11 +2,10 @@ import { Agenda } from '@rocket.chat/agenda';
 import type { IUser, IOmnichannelRoom } from '@rocket.chat/core-typings';
 import { LivechatInquiryStatus } from '@rocket.chat/core-typings';
 import type { MainLogger } from '@rocket.chat/logger';
-import { LivechatRooms, LivechatInquiry as LivechatInquiryRaw, Users } from '@rocket.chat/models';
+import { getDb, getMongoClient, LivechatInquiry as LivechatInquiryRaw, LivechatRooms, Users } from '@rocket.chat/models';
 import type { Db } from 'mongodb';
 
 import { schedulerLogger } from './logger';
-import { client, db } from '../../../../server/database/utils';
 import { i18n } from '../../../../server/lib/i18n';
 import { closeRoom } from '../../../../server/lib/omnichannel/closeRoom';
 import { settings } from '../../../../server/settings';
@@ -31,12 +30,12 @@ export class OmnichannelQueueInactivityMonitorClass {
 	bindedCloseRoom: any;
 
 	constructor() {
-		this._db = db;
+		this._db = getDb();
 		this.running = false;
 		this._name = 'Omnichannel-Queue-Inactivity-Monitor';
 		this.logger = schedulerLogger.section(this._name);
 		this.scheduler = new Agenda({
-			mongo: client.db(),
+			mongo: getMongoClient().db(),
 			db: { collection: SCHEDULER_NAME },
 			defaultConcurrency: 1,
 			processEvery: process.env.TEST_MODE === 'true' || process.env.TEST_MODE === 'api' ? '3 seconds' : '1 minute',

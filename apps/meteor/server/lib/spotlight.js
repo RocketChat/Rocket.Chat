@@ -1,5 +1,5 @@
 import { Team } from '@rocket.chat/core-services';
-import { Users, Subscriptions as SubscriptionsRaw, Rooms } from '@rocket.chat/models';
+import { readSecondaryPreferred, Rooms, Subscriptions as SubscriptionsRaw, Users } from '@rocket.chat/models';
 import { escapeRegExp } from '@rocket.chat/tools';
 
 import { canAccessRoomAsync, roomAccessAttributes } from './authorization';
@@ -7,8 +7,6 @@ import { settings } from '../settings';
 import { hasPermissionAsync, hasAllPermissionAsync } from './authorization/hasPermission';
 import { roomCoordinator } from './rooms/roomCoordinator';
 import { trim } from '../../lib/utils/stringUtils';
-import { readSecondaryPreferred } from '../database/readSecondaryPreferred';
-import { db } from '../database/utils';
 
 export class Spotlight {
 	async fetchRooms(userId, rooms) {
@@ -40,7 +38,7 @@ export class Spotlight {
 			sort: {
 				name: 1,
 			},
-			readPreference: readSecondaryPreferred(db),
+			readPreference: readSecondaryPreferred(),
 		};
 
 		if (userId == null) {
@@ -183,7 +181,7 @@ export class Spotlight {
 			sort: {
 				[settings.get('UI_Use_Real_Name') ? 'name' : 'username']: 1,
 			},
-			readPreference: readSecondaryPreferred(db),
+			readPreference: readSecondaryPreferred(),
 		};
 
 		const room = await Rooms.findOneById(rid, { projection: { ...roomAccessAttributes, _id: 1, t: 1, uids: 1 } });

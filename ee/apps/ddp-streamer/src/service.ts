@@ -1,6 +1,6 @@
 import os from 'os';
 
-import { api, getConnection } from '@rocket.chat/core-services';
+import { api } from '@rocket.chat/core-services';
 import {
 	ConnectionLifecycle,
 	ConnectionRegistry,
@@ -12,7 +12,7 @@ import {
 	registerPresenceMethods,
 } from '@rocket.chat/ddp-server';
 import { InstanceStatus } from '@rocket.chat/instance-status';
-import { registerServiceModels } from '@rocket.chat/models';
+import { getConnection, registerServiceModels } from '@rocket.chat/models';
 import { startBroker } from '@rocket.chat/network-broker';
 import { NotificationsModule } from '@rocket.chat/streamer';
 import { startTracing } from '@rocket.chat/tracing';
@@ -22,11 +22,11 @@ import { sessionAccounts } from './methods/accounts';
 import { callMeteorMethod } from './methods/meteorFallback';
 
 void (async () => {
-	const { db, client } = await getConnection();
+	const { client } = await getConnection();
 
 	startTracing({ service: 'ddp-streamer', db: client });
 
-	registerServiceModels(db);
+	registerServiceModels();
 
 	api.setBroker(
 		startBroker({

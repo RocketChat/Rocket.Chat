@@ -11477,7 +11477,9 @@ __metadata:
   resolution: "@rocket.chat/models@workspace:packages/models"
   dependencies:
     "@rocket.chat/core-typings": "workspace:^"
+    "@rocket.chat/emitter": "workspace:~"
     "@rocket.chat/jest-presets": "workspace:~"
+    "@rocket.chat/logger": "workspace:^"
     "@rocket.chat/model-typings": "workspace:~"
     "@rocket.chat/random": "workspace:^"
     "@rocket.chat/rest-typings": "workspace:^"
@@ -11488,6 +11490,7 @@ __metadata:
     "@types/node-rsa": "npm:^1.1.4"
     date-fns: "npm:~4.1.0"
     jest: "npm:~30.5.2"
+    mongodb: "npm:6.16.0"
     node-rsa: "npm:^1.1.1"
     typescript: "npm:~7.0.2"
   languageName: unknown

@@ -1,10 +1,8 @@
 import { api } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import type { Updater } from '@rocket.chat/models';
-import { Users } from '@rocket.chat/models';
+import { onceTransactionCommitedSuccessfully, Users } from '@rocket.chat/models';
 import type { ClientSession } from 'mongodb';
-
-import { onceTransactionCommitedSuccessfully } from '../../database/utils';
 
 export async function setStatusText(
 	user: Pick<IUser, '_id' | 'username' | 'name' | 'status' | 'roles' | 'statusText'>,

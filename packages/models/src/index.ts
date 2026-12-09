@@ -1,5 +1,4 @@
-import type { Db } from 'mongodb';
-
+import { getDb } from './database/database';
 import {
 	TeamMemberRaw,
 	MessagesRaw,
@@ -41,9 +40,12 @@ export * from './helpers';
 export { registerModel } from './proxify';
 export * from './proxies';
 export { type Updater, UpdaterImpl } from './updater';
-export { readSecondaryPreferred } from './readSecondaryPreferred';
+export { getConnection, openConnection } from './database/connection';
+export { type Database, getDb, getMongoClient, readSecondaryPreferred, setDatabase } from './database/database';
+export { onceTransactionCommitedSuccessfully, shouldRetryTransaction, wrapInSessionTransaction } from './database/transactions';
 
-export function registerServiceModels(db: Db): void {
+export function registerServiceModels(): void {
+	const db = getDb();
 	const trash = new TrashRaw(db);
 
 	registerModel('IUsersSessionsModel', () => new UsersSessionsRaw(db));

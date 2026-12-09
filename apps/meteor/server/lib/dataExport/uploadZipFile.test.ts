@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { before, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
@@ -31,6 +32,7 @@ before(async () => {
 	});
 	mock.module('node:fs', {
 		exports: {
+			...fs,
 			createReadStream: stubs.createReadStream,
 		},
 	});

@@ -28,6 +28,7 @@ import {
 	Users,
 	LivechatRooms,
 	AbacAttributes,
+	readSecondaryPreferred,
 } from '@rocket.chat/models';
 import moment from 'moment';
 
@@ -37,8 +38,6 @@ import { getStatistics as getEnterpriseStatistics } from './getEEStatistics';
 import { getImporterStatistics } from './getImporterStatistics';
 import { getServicesStatistics } from './getServicesStatistics';
 import { Info } from '../../../../rocketchat.info';
-import { readSecondaryPreferred } from '../../../database/readSecondaryPreferred';
-import { db } from '../../../database/utils';
 import { getMatrixFederationStatistics } from '../../../services/federation/infrastructure/rocket-chat/adapters/Statistics';
 import { settings } from '../../../settings';
 import { isRunningMs } from '../../isRunningMs';
@@ -66,7 +65,7 @@ const getUserLanguages = async (totalUsers: number): Promise<{ [key: string]: nu
 
 export const statistics = {
 	get: async (): Promise<IStats> => {
-		const readPreference = readSecondaryPreferred(db);
+		const readPreference = readSecondaryPreferred();
 
 		const statistics = {} as IStats;
 		const statsPms = [];

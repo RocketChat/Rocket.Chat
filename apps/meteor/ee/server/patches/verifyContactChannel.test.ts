@@ -1,6 +1,6 @@
 import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
-import { mockModel } from '@rocket.chat/models/testing';
+import { mockDatabase, mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
 
@@ -46,7 +46,7 @@ before(async () => {
 		exports: { verifyContactChannel: { patch: sinon.stub() } },
 	});
 	mock.module('../../../server/lib/omnichannel/QueueManager', { exports: { QueueManager: queueManager } });
-	mock.module('../../../server/database/utils', { exports: { client: clientMock } });
+	mockDatabase({ client: clientMock });
 	mock.module('../lib/omnichannel/logger', { exports: { contactLogger: { info: sinon.stub(), debug: sinon.stub() } } });
 	({ runVerifyContactChannel } = await import('./verifyContactChannel'));
 });

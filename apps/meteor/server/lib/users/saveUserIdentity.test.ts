@@ -22,7 +22,6 @@ const stubs = {
 let saveUserIdentity: any;
 
 before(async () => {
-	mock.module('../../database/utils', { exports: { onceTransactionCommitedSuccessfully: async (cb: any, _sess: any) => cb() } });
 	mock.module('../media/file-upload', {
 		exports: {
 			FileUpload: stubs.FileUpload,

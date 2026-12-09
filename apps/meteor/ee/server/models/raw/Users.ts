@@ -1,8 +1,6 @@
 import type { RocketChatRecordDeleted, IUser, AvailableAgentsAggregation } from '@rocket.chat/core-typings';
-import { queryStatusAgentOnline, UsersRaw, type TrashStore } from '@rocket.chat/models';
+import { queryStatusAgentOnline, readSecondaryPreferred, type TrashStore, UsersRaw } from '@rocket.chat/models';
 import type { Db, Filter } from 'mongodb';
-
-import { readSecondaryPreferred } from '../../../../server/database/readSecondaryPreferred';
 
 declare module '@rocket.chat/model-typings' {
 	interface IUsersModel {

@@ -1,7 +1,7 @@
-import { api, getConnection } from '@rocket.chat/core-services';
+import { api } from '@rocket.chat/core-services';
 import { logLevel } from '@rocket.chat/logger';
 import type { LogLevelSetting } from '@rocket.chat/logger';
-import { registerServiceModels } from '@rocket.chat/models';
+import { getConnection, registerServiceModels } from '@rocket.chat/models';
 import { startBroker } from '@rocket.chat/network-broker';
 import { startTracing } from '@rocket.chat/tracing';
 import polka from 'polka';
@@ -22,11 +22,11 @@ if (logLevelSetting) {
 }
 
 void (async () => {
-	const { db, client } = await getConnection();
+	const { client } = await getConnection();
 
 	startTracing({ service: 'xmpp-server-service', db: client });
 
-	registerServiceModels(db);
+	registerServiceModels();
 
 	api.setBroker(startBroker());
 
