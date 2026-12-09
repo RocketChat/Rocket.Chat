@@ -121,6 +121,8 @@ export const AriaTree: Story = {
 				'- text: "all"',
 			].join('\n'),
 		);
+		// The snapshot leaves a section out, so the named region is checked on its own
+		await expect(canvasElement.querySelector('section')).toHaveAccessibleName('section');
 	},
 };
 
