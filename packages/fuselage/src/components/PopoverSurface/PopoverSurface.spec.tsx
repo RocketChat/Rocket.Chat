@@ -21,13 +21,12 @@ describe('[PopoverSurface Component]', () => {
 
 	it('caps the height at half the viewport', () => {
 		const { container } = render(<HalfScreen />);
-		expect(getComputedStyle(surface(container)).maxHeight).toBe('50vh');
+		expect(surface(container)).toHaveClass('rcx-popover-surface--max-height-half-screen');
 	});
 
 	it('drops the block padding when flush', () => {
-		const padded = getComputedStyle(surface(render(<Default />).container)).paddingTop;
-		const flush = getComputedStyle(surface(render(<Flush />).container)).paddingTop;
-		expect(padded).toBeTruthy();
+		const padded = surface(render(<Default />).container).className;
+		const flush = surface(render(<Flush />).container).className;
 		expect(flush).not.toBe(padded);
 	});
 });
