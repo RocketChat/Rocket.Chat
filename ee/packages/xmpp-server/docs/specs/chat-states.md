@@ -38,7 +38,7 @@ to do.
   from their JID to `xmppFederation.with`, except when `<composing/>` is already the last
   state sent (R18) to that partner for that room (the once-per-change rule). When R18 owes
   `<active/>` to that partner for that room, a standalone `<active/>` and then
-  `<composing/>` MUST be sent instead (XEP-0085 §2, §5.1, §5.3, §5.6.3).
+  `<composing/>` MUST be sent instead (XEP-0085 §2, §5.1, §5.3, §5.6).
 - **R17** When a local user's activity in a room with role `dm` loses `user-typing` while
   `<composing/>` is the last state sent (R18) to that partner for that room, and within 2
   seconds that user neither sends a message with a body in that room nor regains
@@ -53,13 +53,14 @@ to do.
   unchanged. Such a message, sent while `<composing/>` is the last state sent, makes
   `<active/>` owed from that user to that partner for that room until one goes out, since
   sending a message is a trigger for `active`; R1 and R17 say when it goes out. That
-  standalone `<active/>` departs from the SHOULD of XEP-0085 §5.6.3, since §5.3 leaves no
-  other way out of `composing` without a body. The last state sent and an owed `<active/>`
+  standalone `<active/>` departs from the SHOULD of XEP-0085 §5.6 that a standalone
+  notification be a state other than `active`, since §5.3 leaves no other way out of
+  `composing` without a body. The last state sent and an owed `<active/>`
   are kept across an R8 stop and across R12 and R13 being turned off and on, so a
-  standalone state never repeats the last state sent (XEP-0085 §2, §5.3, §5.6.3).
+  standalone state never repeats the last state sent (XEP-0085 §2, §5.3, §5.6).
 - **R2** Every outbound `chat` message with a body ([direct-messages R5, R9](direct-messages.md))
   MUST carry `<active/>` and no other chat state, unless R8 has stopped chat states to that
-  partner (XEP-0085 §5.1, §5.3, §5.6.2).
+  partner (XEP-0085 §5.1, §5.3, §5.6).
 - **R3** An inbound `<message/>` of type `chat` or `normal` carrying `<composing/>`, with or
   without a body, from a JID whose bare JID is `xmppFederation.with` of an existing DM room
   with the addressed local user, MUST show the sender as typing in that room, the same way
@@ -187,9 +188,10 @@ to do.
   no resource. A probe from any other JID, or to a username that does not exist,
   MUST be answered with `<presence type='unsubscribed'/>` from the bare JID it was
   addressed to, and with nothing else. An `unavailable` or `unsubscribed` answer carries
-  the probe's `id` when the probe has one, and no `id` otherwise. presence R3,
-  R4, R6 and its Out of scope entry "Answering probes" change in the same PR as the code
-  (RFC 6121 §3.1.5, §4.3.2, §4.3.2.1, §8.5.1).
+  the probe's `id` when the probe has one, and no `id` otherwise. With presence off, no
+  probe is answered ([presence R5](presence.md)). presence R3, R4, R6 and its Out of scope
+  entry "Answering probes" change in the same PR as the code (RFC 6121 §3.1.5, §4.3.2,
+  §4.3.2.1, §8.5.1).
 
 ## Design
 
@@ -231,61 +233,62 @@ None; not implemented.
 
 ## Open questions
 
-- **Q1** Rooms: should a local member's typing be sent to hosted-room occupants and the
+- **Q1** ~~Rooms: should a local member's typing be sent to hosted-room occupants and the
   remote room, and remote occupants' typing shown in the mirrored channel? Clients send chat
   states to rooms; rooms reflect them to every occupant, which in a large room is a lot of
   traffic. The standards leave it open: XEP-0085 §5.5 lets clients send them in rooms, and
   XEP-0045 §17.2 lets a room refuse them, so R7 is compliant. Openfire reflects body-less
   `groupchat` to every occupant without storing it in history, so remote Openfire rooms
-  already send them to our sessions. Answered: both ways, as users of XMPP clients and of
+  already send them to our sessions.~~ Both ways, as users of XMPP clients and of
   Rocket.Chat channels expect. Gajim sends chat states in rooms by default and shows who is
   typing in each room. R7, R9, R10 and R11 now say so.
-- **Q2** Should `user-recording` and `user-uploading` be sent as `composing`? Answered: no.
+- **Q2** ~~Should `user-recording` and `user-uploading` be sent as `composing`?~~ No.
   §2 defines `composing` as typing in the message input, and Gajim sends it only from its
   text input, never while uploading or recording.
-- **Q3** Rocket.Chat's typing event fires repeatedly while the user types; R1 needs the
+- **Q3** ~~Rocket.Chat's typing event fires repeatedly while the user types; R1 needs the
   service to collapse that into one `<composing/>` until the state changes. Is the broker
-  event already debounced enough? Answered: no. The client renews `user-typing` about every
+  event already debounced enough?~~ No. The client renews `user-typing` about every
   5 seconds while the user types and sends an empty activity list on send, on clearing the
   composer and 15 seconds after the last keystroke; R1 now holds the service to collapsing
   repeats.
-- **Q4** Should `disco#info` on a local user's JID answer with
+- **Q4** ~~Should `disco#info` on a local user's JID answer with
   `http://jabber.org/protocol/chatstates`, as XEP-0085 §4 expects of the entity that
   supports it? Today it is answered `service-unavailable`
   ([service-discovery R8](service-discovery.md)), and listing the feature on the server
   domain (R6) tells a client nothing about a contact. Without it, peers fall back to §5.1,
-  which R2 and R8 cover. Answered: yes. Local users send presence from their bare JID, so
+  which R2 and R8 cover.~~ Yes. Local users send presence from their bare JID, so
   the bare JID is the entity a peer queries. XEP-0030 §3.1 has the server answer for it,
   and §8 limits the answer to requesters entitled to the user's presence, which here means
   the DM partner. R6 now says so in place of listing the feature on the server domain,
   which Openfire does not do either.
-- **Q5** How long does an inbound `<composing/>` stay shown with no further chat state (R3)?
-  XEP-0085 §5.3 forbids repeating it, while a Rocket.Chat client drops an indicator that is
-  not renewed within 15 seconds, and a partner that goes offline never sends another state
-  (§8). XEP-0085 §2 suggests `paused` after about 30 seconds. Answered: 30 seconds, and any
-  presence from the partner clears it too, as Gajim does. A partner who types for longer
-  without pausing disappears from view early; Gajim users see the same. R3 now says so.
-- **Q6** Rocket.Chat reports the same empty activity when the user sends the message and
+- **Q5** ~~How long does an inbound `<composing/>` stay shown with no further chat state
+  (R3)? XEP-0085 §5.3 forbids repeating it, while a Rocket.Chat client drops an indicator
+  that is not renewed within 15 seconds, and a partner that goes offline never sends
+  another state (§8). XEP-0085 §2 suggests `paused` after about 30 seconds.~~ 30 seconds,
+  and any presence from the partner clears it too, as Gajim does. A partner who types for
+  longer without pausing disappears from view early; Gajim users see the same. R3 now says
+  so.
+- **Q6** ~~Rocket.Chat reports the same empty activity when the user sends the message and
   when they stop typing without sending, and the two can reach the server in either order.
   Should every stop send `<paused/>`, which puts a `paused` just before the `<active/>`
-  message, or should the server wait a short window for a message before sending it?
-  Answered: wait. XEP-0085 §2 defines `paused` as having stopped composing, and lists
+  message, or should the server wait a short window for a message before sending it?~~
+  Wait. XEP-0085 §2 defines `paused` as having stopped composing, and lists
   sending a content message as a trigger for `active`, so a `paused` just before the message
   misstates what happened. R17 now holds `<paused/>` for 2 seconds, which covers the
   client's 500 ms debounce and the message save, and matches Gajim's delay before `active`.
-- **Q7** XEP-0085 §5.2 and §9 have the client let a user turn chat states off. Matrix
+- **Q7** ~~XEP-0085 §5.2 and §9 have the client let a user turn chat states off. Matrix
   federation has the admin setting `Federation_Service_EDU_Process_Typing`. Does XMPP need a
   setting (admin or per user), or does the client's existing behaviour suffice? The
   standard does not allow "no control": §5.2 says a client MUST let users choose whether to
   send chat states, and the server is the client here. Rocket.Chat has no per-user typing
   preference today. What is left is whether an admin setting is enough or each user needs
-  one. Answered: both. A per-user preference meets §5.2, and an admin setting matches Matrix
+  one.~~ Both. A per-user preference meets §5.2, and an admin setting matches Matrix
   federation. Gajim goes further, with a control per contact and per room (Out of scope).
   R12 and R13 now say so.
-- **Q8** Clients such as Gajim learn a contact's features only from entity caps in their
+- **Q8** ~~Clients such as Gajim learn a contact's features only from entity caps in their
   presence, and send chat states, `<active/>` included, only to contacts whose caps list
   them. Without caps, they never send any, and R8 then stops ours after the first
-  message. Should the server publish caps for local users? Answered: yes. R14 and R15 add
+  message. Should the server publish caps for local users?~~ Yes. R14 and R15 add
   XEP-0115 for the server's own capabilities.
 - **Q9** ~~R16 leaves a probe from a JID that is not a DM partner unanswered. RFC 6121 §4.3.2
   says the server SHOULD answer it, and a probe to an account that does not exist, with
