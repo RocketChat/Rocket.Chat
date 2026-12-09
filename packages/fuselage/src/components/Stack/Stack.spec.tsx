@@ -69,3 +69,11 @@ describe('[Stack under a FlexContainer]', () => {
 		expect(getComputedStyle(stack)).toMatchObject({ flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap' });
 	});
 });
+
+describe('[Stack testID]', () => {
+	it('renders the testID as data-testid', () => {
+		render(<Stack testID='target'>One</Stack>);
+
+		expect(screen.getByTestId('target')).toHaveTextContent('One');
+	});
+});
