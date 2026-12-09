@@ -301,8 +301,9 @@ describe('Team service', () => {
 			expect(Room.create.calledOnce).to.be.true;
 		});
 
-		it('should reject an empty owner', async () => {
+		it('should reject an empty or whitespace-only owner', async () => {
 			await expect(service.create('caller', createParams({ owner: '' }))).to.be.rejectedWith('invalid-owner');
+			await expect(service.create('caller', createParams({ owner: '   ' }))).to.be.rejectedWith('invalid-owner');
 
 			expect(checkUsernameAvailability.called).to.be.false;
 		});

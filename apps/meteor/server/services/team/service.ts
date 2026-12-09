@@ -66,7 +66,7 @@ export class TeamService extends ServiceClassInternal implements ITeamService {
 			throw new Error('invalid-members');
 		}
 
-		if (owner != null && (typeof owner !== 'string' || !owner)) {
+		if (owner != null && (typeof owner !== 'string' || !owner.trim())) {
 			throw new Error('invalid-owner');
 		}
 
