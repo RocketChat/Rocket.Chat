@@ -20,6 +20,7 @@ import { useTranslation } from 'react-i18next';
 import RoomsAvailableForTeamsAutoComplete from './RoomsAvailableForTeamsAutoComplete';
 import AbacAttributesRemovalWarning from '../../../../../components/ABAC/AbacAttributesRemovalWarning';
 import ModalCalloutContent from '../../../../../components/ModalCalloutContent';
+import ModalFieldContent from '../../../../../components/ModalFieldContent';
 
 type AddExistingModalFormData = {
 	rooms: IRoom['_id'][];
@@ -101,16 +102,18 @@ const AddExistingModal = ({ teamId, onClose, reload }: AddExistingModalProps) =>
 				<ModalClose onClick={onClose} />
 			</ModalHeader>
 			<ModalContent>
-				<Field>
-					<FieldLabel>{t('Channels')}</FieldLabel>
-					<Controller
-						control={control}
-						name='rooms'
-						render={({ field: { value, onChange } }) => (
-							<RoomsAvailableForTeamsAutoComplete value={value} onChange={onChange} onAbacRoomsChange={setAbacRoomNames} />
-						)}
-					/>
-				</Field>
+				<ModalFieldContent>
+					<Field>
+						<FieldLabel>{t('Channels')}</FieldLabel>
+						<Controller
+							control={control}
+							name='rooms'
+							render={({ field: { value, onChange } }) => (
+								<RoomsAvailableForTeamsAutoComplete value={value} onChange={onChange} onAbacRoomsChange={setAbacRoomNames} />
+							)}
+						/>
+					</Field>
+				</ModalFieldContent>
 			</ModalContent>
 			<ModalFooter>
 				<ModalFooterControllers>

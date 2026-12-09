@@ -21,6 +21,7 @@ Screens compose named layout containers. They don't lay themselves out with `Box
 | a form                                                              | `FieldGroup` › `Field` › `FieldLabel` / `FieldRow` / `FieldHint` / `FieldError`                                             |
 | a modal that submits its fields                                     | `GenericModal`'s `onSubmit` (or `Modal`'s `onSubmit` and `formId`); the handler takes no event                              |
 | a callout that is a modal's whole content                           | `ModalCalloutContent`                                                                                                       |
+| a field that is a modal's whole content                             | `ModalFieldContent`                                                                                                         |
 | a modal's paragraphs, fields and tables, evenly spaced              | `ModalBody` › `ModalParagraph`                                                                                              |
 | a row of a `role='list'` container that isn't a Fuselage item       | `ListRow`                                                                                                                   |
 | a list whose rows the arrow keys move between, as a Virtuoso `List` | `NavigableList`                                                                                                             |
