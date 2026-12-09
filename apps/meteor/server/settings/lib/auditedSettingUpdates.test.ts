@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { ISetting, SettingValue } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -24,6 +24,9 @@ describe('auditedSettingUpdates', () => {
 		({ updateAuditedByUser, updateAuditedBySystem, updateAuditedByApp, resetAuditedSettingByUser } =
 			await import('./auditedSettingUpdates'));
 	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		sandbox.resetHistory();
 		mockSettings.clear();

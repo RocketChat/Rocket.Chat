@@ -1,4 +1,4 @@
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 
@@ -9,6 +9,9 @@ describe('getDdpTransport', () => {
 		mock.module('./ddpServer', { exports: {} });
 		getDdpTransport = (await import('./websocket')).getDdpTransport;
 	});
+
+	after(() => mock.restoreAll());
+
 	(
 		[
 			['/websocket', '', 'raw'],
