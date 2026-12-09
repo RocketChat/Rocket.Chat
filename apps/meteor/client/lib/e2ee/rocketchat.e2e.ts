@@ -28,6 +28,7 @@ import type { LegacyBannerPayload } from '../banners';
 import { baseURI } from '../baseURI';
 import { getSearchIndexBackend } from '../e2eeSearch/desktopSearchIndexBackend';
 import { roomMessageDeletes } from '../e2eeSearch/roomMessageDeletes';
+import { createSearchIndexDeleteStreams } from '../e2eeSearch/searchIndexDeleteStreams';
 import { applyDeleteMessageBulkToSearchIndex } from '../e2eeSearch/searchIndexDeletes';
 import {
 	backfillMonthsToMaxAgeMs,
@@ -1144,6 +1145,37 @@ roomMessageDeletes.on('deleteMessageBulk', (event) => {
 	});
 });
 
+/** The chosen rooms that the user still has a subscription to. */
+const getSubscribedChosenRids = (): Set<string> => {
+	const chosen = getChosenRids();
+	return new Set(Array.from(Subscriptions.state.records.values(), (sub) => sub.rid).filter((rid) => chosen.has(rid)));
+};
+
+/** The rooms whose open room stream already sends their deletes (`roomMessageDeletes`). */
+const roomsWithLiveStream = new Set<string>();
+
+const searchIndexDeleteStreams = createSearchIndexDeleteStreams({
+	subscribe: (rid, { onDelete, onDeleteBulk }) => {
+		const streams = [
+			sdk.stream('notify-room', [`${rid}/deleteMessage`], ({ _id }) => onDelete({ _id, rid })),
+			sdk.stream('notify-room', [`${rid}/deleteMessageBulk`], (event) => onDeleteBulk(event)),
+		];
+		return () => streams.forEach((stream) => stream.stop());
+	},
+	onDelete: ({ _id }) => void e2eSearchIndexWriter.remove([_id]),
+	// A room with no open stream has no current copy of its messages: a message that lost its files leaves the index until a sync.
+	onDeleteBulk: (event) => void applyDeleteMessageBulkToSearchIndex(event, { writer: e2eSearchIndexWriter, findMessage: () => undefined }),
+});
+
+/** Follows the deletes of the indexed rooms with no open room stream, while the index is open. */
+const syncSearchIndexDeleteStreams = () => {
+	const rids = e2eSearchIndexSession.getActiveBackend() ? getSubscribedChosenRids() : new Set<string>();
+	for (const rid of roomsWithLiveStream) rids.delete(rid);
+	searchIndexDeleteStreams.sync(rids);
+};
+
+e2eSearchIndexSession.subscribe(syncSearchIndexDeleteStreams);
+
 /** Indexes the history of the chosen encrypted rooms while the local search index is open. */
 export const e2eSearchIndexRuntime = createSearchIndexRuntime({
 	session: e2eSearchIndexSession,
@@ -1160,10 +1192,7 @@ export const e2eSearchIndexRuntime = createSearchIndexRuntime({
 		const chosen = getChosenRids();
 		return toSearchIndexRooms(Subscriptions.state.records.values()).filter(({ rid }) => chosen.has(rid));
 	},
-	getSubscribedRids: () => {
-		const chosen = getChosenRids();
-		return new Set(Array.from(Subscriptions.state.records.values(), (sub) => sub.rid).filter((rid) => chosen.has(rid)));
-	},
+	getSubscribedRids: () => getSubscribedChosenRids(),
 	whenRoomsReady: () =>
 		new Promise<void>((resolve) => {
 			if (SubscriptionsCachedStore.useReady.getState()) return resolve();
@@ -1235,16 +1264,24 @@ e2e.on('E2E_ROOM_READY', (rid: string) => {
 Subscriptions.useStore.subscribe(() => {
 	e2eSearchIndexRuntime.onRoomsChanged();
 	sendSearchIndexRoomNames();
+	syncSearchIndexDeleteStreams();
 });
 // The chosen rooms are part of the list.
-e2eSearchIndexSettings.subscribe(() => sendSearchIndexRoomNames());
+e2eSearchIndexSettings.subscribe(() => {
+	sendSearchIndexRoomNames();
+	syncSearchIndexDeleteStreams();
+});
 
 // An edit or a delete does not move the room's activity, so opening a room catches it up.
 RoomManager.on('opened', (rid) => {
 	e2eSearchIndexRuntime.onRoomOpened(rid);
+	roomsWithLiveStream.add(rid);
+	syncSearchIndexDeleteStreams();
 });
 RoomManager.on('closed', (rid) => {
 	e2eSearchIndexRuntime.onRoomClosed(rid);
+	roomsWithLiveStream.delete(rid);
+	syncSearchIndexDeleteStreams();
 });
 
 {
