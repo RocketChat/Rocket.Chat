@@ -1,11 +1,12 @@
 import type { ReactNode, MouseEvent, RefAttributes } from 'react';
-import { memo } from 'react';
+import { memo, use } from 'react';
 
 import { cx, cxx } from '../../helpers/composeClassNames';
 import { prevent } from '../../helpers/prevent';
 import { useArrayLikeClassNameProp } from '../../hooks/useArrayLikeClassNameProp';
 import { Icon, type IconProps } from '../Icon';
 import { Item, ItemContent, ItemIcon, ItemMedia, ItemTitle, type ItemAttributes } from '../Item';
+import { OptionListPointerContext } from './OptionListPointerContext';
 import { wrapText } from '../Item/wrapText';
 
 export type OptionProps<TLabel = ReactNode> = RefAttributes<HTMLElement> & {
@@ -55,6 +56,7 @@ function Option<TLabel = ReactNode>({
 	description,
 	...props
 }: OptionProps<TLabel>) {
+	const pointerOverList = use(OptionListPointerContext);
 	const { className: normalizedClassName } = useArrayLikeClassNameProp({
 		className,
 	});
@@ -65,7 +67,7 @@ function Option<TLabel = ReactNode>({
 			ref={ref}
 			is={is}
 			inset='md'
-			focused={focus}
+			focused={!!focus && (selected || !pointerOverList)}
 			focusVisible={focusVisible}
 			selected={selected}
 			disabled={disabled}

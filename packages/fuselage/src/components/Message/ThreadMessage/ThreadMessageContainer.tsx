@@ -1,4 +1,4 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 
 import type { ThreadMessageContainerContract } from './ThreadMessage.contract';
 import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';

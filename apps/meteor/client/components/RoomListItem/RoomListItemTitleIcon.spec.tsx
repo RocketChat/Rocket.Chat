@@ -30,3 +30,13 @@ it('marks a draft, after the mute mark when both apply', () => {
 
 	expect(screen.getAllByRole('img').map((element) => element.getAttribute('aria-label'))).toEqual(['Notifications off', 'Draft']);
 });
+
+it('names the draft a row stands for by its kind, whatever the room holds', () => {
+	const { rerender } = render(<RoomListItemTitleIcon room={room({ draft: 'hello' })} draft={{ tmid: 't1' }} />, { wrapper: appRoot });
+
+	expect(screen.getByRole('img', { name: 'Thread draft' })).toBeInTheDocument();
+
+	rerender(<RoomListItemTitleIcon room={room()} draft={{}} />);
+
+	expect(screen.getByRole('img', { name: 'Draft' })).toBeInTheDocument();
+});

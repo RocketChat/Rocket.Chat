@@ -1,5 +1,5 @@
 import type { IIncomingIntegration } from '@rocket.chat/core-typings';
-import { Box, Skeleton, Stack } from '@rocket.chat/fuselage';
+import { GenericNoResults, Page, PageContent, PageSkeleton } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
@@ -21,26 +21,17 @@ const EditIntegrationsPageWithData = ({ integrationId }: EditIntegrationsPageWit
 	});
 
 	if (isPending) {
-		return (
-			<Box width='full' padding={24} display='flex' flexDirection='column' gap={8}>
-				<Stack gap={4}>
-					<Skeleton />
-					<Skeleton />
-				</Stack>
-				<Stack gap={4}>
-					<Skeleton />
-					<Skeleton />
-				</Stack>
-				<Box display='flex' flexDirection='column' gap={4} paddingBlockEnd={8}>
-					<Skeleton />
-					<Skeleton />
-				</Box>
-			</Box>
-		);
+		return <PageSkeleton />;
 	}
 
 	if (isError) {
-		return <Box marginBlockStart={16}>{t('Oops_page_not_found')}</Box>;
+		return (
+			<Page>
+				<PageContent>
+					<GenericNoResults icon='warning' title={t('Oops_page_not_found')} />
+				</PageContent>
+			</Page>
+		);
 	}
 
 	if (data?.integration.type === 'webhook-outgoing') {

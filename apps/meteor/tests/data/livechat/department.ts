@@ -6,7 +6,7 @@ import { expect } from 'chai';
 
 import { api, credentials, request } from '../api-data';
 import { makeAgentAvailable } from './rooms';
-import { createAgentAndReLogin, createAnAwayAgent, createAnOfflineAgent } from './users';
+import { createAgentAndReLogin, createAnOfflineAgent } from './users';
 import type { WithRequiredProperty } from './utils';
 
 const NewDepartmentData = ((): Partial<ILivechatDepartment> => ({
@@ -143,40 +143,6 @@ export const createDepartmentWithAnOfflineAgent = async ({
 	};
 }> => {
 	const { user, credentials } = await createAnOfflineAgent();
-
-	const department = (await createDepartment({
-		allowReceiveForwardOffline,
-		fallbackForwardDepartment,
-		departmentsAllowedToForward,
-	})) as ILivechatDepartment;
-
-	await addOrRemoveAgentFromDepartment(department._id, { agentId: user._id, username: user.username }, true);
-
-	return {
-		department,
-		agent: {
-			credentials,
-			user,
-		},
-	};
-};
-
-export const createDepartmentWithAnAwayAgent = async ({
-	allowReceiveForwardOffline = false,
-	fallbackForwardDepartment,
-	departmentsAllowedToForward,
-}: {
-	allowReceiveForwardOffline?: boolean;
-	fallbackForwardDepartment?: string;
-	departmentsAllowedToForward?: string[];
-}): Promise<{
-	department: ILivechatDepartment;
-	agent: {
-		credentials: Credentials;
-		user: WithRequiredProperty<IUser, 'username'>;
-	};
-}> => {
-	const { user, credentials } = await createAnAwayAgent();
 
 	const department = (await createDepartment({
 		allowReceiveForwardOffline,

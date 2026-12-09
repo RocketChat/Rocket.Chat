@@ -42,9 +42,10 @@ const ManageLicenseModal = ({ enterpriseLicense, onCancel }: ManageLicenseModalP
 		handleTextChange,
 	} = useLicenseFileInput(enterpriseLicense);
 
-	// The field turns into a drop target while a file is dragged over it
+	// The key is set in monospace, and the field turns into a drop target while a file is dragged over it
 	const licenseInputClassName = useStyle(css`
 		width: 100% !important;
+		font-family: monospace !important;
 		border-style: ${isDragOver ? 'dashed' : 'solid'} !important;
 		border-color: ${strokeColor(isDragOver ? 'highlight' : 'light')} !important;
 		${isDragOver ? `background-color: ${backgroundColor('tint')} !important;` : ''}
@@ -152,7 +153,6 @@ const ManageLicenseModal = ({ enterpriseLicense, onCancel }: ManageLicenseModalP
 						<FieldRow>
 							<TextAreaInput
 								className={licenseInputClassName}
-								style={{ fontFamily: 'monospace' }}
 								rows={4}
 								placeholder={t('Drag_and_drop_license_placeholder')}
 								value={license}

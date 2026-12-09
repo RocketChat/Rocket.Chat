@@ -1,10 +1,10 @@
 import crypto from 'node:crypto';
 
-import type { NextHandleFunction } from 'connect';
 import { Inject } from 'meteor/meteorhacks:inject-initial';
-import { WebApp } from 'meteor/webapp';
-import parseRequest from 'parseurl';
 
+import { setStaticFilesHeaders } from '../cors/cors';
+import { fallbackUrlUnder, pathnameOf, routePatternUnder } from '../http/fallbackUrl';
+import { httpApp } from '../http/httpServer';
 import { getURL } from '../utils/getURL';
 
 type Injection =
@@ -17,58 +17,38 @@ type Injection =
 
 const headInjections = new Map<string, Injection>();
 
-const callback: NextHandleFunction = (req, res, next) => {
-	if (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS') {
-		next();
-		return;
-	}
-	try {
-		const rawPath = parseRequest(req);
-		const pathname = rawPath?.pathname && decodeURIComponent(rawPath.pathname);
-
-		if (!pathname) {
-			next();
-			return;
-		}
-
-		const injection = headInjections.get(pathname.replace(/^\//, '').split('_')[0]);
-
-		if (!injection || typeof injection === 'string') {
-			next();
-			return;
-		}
-
-		const serve =
-			(contentType: string) =>
-			(content: string, cacheControl = 'public, max-age=31536000'): void => {
-				res.writeHead(200, {
-					'Content-type': contentType,
-					'cache-control': cacheControl,
-					'Content-Length': content.length,
-				});
-				res.write(content);
-				res.end();
-			};
-
-		const serveStaticJS = serve('application/javascript; charset=UTF-8');
-		const serveStaticCSS = serve('text/css; charset=UTF-8');
-
-		if (injection.type === 'JS') {
-			serveStaticJS(injection.content);
-			return;
-		}
-
-		if (injection.type === 'CSS') {
-			serveStaticCSS(injection.content);
-			return;
-		}
-		next();
-	} catch (e) {
-		next();
-	}
+const contentTypes = {
+	JS: 'application/javascript; charset=UTF-8',
+	CSS: 'text/css; charset=UTF-8',
 };
 
-WebApp.connectHandlers.use(callback);
+/** The script or stylesheet at `pathname`: the one whose key is the path, or the part of it before its first underscore. */
+const fileInjectionAt = (pathname: string) => {
+	let decodedPath: string;
+	try {
+		decodedPath = decodeURIComponent(pathname);
+	} catch {
+		return;
+	}
+
+	const injection = headInjections.get(decodedPath.replace(/^\//, '').split('_')[0]);
+	return typeof injection === 'object' ? injection : undefined;
+};
+
+httpApp.on(['GET', 'OPTIONS'], routePatternUnder(''), (c, next) => {
+	const url = fallbackUrlUnder(c.env.incoming.url, '');
+	const injection = url === undefined ? undefined : fileInjectionAt(pathnameOf(url));
+	if (!injection) {
+		return next();
+	}
+
+	setStaticFilesHeaders(c.env.incoming, c.env.outgoing);
+	return c.body(injection.content, 200, {
+		'Content-Type': contentTypes[injection.type],
+		'Cache-Control': 'public, max-age=31536000',
+		'Content-Length': String(Buffer.byteLength(injection.content)),
+	});
+});
 
 let headRenderScheduled = false;
 

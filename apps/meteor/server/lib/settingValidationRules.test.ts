@@ -55,10 +55,10 @@ describe('validateSettingRules', () => {
 			validation: JSON.stringify([{ type: 'cron' }]),
 		});
 
-		['0 0 * * *', '*/5 1-5 * * 1,3'].forEach((value) => {
+		['0 0 * * *', '*/5 1-5 * * 1,3', '0 2 * * MON-FRI', '0 0 1 JAN *', '0 */30 * * * *'].forEach((value) => {
 			expect(() => validateSettingRules([{ _id: 'Cron_Setting', value }])).to.not.throw();
 		});
-		['', 'invalid', '60 * * * *', '* * * * * *'].forEach((value) => {
+		['', 'invalid', '60 * * * *', '60 * * * * *', '0 0 * * 7'].forEach((value) => {
 			expect(() => validateSettingRules([{ _id: 'Cron_Setting', value }])).to.throw('Cron_Setting_Invalid');
 		});
 	});

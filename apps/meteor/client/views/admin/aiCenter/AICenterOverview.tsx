@@ -1,11 +1,11 @@
 import { AI_LICENSE_MODULE } from '@rocket.chat/ai-search';
-import { Box, Button, Callout, CardGrid, Tag } from '@rocket.chat/fuselage';
+import { Button, Callout, CardGrid, Stack, Tag, Text } from '@rocket.chat/fuselage';
 import { Page, PageHeader, PageScrollableContentWithShadow, PageSkeleton, useHasLicenseModule } from '@rocket.chat/ui-client';
 import { useRouter, useSetting } from '@rocket.chat/ui-contexts';
 import type { ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import AICenterCapabilityCard from './AICenterCapabilityCard';
+import AICenterCapabilityCard from './layout/AICenterCapabilityCard';
 
 const AICenterOverview = (): ReactElement => {
 	const { t } = useTranslation();
@@ -39,21 +39,21 @@ const AICenterOverview = (): ReactElement => {
 		<Page background='tint'>
 			<PageHeader title={t('AI_Center')} />
 			<PageScrollableContentWithShadow padding={24}>
-				<Box display='flex' flexDirection='column' gap={24} marginInline='auto' width='full'>
+				<Stack gap='x24'>
 					{hasAILicense === false && (
 						<Callout type='info' icon='stars' title={t('AI_Center_license_required_title')}>
-							<Box>{t('AI_Center_license_required_description')}</Box>
-							<Box paddingBlockStart={12}>
+							<Stack gap='x12' align='start'>
+								<Text is='p'>{t('AI_Center_license_required_description')}</Text>
 								<Button is='a' href={subscriptionHref} size='small'>
 									{t('View_options')}
 								</Button>
-							</Box>
+							</Stack>
 						</Callout>
 					)}
-					<Box>
-						<Box is='h2' fontScale='h3' marginBlockEnd={16}>
+					<Stack gap='x16'>
+						<Text is='h2' fontScale='h3'>
 							{t('Capabilities')}
-						</Box>
+						</Text>
 						<CardGrid breakpoints={{ xs: 4, sm: 4, md: 6, lg: 6, xl: 6 }}>
 							<AICenterCapabilityCard
 								icon='stars'
@@ -80,8 +80,8 @@ const AICenterOverview = (): ReactElement => {
 								href={mcpSettingsHref}
 							/>
 						</CardGrid>
-					</Box>
-				</Box>
+					</Stack>
+				</Stack>
 			</PageScrollableContentWithShadow>
 		</Page>
 	);

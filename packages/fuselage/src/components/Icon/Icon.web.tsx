@@ -1,4 +1,4 @@
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 
 import type { IconProps } from './Icon';
 import { iconCharacter, iconClassName } from './iconGlyph';

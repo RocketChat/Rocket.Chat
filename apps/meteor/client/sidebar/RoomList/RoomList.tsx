@@ -1,6 +1,7 @@
 import { Box } from '@rocket.chat/fuselage';
 import { GenericNoResults, useMergedRefsV2, useShortTimeAgo } from '@rocket.chat/ui-client';
 import { useUserPreference, useUserId } from '@rocket.chat/ui-contexts';
+import type { ReactNode } from 'react';
 import { useMemo, useRef } from 'react';
 import { VisuallyHidden } from 'react-aria';
 import { useTranslation } from 'react-i18next';
@@ -45,16 +46,18 @@ const SIDEBAR_VIRTUAL_BUFFER_ROWS = 5;
 
 type RoomListProps = {
 	filterText?: string;
+	categories?: readonly string[];
+	empty?: ReactNode;
 };
 
-const RoomList = ({ filterText = '' }: RoomListProps) => {
+const RoomList = ({ filterText = '', categories, empty }: RoomListProps) => {
 	const { t } = useTranslation();
 	const userId = useUserId();
 	const isAnonymous = !userId;
 
 	const { collapsedGroups, handleClick } = useCollapsedGroups();
 	const { liftedFilters, toggleLifted, dropLifted } = useLiftedActivityFilters();
-	const { groups, groupKeys, filtering } = useRoomList({ collapsedGroups, liftedFilters, filterText });
+	const { groups, groupKeys, filtering } = useRoomList({ collapsedGroups, liftedFilters, filterText, categories });
 	const { announcement, announceActivityFilter } = useActivityFilterAnnouncement(groups);
 	const moveCategory = useMoveCategoryPosition();
 
@@ -106,6 +109,10 @@ const RoomList = ({ filterText = '' }: RoomListProps) => {
 
 	if (filtering && groups.length === 0) {
 		return <GenericNoResults />;
+	}
+
+	if (empty && groups.length === 0) {
+		return empty;
 	}
 
 	return (
