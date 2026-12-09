@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import { usePreventPropagation } from '../../hooks/usePreventPropagation';
 import CategoryMenu from '../categories/CategoryMenu';
+import UserRoomCategoryGroupMenu from './UserRoomCategoryGroupMenu';
 import type { SidebarRoomListGroup } from '../hooks/useRoomList';
 import { useUnreadDisplay } from '../hooks/useUnreadDisplay';
 
@@ -50,19 +51,23 @@ const RoomListCollapser = ({ group, canMoveUp, canMoveDown, onMoveUp, onMoveDown
 				) : undefined
 			}
 			menu={
-				isEnterprise ? (
+				isEnterprise || group.userRoomCategory ? (
 					<SidebarCollapseGroupMenu onClick={preventPropagation} onKeyDown={preventPropagation}>
 						{menuVisibility ? (
-							<CategoryMenu
-								category={group.category}
-								groupKey={group.key}
-								showUnreads={group.showUnreads}
-								keepUnreadsOnTop={group.keepUnreadsOnTop}
-								canMoveUp={canMoveUp}
-								canMoveDown={canMoveDown}
-								onMoveUp={onMoveUp}
-								onMoveDown={onMoveDown}
-							/>
+							group.userRoomCategory ? (
+								<UserRoomCategoryGroupMenu categoryName={group.userRoomCategory.name} />
+							) : (
+								<CategoryMenu
+									category={group.category}
+									groupKey={group.key}
+									showUnreads={group.showUnreads}
+									keepUnreadsOnTop={group.keepUnreadsOnTop}
+									canMoveUp={canMoveUp}
+									canMoveDown={canMoveDown}
+									onMoveUp={onMoveUp}
+									onMoveDown={onMoveDown}
+								/>
+							)
 						) : (
 							<IconButton tabIndex={-1} aria-hidden size='mini' icon='kebab' onPointerDown={mountNow} />
 						)}

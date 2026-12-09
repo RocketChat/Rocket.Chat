@@ -9,15 +9,16 @@ export const createEmojiListByCategorySubscription = (
 	recentEmojis: string[],
 	setRecentEmojis: (emojis: string[]) => void,
 	setQuickReactions: () => void,
+	isEmojiRestricted: (emojiName: string) => boolean,
 ): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => ReturnType<typeof createPickerEmojis>] => {
 	let result: ReturnType<typeof createPickerEmojis> = [[], []];
 	updateRecent(recentEmojis);
 
 	const sub = (cb: () => void) => {
-		result = createPickerEmojis(customItemsLimit, actualTone, recentEmojis, setRecentEmojis);
+		result = createPickerEmojis(customItemsLimit, actualTone, recentEmojis, setRecentEmojis, isEmojiRestricted);
 		setQuickReactions();
 		return emojiEmitter.on('updated', () => {
-			result = createPickerEmojis(customItemsLimit, actualTone, recentEmojis, setRecentEmojis);
+			result = createPickerEmojis(customItemsLimit, actualTone, recentEmojis, setRecentEmojis, isEmojiRestricted);
 			setQuickReactions();
 			cb();
 		});
@@ -31,6 +32,7 @@ export const createPickerEmojis = (
 	actualTone: number,
 	recentEmojis: string[],
 	setRecentEmojis: (emojis: string[]) => void,
+	isEmojiRestricted: (emojiName: string) => boolean,
 ): [EmojiPickerItem[], CategoriesIndexes] => {
 	const categories = getCategoriesList(emoji);
 	const categoriesIndexes: CategoriesIndexes = [];
@@ -38,7 +40,7 @@ export const createPickerEmojis = (
 	const mappedCategories = categories.reduce<EmojiPickerItem[]>((acc, category) => {
 		categoriesIndexes.push({ key: category.key, index: acc.length });
 		acc.push({ category: category.key, i18n: category.i18n });
-		acc.push(...createEmojiList(customItemsLimit, category.key, actualTone, recentEmojis, setRecentEmojis));
+		acc.push(...createEmojiList(customItemsLimit, category.key, actualTone, recentEmojis, setRecentEmojis, isEmojiRestricted));
 		return acc;
 	}, []);
 
@@ -51,6 +53,7 @@ export const createEmojiList = (
 	actualTone: number | null,
 	recentEmojis: string[],
 	setRecentEmojis: (emojis: string[]) => void,
+	isEmojiRestricted: (emojiName: string) => boolean,
 ): (RowItem | LoadMoreItem)[] => {
 	const items: RowItem = [];
 	const emojiPackages = Object.entries(emoji.packages);
@@ -65,6 +68,9 @@ export const createEmojiList = (
 		const total = category === CUSTOM_CATEGORY ? customItemsLimit - count : _total;
 		for (let i = 0; i < total; i++) {
 			const current = emojiPackage.emojisByCategory[category][i];
+			if (isEmojiRestricted(current)) {
+				continue;
+			}
 
 			const tone = actualTone && actualTone > 0 && emojiPackage.toneList.hasOwnProperty(current) ? `_tone${actualTone}` : '';
 

@@ -1,8 +1,9 @@
-import type { IMessage, IRoom, MessageAttachment, IReadReceiptWithUser, MessageUrl, IThreadMainMessage } from '@rocket.chat/core-typings';
+import type { IMessage, IRoom, IUser, IScheduledMessage, MessageAttachment, IReadReceiptWithUser, MessageUrl, IThreadMainMessage } from '@rocket.chat/core-typings';
 
 import { ajv, ajvQuery } from './Ajv';
 import { paginationQueryProperties } from './pagination';
 import type { PaginatedRequest } from '../helpers/PaginatedRequest';
+import type { PaginatedResult } from '../helpers/PaginatedResult';
 
 type ChatSendMessageFields = Partial<
 	Pick<
@@ -24,6 +25,7 @@ type ChatSendMessageFields = Partial<
 		| 'e2e'
 		| 'e2eMentions'
 		| 'content'
+		| 'isImportant'
 	>
 > & { parseUrls?: boolean; text?: string };
 
@@ -131,6 +133,10 @@ const chatSendMessageSchema = {
 				},
 				content: {
 					type: 'object',
+					nullable: true,
+				},
+				isImportant: {
+					type: 'boolean',
 					nullable: true,
 				},
 			},
@@ -574,6 +580,118 @@ const ChatGetMessageReadReceiptsSchema = {
 };
 
 export const isChatGetMessageReadReceiptsProps = ajv.compile<ChatGetMessageReadReceipts>(ChatGetMessageReadReceiptsSchema);
+
+
+type ChatGetMessageReadCount = {
+	messageId: IMessage['_id'];
+};
+
+const ChatGetMessageReadCountSchema = {
+	type: 'object',
+	properties: {
+		messageId: { type: 'string' },
+	},
+	required: ['messageId'],
+	additionalProperties: false,
+};
+
+export const isChatGetMessageReadCountProps = ajvQuery.compile<ChatGetMessageReadCount>(ChatGetMessageReadCountSchema);
+
+type ChatGetMessageReaders = {
+	messageId: IMessage['_id'];
+	limit?: number;
+};
+
+const ChatGetMessageReadersSchema = {
+	type: 'object',
+	properties: {
+		messageId: { type: 'string' },
+		limit: { type: 'number', nullable: true },
+	},
+	required: ['messageId'],
+	additionalProperties: false,
+};
+
+export const isChatGetMessageReadersProps = ajvQuery.compile<ChatGetMessageReaders>(ChatGetMessageReadersSchema);
+
+
+type ChatScheduleMessage = {
+	roomId: string;
+	message: string;
+	scheduledAt: string;
+	tmid?: string;
+	previewUrls?: string[];
+	tshow?: boolean;
+};
+
+const ChatScheduleMessageSchema = {
+	type: 'object',
+	properties: {
+		roomId: { type: 'string', minLength: 1 },
+		message: { type: 'string', minLength: 1 },
+		scheduledAt: { type: 'string', format: 'date-time' },
+		tmid: { type: 'string', nullable: true },
+		previewUrls: { type: 'array', items: { type: 'string' }, nullable: true },
+		tshow: { type: 'boolean', nullable: true },
+	},
+	required: ['roomId', 'message', 'scheduledAt'],
+	additionalProperties: false,
+};
+
+export const isChatScheduleMessageProps = ajv.compile<ChatScheduleMessage>(ChatScheduleMessageSchema);
+
+type ChatGetScheduledMessages = PaginatedRequest<{
+	roomId?: string;
+	userId?: string;
+	status?: 'pending' | 'processing' | 'sent' | 'cancelled' | 'failed';
+}>;
+
+const ChatGetScheduledMessagesSchema = {
+	type: 'object',
+	properties: {
+		roomId: { type: 'string', nullable: true },
+		userId: { type: 'string', nullable: true },
+		status: { type: 'string', enum: ['pending', 'processing', 'sent', 'cancelled', 'failed'], nullable: true },
+		...paginationQueryProperties,
+	},
+	additionalProperties: false,
+};
+
+export const isChatGetScheduledMessagesProps = ajvQuery.compile<ChatGetScheduledMessages>(ChatGetScheduledMessagesSchema);
+
+type ChatUpdateScheduledMessage = {
+	messageId: string;
+	scheduledAt?: string;
+	message?: string;
+};
+
+const ChatUpdateScheduledMessageSchema = {
+	type: 'object',
+	properties: {
+		messageId: { type: 'string', minLength: 1 },
+		scheduledAt: { type: 'string', format: 'date-time', nullable: true },
+		message: { type: 'string', minLength: 1, nullable: true },
+	},
+	required: ['messageId'],
+	additionalProperties: false,
+};
+
+export const isChatUpdateScheduledMessageProps = ajv.compile<ChatUpdateScheduledMessage>(ChatUpdateScheduledMessageSchema);
+
+type ChatCancelScheduledMessage = {
+	messageId: string;
+};
+
+const ChatCancelScheduledMessageSchema = {
+	type: 'object',
+	properties: {
+		messageId: { type: 'string', minLength: 1 },
+	},
+	required: ['messageId'],
+	additionalProperties: false,
+};
+
+export const isChatCancelScheduledMessageProps = ajv.compile<ChatCancelScheduledMessage>(ChatCancelScheduledMessageSchema);
 
 type GetStarredMessages = {
 	roomId: IRoom['_id'];
@@ -1097,5 +1215,23 @@ export type ChatEndpoints = {
 	// Not migrated to the validated API builder; declared only here, so no impl augmentation collides.
 	'/v1/chat.getMessageReadReceipts': {
 		GET: (params: ChatGetMessageReadReceipts) => { receipts: IReadReceiptWithUser[] };
+	};
+	'/v1/chat.getMessageReadCount': {
+		GET: (params: ChatGetMessageReadCount) => { readCount: number };
+	};
+	'/v1/chat.getMessageReaders': {
+		GET: (params: ChatGetMessageReaders) => { readers: Array<Pick<IUser, '_id' | 'name' | 'username'>> };
+	};
+	'/v1/chat.scheduleMessage': {
+		POST: (params: ChatScheduleMessage) => { scheduledMessage: IScheduledMessage };
+	};
+	'/v1/chat.getScheduledMessages': {
+		GET: (params: ChatGetScheduledMessages) => PaginatedResult<{ scheduledMessages: IScheduledMessage[] }>;
+	};
+	'/v1/chat.updateScheduledMessage': {
+		PUT: (params: ChatUpdateScheduledMessage) => { scheduledMessage: IScheduledMessage };
+	};
+	'/v1/chat.cancelScheduledMessage': {
+		POST: (params: ChatCancelScheduledMessage) => { success: boolean };
 	};
 };

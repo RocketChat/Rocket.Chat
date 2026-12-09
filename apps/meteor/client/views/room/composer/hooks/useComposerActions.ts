@@ -14,6 +14,7 @@ export type ComposerSendInput = {
 	tshow?: boolean;
 	previewUrls?: string[];
 	isSlashCommandAllowed?: boolean;
+	isImportant?: boolean;
 };
 
 export type ComposerActions = ReturnType<typeof useComposerActions>;
@@ -34,7 +35,7 @@ export const useComposerActions = ({ tmid, onSend }: ComposerActionsOptions) => 
 				}
 			},
 
-			onSend: async ({ value: text, tshow, previewUrls, isSlashCommandAllowed }: ComposerSendInput): Promise<void> => {
+			onSend: async ({ value: text, tshow, previewUrls, isSlashCommandAllowed, isImportant }: ComposerSendInput): Promise<void> => {
 				try {
 					chat?.action.stop('typing');
 					const newMessageSent = await chat?.flows.sendMessage({
@@ -42,6 +43,7 @@ export const useComposerActions = ({ tmid, onSend }: ComposerActionsOptions) => 
 						tshow,
 						previewUrls,
 						isSlashCommandAllowed,
+						isImportant,
 						tmid,
 					});
 					if (newMessageSent) onSend?.();

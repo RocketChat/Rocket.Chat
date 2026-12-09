@@ -10,6 +10,7 @@ import { useAddUserAction } from './actions/useAddUserAction';
 import { useBanUserAction } from './actions/useBanUserAction';
 import { useBlockUserAction } from './actions/useBlockUserAction';
 import { useChangeLeaderAction } from './actions/useChangeLeaderAction';
+import { useChangeImportantMessageMarkerAction } from './actions/useChangeImportantMessageMarkerAction';
 import { useChangeModeratorAction } from './actions/useChangeModeratorAction';
 import { useChangeOwnerAction } from './actions/useChangeOwnerAction';
 import { useDirectMessageAction } from './actions/useDirectMessageAction';
@@ -77,6 +78,7 @@ export const useUserInfoActions = ({
 	const blockUser = useBlockUserAction(user, rid);
 	const changeLeader = useChangeLeaderAction(user, rid);
 	const changeModerator = useChangeModeratorAction(user, rid);
+	const changeImportantMessageMarker = useChangeImportantMessageMarkerAction(user, rid);
 	const openModerationConsole = useRedirectModerationConsole(user._id);
 	const changeOwner = useChangeOwnerAction(user, rid);
 	const openDirectMessage = useDirectMessageAction(user, rid);
@@ -102,6 +104,7 @@ export const useUserInfoActions = ({
 			...(isMember && changeOwner && { changeOwner }),
 			...(isMember && changeLeader && { changeLeader }),
 			...(isMember && changeModerator && { changeModerator }),
+			...(isMember && changeImportantMessageMarker && { changeImportantMessageMarker }),
 			...(isMember && ignoreUser && { ignoreUser }),
 			...(blockUser && { toggleBlock: blockUser }),
 			...((isMember || isInvited) && removeUser && { removeUser }),
@@ -116,6 +119,7 @@ export const useUserInfoActions = ({
 			changeOwner,
 			changeLeader,
 			changeModerator,
+			changeImportantMessageMarker,
 			ignoreUser,
 			muteUser,
 			blockUser,

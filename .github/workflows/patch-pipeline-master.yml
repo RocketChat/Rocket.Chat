@@ -1,0 +1,182 @@
+name: Patch pipeline master
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: patch-pipeline-master
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  BASE_BRANCH: master
+  REGISTRY: registry.moevm.pro
+
+jobs:
+  patch-compose-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ env.BASE_BRANCH }}
+
+      - name: Prepare base branch
+        id: base
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE_SHA=$(git rev-parse HEAD)
+          NODE_VERSION=$(jq -r '.volta.node' package.json)
+          IMAGE_VERSION=$(jq -r '.version' apps/meteor/package.json)
+          echo "sha=$BASE_SHA" >> "$GITHUB_OUTPUT"
+          echo "node-version=$NODE_VERSION" >> "$GITHUB_OUTPUT"
+          echo "image-version=$IMAGE_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node
+        uses: ./.github/actions/setup-node
+        with:
+          node-version: ${{ steps.base.outputs.node-version }}
+          cache-modules: true
+
+      - name: Configure Git
+        shell: bash
+        run: |
+          git config user.name "Patch Pipeline"
+          git config user.email "actions@github.com"
+          corepack enable
+
+      - name: Apply and build patches sequentially
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          PATCH_GH_TOKEN=$GH_TOKEN
+          unset GH_TOKEN
+
+          MANIFEST=/tmp/patch-manifest.json
+          echo '[]' > "$MANIFEST"
+
+          record_result() {
+            jq \
+              --argjson pr "$1" \
+              --arg status "$2" \
+              --arg reason "$3" \
+              '. += [{pr: $pr, status: $status, reason: $reason}]' \
+              "$MANIFEST" > "$MANIFEST.tmp"
+            mv "$MANIFEST.tmp" "$MANIFEST"
+          }
+
+          GH_TOKEN="$PATCH_GH_TOKEN" gh pr list \
+            --repo "$GITHUB_REPOSITORY" \
+            --base "$BASE_BRANCH" \
+            --state open \
+            --label patch \
+            --limit 100 \
+            --json number \
+            --jq 'sort_by(.number) | .[].number' > /tmp/patch-prs.txt
+
+          git checkout -B patched-build "${{ steps.base.outputs.sha }}"
+
+          while IFS= read -r PR; do
+            [ -z "$PR" ] && continue
+
+            BEFORE_PATCH=$(git rev-parse HEAD)
+            PATCH_FILE="/tmp/pr-$PR.patch"
+
+            if ! GH_TOKEN="$PATCH_GH_TOKEN" gh pr diff "$PR" --repo "$GITHUB_REPOSITORY" > "$PATCH_FILE"; then
+              record_result "$PR" skipped "diff-download-failed"
+              continue
+            fi
+
+            if ! git apply --3way --index "$PATCH_FILE"; then
+              git reset --hard "$BEFORE_PATCH"
+              git clean -fd
+              record_result "$PR" skipped "patch-conflict"
+              continue
+            fi
+
+            PATCH_BUILD_PASSED=true
+
+            if ! yarn install --immutable; then
+              PATCH_BUILD_PASSED=false
+            fi
+
+            if [ "$PATCH_BUILD_PASSED" = true ] && ! yarn turbo run build --filter=@rocket.chat/meteor...; then
+              PATCH_BUILD_PASSED=false
+            fi
+
+            if [ "$PATCH_BUILD_PASSED" = true ]; then
+              git restore --worktree .
+
+              if git diff --cached --quiet; then
+                git reset --hard "$BEFORE_PATCH"
+                record_result "$PR" skipped "empty-patch"
+                continue
+              fi
+
+              git commit -m "Apply patch PR #$PR"
+              record_result "$PR" applied "build-passed"
+            else
+              git reset --hard "$BEFORE_PATCH"
+              git clean -fd
+              record_result "$PR" skipped "build-failed"
+            fi
+          done < /tmp/patch-prs.txt
+
+          cp "$MANIFEST" patch-manifest.json
+
+      - name: Upload patch manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: patch-manifest
+          path: patch-manifest.json
+          if-no-files-found: error
+
+      - name: Install Meteor
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v meteor > /dev/null 2>&1 || curl -fsSL https://install.meteor.com | /bin/sh
+
+      - name: Build Rocket.Chat bundle
+        shell: bash
+        env:
+          METEOR_PROFILE: 1000
+          BABEL_ENV: production
+        run: |
+          set -euo pipefail
+          yarn workspace @rocket.chat/meteor build:ci
+
+      - name: Prepare image name
+        shell: bash
+        run: |
+          echo "IMAGE_NAME=rocketchat/rocket.chat" >> "$GITHUB_ENV"
+
+      - name: Login to MOEVM registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ secrets.MOEVM_REGISTRY_USERNAME }}
+          password: ${{ secrets.MOEVM_REGISTRY_PASSWORD }}
+
+      # Same Dockerfile as upstream CI (docker-compose-ci.yml → Dockerfile.alpine).
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: /tmp/dist
+          file: ${{ github.workspace }}/apps/meteor/.docker/Dockerfile.alpine
+          target: release-standard
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.base.outputs.image-version }}-dev

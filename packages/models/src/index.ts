@@ -22,6 +22,8 @@ import {
 	TeamRaw,
 	UsersRaw,
 	UsersSessionsRaw,
+	ScheduledMessagesRaw,
+	UserRoomCategoriesRaw,
 	AbacAttributesRaw,
 	ServerEventsRaw,
 	SamlUsedAssertionsRaw,
@@ -46,6 +48,8 @@ export { readSecondaryPreferred } from './readSecondaryPreferred';
 export function registerServiceModels(db: Db, trash?: Collection<RocketChatRecordDeleted<any>>): void {
 	registerModel('IUsersSessionsModel', () => new UsersSessionsRaw(db));
 	registerModel('IUsersModel', () => new UsersRaw(db));
+	registerModel('IScheduledMessagesModel', () => new ScheduledMessagesRaw(db));
+	registerModel('IUserRoomCategoriesModel', () => new UserRoomCategoriesRaw(db));
 
 	registerModel('IRolesModel', () => new RolesRaw(db));
 	registerModel('IRoomsModel', () => new RoomsRaw(db));

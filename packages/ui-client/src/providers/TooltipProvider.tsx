@@ -3,7 +3,7 @@ import { TooltipContext } from '@rocket.chat/ui-contexts';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, memo, useState } from 'react';
 
-import { TooltipComponent } from '../components/TooltipComponent';
+import { RC_PORTAL_TOOLTIP_SELECTOR, TooltipComponent } from '../components/TooltipComponent';
 
 export type TooltipProviderProps = {
 	children?: ReactNode;
@@ -56,6 +56,7 @@ const TooltipProvider = ({ children, ownerDocument = window.document }: TooltipP
 	const lastAnchor = useRef<HTMLElement>(undefined);
 	const lastLeaveTarget = useRef<HTMLElement>(undefined);
 	const dismissedAnchor = useRef<HTMLElement>(undefined);
+	const gapCloseTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 	const hasHover = !useMediaQuery('(hover: none)');
 
 	const [tooltip, setTooltip] = useDebouncedState<ReactNode>(null, 300);
@@ -63,11 +64,19 @@ const TooltipProvider = ({ children, ownerDocument = window.document }: TooltipP
 	const contextValue = useMemo(
 		() => ({
 			open: (tooltip: ReactNode, anchor: HTMLElement): void => {
+				if (gapCloseTimerRef.current !== undefined) {
+					clearTimeout(gapCloseTimerRef.current);
+					gapCloseTimerRef.current = undefined;
+				}
 				setTooltip(<TooltipComponent key={new Date().toISOString()} title={tooltip} anchor={anchor} />);
 				lastAnchor.current = anchor;
 				lastLeaveTarget.current = undefined;
 			},
 			close: (): void => {
+				if (gapCloseTimerRef.current !== undefined) {
+					clearTimeout(gapCloseTimerRef.current);
+					gapCloseTimerRef.current = undefined;
+				}
 				setTooltip(null);
 				setTooltip.flush();
 				lastAnchor.current = undefined;
@@ -104,6 +113,21 @@ const TooltipProvider = ({ children, ownerDocument = window.document }: TooltipP
 
 		let hovered: HTMLElement | undefined;
 
+		const cancelGapCloseTimer = (): void => {
+			if (gapCloseTimerRef.current !== undefined) {
+				clearTimeout(gapCloseTimerRef.current);
+				gapCloseTimerRef.current = undefined;
+			}
+		};
+
+		const scheduleGapClose = (): void => {
+			cancelGapCloseTimer();
+			gapCloseTimerRef.current = setTimeout(() => {
+				contextValue.close();
+				gapCloseTimerRef.current = undefined;
+			}, 450);
+		};
+
 		const showTooltipAt = (e: MouseEvent): void => {
 			if (!hovered) {
 				return;
@@ -120,11 +144,16 @@ const TooltipProvider = ({ children, ownerDocument = window.document }: TooltipP
 			}
 
 			if ((lastAnchor.current ?? null) === anchor) {
+				cancelGapCloseTimer();
 				return;
 			}
 
 			if (!anchor) {
-				contextValue.close();
+				if (lastAnchor.current) {
+					scheduleGapClose();
+				} else {
+					contextValue.close();
+				}
 				return;
 			}
 
@@ -134,13 +163,15 @@ const TooltipProvider = ({ children, ownerDocument = window.document }: TooltipP
 				return;
 			}
 
+			cancelGapCloseTimer();
+
 			// An anchor covered by a stretched link never receives `mouseleave` itself; the link does.
 			const leaveTarget = anchor.contains(target) ? anchor : target;
 
 			const Handler = () => {
 				const [state, setState] = useState(title);
 				useEffect(() => {
-					const close = (): void => contextValue.close();
+					const close = (): void => scheduleGapClose();
 					stashAnchorTitle(anchor, title);
 
 					leaveTarget.addEventListener('mouseleave', close);
@@ -177,7 +208,13 @@ const TooltipProvider = ({ children, ownerDocument = window.document }: TooltipP
 		};
 
 		const handleMouseOver = (e: MouseEvent): void => {
-			hovered = e.target as HTMLElement;
+			const target = e.target as HTMLElement;
+			if (target.closest(RC_PORTAL_TOOLTIP_SELECTOR) || target.closest('[role=\"tooltip\"]')) {
+				cancelGapCloseTimer();
+				return;
+			}
+
+			hovered = target;
 			showTooltipAt(e);
 		};
 
@@ -201,6 +238,7 @@ const TooltipProvider = ({ children, ownerDocument = window.document }: TooltipP
 		ownerDocument.body.addEventListener('click', dismissOnClick, { capture: true });
 
 		return (): void => {
+			cancelGapCloseTimer();
 			contextValue.close();
 			ownerDocument.body.removeEventListener('mouseover', handleMouseOver);
 			ownerDocument.body.removeEventListener('mousemove', handleMouseMove);

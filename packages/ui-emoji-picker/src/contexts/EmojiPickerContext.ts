@@ -3,7 +3,12 @@ import { createContext, useContext, useMemo } from 'react';
 import type { EmojiPickerItem, CategoriesIndexes } from '../lib/emoji';
 
 type EmojiPickerContextValue = {
-	open: (ref: Element, callback: (emoji: string) => void, onClose?: () => void) => void;
+	open: (
+		ref: Element,
+		callback: (emoji: string) => void,
+		onClose?: () => void,
+		options?: { keepOpen?: boolean },
+	) => void;
 	isOpen: boolean;
 	close: () => void;
 	emojiToPreview: { emoji: string; name: string } | null;

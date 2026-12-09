@@ -88,3 +88,14 @@ it('should call onChange when selecting an option', async () => {
 	await userEvent.click(screen.getByText('General'));
 	expect(handleChange).toHaveBeenCalled();
 });
+
+it('should call onChange when removing a selected room with the persistent dropdown', async () => {
+	const handleChange = jest.fn();
+	render(<UserAndRoomAutoCompleteMultiple value={[channel.rid]} onChange={handleChange} keepDropdownOpenOnSelect />, {
+		wrapper: appRoot.build(),
+	});
+
+	await userEvent.click(screen.getByRole('button', { name: 'General' }));
+
+	expect(handleChange).toHaveBeenCalledWith([]);
+});

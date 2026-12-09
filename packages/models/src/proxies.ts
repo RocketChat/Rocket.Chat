@@ -50,6 +50,7 @@ import type {
 	IReportsModel,
 	IRolesModel,
 	IRoomsModel,
+	IScheduledMessagesModel,
 	IServerEventsModel,
 	ISessionsModel,
 	ISettingsModel,
@@ -60,6 +61,7 @@ import type {
 	ITeamModel,
 	IUploadsModel,
 	IUserDataFilesModel,
+	IUserRoomCategoriesModel,
 	IUsersSessionsModel,
 	IUsersModel,
 	IVideoConferenceModel,
@@ -147,6 +149,7 @@ export const MessageReads = proxify<IMessageReadsModel>('IMessageReadsModel');
 export const Reports = proxify<IReportsModel>('IReportsModel');
 export const Roles = proxify<IRolesModel>('IRolesModel');
 export const Rooms = proxify<IRoomsModel>('IRoomsModel');
+export const ScheduledMessages = proxify<IScheduledMessagesModel>('IScheduledMessagesModel');
 export const ServerEvents = proxify<IServerEventsModel>('IServerEventsModel');
 export const Sessions = proxify<ISessionsModel>('ISessionsModel');
 export const Settings = proxify<ISettingsModel>('ISettingsModel');
@@ -159,6 +162,7 @@ export const Users = proxify<IUsersModel>('IUsersModel');
 export const Uploads = proxify<IUploadsModel>('IUploadsModel');
 export const UserDataFiles = proxify<IUserDataFilesModel>('IUserDataFilesModel');
 export const UsersSessions = proxify<IUsersSessionsModel>('IUsersSessionsModel');
+export const UserRoomCategories = proxify<IUserRoomCategoriesModel>('IUserRoomCategoriesModel');
 export const VideoConference = proxify<IVideoConferenceModel>('IVideoConferenceModel');
 export const CalendarEvent = proxify<ICalendarEventModel>('ICalendarEventModel');
 export const Contacts = proxify<IContactsModel>('IContactsModel');

@@ -107,7 +107,10 @@ export const useSidebarListDrag = (
 
 	return useItemListDrag({
 		disabled: !isEnterprise,
-		canDrag: (source) => (source.kind === 'item' ? findRoom(source.key)?.t !== 'l' : canReorder && !isDynamicGroup(source.key)),
+		canDrag: (source) =>
+			source.kind === 'item'
+				? findRoom(source.key)?.t !== 'l'
+				: canReorder && !isDynamicGroup(source.key) && !groups.find((group) => group.key === source.key)?.userRoomCategory,
 		resolveTarget,
 		onDrop,
 		canMove: (source) => source.kind === 'group',

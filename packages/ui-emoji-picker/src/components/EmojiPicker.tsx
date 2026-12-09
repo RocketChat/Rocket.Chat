@@ -29,12 +29,14 @@ export type EmojiPickerProps = {
 	onClose: () => void;
 	onPickEmoji: (emoji: string) => void;
 	onAddCustomEmoji: () => void;
+	keepOpen?: boolean;
+	isEmojiRestricted?: (emojiName: string) => boolean;
 };
 
 const isFocusable = (element: Element): element is Element & Pick<HTMLOrSVGElement, 'focus'> =>
 	'focus' in element && typeof element.focus === 'function';
 
-const EmojiPicker = ({ reference, onClose, onPickEmoji, onAddCustomEmoji }: EmojiPickerProps) => {
+const EmojiPicker = ({ reference, onClose, onPickEmoji, onAddCustomEmoji, keepOpen = false, isEmojiRestricted }: EmojiPickerProps) => {
 	const { t } = useTranslation();
 
 	const ref = useRef<Element | null>(reference);
@@ -110,7 +112,7 @@ const EmojiPicker = ({ reference, onClose, onPickEmoji, onAddCustomEmoji }: Emoj
 
 		const _emoji = event.currentTarget.dataset?.emoji;
 
-		if (!_emoji) {
+		if (!_emoji || isEmojiRestricted?.(_emoji)) {
 			return;
 		}
 
@@ -133,7 +135,9 @@ const EmojiPicker = ({ reference, onClose, onPickEmoji, onAddCustomEmoji }: Emoj
 
 		onPickEmoji(_emoji + tone);
 		addRecentEmoji(_emoji + tone);
-		onClose();
+		if (!keepOpen) {
+			onClose();
+		}
 	};
 
 	useEffect(() => {
@@ -145,7 +149,9 @@ const EmojiPicker = ({ reference, onClose, onPickEmoji, onAddCustomEmoji }: Emoj
 		setCurrentCategory('');
 		setSearching(e.target.value !== '');
 
-		const emojisResult = getEmojisBySearchTerm(emojiRegistry, e.target.value, actualTone, recentEmojis, setRecentEmojis);
+		const emojisResult = getEmojisBySearchTerm(emojiRegistry, e.target.value, actualTone, recentEmojis, setRecentEmojis).filter(
+			(emoji) => !isEmojiRestricted?.(emoji.emoji),
+		);
 
 		if (emojisResult.filter((emoji) => emoji.image).length === 0) {
 			setCurrentCategory('no-results');

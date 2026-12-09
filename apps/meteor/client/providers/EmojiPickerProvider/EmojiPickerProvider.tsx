@@ -1,11 +1,12 @@
 import { useDebouncedState, useStableCallback, useLocalStorage } from '@rocket.chat/fuselage-hooks';
-import { useRoute } from '@rocket.chat/ui-contexts';
+import { usePermission, useRoute, useSetting } from '@rocket.chat/ui-contexts';
 import { EmojiPicker, EmojiPickerContext, EmojiRegistryContext } from '@rocket.chat/ui-emoji-picker';
 import type { ReactNode, ContextType } from 'react';
 import { Suspense, useState, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 
 import { useUpdateCustomEmoji } from './useUpdateCustomEmoji';
 import { emoji, getFrequentEmoji, createEmojiListByCategorySubscription } from '../../lib/emoji';
+import { isRestrictedEmoji, parseRestrictedEmojis } from '../../../lib/emoji/restrictedEmojis';
 
 const DEFAULT_ITEMS_LIMIT = 90;
 
@@ -24,15 +25,31 @@ const EmojiPickerProvider = ({ children }: EmojiPickerProviderProps) => {
 	const [currentCategory, setCurrentCategory] = useState('recent');
 
 	const [customItemsLimit, setCustomItemsLimit] = useState(DEFAULT_ITEMS_LIMIT);
-
-	const [quickReactions, _setQuickReactions] = useState<{ emoji: string; image: string }[]>(() =>
-		getFrequentEmoji(frequentEmojis.map(([emoji]) => emoji)),
+	const canManageEmoji = usePermission('manage-emoji');
+	const restrictedEmojisSetting = useSetting<string>('Emoji_Restricted_For_Users', '');
+	const restrictedEmojis = useMemo(() => parseRestrictedEmojis(restrictedEmojisSetting), [restrictedEmojisSetting]);
+	const isEmojiRestricted = useCallback(
+		(emojiName: string) => !canManageEmoji && isRestrictedEmoji(emojiName, restrictedEmojis),
+		[canManageEmoji, restrictedEmojis],
 	);
 
-	const setQuickReactions = useStableCallback(() => _setQuickReactions(getFrequentEmoji(frequentEmojis.map(([emoji]) => emoji))));
+	const [quickReactions, _setQuickReactions] = useState<{ emoji: string; image: string }[]>(() =>
+		getFrequentEmoji(frequentEmojis.map(([emoji]) => emoji).filter((emoji) => !isEmojiRestricted(emoji))),
+	);
+
+	const setQuickReactions = useStableCallback(() =>
+		_setQuickReactions(getFrequentEmoji(frequentEmojis.map(([emoji]) => emoji).filter((emoji) => !isEmojiRestricted(emoji)))),
+	);
 	const [sub, getSnapshot] = useMemo(() => {
-		return createEmojiListByCategorySubscription(customItemsLimit, actualTone, recentEmojis, setRecentEmojis, setQuickReactions);
-	}, [customItemsLimit, actualTone, recentEmojis, setRecentEmojis, setQuickReactions]);
+		return createEmojiListByCategorySubscription(
+			customItemsLimit,
+			actualTone,
+			recentEmojis,
+			setRecentEmojis,
+			setQuickReactions,
+			isEmojiRestricted,
+		);
+	}, [customItemsLimit, actualTone, recentEmojis, setRecentEmojis, setQuickReactions, isEmojiRestricted]);
 
 	const [emojiListByCategory, categoriesIndexes] = useSyncExternalStore(sub, getSnapshot);
 
@@ -51,9 +68,9 @@ const EmojiPickerProvider = ({ children }: EmojiPickerProviderProps) => {
 				.sort(([, frequentA], [, frequentB]) => frequentB - frequentA);
 
 			setFrequentEmojis(sortedFrequent);
-			_setQuickReactions(getFrequentEmoji(sortedFrequent.map(([emoji]) => emoji)));
+			_setQuickReactions(getFrequentEmoji(sortedFrequent.map(([emoji]) => emoji).filter((emoji) => !isEmojiRestricted(emoji))));
 		},
-		[frequentEmojis, setFrequentEmojis],
+		[frequentEmojis, setFrequentEmojis, isEmojiRestricted],
 	);
 
 	const addRecentEmoji = useCallback(
@@ -92,17 +109,24 @@ const EmojiPickerProvider = ({ children }: EmojiPickerProviderProps) => {
 	}, []);
 
 	const open = useCallback(
-		(ref: Element, callback: (emoji: string) => void, onClose?: () => void) => {
+		(ref: Element, callback: (emoji: string) => void, onClose?: () => void, options?: { keepOpen?: boolean }) => {
 			// A picker opened in place of another closes that one for whoever opened it.
 			const previousOnClose = onCloseRef.current;
 			onCloseRef.current = onClose;
 			previousOnClose?.();
 
 			setEmojiPicker(
-				<EmojiPicker reference={ref} onClose={close} onPickEmoji={(emoji) => callback(emoji)} onAddCustomEmoji={goToAddCustomEmoji} />,
+				<EmojiPicker
+					reference={ref}
+					onClose={close}
+					onPickEmoji={(emoji) => callback(emoji)}
+					onAddCustomEmoji={goToAddCustomEmoji}
+					keepOpen={options?.keepOpen}
+					isEmojiRestricted={isEmojiRestricted}
+				/>,
 			);
 		},
-		[close, goToAddCustomEmoji],
+		[close, goToAddCustomEmoji, isEmojiRestricted],
 	);
 
 	const handlePreview = useCallback(

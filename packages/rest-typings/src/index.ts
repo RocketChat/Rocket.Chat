@@ -47,6 +47,7 @@ import type { SubscriptionsEndpoints } from './v1/subscriptionsEndpoints';
 import type { TeamsEndpoints } from './v1/teams';
 import type { TwoFactorChallengesEndpoints } from './v1/twoFactorChallenges';
 import type { UsersEndpoints } from './v1/users';
+import type { UserRoomCategoriesEndpoints } from './v1/userRoomCategories';
 import type { VideoConferenceEndpoints } from './v1/videoConference';
 
 export interface Endpoints
@@ -75,6 +76,7 @@ export interface Endpoints
 		SettingsEndpoints,
 		SetupWizardEndpoints,
 		UsersEndpoints,
+		UserRoomCategoriesEndpoints,
 		AppsEndpoints,
 		OmnichannelEndpoints,
 		StatisticsEndpoints,

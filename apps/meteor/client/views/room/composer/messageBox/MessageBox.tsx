@@ -6,7 +6,7 @@ import { MessageComposerInputExpandable } from '@rocket.chat/ui-composer';
 import { useUserPreference, useLayout, useSetting, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useMutation } from '@tanstack/react-query';
 import type { MouseEvent, ClipboardEvent, ChangeEvent } from 'react';
-import { memo, useRef, useReducer, useCallback, useSyncExternalStore } from 'react';
+import { memo, useRef, useReducer, useCallback, useSyncExternalStore, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import MessageBoxBase from './MessageBoxBase';
@@ -40,7 +40,7 @@ const reducer = (_: unknown, event: ChangeEvent<HTMLInputElement>): boolean => {
 
 export type MessageBoxProps = {
 	tmid?: IMessage['_id'];
-	onSend?: (params: { value: string; tshow?: boolean; previewUrls?: string[]; isSlashCommandAllowed?: boolean }) => Promise<void>;
+	onSend?: (params: { value: string; tshow?: boolean; previewUrls?: string[]; isSlashCommandAllowed?: boolean; isImportant?: boolean }) => Promise<void>;
 	onJoin?: () => Promise<void>;
 	onResize?: () => void;
 	onTyping?: () => void;
@@ -77,6 +77,7 @@ const MessageBox = ({
 	const composerPlaceholder = useMessageBoxPlaceholder(t('Message'), room);
 	const quoteChainLimit = useSetting('Message_QuoteChainLimit', 2);
 	const [typing, setTyping] = useReducer(reducer, false);
+	const [isImportantActive, setIsImportantActive] = useState(false);
 
 	const { isMobile } = useLayout();
 	const sendOnEnterBehavior = useUserPreference<'normal' | 'alternative' | 'desktop'>('sendOnEnter') || isMobile;
@@ -156,7 +157,15 @@ const MessageBox = ({
 			tshow,
 			previewUrls,
 			isSlashCommandAllowed,
+			isImportant: isImportantActive,
 		});
+
+		setIsImportantActive(false);
+	});
+
+	const handleImportantToggle = useStableCallback((active: boolean) => {
+		setIsImportantActive(active);
+		textareaRef.current?.focus();
 	});
 
 	const closeEditing = async (event: KeyboardEvent | MouseEvent<HTMLElement>) => {
@@ -206,6 +215,30 @@ const MessageBox = ({
 		}
 
 		switch (event.key) {
+			case 'Tab': {
+				const { value, selectionStart, selectionEnd } = input;
+				if (selectionStart !== selectionEnd) {
+					return;
+				}
+
+				const lineStart = value.lastIndexOf('\n', Math.max(0, selectionStart - 1)) + 1;
+				const lineEnd = value.indexOf('\n', selectionStart);
+				const currentLine = value.slice(lineStart, lineEnd === -1 ? value.length : lineEnd);
+				const isListLine = /^[ \t]*(?:[-*]|[0-9]+\.)[ \t]/.test(currentLine);
+
+				if (!isListLine) {
+					return;
+				}
+
+				event.preventDefault();
+				const cursorOffset = selectionStart - lineStart;
+				input.setSelectionRange(lineStart, lineStart);
+				chat.composer?.insertText('  ');
+				const nextCursor = lineStart + 2 + cursorOffset;
+				input.setSelectionRange(nextCursor, nextCursor);
+				return;
+			}
+
 			case 'Escape': {
 				closeEditing(event);
 				if (!input.value.trim()) onEscape?.();
@@ -391,6 +424,8 @@ const MessageBox = ({
 		<MessageBoxBase
 			rid={room._id}
 			tmid={tmid}
+			tshow={tshow}
+			previewUrls={previewUrls}
 			composer={chat.composer}
 			messageComposerRef={messageComposerRef}
 			popup={popup}
@@ -410,6 +445,8 @@ const MessageBox = ({
 			unencryptedMessagesAllowed={unencryptedMessagesAllowed}
 			isMobile={isMobile}
 			joinPending={joinMutation.isPending}
+			isImportantActive={isImportantActive}
+			onImportantToggle={handleImportantToggle}
 			onEmojiClick={handleOpenEmojiPicker}
 			onSend={handleSendMessage}
 			onJoin={onJoin}

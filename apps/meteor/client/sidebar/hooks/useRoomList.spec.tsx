@@ -7,16 +7,6 @@ import { useRoomList } from './useRoomList';
 import type { SidebarRoomListGroup } from './useRoomList';
 import { createFakeLicenseInfo, createFakeRoom, createFakeSubscription, createFakeUser } from '../../../tests/mocks/data';
 
-let mockOpenedRoom: string | undefined;
-
-jest.mock('../../lib/RoomManager', () => ({
-	useOpenedRoom: () => mockOpenedRoom,
-}));
-
-afterEach(() => {
-	mockOpenedRoom = undefined;
-});
-
 // The hook returns a rich `groups` array; these helpers reproduce the legacy flat views used by the assertions.
 const groupsListOf = (groups: SidebarRoomListGroup[]) => groups.map((group) => group.key);
 const roomListOf = (groups: SidebarRoomListGroup[]) => groups.flatMap((group) => group.rooms);
@@ -86,6 +76,7 @@ const getWrapperSettings = ({
 	fakeRoom = undefined,
 	rooms = fakeRooms as unknown as SubscriptionWithRoom[],
 	sidebarCategories = [],
+	userRoomCategories = [],
 }: {
 	sidebarGroupByType?: boolean;
 	sidebarShowFavorites?: boolean;
@@ -95,6 +86,7 @@ const getWrapperSettings = ({
 	fakeRoom?: SubscriptionWithRoom;
 	rooms?: SubscriptionWithRoom[];
 	sidebarCategories?: { _id: string; name?: string; default?: boolean; showUnreads?: boolean; keepUnreadsOnTop?: boolean }[];
+	userRoomCategories?: { name: string; roomIds: string[] }[];
 }) => {
 	const root = mockAppRoot()
 		.wrap((children) => (
@@ -114,6 +106,7 @@ const getWrapperSettings = ({
 		.withUserPreference('sidebarShowFavorites', sidebarShowFavorites)
 		.withUserPreference('sidebarShowUnread', sidebarShowUnread)
 		.withUserPreference('sidebarCategories', sidebarCategories)
+		.withEndpoint('GET', '/v1/user-room-categories', () => ({ categories: userRoomCategories }))
 		.withSetting('Discussion_enabled', isDiscussionEnabled);
 
 	if (isEnterprise) {
@@ -264,39 +257,69 @@ it('should hide all rooms and show a badge when a group is collapsed in CE ("Sho
 	expect(result.current.groups[channelsIndex].unreadInfo.tunread.length).toBeGreaterThan(0);
 });
 
-it('should keep the opened room visible when its group is collapsed', async () => {
-	// Every seeded DM is read, so without this behaviour collapsing "Direct_Messages" would hide all of them.
-	mockOpenedRoom = directRooms[0].rid;
+it('should hide rooms when a built-in group is collapsed', async () => {
 	const { result } = renderHook(() => useRoomList({ collapsedGroups: ['Direct_Messages'] }), {
 		wrapper: getWrapperSettings({ sidebarGroupByType: true }).build(),
 	});
 
 	const groupsList = groupsListOf(result.current.groups);
 	const directIndex = groupsList.indexOf('Direct_Messages');
-	expect(result.current.groupsCount[directIndex]).toEqual(1);
-	expect(result.current.groups[directIndex].rooms).toEqual([directRooms[0]]);
+	expect(result.current.groupsCount[directIndex]).toEqual(0);
+	expect(result.current.groups[directIndex].rooms).toEqual([]);
 });
 
-it('should not count the opened room in the header badge of its collapsed group', async () => {
-	// The opened room stays visible with its own counters, so the collapsed header must not count it again.
-	mockOpenedRoom = unreadChannels[0].rid;
+it('should hide rooms when their personal room category is collapsed', async () => {
+	const room = directRooms[0];
+	const categoryName = 'Personal rooms';
+
+	const { result, rerender } = renderHook(({ collapsedGroups }) => useRoomList({ collapsedGroups }), {
+		initialProps: { collapsedGroups: [categoryName] },
+		wrapper: getWrapperSettings({ rooms: [room], userRoomCategories: [{ name: categoryName, roomIds: [room.rid] }] }).build(),
+	});
+
+	const getPersonalRooms = () => result.current.groups.find(({ key }) => key === categoryName)?.rooms;
+	await waitFor(() => expect(getPersonalRooms()).toEqual([]));
+
+	rerender({ collapsedGroups: [] });
+	await waitFor(() => expect(getPersonalRooms()).toEqual([room]));
+});
+
+it('should hide direct messages when their user-created sidebar category is collapsed', async () => {
+	const categoryId = 'my-category-id';
+	const room = { ...directRooms[0], category: categoryId } as SubscriptionWithRoom;
+
+	const { result, rerender } = renderHook(({ collapsedGroups }) => useRoomList({ collapsedGroups }), {
+		initialProps: { collapsedGroups: [categoryId] },
+		wrapper: getWrapperSettings({
+			rooms: [room],
+			isEnterprise: true,
+			sidebarCategories: [{ _id: categoryId, name: 'Personal chats', default: false }],
+		}).build(),
+	});
+
+	const getPersonalChats = () => result.current.groups.find(({ key }) => key === categoryId)?.rooms;
+	await waitFor(() => expect(getPersonalChats()).toEqual([]));
+
+	rerender({ collapsedGroups: [] });
+	await waitFor(() => expect(getPersonalChats()).toEqual([room]));
+});
+
+it('should count all unread rooms in the header badge when a group is collapsed', async () => {
 	const { result } = renderHook(() => useRoomList({ collapsedGroups: ['Channels'] }), {
 		wrapper: getWrapperSettings({ sidebarGroupByType: true }).build(),
 	});
 
 	const groupsList = groupsListOf(result.current.groups);
 	const channelsIndex = groupsList.indexOf('Channels');
-	const hiddenChannels = unreadChannels.slice(1);
 	const { unreadInfo } = result.current.groups[channelsIndex];
 
-	expect(result.current.groups[channelsIndex].rooms).toEqual([unreadChannels[0]]);
-	expect(unreadInfo.tunread).toEqual(hiddenChannels.flatMap((room) => room.tunread || []));
-	expect(unreadInfo.tunreadUser).toEqual(hiddenChannels.flatMap((room) => room.tunreadUser || []));
-	expect(unreadInfo.unread).toEqual(hiddenChannels.reduce((acc, room) => acc + room.unread, 0));
+	expect(result.current.groups[channelsIndex].rooms).toEqual([]);
+	expect(unreadInfo.tunread).toEqual(unreadChannels.flatMap((room) => room.tunread || []));
+	expect(unreadInfo.tunreadUser).toEqual(unreadChannels.flatMap((room) => room.tunreadUser || []));
+	expect(unreadInfo.unread).toEqual(unreadChannels.reduce((acc, room) => acc + room.unread, 0));
 });
 
-it('should not duplicate the opened room when a collapsed group already shows it as unread', async () => {
-	mockOpenedRoom = unreadChannels[0].rid;
+it('should show unread rooms only once when a collapsed group has "Show unreads" enabled', async () => {
 	const { result } = renderHook(() => useRoomList({ collapsedGroups: ['Channels'] }), {
 		wrapper: getWrapperSettings({
 			sidebarGroupByType: true,

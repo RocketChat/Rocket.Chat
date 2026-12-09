@@ -5,6 +5,7 @@ import { createAssetsSettings } from './assets';
 import { createBotsSettings } from './bots';
 import { createCasSettings } from './cas';
 import { createEmojiSettings } from './custom-emoji';
+import { createEmojiPermissionsSettings } from './emoji-permissions';
 import { createSoundsSettings } from './custom-sounds';
 import { createDiscussionsSettings } from './discussions';
 import { createE2ESettings } from './e2e';
@@ -41,6 +42,7 @@ await Promise.all([
 	createBotsSettings(),
 	createCasSettings(),
 	createEmojiSettings(),
+	createEmojiPermissionsSettings(),
 	createSoundsSettings(),
 	createDiscussionsSettings(),
 	createEmailSettings(),

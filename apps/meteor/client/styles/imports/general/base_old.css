@@ -62,6 +62,17 @@
 	}
 }
 
+/* stylelint-disable selector-class-pattern -- target Fuselage message BEM class */
+.rcx-message--important {
+	background-color: rgb(245 69 92 / 3%) !important;
+	background-color: color-mix(in srgb, var(--rcx-color-status-background-danger) 3%, transparent) !important;
+	border-left: 3px solid rgb(245 69 92 / 40%);
+	border-left-color: color-mix(in srgb, var(--rcx-color-status-background-danger) 40%, transparent);
+	padding-left: 8px;
+	margin: 2px 0;
+}
+/* stylelint-enable selector-class-pattern */
+
 .highlight-text {
 	padding: 0 2px 2px;
 	color: var(--rcx-color-font-pure-white, #ffffff);

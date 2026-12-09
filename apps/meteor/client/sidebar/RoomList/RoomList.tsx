@@ -49,6 +49,8 @@ const RoomList = ({ filterText = '' }: RoomListProps) => {
 	const { collapsedGroups, handleClick } = useCollapsedGroups();
 	const { groups, groupKeys, filtering } = useRoomList({ collapsedGroups, filterText });
 	const moveCategory = useMoveCategoryPosition();
+	const movableGroups = useMemo(() => groups.filter((group) => !group.userRoomCategory), [groups]);
+	const movableGroupKeys = useMemo(() => movableGroups.map((group) => group.key), [movableGroups]);
 	const virtualizerRef = useRef<VirtualizerHandle>(null);
 	const { previousUnread, nextUnread, handleRangeChange } = useOffscreenUnreads({ groups });
 	const ringingCalls = useRingingCalls();
@@ -85,7 +87,7 @@ const RoomList = ({ filterText = '' }: RoomListProps) => {
 
 	const preventDefaultRef = usePreventDefault();
 	const shortcutOpenMenuRef = useShortcutOpenMenu();
-	const { ref: dragRef, source: dragSource } = useSidebarListDrag(groups, { groupKeys, canReorder: !filtering });
+	const { ref: dragRef, source: dragSource } = useSidebarListDrag(groups, { groupKeys: movableGroupKeys, canReorder: !filtering });
 	const ref = useMergedRefsV2(preventDefaultRef, shortcutOpenMenuRef, dragRef);
 
 	const isGroupDragged = (groupKey: string) => dragSource?.kind === 'group' && dragSource.key === groupKey;
@@ -103,20 +105,25 @@ const RoomList = ({ filterText = '' }: RoomListProps) => {
 				bufferSize={bufferSize}
 				onRangeChange={handleRangeChange}
 				getItemKey={(item) => item._id}
-				renderGroup={(group, index) => (
-					<RoomListCollapser
-						data-drag-key={group.key}
-						data-drag-kind='group'
-						data-drag-group={group.key}
-						dragging={isGroupDragged(group.key)}
-						group={group}
-						canMoveUp={!filtering && canMoveGroup(groups, index, 'up')}
-						canMoveDown={!filtering && canMoveGroup(groups, index, 'down')}
-						onMoveUp={() => moveCategory(groupKeys, group.key, 'up')}
-						onMoveDown={() => moveCategory(groupKeys, group.key, 'down')}
-						onClick={() => !filtering && handleClick(group.key)}
-					/>
-				)}
+				renderGroup={(group) => {
+					const movableIndex = movableGroupKeys.indexOf(group.key);
+					const canMove = !filtering && movableIndex >= 0;
+
+					return (
+						<RoomListCollapser
+							data-drag-key={group.key}
+							data-drag-kind='group'
+							data-drag-group={group.key}
+							dragging={isGroupDragged(group.key)}
+							group={group}
+							canMoveUp={canMove && canMoveGroup(movableGroups, movableIndex, 'up')}
+							canMoveDown={canMove && canMoveGroup(movableGroups, movableIndex, 'down')}
+							onMoveUp={() => void moveCategory(movableGroupKeys, group.key, 'up')}
+							onMoveDown={() => void moveCategory(movableGroupKeys, group.key, 'down')}
+							onClick={() => !filtering && handleClick(group.key)}
+						/>
+					);
+				}}
 				renderItem={(item, _itemIndex, group, _groupIndex, rowIndex) => (
 					<RoomListRowWrapper data-index={rowIndex} data-drag-key={item.rid} data-drag-kind='item' data-drag-group={group.key}>
 						<RoomListRow

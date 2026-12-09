@@ -1,5 +1,6 @@
 import './appcache';
 import './callbacks';
+import './importantMessageMarkerRole';
 import { ensureMessagesTextIndex } from './ensureMessagesTextIndex';
 import './coreApps';
 import { generateFederationKeys } from './generateKeys';

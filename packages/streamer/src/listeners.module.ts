@@ -263,6 +263,10 @@ export class ListenersModule {
 			notifications.notifyRoomInThisInstance(rid, 'messagesRead', { tmid, until });
 		});
 
+		service.onEvent('notify.readCountsChanged', ({ rid }): void => {
+			notifications.notifyRoomInThisInstance(rid, 'readCountsChanged', {});
+		});
+
 		service.onEvent('watch.subscriptions', ({ clientAction, subscription }) => {
 			const userId = subscription.u?._id;
 			if (!userId) {

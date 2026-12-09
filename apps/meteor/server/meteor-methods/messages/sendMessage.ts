@@ -6,6 +6,7 @@ import type { TOptions } from 'i18next';
 import moment from 'moment';
 
 import { canSendMessageAsync } from '../../lib/authorization/canSendMessage';
+import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { i18n } from '../../lib/i18n';
 import { SystemLogger } from '../../lib/logger/system';
 import { sendMessage } from '../../lib/messages/sendMessage';
@@ -89,6 +90,10 @@ export async function executeSendMessage(
 
 	try {
 		const room = await canSendMessageAsync(rid, user);
+
+		if (message.isImportant && !(await hasPermissionAsync(user._id, 'mark-message-as-important', rid))) {
+			throw new ClientSafeError('error-not-allowed', 'Not allowed', { method: 'sendMessage' });
+		}
 
 		if (
 			room.encrypted &&

@@ -1,4 +1,4 @@
-import type { ILivechatInquiryRecord, ISidebarCategory } from '@rocket.chat/core-typings';
+import type { ILivechatInquiryRecord, ISidebarCategory, IUserRoomCategory } from '@rocket.chat/core-typings';
 import { SIDEBAR_SYSTEM_GROUP_KEYS } from '@rocket.chat/core-typings';
 import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
 import { useIsEnterprise } from '@rocket.chat/ui-client';
@@ -8,8 +8,9 @@ import { useVideoConfIncomingCalls, useVideoConfWindowEnabled } from '@rocket.ch
 import { useMemo } from 'react';
 
 import { filterGroupVisibility, getRoomCategory, useCategoryList } from './useCategoryList';
+import { SIDEBAR_BUILTIN_GROUP_KEYS } from '../../../lib/sidebarBuiltinGroups';
 import { useSortQueryOptions } from '../../hooks/useSortQueryOptions';
-import { useOpenedRoom } from '../../lib/RoomManager';
+import { useUserRoomCategories } from '../../hooks/useUserRoomCategories';
 import { useOmnichannelEnabled } from '../../views/omnichannel/hooks/useOmnichannelEnabled';
 import { useQueuedInquiries } from '../../views/omnichannel/hooks/useQueuedInquiries';
 import { useToggleUnreads } from '../categories/hooks/useToggleUnreads';
@@ -26,6 +27,7 @@ export type SidebarRoomListGroup = {
 	title: string;
 	translateTitle: boolean;
 	category?: ISidebarCategory;
+	userRoomCategory?: IUserRoomCategory;
 	showUnreads: boolean;
 	keepUnreadsOnTop: boolean;
 	collapsed: boolean;
@@ -56,7 +58,8 @@ export const useRoomList = ({
 
 	const { data: { isEnterprise = false } = {} } = useIsEnterprise();
 
-	const { customCategories } = useUserSidebarCategories();
+	const { customCategories: sidebarCustomCategories } = useUserSidebarCategories();
+	const { data: userRoomCategories = [] } = useUserRoomCategories();
 	const { isShowUnreads, isKeepUnreadsOnTop } = useToggleUnreads();
 
 	const options = useSortQueryOptions();
@@ -69,7 +72,6 @@ export const useRoomList = ({
 
 	const incomingCalls = useVideoConfIncomingCalls();
 
-	const openedRoom = useOpenedRoom();
 	// With the call window, a ringing call is listed with the calls already running, behind the navbar button —
 	// so the sidebar keeps no group of its own for it. Reported as no incoming call rather than by dropping the
 	// group: `Incoming_Calls` is a dynamic group, so an empty one is left out, and the room stays in whichever
@@ -89,8 +91,38 @@ export const useRoomList = ({
 				unfilteredGroups.set(category, new Set<SubscriptionWithRoom>());
 			});
 
+			const personalCategoriesByKey = new Map<string, IUserRoomCategory>();
+			const personalCategoryKeys: string[] = [];
+			const usedGroupKeys = new Set(unfilteredGroups.keys());
+			const roomIdToPersonalCategoryKey = new Map<string, string>();
+
+			userRoomCategories
+				.filter((category) => !SIDEBAR_BUILTIN_GROUP_KEYS.has(category.name))
+				.forEach((category) => {
+					let key = category.name;
+					while (usedGroupKeys.has(key)) {
+						key = `user-room-category:${key}`;
+					}
+					usedGroupKeys.add(key);
+					personalCategoriesByKey.set(key, category);
+					personalCategoryKeys.push(key);
+					unfilteredGroups.set(key, new Set<SubscriptionWithRoom>());
+
+					for (const roomId of category.roomIds ?? []) {
+						if (!roomIdToPersonalCategoryKey.has(roomId)) {
+							roomIdToPersonalCategoryKey.set(roomId, key);
+						}
+					}
+				});
+
 			rooms.forEach((room) => {
-				if (text && !matchesFilter(room, text)) {
+				if (room.archived || (text && !matchesFilter(room, text))) {
+					return;
+				}
+
+				const personalCategoryKey = roomIdToPersonalCategoryKey.get(room.rid);
+				if (personalCategoryKey) {
+					unfilteredGroups.get(personalCategoryKey)?.add(room);
 					return;
 				}
 
@@ -120,9 +152,10 @@ export const useRoomList = ({
 			}
 
 			const makeGroup = (key: string, set: Set<SubscriptionWithRoom>): SidebarRoomListGroup => {
-				const category = customCategories.find(({ _id }) => _id === key);
+				const category = sidebarCustomCategories.find(({ _id }) => _id === key);
+				const userRoomCategory = personalCategoriesByKey.get(key);
 
-				const title = category ? category.name : key;
+				const title = userRoomCategory?.name ?? category?.name ?? key;
 				const translateTitle = SIDEBAR_SYSTEM_GROUP_KEYS.includes(key as any);
 				const collapsed = isCollapsed(key);
 				const showUnreadsForGroup = isEnterprise ? isShowUnreads(key) : false;
@@ -130,9 +163,7 @@ export const useRoomList = ({
 				const keepUnreadsOnTopForGroup = isEnterprise ? isKeepUnreadsOnTop(key) : false;
 				const keepUnreadsOnTop = category ? Boolean(category.keepUnreadsOnTop) : keepUnreadsOnTopForGroup;
 				const allRooms = [...set];
-				// A collapsed group still shows the room currently open, so the user can locate themselves in the
-				// sidebar, plus its unread rooms when "Show unreads" is enabled.
-				const isVisibleWhileCollapsed = (room: SubscriptionWithRoom) => room.rid === openedRoom || (showUnreads && isUnreadRoom(room));
+				const isVisibleWhileCollapsed = (room: SubscriptionWithRoom) => showUnreads && isUnreadRoom(room);
 				let displayRooms = collapsed ? allRooms.filter(isVisibleWhileCollapsed) : allRooms;
 
 				// "Keep unreads on top": stable-partition so unread rooms come first, each partition keeping the
@@ -146,6 +177,7 @@ export const useRoomList = ({
 					title,
 					translateTitle,
 					category,
+					userRoomCategory,
 					showUnreads,
 					keepUnreadsOnTop,
 					collapsed,
@@ -159,6 +191,12 @@ export const useRoomList = ({
 			};
 
 			const groups = filterGroupVisibility(unfilteredGroups, isEnterprise, makeGroup);
+			const visibleGroupKeys = new Set(groups.map((group) => group.key));
+			personalCategoryKeys.forEach((key) => {
+				if (visibleGroupKeys.has(key)) return;
+				const group = unfilteredGroups.get(key);
+				if (group) groups.push(makeGroup(key, group));
+			});
 
 			return {
 				groups: text ? groups.filter((group) => group.rooms.length > 0) : groups,
@@ -173,10 +211,10 @@ export const useRoomList = ({
 			incomingCalls,
 			conferenceWindowEnabled,
 			queue,
-			customCategories,
+			sidebarCustomCategories,
+			userRoomCategories,
 			isShowUnreads,
 			isKeepUnreadsOnTop,
-			openedRoom,
 			filterText,
 		]),
 		50,
