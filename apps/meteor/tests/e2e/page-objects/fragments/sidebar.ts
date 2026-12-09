@@ -215,13 +215,13 @@ export class RoomSidebar extends Sidebar {
 
 	async renameCategory(name: string, newName: string): Promise<void> {
 		await this.openCategoryMenu(name);
-		await this.page.getByRole('menuitemcheckbox', { name: 'Manage', exact: true }).click();
+		await this.page.getByRole('menuitem', { name: 'Manage', exact: true }).click();
 		await this.modals.manageCategory.rename(newName);
 	}
 
 	async deleteCategory(name: string): Promise<void> {
 		await this.openCategoryMenu(name);
-		await this.page.getByRole('menuitemcheckbox', { name: 'Delete', exact: true }).click();
+		await this.page.getByRole('menuitem', { name: 'Delete', exact: true }).click();
 		await this.modals.deleteCategory.delete();
 	}
 
