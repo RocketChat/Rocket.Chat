@@ -6,9 +6,10 @@ import { UsersRaw } from './Users';
 const find = jest.fn();
 const findOne = jest.fn();
 const findOneAndUpdate = jest.fn();
+const countDocuments = jest.fn();
 
 const users = new UsersRaw({
-	collection: () => ({ find, findOne, findOneAndUpdate, createIndexes: jest.fn().mockResolvedValue(undefined) }),
+	collection: () => ({ find, findOne, findOneAndUpdate, countDocuments, createIndexes: jest.fn().mockResolvedValue(undefined) }),
 } as unknown as Db);
 
 describe('UsersRaw', () => {
@@ -50,5 +51,43 @@ describe('UsersRaw', () => {
 
 		expect(find.mock.calls[0][0]).toEqual({ username: { $in: ['Alice@Corp.Example'] } });
 		expect(find.mock.calls[0][1]).toMatchObject({ projection: { username: 1 }, collation: { locale: 'en', strength: 2 } });
+	});
+
+	describe('countByUsernameWithNumericSuffix', () => {
+		beforeEach(() => {
+			countDocuments.mockReset();
+		});
+
+		const getUsernameFilter = (): RegExp => countDocuments.mock.calls[0][0].username;
+
+		it('should count the usernames made of the given username and a number', async () => {
+			await users.countByUsernameWithNumericSuffix('john.doe');
+
+			expect(getUsernameFilter().test('john.doe-1')).toBe(true);
+			expect(getUsernameFilter().test('john.doe-123')).toBe(true);
+			expect(getUsernameFilter().test('john.doe')).toBe(false);
+			expect(getUsernameFilter().test('john.doe-')).toBe(false);
+		});
+
+		it('should not count usernames with characters after the number', async () => {
+			await users.countByUsernameWithNumericSuffix('john.doe');
+
+			expect(getUsernameFilter().test('john.doe-1x')).toBe(false);
+			expect(getUsernameFilter().test('john.doe-123abc')).toBe(false);
+		});
+
+		it('should match the dots of the username literally', async () => {
+			await users.countByUsernameWithNumericSuffix('john.doe');
+
+			expect(getUsernameFilter().test('johnXdoe-1')).toBe(false);
+		});
+
+		it('should accept usernames with regular expression characters', async () => {
+			await users.countByUsernameWithNumericSuffix('c++');
+			await users.countByUsernameWithNumericSuffix('*star');
+
+			expect(getUsernameFilter().test('c++-1')).toBe(true);
+			expect(countDocuments.mock.calls[1][0].username.test('*star-1')).toBe(true);
+		});
 	});
 });
