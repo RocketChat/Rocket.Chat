@@ -228,6 +228,7 @@ export const createSearchIndexRuntime = ({
 				maxAgeMs: getMaxAgeMs(),
 				pageSize,
 				maxBackfillMessagesPerRoom,
+				onError,
 			});
 			return createSearchIndexScheduler({ crawler, backend, getRooms, pauseMs, backoffBaseMs, backoffMaxMs, onError });
 		});

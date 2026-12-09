@@ -29,6 +29,7 @@ type SetupOptions = {
 	maxPending?: number;
 	maxBackfillMessagesPerRoom?: number;
 	hasRoomKey?: (rid: string) => Promise<boolean>;
+	onError?: (error: unknown) => void;
 };
 
 const setup = async ({
@@ -38,6 +39,7 @@ const setup = async ({
 	maxPending,
 	maxBackfillMessagesPerRoom,
 	hasRoomKey,
+	onError,
 }: SetupOptions = {}) => {
 	const backend = createFakeSearchIndexBackend();
 	await backend.open({ userId: 'u1' });
@@ -68,6 +70,7 @@ const setup = async ({
 		maxPending,
 		maxBackfillMessagesPerRoom,
 		hasRoomKey,
+		onError,
 	});
 
 	return { backend, crawler, calls, decryptMessage, writer, undecryptable };
@@ -262,6 +265,32 @@ describe('createSearchIndexCrawler', () => {
 				limitedSince: NOW - 30 * DAY,
 				limitedBy: { maxAgeMs: 30 * DAY },
 			});
+		});
+
+		it('skips a message whose decrypt throws, reports it, and saves the progress of the page', async () => {
+			const onError = jest.fn();
+			const { crawler, decryptMessage, writer, backend } = await setup({
+				onError,
+				pages: [
+					{
+						updated: [encrypted('m2', NOW - 1000), encrypted('bad', NOW - 2000)],
+						deleted: [],
+						cursor: { next: null, previous: `${NOW - 2000}` },
+					},
+				],
+			});
+			const malformed = new Error('Invalid v1 ciphertext: too short for kid extraction');
+			decryptMessage.mockImplementation(async (message: IMessage) => {
+				if (message._id === 'bad') throw malformed;
+				return { ...message, e2e: 'done' } as IMessage;
+			});
+
+			expect(await crawler.backfillRoomPage('room1')).toEqual({ done: false, indexed: 1 });
+			expect(onError).toHaveBeenCalledWith(malformed);
+			expect(writer.flush).toHaveBeenCalledWith({ throwOnError: true });
+			// The page moved on: the next request does not read the malformed message again.
+			expect(await backend.getRoomState('room1')).toMatchObject({ backfillCursor: `${NOW - 2000}`, backfillDone: false });
+			expect(crawler.countPendingDecrypt(new Set(['room1']))).toBe(0);
 		});
 
 		it('stops the backfill of a room at the message limit, and asks only for the messages left under it', async () => {

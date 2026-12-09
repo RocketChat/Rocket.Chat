@@ -39,6 +39,8 @@ type SearchIndexCrawlerOptions = {
 	maxPending?: number;
 	/** Whether the room has its current key: a message that still fails then needs an old key that does not come back. */
 	hasRoomKey?: (rid: string) => Promise<boolean>;
+	/** Reports a message that cannot be decrypted at all. */
+	onError?: (error: unknown) => void;
 };
 
 const DEFAULT_MAX_PENDING = 5000;
@@ -135,6 +137,7 @@ export const createSearchIndexCrawler = ({
 	maxBackfillMessagesPerRoom,
 	maxPending = DEFAULT_MAX_PENDING,
 	hasRoomKey = async () => false,
+	onError = () => undefined,
 }: SearchIndexCrawlerOptions): SearchIndexCrawler => {
 	// One map for all rooms: its insertion order is the age order that the cap drops from.
 	const pendingDecrypt = new Map<string, IMessage>();
@@ -173,7 +176,14 @@ export const createSearchIndexCrawler = ({
 		let failed = 0;
 		const decryptedMessages: IMessage[] = [];
 		for (const message of messages) {
-			const decrypted = await decryptMessage(message);
+			let decrypted: IMessage;
+			try {
+				decrypted = await decryptMessage(message);
+			} catch (error) {
+				// A malformed payload never decrypts: it must not stop the room, so it stays out of the index.
+				onError(error);
+				continue;
+			}
 			if (!isE2EEMessage(decrypted)) continue;
 
 			encrypted++;
