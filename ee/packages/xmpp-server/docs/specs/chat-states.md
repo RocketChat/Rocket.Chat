@@ -39,24 +39,24 @@ to do.
   state sent (R18) to that partner for that room (the once-per-change rule). When R18 owes
   `<active/>` to that partner for that room, a standalone `<active/>` and then
   `<composing/>` MUST be sent instead (XEP-0085 §2, §5.1, §5.3, §5.6.3).
-- **R17** Unless R8 has stopped chat states to that partner, when a local user's activity
-  in a room with role `dm` loses `user-typing` while `<composing/>` is the last state sent
-  (R18) to that partner for that room, and within 2 seconds that user neither sends a
-  message with a body in that room nor regains `user-typing`, `<paused/>` MUST be sent the
-  way R1 sends `<composing/>`, or a standalone `<active/>` in its place when R18 owes one. A
-  message sent within the window cancels that `<paused/>`; when it carries `<active/>`
-  (R2), a stop that follows it sends nothing, since `<active/>` is then the last state sent
-  (XEP-0085 §2, §5.3).
-- **R18** The last state sent to a partner for a room is the last chat state that went out
-  to them for that room, standalone or on a message with a body; a message that goes out
-  without one because of R8, R12 or R13 leaves it unchanged. Such a message, sent while
-  `<composing/>` is the last state sent, makes `<active/>` owed to that partner for that
-  room until one goes out, since sending a message is a trigger for `active`; R1 and R17
-  say when it goes out. That standalone `<active/>` departs from the SHOULD of XEP-0085
-  §5.6.3, since §5.3 leaves no other way out of `composing` without a body. The last state
-  sent and an owed `<active/>` are kept across an R8 stop and across R12 and R13 being
-  turned off and on, so the same state is never sent twice in a row (XEP-0085 §2, §5.3,
-  §5.6.3).
+- **R17** When a local user's activity in a room with role `dm` loses `user-typing` while
+  `<composing/>` is the last state sent (R18) to that partner for that room, and within 2
+  seconds that user neither sends a message with a body in that room nor regains
+  `user-typing`, `<paused/>` MUST be sent the way R1 sends `<composing/>` at the end of
+  those 2 seconds, or a standalone `<active/>` in its place when R18 owes one, unless R8 has
+  stopped chat states to that partner by then. A message sent within the window cancels
+  that `<paused/>`; when it carries `<active/>` (R2), a stop that follows it sends nothing,
+  since `<active/>` is then the last state sent (XEP-0085 §2, §5.3).
+- **R18** The last state sent from a local user to a partner for a room is the last chat
+  state that went out from that user to them for that room, standalone or on a message with
+  a body; a message that goes out without one because of R8, R12 or R13 leaves it
+  unchanged. Such a message, sent while `<composing/>` is the last state sent, makes
+  `<active/>` owed from that user to that partner for that room until one goes out, since
+  sending a message is a trigger for `active`; R1 and R17 say when it goes out. That
+  standalone `<active/>` departs from the SHOULD of XEP-0085 §5.6.3, since §5.3 leaves no
+  other way out of `composing` without a body. The last state sent and an owed `<active/>`
+  are kept across an R8 stop and across R12 and R13 being turned off and on, so a
+  standalone state never repeats the last state sent (XEP-0085 §2, §5.3, §5.6.3).
 - **R2** Every outbound `chat` message with a body ([direct-messages R5, R9](direct-messages.md))
   MUST carry `<active/>` and no other chat state, unless R8 has stopped chat states to that
   partner (XEP-0085 §5.1, §5.3, §5.6.2).
@@ -177,7 +177,9 @@ to do.
   presence, carrying R14's caps, MUST be sent to a DM partner right after the server
   answers that partner's `subscribe` with `subscribed` ([presence R3](presence.md)), and
   in reply to a `probe` from that partner, as `unavailable` from the user's bare JID when
-  the user is offline. A probe from any other JID, or to a username that does not exist,
+  the user is offline. A probe from that partner to a full JID of the user MUST be answered
+  with that `unavailable` whatever the user's status, since a local user's presence names
+  no resource. A probe from any other JID, or to a username that does not exist,
   MUST be answered with `<presence type='unsubscribed'/>` from the bare JID it was
   addressed to, and with nothing else. An `unavailable` or `unsubscribed` answer carries
   the probe's `id` when the probe has one, and no `id` otherwise. presence R3,
