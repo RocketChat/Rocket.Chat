@@ -46,7 +46,7 @@ const generateSliderThumb = () =>
 			}),
 		),
 		constant('sliderThumbOrientations', { horizontal: { top: percent(50) }, vertical: { left: percent(50) } }),
-		// Disabled wins over active for the cursor, and active only recolors the thumb, as the stylesheet's later rule did
+		// A disabled thumb keeps the disabled cursor while it is active, and active only recolors it
 		constant('sliderThumbStates', {
 			'rest': {},
 			'active': { backgroundColor: themed('font-info') },
