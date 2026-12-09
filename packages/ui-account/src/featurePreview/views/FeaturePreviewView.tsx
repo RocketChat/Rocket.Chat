@@ -15,7 +15,14 @@ import {
 	FieldHint,
 	Callout,
 } from '@rocket.chat/fuselage';
-import { Page, PageHeader, PageScrollableContentWithShadow, PageFooter, useFeaturePreviewEnableQuery } from '@rocket.chat/ui-client';
+import {
+	Page,
+	PageHeader,
+	PageScrollableContentWithShadow,
+	PageFooter,
+	useFeaturePreviewEnableQuery,
+	disableBlockedFeaturePreviews,
+} from '@rocket.chat/ui-client';
 import type { ChangeEvent } from 'react';
 import { Fragment } from 'react';
 import { useForm } from 'react-hook-form';
@@ -49,7 +56,7 @@ const FeaturePreviewView = ({ vm: { features, save } }: FeaturePreviewViewProps)
 
 	const handleFeatures = (e: ChangeEvent<HTMLInputElement>) => {
 		const updated = featuresPreview.map((item) => (item.name === e.target.name ? { ...item, value: e.target.checked } : item));
-		setValue('featuresPreview', updated, { shouldDirty: true });
+		setValue('featuresPreview', disableBlockedFeaturePreviews(updated), { shouldDirty: true });
 	};
 
 	const grouppedFeaturesPreview = useFeaturePreviewEnableQuery(featuresPreview);

@@ -20,6 +20,7 @@ import {
 	PageScrollableContentWithShadow,
 	PageFooter,
 	useFeaturePreviewEnableQuery,
+	disableBlockedFeaturePreviews,
 } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch, useSettingsDispatch } from '@rocket.chat/ui-contexts';
 import type { ChangeEvent } from 'react';
@@ -67,7 +68,7 @@ const AdminFeaturePreviewPage = () => {
 
 	const handleFeatures = (e: ChangeEvent<HTMLInputElement>) => {
 		const updated = featuresPreview.map((item) => (item.name === e.target.name ? { ...item, value: e.target.checked } : item));
-		setValue('featuresPreview', updated, { shouldDirty: true });
+		setValue('featuresPreview', disableBlockedFeaturePreviews(updated), { shouldDirty: true });
 	};
 
 	const grouppedFeaturesPreview = useFeaturePreviewEnableQuery(featuresPreview);
