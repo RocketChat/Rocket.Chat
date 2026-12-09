@@ -30,6 +30,8 @@ type WebContainerProps<TContract, TElement extends Element> = WebProps<TContract
 	Pick<HTMLAttributes<TElement>, 'title' | 'tabIndex' | 'onClick'>;
 
 export type WebDivProps<TContract> = WebContainerProps<TContract, HTMLDivElement>;
+/** The scroll handler a `Box` that renders the part, or a `Scrollable` around it, hands the element that scrolls. */
+export type WebScrollHandler = Pick<DOMAttributes<HTMLDivElement>, 'onScroll'>;
 /**
  * A `div` container a positioner such as `Position` may place: it also takes where the positioner puts it and the end of
  * the animation it runs on it.
