@@ -326,6 +326,40 @@ describe('createSearchIndexCrawler', () => {
 			]);
 		});
 
+		it('keeps the message count of a room in its state, so a new crawler stops at the same limit', async () => {
+			const first = await setup({
+				maxBackfillMessagesPerRoom: 3,
+				pages: [
+					{
+						updated: [encrypted('m4', NOW - 1000), encrypted('m3', NOW - 2000)],
+						deleted: [],
+						cursor: { next: null, previous: `${NOW - 2000}` },
+					},
+				],
+			});
+			expect(await first.crawler.backfillRoomPage('room1')).toEqual({ done: false, indexed: 2 });
+			expect(await first.backend.getRoomState('room1')).toMatchObject({ backfillCount: 2, backfillDone: false });
+
+			// A restart (login, settings change, lost rows) builds a new crawler on the same index.
+			const calls: SyncMessagesParams[] = [];
+			const restarted = createSearchIndexCrawler({
+				backend: first.backend,
+				syncMessages: async (params) => {
+					calls.push(params);
+					return { updated: [encrypted('m2', NOW - 3000)], deleted: [], cursor: { next: null, previous: `${NOW - 3000}` } };
+				},
+				decryptMessage: async (message) => ({ ...message, e2e: 'done' }) as IMessage,
+				writer: first.writer,
+				now: () => NOW,
+				pageSize: 2,
+				maxBackfillMessagesPerRoom: 3,
+			});
+
+			expect(await restarted.backfillRoomPage('room1')).toEqual({ done: true, indexed: 1 });
+			expect(calls.map(({ count }) => count)).toEqual([1]);
+			expect(await first.backend.getRoomState('room1')).toMatchObject({ backfillDone: true, limitedBy: { maxMessages: 3 } });
+		});
+
 		it.each([
 			['a higher message limit', 5, true],
 			['no message limit', undefined, true],
@@ -661,7 +695,7 @@ describe('createSearchIndexCrawler', () => {
 			});
 
 			await crawler.backfillRoomPage('room1', { waitForKey: false });
-			expect(await backend.getRoomState('room1')).toEqual({ lastUpdate: NOW - 1000, backfillCursor: `${NOW - 2000}`, backfillDone: false });
+			expect(await backend.getRoomState('room1')).toEqual({ lastUpdate: NOW - 1000, backfillCursor: `${NOW - 2000}`, backfillCount: 2, backfillDone: false });
 
 			await crawler.backfillRoomPage('room1', { waitForKey: false });
 			expect(await backend.getRoomState('room1')).toEqual({ lastUpdate: NOW - 1000, backfillDone: true });

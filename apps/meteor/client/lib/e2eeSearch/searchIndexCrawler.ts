@@ -33,7 +33,7 @@ type SearchIndexCrawlerOptions = {
 	pageSize?: number;
 	/** The backfill indexes no message sent before this age. */
 	maxAgeMs?: number;
-	/** The backfill of a room stops after this many messages, counted in memory since this crawler was made. */
+	/** The backfill of a room stops after this many messages. The count is saved with the backfill cursor. */
 	maxBackfillMessagesPerRoom?: number;
 	/** The most messages that the crawler keeps pending, across rooms. A new one past the limit drops the oldest. */
 	maxPending?: number;
@@ -231,15 +231,16 @@ export const createSearchIndexCrawler = ({
 		const lastUpdate = unsavedLastUpdate.get(rid);
 		if (backfill === undefined && lastUpdate === undefined) return false;
 
-		const { backfillCursor, limitedSince, limitedBy, ...state }: E2EESearchRoomState = (await backend.getRoomState(rid)) ?? {
+		const { backfillCursor, backfillCount, limitedSince, limitedBy, ...state }: E2EESearchRoomState = (await backend.getRoomState(rid)) ?? {
 			backfillDone: false,
 		};
 		const cursor = backfill ? !backfill.done && backfill.cursor : backfillCursor;
+		const count = backfill ? backfilled.get(rid) : backfillCount;
 		await backend.setRoomState(rid, {
 			...state,
 			...(lastUpdate !== undefined && { lastUpdate }),
 			...(backfill && { backfillDone: backfill.done }),
-			...(cursor && { backfillCursor: cursor }),
+			...(cursor && { backfillCursor: cursor, ...(count !== undefined && { backfillCount: count }) }),
 			...(backfill ? backfill.limit : limitedSince !== undefined && { limitedSince, limitedBy }),
 		});
 		unsavedBackfill.delete(rid);
@@ -256,6 +257,22 @@ export const createSearchIndexCrawler = ({
 	const isBackfillDone = (state: E2EESearchRoomState | undefined): boolean =>
 		state?.backfillDone === true && !reachesFurther(state.limitedBy);
 
+	/** The messages that the backfill indexed up to its cursor. A room that a larger limit reopened counts again from its newest message. */
+	const backfillCountOf = (rid: string, state: E2EESearchRoomState): number =>
+		backfilled.get(rid) ?? (state.backfillDone ? 0 : (state.backfillCount ?? 0));
+
+	/** The page size that keeps the backfill under the message limit. */
+	const backfillPageSize = (counted: number): number =>
+		maxBackfillMessagesPerRoom === undefined ? pageSize : Math.max(1, Math.min(pageSize, maxBackfillMessagesPerRoom - counted));
+
+	/**
+	 * Where the catch-up of a room starts after its first backfill page. An empty room starts at 0, not at the client clock,
+	 * which can be ahead of the server's. With a depth of 0 the newest message before the start is history, so the catch-up
+	 * starts after its millisecond.
+	 */
+	const firstLastUpdate = (updatedAts: number[]): number =>
+		updatedAts.length ? Math.max(...updatedAts) + (maxAgeMs === 0 ? 1 : 0) : 0;
+
 	return {
 		isBackfillDone,
 
@@ -268,11 +285,11 @@ export const createSearchIndexCrawler = ({
 			const fromCursor = state.backfillDone ? undefined : (unsaved?.cursor ?? state.backfillCursor);
 
 			const startedAt = now();
-			const counted = backfilled.get(rid) ?? 0;
+			const counted = backfillCountOf(rid, state);
 			const page = await syncMessages({
 				roomId: rid,
 				type: 'UPDATED',
-				count: maxBackfillMessagesPerRoom === undefined ? pageSize : Math.max(1, Math.min(pageSize, maxBackfillMessagesPerRoom - counted)),
+				count: backfillPageSize(counted),
 				previous: fromCursor === undefined ? previousCursorAt(startedAt) : toCompoundPreviousCursor(fromCursor),
 			});
 
@@ -299,9 +316,7 @@ export const createSearchIndexCrawler = ({
 				maxMessages: maxBackfillMessagesPerRoom,
 			});
 
-			// An empty room starts its catch-up at 0, not at the client clock, which can be ahead of the server's.
-			// With a depth of 0 the newest message before the start is history, so the catch-up starts after its millisecond.
-			const lastUpdate = state.lastUpdate ?? (updatedAts.length ? Math.max(...updatedAts) + (maxAgeMs === 0 ? 1 : 0) : 0);
+			const lastUpdate = state.lastUpdate ?? firstLastUpdate(updatedAts);
 
 			const keepsPending = unsaved !== undefined || (!waitForKey && someFailed && !(await hasRoomKey(rid)));
 			await backend.setRoomState(
@@ -310,7 +325,7 @@ export const createSearchIndexCrawler = ({
 					? { ...state, lastUpdate }
 					: {
 							lastUpdate,
-							...(!done && { backfillCursor: cursor }),
+							...(!done && { backfillCursor: cursor, backfillCount: counted + inDepth.length }),
 							backfillDone: done,
 							...limit,
 						},
