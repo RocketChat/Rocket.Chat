@@ -68,13 +68,14 @@ to do.
   with the addressed local user, MUST show the sender as typing in that room, the same way
   a local user's typing is shown, and keep showing them until the indicator is cleared,
   past the client's own expiry if need be. The partner's resources share one indicator,
-  which follows the latest chat state from any of them. The indicator MUST be cleared when
+  which follows the chat state received last from any of them. The indicator MUST be
+  cleared when
   the partner, from any resource, sends any other chat state (`active`, `paused`,
   `inactive`, `gone`) or a message with a body and no chat state; when an `unavailable` or
   `error` presence comes from the partner's bare JID; and when 30 seconds pass with no new
   chat state from them. Any other presence, a resource going `unavailable` included,
-  leaves it as it is (XEP-0085 §2, §5.3, §5.4, §8; RFC 6121 §5.1; the display is a
-  Rocket.Chat decision, matching Gajim).
+  leaves it as it is (XEP-0085 §2, §5.3, §5.4, §8; the display is a Rocket.Chat
+  decision, matching Gajim, which keeps one chat state per contact).
 - **R4** Chat states MUST NOT be stored, neither as a message nor on one: a stanza carrying
   only a chat state is not a message ([direct-messages R3](direct-messages.md)), and the
   chat state on a message with a body is dropped when that message is stored (XEP-0085
@@ -114,7 +115,9 @@ to do.
   nick, the sender included as in [hosted-muc R13](hosted-muc.md). A `groupchat` from a
   current occupant, with or without a body, MUST show or clear typing for the occupant's
   user in the Rocket.Chat room as R3 says for a DM partner, except that `gone` does not
-  change the indicator (XEP-0045 §7.4, §17.2; XEP-0085 §5.5).
+  change the indicator, and the occupant leaving the room clears it, since their
+  `unavailable` comes from their occupant JID, not a bare JID (XEP-0045 §7.4, §7.14,
+  §17.2; XEP-0085 §5.5).
 - **R10** A `groupchat` from a remote room, with or without a body, from a nick that none
   of our members' sessions in that room holds, MUST show or clear typing in the mirrored
   channel for the user that remote-muc R6 resolves for that nick, as R9 says. A chat state
@@ -277,10 +280,10 @@ None; not implemented.
   another state (§8). XEP-0085 §2 suggests `paused` after about 30 seconds.~~ 30 seconds,
   and an `unavailable` or `error` presence from the partner's bare JID clears it too, as
   Gajim does. Other presence does not: XEP-0085 §5.4 makes chat state orthogonal to the
-  partner's presence, so a status change or one resource going offline leaves it, and
-  their resources share one indicator that follows the latest state, as RFC 6121 §5.1's
-  chat session follows the latest resource. A partner who types for longer without
-  pausing disappears from view early; Gajim users see the same. R3 now says so.
+  partner's presence, so a status change or one resource going offline leaves it. Their
+  resources share one indicator that follows the state received last, as Gajim keeps one
+  chat state per contact. A partner who types for longer without pausing disappears from
+  view early; Gajim users see the same. R3 now says so.
 - **Q6** ~~Rocket.Chat reports the same empty activity when the user sends the message and
   when they stop typing without sending, and the two can reach the server in either order.
   Should every stop send `<paused/>`, which puts a `paused` just before the `<active/>`
@@ -318,12 +321,13 @@ None; not implemented.
   §5.4 (context of usage), §5.5 (groupchat), §5.6 (syntax), §5.8 (server handling), §8
   (implementation notes)
 - XEP-0030 §3.1 (disco#info on a bare JID), §8 (who may query a bare JID)
-- XEP-0045 §7.4 (messages to all occupants), §17.2 (a room may refuse chat states)
+- XEP-0045 §7.4 (messages to all occupants), §7.14 (exiting a room), §17.2 (a room may
+  refuse chat states)
 - XEP-0115 §5.1 (verification string), §6.1 (caps in presence), §6.2 (disco#info on the
   caps node), §7 (advertising caps in disco#info), §9.1 (SHA-1 is mandatory)
 - RFC 6121 §3.1.5 (current presence after approving a subscription), §4.3.2 (answering a
-  probe), §4.3.2.1 (the `id` of a probe's answer), §5.1 (one-to-one chat sessions), §8.5.1
-  (a probe to an account that does not exist)
+  probe), §4.3.2.1 (the `id` of a probe's answer), §8.5.1 (a probe to an account that does
+  not exist)
 - [ADR 0009](../adr/0009-one-remote-muc-session-per-local-member.md), [ADR 0010](../adr/0010-presence-subscriptions-auto-accepted-only-from-dm-partners.md) (DM partners are the
   requesters entitled to a user's presence), [ADR 0015](../adr/0015-remote-room-occupants-are-the-user-their-disclosed-jid-names.md)
 - Root repo [ADR 0005](../../../../../docs/adr/0005-stream-fan-out-rides-the-service-broker.md): how `room.user-activity` reaches a service
