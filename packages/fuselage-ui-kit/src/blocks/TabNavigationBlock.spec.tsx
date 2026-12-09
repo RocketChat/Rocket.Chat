@@ -15,13 +15,14 @@ const tab = (blockId: string, text: string, selected = false): UiKit.Experimenta
 	selected,
 });
 
-const blocks = [
+// TabNavigationBlock writes the selection back into the tab objects, so each test gets its own
+const createBlocks = (): UiKit.ExperimentalTabNavigationBlock[] => [
 	{
 		type: 'tab_navigation',
 		appId: 'app',
 		blockId: 'tabs',
 		tabs: [tab('first', 'First', true), tab('second', 'Second')],
-	} as UiKit.ExperimentalTabNavigationBlock,
+	},
 ];
 
 // The contextual bar wraps its blocks in a form whose submit handler closes the bar and sends a viewSubmit
@@ -32,7 +33,7 @@ const renderInContextualBarForm = () => {
 	render(
 		<UiKitContext.Provider value={{ action: jest.fn(), updateState, values: {}, viewId: 'view' }}>
 			<form method='post' action='#' onSubmit={onSubmit}>
-				{contextualBarParser.render(blocks)}
+				{contextualBarParser.render(createBlocks())}
 			</form>
 		</UiKitContext.Provider>,
 		{ wrapper: mockAppRoot().build() },
@@ -50,10 +51,11 @@ it('renders the tabs as non-submit buttons', () => {
 });
 
 it.each([
-	['Second', 'second'],
-	['First', 'first'],
-])('does not submit the view when the %s tab is clicked', async (name, actionId) => {
+	['Second', 'second', 'false'],
+	['First', 'first', 'true'],
+])('does not submit the view when the %s tab is clicked', async (name, actionId, initiallySelected) => {
 	const { updateState, onSubmit } = renderInContextualBarForm();
+	expect(screen.getByRole('tab', { name })).toHaveAttribute('aria-selected', initiallySelected);
 
 	await userEvent.click(screen.getByRole('tab', { name }));
 
