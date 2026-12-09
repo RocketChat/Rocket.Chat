@@ -15,6 +15,10 @@ jest.mock('../../../../../lib/rooms/roomCoordinator', () => ({
 	},
 }));
 
+jest.mock('../../../../admin/ABAC/hooks/useIsABACManagedRoom', () => ({
+	useIsABACManagedRoom: (room: { abacAttributes?: unknown[] }) => Boolean(room.abacAttributes?.length),
+}));
+
 jest.mock('../../../../../components/avatar/RoomAvatarEditor', () => ({
 	__esModule: true,
 	default: () => null,
@@ -231,5 +235,31 @@ describe("who sees members' XMPP addresses (fmn-spiral-6 managed-rooms R4)", () 
 		await waitFor(() => expect(saveFn).toHaveBeenCalled());
 
 		expect(saveFn.mock.calls[0][0]).not.toHaveProperty('xmppWhois');
+	});
+});
+
+describe('an ABAC-managed room', () => {
+	it('keeps its topic, announcement and description read-only and says why, so typing there changes nothing', async () => {
+		const saveFn = jest.fn();
+		const room = createFakeRoom<IRoomWithRetentionPolicy>({
+			t: 'p',
+			name: 'secret',
+			topic: 'Ops',
+			abacAttributes: [{ key: 'Classification', values: ['SECRET'] }],
+		});
+
+		render(<EditRoomInfo room={room} onClickClose={noop} onClickBack={noop} />, { wrapper: buildAppRoot(saveFn, room) });
+
+		for (const name of ['Topic', 'Announcement', 'Description']) {
+			const field = await screen.findByRole('textbox', { name });
+			expect(field).toHaveAttribute('readonly');
+			expect(field).toBeEnabled();
+			expect(field).toHaveAccessibleDescription('ABAC_Managed_Room_Field_Locked_Hint');
+		}
+
+		const topic = screen.getByRole('textbox', { name: 'Topic' });
+		await userEvent.type(topic, 'changed');
+		expect(topic).toHaveFocus();
+		expect(topic).toHaveValue('Ops');
 	});
 });

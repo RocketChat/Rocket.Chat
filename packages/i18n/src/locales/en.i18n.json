@@ -165,6 +165,7 @@
   "ABAC_Managed_Hint": "Restricts access to attribute-compliant users.",
   "ABAC_Managed_Not_Allowed_Hint": "You do not have permission to create ABAC-managed rooms.",
   "ABAC_Managed_Private_Only_Hint": "ABAC-managed rooms are private, and you can only create public ones.",
+  "ABAC_Managed_Room_Field_Locked_Hint": "Can't be changed while ABAC manages this room.",
   "ABAC_Managed_Room_Stays_Private_Hint": "ABAC-managed rooms must stay private.",
   "ABAC_Managed_XMPP_Hint": "Restricts access to attribute-compliant users. Members from other servers are admitted by the clearance of their server.",
   "ABAC_Members_Not_Added": {

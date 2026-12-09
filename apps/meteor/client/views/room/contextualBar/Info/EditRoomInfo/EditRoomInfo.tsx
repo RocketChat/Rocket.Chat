@@ -314,12 +314,14 @@ const EditRoomInfo = ({ room, onClickClose, onClickBack }: EditRoomInfoProps) =>
 									name='roomTopic'
 									control={control}
 									render={({ field }) => (
-										<TextInput id={roomTopicField} aria-describedby={`${roomTopicField}-hint`} {...field} disabled={isAbacManaged} />
+										<TextInput id={roomTopicField} aria-describedby={`${roomTopicField}-hint`} {...field} readOnly={isAbacManaged} />
 									)}
 								/>
 							</FieldRow>
 							<FieldRow>
-								<FieldHint id={`${roomTopicField}-hint`}>{t('Displayed_next_to_name')}</FieldHint>
+								<FieldHint id={`${roomTopicField}-hint`}>
+									{isAbacManaged ? t('ABAC_Managed_Room_Field_Locked_Hint') : t('Displayed_next_to_name')}
+								</FieldHint>
 							</FieldRow>
 						</Field>
 					)}
@@ -335,13 +337,16 @@ const EditRoomInfo = ({ room, onClickClose, onClickBack }: EditRoomInfoProps) =>
 											id={roomAnnouncementField}
 											aria-describedby={`${roomAnnouncementField}-hint`}
 											{...field}
-											disabled={isFederated || isAbacManaged}
+											disabled={isFederated}
+											readOnly={isAbacManaged}
 										/>
 									)}
 								/>
 							</FieldRow>
 							<FieldRow>
-								<FieldHint id={`${roomAnnouncementField}-hint`}>{t('Information_to_keep_top_of_mind')}</FieldHint>
+								<FieldHint id={`${roomAnnouncementField}-hint`}>
+									{isAbacManaged ? t('ABAC_Managed_Room_Field_Locked_Hint') : t('Information_to_keep_top_of_mind')}
+								</FieldHint>
 							</FieldRow>
 						</Field>
 					)}
@@ -353,10 +358,22 @@ const EditRoomInfo = ({ room, onClickClose, onClickBack }: EditRoomInfoProps) =>
 									name='roomDescription'
 									control={control}
 									render={({ field }) => (
-										<TextAreaInput id={roomDescriptionField} {...field} disabled={isFederated || isAbacManaged} rows={4} />
+										<TextAreaInput
+											id={roomDescriptionField}
+											aria-describedby={isAbacManaged ? `${roomDescriptionField}-hint` : undefined}
+											{...field}
+											disabled={isFederated}
+											readOnly={isAbacManaged}
+											rows={4}
+										/>
 									)}
 								/>
 							</FieldRow>
+							{isAbacManaged && (
+								<FieldRow>
+									<FieldHint id={`${roomDescriptionField}-hint`}>{t('ABAC_Managed_Room_Field_Locked_Hint')}</FieldHint>
+								</FieldRow>
+							)}
 						</Field>
 					)}
 					{canViewType && (

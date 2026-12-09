@@ -610,7 +610,7 @@ export class MucRoom {
 				false,
 			));
 		if (!accepted) {
-			this.deps.send(buildStanzaError(message, 'forbidden', 'auth', 'Only moderators change the subject'));
+			this.deps.send(buildStanzaError(message, 'forbidden', 'auth', 'The room does not let you change its subject'));
 		}
 	}
 

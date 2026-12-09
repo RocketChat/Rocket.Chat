@@ -10,6 +10,7 @@ import type {
 	XmppUserSearchResults,
 } from '@rocket.chat/core-services';
 import {
+	isABACManagedRoom,
 	isBannedSubscription,
 	isEditedMessage,
 	isRoomWithJoinCode,
@@ -1261,10 +1262,12 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		roomId: string,
 		requesterJid: string,
 	): Promise<
-		| { room: Pick<IRoom, '_id' | 't' | 'name'>; actor: IUser; affiliation: MucListAffiliation }
+		| { room: Pick<IRoom, '_id' | 't' | 'name' | 'topic' | 'abacAttributes'>; actor: IUser; affiliation: MucListAffiliation }
 		| { condition: 'item-not-found' | 'forbidden' }
 	> {
-		const room = await Rooms.findOneByXMPPMucJid(`${roomId}@${mucDomain}`, { projection: { _id: 1, t: 1, name: 1 } });
+		const room = await Rooms.findOneByXMPPMucJid(`${roomId}@${mucDomain}`, {
+			projection: { _id: 1, t: 1, name: 1, topic: 1, abacAttributes: 1 },
+		});
 		if (!room) {
 			return { condition: 'item-not-found' };
 		}
@@ -1442,13 +1445,19 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		return { allowed: true, items: items.map((jid) => ({ jid, affiliation })) };
 	}
 
-	/** Makes a moderator's new subject the hosted room's topic, when Rocket.Chat lets them edit the room (R10) */
+	/**
+	 * Makes a moderator's new subject the hosted room's topic, when Rocket.Chat lets them edit the room and ABAC does not hold
+	 * the topic (R10)
+	 */
 	private async changeRoomSubject(
 		mucDomain: string,
 		{ roomId, requesterJid, subject }: Parameters<NonNullable<MucDelegates['changeRoomSubject']>>[0],
 	): Promise<boolean> {
 		const request = await this.roomRequest(mucDomain, roomId, requesterJid);
 		if ('condition' in request || !(await Authorization.hasPermission(request.actor._id, 'edit-room', request.room._id))) {
+			return false;
+		}
+		if (isABACManagedRoom(request.room) && subject !== (request.room.topic ?? '')) {
 			return false;
 		}
 		try {

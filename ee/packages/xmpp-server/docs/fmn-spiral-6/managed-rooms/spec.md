@@ -105,6 +105,9 @@ subject change `forbidden`.
 - **R10** Only moderators MAY change the subject, and only when Rocket.Chat lets them edit the
   room; the change becomes the room's topic, which every occupant then receives (hosted-muc R19).
   Anyone else's change MUST be refused with `forbidden` (SREQ-137).
+  - In an ABAC-managed room the topic, announcement and description cannot change, as in
+    Rocket.Chat's own edit panel: a new subject MUST be refused with `forbidden`, and a form that
+    changes the description with `not-allowed` carrying Rocket.Chat's reason (R11).
 - **R11** Owners MUST be able to read and submit the room configuration form (XEP-0045 §10.2) and
   to destroy the room (§10.9, SREQ-146). Anyone else MUST get `forbidden`.
   - The form shows the room's name, description, type (public and open, or hidden and

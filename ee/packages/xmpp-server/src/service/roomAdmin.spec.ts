@@ -232,4 +232,25 @@ describe('XMPPServerService room administration (fmn-spiral-6 managed-rooms R9, 
 		await expect(change()).resolves.toBe(false);
 		expect(Room.saveRoomTopic).toHaveBeenCalledTimes(1);
 	});
+
+	it('keeps the topic of an ABAC-managed room, as Rocket.Chat’s edit panel does (R10)', async () => {
+		const { delegates } = setup({ 'bob@remote.tld': { roles: ['moderator'] } });
+		mockModel('Rooms', {
+			findOneByXMPPMucJid: async () => ({
+				_id: 'r1',
+				t: 'p',
+				name: 'team',
+				topic: 'Plan',
+				abacAttributes: [{ key: 'level', values: ['secret'] }],
+			}),
+		});
+		const change = (subject: string) => delegates?.changeRoomSubject?.({ roomId: 'team', requesterJid: 'bob@remote.tld/pc', subject });
+
+		hasPermission.mockResolvedValueOnce(true);
+		await expect(change('New plan')).resolves.toBe(false);
+		expect(Room.saveRoomTopic).not.toHaveBeenCalled();
+
+		hasPermission.mockResolvedValueOnce(true);
+		await expect(change('Plan')).resolves.toBe(true);
+	});
 });
