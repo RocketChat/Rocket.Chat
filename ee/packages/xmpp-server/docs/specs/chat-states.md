@@ -69,9 +69,12 @@ to do.
   a local user's typing is shown, and keep showing them until the indicator is cleared,
   past the client's own expiry if need be. The indicator MUST be cleared when the same
   partner sends any other chat state (`active`, `paused`, `inactive`, `gone`), a message
-  with a body and no chat state, or an `unavailable` or `error` presence, and when 30
-  seconds pass with no new chat state from them. Any other presence leaves it as it is
-  (XEP-0085 §2, §5.3, §8; the display is a Rocket.Chat decision, matching Gajim).
+  with a body and no chat state, or an `unavailable` or `error` presence from the full JID
+  whose `<composing/>` set the indicator or from the partner's bare JID, and when 30
+  seconds pass with no new chat state from them. Any other presence, an `unavailable` from
+  another of the partner's resources included, leaves it as it is (XEP-0085 §2, §5.3, §8;
+  the display is a Rocket.Chat decision, matching Gajim, which keeps chat states per full
+  JID).
 - **R4** Chat states MUST NOT be stored, neither as a message nor on one: a stanza carrying
   only a chat state is not a message ([direct-messages R3](direct-messages.md)), and the
   chat state on a message with a body is dropped when that message is stored (XEP-0085
