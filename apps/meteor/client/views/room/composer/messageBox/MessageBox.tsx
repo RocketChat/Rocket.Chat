@@ -22,6 +22,7 @@ import { useIsFederationEnabled } from '../../../../hooks/useIsFederationEnabled
 import { emoji } from '../../../../lib/emoji';
 import { formattingButtons } from '../../../../lib/messageBoxFormatting';
 import { roomCoordinator } from '../../../../lib/rooms/roomCoordinator';
+import { roomTakesFiles } from '../../../../lib/rooms/roomTakesFiles';
 import { keyCodes } from '../../../../lib/utils/keyCodes';
 import { Messages, Subscriptions } from '../../../../stores';
 import { useFileUpload } from '../../body/hooks/useFileUpload';
@@ -362,6 +363,8 @@ const MessageBox = ({
 
 			if (isEditing) {
 				dispatchToastMessage({ type: 'error', message: t('Files_cannot_be_attached_while_editing') });
+			} else if (!roomTakesFiles(room)) {
+				dispatchToastMessage({ type: 'error', message: t('XMPP_Files_Not_Shared') });
 			} else {
 				handleUploadFiles?.(files);
 			}

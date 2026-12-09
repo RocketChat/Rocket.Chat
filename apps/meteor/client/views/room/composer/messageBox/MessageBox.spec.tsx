@@ -195,6 +195,28 @@ describe('MessageBox paste', () => {
 
 		expect(handleUploadFiles).not.toHaveBeenCalled();
 	});
+
+	it('refuses a pasted image in a room federated over XMPP (xmpp-server fmn-spiral-6 file-transfer R5)', async () => {
+		(useRoom as jest.Mock).mockReturnValue({
+			_id: 'rid',
+			t: 'c',
+			name: 'general',
+			xmppFederation: { version: 1, role: 'host-muc', origin: 'rc.tld', muc: 'general@conference.rc.tld' },
+		});
+		const user = userEvent.setup();
+		renderMessageBox(
+			jest.fn(),
+			jest.fn(() => null),
+		);
+		const { handleUploadFiles } = (useFileUpload as jest.Mock).mock.results[0].value;
+
+		await user.click(screen.getByRole('textbox', { name: 'Message #general' }));
+		const image = new File(['image'], 'image.png', { type: 'image/png' });
+		const clipboardData = { items: [{ kind: 'file', type: 'image/png', getAsFile: () => image }], getData: () => '' };
+		await user.paste(clipboardData as unknown as DataTransfer);
+
+		expect(handleUploadFiles).not.toHaveBeenCalled();
+	});
 });
 
 describe('MessageBox security labels', () => {

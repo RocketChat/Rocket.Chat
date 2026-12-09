@@ -1,8 +1,8 @@
 ---
 status: implemented
 standards: []
-code: [src/iq/IqRegistry.ts, src/handlers/parse.ts, src/iq/disco.ts, src/service/XMPPServerService.ts]
-tests: [src/router/fileTransfer.spec.ts, src/service/messageLabels.spec.ts]
+code: [src/iq/IqRegistry.ts, src/handlers/parse.ts, src/iq/disco.ts, src/service/XMPPServerService.ts, ../../../apps/meteor/client/lib/rooms/roomTakesFiles.ts]
+tests: [src/router/fileTransfer.spec.ts, src/service/messageLabels.spec.ts, ../../../apps/meteor/client/lib/rooms/roomTakesFiles.spec.ts]
 ---
 
 # Spec: No file transfers over federation
@@ -32,10 +32,16 @@ the plan.
   transfer feature.
 - **R4** A local message with files MUST be sent with its text alone, never with a file, a file URL
   or an out-of-band element.
+- **R5** While no file can cross a server-to-server link, the web client MUST NOT offer to send one
+  in a room or direct message federated over XMPP, since R4 would drop it unseen. The composer's
+  upload, voice message and video message actions are disabled there, and a dropped or pasted file
+  is refused, each saying that files can't reach members on other servers over XMPP. The client
+  reads this from one check, which file transfer over XMPP turns on when it exists.
 
 ## Design
 
-No code was needed. The IQ registry (WI-6.1) answers requests without a handler with
+R5 is `roomTakesFiles` in `apps/meteor/client/lib/rooms/roomTakesFiles.ts`, read by the composer's
+actions toolbar, its paste handler and the room's drop target. For R1 to R4 no code was needed. The IQ registry (WI-6.1) answers requests without a handler with
 `service-unavailable`, and no file transfer handler is registered. The message parser keeps only
 the body, and the service sends only `msg`.
 
