@@ -26,7 +26,7 @@ const TableIdentityCell = ({ media, title, titleIcon, subtitle, children }: Tabl
 	return (
 		<Box display='flex' alignItems='center' gap='x8' withTruncatedText>
 			{media && (
-				<Box display='flex' flexShrink={0}>
+				<Box display='flex' alignItems='center' gap='x8' flexShrink={0}>
 					{media}
 				</Box>
 			)}
