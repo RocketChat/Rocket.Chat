@@ -1,0 +1,29 @@
+import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
+import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
+import type * as UiKit from '@rocket.chat/ui-kit';
+import { Pressable, Text, View } from 'react-native';
+
+const font = fontTokens.light;
+const stroke = strokeTokens.light;
+
+export function VideoConferenceBlock({ block }: { block: UiKit.VideoConferenceBlock }) {
+	return (
+		<View style={{ borderWidth: 1, borderColor: stroke.light, borderRadius: 4, padding: 12, gap: 8 }}>
+			<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+				<View
+					style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#156ff5', alignItems: 'center', justifyContent: 'center' }}
+				>
+					<Text style={{ color: '#fff', fontSize: 14 }}>📹</Text>
+				</View>
+				<Text style={{ fontSize: 14, fontWeight: '600', color: font.default }}>Call ongoing</Text>
+			</View>
+			<Pressable
+				style={{ backgroundColor: '#156ff5', borderRadius: 4, paddingVertical: 8, paddingHorizontal: 16, alignSelf: 'flex-start' }}
+				accessibilityRole='button'
+			>
+				<Text style={{ color: '#fff', fontWeight: '600', fontSize: 14 }}>Join</Text>
+			</Pressable>
+			<Text style={{ fontSize: 11, color: font.hint }}>Call ID: {block.callId} (requires server)</Text>
+		</View>
+	);
+}
