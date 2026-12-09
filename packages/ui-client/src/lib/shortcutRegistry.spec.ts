@@ -7,7 +7,7 @@ const press = (key: string, target: EventTarget = window) => {
 };
 
 describe('shortcutRegistry', () => {
-	it('runs handlers of the active scope and global, but not other scopes', async () => {
+	it('global handlers shadow same-key handlers in other scopes', async () => {
 		const workspace = jest.fn();
 		const conference = jest.fn();
 		const global = jest.fn();
@@ -20,25 +20,42 @@ describe('shortcutRegistry', () => {
 		await flush();
 
 		press('a');
-		expect(workspace).toHaveBeenCalledTimes(1);
 		expect(global).toHaveBeenCalledTimes(1);
+		expect(workspace).not.toHaveBeenCalled();
 		expect(conference).not.toHaveBeenCalled();
 
 		const popScope = shortcutRegistry.pushScope('conference');
 		await flush();
 
 		press('a');
-		expect(conference).toHaveBeenCalledTimes(1);
-		expect(workspace).toHaveBeenCalledTimes(1);
+		expect(global).toHaveBeenCalledTimes(2);
+		expect(conference).not.toHaveBeenCalled();
 
 		popScope();
 		await flush();
 
 		unregister.forEach((fn) => fn());
 		await flush();
+	});
 
-		press('a');
-		expect(global).toHaveBeenCalledTimes(2);
+	it('runs both active scope and global when keys differ', async () => {
+		const workspace = jest.fn();
+		const global = jest.fn();
+
+		const unregister = [
+			shortcutRegistry.registerShortcut({ key: 'x', handler: workspace, scope: 'workspace', ignoreInputs: false }),
+			shortcutRegistry.registerShortcut({ key: 'y', handler: global, scope: 'global', ignoreInputs: false }),
+		];
+		await flush();
+
+		press('x');
+		expect(workspace).toHaveBeenCalledTimes(1);
+
+		press('y');
+		expect(global).toHaveBeenCalledTimes(1);
+
+		unregister.forEach((fn) => fn());
+		await flush();
 	});
 
 	it('skips inputs only when ignoreInputs is set', async () => {
@@ -112,6 +129,24 @@ describe('shortcutRegistry', () => {
 
 		press('e');
 		expect(order).toEqual([1, 2]);
+
+		unregister.forEach((fn) => fn());
+		await flush();
+	});
+
+	it('global handlers shadow workspace handlers for the same key', async () => {
+		const workspace = jest.fn();
+		const global = jest.fn();
+
+		const unregister = [
+			shortcutRegistry.registerShortcut({ key: 'f', handler: workspace, scope: 'workspace', ignoreInputs: false }),
+			shortcutRegistry.registerShortcut({ key: 'f', handler: global, scope: 'global', ignoreInputs: false }),
+		];
+		await flush();
+
+		press('f');
+		expect(global).toHaveBeenCalledTimes(1);
+		expect(workspace).not.toHaveBeenCalled();
 
 		unregister.forEach((fn) => fn());
 		await flush();

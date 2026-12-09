@@ -107,9 +107,15 @@ class ShortcutRegistry extends Emitter<{ update: void }> {
 		this.unbindTinykeys?.();
 		this.unbindTinykeys = null;
 
+		const active = this.getActiveShortcuts();
+		const globalKeys = new Set(active.filter((e) => e.scope === 'global').map((e) => e.key));
+
 		const bindings: Record<string, (event: KeyboardEvent) => void> = {};
 
-		for (const entry of this.getActiveShortcuts()) {
+		for (const entry of active) {
+			if (entry.scope !== 'global' && globalKeys.has(entry.key)) {
+				continue;
+			}
 			const previous = bindings[entry.key];
 			bindings[entry.key] = (event) => {
 				previous?.(event);
