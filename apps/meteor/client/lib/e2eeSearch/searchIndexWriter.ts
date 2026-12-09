@@ -1,5 +1,5 @@
 import type { IEditedMessage, IMessage } from '@rocket.chat/core-typings';
-import type { E2EESearchDoc, ISearchIndexBackend } from '@rocket.chat/desktop-api';
+import type { E2EESearchDoc, E2EESearchRoomState, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 
 import { cutSearchDocBody, isDecryptFailed, isDeletionPlaceholder, toSearchDoc } from './toSearchDoc';
 
@@ -26,6 +26,8 @@ type SearchIndexWriterOptions = {
 	getMaxAgeMs?: () => number | undefined;
 	/** When the open index opened. With a depth limit of 0, only the messages sent after it are new. */
 	getOpenedAt?: () => number | undefined;
+	/** The per-room message limit of the backfill. With one, a message that the room view loads stays inside the indexed range. */
+	getMaxMessagesPerRoom?: () => number | undefined;
 	now?: () => number;
 };
 
@@ -66,6 +68,17 @@ const isRejectedInputError = (error: unknown): boolean => isDesktopError(error, 
 
 const isDecryptedE2EEMessage = (message: IMessage): boolean => message.t === 'e2e' && message.e2e === 'done' && !isDecryptFailed(message);
 
+/**
+ * The oldest last update that the backfill of a room covers, or `undefined` when it covers every message. The backfill reads
+ * the messages by last update, so a message updated before it is outside the indexed range.
+ */
+export const indexedRangeStart = (state: E2EESearchRoomState | undefined): number | undefined => {
+	if (!state) return undefined;
+	if (state.backfillDone) return state.limitedBy && 'maxMessages' in state.limitedBy ? state.limitedSince : undefined;
+	const cursor = Number.parseInt(`${state.backfillCursor ?? ''}`, 10);
+	return Number.isFinite(cursor) ? cursor : undefined;
+};
+
 const toCalls = (docs: E2EESearchDoc[]): E2EESearchDoc[][] => {
 	const calls: E2EESearchDoc[][] = [];
 	let current: E2EESearchDoc[] = [];
@@ -97,9 +110,12 @@ export const createSearchIndexWriter = ({
 	isRoomSubscribed = () => true,
 	getMaxAgeMs = () => undefined,
 	getOpenedAt = () => undefined,
+	getMaxMessagesPerRoom = () => undefined,
 	now = Date.now,
 }: SearchIndexWriterOptions): SearchIndexWriter => {
 	let queue = new Map<string, E2EESearchDoc>();
+	/** Queued documents that the room view loaded, not the crawler: they must be inside the indexed range of their room. */
+	let fromRoomView = new Set<string>();
 	let queueBackend: ISearchIndexBackend | undefined;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let deletedIds = new Set<string>();
@@ -135,19 +151,38 @@ export const createSearchIndexWriter = ({
 		timer = undefined;
 	};
 
+	/** Drops the room-view documents that the message limit keeps out: the backfill would not count them. */
+	const keepInIndexedRange = async (backend: ISearchIndexBackend, docs: E2EESearchDoc[], unchecked: Set<string>) => {
+		if (getMaxMessagesPerRoom() === undefined || unchecked.size === 0) return docs;
+		const starts = new Map<string, number | undefined>();
+		for (const rid of new Set(docs.filter((doc) => unchecked.has(doc.id)).map((doc) => doc.rid))) {
+			try {
+				starts.set(rid, indexedRangeStart(await backend.getRoomState(rid)));
+			} catch (error) {
+				onError(error);
+			}
+		}
+		return docs.filter((doc) => {
+			const start = unchecked.has(doc.id) ? starts.get(doc.rid) : undefined;
+			return start === undefined || doc.updatedAt >= start;
+		});
+	};
+
 	const flush = ({ throwOnError = false }: { throwOnError?: boolean } = {}) => {
 		clearTimer();
 		const activeBackend = getBackend();
 		const backend = queueBackend;
 		const docs = [...queue.values()];
+		const unchecked = fromRoomView;
 		queue = new Map();
+		fromRoomView = new Set();
 		queueBackend = undefined;
 
 		const flushing =
 			!backend || docs.length === 0
 				? calls
 				: enqueue(async () => {
-						for (const call of toCalls(docs)) {
+						for (const call of toCalls(await keepInIndexedRange(backend, docs, unchecked))) {
 							if (!(await upsert(backend, call))) break;
 						}
 						if (getBackend() === backend) changed();
@@ -211,7 +246,10 @@ export const createSearchIndexWriter = ({
 		if (!backend || ids.length === 0) return calls;
 
 		if (queueBackend === backend) {
-			ids.forEach((id) => queue.delete(id));
+			ids.forEach((id) => {
+				queue.delete(id);
+				fromRoomView.delete(id);
+			});
 		}
 
 		let failure: { error: unknown } | undefined;
@@ -264,11 +302,14 @@ export const createSearchIndexWriter = ({
 
 		if (queueBackend !== backend) {
 			queue = new Map();
+			fromRoomView = new Set();
 			queueBackend = backend;
 		}
 
 		queue.delete(doc.id);
 		queue.set(doc.id, doc);
+		if (depthChecked) fromRoomView.delete(doc.id);
+		else fromRoomView.add(doc.id);
 
 		if (timer === undefined) {
 			timer = setTimeout(() => void flush(), delayMs);
@@ -293,6 +334,7 @@ export const createSearchIndexWriter = ({
 		dispose() {
 			clearTimer();
 			queue = new Map();
+			fromRoomView = new Set();
 			queueBackend = undefined;
 			deletedIds = new Set();
 			unreportedFailure = undefined;

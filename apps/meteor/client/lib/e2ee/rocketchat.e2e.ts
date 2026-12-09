@@ -1128,6 +1128,7 @@ export const e2eSearchIndexWriter = createSearchIndexWriter({
 	isRoomSubscribed: (rid) => getChosenRids().has(rid) && Subscriptions.state.find((record) => record.rid === rid) !== undefined,
 	getMaxAgeMs: getSearchIndexMaxAgeMs,
 	getOpenedAt: () => searchIndexOpenedAt,
+	getMaxMessagesPerRoom: () => searchIndexTuningFromPreferences(e2eSearchIndexSettings.get() ?? {}).maxBackfillMessagesPerRoom,
 });
 
 roomMessageDeletes.on('deleteMessage', ({ _id, rid }) => {

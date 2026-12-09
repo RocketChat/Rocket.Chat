@@ -1,5 +1,5 @@
 import type { IMessage } from '@rocket.chat/core-typings';
-import type { E2EESearchDoc, ISearchIndexBackend } from '@rocket.chat/desktop-api';
+import type { E2EESearchDoc, E2EESearchRoomState, ISearchIndexBackend } from '@rocket.chat/desktop-api';
 
 import { createSearchIndexWriter } from './searchIndexWriter';
 import { MAX_SEARCH_DOC_BODY_LENGTH } from './toSearchDoc';
@@ -673,5 +673,81 @@ describe('createSearchIndexWriter remove', () => {
 			await expect(writer.remove(['m2'])).resolves.toBeUndefined();
 			expect(onError).toHaveBeenCalledTimes(2);
 		});
+	});
+});
+
+describe('createSearchIndexWriter with a per-room message limit', () => {
+	const T = Date.parse('2026-10-20T00:00:00Z');
+	const at = (ms: number) => ({ ts: new Date(ms), _updatedAt: new Date(ms) });
+
+	const setup = (state: E2EESearchRoomState | undefined, maxMessages: number | undefined) => {
+		const backend = createBackend();
+		backend.getRoomState.mockResolvedValue(state);
+		const writer = createSearchIndexWriter({ getBackend: () => backend, delayMs: DELAY, getMaxMessagesPerRoom: () => maxMessages });
+		const upserted = () => backend.upsert.mock.calls.flatMap(([docs]) => docs.map((doc) => doc.id));
+		return { backend, writer, upserted };
+	};
+
+	it('keeps a room-view message older than limitedSince out of a room that the message limit stopped', async () => {
+		const { writer, upserted } = setup({ backfillDone: true, limitedSince: T, limitedBy: { maxMessages: 90 } }, 90);
+
+		writer.index(message('old', at(T - 1)));
+		writer.index(message('edge', at(T)));
+		writer.index(message('new', at(T + 1000)));
+		await writer.flush();
+
+		expect(upserted()).toEqual(['edge', 'new']);
+	});
+
+	it('keeps a room-view message updated before the backfill cursor out while that backfill runs', async () => {
+		const { writer, upserted } = setup({ backfillDone: false, backfillCursor: `${T}_abc`, lastUpdate: T + 5000 }, 90);
+
+		writer.index(message('old', at(T - 1)));
+		writer.index(message('new', at(T + 1)));
+		await writer.flush();
+
+		expect(upserted()).toEqual(['new']);
+	});
+
+	it('indexes a crawler message below the range, because the crawler counts it itself', async () => {
+		const { writer, upserted } = setup({ backfillDone: true, limitedSince: T, limitedBy: { maxMessages: 90 } }, 90);
+
+		writer.bindToOpenIndex({ depthChecked: true })(message('crawled', at(T - 1)));
+		await writer.flush();
+
+		expect(upserted()).toEqual(['crawled']);
+	});
+
+	it('indexes an old room-view message with no message limit, and reads no room state for it', async () => {
+		const { backend, writer, upserted } = setup({ backfillDone: true, limitedSince: T, limitedBy: { maxMessages: 90 } }, undefined);
+
+		writer.index(message('old', at(T - 1)));
+		await writer.flush();
+
+		expect(upserted()).toEqual(['old']);
+		expect(backend.getRoomState).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['the depth limit, not the message limit, stopped the room', { backfillDone: true, limitedSince: T, limitedBy: { maxAgeMs: 1000 } }],
+		['the backfill reached the first message', { backfillDone: true }],
+		['the room has no backfill state yet', undefined],
+	] as const)('indexes an old room-view message when %s', async (_case, state) => {
+		const { writer, upserted } = setup(state, 90);
+
+		writer.index(message('old', at(T - 1)));
+		await writer.flush();
+
+		expect(upserted()).toEqual(['old']);
+	});
+
+	it('indexes the documents when the room state cannot be read', async () => {
+		const { backend, writer, upserted } = setup(undefined, 90);
+		backend.getRoomState.mockRejectedValueOnce(new Error('index busy'));
+
+		writer.index(message('old', at(T - 1)));
+		await writer.flush();
+
+		expect(upserted()).toEqual(['old']);
 	});
 });
