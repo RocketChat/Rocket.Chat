@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import DraftsPanel from './DraftsPanel';
 import Inbox from './Inbox';
+import OmnichannelPanel from './OmnichannelPanel';
 import SidebarRoomList from './RoomList';
 import TeamsPanel from './TeamsPanel';
 import SidebarFooter from './footer';
@@ -39,6 +40,7 @@ const Sidebar = () => {
 			<FeaturePreview feature='sidebarRail' disabled={shouldToggle || isEmbedded}>
 				<FeaturePreviewOn>
 					{section === 'teams' && <TeamsPanel />}
+					{section === 'omnichannel' && <OmnichannelPanel />}
 					{section === 'drafts' && <DraftsPanel />}
 					{section === 'inbox' && <Inbox />}
 				</FeaturePreviewOn>
