@@ -1,6 +1,9 @@
 {
 	"extends": ["//"],
 	"tasks": {
+		"build": {
+			"outputs": ["dist/**", "validateLayoutBlocks.js", "validateLayoutBlocks.d.ts"]
+		},
 		"testunit": {
 			"dependsOn": ["^build", "build"],
 			"outputs": ["coverage/**"]

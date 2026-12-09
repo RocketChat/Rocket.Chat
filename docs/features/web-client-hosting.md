@@ -13,6 +13,9 @@ copies:
 
 `yarn build:ci` runs it before `meteor build`, so both end up in the server bundle.
 
+The root-scoped attachment decryption worker is a checked-in static asset so plain Meteor can serve it before a client
+build. After editing `vite/workers/enc.ts`, run `yarn build:encryption-worker` in `apps/meteor` to update `public/enc.js`.
+
 Meteor still builds a `web.browser` program, but its main module (`client/meteorShell.ts`) is empty: Meteor only
 renders the page. Meteor bundles every CSS file under `client/` whether or not a module imports it, so
 `.meteorignore` hides them; otherwise the page would load a second copy of the client's styles. Everything the server already did for that page keeps working:

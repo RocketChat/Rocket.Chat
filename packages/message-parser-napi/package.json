@@ -13,11 +13,13 @@
 	},
 	"scripts": {
 		"codegen": "node scripts/peg-to-rust-codegen.cjs",
-		"build": "napi build --platform --release",
+		"build": "napi build --platform --release && yarn run -T tsc -p tsconfig.json",
 		"prepublishOnly": "napi prepublish -t npm",
 		"test": "node tests/compare.cjs"
 	},
 	"devDependencies": {
-		"@napi-rs/cli": "^2.18.0"
+		"@napi-rs/cli": "^2.18.0",
+		"@rocket.chat/message-parser": "workspace:~",
+		"@rocket.chat/tsconfig": "workspace:*"
 	}
 }

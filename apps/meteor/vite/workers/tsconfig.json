@@ -1,0 +1,14 @@
+{
+	"compilerOptions": {
+		"target": "es2022",
+		"module": "esnext",
+		"moduleDetection": "legacy",
+		"lib": ["es2022", "webworker"],
+		"types": [],
+		"strict": true,
+		"noEmitOnError": true,
+		"newLine": "lf",
+		"outDir": "../../public"
+	},
+	"files": ["enc.ts"]
+}

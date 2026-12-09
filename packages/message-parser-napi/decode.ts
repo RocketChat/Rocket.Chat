@@ -1,4 +1,4 @@
-'use strict';
+import type { Block, CodeLine, Emoji, Inline, List, ListItem, Plain, Task } from './ast';
 
 // SK enum values (must match parser.rs #[repr(u8)])
 const SK_Paragraph = 0;
@@ -41,17 +41,25 @@ const EV_LEAF_HR = 8;
 const EV_DATA_STR = 9;
 const EV_DATA_U8 = 10;
 
-function plain(value) {
+type Event =
+	| [1 | 2 | 10, number]
+	| [3 | 6 | 8 | 9, number, number]
+	| [4, number, number, number]
+	| [5, number, number, number, number]
+	| [7];
+
+function plain(value: string): Plain {
 	return { type: 'PLAIN_TEXT', value };
 }
 
-function reducePlainTexts(arr) {
+function reducePlainTexts(arr: Inline[]): Inline[] {
 	if (arr.length <= 1) return arr;
-	const out = [];
+	const out: Inline[] = [];
 	for (let i = 0; i < arr.length; i++) {
 		const cur = arr[i];
-		if (cur.type === 'PLAIN_TEXT' && out.length > 0 && out[out.length - 1].type === 'PLAIN_TEXT') {
-			out[out.length - 1].value += cur.value;
+		const prev = out[out.length - 1];
+		if (cur.type === 'PLAIN_TEXT' && prev?.type === 'PLAIN_TEXT') {
+			prev.value += cur.value;
 		} else {
 			out.push(cur);
 		}
@@ -59,7 +67,8 @@ function reducePlainTexts(arr) {
 	return out;
 }
 
-function decode(buf, input) {
+// oxlint-disable-next-line complexity -- The native format assigns a distinct payload and output shape to each event kind.
+function decode(buf: Uint8Array, input: string): Block[] {
 	const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
 	const eventCount = dv.getUint32(0, true);
 	const stOff = dv.getUint32(4, true);
@@ -67,16 +76,16 @@ function decode(buf, input) {
 
 	let p = 8; // cursor in event area
 
-	function readStr(off, len) {
+	function readStr(off: number, len: number) {
 		return Buffer.from(buf.buffer, buf.byteOffset + stOff + off, len).toString('utf8');
 	}
 
-	function sliceInput(start, end) {
+	function sliceInput(start: number, end: number) {
 		return inputBuf.toString('utf8', start, end);
 	}
 
 	// Pre-decode all events into typed arrays for speed
-	const events = new Array(eventCount);
+	const events = new Array<Event>(eventCount);
 	for (let i = 0; i < eventCount; i++) {
 		const tag = buf[p++];
 		switch (tag) {
@@ -150,7 +159,7 @@ function decode(buf, input) {
 
 	let ei = 0; // event index
 
-	function collectNestedLines(parentSk) {
+	function collectNestedLines(parentSk: number) {
 		const lines = [];
 		const savedEi = ei;
 		let scan = savedEi;
@@ -162,26 +171,30 @@ function decode(buf, input) {
 				let indentWidth = 0;
 				let marker = '-';
 				let number;
-				if (scan < events.length && events[scan][0] === 9) {
-					indentWidth = parseInt(readStr(events[scan][1], events[scan][2])) || 0;
+				const indentEvent = events[scan];
+				if (scan < events.length && indentEvent[0] === 9) {
+					indentWidth = parseInt(readStr(indentEvent[1], indentEvent[2])) || 0;
 					scan++;
 				}
-				if (scan < events.length && events[scan][0] === 9) {
-					marker = readStr(events[scan][1], events[scan][2]);
+				const markerEvent = events[scan];
+				if (scan < events.length && markerEvent[0] === 9) {
+					marker = readStr(markerEvent[1], markerEvent[2]);
 					scan++;
 				}
-				if (marker === 'ordered' && scan < events.length && events[scan][0] === 9) {
-					number = parseInt(readStr(events[scan][1], events[scan][2]));
+				const numberEvent = events[scan];
+				if (marker === 'ordered' && scan < events.length && numberEvent[0] === 9) {
+					number = parseInt(readStr(numberEvent[1], numberEvent[2]));
 					scan++;
 				}
 				const lineInlines = [];
 				while (scan < events.length) {
-					if (events[scan][0] === 2 && events[scan][1] === SK_NestedListLine) {
+					const child = events[scan];
+					if (child[0] === 2 && child[1] === SK_NestedListLine) {
 						scan++;
 						break;
 					}
-					if (events[scan][0] === 3) {
-						lineInlines.push(plain(sliceInput(events[scan][1], events[scan][2])));
+					if (child[0] === 3) {
+						lineInlines.push(plain(sliceInput(child[1], child[2])));
 					}
 					scan++;
 				}
@@ -193,8 +206,8 @@ function decode(buf, input) {
 		return lines;
 	}
 
-	function applyNestedLists(lines) {
-		const result = [];
+	function applyNestedLists(lines: ReturnType<typeof collectNestedLines>): List[] {
+		const result: List[] = [];
 		let i = 0;
 		while (i < lines.length) {
 			const firstWidth = lines[i].indentWidth;
@@ -207,7 +220,7 @@ function decode(buf, input) {
 				const start = i;
 				while (i < lines.length && lines[i].indentWidth > itemWidth) i++;
 				const nestedResult = start < i ? applyNestedLists(lines.slice(start, i)) : undefined;
-				const item = { type: 'LIST_ITEM', value: inlines };
+				const item: ListItem = { type: 'LIST_ITEM', value: inlines };
 				if (number !== undefined) item.number = number;
 				if (nestedResult && nestedResult.length > 0) item.nested = nestedResult;
 				items.push(item);
@@ -221,8 +234,9 @@ function decode(buf, input) {
 		return result;
 	}
 
-	function collectInlines(parentSk) {
-		const inlines = [];
+	// oxlint-disable-next-line complexity -- Inline syntax kinds have distinct child and metadata layouts.
+	function collectInlines(parentSk: number): Inline[] {
+		const inlines: Inline[] = [];
 
 		while (ei < events.length) {
 			const ev = events[ei];
@@ -275,7 +289,7 @@ function decode(buf, input) {
 				}
 
 				const children = reducePlainTexts(collectInlines(sk));
-				let inline;
+				let inline: Inline;
 
 				switch (sk) {
 					case SK_Bold:
@@ -294,11 +308,12 @@ function decode(buf, input) {
 						let href = '';
 						// Look back for DataStr before the Finish
 						for (let j = ei - 2; j >= 0; j--) {
-							if (events[j][0] === 9) {
-								href = readStr(events[j][1], events[j][2]);
+							const child = events[j];
+							if (child[0] === 9) {
+								href = readStr(child[1], child[2]);
 								break;
 							}
-							if (events[j][0] === 1) break;
+							if (child[0] === 1) break;
 						}
 						const label = children.length === 0 && href ? [plain(href)] : children;
 						inline = { type: 'LINK', value: { src: plain(href), label } };
@@ -307,11 +322,12 @@ function decode(buf, input) {
 					case SK_Image: {
 						let href = '';
 						for (let j = ei - 2; j >= 0; j--) {
-							if (events[j][0] === 9) {
-								href = readStr(events[j][1], events[j][2]);
+							const child = events[j];
+							if (child[0] === 9) {
+								href = readStr(child[1], child[2]);
 								break;
 							}
-							if (events[j][0] === 1) break;
+							if (child[0] === 1) break;
 						}
 						const labelText = children.length > 0 && children[0].type === 'PLAIN_TEXT' && children[0].value ? children[0].value : href;
 						inline = { type: 'IMAGE', value: { src: plain(href), label: plain(labelText) } };
@@ -391,7 +407,7 @@ function decode(buf, input) {
 		return inlines;
 	}
 
-	function collectListItems(parentSk, ordered) {
+	function collectListItems(parentSk: number, ordered: boolean) {
 		const items = [];
 		while (ei < events.length) {
 			const ev = events[ei];
@@ -400,14 +416,15 @@ function decode(buf, input) {
 			if (ev[0] === 1 && ev[1] === SK_ListItem) {
 				ei++;
 				let number;
-				if (ordered && ei < events.length && events[ei][0] === 9) {
-					number = parseInt(readStr(events[ei][1], events[ei][2]));
+				const numberEvent = events[ei];
+				if (ordered && ei < events.length && numberEvent[0] === 9) {
+					number = parseInt(readStr(numberEvent[1], numberEvent[2]));
 					ei++;
 				}
 				const nestedLines = collectNestedLines(SK_ListItem);
 				const inlines = reducePlainTexts(collectInlines(SK_ListItem));
 				const nestedResult = nestedLines.length > 0 ? applyNestedLists(nestedLines) : undefined;
-				const item = { type: 'LIST_ITEM', value: inlines };
+				const item: ListItem = { type: 'LIST_ITEM', value: inlines };
 				if (number !== undefined) item.number = number;
 				if (nestedResult) item.nested = nestedResult;
 				items.push(item);
@@ -419,7 +436,7 @@ function decode(buf, input) {
 	}
 
 	// Top-level nodes
-	const nodes = [];
+	const nodes: Block[] = [];
 
 	while (ei < events.length) {
 		const ev = events[ei];
@@ -431,7 +448,7 @@ function decode(buf, input) {
 
 			if (sk === SK_Code) {
 				let language = null;
-				const lines = [];
+				const lines: CodeLine[] = [];
 				while (ei < events.length) {
 					const e = events[ei];
 					if (e[0] === 2 && e[1] === SK_Code) {
@@ -464,7 +481,7 @@ function decode(buf, input) {
 				continue;
 			}
 			if (sk === SK_Tasks) {
-				const items = [];
+				const items: Task[] = [];
 				while (ei < events.length) {
 					const e = events[ei];
 					if (e[0] === 2 && e[1] === SK_Tasks) {
@@ -490,8 +507,9 @@ function decode(buf, input) {
 
 			if (sk === SK_Heading) {
 				let level = 1;
-				if (ei < events.length && events[ei][0] === 10) {
-					level = events[ei][1];
+				const levelEvent = events[ei];
+				if (ei < events.length && levelEvent[0] === 10) {
+					level = levelEvent[1];
 					ei++;
 				}
 				const inlines = collectInlines(SK_Heading);
@@ -552,7 +570,7 @@ function decode(buf, input) {
 
 		// BigEmoji detection at top level (consecutive emoji events)
 		if (tag === 5 || tag === 6) {
-			const emojiValues = [];
+			const emojiValues: Emoji[] = [];
 			while (ei < events.length) {
 				const e = events[ei];
 				if (e[0] === 5) {
@@ -578,4 +596,4 @@ function decode(buf, input) {
 	return nodes.length === 0 ? [{ type: 'PARAGRAPH', value: [plain('')] }] : nodes;
 }
 
-module.exports = { decode };
+export = { decode };

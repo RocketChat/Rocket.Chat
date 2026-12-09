@@ -48,6 +48,8 @@
 		"./imports/client/**",
 		"**/dist/**",
 		"./public/**",
+		// Checked separately against the service worker globals.
+		"./vite/workers/**",
 		// Node-side build tooling that resolves packages through `exports`, which this app config does not.
 		"./vite/vite.config.mts",
 		"./vite/postcss-plugins.d.ts",

@@ -1,9 +1,10 @@
-import type { DDPCommon } from 'meteor/ddp-common';
+import type { DDPCommon as InvocationTypes } from 'meteor/ddp-common';
 
 declare module 'meteor/ddp' {
 	namespace DDP {
 		const _CurrentInvocation: {
-			withValue(invocation: DDPCommon.MethodInvocation, func: () => Promise<any>): Promise<any>;
+			get(): InvocationTypes.MethodInvocation | null | undefined;
+			withValue(invocation: InvocationTypes.MethodInvocation, func: () => Promise<any>): Promise<any>;
 		};
 	}
 }

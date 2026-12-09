@@ -10993,6 +10993,8 @@ __metadata:
   resolution: "@rocket.chat/message-parser-napi@workspace:packages/message-parser-napi"
   dependencies:
     "@napi-rs/cli": "npm:^2.18.0"
+    "@rocket.chat/message-parser": "workspace:~"
+    "@rocket.chat/tsconfig": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -11782,6 +11784,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@rocket.chat/poplib@workspace:packages/node-poplib"
   dependencies:
+    "@rocket.chat/tsconfig": "workspace:*"
     typescript: "npm:~7.0.2"
   languageName: unknown
   linkType: soft

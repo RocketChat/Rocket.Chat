@@ -3,7 +3,7 @@
 	"tasks": {
 		"build": {
 			"env": ["RUNNER_ARCH", "RUNNER_OS"],
-			"outputs": ["*.node", "index.d.ts"]
+			"outputs": ["*.node", "index.d.ts", "decode.js", "flat-tree.cjs"]
 		}
 	}
 }
