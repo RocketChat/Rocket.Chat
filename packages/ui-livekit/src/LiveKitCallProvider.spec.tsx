@@ -1,5 +1,5 @@
 import { useLiveKitRoom } from '@livekit/components-react';
-import type { CallActions } from '@rocket.chat/ui-conference';
+import type { CallActions, CallState } from '@rocket.chat/ui-conference';
 import { act, render } from '@testing-library/react';
 import { ConnectionState } from 'livekit-client';
 import type { ReactNode } from 'react';
@@ -7,15 +7,23 @@ import type { ReactNode } from 'react';
 import { LiveKitCallProvider } from './LiveKitCallProvider.js';
 
 const room = { state: ConnectionState.Disconnected, on: jest.fn(), off: jest.fn() };
+const screenAudioTrack = { isMuted: false, mute: jest.fn(), unmute: jest.fn() };
+/** The reader's share as LiveKit has it; `audio` only when the picker let the screen's audio through. */
+let sharing: { audio: boolean } | undefined;
+const publications: Record<string, unknown> = {
+	screen_share: { track: { mediaStream: { id: 'screen' } } },
+	screen_share_audio: { audioTrack: screenAudioTrack },
+};
 const localParticipant = {
 	identity: 'me',
-	getTrackPublication: () => undefined,
+	getTrackPublication: (source: string) => (sharing && (source !== 'screen_share_audio' || sharing.audio) ? publications[source] : undefined),
 	setMicrophoneEnabled: jest.fn(),
 	setCameraEnabled: jest.fn(),
 	setScreenShareEnabled: jest.fn(),
 };
 const dispatchToastMessage = jest.fn();
 let actions: CallActions | undefined;
+let state: CallState | undefined;
 
 jest.mock('livekit-client', () => ({
 	...jest.requireActual('livekit-client'),
@@ -25,9 +33,17 @@ jest.mock('livekit-client', () => ({
 jest.mock('@livekit/components-react', () => ({
 	useLiveKitRoom: jest.fn(),
 	useConnectionState: () => 'connected',
-	useLocalParticipant: () => ({ localParticipant, isMicrophoneEnabled: true, isCameraEnabled: false, isScreenShareEnabled: false }),
+	useLocalParticipant: () => ({
+		localParticipant,
+		isMicrophoneEnabled: true,
+		isCameraEnabled: false,
+		isScreenShareEnabled: Boolean(sharing),
+	}),
 	useParticipants: () => [],
-	useTracks: () => [],
+	useTracks: ([source]: string[]) =>
+		source === 'screen_share_audio' && sharing?.audio
+			? [{ participant: localParticipant, publication: { isMuted: screenAudioTrack.isMuted } }]
+			: [],
 	RoomAudioRenderer: () => null,
 }));
 
@@ -42,7 +58,10 @@ jest.mock('@rocket.chat/ui-client', () => ({
 }));
 
 jest.mock('@rocket.chat/ui-conference', () => ({
-	CallStateProvider: ({ children }: { children: ReactNode }) => children,
+	CallStateProvider: ({ value, children }: { value: CallState; children: ReactNode }) => {
+		state = value;
+		return children;
+	},
 	CallActionsProvider: ({ value, children }: { value: CallActions; children: ReactNode }) => {
 		actions = value;
 		return children;
@@ -92,6 +111,8 @@ const renderProvider = () => {
 beforeEach(() => {
 	jest.clearAllMocks();
 	room.state = ConnectionState.Disconnected;
+	sharing = undefined;
+	screenAudioTrack.isMuted = false;
 });
 
 it('ends the call it could not join, saying why', () => {
@@ -124,4 +145,40 @@ it('says nothing when the reader cancels the screen picker, but reports a real f
 	localParticipant.setScreenShareEnabled.mockRejectedValueOnce(new Error('not supported'));
 	await act(async () => actions?.toggleScreenShare());
 	expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: expect.any(Error) });
+});
+
+it('asks the picker for the audio of the screen along with the screen', async () => {
+	renderProvider();
+
+	localParticipant.setScreenShareEnabled.mockResolvedValueOnce(undefined);
+	await act(async () => actions?.toggleScreenShare());
+
+	expect(localParticipant.setScreenShareEnabled).toHaveBeenCalledWith(true, { audio: true });
+});
+
+// The picker decides whether a share carries audio, and none can be added to it afterwards.
+it('has no screen audio to mute when the screen was shared without it', () => {
+	sharing = { audio: false };
+	renderProvider();
+
+	expect(state?.self.screenSharing).toBe(true);
+	expect(state?.self.screenAudioMuted).toBeUndefined();
+});
+
+it('mutes and unmutes the audio of the shared screen', async () => {
+	sharing = { audio: true };
+	screenAudioTrack.mute.mockResolvedValue(undefined);
+	screenAudioTrack.unmute.mockResolvedValue(undefined);
+	renderProvider();
+
+	expect(state?.self.screenAudioMuted).toBe(false);
+	await act(async () => actions?.toggleScreenAudio());
+	expect(screenAudioTrack.mute).toHaveBeenCalledTimes(1);
+
+	screenAudioTrack.isMuted = true;
+	renderProvider();
+
+	expect(state?.self.screenAudioMuted).toBe(true);
+	await act(async () => actions?.toggleScreenAudio());
+	expect(screenAudioTrack.unmute).toHaveBeenCalledTimes(1);
 });

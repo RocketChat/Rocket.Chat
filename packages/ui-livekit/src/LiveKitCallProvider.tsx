@@ -130,6 +130,7 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 	const remoteCameraTracks = useTracks([Track.Source.Camera], { room, onlySubscribed: true });
 	const remoteScreenTracks = useTracks([Track.Source.ScreenShare], { room, onlySubscribed: true });
 	const remoteAudioTracks = useTracks([Track.Source.Microphone], { room, onlySubscribed: true });
+	const screenAudioTracks = useTracks([Track.Source.ScreenShareAudio], { room });
 
 	// A participant's identity is their user id, which is what names their avatar.
 	const getUserAvatarPath = useUserAvatarPath();
@@ -154,6 +155,9 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 	const cameraStream = camEnabled ? localCameraTrack?.mediaStream : undefined;
 	const screenStream = screenEnabled ? localScreenPub?.track?.mediaStream : undefined;
 	const microphoneStream = localMicPub?.track?.mediaStream;
+	// Published only when the reader let the browser's picker share audio, so its absence means there is nothing to mute.
+	const localScreenAudioPub = screenAudioTracks.find((t) => t.participant.identity === localParticipant.identity)?.publication;
+	const screenAudioMuted = screenStream ? localScreenAudioPub?.isMuted : undefined;
 
 	const sendResolution = useSendResolution(localCameraTrack);
 	const videoQuality = useVideoQuality(room, camEnabled ? localCameraTrack : undefined, sendResolution?.height);
@@ -201,6 +205,7 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 			muted: !micEnabled,
 			cameraOn: Boolean(cameraStream),
 			screenSharing: Boolean(screenStream),
+			screenAudioMuted,
 			handRaised: localHandRaised,
 			speakingWhileMuted,
 			sendResolution,
@@ -216,6 +221,7 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 			micEnabled,
 			cameraStream,
 			screenStream,
+			screenAudioMuted,
 			localHandRaised,
 			speakingWhileMuted,
 			sendResolution,
@@ -238,7 +244,11 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 				localParticipant.setCameraEnabled(!camEnabled).then(() => persistDevicePreference({ cam: !camEnabled }), onToggleError);
 			},
 			toggleScreenShare: () => {
-				localParticipant.setScreenShareEnabled(!screenEnabled).catch(onToggleError);
+				localParticipant.setScreenShareEnabled(!screenEnabled, { audio: true }).catch(onToggleError);
+			},
+			toggleScreenAudio: () => {
+				const track = localParticipant.getTrackPublication(Track.Source.ScreenShareAudio)?.audioTrack;
+				(track?.isMuted ? track.unmute() : track?.mute())?.catch(onToggleError);
 			},
 			toggleHand,
 			sendReaction,
