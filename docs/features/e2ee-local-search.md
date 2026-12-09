@@ -46,8 +46,8 @@ The contract:
   `backfillDone`) in the index. Thus the work survives a restart.
 - `listRooms` gives the rooms that have rows, so the web client can remove the rooms that the user left while the index
   was closed.
-- `wipe()` deletes the open index. `wipe({ userId })` with no open index (E2EE locked) deletes the index of that user.
-  The desktop app checks that user against the login session.
+- `stats` and `wipe` are optional, and the web client does not call them. `wipe({ userId })` with no open index (E2EE
+  locked) deletes the index of that user; the desktop app checks that user against the login session.
 - `close` is optional. It closes the index and keeps it on disk, so the same user opens it again at the next login.
   Desktop versions without it close the index themselves at logout.
 - `onIndexEvent` is optional. A `lost` event tells that rows of the open index are gone: the user cleared the index, or
@@ -118,7 +118,7 @@ The session (`searchIndexSession.ts`) has five states: `closed`, `opening`, `ope
   deletes the index when the user turns the local search off.
 - E2EE is locked (keys loading, password needed). The session keeps the index closed.
 - The desktop app reports the index as `unavailable`. The session has no active index, so the crawler does not start
-  and the client requests no history for the index. `getUnavailableReason` gives the reason. A search in an encrypted
+  and the client requests no history for the index. A search in an encrypted
   room then shows the server results only, as in a browser. The search panel shows a warning that local search is off
   on this computer, with a button that opens the desktop settings.
 - E2EE stops (`DISABLED`, `NOT_STARTED`, `ERROR`). A logout ends in `DISABLED`. The session stops using the index and

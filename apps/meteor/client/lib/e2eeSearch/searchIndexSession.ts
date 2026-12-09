@@ -1,4 +1,6 @@
-import type { E2EESearchIndexEvent, E2EESearchUnavailableReason, ISearchIndexBackend } from '@rocket.chat/desktop-api';
+import type { E2EESearchIndexEvent, ISearchIndexBackend } from '@rocket.chat/desktop-api';
+
+import { searchIndexMethods } from './desktopSearchIndexBackend';
 
 /** Changes this label only with a new index schema: a new label makes every sealed index unreadable. */
 const WRAP_KEY_LABEL = 'Rocket.Chat E2EE search index wrap key v1';
@@ -58,8 +60,6 @@ export type SearchIndexSession = {
 	getStatus(): SearchIndexStatus;
 	/** Calls the listener each time `getStatus` changes. Returns the function that removes it. */
 	subscribeToStatus(listener: () => void): () => void;
-	/** Why the last open gave no index, while `getStatus` is `unavailable`. */
-	getUnavailableReason(): E2EESearchUnavailableReason | undefined;
 	/** Calls the listener each time `getActiveBackend` changes. Returns the function that removes it. */
 	subscribe(listener: () => void): () => void;
 	/** Reads `isAllowed` again: drops the open index when it went off, or opens the index when it came on. */
@@ -74,25 +74,16 @@ const readyStates = new Set(['READY', 'SAVE_PASSWORD']);
 /** E2EE is off in these states. `stopClient` (logout) ends in `DISABLED`. Key loading in between keeps the index. */
 const stoppedStates = new Set(['DISABLED', 'NOT_STARTED', 'ERROR']);
 
-const backendMethods = [
-	'open',
-	'upsert',
-	'remove',
-	'removeRoom',
-	'listRooms',
-	'search',
-	'getRoomState',
-	'setRoomState',
-	'stats',
-	'wipe',
-	'close',
-] as const satisfies readonly (keyof ISearchIndexBackend)[];
+const backendMethods = [...searchIndexMethods, 'close'] as const;
 
 /** The settings members, which the settings store calls on the backend itself. */
 type SettingsMethod = 'getSettings' | 'onSettingsChange' | 'indexRoom' | 'setRoomNames' | 'openSettings';
 
+/** The members that the web client never calls. */
+type Unused = 'stats' | 'wipe';
+
 /** A member of the backend that the session backend does not forward. */
-type NotForwarded = Exclude<keyof ISearchIndexBackend, (typeof backendMethods)[number] | 'onIndexEvent' | SettingsMethod>;
+type NotForwarded = Exclude<keyof ISearchIndexBackend, (typeof backendMethods)[number] | 'onIndexEvent' | SettingsMethod | Unused>;
 
 type BackendCall = (...args: unknown[]) => Promise<unknown>;
 
@@ -141,7 +132,6 @@ export const createSearchIndexSession = (
 	let openedFor: string | undefined;
 	let active: ActiveIndex | undefined;
 	let status: SearchIndexStatus = 'closed';
-	let unavailableReason: E2EESearchUnavailableReason | undefined;
 	let pending: Promise<void> = Promise.resolve();
 	const listeners = new Set<() => void>();
 
@@ -156,8 +146,7 @@ export const createSearchIndexSession = (
 
 	const statusListeners = new Set<() => void>();
 
-	const setStatus = (next: SearchIndexStatus, reason?: E2EESearchUnavailableReason) => {
-		unavailableReason = reason;
+	const setStatus = (next: SearchIndexStatus) => {
 		if (status === next) return;
 		status = next;
 		for (const listener of [...statusListeners]) listener();
@@ -219,7 +208,7 @@ export const createSearchIndexSession = (
 			// The OS keychain cannot protect the index: no index is open. The next open asks the desktop app again.
 			if (opened.unavailable) {
 				openedFor = undefined;
-				setStatus('unavailable', opened.unavailable);
+				setStatus('unavailable');
 				return;
 			}
 
@@ -276,7 +265,6 @@ export const createSearchIndexSession = (
 				statusListeners.delete(listener);
 			};
 		},
-		getUnavailableReason: () => (isOtherUser() ? undefined : unavailableReason),
 		subscribe: (listener) => {
 			listeners.add(listener);
 			return () => {

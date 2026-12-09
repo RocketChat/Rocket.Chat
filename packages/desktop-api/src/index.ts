@@ -165,9 +165,10 @@ export interface ISearchIndexBackend {
 	search(query: E2EESearchQuery): Promise<E2EESearchHit[]>;
 	getRoomState(rid: string): Promise<E2EESearchRoomState | undefined>;
 	setRoomState(rid: string, state: E2EESearchRoomState): Promise<void>;
-	stats(): Promise<E2EESearchStats>;
-	/** Deletes the open index. With a scope and no open index, deletes the index of that user. */
-	wipe(scope?: { userId: string }): Promise<void>;
+	/** The size of the open index. The web client does not call it. */
+	stats?(): Promise<E2EESearchStats>;
+	/** Deletes the open index. With a scope and no open index, deletes the index of that user. The web client does not call it. */
+	wipe?(scope?: { userId: string }): Promise<void>;
 	/** Closes the open index and keeps it on disk for the next login. Desktop versions without it close the index at logout. */
 	close?(): Promise<void>;
 	/** Calls the listener when the index changed outside this page or lost rows. Desktop versions without it send no event. */

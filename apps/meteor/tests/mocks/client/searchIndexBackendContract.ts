@@ -30,7 +30,7 @@ const ids = async (backend: ISearchIndexBackend, query: Parameters<ISearchIndexB
  */
 export const describeSearchIndexBackendContract = (
 	name: string,
-	createBackend: () => Promise<ISearchIndexBackend>,
+	createBackend: () => Promise<ISearchIndexBackend & Required<Pick<ISearchIndexBackend, 'stats' | 'wipe'>>>,
 	{ describe, it, expect }: SearchIndexBackendContractRunner,
 ): void => {
 	const openBackend = async () => {

@@ -504,7 +504,6 @@ describe('createSearchIndexSession', () => {
 
 		expect(session.getActiveBackend()).toBeUndefined();
 		expect(session.getStatus()).toBe('unavailable');
-		expect(session.getUnavailableReason()).toBe('basic-text-backend');
 		// No index opened, so there is none to close.
 		expect(backend.close).not.toHaveBeenCalled();
 		expect(onError).not.toHaveBeenCalled();
@@ -527,10 +526,9 @@ describe('createSearchIndexSession', () => {
 		expect(backend.open).toHaveBeenCalledTimes(2);
 		expect(session.getActiveBackend()).toBeDefined();
 		expect(session.getStatus()).toBe('open');
-		expect(session.getUnavailableReason()).toBeUndefined();
 	});
 
-	it('forgets the unavailable reason at logout', async () => {
+	it('is closed, not unavailable, after a logout', async () => {
 		const backend = createBackend();
 		backend.open.mockResolvedValueOnce({ schemaVersion: 1, unavailable: 'no-encryption' });
 		const { source, setState } = createSource(privateKey);
@@ -541,7 +539,6 @@ describe('createSearchIndexSession', () => {
 		setState('DISABLED');
 
 		expect(session.getStatus()).toBe('closed');
-		expect(session.getUnavailableReason()).toBeUndefined();
 	});
 });
 
@@ -590,14 +587,14 @@ describe('createSearchIndexSession backend of one open', () => {
 		await session.whenSettled();
 		backend.upsert.mockClear();
 		backend.setRoomState.mockClear();
-		backend.wipe.mockClear();
+		backend.removeRoom.mockClear();
 
 		await expect(previous?.upsert([])).rejects.toThrow('The E2EE search index session has ended');
 		await expect(previous?.setRoomState('r1', { backfillDone: true })).rejects.toThrow();
-		await expect(previous?.wipe()).rejects.toThrow();
+		await expect(previous?.removeRoom('r1')).rejects.toThrow();
 		expect(backend.upsert).not.toHaveBeenCalled();
 		expect(backend.setRoomState).not.toHaveBeenCalled();
-		expect(backend.wipe).not.toHaveBeenCalled();
+		expect(backend.removeRoom).not.toHaveBeenCalled();
 
 		const beforeLogout = session.getActiveBackend();
 		expect(beforeLogout).toBeDefined();
@@ -606,10 +603,10 @@ describe('createSearchIndexSession backend of one open', () => {
 
 		await expect(beforeLogout?.upsert([])).rejects.toThrow('The E2EE search index session has ended');
 		await expect(beforeLogout?.listRooms()).rejects.toThrow();
-		await expect(beforeLogout?.wipe()).rejects.toThrow();
+		await expect(beforeLogout?.removeRoom('r1')).rejects.toThrow();
 		expect(backend.upsert).not.toHaveBeenCalled();
 		expect(backend.listRooms).not.toHaveBeenCalled();
-		expect(backend.wipe).not.toHaveBeenCalled();
+		expect(backend.removeRoom).not.toHaveBeenCalled();
 	});
 
 	it('passes the index events of the desktop app to the user of the session, and none after the session ends', async () => {

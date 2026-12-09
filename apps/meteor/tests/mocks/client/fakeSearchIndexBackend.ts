@@ -13,7 +13,7 @@ import {
 } from './searchIndexText';
 
 /** A search index for the unit tests, with the same contract as the desktop index. It writes nothing to disk. */
-export const createFakeSearchIndexBackend = (): ISearchIndexBackend => {
+export const createFakeSearchIndexBackend = (): ISearchIndexBackend & Required<Pick<ISearchIndexBackend, 'stats' | 'wipe'>> => {
 	let userId: string | undefined;
 	/** The user whose documents `docs` holds. It stays set after `close`, so the next user's open drops them. */
 	let owner: string | undefined;
