@@ -1,5 +1,5 @@
 ---
-status: draft
+status: planned
 standards: [XEP-0085, XEP-0030, XEP-0045, XEP-0115, RFC 6121]
 adrs: [0006, 0009, 0010, 0012, 0015]
 code: []
