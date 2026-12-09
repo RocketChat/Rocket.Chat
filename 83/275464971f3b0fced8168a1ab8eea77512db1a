@@ -1,0 +1,23 @@
+apps/meteor/server/settings/bots.ts
+  s_bb699ee5e6108a::t_dc44c2fc8d6693 5,11
+packages/i18n/src/locales/en.i18n.json
+  s_bb699ee5e6108a::t_6dbe3a6d695f4d 1238
+.changeset/bot-helpers-user-fields-deprecated.md
+  s_bb699ee5e6108a::t_a241f7eccc62b0 1-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "83275464971f3b0fced8168a1ab8eea77512db1a",
+  "prompts": {},
+  "sessions": {
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
