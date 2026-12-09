@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -13,6 +13,8 @@ describe('Message Converter', () => {
 		mock.module('../../../messages/insertMessage', { exports: { insertMessage } });
 		({ MessageConverter } = await import('./MessageConverter'));
 	});
+
+	after(() => mock.restoreAll());
 
 	beforeEach(() => {
 		insertMessage.reset();

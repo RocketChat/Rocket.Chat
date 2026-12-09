@@ -97,7 +97,7 @@ Coverage is collected in the `ci-test-e2e.yml` workflow:
 
 ## Unit tests (`apps/meteor`)
 
-`yarn testunit` runs client Jest tests and server `node:test` tests in parallel. Both must pass. The LCOV reports are `coverage/client/lcov.info` and `coverage/server/lcov.info` under `apps/meteor`. Server coverage uses nyc and excludes `*.test.ts` files.
+`yarn testunit` runs Jest (client tests and server `*.spec.ts` files) and the server `node:test` tests in parallel. Both must pass. The LCOV reports are under `apps/meteor`: `coverage/client/lcov.info` holds everything Jest covers, client and server, and `coverage/server/lcov.info` holds the `node:test` run. Server `node:test` coverage uses nyc and excludes `*.test.ts` files.
 
 ## Local development
 

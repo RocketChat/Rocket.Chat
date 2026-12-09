@@ -1,5 +1,5 @@
 import { rejects } from 'node:assert/strict';
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import type { IAppsMessage } from '@rocket.chat/apps';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -28,6 +28,8 @@ describe('The AppMessagesConverter instance', () => {
 		});
 		({ AppMessagesConverter } = await import('./messages'));
 	});
+
+	after(() => mock.restoreAll());
 
 	let messagesConverter: InstanceType<typeof AppMessagesConverter>;
 	let messagesMock: MessagesMock;

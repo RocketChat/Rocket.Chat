@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -26,6 +26,8 @@ describe('JWTHelper', () => {
 		mock.module('jsrsasign', { exports: { default: jsrsasignStub } });
 		({ generateJWT, validateAndDecodeJWT } = await import('./JWTHelper'));
 	});
+
+	after(() => mock.restoreAll());
 
 	beforeEach(() => {
 		jsrsasignStub.KJUR.jws.IntDate.get.reset();
