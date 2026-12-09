@@ -57,6 +57,9 @@ const ALLOWED_TOOL_NAMES = new Set<string>([
 	'get_chat_syncMessages',
 	'get_chat_syncThreadMessages',
 	'get_chat_syncThreadsList',
+	// channels and groups — reading
+	'get_channels_files',
+	'get_groups_files',
 	// custom user status
 	'get_custom_user_status_list',
 	// direct messages — reading
@@ -74,6 +77,7 @@ const ALLOWED_TOOL_NAMES = new Set<string>([
 	'get_rooms_autocomplete_channelAndPrivate',
 	'get_rooms_get',
 	'get_rooms_getDiscussions',
+	'get_rooms_getFile',
 	'get_rooms_info',
 	'get_rooms_isMember',
 	'get_rooms_membersOrderedByRole',
@@ -138,6 +142,7 @@ const ALLOWED_TOOL_NAMES = new Set<string>([
 	'post_rooms_open',
 	'post_rooms_saveDraft',
 	'post_rooms_saveRoomSettings',
+	'post_rooms_sendFile',
 	'post_rooms_unbanUser',
 	'post_rooms_unmuteUser',
 	// subscriptions — writing
