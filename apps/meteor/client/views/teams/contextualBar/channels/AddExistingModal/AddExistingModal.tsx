@@ -1,6 +1,5 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 import {
-	Box,
 	Button,
 	Field,
 	FieldLabel,
@@ -20,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 
 import RoomsAvailableForTeamsAutoComplete from './RoomsAvailableForTeamsAutoComplete';
 import AbacAttributesRemovalWarning from '../../../../../components/ABAC/AbacAttributesRemovalWarning';
+import ModalCalloutContent from '../../../../../components/ModalCalloutContent';
 
 type AddExistingModalFormData = {
 	rooms: IRoom['_id'][];
@@ -87,9 +87,9 @@ const AddExistingModal = ({ teamId, onClose, reload }: AddExistingModalProps) =>
 				onCancel={onClose}
 				onClose={onClose}
 			>
-				<Box paddingBlockStart={16}>
+				<ModalCalloutContent>
 					<AbacAttributesRemovalWarning roomNames={abacRoomNames} />
-				</Box>
+				</ModalCalloutContent>
 			</GenericModal>
 		);
 	}
@@ -101,18 +101,16 @@ const AddExistingModal = ({ teamId, onClose, reload }: AddExistingModalProps) =>
 				<ModalClose onClick={onClose} />
 			</ModalHeader>
 			<ModalContent>
-				<Box paddingBlockEnd={24}>
-					<Field>
-						<FieldLabel>{t('Channels')}</FieldLabel>
-						<Controller
-							control={control}
-							name='rooms'
-							render={({ field: { value, onChange } }) => (
-								<RoomsAvailableForTeamsAutoComplete value={value} onChange={onChange} onAbacRoomsChange={setAbacRoomNames} />
-							)}
-						/>
-					</Field>
-				</Box>
+				<Field>
+					<FieldLabel>{t('Channels')}</FieldLabel>
+					<Controller
+						control={control}
+						name='rooms'
+						render={({ field: { value, onChange } }) => (
+							<RoomsAvailableForTeamsAutoComplete value={value} onChange={onChange} onAbacRoomsChange={setAbacRoomNames} />
+						)}
+					/>
+				</Field>
 			</ModalContent>
 			<ModalFooter>
 				<ModalFooterControllers>

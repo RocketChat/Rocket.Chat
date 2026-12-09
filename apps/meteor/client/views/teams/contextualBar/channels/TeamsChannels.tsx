@@ -1,6 +1,6 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 import type { SelectOption } from '@rocket.chat/fuselage';
-import { Box, Select, Throbber, ButtonGroup, Button, Text } from '@rocket.chat/fuselage';
+import { Select, ButtonGroup, Button } from '@rocket.chat/fuselage';
 import { useStableCallback, useAutoFocus, useDebouncedCallback } from '@rocket.chat/fuselage-hooks';
 import {
 	VirtualizedScrollbars,
@@ -11,6 +11,7 @@ import {
 	ContextualbarContent,
 	ContextualbarFooter,
 	ContextualbarEmptyContent,
+	ContextualbarSkeletonContent,
 	ContextualbarSection,
 	ContextualbarDialog,
 } from '@rocket.chat/ui-client';
@@ -20,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 
 import TeamsChannelItem from './TeamsChannelItem';
+import ContextualbarListSummary from '../../../../components/ContextualbarListSummary';
 import { FilterBar, FilterBarFilters, FilterBarSearch } from '../../../../components/FilterBar';
 import InfiniteListAnchor from '../../../../components/InfiniteListAnchor';
 import ListViewport from '../../../../components/ListViewport';
@@ -97,20 +99,12 @@ const TeamsChannels = ({
 					</FilterBarFilters>
 				</FilterBar>
 			</ContextualbarSection>
-			<ContextualbarContent flush spaced>
-				{loading && (
-					<Box paddingInline={24} paddingBlock={12}>
-						<Throbber size='x12' />
-					</Box>
-				)}
+			<ContextualbarContent flush spaced={!loading}>
+				{loading && <ContextualbarSkeletonContent />}
 				{!loading && channels.length === 0 && <ContextualbarEmptyContent title={t('No_channels_in_team')} />}
 				{!loading && channels.length > 0 && (
 					<>
-						<Box paddingInline={24} paddingBlockStart={4} paddingBlockEnd={8}>
-							<Text is='span' color='hint' fontScale='p2'>
-								{t('Showing_current_of_total', { current: channels.length, total })}
-							</Text>
-						</Box>
+						<ContextualbarListSummary>{t('Showing_current_of_total', { current: channels.length, total })}</ContextualbarListSummary>
 						<ListViewport role='list'>
 							<VirtualizedScrollbars>
 								<Virtuoso
