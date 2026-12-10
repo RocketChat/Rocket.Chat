@@ -43,7 +43,7 @@ DDP server claims its endpoints. Any other upgrade goes to Meteor's server.
 
 ## Client files
 
-The root app serves the web client's files with the `send` package (`server/lib/http/clientFiles.ts`): `apps/meteor/_public/`
+The root app serves the web client's files with the `serve-static` package (`server/lib/http/clientFiles.ts`): `apps/meteor/_public/`
 and the Vite chunks under `/bundle/`. They come from `bundle/programs/client` in a server bundle and from
 `apps/meteor/_public` under `yarn dev`, whose dev server proxies `/assets` to the server. At startup the server lists that directory. Only a file on the list, with
 the exact case, is served; dotfiles and files behind a link to a directory are not. Any other path outside `/bundle/` goes on to the next route, which ends at the client page.

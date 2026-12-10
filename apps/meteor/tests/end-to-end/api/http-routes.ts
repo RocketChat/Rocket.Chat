@@ -780,7 +780,7 @@ describe('[HTTP routes outside the REST API]', () => {
 		it('serves the bundle chunks named in the page as immutable', async () => {
 			const res = await request.get(chunk).buffer(true).expect(200);
 
-			expect(res.headers).to.have.property('content-type', 'application/javascript; charset=utf-8');
+			expect(res.headers).to.have.property('content-type', 'text/javascript; charset=utf-8');
 			expect(res.headers).to.have.property('cache-control', 'public, max-age=31536000, immutable');
 		});
 

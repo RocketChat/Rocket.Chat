@@ -186,7 +186,7 @@ describe('serveClientFile', () => {
 
 			expect(res.status, target).to.equal(200);
 			expect(res.headers, target).to.include({
-				'content-type': 'application/javascript; charset=utf-8',
+				'content-type': 'text/javascript; charset=utf-8',
 				'cache-control': 'public, max-age=31536000, immutable',
 			});
 		}

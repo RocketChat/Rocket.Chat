@@ -4,7 +4,7 @@ import path from 'node:path';
 import { RESPONSE_ALREADY_SENT } from '@rocket.chat/http-router';
 import type { HttpBindings } from '@rocket.chat/http-router';
 import type { Context } from 'hono';
-import send from 'send';
+import serveStatic from 'serve-static';
 
 import { fallbackUrlUnder, pathnameOf, routePatternUnder } from './fallbackUrl';
 import { httpApp } from './httpServer';
@@ -58,6 +58,10 @@ const listFiles = (dir: string): Set<string> => {
 const dir = clientFilesDir();
 const files = listFiles(dir);
 
+const serveOptions = { index: false, redirect: false, fallthrough: false, dotfiles: 'allow', lastModified: false } as const;
+const serveFile = serveStatic(dir, { ...serveOptions, maxAge: 0 });
+const serveBundleFile = serveStatic(dir, { ...serveOptions, maxAge: '1y', immutable: true });
+
 const isBundlePath = (relativePath: string) => /^bundle(\/|$)/.test(relativePath);
 
 const decodedPath = (relativePath: string): string | undefined => {
@@ -90,14 +94,14 @@ export const serveClientFile = (c: RootContext, relativePath: string): Response 
 	}
 
 	const { incoming, outgoing } = c.env;
-	send(incoming, path.join(dir, filePath), {
-		maxAge: bundle ? '1y' : 0,
-		immutable: bundle,
-		lastModified: false,
-		dotfiles: 'allow',
-		index: false,
-	})
-		.on('error', (err: NodeJS.ErrnoException & { status: number; headers?: Record<string, string> }) => {
+	const request = Object.create(incoming, { url: { value: `/${relativePath}` } });
+	(bundle ? serveBundleFile : serveFile)(
+		request,
+		outgoing,
+		(err?: NodeJS.ErrnoException & { status: number; headers?: Record<string, string> }) => {
+			if (!err) {
+				return;
+			}
 			if (err.code) {
 				SystemLogger.error({ msg: 'Could not read a web client file', filePath, err });
 			}
@@ -106,8 +110,8 @@ export const serveClientFile = (c: RootContext, relativePath: string): Response 
 				return;
 			}
 			outgoing.writeHead(err.status, err.headers).end();
-		})
-		.pipe(outgoing);
+		},
+	);
 	return RESPONSE_ALREADY_SENT;
 };
 
