@@ -6,6 +6,7 @@ import { Content } from './GalleryContent';
 import { FormsContent } from './GalleryForms';
 import { MarkdownContent } from './GalleryMarkdown';
 import { UiKitContent } from './GalleryUiKit';
+import { useTheme } from './chat/theme';
 
 type Tab = 'fuselage' | 'forms' | 'markdown' | 'uikit';
 
@@ -16,15 +17,16 @@ const tabs = [
 	['uikit', 'UiKit'],
 ] as const;
 
-export function Gallery() {
+export function Gallery({ onBack }: { onBack?: () => void }) {
 	const [tab, setTab] = useState<Tab>('fuselage');
+	const theme = useTheme();
 
 	return (
-		<FuselageHost title='Component Catalog'>
+		<FuselageHost title='Component Catalog' onBack={onBack}>
 			<View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingBottom: 8 }}>
 				{tabs.map(([t, label]) => (
 					<Pressable key={t} onPress={() => setTab(t)}>
-						<RNText style={{ fontSize: 15, fontWeight: tab === t ? '700' : '400', color: tab === t ? '#1d74f5' : '#6c727a' }}>
+						<RNText style={{ fontSize: 15, fontWeight: tab === t ? '700' : '400', color: tab === t ? theme.accent : theme.textSecondary }}>
 							{label}
 						</RNText>
 					</Pressable>
