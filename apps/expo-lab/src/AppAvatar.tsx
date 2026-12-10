@@ -1,6 +1,5 @@
-import { Avatar } from '@rocket.chat/fuselage';
 import { useEffect, useState, type ReactNode } from 'react';
-import { View, type LayoutChangeEvent } from 'react-native';
+import { Image, View, type LayoutChangeEvent } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { measure, note } from './layoutDebug';
@@ -87,7 +86,7 @@ export function AppAvatar({ url, size = 'x36', rounded = false }: Props) {
 	if (local || (state.done && !state.xml)) {
 		return (
 			<Slot size={size} rounded={rounded}>
-				<Avatar url={url} size={size} rounded={rounded} />
+				<Image source={{ uri: url }} style={{ width: px[size], height: px[size] }} />
 			</Slot>
 		);
 	}
