@@ -99,12 +99,8 @@ export const serveClientFile = (c: RootContext, relativePath: string): Response 
 	return RESPONSE_ALREADY_SENT;
 };
 
-httpApp.on(['GET', 'HEAD'], routePatternUnder(''), (c, next) => {
+httpApp.on(['GET', 'HEAD'], [routePatternUnder(''), '/favicon.ico'], (c, next) => {
 	const url = fallbackUrlUnder(c.env.incoming.url, '');
 	const response = url === undefined ? undefined : serveClientFile(c, pathnameOf(url).slice(1));
 	return response ?? next();
 });
-
-if (__meteor_runtime_config__.ROOT_URL_PATH_PREFIX) {
-	httpApp.on(['GET', 'HEAD'], '/favicon.ico', (c, next) => serveClientFile(c, 'favicon.ico') ?? next());
-}
