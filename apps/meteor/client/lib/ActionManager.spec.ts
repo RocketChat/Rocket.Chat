@@ -196,6 +196,69 @@ describe('emitInteraction', () => {
 
 		expect(sdk.rest.post).not.toHaveBeenCalled();
 	});
+
+	describe('a modal opened in answer to closing or submitting a view', () => {
+		const setup = () => {
+			const closes: jest.Mock[] = [];
+			jest.mocked(imperativeModal.push).mockReset();
+			jest.mocked(imperativeModal.push).mockImplementation((() => {
+				const close = jest.fn();
+				closes.push(close);
+				return { close };
+			}) as never);
+
+			const actionManager = new ActionManager({} as ContextType<typeof RouterContext>);
+			actionManager.openView('modal', view);
+
+			return { actionManager, closes };
+		};
+
+		const answerWithModal = (opened: UiKit.ModalView) =>
+			jest.mocked(sdk.rest.post).mockImplementation((async (_url: string, body: { triggerId: string }) => ({
+				type: 'modal.open',
+				triggerId: body.triggerId,
+				appId,
+				view: opened,
+			})) as never);
+
+		it('keeps the replacement open when a close is answered with a modal reusing the closed view id', async () => {
+			const { actionManager, closes } = setup();
+			answerWithModal({ ...view, title: { type: 'plain_text', text: 'Replacement' } });
+
+			await actionManager.emitInteraction(appId, {
+				type: 'viewClosed',
+				payload: { viewId: view.id, view, isCleared: false },
+			} as never);
+
+			expect(closes).toHaveLength(2);
+			expect(closes[0]).toHaveBeenCalledTimes(1);
+			expect(closes[1]).not.toHaveBeenCalled();
+		});
+
+		it('keeps the replacement open when a submit is answered with a modal reusing the submitted view id', async () => {
+			const { actionManager, closes } = setup();
+			answerWithModal({ ...view, title: { type: 'plain_text', text: 'Replacement' } });
+
+			await actionManager.emitInteraction(appId, { type: 'viewSubmit', viewId: view.id, payload: { view, state: {} } } as never);
+
+			expect(closes).toHaveLength(2);
+			expect(closes[1]).not.toHaveBeenCalled();
+		});
+
+		it('closes the closed view when the answer opens a modal under a different id', async () => {
+			const { actionManager, closes } = setup();
+			answerWithModal({ ...view, id: 'other-modal-id' });
+
+			await actionManager.emitInteraction(appId, {
+				type: 'viewClosed',
+				payload: { viewId: view.id, view, isCleared: false },
+			} as never);
+
+			expect(closes).toHaveLength(2);
+			expect(closes[0]).toHaveBeenCalledTimes(1);
+			expect(closes[1]).not.toHaveBeenCalled();
+		});
+	});
 });
 
 describe('suggestOptions', () => {
