@@ -56,6 +56,7 @@ export class MucService {
 		const roomJid = `${params.roomId}@${this.deps.config.mucDomain}`;
 		const room = new MucRoom({
 			roomJid,
+			occupantIdSecret: this.deps.config.occupantIdSecret,
 			subject: params.subject,
 			subjectLabel: params.subjectLabel,
 			settings: params.settings,

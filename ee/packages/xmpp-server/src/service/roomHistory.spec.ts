@@ -71,7 +71,8 @@ describe('XMPPServerService room history (fmn-spiral-6 history)', () => {
 		expect(findVisibleUserMessagesPage).toHaveBeenCalledWith(clearance, 'r1', { limit: 20, newestFirst: true }, expect.anything());
 		// A remote author is named by the nick they last used, a local one by their username
 		expect(history).toEqual([
-			{ id: 'm1', nick: 'Ali', body: 'first', ts: stored[1].ts },
+			// The author's JID gives each message its occupant id (fmn-spiral-6 occupant-id R2); a local author has none while the server is off
+			{ id: 'm1', nick: 'Ali', authorJid: 'alice@remote.tld', body: 'first', ts: stored[1].ts },
 			{ id: 'm2', nick: 'bob', body: 'second', ts: stored[0].ts },
 		]);
 	});

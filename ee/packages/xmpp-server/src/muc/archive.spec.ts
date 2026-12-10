@@ -4,7 +4,7 @@ import type Element from 'ltx/lib/Element';
 import { MucRoom } from './MucRoom';
 import type { MucRoomDeps } from './MucRoom';
 import { MucService } from './MucService';
-import { DEFAULT_ARCHIVE_PAGE, MAX_ARCHIVE_PAGE, parseArchiveQuery } from './archive';
+import { DEFAULT_ARCHIVE_PAGE, MAX_ARCHIVE_PAGE, buildArchiveResult, parseArchiveQuery } from './archive';
 import { resolveConfig } from '../config';
 import type { MucArchivedMessage } from '../config';
 import { buildDiscoReply } from '../iq/disco';
@@ -171,5 +171,15 @@ describe('archive queries (fmn-spiral-6 history)', () => {
 			?.getChildren('feature')
 			.map((feature) => feature.attrs.var);
 		expect(features).toContain(MAM);
+	});
+});
+
+describe('buildArchiveResult (fmn-spiral-6 occupant-id R2)', () => {
+	it('carries the occupant id of the author inside the forwarded message', () => {
+		const message: MucArchivedMessage = { id: 'm1', nick: 'carol', body: 'hi', ts: new Date('2026-12-10T10:00:00Z') };
+		const result = buildArchiveResult({ roomJid: 'team@conference.rc.tld', to: 'alice@remote.tld/pc', message, occupantId: 'occ-1' });
+		const forwarded = result.getChild('result')?.getChild('forwarded')?.getChild('message');
+
+		expect(forwarded?.getChild('occupant-id', 'urn:xmpp:occupant-id:0')?.attrs.id).toBe('occ-1');
 	});
 });

@@ -267,6 +267,64 @@ describe('MucRoom', () => {
 		expect(stranger.getChild('error')?.getChild('not-acceptable')).toBeDefined();
 	});
 
+	describe('occupant ids (fmn-spiral-6 occupant-id)', () => {
+		const NS_OCCUPANT_ID = 'urn:xmpp:occupant-id:0';
+		const idIn = (stanza: Element | undefined) => stanza?.getChild('occupant-id', NS_OCCUPANT_ID)?.attrs.id as string | undefined;
+
+		it('stamps one id per account on its presence and messages, whatever the resource, and gives others their own (R2)', async () => {
+			const { room, sent } = setup(undefined, { occupantIdSecret: 'secret' });
+			room.addLocalOccupant({ nick: 'carol', realJid: 'carol@rc.tld/rocketchat' });
+			await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+			await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+			sent.length = 0;
+
+			await room.handleGroupchatMessage(p(`<message from='alice@remote.tld/pc' to='${ROOM}' type='groupchat' id='g1'><body>hi</body></message>`));
+			await room.handleLeave(p(`<presence from='alice@remote.tld/pc' to='${ROOM}/alice' type='unavailable'/>`));
+			await room.handleJoin(join('alice@remote.tld/phone', 'alice2'));
+
+			const fromAlice = sent.filter((s) => s.attrs.to === 'bob@remote.tld/pc' && /\/alice2?$/.test(s.attrs.from));
+			const ids = new Set(fromAlice.map(idIn));
+			expect(fromAlice.length).toBeGreaterThanOrEqual(3);
+			expect(ids.size).toBe(1);
+			const [aliceId] = ids;
+			expect(aliceId).toBeDefined();
+			expect(aliceId).not.toContain('alice');
+
+			await room.broadcastFromLocal({ fromNick: 'carol', body: 'from Rocket.Chat', id: 'm9' });
+			const fromCarol = sent.find((s) => s.attrs.from === `${ROOM}/carol` && s.name === 'message');
+			expect(idIn(fromCarol)).toBeDefined();
+			expect(idIn(fromCarol)).not.toBe(aliceId);
+		});
+
+		it('gives the same account a different id in another room, and none without the secret (R2)', async () => {
+			const first = setup(undefined, { occupantIdSecret: 'secret' });
+			const other = new MucRoom({ roomJid: 'other@conference.rc.tld', send: (stanza) => first.sent.push(stanza), emit: () => undefined, occupantIdSecret: 'secret' });
+			const plain = setup();
+			await first.room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+			await other.handleJoin(p(`<presence from='alice@remote.tld/pc' to='other@conference.rc.tld/alice'><x xmlns='http://jabber.org/protocol/muc'/></presence>`));
+			await plain.room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+
+			const selfId = (stanzas: Element[], roomJid: string) => idIn(stanzas.find((s) => s.name === 'presence' && s.attrs.from === `${roomJid}/alice`));
+			expect(selfId(first.sent, ROOM)).toBeDefined();
+			expect(selfId(first.sent, 'other@conference.rc.tld')).not.toBe(selfId(first.sent, ROOM));
+			expect(selfId(plain.sent, ROOM)).toBeUndefined();
+		});
+
+		it('stamps history sent on join with the id of each author (R2)', async () => {
+			const { room, sent } = setup(undefined, {
+				occupantIdSecret: 'secret',
+				history: async () => [{ id: 'h1', nick: 'carol', authorJid: 'carol@rc.tld', body: 'earlier', ts: new Date('2026-12-10T10:00:00Z') }],
+			});
+			room.addLocalOccupant({ nick: 'carol', realJid: 'carol@rc.tld/rocketchat' });
+			await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+			const history = sent.find((s) => s.name === 'message' && s.getChildText('body') === 'earlier');
+			const carolPresence = sent.find((s) => s.name === 'presence' && s.attrs.from === `${ROOM}/carol`);
+
+			expect(idIn(history)).toBeDefined();
+			expect(idIn(history)).toBe(idIn(carolPresence));
+		});
+	});
+
 	it('does not deliver stanzas to local (virtual) occupants but keeps them in the roster', async () => {
 		const { room, sent } = setup();
 		room.addLocalOccupant({ nick: 'carol', realJid: 'carol@rc.tld' });

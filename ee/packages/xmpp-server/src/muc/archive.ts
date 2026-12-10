@@ -2,7 +2,7 @@ import type Element from 'ltx/lib/Element';
 
 import type { MucArchivedMessage } from '../config';
 import { xml } from '../xml/build';
-import { NS_DATA_FORMS, NS_DELAY, NS_FORWARD, NS_MAM, NS_RSM } from '../xml/namespaces';
+import { NS_DATA_FORMS, NS_DELAY, NS_FORWARD, NS_MAM, NS_OCCUPANT_ID, NS_RSM } from '../xml/namespaces';
 import { securityLabelChildren } from '../xml/securityLabel';
 
 /** The page a query asks for when it names no size, and the largest it may ask for (fmn-spiral-6 history R6) */
@@ -85,8 +85,10 @@ export function buildArchiveResult(params: {
 	queryId?: string;
 	message: MucArchivedMessage;
 	securityLabel?: Element;
+	/** XEP-0421 */
+	occupantId?: string;
 }): Element {
-	const { roomJid, to, queryId, message, securityLabel } = params;
+	const { roomJid, to, queryId, message, securityLabel, occupantId } = params;
 	return xml(
 		'message',
 		{ from: roomJid, to },
@@ -102,6 +104,7 @@ export function buildArchiveResult(params: {
 					{ xmlns: 'jabber:client', from: `${roomJid}/${message.nick}`, type: 'groupchat' },
 					xml('body', {}, message.body),
 					securityLabelChildren(securityLabel),
+					occupantId ? xml('occupant-id', { xmlns: NS_OCCUPANT_ID, id: occupantId }) : undefined,
 				),
 			),
 		),

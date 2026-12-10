@@ -42,6 +42,8 @@ export type MucArchivedMessage = {
 	/** The archive id: the message's Rocket.Chat `_id` (ADR 0016) */
 	id: string;
 	nick: string;
+	/** The author's JID, from which the room gives the message its occupant id (fmn-spiral-6 occupant-id R2) */
+	authorJid?: string;
 	body: string;
 	ts: Date;
 	securityLabel?: Element;
@@ -152,6 +154,8 @@ export type XMPPServerConfig = TlsRequirement & {
 	dialbackEnabled?: boolean;
 	/** An ephemeral random secret is generated when omitted. */
 	dialbackSecret?: string;
+	/** Keeps hosted rooms' occupant ids (XEP-0421) the same across restarts; an ephemeral random secret when omitted. */
+	occupantIdSecret?: string;
 	/** Offer/attempt SASL EXTERNAL when TLS material is available. */
 	saslExternalEnabled?: boolean;
 	/** Hosted MUC service subdomain. */
@@ -259,6 +263,7 @@ export function resolveConfig(config: XMPPServerConfig): ResolvedXMPPServerConfi
 		requireTls,
 		dialbackEnabled: config.dialbackEnabled ?? XMPP_SERVER_DEFAULTS.dialbackEnabled,
 		dialbackSecret: config.dialbackSecret || crypto.randomBytes(32).toString('hex'),
+		occupantIdSecret: config.occupantIdSecret || crypto.randomBytes(32).toString('hex'),
 		saslExternalEnabled: (config.saslExternalEnabled ?? XMPP_SERVER_DEFAULTS.saslExternalEnabled) && !!config.tls,
 		mucSubdomain,
 		mucDomain: normalizeDomain(`${mucSubdomain}.${domain}`),

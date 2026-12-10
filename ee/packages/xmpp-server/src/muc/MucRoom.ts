@@ -4,6 +4,7 @@ import type { MucDelegates } from '../config';
 import { buildAdminList, mayListRole, parseAdminQuery, roleChangeRefusal } from './admin';
 import type { MucAdminChange, MucAdminItem, MucAdminError } from './admin';
 import { buildArchiveFin, buildArchiveForm, buildArchiveResult, parseArchiveQuery } from './archive';
+import { occupantIdOf } from './occupantId';
 import { buildConfigForm, parseOwnerQuery } from './owner';
 import type { MucRegistrationOutcome } from './register';
 import { buildRegisterForm, buildRegistered, parseRegisterQuery } from './register';
@@ -66,6 +67,8 @@ export type MucRoomEvents = {
 export type MucRoomDeps = {
 	/** Full room JID: `<localpart>@<mucSubdomain>.<domain>`. */
 	roomJid: string;
+	/** Gives each account the same occupant id here across restarts (XEP-0421); no ids are given without it */
+	occupantIdSecret?: string;
 	subject?: string;
 	/** The XEP-0258 label sent with the subject */
 	subjectLabel?: Element;
@@ -679,14 +682,21 @@ export class MucRoom {
 			realJid: showsRealJid ? occupant.realJid : undefined,
 			affiliation: occupant.affiliation,
 			role: occupant.role,
+			occupantId: this.occupantIdOf(occupant.realJid),
 			...extra,
 		});
 	}
 
+	/** The XEP-0421 id this room gives `realJid`'s account (fmn-spiral-6 occupant-id R2) */
+	private occupantIdOf(realJid: string | undefined): string | undefined {
+		return realJid && this.deps.occupantIdSecret ? occupantIdOf(this.deps.occupantIdSecret, this.roomJid, realJid) : undefined;
+	}
+
 	private async broadcastMessage(message: BroadcastMessage): Promise<void> {
 		const securityLabel = this.carriedLabel(message.securityLabel);
+		const occupantId = this.occupantIdOf(this.occupants.get(message.fromNick)?.realJid);
 		for (const recipient of await this.recipientsFor(securityLabel)) {
-			this.deps.send(buildGroupchatMessage({ ...message, securityLabel, roomJid: this.roomJid, to: recipient.realJid }));
+			this.deps.send(buildGroupchatMessage({ ...message, securityLabel, occupantId, roomJid: this.roomJid, to: recipient.realJid }));
 		}
 	}
 
@@ -734,6 +744,7 @@ export class MucRoom {
 					securityLabel,
 					stanzaId: message.id,
 					delayedAt: message.ts,
+					occupantId: this.occupantIdOf(message.authorJid),
 				}),
 			);
 		}
@@ -789,7 +800,9 @@ export class MucRoom {
 			if (securityLabel && !(await cleared(securityLabel))) {
 				continue;
 			}
-			this.deps.send(buildArchiveResult({ roomJid: this.roomJid, to: requesterJid, queryId, message, securityLabel }));
+			this.deps.send(
+				buildArchiveResult({ roomJid: this.roomJid, to: requesterJid, queryId, message, securityLabel, occupantId: this.occupantIdOf(message.authorJid) }),
+			);
 			sent.push(message);
 		}
 		return buildArchiveFin(iq, sent, page.complete);

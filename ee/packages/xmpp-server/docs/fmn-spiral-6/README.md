@@ -36,6 +36,7 @@ change to this package since the security labels branch started.
 | 6.19 | Deleting messages over XMPP | none (XEP-0424; SREQ-64 and BA-121 constrain it) | done, [spec](message-retraction/spec.md): an author's delete reaches the other side and an XMPP user's retraction deletes their message here, under the workspace's own delete settings; moderator deletes stay local (PM decision 2026-12-09, from hand test H10) |
 | 6.20 | Presence that stays current | SREQ-130, 1233 | done, [spec](presence/spec.md): probes from direct-message partners answered, presence sent on approving a subscription, a contact available while any of their clients is (from hand tests H11, H12) |
 | 6.21 | Clients find out they left a hosted room | none (XEP-0045, XEP-0410) | done, [spec](room-rejoin/spec.md): a message from a non-occupant is refused with `not-acceptable` and the room answers self-pings, so a client that lost its place joins again (from the 2026-12-10 `fmn-secret` hand test) |
+| 6.22 | Occupant ids in hosted rooms | none (XEP-0421, XEP-0359) | done, [spec](occupant-id/spec.md): hosted rooms advertise stanza ids and occupant ids and stamp a stable, opaque id per account on presences, live messages, history and archive results, which clients need to retract there (from hand tests H14, H15 in fmn-lobby) |
 
 Every requirement of the service instructions, read line by line, is traced in the
 [conformance matrix](conformance.md). Administrators start from the

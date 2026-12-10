@@ -57,6 +57,12 @@ describe('buildDiscoReply', () => {
 		}
 	});
 
+	it('advertises stanza ids and occupant ids in a hosted room, which clients need to retract there (fmn-spiral-6 occupant-id R1)', () => {
+		expect(features(buildDiscoReply(info('team@conference.rc.tld'), config, rooms, describeRoom))).toEqual(
+			expect.arrayContaining(['urn:xmpp:sid:0', 'urn:xmpp:occupant-id:0']),
+		);
+	});
+
 	it('marks a private room as members-only and hidden', () => {
 		const reply = buildDiscoReply(info('secret@conference.rc.tld'), config, rooms, describeRoom);
 		expect(features(reply)).toEqual(expect.arrayContaining(['muc_hidden', 'muc_membersonly']));

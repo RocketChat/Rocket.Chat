@@ -2,7 +2,7 @@ import type Element from 'ltx/lib/Element';
 
 import { xml } from '../xml/build';
 import { buildReplace } from '../xml/correction';
-import { NS_CONFERENCE, NS_DELAY, NS_MUC, NS_MUC_USER, NS_SID } from '../xml/namespaces';
+import { NS_CONFERENCE, NS_DELAY, NS_MUC, NS_MUC_USER, NS_OCCUPANT_ID, NS_SID } from '../xml/namespaces';
 import { buildRetraction } from '../xml/retraction';
 import { securityLabelChildren } from '../xml/securityLabel';
 
@@ -34,6 +34,8 @@ export function buildOccupantPresence(params: {
 	statusCodes?: MucStatusCode[];
 	/** Tells the occupant the room is gone, and why (XEP-0045 §10.9) */
 	destroyed?: { reason?: string };
+	/** XEP-0421 */
+	occupantId?: string;
 }): Element {
 	const item = xml('item', {
 		affiliation: params.affiliation,
@@ -49,7 +51,11 @@ export function buildOccupantPresence(params: {
 		x.cnode(xml('destroy', {}, params.destroyed.reason === undefined ? undefined : xml('reason', {}, params.destroyed.reason)));
 	}
 
-	return xml('presence', { from: `${params.roomJid}/${params.nick}`, to: params.to, type: params.type }, x);
+	return xml('presence', { from: `${params.roomJid}/${params.nick}`, to: params.to, type: params.type }, x, buildOccupantId(params.occupantId));
+}
+
+function buildOccupantId(id: string | undefined): Element | undefined {
+	return id ? xml('occupant-id', { xmlns: NS_OCCUPANT_ID, id }) : undefined;
 }
 
 /** Tells an occupant the room's configuration changed in a way that affects their privacy (XEP-0045 §10.2.1) */
@@ -75,6 +81,8 @@ export function buildGroupchatMessage(params: {
 	stanzaId?: string;
 	/** When the message was first sent, for a copy sent later (XEP-0203) */
 	delayedAt?: Date;
+	/** XEP-0421 */
+	occupantId?: string;
 }): Element {
 	return xml(
 		'message',
@@ -84,6 +92,7 @@ export function buildGroupchatMessage(params: {
 		buildRetraction(params.retractId),
 		securityLabelChildren(params.securityLabel),
 		params.stanzaId ? xml('stanza-id', { xmlns: NS_SID, id: params.stanzaId, by: params.roomJid }) : undefined,
+		buildOccupantId(params.occupantId),
 		params.delayedAt ? xml('delay', { xmlns: NS_DELAY, from: params.roomJid, stamp: params.delayedAt.toISOString() }) : undefined,
 	);
 }

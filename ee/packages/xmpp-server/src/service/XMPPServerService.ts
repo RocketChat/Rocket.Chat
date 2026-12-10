@@ -1037,6 +1037,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			domain: config.domain,
 			port: config.port,
 			mucSubdomain: config.mucSubdomain,
+			// The workspace's own lasting secret keeps occupant ids stable across restarts (fmn-spiral-6 occupant-id R2)
+			...(config.messageIdSecret && { occupantIdSecret: `occupant-id:${config.messageIdSecret}` }),
 			...(tlsProvided
 				? {
 						requireTls: true,
@@ -1246,10 +1248,12 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			if (message.securityLabel && this.securityLabelsOn && !securityLabel) {
 				continue;
 			}
+			const authorJid = message.u.username?.includes('@') ? message.u.username : message.u.username && this.addressOf(message.u);
 			archived.push({
 				id: message._id,
 				// A remote author's username is their JID and their name the nick they last used (ADR 0006, ADR 0015)
 				nick: (message.u.username?.includes('@') && message.u.name) || message.u.username || message.u._id,
+				...(authorJid && { authorJid }),
 				body: message.msg,
 				ts: message.ts,
 				...(securityLabel && { securityLabel }),
