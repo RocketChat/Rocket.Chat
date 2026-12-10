@@ -62,6 +62,24 @@ describe('BaseRuntimeSubprocessController', () => {
 		assert.strictEqual(spawnargs[timeoutArgIndex + 1], String((controller as unknown as { options: { timeout: number } }).options.timeout));
 	});
 
+	it('starts the subprocess with the timeout configured in APPS_ENGINE_RUNTIME_TIMEOUT', () => {
+		const previous = process.env.APPS_ENGINE_RUNTIME_TIMEOUT;
+		process.env.APPS_ENGINE_RUNTIME_TIMEOUT = '45000';
+
+		try {
+			const configured = new NodeRuntimeSubprocessController(manager, appPackage, appStorageItem);
+			const { args } = (configured as unknown as { buildProcessConfiguration(): { args: string[] } }).buildProcessConfiguration();
+
+			assert.strictEqual(args[args.indexOf('--requestTimeout') + 1], '45000');
+		} finally {
+			if (previous === undefined) {
+				delete process.env.APPS_ENGINE_RUNTIME_TIMEOUT;
+			} else {
+				process.env.APPS_ENGINE_RUNTIME_TIMEOUT = previous;
+			}
+		}
+	});
+
 	it('correctly identifies a call to the message bridge', { timeout: 15_000 }, async () => {
 		const messageBridge = manager.getBridges().getMessageBridge();
 		const doCreateSpy = mock.method(messageBridge, 'doCreate', () => Promise.resolve('random-message-id'));
