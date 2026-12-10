@@ -1,16 +1,7 @@
-import {
-	Box,
-	Icon,
-	PaletteStyleTag,
-	States,
-	StatesAction,
-	StatesActions,
-	StatesIcon,
-	StatesSubtitle,
-	StatesTitle,
-} from '@rocket.chat/fuselage';
+import { Icon, PaletteStyleTag, States, StatesAction, StatesActions, StatesIcon, StatesSubtitle, StatesTitle } from '@rocket.chat/fuselage';
 import { useCopyErrorReport, useThemeMode } from '@rocket.chat/ui-client';
 
+import FullPageState from './layout/FullPageState';
 import { Info } from '../../../rocketchat.info';
 import { router } from '../../providers/RouterProvider';
 
@@ -33,7 +24,7 @@ const AppErrorPage = ({ error, info }: AppErrorPageProps) => {
 	return (
 		<>
 			<PaletteStyleTag theme={theme} tagId='app-error-palette' />
-			<Box display='flex' justifyContent='center' height='full' backgroundColor='surface'>
+			<FullPageState>
 				<States>
 					<StatesIcon name='error-circle' />
 					<StatesTitle>Application Error</StatesTitle>
@@ -60,7 +51,7 @@ const AppErrorPage = ({ error, info }: AppErrorPageProps) => {
 						</StatesAction>
 					</StatesActions>
 				</States>
-			</Box>
+			</FullPageState>
 		</>
 	);
 };

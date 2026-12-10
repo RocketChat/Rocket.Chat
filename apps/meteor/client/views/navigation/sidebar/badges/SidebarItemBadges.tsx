@@ -1,5 +1,4 @@
 import { isInviteSubscription } from '@rocket.chat/core-typings';
-import { Box } from '@rocket.chat/fuselage';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 
 import UnreadBadge from './UnreadBadge';
@@ -17,11 +16,7 @@ const SidebarItemBadges = ({ room, roomTitle }: SidebarItemBadgesProps) => {
 	return (
 		<>
 			{showUnread && <UnreadBadge title={unreadTitle} roomTitle={roomTitle} variant={unreadVariant} total={unreadCount.total} />}
-			{isInviteSubscription(room) && (
-				<Box display='flex' marginBlockStart='x4'>
-					<InvitationBadge invitationDate={room.ts} />
-				</Box>
-			)}
+			{isInviteSubscription(room) && <InvitationBadge invitationDate={room.ts} />}
 		</>
 	);
 };

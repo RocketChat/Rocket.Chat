@@ -1,4 +1,4 @@
-import { Box, CardGroup } from '@rocket.chat/fuselage';
+import { CardGroup, Text } from '@rocket.chat/fuselage';
 import { PageScrollableContent, Page } from '@rocket.chat/ui-client';
 import { useAtLeastOnePermission, useSetting, useRole, usePermission } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +12,7 @@ import DocumentationCard from './cards/DocumentationCard';
 import JoinRoomsCard from './cards/JoinRoomsCard';
 import MobileAppsCard from './cards/MobileAppsCard';
 import HomeCardCell from './layout/HomeCardCell';
+import HomeHeadings from './layout/HomeHeadings';
 
 const CREATE_CHANNEL_PERMISSIONS = ['create-c', 'create-p'];
 
@@ -28,12 +29,14 @@ const DefaultHomePage = () => {
 		<Page color='default' background='tint'>
 			<HomePageHeader />
 			<PageScrollableContent>
-				<Box is='h2' fontScale='h1' marginBlock={20}>
-					{t('Welcome_to_workspace', { Site_Name: workspaceName || 'Rocket.Chat' })}
-				</Box>
-				<Box is='h3' fontScale='h3' marginBlock={16}>
-					{t('Some_ideas_to_get_you_started')}
-				</Box>
+				<HomeHeadings>
+					<Text is='h2' fontScale='h1'>
+						{t('Welcome_to_workspace', { Site_Name: workspaceName || 'Rocket.Chat' })}
+					</Text>
+					<Text is='h3' fontScale='h3'>
+						{t('Some_ideas_to_get_you_started')}
+					</Text>
+				</HomeHeadings>
 				<CardGroup wrap stretch>
 					{canAddUsers && (
 						<HomeCardCell>

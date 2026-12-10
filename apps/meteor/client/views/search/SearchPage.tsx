@@ -1,6 +1,13 @@
 import { AI_LICENSE_MODULE, MAX_SEARCH_ANSWER_MESSAGES } from '@rocket.chat/ai-search';
-import { Box, Button, Callout, Skeleton } from '@rocket.chat/fuselage';
-import { Page, PageScrollableContentWithShadow, useDocumentTitle, useFeaturePreview, useHasLicenseModule } from '@rocket.chat/ui-client';
+import { Button, ButtonGroup, Callout, Skeleton, Stack } from '@rocket.chat/fuselage';
+import {
+	GenericNoResults,
+	Page,
+	PageScrollableContentWithShadow,
+	useDocumentTitle,
+	useFeaturePreview,
+	useHasLicenseModule,
+} from '@rocket.chat/ui-client';
 import { useSearchParameter, useSetting } from '@rocket.chat/ui-contexts';
 import type { ReactElement } from 'react';
 import { useMemo } from 'react';
@@ -12,6 +19,7 @@ import SearchSourceResult from './SearchSourceResult';
 import { useAISearchAnswer } from './hooks/useAISearchAnswer';
 import { useAISearchResults } from './hooks/useAISearchResults';
 import AISearchErrorCallout from '../../components/AISearchErrorCallout';
+import ContentColumn from '../../components/ContentColumn';
 import ResultsLiveRegion from '../../components/ResultsLiveRegion';
 
 const getSearchCalloutFlags = ({
@@ -105,64 +113,64 @@ const SearchPage = (): ReactElement => {
 	return (
 		<Page background='tint'>
 			<PageScrollableContentWithShadow padding={24}>
-				<Box marginInline='auto' width='full' maxWidth='x800'>
-					<SearchResultsHeader query={debouncedQuery} filters={filters} />
-					{showCallouts && (
-						<Box display='flex' flexDirection='column' gap={16} marginBlockEnd={16}>
-							{showUpsell && (
-								<Callout type='info' icon='stars' title={t('Intelligent_Search_upsell_title')}>
-									{t('Intelligent_Search_upsell_description')}
-								</Callout>
+				<ContentColumn size='reading'>
+					<Stack gap='x40'>
+						<SearchResultsHeader query={debouncedQuery} filters={filters} />
+						{(showCallouts || debouncedQuery) && (
+							<Stack gap='x16'>
+								{showUpsell && (
+									<Callout type='info' icon='stars' title={t('Intelligent_Search_upsell_title')}>
+										{t('Intelligent_Search_upsell_description')}
+									</Callout>
+								)}
+								{showFeatureDisabled && (
+									<Callout type='warning' icon='warning' title={t('AI_Search_feature_disabled_title')}>
+										{t('AI_Search_feature_disabled_description')}
+									</Callout>
+								)}
+								{showSearchDisabled && (
+									<Callout type='warning' icon='warning' title={t('Intelligent_Search_disabled_title')}>
+										{t('Intelligent_Search_disabled_description')}
+									</Callout>
+								)}
+								{showNotConfigured && <AISearchErrorCallout role='alert' notConfigured />}
+								{searchError && <AISearchErrorCallout role='alert' error={searchError} onRetry={() => void refetchResults()} />}
+								{debouncedQuery && (
+									<SearchAnswerPanel
+										answer={answerResult.data?.answer}
+										provider={answerResult.data?.provider}
+										isLoading={answerResult.isFetching}
+										error={answerResult.error}
+										disabled={!canGenerateAnswer}
+										emptyReason={answerEmptyReason}
+										onRetry={() => void answerResult.refetch()}
+									/>
+								)}
+							</Stack>
+						)}
+						<Stack gap='x20'>
+							<ResultsLiveRegion shouldAnnounce={false} itemCount={intelligent.length} isLoading={isLoading} />
+							{isLoading && (
+								<Stack aria-busy='true'>
+									<Skeleton width='100%' />
+									<Skeleton width='100%' />
+									<Skeleton width='100%' />
+								</Stack>
 							)}
-							{showFeatureDisabled && (
-								<Callout type='warning' icon='warning' title={t('AI_Search_feature_disabled_title')}>
-									{t('AI_Search_feature_disabled_description')}
-								</Callout>
+							{debouncedQuery && !isLoading && !searchError && intelligent.length === 0 && <GenericNoResults />}
+							<Stack role='list' aria-label={t('Sources')}>
+								{intelligent.map((item) => (
+									<SearchSourceResult key={item._id} item={item} />
+								))}
+							</Stack>
+							{hasMoreResults && (
+								<ButtonGroup>
+									<Button onClick={loadMore}>{t('Show_more_messages')}</Button>
+								</ButtonGroup>
 							)}
-							{showSearchDisabled && (
-								<Callout type='warning' icon='warning' title={t('Intelligent_Search_disabled_title')}>
-									{t('Intelligent_Search_disabled_description')}
-								</Callout>
-							)}
-							{showNotConfigured && <AISearchErrorCallout role='alert' notConfigured />}
-							{searchError && <AISearchErrorCallout role='alert' error={searchError} onRetry={() => void refetchResults()} />}
-						</Box>
-					)}
-					{debouncedQuery && (
-						<SearchAnswerPanel
-							answer={answerResult.data?.answer}
-							provider={answerResult.data?.provider}
-							isLoading={answerResult.isFetching}
-							error={answerResult.error}
-							disabled={!canGenerateAnswer}
-							emptyReason={answerEmptyReason}
-							onRetry={() => void answerResult.refetch()}
-						/>
-					)}
-					<ResultsLiveRegion shouldAnnounce={false} itemCount={intelligent.length} isLoading={isLoading} />
-					{isLoading && (
-						<Box aria-busy={isLoading} display='flex' flexDirection='column' justifyContent='center'>
-							<Skeleton width='100%' />
-							<Skeleton width='100%' />
-							<Skeleton width='100%' />
-						</Box>
-					)}
-					{debouncedQuery && !isLoading && !searchError && intelligent.length === 0 && (
-						<Box display='flex' justifyContent='center' color='hint' padding={24}>
-							{t('No_results_found')}
-						</Box>
-					)}
-					<Box role='list' aria-label={t('Sources')}>
-						{intelligent.map((item) => (
-							<SearchSourceResult key={item._id} item={item} />
-						))}
-					</Box>
-					{hasMoreResults && (
-						<Box marginBlockStart={20}>
-							<Button onClick={loadMore}>{t('Show_more_messages')}</Button>
-						</Box>
-					)}
-				</Box>
+						</Stack>
+					</Stack>
+				</ContentColumn>
 			</PageScrollableContentWithShadow>
 		</Page>
 	);

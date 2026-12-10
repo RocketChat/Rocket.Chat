@@ -1,8 +1,8 @@
-import { Box, Divider } from '@rocket.chat/fuselage';
 import { usePermission } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
 import RoomListFiltersItem from './RoomListFiltersItem';
+import RoomListFilterGroup from './layout/RoomListFilterGroup';
 import { sidePanelFiltersConfig } from '../../contexts/RoomsNavigationContext';
 
 const OmnichannelFilters = () => {
@@ -15,16 +15,11 @@ const OmnichannelFilters = () => {
 	}
 
 	return (
-		<>
-			<Box role='tablist' aria-label={t('Omnichannel_filters')} aria-orientation='vertical'>
-				<RoomListFiltersItem group='inProgress' icon={sidePanelFiltersConfig.inProgress.icon} />
-				{canViewOmnichannelQueue && <RoomListFiltersItem group='queue' icon={sidePanelFiltersConfig.queue.icon} />}
-				<RoomListFiltersItem group='onHold' icon={sidePanelFiltersConfig.onHold.icon} />
-			</Box>
-			<Box paddingBlock={4} paddingInline={12}>
-				<Divider variation='light' flush />
-			</Box>
-		</>
+		<RoomListFilterGroup aria-label={t('Omnichannel_filters')}>
+			<RoomListFiltersItem group='inProgress' icon={sidePanelFiltersConfig.inProgress.icon} />
+			{canViewOmnichannelQueue && <RoomListFiltersItem group='queue' icon={sidePanelFiltersConfig.queue.icon} />}
+			<RoomListFiltersItem group='onHold' icon={sidePanelFiltersConfig.onHold.icon} />
+		</RoomListFilterGroup>
 	);
 };
 

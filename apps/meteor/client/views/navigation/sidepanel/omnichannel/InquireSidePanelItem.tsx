@@ -14,6 +14,7 @@ import { normalizeMessagePreview } from '../../../../lib/utils/normalizeMessageP
 import { useOmnichannelPriorities } from '../../../omnichannel/hooks/useOmnichannelPriorities';
 import SidePanelItem from '../SidepanelItem';
 import RoomMenu from '../SidepanelItem/RoomMenu';
+import SidePanelMessagePreview from '../layout/SidePanelMessagePreview';
 
 export type InquireSidePanelItemProps = {
 	room: LivechatInquiryLocalRecord;
@@ -64,7 +65,7 @@ const InquireSidePanelItem = ({ room, openedRoom, ...props }: InquireSidePanelIt
 			}
 			unread={highlighted}
 			time={time}
-			subtitle={message ? <span className='message-body--unstyled'>{message}</span> : null}
+			subtitle={message ? <SidePanelMessagePreview>{message}</SidePanelMessagePreview> : null}
 			badges={badges}
 			menu={menu}
 			{...props}
