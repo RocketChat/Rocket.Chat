@@ -1,5 +1,6 @@
+import { Button } from '@rocket.chat/fuselage';
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { ChatMessage } from '../types';
 import type { upsert } from './MessageRow';
@@ -60,9 +61,9 @@ export function Composer({ draft, onChangeText, onSend, onAttach, editing, onCan
 	return (
 		<View style={styles.wrapper}>
 			{editing && (
-				<TouchableOpacity onPress={onCancelEdit} style={styles.editingBanner} activeOpacity={0.7}>
+				<Pressable onPress={onCancelEdit} style={styles.editingBanner}>
 					<Text style={styles.editingText}>Editing — tap to cancel</Text>
-				</TouchableOpacity>
+				</Pressable>
 			)}
 			<View style={[styles.frame, editing && styles.frameEditing]}>
 				<TextInput
@@ -77,19 +78,12 @@ export function Composer({ draft, onChangeText, onSend, onAttach, editing, onCan
 				<View style={styles.toolbar}>
 					<View style={styles.toolbarActions}>
 						{onAttach && (
-							<TouchableOpacity onPress={onAttach} style={styles.actionButton} activeOpacity={0.6}>
-								<Text style={styles.actionIcon}>+</Text>
-							</TouchableOpacity>
+							<Button icon='plus' square size='small' onPress={onAttach} />
 						)}
+						<Button icon='emoji' square size='small' disabled />
+						<Button icon='bold' square size='small' disabled />
 					</View>
-					<TouchableOpacity
-						onPress={onSend}
-						style={[styles.sendButton, !canSend && styles.sendDisabled]}
-						activeOpacity={0.7}
-						disabled={!canSend}
-					>
-						<Text style={styles.sendIcon}>▶</Text>
-					</TouchableOpacity>
+					<Button variant='primary' icon='send' square size='small' onPress={onSend} disabled={!canSend} />
 				</View>
 			</View>
 		</View>
@@ -133,22 +127,4 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 		gap: 2,
 	},
-	actionButton: {
-		width: 32,
-		height: 32,
-		borderRadius: 4,
-		alignItems: 'center',
-		justifyContent: 'center',
-	},
-	actionIcon: { fontSize: 20, color: '#6c727a' },
-	sendButton: {
-		width: 32,
-		height: 32,
-		borderRadius: 4,
-		backgroundColor: '#1d74f5',
-		alignItems: 'center',
-		justifyContent: 'center',
-	},
-	sendDisabled: { opacity: 0.3 },
-	sendIcon: { fontSize: 14, color: '#fff' },
 });
