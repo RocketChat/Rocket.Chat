@@ -1,3 +1,4 @@
+import { useContext } from 'react';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import * as UiKit from '@rocket.chat/ui-kit';
@@ -5,9 +6,8 @@ import { Image, ScrollView, Text, View } from 'react-native';
 
 import { isRemoteImage, ButtonElement } from './elements';
 import type { BlockProps } from './layout';
+import { UiKitContext } from '../context';
 
-const font = fontTokens.light;
-const surface = surfaceTokens.light;
 const cardWidth = 280;
 
 const isCard = (value: unknown): value is UiKit.CardBlock =>
@@ -17,6 +17,9 @@ const safeImage = (image: UiKit.CardImage | undefined) =>
 	image && typeof image.image_url === 'string' && UiKit.isSafeUrl(image.image_url) ? image : undefined;
 
 function NativeCardView({ card }: { card: UiKit.CardBlock }) {
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
+	const surface = surfaceTokens[theme];
 	const heroImage = safeImage(card.hero_image);
 	const icon = safeImage(card.icon);
 	const title = card.title && 'text' in card.title ? card.title.text : undefined;

@@ -1,10 +1,10 @@
+import { useContext } from 'react';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import type * as UiKit from '@rocket.chat/ui-kit';
 import { ScrollView, Text, View } from 'react-native';
+import { UiKitContext } from '../context';
 
-const font = fontTokens.light;
-const stroke = strokeTokens.light;
 
 // oxlint-disable-next-line typescript/no-unsafe-return -- react-native types unavailable in web workspace
 const toList = <T,>(v: readonly T[] | undefined): readonly T[] => (Array.isArray(v) ? v : []);
@@ -18,6 +18,9 @@ const cellText = (cell: unknown): string => {
 };
 
 export function DataTableBlock({ block }: { block: UiKit.DataTableBlock }) {
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
+	const stroke = strokeTokens[theme];
 	const rows = toList(block.rows);
 	const [header = [], ...bodyRows] = rows;
 	const headerCells = toList(header);

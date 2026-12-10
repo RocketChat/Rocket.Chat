@@ -2,16 +2,16 @@ import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import type * as UiKit from '@rocket.chat/ui-kit';
-import { useMemo } from 'react';
+import { useMemo, useContext } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { toChartModel, type ChartModel } from '../../utils/dataVisualization';
+import { UiKitContext } from '../context';
 
-const font = fontTokens.light;
-const stroke = strokeTokens.light;
-const surface = surfaceTokens.light;
 
 function PieTable({ model }: { model: Extract<ChartModel, { kind: 'pie' }> }) {
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
 	const total = model.slices.reduce((s, { value }) => s + value, 0);
 
 	return (
@@ -33,6 +33,10 @@ function PieTable({ model }: { model: Extract<ChartModel, { kind: 'pie' }> }) {
 
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function SeriesTable({ model }: { model: Extract<ChartModel, { kind: 'series' }> }) {
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
+	const stroke = strokeTokens[theme];
+	const surface = surfaceTokens[theme];
 	return (
 		<ScrollView horizontal style={{ borderWidth: 1, borderColor: stroke.extraLight, borderRadius: 4 }}>
 			<View>
@@ -93,6 +97,8 @@ function segmentColor(index: number): string {
 
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function DataVisualizationBlock({ block }: { block: UiKit.DataVisualizationBlock }) {
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
 	const model = useMemo(() => toChartModel(block.chart), [block.chart]);
 
 	if (!model) return null;

@@ -1,6 +1,6 @@
 import * as UiKit from '@rocket.chat/ui-kit';
 import { Component, useMemo, type ReactElement, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { View, useColorScheme } from 'react-native';
 
 import { Unsupported } from './Unsupported';
 import { CardBlock, InfoCardBlock } from './blocks/card';
@@ -362,8 +362,10 @@ const noop = () => undefined;
 
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function UiKitMessage({ blocks, onAction = noop }: UiKitMessageProps) {
+	const colorScheme = useColorScheme();
+	const theme = colorScheme === 'dark' ? 'dark' : 'light';
 	const renderer = useMemo(() => new NativeSurfaceRenderer(), []);
-	const value = useMemo(() => ({ surface: 'message' as const, onAction }), [onAction]);
+	const value = useMemo(() => ({ surface: 'message' as const, theme, onAction }), [theme, onAction]);
 
 	return (
 		<UiKitContext.Provider value={value}>

@@ -1,3 +1,4 @@
+import { useContext } from 'react';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
@@ -6,21 +7,21 @@ import { Linking, Text, View } from 'react-native';
 
 import type { BlockProps } from './layout';
 import { RichTextBlock } from './richText';
+import { UiKitContext } from '../context';
 
-const font = fontTokens.light;
-const surface = surfaceTokens.light;
-const stroke = strokeTokens.light;
 
-const statusConfig = {
-	pending: { icon: '\u{1F551}', color: font.hint, label: 'Pending' },
-	in_progress: { icon: '\u{1F504}', color: '#095AD2', label: 'In progress' },
-	complete: { icon: '✅', color: '#148660', label: 'Completed' },
-	error: { icon: '❌', color: '#BB3E3E', label: 'Error' },
-} as const satisfies Record<UiKit.TaskStatus, { icon: string; color: string; label: string }>;
 
 const dummyRenderer = {} as any;
 
 export function TaskCardContent({ task }: { task: UiKit.TaskCard }) {
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
+	const statusConfig = {
+		pending: { icon: '\u{1F551}', color: font.hint, label: 'Pending' },
+		in_progress: { icon: '\u{1F504}', color: '#095AD2', label: 'In progress' },
+		complete: { icon: '✅', color: '#148660', label: 'Completed' },
+		error: { icon: '❌', color: '#BB3E3E', label: 'Error' },
+	} as const satisfies Record<UiKit.TaskStatus, { icon: string; color: string; label: string }>;
 	const status = statusConfig[task.status] ?? statusConfig.pending;
 	const sources = task.sources?.filter((s) => UiKit.isSafeUrl(s.url)) ?? [];
 
@@ -61,6 +62,9 @@ export function TaskCardContent({ task }: { task: UiKit.TaskCard }) {
 
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function TaskCardBlock({ block }: BlockProps<UiKit.TaskCardBlock>) {
+	const { theme } = useContext(UiKitContext);
+	const surface = surfaceTokens[theme];
+	const stroke = strokeTokens[theme];
 	return (
 		<View style={{ borderWidth: 1, borderColor: stroke.extraLight, borderRadius: 8, backgroundColor: surface.tint }}>
 			<TaskCardContent task={block} />

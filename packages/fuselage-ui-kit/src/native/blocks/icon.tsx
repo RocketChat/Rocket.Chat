@@ -7,17 +7,18 @@ import { Linking, Pressable, Text, View } from 'react-native';
 
 import { UiKitContext } from '../context';
 
-const font = fontTokens.light;
 
-const variantColor: Record<string, string> = {
-	danger: colorTokens.r500,
-	warning: colorTokens.y500,
-	success: colorTokens.g500,
-	secondary: font.hint,
-};
 
 export function IconButtonElement({ block }: { block: UiKit.IconButtonElement }) {
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
 	const { onAction } = useContext(UiKitContext);
+	const variantColor: Record<string, string> = {
+		danger: colorTokens.r500,
+		warning: colorTokens.y500,
+		success: colorTokens.g500,
+		secondary: font.hint,
+	};
 	const [pressed, setPressed] = useState(false);
 	const color = variantColor[block.variant ?? ''] ?? font.default;
 

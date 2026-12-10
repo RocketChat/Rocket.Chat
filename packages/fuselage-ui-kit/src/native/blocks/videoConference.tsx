@@ -1,12 +1,15 @@
+import { useContext } from 'react';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import type * as UiKit from '@rocket.chat/ui-kit';
 import { Pressable, Text, View } from 'react-native';
+import { UiKitContext } from '../context';
 
-const font = fontTokens.light;
-const stroke = strokeTokens.light;
 
 export function VideoConferenceBlock({ block }: { block: UiKit.VideoConferenceBlock }) {
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
+	const stroke = strokeTokens[theme];
 	return (
 		<View style={{ borderWidth: 1, borderColor: stroke.light, borderRadius: 4, padding: 12, gap: 8 }}>
 			<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

@@ -7,14 +7,15 @@ import { ActionSheetIOS, Modal, Platform, Pressable, ScrollView, Text, View } fr
 
 import { UiKitContext } from '../context';
 
-const font = fontTokens.light;
-const stroke = strokeTokens.light;
 
 function fireAction(onAction: (a: any) => void, block: { appId?: string; blockId?: string; actionId: string }, value: string | string[]) {
 	onAction({ appId: block.appId, blockId: block.blockId, actionId: block.actionId, value });
 }
 
 function PickerChip({ label, placeholder, onPress }: { label?: string; placeholder?: string; onPress: () => void }) {
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
+	const stroke = strokeTokens[theme];
 	return (
 		<Pressable
 			onPress={onPress}
@@ -58,6 +59,9 @@ function OptionModal({
 	onDone?: () => void;
 	onClose: () => void;
 }) {
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
+	const stroke = strokeTokens[theme];
 	return (
 		<Modal visible={visible} transparent animationType='slide' onRequestClose={onClose}>
 			<View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>

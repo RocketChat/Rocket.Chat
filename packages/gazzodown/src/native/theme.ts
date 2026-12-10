@@ -2,22 +2,30 @@ import palette from '@rocket.chat/fuselage-tokens/dist/colors.json';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
-import { Platform, type TextStyle } from 'react-native';
+import { Platform, useColorScheme, type TextStyle } from 'react-native';
 
-// ponytail: light theme only; swap to a theme-aware lookup when dark mode lands
-const font = fontTokens.light;
-const stroke = strokeTokens.light;
-const surface = surfaceTokens.light;
+type ThemeKey = 'light' | 'dark';
 
-export const body: TextStyle = { fontSize: 14, lineHeight: 20, color: font.default };
+const bodyFor = (theme: ThemeKey): TextStyle => ({ fontSize: 14, lineHeight: 20, color: fontTokens[theme].default });
+const colorsFor = (theme: ThemeKey) => ({
+	link: fontTokens[theme].info,
+	codeBg: surfaceTokens[theme].hover,
+	codeBorder: strokeTokens[theme].extraLight,
+	quoteBar: strokeTokens[theme].light,
+	muted: fontTokens[theme].hint,
+	mention: fontTokens[theme].info,
+	mentionBg: theme === 'dark' ? '#1e3a5f' : palette.b100,
+	mentionAll: theme === 'dark' ? '#d88892' : '#9f2222',
+	mentionAllBg: theme === 'dark' ? '#3d1519' : '#fdecec',
+});
+
+export const body = bodyFor('light');
 export const mono = Platform.OS === 'ios' ? 'Menlo' : 'monospace';
-export const colors = {
-	link: font.info,
-	codeBg: surface.hover,
-	codeBorder: stroke.extraLight,
-	quoteBar: stroke.light,
-	muted: font.hint,
-	mention: font.info,
-	mentionBg: palette.b100,
-};
+export const colors = colorsFor('light');
 export const headingSize = { 1: 28, 2: 24, 3: 20, 4: 16 } as const;
+
+export function useMarkupTheme() {
+	const scheme = useColorScheme();
+	const theme: ThemeKey = scheme === 'dark' ? 'dark' : 'light';
+	return { body: bodyFor(theme), colors: colorsFor(theme) };
+}

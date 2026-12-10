@@ -1,3 +1,4 @@
+import { useContext } from 'react';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
@@ -6,12 +7,14 @@ import { Image, Linking, Pressable, Text, View } from 'react-native';
 
 import { isRemoteImage } from './elements';
 import type { BlockProps } from './layout';
+import { UiKitContext } from '../context';
 
-const font = fontTokens.light;
-const stroke = strokeTokens.light;
-const surface = surfaceTokens.light;
 
 export function PreviewBlock({ block }: BlockProps<UiKit.PreviewBlock>) {
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
+	const stroke = strokeTokens[theme];
+	const surface = surfaceTokens[theme];
 	const hasPreview = 'preview' in block && block.preview?.url;
 	const hasThumb = 'thumb' in block && (block as any).thumb?.url;
 	const thumbUrl = hasThumb ? (block as any).thumb.url : undefined;
@@ -29,7 +32,7 @@ export function PreviewBlock({ block }: BlockProps<UiKit.PreviewBlock>) {
 			<View style={{ flexDirection: 'row', padding: 12, gap: 12 }}>
 				{thumbUrl && isRemoteImage(thumbUrl) && <Image source={{ uri: thumbUrl }} style={{ width: 48, height: 48, borderRadius: 4 }} />}
 				<View style={{ flex: 1, gap: 2 }}>
-					{titles && <Text style={{ fontSize: 14, fontWeight: '600', color: externalUrl ? '#095AD2' : font.default }}>{titles}</Text>}
+					{titles && <Text style={{ fontSize: 14, fontWeight: '600', color: externalUrl ? font.info : font.default }}>{titles}</Text>}
 					{descriptions && (
 						<Text style={{ fontSize: 13, color: font.hint }} numberOfLines={3}>
 							{descriptions}
