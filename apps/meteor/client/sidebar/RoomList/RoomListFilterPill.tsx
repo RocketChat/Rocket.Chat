@@ -7,10 +7,18 @@ import { ROOM_LIST_FILTER_ICONS, ROOM_LIST_FILTER_LABELS } from '../lib/roomList
 
 const formatCount = (count: number) => (count > 99 ? '99+' : count);
 
-// A pill without its label is as small as it gets: if the row is still short of room, the label of the one in
-// effect gives way, never an icon or a count. (`[class]` outweighs the tag's own shrink.)
-const neverShrinks = css`
+// The pills share whatever the row has left over, so together they always span it.
+const grows = css`
 	&[class] {
+		flex-grow: 1;
+	}
+`;
+
+// A pill without its label is as small as it gets: if the row is still short of room, the label of the one in
+// effect gives way, never an icon or a count. (`[class]` outweighs the tag's own grow and shrink.)
+const growsNeverShrinks = css`
+	&[class] {
+		flex-grow: 1;
 		flex-shrink: 0;
 	}
 `;
@@ -28,7 +36,8 @@ type RoomListFilterPillProps = {
 
 const RoomListFilterPill = ({ filter, count, pressed, labelled, probe = false, onToggle }: RoomListFilterPillProps) => {
 	const { t } = useTranslation();
-	const wholeClassName = useStyle(neverShrinks);
+	const growsClassName = useStyle(grows);
+	const wholeClassName = useStyle(growsNeverShrinks);
 	const label = t(ROOM_LIST_FILTER_LABELS[filter]);
 	const counted = count > 0;
 
@@ -36,7 +45,7 @@ const RoomListFilterPill = ({ filter, count, pressed, labelled, probe = false, o
 		<Tag
 			is='button'
 			pill
-			className={labelled ? undefined : wholeClassName}
+			className={labelled ? growsClassName : wholeClassName}
 			variant={pressed ? 'secondary-info' : 'secondary'}
 			icon={<Icon name={ROOM_LIST_FILTER_ICONS[filter]} size='x12' />}
 			disabled={probe}

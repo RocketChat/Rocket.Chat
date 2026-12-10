@@ -32,9 +32,9 @@ const fullWidthProbe = css`
  * filter's chip is, at the chip's size, so a filter in effect reads the same way in a group header and over the
  * list.
  *
- * They always take one row. While the three fit with their labels, they show them. Where a language's labels or
- * the counts do not fit, the pills that are off fold to their icon and count and only the one in effect keeps its
- * label, so the row never wraps and a count is never cut short.
+ * They always take one row and span it, sharing what room is left over. While the three fit with their labels,
+ * they show them. Where a language's labels or the counts do not fit, the pills that are off fold to their icon
+ * and count and only the one in effect keeps its label, so the row never wraps and a count is never cut short.
  */
 const RoomListFilters = ({ filter, counts, onToggle }: RoomListFiltersProps) => {
 	const { t } = useTranslation();
