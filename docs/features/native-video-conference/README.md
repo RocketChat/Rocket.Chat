@@ -188,12 +188,13 @@ MediaPipe's selfie segmenter model finds the participant, and the library blends
   failure leaves the remembered effect alone.
 - **Others never receive a frame of the room while an effect is wanted.** A camera starting with an effect (on arrival,
   or turned on with one chosen since) is opened, given its processor and published only once that processor has
-  produced a frame; until then the camera button is busy and the self tile says the effect is starting. A camera turned
-  back on with a processor that has already produced frames, and whose effect is still the one chosen, goes through
-  LiveKit's own unmute, since that processor sends no unprocessed frame when restarted. Changing effects keeps the old
-  one until the new one is ready, and keeps it if the new one fails. This covers a camera that starts with an effect
-  chosen: an effect chosen after a camera was asked for without one takes over once it is ready, as on a camera
-  already on.
+  produced a frame; until then the camera button is busy, the self tile says the effect is starting and the backgrounds
+  panel holds its choices, as it does during a switch. A camera still starting when the call is left is stopped at once
+  and never published, in that call or the next. A camera turned back on with a processor that has already produced
+  frames, and whose effect is still the one chosen, goes through LiveKit's own unmute, since that processor sends no
+  unprocessed frame when restarted. Changing effects keeps the old one until the new one is ready, and keeps it if the
+  new one fails. This covers a camera that starts with an effect chosen: an effect chosen after a camera was asked for
+  without one takes over once it is ready, as on a camera already on.
 - **Pictures cannot fail the processor later.** Every picture, preset or the participant's own, reaches the processor
   as a copy that is known to decode and stays loadable for the rest of the page, since the processor loads its picture
   again whenever the camera restarts. The library is patched (`.yarn/patches`) so that a picture that does not load

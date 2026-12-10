@@ -55,7 +55,7 @@ export const useCameraToggle = ({
 		}
 		setCameraStarting(true);
 		try {
-			if (await publishCameraWithEffect(room, localParticipant, background, deviceId)) {
+			if (await background.holdChoicesWhile(() => publishCameraWithEffect(room, localParticipant, background, deviceId))) {
 				arrival.markPublished();
 				onToggled(true);
 			}
