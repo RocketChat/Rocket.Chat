@@ -7,6 +7,7 @@ import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import sampleSize from 'lodash/sampleSize';
 
 import type { E2EEState } from './E2EEState';
+import { clearDecryptedFilesCache } from './clearDecryptedFilesCache';
 import * as Rsa from './crypto/rsa';
 import { generatePassphrase } from './helper';
 import { Keychain } from './keychain';
@@ -884,4 +885,5 @@ window.__rocketChatE2E = e2e;
 
 getDdpSdk().account.onLogout(() => {
 	void e2e.stopClient();
+	void clearDecryptedFilesCache();
 });

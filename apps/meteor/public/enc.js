@@ -60,6 +60,7 @@ self.addEventListener('fetch', (event) => {
 		const requestToFetch = new Request(url, {
 			...event.request,
 			mode: 'cors',
+			cache: 'no-store',
 		});
 
 		event.respondWith(
