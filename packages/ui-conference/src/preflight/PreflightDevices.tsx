@@ -1,5 +1,5 @@
 import { Box } from '@rocket.chat/fuselage';
-import { useState } from 'react';
+import { useSetModal } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
 import PreflightDeviceMenu from './PreflightDeviceMenu.js';
@@ -15,8 +15,8 @@ const PreflightDevices = () => {
 	const { capabilities } = usePreviewMedia();
 	const videoQuality = useVideoQualityChoices();
 	const noiseSuppression = useNoiseSuppressionChoices();
-	const [backgroundsOpen, setBackgroundsOpen] = useState(false);
-	const background = useBackgroundEffectChoices(() => setBackgroundsOpen(true));
+	const setModal = useSetModal();
+	const background = useBackgroundEffectChoices(() => setModal(<BackgroundEffectsModal onClose={() => setModal(null)} />));
 
 	return (
 		<Box
@@ -35,7 +35,6 @@ const PreflightDevices = () => {
 			{capabilities.cam && (
 				<PreflightDeviceMenu kind='videoinput' label={t('Camera')} choices={background ? [background, videoQuality] : [videoQuality]} />
 			)}
-			{backgroundsOpen && <BackgroundEffectsModal onClose={() => setBackgroundsOpen(false)} />}
 		</Box>
 	);
 };
