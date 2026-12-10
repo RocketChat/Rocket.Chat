@@ -91,10 +91,21 @@ describe('saveRoomName', () => {
 
 	it('persists the rename message without creating an alert when the global setting hides rename messages', async () => {
 		getSetting.withArgs('Hide_System_Messages').returns(['r']);
+		findRoom.resolves({ ...room, sysMes: undefined });
 
 		await saveRoomName('room-id', 'New name', user);
 
 		expect(updateSubscriptionNameAndAlert.calledOnceWith('room-id', 'new-name', 'New name', false)).to.equal(true);
+		expect(saveSystemMessage.calledOnceWith('r', 'room-id', 'New name', user)).to.equal(true);
+	});
+
+	it('uses an explicit empty room system-message list instead of the global setting', async () => {
+		getSetting.withArgs('Hide_System_Messages').returns(['r']);
+		findRoom.resolves({ ...room, sysMes: [] });
+
+		await saveRoomName('room-id', 'New name', user);
+
+		expect(updateSubscriptionNameAndAlert.calledOnceWith('room-id', 'new-name', 'New name', true)).to.equal(true);
 		expect(saveSystemMessage.calledOnceWith('r', 'room-id', 'New name', user)).to.equal(true);
 	});
 

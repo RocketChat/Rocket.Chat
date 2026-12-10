@@ -8,6 +8,7 @@ import type { Document, UpdateResult } from 'mongodb';
 import { callbacks } from '../../../../server/lib/callbacks';
 import { roomCoordinator } from '../../../../server/lib/rooms/roomCoordinator';
 import { checkUsernameAvailability } from '../../../lib/server/functions/checkUsernameAvailability';
+import { getHiddenSystemMessages } from '../../../lib/server/lib/getHiddenSystemMessages';
 import { notifyOnIntegrationChangedByChannels, notifyOnSubscriptionChangedByRoomId } from '../../../lib/server/lib/notifyListener';
 import { settings } from '../../../settings/server/cached';
 import { getValidRoomName } from '../../../utils/server/lib/getValidRoomName';
@@ -76,9 +77,8 @@ export async function saveRoomName(
 	}
 
 	const hiddenSystemMessages = settings.get<MessageTypesValues[]>('Hide_System_Messages') ?? [];
-	const isRenameMessageHidden =
-		hiddenSystemMessages.includes('r') || (Array.isArray(room.sysMes) && room.sysMes.includes('r'));
-	const shouldAlert = sendMessage && !isRenameMessageHidden;
+	const hiddenMessageTypes = getHiddenSystemMessages(room, hiddenSystemMessages);
+	const shouldAlert = sendMessage && !hiddenMessageTypes.includes('r');
 
 	const isDiscussion = Boolean(room?.prid);
 
