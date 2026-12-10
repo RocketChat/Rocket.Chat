@@ -22,10 +22,7 @@ export const clientFilesDir = (cwd = process.cwd()): string => {
 	return existsSync(bundled) ? bundled : path.resolve(cwd, '../../../../../public');
 };
 
-const isFile = (entry: { isFile(): boolean; isSymbolicLink(): boolean }, absolutePath: string) => {
-	if (!entry.isSymbolicLink()) {
-		return entry.isFile();
-	}
+const isFile = (absolutePath: string) => {
 	try {
 		return statSync(absolutePath).isFile();
 	} catch {
@@ -34,20 +31,24 @@ const isFile = (entry: { isFile(): boolean; isSymbolicLink(): boolean }, absolut
 };
 
 const listFiles = (dir: string): Set<string> => {
+	const files = new Set<string>();
 	try {
-		return new Set(
-			readdirSync(dir, { recursive: true, withFileTypes: true })
-				.filter((entry) => isFile(entry, path.join(entry.parentPath, entry.name)))
-				.map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)).split(path.sep))
-				.filter((segments) => !segments.some((segment) => segment.startsWith('.')))
-				.map((segments) => segments.join('/')),
-		);
+		for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+			const absolutePath = path.join(entry.parentPath, entry.name);
+			const segments = path.relative(dir, absolutePath).split(path.sep);
+			if (segments.some((segment) => segment.startsWith('.'))) {
+				continue;
+			}
+			if (entry.isSymbolicLink() ? isFile(absolutePath) : entry.isFile()) {
+				files.add(segments.join('/'));
+			}
+		}
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
 			SystemLogger.error({ msg: 'Could not list the web client files', dir, err: error });
 		}
-		return new Set();
 	}
+	return files;
 };
 
 const dir = clientFilesDir();
@@ -74,16 +75,16 @@ const decodedPath = (relativePath: string): string | undefined => {
 export const serveClientFile = (c: RootContext, relativePath: string): Response | undefined => {
 	const filePath = decodedPath(relativePath);
 	const bundle = isBundlePath(filePath ?? relativePath);
-
-	if (filePath === undefined || !files.has(filePath)) {
-		if (!bundle) {
-			return;
-		}
-		setStaticFilesHeaders(c.env.incoming, c.env.outgoing);
-		return c.body(null, 404, { 'Cache-Control': 'no-cache' });
+	const found = filePath !== undefined && files.has(filePath);
+	if (!found && !bundle) {
+		return;
 	}
 
 	setStaticFilesHeaders(c.env.incoming, c.env.outgoing);
+	if (!found) {
+		return c.body(null, 404, { 'Cache-Control': 'no-cache' });
+	}
+
 	send(c.env.incoming, path.join(dir, filePath), {
 		maxAge: bundle ? '1y' : 0,
 		immutable: bundle,
@@ -94,12 +95,12 @@ export const serveClientFile = (c: RootContext, relativePath: string): Response 
 	return RESPONSE_ALREADY_SENT;
 };
 
-httpApp.on(['GET', 'HEAD'], routePatternUnder(''), async (c, next) => {
+httpApp.on(['GET', 'HEAD'], routePatternUnder(''), (c, next) => {
 	const url = fallbackUrlUnder(c.env.incoming.url, '');
 	const response = url === undefined ? undefined : serveClientFile(c, pathnameOf(url).slice(1));
 	return response ?? next();
 });
 
 if (__meteor_runtime_config__.ROOT_URL_PATH_PREFIX) {
-	httpApp.on(['GET', 'HEAD'], '/favicon.ico', async (c, next) => serveClientFile(c, 'favicon.ico') ?? next());
+	httpApp.on(['GET', 'HEAD'], '/favicon.ico', (c, next) => serveClientFile(c, 'favicon.ico') ?? next());
 }

@@ -439,23 +439,21 @@ httpApp.all(routePatternUnder(mountPath), (c, next) => {
 	const { asset, file, format } = assetRequestedBy(url);
 
 	const forbidden = asset && Array.isArray(asset.constraints.extensions) && !asset.constraints.extensions.includes(format);
-	const defaultUrl = asset?.defaultUrl;
-	if (!forbidden && !file && defaultUrl) {
+	const defaultUrl = !forbidden && !file ? asset?.defaultUrl : undefined;
+	const readsFile = c.req.method === 'GET' || c.req.method === 'HEAD';
+	if (defaultUrl && readsFile) {
 		const assetUrl = format && ['png', 'svg'].includes(format) ? defaultUrl.replace(/(svg|png)$/, format) : defaultUrl;
-		if (c.req.method !== 'GET' && c.req.method !== 'HEAD') {
-			setStaticFilesHeaders(incoming, outgoing);
-			return next();
-		}
 		const served = serveClientFile(c, assetUrl);
 		if (served) {
 			return served;
 		}
-		setStaticFilesHeaders(incoming, outgoing);
-		return c.body(null, 404);
 	}
 
 	setStaticFilesHeaders(incoming, outgoing);
 
+	if (defaultUrl && !readsFile) {
+		return next();
+	}
 	if (forbidden) {
 		return c.body(null, 403);
 	}
