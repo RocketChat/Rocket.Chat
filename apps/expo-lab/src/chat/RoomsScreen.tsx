@@ -1,5 +1,6 @@
+import { useEndpoint, useStream, useUserId } from '@rocket.chat/ui-contexts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AppAvatar } from '../AppAvatar';
 import type { RoomItem } from '../types';
@@ -27,9 +28,9 @@ const safeISO = (v: unknown): string => {
 	}
 };
 
-const previewOf = (room: { lastMessage?: { msg: string; u: { username?: string } } }) => ({
+const previewOf = (room: { lastMessage?: { msg?: string; u?: { username?: string } } }) => ({
 	lastMessageText: room.lastMessage?.msg,
-	lastMessageUser: room.lastMessage?.u.username,
+	lastMessageUser: room.lastMessage?.u?.username,
 });
 
 const subscriptionToItem = (sub: { rid: string; t: RoomItem['t']; name: string; fname?: string; unread?: number; ts: unknown; ls?: unknown }): RoomItem => ({
@@ -54,31 +55,63 @@ export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
 	const { sdk, serverUrl, uid } = useSDK();
 	const { logout } = useAuth();
 	const [rooms, setRooms] = useState<Record<string, RoomItem>>({});
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState<string>();
 	const [refreshing, setRefreshing] = useState(false);
 	const [query, setQuery] = useState('');
 	const [results, setResults] = useState<SearchResult[]>([]);
 
 	const load = useCallback(async () => {
-		const [subs, roomList] = await Promise.all([
-			sdk.rest.get('/v1/subscriptions.get', {}),
-			sdk.rest.get('/v1/rooms.get', { updatedSince: epoch }),
-		]);
-		const byRid = new Map(roomList.update.map((room) => [room._id, room]));
+		let subs: Awaited<ReturnType<typeof sdk.rest.get<'/v1/subscriptions.get'>>>;
+		try {
+			subs = await sdk.rest.get('/v1/subscriptions.get', {});
+		} catch (e: unknown) {
+			if (e && typeof e === 'object' && 'status' in e) {
+				const r = e as { status: number; statusText?: string; text?: () => Promise<string> };
+				const body = typeof r.text === 'function' ? await r.text().catch(() => '') : '';
+				throw new Error(`subscriptions.get ${r.status} ${r.statusText ?? ''} ${body}`.trim());
+			}
+			throw e;
+		}
+
 		const next: Record<string, RoomItem> = {};
 		for (const sub of subs.update) {
 			if (sub.open === false) continue;
-			const room = byRid.get(sub.rid);
-			next[sub.rid] = {
-				...subscriptionToItem(sub),
-				...(room && previewOf(room)),
-				...(room?.lm && { lm: safeISO(room.lm), sortKey: safeISO(room.lm) }),
-			};
+			next[sub.rid] = subscriptionToItem(sub);
 		}
 		setRooms(next);
+
+		sdk.rest
+			.get('/v1/rooms.get', { updatedSince: epoch })
+			.then((roomList) => {
+				const byRid = new Map(roomList.update.map((room) => [room._id, room]));
+				setRooms((current) => {
+					const enriched = { ...current };
+					for (const [rid, item] of Object.entries(enriched)) {
+						const room = byRid.get(rid);
+						if (room) {
+							enriched[rid] = {
+								...item,
+								...previewOf(room),
+								...(room.lm && { lm: safeISO(room.lm), sortKey: safeISO(room.lm) }),
+							};
+						}
+					}
+					return enriched;
+				});
+			})
+			.catch(() => undefined);
 	}, [sdk]);
 
 	useEffect(() => {
-		void load().catch(() => undefined);
+		setLoading(true);
+		setError(undefined);
+		void load()
+			.then(() => setLoading(false))
+			.catch((e) => {
+				setError(String(e?.message ?? e));
+				setLoading(false);
+			});
 	}, [load]);
 
 	useEffect(() => {
@@ -164,6 +197,15 @@ export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
 				autoCapitalize='none'
 				autoCorrect={false}
 			/>
+			{error && (
+				<Pressable onPress={() => void load().catch(() => undefined)} style={styles.errorRow}>
+					<Text style={styles.errorText}>{error}</Text>
+					<Text style={styles.link}>Tap to retry</Text>
+				</Pressable>
+			)}
+			{loading && !refreshing && (
+				<ActivityIndicator style={{ paddingVertical: 24 }} />
+			)}
 			{query.trim() ? (
 				<FlatList
 					data={results}
@@ -229,4 +271,6 @@ const styles = StyleSheet.create({
 	time: { fontSize: 12, color: '#6c727a' },
 	badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: '#1d74f5', alignItems: 'center', justifyContent: 'center' },
 	badgeText: { color: '#fff', fontSize: 12, fontWeight: '700' },
+	errorRow: { paddingVertical: 12, paddingHorizontal: 8, backgroundColor: '#fdd', borderRadius: 4, marginBottom: 8, gap: 4 },
+	errorText: { fontSize: 13, color: '#c00' },
 });
