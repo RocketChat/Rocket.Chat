@@ -1,4 +1,4 @@
-import { paragraph, plain, mentionUser, mentionChannel, bold } from './helpers.js';
+import { paragraph, plain, mentionUser, mentionChannel, bold, emojiUnicode } from './helpers.js';
 import { parse } from '../src/index.js';
 
 test.each([
@@ -7,6 +7,7 @@ test.each([
 	['#GENERAL', [paragraph([mentionChannel('GENERAL')])]],
 	['<#general>', [paragraph([plain('<#general>')])]],
 	['!#general', [paragraph([plain('!#general')])]],
+	['☀#general', [paragraph([emojiUnicode('☀'), mentionChannel('general')])]],
 	['@user:server.com', [paragraph([mentionUser('user:server.com')])]],
 	['@marcos.defendi:matrix.org', [paragraph([mentionUser('marcos.defendi:matrix.org')])]],
 	['@username@example.com', [paragraph([mentionUser('username@example.com')])]],

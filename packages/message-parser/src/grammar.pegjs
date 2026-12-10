@@ -417,10 +417,10 @@ InlineItemAlphaOrColor
 
 // Remaining: non-ASCII, rare punct not dispatched above
 InlineItemNonAlphaSlowPath
-  = AutolinkedEmail
+  = InlineEmoji
+  / AutolinkedEmail
   / AutolinkedURL
   / ChannelMention
-  / InlineEmoji
   / PlainRun
 
 /**
