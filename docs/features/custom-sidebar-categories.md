@@ -49,10 +49,10 @@ ordered list of all visible groups and the metadata of custom categories. It con
 categories *and* for any system group whose metadata has been touched (show-unreads, keep-unreads-on-top,
 or position).
 
-**Invariant enforced on every write:** all five dynamic groups (`Incoming_Calls`, `Incoming_Livechats`,
-`Open_Livechats`, `On_Hold_Chats`, `Unread`) are always stored first, in the order prescribed by
-`sidebarSectionsOrder`. Custom and static system groups follow. This is enforced by `withDynamicFirst`
-in `useCategoryList.ts`, called by every write hook.
+**Invariant:** the dynamic groups (`SIDEBAR_DYNAMIC_GROUP_KEYS`) are stored first, in the order prescribed by
+`sidebarSectionsOrder`. Custom and static system groups follow. A write that adds or reorders entries runs the
+list through `withDynamicFirst` (in `useCategoryList.ts`); a write that only drops or renames an entry keeps
+the stored order.
 
 All mutations go through `usePersistCategoriesMutation`, which calls:
 
@@ -87,9 +87,9 @@ relative ordering for system groups.
 
 ### `withDynamicFirst(ids, sectionsOrder)` — WRITE side
 
-Called by every write hook before persisting `sidebarCategories`. Guarantees:
-1. All five dynamic group keys appear first (in `sectionsOrder` canonical order), regardless of whether
-   they are currently visible.
+Called before persisting `sidebarCategories` by the writes that add or reorder entries. Guarantees:
+1. The dynamic group keys appear first (in `sectionsOrder` canonical order), regardless of whether they are
+   currently visible.
 2. Static ids (custom + system) follow, merged with `sectionsOrder` via `mergeWithSectionsOrder`.
 
 This makes moving logic simple: swapping two adjacent static groups is always a valid operation — dynamic
@@ -97,14 +97,8 @@ groups can never appear below a static group in the stored list, so a DOWN move 
 
 ### `SIDEBAR_DYNAMIC_GROUP_KEYS`
 
-```ts
-export const SIDEBAR_DYNAMIC_GROUP_KEYS: readonly string[] = [
-    'Incoming_Calls', 'Incoming_Livechats', 'Open_Livechats', 'On_Hold_Chats', 'Unread',
-];
-```
-
-Groups that are hidden from the sidebar when empty. They are excluded from user reordering
-(`canMoveGroup` returns `false` for them) and are always stored first by `withDynamicFirst`.
+Defined in `useCategoryList.ts`. Groups that are hidden from the sidebar when empty. They are excluded from
+user reordering (`canMoveGroup` returns `false` for them) and are always stored first by `withDynamicFirst`.
 
 ## Behaviors / Flows
 

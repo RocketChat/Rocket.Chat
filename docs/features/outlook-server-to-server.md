@@ -107,14 +107,6 @@ is already deleted at that point, and the photo stays in storage.
   re-reads the window on every run, so an edit would silently revert and a deletion would come straight
   back. They are changed in Outlook.
 
-## What ships when
-
-| Phase | What it adds | What a user notices |
-| --- | --- | --- |
-| 1 | The connection itself: both providers, the admin settings, Test connection | Nothing yet. Only an administrator sees anything, and only the connection test |
-| 2 | Calendar sync, on a schedule and on demand, and busy presence | Meetings and busy status appear without signing in |
-| 3 | Personal contacts, the contacts list, caller identification | Incoming calls and call history show names, contacts become searchable |
-
 ## Two worlds, two mechanisms
 
 The integration speaks to Exchange two different ways because there is no single way that works

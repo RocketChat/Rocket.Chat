@@ -51,7 +51,7 @@ A renderer still needs a method for every block in its list. Fuselage has a spec
 
 ## Width in a message
 
-A top-level block of a message is capped to the message block width (`--rcx-message-block-width-fixed`, 368px by default). `layout`, `data_table`, `data_visualization`, `carousel`, `table` and `container` take the full width of the message instead; a `container` is sized by its own `width` (see the `container` reference), so `wide` reaches 640px. Which blocks do so is decided by `sizesItselfInMessage` in `packages/fuselage-ui-kit/src/utils/messageBlockWidth.tsx`, applied by `UiKitMessage`. Blocks held by another block are never capped on their own, and the other surfaces do not cap their blocks.
+A top-level block of a message is capped to the message block width (`messageBlockWidth`, which reads `--rcx-message-block-width-fixed`), unless it sizes itself, as tables, charts and carousels do. `sizesItselfInMessage` in `packages/fuselage-ui-kit/src/utils/messageBlockWidth.tsx` decides which blocks size themselves, and `UiKitMessage` applies it. A `container` is sized by its own `width` (see the `container` reference), so `wide` can make it wider than the message block width. Blocks held by another block are never capped on their own, and the other surfaces do not cap their blocks.
 
 ## Links
 

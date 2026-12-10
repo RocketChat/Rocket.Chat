@@ -227,7 +227,7 @@ The conference renders **standalone**, without the app's navigation chrome.
 
 `LayoutWithSidebar` (NavBar + Sidebar + `MainContent`) is applied by `MainLayout`, not by the authentication chain. This matters: `AuthenticationCheck → LoggedInArea → UsernameCheck → PasswordChangeCheck → TwoFactorAuthSetupCheck` is shared by every authenticated route, so anything it renders would also appear on the conference page. `TwoFactorAuthSetupCheck` therefore returns `children` directly.
 
-The conference route is the only consumer of `AuthenticationCheck` outside `MainLayout`; every other route (including dynamic admin/account/room/audit groups) wraps in `MainLayout` and keeps the chrome.
+A route outside `MainLayout`, such as the conference route, wraps `AuthenticationCheck` itself and gets no chrome; a route inside `MainLayout` keeps it.
 
 `AuthenticationCheck` also had to learn the difference between "not logged in" and "not logged in *yet*": it
 decided from `useUser()` alone, which is null while a stored session is still being resumed, so a window opening
@@ -403,12 +403,10 @@ Adding someone to a conference makes them a **member of the conference**. It put
 
 `AddParticipantsModal` picks users with `UserAutoCompleteMultiple`, the same component the room's own "add users" flow uses, given an `exceptions` list. The conference's room members are excluded — they can already join, so adding them would be a no-op — and everyone else is offerable, which is the point. The exclusion list is best-effort: a member who can't read the chat has no room to enumerate, and the modal still works for them, offering everyone.
 
-> Dial-out (typing a raw phone/SIP destination into the same field) is **not** wired up. No provider on this branch exposes a dial-out channel, so the affordance would have silently discarded the input; it was removed rather than left as dead UI. Restoring it means passing a provider-supplied `onDialOut` down to the modal.
-
 `POST /v1/video-conference.add-participants` takes `{ callId, users, ring }` — no `keepHistory`, no room choice — and calls `addMembers`:
 
 - Each user who isn't already associated with the call gets a `users[]` entry with `joined: false`. Users who already have an entry are skipped, so an existing member's `joinedAt` (or `declined`) is never overwritten.
-- Everyone actually added is **rung** (`notifyUser(…, 'ring', …)`) when the caller asked for it and may: the server rings on `ring` *and* `videoconf-ring-users`, so a caller without the permission adds silently rather than being refused. The endpoint caps a single add at `VIDEO_CONF_RINGING_LIMIT` (10) — the same constant the server rings by, which is what guarantees an add always rings, unlike starting a call in a large room where the subscriber count can exceed the cap and nobody is rung.
+- Everyone actually added is **rung** (`notifyUser(…, 'ring', …)`) when the caller asked for it and may: the server rings on `ring` *and* `videoconf-ring-users`, so a caller without the permission adds silently rather than being refused. The endpoint caps a single add at `RING_RECIPIENTS_LIMIT` — the same constant the server rings by, which is what guarantees an add always rings, unlike starting a call in a large room where the subscriber count can exceed the cap and nobody is rung.
 - They also get a desktop notification, because the ring only reaches a client that is on screen and is one-shot. It deliberately carries **no room name**, which is what stops its click from navigating: the room behind the call may be one they can't open. Clicking focuses the app, where the ring is; the "Join call" action joins the conference itself.
 
 Nothing about the conference's rooms changes, so `discussionRid` is untouched and no discussion is created.
@@ -481,8 +479,8 @@ call still lists them as present. The same hole swallows a crashed tab, a killed
 `keepalive` fetch that didn't make it out.
 
 So presence is a **lease** rather than a report. The conference window renews it every
-`PRESENCE_HEARTBEAT_MS` (30s) with `POST /v1/video-conference.heartbeat`, which stamps `lastSeenAt` on the
-member's entry. A cron sweeps every minute: anyone whose lease is older than `PRESENCE_LEASE_MS` (3min) is marked
+`PRESENCE_HEARTBEAT_MS` with `POST /v1/video-conference.heartbeat`, which stamps `lastSeenAt` on the
+member's entry. A cron sweeps every minute: anyone whose lease is older than `PRESENCE_LEASE_MS` is marked
 as having left, and a call that empties as a result **ends**, which is what settles everyone's history. Nothing has
 to arrive at the moment someone goes; what matters is that nothing arrives afterwards.
 
@@ -494,9 +492,9 @@ Three details carry most of the weight:
   was inferred, so nothing has to pretend the precision of a reported leave.
 - **A restart waits out a full lease before evicting anyone** (`isPresenceSweepDue`). From the database,
   "everyone left" and "we weren't here to be told" are the same picture — every lease is expired either way — so
-  the only honest move is to give whoever is still there a chance to renew. Their window heartbeats every 30s, so
-  three minutes is generous. In a multi-instance workspace this costs nothing: the instances that stayed up were
-  never absent and keep sweeping throughout.
+  the only honest move is to give whoever is still there a chance to renew. A lease spans several of their
+  window's heartbeats, so the wait is generous. In a multi-instance workspace this costs nothing: the instances
+  that stayed up were never absent and keep sweeping throughout.
 - **A renewal undoes an inferred departure, and only an inferred one.** A lease given up on while the window was
   in fact alive was simply wrong, and the window still talking to us is the correction. A member who *reported*
   leaving is never revived this way — the guard is in `renewUserPresenceById`'s query, so a heartbeat still in
@@ -505,7 +503,7 @@ Three details carry most of the weight:
 The sweep itself runs only for a provider whose **capability** says `embedded`, never for the window setting.
 The setting says what a call opened *now* would do, and the sweep meets calls opened before it: one created
 while the window was off was handed to the provider's own page and never heartbeats, yet joining stamps
-`lastSeenAt` for every provider — so reading the setting there would expire that call's members three minutes
+`lastSeenAt` for every provider — so reading the setting there would expire that call's members one lease
 after an admin toggled it and end a call still running in Jitsi. The cost is that a call held in our window by a
 URL provider stays outside the sweep, waiting on the 24-hour TTL cron; closing that needs the call to carry how
 it was opened rather than the sweep guessing from a setting that can have changed since.
@@ -516,10 +514,10 @@ LiveKit or anyone else. Who is in a call is answered in one place, by evidence w
 disagree with the roster is how a call ends up counted as occupied by one half of the code and empty by the other.
 
 **Known limitation.** Presence means *"still has the conference window open on this call"*. Hang up inside the
-iframe and leave the tab open and you stay listed until the window closes; a window whose timers the browser has
-throttled hard enough to miss `PRESENCE_LEASE_MS` of renewals reads as gone until it renews again. Both are the
-cost of a single source of truth, and the lease is long enough — three minutes against a thirty-second heartbeat —
-that the second needs five missed renewals in a row.
+iframe and leave the tab open and you stay listed until the window closes; a window that goes a whole
+`PRESENCE_LEASE_MS` without renewing reads as gone until it renews again. Both are the cost of a single source of
+truth. The lease is sized for a hidden tab, whose timers the browser throttles to roughly one tick a minute: it
+spans `PRESENCE_LEASE_TICKS` of those ticks, so throttling alone doesn't end it.
 
 ### The window that opened the call watches it
 
@@ -608,15 +606,15 @@ flight achieves nothing; the fetch already running is the one that returns, stal
 
 ## Access Control
 
-Every conference endpoint authorizes through one `canAccessConference` check, which accepts, in order:
+Who may reach a conference is answered by `canAccessConference`, which accepts, in order:
 
 1. **Conference membership** — a `users[]` entry. This is the point of the membership model: it authorizes joining the call without granting any room access.
 2. Access to `call.rid`, the room the call was started in.
 3. Access to `call.discussionRid`, the room the chat moved to. Someone who belongs only to the discussion has no access to the parent room, so checking only `rid` would lock them out of the call.
 
-Because all of them share that check, `add-participants` no longer disagrees with `join` and `info` about who is allowed in. `loadAccessibleConference` is the shared prologue: it reads the call, applies the check, and answers both failures the same way — `invalid-params`, deliberately vague about which of the two it was, so a stranger can't use an endpoint to learn that a call id is real.
+`loadAccessibleConference` reads the call and applies the check, and treats a missing call and a refused caller alike, as not found — deliberately vague about which of the two it was, so a stranger can't use it to learn that a call id is real.
 
-The check lives on the authorization service (`Authorization.canAccessConference`) rather than beside these endpoints, because a provider's own endpoints need it too and two versions of "may this person be here" drift into two answers for the same person. That is not hypothetical: the LiveKit transport endpoint originally checked room access instead, so a member added to a call in a DM was refused the credentials for the very call they had just joined — a window showing them alone, with inert controls, because a refused token looks exactly like one that hasn't arrived yet.
+The check lives on the authorization service (`Authorization.canAccessConference`) rather than beside the conference endpoints, because a provider's own endpoints need it too and two versions of "may this person be here" drift into two answers for the same person. That is not hypothetical: the LiveKit transport endpoint originally checked room access instead, so a member added to a call in a DM was refused the credentials for the very call they had just joined — a window showing them alone, with inert controls, because a refused token looks exactly like one that hasn't arrived yet.
 
 ## Reaching a call without a ring
 
@@ -661,18 +659,17 @@ call that vanished the moment it was joined left no way back into it. Joining al
 it is listed as running even while the record of the ring is still on the call, and it offers no decline, because
 the way out of a call you are in is to leave it (`canDeclineCall`).
 
-Each row says who is in the call as **faces, then how many more** — `[][][] + 3 joined` — which is exactly how the
-call's own message block puts it in the room, down to the phrases (`plus__usersCount__joined`, or `joined` when
-they are all shown). A call met in the sidebar and met again in its room should read the same both times. Faces
-answer the question the reader actually has, which is whether this is a call worth walking into; a number never
-did.
+Each row says who is in the call as **faces, then how many more**, which is exactly how the call's own message
+block puts it in the room, down to the phrases (`plus__usersCount__joined`, or `joined` when they are all shown). A
+call met in the sidebar and met again in its room should read the same both times. Faces answer the question the
+reader actually has, which is whether this is a call worth walking into; a number never did.
 
-`CallParticipants` draws one avatar per person the payload carries, capped at `CALL_FACES_SHOWN` (3), since a row
-has a name to fit beside them. They overlap slightly, each stacked above the one before it, with a `drop-shadow` on
-each so a row of faces reads as several people rather than one smudge — `drop-shadow` rather than `box-shadow`
-because it follows the avatar's own rounded shape. The full count stays as the group's label, for anyone who cannot
-see the avatars and because "+3" means nothing without a total. With the `displayAvatars` preference off there is
-nobody to show, so it says the count in words instead, again as the message block does.
+`CallParticipants` draws one avatar per person the payload carries, capped at `CALL_FACES_SHOWN`, since a row has a
+name to fit beside them. They overlap slightly, each stacked above the one before it, with a `drop-shadow` on each
+so a row of faces reads as several people rather than one smudge — `drop-shadow` rather than `box-shadow` because
+it follows the avatar's own rounded shape. The full count stays as the group's label, for anyone who cannot see the
+avatars and because "+3" means nothing without a total. With the `displayAvatars` preference off there is nobody to
+show, so it says the count in words instead, again as the message block does.
 
 The same component appears on the [preflight](#the-preflight-screen) when joining, under a *Participants in the
 call* label and five faces at a time, since a screen has more room than a sidebar row. Those come from the call
@@ -1020,8 +1017,8 @@ whoever added them, which their client would read as their own call being turned
 
 ### Test coverage and where it lives
 
-Manual cases live in [`qa/`](./qa/README.md) — 70 of them, in Qase import format, split along the setting the
-way the code is. Its README also records where this document is ahead of the code.
+Manual cases live in [`qa/`](./qa/README.md), in Qase import format, split along the setting the way the code is.
+Its README also records where this document is ahead of the code.
 
 We used the cheap runners on purpose: `node:test` for the `apps/meteor` unit tests (`*.test.{ts,js}`) and
 package-level jest. The specs sit beside what they test, so the file names say where to look; enumerating them
@@ -1035,13 +1032,12 @@ off, untouched from before the feature, and `tests/e2e/video-conference-call-win
 `beforeAll` and back off in an `afterAll`.
 
 Two things about the arrangement are worth knowing. `apps/meteor/server/services/video-conference/testHarness.ts`
-is what makes the service testable at all: `createService` loads it through `mock.module` with ~25 inert module stubs (one of
-which would otherwise open a Mongo driver at import time) and a models map each spec narrows to the collections
-it exercises. And the decisions worth pinning down were deliberately moved *out* of the service into pure
-functions — `resolveChatAccessMode`, `chatAccessLeadsWithDiscussion`
-(`apps/meteor/lib/videoConference/chatAccess.ts`), the member predicates in
-`memberStatus.ts` — each shared by the server and the client that has to agree with it, so a rule is tested once
-and the two can't drift.
+is what makes the service testable at all: `createService` loads it through `mock.module` with inert stubs for the
+modules the service imports (one of which would otherwise open a Mongo driver at import time) and a models map each
+spec narrows to the collections it exercises. And the decisions worth pinning down were deliberately moved *out* of
+the service into pure functions — `resolveChatAccessMode`, `chatAccessLeadsWithDiscussion`
+(`apps/meteor/lib/videoConference/chatAccess.ts`), the member predicates in `memberStatus.ts` — each shared by the
+server and the client that has to agree with it, so a rule is tested once and the two can't drift.
 
 `packages/models/src/models/VideoConference.spec.ts` stubs `BaseRaw`, which participates in a circular import
 that leaves it uninitialized when the module is loaded directly by jest.

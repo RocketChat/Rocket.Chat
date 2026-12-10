@@ -36,7 +36,7 @@ Banning prevents a user from participating in a specific room. Unlike kicking (w
 
 ## Join / Invite / Re-entry Behavior
 
-A banned user **cannot** re-enter the room through any path. The ban must be explicitly lifted first. Below is how each entry point enforces this for both normal and federated rooms.
+Adding a user to a room lifts their ban and may record a `user-unbanned` system message. In a native federated room it does so only when someone invites them, since membership there is a Matrix invite sent on the inviter's behalf; an add without an inviter leaves the ban in place. An entry point that must keep a banned user out refuses them before it calls `addUserToRoom`, as the ones below do, for both normal and federated rooms.
 
 ### Invite via API / UI (`groups.invite`, `channels.invite`, "Add Users")
 
@@ -67,14 +67,6 @@ When a Matrix homeserver sends an invite for a user who is banned locally:
 
 1. **Unban** the user via `POST /v1/rooms.unbanUser`, `/unban @username`, or the "Banned Users" contextual bar. This deletes the banned subscription.
 2. **Invite or join** — the user can now be invited (API, UI, invite link) or join (public rooms) normally.
-
-## Access Control
-
-The `canAccessRoom` validators check for bans in two public room scenarios:
-- **Public rooms inside teams** — if banned, access is denied.
-- **Regular public rooms** — if banned, access is denied.
-
-For private rooms, access is controlled by the subscription: `countByRoomIdAndUserId` excludes `BANNED` subscriptions, so a banned user has no valid subscription and cannot access the room.
 
 ## UI
 

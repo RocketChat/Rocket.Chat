@@ -240,17 +240,15 @@ For response fields that use complex types already defined in `@rocket.chat/core
 
    ```typescript
    import typia from 'typia';
-   import type { ICustomSound } from './ICustomSound';
-   // ...
+   // import type { ... } for each type in the call
 
    export const schemas = typia.json.schemas<
    	[
-   		ISubscription | IInvite | ICustomSound | IMessage | IOAuthApps | IPermission | IMediaCall,
+   		(ISubscription | ICustomSound | IMessage /* | ... */),
    		CallHistoryItem,
-   		ICustomUserStatus,
-   		SlashCommand,
+   		// ...
    	],
-   	'3.0'
+   	'3.1'
    >();
    ```
 
@@ -294,42 +292,9 @@ Source: `apps/meteor/app/api/server/v1/custom-sounds.ts`
 
 ### Available `$ref` schemas
 
-These types are already registered and available via `$ref`:
+Each type in the `typia.json.schemas<[...]>()` call in `packages/core-typings/src/Ajv.ts` is registered as `#/components/schemas/<TypeName>`, except union aliases (see the next paragraph), such as `#/components/schemas/IMessage`, and so are the named types it references (e.g., `MessageAttachmentDefault`).
 
-- `#/components/schemas/ISubscription`
-- `#/components/schemas/IInvite`
-- `#/components/schemas/ICustomSound`
-- `#/components/schemas/IMessage`
-- `#/components/schemas/IOAuthApps`
-- `#/components/schemas/IPermission`
-- `#/components/schemas/IMediaCall`
-- `#/components/schemas/IEmailInbox`
-- `#/components/schemas/IImport`
-- `#/components/schemas/IIntegrationHistory`
-- `#/components/schemas/ICalendarEvent`
-- `#/components/schemas/IRole`
-- `#/components/schemas/IRoom`
-- `#/components/schemas/IUser`
-- `#/components/schemas/IModerationAudit`
-- `#/components/schemas/IModerationReport`
-- `#/components/schemas/IBanner`
-- `#/components/schemas/CallHistoryItem`
-- `#/components/schemas/ICustomUserStatus`
-- `#/components/schemas/SlashCommand`
-- `#/components/schemas/VideoConferenceCapabilities`
-- `#/components/schemas/CloudRegistrationIntentData`
-- `#/components/schemas/CloudRegistrationStatus`
-
-**Union types** — these TypeScript types are unions, so typia generates individual schemas for each variant instead of a single named schema. Use `oneOf` to reference them (see below):
-
-| TypeScript type               | Generated schemas                                                                                     |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `IIntegration`                | `IIncomingIntegration`, `IOutgoingIntegration`                                                        |
-| `VideoConference`             | `IDirectVideoConference`, `IGroupVideoConference`, `ILivechatVideoConference`, `IVoIPVideoConference` |
-| `VideoConferenceInstructions` | `DirectCallInstructions`, `ConferenceInstructions`, `LivechatInstructions`                            |
-| `CloudConfirmationPollData`   | `CloudConfirmationPollDataPending`, `CloudConfirmationPollDataSuccess`                                |
-
-Plus any sub-types that these reference internally (e.g., `MessageMention`, `IVideoConferenceUser`, `VideoConferenceStatus`, etc.).
+A union type has no schema of its own: typia registers each variant under its own name instead. `IIntegration`, for example, registers `IIncomingIntegration` and `IOutgoingIntegration`. Combine the variants with `oneOf` (see below).
 
 ### Handling union types with `oneOf`
 

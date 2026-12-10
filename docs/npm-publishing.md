@@ -12,7 +12,7 @@ to a `release-action` mode:
 | Trigger                       | `action`        | Publishes? | dist-tag        |
 | ----------------------------- | --------------- | ---------- | --------------- |
 | `push` to `master`            | `publish-final` | yes        | `latest`        |
-| `schedule` (monthly, 20th)    | `next`          | yes        | `rc`            |
+| `schedule` (monthly)          | `next`          | yes        | `rc`            |
 | `workflow_dispatch` → `cut`   | `cut`           | yes        | `latest` / `rc` |
 | `workflow_dispatch` → `next`  | `next`          | yes        | `rc`            |
 | `workflow_dispatch` → `patch` | `patch`         | no         | —               |
