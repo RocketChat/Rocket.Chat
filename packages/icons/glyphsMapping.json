@@ -1162,5 +1162,14 @@
 	},
 	"book-clock": {
 		"start": "\ue1cf"
+	},
+	"arrows-outwards": {
+		"start": "\ue1d1"
+	},
+	"magnifier-minus": {
+		"start": "\ue1d3"
+	},
+	"magnifier-plus": {
+		"start": "\ue1d5"
 	}
 }

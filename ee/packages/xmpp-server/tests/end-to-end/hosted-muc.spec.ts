@@ -20,6 +20,7 @@ import {
 	leaveRoom,
 	listMemberUsernames,
 	messagesWithText,
+	overrideSetting,
 	sendMessage,
 	setRoomTopic,
 	setSetting,
@@ -27,6 +28,7 @@ import {
 	teardown,
 	updateMessage,
 	waitForMessage,
+	WIDENED_USERNAMES,
 } from './helper/rocketchat';
 import type { LocalUser, RocketChat, RoomRef } from './helper/rocketchat';
 import { NS } from './helper/stanza';
@@ -164,6 +166,17 @@ describe('XMPP federation: rooms hosted by Rocket.Chat', () => {
 			await waitForMember(owner, room, alice.bareJid, false);
 		});
 
+		it('refuses a join from an XMPP user named like a local member (R4, addressing R11)', async () => {
+			const mallory = await registerXmppUser(rc, 'mallory');
+			await overrideSetting(rc, 'UTF8_User_Names_Validation', WIDENED_USERNAMES);
+			const lookalike = await createLocalUser(rc, 'lookalike', mallory.bareJid, { email: mallory.bareJid, name: 'Look Alike' });
+			await inviteToRoom(owner, room, lookalike.username);
+			await waitForMember(owner, room, lookalike.username);
+
+			await assert.rejects(mallory.joinRoom(muc), (error: unknown) => error instanceof StanzaError && error.condition === 'forbidden');
+			assert.ok((await listMemberUsernames(owner, room)).includes(lookalike.username), 'the local member was removed');
+		});
+
 		it('refuses a join from an XMPP user banned from the channel (R4)', async () => {
 			await inviteToRoom(owner, room, alice.bareJid);
 			await waitForMember(owner, room, alice.bareJid);
@@ -223,6 +236,16 @@ describe('XMPP federation: rooms hosted by Rocket.Chat', () => {
 			);
 		});
 
+		it('refuses a join from an XMPP user named like a local member (R4, addressing R11)', async () => {
+			const mallory = await registerXmppUser(rc, 'mallory');
+			await overrideSetting(rc, 'UTF8_User_Names_Validation', WIDENED_USERNAMES);
+			const lookalike = await createLocalUser(rc, 'lookalike', mallory.bareJid, { email: mallory.bareJid, name: 'Look Alike' });
+			await inviteToRoom(owner, room, lookalike.username);
+			await waitForMember(owner, room, lookalike.username);
+
+			await assert.rejects(mallory.joinRoom(muc), (error: unknown) => error instanceof StanzaError && error.condition === 'forbidden');
+		});
+
 		it('admits the invitee (R4, R11)', async () => {
 			await alice.joinRoom(muc);
 		});
@@ -267,8 +290,7 @@ describe('XMPP federation: rooms hosted by Rocket.Chat', () => {
 			assert.equal((await waitForMessage(owner, room, text))._id, original._id);
 		});
 
-		// Known defect: ../../docs/specs/message-corrections.md#d2-the-room-strips-corrections-it-relays-between-xmpp-users
-		it.skip("relays an XMPP user's correction to the other XMPP occupants as a correction (message-corrections D2)", async () => {
+		it("relays an XMPP user's correction to the other XMPP occupants as a correction (R13, message-corrections R5)", async () => {
 			const id = `e2e-${uniqueSuffix()}`;
 			const text = `before correction ${uniqueSuffix()}`;
 			await alice.sendGroupchat(muc, text, { id });
@@ -298,10 +320,10 @@ describe('XMPP federation: rooms hosted by Rocket.Chat', () => {
 			assert.ok(statusCodes(kicked).includes('307'), `expected status 307, got ${statusCodes(kicked).join(',')}`);
 		});
 
-		// Known defect: ../../docs/specs/hosted-muc.md#d1-kicked-xmpp-users-are-not-told-they-were-removed
-		it.skip('tells the kicked XMPP user they were removed (D1)', async () => {
+		it('tells the kicked XMPP user they were removed (R9)', async () => {
 			const notice = await bob.waitFor(isOccupantPresence(muc, bob.username, { type: 'unavailable' }), 'his own removal');
-			assert.ok(statusCodes(notice).includes('307'));
+			assert.ok(statusCodes(notice).includes('307'), `expected status 307, got ${statusCodes(notice).join(',')}`);
+			assert.ok(statusCodes(notice).includes('110'), `expected status 110, got ${statusCodes(notice).join(',')}`);
 		});
 
 		// Known defect: ../../docs/specs/hosted-muc.md#d6-an-xmpp-user-listed-when-a-room-is-created-joins-any-room
@@ -437,8 +459,7 @@ describe('XMPP federation: rooms hosted by Rocket.Chat', () => {
 	});
 
 	describe('after a change made in Rocket.Chat', () => {
-		// Known defect: ../../docs/specs/hosted-muc.md#d3-a-new-topic-does-not-reach-occupants-already-in-the-room
-		it.skip('tells occupants already in the room about a new topic (D3)', async () => {
+		it('tells occupants already in the room about a new topic (R19)', async () => {
 			const room = await createHostedRoom(rc, owner, { type: 'c', name: `xe2e-topic-${uniqueSuffix()}` });
 			const muc = mucJidOf(room);
 			await alice.joinRoom(muc);

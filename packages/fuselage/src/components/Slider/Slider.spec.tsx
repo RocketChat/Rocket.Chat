@@ -11,6 +11,8 @@ const { Default, WithLabel, MultiThumb, WithDefaultValue } = composeStories(stor
 describe('[Slider Component]', () => {
 	it('renders without crashing', () => {
 		render(<Default />);
+
+		expect(screen.getByRole('slider')).toHaveAttribute('max', '500');
 	});
 
 	it('should display the label when passed', () => {
@@ -48,11 +50,16 @@ describe('[Slider Component]', () => {
 });
 
 describe('[Slider root props]', () => {
-	it('merges className and style on the root', () => {
-		render(<Slider aria-label='Volume' className='custom' style={{ opacity: 0.5 }} />);
+	it('merges className on the root', () => {
+		render(<Slider aria-label='Volume' className='custom' />);
 
 		const root = screen.getByRole('group');
 		expect(root).toHaveClass('rcx-slider', 'custom');
-		expect(root).toHaveStyle({ opacity: '0.5' });
+	});
+
+	it('renders the testID on the root', () => {
+		render(<Slider aria-label='Volume' testID='volume' />);
+
+		expect(screen.getByTestId('volume')).toBe(screen.getByRole('group'));
 	});
 });

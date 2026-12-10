@@ -1,5 +1,15 @@
 import { css } from '@rocket.chat/css-in-js';
-import { Box, ButtonGroup, Palette, RadioButton, SplitButton, borderRadius, backgroundColor, fontColor } from '@rocket.chat/fuselage';
+import {
+	Box,
+	ButtonGroup,
+	Palette,
+	RadioButton,
+	SplitButton,
+	borderRadius,
+	backgroundColor,
+	fontColor,
+	useStyle,
+} from '@rocket.chat/fuselage';
 import type { Keys } from '@rocket.chat/icons';
 import { GenericMenu } from '@rocket.chat/ui-client';
 import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
@@ -7,11 +17,11 @@ import { ActionButton, ToggleButton } from '@rocket.chat/ui-media';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import AudioDevicePicker from './AudioDevicePicker';
-import type { StageLayout } from './CallStage';
-import CameraPicker from './CameraPicker';
-import { useCallActions, useCallState } from './context';
-import { useAutoLowerHand } from './hooks/useAutoLowerHand';
+import AudioDevicePicker from './AudioDevicePicker.js';
+import type { StageLayout } from './CallStage.js';
+import CameraPicker from './CameraPicker.js';
+import { useCallActions, useCallState } from './context.js';
+import { useAutoLowerHand } from './hooks/useAutoLowerHand.js';
 
 // Google Meet's defaults, so there is no new vocabulary to learn.
 const REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '🎉', '👏', '🤔', '🙏'];
@@ -29,6 +39,11 @@ const LAYOUT_LABELS: Record<StageLayout, string> = {
 	spotlight: 'Call_layout_spotlight',
 	sidebar: 'Call_layout_sidebar',
 };
+
+// What the notices and the reaction picker position themselves against
+const controlsRowStyles = css`
+	position: relative;
+`;
 
 const reactionPickerWrapStyles = css`
 	position: relative;
@@ -137,6 +152,7 @@ export type CallControlsProps = {
 
 /** The controls of a call running in this window: devices, sharing, hands, reactions, layout and leaving. */
 const CallControls = ({ layout, onLayoutChange, onOpenDiagnostics }: CallControlsProps) => {
+	const controlsRowClassName = useStyle(controlsRowStyles);
 	const { t } = useTranslation();
 	const { self, remoteParticipants } = useCallState();
 	const { toggleMic, toggleCamera, toggleScreenShare, toggleHand, sendReaction, leave } = useCallActions();
@@ -184,7 +200,7 @@ const CallControls = ({ layout, onLayoutChange, onOpenDiagnostics }: CallControl
 	];
 
 	return (
-		<ButtonGroup style={{ position: 'relative' }}>
+		<ButtonGroup className={controlsRowClassName}>
 			<SplitButton danger={self.muted} aria-label={t('Microphone')}>
 				<AudioDevicePicker />
 				<ToggleButton

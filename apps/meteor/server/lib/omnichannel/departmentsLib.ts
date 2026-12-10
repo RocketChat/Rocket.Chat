@@ -2,7 +2,7 @@ import { AppEvents, Apps } from '@rocket.chat/apps';
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { LivechatDepartmentDTO, ILivechatDepartment, ILivechatDepartmentAgents, ILivechatAgent } from '@rocket.chat/core-typings';
 import { LivechatDepartment, LivechatDepartmentAgents, LivechatVisitors, LivechatRooms, Users } from '@rocket.chat/models';
-import { isDepartmentCreationAvailable } from '@rocket.chat/omni-core';
+import { getDepartmentAgentUsernames, isDepartmentCreationAvailable } from '@rocket.chat/omni-core';
 
 import { updateDepartmentAgents } from './Helper';
 import { afterDepartmentArchived, afterDepartmentUnarchived } from './hooks';
@@ -10,6 +10,22 @@ import { livechatLogger } from './logger';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
 import { notifyOnLivechatDepartmentAgentChangedByDepartmentId, notifyOnLivechatDepartmentAgentChanged } from '../notifyListener';
+
+async function ensureUnitKeepsADepartment(
+	departmentUnit: { _id?: string } | undefined,
+	department: Pick<ILivechatDepartment, '_id' | 'archived' | 'enabled' | 'parentId'> | null,
+): Promise<void> {
+	if (!departmentUnit || departmentUnit._id || !department?.parentId) {
+		return;
+	}
+
+	if ((await LivechatDepartment.countDepartmentsInUnit(department.parentId)) === 1) {
+		throw new ClientSafeError('error-unit-cant-be-empty', "The last department in a unit can't be removed", {
+			method: 'livechat:saveDepartment',
+		});
+	}
+}
+
 /**
  * @param {string|null} _id - The department id
  * @param {Partial<import('@rocket.chat/core-typings').ILivechatDepartment>} departmentData
@@ -38,14 +54,7 @@ export async function saveDepartment(
 			})
 		: null;
 
-	if (departmentUnit && !departmentUnit._id && department && department.parentId) {
-		const isLastDepartmentInUnit = (await LivechatDepartment.countDepartmentsInUnit(department.parentId)) === 1;
-		if (isLastDepartmentInUnit) {
-			throw new ClientSafeError('error-unit-cant-be-empty', "The last department in a unit can't be removed", {
-				method: 'livechat:saveDepartment',
-			});
-		}
-	}
+	await ensureUnitKeepsADepartment(departmentUnit, department);
 
 	if (!department && !(await isDepartmentCreationAvailable())) {
 		throw new ClientSafeError('error-max-departments-number-reached', 'Maximum number of departments reached', {
@@ -93,6 +102,9 @@ export async function saveDepartment(
 	}
 
 	const departmentDB = await LivechatDepartment.createOrUpdateDepartment(_id, departmentData);
+	if (department?.enabled !== departmentData.enabled) {
+		await LivechatDepartmentAgents.setDepartmentEnabledByDepartmentId(departmentDB._id, departmentData.enabled);
+	}
 	if (departmentDB && departmentAgents) {
 		await updateDepartmentAgents(departmentDB._id, departmentAgents, departmentDB.enabled);
 	}
@@ -255,9 +267,8 @@ export async function getRequiredDepartment(onlineRequired = true) {
 }
 
 export async function checkOnlineForDepartment(departmentId: string) {
-	const depUsers = await LivechatDepartmentAgents.findByDepartmentId(departmentId, { projection: { username: 1 } }).toArray();
 	const onlineForDep = await Users.findOneOnlineAgentByUserList(
-		depUsers.map((agent) => agent.username),
+		await getDepartmentAgentUsernames(departmentId),
 		{ projection: { _id: 1 } },
 		settings.get<boolean>('Livechat_enabled_when_agent_idle'),
 		settings.get<boolean>('Livechat_accept_chats_with_no_agents'),
@@ -267,8 +278,7 @@ export async function checkOnlineForDepartment(departmentId: string) {
 }
 
 export async function getOnlineForDepartment(departmentId: string) {
-	const agents = await LivechatDepartmentAgents.findByDepartmentId(departmentId, { projection: { username: 1 } }).toArray();
-	const usernames = agents.map(({ username }) => username);
+	const usernames = await getDepartmentAgentUsernames(departmentId);
 
 	return Users.findOnlineUserFromList<ILivechatAgent>(
 		[...new Set(usernames)],

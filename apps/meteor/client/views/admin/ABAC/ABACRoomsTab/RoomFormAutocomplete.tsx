@@ -1,4 +1,4 @@
-import { AutoComplete, Option, Box } from '@rocket.chat/fuselage';
+import { AutoComplete, Option } from '@rocket.chat/fuselage';
 import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -44,11 +44,7 @@ const RoomFormAutocomplete = ({ value, onSelectedRoom, ...props }: RoomFormAutoc
 			value={value}
 			filter={filter}
 			setFilter={setFilter}
-			renderSelected={({ selected: { label } }) => (
-				<Box margin='none' marginInline='x4'>
-					{label?.name}
-				</Box>
-			)}
+			renderSelected={({ selected: { label } }) => <>{label?.name}</>}
 			renderItem={({ label, ...props }) => <Option {...props} label={label.name} />}
 			options={result.data}
 		/>

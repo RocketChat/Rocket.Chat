@@ -23,10 +23,7 @@ export class TeamRaw extends BaseRaw<ITeam> implements ITeamModel {
 		names: Array<string>,
 		options?: FindOptions<ITeam> | FindOptions<P extends ITeam ? ITeam : P>,
 	): FindCursor<P> | FindCursor<ITeam> {
-		if (options === undefined) {
-			return this.col.find({ name: { $in: names } });
-		}
-		return this.col.find({ name: { $in: names } }, options);
+		return this.find<P>({ name: { $in: names } }, options);
 	}
 
 	findByIds<P extends Document = ITeam, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
@@ -67,10 +64,7 @@ export class TeamRaw extends BaseRaw<ITeam> implements ITeamModel {
 		type: TeamType,
 		options?: FindOptions<ITeam> | FindOptions<P extends ITeam ? ITeam : P>,
 	): FindCursor<P> | FindCursor<ITeam> {
-		if (options === undefined) {
-			return this.col.find({ _id: { $in: ids }, type });
-		}
-		return this.col.find({ _id: { $in: ids }, type }, options);
+		return this.find<P>({ _id: { $in: ids }, type }, options);
 	}
 
 	findByType(type: number): FindCursor<ITeam>;
@@ -83,10 +77,7 @@ export class TeamRaw extends BaseRaw<ITeam> implements ITeamModel {
 		type: number,
 		options?: FindOptions<ITeam> | FindOptions<P extends ITeam ? ITeam : P>,
 	): FindCursor<ITeam> | FindCursor<P> {
-		if (options === undefined) {
-			return this.col.find({ type }, options);
-		}
-		return this.col.find({ type }, options);
+		return this.find<P>({ type }, options);
 	}
 
 	findByNameAndTeamIds(name: string | RegExp, teamIds: Array<string>): FindCursor<ITeam>;
@@ -104,37 +95,7 @@ export class TeamRaw extends BaseRaw<ITeam> implements ITeamModel {
 		teamIds: Array<string>,
 		options?: FindOptions<ITeam> | FindOptions<P extends ITeam ? ITeam : P>,
 	): FindCursor<P> | FindCursor<ITeam> {
-		if (options === undefined) {
-			return this.col.find({
-				name,
-				$or: [
-					{
-						type: 0,
-					},
-					{
-						_id: {
-							$in: teamIds,
-						},
-					},
-				],
-			});
-		}
-		return this.col.find(
-			{
-				name,
-				$or: [
-					{
-						type: 0,
-					},
-					{
-						_id: {
-							$in: teamIds,
-						},
-					},
-				],
-			},
-			options,
-		);
+		return this.find<P>({ name, $or: [{ type: 0 }, { _id: { $in: teamIds } }] }, options);
 	}
 
 	findOneByName(name: string | RegExp): Promise<ITeam | null>;
@@ -147,10 +108,7 @@ export class TeamRaw extends BaseRaw<ITeam> implements ITeamModel {
 		name: string | RegExp,
 		options?: FindOptions<ITeam> | FindOptions<P extends ITeam ? ITeam : P>,
 	): Promise<P | null> | Promise<ITeam | null> {
-		if (options === undefined) {
-			return this.col.findOne({ name });
-		}
-		return this.col.findOne({ name }, options);
+		return this.findOne<P>({ name }, options);
 	}
 
 	findOneByMainRoomId(roomId: string): Promise<ITeam | null>;
@@ -163,7 +121,7 @@ export class TeamRaw extends BaseRaw<ITeam> implements ITeamModel {
 		roomId: string,
 		options?: FindOptions<ITeam> | FindOptions<P extends ITeam ? ITeam : P>,
 	): Promise<P | null> | Promise<ITeam | null> {
-		return options ? this.col.findOne({ roomId }, options) : this.col.findOne({ roomId });
+		return this.findOne<P>({ roomId }, options);
 	}
 
 	updateMainRoomForTeam(id: string, roomId: string): Promise<UpdateResult> {
@@ -180,13 +138,13 @@ export class TeamRaw extends BaseRaw<ITeam> implements ITeamModel {
 	}
 
 	deleteOneById(id: string): Promise<DeleteResult> {
-		return this.col.deleteOne({
+		return this.deleteOne({
 			_id: id,
 		});
 	}
 
 	deleteOneByName(name: string): Promise<DeleteResult> {
-		return this.col.deleteOne({ name });
+		return this.deleteOne({ name });
 	}
 
 	updateNameAndType(teamId: string, nameAndType: { name?: string; type?: TeamType }): Promise<UpdateResult> {

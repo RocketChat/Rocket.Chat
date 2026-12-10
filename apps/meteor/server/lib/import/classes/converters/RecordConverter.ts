@@ -2,7 +2,7 @@ import type { IImportRecord } from '@rocket.chat/core-typings';
 import { Logger } from '@rocket.chat/logger';
 import { ImportData } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
-import { type FindCursor, ObjectId } from 'mongodb';
+import type { FindCursor } from 'mongodb';
 
 import { ConverterCache } from './ConverterCache';
 import type { IConversionCallbacks } from '../../definitions/IConversionCallbacks';
@@ -125,7 +125,7 @@ export class RecordConverter<R extends IImportRecord, T extends RecordConverterO
 
 		// On regular import operations this data will be deleted by the importer class with one single operation for all dataTypes (aka with no filter)
 		if (!this._converterOptions.workInMemory && this._converterOptions.deleteDbData) {
-			await ImportData.col.deleteMany({ dataType: this.getDataType() });
+			await ImportData.deleteMany({ dataType: this.getDataType() });
 		}
 	}
 
@@ -134,7 +134,7 @@ export class RecordConverter<R extends IImportRecord, T extends RecordConverterO
 
 		// On regular import operations this data will be deleted by the importer class with one single operation for all dataTypes (aka with no filter)
 		if (!this._converterOptions.workInMemory && this._converterOptions.deleteDbData) {
-			await ImportData.col.deleteMany({ dataType: this.getDataType(), error: { $exists: false } });
+			await ImportData.deleteMany({ dataType: this.getDataType(), error: { $exists: false } });
 		}
 	}
 
@@ -153,12 +153,10 @@ export class RecordConverter<R extends IImportRecord, T extends RecordConverterO
 	}
 
 	protected async addObjectToDatabase(data: R['data'], options: R['options'] = {}): Promise<void> {
-		await ImportData.col.insertOne({
-			_id: new ObjectId().toHexString(),
+		await ImportData.insertOne({
 			data,
 			dataType: this.getDataType(),
 			options,
-			_updatedAt: new Date(),
 		});
 	}
 

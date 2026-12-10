@@ -1,6 +1,6 @@
 import type { RocketChatRecordDeleted, IUser, AvailableAgentsAggregation } from '@rocket.chat/core-typings';
-import { queryStatusAgentOnline, UsersRaw } from '@rocket.chat/models';
-import type { Db, Collection, Filter } from 'mongodb';
+import { queryStatusAgentOnline, UsersRaw, type TrashStore } from '@rocket.chat/models';
+import type { Db, Filter } from 'mongodb';
 
 import { readSecondaryPreferred } from '../../../../server/database/readSecondaryPreferred';
 
@@ -16,7 +16,7 @@ declare module '@rocket.chat/model-typings' {
 }
 
 export class UsersEE extends UsersRaw {
-	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<IUser>>) {
+	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<IUser>>) {
 		super(db, trash);
 	}
 
@@ -51,52 +51,50 @@ export class UsersEE extends UsersRaw {
 				]
 			: [];
 
-		return this.col
-			.aggregate<AvailableAgentsAggregation>(
-				[
-					{
-						$match: queryStatusAgentOnline({}, enabledWhenIdle, enabledWhenOffline),
+		return this.aggregate<AvailableAgentsAggregation>(
+			[
+				{
+					$match: queryStatusAgentOnline({}, enabledWhenIdle, enabledWhenOffline),
+				},
+				...departmentFilter,
+				{
+					$lookup: {
+						from: 'rocketchat_subscription',
+						localField: '_id',
+						foreignField: 'u._id',
+						pipeline: [{ $match: { $and: [{ t: 'l' }, { open: true }, { onHold: { $ne: true } }] } }],
+						as: 'subs',
 					},
-					...departmentFilter,
-					{
-						$lookup: {
-							from: 'rocketchat_subscription',
-							localField: '_id',
-							foreignField: 'u._id',
-							pipeline: [{ $match: { $and: [{ t: 'l' }, { open: true }, { onHold: { $ne: true } }] } }],
-							as: 'subs',
-						},
-					},
-					{
-						$project: {
-							'agentId': '$_id',
-							'maxChatsForAgent': { $convert: { input: '$livechat.maxNumberSimultaneousChat', to: 'double', onError: 0, onNull: 0 } },
-							'username': 1,
-							...(departmentId
-								? {
-										'queueInfo.chatsForDepartment': {
-											$size: {
-												$filter: {
-													input: '$subs',
-													as: 'sub',
-													cond: {
-														$and: [{ $eq: ['$$sub.department', departmentId] }],
-													},
+				},
+				{
+					$project: {
+						'agentId': '$_id',
+						'maxChatsForAgent': { $convert: { input: '$livechat.maxNumberSimultaneousChat', to: 'double', onError: 0, onNull: 0 } },
+						'username': 1,
+						...(departmentId
+							? {
+									'queueInfo.chatsForDepartment': {
+										$size: {
+											$filter: {
+												input: '$subs',
+												as: 'sub',
+												cond: {
+													$and: [{ $eq: ['$$sub.department', departmentId] }],
 												},
 											},
 										},
-									}
-								: {}),
-							'queueInfo.chats': {
-								$size: '$subs',
-							},
+									},
+								}
+							: {}),
+						'queueInfo.chats': {
+							$size: '$subs',
 						},
 					},
-					...(customFilter ? [customFilter] : []),
-					{ $project: { username: 1 } },
-				],
-				{ allowDiskUse: true, readPreference: readSecondaryPreferred() },
-			)
-			.toArray();
+				},
+				...(customFilter ? [customFilter] : []),
+				{ $project: { username: 1 } },
+			],
+			{ allowDiskUse: true, readPreference: readSecondaryPreferred() },
+		).toArray();
 	}
 }

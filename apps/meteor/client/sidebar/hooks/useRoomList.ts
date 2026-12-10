@@ -1,7 +1,6 @@
 import type { ILivechatInquiryRecord, ISidebarCategory } from '@rocket.chat/core-typings';
 import { SIDEBAR_SYSTEM_GROUP_KEYS } from '@rocket.chat/core-typings';
 import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
-import { useIsEnterprise } from '@rocket.chat/ui-client';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { useUserSubscriptions } from '@rocket.chat/ui-contexts';
 import { useVideoConfIncomingCalls, useVideoConfWindowEnabled } from '@rocket.chat/ui-video-conf';
@@ -36,14 +35,25 @@ export type SidebarRoomListGroup = {
 
 type useRoomListReturnType = {
 	groups: SidebarRoomListGroup[];
+	groupKeys: string[];
+	filtering: boolean;
 	groupsCount: number[];
 	totalCount: number;
 };
 
-export const useRoomList = ({ collapsedGroups }: { collapsedGroups?: string[] }): useRoomListReturnType => {
-	const showOmnichannel = useOmnichannelEnabled();
+const matchesFilter = (room: { fname?: string; name?: string }, text: string) =>
+	[room.fname, room.name].some((name) => name?.toLocaleLowerCase().includes(text));
 
-	const { data: { isEnterprise = false } = {} } = useIsEnterprise();
+export const useRoomList = ({
+	collapsedGroups,
+	filterText = '',
+	categories,
+}: {
+	collapsedGroups?: string[];
+	filterText?: string;
+	categories?: readonly string[];
+}): useRoomListReturnType => {
+	const showOmnichannel = useOmnichannelEnabled();
 
 	const { customCategories } = useUserSidebarCategories();
 	const { isShowUnreads, isKeepUnreadsOnTop } = useToggleUnreads();
@@ -54,7 +64,11 @@ export const useRoomList = ({ collapsedGroups }: { collapsedGroups?: string[] })
 
 	const inquiries = useQueuedInquiries();
 
-	const categoryList = useCategoryList(showOmnichannel, inquiries.enabled);
+	const allCategories = useCategoryList(showOmnichannel, inquiries.enabled);
+	const categoryList = useMemo(
+		() => (categories ? allCategories.filter((category) => categories.includes(category)) : allCategories),
+		[allCategories, categories],
+	);
 
 	const incomingCalls = useVideoConfIncomingCalls();
 
@@ -67,9 +81,11 @@ export const useRoomList = ({ collapsedGroups }: { collapsedGroups?: string[] })
 
 	const queue = inquiries.enabled ? inquiries.queue : emptyQueue;
 
-	const groups = useDebouncedValue(
+	const { groups, groupKeys, filtering } = useDebouncedValue(
 		useMemo(() => {
-			const isCollapsed = (key: string) => collapsedGroups?.includes(key) ?? false;
+			const text = filterText.trim().toLocaleLowerCase();
+			const activeCollapsedGroups = text ? undefined : collapsedGroups;
+			const isCollapsed = (key: string) => activeCollapsedGroups?.includes(key) ?? false;
 
 			const unfilteredGroups = new Map<string, Set<SubscriptionWithRoom>>();
 			categoryList.forEach((category) => {
@@ -77,6 +93,10 @@ export const useRoomList = ({ collapsedGroups }: { collapsedGroups?: string[] })
 			});
 
 			rooms.forEach((room) => {
+				if (text && !matchesFilter(room, text)) {
+					return;
+				}
+
 				const roomCategory = getRoomCategory(room, {
 					groups: unfilteredGroups,
 					hasIncomingCalls: (rid: SubscriptionWithRoom['rid']) => {
@@ -98,7 +118,8 @@ export const useRoomList = ({ collapsedGroups }: { collapsedGroups?: string[] })
 			});
 
 			if (unfilteredGroups.has('Incoming_Livechats')) {
-				unfilteredGroups.set('Incoming_Livechats', new Set(queue) as unknown as Set<SubscriptionWithRoom>);
+				const matchingQueue = text ? queue.filter((inquiry) => matchesFilter(inquiry, text)) : queue;
+				unfilteredGroups.set('Incoming_Livechats', new Set(matchingQueue) as unknown as Set<SubscriptionWithRoom>);
 			}
 
 			const makeGroup = (key: string, set: Set<SubscriptionWithRoom>): SidebarRoomListGroup => {
@@ -107,10 +128,11 @@ export const useRoomList = ({ collapsedGroups }: { collapsedGroups?: string[] })
 				const title = category ? category.name : key;
 				const translateTitle = SIDEBAR_SYSTEM_GROUP_KEYS.includes(key as any);
 				const collapsed = isCollapsed(key);
-				const showUnreadsForGroup = isEnterprise ? isShowUnreads(key) : false;
-				const showUnreads = category ? Boolean(category.showUnreads) : showUnreadsForGroup;
-				const keepUnreadsOnTopForGroup = isEnterprise ? isKeepUnreadsOnTop(key) : false;
-				const keepUnreadsOnTop = category ? Boolean(category.keepUnreadsOnTop) : keepUnreadsOnTopForGroup;
+				// Whatever is stored for the Unread group stays off: it offers no unread options, so an enabled
+				// flag would keep it from ever collapsing with nothing left to turn it off.
+				const hasUnreadOptions = key !== 'Unread';
+				const showUnreads = hasUnreadOptions && Boolean(category ? category.showUnreads : isShowUnreads(key));
+				const keepUnreadsOnTop = hasUnreadOptions && Boolean(category ? category.keepUnreadsOnTop : isKeepUnreadsOnTop(key));
 				const allRooms = [...set];
 				// A collapsed group still shows the room currently open, so the user can locate themselves in the
 				// sidebar, plus its unread rooms when "Show unreads" is enabled.
@@ -140,13 +162,16 @@ export const useRoomList = ({ collapsedGroups }: { collapsedGroups?: string[] })
 				};
 			};
 
-			const groups = filterGroupVisibility(unfilteredGroups, isEnterprise, makeGroup);
+			const groups = filterGroupVisibility(unfilteredGroups, makeGroup);
 
-			return groups;
+			return {
+				groups: text ? groups.filter((group) => group.rooms.length > 0) : groups,
+				groupKeys: groups.map((group) => group.key),
+				filtering: Boolean(text),
+			};
 		}, [
 			categoryList,
 			rooms,
-			isEnterprise,
 			collapsedGroups,
 			incomingCalls,
 			conferenceWindowEnabled,
@@ -155,6 +180,7 @@ export const useRoomList = ({ collapsedGroups }: { collapsedGroups?: string[] })
 			isShowUnreads,
 			isKeepUnreadsOnTop,
 			openedRoom,
+			filterText,
 		]),
 		50,
 	);
@@ -165,6 +191,8 @@ export const useRoomList = ({ collapsedGroups }: { collapsedGroups?: string[] })
 
 	return {
 		groups,
+		groupKeys,
+		filtering,
 		groupsCount,
 		totalCount: useMemo(() => groupsCount.reduce((acc, count) => acc + count, 0), [groupsCount]),
 	};

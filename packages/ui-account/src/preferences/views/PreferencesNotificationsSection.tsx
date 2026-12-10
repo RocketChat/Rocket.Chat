@@ -5,7 +5,7 @@ import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import type { PreferencesViewModel } from '../logic/usePreferences';
+import type { PreferencesViewModel } from '../logic/usePreferences.js';
 
 export type PreferencesNotificationsSectionProps = {
 	notifications: PreferencesViewModel['notifications'];
@@ -119,6 +119,16 @@ const PreferencesNotificationsSection = ({
 						<FieldLabel>{t('Notification_Desktop_show_voice_calls')}</FieldLabel>
 						<Controller
 							name='desktopNotificationVoiceCalls'
+							control={control}
+							render={({ field: { value, ...field } }) => <ToggleSwitch {...field} checked={value} />}
+						/>
+					</FieldRow>
+				</Field>
+				<Field>
+					<FieldRow>
+						<FieldLabel>{t('Receive_Reaction_Notifications')}</FieldLabel>
+						<Controller
+							name='receiveReactionNotifications'
 							control={control}
 							render={({ field: { value, ...field } }) => <ToggleSwitch {...field} checked={value} />}
 						/>

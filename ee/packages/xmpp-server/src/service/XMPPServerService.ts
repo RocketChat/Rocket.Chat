@@ -15,17 +15,18 @@ import { Random } from '@rocket.chat/random';
 
 import { XMPPServer } from '../XMPPServer';
 import { XMPP_SERVER_DEFAULTS, type MucJoinDecision, type XMPPServerConfig } from '../config';
+import { InvalidJidError } from '../errors';
 import type { IncomingChatMessage, IncomingPresence, XMPPServerEventMap } from '../events';
 import type { XMPPServerConfiguration } from './configuration';
-import { normalizeDomain } from '../jid/normalize';
+import { normalizeDomain, normalizeUserBareJid } from '../jid/normalize';
 import type { Logger as CoreLogger } from '../logger';
 import { isXMPPSettingKey, readXMPPServerConfiguration } from './configuration';
-import { domainOfJid, toBareJid } from './helpers/jid';
+import { domainOfJid, localJidOf, localUsernameOf, remoteUsernameOf, toBareJid } from './helpers/jid';
 import { deriveInboundEventId, deriveInboundMessageId } from './helpers/messageId';
 import type { InboundEventKey, InboundMessageKey } from './helpers/messageId';
 import { mapPresenceToStatus, mapStatusToPresence } from './helpers/presence';
-import { mirroredRoomDisplayName, mirroredRoomName, perRoomOccupantJid } from './helpers/remoteRoom';
-import { createOrUpdateXMPPUser } from './helpers/xmppUser';
+import { mirroredRoomDisplayName, mirroredRoomName } from './helpers/remoteRoom';
+import { createOrUpdateRoomOccupant, createOrUpdateXMPPUser } from './helpers/xmppUser';
 import type { XmppDnsResolver } from '../s2s/dnsResolver';
 
 function toCoreLogger(logger: Logger): CoreLogger {
@@ -50,8 +51,6 @@ function toCoreLogger(logger: Logger): CoreLogger {
 const HOSTED_ROOM_PROJECTION = { _id: 1, t: 1, u: 1, topic: 1, xmppFederation: 1 } as const;
 
 const coreRoomIdOf = (mucJid: string): string => mucJid.split('@')[0];
-
-const isRemoteUsername = (username: string): boolean => username.includes('@');
 
 /** A message from the wire, in whichever kind of room it arrived. */
 type InboundMessage = InboundEventKey & {
@@ -250,6 +249,10 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		if (!this.server || !isRoomXMPPFederated(room) || !user.username) {
 			return;
 		}
+		const localJid = this.addressOf(user);
+		if (!localJid) {
+			return;
+		}
 
 		const federation = room.xmppFederation;
 		// XEP-0308 corrections carry an id of their own and always point back at the original message
@@ -259,7 +262,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			case 'dm':
 				if (federation.with) {
 					await this.server.sendChatMessage({
-						from: `${user.username}@${this.server.domain}`,
+						from: localJid,
 						to: federation.with,
 						body: message.msg,
 						...stanza,
@@ -276,7 +279,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 					// The author may have no session in the room yet
 					await this.joinRemoteMUC(user._id, room._id);
 					await this.server.mucSendToRemoteRoom({
-						localJid: `${user.username}@${this.server.domain}`,
+						localJid,
 						roomJid: federation.muc,
 						body: message.msg,
 						...stanza,
@@ -298,7 +301,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			Rooms.findOneById(rid, { projection: HOSTED_ROOM_PROJECTION }),
 			Users.findOneById(inviterId, { projection: { username: 1 } }),
 		]);
-		if (!room || !isRoomXMPPHostedMuc(room) || !inviter?.username) {
+		const inviterJid = inviter && this.addressOf(inviter);
+		if (!room || !isRoomXMPPHostedMuc(room) || !inviterJid) {
 			return;
 		}
 
@@ -306,7 +310,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		this.server.mucInvite({
 			roomId: coreRoomIdOf(room.xmppFederation.muc),
 			inviteeJid: toBareJid(jid),
-			inviterJid: `${inviter.username}@${this.server.domain}`,
+			inviterJid,
 		});
 		this.logger.debug({ msg: 'Sent MUC invite', room: room.xmppFederation.muc, to: jid });
 	}
@@ -322,11 +326,15 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		if (!room || !isRoomXMPPHostedMuc(room) || !user?.username || isUserXMPPFederated(user)) {
 			return;
 		}
+		const localJid = this.addressOf(user);
+		if (!localJid) {
+			return;
+		}
 
 		this.syncHostedRoomWithCore(room);
 		this.server.mucAddLocalOccupant({
 			roomId: coreRoomIdOf(room.xmppFederation.muc),
-			localJid: `${user.username}@${this.server.domain}`,
+			localJid,
 			nick: user.username,
 			role: room.u?._id === user._id ? 'moderator' : 'participant',
 		});
@@ -393,18 +401,26 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			return;
 		}
 		const roomId = coreRoomIdOf(room.xmppFederation.muc);
-		const subscriptions = await Subscriptions.findByRoomId(room._id, { projection: { 'u._id': 1, 'u.username': 1 } }).toArray();
+		const subscriptions = await Subscriptions.findByRoomId(room._id, { projection: { 'u._id': 1 } }).toArray();
+		const members = await Users.findByIds(
+			subscriptions.map(({ u }) => u._id),
+			{ projection: { username: 1, xmppFederation: 1 } },
+		).toArray();
 
-		for (const { u } of subscriptions) {
+		for (const member of members) {
 			// Remote occupants join by themselves
-			if (!u.username || isRemoteUsername(u.username)) {
+			if (!member.username || isUserXMPPFederated(member)) {
+				continue;
+			}
+			const localJid = this.addressOf(member);
+			if (!localJid) {
 				continue;
 			}
 			this.server.mucAddLocalOccupant({
 				roomId,
-				localJid: `${u.username}@${this.server.domain}`,
-				nick: u.username,
-				role: room.u?._id === u._id ? 'moderator' : 'participant',
+				localJid,
+				nick: member.username,
+				role: room.u?._id === member._id ? 'moderator' : 'participant',
 			});
 		}
 	}
@@ -420,8 +436,12 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		if (!user?.username || isUserXMPPFederated(user) || !room || !isRoomXMPPRemoteMuc(room)) {
 			return;
 		}
+		const localJid = this.addressOf(user);
+		if (!localJid) {
+			return;
+		}
 		await this.server.mucJoinRemoteRoom({
-			localJid: `${user.username}@${this.server.domain}`,
+			localJid,
 			roomJid: room.xmppFederation.muc,
 			nick: user.username,
 			// History catches up on messages missed while offline; decode-only mode has nowhere to store them
@@ -440,8 +460,12 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		if (!user?.username || !room || !isRoomXMPPRemoteMuc(room)) {
 			return;
 		}
+		const localJid = this.addressOf(user);
+		if (!localJid) {
+			return;
+		}
 		await this.server.mucLeaveRemoteRoom({
-			localJid: `${user.username}@${this.server.domain}`,
+			localJid,
 			roomJid: room.xmppFederation.muc,
 		});
 	}
@@ -474,14 +498,13 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 	/** Stores a remote user's direct message in their DM with the addressee. */
 	private async onIncomingDirectMessage(event: IncomingChatMessage): Promise<void> {
-		const localUsername = toBareJid(event.to).split('@')[0];
-		const localUser = await Users.findOneByUsername(localUsername, { projection: { _id: 1, username: 1 } });
+		const localUser = await this.findLocalUser(event.to);
 		if (!localUser) {
 			this.logger.debug({ msg: 'XMPP message for unknown local user', to: event.to });
 			return;
 		}
 
-		const remoteJid = toBareJid(event.from);
+		const remoteJid = normalizeUserBareJid(event.from);
 		const remoteUser = await createOrUpdateXMPPUser({ jid: remoteJid });
 
 		const { rid } = await Room.createDirectMessage({ to: remoteUser._id, from: localUser._id });
@@ -534,7 +557,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	/**
 	 * Hosted-room join policy: public channels are open to any federated domain,
 	 * private groups only to remote users who already hold a subscription (i.e. were invited),
-	 * and neither to a user banned from the room.
+	 * and neither to a user banned from the room nor to a JID a user of this server holds as username.
 	 */
 	private async authorizeMucJoin(mucDomain: string, params: { roomId: string; occupantJid: string }): Promise<MucJoinDecision> {
 		const mucJid = `${params.roomId}@${mucDomain}`;
@@ -544,8 +567,13 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			return { allow: false, reason: 'forbidden' };
 		}
 
-		const user = await Users.findOneByUsername(toBareJid(params.occupantJid), { projection: { _id: 1 } });
-		const subscription = user && (await Subscriptions.findOneByRoomIdAndUserId(room._id, user._id, { projection: { status: 1 } }));
+		const occupant = remoteUsernameOf(params.occupantJid);
+		const holder = occupant ? await Users.findOneByUsername(occupant, { projection: { _id: 1, xmppFederation: 1 } }) : null;
+		if (holder && !isUserXMPPFederated(holder)) {
+			this.logger.warn({ msg: 'MUC join refused: a user of this server holds this JID', muc: mucJid, from: params.occupantJid });
+			return { allow: false, reason: 'forbidden' };
+		}
+		const subscription = holder && (await Subscriptions.findOneByRoomIdAndUserId(room._id, holder._id, { projection: { status: 1 } }));
 		if (subscription && isBannedSubscription(subscription)) {
 			this.logger.warn({ msg: 'MUC join refused: banned from this room', muc: mucJid, from: params.occupantJid });
 			return { allow: false, reason: 'banned' };
@@ -641,12 +669,40 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 	private async onHostedOccupantLeft(mucJid: string, occupantJid: string): Promise<void> {
 		const room = await Rooms.findOneByXMPPMucJid(mucJid);
-		const user = room && (await Users.findOneByUsername(toBareJid(occupantJid)));
+		const user = room && (await this.findXMPPUser(occupantJid));
 		if (!room || !user) {
 			return;
 		}
 		// performUserRemoval runs no callbacks, so the removal does not bounce back as a kick
 		await Room.performUserRemoval(room, user);
+	}
+
+	/** The record of the remote XMPP user a JID names, never that of a local user holding the same username. */
+	private async findXMPPUser(jid: string): Promise<IUser | null> {
+		const username = remoteUsernameOf(jid);
+		const user = username ? await Users.findOneByUsername(username) : null;
+		return user && isUserXMPPFederated(user) ? user : null;
+	}
+
+	/** The user of this server a JID on our domain names in any case, never a remote user whose username its localpart unescapes to. */
+	private async findLocalUser(jid: string): Promise<Pick<IUser, '_id' | 'username'> | null> {
+		return Users.findOneLocalByUsernameIgnoringCase(localUsernameOf(jid), { projection: { _id: 1, username: 1 } });
+	}
+
+	/** The JID a local user acts under on the XMPP network, or none when their username cannot be one (addressing R13). */
+	private addressOf(user: Pick<IUser, '_id' | 'username'>): string | undefined {
+		if (!this.server || !user.username) {
+			return undefined;
+		}
+		try {
+			return localJidOf(user.username, this.server.domain);
+		} catch (err) {
+			if (!(err instanceof InvalidJidError)) {
+				throw err;
+			}
+			this.logger.warn({ msg: 'Local user has no XMPP address', user: user._id });
+			return undefined;
+		}
 	}
 
 	/** Persists a message received in a hosted MUC room (author addressed by real JID). */
@@ -658,7 +714,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		if (!room) {
 			return;
 		}
-		const authorJid = toBareJid(fromJid);
+		const authorJid = normalizeUserBareJid(fromJid);
 		const author = await createOrUpdateXMPPUser({ jid: authorJid, name: fromNick });
 		await this.receiveMessage({
 			rid: room._id,
@@ -694,7 +750,9 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			return;
 		}
 		// Without a real JID nothing ties the nick to the same person in another room
-		const author = await createOrUpdateXMPPUser({ jid: fromJid ?? perRoomOccupantJid(fromNick, roomJid), name: fromNick });
+		const author = fromJid
+			? await createOrUpdateXMPPUser({ jid: fromJid, name: fromNick })
+			: await createOrUpdateRoomOccupant(fromNick, roomJid);
 		await this.ensureRemoteRoomMember(room, author);
 		await this.receiveMessage({
 			rid: room._id,
@@ -792,20 +850,23 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		return current;
 	}
 
-	/** Makes the invited local user a member of the remote MUC's shadow room, creating it on first invite, and joins them into the MUC. */
+	/** Makes the invited local user a member of the remote MUC's shadow room, creating it on first invite, and joins them into the MUC; never touches another kind of room. */
 	private async onMucInvite(event: { roomJid: string; toLocalJid: string; fromJid: string }): Promise<void> {
 		if (!this.server) {
 			return;
 		}
-		const localUsername = toBareJid(event.toLocalJid).split('@')[0];
-		const localUser = await Users.findOneByUsername(localUsername, { projection: { _id: 1, username: 1 } });
+		const localUser = await this.findLocalUser(event.toLocalJid);
 		if (!localUser) {
 			return;
 		}
 
-		const inviter = await createOrUpdateXMPPUser({ jid: toBareJid(event.fromJid) });
-
 		let room = await Rooms.findOneByXMPPMucJid(event.roomJid, { projection: { _id: 1, xmppFederation: 1 } });
+		if (room && !isRoomXMPPRemoteMuc(room)) {
+			this.logger.warn({ msg: 'MUC invite refused: the room is not a remote room', muc: event.roomJid, from: event.fromJid });
+			return;
+		}
+
+		const inviter = await createOrUpdateXMPPUser({ jid: toBareJid(event.fromJid) });
 		if (room) {
 			await Room.addUserToRoom(room._id, localUser, inviter);
 		} else {
@@ -827,10 +888,13 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	}
 
 	private async broadcastLocalPresence(user: Pick<IUser, '_id' | 'username' | 'status'>): Promise<void> {
-		if (!this.server || !user.username) {
+		if (!this.server) {
 			return;
 		}
-		const from = `${user.username}@${this.server.domain}`;
+		const from = this.addressOf(user);
+		if (!from) {
+			return;
+		}
 		const { availability, show } = mapStatusToPresence(user.status);
 
 		const rooms = await Rooms.findXMPPDirectMessagesByUserId(user._id, { projection: { xmppFederation: 1 } }).toArray();
@@ -847,10 +911,12 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		if (!this.presenceEnabled) {
 			return;
 		}
-		const remoteJid = toBareJid(event.from);
-		const user = await Users.findOneByUsername(remoteJid, {
-			projection: { _id: 1, username: 1, statusText: 1, roles: 1, name: 1, xmppFederation: 1 },
-		});
+		const remoteJid = remoteUsernameOf(event.from);
+		const user =
+			remoteJid &&
+			(await Users.findOneByUsername(remoteJid, {
+				projection: { _id: 1, username: 1, statusText: 1, roles: 1, name: 1, xmppFederation: 1 },
+			}));
 		if (!user || !isUserXMPPFederated(user)) {
 			return;
 		}
@@ -869,11 +935,10 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		if (!this.server || !this.presenceEnabled) {
 			return;
 		}
-		const localUsername = toBareJid(event.to).split('@')[0];
-		const remoteJid = toBareJid(event.from);
+		const remoteJid = remoteUsernameOf(event.from);
 
-		const localUser = await Users.findOneByUsername(localUsername, { projection: { _id: 1 } });
-		const remoteUser = localUser && (await Users.findOneByUsername(remoteJid, { projection: { _id: 1 } }));
+		const localUser = await this.findLocalUser(event.to);
+		const remoteUser = localUser && remoteJid && (await Users.findOneByUsername(remoteJid, { projection: { _id: 1 } }));
 		const sharesDm =
 			localUser &&
 			remoteUser &&

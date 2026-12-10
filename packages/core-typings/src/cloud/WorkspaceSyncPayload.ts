@@ -56,7 +56,7 @@ export const WorkspaceSyncResponseSchema = z.object({
 	publicKey: z.string().optional(),
 	license: z.string(),
 	removeLicense: z.boolean().optional(),
-	cloudSyncAnnouncement: z.unknown(),
+	cloudSyncAnnouncement: z.unknown().optional(),
 });
 
 export type WorkspaceSyncResponse = z.infer<typeof WorkspaceSyncResponseSchema>;

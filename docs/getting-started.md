@@ -18,6 +18,7 @@ reload.
 | Node.js | `package.json` → `volta.node` (`engines.node` is the accepted range) | [Volta](https://volta.sh) picks it automatically, or `fnm`/`nvm install <version>` |
 | Yarn | `package.json` → `packageManager` | Ships via Corepack: `corepack enable` |
 | Meteor | `apps/meteor/.meteor/release` | the [installer](https://docs.meteor.com/about/install.html) |
+| Rust (`cargo`) | `packages/message-parser-napi/rust-toolchain.toml` | [rustup](https://rustup.rs); reads the pin automatically when you build |
 | Git | any recent | — |
 
 Building from source needs **16 GB of RAM or more**. **Use exactly the pinned
@@ -29,6 +30,10 @@ Check everything at once; the script reads the pins from the repo:
 ./scripts/check-deps.sh            # report what is missing or on the wrong version
 ./scripts/check-deps.sh --install  # install what it can
 ```
+
+When `--install` sets a tool up, the script ends with the commands that put it
+on your current shell's `PATH` (under "Run in your shell before continuing").
+Run them before `yarn`.
 
 MongoDB is **not required** for the first run: Meteor starts a bundled Mongo,
 which already runs as a single-node replica set — enough for the transactions
@@ -42,7 +47,7 @@ production or to inspect data with an external client (see section 5).
 ```bash
 git clone https://github.com/RocketChat/Rocket.Chat.git
 cd Rocket.Chat
-./scripts/check-deps.sh --install   # Node, Yarn and Meteor at the pinned versions
+./scripts/check-deps.sh --install   # Node, Yarn and Meteor at the pinned versions, plus Rust
 yarn                                # installs all workspaces (slow the first time)
 yarn build                          # builds the workspace packages that have a build step
 ```

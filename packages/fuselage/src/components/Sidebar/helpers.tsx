@@ -1,3 +1,4 @@
+/* oxlint-disable react/no-multi-comp -- shared story fixtures; splitting creates an import cycle with the fixture data */
 import type { Decorator } from '@storybook/react';
 
 import {
@@ -21,7 +22,6 @@ import {
 	SidebarItemStatusBullet,
 	SidebarItemTimestamp,
 	SidebarItemTitle,
-	SidebarListItem,
 } from '.';
 import { Avatar } from '../Avatar';
 import { Box } from '../Box';
@@ -57,14 +57,14 @@ export const MenuTemplate = () => (
 	</Menu>
 );
 
-export const GenericCondensedItem = ({ i = 0 }: { i: number }) => (
-	<SidebarListItem>
-		<SidebarItem selected={i === 2} href='#'>
+export const GenericCondensedItem = ({ i = 0, selected = i === 2 }: { i: number; selected?: boolean }) => (
+	<div role='listitem'>
+		<SidebarItem selected={selected} highlighted={i % 2 !== 0} href='#'>
 			<SidebarItemAvatarWrapper>
 				<Avatar size='x20' url={leterAvatarUrls[i % 4]} alt='avatar' />
 			</SidebarItemAvatarWrapper>
-			<SidebarItemIcon highlighted={i % 2 !== 0} icon='balloons' />
-			<SidebarItemTitle unread={i % 2 !== 0}>{names[i % 10]}</SidebarItemTitle>
+			<SidebarItemIcon icon='balloons' />
+			<SidebarItemTitle>{names[i % 10]}</SidebarItemTitle>
 			{i % 2 !== 0 && <SidebarItemBadge title='unread messages'>{5}</SidebarItemBadge>}
 			{i === 0 && (
 				<SidebarActions>
@@ -76,11 +76,11 @@ export const GenericCondensedItem = ({ i = 0 }: { i: number }) => (
 				<MenuTemplate />
 			</SidebarItemMenu>
 		</SidebarItem>
-	</SidebarListItem>
+	</div>
 );
 
 export const GenericNoAvatarItem = ({ i = 0 }: { i: number }) => (
-	<SidebarListItem>
+	<div role='listitem'>
 		<SidebarItem href='#'>
 			<SidebarItemStatusBullet status='online' />
 			<SidebarItemTitle>{names[i % 10]}</SidebarItemTitle>
@@ -89,11 +89,11 @@ export const GenericNoAvatarItem = ({ i = 0 }: { i: number }) => (
 				<MenuTemplate />
 			</SidebarItemMenu>
 		</SidebarItem>
-	</SidebarListItem>
+	</div>
 );
 
 export const GenericMediumItem = ({ i = 0 }: { i: number }) => (
-	<SidebarListItem>
+	<div role='listitem'>
 		<SidebarItem href='#'>
 			<SidebarItemAvatarWrapper>
 				<Avatar size='x28' url={leterAvatarUrls[i % 4]} alt='avatar' />
@@ -105,11 +105,11 @@ export const GenericMediumItem = ({ i = 0 }: { i: number }) => (
 				<MenuTemplate />
 			</SidebarItemMenu>
 		</SidebarItem>
-	</SidebarListItem>
+	</div>
 );
 
 export const GenericExtendedItem = ({ i = 0 }: { i: number }) => (
-	<SidebarListItem>
+	<div role='listitem'>
 		<SidebarItem href='#'>
 			<SidebarItemAvatarWrapper>
 				<Avatar size='x36' url={leterAvatarUrls[i % 4]} alt='avatar' />
@@ -131,7 +131,7 @@ export const GenericExtendedItem = ({ i = 0 }: { i: number }) => (
 				</SidebarItemRow>
 			</SidebarItemCol>
 		</SidebarItem>
-	</SidebarListItem>
+	</div>
 );
 
 export const GenericCallItem = ({ i = 0, ...props }: { i?: number } & SidebarItemProps) => (

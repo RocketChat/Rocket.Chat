@@ -1,16 +1,14 @@
 import type { IOmnichannelGenericRoom, IVisitor } from '@rocket.chat/core-typings';
-import { Avatar, Box } from '@rocket.chat/fuselage';
-import { FormSkeleton } from '@rocket.chat/ui-client';
+import { Avatar } from '@rocket.chat/fuselage';
+import { FormSkeleton, InfoPanelField, InfoPanelLabel, InfoPanelText } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { UserStatus } from '../../../../components/UserStatus';
 import { roomCoordinator } from '../../../../lib/rooms/roomCoordinator';
-import AgentInfoDetails from '../../components/AgentInfoDetails';
-import Field from '../../components/Field';
 import Info from '../../components/Info';
-import Label from '../../components/Label';
+import AgentInfoDetails from '../../components/layout/AgentInfoDetails';
 
 export type ContactFieldProps = {
 	contact: IVisitor;
@@ -34,7 +32,12 @@ const ContactField = ({ contact, room }: ContactFieldProps) => {
 	}
 
 	if (isError || !data?.visitor) {
-		return <Box marginBlockStart={16}>{t('Contact_not_found')}</Box>;
+		return (
+			<InfoPanelField>
+				<InfoPanelLabel>{t('Contact')}</InfoPanelLabel>
+				<InfoPanelText>{t('Unavailable')}</InfoPanelText>
+			</InfoPanelField>
+		);
 	}
 
 	const {
@@ -46,13 +49,13 @@ const ContactField = ({ contact, room }: ContactFieldProps) => {
 	const contactIdentifier = [...new Set([username, phoneNumber])].filter(Boolean).join(' · ');
 
 	return (
-		<Field>
-			<Label>{t('Contact')}</Label>
+		<InfoPanelField>
+			<InfoPanelLabel>{t('Contact')}</InfoPanelLabel>
 			<Info style={{ display: 'flex' }}>
 				<Avatar size='x40' title={fname} url={avatarUrl} />
 				<AgentInfoDetails marginInlineStart='x8' name={displayName} shortName={contactIdentifier} status={<UserStatus status={status} />} />
 			</Info>
-		</Field>
+		</InfoPanelField>
 	);
 };
 

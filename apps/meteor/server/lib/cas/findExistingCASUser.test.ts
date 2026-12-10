@@ -1,9 +1,7 @@
-import { before, beforeEach, describe, it } from 'node:test';
+import { before, beforeEach, describe, it, mock } from 'node:test';
 
-import type { IUsersModel } from '@rocket.chat/model-typings';
-import { registerModel } from '@rocket.chat/models';
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import p from 'proxyquire';
 import sinon from 'sinon';
 
 const sandbox = sinon.createSandbox();
@@ -11,15 +9,18 @@ const sandbox = sinon.createSandbox();
 const settingValues = new Map<string, unknown>();
 const Users = { findOne: sandbox.stub(), setCasExternalIdByUsername: sandbox.stub() };
 
-const { findExistingCASUser } = p.noCallThru().load('./findExistingCASUser.ts', {
-	'../../settings': { settings: { get: (key: string) => settingValues.get(key) } },
+let findExistingCASUser: typeof import('./findExistingCASUser').findExistingCASUser;
+
+before(async () => {
+	mock.module('../../settings', { exports: { settings: { get: (key: string) => settingValues.get(key) } } });
+	({ findExistingCASUser } = await import('./findExistingCASUser'));
 });
 
 const localAlice = { _id: 'local-alice', username: 'alice' };
 
 describe('findExistingCASUser', () => {
 	before(() => {
-		registerModel('IUsersModel', Users as unknown as IUsersModel);
+		mockModel('Users', Users);
 	});
 
 	beforeEach(() => {

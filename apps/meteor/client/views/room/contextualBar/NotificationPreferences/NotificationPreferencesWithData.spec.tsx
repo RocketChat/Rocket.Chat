@@ -20,7 +20,8 @@ jest.mock('../../contexts/RoomContext', () => ({
 	useRoomSubscription: () => mockUseRoomSubscription(),
 }));
 
-jest.mock('../../../../hooks/useEndpointMutation', () => ({
+jest.mock('@rocket.chat/ui-client', () => ({
+	...jest.requireActual('@rocket.chat/ui-client'),
 	useEndpointMutation: () => ({ mutateAsync: jest.fn() }),
 }));
 
@@ -46,6 +47,7 @@ describe('NotificationPreferencesWithData - handlePlaySound', () => {
 			wrapper: appRoot({ newMessageNotification: 'chime' }),
 		});
 
+		await userEvent.click(screen.getByRole('button', { name: 'Desktop' }));
 		await userEvent.click(screen.getByRole('button', { name: 'Play' }));
 
 		expect(mockPlay).toHaveBeenCalledWith('chime');
@@ -57,6 +59,7 @@ describe('NotificationPreferencesWithData - handlePlaySound', () => {
 			wrapper: appRoot({ newMessageNotification: 'ringtone' }),
 		});
 
+		await userEvent.click(screen.getByRole('button', { name: 'Desktop' }));
 		await userEvent.click(screen.getByRole('button', { name: 'Play' }));
 
 		expect(mockPlay).toHaveBeenCalledWith('ringtone');
@@ -75,6 +78,7 @@ describe('NotificationPreferencesWithData - handlePlaySound', () => {
 			wrapper: appRoot({ newMessageNotification: 'chime' }),
 		});
 
+		await userEvent.click(screen.getByRole('button', { name: 'Desktop' }));
 		await userEvent.click(screen.getByRole('button', { name: 'Play' }));
 
 		expect(mockPlay).toHaveBeenCalledWith('door');

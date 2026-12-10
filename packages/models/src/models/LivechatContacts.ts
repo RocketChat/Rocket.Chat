@@ -421,7 +421,7 @@ export class LivechatContactsRaw extends BaseRaw<ILivechatContact> implements IL
 	}
 
 	getStatistics(): AggregationCursor<{ totalConflicts: number; avgChannelsPerContact: number }> {
-		return this.col.aggregate<{ totalConflicts: number; avgChannelsPerContact: number }>(
+		return this.aggregate<{ totalConflicts: number; avgChannelsPerContact: number }>(
 			[
 				{
 					$group: {

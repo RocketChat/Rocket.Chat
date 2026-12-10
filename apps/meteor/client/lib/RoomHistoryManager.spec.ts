@@ -1,5 +1,6 @@
 import { RoomHistoryManager } from './RoomHistoryManager';
 import { sdk } from './SDKClient';
+import { getUserPreference } from './getUserPreference';
 import { getUserId } from './user';
 import { Messages, PublicSettings } from '../stores';
 
@@ -150,4 +151,17 @@ describe('RoomHistoryManager', () => {
 		RoomHistoryManager.emitRoomMessage({ _id: 'msg-b-2', rid: 'room-b', msg: 'another room b message' } as any);
 		expect(roomBCallback).toHaveBeenCalledTimes(1);
 	});
+	it.each([true, false])(
+		'loads the main feed around a message following the thread messages preference (%s)',
+		async (showThreadsInMainChannel) => {
+			jest.mocked(getUserPreference).mockReturnValue(showThreadsInMainChannel);
+
+			await RoomHistoryManager.getSurroundingChannelMessages({ _id: 'message-id', rid: 'room-a' });
+
+			expect(mockedGet).toHaveBeenCalledWith(
+				'/v1/rooms.history',
+				expect.objectContaining({ roomId: 'room-a', aroundId: 'message-id', showThreadMessages: showThreadsInMainChannel }),
+			);
+		},
+	);
 });

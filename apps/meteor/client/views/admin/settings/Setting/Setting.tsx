@@ -1,17 +1,19 @@
 import type { ISettingColor, SettingEditor, SettingValue } from '@rocket.chat/core-typings';
 import { isSettingColor, isSetting, isSettingCode } from '@rocket.chat/core-typings';
-import { Box, Button, ButtonGroup, Tag } from '@rocket.chat/fuselage';
+import { Button, ButtonGroup, Tag } from '@rocket.chat/fuselage';
 import { useDebouncedCallback } from '@rocket.chat/fuselage-hooks';
 import { links } from '@rocket.chat/ui-client';
 import { useSettingStructure } from '@rocket.chat/ui-contexts';
 import { useEffect, useMemo, useState, useCallback } from 'react';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 
 import MemoizedSetting from './MemoizedSetting';
+import LabelWithTag from '../../../../components/LabelWithTag';
 import MarkdownText from '../../../../components/MarkdownText';
 import { getCodeSettingError } from '../../../../lib/utils/getCodeSettingError';
 import { useEditableSetting, useEditableSettingsDispatch, useEditableSettingVisibilityQuery } from '../../EditableSettingsContext';
 import { useHasSettingModule } from '../hooks/useHasSettingModule';
+import { useSettingAlert } from '../hooks/useSettingAlert';
 
 const PRICING_URL = links.go.pricing;
 
@@ -116,23 +118,7 @@ function Setting({ className = undefined, settingId, sectionChanged }: SettingPr
 		[i18n, i18nDescription, t],
 	);
 
-	const callout = useMemo(
-		() =>
-			alert && (
-				<Trans
-					i18nKey={i18n.exists(alert) ? alert : undefined}
-					defaults={alert}
-					components={{
-						b: <b />,
-						strong: <strong />,
-						br: <br />,
-						ul: <ul />,
-						li: <li />,
-					}}
-				/>
-			),
-		[alert, i18n],
-	);
+	const callout = useSettingAlert(alert);
 
 	const shouldDisableEnterprise = setting.enterprise && !hasSettingModule;
 
@@ -154,12 +140,10 @@ function Setting({ className = undefined, settingId, sectionChanged }: SettingPr
 		}
 
 		return (
-			<>
-				<Box is='span' marginInlineEnd={4}>
-					{labelText}
-				</Box>
+			<LabelWithTag>
+				{labelText}
 				<Tag variant='featured'>{t('Premium')}</Tag>
-			</>
+			</LabelWithTag>
 		);
 	}, [labelText, shouldDisableEnterprise, t]);
 

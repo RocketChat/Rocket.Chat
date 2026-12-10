@@ -1,11 +1,10 @@
-import { useMergedRefs, useStableCallback, useResizeObserver } from '@rocket.chat/fuselage-hooks';
+import { useMergedRefs, useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { ElementType, MouseEventHandler, ReactNode, RefAttributes } from 'react';
 import { useState, useRef, useEffect } from 'react';
 
 import { prevent } from '../../helpers/prevent';
 import type { ElementProps } from '../../types/ElementProps';
 import { AnimatedVisibility } from '../AnimatedVisibility';
-import { Box } from '../Box';
 import type { IconProps } from '../Icon';
 import { Icon } from '../Icon';
 import { CheckOption } from '../Option';
@@ -16,8 +15,11 @@ import MultiSelectAnchor from './MultiSelectAnchor';
 import type { MultiSelectAnchorParams } from './MultiSelectAnchorParams';
 import { SelectedOptions } from './SelectedOptions';
 import SelectAddon from '../Select/SelectAddon';
+import SelectBox from '../Select/SelectBox';
+import SelectField from '../Select/SelectField';
+import SelectValues from '../Select/SelectValues';
 
-export type MultiSelectProps = Omit<ElementProps<HTMLDivElement>, 'ref' | 'onChange'> &
+export type MultiSelectProps = Omit<ElementProps<HTMLDivElement>, 'ref' | 'onChange' | 'style'> &
 	RefAttributes<HTMLInputElement> & {
 		name?: string;
 		disabled?: boolean;
@@ -56,7 +58,7 @@ function MultiSelect({
 	error,
 	disabled,
 	anchor: Anchor = MultiSelectAnchor,
-	onChange = () => {},
+	onChange = () => undefined,
 	getLabel = ([, label] = ['', '']) => label,
 	getValue = ([value]) => value,
 	placeholder,
@@ -105,12 +107,12 @@ function MultiSelect({
 
 	const [cursor, handleKeyDown, handleKeyUp, reset, [visible, hide, show]] = useCursor(index, filteredOptions, internalChanged);
 
-	useEffect(reset, [filter]);
+	useEffect(reset, [filter, reset]);
 
 	const innerRef = useRef<HTMLElement>(null);
 	const anchorRef = useMergedRefs(ref, innerRef);
 
-	const { ref: containerRef, borderBoxSize } = useResizeObserver();
+	const containerRef = useRef<HTMLElement>(null);
 
 	const handleClick = useStableCallback(() => {
 		if (visible === AnimatedVisibility.VISIBLE) {
@@ -130,23 +132,23 @@ function MultiSelect({
 		'aria-describedby': ariaDescribedBy,
 		'aria-invalid': ariaInvalid,
 		'aria-required': ariaRequired,
+		autoFocus,
 		...containerProps
 	} = props;
 
 	return (
-		<Box
+		<SelectBox
 			is='div'
+			layout='regular'
 			animated
-			rcx-select
-			rcx-select--invalid={!!error}
-			rcx-select--disabled={disabled}
+			invalid={!!error}
+			disabled={disabled}
 			ref={containerRef}
 			onClick={handleClick}
-			disabled={disabled}
 			{...containerProps}
 		>
-			<Box is='div' rcx-select__field>
-				<Box is='div' rcx-select__values>
+			<SelectField>
+				<SelectValues>
 					<Anchor
 						ref={anchorRef}
 						disabled={disabled ?? false}
@@ -165,6 +167,7 @@ function MultiSelect({
 						aria-describedby={ariaDescribedBy}
 						aria-invalid={ariaInvalid}
 						aria-required={ariaRequired}
+						autoFocus={autoFocus}
 					>
 						{internalValue.length === 0 ? placeholder : null}
 					</Anchor>
@@ -197,14 +200,13 @@ function MultiSelect({
 							</SelectedOptions>
 						);
 					})}
-				</Box>
-			</Box>
+				</SelectValues>
+			</SelectField>
 			<SelectAddon>
 				<Icon name={visible === AnimatedVisibility.VISIBLE ? 'chevron-up' : addonIcon || 'chevron-down'} size='x20' />
 			</SelectAddon>
-			<PositionAnimated visible={visible} anchor={containerRef}>
+			<PositionAnimated visible={visible} anchor={containerRef} width='anchor'>
 				<_Options
-					width={borderBoxSize.inlineSize}
 					onMouseDown={prevent}
 					multiple
 					filter={filter}
@@ -216,7 +218,7 @@ function MultiSelect({
 					customEmpty={customEmpty}
 				/>
 			</PositionAnimated>
-		</Box>
+		</SelectBox>
 	);
 }
 

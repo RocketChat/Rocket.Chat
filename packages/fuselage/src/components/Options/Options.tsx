@@ -2,20 +2,18 @@ import type { ComponentType, MouseEventHandler, ReactNode } from 'react';
 import { useId, useLayoutEffect, useMemo, useRef } from 'react';
 
 import { prevent } from '../../helpers/prevent';
-import type { ElementProps } from '../../types/ElementProps';
-import { Box, type BoxProps } from '../Box';
 import { ItemDivider } from '../Item';
 import { Option, OptionHeader } from '../Option';
 import { PopoverSurface } from '../PopoverSurface';
 import { Scrollable } from '../Scrollable';
 import type { OptionType } from './OptionType';
 import OptionsEmpty from './OptionsEmpty';
+import OptionsList from './OptionsList';
+import OptionsRoot, { type OptionsRootProps } from './OptionsRoot';
 
-export type OptionsProps<TValue extends string | number = string | number, TLabel = ReactNode> = Omit<
-	ElementProps<HTMLElement>,
-	'onSelect'
-> & {
-	maxHeight?: BoxProps['maxHeight'];
+export type OptionsProps<TValue extends string | number = string | number, TLabel = ReactNode> = Omit<OptionsRootProps, 'onSelect'> & {
+	/** How tall the list grows before it scrolls: 144px unless stated, 200px, or as tall as its options. */
+	maxHeight?: 'x144' | 'x200' | 'max-content';
 	multiple?: boolean;
 	options: OptionType<TValue, TLabel>[];
 	cursor: number;
@@ -68,6 +66,10 @@ function Options<TValue extends string | number = string | number, TLabel = Reac
 		}
 	}, [cursor, optionIdPrefix]);
 
+	const activeType = options[cursor]?.[4];
+	const activeDescendant =
+		options[cursor] && activeType !== 'heading' && activeType !== 'divider' ? `${optionIdPrefix}-${cursor}` : undefined;
+
 	const optionsMemoized = useMemo(
 		() =>
 			options.map(([value, label, selected, disabled, type, url], i) => {
@@ -101,27 +103,27 @@ function Options<TValue extends string | number = string | number, TLabel = Reac
 	);
 
 	return (
-		<Box rcx-options {...props}>
+		<OptionsRoot {...props}>
 			<PopoverSurface>
 				<Scrollable vertical smooth>
-					<Box
+					<OptionsList
 						ref={liRef}
-						rcx-options__list
-						maxHeight={maxHeight}
+						is='ol'
+						cap={maxHeight ?? 'x144'}
+						modifiers={maxHeight && maxHeight !== 'x144' ? [maxHeight] : []}
 						onMouseDown={prevent}
 						onClick={prevent}
-						is='ol'
 						aria-multiselectable={!!multiple}
 						role='listbox'
 						id={id}
-						aria-activedescendant={options?.[cursor]?.[0] ? String(options?.[cursor]?.[0]) : undefined}
+						aria-activedescendant={activeDescendant}
 					>
 						{!options.length && <EmptyComponent customEmpty={customEmpty} />}
 						{optionsMemoized}
-					</Box>
+					</OptionsList>
 				</Scrollable>
 			</PopoverSurface>
-		</Box>
+		</OptionsRoot>
 	);
 }
 

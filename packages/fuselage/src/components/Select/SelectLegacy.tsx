@@ -1,32 +1,22 @@
-import { useMergedRefs, useStableCallback, useResizeObserver } from '@rocket.chat/fuselage-hooks';
-import type { DependencyList, ElementType, MouseEvent, RefAttributes } from 'react';
+import { useMergedRefs, useStableCallback } from '@rocket.chat/fuselage-hooks';
+import type { ElementType, MouseEvent, RefAttributes } from 'react';
 import { useState, useRef, useEffect, useMemo } from 'react';
 
 import type { ElementProps } from '../../types/ElementProps';
 import { AnimatedVisibility } from '../AnimatedVisibility';
-import { Box } from '../Box';
 import { Icon, type IconProps } from '../Icon';
 import type { OptionType } from '../Options';
 import { Options, useCursor } from '../Options';
 import { PositionAnimated } from '../PositionAnimated';
 import SelectAddon from './SelectAddon';
+import SelectBox from './SelectBox';
 import SelectFocus from './SelectFocus';
+import SelectItem from './SelectItem';
+import SelectWrapper from './SelectWrapper';
 
 export type SelectOption = readonly [value: string, label: string, selected?: boolean];
 
-const useDidUpdate = (func: () => void, deps: DependencyList | undefined) => {
-	const didMount = useRef(false);
-	const fn = useStableCallback(func);
-
-	useEffect(() => {
-		if (didMount.current) {
-			fn();
-		}
-		didMount.current = true;
-	}, deps || []);
-};
-
-export type SelectProps = Omit<ElementProps<HTMLDivElement>, 'ref' | 'onChange'> &
+export type SelectProps = Omit<ElementProps<HTMLDivElement>, 'ref' | 'onChange' | 'style'> &
 	RefAttributes<HTMLInputElement> & {
 		value?: string | number;
 		name?: string;
@@ -54,7 +44,7 @@ function SelectLegacy({
 	disabled,
 	options = [],
 	'anchor': Anchor = SelectFocus,
-	onChange = () => {},
+	onChange = () => undefined,
 	getValue = ([value] = ['', '']) => value,
 	getLabel = ([, label] = ['', '']) => label,
 	placeholder = '',
@@ -67,6 +57,7 @@ function SelectLegacy({
 	'aria-labelledby': ariaLabelledBy,
 	'aria-describedby': ariaDescribedBy,
 	'aria-invalid': ariaInvalid,
+	autoFocus,
 	...props
 }: SelectProps) {
 	const [internalValue, setInternalValue] = useState(value || '');
@@ -109,9 +100,15 @@ function SelectLegacy({
 		hide();
 	});
 
-	const { ref: containerRef, borderBoxSize } = useResizeObserver();
+	const containerRef = useRef<HTMLElement>(null);
 
-	useDidUpdate(reset, [filter, internalValue]);
+	const didMount = useRef(false);
+	useEffect(() => {
+		if (didMount.current) {
+			reset();
+		}
+		didMount.current = true;
+	}, [filter, internalValue, reset]);
 
 	const valueLabel = getLabel(option);
 
@@ -133,17 +130,8 @@ function SelectLegacy({
 	});
 
 	return (
-		<Box
-			animated
-			rcx-select
-			disabled={disabled}
-			ref={containerRef}
-			onClick={handleClick}
-			rcx-select--invalid={!!error}
-			rcx-select--disabled={disabled}
-			{...props}
-		>
-			<Box is='div' rcx-select__wrapper rcx-select__wrapper--hidden={!!visibleText}>
+		<SelectBox is='div' layout='regular' animated invalid={!!error} disabled={disabled} ref={containerRef} onClick={handleClick} {...props}>
+			<SelectWrapper collapsed={!!visibleText}>
 				{visibleText &&
 					(RenderSelected ? (
 						<RenderSelected
@@ -154,9 +142,7 @@ function SelectLegacy({
 							onClick={internalChangedByClick}
 						/>
 					) : (
-						<Box is='span' rcx-select__item rcx-select__item--placeholder={!valueLabel}>
-							{visibleText}
-						</Box>
+						<SelectItem placeholder={!valueLabel}>{visibleText}</SelectItem>
 					))}
 				<Anchor
 					ref={anchorRef}
@@ -164,6 +150,7 @@ function SelectLegacy({
 					aria-labelledby={ariaLabelledBy}
 					aria-describedby={ariaDescribedBy}
 					aria-invalid={ariaInvalid}
+					autoFocus={autoFocus}
 					disabled={disabled ?? false}
 					onClick={show}
 					onBlur={hide}
@@ -175,10 +162,9 @@ function SelectLegacy({
 				<SelectAddon>
 					<Icon name={visible === AnimatedVisibility.VISIBLE ? 'chevron-up' : addonIcon || 'chevron-down'} size='x20' />
 				</SelectAddon>
-			</Box>
-			<PositionAnimated visible={visible} anchor={containerRef}>
+			</SelectWrapper>
+			<PositionAnimated visible={visible} anchor={containerRef} width='anchor'>
 				<_Options
-					width={borderBoxSize.inlineSize}
 					role='listbox'
 					filter={filter}
 					options={filteredOptions}
@@ -188,7 +174,7 @@ function SelectLegacy({
 					customEmpty={customEmpty}
 				/>
 			</PositionAnimated>
-		</Box>
+		</SelectBox>
 	);
 }
 

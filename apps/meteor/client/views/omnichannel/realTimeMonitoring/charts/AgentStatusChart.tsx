@@ -1,18 +1,17 @@
 import type { ILivechatDepartment } from '@rocket.chat/core-typings';
-import type { Box } from '@rocket.chat/fuselage';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import type * as chartjs from 'chart.js';
 import type { TFunction } from 'i18next';
-import type { ComponentPropsWithoutRef, MutableRefObject } from 'react';
+import type { MutableRefObject } from 'react';
 import { useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import Chart from './Chart';
 import { useChartContext } from './useChartContext';
 import { useUpdateChartData } from './useUpdateChartData';
 import { omnichannelQueryKeys } from '../../../../lib/queryKeys';
 import { drawDoughnutChart } from '../../chartHandler';
+import Chart from '../layout/Chart';
 
 const labels = ['Available', 'Away', 'Busy', 'Offline'];
 
@@ -34,9 +33,9 @@ const init = (canvas: HTMLCanvasElement, context: chartjs.Chart<'doughnut'> | un
 
 type AgentStatusChartsProps = {
 	departmentId: ILivechatDepartment['_id'];
-} & ComponentPropsWithoutRef<typeof Box>;
+};
 
-const AgentStatusChart = ({ departmentId, ...props }: AgentStatusChartsProps) => {
+const AgentStatusChart = ({ departmentId }: AgentStatusChartsProps) => {
 	const { t } = useTranslation();
 
 	const canvas: MutableRefObject<HTMLCanvasElement | null> = useRef(null);
@@ -76,7 +75,7 @@ const AgentStatusChart = ({ departmentId, ...props }: AgentStatusChartsProps) =>
 		updateChartData(t('Busy'), [busy]);
 	}, [context, available, away, busy, offline, isSuccess, t, updateChartData]);
 
-	return <Chart canvasRef={canvas} {...props} />;
+	return <Chart canvasRef={canvas} />;
 };
 
 export default AgentStatusChart;

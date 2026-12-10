@@ -1,40 +1,54 @@
-import type { AllHTMLAttributes, RefAttributes } from 'react';
-
+import type { MessageContract } from './Message.contract';
+import { MessagePendingContext } from './MessageContext';
 import { cx, cxx } from '../../helpers/composeClassNames';
-import Item from '../Item/Item';
+import Item, { type ItemAttributes } from '../Item/Item';
+import type { ItemInset } from '../Item/types';
 
-export type MessageProps = Omit<AllHTMLAttributes<HTMLDivElement>, 'is'> &
-	RefAttributes<HTMLDivElement> & {
-		clickable?: boolean;
+export type MessageProps = Omit<MessageContract, 'ref'> &
+	ItemAttributes & {
 		/**
-		 * Shows the hover surface, for rows whose content reacts to the pointer. Turn it off for rows with nothing to act on.
+		 * Adds space above and below the message, for a list of separate messages such as a panel's threads or discussions.
 		 */
-		hoverable?: boolean;
-		sequential?: boolean;
-		isSelected?: boolean;
-		isEditing?: boolean;
-		isPending?: boolean;
+		insetBlock?: ItemInset;
+		/**
+		 * Draws a rule under the message, for a list of separate messages that needs a line between them.
+		 */
+		divided?: boolean;
 	};
 
-function Message({ className, clickable, hoverable = true, sequential, isSelected, isEditing, isPending, ...props }: MessageProps) {
+function Message({
+	className,
+	clickable,
+	hoverable = true,
+	sequential,
+	isSelected,
+	isEditing,
+	isPending,
+	// The web detects no long press: the application reveals what a long press reaches, on hover and on focus
+	onLongPress: _onLongPress,
+	...props
+}: MessageProps) {
 	return (
-		<Item
-			{...props}
-			align='start'
-			inset='lg'
-			multiline
-			hoverable={hoverable}
-			interactive={clickable}
-			selected={isSelected}
-			className={cx(
-				cxx('rcx-message')({
-					sequential: !!sequential,
-					editing: !!isEditing,
-					pending: !!isPending,
-				}),
-				className,
-			)}
-		/>
+		<MessagePendingContext.Provider value={!!isPending}>
+			<Item
+				{...props}
+				align='start'
+				inset='lg'
+				multiline
+				hoverable={hoverable}
+				interactive={clickable}
+				selected={isSelected}
+				editing={isEditing}
+				className={cx(
+					cxx('rcx-message')({
+						sequential: !!sequential,
+						editing: !!isEditing,
+						pending: !!isPending,
+					}),
+					className,
+				)}
+			/>
+		</MessagePendingContext.Provider>
 	);
 }
 

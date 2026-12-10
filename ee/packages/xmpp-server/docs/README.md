@@ -248,7 +248,7 @@ number and marks the old one `superseded by NNNN`.
 Requirements are numbered `R1`, `R2`, … inside their spec and never renumbered. A removed
 requirement keeps its number with the text struck through and a note. Defects are numbered
 `D1`, `D2`, … the same way and are removed when fixed. Tests, plans, commits and PRs cite
-them as `specs/hosted-muc.md R4` or `hosted-muc D1`.
+them as `specs/hosted-muc.md R4` or `hosted-muc D5`.
 
 Open questions, in intents and specs alike, are numbered `Q1`, `Q2`, … and never renumbered,
 so a tracker issue or a review comment can cite `federation-authorization Q2`. An answered
@@ -257,7 +257,7 @@ went: a requirement, a constraint, or an ADR.
 
 Every `D` heading is an anchor. The skipped test that pins the defect, end-to-end or
 integration, carries a comment with the relative path and the anchor, for example
-`// Known defect: ../../docs/specs/hosted-muc.md#d1-kicked-xmpp-users-are-not-told-they-were-removed`.
+`// Known defect: ../../docs/specs/hosted-muc.md#d5-a-rocketchat-member-takes-the-nick-of-an-xmpp-occupant`.
 
 Where each id shows up:
 
@@ -265,9 +265,9 @@ Where each id shows up:
 | --- | --- | --- |
 | Test name, same spec as the test file | `(R<n>)` at the end | `'mirrors the room in Rocket.Chat when a local user is invited (R1)'` |
 | Test name, another spec | `(<slug> R<n>)` | `'applies a correction from the XMPP user to the stored message (message-corrections R4)'` |
-| Skipped test | comment above it | `// Known defect: ../../docs/specs/presence.md#d2-rocketchat-status-changes-do-not-reach-xmpp-contacts` |
+| Skipped test | comment above it | `// Known defect: ../../docs/specs/hosted-muc.md#d5-a-rocketchat-member-takes-the-nick-of-an-xmpp-occupant` |
 | Plan, Proof section | one table row per `R` | `R3` → the test file and test name that prove it |
-| Commit body | `<slug> R<n>` / `<slug> D<n>` | `hosted-muc D3: a topic changed in Rocket.Chat reaches only whoever joins next` |
+| Commit body | `<slug> R<n>` / `<slug> D<n>` | `hosted-muc D5: a Rocket.Chat member added to the room silently takes an XMPP occupant's nick` |
 
 ## What must move together
 

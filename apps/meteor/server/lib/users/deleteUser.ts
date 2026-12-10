@@ -1,13 +1,14 @@
 import { Apps, AppEvents } from '@rocket.chat/apps';
-import { api, ClientSafeError } from '@rocket.chat/core-services';
+import { api, ClientSafeError, Room } from '@rocket.chat/core-services';
 import { isUserFederated, type IUser } from '@rocket.chat/core-typings';
 import {
+	CalendarEvent,
+	ExchangeCalendarSyncState,
 	Integrations,
 	LivechatVisitors,
 	LivechatDepartmentAgents,
 	Messages,
 	Rooms,
-	Subscriptions,
 	Users,
 	ReadReceipts,
 	ReadReceiptsArchive,
@@ -16,6 +17,7 @@ import {
 } from '@rocket.chat/models';
 
 import { getUserSingleOwnedRooms } from './getUserSingleOwnedRooms';
+import { deleteUserContacts } from '../../../ee/server/lib/contacts/deleteUserContacts';
 import { settings } from '../../settings';
 import { callbacks } from '../callbacks';
 import { i18n } from '../i18n';
@@ -30,6 +32,35 @@ import { getSubscribedRoomsForUserWithDetails, shouldRemoveOrChangeOwner } from 
 import { relinquishRoomOwnerships } from '../rooms/relinquishRoomOwnerships';
 import { updateGroupDMsName } from '../rooms/updateGroupDMsName';
 
+async function deleteUserMessagesAndFiles(userId: string, deletedBy?: IUser['_id']): Promise<void> {
+	const store = FileUpload.getStore('Uploads');
+	const cursor = Messages.findFilesByUserId(userId);
+
+	for await (const { file, files } of cursor) {
+		const fileIds = files?.map(({ _id }) => _id) || [];
+		for (const fileId of fileIds) {
+			if (fileId) {
+				await store.deleteById(fileId);
+			}
+		}
+
+		if (file?._id && !fileIds.includes(file._id)) {
+			await store.deleteById(file._id);
+		}
+	}
+
+	await Messages.removeByUserId(userId);
+	await ReadReceipts.removeByUserId(userId);
+	await ReadReceiptsArchive.removeByUserId(userId);
+
+	await ModerationReports.hideMessageReportsByUserId(
+		userId,
+		deletedBy || userId,
+		deletedBy === userId ? 'user deleted own account' : 'user account deleted',
+		'DELETE_USER',
+	);
+}
+
 export async function deleteUser(userId: string, confirmRelinquish = false, deletedBy?: IUser['_id']): Promise<{ deletedRooms: string[] }> {
 	if (userId === 'rocket.cat') {
 		throw new ClientSafeError('error-action-not-allowed', 'Deleting the rocket.cat user is not allowed', {
@@ -38,9 +69,7 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 		});
 	}
 
-	const user = await Users.findOneById(userId, {
-		projection: { username: 1, avatarOrigin: 1, roles: 1, federated: 1 },
-	});
+	const user = await Users.findOneById(userId, { projection: { services: 0 } });
 
 	if (!user) {
 		return { deletedRooms: [] };
@@ -69,32 +98,7 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 		const messageErasureType = settings.get<'Delete' | 'Unlink' | 'Keep'>('Message_ErasureType');
 		switch (messageErasureType) {
 			case 'Delete':
-				const store = FileUpload.getStore('Uploads');
-				const cursor = Messages.findFilesByUserId(userId);
-
-				for await (const { file, files } of cursor) {
-					const fileIds = files?.map(({ _id }) => _id) || [];
-					for await (const fileId of fileIds) {
-						if (fileId) {
-							await store.deleteById(fileId);
-						}
-					}
-
-					if (file?._id && !fileIds.includes(file._id)) {
-						await store.deleteById(file._id);
-					}
-				}
-
-				await Messages.removeByUserId(userId);
-				await ReadReceipts.removeByUserId(userId);
-				await ReadReceiptsArchive.removeByUserId(userId);
-
-				await ModerationReports.hideMessageReportsByUserId(
-					userId,
-					deletedBy || userId,
-					deletedBy === userId ? 'user deleted own account' : 'user account deleted',
-					'DELETE_USER',
-				);
+				await deleteUserMessagesAndFiles(userId, deletedBy);
 
 				break;
 			case 'Unlink':
@@ -112,7 +116,7 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 		const rids = subscribedRooms.map((room) => room.rid);
 		void notifyOnRoomChangedById(rids);
 
-		await Subscriptions.removeByUserId(userId);
+		await Room.removeUserSubscriptions(userId);
 
 		// Remove user as livechat agent
 		if (user.roles.includes('livechat-agent')) {
@@ -180,6 +184,10 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 	void notifyOnUserChange({ clientAction: 'removed', id: user._id });
 
 	await callbacks.run('afterDeleteUser', user);
+
+	await deleteUserContacts(userId);
+	await CalendarEvent.deleteByUserId(userId);
+	await ExchangeCalendarSyncState.deleteByUserId(userId);
 
 	return { deletedRooms };
 }

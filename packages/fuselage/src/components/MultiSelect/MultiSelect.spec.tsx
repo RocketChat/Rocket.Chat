@@ -1,11 +1,12 @@
 import { composeStories } from '@storybook/react';
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
 import MultiSelect from './MultiSelect';
 import { Chip } from '../Chip';
 import * as stories from './MultiSelect.stories';
+import MultiSelectFiltered from './MultiSelectFiltered';
 import { withResizeObserverMock } from '../../../mocks/withResizeObserverMock';
 import { render } from '../../testing';
 
@@ -106,8 +107,18 @@ test.each(['{Enter}', ' '])('removes a custom chip from the keyboard with %s', a
 		/>,
 	);
 
-	screen.getByRole('button', { name: 'Apple' }).focus();
+	// The chip's frame updates its state on focus
+	act(() => screen.getByRole('button', { name: 'Apple' }).focus());
 	await userEvent.keyboard(key);
 
 	expect(onChange).toHaveBeenCalledWith(['2']);
+});
+
+test.each([
+	[true, true],
+	[false, false],
+])('focuses the combobox on mount when autoFocus is %s', (autoFocus, focused) => {
+	render(<MultiSelectFiltered autoFocus={autoFocus} placeholder='Pick' options={[['a', 'A']]} onChange={jest.fn()} />);
+
+	expect(screen.getByRole('combobox').matches(':focus')).toBe(focused);
 });

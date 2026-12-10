@@ -1,13 +1,13 @@
+import { Authorization } from '@rocket.chat/core-services';
 import type { ILivechatDepartment } from '@rocket.chat/core-typings';
 import { LivechatDepartment, LivechatUnit } from '@rocket.chat/models';
 import { getUnitsFromUser } from '@rocket.chat/omni-core-ee';
 
-import { hasAnyRoleAsync } from '../../../../server/lib/authorization/hasRole';
 import { callbacks } from '../../../../server/lib/callbacks';
 
 export const manageDepartmentUnit = async ({ userId, departmentId, unitId }: { userId: string; departmentId: string; unitId: string }) => {
 	const accessibleUnits = await getUnitsFromUser(userId);
-	const isLivechatManager = await hasAnyRoleAsync(userId, ['admin', 'livechat-manager']);
+	const isLivechatManager = await Authorization.hasAnyRole(userId, ['admin', 'livechat-manager']);
 	const department = await LivechatDepartment.findOneById<Pick<ILivechatDepartment, '_id' | 'ancestors' | 'parentId'>>(departmentId, {
 		projection: { ancestors: 1, parentId: 1 },
 	});
