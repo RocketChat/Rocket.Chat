@@ -4,6 +4,7 @@
 		"strict": true,
 		"noEmit": true,
 		"allowImportingTsExtensions": true,
+		"allowArbitraryExtensions": true,
 		"paths": {
 			"@tamagui/core": ["./node_modules/@tamagui/core"],
 			"@tamagui/web": ["./node_modules/@tamagui/web"]

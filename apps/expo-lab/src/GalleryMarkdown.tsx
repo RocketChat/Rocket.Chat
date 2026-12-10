@@ -55,8 +55,8 @@ function ParserAst() {
 		<View style={{ gap: 8 }}>
 			{astSamples.map((sample) => (
 				<View key={sample}>
-					<RNText style={{ fontSize: 11, fontWeight: 'bold', color: theme.text }}>{JSON.stringify(sample)}</RNText>
-					<RNText style={{ fontSize: 10, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', color: theme.textSecondary }}>
+					<RNText style={{ fontSize: 11, fontWeight: 'bold', color: theme.font.default }}>{JSON.stringify(sample)}</RNText>
+					<RNText style={{ fontSize: 10, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', color: theme.font.secondaryInfo }}>
 						{astLines(parse(sample)).join('\n')}
 					</RNText>
 				</View>
