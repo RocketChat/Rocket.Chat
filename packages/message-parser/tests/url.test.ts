@@ -96,6 +96,7 @@ test.each([
 	['visit sub_domain.rocket.chat', [paragraph([plain('visit '), link('//sub_domain.rocket.chat', [plain('sub_domain.rocket.chat')])])]],
 	['see über.de now', [paragraph([plain('see '), link('//über.de', [plain('über.de')]), plain(' now')])]],
 	['日本.jp', [paragraph([link('//日本.jp', [plain('日本.jp')])])]],
+	['“example.com/path”', [paragraph([plain('“example.com/path”')])]],
 	['😀example.com', [paragraph([emojiUnicode('😀'), link('//example.com', [plain('example.com')])])]],
 	['www.n-tv.de/test, test', [paragraph([link('//www.n-tv.de/test', [plain('www.n-tv.de/test')]), plain(', test')])]],
 	['www.n-tv.de/, test', [paragraph([link('//www.n-tv.de/', [plain('www.n-tv.de/')]), plain(', test')])]],
