@@ -135,9 +135,18 @@ class ShortcutRegistry extends Emitter<{ update: void }> {
 		// One press runs one binding, the first that matches it, so fallbacks are bound last.
 		const ordered = [...active.filter((e) => !e.fallback), ...active.filter((e) => e.fallback)];
 
+		const ownedKeys = new Set<string>();
+
 		for (const entry of ordered) {
 			if (entry.scope !== 'global' && globalKeys.has(entry.key)) {
 				continue;
+			}
+			// Spelled the same as an ordinary shortcut, the two would share a binding and both run.
+			if (entry.fallback && ownedKeys.has(entry.key)) {
+				continue;
+			}
+			if (!entry.fallback) {
+				ownedKeys.add(entry.key);
 			}
 			const previous = bindings[entry.key];
 			bindings[entry.key] = (event) => {

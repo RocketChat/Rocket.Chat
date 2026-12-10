@@ -28,6 +28,24 @@ describe('shortcutRegistry', () => {
 		await flush();
 	});
 
+	it('keeps a fallback out of a press an ordinary shortcut spelled the same way answers', async () => {
+		const fallback = jest.fn();
+		const ordinary = jest.fn();
+
+		const unregister = [
+			shortcutRegistry.registerShortcut({ key: 'KeyQ', handler: fallback, scope: 'workspace', ignoreInputs: false, fallback: true }),
+			shortcutRegistry.registerShortcut({ key: 'KeyQ', handler: ordinary, scope: 'workspace', ignoreInputs: false }),
+		];
+		await flush();
+
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'q', code: 'KeyQ', bubbles: true }));
+		expect(ordinary).toHaveBeenCalledTimes(1);
+		expect(fallback).not.toHaveBeenCalled();
+
+		unregister.forEach((fn) => fn());
+		await flush();
+	});
+
 	it('answers a key coming up in the middle of a composition', async () => {
 		const down = jest.fn();
 		const up = jest.fn();
