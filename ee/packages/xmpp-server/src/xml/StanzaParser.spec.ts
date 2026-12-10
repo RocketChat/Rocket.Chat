@@ -115,6 +115,53 @@ describe('StanzaParser', () => {
 		expect(events.map((e) => e.type)).toEqual(['error']);
 	});
 
+	it('accepts an XML declaration split right after its opener (R7)', () => {
+		const parser = new StanzaParser();
+		const events = collect(parser);
+
+		parser.write('<?xml');
+		parser.write(` version='1.0'?>${STREAM_HEADER}`);
+
+		expect(events.map((e) => e.type)).toEqual(['streamStart']);
+	});
+
+	it('rejects a processing instruction whose target starts with xml (R7)', () => {
+		const parser = new StanzaParser();
+		const events = collect(parser);
+
+		parser.write(`<?xml-stylesheet href='x'?>${STREAM_HEADER}`);
+
+		expect(events.map((e) => e.type)).toEqual(['error']);
+	});
+
+	it('rejects a processing instruction whose target starts with xml split across reads (R7)', () => {
+		const parser = new StanzaParser();
+		const events = collect(parser);
+
+		parser.write('<?xml');
+		parser.write(`-stylesheet href='x'?>${STREAM_HEADER}`);
+
+		expect(events.map((e) => e.type)).toEqual(['error']);
+	});
+
+	it('rejects a processing instruction whose target starts with xml without waiting for more input (R7)', () => {
+		const parser = new StanzaParser();
+		const events = collect(parser);
+
+		parser.write('<?xml-');
+
+		expect(events.map((e) => e.type)).toEqual(['error']);
+	});
+
+	it('rejects an XML declaration without a version (R7)', () => {
+		const parser = new StanzaParser();
+		const events = collect(parser);
+
+		parser.write(`<?xml?>${STREAM_HEADER}`);
+
+		expect(events.map((e) => e.type)).toEqual(['error']);
+	});
+
 	it('rejects an XML declaration that never closes (R7)', () => {
 		const parser = new StanzaParser();
 		const events = collect(parser);

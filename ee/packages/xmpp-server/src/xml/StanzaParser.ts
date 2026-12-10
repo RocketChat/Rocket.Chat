@@ -22,15 +22,16 @@ const MAX_DEPTH = 32;
 const MAX_ATTRIBUTES = 64;
 const MAX_DECLARATION_LENGTH = 1024;
 
-const XML_DECLARATION = /^\s*<\?xml[^?]*\?>/;
+const XML_DECLARATION = /^\s*<\?xml\s[^?]*\?>/;
 const XML_DECLARATION_OPENER = '<?xml';
+const XML_DECLARATION_START = /^<\?xml\s/;
 
 /** Whether more bytes could still turn `prolog` into a complete XML declaration. */
 const mayBecomeDeclaration = (prolog: string): boolean => {
 	const start = prolog.trimStart();
 	return (
 		prolog.length <= MAX_DECLARATION_LENGTH &&
-		(XML_DECLARATION_OPENER.startsWith(start) || (start.startsWith(XML_DECLARATION_OPENER) && !start.includes('?>')))
+		(XML_DECLARATION_OPENER.startsWith(start) || (XML_DECLARATION_START.test(start) && !start.includes('?>')))
 	);
 };
 
