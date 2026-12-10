@@ -29,7 +29,9 @@ const generate = () => {
 	// so the variant changes no transition.
 	const closed = { gridTemplateColumns: fraction(0), visibility: 'hidden' };
 
+	// A modal drawer takes the focus itself only to start the focus trap; it is not a control, so it shows no ring
 	const overlay = {
+		outlineStyle: 'none',
 		position: 'absolute',
 		insetBlock: 0,
 		zIndex: zIndex('overlay'),
