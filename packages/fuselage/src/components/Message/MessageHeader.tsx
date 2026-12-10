@@ -1,6 +1,6 @@
-import { MessageHeaderContext } from './MessageContext';
-import { cx } from '../../helpers/composeClassNames';
-import ItemRow, { type ItemRowProps } from '../Item/ItemRow';
+import { MessageHeaderContext } from './MessageContext.js';
+import { cx } from '../../helpers/composeClassNames.js';
+import ItemRow, { type ItemRowProps } from '../Item/ItemRow.js';
 
 export type MessageHeaderProps = ItemRowProps;
 

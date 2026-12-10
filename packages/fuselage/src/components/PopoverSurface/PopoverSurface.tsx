@@ -1,12 +1,12 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { PopoverSurfaceContract } from './PopoverSurface.contract';
-import { openStyle } from '../../helpers/openStyle';
-import { pickPositionStyle, type PositionStyle } from '../../helpers/pickPositionStyle';
-import { pickWebAttributes } from '../../helpers/pickWebAttributes';
-import type { WebAnyElementAttributes, WebDivRef } from '../../types/WebBoundProps';
-import { BoxTransforms } from '../Box/BoxTransforms';
-import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
+import type { PopoverSurfaceContract } from './PopoverSurface.contract.js';
+import { openStyle } from '../../helpers/openStyle.js';
+import { pickPositionStyle, type PositionStyle } from '../../helpers/pickPositionStyle.js';
+import { pickWebAttributes } from '../../helpers/pickWebAttributes.js';
+import type { WebAnyElementAttributes, WebDivRef } from '../../types/WebBoundProps.js';
+import { BoxTransforms } from '../Box/BoxTransforms.js';
+import { useFrameBoxTransform } from '../Box/useFrameBoxTransform.js';
 
 export type PopoverSurfaceProps = WebAnyElementAttributes &
 	Pick<PopoverSurfaceContract, 'maxHeight' | 'flush' | 'elevation'> & {

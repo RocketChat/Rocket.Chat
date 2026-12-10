@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { isValidElement } from 'react';
 
-import { wrapText } from './wrapText';
+import { wrapText } from './wrapText.js';
 
 describe('wrapText', () => {
 	it('puts the text inside a fragment in a span', () => {

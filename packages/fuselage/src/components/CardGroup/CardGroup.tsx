@@ -1,14 +1,14 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { CardGroupContract } from './CardGroup.contract';
-import { appendClassName } from '../../helpers/appendClassName';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { patchChildren } from '../../helpers/patchChildren';
-import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebDivProps, WebScrollHandler } from '../../types/WebBoundProps';
-import { BoxTransforms } from '../Box/BoxTransforms';
-import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
+import type { CardGroupContract } from './CardGroup.contract.js';
+import { appendClassName } from '../../helpers/appendClassName.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { patchChildren } from '../../helpers/patchChildren.js';
+import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebDivProps, WebScrollHandler } from '../../types/WebBoundProps.js';
+import { BoxTransforms } from '../Box/BoxTransforms.js';
+import { useFrameBoxTransform } from '../Box/useFrameBoxTransform.js';
 
 export type CardGroupProps = WebDivProps<CardGroupContract> & WebScrollHandler;
 

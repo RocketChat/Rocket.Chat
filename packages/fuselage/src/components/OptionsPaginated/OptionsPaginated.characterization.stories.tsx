@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fn } from 'storybook/test';
 
-import { CheckOption, Empty, OptionsPaginated } from './OptionsPaginated';
+import { CheckOption, Empty, OptionsPaginated } from './OptionsPaginated.js';
 
 // G0 characterization of OptionsPaginated on its develop implementation. The rows are virtualized, so a jsdom run with no
 // layout renders none: what the specs assert about rows holds only where the list measured a height. A rewrite passes these

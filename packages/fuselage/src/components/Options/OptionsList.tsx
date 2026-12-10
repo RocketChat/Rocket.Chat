@@ -1,9 +1,9 @@
 import { styled, View } from '@tamagui/core';
 
-import { pickWebAttributes } from '../../helpers/pickWebAttributes';
-import type { WebAnyElementAttributes, WebDivRef, WebOListRef } from '../../types/WebBoundProps';
-import { BoxTransforms } from '../Box/BoxTransforms';
-import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
+import { pickWebAttributes } from '../../helpers/pickWebAttributes.js';
+import type { WebAnyElementAttributes, WebDivRef, WebOListRef } from '../../types/WebBoundProps.js';
+import { BoxTransforms } from '../Box/BoxTransforms.js';
+import { useFrameBoxTransform } from '../Box/useFrameBoxTransform.js';
 
 export type OptionsListProps = WebAnyElementAttributes & {
 	/** An ordered list of options, or a box for options its consumer lays out. */

@@ -2,7 +2,7 @@ import { render } from '@testing-library/react';
 import type { Ref } from 'react';
 import { createRef } from 'react';
 
-import { mergeRefs } from './mergeRefs';
+import { mergeRefs } from './mergeRefs.js';
 
 it('should hand the element to every ref and run the cleanup a callback ref returns when it goes', () => {
 	const objectRef = createRef<HTMLDivElement>();

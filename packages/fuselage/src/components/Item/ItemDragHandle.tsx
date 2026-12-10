@@ -1,12 +1,12 @@
 import { styled, View } from '@tamagui/core';
 
-import type { ItemDragHandleContract } from './Item.contract';
-import { useItemContext } from './ItemContext';
-import type { ItemPartProps } from './types';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { cx, cxx } from '../../helpers/composeClassNames';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
+import type { ItemDragHandleContract } from './Item.contract.js';
+import { useItemContext } from './ItemContext.js';
+import type { ItemPartProps } from './types.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { cx, cxx } from '../../helpers/composeClassNames.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
 
 export type ItemDragHandleProps = ItemPartProps<ItemDragHandleContract>;
 

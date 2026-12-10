@@ -4,7 +4,7 @@ import { LivechatContacts, LivechatDepartment, LivechatVisitors, Users } from '@
 import { makeFunction } from '@rocket.chat/patch-injection';
 import { validateEmail } from '@rocket.chat/tools';
 
-import { getNextVisitorUsername } from './getNextVisitorUsername';
+import { getNextVisitorUsername } from './getNextVisitorUsername.js';
 
 const logger = new Logger('Livechat - Visitor');
 

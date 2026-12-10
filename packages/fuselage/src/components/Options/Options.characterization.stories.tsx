@@ -3,12 +3,12 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { expect, fireEvent, fn, userEvent, waitFor } from 'storybook/test';
 
-import OptionContainer from './OptionContainer';
-import type { OptionType } from './OptionType';
-import Options from './Options';
-import { useCursor } from './useCursor';
-import { expectForwards } from '../../testing/g0';
-import { Option } from '../Option';
+import OptionContainer from './OptionContainer.js';
+import type { OptionType } from './OptionType.js';
+import Options from './Options.js';
+import { useCursor } from './useCursor.js';
+import { expectForwards } from '../../testing/g0.js';
+import { Option } from '../Option/index.js';
 
 // G0 characterization of Options and the legacy `useCursor` keyboard model on their develop implementation. A rewrite
 // passes these unedited, in jest and in the compiled zero-runtime Storybook; see src/testing/README.md. The option ids are

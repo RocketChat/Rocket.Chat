@@ -1,5 +1,5 @@
-import { cx } from '../../helpers/composeClassNames';
-import ItemMeta, { type ItemMetaProps } from '../Item/ItemMeta';
+import { cx } from '../../helpers/composeClassNames.js';
+import ItemMeta, { type ItemMetaProps } from '../Item/ItemMeta.js';
 
 export type MessageTimestampProps = Omit<ItemMetaProps, 'is'>;
 

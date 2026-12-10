@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
-import { ariaSnapshot, classContract, expectForwards, expectTabOrder } from '../../testing/g0';
-import { Button, IconButton } from '../Button';
-import ButtonGroup from './ButtonGroup';
+import ButtonGroup from './ButtonGroup.js';
+import { ariaSnapshot, classContract, expectForwards, expectTabOrder } from '../../testing/g0.js';
+import { Button, IconButton } from '../Button/index.js';
 
 // G0 characterization of ButtonGroup on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md.

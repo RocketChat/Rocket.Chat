@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect } from 'storybook/test';
 
-import FieldGroup from './FieldGroup';
-import { ariaSnapshot } from '../../testing/g0';
-import { Field, FieldLabel, FieldRow } from '../Field';
-import { TextInput } from '../TextInput';
+import FieldGroup from './FieldGroup.js';
+import { ariaSnapshot } from '../../testing/g0.js';
+import { Field, FieldLabel, FieldRow } from '../Field/index.js';
+import { TextInput } from '../TextInput/index.js';
 
 // G0 characterization of the `disabled` variation FieldGroup declares; see src/testing/README.md.
 export default {

@@ -2,14 +2,14 @@ import type { Keys as IconName } from '@rocket.chat/icons';
 import { styled, View } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
-import type { BubblePartContract } from './Bubble.contract';
-import { BubbleContent, type BubblePartLook } from './BubbleContent';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebButtonBehavior, WebButtonProps } from '../../types/WebAttributes';
-import { PressTarget } from '../PressTarget';
+import type { BubblePartContract } from './Bubble.contract.js';
+import { BubbleContent, type BubblePartLook } from './BubbleContent.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebButtonBehavior, WebButtonProps } from '../../types/WebAttributes.js';
+import { PressTarget } from '../PressTarget/index.js';
 
 /** The label part or the dismiss button as the web takes it: a button's attributes, without a click of its own. */
 export type BubblePartProps = Omit<WebButtonProps<BubblePartContract>, 'onClick'> & WebButtonBehavior;

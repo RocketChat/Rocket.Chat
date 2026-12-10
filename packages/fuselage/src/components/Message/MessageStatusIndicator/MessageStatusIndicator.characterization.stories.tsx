@@ -2,11 +2,11 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
-import MessageStatusIndicator from './MessageStatusIndicator';
-import MessageStatusIndicatorItem from './MessageStatusIndicatorItem';
-import MessageStatusPrivateIndicator from './MessageStatusPrivateIndicator';
-import { ariaSnapshot, classContract, computed, expectForwards, isJsdom } from '../../../testing/g0';
-import { Icon } from '../../Icon';
+import MessageStatusIndicator from './MessageStatusIndicator.js';
+import MessageStatusIndicatorItem from './MessageStatusIndicatorItem.js';
+import MessageStatusPrivateIndicator from './MessageStatusPrivateIndicator.js';
+import { ariaSnapshot, classContract, computed, expectForwards, isJsdom } from '../../../testing/g0.js';
+import { Icon } from '../../Icon/index.js';
 
 // G0 characterization of the message status indicator on its develop implementation. A rewrite passes these unedited, in jest and
 // in the compiled zero-runtime Storybook; see src/testing/README.md.

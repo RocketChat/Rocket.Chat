@@ -1,14 +1,14 @@
 import { composeStories } from '@storybook/react';
 import { screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { useEffect, useState } from 'react';
 
-import InputBox from './InputBox';
-import { FlexItem } from '../Flex';
-import { Margins } from '../Margins';
-import * as stories from './InputBox.stories';
-import { render } from '../../testing';
+import InputBox from './InputBox.js';
+import * as stories from './InputBox.stories.js';
+import { render } from '../../testing.js';
+import { FlexItem } from '../Flex/index.js';
+import { Margins } from '../Margins/index.js';
 
 const { WithAddon, WithFlushEndAddon } = composeStories(stories);
 

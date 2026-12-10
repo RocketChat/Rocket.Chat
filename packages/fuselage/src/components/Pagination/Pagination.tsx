@@ -1,13 +1,13 @@
 import { styled, Text, View } from '@tamagui/core';
 import { useId, useMemo } from 'react';
 
-import type { ItemsPerPage } from './Pagination.contract';
-import type { PaginationWebProps } from './PaginationWebProps';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import { Chevron } from '../Chevron';
-import { PressTarget } from '../PressTarget';
+import type { ItemsPerPage } from './Pagination.contract.js';
+import type { PaginationWebProps } from './PaginationWebProps.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import { Chevron } from '../Chevron/index.js';
+import { PressTarget } from '../PressTarget/index.js';
 
 export type { ItemsPerPage };
 

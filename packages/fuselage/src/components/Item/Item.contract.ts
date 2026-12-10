@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { ActionAccessibilityAttributes, CommonAttributes, PressEvents } from '../../types/Attributes.contract';
+import type { ActionAccessibilityAttributes, CommonAttributes, PressEvents } from '../../types/Attributes.contract.js';
 
 export type ItemInset = 'none' | 'sm' | 'md' | 'lg';
 

@@ -1,14 +1,14 @@
 import { styled, View } from '@tamagui/core';
 import { useCallback, useState } from 'react';
 
-import type { ItemGroupHeaderContract } from './Item.contract';
-import { ItemGroupHeaderContext, ItemRowContext } from './ItemContext';
-import type { ItemPartProps } from './types';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { cx, cxx } from '../../helpers/composeClassNames';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import type { WebDivRef, WebLiRef } from '../../types/WebElementAttributes';
+import type { ItemGroupHeaderContract } from './Item.contract.js';
+import { ItemGroupHeaderContext, ItemRowContext } from './ItemContext.js';
+import type { ItemPartProps } from './types.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { cx, cxx } from '../../helpers/composeClassNames.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import type { WebDivRef, WebLiRef } from '../../types/WebElementAttributes.js';
 
 export type ItemGroupHeaderProps = ItemPartProps<ItemGroupHeaderContract> & {
 	/**

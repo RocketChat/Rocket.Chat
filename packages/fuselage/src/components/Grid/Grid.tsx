@@ -2,15 +2,15 @@ import { useBreakpoints } from '@rocket.chat/fuselage-hooks';
 import { styled, View } from '@tamagui/core';
 import { useContext, useMemo } from 'react';
 
-import type { GridBreakpoint, GridContract } from './Grid.contract';
-import { CardGridLayoutContext, GridContext, gutterOf } from './GridContext';
-import GridItem from './GridItem';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebDivProps } from '../../types/WebBoundProps';
-import { BoxTransforms } from '../Box/BoxTransforms';
-import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
+import type { GridBreakpoint, GridContract } from './Grid.contract.js';
+import { CardGridLayoutContext, GridContext, gutterOf } from './GridContext.js';
+import GridItem from './GridItem.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebDivProps } from '../../types/WebBoundProps.js';
+import { BoxTransforms } from '../Box/BoxTransforms.js';
+import { useFrameBoxTransform } from '../Box/useFrameBoxTransform.js';
 
 export type GridProps = WebDivProps<GridContract>;
 

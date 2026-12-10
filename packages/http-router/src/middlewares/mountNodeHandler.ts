@@ -4,7 +4,7 @@ import { finished } from 'node:stream';
 
 import { RESPONSE_ALREADY_SENT } from '@hono/node-server/utils/response';
 
-import type { RootApp, RootMiddleware } from '../server';
+import type { RootApp, RootMiddleware } from '../server.js';
 
 type MountedRequest = IncomingMessage & { originalUrl?: string };
 

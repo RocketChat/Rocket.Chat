@@ -1,4 +1,4 @@
-import { toggleSwitchParts } from './ToggleSwitch.native';
+import { toggleSwitchParts } from './ToggleSwitch.native.js';
 
 jest.mock('react-native', () => ({ Pressable: 'RNPressable' }), { virtual: true });
 

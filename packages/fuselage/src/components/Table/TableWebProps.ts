@@ -1,8 +1,8 @@
 import type { HTMLAttributes } from 'react';
 
-import type { TableCellContract, TableContract, TableRowContract, TableSectionContract } from './Table.contract';
-import type { WebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import type { WebPressAlias, WebProps, WebTagAttributes } from '../../types/WebAttributes';
+import type { TableCellContract, TableContract, TableRowContract, TableSectionContract } from './Table.contract.js';
+import type { WebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import type { WebPressAlias, WebProps, WebTagAttributes } from '../../types/WebAttributes.js';
 
 type Common<TElement extends Element> = WebPressAlias<TElement> & Pick<HTMLAttributes<TElement>, 'title' | 'tabIndex'>;
 

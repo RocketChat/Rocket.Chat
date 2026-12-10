@@ -2,16 +2,16 @@ import { styled, Text, View } from '@tamagui/core';
 import type { Ref } from 'react';
 import { isValidElement, useContext } from 'react';
 
-import type { IconButtonContract } from './IconButton.contract';
-import { SegmentContext } from './SegmentContext';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebButtonOrLinkProps, WebButtonRef, WebLinkRef } from '../../types/WebAttributes';
-import { BoxTransforms } from '../Box/BoxTransforms';
-import { Icon } from '../Icon';
-import { PressTarget } from '../PressTarget';
+import type { IconButtonContract } from './IconButton.contract.js';
+import { SegmentContext } from './SegmentContext.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebButtonOrLinkProps, WebButtonRef, WebLinkRef } from '../../types/WebAttributes.js';
+import { BoxTransforms } from '../Box/BoxTransforms.js';
+import { Icon } from '../Icon/index.js';
+import { PressTarget } from '../PressTarget/index.js';
 
 // Menus and popovers hand their trigger a ref to whichever element it renders
 export type IconButtonProps = Omit<WebButtonOrLinkProps<IconButtonContract>, 'ref'> & { ref?: Ref<Element> };

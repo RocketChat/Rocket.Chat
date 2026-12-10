@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fireEvent, fn, userEvent, waitFor } from 'storybook/test';
 
-import SidebarAccordion from './SidebarAccordion';
-import SidebarAccordionItem from './SidebarAccordionItem';
-import { SidebarItemBadge } from './SidebarItem';
+import SidebarAccordion from './SidebarAccordion.js';
+import SidebarAccordionItem from './SidebarAccordionItem.js';
+import { SidebarItemBadge } from './SidebarItem/index.js';
 import {
 	ariaSnapshot,
 	computed,
@@ -13,7 +13,7 @@ import {
 	forcePseudo,
 	isJsdom,
 	shellClasses,
-} from '../../testing/g0';
+} from '../../testing/g0.js';
 
 // G0 characterization of SidebarAccordion and SidebarAccordionItem on their develop implementation. A rewrite passes these
 // unedited, in jest and in the compiled zero-runtime Storybook; see src/testing/README.md.

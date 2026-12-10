@@ -1,4 +1,4 @@
-import { pickPositionStyle } from './pickPositionStyle';
+import { pickPositionStyle } from './pickPositionStyle.js';
 
 describe('pickPositionStyle', () => {
 	it('keeps where the popup sits, whether it shows and its width', () => {

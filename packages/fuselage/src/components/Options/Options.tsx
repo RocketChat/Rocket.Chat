@@ -1,15 +1,15 @@
 import type { ComponentType, MouseEventHandler, ReactNode } from 'react';
 import { useId, useLayoutEffect, useMemo, useRef } from 'react';
 
-import { prevent } from '../../helpers/prevent';
-import { ItemDivider } from '../Item';
-import { Option, OptionHeader } from '../Option';
-import { PopoverSurface } from '../PopoverSurface';
-import { Scrollable } from '../Scrollable';
-import type { OptionType } from './OptionType';
-import OptionsEmpty from './OptionsEmpty';
-import OptionsList from './OptionsList';
-import OptionsRoot, { type OptionsRootProps } from './OptionsRoot';
+import type { OptionType } from './OptionType.js';
+import OptionsEmpty from './OptionsEmpty.js';
+import OptionsList from './OptionsList.js';
+import OptionsRoot, { type OptionsRootProps } from './OptionsRoot.js';
+import { prevent } from '../../helpers/prevent.js';
+import { ItemDivider } from '../Item/index.js';
+import { Option, OptionHeader } from '../Option/index.js';
+import { PopoverSurface } from '../PopoverSurface/index.js';
+import { Scrollable } from '../Scrollable/index.js';
 
 export type OptionsProps<TValue extends string | number = string | number, TLabel = ReactNode> = Omit<OptionsRootProps, 'onSelect'> & {
 	/** How tall the list grows before it scrolls: 144px unless stated, 200px, or as tall as its options. */

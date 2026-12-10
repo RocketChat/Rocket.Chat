@@ -1,12 +1,12 @@
 import { styled, View } from '@tamagui/core';
 
-import type { MessageReactionContract } from './MessageReactions.contract';
-import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
-import { cx } from '../../../helpers/composeClassNames';
-import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
-import type { WebPressableDivProps } from '../../../types/WebBoundProps';
-import { PressTarget } from '../../PressTarget';
+import type { MessageReactionContract } from './MessageReactions.contract.js';
+import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes.js';
+import { cx } from '../../../helpers/composeClassNames.js';
+import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers.js';
+import type { WebPressableDivProps } from '../../../types/WebBoundProps.js';
+import { PressTarget } from '../../PressTarget/index.js';
 
 export type MessageReactionProps = WebPressableDivProps<MessageReactionContract> & { title?: string };
 

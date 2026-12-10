@@ -3,10 +3,10 @@ import { AnchorPortal } from '@rocket.chat/ui-client';
 import { useUser } from '@rocket.chat/ui-contexts';
 import { useEffect } from 'react';
 
-import MediaCallViewProvider from './MediaCallViewProvider';
-import { useMediaSessionInstance } from './useMediaSessionInstance';
-import MediaCallPopout from '../views/MediaCallPopout';
-import MediaCallWidget from '../views/MediaCallWidget/MediaCallWidget';
+import MediaCallViewProvider from './MediaCallViewProvider.js';
+import { useMediaSessionInstance } from './useMediaSessionInstance.js';
+import MediaCallPopout from '../views/MediaCallPopout.js';
+import MediaCallWidget from '../views/MediaCallWidget/MediaCallWidget.js';
 
 export type MediaCallSessionProps = {
 	enabled: boolean;

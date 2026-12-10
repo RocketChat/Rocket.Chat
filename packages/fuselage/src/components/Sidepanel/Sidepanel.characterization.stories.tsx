@@ -3,17 +3,17 @@ import { createRef } from 'react';
 import type { MouseEvent } from 'react';
 import { expect, fn } from 'storybook/test';
 
-import Sidepanel from './Sidepanel';
-import SidepanelDivider from './SidepanelDivider';
-import SidepanelHeader from './SidepanelHeader';
-import SidepanelHeaderTitle from './SidepanelHeaderTitle';
-import SidepanelList from './SidepanelList';
-import SidepanelListItem from './SidepanelListItem';
-import SidepanelSection from './SidepanelSection';
-import SidepanelSectionAction from './SidepanelSectionAction';
-import { ariaSnapshot, computed, expectForwards, expectTabOrder, isJsdom, shellClasses } from '../../testing/g0';
-import { IconButton } from '../Button';
-import { SidebarItem, SidebarItemCol, SidebarItemContent, SidebarItemRow, SidebarItemTitle } from '../Sidebar';
+import Sidepanel from './Sidepanel.js';
+import SidepanelDivider from './SidepanelDivider.js';
+import SidepanelHeader from './SidepanelHeader.js';
+import SidepanelHeaderTitle from './SidepanelHeaderTitle.js';
+import SidepanelList from './SidepanelList.js';
+import SidepanelListItem from './SidepanelListItem.js';
+import SidepanelSection from './SidepanelSection.js';
+import SidepanelSectionAction from './SidepanelSectionAction.js';
+import { ariaSnapshot, computed, expectForwards, expectTabOrder, isJsdom, shellClasses } from '../../testing/g0.js';
+import { IconButton } from '../Button/index.js';
+import { SidebarItem, SidebarItemCol, SidebarItemContent, SidebarItemRow, SidebarItemTitle } from '../Sidebar/index.js';
 
 // G0 characterization of the Sidepanel family on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md. The first story covers the props a virtualizer (react-virtuoso) gives

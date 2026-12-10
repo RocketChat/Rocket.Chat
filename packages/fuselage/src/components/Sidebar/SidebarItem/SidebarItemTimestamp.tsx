@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 
-import { cx } from '../../../helpers/composeClassNames';
-import { ItemMeta } from '../../Item';
-import { ItemContext, useItemContext } from '../../Item/ItemContext';
-import type { ItemPartAttributes } from '../../Item/types';
+import { cx } from '../../../helpers/composeClassNames.js';
+import { ItemContext, useItemContext } from '../../Item/ItemContext.js';
+import { ItemMeta } from '../../Item/index.js';
+import type { ItemPartAttributes } from '../../Item/types.js';
 
 export type SidebarItemTimestampProps = ItemPartAttributes & {
 	/** Whether the time takes the row's emphasis; it follows the row unless set. */

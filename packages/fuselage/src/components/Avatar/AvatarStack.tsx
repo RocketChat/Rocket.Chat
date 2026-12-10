@@ -1,12 +1,12 @@
 import { styled, View } from '@tamagui/core';
 import flattenChildren from 'react-keyed-flatten-children';
 
-import type { AvatarStackContract } from './AvatarStack.contract';
-import { AvatarStackContext } from './AvatarStackContext';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebPressableDivProps } from '../../types/WebTriggerProps';
+import type { AvatarStackContract } from './AvatarStack.contract.js';
+import { AvatarStackContext } from './AvatarStackContext.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebPressableDivProps } from '../../types/WebTriggerProps.js';
 
 export type AvatarStackProps = WebPressableDivProps<AvatarStackContract>;
 

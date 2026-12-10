@@ -1,6 +1,6 @@
 import type { AriaAttributes, ReactNode } from 'react';
 
-import type { CommonAttributes } from '../../types/Attributes.contract';
+import type { CommonAttributes } from '../../types/Attributes.contract.js';
 
 export type StepperValueContract = CommonAttributes &
 	Pick<AriaAttributes, 'aria-live'> & {

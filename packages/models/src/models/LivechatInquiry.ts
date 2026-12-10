@@ -22,8 +22,8 @@ import type {
 	WithId,
 } from 'mongodb';
 
-import { BaseRaw, type TrashStore } from './BaseRaw';
-import { readSecondaryPreferred } from '../readSecondaryPreferred';
+import { BaseRaw, type TrashStore } from './BaseRaw.js';
+import { readSecondaryPreferred } from '../readSecondaryPreferred.js';
 
 const { INQUIRY_LOCK_TIMEOUT = '10000' } = process.env;
 

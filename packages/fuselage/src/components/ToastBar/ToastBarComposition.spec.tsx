@@ -1,14 +1,14 @@
 import nameToCharacterMapping from '@rocket.chat/icons';
 import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { createRef } from 'react';
 
-import { ToastBarClose, ToastBarIcon, ToastBarMessage, ToastBarProgress, ToastBarSurface } from '.';
-import * as stories from './ToastBarComposition.stories';
-import { render } from '../../testing';
-import { expectForwards } from '../../testing/g0';
+import * as stories from './ToastBarComposition.stories.js';
+import { ToastBarClose, ToastBarIcon, ToastBarMessage, ToastBarProgress, ToastBarSurface } from './index.js';
+import { expectForwards } from '../../testing/g0.js';
+import { render } from '../../testing.js';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 

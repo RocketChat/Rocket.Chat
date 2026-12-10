@@ -5,12 +5,12 @@ import type { AriaPopoverProps } from 'react-aria';
 import { useInteractOutside } from 'react-aria';
 import type { OverlayTriggerState } from 'react-stately';
 
-import { DropdownDesktop } from '../Dropdown/DropdownDesktop';
-import { DropdownMobile } from '../Dropdown/DropdownMobile';
-import { Popover } from '../Popover';
-import MenuPopup from './MenuPopup';
-import { MenuPortalContext, useMenuPortalContainer } from './MenuPortalContext';
-import MenuPortalMount from './MenuPortalMount';
+import MenuPopup from './MenuPopup.js';
+import { MenuPortalContext, useMenuPortalContainer } from './MenuPortalContext.js';
+import MenuPortalMount from './MenuPortalMount.js';
+import { DropdownDesktop } from '../Dropdown/DropdownDesktop.js';
+import { DropdownMobile } from '../Dropdown/DropdownMobile.js';
+import { Popover } from '../Popover/index.js';
 
 type MenuPopoverProps = Omit<AriaPopoverProps, 'popoverRef'> & {
 	children: ReactNode;

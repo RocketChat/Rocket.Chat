@@ -2,16 +2,16 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
-import Field from './Field';
-import FieldDescription from './FieldDescription';
-import FieldError from './FieldError';
-import FieldHint from './FieldHint';
-import FieldLabel from './FieldLabel';
-import FieldLabelInfo from './FieldLabelInfo';
-import FieldLink from './FieldLink';
-import FieldRow from './FieldRow';
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
-import { TextInput } from '../TextInput';
+import Field from './Field.js';
+import FieldDescription from './FieldDescription.js';
+import FieldError from './FieldError.js';
+import FieldHint from './FieldHint.js';
+import FieldLabel from './FieldLabel.js';
+import FieldLabelInfo from './FieldLabelInfo.js';
+import FieldLink from './FieldLink.js';
+import FieldRow from './FieldRow.js';
+import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0.js';
+import { TextInput } from '../TextInput/index.js';
 
 // G0 characterization of the Field family on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md.

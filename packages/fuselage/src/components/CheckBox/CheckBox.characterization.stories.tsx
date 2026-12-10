@@ -3,8 +3,8 @@ import { createRef, useRef, useState } from 'react';
 import type { ChangeEvent, FocusEvent, FormEvent, Ref } from 'react';
 import { expect, fn, userEvent } from 'storybook/test';
 
-import CheckBox from './CheckBox';
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
+import CheckBox from './CheckBox.js';
+import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0.js';
 
 // G0 characterization of CheckBox on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.

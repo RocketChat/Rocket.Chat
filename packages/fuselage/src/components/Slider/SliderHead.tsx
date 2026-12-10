@@ -2,8 +2,8 @@ import { styled, View } from '@tamagui/core';
 import type { SliderAria } from 'react-aria';
 import type { SliderState } from 'react-stately';
 
-import { Label } from '../Label';
-import type { LabelProps } from '../Label';
+import { Label } from '../Label/index.js';
+import type { LabelProps } from '../Label/index.js';
 
 type SliderHeadProps = {
 	state: SliderState;

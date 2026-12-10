@@ -1,10 +1,10 @@
 import { styled, View } from '@tamagui/core';
 import type { ReactNode } from 'react';
 
-import { pickWebAttributes } from '../../helpers/pickWebAttributes';
-import type { WebUListAttributes } from '../../types/WebBoundProps';
-import { BoxTransforms } from '../Box/BoxTransforms';
-import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
+import { pickWebAttributes } from '../../helpers/pickWebAttributes.js';
+import type { WebUListAttributes } from '../../types/WebBoundProps.js';
+import { BoxTransforms } from '../Box/BoxTransforms.js';
+import { useFrameBoxTransform } from '../Box/useFrameBoxTransform.js';
 
 export type ListboxProps = {
 	/** Referenced by the combobox's `aria-controls`. */

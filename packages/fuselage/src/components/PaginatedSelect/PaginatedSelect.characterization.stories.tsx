@@ -2,11 +2,11 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef, useState } from 'react';
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
 
-import PaginatedMultiSelect from './PaginatedMultiSelect';
-import PaginatedMultiSelectFiltered from './PaginatedMultiSelectFiltered';
-import { PaginatedSelect } from './PaginatedSelect';
-import PaginatedSelectFiltered from './PaginatedSelectFiltered';
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
+import PaginatedMultiSelect from './PaginatedMultiSelect.js';
+import PaginatedMultiSelectFiltered from './PaginatedMultiSelectFiltered.js';
+import { PaginatedSelect } from './PaginatedSelect.js';
+import PaginatedSelectFiltered from './PaginatedSelectFiltered.js';
+import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0.js';
 
 // G0 characterization of PaginatedSelect, PaginatedMultiSelect and their filtered versions on their develop
 // implementation. The options are virtualized, so a jsdom run with no layout renders none: the specs assert the fields, not

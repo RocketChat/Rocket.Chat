@@ -1,7 +1,7 @@
 import type { Keys as IconName } from '@rocket.chat/icons';
 import type { AriaAttributes, AriaRole, ReactNode } from 'react';
 
-import type { ActionAccessibilityAttributes, CommonAttributes, TestAttributes } from '../../types/Attributes.contract';
+import type { ActionAccessibilityAttributes, CommonAttributes, TestAttributes } from '../../types/Attributes.contract.js';
 
 /** What the label part or the dismiss button of a bubble takes. */
 export type BubblePartContract = TestAttributes & ActionAccessibilityAttributes & { disabled?: boolean };

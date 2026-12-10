@@ -2,8 +2,8 @@ import { styled, View } from '@tamagui/core';
 import { useState } from 'react';
 import { Pressable, Text } from 'react-native';
 
-import type { ToggleSwitchContract } from './ToggleSwitch.contract';
-import type { ChangeEvents } from '../../types/Attributes.contract';
+import type { ToggleSwitchContract } from './ToggleSwitch.contract.js';
+import type { ChangeEvents } from '../../types/Attributes.contract.js';
 
 export type ToggleSwitchProps = ToggleSwitchContract & ChangeEvents<boolean>;
 

@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fireEvent, spyOn, userEvent, waitFor, within } from 'storybook/test';
 
-import VideoPlayer from './VideoPlayer';
-import { ariaSnapshot, classContract, isJsdom } from '../../testing/g0';
+import VideoPlayer from './VideoPlayer.js';
+import { ariaSnapshot, classContract, isJsdom } from '../../testing/g0.js';
 
 // G0 characterization of VideoPlayer on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md. The media never plays here: the stories drive the element's

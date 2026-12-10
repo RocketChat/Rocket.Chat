@@ -1,7 +1,7 @@
-import { ToastBarContext, type ToastBarVariant } from './ToastBarContext';
-import { cx } from '../../helpers/composeClassNames';
-import Item, { type ItemProps } from '../Item/Item';
-import { ItemSurfaceContext } from '../Item/ItemSurfaceContext';
+import { ToastBarContext, type ToastBarVariant } from './ToastBarContext.js';
+import { cx } from '../../helpers/composeClassNames.js';
+import Item, { type ItemProps } from '../Item/Item.js';
+import { ItemSurfaceContext } from '../Item/ItemSurfaceContext.js';
 
 export type ToastBarSurfaceProps = {
 	/**

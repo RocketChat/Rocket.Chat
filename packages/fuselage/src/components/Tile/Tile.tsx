@@ -1,14 +1,14 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { TileContract } from './Tile.contract';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { openStyle } from '../../helpers/openStyle';
-import { pickPositionStyle } from '../../helpers/pickPositionStyle';
-import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebPositionedDivProps, WebScrollHandler } from '../../types/WebBoundProps';
-import { BoxTransforms } from '../Box/BoxTransforms';
-import { useFrameBoxTransform } from '../Box/useFrameBoxTransform';
+import type { TileContract } from './Tile.contract.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { openStyle } from '../../helpers/openStyle.js';
+import { pickPositionStyle } from '../../helpers/pickPositionStyle.js';
+import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebPositionedDivProps, WebScrollHandler } from '../../types/WebBoundProps.js';
+import { BoxTransforms } from '../Box/BoxTransforms.js';
+import { useFrameBoxTransform } from '../Box/useFrameBoxTransform.js';
 
 export type TileProps = WebPositionedDivProps<TileContract> & WebScrollHandler;
 

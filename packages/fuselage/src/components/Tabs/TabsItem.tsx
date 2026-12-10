@@ -1,14 +1,14 @@
 import { styled, Text } from '@tamagui/core';
 import { useContext } from 'react';
 
-import type { TabsItemContract } from './Tabs.contract';
-import { TabsContext } from './TabsContext';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebButtonProps } from '../../types/WebAttributes';
-import { PressTarget } from '../PressTarget';
+import type { TabsItemContract } from './Tabs.contract.js';
+import { TabsContext } from './TabsContext.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebButtonProps } from '../../types/WebAttributes.js';
+import { PressTarget } from '../PressTarget/index.js';
 
 export type TabsItemProps = WebButtonProps<TabsItemContract>;
 

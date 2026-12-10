@@ -2,16 +2,16 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef, useState } from 'react';
 import { expect, fireEvent, fn, userEvent, waitFor } from 'storybook/test';
 
-import InputBox from './InputBox';
-import InputBoxSkeleton from './InputBoxSkeleton';
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
-import { EmailInput } from '../EmailInput';
-import { NumberInput } from '../NumberInput';
-import { PasswordInput } from '../PasswordInput';
-import { SearchInput } from '../SearchInput';
-import { TextAreaInput } from '../TextAreaInput';
-import { TextInput } from '../TextInput';
-import { UrlInput } from '../UrlInput';
+import InputBox from './InputBox.js';
+import InputBoxSkeleton from './InputBoxSkeleton.js';
+import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0.js';
+import { EmailInput } from '../EmailInput/index.js';
+import { NumberInput } from '../NumberInput/index.js';
+import { PasswordInput } from '../PasswordInput/index.js';
+import { SearchInput } from '../SearchInput/index.js';
+import { TextAreaInput } from '../TextAreaInput/index.js';
+import { TextInput } from '../TextInput/index.js';
+import { UrlInput } from '../UrlInput/index.js';
 
 // G0 characterization of InputBox and the inputs built on it, on their develop implementation. A rewrite passes these
 // unedited, in jest and in the compiled zero-runtime Storybook; see src/testing/README.md.

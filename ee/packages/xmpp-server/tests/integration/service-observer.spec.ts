@@ -2,11 +2,11 @@ import net from 'node:net';
 
 import { mockModel } from '@rocket.chat/models/testing';
 
-import { XMPPServer } from '../../src/XMPPServer';
-import { escapeLocalpart } from '../../src/jid/escaping';
-import type { Logger } from '../../src/logger';
-import type { XmppDnsResolver } from '../../src/s2s/dnsResolver';
-import { XMPPServerService } from '../../src/service/XMPPServerService';
+import { XMPPServer } from '../../src/XMPPServer.js';
+import { escapeLocalpart } from '../../src/jid/escaping.js';
+import type { Logger } from '../../src/logger.js';
+import type { XmppDnsResolver } from '../../src/s2s/dnsResolver.js';
+import { XMPPServerService } from '../../src/service/XMPPServerService.js';
 
 const settings = new Map<string, unknown>();
 const findOneLocalByUsernameIgnoringCase = jest.fn();

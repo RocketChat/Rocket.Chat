@@ -4,9 +4,9 @@ import { useRef } from 'react';
 import { mergeProps, useFocusRing, useSliderThumb, VisuallyHidden } from 'react-aria';
 import type { SliderState } from 'react-stately';
 
-import { openStyle } from '../../helpers/openStyle';
-import { pickWebAttributes } from '../../helpers/pickWebAttributes';
-import type { WebDivElement, WebInputElement } from '../../types/WebElementProps';
+import { openStyle } from '../../helpers/openStyle.js';
+import { pickWebAttributes } from '../../helpers/pickWebAttributes.js';
+import type { WebDivElement, WebInputElement } from '../../types/WebElementProps.js';
 
 type SliderThumbProps = {
 	state: SliderState;

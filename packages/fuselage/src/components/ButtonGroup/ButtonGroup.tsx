@@ -1,8 +1,8 @@
 import { styled, View } from '@tamagui/core';
 
-import type { ButtonGroupContract } from './ButtonGroup.contract';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import type { WebGroupProps } from '../../types/WebAttributes';
+import type { ButtonGroupContract } from './ButtonGroup.contract.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import type { WebGroupProps } from '../../types/WebAttributes.js';
 
 export type ButtonGroupProps = WebGroupProps<ButtonGroupContract>;
 

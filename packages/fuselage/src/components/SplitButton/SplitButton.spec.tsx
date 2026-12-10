@@ -1,15 +1,15 @@
 import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { userEvent } from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { useContext } from 'react';
 
-import SplitButton from './SplitButton';
-import * as stories from './SplitButton.stories';
-import SplitButtonTrigger from './SplitButtonTrigger';
-import { render } from '../../testing';
-import { IconButton } from '../Button';
-import { SegmentContext } from '../Button/SegmentContext';
+import SplitButton from './SplitButton.js';
+import * as stories from './SplitButton.stories.js';
+import SplitButtonTrigger from './SplitButtonTrigger.js';
+import { render } from '../../testing.js';
+import { SegmentContext } from '../Button/SegmentContext.js';
+import { IconButton } from '../Button/index.js';
 
 const { Default, Danger, Disabled, Variants } = composeStories(stories);
 

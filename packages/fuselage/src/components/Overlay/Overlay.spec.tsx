@@ -1,8 +1,8 @@
 /* oxlint-disable testing-library/no-node-access -- an overlay's contract is where in the document its nodes land, which no query expresses */
 import { render, screen } from '@testing-library/react';
 
-import { Overlay } from '.';
-import { OwnerDocument } from '../../contexts';
+import { Overlay } from './index.js';
+import { OwnerDocument } from '../../contexts/index.js';
 
 it('renders its children on the body, outside the place it is declared in', () => {
 	const { container } = render(

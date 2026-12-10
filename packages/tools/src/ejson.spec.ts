@@ -1,4 +1,4 @@
-import { ejsonStringify, ejsonParse } from './ejson';
+import { ejsonStringify, ejsonParse } from './ejson.js';
 
 describe('ejsonStringify', () => {
 	it('serializes plain objects', () => {

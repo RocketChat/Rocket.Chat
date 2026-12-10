@@ -1,10 +1,10 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { OptionDescriptionBlockContract } from './Option.contract';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { cx } from '../../helpers/composeClassNames';
-import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
-import type { WebDivProps } from '../../types/WebBoundProps';
+import type { OptionDescriptionBlockContract } from './Option.contract.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { cx } from '../../helpers/composeClassNames.js';
+import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers.js';
+import type { WebDivProps } from '../../types/WebBoundProps.js';
 
 export type OptionDescriptionBlockProps = WebDivProps<OptionDescriptionBlockContract>;
 

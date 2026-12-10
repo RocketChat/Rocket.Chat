@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fn } from 'storybook/test';
 
-import Banner from './Banner';
-import { classContract } from '../../testing/g0';
+import Banner from './Banner.js';
+import { classContract } from '../../testing/g0.js';
 
 // The class contract of Banner, including the IconButtons in it.
 export default {

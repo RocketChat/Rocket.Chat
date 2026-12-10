@@ -2,16 +2,16 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
-import ThreadMessage from './ThreadMessage';
-import ThreadMessageBody from './ThreadMessageBody';
-import ThreadMessageContainer from './ThreadMessageContainer';
-import ThreadMessageEmoji from './ThreadMessageEmoji';
-import ThreadMessageIconThread from './ThreadMessageIconThread';
-import ThreadMessageOrigin from './ThreadMessageOrigin';
-import ThreadMessageRow from './ThreadMessageRow';
-import ThreadMessageUnfollow from './ThreadMessageUnfollow';
-import { ariaSnapshot, classContract, computed, expectComputed, expectForwards, forcePseudo, isJsdom } from '../../../testing/g0';
-import MessageLeftContainer from '../MessageLeftContainer';
+import ThreadMessage from './ThreadMessage.js';
+import ThreadMessageBody from './ThreadMessageBody.js';
+import ThreadMessageContainer from './ThreadMessageContainer.js';
+import ThreadMessageEmoji from './ThreadMessageEmoji.js';
+import ThreadMessageIconThread from './ThreadMessageIconThread.js';
+import ThreadMessageOrigin from './ThreadMessageOrigin.js';
+import ThreadMessageRow from './ThreadMessageRow.js';
+import ThreadMessageUnfollow from './ThreadMessageUnfollow.js';
+import { ariaSnapshot, classContract, computed, expectComputed, expectForwards, forcePseudo, isJsdom } from '../../../testing/g0.js';
+import MessageLeftContainer from '../MessageLeftContainer.js';
 
 // G0 characterization of the thread message preview on its develop implementation. A rewrite passes these unedited, in jest and
 // in the compiled zero-runtime Storybook; see src/testing/README.md. The specs pass only the props that survive the migration:

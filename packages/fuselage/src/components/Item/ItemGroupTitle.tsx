@@ -2,15 +2,15 @@
 import { styled, Text } from '@tamagui/core';
 import { useContext, useEffect, useId, useLayoutEffect } from 'react';
 
-import type { ItemGroupTitleContract } from './Item.contract';
-import { ItemGroupHeaderContext } from './ItemContext';
-import { useItemGroupContext } from './ItemGroupContext';
-import type { ItemPartProps } from './types';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { cx } from '../../helpers/composeClassNames';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import type { WebButtonRef, WebDivRef, WebHeadingRef } from '../../types/WebElementAttributes';
+import type { ItemGroupTitleContract } from './Item.contract.js';
+import { ItemGroupHeaderContext } from './ItemContext.js';
+import { useItemGroupContext } from './ItemGroupContext.js';
+import type { ItemPartProps } from './types.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { cx } from '../../helpers/composeClassNames.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import type { WebButtonRef, WebDivRef, WebHeadingRef } from '../../types/WebElementAttributes.js';
 
 export type ItemGroupTitleProps = ItemPartProps<ItemGroupTitleContract> & {
 	/**

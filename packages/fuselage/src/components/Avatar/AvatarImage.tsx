@@ -1,13 +1,13 @@
 import { styled, View } from '@tamagui/core';
 import { useContext } from 'react';
 
-import type { AvatarContract } from './Avatar.contract';
-import { AvatarStackContext } from './AvatarStackContext';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { cx } from '../../helpers/composeClassNames';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import type { WebImageProps } from '../../types/WebTriggerProps';
+import type { AvatarContract } from './Avatar.contract.js';
+import { AvatarStackContext } from './AvatarStackContext.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { cx } from '../../helpers/composeClassNames.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import type { WebImageProps } from '../../types/WebTriggerProps.js';
 
 // The container takes the `className`, so the image has none of its own
 export type AvatarImageProps = Omit<WebImageProps<AvatarContract>, 'className'>;

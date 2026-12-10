@@ -1,10 +1,10 @@
 import { type ReactNode, useId } from 'react';
 
-import ToastBarClose from './ToastBarClose';
-import ToastBarIcon from './ToastBarIcon';
-import ToastBarMessage from './ToastBarMessage';
-import ToastBarProgress from './ToastBarProgress';
-import ToastBarSurface, { type ToastBarSurfaceProps } from './ToastBarSurface';
+import ToastBarClose from './ToastBarClose.js';
+import ToastBarIcon from './ToastBarIcon.js';
+import ToastBarMessage from './ToastBarMessage.js';
+import ToastBarProgress from './ToastBarProgress.js';
+import ToastBarSurface, { type ToastBarSurfaceProps } from './ToastBarSurface.js';
 
 export type ToastBarProps = {
 	variant?: 'info' | 'success' | 'error';

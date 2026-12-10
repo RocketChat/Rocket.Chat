@@ -2,10 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
-import FieldGroup from './FieldGroup';
-import { expectForwards, classContract } from '../../testing/g0';
-import { Field, FieldLabel, FieldRow } from '../Field';
-import { TextInput } from '../TextInput';
+import FieldGroup from './FieldGroup.js';
+import { expectForwards, classContract } from '../../testing/g0.js';
+import { Field, FieldLabel, FieldRow } from '../Field/index.js';
+import { TextInput } from '../TextInput/index.js';
 
 // G0 characterization of FieldGroup on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md.

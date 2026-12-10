@@ -1,15 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect } from 'storybook/test';
 
-import MessageSystem from './MessageSystem';
-import MessageSystemBlock from './MessageSystemBlock';
-import MessageSystemBody from './MessageSystemBody';
-import MessageSystemContainer from './MessageSystemContainer';
-import MessageSystemName from './MessageSystemName';
-import MessageSystemTimestamp from './MessageSystemTimestamp';
-import { ariaSnapshot, classContract, computed, isJsdom } from '../../../testing/g0';
-import MessageLeftContainer from '../MessageLeftContainer';
-import MessageName from '../MessageName';
+import MessageSystem from './MessageSystem.js';
+import MessageSystemBlock from './MessageSystemBlock.js';
+import MessageSystemBody from './MessageSystemBody.js';
+import MessageSystemContainer from './MessageSystemContainer.js';
+import MessageSystemName from './MessageSystemName.js';
+import MessageSystemTimestamp from './MessageSystemTimestamp.js';
+import { ariaSnapshot, classContract, computed, isJsdom } from '../../../testing/g0.js';
+import MessageLeftContainer from '../MessageLeftContainer.js';
+import MessageName from '../MessageName.js';
 
 // G0 characterization of the system message on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md.

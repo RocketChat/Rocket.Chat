@@ -1,10 +1,10 @@
 import { styled, Text } from '@tamagui/core';
 
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { ContainerContract } from '../../types/Container.contract';
-import type { WebDivProps } from '../../types/WebBoundProps';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { ContainerContract } from '../../types/Container.contract.js';
+import type { WebDivProps } from '../../types/WebBoundProps.js';
 
 export type CardControlsProps = WebDivProps<ContainerContract>;
 

@@ -1,20 +1,20 @@
 import { useStableCallback, useMergedRefs } from '@rocket.chat/fuselage-hooks';
 import { useState, useRef, type ComponentType, type ReactNode, type MouseEvent, type CSSProperties } from 'react';
 
-import { prevent } from '../../helpers/prevent';
-import type { ElementProps } from '../../types/ElementProps';
-import { AnimatedVisibility } from '../AnimatedVisibility';
-import { Chip } from '../Chip';
-import { Icon } from '../Icon';
-import { Option } from '../Option';
-import { useVisible } from '../Options/useVisible';
-import { OptionsPaginated } from '../OptionsPaginated';
-import { PositionAnimated } from '../PositionAnimated';
-import SelectAddon from '../Select/SelectAddon';
-import SelectBox from '../Select/SelectBox';
-import SelectField from '../Select/SelectField';
-import SelectFocus from '../Select/SelectFocus';
-import SelectValues from '../Select/SelectValues';
+import { prevent } from '../../helpers/prevent.js';
+import type { ElementProps } from '../../types/ElementProps.js';
+import { AnimatedVisibility } from '../AnimatedVisibility/index.js';
+import { Chip } from '../Chip/index.js';
+import { Icon } from '../Icon/index.js';
+import { Option } from '../Option/index.js';
+import { useVisible } from '../Options/useVisible.js';
+import { OptionsPaginated } from '../OptionsPaginated/index.js';
+import { PositionAnimated } from '../PositionAnimated/index.js';
+import SelectAddon from '../Select/SelectAddon.js';
+import SelectBox from '../Select/SelectBox.js';
+import SelectField from '../Select/SelectField.js';
+import SelectFocus from '../Select/SelectFocus.js';
+import SelectValues from '../Select/SelectValues.js';
 
 export type PaginatedMultiSelectOption = {
 	value: string | number;

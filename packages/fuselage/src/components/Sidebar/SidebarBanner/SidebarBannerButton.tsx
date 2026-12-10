@@ -1,11 +1,11 @@
 import { styled, Text } from '@tamagui/core';
 
-import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes';
-import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers';
-import { prependClassName } from '../../../helpers/prependClassName';
-import type { WebButtonProps } from '../../../types/WebBoundProps';
-import type { SidebarBannerActionContract } from '../Sidebar.contract';
+import { ariaAndDataAttributes } from '../../../helpers/ariaAndDataAttributes.js';
+import { pickWebInteractionHandlers } from '../../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../../helpers/pickWebPressHandlers.js';
+import { prependClassName } from '../../../helpers/prependClassName.js';
+import type { WebButtonProps } from '../../../types/WebBoundProps.js';
+import type { SidebarBannerActionContract } from '../Sidebar.contract.js';
 
 export type SidebarBannerButtonProps = WebButtonProps<SidebarBannerActionContract>;
 

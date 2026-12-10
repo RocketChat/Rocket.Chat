@@ -3,8 +3,8 @@ import { createRef, useRef, useState } from 'react';
 import type { ChangeEvent, FocusEvent, FormEvent, Ref } from 'react';
 import { expect, fn, userEvent } from 'storybook/test';
 
-import ToggleSwitch from './ToggleSwitch';
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
+import ToggleSwitch from './ToggleSwitch.js';
+import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0.js';
 
 // G0 characterization of ToggleSwitch on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.

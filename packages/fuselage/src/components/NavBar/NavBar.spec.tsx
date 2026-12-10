@@ -3,10 +3,10 @@ import { screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { useState } from 'react';
 
-import * as stories from './NavBar.stories';
-import NavBarGroup from './NavBarGroup';
-import NavBarSection from './NavBarSection';
-import { render } from '../../testing';
+import * as stories from './NavBar.stories.js';
+import NavBarGroup from './NavBarGroup.js';
+import NavBarSection from './NavBarSection.js';
+import { render } from '../../testing.js';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 

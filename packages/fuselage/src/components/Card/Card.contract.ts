@@ -1,4 +1,4 @@
-import type { ContainerContract } from '../../types/Container.contract';
+import type { ContainerContract } from '../../types/Container.contract.js';
 
 export type CardContract = ContainerContract & {
 	/** Lays its content out in a row, which wraps on a narrow viewport, instead of a column. */

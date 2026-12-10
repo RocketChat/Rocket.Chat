@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
-import { Text } from '../Text';
-import LinkButton from './LinkButton';
+import LinkButton from './LinkButton.js';
+import { Text } from '../Text/index.js';
 
 export default {
 	title: 'Inputs/LinkButton',

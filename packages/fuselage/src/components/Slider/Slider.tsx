@@ -5,13 +5,13 @@ import type { AriaSliderProps } from 'react-aria';
 import { useNumberFormatter, useSlider } from 'react-aria';
 import { useSliderState } from 'react-stately';
 
-import type { SliderContract } from './Slider.contract';
-import { SliderHead } from './SliderHead';
-import { SliderThumb } from './SliderThumb';
-import { SliderTrack } from './SliderTrack';
-import { pickWebAttributes } from '../../helpers/pickWebAttributes';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebDivElement } from '../../types/WebElementProps';
+import type { SliderContract } from './Slider.contract.js';
+import { SliderHead } from './SliderHead.js';
+import { SliderThumb } from './SliderThumb.js';
+import { SliderTrack } from './SliderTrack.js';
+import { pickWebAttributes } from '../../helpers/pickWebAttributes.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebDivElement } from '../../types/WebElementProps.js';
 
 // Per member of the contract's union, so a controlled slider keeps its typed `onChange`
 type WebSliderProps<TContract> = TContract extends unknown

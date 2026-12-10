@@ -1,10 +1,10 @@
 import { styled, View } from '@tamagui/core';
 
-import type { SplitButtonContract } from './SplitButton.contract';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import type { WebGroupProps } from '../../types/WebAttributes';
-import { positionOf, SegmentContext, segmentsOf, segmentValue } from '../Button/SegmentContext';
-import type { SegmentTone } from '../Button/SegmentContext';
+import type { SplitButtonContract } from './SplitButton.contract.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import type { WebGroupProps } from '../../types/WebAttributes.js';
+import { positionOf, SegmentContext, segmentsOf, segmentValue } from '../Button/SegmentContext.js';
+import type { SegmentTone } from '../Button/SegmentContext.js';
 
 // Per member of the contract's union, so each way of naming the group keeps its own attribute
 type DistributedWebGroupProps<T> = T extends unknown ? WebGroupProps<T> : never;

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
-import AudioPlayerControls from './AudioPlayerControls';
-import { Box } from '../Box';
+import AudioPlayerControls from './AudioPlayerControls.js';
+import { Box } from '../Box/index.js';
 
 export default {
 	title: 'Media/AudioPlayerControls',

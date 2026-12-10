@@ -1,13 +1,13 @@
 import { styled, Text } from '@tamagui/core';
 import { memo } from 'react';
 
-import type { MessagePartContract } from './Message.contract';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { cx } from '../../helpers/composeClassNames';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import type { WebInteractiveSpanProps } from '../../types/WebAttributes';
-import { PressTarget } from '../PressTarget';
+import type { MessagePartContract } from './Message.contract.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { cx } from '../../helpers/composeClassNames.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import type { WebInteractiveSpanProps } from '../../types/WebAttributes.js';
+import { PressTarget } from '../PressTarget/index.js';
 
 export type MessageUsernameProps = WebInteractiveSpanProps<MessagePartContract>;
 

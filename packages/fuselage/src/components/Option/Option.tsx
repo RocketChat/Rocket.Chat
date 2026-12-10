@@ -1,13 +1,13 @@
 import type { ReactNode, MouseEvent, RefAttributes } from 'react';
 import { memo, use } from 'react';
 
-import { cx, cxx } from '../../helpers/composeClassNames';
-import { prevent } from '../../helpers/prevent';
-import { useArrayLikeClassNameProp } from '../../hooks/useArrayLikeClassNameProp';
-import { Icon, type IconProps } from '../Icon';
-import { Item, ItemContent, ItemIcon, ItemMedia, ItemTitle, type ItemAttributes } from '../Item';
-import { OptionListPointerContext } from './OptionListPointerContext';
-import { wrapText } from '../Item/wrapText';
+import { OptionListPointerContext } from './OptionListPointerContext.js';
+import { cx, cxx } from '../../helpers/composeClassNames.js';
+import { prevent } from '../../helpers/prevent.js';
+import { useArrayLikeClassNameProp } from '../../hooks/useArrayLikeClassNameProp.js';
+import { Icon, type IconProps } from '../Icon/index.js';
+import { Item, ItemContent, ItemIcon, ItemMedia, ItemTitle, type ItemAttributes } from '../Item/index.js';
+import { wrapText } from '../Item/wrapText.js';
 
 export type OptionProps<TLabel = ReactNode> = RefAttributes<HTMLElement> & {
 	is?: 'li' | 'div';

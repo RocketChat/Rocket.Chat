@@ -1,14 +1,14 @@
 import { styled, Text } from '@tamagui/core';
 import { useEffect, useId } from 'react';
 
-import type { ItemTitleContract } from './Item.contract';
-import { useItemContext } from './ItemContext';
-import { joinClasses } from './classes';
-import type { ItemPartProps } from './types';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import type { WebDivRef, WebLabelRef } from '../../types/WebElementAttributes';
+import type { ItemTitleContract } from './Item.contract.js';
+import { useItemContext } from './ItemContext.js';
+import { joinClasses } from './classes.js';
+import type { ItemPartProps } from './types.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import type { WebDivRef, WebLabelRef } from '../../types/WebElementAttributes.js';
 
 export type ItemTitleProps = ItemPartProps<ItemTitleContract> & {
 	/** A `label` names the control its `htmlFor` points at, as a row's checkbox. */

@@ -2,13 +2,21 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn, userEvent } from 'storybook/test';
 
-import NavBar from './NavBar';
-import NavBarDivider from './NavBarDivider';
-import NavBarGroup from './NavBarGroup';
-import NavBarItem from './NavBarItem';
-import NavBarSection from './NavBarSection';
-import { ariaSnapshot, computed, expectForwards, expectKeyboardActivation, expectTabOrder, isJsdom, shellClasses } from '../../testing/g0';
-import { Menu, MenuItem } from '../Menu';
+import NavBar from './NavBar.js';
+import NavBarDivider from './NavBarDivider.js';
+import NavBarGroup from './NavBarGroup.js';
+import NavBarItem from './NavBarItem.js';
+import NavBarSection from './NavBarSection.js';
+import {
+	ariaSnapshot,
+	computed,
+	expectForwards,
+	expectKeyboardActivation,
+	expectTabOrder,
+	isJsdom,
+	shellClasses,
+} from '../../testing/g0.js';
+import { Menu, MenuItem } from '../Menu/index.js';
 
 // G0 characterization of the NavBar family on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md.

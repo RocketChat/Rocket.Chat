@@ -1,9 +1,9 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
 
-import type { IconContract } from './Icon.contract';
-import type { WebProps } from '../../types/WebAttributes';
+import type { IconContract } from './Icon.contract.js';
+import type { WebProps } from '../../types/WebAttributes.js';
 
-export type { IconColor, IconContract, IconSize } from './Icon.contract';
+export type { IconColor, IconContract, IconSize } from './Icon.contract.js';
 
 /** The contract as the web renderer takes it, with what only an element of a page has. */
 export type IconProps = WebProps<IconContract, HTMLElement> & {
@@ -13,4 +13,4 @@ export type IconProps = WebProps<IconContract, HTMLElement> & {
 	onMouseEnter?: (event: MouseEvent<HTMLElement>) => void;
 };
 
-export { default } from './Icon.web';
+export { default } from './Icon.web.js';

@@ -1,9 +1,9 @@
-import IncomingCall from './IncomingCall';
-import NewCall from './NewCall';
-import OngoingCall from './OngoingCall';
-import OngoingCallWithScreen from './OngoingCallWithScreen';
-import OutgoingCall from './OutgoingCall';
-import { useMediaCallView } from '../../context/MediaCallViewContext';
+import IncomingCall from './IncomingCall.js';
+import NewCall from './NewCall.js';
+import OngoingCall from './OngoingCall.js';
+import OngoingCallWithScreen from './OngoingCallWithScreen.js';
+import OutgoingCall from './OutgoingCall.js';
+import { useMediaCallView } from '../../context/MediaCallViewContext.js';
 
 const MediaCallWidgetViewRouter = () => {
 	const {

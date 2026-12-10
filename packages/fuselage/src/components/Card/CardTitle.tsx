@@ -1,12 +1,12 @@
 import { styled, Text } from '@tamagui/core';
 
-import type { CardTitleContract } from './Card.contract';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebSectionProps } from '../../types/WebBoundProps';
-import type { WebHeadingRef } from '../../types/WebElementAttributes';
-import { LabelInfo } from '../Label/LabelInfo';
+import type { CardTitleContract } from './Card.contract.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebContainerHandlers } from '../../helpers/pickWebContainerHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebSectionProps } from '../../types/WebBoundProps.js';
+import type { WebHeadingRef } from '../../types/WebElementAttributes.js';
+import { LabelInfo } from '../Label/LabelInfo.js';
 
 export type CardTitleProps = WebSectionProps<CardTitleContract>;
 

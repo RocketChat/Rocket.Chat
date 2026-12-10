@@ -1,7 +1,7 @@
-import Contextualbar, { type ContextualbarProps } from './Contextualbar';
-import ContextualbarHeader from './ContextualbarHeader';
-import ContextualbarSkeletonContent from './ContextualbarSkeletonContent';
-import { Skeleton } from '../Skeleton';
+import Contextualbar, { type ContextualbarProps } from './Contextualbar.js';
+import ContextualbarHeader from './ContextualbarHeader.js';
+import ContextualbarSkeletonContent from './ContextualbarSkeletonContent.js';
+import { Skeleton } from '../Skeleton/index.js';
 
 export type ContextualbarSkeletonProps = ContextualbarProps;
 

@@ -13,10 +13,10 @@ import type {
 	TrackHTMLAttributes,
 } from 'react';
 
-import type { ElementProps } from './ElementProps';
-import type { WebLinkAttributes, WebPressAlias, WebProps } from './WebAttributes';
-import type { PositionStyle } from '../helpers/pickPositionStyle';
-import type { WebInteractionHandlers } from '../helpers/pickWebInteractionHandlers';
+import type { ElementProps } from './ElementProps.js';
+import type { WebLinkAttributes, WebPressAlias, WebProps } from './WebAttributes.js';
+import type { PositionStyle } from '../helpers/pickPositionStyle.js';
+import type { WebInteractionHandlers } from '../helpers/pickWebInteractionHandlers.js';
 
 // A frame module names no DOM type, so the props of each element a part renders are bound here.
 

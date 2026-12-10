@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import { Children, isValidElement, useMemo } from 'react';
 
-import CardGridItem from './CardGridItem';
-import { prependClassName } from '../../helpers/prependClassName';
-import Grid, { type GridProps } from '../Grid/Grid';
-import type { GridBreakpoint } from '../Grid/Grid.contract';
-import { CardGridLayoutContext } from '../Grid/GridContext';
-import GridItem, { type GridItemProps } from '../Grid/GridItem';
+import CardGridItem from './CardGridItem.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { GridBreakpoint } from '../Grid/Grid.contract.js';
+import Grid, { type GridProps } from '../Grid/Grid.js';
+import { CardGridLayoutContext } from '../Grid/GridContext.js';
+import GridItem, { type GridItemProps } from '../Grid/GridItem.js';
 
 export type CardGridProps = Omit<GridProps, 'children' | GridBreakpoint> & {
 	children: ReactNode;

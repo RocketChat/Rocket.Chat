@@ -1,7 +1,7 @@
 import type { AriaAttributes, DOMAttributes, ReactNode } from 'react';
 
-import type { ActionAccessibilityAttributes, LongPressEvents, PressEvents } from '../../types/Attributes.contract';
-import type { WebPressAlias } from '../../types/WebAttributes';
+import type { ActionAccessibilityAttributes, LongPressEvents, PressEvents } from '../../types/Attributes.contract.js';
+import type { WebPressAlias } from '../../types/WebAttributes.js';
 
 export type PressTargetProps<TElement extends Element> = {
 	/** The part's own props: the press handlers and, on React Native, the role and ARIA states the press target takes. */

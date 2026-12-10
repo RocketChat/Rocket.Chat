@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 import { expect, fireEvent, fn, userEvent } from 'storybook/test';
 
-import Listbox from './Listbox';
-import ListboxOption from './ListboxOption';
-import { expectCombobox } from '../../testing/g0';
+import Listbox from './Listbox.js';
+import ListboxOption from './ListboxOption.js';
+import { expectCombobox } from '../../testing/g0.js';
 
 // G0 characterization of Listbox and ListboxOption on their develop implementation, driven by a combobox that keeps the
 // focus and moves `aria-activedescendant`. A rewrite passes these unedited, in jest and in the compiled zero-runtime

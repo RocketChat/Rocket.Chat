@@ -1,12 +1,12 @@
 import { styled, Text } from '@tamagui/core';
 import { createContext, useContext } from 'react';
 
-import type { LabelContract } from './Label.contract';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebLabelProps, WebLabelRef, WebLegendRef } from '../../types/WebElementAttributes';
+import type { LabelContract } from './Label.contract.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebLabelProps, WebLabelRef, WebLegendRef } from '../../types/WebElementAttributes.js';
 
 /** Whether a label is already above, which makes the next one a `span`. */
 export const LabelContext = createContext(false);

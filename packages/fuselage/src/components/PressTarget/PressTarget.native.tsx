@@ -2,8 +2,8 @@ import { cloneElement, isValidElement } from 'react';
 import type { AriaAttributes, ReactNode } from 'react';
 import { Pressable } from 'react-native';
 
-import { mapPressHandlers } from '../../helpers/mapPressHandlers';
-import type { ActionAccessibilityAttributes, LongPressEvents, PressEvents } from '../../types/Attributes.contract';
+import { mapPressHandlers } from '../../helpers/mapPressHandlers.js';
+import type { ActionAccessibilityAttributes, LongPressEvents, PressEvents } from '../../types/Attributes.contract.js';
 
 export type PressTargetProps = {
 	press: PressEvents &

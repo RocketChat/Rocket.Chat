@@ -1,13 +1,13 @@
 import { fireEvent, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 
-import Scrollable from './Scrollable';
-import { render } from '../../testing';
-import { Box } from '../Box';
-import { CardBody } from '../Card';
-import { CardGroup } from '../CardGroup';
-import { GridItem } from '../Grid';
-import { Tile } from '../Tile';
+import Scrollable from './Scrollable.js';
+import { render } from '../../testing.js';
+import { Box } from '../Box/index.js';
+import { CardBody } from '../Card/index.js';
+import { CardGroup } from '../CardGroup/index.js';
+import { GridItem } from '../Grid/index.js';
+import { Tile } from '../Tile/index.js';
 
 describe('Scrollabe Component', () => {
 	it('makes its child scrollable', () => {

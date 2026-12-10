@@ -1,5 +1,5 @@
-import type { DisplayContract } from '../../types/Display.contract';
-import type { IconContract } from '../Icon/Icon.contract';
+import type { DisplayContract } from '../../types/Display.contract.js';
+import type { IconContract } from '../Icon/Icon.contract.js';
 
 /** An empty or error state, and each part of it but the icon: what happened, and what the user can do next. */
 export type StatesPartContract = DisplayContract;

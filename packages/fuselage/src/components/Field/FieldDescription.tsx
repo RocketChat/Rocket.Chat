@@ -1,13 +1,13 @@
 import { styled, Text } from '@tamagui/core';
 
-import { FieldContext } from './Field';
-import type { FieldTextContract } from './Field.contract';
-import WithErrorWrapper from '../../helpers/WithErrorWrapper';
-import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
-import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers';
-import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers';
-import { prependClassName } from '../../helpers/prependClassName';
-import type { WebSpanProps } from '../../types/WebElementAttributes';
+import type { FieldTextContract } from './Field.contract.js';
+import { FieldContext } from './Field.js';
+import WithErrorWrapper from '../../helpers/WithErrorWrapper.js';
+import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes.js';
+import { pickWebInteractionHandlers } from '../../helpers/pickWebInteractionHandlers.js';
+import { pickWebPressHandlers } from '../../helpers/pickWebPressHandlers.js';
+import { prependClassName } from '../../helpers/prependClassName.js';
+import type { WebSpanProps } from '../../types/WebElementAttributes.js';
 
 export type FieldDescriptionProps = WebSpanProps<FieldTextContract>;
 

@@ -1,5 +1,5 @@
-import { cx } from '../../helpers/composeClassNames';
-import { ItemGroup, type ItemGroupProps } from '../Item';
+import { cx } from '../../helpers/composeClassNames.js';
+import { ItemGroup, type ItemGroupProps } from '../Item/index.js';
 
 export type SidepanelListProps = Omit<ItemGroupProps, 'is'>;
 

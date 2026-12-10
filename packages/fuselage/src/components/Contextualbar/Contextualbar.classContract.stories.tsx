@@ -12,8 +12,8 @@ import {
 	ContextualbarIcon,
 	ContextualbarSection,
 	ContextualbarTitle,
-} from '.';
-import { classContract } from '../../testing/g0';
+} from './index.js';
+import { classContract } from '../../testing/g0.js';
 
 // The class contract of Contextualbar, including the IconButtons in it.
 export default {

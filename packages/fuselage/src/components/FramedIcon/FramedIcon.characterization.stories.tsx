@@ -3,9 +3,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { createRef } from 'react';
 import { expect, fn } from 'storybook/test';
 
-import FramedIcon from './FramedIcon';
-import { ariaSnapshot, classContract, computed, expectForwards, isJsdom } from '../../testing/g0';
-import { Icon } from '../Icon';
+import FramedIcon from './FramedIcon.js';
+import { ariaSnapshot, classContract, computed, expectForwards, isJsdom } from '../../testing/g0.js';
+import { Icon } from '../Icon/index.js';
 
 // G0 characterization of FramedIcon on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.

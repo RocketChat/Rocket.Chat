@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
-import { PropsVariationSection } from '../../../.storybook/helpers';
-import { Box } from '../Box';
-import { Button } from '../Button';
-import Throbber from './Throbber';
+import Throbber from './Throbber.js';
+import { PropsVariationSection } from '../../../.storybook/helpers.js';
+import { Box } from '../Box/index.js';
+import { Button } from '../Button/index.js';
 
 export default {
 	title: 'Data Display/Throbber',

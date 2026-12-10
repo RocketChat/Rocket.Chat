@@ -3,11 +3,11 @@ import type { CSSProperties, Ref } from 'react';
 import { createRef, useRef, useState } from 'react';
 import { expect, fireEvent, fn, waitFor } from 'storybook/test';
 
-import Tooltip from './Tooltip';
-import type { TooltipProps } from './Tooltip';
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
-import { Box } from '../Box';
-import { PositionAnimated } from '../PositionAnimated';
+import Tooltip from './Tooltip.js';
+import type { TooltipProps } from './Tooltip.js';
+import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0.js';
+import { Box } from '../Box/index.js';
+import { PositionAnimated } from '../PositionAnimated/index.js';
 
 // G0 characterization of Tooltip on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.

@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { expect, fn } from 'storybook/test';
 
-import MessageDivider from './MessageDivider';
-import { ariaSnapshot, classContract, computed, expectForwards, isJsdom } from '../../../testing/g0';
+import MessageDivider from './MessageDivider.js';
+import { ariaSnapshot, classContract, computed, expectForwards, isJsdom } from '../../../testing/g0.js';
 
 // G0 characterization of the message divider on its develop implementation. A rewrite passes these unedited, in jest and in the
 // compiled zero-runtime Storybook; see src/testing/README.md.

@@ -2,12 +2,12 @@ import { styled, View, Text } from '@tamagui/core';
 import type { RefObject } from 'react';
 import { useState } from 'react';
 
-import { useOwnerDocument } from '../../contexts';
-import { formatMediaTime } from '../../helpers/formatMediaTime';
-import type { WebButtonElement, WebVideoElement } from '../../types/WebElementProps';
-import { Icon } from '../Icon';
-import VideoPlayerButton from './VideoPlayerButton';
-import VideoPlayerSeekTrack from './VideoPlayerSeekTrack';
+import VideoPlayerButton from './VideoPlayerButton.js';
+import VideoPlayerSeekTrack from './VideoPlayerSeekTrack.js';
+import { useOwnerDocument } from '../../contexts/index.js';
+import { formatMediaTime } from '../../helpers/formatMediaTime.js';
+import type { WebButtonElement, WebVideoElement } from '../../types/WebElementProps.js';
+import { Icon } from '../Icon/index.js';
 
 type VideoPlayerControlsProps = {
 	videoRef: RefObject<WebVideoElement | null>;

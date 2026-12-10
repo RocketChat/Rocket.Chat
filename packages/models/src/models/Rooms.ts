@@ -28,9 +28,9 @@ import type {
 	FindOneAndUpdateOptions,
 } from 'mongodb';
 
-import { BaseRaw, type TrashStore } from './BaseRaw';
-import { readSecondaryPreferred } from '../readSecondaryPreferred';
-import type { Updater } from '../updater';
+import { BaseRaw, type TrashStore } from './BaseRaw.js';
+import { readSecondaryPreferred } from '../readSecondaryPreferred.js';
+import type { Updater } from '../updater.js';
 
 export class RoomsRaw extends BaseRaw<IRoom> implements IRoomsModel {
 	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<IRoom>>) {
