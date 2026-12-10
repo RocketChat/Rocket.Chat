@@ -10534,6 +10534,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@rocket.chat/fuselage@workspace:packages/fuselage"
   dependencies:
+    "@react-aria/overlays": "npm:^3.25.0"
     "@react-aria/ssr": "npm:^3.9.7"
     "@rocket.chat/css-in-js": "workspace:~"
     "@rocket.chat/fuselage-hooks": "workspace:^"
