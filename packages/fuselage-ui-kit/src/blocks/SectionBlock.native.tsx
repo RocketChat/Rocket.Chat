@@ -27,7 +27,7 @@ const SectionBlock = ({ block, surfaceRenderer }: SectionBlockProps) => {
 		return (
 			<View>
 				{text && <Text style={textStyle}>{surfaceRenderer.renderTextObject(text, 0)}</Text>}
-				{fields && (
+				{Array.isArray(fields) && (
 					<View style={styles.fields}>
 						{fields.map((field, i) => (
 							<View key={i} style={styles.field}>
@@ -49,7 +49,7 @@ const SectionBlock = ({ block, surfaceRenderer }: SectionBlockProps) => {
 		<View style={styles.row}>
 			<View style={styles.content}>
 				{text && <Text style={textStyle}>{surfaceRenderer.renderTextObject(text, 0)}</Text>}
-				{fields && (
+				{Array.isArray(fields) && (
 					<View style={styles.fields}>
 						{fields.map((field, i) => (
 							<View key={i} style={styles.field}>
