@@ -333,7 +333,25 @@ const distOnly = new Set(distOnlyWorkspacePackages);
 
 // Every other workspace package is compiled from its source, so the client needs no package build and edits to
 // them hot-reload like app code. RC_WORKSPACE_DIST=1 reads them from dist instead.
-const findWorkspaceSources = (): { name: string; root: string; entry: string | undefined }[] => {
+type WorkspaceSource = { name: string; root: string; entry: string | undefined; subpaths: { subpath: string; entry: string }[] };
+
+// A declared dist entry (`./dist/main.client.js`, or `../dist/window.js` from a subpath folder) pointed back at its source.
+const findSourceOf = (root: string, declared: string | undefined): string | undefined => {
+	const source = declared?.replace(/^(\.\.?\/)?dist\//, 'src/').replace(/\.js$/, '');
+	return source ? [`${source}.ts`, `${source}.tsx`].map((file) => join(root, file)).find((file) => existsSync(file)) : undefined;
+};
+
+// Subpath entries (`@rocket.chat/x/window`) are folders whose package.json points into dist.
+const findSubpathSources = (root: string) =>
+	readdirSync(root, { withFileTypes: true }).flatMap((dirent) => {
+		if (!dirent.isDirectory() || ['dist', 'src', 'node_modules'].includes(dirent.name)) return [];
+		const manifest = join(root, dirent.name, 'package.json');
+		if (!existsSync(manifest)) return [];
+		const entry = findSourceOf(root, JSON.parse(readFileSync(manifest, 'utf8')).main);
+		return entry ? [{ subpath: dirent.name, entry }] : [];
+	});
+
+const findWorkspaceSources = (): WorkspaceSource[] => {
 	if (process.env.RC_WORKSPACE_DIST === '1') {
 		return [];
 	}
@@ -348,13 +366,10 @@ const findWorkspaceSources = (): { name: string; root: string; entry: string | u
 			const { name, main, browser } = JSON.parse(readFileSync(manifest, 'utf8'));
 			if (distOnly.has(name)) return [];
 
-			// The declared client entry pointed back at its source (`./dist/main.client.js` → `src/main.client.ts`).
 			const declared: string | undefined = typeof browser === 'string' ? browser : main;
-			const declaredSource = declared?.replace(/^(\.\/)?dist\//, 'src/').replace(/\.js$/, '');
-			const entry = [...(declaredSource ? [`${declaredSource}.ts`, `${declaredSource}.tsx`] : []), 'src/index.ts', 'src/index.tsx']
-				.map((file) => join(root, file))
-				.find((file) => existsSync(file));
-			return [{ name, root, entry }];
+			const entry =
+				findSourceOf(root, declared) ?? ['src/index.ts', 'src/index.tsx'].map((file) => join(root, file)).find((file) => existsSync(file));
+			return [{ name, root, entry, subpaths: findSubpathSources(root) }];
 		}),
 	);
 };
@@ -363,14 +378,18 @@ const workspaceSources = findWorkspaceSources();
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 
-// A package's own entry, and deep imports into its dist (`@rocket.chat/x/dist/y`), both land on its source.
-const workspaceSourceAliases = workspaceSources.flatMap(({ name, root, entry }) => [
+// A package's own entry, its subpath entries, and deep imports into its dist (`@rocket.chat/x/dist/y`) all land on its source.
+const workspaceSourceAliases = workspaceSources.flatMap(({ name, root, entry, subpaths }) => [
 	...(entry ? [{ find: new RegExp(`^${escapeRegExp(name)}$`), replacement: entry }] : []),
+	...subpaths.map(({ subpath, entry }) => ({ find: new RegExp(`^${escapeRegExp(`${name}/${subpath}`)}$`), replacement: entry })),
 	{ find: new RegExp(`^${escapeRegExp(name)}/dist/(.+)$`), replacement: `${join(root, 'src')}/$1` },
 ]);
 
 const isServedFromSource = (dep: string) =>
-	workspaceSources.some(({ name, entry }) => (dep === name && entry) || dep.startsWith(`${name}/dist/`));
+	workspaceSources.some(
+		({ name, entry, subpaths }) =>
+			(dep === name && entry) || dep.startsWith(`${name}/dist/`) || subpaths.some(({ subpath }) => dep === `${name}/${subpath}`),
+	);
 
 // Linked workspace packages read from dist are CommonJS, which the dev server does not convert to ESM unless they
 // are listed here. The production build handles the interop on its own.
