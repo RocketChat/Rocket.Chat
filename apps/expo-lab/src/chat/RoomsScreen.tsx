@@ -19,7 +19,9 @@ const toDate = (v: unknown): Date => {
 
 const safeISO = (v: unknown): string => {
 	try {
-		return toDate(v).toISOString();
+		const d = toDate(v);
+		if (isNaN(d.getTime())) return epoch;
+		return d.toISOString();
 	} catch {
 		return epoch;
 	}
