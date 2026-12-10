@@ -22,7 +22,6 @@ function Throbber({
   disabled,
   size = "x16",
   circleCount = 3,
-  inheritColor,
   testID,
 }: ThrobberProps) {
   const scheme = useColorScheme();
@@ -33,7 +32,7 @@ function Throbber({
   const activeColor = disabled
     ? button.backgroundSecondaryDefault
     : button.backgroundPrimaryDefault;
-  const color = inheritColor ? undefined : activeColor;
+  const color = activeColor;
 
   return (
     <View

@@ -50,15 +50,17 @@ export function FeedbackButtonsElement({ block }: { block: UiKit.FeedbackButtons
 	const { onAction } = useContext(UiKitContext);
 	const [chosen, setChosen] = useState<'up' | 'down' | null>(null);
 
-	const press = (value: 'up' | 'down') => {
-		setChosen(value);
+	const press = (kind: 'positive' | 'negative') => {
+		const dir = kind === 'positive' ? 'up' : 'down';
+		setChosen(dir);
+		const value = kind === 'positive' ? block.positive_button.value : block.negative_button.value;
 		onAction({ appId: block.appId, blockId: block.blockId, actionId: block.actionId, value });
 	};
 
 	return (
 		<View style={{ flexDirection: 'row', gap: 8 }}>
 			<Pressable
-				onPress={() => press('up')}
+				onPress={() => press('positive')}
 				style={{
 					paddingHorizontal: 12,
 					paddingVertical: 6,
@@ -71,7 +73,7 @@ export function FeedbackButtonsElement({ block }: { block: UiKit.FeedbackButtons
 				<Text style={{ fontSize: 16 }}>👍</Text>
 			</Pressable>
 			<Pressable
-				onPress={() => press('down')}
+				onPress={() => press('negative')}
 				style={{
 					paddingHorizontal: 12,
 					paddingVertical: 6,

@@ -28,7 +28,7 @@ const common: Record<string, string> = {
 export type ResolvedEmoji = { kind: 'text'; text: string } | { kind: 'image'; uri: string };
 
 export function resolveEmoji(shortCode: string, server?: string): ResolvedEmoji {
-	const unicode = common[shortCode];
+	const unicode = Object.hasOwn(common, shortCode) ? common[shortCode] : undefined;
 	if (unicode) return { kind: 'text', text: unicode };
 	if (server) return { kind: 'image', uri: `${server}/emoji-custom/${encodeURIComponent(shortCode)}.png` };
 	return { kind: 'text', text: `:${shortCode}:` };
