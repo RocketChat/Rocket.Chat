@@ -5,7 +5,7 @@ import type { ConnectionLifecycle } from './lifecycle';
 
 /**
  * Keeps Presence in step with the logged-in sessions of node `nodeId`: a session's connection is added on login,
- * refreshed on activity, and removed on logout or disconnection.
+ * refreshed (and restored if lost) on activity, and removed on logout or disconnection.
  */
 export const trackPresence = (lifecycle: ConnectionLifecycle, nodeId: string): void => {
 	const removeConnection = ({ userId, connection }: Session): void => {
@@ -30,7 +30,7 @@ export const trackPresence = (lifecycle: ConnectionLifecycle, nodeId: string): v
 		if (!userId) {
 			return;
 		}
-		void Presence.updateConnection(userId, connection.id).catch((err) => {
+		void Presence.updateConnection(userId, connection.id, nodeId).catch((err) => {
 			console.error('Error updating connection presence:', err);
 		});
 	});

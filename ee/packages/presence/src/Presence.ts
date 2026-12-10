@@ -225,21 +225,14 @@ export class Presence extends ServiceClass implements IPresence {
 		};
 	}
 
-	async updateConnection(uid: string, connectionId: string): Promise<{ uid: string; connectionId: string } | undefined> {
-		const query = {
-			'_id': uid,
-			'connections.id': connectionId,
-		};
-
-		const update = {
-			$set: {
-				'connections.$._updatedAt': new Date(),
-			},
-		};
-
-		const result = await UsersSessions.updateOne(query, update);
-		if (result.modifiedCount === 0) {
-			return;
+	/** Refreshes a live connection, restoring its record when `nodeId` is given and the record was lost. */
+	async updateConnection(uid: string, connectionId: string, nodeId?: string): Promise<{ uid: string; connectionId: string } | undefined> {
+		const result = await UsersSessions.refreshConnectionById(uid, connectionId);
+		if (result.matchedCount === 0) {
+			const restored = !!nodeId && (await this.restoreConnection(uid, connectionId, nodeId, UserStatus.ONLINE));
+			if (!restored) {
+				return;
+			}
 		}
 
 		await this.updateUserPresence(uid);
@@ -357,12 +350,23 @@ export class Presence extends ServiceClass implements IPresence {
 		return this.updatePresenceAndReschedule(userId, { type: 'clearActive' });
 	}
 
-	async setConnectionStatus(uid: string, status: UserStatus, session: string): Promise<boolean> {
+	/** Records the status a connection reports, restoring its record when `nodeId` is given and the record was lost. */
+	async setConnectionStatus(uid: string, status: UserStatus, session: string, nodeId?: string): Promise<boolean> {
 		const result = await UsersSessions.updateConnectionStatusById(uid, session, status);
+		const restored = result.matchedCount === 0 && !!nodeId && (await this.restoreConnection(uid, session, nodeId, status));
 
 		await this.updateUserPresence(uid);
 
-		return !!result.modifiedCount;
+		return !!result.modifiedCount || restored;
+	}
+
+	// A live connection without a record is offline to everyone else and never comes back on its own.
+	private async restoreConnection(uid: string, connectionId: string, nodeId: string, status: UserStatus): Promise<boolean> {
+		const restored = await UsersSessions.addConnectionById(uid, { id: connectionId, instanceId: nodeId, status });
+		if (restored) {
+			logger.warn({ msg: 'Restored the presence record of a live connection', uid, connectionId, nodeId });
+		}
+		return restored;
 	}
 
 	/**
