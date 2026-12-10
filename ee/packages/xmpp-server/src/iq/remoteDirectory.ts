@@ -75,8 +75,11 @@ const hasIdentity = (info: DiscoInfo, category: string, type: string): boolean =
 /** Whether the entity is a multi-user chat: a room or the service hosting rooms (XEP-0045 section 6.1) */
 export const isConference = (info: DiscoInfo): boolean => hasIdentity(info, 'conference', 'text') && info.features.includes(NS_MUC);
 
-/** Whether the entity answers user searches (XEP-0055 section 2.4) */
-export const isUserSearchService = (info: DiscoInfo): boolean => info.features.includes(NS_SEARCH);
+/** Whether the entity answers user searches (XEP-0055 section 2.4); a room directory searches rooms, not users (R6) */
+export const isUserSearchService = (info: DiscoInfo): boolean =>
+	info.features.includes(NS_SEARCH) &&
+	!info.identities.some((identity) => identity.category === 'conference') &&
+	!hasIdentity(info, 'directory', 'chatroom');
 
 /** A remote room's name, description, occupant count and admission rules, as far as its disco#info gives them */
 export function describeRemoteRoom(info: DiscoInfo): RemoteRoomInfo {

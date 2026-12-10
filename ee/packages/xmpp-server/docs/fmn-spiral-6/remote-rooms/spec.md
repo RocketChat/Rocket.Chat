@@ -59,7 +59,9 @@ the browsing the intent left for later. The PM decided to build it on 2026-12-07
 
 - **R6** A user MUST be able to search another server's user directory (`jabber:iq:search` on the
   domain, or on the search service its disco#items names), filling the fields that server's search
-  form offers, and start a direct message with a result. Federation rules as in R1.
+  form offers, and start a direct message with a result. A room directory (a conference service, or
+  a `directory/chatroom` identity) is not a user directory, even when it answers `jabber:iq:search`.
+  Federation rules as in R1.
 - **R7** This server MUST answer `jabber:iq:search` on its domain from servers federation allows,
   while user search is on: the form offers nickname, first and last name; results give each active
   user's JID, nickname (username) and name, at most 50, and never an e-mail address, a deactivated

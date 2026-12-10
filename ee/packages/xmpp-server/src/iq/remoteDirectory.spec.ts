@@ -64,6 +64,21 @@ describe('RemoteDirectoryClient (fmn-spiral-6 remote-rooms)', () => {
 		expect(await none.findService('remote.tld', isUserSearchService, () => true)).toBeUndefined();
 	});
 
+	it('R6: skips a conference service that searches rooms and finds the user directory', async () => {
+		const requestIq = remote((kind, to) => {
+			if (kind === 'items') return itemsResult(['conference.remote.tld', 'search.remote.tld']);
+			if (to === 'conference.remote.tld') {
+				return infoResult(`${CONFERENCE}<identity category='directory' type='chatroom'/><feature var='jabber:iq:search'/>`);
+			}
+			if (to === 'search.remote.tld') return infoResult(`<identity category='directory' type='user'/><feature var='jabber:iq:search'/>`);
+			return infoResult(`<identity category='server' type='im'/>`);
+		});
+		const client = new RemoteDirectoryClient({ requestIq, from: 'rc.tld' });
+
+		expect((await client.findService('remote.tld', isUserSearchService, () => true))?.jid).toBe('search.remote.tld');
+		expect(await client.findService('remote.tld', isUserSearchService, (jid) => jid !== 'search.remote.tld')).toBeUndefined();
+	});
+
 	it('R4: lists the rooms of the service with name, description, occupants and admission rules', async () => {
 		const requestIq = remote((kind) => {
 			if (kind === 'items') return itemsResult(['Ops@Conference.Remote.tld', 'stray@elsewhere.tld']);
