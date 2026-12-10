@@ -39,7 +39,7 @@ export type QuoteAttachmentProps = {
 export const QuoteAttachment = ({ attachment, source, path }: QuoteAttachmentProps) => {
 	const formatTime = useTimeAgo();
 	const displayAvatarPreference = useUserPreference<boolean>('displayAvatars');
-	const { quotes, attachments: files } = splitQuoteAttachments(attachment.attachments);
+	const { quotes, attachments: files } = splitQuoteAttachments(attachment.attachments ?? []);
 	const attachmentsSource = source && { rid: source.rid, mid: source.mid, name: attachment.author_name };
 
 	return (
