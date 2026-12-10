@@ -5,6 +5,7 @@ import { buildAdminList, mayListRole, parseAdminQuery, roleChangeRefusal } from 
 import type { MucAdminChange, MucAdminItem, MucAdminError } from './admin';
 import { buildArchiveFin, buildArchiveForm, buildArchiveResult, parseArchiveQuery } from './archive';
 import { buildConfigForm, parseOwnerQuery } from './owner';
+import type { MucRegistrationOutcome } from './register';
 import { buildRegisterForm, buildRegistered, parseRegisterQuery } from './register';
 import { roleOf, seesRealJids } from './standing';
 import type { MucRoomSettings, MucStanding } from './standing';
@@ -550,12 +551,14 @@ export class MucRoom {
 	 * user is told it was received; a member is told they are registered already (fmn-spiral-6 managed-rooms R12)
 	 */
 	async answerRegisterQuery(iq: Element): Promise<Element> {
-		const { requestMembership } = this.deps;
+		const { requestMembership, cancelMembership } = this.deps;
 		const requesterJid = iq.attrs.from;
-		if (!requestMembership || !requesterJid) {
+		const request = requesterJid ? parseRegisterQuery(iq) : undefined;
+		const isRemoval = !!request && !('condition' in request) && request.kind === 'remove';
+		// Registration is room administration; giving up a membership is not, and stays open without it
+		if (!request || !requesterJid || (isRemoval ? !cancelMembership : !requestMembership)) {
 			return buildStanzaError(iq, 'service-unavailable', 'cancel');
 		}
-		const request = parseRegisterQuery(iq);
 		if ('condition' in request) {
 			return this.adminError(iq, request);
 		}
@@ -563,18 +566,16 @@ export class MucRoom {
 		if (request.kind === 'cancel') {
 			return done;
 		}
-		const { cancelMembership } = this.deps;
-		if (request.kind === 'remove' && !cancelMembership) {
-			return buildStanzaError(iq, 'service-unavailable', 'cancel');
-		}
-		const outcome = await within(
-			request.kind === 'remove' && cancelMembership
-				? cancelMembership({ roomId: this.roomId, requesterJid })
-				: requestMembership({
+		const asked: Promise<MucRegistrationOutcome> | undefined =
+			request.kind === 'remove'
+				? cancelMembership?.({ roomId: this.roomId, requesterJid })
+				: requestMembership?.({
 						roomId: this.roomId,
 						requesterJid,
 						...(request.kind === 'submit' && { registration: request.registration }),
-					}),
+					});
+		const outcome = await within(
+			asked ?? Promise.resolve<MucRegistrationOutcome>({ ok: false, condition: 'internal-server-error' }),
 			this.deps.decisionTimeoutMs ?? DEFAULT_DECISION_TIMEOUT_MS,
 			{ ok: false, condition: 'internal-server-error' } as const,
 		);

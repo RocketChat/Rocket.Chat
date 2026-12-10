@@ -223,6 +223,11 @@ export class XmppUser {
 		await this.iq('set', roomJid, xml('query', { xmlns: NS.mucAdmin }, xml('item', { affiliation: 'member', jid })));
 	}
 
+	/** Gives up this user's membership of a room for good (XEP-0077 §3.2 sent to the room). */
+	async giveUpMembership(roomJid: string): Promise<void> {
+		await this.iq('set', roomJid, xml('query', { xmlns: NS.register }, xml('remove')));
+	}
+
 	/** Mediated invitation (XEP-0045 §7.8.2): the room relays it to the invitee. */
 	invite(roomJid: string, inviteeJid: string): Promise<void> {
 		return this.send(xml('message', { to: roomJid }, xml('x', { xmlns: NS.mucUser }, xml('invite', { to: inviteeJid }))));

@@ -121,6 +121,27 @@ describe('membership requests (fmn-spiral-6 managed-rooms R12)', () => {
 		expect((await service(true).answerRegisterQuery(getForm()))?.attrs.type).toBe('result');
 	});
 
+	it('lets a member give up a membership while room administration is off (managed-rooms R16)', async () => {
+		const cancelMembership = jest.fn(async (): Promise<MucRegistrationOutcome> => ({ ok: true }));
+		const muc = new MucService({
+			config: resolveConfig({
+				domain: 'rc.tld',
+				requireTls: false,
+				logger: silentLogger,
+				roomAdministration: false,
+				delegates: { requestMembership: async () => ({ ok: true }), cancelMembership },
+			}),
+			events: { emit: () => undefined } as never,
+			logger: silentLogger,
+			send: () => undefined,
+		});
+		muc.createRoom({ roomId: 'team', public: true });
+		const remove = p(`<iq type='set' id='r4' from='frank@else.tld/pc' to='${ROOM}'><query xmlns='${NS_REGISTER}'><remove/></query></iq>`);
+
+		expect((await muc.answerRegisterQuery(remove))?.attrs.type).toBe('result');
+		expect(cancelMembership).toHaveBeenCalledWith({ roomId: 'team', requesterJid: 'frank@else.tld/pc' });
+	});
+
 	it('ends a membership the user gives up, and answers what the service refuses (XEP-0077 §3.2, managed-rooms R16)', async () => {
 		const remove = p(`<iq type='set' id='r3' from='frank@else.tld/pc' to='${ROOM}'><query xmlns='${NS_REGISTER}'><remove/></query></iq>`);
 		expect(parseRegisterQuery(remove)).toEqual({ kind: 'remove' });

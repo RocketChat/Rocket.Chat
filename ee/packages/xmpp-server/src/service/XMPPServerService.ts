@@ -1850,17 +1850,6 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			);
 		});
 
-		// A kick is the echo of a Rocket.Chat removal — only a voluntary leave has to be mirrored back.
-		server.on('muc.occupantLeft', (event) => {
-			if (event.reason === 'kicked') {
-				return;
-			}
-			this.track(
-				'muc.occupantLeft',
-				this.onHostedOccupantLeft(`${event.roomId}@${server.mucDomain}`, event.jid),
-				'Failed to handle hosted MUC leave',
-			);
-		});
 
 		server.on('muc.messageReceived', (event) => {
 			this.track(
@@ -1933,21 +1922,6 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 		// Bypasses addUserToRoom on purpose: this is the echo of a join that already happened
 		await Room.createUserSubscription({ room, ts: new Date(), userToBeAdded: user });
-	}
-
-	private async onHostedOccupantLeft(mucJid: string, occupantJid: string): Promise<void> {
-		const room = await Rooms.findOneByXMPPMucJid(mucJid);
-		const user = room && (await this.findXMPPUser(occupantJid));
-		if (!room || !user) {
-			return;
-		}
-		// A members-only room keeps its members while they are away (fmn-spiral-6 managed-rooms R16)
-		if (room.t === 'p') {
-			return;
-		}
-		// performUserRemoval runs no callbacks, so the removal does not bounce back as a kick
-		await Room.performUserRemoval(room, user);
-		await this.deleteIfEmptyTemporary(room._id);
 	}
 
 	/** The record of the remote XMPP user a JID names, never that of a local user holding the same username. */

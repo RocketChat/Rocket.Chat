@@ -171,23 +171,26 @@ These widen R9 and R11 for the rooms whose owner opts in, and only while the
   and persistent again with `1`. The room is marked temporary, shows `muc_temporary` (R1) and a
   persistent field that is off in the form.
   - When the last member of a temporary room leaves, whether a user of this server leaves it or is
-    removed in Rocket.Chat or a remote occupant leaves it, the room MUST be deleted as the system,
+    removed in Rocket.Chat or a remote member gives up their membership (R16), the room MUST be
+    deleted as the system,
     and the audit event `xmpp.room.temporary.deleted` MUST record it. No other room is deleted
     this way, nor a temporary one while the profile is off.
 
-**Remote members of members-only rooms**
+**Remote members of hosted rooms**
 
-- **R16** In a members-only room, an `unavailable` presence from a remote member MUST end their
-  occupancy only: their membership stays, as XEP-0045 keeps an affiliation apart from presence.
-  This narrows [hosted-muc R8](../../specs/hosted-muc.md), which still applies to open rooms,
-  where anyone may join again.
+- **R16** In every hosted room, open or members-only, an `unavailable` presence from a remote
+  member MUST end their occupancy only: their membership stays, as XEP-0045 keeps an affiliation
+  apart from presence. This replaces the membership removal of
+  [hosted-muc R8](../../specs/hosted-muc.md); R8's broadcast of the leave still applies. Going
+  offline, closing the client or a dropped connection is not leaving the room, and a member who
+  left this way still sees the room in Rocket.Chat's member list.
   - The membership ends when an owner or admin removes them in Rocket.Chat or over XMPP (R9), or
     when they give it up with a registration removal (`<remove/>` in `jabber:iq:register`,
     XEP-0077 §3.2) sent to the room's bare JID. That request MUST be answered with an empty
     result, and the user, if present, removed from the live room. It MUST be refused with
     `item-not-found` from a non-member, `forbidden` from a banned user, and `not-allowed` from
-    the room's last owner; while room administration is off it is answered
-    `service-unavailable`, like R12.
+    the room's last owner. Giving up a membership stays possible while room administration is
+    off, since it is then the only way a remote member leaves a room for good.
 
 ## Design
 
@@ -243,7 +246,7 @@ asks a member of such a room for the code too.
 
 A temporary room is marked on the room as `xmppFederation.temporary` (R15), written with
 `Rooms.setXMPPFederationById` and given to the core with the room's other settings. When a member
-leaves a temporary room, after `removeHostedRoomMember` or a remote occupant's leave, the service
+leaves a temporary room, after `removeHostedRoomMember` or a remote member's registration removal, the service
 asks the Room service's `deleteEmptyRoom`, which deletes the room only if nobody belongs to it any
 more.
 
@@ -282,12 +285,13 @@ None.
 ## Open questions
 
 None. Q1 to Q4 and the two room types are answered by R9, R13, R12, R4, R14 and R15. Decided by
-the PM on 2026-12-07 (DEVELOPMENT-PLAN.md D2–D5, D13).
+the PM on 2026-12-07 (DEVELOPMENT-PLAN.md D2–D5, D13). R16 covering open rooms as well as
+members-only ones was decided by the PM on 2026-12-10 (D31).
 
 ## References
 
 - XEP-0045 §6.4 (room features), §7.2.3, §7.2.6, §7.4, §7.10, §8, §9, §10, and its `muc#register` form.
 - FMN Spiral 6 Service Instructions for Text-based Collaboration v6.0.0: PRF-2, SREQ-133 to 146,
   605.
-- Native [hosted-muc](../../specs/hosted-muc.md) spec R1, R2, R4 and its out-of-scope list, which
-  this spec changes without editing.
+- Native [hosted-muc](../../specs/hosted-muc.md) spec R1, R2, R4, R8 and its out-of-scope list,
+  which this spec changes without editing.

@@ -1,3 +1,5 @@
+import { EventEmitter } from 'node:events';
+
 import { mockModel } from '@rocket.chat/models/testing';
 
 import { XMPPServerService } from './XMPPServerService';
@@ -83,11 +85,15 @@ const setup = (roles: string[] | null, room: Record<string, unknown> = ROOM, { f
 		setXMPPFederationById,
 		createAuditServerEvent,
 		memberLeft: (userId: string) => service.removeHostedRoomMember('r1', userId),
-		occupantLeft: () =>
-			(service as unknown as { onHostedOccupantLeft(muc: string, jid: string): Promise<void> }).onHostedOccupantLeft(
-				'team@conference.rc.tld',
-				'bob@remote.tld/pc',
-			),
+		occupantLeft: async () => {
+			const events = new EventEmitter();
+			(service as unknown as { attachHandlers(server: unknown, config: unknown): void }).attachHandlers(
+				Object.assign(events, { mucDomain: 'conference.rc.tld' }),
+				configuration,
+			);
+			events.emit('muc.occupantLeft', { roomId: 'team', nick: 'bob', jid: 'bob@remote.tld/pc', reason: 'left' });
+			await new Promise((resolve) => setImmediate(resolve));
+		},
 		registerHostedRoom: (hosted: unknown) =>
 			(service as unknown as { registerHostedRoom(room: unknown): Promise<void> }).registerHostedRoom(hosted),
 		form: () => delegates?.roomConfiguration?.(requester),
@@ -269,11 +275,11 @@ describe('XMPPServerService password-protected members-only and temporary rooms 
 		expect(setXMPPFederationById).not.toHaveBeenCalled();
 	});
 
-	it('deletes a temporary room as the system once its last member left, and audits it (R15)', async () => {
+	it('deletes a temporary room as the system once its last member gave up their membership, and audits it (R15, R16)', async () => {
 		const madeTemporary = { ...ROOM, xmppFederation: { ...HOSTED, temporary: true } };
-		const { occupantLeft, createAuditServerEvent } = setup(['member'], madeTemporary, { fmnProfile: true });
+		const { cancelMembership, createAuditServerEvent } = setup(['member'], madeTemporary, { fmnProfile: true });
 
-		await occupantLeft();
+		await cancelMembership();
 
 		expect(Room.deleteEmptyRoom).toHaveBeenCalledWith('r1');
 		expect(createAuditServerEvent).toHaveBeenCalledWith(
@@ -309,19 +315,28 @@ describe('XMPPServerService password-protected members-only and temporary rooms 
 	});
 });
 
-describe('XMPPServerService remote members of members-only rooms (fmn-spiral-6 managed-rooms R16)', () => {
+describe('XMPPServerService remote members of hosted rooms (fmn-spiral-6 managed-rooms R16)', () => {
 	const MEMBERS_ONLY = { ...ROOM, t: 'p' };
 
 	beforeEach(() => {
 		jest.clearAllMocks();
 	});
 
-	it('keeps a remote member of a members-only room when their presence ends, and removes one of an open room (R16, hosted-muc R8)', async () => {
+	it('keeps a remote member of a members-only or an open room when their presence ends (R16)', async () => {
 		await setup(['member'], MEMBERS_ONLY).occupantLeft();
-		expect(Room.performUserRemoval).not.toHaveBeenCalled();
-
 		await setup(['member'], ROOM).occupantLeft();
+
+		expect(Room.performUserRemoval).not.toHaveBeenCalled();
+		expect(Room.deleteEmptyRoom).not.toHaveBeenCalled();
+	});
+
+	it('ends a remote member’s membership of an open room when they give it up (R16)', async () => {
+		const { cancelMembership, server } = setup(['member'], ROOM);
+
+		await expect(cancelMembership()).resolves.toEqual({ ok: true });
+
 		expect(Room.performUserRemoval).toHaveBeenCalledWith(ROOM, expect.objectContaining({ _id: 'u-bob' }));
+		expect(server.mucKickOccupantByJid).toHaveBeenCalledWith({ roomId: 'team', bareJid: 'bob@remote.tld' });
 	});
 
 	it('ends a remote member’s membership when they give it up, and takes them out of the live room', async () => {

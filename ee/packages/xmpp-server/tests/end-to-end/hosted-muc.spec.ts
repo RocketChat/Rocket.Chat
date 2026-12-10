@@ -160,8 +160,12 @@ describe('XMPP federation: rooms hosted by Rocket.Chat', () => {
 			assert.equal(stored._id, original._id);
 		});
 
-		it("drops the XMPP user's membership when they leave the room (R8)", async () => {
+		it("keeps the XMPP user's membership when they leave, and drops it when they give it up (fmn-spiral-6 managed-rooms R16)", async () => {
 			await alice.leaveRoom(muc);
+			await sleep(DUPLICATE_SETTLE_MS);
+			assert.ok((await listMemberUsernames(owner, room)).includes(alice.bareJid), 'leaving ended the membership');
+
+			await alice.giveUpMembership(muc);
 			await waitForMember(owner, room, alice.bareJid, false);
 		});
 

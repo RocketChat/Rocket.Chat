@@ -74,8 +74,9 @@ export class MucService {
 				configure: this.deps.config.delegates.configureRoom,
 				destroy: this.deps.config.delegates.destroyRoom,
 				requestMembership: this.deps.config.delegates.requestMembership,
-				cancelMembership: this.deps.config.delegates.cancelMembership,
 			}),
+			// Giving up a membership is the only way a remote member leaves a room for good (fmn-spiral-6 managed-rooms R16)
+			cancelMembership: this.deps.config.delegates.cancelMembership,
 			securityLabelsOn: this.deps.config.securityLabelsOn,
 			decisionTimeoutMs: this.deps.config.mucDecisionTimeoutMs,
 			emit: (event, ...args) => this.forwardRoomEvent(params.roomId, event, args),
