@@ -44,6 +44,26 @@ Tracking gaps, decisions, and things to refactor later.
 
 22. **InputBox** — Fuselage InputBox might not have native implementation. Using RN TextInput directly.
 
+## Phase 3 findings
+
+24. **Icons package not pre-built in worktree** — `packages/icons/dist/` doesn't exist until `yarn workspace @rocket.chat/icons build` runs. ChatProvider imports `rocketchat.ttf` from there. Metro crashes with "Unable to resolve module" until built. Need to either: pre-build in CI, or bundle the font differently.
+
+25. **`/v1/channels.autocomplete` not in rest-typings** — MentionAutocomplete uses `/v1/spotlight` with `#query` prefix as workaround for channel autocomplete. The typed endpoint doesn't exist.
+
+26. **File upload uses `fetch()` not `RestClient.upload()`** — RestClient.upload() uses XHR with DOM patterns. RN `FormData.append` takes `{ uri, name, type }` descriptor cast through `unknown as Blob`. Works but is RN-specific.
+
+27. **No upload progress indicator** — `fetch()` doesn't support progress events. Would need XHR or a streaming approach for progress bars.
+
+28. **Thread composer has no attach button** — `onAttach` is optional on Composer, threads don't pass it. File upload only works in room view.
+
+29. **Mention autocomplete has no debounce** — Fires request on every keystroke after `@`/`#` trigger. Stale responses are discarded but traffic is high.
+
+30. **System message types are hardcoded** — Only covers uj/ul/au/ru/room_changed_*. Web has ~40 system message types. Unknown types show raw type name.
+
+31. **Search results are not navigable** — Tapping a search result does nothing. Web jumps to the message in context.
+
+32. **Room info only for c/p types** — DM rooms show avatar and name only, no bio or status. Would need `users.info` call for the other user.
+
 ## Catalog branch bug
 
 23. **`avatarSamples.ts` missing** — GalleryContent imports it but it was deleted when chat was split out of the catalog branch. Need to restore in parent branch `feat/expo-lab-catalog`.

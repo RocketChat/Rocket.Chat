@@ -3,8 +3,10 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import type { ChatMessage } from '../types';
 import { useAuth, ChatProvider } from './ChatProvider';
+import { DiscussionsScreen } from './DiscussionsScreen';
 import { LoginScreen } from './LoginScreen';
 import { MembersScreen } from './MembersScreen';
+import { NotificationPrefsScreen } from './NotificationPrefsScreen';
 import { PinnedStarredScreen } from './PinnedStarredScreen';
 import { RoomInfoScreen } from './RoomInfoScreen';
 import { RoomScreen } from './RoomScreen';
@@ -21,7 +23,9 @@ type RoomView =
 	| { kind: 'info' }
 	| { kind: 'search' }
 	| { kind: 'pinned' }
-	| { kind: 'starred' };
+	| { kind: 'starred' }
+	| { kind: 'discussions' }
+	| { kind: 'notifications' };
 
 function LoggedIn() {
 	const { sdk } = useSDK();
@@ -51,6 +55,8 @@ function LoggedIn() {
 			{view.kind === 'members' && <MembersScreen room={room} onBack={backToRoom} onMessage={openDm} />}
 			{view.kind === 'info' && <RoomInfoScreen room={room} onBack={backToRoom} />}
 			{view.kind === 'search' && <SearchScreen room={room} onBack={backToRoom} onOpenUser={setUserCard} />}
+			{view.kind === 'discussions' && <DiscussionsScreen room={room} onBack={backToRoom} onOpenRoom={openRoom} />}
+			{view.kind === 'notifications' && <NotificationPrefsScreen room={room} onBack={backToRoom} />}
 			{(view.kind === 'pinned' || view.kind === 'starred') && (
 				<PinnedStarredScreen room={room} mode={view.kind} onBack={backToRoom} onOpenUser={setUserCard} />
 			)}
@@ -64,6 +70,8 @@ function LoggedIn() {
 					onOpenSearch={() => setView({ kind: 'search' })}
 					onOpenPinned={() => setView({ kind: 'pinned' })}
 					onOpenStarred={() => setView({ kind: 'starred' })}
+					onOpenDiscussions={() => setView({ kind: 'discussions' })}
+					onOpenNotifications={() => setView({ kind: 'notifications' })}
 					onOpenUser={setUserCard}
 				/>
 			)}

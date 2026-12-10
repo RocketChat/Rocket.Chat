@@ -7,6 +7,7 @@ import { useFileUpload } from './FileUpload';
 import { MentionAutocomplete } from './MentionAutocomplete';
 import { MessageActions, toggleReaction } from './MessageActions';
 import { MessageRow, messageLink, timeOf, upsert } from './MessageRow';
+import { useAppState } from './useAppState';
 import { useSDK, type ChatSDK, type RoomRef } from './sdk';
 
 const PAGE = 50;
@@ -52,10 +53,12 @@ type Props = {
 	onOpenSearch: () => void;
 	onOpenPinned: () => void;
 	onOpenStarred: () => void;
+	onOpenDiscussions: () => void;
+	onOpenNotifications: () => void;
 	onOpenUser: (username: string) => void;
 };
 
-export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenInfo, onOpenSearch, onOpenPinned, onOpenStarred, onOpenUser }: Props) {
+export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenInfo, onOpenSearch, onOpenPinned, onOpenStarred, onOpenDiscussions, onOpenNotifications, onOpenUser }: Props) {
 	const { sdk, serverUrl, uid, token } = useSDK();
 	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [typing, setTyping] = useState<string[]>([]);
@@ -111,6 +114,8 @@ export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenIn
 
 	useEffect(() => stopTyping, [stopTyping]);
 
+	useAppState({ onForeground: markRead, onBackground: stopTyping });
+
 	const onChangeText = (text: string) => {
 		setDraft(text);
 		if (!username) return;
@@ -160,6 +165,12 @@ export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenIn
 				</Pressable>
 				<Pressable onPress={onOpenStarred}>
 					<Text style={styles.link}>Starred</Text>
+				</Pressable>
+				<Pressable onPress={onOpenDiscussions}>
+					<Text style={styles.link}>Discussions</Text>
+				</Pressable>
+				<Pressable onPress={onOpenNotifications}>
+					<Text style={styles.link}>Notifs</Text>
 				</Pressable>
 				<Pressable onPress={onOpenMembers}>
 					<Text style={styles.link}>Members</Text>
