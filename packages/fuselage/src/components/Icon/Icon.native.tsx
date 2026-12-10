@@ -46,7 +46,7 @@ function Icon({ name, size, color, testID }: IconProps) {
     "status-font-on-service-2": status["font-on-service-2"],
   };
   const fontSize = sizeToPixels(size) ?? 16;
-  const resolvedColor = color ? colorMap[color] : undefined;
+  const resolvedColor = color ? colorMap[color] : font.default;
 
   return (
     <Text
@@ -58,7 +58,7 @@ function Icon({ name, size, color, testID }: IconProps) {
         lineHeight: fontSize,
         fontWeight: "400",
         fontStyle: "normal",
-        ...(resolvedColor ? { color: resolvedColor } : {}),
+        color: resolvedColor,
       }}
     >
       {nameToCharacterMapping[name]}
