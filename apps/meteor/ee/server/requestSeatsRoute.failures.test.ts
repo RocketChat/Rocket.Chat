@@ -118,13 +118,14 @@ describe('request seats when a call it makes fails', () => {
 				['the checkout answers without a link', () => getCheckoutUrl.resolves({})],
 				['reading the workspace fails', () => Settings.getValueById.rejects(new Error('database down'))],
 			] as const) {
-				it(`should send the user to the sales contact page when ${name}`, async () => {
+				it(`should send the user to the sales contact page and still count the request when ${name}`, async () => {
 					setUp();
 
 					const res = await send(path, asCloudManager);
 
 					expect(res.status).to.equal(302);
 					expect(res.headers.get('location')).to.equal(FALLBACK_URL);
+					expect(saveSeatRequest.calledOnce).to.equal(true);
 				});
 			}
 

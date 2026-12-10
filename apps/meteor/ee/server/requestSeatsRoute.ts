@@ -52,10 +52,14 @@ router.get(
 		try {
 			const { access_token: _accessToken, ...params } = req.query;
 			url = await getSeatsRequestLink(req.unauthorized ? fallback : (await getCheckoutUrl()).url, params);
-
-			await Analytics.saveSeatRequest();
 		} catch (err) {
 			SystemLogger.error({ msg: 'Failed to build the seats request link', err });
+		}
+
+		try {
+			await Analytics.saveSeatRequest();
+		} catch (err) {
+			SystemLogger.error({ msg: 'Failed to count the seats request', err });
 		}
 
 		res.writeHead(302, { Location: url });
