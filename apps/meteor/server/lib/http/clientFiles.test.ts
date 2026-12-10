@@ -24,6 +24,8 @@ let server: http.Server;
 before(async () => {
 	writeFile('client/file.txt', 'hello world');
 	writeFile('client/deleted.txt', 'gone');
+	writeFile('client/a%20b.txt', 'percent');
+	writeFile('client/a b.txt', 'space');
 	writeFile('client/sub/nested.txt', 'nested');
 	writeFile('client/favicon.ico', 'icon');
 	writeFile('client/bundle/chunk-abc.js', 'export {};');
@@ -137,6 +139,7 @@ describe('serveClientFile', () => {
 
 		expect(res.status).to.equal(416);
 		expect(res.headers['content-range']).to.equal('bytes */11');
+		expect(res.headers['access-control-allow-origin']).to.equal('*');
 	});
 
 	it('answers 404 and logs when a listed file is deleted after startup', async () => {
@@ -147,6 +150,12 @@ describe('serveClientFile', () => {
 		logged.mock.restore();
 		expect(res.status).to.equal(404);
 		expect(logged.mock.callCount()).to.equal(1);
+		expect(res.headers['access-control-allow-origin']).to.equal('*');
+	});
+
+	it('decodes the request path once', async () => {
+		expect((await request('/chat/a%2520b.txt')).body).to.equal('percent');
+		expect((await request('/chat/a%20b.txt')).body).to.equal('space');
 	});
 
 	it('passes an absolute-form request target on to the next route', async () => {
