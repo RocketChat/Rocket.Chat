@@ -69,33 +69,25 @@ export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
 	const subscribeNotifyUser = useStream('notify-user');
 
 	const load = useCallback(async () => {
-		const subs = await getSubscriptions({});
+		const [subs, roomList] = await Promise.all([
+			getSubscriptions({}),
+			getRooms({ updatedSince: epoch }).catch(() => ({ update: [] as { _id: string; lm?: unknown; lastMessage?: { msg?: string; u?: { username?: string } } }[] })),
+		]);
+		const byRid = new Map(roomList.update.map((room) => [room._id, room]));
 		const next: Record<string, RoomItem> = {};
 		for (const sub of subs.update) {
 			if (sub.open === false) continue;
-			next[sub.rid] = subscriptionToItem(sub);
+			const item = subscriptionToItem(sub);
+			const room = byRid.get(sub.rid);
+			if (room) {
+				const preview = previewOf(room);
+				const lm = room.lm ? safeISO(room.lm) : undefined;
+				next[sub.rid] = { ...item, ...preview, ...(lm && { lm, sortKey: lm }) };
+			} else {
+				next[sub.rid] = item;
+			}
 		}
 		setRooms(next);
-
-		getRooms({ updatedSince: epoch })
-			.then((roomList) => {
-				const byRid = new Map(roomList.update.map((room) => [room._id, room]));
-				setRooms((current) => {
-					const enriched = { ...current };
-					for (const [rid, item] of Object.entries(enriched)) {
-						const room = byRid.get(rid);
-						if (room) {
-							enriched[rid] = {
-								...item,
-								...previewOf(room),
-								...(room.lm && { lm: safeISO(room.lm), sortKey: safeISO(room.lm) }),
-							};
-						}
-					}
-					return enriched;
-				});
-			})
-			.catch(() => undefined);
 	}, [getSubscriptions, getRooms]);
 
 	useEffect(() => {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ChatMessage } from '../types';
 import { useAuth, ChatProvider } from './ChatProvider';
@@ -53,9 +53,10 @@ function LoggedIn() {
 	return (
 		<ServerProvider sdk={sdk} serverUrl={serverUrl}>
 			<UserProvider sdk={sdk} userId={uid} logout={logout}>
-				{!room ? (
+				<View style={room ? hiddenStyle : visibleStyle}>
 					<RoomsScreen onOpen={openRoom} />
-				) : (
+				</View>
+				{room && (
 					<>
 						{view.kind === 'thread' && <ThreadScreen room={room} parent={view.parent} onBack={backToRoom} onOpenUser={setUserCard} />}
 						{view.kind === 'members' && <MembersScreen room={room} onBack={backToRoom} onMessage={openDm} />}
@@ -107,6 +108,9 @@ function Screens({ onExit }: { onExit: () => void }) {
 		</View>
 	);
 }
+
+const hiddenStyle = StyleSheet.flatten({ position: 'absolute' as const, width: 0, height: 0, overflow: 'hidden' as const });
+const visibleStyle = StyleSheet.flatten({ flex: 1 });
 
 export function ChatApp({ onExit }: { onExit: () => void }) {
 	return (
