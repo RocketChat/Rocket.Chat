@@ -4,7 +4,7 @@ import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import { styled, View as TamaguiView } from '@tamagui/core';
 import { isValidElement, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Pressable, TextInput, View, useColorScheme } from 'react-native';
+import { Pressable, Text as RNText, TextInput, View, useColorScheme } from 'react-native';
 import type { KeyboardTypeOptions } from 'react-native';
 
 import type { InputBoxContract } from './InputBox.contract';
@@ -53,7 +53,7 @@ const renderAddon = (addon: ReactNode, disabled: boolean | undefined) => {
 	const handlers = isValidElement<PressableAddon>(addon) && !disabled ? mapPressHandlers(addon.props) : {};
 
 	if (!Object.keys(handlers).length) {
-		return <View style={{ opacity: disabled ? 0.5 : 1 }}>{addon}</View>;
+		return <View style={{ opacity: disabled ? 0.5 : 1 }}>{isValidElement(addon) ? addon : <RNText>{String(addon)}</RNText>}</View>;
 	}
 
 	return (

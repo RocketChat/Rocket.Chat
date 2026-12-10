@@ -15,11 +15,11 @@ function NativeTextInput({
 	block,
 	type = 'text',
 }: {
-	block: { actionId: string; appId?: string; blockId?: string; placeholder?: UiKit.PlainText; initialValue?: string; multiline?: boolean };
+	block: { actionId: string; appId?: string; blockId?: string; placeholder?: UiKit.PlainText; initialValue?: string; initial_value?: string; multiline?: boolean };
 	type?: InputType;
 }) {
 	const { onAction } = useContext(UiKitContext);
-	const [value, setValue] = useState(block.initialValue ?? '');
+	const [value, setValue] = useState(block.initialValue ?? block.initial_value ?? '');
 	const resolvedType = type === 'text' && block.multiline ? 'textarea' : type;
 
 	return (
