@@ -9,7 +9,6 @@ import type { BlockProps } from './layout';
 import { TaskCardContent } from './taskCard';
 import { UiKitContext } from '../context';
 
-
 export function PlanBlock({ block }: BlockProps<UiKit.PlanBlock>) {
 	const { theme } = useContext(UiKitContext);
 	const font = fontTokens[theme];

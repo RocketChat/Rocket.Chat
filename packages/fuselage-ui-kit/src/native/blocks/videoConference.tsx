@@ -5,7 +5,6 @@ import type * as UiKit from '@rocket.chat/ui-kit';
 import { Pressable, Text, View } from 'react-native';
 import { UiKitContext } from '../context';
 
-
 export function VideoConferenceBlock({ block }: { block: UiKit.VideoConferenceBlock }) {
 	const { theme } = useContext(UiKitContext);
 	const font = fontTokens[theme];

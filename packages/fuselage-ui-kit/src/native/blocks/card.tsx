@@ -10,7 +10,6 @@ import { isRemoteImage } from './elements';
 import type { NativeSurfaceRenderer } from '../UiKitMessage';
 import { UiKitContext } from '../context';
 
-
 export function CardBlock({ block, renderer }: { block: UiKit.CardBlock; renderer: NativeSurfaceRenderer }) {
 	const { theme } = useContext(UiKitContext);
 	const font = fontTokens[theme];
@@ -48,7 +47,10 @@ export function CardBlock({ block, renderer }: { block: UiKit.CardBlock; rendere
 				{block.actions && block.actions.length > 0 && (
 					<View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
 						{block.actions.map((action, i) =>
-							renderer.renderActionsBlockElement({ ...action, appId: action.appId ?? block.appId, blockId: action.blockId ?? block.blockId }, i),
+							renderer.renderActionsBlockElement(
+								{ ...action, appId: action.appId ?? block.appId, blockId: action.blockId ?? block.blockId },
+								i,
+							),
 						)}
 					</View>
 				)}
@@ -56,7 +58,6 @@ export function CardBlock({ block, renderer }: { block: UiKit.CardBlock; rendere
 		</View>
 	);
 }
-
 
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function InfoCardBlock({ block, renderer }: { block: UiKit.InfoCardBlock; renderer: NativeSurfaceRenderer }) {

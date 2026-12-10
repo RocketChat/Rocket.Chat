@@ -20,12 +20,8 @@ type Variant = 'primary' | 'secondary' | 'danger';
 
 const paints = (theme: ThemeKey, variant: Variant, disabled: boolean) => {
 	const b = buttonTokens[theme];
-	const bg = disabled
-		? b[`background${cap(variant)}Disabled` as keyof typeof b]
-		: b[`background${cap(variant)}Default` as keyof typeof b];
-	const font = disabled
-		? b[`fontOn${cap(variant)}Disabled` as keyof typeof b]
-		: b[`fontOn${cap(variant)}` as keyof typeof b];
+	const bg = disabled ? b[`background${cap(variant)}Disabled` as keyof typeof b] : b[`background${cap(variant)}Default` as keyof typeof b];
+	const font = disabled ? b[`fontOn${cap(variant)}Disabled` as keyof typeof b] : b[`fontOn${cap(variant)}` as keyof typeof b];
 	return { bg: bg as string, font: font as string };
 };
 
@@ -62,9 +58,7 @@ function Button({ variant, size, square, disabled, loading, icon, children, ...p
 		>
 			{icon && <Icon size={small ? 'x12' : 'x16'} name={icon} color={v === 'secondary' ? 'default' : 'white'} />}
 			{children != null && (
-				<Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '500', textAlign: 'center', color: font }}>
-					{children}
-				</Text>
+				<Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '500', textAlign: 'center', color: font }}>{children}</Text>
 			)}
 		</Pressable>
 	);

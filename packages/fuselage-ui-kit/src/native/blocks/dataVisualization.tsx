@@ -8,7 +8,6 @@ import { ScrollView, Text, View } from 'react-native';
 import { toChartModel, type ChartModel } from '../../utils/dataVisualization';
 import { UiKitContext } from '../context';
 
-
 function PieTable({ model }: { model: Extract<ChartModel, { kind: 'pie' }> }) {
 	const { theme } = useContext(UiKitContext);
 	const font = fontTokens[theme];

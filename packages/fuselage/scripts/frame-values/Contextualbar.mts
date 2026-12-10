@@ -131,7 +131,12 @@ const generateSection = () =>
 	);
 
 const generateFooter = () =>
-	constant('footerFrame', textFrame(plain({ render: 'div', display: 'block', paddingBlock: space('x20'), paddingInline: space('x16'), color: themed('font-default') })));
+	constant(
+		'footerFrame',
+		textFrame(
+			plain({ render: 'div', display: 'block', paddingBlock: space('x20'), paddingInline: space('x16'), color: themed('font-default') }),
+		),
+	);
 
 const generateTitle = () =>
 	constant(

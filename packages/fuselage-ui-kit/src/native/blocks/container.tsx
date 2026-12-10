@@ -9,7 +9,6 @@ import type { BlockProps } from './layout';
 import { renderNestedBlocks } from '../../utils/renderNestedBlocks';
 import { UiKitContext } from '../context';
 
-
 const maxWidths: Record<string, number | undefined> = { narrow: 280, standard: undefined, wide: 640, full: undefined };
 
 export function ContainerBlock({ block, renderer }: BlockProps<UiKit.ContainerBlock>) {

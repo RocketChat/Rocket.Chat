@@ -8,14 +8,21 @@ import type { NativeSurfaceRenderer } from '../UiKitMessage';
 import { UiKitContext } from '../context';
 import { renderTextObject } from '../text';
 
-
 type InputType = 'text' | 'number' | 'email' | 'url' | 'textarea';
 
 function NativeTextInput({
 	block,
 	type = 'text',
 }: {
-	block: { actionId: string; appId?: string; blockId?: string; placeholder?: UiKit.PlainText; initialValue?: string; initial_value?: string; multiline?: boolean };
+	block: {
+		actionId: string;
+		appId?: string;
+		blockId?: string;
+		placeholder?: UiKit.PlainText;
+		initialValue?: string;
+		initial_value?: string;
+		multiline?: boolean;
+	};
 	type?: InputType;
 }) {
 	const { onAction } = useContext(UiKitContext);

@@ -7,7 +7,6 @@ import { ScrollView, Text, View } from 'react-native';
 import type { BlockProps } from './layout';
 import { UiKitContext } from '../context';
 
-
 const isRawTextCell = (cell: unknown): cell is { type: 'raw_text'; text: string } =>
 	typeof cell === 'object' &&
 	cell !== null &&

@@ -24,8 +24,6 @@ const getVariant = (style: UiKit.ButtonElement['style'], secondary: boolean | un
 	return secondary ? 'secondary' : 'secondary';
 };
 
-
-
 // oxlint-disable-next-line typescript/no-unsafe-call -- react-native types not in this package's tsconfig
 const styles = StyleSheet.create({
 	button: {

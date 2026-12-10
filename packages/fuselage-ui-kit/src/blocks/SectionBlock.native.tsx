@@ -15,10 +15,7 @@ const SectionBlock = ({ block, surfaceRenderer }: SectionBlockProps) => {
 	const textStyle = [styles.text, { color: fontTokens[theme].default }];
 
 	const accessoryElement = useMemo(
-		() =>
-			block.accessory
-				? { appId: block.appId, blockId: block.blockId, ...block.accessory }
-				: undefined,
+		() => (block.accessory ? { appId: block.appId, blockId: block.blockId, ...block.accessory } : undefined),
 		[block.appId, block.blockId, block.accessory],
 	);
 
@@ -37,9 +34,7 @@ const SectionBlock = ({ block, surfaceRenderer }: SectionBlockProps) => {
 					</View>
 				)}
 				{accessoryElement && (
-					<View style={styles.accessoryBelow}>
-						{surfaceRenderer.renderSectionAccessoryBlockElement(accessoryElement, 0)}
-					</View>
+					<View style={styles.accessoryBelow}>{surfaceRenderer.renderSectionAccessoryBlockElement(accessoryElement, 0)}</View>
 				)}
 			</View>
 		);
@@ -59,11 +54,7 @@ const SectionBlock = ({ block, surfaceRenderer }: SectionBlockProps) => {
 					</View>
 				)}
 			</View>
-			{accessoryElement && (
-				<View style={styles.accessory}>
-					{surfaceRenderer.renderSectionAccessoryBlockElement(accessoryElement, 0)}
-				</View>
-			)}
+			{accessoryElement && <View style={styles.accessory}>{surfaceRenderer.renderSectionAccessoryBlockElement(accessoryElement, 0)}</View>}
 		</View>
 	);
 };

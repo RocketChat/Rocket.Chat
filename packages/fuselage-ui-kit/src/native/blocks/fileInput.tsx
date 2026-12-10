@@ -5,7 +5,6 @@ import type * as UiKit from '@rocket.chat/ui-kit';
 import { Pressable, Text } from 'react-native';
 import { UiKitContext } from '../context';
 
-
 export function FileInputElement({ block }: { block: UiKit.FileInputElement }) {
 	const { theme } = useContext(UiKitContext);
 	const font = fontTokens[theme];
