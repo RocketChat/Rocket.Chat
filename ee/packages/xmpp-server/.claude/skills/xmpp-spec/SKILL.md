@@ -57,9 +57,9 @@ point at "Changing the behaviour of an implemented capability" in the README or 
 
 ## Review
 
-If this session wrote the spec, say so in one line and stop: a review that shares the
-author's reading fills the same gaps the same way without seeing them. A new session reads
-only what step 1 lists.
+If this session wrote the spec, say so in one line and recommend running the review in a
+new session, which reads only what step 1 lists: a review that shares the author's reading
+fills the same gaps the same way without seeing them. Go on if the user asks.
 
 1. Read the spec, the ADRs it lists and the standard sections it cites.
 2. Walk each open question. Where the answer is already in an ADR or another spec, say so
