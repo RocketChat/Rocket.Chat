@@ -1,14 +1,18 @@
 import { toCanonicalElementType } from '@rocket.chat/ui-kit';
+import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import type * as UiKit from '@rocket.chat/ui-kit';
-import { memo, useMemo } from 'react';
+import { memo, useContext, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { UiKitContext } from '../native/context';
 import type { BlockProps } from '../utils/BlockProps';
 
 export type SectionBlockProps = BlockProps<UiKit.SectionBlock>;
 
 const SectionBlock = ({ block, surfaceRenderer }: SectionBlockProps) => {
 	const { text, fields } = block;
+	const { theme } = useContext(UiKitContext);
+	const textStyle = [styles.text, { color: fontTokens[theme].default }];
 
 	const accessoryElement = useMemo(
 		() =>
@@ -22,7 +26,7 @@ const SectionBlock = ({ block, surfaceRenderer }: SectionBlockProps) => {
 	if (accessoryType === 'checkbox' || accessoryType === 'radio_button') {
 		return (
 			<View>
-				{text && <Text style={styles.text}>{surfaceRenderer.renderTextObject(text, 0)}</Text>}
+				{text && <Text style={textStyle}>{surfaceRenderer.renderTextObject(text, 0)}</Text>}
 				{fields && (
 					<View style={styles.fields}>
 						{fields.map((field, i) => (
@@ -44,7 +48,7 @@ const SectionBlock = ({ block, surfaceRenderer }: SectionBlockProps) => {
 	return (
 		<View style={styles.row}>
 			<View style={styles.content}>
-				{text && <Text style={styles.text}>{surfaceRenderer.renderTextObject(text, 0)}</Text>}
+				{text && <Text style={textStyle}>{surfaceRenderer.renderTextObject(text, 0)}</Text>}
 				{fields && (
 					<View style={styles.fields}>
 						{fields.map((field, i) => (
@@ -67,7 +71,7 @@ const SectionBlock = ({ block, surfaceRenderer }: SectionBlockProps) => {
 const styles = StyleSheet.create({
 	row: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
 	content: { flex: 1, gap: 8, minWidth: 0 },
-	text: { fontSize: 14, color: '#2f343d' },
+	text: { fontSize: 14 },
 	fields: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 	field: { minWidth: '45%' },
 	accessory: { flexShrink: 0, maxWidth: '50%' },

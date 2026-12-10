@@ -1,3 +1,4 @@
+import { useContext } from 'react';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
@@ -6,12 +7,14 @@ import { Image, Linking, Pressable, Text, View } from 'react-native';
 
 import { isRemoteImage } from './elements';
 import type { BlockProps } from './layout';
+import { UiKitContext } from '../context';
 
-const font = fontTokens.light;
-const stroke = strokeTokens.light;
-const surface = surfaceTokens.light;
 
 export function PreviewBlock({ block }: BlockProps<UiKit.PreviewBlock>) {
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
+	const stroke = strokeTokens[theme];
+	const surface = surfaceTokens[theme];
 	const hasPreview = 'preview' in block && block.preview?.url;
 	const hasThumb = 'thumb' in block && (block as any).thumb?.url;
 	const thumbUrl = hasThumb ? (block as any).thumb.url : undefined;

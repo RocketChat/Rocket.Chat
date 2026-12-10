@@ -1,15 +1,17 @@
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import * as UiKit from '@rocket.chat/ui-kit';
-import { useState } from 'react';
+import { useState, useContext } from 'react';
 import { Image, Linking, Pressable, Text, View } from 'react-native';
 
 import { isRemoteImage } from './elements';
 import type { BlockProps } from './layout';
+import { UiKitContext } from '../context';
 
 const maxImageHeight = 360;
 
 export function ImageBlock({ block, renderer }: BlockProps<UiKit.ImageBlock>) {
+	const { theme } = useContext(UiKitContext);
 	const [size, setSize] = useState<{ width: number; height: number }>();
 	const [failed, setFailed] = useState(false);
 	if (!isRemoteImage(block.imageUrl)) return null;
@@ -20,7 +22,7 @@ export function ImageBlock({ block, renderer }: BlockProps<UiKit.ImageBlock>) {
 				<View style={{ marginBottom: 4 }}>{renderer.renderTextObject(block.title, 0, UiKit.BlockContext.CONTEXT)}</View>
 			) : null}
 			{failed ? (
-				<Text style={{ fontSize: 12, color: fontTokens.light.hint }}>{block.altText}</Text>
+				<Text style={{ fontSize: 12, color: fontTokens[theme].hint }}>{block.altText}</Text>
 			) : (
 				<Image
 					source={{ uri: block.imageUrl }}
@@ -44,12 +46,13 @@ export function ImageBlock({ block, renderer }: BlockProps<UiKit.ImageBlock>) {
 	);
 }
 
-const font = fontTokens.light;
-const surface = surfaceTokens.light;
 
 // ponytail: no iframe on native — thumbnail + open externally. Add expo-av inline player when needed.
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function VideoBlock({ block, renderer }: BlockProps<UiKit.VideoBlock>) {
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
+	const surface = surfaceTokens[theme];
 	const [imgFailed, setImgFailed] = useState(false);
 	const hasThumbnail = isRemoteImage(block.thumbnail_url);
 	const safeVideoUrl = UiKit.isSafeUrl(block.video_url) ? block.video_url : undefined;

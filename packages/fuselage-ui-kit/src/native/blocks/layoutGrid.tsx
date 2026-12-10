@@ -1,3 +1,4 @@
+import { useContext } from 'react';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import type * as UiKit from '@rocket.chat/ui-kit';
@@ -5,9 +6,8 @@ import { Text, View } from 'react-native';
 
 import { renderNestedBlocks } from './layout';
 import type { NativeSurfaceRenderer } from '../UiKitMessage';
+import { UiKitContext } from '../context';
 
-const font = fontTokens.light;
-const stroke = strokeTokens.light;
 
 const widthFlex = { narrow: 1, standard: 2, wide: 3 } as const;
 
@@ -18,6 +18,9 @@ const alignItemsFor = (alignment: string | undefined) => {
 };
 
 export function LayoutGridBlock({ block, renderer }: { block: UiKit.LayoutGridBlock; renderer: NativeSurfaceRenderer }) {
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
+	const stroke = strokeTokens[theme];
 	const hasBorder = block.grid_lines === 'rows' || block.grid_lines === 'outer';
 	const hasRowLines = block.grid_lines === 'rows';
 

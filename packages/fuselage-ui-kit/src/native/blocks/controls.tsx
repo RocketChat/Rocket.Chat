@@ -8,13 +8,14 @@ import { ActionSheetIOS, Alert, Platform, Pressable, Text, View } from 'react-na
 import { UiKitContext } from '../context';
 import { renderTextObject } from '../text';
 
-const font = fontTokens.light;
 
 function fireAction(onAction: (a: any) => void, block: { appId?: string; blockId?: string; actionId: string }, value: string | string[]) {
 	onAction({ appId: block.appId, blockId: block.blockId, actionId: block.actionId, value });
 }
 
 export function ToggleSwitchElement({ block }: { block: UiKit.ToggleSwitchElement }) {
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
 	const { onAction } = useContext(UiKitContext);
 	const [selected, setSelected] = useState<string[]>(block.initialOptions?.map((o) => o.value) ?? []);
 
@@ -42,6 +43,8 @@ export function ToggleSwitchElement({ block }: { block: UiKit.ToggleSwitchElemen
 
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function CheckboxElement({ block }: { block: UiKit.CheckboxElement }) {
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
 	const { onAction } = useContext(UiKitContext);
 	const [selected, setSelected] = useState<string[]>(block.initialOptions?.map((o) => o.value) ?? []);
 
@@ -69,6 +72,8 @@ export function CheckboxElement({ block }: { block: UiKit.CheckboxElement }) {
 
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function RadioButtonElement({ block }: { block: UiKit.RadioButtonElement }) {
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
 	const { onAction } = useContext(UiKitContext);
 	const [selected, setSelected] = useState(block.initialOption?.value ?? '');
 
@@ -108,6 +113,8 @@ export function RadioButtonElement({ block }: { block: UiKit.RadioButtonElement 
 
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function LinearScaleElement({ block }: { block: UiKit.LinearScaleElement }) {
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
 	const { onAction } = useContext(UiKitContext);
 	const { minValue = 0, maxValue = 10 } = block;
 	const [selected, setSelected] = useState(block.initialValue != null ? String(block.initialValue) : '');
