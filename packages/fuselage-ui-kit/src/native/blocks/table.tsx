@@ -1,12 +1,12 @@
+import { useContext } from 'react';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import type * as UiKit from '@rocket.chat/ui-kit';
 import { ScrollView, Text, View } from 'react-native';
 
 import type { BlockProps } from './layout';
+import { UiKitContext } from '../context';
 
-const font = fontTokens.light;
-const stroke = strokeTokens.light;
 
 const isRawTextCell = (cell: unknown): cell is { type: 'raw_text'; text: string } =>
 	typeof cell === 'object' &&
@@ -32,6 +32,9 @@ const cellText = (cell: unknown): string => {
 };
 
 export function TableBlock({ block }: BlockProps<UiKit.TableBlock>) {
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
+	const stroke = strokeTokens[theme];
 	const [header = [], ...rows] = toList(block.rows);
 
 	return (
