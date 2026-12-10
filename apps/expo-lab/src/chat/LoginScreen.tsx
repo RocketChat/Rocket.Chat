@@ -1,0 +1,92 @@
+import { Button } from '@rocket.chat/fuselage';
+import { useRef, useState } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { useAuth, type TwoFactorPrompt } from './ChatProvider';
+import { DEFAULT_SERVER } from './sdk';
+
+export function LoginScreen() {
+	const { status, login } = useAuth();
+	const [server, setServer] = useState(DEFAULT_SERVER);
+	const [user, setUser] = useState('');
+	const [password, setPassword] = useState('');
+	const [code, setCode] = useState('');
+	const [codeMethod, setCodeMethod] = useState<string>();
+	const [error, setError] = useState<string>();
+	const resolveCode = useRef<(code: string) => void>(undefined);
+
+	const askCode: TwoFactorPrompt = (method) =>
+		new Promise((resolve) => {
+			setCode('');
+			setCodeMethod(method);
+			resolveCode.current = resolve;
+		});
+
+	const submit = async () => {
+		setError(undefined);
+		try {
+			await login(server, user.trim(), password, askCode);
+		} catch (e) {
+			setError(e instanceof Error ? e.message : 'Login failed, check the server and your credentials');
+		} finally {
+			setCodeMethod(undefined);
+		}
+	};
+
+	const submitCode = () => {
+		resolveCode.current?.(code.trim());
+		setCodeMethod(undefined);
+	};
+
+	const busy = status === 'connecting';
+
+	return (
+		<View style={styles.container}>
+			<Text style={styles.title}>Sign in</Text>
+			{codeMethod ? (
+				<>
+					<Text style={styles.label}>{codeMethod === 'email' ? 'Code sent to your email' : 'Two-factor code'}</Text>
+					<TextInput
+						value={code}
+						onChangeText={setCode}
+						style={styles.input}
+						keyboardType='number-pad'
+						autoFocus
+						onSubmitEditing={submitCode}
+					/>
+					<Button variant='primary' onPress={submitCode}>
+						Verify
+					</Button>
+				</>
+			) : (
+				<>
+					<Text style={styles.label}>Server</Text>
+					<TextInput value={server} onChangeText={setServer} style={styles.input} autoCapitalize='none' autoCorrect={false} keyboardType='url' />
+					<Text style={styles.label}>Username or email</Text>
+					<TextInput value={user} onChangeText={setUser} style={styles.input} autoCapitalize='none' autoCorrect={false} />
+					<Text style={styles.label}>Password</Text>
+					<TextInput
+						value={password}
+						onChangeText={setPassword}
+						style={styles.input}
+						secureTextEntry
+						autoCapitalize='none'
+						onSubmitEditing={submit}
+					/>
+					{error && <Text style={styles.error}>{error}</Text>}
+					<Button variant='primary' disabled={busy || !user || !password} onPress={submit}>
+						{busy ? 'Signing in...' : 'Sign in'}
+					</Button>
+				</>
+			)}
+		</View>
+	);
+}
+
+const styles = StyleSheet.create({
+	container: { flex: 1, justifyContent: 'center', gap: 8, paddingHorizontal: 8 },
+	title: { fontSize: 24, fontWeight: '700', paddingBottom: 8 },
+	label: { fontSize: 13, color: '#6c727a' },
+	input: { borderWidth: 1, borderColor: '#cbced1', borderRadius: 4, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, marginBottom: 8 },
+	error: { color: '#f5455c', paddingBottom: 8 },
+});

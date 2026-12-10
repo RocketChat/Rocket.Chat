@@ -16,11 +16,11 @@ const tabs = [
 	['uikit', 'UiKit'],
 ] as const;
 
-export function Gallery() {
+export function Gallery({ onBack }: { onBack?: () => void }) {
 	const [tab, setTab] = useState<Tab>('fuselage');
 
 	return (
-		<FuselageHost title='Component Catalog'>
+		<FuselageHost title='Component Catalog' onBack={onBack}>
 			<View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingBottom: 8 }}>
 				{tabs.map(([t, label]) => (
 					<Pressable key={t} onPress={() => setTab(t)}>
