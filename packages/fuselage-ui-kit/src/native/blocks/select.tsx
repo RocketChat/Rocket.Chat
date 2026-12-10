@@ -172,7 +172,7 @@ export function StaticSelectElement({ block }: { block: UiKit.StaticSelectElemen
 export function MultiStaticSelectElement({ block }: { block: UiKit.MultiStaticSelectElement }) {
 	const { onAction } = useContext(UiKitContext);
 	// oxlint-disable-next-line typescript/no-unsafe-call, typescript/no-unsafe-return -- react-native types unavailable in web workspace
-	const [selected, setSelected] = useState<string[]>(block.initialOptions?.map((o) => o.value) ?? []);
+	const [selected, setSelected] = useState<string[]>(block.initialOption?.map((o) => o.value) ?? block.initialValue ?? []);
 	const [open, setOpen] = useState(false);
 
 	const label =
