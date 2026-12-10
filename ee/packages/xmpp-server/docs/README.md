@@ -214,6 +214,14 @@ Requirements are the part of a spec everything else is held to. A good one:
 - **Cites the standard** with its section number when it implements one, so a reviewer can
   check the reading.
 
+The requirements as a set must also leave no case unsaid. Take each piece of state the spec
+creates, such as a typing indicator, a stop or a timer, and each event that can create,
+renew or end it. Events come from Rocket.Chat as well as from the standard, such as the
+server stopping, a setting changing, a lookup failing, or one remote entity reaching us
+through several sessions. Each pair is settled by an `R`, an Out of scope entry or an open
+question. Checking requirements one by one cannot find one that is missing; a plan that
+finds it later has to decide behaviour nobody reviewed.
+
 Everything a capability deliberately does not do goes under Out of scope, with the reason
 when it is not obvious. That list is what turns a status into `partial` instead of
 `implemented`, and it is what the compliance matrix's Notes column summarizes.
@@ -320,7 +328,9 @@ sequenceDiagram
 - Review the plan's Proof table before any code exists. A requirement with no test in that
   table will not be proven.
 - When Claude proposes behaviour the spec does not have, decide whether it belongs in the
-  spec. Either add the `R` or drop the code.
+  spec. Either add the `R` or drop the code. A plan never proposes it for someone to confirm
+  later: the answer goes into the spec before the plan is committed, since that commit is
+  the approval.
 - Claude edits specs too. Read every spec diff as carefully as a code diff: it changes what
   the code is held to.
 
