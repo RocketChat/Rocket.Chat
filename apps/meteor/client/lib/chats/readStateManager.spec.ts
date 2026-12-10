@@ -90,7 +90,7 @@ afterEach(() => {
 	});
 	cleanups = [];
 	Messages.state.replaceAll([]);
-	Messages.use.setState({ findFirst: initialFindFirst });
+	Messages.useStore.setState({ findFirst: initialFindFirst });
 	jest.restoreAllMocks();
 });
 
@@ -223,7 +223,7 @@ describe('ReadStateManager.subscribeToMessages', () => {
 		const findFirstSpy = jest.spyOn(Messages.state, 'findFirst');
 		const restoreSpy = registerCleanup(() => {
 			findFirstSpy.mockRestore();
-			Messages.use.setState({ findFirst: initialFindFirst });
+			Messages.useStore.setState({ findFirst: initialFindFirst });
 		});
 
 		const manager = new ReadStateManager('room-id');
@@ -288,7 +288,7 @@ describe('ReadStateManager.subscribeToMessages', () => {
 		const findFirstSpy = jest.spyOn(Messages.state, 'findFirst');
 		const restoreSpy = registerCleanup(() => {
 			findFirstSpy.mockRestore();
-			Messages.use.setState({ findFirst: initialFindFirst });
+			Messages.useStore.setState({ findFirst: initialFindFirst });
 		});
 		findFirstSpy.mockClear();
 
@@ -507,7 +507,7 @@ describe('ReadStateManager.subscribeToMessages', () => {
 		const findFirstSpy = jest.spyOn(Messages.state, 'findFirst');
 		const restoreSpy = registerCleanup(() => {
 			findFirstSpy.mockRestore();
-			Messages.use.setState({ findFirst: initialFindFirst });
+			Messages.useStore.setState({ findFirst: initialFindFirst });
 		});
 		findFirstSpy.mockClear();
 
@@ -610,6 +610,8 @@ describe('ReadStateManager.subscribeToMessages', () => {
 
 		unsubscribe();
 		restoreHasFocusSpy();
+		});
+});
 describe('ReadStateManager.markAsRead', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
