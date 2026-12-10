@@ -24,7 +24,7 @@ import { DeviceSelectionProvider } from '@rocket.chat/ui-media';
 import type { RemoteParticipant } from 'livekit-client';
 import { ConnectionState, Room, RoomEvent, Track } from 'livekit-client';
 import type { ReactNode } from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { connectionStateFor, isAgentParticipant, otherPeople, toRemoteParticipantInfo } from './callParticipants.js';
 import { useCallDataChannel } from './useCallDataChannel.js';
@@ -228,6 +228,9 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 		[self, remoteParticipants, raisedHands, activeReactions, startedAt, connectionState],
 	);
 
+	// Whether push to talk is being held, as last asked: what a microphone that opens late is checked against.
+	const talkingRef = useRef(false);
+
 	const actions = useMemo(
 		(): CallActions => ({
 			// Remembered only once the device switched, so a refused prompt is not stored as the next call's choice.
@@ -235,7 +238,17 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 				localParticipant.setMicrophoneEnabled(!micEnabled).then(() => persistDevicePreference({ mic: !micEnabled }), onToggleError);
 			},
 			pushToTalk: (talking) => {
-				localParticipant.setMicrophoneEnabled(talking).catch(onToggleError);
+				talkingRef.current = talking;
+				localParticipant
+					.setMicrophoneEnabled(talking)
+					.then(() => {
+						// A microphone that took longer to open than the key was held, as one waiting on a permission prompt does.
+						if (talking && !talkingRef.current) {
+							return localParticipant.setMicrophoneEnabled(false);
+						}
+						return undefined;
+					})
+					.catch(onToggleError);
 			},
 			toggleCamera: () => {
 				localParticipant.setCameraEnabled(!camEnabled).then(() => persistDevicePreference({ cam: !camEnabled }), onToggleError);
