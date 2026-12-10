@@ -1,4 +1,5 @@
 import { Button } from '@rocket.chat/fuselage';
+import { useUser } from '@rocket.chat/ui-contexts';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -19,8 +20,9 @@ type Props = {
 };
 
 export function MessageListScreen({ room, title, messages, loading, emptyText, header, onBack, onOpenUser }: Props) {
-	const { sdk, serverUrl, uid, token } = useSDK();
-	const username = sdk.account.user?.username;
+	const { serverUrl, uid, token } = useSDK();
+	const user = useUser();
+	const username = user?.username;
 	const headers = { 'X-User-Id': uid, 'X-Auth-Token': token };
 	const toggleReaction = useToggleReaction();
 

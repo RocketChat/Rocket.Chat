@@ -1,5 +1,5 @@
 import { Button } from '@rocket.chat/fuselage';
-import { useEndpoint, useStream } from '@rocket.chat/ui-contexts';
+import { useEndpoint, useStream, useUser } from '@rocket.chat/ui-contexts';
 import { useEffect, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -12,7 +12,9 @@ import { useSDK, type RoomRef } from './sdk';
 type Props = { room: RoomRef; parent: ChatMessage; onBack: () => void; onOpenUser: (username: string) => void };
 
 export function ThreadScreen({ room, parent: initialParent, onBack, onOpenUser }: Props) {
-	const { sdk, serverUrl, uid, token } = useSDK();
+	const { serverUrl, uid, token } = useSDK();
+	const user = useUser();
+	const username = user?.username;
 	const getThreadMessages = useEndpoint('GET', '/v1/chat.getThreadMessages');
 	const subscribeRoomMessages = useStream('room-messages');
 	const subscribeNotifyRoom = useStream('notify-room');
@@ -20,7 +22,6 @@ export function ThreadScreen({ room, parent: initialParent, onBack, onOpenUser }
 	const [replies, setReplies] = useState<ChatMessage[]>([]);
 	const [actionTarget, setActionTarget] = useState<ChatMessage>();
 	const toggleReaction = useToggleReaction();
-	const username = sdk.account.user?.username;
 	const headers = { 'X-User-Id': uid, 'X-Auth-Token': token };
 	const tmid = initialParent._id;
 
