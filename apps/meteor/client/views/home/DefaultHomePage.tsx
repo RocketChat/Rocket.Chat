@@ -34,33 +34,31 @@ const DefaultHomePage = () => {
 				<Box is='h3' fontScale='h3' marginBlock={16}>
 					{t('Some_ideas_to_get_you_started')}
 				</Box>
-				<Box marginInline='neg-x8'>
-					<CardGroup wrap stretch>
-						{canAddUsers && (
-							<HomeCardCell>
-								<AddUsersCard />
-							</HomeCardCell>
-						)}
-						{canCreateChannel && (
-							<HomeCardCell>
-								<CreateChannelsCard />
-							</HomeCardCell>
-						)}
+				<CardGroup wrap stretch>
+					{canAddUsers && (
 						<HomeCardCell>
-							<JoinRoomsCard />
+							<AddUsersCard />
 						</HomeCardCell>
+					)}
+					{canCreateChannel && (
 						<HomeCardCell>
-							<MobileAppsCard />
+							<CreateChannelsCard />
 						</HomeCardCell>
-						<HomeCardCell>
-							<DesktopAppsCard />
-						</HomeCardCell>
-						<HomeCardCell>
-							<DocumentationCard />
-						</HomeCardCell>
-						{(isAdmin || (isCustomContentVisible && !isCustomContentBodyEmpty)) && <CustomContentCard />}
-					</CardGroup>
-				</Box>
+					)}
+					<HomeCardCell>
+						<JoinRoomsCard />
+					</HomeCardCell>
+					<HomeCardCell>
+						<MobileAppsCard />
+					</HomeCardCell>
+					<HomeCardCell>
+						<DesktopAppsCard />
+					</HomeCardCell>
+					<HomeCardCell>
+						<DocumentationCard />
+					</HomeCardCell>
+					{(isAdmin || (isCustomContentVisible && !isCustomContentBodyEmpty)) && <CustomContentCard />}
+				</CardGroup>
 			</PageScrollableContent>
 		</Page>
 	);
