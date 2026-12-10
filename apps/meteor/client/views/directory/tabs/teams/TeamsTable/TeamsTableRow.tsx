@@ -1,10 +1,11 @@
 import type { IRoom, Serialized } from '@rocket.chat/core-typings';
-import { Box, Avatar, Stack, Text } from '@rocket.chat/fuselage';
+import { Avatar } from '@rocket.chat/fuselage';
 import { GenericTableRow, GenericTableCell } from '@rocket.chat/ui-client';
 import type { KeyboardEvent, MouseEvent } from 'react';
 
 import MarkdownText from '../../../../../components/MarkdownText';
 import { RoomIcon } from '../../../../../components/RoomIcon';
+import TableIdentityCell from '../../../../../components/TableCells/TableIdentityCell';
 import { useFormatDate } from '../../../../../hooks/useFormatDate';
 import { roomCoordinator } from '../../../../../lib/rooms/roomCoordinator';
 import RoomTags from '../../../RoomTags';
@@ -23,19 +24,13 @@ const TeamsTableRow = ({ onClick, team, mediaQuery }: TeamsTableRowProps) => {
 	return (
 		<GenericTableRow key={_id} onKeyDown={onClick(name, t)} onClick={onClick(name, t)} tabIndex={0} role='link' action>
 			<GenericTableCell>
-				<Box display='flex'>
-					<Box flexGrow={0}>{avatarUrl && <Avatar size='x40' title={fname || name} url={avatarUrl} />}</Box>
-					<Box flexGrow={1} marginInline={8} withTruncatedText>
-						<Stack direction='row' align='center' gap='x4'>
-							<RoomIcon room={team} />
-							<Text fontScale='p2m' truncate>
-								{fname || name}
-							</Text>
-							<RoomTags room={team} />
-						</Stack>
-						{topic && <MarkdownText variant='inlineWithoutBreaks' fontScale='p2' color='hint' withTruncatedText content={topic} />}
-					</Box>
-				</Box>
+				<TableIdentityCell
+					media={avatarUrl && <Avatar size='x40' title={fname || name} url={avatarUrl} />}
+					titleIcon={<RoomIcon room={team} />}
+					title={fname || name}
+					titleAddon={<RoomTags room={team} />}
+					subtitle={topic && <MarkdownText variant='inlineWithoutBreaks' fontScale='p2' color='hint' withTruncatedText content={topic} />}
+				/>
 			</GenericTableCell>
 			<GenericTableCell color='hint' truncate>
 				{roomsCount}
