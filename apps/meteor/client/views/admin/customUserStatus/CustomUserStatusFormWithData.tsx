@@ -1,6 +1,6 @@
 import type { IUserStatus } from '@rocket.chat/core-typings';
-import { Box, Callout } from '@rocket.chat/fuselage';
-import { FormSkeleton } from '@rocket.chat/ui-client';
+import { Callout } from '@rocket.chat/fuselage';
+import { ContextualbarContent, FormSkeleton } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
@@ -44,9 +44,9 @@ const CustomUserStatusFormWithData = ({ _id, onReload, onClose }: CustomUserStat
 
 	if (error || !data || data.count < 1) {
 		return (
-			<Box padding={20}>
+			<ContextualbarContent spaced>
 				<Callout type='danger'>{t('Custom_User_Status_Error_Invalid_User_Status')}</Callout>
-			</Box>
+			</ContextualbarContent>
 		);
 	}
 

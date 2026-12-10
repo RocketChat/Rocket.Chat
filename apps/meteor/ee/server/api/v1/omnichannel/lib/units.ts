@@ -1,6 +1,6 @@
 import type { IOmnichannelBusinessUnit, ILivechatUnitMonitor } from '@rocket.chat/core-typings';
 import { LivechatUnitMonitors, LivechatUnit } from '@rocket.chat/models';
-import { getUnitsFromUser } from '@rocket.chat/omni-core-ee';
+import { getMonitoredUnitIds, getUnitsFromUser } from '@rocket.chat/omni-core-ee';
 import { escapeRegExp } from '@rocket.chat/tools';
 import type { FindOptions } from 'mongodb';
 
@@ -25,9 +25,7 @@ export async function findUnitsOfUser({
 	const filter = text && new RegExp(escapeRegExp(text), 'i');
 
 	// TODO: an aggregation woudl be faster? or nah?
-	const myUnits = await LivechatUnitMonitors.findByMonitorId(userId)
-		.map((u) => u.unitId)
-		.toArray();
+	const myUnits = await getMonitoredUnitIds(userId);
 	const query = { _id: { $in: myUnits }, ...(text && { $or: [{ name: filter }] }) };
 
 	const { cursor, totalCount } = LivechatUnit.findPaginatedUnits(query, {

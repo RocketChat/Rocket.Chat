@@ -1,5 +1,5 @@
-import type { ActiveReaction } from '@rocket.chat/ui-conference';
-import { playHandRaiseChime } from '@rocket.chat/ui-conference';
+import type { ActiveReaction } from '@rocket.chat/ui-conference/window';
+import { playHandRaiseChime } from '@rocket.chat/ui-conference/window';
 import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import type { LocalParticipant, RemoteParticipant, Room } from 'livekit-client';
 import { RoomEvent } from 'livekit-client';

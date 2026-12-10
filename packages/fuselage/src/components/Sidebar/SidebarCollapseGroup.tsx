@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 
 import type { SidebarCollapseGroupContract } from './SidebarCollapseGroup.contract';
 import { SidebarGroupTitle } from './SidebarGroupTitle';
@@ -40,6 +40,7 @@ export function SidebarCollapseGroup(props: SidebarCollapseGroupProps) {
 		expanded: props.expanded,
 		defaultExpanded: props.defaultExpanded,
 		tabIndex: props.tabIndex,
+		onToggle: props.onToggle,
 	});
 
 	const labelledBy = props['aria-label'] ? undefined : titleId;

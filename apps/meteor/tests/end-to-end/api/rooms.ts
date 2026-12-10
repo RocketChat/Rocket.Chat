@@ -3642,6 +3642,57 @@ describe('[Rooms]', () => {
 				});
 			});
 		});
+		describe('on a team main room', () => {
+			const teamNames: string[] = [];
+
+			const createTeamRoom = async (type: TeamType) => {
+				const name = `team-settings-${Date.now()}-${Random.id()}`;
+				teamNames.push(name);
+				return createTeam(credentials, name, type);
+			};
+
+			const getTeam = async (teamId: string) =>
+				(await request.get(api('teams.info')).set(credentials).query({ teamId }).expect(200)).body.teamInfo;
+
+			const saveSettings = (rid: string, settings: Record<string, unknown>) =>
+				request
+					.post(api('rooms.saveRoomSettings'))
+					.set(credentials)
+					.send({ rid, ...settings })
+					.expect(200);
+
+			after(() => Promise.all(teamNames.map((name) => deleteTeam(credentials, name))));
+
+			for (const type of [TeamType.PUBLIC, TeamType.PRIVATE]) {
+				it(`should rename a ${type === TeamType.PUBLIC ? 'public' : 'private'} team and keep its type`, async () => {
+					const team = await createTeamRoom(type);
+					const newName = `renamed-${Random.id()}`;
+					teamNames.push(newName);
+
+					await saveSettings(team.roomId, { roomName: newName });
+
+					expect(await getTeam(team._id)).to.include({ name: newName, type });
+				});
+			}
+
+			it('should change the team type as soon as the main room changes type', async () => {
+				const team = await createTeamRoom(TeamType.PRIVATE);
+
+				await saveSettings(team.roomId, { roomType: 'c' });
+
+				expect(await getTeam(team._id)).to.have.property('type', TeamType.PUBLIC);
+			});
+
+			it('should keep the new team type when the main room changes type and name together', async () => {
+				const team = await createTeamRoom(TeamType.PRIVATE);
+				const newName = `renamed-${Random.id()}`;
+				teamNames.push(newName);
+
+				await saveSettings(team.roomId, { roomType: 'c', roomName: newName });
+
+				expect(await getTeam(team._id)).to.include({ name: newName, type: TeamType.PUBLIC });
+			});
+		});
 	});
 
 	describe('access to rooms', () => {
@@ -4043,6 +4094,74 @@ describe('[Rooms]', () => {
 				});
 
 			await deleteRoom({ type: 'p', roomId });
+		});
+		describe('with direction "newer"', () => {
+			let roomId: IRoom['_id'];
+			let fileIds: string[];
+
+			before(async () => {
+				const { body } = await createRoom({ type: 'p', name: `test-${Date.now()}` });
+				roomId = body.group._id;
+				const upload = async () => {
+					const { title_link } = await uploadFile({ roomId, file: fs.createReadStream(path.join(process.cwd(), imgURL)) });
+					return getIdFromImgPath(title_link);
+				};
+				fileIds = [await upload(), await upload(), await upload()];
+			});
+
+			after(() => deleteRoom({ type: 'p', roomId }));
+
+			it('should return the images uploaded after startingFromId, oldest first, without the starting image', async () => {
+				await request
+					.get(api('rooms.images'))
+					.set(credentials)
+					.query({ roomId, startingFromId: fileIds[0], direction: 'newer' })
+					.expect(200)
+					.expect((res) => {
+						expect(res.body).to.have.property('success', true);
+						expect((res.body.files as IUpload[]).map(({ _id }) => _id)).to.deep.equal([fileIds[1], fileIds[2]]);
+						expect(res.body).to.have.property('total', 2);
+					});
+			});
+
+			it('should paginate relative to startingFromId', async () => {
+				await request
+					.get(api('rooms.images'))
+					.set(credentials)
+					.query({ roomId, startingFromId: fileIds[0], direction: 'newer', offset: 1, count: 1 })
+					.expect(200)
+					.expect((res) => {
+						expect((res.body.files as IUpload[]).map(({ _id }) => _id)).to.deep.equal([fileIds[2]]);
+						expect(res.body).to.have.property('total', 2);
+					});
+			});
+
+			it('should return an empty list when startingFromId is the newest image', async () => {
+				await request
+					.get(api('rooms.images'))
+					.set(credentials)
+					.query({ roomId, startingFromId: fileIds[2], direction: 'newer' })
+					.expect(200)
+					.expect((res) => {
+						expect(res.body).to.have.property('files').and.to.have.lengthOf(0);
+						expect(res.body).to.have.property('total', 0);
+					});
+			});
+
+			it('should return an empty list when startingFromId is not given', async () => {
+				await request
+					.get(api('rooms.images'))
+					.set(credentials)
+					.query({ roomId, direction: 'newer' })
+					.expect(200)
+					.expect((res) => {
+						expect(res.body).to.have.property('files').and.to.have.lengthOf(0);
+					});
+			});
+
+			it('should reject an unknown direction', async () => {
+				await request.get(api('rooms.images')).set(credentials).query({ roomId, direction: 'sideways' }).expect(400);
+			});
 		});
 	});
 

@@ -9,7 +9,7 @@ const Users = {
 	findOneById: sinon.stub(),
 	findOneByRoleAndType: sinon.stub(),
 };
-const Roles = { findUsersInRole: sinon.stub() };
+const getUsersInRole = sinon.stub();
 const Settings = { updateValueById: sinon.stub() };
 
 const settingValues = new Map<string, unknown>();
@@ -50,6 +50,7 @@ before(async () => {
 	mock.module('../notifications/email/api', { exports: { send: sendEmail } });
 	mock.module('../notifyListener', { exports: { notifyOnSettingChangedById } });
 	mock.module('../roles/addUserRoles', { exports: { addUserRolesAsync } });
+	mock.module('../authorization/getUsersInRole', { exports: { getUsersInRole } });
 	mock.module('../rooms/joinDefaultChannels', { exports: { joinDefaultChannels } });
 	mock.module('../users/getAvatarSuggestionForUser', { exports: { getAvatarSuggestionForUser } });
 	mock.module('../users/setUserAvatar', { exports: { setAvatarFromServiceWithValidation } });
@@ -61,14 +62,13 @@ const insertedUser = () => Users.insertOne.firstCall.args[0];
 describe('insertUser', () => {
 	before(() => {
 		mockModel('Users', Users);
-		mockModel('Roles', Roles);
 		mockModel('Settings', Settings);
 	});
 
 	beforeEach(() => {
 		for (const stub of [
 			...Object.values(Users),
-			...Object.values(Roles),
+			getUsersInRole,
 			...Object.values(Settings),
 			getNewUserRoles,
 			applyCustomOAuthUserFields,
@@ -181,7 +181,7 @@ describe('insertUser', () => {
 
 	it('should leave users pending approval and email the admins when approval is manual', async () => {
 		settingValues.set('Accounts_ManuallyApproveNewUsers', true);
-		Roles.findUsersInRole.resolves([{ name: 'Admin', emails: [{ address: 'admin@example.com' }] }]);
+		getUsersInRole.resolves([{ name: 'Admin', emails: [{ address: 'admin@example.com' }] }]);
 
 		await insertUser({ reason: 'hi' }, { username: 'alice', emails: [{ address: 'alice@example.com', verified: false }] });
 
@@ -198,7 +198,7 @@ describe('insertUser', () => {
 
 		await insertUser({ skipAdminEmail: true }, { username: 'alice' });
 
-		sinon.assert.notCalled(Roles.findUsersInRole);
+		sinon.assert.notCalled(getUsersInRole);
 		sinon.assert.notCalled(sendEmail);
 	});
 

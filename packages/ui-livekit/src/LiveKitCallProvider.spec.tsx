@@ -1,5 +1,5 @@
 import { useLiveKitRoom } from '@livekit/components-react';
-import type { CallActions } from '@rocket.chat/ui-conference';
+import type { CallActions } from '@rocket.chat/ui-conference/window';
 import { act, render } from '@testing-library/react';
 import { ConnectionState } from 'livekit-client';
 import type { ReactNode } from 'react';
@@ -41,7 +41,7 @@ jest.mock('@rocket.chat/ui-client', () => ({
 	useUserDisplayName: () => '',
 }));
 
-jest.mock('@rocket.chat/ui-conference', () => ({
+jest.mock('@rocket.chat/ui-conference/window', () => ({
 	CallStateProvider: ({ children }: { children: ReactNode }) => children,
 	CallActionsProvider: ({ value, children }: { value: CallActions; children: ReactNode }) => {
 		actions = value;

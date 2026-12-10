@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 
 import type { SidebarAccordionContract } from './SidebarAccordion.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';

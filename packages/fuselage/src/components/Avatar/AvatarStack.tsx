@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 import flattenChildren from 'react-keyed-flatten-children';
 
 import type { AvatarStackContract } from './AvatarStack.contract';

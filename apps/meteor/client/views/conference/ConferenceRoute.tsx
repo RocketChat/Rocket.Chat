@@ -1,4 +1,4 @@
-import { ConferenceViewport, ConferenceWindow } from '@rocket.chat/ui-conference';
+import { ConferenceViewport, ConferenceWindow } from '@rocket.chat/ui-conference/window';
 import { useRouteParameter, useSearchParameter } from '@rocket.chat/ui-contexts';
 
 import ConferencePage from './ConferencePage';

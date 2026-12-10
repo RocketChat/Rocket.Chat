@@ -580,6 +580,60 @@ export class MockedAppRootBuilder {
 		return this;
 	}
 
+	withPermissionScoped(permission: string, scope: IRoom['_id']): this {
+		const innerFn = this.authorization.queryPermission;
+
+		const outerFn = (
+			innerPermission: string | ObjectId,
+			innerScope?: string | ObjectId,
+			innerScopedRoles?: string[],
+		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => boolean] => {
+			if (innerPermission === permission && innerScope === scope) {
+				return [() => () => undefined, () => true];
+			}
+
+			return innerFn(innerPermission, innerScope, innerScopedRoles);
+		};
+
+		this.authorization.queryPermission = outerFn;
+
+		const innerFn2 = this.authorization.queryAtLeastOnePermission;
+
+		const outerFn2 = (
+			innerPermissions: Array<string | ObjectId>,
+			innerScope?: string | ObjectId,
+			innerScopedRoles?: string[],
+		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => boolean] => {
+			if (innerPermissions.includes(permission) && innerScope === scope) {
+				return [() => () => undefined, () => true];
+			}
+
+			return innerFn2(innerPermissions, innerScope, innerScopedRoles);
+		};
+
+		this.authorization.queryAtLeastOnePermission = outerFn2;
+
+		const innerFn3 = this.authorization.queryAllPermissions;
+
+		const outerFn3 = (
+			innerPermissions: Array<string | ObjectId>,
+			innerScope?: string | ObjectId,
+			innerScopedRoles?: string[],
+		): [subscribe: (onStoreChange: () => void) => () => void, getSnapshot: () => boolean] => {
+			if (innerScope !== scope || !innerPermissions.includes(permission)) {
+				return innerFn3(innerPermissions, innerScope, innerScopedRoles);
+			}
+
+			const rest = innerPermissions.filter((innerPermission) => innerPermission !== permission);
+
+			return rest.length ? innerFn3(rest, innerScope, innerScopedRoles) : [() => () => undefined, () => true];
+		};
+
+		this.authorization.queryAllPermissions = outerFn3;
+
+		return this;
+	}
+
 	/**
 	 * Registers a role in the workspace roles map without granting it. A custom role
 	 * has an id that differs from its name, so pass both to exercise code that

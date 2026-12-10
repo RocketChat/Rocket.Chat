@@ -1,4 +1,4 @@
-import { styled, Text, View } from '@tamagui/web';
+import { styled, Text, View } from '@tamagui/core';
 
 import type { ChipContract } from './Chip.contract';
 import { ariaAndDataAttributes } from '../../helpers/ariaAndDataAttributes';
@@ -59,6 +59,11 @@ const chipSmall = {
 	height: '$size.x20',
 	minHeight: '$size.x20',
 } as const;
+const chipCapped = {
+	maxWidth: '9.375rem',
+	whiteSpace: 'nowrap',
+	textOverflow: 'ellipsis',
+} as const;
 const chipText = {
 	boxSizing: 'border-box',
 	flexShrink: 1,
@@ -111,6 +116,10 @@ const ChipFrame = styled(View, {
 			true: { textTransform: 'uppercase' },
 			false: {},
 		},
+		capped: {
+			true: { ...chipCapped },
+			false: {},
+		},
 	},
 });
 
@@ -144,6 +153,7 @@ const Chip = (props: ChipProps) => {
 		renderDismissSymbol = defaultRenderDismissSymbol,
 		small,
 		label,
+		capped,
 		disabled,
 	} = props;
 	const dismissable = Boolean(onPress || onClick || onMouseDown);
@@ -155,6 +165,7 @@ const Chip = (props: ChipProps) => {
 				look={isDisabled ? 'disabled' : 'enabled'}
 				sizing={small ? 'small' : 'regular'}
 				label={Boolean(label)}
+				capped={Boolean(capped)}
 				className={prependClassName(className, `rcx-box rcx-chip${small ? ' rcx-chip--small' : ''}${label ? ' rcx-chip--label' : ''}`)}
 				render={
 					<button

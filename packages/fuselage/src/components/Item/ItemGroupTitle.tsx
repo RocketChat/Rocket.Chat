@@ -1,5 +1,5 @@
 /* oxlint-disable jsx-a11y/heading-has-content -- the children are the consumer's title */
-import { styled, Text } from '@tamagui/web';
+import { styled, Text } from '@tamagui/core';
 import { useContext, useEffect, useId, useLayoutEffect } from 'react';
 
 import type { ItemGroupTitleContract } from './Item.contract';

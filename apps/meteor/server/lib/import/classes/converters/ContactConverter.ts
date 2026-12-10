@@ -1,5 +1,5 @@
 import type { IImportContact, IImportContactRecord } from '@rocket.chat/core-typings';
-import { LivechatVisitors } from '@rocket.chat/models';
+import { getNextVisitorUsername } from '@rocket.chat/omni-core';
 
 import { RecordConverter } from './RecordConverter';
 import { createContact } from '../../../omnichannel/contacts/createContact';
@@ -33,7 +33,7 @@ export class ContactConverter extends RecordConverter<IImportContactRecord> {
 	}
 
 	protected async generateNewContactName(): Promise<string> {
-		return LivechatVisitors.getNextVisitorUsername();
+		return getNextVisitorUsername();
 	}
 
 	protected override getDataType(): 'contact' {

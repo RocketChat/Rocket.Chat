@@ -228,6 +228,10 @@ export const getThemePalette = (theme: Themes) => {
 					color: button.backgroundSecondaryKeyfocus,
 				},
 				{
+					name: 'button-background-secondary-translucent',
+					color: button.backgroundSecondaryTranslucent,
+				},
+				{
 					name: 'button-background-secondary-disabled',
 					color: button.backgroundSecondaryDisabled,
 				},
