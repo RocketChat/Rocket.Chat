@@ -1,13 +1,15 @@
+import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useEffect, useState } from 'react';
 
 import type { ChatMessage } from '../types';
 import { MessageListScreen } from './MessageListScreen';
-import { useSDK, type RoomRef } from './sdk';
+import type { RoomRef } from './sdk';
 
 type Props = { room: RoomRef; mode: 'pinned' | 'starred'; onBack: () => void; onOpenUser: (username: string) => void };
 
 export function PinnedStarredScreen({ room, mode, onBack, onOpenUser }: Props) {
-	const { sdk } = useSDK();
+	const getPinned = useEndpoint('GET', '/v1/chat.getPinnedMessages');
+	const getStarred = useEndpoint('GET', '/v1/chat.getStarredMessages');
 	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [loading, setLoading] = useState(true);
 
@@ -15,8 +17,7 @@ export function PinnedStarredScreen({ room, mode, onBack, onOpenUser }: Props) {
 		let live = true;
 		setLoading(true);
 		const params = { roomId: room.rid };
-		const request =
-			mode === 'pinned' ? sdk.rest.get('/v1/chat.getPinnedMessages', params) : sdk.rest.get('/v1/chat.getStarredMessages', params);
+		const request = mode === 'pinned' ? getPinned(params) : getStarred(params);
 		void request
 			.then(({ messages: list }) => live && setMessages(list))
 			.catch(() => undefined)
@@ -24,7 +25,7 @@ export function PinnedStarredScreen({ room, mode, onBack, onOpenUser }: Props) {
 		return () => {
 			live = false;
 		};
-	}, [sdk, room.rid, mode]);
+	}, [getPinned, getStarred, room.rid, mode]);
 
 	const label = mode === 'pinned' ? 'Pinned' : 'Starred';
 

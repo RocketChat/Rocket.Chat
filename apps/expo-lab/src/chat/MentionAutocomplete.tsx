@@ -1,8 +1,8 @@
+import { useAbsoluteUrl, useEndpoint } from '@rocket.chat/ui-contexts';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppAvatar } from '../AppAvatar';
-import { useSDK, userAvatarUrl } from './sdk';
 
 type Suggestion = { key: string; label: string; sublabel?: string; avatar?: string; insert: string };
 
@@ -13,7 +13,9 @@ const complete = (draft: string, insert: string) => draft.replace(TRIGGER, (_, l
 type Props = { draft: string; onSelect: (draft: string) => void };
 
 export function MentionAutocomplete({ draft, onSelect }: Props) {
-	const { sdk, serverUrl } = useSDK();
+	const getUsers = useEndpoint('GET', '/v1/users.autocomplete');
+	const getSpotlight = useEndpoint('GET', '/v1/spotlight');
+	const absoluteUrl = useAbsoluteUrl();
 	const [items, setItems] = useState<Suggestion[]>([]);
 	const match = TRIGGER.exec(draft);
 	const symbol = match?.[2];
@@ -27,16 +29,16 @@ export function MentionAutocomplete({ draft, onSelect }: Props) {
 		let live = true;
 		const load = async (): Promise<Suggestion[]> => {
 			if (symbol === '@') {
-				const { items: users } = await sdk.rest.get('/v1/users.autocomplete', { selector: JSON.stringify({ term: query }) });
+				const { items: users } = await getUsers({ selector: JSON.stringify({ term: query }) });
 				return users.map((u) => ({
 					key: u._id,
 					label: u.name ?? u.username,
 					sublabel: `@${u.username}`,
-					avatar: userAvatarUrl(serverUrl, u.username),
+					avatar: absoluteUrl(`/avatar/${encodeURIComponent(u.username)}`),
 					insert: `@${u.username}`,
 				}));
 			}
-			const { rooms } = await sdk.rest.get('/v1/spotlight', { query: `#${query}` });
+			const { rooms } = await getSpotlight({ query: `#${query}` });
 			return rooms.map((r) => ({ key: r._id, label: `#${r.name}`, insert: `#${r.name}` }));
 		};
 		void load()
@@ -45,7 +47,7 @@ export function MentionAutocomplete({ draft, onSelect }: Props) {
 		return () => {
 			live = false;
 		};
-	}, [sdk, serverUrl, symbol, query]);
+	}, [getUsers, getSpotlight, absoluteUrl, symbol, query]);
 
 	if (!items.length) return null;
 

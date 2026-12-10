@@ -1,5 +1,5 @@
 import { Button } from '@rocket.chat/fuselage';
-import { useEndpoint, useStream } from '@rocket.chat/ui-contexts';
+import { useEndpoint, useStream, useUser } from '@rocket.chat/ui-contexts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -10,22 +10,30 @@ import { MentionAutocomplete } from './MentionAutocomplete';
 import { MessageActions, useToggleReaction } from './MessageActions';
 import { MessageRow, messageLink, timeOf, upsert } from './MessageRow';
 import { useAppState } from './useAppState';
-import { useSDK, type ChatSDK, type RoomRef } from './sdk';
+import { useSDK, type RoomRef } from './sdk';
 
 const PAGE = 50;
 const GROUP_WINDOW_MS = 300_000;
 const TYPING_IDLE_MS = 3000;
 
-async function fetchHistory(sdk: ChatSDK, room: RoomRef, latest?: string): Promise<ChatMessage[]> {
-	const params = { roomId: room.rid, count: PAGE, ...(latest && { latest }) };
-	switch (room.t) {
-		case 'p':
-			return (await sdk.rest.get('/v1/groups.history', params)).messages;
-		case 'd':
-			return (await sdk.rest.get('/v1/im.history', params)).messages;
-		default:
-			return (await sdk.rest.get('/v1/channels.history', params)).messages;
-	}
+function useFetchHistory() {
+	const getGroupsHistory = useEndpoint('GET', '/v1/groups.history');
+	const getImHistory = useEndpoint('GET', '/v1/im.history');
+	const getChannelsHistory = useEndpoint('GET', '/v1/channels.history');
+	return useCallback(
+		async (room: RoomRef, latest?: string): Promise<ChatMessage[]> => {
+			const params = { roomId: room.rid, count: PAGE, ...(latest && { latest }) };
+			switch (room.t) {
+				case 'p':
+					return (await getGroupsHistory(params)).messages;
+				case 'd':
+					return (await getImHistory(params)).messages;
+				default:
+					return (await getChannelsHistory(params)).messages;
+			}
+		},
+		[getGroupsHistory, getImHistory, getChannelsHistory],
+	);
 }
 
 const dayLabel = (ts: unknown) => {
@@ -62,19 +70,21 @@ type Props = {
 
 export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenInfo, onOpenSearch, onOpenPinned, onOpenStarred, onOpenDiscussions, onOpenNotifications, onOpenUser }: Props) {
 	const { sdk, serverUrl, uid, token } = useSDK();
+	const user = useUser();
+	const username = user?.username;
 	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [typing, setTyping] = useState<string[]>([]);
 	const [actionTarget, setActionTarget] = useState<ChatMessage>();
 	const loadingMore = useRef(false);
 	const exhausted = useRef(false);
 	const typingTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-	const username = sdk.account.user?.username;
 	const headers = { 'X-User-Id': uid, 'X-Auth-Token': token };
 
 	const postSubscriptionsRead = useEndpoint('POST', '/v1/subscriptions.read');
 	const subscribeRoomMessages = useStream('room-messages');
 	const subscribeNotifyRoom = useStream('notify-room');
 	const toggleReaction = useToggleReaction();
+	const fetchHistory = useFetchHistory();
 
 	const markRead = useCallback(() => void postSubscriptionsRead({ rid: room.rid }).catch(() => undefined), [postSubscriptionsRead, room.rid]);
 
@@ -88,7 +98,7 @@ export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenIn
 	useEffect(() => {
 		let live = true;
 		markRead();
-		void fetchHistory(sdk, room)
+		void fetchHistory(room)
 			.then((page) => {
 				if (!live) return;
 				exhausted.current = page.length < PAGE;
@@ -111,7 +121,7 @@ export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenIn
 			unsubDelete();
 			unsubTyping();
 		};
-	}, [sdk, room, markRead, subscribeRoomMessages, subscribeNotifyRoom]);
+	}, [fetchHistory, room, markRead, subscribeRoomMessages, subscribeNotifyRoom]);
 
 	const stopTyping = useCallback(() => {
 		clearTimeout(typingTimer.current);
@@ -136,7 +146,7 @@ export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenIn
 		if (!oldest || loadingMore.current || exhausted.current) return;
 		loadingMore.current = true;
 		try {
-			const page = await fetchHistory(sdk, room, new Date(timeOf(oldest.ts)).toISOString());
+			const page = await fetchHistory(room, new Date(timeOf(oldest.ts)).toISOString());
 			exhausted.current = page.length < PAGE;
 			setMessages((current) => upsert(current, page));
 		} catch {
