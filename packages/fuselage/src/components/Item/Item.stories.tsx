@@ -268,7 +268,7 @@ const RoomRow = ({ room, viewMode = 'condensed', inset, selected }: RoomRowProps
 							{room.name}
 						</ItemLink>
 					</ItemTitle>
-					{extended && <ItemMeta emphasis='info'>{room.time}</ItemMeta>}
+					{extended && <ItemMeta>{room.time}</ItemMeta>}
 				</ItemRow>
 				{extended && (
 					<ItemRow>

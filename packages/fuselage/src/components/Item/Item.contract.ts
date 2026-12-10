@@ -228,11 +228,6 @@ export type ItemMetaContract = ItemPartContract & {
 	 * Lets longer trailing text, such as a command description, shrink and end in an ellipsis.
 	 */
 	truncate?: boolean;
-	/**
-	 * How the meta shows that its row is highlighted. `info` gives it the info color instead of the title's, as the time
-	 * of an unread room. On a selected row it keeps the title's color, which stays legible there.
-	 */
-	emphasis?: 'default' | 'info';
 };
 
 export type ItemRowContract = ItemPartContract & {

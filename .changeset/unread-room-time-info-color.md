@@ -3,4 +3,4 @@
 '@rocket.chat/meteor': patch
 ---
 
-Shows the time of unread rooms in blue in the room list, so they stand out from the read ones. `ItemMeta` takes an `emphasis` variation: `info` gives the meta of a highlighted row the info font color instead of the title's, except on a selected row, where the title's color stays legible. `SidebarItemTimestamp` sets it; every other `ItemMeta` looks as before
+Shows the time of unread rooms in blue in the room list, so they stand out from the read ones. `SidebarItemTimestamp` draws the time itself instead of rendering an `ItemMeta`: on a highlighted row it takes the info font color, except on a selected row, where it takes the title's color, which stays legible there. Its element no longer has the `rcx-item__meta` class. `ItemMeta` is unchanged

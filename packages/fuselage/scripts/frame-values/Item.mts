@@ -321,9 +321,7 @@ const generateItemMeta = () => {
 		constant('itemMetaFrame', textFrame(rowMeta)),
 		constant('itemMetaVariants', {
 			truncate: { true: { overflow: 'hidden', flexShrink: 1, minWidth: 0, textOverflow: 'ellipsis' } },
-			// One owner of the color and the weight of a highlighted row's meta: the row's own emphasis, or the info color,
-			// which tells the row apart at a glance
-			emphasis: { default: highlighted, info: { ...highlighted, color: themed('font-info') } },
+			highlighted: { true: highlighted },
 		}),
 	].join('\n\n');
 };

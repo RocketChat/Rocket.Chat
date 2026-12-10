@@ -40,13 +40,9 @@ const itemMetaVariants = {
 			textOverflow: 'ellipsis',
 		},
 	},
-	emphasis: {
-		default: {
+	highlighted: {
+		true: {
 			color: '$rcx-font-titles-labels',
-			fontWeight: '500',
-		},
-		info: {
-			color: '$rcx-font-info',
 			fontWeight: '500',
 		},
 	},
@@ -59,28 +55,19 @@ const ItemMetaFrame = styled(Text, {
 	variants: itemMetaVariants,
 });
 
-// The info color is too faint on the selected surface, where the meta keeps the row's own emphasis
-const shownEmphasis = (asked: ItemMetaProps['emphasis'], highlighted: boolean, selected: boolean) => {
-	if (!highlighted) {
-		return undefined;
-	}
-	return asked === 'info' && !selected ? 'info' : 'default';
-};
-
 /**
  * Short trailing text, such as a timestamp, count or file size. It never truncates unless `truncate` is set.
  */
 const ItemMeta = (props: ItemMetaProps) => {
 	const { is = 'div', truncate, children } = props;
-	const { highlighted, selected } = useItemContext();
+	const { highlighted } = useItemContext();
 	const classes = joinClasses(truncate ? 'rcx-item__meta rcx-item__meta--truncate' : 'rcx-item__meta', props.className);
-	const emphasis = shownEmphasis(props.emphasis, highlighted, selected);
 
 	// One literal element per tag: the zero-runtime compiler has to know the tag
 	return is === 'span' ? (
 		<ItemMetaFrame
 			truncate={!!truncate}
-			emphasis={emphasis}
+			highlighted={highlighted}
 			className={classes}
 			render={
 				<span
@@ -100,7 +87,7 @@ const ItemMeta = (props: ItemMetaProps) => {
 	) : (
 		<ItemMetaFrame
 			truncate={!!truncate}
-			emphasis={emphasis}
+			highlighted={highlighted}
 			className={classes}
 			render={
 				<div
