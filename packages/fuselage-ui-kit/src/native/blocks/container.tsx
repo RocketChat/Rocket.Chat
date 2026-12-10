@@ -1,19 +1,21 @@
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import * as UiKit from '@rocket.chat/ui-kit';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useContext } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 
 import { isRemoteImage } from './elements';
 import type { BlockProps } from './layout';
 import { renderNestedBlocks } from '../../utils/renderNestedBlocks';
+import { UiKitContext } from '../context';
 
-const font = fontTokens.light;
-const stroke = strokeTokens.light;
 
 const maxWidths: Record<string, number | undefined> = { narrow: 280, standard: undefined, wide: 640, full: undefined };
 
 export function ContainerBlock({ block, renderer }: BlockProps<UiKit.ContainerBlock>) {
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
+	const stroke = strokeTokens[theme];
 	const collapsible = block.is_collapsible === true;
 	const [collapsed, setCollapsed] = useState(collapsible && block.default_collapsed === true);
 

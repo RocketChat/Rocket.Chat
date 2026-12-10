@@ -24,46 +24,7 @@ const getVariant = (style: UiKit.ButtonElement['style'], secondary: boolean | un
 	return secondary ? 'secondary' : 'secondary';
 };
 
-const colors = buttonTokens.light;
 
-const variantStyles: Record<ButtonVariant, { backgroundColor: string; color: string; borderColor: string }> = {
-	'primary': {
-		backgroundColor: colors.backgroundPrimaryDefault,
-		color: colors.fontOnPrimary,
-		borderColor: colors.backgroundPrimaryDefault,
-	},
-	'secondary': {
-		backgroundColor: colors.backgroundSecondaryDefault,
-		color: colors.fontOnSecondary,
-		borderColor: colors.backgroundSecondaryDefault,
-	},
-	'danger': { backgroundColor: colors.backgroundDangerDefault, color: colors.fontOnPrimary, borderColor: colors.backgroundDangerDefault },
-	'warning': {
-		backgroundColor: colors.backgroundSecondaryDefault,
-		color: colors.fontOnSecondary,
-		borderColor: colors.backgroundSecondaryDefault,
-	},
-	'success': {
-		backgroundColor: colors.backgroundSecondaryDefault,
-		color: colors.fontOnSecondary,
-		borderColor: colors.backgroundSecondaryDefault,
-	},
-	'secondary-danger': {
-		backgroundColor: colors.backgroundSecondaryDangerDefault,
-		color: colors.fontOnSecondaryDanger,
-		borderColor: colors.backgroundSecondaryDangerDefault,
-	},
-	'secondary-success': {
-		backgroundColor: colors.backgroundSecondaryDefault,
-		color: colors.fontOnSecondary,
-		borderColor: colors.backgroundSecondaryDefault,
-	},
-	'secondary-warning': {
-		backgroundColor: colors.backgroundSecondaryDefault,
-		color: colors.fontOnSecondary,
-		borderColor: colors.backgroundSecondaryDefault,
-	},
-};
 
 // oxlint-disable-next-line typescript/no-unsafe-call -- react-native types not in this package's tsconfig
 const styles = StyleSheet.create({
@@ -89,6 +50,46 @@ const styles = StyleSheet.create({
 
 export function ButtonElement({ block }: { block: UiKit.ButtonElement }) {
 	const { onAction } = useContext(UiKitContext);
+	const { theme } = useContext(UiKitContext);
+	const colors = buttonTokens[theme];
+	const variantStyles: Record<ButtonVariant, { backgroundColor: string; color: string; borderColor: string }> = {
+		'primary': {
+			backgroundColor: colors.backgroundPrimaryDefault,
+			color: colors.fontOnPrimary,
+			borderColor: colors.backgroundPrimaryDefault,
+		},
+		'secondary': {
+			backgroundColor: colors.backgroundSecondaryDefault,
+			color: colors.fontOnSecondary,
+			borderColor: colors.backgroundSecondaryDefault,
+		},
+		'danger': { backgroundColor: colors.backgroundDangerDefault, color: colors.fontOnPrimary, borderColor: colors.backgroundDangerDefault },
+		'warning': {
+			backgroundColor: colors.backgroundSecondaryDefault,
+			color: colors.fontOnSecondary,
+			borderColor: colors.backgroundSecondaryDefault,
+		},
+		'success': {
+			backgroundColor: colors.backgroundSecondaryDefault,
+			color: colors.fontOnSecondary,
+			borderColor: colors.backgroundSecondaryDefault,
+		},
+		'secondary-danger': {
+			backgroundColor: colors.backgroundSecondaryDangerDefault,
+			color: colors.fontOnSecondaryDanger,
+			borderColor: colors.backgroundSecondaryDangerDefault,
+		},
+		'secondary-success': {
+			backgroundColor: colors.backgroundSecondaryDefault,
+			color: colors.fontOnSecondary,
+			borderColor: colors.backgroundSecondaryDefault,
+		},
+		'secondary-warning': {
+			backgroundColor: colors.backgroundSecondaryDefault,
+			color: colors.fontOnSecondary,
+			borderColor: colors.backgroundSecondaryDefault,
+		},
+	};
 	const variant = getVariant(block.style, block.secondary);
 	const paint = variantStyles[variant];
 
@@ -106,6 +107,7 @@ export const isRemoteImage = (url: unknown): url is string => typeof url === 'st
 
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function ImageElement({ block, context }: { block: UiKit.ImageElement; context: UiKit.BlockContext }) {
+	const { theme } = useContext(UiKitContext);
 	const size = (context === UiKit.BlockContext.SECTION && 88) || (context === UiKit.BlockContext.CONTEXT && 20) || undefined;
 	if (!size || !isRemoteImage(block.imageUrl)) return null;
 
@@ -113,7 +115,7 @@ export function ImageElement({ block, context }: { block: UiKit.ImageElement; co
 		<Image
 			source={{ uri: block.imageUrl }}
 			accessibilityLabel={block.altText}
-			style={{ width: size, height: size, borderRadius: 4, backgroundColor: surfaceTokens.light.hover }}
+			style={{ width: size, height: size, borderRadius: 4, backgroundColor: surfaceTokens[theme].hover }}
 		/>
 	);
 }

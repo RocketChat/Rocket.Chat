@@ -6,14 +6,15 @@ import { Pressable, Text } from 'react-native';
 
 import { UiKitContext } from '../context';
 
-const font = fontTokens.light;
-const stroke = strokeTokens.light;
 
 function fireAction(onAction: (a: any) => void, block: { appId?: string; blockId?: string; actionId: string }, value: string) {
 	onAction({ appId: block.appId, blockId: block.blockId, actionId: block.actionId, value });
 }
 
 function DateChip({ value, placeholder, icon, onPress }: { value?: string; placeholder?: string; icon: string; onPress: () => void }) {
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
+	const stroke = strokeTokens[theme];
 	return (
 		<Pressable
 			onPress={onPress}

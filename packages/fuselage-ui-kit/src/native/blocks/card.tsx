@@ -1,3 +1,4 @@
+import { useContext } from 'react';
 import { Icon } from '@rocket.chat/fuselage';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
@@ -7,12 +8,14 @@ import { Image, Text, View } from 'react-native';
 
 import { isRemoteImage } from './elements';
 import type { NativeSurfaceRenderer } from '../UiKitMessage';
+import { UiKitContext } from '../context';
 
-const font = fontTokens.light;
-const stroke = strokeTokens.light;
-const surface = surfaceTokens.light;
 
 export function CardBlock({ block, renderer }: { block: UiKit.CardBlock; renderer: NativeSurfaceRenderer }) {
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
+	const stroke = strokeTokens[theme];
+	const surface = surfaceTokens[theme];
 	const heroUrl = block.hero_image?.image_url;
 	const iconUrl = block.icon?.image_url;
 
@@ -52,16 +55,18 @@ export function CardBlock({ block, renderer }: { block: UiKit.CardBlock; rendere
 	);
 }
 
-const bgVariant: Record<string, string> = {
-	default: surface.light,
-	success: '#e8f5e9',
-	danger: '#ffebee',
-	warning: '#fff8e1',
-};
 
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function InfoCardBlock({ block, renderer }: { block: UiKit.InfoCardBlock; renderer: NativeSurfaceRenderer }) {
-	const bg = bgVariant[block.background ?? 'default'] ?? surface.light;
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
+	const stroke = strokeTokens[theme];
+	const surface = surfaceTokens[theme];
+	const bgVariant: Record<string, Record<string, string>> = {
+		light: { default: surface.light, success: '#e8f5e9', danger: '#ffebee', warning: '#fff8e1' },
+		dark: { default: surface.light, success: '#1b3a2a', danger: '#3d1519', warning: '#3d3517' },
+	};
+	const bg = bgVariant[theme]?.[block.background ?? 'default'] ?? surface.light;
 
 	return (
 		<View style={{ borderWidth: 1, borderColor: stroke.extraLight, borderRadius: 8, backgroundColor: bg, padding: 12, gap: 8 }}>

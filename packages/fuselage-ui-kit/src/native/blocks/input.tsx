@@ -8,7 +8,6 @@ import type { NativeSurfaceRenderer } from '../UiKitMessage';
 import { UiKitContext } from '../context';
 import { renderTextObject } from '../text';
 
-const font = fontTokens.light;
 
 type InputType = 'text' | 'number' | 'email' | 'url' | 'textarea';
 
@@ -61,6 +60,8 @@ export function RichTextInputElement({ block }: { block: UiKit.RichTextInputElem
 
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function InputBlock({ block, renderer }: { block: UiKit.InputBlock; renderer: NativeSurfaceRenderer }) {
+	const { theme } = useContext(UiKitContext);
+	const font = fontTokens[theme];
 	const element = { ...block.element, appId: block.element.appId ?? block.appId, blockId: block.element.blockId ?? block.blockId };
 	const rendered = renderer.renderInputBlockElement(element, 0);
 
