@@ -25,7 +25,10 @@ before(async () => {
 	writeFile('client/file.txt', 'hello world');
 	writeFile('client/sub/nested.txt', 'nested');
 	writeFile('client/bundle/chunk-abc.js', 'export {};');
+	writeFile('client/.DS_Store', 'hidden');
+	writeFile('client/.hidden/file.txt', 'hidden');
 	writeFile('secret.txt', 'secret');
+	fs.symlinkSync(path.join(root, 'nowhere.txt'), path.join(clientDir, 'broken.txt'));
 	fs.mkdirSync(serverDir);
 
 	Object.assign(globalThis, { __meteor_runtime_config__: { ROOT_URL_PATH_PREFIX: '/chat' } });
@@ -79,18 +82,19 @@ describe('clientFilesDir', () => {
 });
 
 describe('serveClientFile', () => {
-	it('serves a file with its content type, ETag and Last-Modified', async () => {
+	it('serves a file with its content type and ETag', async () => {
 		const res = await request('/chat/file.txt');
 
 		expect(res.status).to.equal(200);
 		expect(res.body).to.equal('hello world');
 		expect(res.headers).to.include({
-			'content-type': 'text/plain; charset=UTF-8',
+			'content-type': 'text/plain; charset=utf-8',
 			'content-length': '11',
 			'cache-control': 'public, max-age=0',
-			'last-modified': fs.statSync(path.join(clientDir, 'file.txt')).mtime.toUTCString(),
+			'accept-ranges': 'bytes',
 		});
 		expect(res.headers.etag).to.match(/^W\/".+"$/);
+		expect(res.headers).to.not.have.property('last-modified');
 	});
 
 	it('answers HEAD with the headers and no body', async () => {
@@ -109,13 +113,6 @@ describe('serveClientFile', () => {
 		expect(res.body).to.equal('');
 	});
 
-	it('answers 304 to an If-Modified-Since no older than the file', async () => {
-		const { headers } = await request('/chat/file.txt');
-		const res = await request('/chat/file.txt', { 'if-modified-since': headers['last-modified'] });
-
-		expect(res.status).to.equal(304);
-	});
-
 	it('answers 206 to a Range request', async () => {
 		const res = await request('/chat/file.txt', { range: 'bytes=0-4' });
 
@@ -131,7 +128,12 @@ describe('serveClientFile', () => {
 		expect(res.headers['content-range']).to.equal('bytes */11');
 	});
 
-	it('returns undefined for a missing file, a directory, the wrong case, ../ and %2e%2e traversal, an encoded slash', async () => {
+	it('serves the other files when one entry is a broken symlink', async () => {
+		expect((await request('/chat/broken.txt')).body).to.equal('fallback');
+		expect((await request('/chat/sub/nested.txt')).body).to.equal('nested');
+	});
+
+	it('returns undefined for a missing file, a directory, the wrong case, ../ and %2e%2e traversal, an encoded slash, a dotfile', async () => {
 		for (const target of [
 			'/chat/missing.txt',
 			'/chat/sub',
@@ -140,6 +142,9 @@ describe('serveClientFile', () => {
 			'/chat/sub/%2e%2e/%2e%2e/secret.txt',
 			'/chat/sub%2Fnested.txt',
 			'/file.txt',
+			'/chat/.DS_Store',
+			'/chat/.hidden/file.txt',
+			'/chat/BUNDLE/chunk-abc.js',
 		]) {
 			const res = await request(target);
 			expect(res.body, target).to.equal('fallback');
@@ -151,7 +156,7 @@ describe('serveClientFile', () => {
 
 		expect(res.status).to.equal(200);
 		expect(res.headers).to.include({
-			'content-type': 'application/javascript; charset=UTF-8',
+			'content-type': 'application/javascript; charset=utf-8',
 			'cache-control': 'public, max-age=31536000, immutable',
 		});
 	});
