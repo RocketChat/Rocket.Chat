@@ -3,7 +3,7 @@ import type { SearchIndexDeleteHandlers } from './searchIndexDeleteStreams';
 import { createSearchIndexWriter } from './searchIndexWriter';
 import { createFakeSearchIndexBackend } from '../../../tests/mocks/client/fakeSearchIndexBackend';
 
-const setup = () => {
+const setup = (maxRooms?: number) => {
 	const handlers = new Map<string, SearchIndexDeleteHandlers>();
 	const stops = new Map<string, jest.Mock>();
 	const onDelete = jest.fn();
@@ -11,6 +11,7 @@ const setup = () => {
 	const streams = createSearchIndexDeleteStreams({
 		onDelete,
 		onDeleteBulk,
+		maxRooms,
 		subscribe: (rid, roomHandlers) => {
 			handlers.set(rid, roomHandlers);
 			const stop = jest.fn();
@@ -22,6 +23,24 @@ const setup = () => {
 };
 
 describe('createSearchIndexDeleteStreams', () => {
+	it('follows only the first rooms up to the most rooms, and keeps them while they stay in the set', () => {
+		const { streams, handlers, stops } = setup(2);
+
+		streams.sync(new Set(['r1', 'r2', 'r3']));
+		expect([...handlers.keys()]).toEqual(['r1', 'r2']);
+
+		// A new message moves r3 first: the followed rooms keep their streams.
+		streams.sync(new Set(['r3', 'r1', 'r2']));
+		expect([...handlers.keys()]).toEqual(['r1', 'r2']);
+		expect(stops.get('r1')).not.toHaveBeenCalled();
+		expect(stops.get('r2')).not.toHaveBeenCalled();
+
+		// The user left r2: its place goes to r3.
+		streams.sync(new Set(['r3', 'r1']));
+		expect(stops.get('r2')).toHaveBeenCalledTimes(1);
+		expect([...handlers.keys()]).toEqual(['r1', 'r2', 'r3']);
+	});
+
 	it('starts the streams of each room once, and stops the streams of a room that left the set', () => {
 		const { streams, handlers, stops } = setup();
 

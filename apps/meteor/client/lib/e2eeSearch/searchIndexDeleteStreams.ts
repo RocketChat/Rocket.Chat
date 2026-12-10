@@ -8,10 +8,15 @@ export type SearchIndexDeleteHandlers = {
 type SearchIndexDeleteStreamsOptions = SearchIndexDeleteHandlers & {
 	/** Starts the delete streams of one room. Returns the function that stops them. */
 	subscribe: (rid: string, handlers: SearchIndexDeleteHandlers) => () => void;
+	/** The most rooms to follow: each room holds two server subscriptions for the whole session. */
+	maxRooms?: number;
 };
 
 export type SearchIndexDeleteStreams = {
-	/** Follows the deletes of exactly these rooms: it starts the streams of new rooms and stops the others. */
+	/**
+	 * Follows the deletes of these rooms, up to the most rooms: it stops the streams of the rooms not in the set, and
+	 * starts the streams of the first new rooms while there is room.
+	 */
 	sync(rids: ReadonlySet<string>): void;
 };
 
@@ -23,6 +28,7 @@ export const createSearchIndexDeleteStreams = ({
 	subscribe,
 	onDelete,
 	onDeleteBulk,
+	maxRooms = Infinity,
 }: SearchIndexDeleteStreamsOptions): SearchIndexDeleteStreams => {
 	const streams = new Map<string, () => void>();
 	return {
@@ -32,7 +38,9 @@ export const createSearchIndexDeleteStreams = ({
 				stop();
 				streams.delete(rid);
 			}
+			// A followed room keeps its streams while it is in the set, so a new message in another room does not swap them.
 			for (const rid of rids) {
+				if (streams.size >= maxRooms) break;
 				if (!streams.has(rid)) streams.set(rid, subscribe(rid, { onDelete, onDeleteBulk }));
 			}
 		},

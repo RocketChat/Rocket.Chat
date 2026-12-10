@@ -1155,6 +1155,8 @@ const getSubscribedChosenRids = (): Set<string> => {
 const roomsWithLiveStream = new Set<string>();
 
 const searchIndexDeleteStreams = createSearchIndexDeleteStreams({
+	// The rooms past this get their deletes from their next catch-up.
+	maxRooms: 50,
 	subscribe: (rid, { onDelete, onDeleteBulk }) => {
 		const streams = [
 			sdk.stream('notify-room', [`${rid}/deleteMessage`], ({ _id }) => onDelete({ _id, rid })),
@@ -1169,9 +1171,13 @@ const searchIndexDeleteStreams = createSearchIndexDeleteStreams({
 
 /** Follows the deletes of the indexed rooms with no open room stream, while the index is open. */
 const syncSearchIndexDeleteStreams = () => {
-	const rids = e2eSearchIndexSession.getActiveBackend() ? getSubscribedChosenRids() : new Set<string>();
-	for (const rid of roomsWithLiveStream) rids.delete(rid);
-	searchIndexDeleteStreams.sync(rids);
+	const chosen = e2eSearchIndexSession.getActiveBackend() ? getSubscribedChosenRids() : new Set<string>();
+	// The most recently active rooms first: their messages are the likeliest to be deleted.
+	const rids = Array.from(Subscriptions.state.records.values())
+		.filter(({ rid }) => chosen.has(rid) && !roomsWithLiveStream.has(rid))
+		.sort((a, b) => (b.lm?.getTime() ?? 0) - (a.lm?.getTime() ?? 0))
+		.map(({ rid }) => rid);
+	searchIndexDeleteStreams.sync(new Set(rids));
 };
 
 e2eSearchIndexSession.subscribe(syncSearchIndexDeleteStreams);
