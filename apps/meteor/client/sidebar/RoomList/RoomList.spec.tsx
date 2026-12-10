@@ -338,7 +338,7 @@ describe('RoomList', () => {
 			const buttons = within(filters).getAllByRole('button');
 
 			expect(buttons).toHaveLength(3);
-			['Unread 4', 'Mentions 1', 'Drafts'].forEach((name, index) => expect(buttons[index]).toHaveAccessibleName(name));
+			['Unread 4', 'Mentions 1', 'Drafts 0'].forEach((name, index) => expect(buttons[index]).toHaveAccessibleName(name));
 			expect(filters.compareDocumentPosition(screen.getByTestId('sidebar-virtual-list'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 		});
 

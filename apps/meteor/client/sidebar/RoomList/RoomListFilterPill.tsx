@@ -36,7 +36,6 @@ const RoomListFilterPill = ({ filter, count, pressed, onToggle }: RoomListFilter
 	const growsClassName = useStyle(grows);
 	const wholeClassName = useStyle(growsNeverShrinks);
 	const label = t(ROOM_LIST_FILTER_LABELS[filter]);
-	const counted = count > 0;
 
 	return (
 		<Tag
@@ -49,7 +48,7 @@ const RoomListFilterPill = ({ filter, count, pressed, onToggle }: RoomListFilter
 			variant={pressed ? 'primary' : 'secondary'}
 			icon={<Icon name={ROOM_LIST_FILTER_ICONS[filter]} size='x16' />}
 			// Named in full whatever is on screen, so the name always holds what is seen and never lacks the label.
-			aria-label={counted ? `${label} ${formatCount(count)}` : label}
+			aria-label={`${label} ${formatCount(count)}`}
 			aria-pressed={pressed}
 			title={pressed ? undefined : label}
 			onPress={() => onToggle(filter)}
@@ -61,11 +60,10 @@ const RoomListFilterPill = ({ filter, count, pressed, onToggle }: RoomListFilter
 						{label}
 					</Box>
 				)}
-				{counted && (
-					<Box is='span' flexShrink={0}>
-						{formatCount(count)}
-					</Box>
-				)}
+				{/* A filter that keeps no room says 0, so every pill reads the same way and none is an icon alone. */}
+				<Box is='span' flexShrink={0}>
+					{formatCount(count)}
+				</Box>
 			</Box>
 		</Tag>
 	);

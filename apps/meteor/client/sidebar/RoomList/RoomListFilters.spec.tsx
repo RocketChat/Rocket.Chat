@@ -33,16 +33,16 @@ describe('RoomListFilters', () => {
 		const buttons = within(filtersGroup()).getAllByRole('button');
 
 		expect(buttons).toHaveLength(3);
-		['Unread 12', 'Mentions 3', 'Drafts'].forEach((name, index) => expect(buttons[index]).toHaveAccessibleName(name));
+		['Unread 12', 'Mentions 3', 'Drafts 0'].forEach((name, index) => expect(buttons[index]).toHaveAccessibleName(name));
 		buttons.forEach((button) => expect(button).toHaveAttribute('aria-pressed', 'false'));
 	});
 
-	it('says how many rooms a filter keeps, and nothing when it keeps none', () => {
+	it('says how many rooms a filter keeps, down to none', () => {
 		renderFilters({ counts: { unread: 1, mentions: 0, drafts: 0 } });
 
 		expect(screen.getByRole('button', { name: 'Unread 1' })).toBeInTheDocument();
-		expect(screen.getByRole('button', { name: 'Mentions' })).toBeInTheDocument();
-		expect(screen.getByRole('button', { name: 'Drafts' })).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Mentions 0' })).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Drafts 0' })).toBeInTheDocument();
 	});
 
 	it('stops counting at 99', () => {
@@ -57,13 +57,13 @@ describe('RoomListFilters', () => {
 
 		expect(screen.getByRole('button', { name: 'Unread 12' })).toHaveAttribute('aria-pressed', 'false');
 		expect(screen.getByRole('button', { name: 'Mentions 3' })).toHaveAttribute('aria-pressed', 'true');
-		expect(screen.getByRole('button', { name: 'Drafts' })).toHaveAttribute('aria-pressed', 'false');
+		expect(screen.getByRole('button', { name: 'Drafts 0' })).toHaveAttribute('aria-pressed', 'false');
 	});
 
 	it('reports the filter pressed, with the pointer or the keyboard, whether or not it keeps any room', async () => {
 		const { onToggle } = renderFilters({ filter: 'unread' });
 
-		await userEvent.click(screen.getByRole('button', { name: 'Drafts' }));
+		await userEvent.click(screen.getByRole('button', { name: 'Drafts 0' }));
 		expect(onToggle).toHaveBeenLastCalledWith('drafts');
 
 		screen.getByRole('button', { name: 'Unread 12' }).focus();
@@ -105,10 +105,13 @@ describe('RoomListFilters', () => {
 		});
 	});
 
-	it('still names a pill that is off and has nothing to count', () => {
+	it('shows 0 on a pill that keeps no room, so none is an icon alone', () => {
 		renderFilters();
 
-		expect(screen.getByTitle('Drafts')).toHaveAccessibleName('Drafts');
+		const drafts = screen.getByTitle('Drafts');
+
+		expect(drafts).toHaveAccessibleName('Drafts 0');
+		expect(within(drafts).getByText('0')).toBeInTheDocument();
 	});
 
 	it('has no accessibility violations with no filter in effect', async () => {
