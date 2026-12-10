@@ -68,7 +68,13 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 				throw new Error(e instanceof Error ? e.message : `Could not connect to ${url}`);
 			}
 
-			sdk.rest.handleTwoFactorChallenge(({ method }) => askCode(method));
+			sdk.rest.handleTwoFactorChallenge(({ method, invalidAttempt }) => {
+				setStatus('loggedOut');
+				return askCode(method).then((code) => {
+					setStatus('connecting');
+					return code;
+				});
+			});
 			const { data } = await sdk.rest.post('/v1/login', { user, password });
 			const { userId, authToken } = data as { userId: string; authToken: string };
 			await sdk.account.loginWithToken(authToken);

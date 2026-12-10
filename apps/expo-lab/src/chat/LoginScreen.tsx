@@ -27,12 +27,19 @@ export function LoginScreen() {
 		try {
 			await login(server, user.trim(), password, askCode);
 		} catch (e: unknown) {
-			const msg =
-				e && typeof e === 'object' && 'error' in e && typeof (e as { error: unknown }).error === 'string'
-					? (e as { error: string }).error
-					: e instanceof Error
-						? e.message
-						: 'Login failed';
+			let msg = 'Login failed';
+			if (e instanceof Response) {
+				try {
+					const body = await e.json();
+					msg = body.error || body.message || `Server error (${e.status})`;
+				} catch {
+					msg = `Server error (${e.status})`;
+				}
+			} else if (e instanceof Error) {
+				msg = e.message;
+			} else if (e && typeof e === 'object' && 'error' in e) {
+				msg = String((e as { error: unknown }).error);
+			}
 			setError(msg);
 		} finally {
 			setCodeMethod(undefined);
