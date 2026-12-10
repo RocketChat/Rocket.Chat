@@ -12,7 +12,11 @@ const modelsMock = {
 	Messages: {
 		findOneById: sinon.stub(),
 		decreaseReplyCountById: sinon.stub(),
+		findOneVisibleReplyByThreadIdExceptId: sinon.stub(),
 		removeById: sinon.stub(),
+		setHiddenById: sinon.stub(),
+		cloneAndSaveAsHistoryById: sinon.stub(),
+		setAsDeletedByIdAndUser: sinon.stub(),
 	},
 	Rooms: {
 		findOneById: sinon.stub(),
@@ -80,12 +84,24 @@ describe('deleteMessage', () => {
 
 		it('should keep the thread unread for everyone while replies remain', async () => {
 			modelsMock.Messages.decreaseReplyCountById.resolves({ _id: 'parent-id', tcount: 2, replies: ['follower-id'] });
+			modelsMock.Messages.findOneVisibleReplyByThreadIdExceptId.resolves({ _id: 'other-reply-id' });
 
 			await deleteMessage(reply, user);
 
 			expect(modelsMock.Messages.decreaseReplyCountById.calledOnceWith('parent-id', -1)).to.be.true;
+			expect(modelsMock.Messages.findOneVisibleReplyByThreadIdExceptId.calledOnceWith('parent-id', reply._id)).to.be.true;
 			expect(modelsMock.Subscriptions.removeUnreadThreadsByRoomId.called).to.be.false;
 			expect(notifyOnSubscriptionChangedByRoomIdAndUserIds.called).to.be.false;
+		});
+
+		it('should clear the thread unread state when the reply count is positive but no other visible reply is left', async () => {
+			modelsMock.Messages.decreaseReplyCountById.resolves({ _id: 'parent-id', tcount: 1, replies: ['follower-id'] });
+			modelsMock.Messages.findOneVisibleReplyByThreadIdExceptId.resolves(null);
+
+			await deleteMessage(reply, user);
+
+			expect(modelsMock.Subscriptions.removeUnreadThreadsByRoomId.calledOnceWith(room._id, ['parent-id'])).to.be.true;
+			expect(notifyOnSubscriptionChangedByRoomIdAndUserIds.calledOnce).to.be.true;
 		});
 
 		it('should clear the thread unread state once the last reply is deleted', async () => {
@@ -93,6 +109,7 @@ describe('deleteMessage', () => {
 
 			await deleteMessage(reply, user);
 
+			expect(modelsMock.Messages.findOneVisibleReplyByThreadIdExceptId.called).to.be.false;
 			expect(modelsMock.Subscriptions.removeUnreadThreadsByRoomId.calledOnceWith(room._id, ['parent-id'])).to.be.true;
 			expect(notifyOnSubscriptionChangedByRoomIdAndUserIds.calledOnce).to.be.true;
 		});
@@ -103,6 +120,25 @@ describe('deleteMessage', () => {
 			await deleteMessage(reply, user);
 
 			expect(modelsMock.Subscriptions.removeUnreadThreadsByRoomId.calledOnceWith(room._id, ['parent-id'])).to.be.true;
+		});
+
+		(
+			[
+				['removed', {}, 'removeById'],
+				['hidden', { Message_KeepHistory: true }, 'setHiddenById'],
+				['left as a placeholder', { Message_ShowDeletedStatus: true }, 'setAsDeletedByIdAndUser'],
+			] as const
+		).forEach(([outcome, settings, hidesReply]) => {
+			it(`should look for the remaining replies only after the reply is ${outcome}`, async () => {
+				Object.assign(settingsValues, settings);
+				modelsMock.Messages.decreaseReplyCountById.resolves({ _id: 'parent-id', tcount: 1, replies: ['follower-id'] });
+
+				await deleteMessage(reply, user);
+
+				expect(modelsMock.Messages[hidesReply].calledOnce).to.be.true;
+				expect(modelsMock.Messages.decreaseReplyCountById.calledAfter(modelsMock.Messages[hidesReply])).to.be.true;
+				expect(modelsMock.Messages.findOneVisibleReplyByThreadIdExceptId.calledAfter(modelsMock.Messages[hidesReply])).to.be.true;
+			});
 		});
 	});
 

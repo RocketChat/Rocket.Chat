@@ -772,6 +772,20 @@ export class MessagesRaw extends BaseRaw<IMessage> implements IMessagesModel {
 		return this.find<T, O>(query, options);
 	}
 
+	findOneVisibleReplyByThreadIdExceptId<
+		T extends Document = IMessage,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(tmid: string, exceptId: IMessage['_id'], options?: O): Promise<DocumentWithProjection<T, O> | null> {
+		const query: Filter<IMessage> = {
+			tmid,
+			_id: { $ne: exceptId },
+			_hidden: { $ne: true },
+			t: { $ne: 'rm' },
+		};
+
+		return this.findOne<T, O>(query, options);
+	}
+
 	findVisibleByRoomIdNotContainingTypes<
 		T extends Document = IMessage,
 		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,

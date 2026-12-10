@@ -2929,6 +2929,62 @@ describe('[Chat]', () => {
 				expect(tunread).to.not.include(emptied.parentId);
 				expect(tunread).to.include(other.parentId);
 			});
+
+			describe('after some of its replies were pruned', () => {
+				const pruneReply = async (parentId: IMessage['_id']) => {
+					const prunedReply: IMessage = (await sendMessage({ message: { rid: room._id, tmid: parentId, msg: 'pruned reply' } })).body
+						.message;
+					await request
+						.post(api('rooms.cleanHistory'))
+						.set(credentials)
+						.send({ roomId: room._id, oldest: prunedReply.ts, latest: prunedReply.ts, inclusive: true, ignoreThreads: false })
+						.expect(200);
+				};
+
+				it('should clear the unread state when the last remaining reply is deleted', async () => {
+					const { parentId } = await createThreadUnreadForFollower(0);
+					await pruneReply(parentId);
+					const remainingReplyId = await sendReply(parentId, 'remaining reply');
+
+					expect((await followerSubscription()).tunread).to.include(parentId);
+
+					await deleteMessage({ msgId: remainingReplyId, roomId: room._id });
+
+					expect((await followerSubscription()).tunread).to.not.include(parentId);
+				});
+
+				it('should clear the unread state when the last two replies are deleted at the same time', async () => {
+					const { parentId } = await createThreadUnreadForFollower(0);
+					await pruneReply(parentId);
+					const replyIds = [await sendReply(parentId, 'first remaining reply'), await sendReply(parentId, 'second remaining reply')];
+
+					expect((await followerSubscription()).tunread).to.include(parentId);
+
+					await Promise.all(replyIds.map((msgId) => deleteMessage({ msgId, roomId: room._id }).expect(200)));
+
+					expect((await followerSubscription()).tunread).to.not.include(parentId);
+				});
+
+				describe('when deleted replies leave a placeholder', () => {
+					before(() => updateSetting('Message_ShowDeletedStatus', true));
+
+					after(() => updateSetting('Message_ShowDeletedStatus', false));
+
+					it('should clear the unread state when only placeholders are left', async () => {
+						const { parentId } = await createThreadUnreadForFollower(0);
+						await pruneReply(parentId);
+						const placeholderReplyId = await sendReply(parentId, 'reply left as a placeholder');
+						const lastReplyId = await sendReply(parentId, 'last reply');
+
+						await deleteMessage({ msgId: placeholderReplyId, roomId: room._id });
+						expect((await followerSubscription()).tunread).to.include(parentId);
+
+						await deleteMessage({ msgId: lastReplyId, roomId: room._id });
+
+						expect((await followerSubscription()).tunread).to.not.include(parentId);
+					});
+				});
+			});
 		});
 
 		describe('in read-only rooms with unmuted users', () => {
