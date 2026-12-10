@@ -7,8 +7,6 @@ import { Linking, Pressable, Text, View } from 'react-native';
 
 import { UiKitContext } from '../context';
 
-
-
 export function IconButtonElement({ block }: { block: UiKit.IconButtonElement }) {
 	const { theme } = useContext(UiKitContext);
 	const font = fontTokens[theme];

@@ -135,7 +135,12 @@ export function renderInlines(
 			case 'INLINE_CODE':
 				return styled(i, { fontFamily: mono, fontSize: bodyFontSize - 1, backgroundColor: codeBg }, node.value.value);
 			case 'LINK':
-				return link(node.value.src.value, renderInlines(Array.isArray(node.value.label) ? node.value.label : [node.value.label], theme), i, linkColor);
+				return link(
+					node.value.src.value,
+					renderInlines(Array.isArray(node.value.label) ? node.value.label : [node.value.label], theme),
+					i,
+					linkColor,
+				);
 			case 'IMAGE':
 				return <InlineImage key={i} src={node.value.src.value} label={node.value.label} />;
 			case 'MENTION_USER':

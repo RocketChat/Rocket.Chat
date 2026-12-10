@@ -5,7 +5,6 @@ import type * as UiKit from '@rocket.chat/ui-kit';
 import { Text, View } from 'react-native';
 import { UiKitContext } from '../context';
 
-
 function SelectPlaceholder({ type, placeholder }: { type: string; placeholder?: string }) {
 	const { theme } = useContext(UiKitContext);
 	const font = fontTokens[theme];

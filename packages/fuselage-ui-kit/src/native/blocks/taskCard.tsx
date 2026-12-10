@@ -9,8 +9,6 @@ import type { BlockProps } from './layout';
 import { RichTextBlock } from './richText';
 import { UiKitContext } from '../context';
 
-
-
 const dummyRenderer = {} as any;
 
 export function TaskCardContent({ task }: { task: UiKit.TaskCard }) {
