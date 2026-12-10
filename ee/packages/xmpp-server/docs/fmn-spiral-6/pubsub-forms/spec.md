@@ -143,6 +143,8 @@ labels.
 - Generic pub-sub (option B): nodes for other payloads, node creation by remote entities, PEP.
 - Consumer side (option C): filling in forms hosted on other servers.
 - XEP-0141 layout beyond field order; XEP-0221 media in forms.
+- A text copy of a completed form for XMPP clients without XEP-0346: occupants of the form's room
+  over XMPP see nothing of it (PM decision 2026-12-10, hand test I5).
 
 ## Known defects
 
