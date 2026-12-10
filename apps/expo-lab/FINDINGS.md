@@ -64,6 +64,14 @@ Tracking gaps, decisions, and things to refactor later.
 
 32. **Room info only for c/p types** — DM rooms show avatar and name only, no bio or status. Would need `users.info` call for the other user.
 
+33. **`ui-composer` is web-only** — `MessageComposer`, `MessageComposerToolbar` etc. use `Box`, `css-in-js`, `Palette` — no `.native.tsx` twins. Native composer duplicates the visual structure. For real reuse, `ui-composer` needs native support (Tamagui styled frames like fuselage Message components).
+
+34. **Fuselage `Button` broken on native** — `onPress` doesn't fire on iOS. All chat screens replaced with RN `TouchableOpacity`. Fuselage Button needs a `.native.tsx` twin.
+
+35. **RN fetch Response ≠ global Response** — `instanceof Response` fails in RN. RestClient's `handleTwoFactorChallenge` middleware unreliable on native. Login uses raw `fetch` instead.
+
+36. **DDP date `{$date: number}` not normalized** — Stream payloads typed as `Date` arrive as `{$date: number}` objects. `new Date({$date: ...})` = Invalid Date. All DDP consumers need `toDate()` normalizer.
+
 ## Catalog branch bug
 
 23. **`avatarSamples.ts` missing** — GalleryContent imports it but it was deleted when chat was split out of the catalog branch. Need to restore in parent branch `feat/expo-lab-catalog`.
