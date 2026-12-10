@@ -10,19 +10,34 @@ type SearchResult = { key: string; title: string; avatar: string; open: () => vo
 
 const epoch = new Date(0).toISOString();
 
+const toDate = (v: unknown): Date => {
+	if (v instanceof Date) return v;
+	if (typeof v === 'string' || typeof v === 'number') return new Date(v);
+	if (v && typeof v === 'object' && '$date' in v) return new Date((v as { $date: number }).$date);
+	return new Date(0);
+};
+
+const safeISO = (v: unknown): string => {
+	try {
+		return toDate(v).toISOString();
+	} catch {
+		return epoch;
+	}
+};
+
 const previewOf = (room: { lastMessage?: { msg: string; u: { username?: string } } }) => ({
 	lastMessageText: room.lastMessage?.msg,
 	lastMessageUser: room.lastMessage?.u.username,
 });
 
-const subscriptionToItem = (sub: { rid: string; t: RoomItem['t']; name: string; fname?: string; unread?: number; ts: Date | string; ls?: Date | string }): RoomItem => ({
+const subscriptionToItem = (sub: { rid: string; t: RoomItem['t']; name: string; fname?: string; unread?: number; ts: unknown; ls?: unknown }): RoomItem => ({
 	rid: sub.rid,
 	t: sub.t,
 	name: sub.name,
 	title: sub.fname || sub.name,
 	unread: sub.unread ?? 0,
-	sortKey: new Date(sub.ts).toISOString(),
-	ls: sub.ls ? new Date(sub.ls).toISOString() : undefined,
+	sortKey: safeISO(sub.ts),
+	ls: sub.ls ? safeISO(sub.ls) : undefined,
 });
 
 const formatTime = (iso?: string) => {
@@ -54,7 +69,7 @@ export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
 			next[sub.rid] = {
 				...subscriptionToItem(sub),
 				...(room && previewOf(room)),
-				...(room?.lm && { lm: new Date(room.lm).toISOString(), sortKey: new Date(room.lm).toISOString() }),
+				...(room?.lm && { lm: safeISO(room.lm), sortKey: safeISO(room.lm) }),
 			};
 		}
 		setRooms(next);
@@ -79,7 +94,7 @@ export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
 			setRooms((current) => {
 				const previous = current[room._id];
 				if (!previous) return current;
-				const lm = room.lm ? new Date(room.lm).toISOString() : previous.lm;
+				const lm = room.lm ? safeISO(room.lm) : previous.lm;
 				return { ...current, [room._id]: { ...previous, ...previewOf(room), lm, sortKey: lm ?? previous.sortKey } };
 			});
 		});
