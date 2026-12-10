@@ -1,5 +1,6 @@
+import { Button } from '@rocket.chat/fuselage';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { useSDK, type RoomRef } from './sdk';
 
@@ -42,9 +43,7 @@ export function NotificationPrefsScreen({ room, onBack }: Props) {
 	return (
 		<View style={styles.container}>
 			<View style={styles.header}>
-				<Pressable onPress={onBack}>
-					<Text style={styles.link}>{'< Back'}</Text>
-				</Pressable>
+				<Button icon='arrow-back' square size='small' onPress={onBack} />
 				<Text style={styles.title}>Notifications</Text>
 			</View>
 			{!prefs && !error && <ActivityIndicator />}
@@ -72,7 +71,7 @@ export function NotificationPrefsScreen({ room, onBack }: Props) {
 const styles = StyleSheet.create({
 	container: { flex: 1 },
 	header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 8 },
-	link: { fontSize: 15, color: '#1d74f5' },
+
 	title: { fontSize: 18, fontWeight: '700' },
 	row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12 },
 	label: { fontSize: 16 },

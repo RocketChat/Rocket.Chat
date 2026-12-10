@@ -1,3 +1,4 @@
+import { Button } from '@rocket.chat/fuselage';
 import { useEffect, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -60,9 +61,7 @@ export function ThreadScreen({ room, parent: initialParent, onBack, onOpenUser }
 	return (
 		<KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
 			<View style={styles.header}>
-				<Pressable onPress={onBack}>
-					<Text style={styles.link}>{`< ${room.name}`}</Text>
-				</Pressable>
+				<Button icon='arrow-back' square size='small' onPress={onBack} />
 				<Text style={styles.title}>Thread</Text>
 			</View>
 			<FlatList
@@ -90,7 +89,7 @@ export function ThreadScreen({ room, parent: initialParent, onBack, onOpenUser }
 const styles = StyleSheet.create({
 	container: { flex: 1 },
 	header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 8 },
-	link: { fontSize: 15, color: '#1d74f5' },
+
 	title: { flex: 1, fontSize: 18, fontWeight: '700' },
 	list: { flex: 1 },
 	parent: { borderBottomWidth: 1, borderBottomColor: '#e4e7ea', paddingBottom: 8, marginBottom: 8 },

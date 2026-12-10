@@ -1,5 +1,6 @@
+import { Button } from '@rocket.chat/fuselage';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { ChatMessage } from '../types';
 import { Composer, useComposer } from './Composer';
@@ -149,32 +150,20 @@ export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenIn
 	return (
 		<KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
 			<View style={styles.header}>
-				<Pressable onPress={onBack}>
-					<Text style={styles.link}>{'< Rooms'}</Text>
-				</Pressable>
+				<Button icon='arrow-back' square size='small' onPress={onBack} />
 				<Pressable style={styles.titleButton} onPress={onOpenInfo}>
 					<Text style={styles.title} numberOfLines={1}>
 						{room.name}
 					</Text>
 				</Pressable>
-				<Pressable onPress={onOpenSearch}>
-					<Text style={styles.link}>Search</Text>
-				</Pressable>
-				<Pressable onPress={onOpenPinned}>
-					<Text style={styles.link}>Pinned</Text>
-				</Pressable>
-				<Pressable onPress={onOpenStarred}>
-					<Text style={styles.link}>Starred</Text>
-				</Pressable>
-				<Pressable onPress={onOpenDiscussions}>
-					<Text style={styles.link}>Discussions</Text>
-				</Pressable>
-				<Pressable onPress={onOpenNotifications}>
-					<Text style={styles.link}>Notifs</Text>
-				</Pressable>
-				<Pressable onPress={onOpenMembers}>
-					<Text style={styles.link}>Members</Text>
-				</Pressable>
+				<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.headerActions}>
+					<Button icon='magnifier' square size='small' onPress={onOpenSearch} />
+					<Button icon='pin' square size='small' onPress={onOpenPinned} />
+					<Button icon='star' square size='small' onPress={onOpenStarred} />
+					<Button icon='balloons' square size='small' onPress={onOpenDiscussions} />
+					<Button icon='bell' square size='small' onPress={onOpenNotifications} />
+					<Button icon='members' square size='small' onPress={onOpenMembers} />
+				</ScrollView>
 			</View>
 			<FlatList
 				style={styles.list}
@@ -235,8 +224,8 @@ export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenIn
 
 const styles = StyleSheet.create({
 	container: { flex: 1 },
-	header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 8 },
-	link: { fontSize: 15, color: '#1d74f5' },
+	header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 8 },
+	headerActions: { gap: 4, alignItems: 'center' },
 	titleButton: { flex: 1 },
 	title: { fontSize: 18, fontWeight: '700' },
 	list: { flex: 1 },

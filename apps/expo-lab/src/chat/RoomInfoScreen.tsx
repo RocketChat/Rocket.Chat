@@ -1,5 +1,6 @@
+import { Button } from '@rocket.chat/fuselage';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AppAvatar } from '../AppAvatar';
 import { roomAvatarUrl, useSDK, type ChatSDK, type RoomRef } from './sdk';
@@ -59,9 +60,7 @@ export function RoomInfoScreen({ room, onBack }: Props) {
 	return (
 		<View style={styles.container}>
 			<View style={styles.header}>
-				<Pressable onPress={onBack}>
-					<Text style={styles.link}>{`< ${room.name}`}</Text>
-				</Pressable>
+				<Button icon='arrow-back' square size='small' onPress={onBack} />
 				<Text style={styles.title}>Room Info</Text>
 			</View>
 			<ScrollView>
@@ -84,7 +83,7 @@ export function RoomInfoScreen({ room, onBack }: Props) {
 const styles = StyleSheet.create({
 	container: { flex: 1 },
 	header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 8 },
-	link: { fontSize: 15, color: '#1d74f5' },
+
 	title: { flex: 1, fontSize: 18, fontWeight: '700' },
 	top: { alignItems: 'center', gap: 8, paddingVertical: 16 },
 	name: { fontSize: 20, fontWeight: '700' },

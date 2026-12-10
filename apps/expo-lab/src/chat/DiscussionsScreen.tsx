@@ -1,3 +1,4 @@
+import { Button } from '@rocket.chat/fuselage';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -34,9 +35,7 @@ export function DiscussionsScreen({ room, onBack, onOpenRoom }: Props) {
 	return (
 		<View style={styles.container}>
 			<View style={styles.header}>
-				<Pressable onPress={onBack}>
-					<Text style={styles.link}>{'< Back'}</Text>
-				</Pressable>
+				<Button icon='arrow-back' square size='small' onPress={onBack} />
 				<Text style={styles.title}>Discussions</Text>
 			</View>
 			{loading && <ActivityIndicator />}
@@ -63,7 +62,7 @@ export function DiscussionsScreen({ room, onBack, onOpenRoom }: Props) {
 const styles = StyleSheet.create({
 	container: { flex: 1 },
 	header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 8 },
-	link: { fontSize: 15, color: '#1d74f5' },
+
 	title: { fontSize: 18, fontWeight: '700' },
 	row: { paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#cbced1' },
 	name: { fontSize: 16, fontWeight: '600' },

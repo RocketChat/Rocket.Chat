@@ -1,3 +1,4 @@
+import { Button } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -25,9 +26,7 @@ export function MessageListScreen({ room, title, messages, loading, emptyText, h
 	return (
 		<View style={styles.container}>
 			<View style={styles.header}>
-				<Pressable onPress={onBack}>
-					<Text style={styles.link}>{`< ${room.name}`}</Text>
-				</Pressable>
+				<Button icon='arrow-back' square size='small' onPress={onBack} />
 				<Text style={styles.title}>{title}</Text>
 			</View>
 			{header}
@@ -56,7 +55,7 @@ export function MessageListScreen({ room, title, messages, loading, emptyText, h
 const styles = StyleSheet.create({
 	container: { flex: 1 },
 	header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 8 },
-	link: { fontSize: 15, color: '#1d74f5' },
+
 	title: { flex: 1, fontSize: 18, fontWeight: '700' },
 	empty: { fontSize: 14, color: '#6c727a', textAlign: 'center', paddingVertical: 24 },
 });
