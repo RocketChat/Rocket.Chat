@@ -6,7 +6,7 @@ import { useConfinedNavigation } from './hooks/useConfinedNavigation';
 import { useStartConference } from './hooks/useStartConference';
 import { closeCallWindow } from './lib/callWindow';
 import { conferencePreflightMedia } from './lib/conferencePreflightMedia';
-import PageLoading from '../root/PageLoading';
+import PageLoading from '../../components/PageLoading';
 
 type ConferenceStartPageProps = {
 	rid: string;

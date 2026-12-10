@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import { createPortal } from 'react-dom';
 
 import OutermostErrorBoundary from './OutermostErrorBoundary';
-import PageLoading from './PageLoading';
+import PageLoading from '../../components/PageLoading';
 import { preloadedLazy } from '../../lib/preloadedLazy';
 import { queryClient } from '../../lib/queryClient';
 

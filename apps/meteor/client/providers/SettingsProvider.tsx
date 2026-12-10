@@ -9,11 +9,11 @@ import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo } from 'react';
 
 import { PublicSettingsCachedStore, PrivateSettingsCachedStore } from '../cachedStores';
+import PageLoading from '../components/PageLoading';
 import { useShowSettingAlerts } from '../hooks/useShowSettingAlerts';
 import { PrivateCachedStore } from '../lib/cachedStores/CachedStore';
 import { applyQueryOptions } from '../lib/cachedStores/applyQueryOptions';
 import { getCodeSettingError } from '../lib/utils/getCodeSettingError';
-import PageLoading from '../views/root/PageLoading';
 
 export type SettingsProviderProps = {
 	children?: ReactNode;
