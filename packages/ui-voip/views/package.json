@@ -1,4 +1,0 @@
-{
-	"main": "../dist/views/index.js",
-	"types": "../dist/views/index.d.ts"
-}

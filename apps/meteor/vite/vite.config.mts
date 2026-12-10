@@ -342,14 +342,17 @@ const findSourceOf = (root: string, declared: string | undefined): string | unde
 	return source ? [`${source}.ts`, `${source}.tsx`].map((file) => join(root, file)).find((file) => existsSync(file)) : undefined;
 };
 
-// A package's subpath entries (`@rocket.chat/x/window`), each with the source file it is built from.
-const findSubpathSources = (root: string) =>
-	readdirSync(root, { withFileTypes: true }).flatMap((dirent) => {
-		if (!dirent.isDirectory() || ['dist', 'src', 'node_modules'].includes(dirent.name)) return [];
-		const manifest = join(root, dirent.name, 'package.json');
-		if (!existsSync(manifest)) return [];
-		const entry = findSourceOf(root, JSON.parse(readFileSync(manifest, 'utf8')).main);
-		return entry ? [{ subpath: dirent.name, entry }] : [];
+type ExportTarget = string | { browser?: ExportTarget; import?: ExportTarget; default?: ExportTarget } | null | undefined;
+
+const exportedFile = (target: ExportTarget): string | undefined =>
+	typeof target === 'string' || !target ? (target ?? undefined) : exportedFile(target.browser ?? target.import ?? target.default);
+
+// A package's subpath entries (`@rocket.chat/x/window`), declared in its `exports`, each with the source file it is built from.
+const findSubpathSources = (root: string, exports: Record<string, ExportTarget> | undefined) =>
+	Object.entries(typeof exports === 'object' && exports ? exports : {}).flatMap(([key, target]) => {
+		if (!key.startsWith('./') || key.startsWith('./dist/') || key.includes('*')) return [];
+		const entry = findSourceOf(root, exportedFile(target));
+		return entry ? [{ subpath: key.slice(2), entry }] : [];
 	});
 
 const findWorkspaceSources = (): WorkspaceSource[] => {
@@ -363,13 +366,13 @@ const findWorkspaceSources = (): WorkspaceSource[] => {
 			const manifest = join(root, 'package.json');
 			if (!existsSync(manifest) || !existsSync(join(root, 'src'))) return [];
 
-			const { name, main, browser } = JSON.parse(readFileSync(manifest, 'utf8'));
+			const { name, main, browser, exports } = JSON.parse(readFileSync(manifest, 'utf8'));
 			if (distOnly.has(name)) return [];
 
 			const declared: string | undefined = typeof browser === 'string' ? browser : main;
 			const entry =
 				findSourceOf(root, declared) ?? ['src/index.ts', 'src/index.tsx'].map((file) => join(root, file)).find((file) => existsSync(file));
-			return [{ name, root, entry, subpaths: findSubpathSources(root) }];
+			return [{ name, root, entry, subpaths: findSubpathSources(root, exports) }];
 		}),
 	);
 };
