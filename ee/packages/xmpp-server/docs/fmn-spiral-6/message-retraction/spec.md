@@ -106,8 +106,9 @@ stored before ADR 0014. Native Q6: no lookup by origin id; the sender's id attri
 corrections do. Native R1 (an `<origin-id/>` on every outbound message) is not done: the `id`
 attribute already is the message's `_id`.
 
-Accepting an unlabelled retraction and relaying it under the retracted message's label (R3, R6) is
-an agent choice from hand tests H14 and H15, a gap until the PM confirms it.
+Accepting an unlabelled retraction and relaying it under the retracted message's label (R3, R6)
+comes from hand tests H14 and H15 (confirmed by the PM 2026-12-10). In a hosted room, clients
+retract only when the room stamps occupant ids ([occupant-id](../occupant-id/spec.md)).
 
 ## Out of scope
 

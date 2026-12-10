@@ -41,10 +41,10 @@ The service answers the `presence.probe` event the core already emits, through t
 `sendPresence` and status mapping native R1 uses. Resources are tracked in memory per remote user,
 keyed by resource, most recent last; the stored status is what Rocket.Chat shows.
 
-Agent choices, gaps until the PM confirms them: probes are answered only for direct-message
-partners, the same rule native R3 applies to subscriptions; the tracked resources do not survive a
-restart of the XMPP service, so until a contact's clients next send presence the stored status
-stands.
+Probes are answered only for direct-message partners, the same rule native R3 applies to
+subscriptions; the tracked resources do not survive a restart of the XMPP service, so until a
+contact's clients next send presence the stored status stands (both confirmed by the PM
+2026-12-10).
 
 ## Out of scope
 
