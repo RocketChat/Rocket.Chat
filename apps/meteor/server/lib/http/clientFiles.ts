@@ -15,7 +15,7 @@ type RootContext = Context<{ Bindings: HttpBindings }>;
 
 /**
  * The directory the web client's files are served from: `programs/client` in a server bundle, else the app's `public/`
- * when run by `meteor run`.
+ * under `yarn dev`.
  */
 export const clientFilesDir = (cwd = process.cwd()): string => {
 	const bundled = path.resolve(cwd, '../client');

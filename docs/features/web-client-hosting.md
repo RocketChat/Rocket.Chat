@@ -8,11 +8,12 @@ page and the page loads the client. This page explains how that works and how to
 `yarn build:client` (`apps/meteor/vite/buildForServer.mjs`) builds the client with `RC_CLIENT_TARGET=server` and
 copies:
 
-- `vite/dist/bundle` to `public/bundle`, which the server serves as static files;
-- `vite/dist/.vite/manifest.json` to `private/vite-manifest.json`.
+- `vite/dist/.vite/manifest.json` to `private/vite-manifest.json`, which the server reads;
+- the same manifest to `public/vite-manifest.json`, so the version Meteor computes from its client files changes with
+  every client build.
 
 `yarn build:ci` runs it before `meteor build`, so both end up in the server bundle. After `meteor build`, it copies
-`public/` to `bundle/programs/client` with `cp -RL`, following the symlinks into `node_modules`. The server serves the client's files from there, and from `public/` under `meteor run`
+`vite/dist` (the chunks and Vite's copy of `public/`), without `index.html`, to `bundle/programs/client`. The server serves the client's files from there, and from `public/` under `yarn dev`
 (see [HTTP server](http-server.md#client-files)). The Docker images strip the source maps from that directory.
 
 Meteor still builds a `web.browser` program, but its main module (`client/meteorShell.ts`) is empty: Meteor only
@@ -23,7 +24,7 @@ renders the page. Meteor bundles every CSS file under `client/` whether or not a
   `Custom_Script_*` scripts);
 - `__meteor_runtime_config__`, loaded from `/meteor_runtime_config.js` when the Content-Security-Policy is on;
 - `public/` assets, the `/assets/*` defaults and the livechat widget files, now served by the root app;
-- the new-version notice: the client files are in `public/`, so a new build changes the version Meteor publishes.
+- the new-version notice: the Vite manifest is in `public/`, so a new build changes the version Meteor publishes.
 
 At startup `server/lib/ui-master/clientEntry.ts` reads the manifest and adds to the page the client's stylesheets, a
 `modulepreload` for each chunk it imports up front, and its entry as a `<script type="module">`. No tag is inline, so
