@@ -1,6 +1,7 @@
 import type { BackgroundEffect } from '@rocket.chat/ui-conference/window';
 import type { LocalVideoTrack } from 'livekit-client';
 
+import { blurRadiusFor } from './blurRadius.js';
 import type { EffectSource } from './effectProcessor.js';
 import { EFFECT_START_LIMIT_MS, applyEffect, processorOf, startEffect } from './effectProcessor.js';
 
@@ -190,4 +191,27 @@ it('switches to a picture once a frame carries it', async () => {
 
 	expect(processorOf(track)?.effect).toEqual({ kind: 'preset', id: 'dusk' });
 	expect(mockLibrary.switches.at(-1)).toEqual({ mode: 'virtual-background', imagePath: 'blob:https://workspace/presets/dusk.jpg' });
+});
+
+it('follows a resolution change made during a switch that fails', async () => {
+	const track = fakeTrack();
+	const starting = startEffect(track, BLUR, sourceFor);
+	await jest.advanceTimersByTimeAsync(100);
+	await starting;
+
+	let loaded: (source: EffectSource) => void = () => undefined;
+	const switching = applyEffect(
+		track,
+		{ kind: 'preset', id: 'missing' },
+		() =>
+			new Promise<EffectSource>((resolve) => {
+				loaded = resolve;
+			}),
+	);
+	switching.catch(() => undefined);
+	await processorOf(track)?.matchFrameHeight(360);
+	loaded(source);
+
+	await expect(switching).rejects.toThrow('Failed to load background image');
+	expect(mockLibrary.switches.at(-1)).toEqual({ mode: 'background-blur', blurRadius: blurRadiusFor('medium', 360) });
 });

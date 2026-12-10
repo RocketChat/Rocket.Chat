@@ -179,6 +179,9 @@ export class EffectProcessor {
 
 	private frameHeight: number;
 
+	/** The camera's frame height as last told, which may be ahead of `frameHeight` while a switch is under way. */
+	private latestFrameHeight: number;
+
 	private switching = false;
 
 	private lastFrameAt = 0;
@@ -202,6 +205,7 @@ export class EffectProcessor {
 		this.current = effect;
 		this.options = options;
 		this.frameHeight = source.frameHeight;
+		this.latestFrameHeight = source.frameHeight;
 		const transformer = new Transformer({
 			...transformerOptionsFor(options),
 			assetPaths: { tasksVisionFileSet: source.assets.runtimeUrl, modelAssetPath: source.assets.modelUrl },
@@ -251,6 +255,8 @@ export class EffectProcessor {
 		} catch (err) {
 			// The library keeps the options it was last given, and a camera restart loads them again.
 			await this.processor.switchTo(this.options).catch(() => undefined);
+			this.switching = false;
+			await this.matchFrameHeight(this.latestFrameHeight).catch(() => undefined);
 			throw err;
 		} finally {
 			this.switching = false;
@@ -260,6 +266,7 @@ export class EffectProcessor {
 
 	/** Keeps a blur the same share of the picture when the camera's resolution changes. */
 	async matchFrameHeight(frameHeight: number): Promise<void> {
+		this.latestFrameHeight = frameHeight;
 		if (this.switching || this.current.kind !== 'blur' || frameHeight === this.frameHeight) {
 			return;
 		}
