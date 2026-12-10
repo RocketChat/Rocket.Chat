@@ -37,7 +37,8 @@ const LinearScaleElement = ({ className, block, context, surfaceRenderer }: Line
 							compact
 							size='small'
 							value={point}
-							onClick={action}
+							// `event.target` can be the label inside the button, which has no `value`.
+							onClick={(event) => action({ target: event.currentTarget })}
 						>
 							{surfaceRenderer.renderTextObject(
 								{
