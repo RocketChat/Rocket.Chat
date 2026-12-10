@@ -1,5 +1,5 @@
 import { Message, Room } from '@rocket.chat/core-services';
-import type { IUser } from '@rocket.chat/core-typings';
+import type { IUser, MessageTypesValues } from '@rocket.chat/core-typings';
 import { isRoomNativeFederated } from '@rocket.chat/core-typings';
 import { Integrations, Rooms, Subscriptions } from '@rocket.chat/models';
 import { Meteor } from 'meteor/meteor';
@@ -9,6 +9,7 @@ import { callbacks } from '../../../../server/lib/callbacks';
 import { roomCoordinator } from '../../../../server/lib/rooms/roomCoordinator';
 import { checkUsernameAvailability } from '../../../lib/server/functions/checkUsernameAvailability';
 import { notifyOnIntegrationChangedByChannels, notifyOnSubscriptionChangedByRoomId } from '../../../lib/server/lib/notifyListener';
+import { settings } from '../../../settings/server/cached';
 import { getValidRoomName } from '../../../utils/server/lib/getValidRoomName';
 
 const updateFName = async (rid: string, displayName: string): Promise<(UpdateResult | Document)[]> => {
@@ -74,7 +75,10 @@ export async function saveRoomName(
 		return;
 	}
 
-	const shouldAlert = sendMessage && !(Array.isArray(room.sysMes) && room.sysMes.includes('r'));
+	const hiddenSystemMessages = settings.get<MessageTypesValues[]>('Hide_System_Messages') ?? [];
+	const isRenameMessageHidden =
+		hiddenSystemMessages.includes('r') || (Array.isArray(room.sysMes) && room.sysMes.includes('r'));
+	const shouldAlert = sendMessage && !isRenameMessageHidden;
 
 	const isDiscussion = Boolean(room?.prid);
 

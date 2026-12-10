@@ -15,6 +15,7 @@ const notifyIntegrationChanged = sinon.stub();
 const runCallback = sinon.stub();
 const checkUsernameAvailability = sinon.stub();
 const getValidRoomName = sinon.stub();
+const getSetting = sinon.stub();
 
 const meteorErrorMock = class extends Error {};
 
@@ -39,6 +40,7 @@ const { saveRoomName } = p.noCallThru().load('./saveRoomName', {
 		notifyOnIntegrationChangedByChannels: notifyIntegrationChanged,
 		notifyOnSubscriptionChangedByRoomId: notifySubscriptionChanged,
 	},
+	'../../../settings/server/cached': { settings: { get: getSetting } },
 	'../../../utils/server/lib/getValidRoomName': { getValidRoomName },
 });
 
@@ -58,6 +60,7 @@ beforeEach(() => {
 		runCallback,
 		checkUsernameAvailability,
 		getValidRoomName,
+		getSetting,
 	]) {
 		stub.reset();
 	}
@@ -73,11 +76,21 @@ beforeEach(() => {
 	runCallback.resolves(undefined);
 	checkUsernameAvailability.resolves(true);
 	getValidRoomName.resolves('new-name');
+	getSetting.withArgs('Hide_System_Messages').returns([]);
 });
 
 describe('saveRoomName', () => {
 	it('persists the rename message without creating an alert when the room hides rename messages', async () => {
 		findRoom.resolves({ ...room, sysMes: ['r'] });
+
+		await saveRoomName('room-id', 'New name', user);
+
+		expect(updateSubscriptionNameAndAlert.calledOnceWith('room-id', 'new-name', 'New name', false)).to.equal(true);
+		expect(saveSystemMessage.calledOnceWith('r', 'room-id', 'New name', user)).to.equal(true);
+	});
+
+	it('persists the rename message without creating an alert when the global setting hides rename messages', async () => {
+		getSetting.withArgs('Hide_System_Messages').returns(['r']);
 
 		await saveRoomName('room-id', 'New name', user);
 
