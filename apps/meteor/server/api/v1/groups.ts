@@ -788,7 +788,7 @@ API.v1.get(
 
 		const unreads = this.queryParams.unreads === 'true';
 
-		const showThreadMessages = this.queryParams.showThreadMessages !== 'false';
+		const showThreadMessages = this.queryParams.showThreadMessages === 'true';
 
 		const result = await getChannelHistory({
 			rid: findResult.rid,

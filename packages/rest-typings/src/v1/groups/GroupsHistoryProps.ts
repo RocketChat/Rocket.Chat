@@ -9,7 +9,7 @@ export type GroupsHistoryProps = PaginatedRequest<
 		oldest?: string;
 		inclusive?: 'true' | 'false';
 		unreads?: 'true' | 'false';
-		showThreadMessages?: string;
+		showThreadMessages?: 'false' | 'true';
 	}
 >;
 const groupsHistoryPropsSchema = withGroupBaseProperties({
@@ -31,6 +31,7 @@ const groupsHistoryPropsSchema = withGroupBaseProperties({
 	},
 	showThreadMessages: {
 		type: 'string',
+		enum: ['false', 'true'],
 		nullable: true,
 	},
 	count: {
