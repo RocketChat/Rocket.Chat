@@ -1,8 +1,15 @@
 import type { ILivechatContact, Serialized } from '@rocket.chat/core-typings';
 import { OmnichannelSourceType } from '@rocket.chat/core-typings';
-import { Box, Select, States, StatesIcon, StatesTitle, Text, Throbber } from '@rocket.chat/fuselage';
+import { Select, States, StatesIcon, StatesTitle } from '@rocket.chat/fuselage';
 import { useLocalStorage } from '@rocket.chat/fuselage-hooks';
-import { VirtualizedScrollbars, ContextualbarContent, ContextualbarEmptyContent, useHasLicenseModule } from '@rocket.chat/ui-client';
+import {
+	VirtualizedScrollbars,
+	ContextualbarContent,
+	ContextualbarEmptyContent,
+	ContextualbarSection,
+	useHasLicenseModule,
+	ContextualbarSkeletonContent,
+} from '@rocket.chat/ui-client';
 import { useEndpoint, useSetModal } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import type { Key } from 'react';
@@ -11,6 +18,8 @@ import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 
 import ContactInfoHistoryItem from './ContactInfoHistoryItem';
+import ContextualbarListSummary from '../../../../../components/ContextualbarListSummary';
+import ListViewport from '../../../../../components/ListViewport';
 import { useItemListNavigation } from '../../../../../hooks/useItemListNavigation';
 import { useOmnichannelSource } from '../../../hooks/useOmnichannelSource';
 import AdvancedContactModal from '../../AdvancedContactModal';
@@ -69,61 +78,47 @@ const ContactInfoHistory = ({ contact, setChatId }: ContactInfoHistoryProps) => 
 	);
 
 	return (
-		<ContextualbarContent flush>
-			<Box
-				display='flex'
-				flexDirection='row'
-				padding={24}
-				borderBlockEndWidth='default'
-				borderBlockEndStyle='solid'
-				borderBlockEndColor='extra-light'
-				flexShrink={0}
-			>
-				<Box display='flex' flexDirection='row' flexGrow={1}>
-					<Select
-						aria-label={t('Filter')}
-						value={type}
-						onChange={handleChangeFilter}
-						placeholder={t('Filter')}
-						options={historyFilterOptions}
-						disabled={type === 'all' && data?.history.length === 0}
-					/>
-				</Box>
-			</Box>
-			{isLoading && (
-				<Box paddingInline={24} paddingBlock={12}>
-					<Throbber size='x12' />
-				</Box>
-			)}
-			{isError && (
-				<States>
-					<StatesIcon name='warning' variation='danger' />
-					<StatesTitle>{t('Something_went_wrong')}</StatesTitle>
-				</States>
-			)}
-			{data?.history.length === 0 && (
-				<ContextualbarEmptyContent icon='history' title={t('No_history_yet')} subtitle={t('No_history_yet_description')} />
-			)}
-			{!isError && data?.history && data.history.length > 0 && (
-				<>
-					<Box paddingInline={24} paddingBlock={12}>
-						<Text is='span' color='hint' fontScale='p2'>
+		<>
+			<ContextualbarSection>
+				<Select
+					aria-label={t('Filter')}
+					value={type}
+					onChange={handleChangeFilter}
+					placeholder={t('Filter')}
+					options={historyFilterOptions}
+					disabled={type === 'all' && data?.history.length === 0}
+				/>
+			</ContextualbarSection>
+			<ContextualbarContent flush spaced={!isLoading}>
+				{isLoading && <ContextualbarSkeletonContent />}
+				{isError && (
+					<States>
+						<StatesIcon name='warning' variation='danger' />
+						<StatesTitle>{t('Something_went_wrong')}</StatesTitle>
+					</States>
+				)}
+				{data?.history.length === 0 && (
+					<ContextualbarEmptyContent icon='history' title={t('No_history_yet')} subtitle={t('No_history_yet_description')} />
+				)}
+				{!isError && data?.history && data.history.length > 0 && (
+					<>
+						<ContextualbarListSummary>
 							{t('Showing_current_of_total', { current: data?.history.length, total: data?.total })}
-						</Text>
-					</Box>
-					<Box role='list' height='100%' overflow='hidden' flexShrink={1} ref={historyListRef}>
-						<VirtualizedScrollbars>
-							<Virtuoso
-								totalCount={data.history.length}
-								overscan={25}
-								data={data?.history}
-								itemContent={(index, data) => <ContactInfoHistoryItem key={index} onClick={() => setChatId(data._id)} {...data} />}
-							/>
-						</VirtualizedScrollbars>
-					</Box>
-				</>
-			)}
-		</ContextualbarContent>
+						</ContextualbarListSummary>
+						<ListViewport role='list' ref={historyListRef}>
+							<VirtualizedScrollbars>
+								<Virtuoso
+									totalCount={data.history.length}
+									overscan={25}
+									data={data?.history}
+									itemContent={(index, data) => <ContactInfoHistoryItem key={index} onClick={() => setChatId(data._id)} {...data} />}
+								/>
+							</VirtualizedScrollbars>
+						</ListViewport>
+					</>
+				)}
+			</ContextualbarContent>
+		</>
 	);
 };
 

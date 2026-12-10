@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/icons",
-	"version": "0.52.0-rc.0",
+	"version": "0.53.0",
 	"description": "Rocket.Chat's Icons",
 	"type": "module",
 	"exports": {
@@ -31,6 +31,9 @@
 	],
 	"scripts": {
 		"build": "node scripts/buildIcons.mjs",
+		"check:fill": "node scripts/checkFill.mjs",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix"
 	},

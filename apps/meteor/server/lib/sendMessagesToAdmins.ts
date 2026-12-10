@@ -1,6 +1,7 @@
 import type { IUser, IMessage } from '@rocket.chat/core-typings';
-import { Roles, Users } from '@rocket.chat/models';
+import { Users } from '@rocket.chat/models';
 
+import { getUsersInRole } from './authorization/getUsersInRole';
 import { SystemLogger } from './logger/system';
 import { notifyOnUserChangeAsync } from './notifyListener';
 import { createDirectMessage } from '../meteor-methods/messages/createDirectMessage';
@@ -39,11 +40,10 @@ export async function sendMessagesToAdmins({
 }): Promise<void> {
 	const fromUser = checkFrom ? await Users.findOneById(fromId, { projection: { _id: 1 } }) : true;
 
-	const users = await (await Roles.findUsersInRole('admin')).toArray();
-
 	const notifyAdmins: string[] = [];
 
-	for await (const adminUser of users) {
+	const admins = await getUsersInRole('admin');
+	for await (const adminUser of admins) {
 		if (fromUser) {
 			try {
 				const { rid } = await createDirectMessage([adminUser.username], fromId);

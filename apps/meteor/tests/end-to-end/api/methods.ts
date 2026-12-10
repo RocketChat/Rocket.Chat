@@ -466,6 +466,64 @@ describe('Meteor.methods', () => {
 				});
 		});
 
+		it("should throw an error if name isn't a string for a private room", async () => {
+			const res = await request
+				.post(methodCall('getRoomByTypeAndName'))
+				.set(testUserCredentials)
+				.send({
+					message: JSON.stringify({
+						method: 'getRoomByTypeAndName',
+						params: ['p', { $regex: `^${privateRoom.name?.slice(0, 7)}` }],
+						id: 'id',
+						msg: 'method',
+					}),
+				});
+
+			const parsedResponse = JSON.parse(res.body.message);
+
+			expect(parsedResponse).to.have.property('error');
+			expect(parsedResponse.error.error).to.equal('error-invalid-room');
+		});
+
+		it("should throw an error if name isn't a string for a public channel", async () => {
+			const res = await request
+				.post(methodCall('getRoomByTypeAndName'))
+				.set(testUserCredentials)
+				.send({
+					message: JSON.stringify({
+						method: 'getRoomByTypeAndName',
+						params: ['c', { $regex: `^${room.name?.slice(0, 7)}` }],
+						id: 'id',
+						msg: 'method',
+					}),
+				});
+
+			const parsedResponse = JSON.parse(res.body.message);
+
+			expect(parsedResponse).to.have.property('error');
+			expect(parsedResponse.error.error).to.equal('error-invalid-room');
+			expect(parsedResponse).to.not.have.property('result');
+		});
+
+		it("should throw an error if type isn't a string", async () => {
+			const res = await request
+				.post(methodCall('getRoomByTypeAndName'))
+				.set(testUserCredentials)
+				.send({
+					message: JSON.stringify({
+						method: 'getRoomByTypeAndName',
+						params: [{ $ne: 'x' }, privateRoom.name],
+						id: 'id',
+						msg: 'method',
+					}),
+				});
+
+			const parsedResponse = JSON.parse(res.body.message);
+
+			expect(parsedResponse).to.have.property('error');
+			expect(parsedResponse.error.error).to.equal('error-invalid-room');
+		});
+
 		it("should throw an error if the user doesn't have access to the room", (_t, done) => {
 			void request
 				.post(methodCall('getRoomByTypeAndName'))

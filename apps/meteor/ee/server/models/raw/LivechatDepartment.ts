@@ -1,7 +1,7 @@
 import type { ILivechatDepartment, RocketChatRecordDeleted, LivechatDepartmentDTO } from '@rocket.chat/core-typings';
 import type { ILivechatDepartmentModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
-import { LivechatDepartmentRaw } from '@rocket.chat/models';
-import type { Collection, Document, FindCursor, FindOptions, UpdateResult, Db, AggregationCursor } from 'mongodb';
+import { LivechatDepartmentRaw, type TrashStore } from '@rocket.chat/models';
+import type { Document, FindCursor, FindOptions, UpdateResult, Db, AggregationCursor } from 'mongodb';
 
 declare module '@rocket.chat/model-typings' {
 	interface ILivechatDepartmentModel {
@@ -17,7 +17,7 @@ declare module '@rocket.chat/model-typings' {
 }
 
 export class LivechatDepartmentEE extends LivechatDepartmentRaw implements ILivechatDepartmentModel {
-	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<ILivechatDepartment>>) {
+	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<ILivechatDepartment>>) {
 		super(db, trash);
 	}
 
@@ -61,11 +61,11 @@ export class LivechatDepartmentEE extends LivechatDepartmentRaw implements ILive
 	}
 
 	override findByParentId(parentId: string, options?: FindOptions<ILivechatDepartment>): FindCursor<ILivechatDepartment> {
-		return this.col.find({ parentId }, options);
+		return this.find({ parentId }, options);
 	}
 
 	override findAgentsByBusinessHourId(businessHourId: string): AggregationCursor<{ agentIds: string[] }> {
-		return this.col.aggregate<{ agentIds: string[] }>([
+		return this.aggregate<{ agentIds: string[] }>([
 			{
 				$match: {
 					businessHourId,

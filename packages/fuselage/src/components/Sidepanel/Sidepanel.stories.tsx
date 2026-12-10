@@ -1,12 +1,20 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
-import { Sidepanel, SidepanelSection, SidepanelHeader, SidepanelHeaderTitle, SidepanelList, SidepanelListItem } from '.';
+import {
+	Sidepanel,
+	SidepanelHeader,
+	SidepanelHeaderActions,
+	SidepanelHeaderTitle,
+	SidepanelList,
+	SidepanelListItem,
+	SidepanelSearch,
+} from '.';
 import {
 	Avatar,
 	Box,
 	Icon,
 	IconButton,
-	InputBox,
+	Sidebar,
 	SidebarItemTitle,
 	SidebarItemCol,
 	SidebarItemBadge,
@@ -47,33 +55,33 @@ const render: Story['render'] = (args) => (
 			<SidepanelHeaderTitle>Title Lorem Ipsum Indolor Ipsum Dolor Ipsum Ipsum</SidepanelHeaderTitle>
 			<IconButton icon='burger-menu' title='menu' />
 		</SidepanelHeader>
-		<SidepanelSection>
-			<InputBox type='text' placeholder='Search' endAddon={<Icon name='magnifier' size='x18' />} />
-		</SidepanelSection>
+		<SidepanelSearch placeholder='Search' />
 		<Box overflowY='auto' height='full'>
 			<SidepanelList>
 				{new Array(20).fill(null).map((_, index) => {
 					return (
 						<SidepanelListItem key={index}>
-							<SidebarItem level={2} href='#'>
+							<SidebarItem level={2} highlighted={index === 0} href='#'>
 								<SidebarItemCol>
 									<SidebarItemRow>
 										<SidebarItemAvatarWrapper>
 											<Avatar size='x20' url={leterAvatarUrls[index % 4]} alt='avatar' />
 										</SidebarItemAvatarWrapper>
-										<SidebarItemIcon highlighted={Boolean(index === 0)} icon='team' />
-										<SidebarItemTitle unread={Boolean(index === 0)}>{names[index % 10]}</SidebarItemTitle>
-										<SidebarItemTimestamp>11:22:21 AM</SidebarItemTimestamp>
+										<SidebarItemIcon icon='team' />
+										<SidebarItemTitle>{names[index % 10]}</SidebarItemTitle>
+										<SidebarItemTimestamp highlighted={false}>11:22:21 AM</SidebarItemTimestamp>
 									</SidebarItemRow>
 									<SidebarItemRow>
-										<SidebarItemContent unread={Boolean(index === 0)}>Lorem Ipsum Indolor Dolor Ipsum Ipsum</SidebarItemContent>
+										<SidebarItemContent>Lorem Ipsum Indolor Dolor Ipsum Ipsum</SidebarItemContent>
 										<Box display='flex' maxWidth='50%' flexShrink={1} flexGrow={0}>
 											<Tag role='button' icon={<Icon size='x12' name='team' />}>
 												Team title
 											</Tag>
 										</Box>
-										<SidebarItemBadge title='unread messages' children={index + 3} />
-										<SidebarItemMenu children={<MenuTemplate />} />
+										<SidebarItemBadge title='unread messages'>{index + 3}</SidebarItemBadge>
+										<SidebarItemMenu>
+											<MenuTemplate />
+										</SidebarItemMenu>
 									</SidebarItemRow>
 								</SidebarItemCol>
 							</SidebarItem>
@@ -87,4 +95,20 @@ const render: Story['render'] = (args) => (
 
 export const Default: Story = {
 	render,
+};
+
+export const InSidebar: Story = {
+	render: () => (
+		<Sidebar>
+			<SidepanelHeader>
+				<SidepanelHeaderTitle role='heading' aria-level={2}>
+					Inbox
+				</SidepanelHeaderTitle>
+				<SidepanelHeaderActions>
+					<IconButton icon='magnifier' size='small' title='Search' pressed />
+				</SidepanelHeaderActions>
+			</SidepanelHeader>
+			<SidepanelSearch variant='rooms-list' small placeholder='Search rooms' aria-label='Search rooms' />
+		</Sidebar>
+	),
 };

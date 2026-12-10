@@ -1,4 +1,4 @@
-import { Box, Tag } from '@rocket.chat/fuselage';
+import { Stack, Tag, Text } from '@rocket.chat/fuselage';
 
 import { useFormatDate } from '../../../../hooks/useFormatDate';
 
@@ -7,20 +7,20 @@ export type ReportReasonProps = { ind: number; uinfo: string | undefined; msg: s
 const ReportReason = ({ ind, uinfo, msg, ts }: ReportReasonProps) => {
 	const formatDate = useFormatDate();
 	return (
-		<Box display='flex' flexDirection='column' alignItems='flex-start' marginBlock='x8'>
+		<Stack gap='x4' align='start'>
 			<Tag variant='danger'>Report #{ind}</Tag>
-			<Box wordBreak='break-word' marginBlock='x4' fontSize='p2b'>
+			<Text fontScale='p2' breakWords>
 				{msg}
-			</Box>
-			<Box>
-				<Box is='span' fontWeight='700' color='font-info' fontSize='micro'>
+			</Text>
+			<Text is='p'>
+				<Text is='span' fontScale='micro' color='info'>
 					@{uinfo || 'rocket.cat'}
-				</Box>{' '}
-				<Box is='span' fontWeight='700' color='font-annotation' fontSize='micro'>
+				</Text>{' '}
+				<Text is='span' fontScale='micro' color='annotation'>
 					{formatDate(ts)}
-				</Box>
-			</Box>
-		</Box>
+				</Text>
+			</Text>
+		</Stack>
 	);
 };
 

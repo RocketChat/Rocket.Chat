@@ -1,4 +1,4 @@
-import { Box, Button, ButtonGroup, Callout } from '@rocket.chat/fuselage';
+import { Button, ButtonGroup, Callout } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { ContextualbarDialog, links, Page, PageContent, PageHeader } from '@rocket.chat/ui-client';
 import { useSetting, useRouteParameter, useRouter } from '@rocket.chat/ui-contexts';
@@ -15,6 +15,7 @@ import SettingsPage from './ABACSettingTab/SettingsPage';
 import AdminABACTabs from './AdminABACTabs';
 import { useABACTabPermissions } from './hooks/useABACTabPermissions';
 import { useIsABACAvailable } from './hooks/useIsABACAvailable';
+import PageHeaderNotice from '../../../components/PageHeaderNotice';
 import { useExternalLink } from '../../../hooks/useExternalLink';
 import { useLdapSync } from '../../../hooks/useLdapSync';
 
@@ -68,7 +69,7 @@ const AdminABACPage = ({ shouldShowWarning }: AdminABACPageProps) => {
 					</ButtonGroup>
 				</PageHeader>
 				{shouldShowWarning && (
-					<Box marginInline={24} marginBlock={16}>
+					<PageHeaderNotice>
 						<Callout type='warning' title={t('ABAC_automatically_disabled_callout')}>
 							<Trans
 								i18nKey='ABAC_automatically_disabled_callout_description'
@@ -81,7 +82,7 @@ const AdminABACPage = ({ shouldShowWarning }: AdminABACPageProps) => {
 								}}
 							/>
 						</Callout>
-					</Box>
+					</PageHeaderNotice>
 				)}
 				<AdminABACTabs />
 				<PageContent>

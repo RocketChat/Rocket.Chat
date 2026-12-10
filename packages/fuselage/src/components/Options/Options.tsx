@@ -1,25 +1,24 @@
 import type { ComponentType, MouseEventHandler, ReactNode } from 'react';
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef } from 'react';
 
 import { prevent } from '../../helpers/prevent';
-import type { ElementProps } from '../../types/ElementProps';
-import { Box, type BoxProps } from '../Box';
 import { ItemDivider } from '../Item';
 import { Option, OptionHeader } from '../Option';
 import { PopoverSurface } from '../PopoverSurface';
 import { Scrollable } from '../Scrollable';
 import type { OptionType } from './OptionType';
 import OptionsEmpty from './OptionsEmpty';
+import OptionsList from './OptionsList';
+import OptionsRoot, { type OptionsRootProps } from './OptionsRoot';
 
-export type OptionsProps<TValue extends string | number = string | number, TLabel = ReactNode> = Omit<
-	ElementProps<HTMLElement>,
-	'onSelect'
-> & {
-	maxHeight?: BoxProps['maxHeight'];
+export type OptionsProps<TValue extends string | number = string | number, TLabel = ReactNode> = Omit<OptionsRootProps, 'onSelect'> & {
+	/** How tall the list grows before it scrolls: 144px unless stated, 200px, or as tall as its options. */
+	maxHeight?: 'x144' | 'x200' | 'max-content';
 	multiple?: boolean;
 	options: OptionType<TValue, TLabel>[];
 	cursor: number;
 	renderItem?: ComponentType<{
+		id?: string;
 		role?: string;
 		label: TLabel;
 		value: TValue;
@@ -39,7 +38,7 @@ export type OptionsProps<TValue extends string | number = string | number, TLabe
  * An input for selection of options.
  */
 function Options<TValue extends string | number = string | number, TLabel = ReactNode>({
-	maxHeight = 'x144',
+	maxHeight,
 	multiple,
 	renderEmpty: EmptyComponent = OptionsEmpty,
 	options,
@@ -51,20 +50,25 @@ function Options<TValue extends string | number = string | number, TLabel = Reac
 	...props
 }: OptionsProps<TValue, TLabel>) {
 	const liRef = useRef<HTMLElement>(null);
+	const optionIdPrefix = useId();
 
 	useLayoutEffect(() => {
 		if (!liRef.current) {
 			return;
 		}
 		const { current } = liRef;
-		const li = current?.querySelector<HTMLLIElement>('.rcx-option--focus, .rcx-item--focused');
+		const li = current.querySelector<HTMLElement>(`[id="${optionIdPrefix}-${cursor}"]`);
 		if (!li) {
 			return;
 		}
 		if (li.offsetTop + li.clientHeight > current.scrollTop + current.clientHeight || li.offsetTop - li.clientHeight < current.scrollTop) {
 			current.scrollTop = li.offsetTop;
 		}
-	}, [cursor]);
+	}, [cursor, optionIdPrefix]);
+
+	const activeType = options[cursor]?.[4];
+	const activeDescendant =
+		options[cursor] && activeType !== 'heading' && activeType !== 'divider' ? `${optionIdPrefix}-${cursor}` : undefined;
 
 	const optionsMemoized = useMemo(
 		() =>
@@ -77,6 +81,7 @@ function Options<TValue extends string | number = string | number, TLabel = Reac
 					default:
 						return (
 							<OptionComponent
+								id={`${optionIdPrefix}-${i}`}
 								role='option'
 								label={label}
 								onMouseDown={(e) => {
@@ -94,32 +99,31 @@ function Options<TValue extends string | number = string | number, TLabel = Reac
 						);
 				}
 			}),
-		[options, cursor, onSelect, OptionComponent],
+		[options, cursor, onSelect, OptionComponent, optionIdPrefix],
 	);
 
 	return (
-		<Box rcx-options {...props}>
+		<OptionsRoot {...props}>
 			<PopoverSurface>
 				<Scrollable vertical smooth>
-					<Box
+					<OptionsList
 						ref={liRef}
-						borderRadius='medium'
-						backgroundColor='light'
-						maxHeight={maxHeight}
+						is='ol'
+						cap={maxHeight ?? 'x144'}
+						modifiers={maxHeight && maxHeight !== 'x144' ? [maxHeight] : []}
 						onMouseDown={prevent}
 						onClick={prevent}
-						is='ol'
-						aria-multiselectable={multiple || true}
+						aria-multiselectable={!!multiple}
 						role='listbox'
 						id={id}
-						aria-activedescendant={options?.[cursor]?.[0] ? String(options?.[cursor]?.[0]) : undefined}
+						aria-activedescendant={activeDescendant}
 					>
 						{!options.length && <EmptyComponent customEmpty={customEmpty} />}
 						{optionsMemoized}
-					</Box>
+					</OptionsList>
 				</Scrollable>
 			</PopoverSurface>
-		</Box>
+		</OptionsRoot>
 	);
 }
 

@@ -1,7 +1,6 @@
 import {
 	Button,
 	Modal,
-	Box,
 	ModalHeader,
 	ModalHeaderText,
 	ModalTagline,
@@ -11,6 +10,8 @@ import {
 	ModalHeroImage,
 	ModalFooter,
 	ModalFooterControllers,
+	Stack,
+	Text,
 } from '@rocket.chat/fuselage';
 import { useOutsideClick } from '@rocket.chat/fuselage-hooks';
 import { useRouter } from '@rocket.chat/ui-contexts';
@@ -53,10 +54,12 @@ const EnterpriseDepartmentsModal = ({ closeModal }: { closeModal: () => void }) 
 			</ModalHeader>
 			<ModalContent>
 				<ModalHeroImage src='/images/departments.svg' />
-				<Box fontScale='h3' marginBlockEnd='x24'>
-					{t('Premium_Departments_title')}
-				</Box>
-				{t('Premium_Departments_description_upgrade')}
+				<Stack gap='x24'>
+					<Text is='p' fontScale='h3'>
+						{t('Premium_Departments_title')}
+					</Text>
+					<Text is='p'>{t('Premium_Departments_description_upgrade')}</Text>
+				</Stack>
 			</ModalContent>
 			<ModalFooter>
 				<ModalFooterControllers>

@@ -20,6 +20,12 @@ import RoomMenu from '../RoomMenu';
 import SidebarItemBadges from '../badges/SidebarItemBadges';
 import { useUnreadDisplay } from '../hooks/useUnreadDisplay';
 
+export type RoomListRowDraft = {
+	/** Absent for the room's own draft. */
+	tmid?: string;
+	text: string;
+};
+
 type RoomListRowProps = {
 	t: TFunction;
 	viewMode: RoomListItemViewMode;
@@ -30,11 +36,14 @@ type RoomListRowProps = {
 	userId?: string;
 
 	room: SubscriptionWithRoom;
+	/** The unfinished message this row stands for: it opens where the message is and previews it. */
+	draft?: RoomListRowDraft;
 	id?: string;
 	/* @deprecated */
 	style?: AllHTMLAttributes<HTMLElement>['style'];
 
 	selected?: boolean;
+	dragging?: boolean;
 
 	videoConfActions?: {
 		[action: string]: () => void;
@@ -43,8 +52,10 @@ type RoomListRowProps = {
 
 const SidebarItemTemplateWithData = ({
 	room,
+	draft,
 	id,
 	selected,
+	dragging,
 	style,
 	viewMode,
 	showAvatar,
@@ -56,7 +67,8 @@ const SidebarItemTemplateWithData = ({
 }: RoomListRowProps) => {
 	const { sidebar } = useLayout();
 
-	const href = roomCoordinator.getRouteLink(room.t, room) || '';
+	const roomHref = roomCoordinator.getRouteLink(room.t, room) || '';
+	const href = draft?.tmid && roomHref ? `${roomHref}/thread/${draft.tmid}` : roomHref;
 	const title = roomCoordinator.getRoomName(room.t, room) || '';
 
 	const dmUserId = getUidDirectMessage(room, userId);
@@ -69,9 +81,11 @@ const SidebarItemTemplateWithData = ({
 	const isIncomingCall = Boolean(videoConfActions);
 	const iconLabel = useRoomIconLabel(room, isIncomingCall);
 
-	const titleIcon = getSubscriptionDraft(room) ? (
-		<Icon name='pencil' size='x12' title={room.draft ? t('Draft') : t('Thread_draft')} />
-	) : undefined;
+	const isThreadDraft = draft ? Boolean(draft.tmid) : !room.draft;
+	const titleIcon =
+		draft || getSubscriptionDraft(room) ? (
+			<Icon name='pencil' size='x12' title={isThreadDraft ? t('Thread_draft') : t('Draft')} />
+		) : undefined;
 
 	const actions = useMemo(
 		() =>
@@ -99,8 +113,8 @@ const SidebarItemTemplateWithData = ({
 	const isQueued = isOmnichannelRoom(room) && room.status === 'queued';
 	const { enabled: isPriorityEnabled } = useOmnichannelPriorities();
 
-	const message = viewMode === 'extended' && getMessagePreview(room, lastMessage, t);
-	const subtitle = message ? <span className='message-body--unstyled' dangerouslySetInnerHTML={{ __html: message }} /> : null;
+	const message = viewMode === 'extended' && (draft?.text || getMessagePreview(room, lastMessage, t));
+	const subtitle = message ? <span className='message-body--unstyled'>{message}</span> : null;
 
 	return (
 		<RoomListItem
@@ -111,6 +125,7 @@ const SidebarItemTemplateWithData = ({
 			data-unread={highlighted}
 			highlighted={highlighted}
 			selected={selected}
+			dragging={dragging}
 			aria-current={selected ? 'page' : undefined}
 			href={href}
 			onClick={() => {
@@ -153,7 +168,17 @@ function safeDateNotEqualCheck(a: Date | string | undefined, b: Date | string | 
 	return new Date(a).toISOString() !== new Date(b).toISOString();
 }
 
-const keys: (keyof RoomListRowProps)[] = ['id', 'style', 'viewMode', 'showAvatar', 'formatTime', 'selected', 't', 'videoConfActions'];
+const keys: (keyof RoomListRowProps)[] = [
+	'id',
+	'style',
+	'viewMode',
+	'showAvatar',
+	'formatTime',
+	'selected',
+	'dragging',
+	't',
+	'videoConfActions',
+];
 
 export default memo(SidebarItemTemplateWithData, (prevProps, nextProps) => {
 	if (keys.some((key) => prevProps[key] !== nextProps[key])) {
@@ -165,6 +190,9 @@ export default memo(SidebarItemTemplateWithData, (prevProps, nextProps) => {
 	}
 
 	if (prevProps.room._id !== nextProps.room._id) {
+		return false;
+	}
+	if (prevProps.draft !== nextProps.draft) {
 		return false;
 	}
 	if (prevProps.room._updatedAt?.toISOString() !== nextProps.room._updatedAt?.toISOString()) {

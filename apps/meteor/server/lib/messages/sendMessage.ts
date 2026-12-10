@@ -11,6 +11,7 @@ import { hasPermissionAsync } from '../authorization/hasPermission';
 import { FileUpload } from '../media/file-upload';
 import { validateCustomMessageFields } from '../messaging/validateCustomMessageFields';
 import { notifyOnRoomChangedById } from '../notifyListener';
+import { reportInvalidBlocks } from '../uikit/reportInvalidBlocks';
 
 export type SendMessageOptions = {
 	upsert?: boolean;
@@ -86,7 +87,7 @@ const validateAttachmentsActions = (attachmentActions: any) => {
 	});
 };
 
-const validateAttachment = (attachment: any) => {
+const validateAttachment = (attachment: { fields?: unknown[]; actions?: unknown[] }) => {
 	validateFieldsWhenPresent(attachment, {
 		color: isString,
 		text: isString,
@@ -232,6 +233,8 @@ export const sendMessage = async function (user: any, message: any, room: any, o
 		}
 	}
 
+	reportInvalidBlocks(message.blocks, { where: 'message', rid: room._id, userId: user._id });
+
 	message = await Message.beforeSave({ message, room, user, previewUrls, parseUrls: message.parseUrls });
 
 	if (!message) {
@@ -269,5 +272,6 @@ export const sendMessage = async function (user: any, message: any, room: any, o
 
 	void notifyOnRoomChangedById(message.rid);
 
+	// oxlint-disable-next-line typescript/no-unsafe-return -- `message` is a legacy any-typed parameter (see the file TODO) and callers rely on that
 	return message;
 };

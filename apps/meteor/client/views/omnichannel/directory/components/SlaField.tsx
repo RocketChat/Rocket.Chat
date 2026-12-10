@@ -1,11 +1,8 @@
-import { Box } from '@rocket.chat/fuselage';
-import { FormSkeleton } from '@rocket.chat/ui-client';
+import { FormSkeleton, InfoPanelField, InfoPanelLabel, InfoPanelText, useHasLicenseModule } from '@rocket.chat/ui-client';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import Field from '../../components/Field';
 import Info from '../../components/Info';
-import Label from '../../components/Label';
 import { useSlaInfo } from '../hooks/useSlaInfo';
 
 export type SlaFieldProps = {
@@ -14,23 +11,33 @@ export type SlaFieldProps = {
 
 const SlaField = ({ id }: SlaFieldProps) => {
 	const { t } = useTranslation();
+	const { data: isEnterprise = false } = useHasLicenseModule('livechat-enterprise');
 	const { data, isLoading, isError } = useSlaInfo(id);
 	const slaFieldId = useId();
+
+	if (!isEnterprise) {
+		return null;
+	}
 
 	if (isLoading) {
 		return <FormSkeleton />;
 	}
 
 	if (isError || !data) {
-		return <Box marginBlockStart={16}>{t('Custom_Field_Not_Found')}</Box>;
+		return (
+			<InfoPanelField>
+				<InfoPanelLabel>{t('SLA_Policy')}</InfoPanelLabel>
+				<InfoPanelText>{t('Unavailable')}</InfoPanelText>
+			</InfoPanelField>
+		);
 	}
 
 	const { name } = data;
 	return (
-		<Field>
-			<Label id={slaFieldId}>{t('SLA_Policy')}</Label>
+		<InfoPanelField>
+			<InfoPanelLabel id={slaFieldId}>{t('SLA_Policy')}</InfoPanelLabel>
 			<Info aria-labelledby={slaFieldId}>{name}</Info>
-		</Field>
+		</InfoPanelField>
 	);
 };
 

@@ -1,11 +1,12 @@
 import type { Card } from '@rocket.chat/fuselage';
-import { useTranslation, useRouter } from '@rocket.chat/ui-contexts';
+import { useRouter } from '@rocket.chat/ui-contexts';
 import type { ComponentProps } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { GenericCard, GenericCardButton } from '../../../components/GenericCard';
 
 const JoinRoomsCard = (props: Omit<ComponentProps<typeof Card>, 'type'>) => {
-	const t = useTranslation();
+	const { t } = useTranslation();
 
 	const router = useRouter();
 	const handleDirectory = (): void => {
@@ -21,7 +22,6 @@ const JoinRoomsCard = (props: Omit<ComponentProps<typeof Card>, 'type'>) => {
 					{t('Open_directory')}
 				</GenericCardButton>,
 			]}
-			width='x340'
 			{...props}
 		/>
 	);

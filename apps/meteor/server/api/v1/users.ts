@@ -1,6 +1,7 @@
 import { hashLoginToken } from '@rocket.chat/account-utils';
 import { ClientSafeError, Presence, Team, isClientSafeError } from '@rocket.chat/core-services';
-import type { IExportOperation, ILoginToken, IPersonalAccessToken, IUser, UserStatus } from '@rocket.chat/core-typings';
+import type { IExportOperation, ILoginToken, IPersonalAccessToken, IUser } from '@rocket.chat/core-typings';
+import { UserStatus } from '@rocket.chat/core-typings';
 import { Users, Subscriptions, Sessions, OAuthAccessTokens, OAuthRefreshTokens, OAuthAuthCodes } from '@rocket.chat/models';
 import {
 	ajv,
@@ -43,6 +44,7 @@ import { getUserForCheck, emailCheck } from '../../lib/2fa/code';
 import { resetTOTP } from '../../lib/2fa/functions/resetTOTP';
 import { codesRemainingTotp, disableTotp, enableTotp, regenerateTotpCodes, validateTotpTempToken } from '../../lib/2fa/functions/totp';
 import { UserChangedAuditStore } from '../../lib/auditServerEvents/userChanged';
+import { triggerPostUserCreated } from '../../lib/auth/triggerPostUserCreated';
 import { hasAllPermissionAsync, hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { i18n } from '../../lib/i18n';
 import { SystemLogger } from '../../lib/logger/system';
@@ -186,7 +188,7 @@ API.v1
 			userWithoutUsername: true,
 			body: isUsersUpdateOwnBasicInfoParamsPOST,
 			rateLimiterOptions: {
-				numRequestsAllowed: 1,
+				numRequestsAllowed: 5,
 				intervalTimeInMS: 60000,
 			},
 			response: {
@@ -403,12 +405,18 @@ API.v1
 			const newUserId = await saveUser(this.userId, this.bodyParams);
 			const userId = typeof newUserId !== 'string' ? this.userId : newUserId;
 
-			if (this.bodyParams.customFields) {
-				await saveCustomFieldsWithoutValidation(userId, this.bodyParams.customFields);
-			}
+			try {
+				if (this.bodyParams.customFields) {
+					await saveCustomFieldsWithoutValidation(userId, this.bodyParams.customFields);
+				}
 
-			if (typeof this.bodyParams.active !== 'undefined') {
-				await executeSetUserActiveStatus(this.userId, userId, this.bodyParams.active);
+				if (typeof this.bodyParams.active !== 'undefined') {
+					await executeSetUserActiveStatus(this.userId, userId, this.bodyParams.active);
+				}
+			} finally {
+				if (typeof newUserId === 'string') {
+					void triggerPostUserCreated(newUserId, this.user);
+				}
 			}
 
 			const { fields } = await this.parseJsonQuery();
@@ -711,7 +719,7 @@ API.v1.addRoute(
 
 			const hidden = await getUsersHiddenFrom(this.userId);
 
-			const actualSort = sort ? { ...sort } : { username: 1 };
+			const actualSort: Record<string, 1 | -1> = sort ? { ...sort } : { username: 1 };
 
 			if (sort?.status) {
 				actualSort.active = sort.status;
@@ -722,54 +730,16 @@ API.v1.addRoute(
 				actualSort.nameInsensitive = sort.name;
 			}
 
-			const limit =
-				count !== 0
-					? [
-							{
-								$limit: count,
-							},
-						]
-					: [];
-
-			const result = await Users.col
-				.aggregate<{ sortedResults: IUser[]; totalCount: { total: number }[] }>([
-					{
-						$match: nonEmptyQuery,
-					},
-					{
-						$project: {
-							...inclusiveFields,
-							...(includeCustomFields && { customFields: 1 }),
-						},
-					},
-					{
-						$addFields: {
-							nameInsensitive: {
-								$toLower: '$name',
-							},
-						},
-					},
-					{
-						$facet: {
-							sortedResults: [
-								{
-									$sort: actualSort,
-								},
-								{
-									$skip: offset,
-								},
-								...limit,
-							],
-							totalCount: [{ $group: { _id: null, total: { $sum: 1 } } }],
-						},
-					},
-				])
-				.toArray();
-
 			const {
 				sortedResults: users,
 				totalCount: [{ total } = { total: 0 }],
-			} = result[0];
+			} = await Users.findPaginatedWithCaseInsensitiveName(
+				nonEmptyQuery,
+				{ ...inclusiveFields, ...(includeCustomFields && { customFields: 1 }) },
+				actualSort,
+				offset,
+				count,
+			);
 
 			return API.v1.success({
 				users: redactHiddenUsers(users, hidden),
@@ -1017,20 +987,24 @@ API.v1.post(
 			return API.v1.failure('Error creating user');
 		}
 
-		// Now set their username
-		const { fields } = await this.parseJsonQuery();
-		await setUsernameWithValidation(userId, this.bodyParams.username);
+		try {
+			// Now set their username
+			const { fields } = await this.parseJsonQuery();
+			await setUsernameWithValidation(userId, this.bodyParams.username);
 
-		const user = await Users.findOneById(userId, { projection: fields });
-		if (!user) {
-			return API.v1.failure('User not found');
+			const user = await Users.findOneById(userId, { projection: fields });
+			if (!user) {
+				return API.v1.failure('User not found');
+			}
+
+			if (this.bodyParams.customFields) {
+				await saveCustomFields(userId, this.bodyParams.customFields);
+			}
+
+			return API.v1.success({ user });
+		} finally {
+			void triggerPostUserCreated(userId);
 		}
-
-		if (this.bodyParams.customFields) {
-			await saveCustomFields(userId, this.bodyParams.customFields);
-		}
-
-		return API.v1.success({ user });
 	},
 );
 
@@ -1222,7 +1196,7 @@ API.v1.get(
 	async function action() {
 		const user = await Users.findOneById(this.userId);
 		if (user?.settings) {
-			const { preferences = {} } = user?.settings;
+			const { preferences = {} } = user.settings;
 			preferences.language = user?.language;
 
 			return API.v1.success({
@@ -2128,9 +2102,9 @@ API.v1
 
 			// If status is missing (message-only update), keep the user's chosen status (statusDefault),
 			// not the computed status — otherwise a transient auto-away/offline gets pinned as a manual claim.
-			const effectiveStatus = status || user.statusDefault || ('online' as UserStatus);
+			const effectiveStatus = status || user.statusDefault || UserStatus.ONLINE;
 
-			if (effectiveStatus === 'offline' && !settings.get('Accounts_AllowInvisibleStatusOption')) {
+			if (effectiveStatus === UserStatus.OFFLINE && !settings.get('Accounts_AllowInvisibleStatusOption')) {
 				throw new ClientSafeError('error-status-not-allowed', 'Invisible status is disabled', {
 					method: 'users.setStatus',
 				});
@@ -2389,6 +2363,6 @@ settings.watch<number>('Rate_Limiter_Limit_RegisterUser', (value) => {
 type UsersEndpoints = ExtractRoutesFromAPI<typeof usersEndpoints>;
 
 declare module '@rocket.chat/rest-typings' {
-	// oxlint-disable-next-line @typescript-eslint/no-empty-interface
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
 	interface Endpoints extends UsersEndpoints {}
 }

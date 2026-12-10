@@ -26,6 +26,8 @@ const require = createRequire(import.meta.url);
 const runtimeModule = join(dirname(fileURLToPath(import.meta.url)), 'StaticBox.ts');
 const virtualPrefix = 'virtual:rcx-static-box/';
 
+type Component = 'Box';
+
 // The `Box`-only props that render as class names.
 const boxOnlyClassNames: Record<string, (value: unknown) => string> = {
 	animated: () => 'rcx-box--animated',
@@ -36,7 +38,12 @@ const boxOnlyClassNames: Record<string, (value: unknown) => string> = {
 
 const boxOnlyClassName = (name: string, value: unknown): string | undefined => {
 	if (!value) return undefined;
-	if (name.startsWith('rcx-')) return value === true ? name : `${name}-${value}`;
+	if (name.startsWith('rcx-')) {
+		if (value === true) {
+			return name;
+		}
+		return typeof value === 'string' || typeof value === 'number' ? `${name}-${value}` : undefined;
+	}
 	return boxOnlyClassNames[name]?.(value);
 };
 
@@ -85,17 +92,18 @@ const walk = (node: unknown, visit: (node: Node) => void): void => {
 	}
 };
 
-// Renders the `Box`es of the production build whose styling props are literals
-// without the `Box` runtime: their styles are compiled into a stylesheet,
-// and `StaticBox` renders the element with the class names `Box` would give it.
+// Renders the `Box` of the production build whose styling props are literals
+// without their runtime: their styles are compiled into a stylesheet,
+// and `StaticBox` renders the element with the class names it would give it.
 export const staticBox = ({ report = false }: { report?: boolean } = {}): Plugin => {
 	const { extractStylingProps } = require('@rocket.chat/fuselage') as {
 		extractStylingProps: (props: Record<string, unknown>) => [Record<string, unknown>, ((arg?: unknown) => string) | undefined];
 	};
 
-	const { createClassName, escapeName, transpile } = require('@rocket.chat/css-in-js');
-	const { createLogicalPropertiesMiddleware } = require('@rocket.chat/stylis-logical-props-middleware');
-	const { middleware, prefixer, stringify } = require('stylis');
+	const { createClassName, escapeName, transpile } = require('@rocket.chat/css-in-js') as typeof import('@rocket.chat/css-in-js');
+	const { createLogicalPropertiesMiddleware } =
+		require('@rocket.chat/stylis-logical-props-middleware') as typeof import('@rocket.chat/stylis-logical-props-middleware');
+	const { middleware, prefixer, stringify } = require('stylis') as typeof import('stylis');
 
 	const transpileMiddleware = middleware([
 		createLogicalPropertiesMiddleware({
@@ -107,6 +115,15 @@ export const staticBox = ({ report = false }: { report?: boolean } = {}): Plugin
 	]);
 
 	const isStylingProp = (name: string) => !(name in extractStylingProps({ [name]: undefined })[0]);
+
+	const isTracked = (name: string) => isStylingProp(name) || isBoxOnlyProp(name);
+
+	// The stylesheet content and class names of a `Box` for its static props.
+	const render = (props: Record<string, unknown>) => {
+		const content = extractStylingProps(props)[1]?.();
+
+		return { content, classNames: Object.entries(props).map(([name, value]) => boxOnlyClassName(name, value)) };
+	};
 
 	const stylesheets = new Map<string, string>();
 	const diagnostics: Diagnostic[] = [];
@@ -151,7 +168,7 @@ export const staticBox = ({ report = false }: { report?: boolean } = {}): Plugin
 				});
 			};
 
-			let box: string | undefined;
+			const components = new Map<string, Component>();
 
 			for (const statement of program.body as Node[]) {
 				if (
@@ -164,21 +181,23 @@ export const staticBox = ({ report = false }: { report?: boolean } = {}): Plugin
 
 				for (const specifier of statement.specifiers) {
 					if (specifier.type === 'ImportSpecifier' && specifier.imported.name === 'Box' && specifier.importKind !== 'type') {
-						box = specifier.local.name;
+						components.set(specifier.local.name, specifier.imported.name);
 					}
 				}
 			}
 
-			if (!box) return null;
+			if (!components.size) return null;
 
 			const edits: { start: number; end: number; text: string }[] = [];
 			const imports = new Set<string>();
 			const hoisted: string[] = [];
 
 			walk(program, (node) => {
-				if (node.type !== 'JSXElement' || node.openingElement.name.type !== 'JSXIdentifier' || node.openingElement.name.name !== box) {
-					return;
-				}
+				if (node.type !== 'JSXElement' || node.openingElement.name.type !== 'JSXIdentifier') return;
+
+				const component = components.get(node.openingElement.name.name);
+
+				if (!component) return;
 
 				boxes++;
 
@@ -197,7 +216,7 @@ export const staticBox = ({ report = false }: { report?: boolean } = {}): Plugin
 
 					const { name } = attribute.name;
 
-					if (!isStylingProp(name) && !isBoxOnlyProp(name)) continue;
+					if (!isTracked(name)) continue;
 
 					// A spread can only be overridden by the props that follow it, which `StaticBox` can't tell apart from the
 					// props it spreads when it falls back to `Box`.
@@ -252,7 +271,7 @@ export const staticBox = ({ report = false }: { report?: boolean } = {}): Plugin
 				compiled++;
 				if (conditionals.length) conditional++;
 
-				const tag = '__RcxStaticBox';
+				const tag = `__RcxStatic${component}`;
 				let variant = '';
 
 				// One variant per combination of the conditional props; bit `j` of the index is set when the test of
@@ -265,8 +284,7 @@ export const staticBox = ({ report = false }: { report?: boolean } = {}): Plugin
 						props[name] = values[(index >> j) & 1];
 					});
 
-					const content = extractStylingProps(props)[1]?.();
-					const classNames = Object.entries(props).map(([name, value]) => boxOnlyClassName(name, value));
+					const { content, classNames } = render(props);
 
 					if (content) {
 						const className = createClassName(content);
@@ -278,7 +296,7 @@ export const staticBox = ({ report = false }: { report?: boolean } = {}): Plugin
 
 					const className = classNames.filter(Boolean).join(' ');
 
-					return className ? { __rcxClassName: className, __rcxBoxProps: props } : {};
+					return className ? { __rcxClassName: className, __rcxProps: props } : {};
 				});
 
 				if (variants.some((variant) => variant.__rcxClassName)) {

@@ -1,7 +1,6 @@
 import {
 	Accordion,
 	AccordionItem,
-	Box,
 	Button,
 	ButtonGroup,
 	Callout,
@@ -10,6 +9,7 @@ import {
 	FieldHint,
 	FieldLabel,
 	FieldRow,
+	Stack,
 	Text,
 	ToggleSwitch,
 } from '@rocket.chat/fuselage';
@@ -24,10 +24,12 @@ import {
 import { useToastMessageDispatch, useSettingsDispatch } from '@rocket.chat/ui-contexts';
 import type { ChangeEvent } from 'react';
 import { Fragment } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import ContentColumn from '../../../components/ContentColumn';
 import { useEditableSetting } from '../EditableSettingsContext';
+import FeaturePreviewImage from './layout/FeaturePreviewImage';
 import Setting from '../settings/Setting';
 import SettingsGroupPageSkeleton from '../settings/SettingsGroupPage/SettingsGroupPageSkeleton';
 
@@ -37,24 +39,22 @@ const AdminFeaturePreviewPage = () => {
 	const allowFeaturePreviewSetting = useEditableSetting('Accounts_AllowFeaturePreview');
 	const { features } = useDefaultSettingFeaturePreviewList();
 
-	const {
-		watch,
-		formState: { isDirty },
-		setValue,
-		handleSubmit,
-		reset,
-	} = useForm({
+	const { control, setValue, handleSubmit, reset } = useForm({
 		defaultValues: { featuresPreview: features },
 	});
-	const { featuresPreview } = watch();
+	const { isDirty } = useFormState({ control });
+	const featuresPreview = useWatch({ control, name: 'featuresPreview' });
 	const dispatch = useSettingsDispatch();
 
 	const handleSave = async () => {
 		try {
+			if (!allowFeaturePreviewSetting) {
+				throw new Error('Setting Accounts_AllowFeaturePreview not found');
+			}
 			const featuresToBeSaved = featuresPreview.map((feature) => ({ name: feature.name, value: feature.value }));
 
 			await dispatch([
-				{ _id: allowFeaturePreviewSetting!._id, value: allowFeaturePreviewSetting!.value },
+				{ _id: allowFeaturePreviewSetting._id, value: allowFeaturePreviewSetting.value },
 				{ _id: 'Accounts_Default_User_Preferences_featuresPreview', value: JSON.stringify(featuresToBeSaved) },
 			]);
 			dispatchToastMessage({ type: 'success', message: t('Preferences_saved') });
@@ -81,40 +81,40 @@ const AdminFeaturePreviewPage = () => {
 		<Page>
 			<PageHeader title={t('Feature_preview')} />
 			<PageScrollableContentWithShadow>
-				<Box maxWidth='x600' width='full' alignSelf='center'>
-					<Box display='flex' flexDirection='column' gap={24} paddingBlock={24}>
+				<ContentColumn padded>
+					<Stack gap='x24'>
 						<Text fontScale='p1'>{t('Feature_preview_admin_page_description')}</Text>
 						<Callout>{t('Feature_preview_page_callout')}</Callout>
 						<Callout>{t('Feature_preview_admin_page_callout')}</Callout>
 						<Setting settingId='Accounts_AllowFeaturePreview' sectionChanged={allowFeaturePreviewSetting.changed} />
-					</Box>
-					<Accordion>
-						{grouppedFeaturesPreview?.map(([group, features], index) => (
-							<AccordionItem defaultExpanded={index === 0} key={group} title={t(group)}>
-								<FieldGroup>
-									{features.map((feature) => (
-										<Fragment key={feature.name}>
-											<Field>
-												<FieldRow>
-													<FieldLabel htmlFor={feature.name}>{t(feature.i18n)}</FieldLabel>
-													<ToggleSwitch
-														id={feature.name}
-														checked={feature.value}
-														name={feature.name}
-														onChange={handleFeatures}
-														disabled={feature.disabled || !allowFeaturePreviewSetting.value}
-													/>
-												</FieldRow>
-												{feature.description && <FieldHint>{t(feature.description)}</FieldHint>}
-											</Field>
-											{feature.imageUrl && <Box is='img' width='100%' height='auto' marginBlockStart={16} src={feature.imageUrl} alt='' />}
-										</Fragment>
-									))}
-								</FieldGroup>
-							</AccordionItem>
-						))}
-					</Accordion>
-				</Box>
+						<Accordion>
+							{grouppedFeaturesPreview?.map(([group, features], index) => (
+								<AccordionItem defaultExpanded={index === 0} key={group} title={t(group)}>
+									<FieldGroup>
+										{features.map((feature) => (
+											<Fragment key={feature.name}>
+												<Field>
+													<FieldRow>
+														<FieldLabel htmlFor={feature.name}>{t(feature.i18n)}</FieldLabel>
+														<ToggleSwitch
+															id={feature.name}
+															checked={feature.value}
+															name={feature.name}
+															onChange={handleFeatures}
+															disabled={feature.disabled || !allowFeaturePreviewSetting.value}
+														/>
+													</FieldRow>
+													{feature.description && <FieldHint>{t(feature.description)}</FieldHint>}
+												</Field>
+												{feature.imageUrl && <FeaturePreviewImage src={feature.imageUrl} />}
+											</Fragment>
+										))}
+									</FieldGroup>
+								</AccordionItem>
+							))}
+						</Accordion>
+					</Stack>
+				</ContentColumn>
 			</PageScrollableContentWithShadow>
 			<PageFooter isDirty={isDirty || allowFeaturePreviewSetting.changed}>
 				<ButtonGroup>

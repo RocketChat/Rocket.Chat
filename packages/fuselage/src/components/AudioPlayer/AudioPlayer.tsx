@@ -1,70 +1,33 @@
-import { useMergedRefs, useResizeObserver } from '@rocket.chat/fuselage-hooks';
-import type { RefAttributes, TrackHTMLAttributes } from 'react';
+import { useMergedRefs } from '@rocket.chat/fuselage-hooks';
+import type { HTMLAttributes, RefAttributes, TrackHTMLAttributes } from 'react';
 import { useState, useRef } from 'react';
 
-import { Box } from '../..';
+import AudioPlayerBox from './AudioPlayerBox';
 import AudioPlayerControls from './AudioPlayerControls';
+import { forceDownload, getDurationForInfinityDurationAudioFile } from './download';
 import { useOwnerDocument } from '../../contexts';
-
-function forceDownload(ownerDocument: Document, url: string, fileName?: string) {
-	const xhr = new XMLHttpRequest();
-	xhr.open('GET', url, true);
-	xhr.responseType = 'blob';
-	xhr.onload = function () {
-		const urlCreator = window.URL || window.webkitURL;
-		const imageUrl = urlCreator.createObjectURL(this.response);
-		const tag = ownerDocument.createElement('a');
-		tag.href = imageUrl;
-		if (fileName) {
-			tag.download = fileName;
-		}
-		ownerDocument.body.appendChild(tag);
-		tag.click();
-		ownerDocument.body.removeChild(tag);
-	};
-	xhr.send();
-}
-
-const getDurationForInfinityDurationAudioFile = (src: string, callback: (duration: number) => void) => {
-	const audioElement = new Audio();
-	audioElement.src = src;
-
-	audioElement.addEventListener('loadedmetadata', () => {
-		const { duration } = audioElement;
-		if (duration === Infinity) {
-			audioElement.currentTime = 1e101;
-			return;
-		}
-
-		return callback(duration);
-	});
-
-	audioElement.addEventListener('durationchange', () => {
-		if (audioElement.duration === Infinity) {
-			return;
-		}
-		callback(audioElement.duration);
-		audioElement.remove();
-	});
-};
 
 /**
  * A Fuselage’s custom AudioPlayer.
  */
-export type AudioPlayerProps = RefAttributes<HTMLAudioElement> & {
-	src: string;
-	type?: string;
-	maxPlaybackSpeed?: number;
-	minPlaybackSpeed?: number;
-	playbackSpeedStep?: number;
-	download?: boolean;
-	playLabel?: string;
-	pauseLabel?: string;
-	audioPlaybackRangeLabel?: string;
-	changePlaybackSpeedLabel?: string;
-	downloadAudioFileLabel?: string;
-	trackProps?: TrackHTMLAttributes<HTMLTrackElement>;
-};
+export type AudioPlayerProps = RefAttributes<HTMLAudioElement> &
+	Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'is' | 'style'> & {
+		src: string;
+		type?: string;
+		maxPlaybackSpeed?: number;
+		minPlaybackSpeed?: number;
+		playbackSpeedStep?: number;
+		download?: boolean;
+		playLabel?: string;
+		pauseLabel?: string;
+		audioPlaybackRangeLabel?: string;
+		changePlaybackSpeedLabel?: string;
+		downloadAudioFileLabel?: string;
+		loadingLabel?: string;
+		errorLabel?: string;
+		retryLabel?: string;
+		trackProps?: TrackHTMLAttributes<HTMLTrackElement>;
+	};
 
 const AudioPlayer = ({
 	ref,
@@ -79,7 +42,12 @@ const AudioPlayer = ({
 	audioPlaybackRangeLabel = 'Audio Playback Range',
 	changePlaybackSpeedLabel = 'Change Playback Speed',
 	downloadAudioFileLabel = 'Download Audio File',
+	loadingLabel,
+	errorLabel,
+	retryLabel,
 	trackProps,
+	className,
+	...props
 }: AudioPlayerProps) => {
 	const audioRef = useRef<HTMLAudioElement>(null);
 	const refs = useMergedRefs(ref, audioRef);
@@ -87,7 +55,8 @@ const AudioPlayer = ({
 	const [currentTime, setCurrentTime] = useState(0);
 	const [durationTime, setDurationTime] = useState(0);
 	const [playbackSpeed, setPlaybackSpeed] = useState(1);
-	const { ref: containerRef } = useResizeObserver();
+	const [loading, setLoading] = useState(false);
+	const [error, setError] = useState(false);
 
 	const handlePlay = () => {
 		const isPlaying = audioRef.current?.paused;
@@ -120,25 +89,20 @@ const AudioPlayer = ({
 	const { document: ownerDocument } = useOwnerDocument();
 
 	return (
-		<Box
-			borderWidth='default'
-			backgroundColor='tint'
-			borderColor='extra-light'
-			paddingBlock={12}
-			paddingInlineEnd={8}
-			paddingInlineStart={16}
-			borderRadius='medium'
-			width='100%'
-			maxWidth='x300'
-			ref={containerRef}
-			display='flex'
-			alignItems='center'
-		>
+		<AudioPlayerBox className={className} attributes={props}>
 			<AudioPlayerControls
 				isPlaying={isPlaying}
 				currentTime={currentTime}
 				durationTime={durationTime}
 				playbackSpeed={playbackSpeed}
+				loading={loading}
+				error={error}
+				onRetry={() => {
+					setIsPlaying(false);
+					setLoading(false);
+					setError(false);
+					audioRef.current?.load();
+				}}
 				onTogglePlay={handlePlay}
 				onSeek={(time) => {
 					if (audioRef.current) {
@@ -160,6 +124,9 @@ const AudioPlayer = ({
 				audioPlaybackRangeLabel={audioPlaybackRangeLabel}
 				changePlaybackSpeedLabel={changePlaybackSpeedLabel}
 				downloadAudioFileLabel={downloadAudioFileLabel}
+				loadingLabel={loadingLabel}
+				errorLabel={errorLabel}
+				retryLabel={retryLabel}
 			/>
 			<audio
 				style={{ display: 'none' }}
@@ -167,6 +134,7 @@ const AudioPlayer = ({
 					setCurrentTime((e.target as HTMLAudioElement).currentTime);
 				}}
 				onLoadedMetadata={(e) => {
+					setError(false);
 					const { duration } = e.target as HTMLAudioElement;
 
 					if (duration !== Infinity) {
@@ -176,6 +144,10 @@ const AudioPlayer = ({
 					getDurationForInfinityDurationAudioFile(src, setDurationTime);
 				}}
 				onEnded={() => setIsPlaying(false)}
+				onWaiting={() => setLoading(true)}
+				onCanPlay={() => setLoading(false)}
+				onPlaying={() => setLoading(false)}
+				onError={() => setError(true)}
 				ref={refs}
 				preload='metadata'
 				onRateChange={(e) => {
@@ -189,10 +161,11 @@ const AudioPlayer = ({
 				}}
 				controls
 			>
-				<source src={src} type={type} />
+				{/* A failed <source> fires `error` on itself, not on the <audio> element. */}
+				<source src={src} type={type} onError={() => setError(true)} />
 				<track kind='captions' {...trackProps} />
 			</audio>
-		</Box>
+		</AudioPlayerBox>
 	);
 };
 

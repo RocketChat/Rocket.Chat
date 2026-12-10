@@ -6,12 +6,10 @@ const mockSettingsStore = new Map<string, unknown>([['API_Enable_Rate_Limiter', 
 
 jest.mock('meteor/meteor', () => ({ Meteor: {} }), { virtual: true });
 jest.mock('../lib/http/httpServer', () => ({ httpApp: jest.requireActual('@rocket.chat/http-router').createRootApp() }));
-jest.mock('meteor/rate-limit', () => ({ RateLimiter: jest.fn() }), { virtual: true });
 jest.mock('meteor/accounts-base', () => ({ Accounts: { _accountData: {} as Record<string, unknown> } }), { virtual: true });
 jest.mock('meteor/ddp', () => ({ DDP: {} }), { virtual: true });
 jest.mock('meteor/ddp-common', () => ({ DDPCommon: {} }), { virtual: true });
 jest.mock('meteor/facts-base', () => ({ Facts: { incrementServerFact: () => undefined } }), { virtual: true });
-jest.mock('meteor/email', () => ({ Email: {} }), { virtual: true });
 
 jest.mock('../../rocketchat.info', () => ({ Info: { version: '0.0.0' } }));
 
@@ -24,8 +22,6 @@ jest.mock('../settings', () => ({
 		getByRegexp: jest.fn(() => []),
 	},
 }));
-
-jest.mock('@rocket.chat/models', () => ({}));
 
 const { ClientSafeError } = jest.requireActual<typeof import('@rocket.chat/core-services')>('@rocket.chat/core-services');
 jest.requireActual('./api');

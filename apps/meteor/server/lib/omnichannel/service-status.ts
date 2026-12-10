@@ -1,5 +1,6 @@
 import type { ILivechatAgent, ILivechatDepartment, SelectedAgent } from '@rocket.chat/core-typings';
-import { Users, LivechatDepartmentAgents, LivechatDepartment } from '@rocket.chat/models';
+import { Users, LivechatDepartment } from '@rocket.chat/models';
+import { getDepartmentAgentUsernames } from '@rocket.chat/omni-core';
 import type { FindCursor } from 'mongodb';
 
 import { checkOnlineForDepartment, getOnlineForDepartment } from './departmentsLib';
@@ -83,7 +84,8 @@ export async function checkOnlineAgents(department?: string, agent?: { agentId: 
 
 async function countBotAgents(department?: string) {
 	if (department) {
-		return LivechatDepartmentAgents.countBotsForDepartment(department);
+		const departmentUsernames = await getDepartmentAgentUsernames(department);
+		return departmentUsernames.length ? Users.countBotAgents(departmentUsernames) : 0;
 	}
 
 	return Users.countBotAgents();

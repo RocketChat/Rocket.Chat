@@ -1,6 +1,14 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IOmnichannelBusinessUnit, IOmnichannelServiceLevelAgreements, IUser, ILivechatTag } from '@rocket.chat/core-typings';
-import { Users, OmnichannelServiceLevelAgreements, LivechatTag, LivechatUnitMonitors, LivechatUnit } from '@rocket.chat/models';
+import {
+	Users,
+	OmnichannelServiceLevelAgreements,
+	LivechatTag,
+	LivechatUnitMonitors,
+	LivechatUnit,
+	LivechatDepartment,
+	LivechatRooms,
+} from '@rocket.chat/models';
 import { getUnitsFromUser } from '@rocket.chat/omni-core-ee';
 
 import { updateSLAInquiries } from './Helper';
@@ -8,6 +16,46 @@ import { removeSLAFromRooms } from './SlaHelper';
 import { callbacks } from '../../../../server/lib/callbacks';
 import { addUserRolesAsync } from '../../../../server/lib/roles/addUserRoles';
 import { removeUserFromRolesAsync } from '../../../../server/lib/roles/removeUserFromRoles';
+
+async function linkUnitMonitorsAndDepartments(
+	unitId: IOmnichannelBusinessUnit['_id'],
+	ancestors: string[],
+	monitors: { monitorId: string; username: string }[],
+	departments: { departmentId: string }[],
+) {
+	const savedMonitors = await LivechatUnitMonitors.findByUnitId(unitId)
+		.map(({ monitorId }) => monitorId)
+		.toArray();
+	const monitorsToSave = monitors.map(({ monitorId }) => monitorId);
+
+	for (const monitorId of savedMonitors) {
+		if (!monitorsToSave.includes(monitorId)) {
+			await LivechatUnitMonitors.removeByUnitIdAndMonitorId(unitId, monitorId);
+		}
+	}
+
+	for (const { monitorId, username } of monitors) {
+		await LivechatUnitMonitors.saveMonitor({ monitorId, unitId, username });
+	}
+
+	const savedDepartments = await LivechatDepartment.findByParentId(unitId, { projection: { _id: 1 } })
+		.map(({ _id }) => _id)
+		.toArray();
+	const departmentsToSave = departments.map(({ departmentId }) => departmentId);
+
+	for (const departmentId of savedDepartments) {
+		if (!departmentsToSave.includes(departmentId)) {
+			await LivechatDepartment.removeDepartmentFromUnit(departmentId);
+		}
+	}
+
+	const unitAncestors = [unitId, ...ancestors];
+	for (const departmentId of departmentsToSave) {
+		await LivechatDepartment.addDepartmentToUnit(departmentId, unitId, unitAncestors);
+	}
+
+	await LivechatRooms.associateRoomsWithDepartmentToUnit(departmentsToSave, unitId);
+}
 
 export const LivechatEnterprise = {
 	async addMonitor(username: string) {
@@ -59,6 +107,10 @@ export const LivechatEnterprise = {
 			throw new ClientSafeError('unit-not-found', 'Unit not found', { method: 'livechat:removeUnit' });
 		}
 
+		await LivechatUnitMonitors.removeByUnitId(_id);
+		await LivechatUnit.removeParentAndAncestorById(_id);
+		await LivechatRooms.removeUnitAssociationFromRooms(_id);
+
 		return result;
 	},
 
@@ -94,12 +146,13 @@ export const LivechatEnterprise = {
 			{ projection: { _id: 1, username: 1 } },
 		).toArray();
 
-		const monitors = validUserMonitors.map(({ _id: monitorId, username }) => ({
-			monitorId,
-			username: username!,
-		}));
+		const monitors = validUserMonitors.flatMap(({ _id: monitorId, username }) => (username ? [{ monitorId, username }] : []));
 
-		return LivechatUnit.createOrUpdateUnit(_id, unitData, ancestors, monitors, unitDepartments);
+		const unit = await LivechatUnit.createOrUpdateUnit(_id, unitData, monitors, unitDepartments);
+
+		await linkUnitMonitorsAndDepartments(unit._id, ancestors, monitors, unitDepartments);
+
+		return unit;
 	},
 
 	async removeTag(_id: string) {
@@ -149,7 +202,7 @@ export const LivechatEnterprise = {
 
 	async removeSLA(executedBy: string, _id: string) {
 		const removedResult = await OmnichannelServiceLevelAgreements.removeById(_id);
-		if (!removedResult || removedResult.deletedCount !== 1) {
+		if (removedResult?.deletedCount !== 1) {
 			throw new Error(`SLA with id ${_id} not found`);
 		}
 

@@ -11,6 +11,7 @@ import {
 	isUserNativeFederated,
 } from '@rocket.chat/core-typings';
 import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
+import type { DeleteOptions } from 'mongodb';
 
 import { getNameForDMs } from './getNameForDMs';
 import { FederationActions } from './hooks/BeforeFederationActions';
@@ -61,7 +62,7 @@ export class RoomService extends ServiceClassInternal implements IRoomService {
 
 		const roomNames = getNameForDMs([...roomMembers, ...(updatedNames ?? [])]);
 
-		for await (const sub of subs) {
+		for (const sub of subs) {
 			// don't update the name if the user is invited but hasn't accepted yet
 			if (!ignoreStatusFromSubs?.includes(sub._id) && sub.status === 'INVITED') {
 				continue;
@@ -165,6 +166,12 @@ export class RoomService extends ServiceClassInternal implements IRoomService {
 		return getValidRoomName(displayName, roomId, options);
 	}
 
+	async getUserRoomIds(uid: IUser['_id']): Promise<IRoom['_id'][]> {
+		return Subscriptions.findByUserId(uid, { projection: { rid: 1 } })
+			.map(({ rid }) => rid)
+			.toArray();
+	}
+
 	async saveRoomTopic(
 		roomId: string,
 		roomTopic: string | undefined,
@@ -175,7 +182,7 @@ export class RoomService extends ServiceClassInternal implements IRoomService {
 	}
 
 	async getRouteLink(room: AtLeast<IRoom, '_id' | 't' | 'name'>): Promise<string | boolean> {
-		return roomCoordinator.getRouteLink(room.t as string, { rid: room._id, name: room.name });
+		return roomCoordinator.getRouteLink(room.t, { rid: room._id, name: room.name });
 	}
 
 	/**
@@ -273,7 +280,7 @@ export class RoomService extends ServiceClassInternal implements IRoomService {
 			return; // 'user' role essentially
 		}
 
-		for await (const currentRole of sub.roles) {
+		for (const currentRole of sub.roles) {
 			if (currentRole === 'owner') {
 				await removeRoomOwner(fromUserId, roomId, userId);
 				return;
@@ -289,6 +296,47 @@ export class RoomService extends ServiceClassInternal implements IRoomService {
 				return;
 			}
 		}
+	}
+
+	async addSubscription(room: IRoom, user: IUser, extraData?: Partial<ISubscription>) {
+		const result = await Subscriptions.createWithRoomAndUser(room, user, extraData);
+		await Rooms.incUsersCountById(room._id, 1);
+		if (!['d', 'l'].includes(room.t)) {
+			await Users.addRoomByUserId(user._id, room._id);
+		}
+
+		return result;
+	}
+
+	async removeSubscription(rid: IRoom['_id'], uid: IUser['_id']) {
+		const deletedSubscription = await Subscriptions.removeByRoomIdAndUserId(rid, uid);
+		if (deletedSubscription) {
+			await Rooms.incUsersCountById(rid, -1);
+		}
+		await Users.removeRoomByUserId(uid, rid);
+
+		return deletedSubscription;
+	}
+
+	async removeUserSubscriptions(uid: IUser['_id']) {
+		const roomIds = await Subscriptions.findByUserId(uid, { projection: { rid: 1 } })
+			.map(({ rid }) => rid)
+			.toArray();
+		const removedCount = await Subscriptions.removeByUserId(uid);
+		if (removedCount) {
+			await Rooms.incUsersCountNotDMsByIds(roomIds, -1);
+		}
+		await Users.removeAllRoomsByUserId(uid);
+	}
+
+	async removeRoomSubscriptions(rid: IRoom['_id'], options?: DeleteOptions & { onTrash: (doc: ISubscription) => void }) {
+		const result = await Subscriptions.removeByRoomId(rid, options);
+		if (result.deletedCount) {
+			await Rooms.incUsersCountByIds([rid], -result.deletedCount, { session: options?.session });
+		}
+		await Users.removeRoomByRoomId(rid, { session: options?.session });
+
+		return result;
 	}
 
 	async createUserSubscription({
@@ -314,7 +362,7 @@ export class RoomService extends ServiceClassInternal implements IRoomService {
 	}): Promise<string | undefined> {
 		const autoTranslateConfig = getSubscriptionAutotranslateDefaultConfig(userToBeAdded);
 
-		const { insertedId } = await Subscriptions.createWithRoomAndUser(room, userToBeAdded, {
+		const { insertedId } = await this.addSubscription(room, userToBeAdded, {
 			ts,
 			open: !createAsHidden,
 			alert: createAsHidden ? false : !skipAlertSound,
@@ -323,7 +371,7 @@ export class RoomService extends ServiceClassInternal implements IRoomService {
 			groupMentions: 0,
 			...(roles && { roles }),
 			...(status && { status }),
-			...(inviter && { inviter: { _id: inviter._id, username: inviter.username!, ...(inviter.name && { name: inviter.name }) } }),
+			...(inviter?.username && { inviter: { _id: inviter._id, username: inviter.username, ...(inviter.name && { name: inviter.name }) } }),
 			...autoTranslateConfig,
 			...getDefaultSubscriptionPref(userToBeAdded),
 			// `name` is optional for users, so fall back to the username like `getNameForDMs` does

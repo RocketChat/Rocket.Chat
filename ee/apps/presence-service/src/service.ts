@@ -1,4 +1,4 @@
-import { api, getConnection, getTrashCollection } from '@rocket.chat/core-services';
+import { api, getConnection } from '@rocket.chat/core-services';
 import { cronJobs } from '@rocket.chat/cron';
 import { registerServiceModels } from '@rocket.chat/models';
 import { startBroker } from '@rocket.chat/network-broker';
@@ -12,7 +12,7 @@ void (async () => {
 
 	startTracing({ service: 'presence-service', db: client });
 
-	registerServiceModels(db, await getTrashCollection());
+	registerServiceModels(db);
 
 	await cronJobs.start(db);
 

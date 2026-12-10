@@ -1,5 +1,5 @@
-import type { AvailableAgentsAggregation, ILivechatDepartmentAgents } from '@rocket.chat/core-typings';
-import type { DeleteResult, FindCursor, Document, UpdateResult, Filter, AggregationCursor } from 'mongodb';
+import type { ILivechatDepartmentAgents } from '@rocket.chat/core-typings';
+import type { DeleteResult, FindCursor, Document, UpdateResult, AggregationCursor } from 'mongodb';
 
 import type { FindPaginated, IBaseModel } from './IBaseModel';
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
@@ -37,16 +37,15 @@ export interface ILivechatDepartmentAgentsModel extends IBaseModel<ILivechatDepa
 	removeByAgentId(agentId: string): Promise<DeleteResult>;
 	getNextAgentForDepartment(
 		departmentId: ILivechatDepartmentAgents['departmentId'],
-		isLivechatEnabledWhenAgentIdle?: boolean,
+		onlineUsernames: string[],
+		unavailableUsernames: string[],
 		ignoreAgentId?: ILivechatDepartmentAgents['agentId'],
-		extraQuery?: Filter<AvailableAgentsAggregation>,
-		acceptChatsWithNoAgents?: boolean,
-	): Promise<Pick<ILivechatDepartmentAgents, '_id' | 'agentId' | 'departmentId' | 'username'> | null | undefined>;
-	countBotsForDepartment(departmentId: string): Promise<number>;
+	): Promise<Pick<ILivechatDepartmentAgents, '_id' | 'agentId' | 'departmentId' | 'username'> | null>;
 	getNextBotForDepartment(
 		departmentId: ILivechatDepartmentAgents['departmentId'],
+		botUsernames: string[],
 		ignoreAgentId?: ILivechatDepartmentAgents['agentId'],
-	): Promise<Pick<ILivechatDepartmentAgents, '_id' | 'agentId' | 'departmentId' | 'username'> | null | undefined>;
+	): Promise<Pick<ILivechatDepartmentAgents, '_id' | 'agentId' | 'departmentId' | 'username'> | null>;
 	replaceUsernameOfAgentByUserId(userId: string, username: string): Promise<UpdateResult | Document>;
 	countByDepartmentId(departmentId: string): Promise<number>;
 	disableAgentsByDepartmentId(departmentId: string): Promise<UpdateResult | Document>;

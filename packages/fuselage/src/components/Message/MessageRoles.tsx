@@ -1,7 +1,10 @@
-import type { HTMLAttributes } from 'react';
+import { cx } from '../../helpers/composeClassNames';
+import ItemRow, { type ItemRowProps } from '../Item/ItemRow';
 
-export type MessageRolesProps = HTMLAttributes<HTMLDivElement>;
+export type MessageRolesProps = ItemRowProps;
 
-const MessageRoles = (props: MessageRolesProps) => <div className='rcx-box rcx-box--full rcx-message-header__roles' {...props} />;
+const MessageRoles = ({ className, ...props }: MessageRolesProps) => (
+	<ItemRow {...props} className={cx('rcx-message-header__roles', className)} />
+);
 
 export default MessageRoles;

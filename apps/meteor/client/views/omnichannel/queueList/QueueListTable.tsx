@@ -1,5 +1,5 @@
 import { UserStatus } from '@rocket.chat/core-typings';
-import { Box, Pagination } from '@rocket.chat/fuselage';
+import { Pagination } from '@rocket.chat/fuselage';
 import { useMediaQuery } from '@rocket.chat/fuselage-hooks';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
 import {
@@ -10,19 +10,20 @@ import {
 	GenericTableRow,
 	GenericTableCell,
 	GenericTableLoadingRow,
+	usePaginatedQuery,
 	usePagination,
 	useSort,
 	GenericNoResults,
 } from '@rocket.chat/ui-client';
-import { useTranslation, useEndpoint } from '@rocket.chat/ui-contexts';
-import { useQuery } from '@tanstack/react-query';
+import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { QueueListFilter } from './QueueListFilter';
+import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
 
 const QueueListTable = () => {
-	const t = useTranslation();
-	const { current, itemsPerPage, setItemsPerPage: onSetItemsPerPage, setCurrent: onSetCurrent, ...paginationProps } = usePagination();
+	const { t } = useTranslation();
 	const { sortBy, sortDirection, setSort } = useSort<'servedBy' | 'department' | 'total' | 'status'>('servedBy');
 
 	const [filters, setFilters] = useState<{
@@ -68,11 +69,8 @@ const QueueListTable = () => {
 			includeOfflineAgents?: 'true' | 'false';
 			departmentId?: string;
 			sort: string;
-			count: number;
 		} = {
 			sort: `{ "${sortBy}": ${sortDirection === 'asc' ? 1 : -1} }`,
-			...(itemsPerPage && { count: itemsPerPage }),
-			...(current && { offset: current }),
 		};
 
 		if (filters.status !== 'online') {
@@ -86,9 +84,18 @@ const QueueListTable = () => {
 		}
 
 		return query;
-	}, [sortBy, sortDirection, itemsPerPage, current, filters.status, filters.departmentId, filters.servedBy]);
+	}, [sortBy, sortDirection, filters.status, filters.departmentId, filters.servedBy]);
 
-	const getUserStatus = (status?: string) => {
+	const queryKey = ['livechat-queue', query];
+	const {
+		current,
+		itemsPerPage,
+		setItemsPerPage: onSetItemsPerPage,
+		setCurrent: onSetCurrent,
+		...paginationProps
+	} = usePagination({ resetKey: queryKey });
+
+	const getUserStatus = (status?: UserStatus) => {
 		if (!status) {
 			return t('Offline');
 		}
@@ -108,9 +115,14 @@ const QueueListTable = () => {
 	};
 
 	const getLivechatQueue = useEndpoint('GET', '/v1/livechat/queue');
-	const { data, isSuccess, isLoading } = useQuery({
-		queryKey: ['livechat-queue', query],
-		queryFn: async () => getLivechatQueue(query),
+	const { data, isSuccess, isLoading } = usePaginatedQuery({
+		query: {
+			queryKey,
+			queryFn: (page) => getLivechatQueue({ ...query, ...page }),
+		},
+		itemsKey: 'queue',
+		offset: current,
+		count: itemsPerPage,
 	});
 
 	return (
@@ -133,12 +145,10 @@ const QueueListTable = () => {
 							{data?.queue.map(({ user, department, chats }) => (
 								<GenericTableRow key={user._id} tabIndex={0}>
 									<GenericTableCell truncate>
-										<Box display='flex' alignItems='center' marginBlock='x4'>
-											<UserAvatar size={mediaQuery ? 'x28' : 'x40'} username={user.username} />
-											<Box display='flex' marginInline={8}>
-												{user.username}
-											</Box>
-										</Box>
+										<TableIdentityCell
+											media={<UserAvatar size={mediaQuery ? 'x28' : 'x40'} username={user.username} />}
+											title={user.username}
+										/>
 									</GenericTableCell>
 									<GenericTableCell truncate>{department ? department.name : ''}</GenericTableCell>
 									<GenericTableCell truncate>{chats}</GenericTableCell>

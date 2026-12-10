@@ -1,6 +1,6 @@
 import { useSetModal } from '@rocket.chat/ui-contexts';
 import { useEffect } from 'react';
-import tinykeys from 'tinykeys';
+import { tinykeys } from 'tinykeys';
 
 import KeyboardShortcutsModal from '../../../navbar/NavBarSettingsToolbar/UserMenu/KeyboardShortcutsModal';
 

@@ -15,7 +15,7 @@ import type {
 	MinimalApp,
 } from '@rocket.chat/core-typings';
 
-export type AbacActor = Pick<IUser, '_id' | 'username' | 'name'>;
+export type AbacActor = Pick<IUser, '_id' | 'name'> & { username: NonNullable<IUser['username']> };
 
 export type AbacCreationAttributesDenialReason = 'invalid' | 'not-entitled' | 'creator-not-admitted' | 'unavailable' | 'inconclusive';
 
@@ -24,7 +24,8 @@ export type AbacCreationAttributesResult =
 	| { allowed: false; reason: AbacCreationAttributesDenialReason; code: string; key?: string; attributes?: IAbacAttributeDefinition[] };
 
 export type AbacMembershipPreviewResult =
-	{ allowed: true; preview: IAbacMembershipPreview } | Extract<AbacCreationAttributesResult, { allowed: false }>;
+	| { allowed: true; preview: IAbacMembershipPreview }
+	| Extract<AbacCreationAttributesResult, { allowed: false }>;
 
 export type AbacUsersAllowedInRoomResult = { allowed: true; userIds: string[] } | { allowed: false; reason: 'unavailable'; code: string };
 
