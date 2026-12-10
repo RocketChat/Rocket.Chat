@@ -28,12 +28,20 @@ const clampLimit = (limit: number) => Math.min(Math.max(1, limit), MAX_LOCAL_SEA
 /** The longest text that the desktop index accepts, in words (its `MAX_QUERY_TOKENS`) and in characters (`MAX_QUERY_TEXT_LENGTH`). */
 const MAX_QUERY_WORDS = 16;
 const MAX_QUERY_LENGTH = 1024;
-/** The word split of the desktop index (`queryWords`), so the cut text has no more words than it counts. */
-const NON_WORD = /[^\p{L}\p{N}]+/u;
+/**
+ * The word split of the desktop index (`queryWords`), so the cut text has no more words than it counts: marks and
+ * private-use characters stay in their word, and emoji variation selectors split words.
+ */
+const NON_WORD = /[^\p{L}\p{N}\p{M}\p{Co}]+|[\uFE0E\uFE0F]+/u;
+/** The desktop index drops a query word with no letter, digit or private-use character. */
+const COUNTED_WORD = /[\p{L}\p{N}\p{Co}]/u;
 
 /** A longer text is cut to its first words: the index refuses it, and the hits of its first 16 words still contain the message. */
 const toIndexText = (text: string): string => {
-	const words = text.normalize('NFKC').split(NON_WORD).filter(Boolean);
+	const words = text
+		.normalize('NFKC')
+		.split(NON_WORD)
+		.filter((word) => COUNTED_WORD.test(word));
 	if (words.length <= MAX_QUERY_WORDS && text.length <= MAX_QUERY_LENGTH) return text;
 	return words.slice(0, MAX_QUERY_WORDS).join(' ').slice(0, MAX_QUERY_LENGTH);
 };

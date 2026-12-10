@@ -6,8 +6,11 @@ const MAX_SEARCH_LIMIT = 100;
 export const MAX_QUERY_TOKENS = 16;
 export const MAX_QUERY_TEXT_LENGTH = 1024;
 
-// Letters, digits and combining marks, so a decomposed accent stays in its word.
-export const WORD = /[\p{L}\p{N}\p{M}]+/gu;
+// Letters, digits, marks and private-use characters, so a decomposed accent or a vowel sign stays in its word. Emoji
+// variation selectors are marks, but they split words, as in the desktop index.
+export const WORD = /(?:(?![\uFE0E\uFE0F])[\p{L}\p{N}\p{M}\p{Co}])+/gu;
+/** The desktop index drops a query word with no letter, digit or private-use character. */
+const COUNTED_WORD = /[\p{L}\p{N}\p{Co}]/u;
 
 const HTML_ESCAPES: Record<string, string> = {
 	'&': '&amp;',
@@ -28,7 +31,11 @@ export const fold = (word: string): string =>
 		.toLowerCase()
 		.replace(/\u03C2/gu, '\u03C3');
 
-export const queryTokens = (text: string): string[] => (text.normalize('NFKC').match(WORD) ?? []).map(fold).filter(Boolean);
+export const queryTokens = (text: string): string[] =>
+	(text.normalize('NFKC').match(WORD) ?? [])
+		.filter((word) => COUNTED_WORD.test(word))
+		.map(fold)
+		.filter(Boolean);
 
 export const utf8Length = (text: string): number => {
 	let bytes = 0;

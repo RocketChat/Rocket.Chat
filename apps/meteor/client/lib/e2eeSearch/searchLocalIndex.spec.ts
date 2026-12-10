@@ -53,6 +53,24 @@ describe('searchLocalIndex', () => {
 		expect(texts[1]).toHaveLength(1024);
 	});
 
+	it('keeps a Hindi word with vowel signs whole, so a text of 8 such words is not cut into single letters', async () => {
+		const backend = createBackend();
+		const searchText = 'नमस्ते दुनिया किताब पढ़ना सीखना हिंदी भाषा सुंदर';
+
+		await searchLocalIndex(backend, { searchText, rid: 'r1', limit: 10 });
+
+		expect(backend.search).toHaveBeenCalledWith(expect.objectContaining({ text: searchText }));
+	});
+
+	it('splits words at an emoji variation selector and drops a word with no letter, as the desktop index does', async () => {
+		const backend = createBackend();
+		const words = Array.from({ length: 16 }, (_, i) => `word${i}`);
+
+		await searchLocalIndex(backend, { searchText: `❤️heart ❤️ ${words.join(' ')}`, rid: 'r1', limit: 10 });
+
+		expect(backend.search).toHaveBeenCalledWith(expect.objectContaining({ text: ['heart', ...words.slice(0, 15)].join(' ') }));
+	});
+
 	it('keeps the limit between 1 and 100', async () => {
 		const backend = createBackend();
 
