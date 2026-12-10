@@ -14,7 +14,6 @@ export type StatesSuggestionListItemProps = WebInteractiveListItemProps<StatesPa
 const statesSuggestionListItemFrame = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
-	color: '$rcx-font-info',
 	display: 'inline',
 	marginInlineStart: -4,
 } as const;

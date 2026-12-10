@@ -62,7 +62,7 @@ export default [
 		generate: () =>
 			constant(
 				'statesSubtitleFrame',
-				textPart({ ...column, color: themed('font-secondary-info'), marginBlockEnd: space('x24'), ...fontScale('p1') }),
+				textPart({ ...column, marginBlockEnd: space('x24'), ...fontScale('p1') }),
 			),
 	},
 	{
@@ -71,7 +71,7 @@ export default [
 	},
 	{
 		file: component('StatesSuggestionText.tsx'),
-		generate: () => constant('statesSuggestionTextFrame', textPart({ color: themed('font-secondary-info'), display: 'block' })),
+		generate: () => constant('statesSuggestionTextFrame', textPart({ display: 'block' })),
 	},
 	{
 		file: component('StatesSuggestionList.tsx'),
@@ -82,7 +82,7 @@ export default [
 		generate: () =>
 			constant(
 				'statesSuggestionListItemFrame',
-				textPart({ color: themed('font-info'), display: 'inline', marginInlineStart: offScale(-4) }),
+				textPart({ display: 'inline', marginInlineStart: offScale(-4) }),
 			),
 	},
 	{

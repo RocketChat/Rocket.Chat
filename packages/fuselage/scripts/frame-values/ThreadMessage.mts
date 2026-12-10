@@ -43,7 +43,7 @@ const generateRow = () =>
 const generateContainer = () =>
 	constant(
 		'threadContainerFrame',
-		textFrame({ render: 'div', color: themed('font-default'), display: 'flex', width: percent(100), minWidth: 0, ...truncated }),
+		textFrame({ render: 'div', display: 'flex', width: percent(100), minWidth: 0, ...truncated }),
 	);
 
 const generateBody = () => constant('threadBodyFrame', textFrame({ render: 'div', ...truncated, color: themed('font-default') }));

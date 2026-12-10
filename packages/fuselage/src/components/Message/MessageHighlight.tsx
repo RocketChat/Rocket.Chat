@@ -16,7 +16,6 @@ const messageHighlightFrame = {
 	whiteSpace: 'nowrap',
 	wordWrap: 'inherit',
 	fontWeight: '500',
-	color: '$rcx-font-default',
 	borderRadius: {
 		'focus-visible': '$radius.medium',
 	},

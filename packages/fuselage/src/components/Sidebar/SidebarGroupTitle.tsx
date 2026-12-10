@@ -72,7 +72,6 @@ const titleFrame = {
 	lineHeight: '1rem',
 	fontWeight: '400',
 	letterSpacing: 0,
-	color: '$rcx-font-default',
 } as const;
 
 const titleUnread = {

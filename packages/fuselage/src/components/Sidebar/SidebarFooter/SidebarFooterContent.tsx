@@ -25,7 +25,6 @@ const contentFrame = {
 	lineHeight: '0.75rem',
 	fontWeight: '700',
 	letterSpacing: 0,
-	color: '$rcx-font-default',
 } as const;
 
 // end of generated

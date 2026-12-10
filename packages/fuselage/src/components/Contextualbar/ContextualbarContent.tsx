@@ -21,7 +21,6 @@ const contentFrame = {
 	render: 'div',
 	overflowY: 'hidden',
 	height: '100%',
-	color: '$rcx-font-default',
 	paddingInline: '$space.x24',
 } as const;
 
