@@ -1,5 +1,6 @@
+import { Button } from '@rocket.chat/fuselage';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useAuth, type TwoFactorPrompt } from './ChatProvider';
 import { DEFAULT_SERVER } from './sdk';
@@ -61,9 +62,9 @@ export function LoginScreen() {
 						autoFocus
 						onSubmitEditing={submitCode}
 					/>
-					<TouchableOpacity style={styles.button} onPress={submitCode} activeOpacity={0.7} disabled={busy || !code.trim()}>
-						<Text style={styles.buttonText}>Verify</Text>
-					</TouchableOpacity>
+					<Button variant='primary' onPress={submitCode} disabled={busy || !code.trim()}>
+						Verify
+					</Button>
 				</>
 			) : (
 				<>
@@ -80,14 +81,9 @@ export function LoginScreen() {
 						autoCapitalize='none'
 						onSubmitEditing={submit}
 					/>
-					<TouchableOpacity
-						style={[styles.button, signInDisabled && styles.buttonDisabled]}
-						onPress={submit}
-						activeOpacity={0.7}
-						disabled={signInDisabled}
-					>
-						<Text style={styles.buttonText}>{busy ? 'Connecting...' : 'Sign in'}</Text>
-					</TouchableOpacity>
+					<Button variant='primary' onPress={submit} disabled={signInDisabled} loading={busy}>
+						{busy ? 'Connecting...' : 'Sign in'}
+					</Button>
 				</>
 			)}
 		</View>
@@ -101,7 +97,4 @@ const styles = StyleSheet.create({
 	input: { borderWidth: 1, borderColor: '#cbced1', borderRadius: 4, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, marginBottom: 8 },
 	error: { color: '#f5455c', fontSize: 14, paddingBottom: 8 },
 	spinner: { paddingVertical: 8 },
-	button: { backgroundColor: '#1d74f5', borderRadius: 4, paddingVertical: 14, alignItems: 'center', marginTop: 8 },
-	buttonDisabled: { opacity: 0.5 },
-	buttonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 });
