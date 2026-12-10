@@ -21,6 +21,7 @@ const selectValueFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'span',
+	color: '$rcx-font-default',
 } as const;
 const selectValueTones = {
 	value: {

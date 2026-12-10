@@ -13,6 +13,7 @@ export type MessageSystemBodyProps = WebDivProps<MessageSystemBodyContract>;
 const messageSystemBodyFrame = {
 	whiteSpace: 'nowrap',
 	wordWrap: 'inherit',
+	color: '$rcx-font-default',
 	display: 'block',
 	overflow: 'hidden',
 	textOverflow: 'ellipsis',

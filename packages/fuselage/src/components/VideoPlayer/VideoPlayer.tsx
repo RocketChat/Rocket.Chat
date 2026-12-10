@@ -175,6 +175,7 @@ const videoPlayerDuration = {
 	end: 8,
 	bottom: 8,
 	paddingInline: '$space.x4',
+	color: '$rcx-font-pure-white',
 	borderRadius: '$radius.small',
 	backgroundColor: '$rcx-surface-overlay',
 	fontSize: '0.75rem',

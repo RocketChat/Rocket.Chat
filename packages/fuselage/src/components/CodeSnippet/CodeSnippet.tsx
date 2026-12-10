@@ -39,6 +39,7 @@ const codeSnippetCodeBox = {
 	flexShrink: 1,
 	minWidth: 'auto',
 	minHeight: 'auto',
+	color: '$rcx-font-default',
 	display: 'block',
 	marginInlineEnd: '$space.x8',
 	whiteSpace: 'pre-line',

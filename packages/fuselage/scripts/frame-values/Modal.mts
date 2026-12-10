@@ -90,6 +90,7 @@ const generateHeaderText = () =>
 				flexShrink: 1,
 				overflow: 'hidden',
 				textOverflow: 'ellipsis',
+				color: themed('font-default'),
 			}),
 		),
 	);
@@ -143,7 +144,7 @@ const generateContentScroller = () => constant('contentFrame', webDefaults({ ren
 
 const generateContent = () =>
 	[
-		constant('contentWrapperFrame', textFrame(webDefaults({ render: 'div', marginInline: gutter }))),
+		constant('contentWrapperFrame', textFrame(webDefaults({ render: 'div', color: themed('font-default'), marginInline: gutter }))),
 		constant('contentWrapperFill', { height: percent(100), paddingBlockEnd: space('x16') }),
 	].join('\n\n');
 

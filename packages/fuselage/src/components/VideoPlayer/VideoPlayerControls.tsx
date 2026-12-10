@@ -157,6 +157,7 @@ const videoPlayerTime = {
 	overflow: 'hidden',
 	textOverflow: 'ellipsis',
 	whiteSpace: 'nowrap',
+	color: '$rcx-font-pure-white',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '400',

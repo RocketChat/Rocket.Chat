@@ -94,6 +94,7 @@ const generateContent = () => {
 		flexDirection: 'column',
 		overflowY: 'hidden',
 		height: percent(100),
+		color: themed('font-default'),
 		paddingInline: space('x24'),
 	});
 
@@ -141,6 +142,7 @@ const generateTitle = () =>
 				display: 'block',
 				margin: 0,
 				padding: 0,
+				color: themed('font-titles-labels'),
 				...fontScale('h5'),
 				flexGrow: 1,
 				flexShrink: 1,
