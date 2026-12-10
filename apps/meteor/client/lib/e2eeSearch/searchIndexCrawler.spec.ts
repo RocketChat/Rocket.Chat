@@ -416,6 +416,30 @@ describe('createSearchIndexCrawler', () => {
 			expect(await backend.getRoomState('room1')).toEqual(reopened ? { lastUpdate: NOW, backfillDone: true } : state);
 		});
 
+		it('goes on from its last page, not from the newest message, a reopened room whose key is missing', async () => {
+			const { crawler, calls, backend } = await setup({
+				maxBackfillMessagesPerRoom: 5,
+				pages: [
+					{
+						updated: [encrypted('m6', NOW - 1000), encrypted('m5', NOW - 2000)],
+						deleted: [],
+						cursor: { next: null, previous: `${NOW - 2000}` },
+					},
+					{ updated: [encrypted('m4', NOW - 3000)], deleted: [], cursor: { next: null, previous: null } },
+				],
+				undecryptable: new Set(['m6', 'm5', 'm4']),
+				hasRoomKey: async () => false,
+			});
+			await backend.setRoomState('room1', { lastUpdate: NOW, backfillDone: true, limitedSince: NOW - 3000, limitedBy: { maxMessages: 3 } });
+
+			await crawler.backfillRoomPage('room1', { waitForKey: false });
+			expect(await crawler.backfillRoomPage('room1', { waitForKey: false })).toMatchObject({ done: true });
+
+			expect(calls).toHaveLength(2);
+			expect(calls[1].previous).not.toBe(calls[0].previous);
+			expect(crawler.getPendingDecrypt('room1').map(({ _id }) => _id)).toEqual(['m6', 'm5', 'm4']);
+		});
+
 		it('has no message limit by default', async () => {
 			const { crawler, calls } = await setup({
 				pages: [

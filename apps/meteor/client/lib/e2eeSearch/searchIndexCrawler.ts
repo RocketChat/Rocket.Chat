@@ -283,8 +283,10 @@ export const createSearchIndexCrawler = ({
 			if (isBackfillDone(state)) return { done: true, indexed: 0 };
 			const unsaved = unsavedBackfill.get(rid);
 			if (unsaved?.done) return { done: true, indexed: 0 };
-			// A room that a larger limit reopened reads its history again from the newest message.
-			const fromCursor = state.backfillDone ? undefined : (unsaved?.cursor ?? state.backfillCursor);
+			// A page that waits for its key keeps its place in memory only, as the saved state is still the old one. Else a room
+			// that a larger limit reopened reads its history again from the newest message.
+			let fromCursor = unsaved?.cursor;
+			if (!unsaved && !state.backfillDone) fromCursor = state.backfillCursor;
 
 			const startedAt = now();
 			const counted = backfillCountOf(rid, state);
