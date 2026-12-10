@@ -1,0 +1,19 @@
+apps/meteor/tests/end-to-end/api/request-seats-malformed-input.ts
+  s_9d4df59f4eb786::t_aa9ba237a5bc8e 1,5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b25ac0c48ff2d2cc28cc578c7b33ad61c4d7e2da",
+  "prompts": {},
+  "sessions": {
+    "s_9d4df59f4eb786": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2112e953-3873-4fb7-835d-405ca98f7ee9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}

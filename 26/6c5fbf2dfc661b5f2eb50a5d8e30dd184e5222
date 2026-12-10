@@ -1,0 +1,37 @@
+.changeset/request-seats-unanswered-requests.md
+  s_bb699ee5e6108a::t_0864c66f47da72 1-5
+apps/meteor/ee/server/requestSeatsRoute.ts
+  s_bb699ee5e6108a::t_5bf60616fa040a 29-40,45-49,60
+  s_bb699ee5e6108a::t_13a4e7b4aebd56 12
+  s_a3229fde1f6cb9::t_a7232dc23f916a 6,44,51-54,56-59
+apps/meteor/ee/server/requestSeatsRoute.failures.test.ts
+  s_bb699ee5e6108a::t_883e72bb730907 1,3-5,7-10,11-15,17-22,23-25,28-32,34-36,42-70,71-99,100-154
+  s_a3229fde1f6cb9::t_80c35edec35d06 2,6,16,26-27,33,37-41
+apps/meteor/tests/end-to-end/api/request-seats-malformed-input.ts
+  s_bb699ee5e6108a::t_d1bfde66a7cff7 1-4,6-25,26-31
+  s_a3229fde1f6cb9::t_3e23f7c11847c2 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "266c5fbf2dfc661b5f2eb50a5d8e30dd184e5222",
+  "prompts": {},
+  "sessions": {
+    "s_a3229fde1f6cb9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3d850ba6-9a40-4b1e-8148-511be96a9fdf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    },
+    "s_bb699ee5e6108a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3ea9430-7128-4301-b8bb-a426f51f66a5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}

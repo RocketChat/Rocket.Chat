@@ -1,0 +1,19 @@
+apps/meteor/ee/server/requestSeatsRoute.failures.test.ts
+  s_9d4df59f4eb786::t_2ee461c89f3911 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4030d84288f66fff8db030a5179c750c317eff9b",
+  "prompts": {},
+  "sessions": {
+    "s_9d4df59f4eb786": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2112e953-3873-4fb7-835d-405ca98f7ee9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
