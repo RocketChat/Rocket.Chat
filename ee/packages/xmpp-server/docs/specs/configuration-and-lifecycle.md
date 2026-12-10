@@ -47,17 +47,17 @@ under load.
   off: it neither offers XMPP rooms nor takes typed JIDs as XMPP users.
 - **R3** TLS is required when both certificate and key are set. With either missing, the
   server starts without STARTTLS ([ADR 0004](../adr/0004-starttls-required-sasl-external-preferred-dialback-fallback.md)).
-- **R4** The allow list is the comma-separated setting, entries trimmed, empty entries
-  dropped; an empty list allows every domain.
+- **R4** The allow list is the comma-separated setting, entries trimmed and lowercased, empty
+  and repeated entries dropped; an empty list allows every domain.
 
 **Lifecycle**
 
 - **R5** The service applies its configuration on start and again on every `watch.settings`
   event for an `XMPP_Server_*` key and every `license.module` event for `federation`.
   Applications are serialized ([ADR 0013](../adr/0013-reconfigure-restarts-the-listener-only-for-listener-settings.md)).
-- **R6** A change to the domain, port, MUC subdomain, certificate, key or allow list stops
-  the server and starts a new one. Any other change to a running server is applied without a
-  restart.
+- **R6** A change to the domain, port, MUC subdomain, certificate, key or the entries of the
+  allow list stops the server and starts a new one; reordering, re-casing or repeating
+  entries is not a change. Any other change to a running server is applied without a restart.
 - **R7** After the listener is up, hosted rooms are registered and remote rooms rejoined from
   the database. A failure in that step is logged and does not stop the listener
   ([ADR 0012](../adr/0012-core-state-is-ephemeral-and-rebuilt-from-the-database.md)).

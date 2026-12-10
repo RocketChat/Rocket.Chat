@@ -3,6 +3,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import { mockModel } from '@rocket.chat/models/testing';
 
+import { XMPPServer } from '../../src/XMPPServer';
 import { XMPPServerService } from '../../src/service/XMPPServerService';
 
 const settings = new Map<string, unknown>();
@@ -80,12 +81,14 @@ describe('XMPPServerService lifecycle', () => {
 	beforeEach(async () => {
 		settings.set('XMPP_Server_Domain', 'a.localhost');
 		settings.set('XMPP_Server_Port', await freePort());
+		settings.delete('XMPP_Server_Domain_Allow_List');
 		hasModule.mockReset();
 		service = new XMPPServerService();
 	});
 
 	afterEach(async () => {
 		await service.stopped();
+		jest.restoreAllMocks();
 	});
 
 	it('starts once the license gains federation, even when no license.module event arrives (configuration-and-lifecycle R14)', async () => {
@@ -151,5 +154,26 @@ describe('XMPPServerService lifecycle', () => {
 
 		expect(hasModule).toHaveBeenCalledTimes(1);
 		expect(service.isRunning()).toBe(false);
+	});
+
+	it('restarts the listener for new allow list entries, not for the same entries reordered or re-cased (configuration-and-lifecycle R6)', async () => {
+		settings.set('XMPP_Server_Enabled', true);
+		settings.set('XMPP_Server_Domain_Allow_List', 'b.tld, a.tld');
+		hasModule.mockResolvedValue(true);
+		const start = jest.spyOn(XMPPServer.prototype, 'start');
+		const [, onSettingChanged] = (service as unknown as { onEvent: jest.Mock }).onEvent.mock.calls.find(
+			([event]) => event === 'watch.settings',
+		);
+		const changeAllowList = async (value: string) => {
+			settings.set('XMPP_Server_Domain_Allow_List', value);
+			await onSettingChanged({ setting: { _id: 'XMPP_Server_Domain_Allow_List' } });
+		};
+
+		await service.started();
+		await changeAllowList('A.tld,b.tld,a.tld');
+		expect(start).toHaveBeenCalledTimes(1);
+
+		await changeAllowList('a.tld');
+		expect(start).toHaveBeenCalledTimes(2);
 	});
 });

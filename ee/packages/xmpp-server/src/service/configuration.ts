@@ -30,11 +30,13 @@ export type XMPPSettingKey = (typeof XMPP_SETTING_KEYS)[number];
 
 export const isXMPPSettingKey = (key: string): key is XMPPSettingKey => (XMPP_SETTING_KEYS as readonly string[]).includes(key);
 
-const parseAllowList = (raw: string): string[] =>
-	raw
+const parseAllowList = (raw: string): string[] => {
+	const entries = raw
 		.split(',')
-		.map((entry) => entry.trim())
+		.map((entry) => entry.trim().toLowerCase())
 		.filter(Boolean);
+	return [...new Set(entries)].sort();
+};
 
 export async function readXMPPServerConfiguration(
 	getSetting: (key: XMPPSettingKey) => unknown,
