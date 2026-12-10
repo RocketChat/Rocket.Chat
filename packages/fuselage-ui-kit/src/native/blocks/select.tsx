@@ -124,7 +124,7 @@ function OptionModal({
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function StaticSelectElement({ block }: { block: UiKit.StaticSelectElement }) {
 	const { onAction } = useContext(UiKitContext);
-	const [selected, setSelected] = useState(block.initialOption?.value ?? '');
+	const [selected, setSelected] = useState(block.initialOption?.value ?? block.initialValue ?? '');
 	const [open, setOpen] = useState(false);
 
 	const selectedLabel = block.options.find((o) => o.value === selected)?.text.text;

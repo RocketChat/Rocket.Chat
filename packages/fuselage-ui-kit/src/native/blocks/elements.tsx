@@ -2,7 +2,7 @@ import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import * as UiKit from '@rocket.chat/ui-kit';
 import { useContext } from 'react';
-import { Image, Pressable, StyleSheet, Text } from 'react-native';
+import { Image, Linking, Pressable, StyleSheet, Text } from 'react-native';
 
 import { UiKitContext } from '../context';
 
@@ -96,7 +96,13 @@ export function ButtonElement({ block }: { block: UiKit.ButtonElement }) {
 	return (
 		<Pressable
 			style={[styles.button, { backgroundColor: paint.backgroundColor, borderColor: paint.borderColor }]}
-			onPress={() => onAction({ appId: block.appId, blockId: block.blockId, actionId: block.actionId, value: block.value })}
+			onPress={() => {
+				if (block.url && UiKit.isSafeUrl(block.url)) {
+					Linking.openURL(block.url).catch(() => undefined);
+				} else {
+					onAction({ appId: block.appId, blockId: block.blockId, actionId: block.actionId, value: block.value });
+				}
+			}}
 		>
 			<Text style={[styles.label, { color: paint.color }]}>{block.text?.text}</Text>
 		</Pressable>
