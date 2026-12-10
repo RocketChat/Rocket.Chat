@@ -1,4 +1,5 @@
 import { Button } from '@rocket.chat/fuselage';
+import { useEndpoint, useStream } from '@rocket.chat/ui-contexts';
 import { useEffect, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -12,6 +13,9 @@ type Props = { room: RoomRef; parent: ChatMessage; onBack: () => void; onOpenUse
 
 export function ThreadScreen({ room, parent: initialParent, onBack, onOpenUser }: Props) {
 	const { sdk, serverUrl, uid, token } = useSDK();
+	const getThreadMessages = useEndpoint('GET', '/v1/chat.getThreadMessages');
+	const subscribeRoomMessages = useStream('room-messages');
+	const subscribeNotifyRoom = useStream('notify-room');
 	const [parent, setParent] = useState(initialParent);
 	const [replies, setReplies] = useState<ChatMessage[]>([]);
 	const [actionTarget, setActionTarget] = useState<ChatMessage>();
@@ -27,23 +31,22 @@ export function ThreadScreen({ room, parent: initialParent, onBack, onOpenUser }
 
 	useEffect(() => {
 		let live = true;
-		void sdk.rest
-			.get('/v1/chat.getThreadMessages', { tmid })
+		void getThreadMessages({ tmid })
 			.then(({ messages }) => live && setReplies((current) => upsert(current, messages)))
 			.catch(() => undefined);
-		const messageSub = sdk.stream('room-messages', room.rid, (message) => {
-			if (message._id === tmid) setParent(upsert([], [message])[0]);
-			else if (message.tmid === tmid) setReplies((current) => upsert(current, [message]));
+		const unsubMessages = subscribeRoomMessages(room.rid, (message) => {
+			if (message._id === tmid) setParent(upsert([], [message as unknown as ChatMessage])[0]);
+			else if (message.tmid === tmid) setReplies((current) => upsert(current, [message as unknown as ChatMessage]));
 		});
-		const deleteSub = sdk.stream('notify-room', `${room.rid}/deleteMessage`, ({ _id }) =>
+		const unsubDelete = subscribeNotifyRoom(`${room.rid}/deleteMessage`, ({ _id }: { _id: string }) =>
 			setReplies((current) => current.filter((m) => m._id !== _id)),
 		);
 		return () => {
 			live = false;
-			messageSub.stop();
-			deleteSub.stop();
+			unsubMessages();
+			unsubDelete();
 		};
-	}, [sdk, room.rid, tmid]);
+	}, [getThreadMessages, subscribeRoomMessages, subscribeNotifyRoom, room.rid, tmid]);
 
 	const renderMessage = (message: ChatMessage, sequential: boolean) => (
 		<MessageRow

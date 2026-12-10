@@ -1,15 +1,16 @@
 import { Button } from '@rocket.chat/fuselage';
+import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { ChatMessage } from '../types';
 import type { upsert } from './MessageRow';
-import { useSDK } from './sdk';
 
 type Options = { rid: string; tmid?: string; onSent: (messages: Parameters<typeof upsert>[1]) => void };
 
 export function useComposer({ rid, tmid, onSent }: Options) {
-	const { sdk } = useSDK();
+	const sendMessage = useEndpoint('POST', '/v1/chat.sendMessage');
+	const updateMessage = useEndpoint('POST', '/v1/chat.update');
 	const [draft, setDraft] = useState('');
 	const [editing, setEditing] = useState<ChatMessage>();
 
@@ -19,12 +20,12 @@ export function useComposer({ rid, tmid, onSent }: Options) {
 		setDraft('');
 		try {
 			if (editing) {
-				const { message } = await sdk.rest.post('/v1/chat.update', { roomId: rid, msgId: editing._id, text });
+				const { message } = await updateMessage({ roomId: rid, msgId: editing._id, text });
 				setEditing(undefined);
 				onSent([message]);
 				return;
 			}
-			const { message } = await sdk.rest.post('/v1/chat.sendMessage', { message: { rid, msg: text, ...(tmid && { tmid }) } });
+			const { message } = await sendMessage({ message: { rid, msg: text, ...(tmid && { tmid }) } });
 			onSent([message]);
 		} catch {
 			setDraft(text);
