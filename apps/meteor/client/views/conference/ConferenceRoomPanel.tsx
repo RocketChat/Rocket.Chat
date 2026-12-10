@@ -1,6 +1,6 @@
 import { Box } from '@rocket.chat/fuselage';
 import { ModalProviderWithRegion } from '@rocket.chat/ui-client';
-import { ConferenceChatNotShared, narrowRoomStyle } from '@rocket.chat/ui-conference';
+import { ConferenceChatNotShared, narrowRoomStyle } from '@rocket.chat/ui-conference/window';
 import { lazy, Suspense } from 'react';
 
 import ConferenceThreadChat from './ConferenceThreadChat';
