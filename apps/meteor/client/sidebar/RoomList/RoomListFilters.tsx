@@ -56,7 +56,7 @@ const RoomListFilters = ({ filter, counts, onToggle }: RoomListFiltersProps) => 
 			gap='x4'
 			overflow='hidden'
 			paddingInline='x12'
-			paddingBlockStart='x8'
+			paddingBlockStart='x12'
 			paddingBlockEnd='x4'
 		>
 			{ROOM_LIST_FILTERS.map((key) => (
