@@ -243,7 +243,7 @@ The runtime connects the scheduler to the client events:
 
 | Event | Result |
 | --- | --- |
-| The connection to the server comes back | A catch-up of every room |
+| The connection to the server comes back | A catch-up of every room, taking turns with the backfill pages, because a laptop reconnects many times a day |
 | A subscription's last activity moves | A catch-up of that room. It indexes what the last message does not carry: a burst of messages, an edit or delete of an older message, a thread reply |
 | The user opens a room | Its backfill goes first. A room with no live stream also gets a catch-up |
 | The client closes a room stream | The next open of the room catches it up again |
@@ -276,10 +276,13 @@ A delete reaches the index by one of these paths:
 
 - The room stream sends `deleteMessage` or `deleteMessageBulk` for an open room. The room manager publishes it on
   `roomMessageDeletes`, so it does not import the E2EE client. The runtime applies it only to the chosen rooms.
-- While the index is open, the client also follows `deleteMessage` and `deleteMessageBulk` of every chosen room that has
+- While the index is open, the client also follows `deleteMessage` and `deleteMessageBulk` of the chosen rooms that have
   no open room stream (`searchIndexDeleteStreams.ts`). Deleting an older message does not move the room's activity, so
-  without them a delete in another room stays searchable until its next catch-up. Such a room has no current copy of its
-  messages, so a `filesOnly` delete removes the document until a sync brings it back.
+  without them a delete in another room stays searchable until its next catch-up. Each room costs two server
+  subscriptions for the whole session, so the client follows at most 50 rooms. A followed room keeps its streams while
+  it stays chosen, so new messages do not swap them. A free place goes to the most recently active room. The others
+  get their deletes from their next catch-up, which also runs when the user opens their search. Such a room has no current
+  copy of its messages, so a `filesOnly` delete removes the document until a sync brings it back.
 - A bulk delete with `filesOnly` keeps the messages. A loaded message is indexed again without its file names. A
   message that is not loaded, or has no text left, leaves the index until a sync brings it back.
 - With `Message_ShowDeletedStatus` on, the server keeps a deleted message as a placeholder (`t: 'rm'`), so the delete
@@ -304,12 +307,19 @@ same words and the same day-month-year date format. The days are in the user's t
 lowercase is the logged-in user, as on the server. A text with only filters lists the newest messages that match them.
 One author goes to the index as a filter, by user id or by username. More authors need a filter on the hits.
 
+The index has no data for the other filters of the server search, such as `mention:`, `is:pinned`, `has:star`,
+`label:` or `file-title:`. A text with one of them lists no local hit, so the list shows only the server hits. The
+list of an encrypted room is always newest first: the order filter (`order:` or `sort:`) is removed from the text that
+goes to the server, and the local search ignores it.
+
 **Paging.** The index returns at most 100 hits for each call. The local search reads more pages, each one older than
 the last, until it has enough hits. The time bound is inclusive, so the next page starts at the oldest time again. A
 search with a filter on the hits reads a limited number of pages, because each page is a bridge call.
 
 **Merge.** The list shows the hits of both sources, newest first. The server hits outside the date window of the local
-search are dropped, so both sources list the same days. Each source reads only its newest page. An older hit of one source could
+search are dropped, so both sources list the same days. The server applies `utcOffset` with the opposite sign, so
+for a user who is not on UTC it can miss the messages that are not encrypted at one end of a day. That is a server
+issue, outside this feature. Each source reads only its newest page. An older hit of one source could
 skip a hit of the other source. Thus the list stops at the oldest message of a source that can have more.
 
 The search runs again each time the index changes, so it finds the messages that the indexing adds while it shows.
