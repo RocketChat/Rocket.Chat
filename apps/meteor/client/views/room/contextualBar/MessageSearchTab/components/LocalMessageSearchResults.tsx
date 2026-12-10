@@ -10,6 +10,7 @@ import { useFormatDate } from '../../../../../hooks/useFormatDate';
 import { useMessageRowListNavigation } from '../../../../../hooks/useMessageRowListNavigation';
 import type { SearchListHit } from '../../../../../lib/e2eeSearch/serverSearchHits';
 import { LocalSearchResultList } from '../layout/LocalSearchResultList';
+import LocalSearchResultListFooter from '../layout/LocalSearchResultListFooter';
 import LocalSearchResultListItem from '../layout/LocalSearchResultListItem';
 
 type LocalMessageSearchResultsProps = {
@@ -18,6 +19,8 @@ type LocalMessageSearchResultsProps = {
 	showUserAvatar: boolean;
 	/** Called when the user scrolls to the end of the list, or when the list does not fill its space: more hits may exist. */
 	onEndReached?: () => void;
+	/** True while the next page loads, so the load-more button keeps its place and its focus. */
+	loadingMore?: boolean;
 };
 
 /** How close to the end of the list, in pixels, the next hits start to load. */
@@ -25,7 +28,7 @@ const END_REACHED_THRESHOLD = 200;
 
 const isAtEnd = (element: HTMLElement) => element.scrollTop + element.clientHeight >= element.scrollHeight - END_REACHED_THRESHOLD;
 
-const LocalMessageSearchResults = ({ id, hits, showUserAvatar, onEndReached }: LocalMessageSearchResultsProps) => {
+const LocalMessageSearchResults = ({ id, hits, showUserAvatar, onEndReached, loadingMore = false }: LocalMessageSearchResultsProps) => {
 	const { t } = useTranslation();
 	const formatDate = useFormatDate();
 	const listRef = useRef<HTMLElement>(null);
@@ -73,25 +76,28 @@ const LocalMessageSearchResults = ({ id, hits, showUserAvatar, onEndReached }: L
 	};
 
 	return (
-		<LocalSearchResultList id={id} ref={ref} onScroll={handleScroll}>
-			{hits.map((hit, index) => {
-				// The date format can hold a time, so the divider compares calendar days, not the formatted text.
-				const newDay = index === 0 || !isSameDay(hit.ts, hits[index - 1].ts);
-				return (
-					<LocalSearchResultListItem key={hit.id}>
-						{newDay && <MessageDivider>{formatDate(hit.ts)}</MessageDivider>}
-						<LocalMessageSearchHit hit={hit} showUserAvatar={showUserAvatar} />
-					</LocalSearchResultListItem>
-				);
-			})}
-			{onEndReached && stalledAt === hits.length && (
-				<LocalSearchResultListItem>
+		<>
+			<LocalSearchResultList id={id} ref={ref} onScroll={handleScroll}>
+				{hits.map((hit, index) => {
+					// The date format can hold a time, so the divider compares calendar days, not the formatted text.
+					const newDay = index === 0 || !isSameDay(hit.ts, hits[index - 1].ts);
+					return (
+						<LocalSearchResultListItem key={hit.id}>
+							{newDay && <MessageDivider>{formatDate(hit.ts)}</MessageDivider>}
+							<LocalMessageSearchHit hit={hit} showUserAvatar={showUserAvatar} />
+						</LocalSearchResultListItem>
+					);
+				})}
+			</LocalSearchResultList>
+			{stalledAt === hits.length && (onEndReached || loadingMore) && (
+				<LocalSearchResultListFooter>
+					{/* Not disabled while a page loads: a browser takes the focus away from a disabled button. */}
 					<Button size='small' variant='secondary' onClick={onEndReached}>
 						{t('Load_more')}
 					</Button>
-				</LocalSearchResultListItem>
+				</LocalSearchResultListFooter>
 			)}
-		</LocalSearchResultList>
+		</>
 	);
 };
 

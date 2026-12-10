@@ -153,7 +153,7 @@ const MessageSearchTab = () => {
 				</ContextualbarSection>
 			)}
 			<ContextualbarContent flush>
-				<ResultsLiveRegion shouldAnnounce={resultsShown} itemCount={itemCount} />
+				<ResultsLiveRegion shouldAnnounce={resultsShown && (!localSearch || hits.length > 0 || !showHitList)} itemCount={itemCount} />
 				{providerQuery.isSuccess && localSearch && (
 					<>
 						{roomChosen ? <LocalSearchIndexStatus backend={localBackend} rid={room._id} /> : <LocalSearchIndexRoomPrompt rid={room._id} />}
@@ -182,6 +182,7 @@ const MessageSearchTab = () => {
 								hits={hits}
 								showUserAvatar={showUserAvatar}
 								onEndReached={canLoadMoreHits ? () => setLimit((limit) => limit + pageSize) : undefined}
+								loadingMore={isServerPlaceholder || localQuery.isPlaceholderData}
 							/>
 						)}
 					</>

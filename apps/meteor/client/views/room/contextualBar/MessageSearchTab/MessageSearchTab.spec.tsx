@@ -269,6 +269,7 @@ describe('MessageSearchTab local search', () => {
 
 		expect(await screen.findByRole('button', { name: 'Load_more' })).toBeInTheDocument();
 		expect(screen.queryByRole('heading', { name: 'No_results_found' })).not.toBeInTheDocument();
+		expect(screen.getByRole('status')).not.toHaveTextContent('No_results_found');
 	});
 
 	it('says that the search text also goes to the server', () => {

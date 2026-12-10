@@ -316,6 +316,11 @@ goes to the server, and the local search ignores it.
 the last, until it has enough hits. The time bound is inclusive, so the next page starts at the oldest time again. A
 search with a filter on the hits reads a limited number of pages, because each page is a bridge call.
 
+The list loads the next page by itself when the user scrolls to its end, or when it does not fill the panel. A page can
+add no hit, for example a server page of encrypted messages only. Then the list does not load by itself again, because
+it could load pages without end; a "Load more" button under the list continues. At 1000 local hits the local search
+stops, and the list stops at its oldest hit: the server pages stop when their oldest hit is older than that one.
+
 **Merge.** The list shows the hits of both sources, newest first. The server hits outside the date window of the local
 search are dropped, so both sources list the same days. The server applies `utcOffset` with the opposite sign, so
 for a user who is not on UTC it can miss the messages that are not encrypted at one end of a day. That is a server

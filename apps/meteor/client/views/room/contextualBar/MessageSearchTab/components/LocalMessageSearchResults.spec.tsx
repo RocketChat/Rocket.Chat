@@ -198,6 +198,23 @@ describe('LocalMessageSearchResults', () => {
 		await userEvent.click(screen.getByRole('button', { name: 'Load_more' }));
 
 		expect(second).toHaveBeenCalledTimes(1);
+
+		// While the page loads, the button keeps its place and the focus.
+		rerender(<LocalMessageSearchResults id='results' hits={[hit({ id: 'm1' })]} showUserAvatar loadingMore />);
+		expect(screen.getByRole('button', { name: 'Load_more' })).toHaveFocus();
+	});
+
+	it('reaches the load-more button with Tab from the hits', async () => {
+		const { rerender } = renderResults([hit({ id: 'm1' })], { onEndReached: jest.fn() });
+		rerender(<LocalMessageSearchResults id='results' hits={[hit({ id: 'm1' })]} showUserAvatar />);
+		rerender(<LocalMessageSearchResults id='results' hits={[hit({ id: 'm1' })]} showUserAvatar onEndReached={jest.fn()} />);
+
+		await userEvent.tab();
+		// The first Tab lands on the hit, the first stop of the page.
+		expect(screen.getByRole('button', { name: 'Load_more' })).not.toHaveFocus();
+		await userEvent.tab();
+
+		expect(screen.getByRole('button', { name: 'Load_more' })).toHaveFocus();
 	});
 
 	it('opens the hit with the keyboard', async () => {
