@@ -91,20 +91,23 @@ class SubscriptionsCachedStore extends PrivateCachedStore<SubscriptionWithRoom, 
 		if (action === 'removed' && record.rid) subscriptionRemovals.emit('removed', { rid: record.rid });
 	}
 
+	// One request for all rooms: the server limits each route to a few calls per minute, and a user can have many drafts.
 	protected override async restoreOmittedDrafts(records: SubscriptionWithRoom[]): Promise<void> {
-		await Promise.all(
-			records.map(async ({ _id, rid }) => {
-				try {
-					const { subscription } = await sdk.rest.get('/v1/subscriptions.getOne', { roomId: rid });
-					this.restoreDraft(_id, {
-						...(subscription?.draft !== undefined && { draft: subscription.draft }),
-						...(subscription?.threadDrafts !== undefined && { threadDrafts: subscription.threadDrafts }),
-					});
-				} catch (error) {
-					console.error(`CachedCollection ${this.name}: could not restore the draft of room ${rid}`, error);
-				}
-			}),
-		);
+		if (records.length === 0) return;
+		try {
+			const { update } = await sdk.rest.get('/v1/subscriptions.get', {});
+			const byId = new Map(update.map((subscription) => [subscription._id, subscription]));
+			for (const { _id } of records) {
+				const subscription = byId.get(_id);
+				if (!subscription) continue;
+				this.restoreDraft(_id, {
+					...(subscription.draft !== undefined && { draft: subscription.draft }),
+					...(subscription.threadDrafts !== undefined && { threadDrafts: subscription.threadDrafts }),
+				});
+			}
+		} catch (error) {
+			console.error(`CachedCollection ${this.name}: could not restore the drafts of ${records.length} rooms`, error);
+		}
 	}
 
 	async upsertSubscription(record: ISubscription): Promise<void> {

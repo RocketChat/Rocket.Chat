@@ -308,38 +308,50 @@ describe('SubscriptionsCachedStore', () => {
 		expect(Subscriptions.useStore.getState().get('subscription-id')).toMatchObject({ uids: ['me', 'other'] });
 	});
 
-	it('puts back the drafts that the cache left out of an encrypted room, and restores the other rooms when one request fails', async () => {
+	const cacheWithDrafts = (records: unknown[]) => {
 		const { getItem } = jest.requireMock('localforage');
-		const { sdk } = jest.requireMock('../lib/SDKClient');
-		const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
-		const drafted = createFakeSubscription({ _id: 'drafted-id', rid: 'e2e-id', t: 'p' });
-		const failing = createFakeSubscription({ _id: 'failing-id', rid: 'failing-room-id', t: 'p' });
 		Rooms.useStore.getState().store(createFakeRoom({ _id: 'e2e-id', t: 'p', encrypted: true, uids: ['me', 'other'] }));
 		localStorage.setItem(STORAGE_KEYS.LOGIN_TOKEN, 'token');
-		getItem.mockResolvedValue({
-			version: Number.MAX_SAFE_INTEGER,
-			token: 'token',
-			records: [
-				{ ...drafted, hadDraft: true },
-				{ ...failing, hadDraft: true },
-			],
-			updatedAt: new Date(),
-		});
+		getItem.mockResolvedValue({ version: Number.MAX_SAFE_INTEGER, token: 'token', records, updatedAt: new Date() });
+	};
+
+	it('puts back the drafts that the cache left out of encrypted rooms, with one request for all rooms', async () => {
+		const { sdk } = jest.requireMock('../lib/SDKClient');
+		const drafted = createFakeSubscription({ _id: 'drafted-id', rid: 'e2e-id', t: 'p' });
+		const cleared = createFakeSubscription({ _id: 'cleared-id', rid: 'cleared-room-id', t: 'p' });
+		const gone = createFakeSubscription({ _id: 'gone-id', rid: 'gone-room-id', t: 'p' });
+		cacheWithDrafts([
+			{ ...drafted, hadDraft: true },
+			{ ...cleared, hadDraft: true },
+			{ ...gone, hadDraft: true },
+		]);
 		const drafts = { draft: 'okapi draft', threadDrafts: { 'thread-id': 'okapi thread draft' } };
-		const error = new Error('offline');
-		sdk.rest.get.mockImplementation(async (_path: string, { roomId }: { roomId: string }) => {
-			if (roomId === 'failing-room-id') throw error;
-			return { subscription: { ...drafted, ...drafts, name: 'renamed on the server' } };
-		});
+		sdk.rest.get.mockImplementation(async (path: string) =>
+			path === '/v1/subscriptions.get' ? { update: [{ ...drafted, ...drafts, name: 'renamed on the server' }, cleared], remove: [] } : {},
+		);
 
 		await SubscriptionsCachedStore.init();
 
-		expect(sdk.rest.get).toHaveBeenCalledWith('/v1/subscriptions.getOne', { roomId: 'e2e-id' });
+		expect(sdk.rest.get.mock.calls.filter(([path]: [string]) => path === '/v1/subscriptions.get')).toEqual([['/v1/subscriptions.get', {}]]);
 		const restored = Subscriptions.useStore.getState().get('drafted-id');
 		expect(restored).toMatchObject({ ...drafts, encrypted: true, uids: ['me', 'other'], name: drafted.name });
 		expect(restored).not.toHaveProperty('hadDraft');
-		expect(Subscriptions.useStore.getState().get('failing-id')).toHaveProperty('hadDraft', true);
-		expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('failing-room-id'), error);
+		expect(Subscriptions.useStore.getState().get('cleared-id')).not.toHaveProperty('hadDraft');
+		expect(Subscriptions.useStore.getState().get('gone-id')).toHaveProperty('hadDraft', true);
+	});
+
+	it('keeps the marks of the left-out drafts when the request fails', async () => {
+		const { sdk } = jest.requireMock('../lib/SDKClient');
+		const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+		const drafted = createFakeSubscription({ _id: 'drafted-id', rid: 'e2e-id', t: 'p' });
+		cacheWithDrafts([{ ...drafted, hadDraft: true }]);
+		const error = new Error('offline');
+		sdk.rest.get.mockRejectedValue(error);
+
+		await SubscriptionsCachedStore.init();
+
+		expect(Subscriptions.useStore.getState().get('drafted-id')).toHaveProperty('hadDraft', true);
+		expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('drafts'), error);
 		consoleError.mockRestore();
 	});
 });
