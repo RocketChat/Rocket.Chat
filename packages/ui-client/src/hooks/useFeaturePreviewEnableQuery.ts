@@ -9,7 +9,8 @@ export const disableBlockedFeaturePreviews = (features: FeaturePreviewProps[]): 
 		}
 		const { name, value } = item.enableQuery;
 		if (features.find((feature) => feature.name === name)?.value === value) {
-			return item.disabled ? { ...item, disabled: false } : item;
+			const { disabled: _disabled, ...unblocked } = item;
+			return unblocked;
 		}
 		return { ...item, disabled: true, value: false };
 	});
