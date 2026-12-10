@@ -26,6 +26,7 @@ import { FileUpload } from '../media/file-upload';
 import {
 	notifyOnRoomChangedById,
 	notifyOnIntegrationChangedByUserId,
+	notifyOnIntegrationChangedByChannels,
 	notifyOnLivechatDepartmentAgentChanged,
 	notifyOnUserChange,
 } from '../notifyListener';
@@ -156,6 +157,11 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 		// Disables all the integrations which rely on the user being deleted.
 		await Integrations.disableByUserId(userId);
 		void notifyOnIntegrationChangedByUserId(userId);
+
+		const { modifiedCount } = await Integrations.disableByUsername(user.username);
+		if (modifiedCount) {
+			void notifyOnIntegrationChangedByChannels([`@${user.username}`]);
+		}
 
 		// Don't broadcast user.deleted for Erasure Type of 'Keep' so that messages don't disappear from logged in sessions
 		if (messageErasureType === 'Delete') {

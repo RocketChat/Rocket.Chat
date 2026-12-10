@@ -79,6 +79,10 @@ export class IntegrationsRaw extends BaseRaw<IIntegration> implements IIntegrati
 		return this.updateMany({ userId }, { $set: { enabled: false } });
 	}
 
+	disableByUsername(username: string): ReturnType<IBaseModel<IIntegration>['updateMany']> {
+		return this.updateMany({ channel: `@${username}` }, { $set: { enabled: false } });
+	}
+
 	findByUserId(userId: IIntegration['userId']): FindCursor<Pick<IIntegration, '_id'>> {
 		return this.find({ userId }, { projection: { _id: 1 } });
 	}

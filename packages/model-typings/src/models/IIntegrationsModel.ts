@@ -15,6 +15,7 @@ export type IntegrationsStatistics = {
 
 export interface IIntegrationsModel extends IBaseModel<IIntegration> {
 	disableByUserId(userId: IIntegration['userId']): ReturnType<IBaseModel<IIntegration>['updateMany']>;
+	disableByUsername(username: string): ReturnType<IBaseModel<IIntegration>['updateMany']>;
 	findByChannels(channels: IIntegration['channel']): FindCursor<IIntegration>;
 	findByUserId(userId: IIntegration['userId']): FindCursor<Pick<IIntegration, '_id'>>;
 	findOneByIdAndCreatedByIfExists(params: { _id: IIntegration['_id']; createdBy?: IUser['_id'] }): Promise<IIntegration | null>;

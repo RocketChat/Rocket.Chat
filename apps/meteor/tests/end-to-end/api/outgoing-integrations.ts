@@ -928,4 +928,42 @@ describe('[Outgoing Integrations]', () => {
 				.that.deep.equals([`@${newUsername}`, '#general', `@${newUsername}`]);
 		});
 	});
+
+	describe('user deletion', () => {
+		let deletedUser: TestUser<IUser>;
+		let integrationId: IIntegration['_id'];
+
+		before(async () => {
+			await Promise.all([
+				updatePermission('manage-outgoing-integrations', ['admin']),
+				updatePermission('manage-own-outgoing-integrations', ['admin']),
+			]);
+			deletedUser = await createUser();
+			integrationId = (
+				await createIntegration(
+					{
+						type: 'webhook-outgoing',
+						name: 'Deleted user direct messages',
+						enabled: true,
+						username: 'rocket.cat',
+						urls: ['http://example.com'],
+						scriptEnabled: false,
+						channel: `@${deletedUser.username}`,
+						event: 'sendMessage',
+					},
+					credentials,
+				)
+			)._id;
+		});
+
+		after(() => removeIntegration(integrationId, 'outgoing'));
+
+		it('should disable the integrations listening on the deleted username', async () => {
+			await deleteUser(deletedUser);
+
+			const res = await request.get(api('integrations.get')).set(credentials).query({ integrationId }).expect(200);
+
+			expect(res.body).to.have.nested.property('integration.enabled', false);
+		});
+	});
 });

@@ -16,6 +16,7 @@ const relinquishRoomOwnerships = sinon.stub();
 const updateGroupDMsName = sinon.stub();
 const notifyOnRoomChangedById = sinon.stub();
 const notifyOnIntegrationChangedByUserId = sinon.stub();
+const notifyOnIntegrationChangedByChannels = sinon.stub();
 const notifyOnLivechatDepartmentAgentChanged = sinon.stub();
 const notifyOnUserChange = sinon.stub();
 const getStore = sinon.stub();
@@ -38,6 +39,7 @@ before(async () => {
 		exports: {
 			notifyOnRoomChangedById,
 			notifyOnIntegrationChangedByUserId,
+			notifyOnIntegrationChangedByChannels,
 			notifyOnLivechatDepartmentAgentChanged,
 			notifyOnUserChange,
 		},
@@ -91,7 +93,7 @@ describe('deleteUser', () => {
 		};
 		LivechatUnitMonitors = { removeByMonitorId: sinon.stub() };
 		LivechatVisitors = { removeContactManagerByUsername: sinon.stub() };
-		Integrations = { disableByUserId: sinon.stub() };
+		Integrations = { disableByUserId: sinon.stub(), disableByUsername: sinon.stub().resolves({ modifiedCount: 0 }) };
 		CalendarEvent = { deleteByUserId: sinon.stub() };
 		ExchangeCalendarSyncState = { deleteByUserId: sinon.stub() };
 		Users.findOneById.withArgs('rocket.cat').resolves(rocketCat);
@@ -124,6 +126,7 @@ describe('deleteUser', () => {
 			updateGroupDMsName,
 			notifyOnRoomChangedById,
 			notifyOnIntegrationChangedByUserId,
+			notifyOnIntegrationChangedByChannels,
 			notifyOnLivechatDepartmentAgentChanged,
 			notifyOnUserChange,
 			getStore,
@@ -188,6 +191,7 @@ describe('deleteUser', () => {
 		expect(relinquishRoomOwnerships.called).to.be.false;
 		expect(Subscriptions.removeByUserId.called).to.be.false;
 		expect(Integrations.disableByUserId.called).to.be.false;
+		expect(Integrations.disableByUsername.called).to.be.false;
 		expect(Users.removeById.calledOnceWith('uid')).to.be.true;
 		expect(updateGroupDMsName.calledOnceWith({ _id: 'uid', roles: ['livechat-agent'] })).to.be.true;
 		expect(notifyOnUserChange.calledOnceWith({ clientAction: 'removed', id: 'uid' })).to.be.true;
@@ -299,6 +303,8 @@ describe('deleteUser', () => {
 		expect(LivechatVisitors.removeContactManagerByUsername.calledOnceWith('jane')).to.be.true;
 		expect(Integrations.disableByUserId.calledOnceWith('uid')).to.be.true;
 		expect(notifyOnIntegrationChangedByUserId.calledOnceWith('uid')).to.be.true;
+		expect(Integrations.disableByUsername.calledOnceWith('jane')).to.be.true;
+		expect(notifyOnIntegrationChangedByChannels.called).to.be.false;
 		expect(LivechatDepartmentAgents.removeByAgentId.called).to.be.false;
 		expect(LivechatUnitMonitors.removeByMonitorId.called).to.be.false;
 		expect(avatarsStore.deleteByName.called).to.be.false;
@@ -313,6 +319,14 @@ describe('deleteUser', () => {
 			updateGroupDMsName,
 			callbacksRun,
 		);
+	});
+
+	it('notifies the integrations listening on the username when any of them is disabled', async () => {
+		Integrations.disableByUsername.resolves({ modifiedCount: 1 });
+
+		await deleteUser('uid');
+
+		expect(notifyOnIntegrationChangedByChannels.calledOnceWith(['@jane'])).to.be.true;
 	});
 
 	it('removes a livechat agent from its departments and notifies each removal', async () => {
