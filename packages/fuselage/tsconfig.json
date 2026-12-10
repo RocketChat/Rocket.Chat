@@ -6,6 +6,6 @@
 		"stripInternal": true,
 		"outDir": "./dist"
 	},
-	"include": ["index.ts", "src", "mocks", ".storybook", "jest.config.ts", "jest-setup.ts", "vite.config.mts"],
+	"include": ["src", "mocks", ".storybook", "jest.config.ts", "jest-setup.ts", "vite.config.mts"],
 	"exclude": ["dist", "node_modules", "storybook-static"]
 }

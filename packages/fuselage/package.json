@@ -30,8 +30,7 @@
 		"/index.js"
 	],
 	"scripts": {
-		".:build:entrypoint": "tsc --ignoreConfig --module commonjs --target es2022 --types node --skipLibCheck index.ts",
-		"build": "rm -rf dist && yarn .:build:entrypoint && vite build --mode development && vite build --mode production && node scripts/check-dist-env.mjs && tsc -p tsconfig.build.json --emitDeclarationOnly",
+		"build": "rm -rf dist && vite build --mode development && vite build --mode production && node scripts/check-dist-env.mjs && tsc -p tsconfig.build.json --emitDeclarationOnly",
 		"build-storybook": "NODE_ENV=production storybook build",
 		"generate:frame-values": "yarn run -T tsx scripts/generate-frame-values.mts",
 		"generate:palette": "yarn run -T tsx scripts/generate-palette.mts",
@@ -41,7 +40,7 @@
 		"lint": "yarn run -T oxlint && yarn run stylelint && yarn generate:frame-values --check && yarn verify:css-hacks:check && yarn verify:selectors:check",
 		"lint:fix": "yarn run -T oxlint --fix && stylelint --fix '**/*.{scss,css}'",
 		"stylelint": "stylelint --allow-empty-input '**/*.{scss,css}'",
-		"start": "yarn .:build:entrypoint && vite build --watch --mode development",
+		"start": "vite build --watch --mode development",
 		"storybook": "storybook dev -p 6006",
 		"test": "jest",
 		"test:stories": "node scripts/test-stories.mjs",
