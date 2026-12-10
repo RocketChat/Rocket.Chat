@@ -155,6 +155,20 @@ describe('Send transcript', () => {
 			});
 		});
 
+		it('should escape HTML in the attachment description', async () => {
+			modelsMock.Messages.findVisibleByRoomIdNotContainingTypesBeforeTs.returns([
+				{
+					...createMessage('file-id'),
+					attachments: [{ ...createMessage('file-id').attachments[0], description: '<a href="https://evil.example">click</a>' }],
+				},
+			]);
+
+			await sendTranscript(params);
+
+			expect(mailerMock.firstCall.args[0].html).to.include('&lt;a href=&quot;https:&#x2F;&#x2F;evil.example&quot;&gt;click&lt;&#x2F;a&gt;');
+			expect(mailerMock.firstCall.args[0].html).not.to.include('<a href="https://evil.example">');
+		});
+
 		it('should include visitor and agent images from the room before and after an agent transfer', async () => {
 			const visitorUpload = { _id: 'visitor-file-id', rid: room._id, visitorToken: params.token };
 			const agentUpload = { _id: 'agent-file-id', rid: room._id, userId: 'agent-id' };
