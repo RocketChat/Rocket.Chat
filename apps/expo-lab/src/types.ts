@@ -37,6 +37,8 @@ export type ChatMessage = Serialized<
 				| 'emoji'
 				| 'alias'
 				| 'avatar'
+				| 'pinned'
+				| 'starred'
 			> &
 				Pick<IEditedMessage, 'editedAt' | 'editedBy'>
 		>

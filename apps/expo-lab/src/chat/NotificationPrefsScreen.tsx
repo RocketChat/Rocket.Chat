@@ -1,28 +1,32 @@
 import { Button } from '@rocket.chat/fuselage';
+import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Switch, Text, View } from 'react-native';
 
-import { useSDK, type RoomRef } from './sdk';
+import type { RoomRef } from './sdk';
 
 type Props = { room: RoomRef; onBack: () => void };
 
 type Prefs = { muted: boolean; favorite: boolean; hidden: boolean };
 
 export function NotificationPrefsScreen({ room, onBack }: Props) {
-	const { sdk } = useSDK();
 	const [prefs, setPrefs] = useState<Prefs>();
 	const [error, setError] = useState(false);
 
+	const getSubscription = useEndpoint('GET', '/v1/subscriptions.getOne');
+	const saveNotification = useEndpoint('POST', '/v1/rooms.saveNotification');
+	const favoriteRoom = useEndpoint('POST', '/v1/rooms.favorite');
+	const hideRoom = useEndpoint('POST', '/v1/rooms.hide');
+
 	useEffect(() => {
 		let live = true;
-		void sdk.rest
-			.get('/v1/subscriptions.getOne', { roomId: room.rid })
+		void getSubscription({ roomId: room.rid })
 			.then(({ subscription }) => live && setPrefs({ muted: !!subscription?.disableNotifications, favorite: !!subscription?.f, hidden: subscription?.open === false }))
 			.catch(() => live && setError(true));
 		return () => {
 			live = false;
 		};
-	}, [sdk, room.rid]);
+	}, [getSubscription, room.rid]);
 
 	const apply = (patch: Partial<Prefs>, request: Promise<unknown>) => {
 		if (!prefs) return;
@@ -36,9 +40,9 @@ export function NotificationPrefsScreen({ room, onBack }: Props) {
 	};
 
 	const setMuted = (muted: boolean) =>
-		apply({ muted }, sdk.rest.post('/v1/rooms.saveNotification', { roomId: room.rid, notifications: { disableNotifications: muted ? '1' : '0' } }));
-	const setFavorite = (favorite: boolean) => apply({ favorite }, sdk.rest.post('/v1/rooms.favorite', { roomId: room.rid, favorite }));
-	const setHidden = (hidden: boolean) => apply({ hidden }, sdk.rest.post('/v1/rooms.hide', { roomId: room.rid }));
+		apply({ muted }, saveNotification({ roomId: room.rid, notifications: { disableNotifications: muted ? '1' : '0' } }));
+	const setFavorite = (favorite: boolean) => apply({ favorite }, favoriteRoom({ roomId: room.rid, favorite }));
+	const setHidden = (hidden: boolean) => apply({ hidden }, hideRoom({ roomId: room.rid }));
 
 	return (
 		<View style={styles.container}>

@@ -107,7 +107,7 @@ export function MessageRow({ message, sequential, serverUrl, headers, username, 
 							resizeMode='cover'
 						/>
 					))}
-					<ReactionPills reactions={message.reactions} username={username} onToggle={(emoji) => onToggleReaction(message, emoji)} />
+					<ReactionPills reactions={message.reactions} onToggle={(emoji) => onToggleReaction(message, emoji)} />
 					{!!message.tcount && onOpenThread && (
 						<Pressable onPress={() => onOpenThread(message)}>
 							<Text style={styles.replies}>{`${message.tcount} ${message.tcount === 1 ? 'reply' : 'replies'}`}</Text>

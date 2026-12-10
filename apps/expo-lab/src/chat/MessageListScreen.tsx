@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ChatMessage } from '../types';
-import { toggleReaction } from './MessageActions';
+import { useToggleReaction } from './MessageActions';
 import { MessageRow } from './MessageRow';
 import { useSDK, type RoomRef } from './sdk';
 
@@ -22,6 +22,7 @@ export function MessageListScreen({ room, title, messages, loading, emptyText, h
 	const { sdk, serverUrl, uid, token } = useSDK();
 	const username = sdk.account.user?.username;
 	const headers = { 'X-User-Id': uid, 'X-Auth-Token': token };
+	const toggleReaction = useToggleReaction();
 
 	return (
 		<View style={styles.container}>
@@ -43,7 +44,7 @@ export function MessageListScreen({ room, title, messages, loading, emptyText, h
 						headers={headers}
 						username={username}
 						onLongPress={() => undefined}
-						onToggleReaction={(message, emoji) => void toggleReaction(sdk, message, emoji, username)}
+						onToggleReaction={(message, emoji) => void toggleReaction(message, emoji)}
 						onOpenUser={onOpenUser}
 					/>
 				)}

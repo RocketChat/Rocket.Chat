@@ -1,19 +1,29 @@
-import { useEndpoint } from '@rocket.chat/ui-contexts';
-import { useState } from 'react';
+import { useEndpoint, useUser, useUserId } from '@rocket.chat/ui-contexts';
+import * as Clipboard from 'expo-clipboard';
+import { useCallback, useState } from 'react';
 import { Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ChatMessage } from '../types';
 import { EMOJI } from './emoji';
-import { useSDK, type ChatSDK } from './sdk';
 
-export const toggleReaction = (sdk: ChatSDK, message: ChatMessage, emoji: string, username?: string) => {
-	const reacted = !!username && !!message.reactions?.[emoji]?.usernames.includes(username);
-	return sdk.rest.post('/v1/chat.react', { messageId: message._id, reaction: emoji, shouldReact: !reacted }).catch(() => undefined);
-};
+export function useToggleReaction() {
+	const user = useUser();
+	const username = user?.username;
+	const react = useEndpoint('POST', '/v1/chat.react');
+	return useCallback(
+		(message: ChatMessage, emoji: string) => {
+			const reacted = !!username && !!message.reactions?.[emoji]?.usernames.includes(username);
+			return react({ messageId: message._id, reaction: emoji, shouldReact: !reacted }).catch(() => undefined);
+		},
+		[react, username],
+	);
+}
 
-type PillsProps = { reactions: ChatMessage['reactions']; username?: string; onToggle: (emoji: string) => void };
+type PillsProps = { reactions: ChatMessage['reactions']; onToggle: (emoji: string) => void };
 
-export function ReactionPills({ reactions, username, onToggle }: PillsProps) {
+export function ReactionPills({ reactions, onToggle }: PillsProps) {
+	const user = useUser();
+	const username = user?.username;
 	const entries = Object.entries(reactions ?? {});
 	if (!entries.length) return null;
 
@@ -30,22 +40,33 @@ export function ReactionPills({ reactions, username, onToggle }: PillsProps) {
 
 type Props = {
 	message: ChatMessage;
-	username?: string;
 	onClose: () => void;
 	onReplyInThread?: () => void;
 	onQuote: () => void;
 	onEdit: () => void;
 };
 
-export function MessageActions({ message, username, onClose, onReplyInThread, onQuote, onEdit }: Props) {
-	const { sdk } = useSDK();
+export function MessageActions({ message, onClose, onReplyInThread, onQuote, onEdit }: Props) {
+	const uid = useUserId();
+	const toggleReaction = useToggleReaction();
 	const deleteMessage = useEndpoint('POST', '/v1/chat.delete');
+	const pinMessage = useEndpoint('POST', '/v1/chat.pinMessage');
+	const unpinMessage = useEndpoint('POST', '/v1/chat.unPinMessage');
+	const starMessage = useEndpoint('POST', '/v1/chat.starMessage');
+	const unstarMessage = useEndpoint('POST', '/v1/chat.unStarMessage');
 	const [picking, setPicking] = useState(false);
-	const mine = !!username && message.u.username === username;
+	const mine = !!uid && message.u._id === uid;
+	const pinned = !!message.pinned;
+	const starred = !!uid && !!message.starred?.some((s) => s._id === uid);
 
 	const run = (action: () => void) => () => {
 		onClose();
 		action();
+	};
+
+	const handleReact = (emoji: string) => {
+		onClose();
+		void toggleReaction(message, emoji);
 	};
 
 	const confirmDelete = () =>
@@ -65,7 +86,7 @@ export function MessageActions({ message, username, onClose, onReplyInThread, on
 					{picking ? (
 						<View style={styles.grid}>
 							{Object.entries(EMOJI).map(([shortcode, glyph]) => (
-								<Pressable key={shortcode} style={styles.cell} onPress={run(() => void toggleReaction(sdk, message, shortcode, username))}>
+								<Pressable key={shortcode} style={styles.cell} onPress={() => handleReact(shortcode)}>
 									<Text style={styles.glyph}>{glyph}</Text>
 								</Pressable>
 							))}
@@ -75,6 +96,9 @@ export function MessageActions({ message, username, onClose, onReplyInThread, on
 							{onReplyInThread && <Action label='Reply in thread' onPress={run(onReplyInThread)} />}
 							<Action label='React' onPress={() => setPicking(true)} />
 							<Action label='Quote' onPress={run(onQuote)} />
+							{message.msg ? <Action label='Copy' onPress={run(() => void Clipboard.setStringAsync(message.msg))} /> : null}
+							<Action label={pinned ? 'Unpin' : 'Pin'} onPress={run(() => void (pinned ? unpinMessage : pinMessage)({ messageId: message._id }).catch(() => undefined))} />
+							<Action label={starred ? 'Unstar' : 'Star'} onPress={run(() => void (starred ? unstarMessage : starMessage)({ messageId: message._id }).catch(() => undefined))} />
 							{mine && <Action label='Edit' onPress={run(onEdit)} />}
 							{mine && <Action label='Delete' destructive onPress={run(confirmDelete)} />}
 						</>

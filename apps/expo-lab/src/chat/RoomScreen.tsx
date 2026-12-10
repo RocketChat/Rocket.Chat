@@ -7,7 +7,7 @@ import type { ChatMessage } from '../types';
 import { Composer, useComposer } from './Composer';
 import { useFileUpload } from './FileUpload';
 import { MentionAutocomplete } from './MentionAutocomplete';
-import { MessageActions, toggleReaction } from './MessageActions';
+import { MessageActions, useToggleReaction } from './MessageActions';
 import { MessageRow, messageLink, timeOf, upsert } from './MessageRow';
 import { useAppState } from './useAppState';
 import { useSDK, type ChatSDK, type RoomRef } from './sdk';
@@ -74,6 +74,7 @@ export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenIn
 	const postSubscriptionsRead = useEndpoint('POST', '/v1/subscriptions.read');
 	const subscribeRoomMessages = useStream('room-messages');
 	const subscribeNotifyRoom = useStream('notify-room');
+	const toggleReaction = useToggleReaction();
 
 	const markRead = useCallback(() => void postSubscriptionsRead({ rid: room.rid }).catch(() => undefined), [postSubscriptionsRead, room.rid]);
 
@@ -195,7 +196,7 @@ export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenIn
 								headers={headers}
 								username={username}
 								onLongPress={setActionTarget}
-								onToggleReaction={(message, emoji) => void toggleReaction(sdk, message, emoji, username)}
+								onToggleReaction={(message, emoji) => void toggleReaction(message, emoji)}
 								onOpenUser={onOpenUser}
 								onOpenThread={onOpenThread}
 							/>
@@ -216,7 +217,6 @@ export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenIn
 			{actionTarget && (
 				<MessageActions
 					message={actionTarget}
-					username={username}
 					onClose={() => setActionTarget(undefined)}
 					onReplyInThread={actionTarget.tmid ? undefined : () => onOpenThread(actionTarget)}
 					onQuote={() => quote(messageLink(serverUrl, room, actionTarget))}

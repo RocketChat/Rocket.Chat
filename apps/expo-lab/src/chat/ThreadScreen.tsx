@@ -5,7 +5,7 @@ import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, 
 
 import type { ChatMessage } from '../types';
 import { Composer, useComposer } from './Composer';
-import { MessageActions, toggleReaction } from './MessageActions';
+import { MessageActions, useToggleReaction } from './MessageActions';
 import { MessageRow, messageLink, upsert } from './MessageRow';
 import { useSDK, type RoomRef } from './sdk';
 
@@ -19,6 +19,7 @@ export function ThreadScreen({ room, parent: initialParent, onBack, onOpenUser }
 	const [parent, setParent] = useState(initialParent);
 	const [replies, setReplies] = useState<ChatMessage[]>([]);
 	const [actionTarget, setActionTarget] = useState<ChatMessage>();
+	const toggleReaction = useToggleReaction();
 	const username = sdk.account.user?.username;
 	const headers = { 'X-User-Id': uid, 'X-Auth-Token': token };
 	const tmid = initialParent._id;
@@ -56,7 +57,7 @@ export function ThreadScreen({ room, parent: initialParent, onBack, onOpenUser }
 			headers={headers}
 			username={username}
 			onLongPress={setActionTarget}
-			onToggleReaction={(target, emoji) => void toggleReaction(sdk, target, emoji, username)}
+			onToggleReaction={(target, emoji) => void toggleReaction(target, emoji)}
 			onOpenUser={onOpenUser}
 		/>
 	);
@@ -79,7 +80,6 @@ export function ThreadScreen({ room, parent: initialParent, onBack, onOpenUser }
 			{actionTarget && (
 				<MessageActions
 					message={actionTarget}
-					username={username}
 					onClose={() => setActionTarget(undefined)}
 					onQuote={() => quote(messageLink(serverUrl, room, actionTarget))}
 					onEdit={() => startEdit(actionTarget)}

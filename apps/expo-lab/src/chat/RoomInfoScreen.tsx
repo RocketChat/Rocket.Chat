@@ -1,9 +1,10 @@
 import { Button } from '@rocket.chat/fuselage';
+import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AppAvatar } from '../AppAvatar';
-import { roomAvatarUrl, useSDK, type ChatSDK, type RoomRef } from './sdk';
+import { roomAvatarUrl, useSDK, type RoomRef } from './sdk';
 
 type Info = {
 	topic?: string;
@@ -14,22 +15,6 @@ type Info = {
 	ts?: string;
 	createdBy?: string;
 };
-
-async function fetchInfo(sdk: ChatSDK, room: RoomRef): Promise<Info> {
-	if (room.t === 'd') return {};
-	const params = { roomId: room.rid };
-	const channel =
-		room.t === 'p' ? (await sdk.rest.get('/v1/groups.info', params)).group : (await sdk.rest.get('/v1/channels.info', params)).channel;
-	return {
-		topic: channel.topic,
-		description: channel.description,
-		announcement: channel.announcement,
-		ro: channel.ro,
-		usersCount: channel.usersCount,
-		ts: String(channel.ts),
-		createdBy: channel.u?.username,
-	};
-}
 
 function Field({ label, value }: { label: string; value?: string }) {
 	if (!value) return null;
@@ -44,18 +29,37 @@ function Field({ label, value }: { label: string; value?: string }) {
 type Props = { room: RoomRef; onBack: () => void };
 
 export function RoomInfoScreen({ room, onBack }: Props) {
-	const { sdk, serverUrl } = useSDK();
+	const { serverUrl } = useSDK();
 	const [info, setInfo] = useState<Info>({});
 
+	const getChannelInfo = useEndpoint('GET', '/v1/channels.info');
+	const getGroupInfo = useEndpoint('GET', '/v1/groups.info');
+
 	useEffect(() => {
+		if (room.t === 'd') return;
 		let live = true;
-		void fetchInfo(sdk, room)
-			.then((next) => live && setInfo(next))
+		const params = { roomId: room.rid };
+		const promise = room.t === 'p'
+			? getGroupInfo(params).then((r) => r.group)
+			: getChannelInfo(params).then((r) => r.channel);
+		void promise
+			.then((channel) => {
+				if (!live) return;
+				setInfo({
+					topic: channel.topic,
+					description: channel.description,
+					announcement: channel.announcement,
+					ro: channel.ro,
+					usersCount: channel.usersCount,
+					ts: String(channel.ts),
+					createdBy: channel.u?.username,
+				});
+			})
 			.catch(() => undefined);
 		return () => {
 			live = false;
 		};
-	}, [sdk, room]);
+	}, [getChannelInfo, getGroupInfo, room]);
 
 	return (
 		<View style={styles.container}>

@@ -1,19 +1,21 @@
+import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useEffect, useState } from 'react';
 import { StyleSheet, TextInput } from 'react-native';
 
 import type { ChatMessage } from '../types';
 import { MessageListScreen } from './MessageListScreen';
-import { useSDK, type RoomRef } from './sdk';
+import type { RoomRef } from './sdk';
 
 const DEBOUNCE_MS = 300;
 
 type Props = { room: RoomRef; onBack: () => void; onOpenUser: (username: string) => void };
 
 export function SearchScreen({ room, onBack, onOpenUser }: Props) {
-	const { sdk } = useSDK();
 	const [query, setQuery] = useState('');
 	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [loading, setLoading] = useState(false);
+
+	const searchMessages = useEndpoint('GET', '/v1/chat.search');
 
 	useEffect(() => {
 		const searchText = query.trim();
@@ -25,8 +27,7 @@ export function SearchScreen({ room, onBack, onOpenUser }: Props) {
 		let live = true;
 		const timer = setTimeout(() => {
 			setLoading(true);
-			void sdk.rest
-				.get('/v1/chat.search', { roomId: room.rid, searchText })
+			void searchMessages({ roomId: room.rid, searchText })
 				.then(({ messages: list }) => live && setMessages(list))
 				.catch(() => live && setMessages([]))
 				.finally(() => live && setLoading(false));
@@ -35,7 +36,7 @@ export function SearchScreen({ room, onBack, onOpenUser }: Props) {
 			live = false;
 			clearTimeout(timer);
 		};
-	}, [sdk, room.rid, query]);
+	}, [searchMessages, room.rid, query]);
 
 	return (
 		<MessageListScreen

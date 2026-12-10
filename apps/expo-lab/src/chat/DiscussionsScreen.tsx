@@ -1,22 +1,23 @@
 import { Button } from '@rocket.chat/fuselage';
+import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useSDK, type RoomRef } from './sdk';
+import type { RoomRef } from './sdk';
 
 type Discussion = { _id: string; drid: string; msg: string; dcount: number; dlm?: string };
 
 type Props = { room: RoomRef; onBack: () => void; onOpenRoom: (room: RoomRef) => void };
 
 export function DiscussionsScreen({ room, onBack, onOpenRoom }: Props) {
-	const { sdk } = useSDK();
 	const [items, setItems] = useState<Discussion[]>([]);
 	const [loading, setLoading] = useState(true);
 
+	const getDiscussions = useEndpoint('GET', '/v1/chat.getDiscussions');
+
 	useEffect(() => {
 		let live = true;
-		void sdk.rest
-			.get('/v1/chat.getDiscussions', { roomId: room.rid })
+		void getDiscussions({ roomId: room.rid })
 			.then(({ messages }) => {
 				if (!live) return;
 				setItems(
@@ -30,7 +31,7 @@ export function DiscussionsScreen({ room, onBack, onOpenRoom }: Props) {
 		return () => {
 			live = false;
 		};
-	}, [sdk, room.rid]);
+	}, [getDiscussions, room.rid]);
 
 	return (
 		<View style={styles.container}>

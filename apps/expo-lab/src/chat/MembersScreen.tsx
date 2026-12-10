@@ -1,40 +1,43 @@
 import { Button } from '@rocket.chat/fuselage';
+import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useEffect, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppAvatar } from '../AppAvatar';
-import { useSDK, userAvatarUrl, type ChatSDK, type RoomRef } from './sdk';
+import { useSDK, userAvatarUrl, type RoomRef } from './sdk';
 
 type Member = { _id: string; username: string; name?: string; status?: string };
 
 const STATUS_COLOR: Record<string, string> = { online: '#2de0a5', away: '#f5b70b', busy: '#f5455c' };
 
-async function fetchMembers(sdk: ChatSDK, room: RoomRef): Promise<Member[]> {
-	const params = { roomId: room.rid, count: 100 };
-	const { members } =
-		room.t === 'd'
-			? await sdk.rest.get('/v1/im.members', params)
-			: room.t === 'p'
-				? await sdk.rest.get('/v1/groups.members', params)
-				: await sdk.rest.get('/v1/channels.members', params);
-	return members.flatMap(({ _id, username, name, status }) => (username ? [{ _id, username, name, status }] : []));
-}
-
 type Props = { room: RoomRef; onBack: () => void; onMessage: (username: string) => void };
 
 export function MembersScreen({ room, onBack, onMessage }: Props) {
-	const { sdk, serverUrl } = useSDK();
+	const { serverUrl } = useSDK();
 	const [members, setMembers] = useState<Member[]>([]);
+
+	const getImMembers = useEndpoint('GET', '/v1/im.members');
+	const getGroupMembers = useEndpoint('GET', '/v1/groups.members');
+	const getChannelMembers = useEndpoint('GET', '/v1/channels.members');
 
 	useEffect(() => {
 		let live = true;
-		void fetchMembers(sdk, room)
-			.then((list) => live && setMembers(list))
+		const params = { roomId: room.rid, count: 100 };
+		const promise = room.t === 'd'
+			? getImMembers(params)
+			: room.t === 'p'
+				? getGroupMembers(params)
+				: getChannelMembers(params);
+		void promise
+			.then(({ members: list }) => {
+				if (!live) return;
+				setMembers(list.flatMap(({ _id, username, name, status }) => (username ? [{ _id, username, name, status }] : [])));
+			})
 			.catch(() => undefined);
 		return () => {
 			live = false;
 		};
-	}, [sdk, room]);
+	}, [getImMembers, getGroupMembers, getChannelMembers, room]);
 
 	return (
 		<View style={styles.container}>
