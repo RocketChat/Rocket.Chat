@@ -1,6 +1,7 @@
 import { TamaguiProvider } from '@tamagui/core';
 import { useFonts } from 'expo-font';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useColorScheme } from 'react-native';
 
 import { tamaguiConfig } from '../../../../packages/fuselage/src/tamagui.config';
 import iconFont from '../../../../packages/icons/dist/font/rocketchat.ttf';
@@ -134,10 +135,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
 	const auth = useMemo(() => ({ status, login, logout }), [status, login, logout]);
 
+	const colorScheme = useColorScheme();
+
 	if (!fontsReady) return null;
 
 	return (
-		<TamaguiProvider config={tamaguiConfig} defaultTheme='light'>
+		<TamaguiProvider config={tamaguiConfig} defaultTheme={colorScheme === 'dark' ? 'dark' : 'light'}>
 			<AuthContext.Provider value={auth}>
 				<SessionProvider value={session}>{children}</SessionProvider>
 			</AuthContext.Provider>

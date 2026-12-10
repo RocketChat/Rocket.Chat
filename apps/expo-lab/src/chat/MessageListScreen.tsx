@@ -7,6 +7,7 @@ import type { ChatMessage } from '../types';
 import { useToggleReaction } from './MessageActions';
 import { MessageRow } from './MessageRow';
 import { useSDK, type RoomRef } from './sdk';
+import { useTheme } from './theme';
 
 type Props = {
 	room: RoomRef;
@@ -20,6 +21,7 @@ type Props = {
 };
 
 export function MessageListScreen({ room, title, messages, loading, emptyText, header, onBack, onOpenUser }: Props) {
+	const theme = useTheme();
 	const { serverUrl, uid, token } = useSDK();
 	const user = useUser();
 	const username = user?.username;
@@ -34,7 +36,7 @@ export function MessageListScreen({ room, title, messages, loading, emptyText, h
 			</View>
 			{header}
 			{loading && <ActivityIndicator />}
-			{!loading && messages.length === 0 && <Text style={styles.empty}>{emptyText}</Text>}
+			{!loading && messages.length === 0 && <Text style={[styles.empty, { color: theme.textSecondary }]}>{emptyText}</Text>}
 			<FlatList
 				data={messages}
 				keyExtractor={(m) => m._id}
@@ -60,5 +62,5 @@ const styles = StyleSheet.create({
 	header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 8 },
 
 	title: { flex: 1, fontSize: 18, fontWeight: '700' },
-	empty: { fontSize: 14, color: '#6c727a', textAlign: 'center', paddingVertical: 24 },
+	empty: { fontSize: 14, textAlign: 'center', paddingVertical: 24 },
 });

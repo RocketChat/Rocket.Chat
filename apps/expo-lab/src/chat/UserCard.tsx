@@ -6,10 +6,12 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppAvatar } from '../AppAvatar';
 import { useSDK, userAvatarUrl } from './sdk';
+import { useTheme } from './theme';
 
 type Props = { username: string; onClose: () => void; onMessage: (username: string) => void };
 
 export function UserCard({ username, onClose, onMessage }: Props) {
+	const theme = useTheme();
 	const { serverUrl, uid, token } = useSDK();
 	const headers = useMemo(() => ({ 'X-User-Id': uid, 'X-Auth-Token': token }), [uid, token]);
 	const getUserInfo = useEndpoint('GET', '/v1/users.info');
@@ -27,12 +29,12 @@ export function UserCard({ username, onClose, onMessage }: Props) {
 
 	return (
 		<Modal transparent animationType='fade' onRequestClose={onClose}>
-			<Pressable style={styles.backdrop} onPress={onClose}>
-				<Pressable style={styles.card}>
+			<Pressable style={[styles.backdrop, { backgroundColor: theme.overlay }]} onPress={onClose}>
+				<Pressable style={[styles.card, { backgroundColor: theme.surface }]}>
 					<AppAvatar url={userAvatarUrl(serverUrl, username)} size='x36' headers={headers} />
 					<Text style={styles.name}>{user?.name || username}</Text>
-					<Text style={styles.sub}>{`@${username}`}</Text>
-					{user?.status && <Text style={styles.sub}>{user.status}</Text>}
+					<Text style={[styles.sub, { color: theme.textSecondary }]}>{`@${username}`}</Text>
+					{user?.status && <Text style={[styles.sub, { color: theme.textSecondary }]}>{user.status}</Text>}
 					{!!user?.bio && <Text style={styles.bio}>{user.bio}</Text>}
 					<View style={styles.actions}>
 						<Button variant='primary' onPress={() => onMessage(username)}>
@@ -47,10 +49,10 @@ export function UserCard({ username, onClose, onMessage }: Props) {
 }
 
 const styles = StyleSheet.create({
-	backdrop: { flex: 1, justifyContent: 'center', padding: 24, backgroundColor: 'rgba(0,0,0,0.4)' },
-	card: { backgroundColor: '#fff', borderRadius: 8, padding: 16, gap: 6, alignItems: 'flex-start' },
+	backdrop: { flex: 1, justifyContent: 'center', padding: 24 },
+	card: { borderRadius: 8, padding: 16, gap: 6, alignItems: 'flex-start' },
 	name: { fontSize: 18, fontWeight: '700' },
-	sub: { fontSize: 14, color: '#6c727a' },
+	sub: { fontSize: 14 },
 	bio: { fontSize: 14 },
 	actions: { flexDirection: 'row', gap: 8, paddingTop: 8 },
 });

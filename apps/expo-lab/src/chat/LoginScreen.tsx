@@ -4,8 +4,10 @@ import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-nati
 
 import { useAuth, type TwoFactorPrompt } from './ChatProvider';
 import { DEFAULT_SERVER } from './sdk';
+import { useTheme } from './theme';
 
 export function LoginScreen() {
+	const theme = useTheme();
 	const { login } = useAuth();
 	const [server, setServer] = useState(DEFAULT_SERVER);
 	const [user, setUser] = useState('');
@@ -47,17 +49,17 @@ export function LoginScreen() {
 	const signInDisabled = busy || !user || !password;
 
 	return (
-		<View style={styles.container}>
-			<Text style={styles.title}>Sign in</Text>
-			{error ? <Text style={styles.error}>{error}</Text> : null}
+		<View style={[styles.container, { backgroundColor: theme.surface }]}>
+			<Text style={[styles.title, { color: theme.text }]}>Sign in</Text>
+			{error ? <Text style={[styles.error, { color: theme.destructive }]}>{error}</Text> : null}
 			{busy ? <ActivityIndicator style={styles.spinner} /> : null}
 			{codeMethod ? (
 				<>
-					<Text style={styles.label}>{codeMethod === 'email' ? 'Code sent to your email' : 'Two-factor code'}</Text>
+					<Text style={[styles.label, { color: theme.textSecondary }]}>{codeMethod === 'email' ? 'Code sent to your email' : 'Two-factor code'}</Text>
 					<TextInput
 						value={code}
 						onChangeText={setCode}
-						style={styles.input}
+						style={[styles.input, { borderColor: theme.border, color: theme.text }]}
 						keyboardType='number-pad'
 						autoFocus
 						onSubmitEditing={submitCode}
@@ -68,15 +70,15 @@ export function LoginScreen() {
 				</>
 			) : (
 				<>
-					<Text style={styles.label}>Server</Text>
-					<TextInput value={server} onChangeText={setServer} style={styles.input} autoCapitalize='none' autoCorrect={false} keyboardType='url' />
-					<Text style={styles.label}>Username or email</Text>
-					<TextInput value={user} onChangeText={setUser} style={styles.input} autoCapitalize='none' autoCorrect={false} />
-					<Text style={styles.label}>Password</Text>
+					<Text style={[styles.label, { color: theme.textSecondary }]}>Server</Text>
+					<TextInput value={server} onChangeText={setServer} style={[styles.input, { borderColor: theme.border, color: theme.text }]} autoCapitalize='none' autoCorrect={false} keyboardType='url' />
+					<Text style={[styles.label, { color: theme.textSecondary }]}>Username or email</Text>
+					<TextInput value={user} onChangeText={setUser} style={[styles.input, { borderColor: theme.border, color: theme.text }]} autoCapitalize='none' autoCorrect={false} />
+					<Text style={[styles.label, { color: theme.textSecondary }]}>Password</Text>
 					<TextInput
 						value={password}
 						onChangeText={setPassword}
-						style={styles.input}
+						style={[styles.input, { borderColor: theme.border, color: theme.text }]}
 						secureTextEntry
 						autoCapitalize='none'
 						onSubmitEditing={submit}
@@ -93,8 +95,8 @@ export function LoginScreen() {
 const styles = StyleSheet.create({
 	container: { flex: 1, justifyContent: 'center', gap: 8, paddingHorizontal: 24 },
 	title: { fontSize: 24, fontWeight: '700', paddingBottom: 8 },
-	label: { fontSize: 13, color: '#6c727a' },
-	input: { borderWidth: 1, borderColor: '#cbced1', borderRadius: 4, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, marginBottom: 8 },
-	error: { color: '#f5455c', fontSize: 14, paddingBottom: 8 },
+	label: { fontSize: 13 },
+	input: { borderWidth: 1, borderRadius: 4, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, marginBottom: 8 },
+	error: { fontSize: 14, paddingBottom: 8 },
 	spinner: { paddingVertical: 8 },
 });

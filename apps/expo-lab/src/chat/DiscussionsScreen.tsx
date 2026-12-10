@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { RoomRef } from './sdk';
+import { useTheme } from './theme';
 
 type Discussion = { _id: string; drid: string; msg: string; dcount: number; dlm?: string };
 
 type Props = { room: RoomRef; onBack: () => void; onOpenRoom: (room: RoomRef) => void };
 
 export function DiscussionsScreen({ room, onBack, onOpenRoom }: Props) {
+	const theme = useTheme();
 	const [items, setItems] = useState<Discussion[]>([]);
 	const [loading, setLoading] = useState(true);
 
@@ -43,13 +45,13 @@ export function DiscussionsScreen({ room, onBack, onOpenRoom }: Props) {
 			<FlatList
 				data={items}
 				keyExtractor={(d) => d._id}
-				ListEmptyComponent={loading ? undefined : <Text style={styles.empty}>No discussions</Text>}
+				ListEmptyComponent={loading ? undefined : <Text style={[styles.empty, { color: theme.textSecondary }]}>No discussions</Text>}
 				renderItem={({ item }) => (
-					<Pressable style={styles.row} onPress={() => onOpenRoom({ rid: item.drid, t: 'p', name: item.msg })}>
+					<Pressable style={[styles.row, { borderBottomColor: theme.border }]} onPress={() => onOpenRoom({ rid: item.drid, t: 'p', name: item.msg })}>
 						<Text style={styles.name} numberOfLines={1}>
 							{item.msg}
 						</Text>
-						<Text style={styles.meta}>
+						<Text style={[styles.meta, { color: theme.textSecondary }]}>
 							{item.dcount} {item.dcount === 1 ? 'reply' : 'replies'}
 							{item.dlm ? ` · last reply ${new Date(item.dlm).toLocaleString()}` : ''}
 						</Text>
@@ -65,8 +67,8 @@ const styles = StyleSheet.create({
 	header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 8 },
 
 	title: { fontSize: 18, fontWeight: '700' },
-	row: { paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#cbced1' },
+	row: { paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
 	name: { fontSize: 16, fontWeight: '600' },
-	meta: { fontSize: 12, color: '#6c727a', marginTop: 2 },
-	empty: { textAlign: 'center', color: '#6c727a', paddingVertical: 24 },
+	meta: { fontSize: 12, marginTop: 2 },
+	empty: { textAlign: 'center', paddingVertical: 24 },
 });

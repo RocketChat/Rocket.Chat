@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Switch, Text, View } from 'react-native';
 
 import type { RoomRef } from './sdk';
+import { useTheme } from './theme';
 
 type Props = { room: RoomRef; onBack: () => void };
 
 type Prefs = { muted: boolean; favorite: boolean; hidden: boolean };
 
 export function NotificationPrefsScreen({ room, onBack }: Props) {
+	const theme = useTheme();
 	const [prefs, setPrefs] = useState<Prefs>();
 	const [error, setError] = useState(false);
 
@@ -51,7 +53,7 @@ export function NotificationPrefsScreen({ room, onBack }: Props) {
 				<Text style={styles.title}>Notifications</Text>
 			</View>
 			{!prefs && !error && <ActivityIndicator />}
-			{error && <Text style={styles.error}>Something went wrong</Text>}
+			{error && <Text style={[styles.error, { color: theme.destructive }]}>Something went wrong</Text>}
 			{prefs && (
 				<>
 					<View style={styles.row}>
@@ -79,5 +81,5 @@ const styles = StyleSheet.create({
 	title: { fontSize: 18, fontWeight: '700' },
 	row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12 },
 	label: { fontSize: 16 },
-	error: { color: '#f5455c', paddingVertical: 8 },
+	error: { paddingVertical: 8 },
 });

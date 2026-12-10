@@ -10,6 +10,7 @@ import { AppAvatar } from '../AppAvatar';
 import type { ChatMessage } from '../types';
 import { ReactionPills } from './MessageActions';
 import { useSDK, userAvatarUrl, type RoomRef } from './sdk';
+import { useTheme } from './theme';
 
 // Over DDP a Date arrives as { $date }, over REST as an ISO string
 export const timeOf = (ts: unknown): number => {
@@ -85,6 +86,7 @@ function useUiKitAction(messageId: string, rid: string) {
 }
 
 export function MessageRow({ message, sequential, serverUrl, headers, username, onLongPress, onToggleReaction, onOpenUser, onOpenThread }: RowProps) {
+	const theme = useTheme();
 	const images = (message.attachments ?? []).flatMap((a) => ('image_url' in a && a.image_url ? [a.image_url] : []));
 	const time = new Date(timeOf(message.ts)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 	const onAction = useUiKitAction(message._id, message.rid);
@@ -92,7 +94,7 @@ export function MessageRow({ message, sequential, serverUrl, headers, username, 
 	const openAuthor = () => author && onOpenUser(author);
 
 	if (message.t) {
-		return <Text style={styles.system}>{`${author} ${systemText(message)}`}</Text>;
+		return <Text style={[styles.system, { color: theme.textSecondary }]}>{`${author} ${systemText(message)}`}</Text>;
 	}
 
 	return (
@@ -137,7 +139,7 @@ export function MessageRow({ message, sequential, serverUrl, headers, username, 
 					<ReactionPills reactions={message.reactions} onToggle={(emoji) => onToggleReaction(message, emoji)} />
 					{!!message.tcount && onOpenThread && (
 						<Pressable onPress={() => onOpenThread(message)}>
-							<Text style={styles.replies}>{`${message.tcount} ${message.tcount === 1 ? 'reply' : 'replies'}`}</Text>
+							<Text style={[styles.replies, { color: theme.accent }]}>{`${message.tcount} ${message.tcount === 1 ? 'reply' : 'replies'}`}</Text>
 						</Pressable>
 					)}
 				</MessageContainer>
@@ -150,6 +152,6 @@ const styles = StyleSheet.create({
 	avatarGap: { width: 36 },
 	body: { paddingVertical: 2 },
 	image: { width: 240, height: 160, borderRadius: 4, marginTop: 4 },
-	system: { fontSize: 12, fontStyle: 'italic', color: '#6c727a', textAlign: 'center', paddingVertical: 6 },
-	replies: { fontSize: 13, color: '#1d74f5', paddingVertical: 4 },
+	system: { fontSize: 12, fontStyle: 'italic', textAlign: 'center', paddingVertical: 6 },
+	replies: { fontSize: 13, paddingVertical: 4 },
 });

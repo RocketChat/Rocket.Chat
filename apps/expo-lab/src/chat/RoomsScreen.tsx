@@ -6,6 +6,7 @@ import { AppAvatar } from '../AppAvatar';
 import type { RoomItem } from '../types';
 import { useAuth } from './ChatProvider';
 import { roomAvatarUrl, useSDK, userAvatarUrl, type RoomRef } from './sdk';
+import { useTheme } from './theme';
 
 type SearchResult = { key: string; title: string; avatar: string; open: () => void };
 
@@ -52,6 +53,7 @@ const formatTime = (iso?: string) => {
 };
 
 export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
+	const theme = useTheme();
 	const { serverUrl, uid, token } = useSDK();
 	const headers = useMemo(() => ({ 'X-User-Id': uid, 'X-Auth-Token': token }), [uid, token]);
 	const { logout } = useAuth();
@@ -169,25 +171,26 @@ export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
 	};
 
 	return (
-		<View style={styles.container}>
+		<View style={[styles.container, { backgroundColor: theme.surface }]}>
 			<View style={styles.header}>
-				<Text style={styles.title}>Rooms</Text>
+				<Text style={[styles.title, { color: theme.text }]}>Rooms</Text>
 				<Pressable onPress={() => void logout()}>
-					<Text style={styles.link}>Logout</Text>
+					<Text style={[styles.link, { color: theme.accent }]}>Logout</Text>
 				</Pressable>
 			</View>
 			<TextInput
 				value={query}
 				onChangeText={setQuery}
 				placeholder='Search rooms and people'
-				style={styles.search}
+				style={[styles.search, { borderColor: theme.border, color: theme.text }]}
+				placeholderTextColor={theme.textDisabled}
 				autoCapitalize='none'
 				autoCorrect={false}
 			/>
 			{error && (
 				<Pressable onPress={() => void load().catch(() => undefined)} style={styles.errorRow}>
-					<Text style={styles.errorText}>{error}</Text>
-					<Text style={styles.link}>Tap to retry</Text>
+					<Text style={[styles.errorText, { color: theme.destructiveDark }]}>{error}</Text>
+					<Text style={[styles.link, { color: theme.accent }]}>Tap to retry</Text>
 				</Pressable>
 			)}
 			{loading && !refreshing && (
@@ -221,17 +224,17 @@ export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
 									{item.title}
 								</Text>
 								{item.lastMessageText !== undefined && (
-									<Text style={styles.preview} numberOfLines={1}>
+									<Text style={[styles.preview, { color: theme.textSecondary }]} numberOfLines={1}>
 										{item.lastMessageUser ? `${item.lastMessageUser}: ` : ''}
 										{item.lastMessageText}
 									</Text>
 								)}
 							</View>
 							<View style={styles.meta}>
-								<Text style={styles.time}>{formatTime(item.lm)}</Text>
+								<Text style={[styles.time, { color: theme.textSecondary }]}>{formatTime(item.lm)}</Text>
 								{item.unread > 0 && (
-									<View style={styles.badge}>
-										<Text style={styles.badgeText}>{item.unread}</Text>
+									<View style={[styles.badge, { backgroundColor: theme.accent }]}>
+										<Text style={[styles.badgeText, { color: theme.white }]}>{item.unread}</Text>
 									</View>
 								)}
 							</View>
@@ -247,17 +250,17 @@ const styles = StyleSheet.create({
 	container: { flex: 1 },
 	header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 8 },
 	title: { fontSize: 24, fontWeight: '700' },
-	link: { fontSize: 15, color: '#1d74f5' },
-	search: { borderWidth: 1, borderColor: '#cbced1', borderRadius: 4, paddingHorizontal: 12, paddingVertical: 8, fontSize: 15, marginBottom: 8 },
+	link: { fontSize: 15 },
+	search: { borderWidth: 1, borderRadius: 4, paddingHorizontal: 12, paddingVertical: 8, fontSize: 15, marginBottom: 8 },
 	row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
 	body: { flex: 1, minWidth: 0 },
 	name: { flex: 1, fontSize: 16 },
 	bold: { fontWeight: '700' },
-	preview: { fontSize: 13, color: '#6c727a' },
+	preview: { fontSize: 13 },
 	meta: { alignItems: 'flex-end', gap: 4 },
-	time: { fontSize: 12, color: '#6c727a' },
-	badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: '#1d74f5', alignItems: 'center', justifyContent: 'center' },
-	badgeText: { color: '#fff', fontSize: 12, fontWeight: '700' },
-	errorRow: { paddingVertical: 12, paddingHorizontal: 8, backgroundColor: '#fdd', borderRadius: 4, marginBottom: 8, gap: 4 },
-	errorText: { fontSize: 13, color: '#c00' },
+	time: { fontSize: 12 },
+	badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
+	badgeText: { fontSize: 12, fontWeight: '700' },
+	errorRow: { paddingVertical: 12, paddingHorizontal: 8, borderRadius: 4, marginBottom: 8, gap: 4 },
+	errorText: { fontSize: 13 },
 });

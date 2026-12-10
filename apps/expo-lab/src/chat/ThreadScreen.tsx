@@ -8,10 +8,12 @@ import { Composer, useComposer } from './Composer';
 import { MessageActions, useToggleReaction } from './MessageActions';
 import { MessageRow, messageLink, upsert } from './MessageRow';
 import { useSDK, type RoomRef } from './sdk';
+import { useTheme } from './theme';
 
 type Props = { room: RoomRef; parent: ChatMessage; onBack: () => void; onOpenUser: (username: string) => void };
 
 export function ThreadScreen({ room, parent: initialParent, onBack, onOpenUser }: Props) {
+	const theme = useTheme();
 	const { serverUrl, uid, token } = useSDK();
 	const user = useUser();
 	const username = user?.username;
@@ -75,7 +77,7 @@ export function ThreadScreen({ room, parent: initialParent, onBack, onOpenUser }
 				inverted
 				keyExtractor={(m) => m._id}
 				renderItem={({ item }) => renderMessage(item, false)}
-				ListFooterComponent={<View style={styles.parent}>{renderMessage(parent, false)}</View>}
+				ListFooterComponent={<View style={[styles.parent, { borderBottomColor: theme.surfaceNeutral }]}>{renderMessage(parent, false)}</View>}
 			/>
 			<Composer draft={draft} onChangeText={setDraft} onSend={send} editing={!!editing} onCancelEdit={cancelEdit} />
 			{actionTarget && (
@@ -96,5 +98,5 @@ const styles = StyleSheet.create({
 
 	title: { flex: 1, fontSize: 18, fontWeight: '700' },
 	list: { flex: 1 },
-	parent: { borderBottomWidth: 1, borderBottomColor: '#e4e7ea', paddingBottom: 8, marginBottom: 8 },
+	parent: { borderBottomWidth: 1, paddingBottom: 8, marginBottom: 8 },
 });

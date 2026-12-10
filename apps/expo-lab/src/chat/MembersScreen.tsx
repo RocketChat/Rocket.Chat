@@ -5,14 +5,15 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppAvatar } from '../AppAvatar';
 import { useSDK, userAvatarUrl, type RoomRef } from './sdk';
+import { useTheme } from './theme';
 
 type Member = { _id: string; username: string; name?: string; status?: string };
-
-const STATUS_COLOR: Record<string, string> = { online: '#2de0a5', away: '#f5b70b', busy: '#f5455c' };
 
 type Props = { room: RoomRef; onBack: () => void; onMessage: (username: string) => void };
 
 export function MembersScreen({ room, onBack, onMessage }: Props) {
+	const theme = useTheme();
+	const statusColor: Record<string, string> = { online: theme.statusOnline, away: theme.statusAway, busy: theme.destructive };
 	const { serverUrl, uid, token } = useSDK();
 	const headers = useMemo(() => ({ 'X-User-Id': uid, 'X-Auth-Token': token }), [uid, token]);
 	const [members, setMembers] = useState<Member[]>([]);
@@ -55,8 +56,8 @@ export function MembersScreen({ room, onBack, onMessage }: Props) {
 						<Text style={styles.name} numberOfLines={1}>
 							{item.name || item.username}
 						</Text>
-						<View style={[styles.dot, { backgroundColor: STATUS_COLOR[item.status ?? ''] ?? '#9ea2a8' }]} />
-						<Text style={styles.status}>{item.status ?? 'offline'}</Text>
+						<View style={[styles.dot, { backgroundColor: statusColor[item.status ?? ''] ?? theme.textDisabled }]} />
+						<Text style={[styles.status, { color: theme.textSecondary }]}>{item.status ?? 'offline'}</Text>
 					</Pressable>
 				)}
 			/>
@@ -72,5 +73,5 @@ const styles = StyleSheet.create({
 	row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
 	name: { flex: 1, fontSize: 16 },
 	dot: { width: 10, height: 10, borderRadius: 5 },
-	status: { fontSize: 12, color: '#6c727a', minWidth: 48 },
+	status: { fontSize: 12, minWidth: 48 },
 });

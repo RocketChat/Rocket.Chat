@@ -17,6 +17,7 @@ import { SearchScreen } from './SearchScreen';
 import { ThreadScreen } from './ThreadScreen';
 import { UserCard } from './UserCard';
 import { useSDK, type RoomRef } from './sdk';
+import { useTheme } from './theme';
 
 type RoomView =
 	| { kind: 'room' }
@@ -91,15 +92,16 @@ function LoggedIn() {
 }
 
 function Screens({ onExit }: { onExit: () => void }) {
+	const theme = useTheme();
 	const { status } = useAuth();
 
 	return (
-		<View style={{ flex: 1, paddingTop: 64, paddingHorizontal: 16 }}>
+		<View style={{ flex: 1, paddingTop: 64, paddingHorizontal: 16, backgroundColor: theme.surface }}>
 			{status === 'restoring' && <ActivityIndicator />}
 			{(status === 'loggedOut' || status === 'connecting') && (
 				<>
 					<Pressable onPress={onExit}>
-						<Text style={{ fontSize: 15, color: '#1d74f5' }}>{'< Home'}</Text>
+						<Text style={{ fontSize: 15, color: theme.accent }}>{'< Home'}</Text>
 					</Pressable>
 					<LoginScreen />
 				</>

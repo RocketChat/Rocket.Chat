@@ -5,12 +5,14 @@ import { StyleSheet, TextInput } from 'react-native';
 import type { ChatMessage } from '../types';
 import { MessageListScreen } from './MessageListScreen';
 import type { RoomRef } from './sdk';
+import { useTheme } from './theme';
 
 const DEBOUNCE_MS = 300;
 
 type Props = { room: RoomRef; onBack: () => void; onOpenUser: (username: string) => void };
 
 export function SearchScreen({ room, onBack, onOpenUser }: Props) {
+	const theme = useTheme();
 	const [query, setQuery] = useState('');
 	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [loading, setLoading] = useState(false);
@@ -45,7 +47,7 @@ export function SearchScreen({ room, onBack, onOpenUser }: Props) {
 			messages={messages}
 			loading={loading}
 			emptyText={query.trim() ? 'No results' : 'Type to search messages'}
-			header={<TextInput style={styles.input} value={query} onChangeText={setQuery} placeholder='Search messages' autoFocus autoCapitalize='none' />}
+			header={<TextInput style={[styles.input, { borderColor: theme.border }]} value={query} onChangeText={setQuery} placeholder='Search messages' autoFocus autoCapitalize='none' />}
 			onBack={onBack}
 			onOpenUser={onOpenUser}
 		/>
@@ -53,5 +55,5 @@ export function SearchScreen({ room, onBack, onOpenUser }: Props) {
 }
 
 const styles = StyleSheet.create({
-	input: { borderWidth: 1, borderColor: '#cbced1', borderRadius: 4, paddingHorizontal: 12, paddingVertical: 8, fontSize: 16, marginBottom: 8 },
+	input: { borderWidth: 1, borderRadius: 4, paddingHorizontal: 12, paddingVertical: 8, fontSize: 16, marginBottom: 8 },
 });

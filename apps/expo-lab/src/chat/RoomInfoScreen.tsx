@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AppAvatar } from '../AppAvatar';
 import { roomAvatarUrl, useSDK, type RoomRef } from './sdk';
+import { useTheme } from './theme';
 
 type Info = {
 	topic?: string;
@@ -17,10 +18,11 @@ type Info = {
 };
 
 function Field({ label, value }: { label: string; value?: string }) {
+	const theme = useTheme();
 	if (!value) return null;
 	return (
 		<View style={styles.field}>
-			<Text style={styles.label}>{label}</Text>
+			<Text style={[styles.label, { color: theme.textSecondary }]}>{label}</Text>
 			<Text style={styles.value}>{value}</Text>
 		</View>
 	);
@@ -93,6 +95,6 @@ const styles = StyleSheet.create({
 	top: { alignItems: 'center', gap: 8, paddingVertical: 16 },
 	name: { fontSize: 20, fontWeight: '700' },
 	field: { paddingVertical: 8 },
-	label: { fontSize: 12, color: '#6c727a' },
+	label: { fontSize: 12 },
 	value: { fontSize: 16 },
 });

@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { ChatMessage } from '../types';
 import type { upsert } from './MessageRow';
+import { useTheme } from './theme';
 
 type Options = { rid: string; tmid?: string; onSent: (messages: Parameters<typeof upsert>[1]) => void };
 
@@ -57,26 +58,31 @@ type Props = {
 };
 
 export function Composer({ draft, onChangeText, onSend, onAttach, editing, onCancelEdit }: Props) {
+	const theme = useTheme();
 	const canSend = draft.trim().length > 0;
 
 	return (
-		<View style={styles.wrapper}>
+		<View style={[styles.wrapper, { backgroundColor: theme.surface }]}>
 			{editing && (
 				<Pressable onPress={onCancelEdit} style={styles.editingBanner}>
-					<Text style={styles.editingText}>Editing — tap to cancel</Text>
+					<Text style={[styles.editingText, { color: theme.textSecondary }]}>Editing — tap to cancel</Text>
 				</Pressable>
 			)}
-			<View style={[styles.frame, editing && styles.frameEditing]}>
+			<View style={[
+					styles.frame,
+					{ borderColor: theme.border, backgroundColor: theme.surface },
+					editing && { backgroundColor: theme.warningLight, borderColor: theme.warning },
+				]}>
 				<TextInput
 					value={draft}
 					onChangeText={onChangeText}
 					placeholder='Message'
-					placeholderTextColor='#9ea2a8'
-					style={styles.input}
+					placeholderTextColor={theme.textDisabled}
+					style={[styles.input, { color: theme.text }]}
 					multiline
 					returnKeyType='default'
 				/>
-				<View style={styles.toolbar}>
+				<View style={[styles.toolbar, { backgroundColor: theme.surfaceHover }]}>
 					<View style={styles.toolbarActions}>
 						{onAttach && (
 							<Button icon='plus' square size='small' onPress={onAttach} />
@@ -92,19 +98,13 @@ export function Composer({ draft, onChangeText, onSend, onAttach, editing, onCan
 }
 
 const styles = StyleSheet.create({
-	wrapper: { paddingHorizontal: 12, paddingBottom: 8, paddingTop: 4, backgroundColor: '#fff' },
+	wrapper: { paddingHorizontal: 12, paddingBottom: 8, paddingTop: 4 },
 	editingBanner: { paddingVertical: 4, paddingHorizontal: 4, marginBottom: 4 },
-	editingText: { fontSize: 12, color: '#6c727a' },
+	editingText: { fontSize: 12 },
 	frame: {
 		borderWidth: 1,
-		borderColor: '#cbced1',
 		borderRadius: 4,
-		backgroundColor: '#fff',
 		overflow: 'hidden',
-	},
-	frameEditing: {
-		backgroundColor: '#fff8e0',
-		borderColor: '#ffd21f',
 	},
 	input: {
 		minHeight: 40,
@@ -113,13 +113,11 @@ const styles = StyleSheet.create({
 		paddingTop: 10,
 		paddingBottom: 10,
 		fontSize: 15,
-		color: '#2f343d',
 	},
 	toolbar: {
 		flexDirection: 'row',
 		alignItems: 'center',
 		justifyContent: 'space-between',
-		backgroundColor: '#f2f3f5',
 		paddingHorizontal: 4,
 		paddingVertical: 4,
 	},

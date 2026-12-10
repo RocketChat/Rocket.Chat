@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppAvatar } from '../AppAvatar';
 import { useSDK } from './sdk';
+import { useTheme } from './theme';
 
 type Suggestion = { key: string; label: string; sublabel?: string; avatar?: string; insert: string };
 
@@ -14,6 +15,7 @@ const complete = (draft: string, insert: string) => draft.replace(TRIGGER, (_, l
 type Props = { draft: string; onSelect: (draft: string) => void };
 
 export function MentionAutocomplete({ draft, onSelect }: Props) {
+	const theme = useTheme();
 	const getUsers = useEndpoint('GET', '/v1/users.autocomplete');
 	const getSpotlight = useEndpoint('GET', '/v1/spotlight');
 	const absoluteUrl = useAbsoluteUrl();
@@ -55,14 +57,14 @@ export function MentionAutocomplete({ draft, onSelect }: Props) {
 	if (!items.length) return null;
 
 	return (
-		<View style={styles.list}>
+		<View style={[styles.list, { borderColor: theme.border, backgroundColor: theme.surface }]}>
 			{items.map((item) => (
 				<Pressable key={item.key} style={styles.row} onPress={() => onSelect(complete(draft, item.insert))}>
 					{item.avatar && <AppAvatar url={item.avatar} size='x24' rounded headers={headers} />}
 					<Text style={styles.label} numberOfLines={1}>
 						{item.label}
 					</Text>
-					{item.sublabel && <Text style={styles.sublabel}>{item.sublabel}</Text>}
+					{item.sublabel && <Text style={[styles.sublabel, { color: theme.textSecondary }]}>{item.sublabel}</Text>}
 				</Pressable>
 			))}
 		</View>
@@ -70,8 +72,8 @@ export function MentionAutocomplete({ draft, onSelect }: Props) {
 }
 
 const styles = StyleSheet.create({
-	list: { borderWidth: 1, borderColor: '#cbced1', borderRadius: 4, backgroundColor: '#fff', maxHeight: 200, overflow: 'hidden' },
+	list: { borderWidth: 1, borderRadius: 4, maxHeight: 200, overflow: 'hidden' },
 	row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8 },
 	label: { fontSize: 14, fontWeight: '600', flexShrink: 1 },
-	sublabel: { fontSize: 12, color: '#6c727a' },
+	sublabel: { fontSize: 12 },
 });

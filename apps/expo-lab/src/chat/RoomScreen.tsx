@@ -10,6 +10,7 @@ import { MentionAutocomplete } from './MentionAutocomplete';
 import { MessageActions, useToggleReaction } from './MessageActions';
 import { MessageRow, messageLink, timeOf, upsert } from './MessageRow';
 import { useAppState } from './useAppState';
+import { useTheme } from './theme';
 import { useSDK, type RoomRef } from './sdk';
 
 const PAGE = 50;
@@ -45,11 +46,12 @@ const dayLabel = (ts: unknown) => {
 };
 
 function Divider({ label, accent }: { label: string; accent?: boolean }) {
+	const theme = useTheme();
 	return (
 		<View style={styles.divider}>
-			<View style={[styles.line, accent && styles.accentLine]} />
-			<Text style={[styles.dividerText, accent && styles.accentText]}>{label}</Text>
-			<View style={[styles.line, accent && styles.accentLine]} />
+			<View style={[styles.line, { backgroundColor: accent ? theme.destructive : theme.border }]} />
+			<Text style={[styles.dividerText, { color: accent ? theme.destructive : theme.textSecondary }]}>{label}</Text>
+			<View style={[styles.line, { backgroundColor: accent ? theme.destructive : theme.border }]} />
 		</View>
 	);
 }
@@ -69,6 +71,7 @@ type Props = {
 };
 
 export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenInfo, onOpenSearch, onOpenPinned, onOpenStarred, onOpenDiscussions, onOpenNotifications, onOpenUser }: Props) {
+	const theme = useTheme();
 	const { sdk, serverUrl, uid, token } = useSDK();
 	const user = useUser();
 	const username = user?.username;
@@ -164,7 +167,7 @@ export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenIn
 	const others = typing.filter((name) => name !== username);
 
 	return (
-		<KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+		<KeyboardAvoidingView style={[styles.container, { backgroundColor: theme.surface }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
 			<View style={styles.header}>
 				<Button icon='arrow-back' square size='small' onPress={onBack} />
 				<Pressable style={styles.titleButton} onPress={onOpenInfo}>
@@ -214,7 +217,7 @@ export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenIn
 					);
 				}}
 			/>
-			{others.length > 0 && <Text style={styles.typing}>{`${others.join(', ')} ${others.length > 1 ? 'are' : 'is'} typing...`}</Text>}
+			{others.length > 0 && <Text style={[styles.typing, { color: theme.textSecondary }]}>{`${others.join(', ')} ${others.length > 1 ? 'are' : 'is'} typing...`}</Text>}
 			<MentionAutocomplete draft={draft} onSelect={setDraft} />
 			<Composer
 				draft={draft}
@@ -245,9 +248,7 @@ const styles = StyleSheet.create({
 	title: { fontSize: 18, fontWeight: '700' },
 	list: { flex: 1 },
 	divider: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
-	line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: '#cbced1' },
-	accentLine: { backgroundColor: '#f5455c' },
-	dividerText: { fontSize: 12, color: '#6c727a' },
-	accentText: { color: '#f5455c' },
-	typing: { fontSize: 12, color: '#6c727a', paddingVertical: 4 },
+	line: { flex: 1, height: StyleSheet.hairlineWidth },
+	dividerText: { fontSize: 12 },
+	typing: { fontSize: 12, paddingVertical: 4 },
 });

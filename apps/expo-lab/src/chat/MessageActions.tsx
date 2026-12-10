@@ -5,6 +5,7 @@ import { Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ChatMessage } from '../types';
 import { EMOJI } from './emoji';
+import { useTheme } from './theme';
 
 export function useToggleReaction() {
 	const user = useUser();
@@ -22,6 +23,7 @@ export function useToggleReaction() {
 type PillsProps = { reactions: ChatMessage['reactions']; onToggle: (emoji: string) => void };
 
 export function ReactionPills({ reactions, onToggle }: PillsProps) {
+	const theme = useTheme();
 	const user = useUser();
 	const username = user?.username;
 	const entries = Object.entries(reactions ?? {});
@@ -30,7 +32,7 @@ export function ReactionPills({ reactions, onToggle }: PillsProps) {
 	return (
 		<View style={styles.pills}>
 			{entries.map(([emoji, { usernames }]) => (
-				<Pressable key={emoji} onPress={() => onToggle(emoji)} style={[styles.pill, !!username && usernames.includes(username) && styles.pillActive]}>
+				<Pressable key={emoji} onPress={() => onToggle(emoji)} style={[styles.pill, { borderColor: theme.border }, !!username && usernames.includes(username) && { borderColor: theme.accent, backgroundColor: theme.accentLight }]}>
 					<Text style={styles.pillText}>{`${EMOJI[emoji] ?? emoji} ${usernames.length}`}</Text>
 				</Pressable>
 			))}
@@ -47,6 +49,7 @@ type Props = {
 };
 
 export function MessageActions({ message, onClose, onReplyInThread, onQuote, onEdit }: Props) {
+	const theme = useTheme();
 	const uid = useUserId();
 	const toggleReaction = useToggleReaction();
 	const deleteMessage = useEndpoint('POST', '/v1/chat.delete');
@@ -81,8 +84,8 @@ export function MessageActions({ message, onClose, onReplyInThread, onQuote, onE
 
 	return (
 		<Modal transparent animationType='slide' onRequestClose={onClose}>
-			<Pressable style={styles.backdrop} onPress={onClose}>
-				<Pressable style={styles.sheet}>
+			<Pressable style={[styles.backdrop, { backgroundColor: theme.overlay }]} onPress={onClose}>
+				<Pressable style={[styles.sheet, { backgroundColor: theme.surface }]}>
 					{picking ? (
 						<View style={styles.grid}>
 							{Object.entries(EMOJI).map(([shortcode, glyph]) => (
@@ -112,23 +115,22 @@ export function MessageActions({ message, onClose, onReplyInThread, onQuote, onE
 
 // oxlint-disable-next-line react/no-multi-comp -- private row of the sheet above
 function Action({ label, onPress, destructive }: { label: string; onPress: () => void; destructive?: boolean }) {
+	const theme = useTheme();
 	return (
 		<Pressable onPress={onPress} style={styles.action}>
-			<Text style={[styles.actionText, destructive && styles.destructive]}>{label}</Text>
+			<Text style={[styles.actionText, destructive && { color: theme.destructive }]}>{label}</Text>
 		</Pressable>
 	);
 }
 
 const styles = StyleSheet.create({
 	pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, paddingVertical: 4 },
-	pill: { borderWidth: 1, borderColor: '#cbced1', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 2 },
-	pillActive: { borderColor: '#1d74f5', backgroundColor: '#e8f1ff' },
+	pill: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 2 },
 	pillText: { fontSize: 13 },
-	backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
-	sheet: { backgroundColor: '#fff', borderTopLeftRadius: 12, borderTopRightRadius: 12, padding: 16, paddingBottom: 32 },
+	backdrop: { flex: 1, justifyContent: 'flex-end' },
+	sheet: { borderTopLeftRadius: 12, borderTopRightRadius: 12, padding: 16, paddingBottom: 32 },
 	action: { paddingVertical: 14 },
 	actionText: { fontSize: 16 },
-	destructive: { color: '#f5455c' },
 	grid: { flexDirection: 'row', flexWrap: 'wrap' },
 	cell: { width: '20%', alignItems: 'center', paddingVertical: 10 },
 	glyph: { fontSize: 28 },
