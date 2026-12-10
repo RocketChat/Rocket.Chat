@@ -41,7 +41,10 @@ const generateRow = () =>
 
 // It can hold bare text, so it is a text part laid out as a row
 const generateContainer = () =>
-	constant('threadContainerFrame', textFrame({ render: 'div', color: themed('font-default'), display: 'flex', width: percent(100), minWidth: 0, ...truncated }));
+	constant(
+		'threadContainerFrame',
+		textFrame({ render: 'div', color: themed('font-default'), display: 'flex', width: percent(100), minWidth: 0, ...truncated }),
+	);
 
 const generateBody = () => constant('threadBodyFrame', textFrame({ render: 'div', ...truncated, color: themed('font-default') }));
 

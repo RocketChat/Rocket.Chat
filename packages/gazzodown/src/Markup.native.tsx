@@ -32,7 +32,9 @@ function CodeBlock({
 	return (
 		<View style={{ backgroundColor: colors.codeBg, borderColor: colors.codeBorder, borderWidth: 1, borderRadius: 4 }}>
 			<ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 8 }}>
-				<Text style={{ fontFamily: mono, fontSize: 12, lineHeight: 18, color: body.color }}>{lines.map((l) => l.value.value).join('\n')}</Text>
+				<Text style={{ fontFamily: mono, fontSize: 12, lineHeight: 18, color: body.color }}>
+					{lines.map((l) => l.value.value).join('\n')}
+				</Text>
 			</ScrollView>
 		</View>
 	);
@@ -140,11 +142,29 @@ function Table({
 	);
 }
 
-type ThemeColors = { codeBg: string; codeBorder: string; quoteBar: string; link: string; mention: string; mentionBg: string; muted: string };
+type ThemeColors = {
+	codeBg: string;
+	codeBorder: string;
+	quoteBar: string;
+	link: string;
+	mention: string;
+	mentionBg: string;
+	muted: string;
+};
 type ThemeBody = { fontSize: number; lineHeight: number; color: string };
 
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
-function Block({ block, source, body, colors }: { block: MessageParser.Root[number]; source?: string; body: ThemeBody; colors: ThemeColors }) {
+function Block({
+	block,
+	source,
+	body,
+	colors,
+}: {
+	block: MessageParser.Root[number];
+	source?: string;
+	body: ThemeBody;
+	colors: ThemeColors;
+}) {
 	switch (block.type) {
 		case 'BIG_EMOJI':
 			return (
@@ -210,8 +230,7 @@ function Block({ block, source, body, colors }: { block: MessageParser.Root[numb
 			return <Divider />;
 		default: {
 			const { fallback, value } = block as { fallback?: unknown; value?: unknown };
-			if (Array.isArray(fallback) && source !== undefined)
-				return <P body={body}>{source.slice(fallback[0], fallback[1])}</P>;
+			if (Array.isArray(fallback) && source !== undefined) return <P body={body}>{source.slice(fallback[0], fallback[1])}</P>;
 			return Array.isArray(value) ? <P body={body}>{renderInlines(value, { body, colors })}</P> : null;
 		}
 	}

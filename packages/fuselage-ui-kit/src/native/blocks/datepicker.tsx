@@ -6,7 +6,6 @@ import { Pressable, Text } from 'react-native';
 
 import { UiKitContext } from '../context';
 
-
 function fireAction(onAction: (a: any) => void, block: { appId?: string; blockId?: string; actionId: string }, value: string) {
 	onAction({ appId: block.appId, blockId: block.blockId, actionId: block.actionId, value });
 }

@@ -8,7 +8,6 @@ import { renderNestedBlocks } from '../../utils/renderNestedBlocks';
 import type { NativeSurfaceRenderer } from '../UiKitMessage';
 import { UiKitContext } from '../context';
 
-
 const widthFlex = { narrow: 1, standard: 2, wide: 3 } as const;
 
 const alignItemsFor = (alignment: string | undefined) => {

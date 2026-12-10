@@ -7,7 +7,6 @@ import { ActionSheetIOS, Modal, Platform, Pressable, ScrollView, Text, View } fr
 
 import { UiKitContext } from '../context';
 
-
 function fireAction(onAction: (a: any) => void, block: { appId?: string; blockId?: string; actionId: string }, value: string | string[]) {
 	onAction({ appId: block.appId, blockId: block.blockId, actionId: block.actionId, value });
 }

@@ -46,7 +46,6 @@ export function ImageBlock({ block, renderer }: BlockProps<UiKit.ImageBlock>) {
 	);
 }
 
-
 // ponytail: no iframe on native — thumbnail + open externally. Add expo-av inline player when needed.
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function VideoBlock({ block, renderer }: BlockProps<UiKit.VideoBlock>) {

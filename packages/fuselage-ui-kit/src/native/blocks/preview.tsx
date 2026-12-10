@@ -9,7 +9,6 @@ import { isRemoteImage } from './elements';
 import type { BlockProps } from './layout';
 import { UiKitContext } from '../context';
 
-
 export function PreviewBlock({ block }: BlockProps<UiKit.PreviewBlock>) {
 	const { theme } = useContext(UiKitContext);
 	const font = fontTokens[theme];
