@@ -29,8 +29,8 @@ const fullWidthProbe = css`
 /**
  * The pills over the room list: each one narrows the list to the rooms that are unread, that mention the user or
  * that hold a draft, and pressing the one in effect lists every room again. They are the same toggle the activity
- * filter's chip is, at the chip's size, so a filter in effect reads the same way in a group header and over the
- * list.
+ * filter's chip is, a size up and filled while in effect: they head the whole list, where the chip sits in the
+ * header of one group.
  *
  * They always take one row and span it, sharing what room is left over. While the three fit with their labels,
  * they show them. Where a language's labels or the counts do not fit, the pills that are off fold to their icon

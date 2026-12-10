@@ -45,9 +45,11 @@ const RoomListFilterPill = ({ filter, count, pressed, labelled, probe = false, o
 		<Tag
 			is='button'
 			pill
+			medium
 			className={labelled ? growsClassName : wholeClassName}
-			variant={pressed ? 'secondary-info' : 'secondary'}
-			icon={<Icon name={ROOM_LIST_FILTER_ICONS[filter]} size='x12' />}
+			// The one in effect is filled, so it is told apart from the others by more than the colour of its text.
+			variant={pressed ? 'primary' : 'secondary'}
+			icon={<Icon name={ROOM_LIST_FILTER_ICONS[filter]} size='x16' />}
 			disabled={probe}
 			tabIndex={probe ? -1 : undefined}
 			// Named in full whatever is on screen, so the name always holds what is seen and never loses the label.
