@@ -69,7 +69,7 @@ const generateFooter = () =>
 	);
 
 const generateFooterContent = () =>
-	constant('contentFrame', textFrame({ render: 'div', display: 'block', ...fontScale('micro'), color: themed('font-default') }));
+	constant('contentFrame', textFrame({ render: 'div', display: 'block', ...fontScale('micro') }));
 
 const generateMedia = () =>
 	constant(
@@ -95,7 +95,6 @@ const generateMediaTitle = () =>
 			paddingInline: space('x16'),
 			textAlign: 'center',
 			...fontScale('c1'),
-			color: themed('font-default'),
 		}),
 	);
 
@@ -111,7 +110,7 @@ const generateMediaController = () =>
 				paddingInline: space('x16'),
 			}),
 		),
-		constant('labelFrame', textFrame({ render: 'div', display: 'block', ...fontScale('p2'), color: themed('font-default') })),
+		constant('labelFrame', textFrame({ render: 'div', display: 'block', ...fontScale('p2') })),
 	].join('\n\n');
 
 const bannerTones = ['info', 'success', 'warning', 'danger'] as const;
@@ -139,7 +138,7 @@ const generateBanner = () => {
 		constant('bannerTones', tones),
 		constant(
 			'titleFrame',
-			textFrame({ render: 'h5', display: 'block', margin: 0, padding: 0, ...fontScale('h5'), color: themed('font-titles-labels') }),
+			textFrame({ render: 'h5', display: 'block', margin: 0, padding: 0, ...fontScale('h5') }),
 		),
 		constant('addonFrame', webDefaults({ render: 'div', display: 'flex', alignItems: 'center' })),
 	].join('\n\n');
@@ -153,7 +152,7 @@ const link = {
 };
 
 // The link takes the color and the focus ring every anchor gets from the stylesheet
-const generateBannerLink = () => constant('linkFrame', textFrame({ render: 'a', ...link, color: themed('font-info') }));
+const generateBannerLink = () => constant('linkFrame', textFrame({ render: 'a', ...link }));
 
 // A button has no anchor rule to follow, so it states the color and the focus ring of a link itself
 const generateBannerButton = () =>
@@ -231,7 +230,6 @@ const generateGroupTitle = () =>
 				whiteSpace: 'nowrap',
 				textOverflow: 'ellipsis',
 				...fontScale('c1'),
-				color: themed('font-default'),
 			}),
 		),
 		constant('titleUnread', fontScale('c2')),

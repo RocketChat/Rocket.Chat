@@ -30,7 +30,6 @@ const generateBox = () => {
 		borderRadius: radius('medium'),
 		verticalAlign: 'baseline',
 		wordBreak: 'break-all',
-		color: themed('font-default'),
 		outlineWidth: 0,
 	};
 
@@ -75,7 +74,7 @@ const generateBox = () => {
 };
 
 const generateValue = () => {
-	const frame: Record<string, Value> = webDefaults({ render: 'span', color: themed('font-default') });
+	const frame: Record<string, Value> = webDefaults({ render: 'span' });
 
 	return [
 		constant('selectValueFrame', text(frame)),
@@ -104,7 +103,6 @@ const generateAddon = () =>
 					flexGrow: 0,
 					flexShrink: 0,
 					flexBasis: 'auto',
-					color: themed('font-secondary-info'),
 					marginInline: space('x4'),
 					padding: 0,
 					cursor: 'pointer',
@@ -165,7 +163,6 @@ const generateWrapper = () =>
 const generateItem = () => {
 	const frame: Record<string, Value> = webDefaults({
 		render: 'span',
-		color: themed('font-default'),
 		flexGrow: 1,
 		marginInline: space('x4'),
 		overflow: 'hidden',

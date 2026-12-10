@@ -40,7 +40,6 @@ const labelFrame = {
 	lineHeight: '1.25rem',
 	fontWeight: '400',
 	letterSpacing: 0,
-	color: '$rcx-font-default',
 } as const;
 
 // end of generated

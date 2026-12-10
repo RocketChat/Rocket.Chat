@@ -21,7 +21,6 @@ const contentWrapperFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
-	color: '$rcx-font-default',
 	marginInline: '$space.x24',
 } as const;
 

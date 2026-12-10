@@ -35,7 +35,7 @@ const itemGroupTitleFrame = {
 	margin: 0,
 	whiteSpace: 'nowrap',
 	textOverflow: 'ellipsis',
-	color: '$rcx-font-default',
+	color: 'inherit',
 	fontVariantNumeric: 'inherit',
 	fontFamily: 'inherit',
 	fontSize: 'inherit',

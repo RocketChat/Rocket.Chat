@@ -53,7 +53,6 @@ const generateContent = () =>
 			text({
 				render: 'div',
 				...truncated,
-				color: themed('font-default'),
 				display: 'flex',
 				flexDirection: 'column',
 				justifyContent: 'center',
