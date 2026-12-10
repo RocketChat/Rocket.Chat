@@ -58,9 +58,17 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 		const url = normalizeUrl(serverUrl);
 		setStatus('connecting');
 		try {
-			const sdk = await connect(url);
+			let sdk: Awaited<ReturnType<typeof connect>>;
+			try {
+				sdk = await Promise.race([
+					connect(url),
+					new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`Could not connect to ${url}`)), 10_000)),
+				]);
+			} catch (e) {
+				throw new Error(e instanceof Error ? e.message : `Could not connect to ${url}`);
+			}
+
 			sdk.rest.handleTwoFactorChallenge(({ method }) => askCode(method));
-			// The DDP password login needs a client-side digest; the REST login takes the password and runs the 2FA challenge
 			const { data } = await sdk.rest.post('/v1/login', { user, password });
 			const { userId, authToken } = data as { userId: string; authToken: string };
 			await sdk.account.loginWithToken(authToken);

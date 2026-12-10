@@ -26,8 +26,14 @@ export function LoginScreen() {
 		setError(undefined);
 		try {
 			await login(server, user.trim(), password, askCode);
-		} catch (e) {
-			setError(e instanceof Error ? e.message : 'Login failed, check the server and your credentials');
+		} catch (e: unknown) {
+			const msg =
+				e && typeof e === 'object' && 'error' in e && typeof (e as { error: unknown }).error === 'string'
+					? (e as { error: string }).error
+					: e instanceof Error
+						? e.message
+						: 'Login failed';
+			setError(msg);
 		} finally {
 			setCodeMethod(undefined);
 		}
@@ -43,6 +49,7 @@ export function LoginScreen() {
 	return (
 		<View style={styles.container}>
 			<Text style={styles.title}>Sign in</Text>
+			{error && <Text style={styles.error}>{error}</Text>}
 			{codeMethod ? (
 				<>
 					<Text style={styles.label}>{codeMethod === 'email' ? 'Code sent to your email' : 'Two-factor code'}</Text>
@@ -73,9 +80,8 @@ export function LoginScreen() {
 						autoCapitalize='none'
 						onSubmitEditing={submit}
 					/>
-					{error && <Text style={styles.error}>{error}</Text>}
 					<Button variant='primary' disabled={busy || !user || !password} onPress={submit}>
-						{busy ? 'Signing in...' : 'Sign in'}
+						{busy ? 'Connecting...' : 'Sign in'}
 					</Button>
 				</>
 			)}
