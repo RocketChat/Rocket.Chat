@@ -27,7 +27,8 @@ export const normalizeSvg = (xml: string) =>
 // REST rooms and message authors carry no avatarETag, so the content type of the avatar URL tells a default (SVG) from an upload.
 const svgByUrl = new Map<string, Promise<string | undefined>>();
 const loadSvg = (url: string, headers?: Record<string, string>) => {
-	let known = svgByUrl.get(url);
+	const key = headers ? `${url}\0${headers['X-User-Id'] ?? ''}` : url;
+	let known = svgByUrl.get(key);
 	if (!known) {
 		known = fetch(url, headers ? { headers } : undefined)
 			.then(async (r) => {
@@ -41,7 +42,7 @@ const loadSvg = (url: string, headers?: Record<string, string>) => {
 				return normalizeSvg(trimSvg(xml));
 			})
 			.catch(() => undefined);
-		svgByUrl.set(url, known);
+		svgByUrl.set(key, known);
 	}
 	return known;
 };
