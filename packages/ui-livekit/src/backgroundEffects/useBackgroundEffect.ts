@@ -30,6 +30,8 @@ export type BackgroundEffectControl = {
 	/** Whether the camera may not go out as it is: it needs `wanted`, or the participant's word to go without an effect. */
 	cameraNeedsEffect: boolean;
 	sourceFor: EffectSourceLoader;
+	/** Runs a camera start with `wanted`, holding every choice until it settles, as a switch does. */
+	holdChoicesWhile: (start: () => Promise<boolean>) => Promise<boolean>;
 	selfViewStream?: MediaStream;
 	/** The effect stays remembered, but this call goes on without one. */
 	reportStartFailure: () => void;
@@ -207,11 +209,21 @@ export const useBackgroundEffect = ({ track, onStalled }: UseBackgroundEffectOpt
 
 	const confirmBareCamera = useStableCallback(() => setFailure('confirmed'));
 
+	const holdChoicesWhile = useStableCallback(async (start: () => Promise<boolean>) => {
+		setApplying(wanted);
+		try {
+			return await start();
+		} finally {
+			setApplying(undefined);
+		}
+	});
+
 	return {
 		selection,
 		wanted,
 		cameraNeedsEffect: wanted.kind !== 'none' || failure === 'unconfirmed',
 		sourceFor,
+		holdChoicesWhile,
 		selfViewStream,
 		reportStartFailure,
 		bareCameraUnconfirmed: failure === 'unconfirmed',

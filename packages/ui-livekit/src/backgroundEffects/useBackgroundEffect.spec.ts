@@ -1,0 +1,69 @@
+import type { BackgroundEffect } from '@rocket.chat/ui-conference/window';
+import { act, renderHook } from '@testing-library/react';
+
+import { useBackgroundEffect } from './useBackgroundEffect.js';
+
+const selectBackgroundEffect = jest.fn();
+
+const BLUR: BackgroundEffect = { kind: 'blur', level: 'medium' };
+const PRESET: BackgroundEffect = { kind: 'preset', id: 'dusk-light' };
+
+jest.mock('@rocket.chat/ui-conference/window', () => ({
+	NO_BACKGROUND_EFFECT: { kind: 'none' },
+	isSameEffect: (a?: BackgroundEffect, b?: BackgroundEffect) => JSON.stringify(a) === JSON.stringify(b),
+	useBackgroundEffectPreference: () => ({
+		backgroundEffect: { kind: 'blur', level: 'medium' },
+		backgroundHistory: [],
+		selectBackgroundEffect,
+		forgetBackgroundEffect: jest.fn(),
+	}),
+	useBackgroundImages: () => ({
+		images: [],
+		loaded: true,
+		whenLoaded: async () => undefined,
+		imageLimit: 5,
+		addImage: jest.fn(),
+		removeImage: jest.fn(),
+		getImageUrl: () => undefined,
+	}),
+}));
+jest.mock('@rocket.chat/ui-contexts', () => ({ useToastMessageDispatch: () => jest.fn() }));
+jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+jest.mock('./useBackgroundEffectAssets.js', () => ({ useBackgroundEffectAssets: () => ({ assets: undefined, load: jest.fn() }) }));
+jest.mock('./effectProcessor.js', () => ({ applyEffect: jest.fn(), supportsBackgroundEffects: () => true }));
+jest.mock('./useEffectProcessor.js', () => ({ useEffectProcessor: () => ({}), useProcessedTrack: () => undefined }));
+jest.mock('./useBlurFollowsFrameHeight.js', () => ({ useBlurFollowsFrameHeight: () => undefined }));
+jest.mock('./useEffectStallWatchdog.js', () => ({ useEffectStallWatchdog: () => undefined }));
+
+beforeEach(() => {
+	selectBackgroundEffect.mockReset();
+});
+
+// A choice made meanwhile would be blamed for the failure of the effect the camera is starting with.
+it('holds every choice while a camera starts with the effect chosen', async () => {
+	const { result } = renderHook(() => useBackgroundEffect({}));
+	let finish: (published: boolean) => void = () => undefined;
+	let starting: Promise<boolean> = Promise.resolve(false);
+
+	act(() => {
+		starting = result.current.holdChoicesWhile(
+			() =>
+				new Promise((resolve) => {
+					finish = resolve;
+				}),
+		);
+	});
+
+	expect(result.current.selection.applying).toEqual(BLUR);
+	act(() => result.current.selection.select(PRESET));
+	expect(selectBackgroundEffect).not.toHaveBeenCalled();
+
+	await act(async () => {
+		finish(true);
+		await starting;
+	});
+
+	expect(result.current.selection.applying).toBeUndefined();
+	act(() => result.current.selection.select(PRESET));
+	expect(selectBackgroundEffect).toHaveBeenCalledWith(PRESET);
+});
