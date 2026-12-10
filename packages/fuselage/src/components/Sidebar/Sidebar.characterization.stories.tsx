@@ -78,7 +78,10 @@ export const PartsForwarding: Story = {
 		for (const [name, tag, ref, partHandlers] of parts) {
 			const element = canvasElement.querySelector(`#${name}-id`) as HTMLElement;
 			await expect(element.tagName).toBe(tag);
-			await expectForwards(canvasElement, element, { ...attributes(name), ref, handlers: partHandlers });
+			// The root's generated class lands after the consumer's: the order is not part of the contract
+			const { className, ...rest } = attributes(name);
+			await expectForwards(canvasElement, element, { ...rest, ref, handlers: partHandlers });
+			await expect(element).toHaveClass(className);
 		}
 		// The section's own element is the inner one: the outer one only holds it with the divider
 		const section = canvasElement.querySelector('#section-id') as HTMLElement;
