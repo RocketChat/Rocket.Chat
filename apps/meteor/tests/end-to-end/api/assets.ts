@@ -11,6 +11,8 @@ describe('assets', () => {
 			.expect('Access-Control-Allow-Origin', '*')
 			.expect(200);
 
+		assert.match(Buffer.from(res.body).toString(), /^<svg/);
+
 		const cacheVersionCookies = String(res.headers['set-cookie'] ?? '').match(/cache_version=/g) ?? [];
 		assert.ok(cacheVersionCookies.length <= 1);
 	});

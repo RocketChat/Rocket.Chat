@@ -73,7 +73,7 @@ const decodedPath = (relativePath: string): string | undefined => {
  */
 export const serveClientFile = (c: RootContext, relativePath: string): Response | undefined => {
 	const filePath = decodedPath(relativePath);
-	const bundle = isBundlePath(relativePath);
+	const bundle = isBundlePath(filePath ?? relativePath);
 
 	if (filePath === undefined || !files.has(filePath)) {
 		if (!bundle) {

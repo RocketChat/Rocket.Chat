@@ -161,13 +161,15 @@ describe('serveClientFile', () => {
 	});
 
 	it('bundle chunk gets Cache-Control public, max-age=31536000, immutable', async () => {
-		const res = await request('/chat/bundle/chunk-abc.js');
+		for (const target of ['/chat/bundle/chunk-abc.js', '/chat/%62undle/chunk-abc.js']) {
+			const res = await request(target);
 
-		expect(res.status).to.equal(200);
-		expect(res.headers).to.include({
-			'content-type': 'application/javascript; charset=utf-8',
-			'cache-control': 'public, max-age=31536000, immutable',
-		});
+			expect(res.status, target).to.equal(200);
+			expect(res.headers, target).to.include({
+				'content-type': 'application/javascript; charset=utf-8',
+				'cache-control': 'public, max-age=31536000, immutable',
+			});
+		}
 	});
 
 	it('missing file under bundle/ answers 404 with Cache-Control no-cache', async () => {

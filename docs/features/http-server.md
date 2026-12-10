@@ -46,7 +46,7 @@ DDP server claims its endpoints. Any other upgrade goes to Meteor's server.
 The root app serves the web client's files with the `send` package (`server/lib/http/clientFiles.ts`): `public/` and
 `/bundle/`, whatever Meteor also ships. They come from `bundle/programs/client` in a server bundle and from
 `apps/meteor/public` under `meteor run`. At startup the server lists that directory. Only a file on the list, with
-the exact case, is served; dotfiles are not. Any other path goes on to the next route, which ends at the client page.
+the exact case, is served; dotfiles are not. Any other path outside `/bundle/` goes on to the next route, which ends at the client page.
 
 A hit under `/bundle/` gets `Cache-Control: public, max-age=31536000, immutable`, and a miss there is a 404 with
 `no-cache`, so a chunk missing from the build fails to load instead of being cached as the page. Because the list is
