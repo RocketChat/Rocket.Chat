@@ -1,6 +1,6 @@
 import { Rem } from './literal.mts';
 import { media } from '../../../src/tamagui.media.ts';
-import { media as breakpoints, fontScale as scale, themes, tokens } from '../../../src/tamagui.tokens.ts';
+import { media as breakpoints, fontScale as scale, motion, themes, tokens } from '../../../src/tamagui.tokens.ts';
 import { unknownConditions, unresolvedTokens } from '../../verify/zero-stylesheet.mjs';
 
 type Unprefixed<Key> = Key extends `rcx-${infer Name}` ? Name : never;
@@ -60,3 +60,12 @@ export const offScale = (pixels: number) => {
 	}
 	return pixels;
 };
+
+/**
+ * A duration of the motion scale, as the CSS time a frame's `transitionDuration` takes. Tamagui has no token category for
+ * a duration, so the frame holds the value itself.
+ */
+export const duration = (name: keyof typeof motion.duration) => `${motion.duration[name]}ms`;
+
+/** An easing of the motion scale, as the CSS timing function a frame's `transitionTimingFunction` takes. */
+export const easing = (name: keyof typeof motion.easing) => `cubic-bezier(${motion.easing[name].join(', ')})`;

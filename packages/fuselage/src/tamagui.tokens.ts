@@ -101,6 +101,12 @@ export const media = {
 	xxxl: { minWidth: 1920 },
 } as const;
 
+/**
+ * The durations, in milliseconds, and the easings, as the four numbers of a cubic Bézier, of a transition. Tamagui has no
+ * token category for them: a frame states the CSS value, and the native animation driver takes them as they are.
+ */
+export const motion = { duration: { short: 180, medium: 230, long: 300 }, easing: { standard: [0.25, 0.1, 0.25, 1] } } as const;
+
 export const themes = {
 	'light': {
 		'rcx-stroke-extra-light': '#ebecef',
