@@ -10337,6 +10337,7 @@ __metadata:
     "@types/react": "npm:^19.1.1"
     expo: "npm:~58.0.23"
     expo-audio: "npm:~58.0.12"
+    expo-clipboard: "npm:~58.0.4"
     expo-dev-client: "npm:~58.0.18"
     expo-font: "npm:~58.0.12"
     expo-image-picker: "npm:~58.0.10"
@@ -25543,6 +25544,17 @@ __metadata:
     react: "*"
     react-native: "*"
   checksum: 10/cc7a94ba577a9ec4f707d3f44fbc7b9aa18c012ecf1230353818f4eca54021e6dcc03b644f912b3112fc7d9fac8276011719274393d953597e4a5512b0f885ea
+  languageName: node
+  linkType: hard
+
+"expo-clipboard@npm:~58.0.4":
+  version: 58.0.4
+  resolution: "expo-clipboard@npm:58.0.4"
+  peerDependencies:
+    expo: "*"
+    react: "*"
+    react-native: "*"
+  checksum: 10/65cbb0bea85b79b22fa08cce0894b53c809e44e500d93e7f05852250f3f290d4fe03ac61a5392cf659b7f0a378c61889bc7268f4e5df358e60120bedb1264e17
   languageName: node
   linkType: hard
 
