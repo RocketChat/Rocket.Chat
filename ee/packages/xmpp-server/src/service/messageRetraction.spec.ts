@@ -1,10 +1,13 @@
 import { mockModel } from '@rocket.chat/models/testing';
+import { parse as parseXml } from 'ltx';
 
 import { XMPPServerService } from './XMPPServerService';
 import { deriveInboundMessageId } from './helpers/messageId';
 
 const deleteMessage = jest.fn();
 const saveMessageFromFederation = jest.fn();
+const authorizeXmppMessage = jest.fn();
+const encodeXmppLabel = jest.fn();
 
 jest.mock('@rocket.chat/core-services', () => ({
 	ServiceClass: class {
@@ -15,7 +18,10 @@ jest.mock('@rocket.chat/core-services', () => ({
 	License: { hasModule: async () => false },
 	Settings: { get: async () => undefined },
 	api: { broadcast: jest.fn() },
-	Abac: {},
+	Abac: {
+		authorizeXmppMessage: (...args: unknown[]) => authorizeXmppMessage(...args),
+		encodeXmppLabel: (...args: unknown[]) => encodeXmppLabel(...args),
+	},
 	Message: {
 		deleteMessage: (...args: unknown[]) => deleteMessage(...args),
 		saveMessageFromFederation: (...args: unknown[]) => saveMessageFromFederation(...args),
@@ -47,6 +53,18 @@ type Internals = {
 	retractMessage(message: unknown, room: unknown, user: unknown): Promise<void>;
 	receiveMessage(message: unknown): Promise<void>;
 	recordRemoteArchiveId(event: unknown): Promise<void>;
+	securityLabelsOn: boolean;
+	getPeerClearance: jest.Mock;
+	authorizeLabelledMessage(
+		rid: string,
+		peerDomain: string,
+		labels: unknown[],
+		correction: { authorKey: string; retractId?: string },
+	): Promise<{ accept: boolean }>;
+	authorizeMucMessage(
+		mucDomain: string,
+		params: { roomId: string; occupantJid: string; message: unknown },
+	): Promise<{ accept: boolean; securityLabel?: { toString(): string } }>;
 };
 
 const setup = (stored: Record<string, unknown>[] = []) => {
@@ -150,6 +168,49 @@ describe('XMPPServerService message retraction (fmn-spiral-6 message-retraction)
 
 			expect(deleteMessage).not.toHaveBeenCalled();
 			expect(saveMessageFromFederation).not.toHaveBeenCalled();
+		});
+
+		it('takes a retraction that carries no label, and decides one that carries a label like any message (R3)', async () => {
+			const { service } = setup();
+			service.securityLabelsOn = true;
+			service.getPeerClearance = jest.fn(async () => []);
+			authorizeXmppMessage.mockResolvedValue({ accept: false, condition: 'policy-violation' });
+
+			await expect(service.authorizeLabelledMessage('r1', 'prosody.test', [], { authorKey: 'ana@prosody.test', retractId: 'm1' })).resolves.toEqual(
+				{ accept: true },
+			);
+			expect(authorizeXmppMessage).not.toHaveBeenCalled();
+
+			await expect(
+				service.authorizeLabelledMessage('r1', 'prosody.test', [parseXml('<securitylabel xmlns="urn:xmpp:sec-label:0"/>')], {
+					authorKey: 'ana@prosody.test',
+					retractId: 'm1',
+				}),
+			).resolves.toEqual({ accept: false, condition: 'policy-violation' });
+		});
+
+		it('relays an unlabelled retraction in a room hosted here with the label of the message it removes (R3)', async () => {
+			const label = '<securitylabel xmlns="urn:xmpp:sec-label:0"><displaymarking>SECRET</displaymarking></securitylabel>';
+			const { service } = setup([byAna('m1', { securityLabel: { classification: 4 } })]);
+			service.securityLabelsOn = true;
+			encodeXmppLabel.mockResolvedValue(label);
+			const retraction = (id: string) =>
+				parseXml(`<message type="groupchat" to="lobby@conference.rc.test"><retract xmlns="urn:xmpp:message-retract:1" id="${id}"/></message>`);
+
+			const decision = await service.authorizeMucMessage('conference.rc.test', {
+				roomId: 'lobby',
+				occupantJid: 'ana@prosody.test/gajim',
+				message: retraction('m1'),
+			});
+			expect(decision.accept).toBe(true);
+			expect(decision.securityLabel?.toString()).toBe(label);
+
+			const ofBob = await service.authorizeMucMessage('conference.rc.test', {
+				roomId: 'lobby',
+				occupantJid: 'bob@prosody.test/gajim',
+				message: retraction('m1'),
+			});
+			expect(ofBob).toEqual({ accept: true });
 		});
 
 		it('changes nothing for a copy of a retraction already applied', async () => {

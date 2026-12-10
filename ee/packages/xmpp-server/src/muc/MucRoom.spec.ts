@@ -220,6 +220,30 @@ describe('MucRoom', () => {
 		expect(events.find((e) => e.event === 'message')?.args[0]).toMatchObject({ retractId: 'm1' });
 	});
 
+	it('relays an unlabelled retraction with the label the decision gives it (fmn-spiral-6 message-retraction R3)', async () => {
+		const authorizeDelivery = jest.fn(async ({ domains }: { domains: string[] }) => domains.filter((domain) => domain !== 'other.tld'));
+		const { room, sent } = setup(undefined, {
+			securityLabelsOn: () => true,
+			authorizeMessage: async () => ({ accept: true, securityLabel: p(LABEL) }),
+			authorizeDelivery,
+		});
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+		await room.handleJoin(join('carol@other.tld/pc', 'carol'));
+		sent.length = 0;
+
+		await room.handleGroupchatMessage(
+			p(
+				`<message from='alice@remote.tld/pc' to='${ROOM}' type='groupchat' id='r1'><retract xmlns='urn:xmpp:message-retract:1' id='m1'/></message>`,
+			),
+		);
+
+		const relayed = sent.find((s) => s.attrs.to === 'bob@remote.tld/pc' && s.name === 'message');
+		expect(relayed?.getChild('securitylabel', 'urn:xmpp:sec-label:0')).toBeDefined();
+		// A server not cleared for the removed message never hears of its retraction
+		expect(sent.some((s) => s.attrs.to === 'carol@other.tld/pc' && s.name === 'message')).toBe(false);
+	});
+
 	it('does not deliver stanzas to local (virtual) occupants but keeps them in the roster', async () => {
 		const { room, sent } = setup();
 		room.addLocalOccupant({ nick: 'carol', realJid: 'carol@rc.tld' });

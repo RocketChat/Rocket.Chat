@@ -63,8 +63,9 @@ them below.
   that author deleting it here would: the workspace's own delete settings decide whether a
   "message deleted" placeholder and its history stay (PM decision 2026-12-09; native Q1). The
   message is found by the id the sender gave it, by the archive id a room hosted here gave it, or
-  by the archive id the remote room stamped on it. A retraction is decided by its label like any
-  message (security-labels R7, R8).
+  by the archive id the remote room stamped on it. A retraction that carries a label is decided by
+  it like any message (security-labels R7, R8); one without a label is accepted, since it only
+  removes the author's own message (hand tests H14, H15: Gajim sends retractions unlabelled).
 - **R4** A retraction naming a message of someone else, a message not in the room, or none at
   all MUST be ignored, and is never stored as a message. Every later copy of a retraction
   already applied changes nothing.
@@ -72,7 +73,9 @@ them below.
   local, and a retraction is applied only for its author (PM decision 2026-12-09; native Q3;
   XEP-0425 moderation is out of scope).
 - **R6** A room hosted here MUST relay a retraction from an occupant to the other occupants, as
-  it relays a correction, and gives it no archive id of its own.
+  it relays a correction, and gives it no archive id of its own. An unlabelled retraction of a
+  labelled message is relayed with that message's label, so it reaches only the servers cleared
+  for the message.
 
 ## Design
 
@@ -102,6 +105,9 @@ rules (agent choice, a gap until confirmed). Native Q4: the three lookups also f
 stored before ADR 0014. Native Q6: no lookup by origin id; the sender's id attribute is used, as
 corrections do. Native R1 (an `<origin-id/>` on every outbound message) is not done: the `id`
 attribute already is the message's `_id`.
+
+Accepting an unlabelled retraction and relaying it under the retracted message's label (R3, R6) is
+an agent choice from hand tests H14 and H15, a gap until the PM confirms it.
 
 ## Out of scope
 

@@ -70,7 +70,7 @@ import type { MucOwnerOutcome, MucRoomConfigAnswer } from '../muc/owner';
 import type { MucRegistration, MucRegistrationOutcome } from '../muc/register';
 import type { XmppDnsResolver } from '../s2s/dnsResolver';
 import { parseReplaceId } from '../xml/correction';
-import { RETRACTION_FALLBACK_BODY } from '../xml/retraction';
+import { RETRACTION_FALLBACK_BODY, parseRetractId } from '../xml/retraction';
 import { parseSecurityLabel } from '../xml/securityLabel';
 import { membershipRequestMessage } from './helpers/membershipRequest';
 import { affiliationOf, hostedRoomSettings, memberStanding, roomSettingsChange } from './helpers/roomStanding';
@@ -386,9 +386,13 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		rid: string,
 		peerDomain: string,
 		securityLabels: Element[],
-		correction?: { authorKey: string; replaceId?: string },
+		correction?: { authorKey: string; replaceId?: string; retractId?: string },
 	): Promise<XmppMessageDecision> {
 		if (!this.securityLabelsOn) {
+			return { accept: true };
+		}
+		// An unlabelled retraction adds nothing to read; it only removes the author's own message (fmn-spiral-6 message-retraction R3)
+		if (correction?.retractId && securityLabels.length === 0) {
 			return { accept: true };
 		}
 		const replaces =
@@ -1003,6 +1007,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		const decision = await this.authorizeLabelledMessage(rid, domainOfJid(remoteJid), parseSecurityLabels(event.raw), {
 			authorKey: remoteJid,
 			replaceId: event.replaceId,
+			retractId: event.retractId,
 		});
 		if (!decision.accept) {
 			await this.server?.refuseMessage(event.raw, decision.condition);
@@ -1788,11 +1793,23 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		if (!room) {
 			return { accept: false, condition: 'policy-violation' };
 		}
-		const decision = await this.authorizeLabelledMessage(room._id, domainOfJid(params.occupantJid), parseSecurityLabels(params.message), {
-			authorKey: normalizeUserBareJid(params.occupantJid),
+		const labels = parseSecurityLabels(params.message);
+		const authorKey = normalizeUserBareJid(params.occupantJid);
+		const retractId = parseRetractId(params.message);
+		const decision = await this.authorizeLabelledMessage(room._id, domainOfJid(params.occupantJid), labels, {
+			authorKey,
 			replaceId: parseReplaceId(params.message),
+			retractId,
 		});
-		return decision.accept ? { accept: true } : { accept: false, condition: decision.condition };
+		if (!decision.accept) {
+			return { accept: false, condition: decision.condition };
+		}
+		if (!retractId || labels.length) {
+			return { accept: true };
+		}
+		const retracted = await this.findRetractedMessage({ rid: room._id, authorKey, originDomain: domainOfJid(params.occupantJid), retractId });
+		const outbound = retracted?.u.username === authorKey ? await this.outboundLabel(retracted, undefined) : undefined;
+		return { accept: true, ...(outbound?.send && outbound.securityLabel && { securityLabel: outbound.securityLabel }) };
 	}
 
 	/** The labels a remote server may use here, or in a hosted room (security-labels R19). */
@@ -1965,6 +1982,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		const decision = await this.authorizeLabelledMessage(room._id, domainOfJid(fromJid), securityLabel ? [securityLabel] : [], {
 			authorKey: normalizeUserBareJid(fromJid),
 			replaceId,
+			retractId,
 		});
 		if (!decision.accept) {
 			return;
@@ -2018,6 +2036,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		const decision = await this.authorizeLabelledMessage(room._id, domainOfJid(roomJid), parseSecurityLabels(raw), {
 			authorKey,
 			replaceId,
+			retractId,
 		});
 		if (!decision.accept) {
 			return;
@@ -2114,14 +2133,22 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	 * (fmn-spiral-6 message-retraction R3, R4): named by the sender's own id, by the archive id a room hosted here gave it,
 	 * or by the archive id the remote room stamped on it.
 	 */
-	private async applyRetraction({ rid, author, authorKey, originDomain }: InboundMessage, retractId: string): Promise<void> {
+	/** The message of the room a retraction names: by the sender's id, the archive id given here, or the one the remote room gave. */
+	private async findRetractedMessage(
+		{ rid, authorKey, originDomain, retractId }: { rid: string; authorKey: string; originDomain: string; retractId: string },
+		isAuthor: (message: IMessage) => boolean = () => true,
+	): Promise<IMessage | undefined> {
 		const derivedId = this.deriveMessageId({ rid, authorKey, senderId: retractId });
 		const candidates = [
 			derivedId && (await Messages.findOneById(derivedId)),
 			await Messages.findOneById(retractId),
 			await Messages.findOneByFederationId(`xmpp:${originDomain}:${rid}:${retractId}`),
 		];
-		const original = candidates.find((message): message is IMessage => !!message && message.rid === rid && message.u._id === author._id);
+		return candidates.find((message): message is IMessage => !!message && message.rid === rid && isAuthor(message));
+	}
+
+	private async applyRetraction({ rid, author, authorKey, originDomain }: InboundMessage, retractId: string): Promise<void> {
+		const original = await this.findRetractedMessage({ rid, authorKey, originDomain, retractId }, (message) => message.u._id === author._id);
 		if (!original || original.t === 'rm' || original._hidden || this.retractionsBeingApplied.has(original._id)) {
 			return;
 		}

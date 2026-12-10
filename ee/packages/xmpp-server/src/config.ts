@@ -29,8 +29,13 @@ export type MucJoinDecision =
 	| ({ allow: true } & Partial<MucStanding>)
 	| { allow: false; reason: 'forbidden' | 'members-only' | 'banned' | 'not-authorized' };
 
-/** A refusal names the stanza error condition the sender is answered with. */
-export type MucMessageDecision = { accept: true } | { accept: false; condition: 'policy-violation' | 'not-acceptable' };
+/**
+ * A refusal names the stanza error condition the sender is answered with. An acceptance may give the label a message
+ * without one is relayed with: a retraction travels with the label of the message it removes.
+ */
+export type MucMessageDecision =
+	| { accept: true; securityLabel?: Element }
+	| { accept: false; condition: 'policy-violation' | 'not-acceptable' };
 
 /** A message of a hosted room as its archive gives it back: on join, and later to an archive query */
 export type MucArchivedMessage = {

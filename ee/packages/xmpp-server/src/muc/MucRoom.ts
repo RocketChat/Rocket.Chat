@@ -365,6 +365,7 @@ export class MucRoom {
 			return;
 		}
 
+		let decidedLabel: Element | undefined;
 		if (this.deps.authorizeMessage) {
 			const decision = await within(
 				this.deps.authorizeMessage({ roomId: this.roomId, occupantJid: occupant.realJid, message }),
@@ -375,10 +376,11 @@ export class MucRoom {
 				this.deps.send(buildStanzaError(message, decision.condition, 'modify'));
 				return;
 			}
+			decidedLabel = decision.securityLabel;
 		}
 
 		const replaceId = parseReplaceId(message);
-		const securityLabel = parseSecurityLabel(message)?.label;
+		const securityLabel = parseSecurityLabel(message)?.label ?? decidedLabel;
 		// Only a new message gets an archive id; a correction or retraction refers to one
 		const stanzaId = replaceId || retractId ? undefined : await this.archiveIdOf(occupant, message.attrs.id);
 		const text = body ?? RETRACTION_FALLBACK_BODY;
