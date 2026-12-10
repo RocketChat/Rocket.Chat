@@ -1,12 +1,15 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import { Message, MessageBody, MessageContainer, MessageHeader, MessageLeftContainer, MessageName, MessageTimestamp } from '@rocket.chat/fuselage';
+import { UiKitMessage } from '@rocket.chat/fuselage-ui-kit';
+import type { UiKitAction } from '@rocket.chat/fuselage-ui-kit';
 import { Markup } from '@rocket.chat/gazzodown';
+import { useCallback } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppAvatar } from '../AppAvatar';
 import type { ChatMessage } from '../types';
 import { ReactionPills } from './MessageActions';
-import { userAvatarUrl, type RoomRef } from './sdk';
+import { useSDK, userAvatarUrl, type RoomRef } from './sdk';
 
 // Over DDP a Date arrives as { $date }, over REST as an ISO string
 export const timeOf = (ts: unknown): number => {
@@ -61,9 +64,29 @@ type RowProps = {
 	onOpenThread?: (message: ChatMessage) => void;
 };
 
+function useUiKitAction(messageId: string, rid: string) {
+	const { sdk } = useSDK();
+	return useCallback(
+		(action: UiKitAction) => {
+			const triggerId = `${Date.now()}`;
+			(sdk.rest.post as Function)(`/apps/ui.interaction/${messageId}`, {
+				type: 'blockAction',
+				actionId: action.actionId,
+				container: { type: 'message', id: messageId },
+				payload: { blockId: action.blockId ?? '', value: action.value ?? '' },
+				mid: messageId,
+				rid,
+				triggerId,
+			}).catch(() => undefined);
+		},
+		[sdk, messageId, rid],
+	);
+}
+
 export function MessageRow({ message, sequential, serverUrl, headers, username, onLongPress, onToggleReaction, onOpenUser, onOpenThread }: RowProps) {
 	const images = (message.attachments ?? []).flatMap((a) => ('image_url' in a && a.image_url ? [a.image_url] : []));
 	const time = new Date(timeOf(message.ts)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+	const onAction = useUiKitAction(message._id, message.rid);
 	const author = message.u.username;
 	const openAuthor = () => author && onOpenUser(author);
 
@@ -96,8 +119,11 @@ export function MessageRow({ message, sequential, serverUrl, headers, username, 
 						<View style={styles.body}>
 							<Markup tokens={message.md} />
 						</View>
-					) : (
+					) : message.msg ? (
 						<MessageBody>{message.msg}</MessageBody>
+					) : null}
+					{message.blocks && message.blocks.length > 0 && (
+						<UiKitMessage blocks={message.blocks} onAction={onAction} />
 					)}
 					{images.map((path) => (
 						<Image
