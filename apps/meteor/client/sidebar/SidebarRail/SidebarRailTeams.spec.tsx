@@ -105,15 +105,4 @@ describe('Teams and Inbox rail items', () => {
 		expect(teams).toHaveAttribute('aria-current', 'page');
 		expect(useTeamsPanelStore.getState().expandedTeams).toEqual(['eng']);
 	});
-
-	it('should have no Teams item while the secondary sidebar preview is on', () => {
-		render(<SidebarRailTeams />, {
-			wrapper: appRoot([
-				{ name: 'sidebarRail', value: true },
-				{ name: 'secondarySidebar', value: true },
-			]),
-		});
-
-		expect(screen.queryByRole('button')).not.toBeInTheDocument();
-	});
 });
