@@ -1,0 +1,174 @@
+import fs from 'node:fs';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { after, before, describe, it, mock } from 'node:test';
+
+import { createNodeServer, createRootApp } from '@rocket.chat/http-router';
+import { expect } from 'chai';
+
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'rc-client-files-'));
+const clientDir = path.join(root, 'client');
+const serverDir = path.join(root, 'server');
+
+const writeFile = (relativePath: string, content: string) => {
+	fs.mkdirSync(path.dirname(path.join(root, relativePath)), { recursive: true });
+	fs.writeFileSync(path.join(root, relativePath), content);
+};
+
+let clientFiles: typeof import('./clientFiles');
+let cors: typeof import('../cors/cors');
+let server: http.Server;
+
+before(async () => {
+	writeFile('client/file.txt', 'hello world');
+	writeFile('client/sub/nested.txt', 'nested');
+	writeFile('client/bundle/chunk-abc.js', 'export {};');
+	writeFile('secret.txt', 'secret');
+	fs.mkdirSync(serverDir);
+
+	Object.assign(globalThis, { __meteor_runtime_config__: { ROOT_URL_PATH_PREFIX: '/chat' } });
+	const httpApp = createRootApp();
+	httpApp.notFound((c) => c.text('fallback'));
+	mock.module('./httpServer', { exports: { httpApp } });
+	mock.module(require.resolve('meteor/webapp'), {
+		exports: {
+			WebApp: { connectHandlers: { use: () => undefined }, categorizeRequest: () => ({}) },
+			WebAppInternals: { staticFilesMiddleware: () => undefined, setInlineScriptsAllowed: () => undefined },
+		},
+	});
+	mock.module('../../configuration/configureBoilerplate', { exports: { getWebAppHash: () => undefined } });
+	mock.module('../../settings', { exports: { settings: { get: () => undefined } } });
+	mock.module('../utils/getURL', { exports: { getWorkspaceURL: () => 'http://localhost' } });
+	cors = await import('../cors/cors');
+	mock.method(process, 'cwd', () => serverDir);
+	clientFiles = await import('./clientFiles');
+	mock.restoreAll();
+
+	server = createNodeServer(httpApp);
+	await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+});
+
+after(() => {
+	server?.close();
+	fs.rmSync(root, { recursive: true, force: true });
+});
+
+const request = (target: string, headers: http.OutgoingHttpHeaders = {}, method = 'GET') =>
+	new Promise<{ status?: number; headers: http.IncomingHttpHeaders; body: string }>((resolve, reject) => {
+		const { port } = server.address() as AddressInfo;
+		http
+			.request({ host: '127.0.0.1', port, path: target, method, headers }, (res) => {
+				let body = '';
+				res.setEncoding('utf8');
+				res.on('data', (chunk) => {
+					body += chunk;
+				});
+				res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body }));
+			})
+			.on('error', reject)
+			.end();
+	});
+
+describe('clientFilesDir', () => {
+	it('is the bundle client directory when it exists, else the app public directory', () => {
+		expect(clientFiles.clientFilesDir(serverDir)).to.equal(clientDir);
+		expect(clientFiles.clientFilesDir('/app/apps/meteor/.meteor/local/build/programs/server')).to.equal('/app/apps/meteor/public');
+	});
+});
+
+describe('serveClientFile', () => {
+	it('serves a file with its content type, ETag and Last-Modified', async () => {
+		const res = await request('/chat/file.txt');
+
+		expect(res.status).to.equal(200);
+		expect(res.body).to.equal('hello world');
+		expect(res.headers).to.include({
+			'content-type': 'text/plain; charset=UTF-8',
+			'content-length': '11',
+			'cache-control': 'public, max-age=0',
+			'last-modified': fs.statSync(path.join(clientDir, 'file.txt')).mtime.toUTCString(),
+		});
+		expect(res.headers.etag).to.match(/^W\/".+"$/);
+	});
+
+	it('answers HEAD with the headers and no body', async () => {
+		const res = await request('/chat/file.txt', {}, 'HEAD');
+
+		expect(res.status).to.equal(200);
+		expect(res.headers['content-length']).to.equal('11');
+		expect(res.body).to.equal('');
+	});
+
+	it('answers 304 to a matching If-None-Match', async () => {
+		const { headers } = await request('/chat/file.txt');
+		const res = await request('/chat/file.txt', { 'if-none-match': headers.etag });
+
+		expect(res.status).to.equal(304);
+		expect(res.body).to.equal('');
+	});
+
+	it('answers 304 to an If-Modified-Since no older than the file', async () => {
+		const { headers } = await request('/chat/file.txt');
+		const res = await request('/chat/file.txt', { 'if-modified-since': headers['last-modified'] });
+
+		expect(res.status).to.equal(304);
+	});
+
+	it('answers 206 to a Range request', async () => {
+		const res = await request('/chat/file.txt', { range: 'bytes=0-4' });
+
+		expect(res.status).to.equal(206);
+		expect(res.body).to.equal('hello');
+		expect(res.headers).to.include({ 'content-range': 'bytes 0-4/11', 'content-length': '5' });
+	});
+
+	it('answers 416 to a Range past the end of the file', async () => {
+		const res = await request('/chat/file.txt', { range: 'bytes=20-' });
+
+		expect(res.status).to.equal(416);
+		expect(res.headers['content-range']).to.equal('bytes */11');
+	});
+
+	it('returns undefined for a missing file, a directory, the wrong case, ../ and %2e%2e traversal, an encoded slash', async () => {
+		for (const target of [
+			'/chat/missing.txt',
+			'/chat/sub',
+			'/chat/FILE.txt',
+			'/chat/../secret.txt',
+			'/chat/sub/%2e%2e/%2e%2e/secret.txt',
+			'/chat/sub%2Fnested.txt',
+			'/file.txt',
+		]) {
+			const res = await request(target);
+			expect(res.body, target).to.equal('fallback');
+		}
+	});
+
+	it('bundle chunk gets Cache-Control public, max-age=31536000, immutable', async () => {
+		const res = await request('/chat/bundle/chunk-abc.js');
+
+		expect(res.status).to.equal(200);
+		expect(res.headers).to.include({
+			'content-type': 'application/javascript; charset=UTF-8',
+			'cache-control': 'public, max-age=31536000, immutable',
+		});
+	});
+
+	it('missing file under bundle/ answers 404 with Cache-Control no-cache', async () => {
+		const res = await request('/chat/bundle/chunk-missing.js');
+
+		expect(res.status).to.equal(404);
+		expect(res.headers['cache-control']).to.equal('no-cache');
+	});
+
+	it('sets Access-Control-Allow-Origin and the cache_version cookie', async () => {
+		cors.setCachingVersion('v1');
+		const res = await request('/chat/file.txt');
+		cors.setCachingVersion('');
+
+		expect(res.headers['access-control-allow-origin']).to.equal('*');
+		expect(res.headers['set-cookie']).to.deep.equal(['cache_version=v1; Path=/']);
+	});
+});
