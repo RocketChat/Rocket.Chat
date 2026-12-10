@@ -26,6 +26,7 @@ import { useChat } from '../contexts/ChatContext';
 import type { RetentionPolicy } from '../hooks/useRetentionPolicy';
 import { useKeepMountedMessages } from './hooks/useKeepMountedMessages';
 import { getDistanceFromBottom } from './lib/getDistanceFromBottom';
+import { isAtBottomAfterScroll, type ScrollPosition } from './lib/isAtBottomAfterScroll';
 import { isMessageNewDay } from './lib/isMessageNewDay';
 
 const AT_BOTTOM_THRESHOLD_PX = 60;
@@ -88,6 +89,11 @@ export const MessageList = function MessageList({
 
 	const virtualizerRef = useRef<VirtualizerHandle | null>(null);
 	const lastScrollSizeRef = useRef(0);
+	const lastScrollPositionRef = useRef<ScrollPosition | undefined>(undefined);
+
+	useEffect(() => {
+		lastScrollPositionRef.current = undefined;
+	}, [rid]);
 
 	const messages = useMessages({ rid });
 
@@ -137,7 +143,21 @@ export const MessageList = function MessageList({
 				return;
 			}
 
-			isAtBottom.current = getDistanceFromBottom(scrollerRef.current, virtualizer, offset) <= AT_BOTTOM_THRESHOLD_PX;
+			const scroller = scrollerRef.current;
+			const position = {
+				offset: scroller?.scrollTop ?? offset,
+				distance: getDistanceFromBottom(scroller, virtualizer, offset),
+				contentSize: scroller?.scrollHeight ?? virtualizer.scrollSize,
+			};
+
+			isAtBottom.current = isAtBottomAfterScroll(
+				isAtBottom.current === true,
+				position,
+				lastScrollPositionRef.current,
+				AT_BOTTOM_THRESHOLD_PX,
+			);
+			lastScrollPositionRef.current = position;
+
 			if (shouldJumpToBottom && isAtBottom.current) {
 				setShouldJumpToBottom(false);
 			}
