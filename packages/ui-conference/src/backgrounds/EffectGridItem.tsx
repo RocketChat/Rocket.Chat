@@ -2,7 +2,7 @@ import { useGridListItem } from '@react-aria/gridlist';
 import type { ListState } from '@react-stately/list';
 import { IconButton, Throbber } from '@rocket.chat/fuselage';
 import { useMergedRefsV2 } from '@rocket.chat/ui-client';
-import type { SyntheticEvent } from 'react';
+import type { KeyboardEvent, SyntheticEvent } from 'react';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -14,6 +14,12 @@ type GridNode = Parameters<typeof useGridListItem<EffectEntry>>[0]['node'];
 export type EffectGridItemProps = { node: GridNode; state: ListState<EffectEntry>; applying: boolean; busy: boolean };
 
 const keepFromTile = (event: SyntheticEvent) => event.stopPropagation();
+
+const keepActivationFromTile = (event: KeyboardEvent) => {
+	if (event.key === 'Enter' || event.key === ' ') {
+		event.stopPropagation();
+	}
+};
 
 const EffectGridItem = ({ node, state, applying, busy }: EffectGridItemProps) => {
 	const { t } = useTranslation();
@@ -51,7 +57,7 @@ const EffectGridItem = ({ node, state, applying, busy }: EffectGridItemProps) =>
 						onPointerDown={keepFromTile}
 						onPointerUp={keepFromTile}
 						onMouseDown={keepFromTile}
-						onKeyDown={keepFromTile}
+						onKeyDown={keepActivationFromTile}
 						onClick={(event) => {
 							event.stopPropagation();
 							onRemove();
