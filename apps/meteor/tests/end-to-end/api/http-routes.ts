@@ -758,11 +758,11 @@ describe('[HTTP routes outside the REST API]', () => {
 			expect(res.headers).to.have.property('cache-control', 'public, max-age=0');
 			expect(res.headers).to.have.property('accept-ranges', 'bytes');
 			expect(res.headers).to.have.property('access-control-allow-origin', '*');
-			expect(res.headers).to.have.property('etag');
+			expect(res.headers.etag).to.match(/^W\/"/);
 			expect(res.headers).to.not.have.property('last-modified');
 		});
 
-		it('answers HEAD without a body, 304 to its ETag and 206 to a range', async () => {
+		it('answers HEAD without a body, 304 to its ETag, 206 to a range and 416 past the end', async () => {
 			const { headers } = await request.get(font).buffer(true).expect(200);
 
 			const head = await request.head(font).expect(200);
@@ -773,6 +773,8 @@ describe('[HTTP routes outside the REST API]', () => {
 
 			const range = await request.get(font).set('Range', 'bytes=0-9').buffer(true).expect(206);
 			expect(range.headers).to.have.property('content-range', `bytes 0-9/${headers['content-length']}`);
+
+			await request.get(font).set('Range', 'bytes=999999999-').expect(416);
 		});
 
 		it('serves the bundle chunks named in the page as immutable', async () => {
@@ -825,8 +827,8 @@ describe('[HTTP routes outside the REST API]', () => {
 
 			after(() => updateSetting('Troubleshoot_Force_Caching_Version', forcedVersion));
 
-			it('sets the cache_version cookie once on client files', async () => {
-				for (const target of [font, chunk, '/bundle/missing-chunk.js']) {
+			it('sets the cache_version cookie once on client files and default asset files', async () => {
+				for (const target of [font, chunk, '/bundle/missing-chunk.js', '/assets/favicon.svg']) {
 					const res = await request.get(target).buffer(true);
 					const cookies = (res.headers['set-cookie'] as unknown as string[] | undefined) ?? [];
 
