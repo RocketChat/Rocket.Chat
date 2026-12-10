@@ -1945,6 +1945,45 @@ describe('[Channels]', () => {
 
 			expect(res.body).to.have.property('success', false);
 		});
+
+		it('should add none of the listed users when one of them is banned from the channel', async () => {
+			const [newcomer, banned] = await Promise.all([createUser(), createUser()]);
+			users.push(newcomer, banned);
+
+			await request.post(api('channels.invite')).set(credentials).send({ roomId: room._id, userId: banned._id }).expect(200);
+			await request.post(api('rooms.banUser')).set(credentials).send({ roomId: room._id, userId: banned._id }).expect(200);
+
+			const res = await request
+				.post(api('channels.invite'))
+				.set(credentials)
+				.send({ roomId: room._id, userIds: [newcomer._id, banned._id] })
+				.expect('Content-Type', 'application/json')
+				.expect(400);
+
+			expect(res.body).to.have.property('errorType', 'error-user-is-banned');
+
+			const members = await request.get(api('channels.members')).set(credentials).query({ roomId: room._id }).expect(200);
+
+			expect(members.body.members.map((member: IUser) => member._id)).to.not.include(newcomer._id);
+		});
+
+		it('should still add the other listed users when one of them is already a member', async () => {
+			const [member, newcomer] = await Promise.all([createUser(), createUser()]);
+			users.push(member, newcomer);
+
+			await request.post(api('channels.invite')).set(credentials).send({ roomId: room._id, userId: member._id }).expect(200);
+
+			await request
+				.post(api('channels.invite'))
+				.set(credentials)
+				.send({ roomId: room._id, userIds: [member._id, newcomer._id] })
+				.expect('Content-Type', 'application/json')
+				.expect(200);
+
+			const members = await request.get(api('channels.members')).set(credentials).query({ roomId: room._id }).expect(200);
+
+			expect(members.body.members.map((user: IUser) => user._id)).to.include.members([member._id, newcomer._id]);
+		});
 	});
 
 	describe('/channels.members', () => {

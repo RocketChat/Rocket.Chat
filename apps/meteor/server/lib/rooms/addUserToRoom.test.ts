@@ -30,6 +30,8 @@ const Subscriptions = { findOneByRoomIdAndUserId: sandbox.stub() };
 const AppEvents = { IPreRoomUserJoined: 'IPreRoomUserJoined', IPostRoomUserJoined: 'IPostRoomUserJoined' };
 
 let addUserToRoom: any;
+let prepareRoomAddition: any;
+let completeRoomAddition: any;
 
 before(async () => {
 	mock.module('@rocket.chat/abac', { exports: { AbacContractError } });
@@ -41,7 +43,7 @@ before(async () => {
 	mock.module('../callbacks', { exports: { callbacks: { run: callbacksRun } } });
 	mock.module('../callbacks/beforeAddUserToRoom', { exports: { beforeAddUserToRoom } });
 	mock.module('../notifyListener', { exports: { notifyOnRoomChangedById, notifyOnSubscriptionChanged } });
-	({ addUserToRoom } = await import('./addUserToRoom'));
+	({ addUserToRoom, prepareRoomAddition, completeRoomAddition } = await import('./addUserToRoom'));
 });
 
 const room = { _id: 'rid1', t: 'c' };
@@ -312,6 +314,40 @@ describe('addUserToRoom', () => {
 		await addUserToRoom('rid1', user);
 
 		expect(Room.createUserSubscription.firstCall.args[0]).to.deep.include({ createAsHidden: false, inviter: undefined });
+	});
+
+	describe('in two steps', () => {
+		it('runs every check and hook without adding the user when preparing', async () => {
+			const addition = await prepareRoomAddition('rid1', user, inviter);
+
+			expect(addition).to.deep.include({ room, userToBeAdded: user, inviter });
+			expect(addition.now).to.be.instanceOf(Date);
+			expect(beforeAddUserToRoomPatch.calledOnce).to.be.true;
+			expect(callbacksRun.getCalls().map((call) => call.args[0])).to.deep.equal([
+				'beforeAddedToRoom',
+				'beforeAddedToRoom',
+				'beforeJoinRoom',
+			]);
+			expect(triggerEvent.firstCall.args[0]).to.equal(AppEvents.IPreRoomUserJoined);
+			expect(Subscriptions.findOneByRoomIdAndUserId.called).to.be.false;
+			expect(Room.createUserSubscription.called).to.be.false;
+			expect(notifyOnRoomChangedById.called).to.be.false;
+		});
+
+		it('adds a prepared user without running the checks and hooks again', async () => {
+			const addition = { room, userToBeAdded: user, inviter, now: new Date() };
+
+			const result = await completeRoomAddition(addition);
+
+			expect(result).to.be.true;
+			expect(Room.createUserSubscription.firstCall.args[0]).to.deep.include({ room, userToBeAdded: user, inviter, ts: addition.now });
+			expect(Rooms.findOneById.called).to.be.false;
+			expect(beforeAddUserToRoomPatch.called).to.be.false;
+			expect(beforeAddUserToRoom.run.called).to.be.false;
+			expect(callbacksRun.calledWith('beforeAddedToRoom')).to.be.false;
+			expect(callbacksRun.calledWith('beforeJoinRoom')).to.be.false;
+			expect(triggerEvent.calledWith(AppEvents.IPreRoomUserJoined)).to.be.false;
+		});
 	});
 
 	['c', 'p'].forEach((t) => {

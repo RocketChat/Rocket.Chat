@@ -27,25 +27,30 @@ const runBeforeAddUserToRoomHooks = async (userToBeAdded: IUser, room: IRoom, in
 	}
 };
 
-/**
- * This function adds user to the given room.
- * Caution - It does not validates if the user has permission to join room
- */
+type AddUserToRoomOptions = {
+	skipSystemMessage?: boolean;
+	skipAlertSound?: boolean;
+	createAsHidden?: boolean;
+};
 
-export const addUserToRoom = async (
+export type PreparedRoomAddition = {
+	room: IRoom;
+	userToBeAdded: IUser;
+	inviter?: Pick<IUser, '_id' | 'username'>;
+	now: Date;
+};
+
+/**
+ * Runs every check and before-add hook that can refuse adding the user to the room, without adding them.
+ * Resolves to undefined when the user is left out on purpose: the room type lets them neither join nor be invited,
+ * or the room is federated and the federation hooks send the invite themselves.
+ * Caution - It does not validate whether the inviter may add users to the room
+ */
+export const prepareRoomAddition = async (
 	rid: string,
 	user: Pick<IUser, '_id' | 'username'>,
 	inviter?: Pick<IUser, '_id' | 'username'>,
-	{
-		skipSystemMessage,
-		skipAlertSound,
-		createAsHidden = false,
-	}: {
-		skipSystemMessage?: boolean;
-		skipAlertSound?: boolean;
-		createAsHidden?: boolean;
-	} = {},
-): Promise<boolean | undefined> => {
+): Promise<PreparedRoomAddition | undefined> => {
 	const now = new Date();
 	const room = await Rooms.findOneById(rid);
 
@@ -99,6 +104,17 @@ export const addUserToRoom = async (
 		await callbacks.run('beforeJoinRoom', userToBeAdded, room);
 	}
 
+	return { room, userToBeAdded, inviter, now };
+};
+
+/**
+ * Adds a user that prepareRoomAddition accepted, without running its checks again.
+ */
+export const completeRoomAddition = async (
+	{ room, userToBeAdded, inviter, now }: PreparedRoomAddition,
+	{ skipSystemMessage, skipAlertSound, createAsHidden = false }: AddUserToRoomOptions = {},
+): Promise<boolean> => {
+	const rid = room._id;
 	const subscription = await Subscriptions.findOneByRoomIdAndUserId(rid, userToBeAdded._id);
 	if (subscription) {
 		if (!isBannedSubscription(subscription)) {
@@ -149,4 +165,22 @@ export const addUserToRoom = async (
 
 	void notifyOnRoomChangedById(rid);
 	return true;
+};
+
+/**
+ * This function adds user to the given room.
+ * Caution - It does not validates if the user has permission to join room
+ */
+export const addUserToRoom = async (
+	rid: string,
+	user: Pick<IUser, '_id' | 'username'>,
+	inviter?: Pick<IUser, '_id' | 'username'>,
+	options: AddUserToRoomOptions = {},
+): Promise<boolean | undefined> => {
+	const addition = await prepareRoomAddition(rid, user, inviter);
+	if (!addition) {
+		return;
+	}
+
+	return completeRoomAddition(addition, options);
 };
