@@ -1,6 +1,7 @@
 import { CheckBox, Icon, ToggleSwitch } from '@rocket.chat/fuselage';
 import colorTokens from '@rocket.chat/fuselage-tokens/dist/colors.json';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
+import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import * as UiKit from '@rocket.chat/ui-kit';
 import { useContext, useState } from 'react';
 import { ActionSheetIOS, Alert, Platform, Pressable, Text, View } from 'react-native';
@@ -141,7 +142,7 @@ export function LinearScaleElement({ block }: { block: UiKit.LinearScaleElement 
 							borderRadius: 4,
 							alignItems: 'center',
 							justifyContent: 'center',
-							backgroundColor: point === selected ? colorTokens.b500 : colorTokens.n300,
+							backgroundColor: point === selected ? colorTokens.b500 : surfaceTokens[theme].neutral,
 						}}
 					>
 						<Text style={{ fontSize: 12, fontWeight: '600', color: point === selected ? '#fff' : font.default }}>{point}</Text>

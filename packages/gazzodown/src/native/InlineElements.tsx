@@ -38,7 +38,7 @@ function Mention({ kind, name }: { kind: 'user' | 'channel'; name: string }) {
 		<Text
 			// oxlint-disable-next-line typescript/no-unsafe-return, typescript/no-unsafe-call -- react-native types unavailable in web workspace
 			onPress={special || !onMention ? undefined : () => onMention({ kind, name })}
-			style={{ color: special ? '#9f2222' : colors.mention, backgroundColor: special ? '#fdecec' : colors.mentionBg }}
+			style={{ color: special ? colors.mentionAll : colors.mention, backgroundColor: special ? colors.mentionAllBg : colors.mentionBg }}
 		>
 			{symbol + name}
 		</Text>

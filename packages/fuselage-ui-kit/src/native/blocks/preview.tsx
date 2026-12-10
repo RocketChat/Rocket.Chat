@@ -32,7 +32,7 @@ export function PreviewBlock({ block }: BlockProps<UiKit.PreviewBlock>) {
 			<View style={{ flexDirection: 'row', padding: 12, gap: 12 }}>
 				{thumbUrl && isRemoteImage(thumbUrl) && <Image source={{ uri: thumbUrl }} style={{ width: 48, height: 48, borderRadius: 4 }} />}
 				<View style={{ flex: 1, gap: 2 }}>
-					{titles && <Text style={{ fontSize: 14, fontWeight: '600', color: externalUrl ? '#095AD2' : font.default }}>{titles}</Text>}
+					{titles && <Text style={{ fontSize: 14, fontWeight: '600', color: externalUrl ? font.info : font.default }}>{titles}</Text>}
 					{descriptions && (
 						<Text style={{ fontSize: 13, color: font.hint }} numberOfLines={3}>
 							{descriptions}

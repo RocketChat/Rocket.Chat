@@ -62,13 +62,11 @@ export function InfoCardBlock({ block, renderer }: { block: UiKit.InfoCardBlock;
 	const font = fontTokens[theme];
 	const stroke = strokeTokens[theme];
 	const surface = surfaceTokens[theme];
-	const bgVariant: Record<string, string> = {
-		default: surface.light,
-		success: '#e8f5e9',
-		danger: '#ffebee',
-		warning: '#fff8e1',
+	const bgVariant: Record<string, Record<string, string>> = {
+		light: { default: surface.light, success: '#e8f5e9', danger: '#ffebee', warning: '#fff8e1' },
+		dark: { default: surface.light, success: '#1b3a2a', danger: '#3d1519', warning: '#3d3517' },
 	};
-	const bg = bgVariant[block.background ?? 'default'] ?? surface.light;
+	const bg = bgVariant[theme]?.[block.background ?? 'default'] ?? surface.light;
 
 	return (
 		<View style={{ borderWidth: 1, borderColor: stroke.extraLight, borderRadius: 8, backgroundColor: bg, padding: 12, gap: 8 }}>

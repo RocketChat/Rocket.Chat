@@ -14,7 +14,9 @@ const colorsFor = (theme: ThemeKey) => ({
 	quoteBar: strokeTokens[theme].light,
 	muted: fontTokens[theme].hint,
 	mention: fontTokens[theme].info,
-	mentionBg: palette.b100,
+	mentionBg: theme === 'dark' ? '#1e3a5f' : palette.b100,
+	mentionAll: theme === 'dark' ? '#d88892' : '#9f2222',
+	mentionAllBg: theme === 'dark' ? '#3d1519' : '#fdecec',
 });
 
 export const body = bodyFor('light');
