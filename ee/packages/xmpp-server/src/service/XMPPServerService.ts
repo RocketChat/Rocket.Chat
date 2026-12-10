@@ -18,6 +18,7 @@ import {
 	isRoomXMPPHostedMuc,
 	isRoomXMPPRemoteMuc,
 	isUserXMPPFederated,
+	UserStatus,
 } from '@rocket.chat/core-typings';
 import type {
 	IAbacAttributeDefinition,
@@ -220,6 +221,9 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	private readonly eventIdsBeingSaved = new Set<string>();
 
 	private readonly retractionsBeingApplied = new Set<string>();
+
+	/** Each remote user's available resources and what each last said, most recent last (fmn-spiral-6 presence R3) */
+	private readonly remoteResources = new Map<string, Map<string, UserStatus>>();
 
 	private readonly latestInviteByRoomJid = new Map<string, Promise<void>>();
 
@@ -1855,6 +1859,10 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			this.track('presence.received', this.onIncomingPresence(event), 'Failed to handle inbound XMPP presence');
 		});
 
+		server.on('presence.probe', (event) => {
+			this.track('presence.probe', this.onPresenceProbe(event), 'Failed to answer an XMPP presence probe');
+		});
+
 		server.on('presence.subscriptionRequest', (event) => {
 			this.track('presence.subscriptionRequest', this.onSubscriptionRequest(event), 'Failed to handle XMPP subscription request');
 		});
@@ -2322,13 +2330,61 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			return;
 		}
 
-		const status = mapPresenceToStatus(event);
+		const status = this.statusAcrossResources(user._id, event);
 		await Users.updateStatusAndStatusDefaultById(user._id, status);
 
 		void api.broadcast('presence.status', {
 			user: { ...user, status },
 			previousStatus: undefined,
 		});
+	}
+
+	/**
+	 * A remote user's status from every resource they are available on: the latest word of one still available, offline
+	 * once none is (fmn-spiral-6 presence R3).
+	 */
+	private statusAcrossResources(userId: string, event: Pick<IncomingPresence, 'from' | 'availability' | 'show'>): UserStatus {
+		const slash = event.from.indexOf('/');
+		const resource = slash < 0 ? '' : event.from.slice(slash + 1);
+		const resources = this.remoteResources.get(userId) ?? new Map<string, UserStatus>();
+		if (event.availability === 'unavailable') {
+			// An unavailable presence to the bare JID speaks for every resource (RFC 6121 §4.5.3)
+			if (resource) {
+				resources.delete(resource);
+			} else {
+				resources.clear();
+			}
+		} else {
+			resources.delete(resource);
+			resources.set(resource, mapPresenceToStatus(event));
+		}
+		if (resources.size) {
+			this.remoteResources.set(userId, resources);
+		} else {
+			this.remoteResources.delete(userId);
+		}
+		return [...resources.values()].at(-1) ?? UserStatus.OFFLINE;
+	}
+
+	/** Answers a DM partner's probe with the local user's current presence; anyone else learns nothing (fmn-spiral-6 presence R1). */
+	private async onPresenceProbe(event: { from: string; to: string }): Promise<void> {
+		if (!this.server || !this.presenceEnabled) {
+			return;
+		}
+		const localUser = await this.findLocalUser(event.to);
+		if (localUser && (await this.sharesDirectMessage(localUser, event.from))) {
+			await this.sendCurrentPresence(localUser, event.from);
+		}
+	}
+
+	/** Sends a local user's current presence to one remote JID. */
+	private async sendCurrentPresence(localUser: Pick<IUser, '_id' | 'username'>, to: string): Promise<void> {
+		const from = this.addressOf(localUser);
+		const user = from && (await Users.findOneById(localUser._id, { projection: { status: 1 } }));
+		if (!this.server || !from || !user) {
+			return;
+		}
+		await this.server.sendPresence({ from, to: toBareJid(to), ...mapStatusToPresence(user.status) });
 	}
 
 	/** Accepts a presence subscription only from a remote user who shares a DM with the addressee. */
@@ -2341,6 +2397,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		if (localUser && (await this.sharesDirectMessage(localUser, event.from))) {
 			await this.server.sendSubscription({ from: event.to, to: event.from, type: 'subscribed' });
 			await this.server.sendSubscription({ from: event.to, to: event.from, type: 'subscribe' });
+			// The new subscriber learns the current status at once rather than at its next change (fmn-spiral-6 presence R2)
+			await this.sendCurrentPresence(localUser, event.from);
 		} else {
 			await this.server.sendSubscription({ from: event.to, to: event.from, type: 'unsubscribed' });
 		}
