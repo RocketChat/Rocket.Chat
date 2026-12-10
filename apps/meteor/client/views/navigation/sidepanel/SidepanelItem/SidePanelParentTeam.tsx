@@ -1,6 +1,6 @@
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 
-import SidePanelTag from './SidePanelTag';
+import SidePanelTag from './layout/SidePanelTag';
 import SidePanelTagIcon from './SidePanelTagIcon';
 import { useParentTeamData } from './useParentTeamData';
 

@@ -11,6 +11,7 @@ import { roomCoordinator } from '../../../../lib/rooms/roomCoordinator';
 import { isIOsDevice } from '../../../../lib/utils/isIOsDevice';
 import { normalizeMessagePreview } from '../../../../lib/utils/normalizeMessagePreview/normalizeMessagePreview';
 import { useOmnichannelPriorities } from '../../../omnichannel/hooks/useOmnichannelPriorities';
+import SidePanelMessagePreview from '../layout/SidePanelMessagePreview';
 import SidePanelItem from '../SidepanelItem';
 import RoomMenu from '../SidepanelItem/RoomMenu';
 import SidePanelOmnichannelBadges from './SidePanelOmnichannelBadges';
@@ -64,7 +65,7 @@ const InquireSidePanelItem = ({ room, openedRoom, ...props }: InquireSidePanelIt
 			}
 			unread={highlighted}
 			time={time}
-			subtitle={message ? <span className='message-body--unstyled'>{message}</span> : null}
+			subtitle={message ? <SidePanelMessagePreview>{message}</SidePanelMessagePreview> : null}
 			badges={badges}
 			menu={menu}
 			{...props}
