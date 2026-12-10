@@ -10766,6 +10766,7 @@ __metadata:
     "@storybook/react": "npm:~10.6.10"
     "@storybook/react-vite": "npm:~10.6.10"
     "@storybook/test-runner": "npm:~0.26.1"
+    "@tamagui/animations-react-native": "npm:3.0.18"
     "@tamagui/core": "npm:3.0.18"
     "@tamagui/vite-plugin": "npm:3.0.18"
     "@testing-library/dom": "npm:~10.4.2"
