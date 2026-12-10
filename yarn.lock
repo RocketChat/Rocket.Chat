@@ -8023,7 +8023,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@react-aria/focus@npm:^3.0.0-nightly-fb28ab3b4-241024, @react-aria/focus@npm:^3.19.1, @react-aria/focus@npm:^3.21.1":
+"@react-aria/focus@npm:^3.0.0-nightly-fb28ab3b4-241024, @react-aria/focus@npm:^3.19.1":
   version: 3.22.1
   resolution: "@react-aria/focus@npm:3.22.1"
   dependencies:
@@ -8662,7 +8662,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@react-aria/visually-hidden@npm:^3.8.19, @react-aria/visually-hidden@npm:^3.8.27":
+"@react-aria/visually-hidden@npm:^3.8.19":
   version: 3.9.1
   resolution: "@react-aria/visually-hidden@npm:3.9.1"
   dependencies:
@@ -10280,7 +10280,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rocket.chat/emitter@workspace:packages/emitter, @rocket.chat/emitter@workspace:~":
+"@rocket.chat/emitter@workspace:^, @rocket.chat/emitter@workspace:packages/emitter, @rocket.chat/emitter@workspace:~":
   version: 0.0.0-use.local
   resolution: "@rocket.chat/emitter@workspace:packages/emitter"
   dependencies:
@@ -10321,11 +10321,17 @@ __metadata:
   resolution: "@rocket.chat/expo-lab@workspace:apps/expo-lab"
   dependencies:
     "@babel/core": "npm:^7.26.0"
+    "@rocket.chat/api-client": "workspace:^"
     "@rocket.chat/core-typings": "workspace:^"
+    "@rocket.chat/ddp-client": "workspace:^"
+    "@rocket.chat/emitter": "workspace:^"
     "@rocket.chat/fuselage": "workspace:^"
     "@rocket.chat/fuselage-hooks": "workspace:^"
+    "@rocket.chat/fuselage-ui-kit": "workspace:^"
     "@rocket.chat/icons": "workspace:~"
     "@rocket.chat/message-parser": "workspace:^"
+    "@rocket.chat/rest-typings": "workspace:^"
+    "@rocket.chat/ui-contexts": "workspace:^"
     "@rocket.chat/ui-kit": "workspace:^"
     "@tamagui/config": "npm:3.0.18"
     "@tamagui/core": "npm:3.0.18"
@@ -10333,8 +10339,11 @@ __metadata:
     "@types/react": "npm:^19.1.1"
     expo: "npm:~58.0.23"
     expo-audio: "npm:~58.0.12"
+    expo-clipboard: "npm:~58.0.4"
     expo-dev-client: "npm:~58.0.18"
     expo-font: "npm:~58.0.12"
+    expo-image-picker: "npm:~58.0.10"
+    expo-secure-store: "npm:~58.0.3"
     expo-status-bar: "npm:~58.0.4"
     expo-video: "npm:~58.0.14"
     react: "npm:19.3.0"
@@ -12144,7 +12153,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@rocket.chat/ui-account@workspace:packages/ui-account"
   dependencies:
-    "@react-aria/visually-hidden": "npm:^3.8.27"
+    "@react-aria/visually-hidden": "npm:^3.8.19"
     "@rocket.chat/core-typings": "workspace:^"
     "@rocket.chat/css-in-js": "workspace:~"
     "@rocket.chat/fuselage": "workspace:~"
@@ -12256,6 +12265,7 @@ __metadata:
     react-i18next: "npm:~17.0.16"
     react-virtuoso: "npm:~4.18.16"
     storybook: "npm:~10.6.5"
+    tinykeys: "npm:^4.0.1"
     typescript: "npm:~7.0.2"
   peerDependencies:
     "@react-aria/toolbar": "*"
@@ -12319,8 +12329,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@rocket.chat/ui-conference@workspace:packages/ui-conference"
   dependencies:
-    "@react-aria/focus": "npm:^3.21.1"
-    "@react-aria/visually-hidden": "npm:^3.8.27"
+    "@react-aria/focus": "npm:^3.19.1"
+    "@react-aria/visually-hidden": "npm:^3.8.19"
     "@rocket.chat/core-typings": "workspace:^"
     "@rocket.chat/css-in-js": "workspace:^"
     "@rocket.chat/fuselage": "workspace:~"
@@ -12381,7 +12391,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@rocket.chat/ui-contacts@workspace:packages/ui-contacts"
   dependencies:
-    "@react-aria/focus": "npm:^3.21.1"
+    "@react-aria/focus": "npm:^3.19.1"
     "@react-aria/interactions": "npm:^3.23.0"
     "@rocket.chat/core-typings": "workspace:^"
     "@rocket.chat/fuselage": "workspace:~"
@@ -25540,6 +25550,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"expo-clipboard@npm:~58.0.4":
+  version: 58.0.4
+  resolution: "expo-clipboard@npm:58.0.4"
+  peerDependencies:
+    expo: "*"
+    react: "*"
+    react-native: "*"
+  checksum: 10/65cbb0bea85b79b22fa08cce0894b53c809e44e500d93e7f05852250f3f290d4fe03ac61a5392cf659b7f0a378c61889bc7268f4e5df358e60120bedb1264e17
+  languageName: node
+  linkType: hard
+
 "expo-constants@npm:~58.0.16":
   version: 58.0.16
   resolution: "expo-constants@npm:58.0.16"
@@ -25621,6 +25642,26 @@ __metadata:
     react: "*"
     react-native: "*"
   checksum: 10/a4650cf89e12132bb25e2d88d5c23090c4ddb24c4ccda0ea5cdef7a3db96fc2f414bbf820342ae52ea713617a00df664df0ba70f49c5060cbbefd5e56babc50f
+  languageName: node
+  linkType: hard
+
+"expo-image-loader@npm:~58.0.3":
+  version: 58.0.3
+  resolution: "expo-image-loader@npm:58.0.3"
+  peerDependencies:
+    expo: "*"
+  checksum: 10/e37a020d1d4c116bc861ae14f39c93ff2924754d1d3d642aa80651279149d42bab2aaba5cdcb5129d6296e6b7420c967122322c967c6484660d3db00a66529b7
+  languageName: node
+  linkType: hard
+
+"expo-image-picker@npm:~58.0.10":
+  version: 58.0.10
+  resolution: "expo-image-picker@npm:58.0.10"
+  dependencies:
+    expo-image-loader: "npm:~58.0.3"
+  peerDependencies:
+    expo: "*"
+  checksum: 10/743ac837953ca62020a42de649589920e79054f45439b490aa5a80e329eaa3162452757626a357fb853b5c7b5a3c59dec936272cf3f9de66300192359b62a7e1
   languageName: node
   linkType: hard
 
@@ -25724,6 +25765,15 @@ __metadata:
     "@expo/modules-macros-win32-x64":
       optional: true
   checksum: 10/b37ef13bb58e747441be58f3d263a1e9b0b54aecc70b16af96612821e1de790627a999d2df64f4ac584b03c1435f827c5d7eb541439186a2461f26d8b01d8ad7
+  languageName: node
+  linkType: hard
+
+"expo-secure-store@npm:~58.0.3":
+  version: 58.0.3
+  resolution: "expo-secure-store@npm:58.0.3"
+  peerDependencies:
+    expo: "*"
+  checksum: 10/da42d8ea76f5254b3f8079f698a92e1e698b122a3683a0f847d7b400faeb00c3dea029e316213ade81871c1e774d85f5af5e99b4637347bd20d770a4c0bd7651
   languageName: node
   linkType: hard
 
