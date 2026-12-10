@@ -23,6 +23,7 @@ let server: http.Server;
 
 before(async () => {
 	writeFile('client/file.txt', 'hello world');
+	writeFile('client/deleted.txt', 'gone');
 	writeFile('client/sub/nested.txt', 'nested');
 	writeFile('client/favicon.ico', 'icon');
 	writeFile('client/bundle/chunk-abc.js', 'export {};');
@@ -136,6 +137,16 @@ describe('serveClientFile', () => {
 
 		expect(res.status).to.equal(416);
 		expect(res.headers['content-range']).to.equal('bytes */11');
+	});
+
+	it('answers 404 and logs when a listed file is deleted after startup', async () => {
+		const { SystemLogger } = await import('../logger/system');
+		const logged = mock.method(SystemLogger, 'error', () => undefined);
+		fs.rmSync(path.join(clientDir, 'deleted.txt'));
+		const res = await request('/chat/deleted.txt');
+		logged.mock.restore();
+		expect(res.status).to.equal(404);
+		expect(logged.mock.callCount()).to.equal(1);
 	});
 
 	it('serves the other files when one entry is a broken symlink', async () => {

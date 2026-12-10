@@ -89,13 +89,25 @@ export const serveClientFile = (c: RootContext, relativePath: string): Response 
 		return c.body(null, 404, { 'Cache-Control': 'no-cache' });
 	}
 
-	send(c.env.incoming, path.join(dir, filePath), {
+	const { incoming, outgoing } = c.env;
+	send(incoming, path.join(dir, filePath), {
 		maxAge: bundle ? '1y' : 0,
 		immutable: bundle,
 		lastModified: false,
 		dotfiles: 'allow',
 		index: false,
-	}).pipe(c.env.outgoing);
+	})
+		.on('error', (err: NodeJS.ErrnoException & { status: number; headers?: Record<string, string> }) => {
+			if (err.code) {
+				SystemLogger.error({ msg: 'Could not read a web client file', filePath, err });
+			}
+			if (outgoing.headersSent) {
+				outgoing.destroy();
+				return;
+			}
+			outgoing.writeHead(err.status, err.headers).end();
+		})
+		.pipe(outgoing);
 	return RESPONSE_ALREADY_SENT;
 };
 
