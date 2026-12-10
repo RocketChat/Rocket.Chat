@@ -14,8 +14,8 @@ const grows = css`
 	}
 `;
 
-// A pill without its label is as small as it gets: if the row is still short of room, the label of the one in
-// effect gives way, never an icon or a count. (`[class]` outweighs the tag's own grow and shrink.)
+// A pill that is off is as small as it gets: if the row is short of room, the label of the one in effect gives
+// way, never an icon or a count. (`[class]` outweighs the tag's own grow and shrink.)
 const growsNeverShrinks = css`
 	&[class] {
 		flex-grow: 1;
@@ -26,15 +26,12 @@ const growsNeverShrinks = css`
 type RoomListFilterPillProps = {
 	filter: RoomListFilter;
 	count: number;
+	/** The filter is in effect: the pill is filled and shows its name. Off, it is its icon and its count. */
 	pressed: boolean;
-	/** False once the row is short of room: the pill is then its icon and its count, and its name is a tooltip. */
-	labelled: boolean;
-	/** A stand-in that is only measured: it cannot be pressed, focused or heard. */
-	probe?: boolean;
-	onToggle?: (filter: RoomListFilter) => void;
+	onToggle: (filter: RoomListFilter) => void;
 };
 
-const RoomListFilterPill = ({ filter, count, pressed, labelled, probe = false, onToggle }: RoomListFilterPillProps) => {
+const RoomListFilterPill = ({ filter, count, pressed, onToggle }: RoomListFilterPillProps) => {
 	const { t } = useTranslation();
 	const growsClassName = useStyle(grows);
 	const wholeClassName = useStyle(growsNeverShrinks);
@@ -47,21 +44,19 @@ const RoomListFilterPill = ({ filter, count, pressed, labelled, probe = false, o
 			pill
 			medium
 			weight='regular'
-			className={labelled ? growsClassName : wholeClassName}
+			className={pressed ? growsClassName : wholeClassName}
 			// The one in effect is filled, so it is told apart from the others by more than the colour of its text.
 			variant={pressed ? 'primary' : 'secondary'}
 			icon={<Icon name={ROOM_LIST_FILTER_ICONS[filter]} size='x16' />}
-			disabled={probe}
-			tabIndex={probe ? -1 : undefined}
-			// Named in full whatever is on screen, so the name always holds what is seen and never loses the label.
+			// Named in full whatever is on screen, so the name always holds what is seen and never lacks the label.
 			aria-label={counted ? `${label} ${formatCount(count)}` : label}
 			aria-pressed={pressed}
-			title={labelled ? undefined : label}
-			onPress={() => onToggle?.(filter)}
+			title={pressed ? undefined : label}
+			onPress={() => onToggle(filter)}
 		>
-			{/* The label gives way before the count does: if even one label is too long, it is cut and the count stays. */}
+			{/* The label gives way before the count does: if it is too long for the row, it is cut and the count stays. */}
 			<Box is='span' display='flex' gap='x4'>
-				{labelled && (
+				{pressed && (
 					<Box is='span' minWidth={0} withTruncatedText>
 						{label}
 					</Box>

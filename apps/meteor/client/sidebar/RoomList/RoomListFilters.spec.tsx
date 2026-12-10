@@ -6,19 +6,6 @@ import { axe } from 'jest-axe';
 import RoomListFilters from './RoomListFilters';
 import type { RoomListFilter, RoomListFilterCounts } from '../lib/roomListFilters';
 
-// What the row and the pills with every label measure; nothing is measured until a test says so.
-let mockRowWidth: number | undefined;
-let mockLabelledWidth: number | undefined;
-
-jest.mock('@rocket.chat/fuselage-hooks', () => ({
-	...jest.requireActual('@rocket.chat/fuselage-hooks'),
-	useResizeObserver: () => ({
-		ref: { current: null },
-		contentBoxSize: { inlineSize: mockRowWidth },
-		borderBoxSize: { inlineSize: mockLabelledWidth },
-	}),
-}));
-
 const appRoot = mockAppRoot()
 	.withTranslations('en', 'core', {
 		Room_filters: 'Room filters',
@@ -40,11 +27,6 @@ const renderFilters = ({
 const filtersGroup = () => screen.getByRole('group', { name: 'Room filters' });
 
 describe('RoomListFilters', () => {
-	beforeEach(() => {
-		mockRowWidth = undefined;
-		mockLabelledWidth = undefined;
-	});
-
 	it('offers the three filters as toggle buttons, in order, none of them on', () => {
 		renderFilters();
 
@@ -96,84 +78,42 @@ describe('RoomListFilters', () => {
 
 		expect(await axe(container)).toHaveNoViolations();
 	});
-	describe('when the labels do not fit the row', () => {
-		beforeEach(() => {
-			mockRowWidth = 256;
-			mockLabelledWidth = 295;
-		});
 
-		it('folds the pills that are off to their icon and count, keeping the label of the one in effect', () => {
-			renderFilters({ filter: 'mentions' });
-
-			const unread = screen.getByRole('button', { name: 'Unread 12' });
-			const mentions = screen.getByRole('button', { name: 'Mentions 3' });
-
-			expect(within(unread).queryByText('Unread')).not.toBeInTheDocument();
-			expect(within(unread).getByText('12')).toBeInTheDocument();
-			expect(unread).toHaveAttribute('title', 'Unread');
-
-			expect(within(mentions).getByText('Mentions')).toBeInTheDocument();
-			expect(within(mentions).getByText('3')).toBeInTheDocument();
-			expect(mentions).not.toHaveAttribute('title');
-		});
-
-		it('folds all three while none is in effect', () => {
-			renderFilters();
-
-			['Unread', 'Mentions', 'Drafts'].forEach((label) => {
-				const pill = screen.getByTitle(label);
-
-				expect(pill).toHaveAttribute('aria-pressed', 'false');
-				expect(within(pill).queryByText(label)).not.toBeInTheDocument();
-			});
-		});
-
-		it('still names a folded pill with nothing to count', () => {
-			renderFilters();
-
-			expect(screen.getByTitle('Drafts')).toHaveAccessibleName('Drafts');
-		});
-
-		it('still reports the pill pressed', async () => {
-			const { onToggle } = renderFilters({ filter: 'mentions' });
-
-			await userEvent.click(screen.getByRole('button', { name: 'Unread 12' }));
-
-			expect(onToggle).toHaveBeenCalledWith('unread');
-		});
-
-		it('has no accessibility violations', async () => {
-			const { container } = renderFilters({ filter: 'mentions' });
-
-			expect(await axe(container)).toHaveNoViolations();
-		});
-	});
-
-	it('shows every label once the three fit the row', () => {
-		mockRowWidth = 256;
-		mockLabelledWidth = 241;
-
+	it('shows the name of the filter in effect only, and the others as icon and count with the name as a tooltip', () => {
 		renderFilters({ filter: 'mentions' });
 
-		['Unread', 'Mentions', 'Drafts'].forEach((label) => {
-			const pill = screen.getByRole('button', { name: new RegExp(`^${label}`) });
+		const unread = screen.getByRole('button', { name: 'Unread 12' });
+		const mentions = screen.getByRole('button', { name: 'Mentions 3' });
 
-			expect(within(pill).getByText(label)).toBeInTheDocument();
-			expect(pill).not.toHaveAttribute('title');
+		expect(within(unread).queryByText('Unread')).not.toBeInTheDocument();
+		expect(within(unread).getByText('12')).toBeInTheDocument();
+		expect(unread).toHaveAttribute('title', 'Unread');
+
+		expect(within(mentions).getByText('Mentions')).toBeInTheDocument();
+		expect(within(mentions).getByText('3')).toBeInTheDocument();
+		expect(mentions).not.toHaveAttribute('title');
+	});
+
+	it('shows no name while no filter is in effect', () => {
+		renderFilters();
+
+		['Unread', 'Mentions', 'Drafts'].forEach((label) => {
+			const pill = screen.getByTitle(label);
+
+			expect(pill).toHaveAttribute('aria-pressed', 'false');
+			expect(within(pill).queryByText(label)).not.toBeInTheDocument();
 		});
 	});
 
-	it('keeps the pills it measures the labels with out of reach', () => {
+	it('still names a pill that is off and has nothing to count', () => {
 		renderFilters();
 
-		const reachable = screen.getAllByRole('button');
-		const measured = screen.getAllByRole('button', { hidden: true }).filter((button) => !reachable.includes(button));
+		expect(screen.getByTitle('Drafts')).toHaveAccessibleName('Drafts');
+	});
 
-		expect(reachable).toHaveLength(3);
-		expect(measured).toHaveLength(3);
-		measured.forEach((button) => {
-			expect(button).toBeDisabled();
-			expect(button).toHaveAttribute('tabindex', '-1');
-		});
+	it('has no accessibility violations with no filter in effect', async () => {
+		const { container } = renderFilters();
+
+		expect(await axe(container)).toHaveNoViolations();
 	});
 });
