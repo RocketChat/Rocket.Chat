@@ -10,7 +10,7 @@ import type {
 } from '@rocket.chat/ddp-client';
 import type { Method, PathFor, OperationParams, OperationResult, UrlParams, PathPattern } from '@rocket.chat/rest-typings';
 import type { ServerContextValue, UploadResult } from '@rocket.chat/ui-contexts';
-import { ServerContext } from '@rocket.chat/ui-contexts';
+import { AvatarUrlContext, ServerContext } from '@rocket.chat/ui-contexts';
 import { compile } from 'path-to-regexp';
 import type { ReactNode } from 'react';
 import { useMemo } from 'react';
@@ -85,7 +85,31 @@ function createServerContextValue(sdk: ChatSDK, serverUrl: string): ServerContex
 	};
 }
 
+function createAvatarUrlValue(serverUrl: string) {
+	const getUserPathAvatar = (usernameOrParams: string | { userId?: string; username?: string; etag?: string | null }, etag?: string | null) => {
+		const username = typeof usernameOrParams === 'string' ? usernameOrParams : usernameOrParams.username;
+		const userId = typeof usernameOrParams === 'object' ? usernameOrParams.userId : undefined;
+		const tag = typeof usernameOrParams === 'object' ? usernameOrParams.etag : etag;
+		if (userId) return `${serverUrl}/avatar/${encodeURIComponent(userId)}${tag ? `?etag=${tag}` : ''}`;
+		return `${serverUrl}/avatar/${encodeURIComponent(username ?? '')}${tag ? `?etag=${tag}` : ''}`;
+	};
+	return {
+		getUserPathAvatar: getUserPathAvatar as any,
+		getRoomPathAvatar: (({ rid, etag }: { rid?: string; etag?: string | null }) =>
+			`${serverUrl}/avatar/room/${rid ?? ''}${etag ? `?etag=${etag}` : ''}`) as any,
+		getContactPathAvatar: ({ contactId, etag }: { contactId: string; etag?: string | null }) =>
+			`${serverUrl}/avatar/${encodeURIComponent(contactId)}${etag ? `?etag=${etag}` : ''}`,
+	};
+}
+
 export function ServerProvider({ sdk, serverUrl, children }: { sdk: ChatSDK; serverUrl: string; children: ReactNode }) {
-	const value = useMemo(() => createServerContextValue(sdk, serverUrl), [sdk, serverUrl]);
-	return <ServerContext.Provider value={value}>{children}</ServerContext.Provider>;
+	const serverValue = useMemo(() => createServerContextValue(sdk, serverUrl), [sdk, serverUrl]);
+	const avatarValue = useMemo(() => createAvatarUrlValue(serverUrl), [serverUrl]);
+	return (
+		<ServerContext.Provider value={serverValue}>
+			<AvatarUrlContext.Provider value={avatarValue}>
+				{children}
+			</AvatarUrlContext.Provider>
+		</ServerContext.Provider>
+	);
 }

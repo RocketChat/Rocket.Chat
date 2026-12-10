@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import type { ChatMessage } from '../types';
 import { useAuth, ChatProvider } from './ChatProvider';
 import { ServerProvider } from './ServerProvider';
+import { UserProvider } from './UserProvider';
 import { DiscussionsScreen } from './DiscussionsScreen';
 import { LoginScreen } from './LoginScreen';
 import { MembersScreen } from './MembersScreen';
@@ -29,7 +30,8 @@ type RoomView =
 	| { kind: 'notifications' };
 
 function LoggedIn() {
-	const { sdk, serverUrl } = useSDK();
+	const { sdk, serverUrl, uid } = useSDK();
+	const { logout } = useAuth();
 	const [room, setRoom] = useState<RoomRef>();
 	const [view, setView] = useState<RoomView>({ kind: 'room' });
 	const [userCard, setUserCard] = useState<string>();
@@ -52,6 +54,7 @@ function LoggedIn() {
 
 	return (
 		<ServerProvider sdk={sdk} serverUrl={serverUrl}>
+		<UserProvider sdk={sdk} userId={uid} logout={logout}>
 			{view.kind === 'thread' && <ThreadScreen room={room} parent={view.parent} onBack={backToRoom} onOpenUser={setUserCard} />}
 			{view.kind === 'members' && <MembersScreen room={room} onBack={backToRoom} onMessage={openDm} />}
 			{view.kind === 'info' && <RoomInfoScreen room={room} onBack={backToRoom} />}
@@ -77,6 +80,7 @@ function LoggedIn() {
 				/>
 			)}
 			{userCard && <UserCard username={userCard} onClose={() => setUserCard(undefined)} onMessage={openDm} />}
+		</UserProvider>
 		</ServerProvider>
 	);
 }
