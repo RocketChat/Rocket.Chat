@@ -93,6 +93,7 @@ const calloutTitle = {
 	lineHeight: '1.25rem',
 	fontWeight: '700',
 	letterSpacing: 0,
+	color: '$rcx-font-titles-labels',
 	display: 'block',
 	whiteSpace: 'nowrap',
 	overflow: 'hidden',
@@ -113,6 +114,7 @@ const calloutContent = {
 	lineHeight: '1.25rem',
 	fontWeight: '400',
 	letterSpacing: 0,
+	color: '$rcx-font-default',
 	display: 'block',
 } as const;
 

@@ -22,6 +22,7 @@ const generate = () => {
 
 	const codeBox = {
 		...boxDefaults,
+		color: themed('font-default'),
 		display: 'block',
 		marginInlineEnd: space('x8'),
 		whiteSpace: 'pre-line',

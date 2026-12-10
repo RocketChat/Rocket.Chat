@@ -39,13 +39,13 @@ const generate = () => {
 		...Object.fromEntries(statusTones.map((tone) => [tone, { color: themed(`status-font-on-${tone}`) }])),
 	};
 
-	const content = { ...block, ...fontScale('p2'), flexGrow: 1, alignSelf: 'center' };
+	const content = { ...block, ...fontScale('p2'), color: themed('font-default'), flexGrow: 1, alignSelf: 'center' };
 	const contentInline = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 
-	const title = { render: 'h6', ...block, ...fontScale('h5'), margin: 0, padding: 0 };
+	const title = { render: 'h6', ...block, ...fontScale('h5'), color: themed('font-titles-labels'), margin: 0, padding: 0 };
 	const titleInline = { display: 'inline', paddingInlineEnd: space('x8') };
 
-	const link = { render: 'a', ...block, display: 'inline', paddingLeft: offScale(10) };
+	const link = { render: 'a', ...block, display: 'inline', paddingLeft: offScale(10), color: themed('font-info') };
 
 	const closeButton = { ...block, paddingBlock: offScale(6), paddingInline: space('x8') };
 	const closeButtonInline = { marginBlock: offScale(-4), paddingBlock: 0 };

@@ -46,6 +46,7 @@ const AudioPlayerTime = ({ loading, children }: { loading: boolean; children: Re
 				? 'rcx-box rcx-box--full rcx-audio-player__time rcx-audio-player__time--loading'
 				: 'rcx-box rcx-box--full rcx-audio-player__time'
 		}
+		render={<div />}
 	>
 		{children}
 	</AudioPlayerTimeFrame>

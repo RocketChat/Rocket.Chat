@@ -315,7 +315,7 @@ const wrapping = { overflow: 'visible', whiteSpace: 'normal', overflowWrap: 'any
 
 const generateItemTitle = () =>
 	[
-		constant('itemTitleFrame', textFrame({ render: 'div', ...truncating })),
+		constant('itemTitleFrame', textFrame({ render: 'div', ...truncating, color: themed('font-default') })),
 		constant('itemTitleVariants', { wrap: { true: wrapping }, highlighted: { true: highlighted } }),
 	].join('\n\n');
 
@@ -394,7 +394,7 @@ const generateItemLink = () =>
 			whiteSpace: 'nowrap',
 			textDecorationLine: 'none',
 			textOverflow: 'ellipsis',
-			color: 'inherit',
+			color: themed('font-default'),
 			...inheritedFont,
 		}),
 	);
@@ -539,7 +539,7 @@ const generateItemGroupTitle = () => {
 		margin: 0,
 		whiteSpace: 'nowrap',
 		textOverflow: 'ellipsis',
-		color: 'inherit',
+		color: themed('font-default'),
 		...inheritedFont,
 	});
 

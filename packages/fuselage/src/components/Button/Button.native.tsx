@@ -1,9 +1,11 @@
-import { styled, Text, View } from '@tamagui/core';
+import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
+import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
+import { Pressable, Text, View, useColorScheme } from 'react-native';
 
 import type { ButtonContract } from './Button.contract';
 import { Icon } from '../Icon';
-import { PressTarget } from '../PressTarget';
 import type { PressEvents, LongPressEvents, ActionAccessibilityAttributes } from '../../types/Attributes.contract';
+import { mapPressHandlers } from '../../helpers/mapPressHandlers';
 
 export type ButtonProps = ButtonContract &
 	PressEvents &
@@ -13,99 +15,58 @@ export type ButtonProps = ButtonContract &
 		testID?: string;
 	};
 
-const buttonPaints = {
-	'primary': {
-		borderColor: '$rcx-button-background-primary-default',
-		backgroundColor: '$rcx-button-background-primary-default',
-	},
-	'primary-disabled': {
-		borderColor: '$rcx-button-background-primary-disabled',
-		backgroundColor: '$rcx-button-background-primary-disabled',
-	},
-	'secondary': {
-		borderColor: '$rcx-button-background-secondary-default',
-		backgroundColor: '$rcx-button-background-secondary-default',
-	},
-	'secondary-disabled': {
-		borderColor: '$rcx-button-background-secondary-disabled',
-		backgroundColor: '$rcx-button-background-secondary-disabled',
-	},
-	'danger': {
-		borderColor: '$rcx-button-background-danger-default',
-		backgroundColor: '$rcx-button-background-danger-default',
-	},
-	'danger-disabled': {
-		borderColor: '$rcx-button-background-danger-disabled',
-		backgroundColor: '$rcx-button-background-danger-disabled',
-	},
-} as const;
+type ThemeKey = 'light' | 'dark';
+type Variant = 'primary' | 'secondary' | 'danger';
 
-const contentPaints = {
-	'primary': { color: '$rcx-button-font-on-primary' },
-	'primary-disabled': { color: '$rcx-button-font-on-primary-disabled' },
-	'secondary': { color: '$rcx-button-font-on-secondary' },
-	'secondary-disabled': { color: '$rcx-button-font-on-secondary-disabled' },
-	'danger': { color: '$rcx-button-font-on-danger' },
-	'danger-disabled': { color: '$rcx-button-font-on-danger-disabled' },
-} as const;
+const paints = (theme: ThemeKey, variant: Variant, disabled: boolean) => {
+	const b = buttonTokens[theme];
+	const bg = disabled
+		? b[`background${cap(variant)}Disabled` as keyof typeof b]
+		: b[`background${cap(variant)}Default` as keyof typeof b];
+	const font = disabled
+		? b[`fontOn${cap(variant)}Disabled` as keyof typeof b]
+		: b[`fontOn${cap(variant)}` as keyof typeof b];
+	return { bg: bg as string, font: font as string };
+};
 
-const ButtonFrame = styled(View, {
-	flexDirection: 'row',
-	alignItems: 'center',
-	justifyContent: 'center',
-	minWidth: 80,
-	height: 40,
-	paddingHorizontal: 14,
-	paddingVertical: 8,
-	borderWidth: 1,
-	borderRadius: '$radius.medium',
-	gap: 4,
-	variants: {
-		paint: buttonPaints,
-		square: {
-			true: {
-				width: 40,
-				minWidth: 40,
-				height: 40,
-				paddingHorizontal: 0,
-				paddingVertical: 0,
-			},
-		},
-		small: {
-			true: {
-				minWidth: 56,
-				height: 28,
-				paddingHorizontal: 6,
-				paddingVertical: 4,
-			},
-		},
-	},
-});
-
-const ButtonLabel = styled(Text, {
-	fontSize: 14,
-	lineHeight: 20,
-	fontWeight: '500',
-	textAlign: 'center',
-	variants: {
-		paint: contentPaints,
-	},
-});
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function Button({ variant, size, square, disabled, loading, icon, children, ...press }: ButtonProps) {
+	const scheme = useColorScheme();
+	const theme: ThemeKey = scheme === 'dark' ? 'dark' : 'light';
 	const unavailable = disabled || loading;
-	const paint = unavailable ? (`${variant ?? 'secondary'}-disabled` as keyof typeof buttonPaints) : (variant ?? 'secondary');
-	const safePaint = paint in buttonPaints ? paint : 'secondary';
+	const v: Variant = variant ?? 'secondary';
+	const { bg, font } = paints(theme, v, !!unavailable);
+	const { radius } = borderTokens;
+	const small = size === 'small';
 
 	return (
-		<PressTarget press={{ ...press, disabled: unavailable }}>
-			<ButtonFrame paint={safePaint as keyof typeof buttonPaints} square={square} small={size === 'small'}>
-				{icon && <Icon size='x16' name={icon} />}
-				{children != null && (
-					<ButtonLabel paint={safePaint as keyof typeof contentPaints}>{children}</ButtonLabel>
-				)}
-			</ButtonFrame>
-		</PressTarget>
+		<Pressable
+			{...mapPressHandlers(press)}
+			disabled={unavailable}
+			style={{
+				flexDirection: 'row',
+				alignItems: 'center',
+				justifyContent: 'center',
+				minWidth: square ? 40 : small ? 56 : 80,
+				height: small ? 28 : 40,
+				...(square ? { width: 40 } : {}),
+				paddingHorizontal: square ? 0 : small ? 6 : 14,
+				paddingVertical: square ? 0 : small ? 4 : 8,
+				borderWidth: 1,
+				borderColor: bg,
+				borderRadius: radius.medium,
+				backgroundColor: bg,
+				gap: 4,
+			}}
+		>
+			{icon && <Icon size={small ? 'x12' : 'x16'} name={icon} color={v === 'secondary' ? 'default' : 'white'} />}
+			{children != null && (
+				<Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '500', textAlign: 'center', color: font }}>
+					{children}
+				</Text>
+			)}
+		</Pressable>
 	);
 }
 

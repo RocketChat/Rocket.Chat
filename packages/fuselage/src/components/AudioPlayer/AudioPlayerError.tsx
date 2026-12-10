@@ -28,7 +28,9 @@ const AudioPlayerErrorFrame = styled(Text, audioPlayerError);
 
 /** What failed, in place of the controls. */
 const AudioPlayerError = ({ children }: { children: ReactNode }) => (
-	<AudioPlayerErrorFrame className='rcx-box rcx-box--full rcx-audio-player__error'>{children}</AudioPlayerErrorFrame>
+	<AudioPlayerErrorFrame className='rcx-box rcx-box--full rcx-audio-player__error' render={<div />}>
+		{children}
+	</AudioPlayerErrorFrame>
 );
 
 export default AudioPlayerError;

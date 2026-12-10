@@ -175,6 +175,7 @@ const videoPlayerDuration = {
 	end: 8,
 	bottom: 8,
 	paddingInline: '$space.x4',
+	color: '$rcx-font-pure-white',
 	borderRadius: '$radius.small',
 	backgroundColor: '$rcx-surface-overlay',
 	fontSize: '0.75rem',
@@ -421,19 +422,23 @@ const VideoPlayer = ({
 			)}
 
 			{loading && !error && (
-				<LoadingFrame className='rcx-box rcx-box--full'>
+				<LoadingFrame className='rcx-box rcx-box--full' render={<div />}>
 					<Throbber size='x8' inheritColor aria-label={loadingLabel} />
 				</LoadingFrame>
 			)}
 
 			{!started && !loading && !error && (
 				<>
-					<StartFrame className='rcx-box rcx-box--full'>
+					<StartFrame className='rcx-box rcx-box--full' render={<div />}>
 						<VideoPlayerButton kind='start' label={playLabel} onClick={start}>
 							<Icon name='play-shape-filled' size='x24' />
 						</VideoPlayerButton>
 					</StartFrame>
-					{duration > 0 && <DurationFrame className='rcx-box rcx-box--full'>{formatMediaTime(duration)}</DurationFrame>}
+					{duration > 0 && (
+						<DurationFrame className='rcx-box rcx-box--full' render={<span />}>
+							{formatMediaTime(duration)}
+						</DurationFrame>
+					)}
 				</>
 			)}
 

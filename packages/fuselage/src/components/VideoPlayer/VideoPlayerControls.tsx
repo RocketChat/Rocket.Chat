@@ -157,6 +157,7 @@ const videoPlayerTime = {
 	overflow: 'hidden',
 	textOverflow: 'ellipsis',
 	whiteSpace: 'nowrap',
+	color: '$rcx-font-pure-white',
 	fontSize: '0.75rem',
 	lineHeight: '1rem',
 	fontWeight: '400',
@@ -209,9 +210,9 @@ const VideoPlayerControls = ({
 
 	return (
 		// The transition between shown and hidden is the Box stylesheet's `rcx-box--animated`
-		<ControlsFrame visible={visible} className='rcx-box rcx-box--animated rcx-box--full'>
-			<SeekFrame className='rcx-box rcx-box--full'>
-				<SeekLineFrame className='rcx-box rcx-box--full'>
+		<ControlsFrame visible={visible} className='rcx-box rcx-box--animated rcx-box--full' render={<div />}>
+			<SeekFrame className='rcx-box rcx-box--full' render={<div />}>
+				<SeekLineFrame className='rcx-box rcx-box--full' render={<div />}>
 					<VideoPlayerSeekTrack buffered={buffered} progress={progress} />
 				</SeekLineFrame>
 				{focusVisible && <SeekFocusRingFrame className='rcx-box rcx-box--full' render={<div aria-hidden />} />}
@@ -236,7 +237,7 @@ const VideoPlayerControls = ({
 					}
 				/>
 			</SeekFrame>
-			<ButtonsFrame className='rcx-box rcx-box--full'>
+			<ButtonsFrame className='rcx-box rcx-box--full' render={<div />}>
 				<VideoPlayerButton ref={playButtonRef} label={playing ? pauseLabel : playLabel} onClick={onTogglePlay}>
 					<Icon name={playing ? 'pause-shape-filled' : 'play-shape-filled'} size='x20' />
 				</VideoPlayerButton>
@@ -248,7 +249,7 @@ const VideoPlayerControls = ({
 				>
 					<Icon name={muted ? 'volume-off' : 'volume'} size='x20' />
 				</VideoPlayerButton>
-				<TimeFrame className='rcx-box rcx-box--full'>
+				<TimeFrame className='rcx-box rcx-box--full' render={<span />}>
 					{formatMediaTime(currentTime)} / {formatMediaTime(duration)}
 				</TimeFrame>
 				<VideoPlayerButton kind='speed' label={changePlaybackSpeedLabel} onClick={onCyclePlaybackSpeed}>
