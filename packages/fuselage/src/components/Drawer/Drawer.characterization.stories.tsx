@@ -64,6 +64,10 @@ export const OverlayIsModal: Story = {
 		const dialog = await canvas.findByRole('dialog', { name: 'Navigation' });
 		await expect(dialog).toHaveAttribute('aria-modal', 'true');
 		await waitFor(() => expect(dialog.ownerDocument.activeElement).toBe(dialog));
+		// It holds the focus only to start the trap: it is not a control, so it shows no focus ring
+		if (!isJsdom()) {
+			await expect(getComputedStyle(dialog).outlineStyle).toBe('none');
+		}
 		await expect(isHiddenFromAssistiveTechnologies(outside)).toBe(true);
 		await expect(isHiddenFromAssistiveTechnologies(dialog)).toBe(false);
 

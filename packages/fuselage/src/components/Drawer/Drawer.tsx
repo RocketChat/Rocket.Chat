@@ -44,6 +44,7 @@ const drawerPlacements = {
 		justifyContent: 'start',
 	},
 	'overlay-start': {
+		outlineStyle: 'none',
 		position: 'absolute',
 		insetBlock: 0,
 		zIndex: '$zIndex.overlay',
@@ -52,6 +53,7 @@ const drawerPlacements = {
 		insetInlineStart: 0,
 	},
 	'overlay-end': {
+		outlineStyle: 'none',
 		position: 'absolute',
 		insetBlock: 0,
 		zIndex: '$zIndex.overlay',
