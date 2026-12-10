@@ -342,6 +342,15 @@ export class MucRoom {
 		this.deps.emit('occupantLeft', occupant, 'left');
 	}
 
+	/** Answers a client's ping to its own occupant JID: only an occupant is told it is still in the room (XEP-0410). */
+	answerSelfPing(iq: Element): Element {
+		const from = iq.attrs.from ?? '';
+		const joined = [...this.occupants.values()].some((occupant) => occupant.realJid === from);
+		return joined
+			? xml('iq', { type: 'result', id: iq.attrs.id, from: iq.attrs.to, to: from })
+			: buildStanzaError(iq, 'not-acceptable', 'modify', 'You are not in this room');
+	}
+
 	/** Reflects a remote occupant's message once it is accepted, after every message that arrived before it. */
 	handleGroupchatMessage(message: Element): Promise<void> {
 		return this.inTurn(() => this.reflectOccupantMessage(message));
@@ -357,7 +366,14 @@ export class MucRoom {
 		if (occupant && !body && !retractId && subject) {
 			return this.changeSubject(occupant, message, subject.getText());
 		}
-		if (!occupant || (!body && !retractId)) {
+		if (!occupant) {
+			// A client that lost its place, through a restart here or a dropped link, learns it must join again (XEP-0045 §7.4)
+			if (body || retractId) {
+				this.deps.send(buildStanzaError(message, 'not-acceptable', 'modify', 'You are not in this room'));
+			}
+			return;
+		}
+		if (!body && !retractId) {
 			return;
 		}
 		if (occupant.role === 'visitor') {

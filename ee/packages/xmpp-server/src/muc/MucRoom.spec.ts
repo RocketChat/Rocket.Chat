@@ -244,6 +244,29 @@ describe('MucRoom', () => {
 		expect(sent.some((s) => s.attrs.to === 'carol@other.tld/pc' && s.name === 'message')).toBe(false);
 	});
 
+	it('tells a sender who is not an occupant that it must join, and relays nothing (XEP-0045 §7.4)', async () => {
+		const { room, sent } = setup();
+		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+		sent.length = 0;
+
+		await room.handleGroupchatMessage(p(`<message from='alice@remote.tld/pc' to='${ROOM}' type='groupchat' id='g1'><body>hi</body></message>`));
+
+		expect(sent).toHaveLength(1);
+		expect(sent[0].attrs).toMatchObject({ type: 'error', to: 'alice@remote.tld/pc' });
+		expect(sent[0].getChild('error')?.getChild('not-acceptable')).toBeDefined();
+	});
+
+	it('answers a self-ping only for an occupant, so a client that lost its place joins again (XEP-0410)', async () => {
+		const { room } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		const ping = (from: string) => p(`<iq type='get' id='p1' from='${from}' to='${ROOM}/alice'><ping xmlns='urn:xmpp:ping'/></iq>`);
+
+		expect(room.answerSelfPing(ping('alice@remote.tld/pc')).attrs.type).toBe('result');
+		const stranger = room.answerSelfPing(ping('alice@remote.tld/phone'));
+		expect(stranger.attrs.type).toBe('error');
+		expect(stranger.getChild('error')?.getChild('not-acceptable')).toBeDefined();
+	});
+
 	it('does not deliver stanzas to local (virtual) occupants but keeps them in the roster', async () => {
 		const { room, sent } = setup();
 		room.addLocalOccupant({ nick: 'carol', realJid: 'carol@rc.tld' });

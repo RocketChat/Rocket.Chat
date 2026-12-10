@@ -122,6 +122,17 @@ export class MucService {
 		return this.answerRoomQuery(iq, (room) => room.answerRegisterQuery(iq));
 	}
 
+	/** Answers a ping to an occupant JID of a hosted room (XEP-0410); one to anything else is not the room service's to answer */
+	answerOccupantPing(iq: Element): Element | undefined {
+		const [roomJid, nick] = splitOccupantJid(iq.attrs.to ?? '');
+		const at = roomJid.indexOf('@');
+		if (at <= 0 || !nick || roomJid.slice(at + 1) !== this.deps.config.mucDomain) {
+			return undefined;
+		}
+		const room = this.rooms.get(roomJid.slice(0, at));
+		return room ? room.answerSelfPing(iq) : buildStanzaError(iq, 'item-not-found', 'cancel');
+	}
+
 	/** Hands a query to a hosted room's bare JID to the room; one to anything else is not the room service's to answer */
 	private answerRoomQuery(iq: Element, answer: (room: MucRoom) => Promise<Element>): Promise<Element> | undefined {
 		const to = iq.attrs.to ?? '';

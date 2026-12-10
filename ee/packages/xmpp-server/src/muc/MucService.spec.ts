@@ -239,3 +239,23 @@ describe('MucService.describeRoom (fmn-spiral-6 server-info)', () => {
 		expect(muc.describeRoom('team')?.subjectLabelled).toBe(true);
 	});
 });
+
+describe('MucService.answerOccupantPing (XEP-0410)', () => {
+	const ping = (to: string) => p(`<iq type='get' id='p1' from='alice@remote.tld/pc' to='${to}'><ping xmlns='urn:xmpp:ping'/></iq>`);
+
+	it('tells a client pinging its place in a room it is not in, or in a room gone, that it must join again', () => {
+		const { muc } = setup();
+		muc.createRoom({ roomId: 'team' });
+
+		expect(errorConditionOf(muc.answerOccupantPing(ping('team@conference.rc.tld/alice')) as Element)).toBe('not-acceptable');
+		expect(errorConditionOf(muc.answerOccupantPing(ping('gone@conference.rc.tld/alice')) as Element)).toBe('item-not-found');
+	});
+
+	it('leaves a ping to a room or to anything outside the MUC service to the server', () => {
+		const { muc } = setup();
+		muc.createRoom({ roomId: 'team' });
+
+		expect(muc.answerOccupantPing(ping('team@conference.rc.tld'))).toBeUndefined();
+		expect(muc.answerOccupantPing(ping('rc.tld'))).toBeUndefined();
+	});
+});

@@ -31,7 +31,7 @@ import { resolveXmppServer } from './s2s/dnsResolver';
 import { xml } from './xml/build';
 import { buildReplace } from './xml/correction';
 import { buildStanzaError } from './xml/errors';
-import { NS_MAM, NS_MUC_ADMIN, NS_MUC_OWNER } from './xml/namespaces';
+import { NS_MAM, NS_MUC_ADMIN, NS_MUC_OWNER, NS_PING } from './xml/namespaces';
 import { buildRetraction } from './xml/retraction';
 import { securityLabelChildren } from './xml/securityLabel';
 
@@ -94,6 +94,8 @@ export class XMPPServer {
 			logger: this.logger,
 			send: (stanza) => this.reply(stanza),
 		});
+		// Registered before the router's own ping, which answers every other address
+		this.iqHandlers.register('get', 'ping', NS_PING, (iq) => this.muc.answerOccupantPing(iq));
 		this.iqRequests = new IqTracker({ send: (stanza) => this.send(stanza), timeoutMs: this.config.iqTimeoutMs });
 		this.router = new StanzaRouter({
 			config: this.config,
