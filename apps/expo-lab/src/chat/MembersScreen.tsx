@@ -45,7 +45,7 @@ export function MembersScreen({ room, onBack, onMessage }: Props) {
 		<View style={styles.container}>
 			<View style={styles.header}>
 				<Button icon='arrow-back' square size='small' onPress={onBack} />
-				<Text style={styles.title}>Members</Text>
+				<Text style={[styles.title, { color: theme.text }]}>Members</Text>
 			</View>
 			<FlatList
 				data={members}
@@ -53,7 +53,7 @@ export function MembersScreen({ room, onBack, onMessage }: Props) {
 				renderItem={({ item }) => (
 					<Pressable onPress={() => onMessage(item.username)} style={styles.row}>
 						<AppAvatar url={userAvatarUrl(serverUrl, item.username)} headers={headers} />
-						<Text style={styles.name} numberOfLines={1}>
+						<Text style={[styles.name, { color: theme.text }]} numberOfLines={1}>
 							{item.name || item.username}
 						</Text>
 						<View style={[styles.dot, { backgroundColor: statusColor[item.status ?? ''] ?? theme.textDisabled }]} />

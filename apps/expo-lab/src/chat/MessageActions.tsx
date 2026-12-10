@@ -33,7 +33,7 @@ export function ReactionPills({ reactions, onToggle }: PillsProps) {
 		<View style={styles.pills}>
 			{entries.map(([emoji, { usernames }]) => (
 				<Pressable key={emoji} onPress={() => onToggle(emoji)} style={[styles.pill, { borderColor: theme.border }, !!username && usernames.includes(username) && { borderColor: theme.accent, backgroundColor: theme.accentLight }]}>
-					<Text style={styles.pillText}>{`${EMOJI[emoji] ?? emoji} ${usernames.length}`}</Text>
+					<Text style={[styles.pillText, { color: theme.text }]}>{`${EMOJI[emoji] ?? emoji} ${usernames.length}`}</Text>
 				</Pressable>
 			))}
 		</View>
@@ -90,7 +90,7 @@ export function MessageActions({ message, onClose, onReplyInThread, onQuote, onE
 						<View style={styles.grid}>
 							{Object.entries(EMOJI).map(([shortcode, glyph]) => (
 								<Pressable key={shortcode} style={styles.cell} onPress={() => handleReact(shortcode)}>
-									<Text style={styles.glyph}>{glyph}</Text>
+									<Text style={[styles.glyph, { color: theme.text }]}>{glyph}</Text>
 								</Pressable>
 							))}
 						</View>

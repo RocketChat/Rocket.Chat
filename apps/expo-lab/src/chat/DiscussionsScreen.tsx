@@ -39,7 +39,7 @@ export function DiscussionsScreen({ room, onBack, onOpenRoom }: Props) {
 		<View style={styles.container}>
 			<View style={styles.header}>
 				<Button icon='arrow-back' square size='small' onPress={onBack} />
-				<Text style={styles.title}>Discussions</Text>
+				<Text style={[styles.title, { color: theme.text }]}>Discussions</Text>
 			</View>
 			{loading && <ActivityIndicator />}
 			<FlatList
@@ -48,7 +48,7 @@ export function DiscussionsScreen({ room, onBack, onOpenRoom }: Props) {
 				ListEmptyComponent={loading ? undefined : <Text style={[styles.empty, { color: theme.textSecondary }]}>No discussions</Text>}
 				renderItem={({ item }) => (
 					<Pressable style={[styles.row, { borderBottomColor: theme.border }]} onPress={() => onOpenRoom({ rid: item.drid, t: 'p', name: item.msg })}>
-						<Text style={styles.name} numberOfLines={1}>
+						<Text style={[styles.name, { color: theme.text }]} numberOfLines={1}>
 							{item.msg}
 						</Text>
 						<Text style={[styles.meta, { color: theme.textSecondary }]}>

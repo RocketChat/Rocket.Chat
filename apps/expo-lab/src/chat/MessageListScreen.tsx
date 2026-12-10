@@ -32,7 +32,7 @@ export function MessageListScreen({ room, title, messages, loading, emptyText, h
 		<View style={styles.container}>
 			<View style={styles.header}>
 				<Button icon='arrow-back' square size='small' onPress={onBack} />
-				<Text style={styles.title}>{title}</Text>
+				<Text style={[styles.title, { color: theme.text }]}>{title}</Text>
 			</View>
 			{header}
 			{loading && <ActivityIndicator />}

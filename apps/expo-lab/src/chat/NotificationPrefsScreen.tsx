@@ -50,22 +50,22 @@ export function NotificationPrefsScreen({ room, onBack }: Props) {
 		<View style={styles.container}>
 			<View style={styles.header}>
 				<Button icon='arrow-back' square size='small' onPress={onBack} />
-				<Text style={styles.title}>Notifications</Text>
+				<Text style={[styles.title, { color: theme.text }]}>Notifications</Text>
 			</View>
 			{!prefs && !error && <ActivityIndicator />}
 			{error && <Text style={[styles.error, { color: theme.destructive }]}>Something went wrong</Text>}
 			{prefs && (
 				<>
 					<View style={styles.row}>
-						<Text style={styles.label}>Mute room</Text>
+						<Text style={[styles.label, { color: theme.text }]}>Mute room</Text>
 						<Switch value={prefs.muted} onValueChange={setMuted} />
 					</View>
 					<View style={styles.row}>
-						<Text style={styles.label}>Favorite</Text>
+						<Text style={[styles.label, { color: theme.text }]}>Favorite</Text>
 						<Switch value={prefs.favorite} onValueChange={setFavorite} />
 					</View>
 					<View style={styles.row}>
-						<Text style={styles.label}>Hide room</Text>
+						<Text style={[styles.label, { color: theme.text }]}>Hide room</Text>
 						<Switch value={prefs.hidden} onValueChange={setHidden} disabled={prefs.hidden} />
 					</View>
 				</>

@@ -171,7 +171,7 @@ export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenIn
 			<View style={styles.header}>
 				<Button icon='arrow-back' square size='small' onPress={onBack} />
 				<Pressable style={styles.titleButton} onPress={onOpenInfo}>
-					<Text style={styles.title} numberOfLines={1}>
+					<Text style={[styles.title, { color: theme.text }]} numberOfLines={1}>
 						{room.name}
 					</Text>
 				</Pressable>

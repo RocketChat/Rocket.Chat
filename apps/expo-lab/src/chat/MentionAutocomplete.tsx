@@ -61,7 +61,7 @@ export function MentionAutocomplete({ draft, onSelect }: Props) {
 			{items.map((item) => (
 				<Pressable key={item.key} style={styles.row} onPress={() => onSelect(complete(draft, item.insert))}>
 					{item.avatar && <AppAvatar url={item.avatar} size='x24' rounded headers={headers} />}
-					<Text style={styles.label} numberOfLines={1}>
+					<Text style={[styles.label, { color: theme.text }]} numberOfLines={1}>
 						{item.label}
 					</Text>
 					{item.sublabel && <Text style={[styles.sublabel, { color: theme.textSecondary }]}>{item.sublabel}</Text>}

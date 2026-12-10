@@ -23,7 +23,7 @@ function Field({ label, value }: { label: string; value?: string }) {
 	return (
 		<View style={styles.field}>
 			<Text style={[styles.label, { color: theme.textSecondary }]}>{label}</Text>
-			<Text style={styles.value}>{value}</Text>
+			<Text style={[styles.value, { color: theme.text }]}>{value}</Text>
 		</View>
 	);
 }
@@ -31,6 +31,7 @@ function Field({ label, value }: { label: string; value?: string }) {
 type Props = { room: RoomRef; onBack: () => void };
 
 export function RoomInfoScreen({ room, onBack }: Props) {
+	const theme = useTheme();
 	const { serverUrl, uid, token } = useSDK();
 	const headers = useMemo(() => ({ 'X-User-Id': uid, 'X-Auth-Token': token }), [uid, token]);
 	const [info, setInfo] = useState<Info>({});
@@ -68,12 +69,12 @@ export function RoomInfoScreen({ room, onBack }: Props) {
 		<View style={styles.container}>
 			<View style={styles.header}>
 				<Button icon='arrow-back' square size='small' onPress={onBack} />
-				<Text style={styles.title}>Room Info</Text>
+				<Text style={[styles.title, { color: theme.text }]}>Room Info</Text>
 			</View>
 			<ScrollView>
 				<View style={styles.top}>
 					<AppAvatar url={roomAvatarUrl(serverUrl, room)} headers={headers} />
-					<Text style={styles.name}>{room.name}</Text>
+					<Text style={[styles.name, { color: theme.text }]}>{room.name}</Text>
 				</View>
 				<Field label='Topic' value={info.topic} />
 				<Field label='Description' value={info.description} />

@@ -69,7 +69,7 @@ export function ThreadScreen({ room, parent: initialParent, onBack, onOpenUser }
 		<KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
 			<View style={styles.header}>
 				<Button icon='arrow-back' square size='small' onPress={onBack} />
-				<Text style={styles.title}>Thread</Text>
+				<Text style={[styles.title, { color: theme.text }]}>Thread</Text>
 			</View>
 			<FlatList
 				style={styles.list}

@@ -204,7 +204,7 @@ export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
 					renderItem={({ item }) => (
 						<Pressable onPress={item.open} style={styles.row}>
 							<AppAvatar url={item.avatar} headers={headers} />
-							<Text style={styles.name} numberOfLines={1}>
+							<Text style={[styles.name, { color: theme.text }]} numberOfLines={1}>
 								{item.title}
 							</Text>
 						</Pressable>
@@ -220,7 +220,7 @@ export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
 						<Pressable onPress={() => onOpen(item)} style={styles.row}>
 							<AppAvatar url={roomAvatarUrl(serverUrl, item)} headers={headers} />
 							<View style={styles.body}>
-								<Text style={[styles.name, item.unread > 0 && styles.bold]} numberOfLines={1}>
+								<Text style={[styles.name, { color: theme.text }, item.unread > 0 && styles.bold]} numberOfLines={1}>
 									{item.title}
 								</Text>
 								{item.lastMessageText !== undefined && (

@@ -32,10 +32,10 @@ export function UserCard({ username, onClose, onMessage }: Props) {
 			<Pressable style={[styles.backdrop, { backgroundColor: theme.overlay }]} onPress={onClose}>
 				<Pressable style={[styles.card, { backgroundColor: theme.surface }]}>
 					<AppAvatar url={userAvatarUrl(serverUrl, username)} size='x36' headers={headers} />
-					<Text style={styles.name}>{user?.name || username}</Text>
+					<Text style={[styles.name, { color: theme.text }]}>{user?.name || username}</Text>
 					<Text style={[styles.sub, { color: theme.textSecondary }]}>{`@${username}`}</Text>
 					{user?.status && <Text style={[styles.sub, { color: theme.textSecondary }]}>{user.status}</Text>}
-					{!!user?.bio && <Text style={styles.bio}>{user.bio}</Text>}
+					{!!user?.bio && <Text style={[styles.bio, { color: theme.textSecondary }]}>{user.bio}</Text>}
 					<View style={styles.actions}>
 						<Button variant='primary' onPress={() => onMessage(username)}>
 							Message
