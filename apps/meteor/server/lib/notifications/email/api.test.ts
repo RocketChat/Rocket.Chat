@@ -163,6 +163,25 @@ describe('Mailer API', () => {
 		expect(sent.html).to.include('<p>&lt;b&gt;Ana&lt;/b&gt; /room?id=1&tab=info</p>');
 	});
 
+	// `$$`, `$&`, `$'` and `` $` `` are special in String.prototype.replace replacements.
+	it('should keep `$` sequences in the HTML unchanged', async () => {
+		const html = "<p>Paid $$5 for A$&amp;B, then $` and $' too</p>";
+
+		await Mailer.send({ ...email, html });
+
+		const sent = await deliveredEmail();
+		expect(sent.html).to.include(html);
+		expect(sent.html.match(/<header>/g)).to.have.lengthOf(1);
+	});
+
+	it('should keep `$` sequences in the substituted values unchanged', async () => {
+		await Mailer.send({ ...email, subject: '[name]', html: '<p>[name]</p>', data: { name: 'Ana $$ $& Lee' } });
+
+		const sent = await deliveredEmail();
+		expect(sent.subject).to.equal('Ana $$ $& Lee');
+		expect(sent.html).to.include('<p>Ana $$ $&amp; Lee</p>');
+	});
+
 	it('should build the text from the HTML when no text is given', async () => {
 		await Mailer.send({ ...email, html: '<p>Hello <b>[name]</b></p>', data: { name: 'Ana' } });
 
