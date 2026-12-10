@@ -15,13 +15,14 @@ const previewOf = (room: { lastMessage?: { msg: string; u: { username?: string }
 	lastMessageUser: room.lastMessage?.u.username,
 });
 
-const subscriptionToItem = (sub: { rid: string; t: RoomItem['t']; name: string; fname?: string; unread?: number; ts: Date | string }): RoomItem => ({
+const subscriptionToItem = (sub: { rid: string; t: RoomItem['t']; name: string; fname?: string; unread?: number; ts: Date | string; ls?: Date | string }): RoomItem => ({
 	rid: sub.rid,
 	t: sub.t,
 	name: sub.name,
 	title: sub.fname || sub.name,
 	unread: sub.unread ?? 0,
 	sortKey: new Date(sub.ts).toISOString(),
+	ls: sub.ls ? new Date(sub.ls).toISOString() : undefined,
 });
 
 const formatTime = (iso?: string) => {
@@ -71,7 +72,7 @@ export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
 					return rest;
 				}
 				const item = subscriptionToItem(sub);
-				return { ...current, [sub.rid]: { ...item, ...current[sub.rid], unread: item.unread, title: item.title } };
+				return { ...current, [sub.rid]: { ...item, ...current[sub.rid], unread: item.unread, title: item.title, ls: item.ls } };
 			});
 		});
 		const roomsChanged = sdk.stream('notify-user', `${uid}/rooms-changed`, (_action, room) => {

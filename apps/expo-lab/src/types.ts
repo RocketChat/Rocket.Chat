@@ -12,6 +12,7 @@ export type RoomItem = {
 	lastMessageText?: string;
 	lastMessageUser?: string;
 	lm?: string;
+	ls?: string;
 };
 
 type Serialized<T> = T extends Date ? string : T extends object ? { [K in keyof T]: Serialized<T[K]> } : T;

@@ -3,6 +3,8 @@ import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, 
 
 import type { ChatMessage } from '../types';
 import { Composer, useComposer } from './Composer';
+import { useFileUpload } from './FileUpload';
+import { MentionAutocomplete } from './MentionAutocomplete';
 import { MessageActions, toggleReaction } from './MessageActions';
 import { MessageRow, messageLink, timeOf, upsert } from './MessageRow';
 import { useSDK, type ChatSDK, type RoomRef } from './sdk';
@@ -23,15 +25,37 @@ async function fetchHistory(sdk: ChatSDK, room: RoomRef, latest?: string): Promi
 	}
 }
 
+const dayLabel = (ts: unknown) => {
+	const date = new Date(timeOf(ts));
+	const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(date).setHours(0, 0, 0, 0)) / 86_400_000);
+	if (days === 0) return 'Today';
+	if (days === 1) return 'Yesterday';
+	return date.toLocaleDateString([], { year: 'numeric', month: 'long', day: 'numeric' });
+};
+
+function Divider({ label, accent }: { label: string; accent?: boolean }) {
+	return (
+		<View style={styles.divider}>
+			<View style={[styles.line, accent && styles.accentLine]} />
+			<Text style={[styles.dividerText, accent && styles.accentText]}>{label}</Text>
+			<View style={[styles.line, accent && styles.accentLine]} />
+		</View>
+	);
+}
+
 type Props = {
 	room: RoomRef;
 	onBack: () => void;
 	onOpenThread: (message: ChatMessage) => void;
 	onOpenMembers: () => void;
+	onOpenInfo: () => void;
+	onOpenSearch: () => void;
+	onOpenPinned: () => void;
+	onOpenStarred: () => void;
 	onOpenUser: (username: string) => void;
 };
 
-export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenUser }: Props) {
+export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenInfo, onOpenSearch, onOpenPinned, onOpenStarred, onOpenUser }: Props) {
 	const { sdk, serverUrl, uid, token } = useSDK();
 	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [typing, setTyping] = useState<string[]>([]);
@@ -48,6 +72,8 @@ export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenUs
 		rid: room.rid,
 		onSent: (sent) => setMessages((current) => upsert(current, sent)),
 	});
+
+	const { pickImage } = useFileUpload(room.rid);
 
 	useEffect(() => {
 		let live = true;
@@ -121,9 +147,20 @@ export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenUs
 				<Pressable onPress={onBack}>
 					<Text style={styles.link}>{'< Rooms'}</Text>
 				</Pressable>
-				<Text style={styles.title} numberOfLines={1}>
-					{room.name}
-				</Text>
+				<Pressable style={styles.titleButton} onPress={onOpenInfo}>
+					<Text style={styles.title} numberOfLines={1}>
+						{room.name}
+					</Text>
+				</Pressable>
+				<Pressable onPress={onOpenSearch}>
+					<Text style={styles.link}>Search</Text>
+				</Pressable>
+				<Pressable onPress={onOpenPinned}>
+					<Text style={styles.link}>Pinned</Text>
+				</Pressable>
+				<Pressable onPress={onOpenStarred}>
+					<Text style={styles.link}>Starred</Text>
+				</Pressable>
 				<Pressable onPress={onOpenMembers}>
 					<Text style={styles.link}>Members</Text>
 				</Pressable>
@@ -139,23 +176,38 @@ export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenUs
 					const older = messages[index + 1];
 					const sequential =
 						!!older && older.u._id === item.u._id && timeOf(item.ts) - timeOf(older.ts) < GROUP_WINDOW_MS && !item.tmid === !older.tmid;
+					const newDay = !older || new Date(timeOf(older.ts)).toDateString() !== new Date(timeOf(item.ts)).toDateString();
+					const lastSeen = room.ls ? timeOf(room.ls) : undefined;
+					const firstUnread = lastSeen !== undefined && !!older && timeOf(item.ts) > lastSeen && timeOf(older.ts) <= lastSeen;
 					return (
-						<MessageRow
-							message={item}
-							sequential={sequential}
-							serverUrl={serverUrl}
-							headers={headers}
-							username={username}
-							onLongPress={setActionTarget}
-							onToggleReaction={(message, emoji) => void toggleReaction(sdk, message, emoji, username)}
-							onOpenUser={onOpenUser}
-							onOpenThread={onOpenThread}
-						/>
+						<View>
+							{firstUnread && <Divider label='New Messages' accent />}
+							{newDay && <Divider label={dayLabel(item.ts)} />}
+							<MessageRow
+								message={item}
+								sequential={sequential && !newDay && !firstUnread}
+								serverUrl={serverUrl}
+								headers={headers}
+								username={username}
+								onLongPress={setActionTarget}
+								onToggleReaction={(message, emoji) => void toggleReaction(sdk, message, emoji, username)}
+								onOpenUser={onOpenUser}
+								onOpenThread={onOpenThread}
+							/>
+						</View>
 					);
 				}}
 			/>
 			{others.length > 0 && <Text style={styles.typing}>{`${others.join(', ')} ${others.length > 1 ? 'are' : 'is'} typing...`}</Text>}
-			<Composer draft={draft} onChangeText={onChangeText} onSend={onSend} editing={!!editing} onCancelEdit={cancelEdit} />
+			<MentionAutocomplete draft={draft} onSelect={setDraft} />
+			<Composer
+				draft={draft}
+				onChangeText={onChangeText}
+				onSend={onSend}
+				onAttach={() => void pickImage().catch(() => undefined)}
+				editing={!!editing}
+				onCancelEdit={cancelEdit}
+			/>
 			{actionTarget && (
 				<MessageActions
 					message={actionTarget}
@@ -174,7 +226,13 @@ const styles = StyleSheet.create({
 	container: { flex: 1 },
 	header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 8 },
 	link: { fontSize: 15, color: '#1d74f5' },
-	title: { flex: 1, fontSize: 18, fontWeight: '700' },
+	titleButton: { flex: 1 },
+	title: { fontSize: 18, fontWeight: '700' },
 	list: { flex: 1 },
+	divider: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
+	line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: '#cbced1' },
+	accentLine: { backgroundColor: '#f5455c' },
+	dividerText: { fontSize: 12, color: '#6c727a' },
+	accentText: { color: '#f5455c' },
 	typing: { fontSize: 12, color: '#6c727a', paddingVertical: 4 },
 });

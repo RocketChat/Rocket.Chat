@@ -7,7 +7,7 @@ export type ChatSDK = DDPSDK;
 
 export type ChatSession = { sdk: ChatSDK; serverUrl: string; uid: string; token: string };
 
-export type RoomRef = Pick<RoomItem, 'rid' | 't' | 'name'>;
+export type RoomRef = Pick<RoomItem, 'rid' | 't' | 'name' | 'ls'>;
 
 export const DEFAULT_SERVER = 'open.rocket.chat';
 

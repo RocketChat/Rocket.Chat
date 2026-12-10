@@ -28,6 +28,27 @@ export const messageLink = (serverUrl: string, room: RoomRef, message: ChatMessa
 	return `${serverUrl}/${path}?msg=${message._id}`;
 };
 
+const systemText = (message: ChatMessage) => {
+	switch (message.t) {
+		case 'uj':
+			return 'joined the channel';
+		case 'ul':
+			return 'left the channel';
+		case 'au':
+			return `added ${message.msg}`;
+		case 'ru':
+			return `removed ${message.msg}`;
+		case 'room_changed_topic':
+			return `changed topic to: ${message.msg}`;
+		case 'room_changed_description':
+			return `changed description to: ${message.msg}`;
+		case 'room_changed_announcement':
+			return `changed announcement to: ${message.msg}`;
+		default:
+			return message.t;
+	}
+};
+
 type RowProps = {
 	message: ChatMessage;
 	sequential: boolean;
@@ -45,6 +66,10 @@ export function MessageRow({ message, sequential, serverUrl, headers, username, 
 	const time = new Date(timeOf(message.ts)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 	const author = message.u.username;
 	const openAuthor = () => author && onOpenUser(author);
+
+	if (message.t) {
+		return <Text style={styles.system}>{`${author} ${systemText(message)}`}</Text>;
+	}
 
 	return (
 		<Pressable onLongPress={() => onLongPress(message)}>
@@ -98,5 +123,6 @@ const styles = StyleSheet.create({
 	avatarGap: { width: 36 },
 	body: { paddingVertical: 2 },
 	image: { width: 240, height: 160, borderRadius: 4, marginTop: 4 },
+	system: { fontSize: 12, fontStyle: 'italic', color: '#6c727a', textAlign: 'center', paddingVertical: 6 },
 	replies: { fontSize: 13, color: '#1d74f5', paddingVertical: 4 },
 });

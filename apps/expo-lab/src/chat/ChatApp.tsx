@@ -5,13 +5,23 @@ import type { ChatMessage } from '../types';
 import { useAuth, ChatProvider } from './ChatProvider';
 import { LoginScreen } from './LoginScreen';
 import { MembersScreen } from './MembersScreen';
+import { PinnedStarredScreen } from './PinnedStarredScreen';
+import { RoomInfoScreen } from './RoomInfoScreen';
 import { RoomScreen } from './RoomScreen';
 import { RoomsScreen } from './RoomsScreen';
+import { SearchScreen } from './SearchScreen';
 import { ThreadScreen } from './ThreadScreen';
 import { UserCard } from './UserCard';
 import { useSDK, type RoomRef } from './sdk';
 
-type RoomView = { kind: 'room' } | { kind: 'thread'; parent: ChatMessage } | { kind: 'members' };
+type RoomView =
+	| { kind: 'room' }
+	| { kind: 'thread'; parent: ChatMessage }
+	| { kind: 'members' }
+	| { kind: 'info' }
+	| { kind: 'search' }
+	| { kind: 'pinned' }
+	| { kind: 'starred' };
 
 function LoggedIn() {
 	const { sdk } = useSDK();
@@ -39,12 +49,21 @@ function LoggedIn() {
 		<>
 			{view.kind === 'thread' && <ThreadScreen room={room} parent={view.parent} onBack={backToRoom} onOpenUser={setUserCard} />}
 			{view.kind === 'members' && <MembersScreen room={room} onBack={backToRoom} onMessage={openDm} />}
+			{view.kind === 'info' && <RoomInfoScreen room={room} onBack={backToRoom} />}
+			{view.kind === 'search' && <SearchScreen room={room} onBack={backToRoom} onOpenUser={setUserCard} />}
+			{(view.kind === 'pinned' || view.kind === 'starred') && (
+				<PinnedStarredScreen room={room} mode={view.kind} onBack={backToRoom} onOpenUser={setUserCard} />
+			)}
 			{view.kind === 'room' && (
 				<RoomScreen
 					room={room}
 					onBack={() => openRoom(undefined)}
 					onOpenThread={(parent) => setView({ kind: 'thread', parent })}
 					onOpenMembers={() => setView({ kind: 'members' })}
+					onOpenInfo={() => setView({ kind: 'info' })}
+					onOpenSearch={() => setView({ kind: 'search' })}
+					onOpenPinned={() => setView({ kind: 'pinned' })}
+					onOpenStarred={() => setView({ kind: 'starred' })}
 					onOpenUser={setUserCard}
 				/>
 			)}

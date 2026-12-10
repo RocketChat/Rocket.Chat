@@ -46,9 +46,16 @@ export function useComposer({ rid, tmid, onSent }: Options) {
 	return { draft, setDraft, editing, send, startEdit, cancelEdit, quote };
 }
 
-type Props = { draft: string; onChangeText: (text: string) => void; onSend: () => void; editing: boolean; onCancelEdit: () => void };
+type Props = {
+	draft: string;
+	onChangeText: (text: string) => void;
+	onSend: () => void;
+	onAttach?: () => void;
+	editing: boolean;
+	onCancelEdit: () => void;
+};
 
-export function Composer({ draft, onChangeText, onSend, editing, onCancelEdit }: Props) {
+export function Composer({ draft, onChangeText, onSend, onAttach, editing, onCancelEdit }: Props) {
 	return (
 		<View>
 			{editing && (
@@ -57,6 +64,11 @@ export function Composer({ draft, onChangeText, onSend, editing, onCancelEdit }:
 				</Pressable>
 			)}
 			<View style={styles.composer}>
+				{onAttach && (
+					<Pressable onPress={onAttach} style={styles.attach}>
+						<Text style={styles.attachText}>+</Text>
+					</Pressable>
+				)}
 				<TextInput value={draft} onChangeText={onChangeText} placeholder='Message' style={styles.input} multiline />
 				<Button variant='primary' disabled={!draft.trim()} onPress={onSend}>
 					{editing ? 'Save' : 'Send'}
@@ -69,5 +81,7 @@ export function Composer({ draft, onChangeText, onSend, editing, onCancelEdit }:
 const styles = StyleSheet.create({
 	editing: { fontSize: 12, color: '#6c727a', paddingTop: 4 },
 	composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingVertical: 8 },
+	attach: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#e4e7ea' },
+	attachText: { fontSize: 22, color: '#2f343d' },
 	input: { flex: 1, maxHeight: 120, borderWidth: 1, borderColor: '#cbced1', borderRadius: 4, paddingHorizontal: 12, paddingVertical: 8, fontSize: 15 },
 });

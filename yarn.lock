@@ -10339,6 +10339,7 @@ __metadata:
     expo-audio: "npm:~58.0.12"
     expo-dev-client: "npm:~58.0.18"
     expo-font: "npm:~58.0.12"
+    expo-image-picker: "npm:~58.0.10"
     expo-secure-store: "npm:~58.0.3"
     expo-status-bar: "npm:~58.0.4"
     expo-video: "npm:~58.0.14"
@@ -25626,6 +25627,26 @@ __metadata:
     react: "*"
     react-native: "*"
   checksum: 10/a4650cf89e12132bb25e2d88d5c23090c4ddb24c4ccda0ea5cdef7a3db96fc2f414bbf820342ae52ea713617a00df664df0ba70f49c5060cbbefd5e56babc50f
+  languageName: node
+  linkType: hard
+
+"expo-image-loader@npm:~58.0.3":
+  version: 58.0.3
+  resolution: "expo-image-loader@npm:58.0.3"
+  peerDependencies:
+    expo: "*"
+  checksum: 10/e37a020d1d4c116bc861ae14f39c93ff2924754d1d3d642aa80651279149d42bab2aaba5cdcb5129d6296e6b7420c967122322c967c6484660d3db00a66529b7
+  languageName: node
+  linkType: hard
+
+"expo-image-picker@npm:~58.0.10":
+  version: 58.0.10
+  resolution: "expo-image-picker@npm:58.0.10"
+  dependencies:
+    expo-image-loader: "npm:~58.0.3"
+  peerDependencies:
+    expo: "*"
+  checksum: 10/743ac837953ca62020a42de649589920e79054f45439b490aa5a80e329eaa3162452757626a357fb853b5c7b5a3c59dec936272cf3f9de66300192359b62a7e1
   languageName: node
   linkType: hard
 
