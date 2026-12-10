@@ -1,29 +1,32 @@
-import { Button } from '@rocket.chat/fuselage';
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useAuth, type TwoFactorPrompt } from './ChatProvider';
 import { DEFAULT_SERVER } from './sdk';
 
 export function LoginScreen() {
-	const { status, login } = useAuth();
+	const { login } = useAuth();
 	const [server, setServer] = useState(DEFAULT_SERVER);
 	const [user, setUser] = useState('');
 	const [password, setPassword] = useState('');
 	const [code, setCode] = useState('');
 	const [codeMethod, setCodeMethod] = useState<string>();
 	const [error, setError] = useState<string>();
+	const [busy, setBusy] = useState(false);
 	const resolveCode = useRef<(code: string) => void>(undefined);
 
 	const askCode: TwoFactorPrompt = (method) =>
 		new Promise((resolve) => {
+			setBusy(false);
 			setCode('');
 			setCodeMethod(method);
 			resolveCode.current = resolve;
 		});
 
 	const submit = async () => {
+		if (busy) return;
 		setError(undefined);
+		setBusy(true);
 		try {
 			await login(server, user.trim(), password, askCode);
 		} catch (e: unknown) {
@@ -42,21 +45,22 @@ export function LoginScreen() {
 			}
 			setError(msg);
 		} finally {
+			setBusy(false);
 			setCodeMethod(undefined);
 		}
 	};
 
 	const submitCode = () => {
+		setBusy(true);
 		resolveCode.current?.(code.trim());
 		setCodeMethod(undefined);
 	};
-
-	const busy = status === 'connecting';
 
 	return (
 		<View style={styles.container}>
 			<Text style={styles.title}>Sign in</Text>
 			{error && <Text style={styles.error}>{error}</Text>}
+			{busy && <ActivityIndicator style={styles.spinner} />}
 			{codeMethod ? (
 				<>
 					<Text style={styles.label}>{codeMethod === 'email' ? 'Code sent to your email' : 'Two-factor code'}</Text>
@@ -68,9 +72,9 @@ export function LoginScreen() {
 						autoFocus
 						onSubmitEditing={submitCode}
 					/>
-					<Button variant='primary' onPress={submitCode}>
-						Verify
-					</Button>
+					<Pressable style={styles.button} onPress={submitCode} disabled={busy || !code.trim()}>
+						<Text style={styles.buttonText}>Verify</Text>
+					</Pressable>
 				</>
 			) : (
 				<>
@@ -87,9 +91,9 @@ export function LoginScreen() {
 						autoCapitalize='none'
 						onSubmitEditing={submit}
 					/>
-					<Button variant='primary' disabled={busy || !user || !password} onPress={submit}>
-						{busy ? 'Connecting...' : 'Sign in'}
-					</Button>
+					<Pressable style={[styles.button, (busy || !user || !password) && styles.buttonDisabled]} onPress={submit} disabled={busy || !user || !password}>
+						<Text style={styles.buttonText}>{busy ? 'Connecting...' : 'Sign in'}</Text>
+					</Pressable>
 				</>
 			)}
 		</View>
@@ -101,5 +105,9 @@ const styles = StyleSheet.create({
 	title: { fontSize: 24, fontWeight: '700', paddingBottom: 8 },
 	label: { fontSize: 13, color: '#6c727a' },
 	input: { borderWidth: 1, borderColor: '#cbced1', borderRadius: 4, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, marginBottom: 8 },
-	error: { color: '#f5455c', paddingBottom: 8 },
+	error: { color: '#f5455c', fontSize: 14, paddingBottom: 8 },
+	spinner: { paddingVertical: 8 },
+	button: { backgroundColor: '#1d74f5', borderRadius: 4, paddingVertical: 14, alignItems: 'center' },
+	buttonDisabled: { opacity: 0.5 },
+	buttonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 });
