@@ -45,7 +45,7 @@ export class ReadStateManager extends Emitter {
 
 			this.updateFirstUnreadRecordId();
 		});
-		const offStoreMessages = Messages.use.subscribe((state) => {
+		const offStoreMessages = Messages.useStore.subscribe((state) => {
 			if (this.firstUnreadRecordId && !state.has(this.firstUnreadRecordId)) {
 				this.updateFirstUnreadRecordId();
 			}
