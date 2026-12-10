@@ -51,6 +51,9 @@ const DRAFT_OMITTED = 'hadDraft';
 const hasOmittedDraft = (record: unknown): boolean =>
 	typeof record === 'object' && record !== null && DRAFT_OMITTED in record && record[DRAFT_OMITTED] === true;
 
+// The form of a file id that the server gives (`Random.id`). Another value in a decrypted marker can be plaintext.
+const FILE_ID = /^[A-Za-z0-9]{17,24}$/;
+
 // The cache is written to disk (IndexedDB), and the client decrypts end-to-end encrypted last messages in memory.
 // Keep only the ciphertext form of an encrypted last message, so the client decrypts it again after a reload.
 // An old-format message carried its ciphertext in `msg`, which the decryption replaced: drop it.
@@ -80,8 +83,16 @@ const toCacheRecord = <T>(input: T): T => {
 	}
 
 	const { _id, rid, ts, u, _updatedAt, tmid, content, attachments, e2e } = lastMessage as Partial<IMessage> & EncryptedMessageContent;
-	// Keep deletion markers only before decryption. Decrypted attachments can contain plaintext, even when they look like markers.
-	const removedFiles = e2e === 'done' ? [] : (attachments?.filter(isRemovedFileAttachment) ?? []);
+	// Server markers of removed files, so the search index leaves those files out after a reload. After decryption, a
+	// marker keeps only its type and a file id: the payload can put plaintext in any other field.
+	const markers = attachments?.filter(isRemovedFileAttachment) ?? [];
+	const removedFiles =
+		e2e === 'done'
+			? markers.flatMap(({ fileId }) => {
+					if (fileId === undefined) return [{ type: 'removed-file' as const }];
+					return FILE_ID.test(fileId) ? [{ type: 'removed-file' as const, fileId }] : [];
+				})
+			: markers;
 	return {
 		...record,
 		lastMessage: {

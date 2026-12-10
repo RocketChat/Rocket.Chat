@@ -275,7 +275,34 @@ describe('CachedStore', () => {
 			},
 		);
 
-		it('writes no attachment of a decrypted last message, also one that looks like a marker of a deleted file', async () => {
+		it('keeps the markers of removed files of a decrypted last message with their type and file id only', async () => {
+			const cachedStore = new TestCachedStore();
+			mockCall.mockResolvedValue([
+				{
+					...fresh,
+					lastMessage: {
+						_id: 'msg-8',
+						rid: 'GENERAL',
+						t: 'e2e',
+						e2e: 'done',
+						content: encryptedContent,
+						attachments: [
+							{ type: 'removed-file', color: NOTIFICATION_ATTACHMENT_COLOR, text: 'okapi', fileId: 'aBcDeFgHiJkLmNoPq' },
+							{ type: 'removed-file', color: NOTIFICATION_ATTACHMENT_COLOR, text: '_File removed_', fileId: 'okapi' },
+							{ title: 'okapi.png' },
+						],
+					},
+				},
+			]);
+
+			await cachedStore.init();
+			const records = await savedRecords();
+
+			expect(JSON.stringify(records)).not.toContain('okapi');
+			expect(records[0].lastMessage?.attachments).toEqual([{ type: 'removed-file', fileId: 'aBcDeFgHiJkLmNoPq' }]);
+		});
+
+		it('writes no text of the attachments of a decrypted last message, also of one that looks like a marker of a removed file', async () => {
 			const cachedStore = new TestCachedStore();
 			mockCall.mockResolvedValue([
 				{
@@ -299,7 +326,8 @@ describe('CachedStore', () => {
 			const records = await savedRecords();
 
 			expect(JSON.stringify(records)).not.toContain('okapi');
-			expect(records[0].lastMessage).not.toHaveProperty('attachments');
+			// A marker with no file id stands for every file of the message, and holds no text.
+			expect(records[0].lastMessage?.attachments).toEqual([{ type: 'removed-file' }]);
 		});
 
 		it('removes the cache on logout only after the startup rewrite, so the rewrite cannot bring the cache back', async () => {
