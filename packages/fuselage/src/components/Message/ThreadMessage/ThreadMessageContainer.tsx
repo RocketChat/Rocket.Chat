@@ -21,7 +21,6 @@ const threadContainerFrame = {
 	minWidth: 0,
 	minHeight: 'auto',
 	render: 'div',
-	color: '$rcx-font-default',
 	width: '100%',
 	overflow: 'hidden',
 	textOverflow: 'ellipsis',

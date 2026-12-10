@@ -55,7 +55,7 @@ const generateAction = () =>
 	constant('messageReactionActionFrame', { ...pill, opacity: shown(0, 1), pointerEvents: shown('none', 'auto') });
 
 const generateCounter = () => {
-	const frame = webDefaults({ render: 'div', color: themed('font-secondary-info'), marginInline: offScale(2) });
+	const frame = webDefaults({ render: 'div', marginInline: offScale(2) });
 	return constant('messageReactionCounterFrame', { ...textFrameDefaults(frame), ...frame });
 };
 

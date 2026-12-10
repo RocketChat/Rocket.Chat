@@ -29,7 +29,6 @@ const itemTitleFrame = {
 	flexGrow: 1,
 	whiteSpace: 'nowrap',
 	textOverflow: 'ellipsis',
-	color: '$rcx-font-default',
 } as const;
 
 const itemTitleVariants = {

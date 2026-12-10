@@ -29,7 +29,6 @@ const messageGenericPreviewContentWrapper = {
 	whiteSpace: 'nowrap',
 	wordWrap: 'normal',
 	textOverflow: 'ellipsis',
-	color: '$rcx-font-default',
 	display: 'flex',
 	justifyContent: 'center',
 	flexGrow: 1,

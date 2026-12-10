@@ -20,7 +20,6 @@ const titleFrame = {
 	render: 'h5',
 	margin: 0,
 	padding: 0,
-	color: '$rcx-font-titles-labels',
 	fontSize: '0.875rem',
 	lineHeight: '1.25rem',
 	fontWeight: '700',

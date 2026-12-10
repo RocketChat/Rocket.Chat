@@ -15,7 +15,6 @@ export type MessageMetricsItemLabelProps = WebInteractiveDivProps<MessageMetrics
 const messageMetricsItemLabelFrame = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
-	color: '$rcx-font-secondary-info',
 	display: 'block',
 } as const;
 

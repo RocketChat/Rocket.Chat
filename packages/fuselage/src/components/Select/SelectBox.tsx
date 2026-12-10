@@ -41,7 +41,6 @@ const selectBoxFrame = {
 	borderRadius: '$radius.medium',
 	verticalAlign: 'baseline',
 	wordBreak: 'break-all',
-	color: '$rcx-font-default',
 	outlineWidth: 0,
 } as const;
 const selectBoxLayouts = {

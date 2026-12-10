@@ -21,7 +21,6 @@ const selectItemFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'span',
-	color: '$rcx-font-default',
 	flexGrow: 1,
 	marginInline: '$space.x4',
 	overflow: 'hidden',

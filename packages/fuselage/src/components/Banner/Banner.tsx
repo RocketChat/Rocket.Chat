@@ -103,7 +103,6 @@ const bannerContent = {
 	lineHeight: '1.25rem',
 	fontWeight: '400',
 	letterSpacing: 0,
-	color: '$rcx-font-default',
 	flexGrow: 1,
 	alignSelf: 'center',
 } as const;
@@ -129,7 +128,6 @@ const bannerTitle = {
 	lineHeight: '1.25rem',
 	fontWeight: '700',
 	letterSpacing: 0,
-	color: '$rcx-font-titles-labels',
 	margin: 0,
 	padding: 0,
 } as const;
@@ -151,7 +149,6 @@ const bannerLink = {
 	minHeight: 'auto',
 	display: 'inline',
 	paddingLeft: 10,
-	color: '$rcx-font-info',
 } as const;
 
 const bannerCloseButton = {

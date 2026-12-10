@@ -37,7 +37,6 @@ const inputFrame = {
 	wordBreak: 'break-all',
 	overflow: 'hidden',
 	textOverflow: 'ellipsis',
-	color: '$rcx-font-default',
 	outlineWidth: 0,
 	backgroundColor: 'transparent',
 	caretColor: {

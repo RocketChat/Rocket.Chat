@@ -23,7 +23,6 @@ const selectAddonFrame = {
 	flexWrap: 'nowrap',
 	flexGrow: 0,
 	flexBasis: 'auto',
-	color: '$rcx-font-secondary-info',
 	marginInline: '$space.x4',
 	padding: 0,
 	cursor: 'pointer',

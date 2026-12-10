@@ -46,7 +46,7 @@ const itemLinkFrame = {
 	whiteSpace: 'nowrap',
 	textDecorationLine: 'none',
 	textOverflow: 'ellipsis',
-	color: '$rcx-font-default',
+	color: 'inherit',
 	fontVariantNumeric: 'inherit',
 	fontFamily: 'inherit',
 	fontSize: 'inherit',
