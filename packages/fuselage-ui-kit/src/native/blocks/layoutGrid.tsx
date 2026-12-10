@@ -1,10 +1,10 @@
 import { useContext } from 'react';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
-import type * as UiKit from '@rocket.chat/ui-kit';
+import * as UiKit from '@rocket.chat/ui-kit';
 import { Text, View } from 'react-native';
 
-import { renderNestedBlocks } from './layout';
+import { renderNestedBlocks } from '../../utils/renderNestedBlocks';
 import type { NativeSurfaceRenderer } from '../UiKitMessage';
 import { UiKitContext } from '../context';
 
@@ -50,7 +50,7 @@ export function LayoutGridBlock({ block, renderer }: { block: UiKit.LayoutGridBl
 							}}
 						>
 							{/* oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unavailable in web workspace */}
-							{renderNestedBlocks(renderer, [item.block])}
+							{renderNestedBlocks(renderer, [item.block], UiKit.layoutItemBlockTypes, block)}
 						</View>
 					))}
 				</View>
