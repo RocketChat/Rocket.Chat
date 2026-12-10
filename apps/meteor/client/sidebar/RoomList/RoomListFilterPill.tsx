@@ -46,6 +46,7 @@ const RoomListFilterPill = ({ filter, count, pressed, labelled, probe = false, o
 			is='button'
 			pill
 			medium
+			weight='regular'
 			className={labelled ? growsClassName : wholeClassName}
 			// The one in effect is filled, so it is told apart from the others by more than the colour of its text.
 			variant={pressed ? 'primary' : 'secondary'}

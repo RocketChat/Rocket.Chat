@@ -291,16 +291,28 @@ const tagShapes = {
 	},
 } as const;
 const tagScales = {
-	medium: {
+	'medium': {
 		fontSize: '0.75rem',
 		lineHeight: '1rem',
 		fontWeight: '700',
 		letterSpacing: 0,
 	},
-	large: {
+	'large': {
 		fontSize: '0.875rem',
 		lineHeight: '1.25rem',
 		fontWeight: '700',
+		letterSpacing: 0,
+	},
+	'medium-regular': {
+		fontSize: '0.75rem',
+		lineHeight: '1rem',
+		fontWeight: '400',
+		letterSpacing: 0,
+	},
+	'large-regular': {
+		fontSize: '0.875rem',
+		lineHeight: '1.25rem',
+		fontWeight: '400',
 		letterSpacing: 0,
 	},
 } as const;
@@ -332,26 +344,30 @@ const stateOf = (clickable: boolean, disabled: boolean) => {
 	return clickable ? 'clickable' : 'rest';
 };
 
-const scaleOf = (large?: boolean, medium?: boolean) => {
-	if (large) return 'large';
-	return medium ? 'medium' : undefined;
+const scaleOf = (large?: boolean, medium?: boolean, regular?: boolean) => {
+	if (large) return regular ? 'large-regular' : 'large';
+	if (medium) return regular ? 'medium-regular' : 'medium';
+	return undefined;
 };
 
 /**
  * Used for mentions
  */
 const Tag = (props: TagProps) => {
-	const { large, medium, pill, className, disabled, variant, children, icon, href, onPress, onClick, is } = props;
+	const { large, medium, weight, pill, className, disabled, variant, children, icon, href, onPress, onClick, is } = props;
 	const element = is ?? (href ? 'a' : 'span');
 	// A button acts by itself; a span or a link is clickable when it has a press or an address
 	const clickable = element === 'button' ? !disabled : Boolean(onPress || onClick || href);
 	// A disabled span or link only looks disabled: it still answers a press. A disabled button is disabled.
 	const press = element === 'button' ? props : { ...props, disabled: undefined };
+	// Only the medium and large sizes have a regular weight
+	const regular = weight === 'regular' && Boolean(large || medium);
 
 	const modifiers = [
 		variant,
 		medium && 'medium',
 		large && 'large',
+		regular && 'regular',
 		pill && 'pill',
 		disabled && 'disabled',
 		clickable && 'clickable',
@@ -362,7 +378,7 @@ const Tag = (props: TagProps) => {
 		.join(' ');
 
 	const paint = `${variant ?? 'default'}|${stateOf(clickable, Boolean(disabled))}` as const;
-	const fontScale = scaleOf(large, medium);
+	const fontScale = scaleOf(large, medium, regular);
 	const shape = pill ? 'pill' : 'regular';
 
 	const classes = prependClassName(className, `rcx-box rcx-box--full rcx-tag ${modifiers}`);

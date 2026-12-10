@@ -36,6 +36,36 @@ describe('[Tag Rendering]', () => {
 		expect(tag).not.toHaveClass('rcx-tag--pill');
 	});
 
+	test('takes the regular weight at the medium and large sizes', () => {
+		render(
+			<>
+				<Tag medium weight='regular' data-testid='medium'>
+					john.doe
+				</Tag>
+				<Tag large weight='regular' data-testid='large'>
+					john.doe
+				</Tag>
+				<Tag medium data-testid='bold'>
+					john.doe
+				</Tag>
+			</>,
+		);
+
+		expect(screen.getByTestId('medium')).toHaveClass('rcx-tag--medium', 'rcx-tag--regular');
+		expect(screen.getByTestId('large')).toHaveClass('rcx-tag--large', 'rcx-tag--regular');
+		expect(screen.getByTestId('bold')).not.toHaveClass('rcx-tag--regular');
+	});
+
+	test('stays bold at the default size, which has no regular weight', () => {
+		render(
+			<Tag weight='regular' data-testid='tag'>
+				john.doe
+			</Tag>,
+		);
+
+		expect(screen.getByTestId('tag')).not.toHaveClass('rcx-tag--regular');
+	});
+
 	test('renders a span by default and a link with href', () => {
 		const { rerender } = render(<Tag>john.doe</Tag>);
 		expect(screen.getByText('john.doe').parentElement?.tagName).toBe('SPAN');
