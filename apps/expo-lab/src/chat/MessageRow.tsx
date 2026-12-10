@@ -68,8 +68,9 @@ function useUiKitAction(messageId: string, rid: string) {
 	const { sdk } = useSDK();
 	return useCallback(
 		(action: UiKitAction) => {
+			if (!action.appId) return;
 			const triggerId = `${Date.now()}`;
-			(sdk.rest.post as Function)(`/apps/ui.interaction/${messageId}`, {
+			(sdk.rest.post as Function)(`/apps/ui.interaction/${action.appId}`, {
 				type: 'blockAction',
 				actionId: action.actionId,
 				container: { type: 'message', id: messageId },
