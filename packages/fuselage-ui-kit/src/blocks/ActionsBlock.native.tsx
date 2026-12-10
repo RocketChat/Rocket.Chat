@@ -17,11 +17,13 @@ const ActionsBlock = ({ block, surfaceRenderer }: ActionsBlockProps) => {
 
 	const actionElements = useMemo(
 		() =>
-			(showMoreVisible ? block.elements.slice(0, 5) : block.elements).map((element) => ({
-				...element,
-				appId: element.appId ?? block.appId,
-				blockId: element.blockId ?? block.blockId,
-			})),
+			(showMoreVisible ? block.elements.slice(0, 5) : block.elements)
+				.filter((element): element is NonNullable<typeof element> => element != null)
+				.map((element) => ({
+					...element,
+					appId: element.appId ?? block.appId,
+					blockId: element.blockId ?? block.blockId,
+				})),
 		[block.appId, block.blockId, block.elements, showMoreVisible],
 	);
 

@@ -151,6 +151,7 @@ const bannerLink = {
 	minHeight: 'auto',
 	display: 'inline',
 	paddingLeft: 10,
+	color: '$rcx-font-info',
 } as const;
 
 const bannerCloseButton = {
