@@ -31,6 +31,8 @@ export default {
 			coveragePathIgnorePatterns: ['/node_modules/'],
 		},
 	],
+	workerIdleMemoryLimit: '768MiB',
+	coverageDirectory: '<rootDir>/coverage/client',
 	coverageProvider: 'v8',
 	collectCoverage: true,
 };

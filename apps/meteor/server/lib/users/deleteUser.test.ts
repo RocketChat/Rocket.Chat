@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -24,32 +24,34 @@ const deleteUserContacts = sinon.stub();
 
 let deleteUser: any;
 
-before(async () => {
-	mock.module('@rocket.chat/apps', {
-		exports: { Apps: { self: { triggerEvent } }, AppEvents: { IPostUserDeleted: 'IPostUserDeleted' } },
-	});
-	mock.module('@rocket.chat/core-services', { exports: { api: { broadcast }, ClientSafeError, Room: { removeUserSubscriptions } } });
-	mock.module('../../../ee/server/lib/contacts/deleteUserContacts', { exports: { deleteUserContacts } });
-	mock.module('./getUserSingleOwnedRooms', { exports: { getUserSingleOwnedRooms } });
-	mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
-	mock.module('../callbacks', { exports: { callbacks: { run: callbacksRun } } });
-	mock.module('../i18n', { exports: { i18n: { t: (key: string) => `t:${key}` } } });
-	mock.module('../media/file-upload', { exports: { FileUpload: { getStore } } });
-	mock.module('../notifyListener', {
-		exports: {
-			notifyOnRoomChangedById,
-			notifyOnIntegrationChangedByUserId,
-			notifyOnLivechatDepartmentAgentChanged,
-			notifyOnUserChange,
-		},
-	});
-	mock.module('../rooms/getRoomsWithSingleOwner', { exports: { getSubscribedRoomsForUserWithDetails, shouldRemoveOrChangeOwner } });
-	mock.module('../rooms/relinquishRoomOwnerships', { exports: { relinquishRoomOwnerships } });
-	mock.module('../rooms/updateGroupDMsName', { exports: { updateGroupDMsName } });
-	({ deleteUser } = await import('./deleteUser'));
-});
-
 describe('deleteUser', () => {
+	before(async () => {
+		mock.module('@rocket.chat/apps', {
+			exports: { Apps: { self: { triggerEvent } }, AppEvents: { IPostUserDeleted: 'IPostUserDeleted' } },
+		});
+		mock.module('@rocket.chat/core-services', { exports: { api: { broadcast }, ClientSafeError, Room: { removeUserSubscriptions } } });
+		mock.module('../../../ee/server/lib/contacts/deleteUserContacts', { exports: { deleteUserContacts } });
+		mock.module('./getUserSingleOwnedRooms', { exports: { getUserSingleOwnedRooms } });
+		mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
+		mock.module('../callbacks', { exports: { callbacks: { run: callbacksRun } } });
+		mock.module('../i18n', { exports: { i18n: { t: (key: string) => `t:${key}` } } });
+		mock.module('../media/file-upload', { exports: { FileUpload: { getStore } } });
+		mock.module('../notifyListener', {
+			exports: {
+				notifyOnRoomChangedById,
+				notifyOnIntegrationChangedByUserId,
+				notifyOnLivechatDepartmentAgentChanged,
+				notifyOnUserChange,
+			},
+		});
+		mock.module('../rooms/getRoomsWithSingleOwner', { exports: { getSubscribedRoomsForUserWithDetails, shouldRemoveOrChangeOwner } });
+		mock.module('../rooms/relinquishRoomOwnerships', { exports: { relinquishRoomOwnerships } });
+		mock.module('../rooms/updateGroupDMsName', { exports: { updateGroupDMsName } });
+		({ deleteUser } = await import('./deleteUser'));
+	});
+
+	after(() => mock.restoreAll());
+
 	let Users: Record<string, sinon.SinonStub>;
 	let Messages: Record<string, sinon.SinonStub>;
 	let ReadReceipts: Record<string, sinon.SinonStub>;

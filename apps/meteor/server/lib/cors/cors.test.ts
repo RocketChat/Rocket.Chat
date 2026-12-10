@@ -1,22 +1,9 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 
 let cors: typeof import('./cors');
-
-before(async () => {
-	mock.module(require.resolve('meteor/webapp'), {
-		exports: {
-			WebApp: { connectHandlers: { use: () => undefined }, categorizeRequest: () => ({}) },
-			WebAppInternals: { staticFilesMiddleware: () => undefined, setInlineScriptsAllowed: () => undefined },
-		},
-	});
-	mock.module('../../configuration/configureBoilerplate', { exports: { getWebAppHash: () => undefined } });
-	mock.module('../../settings', { exports: { settings: { get: () => undefined } } });
-	mock.module('../utils/getURL', { exports: { getWorkspaceURL: () => 'http://localhost' } });
-	cors = await import('./cors');
-});
 
 const respond = (cookie?: string) => {
 	const headers = new Map<string, string | string[]>();
@@ -32,6 +19,21 @@ const respond = (cookie?: string) => {
 };
 
 describe('setStaticFilesHeaders', () => {
+	before(async () => {
+		mock.module(require.resolve('meteor/webapp'), {
+			exports: {
+				WebApp: { connectHandlers: { use: () => undefined }, categorizeRequest: () => ({}) },
+				WebAppInternals: { staticFilesMiddleware: () => undefined, setInlineScriptsAllowed: () => undefined },
+			},
+		});
+		mock.module('../../configuration/configureBoilerplate', { exports: { getWebAppHash: () => undefined } });
+		mock.module('../../settings', { exports: { settings: { get: () => undefined } } });
+		mock.module('../utils/getURL', { exports: { getWorkspaceURL: () => 'http://localhost' } });
+		cors = await import('./cors');
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => cors.setCachingVersion(''));
 
 	it('should let any origin read the answer', () => {

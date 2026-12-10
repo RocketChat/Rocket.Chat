@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -8,12 +8,6 @@ const verify = sinon.stub();
 
 let TOTPCheck: any;
 
-before(async () => {
-	mock.module('../../../settings', { exports: { settings: { get: settingsGet } } });
-	mock.module('../lib/totp', { exports: { TOTP: { verify } } });
-	({ TOTPCheck } = await import('./TOTPCheck'));
-});
-
 const hashedBackup = ['hashed-backup-code'];
 
 const buildUser = (totp: Record<string, unknown> = { enabled: true, secret: 'secret', hashedBackup }) => ({
@@ -22,6 +16,14 @@ const buildUser = (totp: Record<string, unknown> = { enabled: true, secret: 'sec
 });
 
 describe('TOTPCheck', () => {
+	before(async () => {
+		mock.module('../../../settings', { exports: { settings: { get: settingsGet } } });
+		mock.module('../lib/totp', { exports: { TOTP: { verify } } });
+		({ TOTPCheck } = await import('./TOTPCheck'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		settingsGet.reset();
 		settingsGet.withArgs('Accounts_TwoFactorAuthentication_By_TOTP_Enabled').returns(true);

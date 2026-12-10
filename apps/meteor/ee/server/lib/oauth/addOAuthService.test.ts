@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -6,11 +6,6 @@ import sinon from 'sinon';
 const add = sinon.stub();
 
 let addOAuthService: any;
-
-before(async () => {
-	mock.module('../../../../server/settings', { exports: { settingsRegistry: { add } } });
-	({ addOAuthService } = await import('./addOAuthService'));
-});
 
 const defaultValues = [
 	['Accounts_OAuth_Custom-Myprovider', false],
@@ -79,6 +74,13 @@ const providedValues = {
 };
 
 describe('addOAuthService', () => {
+	before(async () => {
+		mock.module('../../../../server/settings', { exports: { settingsRegistry: { add } } });
+		({ addOAuthService } = await import('./addOAuthService'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		add.reset();
 		add.resolves();
