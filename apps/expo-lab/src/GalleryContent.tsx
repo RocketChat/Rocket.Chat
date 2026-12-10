@@ -84,6 +84,7 @@ import { Component, useState, type ReactNode } from 'react';
 import { Platform, Text as RNText, View } from 'react-native';
 
 import { AppAvatar, SvgAvatar, trimSvg } from './AppAvatar';
+import { useTheme } from './chat/theme';
 import { largeImageUrl, realRoomSvg, realUserSvg, svgVariants } from './avatarSamples';
 import { gradientJpeg, gradientPng, letterAvatars } from './mockAvatars';
 import { mockAvatar } from './mockData';
@@ -164,6 +165,8 @@ export function Cell({
 	column?: boolean;
 	bleed?: boolean;
 }) {
+	const theme = useTheme();
+
 	if (only && !only.some((part: string) => name.includes(part))) return null;
 
 	let probed: ReactNode;
@@ -176,8 +179,8 @@ export function Cell({
 	}
 
 	return (
-		<View style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#ddd' }}>
-			<RNText style={{ fontSize: 11, color: '#666', marginBottom: 6 }}>
+		<View style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: theme.border }}>
+			<RNText style={{ fontSize: 11, color: theme.textSecondary, marginBottom: 6 }}>
 				{name}
 				{presses === undefined ? '' : ` | presses: ${presses}`}
 			</RNText>
@@ -234,18 +237,19 @@ const sharingPlan: { status: string; label: string; detail: string }[] = [
 
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function SharingPlan() {
+	const theme = useTheme();
 	return (
 		<View style={{ gap: 4 }}>
-			<RNText style={{ fontSize: 13, fontWeight: '700', marginBottom: 2 }}>Web/Native sharing plan</RNText>
+			<RNText style={{ fontSize: 13, fontWeight: '700', marginBottom: 2, color: theme.text }}>Web/Native sharing plan</RNText>
 			{sharingPlan.map(({ status, label, detail }) => (
 				<View key={label}>
-					<RNText style={{ fontSize: 12 }}>
+					<RNText style={{ fontSize: 12, color: theme.text }}>
 						{status} {label}
 					</RNText>
-					<RNText style={{ fontSize: 10, color: '#888', marginLeft: 20 }}>{detail}</RNText>
+					<RNText style={{ fontSize: 10, color: theme.textSecondary, marginLeft: 20 }}>{detail}</RNText>
 				</View>
 			))}
-			<RNText style={{ fontSize: 10, color: '#888', marginTop: 4 }}>
+			<RNText style={{ fontSize: 10, color: theme.textSecondary, marginTop: 4 }}>
 				Box maps a/code/img tags. UiKit has native renderer. Gazzodown has Markup.native.tsx.
 			</RNText>
 		</View>

@@ -28,6 +28,7 @@ import { Platform, Text as RNText, View } from 'react-native';
 
 import { AppAvatar } from './AppAvatar';
 import { Cell } from './GalleryContent';
+import { useTheme } from './chat/theme';
 import { mockAvatar, mockMessages } from './mockData';
 
 const astSamples = [
@@ -49,12 +50,13 @@ const astLines = (nodes: Root | readonly unknown[], depth = 0): string[] =>
 	});
 
 function ParserAst() {
+	const theme = useTheme();
 	return (
 		<View style={{ gap: 8 }}>
 			{astSamples.map((sample) => (
 				<View key={sample}>
-					<RNText style={{ fontSize: 11, fontWeight: 'bold' }}>{JSON.stringify(sample)}</RNText>
-					<RNText style={{ fontSize: 10, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' }}>
+					<RNText style={{ fontSize: 11, fontWeight: 'bold', color: theme.text }}>{JSON.stringify(sample)}</RNText>
+					<RNText style={{ fontSize: 10, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', color: theme.textSecondary }}>
 						{astLines(parse(sample)).join('\n')}
 					</RNText>
 				</View>
