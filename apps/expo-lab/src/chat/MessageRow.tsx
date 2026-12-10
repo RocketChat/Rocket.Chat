@@ -1,0 +1,102 @@
+import type { IMessage } from '@rocket.chat/core-typings';
+import { Message, MessageBody, MessageContainer, MessageHeader, MessageLeftContainer, MessageName, MessageTimestamp } from '@rocket.chat/fuselage';
+import { Markup } from '@rocket.chat/gazzodown';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { AppAvatar } from '../AppAvatar';
+import type { ChatMessage } from '../types';
+import { ReactionPills } from './MessageActions';
+import { userAvatarUrl, type RoomRef } from './sdk';
+
+// Over DDP a Date arrives as { $date }, over REST as an ISO string
+export const timeOf = (ts: unknown): number => {
+	const raw = typeof ts === 'object' && ts !== null && '$date' in ts ? ts.$date : ts;
+	return new Date(raw as string | number).getTime();
+};
+
+// Stream payloads are typed with Dates but arrive serialized like REST ones, so both are the ChatMessage shape at runtime
+const asChat = (message: IMessage | ChatMessage) => ({ ...message, ts: new Date(timeOf(message.ts)).toISOString() }) as ChatMessage;
+
+export const upsert = (list: ChatMessage[], incoming: (IMessage | ChatMessage)[]) => {
+	const byId = new Map(list.map((m) => [m._id, m]));
+	for (const message of incoming) byId.set(message._id, asChat(message));
+	return [...byId.values()].sort((a, b) => timeOf(b.ts) - timeOf(a.ts));
+};
+
+export const messageLink = (serverUrl: string, room: RoomRef, message: ChatMessage) => {
+	const path = room.t === 'd' ? `direct/${room.rid}` : `${room.t === 'p' ? 'group' : 'channel'}/${encodeURIComponent(room.name)}`;
+	return `${serverUrl}/${path}?msg=${message._id}`;
+};
+
+type RowProps = {
+	message: ChatMessage;
+	sequential: boolean;
+	serverUrl: string;
+	headers: Record<string, string>;
+	username?: string;
+	onLongPress: (message: ChatMessage) => void;
+	onToggleReaction: (message: ChatMessage, emoji: string) => void;
+	onOpenUser: (username: string) => void;
+	onOpenThread?: (message: ChatMessage) => void;
+};
+
+export function MessageRow({ message, sequential, serverUrl, headers, username, onLongPress, onToggleReaction, onOpenUser, onOpenThread }: RowProps) {
+	const images = (message.attachments ?? []).flatMap((a) => ('image_url' in a && a.image_url ? [a.image_url] : []));
+	const time = new Date(timeOf(message.ts)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+	const author = message.u.username;
+	const openAuthor = () => author && onOpenUser(author);
+
+	return (
+		<Pressable onLongPress={() => onLongPress(message)}>
+			<Message>
+				<MessageLeftContainer>
+					{sequential ? (
+						<View style={styles.avatarGap} />
+					) : (
+						<Pressable onPress={openAuthor}>
+							<AppAvatar url={userAvatarUrl(serverUrl, author ?? '')} />
+						</Pressable>
+					)}
+				</MessageLeftContainer>
+				<MessageContainer>
+					{!sequential && (
+						<MessageHeader>
+							<Pressable onPress={openAuthor}>
+								<MessageName>{message.u.name || author}</MessageName>
+							</Pressable>
+							<MessageTimestamp>{time}</MessageTimestamp>
+						</MessageHeader>
+					)}
+					{message.md ? (
+						<View style={styles.body}>
+							<Markup tokens={message.md} />
+						</View>
+					) : (
+						<MessageBody>{message.msg}</MessageBody>
+					)}
+					{images.map((path) => (
+						<Image
+							key={path}
+							source={{ uri: path.startsWith('http') ? path : `${serverUrl}${path}`, headers }}
+							style={styles.image}
+							resizeMode='cover'
+						/>
+					))}
+					<ReactionPills reactions={message.reactions} username={username} onToggle={(emoji) => onToggleReaction(message, emoji)} />
+					{!!message.tcount && onOpenThread && (
+						<Pressable onPress={() => onOpenThread(message)}>
+							<Text style={styles.replies}>{`${message.tcount} ${message.tcount === 1 ? 'reply' : 'replies'}`}</Text>
+						</Pressable>
+					)}
+				</MessageContainer>
+			</Message>
+		</Pressable>
+	);
+}
+
+const styles = StyleSheet.create({
+	avatarGap: { width: 36 },
+	body: { paddingVertical: 2 },
+	image: { width: 240, height: 160, borderRadius: 4, marginTop: 4 },
+	replies: { fontSize: 13, color: '#1d74f5', paddingVertical: 4 },
+});

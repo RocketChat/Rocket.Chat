@@ -1,31 +1,15 @@
-import type { IMessage } from '@rocket.chat/core-typings';
-import { Button, Message, MessageBody, MessageContainer, MessageHeader, MessageLeftContainer, MessageName, MessageTimestamp } from '@rocket.chat/fuselage';
-import { Markup } from '@rocket.chat/gazzodown';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Image, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AppAvatar } from '../AppAvatar';
 import type { ChatMessage } from '../types';
-import { useSDK, userAvatarUrl, type ChatSDK, type RoomRef } from './sdk';
+import { Composer, useComposer } from './Composer';
+import { MessageActions, toggleReaction } from './MessageActions';
+import { MessageRow, messageLink, timeOf, upsert } from './MessageRow';
+import { useSDK, type ChatSDK, type RoomRef } from './sdk';
 
 const PAGE = 50;
 const GROUP_WINDOW_MS = 300_000;
 const TYPING_IDLE_MS = 3000;
-
-// Over DDP a Date arrives as { $date }, over REST as an ISO string
-const timeOf = (ts: unknown): number => {
-	const raw = typeof ts === 'object' && ts !== null && '$date' in ts ? ts.$date : ts;
-	return new Date(raw as string | number).getTime();
-};
-
-// Stream payloads are typed with Dates but arrive serialized like REST ones, so both are the ChatMessage shape at runtime
-const asChat = (message: IMessage | ChatMessage) => ({ ...message, ts: new Date(timeOf(message.ts)).toISOString() }) as ChatMessage;
-
-const upsert = (list: ChatMessage[], incoming: (IMessage | ChatMessage)[]) => {
-	const byId = new Map(list.map((m) => [m._id, m]));
-	for (const message of incoming) byId.set(message._id, asChat(message));
-	return [...byId.values()].sort((a, b) => timeOf(b.ts) - timeOf(a.ts));
-};
 
 async function fetchHistory(sdk: ChatSDK, room: RoomRef, latest?: string): Promise<ChatMessage[]> {
 	const params = { roomId: room.rid, count: PAGE, ...(latest && { latest }) };
@@ -39,57 +23,35 @@ async function fetchHistory(sdk: ChatSDK, room: RoomRef, latest?: string): Promi
 	}
 }
 
-type RowProps = { message: ChatMessage; sequential: boolean; serverUrl: string; headers: Record<string, string> };
+type Props = {
+	room: RoomRef;
+	onBack: () => void;
+	onOpenThread: (message: ChatMessage) => void;
+	onOpenMembers: () => void;
+	onOpenUser: (username: string) => void;
+};
 
-function MessageRow({ message, sequential, serverUrl, headers }: RowProps) {
-	const images = (message.attachments ?? []).flatMap((a) => ('image_url' in a && a.image_url ? [a.image_url] : []));
-	const time = new Date(timeOf(message.ts)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-	return (
-		<Message>
-			<MessageLeftContainer>
-				{sequential ? <View style={styles.avatarGap} /> : <AppAvatar url={userAvatarUrl(serverUrl, message.u.username ?? '')} />}
-			</MessageLeftContainer>
-			<MessageContainer>
-				{!sequential && (
-					<MessageHeader>
-						<MessageName>{message.u.name || message.u.username}</MessageName>
-						<MessageTimestamp>{time}</MessageTimestamp>
-					</MessageHeader>
-				)}
-				{message.md ? (
-					<View style={styles.body}>
-						<Markup tokens={message.md} />
-					</View>
-				) : (
-					<MessageBody>{message.msg}</MessageBody>
-				)}
-				{images.map((path) => (
-					<Image
-						key={path}
-						source={{ uri: path.startsWith('http') ? path : `${serverUrl}${path}`, headers }}
-						style={styles.image}
-						resizeMode='cover'
-					/>
-				))}
-			</MessageContainer>
-		</Message>
-	);
-}
-
-export function RoomScreen({ room, onBack }: { room: RoomRef; onBack: () => void }) {
+export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenUser }: Props) {
 	const { sdk, serverUrl, uid, token } = useSDK();
 	const [messages, setMessages] = useState<ChatMessage[]>([]);
 	const [typing, setTyping] = useState<string[]>([]);
-	const [draft, setDraft] = useState('');
+	const [actionTarget, setActionTarget] = useState<ChatMessage>();
 	const loadingMore = useRef(false);
 	const exhausted = useRef(false);
 	const typingTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 	const username = sdk.account.user?.username;
 	const headers = { 'X-User-Id': uid, 'X-Auth-Token': token };
 
+	const markRead = useCallback(() => void sdk.rest.post('/v1/subscriptions.read', { rid: room.rid }).catch(() => undefined), [sdk, room.rid]);
+
+	const { draft, setDraft, editing, send, startEdit, cancelEdit, quote } = useComposer({
+		rid: room.rid,
+		onSent: (sent) => setMessages((current) => upsert(current, sent)),
+	});
+
 	useEffect(() => {
 		let live = true;
+		markRead();
 		void fetchHistory(sdk, room)
 			.then((page) => {
 				if (!live) return;
@@ -97,16 +59,23 @@ export function RoomScreen({ room, onBack }: { room: RoomRef; onBack: () => void
 				setMessages((current) => upsert(current, page));
 			})
 			.catch(() => undefined);
-		const messageSub = sdk.stream('room-messages', room.rid, (message) => setMessages((current) => upsert(current, [message])));
+		const messageSub = sdk.stream('room-messages', room.rid, (message) => {
+			setMessages((current) => upsert(current, [message]));
+			markRead();
+		});
+		const deleteSub = sdk.stream('notify-room', `${room.rid}/deleteMessage`, ({ _id }) =>
+			setMessages((current) => current.filter((m) => m._id !== _id)),
+		);
 		const typingSub = sdk.stream('notify-room', `${room.rid}/typing`, (who, isTyping) =>
 			setTyping((current) => (isTyping ? [...new Set([...current, who])] : current.filter((name) => name !== who))),
 		);
 		return () => {
 			live = false;
 			messageSub.stop();
+			deleteSub.stop();
 			typingSub.stop();
 		};
-	}, [sdk, room]);
+	}, [sdk, room, markRead]);
 
 	const stopTyping = useCallback(() => {
 		clearTimeout(typingTimer.current);
@@ -139,17 +108,9 @@ export function RoomScreen({ room, onBack }: { room: RoomRef; onBack: () => void
 		}
 	};
 
-	const send = async () => {
-		const msg = draft.trim();
-		if (!msg) return;
-		setDraft('');
+	const onSend = () => {
 		stopTyping();
-		try {
-			const { message } = await sdk.rest.post('/v1/chat.sendMessage', { message: { rid: room.rid, msg } });
-			setMessages((current) => upsert(current, [message]));
-		} catch {
-			setDraft(msg);
-		}
+		return send();
 	};
 
 	const others = typing.filter((name) => name !== username);
@@ -163,6 +124,9 @@ export function RoomScreen({ room, onBack }: { room: RoomRef; onBack: () => void
 				<Text style={styles.title} numberOfLines={1}>
 					{room.name}
 				</Text>
+				<Pressable onPress={onOpenMembers}>
+					<Text style={styles.link}>Members</Text>
+				</Pressable>
 			</View>
 			<FlatList
 				style={styles.list}
@@ -175,16 +139,33 @@ export function RoomScreen({ room, onBack }: { room: RoomRef; onBack: () => void
 					const older = messages[index + 1];
 					const sequential =
 						!!older && older.u._id === item.u._id && timeOf(item.ts) - timeOf(older.ts) < GROUP_WINDOW_MS && !item.tmid === !older.tmid;
-					return <MessageRow message={item} sequential={sequential} serverUrl={serverUrl} headers={headers} />;
+					return (
+						<MessageRow
+							message={item}
+							sequential={sequential}
+							serverUrl={serverUrl}
+							headers={headers}
+							username={username}
+							onLongPress={setActionTarget}
+							onToggleReaction={(message, emoji) => void toggleReaction(sdk, message, emoji, username)}
+							onOpenUser={onOpenUser}
+							onOpenThread={onOpenThread}
+						/>
+					);
 				}}
 			/>
 			{others.length > 0 && <Text style={styles.typing}>{`${others.join(', ')} ${others.length > 1 ? 'are' : 'is'} typing...`}</Text>}
-			<View style={styles.composer}>
-				<TextInput value={draft} onChangeText={onChangeText} placeholder='Message' style={styles.input} multiline />
-				<Button variant='primary' disabled={!draft.trim()} onPress={send}>
-					Send
-				</Button>
-			</View>
+			<Composer draft={draft} onChangeText={onChangeText} onSend={onSend} editing={!!editing} onCancelEdit={cancelEdit} />
+			{actionTarget && (
+				<MessageActions
+					message={actionTarget}
+					username={username}
+					onClose={() => setActionTarget(undefined)}
+					onReplyInThread={actionTarget.tmid ? undefined : () => onOpenThread(actionTarget)}
+					onQuote={() => quote(messageLink(serverUrl, room, actionTarget))}
+					onEdit={() => startEdit(actionTarget)}
+				/>
+			)}
 		</KeyboardAvoidingView>
 	);
 }
@@ -195,10 +176,5 @@ const styles = StyleSheet.create({
 	link: { fontSize: 15, color: '#1d74f5' },
 	title: { flex: 1, fontSize: 18, fontWeight: '700' },
 	list: { flex: 1 },
-	avatarGap: { width: 36 },
-	body: { paddingVertical: 2 },
-	image: { width: 240, height: 160, borderRadius: 4, marginTop: 4 },
 	typing: { fontSize: 12, color: '#6c727a', paddingVertical: 4 },
-	composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingVertical: 8 },
-	input: { flex: 1, maxHeight: 120, borderWidth: 1, borderColor: '#cbced1', borderRadius: 4, paddingHorizontal: 12, paddingVertical: 8, fontSize: 15 },
 });

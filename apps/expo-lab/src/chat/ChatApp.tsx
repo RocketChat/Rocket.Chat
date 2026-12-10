@@ -1,15 +1,60 @@
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
+import type { ChatMessage } from '../types';
 import { useAuth, ChatProvider } from './ChatProvider';
 import { LoginScreen } from './LoginScreen';
+import { MembersScreen } from './MembersScreen';
 import { RoomScreen } from './RoomScreen';
 import { RoomsScreen } from './RoomsScreen';
-import type { RoomRef } from './sdk';
+import { ThreadScreen } from './ThreadScreen';
+import { UserCard } from './UserCard';
+import { useSDK, type RoomRef } from './sdk';
+
+type RoomView = { kind: 'room' } | { kind: 'thread'; parent: ChatMessage } | { kind: 'members' };
+
+function LoggedIn() {
+	const { sdk } = useSDK();
+	const [room, setRoom] = useState<RoomRef>();
+	const [view, setView] = useState<RoomView>({ kind: 'room' });
+	const [userCard, setUserCard] = useState<string>();
+
+	const openRoom = (next: RoomRef | undefined) => {
+		setRoom(next);
+		setView({ kind: 'room' });
+		setUserCard(undefined);
+	};
+
+	const openDm = (username: string) =>
+		void sdk.rest
+			.post('/v1/im.create', { username })
+			.then(({ room: dm }) => openRoom({ rid: dm.rid, t: 'd', name: username }))
+			.catch(() => undefined);
+
+	const backToRoom = () => setView({ kind: 'room' });
+
+	if (!room) return <RoomsScreen onOpen={openRoom} />;
+
+	return (
+		<>
+			{view.kind === 'thread' && <ThreadScreen room={room} parent={view.parent} onBack={backToRoom} onOpenUser={setUserCard} />}
+			{view.kind === 'members' && <MembersScreen room={room} onBack={backToRoom} onMessage={openDm} />}
+			{view.kind === 'room' && (
+				<RoomScreen
+					room={room}
+					onBack={() => openRoom(undefined)}
+					onOpenThread={(parent) => setView({ kind: 'thread', parent })}
+					onOpenMembers={() => setView({ kind: 'members' })}
+					onOpenUser={setUserCard}
+				/>
+			)}
+			{userCard && <UserCard username={userCard} onClose={() => setUserCard(undefined)} onMessage={openDm} />}
+		</>
+	);
+}
 
 function Screens({ onExit }: { onExit: () => void }) {
 	const { status } = useAuth();
-	const [room, setRoom] = useState<RoomRef>();
 
 	return (
 		<View style={{ flex: 1, paddingTop: 64, paddingHorizontal: 16 }}>
@@ -22,7 +67,7 @@ function Screens({ onExit }: { onExit: () => void }) {
 					<LoginScreen />
 				</>
 			)}
-			{status === 'loggedIn' && (room ? <RoomScreen room={room} onBack={() => setRoom(undefined)} /> : <RoomsScreen onOpen={setRoom} />)}
+			{status === 'loggedIn' && <LoggedIn />}
 		</View>
 	);
 }
