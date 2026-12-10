@@ -60,45 +60,95 @@ export function Composer({ draft, onChangeText, onSend, onAttach, editing, onCan
 	return (
 		<View style={styles.wrapper}>
 			{editing && (
-				<TouchableOpacity onPress={onCancelEdit} activeOpacity={0.7}>
-					<Text style={styles.editing}>Editing message — tap to cancel</Text>
+				<TouchableOpacity onPress={onCancelEdit} style={styles.editingBanner} activeOpacity={0.7}>
+					<Text style={styles.editingText}>Editing — tap to cancel</Text>
 				</TouchableOpacity>
 			)}
-			<View style={styles.composer}>
-				{onAttach && (
-					<TouchableOpacity onPress={onAttach} style={styles.attach} activeOpacity={0.7}>
-						<Text style={styles.attachText}>+</Text>
-					</TouchableOpacity>
-				)}
+			<View style={[styles.frame, editing && styles.frameEditing]}>
 				<TextInput
 					value={draft}
 					onChangeText={onChangeText}
 					placeholder='Message'
+					placeholderTextColor='#9ea2a8'
 					style={styles.input}
 					multiline
 					returnKeyType='default'
 				/>
-				<TouchableOpacity
-					onPress={onSend}
-					style={[styles.sendButton, !canSend && styles.sendDisabled]}
-					activeOpacity={0.7}
-					disabled={!canSend}
-				>
-					<Text style={styles.sendText}>{editing ? 'Save' : 'Send'}</Text>
-				</TouchableOpacity>
+				<View style={styles.toolbar}>
+					<View style={styles.toolbarActions}>
+						{onAttach && (
+							<TouchableOpacity onPress={onAttach} style={styles.actionButton} activeOpacity={0.6}>
+								<Text style={styles.actionIcon}>+</Text>
+							</TouchableOpacity>
+						)}
+					</View>
+					<TouchableOpacity
+						onPress={onSend}
+						style={[styles.sendButton, !canSend && styles.sendDisabled]}
+						activeOpacity={0.7}
+						disabled={!canSend}
+					>
+						<Text style={styles.sendIcon}>▶</Text>
+					</TouchableOpacity>
+				</View>
 			</View>
 		</View>
 	);
 }
 
 const styles = StyleSheet.create({
-	wrapper: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#e4e7ea', backgroundColor: '#fff' },
-	editing: { fontSize: 12, color: '#6c727a', paddingHorizontal: 16, paddingTop: 8 },
-	composer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 12, paddingVertical: 8 },
-	attach: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#e4e7ea' },
-	attachText: { fontSize: 22, color: '#2f343d' },
-	input: { flex: 1, minHeight: 36, maxHeight: 120, borderWidth: 1, borderColor: '#cbced1', borderRadius: 20, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 8, fontSize: 16 },
-	sendButton: { height: 36, paddingHorizontal: 16, borderRadius: 18, backgroundColor: '#1d74f5', alignItems: 'center', justifyContent: 'center' },
-	sendDisabled: { opacity: 0.4 },
-	sendText: { color: '#fff', fontSize: 15, fontWeight: '600' },
+	wrapper: { paddingHorizontal: 12, paddingBottom: 8, paddingTop: 4, backgroundColor: '#fff' },
+	editingBanner: { paddingVertical: 4, paddingHorizontal: 4, marginBottom: 4 },
+	editingText: { fontSize: 12, color: '#6c727a' },
+	frame: {
+		borderWidth: 1,
+		borderColor: '#cbced1',
+		borderRadius: 4,
+		backgroundColor: '#fff',
+		overflow: 'hidden',
+	},
+	frameEditing: {
+		backgroundColor: '#fff8e0',
+		borderColor: '#ffd21f',
+	},
+	input: {
+		minHeight: 40,
+		maxHeight: 160,
+		paddingHorizontal: 12,
+		paddingTop: 10,
+		paddingBottom: 10,
+		fontSize: 15,
+		color: '#2f343d',
+	},
+	toolbar: {
+		flexDirection: 'row',
+		alignItems: 'center',
+		justifyContent: 'space-between',
+		backgroundColor: '#f2f3f5',
+		paddingHorizontal: 4,
+		paddingVertical: 4,
+	},
+	toolbarActions: {
+		flexDirection: 'row',
+		alignItems: 'center',
+		gap: 2,
+	},
+	actionButton: {
+		width: 32,
+		height: 32,
+		borderRadius: 4,
+		alignItems: 'center',
+		justifyContent: 'center',
+	},
+	actionIcon: { fontSize: 20, color: '#6c727a' },
+	sendButton: {
+		width: 32,
+		height: 32,
+		borderRadius: 4,
+		backgroundColor: '#1d74f5',
+		alignItems: 'center',
+		justifyContent: 'center',
+	},
+	sendDisabled: { opacity: 0.3 },
+	sendIcon: { fontSize: 14, color: '#fff' },
 });
