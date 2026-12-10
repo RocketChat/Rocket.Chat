@@ -1,7 +1,7 @@
-import { useContext } from 'react';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import * as UiKit from '@rocket.chat/ui-kit';
+import { useContext } from 'react';
 import { Text, View } from 'react-native';
 
 import { renderNestedBlocks } from '../../utils/renderNestedBlocks';
@@ -48,7 +48,6 @@ export function LayoutGridBlock({ block, renderer }: { block: UiKit.LayoutGridBl
 								alignItems: alignItemsFor(item.horizontal_alignment),
 							}}
 						>
-							{/* oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unavailable in web workspace */}
 							{renderNestedBlocks(renderer, [item.block], UiKit.layoutItemBlockTypes, block)}
 						</View>
 					))}

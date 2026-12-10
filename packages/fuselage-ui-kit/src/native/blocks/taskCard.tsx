@@ -1,8 +1,8 @@
-import { useContext } from 'react';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import * as UiKit from '@rocket.chat/ui-kit';
+import { useContext } from 'react';
 import { Linking, Text, View } from 'react-native';
 
 import type { BlockProps } from './layout';

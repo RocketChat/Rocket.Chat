@@ -1,6 +1,6 @@
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
-import * as UiKit from '@rocket.chat/ui-kit';
+import type * as UiKit from '@rocket.chat/ui-kit';
 import { memo, useCallback, useContext, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -41,6 +41,7 @@ const ActionsBlock = ({ block, surfaceRenderer }: ActionsBlockProps) => {
 	);
 };
 
+// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 const styles = StyleSheet.create({
 	actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 	showMore: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 4 },

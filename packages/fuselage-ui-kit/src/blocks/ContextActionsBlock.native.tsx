@@ -26,6 +26,7 @@ const ContextActionsBlock = ({ block, surfaceRenderer }: ContextActionsBlockProp
 	);
 };
 
+// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 const styles = StyleSheet.create({
 	container: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4 },
 });

@@ -1,5 +1,5 @@
-import type { ChatMessage, RoomItem } from './types';
 import { letterAvatars } from './mockAvatars';
+import type { ChatMessage, RoomItem } from './types';
 
 // EXPO_PUBLIC_CHAT_MOCK_AVATARS=real points mock avatars at a public server's real endpoints and adds a very large upload,
 // and the room and message lists grow to the size of a real account
