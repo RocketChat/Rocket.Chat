@@ -39,6 +39,7 @@ export function SidebarCollapseGroup(props: SidebarCollapseGroupProps) {
 	const { barProps, expanded, panelExpanded, panelId, titleId } = useCollapse({
 		expanded: props.expanded,
 		defaultExpanded: props.defaultExpanded,
+		noncollapsible: props.noncollapsible,
 		tabIndex: props.tabIndex,
 		onToggle: props.onToggle,
 	});
