@@ -1,0 +1,24 @@
+ee/packages/xmpp-server/.claude/skills/xmpp-spec/SKILL.md
+  s_0767c70cd56dfa::t_4f49cde4a3f0bb 60-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e9603a71a0915c56e5ea9882dcbced7c6d0e9c76",
+  "prompts": {},
+  "humans": {
+    "h_4c386397e672f4": {
+      "author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_0767c70cd56dfa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c4767ebc-36c3-4bde-8997-de7b62649be2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
