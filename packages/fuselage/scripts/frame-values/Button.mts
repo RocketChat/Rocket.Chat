@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 
 import {
+	BORDER_WIDTH,
 	buttonChrome,
 	disabledPaint,
 	kindColors,
@@ -19,18 +20,18 @@ import type { Target } from './lib/target.mts';
 import { ch, fontScale, percent, rem, size } from './lib/tokens.mts';
 import { tokens } from '../../src/tamagui.tokens.ts';
 
-const BORDER_AND_FOCUS_ROOM = 2;
-
 // The paddings are pixels, as every padding of a frame is: the stylesheet derived the block one from the height and the
 // line height, which follow the font size of the page
 const onScale = (pixels: number) =>
 	Object.hasOwn(tokens.size, `x${pixels}`) ? size(`x${pixels}` as keyof typeof tokens.size) : rem(pixels);
 
+// A frame's inset is its border plus its padding, so the padding carries the inset the design asks for less the border
+// the frame already draws. The inline inset is a step of the padding scale, the same on both sides.
 const rectangularSize = (height: number, paddingInline: keyof typeof tokens.space, lineHeight: Rem) => ({
 	minWidth: onScale(height * 2),
 	height: onScale(height),
-	paddingBlock: (height - lineHeight.pixels) / 2 - BORDER_AND_FOCUS_ROOM,
-	paddingInline: tokens.space[paddingInline] - BORDER_AND_FOCUS_ROOM,
+	paddingBlock: (height - lineHeight.pixels) / 2 - BORDER_WIDTH,
+	paddingInline: tokens.space[paddingInline] - BORDER_WIDTH,
 });
 
 const generateButton = () => {

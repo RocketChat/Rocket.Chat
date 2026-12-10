@@ -17,8 +17,9 @@
 		content: '';
 	}
 
-	// The icon is not a frame, so it takes no variant
-	&__icon {
+	// The icon is not a frame, so it takes no variant. The margin separates the icon from the label; an icon-only
+	// button carries no such class, as the margin would throw it off centre.
+	&__icon--spaced {
 		margin-inline-end: lengths.margin(4);
 	}
 
