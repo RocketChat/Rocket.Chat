@@ -52,7 +52,8 @@ const formatTime = (iso?: string) => {
 };
 
 export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
-	const { sdk, serverUrl, uid } = useSDK();
+	const { serverUrl } = useSDK();
+	const uid = useUserId();
 	const { logout } = useAuth();
 	const [rooms, setRooms] = useState<Record<string, RoomItem>>({});
 	const [loading, setLoading] = useState(true);
@@ -61,19 +62,14 @@ export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
 	const [query, setQuery] = useState('');
 	const [results, setResults] = useState<SearchResult[]>([]);
 
-	const load = useCallback(async () => {
-		let subs: Awaited<ReturnType<typeof sdk.rest.get<'/v1/subscriptions.get'>>>;
-		try {
-			subs = await sdk.rest.get('/v1/subscriptions.get', {});
-		} catch (e: unknown) {
-			if (e && typeof e === 'object' && 'status' in e) {
-				const r = e as { status: number; statusText?: string; text?: () => Promise<string> };
-				const body = typeof r.text === 'function' ? await r.text().catch(() => '') : '';
-				throw new Error(`subscriptions.get ${r.status} ${r.statusText ?? ''} ${body}`.trim());
-			}
-			throw e;
-		}
+	const getSubscriptions = useEndpoint('GET', '/v1/subscriptions.get');
+	const getRooms = useEndpoint('GET', '/v1/rooms.get');
+	const getSpotlight = useEndpoint('GET', '/v1/spotlight');
+	const createDM = useEndpoint('POST', '/v1/im.create');
+	const subscribeNotifyUser = useStream('notify-user');
 
+	const load = useCallback(async () => {
+		const subs = await getSubscriptions({});
 		const next: Record<string, RoomItem> = {};
 		for (const sub of subs.update) {
 			if (sub.open === false) continue;
@@ -81,8 +77,7 @@ export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
 		}
 		setRooms(next);
 
-		sdk.rest
-			.get('/v1/rooms.get', { updatedSince: epoch })
+		getRooms({ updatedSince: epoch })
 			.then((roomList) => {
 				const byRid = new Map(roomList.update.map((room) => [room._id, room]));
 				setRooms((current) => {
@@ -101,7 +96,7 @@ export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
 				});
 			})
 			.catch(() => undefined);
-	}, [sdk]);
+	}, [getSubscriptions, getRooms]);
 
 	useEffect(() => {
 		setLoading(true);
@@ -115,7 +110,8 @@ export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
 	}, [load]);
 
 	useEffect(() => {
-		const subs = sdk.stream('notify-user', `${uid}/subscriptions-changed`, (action, sub) => {
+		if (!uid) return;
+		const unsubSubs = subscribeNotifyUser(`${uid}/subscriptions-changed`, (action, sub) => {
 			setRooms((current) => {
 				if (action === 'removed') {
 					const { [sub.rid ?? '']: _removed, ...rest } = current;
@@ -125,7 +121,7 @@ export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
 				return { ...current, [sub.rid]: { ...item, ...current[sub.rid], unread: item.unread, title: item.title, ls: item.ls } };
 			});
 		});
-		const roomsChanged = sdk.stream('notify-user', `${uid}/rooms-changed`, (_action, room) => {
+		const unsubRooms = subscribeNotifyUser(`${uid}/rooms-changed`, (_action, room) => {
 			setRooms((current) => {
 				const previous = current[room._id];
 				if (!previous) return current;
@@ -134,10 +130,10 @@ export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
 			});
 		});
 		return () => {
-			subs.stop();
-			roomsChanged.stop();
+			unsubSubs();
+			unsubRooms();
 		};
-	}, [sdk, uid]);
+	}, [subscribeNotifyUser, uid]);
 
 	useEffect(() => {
 		const text = query.trim();
@@ -147,8 +143,7 @@ export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
 		}
 		let live = true;
 		const timer = setTimeout(() => {
-			void sdk.rest
-				.get('/v1/spotlight', { query: text })
+			void getSpotlight({ query: text })
 				.then(({ rooms: foundRooms, users }) => {
 					if (!live) return;
 					setResults([
@@ -161,7 +156,7 @@ export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
 							title: user.name || user.username,
 							avatar: userAvatarUrl(serverUrl, user.username),
 							open: () =>
-								void sdk.rest.post('/v1/im.create', { username: user.username }).then(({ room }) => onOpen({ rid: room.rid, t: 'd', name: user.username })),
+								void createDM({ username: user.username }).then(({ room }) => onOpen({ rid: room.rid, t: 'd', name: user.username })),
 						})),
 					]);
 				})
@@ -171,7 +166,7 @@ export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
 			live = false;
 			clearTimeout(timer);
 		};
-	}, [query, sdk, serverUrl, onOpen]);
+	}, [query, getSpotlight, createDM, serverUrl, onOpen]);
 
 	const sorted = useMemo(() => Object.values(rooms).sort((a, b) => b.sortKey.localeCompare(a.sortKey)), [rooms]);
 

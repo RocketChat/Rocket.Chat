@@ -50,37 +50,41 @@ function LoggedIn() {
 
 	const backToRoom = () => setView({ kind: 'room' });
 
-	if (!room) return <RoomsScreen onOpen={openRoom} />;
-
 	return (
 		<ServerProvider sdk={sdk} serverUrl={serverUrl}>
-		<UserProvider sdk={sdk} userId={uid} logout={logout}>
-			{view.kind === 'thread' && <ThreadScreen room={room} parent={view.parent} onBack={backToRoom} onOpenUser={setUserCard} />}
-			{view.kind === 'members' && <MembersScreen room={room} onBack={backToRoom} onMessage={openDm} />}
-			{view.kind === 'info' && <RoomInfoScreen room={room} onBack={backToRoom} />}
-			{view.kind === 'search' && <SearchScreen room={room} onBack={backToRoom} onOpenUser={setUserCard} />}
-			{view.kind === 'discussions' && <DiscussionsScreen room={room} onBack={backToRoom} onOpenRoom={openRoom} />}
-			{view.kind === 'notifications' && <NotificationPrefsScreen room={room} onBack={backToRoom} />}
-			{(view.kind === 'pinned' || view.kind === 'starred') && (
-				<PinnedStarredScreen room={room} mode={view.kind} onBack={backToRoom} onOpenUser={setUserCard} />
-			)}
-			{view.kind === 'room' && (
-				<RoomScreen
-					room={room}
-					onBack={() => openRoom(undefined)}
-					onOpenThread={(parent) => setView({ kind: 'thread', parent })}
-					onOpenMembers={() => setView({ kind: 'members' })}
-					onOpenInfo={() => setView({ kind: 'info' })}
-					onOpenSearch={() => setView({ kind: 'search' })}
-					onOpenPinned={() => setView({ kind: 'pinned' })}
-					onOpenStarred={() => setView({ kind: 'starred' })}
-					onOpenDiscussions={() => setView({ kind: 'discussions' })}
-					onOpenNotifications={() => setView({ kind: 'notifications' })}
-					onOpenUser={setUserCard}
-				/>
-			)}
-			{userCard && <UserCard username={userCard} onClose={() => setUserCard(undefined)} onMessage={openDm} />}
-		</UserProvider>
+			<UserProvider sdk={sdk} userId={uid} logout={logout}>
+				{!room ? (
+					<RoomsScreen onOpen={openRoom} />
+				) : (
+					<>
+						{view.kind === 'thread' && <ThreadScreen room={room} parent={view.parent} onBack={backToRoom} onOpenUser={setUserCard} />}
+						{view.kind === 'members' && <MembersScreen room={room} onBack={backToRoom} onMessage={openDm} />}
+						{view.kind === 'info' && <RoomInfoScreen room={room} onBack={backToRoom} />}
+						{view.kind === 'search' && <SearchScreen room={room} onBack={backToRoom} onOpenUser={setUserCard} />}
+						{view.kind === 'discussions' && <DiscussionsScreen room={room} onBack={backToRoom} onOpenRoom={openRoom} />}
+						{view.kind === 'notifications' && <NotificationPrefsScreen room={room} onBack={backToRoom} />}
+						{(view.kind === 'pinned' || view.kind === 'starred') && (
+							<PinnedStarredScreen room={room} mode={view.kind} onBack={backToRoom} onOpenUser={setUserCard} />
+						)}
+						{view.kind === 'room' && (
+							<RoomScreen
+								room={room}
+								onBack={() => openRoom(undefined)}
+								onOpenThread={(parent) => setView({ kind: 'thread', parent })}
+								onOpenMembers={() => setView({ kind: 'members' })}
+								onOpenInfo={() => setView({ kind: 'info' })}
+								onOpenSearch={() => setView({ kind: 'search' })}
+								onOpenPinned={() => setView({ kind: 'pinned' })}
+								onOpenStarred={() => setView({ kind: 'starred' })}
+								onOpenDiscussions={() => setView({ kind: 'discussions' })}
+								onOpenNotifications={() => setView({ kind: 'notifications' })}
+								onOpenUser={setUserCard}
+							/>
+						)}
+						{userCard && <UserCard username={userCard} onClose={() => setUserCard(undefined)} onMessage={openDm} />}
+					</>
+				)}
+			</UserProvider>
 		</ServerProvider>
 	);
 }

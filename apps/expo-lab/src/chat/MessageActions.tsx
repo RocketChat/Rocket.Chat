@@ -1,3 +1,4 @@
+import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useState } from 'react';
 import { Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -38,6 +39,7 @@ type Props = {
 
 export function MessageActions({ message, username, onClose, onReplyInThread, onQuote, onEdit }: Props) {
 	const { sdk } = useSDK();
+	const deleteMessage = useEndpoint('POST', '/v1/chat.delete');
 	const [picking, setPicking] = useState(false);
 	const mine = !!username && message.u.username === username;
 
@@ -52,7 +54,7 @@ export function MessageActions({ message, username, onClose, onReplyInThread, on
 			{
 				text: 'Delete',
 				style: 'destructive',
-				onPress: () => void sdk.rest.post('/v1/chat.delete', { roomId: message.rid, msgId: message._id }).catch(() => undefined),
+				onPress: () => void deleteMessage({ roomId: message.rid, msgId: message._id }).catch(() => undefined),
 			},
 		]);
 

@@ -1,4 +1,5 @@
 import { Button } from '@rocket.chat/fuselage';
+import { useEndpoint, useStream } from '@rocket.chat/ui-contexts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -70,7 +71,11 @@ export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenIn
 	const username = sdk.account.user?.username;
 	const headers = { 'X-User-Id': uid, 'X-Auth-Token': token };
 
-	const markRead = useCallback(() => void sdk.rest.post('/v1/subscriptions.read', { rid: room.rid }).catch(() => undefined), [sdk, room.rid]);
+	const postSubscriptionsRead = useEndpoint('POST', '/v1/subscriptions.read');
+	const subscribeRoomMessages = useStream('room-messages');
+	const subscribeNotifyRoom = useStream('notify-room');
+
+	const markRead = useCallback(() => void postSubscriptionsRead({ rid: room.rid }).catch(() => undefined), [postSubscriptionsRead, room.rid]);
 
 	const { draft, setDraft, editing, send, startEdit, cancelEdit, quote } = useComposer({
 		rid: room.rid,
@@ -89,23 +94,23 @@ export function RoomScreen({ room, onBack, onOpenThread, onOpenMembers, onOpenIn
 				setMessages((current) => upsert(current, page));
 			})
 			.catch(() => undefined);
-		const messageSub = sdk.stream('room-messages', room.rid, (message) => {
+		const unsubMessages = subscribeRoomMessages(room.rid, (message) => {
 			setMessages((current) => upsert(current, [message]));
 			markRead();
 		});
-		const deleteSub = sdk.stream('notify-room', `${room.rid}/deleteMessage`, ({ _id }) =>
+		const unsubDelete = subscribeNotifyRoom(`${room.rid}/deleteMessage`, ({ _id }) =>
 			setMessages((current) => current.filter((m) => m._id !== _id)),
 		);
-		const typingSub = sdk.stream('notify-room', `${room.rid}/typing`, (who, isTyping) =>
+		const unsubTyping = subscribeNotifyRoom(`${room.rid}/typing`, (who, isTyping) =>
 			setTyping((current) => (isTyping ? [...new Set([...current, who])] : current.filter((name) => name !== who))),
 		);
 		return () => {
 			live = false;
-			messageSub.stop();
-			deleteSub.stop();
-			typingSub.stop();
+			unsubMessages();
+			unsubDelete();
+			unsubTyping();
 		};
-	}, [sdk, room, markRead]);
+	}, [sdk, room, markRead, subscribeRoomMessages, subscribeNotifyRoom]);
 
 	const stopTyping = useCallback(() => {
 		clearTimeout(typingTimer.current);

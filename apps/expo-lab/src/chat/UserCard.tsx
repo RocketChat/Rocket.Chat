@@ -1,5 +1,6 @@
 import type { IUser } from '@rocket.chat/core-typings';
 import { Button } from '@rocket.chat/fuselage';
+import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -9,19 +10,19 @@ import { useSDK, userAvatarUrl } from './sdk';
 type Props = { username: string; onClose: () => void; onMessage: (username: string) => void };
 
 export function UserCard({ username, onClose, onMessage }: Props) {
-	const { sdk, serverUrl } = useSDK();
+	const { serverUrl } = useSDK();
+	const getUserInfo = useEndpoint('GET', '/v1/users.info');
 	const [user, setUser] = useState<Pick<IUser, 'name' | 'username' | 'status' | 'bio'>>();
 
 	useEffect(() => {
 		let live = true;
-		void sdk.rest
-			.get('/v1/users.info', { username })
+		void getUserInfo({ username })
 			.then((result) => live && setUser(result.user))
 			.catch(() => undefined);
 		return () => {
 			live = false;
 		};
-	}, [sdk, username]);
+	}, [getUserInfo, username]);
 
 	return (
 		<Modal transparent animationType='fade' onRequestClose={onClose}>
