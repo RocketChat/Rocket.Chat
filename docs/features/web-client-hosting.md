@@ -11,9 +11,8 @@ copies:
 - `vite/dist/bundle` to `public/bundle`, which the server serves as static files;
 - `vite/dist/.vite/manifest.json` to `private/vite-manifest.json`.
 
-`yarn build:ci` runs it before `meteor build`, so both end up in the server bundle. After `meteor build`, it runs
-`vite/copyPublicFiles.mjs`, which copies `public/` (symlinks followed, dotfiles skipped) to
-`bundle/programs/client`. The server serves the client's files from there, and from `public/` under `meteor run`
+`yarn build:ci` runs it before `meteor build`, so both end up in the server bundle. After `meteor build`, it copies
+`public/` to `bundle/programs/client` with `cp -RL`, following the symlinks into `node_modules`. The server serves the client's files from there, and from `public/` under `meteor run`
 (see [HTTP server](http-server.md#client-files)). The Docker images strip the source maps from that directory.
 
 Meteor still builds a `web.browser` program, but its main module (`client/meteorShell.ts`) is empty: Meteor only
