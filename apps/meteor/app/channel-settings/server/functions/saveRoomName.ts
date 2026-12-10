@@ -21,7 +21,7 @@ const updateFName = async (rid: string, displayName: string): Promise<(UpdateRes
 	return responses;
 };
 
-const updateRoomName = async (rid: string, displayName: string, slugifiedRoomName: string , shouldAlert: boolean) => {
+const updateRoomName = async (rid: string, displayName: string, slugifiedRoomName: string, shouldAlert: boolean) => {
 	// Check if the username is available
 	if (!(await checkUsernameAvailability(slugifiedRoomName))) {
 		throw new Meteor.Error('error-duplicate-handle', `A room, team or user with name '${slugifiedRoomName}' already exists`, {
@@ -85,7 +85,7 @@ export async function saveRoomName(
 	if (isDiscussion || isRoomNativeFederated(room)) {
 		update = await updateFName(rid, displayName);
 	} else {
-		update = await updateRoomName(rid, displayName, slugifiedRoomName , shouldAlert);
+		update = await updateRoomName(rid, displayName, slugifiedRoomName, shouldAlert);
 	}
 
 	if (!update) {
@@ -97,7 +97,7 @@ export async function saveRoomName(
 		void notifyOnIntegrationChangedByChannels([slugifiedRoomName]);
 	}
 
-	if (shouldAlert) {
+	if (sendMessage) {
 		await Message.saveSystemMessage('r', rid, displayName, user);
 	}
 
