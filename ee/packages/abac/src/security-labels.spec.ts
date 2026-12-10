@@ -535,7 +535,7 @@ describe('AbacService security labels', () => {
 				for (const xmppFederation of [
 					{ version: 1, role: 'remote-muc', origin: 'peer.example', muc: 'ops@peer.example' },
 					{ version: 1, role: 'host-muc', origin: 'rc.example', muc: 'lobby@conference.rc.example' },
-				]) {
+				] as const) {
 					stored = { _id: 'r1', t: 'c', securityLabels: undefined, xmppFederation };
 					expect(await decide([xml(secret)])).toEqual({ accept: true, label: secret });
 				}
