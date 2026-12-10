@@ -5,6 +5,8 @@ test.each([
 	['@guilherme.gazzo', [paragraph([mentionUser('guilherme.gazzo')])]],
 	['@guilherme.gazzo. ', [paragraph([mentionUser('guilherme.gazzo.'), plain(' ')])]],
 	['#GENERAL', [paragraph([mentionChannel('GENERAL')])]],
+	['<#general>', [paragraph([plain('<#general>')])]],
+	['!#general', [paragraph([plain('!#general')])]],
 	['@user:server.com', [paragraph([mentionUser('user:server.com')])]],
 	['@marcos.defendi:matrix.org', [paragraph([mentionUser('marcos.defendi:matrix.org')])]],
 	['@username@example.com', [paragraph([mentionUser('username@example.com')])]],
