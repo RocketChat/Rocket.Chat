@@ -39,6 +39,7 @@ const createSchedulerStub = (): jest.Mocked<SearchIndexScheduler> => ({
 	start: jest.fn(),
 	stop: jest.fn(),
 	requestCatchUp: jest.fn(),
+	requestCatchUpBetweenBackfill: jest.fn(),
 	noteRoomActivity: jest.fn(),
 	resumeAfterFull: jest.fn(),
 	focusRoom: jest.fn(),
@@ -152,8 +153,30 @@ describe('createSearchIndexRuntime', () => {
 		runtime.onReconnect();
 		runtime.onRoomKeyReady('r1');
 
-		expect(schedulers[0].scheduler.requestCatchUp).toHaveBeenCalledTimes(1);
+		expect(schedulers[0].scheduler.requestCatchUpBetweenBackfill).toHaveBeenCalledTimes(1);
 		expect(schedulers[0].scheduler.retryPendingDecrypt).toHaveBeenCalledWith('r1');
+	});
+
+	it('removes a room through the new scheduler after a restart, once the old one ended its request in flight', async () => {
+		const { schedulers, runtime } = stubRuntime(backendA);
+		await runtime.whenSettled();
+		let endRequest: (room: string | undefined) => void = () => undefined;
+		schedulers[0].scheduler.stop.mockReturnValue(
+			new Promise((resolve) => {
+				endRequest = resolve;
+			}),
+		);
+
+		runtime.restartScheduler();
+		const removed = runtime.onRoomRemoved('r1');
+		await Promise.resolve();
+		expect(schedulers[0].scheduler.removeRoom).not.toHaveBeenCalled();
+
+		endRequest('r1');
+		await removed;
+
+		expect(schedulers).toHaveLength(2);
+		expect(schedulers[1].scheduler.removeRoom).toHaveBeenCalledWith('r1');
 	});
 
 	it('passes a change of the room list to the scheduler of the open index, and does nothing with no index open', () => {

@@ -51,8 +51,13 @@ export type SearchIndexScheduler = {
 	 * that this scheduler sent (`undefined` when it sent none).
 	 */
 	stop(): Promise<string | undefined>;
-	/** Catches up the rooms again (every room when none is given), for example after a reconnect. */
+	/** Catches up the rooms again (every room when none is given), before any backfill page. */
 	requestCatchUp(rids?: string[]): void;
+	/**
+	 * Catches up every room again, taking turns with the backfill pages, after a reconnect. A reconnect can come many
+	 * times a day, and with many rooms the catch-ups alone take hours.
+	 */
+	requestCatchUpBetweenBackfill(): void;
 	/** Reads the room list again after it changed. A room with new activity gets a catch-up, also while a backfill runs. */
 	noteRoomActivity(): void;
 	/** Starts the run again after a full index stopped it, when the user changed the rooms or asked for one. */
@@ -201,6 +206,8 @@ export const createSearchIndexScheduler = ({
 	/** Removed rooms that were then absent from the room list: when one comes back, the user joined it again. */
 	const absentAfterRemoval = new Set<string>();
 	const activityPending = new Map<string, number>();
+	/** Rooms whose catch-up a reconnect asked for in the activity queue: the rooms are not caught up until it runs. */
+	const reconnectCatchUp = new Set<string>();
 	let activityMarks = 0;
 	/** True after a catch-up that activity asked for: the next turn goes to a backfill page, if one waits. */
 	let lastJobFromActivity = false;
@@ -345,6 +352,7 @@ export const createSearchIndexScheduler = ({
 				if (activityMark === undefined) continue;
 				if ((await backend.getRoomState(rid))?.lastUpdate !== undefined) return { kind: 'catch-up', rid, fromActivity: true, activityMark };
 				activityPending.delete(rid);
+				reconnectCatchUp.delete(rid);
 			}
 		}
 
@@ -398,6 +406,7 @@ export const createSearchIndexScheduler = ({
 		if (kind === 'catch-up') {
 			if (result.done) {
 				catchUpPending.delete(rid);
+				reconnectCatchUp.delete(rid);
 				if (activityMark !== undefined && activityPending.get(rid) === activityMark) activityPending.delete(rid);
 			}
 			return result.rateLimit;
@@ -419,6 +428,7 @@ export const createSearchIndexScheduler = ({
 		noKeyWait.delete(rid);
 		seenActivity.delete(rid);
 		activityPending.delete(rid);
+		reconnectCatchUp.delete(rid);
 		focusOrder = focusOrder.filter((focused) => focused !== rid);
 		// The user left the room: the next refresh that lists it again sees that the user joined it again.
 		if (!getRooms().some((room) => room.rid === rid)) absentAfterRemoval.add(rid);
@@ -573,6 +583,7 @@ export const createSearchIndexScheduler = ({
 		seenActivity.clear();
 		absentAfterRemoval.clear();
 		activityPending.clear();
+		reconnectCatchUp.clear();
 		lastJobFromActivity = false;
 		visitedThisPass = new Set();
 		focusOrder = [];
@@ -593,6 +604,15 @@ export const createSearchIndexScheduler = ({
 		},
 
 		requestCatchUp,
+
+		requestCatchUpBetweenBackfill() {
+			if (!started) return;
+			for (const { rid } of rooms()) {
+				activityPending.set(rid, ++activityMarks);
+				reconnectCatchUp.add(rid);
+			}
+			wake();
+		},
 
 		resumeAfterFull() {
 			if (haltedFull) start();
@@ -638,7 +658,7 @@ export const createSearchIndexScheduler = ({
 
 		getProgress: () => progress,
 
-		isCaughtUp: () => !rooms().some(({ rid }) => catchUpPending.has(rid)),
+		isCaughtUp: () => !rooms().some(({ rid }) => catchUpPending.has(rid) || reconnectCatchUp.has(rid)),
 
 		subscribe(listener) {
 			listeners.add(listener);

@@ -874,6 +874,27 @@ describe('createSearchIndexScheduler', () => {
 			await scheduler.stop();
 		});
 
+		it('takes turns between the catch-ups of a reconnect and the backfill pages, and is caught up after them', async () => {
+			const { scheduler, backend, requests } = await setup({ rooms: twoRooms, messagesPerRoom: 100 });
+			for (const { rid } of twoRooms) await backend.setRoomState(rid, { lastUpdate: NOW - HOUR, backfillDone: false });
+			scheduler.start();
+			await jest.advanceTimersByTimeAsync(4 * (REQUEST_MS + PAUSE_MS));
+			expect(scheduler.isCaughtUp()).toBe(true);
+
+			const sent = requests.length;
+			scheduler.requestCatchUpBetweenBackfill();
+			expect(scheduler.isCaughtUp()).toBe(false);
+			await jest.advanceTimersByTimeAsync(4 * (REQUEST_MS + PAUSE_MS));
+
+			// A backfill page reads older messages (`previous`), a catch-up newer ones (`next`).
+			const backfillPages = requests.slice(sent).filter(({ params }) => params.previous);
+			expect(backfillPages.length).toBeGreaterThan(0);
+			await jest.advanceTimersByTimeAsync(10 * (REQUEST_MS + PAUSE_MS));
+			expect(scheduler.isCaughtUp()).toBe(true);
+
+			scheduler.stop();
+		});
+
 		it('shows the back-off while it waits after an error outside a request', async () => {
 			const { scheduler, backend, onError } = await setup({ rooms: twoRooms });
 			jest.spyOn(backend, 'getRoomState').mockRejectedValueOnce(new Error('index busy'));

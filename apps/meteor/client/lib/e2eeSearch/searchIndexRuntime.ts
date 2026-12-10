@@ -406,7 +406,7 @@ export const createSearchIndexRuntime = ({
 		onReconnect: () => {
 			if (!scheduler) return;
 			if (recordsSync && catchUpStartedAt === undefined) catchUpStartedAt = now();
-			scheduler.requestCatchUp();
+			scheduler.requestCatchUpBetweenBackfill();
 		},
 		requestRoomCatchUp(rid) {
 			scheduler?.resumeAfterFull();
@@ -445,7 +445,9 @@ export const createSearchIndexRuntime = ({
 
 			// Sends the queued documents first, so the remove also takes the ones of this room.
 			await writer.flush();
-			// The index closed or another one opened during the flush: this removal was for the index that closed.
+			// A restart of the scheduler waits for the request in flight: a page of the room must not land after the remove.
+			await restarting;
+			// The index closed or another one opened meanwhile: this removal was for the index that closed.
 			if (backend !== current) return;
 			if (scheduler) {
 				await scheduler.removeRoom(rid);
