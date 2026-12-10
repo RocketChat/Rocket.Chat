@@ -30,6 +30,13 @@ for (const story of stories as any[]) {
 		const storybookRoot = page.locator('#storybook-root');
 		await storybookRoot.waitFor({ state: 'visible' });
 
+		// `storybook-addon-pseudo-states` forces the hover, active and focus cells a few ticks after the story shows.
+		await page.waitForFunction(
+			() =>
+				!document.querySelector("[data-variation~='hover'], [data-variation~='active'], [data-variation~='focus']") ||
+				document.querySelector("[class*='pseudo-']"),
+		);
+
 		await expect(page).toHaveScreenshot(`${story.id}.png`, {
 			fullPage: true,
 			animations: 'disabled',
