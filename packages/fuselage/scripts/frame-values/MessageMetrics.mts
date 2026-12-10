@@ -29,7 +29,7 @@ export default [
 	},
 	{
 		file: component('MessageMetricsItem/MessageMetricsItemLabel.tsx'),
-		generate: () => constant('messageMetricsItemLabelFrame', textPart({ display: 'block' })),
+		generate: () => constant('messageMetricsItemLabelFrame', textPart({ color: themed('font-secondary-info'), display: 'block' })),
 	},
 	{
 		file: component('MessageMetricsItem/MessageMetricsItemAvatarRow.tsx'),

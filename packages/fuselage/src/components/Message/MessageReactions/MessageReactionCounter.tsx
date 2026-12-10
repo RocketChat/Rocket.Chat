@@ -20,6 +20,7 @@ const messageReactionCounterFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'div',
+	color: '$rcx-font-secondary-info',
 	marginInline: 2,
 } as const;
 

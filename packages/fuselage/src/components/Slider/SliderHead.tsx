@@ -60,7 +60,11 @@ export const SliderHead = ({ state, labelProps, outputProps, label, showOutput =
 	return (
 		<>
 			{label ? (
-				<SliderHeadFrame orientation={state.orientation} className={`rcx-slider__head rcx-slider__head--${state.orientation}`}>
+				<SliderHeadFrame
+					orientation={state.orientation}
+					className={`rcx-slider__head rcx-slider__head--${state.orientation}`}
+					render={<div />}
+				>
 					<Label id={labelProps.id} htmlFor={labelProps.htmlFor} onClick={labelProps.onClick as LabelProps['onClick']}>
 						{label}
 					</Label>

@@ -24,6 +24,7 @@ const statesSubtitleFrame = {
 	margin: 0,
 	padding: 0,
 	textAlign: 'center',
+	color: '$rcx-font-secondary-info',
 	marginBlockEnd: '$space.x24',
 	fontSize: '1rem',
 	lineHeight: '1.5rem',

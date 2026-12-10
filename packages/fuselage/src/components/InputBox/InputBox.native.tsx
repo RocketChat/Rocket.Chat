@@ -4,15 +4,11 @@ import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import { styled, View as TamaguiView } from '@tamagui/core';
 import { isValidElement, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View, useColorScheme } from 'react-native';
 import type { KeyboardTypeOptions } from 'react-native';
 
 import type { InputBoxContract } from './InputBox.contract';
 import { mapPressHandlers } from '../../helpers/mapPressHandlers';
-
-const font = fontTokens.light;
-const stroke = strokeTokens.light;
-const surface = surfaceTokens.light;
 
 export type InputBoxProps = InputBoxContract & {
 	type?: 'text' | 'password' | 'number' | 'email' | 'url' | 'tel' | 'search' | 'textarea';
@@ -85,6 +81,12 @@ function InputBox({
 	disabled,
 	invisible,
 }: InputBoxProps) {
+	const scheme = useColorScheme();
+	const theme = scheme === 'dark' ? 'dark' : 'light';
+	const font = fontTokens[theme];
+	const stroke = strokeTokens[theme];
+	const surface = surfaceTokens[theme];
+
 	const [focused, setFocused] = useState(false);
 	const multiline = type === 'textarea';
 	let borderColor: string = stroke.light;

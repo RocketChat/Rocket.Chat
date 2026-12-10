@@ -21,6 +21,7 @@ const footerFrame = {
 	render: 'div',
 	justifyContent: 'end',
 	margin: '$space.x24',
+	color: '$rcx-font-default',
 } as const;
 
 const footerJustify = {

@@ -28,6 +28,7 @@ const linkFrame = {
 	lineHeight: '1.25rem',
 	fontWeight: '500',
 	letterSpacing: 0,
+	color: '$rcx-font-info',
 } as const;
 
 // end of generated

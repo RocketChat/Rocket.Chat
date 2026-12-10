@@ -90,6 +90,7 @@ const generateHeaderText = () =>
 				flexShrink: 1,
 				overflow: 'hidden',
 				textOverflow: 'ellipsis',
+				color: themed('font-default'),
 			}),
 		),
 	);
@@ -143,7 +144,7 @@ const generateContentScroller = () => constant('contentFrame', webDefaults({ ren
 
 const generateContent = () =>
 	[
-		constant('contentWrapperFrame', textFrame(webDefaults({ render: 'div', marginInline: gutter }))),
+		constant('contentWrapperFrame', textFrame(webDefaults({ render: 'div', color: themed('font-default'), marginInline: gutter }))),
 		constant('contentWrapperFill', { height: percent(100), paddingBlockEnd: space('x16') }),
 	].join('\n\n');
 
@@ -151,7 +152,7 @@ const generateFooter = () =>
 	[
 		constant(
 			'footerFrame',
-			textFrame(webDefaults({ render: 'div', display: 'flex', justifyContent: 'end', alignItems: 'center', margin: gutter })),
+			textFrame(webDefaults({ render: 'div', display: 'flex', justifyContent: 'end', alignItems: 'center', margin: gutter, color: themed('font-default') })),
 		),
 		constant('footerJustify', { 'end': {}, 'space-between': { justifyContent: 'space-between' } }),
 	].join('\n\n');

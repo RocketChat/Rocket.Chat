@@ -14,6 +14,7 @@ export type StatesSuggestionListItemProps = WebInteractiveListItemProps<StatesPa
 const statesSuggestionListItemFrame = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
+	color: '$rcx-font-info',
 	display: 'inline',
 	marginInlineStart: -4,
 } as const;
@@ -38,7 +39,9 @@ const StatesSuggestionListItem = (props: StatesSuggestionListItemProps) => (
 		tabIndex={props.tabIndex}
 		className={prependClassName(props.className, 'rcx-states__list-item')}
 	>
-		<StatesSuggestionListItemFrame className='rcx-states__list-item-wrapper'>{props.children}</StatesSuggestionListItemFrame>
+		<StatesSuggestionListItemFrame className='rcx-states__list-item-wrapper' render={<span />}>
+			{props.children}
+		</StatesSuggestionListItemFrame>
 	</li>
 );
 

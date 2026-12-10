@@ -15,6 +15,7 @@ export type MessageBlockProps = WebInteractiveDivProps<MessageBlockContract>;
 const messageBlockFrame = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
+	color: '$rcx-font-default',
 	display: 'flex',
 	flexDirection: 'column',
 } as const;

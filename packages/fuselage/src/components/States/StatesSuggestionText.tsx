@@ -15,6 +15,7 @@ export type StatesSuggestionTextProps = WebInteractiveDivProps<StatesPartContrac
 const statesSuggestionTextFrame = {
 	whiteSpace: 'inherit',
 	wordWrap: 'inherit',
+	color: '$rcx-font-secondary-info',
 	display: 'block',
 } as const;
 

@@ -25,7 +25,11 @@ const SelectFieldFrame = styled(View, { ...selectFieldFrame });
 
 /** The part of a multiple select that holds its values and its control. */
 function SelectField({ children }: SelectFieldProps) {
-	return <SelectFieldFrame className='rcx-box rcx-box--full rcx-select__field'>{children}</SelectFieldFrame>;
+	return (
+		<SelectFieldFrame className='rcx-box rcx-box--full rcx-select__field' render={<div />}>
+			{children}
+		</SelectFieldFrame>
+	);
 }
 
 export default SelectField;
