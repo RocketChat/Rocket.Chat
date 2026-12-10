@@ -25,12 +25,21 @@ export const normalizeSvg = (xml: string) =>
 	});
 
 // REST rooms and message authors carry no avatarETag, so the content type of the avatar URL tells a default (SVG) from an upload.
+// The avatar endpoint reads auth from rc_uid/rc_token query params, not X-User-Id/X-Auth-Token headers.
+const authUrl = (url: string, headers?: Record<string, string>) => {
+	if (!headers) return url;
+	const uid = headers['X-User-Id'];
+	const token = headers['X-Auth-Token'];
+	if (!uid || !token) return url;
+	const sep = url.includes('?') ? '&' : '?';
+	return `${url}${sep}rc_uid=${encodeURIComponent(uid)}&rc_token=${encodeURIComponent(token)}`;
+};
+
 const svgByUrl = new Map<string, Promise<string | undefined>>();
-const loadSvg = (url: string, headers?: Record<string, string>) => {
-	const key = headers ? `${url}\0${headers['X-User-Id'] ?? ''}` : url;
-	let known = svgByUrl.get(key);
+const loadSvg = (url: string) => {
+	let known = svgByUrl.get(url);
 	if (!known) {
-		known = fetch(url, headers ? { headers } : undefined)
+		known = fetch(url)
 			.then(async (r) => {
 				const type = r.headers.get('content-type') ?? '';
 				if (!type.includes('svg')) {
@@ -42,7 +51,7 @@ const loadSvg = (url: string, headers?: Record<string, string>) => {
 				return normalizeSvg(trimSvg(xml));
 			})
 			.catch(() => undefined);
-		svgByUrl.set(key, known);
+		svgByUrl.set(url, known);
 	}
 	return known;
 };
@@ -72,22 +81,23 @@ type Props = { url: string; size?: Size; rounded?: boolean; headers?: Record<str
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function AppAvatar({ url, size = 'x36', rounded = false, headers }: Props) {
 	const local = url.startsWith('data:');
+	const src = local ? url : authUrl(url, headers);
 	const [state, setState] = useState<{ xml?: string; done: boolean }>({ done: false });
 
 	useEffect(() => {
 		if (local) return;
 		let live = true;
 		setState({ done: false });
-		void loadSvg(url, headers).then((xml) => live && setState({ xml, done: true }));
+		void loadSvg(src).then((xml) => live && setState({ xml, done: true }));
 		return () => {
 			live = false;
 		};
-	}, [url, local, headers]);
+	}, [src, local]);
 
 	if (local || (state.done && !state.xml)) {
 		return (
 			<Slot size={size} rounded={rounded}>
-				<Image source={{ uri: url, headers }} style={{ width: px[size], height: px[size] }} />
+				<Image source={{ uri: src }} style={{ width: px[size], height: px[size] }} />
 			</Slot>
 		);
 	}
