@@ -70,8 +70,9 @@ declares.
 
 `fuselage-tokens` does not know Tamagui. Fuselage's `scripts/generate-tamagui-tokens.mts` reads the JSON files and
 writes what the config takes from them to `src/tamagui.tokens.ts` and `src/styles/tamagui-tokens.css`: the `space`,
-`size`, `radius` and `zIndex` tokens, a media query per breakpoint, the type scale, and the themes made from Fuselage's
-palette. The rules for that mapping, and for the components built on the config, are in
+`size`, `radius` and `zIndex` tokens, a media query per breakpoint, the type scale, the motion durations and easings,
+and the themes made from Fuselage's palette. The type scale and the motion are not Tamagui tokens: a frame states their
+values, which the frame-value helpers `fontScale()`, `duration()` and `easing()` write. The rules for that mapping, and for the components built on the config, are in
 [fuselage-tamagui-components.md](../frontend/fuselage-tamagui-components.md).
 
 ## Adding a token
