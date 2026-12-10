@@ -350,9 +350,10 @@ export const IconAndLabel: Story = {
 			description: {
 				story:
 					'How a leading icon pairs with a label at every size.\n\n' +
-					'**The rule.** The icon canvas is sized to the label\u2019s line-height, so it scales with the button: 20px on the 40px and 48px buttons, 16px on the 32px and 28px ones. The gap between icon and label is a constant 4px and does **not** scale. The inset on the icon side is 2px tighter than the inset on the label side, so the icon reads as optically centred.\n\n' +
+					'**The rule.** The icon canvas is sized to the label\u2019s line-height, so it scales with the button: 20px on the 40px and 48px buttons, 16px on the 32px and 28px ones. The gap between icon and label is a constant 4px and does **not** scale. The inset is the same on both sides \u2014 8px on the 28px button, 12px on the 32px, 16px on the 40px and 24px on the 48px \u2014 so the icon canvas starts exactly where a label would.\n\n' +
 					'**Reading the overlay.** The dashed red box is the icon canvas \u2014 note it is the canvas, not the glyph, which sits inside it. The pale band to its right is the 4px gap.\n\n' +
-					'`mini` and `tiny` are not shown: they accept a `size` value but have no rectangular styles, so they fall back to the default box. They are only defined as squares.',
+					'`mini` and `tiny` are not shown: they accept a `size` value but have no rectangular styles, so they fall back to the default box. They are only defined as squares.\n\n' +
+					'`icon only` at `large` is a 40px square rather than 48px: `buttonSquares` defines no `large-square`, so it falls back to the base square. That gap predates this change.',
 			},
 		},
 	},
