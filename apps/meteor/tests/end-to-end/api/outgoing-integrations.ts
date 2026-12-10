@@ -10,7 +10,7 @@ import { updatePermission } from '../../data/permissions.helper';
 import { createRoom, deleteRoom } from '../../data/rooms.helper';
 import { password } from '../../data/user';
 import type { TestUser } from '../../data/users.helper';
-import { createUser, deleteUser, login } from '../../data/users.helper';
+import { createUser, deleteUser, deleteUserIfExists, login } from '../../data/users.helper';
 
 describe('[Outgoing Integrations]', () => {
 	let integrationCreatedByAnUser: IIntegration;
@@ -956,7 +956,10 @@ describe('[Outgoing Integrations]', () => {
 			)._id;
 		});
 
-		after(() => removeIntegration(integrationId, 'outgoing'));
+		after(async () => {
+			await removeIntegration(integrationId, 'outgoing');
+			await deleteUserIfExists(deletedUser);
+		});
 
 		it('should disable the integrations listening on the deleted username', async () => {
 			await deleteUser(deletedUser);
