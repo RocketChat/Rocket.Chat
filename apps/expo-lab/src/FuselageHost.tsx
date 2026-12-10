@@ -24,10 +24,10 @@ export function FuselageHost({ title, onBack, children }: Props) {
 			<View style={{ flex: 1, paddingTop: 64, paddingHorizontal: 16 }}>
 				{onBack ? (
 					<Pressable onPress={onBack} testID='back'>
-						<Text style={{ fontSize: 16, paddingBottom: 4, color: theme.text }}>{`< Back  ${title}`}</Text>
+						<Text style={{ fontSize: 16, paddingBottom: 4, color: theme.font.default }}>{`< Back  ${title}`}</Text>
 					</Pressable>
 				) : (
-					<Text style={{ fontSize: 18, fontWeight: '700', paddingBottom: 8, color: theme.text }}>{title}</Text>
+					<Text style={{ fontSize: 18, fontWeight: '700', paddingBottom: 8, color: theme.font.default }}>{title}</Text>
 				)}
 				{children}
 			</View>
