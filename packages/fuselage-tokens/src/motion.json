@@ -1,0 +1,12 @@
+{
+	"motion": {
+		"duration": {
+			"short": { "value": 180, "type": "time" },
+			"medium": { "value": 230, "type": "time" },
+			"long": { "value": 300, "type": "time" }
+		},
+		"easing": {
+			"standard": { "value": [0.25, 0.1, 0.25, 1], "type": "cubicBezier" }
+		}
+	}
+}

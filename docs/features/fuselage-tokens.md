@@ -18,8 +18,9 @@ A token belongs to one category, the first segment of its path.
   `dark` most values are hex of their own, and some refer to another dark color. A key is named within its category
   and may leave the role implied: in `status`, `info` is the background of an info status and `font-on-info` the text
   on it.
-- **Scales** (`spacing`, `size`, `border`, `zIndex`, `breakpoints`, `typography`): the lengths in pixels, the stacking
-  layers, the breakpoints with their columns and gutters, the font families and the type scale. They have no theme.
+- **Scales** (`spacing`, `size`, `border`, `zIndex`, `breakpoints`, `typography`, `motion`): the lengths in pixels, the
+  stacking layers, the breakpoints with their columns and gutters, the font families and the type scale, and the
+  durations and easings of a transition. They have no theme.
 
 ## Paths
 
@@ -36,8 +37,10 @@ The built files drop the category, and resolve every reference to its value:
 - `dist/status.scss` is one flat map, `$status`, keyed `<theme>-<key>` in kebab case: `'light-info'`, and
   `'light-background-primary-default'` in `$button`.
 
-In the JSON files a color is a hex string, of eight digits when it is translucent, and a length is a number of pixels.
-In the SCSS maps, `size` and the border radii are in `rem`, and `spacing` and the border widths are in `px`.
+In the JSON files a color is a hex string, of eight digits when it is translucent, a length is a number of pixels, a
+duration is a number of milliseconds and an easing is the four numbers of a cubic Bézier. In the SCSS maps, `size` and
+the border radii are in `rem`, `spacing` and the border widths are in `px`, a duration is in seconds and an easing is a
+`cubic-bezier()`.
 
 An eight-digit hex rounds the alpha to a step of 1/255, so a translucent color differs slightly between the two
 formats: `rgba(47, 52, 61, 0.5)` in a source stays as written in the SCSS maps, and is `#2f343d80` in the JSON, an
@@ -76,6 +79,9 @@ palette. The rules for that mapping, and for the components built on the config,
 - A color for a new role goes into its specialized category, in the three themes, as a reference to a base color
   where one fits. For Fuselage to write it, its name is added to Fuselage's palette, and `generate:palette` and
   `generate:tamagui-tokens` are run again.
+- A duration goes into `motion.duration` in milliseconds, with the type `time`, and an easing into `motion.easing` as
+  the four numbers of a cubic Bézier, with the type `cubicBezier`. The types make the SCSS build write seconds and
+  `cubic-bezier()`.
 - A length or a layer goes into its scale, in pixels. The SCSS build writes `rem` where a stylesheet reads `rem`, and
   Fuselage's generator does the same for its Tamagui config.
 - Adding a token is a `minor` change of `@rocket.chat/fuselage-tokens`. Renaming or removing one breaks whoever reads
