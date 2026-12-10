@@ -1,12 +1,10 @@
-import type { HTMLAttributes, RefAttributes } from 'react';
-
 import { cx } from '../../helpers/composeClassNames';
-import { ItemGroup } from '../Item';
+import { ItemGroup, type ItemGroupProps } from '../Item';
 
-export type SidepanelListProps = HTMLAttributes<HTMLDivElement> & RefAttributes<HTMLDivElement>;
+export type SidepanelListProps = Omit<ItemGroupProps, 'is'>;
 
-function SidepanelList({ className, ...props }: SidepanelListProps) {
-	return <ItemGroup role='list' {...(props as Omit<SidepanelListProps, 'is'>)} className={cx('rcx-sidepanel-list', className)} />;
+function SidepanelList({ className, insetBlock = 'sm', ...props }: SidepanelListProps) {
+	return <ItemGroup role='list' {...props} insetBlock={insetBlock} className={cx('rcx-sidepanel-list', className)} />;
 }
 
 export default SidepanelList;

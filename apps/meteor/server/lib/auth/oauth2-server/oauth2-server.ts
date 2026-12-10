@@ -1,11 +1,11 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
+
 import type { IUser } from '@rocket.chat/core-typings';
-import { nodeHandler } from '@rocket.chat/http-router';
+import { mountNodeHandler, nodeHandler } from '@rocket.chat/http-router';
 import { Logger } from '@rocket.chat/logger';
 import { OAuthAccessTokens, Users } from '@rocket.chat/models';
 import type { NextFunction, Request, Response } from 'express';
-import type express from 'express';
 import rateLimit from 'express-rate-limit';
-import { WebApp } from 'meteor/webapp';
 
 import { registerOAuthClient } from './registerOAuthClient';
 import { isPlainObject } from '../../../../lib/utils/isPlainObject';
@@ -117,7 +117,23 @@ API.v1.addAuthMethod((routeContext) => {
 	return oAuth2ServerAuth({ authorization, accessToken });
 });
 
-(WebApp.connectHandlers as unknown as ReturnType<typeof express>).use(oauth2server.app);
+/**
+ * Serves the OAuth2 server under the path prefix. Call it after passport is mounted: without a prefix, passport sees the
+ * `/oauth` requests first and hands them on.
+ */
+export const mountOAuth2Server = (): void => {
+	const handle: (req: IncomingMessage, res: ServerResponse, next: (err?: unknown) => void) => unknown = oauth2server.app;
+	mountNodeHandler(
+		httpApp,
+		(req, res, next) => {
+			// browser clients of the OAuth2 server may call it from any origin
+			res.setHeader('Access-Control-Allow-Origin', '*');
+			return handle(req, res, next);
+		},
+		{ prefix: __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '', paths: ['/oauth'] },
+	);
+};
+
 httpApp.get(
 	'/.well-known/oauth-authorization-server/*',
 	nodeHandler(nodeLoggerMiddleware(new Logger('OAuth'))),

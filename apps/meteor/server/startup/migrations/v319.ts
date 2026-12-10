@@ -7,7 +7,7 @@ addMigration({
 	name: 'Remove "pdfTranscriptRequested" index from LivechatRooms collection',
 	async up() {
 		try {
-			await LivechatRooms.col.dropIndex('pdfTranscriptRequested_1');
+			await LivechatRooms.dropIndex('pdfTranscriptRequested_1');
 		} catch {
 			console.error('Error dropping index');
 		}

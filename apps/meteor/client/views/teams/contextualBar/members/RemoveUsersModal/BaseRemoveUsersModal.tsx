@@ -17,6 +17,7 @@ export type BaseRemoveUsersModalProps = {
 	onConfirm: (deletedRooms: { [key: string]: Serialized<IRoom> }) => void;
 	currentStep?: string;
 	rooms?: (Serialized<IRoom> & { isLastOwner?: boolean })[];
+	teamRoomId: IRoom['_id'];
 	username?: string;
 };
 
@@ -26,6 +27,7 @@ const BaseRemoveUsersModal = ({
 	onConfirm,
 	rooms,
 	currentStep = rooms?.length === 0 ? STEPS.CONFIRM_DELETE : STEPS.LIST_ROOMS,
+	teamRoomId,
 	username,
 }: BaseRemoveUsersModalProps) => {
 	const [step, setStep] = useState(currentStep);
@@ -35,15 +37,16 @@ const BaseRemoveUsersModal = ({
 	const onContinue = useStableCallback(() => setStep(STEPS.CONFIRM_DELETE));
 	const onReturn = useStableCallback(() => setStep(STEPS.LIST_ROOMS));
 
-	const canViewUserRooms = usePermission('view-all-team-channels');
+	const canViewUserRooms = usePermission('view-all-team-channels', teamRoomId);
 
 	const eligibleRooms = rooms?.filter(({ isLastOwner }) => !isLastOwner);
 
 	const onChangeRoomSelection = useCallback((room: Serialized<IRoom>) => {
 		setSelectedRooms((selectedRooms) => {
 			if (selectedRooms[room._id]) {
-				delete selectedRooms[room._id];
-				return { ...selectedRooms };
+				const next = { ...selectedRooms };
+				delete next[room._id];
+				return next;
 			}
 			return { ...selectedRooms, [room._id]: room };
 		});

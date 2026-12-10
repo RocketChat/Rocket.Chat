@@ -34,8 +34,10 @@ import { QuickActionsEnum } from '../../../../lib/quickActions';
 
 export const useQuickActions = (): {
 	quickActions: QuickActionsActionConfig[];
-	actionDefault: (actionId: string) => void;
+	actionDefault: (actionId: QuickActionsEnum) => void;
 } => {
+	'use no memo';
+
 	const room = useOmnichannelRoom();
 	const setModal = useSetModal();
 	const router = useRouter();
@@ -186,7 +188,7 @@ export const useQuickActions = (): {
 		},
 	});
 
-	const handleAction = useStableCallback(async (id: string) => {
+	const handleAction = useStableCallback(async (id: QuickActionsEnum) => {
 		switch (id) {
 			case QuickActionsEnum.MoveQueue:
 				setModal(
@@ -201,7 +203,7 @@ export const useQuickActions = (): {
 			case QuickActionsEnum.TranscriptPDF:
 				handleSendTranscriptPDF();
 				break;
-			case QuickActionsEnum.TranscriptEmail:
+			case QuickActionsEnum.TranscriptEmail: {
 				const visitorEmail = await getVisitorEmail();
 
 				if (!visitorEmail) {
@@ -220,12 +222,13 @@ export const useQuickActions = (): {
 					/>,
 				);
 				break;
+			}
 			case QuickActionsEnum.ChatForward:
 				setModal(
 					<ForwardChatModal room={room} showIdleAgents={idleAgentsAllowedForForwarding} onForward={forwardChat} onCancel={closeModal} />,
 				);
 				break;
-			case QuickActionsEnum.CloseChat:
+			case QuickActionsEnum.CloseChat: {
 				const email = await getVisitorEmail();
 				setModal(
 					room.departmentId ? (
@@ -235,6 +238,7 @@ export const useQuickActions = (): {
 					),
 				);
 				break;
+			}
 			case QuickActionsEnum.OnHoldChat:
 				setModal(
 					<PlaceChatOnHoldModal
@@ -273,7 +277,7 @@ export const useQuickActions = (): {
 	const canPlaceChatOnHold = Boolean(manualOnHoldAllowed && canRoomBePlacedOnHold && (!restrictedOnHold || canAgentPlaceOnHold));
 	const isRoomOverMacLimit = useIsRoomOverMacLimit(room);
 
-	const hasPermissionButtons = (id: string): boolean => {
+	const hasPermissionButtons = (id: QuickActionsEnum): boolean => {
 		switch (id) {
 			case QuickActionsEnum.MoveQueue:
 				return !isRoomOverMacLimit && !!roomOpen && canMoveQueue;
@@ -308,7 +312,7 @@ export const useQuickActions = (): {
 		})
 		.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
-	const actionDefault = useStableCallback((actionId: string) => {
+	const actionDefault = useStableCallback((actionId: QuickActionsEnum) => {
 		handleAction(actionId);
 	});
 

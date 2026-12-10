@@ -1,4 +1,4 @@
-import { Box, Pagination, type TableColumnWidth, Text } from '@rocket.chat/fuselage';
+import { Pagination, type TableColumnWidth, Text } from '@rocket.chat/fuselage';
 import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
 import {
@@ -9,51 +9,64 @@ import {
 	GenericTableHeaderCell,
 	GenericTableLoadingTable,
 	GenericTableRow,
+	usePaginatedQuery,
 	usePagination,
 	useSort,
 	GenericNoResults,
 	links,
+	GenericError,
 } from '@rocket.chat/ui-client';
-import { useTranslation, useEndpoint } from '@rocket.chat/ui-contexts';
-import { hashKey, useQuery } from '@tanstack/react-query';
+import { useEndpoint } from '@rocket.chat/ui-contexts';
+import { hashKey } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import AddManager from './AddManager';
 import RemoveManagerButton from './RemoveManagerButton';
 import FilterByText from '../../../components/FilterByText';
-import GenericError from '../../../components/GenericError';
+import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
 import { omnichannelQueryKeys } from '../../../lib/queryKeys';
 
 const ManagersTable = () => {
-	const t = useTranslation();
+	const { t } = useTranslation();
 
 	const [text, setText] = useState('');
 
 	const { sortBy, sortDirection, setSort } = useSort<'name' | 'username' | 'emails.address'>('name');
-
-	const { current, itemsPerPage, setItemsPerPage: onSetItemsPerPage, setCurrent: onSetCurrent, ...paginationProps } = usePagination();
 
 	const query = useDebouncedValue(
 		useMemo(
 			() => ({
 				text,
 				sort: `{ "${sortBy}": ${sortDirection === 'asc' ? 1 : -1} }`,
-				count: itemsPerPage,
-				offset: current,
 			}),
-			[text, sortBy, sortDirection, itemsPerPage, current],
+			[text, sortBy, sortDirection],
 		),
 		500,
 	);
 
+	const queryKey = omnichannelQueryKeys.managers(query);
+	const {
+		current,
+		itemsPerPage,
+		setItemsPerPage: onSetItemsPerPage,
+		setCurrent: onSetCurrent,
+		...paginationProps
+	} = usePagination({ resetKey: queryKey });
+
 	const getManagers = useEndpoint('GET', '/v1/livechat/users/manager');
-	const { data, isLoading, isSuccess, isError, refetch } = useQuery({
-		queryKey: omnichannelQueryKeys.managers(query),
-		queryFn: async () => getManagers(query),
+	const { data, isLoading, isSuccess, isError, refetch } = usePaginatedQuery({
+		query: {
+			queryKey,
+			queryFn: (page) => getManagers({ ...query, ...page }),
+		},
+		itemsKey: 'users',
+		offset: current,
+		count: itemsPerPage,
 	});
 
-	const [defaultQuery] = useState(hashKey([query]));
-	const queryHasChanged = defaultQuery !== hashKey([query]);
+	const [defaultQuery] = useState(hashKey([query, current, itemsPerPage]));
+	const queryHasChanged = defaultQuery !== hashKey([query, current, itemsPerPage]);
 
 	const columns: TableColumnWidth[] = ['auto', 'auto', 'auto', 'x60'];
 
@@ -109,22 +122,15 @@ const ManagersTable = () => {
 							{data.users.map((user) => (
 								<GenericTableRow key={user._id} tabIndex={0}>
 									<GenericTableCell truncate>
-										<Box display='flex' alignItems='center'>
-											<UserAvatar size='x28' username={user.username || ''} etag={user.avatarETag} />
-											<Box display='flex' withTruncatedText marginInline={8}>
-												<Box display='flex' flexDirection='column' alignSelf='center' withTruncatedText>
-													<Text fontScale='p2m' truncate color='default'>
-														{user.name || user.username}
-													</Text>
-												</Box>
-											</Box>
-										</Box>
+										<TableIdentityCell
+											media={<UserAvatar size='x28' username={user.username || ''} etag={user.avatarETag} />}
+											title={user.name || user.username}
+										/>
 									</GenericTableCell>
 									<GenericTableCell>
 										<Text fontScale='p2m' truncate color='hint'>
 											{user.username}
 										</Text>
-										<Box marginInline={4} />
 									</GenericTableCell>
 									<GenericTableCell truncate>{user.emails?.length && user.emails[0].address}</GenericTableCell>
 									<RemoveManagerButton _id={user._id} />

@@ -1,4 +1,4 @@
-import type { ActiveReaction } from '@rocket.chat/ui-conference';
+import type { ActiveReaction } from '@rocket.chat/ui-conference/window';
 
 import {
 	REACTION_TTL_MS,
@@ -10,7 +10,7 @@ import {
 	orderRaisedHands,
 	parseMessage,
 	sweepReactions,
-} from './callDataProtocol';
+} from './callDataProtocol.js';
 
 const raw = (text: string) => new TextEncoder().encode(text);
 

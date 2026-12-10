@@ -4,13 +4,14 @@ import ThreadMessage from './ThreadMessage';
 import ThreadMessageBody from './ThreadMessageBody';
 import ThreadMessageContainer from './ThreadMessageContainer';
 import ThreadMessageEmoji from './ThreadMessageEmoji';
+import ThreadMessageFollow from './ThreadMessageFollow';
 import ThreadMessageIconThread from './ThreadMessageIconThread';
-import ThreadMessageLeftContainer from './ThreadMessageLeftContainer';
 import ThreadMessageOrigin from './ThreadMessageOrigin';
 import ThreadMessageRow from './ThreadMessageRow';
 import ThreadMessageUnfollow from './ThreadMessageUnfollow';
 import { Avatar } from '../../Avatar';
 import { Box } from '../../Box';
+import MessageLeftContainer from '../MessageLeftContainer';
 
 export default {
 	title: 'Message/ThreadMessage',
@@ -51,11 +52,6 @@ export default {
 			description: 'Applies the pending (not yet sent) visual state.',
 			table: { category: 'State' },
 		},
-		highlight: {
-			control: 'boolean',
-			description: 'Applies the highlighted visual state.',
-			table: { category: 'State' },
-		},
 		onClick: {
 			control: false,
 			description: 'Called when the thread message is activated.',
@@ -74,9 +70,9 @@ export const Default: Story = {
 		<Box>
 			<ThreadMessage>
 				<ThreadMessageRow>
-					<ThreadMessageLeftContainer>
+					<MessageLeftContainer>
 						<ThreadMessageIconThread />
-					</ThreadMessageLeftContainer>
+					</MessageLeftContainer>
 					<ThreadMessageContainer>
 						<ThreadMessageOrigin>
 							Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat a duis aute irure
@@ -87,9 +83,9 @@ export const Default: Story = {
 					</ThreadMessageContainer>
 				</ThreadMessageRow>
 				<ThreadMessageRow>
-					<ThreadMessageLeftContainer>
+					<MessageLeftContainer>
 						<Avatar url={avatarUrl} size='x16' />
-					</ThreadMessageLeftContainer>
+					</MessageLeftContainer>
 					<ThreadMessageContainer>
 						<ThreadMessageBody>
 							Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat a duis aute irure
@@ -108,9 +104,9 @@ export const WithEmoji: Story = {
 		<Box>
 			<ThreadMessage>
 				<ThreadMessageRow>
-					<ThreadMessageLeftContainer>
+					<MessageLeftContainer>
 						<ThreadMessageIconThread />
-					</ThreadMessageLeftContainer>
+					</MessageLeftContainer>
 					<ThreadMessageContainer>
 						<ThreadMessageOrigin>
 							Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat a duis aute irure
@@ -121,9 +117,9 @@ export const WithEmoji: Story = {
 					</ThreadMessageContainer>
 				</ThreadMessageRow>
 				<ThreadMessageRow>
-					<ThreadMessageLeftContainer>
+					<MessageLeftContainer>
 						<Avatar url={avatarUrl} size='x16' />
-					</ThreadMessageLeftContainer>
+					</MessageLeftContainer>
 					<ThreadMessageContainer>
 						<ThreadMessageBody>
 							Thread Emoji test: <ThreadMessageEmoji name='test' image={`url(${avatarUrl})`} />{' '}
@@ -141,24 +137,50 @@ export const WithSystemMessage: Story = {
 		<Box>
 			<ThreadMessage>
 				<ThreadMessageRow>
-					<ThreadMessageLeftContainer>
+					<MessageLeftContainer>
 						<ThreadMessageIconThread />
-					</ThreadMessageLeftContainer>
+					</MessageLeftContainer>
 					<ThreadMessageContainer>
 						<ThreadMessageOrigin system>system message</ThreadMessageOrigin>
 						<ThreadMessageUnfollow />
 					</ThreadMessageContainer>
 				</ThreadMessageRow>
 				<ThreadMessageRow>
-					<ThreadMessageLeftContainer>
+					<MessageLeftContainer>
 						<Avatar url={avatarUrl} size='x16' />
-					</ThreadMessageLeftContainer>
+					</MessageLeftContainer>
 					<ThreadMessageContainer>
 						<ThreadMessageBody>
 							Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat a duis aute irure
 							dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Consectetur adipiscing elit, sed do
 							eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam...
 						</ThreadMessageBody>
+					</ThreadMessageContainer>
+				</ThreadMessageRow>
+			</ThreadMessage>
+		</Box>
+	),
+};
+
+export const Following: Story = {
+	render: () => (
+		<Box>
+			<ThreadMessage>
+				<ThreadMessageRow>
+					<MessageLeftContainer>
+						<ThreadMessageIconThread />
+					</MessageLeftContainer>
+					<ThreadMessageContainer>
+						<ThreadMessageOrigin>Thread main message</ThreadMessageOrigin>
+						<ThreadMessageFollow />
+					</ThreadMessageContainer>
+				</ThreadMessageRow>
+				<ThreadMessageRow>
+					<MessageLeftContainer>
+						<Avatar url={avatarUrl} size='x16' />
+					</MessageLeftContainer>
+					<ThreadMessageContainer>
+						<ThreadMessageBody>Reply in a thread you follow</ThreadMessageBody>
 					</ThreadMessageContainer>
 				</ThreadMessageRow>
 			</ThreadMessage>

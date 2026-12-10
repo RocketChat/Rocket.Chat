@@ -12,13 +12,15 @@ import {
 	ContextualbarDialog,
 } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch, useSetModal, useEndpoint, useRoomToolbox } from '@rocket.chat/ui-contexts';
+import { useQueryClient } from '@tanstack/react-query';
 import { useId } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { useAddMatrixUsers } from './AddMatrixUsers/useAddMatrixUsers';
 import BannedUsersUnbanModal from './BannedUsersUnbanModal';
 import UserAutoCompleteMultiple from '../../../../../components/UserAutoCompleteMultiple';
+import { roomsQueryKeys } from '../../../../../lib/queryKeys';
 import { useRoom } from '../../../contexts/RoomContext';
 
 const hasExternalUsers = (users: string[]): boolean => users.some((user) => user.startsWith('@'));
@@ -41,18 +43,15 @@ const AddUsers = ({ rid, onClickBack, reload }: AddUsersProps) => {
 	const isXmppHostedMuc = isRoomXMPPHostedMuc(room);
 
 	const setModal = useSetModal();
+	const queryClient = useQueryClient();
 	const { closeTab } = useRoomToolbox();
 	const inviteToChannel = useEndpoint('POST', '/v1/channels.invite');
 	const inviteToGroup = useEndpoint('POST', '/v1/groups.invite');
 	const getBannedUsers = useEndpoint('GET', '/v1/rooms.bannedUsers');
 	const unbanUser = useEndpoint('POST', '/v1/rooms.unbanUser');
 
-	const {
-		handleSubmit,
-		control,
-		getValues,
-		formState: { isDirty, isSubmitting, errors },
-	} = useForm({ defaultValues: { users: [] } });
+	const { handleSubmit, control, getValues } = useForm({ defaultValues: { users: [] } });
+	const { isDirty, isSubmitting, errors } = useFormState({ control });
 
 	const handleSave = useStableCallback(async ({ users, unbanConfirmed }: { users: string[]; unbanConfirmed?: boolean }) => {
 		if (unbanConfirmed) {
@@ -68,6 +67,7 @@ const AddUsers = ({ rid, onClickBack, reload }: AddUsersProps) => {
 			users.map((username) => (room.t === 'c' ? inviteToChannel({ roomId: rid, username }) : inviteToGroup({ roomId: rid, username }))),
 		);
 		dispatchToastMessage({ type: 'success', message: t(roomIsFederated && !isFederationBlocked ? 'Users_invited' : 'Users_added') });
+		void queryClient.invalidateQueries({ queryKey: roomsQueryKeys.isMember(rid) });
 		onClickBack();
 		reload();
 	});
@@ -97,6 +97,7 @@ const AddUsers = ({ rid, onClickBack, reload }: AddUsersProps) => {
 									type: 'success',
 									message: t(roomIsFederated && !isFederationBlocked ? 'Users_invited' : 'Users_added'),
 								});
+								void queryClient.invalidateQueries({ queryKey: roomsQueryKeys.isMember(rid) });
 								onClickBack();
 								reload();
 							}}

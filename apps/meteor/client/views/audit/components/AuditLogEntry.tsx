@@ -1,5 +1,4 @@
 import type { IAuditLog } from '@rocket.chat/core-typings';
-import { Box, Text } from '@rocket.chat/fuselage';
 import { useMediaQuery } from '@rocket.chat/fuselage-hooks';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
 import { GenericTableRow, GenericTableCell, useFormatDateAndTime } from '@rocket.chat/ui-client';
@@ -7,6 +6,7 @@ import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import AuditFiltersDisplay from './AuditFiltersDisplay';
+import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
 
 export type AuditLogEntryProps = { value: IAuditLog };
 
@@ -25,22 +25,11 @@ const AuditLogEntry = ({ value: { u, results, ts, _id, fields } }: AuditLogEntry
 	return (
 		<GenericTableRow key={_id} tabIndex={0} role='link'>
 			<GenericTableCell truncate>
-				<Box display='flex' alignItems='center'>
-					{username && <UserAvatar size={mediaQuery ? 'x28' : 'x40'} title={username} username={username} etag={avatarETag} />}
-					<Box display='flex' withTruncatedText marginInline={8}>
-						<Box display='flex' flexDirection='column' alignSelf='center' withTruncatedText>
-							<Text fontScale='p2m' truncate color='default'>
-								{name || username}
-							</Text>
-							{name && (
-								<Text fontScale='p2' color='hint' truncate>
-									{' '}
-									{`@${username}`}{' '}
-								</Text>
-							)}
-						</Box>
-					</Box>
-				</Box>
+				<TableIdentityCell
+					media={username && <UserAvatar size={mediaQuery ? 'x28' : 'x40'} username={username} etag={avatarETag} />}
+					title={name || username}
+					subtitle={name && `@${username}`}
+				/>
 			</GenericTableCell>
 			<GenericTableCell strong color='hint' truncate>
 				{type === 'room_member_list' ? t('Room_members_list') : msg}

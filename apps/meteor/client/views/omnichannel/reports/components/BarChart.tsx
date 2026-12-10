@@ -1,10 +1,11 @@
 import type { BarCustomLayerProps, BarDatum } from '@nivo/bar';
 import { ResponsiveBar } from '@nivo/bar';
-import { Box, Palette, Tooltip } from '@rocket.chat/fuselage';
+import { Palette, Tooltip } from '@rocket.chat/fuselage';
 import type { ComponentProps, ReactNode, JSX } from 'react';
 import { useMemo } from 'react';
 
 import { REPORTS_CHARTS_THEME } from './constants';
+import ScrollableChartFrame from '../layout/ScrollableChartFrame';
 
 type axisItem = {
 	ticksPosition?: 'before' | 'after';
@@ -113,38 +114,36 @@ export const BarChart = ({
 	const sideLabel: any = direction === 'vertical' ? verticalSideLabel : horizontalSideLabel;
 
 	return (
-		<Box maxWidth={maxWidth} height={height} overflowY='auto'>
-			<Box position='relative' height={Math.max(minHeight, height)} padding={8} overflow='hidden'>
-				<ResponsiveBar
-					animate
-					data={data}
-					indexBy={indexBy}
-					layout={direction}
-					layers={['grid', 'axes', 'bars', 'markers', 'legends', 'annotations', sideLabel]}
-					indexScale={{ type: 'band', round: false }}
-					keys={keys}
-					groupMode='grouped'
-					padding={padding}
-					colors={colors ?? { datum: 'data.color' }}
-					enableGridY={enableGridY}
-					enableGridX={enableGridX}
-					axisTop={axisTop || null}
-					axisRight={axisRight || null}
-					axisBottom={axisBottom || null}
-					axisLeft={axisLeft || null}
-					reverse={reverse}
-					borderRadius={4}
-					labelTextColor='white'
-					margin={margins}
-					motionConfig='stiff'
-					theme={REPORTS_CHARTS_THEME}
-					labelSkipWidth={direction === 'horizontal' ? 24 : undefined}
-					labelSkipHeight={direction === 'vertical' ? 16 : undefined}
-					valueScale={{ type: 'linear' }}
-					tooltip={({ data }) => <Tooltip>{`${data.label}: ${data.value}`}</Tooltip>}
-					barAriaLabel={({ data }) => data.label}
-				/>
-			</Box>
-		</Box>
+		<ScrollableChartFrame maxWidth={maxWidth} height={height} contentHeight={minHeight}>
+			<ResponsiveBar
+				animate
+				data={data}
+				indexBy={indexBy}
+				layout={direction}
+				layers={['grid', 'axes', 'bars', 'markers', 'legends', 'annotations', sideLabel]}
+				indexScale={{ type: 'band', round: false }}
+				keys={keys}
+				groupMode='grouped'
+				padding={padding}
+				colors={colors ?? { datum: 'data.color' }}
+				enableGridY={enableGridY}
+				enableGridX={enableGridX}
+				axisTop={axisTop || null}
+				axisRight={axisRight || null}
+				axisBottom={axisBottom || null}
+				axisLeft={axisLeft || null}
+				reverse={reverse}
+				borderRadius={4}
+				labelTextColor='white'
+				margin={margins}
+				motionConfig='stiff'
+				theme={REPORTS_CHARTS_THEME}
+				labelSkipWidth={direction === 'horizontal' ? 24 : undefined}
+				labelSkipHeight={direction === 'vertical' ? 16 : undefined}
+				valueScale={{ type: 'linear' }}
+				tooltip={({ data }) => <Tooltip>{`${data.label}: ${data.value}`}</Tooltip>}
+				barAriaLabel={({ data }) => data.label}
+			/>
+		</ScrollableChartFrame>
 	);
 };

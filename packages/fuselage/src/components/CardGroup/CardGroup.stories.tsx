@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 
 import { Badge } from '../Badge';
+import { Box } from '../Box';
 import { Button, IconButton } from '../Button';
 import type { CardProps } from '../Card';
 import { Card, CardBody, CardCol, CardControls, CardHeader, CardRow, CardTitle } from '../Card';
@@ -46,16 +47,6 @@ export default {
 			description: 'Stacks the cards in a column instead of a row.',
 			table: { category: 'Layout' },
 		},
-		small: {
-			control: 'boolean',
-			description: 'Small size scale for the card group.',
-			table: { category: 'Size' },
-		},
-		large: {
-			control: 'boolean',
-			description: 'Large size scale for the card group.',
-			table: { category: 'Size' },
-		},
 		children: {
 			control: false,
 			description: 'Card items rendered inside the group.',
@@ -85,28 +76,14 @@ const CardItem = (props: CardProps) => (
 	</Card>
 );
 
-const CardHorizontal = (props: CardProps) => (
-	<Card horizontal {...props}>
-		<CardRow>
-			<Icon name='document-eye' size='x24' />
-			<CardCol>
-				<CardTitle variant='h3'>Heading 3</CardTitle>
-				<CardBody>Lorem ipsum dolor sit amet.</CardBody>
-			</CardCol>
-		</CardRow>
-		<CardControls>
-			<Badge small variant='primary' />
-			<Tag>Card tag</Tag>
-			<IconButton icon='menu' size='small' aria-label='menu' />
-		</CardControls>
-	</Card>
-);
-
 export const Default: Story = {
 	render: (args) => (
 		<CardGroup {...args}>
 			{Array.from(new Array(9)).map((_, index) => (
-				<CardItem key={index} width='x260' />
+				// The cell sizes the card, which fills it both ways
+				<Box key={index} display='grid' width='x260'>
+					<CardItem />
+				</Box>
 			))}
 		</CardGroup>
 	),
@@ -139,7 +116,22 @@ export const VerticalWithHorizontalCard: Story = {
 	render: (args) => (
 		<CardGroup vertical stretch {...args}>
 			{Array.from(new Array(9)).map((_, index) => (
-				<CardHorizontal clickable key={index} width='full' />
+				<Box key={index} display='grid' width='full'>
+					<Card horizontal clickable>
+						<CardRow>
+							<Icon name='document-eye' size='x24' />
+							<CardCol>
+								<CardTitle variant='h3'>Heading 3</CardTitle>
+								<CardBody>Lorem ipsum dolor sit amet.</CardBody>
+							</CardCol>
+						</CardRow>
+						<CardControls>
+							<Badge small variant='primary' />
+							<Tag>Card tag</Tag>
+							<IconButton icon='menu' size='small' aria-label='menu' />
+						</CardControls>
+					</Card>
+				</Box>
 			))}
 		</CardGroup>
 	),

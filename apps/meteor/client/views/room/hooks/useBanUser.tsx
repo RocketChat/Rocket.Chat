@@ -34,6 +34,7 @@ export const useBanUser = ({ roomId }: UseBanUserProps) => {
 			dispatchToastMessage({ type: 'success', message: t('User__username__banned_from__roomName__', { username, roomName }) });
 			void queryClient.invalidateQueries({ queryKey: roomsQueryKeys.members(room._id, room.t) });
 			void queryClient.invalidateQueries({ queryKey: roomsQueryKeys.bannedUsers(room._id) });
+			void queryClient.invalidateQueries({ queryKey: roomsQueryKeys.isMember(room._id) });
 		},
 		onError: (error) => {
 			dispatchToastMessage({ type: 'error', message: error });

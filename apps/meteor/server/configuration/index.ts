@@ -1,4 +1,3 @@
-import { configureAccounts } from './accounts_meld';
 import { configureCAS } from './cas';
 import { configureAssets } from './configureAssets';
 import { configureBoilerplate } from './configureBoilerplate';
@@ -14,19 +13,22 @@ import { configurePushNotifications } from './pushNotification';
 import type { ICachedSettings } from '../settings/CachedSettings';
 
 export async function configureServer(settings: ICachedSettings) {
+	configureBoilerplate(settings);
+	configureSMTP(settings);
+	configurePassport(settings);
+	// not a static import: it would evaluate the REST API ahead of importPackages and reorder its side effects
+	const { mountOAuth2Server } = await import('../lib/auth/oauth2-server/oauth2-server');
+	mountOAuth2Server();
+
 	await Promise.all([
 		configureLogLevel(settings),
-		configureAccounts(),
 		configureCAS(settings),
 		configureOAuth(settings),
 		configureAssets(settings),
 		configureCORS(settings),
 		configureCDN(settings),
 		configurePushNotifications(settings),
-		configureBoilerplate(settings),
 		configureDirectReply(settings),
-		configureSMTP(settings),
 		configureIRC(settings),
-		configurePassport(settings),
 	]);
 }

@@ -7,7 +7,6 @@ import {
 	AccordionItem,
 	Field,
 	TextInput,
-	Box,
 	ToggleSwitch,
 	Icon,
 	TextAreaInput,
@@ -19,14 +18,15 @@ import {
 } from '@rocket.chat/fuselage';
 import { useClipboardWithToast } from '@rocket.chat/ui-client';
 import { useAbsoluteUrl } from '@rocket.chat/ui-contexts';
-import DOMPurify from 'dompurify';
 import { useId, useMemo } from 'react';
-import { Controller, useFormContext } from 'react-hook-form';
+import { Controller, useFormContext, useWatch, useFormState } from 'react-hook-form';
 import { Trans, useTranslation } from 'react-i18next';
 
 import type { EditIncomingWebhookFormData } from './EditIncomingWebhook';
+import ContentColumn from '../../../../components/ContentColumn';
 import { useHighlightedCode } from '../../../../hooks/useHighlightedCode';
 import { useExampleData } from '../hooks/useExampleIncomingData';
+import CodeSample from '../layout/CodeSample';
 
 export type IncomingWebhookFormProps = { webhookData?: Serialized<IIncomingIntegration> };
 
@@ -34,12 +34,12 @@ const IncomingWebhookForm = ({ webhookData }: IncomingWebhookFormProps) => {
 	const { t } = useTranslation();
 	const absoluteUrl = useAbsoluteUrl();
 
-	const {
-		control,
-		watch,
-		formState: { errors },
-	} = useFormContext<EditIncomingWebhookFormData>();
-	const { alias, emoji, avatar } = watch();
+	const { control } = useFormContext<EditIncomingWebhookFormData>();
+	const { errors } = useFormState({ control });
+	const watched = useWatch({ control });
+	const alias = watched.alias ?? '';
+	const emoji = watched.emoji ?? '';
+	const avatar = watched.avatar ?? '';
 
 	const url = absoluteUrl(`hooks/${webhookData?._id}/${webhookData?.token}`);
 
@@ -81,7 +81,7 @@ const IncomingWebhookForm = ({ webhookData }: IncomingWebhookFormProps) => {
 	const curlField = useId();
 
 	return (
-		<Box maxWidth='x600' alignSelf='center' width='full'>
+		<ContentColumn>
 			<Accordion>
 				<AccordionItem defaultExpanded={Boolean(webhookData?._id)} title={t('Instructions')}>
 					<FieldGroup>
@@ -116,11 +116,7 @@ const IncomingWebhookForm = ({ webhookData }: IncomingWebhookFormProps) => {
 						<Field>
 							<FieldLabel>{t('Example_payload')}</FieldLabel>
 							<FieldRow>
-								<Box fontScale='p2' withRichContent flexGrow={1}>
-									<pre>
-										<code dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(hilightedExampleJson) }}></code>
-									</pre>
-								</Box>
+								<CodeSample highlighted={hilightedExampleJson} />
 							</FieldRow>
 						</Field>
 						{webhookData?._id && (
@@ -336,7 +332,7 @@ const IncomingWebhookForm = ({ webhookData }: IncomingWebhookFormProps) => {
 					</FieldGroup>
 				</AccordionItem>
 			</Accordion>
-		</Box>
+		</ContentColumn>
 	);
 };
 

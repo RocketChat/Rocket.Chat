@@ -1,10 +1,10 @@
 import { useLiveKitRoom } from '@livekit/components-react';
-import type { CallActions } from '@rocket.chat/ui-conference';
+import type { CallActions } from '@rocket.chat/ui-conference/window';
 import { act, render } from '@testing-library/react';
 import { ConnectionState } from 'livekit-client';
 import type { ReactNode } from 'react';
 
-import { LiveKitCallProvider } from './LiveKitCallProvider';
+import { LiveKitCallProvider } from './LiveKitCallProvider.js';
 
 const room = { state: ConnectionState.Disconnected, on: jest.fn(), off: jest.fn() };
 const localParticipant = {
@@ -41,7 +41,7 @@ jest.mock('@rocket.chat/ui-client', () => ({
 	useUserDisplayName: () => '',
 }));
 
-jest.mock('@rocket.chat/ui-conference', () => ({
+jest.mock('@rocket.chat/ui-conference/window', () => ({
 	CallStateProvider: ({ children }: { children: ReactNode }) => children,
 	CallActionsProvider: ({ value, children }: { value: CallActions; children: ReactNode }) => {
 		actions = value;

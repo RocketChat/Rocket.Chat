@@ -1,6 +1,6 @@
 import type { ILivechatContact, Serialized } from '@rocket.chat/core-typings';
 import { css } from '@rocket.chat/css-in-js';
-import { Box, Button, ButtonGroup, Callout, IconButton, Tabs, TabsItem, Text, useStyle } from '@rocket.chat/fuselage';
+import { Button, ButtonGroup, Callout, IconButton, Tabs, TabsItem, useStyle } from '@rocket.chat/fuselage';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
 import {
 	ContextualbarHeader,
@@ -13,6 +13,8 @@ import { usePermission, useRouteParameter, useSetModal } from '@rocket.chat/ui-c
 import { useTranslation } from 'react-i18next';
 
 import ReviewContactModal from './ReviewContactModal';
+import ContactIdentity from './layout/ContactIdentity';
+import ContactSummary from './layout/ContactSummary';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
 import { useContactRoute } from '../../hooks/useContactRoute';
 import { useValidCustomFields } from '../hooks/useValidCustomFields';
@@ -51,26 +53,22 @@ const ContactInfo = ({ contact, onClose }: ContactInfoProps) => {
 				<ContextualbarTitle>{t('Contact')}</ContextualbarTitle>
 				<ContextualbarClose onClick={onClose} />
 			</ContextualbarHeader>
-			<Box display='flex' flexDirection='column' paddingInline={24}>
+			<ContactSummary>
 				{name && (
-					<Box width='100%' paddingBlock={16} display='flex' alignItems='center' justifyContent='space-between'>
-						<Box withTruncatedText display='flex'>
-							<UserAvatar size='x40' title={name} username={name} />
-							<Box withTruncatedText marginInlineStart={16} display='flex' flexDirection='column'>
-								<Text truncate fontScale='h4'>
-									{name}
-								</Text>
-								{lastChat && <Text fontScale='c1'>{`${t('Last_Chat')}: ${formatDate(lastChat.ts)}`}</Text>}
-							</Box>
-						</Box>
-						<IconButton
-							disabled={!canEditContact || hasConflicts}
-							title={canEditContact ? t('Edit') : t('Not_authorized')}
-							size='small'
-							icon='pencil'
-							onClick={() => handleNavigate({ context: 'edit' })}
-						/>
-					</Box>
+					<ContactIdentity
+						avatar={<UserAvatar size='x40' username={name} />}
+						name={name}
+						detail={lastChat && `${t('Last_Chat')}: ${formatDate(lastChat.ts)}`}
+						action={
+							<IconButton
+								disabled={!canEditContact || hasConflicts}
+								title={canEditContact ? t('Edit') : t('Not_authorized')}
+								size='small'
+								icon='pencil'
+								onClick={() => handleNavigate({ context: 'edit' })}
+							/>
+						}
+					/>
 				)}
 				{hasConflicts && (
 					<Callout
@@ -86,7 +84,7 @@ const ContactInfo = ({ contact, onClose }: ContactInfoProps) => {
 						title={t('Conflicts_found', { conflicts: conflictingFields?.length })}
 					/>
 				)}
-			</Box>
+			</ContactSummary>
 			<Tabs>
 				<TabsItem onClick={() => handleNavigate({ context: 'details' })} selected={context === 'details'}>
 					{t('Details')}

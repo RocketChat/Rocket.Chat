@@ -1,7 +1,11 @@
-import { InfoPanelLabel, InfoPanelText, useHasLicenseModule } from '@rocket.chat/ui-client';
+import { InfoPanelField, InfoPanelLabel, InfoPanelText, useHasLicenseModule } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-const MaxChatsPerAgentDisplay = ({ maxNumberSimultaneousChat = 0 }) => {
+type MaxChatsPerAgentDisplayProps = {
+	maxNumberSimultaneousChat?: number;
+};
+
+const MaxChatsPerAgentDisplay = ({ maxNumberSimultaneousChat = 0 }: MaxChatsPerAgentDisplayProps) => {
 	const { t } = useTranslation();
 	const { data: hasLicense = false } = useHasLicenseModule('livechat-enterprise');
 
@@ -10,10 +14,10 @@ const MaxChatsPerAgentDisplay = ({ maxNumberSimultaneousChat = 0 }) => {
 	}
 
 	return (
-		<>
+		<InfoPanelField>
 			<InfoPanelLabel>{t('Max_number_of_chats_per_agent')}</InfoPanelLabel>
 			<InfoPanelText>{maxNumberSimultaneousChat}</InfoPanelText>
-		</>
+		</InfoPanelField>
 	);
 };
 

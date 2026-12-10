@@ -27,7 +27,7 @@ async function sendStats(logger: Logger, cronStatistics: IStats): Promise<string
 			ignoreSsrfValidation: true,
 		});
 
-		const { statsToken } = await response.json();
+		const { statsToken }: Pick<IStats, 'statsToken'> = await response.json();
 
 		if (statsToken != null) {
 			await Statistics.updateOne({ _id: cronStatistics._id }, { $set: { statsToken } });
@@ -50,7 +50,7 @@ export async function sendUsageReport(logger: Logger): Promise<string | undefine
 
 		const currentVersion = Info.version;
 
-		if (last && last.version === currentVersion) {
+		if (last?.version === currentVersion) {
 			const yesterday = new Date();
 			yesterday.setDate(yesterday.getDate() - 1);
 

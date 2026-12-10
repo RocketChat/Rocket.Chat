@@ -2,11 +2,23 @@ import { composeStories } from '@storybook/react';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
+import { useContext } from 'react';
 
+import SplitButton from './SplitButton';
 import * as stories from './SplitButton.stories';
+import SplitButtonTrigger from './SplitButtonTrigger';
 import { render } from '../../testing';
+import { IconButton } from '../Button';
+import { SegmentContext } from '../Button/SegmentContext';
 
-const { Default, Danger, Variants } = composeStories(stories);
+const { Default, Danger, Disabled, Variants } = composeStories(stories);
+
+const Position = ({ name }: { name: string }) => <span data-testid={name}>{useContext(SegmentContext)?.position}</span>;
+
+const paintOf = (element: HTMLElement) => {
+	const { color, backgroundColor, borderColor } = getComputedStyle(element);
+	return { color, backgroundColor, borderColor };
+};
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 
@@ -47,6 +59,27 @@ describe('[SplitButton Component]', () => {
 		expect(trigger).toHaveAttribute('aria-expanded', 'true');
 	});
 
+	it('paints a disabled trigger like the disabled action next to it', () => {
+		render(<Disabled />);
+
+		const action = screen.getByRole('button', { name: 'Send' });
+		const trigger = screen.getByRole('button', { name: 'Send options' });
+		expect(paintOf(trigger)).toEqual(paintOf(action));
+	});
+
+	it('paints a disabled trigger like the disabled action next to it in a colored group', () => {
+		render(
+			<SplitButton danger aria-label='Leave call'>
+				<SplitButtonTrigger variant='secondary' size='small' disabled icon='chevron-up' aria-label='Leave options' />
+				<IconButton variant='secondary-danger' size='small' disabled icon='phone-off' aria-label='Leave call' />
+			</SplitButton>,
+		);
+
+		const action = screen.getByRole('button', { name: 'Leave call' });
+		const trigger = screen.getByRole('button', { name: 'Leave options' });
+		expect(paintOf(trigger)).toEqual(paintOf(action));
+	});
+
 	it('marks the group as danger', () => {
 		render(<Danger />);
 
@@ -62,5 +95,21 @@ describe('[SplitButton Component]', () => {
 		render(<Variants />);
 
 		expect(screen.getByRole('group', { name })).toHaveClass(`rcx-split-button--${variant}`);
+	});
+
+	it('places the controls of a fragment as controls of the group', () => {
+		render(
+			<SplitButton aria-label='Group'>
+				<>
+					<Position name='a' />
+					<Position name='b' />
+				</>
+				<Position name='c' />
+			</SplitButton>,
+		);
+
+		expect(screen.getByTestId('a')).toHaveTextContent('first');
+		expect(screen.getByTestId('b')).toHaveTextContent('middle');
+		expect(screen.getByTestId('c')).toHaveTextContent('last');
 	});
 });

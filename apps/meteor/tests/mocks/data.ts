@@ -1,4 +1,4 @@
-import { faker } from '@faker-js/faker';
+import { faker } from '@faker-js/faker/locale/en';
 import type { IExternalComponentRoomInfo } from '@rocket.chat/apps/dist/client/definition/IExternalComponentRoomInfo';
 import type { IExternalComponentUserInfo } from '@rocket.chat/apps/dist/client/definition/IExternalComponentUserInfo';
 import type { ILivechatContact } from '@rocket.chat/apps-engine/definition/livechat';
@@ -333,9 +333,10 @@ export function createFakeMessageWithAttachment(overrides?: Partial<IMessage>): 
 	};
 }
 
-const guestNames = faker.helpers.uniqueArray(faker.person.firstName, 1000);
+let guestNames: string[] | undefined;
 
 function pullNextVisitorName() {
+	guestNames ??= faker.helpers.uniqueArray(faker.person.firstName, 1000);
 	const guestName = guestNames.pop();
 
 	if (!guestName) {

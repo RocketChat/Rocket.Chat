@@ -1,16 +1,19 @@
 {
 	"name": "@rocket.chat/ui-voip",
-	"version": "26.0.0-rc.1",
+	"version": "27.0.0",
 	"private": true,
 	"main": "./dist/index.js",
 	"typings": "./dist/index.d.ts",
 	"files": [
-		"/dist"
+		"/dist",
+		"/views"
 	],
 	"scripts": {
 		"build": "rm -rf dist && tsc -p tsconfig.build.json && yarn build:post",
 		"build:post": "node --no-warnings dist/generate-landing-view.js && rm -f dist/generate-landing-view.*",
 		"dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix",
 		"storybook": "storybook dev -p 6006",
@@ -67,11 +70,11 @@
 	},
 	"peerDependencies": {
 		"@rocket.chat/css-in-js": "workspace:^",
-		"@rocket.chat/fuselage": "1.0.0-rc.1",
-		"@rocket.chat/fuselage-hooks": "0.44.0-rc.0",
+		"@rocket.chat/fuselage": "2.0.0",
+		"@rocket.chat/fuselage-hooks": "0.44.1",
 		"@rocket.chat/fuselage-ui-kit": "workspace:^",
-		"@rocket.chat/icons": "0.52.0-rc.0",
-		"@rocket.chat/styled": "0.34.2-rc.0",
+		"@rocket.chat/icons": "0.53.0",
+		"@rocket.chat/styled": "0.35.0",
 		"@rocket.chat/ui-avatar": "workspace:^",
 		"@rocket.chat/ui-client": "workspace:^",
 		"@rocket.chat/ui-contexts": "workspace:^",

@@ -1,8 +1,8 @@
-import { beforeEach, describe, it } from 'node:test';
+import { before, beforeEach, describe, it } from 'node:test';
 
 import type { IImportRecord, IImportRecordType } from '@rocket.chat/core-typings';
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 const settingsStub = sinon.stub();
@@ -10,29 +10,31 @@ const modelsMock = {
 	ImportData: {
 		find: sinon.stub(),
 		updateOne: sinon.stub(),
-		col: {
-			insertOne: sinon.stub(),
-		},
+		insertOne: sinon.stub(),
 	},
 };
 
-const { RecordConverter } = proxyquire.noCallThru().load('./RecordConverter', {
-	'meteor/check': sinon.stub(),
-	'meteor/meteor': sinon.stub(),
-	'@rocket.chat/models': { ...modelsMock, '@global': true },
+let TestConverter: any;
+
+before(async () => {
+	const { RecordConverter } = await import('./RecordConverter');
+
+	TestConverter = class extends RecordConverter<IImportRecord> {
+		constructor(workInMemory = true) {
+			super({ workInMemory });
+		}
+
+		protected override getDataType(): IImportRecordType {
+			return 'user';
+		}
+	};
 });
 
-class TestConverter extends RecordConverter<IImportRecord> {
-	constructor(workInMemory = true) {
-		super({ workInMemory });
-	}
-
-	protected getDataType(): IImportRecordType {
-		return 'user';
-	}
-}
-
 describe('Record Converter', () => {
+	before(() => {
+		mockModel('ImportData', modelsMock.ImportData);
+	});
+
 	const userToImport = {
 		name: 'user1',
 		emails: ['user1@domain.com'],
@@ -42,7 +44,7 @@ describe('Record Converter', () => {
 
 	describe('Working with Mongo Collection', () => {
 		beforeEach(() => {
-			modelsMock.ImportData.col.insertOne.reset();
+			modelsMock.ImportData.insertOne.reset();
 			modelsMock.ImportData.find.reset();
 			modelsMock.ImportData.updateOne.reset();
 			modelsMock.ImportData.find.callsFake(() => ({ toArray: () => [] }));
@@ -53,7 +55,7 @@ describe('Record Converter', () => {
 				const converter = new TestConverter(false);
 
 				await converter.addObject(userToImport);
-				expect(modelsMock.ImportData.col.insertOne.getCall(0)).to.not.be.null;
+				expect(modelsMock.ImportData.insertOne.getCall(0)).to.not.be.null;
 			});
 
 			it('should read objects from the collection', async () => {
@@ -85,7 +87,7 @@ describe('Record Converter', () => {
 
 	describe('Working in Memory', () => {
 		beforeEach(() => {
-			modelsMock.ImportData.col.insertOne.reset();
+			modelsMock.ImportData.insertOne.reset();
 			modelsMock.ImportData.updateOne.reset();
 			modelsMock.ImportData.find.reset();
 			settingsStub.reset();
@@ -96,7 +98,7 @@ describe('Record Converter', () => {
 				const converter = new TestConverter(true);
 
 				await converter.addObject(userToImport);
-				expect(modelsMock.ImportData.col.insertOne.getCall(0)).to.be.null;
+				expect(modelsMock.ImportData.insertOne.getCall(0)).to.be.null;
 			});
 
 			it('should not try to read objects from the collection', async () => {

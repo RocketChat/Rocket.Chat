@@ -1,9 +1,10 @@
-import { Box, IconButton, Text } from '@rocket.chat/fuselage';
+import { IconButton, Text } from '@rocket.chat/fuselage';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
 import { GenericTableRow, GenericTableCell } from '@rocket.chat/ui-client';
 import { useRouter } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
+import TableIdentityCell from '../../../../components/TableCells/TableIdentityCell';
 import { useRemoveAgent } from '../hooks/useRemoveAgent';
 
 const AgentsTableRow = ({
@@ -28,28 +29,17 @@ const AgentsTableRow = ({
 	return (
 		<GenericTableRow action onClick={() => router.navigate(`/omnichannel/agents/info/${_id}`)}>
 			<GenericTableCell>
-				<Box display='flex' alignItems='center'>
-					{username && <UserAvatar size={mediaQuery ? 'x28' : 'x40'} title={username} username={username} etag={avatarETag} />}
-					<Box display='flex' withTruncatedText marginInline={8}>
-						<Box display='flex' flexDirection='column' alignSelf='center' withTruncatedText>
-							<Text fontScale='p2m' truncate color='default'>
-								{name || username}
-							</Text>
-							{!mediaQuery && name && (
-								<Text fontScale='p2' color='hint' truncate>
-									{`@${username}`}
-								</Text>
-							)}
-						</Box>
-					</Box>
-				</Box>
+				<TableIdentityCell
+					media={username && <UserAvatar size={mediaQuery ? 'x28' : 'x40'} username={username} etag={avatarETag} />}
+					title={name || username}
+					subtitle={!mediaQuery && name && `@${username}`}
+				/>
 			</GenericTableCell>
 			{mediaQuery && (
 				<GenericTableCell>
 					<Text fontScale='p2m' truncate color='hint'>
 						{username}
 					</Text>
-					<Box marginInline={4} />
 				</GenericTableCell>
 			)}
 			<GenericTableCell truncate>{emails?.length && emails[0].address}</GenericTableCell>

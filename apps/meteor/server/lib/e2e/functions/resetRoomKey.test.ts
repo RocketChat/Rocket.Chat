@@ -1,7 +1,7 @@
-import { beforeEach, describe, it } from 'node:test';
+import { before, beforeEach, describe, it, mock } from 'node:test';
 
+import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
-import proxyquire from 'proxyquire';
 import sinon from 'sinon';
 
 import { generateMultipleSubs } from '../../../../tests/mocks/data/subscriptions';
@@ -20,19 +20,23 @@ const models = {
 	},
 	Subscriptions: {
 		find: sinon.stub(),
-		col: {
-			bulkWrite: sinon.stub(),
-		},
+		bulkWrite: sinon.stub(),
 		setE2EKeyByUserIdAndRoomId: sinon.stub(),
 	},
 };
 
-const { resetRoomKey, pushToLimit, replicateMongoSlice } = proxyquire.noCallThru().load('./resetRoomKey', {
-	'@rocket.chat/models': models,
-	'../../notifyListener': {
-		notifyOnRoomChanged: sinon.stub(),
-		notifyOnSubscriptionChanged: sinon.stub(),
-	},
+let resetRoomKey: any;
+let pushToLimit: any;
+let replicateMongoSlice: any;
+
+before(async () => {
+	mock.module('../../notifyListener', {
+		exports: {
+			notifyOnRoomChanged: sinon.stub(),
+			notifyOnSubscriptionChanged: sinon.stub(),
+		},
+	});
+	({ resetRoomKey, pushToLimit, replicateMongoSlice } = await import('./resetRoomKey'));
 });
 
 describe('pushToLimit', () => {
@@ -90,12 +94,18 @@ describe('replicateMongoSlice', () => {
 });
 
 describe('resetRoomKey', () => {
+	before(() => {
+		mockModel('Users', models.Users);
+		mockModel('Rooms', models.Rooms);
+		mockModel('Subscriptions', models.Subscriptions);
+	});
+
 	beforeEach(() => {
 		models.Users.findOneById.reset();
 		models.Rooms.findOneById.reset();
 		models.Rooms.resetRoomKeyAndSetE2EEQueueByRoomId.reset();
 		models.Subscriptions.setE2EKeyByUserIdAndRoomId.reset();
-		models.Subscriptions.col.bulkWrite.reset();
+		models.Subscriptions.bulkWrite.reset();
 	});
 
 	it('should fail if userId does not exist', async () => {
@@ -150,8 +160,8 @@ describe('resetRoomKey', () => {
 
 		await resetRoomKey('1', '2', '3', '4');
 
-		expect(models.Subscriptions.col.bulkWrite.callCount).to.equal(1);
-		const updateOps = models.Subscriptions.col.bulkWrite.getCall(0).args[0];
+		expect(models.Subscriptions.bulkWrite.callCount).to.equal(1);
+		const updateOps = models.Subscriptions.bulkWrite.getCall(0).args[0];
 		expect(updateOps).to.have.lengthOf(10);
 		expect(updateOps.every((op: any) => op.updateOne)).to.be.true;
 		updateOps.forEach((op: any) => {
@@ -199,8 +209,8 @@ describe('resetRoomKey', () => {
 
 		await resetRoomKey('1', '2', '3', '4');
 
-		expect(models.Subscriptions.col.bulkWrite.callCount).to.equal(2);
-		expect(models.Subscriptions.col.bulkWrite.getCall(0).args[0]).to.have.lengthOf(100);
-		expect(models.Subscriptions.col.bulkWrite.getCall(1).args[0]).to.have.lengthOf(50);
+		expect(models.Subscriptions.bulkWrite.callCount).to.equal(2);
+		expect(models.Subscriptions.bulkWrite.getCall(0).args[0]).to.have.lengthOf(100);
+		expect(models.Subscriptions.bulkWrite.getCall(1).args[0]).to.have.lengthOf(50);
 	});
 });

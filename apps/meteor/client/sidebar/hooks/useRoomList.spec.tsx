@@ -5,7 +5,7 @@ import { renderHook, waitFor } from '@testing-library/react';
 
 import { useRoomList } from './useRoomList';
 import type { SidebarRoomListGroup } from './useRoomList';
-import { createFakeLicenseInfo, createFakeRoom, createFakeSubscription, createFakeUser } from '../../../tests/mocks/data';
+import { createFakeRoom, createFakeSubscription, createFakeUser } from '../../../tests/mocks/data';
 
 let mockOpenedRoom: string | undefined;
 
@@ -82,7 +82,6 @@ const getWrapperSettings = ({
 	sidebarShowFavorites = true,
 	sidebarShowUnread = false,
 	isDiscussionEnabled = false,
-	isEnterprise = false,
 	fakeRoom = undefined,
 	rooms = fakeRooms as unknown as SubscriptionWithRoom[],
 	sidebarCategories = [],
@@ -91,7 +90,6 @@ const getWrapperSettings = ({
 	sidebarShowFavorites?: boolean;
 	sidebarShowUnread?: boolean;
 	isDiscussionEnabled?: boolean;
-	isEnterprise?: boolean;
 	fakeRoom?: SubscriptionWithRoom;
 	rooms?: SubscriptionWithRoom[];
 	sidebarCategories?: { _id: string; name?: string; default?: boolean; showUnreads?: boolean; keepUnreadsOnTop?: boolean }[];
@@ -115,12 +113,6 @@ const getWrapperSettings = ({
 		.withUserPreference('sidebarShowUnread', sidebarShowUnread)
 		.withUserPreference('sidebarCategories', sidebarCategories)
 		.withSetting('Discussion_enabled', isDiscussionEnabled);
-
-	if (isEnterprise) {
-		root.withEndpoint('GET', '/v1/licenses.info', () => ({
-			license: createFakeLicenseInfo({ hasValidLicense: true }),
-		}));
-	}
 
 	return root;
 };
@@ -240,9 +232,8 @@ it('should return groupsList without "Discussions" if isDiscussionEnabled is dis
 it('should remove corresponding items from roomList and return groupCount 0 when group is collapsed and "Show unreads" is off', async () => {
 	// "Show unreads" for Channels defaults to false — no preference entry needed.
 	const { result } = renderHook(() => useRoomList({ collapsedGroups: ['Channels'] }), {
-		wrapper: getWrapperSettings({ sidebarGroupByType: true, isEnterprise: true }).build(),
+		wrapper: getWrapperSettings({ sidebarGroupByType: true }).build(),
 	});
-	// isEnterprise resolves asynchronously from the mock endpoint.
 	await waitFor(() => {
 		const groupsList = groupsListOf(result.current.groups);
 		const roomList = roomListOf(result.current.groups);
@@ -250,18 +241,6 @@ it('should remove corresponding items from roomList and return groupCount 0 when
 		expect(result.current.groupsCount[channelsIndex]).toEqual(0);
 		expect(roomList.length).toEqual(result.current.groupsCount.reduce((a, b) => a + b, 0));
 	});
-});
-
-it('should hide all rooms and show a badge when a group is collapsed in CE ("Show unreads" is always off)', async () => {
-	const { result } = renderHook(() => useRoomList({ collapsedGroups: ['Channels'] }), {
-		wrapper: getWrapperSettings({ sidebarGroupByType: true }).build(),
-	});
-	const groupsList = groupsListOf(result.current.groups);
-	const channelsIndex = groupsList.indexOf('Channels');
-	// In CE showUnreads is always off — collapsing hides everything.
-	expect(result.current.groupsCount[channelsIndex]).toEqual(0);
-	// The header badge accumulates unread data from the hidden rooms.
-	expect(result.current.groups[channelsIndex].unreadInfo.tunread.length).toBeGreaterThan(0);
 });
 
 it('should keep the opened room visible when its group is collapsed', async () => {
@@ -300,12 +279,10 @@ it('should not duplicate the opened room when a collapsed group already shows it
 	const { result } = renderHook(() => useRoomList({ collapsedGroups: ['Channels'] }), {
 		wrapper: getWrapperSettings({
 			sidebarGroupByType: true,
-			isEnterprise: true,
 			sidebarCategories: [{ _id: 'Channels', name: 'Channels', default: true, showUnreads: true }],
 		}).build(),
 	});
 
-	// isEnterprise resolves asynchronously from the mock endpoint.
 	await waitFor(() => {
 		const groupsList = groupsListOf(result.current.groups);
 		const channelsIndex = groupsList.indexOf('Channels');
@@ -313,15 +290,13 @@ it('should not duplicate the opened room when a collapsed group already shows it
 	});
 });
 
-it('should keep unread rooms visible (and show no header badge) when a group is collapsed and "Show unreads" is on in EE', async () => {
+it('should keep unread rooms visible (and show no header badge) when a group is collapsed and "Show unreads" is on', async () => {
 	const { result } = renderHook(() => useRoomList({ collapsedGroups: ['Channels'] }), {
 		wrapper: getWrapperSettings({
 			sidebarGroupByType: true,
-			isEnterprise: true,
 			sidebarCategories: [{ _id: 'Channels', name: 'Channels', default: true, showUnreads: true }],
 		}).build(),
 	});
-	// isEnterprise resolves asynchronously from the mock endpoint.
 	await waitFor(() => {
 		const groupsList = groupsListOf(result.current.groups);
 		const channelsIndex = groupsList.indexOf('Channels');
@@ -333,6 +308,50 @@ it('should keep unread rooms visible (and show no header badge) when a group is 
 	});
 });
 
+it('should ignore a "Show unreads" flag stored for the Unread group, which has no menu to turn it off', async () => {
+	const { result } = renderHook(() => useRoomList({ collapsedGroups: ['Unread'] }), {
+		wrapper: getWrapperSettings({
+			sidebarGroupByType: true,
+			sidebarShowUnread: true,
+			sidebarCategories: [
+				{ _id: 'Channels', name: 'Channels', default: true, showUnreads: true },
+				{ _id: 'Unread', name: 'Unread', default: true, showUnreads: true },
+			],
+		}).build(),
+	});
+
+	const groupByKey = (key: string) => result.current.groups[groupsListOf(result.current.groups).indexOf(key)];
+
+	await waitFor(() => expect(groupByKey('Channels').showUnreads).toBe(true));
+
+	expect(groupByKey('Unread').showUnreads).toBe(false);
+	// Collapsing the group hides its rooms and falls back to the header badge, as it would without the flag.
+	expect(result.current.groupsCount[groupsListOf(result.current.groups).indexOf('Unread')]).toEqual(0);
+	expect(groupByKey('Unread').unreadInfo.unread).toBeGreaterThan(0);
+});
+
+it('should ignore a "Show unreads" flag stored for the Unread group as a custom category', async () => {
+	const { result } = renderHook(() => useRoomList({ collapsedGroups: ['Unread'] }), {
+		wrapper: getWrapperSettings({
+			sidebarGroupByType: true,
+			sidebarShowUnread: true,
+			// An entry without `default` is read as a custom category, which no longer buys the Unread group
+			// the options its own entry cannot hold.
+			sidebarCategories: [
+				{ _id: 'Channels', name: 'Channels', default: true, showUnreads: true },
+				{ _id: 'Unread', name: 'Unread', showUnreads: true },
+			],
+		}).build(),
+	});
+
+	const groupByKey = (key: string) => result.current.groups[groupsListOf(result.current.groups).indexOf(key)];
+
+	await waitFor(() => expect(groupByKey('Channels').showUnreads).toBe(true));
+
+	expect(groupByKey('Unread').showUnreads).toBe(false);
+	expect(result.current.groupsCount[groupsListOf(result.current.groups).indexOf('Unread')]).toEqual(0);
+});
+
 it('should always return groupsCount and groupsList with the same length', async () => {
 	const { result } = renderHook(() => useRoomList({ collapsedGroups: [] }), {
 		wrapper: getWrapperSettings({ sidebarGroupByType: true }).build(),
@@ -342,12 +361,11 @@ it('should always return groupsCount and groupsList with the same length', async
 
 it('should keep empty system categories visible (dimmed)', async () => {
 	// Only a single DM exists, so with group-by-type on "Channels"/"Teams" have no rooms — but must still render.
-	// Empty system groups are an EE-only feature.
 	const onlyDirect = [
 		{ ...createFakeSubscription({ t: 'd', ...emptyUnread }), ...createFakeRoom({ t: 'd' }) },
 	] as unknown as SubscriptionWithRoom[];
 	const { result } = renderHook(() => useRoomList({ collapsedGroups: [] }), {
-		wrapper: getWrapperSettings({ rooms: onlyDirect, sidebarGroupByType: true, isEnterprise: true }).build(),
+		wrapper: getWrapperSettings({ rooms: onlyDirect, sidebarGroupByType: true }).build(),
 	});
 	await waitFor(() => expect(groupsListOf(result.current.groups)).toContain('Channels'));
 	const groupsList = groupsListOf(result.current.groups);
@@ -357,12 +375,11 @@ it('should keep empty system categories visible (dimmed)', async () => {
 });
 
 it('should keep the Favorites category visible when it is empty', async () => {
-	// Empty Favorites group is an EE-only feature.
 	const onlyDirect = [
 		{ ...createFakeSubscription({ t: 'd', ...emptyUnread }), ...createFakeRoom({ t: 'd' }) },
 	] as unknown as SubscriptionWithRoom[];
 	const { result } = renderHook(() => useRoomList({ collapsedGroups: [] }), {
-		wrapper: getWrapperSettings({ rooms: onlyDirect, sidebarGroupByType: true, sidebarShowFavorites: true, isEnterprise: true }).build(),
+		wrapper: getWrapperSettings({ rooms: onlyDirect, sidebarGroupByType: true, sidebarShowFavorites: true }).build(),
 	});
 	await waitFor(() => expect(groupsListOf(result.current.groups)).toContain('Favorites'));
 	const groupsList = groupsListOf(result.current.groups);
@@ -373,10 +390,9 @@ it('should accumulate unread data into `groupedUnreadInfo` when group is collaps
 	// The header total badge only accumulates when unreads are hidden, i.e. "Show unreads" off for the group.
 	// Channels defaults to showUnreads=false — no preference entry needed.
 	const { result } = renderHook(() => useRoomList({ collapsedGroups: ['Channels'] }), {
-		wrapper: getWrapperSettings({ sidebarGroupByType: true, isEnterprise: true }).build(),
+		wrapper: getWrapperSettings({ sidebarGroupByType: true }).build(),
 	});
 
-	// isEnterprise resolves asynchronously from the mock endpoint.
 	await waitFor(() => {
 		const groupsList = groupsListOf(result.current.groups);
 		const channelsIndex = groupsList.indexOf('Channels');
@@ -439,4 +455,28 @@ describe('the Incoming calls group', () => {
 		expect(roomListOf(renderWithRingingCall(false).result.current.groups)).toHaveLength(1);
 		expect(roomListOf(renderWithRingingCall(true).result.current.groups)).toHaveLength(1);
 	});
+});
+
+it('should list only the rooms whose name matches the filter, expanding collapsed groups and leaving out groups without a match', async () => {
+	const namedRoom = (t: 'c' | 'd', name: string, fname = name) =>
+		({
+			...createFakeSubscription({ t, name, fname, ...emptyUnread }),
+			...createFakeRoom({ t, name, fname }),
+		}) as unknown as SubscriptionWithRoom;
+	const supportChannel = namedRoom('c', 'support');
+	const supportDirect = namedRoom('d', 'u1', 'Support Bot');
+	const supportByUsername = namedRoom('d', 'sup.agent', 'Agent');
+	const wrapper = getWrapperSettings({
+		sidebarGroupByType: true,
+		isDiscussionEnabled: true,
+		rooms: [supportChannel, namedRoom('c', 'general'), supportDirect, supportByUsername],
+	}).build();
+
+	const { result } = renderHook(() => useRoomList({ collapsedGroups: ['Channels'], filterText: ' SUP ' }), { wrapper });
+
+	await waitFor(() => expect(result.current.groupKeys).toContain('Discussions'));
+	expect(result.current.filtering).toBe(true);
+	expect(groupsListOf(result.current.groups)).toEqual(['Channels', 'Direct_Messages']);
+	expect(result.current.groups.map((group) => group.collapsed)).toEqual([false, false]);
+	expect(roomListOf(result.current.groups)).toEqual([supportChannel, supportDirect, supportByUsername]);
 });

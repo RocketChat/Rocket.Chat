@@ -1,10 +1,10 @@
-import { callDeviceIdField, useUpdateCallPreferences } from '@rocket.chat/ui-conference';
+import { callDeviceIdField, useUpdateCallPreferences } from '@rocket.chat/ui-conference/window';
 import type { DeviceSelection } from '@rocket.chat/ui-media';
 import { useMediaDevices } from '@rocket.chat/ui-media';
 import type { Room } from 'livekit-client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { useActiveDevice } from './useActiveDevice';
+import { useActiveDevice } from './useActiveDevice.js';
 
 const warn = (what: string) => (err: unknown) => console.warn(`${what} switch failed`, err);
 

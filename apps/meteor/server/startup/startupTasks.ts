@@ -1,8 +1,8 @@
 import { insertInitialData } from './initialData';
 import { reportServerRunning } from './serverRunning';
 import { addUiKitRateLimiter } from '../../ee/server/api/apps/uikit';
+import { configureOutlookCalendar } from '../../ee/server/configuration/exchange';
 import { configureLdapEnterprise } from '../../ee/server/configuration/ldap';
-import { configureOutlookCalendar } from '../../ee/server/configuration/outlookCalendar';
 import { configureVideoConferenceEnterprise } from '../../ee/server/configuration/videoConference';
 import { AutoCloseOnHoldScheduler } from '../../ee/server/lib/omnichannel/AutoCloseOnHoldScheduler';
 import { AutoTransferChatScheduler } from '../../ee/server/lib/omnichannel/AutoTransferChatScheduler';
@@ -15,7 +15,6 @@ import { startCloudWorkspaceSync } from '../lib/cloud';
 import { scheduleVersionCheck } from '../lib/cloud/version-check';
 import { invalidateStaleImports } from '../lib/import/startup/setImportsToInvalid';
 import { loadOutgoingIntegrations } from '../lib/integrations/startup';
-import { createDiscussionPermissions } from '../lib/messaging/discussions/permissions';
 import { registerMarkdownRenderers } from '../lib/messaging/markdown';
 import { watchPrometheusSettings } from '../lib/metrics/lib/collectMetrics';
 import { Notification } from '../lib/notifications/queue/NotificationQueue';
@@ -35,7 +34,6 @@ export const runStartupTasks = async (): Promise<void> => {
 	await invalidateStaleImports();
 	await createAutoTranslatePermissions();
 	registerHadTrialHandler();
-	await createDiscussionPermissions();
 	await watchPrometheusSettings();
 	startSessionsMonitor();
 	await startCloudWorkspaceSync();

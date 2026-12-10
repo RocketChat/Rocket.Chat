@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
 import { action } from 'storybook/actions';
 
-import { PropsVariationSection } from '../../../.storybook/helpers';
+import { PropsVariationSection, variationPseudoStatesWithFocusVisible } from '../../../.storybook/helpers';
 import { Box } from '../Box';
 import { ButtonGroup } from '../ButtonGroup';
 import { Margins } from '../Margins';
@@ -139,24 +139,41 @@ export const Truncated: Story = {
 	),
 };
 
+// Margins reaches Boxes only, so each Button sits in one to keep its margin
 export const Variants: Story = {
 	render: () => (
 		<Margins all='x8'>
 			<ButtonGroup>
-				<Button variant='primary'>Primary</Button>
-				<Button variant='secondary'>Secondary</Button>
+				<Box display='flex'>
+					<Button variant='primary'>Primary</Button>
+				</Box>
+				<Box display='flex'>
+					<Button variant='secondary'>Secondary</Button>
+				</Box>
 			</ButtonGroup>
 			<ButtonGroup>
-				<Button variant='danger'>Danger</Button>
-				<Button variant='secondary-danger'>Secondary Danger</Button>
+				<Box display='flex'>
+					<Button variant='danger'>Danger</Button>
+				</Box>
+				<Box display='flex'>
+					<Button variant='secondary-danger'>Secondary Danger</Button>
+				</Box>
 			</ButtonGroup>
 			<ButtonGroup>
-				<Button variant='warning'>Warning</Button>
-				<Button variant='secondary-warning'>Secondary Warning</Button>
+				<Box display='flex'>
+					<Button variant='warning'>Warning</Button>
+				</Box>
+				<Box display='flex'>
+					<Button variant='secondary-warning'>Secondary Warning</Button>
+				</Box>
 			</ButtonGroup>
 			<ButtonGroup>
-				<Button variant='success'>Success</Button>
-				<Button variant='secondary-success'>Secondary Success</Button>
+				<Box display='flex'>
+					<Button variant='success'>Success</Button>
+				</Box>
+				<Box display='flex'>
+					<Button variant='secondary-success'>Secondary Success</Button>
+				</Box>
 			</ButtonGroup>
 		</Margins>
 	),
@@ -195,6 +212,7 @@ export const AsLink: Story = {
 };
 
 export const States: Story = {
+	parameters: { pseudo: variationPseudoStatesWithFocusVisible },
 	render: () => (
 		<>
 			<PropsVariationSection
@@ -202,9 +220,9 @@ export const States: Story = {
 				common={{ onClick: action('click') }}
 				xAxis={{
 					default: {},
-					hover: { className: 'hover' },
-					active: { className: 'active' },
-					focus: { className: 'focus focus-visible' },
+					hover: {},
+					active: {},
+					focus: {},
 					disabled: { disabled: true },
 				}}
 				yAxis={{
@@ -257,9 +275,9 @@ export const States: Story = {
 				}}
 				xAxis={{
 					default: {},
-					hover: { className: 'hover' },
-					active: { className: 'active' },
-					focus: { className: 'focus focus-visible' },
+					hover: {},
+					active: {},
+					focus: {},
 					disabled: { disabled: true },
 				}}
 				yAxis={{

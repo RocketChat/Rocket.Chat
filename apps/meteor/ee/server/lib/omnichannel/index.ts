@@ -7,7 +7,6 @@ import '../../hooks/omnichannel/beforeNewRoom';
 import '../../hooks/omnichannel/beforeRoutingChat';
 import '../../hooks/omnichannel/checkAgentBeforeTakeInquiry';
 import '../../hooks/omnichannel/handleNextAgentPreferredEvents';
-import '../../hooks/omnichannel/onCheckRoomParamsApi';
 import '../../hooks/omnichannel/onLoadConfigApi';
 import '../../hooks/omnichannel/onSaveVisitorInfo';
 import '../../hooks/omnichannel/scheduleAutoTransfer';
@@ -24,7 +23,7 @@ import { createDefaultPriorities } from './priorities';
 patchOmniCore();
 
 await License.onLicense('livechat-enterprise', async () => {
-	require('../../hooks/omnichannel');
+	await import('../../hooks/omnichannel');
 	await import('./startup');
 	const { createPermissions } = await import('./permissions');
 	const { createSettings } = await import('./settings');

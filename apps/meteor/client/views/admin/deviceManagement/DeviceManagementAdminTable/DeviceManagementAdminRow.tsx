@@ -1,4 +1,3 @@
-import { Box, Text } from '@rocket.chat/fuselage';
 import { useMediaQuery, useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { GenericMenuItemProps } from '@rocket.chat/ui-client';
 import { GenericMenu, GenericTableRow, GenericTableCell, useFormatDateAndTime } from '@rocket.chat/ui-client';
@@ -7,6 +6,7 @@ import type { KeyboardEvent } from 'react';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import TableIconLabel from '../../../../components/TableCells/TableIconLabel';
 import DeviceIcon from '../../../../components/deviceManagement/DeviceIcon';
 import { useDeviceLogout } from '../../../../hooks/useDeviceLogout';
 
@@ -67,10 +67,7 @@ const DeviceManagementAdminRow = ({
 	return (
 		<GenericTableRow key={_id} onKeyDown={handleKeyDown} onClick={handleClick} tabIndex={0} action aria-label={_id}>
 			<GenericTableCell>
-				<Box display='flex' alignItems='center'>
-					<DeviceIcon deviceType={deviceType} />
-					{deviceName && <Text truncate>{deviceName}</Text>}
-				</Box>
+				<TableIconLabel icon={<DeviceIcon deviceType={deviceType} />}>{deviceName}</TableIconLabel>
 			</GenericTableCell>
 			<GenericTableCell>{rcVersion}</GenericTableCell>
 			<GenericTableCell>{deviceOSName}</GenericTableCell>
