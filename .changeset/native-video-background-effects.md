@@ -1,5 +1,6 @@
 ---
 '@rocket.chat/meteor': minor
+'@rocket.chat/rest-typings': minor
 '@rocket.chat/ui-conference': minor
 '@rocket.chat/ui-livekit': minor
 '@rocket.chat/ui-media': minor

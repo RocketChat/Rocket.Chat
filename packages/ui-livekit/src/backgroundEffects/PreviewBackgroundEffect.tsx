@@ -4,10 +4,10 @@ import type { ReactNode } from 'react';
 import { useBackgroundEffect } from './useBackgroundEffect.js';
 import type { PreviewVideo } from '../usePreviewVideoTrack.js';
 
-export type PreviewBackgroundEffectProps = { preview: PreviewVideo; baseUrl: string; children: ReactNode };
+export type PreviewBackgroundEffectProps = { preview: PreviewVideo; children: ReactNode };
 
-const PreviewBackgroundEffect = ({ preview, baseUrl, children }: PreviewBackgroundEffectProps) => {
-	const { selection } = useBackgroundEffect({ track: preview.track, baseUrl });
+const PreviewBackgroundEffect = ({ preview, children }: PreviewBackgroundEffectProps) => {
+	const { selection } = useBackgroundEffect({ track: preview.track });
 
 	return <BackgroundEffectProvider value={selection}>{children}</BackgroundEffectProvider>;
 };

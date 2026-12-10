@@ -116,13 +116,7 @@ const mockedUseLiveKitRoom = jest.mocked(useLiveKitRoom);
 const renderProvider = () => {
 	const onEnded = jest.fn();
 	render(
-		<LiveKitCallProvider
-			callId='call1'
-			connect
-			onEnded={onEnded}
-			rnnoiseBaseUrl='/video-conference/assets/rnnoise'
-			backgroundEffectsBaseUrl='/video-conference/background-effects'
-		>
+		<LiveKitCallProvider callId='call1' connect onEnded={onEnded} rnnoiseBaseUrl='/video-conference/assets/rnnoise'>
 			<div />
 		</LiveKitCallProvider>,
 	);
