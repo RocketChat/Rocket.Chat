@@ -1,10 +1,13 @@
-import { MessageDivider } from '@rocket.chat/fuselage';
+import { Button, MessageDivider } from '@rocket.chat/fuselage';
+import { useMergedRefs, useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { isSameDay } from 'date-fns/isSameDay';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { UIEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import LocalMessageSearchHit from './LocalMessageSearchHit';
 import { useFormatDate } from '../../../../../hooks/useFormatDate';
+import { useMessageRowListNavigation } from '../../../../../hooks/useMessageRowListNavigation';
 import type { SearchListHit } from '../../../../../lib/e2eeSearch/serverSearchHits';
 import { LocalSearchResultList } from '../layout/LocalSearchResultList';
 import LocalSearchResultListItem from '../layout/LocalSearchResultListItem';
@@ -23,17 +26,34 @@ const END_REACHED_THRESHOLD = 200;
 const isAtEnd = (element: HTMLElement) => element.scrollTop + element.clientHeight >= element.scrollHeight - END_REACHED_THRESHOLD;
 
 const LocalMessageSearchResults = ({ id, hits, showUserAvatar, onEndReached }: LocalMessageSearchResultsProps) => {
+	const { t } = useTranslation();
 	const formatDate = useFormatDate();
 	const listRef = useRef<HTMLElement>(null);
+	const navigationRef = useMessageRowListNavigation();
+	const ref = useMergedRefs(listRef, navigationRef);
+
+	const canLoadMore = !!onEndReached;
+	const loadMore = useStableCallback(() => onEndReached?.());
+	/** The hit count at the last load that the list started by itself. */
+	const autoLoadedAt = useRef<number | undefined>(undefined);
+	/** The hit count at which the list stopped loading by itself: the user loads more with a button. */
+	const [stalledAt, setStalledAt] = useState<number>();
 
 	// A page that does not fill the panel cannot scroll, so the next one loads at once. A larger panel can also leave
-	// nothing to scroll, so a change of the list size checks again.
+	// nothing to scroll, so a change of the list size checks again. A page that added no hit loads no other one.
 	useEffect(() => {
 		const list = listRef.current;
-		if (!onEndReached || !list) return;
+		if (!canLoadMore || !list) return;
 
 		const loadIfAtEnd = () => {
-			if (isAtEnd(list)) onEndReached();
+			if (!isAtEnd(list)) return;
+			// The last load added no hit, as when the server page held only encrypted messages: more can still exist.
+			if (autoLoadedAt.current === hits.length) {
+				setStalledAt(hits.length);
+				return;
+			}
+			autoLoadedAt.current = hits.length;
+			loadMore();
 		};
 		loadIfAtEnd();
 
@@ -46,14 +66,14 @@ const LocalMessageSearchResults = ({ id, hits, showUserAvatar, onEndReached }: L
 		});
 		observer.observe(list);
 		return () => observer.disconnect();
-	}, [hits.length, onEndReached]);
+	}, [hits.length, canLoadMore, loadMore]);
 
 	const handleScroll = (event: UIEvent<HTMLElement>) => {
 		if (onEndReached && isAtEnd(event.currentTarget)) onEndReached();
 	};
 
 	return (
-		<LocalSearchResultList id={id} ref={listRef} onScroll={handleScroll}>
+		<LocalSearchResultList id={id} ref={ref} onScroll={handleScroll}>
 			{hits.map((hit, index) => {
 				// The date format can hold a time, so the divider compares calendar days, not the formatted text.
 				const newDay = index === 0 || !isSameDay(hit.ts, hits[index - 1].ts);
@@ -64,6 +84,13 @@ const LocalMessageSearchResults = ({ id, hits, showUserAvatar, onEndReached }: L
 					</LocalSearchResultListItem>
 				);
 			})}
+			{onEndReached && stalledAt === hits.length && (
+				<LocalSearchResultListItem>
+					<Button size='small' variant='secondary' onClick={onEndReached}>
+						{t('Load_more')}
+					</Button>
+				</LocalSearchResultListItem>
+			)}
 		</LocalSearchResultList>
 	);
 };

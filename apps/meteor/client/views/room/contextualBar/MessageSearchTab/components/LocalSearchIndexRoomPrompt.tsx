@@ -1,10 +1,11 @@
-import { Button, Callout, Stack, Tag, Text } from '@rocket.chat/fuselage';
+import { Button, Callout, Tag, Text } from '@rocket.chat/fuselage';
 import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
 import { e2eSearchIndexSettings, startIndexingSearchRoom } from '../../../../../lib/e2ee/rocketchat.e2e';
 import { getSearchIndexBackend } from '../../../../../lib/e2eeSearch/desktopSearchIndexBackend';
 import { useLocalSearchIndexStatus } from '../hooks/useLocalSearchIndexBackend';
+import LocalSearchIndexRoomPromptBody from '../layout/LocalSearchIndexRoomPromptBody';
 import LocalSearchIndexStatusPanel from '../layout/LocalSearchIndexStatusPanel';
 
 /** Shown in the search of an encrypted room that this device does not index. */
@@ -27,20 +28,22 @@ const LocalSearchIndexRoomPrompt = ({ rid }: { rid: string }) => {
 	return (
 		<LocalSearchIndexStatusPanel>
 			<Callout type='info' title={t('E2E_Local_Search_Room_Not_Chosen_Title')} data-qa='local-search-room-prompt'>
-				<Stack gap='x8'>
-					<Text is='p'>{t('E2E_Local_Search_Room_Not_Chosen_Description')}</Text>
-					<Stack direction='row' align='center' gap='x8' wrap>
-						{canIndexRoom && (
-							<Button size='small' variant='primary' onClick={indexRoom}>
-								{t('E2E_Local_Search_Index_Room')}
+				<LocalSearchIndexRoomPromptBody
+					description={<Text is='p'>{t('E2E_Local_Search_Room_Not_Chosen_Description')}</Text>}
+					actions={
+						<>
+							{canIndexRoom && (
+								<Button size='small' variant='primary' onClick={indexRoom}>
+									{t('E2E_Local_Search_Index_Room')}
+								</Button>
+							)}
+							<Button size='small' variant='secondary' onClick={() => e2eSearchIndexSettings.openSettings()}>
+								{t('E2E_Local_Search_Open_Settings')}
 							</Button>
-						)}
-						<Button size='small' variant='secondary' onClick={() => e2eSearchIndexSettings.openSettings()}>
-							{t('E2E_Local_Search_Open_Settings')}
-						</Button>
-						<Tag variant='featured'>{t('Experimental')}</Tag>
-					</Stack>
-				</Stack>
+							<Tag variant='featured'>{t('Experimental')}</Tag>
+						</>
+					}
+				/>
 			</Callout>
 		</LocalSearchIndexStatusPanel>
 	);

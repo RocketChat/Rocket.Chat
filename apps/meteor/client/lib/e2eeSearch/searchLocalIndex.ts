@@ -48,6 +48,7 @@ export const searchLocalIndex = async (
 ): Promise<E2EESearchHit[]> => {
 	const parsed = parseLocalSearchQuery(searchText, { utcOffset });
 	const { usernames, fromSelf, from, to } = parsed;
+	if (parsed.serverOnly) return [];
 	const text = toIndexText(parsed.text);
 	// A text with only filters goes to the index with an empty text, and the index lists the newest messages of the filters.
 	if (!text && usernames.length === 0 && !fromSelf && from === undefined && to === undefined) return [];

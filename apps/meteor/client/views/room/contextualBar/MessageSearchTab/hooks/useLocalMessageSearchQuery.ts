@@ -65,9 +65,13 @@ export const useLocalMessageSearchQuery = ({
 					})
 				: [],
 		enabled: !!backend,
-		// The hits stay on screen while the next ones load, but never the hits of another room or of another open of the index.
+		// The hits stay on screen while more of them load, but never the hits of another search, room or open of the index.
 		placeholderData: (previous, previousQuery) =>
-			previousQuery?.queryKey[1] === room._id && previousQuery.queryKey[3].indexId === indexId ? previous : undefined,
+			previousQuery?.queryKey[1] === room._id &&
+			previousQuery.queryKey[3].indexId === indexId &&
+			previousQuery.queryKey[3].searchText === searchText
+				? previous
+				: undefined,
 		// The results are decrypted text: keep them only while the panel shows them.
 		gcTime: 0,
 		meta: {

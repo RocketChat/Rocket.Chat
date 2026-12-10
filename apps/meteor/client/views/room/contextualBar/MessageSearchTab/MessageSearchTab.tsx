@@ -37,8 +37,9 @@ import { useE2EESearchSettings } from '../../../../hooks/useE2EESearchSettings';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
 import { useMessageRowListNavigation } from '../../../../hooks/useMessageRowListNavigation';
 import { e2eSearchIndexSettings } from '../../../../lib/e2ee/rocketchat.e2e';
-import { parseLocalSearchQuery } from '../../../../lib/e2eeSearch/parseLocalSearchQuery';
+import { parseLocalSearchQuery, withoutSearchOrder } from '../../../../lib/e2eeSearch/parseLocalSearchQuery';
 import type { SearchIndexStatus } from '../../../../lib/e2eeSearch/searchIndexSession';
+import { MAX_LOCAL_SEARCH_LIMIT } from '../../../../lib/e2eeSearch/searchLocalIndex';
 import { mergeSearchHits, toServerSearchHit } from '../../../../lib/e2eeSearch/serverSearchHits';
 import MessageListErrorBoundary from '../../MessageList/MessageListErrorBoundary';
 import { isMessageNewDay } from '../../MessageList/lib/isMessageNewDay';
@@ -93,26 +94,44 @@ const MessageSearchTab = () => {
 		isPending,
 		isPlaceholderData: isServerPlaceholder,
 	} = useMessageSearchQuery({
-		searchText,
+		searchText: localSearch ? withoutSearchOrder(searchText) : searchText,
 		limit,
 		globalSearch: globalSearch && !localSearch,
 		enabled: !localSearch || !!searchText.trim(),
+		// The list merges the server hits with the local hits of the new text, so it never shows hits of another text.
+		keepOtherSearchResults: !localSearch,
 	});
 	const serverDocs = localSearch && searchText.trim() && isSuccess ? messageSearchData : [];
 	const dateWindow = localSearch ? parseLocalSearchQuery(searchText, { utcOffset }) : undefined;
 	const canLoadMoreServer = serverDocs.length >= limit && !isServerPlaceholder;
 	const localHits = localQuery.data ?? [];
+	// At the most hits that a local search lists, older local hits can still exist: the list stops at the oldest one. The
+	// hits of a placeholder are of the same text, so they count too.
+	const localAtCap = localHits.length >= MAX_LOCAL_SEARCH_LIMIT;
+	const localOldestTs = localHits.at(-1)?.ts;
+	const serverOldestTs = serverDocs.length ? Math.min(...serverDocs.map(({ ts }) => new Date(ts).getTime())) : undefined;
+	// Past the oldest local hit at the cap, no server hit can show, so the server search stops loading.
+	const serverHitsCanShow = !localAtCap || serverOldestTs === undefined || localOldestTs === undefined || serverOldestTs > localOldestTs;
 	const hits = localSearch
 		? mergeSearchHits([
-				{ hits: localHits.map((hit) => ({ ...hit, encrypted: true })), mayHaveMore: canLoadMoreLocal, oldestTs: localHits.at(-1)?.ts },
+				{
+					hits: localHits.map((hit) => ({ ...hit, encrypted: true })),
+					mayHaveMore: canLoadMoreLocal || localAtCap,
+					oldestTs: localOldestTs,
+				},
 				{
 					hits: serverDocs.flatMap((message) => toServerSearchHit(message, searchText, dateWindow) ?? []),
 					mayHaveMore: canLoadMoreServer,
-					oldestTs: serverDocs.length ? Math.min(...serverDocs.map(({ ts }) => new Date(ts).getTime())) : undefined,
+					oldestTs: serverOldestTs,
 				},
 			])
 		: [];
+	const canLoadMoreHits = canLoadMoreLocal || (canLoadMoreServer && serverHitsCanShow);
+	// The list stays while more hits can exist, also with none yet: an older page can still bring some.
+	const showHitList = !!searchText.trim() && (hits.length > 0 || canLoadMoreHits || isServerPlaceholder || localQuery.isPlaceholderData);
 	const itemCount = (localSearch ? hits.length : messageSearchData?.length) ?? 0;
+	// In an encrypted room, the results are shown once both searches of a text are done.
+	const resultsShown = localSearch ? !!searchText.trim() && localDone && !isPending : isSuccess;
 
 	return (
 		<ContextualbarDialog>
@@ -127,14 +146,14 @@ const MessageSearchTab = () => {
 						provider={providerQuery.data}
 						onSearch={handleSearch}
 						searchListId={searchListId}
-						isSuccess={localSearch ? localQuery.isSuccess : isSuccess}
+						isSuccess={resultsShown}
 						localSearch={localSearch}
 						localIndexUnavailable={indexStatus === 'unavailable'}
 					/>
 				</ContextualbarSection>
 			)}
 			<ContextualbarContent flush>
-				<ResultsLiveRegion shouldAnnounce={localSearch ? localQuery.isSuccess : isSuccess} itemCount={itemCount} />
+				<ResultsLiveRegion shouldAnnounce={resultsShown} itemCount={itemCount} />
 				{providerQuery.isSuccess && localSearch && (
 					<>
 						{roomChosen ? <LocalSearchIndexStatus backend={localBackend} rid={room._id} /> : <LocalSearchIndexRoomPrompt rid={room._id} />}
@@ -156,15 +175,13 @@ const MessageSearchTab = () => {
 							</LocalSearchIndexStatusPanel>
 						)}
 						{searchText.trim() && (!localDone || (localBackend && localQuery.isPending) || isPending) && <Throbber />}
-						{searchText.trim() && localDone && !isPending && hits.length === 0 && (
-							<ContextualbarEmptyContent title={t('No_results_found')} />
-						)}
-						{hits.length > 0 && (
+						{searchText.trim() && localDone && !isPending && !showHitList && <ContextualbarEmptyContent title={t('No_results_found')} />}
+						{showHitList && (
 							<LocalMessageSearchResults
 								id={searchListId}
 								hits={hits}
 								showUserAvatar={showUserAvatar}
-								onEndReached={canLoadMoreLocal || canLoadMoreServer ? () => setLimit((limit) => limit + pageSize) : undefined}
+								onEndReached={canLoadMoreHits ? () => setLimit((limit) => limit + pageSize) : undefined}
 							/>
 						)}
 					</>

@@ -1,5 +1,5 @@
 import { useMethod, useUserId } from '@rocket.chat/ui-contexts';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { useRoom } from '../../../contexts/RoomContext';
@@ -9,11 +9,14 @@ export const useMessageSearchQuery = ({
 	limit,
 	globalSearch,
 	enabled = true,
+	keepOtherSearchResults = true,
 }: {
 	searchText: string;
 	limit: number;
 	globalSearch: boolean;
 	enabled?: boolean;
+	/** Shows the results of the previous search text while the new one loads. */
+	keepOtherSearchResults?: boolean;
 }) => {
 	const uid = useUserId();
 	const room = useRoom();
@@ -29,7 +32,8 @@ export const useMessageSearchQuery = ({
 			return result.message?.docs ?? [];
 		},
 		enabled,
-		placeholderData: keepPreviousData,
+		placeholderData: (previous, previousQuery) =>
+			keepOtherSearchResults || previousQuery?.queryKey[3].searchText === searchText ? previous : undefined,
 		meta: {
 			errorToastMessage: t('Search_message_search_failed'),
 		},

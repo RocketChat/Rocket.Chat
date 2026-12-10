@@ -25,6 +25,13 @@ describe('searchLocalIndex', () => {
 		expect(backend.search).not.toHaveBeenCalled();
 	});
 
+	it('lists no hit for a filter that only the server can apply', async () => {
+		const backend = createBackend([hit('m1', 'r1')]);
+
+		await expect(searchLocalIndex(backend, { searchText: 'is:pinned needle', rid: 'r1', limit: 10 })).resolves.toEqual([]);
+		expect(backend.search).not.toHaveBeenCalled();
+	});
+
 	it('drops the hits of other rooms', async () => {
 		const backend = createBackend([hit('m1', 'r1'), hit('m2', 'r2')]);
 

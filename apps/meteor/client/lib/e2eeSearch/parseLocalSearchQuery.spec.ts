@@ -1,4 +1,4 @@
-import { parseLocalSearchQuery } from './parseLocalSearchQuery';
+import { parseLocalSearchQuery, withoutSearchOrder } from './parseLocalSearchQuery';
 
 const HOUR = 60 * 60 * 1000;
 const utcMidnight = (year: number, month: number, day: number) => Date.UTC(year, month - 1, day);
@@ -46,5 +46,24 @@ describe('parseLocalSearchQuery', () => {
 			from: utcMidnight(2024, 6, 5),
 			to: utcMidnight(2024, 6, 6) - 1,
 		});
+	});
+
+	it('marks a filter that only the server can apply, so the local index lists no hit for it', () => {
+		expect(parseLocalSearchQuery('is:pinned budget')).toMatchObject({ serverOnly: true });
+		expect(parseLocalSearchQuery('mention:alice')).toMatchObject({ serverOnly: true });
+		expect(parseLocalSearchQuery('file-title:report')).toMatchObject({ serverOnly: true });
+		expect(parseLocalSearchQuery('label:"to do"')).toMatchObject({ serverOnly: true });
+		expect(parseLocalSearchQuery('file-title:" report"')).toMatchObject({ serverOnly: true });
+		// The server trims a quoted value, and an empty one is no filter.
+		expect(parseLocalSearchQuery('budget file-desc:"  "')).not.toHaveProperty('serverOnly');
+		expect(parseLocalSearchQuery('pinned budget')).not.toHaveProperty('serverOnly');
+		// The server reads these as words: its filters are in lowercase, except mention:, and need a value.
+		expect(parseLocalSearchQuery('IS:PINNED budget')).not.toHaveProperty('serverOnly');
+		expect(parseLocalSearchQuery('shipping label: fragile')).not.toHaveProperty('serverOnly');
+	});
+
+	it('drops the order filter: the list of an encrypted room is newest first', () => {
+		expect(parseLocalSearchQuery('budget order:asc')).toEqual({ text: 'budget', usernames: [] });
+		expect(withoutSearchOrder('sort:descending budget  from:me')).toBe('budget from:me');
 	});
 });

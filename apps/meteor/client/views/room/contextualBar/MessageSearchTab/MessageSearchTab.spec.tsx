@@ -221,6 +221,56 @@ describe('MessageSearchTab local search', () => {
 		expect(screen.queryByText('Encrypted_content_cannot_be_searched')).not.toBeInTheDocument();
 	});
 
+	it('does not show the server messages of the previous text while the server searches the new one', async () => {
+		// The mocked method gets no arguments, so the test sets the answer before each search.
+		let serverAnswer: unknown = {
+			message: {
+				docs: [{ _id: 'plain', rid: 'r1', ts: new Date(2025, 4, 15), msg: 'plain invoice', u: { _id: 'u-bob', username: 'bob' } }],
+			},
+		};
+		render(<MessageSearchTab />, {
+			wrapper: mockAppRoot()
+				.withUser(self)
+				.withSetting('PageSize', 10)
+				.withMethod('rocketchatSearch.search', () => serverAnswer as never)
+				.build(),
+		});
+		const input = screen.getByRole('textbox', { name: 'Search_Messages' });
+
+		await userEvent.type(input, 'invoice');
+		expect(await screen.findByRole('button', { name: /plain invoice/ })).toBeInTheDocument();
+
+		serverAnswer = new Promise(() => undefined);
+		await userEvent.clear(input);
+		await userEvent.type(input, 'note');
+
+		expect(await screen.findByRole('button', { name: /second note/ })).toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: /plain invoice/ })).not.toBeInTheDocument();
+	});
+
+	it('offers to load more, not "no results", while the server pages hold only encrypted messages', async () => {
+		const encryptedDocs = Array.from({ length: 30 }, (_, i) => ({
+			_id: `e${i}`,
+			rid: 'r1',
+			ts: new Date(2025, 6, 1, 0, i),
+			msg: 'ciphertext',
+			t: 'e2e',
+			u: { _id: 'u-bob', username: 'bob' },
+		}));
+		render(<MessageSearchTab />, {
+			wrapper: mockAppRoot()
+				.withUser(self)
+				.withSetting('PageSize', 10)
+				.withMethod('rocketchatSearch.search', () => ({ message: { docs: encryptedDocs as never[] } }))
+				.build(),
+		});
+
+		await userEvent.type(screen.getByRole('textbox', { name: 'Search_Messages' }), 'nothing-local');
+
+		expect(await screen.findByRole('button', { name: 'Load_more' })).toBeInTheDocument();
+		expect(screen.queryByRole('heading', { name: 'No_results_found' })).not.toBeInTheDocument();
+	});
+
 	it('says that the search text also goes to the server', () => {
 		renderTab();
 
@@ -261,7 +311,7 @@ describe('MessageSearchTab local search', () => {
 	it('runs the search again when the index changes, so a hit that the indexing adds later shows', async () => {
 		renderTab();
 		await userEvent.type(screen.getByRole('textbox', { name: 'Search_Messages' }), 'later');
-		expect(await screen.findByText('No_results_found')).toBeInTheDocument();
+		expect(await screen.findByRole('heading', { name: 'No_results_found' })).toBeInTheDocument();
 
 		await mockBackend?.upsert([message('late', 'u-bob', new Date(2026, 0, 2), 'indexed later')]);
 		act(() => mockIndexVersion.bump());
@@ -279,7 +329,7 @@ describe('MessageSearchTab local search', () => {
 		// The rejected search settles: the hits of the earlier texts no longer stand in for it.
 		await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
 
-		expect(screen.getByText('No_results_found')).toBeInTheDocument();
+		expect(screen.getByRole('heading', { name: 'No_results_found' })).toBeInTheDocument();
 	});
 
 	it('asks for a catch-up of the room while its local search is open', async () => {
@@ -498,8 +548,10 @@ describe('MessageSearchTab while the local index of this device is not open yet'
 			await userEvent.type(screen.getByRole('textbox', { name: 'Search_Messages' }), 'secret');
 
 			expect(screen.getByText(status === 'failed' ? 'E2E_Local_Search_Index_Failed' : 'E2E_Local_Search_Index_Closed')).toBeInTheDocument();
-			expect(await screen.findByText('No_results_found')).toBeInTheDocument();
+			expect(await screen.findByRole('heading', { name: 'No_results_found' })).toBeInTheDocument();
 			expect(document.querySelector('.rcx-throbber__circle')).toBeNull();
+			// The server search still runs, so a screen reader hears its result.
+			expect(screen.getByRole('status')).toHaveTextContent('No_results_found');
 		},
 	);
 
@@ -513,7 +565,7 @@ describe('MessageSearchTab while the local index of this device is not open yet'
 
 		expect(screen.getByText(/^Local search is off on this computer/)).toBeInTheDocument();
 		expect(screen.queryByText('E2E_Local_Search_Index_Closed')).not.toBeInTheDocument();
-		expect(await screen.findByText('No_results_found')).toBeInTheDocument();
+		expect(await screen.findByRole('heading', { name: 'No_results_found' })).toBeInTheDocument();
 
 		await userEvent.click(screen.getByRole('button', { name: 'E2E_Local_Search_Open_Settings' }));
 		expect(mockOpenSettings).toHaveBeenCalledTimes(1);

@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import LocalMessageSearchResults from './LocalMessageSearchResults';
+import { expectListKeyboard } from '../../../../../../tests/mocks/utils/listContract';
 import { setMessageJumpQueryStringParameter } from '../../../../../lib/utils/setMessageJumpQueryStringParameter';
 
 const mockLoadedMessages = new Map<string, unknown>();
@@ -56,6 +57,23 @@ afterEach(() => {
 });
 
 describe('LocalMessageSearchResults', () => {
+	it('moves between hits with the arrow keys, as the other message lists do', async () => {
+		render(
+			<>
+				<button type='button'>before</button>
+				<LocalMessageSearchResults
+					id='results'
+					hits={[hit({ id: 'm1' }), hit({ id: 'm2', ts: Date.UTC(2026, 9, 26, 11) })]}
+					showUserAvatar
+				/>
+				<button type='button'>after</button>
+			</>,
+			{ wrapper: mockAppRoot().build() },
+		);
+
+		await expectListKeyboard(screen.getByRole('list'), screen.getAllByRole('button', { name: /needle/ })[0]);
+	});
+
 	it('shows the author name and avatar of each hit', () => {
 		renderResults([hit({ uid: 'u1', username: 'alice' })]);
 
@@ -145,6 +163,41 @@ describe('LocalMessageSearchResults', () => {
 			observers.at(-1)?.callback();
 			expect(onEndReached).toHaveBeenCalledTimes(1);
 		});
+	});
+
+	it('loads the next hits by itself again only after the list changed, so a page that added no hit loads no other one', () => {
+		const first = jest.fn();
+		const { rerender } = renderResults([hit({ id: 'm1' })], { onEndReached: first });
+		expect(first).toHaveBeenCalledTimes(1);
+
+		// While the next page loads, the panel has nothing more to load: the callback is gone, then comes back.
+		rerender(<LocalMessageSearchResults id='results' hits={[hit({ id: 'm1' })]} showUserAvatar />);
+		const second = jest.fn();
+		rerender(<LocalMessageSearchResults id='results' hits={[hit({ id: 'm1' })]} showUserAvatar onEndReached={second} />);
+		expect(second).not.toHaveBeenCalled();
+
+		rerender(
+			<LocalMessageSearchResults
+				id='results'
+				hits={[hit({ id: 'm1' }), hit({ id: 'm2', ts: Date.UTC(2026, 9, 26, 11) })]}
+				showUserAvatar
+				onEndReached={second}
+			/>,
+		);
+		expect(second).toHaveBeenCalledTimes(1);
+	});
+
+	it('shows a button to load more when a page added no hit and the list cannot scroll', async () => {
+		const first = jest.fn();
+		const { rerender } = renderResults([hit({ id: 'm1' })], { onEndReached: first });
+		rerender(<LocalMessageSearchResults id='results' hits={[hit({ id: 'm1' })]} showUserAvatar />);
+		expect(screen.queryByRole('button', { name: 'Load_more' })).not.toBeInTheDocument();
+
+		const second = jest.fn();
+		rerender(<LocalMessageSearchResults id='results' hits={[hit({ id: 'm1' })]} showUserAvatar onEndReached={second} />);
+		await userEvent.click(screen.getByRole('button', { name: 'Load_more' }));
+
+		expect(second).toHaveBeenCalledTimes(1);
 	});
 
 	it('opens the hit with the keyboard', async () => {

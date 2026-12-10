@@ -9,7 +9,20 @@ export type LocalSearchQuery = {
 	from?: number;
 	/** Latest message time in ms, inclusive. */
 	to?: number;
+	/** The text has a filter of the server search that the index cannot apply, such as `is:pinned`: no local hit matches it. */
+	serverOnly?: true;
 };
+
+// The server search filters that the index has no data for (`parseMessageSearchQuery` of the server).
+const SERVER_ONLY_FILTERS = [
+	/mention:[a-z0-9.\-_]+/i,
+	/has:star|has:url|has:link|is:pinned|has:pin|has:location|has:map|label:*"[^"]*[^\s"][^"]*"|(?:file-desc|file-title):"[^"]*[^\s"][^"]*"|(?:label|file-desc|file-title):"?[^\s"]/,
+];
+// The order of the server search. The list of an encrypted room is always newest first.
+const ORDER_FILTER = /(?:order|sort):(?:ascending|ascend|asc|descending|descend|desc)/g;
+
+/** The search text without the order filter, so the server search returns the newest hits as the local search does. */
+export const withoutSearchOrder = (searchText: string): string => searchText.replace(ORDER_FILTER, ' ').replace(/\s+/g, ' ').trim();
 
 // Day-month-year, the only date format of the server message search.
 const DATE = String.raw`(\d{1,2})[\/\.-](\d{1,2})[\/\.-](\d{4})`;
@@ -27,7 +40,7 @@ const startOfDay = ([day, month, year]: DateParts, utcOffset: number, addDays = 
 
 /**
  * Reads the filters of the server message search (`from:`, `before:`, `after:`, `on:`) from a local search text, in the
- * user's time zone. The last `before:` and the last `after:` win, and an `on:` replaces both.
+ * user's time zone. The last `before:` and the last `after:` win, and an `on:` replaces both. The order filter is dropped.
  */
 export const parseLocalSearchQuery = (searchText: string, { utcOffset = 0 }: LocalSearchQueryOptions = {}): LocalSearchQuery => {
 	const usernames: string[] = [];
@@ -35,7 +48,8 @@ export const parseLocalSearchQuery = (searchText: string, { utcOffset = 0 }: Loc
 	let from: number | undefined;
 	let to: number | undefined;
 
-	const text = searchText
+	const serverOnly = SERVER_ONLY_FILTERS.some((filter) => filter.test(searchText));
+	const text = withoutSearchOrder(searchText)
 		.replace(/from:([a-z0-9.\-_]+)/gi, (_, username: string) => {
 			// The server resolves only a lowercase `me` to the user. `from:Me` is a filter on a user named so.
 			if (username === 'me') {
@@ -68,5 +82,6 @@ export const parseLocalSearchQuery = (searchText: string, { utcOffset = 0 }: Loc
 		...(fromSelf ? { fromSelf: true as const } : {}),
 		...(from !== undefined && { from }),
 		...(to !== undefined && { to }),
+		...(serverOnly ? { serverOnly: true as const } : {}),
 	};
 };

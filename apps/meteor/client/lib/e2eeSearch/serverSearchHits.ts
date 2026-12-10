@@ -37,7 +37,8 @@ export const toServerSearchHit = (
 	if (message.t) return undefined;
 	const ts = new Date(message.ts).getTime();
 	if ((from !== undefined && ts < from) || (to !== undefined && ts > to)) return undefined;
-	const text = textOf(message).slice(0, MAX_SNIPPET_LENGTH);
+	// Cut by code point, so an emoji at the cut is not split in half.
+	const text = Array.from(textOf(message)).slice(0, MAX_SNIPPET_LENGTH).join('');
 	if (!text.trim() || !message.u?._id) return undefined;
 
 	const words = searchWords(searchText);

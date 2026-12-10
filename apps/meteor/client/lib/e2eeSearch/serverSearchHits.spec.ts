@@ -34,6 +34,12 @@ describe('toServerSearchHit', () => {
 		});
 	});
 
+	it('cuts a long text by character, so an emoji at the cut stays whole', () => {
+		const snippet = toServerSearchHit(serverMessage({ msg: `${'a'.repeat(299)}😀 tail` }), '')?.snippet;
+
+		expect(snippet).toBe(`${'a'.repeat(299)}😀`);
+	});
+
 	it('keeps the thread of a reply', () => {
 		expect(toServerSearchHit(serverMessage({ tmid: 't1' }), 'plain')).toMatchObject({ tmid: 't1' });
 	});
