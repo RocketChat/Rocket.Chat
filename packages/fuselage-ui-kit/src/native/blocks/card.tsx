@@ -47,7 +47,9 @@ export function CardBlock({ block, renderer }: { block: UiKit.CardBlock; rendere
 				{block.subtext && <Text style={{ fontSize: 12, color: font.hint }}>{block.subtext.text}</Text>}
 				{block.actions && block.actions.length > 0 && (
 					<View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
-						{block.actions.map((action, i) => renderer.renderActionsBlockElement(action, i))}
+						{block.actions.map((action, i) =>
+							renderer.renderActionsBlockElement({ ...action, appId: action.appId ?? block.appId, blockId: action.blockId ?? block.blockId }, i),
+						)}
 					</View>
 				)}
 			</View>
