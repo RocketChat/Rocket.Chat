@@ -8,10 +8,11 @@ import { publishCameraWithEffect } from './publishCameraWithEffect.js';
 import type { BackgroundEffectControl } from './useBackgroundEffect.js';
 
 const mockTrack = { stop: jest.fn() };
+const mockCapture = jest.fn();
 
 jest.mock('livekit-client', () => ({
 	...jest.requireActual('livekit-client'),
-	createLocalVideoTrack: async () => mockTrack,
+	createLocalVideoTrack: () => mockCapture(),
 }));
 
 jest.mock('./effectProcessor.js', () => ({ startEffect: jest.fn(), forgetProcessor: jest.fn() }));
@@ -21,8 +22,8 @@ const background = { wanted: { kind: 'blur', level: 'light' }, sourceFor: jest.f
 const setUp = () => {
 	const room = Object.assign(new EventEmitter(), { options: { videoCaptureDefaults: {} } }) as unknown as Room;
 	const localParticipant = {
-		getTrackPublication: () => undefined,
-		unpublishTrack: jest.fn(),
+		getTrackPublication: jest.fn((): { videoTrack: object } | undefined => undefined),
+		unpublishTrack: jest.fn(async () => undefined),
 		publishTrack: jest.fn(async () => undefined),
 	};
 	return {
@@ -34,6 +35,7 @@ const setUp = () => {
 
 beforeEach(() => {
 	jest.clearAllMocks();
+	mockCapture.mockResolvedValue(mockTrack);
 	jest.mocked(startEffect).mockResolvedValue(undefined);
 });
 
@@ -77,5 +79,62 @@ it('does not report a start that failed because the call was left', async () => 
 
 	await expect(publish()).resolves.toBe(false);
 
+	expect(mockTrack.stop).toHaveBeenCalled();
+});
+
+it('stops the camera at once when the call is left while its effect starts', async () => {
+	const { room, localParticipant, publish } = setUp();
+	jest.mocked(startEffect).mockReturnValue(new Promise(() => undefined));
+
+	const published = publish();
+	await Promise.resolve();
+	room.emit(RoomEvent.Disconnected);
+
+	await expect(published).resolves.toBe(false);
+	expect(mockTrack.stop).toHaveBeenCalled();
+	expect(localParticipant.publishTrack).not.toHaveBeenCalled();
+});
+
+it('stops a camera opened after the call was left, without starting its effect', async () => {
+	const { room, publish } = setUp();
+	mockCapture.mockImplementation(async () => {
+		room.emit(RoomEvent.Disconnected);
+		return mockTrack;
+	});
+
+	await expect(publish()).resolves.toBe(false);
+
+	expect(startEffect).not.toHaveBeenCalled();
+	expect(mockTrack.stop).toHaveBeenCalled();
+});
+
+it('does not report a camera that could not be opened after the call was left', async () => {
+	const { room, publish } = setUp();
+	mockCapture.mockImplementation(async () => {
+		room.emit(RoomEvent.Disconnected);
+		throw new Error('Permission denied');
+	});
+
+	await expect(publish()).resolves.toBe(false);
+});
+
+it('reports a camera that could not be opened in the call', async () => {
+	const { publish } = setUp();
+	mockCapture.mockRejectedValue(new Error('Permission denied'));
+
+	await expect(publish()).rejects.toThrow('Permission denied');
+});
+
+// A publish begun after leaving waits for the next join, and would put this camera in it.
+it('does not publish when the call is left while the muted camera is taken down', async () => {
+	const { room, localParticipant, publish } = setUp();
+	localParticipant.getTrackPublication.mockReturnValue({ videoTrack: {} });
+	localParticipant.unpublishTrack.mockImplementation(async () => {
+		room.emit(RoomEvent.Disconnected);
+	});
+
+	await expect(publish()).resolves.toBe(false);
+
+	expect(localParticipant.publishTrack).not.toHaveBeenCalled();
 	expect(mockTrack.stop).toHaveBeenCalled();
 });
