@@ -4,13 +4,15 @@ import { Image, Linking, Text, type TextStyle } from 'react-native';
 
 import { MarkupInteractionContext } from '../MarkupInteractionContext';
 import { Emoji } from './Emoji';
-import { body, colors, mono } from './theme';
+import { useMarkupColors, type MarkupColors } from './MarkupThemeContext';
+import { mono } from './theme';
 
 export const unsupported = (what: string) => (__DEV__ ? `[${what}: not supported yet] ` : '');
 
 const dangerous = /^\s*(javascript|data|vbscript):/i;
 
 function Spoiler({ children }: { children: ReactNode }) {
+	const { colors } = useMarkupColors();
 	const [shown, setShown] = useState(false);
 	return (
 		<Text
@@ -25,6 +27,7 @@ function Spoiler({ children }: { children: ReactNode }) {
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function Mention({ kind, name }: { kind: 'user' | 'channel'; name: string }) {
 	const { onMention, mentions, channels } = useContext(MarkupInteractionContext);
+	const { colors } = useMarkupColors();
 	const symbol = kind === 'user' ? '@' : '#';
 	const special = kind === 'user' && (name === 'all' || name === 'here');
 	const resolved =
@@ -57,12 +60,17 @@ const timestampText = ({ timestamp, format }: MessageParser.Timestamp['value']) 
 	return Number.isNaN(date.getTime()) ? timestamp : new Intl.DateTimeFormat(undefined, formats[format] ?? formats.f).format(date);
 };
 
-const link = (src: string, children: ReactNode, key: number) => (
+type InlineTheme = {
+	body: { fontSize: number; lineHeight: number; color: string };
+	colors: MarkupColors;
+};
+
+const link = (src: string, children: ReactNode, key: number, linkColor: string) => (
 	<Text
 		key={key}
 		// oxlint-disable-next-line typescript/no-unsafe-return, typescript/no-unsafe-call -- react-native types unavailable in web workspace
 		onPress={dangerous.test(src) ? undefined : () => Linking.openURL(src).catch(() => undefined)}
-		style={{ color: colors.link, textDecorationLine: 'underline' }}
+		style={{ color: linkColor, textDecorationLine: 'underline' }}
 	>
 		{children}
 	</Text>
@@ -105,23 +113,29 @@ function InlineImage({ src, label }: { src: string; label: MessageParser.Markup 
 	);
 }
 
-export function renderInlines(nodes: ReadonlyArray<MessageParser.Inlines | MessageParser.Markup> | undefined): ReactNode[] {
+export function renderInlines(
+	nodes: ReadonlyArray<MessageParser.Inlines | MessageParser.Markup> | undefined,
+	theme?: InlineTheme,
+): ReactNode[] {
 	if (!Array.isArray(nodes)) return [];
+	const bodyFontSize = theme?.body.fontSize ?? 14;
+	const codeBg = theme?.colors.codeBg ?? 'transparent';
+	const linkColor = theme?.colors.link ?? '#1d74f5';
 	return nodes.map((node, i): ReactNode => {
 		switch (node.type) {
 			case 'PLAIN_TEXT':
 				// oxlint-disable-next-line typescript/no-unsafe-return -- react-native types unavailable in web workspace
 				return node.value;
 			case 'BOLD':
-				return styled(i, { fontWeight: '700' }, renderInlines(node.value));
+				return styled(i, { fontWeight: '700' }, renderInlines(node.value, theme));
 			case 'ITALIC':
-				return styled(i, { fontStyle: 'italic' }, renderInlines(node.value));
+				return styled(i, { fontStyle: 'italic' }, renderInlines(node.value, theme));
 			case 'STRIKE':
-				return styled(i, { textDecorationLine: 'line-through' }, renderInlines(node.value));
+				return styled(i, { textDecorationLine: 'line-through' }, renderInlines(node.value, theme));
 			case 'INLINE_CODE':
-				return styled(i, { fontFamily: mono, fontSize: (body.fontSize ?? 14) - 1, backgroundColor: colors.codeBg }, node.value.value);
+				return styled(i, { fontFamily: mono, fontSize: bodyFontSize - 1, backgroundColor: codeBg }, node.value.value);
 			case 'LINK':
-				return link(node.value.src.value, renderInlines(Array.isArray(node.value.label) ? node.value.label : [node.value.label]), i);
+				return link(node.value.src.value, renderInlines(Array.isArray(node.value.label) ? node.value.label : [node.value.label], theme), i, linkColor);
 			case 'IMAGE':
 				return <InlineImage key={i} src={node.value.src.value} label={node.value.label} />;
 			case 'MENTION_USER':
@@ -131,7 +145,7 @@ export function renderInlines(nodes: ReadonlyArray<MessageParser.Inlines | Messa
 			case 'EMOJI':
 				return <Emoji key={i} emoji={node} />;
 			case 'SPOILER':
-				return <Spoiler key={i}>{renderInlines(node.value)}</Spoiler>;
+				return <Spoiler key={i}>{renderInlines(node.value, theme)}</Spoiler>;
 			case 'COLOR': {
 				const { r, g, b, a } = node.value;
 				const css = `rgba(${r}, ${g}, ${b}, ${(a / 255).toFixed(2)})`;
@@ -148,7 +162,7 @@ export function renderInlines(nodes: ReadonlyArray<MessageParser.Inlines | Messa
 				return styled(i, { fontFamily: mono }, unsupported('katex') + node.value);
 			default: {
 				const { value } = node as { value?: unknown };
-				if (Array.isArray(value)) return <Text key={i}>{renderInlines(value)}</Text>;
+				if (Array.isArray(value)) return <Text key={i}>{renderInlines(value, theme)}</Text>;
 				return typeof value === 'string' ? value : null;
 			}
 		}
