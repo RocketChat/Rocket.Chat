@@ -153,7 +153,7 @@ keeps its own controls.
   than toggling it, so a tap shorter than the time the microphone takes to open still ends muted, and it is never
   remembered as how to arrive at the next call. Losing the window's focus counts as letting go, because a key
   released in another window is never reported. The registry hears the key come up as well as go down (`useHoldShortcut`),
-  whatever else is held by then and wherever the focus has gone.
+  even if other modifiers are held and focus moves within the conference window; blur handles leaving it.
 
 ## Data-channel messages
 
