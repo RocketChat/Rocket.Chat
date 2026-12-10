@@ -1,16 +1,16 @@
-import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 
 import { useSDK } from './sdk';
+
+type Asset = { uri: string; fileName?: string | null; mimeType?: string | null };
 
 export function useFileUpload(rid: string) {
 	const { serverUrl, uid, token } = useSDK();
 	const [uploading, setUploading] = useState(false);
 
-	const upload = async (asset: ImagePicker.ImagePickerAsset) => {
+	const upload = async (asset: Asset) => {
 		const name = asset.fileName ?? asset.uri.split('/').pop() ?? 'upload';
 		const form = new FormData();
-		// RN FormData takes a { uri, name, type } descriptor in place of a Blob
 		form.append('file', { uri: asset.uri, name, type: asset.mimeType ?? 'application/octet-stream' } as unknown as Blob);
 		form.append('description', '');
 		const response = await fetch(`${serverUrl}/api/v1/rooms.upload/${rid}`, {
@@ -22,6 +22,7 @@ export function useFileUpload(rid: string) {
 	};
 
 	const pickImage = async () => {
+		const ImagePicker = await import('expo-image-picker');
 		const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
 		const asset = result.assets?.[0];
 		if (result.canceled || !asset) return;
