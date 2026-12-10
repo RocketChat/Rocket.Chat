@@ -9,7 +9,7 @@ import { clearSession, loadSession, saveSession } from './session';
 
 export type AuthStatus = 'restoring' | 'connecting' | 'loggedOut' | 'loggedIn';
 
-export type TwoFactorPrompt = (method: 'totp' | 'email' | 'password') => Promise<string>;
+export type TwoFactorPrompt = (method: string) => Promise<string>;
 
 type Auth = {
 	status: AuthStatus;
@@ -23,6 +23,38 @@ export function useAuth(): Auth {
 	const auth = useContext(AuthContext);
 	if (!auth) throw new Error('useAuth needs a ChatProvider');
 	return auth;
+}
+
+async function restLogin(
+	url: string,
+	user: string,
+	password: string,
+	twoFactor?: { code: string; method: string },
+): Promise<{ userId: string; authToken: string }> {
+	const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+	if (twoFactor) {
+		headers['x-2fa-code'] = twoFactor.code;
+		headers['x-2fa-method'] = twoFactor.method;
+	}
+	const res = await fetch(`${url}/api/v1/login`, {
+		method: 'POST',
+		headers,
+		body: JSON.stringify({ user, password }),
+	});
+	const json = await res.json();
+	if (!res.ok) {
+		const err = json.error || json.errorType || '';
+		if (err === 'totp-required') {
+			const method = json.details?.method || 'totp';
+			throw Object.assign(new Error('totp-required'), { totpMethod: method });
+		}
+		if (err === 'totp-invalid') {
+			const method = json.details?.method || 'totp';
+			throw Object.assign(new Error('Invalid code, try again'), { totpMethod: method });
+		}
+		throw new Error(json.error || json.message || `Login failed (${res.status})`);
+	}
+	return { userId: json.data.userId, authToken: json.data.authToken };
 }
 
 export function ChatProvider({ children }: { children: ReactNode }) {
@@ -68,18 +100,22 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 				throw new Error(e instanceof Error ? e.message : `Could not connect to ${url}`);
 			}
 
-			sdk.rest.handleTwoFactorChallenge(({ method, invalidAttempt }) => {
+			let result: { userId: string; authToken: string };
+			try {
+				result = await restLogin(url, user, password);
+			} catch (e: unknown) {
+				const totpMethod = (e as { totpMethod?: string }).totpMethod;
+				if (!totpMethod) throw e;
+
 				setStatus('loggedOut');
-				return askCode(method).then((code) => {
-					setStatus('connecting');
-					return code;
-				});
-			});
-			const { data } = await sdk.rest.post('/v1/login', { user, password });
-			const { userId, authToken } = data as { userId: string; authToken: string };
-			await sdk.account.loginWithToken(authToken);
-			await saveSession({ serverUrl: url, userId, authToken });
-			setSession({ sdk, serverUrl: url, uid: userId, token: authToken });
+				const code = await askCode(totpMethod);
+				setStatus('connecting');
+				result = await restLogin(url, user, password, { code, method: totpMethod });
+			}
+
+			await sdk.account.loginWithToken(result.authToken);
+			await saveSession({ serverUrl: url, userId: result.userId, authToken: result.authToken });
+			setSession({ sdk, serverUrl: url, uid: result.userId, token: result.authToken });
 			setStatus('loggedIn');
 		} catch (error) {
 			setStatus('loggedOut');

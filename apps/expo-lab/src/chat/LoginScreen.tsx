@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import { useAuth, type TwoFactorPrompt } from './ChatProvider';
 import { DEFAULT_SERVER } from './sdk';
@@ -30,20 +30,7 @@ export function LoginScreen() {
 		try {
 			await login(server, user.trim(), password, askCode);
 		} catch (e: unknown) {
-			let msg = 'Login failed';
-			if (e instanceof Response) {
-				try {
-					const body = await e.json();
-					msg = body.error || body.message || `Server error (${e.status})`;
-				} catch {
-					msg = `Server error (${e.status})`;
-				}
-			} else if (e instanceof Error) {
-				msg = e.message;
-			} else if (e && typeof e === 'object' && 'error' in e) {
-				msg = String((e as { error: unknown }).error);
-			}
-			setError(msg);
+			setError(e instanceof Error ? e.message : 'Login failed');
 		} finally {
 			setBusy(false);
 			setCodeMethod(undefined);
@@ -56,11 +43,13 @@ export function LoginScreen() {
 		setCodeMethod(undefined);
 	};
 
+	const signInDisabled = busy || !user || !password;
+
 	return (
 		<View style={styles.container}>
 			<Text style={styles.title}>Sign in</Text>
-			{error && <Text style={styles.error}>{error}</Text>}
-			{busy && <ActivityIndicator style={styles.spinner} />}
+			{error ? <Text style={styles.error}>{error}</Text> : null}
+			{busy ? <ActivityIndicator style={styles.spinner} /> : null}
 			{codeMethod ? (
 				<>
 					<Text style={styles.label}>{codeMethod === 'email' ? 'Code sent to your email' : 'Two-factor code'}</Text>
@@ -72,9 +61,9 @@ export function LoginScreen() {
 						autoFocus
 						onSubmitEditing={submitCode}
 					/>
-					<Pressable style={styles.button} onPress={submitCode} disabled={busy || !code.trim()}>
+					<TouchableOpacity style={styles.button} onPress={submitCode} activeOpacity={0.7} disabled={busy || !code.trim()}>
 						<Text style={styles.buttonText}>Verify</Text>
-					</Pressable>
+					</TouchableOpacity>
 				</>
 			) : (
 				<>
@@ -91,9 +80,14 @@ export function LoginScreen() {
 						autoCapitalize='none'
 						onSubmitEditing={submit}
 					/>
-					<Pressable style={[styles.button, (busy || !user || !password) && styles.buttonDisabled]} onPress={submit} disabled={busy || !user || !password}>
+					<TouchableOpacity
+						style={[styles.button, signInDisabled && styles.buttonDisabled]}
+						onPress={submit}
+						activeOpacity={0.7}
+						disabled={signInDisabled}
+					>
 						<Text style={styles.buttonText}>{busy ? 'Connecting...' : 'Sign in'}</Text>
-					</Pressable>
+					</TouchableOpacity>
 				</>
 			)}
 		</View>
@@ -101,13 +95,13 @@ export function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-	container: { flex: 1, justifyContent: 'center', gap: 8, paddingHorizontal: 8 },
+	container: { flex: 1, justifyContent: 'center', gap: 8, paddingHorizontal: 24 },
 	title: { fontSize: 24, fontWeight: '700', paddingBottom: 8 },
 	label: { fontSize: 13, color: '#6c727a' },
 	input: { borderWidth: 1, borderColor: '#cbced1', borderRadius: 4, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, marginBottom: 8 },
 	error: { color: '#f5455c', fontSize: 14, paddingBottom: 8 },
 	spinner: { paddingVertical: 8 },
-	button: { backgroundColor: '#1d74f5', borderRadius: 4, paddingVertical: 14, alignItems: 'center' },
+	button: { backgroundColor: '#1d74f5', borderRadius: 4, paddingVertical: 14, alignItems: 'center', marginTop: 8 },
 	buttonDisabled: { opacity: 0.5 },
 	buttonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 });
