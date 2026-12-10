@@ -1,4 +1,4 @@
-// Ships `public/` next to the server bundle, where the server serves the client's files from.
+// Ships `public/` with the server bundle.
 import { cpSync } from 'node:fs';
 import { basename, join } from 'node:path';
 

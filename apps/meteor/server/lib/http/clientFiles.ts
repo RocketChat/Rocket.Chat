@@ -18,7 +18,6 @@ type RootContext = Context<{ Bindings: HttpBindings }>;
  * when run by `meteor run`.
  */
 export const clientFilesDir = (cwd = process.cwd()): string => {
-	// the server starts from `programs/server`, in a bundle and under `.meteor/local/build` alike
 	const bundled = path.resolve(cwd, '../client');
 	return existsSync(bundled) ? bundled : path.resolve(cwd, '../../../../../public');
 };
@@ -100,3 +99,7 @@ httpApp.on(['GET', 'HEAD'], routePatternUnder(''), async (c, next) => {
 	const response = url === undefined ? undefined : serveClientFile(c, pathnameOf(url).slice(1));
 	return response ?? next();
 });
+
+if (__meteor_runtime_config__.ROOT_URL_PATH_PREFIX) {
+	httpApp.on(['GET', 'HEAD'], '/favicon.ico', async (c, next) => serveClientFile(c, 'favicon.ico') ?? next());
+}

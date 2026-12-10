@@ -28,7 +28,6 @@ import './meteor-methods';
 import './publications';
 import './lib/pushConfig';
 import './features/EmailInbox/index';
-import './lib/http/clientFiles';
 
 try {
 	await Promise.all([configureServer(settings), registerServices(), startup()]);

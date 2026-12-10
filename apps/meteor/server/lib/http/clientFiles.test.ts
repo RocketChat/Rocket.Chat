@@ -24,6 +24,7 @@ let server: http.Server;
 before(async () => {
 	writeFile('client/file.txt', 'hello world');
 	writeFile('client/sub/nested.txt', 'nested');
+	writeFile('client/favicon.ico', 'icon');
 	writeFile('client/bundle/chunk-abc.js', 'export {};');
 	writeFile('client/.DS_Store', 'hidden');
 	writeFile('client/.hidden/file.txt', 'hidden');
@@ -82,6 +83,14 @@ describe('clientFilesDir', () => {
 });
 
 describe('serveClientFile', () => {
+	it('also serves /favicon.ico at the host root when there is a path prefix', async () => {
+		const res = await request('/favicon.ico');
+
+		expect(res.status).to.equal(200);
+		expect(res.body).to.equal('icon');
+		expect((await request('/favicon.ico', {}, 'HEAD')).status).to.equal(200);
+	});
+
 	it('serves a file with its content type and ETag', async () => {
 		const res = await request('/chat/file.txt');
 
