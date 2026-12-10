@@ -619,9 +619,9 @@ test.describe.serial('feature preview', () => {
 				await poHomeChannel.content.waitForChannel();
 
 				await expect(page).toHaveURL(/group/);
-				await expect(poHomeChannel.sidepanel.getMainRoomByName(Users.user1.data.username)).not.toHaveAttribute('aria-current');
+				await expect(poHomeChannel.sidepanel.getTeamItemByName(Users.user1.data.username)).not.toHaveAttribute('aria-current');
 				await expect(poHomeChannel.sidepanel.getMainRoomByName(Users.user1.data.username)).toContainText('hello DM');
-				await expect(poHomeChannel.sidepanel.getItemByName(discussionName)).toHaveAttribute('aria-current', 'page');
+				await expect(poHomeChannel.sidepanel.getItemLinkByName(discussionName)).toHaveAttribute('aria-current', 'page');
 				await expect(poHomeChannel.sidepanel.getItemByName(discussionName)).toContainText('hello');
 				await expect(poHomeChannel.sidepanel.getSidepanelHeader(Users.user1.data.username)).toBeVisible();
 			});
