@@ -1,7 +1,7 @@
 ---
 status: implemented
 standards: []
-adrs: [0002, 0004, 0012, 0013]
+adrs: [0002, 0004, 0012, 0017]
 code:
   [
     src/config.ts,
@@ -54,7 +54,7 @@ under load.
 
 - **R5** The service applies its configuration on start and again on every `watch.settings`
   event for an `XMPP_Server_*` key and every `license.module` event for `federation`.
-  Applications are serialized ([ADR 0013](../adr/0013-reconfigure-restarts-the-listener-only-for-listener-settings.md)).
+  Applications are serialized ([ADR 0017](../adr/0017-reconfigure-restarts-the-listener-for-listener-settings-and-the-allow-list.md)).
 - **R6** A change to the domain, port, MUC subdomain, certificate, key or the entries of the
   allow list stops the server and starts a new one; reordering, re-casing or repeating
   entries is not a change. Any other change to a running server is applied without a restart.
