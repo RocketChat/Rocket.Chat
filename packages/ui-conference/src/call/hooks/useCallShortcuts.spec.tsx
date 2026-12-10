@@ -121,6 +121,15 @@ describe('useCallShortcuts', () => {
 		expect(actions.toggleHand).toHaveBeenCalledTimes(1);
 	});
 
+	// What AltGr types on a Polish keyboard, where Windows reports AltGr as Ctrl + Alt.
+	it('reaches the hand by its key when the press reports an accented letter', async () => {
+		await setup();
+
+		press(ctrlAlt({ key: 'ħ', code: 'KeyH' }));
+
+		expect(actions.toggleHand).toHaveBeenCalledTimes(1);
+	});
+
 	it('acts once where the letter and its usual key agree', async () => {
 		await setup();
 
@@ -173,6 +182,26 @@ describe('useCallShortcuts', () => {
 			letGo(space);
 			expect(actions.pushToTalk.mock.calls).toEqual([[true], [false]]);
 			expect(actions.toggleMic).not.toHaveBeenCalled();
+		});
+
+		it('closes the microphone on release with another key held by then', async () => {
+			await setup({ pushToTalk: true });
+
+			press(space);
+			letGo({ ...space, shiftKey: true });
+
+			expect(actions.pushToTalk.mock.calls).toEqual([[true], [false]]);
+		});
+
+		it('closes the microphone on release over a field the focus moved to', async () => {
+			await setup({ pushToTalk: true });
+			const input = document.body.appendChild(document.createElement('input'));
+
+			press(space);
+			fireEvent(input, new KeyboardEvent('keyup', { bubbles: true, ...space }));
+			input.remove();
+
+			expect(actions.pushToTalk.mock.calls).toEqual([[true], [false]]);
 		});
 
 		it('closes the microphone when the window loses the focus with Space still held', async () => {

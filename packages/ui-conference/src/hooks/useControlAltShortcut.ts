@@ -1,12 +1,12 @@
 import { useShortcut } from '@rocket.chat/ui-client';
 
-import { isLatinLetter, onShortcut } from '../lib/shortcuts.js';
+import { isShortcutLetter, onShortcut } from '../lib/shortcuts.js';
 
 type Letter = 'C' | 'H' | 'P';
 
 /**
  * A `Ctrl + Alt + letter` shortcut of the conference window, on whichever key the reader's layout has that letter.
- * Where the layout reports no Latin letter for the press, the letter's place on a QWERTY keyboard stands in for it.
+ * Where the layout reports no plain letter for the press, the letter's place on a QWERTY keyboard stands in for it.
  */
 export const useControlAltShortcut = (letter: Letter, action: () => void, descriptionKey: string): void => {
 	const handler = onShortcut(action);
@@ -17,7 +17,7 @@ export const useControlAltShortcut = (letter: Letter, action: () => void, descri
 	useShortcut(
 		`Control+Alt+Key${letter}`,
 		(event) => {
-			if (!isLatinLetter(event.key)) {
+			if (!isShortcutLetter(event.key)) {
 				handler(event);
 			}
 		},

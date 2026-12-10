@@ -9,5 +9,8 @@ export const onShortcut =
 		}
 	};
 
-/** Whether the keyboard layout reported a Latin letter for the key, as opposed to a symbol or another script. */
-export const isLatinLetter = (key: string): boolean => /^[a-z]$/i.test(key);
+/**
+ * Whether the press reported one of the letters a shortcut is spelled with, A to Z. An accented letter does not
+ * count: it is what AltGr types on many layouts, on the key of the plain letter the shortcut names.
+ */
+export const isShortcutLetter = (key: string): boolean => /^[a-z]$/i.test(key);

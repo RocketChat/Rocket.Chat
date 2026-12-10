@@ -1,7 +1,8 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
+import { shortcutRegistry } from '@rocket.chat/ui-client';
 import type { DeviceSelection } from '@rocket.chat/ui-media';
 import { DeviceSelectionProvider } from '@rocket.chat/ui-media';
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
 import ConferenceWindow from './ConferenceWindow.js';
@@ -153,6 +154,43 @@ describe('a call that runs in this window', () => {
 
 		expect(screen.getByRole('region', { name: 'Video_Conference' })).toBeInTheDocument();
 		expect(screen.getByRole('contentinfo')).toContainElement(screen.getByRole('button', { name: 'Leave_call' }));
+	});
+
+	describe('the panel shortcuts', () => {
+		let leaveScope: () => void;
+
+		beforeEach(() => {
+			leaveScope = shortcutRegistry.pushScope('conference');
+		});
+
+		afterEach(() => {
+			leaveScope();
+		});
+
+		// The key bindings are applied a microtask after they are registered.
+		const pressChatShortcut = async () => {
+			await act(async () => undefined);
+			fireEvent(window, new KeyboardEvent('keydown', { key: 'c', code: 'KeyC', ctrlKey: true, altKey: true, bubbles: true }));
+		};
+
+		it('open the chat of a call that has been joined', async () => {
+			const set = jest.fn();
+			renderNative({ panel: { active: undefined, set } });
+
+			await pressChatShortcut();
+
+			expect(set).toHaveBeenCalledWith('chat');
+		});
+
+		// A panel opened from a screen that shows none would be there, unasked for, once the call is joined.
+		it('do nothing before the call is joined', async () => {
+			const set = jest.fn();
+			renderNative({ session: { joined: false, embedded: true, loading: true, retry: jest.fn() }, panel: { active: undefined, set } });
+
+			await pressChatShortcut();
+
+			expect(set).not.toHaveBeenCalled();
+		});
 	});
 
 	// A provider at an address of its own draws its call inside the frame, controls and all, and provides no call

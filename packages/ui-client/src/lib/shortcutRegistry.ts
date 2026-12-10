@@ -3,9 +3,14 @@ import { createKeybindingsHandler } from 'tinykeys';
 
 export type ShortcutScope = 'workspace' | 'conference' | 'global';
 
+/** When a shortcut answers: as its key goes down, or as it comes back up. */
+export type ShortcutEvent = 'keydown' | 'keyup';
+
 export type ShortcutEntry = {
 	id: string;
 	key: string;
+	/** Defaults to `keydown`. */
+	event?: ShortcutEvent;
 	handler: (event: KeyboardEvent) => void;
 	scope: ShortcutScope;
 	label?: string;
@@ -35,6 +40,8 @@ const shouldIgnoreKeyStroke = (target: EventTarget | null): boolean => {
 
 	return target.closest('dialog[open]') !== null;
 };
+
+const SHORTCUT_EVENTS: ShortcutEvent[] = ['keydown', 'keyup'];
 
 class ShortcutRegistry extends Emitter<{ update: void }> {
 	private entries = new Map<string, ShortcutEntry>();
@@ -108,6 +115,17 @@ class ShortcutRegistry extends Emitter<{ update: void }> {
 		this.unbindTinykeys = null;
 
 		const active = this.getActiveShortcuts();
+		const unbind = SHORTCUT_EVENTS.map((type) =>
+			this.bind(
+				type,
+				active.filter(({ event = 'keydown' }) => event === type),
+			),
+		);
+
+		this.unbindTinykeys = () => unbind.forEach((fn) => fn());
+	}
+
+	private bind(type: ShortcutEvent, active: ShortcutEntry[]): () => void {
 		const globalKeys = new Set(active.filter((e) => e.scope === 'global').map((e) => e.key));
 
 		const bindings: Record<string, (event: KeyboardEvent) => void> = {};
@@ -129,11 +147,19 @@ class ShortcutRegistry extends Emitter<{ update: void }> {
 			};
 		}
 
-		if (Object.keys(bindings).length > 0) {
-			const listener = createKeybindingsHandler(bindings, { ignore: () => false });
-			window.addEventListener('keydown', listener);
-			this.unbindTinykeys = () => window.removeEventListener('keydown', listener);
+		if (Object.keys(bindings).length === 0) {
+			return () => undefined;
 		}
+
+		const listener = createKeybindingsHandler(bindings, { ignore: () => false });
+		if (type === 'keydown') {
+			window.addEventListener(type, listener);
+			return () => window.removeEventListener(type, listener);
+		}
+
+		// A key coming up ends something, so it is heard before a focused widget can keep the event to itself.
+		window.addEventListener(type, listener, true);
+		return () => window.removeEventListener(type, listener, true);
 	}
 }
 

@@ -152,7 +152,8 @@ keeps its own controls.
 - **Push to talk is not the mute button held down.** It asks the provider for the microphone's state outright rather
   than toggling it, so a tap shorter than the time the microphone takes to open still ends muted, and it is never
   remembered as how to arrive at the next call. Losing the window's focus counts as letting go, because a key
-  released in another window is never reported.
+  released in another window is never reported. The registry hears the key come up as well as go down (`useHoldShortcut`),
+  whatever else is held by then and wherever the focus has gone.
 
 ## Data-channel messages
 
