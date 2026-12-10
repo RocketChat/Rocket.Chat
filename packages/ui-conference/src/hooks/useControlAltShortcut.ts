@@ -21,6 +21,7 @@ export const useControlAltShortcut = (letter: Letter, action: () => void, descri
 				handler(event);
 			}
 		},
-		{ scope: 'conference' },
+		// Behind every shortcut's letter: a press that reports another shortcut's letter on this key is that shortcut's.
+		{ scope: 'conference', fallback: true },
 	);
 };

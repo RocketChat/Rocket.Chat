@@ -11,15 +11,27 @@ type UseShortcutOptions = {
 	descriptionKey?: string;
 	category?: string;
 	ignoreInputs?: boolean;
+	fallback?: boolean;
 };
 
 export const useShortcut = (key: string, handler: (event: KeyboardEvent) => void, options: UseShortcutOptions = {}): void => {
-	const { scope = 'workspace', event = 'keydown', label, descriptionKey, category, ignoreInputs = true } = options;
+	const { scope = 'workspace', event = 'keydown', label, descriptionKey, category, ignoreInputs = true, fallback = false } = options;
 	const stableHandler = useStableCallback(handler);
 
 	useEffect(
-		() => shortcutRegistry.registerShortcut({ key, event, handler: stableHandler, scope, label, descriptionKey, category, ignoreInputs }),
-		[key, event, stableHandler, scope, label, descriptionKey, category, ignoreInputs],
+		() =>
+			shortcutRegistry.registerShortcut({
+				key,
+				event,
+				handler: stableHandler,
+				scope,
+				label,
+				descriptionKey,
+				category,
+				ignoreInputs,
+				fallback,
+			}),
+		[key, event, stableHandler, scope, label, descriptionKey, category, ignoreInputs, fallback],
 	);
 };
 

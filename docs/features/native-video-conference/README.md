@@ -144,7 +144,10 @@ keeps its own controls.
   the shortcut is on the reader's own H, C or P whatever the layout. A press that reports anything else (a Mac with
   Option held reports the symbol Option types, and a Cyrillic or Greek layout its own letter) is matched by where a
   QWERTY keyboard has the letter. tinykeys matches a binding against either, and has no way to ask for one only when
-  the other is missing, so each shortcut is two bindings and the second stands down when the first can answer.
+  the other is missing, so each shortcut is two bindings and the second stands down when the first can answer. It runs
+  one binding per press, the first that matches, so the second is registered as a `fallback`, which the registry
+  binds after everything else: a press that reports H on the key QWERTY gives to P is the hand's, not the
+  participants'.
 - **`Shift + ?` lists them**, registered a second time under `conference` since the workspace's is not active here.
 - **Push to talk is a preference**, kept with the rest of the call preferences and turned on from the microphone menu.
   Space already scrolls and presses whatever has the focus, so it is not taken until asked for, and even then a button,

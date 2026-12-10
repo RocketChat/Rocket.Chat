@@ -17,6 +17,8 @@ export type ShortcutEntry = {
 	descriptionKey?: string;
 	category?: string;
 	ignoreInputs: boolean;
+	/** Stands behind every other shortcut: it answers a press only when none of them matched it. */
+	fallback?: boolean;
 };
 
 export type ShortcutSnapshot = {
@@ -130,14 +132,18 @@ class ShortcutRegistry extends Emitter<{ update: void }> {
 
 		const bindings: Record<string, (event: KeyboardEvent) => void> = {};
 
-		for (const entry of active) {
+		// One press runs one binding, the first that matches it, so fallbacks are bound last.
+		const ordered = [...active.filter((e) => !e.fallback), ...active.filter((e) => e.fallback)];
+
+		for (const entry of ordered) {
 			if (entry.scope !== 'global' && globalKeys.has(entry.key)) {
 				continue;
 			}
 			const previous = bindings[entry.key];
 			bindings[entry.key] = (event) => {
 				previous?.(event);
-				if (event.isComposing) {
+				// A key coming up ends something, and that must not wait for a composition to end.
+				if (event.isComposing && type === 'keydown') {
 					return;
 				}
 				if (entry.ignoreInputs && shouldIgnoreKeyStroke(event.target)) {

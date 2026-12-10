@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 
 import { useCallShortcuts } from './useCallShortcuts.js';
 import { callPreferencesStorageKey } from '../../hooks/useCallDevicesInitialState.js';
+import { usePanelShortcuts } from '../../hooks/usePanelShortcuts.js';
 import type { CallActions, CallState } from '../context.js';
 import { CallActionsProvider, CallStateProvider } from '../context.js';
 
@@ -37,7 +38,11 @@ const buildState = (muted: boolean): CallState => ({
 });
 
 // The key bindings are applied a microtask after they are registered.
-const setup = async ({ muted = true, pushToTalk = false }: { muted?: boolean; pushToTalk?: boolean } = {}) => {
+const setup = async ({
+	muted = true,
+	pushToTalk = false,
+	togglePanel = jest.fn(),
+}: { muted?: boolean; pushToTalk?: boolean; togglePanel?: jest.Mock } = {}) => {
 	const AppRoot = mockAppRoot().build();
 	localStorage.setItem(callPreferencesStorageKey(undefined), JSON.stringify({ pushToTalk }));
 
@@ -49,7 +54,14 @@ const setup = async ({ muted = true, pushToTalk = false }: { muted?: boolean; pu
 		</AppRoot>
 	);
 
-	const view = renderHook(() => useCallShortcuts(), { wrapper });
+	const view = renderHook(
+		() => {
+			// First, as in the window, where the panel toggles are mounted above the call's controls.
+			usePanelShortcuts(togglePanel);
+			useCallShortcuts();
+		},
+		{ wrapper },
+	);
 	await act(async () => undefined);
 	return view;
 };
@@ -128,6 +140,17 @@ describe('useCallShortcuts', () => {
 		press(ctrlAlt({ key: 'ħ', code: 'KeyH' }));
 
 		expect(actions.toggleHand).toHaveBeenCalledTimes(1);
+	});
+
+	// A Turkish F keyboard has H where QWERTY has P.
+	it("reaches the hand by its letter on a key that is another shortcut's on QWERTY", async () => {
+		const togglePanel = jest.fn();
+		await setup({ togglePanel });
+
+		press(ctrlAlt({ key: 'h', code: 'KeyP' }));
+
+		expect(actions.toggleHand).toHaveBeenCalledTimes(1);
+		expect(togglePanel).not.toHaveBeenCalled();
 	});
 
 	it('acts once where the letter and its usual key agree', async () => {
