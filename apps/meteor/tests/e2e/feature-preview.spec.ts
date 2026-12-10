@@ -169,6 +169,8 @@ test.describe.serial('feature preview', () => {
 
 				const teamMainRoomLink = poHomeTeam.sidepanel.getTeamItemByName(sidepanelTeam);
 				const childChannelLink = poHomeTeam.sidepanel.getTeamItemByName(targetChannel);
+				const teamMainRoomRow = poHomeTeam.sidepanel.getMainRoomByName(sidepanelTeam);
+				const childChannelRow = poHomeTeam.sidepanel.getMainRoomByName(targetChannel);
 
 				await test.step('add the channel to the team', async () => {
 					await poHomeTeam.gotoGroup(sidepanelTeam);
@@ -202,9 +204,9 @@ test.describe.serial('feature preview', () => {
 				});
 
 				await test.step('team main room should stay above the channel with newer unread activity', async () => {
-					await expect(childChannelLink.getByRole('status', { name: '1 unread threaded message' })).toBeVisible();
-					await expect(teamMainRoomLink.locator('..')).toHaveAttribute('data-item-index', '0');
-					await expect(childChannelLink.locator('..')).toHaveAttribute('data-item-index', '1');
+					await expect(childChannelRow.getByRole('status', { name: '1 unread threaded message' })).toBeVisible();
+					await expect(teamMainRoomRow).toHaveAttribute('data-item-index', '0');
+					await expect(childChannelRow).toHaveAttribute('data-item-index', '1');
 				});
 			});
 		});
