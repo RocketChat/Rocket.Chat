@@ -1,4 +1,5 @@
 import type { VideoConferenceCapabilities } from '@rocket.chat/core-typings';
+import { ModalProviderWithRegion } from '@rocket.chat/ui-client';
 import type { DeviceSelection } from '@rocket.chat/ui-media';
 import { DeviceSelectionProvider } from '@rocket.chat/ui-media';
 import type { ReactNode } from 'react';
@@ -83,7 +84,8 @@ const PreviewMediaProvider = ({ capabilities, media, children }: PreviewMediaPro
 									quality={videoQuality}
 									backgroundEffectsBaseUrl={media.backgroundEffectsBaseUrl}
 								>
-									{children}
+									{/* Below the media providers, so a modal opened from the preflight reads the preview and its effect. */}
+									<ModalProviderWithRegion>{children}</ModalProviderWithRegion>
 								</media.PreviewVideoProvider>
 							</Suspense>
 						</BackgroundEffectProvider>

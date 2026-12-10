@@ -1,3 +1,4 @@
+import { ModalProviderWithRegion } from '@rocket.chat/ui-client';
 import { DeviceSelectionProvider } from '@rocket.chat/ui-media';
 import type { Decorator } from '@storybook/react';
 
@@ -34,7 +35,9 @@ export const withPreviewMedia =
 				<VideoQualityProvider value={buildVideoQuality({ height: undefined })}>
 					<NoiseSuppressionProvider value={buildNoiseSuppression()}>
 						<FakeBackgroundEffectProvider {...backgroundEffect}>
-							<Story />
+							<ModalProviderWithRegion>
+								<Story />
+							</ModalProviderWithRegion>
 						</FakeBackgroundEffectProvider>
 					</NoiseSuppressionProvider>
 				</VideoQualityProvider>
