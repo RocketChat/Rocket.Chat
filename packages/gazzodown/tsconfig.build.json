@@ -4,5 +4,5 @@
 		"rootDir": "./src",
 		"outDir": "./dist"
 	},
-	"exclude": ["./src/**/*.stories.tsx", "./src/**/*.spec.ts", "./src/**/*.spec.tsx", "./.storybook/**/*", "./jest.config.ts"]
+	"exclude": ["./src/**/*.stories.tsx", "./src/**/*.spec.ts", "./src/**/*.spec.tsx", "./.storybook/**/*", "./jest.config.ts", "./src/**/*.native.ts", "./src/**/*.native.tsx", "./src/native"]
 }
