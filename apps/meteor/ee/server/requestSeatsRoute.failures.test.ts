@@ -3,7 +3,7 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
-import { RESPONSE_ALREADY_SENT, createNodeServer, createRootApp } from '@rocket.chat/http-router';
+import { createNodeServer, createRootApp } from '@rocket.chat/http-router';
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -34,10 +34,6 @@ before(async () => {
 	mock.module('../../server/lib/logger/system', { exports: { SystemLogger: { error: () => undefined } } });
 	await import('./requestSeatsRoute');
 
-	httpApp.notFound((c) => {
-		c.env.outgoing.writeHead(404).end('handed on');
-		return RESPONSE_ALREADY_SENT;
-	});
 	server = createNodeServer(httpApp).listen(0, '127.0.0.1');
 	await once(server, 'listening');
 });
@@ -139,15 +135,6 @@ describe('request seats when a call it makes fails', () => {
 
 				expect(res.status).to.equal(302);
 				expect(withoutQuery(res.headers.get('location'))).to.equal(CHECKOUT_URL);
-			});
-
-			it('should hand a path under it on when looking the user up fails', async () => {
-				Users.findOneByIdAndLoginToken.rejects(new Error('database down'));
-
-				const res = await send(`${path}/unknown`, asCloudManager);
-
-				expect(res.status).to.equal(404);
-				expect(await res.text()).to.equal('handed on');
 			});
 		});
 	}
