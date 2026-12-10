@@ -335,13 +335,13 @@ const distOnly = new Set(distOnlyWorkspacePackages);
 // them hot-reload like app code. RC_WORKSPACE_DIST=1 reads them from dist instead.
 type WorkspaceSource = { name: string; root: string; entry: string | undefined; subpaths: { subpath: string; entry: string }[] };
 
-// A declared dist entry (`./dist/main.client.js`, or `../dist/window.js` from a subpath folder) pointed back at its source.
+// The source file a package entry declared in dist is built from, so the client compiles it instead of the build.
 const findSourceOf = (root: string, declared: string | undefined): string | undefined => {
 	const source = declared?.replace(/^(\.\.?\/)?dist\//, 'src/').replace(/\.js$/, '');
 	return source ? [`${source}.ts`, `${source}.tsx`].map((file) => join(root, file)).find((file) => existsSync(file)) : undefined;
 };
 
-// Subpath entries (`@rocket.chat/x/window`) are folders whose package.json points into dist.
+// A package's subpath entries (`@rocket.chat/x/window`), each with the source file it is built from.
 const findSubpathSources = (root: string) =>
 	readdirSync(root, { withFileTypes: true }).flatMap((dirent) => {
 		if (!dirent.isDirectory() || ['dist', 'src', 'node_modules'].includes(dirent.name)) return [];
