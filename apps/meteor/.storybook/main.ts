@@ -32,7 +32,7 @@ export default baseConfig({
 				'swiper/modules/zoom.css$': join(swiperRoot, 'modules/zoom.css'),
 			},
 			// This is only needed because of Rocket.Chat's icon font.
-			roots: [...(config.resolve?.roots ?? []), resolve(import.meta.dirname, '../../../apps/meteor/public')],
+			roots: [...(config.resolve?.roots ?? []), resolve(import.meta.dirname, '../../../apps/meteor/_public')],
 		};
 
 		// Strip the `env` option that addon-webpack5-compiler-swc injects on swc-loader;

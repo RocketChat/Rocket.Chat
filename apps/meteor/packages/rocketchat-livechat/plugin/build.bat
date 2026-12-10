@@ -5,7 +5,7 @@ cd packages/rocketchat-livechat/.app
 call meteor npm install --production
 call meteor build --headless --directory .meteor/build/
 
-SET LIVECHAT_DIR="../../../public/livechat"
+SET LIVECHAT_DIR="../../../_public/livechat"
 SET BUILD_DIR=".meteor/build/bundle/programs/web.browser"
 
 mkdir ..\public

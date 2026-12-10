@@ -443,7 +443,7 @@ const prebundledWorkspaceDeps = [
 
 export default defineConfig({
 	root: here,
-	publicDir: join(appRoot, 'public'),
+	publicDir: join(appRoot, '_public'),
 	// Relative, so chunks, fonts and images resolve from wherever the entry is loaded: a CDN, a path prefix or the root.
 	base: './',
 	plugins: [

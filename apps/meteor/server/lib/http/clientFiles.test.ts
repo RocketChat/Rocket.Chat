@@ -80,7 +80,7 @@ const request = (target: string, headers: http.OutgoingHttpHeaders = {}, method 
 describe('clientFilesDir', () => {
 	it('is the bundle client directory when it exists, else the app public directory', () => {
 		expect(clientFiles.clientFilesDir(serverDir)).to.equal(clientDir);
-		expect(clientFiles.clientFilesDir('/app/apps/meteor/.meteor/local/build/programs/server')).to.equal('/app/apps/meteor/public');
+		expect(clientFiles.clientFilesDir('/app/apps/meteor/.meteor/local/build/programs/server')).to.equal('/app/apps/meteor/_public');
 	});
 });
 

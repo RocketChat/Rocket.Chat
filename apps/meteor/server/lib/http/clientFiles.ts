@@ -14,12 +14,12 @@ import { SystemLogger } from '../logger/system';
 type RootContext = Context<{ Bindings: HttpBindings }>;
 
 /**
- * The directory the web client's files are served from: `programs/client` in a server bundle, else the app's `public/`
+ * The directory the web client's files are served from: `programs/client` in a server bundle, else the app's `_public/`
  * under `yarn dev`.
  */
 export const clientFilesDir = (cwd = process.cwd()): string => {
 	const bundled = path.resolve(cwd, '../client');
-	return existsSync(bundled) ? bundled : path.resolve(cwd, '../../../../../public');
+	return existsSync(bundled) ? bundled : path.resolve(cwd, '../../../../../_public');
 };
 
 const isFile = (absolutePath: string) => {

@@ -16,6 +16,7 @@
 		"**/storybook-static",
 		".yarn/**",
 		"apps/meteor/**/public",
+		"apps/meteor/_public",
 		"apps/meteor/**/private/moment-locales",
 		"apps/meteor/**/imports",
 		"apps/meteor/**/packages",

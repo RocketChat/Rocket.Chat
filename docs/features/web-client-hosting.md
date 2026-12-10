@@ -9,11 +9,12 @@ page and the page loads the client. This page explains how that works and how to
 copies:
 
 - `vite/dist/.vite/manifest.json` to `private/vite-manifest.json`, which the server reads;
-- the same manifest to `public/vite-manifest.json`, so the version Meteor computes from its client files changes with
-  every client build.
+- the same manifest to `public/vite-manifest.json`, the only file in Meteor's `public/`, so the version Meteor computes
+  from its client files changes with every client build.
 
 `yarn build:ci` runs it before `meteor build`, so both end up in the server bundle. After `meteor build`, it copies
-`vite/dist` (the chunks and Vite's copy of `public/`), without `index.html`, to `bundle/programs/client`. The server serves the client's files from there, and from `public/` under `yarn dev`
+`_public/` (following its symlinks into `node_modules`) and `vite/dist/bundle` to `bundle/programs/client`. The client's
+static files live in `_public/`, which Meteor doesn't ship (`.meteorignore`). The server serves them from there, and from `_public/` under `yarn dev`
 (see [HTTP server](http-server.md#client-files)). The Docker images strip the source maps from that directory.
 
 Meteor still builds a `web.browser` program, but its main module (`client/meteorShell.ts`) is empty: Meteor only
@@ -23,7 +24,7 @@ renders the page. Meteor bundles every CSS file under `client/` whether or not a
 - the head and body injections of `server/lib/ui-master` (title, metas, favicons, theme variables, custom CSS and the
   `Custom_Script_*` scripts);
 - `__meteor_runtime_config__`, loaded from `/meteor_runtime_config.js` when the Content-Security-Policy is on;
-- `public/` assets, the `/assets/*` defaults and the livechat widget files, now served by the root app;
+- `_public/` assets, the `/assets/*` defaults and the livechat widget files, now served by the root app;
 - the new-version notice: the Vite manifest is in `public/`, so a new build changes the version Meteor publishes.
 
 At startup `server/lib/ui-master/clientEntry.ts` reads the manifest and adds to the page the client's stylesheets, a
@@ -68,7 +69,7 @@ CDN. Nothing else changes.
 ### From your own host
 
 `yarn build:vite` (without `RC_CLIENT_TARGET=server`) builds a standalone client into `apps/meteor/vite/dist`:
-`index.html`, `bundle/` and a copy of `public/`. To serve it yourself, in front of a Rocket.Chat server:
+`index.html`, `bundle/` and a copy of `_public/`. To serve it yourself, in front of a Rocket.Chat server:
 
 1. Serve `vite/dist` as static files. Answer page navigations (`GET` requests that accept `text/html`) with
    `index.html`, since the client routes on the browser side, except under the server's own pages: `/api`,

@@ -158,7 +158,7 @@ with no `yarn dev` in the package. These rules apply:
 ### How production serves the client
 
 In production the server serves the client itself: `yarn build:client` builds
-it into `public/bundle`, and `yarn build:ci` runs it before `meteor build`. See
+it into `vite/dist`, and `yarn build:ci` ships its chunks with `apps/meteor/_public/`. See
 [features/web-client-hosting.md](features/web-client-hosting.md) for how the
 server loads it and how to serve the client from another host.
 
