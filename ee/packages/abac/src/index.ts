@@ -724,7 +724,8 @@ export class AbacService extends ServiceClass implements IAbacService {
 	 */
 	async getSecurityLabelOptions(rid: string, { senderId, lang }: { senderId?: string; lang?: string }): Promise<SecurityLabelOptions> {
 		const room = await Rooms.findOneById<PeerRoom>(rid, { projection: PEER_ROOM_PROJECTION });
-		if (!room || (room.t !== 'p' && room.xmppFederation?.role !== 'dm')) {
+		// Private groups and every room federated over XMPP take labels (security-labels R24)
+		if (!room || (room.t !== 'p' && room.xmppFederation === undefined)) {
 			throw new AbacRoomNotFoundError();
 		}
 		const sender = senderId

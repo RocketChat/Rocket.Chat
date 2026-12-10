@@ -724,6 +724,20 @@ describe('AbacService security labels', () => {
 					expect((await service.getSecurityLabelOptions('r1', { senderId: 'lucas' })).classifications).toEqual([]);
 				});
 
+				it('offers labels in a public channel hosted over XMPP, and in no other public channel (security-labels R24)', async () => {
+					await turnOn();
+					stored = {
+						_id: 'r1',
+						t: 'c',
+						name: 'lobby',
+						xmppFederation: { version: 1, role: 'host-muc', origin: 'rc.example', muc: 'lobby@conference.rc.example' },
+					};
+					expect((await service.getSecurityLabelOptions('r1', { senderId: 'lucas' })).classifications.length).toBeGreaterThan(0);
+
+					stored = { _id: 'r1', t: 'c', name: 'general' };
+					await expect(service.getSecurityLabelOptions('r1', { senderId: 'lucas' })).rejects.toThrow();
+				});
+
 				it('writes a stored label in the form it is sent in, and nothing while labels are off (security-labels R1, R4)', async () => {
 					await turnOn();
 					expect(await service.encodeXmppLabel(secret)).toBe(xml(secret));
