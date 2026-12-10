@@ -1,8 +1,9 @@
 import { useAbsoluteUrl, useEndpoint } from '@rocket.chat/ui-contexts';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppAvatar } from '../AppAvatar';
+import { useSDK } from './sdk';
 
 type Suggestion = { key: string; label: string; sublabel?: string; avatar?: string; insert: string };
 
@@ -16,6 +17,8 @@ export function MentionAutocomplete({ draft, onSelect }: Props) {
 	const getUsers = useEndpoint('GET', '/v1/users.autocomplete');
 	const getSpotlight = useEndpoint('GET', '/v1/spotlight');
 	const absoluteUrl = useAbsoluteUrl();
+	const { uid, token } = useSDK();
+	const headers = useMemo(() => ({ 'X-User-Id': uid, 'X-Auth-Token': token }), [uid, token]);
 	const [items, setItems] = useState<Suggestion[]>([]);
 	const match = TRIGGER.exec(draft);
 	const symbol = match?.[2];
@@ -55,7 +58,7 @@ export function MentionAutocomplete({ draft, onSelect }: Props) {
 		<View style={styles.list}>
 			{items.map((item) => (
 				<Pressable key={item.key} style={styles.row} onPress={() => onSelect(complete(draft, item.insert))}>
-					{item.avatar && <AppAvatar url={item.avatar} size='x24' rounded />}
+					{item.avatar && <AppAvatar url={item.avatar} size='x24' rounded headers={headers} />}
 					<Text style={styles.label} numberOfLines={1}>
 						{item.label}
 					</Text>

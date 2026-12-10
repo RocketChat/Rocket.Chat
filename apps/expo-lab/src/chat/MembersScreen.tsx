@@ -1,6 +1,6 @@
 import { Button } from '@rocket.chat/fuselage';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppAvatar } from '../AppAvatar';
@@ -13,7 +13,8 @@ const STATUS_COLOR: Record<string, string> = { online: '#2de0a5', away: '#f5b70b
 type Props = { room: RoomRef; onBack: () => void; onMessage: (username: string) => void };
 
 export function MembersScreen({ room, onBack, onMessage }: Props) {
-	const { serverUrl } = useSDK();
+	const { serverUrl, uid, token } = useSDK();
+	const headers = useMemo(() => ({ 'X-User-Id': uid, 'X-Auth-Token': token }), [uid, token]);
 	const [members, setMembers] = useState<Member[]>([]);
 
 	const getImMembers = useEndpoint('GET', '/v1/im.members');
@@ -50,7 +51,7 @@ export function MembersScreen({ room, onBack, onMessage }: Props) {
 				keyExtractor={(m) => m._id}
 				renderItem={({ item }) => (
 					<Pressable onPress={() => onMessage(item.username)} style={styles.row}>
-						<AppAvatar url={userAvatarUrl(serverUrl, item.username)} />
+						<AppAvatar url={userAvatarUrl(serverUrl, item.username)} headers={headers} />
 						<Text style={styles.name} numberOfLines={1}>
 							{item.name || item.username}
 						</Text>

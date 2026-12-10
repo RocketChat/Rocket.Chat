@@ -1,4 +1,4 @@
-import { useEndpoint, useStream, useUserId } from '@rocket.chat/ui-contexts';
+import { useEndpoint, useStream } from '@rocket.chat/ui-contexts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -52,8 +52,8 @@ const formatTime = (iso?: string) => {
 };
 
 export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
-	const { serverUrl } = useSDK();
-	const uid = useUserId();
+	const { serverUrl, uid, token } = useSDK();
+	const headers = useMemo(() => ({ 'X-User-Id': uid, 'X-Auth-Token': token }), [uid, token]);
 	const { logout } = useAuth();
 	const [rooms, setRooms] = useState<Record<string, RoomItem>>({});
 	const [loading, setLoading] = useState(true);
@@ -200,7 +200,7 @@ export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
 					keyboardShouldPersistTaps='handled'
 					renderItem={({ item }) => (
 						<Pressable onPress={item.open} style={styles.row}>
-							<AppAvatar url={item.avatar} />
+							<AppAvatar url={item.avatar} headers={headers} />
 							<Text style={styles.name} numberOfLines={1}>
 								{item.title}
 							</Text>
@@ -215,7 +215,7 @@ export function RoomsScreen({ onOpen }: { onOpen: (room: RoomRef) => void }) {
 					onRefresh={refresh}
 					renderItem={({ item }) => (
 						<Pressable onPress={() => onOpen(item)} style={styles.row}>
-							<AppAvatar url={roomAvatarUrl(serverUrl, item)} />
+							<AppAvatar url={roomAvatarUrl(serverUrl, item)} headers={headers} />
 							<View style={styles.body}>
 								<Text style={[styles.name, item.unread > 0 && styles.bold]} numberOfLines={1}>
 									{item.title}

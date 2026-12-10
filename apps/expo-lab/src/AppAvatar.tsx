@@ -26,10 +26,10 @@ export const normalizeSvg = (xml: string) =>
 
 // REST rooms and message authors carry no avatarETag, so the content type of the avatar URL tells a default (SVG) from an upload.
 const svgByUrl = new Map<string, Promise<string | undefined>>();
-const loadSvg = (url: string) => {
+const loadSvg = (url: string, headers?: Record<string, string>) => {
 	let known = svgByUrl.get(url);
 	if (!known) {
-		known = fetch(url)
+		known = fetch(url, headers ? { headers } : undefined)
 			.then(async (r) => {
 				const type = r.headers.get('content-type') ?? '';
 				if (!type.includes('svg')) {
@@ -65,11 +65,11 @@ function Slot({ size, rounded, children }: { size: Size; rounded: boolean; child
 	);
 }
 
-type Props = { url: string; size?: Size; rounded?: boolean };
+type Props = { url: string; size?: Size; rounded?: boolean; headers?: Record<string, string> };
 
 // Fuselage's Avatar draws a React Native Image, which cannot draw SVG; a default avatar is drawn by SvgXml in the same slot.
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
-export function AppAvatar({ url, size = 'x36', rounded = false }: Props) {
+export function AppAvatar({ url, size = 'x36', rounded = false, headers }: Props) {
 	const local = url.startsWith('data:');
 	const [state, setState] = useState<{ xml?: string; done: boolean }>({ done: false });
 
@@ -77,16 +77,16 @@ export function AppAvatar({ url, size = 'x36', rounded = false }: Props) {
 		if (local) return;
 		let live = true;
 		setState({ done: false });
-		void loadSvg(url).then((xml) => live && setState({ xml, done: true }));
+		void loadSvg(url, headers).then((xml) => live && setState({ xml, done: true }));
 		return () => {
 			live = false;
 		};
-	}, [url, local]);
+	}, [url, local, headers]);
 
 	if (local || (state.done && !state.xml)) {
 		return (
 			<Slot size={size} rounded={rounded}>
-				<Image source={{ uri: url }} style={{ width: px[size], height: px[size] }} />
+				<Image source={{ uri: url, headers }} style={{ width: px[size], height: px[size] }} />
 			</Slot>
 		);
 	}

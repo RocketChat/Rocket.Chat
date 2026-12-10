@@ -103,7 +103,7 @@ export function MessageRow({ message, sequential, serverUrl, headers, username, 
 						<View style={styles.avatarGap} />
 					) : (
 						<Pressable onPress={openAuthor}>
-							<AppAvatar url={userAvatarUrl(serverUrl, author ?? '')} />
+							<AppAvatar url={userAvatarUrl(serverUrl, author ?? '')} headers={headers} />
 						</Pressable>
 					)}
 				</MessageLeftContainer>

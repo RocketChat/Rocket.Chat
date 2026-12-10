@@ -1,6 +1,6 @@
 import { Button } from '@rocket.chat/fuselage';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AppAvatar } from '../AppAvatar';
@@ -29,7 +29,8 @@ function Field({ label, value }: { label: string; value?: string }) {
 type Props = { room: RoomRef; onBack: () => void };
 
 export function RoomInfoScreen({ room, onBack }: Props) {
-	const { serverUrl } = useSDK();
+	const { serverUrl, uid, token } = useSDK();
+	const headers = useMemo(() => ({ 'X-User-Id': uid, 'X-Auth-Token': token }), [uid, token]);
 	const [info, setInfo] = useState<Info>({});
 
 	const getChannelInfo = useEndpoint('GET', '/v1/channels.info');
@@ -69,7 +70,7 @@ export function RoomInfoScreen({ room, onBack }: Props) {
 			</View>
 			<ScrollView>
 				<View style={styles.top}>
-					<AppAvatar url={roomAvatarUrl(serverUrl, room)} />
+					<AppAvatar url={roomAvatarUrl(serverUrl, room)} headers={headers} />
 					<Text style={styles.name}>{room.name}</Text>
 				</View>
 				<Field label='Topic' value={info.topic} />

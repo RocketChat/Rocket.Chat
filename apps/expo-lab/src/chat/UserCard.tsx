@@ -1,7 +1,7 @@
 import type { IUser } from '@rocket.chat/core-typings';
 import { Button } from '@rocket.chat/fuselage';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppAvatar } from '../AppAvatar';
@@ -10,7 +10,8 @@ import { useSDK, userAvatarUrl } from './sdk';
 type Props = { username: string; onClose: () => void; onMessage: (username: string) => void };
 
 export function UserCard({ username, onClose, onMessage }: Props) {
-	const { serverUrl } = useSDK();
+	const { serverUrl, uid, token } = useSDK();
+	const headers = useMemo(() => ({ 'X-User-Id': uid, 'X-Auth-Token': token }), [uid, token]);
 	const getUserInfo = useEndpoint('GET', '/v1/users.info');
 	const [user, setUser] = useState<Pick<IUser, 'name' | 'username' | 'status' | 'bio'>>();
 
@@ -28,7 +29,7 @@ export function UserCard({ username, onClose, onMessage }: Props) {
 		<Modal transparent animationType='fade' onRequestClose={onClose}>
 			<Pressable style={styles.backdrop} onPress={onClose}>
 				<Pressable style={styles.card}>
-					<AppAvatar url={userAvatarUrl(serverUrl, username)} size='x36' />
+					<AppAvatar url={userAvatarUrl(serverUrl, username)} size='x36' headers={headers} />
 					<Text style={styles.name}>{user?.name || username}</Text>
 					<Text style={styles.sub}>{`@${username}`}</Text>
 					{user?.status && <Text style={styles.sub}>{user.status}</Text>}
