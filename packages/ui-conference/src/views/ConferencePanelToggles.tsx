@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { ConferencePanel } from '../context/ConferenceContext.js';
 import type { ConferenceRoom } from '../context/definitions.js';
+import { usePanelShortcuts } from '../hooks/usePanelShortcuts.js';
 
 export type ConferencePanelTogglesProps = {
 	activePanel: ConferencePanel | undefined;
@@ -14,6 +15,9 @@ export type ConferencePanelTogglesProps = {
 const ConferencePanelToggles = ({ activePanel, presentCount, unread: roomUnread, onToggle }: ConferencePanelTogglesProps) => {
 	const { t } = useTranslation();
 	const chatVisible = activePanel === 'chat';
+
+	// Here rather than in the window, which is mounted before the call is joined and has no panels to show yet.
+	usePanelShortcuts(onToggle);
 
 	const { count: unreadCount, hasUnseenActivity, variant: unreadVariant, title: unreadTitle = '' } = roomUnread;
 	// Nothing is unread about a chat the reader is looking at.
