@@ -32,17 +32,21 @@ const isFile = (absolutePath: string) => {
 
 const listFiles = (dir: string): Set<string> => {
 	const files = new Set<string>();
-	try {
-		for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {
-			const absolutePath = path.join(entry.parentPath, entry.name);
-			const segments = path.relative(dir, absolutePath).split(path.sep);
-			if (segments.some((segment) => segment.startsWith('.'))) {
+	const walk = (relativeDir: string) => {
+		for (const entry of readdirSync(path.join(dir, relativeDir), { withFileTypes: true })) {
+			if (entry.name.startsWith('.')) {
 				continue;
 			}
-			if (entry.isSymbolicLink() ? isFile(absolutePath) : entry.isFile()) {
-				files.add(segments.join('/'));
+			const relativePath = relativeDir ? `${relativeDir}/${entry.name}` : entry.name;
+			if (entry.isDirectory()) {
+				walk(relativePath);
+			} else if (entry.isSymbolicLink() ? isFile(path.join(dir, relativePath)) : entry.isFile()) {
+				files.add(relativePath);
 			}
 		}
+	};
+	try {
+		walk('');
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
 			SystemLogger.error({ msg: 'Could not list the web client files', dir, err: error });

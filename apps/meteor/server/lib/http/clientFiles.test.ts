@@ -30,6 +30,7 @@ before(async () => {
 	writeFile('client/.hidden/file.txt', 'hidden');
 	writeFile('secret.txt', 'secret');
 	fs.symlinkSync(path.join(root, 'nowhere.txt'), path.join(clientDir, 'broken.txt'));
+	fs.symlinkSync(root, path.join(clientDir, 'outside'));
 	fs.mkdirSync(serverDir);
 
 	Object.assign(globalThis, { __meteor_runtime_config__: { ROOT_URL_PATH_PREFIX: '/chat' } });
@@ -142,13 +143,20 @@ describe('serveClientFile', () => {
 		expect((await request('/chat/sub/nested.txt')).body).to.equal('nested');
 	});
 
-	it('returns undefined for a missing file, a directory, the wrong case, ../ and %2e%2e traversal, an encoded slash, a dotfile', async () => {
+	it('returns undefined for a missing file, a directory, the wrong case, ../ and %2e%2e traversal, an encoded slash or backslash, a null byte, an absolute path, a symlinked directory, a dotfile', async () => {
 		for (const target of [
 			'/chat/missing.txt',
 			'/chat/sub',
 			'/chat/FILE.txt',
 			'/chat/../secret.txt',
 			'/chat/sub/%2e%2e/%2e%2e/secret.txt',
+			'/chat/%2e%2e/secret.txt',
+			'/chat/%252e%252e/secret.txt',
+			'/chat/sub%5c..%5c..%5csecret.txt',
+			`/chat${path.join(root, 'secret.txt')}`,
+			'/chat/file.txt%00.png',
+			'/chat/outside/secret.txt',
+			'/chat/outside/client/file.txt',
 			'/chat/sub%2Fnested.txt',
 			'/file.txt',
 			'/chat/.DS_Store',
@@ -158,6 +166,7 @@ describe('serveClientFile', () => {
 			const res = await request(target);
 			expect(res.body, target).to.equal('fallback');
 		}
+		expect((await request('/chat/sub\\..\\..\\secret.txt')).status).to.equal(400);
 	});
 
 	it('bundle chunk gets Cache-Control public, max-age=31536000, immutable', async () => {
