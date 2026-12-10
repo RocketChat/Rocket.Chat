@@ -17,6 +17,7 @@ const { h4 } = typographyTokens.fontScale;
 const { radius } = borderTokens;
 
 function useTokens() {
+	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 	const scheme = useColorScheme();
 	const themeKey = scheme === 'dark' ? 'dark' : 'light';
 	return {

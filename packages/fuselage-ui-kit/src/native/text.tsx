@@ -4,6 +4,7 @@ import { parse } from '@rocket.chat/message-parser';
 import * as UiKit from '@rocket.chat/ui-kit';
 import { memo, useMemo, useContext } from 'react';
 import { Text } from 'react-native';
+
 import { UiKitContext } from './context';
 
 const Mrkdwn = memo(function Mrkdwn({ text }: { text: string }) {
@@ -20,6 +21,7 @@ const Mrkdwn = memo(function Mrkdwn({ text }: { text: string }) {
 	return md ? <Markup tokens={md} /> : <Text style={{ fontSize: 14, lineHeight: 20, color: font.default }}>{text}</Text>;
 });
 
+// oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 function PlainText({ text, context }: { text: string; context: UiKit.BlockContext }) {
 	const { theme } = useContext(UiKitContext);
 	const font = fontTokens[theme];

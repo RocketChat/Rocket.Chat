@@ -1,8 +1,9 @@
-import { useContext } from 'react';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import type * as UiKit from '@rocket.chat/ui-kit';
+import { useContext } from 'react';
 import { Text, View } from 'react-native';
+
 import { UiKitContext } from '../context';
 
 function SelectPlaceholder({ type, placeholder }: { type: string; placeholder?: string }) {

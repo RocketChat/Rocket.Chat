@@ -1,7 +1,7 @@
-import { useContext } from 'react';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import * as UiKit from '@rocket.chat/ui-kit';
+import { useContext } from 'react';
 import { Image, ScrollView, Text, View } from 'react-native';
 
 import { isRemoteImage, ButtonElement } from './elements';

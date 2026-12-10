@@ -30,6 +30,7 @@ function VideoPlayer({
 	loadingLabel = 'Loading',
 	errorLabel = 'Video could not be loaded',
 }: VideoPlayerProps) {
+	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 	const scheme = useColorScheme();
 	const themeKey = scheme === 'dark' ? 'dark' : 'light';
 	const btn = buttonTokens[themeKey];

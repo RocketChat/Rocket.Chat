@@ -17,6 +17,7 @@ const parseDimension = (value: number | string | undefined): number | string | u
 };
 
 function Skeleton({ variant = 'text', width, height, testID }: SkeletonProps) {
+	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 	const scheme = useColorScheme();
 	const themeKey = scheme === 'dark' ? 'dark' : 'light';
 	const stroke = strokeTokens[themeKey];

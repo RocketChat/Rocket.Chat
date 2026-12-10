@@ -32,6 +32,7 @@ const CalloutBlock = ({ block, surfaceRenderer }: CalloutBlockProps) => {
 	);
 };
 
+// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 const styles = StyleSheet.create({
 	callout: { borderLeftWidth: 3, paddingLeft: 12, paddingVertical: 8, gap: 4 },
 	title: { fontSize: 14, fontWeight: '600' },

@@ -84,8 +84,8 @@ import { Component, useState, type ReactNode } from 'react';
 import { Platform, Text as RNText, View } from 'react-native';
 
 import { AppAvatar, SvgAvatar, trimSvg } from './AppAvatar';
-import { useTheme } from './chat/theme';
 import { largeImageUrl, realRoomSvg, realUserSvg, svgVariants } from './avatarSamples';
+import { useTheme } from './chat/theme';
 import { gradientJpeg, gradientPng, letterAvatars } from './mockAvatars';
 import { mockAvatar } from './mockData';
 

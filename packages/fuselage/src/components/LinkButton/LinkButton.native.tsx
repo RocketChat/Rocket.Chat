@@ -10,6 +10,7 @@ export type LinkButtonProps = {
 };
 
 function LinkButton({ children, disabled, onPress, testID }: LinkButtonProps) {
+	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 	const scheme = useColorScheme();
 	const themeKey = scheme === 'dark' ? 'dark' : 'light';
 	const font = fontTokens[themeKey];

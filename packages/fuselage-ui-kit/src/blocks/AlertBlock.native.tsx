@@ -28,6 +28,7 @@ const AlertBlock = ({ block, surfaceRenderer }: AlertBlockProps) => {
 	);
 };
 
+// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 const styles = StyleSheet.create({
 	alert: { borderLeftWidth: 3, paddingLeft: 12, paddingVertical: 8 },
 	text: { fontSize: 14 },
