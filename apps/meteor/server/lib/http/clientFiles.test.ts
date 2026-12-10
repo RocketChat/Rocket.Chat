@@ -149,6 +149,13 @@ describe('serveClientFile', () => {
 		expect(logged.mock.callCount()).to.equal(1);
 	});
 
+	it('passes an absolute-form request target on to the next route', async () => {
+		const { port } = server.address() as AddressInfo;
+		const res = await request(`http://127.0.0.1:${port}/chat/file.txt`);
+		expect(res.status).to.equal(200);
+		expect(res.body).to.equal('fallback');
+	});
+
 	it('serves the other files when one entry is a broken symlink', async () => {
 		expect((await request('/chat/broken.txt')).body).to.equal('fallback');
 		expect((await request('/chat/sub/nested.txt')).body).to.equal('nested');
