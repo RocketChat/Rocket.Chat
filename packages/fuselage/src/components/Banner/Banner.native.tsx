@@ -46,7 +46,7 @@ function Banner({ variant = 'neutral', title, children, closeable, onClose, onAc
 				backgroundColor: surface.tint,
 			}}
 		>
-			<View style={{ flexGrow: 1, flexShrink: 1, alignSelf: 'center', gap: 2 }}>
+			<View style={{ flexDirection: 'column', flexGrow: 1, flexShrink: 1, alignSelf: 'center', gap: 4 }}>
 				{title && <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '700', color: font.titlesLabels }}>{title}</Text>}
 				{children != null && (
 					<Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '400', color: font.default }}>{children}</Text>
