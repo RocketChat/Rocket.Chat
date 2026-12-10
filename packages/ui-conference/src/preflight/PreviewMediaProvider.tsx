@@ -78,12 +78,7 @@ const PreviewMediaProvider = ({ capabilities, media, children }: PreviewMediaPro
 						<BackgroundEffectProvider value={BACKGROUND_EFFECTS_UNAVAILABLE}>
 							{/* The preflight is shown without a camera while a lazy provider loads, rather than held back for it. */}
 							<Suspense fallback={children}>
-								<media.PreviewVideoProvider
-									enabled={preferences.cam}
-									deviceId={devices.camId}
-									quality={videoQuality}
-									backgroundEffectsBaseUrl={media.backgroundEffectsBaseUrl}
-								>
+								<media.PreviewVideoProvider enabled={preferences.cam} deviceId={devices.camId} quality={videoQuality}>
 									{/* Below the media providers, so a modal opened from the preflight reads the preview and its effect. */}
 									<ModalProviderWithRegion>{children}</ModalProviderWithRegion>
 								</media.PreviewVideoProvider>

@@ -113,4 +113,9 @@ export type VideoConferenceEndpoints = {
 	'/v1/video-conference.providers': {
 		GET: () => { data: { key: string; label: string }[] };
 	};
+
+	/** The files the background effects of a native call run on, each a path from the site's root that carries its version. */
+	'/v1/video-conference.backgroundEffects': {
+		GET: () => { runtime: string; model: string; presets: { id: string; path: string }[] };
+	};
 };

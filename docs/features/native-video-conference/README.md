@@ -218,9 +218,10 @@ MediaPipe's selfie segmenter model finds the participant, and the library blends
   picture still being prepared is chosen once ready, unless another choice was made meanwhile.
 - **The workspace serves the files** under `/video-conference/background-effects/`: the MediaPipe runtime from the
   installed `@mediapipe/tasks-vision`, the model and the preset pictures from `@rocket.chat/background-effects-assets`.
-  A `manifest.json` (revalidated) names them; every other URL carries its version (runtime version, model checksum,
-  picture hash) and is cached for a year. The model is fetched at build time and checked against a pinned SHA-256.
-  Nothing is fetched until an effect first starts, apart from the manifest and the preset thumbnails.
+  `GET /api/v1/video-conference.backgroundEffects` names them, each as a path from the site's root; every URL carries
+  its version (runtime version, model checksum, picture hash) and is cached for a year. The model is fetched at build
+  time and checked against a pinned SHA-256. Nothing is fetched until an effect first starts, apart from that list and
+  the preset thumbnails.
 - **The runtime, the model and `@livekit/track-processors` are Apache-2.0,** unlike the rest of the feature. Their
   license text, notices and the change the patch makes are in `apps/meteor/licenses/THIRD-PARTY-LICENSES.md`, which
   has to follow any change of model, runtime or patch.

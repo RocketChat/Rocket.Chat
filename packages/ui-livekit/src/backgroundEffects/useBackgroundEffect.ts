@@ -19,7 +19,6 @@ const MEDIUM_BLUR: BackgroundEffect = { kind: 'blur', level: 'medium' };
 export type UseBackgroundEffectOptions = {
 	/** Absent while the camera is off. */
 	track?: LocalVideoTrack;
-	baseUrl: string;
 	/** Resolves once the camera is off. Without it, a running effect is not watched for stalls. */
 	onStalled?: () => Promise<void>;
 };
@@ -44,10 +43,10 @@ export type BackgroundEffectControl = {
  * camera is off; a failure leaves it alone. An effect chosen that this browser cannot run, or whose picture is gone,
  * counts as failed.
  */
-export const useBackgroundEffect = ({ track, baseUrl, onStalled }: UseBackgroundEffectOptions): BackgroundEffectControl => {
+export const useBackgroundEffect = ({ track, onStalled }: UseBackgroundEffectOptions): BackgroundEffectControl => {
 	const { t } = useTranslation();
 	const dispatchToastMessage = useToastMessageDispatch();
-	const { assets, load: loadAssets } = useBackgroundEffectAssets(baseUrl);
+	const { assets, load: loadAssets } = useBackgroundEffectAssets();
 	const { backgroundEffect, backgroundHistory, selectBackgroundEffect, forgetBackgroundEffect } = useBackgroundEffectPreference();
 	const { images, loaded: imagesLoaded, whenLoaded: imagesLoad, imageLimit, addImage, removeImage, getImageUrl } = useBackgroundImages();
 	const supported = supportsBackgroundEffects();

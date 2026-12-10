@@ -22,6 +22,8 @@ import { availabilityErrors } from '../../../lib/videoConference/constants';
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
 import { canSendMessageAsync } from '../../lib/authorization/canSendMessage';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
+import type { BackgroundEffectsManifest } from '../../lib/video-conference/backgroundEffectsCatalogue';
+import { getBackgroundEffectsCatalogue } from '../../lib/video-conference/backgroundEffectsCatalogue';
 import { videoConfProviders } from '../../lib/videoConfProviders';
 import { API } from '../api';
 import { getPaginationItems } from '../lib/getPaginationItems';
@@ -172,6 +174,26 @@ const capabilitiesResponseSchema = ajv.compile<{ providerName: string; capabilit
 		capabilities: { $ref: '#/components/schemas/VideoConferenceCapabilities' },
 	},
 	additionalProperties: true,
+});
+
+const backgroundEffectsResponseSchema = ajv.compile<BackgroundEffectsManifest>({
+	type: 'object',
+	properties: {
+		runtime: { type: 'string' },
+		model: { type: 'string' },
+		presets: {
+			type: 'array',
+			items: {
+				type: 'object',
+				properties: { id: { type: 'string' }, path: { type: 'string' } },
+				required: ['id', 'path'],
+				additionalProperties: false,
+			},
+		},
+		success: { type: 'boolean', enum: [true] },
+	},
+	required: ['runtime', 'model', 'presets', 'success'],
+	additionalProperties: false,
 });
 
 API.v1.post(
@@ -663,5 +685,26 @@ API.v1.get(
 		const data = await VideoConf.listCapabilities();
 
 		return API.v1.success(data);
+	},
+);
+
+API.v1.get(
+	'video-conference.backgroundEffects',
+	{
+		authRequired: true,
+		rateLimiterOptions: { numRequestsAllowed: 3, intervalTimeInMS: 1000 },
+		response: {
+			200: backgroundEffectsResponseSchema,
+			400: validateBadRequestErrorResponse,
+			401: validateUnauthorizedErrorResponse,
+		},
+	},
+	async function action() {
+		const catalogue = await getBackgroundEffectsCatalogue().catch(() => undefined);
+		if (!catalogue) {
+			return API.v1.failure('background-effects-not-available');
+		}
+
+		return API.v1.success(catalogue.manifest);
 	},
 );

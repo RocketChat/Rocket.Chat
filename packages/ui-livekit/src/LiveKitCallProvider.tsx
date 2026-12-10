@@ -51,7 +51,6 @@ export type LiveKitCallProviderProps = {
 	onEnded: () => void;
 	/** Where the workspace serves RNNoise's worklet and WebAssembly from. */
 	rnnoiseBaseUrl: string;
-	backgroundEffectsBaseUrl: string;
 	children: ReactNode;
 };
 
@@ -74,15 +73,7 @@ const useArrivalPreferences = (preferences: LiveKitCallProviderProps['preference
  * Mounted around the window before the join: the room exists from the first render and `connect` is what flips,
  * so nothing it wraps remounts when the call starts.
  */
-export const LiveKitCallProvider = ({
-	callId,
-	connect,
-	preferences,
-	onEnded,
-	rnnoiseBaseUrl,
-	backgroundEffectsBaseUrl,
-	children,
-}: LiveKitCallProviderProps) => {
+export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnnoiseBaseUrl, children }: LiveKitCallProviderProps) => {
 	const dispatchToastMessage = useToastMessageDispatch();
 	const { data: credentials, error: transportError } = useLiveKitTransport(callId, connect);
 	const [room] = useState(() => new Room());
@@ -130,7 +121,6 @@ export const LiveKitCallProvider = ({
 	});
 	const background = useBackgroundEffect({
 		track: camEnabled ? localCameraTrack : undefined,
-		baseUrl: backgroundEffectsBaseUrl,
 		onStalled: turnCameraOff,
 	});
 

@@ -1,5 +1,6 @@
+import { useAbsoluteUrl, useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 
 export type BackgroundEffectAssets = {
 	runtimeUrl: string;
@@ -7,37 +8,34 @@ export type BackgroundEffectAssets = {
 	presets: { id: string; url: string }[];
 };
 
-type Manifest = { runtime: string; model: string; presets: { id: string; path: string }[] };
-
 const MANIFEST_TIMEOUT_MS = 10_000;
 
-const fetchBackgroundEffectAssets = async (baseUrl: string): Promise<BackgroundEffectAssets> => {
-	const base = new URL(`${baseUrl.replace(/\/$/, '')}/`, window.location.href);
-	const response = await fetch(new URL('manifest.json', base), { credentials: 'omit', signal: AbortSignal.timeout(MANIFEST_TIMEOUT_MS) });
-	if (!response.ok) {
-		throw new Error(`The background effects manifest answered ${response.status}`);
-	}
-	const manifest: Manifest = await response.json();
-	return {
-		runtimeUrl: new URL(manifest.runtime, base).href,
-		modelUrl: new URL(manifest.model, base).href,
-		presets: manifest.presets.map(({ id, path }) => ({ id, url: new URL(path, base).href })),
-	};
-};
-
-// The file URLs carry their versions, so the manifest is fetched once per page.
-const assetsQuery = (baseUrl: string) => ({
-	queryKey: ['background-effect-assets', baseUrl] as const,
-	queryFn: () => fetchBackgroundEffectAssets(baseUrl),
-	staleTime: Infinity,
-	retry: false,
-});
-
 /** Where the workspace serves the effects' files: `assets` once known, and `load` for code that cannot wait on a render. */
-export const useBackgroundEffectAssets = (baseUrl: string) => {
+export const useBackgroundEffectAssets = () => {
 	const queryClient = useQueryClient();
-	const { data: assets } = useQuery(assetsQuery(baseUrl));
-	const load = useCallback(() => queryClient.fetchQuery(assetsQuery(baseUrl)), [queryClient, baseUrl]);
+	const getBackgroundEffects = useEndpoint('GET', '/v1/video-conference.backgroundEffects');
+	const absoluteUrl = useAbsoluteUrl();
+
+	// The file URLs carry their versions, so they are asked for once per page.
+	const query = useMemo(
+		() => ({
+			queryKey: ['background-effect-assets'] as const,
+			queryFn: async (): Promise<BackgroundEffectAssets> => {
+				const { runtime, model, presets } = await getBackgroundEffects(undefined, { signal: AbortSignal.timeout(MANIFEST_TIMEOUT_MS) });
+				return {
+					runtimeUrl: absoluteUrl(runtime),
+					modelUrl: absoluteUrl(model),
+					presets: presets.map(({ id, path }) => ({ id, url: absoluteUrl(path) })),
+				};
+			},
+			staleTime: Infinity,
+			retry: false,
+		}),
+		[getBackgroundEffects, absoluteUrl],
+	);
+
+	const { data: assets } = useQuery(query);
+	const load = useCallback(() => queryClient.fetchQuery(query), [queryClient, query]);
 
 	return { assets, load };
 };
