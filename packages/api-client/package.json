@@ -10,17 +10,21 @@
 	"main": "./dist/index.js",
 	"typings": "./dist/index.d.ts",
 	"files": [
-		"/dist"
+		"/dist",
+		"/THIRD_PARTY_NOTICES"
 	],
 	"scripts": {
-		"build": "tsc",
-		"dev": "tsc --watch --preserveWatchOutput",
+		"build": "run-s build:types build:js",
+		"build:types": "tsc",
+		"build:js": "esbuild src/*.ts --bundle --platform=node --format=cjs --target=es2015 --sourcemap --outdir=dist",
+		"dev": "run-p --race \"build:types --watch --preserveWatchOutput\" \"build:js --watch=forever\"",
 		"format": "yarn run -T oxfmt --write",
 		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix",
 		"test": "jest",
-		"testunit": "jest"
+		"testunit": "jest",
+		"test:build": "yarn build && node --test scripts/check-build.mjs"
 	},
 	"dependencies": {
 		"@rocket.chat/core-typings": "workspace:^",
@@ -32,8 +36,10 @@
 	"devDependencies": {
 		"@rocket.chat/jest-presets": "workspace:~",
 		"@rocket.chat/tsconfig": "workspace:*",
+		"esbuild": "~0.28.2",
 		"jest": "~30.5.2",
 		"jest-fetch-mock": "~4.2.0",
+		"npm-run-all": "^4.1.5",
 		"typescript": "~7.0.2"
 	},
 	"volta": {
