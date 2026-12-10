@@ -36,7 +36,7 @@ const CollapseGroupFrame = styled(View, {
 
 export function SidebarCollapseGroup(props: SidebarCollapseGroupProps) {
 	const { role = 'group', title, empty, badge, menu, dragging, children } = props;
-	const { barProps, expanded, panelExpanded, panelId, titleId } = useCollapse({
+	const { barProps, panelExpanded, panelId, titleId } = useCollapse({
 		expanded: props.expanded,
 		defaultExpanded: props.defaultExpanded,
 		noncollapsible: props.noncollapsible,
@@ -61,7 +61,8 @@ export function SidebarCollapseGroup(props: SidebarCollapseGroupProps) {
 			}
 		>
 			<SidebarGroupTitle
-				expanded={expanded}
+				expanded={panelExpanded}
+				noncollapsible={props.noncollapsible}
 				empty={empty}
 				title={title}
 				titleId={titleId}

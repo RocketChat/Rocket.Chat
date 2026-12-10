@@ -201,7 +201,13 @@ const onFixedToggle = fn();
 
 export const Noncollapsible: Story = {
 	render: () => (
-		<SidebarCollapseGroup title='Favorites' expanded noncollapsible onToggle={onFixedToggle}>
+		<SidebarCollapseGroup
+			title='Favorites'
+			expanded={false}
+			noncollapsible
+			badge={<SidebarItemBadge>1</SidebarItemBadge>}
+			onToggle={onFixedToggle}
+		>
 			{row('general')}
 		</SidebarCollapseGroup>
 	),
@@ -220,6 +226,11 @@ export const Noncollapsible: Story = {
 		await expect(canvasElement.querySelector('.rcx-sidebar-collapse-group__panel')).toHaveClass(
 			'rcx-sidebar-collapse-group__panel--expanded',
 		);
+		await expect(bar.querySelector('.rcx-chevron')).toBeNull();
+		await expect(canvasElement.querySelector('.rcx-sidebar-collapse-group__bar')).not.toHaveClass(
+			'rcx-sidebar-collapse-group__bar--unread',
+		);
+		await expect(bar).not.toHaveTextContent('1');
 	},
 };
 
