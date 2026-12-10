@@ -8,7 +8,7 @@ import type { ChangeEvent, FocusEvent, KeyboardEvent } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import tinykeys from 'tinykeys';
+import { tinykeys } from 'tinykeys';
 
 import NavBarAISearchListBox from './NavBarAISearchListbox';
 import NavBarSearchInputAddon from './NavBarSearchInputAddon';
@@ -102,20 +102,24 @@ const NavBarAISearchInput = () => {
 	});
 
 	useEffect(() => {
-		const unsubscribe = tinykeys(window, {
-			'$mod+K': (event) => {
-				event.preventDefault();
-				setFocus('filterText');
+		const unsubscribe = tinykeys(
+			window,
+			{
+				'$mod+K': (event) => {
+					event.preventDefault();
+					setFocus('filterText');
+				},
+				'$mod+P': (event) => {
+					event.preventDefault();
+					setFocus('filterText');
+				},
+				'Escape': (event) => {
+					event.preventDefault();
+					handleEscSearch();
+				},
 			},
-			'$mod+P': (event) => {
-				event.preventDefault();
-				setFocus('filterText');
-			},
-			'Escape': (event) => {
-				event.preventDefault();
-				handleEscSearch();
-			},
-		});
+			{ ignore: () => false },
+		);
 
 		return (): void => {
 			unsubscribe();

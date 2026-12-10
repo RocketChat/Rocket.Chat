@@ -1,10 +1,12 @@
 import type { IRoom, Serialized } from '@rocket.chat/core-typings';
-import { Box, CheckBox } from '@rocket.chat/fuselage';
+import { CheckBox } from '@rocket.chat/fuselage';
 import { GenericTable, GenericTableHeaderCell, GenericTableHeader, GenericTableBody, useSort } from '@rocket.chat/ui-client';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import ChannelDesertionTableRow from './ChannelDesertionTableRow';
+import ChannelSelectionFrame from '../layout/ChannelSelectionFrame';
+import SelectAllHeader from '../layout/SelectAllHeader';
 
 export type ChannelDesertionTableProps = {
 	lastOwnerWarning?: string;
@@ -56,17 +58,16 @@ const ChannelDesertionTable = ({
 	}, [rooms, sortBy, sortDirection]);
 
 	return (
-		<Box display='flex' flexDirection='column' height='x200' marginBlockStart={24}>
+		<ChannelSelectionFrame>
 			<GenericTable fixed={false}>
 				<GenericTableHeader>
 					<GenericTableHeaderCell key='name' sort='name' onClick={setSort} direction={sortDirection} active={sortBy === 'name'}>
-						<CheckBox indeterminate={indeterminate} checked={checked} onChange={onToggleAllRooms} />
-						<Box marginInline={8}>{t('Channel_name')}</Box>
+						<SelectAllHeader checkbox={<CheckBox indeterminate={indeterminate} checked={checked} onChange={onToggleAllRooms} />}>
+							{t('Channel_name')}
+						</SelectAllHeader>
 					</GenericTableHeaderCell>
-					<GenericTableHeaderCell key='ts' sort='ts' onClick={setSort} direction={sortDirection} active={sortBy === 'ts'}>
-						<Box width='100%' textAlign='end'>
-							{t('Joined_at')}
-						</Box>
+					<GenericTableHeaderCell key='ts' sort='ts' onClick={setSort} direction={sortDirection} active={sortBy === 'ts'} align='end'>
+						{t('Joined_at')}
 					</GenericTableHeaderCell>
 				</GenericTableHeader>
 				<GenericTableBody>
@@ -81,7 +82,7 @@ const ChannelDesertionTable = ({
 					))}
 				</GenericTableBody>
 			</GenericTable>
-		</Box>
+		</ChannelSelectionFrame>
 	);
 };
 

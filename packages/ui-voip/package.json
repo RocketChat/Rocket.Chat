@@ -5,7 +5,8 @@
 	"main": "./dist/index.js",
 	"typings": "./dist/index.d.ts",
 	"files": [
-		"/dist"
+		"/dist",
+		"/views"
 	],
 	"scripts": {
 		"build": "rm -rf dist && tsc -p tsconfig.build.json && yarn build:post",

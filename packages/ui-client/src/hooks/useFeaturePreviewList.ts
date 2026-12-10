@@ -57,6 +57,7 @@ export const defaultFeaturesPreview: FeaturePreviewProps[] = [
 		i18n: 'Sidebar_rail',
 		description: 'Sidebar_rail_description',
 		group: 'Navigation',
+		imageUrl: 'images/featurePreview/sidebar-rail.png',
 		value: false,
 		enabled: true,
 	},

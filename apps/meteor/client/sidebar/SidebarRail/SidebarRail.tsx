@@ -5,12 +5,14 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import SidebarRailDivider from './SidebarRailDivider';
+import SidebarRailDrafts from './SidebarRailDrafts';
 import SidebarRailInbox from './SidebarRailInbox';
 import SidebarRailLoginPage from './SidebarRailLoginPage';
+import SidebarRailOmnichannel from './SidebarRailOmnichannel';
 import SidebarRailPhone from './SidebarRailPhone';
 import SidebarRailPreferences from './SidebarRailPreferences';
 import SidebarRailTeams from './SidebarRailTeams';
-import NavBarOmnichannelGroup from '../../navbar/NavBarOmnichannelGroup';
+import NavBarItemOmnichannelContact from '../../navbar/NavBarOmnichannelGroup/NavBarItemOmnichannelContact';
 import NavBarItemDirectoryPage from '../../navbar/NavBarPagesGroup/NavBarItemDirectoryPage';
 import NavBarItemMarketPlaceMenu from '../../navbar/NavBarPagesGroup/NavBarItemMarketPlaceMenu';
 import { NavBarItemAdministrationMenu, UserMenu } from '../../navbar/NavBarSettingsToolbar';
@@ -48,6 +50,8 @@ const SidebarRail = () => {
 				<NavBarGroup vertical aria-label={t('Navigation')}>
 					<SidebarRailInbox />
 					<SidebarRailTeams />
+					{showOmnichannel && <SidebarRailOmnichannel />}
+					<SidebarRailDrafts />
 				</NavBarGroup>
 				<SidebarRailDivider />
 				<NavBarGroup vertical aria-label={t('Pages_and_actions')}>
@@ -65,7 +69,9 @@ const SidebarRail = () => {
 				{showOmnichannel && (
 					<>
 						<SidebarRailDivider />
-						<NavBarOmnichannelGroup vertical />
+						<NavBarGroup vertical aria-label={t('Omnichannel')}>
+							<NavBarItemOmnichannelContact />
+						</NavBarGroup>
 					</>
 				)}
 			</Box>

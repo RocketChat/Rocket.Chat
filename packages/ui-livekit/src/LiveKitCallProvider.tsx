@@ -8,7 +8,7 @@ import {
 } from '@livekit/components-react';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useUserDisplayName } from '@rocket.chat/ui-client';
-import type { CallActions, CallSelf, CallState, RemoteParticipantInfo } from '@rocket.chat/ui-conference';
+import type { CallActions, CallSelf, CallState, RemoteParticipantInfo } from '@rocket.chat/ui-conference/window';
 import {
 	CallActionsProvider,
 	CallDiagnosticsProvider,
@@ -18,7 +18,7 @@ import {
 	playJoinChime,
 	playMutedReminder,
 	useUpdateCallPreferences,
-} from '@rocket.chat/ui-conference';
+} from '@rocket.chat/ui-conference/window';
 import { useToastMessageDispatch, useUser, useUserAvatarPath } from '@rocket.chat/ui-contexts';
 import { DeviceSelectionProvider } from '@rocket.chat/ui-media';
 import type { RemoteParticipant } from 'livekit-client';
