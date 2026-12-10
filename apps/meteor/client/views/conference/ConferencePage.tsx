@@ -3,9 +3,9 @@ import { useRoute, useSetModal, useUser } from '@rocket.chat/ui-contexts';
 import { useEffect } from 'react';
 
 import ConferencePageError from './ConferencePageError';
+import PageLoading from '../../components/PageLoading';
 import { asCallUrl } from '../../lib/utils/asCallUrl';
 import { useVideoConfOpenCall } from '../room/contextualBar/VideoConference/hooks/useVideoConfOpenCall';
-import PageLoading from '../root/PageLoading';
 
 const getQueryParams = () => {
 	const queryString = window.location.search;

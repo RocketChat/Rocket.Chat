@@ -1,4 +1,4 @@
-import { Box, IconButton, Sidepanel, SidepanelHeader, SidepanelHeaderTitle, SidepanelListItem, ToggleSwitch } from '@rocket.chat/fuselage';
+import { IconButton, Sidepanel, SidepanelHeader, SidepanelHeaderTitle, SidepanelListItem, ToggleSwitch } from '@rocket.chat/fuselage';
 import { VirtualizedScrollbars } from '@rocket.chat/ui-client';
 import { useLayout } from '@rocket.chat/ui-contexts';
 import { useId, type ComponentType } from 'react';
@@ -7,6 +7,9 @@ import { Virtuoso } from 'react-virtuoso';
 
 import SidePanelNoResults from './SidePanelNoResults';
 import SidepanelListWrapper from './SidepanelListWrapper';
+import SidePanelBody from './layout/SidePanelBody';
+import SidePanelHeaderSwitch from './layout/SidePanelHeaderSwitch';
+import SidePanelHeaderTitleGroup from './layout/SidePanelHeaderTitleGroup';
 import { useOpenedRoom } from '../../../lib/RoomManager';
 import { useIsRoomFilter, type AllGroupsKeys } from '../contexts/RoomsNavigationContext';
 import { usePreventDefault } from '../sidebar/hooks/usePreventDefault';
@@ -39,18 +42,15 @@ const SidePanelInternal = ({ title, currentTab, unreadOnly, toggleUnreadOnly, ro
 	return (
 		<Sidepanel role='tabpanel' aria-label={t('Side_panel')}>
 			<SidepanelHeader role='heading' aria-label={title}>
-				<Box withTruncatedText display='flex' alignItems='center' gap={8}>
+				<SidePanelHeaderTitleGroup>
 					{isTablet && <IconButton icon='arrow-back' title={t('Back')} size='small' onClick={closeSidePanel} />}
 					<SidepanelHeaderTitle>{title}</SidepanelHeaderTitle>
-				</Box>
-				<Box display='flex' alignItems='center'>
-					<Box htmlFor={unreadFieldId} is='label' fontScale='c1' marginInlineEnd={8}>
-						{t('Unread')}
-					</Box>
+				</SidePanelHeaderTitleGroup>
+				<SidePanelHeaderSwitch htmlFor={unreadFieldId} label={t('Unread')}>
 					<ToggleSwitch id={unreadFieldId} checked={unreadOnly} onChange={toggleUnreadOnly} />
-				</Box>
+				</SidePanelHeaderSwitch>
 			</SidepanelHeader>
-			<Box height='full' ref={ref}>
+			<SidePanelBody ref={ref}>
 				{rooms && rooms.length === 0 && <SidePanelNoResults currentTab={currentTab} />}
 				<VirtualizedScrollbars>
 					<Virtuoso
@@ -62,7 +62,7 @@ const SidePanelInternal = ({ title, currentTab, unreadOnly, toggleUnreadOnly, ro
 						}}
 					/>
 				</VirtualizedScrollbars>
-			</Box>
+			</SidePanelBody>
 		</Sidepanel>
 	);
 };

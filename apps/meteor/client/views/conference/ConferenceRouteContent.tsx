@@ -6,8 +6,8 @@ import ConferencePageError from './ConferencePageError';
 import ConferenceStartPage from './ConferenceStartPage';
 import { NEW_CONFERENCE_ID } from './lib/callWindow';
 import ConferenceProvider from './providers/ConferenceProvider';
+import PageLoading from '../../components/PageLoading';
 import AuthenticationCheck from '../root/MainLayout/AuthenticationCheck';
-import PageLoading from '../root/PageLoading';
 
 const ConferenceRouteContent = () => {
 	const id = useRouteParameter('id');

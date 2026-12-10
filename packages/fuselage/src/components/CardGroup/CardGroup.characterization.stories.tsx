@@ -160,9 +160,9 @@ export const Spacing: Story = {
 		await expect(column[2].top - column[1].bottom).toBe(8);
 		await expect(column[0].top).toBe(group('column').getBoundingClientRect().top);
 
-		// Wrapping: 16px both ways, and the outer edges sit 8px inside the group
+		// Wrapping: 16px both ways, and none before the first card
 		const wrap = rects(group('wrap'));
-		await expect(wrap[0].left - group('wrap').getBoundingClientRect().left).toBe(8);
+		await expect(wrap[0].left).toBe(group('wrap').getBoundingClientRect().left);
 		await expect(wrap[1].left - wrap[0].right).toBe(16);
 		await expect(computed(group('wrap'), 'flex-wrap')).toBe('wrap');
 	},

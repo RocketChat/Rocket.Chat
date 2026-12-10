@@ -1,8 +1,7 @@
 import { MAX_SOURCE_MESSAGE_LENGTH } from '@rocket.chat/ai-search';
 import type { IRoom } from '@rocket.chat/core-typings';
+import type { Icon } from '@rocket.chat/fuselage';
 import {
-	Box,
-	Icon,
 	Message,
 	MessageBody,
 	MessageContainer,
@@ -22,6 +21,9 @@ import type { ComponentProps, ReactElement } from 'react';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import SearchSourceItem from './layout/SearchSourceItem';
+import SearchSourceItemOverlay from './layout/SearchSourceItemOverlay';
+import SearchSourceRoom from './layout/SearchSourceRoom';
 import MarkdownText from '../../components/MarkdownText';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
 
@@ -84,7 +86,7 @@ const SearchSourceResult = ({ item }: SearchSourceResultProps): ReactElement => 
 	const showUsername = Boolean(!useUserPreference<boolean>('hideUsernames') && !isMobile);
 
 	return (
-		<Box is='article' role='listitem' position='relative' paddingBlockStart={4} paddingBlockEnd={4}>
+		<SearchSourceItem href={href} linkLabel={t('Jump_to_message')} linkRef={messageLinkRef}>
 			<Message clickable={Boolean(href)}>
 				<MessageLeftContainer>
 					<MessageAvatar username={username} size='x36' />
@@ -102,10 +104,7 @@ const SearchSourceResult = ({ item }: SearchSourceResultProps): ReactElement => 
 						</MessageNameContainer>
 						{roomLabel && (
 							<MessageRole>
-								<Box display='flex' alignItems='center' gap={4}>
-									<Icon name={getRoomIcon(item.room?.t)} size='x12' />
-									{roomLabel}
-								</Box>
+								<SearchSourceRoom icon={getRoomIcon(item.room?.t)}>{roomLabel}</SearchSourceRoom>
 							</MessageRole>
 						)}
 						{messageTime && <MessageTimestamp title={item.ts}>{messageTime}</MessageTimestamp>}
@@ -121,26 +120,13 @@ const SearchSourceResult = ({ item }: SearchSourceResultProps): ReactElement => 
 				</MessageContainer>
 				{typeof relevanceScore === 'number' && (
 					<MessageContainerFixed>
-						<Box position='relative' zIndex={1} onClick={() => messageLinkRef.current?.click()}>
+						<SearchSourceItemOverlay onClick={() => messageLinkRef.current?.click()}>
 							<MessageRole title={t('Semantic_match_score')}>{relevanceScore}%</MessageRole>
-						</Box>
+						</SearchSourceItemOverlay>
 					</MessageContainerFixed>
 				)}
 			</Message>
-			{href && (
-				<Box
-					is='a'
-					ref={messageLinkRef}
-					href={href}
-					aria-label={t('Jump_to_message')}
-					position='absolute'
-					insetBlockStart={0}
-					insetBlockEnd={0}
-					insetInlineStart={0}
-					insetInlineEnd={0}
-				/>
-			)}
-		</Box>
+		</SearchSourceItem>
 	);
 };
 

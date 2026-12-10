@@ -1,4 +1,4 @@
-import { Box, Button, Card, CardBody, CardControls, CardHeader, Icon, Tag } from '@rocket.chat/fuselage';
+import { Button, Card, CardBody, CardControls, CardHeader, Icon, Tag } from '@rocket.chat/fuselage';
 import { useIsEnterprise } from '@rocket.chat/ui-client';
 import { useRole, useSettingSetValue, useSetting, useToastMessageDispatch, useRouter } from '@rocket.chat/ui-contexts';
 import type { ComponentProps } from 'react';
@@ -88,9 +88,9 @@ const CustomContentCard = (props: Omit<ComponentProps<typeof Card>, 'type'>) => 
 	if (!willNotShowCustomContent && !isCustomContentOnly) {
 		return (
 			<Card>
-				<Box marginBlock={8}>
+				<CardBody>
 					<CustomHomepageContent role='status' aria-label={customContentBody} />
-				</Box>
+				</CardBody>
 			</Card>
 		);
 	}
