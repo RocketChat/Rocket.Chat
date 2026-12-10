@@ -26,7 +26,13 @@ export function Gallery({ onBack }: { onBack?: () => void }) {
 			<View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingBottom: 8 }}>
 				{tabs.map(([t, label]) => (
 					<Pressable key={t} onPress={() => setTab(t)}>
-						<RNText style={{ fontSize: 15, fontWeight: tab === t ? '700' : '400', color: tab === t ? theme.accent : theme.textSecondary }}>
+						<RNText
+							style={{
+								fontSize: 15,
+								fontWeight: tab === t ? '700' : '400',
+								color: tab === t ? theme.button.backgroundPrimaryDefault : theme.font.secondaryInfo,
+							}}
+						>
 							{label}
 						</RNText>
 					</Pressable>

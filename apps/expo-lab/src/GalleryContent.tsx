@@ -179,8 +179,8 @@ export function Cell({
 	}
 
 	return (
-		<View style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: theme.border }}>
-			<RNText style={{ fontSize: 11, color: theme.textSecondary, marginBottom: 6 }}>
+		<View style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: theme.stroke.light }}>
+			<RNText style={{ fontSize: 11, color: theme.font.secondaryInfo, marginBottom: 6 }}>
 				{name}
 				{presses === undefined ? '' : ` | presses: ${presses}`}
 			</RNText>
@@ -240,16 +240,16 @@ function SharingPlan() {
 	const theme = useTheme();
 	return (
 		<View style={{ gap: 4 }}>
-			<RNText style={{ fontSize: 13, fontWeight: '700', marginBottom: 2, color: theme.text }}>Web/Native sharing plan</RNText>
+			<RNText style={{ fontSize: 13, fontWeight: '700', marginBottom: 2, color: theme.font.default }}>Web/Native sharing plan</RNText>
 			{sharingPlan.map(({ status, label, detail }) => (
 				<View key={label}>
-					<RNText style={{ fontSize: 12, color: theme.text }}>
+					<RNText style={{ fontSize: 12, color: theme.font.default }}>
 						{status} {label}
 					</RNText>
-					<RNText style={{ fontSize: 10, color: theme.textSecondary, marginLeft: 20 }}>{detail}</RNText>
+					<RNText style={{ fontSize: 10, color: theme.font.secondaryInfo, marginLeft: 20 }}>{detail}</RNText>
 				</View>
 			))}
-			<RNText style={{ fontSize: 10, color: theme.textSecondary, marginTop: 4 }}>
+			<RNText style={{ fontSize: 10, color: theme.font.secondaryInfo, marginTop: 4 }}>
 				Box maps a/code/img tags. UiKit has native renderer. Gazzodown has Markup.native.tsx.
 			</RNText>
 		</View>

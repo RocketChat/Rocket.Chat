@@ -13,8 +13,8 @@ export function Cell({ name, children, presses }: { name: string; children: Reac
 	if (only && !only.some((part) => name.includes(part))) return null;
 
 	return (
-		<View style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: theme.border }}>
-			<Text style={{ fontSize: 11, color: theme.textSecondary, marginBottom: 6 }}>
+		<View style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: theme.stroke.light }}>
+			<Text style={{ fontSize: 11, color: theme.font.secondaryInfo, marginBottom: 6 }}>
 				{name}
 				{presses === undefined ? '' : ` | presses: ${presses}`}
 			</Text>
