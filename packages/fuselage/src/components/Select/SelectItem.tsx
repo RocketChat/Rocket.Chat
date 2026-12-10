@@ -21,6 +21,7 @@ const selectItemFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'span',
+	color: '$rcx-font-default',
 	flexGrow: 1,
 	marginInline: '$space.x4',
 	overflow: 'hidden',
@@ -69,6 +70,7 @@ function SelectItem({ placeholder, emphasis = 'regular', children }: SelectItemP
 			className={marked ? 'rcx-box rcx-box--full rcx-select__item rcx-select__item--placeholder' : 'rcx-box rcx-box--full rcx-select__item'}
 			tone={placeholder ? 'placeholder' : 'value'}
 			emphasis={emphasis}
+			render={<span />}
 		>
 			{children}
 		</SelectItemFrame>

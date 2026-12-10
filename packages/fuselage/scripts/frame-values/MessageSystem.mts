@@ -27,7 +27,7 @@ export default [
 	{ file: component('MessageSystemContainer.tsx'), generate: generateContainer },
 	{
 		file: component('MessageSystemBody.tsx'),
-		generate: () => constant('messageSystemBodyFrame', textPart({ display: 'block', ...truncated })),
+		generate: () => constant('messageSystemBodyFrame', textPart({ color: themed('font-default'), display: 'block', ...truncated })),
 	},
 	{
 		file: component('MessageSystemName.tsx'),

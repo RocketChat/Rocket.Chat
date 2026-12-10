@@ -76,6 +76,7 @@ const generateInput = () => {
 		wordBreak: 'break-all',
 		overflow: 'hidden',
 		textOverflow: 'ellipsis',
+		color: themed('font-default'),
 		outlineWidth: 0,
 		backgroundColor: 'transparent',
 		caretColor: { focus: themed('font-titles-labels'), press: themed('font-titles-labels') },

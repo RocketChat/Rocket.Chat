@@ -21,6 +21,7 @@ const footerFrame = {
 	render: 'div',
 	paddingBlock: '$space.x20',
 	paddingInline: '$space.x16',
+	color: '$rcx-font-default',
 } as const;
 
 // end of generated

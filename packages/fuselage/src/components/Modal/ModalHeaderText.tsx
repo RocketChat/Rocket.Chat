@@ -22,6 +22,7 @@ const headerTextFrame = {
 	flexGrow: 1,
 	overflow: 'hidden',
 	textOverflow: 'ellipsis',
+	color: '$rcx-font-default',
 } as const;
 
 // end of generated

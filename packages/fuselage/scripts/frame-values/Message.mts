@@ -35,13 +35,13 @@ const generateBody = () =>
 const generateBlock = () =>
 	[
 		// A block can hold bare text, so it is a text part laid out as a column
-		constant('messageBlockFrame', textPart({ display: 'flex', flexDirection: 'column' })),
+		constant('messageBlockFrame', textPart({ color: themed('font-default'), display: 'flex', flexDirection: 'column' })),
 		constant('messageBlockFixedWidth', { maxWidth: 368 }),
 	].join('\n');
 
 const generateHighlight = () =>
 	[
-		constant('messageHighlightFrame', textPart({ whiteSpace: 'nowrap', fontWeight: '500', ...focusRing })),
+		constant('messageHighlightFrame', textPart({ whiteSpace: 'nowrap', fontWeight: '500', color: themed('font-default'), ...focusRing })),
 		constant('messageHighlightTones', {
 			critical: { color: themed('status-font-on-danger') },
 			relevant: { color: themed('status-font-on-service-1') },

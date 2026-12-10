@@ -60,7 +60,7 @@ const SeekFillFrame = styled(View, {
 /** The line of the seek control: the whole length, the part buffered and the part played, as shares of the media. */
 const VideoPlayerSeekTrack = ({ buffered, progress }: { buffered: number; progress: number }) => (
 	<>
-		<SeekBaseFrame className='rcx-box rcx-box--full' />
+		<SeekBaseFrame className='rcx-box rcx-box--full' render={<div />} />
 		<SeekFillFrame tone='buffered' className='rcx-box rcx-box--full' render={<div {...openStyle({ width: `${buffered}%` })} />} />
 		<SeekFillFrame tone='played' className='rcx-box rcx-box--full' render={<div {...openStyle({ width: `${progress}%` })} />} />
 	</>

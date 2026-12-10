@@ -51,12 +51,13 @@ const generate = () => {
 	const title = {
 		...boxDefaults,
 		...fontScale('p2b'),
+		color: themed('font-titles-labels'),
 		display: 'block',
 		whiteSpace: 'nowrap',
 		overflow: 'hidden',
 		textOverflow: 'ellipsis',
 	};
-	const content = { ...boxDefaults, ...fontScale('p2'), display: 'block' };
+	const content = { ...boxDefaults, ...fontScale('p2'), color: themed('font-default'), display: 'block' };
 	const actions = { ...boxDefaults, display: 'block' };
 
 	return [

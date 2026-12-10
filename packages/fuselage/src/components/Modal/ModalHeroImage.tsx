@@ -42,7 +42,7 @@ const HeroWrapperFrame = styled(View, heroWrapperFrame);
 const HeroImageFrame = styled(View, heroImageFrame);
 
 const ModalHeroImage = ({ width, height, className, ...props }: ModalHeroImageProps) => (
-	<HeroWrapperFrame className='rcx-modal__hero-image-wrapper'>
+	<HeroWrapperFrame className='rcx-modal__hero-image-wrapper' render={<figure />}>
 		<HeroImageFrame
 			className={prependClassName(className, 'rcx-box rcx-box--full rcx-modal__hero-image')}
 			// oxlint-disable-next-line jsx-a11y/alt-text -- the consumer's `alt` is among the attributes it passes

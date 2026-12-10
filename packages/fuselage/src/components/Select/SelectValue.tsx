@@ -21,6 +21,7 @@ const selectValueFrame = {
 	minWidth: 'auto',
 	minHeight: 'auto',
 	render: 'span',
+	color: '$rcx-font-default',
 } as const;
 const selectValueTones = {
 	value: {
@@ -62,6 +63,7 @@ function SelectValue({ placeholder, small, children }: SelectValueProps) {
 				.join(' ')}
 			tone={placeholder ? 'placeholder' : 'value'}
 			small={small || undefined}
+			render={<span />}
 		>
 			{children}
 		</SelectValueFrame>

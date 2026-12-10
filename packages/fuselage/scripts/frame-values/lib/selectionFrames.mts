@@ -1,7 +1,7 @@
 import { literal } from './literal.mts';
 import type { Value } from './literal.mts';
 import { textFrameDefaults } from './textFrameDefaults.mts';
-import { offScale, size } from './tokens.mts';
+import { offScale, size, themed } from './tokens.mts';
 
 export type SelectionControl = {
 	/** The prefix of the constants of its frames, as in `checkBox`. */
@@ -25,6 +25,7 @@ export const selectionFrames = ({ prefix, radius, fake }: SelectionControl) => {
 		alignItems: 'normal',
 		minWidth: 'auto',
 		minHeight: 'auto',
+		color: themed('font-default'),
 		position: 'relative',
 		display: 'inline-flex',
 		verticalAlign: 'middle',

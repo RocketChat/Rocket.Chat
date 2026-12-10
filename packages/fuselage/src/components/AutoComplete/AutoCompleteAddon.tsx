@@ -27,7 +27,11 @@ const AutoCompleteAddonFrame = styled(Text, { ...autoCompleteAddonFrame });
 
 /** The icon at the end of an autocomplete. */
 function AutoCompleteAddon({ children }: AutoCompleteAddonProps) {
-	return <AutoCompleteAddonFrame className='rcx-box rcx-box--full rcx-autocomplete__addon'>{children}</AutoCompleteAddonFrame>;
+	return (
+		<AutoCompleteAddonFrame className='rcx-box rcx-box--full rcx-autocomplete__addon' render={<div />}>
+			{children}
+		</AutoCompleteAddonFrame>
+	);
 }
 
 export default AutoCompleteAddon;

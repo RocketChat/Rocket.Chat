@@ -16,6 +16,7 @@ const radioButtonLabel = {
 	alignItems: 'normal',
 	minWidth: 'auto',
 	minHeight: 'auto',
+	color: '$rcx-font-default',
 	position: 'relative',
 	display: 'inline-flex',
 	verticalAlign: 'middle',
