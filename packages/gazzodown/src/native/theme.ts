@@ -25,6 +25,7 @@ export const colors = colorsFor('light');
 export const headingSize = { 1: 28, 2: 24, 3: 20, 4: 16 } as const;
 
 export function useMarkupTheme() {
+	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 	const scheme = useColorScheme();
 	const theme: ThemeKey = scheme === 'dark' ? 'dark' : 'light';
 	return { body: bodyFor(theme), colors: colorsFor(theme) };

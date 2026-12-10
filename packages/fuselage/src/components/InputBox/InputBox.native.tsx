@@ -53,7 +53,11 @@ const renderAddon = (addon: ReactNode, disabled: boolean | undefined) => {
 	const handlers = isValidElement<PressableAddon>(addon) && !disabled ? mapPressHandlers(addon.props) : {};
 
 	if (!Object.keys(handlers).length) {
-		return <View style={{ opacity: disabled ? 0.5 : 1 }}>{isValidElement(addon) ? addon : <RNText>{String(addon)}</RNText>}</View>;
+		return (
+			<View style={{ opacity: disabled ? 0.5 : 1 }}>
+				{isValidElement(addon) ? addon : <RNText>{typeof addon === 'string' || typeof addon === 'number' ? String(addon) : null}</RNText>}
+			</View>
+		);
 	}
 
 	return (
@@ -81,6 +85,7 @@ function InputBox({
 	disabled,
 	invisible,
 }: InputBoxProps) {
+	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 	const scheme = useColorScheme();
 	const theme = scheme === 'dark' ? 'dark' : 'light';
 	const font = fontTokens[theme];

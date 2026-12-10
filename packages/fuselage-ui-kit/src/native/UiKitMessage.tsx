@@ -362,6 +362,7 @@ const noop = () => undefined;
 
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function UiKitMessage({ blocks, onAction = noop }: UiKitMessageProps) {
+	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 	const colorScheme = useColorScheme();
 	const theme = colorScheme === 'dark' ? 'dark' : 'light';
 	const renderer = useMemo(() => new NativeSurfaceRenderer(), []);

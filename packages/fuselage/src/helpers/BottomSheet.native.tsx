@@ -13,6 +13,7 @@ const { radius } = borderTokens;
 
 /** The native stand-in for the web overlays: a sheet at the bottom of the screen, dismissed by its backdrop. */
 function BottomSheet({ open, onClose, children }: BottomSheetProps) {
+	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 	const scheme = useColorScheme();
 	const themeKey = scheme === 'dark' ? 'dark' : 'light';
 	const surface = surfaceTokens[themeKey];

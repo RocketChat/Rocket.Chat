@@ -20,6 +20,7 @@ const sizeToPixels = (size: IconContract['size']): number | undefined => {
 };
 
 function Icon({ name, size, color, testID }: IconProps) {
+	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 	const scheme = useColorScheme();
 	const themeKey = scheme === 'dark' ? 'dark' : 'light';
 	const font = fontTokens[themeKey];

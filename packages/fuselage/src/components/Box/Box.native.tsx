@@ -270,6 +270,7 @@ function buildTextStyle(maps: ThemeMaps, fontScale: string | undefined, color: s
 }
 
 function Box({ is, children, fontScale, color, display, withTruncatedText, onClick, onPress, disabled, style, ...rest }: BoxProps) {
+	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 	const scheme = useColorScheme();
 	const maps = themeMaps[scheme === 'dark' ? 'dark' : 'light'];
 	const hidden = display === 'none';

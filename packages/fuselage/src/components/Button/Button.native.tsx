@@ -1,11 +1,11 @@
-import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
 import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
-import { Pressable, Text, View, useColorScheme } from 'react-native';
+import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
+import { Pressable, Text, useColorScheme } from 'react-native';
 
 import type { ButtonContract } from './Button.contract';
-import { Icon } from '../Icon';
-import type { PressEvents, LongPressEvents, ActionAccessibilityAttributes } from '../../types/Attributes.contract';
 import { mapPressHandlers } from '../../helpers/mapPressHandlers';
+import type { PressEvents, LongPressEvents, ActionAccessibilityAttributes } from '../../types/Attributes.contract';
+import { Icon } from '../Icon';
 
 export type ButtonProps = ButtonContract &
 	PressEvents &
@@ -25,9 +25,19 @@ const paints = (theme: ThemeKey, variant: Variant, disabled: boolean) => {
 	return { bg: bg as string, font: font as string };
 };
 
+const SQUARE_METRICS = { minWidth: 40, paddingHorizontal: 0, paddingVertical: 0 };
+const SMALL_METRICS = { minWidth: 56, paddingHorizontal: 6, paddingVertical: 4 };
+const DEFAULT_METRICS = { minWidth: 80, paddingHorizontal: 14, paddingVertical: 8 };
+
+const metricsFor = (square: boolean | undefined, small: boolean) => {
+	if (square) return SQUARE_METRICS;
+	return small ? SMALL_METRICS : DEFAULT_METRICS;
+};
+
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function Button({ variant, size, square, disabled, loading, icon, children, ...press }: ButtonProps) {
+	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 	const scheme = useColorScheme();
 	const theme: ThemeKey = scheme === 'dark' ? 'dark' : 'light';
 	const unavailable = disabled || loading;
@@ -35,6 +45,7 @@ function Button({ variant, size, square, disabled, loading, icon, children, ...p
 	const { bg, font } = paints(theme, v, !!unavailable);
 	const { radius } = borderTokens;
 	const small = size === 'small';
+	const { minWidth, paddingHorizontal, paddingVertical } = metricsFor(square, small);
 
 	return (
 		<Pressable
@@ -44,11 +55,11 @@ function Button({ variant, size, square, disabled, loading, icon, children, ...p
 				flexDirection: 'row',
 				alignItems: 'center',
 				justifyContent: 'center',
-				minWidth: square ? 40 : small ? 56 : 80,
+				minWidth,
 				height: small ? 28 : 40,
 				...(square ? { width: 40 } : {}),
-				paddingHorizontal: square ? 0 : small ? 6 : 14,
-				paddingVertical: square ? 0 : small ? 4 : 8,
+				paddingHorizontal,
+				paddingVertical,
 				borderWidth: 1,
 				borderColor: bg,
 				borderRadius: radius.medium,

@@ -18,6 +18,7 @@ const THUMB = 20;
 
 // ponytail: single thumb only, no multiThumb; add a second thumb when a range slider is needed
 function Slider({ value, defaultValue = 0, onChange, minValue = 0, maxValue = 100, step = 1, disabled = false }: SliderProps) {
+	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 	const scheme = useColorScheme();
 	const themeKey = scheme === 'dark' ? 'dark' : 'light';
 	const btn = buttonTokens[themeKey];

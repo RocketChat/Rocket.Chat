@@ -170,7 +170,6 @@ export function StaticSelectElement({ block }: { block: UiKit.StaticSelectElemen
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function MultiStaticSelectElement({ block }: { block: UiKit.MultiStaticSelectElement }) {
 	const { onAction } = useContext(UiKitContext);
-	// oxlint-disable-next-line typescript/no-unsafe-call, typescript/no-unsafe-return -- react-native types unavailable in web workspace
 	const [selected, setSelected] = useState<string[]>(block.initialOption?.map((o) => o.value) ?? block.initialValue ?? []);
 	const [open, setOpen] = useState(false);
 

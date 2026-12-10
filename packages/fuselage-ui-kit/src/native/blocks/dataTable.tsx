@@ -1,8 +1,9 @@
-import { useContext } from 'react';
 import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import type * as UiKit from '@rocket.chat/ui-kit';
+import { useContext } from 'react';
 import { ScrollView, Text, View } from 'react-native';
+
 import { UiKitContext } from '../context';
 
 // oxlint-disable-next-line typescript/no-unsafe-return -- react-native types unavailable in web workspace

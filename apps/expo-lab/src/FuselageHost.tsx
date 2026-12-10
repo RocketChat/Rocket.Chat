@@ -3,9 +3,9 @@ import { useFonts } from 'expo-font';
 import type { ReactNode } from 'react';
 import { LogBox, Pressable, Text, View, useColorScheme } from 'react-native';
 
+import { useTheme } from './chat/theme';
 import { tamaguiConfig } from '../../../packages/fuselage/src/tamagui.config';
 import iconFont from '../../../packages/icons/dist/font/rocketchat.ttf';
-import { useTheme } from './chat/theme';
 
 LogBox.ignoreAllLogs();
 

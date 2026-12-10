@@ -22,6 +22,7 @@ export type MenuProps = {
 const { p2 } = typographyTokens.fontScale;
 
 function Menu({ options, title = 'Options' }: MenuProps) {
+	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 	const scheme = useColorScheme();
 	const themeKey = scheme === 'dark' ? 'dark' : 'light';
 	const font = fontTokens[themeKey];

@@ -19,6 +19,7 @@ const sizeMap: Record<string, number> = {
 };
 
 function Throbber({ disabled, size = 'x16', circleCount = 3, testID }: ThrobberProps) {
+	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 	const scheme = useColorScheme();
 	const themeKey = scheme === 'dark' ? 'dark' : 'light';
 	const button = buttonTokens[themeKey];
