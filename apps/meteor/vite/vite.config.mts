@@ -285,6 +285,7 @@ const serverRoutes = [
 	'/ufs',
 	'/data-export',
 	'/assets',
+	'/images/manifest.json',
 	'/livechat',
 	'/theme.css',
 	'/robots.txt',
