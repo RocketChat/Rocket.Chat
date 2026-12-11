@@ -42,4 +42,4 @@ reads the allow list only when it is built, so a soft update cannot reach it.
 
 - Any change to the allow list's entries drops every S2S session; peers reconnect with backoff
   on their side. Avoiding that means giving the core a way to replace the list live.
-- Soft updates refresh only the presence flag.
+- Soft updates refresh the presence flag and the message-ID secret.
