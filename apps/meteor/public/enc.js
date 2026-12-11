@@ -105,13 +105,13 @@ self.addEventListener('fetch', (event) => {
 							headers: newHeaders,
 						});
 
-						const cache = await caches.open(DECRYPTED_FILES_CACHE);
-						if (generation === cacheGeneration) {
-							try {
+						try {
+							const cache = await caches.open(DECRYPTED_FILES_CACHE);
+							if (generation === cacheGeneration) {
 								await cache.put(requestToFetch, response.clone());
-							} catch (error) {
-								console.warn('Failed to cache decrypted file', error);
 							}
+						} catch (error) {
+							console.warn('Failed to cache decrypted file', error);
 						}
 
 						return response;
