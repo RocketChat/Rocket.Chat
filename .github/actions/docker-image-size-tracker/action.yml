@@ -337,8 +337,9 @@ runs:
           echo "size-diff=0" >> $GITHUB_OUTPUT
           echo "size-diff-percent=0" >> $GITHUB_OUTPUT
           echo "comment-triggered=false" >> $GITHUB_OUTPUT
+          echo "failed=false" >> $GITHUB_OUTPUT
 
-          cat > report.md << 'EOF'
+          cat > report.md << EOF
         # 📦 Docker Image Size Report
 
         **Status:** First measurement - no baseline for comparison
