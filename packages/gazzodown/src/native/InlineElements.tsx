@@ -17,7 +17,7 @@ function Spoiler({ children }: { children: ReactNode }) {
 	return (
 		<Text
 			onPress={() => setShown((s) => !s)}
-			style={shown ? { backgroundColor: colors.codeBg } : { opacity: 0, backgroundColor: colors.quoteBar }}
+			style={shown ? { backgroundColor: colors.codeBg } : { color: 'transparent', backgroundColor: colors.quoteBar }}
 		>
 			{children}
 		</Text>
