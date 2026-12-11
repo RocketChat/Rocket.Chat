@@ -120,6 +120,8 @@ function InputBox({
 			borderColor={borderColor}
 			backgroundColor={disabled ? surface.disabled : surface.light}
 			opacity={opacity}
+			pointerEvents={invisible ? 'none' : 'auto'}
+			aria-hidden={invisible}
 		>
 			{startAddon ? <View style={{ marginRight: 8 }}>{renderAddon(startAddon, disabled)}</View> : null}
 			<TextInput
@@ -140,8 +142,8 @@ function InputBox({
 					setFocused(false);
 					onBlur?.();
 				}}
-				autoFocus={autoFocus}
-				editable={!disabled && !readOnly}
+				autoFocus={autoFocus && !invisible}
+				editable={!disabled && !readOnly && !invisible}
 				multiline={multiline}
 				secureTextEntry={type === 'password'}
 				keyboardType={keyboardTypes[type]}
