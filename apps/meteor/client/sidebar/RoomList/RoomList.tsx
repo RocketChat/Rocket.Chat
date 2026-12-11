@@ -121,7 +121,8 @@ const RoomList = ({ filterText = '', categories, empty }: RoomListProps) => {
 						canMoveDown={!filtering && canMoveGroup(groups, index, 'down')}
 						onMoveUp={() => moveCategory(groupKeys, group.key, 'up')}
 						onMoveDown={() => moveCategory(groupKeys, group.key, 'down')}
-						onClick={() => !filtering && handleClick(group.key)}
+						noncollapsible={filtering}
+						onClick={() => handleClick(group.key)}
 					/>
 				)}
 				renderItem={(item, _itemIndex, group, _groupIndex, rowIndex) => (

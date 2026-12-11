@@ -136,7 +136,8 @@ const TeamsPanel = () => {
 								onMoveUp={() => moveTeam(teamKeys, team.key, 'up')}
 								onMoveDown={() => moveTeam(teamKeys, team.key, 'down')}
 								onSetUnreads={(option, value) => setTeamUnreads(teamKeys, team.key, option, value)}
-								onToggle={() => !filtering && toggleTeam(team.key)}
+								noncollapsible={filtering}
+								onToggle={() => toggleTeam(team.key)}
 							/>
 						)}
 						renderItem={(item, _itemIndex, team, _teamIndex, rowIndex) => (
