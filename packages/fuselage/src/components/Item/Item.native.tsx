@@ -91,11 +91,7 @@ const Item = (props: ItemProps) => {
 		paddingVertical: blockInsets[insetBlock],
 	};
 
-	const row = (
-		<View style={frameStyle}>
-			{children}
-		</View>
-	);
+	const row = <View style={frameStyle}>{children}</View>;
 
 	return (
 		<ItemContext.Provider value={contextValue}>
