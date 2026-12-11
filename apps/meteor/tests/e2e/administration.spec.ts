@@ -15,7 +15,7 @@ import {
 } from './page-objects';
 import { AdminDeviceManagement } from './page-objects/admin-device-management';
 import { ToastMessages } from './page-objects/fragments';
-import { createTargetChannel, deleteChannel, setSettingValueById } from './utils';
+import { createOutgoingWebhook, createTargetChannel, deleteChannel, deleteOutgoingWebhook, setSettingValueById } from './utils';
 import { test, expect } from './utils/test';
 
 test.use({ storageState: Users.admin.state });
@@ -472,32 +472,20 @@ test.describe.parallel('administration', () => {
 
 			test.beforeAll(async ({ api }) => {
 				webhookChannel = await createTargetChannel(api);
-				const response = await api.post('/integrations.create', {
-					type: 'webhook-outgoing',
-					name: faker.string.uuid(),
-					enabled: true,
-					event: 'sendMessage',
-					channel: `#${webhookChannel}`,
-					urls: ['http://localhost:3000/outgoing-webhook-history'],
-					username: 'rocket.cat',
-					scriptEnabled: false,
-				});
-				expect(response.status()).toBe(200);
-				outgoingIntegrationId = (await response.json()).integration._id;
+				outgoingIntegrationId = await createOutgoingWebhook(api, webhookChannel);
 			});
 
 			test.afterAll(async ({ api }) => {
 				if (outgoingIntegrationId) {
-					await api.post('/integrations.remove', { type: 'webhook-outgoing', integrationId: outgoingIntegrationId });
+					await deleteOutgoingWebhook(api, outgoingIntegrationId);
 				}
 				await deleteChannel(api, webhookChannel);
 			});
 
-			test('should show the empty state for a webhook that has no history', async ({ page }) => {
-				await page.goto(`/admin/integrations/history/outgoing/${outgoingIntegrationId}`);
+			test('should show the empty state for a webhook that has no history', async () => {
+				await poAdminIntegrations.gotoOutgoingHistory(outgoingIntegrationId);
 
-				await expect(page.getByRole('heading', { name: 'Outgoing WebHook integration history' })).toBeVisible();
-				await expect(page.getByText('This outgoing webhook integration has yet to have any history recorded.')).toBeVisible();
+				await expect(poAdminIntegrations.outgoingHistoryEmptyState).toBeVisible();
 			});
 		});
 	});
