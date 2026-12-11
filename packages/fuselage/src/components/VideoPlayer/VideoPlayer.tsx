@@ -421,23 +421,19 @@ const VideoPlayer = ({
 			)}
 
 			{loading && !error && (
-				<LoadingFrame className='rcx-box rcx-box--full' render={<div />}>
+				<LoadingFrame className='rcx-box rcx-box--full'>
 					<Throbber size='x8' inheritColor aria-label={loadingLabel} />
 				</LoadingFrame>
 			)}
 
 			{!started && !loading && !error && (
 				<>
-					<StartFrame className='rcx-box rcx-box--full' render={<div />}>
+					<StartFrame className='rcx-box rcx-box--full'>
 						<VideoPlayerButton kind='start' label={playLabel} onClick={start}>
 							<Icon name='play-shape-filled' size='x24' />
 						</VideoPlayerButton>
 					</StartFrame>
-					{duration > 0 && (
-						<DurationFrame className='rcx-box rcx-box--full' render={<span />}>
-							{formatMediaTime(duration)}
-						</DurationFrame>
-					)}
+					{duration > 0 && <DurationFrame className='rcx-box rcx-box--full'>{formatMediaTime(duration)}</DurationFrame>}
 				</>
 			)}
 

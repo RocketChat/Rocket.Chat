@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -13,22 +13,24 @@ const setRealName = sinon.stub().resolves();
 
 let handler: any;
 
-before(async () => {
-	mock.module(require.resolve('meteor/accounts-base'), {
-		exports: {
-			Accounts: {
-				LoginCancelledError: { numericError: 403 },
-			},
-		},
-	});
-	mock.module('./createNewUser', { exports: { createNewUser } });
-	mock.module('./findExistingCASUser', { exports: { findExistingCASUser } });
-	mock.module('../users/setRealName', { exports: { setRealName } });
-	mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
-	({ loginHandlerCAS: handler } = await import('./loginHandler'));
-});
-
 describe('loginHandlerCAS', () => {
+	before(async () => {
+		mock.module(require.resolve('meteor/accounts-base'), {
+			exports: {
+				Accounts: {
+					LoginCancelledError: { numericError: 403 },
+				},
+			},
+		});
+		mock.module('./createNewUser', { exports: { createNewUser } });
+		mock.module('./findExistingCASUser', { exports: { findExistingCASUser } });
+		mock.module('../users/setRealName', { exports: { setRealName } });
+		mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
+		({ loginHandlerCAS: handler } = await import('./loginHandler'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('CredentialTokens', { removeNotExpiredById });
 		mockModel('Users', { updateOne: updateUser });

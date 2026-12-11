@@ -13,11 +13,6 @@ const settings = { get: (key: string) => key === 'Accounts_TwoFactorAuthenticati
 
 let TOTPCheckForOAuth: any;
 
-before(async () => {
-	mock.module('../../../settings', { exports: { settings } });
-	({ TOTPCheckForOAuth } = await import('./TOTPCheckForOAuth'));
-});
-
 const TwoFactorChallenges = {
 	findOneByPendingChallengeId: sandbox.stub(),
 	removeByPendingChallengeId: sandbox.stub(),
@@ -28,6 +23,13 @@ const user = createFakeUser({ services: { totp: { enabled: true, secret, hashedB
 const currentCode = () => speakeasy.totp({ secret, encoding: 'base32' });
 
 describe('TOTPCheckForOAuth.verifyEmailTwoFactorChallenge', () => {
+	before(async () => {
+		mock.module('../../../settings', { exports: { settings } });
+		({ TOTPCheckForOAuth } = await import('./TOTPCheckForOAuth'));
+	});
+
+	after(() => mock.restoreAll());
+
 	let check: any;
 	let clock: sinon.SinonFakeTimers;
 

@@ -1,7 +1,9 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
+import { shortcutRegistry } from '@rocket.chat/ui-client';
 import type { DeviceSelection } from '@rocket.chat/ui-media';
 import { DeviceSelectionProvider } from '@rocket.chat/ui-media';
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 
 import ConferenceWindow from './ConferenceWindow.js';
@@ -35,8 +37,10 @@ const buildCallState = (overrides: Partial<CallState> = {}): CallState => ({
 
 const actions = {
 	toggleMic: jest.fn(),
+	pushToTalk: jest.fn(),
 	toggleCamera: jest.fn(),
 	toggleScreenShare: jest.fn(),
+	toggleScreenAudio: jest.fn(),
 	toggleHand: jest.fn(),
 	sendReaction: jest.fn(),
 	muteParticipant: jest.fn(),
@@ -126,7 +130,10 @@ describe('a call that runs in this window', () => {
 	const renderNative = ({ state, ...overrides }: Partial<ConferenceContextValue> & { state?: CallState } = {}) => {
 		const AppRoot = mockAppRoot()
 			.withJohnDoe()
-			.withTranslations('en', 'core', { __name__raised_their_hand: '{{name}} raised their hand' })
+			.withTranslations('en', 'core', {
+				__name__raised_their_hand: '{{name}} raised their hand',
+				Chat_message_from_name: '{{name}}: {{message}}',
+			})
 			.build();
 
 		const value = buildConferenceContext({
@@ -152,6 +159,43 @@ describe('a call that runs in this window', () => {
 
 		expect(screen.getByRole('region', { name: 'Video_Conference' })).toBeInTheDocument();
 		expect(screen.getByRole('contentinfo')).toContainElement(screen.getByRole('button', { name: 'Leave_call' }));
+	});
+
+	describe('the panel shortcuts', () => {
+		let leaveScope: () => void;
+
+		beforeEach(() => {
+			leaveScope = shortcutRegistry.pushScope('conference');
+		});
+
+		afterEach(() => {
+			leaveScope();
+		});
+
+		// The key bindings are applied a microtask after they are registered.
+		const pressChatShortcut = async () => {
+			await act(async () => undefined);
+			fireEvent(window, new KeyboardEvent('keydown', { key: 'c', code: 'KeyC', ctrlKey: true, altKey: true, bubbles: true }));
+		};
+
+		it('open the chat of a call that has been joined', async () => {
+			const set = jest.fn();
+			renderNative({ panel: { active: undefined, set } });
+
+			await pressChatShortcut();
+
+			expect(set).toHaveBeenCalledWith('chat');
+		});
+
+		// A panel opened from a screen that shows none would be there, unasked for, once the call is joined.
+		it('do nothing before the call is joined', async () => {
+			const set = jest.fn();
+			renderNative({ session: { joined: false, embedded: true, loading: true, retry: jest.fn() }, panel: { active: undefined, set } });
+
+			await pressChatShortcut();
+
+			expect(set).not.toHaveBeenCalled();
+		});
 	});
 
 	// A provider at an address of its own draws its call inside the frame, controls and all, and provides no call
@@ -188,6 +232,56 @@ describe('a call that runs in this window', () => {
 		});
 
 		expect(screen.getByRole('button', { name: 'Ada Lovelace raised their hand' })).toBeInTheDocument();
+	});
+
+	it('opens the chat at a previewed message', async () => {
+		const set = jest.fn();
+		const jumpToMessage = jest.fn();
+
+		renderNative({
+			room: {
+				...buildConferenceContext().room,
+				rid: 'room-id',
+				onNewMessage: (listener) => {
+					listener({ _id: 'message-id', username: 'ada', text: 'Can everyone see my screen?' });
+					return () => undefined;
+				},
+				jumpToMessage,
+			},
+			panel: { set },
+		});
+
+		await userEvent.click(screen.getByRole('button', { name: /Can everyone see my screen\?/ }));
+
+		expect(set).toHaveBeenCalledWith('chat');
+		expect(jumpToMessage).toHaveBeenCalledWith('message-id');
+		expect(screen.getByRole('button', { name: 'Chat' })).toHaveFocus();
+	});
+
+	it('clears the previews when the chat is opened', async () => {
+		let sent = false;
+
+		renderNative({
+			room: {
+				...buildConferenceContext().room,
+				rid: 'room-id',
+				onNewMessage: (listener) => {
+					if (!sent) {
+						sent = true;
+						listener({ _id: 'message-id', username: 'ada', text: 'Can everyone see my screen?' });
+					}
+					return () => undefined;
+				},
+			},
+		});
+
+		expect(screen.getByRole('button', { name: /Can everyone see my screen\?/ })).toBeInTheDocument();
+
+		// Closed again, so the preview would be back had opening the chat not cleared it.
+		await userEvent.click(screen.getByRole('button', { name: 'Chat' }));
+		await userEvent.click(screen.getByRole('button', { name: 'Chat' }));
+
+		expect(screen.queryByRole('button', { name: /Can everyone see my screen\?/ })).not.toBeInTheDocument();
 	});
 });
 

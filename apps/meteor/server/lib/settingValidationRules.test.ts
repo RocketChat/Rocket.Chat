@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -18,24 +18,26 @@ const loggerErrorMock = sinon.stub();
 let validateSettingRules: any;
 let SettingValidationError: any;
 
-before(async () => {
-	mock.module('@rocket.chat/logger', {
-		exports: {
-			Logger: class {
-				error = loggerErrorMock;
-			},
-		},
-	});
-	mock.module('../settings', { exports: { settings: { get: settingsGetMock, getSetting: settingsGetSettingMock } } });
-	({ validateSettingRules, SettingValidationError } = await import('./settingValidationRules'));
-});
-
 const validationBySettingId: Record<string, unknown> = {
 	Accounts_Password_Policy_MinLength: [positiveOrDisabled(), notGreaterThanSetting('Accounts_Password_Policy_MaxLength')],
 	Accounts_Password_Policy_MaxLength: [positiveOrDisabled(), notLowerThanSetting('Accounts_Password_Policy_MinLength')],
 };
 
 describe('validateSettingRules', () => {
+	before(async () => {
+		mock.module('@rocket.chat/logger', {
+			exports: {
+				Logger: class {
+					error = loggerErrorMock;
+				},
+			},
+		});
+		mock.module('../settings', { exports: { settings: { get: settingsGetMock, getSetting: settingsGetSettingMock } } });
+		({ validateSettingRules, SettingValidationError } = await import('./settingValidationRules'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		settingsGetMock.reset();
 		settingsGetSettingMock.reset();

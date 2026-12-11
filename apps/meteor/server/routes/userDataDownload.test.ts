@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -16,19 +16,6 @@ const Users = { findOneByIdAndLoginToken: sandbox.stub() };
 
 let mountOptions: { prefix: string; path: string };
 let userDataDownloadHandler: (req: IncomingMessage, res: ServerResponse, next: () => void) => Promise<void>;
-
-before(async () => {
-	mock.module('@rocket.chat/account-utils', { exports: { hashLoginToken: (token: string) => `hashed:${token}` } });
-	mock.module('@rocket.chat/http-router', { exports: { mountNodeHandler } });
-	mock.module('../lib/http/httpServer', { exports: { httpApp: {} } });
-	mock.module('../lib/cors/cors', { exports: { setStaticFilesHeaders } });
-	Object.assign(globalThis, { __meteor_runtime_config__: { ROOT_URL_PATH_PREFIX: '/chat' } });
-	mock.module('../lib/media/file-upload', { exports: { FileUpload: { getStore } } });
-	mock.module('../settings', { exports: { settings: { get: settingsGet } } });
-	await import('./userDataDownload');
-
-	[, userDataDownloadHandler, mountOptions] = mountNodeHandler.firstCall.args;
-});
 
 const OWNER_ID = 'owner-id';
 const OWNER_TOKEN = 'owner-token';
@@ -73,6 +60,21 @@ const expectDelivered = (req: IncomingMessage, res: ReturnType<typeof createResp
 };
 
 describe('userDataDownload route', () => {
+	before(async () => {
+		mock.module('@rocket.chat/account-utils', { exports: { hashLoginToken: (token: string) => `hashed:${token}` } });
+		mock.module('@rocket.chat/http-router', { exports: { mountNodeHandler } });
+		mock.module('../lib/http/httpServer', { exports: { httpApp: {} } });
+		mock.module('../lib/cors/cors', { exports: { setStaticFilesHeaders } });
+		Object.assign(globalThis, { __meteor_runtime_config__: { ROOT_URL_PATH_PREFIX: '/chat' } });
+		mock.module('../lib/media/file-upload', { exports: { FileUpload: { getStore } } });
+		mock.module('../settings', { exports: { settings: { get: settingsGet } } });
+		await import('./userDataDownload');
+
+		[, userDataDownloadHandler, mountOptions] = mountNodeHandler.firstCall.args;
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('UserDataFiles', UserDataFiles);
 		mockModel('Users', Users);

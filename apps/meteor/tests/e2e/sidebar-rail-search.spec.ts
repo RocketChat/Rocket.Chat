@@ -102,19 +102,19 @@ test.describe.serial('sidebar rail: Inbox search', () => {
 					await sidebar.moveRoomToCategory(categorizedChannel, category);
 					await sidebar.btnSearchRooms.click();
 					await sidebar.inputSearchRooms.fill(searchTerm);
-					await expect(sidebar.getCategoryCollapser(category)).toBeVisible();
+					await expect(sidebar.getNonCollapsibleCategory(category)).toBeVisible();
 					await expect(sidebar.getSidebarItemByName(matchingChannel)).toBeVisible();
-					await expect.poll(() => sidebar.getCategoryOrder()).toHaveLength(2);
-					orderWhileFiltering = await sidebar.getCategoryOrder();
+					await expect.poll(() => sidebar.getNonCollapsibleCategoryOrder()).toHaveLength(2);
+					orderWhileFiltering = await sidebar.getNonCollapsibleCategoryOrder();
 				});
 
 				await test.step('drag the second group header above the first, then a room onto the category', async () => {
 					const [first, second] = orderWhileFiltering;
 
-					await sidebar.dragCategoryAbove(second, first);
-					await sidebar.dragRoomToCategory(matchingChannel, category);
+					await sidebar.dragNonCollapsibleCategoryAbove(second, first);
+					await sidebar.dragRoomToNonCollapsibleCategory(matchingChannel, category);
 
-					await expect.poll(() => sidebar.getCategoryOrder()).toEqual([category]);
+					await expect.poll(() => sidebar.getNonCollapsibleCategoryOrder()).toEqual([category]);
 				});
 
 				await test.step('the room is in the category, and the categories kept their order', async () => {

@@ -20,6 +20,7 @@ type RoomListCollapserProps = {
 	/** The user chose a window from the group's Filter submenu; `undefined` means "All". */
 	onActivityFilterChange: (activityFilterHours: number | undefined) => void;
 	onClick: () => void;
+	noncollapsible?: boolean;
 	dragging?: boolean;
 } & Omit<HTMLAttributes<HTMLDivElement>, 'onClick' | 'onKeyDown' | 'onToggle'>;
 
@@ -32,6 +33,7 @@ const RoomListCollapser = ({
 	onToggleInactive,
 	onActivityFilterChange,
 	onClick,
+	noncollapsible,
 	...props
 }: RoomListCollapserProps) => {
 	const { t } = useTranslation();
@@ -43,6 +45,7 @@ const RoomListCollapser = ({
 	const isArchivedGroup = group.key === SIDEBAR_ARCHIVED_GROUP_KEY;
 	// The Unread group can neither be reordered nor hold unread options, so it has nothing to open a menu for.
 	const hasMenu = group.key !== 'Unread';
+	const toggleLabel = group.collapsed ? t('Expand_group', { group: title }) : t('Collapse_group', { group: title });
 
 	// Shown whenever the expanded group has a filter, even one that hides nothing right now, so the filter is seen.
 	const filterChip =
@@ -87,6 +90,7 @@ const RoomListCollapser = ({
 			role='listitem'
 			empty={group.empty}
 			expanded={!group.collapsed}
+			noncollapsible={noncollapsible}
 			badge={
 				showUnread ? (
 					<Badge variant={unreadVariant} title={unreadTitle} aria-label={unreadTitle} role='status'>
@@ -96,7 +100,7 @@ const RoomListCollapser = ({
 			}
 			actions={filterChip}
 			menu={hasMenu ? <SidebarCollapseGroupMenu>{groupMenu}</SidebarCollapseGroupMenu> : undefined}
-			aria-label={group.collapsed ? t('Expand_group', { group: title }) : t('Collapse_group', { group: title })}
+			aria-label={noncollapsible ? undefined : toggleLabel}
 			onFocus={mountNow}
 			onPointerEnter={requestMount}
 			onToggle={onClick}

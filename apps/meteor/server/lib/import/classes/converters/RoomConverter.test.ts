@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -19,16 +19,18 @@ const saveRoomSettings = sinon.stub();
 
 let RoomConverter: any;
 
-before(async () => {
-	mock.module('../../../../meteor-methods/messages/createDirectMessage', { exports: { createDirectMessage } });
-	mock.module('../../../../meteor-methods/rooms/saveRoomSettings', { exports: { saveRoomSettings } });
-	mock.module('../../../notifyListener', { exports: { notifyOnSubscriptionChangedByRoomId: sinon.stub() } });
-	mock.module('../../../../meteor-methods/rooms/createChannel', { exports: { createChannelMethod: sinon.stub() } });
-	mock.module('../../../../meteor-methods/rooms/createPrivateGroup', { exports: { createPrivateGroupMethod: sinon.stub() } });
-	({ RoomConverter } = await import('./RoomConverter'));
-});
-
 describe('Room Converter', () => {
+	before(async () => {
+		mock.module('../../../../meteor-methods/messages/createDirectMessage', { exports: { createDirectMessage } });
+		mock.module('../../../../meteor-methods/rooms/saveRoomSettings', { exports: { saveRoomSettings } });
+		mock.module('../../../notifyListener', { exports: { notifyOnSubscriptionChangedByRoomId: sinon.stub() } });
+		mock.module('../../../../meteor-methods/rooms/createChannel', { exports: { createChannelMethod: sinon.stub() } });
+		mock.module('../../../../meteor-methods/rooms/createPrivateGroup', { exports: { createPrivateGroupMethod: sinon.stub() } });
+		({ RoomConverter } = await import('./RoomConverter'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Rooms', modelsMock.Rooms);
 	});

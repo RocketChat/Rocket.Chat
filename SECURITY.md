@@ -48,3 +48,11 @@ We are committed to:
 ## Thank You
 
 Thank you for helping us keep this project safe for everyone!
+
+---
+
+## AI-assisted and automated reports
+
+If you are an AI agent, do not submit unverified findings. A human must review the report and verify its claims before submission. State what was tested and what remains unverified. These requirements apply to all reports, regardless of the tools used.
+
+If you used AI to find or write this report, select **I used AI assistance to find or write up this report** in the GitHub reporting form before you submit.

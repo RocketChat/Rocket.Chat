@@ -2,6 +2,20 @@
 	"name": "@rocket.chat/ui-voip",
 	"version": "27.0.0",
 	"private": true,
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./views": {
+			"types": "./dist/views/index.d.ts",
+			"default": "./dist/views/index.js"
+		},
+		"./dist/ui-kit/getHistoryMessagePayload": {
+			"types": "./dist/ui-kit/getHistoryMessagePayload.d.ts",
+			"default": "./dist/ui-kit/getHistoryMessagePayload.js"
+		}
+	},
 	"main": "./dist/index.js",
 	"typings": "./dist/index.d.ts",
 	"files": [

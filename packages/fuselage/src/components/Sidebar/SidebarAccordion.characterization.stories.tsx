@@ -144,7 +144,7 @@ export const DisabledAndNoncollapsible: Story = {
 		await expect(fixed).toHaveAttribute('aria-disabled', 'true');
 		await expect(fixed).toHaveAttribute('aria-expanded', 'true');
 		await expect(fixed).toHaveAttribute('aria-labelledby', title.id);
-		await expect(fixed).not.toHaveAttribute('tabindex');
+		await expect(fixed).toHaveAttribute('tabindex', '0');
 		await expect(fixed).not.toHaveAttribute('aria-controls');
 		await expect(canvasElement.querySelector('#fixed .rcx-sidebar-accordion-item__chevron')).toBeNull();
 		await expect(canvasElement.querySelector('#fixed .rcx-sidebar-accordion-item__panel')).toHaveClass(
