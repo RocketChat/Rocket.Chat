@@ -43,7 +43,7 @@ Exports only the deliberate API:
 
 - `XMPPServer` (class): lifecycle (`start`/`stop`), imperative send API, typed events.
 - `XMPPServerService` for the microservice entrypoint.
-- Types: `XMPPServerConfig`, `TlsConfig`, `MucDelegates`, `XMPPServerEventMap` and event payloads.
+- Types: `XMPPServerConfig`, `TlsConfig`, `XMPPServerDelegates`, `XMPPServerEventMap` and event payloads.
 - `escapeLocalpart`/`unescapeLocalpart` (XEP-0106) and `normalizeDomain`, needed by the
   Meteor hooks for the username to JID mapping.
 
@@ -54,15 +54,16 @@ Events use `@rocket.chat/emitter` (`on()` returns an unsubscribe function). The 
 (`muc.remote*`). Not every declared event is emitted today; each spec lists the ones its
 capability relies on.
 
-The only request/response hook is the `authorizeMucJoin` config delegate: join authorization
-cannot be expressed over a fire-and-forget emitter.
+The only request/response hooks are the `authorizeMucJoin` and `authorizeUserDisco` config
+delegates: join authorization and who may read a local user's `disco#info` cannot be expressed
+over a fire-and-forget emitter.
 
 ### Module map
 
 | Path | Responsibility |
 | --- | --- |
 | `src/XMPPServer.ts` | Facade. Resolves config, owns `S2SManager`, `StanzaRouter`, `MucService`, the emitter and the remote-MUC session map (keyed `localBareJid\|roomJid`). Inbound stanzas are tried against remote-MUC sessions, then invites, then the router |
-| `src/config.ts` | `XMPPServerConfig`, `MucDelegates`, and `resolveConfig()` with the defaults (port 5269, TLS required, random dialback secret, `conference` subdomain, 256 KiB stanza cap, 15 s connect timeout, 10 min idle timeout, queue of 256) |
+| `src/config.ts` | `XMPPServerConfig`, `XMPPServerDelegates`, and `resolveConfig()` with the defaults (port 5269, TLS required, random dialback secret, `conference` subdomain, 256 KiB stanza cap, 15 s connect timeout, 10 min idle timeout, queue of 256) |
 | `src/events.ts` | The typed event map |
 | `src/errors.ts` | `XmppError` subclasses: invalid JID, domain not allowed, queue overflow, connection failed, not joined to remote room, server not running |
 | `src/jid/normalize.ts` | `normalizeDomain` (IDNA to ASCII plus lowercase) applied at every trust comparison, and `isDomainAllowed` (deny list wins) |
@@ -111,9 +112,9 @@ as `XMPPServer` and exposes `sendMessage`, `registerHostedRoom`,
   re-registered with its local members as virtual occupants, each `remote-muc` room is
   rejoined once per local member. A failure there degrades group chat but never takes the
   listener down.
-- Join authorization is the one request/response path into Rocket.Chat: `authorizeMucJoin`
-  allows any federated domain into a public channel and requires an existing subscription for
-  a private group.
+- The `authorizeMucJoin` and `authorizeUserDisco` delegates are the only request/response
+  paths into Rocket.Chat. `authorizeMucJoin` allows any federated domain into a public channel
+  and requires an existing subscription for a private group.
 - Inbound handlers are private methods of `XMPPServerService`, attached in `attachHandlers`
   when the core starts. Each runs detached from the stanza that triggered it; failures are
   logged and reported to the `observeHandler` hook, never thrown back into the stream.
