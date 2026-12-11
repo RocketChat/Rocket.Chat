@@ -79,25 +79,25 @@ export class UsersSessionsRaw extends BaseRaw<IUserSession> implements IUsersSes
 		});
 	}
 
-	addConnectionById(
+	refreshConnectionById(uid: string, connectionId: string): ReturnType<BaseRaw<IUserSession>['updateOne']> {
+		return this.updateOne({ '_id': uid, 'connections.id': connectionId }, { $set: { 'connections.$._updatedAt': new Date() } });
+	}
+
+	/** Adds the connection unless the user already has one with that id, and tells whether it was added. */
+	async addConnectionById(
 		userId: string,
 		{ id, instanceId, status }: Pick<IUserSessionConnection, 'id' | 'instanceId' | 'status'>,
-	): ReturnType<BaseRaw<IUserSession>['updateOne']> {
+	): Promise<boolean> {
 		const now = new Date();
+		const connection = { id, instanceId, status, _createdAt: now, _updatedAt: now };
 
-		const update = {
-			$push: {
-				connections: {
-					id,
-					instanceId,
-					status,
-					_createdAt: now,
-					_updatedAt: now,
-				},
-			},
-		};
+		const pushed = await this.updateOne({ '_id': userId, 'connections.id': { $ne: id } }, { $push: { connections: connection } });
+		if (pushed.matchedCount > 0) {
+			return true;
+		}
 
-		return this.updateOne({ _id: userId }, update, { upsert: true });
+		const inserted = await this.updateOne({ _id: userId }, { $setOnInsert: { connections: [connection] } }, { upsert: true });
+		return inserted.upsertedCount > 0;
 	}
 
 	findByOtherInstanceIds<T extends Document = IUserSession, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(

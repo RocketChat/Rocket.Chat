@@ -18,7 +18,7 @@ const sessionsModel = {
 	findOneById: jest.fn(),
 	addConnectionById: jest.fn(),
 	removeConnectionById: jest.fn(),
-	updateOne: jest.fn(),
+	refreshConnectionById: jest.fn(),
 	updateConnectionStatusById: jest.fn(),
 	findByInstanceId: jest.fn(),
 	removeConnectionsFromInstanceId: jest.fn(),
@@ -298,15 +298,34 @@ describe('Presence', () => {
 			expect(listener.received).toEqual([]);
 		});
 
-		it('should refresh only a connection it knows', async () => {
-			sessionsModel.updateOne.mockResolvedValueOnce({ modifiedCount: 0 }).mockResolvedValueOnce({ modifiedCount: 1 });
+		it('should refresh only a connection it knows when it cannot tell where the connection lives', async () => {
+			sessionsModel.refreshConnectionById.mockResolvedValueOnce({ matchedCount: 0 }).mockResolvedValueOnce({ matchedCount: 1 });
 
 			await expect(presence.updateConnection('alice', 'unknown-session')).resolves.toBeUndefined();
 			await expect(presence.updateConnection('alice', 'alice-desktop')).resolves.toEqual({ uid: 'alice', connectionId: 'alice-desktop' });
+			expect(sessionsModel.addConnectionById).not.toHaveBeenCalled();
+		});
+
+		it('should bring back online a live connection whose record was lost, on its next heartbeat', async () => {
+			usersModel.findOneById.mockResolvedValue(alice({ status: UserStatus.OFFLINE, statusConnection: UserStatus.OFFLINE }));
+			sessionsModel.refreshConnectionById.mockResolvedValueOnce({ matchedCount: 0 });
+			sessionsModel.addConnectionById.mockResolvedValueOnce(true);
+			aliceIsConnected();
+
+			await expect(presence.updateConnection('alice', 'alice-desktop', 'instance-a')).resolves.toEqual({
+				uid: 'alice',
+				connectionId: 'alice-desktop',
+			});
+			expect(sessionsModel.addConnectionById).toHaveBeenCalledWith('alice', {
+				id: 'alice-desktop',
+				instanceId: 'instance-a',
+				status: UserStatus.ONLINE,
+			});
+			expect(broadcastStatuses()).toEqual([UserStatus.ONLINE]);
 		});
 
 		it('should write and broadcast a heartbeat only when it changes the status', async () => {
-			sessionsModel.updateOne.mockResolvedValue({ modifiedCount: 1 });
+			sessionsModel.refreshConnectionById.mockResolvedValue({ matchedCount: 1 });
 			aliceIsConnected();
 
 			await presence.updateConnection('alice', 'alice-desktop');
@@ -326,6 +345,20 @@ describe('Presence', () => {
 			await expect(presence.setConnectionStatus('alice', UserStatus.AWAY, 'alice-desktop')).resolves.toBe(true);
 			await expect(presence.setConnectionStatus('alice', UserStatus.AWAY, 'unknown-session')).resolves.toBe(false);
 			expect(broadcastStatuses()[0]).toBe(UserStatus.AWAY);
+		});
+
+		it('should keep the status a live connection reports even when its record was lost', async () => {
+			sessionsModel.updateConnectionStatusById.mockResolvedValueOnce({ matchedCount: 0, modifiedCount: 0 });
+			sessionsModel.addConnectionById.mockResolvedValueOnce(true);
+			aliceIsConnected(UserStatus.AWAY);
+
+			await expect(presence.setConnectionStatus('alice', UserStatus.AWAY, 'alice-desktop', 'instance-a')).resolves.toBe(true);
+			expect(sessionsModel.addConnectionById).toHaveBeenCalledWith('alice', {
+				id: 'alice-desktop',
+				instanceId: 'instance-a',
+				status: UserStatus.AWAY,
+			});
+			expect(broadcastStatuses()).toEqual([UserStatus.AWAY]);
 		});
 	});
 

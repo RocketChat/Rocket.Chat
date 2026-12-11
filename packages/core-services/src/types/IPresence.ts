@@ -13,7 +13,7 @@ export interface IPresence extends IServiceClass {
 		session: string | undefined,
 		nodeId: string,
 	): Promise<{ uid: string; session: string } | undefined>;
-	updateConnection(uid: string, connectionId: string): Promise<{ uid: string; connectionId: string } | undefined>;
+	updateConnection(uid: string, connectionId: string, nodeId?: string): Promise<{ uid: string; connectionId: string } | undefined>;
 	removeLostConnections(nodeID: string): Promise<string[]>;
 	setStatus(userId: string, status: UserStatus, statusText?: string, statusExpiresAt?: Date): Promise<boolean>;
 	setActiveState(
@@ -22,7 +22,7 @@ export interface IPresence extends IServiceClass {
 	): Promise<boolean>;
 	endActiveState(userId: string, statusId?: string): Promise<boolean>;
 	clearActiveState(userId: string): Promise<boolean>;
-	setConnectionStatus(uid: string, status: UserStatus, session: string): Promise<boolean>;
+	setConnectionStatus(uid: string, status: UserStatus, session: string, nodeId?: string): Promise<boolean>;
 	toggleBroadcast(enabled: boolean): void;
 	getConnectionCount(): { current: number; max: number };
 	getPeakConnections(reset?: boolean): number;

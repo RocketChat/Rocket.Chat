@@ -28,11 +28,8 @@ void (async () => {
 
 	registerServiceModels(db);
 
-	api.setBroker(
-		startBroker({
-			nodeID: `${os.hostname().toLowerCase()}-${InstanceStatus.id()}`,
-		}),
-	);
+	const nodeID = `${os.hostname().toLowerCase()}-${InstanceStatus.id()}`;
+	api.setBroker(startBroker({ nodeID }));
 
 	const server = new Server(callMeteorMethod);
 	const lifecycle = new ConnectionLifecycle();
@@ -43,7 +40,7 @@ void (async () => {
 		clientVersions: registerAutoupdatePublication(server),
 	};
 	registerAccountMethods(server, lifecycle, sessionAccounts);
-	registerPresenceMethods(server);
+	registerPresenceMethods(server, nodeID);
 
 	const notifications = new NotificationsModule(createStreamAdapter(server), InstanceStatus.id());
 

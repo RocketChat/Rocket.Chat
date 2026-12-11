@@ -28,10 +28,10 @@ describe('trackPresence', () => {
 		expect(Presence.newConnection).toHaveBeenCalledWith('user1', 'connection1', 'node1');
 	});
 
-	it('refreshes the connection of a logged-in session on activity', () => {
+	it('refreshes, or restores, the connection of a logged-in session on activity', () => {
 		lifecycle.emit('activity', makeSession());
 
-		expect(Presence.updateConnection).toHaveBeenCalledWith('user1', 'connection1');
+		expect(Presence.updateConnection).toHaveBeenCalledWith('user1', 'connection1', 'node1');
 	});
 
 	it.each(['loggedOut', 'disconnected'] as const)('removes the connection of a logged-in session once %s', (event) => {
