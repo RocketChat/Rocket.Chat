@@ -1,5 +1,5 @@
 import type { IIntegration, IUser } from '@rocket.chat/core-typings';
-import type { AggregateOptions, FindCursor, Document } from 'mongodb';
+import type { AggregateOptions, FindCursor, Document, UpdateOptions } from 'mongodb';
 
 import type { IBaseModel } from './IBaseModel';
 import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
@@ -15,12 +15,18 @@ export type IntegrationsStatistics = {
 
 export interface IIntegrationsModel extends IBaseModel<IIntegration> {
 	disableByUserId(userId: IIntegration['userId']): ReturnType<IBaseModel<IIntegration>['updateMany']>;
+	disableByUsername(username: string): ReturnType<IBaseModel<IIntegration>['updateMany']>;
 	findByChannels(channels: IIntegration['channel']): FindCursor<IIntegration>;
-	findByUserId(userId: IIntegration['userId']): FindCursor<Pick<IIntegration, '_id'>>;
+	findByUserId(userId: IIntegration['userId']): FindCursor<IIntegration>;
 	findOneByIdAndCreatedByIfExists(params: { _id: IIntegration['_id']; createdBy?: IUser['_id'] }): Promise<IIntegration | null>;
 	removeByIdAndCreatedByIfExists(params: { _id: IIntegration['_id']; createdBy?: IUser['_id'] }): Promise<IIntegration | null>;
 	findOneByUrl(url: string): Promise<IIntegration | null>;
 	updateRoomName(oldRoomName: string, newRoomName: string): ReturnType<IBaseModel<IIntegration>['updateMany']>;
+	updateUsername(
+		oldUsername: string,
+		newUsername: string,
+		options?: Pick<UpdateOptions, 'session'>,
+	): ReturnType<IBaseModel<IIntegration>['updateMany']>;
 	findOneByIdAndToken<P extends Document = IIntegration, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
 		id: IIntegration['_id'],
 		token: string,

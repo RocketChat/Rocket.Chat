@@ -1,6 +1,15 @@
 import type { IUser } from '@rocket.chat/core-typings';
 import type { Updater } from '@rocket.chat/models';
-import { Messages, VideoConference, LivechatDepartmentAgents, Rooms, Subscriptions, Users, CallHistory } from '@rocket.chat/models';
+import {
+	Messages,
+	VideoConference,
+	LivechatDepartmentAgents,
+	Rooms,
+	Subscriptions,
+	Users,
+	CallHistory,
+	Integrations,
+} from '@rocket.chat/models';
 import type { ClientSession } from 'mongodb';
 
 import { setRealName } from './setRealName';
@@ -9,6 +18,7 @@ import { onceTransactionCommitedSuccessfully } from '../../database/utils';
 import { SystemLogger } from '../logger/system';
 import { FileUpload } from '../media/file-upload';
 import {
+	notifyOnIntegrationChangedByChannels,
 	notifyOnRoomChangedByUsernamesOrUids,
 	notifyOnSubscriptionChangedByUserId,
 	notifyOnSubscriptionChangedByNameAndRoomType,
@@ -62,6 +72,15 @@ export async function saveUserIdentity({
 			return false;
 		}
 		user.username = username;
+
+		if (previousUsername) {
+			const { modifiedCount } = await Integrations.updateUsername(previousUsername, username, { session });
+			if (modifiedCount) {
+				await onceTransactionCommitedSuccessfully(() => {
+					void notifyOnIntegrationChangedByChannels([`@${username}`]);
+				}, session);
+			}
+		}
 	}
 
 	if (typeof rawName !== 'undefined' && nameChanged) {
