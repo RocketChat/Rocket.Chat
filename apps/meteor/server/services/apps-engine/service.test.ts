@@ -237,5 +237,16 @@ describe('AppsEngineService', () => {
 			expect(settingsManager.applyStoredLogStoragePolicy.calledOnceWithExactly('app-id')).to.be.true;
 			expect(settingsManager.updateLogStoragePolicy.called).to.be.false;
 		});
+
+		it('survives a stored policy that could not be read', async () => {
+			const settingsManager = { applyStoredLogStoragePolicy: sinon.stub().rejects(new Error('storage unavailable')) };
+			AppsMock.self.getManager.returns({ getSettingsManager: () => settingsManager });
+			const instance = new AppsEngineService();
+			const [, handler] = instance.onEvent
+				.getCalls()
+				.find((call: sinon.SinonSpyCall) => call.args[0] === 'apps.logStoragePolicyUpdated').args;
+
+			await expect(handler('app-id')).to.be.fulfilled;
+		});
 	});
 });
