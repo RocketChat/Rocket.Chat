@@ -50,4 +50,14 @@ describe('MoleculerBroker', () => {
 
 		expect(emit.calledOnceWith('room.user-activity', [{ rid: 'r1', uid: 'u1', activities: ['user-typing'] }])).to.be.true;
 	});
+
+	it('should log a failed broadcast instead of rejecting', async () => {
+		const error = new Error('MAX_PAYLOAD_EXCEEDED');
+		const logger = { error: sinon.stub() };
+		const failing = new MoleculerBroker({ broadcast: sinon.stub().rejects(error), logger } as any);
+
+		await failing.broadcast('presence.status', { user: { _id: 'u1' } } as any);
+
+		expect(logger.error.calledOnceWith('Failed to send event presence.status', error)).to.be.true;
+	});
 });
