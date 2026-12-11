@@ -3657,6 +3657,44 @@ describe('[Chat]', () => {
 		});
 	});
 
+	describe('[/chat.starMessage] and [/chat.unStarMessage] by a user who has not joined the room', () => {
+		let user: TestUser<IUser>;
+		let userCredentials: Credentials;
+
+		before(async () => {
+			user = await createUser();
+			userCredentials = await login(user.username, password);
+		});
+
+		after(() => deleteUser(user));
+
+		it('should return 403 when starring', async () => {
+			const res = await request
+				.post(api('chat.starMessage'))
+				.set(userCredentials)
+				.send({
+					messageId: message._id,
+				})
+				.expect('Content-Type', 'application/json')
+				.expect(403);
+
+			expect(res.body).to.have.property('success', false);
+		});
+
+		it('should return 403 when unstarring', async () => {
+			const res = await request
+				.post(api('chat.unStarMessage'))
+				.set(userCredentials)
+				.send({
+					messageId: message._id,
+				})
+				.expect('Content-Type', 'application/json')
+				.expect(403);
+
+			expect(res.body).to.have.property('success', false);
+		});
+	});
+
 	describe('[/chat.ignoreUser]', () => {
 		let user: IUser;
 		let testDM: IRoom & { rid: IRoom['_id'] };
