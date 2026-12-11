@@ -1,0 +1,54 @@
+apps/meteor/server/lib/callbacks.ts
+  s_ff69139fe5bc28::t_5a5f8b8adaa56a 68
+ee/packages/xmpp-server/src/muc/MucRoom.ts
+  s_fda792b4ee3dce::t_643c195bad2d40 192-193,199
+  s_fda792b4ee3dce::t_06c3f86fe591a5 60,62-64,66-68
+  s_fda792b4ee3dce::t_098b90342ad6c4 13,214-219,222
+ee/packages/xmpp-server/docs/compliance.md
+  s_fda792b4ee3dce::t_35feaf40ee251e 35
+ee/packages/xmpp-server/docs/specs/message-corrections.md
+  s_fda792b4ee3dce::t_a66758352ad99f 99
+  s_fda792b4ee3dce::t_643c195bad2d40 59
+ee/packages/xmpp-server/tests/end-to-end/hosted-muc.spec.ts
+  s_fda792b4ee3dce::t_2268ca36d4cc68 293
+  s_fda792b4ee3dce::t_06c3f86fe591a5 477
+  s_fda792b4ee3dce::t_098b90342ad6c4 323
+  s_fda792b4ee3dce::t_a947d34a3498a0 329
+  s_fda792b4ee3dce::t_d077ae1457cf53 331
+ee/packages/xmpp-server/src/muc/MucRoom.spec.ts
+  s_fda792b4ee3dce::t_643c195bad2d40 156-171
+  s_fda792b4ee3dce::t_06c3f86fe591a5 79-94
+  s_fda792b4ee3dce::t_098b90342ad6c4 255-271
+ee/packages/xmpp-server/docs/specs/hosted-muc.md
+  s_fda792b4ee3dce::t_06c3f86fe591a5 62-65
+  s_fda792b4ee3dce::t_098b90342ad6c4 88
+  s_fda792b4ee3dce::t_75661280296a17 103-104
+ee/packages/xmpp-server/docs/README.md
+  s_fda792b4ee3dce::t_5ee68871a7f4a0 260
+apps/meteor/ee/server/hooks/xmpp/index.ts
+  s_fda792b4ee3dce::t_ff3d5908cb30bc 119-120,123-129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0ec1082588ed52982328994e1f75798f7095e0e4",
+  "prompts": {},
+  "sessions": {
+    "s_fda792b4ee3dce": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e31a5082-261d-4ac9-a82c-537267ace868",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    },
+    "s_ff69139fe5bc28": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "84843b1b-0bbe-4389-be80-ef3f1b7963dd",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}

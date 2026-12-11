@@ -1,0 +1,21 @@
+ee/packages/xmpp-server/docs/specs/remote-muc.md
+  s_234dee6781774a::t_0a46b71209882e 84,86,171-182
+ee/packages/xmpp-server/tests/end-to-end/remote-muc.spec.ts
+  s_234dee6781774a::t_05c48958c5ffb4 178-193
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d906b88e78c4d1c504e6728519643e4eb833d472",
+  "prompts": {},
+  "sessions": {
+    "s_234dee6781774a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "72380efc-3ca7-42bd-a1ab-04df4d75a8e5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
