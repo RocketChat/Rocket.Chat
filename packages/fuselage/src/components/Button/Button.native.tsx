@@ -16,13 +16,67 @@ export type ButtonProps = ButtonContract &
 	};
 
 type ThemeKey = 'light' | 'dark';
-type Variant = 'primary' | 'secondary' | 'danger';
+type Variant = NonNullable<ButtonProps['variant']>;
+type ButtonTokens = (typeof buttonTokens)['light'];
+
+const paintTokens: Record<
+	Variant,
+	{ bg: keyof ButtonTokens; bgDisabled: keyof ButtonTokens; font: keyof ButtonTokens; fontDisabled: keyof ButtonTokens }
+> = {
+	'primary': {
+		bg: 'backgroundPrimaryDefault',
+		bgDisabled: 'backgroundPrimaryDisabled',
+		font: 'fontOnPrimary',
+		fontDisabled: 'fontOnPrimaryDisabled',
+	},
+	'secondary': {
+		bg: 'backgroundSecondaryDefault',
+		bgDisabled: 'backgroundSecondaryDisabled',
+		font: 'fontOnSecondary',
+		fontDisabled: 'fontOnSecondaryDisabled',
+	},
+	'danger': {
+		bg: 'backgroundDangerDefault',
+		bgDisabled: 'backgroundDangerDisabled',
+		font: 'fontOnDanger',
+		fontDisabled: 'fontOnDangerDisabled',
+	},
+	'warning': {
+		bg: 'backgroundWarningDefault',
+		bgDisabled: 'backgroundWarningDisabled',
+		font: 'fontOnWarning',
+		fontDisabled: 'fontOnWarningDisabled',
+	},
+	'success': {
+		bg: 'backgroundSuccessDefault',
+		bgDisabled: 'backgroundSuccessDisabled',
+		font: 'fontOnSuccess',
+		fontDisabled: 'fontOnSuccessDisabled',
+	},
+	'secondary-danger': {
+		bg: 'backgroundSecondaryDangerDefault',
+		bgDisabled: 'backgroundSecondaryDangerDisabled',
+		font: 'fontOnSecondaryDanger',
+		fontDisabled: 'onSecondaryDangerDisabled',
+	},
+	'secondary-warning': {
+		bg: 'backgroundSecondaryWarningDefault',
+		bgDisabled: 'backgroundSecondaryWarningDisabled',
+		font: 'fontOnSecondaryWarning',
+		fontDisabled: 'fontOnSecondaryWarningDisabled',
+	},
+	'secondary-success': {
+		bg: 'backgroundSecondarySuccessDefault',
+		bgDisabled: 'backgroundSecondarySuccessDisabled',
+		font: 'fontOnSecondarySuccess',
+		fontDisabled: 'fontOnSecondarySuccessDisabled',
+	},
+};
 
 const paints = (theme: ThemeKey, variant: Variant, disabled: boolean) => {
-	const b = buttonTokens[theme];
-	const bg = disabled ? b[`background${cap(variant)}Disabled` as keyof typeof b] : b[`background${cap(variant)}Default` as keyof typeof b];
-	const font = disabled ? b[`fontOn${cap(variant)}Disabled` as keyof typeof b] : b[`fontOn${cap(variant)}` as keyof typeof b];
-	return { bg: bg as string, font: font as string };
+	const tokens = buttonTokens[theme];
+	const names = paintTokens[variant];
+	return { bg: tokens[disabled ? names.bgDisabled : names.bg], font: tokens[disabled ? names.fontDisabled : names.font] };
 };
 
 const SQUARE_METRICS = { minWidth: 40, paddingHorizontal: 0, paddingVertical: 0 };
@@ -33,8 +87,6 @@ const metricsFor = (square: boolean | undefined, small: boolean) => {
 	if (square) return SQUARE_METRICS;
 	return small ? SMALL_METRICS : DEFAULT_METRICS;
 };
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function Button({ variant, size, square, disabled, loading, icon, children, ...press }: ButtonProps) {
 	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
