@@ -31,6 +31,22 @@ const reduceValues = (values: Values, action: ValuesAction): Values => {
 	}
 };
 
+type ViewErrors = { [field: string]: string }[] | { [field: string]: string };
+
+// A field's error describes the value the app rejected, so it no longer applies once the user changes that value.
+export const withoutFieldError = (errors: ViewErrors | undefined, actionId: string): ViewErrors | undefined => {
+	if (Array.isArray(errors)) {
+		return errors.map(({ [actionId]: _, ...rest }) => rest).filter((error) => Object.keys(error).length > 0);
+	}
+
+	if (errors && actionId in errors) {
+		const { [actionId]: _, ...rest } = errors;
+		return rest;
+	}
+
+	return errors;
+};
+
 const getViewId = (view: UiKit.View): string => {
 	if ('id' in view && typeof view.id === 'string') {
 		return view.id;
@@ -57,7 +73,10 @@ const getViewFromInteraction = (interaction: UiKit.ServerInteraction): UiKit.Vie
 
 type UseUiKitViewReturnType<TView extends UiKit.View> = {
 	view: TView;
+	/** The errors the fields show: what the app sent, minus the fields the user changed since. */
 	errors?: { [field: string]: string }[];
+	/** The errors as the app sent them. It changes only when the app answers, so focus can follow it without moving while the user types. */
+	receivedErrors?: { [field: string]: string }[];
 	values: { [actionId: string]: { value: unknown; blockId?: string } };
 	updateValues: Dispatch<{ actionId: string; payload: { value: unknown; blockId?: string } }>;
 	state: {
@@ -69,11 +88,14 @@ type UseUiKitViewReturnType<TView extends UiKit.View> = {
 
 export function useUiKitView<S extends UiKit.View>(initialView: S): UseUiKitViewReturnType<S> {
 	const [errors, setErrors] = useSafely(useState<{ [field: string]: string }[] | undefined>());
+	const [receivedErrors, setReceivedErrors] = useSafely(useState<{ [field: string]: string }[] | undefined>());
 	const [values, dispatchValues] = useSafely(useReducer(reduceValues, initialView.blocks, extractInitialStateFromLayout));
-	const updateValues = useCallback(
-		({ actionId, payload }: { actionId: string; payload: { value: unknown; blockId?: string } }) =>
-			dispatchValues({ type: 'update', actionId, payload }),
-		[dispatchValues],
+	const updateValues = useCallback<UseUiKitViewReturnType<S>['updateValues']>(
+		({ actionId, payload }) => {
+			dispatchValues({ type: 'update', actionId, payload });
+			setErrors((errors) => withoutFieldError(errors, actionId) as typeof errors);
+		},
+		[dispatchValues, setErrors],
 	);
 	const [view, updateView] = useSafely(useState(initialView));
 	const actionManager = useUiKitActionManager();
@@ -98,6 +120,7 @@ export function useUiKitView<S extends UiKit.View>(initialView: S): UseUiKitView
 		const handleUpdate = (interaction: UiKit.ServerInteraction): void => {
 			if (interaction.type === 'errors') {
 				setErrors(interaction.errors);
+				setReceivedErrors(interaction.errors);
 				return;
 			}
 
@@ -114,7 +137,7 @@ export function useUiKitView<S extends UiKit.View>(initialView: S): UseUiKitView
 		return (): void => {
 			actionManager.off(viewId, handleUpdate);
 		};
-	}, [actionManager, setErrors, updateView, dispatchValues, viewId]);
+	}, [actionManager, setErrors, setReceivedErrors, updateView, dispatchValues, viewId]);
 
-	return { view, errors, values, updateValues, state };
+	return { view, errors, receivedErrors, values, updateValues, state };
 }
