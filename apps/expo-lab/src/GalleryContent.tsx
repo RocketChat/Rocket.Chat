@@ -81,7 +81,7 @@ import {
 	StatesTitle,
 } from '@rocket.chat/fuselage';
 import { Component, useState, type ReactNode } from 'react';
-import { Platform, Text as RNText, View } from 'react-native';
+import { Text as RNText, View } from 'react-native';
 
 import { AppAvatar, SvgAvatar, trimSvg } from './AppAvatar';
 import { largeImageUrl, realRoomSvg, realUserSvg, svgVariants } from './avatarSamples';
@@ -143,9 +143,6 @@ class PressProbe extends Component<{ label: string; children: ReactNode }, { fou
 	}
 }
 
-// Natively these throw on a DOM tag and the dev overlay covers the screen; EXPO_PUBLIC_GALLERY_PROBE=1 renders them anyway
-const skipThrowing = Platform.OS !== 'web' && process.env.EXPO_PUBLIC_GALLERY_PROBE !== '1';
-
 // EXPO_PUBLIC_GALLERY_ONLY=Item,NavBar shows only the cells whose name contains one of them, to photograph a part of a long gallery
 const only = process.env.EXPO_PUBLIC_GALLERY_ONLY?.split(',').filter(Boolean);
 
@@ -154,14 +151,12 @@ export function Cell({
 	name,
 	children,
 	presses,
-	throws,
 	column,
 	bleed,
 }: {
 	name: string;
 	children: ReactNode;
 	presses?: number;
-	throws?: boolean;
 	column?: boolean;
 	bleed?: boolean;
 }) {
@@ -170,9 +165,7 @@ export function Cell({
 	if (only && !only.some((part: string) => name.includes(part))) return null;
 
 	let probed: ReactNode;
-	if (throws && skipThrowing) {
-		probed = <RNText style={{ fontSize: 12, color: 'crimson' }}>throws natively on a DOM tag (skipped)</RNText>;
-	} else if (column) {
+	if (column) {
 		probed = <View style={{ gap: 2, marginHorizontal: bleed ? -16 : 0 }}>{children}</View>;
 	} else {
 		probed = <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>{children}</View>;
