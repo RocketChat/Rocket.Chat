@@ -24,7 +24,12 @@ const makeRoom = (overrides: Partial<IRoom & { f?: boolean; category?: string }>
 const wrapper = mockAppRoot().withSetting('Favorite_Rooms', true).withUserPreference('sidebarCategories', [catDesign, catOther]).build();
 
 beforeEach(() => {
-	mockedUseCategoryModals.mockReturnValue({ openCreate: jest.fn(), openManage: jest.fn(), openDelete: jest.fn() });
+	mockedUseCategoryModals.mockReturnValue({
+		openCreate: jest.fn(),
+		openManage: jest.fn(),
+		openDelete: jest.fn(),
+		openArchiveRooms: jest.fn(),
+	});
 	mockedUseMoveRoomCategory.mockReturnValue({ mutate: jest.fn(), mutateAsync: jest.fn() } as any);
 });
 
