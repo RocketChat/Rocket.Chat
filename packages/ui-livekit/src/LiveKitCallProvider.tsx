@@ -27,7 +27,7 @@ import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { connectionStateFor, isAgentParticipant, otherPeople, toRemoteParticipantInfo } from './callParticipants.js';
-import { startScreenShare } from './screenShare.js';
+import { startScreenShare, stopScreenShare } from './screenShare.js';
 import { useCallDataChannel } from './useCallDataChannel.js';
 import { useCallDeviceSwitching } from './useCallDeviceSwitching.js';
 import { useCallDiagnostics } from './useCallDiagnostics.js';
@@ -261,7 +261,7 @@ export const LiveKitCallProvider = ({ callId, connect, preferences, onEnded, rnn
 				localParticipant.setCameraEnabled(!camEnabled).then(() => persistDevicePreference({ cam: !camEnabled }), onToggleError);
 			},
 			toggleScreenShare: () => {
-				(screenEnabled ? localParticipant.setScreenShareEnabled(false) : startScreenShare(localParticipant)).catch(onToggleError);
+				(screenEnabled ? stopScreenShare(localParticipant) : startScreenShare(localParticipant)).catch(onToggleError);
 			},
 			toggleScreenAudio: () => {
 				const track = localParticipant.getTrackPublication(Track.Source.ScreenShareAudio)?.audioTrack;

@@ -33,3 +33,9 @@ export const startScreenShare = (participant: ScreenSharer): Promise<void> => {
 	starting.set(participant, start);
 	return start;
 };
+
+/** Stops sharing the screen and its audio. A start still under way is let finish first, so none of it is published after the stop. */
+export const stopScreenShare = async (participant: ScreenSharer & Pick<LocalParticipant, 'setScreenShareEnabled'>): Promise<void> => {
+	await starting.get(participant)?.catch(() => undefined);
+	await participant.setScreenShareEnabled(false);
+};

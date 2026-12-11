@@ -1,4 +1,4 @@
-import { startScreenShare } from './screenShare.js';
+import { startScreenShare, stopScreenShare } from './screenShare.js';
 
 const track = () => ({ stop: jest.fn() });
 
@@ -6,6 +6,7 @@ const participantWith = (tracks: ReturnType<typeof track>[]) => ({
 	createScreenTracks: jest.fn().mockResolvedValue(tracks),
 	publishTrack: jest.fn().mockResolvedValue(undefined),
 	unpublishTrack: jest.fn().mockResolvedValue(undefined),
+	setScreenShareEnabled: jest.fn().mockResolvedValue(undefined),
 });
 
 const start = (participant: ReturnType<typeof participantWith>) =>
@@ -56,4 +57,24 @@ it('opens one picker however many times it is asked while that one is open', asy
 
 	await start(participant);
 	expect(participant.createScreenTracks).toHaveBeenCalledTimes(2);
+});
+
+// The screen is published before its audio, so a share can read as started while part of it is still on its way.
+it('stops only once a start still under way has finished', async () => {
+	const participant = participantWith([track(), track()]);
+	let audioPublished: () => void = () => undefined;
+	participant.publishTrack.mockResolvedValueOnce(undefined).mockReturnValueOnce(
+		new Promise<void>((resolve) => {
+			audioPublished = resolve;
+		}),
+	);
+
+	const started = start(participant);
+	const stopped = stopScreenShare(participant as unknown as Parameters<typeof stopScreenShare>[0]);
+	await Promise.resolve();
+	expect(participant.setScreenShareEnabled).not.toHaveBeenCalled();
+
+	audioPublished();
+	await Promise.all([started, stopped]);
+	expect(participant.setScreenShareEnabled).toHaveBeenCalledWith(false);
 });
