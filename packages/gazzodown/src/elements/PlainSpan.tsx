@@ -1,6 +1,6 @@
-import { Fragment, memo, useContext, useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
+import { memo, useContext } from 'react';
 
+import HighlightedSpan from './HighlightedSpan';
 import { MarkupInteractionContext } from '../MarkupInteractionContext';
 
 export type PlainSpanProps = {
@@ -8,54 +8,13 @@ export type PlainSpanProps = {
 };
 
 const PlainSpan = ({ text }: PlainSpanProps) => {
-	const { t } = useTranslation();
 	const { highlightRegex, markRegex } = useContext(MarkupInteractionContext);
 
-	const content = useMemo(() => {
-		if (highlightRegex) {
-			const chunks = text.split(highlightRegex());
-			const head = chunks.shift() ?? '';
+	if (!highlightRegex && !markRegex) {
+		return <>{text}</>;
+	}
 
-			return (
-				<>
-					<>{head}</>
-					{chunks.map((chunk, i) => {
-						if (i % 2 === 0) {
-							return (
-								<mark title={t('Highlighted_chosen_word')} key={i} className='highlight-text'>
-									{chunk}
-								</mark>
-							);
-						}
-
-						return <Fragment key={i}>{chunk}</Fragment>;
-					})}
-				</>
-			);
-		}
-
-		if (markRegex) {
-			const chunks = text.split(markRegex());
-			const head = chunks.shift() ?? '';
-
-			return (
-				<>
-					<>{head}</>
-					{chunks.map((chunk, i) => {
-						if (i % 2 === 0) {
-							return <mark key={i}>{chunk}</mark>;
-						}
-
-						return <Fragment key={i}>{chunk}</Fragment>;
-					})}
-				</>
-			);
-		}
-
-		return text;
-	}, [highlightRegex, markRegex, text, t]);
-
-	return <>{content}</>;
+	return <HighlightedSpan text={text} highlightRegex={highlightRegex} markRegex={markRegex} />;
 };
 
 export default memo(PlainSpan);
