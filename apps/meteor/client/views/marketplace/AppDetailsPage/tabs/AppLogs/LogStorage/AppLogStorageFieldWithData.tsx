@@ -1,36 +1,8 @@
-import { Button, Callout, Skeleton } from '@rocket.chat/fuselage';
-import { useTranslation } from 'react-i18next';
-
-import AppLogStorageField from './AppLogStorageField';
-import { useAppLogStorage } from './useAppLogStorage';
+import AppLogStorageFieldForApp from './AppLogStorageFieldForApp';
 
 export type AppLogStorageFieldWithDataProps = { appId: string };
 
-const AppLogStorageFieldWithData = ({ appId }: AppLogStorageFieldWithDataProps) => {
-	const { t } = useTranslation();
-	const { data, isPending, isError, isFetching, refetch, setPolicy, isUpdating } = useAppLogStorage(appId);
-
-	if (isPending) {
-		return <Skeleton />;
-	}
-
-	if (isError) {
-		return (
-			<Callout
-				type='danger'
-				role='alert'
-				actions={
-					<Button size='small' loading={isFetching} onClick={() => refetch()}>
-						{t('Retry')}
-					</Button>
-				}
-			>
-				{t('App_log_storage_load_error')}
-			</Callout>
-		);
-	}
-
-	return <AppLogStorageField policy={data.policy} disabled={isUpdating} onChange={setPolicy} />;
-};
+// Keyed by app, so a save still in flight when the admin opens another app stays with the app it was made for
+const AppLogStorageFieldWithData = ({ appId }: AppLogStorageFieldWithDataProps) => <AppLogStorageFieldForApp key={appId} appId={appId} />;
 
 export default AppLogStorageFieldWithData;
