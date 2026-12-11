@@ -1,0 +1,30 @@
+ee/packages/xmpp-server/docs/specs/configuration-and-lifecycle.md
+  s_5f78979fe93ae0::t_ba83b7227a4cd8 69-72
+ee/packages/xmpp-server/src/service/XMPPServerService.ts
+  s_5f78979fe93ae0::t_41687d970cd66c 53-54,129,131,216-217,219,222-224
+  s_5f78979fe93ae0::t_b2a9eed0842f9b 168,173-174
+  s_5f78979fe93ae0::t_d33b52ea5c6153 133
+  s_5f78979fe93ae0::t_188cc4b88e8e35 175,218
+  s_5f78979fe93ae0::t_749ce2e66b441a 191-204,214-215
+  s_5f78979fe93ae0::t_6dca4e9a6931e6 132
+ee/packages/xmpp-server/tests/integration/lifecycle.spec.ts
+  s_5f78979fe93ae0::t_49d6687cd2005b 4-5,61-73,77-80,105-114,116,118-120,123,126-127,130,132,134-135,137-140,145-146
+  s_5f78979fe93ae0::t_188cc4b88e8e35 124
+  s_5f78979fe93ae0::t_cb24fe5fca9ca0 115,117,121-122,125,128-129,131,133,136,141-144,147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8d65d151b52fb5c9ffe853f99e1ccc2ad1aefc80",
+  "prompts": {},
+  "sessions": {
+    "s_5f78979fe93ae0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5d210a17-f215-40a1-859e-8a8223e96fba",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
