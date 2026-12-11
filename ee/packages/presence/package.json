@@ -23,7 +23,7 @@
 		"@rocket.chat/cron": "workspace:^",
 		"@rocket.chat/logger": "workspace:^",
 		"@rocket.chat/models": "workspace:^",
-		"mongodb": "6.16.0"
+		"mongodb": "7.9.0"
 	},
 	"devDependencies": {
 		"@rocket.chat/apps-engine": "workspace:^",
