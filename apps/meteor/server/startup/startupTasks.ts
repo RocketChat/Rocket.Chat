@@ -10,6 +10,7 @@ import { OmnichannelQueueInactivityMonitor } from '../../ee/server/lib/omnichann
 import { syncSettingsWithLicense } from '../../ee/server/settings/settings';
 import { registerHadTrialHandler } from '../../ee/server/startup/upsell';
 import { startEmailInboxes } from '../features/EmailInbox/EmailInbox';
+import { configureAppleOAuth } from '../lib/auth-providers/apple/applePassportOAuth';
 import { createAutoTranslatePermissions } from '../lib/autotranslate/permissions';
 import { startCloudWorkspaceSync } from '../lib/cloud';
 import { scheduleVersionCheck } from '../lib/cloud/version-check';
@@ -35,6 +36,7 @@ export const runStartupTasks = async (): Promise<void> => {
 	await createAutoTranslatePermissions();
 	registerHadTrialHandler();
 	await watchPrometheusSettings();
+	configureAppleOAuth();
 	startSessionsMonitor();
 	await startCloudWorkspaceSync();
 	registerMarkdownRenderers();
