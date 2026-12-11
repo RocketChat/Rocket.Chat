@@ -766,6 +766,9 @@ export class AppManager {
 			unsetPermissionsGranted: typeof permissionsGranted === 'undefined',
 		});
 
+		// The admin may have changed the policy since `old` was read, and the new version logs from the moment it is built
+		descriptor.logStoragePolicy = stored.logStoragePolicy;
+
 		// Errors here don't really prevent the process from dying, so we don't really need to do anything on the catch
 		await this.getRuntime()
 			.stopRuntime(this.apps.get(old.id).getRuntimeController())

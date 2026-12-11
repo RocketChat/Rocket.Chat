@@ -143,8 +143,9 @@ describe('AppManager', () => {
 	});
 
 	describe('log storage policy stored while an app was being registered', () => {
-		const readBeforeTheChange = { id: 'app-id', info: { name: 'App' }, logStoragePolicy: 'all' } as IAppStorageItem;
-		const storedNow = { ...readBeforeTheChange, logStoragePolicy: 'none' } as IAppStorageItem;
+		const readBeforeTheChange = () =>
+			({ id: 'app-id', info: { name: 'App', version: '1.0.0' }, logStoragePolicy: 'all' }) as IAppStorageItem;
+		const storedNow = () => ({ ...readBeforeTheChange(), logStoragePolicy: 'none' }) as IAppStorageItem;
 		const runtime = { on() {} } as unknown as IRuntimeController;
 
 		const managerCompilingFromStorage = () => {
@@ -155,17 +156,21 @@ describe('AppManager', () => {
 				sourceStorage: testingInfastructure.getSourceStorage(),
 				tempFilePath: testingInfastructure.getTempFilePath(),
 			});
-			mock.method(manager.getStorage(), 'retrieveAll', () => Promise.resolve(new Map([['app-id', readBeforeTheChange]])));
-			const retrieveOne = mock.method(manager.getStorage(), 'retrieveOne', () => Promise.resolve(storedNow));
+			const policiesAtConstruction: Array<IAppStorageItem['logStoragePolicy']> = [];
+			mock.method(manager.getStorage(), 'retrieveAll', () => Promise.resolve(new Map([['app-id', readBeforeTheChange()]])));
+			const retrieveOne = mock.method(manager.getStorage(), 'retrieveOne', () => Promise.resolve(storedNow()));
 			mock.method(testingInfastructure.getSourceStorage(), 'fetch', () => Promise.resolve(Buffer.from('')));
-			mock.method(manager.getParser(), 'unpackageApp', () => Promise.resolve({}));
-			mock.method(manager.getCompiler(), 'toSandBox', (_manager: AppManager, item: IAppStorageItem) =>
-				Promise.resolve(new ProxiedApp(manager, item, runtime)),
+			mock.method(manager.getParser(), 'unpackageApp', () =>
+				Promise.resolve({ info: readBeforeTheChange().info, implemented: { getValues: () => ({}) }, languageContent: {} }),
 			);
+			mock.method(manager.getCompiler(), 'toSandBox', (_manager: AppManager, item: IAppStorageItem) => {
+				policiesAtConstruction.push(item.logStoragePolicy);
+				return Promise.resolve(new ProxiedApp(manager, item, runtime));
+			});
 			mock.method(manager as any, 'purgeAppConfig', () => Promise.resolve());
 			mock.method(manager, 'loadOne', () => Promise.resolve());
 
-			return { manager, retrieveOne };
+			return { manager, retrieveOne, policiesAtConstruction };
 		};
 
 		const appliedPolicy = (manager: AppManager) => manager.getOneById('app-id').getStorageItem().logStoragePolicy;
@@ -180,7 +185,7 @@ describe('AppManager', () => {
 
 		it('applies it to an app another server instance installed', async () => {
 			const { manager, retrieveOne } = managerCompilingFromStorage();
-			retrieveOne.mock.mockImplementationOnce(() => Promise.resolve(readBeforeTheChange));
+			retrieveOne.mock.mockImplementationOnce(() => Promise.resolve(readBeforeTheChange()));
 
 			await manager.addLocal('app-id');
 
@@ -189,11 +194,29 @@ describe('AppManager', () => {
 
 		it('applies it to the app that replaces a running one', async () => {
 			const { manager } = managerCompilingFromStorage();
-			const replacement = new ProxiedApp(manager, { ...readBeforeTheChange }, runtime);
+			const replacement = new ProxiedApp(manager, readBeforeTheChange(), runtime);
 
-			await manager.updateLocal(readBeforeTheChange, replacement);
+			await manager.updateLocal(readBeforeTheChange(), replacement);
 
 			assert.strictEqual(appliedPolicy(manager), 'none');
+		});
+
+		it('builds the new version of an updated app with the policy stored during the update', async () => {
+			const { manager, retrieveOne, policiesAtConstruction } = managerCompilingFromStorage();
+			await manager.addLocal('app-id');
+			policiesAtConstruction.length = 0;
+			retrieveOne.mock.mockImplementationOnce(() => Promise.resolve(readBeforeTheChange()));
+			mock.method(manager.getStorage(), 'updatePartialAndReturnDocument', () => Promise.resolve(storedNow()));
+			mock.method(manager, 'disable', () => Promise.resolve(true));
+			mock.method(testingInfastructure.getSourceStorage(), 'update', () => Promise.resolve('source-path'));
+			mock.method(manager.getSignatureManager(), 'signApp', () => Promise.resolve('signature'));
+			mock.method(manager.getRuntime(), 'stopRuntime', () => Promise.resolve());
+			mock.method(manager as any, 'createAppUser', () => Promise.resolve());
+			mock.method(manager as any, 'updateApp', () => Promise.resolve());
+
+			await manager.update(Buffer.from(''), undefined, { loadApp: false });
+
+			assert.deepStrictEqual(policiesAtConstruction, ['none']);
 		});
 	});
 
