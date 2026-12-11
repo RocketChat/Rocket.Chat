@@ -34,12 +34,14 @@ Do not change or clear it.
 
 ### When a change takes effect
 
-- **Domain, port, MUC subdomain, certificate or key**: the listener restarts at once and every
-  open S2S connection is dropped.
+- **Domain, port, MUC subdomain, certificate, key or Domain Allow List**: the listener
+  restarts at once and every open S2S connection is dropped. Reordering, re-casing or
+  repeating allow list entries is not a change and keeps the connections open.
 - **Exchange Presence**: takes effect at once.
-- **Domain Allow List**: applied only the next time the listener starts. Restart the service,
-  turn **Enabled** off and on, or change one of the listener settings above
-  ([configuration-and-lifecycle D1](specs/configuration-and-lifecycle.md#d1-allow-list-changes-need-a-service-restart)).
+- **Settings or license cannot be read**: nothing changes and open S2S connections stay up.
+  The read is retried at intervals that grow to at most a minute; each failure logs
+  `Failed to read native XMPP server configuration`. A change made meanwhile, such as
+  removing a domain from the allow list, applies only once a read succeeds.
 
 ### Domain allow list
 

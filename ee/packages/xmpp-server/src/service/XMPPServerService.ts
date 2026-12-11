@@ -50,6 +50,9 @@ function toCoreLogger(logger: Logger): CoreLogger {
 /** Everything the hosted-MUC helpers need from a room document. */
 const HOSTED_ROOM_PROJECTION = { _id: 1, t: 1, u: 1, topic: 1, xmppFederation: 1 } as const;
 
+const RECHECK_FIRST_MS = 1_000;
+const RECHECK_MAX_MS = 60_000;
+
 const coreRoomIdOf = (mucJid: string): string => mucJid.split('@')[0];
 
 /** A message from the wire, in whichever kind of room it arrived. */
@@ -123,6 +126,12 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 	private reconfiguring: Promise<void> = Promise.resolve();
 
+	private recheck: NodeJS.Timeout | undefined;
+
+	private recheckMs = RECHECK_FIRST_MS;
+
+	private stopRequested = false;
+
 	constructor({ forwardToRocketChat = true, observeHandler, resolver }: XMPPServerServiceOptions = {}) {
 		super();
 		this.forwardToRocketChat = forwardToRocketChat;
@@ -156,10 +165,15 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	}
 
 	override async started(): Promise<void> {
+		this.stopRequested = false;
 		await this.reconfigure();
 	}
 
 	override async stopped(): Promise<void> {
+		this.stopRequested = true;
+		await this.stopServer();
+		await this.reconfiguring;
+		this.scheduleRecheck(false);
 		await this.stopServer();
 	}
 
@@ -175,14 +189,40 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	/** Brings the listener in line with the current settings and license; runs one at a time so a burst of changes cannot race two listeners onto the port. */
 	private reconfigure(): Promise<void> {
 		this.reconfiguring = this.reconfiguring.then(async () => {
+			if (this.stopRequested) {
+				return;
+			}
+
+			let config: XMPPServerConfiguration;
 			try {
-				const config = await readXMPPServerConfiguration((key) => Settings.get(key), await License.hasModule('federation'));
+				config = await readXMPPServerConfiguration((key) => Settings.get(key), await License.hasModule('federation'));
+			} catch (err) {
+				this.logger.error({ msg: 'Failed to read native XMPP server configuration', err });
+				this.scheduleRecheck(true);
+				return;
+			}
+
+			this.scheduleRecheck(config.awaitingLicense);
+			try {
 				await this.applyConfiguration(config);
 			} catch (err) {
 				this.logger.error({ msg: 'Failed to configure native XMPP server', err });
 			}
 		});
 		return this.reconfiguring;
+	}
+
+	/** Reads the configuration again later while it could not be read or the feature is switched on without the license, since a `license.module` event can miss a service that is still starting. */
+	private scheduleRecheck(due: boolean): void {
+		clearTimeout(this.recheck);
+		this.recheck = undefined;
+		if (!due) {
+			this.recheckMs = RECHECK_FIRST_MS;
+			return;
+		}
+		const delayMs = this.recheckMs;
+		this.recheckMs = Math.min(delayMs * 2, RECHECK_MAX_MS);
+		this.recheck = setTimeout(() => void this.reconfigure(), delayMs);
 	}
 
 	private async applyConfiguration(config: XMPPServerConfiguration): Promise<void> {
@@ -480,6 +520,9 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			}
 			const subscriptions = await Subscriptions.findByRoomId(room._id, { projection: { 'u._id': 1 } }).toArray();
 			for (const { u } of subscriptions) {
+				if (this.stopRequested) {
+					return;
+				}
 				await this.joinRemoteMUC(u._id, room._id).catch((err) =>
 					this.logger.warn({ msg: 'Failed to rejoin remote MUC', room: room.xmppFederation.muc, user: u._id, err }),
 				);
@@ -952,8 +995,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 	}
 
-	/** Changes exactly when a setting the listener is bound to changes. */
+	/** Changes exactly when a setting that only a new listener applies changes. */
 	private fingerprintOf(config: XMPPServerConfiguration): string {
-		return [config.domain, config.port, config.mucSubdomain, config.tlsCert, config.tlsKey].join('\0');
+		return [config.domain, config.port, config.mucSubdomain, config.tlsCert, config.tlsKey, config.domainAllowList.join(',')].join('\0');
 	}
 }
