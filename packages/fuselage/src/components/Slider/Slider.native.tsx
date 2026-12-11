@@ -32,18 +32,29 @@ function Slider({ value, defaultValue = 0, onChange, minValue = 0, maxValue = 10
 	const travel = Math.max(0, width - THUMB);
 	const fill = disabled ? btn.backgroundPrimaryDisabled : btn.backgroundPrimaryDefault;
 
-	const commit = (x: number) => {
-		if (disabled || !travel) {
+	const validStep = step > 0 && Number.isFinite(step);
+
+	const change = (to: number) => {
+		if (disabled) {
 			return;
 		}
-		const raw = minValue + ((x - THUMB / 2) / travel) * (maxValue - minValue);
-		const stepped = step > 0 && Number.isFinite(step) ? minValue + Math.round((raw - minValue) / step) * step : raw;
-		const next = Math.min(maxValue, Math.max(minValue, stepped));
+		const next = Math.min(maxValue, Math.max(minValue, to));
 		if (value === undefined) {
 			setInner(next);
 		}
 		onChange?.(next);
 	};
+
+	const commit = (x: number) => {
+		if (!travel) {
+			return;
+		}
+		const raw = minValue + ((x - THUMB / 2) / travel) * (maxValue - minValue);
+		change(validStep ? minValue + Math.round((raw - minValue) / step) * step : raw);
+	};
+
+	// Without a usable step, assistive technology moves the value by a hundredth of the range
+	const accessibilityStep = validStep ? step : (maxValue - minValue) / 100;
 
 	// The responder is created once, so it reads the latest props through a ref
 	const latest = useRef({ commit, disabled });
@@ -73,6 +84,14 @@ function Slider({ value, defaultValue = 0, onChange, minValue = 0, maxValue = 10
 			aria-valuemax={maxValue}
 			aria-valuenow={current}
 			accessibilityState={{ disabled }}
+			accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+			onAccessibilityAction={(event: { nativeEvent: { actionName: string } }) => {
+				if (event.nativeEvent.actionName === 'increment') {
+					change(current + accessibilityStep);
+				} else if (event.nativeEvent.actionName === 'decrement') {
+					change(current - accessibilityStep);
+				}
+			}}
 			onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
 			style={{ height: 32, justifyContent: 'center' }}
 			{...responder.panHandlers}
