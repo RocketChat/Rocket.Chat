@@ -8,7 +8,7 @@ import {
 	type AtLeast,
 } from '@rocket.chat/core-typings';
 import type { SubscriptionAggregation } from '@rocket.chat/model-typings';
-import { Subscriptions, Users } from '@rocket.chat/models';
+import { PushToken, Subscriptions, Users } from '@rocket.chat/models';
 import moment from 'moment';
 import type { RootFilterOperators } from 'mongodb';
 
@@ -16,6 +16,7 @@ import { getMentions } from './notifyUsersOnMessage';
 import { shortnameToUnicode } from '../../../lib/emoji-native/shortnameToUnicode';
 import { hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { callbacks } from '../../lib/callbacks';
+import { SystemLogger } from '../../lib/logger/system';
 import { parseMessageTextPerUser, replaceMentionedUsernamesWithFullNames } from '../../lib/notifications/message';
 import { notifyDesktopUser, shouldNotifyDesktop } from '../../lib/notifications/message/desktop';
 import { getEmailData, shouldNotifyEmail } from '../../lib/notifications/message/email';
@@ -27,6 +28,29 @@ import { settings } from '../../settings';
 
 type WithRequiredProperty<Type, Key extends keyof Type> = Type & {
 	[Property in Key]-?: Type[Property];
+};
+
+const MS_PER_MINUTE = 60_000;
+
+// Kept well under the two hours after which the notification queue drops an entry.
+const MAX_EMAIL_DELAY_AFTER_PUSH_MINUTES = 60;
+
+// When the user has the mobile app, holds the email back so they can read the message from its push notification first.
+const getEmailNotBeforeAfterPush = async (uid: IUser['_id']): Promise<Date | undefined> => {
+	const delayMinutes = Math.min(settings.get<number>('Offline_Message_Delay_After_Push'), MAX_EMAIL_DELAY_AFTER_PUSH_MINUTES);
+	if (!(delayMinutes > 0)) {
+		return;
+	}
+
+	const pushToken = await PushToken.findFirstByUserId(uid, { projection: { _id: 1 } }).catch((err) => {
+		SystemLogger.error({ msg: 'Failed to look up push tokens, emailing without waiting for the push notification', err, uid });
+		return null;
+	});
+	if (!pushToken) {
+		return;
+	}
+
+	return new Date(Date.now() + delayMinutes * MS_PER_MINUTE);
 };
 
 const getEmailNotificationItem = async ({
@@ -186,6 +210,7 @@ export const sendNotification = async ({
 	}
 
 	const queueItems: NotificationItem[] = [];
+	let delayedEmail: { item: NotificationItem; notBefore: Date } | undefined;
 
 	if (
 		shouldNotifyMobile({
@@ -241,18 +266,30 @@ export const sendNotification = async ({
 		});
 
 		if (emailItem) {
-			queueItems.push(emailItem);
+			const isPushQueued = queueItems.some(({ type }) => type === 'push');
+			const notBefore = isPushQueued ? await getEmailNotBeforeAfterPush(subscription.u._id) : undefined;
+
+			if (notBefore) {
+				delayedEmail = { item: emailItem, notBefore };
+			} else {
+				queueItems.push(emailItem);
+			}
 		}
 	}
 
+	const recipient = {
+		user: receiver,
+		uid: subscription.u._id,
+		rid: room._id,
+		mid: message._id,
+	};
+
 	if (queueItems.length) {
-		void Notification.scheduleItem({
-			user: receiver,
-			uid: subscription.u._id,
-			rid: room._id,
-			mid: message._id,
-			items: queueItems,
-		});
+		void Notification.scheduleItem({ ...recipient, items: queueItems });
+	}
+
+	if (delayedEmail) {
+		void Notification.scheduleItem({ ...recipient, items: [delayedEmail.item], notBefore: delayedEmail.notBefore });
 	}
 };
 

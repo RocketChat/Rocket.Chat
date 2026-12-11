@@ -44,6 +44,8 @@ export interface INotification extends IRocketChatRecord {
 	mid: string;
 	ts: Date;
 	schedule?: Date;
+	// Earliest time this notification may be sent, regardless of other queue activity.
+	notBefore?: Date;
 	sending?: Date;
 	error?: string;
 	items: NotificationItem[];
