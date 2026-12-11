@@ -11,7 +11,10 @@ import ItemGroupTitle from './ItemGroupTitle';
 import ItemIcon from './ItemIcon';
 import ItemLink from './ItemLink';
 import ItemMedia from './ItemMedia';
+import ItemMeta from './ItemMeta';
+import ItemRow from './ItemRow';
 import ItemTitle from './ItemTitle';
+import { computed, isJsdom } from '../../testing/g0';
 import { Box } from '../Box';
 import { IconButton } from '../Button';
 
@@ -140,5 +143,49 @@ export const States: Story = {
 	),
 	play: async ({ canvasElement }) => {
 		await expect(canvasElement.querySelector('#editing')).toHaveClass('rcx-item', 'rcx-item--editing');
+	},
+};
+
+export const MetaTones: Story = {
+	render: () => (
+		<ItemGroup is='ul' aria-label='Meta tones'>
+			<Item is='li'>
+				<ItemContent>
+					<ItemRow>
+						<ItemTitle>Resting</ItemTitle>
+						<ItemMeta id='resting-meta'>10:42</ItemMeta>
+						<ItemMeta id='resting-info' tone='info'>
+							10:42
+						</ItemMeta>
+					</ItemRow>
+				</ItemContent>
+			</Item>
+			<Item is='li' highlighted>
+				<ItemContent>
+					<ItemRow>
+						<ItemTitle id='highlighted-title'>Highlighted</ItemTitle>
+						<ItemMeta id='highlighted-meta'>10:42</ItemMeta>
+						<ItemMeta id='highlighted-info' tone='info'>
+							10:42
+						</ItemMeta>
+					</ItemRow>
+				</ItemContent>
+			</Item>
+		</ItemGroup>
+	),
+	play: async ({ canvasElement }) => {
+		// jsdom loads no stylesheet
+		if (isJsdom()) return;
+		const style = (selector: string, property: string) => computed(canvasElement.querySelector(selector) as Element, property);
+
+		// The info tone changes the color of a meta and leaves its weight to the row
+		await expect(style('#resting-info', 'color')).not.toBe(style('#resting-meta', 'color'));
+		await expect(style('#resting-info', 'font-weight')).toBe(style('#resting-meta', 'font-weight'));
+		await expect(style('#highlighted-info', 'color')).toBe(style('#resting-info', 'color'));
+		await expect(style('#highlighted-info', 'font-weight')).toBe('500');
+
+		// A meta that asks for no tone follows its row
+		await expect(style('#highlighted-meta', 'color')).toBe(style('#highlighted-title', 'color'));
+		await expect(style('#highlighted-meta', 'font-weight')).toBe('500');
 	},
 };

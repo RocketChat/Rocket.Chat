@@ -232,6 +232,10 @@ export type ItemMetaContract = ItemPartContract & {
 	 * Lets longer trailing text, such as a command description, shrink and end in an ellipsis.
 	 */
 	truncate?: boolean;
+	/**
+	 * The color of the text. `info` gives it the info color, for a meta that has to stand out from the ones around it.
+	 */
+	tone?: 'default' | 'info';
 };
 
 export type ItemRowContract = ItemPartContract & {

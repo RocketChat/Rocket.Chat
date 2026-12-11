@@ -359,11 +359,14 @@ const generateItemMeta = () => {
 		...fontScale('c1'),
 	});
 
+	const info = { color: themed('font-info') };
+
 	return [
 		constant('itemMetaFrame', frame),
 		constant('itemMetaVariants', {
 			truncate: { true: { overflow: 'hidden', flexShrink: 1, minWidth: 0, textOverflow: 'ellipsis' } },
-			highlighted: { true: highlighted },
+			// One owner of the color and the weight: the color of a tone wins over the highlighted row's
+			emphasis: { highlighted, info, 'highlighted-info': { ...highlighted, ...info } },
 		}),
 	].join('\n\n');
 };

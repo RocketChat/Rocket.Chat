@@ -244,6 +244,12 @@ export const HighlightedAndSelected: Story = {
 				</SidebarItem>
 			</div>
 			<div role='listitem'>
+				<SidebarItem is='div' highlighted selected>
+					<SidebarItemTitle id='selected-highlighted-title'>Selected and highlighted</SidebarItemTitle>
+					<SidebarItemTimestamp id='selected-highlighted-time'>10:00</SidebarItemTimestamp>
+				</SidebarItem>
+			</div>
+			<div role='listitem'>
 				<SidebarItem is='div' id='selected' selected>
 					<SidebarItemTitle>Selected</SidebarItemTitle>
 				</SidebarItem>
@@ -266,16 +272,25 @@ export const HighlightedAndSelected: Story = {
 		const find = (selector: string) => canvasElement.querySelector(selector) as Element;
 		const weight = (selector: string) => computed(find(selector), 'font-weight');
 
-		// An unread row is highlighted as a whole: its title, subtitle and time share the emphasis
+		const color = (selector: string) => computed(find(selector), 'color');
+
+		// An unread row is highlighted as a whole: its title, subtitle and time take the medium weight
 		for (const part of ['title', 'time', 'description']) {
 			await expect(weight(`#highlighted-${part}`)).toBe('500');
 			await expect(weight(`#resting-${part}`)).not.toBe('500');
 		}
-		await expect(computed(find('#highlighted-description'), 'color')).not.toBe(computed(find('#resting-description'), 'color'));
+		await expect(color('#highlighted-description')).not.toBe(color('#resting-description'));
+
+		// Its time also takes a color of its own
+		await expect(color('#highlighted-time')).not.toBe(color('#resting-time'));
+
+		// On the selected surface it takes the title's color, which stays legible there
+		await expect(color('#selected-highlighted-time')).toBe(color('#selected-highlighted-title'));
+		await expect(color('#selected-highlighted-time')).not.toBe(color('#highlighted-time'));
 
 		// A time can stay out of its row's emphasis
 		await expect(weight('#opted-out-time')).toBe(weight('#resting-time'));
-		await expect(computed(find('#opted-out-time'), 'color')).toBe(computed(find('#resting-time'), 'color'));
+		await expect(color('#opted-out-time')).toBe(color('#resting-time'));
 
 		await expect(computed(find('#selected'), 'background-color')).not.toBe(computed(find('#resting'), 'background-color'));
 		await expect(computed(find('#selected'), 'background-color')).not.toBe('rgba(0, 0, 0, 0)');
@@ -320,12 +335,16 @@ export const HighlightedParts: Story = {
 		if (isJsdom()) return;
 		const color = (selector: string) => computed(canvasElement.querySelector(selector) as Element, 'color');
 
-		// A highlighted row paints its title, icon, time and description in one emphasized color
+		// A highlighted row paints its title, icon and description in one emphasized color
 		const emphasis = color('#highlighted-title');
-		for (const selector of ['.highlighted-icon', '#highlighted-time', '#highlighted-description']) {
+		for (const selector of ['.highlighted-icon', '#highlighted-description']) {
 			await expect(color(selector)).toBe(emphasis);
 		}
 		await expect(computed(canvasElement.querySelector('.highlighted-icon') as Element, 'font-weight')).toBe('500');
+
+		// Its time takes a color of its own, which tells the row from a resting one at a glance
+		await expect(color('#highlighted-time')).not.toBe(emphasis);
+		await expect(color('#highlighted-time')).not.toBe(color('#resting-time'));
 		for (const selector of ['#resting-title', '.resting-icon', '#resting-time', '#resting-description']) {
 			await expect(color(selector)).not.toBe(emphasis);
 		}
