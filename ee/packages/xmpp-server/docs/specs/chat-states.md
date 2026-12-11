@@ -1,7 +1,7 @@
 ---
 status: planned
 standards: [XEP-0085, XEP-0030, XEP-0045, XEP-0115, RFC 6121]
-adrs: [0006, 0009, 0010, 0012, 0015]
+adrs: [0006, 0009, 0010, 0012, 0015, 0017]
 code: []
 tests: []
 ---
@@ -242,11 +242,11 @@ This spec predates the intent stage, so no intent produced it.
   and features R6 answers. When R12's setting changes those features while presence is
   enabled ([presence R5](presence.md)), the current presence of every local user whose
   status presence R1 sends as available, carrying the new `<ver>`, MUST be sent to each of
-  their DM partners. When presence is turned back on, the current presence of every local
+  their DM partners. ~~When presence is turned back on, the current presence of every local
   user, `unavailable` included, MUST be sent to each of their DM partners, so that no
   partner keeps a `<ver>` or an availability from before; R15 says why this presence
-  behaviour is specified here. presence R1 and R5 change in the same PR as the code
-  (XEP-0115 §5.1, §6.1, §9.1).
+  behaviour is specified here.~~ Moved to [presence R9](presence.md). presence R1 and R5
+  change in the same PR as the code (XEP-0115 §5.1, §6.1, §9.1).
 - **R14** A `disco#info` with node `<node>#<ver>`, carrying the current `<ver>`, on a local
   user's bare JID MUST be answered to the requesters R6 answers with the same identity and
   features, echoing the node. Any other node from those requesters MUST be answered
@@ -255,7 +255,7 @@ This spec predates the intent stage, so no intent produced it.
   MUST be answered `service-unavailable`, as [service-discovery R8](service-discovery.md)
   answers it today: R13's caps go out from the bare JID (XEP-0115 §6.2; XEP-0030 §3.1,
   §3.2, §7, §8).
-- **R15** While presence is enabled ([presence R5](presence.md)), a local user's current
+- **R15** ~~While presence is enabled ([presence R5](presence.md)), a local user's current
   presence, carrying R13's caps, MUST be sent to a DM partner right after the server
   answers that partner's `subscribe` with `subscribed` and before its own `subscribe`
   ([presence R3](presence.md)), and in reply to a `probe` from that partner, as
@@ -279,7 +279,8 @@ This spec predates the intent stage, so no intent produced it.
   That PR also adds an ADR that supersedes
   [ADR 0010](../adr/0010-presence-subscriptions-auto-accepted-only-from-dm-partners.md),
   keeping its decision: its consequence that probes are not answered no longer holds
-  (RFC 6121 §3.1.5, §4.3.2, §4.3.2.1, §8.5.1).
+  (RFC 6121 §3.1.5, §4.3.2, §4.3.2.1, §8.5.1).~~ Moved to [presence R7 and
+  R8](presence.md), with [ADR 0017](../adr/0017-presence-probes-are-answered-for-dm-partners.md).
 
 ## Design
 
@@ -324,9 +325,6 @@ Decided in the plan.
 - The server's own entity caps as a stream feature (XEP-0115 §6.3), and caps optimization
   (§8.4), which strips repeated caps from the presence a server relays to its connected
   clients. Both are optional, and the server has no client connections.
-- The time a user went offline, as a `<delay/>` on the `unavailable` that answers a probe
-  (R15), which RFC 6121 §4.3.2 says the answer SHOULD carry: Rocket.Chat keeps no such
-  time and shows none to its own users.
 - Acting on an error a DM partner's server returns for a chat state, such as the
   `service-unavailable` RFC 6121 §8.5.2.2.1 allows for a `chat` message to a user with no
   available resource. The error is ignored: R3 reads only `chat` and `normal` messages, and

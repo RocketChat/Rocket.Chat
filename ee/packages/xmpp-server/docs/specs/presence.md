@@ -1,7 +1,7 @@
 ---
 status: partial
 standards: [RFC 6121]
-adrs: [0006, 0010]
+adrs: [0006, 0010, 0017]
 code:
   [
     src/handlers/parse.ts,
@@ -10,7 +10,15 @@ code:
     src/service/helpers/presence.ts,
     src/service/XMPPServerService.ts,
   ]
-tests: [src/service/helpers/presence.spec.ts, tests/integration/routing.spec.ts, tests/end-to-end/presence.spec.ts]
+tests:
+  [
+    src/service/helpers/presence.spec.ts,
+    src/XMPPServer.spec.ts,
+    src/router/StanzaRouter.spec.ts,
+    tests/integration/routing.spec.ts,
+    tests/integration/chat-states.spec.ts,
+    tests/end-to-end/presence.spec.ts,
+  ]
 ---
 
 # Spec: Presence
@@ -19,7 +27,7 @@ tests: [src/service/helpers/presence.spec.ts, tests/integration/routing.spec.ts,
 
 Rocket.Chat users and their XMPP DM partners see each other's availability. Subscriptions
 are implicit: sharing a DM is the subscription
-([ADR 0010](../adr/0010-presence-subscriptions-auto-accepted-only-from-dm-partners.md)).
+([ADR 0017](../adr/0017-presence-probes-are-answered-for-dm-partners.md)).
 
 ## Motivation
 
@@ -29,22 +37,51 @@ a bot.
 
 ## Behaviour
 
-- **R1** When a local user's status changes and presence is enabled, a `<presence/>` is sent
-  from their JID to the `with` JID of every XMPP DM room they are in: `online` as available,
-  `away` with `<show>away</show>`, `busy` with `<show>dnd</show>`, anything else as
-  `type='unavailable'`.
+- **R1** When a local user's status changes and presence is enabled, their current presence
+  is sent from their JID to the `with` JID of every XMPP DM room they are in. A local user's
+  current presence is a `<presence/>` that maps their status: `online` as available, `away`
+  with `<show>away</show>`, `busy` with `<show>dnd</show>`, anything else as
+  `type='unavailable'`. It carries the entity caps of [chat-states R13](chat-states.md).
+  R7, R8 and R9 send the same presence.
 - **R2** An availability `<presence/>` from a known remote user, when presence is enabled,
   sets that user's status: `unavailable` to offline, `<show>` `away` or `xa` to away, `dnd`
   to busy, otherwise online. The change is stored as both `status` and `statusDefault` and
   broadcast like any local status change.
-- **R3** A `<presence type='subscribe'/>` to a local user is answered `subscribed` and then
-  with our own `subscribe` when the two already share an XMPP DM room, and `unsubscribed`
-  otherwise. Nothing is stored.
-- **R4** `subscribed`, `unsubscribe`, `unsubscribed` and `probe` from a peer are decoded and
-  counted but have no effect.
-- **R5** With `XMPP_Server_Presence_Enabled` off, nothing is sent and inbound presence is
-  ignored.
-- **R6** Presence is never sent to a JID the user does not share a DM with.
+- **R3** A `<presence type='subscribe'/>` to a local user is answered `subscribed`, then with
+  the user's current presence (R7), then with our own `subscribe` when the two already share
+  an XMPP DM room, and `unsubscribed` otherwise. Nothing is stored.
+- **R4** `subscribed`, `unsubscribe` and `unsubscribed` from a peer are decoded and counted
+  but have no effect. A `probe` is answered as R8 says.
+- **R5** With `XMPP_Server_Presence_Enabled` off, no presence is sent, no subscription
+  request or probe is answered, and inbound presence is ignored. Turning it back on sends
+  every local user's current presence (R9).
+- **R6** No presence but `unsubscribed` is ever sent to a JID the user does not share a DM
+  with: the `unsubscribed` that answers its subscription request (R3) or its probe (R8). Such
+  a JID never receives the user's availability.
+- **R7** While presence is enabled, a local user's current presence (R1) MUST be sent from
+  their bare JID to a DM partner right after the server answers that partner's `subscribe`
+  with `subscribed` and before its own `subscribe` (R3), so the partner sees the user's
+  status, and their caps, without waiting for it to change (RFC 6121 §3.1.5).
+- **R8** While presence is enabled, a `<presence type='probe'/>` to a local user's bare JID
+  from a JID whose bare JID is `xmppFederation.with` of an XMPP DM room with that user MUST
+  be answered with the user's current presence (R1), from that bare JID, so `unavailable`
+  when the user is offline. A probe from that partner to a full JID of the user MUST be
+  answered with `unavailable` from the user's bare JID whatever the user's status, a
+  Rocket.Chat decision: a local user's presence to their partners comes from the bare JID,
+  and the `/rocketchat` resource of a remote-room session ([ADR
+  0009](../adr/0009-one-remote-muc-session-per-local-member.md)) sends presence only to its
+  room, so no full JID of theirs is available to the partner. A probe from any other JID, or
+  to a username that does not exist, MUST be answered with `<presence type='unsubscribed'/>`
+  from the bare JID of the address it was sent to, and with nothing else. An `unavailable`
+  or `unsubscribed` answer carries the probe's `id` when the probe has one, and no `id`
+  otherwise; an available answer carries no `id`, since the presence it repeats has none.
+  With presence off, a probe MUST NOT be answered (R5) (RFC 6121 §4.3.2, §4.3.2.1, §8.5.1;
+  [ADR 0017](../adr/0017-presence-probes-are-answered-for-dm-partners.md)).
+- **R9** When `XMPP_Server_Presence_Enabled` is turned back on, whether or not the listener
+  restarts with the change, every local user's current presence (R1), `unavailable`
+  included, MUST be sent to each of their DM partners, so that no partner keeps an
+  availability or caps from before it was turned off. A service that starts with it on sends
+  nothing until a status changes (Q1) (XEP-0115 §6.1).
 
 ## Design
 
@@ -52,12 +89,17 @@ The router emits `presence.received` for availability presence and one event per
 subscription type. The service maps status to presence and back in
 `src/service/helpers/presence.ts`. Outbound fan-out listens on the broker event
 `presence.status`, the same source the Matrix service uses, and looks up the user's `dm`
-rooms.
+rooms. Subscription requests and probes are answered by the service, which reads the user
+and the DM room for each. The presence R9 and [chat-states R13](chat-states.md) send again
+after a change of a setting reads every XMPP DM and its members once, and goes out detached
+from the reconfiguration that triggered it.
 
 ## Out of scope
 
 - Roster storage and a roster UI.
-- Answering probes.
+- The time a user went offline, as a `<delay/>` on the `unavailable` that answers a probe
+  (R8), which RFC 6121 §4.3.2 says the answer SHOULD carry: Rocket.Chat keeps no such time
+  and shows none to its own users.
 - Status text: `<status/>` is parsed but not stored; `statusText` is not sent.
 - Presence priority and multiple resources.
 - Presence into and out of rooms is specified in [hosted-muc](hosted-muc.md) and
@@ -75,5 +117,9 @@ None.
 
 ## References
 
-- RFC 6121 §3 (subscriptions), §4 (exchanging presence)
-- [ADR 0010](../adr/0010-presence-subscriptions-auto-accepted-only-from-dm-partners.md)
+- RFC 6121 §3 (subscriptions), §3.1.5 (current presence after approving a subscription), §4
+  (exchanging presence), §4.3.2 (answering a probe), §4.3.2.1 (the `id` of a probe's
+  answer), §8.5.1 (a probe to an account that does not exist)
+- XEP-0115 §6.1 (caps in presence)
+- [ADR 0010](../adr/0010-presence-subscriptions-auto-accepted-only-from-dm-partners.md),
+  superseded by [ADR 0017](../adr/0017-presence-probes-are-answered-for-dm-partners.md)

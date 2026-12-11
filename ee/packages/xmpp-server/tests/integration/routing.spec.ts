@@ -111,7 +111,7 @@ describe('Routing integration: message + presence over S2S', () => {
 		expect(state).toMatchObject({ to: 'bob@b.localhost', chatState: 'composing' });
 	});
 
-	it("carries a probe's id to presence.probe, and back on the presence that answers it (chat-states R15)", async () => {
+	it("carries a probe's id to presence.probe, and back on the presence that answers it (presence R8)", async () => {
 		const probes: XMPPServerEventMap['presence.probe'][] = [];
 		serverB.on('presence.probe', (probe) => probes.push(probe));
 		const answers: IncomingPresence[] = [];

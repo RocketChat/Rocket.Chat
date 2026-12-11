@@ -595,7 +595,7 @@ describe('XMPPServer caps on presence', () => {
 		await server.stop();
 	});
 
-	it('carries the id of the probe a presence answers, and none when given none (R15)', async () => {
+	it('carries the id of the probe a presence answers, and none when given none (presence R8)', async () => {
 		const { server, sent } = await startCapturing({ delegates: answeringUserDisco });
 
 		await server.sendPresence(presence('unavailable', 'probe-1'));

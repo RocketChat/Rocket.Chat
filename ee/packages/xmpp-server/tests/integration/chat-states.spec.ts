@@ -13,8 +13,9 @@ import type { XmppDnsResolver } from '../../src/s2s/dnsResolver';
 import { XMPPServerService } from '../../src/service/XMPPServerService';
 import type { UserActivity } from '../../src/service/helpers/typingIndicators';
 import { xml } from '../../src/xml/build';
+import { localUserCapsVer } from '../../src/xml/caps';
 import type { ChatState } from '../../src/xml/chatStates';
-import { NS_CHATSTATES, NS_CONFERENCE, NS_CORRECT, NS_DISCO_INFO, NS_PING, NS_STANZA_ERRORS } from '../../src/xml/namespaces';
+import { NS_CAPS, NS_CHATSTATES, NS_CONFERENCE, NS_CORRECT, NS_DISCO_INFO, NS_PING, NS_STANZA_ERRORS } from '../../src/xml/namespaces';
 
 const settings = new Map<string, unknown>();
 
@@ -130,17 +131,31 @@ describe('Chat states over S2S', () => {
 });
 
 describe('XMPPServerService: chat states', () => {
-	const alice = { _id: 'alice-id', username: 'alice' };
+	const alice = { _id: 'alice-id', username: 'alice', status: 'online' };
+	const olga = { _id: 'olga-id', username: 'olga', status: 'offline' };
 	const carol = { _id: 'carol-id', username: 'carol@b.localhost', federated: true, xmppFederation: { version: 1 } };
-	const users: Record<string, object> = { [alice._id]: alice, [carol._id]: carol };
+	const users: Record<string, object> = { [alice._id]: alice, [olga._id]: olga, [carol._id]: carol };
 	const remoteUsers: Record<string, object> = {
 		'bob@b.localhost': { _id: 'bob-id', username: 'bob@b.localhost', name: 'Bob', federated: true, xmppFederation: { version: 1 } },
 		'frank@b.localhost': { _id: 'frank-id', username: 'frank@b.localhost', name: 'Frank', federated: true, xmppFederation: { version: 1 } },
 	};
 
 	const rooms: Record<string, object> = {
-		dm: { _id: 'dm', xmppFederation: { version: 1, role: 'dm', with: 'bob@b.localhost', origin: 'b.localhost' } },
-		dmWithFrank: { _id: 'dmWithFrank', xmppFederation: { version: 1, role: 'dm', with: 'frank@b.localhost', origin: 'b.localhost' } },
+		dm: {
+			_id: 'dm',
+			uids: [alice._id, 'bob-id'],
+			xmppFederation: { version: 1, role: 'dm', with: 'bob@b.localhost', origin: 'b.localhost' },
+		},
+		dmWithFrank: {
+			_id: 'dmWithFrank',
+			uids: [alice._id, 'frank-id'],
+			xmppFederation: { version: 1, role: 'dm', with: 'frank@b.localhost', origin: 'b.localhost' },
+		},
+		dmOfOlga: {
+			_id: 'dmOfOlga',
+			uids: [olga._id, 'bob-id'],
+			xmppFederation: { version: 1, role: 'dm', with: 'bob@b.localhost', origin: 'b.localhost' },
+		},
 		hosted: { _id: 'hosted', xmppFederation: { version: 1, role: 'host-muc', muc: 'team@conference.a.localhost', origin: 'a.localhost' } },
 		remote: {
 			_id: 'remote',
@@ -274,16 +289,74 @@ describe('XMPPServerService: chat states', () => {
 			.getChild('error')
 			?.children.find((child): child is Element => typeof child !== 'string' && child.attrs.xmlns === NS_STANZA_ERRORS)?.name;
 
+	const sendProbe = (from: string, to: string, id?: string): Promise<void> =>
+		sendRaw(peer, xml('presence', { from, to, type: 'probe', id }));
+
+	/** Every presence the peer has received since `since`, from and to the JIDs given. */
+	const presenceReceived = (since: number, { from, to }: { from?: string; to?: string }): Element[] =>
+		inbound
+			.slice(since)
+			.filter((stanza) => stanza.name === 'presence' && (!from || stanza.attrs.from === from) && (!to || stanza.attrs.to === to));
+
+	type SentPresence = { from: string; to: string; type?: string; id?: string; ver?: string };
+
+	const describePresence = (presence: Element): SentPresence => ({
+		from: presence.attrs.from,
+		to: presence.attrs.to,
+		type: presence.attrs.type,
+		id: presence.attrs.id,
+		ver: presence.getChild('c', NS_CAPS)?.attrs.ver,
+	});
+
+	/** The presence alice, online, and olga, offline, send their DM partners, in the order `presenceResent` sorts them. */
+	const aliceAvailable: SentPresence[] = [
+		{ from: 'alice@a.localhost', to: 'bob@b.localhost' },
+		{ from: 'alice@a.localhost', to: 'frank@b.localhost' },
+	];
+	const everyLocalUser: SentPresence[] = [...aliceAvailable, { from: 'olga@a.localhost', to: 'bob@b.localhost', type: 'unavailable' }];
+
+	const withCaps = (presences: SentPresence[], ver: string): SentPresence[] => presences.map((presence) => ({ ...presence, ver }));
+
+	/** Waits until the peer has received `count` presences from local users since `since`, and returns all it received by then, sorted by sender and addressee. */
+	const presenceResent = async (since: number, count: number): Promise<SentPresence[]> => {
+		const fromLocalUsers = () => presenceReceived(since, {}).filter((presence) => presence.attrs.from?.endsWith('@a.localhost'));
+		await waitFor(() => (fromLocalUsers().length >= count ? true : undefined));
+		// Anything else the service sent with them reaches the peer before this answer
+		await discoInfo('bob@b.localhost/pc', 'alice@a.localhost');
+		return fromLocalUsers()
+			.map(describePresence)
+			.sort((a, b) => `${a.from} ${a.to}`.localeCompare(`${b.from} ${b.to}`));
+	};
+
+	/** Moves the service's listener to a new port, which restarts it with whatever else `changes` sets. */
+	const restartWith = async (changes: Record<string, unknown>): Promise<void> => {
+		const core = coreOf();
+		const port = await freePort();
+		ports.set('a.localhost', port);
+		await changeSettings({ ...changes, XMPP_Server_Port: port });
+		expect(coreOf()).not.toBe(core);
+	};
+
 	beforeAll(async () => {
 		mockModel('Users', {
 			findOneById: (id: string) => findUserById(id),
+			findByIds: (ids: string[]) => ({
+				toArray: async () =>
+					[...Object.values(users), ...Object.values(remoteUsers)].filter((user) => ids.includes((user as { _id: string })._id)),
+			}),
 			findOneLocalByUsernameIgnoringCase: async (username: string) => (username.toLowerCase() === alice.username ? alice : null),
 			findOneByUsername: async (username: string) => remoteUsers[username] ?? null,
 			updateStatusAndStatusDefaultById: async () => undefined,
 			upsertXMPPUser: (jid: string) => upsertXMPPUser(jid),
 		});
 		mockModel('Rooms', {
-			findByXMPPRole: () => ({ toArray: async () => [] }),
+			// Hosted and remote rooms are left out so that no start restores them
+			findByXMPPRole: (role: string) => ({
+				toArray: async () =>
+					role === 'dm'
+						? Object.values(rooms).filter((room) => (room as { xmppFederation?: { role?: string } }).xmppFederation?.role === 'dm')
+						: [],
+			}),
 			findOneById: async (id: string) => rooms[id] ?? null,
 			findOneByXMPPMucJid: async (muc: string) =>
 				Object.values(rooms).find((room) => (room as { xmppFederation?: { muc?: string } }).xmppFederation?.muc === muc) ?? null,
@@ -331,6 +404,7 @@ describe('XMPPServerService: chat states', () => {
 
 	beforeEach(() => {
 		settings.delete('UI_Use_Real_Name');
+		alice.status = 'online';
 		findUserById.mockClear();
 		findDirectMessage.mockClear();
 		upsertXMPPUser.mockClear();
@@ -522,6 +596,166 @@ describe('XMPPServerService: chat states', () => {
 
 		expect(typingShown().slice(since)).toEqual([typing, { ...typing, isTyping: false }]);
 		expect(upsertXMPPUser).not.toHaveBeenCalled();
+	});
+
+	it('sends the current presence between subscribed and subscribe (presence R7)', async () => {
+		const since = inbound.length;
+
+		await sendRaw(peer, xml('presence', { from: 'bob@b.localhost', to: 'alice@a.localhost', type: 'subscribe' }));
+		await waitFor(() => presenceReceived(since, { to: 'bob@b.localhost' }).find((presence) => presence.attrs.type === 'subscribe'));
+
+		expect(presenceReceived(since, { to: 'bob@b.localhost' }).map(describePresence)).toEqual([
+			{ from: 'alice@a.localhost', to: 'bob@b.localhost', type: 'subscribed' },
+			{ from: 'alice@a.localhost', to: 'bob@b.localhost', ver: localUserCapsVer(true) },
+			{ from: 'alice@a.localhost', to: 'bob@b.localhost', type: 'subscribe' },
+		]);
+	});
+
+	it("answers a partner's probe with the current presence carrying caps (presence R8)", async () => {
+		const answerTo = async (id: string): Promise<Element> => {
+			const before = inbound.length;
+			await sendProbe('bob@b.localhost', 'alice@a.localhost', id);
+			return waitFor(() => presenceReceived(before, { to: 'bob@b.localhost' })[0]);
+		};
+
+		expect(describePresence(await answerTo('probe-online'))).toEqual({
+			from: 'alice@a.localhost',
+			to: 'bob@b.localhost',
+			ver: localUserCapsVer(true),
+		});
+
+		alice.status = 'away';
+		const away = await answerTo('probe-away');
+		expect(away.getChildText('show')).toBe('away');
+		expect(away.attrs.id).toBeUndefined();
+
+		alice.status = 'offline';
+		expect(describePresence(await answerTo('probe-offline'))).toEqual({
+			from: 'alice@a.localhost',
+			to: 'bob@b.localhost',
+			type: 'unavailable',
+			id: 'probe-offline',
+			ver: localUserCapsVer(true),
+		});
+	});
+
+	it("answers a probe to a full JID with unavailable carrying the probe's id (presence R8)", async () => {
+		const since = inbound.length;
+
+		await sendProbe('bob@b.localhost', 'alice@a.localhost/rocketchat', 'probe-full');
+		const answer = await waitFor(() => presenceReceived(since, { to: 'bob@b.localhost' })[0]);
+
+		expect(describePresence(answer)).toEqual({
+			from: 'alice@a.localhost',
+			to: 'bob@b.localhost',
+			type: 'unavailable',
+			id: 'probe-full',
+			ver: localUserCapsVer(true),
+		});
+	});
+
+	it("answers a probe from anyone else with unsubscribed only, carrying the probe's id (presence R8)", async () => {
+		const since = inbound.length;
+
+		await sendProbe('eve@b.localhost/pc', 'alice@a.localhost', 'probe-stranger');
+		await sendProbe('b.localhost', 'alice@a.localhost', 'probe-domain');
+		await sendProbe('bob@b.localhost', 'ghost@a.localhost/pc', 'probe-nobody');
+		await waitFor(() => (presenceReceived(since, {}).length >= 3 ? true : undefined));
+		// Anything else the service sent with them reaches the peer before this answer
+		await discoInfo('bob@b.localhost/pc', 'alice@a.localhost');
+
+		// presence R6: the one presence a JID that shares no DM with the user receives
+		const answers = presenceReceived(since, {}).map(describePresence);
+		expect(answers).toHaveLength(3);
+		expect(answers).toEqual(
+			expect.arrayContaining([
+				{ from: 'alice@a.localhost', to: 'eve@b.localhost/pc', type: 'unsubscribed', id: 'probe-stranger' },
+				{ from: 'alice@a.localhost', to: 'b.localhost', type: 'unsubscribed', id: 'probe-domain' },
+				{ from: 'ghost@a.localhost', to: 'bob@b.localhost', type: 'unsubscribed', id: 'probe-nobody' },
+			]),
+		);
+	});
+
+	it('answers a probe that has no id with no id (presence R8)', async () => {
+		alice.status = 'offline';
+		const since = inbound.length;
+
+		await sendProbe('eve@b.localhost', 'alice@a.localhost');
+		await sendProbe('bob@b.localhost', 'alice@a.localhost/rocketchat');
+		await sendProbe('bob@b.localhost', 'alice@a.localhost');
+		await waitFor(() => (presenceReceived(since, {}).length >= 3 ? true : undefined));
+
+		const answers = presenceReceived(since, {}).map(describePresence);
+		const toBob = { from: 'alice@a.localhost', to: 'bob@b.localhost', type: 'unavailable', ver: localUserCapsVer(true) };
+		expect(answers).toHaveLength(3);
+		expect(answers).toEqual(
+			expect.arrayContaining([{ from: 'alice@a.localhost', to: 'eve@b.localhost', type: 'unsubscribed' }, toBob, toBob]),
+		);
+	});
+
+	it('answers no probe while presence is off (presence R8)', async () => {
+		await changeSettings({ XMPP_Server_Presence_Enabled: false });
+		try {
+			const since = inbound.length;
+			const handledSince = settled.length;
+
+			await sendProbe('bob@b.localhost', 'alice@a.localhost', 'probe-partner');
+			await sendProbe('eve@b.localhost', 'alice@a.localhost', 'probe-stranger');
+			await waitFor(() => (settled.slice(handledSince).filter(({ event }) => event === 'presence.probe').length === 2 ? true : undefined));
+			await discoInfo('bob@b.localhost/pc', 'alice@a.localhost');
+
+			expect(presenceReceived(since, {})).toEqual([]);
+		} finally {
+			const since = inbound.length;
+			await changeSettings({ XMPP_Server_Presence_Enabled: true });
+			expect(await presenceResent(since, everyLocalUser.length)).toEqual(withCaps(everyLocalUser, localUserCapsVer(true)));
+		}
+	});
+
+	it("sends every available user's presence with the new ver when chat states are turned off or on, with or without a restart (R13)", async () => {
+		let since = inbound.length;
+		await changeSettings({ XMPP_Server_Chat_States_Enabled: false });
+		expect(await presenceResent(since, aliceAvailable.length)).toEqual(withCaps(aliceAvailable, localUserCapsVer(false)));
+
+		since = inbound.length;
+		await changeSettings({ XMPP_Server_Chat_States_Enabled: true });
+		expect(await presenceResent(since, aliceAvailable.length)).toEqual(withCaps(aliceAvailable, localUserCapsVer(true)));
+
+		since = inbound.length;
+		await restartWith({ XMPP_Server_Chat_States_Enabled: false });
+		expect(await presenceResent(since, aliceAvailable.length)).toEqual(withCaps(aliceAvailable, localUserCapsVer(false)));
+
+		since = inbound.length;
+		await restartWith({ XMPP_Server_Chat_States_Enabled: true });
+		expect(await presenceResent(since, aliceAvailable.length)).toEqual(withCaps(aliceAvailable, localUserCapsVer(true)));
+
+		// Nothing goes out while presence is off; turning it back on sends what presence R9 says
+		await changeSettings({ XMPP_Server_Presence_Enabled: false });
+		since = inbound.length;
+		await changeSettings({ XMPP_Server_Chat_States_Enabled: false });
+		await changeSettings({ XMPP_Server_Chat_States_Enabled: true });
+		expect(await presenceResent(since, 0)).toEqual([]);
+		await changeSettings({ XMPP_Server_Presence_Enabled: true });
+		expect(await presenceResent(since, everyLocalUser.length)).toEqual(withCaps(everyLocalUser, localUserCapsVer(true)));
+	});
+
+	it("sends every user's presence, unavailable included, when presence is turned back on (presence R9)", async () => {
+		await changeSettings({ XMPP_Server_Presence_Enabled: false });
+		let since = inbound.length;
+		await changeSettings({ XMPP_Server_Presence_Enabled: true });
+		expect(await presenceResent(since, everyLocalUser.length)).toEqual(withCaps(everyLocalUser, localUserCapsVer(true)));
+
+		await changeSettings({ XMPP_Server_Presence_Enabled: false });
+		since = inbound.length;
+		await restartWith({ XMPP_Server_Presence_Enabled: true });
+		expect(await presenceResent(since, everyLocalUser.length)).toEqual(withCaps(everyLocalUser, localUserCapsVer(true)));
+
+		// Neither a restart that leaves it on nor turning XMPP off and on is turning it back on
+		since = inbound.length;
+		await restartWith({});
+		await changeSettings({ XMPP_Server_Enabled: false });
+		await changeSettings({ XMPP_Server_Enabled: true });
+		expect(await presenceResent(since, 0)).toEqual([]);
 	});
 
 	it('clears every indicator shown when chat states are turned off (R12)', async () => {

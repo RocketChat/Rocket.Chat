@@ -50,14 +50,18 @@ export class XmppUser {
 	static async register(label: string, cleanup: Cleanup): Promise<XmppUser> {
 		const username = `xe2e-${label}-${uniqueSuffix()}`;
 		const password = crypto.randomBytes(12).toString('hex');
+		let registered = false;
 
 		const xmpp: Client = client({
 			service: config.xmpp.service,
 			domain: config.xmpp.domain,
 			resource: 'e2e',
-			// Runs after STARTTLS and before SASL, which is where XEP-0077 registration belongs
+			// Runs after STARTTLS and before SASL, which is where XEP-0077 registration belongs; a later login only authenticates
 			credentials: async (authenticate, mechanisms) => {
-				await xmpp.iqCaller.set(xml('query', { xmlns: NS.register }, xml('username', {}, username), xml('password', {}, password)));
+				if (!registered) {
+					await xmpp.iqCaller.set(xml('query', { xmlns: NS.register }, xml('username', {}, username), xml('password', {}, password)));
+					registered = true;
+				}
 				await authenticate({ username, password }, mechanisms[0], xml('user-agent', { id: crypto.randomUUID() }));
 			},
 		});
@@ -76,6 +80,13 @@ export class XmppUser {
 		await xmpp.send(xml('presence'));
 		cleanup.add(() => user.unregister());
 		return user;
+	}
+
+	/** Ends the session and logs in again with initial presence, on which the XMPP server probes the user's contacts (RFC 6121 §4.3.1). */
+	async logInAgain(): Promise<void> {
+		await this.xmpp.stop();
+		await this.xmpp.start();
+		await this.xmpp.send(xml('presence'));
 	}
 
 	/** Position in the inbox; pass it as `after` to only match stanzas that arrive later. */
