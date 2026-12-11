@@ -1,7 +1,6 @@
 import type { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 import type { ISetting as AppsSetting } from '@rocket.chat/apps-engine/definition/settings';
 import { api } from '@rocket.chat/core-services';
-import type { AppLogStoragePolicy } from '@rocket.chat/core-typings';
 import { InstanceStatus } from '@rocket.chat/instance-status';
 
 export class AppServerNotifier {
@@ -25,8 +24,8 @@ export class AppServerNotifier {
 		void api.broadcast('apps.settingUpdated', appId, setting);
 	}
 
-	async appLogStoragePolicyChange(appId: string, policy: AppLogStoragePolicy): Promise<void> {
-		void api.broadcast('apps.logStoragePolicyUpdated', appId, policy);
+	async appLogStoragePolicyChange(appId: string): Promise<void> {
+		void api.broadcast('apps.logStoragePolicyUpdated', appId);
 	}
 
 	async commandAdded(command: string): Promise<void> {

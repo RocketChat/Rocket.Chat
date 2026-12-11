@@ -1,5 +1,4 @@
 import type { ISetting } from '@rocket.chat/apps-engine/definition/settings';
-import type { AppLogStoragePolicy } from '@rocket.chat/core-typings';
 
 import { BaseBridge } from './BaseBridge';
 
@@ -14,11 +13,11 @@ export abstract class AppDetailChangesBridge extends BaseBridge {
 		return this.onAppSettingsChange(appId, setting);
 	}
 
-	public doOnAppLogStoragePolicyChange(appId: string, policy: AppLogStoragePolicy): void {
-		return this.onAppLogStoragePolicyChange(appId, policy);
+	public doOnAppLogStoragePolicyChange(appId: string): void {
+		return this.onAppLogStoragePolicyChange(appId);
 	}
 
 	protected abstract onAppSettingsChange(appId: string, setting: ISetting): void;
 
-	protected abstract onAppLogStoragePolicyChange(appId: string, policy: AppLogStoragePolicy): void;
+	protected abstract onAppLogStoragePolicyChange(appId: string): void;
 }

@@ -202,6 +202,15 @@ describe('AppRealStorage', () => {
 			).to.be.true;
 		});
 
+		it("leaves the admin's log storage policy as it is stored", async () => {
+			mockDb.findOneAndUpdate.resolves({ ...mockAppStorageItem, logStoragePolicy: 'none' });
+
+			await storage.updatePartialAndReturnDocument({ ...mockAppStorageItem, _id: 'test-id', logStoragePolicy: 'all' });
+
+			const [, update] = mockDb.findOneAndUpdate.firstCall.args;
+			expect(update.$set).to.not.have.property('logStoragePolicy');
+		});
+
 		it('should not unset permissionsGranted when unsetPermissionsGranted is false', async () => {
 			const updatedItem = { ...mockAppStorageItem, _id: 'test-id' };
 			mockDb.findOneAndUpdate.resolves(updatedItem);

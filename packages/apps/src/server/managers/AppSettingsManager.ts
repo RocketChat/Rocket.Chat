@@ -7,6 +7,8 @@ import type { AppManager } from '../AppManager';
 import { Utilities } from '../misc/Utilities';
 
 export class AppSettingsManager {
+	private lastLogStoragePolicyRead: Promise<void> = Promise.resolve();
+
 	constructor(private manager: AppManager) {}
 
 	public getAppSettings(appId: string): { [key: string]: ISetting } {
@@ -57,7 +59,7 @@ export class AppSettingsManager {
 	}
 
 	/**
-	 * Sets the admin's log storage policy for the app and tells the other server instances.
+	 * Stores the admin's log storage policy for the app and has every server instance apply it.
 	 */
 	public async updateLogStoragePolicy(appId: string, policy: AppLogStoragePolicy): Promise<void> {
 		const rl = this.manager.getOneById(appId);
@@ -68,19 +70,30 @@ export class AppSettingsManager {
 
 		await this.manager.getStorage().updateLogStoragePolicy(rl.getStorageItem()._id, policy);
 
-		this.setLogStoragePolicyLocal(appId, policy);
+		this.manager.getBridges().getAppDetailChangesBridge().doOnAppLogStoragePolicyChange(appId);
 
-		this.manager.getBridges().getAppDetailChangesBridge().doOnAppLogStoragePolicyChange(appId, policy);
+		await this.applyStoredLogStoragePolicy(appId);
 	}
 
 	/**
-	 * Applies a log storage policy another server instance already stored, to the app running on this one.
+	 * Applies the stored log storage policy to the app running on this instance.
+	 *
+	 * Instances can store policies and hear about them in different orders, so each one reads the
+	 * policy back instead of trusting the order. The reads run one at a time, which leaves the app
+	 * on the policy that was stored last.
 	 */
-	public setLogStoragePolicyLocal(appId: string, policy: AppLogStoragePolicy): void {
-		const storageItem = this.manager.getOneById(appId)?.getStorageItem();
+	public applyStoredLogStoragePolicy(appId: string): Promise<void> {
+		const applied = this.lastLogStoragePolicyRead.then(async () => {
+			const stored = await this.manager.getStorage().retrieveOne(appId);
+			const storageItem = this.manager.getOneById(appId)?.getStorageItem();
 
-		if (storageItem) {
-			storageItem.logStoragePolicy = policy;
-		}
+			if (stored && storageItem) {
+				storageItem.logStoragePolicy = stored.logStoragePolicy;
+			}
+		});
+
+		this.lastLogStoragePolicyRead = applied.catch(() => {});
+
+		return applied;
 	}
 }
