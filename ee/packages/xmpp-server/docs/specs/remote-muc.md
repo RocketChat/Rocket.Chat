@@ -106,8 +106,13 @@ network already uses. Entry is by invitation only ([ADR 0008](../adr/0008-only-d
   stored message `_id` follows
   [ADR 0014](../adr/0014-inbound-message-id-is-derived-from-room-author-and-sender-id.md).
 - **R8** A message saved by a local member is sent to the room as a `groupchat` from their
-  occupant JID with the message `_id` as id, after joining when the member has no session.
-  Edits are sent as corrections ([message-corrections](message-corrections.md)).
+  occupant JID with the message `_id` as id, after joining when the member has no session,
+  carrying `<active/>` unless chat states are off ([chat-states R11, R12](chat-states.md)).
+  Edits are sent as corrections ([message-corrections](message-corrections.md)), carrying
+  `<active/>` the same way. A member's typing goes to the room from their session as a
+  `groupchat` without a body; a member without a session sends none and is not joined for
+  it ([chat-states R7](chat-states.md)). A chat state the room reflects from any of our
+  members' nicks is ignored ([chat-states R10](chat-states.md)).
 - **R9** The room's reflection of our own message is not stored again: the session skips its
   own nick, and the service skips a message whose replace id or sender-given id is a stored
   Rocket.Chat message id ([message-deduplication R3](message-deduplication.md)).

@@ -48,7 +48,9 @@ occupants unchanged.
   fresh id, the edited text as body, and `<replace xmlns='urn:xmpp:message-correct:0' id='<original message _id>'/>`:
   type `chat` to the DM partner, carrying `<active/>` as a DM message does
   ([direct-messages R5](direct-messages.md)), `groupchat` to every remote occupant of a
-  hosted room, `groupchat` to the remote room from the member's own session.
+  hosted room, `groupchat` to the remote room from the member's own session, both carrying
+  `<active/>` unless chat states are off, as a room message does ([hosted-muc
+  R14](hosted-muc.md), [remote-muc R8](remote-muc.md)).
 - **R2** An edit by anyone other than the author stays local. XMPP accepts a correction only
   from the original sender.
 - **R3** A `<replace/>` on an inbound chat message, on a `groupchat` sent to a hosted room or
