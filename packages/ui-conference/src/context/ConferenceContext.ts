@@ -83,6 +83,8 @@ export const defaultConferenceContextValue: ConferenceContextValue = {
 		loading: true,
 		retry: () => undefined,
 		unread: { count: 0, hasUnseenActivity: false },
+		onNewMessage: () => () => undefined,
+		jumpToMessage: () => undefined,
 	},
 	session: {
 		embedded: false,
@@ -115,6 +117,8 @@ export const ConferenceContext = createContext<ConferenceContextValue>(defaultCo
 export const useConference = (): ConferenceContextValue => useContext(ConferenceContext);
 
 export const useConferenceCall = (): ConferenceCall => useContext(ConferenceContext).call;
+
+export const useConferenceRoom = (): ConferenceRoom => useContext(ConferenceContext).room;
 
 export const useConferenceActions = (): ConferenceActions => useContext(ConferenceContext).actions;
 
