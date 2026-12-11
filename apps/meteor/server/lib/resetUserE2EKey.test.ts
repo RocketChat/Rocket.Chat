@@ -8,6 +8,7 @@ import sinon from 'sinon';
 const sandbox = sinon.createSandbox();
 
 const broadcast = sandbox.stub();
+const logError = sandbox.stub();
 const Users = { findOneById: sandbox.stub(), resetE2EKey: sandbox.stub(), unsetLoginTokens: sandbox.stub() };
 const Subscriptions = { resetUserE2EKey: sandbox.stub() };
 const Rooms = { removeUserFromE2EEQueue: sandbox.stub() };
@@ -42,6 +43,7 @@ describe('resetUserE2EEncriptionKey', () => {
 		mock.module('@rocket.chat/core-services', { exports: { api: { broadcast }, ClientSafeError } });
 		mock.module('./i18n', { exports: { i18n: { getFixedT } } });
 		mock.module('./isUserIdFederated', { exports: { isUserIdFederated } });
+		mock.module('./logger/system', { exports: { SystemLogger: { error: logError } } });
 		mock.module('./notifications/email/api', { exports: { send: sendEmail } });
 		mock.module('./notifyListener', { exports: { notifyOnUserChange, notifyOnSubscriptionChangedByUserId } });
 		mock.module('../settings', { exports: { settings: { get: settingsGet } } });
@@ -72,7 +74,9 @@ describe('resetUserE2EEncriptionKey', () => {
 	});
 
 	describe('key and session cleanup', () => {
-		it('should force the live sessions out before resetting the user, subscription and room-queue keys', async () => {
+		it('should reset keys and revoke tokens without waiting for the logout broadcast', { timeout: 1000 }, async () => {
+			broadcast.returns(sinon.promise());
+
 			const result = await resetUserE2EEncriptionKey(UID, false);
 
 			expect(result).to.be.equal(true);
@@ -80,9 +84,7 @@ describe('resetUserE2EEncriptionKey', () => {
 			expect(Users.resetE2EKey.calledOnceWithExactly(UID)).to.be.equal(true);
 			expect(Subscriptions.resetUserE2EKey.calledOnceWithExactly(UID)).to.be.equal(true);
 			expect(Rooms.removeUserFromE2EEQueue.calledOnceWithExactly(UID)).to.be.equal(true);
-			sinon.assert.callOrder(broadcast, Users.resetE2EKey);
-			sinon.assert.callOrder(broadcast, Subscriptions.resetUserE2EKey);
-			sinon.assert.callOrder(broadcast, Rooms.removeUserFromE2EEQueue);
+			sinon.assert.callOrder(Users.unsetLoginTokens, broadcast);
 		});
 
 		it('should clear the login tokens after the keys are reset and announce the emptied resume tokens', async () => {
@@ -227,12 +229,20 @@ describe('resetUserE2EEncriptionKey', () => {
 			expectNoKeyOrSessionCleanup();
 		});
 
-		it('should propagate a failed logout without resetting keys or reporting success', async () => {
-			broadcast.rejects(new Error('broker unavailable'));
+		it('should log a rejected logout broadcast and still announce the reset', async () => {
+			const err = new Error('broker unavailable');
+			broadcast.rejects(err);
 
-			await expect(resetUserE2EEncriptionKey(UID, false)).to.be.rejectedWith('broker unavailable');
-			expect(Users.resetE2EKey.called).to.be.equal(false);
-			expect(Users.unsetLoginTokens.called).to.be.equal(false);
+			expect(await resetUserE2EEncriptionKey(UID, false)).to.be.equal(true);
+			sinon.assert.calledOnceWithMatch(logError, { err });
+			sinon.assert.calledOnce(notifyOnUserChange);
+		});
+
+		it('should stop before broadcasting logout if token revocation fails', async () => {
+			Users.unsetLoginTokens.rejects(new Error('write conflict'));
+
+			await expect(resetUserE2EEncriptionKey(UID, false)).to.be.rejectedWith('write conflict');
+			sinon.assert.notCalled(broadcast);
 			expect(notifyOnUserChange.called).to.be.equal(false);
 		});
 
@@ -241,6 +251,7 @@ describe('resetUserE2EEncriptionKey', () => {
 
 			await expect(resetUserE2EEncriptionKey(UID, false)).to.be.rejectedWith('write conflict');
 			expect(Users.unsetLoginTokens.called).to.be.equal(false);
+			sinon.assert.notCalled(broadcast);
 			expect(notifyOnUserChange.called).to.be.equal(false);
 			expect(notifyOnSubscriptionChangedByUserId.called).to.be.equal(false);
 		});
