@@ -37,6 +37,12 @@ const testCases = [
 ];
 
 describe('call stories', () => {
+	// A story sharing a screen plays it, which this environment cannot.
+	beforeAll(() => {
+		jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+		jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
+	});
+
 	// Played first: a story with a `play` is the state it leaves behind, such as an open menu.
 	test.each(testCases)('%s should have no a11y violations', async (_storyname, Story) => {
 		const { container } = render(<Story />);

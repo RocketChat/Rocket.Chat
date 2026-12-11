@@ -98,6 +98,21 @@ had before there was a choice.
 - **A browser that cannot run RNNoise** (no AudioWorklet) never tries: a remembered *Advanced* runs, and shows, as
   *Standard*.
 
+## Screen audio
+
+A screen is shared with its audio whenever the browser's picker lets it through: the picker is asked for both, and
+the sharer decides there, per share, with the picker's own "share audio" choice. Some browsers and some sources (a
+window, in most) offer no audio at all.
+
+- **The audio is its own track** (`screen_share_audio`), played for everyone else with the rest of the call's audio.
+  It is never played back to the sharer.
+- **The sharer can mute it** from the corner of their own screen, large or thumbnail, without stopping the share.
+  Muting keeps the track published, so unmuting needs no new prompt.
+- **A share is whole or absent.** The screen and its audio are published together; when either cannot be, the other
+  is withdrawn and the capture stopped, so a share never stays listed after its capture ended.
+- **A share started without audio offers no mute control.** Audio cannot be added to a capture the browser already
+  granted; the sharer has to stop and share again.
+
 ## Pinning
 
 A participant can pin one person, themselves included, to see them large. The pin belongs to that call window alone:
