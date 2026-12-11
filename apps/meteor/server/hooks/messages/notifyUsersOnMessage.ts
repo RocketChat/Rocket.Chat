@@ -112,7 +112,7 @@ async function updateUsersSubscriptions(message: IMessage, room: IRoom): Promise
 	if (userIds.length) {
 		await Subscriptions.incUserMentionsAndUnreadForRoomIdAndUserIds(room._id, userIds, 1, userMentionInc, message.u._id);
 	} else if (toAll || toHere) {
-		await Subscriptions.incGroupMentionsAndUnreadForRoomIdExcludingUserId(room._id, message.u._id, 1, groupMentionInc);
+		await Subscriptions.incGroupMentionsAndUnreadForRoomIdExcludingUserIds(room._id, [message.u._id], message.u._id, 1, groupMentionInc);
 	}
 
 	if (!toAll && !toHere && unreadAllMessages) {
