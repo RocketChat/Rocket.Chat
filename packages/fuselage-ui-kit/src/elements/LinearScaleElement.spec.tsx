@@ -92,7 +92,14 @@ describe('selecting a point', () => {
 });
 
 it('shows the selected point as selected while the field has an error', () => {
-	const block: UiKit.LinearScaleElement = { type: 'linear_scale', appId: 'test', blockId: 'test', actionId: 'test', minValue: 1, maxValue: 5 };
+	const block: UiKit.LinearScaleElement = {
+		type: 'linear_scale',
+		appId: 'test',
+		blockId: 'test',
+		actionId: 'test',
+		minValue: 1,
+		maxValue: 5,
+	};
 
 	render(
 		<MockedServerContext>
