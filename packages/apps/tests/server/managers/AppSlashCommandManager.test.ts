@@ -185,6 +185,50 @@ describe('AppSlashCommandManager', () => {
 		});
 	});
 
+	it('addCommand re-registers a command kept after the app is enabled again', async () => {
+		setupMocks();
+		const ascm = new AppSlashCommandManager(mockManager);
+		const bridge = mockBridges.getCommandBridge();
+
+		// The app provides and registers its command, then gets disabled with keepSlashcommands
+		await ascm.addCommand('testing', TestData.getSlashCommand('kept-cmd'));
+		await ascm.registerCommands('testing');
+		assert.strictEqual(bridge.commands.has('kept-cmd'), true);
+
+		const kept = (ascm as any).providedCommands.get('testing').get('kept-cmd') as AppSlashCommand;
+		assert.strictEqual(kept.isRegistered, true);
+
+		// On enable, initialize() provides the same command again
+		const reprovided = TestData.getSlashCommand('kept-cmd');
+		await assert.doesNotReject(() => ascm.addCommand('testing', reprovided));
+
+		const commands = (ascm as any).providedCommands.get('testing') as Map<string, AppSlashCommand>;
+		assert.strictEqual(commands.size, 1);
+		assert.strictEqual(commands.get('kept-cmd'), kept);
+		assert.strictEqual(kept.slashCommand, reprovided);
+		assert.strictEqual(kept.isRegistered, true);
+		assert.strictEqual((ascm as any).touchedCommandsToApps.get('kept-cmd'), 'testing');
+		assert.deepStrictEqual((ascm as any).appsTouchedCommands.get('testing'), ['kept-cmd']);
+	});
+
+	it('addCommand still rejects other apps and system commands after re-registration', async () => {
+		setupMocks();
+		const ascm = new AppSlashCommandManager(mockManager);
+
+		await ascm.addCommand('testing', TestData.getSlashCommand('kept-cmd'));
+		await ascm.registerCommands('testing');
+		await ascm.addCommand('testing', TestData.getSlashCommand('kept-cmd'));
+
+		await assert.rejects(() => ascm.addCommand('another-app', TestData.getSlashCommand('kept-cmd')), {
+			name: 'CommandHasAlreadyBeenTouched',
+			message: 'The command "kept-cmd" has already been touched by another App.',
+		});
+		await assert.rejects(() => ascm.addCommand('testing', TestData.getSlashCommand('it-exists')), {
+			name: 'CommandAlreadyExists',
+			message: 'The command "it-exists" already exists in the system.',
+		});
+	});
+
 	it('failToModifyAnotherAppsCommand', async () => {
 		setupMocks();
 		const ascm = new AppSlashCommandManager(mockManager);
