@@ -1,6 +1,5 @@
-import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
+import { styled, Text } from '@tamagui/core';
 import type { ReactNode } from 'react';
-import { Text, useColorScheme } from 'react-native';
 
 export type LabelBaseProps = {
 	children?: ReactNode;
@@ -9,24 +8,32 @@ export type LabelBaseProps = {
 	field?: boolean;
 };
 
-function LabelBase({ children, disabled, required }: LabelBaseProps) {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
-	const scheme = useColorScheme();
-	const font = fontTokens[scheme === 'dark' ? 'dark' : 'light'];
+const LabelFrame = styled(Text, {
+	fontSize: 14,
+	lineHeight: 20,
+	fontWeight: '500',
+	color: '$rcx-font-default',
+	alignSelf: 'flex-start',
 
+	variants: {
+		look: {
+			enabled: {},
+			disabled: { color: '$rcx-font-secondary-info' },
+		},
+	} as const,
+});
+
+const RequiredMark = styled(Text, {
+	color: '$rcx-font-danger',
+	marginLeft: 4,
+});
+
+function LabelBase({ children, disabled, required }: LabelBaseProps) {
 	return (
-		<Text
-			style={{
-				fontSize: 14,
-				lineHeight: 20,
-				fontWeight: '500',
-				color: disabled ? font.secondaryInfo : font.default,
-				alignSelf: 'flex-start',
-			}}
-		>
+		<LabelFrame look={disabled ? 'disabled' : 'enabled'}>
 			{children}
-			{required ? <Text style={{ color: font.danger, marginLeft: 4 }}>*</Text> : null}
-		</Text>
+			{required ? <RequiredMark>*</RequiredMark> : null}
+		</LabelFrame>
 	);
 }
 
