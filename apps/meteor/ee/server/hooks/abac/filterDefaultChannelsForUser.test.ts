@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IRoom, IUser } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
@@ -20,25 +20,6 @@ type Patched = (
 
 let filterDefaultChannels: Patched;
 
-before(async () => {
-	mock.module('@rocket.chat/core-services', { exports: { Abac: abacMock } });
-	mock.module('@rocket.chat/license', { exports: { License: licenseMock } });
-	mock.module('../../../../server/lib/authorization/getRoomAbacLockContext', {
-		exports: { getRoomAbacLockContext: getRoomAbacLockContextMock },
-	});
-	mock.module('../../../../server/lib/rooms/filterDefaultChannelsForUser', {
-		exports: {
-			filterDefaultChannelsForUser: {
-				patch: (fn: Patched) => {
-					filterDefaultChannels = fn;
-				},
-			},
-		},
-	});
-	mock.module('../../../../server/settings', { exports: { settings: settingsMock } });
-	await import('./filterDefaultChannelsForUser');
-});
-
 const publicRoom = { _id: 'c1', t: 'c' } as IRoom;
 const privateWithoutAttributes = { _id: 'p1', t: 'p' } as IRoom;
 const privateWithAttributes = { _id: 'p2', t: 'p', abacAttributes: [{ key: 'dept', values: ['eng'] }] } as IRoom;
@@ -58,6 +39,27 @@ const run = (rooms: IRoom[], actor: IUser = user, options: Options = { refreshUs
 const idsOf = (rooms: IRoom[]): string[] => rooms.map((room) => room._id);
 
 describe('filterDefaultChannelsForUser (ABAC)', () => {
+	before(async () => {
+		mock.module('@rocket.chat/core-services', { exports: { Abac: abacMock } });
+		mock.module('@rocket.chat/license', { exports: { License: licenseMock } });
+		mock.module('../../../../server/lib/authorization/getRoomAbacLockContext', {
+			exports: { getRoomAbacLockContext: getRoomAbacLockContextMock },
+		});
+		mock.module('../../../../server/lib/rooms/filterDefaultChannelsForUser', {
+			exports: {
+				filterDefaultChannelsForUser: {
+					patch: (fn: Patched) => {
+						filterDefaultChannels = fn;
+					},
+				},
+			},
+		});
+		mock.module('../../../../server/settings', { exports: { settings: settingsMock } });
+		await import('./filterDefaultChannelsForUser');
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		settingsMock.get.reset();
 		licenseMock.hasModule.reset();

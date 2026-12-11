@@ -13,6 +13,8 @@ import * as voiceActivity from './VoiceActivity.stories.js';
 import * as callDiagnosticsPanel from './diagnostics/CallDiagnosticsPanel.stories.js';
 import * as participantTile from './tile/ParticipantTile.stories.js';
 import * as callBar from '../components/CallBar.stories.js';
+import * as callMessagePreview from '../components/CallMessagePreviews/CallMessagePreview.stories.js';
+import * as callMessagePreviewList from '../components/CallMessagePreviews/CallMessagePreviewList.stories.js';
 import * as callPresenting from '../components/CallPresenting.stories.js';
 import * as callRaisedHands from '../components/CallRaisedHands.stories.js';
 
@@ -27,6 +29,8 @@ const testCases = [
 	...casesOf('CallControls', composeStories(callControls)),
 	...casesOf('CallDiagnosticsPanel', composeStories(callDiagnosticsPanel)),
 	...casesOf('CallHeader', composeStories(callHeader)),
+	...casesOf('CallMessagePreview', composeStories(callMessagePreview)),
+	...casesOf('CallMessagePreviewList', composeStories(callMessagePreviewList)),
 	...casesOf('CallPresenting', composeStories(callPresenting)),
 	...casesOf('CallRaisedHands', composeStories(callRaisedHands)),
 	...casesOf('CallReactions', composeStories(callReactions)),
@@ -37,6 +41,12 @@ const testCases = [
 ];
 
 describe('call stories', () => {
+	// A story sharing a screen plays it, which this environment cannot.
+	beforeAll(() => {
+		jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+		jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
+	});
+
 	// Played first: a story with a `play` is the state it leaves behind, such as an open menu.
 	test.each(testCases)('%s should have no a11y violations', async (_storyname, Story) => {
 		const { container } = render(<Story />);

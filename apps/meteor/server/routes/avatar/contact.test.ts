@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -21,16 +21,6 @@ const mocks = {
 
 let contactAvatar: any;
 
-before(async () => {
-	mockModel('Contacts', { findOneById: mocks.contactFindOneById });
-	mockModel('Avatars', { findOneContactAvatar: mocks.findOneContactAvatar });
-	mockModel('Users', { findOneByIdAndLoginToken: mocks.findOneByIdAndLoginToken });
-
-	mock.module('@rocket.chat/account-utils', { exports: { hashLoginToken: mocks.hashLoginToken } });
-	mock.module('./utils', { exports: mocks.utils });
-	({ contactAvatar } = await import('./contact'));
-});
-
 const OWNER = 'owner-uid';
 const CONTACT = { _id: 'c1', uid: OWNER, displayName: 'John Doe' };
 
@@ -43,6 +33,18 @@ const byQuery = (uid: string, token: string) => ({
 const byCookie = () => ({ url: '/c1', query: {}, headers: { cookie: 'rc_uid=owner-uid; rc_token=raw-token' } });
 
 describe('#contactAvatar()', () => {
+	before(async () => {
+		mockModel('Contacts', { findOneById: mocks.contactFindOneById });
+		mockModel('Avatars', { findOneContactAvatar: mocks.findOneContactAvatar });
+		mockModel('Users', { findOneByIdAndLoginToken: mocks.findOneByIdAndLoginToken });
+
+		mock.module('@rocket.chat/account-utils', { exports: { hashLoginToken: mocks.hashLoginToken } });
+		mock.module('./utils', { exports: mocks.utils });
+		({ contactAvatar } = await import('./contact'));
+	});
+
+	after(() => mock.restoreAll());
+
 	const response = { setHeader: sandbox.spy(), writeHead: sandbox.spy(), end: sandbox.spy() };
 	const next = sandbox.spy();
 

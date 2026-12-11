@@ -134,7 +134,8 @@ const RoomList = ({ filterText = '', categories, empty }: RoomListProps) => {
 						onMoveDown={() => moveCategory(groupKeys, group.key, 'down')}
 						onToggleInactive={() => group.activityFilterHours && toggleLifted(group.key, group.activityFilterHours)}
 						onActivityFilterChange={(activityFilterHours) => chooseActivityFilter(group.key, activityFilterHours)}
-						onClick={() => !filtering && handleClick(group.key)}
+						noncollapsible={filtering}
+						onClick={() => handleClick(group.key)}
 					/>
 				)}
 				renderItem={(item, _itemIndex, group, _groupIndex, rowIndex) => (

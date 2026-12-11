@@ -14,7 +14,6 @@ jest.mock('../../../../lib/RoomHistoryManager', () => ({
 		hasMoreNext: jest.fn(),
 		getMore: jest.fn(),
 		getMoreNext: jest.fn(),
-		restoreScroll: jest.fn(),
 		on: jest.fn(() => () => undefined),
 	},
 }));
@@ -65,6 +64,37 @@ describe('useGetMore', () => {
 		await waitFor(() => {
 			expect(RoomHistoryManager.getMore).toHaveBeenCalledWith('room-id');
 		});
+	});
+
+	it.each([
+		{ scrollTop: 150, loads: true },
+		{ scrollTop: 250, loads: false },
+	])('loads the previous page only within two viewports of the top (scrollTop $scrollTop)', async ({ scrollTop, loads }) => {
+		const root = mockAppRoot();
+
+		const Test = () => {
+			const { innerRef } = useGetMore('room-id', false);
+			return (
+				<div ref={innerRef as any} data-testid='scrollable-element'>
+					<div style={{ height: '800px' }}></div>
+				</div>
+			);
+		};
+		(RoomHistoryManager.isLoading as jest.Mock).mockReturnValue(false);
+		(RoomHistoryManager.hasMore as jest.Mock).mockReturnValue(true);
+		(RoomHistoryManager.hasMoreNext as jest.Mock).mockReturnValue(false);
+		(RoomHistoryManager.getMore as jest.Mock).mockClear();
+		(getBoundingClientRect as jest.Mock).mockReturnValue({ scrollTop, clientHeight: 100, scrollHeight: 800 });
+
+		render(<Test />, { wrapper: root.build() });
+
+		const scrollableElement = screen.getByTestId('scrollable-element');
+		scrollableElement.dispatchEvent(new Event('wheel'));
+		scrollableElement.dispatchEvent(new Event('scroll'));
+
+		await new Promise((resolve) => setTimeout(resolve, 150));
+
+		expect(RoomHistoryManager.getMore).toHaveBeenCalledTimes(loads ? 1 : 0);
 	});
 
 	it('should not call getMore when the container has no size (hidden behind the contextual bar)', async () => {

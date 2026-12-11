@@ -197,6 +197,43 @@ export const OwnCollapsing: Story = {
 	},
 };
 
+const onFixedToggle = fn();
+
+export const Noncollapsible: Story = {
+	render: () => (
+		<SidebarCollapseGroup
+			title='Favorites'
+			expanded={false}
+			noncollapsible
+			badge={<SidebarItemBadge>1</SidebarItemBadge>}
+			onToggle={onFixedToggle}
+		>
+			{row('general')}
+		</SidebarCollapseGroup>
+	),
+	play: async ({ canvasElement }) => {
+		onFixedToggle.mockClear();
+		const bar = canvasElement.querySelector('[role=button]') as HTMLElement;
+		await expect(bar).toHaveAttribute('aria-disabled', 'true');
+		await expect(bar).toHaveAttribute('aria-expanded', 'true');
+		await expect(bar).toHaveAttribute('tabindex', '0');
+
+		await userEvent.click(bar);
+		bar.focus();
+		await userEvent.keyboard('{Enter}');
+		await userEvent.keyboard(' ');
+		await expect(onFixedToggle).not.toHaveBeenCalled();
+		await expect(canvasElement.querySelector('.rcx-sidebar-collapse-group__panel')).toHaveClass(
+			'rcx-sidebar-collapse-group__panel--expanded',
+		);
+		await expect(bar.querySelector('.rcx-chevron')).toBeNull();
+		await expect(canvasElement.querySelector('.rcx-sidebar-collapse-group__bar')).not.toHaveClass(
+			'rcx-sidebar-collapse-group__bar--unread',
+		);
+		await expect(bar).not.toHaveTextContent('1');
+	},
+};
+
 const menuHandlers = { onClick: fn(), onFocus: fn(), onMouseEnter: fn() };
 
 export const MenuForwarding: Story = {

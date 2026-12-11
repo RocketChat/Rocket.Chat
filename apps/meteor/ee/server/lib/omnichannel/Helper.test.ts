@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -13,15 +13,17 @@ const departmentsMock = { findOneById: sinon.stub() };
 
 let isAgentWithinChatLimits: any;
 
-before(async () => {
-	mock.module('./QueueInactivityMonitor', { exports: { stop: sinon.stub() } });
-	mock.module('../../../../server/lib/omnichannel/settings', { exports: { getInquirySortMechanismSetting: sinon.stub() } });
-	mock.module('../../../../lib/livechat/inquiries', { exports: { getOmniChatSortQuery: sinon.stub() } });
-	mock.module('../../../../server/settings', { exports: { settings: { get: settingGetMock } } });
-	({ isAgentWithinChatLimits } = await import('./Helper'));
-});
-
 describe('isAgentWithinChatLimits', () => {
+	before(async () => {
+		mock.module('./QueueInactivityMonitor', { exports: { stop: sinon.stub() } });
+		mock.module('../../../../server/lib/omnichannel/settings', { exports: { getInquirySortMechanismSetting: sinon.stub() } });
+		mock.module('../../../../lib/livechat/inquiries', { exports: { getOmniChatSortQuery: sinon.stub() } });
+		mock.module('../../../../server/settings', { exports: { settings: { get: settingGetMock } } });
+		({ isAgentWithinChatLimits } = await import('./Helper'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', usersModelMock);
 		mockModel('LivechatDepartment', departmentsMock);

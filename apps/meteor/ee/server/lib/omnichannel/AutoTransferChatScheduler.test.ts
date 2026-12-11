@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import chai, { expect } from 'chai';
@@ -60,20 +60,22 @@ const getNextAgent = sinon.stub();
 
 let AutoTransferChatSchedulerClass: any;
 
-before(async () => {
-	mock.module('@rocket.chat/agenda', { exports: { Agenda: MockAgendaClass } });
-	mock.module('../../../../server/database/utils', { exports: { client: { db: sinon.stub() } } });
-	mock.module('../../../../server/lib/omnichannel/RoutingManager', {
-		exports: { RoutingManager: { getConfig: routingConfigMock, getNextAgent } },
-	});
-	mock.module('../../../../server/lib/omnichannel/Helper', { exports: { forwardRoomToAgent } });
-	mock.module('../../../../server/lib/omnichannel/rooms', { exports: { returnRoomAsInquiry: returnRoomAsInquiryMock } });
-	mock.module('../../../../server/settings', { exports: { settings: { get: settingsGet } } });
-	mock.module('./logger', { exports: { schedulerLogger: mockLogger } });
-	({ AutoTransferChatSchedulerClass } = await import('./AutoTransferChatScheduler'));
-});
-
 describe('AutoTransferChats', () => {
+	before(async () => {
+		mock.module('@rocket.chat/agenda', { exports: { Agenda: MockAgendaClass } });
+		mock.module('../../../../server/database/utils', { exports: { client: { db: sinon.stub() } } });
+		mock.module('../../../../server/lib/omnichannel/RoutingManager', {
+			exports: { RoutingManager: { getConfig: routingConfigMock, getNextAgent } },
+		});
+		mock.module('../../../../server/lib/omnichannel/Helper', { exports: { forwardRoomToAgent } });
+		mock.module('../../../../server/lib/omnichannel/rooms', { exports: { returnRoomAsInquiry: returnRoomAsInquiryMock } });
+		mock.module('../../../../server/settings', { exports: { settings: { get: settingsGet } } });
+		mock.module('./logger', { exports: { schedulerLogger: mockLogger } });
+		({ AutoTransferChatSchedulerClass } = await import('./AutoTransferChatScheduler'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('LivechatRooms', mockLivechatRooms);
 		mockModel('Users', mockUsers);

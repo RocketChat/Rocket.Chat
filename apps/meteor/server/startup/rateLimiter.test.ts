@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -90,6 +90,8 @@ describe('DDP rate limits from the settings', () => {
 		({ ddpRateLimiter, limitMethodPerUser } = await import('../lib/rateLimiting/ddpRateLimiter'));
 		await import('./rateLimiter');
 	});
+
+	after(() => mock.restoreAll());
 
 	beforeEach(() => {
 		limits.forEach((limit) => configure(limit, { enabled: false }));

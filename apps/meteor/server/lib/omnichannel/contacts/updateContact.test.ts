@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -16,34 +16,36 @@ const modelsMock = {
 
 let updateContact: any;
 
-before(async () => {
-	mock.module('./getAllowedCustomFields', {
-		exports: {
-			getAllowedCustomFields: sinon.stub().resolves([]),
-		},
-	});
-	mock.module('./validateContactManager', {
-		exports: {
-			validateContactManager: sinon.stub(),
-		},
-	});
-	mock.module('./validateCustomFields', {
-		exports: {
-			validateCustomFields: sinon.stub(),
-		},
-	});
-	mock.module('../../notifyListener', {
-		exports: {
-			notifyOnSubscriptionChangedByVisitorIds: sinon.stub(),
-			notifyOnRoomChangedByContactId: sinon.stub(),
-			notifyOnLivechatInquiryChangedByVisitorIds: sinon.stub(),
-			notifyOnSettingChanged: sinon.stub(),
-		},
-	});
-	({ updateContact } = await import('./updateContact'));
-});
-
 describe('updateContact', () => {
+	before(async () => {
+		mock.module('./getAllowedCustomFields', {
+			exports: {
+				getAllowedCustomFields: sinon.stub().resolves([]),
+			},
+		});
+		mock.module('./validateContactManager', {
+			exports: {
+				validateContactManager: sinon.stub(),
+			},
+		});
+		mock.module('./validateCustomFields', {
+			exports: {
+				validateCustomFields: sinon.stub(),
+			},
+		});
+		mock.module('../../notifyListener', {
+			exports: {
+				notifyOnSubscriptionChangedByVisitorIds: sinon.stub(),
+				notifyOnRoomChangedByContactId: sinon.stub(),
+				notifyOnLivechatInquiryChangedByVisitorIds: sinon.stub(),
+				notifyOnSettingChanged: sinon.stub(),
+			},
+		});
+		({ updateContact } = await import('./updateContact'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('LivechatContacts', modelsMock.LivechatContacts);
 		mockModel('LivechatRooms', modelsMock.LivechatRooms);
