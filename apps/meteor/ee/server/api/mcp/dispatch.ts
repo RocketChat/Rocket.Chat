@@ -73,8 +73,16 @@ const readResponseText = async (response: Response, responseBudget?: McpResponse
 	return chunks.join('');
 };
 
+export type RestRequest = {
+	method: 'GET' | 'POST' | 'PUT' | 'DELETE';
+	path: string;
+	query?: URLSearchParams;
+	/** A JSON body, or a multipart body for endpoints that take one. */
+	body?: Record<string, unknown> | FormData;
+};
+
 /**
- * Execute the REST endpoint a tool maps to, as the authenticated user.
+ * Call a REST endpoint as the authenticated user.
  *
  * Dispatch is done via a loopback HTTP call to the local REST API, forwarding the
  * caller's credentials. This guarantees identical behaviour to a real REST client —
@@ -86,9 +94,8 @@ const readResponseText = async (response: Response, responseBudget?: McpResponse
  * so the REST per-route rate limiter keys on the real client rather than the loopback
  * address — otherwise every MCP caller would share a single `127.0.0.1` bucket.
  */
-export const dispatchTool = async (
-	tool: McpTool,
-	args: Record<string, unknown>,
+export const callRestEndpoint = async (
+	request: RestRequest,
 	auth: McpAuth,
 	clientIp?: string,
 	responseBudget?: McpResponseBudget,
@@ -100,38 +107,26 @@ export const dispatchTool = async (
 		}
 	).__meteor_runtime_config__;
 	const base = `http://127.0.0.1:${port}${runtimeConfig?.ROOT_URL_PATH_PREFIX ?? ''}`;
+	const isMultipart = request.body instanceof FormData;
 
 	const headers: Record<string, string> = {
-		'Content-Type': 'application/json',
+		// fetch sets the multipart content type itself, with the boundary.
+		...(!isMultipart && { 'Content-Type': 'application/json' }),
 		...('authToken' in auth
 			? { 'X-User-Id': auth.userId, 'X-Auth-Token': auth.authToken }
 			: { Authorization: `Bearer ${auth.accessToken}` }),
 		...(clientIp && { 'X-Real-IP': clientIp }),
 	};
 
-	let url = base + tool.path;
+	const query = request.query?.toString();
+	const url = `${base}${request.path}${query ? `?${query}` : ''}`;
 	const init: RequestInit = {
-		method: tool.method.toUpperCase(),
+		method: request.method,
 		headers,
 		redirect: 'error',
 		signal: AbortSignal.timeout(TOOL_CALL_TIMEOUT_MS),
+		...(request.body && { body: request.body instanceof FormData ? request.body : JSON.stringify(request.body) }),
 	};
-
-	if (tool.method === 'get' || tool.method === 'delete') {
-		const qs = new URLSearchParams();
-		for (const [key, value] of Object.entries(args ?? {})) {
-			if (value === undefined) {
-				continue;
-			}
-			qs.append(key, typeof value === 'string' ? value : JSON.stringify(value));
-		}
-		const query = qs.toString();
-		if (query) {
-			url += `?${query}`;
-		}
-	} else {
-		init.body = JSON.stringify(args ?? {});
-	}
 
 	const res = await fetch(url, init);
 	const responseText = await readResponseText(res, responseBudget);
@@ -145,4 +140,28 @@ export const dispatchTool = async (
 	}
 
 	return { ok: res.ok, status: res.status, body };
+};
+
+/** Execute the REST endpoint a tool maps to, as the authenticated user. */
+export const dispatchTool = async (
+	tool: McpTool,
+	args: Record<string, unknown>,
+	auth: McpAuth,
+	clientIp?: string,
+	responseBudget?: McpResponseBudget,
+): Promise<DispatchResult> => {
+	const method = tool.method.toUpperCase() as RestRequest['method'];
+
+	if (tool.method === 'get' || tool.method === 'delete') {
+		const query = new URLSearchParams();
+		for (const [key, value] of Object.entries(args ?? {})) {
+			if (value === undefined) {
+				continue;
+			}
+			query.append(key, typeof value === 'string' ? value : JSON.stringify(value));
+		}
+		return callRestEndpoint({ method, path: tool.path, query }, auth, clientIp, responseBudget);
+	}
+
+	return callRestEndpoint({ method, path: tool.path, body: args ?? {} }, auth, clientIp, responseBudget);
 };
