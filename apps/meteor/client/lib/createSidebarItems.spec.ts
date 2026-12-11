@@ -4,8 +4,8 @@ import type { Item, SidebarDivider } from './createSidebarItems';
 describe('createSidebarItems', () => {
 	it('should initialize with provided items', () => {
 		const initial: Item[] = [
-			{ i18nLabel: 'Item1', href: '/path1' },
-			{ i18nLabel: 'Item2', href: '/path2' },
+			{ i18nLabel: 'Item1', href: '/omnichannel/reports' },
+			{ i18nLabel: 'Item2', href: '/omnichannel/monitors' },
 		];
 		const { getSidebarItems } = createSidebarItems(initial);
 		expect(getSidebarItems()).toEqual(initial);
@@ -21,7 +21,7 @@ describe('createSidebarItems', () => {
 		const listener = jest.fn();
 		const unsubscribe = subscribeToSidebarItems(listener);
 
-		const item: Item = { i18nLabel: 'NewItem', href: '/new' };
+		const item: Item = { i18nLabel: 'NewItem', href: '/omnichannel/managers' };
 		registerSidebarItem(item);
 
 		expect(getSidebarItems()).toEqual([item]);
@@ -33,15 +33,15 @@ describe('createSidebarItems', () => {
 	it('should produce a new array reference on registration for useSyncExternalStore', () => {
 		const { registerSidebarItem, getSidebarItems } = createSidebarItems();
 		const before = getSidebarItems();
-		registerSidebarItem({ i18nLabel: 'NewItem', href: '/new' });
+		registerSidebarItem({ i18nLabel: 'NewItem', href: '/omnichannel/managers' });
 		const after = getSidebarItems();
 
 		expect(before).not.toBe(after);
 	});
 
 	it('should produce a new array reference on unregistration for useSyncExternalStore', () => {
-		const item1: Item = { i18nLabel: 'Item1', href: '/path1' };
-		const item2: Item = { i18nLabel: 'Item2', href: '/path2' };
+		const item1: Item = { i18nLabel: 'Item1', href: '/omnichannel/reports' };
+		const item2: Item = { i18nLabel: 'Item2', href: '/omnichannel/monitors' };
 		const { unregisterSidebarItem, getSidebarItems } = createSidebarItems([item1, item2]);
 		const before = getSidebarItems();
 
@@ -59,21 +59,21 @@ describe('createSidebarItems', () => {
 		const unsubscribeFirst = subscribeToSidebarItems(first);
 		subscribeToSidebarItems(second);
 
-		registerSidebarItem({ i18nLabel: 'Item', href: '/path' });
+		registerSidebarItem({ i18nLabel: 'Item', href: '/omnichannel' });
 
 		expect(first).toHaveBeenCalledTimes(1);
 		expect(second).toHaveBeenCalledTimes(1);
 
 		unsubscribeFirst();
-		registerSidebarItem({ i18nLabel: 'Item2', href: '/path2' });
+		registerSidebarItem({ i18nLabel: 'Item2', href: '/omnichannel/monitors' });
 
 		expect(first).toHaveBeenCalledTimes(1);
 		expect(second).toHaveBeenCalledTimes(2);
 	});
 
 	it('should unregister a sidebar item by i18nLabel and notify subscribers', () => {
-		const item1: Item = { i18nLabel: 'Item1', href: '/path1' };
-		const item2: Item = { i18nLabel: 'Item2', href: '/path2' };
+		const item1: Item = { i18nLabel: 'Item1', href: '/omnichannel/reports' };
+		const item2: Item = { i18nLabel: 'Item2', href: '/omnichannel/monitors' };
 		const { unregisterSidebarItem, getSidebarItems, subscribeToSidebarItems } = createSidebarItems([item1, item2]);
 		const listener = jest.fn();
 		subscribeToSidebarItems(listener);
@@ -90,14 +90,14 @@ describe('createSidebarItems', () => {
 		const unsubscribe = subscribeToSidebarItems(listener);
 
 		unsubscribe();
-		registerSidebarItem({ i18nLabel: 'Item', href: '/path' });
+		registerSidebarItem({ i18nLabel: 'Item', href: '/omnichannel' });
 
 		expect(listener).not.toHaveBeenCalled();
 	});
 
 	describe('isSidebarItem', () => {
 		it('should identify normal item as sidebar item', () => {
-			const item: Item = { i18nLabel: 'Item', href: '/path' };
+			const item: Item = { i18nLabel: 'Item', href: '/omnichannel' };
 			expect(isSidebarItem(item)).toBe(true);
 		});
 
