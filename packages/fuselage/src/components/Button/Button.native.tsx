@@ -90,16 +90,20 @@ const rectangles: Record<'default' | 'small' | 'medium' | 'large', Box> = {
 
 const squareSides: Record<NonNullable<ButtonProps['size']>, number> = { mini: 20, tiny: 24, small: 28, medium: 32, large: 40 };
 
-// Mini and tiny take the default box unless square
-const boxFor = (size: ButtonProps['size'], square: boolean | undefined): Box => {
+// About four characters wide, so a label of one or two characters fits
+const COMPACT_MIN_WIDTH = 32;
+
+// Mini and tiny take the default box unless square, and compact only matters to a rectangular one
+const boxFor = (size: ButtonProps['size'], square: boolean | undefined, compact: boolean | undefined): Box => {
 	if (square) {
 		const side = size ? squareSides[size] : 40;
 		return { width: side, minWidth: side, height: side, paddingHorizontal: 0, paddingVertical: 0 };
 	}
-	return size === 'small' || size === 'medium' || size === 'large' ? rectangles[size] : rectangles.default;
+	const box = size === 'small' || size === 'medium' || size === 'large' ? rectangles[size] : rectangles.default;
+	return compact ? { ...box, minWidth: COMPACT_MIN_WIDTH } : box;
 };
 
-function Button({ variant, size, square, disabled, loading, icon, children, ...press }: ButtonProps) {
+function Button({ variant, size, square, compact, disabled, loading, icon, children, ...press }: ButtonProps) {
 	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
 	const scheme = useColorScheme();
 	const theme: ThemeKey = scheme === 'dark' ? 'dark' : 'light';
@@ -108,7 +112,7 @@ function Button({ variant, size, square, disabled, loading, icon, children, ...p
 	const { bg, font } = paints(theme, v, !!unavailable);
 	const { radius } = borderTokens;
 	const small = size === 'small';
-	const box = boxFor(size, square);
+	const box = boxFor(size, square, compact);
 
 	return (
 		<Pressable
