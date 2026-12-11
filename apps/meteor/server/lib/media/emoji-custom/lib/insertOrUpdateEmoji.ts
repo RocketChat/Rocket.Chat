@@ -1,9 +1,12 @@
+import { pipeline } from 'node:stream/promises';
+
 import { api, ClientSafeError } from '@rocket.chat/core-services';
 import { EmojiCustom } from '@rocket.chat/models';
 import limax from 'limax';
 
 import { trim } from '../../../../../lib/utils/stringUtils';
 import { hasPermissionAsync } from '../../../authorization/hasPermission';
+import { SystemLogger } from '../../../logger/system';
 import { RocketChatFileEmojiCustomInstance } from '../startup/emoji-custom';
 
 export type EmojiData = {
@@ -103,6 +106,7 @@ export async function insertOrUpdateEmoji(userId: string | null, emojiData: Emoj
 	}
 
 	// update emoji
+	let previousFileToDelete: string | undefined;
 	if (emojiData.newFile) {
 		await RocketChatFileEmojiCustomInstance.deleteFile(encodeURIComponent(`${emojiData.name}.${emojiData.extension}`));
 		await RocketChatFileEmojiCustomInstance.deleteFile(encodeURIComponent(`${emojiData.name}.${emojiData.previousExtension}`));
@@ -111,9 +115,8 @@ export async function insertOrUpdateEmoji(userId: string | null, emojiData: Emoj
 
 		await EmojiCustom.setExtension(emojiData._id, emojiData.extension);
 	} else if (emojiData.name !== emojiData.previousName) {
-		const rs = await RocketChatFileEmojiCustomInstance.getFileWithReadStream(
-			encodeURIComponent(`${emojiData.previousName}.${emojiData.previousExtension}`),
-		);
+		const previousFile = encodeURIComponent(`${emojiData.previousName}.${emojiData.previousExtension}`);
+		const rs = await RocketChatFileEmojiCustomInstance.getFileWithReadStream(previousFile);
 
 		if (rs) {
 			await RocketChatFileEmojiCustomInstance.deleteFile(encodeURIComponent(`${emojiData.name}.${emojiData.extension}`));
@@ -121,10 +124,8 @@ export async function insertOrUpdateEmoji(userId: string | null, emojiData: Emoj
 				encodeURIComponent(`${emojiData.name}.${emojiData.previousExtension}`),
 				rs.contentType ?? 'application/octet-stream',
 			);
-			ws.on('end', () => {
-				void RocketChatFileEmojiCustomInstance.deleteFile(encodeURIComponent(`${emojiData.previousName}.${emojiData.previousExtension}`));
-			});
-			rs.readStream.pipe(ws);
+			await pipeline(rs.readStream, ws);
+			previousFileToDelete = previousFile;
 		}
 	}
 
@@ -136,6 +137,12 @@ export async function insertOrUpdateEmoji(userId: string | null, emojiData: Emoj
 		await EmojiCustom.setAliases(emojiData._id, aliases);
 	} else {
 		await EmojiCustom.setAliases(emojiData._id, []);
+	}
+
+	if (previousFileToDelete) {
+		await RocketChatFileEmojiCustomInstance.deleteFile(previousFileToDelete).catch((err: unknown) => {
+			SystemLogger.warn({ msg: 'Failed to remove the old custom emoji image after rename', err, emojiId: emojiData._id });
+		});
 	}
 
 	void api.broadcast('emoji.updateCustom', { ...emojiData, aliases });
