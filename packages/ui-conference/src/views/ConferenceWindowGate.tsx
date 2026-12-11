@@ -66,6 +66,7 @@ const ConferenceWindowGate = ({ present, children }: ConferenceWindowGateProps) 
 				canName={call.canRename}
 				participants={{ people: present.slice(0, PREFLIGHT_FACES_SHOWN), total: present.length, displayAvatars: viewer.displayAvatars }}
 				capabilities={call.capabilities}
+				heldElsewhere={session.heldElsewhere}
 				media={slots.preflightMedia ?? null}
 				onConfirm={(preferences, name, ring) => actions.join(preferences, name, ring)}
 				onCancel={actions.leave}

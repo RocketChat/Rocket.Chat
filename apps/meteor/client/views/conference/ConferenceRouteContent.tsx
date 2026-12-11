@@ -39,8 +39,11 @@ const ConferenceRouteContent = () => {
 		return (
 			<AuthenticationCheck guest={false} loadingElement={<PageLoading />}>
 				<ConferenceViewport>
-					{/* The window is the package's and reaches nothing; everything it is told comes from here. */}
-					<ConferenceProvider callId={id}>
+					{/*
+					  The window is the package's and reaches nothing; everything it is told comes from here.
+					  Keyed by the call, so a window sent to another conference holds nothing of the one it left.
+					*/}
+					<ConferenceProvider key={id} callId={id}>
 						<ConferenceWindow />
 					</ConferenceProvider>
 				</ConferenceViewport>

@@ -61,19 +61,26 @@ it('reports it only once', async () => {
 	expect(leave).toHaveBeenCalledTimes(1);
 });
 
-// One call at a time, and one shared window: the call that window is showing now is the only one to watch.
-it('follows the window to the next call instead of the last one', async () => {
+// Each call has a window of its own, and they close in any order.
+it('watches every call window, each for its own call', async () => {
 	const { watch } = renderWatch();
-	const target = fakeWindow();
+	const first = fakeWindow();
+	const second = fakeWindow();
 
-	act(() => watch('first', target));
-	act(() => watch('second', target));
+	act(() => watch('first', first));
+	act(() => watch('second', second));
 
-	(target as { closed: boolean }).closed = true;
+	(first as { closed: boolean }).closed = true;
 	await settle(2_000);
 
 	expect(leave).toHaveBeenCalledTimes(1);
-	expect(leave).toHaveBeenCalledWith({ callId: 'second' });
+	expect(leave).toHaveBeenCalledWith({ callId: 'first' });
+
+	(second as { closed: boolean }).closed = true;
+	await settle(2_000);
+
+	expect(leave).toHaveBeenCalledTimes(2);
+	expect(leave).toHaveBeenLastCalledWith({ callId: 'second' });
 });
 
 it('has nothing to watch when no window was opened', async () => {

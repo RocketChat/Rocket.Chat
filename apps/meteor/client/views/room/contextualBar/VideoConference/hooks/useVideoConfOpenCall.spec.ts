@@ -67,7 +67,7 @@ describe('without the call window', () => {
 	});
 
 	// Same-origin or not makes no difference: there is no conference page to share a window with.
-	it('should open an in-product URL in a plain tab too, with no shared window name', async () => {
+	it('should open an in-product URL in a plain tab too, with no window name', async () => {
 		window.open = jest.fn(() => ({}) as Window);
 
 		const url = `${window.location.origin}/conference/call-dark`;
@@ -231,6 +231,8 @@ describe('with the call window, for an in-product conference URL', () => {
 	// whatever a previous test left behind.
 	let nextId = 0;
 	const conferenceUrl = () => `${window.location.origin}/conference/call-${++nextId}`;
+	/** The name of the window for the conference `conferenceUrl` last answered with. */
+	const windowName = () => `rocketchat-conference-call-${nextId}`;
 
 	/** A window that reports itself as showing `url`, the way a real conference window would. */
 	// Path *and* search, as a real `Location` has both: a conference about to be started is identified by the room
@@ -245,14 +247,14 @@ describe('with the call window, for an in-product conference URL', () => {
 		window.open = previousWindowOpen;
 	});
 
-	it('should open the conference as a popout in the shared conference window', async () => {
+	it("should open the conference as a popout in that conference's own window", async () => {
 		const url = conferenceUrl();
 		// The page's first open looks the window up by name, and with none there is handed a blank one.
 		window.open = jest.fn((target?: string | URL) => (target ? windowShowing(url) : blankWindow()));
 
 		mountOpenCall(true)(url);
 
-		expect(window.open).toHaveBeenCalledWith(url, 'rocketchat-conference', expect.stringContaining('popup=yes'));
+		expect(window.open).toHaveBeenCalledWith(url, windowName(), expect.stringContaining('popup=yes'));
 	});
 
 	it('should focus the existing window without reloading or resizing it when the same conference is reopened', async () => {
@@ -266,12 +268,12 @@ describe('with the call window, for an in-product conference URL', () => {
 		openCall(url);
 
 		// Empty URL means "don't navigate", and no features means the user's window stays where they put it.
-		expect(window.open).toHaveBeenCalledWith('', 'rocketchat-conference');
+		expect(window.open).toHaveBeenCalledWith('', windowName());
 	});
 
 	// A conference the user is about to *start* is identified by the room in its query string, so two of those
-	// differ nowhere else — treating them as the same window left the second click focusing the first room.
-	it('should navigate the shared window when a different room is about to be called', async () => {
+	// differ nowhere else — and each room's preflight gets a window of its own.
+	it('should open another window when a different room is about to be called', async () => {
 		const first = `${window.location.origin}/conference/new?rid=room-1`;
 		const second = `${window.location.origin}/conference/new?rid=room-2`;
 		window.open = jest.fn(() => windowShowing(first));
@@ -282,11 +284,14 @@ describe('with the call window, for an in-product conference URL', () => {
 
 		openCall(second);
 
-		expect(window.open).toHaveBeenCalledWith(second, 'rocketchat-conference', expect.any(String));
+		expect(window.open).toHaveBeenCalledWith(second, 'rocketchat-conference-new-room-2', expect.any(String));
+		expect(window.open).not.toHaveBeenCalledWith(second, 'rocketchat-conference-new-room-1', expect.any(String));
 	});
 
-	it('should navigate the shared window when a different conference is requested', async () => {
+	// Navigating the window of a call the user is in would leave that call for them.
+	it('should open another window for a different conference, leaving the first where it is', async () => {
 		const first = conferenceUrl();
+		const firstWindow = windowName();
 		window.open = jest.fn(() => windowShowing(first));
 
 		const openCall = mountOpenCall(true);
@@ -296,7 +301,8 @@ describe('with the call window, for an in-product conference URL', () => {
 		const second = conferenceUrl();
 		openCall(second);
 
-		expect(window.open).toHaveBeenCalledWith(second, 'rocketchat-conference', expect.stringContaining('popup=yes'));
+		expect(window.open).toHaveBeenCalledWith(second, windowName(), expect.stringContaining('popup=yes'));
+		expect((window.open as jest.Mock).mock.calls.some(([, name]) => name === firstWindow)).toBe(false);
 	});
 
 	it('should re-open the conference once its window has been closed', async () => {
@@ -309,20 +315,23 @@ describe('with the call window, for an in-product conference URL', () => {
 
 		openCall(url);
 
-		expect(window.open).toHaveBeenCalledWith(url, 'rocketchat-conference', expect.stringContaining('popup=yes'));
+		expect(window.open).toHaveBeenCalledWith(url, windowName(), expect.stringContaining('popup=yes'));
 	});
 
-	it('should fall back to a tab in the shared window when the popout is blocked', async () => {
+	it("should fall back to a tab under the conference's window name when the popout is blocked", async () => {
 		const url = conferenceUrl();
+		// Looking the window up by name is a popout too, so it is refused like the one that follows it.
 		window.open = jest
 			.fn()
+			.mockImplementationOnce(() => null)
 			.mockImplementationOnce(() => null)
 			.mockImplementationOnce(() => windowShowing(url));
 
 		mountOpenCall(true)(url);
 
-		expect(window.open).toHaveBeenNthCalledWith(1, url, 'rocketchat-conference', expect.stringContaining('popup=yes'));
-		expect(window.open).toHaveBeenNthCalledWith(2, url, 'rocketchat-conference');
+		expect(window.open).toHaveBeenNthCalledWith(1, '', windowName(), expect.stringContaining('popup=yes'));
+		expect(window.open).toHaveBeenNthCalledWith(2, url, windowName(), expect.stringContaining('popup=yes'));
+		expect(window.open).toHaveBeenNthCalledWith(3, url, windowName());
 	});
 });
 
@@ -375,8 +384,8 @@ describe('with the call window, from a page that never held a handle on it', () 
 
 		mountOnFreshPage()(url);
 
-		expect(window.open).toHaveBeenNthCalledWith(1, '', 'rocketchat-conference', expect.stringContaining('popup=yes'));
-		expect(window.open).toHaveBeenLastCalledWith('', 'rocketchat-conference');
+		expect(window.open).toHaveBeenNthCalledWith(1, '', 'rocketchat-conference-call-in-progress', expect.stringContaining('popup=yes'));
+		expect(window.open).toHaveBeenLastCalledWith('', 'rocketchat-conference-call-in-progress');
 		expect((window.open as jest.Mock).mock.calls.some(([target]) => target === url)).toBe(false);
 	});
 
@@ -385,7 +394,7 @@ describe('with the call window, from a page that never held a handle on it', () 
 
 		mountOnFreshPage()(url);
 
-		expect(window.open).toHaveBeenLastCalledWith(url, 'rocketchat-conference', expect.stringContaining('popup=yes'));
+		expect(window.open).toHaveBeenLastCalledWith(url, 'rocketchat-conference-call-in-progress', expect.stringContaining('popup=yes'));
 	});
 
 	it('should send the blank window the lookup opened to the conference when there was none', async () => {
@@ -393,6 +402,6 @@ describe('with the call window, from a page that never held a handle on it', () 
 
 		mountOnFreshPage()(url);
 
-		expect(window.open).toHaveBeenLastCalledWith(url, 'rocketchat-conference', expect.stringContaining('popup=yes'));
+		expect(window.open).toHaveBeenLastCalledWith(url, 'rocketchat-conference-call-in-progress', expect.stringContaining('popup=yes'));
 	});
 });

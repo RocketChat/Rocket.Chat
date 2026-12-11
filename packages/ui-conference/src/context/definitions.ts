@@ -119,6 +119,8 @@ export type ConferenceSession = {
 	error?: ConferenceFailure;
 	/** Clears a failed join, which puts the reader back on the preflight with the choice they made intact. */
 	retry: () => void;
+	/** Whether the reader is in this call from another browser or device, which joining here takes it from. */
+	heldElsewhere?: boolean;
 	/** Why the call this window was in stopped. The window stays open to say so. */
 	dropped?: WindowFailure;
 	/** Joins again after a drop, with the devices as the reader left them. */

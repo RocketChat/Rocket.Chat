@@ -13,7 +13,7 @@ afterEach(() => {
 	localStorage.removeItem(preferencesKey);
 });
 
-const renderPreflight = (capabilities: VideoConferenceCapabilities) => {
+const renderPreflight = (capabilities: VideoConferenceCapabilities, heldElsewhere = false) => {
 	const opened = jest.fn();
 	const PreviewVideoProvider = ({ enabled, children }: PreviewVideoProviderProps) => {
 		opened({ enabled });
@@ -32,6 +32,7 @@ const renderPreflight = (capabilities: VideoConferenceCapabilities) => {
 			isDirect={false}
 			canName={false}
 			capabilities={capabilities}
+			heldElsewhere={heldElsewhere}
 			media={media}
 			onConfirm={jest.fn()}
 			onCancel={jest.fn()}
@@ -59,4 +60,17 @@ it('opens no devices for a provider at an address of its own', () => {
 
 	expect(opened).not.toHaveBeenCalled();
 	expect(screen.queryByRole('button', { name: /^Speaker/ })).not.toBeInTheDocument();
+});
+
+// Joining takes the call from wherever else it is open, which is worth knowing before pressing the button.
+it('says so when the reader is already in the call somewhere else', () => {
+	renderPreflight({ mic: true, cam: true }, true);
+
+	expect(screen.getByText('Call_already_open_elsewhere')).toBeInTheDocument();
+});
+
+it('says nothing about another place otherwise', () => {
+	renderPreflight({ mic: true, cam: true });
+
+	expect(screen.queryByText('Call_already_open_elsewhere')).not.toBeInTheDocument();
 });

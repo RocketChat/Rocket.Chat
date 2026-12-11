@@ -5,6 +5,8 @@ export type MediaServer = 'reachable' | 'unreachable' | 'not-configured';
 export type FlowCall = {
 	id: string;
 	name: string;
+	/** This user is already in the call from another browser or device. */
+	elsewhere?: boolean;
 };
 
 export type FlowWindow = {
@@ -46,8 +48,9 @@ const LOG_LENGTH = 8;
 
 type Target = { callId: string; callName: string } | { startIn: string; callName: string };
 
-const shows = (window: FlowWindow, target: Target): boolean =>
-	'callId' in target ? window.callId === target.callId : window.startIn === target.startIn;
+/** One name per conference; a call about to be started is named after its room. */
+const windowNameFor = (target: Target): string =>
+	'callId' in target ? `${WINDOW_NAME}-${target.callId}` : `${WINDOW_NAME}-new-${target.startIn}`;
 
 const say = (state: FlowState, ...lines: string[]): FlowState => ({ ...state, log: [...state.log, ...lines].slice(-LOG_LENGTH) });
 
@@ -64,30 +67,29 @@ const withoutWindow = (state: FlowState, name: string): FlowState => ({
 
 /** The application being asked for a call's window, by a click anywhere in the workspace. */
 const ask = (state: FlowState, target: Target): FlowState => {
-	const existing = state.windows.find((window) => window.name === WINDOW_NAME);
-	const opened: FlowWindow = { name: WINDOW_NAME, ...target, phase: 'preflight' };
+	const name = windowNameFor(target);
 
-	if (!existing) {
-		return say({ ...state, windows: [opened], focused: WINDOW_NAME }, `Opened the window "${WINDOW_NAME}".`);
-	}
-
-	if (shows(existing, target)) {
-		return say({ ...state, focused: WINDOW_NAME }, 'That call already has the window: focused, not reloaded.');
+	if (state.windows.some((window) => window.name === name)) {
+		return say({ ...state, focused: name }, 'That call already has a window: focused, not reloaded.');
 	}
 
 	return say(
-		{ ...state, windows: [opened], focused: WINDOW_NAME },
-		'Every conference shares the one window, so it was sent to the other call.',
+		{ ...state, windows: [...state.windows, { name, ...target, phase: 'preflight' }], focused: name },
+		`Opened the window "${name}".`,
 	);
 };
 
 const fail = (state: FlowState, name: string, failure: WindowFailure): FlowState => {
 	const failed = state.windows.find((window) => window.name === name);
-	const calls = failure === WindowFailure.CallEnded ? state.calls.filter(({ id }) => id !== failed?.callId) : state.calls;
+	const movedAway = failure === WindowFailure.JoinedElsewhere;
+	const calls =
+		failure === WindowFailure.CallEnded
+			? state.calls.filter(({ id }) => id !== failed?.callId)
+			: state.calls.map((call) => (movedAway && call.id === failed?.callId ? { ...call, elsewhere: true } : call));
 
 	return say(
 		{ ...withWindow(state, name, (window) => ({ ...window, phase: 'failed', failure })), calls },
-		failure === WindowFailure.JoinedElsewhere
+		movedAway
 			? 'The call moved to another device: the window stays and says so, and reports no leave, since they are still in the call.'
 			: 'The call stopped on its own: the window stays and says why.',
 	);
@@ -108,14 +110,16 @@ const confirm = (state: FlowState, name: string): FlowState => {
 
 	const callsStarted = state.callsStarted + 1;
 	const call: FlowCall = { id: `${window.startIn}-${callsStarted}`, name: window.callName };
+	const renamed = `${WINDOW_NAME}-${call.id}`;
 
 	return say(
 		{
-			...withWindow(state, name, () => ({ name, callId: call.id, callName: call.name, phase: 'connecting' })),
+			...withWindow(state, name, () => ({ name: renamed, callId: call.id, callName: call.name, phase: 'connecting' })),
 			calls: [...state.calls, call],
+			focused: renamed,
 			callsStarted,
 		},
-		'Call created and joined. Connecting to the media server…',
+		`Call created and joined. The window names itself "${renamed}", so asking for this call again finds it.`,
 	);
 };
 
@@ -133,9 +137,16 @@ const settle = (state: FlowState, name: string): FlowState => {
 		return fail(state, name, WindowFailure.CallsUnavailable);
 	}
 
+	const call = state.calls.find(({ id }) => id === window.callId);
+	const connected = withWindow(state, name, (current) => ({ ...current, phase: 'in-call', failure: undefined }));
+
+	if (!call?.elsewhere) {
+		return say(connected, 'Connected.');
+	}
+
 	return say(
-		withWindow(state, name, (current) => ({ ...current, phase: 'in-call', failure: undefined })),
-		'Connected.',
+		{ ...connected, calls: state.calls.map((other) => (other.id === call.id ? { ...other, elsewhere: false } : other)) },
+		'Connected. The other device is disconnected and says the call was joined somewhere else.',
 	);
 };
 
@@ -144,7 +155,7 @@ export const initialFlowState = (mediaServer: MediaServer = 'reachable'): FlowSt
 	calls: [
 		{ id: 'weekly-sync', name: 'Weekly sync' },
 		{ id: 'ada', name: 'Ada Lovelace' },
-		{ id: 'design-review', name: 'Design review' },
+		{ id: 'design-review', name: 'Design review', elsewhere: true },
 	],
 	windows: [],
 	log: [],

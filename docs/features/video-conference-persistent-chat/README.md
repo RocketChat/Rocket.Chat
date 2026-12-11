@@ -65,7 +65,7 @@ applies — see [Opening a Conference](#opening-a-conference) for what happens i
 
 <img src="./adding-people-and-chat-access.svg" alt="Adding people: someone already in the room can read the chat, someone from outside cannot; once they join, a notice offers either adding them to the room or moving the chat to a discussion, depending on the room type." width="680">
 
-<img src="./ending-a-call.svg" alt="Ending a call: the last person leaving, joining another call, or the 24-hour expiry all end it; an emptied call waits ten seconds so a reload survives, and each member's history row settles to ended or not-answered." width="680">
+<img src="./ending-a-call.svg" alt="Ending a call: the last person leaving, a window that stops renewing its presence, or the 24-hour expiry all end it; an emptied call waits ten seconds so a reload survives, and each member's history row settles to ended or not-answered." width="680">
 
 ## Opening a Conference
 
@@ -130,16 +130,23 @@ A call opens as a **popout** — a dedicated window sized to 1280×800 (capped t
 
 `noopener` is deliberately **never** in the features string: it makes `window.open` return `null`, which is indistinguishable from a blocked popup, and the opener link is what lets the main app notice the call window closing (see [The window that opened the call watches it](#the-window-that-opened-the-call-watches-it)).
 
-Same-origin (in-product) conferences share a named window, `rocketchat-conference`, so repeated joins reuse it instead of stacking duplicates:
+Each same-origin (in-product) conference has a named window of its own, so asking for a call again finds its window instead of stacking a duplicate, and asking for another call opens beside it:
 
-| State of the shared window | Behaviour |
+| Window | Name |
+|---|---|
+| a call | `rocketchat-conference-<callId>` |
+| a call about to be started in a room | `rocketchat-conference-new-<rid>` |
+
+| State of that call's window | Behaviour |
 |---|---|
 | already showing this conference | focused without reloading (empty URL) and **without features**, so a window the user has arranged is not resized or recentred |
-| showing a different conference | navigated to the new one |
 | closed, or never opened | opened fresh as a popout |
 
-Whether it is showing this conference is decided by reading the window's actual `location` (path and query), not the URL we last passed — those differ in string form between the start and join paths.
+The window is looked up by name, which also finds it after the main app reloads and loses its handle. Whether it is showing this conference is decided by reading the window's actual `location` (path and query), not the URL we last passed — those differ in string form between the start and join paths.
 
+A window that starts a call is opened under the room's name and has no call id yet. Once the call exists it renames itself (`window.name`) to that call's name, so joining the call it started finds it rather than opening a second window on the same call.
+
+A call that runs in the window is still open in **one place per person**: joining it from a second browser or device takes it from the first, which is told so (see [When the call stops on its own](../native-video-conference/README.md#when-the-call-stops-on-its-own)). The preflight says this before the join, when the reader is already counted in the call while this window holds no session.
 
 External provider URLs get their own popout each time, unnamed.
 
@@ -468,6 +475,10 @@ after it. Someone who sets a status *during* the call has it queued the same way
 not overruled while it is happening, and their latest intent is what they are left with once it ends. Ending by id
 is what lets a voice call's claim and this one end in either order: two `internal` claims stash for each other.
 
+The claim is one per person, whatever the number of calls: it is released when a departure leaves them in no
+other call that runs in here. `releaseBusyForCall` asks the model for the open calls they are still present in
+(`findActiveByPresentUserId`) and keeps the claim while there is one.
+
 All three departures release it, which is the same list as everywhere else in this feature:
 
 | Departure | Where |
@@ -560,16 +571,19 @@ that: `video-conference.join` is posted by the **main app**, before the call win
 and close the window while it is still loading and nothing ever reported the leave — the user sat listed as
 present in a call they never saw, holding it open.
 
-So the opener watches the window it opened. `useLeaveCallOnWindowClose` polls `closed` once a second and posts
+So the opener watches each window it opened. `useLeaveCallOnWindowClose` polls `closed` once a second and posts
 the leave when the window goes, which covers the whole gap: closed while loading, and closed without `pagehide`
-firing at all. One call is watched at a time, since a user is in one call at a time and the window is shared —
-opening the next call replaces the watch. Leaving twice is harmless, so it makes no attempt to work out whether
-the page got there first, and the watch is dropped rather than fired when the main app itself goes away: that is
-not the call window closing, and the call window is meant to outlive it.
+firing at all. There is one watch per call, since each call has a window of its own and they close in any order.
+Leaving twice is harmless, so it makes no attempt to work out whether the page got there first, and the watches
+are dropped rather than fired when the main app itself goes away: that is not a call window closing, and the
+call windows are meant to outlive it.
 
-Two gaps this leaves, both ending in the same place — the next join, which reconciles presence server-side (see
-[One call at a time](#one-call-at-a-time)) — or the expiry cron: a popup the browser blocked outright (the user
-is joined with no window at all), and the main app being closed alongside the call window.
+A window whose call was taken over by another browser or device tells its opener, which stops watching it: the
+reader is still in that call, and reporting a leave when the window closes would take them out of it there.
+
+Two gaps this leaves, both ending in the same place — the [presence-lease
+sweep](#knowing-who-is-still-in-the-call), or the expiry cron: a popup the browser blocked outright (the user is
+joined with no window at all), and the main app being closed alongside the call window.
 
 ## Being called makes you a member
 
@@ -773,22 +787,15 @@ reader's **own subscription**, since a DM is named after the other person and th
 back to the room. One subscription query answers this and the room-membership question together. The payload
 carries nothing else: a list needs enough to decide whether to walk in, and joining goes by `callId`.
 
-### One call at a time
+### More than one call at a time
 
-Joining a call while in another leaves the first, and says so before it does. `useJoinCall` is the shared entry
-point for both lists: it asks for confirmation, naming the call being left, then **posts the leave explicitly**
-before joining.
+Joining a call leaves no other. Each call has [a window of its own](#how-the-call-window-is-opened), so a row in
+either list joins its call beside whatever the user is already in, and nothing asks first. The server holds the
+same line: `addUserToCall` records the join and touches no other call.
 
-That explicit leave matters and is easy to miss. The call window is shared, so joining a second call already
-replaces the first one's page — but replacing a page is not leaving a call. Without the leave, the abandoned
-call keeps counting its participant, which keeps it listed as occupied and stops it ever emptying out. With it,
-the call empties, ends after the grace period, and drops out of both lists on its own.
-
-The server enforces the same rule rather than trusting the client to have asked: `addUserToCall` first runs
-`leaveOtherCalls`, leaving every *other* running call this user is still counted as being in. A window that dies
-without reporting its departure — a crash, a killed tab, a client that never sent the leave — otherwise leaves its
-user counted as present forever, which both misreports them and keeps a finished call listed as occupied. Joining
-anything is the moment that can be put right, and it costs one indexed read that usually finds nothing.
+A window that dies without reporting its departure — a crash, a killed tab — is counted out by the
+[presence-lease sweep](#knowing-who-is-still-in-the-call) when its renewals stop, not by the next join. That holds
+for a call that runs in the window: a call on a URL provider is outside the sweep and waits for the 24-hour expiry.
 
 ### What keeps the list current
 

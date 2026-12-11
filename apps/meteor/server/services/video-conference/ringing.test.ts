@@ -45,7 +45,7 @@ const VideoConferenceModelMock = {
 	}),
 	setUserJoinedById: sinon.stub().resolves(),
 	setStatusById: sinon.stub().resolves(),
-	find: sinon.stub().returns({ toArray: async () => [] }),
+	findActiveByPresentUserId: sinon.stub().returns({ toArray: async () => [] }),
 };
 
 // `notifyUsersAddedToConference` reads the adder and the rung members straight off `Users` and broadcasts a

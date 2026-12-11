@@ -23,6 +23,9 @@ import type {
 
 import { BaseRaw } from './BaseRaw';
 
+/** The statuses of a call that is still open. The partial index holds exactly these, so a query names them to use it. */
+const OPEN_STATUSES = [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED];
+
 export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVideoConferenceModel {
 	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<VideoConference>>) {
 		super(db, 'video_conference', trash);
@@ -40,7 +43,7 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 			{
 				key: { status: 1, createdAt: -1 },
 				unique: false,
-				partialFilterExpression: { status: { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] } },
+				partialFilterExpression: { status: { $in: OPEN_STATUSES } },
 			},
 		];
 	}
@@ -436,10 +439,26 @@ export class VideoConferenceRaw extends BaseRaw<VideoConference> implements IVid
 	public findActiveWithMembers(): FindCursor<Pick<VideoConference, '_id' | 'rid' | 'users' | 'providerName'>> {
 		return this.find(
 			{
-				status: { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] },
+				status: { $in: OPEN_STATUSES },
 				endedAt: { $exists: false },
 			},
 			{ projection: { _id: 1, rid: 1, users: 1, providerName: 1 } },
+		);
+	}
+
+	/**
+	 * The open calls this user is in right now.
+	 *
+	 * An entry with no `joined` flag predates the flag and counts as present.
+	 */
+	public findActiveByPresentUserId(uid: IUser['_id']): FindCursor<Pick<VideoConference, '_id' | 'providerName'>> {
+		return this.find(
+			{
+				status: { $in: OPEN_STATUSES },
+				endedAt: { $exists: false },
+				users: { $elemMatch: { _id: uid, joined: { $ne: false }, leftAt: { $exists: false } } },
+			},
+			{ projection: { _id: 1, providerName: 1 } },
 		);
 	}
 }

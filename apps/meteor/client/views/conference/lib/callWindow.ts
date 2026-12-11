@@ -8,6 +8,20 @@ const CLOSE_GRACE = 500;
 /** The id that stands for a call that does not exist yet — the window opens before the conference is created. */
 export const NEW_CONFERENCE_ID = 'new';
 
+const CONFERENCE_WINDOW_NAME = 'rocketchat-conference';
+
+/**
+ * The name of the window a conference lives in. One window per call, so asking for a call again finds its window
+ * and asking for another opens one beside it. A call about to be started is named after the room it is for.
+ */
+export const conferenceWindowName = (callId: string, rid?: string | null): string =>
+	callId === NEW_CONFERENCE_ID && rid ? `${CONFERENCE_WINDOW_NAME}-${NEW_CONFERENCE_ID}-${rid}` : `${CONFERENCE_WINDOW_NAME}-${callId}`;
+
+/** Names this window after the call it has just started, so it is found as that call's window from then on. */
+export const nameCallWindowAfter = (callId: string): void => {
+	window.name = conferenceWindowName(callId);
+};
+
 /**
  * The desktop app's bridge for its video call window, where it has one: under `RocketChatDesktop` since desktop
  * 4.18, and a global of its own before that.

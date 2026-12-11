@@ -56,7 +56,7 @@ const VideoConferenceModelMock = {
 		Object.assign(fixture, data);
 	}),
 	setStatusById: sinon.stub().resolves(),
-	find: sinon.stub().returns({ toArray: async () => [] }),
+	findActiveByPresentUserId: sinon.stub().returns({ toArray: async () => [] }),
 };
 
 const UsersMock = { findOneById: sinon.stub().resolves({ _id: 'joiner', language: 'en' }) };
@@ -114,6 +114,7 @@ describe('VideoConfService presence while in a call', () => {
 			broadcastStub,
 		);
 		PresenceMock.setActiveState.resolves(true);
+		VideoConferenceModelMock.findActiveByPresentUserId.returns({ toArray: async () => [] });
 		// The busy claim only exists for embedded providers — they are the ones with a leave/sweep to release it.
 		providerCapabilities.current = { embedded: true };
 	});
@@ -134,11 +135,46 @@ describe('VideoConfService presence while in a call', () => {
 		expect(claim).to.include({ statusDefault: UserStatus.BUSY, statusSource: 'internal', statusId: 'video-conference' });
 	});
 
+	// A second claim under the same id would displace the first, and leaving both calls would hand busy back.
+	it('does not claim busy again when they join a second call', async () => {
+		fixture = buildGroupCall([buildMember({ _id: 'host' })]);
+		VideoConferenceModelMock.findActiveByPresentUserId.returns({
+			toArray: async () => [
+				{ _id: 'call1', providerName: 'livekit' },
+				{ _id: 'call2', providerName: 'livekit' },
+			],
+		});
+
+		await service.addUser('call1', 'joiner');
+
+		expect(PresenceMock.setActiveState.called).to.be.false;
+	});
+
 	// A *claim* rather than a status: the presence service keeps whatever it displaced and hands it back, so the
 	// status someone chose before the call is the status they have after it. Ending by id is what lets a voice call's
 	// own claim end in either order relative to this one.
 	it('ends the claim by id when they leave, so their own status returns', async () => {
 		fixture = buildGroupCall([buildMember({ _id: 'other' }), buildMember({ _id: 'leaver' })]);
+
+		await service.leaveCall('leaver', 'call1');
+
+		expect(PresenceMock.endActiveState.calledWith('leaver', 'video-conference')).to.be.true;
+	});
+
+	// One claim per user, whatever the number of calls: still on a call is still busy.
+	it('keeps the claim when they leave one call and are still in another', async () => {
+		fixture = buildGroupCall([buildMember({ _id: 'other' }), buildMember({ _id: 'leaver' })]);
+		VideoConferenceModelMock.findActiveByPresentUserId.returns({ toArray: async () => [{ _id: 'call2', providerName: 'livekit' }] });
+
+		await service.leaveCall('leaver', 'call1');
+
+		expect(PresenceMock.endActiveState.called).to.be.false;
+	});
+
+	// The call being left is not a reason to stay busy, however the read happens to see it.
+	it('ends the claim when the only call they are still counted in is the one they left', async () => {
+		fixture = buildGroupCall([buildMember({ _id: 'other' }), buildMember({ _id: 'leaver' })]);
+		VideoConferenceModelMock.findActiveByPresentUserId.returns({ toArray: async () => [{ _id: 'call1', providerName: 'livekit' }] });
 
 		await service.leaveCall('leaver', 'call1');
 

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useRoomSubscriptionQuery } from './useRoomSubscriptionQuery';
 import { videoConferenceQueryKeys } from '../../../lib/queryKeys';
+import { nameCallWindowAfter } from '../lib/callWindow';
 
 /**
  * Starts the conference this window was opened for, once its preflight has been confirmed.
@@ -82,6 +83,8 @@ export const useStartConference = (rid: string) => {
 			if (joined) {
 				queryClient.setQueryData(videoConferenceQueryKeys.join(callId), joined);
 			}
+
+			nameCallWindowAfter(callId);
 
 			// Replaces this screen in history, so reloading the window — or reaching it again from anywhere else —
 			// lands on the conference rather than starting a second one.

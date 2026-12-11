@@ -565,7 +565,7 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 			// Ending the call ends it for whoever was still in it, and each of them is owed their status back. Nobody
 			// else reports their departure: the call is over, so there is no leave left to arrive. Only embedded joins
 			// claim busy in the first place, so only they have anything to give back.
-			await Promise.all(call.users.filter(isInVideoConference).map(({ _id }) => this.releaseBusyForCall(_id)));
+			await Promise.all(call.users.filter(isInVideoConference).map(({ _id }) => this.releaseBusyForCall(_id, call._id)));
 		}
 
 		if (call.type === 'direct') {
@@ -1264,13 +1264,6 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		// so for those a join must do what it always did: record the member, and nothing else.
 		const isEmbedded = this.isEmbeddedProvider(call.providerName);
 
-		// A user is in one call at a time, and this is where that becomes true rather than hoped for. A window that
-		// dies without reporting its departure — a crash, a killed tab — otherwise leaves its user counted as
-		// present forever, which both misreports them and keeps a finished call listed as occupied.
-		if (isEmbedded) {
-			await this.leaveOtherCalls(call._id, _id);
-		}
-
 		// Already in the call — nothing to record. This asks about presence, not about having joined at some
 		// point: a member who joined and left is joined-ever but absent, and returning here would leave their
 		// `leftAt` in place, reporting them as gone while they are back on the call.
@@ -1292,7 +1285,7 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		// heartbeat sweep or by the call ending, and a non-embedded call has none of those — the claim would
 		// outrank whatever status the user sets by hand, leaving them busy forever.
 		if (isEmbedded) {
-			await this.claimBusyForCall(_id);
+			await this.claimBusyForCall(_id, call._id);
 		}
 
 		// When persistent chat is in "thread" mode, auto-follow the call's chat
@@ -1426,23 +1419,6 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 
 		await VideoConferenceModel.addMemberById(callId, user);
 		return true;
-	}
-
-	private async leaveOtherCalls(callId: VideoConference['_id'], uid: IUser['_id']): Promise<void> {
-		// The status predicate names the statuses the partial index is filtered on, which is what makes it
-		// eligible. `endedAt` stays because that, not the index filter, is the liveness rule.
-		const others = await VideoConferenceModel.find(
-			{
-				_id: { $ne: callId },
-				status: { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] },
-				endedAt: { $exists: false },
-				users: { $elemMatch: { _id: uid, joined: { $ne: false }, leftAt: { $exists: false } } },
-			},
-			{ projection: { _id: 1 } },
-		).toArray();
-
-		// One at a time in practice, so the cost is a read that usually finds nothing.
-		await Promise.all(others.map(({ _id }) => this.leaveCall(uid, _id)));
 	}
 
 	/**
@@ -1589,7 +1565,7 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		if (this.isEmbeddedProvider(call.providerName)) {
 			// Out of the call, so back to whatever status they had before it. Only embedded joins claim busy,
 			// so only they have a claim to end.
-			await this.releaseBusyForCall(uid);
+			await this.releaseBusyForCall(uid, callId);
 		}
 
 		// Decide on the state we just wrote rather than the one we read, so the member who is leaving is counted
@@ -1608,10 +1584,15 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 	 * Marks the user busy for the duration of the call, without discarding the status they chose.
 	 *
 	 * A claim rather than a status: the one it displaces is stashed and handed back when the claim ends. Keyed
-	 * by id so it nests with a voice call's own claim. Never allowed to fail a join.
+	 * by id so it nests with a voice call's own claim. One per user, whatever the number of calls: claimed again
+	 * it would displace itself, and be handed back when the last call is left. Never allowed to fail a join.
 	 */
-	private async claimBusyForCall(uid: IUser['_id']): Promise<void> {
+	private async claimBusyForCall(uid: IUser['_id'], callId: VideoConference['_id']): Promise<void> {
 		try {
+			if (await this.isInAnotherEmbeddedCall(uid, callId)) {
+				return;
+			}
+
 			const user = await Users.findOneById(uid, { projection: { language: 1 } });
 			const lng = user?.language || settings.get<string>('Language') || 'en';
 
@@ -1626,9 +1607,23 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		}
 	}
 
-	/** A no-op if something with a stronger claim has taken over since. */
-	private async releaseBusyForCall(uid: IUser['_id']): Promise<void> {
+	/** Whether the user holds the busy claim for a call other than `callId`. */
+	private async isInAnotherEmbeddedCall(uid: IUser['_id'], callId: VideoConference['_id']): Promise<boolean> {
+		const calls = await VideoConferenceModel.findActiveByPresentUserId(uid).toArray();
+
+		return calls.some(({ _id, providerName }) => _id !== callId && this.isEmbeddedProvider(providerName));
+	}
+
+	/**
+	 * Hands the user's status back once `callId` was the last call they were in: the claim is one per user,
+	 * whatever the number of calls. A no-op if something with a stronger claim has taken over since.
+	 */
+	private async releaseBusyForCall(uid: IUser['_id'], callId: VideoConference['_id']): Promise<void> {
 		try {
+			if (await this.isInAnotherEmbeddedCall(uid, callId)) {
+				return;
+			}
+
 			await Presence.endActiveState(uid, this.name);
 		} catch (err) {
 			logger.warn({ msg: 'Failed to restore a user status after a call', uid, err });
@@ -1653,7 +1648,7 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 		}
 
 		if (this.isEmbeddedProvider(renewal.providerName)) {
-			await this.claimBusyForCall(uid);
+			await this.claimBusyForCall(uid, callId);
 		}
 		this.notifyConferenceUpdate(callId);
 		this.notifyVideoConfUpdate(renewal.rid, callId);
@@ -1687,7 +1682,7 @@ export class VideoConfService extends ServiceClassInternal implements IVideoConf
 					await VideoConferenceModel.setUserLeftById(call._id, uid, leftAt, 'timeout');
 					// Whoever stopped renewing is not in a call any more, whatever their client failed to say — and a
 					// status left on busy by a crashed tab is exactly the kind of thing nobody thinks to fix by hand.
-					await this.releaseBusyForCall(uid);
+					await this.releaseBusyForCall(uid, call._id);
 				}
 
 				this.notifyVideoConfUpdate(call.rid, call._id);

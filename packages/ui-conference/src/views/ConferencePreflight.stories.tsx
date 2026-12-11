@@ -96,6 +96,14 @@ export const JoiningACall: Story = {
 };
 
 /**
+ * Joining a call the reader is already in from another browser or device. A call is open in one place at a time,
+ * so the screen says where joining here leaves the other one.
+ */
+export const AlreadyInTheCallElsewhere: Story = {
+	args: { ...JoiningACall.args, heldElsewhere: true },
+};
+
+/**
  * The moment after the primary button is pressed: it goes to a spinner and stays there, because the window is
  * about to be replaced by the call and offering the button again would start a second one.
  *

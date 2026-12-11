@@ -2,13 +2,12 @@ import { useShortTimeAgo } from '@rocket.chat/ui-client';
 import type { OngoingCallsContextValue } from '@rocket.chat/ui-conference';
 import { OngoingCallsContext, useRinging } from '@rocket.chat/ui-conference';
 import { useEndpoint, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
-import { useVideoConfDismissCall, useVideoConfIncomingCalls } from '@rocket.chat/ui-video-conf';
+import { useVideoConfDismissCall, useVideoConfIncomingCalls, useVideoConfJoinCall } from '@rocket.chat/ui-video-conf';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 
 import { videoConferenceQueryKeys } from '../../../lib/queryKeys';
-import { useJoinOrSwitchCallModal } from '../hooks/useJoinOrSwitchCallModal';
 import { useJoinableCalls } from '../hooks/useJoinableCalls';
 
 /**
@@ -28,14 +27,13 @@ export const useOngoingCallsList = () => {
 	const ongoing = asked.filter((call) => call.joined || !stillRinging.has(call));
 	const declined = calls.filter((call) => !call.joined && call.declined);
 
-	// `calls` comes back whole as well as sorted: switching calls needs the one this user is already in, and a
-	// second hook fetching the same list for it also subscribed a second time to the same stream.
-	return { calls, ringing, ongoing, declined };
+	return { ringing, ongoing, declined };
 };
 
 const OngoingCallsProvider = ({ children }: { children: ReactNode }) => {
-	const { calls, ringing, ongoing, declined } = useOngoingCallsList();
-	const joinCall = useJoinOrSwitchCallModal(calls);
+	const { ringing, ongoing, declined } = useOngoingCallsList();
+	// Each call has a window of its own, so joining one leaves no other.
+	const joinCall = useVideoConfJoinCall();
 	const declineEndpoint = useEndpoint('POST', '/v1/video-conference.decline');
 	const dispatchToastMessage = useToastMessageDispatch();
 	const queryClient = useQueryClient();

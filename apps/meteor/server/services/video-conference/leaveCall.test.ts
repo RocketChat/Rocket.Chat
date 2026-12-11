@@ -39,7 +39,7 @@ const VideoConferenceModelMock = {
 	setStatusById: sinon.stub().callsFake(async (_callId: string, status: VideoConference['status']) => {
 		fixture.status = status;
 	}),
-	find: sinon.stub().returns({ toArray: async () => [] }),
+	findActiveByPresentUserId: sinon.stub().returns({ toArray: async () => [] }),
 	addMemberById: sinon.stub().resolves(),
 	setUserJoinedById: sinon.stub().resolves(),
 };
@@ -297,79 +297,45 @@ describe('leaveCall', () => {
 		});
 	});
 
-	describe('VideoConfService one call at a time', () => {
-		let clock: sinon.SinonFakeTimers;
+	// Each call has a window of its own, so being in one is no reason to be taken out of another. A window that dies
+	// without reporting its departure is the presence sweep's to notice, not the next join's.
+	describe('VideoConfService more than one call at a time', () => {
 		let service: any;
 
-		/** The conferences the model answers about, by id — a join reads the one being joined and any other it finds. */
+		/** The conferences the model answers about, by id. */
 		let calls: Record<string, VideoConference>;
 
 		beforeEach(() => {
-			clock = sinon.useFakeTimers({
-				shouldAdvanceTime: false,
-				toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'Date'],
-			});
 			service = new VideoConfService();
-			calls = {};
-			// Leaving other calls on join is part of the embedded lifecycle — a non-embedded join records the member
-			// and nothing else.
 			providerCapabilities.current = { embedded: true };
 			resetAll(
 				VideoConferenceModelMock.findOneById,
 				VideoConferenceModelMock.setUserLeftById,
-				VideoConferenceModelMock.find,
 				VideoConferenceModelMock.addMemberById,
 				VideoConferenceModelMock.setUserJoinedById,
 				UsersMock.findOneById,
 			);
+			calls = {
+				wanted: buildGroupCall([buildMember({ _id: 'host' })], { _id: 'wanted' }),
+				other: buildGroupCall([buildMember({ _id: 'joiner' })], { _id: 'other' }),
+			};
 			VideoConferenceModelMock.findOneById.callsFake(async (callId: string) => calls[callId]);
+			VideoConferenceModelMock.findActiveByPresentUserId.returns({ toArray: async () => [{ _id: 'other', providerName: 'livekit' }] });
 			UsersMock.findOneById.resolves({ _id: 'joiner', username: 'joiner.user', name: 'Joiner', avatarETag: null });
 		});
 
 		afterEach(() => {
-			clock.restore();
 			providerCapabilities.current = undefined;
 			VideoConferenceModelMock.findOneById.callsFake(async () => cloneFixture(fixture));
+			VideoConferenceModelMock.findActiveByPresentUserId.returns({ toArray: async () => [] });
 			UsersMock.findOneById.resolves(null);
 		});
 
-		/** `other` is a call this user is in, alongside the `wanted` one they are about to join. */
-		const joinWhileIn = async (other: VideoConference) => {
-			calls = { wanted: buildGroupCall([buildMember({ _id: 'host' })], { _id: 'wanted' }), [other._id]: other };
-			VideoConferenceModelMock.find.returns({ toArray: async () => [other] });
-
+		it('joins a call without leaving the one the user is already in', async () => {
 			await service.addUser('wanted', 'joiner');
-		};
-
-		// A window that dies without reporting its departure — a crash, a killed tab — leaves its user counted as
-		// present forever, which both misreports them and keeps a finished call listed as occupied. Joining anything
-		// is the moment that can be put right.
-		it('leaves the call a joining user is still counted as being in', async () => {
-			await joinWhileIn(buildGroupCall([buildMember({ _id: 'joiner' })], { _id: 'stale' }));
-
-			expect(VideoConferenceModelMock.setUserLeftById.calledWith('stale', 'joiner')).to.be.true;
-		});
-
-		it('joins the wanted call all the same', async () => {
-			await joinWhileIn(buildGroupCall([buildMember({ _id: 'joiner' })], { _id: 'stale' }));
 
 			expect(VideoConferenceModelMock.setUserJoinedById.calledWith('wanted', 'joiner')).to.be.true;
-		});
-
-		// The query is the whole rule, so it is what this asserts: another call, still running, and one this user is
-		// *present* in. Membership of a call already left is not presence in it — leaving it again would write a later
-		// `leftAt` over the real one — and an entry with no `joined` flag predates the flag and counts as present.
-		it('asks only about the calls it should leave', async () => {
-			await joinWhileIn(buildGroupCall([buildMember({ _id: 'joiner' })], { _id: 'stale' }));
-
-			const [query] = VideoConferenceModelMock.find.firstCall.args;
-			expect(query).to.deep.equal({
-				_id: { $ne: 'wanted' },
-				// The statuses name what the partial index is filtered on; `endedAt` remains the liveness rule itself.
-				status: { $in: [VideoConferenceStatus.CALLING, VideoConferenceStatus.STARTED] },
-				endedAt: { $exists: false },
-				users: { $elemMatch: { _id: 'joiner', joined: { $ne: false }, leftAt: { $exists: false } } },
-			});
+			expect(VideoConferenceModelMock.setUserLeftById.called).to.be.false;
 		});
 	});
 

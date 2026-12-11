@@ -30,6 +30,7 @@ const VideoConferenceModelMock = {
 		},
 	})),
 	setUserLeftById: sinon.stub().callsFake(markMemberLeft),
+	findActiveByPresentUserId: sinon.stub().returns({ toArray: async () => [] }),
 	setDataById: sinon.stub().callsFake(async (_callId: string, data: Partial<VideoConference>) => {
 		Object.assign(fixture, data);
 	}),
@@ -151,6 +152,7 @@ describe('VideoConfService.expirePresenceLeases', () => {
 				},
 			})),
 			setUserLeftById: sinon.stub().resolves(),
+			findActiveByPresentUserId: sinon.stub().returns({ toArray: async () => [] }),
 			setDataById: sinon.stub().resolves(),
 			setStatusById: sinon.stub().resolves(),
 		};

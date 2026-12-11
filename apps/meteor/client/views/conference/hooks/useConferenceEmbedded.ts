@@ -265,6 +265,12 @@ export const useConferenceEmbedded = (callId: string) => {
 
 	const ownMember = members.find((member) => member._id === uid);
 
+	// A membership this window made is its own, even after the call stopped under it.
+	const [joinedHere, setJoinedHere] = useState(false);
+	if (data && !joinedHere) {
+		setJoinedHere(true);
+	}
+
 	return {
 		call: describeCall(info, members, currentName, uid),
 		room: {
@@ -307,6 +313,8 @@ export const useConferenceEmbedded = (callId: string) => {
 			 * page reading that as a join that went wrong, so it asks this first.
 			 */
 			embedded: data ? data.url === '' : false,
+			/** In the call by the server's account, and never through this window: another browser or device holds it. */
+			presentElsewhere: !joinedHere && !!(ownMember && isInVideoConference(ownMember)),
 			/** Known before the join, so a provider that runs the call in here can be mounted around the preflight. */
 			providerName: info?.providerName,
 			/**
