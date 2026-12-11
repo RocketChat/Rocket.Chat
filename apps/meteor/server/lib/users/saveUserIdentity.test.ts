@@ -169,4 +169,17 @@ describe('Users - saveUserIdentity', () => {
 			setImmediateStub.restore();
 		}
 	});
+
+	it('refreshes outgoing webhooks on the new @username even when the real name is rejected after the rename', async () => {
+		stubs.findOneUserById.returns({ _id: 'valid_id', username: 'oldUsername', name: 'Old Name' });
+		stubs.validateName.returns(true);
+		stubs.setUsername.returns(true);
+		stubs.setRealName.resolves(undefined);
+		stubs.updateIntegrationsUsername.resolves({ matchedCount: 1, modifiedCount: 1 });
+
+		const result = await saveUserIdentity({ _id: 'valid_id', username: 'newUsername', name: '' });
+
+		expect(result).to.be.false;
+		expect(stubs.notifyOnIntegrationChangedByChannels.calledOnceWith(['@newUsername'])).to.be.true;
+	});
 });

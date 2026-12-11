@@ -63,7 +63,6 @@ export async function saveUserIdentity({
 	const nameChanged = previousName !== name;
 	const usernameChanged = previousUsername !== username;
 
-	let integrationsUpdated = false;
 	if (typeof rawUsername !== 'undefined' && usernameChanged) {
 		if (!validateName(username)) {
 			return false;
@@ -76,7 +75,9 @@ export async function saveUserIdentity({
 
 		if (previousUsername) {
 			const { modifiedCount } = await Integrations.updateUsername(previousUsername, username, { session });
-			integrationsUpdated = modifiedCount > 0;
+			if (modifiedCount) {
+				await onceTransactionCommitedSuccessfully(() => notifyOnIntegrationChangedByChannels([`@${username}`]), session);
+			}
 		}
 	}
 
@@ -87,10 +88,6 @@ export async function saveUserIdentity({
 	}
 
 	const updateReferences = async () => {
-		if (integrationsUpdated) {
-			void notifyOnIntegrationChangedByChannels([`@${username}`]);
-		}
-
 		if (previousUsername) {
 			const handleUpdateParams = {
 				username,
