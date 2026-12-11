@@ -38,3 +38,24 @@ export const closeCallWindow = (): void => {
 	window.close();
 	setTimeout(() => window.location.assign(_relativeToSiteRootUrl('/home')), CLOSE_GRACE);
 };
+
+const CALL_MOVED = 'rocketchat-conference-moved';
+
+type CallMovedMessage = { type: typeof CALL_MOVED; callId: string };
+
+const isCallMovedMessage = (data: unknown): data is CallMovedMessage =>
+	typeof data === 'object' && data !== null && 'type' in data && data.type === CALL_MOVED && 'callId' in data;
+
+/**
+ * Tells the window that opened this one that the call is now held somewhere else, so this window going away is
+ * not the reader leaving it.
+ */
+export const tellOpenerCallMoved = (callId: string): void => {
+	const opener: Window | null = window.opener;
+
+	opener?.postMessage({ type: CALL_MOVED, callId } satisfies CallMovedMessage, window.location.origin);
+};
+
+/** The call a window of ours said has moved, if that is what the message says. */
+export const movedCallIn = (event: MessageEvent<unknown>): string | undefined =>
+	event.origin === window.location.origin && isCallMovedMessage(event.data) ? event.data.callId : undefined;

@@ -112,3 +112,24 @@ it('does not report leaving when the app itself goes away', async () => {
 
 	expect(leave).not.toHaveBeenCalled();
 });
+
+// They are still in the call, on the device that took it over: reporting a leave would end it for them there.
+it('reports nothing for a window that said its call moved somewhere else', async () => {
+	const { watch } = renderWatch();
+	const target = fakeWindow();
+
+	act(() => watch('the-call', target));
+	act(() => {
+		window.dispatchEvent(
+			new MessageEvent('message', {
+				origin: window.location.origin,
+				data: { type: 'rocketchat-conference-moved', callId: 'the-call' },
+			}),
+		);
+	});
+
+	(target as { closed: boolean }).closed = true;
+	await settle(2_000);
+
+	expect(leave).not.toHaveBeenCalled();
+});

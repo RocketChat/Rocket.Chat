@@ -327,6 +327,21 @@ describe('joining', () => {
 		});
 	});
 
+	it('holds no session once the call is dropped, until it joins again', async () => {
+		const { result, join } = renderForJoin();
+
+		await waitFor(() => expect(result.current.room.rid).toBe('room-id'));
+		result.current.conference.join({ state: { mic: true, cam: false } });
+		await waitFor(() => expect(result.current.conference.joined).toBe(true));
+
+		await act(() => result.current.conference.drop());
+		await waitFor(() => expect(result.current.conference.joined).toBe(false));
+
+		result.current.conference.join({ state: { mic: true, cam: false } });
+		await waitFor(() => expect(result.current.conference.joined).toBe(true));
+		expect(join).toHaveBeenCalledTimes(2);
+	});
+
 	it('says who may name the call', async () => {
 		const { result } = renderForJoin();
 
