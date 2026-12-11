@@ -119,7 +119,16 @@ export class OutboundChatStates {
 	 * occupants: no `<paused/>` follows, and their next typing in that room sends `<composing/>` again (chat-states R18).
 	 */
 	memberLeft(target: Extract<ChatStateTarget, { kind: 'room' }>): void {
-		const key = keyOf(target);
+		let key: string;
+		try {
+			key = keyOf(target);
+		} catch (error) {
+			// Reporting for a target whose JIDs name no one throws, so nothing was ever recorded for it
+			if (error instanceof InvalidJidError) {
+				return;
+			}
+			throw error;
+		}
 		this.lastSent.delete(key);
 		this.cancelWait(key);
 	}

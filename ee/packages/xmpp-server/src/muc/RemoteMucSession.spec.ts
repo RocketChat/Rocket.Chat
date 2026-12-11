@@ -3,9 +3,11 @@ import type Element from 'ltx/lib/Element';
 
 import { RemoteMucSession } from './RemoteMucSession';
 import type { RemoteMucSessionDeps } from './RemoteMucSession';
+import { OutboundChatStates } from '../chatstates/OutboundChatStates';
 
 const NS_MUC = 'http://jabber.org/protocol/muc';
 const NS_CORRECT = 'urn:xmpp:message-correct:0';
+const NS_CHATSTATES = 'http://jabber.org/protocol/chatstates';
 
 const p = (xmlString: string): Element => parse(xmlString) as unknown as Element;
 
@@ -18,11 +20,13 @@ const createSession = (overrides: Partial<RemoteMucSessionDeps> = {}): { session
 		send: async (stanza) => {
 			sent.push(stanza);
 		},
+		chatStates: new OutboundChatStates({ enabled: true, sendPaused: () => undefined }),
 		onJoined: () => undefined,
 		onJoinFailed: () => undefined,
 		onOccupantJoined: () => undefined,
 		onOccupantLeft: () => undefined,
 		onMessage: () => undefined,
+		onChatState: () => undefined,
 		...overrides,
 	});
 	return { session, sent };
@@ -55,6 +59,75 @@ describe('RemoteMucSession', () => {
 
 		expect(sent[0].attrs).toMatchObject({ to: 'team@conference.remote.tld', type: 'groupchat', id: 'm2' });
 		expect(sent[0].getChild('replace', NS_CORRECT)?.attrs.id).toBe('m1');
+	});
+
+	it('puts active on a message to the remote room (R11)', async () => {
+		const { session, sent } = createSession();
+
+		await session.sendMessage({ body: 'hi', id: 'm1' });
+
+		expect(sent.map((stanza) => stanza.toString())).toEqual([
+			`<message from="alice@rc.tld/rocketchat" to="team@conference.remote.tld" type="groupchat" id="m1"><body>hi</body><active xmlns="${NS_CHATSTATES}"/></message>`,
+		]);
+	});
+
+	it("sends the member's chat state alone from their occupant JID, once per change (R7)", async () => {
+		const { session, sent } = createSession();
+
+		await session.reportActivity({ typing: true });
+		await session.reportActivity({ typing: true });
+		await session.reportActivity({ typing: false });
+
+		expect(sent.map((stanza) => stanza.toString())).toEqual([
+			`<message from="alice@rc.tld/rocketchat" to="team@conference.remote.tld" type="groupchat"><composing xmlns="${NS_CHATSTATES}"/></message>`,
+			`<message from="alice@rc.tld/rocketchat" to="team@conference.remote.tld" type="groupchat"><paused xmlns="${NS_CHATSTATES}"/></message>`,
+		]);
+	});
+
+	it("ends the member's chat session when they leave or their join fails, so their next typing sends composing again (R17)", async () => {
+		const chatStates = new OutboundChatStates({ enabled: true, sendPaused: () => undefined });
+		const typeThenEnd = async (end: (session: RemoteMucSession) => Promise<void>) => {
+			const { session, sent } = createSession({ chatStates });
+			await session.join();
+			await session.reportActivity({ typing: true });
+			await end(session);
+			return sent.filter((stanza) => stanza.name === 'message').map((stanza) => stanza.getChildElements()[0]?.name);
+		};
+
+		const left = await typeThenEnd((session) => session.leave());
+		const refused = await typeThenEnd(async (session) =>
+			session.handlePresence(
+				p(
+					"<presence from='team@conference.remote.tld/alice' type='error'><error type='cancel'><conflict xmlns='urn:ietf:params:xml:ns:xmpp-stanzas'/></error></presence>",
+				),
+			),
+		);
+		const afterwards = await typeThenEnd(async () => undefined);
+		chatStates.dispose();
+
+		expect([left, refused, afterwards]).toEqual([['composing'], ['composing'], ['composing']]);
+	});
+
+	it('reports a chat state alone and the one on a message, from any nick but its own (R10)', () => {
+		const onMessage = jest.fn();
+		const onChatState = jest.fn();
+		const { session } = createSession({ onMessage, onChatState });
+
+		session.handleMessage(
+			p(`<message from='team@conference.remote.tld/bob' type='groupchat'><composing xmlns='${NS_CHATSTATES}'/></message>`),
+		);
+		session.handleMessage(
+			p(
+				`<message from='team@conference.remote.tld/bob' type='groupchat' id='m1'><body>hi</body><active xmlns='${NS_CHATSTATES}'/></message>`,
+			),
+		);
+		session.handleMessage(
+			p(`<message from='team@conference.remote.tld/alice' type='groupchat'><composing xmlns='${NS_CHATSTATES}'/></message>`),
+		);
+		session.handleMessage(p("<message from='team@conference.remote.tld/bob' type='groupchat'><x xmlns='jabber:x:event'/></message>"));
+
+		expect(onChatState.mock.calls.map(([event]) => [event.fromNick, event.chatState])).toEqual([['bob', 'composing']]);
+		expect(onMessage.mock.calls.map(([event]) => [event.fromNick, event.body, event.chatState])).toEqual([['bob', 'hi', 'active']]);
 	});
 
 	it('reports the message a received correction replaces', () => {

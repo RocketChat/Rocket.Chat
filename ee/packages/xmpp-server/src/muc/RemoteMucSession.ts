@@ -1,9 +1,12 @@
 import type Element from 'ltx/lib/Element';
 
+import type { ChatStateTarget, OutboundChatStates } from '../chatstates/OutboundChatStates';
 import type { MucRemoteOccupant } from '../events';
 import { MUC_STATUS, splitOccupantJid } from './stanzas';
 import { normalizeRoomJid } from '../jid/normalize';
 import { xml } from '../xml/build';
+import { buildChatState, parseChatState } from '../xml/chatStates';
+import type { ChatState } from '../xml/chatStates';
 import { buildReplace, parseReplaceId } from '../xml/correction';
 import { NS_MUC, NS_MUC_USER, NS_OCCUPANT_ID, NS_SID } from '../xml/namespaces';
 
@@ -19,6 +22,8 @@ export type RemoteMucSessionDeps = {
 	/** Caps the discussion history the room replays on join; omitted leaves it to the room's default. */
 	maxHistoryStanzas?: number;
 	send: (stanza: Element) => Promise<void>;
+	/** Decides the chat states that the member's activity and messages carry, across every room and DM. */
+	chatStates: Pick<OutboundChatStates, 'reportActivity' | 'sendingMessage' | 'memberLeft'>;
 	onJoined: (occupants: MucRemoteOccupant[]) => void;
 	onJoinFailed: (condition: string) => void;
 	onOccupantJoined: (occupant: MucRemoteOccupant) => void;
@@ -31,8 +36,10 @@ export type RemoteMucSessionDeps = {
 		senderId?: string;
 		occupantId?: string;
 		replaceId?: string;
+		chatState?: ChatState;
 		raw: Element;
 	}) => void;
+	onChatState: (params: { fromNick: string; chatState: ChatState; raw: Element }) => void;
 };
 
 /** The client side of joining a MUC hosted on a remote server, on behalf of a local Rocket.Chat user. */
@@ -45,6 +52,10 @@ export class RemoteMucSession {
 
 	get roomJid(): string {
 		return this.deps.roomJid;
+	}
+
+	get nick(): string {
+		return this.deps.nick;
 	}
 
 	/** The real JID the room disclosed for the occupant now holding `nick`, if it disclosed one to this session. */
@@ -67,19 +78,36 @@ export class RemoteMucSession {
 
 	async leave(): Promise<void> {
 		this.state = 'leaving';
+		this.endChatSession();
 		await this.deps.send(xml('presence', { from: this.occupantJid, to: `${this.deps.roomJid}/${this.deps.nick}`, type: 'unavailable' }));
 		this.state = 'closed';
 	}
 
+	/** Sends a message with a body to the room, with the chat state the member's messages carry (chat-states R11). */
 	async sendMessage(params: { body: string; id?: string; replaceId?: string }): Promise<void> {
+		const chatState = this.deps.chatStates.sendingMessage(this.chatStateTarget);
 		await this.deps.send(
 			xml(
 				'message',
 				{ from: this.occupantJid, to: this.deps.roomJid, type: 'groupchat', id: params.id },
 				xml('body', {}, params.body),
 				buildReplace(params.replaceId),
+				chatState && buildChatState(chatState),
 			),
 		);
+	}
+
+	/** Sends the room the chat state, if any, that the member's activity calls for (chat-states R7). */
+	async reportActivity({ typing }: { typing: boolean }): Promise<void> {
+		const chatState = this.deps.chatStates.reportActivity(this.chatStateTarget, { typing });
+		if (chatState) {
+			await this.sendChatState(chatState);
+		}
+	}
+
+	/** Sends the `<paused/>` that ends the member's `<composing/>` once they stop reporting typing (chat-states R18). */
+	sendPaused(): Promise<void> {
+		return this.sendChatState('paused');
 	}
 
 	handlePresence(presence: Element): void {
@@ -91,6 +119,7 @@ export class RemoteMucSession {
 		if (presence.attrs.type === 'error') {
 			if (this.state === 'joining') {
 				this.state = 'closed';
+				this.endChatSession();
 				this.deps.onJoinFailed(presence.getChild('error')?.getChildElements()[0]?.name ?? 'unknown');
 			}
 			return;
@@ -124,12 +153,16 @@ export class RemoteMucSession {
 
 	handleMessage(message: Element): void {
 		const [roomJid, nick] = splitOccupantJid(message.attrs.from ?? '');
-		const body = message.getChildText('body');
-		if (roomJid !== this.deps.roomJid || !nick || !body) {
+		const isOwnReflection = nick === this.deps.nick;
+		if (roomJid !== this.deps.roomJid || !nick || isOwnReflection) {
 			return;
 		}
-		const isOwnReflection = nick === this.deps.nick;
-		if (isOwnReflection) {
+		const body = message.getChildText('body');
+		const chatState = parseChatState(message);
+		if (!body) {
+			if (chatState) {
+				this.deps.onChatState({ fromNick: nick, chatState, raw: message });
+			}
 			return;
 		}
 		const originId = message.getChild('origin-id', NS_SID)?.attrs.id ?? message.attrs.id;
@@ -141,6 +174,7 @@ export class RemoteMucSession {
 			senderId: message.attrs.id,
 			occupantId: message.getChild('occupant-id', NS_OCCUPANT_ID)?.attrs.id,
 			replaceId: parseReplaceId(message),
+			chatState,
 			raw: message,
 		});
 	}
@@ -160,5 +194,19 @@ export class RemoteMucSession {
 	markStale(): void {
 		this.state = 'closed';
 		this.occupants.clear();
+		this.endChatSession();
+	}
+
+	private get chatStateTarget(): Extract<ChatStateTarget, { kind: 'room' }> {
+		return { kind: 'room', memberJid: this.deps.localBareJid, roomJid: this.deps.roomJid };
+	}
+
+	private async sendChatState(chatState: ChatState): Promise<void> {
+		await this.deps.send(xml('message', { from: this.occupantJid, to: this.deps.roomJid, type: 'groupchat' }, buildChatState(chatState)));
+	}
+
+	/** Once the session ends, the member's next typing in the room starts a new chat session there (chat-states R17). */
+	private endChatSession(): void {
+		this.deps.chatStates.memberLeft(this.chatStateTarget);
 	}
 }

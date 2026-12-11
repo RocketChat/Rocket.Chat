@@ -37,10 +37,11 @@ export type SendPresenceParams = {
 	status?: string;
 };
 export type SubscriptionType = 'subscribe' | 'subscribed' | 'unsubscribe' | 'unsubscribed';
-/** A report of a local user's activity in a DM or a hosted room, with or without typing. */
+/** A report of a local user's activity in a DM, a hosted room or a remote room, with or without typing. */
 export type ActivityReport =
 	| { kind: 'dm'; userJid: string; partnerJid: string; typing: boolean }
-	| { kind: 'host-muc'; roomId: string; nick: string; typing: boolean };
+	| { kind: 'host-muc'; roomId: string; nick: string; typing: boolean }
+	| { kind: 'remote-muc'; localJid: string; roomJid: string; typing: boolean };
 
 /** Public entrypoint of the protocol core: runs S2S, hosted and remote MUC, and reports everything as typed events. */
 export class XMPPServer {
@@ -166,11 +167,18 @@ export class XMPPServer {
 		this.chatStates.setEnabled(enabled);
 	}
 
-	/** Sends the chat state, if any, that a local user's activity calls for (chat-states R1, R7, R16, R18). */
+	/**
+	 * Sends the chat state, if any, that a local user's activity calls for (chat-states R1, R7, R16, R18).
+	 * A remote-room member without a session sends none and is not joined for it (chat-states R7).
+	 */
 	async reportActivity(report: ActivityReport): Promise<void> {
 		this.assertRunning();
 		if (report.kind === 'host-muc') {
 			this.muc.getRoom(report.roomId)?.reportLocalActivity(report);
+			return;
+		}
+		if (report.kind === 'remote-muc') {
+			await this.remoteMucSessions.get(this.remoteKey(report.localJid, report.roomJid))?.reportActivity(report);
 			return;
 		}
 		const { typing, ...target } = report;
@@ -279,6 +287,7 @@ export class XMPPServer {
 			nick: params.nick,
 			maxHistoryStanzas: params.maxHistoryStanzas,
 			send: (stanza) => this.send(stanza),
+			chatStates: this.chatStates,
 			onJoined: (occupants) =>
 				this.emitter.emit('muc.remoteJoined', { roomJid: params.roomJid, localJid: params.localJid, nick: params.nick, occupants }),
 			onJoinFailed: (condition) => {
@@ -287,12 +296,23 @@ export class XMPPServer {
 			},
 			onOccupantJoined: (occupant) => this.emitter.emit('muc.remoteOccupantJoined', { roomJid: params.roomJid, occupant }),
 			onOccupantLeft: (nick) => this.emitter.emit('muc.remoteOccupantLeft', { roomJid: params.roomJid, nick }),
-			onMessage: (msg) =>
+			onMessage: ({ chatState, ...msg }) =>
 				this.emitter.emit('muc.remoteMessage', {
 					roomJid: params.roomJid,
 					...msg,
 					fromJid: this.disclosedRemoteOccupantJid(params.roomJid, msg.fromNick),
+					chatState: this.isOwnMembersNick(params.roomJid, msg.fromNick) ? undefined : chatState,
 				}),
+			onChatState: (chatState) => {
+				if (this.isOwnMembersNick(params.roomJid, chatState.fromNick)) {
+					return;
+				}
+				this.emitter.emit('muc.remoteChatState', {
+					roomJid: params.roomJid,
+					...chatState,
+					fromJid: this.disclosedRemoteOccupantJid(params.roomJid, chatState.fromNick),
+				});
+			},
 		});
 		this.remoteMucSessions.set(key, session);
 		try {
@@ -301,6 +321,7 @@ export class XMPPServer {
 			// A join that never reached the room holds no place in it, so the next attempt starts over
 			if (this.remoteMucSessions.get(key) === session) {
 				this.remoteMucSessions.delete(key);
+				session.markStale();
 			}
 			throw error;
 		}
@@ -343,8 +364,7 @@ export class XMPPServer {
 	 * Never a JID on our own domains: their users only ever speak in the room through us.
 	 */
 	private disclosedRemoteOccupantJid(roomJid: string, nick: string): string | undefined {
-		const realJid = [...this.remoteMucSessions.values()]
-			.filter((session) => session.roomJid === roomJid)
+		const realJid = this.remoteMucSessionsIn(roomJid)
 			.map((session) => session.realJidOf(nick))
 			.find(Boolean);
 		if (!realJid) {
@@ -357,6 +377,15 @@ export class XMPPServer {
 		} catch {
 			return undefined;
 		}
+	}
+
+	/** Whether one of our members' sessions in the remote room holds `nick`, so that member's typing is shown locally already (chat-states R10). */
+	private isOwnMembersNick(roomJid: string, nick: string): boolean {
+		return this.remoteMucSessionsIn(roomJid).some((session) => session.nick === nick);
+	}
+
+	private remoteMucSessionsIn(roomJid: string): RemoteMucSession[] {
+		return [...this.remoteMucSessions.values()].filter((session) => session.roomJid === roomJid);
 	}
 
 	/** Keys a remote room session so that every spelling of the room's JID finds it. */
@@ -380,6 +409,13 @@ export class XMPPServer {
 	private sendPaused(target: ChatStateTarget): void {
 		if (target.kind === 'dm') {
 			this.reply(this.buildDirectChatState(target.userJid, target.partnerJid, 'paused'));
+			return;
+		}
+		const remoteSession = this.remoteMucSessions.get(this.remoteKey(target.memberJid, target.roomJid));
+		if (remoteSession) {
+			remoteSession.sendPaused().catch((error: Error) => {
+				this.logger.debug({ err: error, roomJid: target.roomJid }, 'Failed to send paused to a remote room');
+			});
 			return;
 		}
 		this.muc.sendLocalPaused(target);

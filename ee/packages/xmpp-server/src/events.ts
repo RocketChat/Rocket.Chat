@@ -96,6 +96,17 @@ export type XMPPServerEventMap = {
 		/** The XEP-0421 id that tells apart occupants who held the same nick. */
 		occupantId?: string;
 		replaceId?: string;
+		/** Never set on a message from any of our members' nicks, whose typing is shown locally already (chat-states R10). */
+		chatState?: ChatState;
+		raw: Element;
+	};
+	/** A `groupchat` without a body from a remote room that carries exactly one chat state, from a nick none of our members' sessions holds. */
+	'muc.remoteChatState': {
+		roomJid: string;
+		fromNick: string;
+		/** As on `muc.remoteMessage`. */
+		fromJid?: string;
+		chatState: ChatState;
 		raw: Element;
 	};
 	'muc.remoteSessionLost': { roomJid: string; localJid: string };

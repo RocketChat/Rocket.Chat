@@ -65,6 +65,18 @@ const hostTeam = async ({ server, sent, receive }: Awaited<ReturnType<typeof sta
 const sendToTeam = (server: XMPPServer, id: string, replaceId?: string) =>
 	server.mucBroadcastMessage({ roomId: ROOM_ID, fromNick: 'alice', body: `text of ${id}`, id, replaceId });
 
+const REMOTE_ROOM = 'team@conference.remote.tld';
+const inRemoteTeam = { kind: 'remote-muc', localJid: 'alice@a.localhost', roomJid: REMOTE_ROOM } as const;
+
+/** Joins a local member into a remote room under their username, and forgets the join it sent. */
+const joinRemoteTeam = async ({ server, sent }: Awaited<ReturnType<typeof startCapturing>>, localJid = 'alice@a.localhost') => {
+	await server.mucJoinRemoteRoom({ localJid, roomJid: REMOTE_ROOM, nick: localJid.split('@')[0] });
+	sent.length = 0;
+};
+
+const sendToRemoteTeam = (server: XMPPServer, id: string, replaceId?: string) =>
+	server.mucSendToRemoteRoom({ localJid: 'alice@a.localhost', roomJid: REMOTE_ROOM, body: `text of ${id}`, id, replaceId });
+
 describe('XMPPServer lifecycle', () => {
 	it('derives the MUC domain from the configured subdomain', () => {
 		const server = makeServer();
@@ -125,6 +137,17 @@ describe('XMPPServer remote rooms', () => {
 		await server.mucJoinRemoteRoom(join);
 		expect(server.hasRemoteMucSession(join)).toBe(true);
 		await server.stop();
+	});
+
+	it('ends a session whose room JID names no room when it stops (remote-muc R4)', async () => {
+		const { server } = await startCapturing();
+		const noRoom = { ...join, roomJid: 'conference.remote.tld' };
+		await server.mucJoinRemoteRoom(noRoom);
+
+		await server.stop();
+
+		expect(server.isRunning).toBe(false);
+		expect(server.hasRemoteMucSession(noRoom)).toBe(false);
 	});
 
 	it('keeps no session when the join cannot be sent, so the next join tries again (remote-muc R5)', async () => {
@@ -188,35 +211,46 @@ describe('XMPPServer chat states in DMs', () => {
 		await server.stop();
 	});
 
-	it('puts no chat state on a DM or hosted-room message while chat states are off (R12)', async () => {
+	it('puts no chat state on a DM, hosted-room or remote-room message while chat states are off (R12)', async () => {
 		const capturing = await startCapturing({ chatStatesEnabled: false });
 		const { server, sent } = capturing;
 		await hostTeam(capturing);
+		await joinRemoteTeam(capturing);
 
 		await server.reportActivity({ ...toBob, typing: true });
 		await server.reportActivity({ ...inTeam, typing: true });
+		await server.reportActivity({ ...inRemoteTeam, typing: true });
 		await server.sendChatMessage(message('m1'));
 		await server.sendChatMessage(message('m2', 'm1'));
 		sendToTeam(server, 'r1');
 		sendToTeam(server, 'r2', 'r1');
+		await sendToRemoteTeam(server, 'x1');
+		await sendToRemoteTeam(server, 'x2', 'x1');
 		server.setChatStatesEnabled(true);
 		await server.sendChatMessage(message('m3'));
 		sendToTeam(server, 'r3');
+		await sendToRemoteTeam(server, 'x3');
 		server.setChatStatesEnabled(false);
 		await server.reportActivity({ ...toBob, typing: true });
 		await server.reportActivity({ ...inTeam, typing: true });
+		await server.reportActivity({ ...inRemoteTeam, typing: true });
 		await server.sendChatMessage(message('m4'));
 		sendToTeam(server, 'r4', 'r3');
+		await sendToRemoteTeam(server, 'x4', 'x3');
 
 		expect(sent.map((stanza) => [stanza.attrs.id, parseChatState(stanza) ?? null])).toEqual([
 			['m1', null],
 			['m2', null],
 			['r1', null],
 			['r2', null],
+			['x1', null],
+			['x2', null],
 			['m3', 'active'],
 			['r3', 'active'],
+			['x3', 'active'],
 			['m4', null],
 			['r4', null],
+			['x4', null],
 		]);
 		await server.stop();
 	});
@@ -303,19 +337,24 @@ describe('XMPPServer chat states in DMs', () => {
 });
 
 describe('XMPPServer chat states in hosted rooms', () => {
-	it("puts active on a member's correction in a hosted room (R11)", async () => {
+	it("puts active on a member's correction in a hosted room and in a remote room (R11)", async () => {
 		const capturing = await startCapturing();
 		const { server, sent } = capturing;
 		await hostTeam(capturing);
+		await joinRemoteTeam(capturing);
 
 		sendToTeam(server, 'm1');
 		sendToTeam(server, 'm2', 'm1');
+		await sendToRemoteTeam(server, 'x1');
+		await sendToRemoteTeam(server, 'x2', 'x1');
 
 		expect(
 			sent.map((stanza) => [stanza.attrs.to, stanza.attrs.id, stanza.getChild('replace', NS_CORRECT)?.attrs.id, parseChatState(stanza)]),
 		).toEqual([
 			[OCCUPANT, 'm1', undefined, 'active'],
 			[OCCUPANT, 'm2', 'm1', 'active'],
+			[REMOTE_ROOM, 'x1', undefined, 'active'],
+			[REMOTE_ROOM, 'x2', 'x1', 'active'],
 		]);
 		await server.stop();
 	});
@@ -377,6 +416,123 @@ describe('XMPPServer chat states in hosted rooms', () => {
 			expect(sent.map((stanza) => [stanza.name, stanza.attrs.type, parseChatState(stanza) ?? null])).toEqual([
 				['message', 'groupchat', 'composing'],
 				['presence', 'unavailable', null],
+			]);
+			await server.stop();
+		});
+	});
+});
+
+describe('XMPPServer chat states in remote rooms', () => {
+	const FROM_ALICE = 'alice@a.localhost/rocketchat';
+	const fromRoom = (nick: string, child: string, to = FROM_ALICE) =>
+		`<message from='${REMOTE_ROOM}/${nick}' to='${to}' type='groupchat'>${child}</message>`;
+
+	it("sends a member's chat state to the remote room from their session (R7)", async () => {
+		const capturing = await startCapturing();
+		const { server, sent } = capturing;
+		await joinRemoteTeam(capturing);
+
+		await server.reportActivity({ ...inRemoteTeam, typing: true });
+		await server.reportActivity({ ...inRemoteTeam, typing: true });
+		await server.reportActivity({ ...inRemoteTeam, typing: false });
+
+		expect(sent.map((stanza) => stanza.toString())).toEqual([
+			`<message from="${FROM_ALICE}" to="${REMOTE_ROOM}" type="groupchat"><composing xmlns="${NS_CHATSTATES}"/></message>`,
+			`<message from="${FROM_ALICE}" to="${REMOTE_ROOM}" type="groupchat"><paused xmlns="${NS_CHATSTATES}"/></message>`,
+		]);
+		await server.stop();
+	});
+
+	it('sends no chat state for a remote-room member without a session, and does not join (R7)', async () => {
+		const capturing = await startCapturing();
+		const { server, sent } = capturing;
+		const carol = { ...inRemoteTeam, localJid: 'carol@a.localhost' };
+
+		await server.reportActivity({ ...carol, typing: true });
+
+		expect(sent).toEqual([]);
+		expect(server.hasRemoteMucSession(carol)).toBe(false);
+
+		// Nothing was recorded for her either: once she has a session, her typing goes out
+		await joinRemoteTeam(capturing, carol.localJid);
+		await server.reportActivity({ ...carol, typing: true });
+		await server.reportActivity({ ...carol, typing: false });
+
+		expect(sent.map((stanza) => [stanza.attrs.from, parseChatState(stanza)])).toEqual([
+			['carol@a.localhost/rocketchat', 'composing'],
+			['carol@a.localhost/rocketchat', 'paused'],
+		]);
+		await server.stop();
+	});
+
+	it("ignores a chat state the remote room reflects from any of our members' nicks (R10)", async () => {
+		const capturing = await startCapturing();
+		const { server, receive } = capturing;
+		await joinRemoteTeam(capturing);
+		await joinRemoteTeam(capturing, 'carol@a.localhost');
+		const chatStates: unknown[] = [];
+		const messages: unknown[] = [];
+		server.on('muc.remoteChatState', ({ raw: _raw, ...event }) => chatStates.push(event));
+		server.on('muc.remoteMessage', ({ fromNick, body, chatState }) => messages.push({ fromNick, body, chatState }));
+
+		receive(
+			`<presence from='${REMOTE_ROOM}/dave' to='${FROM_ALICE}'><x xmlns='http://jabber.org/protocol/muc#user'><item jid='dave@b.localhost/pc' affiliation='member' role='participant'/></x></presence>`,
+		);
+		for (const nick of ['alice', 'carol', 'dave']) {
+			receive(fromRoom(nick, `<composing xmlns='${NS_CHATSTATES}'/>`));
+			receive(fromRoom(nick, `<body>hi from ${nick}</body><active xmlns='${NS_CHATSTATES}'/>`));
+		}
+
+		expect(chatStates).toEqual([{ roomJid: REMOTE_ROOM, fromNick: 'dave', fromJid: 'dave@b.localhost', chatState: 'composing' }]);
+		// Our own reflection is skipped as remote-muc R9 says; another member's message still reaches deduplication, without its chat state
+		expect(messages).toEqual([
+			{ fromNick: 'carol', body: 'hi from carol', chatState: undefined },
+			{ fromNick: 'dave', body: 'hi from dave', chatState: 'active' },
+		]);
+		await server.stop();
+	});
+
+	describe('with the 15-second wait', () => {
+		beforeEach(() => {
+			jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+		});
+
+		afterEach(() => {
+			jest.useRealTimers();
+		});
+
+		it("sends a member's paused to the remote room from their session (R18)", async () => {
+			const capturing = await startCapturing();
+			const { server, sent } = capturing;
+			await joinRemoteTeam(capturing);
+
+			await server.reportActivity({ ...inRemoteTeam, typing: true });
+			jest.advanceTimersByTime(15_000);
+
+			expect(sent.map((stanza) => stanza.toString())).toEqual([
+				`<message from="${FROM_ALICE}" to="${REMOTE_ROOM}" type="groupchat"><composing xmlns="${NS_CHATSTATES}"/></message>`,
+				`<message from="${FROM_ALICE}" to="${REMOTE_ROOM}" type="groupchat"><paused xmlns="${NS_CHATSTATES}"/></message>`,
+			]);
+			await server.stop();
+		});
+
+		it("forgets a member's last state and wait when they leave the remote room, so their typing once back sends composing (R17, R18)", async () => {
+			const capturing = await startCapturing();
+			const { server, sent } = capturing;
+			await joinRemoteTeam(capturing);
+
+			await server.reportActivity({ ...inRemoteTeam, typing: true });
+			await server.mucLeaveRemoteRoom(inRemoteTeam);
+			jest.advanceTimersByTime(10_000);
+			await server.mucJoinRemoteRoom({ ...inRemoteTeam, nick: 'alice' });
+			await server.reportActivity({ ...inRemoteTeam, typing: true });
+			jest.advanceTimersByTime(10_000);
+
+			expect(sent.map((stanza) => [stanza.name, stanza.attrs.type, parseChatState(stanza) ?? null])).toEqual([
+				['message', 'groupchat', 'composing'],
+				['presence', 'unavailable', null],
+				['presence', undefined, null],
+				['message', 'groupchat', 'composing'],
 			]);
 			await server.stop();
 		});
