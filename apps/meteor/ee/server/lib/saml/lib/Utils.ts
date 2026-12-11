@@ -173,22 +173,54 @@ export class SAMLUtils {
 			}
 		}
 
-		state = state
-			.split('&')
-			.map((segment) => segment.replace(/^(provider|loginClient)%3D/i, '$1='))
-			.join('&');
+		const normalizeParameterNames = (value: string): string =>
+			value
+				.split('&')
+				.map((segment) => segment.replace(/^(provider|loginClient)%3D/i, '$1='))
+				.join('&');
 
-		if (state.startsWith('provider=') || state.startsWith('loginClient=')) {
-			const params = new URLSearchParams(state);
-			if (params.has('provider') && params.has('loginClient')) {
-				const provider = params.get('provider') ?? undefined;
-				const loginClient = params.get('loginClient');
+		state = normalizeParameterNames(state);
+		let params = new URLSearchParams(state);
+		if (params.has('provider') && params.has('loginClient')) {
+			const provider = params.get('provider') ?? undefined;
+			const loginClient = params.get('loginClient');
+
+			if (this.isSupportedLoginClient(loginClient)) {
+				return { provider, loginClient };
+			}
+
+			const stateWithRecoveredProvider = state.replace(
+				/(loginClient=(?:mobile|desktop))%26(?=provider(?:%3D|=))/i,
+				'$1&',
+			);
+			if (stateWithRecoveredProvider !== state) {
+				params = new URLSearchParams(normalizeParameterNames(stateWithRecoveredProvider));
+				const recoveredLoginClient = params.get('loginClient');
 
 				return {
-					provider,
-					loginClient: this.isSupportedLoginClient(loginClient) ? loginClient : undefined,
+					provider: params.get('provider') ?? undefined,
+					loginClient: this.isSupportedLoginClient(recoveredLoginClient) ? recoveredLoginClient : undefined,
 				};
 			}
+
+			if (state.includes('&')) {
+				return { provider, loginClient: undefined };
+			}
+		}
+
+		state = state.replace(/%26(?=(?:provider|loginClient)(?:%3D|=))/gi, '&');
+		params = new URLSearchParams(normalizeParameterNames(state));
+		if (params.has('provider') && params.has('loginClient')) {
+			const loginClient = params.get('loginClient');
+
+			return {
+				provider: params.get('provider') ?? undefined,
+				loginClient: this.isSupportedLoginClient(loginClient) ? loginClient : undefined,
+			};
+		}
+
+		if (state !== relayState && state.startsWith('provider=')) {
+			return { provider: params.get('provider') ?? undefined };
 		}
 
 		return { provider: relayState };

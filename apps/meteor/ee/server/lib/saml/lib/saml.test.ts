@@ -1178,6 +1178,39 @@ describe('SAML', () => {
 					provider: 'test-sp',
 					loginClient: 'mobile',
 				});
+				expect(SAMLUtils.decodeAuthorizeRelayState('provider%3Da%2Bb&loginClient%3Dmobile')).to.be.deep.equal({
+					provider: 'a+b',
+					loginClient: 'mobile',
+				});
+			});
+
+			it('should decode provider-only encoded RelayState values', () => {
+				expect(SAMLUtils.decodeAuthorizeRelayState(encodeURIComponent('provider=test-sp'))).to.be.deep.equal({
+					provider: 'test-sp',
+				});
+				expect(SAMLUtils.decodeAuthorizeRelayState('provider%3Dtest-sp')).to.be.deep.equal({ provider: 'test-sp' });
+			});
+
+			it('should decode loginClient after a partially encoded parameter separator', () => {
+				expect(SAMLUtils.decodeAuthorizeRelayState('provider=test-sp%26loginClient=mobile')).to.be.deep.equal({
+					provider: 'test-sp',
+					loginClient: 'mobile',
+				});
+				expect(SAMLUtils.decodeAuthorizeRelayState('provider=x&loginClient=mobile%26provider%3Dy')).to.be.deep.equal({
+					provider: 'x',
+					loginClient: 'mobile',
+				});
+			});
+
+			it('should preserve encoded ampersands that are part of a parameter value', () => {
+				expect(SAMLUtils.decodeAuthorizeRelayState('provider=value%26custom%3Dpart&loginClient=mobile')).to.be.deep.equal({
+					provider: 'value&custom=part',
+					loginClient: 'mobile',
+				});
+			});
+
+			it('should preserve malformed encoded RelayState values', () => {
+				expect(SAMLUtils.decodeAuthorizeRelayState('provider%3Dtest%')).to.be.deep.equal({ provider: 'provider%3Dtest%' });
 			});
 
 			it('should drop an unexpected loginClient echoed back in a compound RelayState', () => {
@@ -1190,6 +1223,18 @@ describe('SAML', () => {
 			it('should preserve providers containing URL-special characters', () => {
 				const encoded = SAMLUtils.encodeAuthorizeRelayState('a b&c=d', 'mobile');
 				expect(SAMLUtils.decodeAuthorizeRelayState(encoded)).to.be.deep.equal({ provider: 'a b&c=d', loginClient: 'mobile' });
+			});
+
+			it('should round-trip providers containing recognized parameter text', () => {
+				for (const provider of ['a&loginClient=web', 'a&provider=other']) {
+					const encoded = SAMLUtils.encodeAuthorizeRelayState(provider, 'mobile');
+					expect(SAMLUtils.decodeAuthorizeRelayState(encoded)).to.be.deep.equal({ provider, loginClient: 'mobile' });
+				}
+			});
+
+			it('should interpret unescaped plus signs as spaces in form-encoded RelayState', () => {
+				const encoded = encodeURIComponent('provider=a+b&loginClient=mobile');
+				expect(SAMLUtils.decodeAuthorizeRelayState(encoded)).to.be.deep.equal({ provider: 'a b', loginClient: 'mobile' });
 			});
 		});
 	});
