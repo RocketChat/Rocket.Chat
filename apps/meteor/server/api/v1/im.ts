@@ -20,6 +20,7 @@ import {
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
+import { escapeRegExp } from '@rocket.chat/tools';
 import type { FindOptions } from 'mongodb';
 
 import { canAccessRoomIdAsync } from '../../lib/authorization/canAccessRoom';
@@ -477,7 +478,7 @@ const dmFilesAction = <Path extends string>(_path: Path): TypedAction<typeof dmF
 
 		const filter = {
 			rid: room._id,
-			...(name ? { name: { $regex: name || '', $options: 'i' } } : {}),
+			...(name ? { name: { $regex: escapeRegExp(name), $options: 'i' } } : {}),
 			...(typeGroup ? { typeGroup } : {}),
 			...(onlyConfirmed && { expiresAt: { $exists: false } }),
 		};
