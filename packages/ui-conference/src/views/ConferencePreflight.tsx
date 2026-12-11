@@ -1,6 +1,6 @@
 import type { VideoConferenceCapabilities } from '@rocket.chat/core-typings';
 import { css } from '@rocket.chat/css-in-js';
-import { Box, Button, ButtonGroup, CheckBox } from '@rocket.chat/fuselage';
+import { Box, Button, ButtonGroup, Callout, CheckBox } from '@rocket.chat/fuselage';
 import { Field, FieldLabel, FieldRow, TextInput } from '@rocket.chat/fuselage-forms';
 import { useBreakpoints, useMediaQuery } from '@rocket.chat/fuselage-hooks';
 import { ToggleButton } from '@rocket.chat/ui-media';
@@ -42,6 +42,8 @@ type ConferencePreflightProps = {
 	participants?: ComponentProps<typeof CallParticipants>;
 	capabilities: VideoConferenceCapabilities;
 	canChooseRinging?: boolean;
+	/** Whether the reader is in this call from another browser or device, which joining here takes it from. */
+	heldElsewhere?: boolean;
 	/**
 	 * Whether the call this screen confirms is on its way. Both callers already hold it — confirming starts a
 	 * mutation in each — so the button reads their state rather than keeping a second copy that nothing resets.
@@ -65,6 +67,7 @@ const ConferencePreflight = ({
 	participants,
 	capabilities,
 	canChooseRinging = false,
+	heldElsewhere = false,
 	confirming = false,
 	onConfirm,
 	onCancel,
@@ -246,6 +249,12 @@ const ConferencePreflight = ({
 					{action === 'start' && isDirect && canChooseRinging && ring && (
 						<Box fontScale='p2' color='hint' marginBlockStart={16} textAlign='center'>
 							{t('__name__will_be_notified_when_you_start_the_call', { name })}
+						</Box>
+					)}
+
+					{heldElsewhere && (
+						<Box marginBlockStart={16} width='100%'>
+							<Callout type='warning'>{t('Call_already_open_elsewhere')}</Callout>
 						</Box>
 					)}
 
