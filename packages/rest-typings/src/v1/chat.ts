@@ -210,6 +210,7 @@ const ChatGetDiscussionsSchema = {
 		},
 		text: {
 			type: 'string',
+			description: 'Keeps only the discussions whose starting message contains this text. The match ignores case.',
 		},
 		...paginationQueryProperties,
 	},
@@ -251,20 +252,26 @@ const ChatGetThreadsListSchema = {
 	properties: {
 		rid: {
 			type: 'string',
+			description: 'The room id.',
 		},
 		type: {
 			type: 'string',
 			enum: ['following', 'unread'],
 			nullable: true,
+			description:
+				'`following` keeps the threads the caller follows. `unread` keeps the threads with replies the caller has not read. When omitted, all threads are returned.',
 		},
 		text: {
 			type: 'string',
 			nullable: true,
+			description: 'Keeps only the threads whose first message contains this text. The match ignores case.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'A JSON-encoded object that maps message fields to 1 (ascending) or -1 (descending), for example `{"ts":-1}`. The default is `{"tlm":-1}`, latest reply first.',
 		},
 	},
 	required: ['rid'],
@@ -284,10 +291,12 @@ const ChatSyncThreadsListSchema = {
 		rid: {
 			type: 'string',
 			minLength: 1,
+			description: 'The room id.',
 		},
 		updatedSince: {
 			type: 'string',
 			format: 'iso-date-time',
+			description: 'An ISO 8601 date-time. Returns the threads changed or deleted after it.',
 		},
 	},
 	required: ['rid', 'updatedSince'],
@@ -422,6 +431,8 @@ const ChatSearchSchema = {
 		},
 		searchText: {
 			type: 'string',
+			description:
+				'The words to search for. A value in the form `/pattern/flags` is a regular expression. Filters such as `from:username`, `mention:username`, `has:star`, `is:pinned`, `before:DD-MM-YYYY`, `after:DD-MM-YYYY` and `on:DD-MM-YYYY` can be mixed with the words.',
 		},
 		...paginationQueryProperties,
 	},
@@ -593,6 +604,8 @@ const GetStarredMessagesSchema = {
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'A JSON-encoded object that maps message fields to 1 (ascending) or -1 (descending), for example `{"ts":-1}`. The default is `{"ts":-1}`, newest first.',
 		},
 	},
 	required: ['roomId'],
@@ -645,6 +658,8 @@ const GetMentionedMessagesSchema = {
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'A JSON-encoded object that maps message fields to 1 (ascending) or -1 (descending), for example `{"ts":-1}`. The default is `{"ts":-1}`, newest first.',
 		},
 	},
 	required: ['roomId'],
@@ -672,27 +687,37 @@ const ChatSyncMessagesSchema = {
 		lastUpdate: {
 			type: 'string',
 			nullable: true,
+			description:
+				'An ISO 8601 date-time. Returns every message changed or deleted after it, with no limit. Send either this or `type`. Do not send it with `next` or `previous`.',
 		},
 		fromTs: {
 			type: 'string',
 			format: 'iso-date-time',
+			description: 'An ISO 8601 date-time. Keeps only messages sent at or after it. Allowed only together with `lastUpdate`.',
 		},
 		count: {
 			type: 'number',
 			nullable: true,
+			description: 'The page size for cursor paging. Used only with `next` or `previous`. The default is 20.',
 		},
 		next: {
 			type: 'string',
 			nullable: true,
+			description:
+				'A cursor: a millisecond timestamp string, such as `cursor.next` from the previous response. Not an ISO date. Returns the items changed or deleted after it, oldest first. Requires `type`. Do not send it with `previous` or `lastUpdate`.',
 		},
 		previous: {
 			type: 'string',
 			nullable: true,
+			description:
+				'A cursor: a millisecond timestamp string, such as `cursor.previous` from the previous response. Not an ISO date. Returns the items changed or deleted before it, newest first. Requires `type`. Do not send it with `next` or `lastUpdate`.',
 		},
 		type: {
 			type: 'string',
 			enum: ['UPDATED', 'DELETED'],
 			nullable: true,
+			description:
+				'Which list to page through with a cursor: `UPDATED` fills `updated` with changed messages, `DELETED` fills `deleted` with deleted ones. Send it with `count` and `next` or `previous`: without a cursor, the response is empty.',
 		},
 	},
 	required: ['roomId'],
@@ -712,15 +737,18 @@ const ChatSyncThreadMessagesSchema = {
 		tmid: {
 			type: 'string',
 			minLength: 1,
+			description: 'The thread id, which is the id of the first message of the thread.',
 		},
 		updatedSince: {
 			type: 'string',
 			format: 'iso-date-time',
+			description: 'An ISO 8601 date-time. Returns the replies changed or deleted after it.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description: 'A JSON-encoded object that maps message fields to 1 (ascending) or -1 (descending), for example `{"ts":-1}`.',
 		},
 	},
 	required: ['tmid', 'updatedSince'],
@@ -740,16 +768,21 @@ const ChatGetThreadMessagesSchema = {
 		tmid: {
 			type: 'string',
 			minLength: 1,
+			description: 'The thread id, which is the id of the first message of the thread.',
 		},
 		aroundId: {
 			type: 'string',
 			minLength: 1,
 			nullable: true,
+			description:
+				'The id of a reply in this thread. Returns the page that has this reply near its middle, oldest first, and ignores `offset` and `sort`. The thread id returns the first page.',
 		},
 		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
+			description:
+				'A JSON-encoded object that maps message fields to 1 (ascending) or -1 (descending), for example `{"ts":-1}`. The default is `{"ts":1}`, oldest first.',
 		},
 	},
 	required: ['tmid'],

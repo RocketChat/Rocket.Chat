@@ -29,9 +29,12 @@ import {
 	isRoomsCleanHistoryProps,
 	isRoomsCreateDiscussionProps,
 	isRoomsExportProps,
+	isRoomsGetDiscussionsProps,
+	isRoomsGetProps,
 	isRoomsHideProps,
 	isRoomsHistoryProps,
 	isRoomsImagesProps,
+	isRoomsInfoProps,
 	isRoomsInviteProps,
 	isRoomsIsMemberProps,
 	isRoomsJoinProps,
@@ -146,6 +149,9 @@ API.v1.get(
 	'rooms.nameExists',
 	{
 		authRequired: true,
+		summary: 'Check whether a room name is taken',
+		description:
+			'Returns whether a room with this `name` exists. The check uses the room `name`, not its display name, and ignores whether the caller can access the room.',
 		query: isGETRoomsNameExists,
 		response: {
 			200: ajv.compile<{ exists: boolean }>({
@@ -229,6 +235,10 @@ API.v1.get(
 	'rooms.get',
 	{
 		authRequired: true,
+		summary: 'List the rooms the caller joined',
+		description:
+			'Returns the rooms the caller is subscribed to in `update`, each with its last message, and an empty `remove`. With an `updatedSince` date, `update` holds only the subscribed rooms changed after that date, and `remove` holds the rooms deleted after it.',
+		query: isRoomsGetProps,
 		response: {
 			200: ajv.compile<{ update: IRoom[]; remove: IRoom[] }>({
 				type: 'object',
@@ -437,6 +447,10 @@ API.v1.get(
 	'rooms.info',
 	{
 		authRequired: true,
+		summary: 'Get information about a room',
+		description:
+			'Returns the room identified by `roomId` or by `roomName`. It also returns the team, the parent room of a discussion or team room, and the classification banner when they exist. The caller must have access to the room, or the `view-room-administration` permission for a channel or group.',
+		query: isRoomsInfoProps,
 		response: {
 			200: ajv.compile<{ room: IRoom | null }>({
 				type: 'object',
@@ -532,6 +546,10 @@ API.v1.get(
 	'rooms.getDiscussions',
 	{
 		authRequired: true,
+		summary: 'List the discussions of a room',
+		description:
+			'Returns a page of the discussions created in the room identified by `roomId` or by `roomName`. The results are sorted by display name unless `sort` is sent. The caller must have access to the room, and the room must not be archived.',
+		query: isRoomsGetDiscussionsProps,
 		response: {
 			200: ajv.compile<{ discussions: IRoom[]; count: number; offset: number; total: number }>({
 				type: 'object',
@@ -768,6 +786,9 @@ API.v1.get(
 	'rooms.autocomplete.channelAndPrivate',
 	{
 		authRequired: true,
+		summary: "Autocomplete the caller's channels and groups",
+		description:
+			'Returns up to 10 public channels and private groups that the caller is subscribed to, sorted by name. A room matches when its name or display name starts with the given text. Discussions, archived rooms and federated rooms are left out.',
 		query: isRoomsAutoCompleteChannelAndPrivateProps,
 		response: {
 			200: ajv.compile<{ items: IRoom[] }>({
@@ -838,6 +859,9 @@ API.v1.get(
 	'rooms.autocomplete.availableForTeams',
 	{
 		authRequired: true,
+		summary: 'Autocomplete rooms that can join a team',
+		description:
+			'Returns up to 10 rooms that the caller owns and that are not in a team, sorted by name. Discussions and federated rooms are left out. Use it to find rooms that the caller can add to a team.',
 		query: isRoomsAutocompleteAvailableForTeamsProps,
 		response: {
 			200: ajv.compile<{ items: RoomAvailableForTeams[] }>({
@@ -1015,6 +1039,9 @@ API.v1.get(
 	'rooms.isMember',
 	{
 		authRequired: true,
+		summary: 'Check whether a user is in a room',
+		description:
+			'Returns whether the user identified by `userId` or by `username` is subscribed to the room `roomId`. The caller must have access to the room.',
 		query: isRoomsIsMemberProps,
 		response: {
 			200: ajv.compile<{ isMember: boolean }>({
@@ -1058,6 +1085,9 @@ API.v1.get(
 	'rooms.membersOrderedByRole',
 	{
 		authRequired: true,
+		summary: 'List room members ordered by role',
+		description:
+			'Returns a page of the active members of the public channel or private group identified by `roomId` or by `roomName`. Owners come first, then leaders, moderators and the other members. Inside each role, online members come before offline ones, then the order is by name or username.',
 		query: isRoomsMembersOrderedByRoleProps,
 		response: {
 			200: ajv.compile<{ members: IUser[]; count: number; offset: number; total: number }>({

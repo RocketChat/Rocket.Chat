@@ -7,6 +7,7 @@ import type { TeamsDeleteProps } from './TeamsDeleteProps';
 import type { TeamsInfoProps } from './TeamsInfoProps';
 import type { TeamsLeaveProps } from './TeamsLeaveProps';
 import type { TeamsListChildrenProps } from './TeamsListChildren';
+import type { TeamsListAllProps, TeamsListProps } from './TeamsListProps';
 import type { TeamsRemoveMemberProps } from './TeamsRemoveMemberProps';
 import type { TeamsRemoveRoomProps } from './TeamsRemoveRoomProps';
 import type { TeamsUpdateMemberProps } from './TeamsUpdateMemberProps';
@@ -23,6 +24,7 @@ export * from './TeamsDeleteProps';
 export * from './TeamsInfoProps';
 export * from './TeamsLeaveProps';
 export * from './TeamsListChildren';
+export * from './TeamsListProps';
 export * from './TeamsListRoomsOfUserProps';
 export * from './TeamsListRoomsProps';
 export * from './TeamsMembersProps';
@@ -70,10 +72,10 @@ export const isTeamPropsWithTeamId = <T extends TeamProps>(props: T): props is T
 // rich SDK types their consumers expect (kept in sync with the impl's response schema generics).
 export type TeamsEndpoints = {
 	'/v1/teams.list': {
-		GET: (params?: never) => { teams: ITeam[]; total: number; count: number; offset: number };
+		GET: (params: TeamsListProps) => { teams: ITeam[]; total: number; count: number; offset: number };
 	};
 	'/v1/teams.listAll': {
-		GET: (params?: never) => { teams: ITeam[]; total: number; count: number; offset: number };
+		GET: (params: TeamsListAllProps) => { teams: ITeam[]; total: number; count: number; offset: number };
 	};
 	'/v1/teams.create': {
 		POST: (params: TeamsCreateProps) => { team: ITeam; skippedMembers?: string[] };

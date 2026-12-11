@@ -306,6 +306,9 @@ API.v1.get(
 	'channels.history',
 	{
 		authRequired: true,
+		summary: 'Get the message history of a channel',
+		description:
+			'Returns the messages of the public channel or omnichannel room identified by `roomId` or by `roomName`, newest first. It returns only messages sent before `latest` (default: now) and, when `oldest` is set, after `oldest`, `count` at a time after skipping `offset`. Thread replies that were not also sent to the channel are left out unless `showThreadMessages` is `true`.',
 		query: isChannelsHistoryProps,
 		response: {
 			200: channelsHistoryResponseSchema,
@@ -1499,11 +1502,15 @@ const channelsListJoinedQuery = ajvQuery.compile<{
 }>({
 	type: 'object',
 	properties: {
-		_id: { type: 'string' },
-		roomId: { type: 'string' },
-		roomName: { type: 'string' },
+		_id: { type: 'string', description: 'Ignored. Accepted for older clients.' },
+		roomId: { type: 'string', description: 'Ignored. Accepted for older clients.' },
+		roomName: { type: 'string', description: 'Ignored. Accepted for older clients.' },
 		...paginationQueryProperties,
-		sort: { type: 'string' },
+		sort: {
+			type: 'string',
+			description:
+				'A JSON-encoded object that maps room fields to 1 (ascending) or -1 (descending), for example `{"name":-1}`. The default is `{"name":1}`.',
+		},
 	},
 	required: [],
 	additionalProperties: false,
@@ -1513,6 +1520,9 @@ API.v1.get(
 	'channels.list.joined',
 	{
 		authRequired: true,
+		summary: 'List the public channels the caller joined',
+		description:
+			'Returns a page of the public channels that the caller is subscribed to, each with its last message, sorted by name unless `sort` is sent.',
 		query: channelsListJoinedQuery,
 		response: {
 			200: channelsListResponseSchema,
