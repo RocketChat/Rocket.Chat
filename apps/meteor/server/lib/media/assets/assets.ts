@@ -11,6 +11,7 @@ import { getExtension } from '../../../../lib/mimeTypes';
 import { settings, settingsRegistry } from '../../../settings';
 import { hasPermissionAsync } from '../../authorization/hasPermission';
 import { setStaticFilesHeaders } from '../../cors/cors';
+import { serveClientFile } from '../../http/clientFiles';
 import { fallbackUrlUnder, routePatternUnder } from '../../http/fallbackUrl';
 import { httpApp } from '../../http/httpServer';
 import { notifyOnSettingChangedById } from '../../notifyListener';
@@ -426,7 +427,6 @@ const assetRequestedBy = (url: string) => {
 	return { asset, file: asset?.cache, format };
 };
 
-const prefix = __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '';
 const mountPath = '/assets';
 
 httpApp.all(routePatternUnder(mountPath), (c, next) => {
@@ -436,18 +436,24 @@ httpApp.all(routePatternUnder(mountPath), (c, next) => {
 		return next();
 	}
 
-	setStaticFilesHeaders(incoming, outgoing);
-
 	const { asset, file, format } = assetRequestedBy(url);
 
 	const forbidden = asset && Array.isArray(asset.constraints.extensions) && !asset.constraints.extensions.includes(format);
-	const defaultUrl = asset?.defaultUrl;
-	if (!forbidden && !file && defaultUrl) {
+	const defaultUrl = !forbidden && !file ? asset?.defaultUrl : undefined;
+	const readsFile = c.req.method === 'GET' || c.req.method === 'HEAD';
+	if (defaultUrl && readsFile) {
 		const assetUrl = format && ['png', 'svg'].includes(format) ? defaultUrl.replace(/(svg|png)$/, format) : defaultUrl;
-		incoming.url = `${prefix}/${assetUrl}`;
-		return next();
+		const served = serveClientFile(c, assetUrl);
+		if (served) {
+			return served;
+		}
 	}
 
+	setStaticFilesHeaders(incoming, outgoing);
+
+	if (defaultUrl && !readsFile) {
+		return next();
+	}
 	if (forbidden) {
 		return c.body(null, 403);
 	}
