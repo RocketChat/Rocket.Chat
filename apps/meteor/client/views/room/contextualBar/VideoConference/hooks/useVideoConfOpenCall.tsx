@@ -2,12 +2,11 @@ import { useSetModal, useSetting } from '@rocket.chat/ui-contexts';
 import { useCallback } from 'react';
 
 import { asCallUrl } from '../../../../../lib/utils/asCallUrl';
+import { conferenceWindowName } from '../../../../conference/lib/callWindow';
 import VideoConfBlockModal from '../VideoConfBlockModal';
 
-// Named, so a reload that loses the reference below still finds the window instead of stacking a second one.
-const CONFERENCE_WINDOW_NAME = 'rocketchat-conference';
-
-let conferenceWindow: Window | null = null;
+/** The conference windows this page opened, by name. A reload loses these and not the windows, which keep their names. */
+const conferenceWindows = new Map<string, Window>();
 
 const POPOUT_WIDTH = 1280;
 const POPOUT_HEIGHT = 800;
@@ -65,17 +64,23 @@ const openExternalCallWindow = (url: string): Window | null => {
 	return target;
 };
 
+/** The name of the window for the conference at `url`: the call in its path, or the room a new one is for. */
+const windowNameFor = (url: URL): string => conferenceWindowName(url.pathname.split('/').pop() ?? '', url.searchParams.get('rid'));
+
 /**
- * The conference window as it is now: the one this page opened, or — when this page never held a handle on it, as
- * after a reload of this page, which loses the handle and not the window — the one with its name. Opening a name
- * with no URL navigates nothing: it is that window as it is, or a new blank one when there is none.
+ * The window with this name as it is now: the one this page opened, or the one a page before it did. Opening a
+ * name with no URL navigates nothing: it is that window as it is, or a new blank one when there is none.
  */
-const findConferenceWindow = (): Window | null => {
-	if (conferenceWindow) {
-		return isBlocked(conferenceWindow) ? null : conferenceWindow;
+const findConferenceWindow = (name: string): Window | null => {
+	const known = conferenceWindows.get(name);
+
+	if (known && !isBlocked(known)) {
+		return known;
 	}
 
-	const found = window.open('', CONFERENCE_WINDOW_NAME, popoutFeatures());
+	conferenceWindows.delete(name);
+
+	const found = window.open('', name, popoutFeatures());
 
 	return isBlocked(found) ? null : found;
 };
@@ -95,8 +100,8 @@ const showsConference = (target: Window, url: URL): boolean => {
 };
 
 /**
- * The conference window: one window shared by every in-product conference, focused rather than reloaded when
- * the conference it already shows is asked for again — reloading it would leave the call and join it again.
+ * A conference's own window: focused rather than reloaded when the conference it shows is asked for again, since
+ * reloading it would leave the call and join it again. Another conference gets another window.
  */
 const openConferenceWindow = (callUrl: string): Window | null => {
 	const url = asCallUrl(callUrl);
@@ -110,18 +115,25 @@ const openConferenceWindow = (callUrl: string): Window | null => {
 		return openExternalCallWindow(callUrl);
 	}
 
+	const name = windowNameFor(url);
+	const existing = findConferenceWindow(name);
+
 	// Already on this conference: focus it without reloading (empty URL = no navigation) and without passing
 	// features, which would otherwise resize and recentre a window the user may have arranged.
-	const existing = findConferenceWindow();
-
 	if (existing && showsConference(existing, url)) {
-		conferenceWindow = existing;
-		return window.open('', CONFERENCE_WINDOW_NAME) ?? existing;
+		conferenceWindows.set(name, existing);
+		return window.open('', name) ?? existing;
 	}
 
-	// New or different conference → open/navigate the shared window and focus it.
-	conferenceWindow = openCallWindow(callUrl, CONFERENCE_WINDOW_NAME);
-	return conferenceWindow;
+	const opened = openCallWindow(callUrl, name);
+
+	if (opened) {
+		conferenceWindows.set(name, opened);
+	} else {
+		conferenceWindows.delete(name);
+	}
+
+	return opened;
 };
 
 export const useVideoConfOpenCall = () => {
@@ -145,7 +157,7 @@ export const useVideoConfOpenCall = () => {
 			}
 
 			// Without the call window a call is an ordinary new tab, exactly as it always was: no popup features
-			// for a browser to refuse, and no window shared between calls.
+			// for a browser to refuse, and no window to find again.
 			const open = conferenceWindowEnabled ? () => openConferenceWindow(callUrl) : () => window.open(callUrl);
 
 			// The window is handed back so the caller can watch it — see `useLeaveCallOnWindowClose`, which is what

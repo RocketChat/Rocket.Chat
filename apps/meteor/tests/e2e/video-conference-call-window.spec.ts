@@ -674,7 +674,7 @@ test.describe('video conference call window', () => {
 	});
 
 	// Qase cases 34 and 46.
-	test('should reuse one call window, leaving the call it is in to join another', async ({ api, page, browser }) => {
+	test('should give each call a window of its own, leaving the first running when a second is joined', async ({ api, page, browser }) => {
 		const firstChannel = await createSharedChannel(api, ['user1', 'user2', 'user3']);
 		const secondChannel = await createSharedChannel(api, ['user1', 'user2', 'user3']);
 		const firstCall = `First call ${faker.string.uuid()}`;
@@ -689,50 +689,38 @@ test.describe('video conference call window', () => {
 
 		await expect(poHomeChannel.ongoingCalls.btnOngoingCalls).toBeVisible({ timeout: 45_000 });
 
-		const callWindow = await joinFromList({ page, poHomeChannel }, firstCall);
-		// The switch prompt can only ask about this call once the main page lists it as joined.
-		const listedAsJoined = page.waitForResponse(async (response) => {
-			if (!response.url().includes('/v1/video-conference.joinable')) {
-				return false;
-			}
-			const { calls }: { calls: JoinableCall[] } = await response.json();
-			return calls.some((call) => call.name === firstCall && call.joined);
-		});
-		await callWindow.btnJoinCall.click();
-		await expect(callWindow.getBtnMembers(2)).toBeVisible();
-		await listedAsJoined;
+		const firstWindow = await joinFromList({ page, poHomeChannel }, firstCall);
+		await firstWindow.btnJoinCall.click();
+		await expect(firstWindow.getBtnMembers(2)).toBeVisible();
 
-		await test.step('the window is the shared one, and it keeps its opener', async () => {
-			expect(await callWindow.page.evaluate(() => window.name)).toBe('rocketchat-conference');
+		await test.step('the window is named after its call, and it keeps its opener', async () => {
+			const callId = new URL(firstWindow.page.url()).pathname.split('/').pop();
+
+			expect(await firstWindow.page.evaluate(() => window.name)).toBe(`rocketchat-conference-${callId}`);
 			// `noopener` would sever the link that lets the main app report a leave the window could not.
-			expect(await callWindow.page.evaluate(() => window.opener === null)).toBe(false);
+			expect(await firstWindow.page.evaluate(() => window.opener === null)).toBe(false);
 		});
 
 		await test.step('asking for the same conference again focuses it rather than stacking a second window', async () => {
 			await poHomeChannel.ongoingCalls.ensureOpen();
 			await poHomeChannel.ongoingCalls.getCall(firstCall).click();
 
-			await expect(callWindow.topBar.getByText(firstCall)).toBeVisible();
+			await expect(firstWindow.topBar.getByText(firstCall)).toBeVisible();
 			expect(page.context().pages()).toHaveLength(2);
 		});
 
-		await test.step('a different conference asks before taking the one they are in', async () => {
-			await poHomeChannel.ongoingCalls.ensureOpen();
-			await poHomeChannel.ongoingCalls.getCall(secondCall).click();
+		await test.step('a different conference opens in a window beside it', async () => {
+			const secondWindow = await joinFromList({ page, poHomeChannel }, secondCall);
+			await secondWindow.btnJoinCall.click();
 
-			const prompt = page.getByRole('dialog', { name: 'Leave the call you are in?', exact: true });
-			await expect(prompt).toBeVisible();
-			await expect(prompt).toContainText(firstCall);
-
-			await prompt.getByRole('button', { name: 'Join', exact: true }).click();
+			await expect(secondWindow.topBar.getByText(secondCall)).toBeVisible();
+			await expect(secondWindow.getBtnMembers(2)).toBeVisible();
+			expect(page.context().pages()).toHaveLength(3);
 		});
 
-		await test.step('and the same window is navigated to it', async () => {
-			await expect(callWindow.btnJoinCall).toBeVisible();
-			await callWindow.btnJoinCall.click();
-
-			await expect(callWindow.topBar.getByText(secondCall)).toBeVisible();
-			expect(page.context().pages()).toHaveLength(2);
+		await test.step('and the first call is still theirs', async () => {
+			await expect(firstWindow.topBar.getByText(firstCall)).toBeVisible();
+			await expect(firstWindow.getBtnMembers(2)).toBeVisible();
 		});
 	});
 

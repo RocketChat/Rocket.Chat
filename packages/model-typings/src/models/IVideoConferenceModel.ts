@@ -83,6 +83,9 @@ export interface IVideoConferenceModel extends IBaseModel<VideoConference> {
 	/** Every open call, with the roster and provider the presence sweep judges it by. */
 	findActiveWithMembers(): FindCursor<Pick<VideoConference, '_id' | 'rid' | 'users' | 'providerName'>>;
 
+	/** The open calls this user is in right now: joined, and not left. */
+	findActiveByPresentUserId(uid: IUser['_id']): FindCursor<Pick<VideoConference, '_id' | 'providerName'>>;
+
 	setMessageById(callId: string, messageType: keyof VideoConference['messages'], messageId: string): Promise<void>;
 
 	updateUserReferences(userId: IUser['_id'], username: IUser['username'], name: IUser['name']): Promise<void>;

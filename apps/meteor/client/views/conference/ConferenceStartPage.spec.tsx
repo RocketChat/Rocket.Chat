@@ -104,6 +104,15 @@ it('becomes the conference it started', async () => {
 	await waitFor(() => expect(navigate).toHaveBeenCalledWith({ name: 'conference', params: { id: 'new-call' } }, { replace: true }));
 });
 
+// Opened under the room's name, since the call had no id yet; joining the call it started must find this window.
+it('takes the name of the window of the call it started', async () => {
+	renderStart();
+
+	await userEvent.click(await screen.findByRole('button', { name: 'Start_call' }));
+
+	await waitFor(() => expect(window.name).toBe('rocketchat-conference-new-call'));
+});
+
 // It used to say "Call not found" about a call that was never created, with nothing to press.
 it('says the call could not be started and goes back to the preflight to try again', async () => {
 	start.mockImplementationOnce(() => {

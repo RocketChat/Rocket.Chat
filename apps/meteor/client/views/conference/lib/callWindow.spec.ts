@@ -1,6 +1,6 @@
 import type { IRocketChatDesktop, IVideoCallWindow } from '@rocket.chat/desktop-api';
 
-import { closeCallWindow } from './callWindow';
+import { closeCallWindow, conferenceWindowName } from './callWindow';
 
 // A hash, because that is the one navigation the test DOM performs: it shows where the fallback went.
 jest.mock('../../../lib/absoluteUrl', () => ({ _relativeToSiteRootUrl: (path: string) => `#${path}` }));
@@ -56,5 +56,17 @@ describe('closeCallWindow', () => {
 		jest.runAllTimers();
 
 		expect(window.location.hash).toBe('#/home');
+	});
+});
+
+describe('conferenceWindowName', () => {
+	it('names a window after its call', () => {
+		expect(conferenceWindowName('call-1')).toBe('rocketchat-conference-call-1');
+	});
+
+	// A call about to be started has no id, and two rooms' preflights are two windows.
+	it('names the window of a call about to be started after its room', () => {
+		expect(conferenceWindowName('new', 'room-1')).toBe('rocketchat-conference-new-room-1');
+		expect(conferenceWindowName('new', 'room-2')).not.toBe(conferenceWindowName('new', 'room-1'));
 	});
 });

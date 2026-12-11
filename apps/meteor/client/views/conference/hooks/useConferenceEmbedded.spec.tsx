@@ -342,6 +342,44 @@ describe('joining', () => {
 		expect(join).toHaveBeenCalledTimes(2);
 	});
 
+	// One session per person, so joining here takes the call from wherever it is open — worth saying first.
+	describe('a call the reader is already in', () => {
+		const inTheCall = { _id: 'john.doe', username: 'john.doe', name: 'John Doe', joined: true, joinedAt: new Date(), ts: new Date() };
+
+		const renderAlreadyIn = () => {
+			const join = jest.fn(() => ({ url: '', providerName: 'test' }) as any);
+
+			const { result } = renderHook(() => useConferenceEmbedded(callId), {
+				wrapper: mockAppRoot()
+					.withJohnDoe()
+					.withEndpoint('GET', '/v1/video-conference.info', () => ({ ...buildInfo([]), users: [outsider, inTheCall] }))
+					.withEndpoint('POST', '/v1/video-conference.join', join)
+					.build(),
+			});
+
+			return { result };
+		};
+
+		it('reads as held somewhere else before this window joins it', async () => {
+			const { result } = renderAlreadyIn();
+
+			await waitFor(() => expect(result.current.conference.presentElsewhere).toBe(true));
+		});
+
+		it("is this window's own once it joined, even after the call is dropped", async () => {
+			const { result } = renderAlreadyIn();
+
+			await waitFor(() => expect(result.current.room.rid).toBe('room-id'));
+			result.current.conference.join({ state: { mic: true, cam: false } });
+			await waitFor(() => expect(result.current.conference.joined).toBe(true));
+			expect(result.current.conference.presentElsewhere).toBe(false);
+
+			await act(() => result.current.conference.drop());
+			await waitFor(() => expect(result.current.conference.joined).toBe(false));
+			expect(result.current.conference.presentElsewhere).toBe(false);
+		});
+	});
+
 	it('says who may name the call', async () => {
 		const { result } = renderForJoin();
 

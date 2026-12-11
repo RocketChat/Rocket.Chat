@@ -226,6 +226,8 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 				loading: conference.loading,
 				error: failureFor(conference.error),
 				retry: conference.retry,
+				// Only a provider that runs the call in here keeps one session per person.
+				heldElsewhere: Boolean(EmbeddedCallProvider) && conference.presentElsewhere,
 				dropped,
 				rejoin,
 			},
@@ -254,6 +256,7 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 			displayAvatars,
 			dropped,
 			embedded,
+			EmbeddedCallProvider,
 			panel,
 			provider,
 			rejoin,

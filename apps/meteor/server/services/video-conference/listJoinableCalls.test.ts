@@ -160,7 +160,7 @@ describe('VideoConfService.listJoinableCalls', () => {
 			expect(call.usersCount).to.equal(1);
 		});
 
-		// Joining another call means leaving this one, so the caller has to be able to tell which one that is.
+		// The list tells the calls the user is in from the ones they could walk into.
 		it('says whether the user is in it', async () => {
 			running = [
 				buildGroupCall([buildMember({ _id: me })], { rid: 'channel', _id: 'in-it' }),

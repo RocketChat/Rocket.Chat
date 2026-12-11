@@ -182,12 +182,11 @@ When the feature changes, the two things most likely to invalidate a case are th
   provider arrives in **PR #42000**. On this branch a join with an empty URL lands on the call window's
   unexpected-error state page, which is what the last Security case pins; there are deliberately **no cases for
   the native/embedded provider**, because none of them could pass yet.
-- **Three behaviours are embedded-provider-only and therefore not exercisable here**, and no case asserts them:
-  *busy while in a call* (`claimBusyForCall` / `releaseBusyForCall`), the server-side *one call at a time*
-  (`leaveOtherCalls` inside `addUserToCall`), and the *presence-lease sweep* (`expirePresenceLeases` skips a
-  call whose provider is not embedded). The client-side half of "one call at a time" — `useJoinCall` posting an
-  explicit leave before joining — does work with a URL provider, and is covered. The last Edge case documents
-  what the missing sweep means in practice.
+- **Two behaviours are embedded-provider-only and therefore not exercisable here**, and no case asserts them:
+  *busy while in a call* (`claimBusyForCall` / `releaseBusyForCall`) and the *presence-lease sweep*
+  (`expirePresenceLeases` skips a call whose provider is not embedded). Being in more than one call at a time
+  does work with a URL provider, and is covered. The last Edge case documents what the missing sweep means in
+  practice.
 - **Only the discussion needs a provider that declares the `persistentChat` capability.** The bundled Jitsi app
   v2.1.1 declares only `{ mic, cam, title }`, so with it main-room mode creates no discussion and the chat panel
   falls back to the room the call was started in; the *main room* cases therefore state a provider app declaring

@@ -9,27 +9,36 @@ const POLL_INTERVAL = 1_000;
 /**
  * Reports leaving a call when its window disappears without saying so itself.
  *
- * Returns a watch over one call at a time: starting the next drops the last, and there is nothing to watch
- * without a call window of ours. See [the feature
+ * Returns a watch over a call's window, one per call, and there is nothing to watch without a call window of
+ * ours. See [the feature
  * doc](../../../../../../../../docs/features/video-conference-persistent-chat/README.md#the-window-that-opened-the-call-watches-it).
  */
 export const useLeaveCallOnWindowClose = () => {
 	const leaveCall = useEndpoint('POST', '/v1/video-conference.leave');
 	const conferenceWindowEnabled = useSetting('VideoConf_Conference_Window_Enabled', false);
-	const watching = useRef<ReturnType<typeof setInterval>>(undefined);
-	const watchedCall = useRef<string>(undefined);
+	const watching = useRef(new Map<string, ReturnType<typeof setInterval>>());
 
-	const stop = useCallback(() => {
-		clearInterval(watching.current);
-		watching.current = undefined;
-		watchedCall.current = undefined;
+	const stop = useCallback((callId: string) => {
+		clearInterval(watching.current.get(callId));
+		watching.current.delete(callId);
+	}, []);
+
+	useEffect(() => {
+		const watches = watching.current;
+
+		return () => {
+			watches.forEach((watch) => clearInterval(watch));
+			watches.clear();
+		};
 	}, []);
 
 	// A call held somewhere else is not left by the window that lost it going away.
 	useEffect(() => {
 		const onMessage = (event: MessageEvent) => {
-			if (watchedCall.current && movedCallIn(event) === watchedCall.current) {
-				stop();
+			const moved = movedCallIn(event);
+
+			if (moved) {
+				stop(moved);
 			}
 		};
 
@@ -38,28 +47,26 @@ export const useLeaveCallOnWindowClose = () => {
 		return () => window.removeEventListener('message', onMessage);
 	}, [stop]);
 
-	// Not on unmount of whatever is watching: the main app reloading or navigating away is not the call window
-	// closing, and the call window is deliberately outliving both.
-	useEffect(() => stop, [stop]);
-
 	return useCallback(
 		(callId: string, target: Window | null | undefined) => {
-			stop();
+			stop(callId);
 
 			// No window to watch: the desktop app manages its own, and a blocked popup never opened one.
 			if (!target || !conferenceWindowEnabled) {
 				return;
 			}
 
-			watchedCall.current = callId;
-			watching.current = setInterval(() => {
-				if (!target.closed) {
-					return;
-				}
+			watching.current.set(
+				callId,
+				setInterval(() => {
+					if (!target.closed) {
+						return;
+					}
 
-				stop();
-				void leaveCall({ callId }).catch(() => undefined);
-			}, POLL_INTERVAL);
+					stop(callId);
+					void leaveCall({ callId }).catch(() => undefined);
+				}, POLL_INTERVAL),
+			);
 		},
 		[conferenceWindowEnabled, leaveCall, stop],
 	);

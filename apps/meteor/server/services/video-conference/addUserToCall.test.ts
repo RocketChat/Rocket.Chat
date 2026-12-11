@@ -18,7 +18,7 @@ import {
 /**
  * What joining a call does *besides* recording the join, and for whom.
  *
- * The join-side lifecycle — leaving other calls, claiming busy, ringing the callee — exists for embedded
+ * The join-side lifecycle — claiming busy, ringing the callee — exists for embedded
  * providers, which have a leave, a heartbeat and a sweep to undo all of it. A non-embedded provider has none of
  * those, so its join must look as it always has: the member is added, and nothing is claimed on their behalf.
  * This suite pins both sides of that line; `Presence` and `follow` are observable here because the shared
@@ -48,7 +48,7 @@ const VideoConferenceModelMock = {
 	setStatusById: sinon.stub().resolves(),
 	setRingingById: sinon.stub().resolves(),
 	setUsersRingingById: sinon.stub().resolves(),
-	find: sinon.stub().returns({ toArray: async () => [] }),
+	findActiveByPresentUserId: sinon.stub().returns({ toArray: async () => [] }),
 };
 
 const UsersMock = { findOneById: sinon.stub().resolves({ _id: 'joiner', username: 'joiner.user', name: 'Joiner', avatarETag: null }) };
@@ -109,7 +109,6 @@ describe('VideoConfService.addUserToCall provider gating', () => {
 			VideoConferenceModelMock.findOneById,
 			VideoConferenceModelMock.addMemberById,
 			VideoConferenceModelMock.setUserJoinedById,
-			VideoConferenceModelMock.find,
 			broadcastStub,
 		);
 	});
@@ -120,7 +119,7 @@ describe('VideoConfService.addUserToCall provider gating', () => {
 
 	// The invariant the gating exists for: a Jitsi/Meet/BBB join must have exactly the effects it had before the
 	// embedded lifecycle existed — the member is recorded, and nothing is claimed that nothing would release.
-	it('only records the member for a non-embedded provider: no other-call sweep, no busy claim, no ring', async () => {
+	it('only records the member for a non-embedded provider: no busy claim, no ring', async () => {
 		fixture = buildGroupCall([buildMember({ _id: 'host' })], { messages: { started: 'msg1' } });
 
 		await service.addUser('call1', 'joiner');
@@ -128,7 +127,6 @@ describe('VideoConfService.addUserToCall provider gating', () => {
 		expect(VideoConferenceModelMock.addMemberById.calledWith('call1')).to.be.true;
 		expect(VideoConferenceModelMock.setUserJoinedById.calledWith('call1', 'joiner')).to.be.true;
 
-		expect(VideoConferenceModelMock.find.called, 'queried for other calls to leave').to.be.false;
 		expect(PresenceMock.setActiveState.called, 'claimed busy').to.be.false;
 		expect(ringedUserIds(broadcastStub)).to.deep.equal([]);
 	});
@@ -141,7 +139,6 @@ describe('VideoConfService.addUserToCall provider gating', () => {
 		await service.addUser('call1', 'joiner');
 
 		expect(VideoConferenceModelMock.setUserJoinedById.calledWith('call1', 'joiner')).to.be.true;
-		expect(VideoConferenceModelMock.find.called, 'queried for other calls to leave').to.be.true;
 		expect(PresenceMock.setActiveState.calledWith('joiner'), 'claimed busy').to.be.true;
 		expect(followStub.calledWith({ tmid: 'msg1', uid: 'joiner' }), 'followed the call thread').to.be.true;
 	});
