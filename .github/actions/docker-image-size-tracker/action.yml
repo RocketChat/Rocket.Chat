@@ -158,15 +158,11 @@ runs:
 
           # Map service name to image name (handle rocketchat -> rocket.chat)
           base_service="${service%-fips}"
-          tag_suffix=""
-          [[ "$base_service" != "$service" ]] && tag_suffix="-fips"
+          base_service="${base_service%-cov}"
+          tag_suffix="${service#"$base_service"}"
 
-          if [[ "$base_service" == "rocketchat" ]] || [[ "$base_service" == "rocketchat-cov" ]]; then
-            image_name="rocket.chat"
-            [[ "$base_service" == "rocketchat-cov" ]] && image_name="rocket.chat-cov"
-          else
-            image_name="$base_service"
-          fi
+          image_name="$base_service"
+          [[ "$base_service" == "rocketchat" ]] && image_name="rocket.chat"
 
           baseline_suffix="$tag_suffix"
           # Pull requests build rocketchat with coverage instrumentation; develop publishes that build as -cov
@@ -282,6 +278,24 @@ runs:
 
         count=$(jq 'length' history-data.json)
         echo "Loaded $count historical measurements (one per day)"
+
+    - name: Use the previous develop measurement as baseline
+      # On develop the :develop images are this build, so the baseline is the last measurement saved to history
+      if: github.ref == 'refs/heads/develop'
+      shell: bash
+      run: |
+        if [[ $(jq 'length' history-data.json) -eq 0 ]]; then
+          echo "No previous measurement in history"
+          exit 0
+        fi
+
+        [[ -f baseline-sizes.json ]] || echo '{}' > baseline-sizes.json
+        jq -s '.[1].services as $current | .[2][-1] as $previous
+          | ($previous.services | with_entries(select(.key as $s | $current | has($s)))) as $services
+          | .[0] + {tag: ("develop@" + (($previous.commit // "previous")[0:7])), services: $services, total: ([$services[]] | add // 0)}
+        ' baseline-sizes.json current-sizes.json history-data.json > baseline-previous.json
+        mv baseline-previous.json baseline-sizes.json
+        echo "Baseline: $(jq -r '.tag' baseline-sizes.json)"
 
     - name: Save current measurement to history
       if: github.ref == 'refs/heads/develop'
