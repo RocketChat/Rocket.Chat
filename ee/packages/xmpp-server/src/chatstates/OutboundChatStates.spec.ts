@@ -150,6 +150,19 @@ describe('OutboundChatStates', () => {
 		expect(sendPaused.mock.calls).toEqual([[toBob], [toCarol]]);
 	});
 
+	it('ends the wait of a member who leaves the room without paused, and composes again at their next typing (R17, R18)', () => {
+		const { states, sendPaused } = setup();
+
+		states.reportActivity(inRoom, typing);
+		states.reportActivity(toBob, typing);
+		states.memberLeft(inRoom);
+		jest.advanceTimersByTime(15_000);
+		expect(sendPaused.mock.calls).toEqual([[toBob]]);
+
+		expect(states.reportActivity(inRoom, stopped)).toBeUndefined();
+		expect(states.reportActivity(inRoom, typing)).toBe('composing');
+	});
+
 	it('cancels every wait when disposed (R18)', () => {
 		const { states, sendPaused } = setup();
 
