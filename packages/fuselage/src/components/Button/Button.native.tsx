@@ -1,12 +1,12 @@
 import borderTokens from '@rocket.chat/fuselage-tokens/dist/border.json';
 import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
+import nameToCharacterMapping from '@rocket.chat/icons';
 import { ActivityIndicator, Pressable, Text, useColorScheme } from 'react-native';
 
 import type { ButtonContract } from './Button.contract';
 import { mapAccessibilityAttributes } from '../../helpers/mapAccessibilityAttributes';
 import { mapPressHandlers } from '../../helpers/mapPressHandlers';
 import type { PressEvents, LongPressEvents, ActionAccessibilityAttributes } from '../../types/Attributes.contract';
-import { Icon } from '../Icon';
 
 export type ButtonProps = ButtonContract &
 	PressEvents &
@@ -112,7 +112,7 @@ function Button({ variant, size, square, compact, disabled, loading, icon, child
 	const v: Variant = variant ?? 'secondary';
 	const { bg, font } = paints(theme, v, !!unavailable);
 	const { radius } = borderTokens;
-	const small = size === 'small';
+	const iconSize = size === 'small' ? 12 : 16;
 	const box = boxFor(size, square, compact);
 
 	return (
@@ -134,7 +134,11 @@ function Button({ variant, size, square, compact, disabled, loading, icon, child
 			}}
 		>
 			{loading && <ActivityIndicator size='small' color={font} />}
-			{icon && !loading && <Icon size={small ? 'x12' : 'x16'} name={icon} color={v === 'secondary' ? 'default' : 'white'} />}
+			{icon && !loading && (
+				<Text aria-hidden style={{ fontFamily: 'RocketChat', fontSize: iconSize, lineHeight: iconSize, color: font }}>
+					{nameToCharacterMapping[icon]}
+				</Text>
+			)}
 			{children != null && (
 				<Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '500', textAlign: 'center', color: font }}>{children}</Text>
 			)}
