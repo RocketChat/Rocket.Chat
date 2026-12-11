@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import ConferenceFailurePage from './ConferenceFailurePage.js';
 import ConferencePreflight from './ConferencePreflight.js';
 import ConferenceStatePage from './ConferenceStatePage.js';
 import { useConference } from '../context/ConferenceContext.js';
@@ -47,6 +48,10 @@ const ConferenceWindowGate = ({ present, children }: ConferenceWindowGateProps) 
 
 	if (call.ended && !session.joined) {
 		return <ConferenceStatePage icon='phone-off' title={t('Call_ended')} action={{ label: t('Close'), onClick: actions.leave }} />;
+	}
+
+	if (session.dropped) {
+		return <ConferenceFailurePage failure={session.dropped} onRetry={session.rejoin} onClose={actions.leave} />;
 	}
 
 	if (!session.joined) {

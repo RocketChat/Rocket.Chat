@@ -1,0 +1,54 @@
+import type { Meta, StoryObj } from '@storybook/react';
+import { action } from 'storybook/actions';
+
+import ConferenceFailurePage from './ConferenceFailurePage.js';
+import { conferenceAppRoot, withConferenceWindow } from '../fixtures/storyFixtures.js';
+import { WindowFailure } from '../lib/windowFailures.js';
+
+/** What the call window shows when it has no call to show: it stays open and says why. */
+const meta = {
+	component: ConferenceFailurePage,
+	parameters: { layout: 'fullscreen' },
+	decorators: [
+		(Story) => (
+			<div style={{ display: 'flex', flexDirection: 'column', height: '100dvh' }}>
+				<Story />
+			</div>
+		),
+		withConferenceWindow(conferenceAppRoot()),
+	],
+	args: { onRetry: action('onRetry'), onClose: action('onClose') },
+} satisfies Meta<typeof ConferenceFailurePage>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+/** The join was accepted and the call could not be reached: a wrong address, a firewall, the media server down. */
+export const MediaUnreachable: Story = {
+	args: { failure: WindowFailure.MediaUnreachable },
+};
+
+/** The workspace has no calls to offer: the provider is not set up, or no longer licensed. Nothing to retry. */
+export const CallsUnavailable: Story = {
+	args: { failure: WindowFailure.CallsUnavailable },
+};
+
+/** The call was up and the connection went, after the provider gave up reconnecting. */
+export const ConnectionLost: Story = {
+	args: { failure: WindowFailure.ConnectionLost },
+};
+
+/** The same person joined from another browser or device, which took the call from this window. */
+export const JoinedElsewhere: Story = {
+	args: { failure: WindowFailure.JoinedElsewhere },
+};
+
+export const Removed: Story = {
+	args: { failure: WindowFailure.Removed },
+};
+
+/** The call was ended for everyone while this window was in it. */
+export const CallEnded: Story = {
+	args: { failure: WindowFailure.CallEnded },
+};
