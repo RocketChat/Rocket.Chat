@@ -10,7 +10,7 @@ import { getCompatibilityScript } from './getCompatibilityScript';
 const DISABLE_INTEGRATION_SCRIPTS = ['yes', 'true', 'ivm'].includes(String(process.env.DISABLE_INTEGRATION_SCRIPTS).toLowerCase());
 
 export class IsolatedVMScriptEngine<IsIncoming extends boolean> extends IntegrationScriptEngine<IsIncoming> {
-	protected declare compiledScripts: Record<IIntegration['_id'], CompiledScript & { isolate: ivm.Isolate }>;
+	declare protected compiledScripts: Record<IIntegration['_id'], CompiledScript & { isolate: ivm.Isolate }>;
 
 	protected isDisabled(): boolean {
 		return DISABLE_INTEGRATION_SCRIPTS;
