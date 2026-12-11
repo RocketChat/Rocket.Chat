@@ -35,7 +35,7 @@ function Slider({ value, defaultValue = 0, onChange, minValue = 0, maxValue = 10
 			return;
 		}
 		const raw = minValue + (x / width) * (maxValue - minValue);
-		const stepped = minValue + Math.round((raw - minValue) / step) * step;
+		const stepped = step > 0 && Number.isFinite(step) ? minValue + Math.round((raw - minValue) / step) * step : raw;
 		const next = Math.min(maxValue, Math.max(minValue, stepped));
 		if (value === undefined) {
 			setInner(next);
