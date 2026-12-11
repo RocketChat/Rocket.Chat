@@ -220,8 +220,9 @@ MediaPipe's selfie segmenter model finds the participant, and the library blends
   in front of anything close to their own colour. The patch goes once the library does this itself.
 - **The participant's own pictures** are decoded, turned upright and scaled down in the browser, and kept in IndexedDB
   for their account, up to a fixed number of them, counting those still being prepared. They are never uploaded. A
-  picture still being prepared is chosen once ready, unless another choice was made meanwhile. A picture the browser
-  could not store stays usable until the page is closed and is gone on the next load.
+  picture still being prepared is chosen once ready, unless another choice was made meanwhile. One that is ready while
+  another effect is being put in place, as while a camera starts, is chosen right after: nothing under way waits for
+  it. A picture the browser could not store stays usable until the page is closed and is gone on the next load.
 - **The workspace serves the files** under `/video-conference/background-effects/`: the MediaPipe runtime from the
   installed `@mediapipe/tasks-vision`, the model and the preset pictures from `@rocket.chat/background-effects-assets`.
   `GET /api/v1/video-conference.backgroundEffects` names them, each as a path from the site's root; every URL carries
