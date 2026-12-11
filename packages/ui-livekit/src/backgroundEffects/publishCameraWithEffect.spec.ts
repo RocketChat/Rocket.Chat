@@ -84,7 +84,12 @@ it('does not report a start that failed because the call was left', async () => 
 
 it('stops the camera at once when the call is left while its effect starts', async () => {
 	const { room, localParticipant, publish } = setUp();
-	jest.mocked(startEffect).mockReturnValue(new Promise(() => undefined));
+	jest.mocked(startEffect).mockImplementation(
+		(_track, _effect, _sourceFor, abandoned) =>
+			new Promise((_resolve, reject) => {
+				abandoned?.addEventListener('abort', () => reject(new Error('No longer wanted')));
+			}),
+	);
 
 	const published = publish();
 	await Promise.resolve();
@@ -104,6 +109,26 @@ it('stops a camera opened after the call was left, without starting its effect',
 
 	await expect(publish()).resolves.toBe(false);
 
+	expect(startEffect).not.toHaveBeenCalled();
+	expect(mockTrack.stop).toHaveBeenCalled();
+});
+
+it('ends at once when the call is left while the camera is still opening, and stops it once open', async () => {
+	const { room, publish } = setUp();
+	let open: (track: typeof mockTrack) => void = () => undefined;
+	mockCapture.mockReturnValue(
+		new Promise((resolve) => {
+			open = resolve;
+		}),
+	);
+
+	const published = publish();
+	room.emit(RoomEvent.Disconnected);
+	await expect(published).resolves.toBe(false);
+	expect(mockTrack.stop).not.toHaveBeenCalled();
+
+	open(mockTrack);
+	await Promise.resolve();
 	expect(startEffect).not.toHaveBeenCalled();
 	expect(mockTrack.stop).toHaveBeenCalled();
 });

@@ -20,45 +20,45 @@ export const publishCameraWithEffect = async (
 	background: BackgroundEffectControl,
 	deviceId: string | undefined,
 ): Promise<boolean> => {
-	let left = false;
-	let onLeft = () => undefined;
-	const leaving = new Promise<void>((resolve) => {
-		onLeft = () => {
-			left = true;
-			resolve();
-		};
+	const leaving = new AbortController();
+	const left = new Promise<undefined>((resolve) => {
+		leaving.signal.addEventListener('abort', () => resolve(undefined));
 	});
+	const onLeft = () => leaving.abort();
 	room.on(RoomEvent.Disconnected, onLeft);
 
 	let track: LocalVideoTrack | undefined;
 	try {
 		// Outside the effect's start limit: the browser may first ask for permission.
-		track = await createLocalVideoTrack({ ...room.options.videoCaptureDefaults, ...(deviceId && { deviceId }) });
-		if (!left) {
-			const started = startEffect(track, background.wanted, background.sourceFor);
-			// A start the call was left during ends on its own, with its camera already stopped.
-			started.catch(() => undefined);
-			await Promise.race([started, leaving]);
+		const opening = createLocalVideoTrack({ ...room.options.videoCaptureDefaults, ...(deviceId && { deviceId }) });
+		track = await Promise.race([opening, left]);
+		if (!track) {
+			// Still opening when the call was left: stopped as soon as it has opened.
+			opening.then(stopCamera, () => undefined);
+			return false;
 		}
-		const previous = !left && localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;
+		if (!leaving.signal.aborted) {
+			await startEffect(track, background.wanted, background.sourceFor, leaving.signal);
+		}
+		const previous = !leaving.signal.aborted && localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;
 		if (previous) {
 			await localParticipant.unpublishTrack(previous, true);
 		}
-		if (!left) {
+		if (!leaving.signal.aborted) {
 			await localParticipant.publishTrack(track, { source: Track.Source.Camera });
 		}
 	} catch (err) {
 		if (track) {
 			stopCamera(track);
 		}
-		if (left) {
+		if (leaving.signal.aborted) {
 			return false;
 		}
 		throw err;
 	} finally {
 		room.off(RoomEvent.Disconnected, onLeft);
 	}
-	if (left) {
+	if (leaving.signal.aborted) {
 		stopCamera(track);
 		return false;
 	}
