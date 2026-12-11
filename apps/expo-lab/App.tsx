@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Gallery } from './src/Gallery';
 import { Sweep } from './src/Sweep';
 
-// EXPO_PUBLIC_SWEEP=1 opens the sweep directly, which is how `yarn sweep` drives the app
+// Opens the component sweep first when EXPO_PUBLIC_SWEEP=1
 const initial = process.env.EXPO_PUBLIC_SWEEP === '1' ? 'sweep' : 'gallery';
 
 export default function App() {
