@@ -8,43 +8,43 @@ import { createFakeMessage } from '../../../../tests/mocks/data';
 
 let mention: MentionsServer;
 
-beforeEach(() => {
-	mention = new MentionsServer({
-		pattern: () => '[0-9a-zA-Z-_.]+',
-		messageMaxAll: () => 4,
-		getUsers: async (usernames) =>
-			[
-				{
-					_id: '1',
-					type: 'user' as const,
-					username: 'rocket.cat',
-				},
-				{
-					_id: '2',
-					type: 'user' as const,
-					username: 'jon',
-				},
-				{
-					_id: '3',
-					type: 'user' as const,
-					username: '@bridge.bot:matrix.org',
-				},
-			].filter((user) => usernames.includes(user.username)),
-		async getChannels(channels) {
-			return [
-				{
-					_id: '1',
-					name: 'general',
-				},
-			].filter((channel) => channels.includes(channel.name));
-		},
-		getUser: async () => null,
-		onMaxRoomMembersExceeded: async () => undefined,
-		getTotalChannelMembers: async () => 2,
-	});
-});
-
 describe('Mention Server', () => {
+	beforeEach(() => {
+		mention = new MentionsServer({
+			pattern: () => '[0-9a-zA-Z-_.]+',
+			messageMaxAll: () => 4,
+			getUsers: async (usernames) =>
+				[
+					{
+						_id: '1',
+						type: 'user' as const,
+						username: 'rocket.cat',
+					},
+					{
+						_id: '2',
+						type: 'user' as const,
+						username: 'jon',
+					},
+					{
+						_id: '3',
+						type: 'user' as const,
+						username: '@bridge.bot:matrix.org',
+					},
+				].filter((user) => usernames.includes(user.username)),
+			async getChannels(channels) {
+				return [
+					{
+						_id: '1',
+						name: 'general',
+					},
+				].filter((channel) => channels.includes(channel.name));
+			},
+			getUser: async () => null,
+			onMaxRoomMembersExceeded: async () => undefined,
+			getTotalChannelMembers: async () => 2,
+		});
+	});
+
 	describe('getUsersByMentions', () => {
 		describe('for @all but the number of users is greater than messageMaxAll', () => {
 			beforeEach(() => {

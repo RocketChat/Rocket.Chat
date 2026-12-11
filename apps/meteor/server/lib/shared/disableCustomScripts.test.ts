@@ -1,4 +1,4 @@
-import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -9,13 +9,15 @@ const mockLicense = {
 
 let disableCustomScripts: () => boolean;
 
-before(async () => {
-	const license = await import('@rocket.chat/license');
-	mock.module('@rocket.chat/license', { exports: { ...license, License: mockLicense } });
-	({ disableCustomScripts } = await import('./disableCustomScripts'));
-});
-
 describe('disableCustomScripts', () => {
+	before(async () => {
+		const license = await import('@rocket.chat/license');
+		mock.module('@rocket.chat/license', { exports: { ...license, License: mockLicense } });
+		({ disableCustomScripts } = await import('./disableCustomScripts'));
+	});
+
+	after(() => mock.restoreAll());
+
 	let disableCustomScriptsVar: any;
 
 	beforeEach(() => {

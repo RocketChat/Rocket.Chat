@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -14,15 +14,6 @@ const hasModuleMock = sinon.stub();
 let applyDiscussionEnforcementOverride: (typeof import('./discussionEnforcementOverride'))['applyDiscussionEnforcementOverride'];
 let restoreDiscussionEnabled: (typeof import('./discussionEnforcementOverride'))['restoreDiscussionEnabled'];
 let restoreDiscussionEnabledWithoutLicense: (typeof import('./discussionEnforcementOverride'))['restoreDiscussionEnabledWithoutLicense'];
-
-before(async () => {
-	mock.module('@rocket.chat/license', { exports: { License: { hasModule: hasModuleMock } } });
-	mock.module('@rocket.chat/logger', { exports: { Logger: sinon.stub().returns(loggerMock) } });
-	mock.module('../../../../server/lib/notifyListener', { exports: { notifyOnSettingChangedById: notifyOnSettingChangedByIdMock } });
-	mock.module('../../../../server/settings', { exports: { settings: { get: settingsGetMock } } });
-	({ applyDiscussionEnforcementOverride, restoreDiscussionEnabled, restoreDiscussionEnabledWithoutLicense } =
-		await import('./discussionEnforcementOverride'));
-});
 
 const valueWrittenTo = (settingId: string): unknown => updateValueByIdMock.getCalls().find((call) => call.args[0] === settingId)?.args[1];
 
@@ -47,6 +38,17 @@ const workspace = ({
 };
 
 describe('discussionEnforcementOverride (ABAC)', () => {
+	before(async () => {
+		mock.module('@rocket.chat/license', { exports: { License: { hasModule: hasModuleMock } } });
+		mock.module('@rocket.chat/logger', { exports: { Logger: sinon.stub().returns(loggerMock) } });
+		mock.module('../../../../server/lib/notifyListener', { exports: { notifyOnSettingChangedById: notifyOnSettingChangedByIdMock } });
+		mock.module('../../../../server/settings', { exports: { settings: { get: settingsGetMock } } });
+		({ applyDiscussionEnforcementOverride, restoreDiscussionEnabled, restoreDiscussionEnabledWithoutLicense } =
+			await import('./discussionEnforcementOverride'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Settings', { updateValueById: updateValueByIdMock, findOneById: findOneByIdMock });
 	});

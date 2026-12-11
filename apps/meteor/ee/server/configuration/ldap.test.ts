@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -42,35 +42,37 @@ const changeSettings = async (values: Record<string, unknown>, watched: string) 
 	await watchers.get(watched)?.();
 };
 
-before(async () => {
-	const settings = {
-		get: (key: string) => workspaceSettings.get(key),
-		watch: (key: string, cb: () => Promise<void>) => watchers.set(key, cb),
-		watchMultiple: (keys: string[], cb: () => Promise<void>) => keys.forEach((key) => watchers.set(key, cb)),
-	};
-	mock.module('../../../server/settings', { exports: { settings, settingsRegistry: {} } });
-	const ldapSettings = await import('../settings/ldap');
-	mock.module('../settings/ldap', { exports: { ...ldapSettings, addSettings: sinon.stub().resolves() } });
-	mock.module('@rocket.chat/core-services', { exports: { LDAPEnterprise } });
-	mock.module('@rocket.chat/license', { exports: { License: { onLicense: (_: string, cb: () => Promise<void>) => cb() } } });
-	mock.module('@rocket.chat/cron', {
-		exports: {
-			cronJobs: {
-				has: async (name: string) => scheduledJobs.has(name),
-				add: async (name: string, schedule: string, run: () => void) => scheduledJobs.set(name, { schedule, run }),
-				remove: async (name: string) => scheduledJobs.delete(name),
-			},
-		},
-	});
-	mock.module('../../../server/lib/callbacks', { exports: { callbacks: { add: sinon.stub(), priority: { MEDIUM: 0 } } } });
-	mock.module('../lib/ldap/EEManager', { exports: { LDAPEEManager: {} } });
-	mock.module('../lib/ldap/Logger', { exports: { logger: { info: sinon.stub(), error: sinon.stub() } } });
-
-	const { configureLdapEnterprise } = await import('./ldap');
-	await configureLdapEnterprise();
-});
-
 describe('LDAP background jobs', () => {
+	before(async () => {
+		const settings = {
+			get: (key: string) => workspaceSettings.get(key),
+			watch: (key: string, cb: () => Promise<void>) => watchers.set(key, cb),
+			watchMultiple: (keys: string[], cb: () => Promise<void>) => keys.forEach((key) => watchers.set(key, cb)),
+		};
+		mock.module('../../../server/settings', { exports: { settings, settingsRegistry: {} } });
+		const ldapSettings = await import('../settings/ldap');
+		mock.module('../settings/ldap', { exports: { ...ldapSettings, addSettings: sinon.stub().resolves() } });
+		mock.module('@rocket.chat/core-services', { exports: { LDAPEnterprise } });
+		mock.module('@rocket.chat/license', { exports: { License: { onLicense: (_: string, cb: () => Promise<void>) => cb() } } });
+		mock.module('@rocket.chat/cron', {
+			exports: {
+				cronJobs: {
+					has: async (name: string) => scheduledJobs.has(name),
+					add: async (name: string, schedule: string, run: () => void) => scheduledJobs.set(name, { schedule, run }),
+					remove: async (name: string) => scheduledJobs.delete(name),
+				},
+			},
+		});
+		mock.module('../../../server/lib/callbacks', { exports: { callbacks: { add: sinon.stub(), priority: { MEDIUM: 0 } } } });
+		mock.module('../lib/ldap/EEManager', { exports: { LDAPEEManager: {} } });
+		mock.module('../lib/ldap/Logger', { exports: { logger: { info: sinon.stub(), error: sinon.stub() } } });
+
+		const { configureLdapEnterprise } = await import('./ldap');
+		await configureLdapEnterprise();
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		scheduledJobs.clear();
 		Object.values(LDAPEnterprise).forEach((stub) => stub.reset());

@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -13,15 +13,17 @@ const Rooms = { findOneByNameAndType: sandbox.stub() };
 
 let createNewUser: any;
 
-before(async () => {
-	mock.module('../auth/insertUser', { exports: { insertUser } });
-	mock.module('../rooms/createRoom', { exports: { createRoom } });
-	({ createNewUser } = await import('./createNewUser'));
-});
-
 const created = { _id: 'new-user-id', username: 'alice' };
 
 describe('createNewUser (CAS)', () => {
+	before(async () => {
+		mock.module('../auth/insertUser', { exports: { insertUser } });
+		mock.module('../rooms/createRoom', { exports: { createRoom } });
+		({ createNewUser } = await import('./createNewUser'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', Users);
 		mockModel('Rooms', Rooms);

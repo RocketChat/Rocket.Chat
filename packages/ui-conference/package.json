@@ -16,8 +16,7 @@
 	"main": "./dist/index.js",
 	"typings": "./dist/index.d.ts",
 	"files": [
-		"/dist",
-		"/window"
+		"/dist"
 	],
 	"scripts": {
 		"build": "rm -rf dist && tsc -p tsconfig.build.json",

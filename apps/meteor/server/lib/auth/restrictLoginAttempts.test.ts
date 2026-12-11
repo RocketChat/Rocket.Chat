@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -25,12 +25,6 @@ const Users = { findOneById: sandbox.stub() };
 let isValidLoginAttemptByIp: typeof import('./restrictLoginAttempts').isValidLoginAttemptByIp;
 let isValidAttemptByUser: typeof import('./restrictLoginAttempts').isValidAttemptByUser;
 
-before(async () => {
-	mock.module('../../settings', { exports: { settings: { get: (key: string) => settingValues.get(key) } } });
-	mock.module('../messages/sendMessage', { exports: { sendMessage } });
-	({ isValidLoginAttemptByIp, isValidAttemptByUser } = await import('./restrictLoginAttempts'));
-});
-
 const lastFailedAt = new Date('2026-11-04T10:00:00.000Z');
 const rocketCat = { _id: 'rocket.cat', username: 'rocket.cat' };
 const alertRoom = { _id: 'security-room', name: 'security' };
@@ -38,6 +32,14 @@ const alertRoom = { _id: 'security-room', name: 'security' };
 const loginAs = (username?: string) => ({ methodArguments: [{ user: username ? { username } : undefined }] }) as ILoginAttempt;
 
 describe('restrictLoginAttempts', () => {
+	before(async () => {
+		mock.module('../../settings', { exports: { settings: { get: (key: string) => settingValues.get(key) } } });
+		mock.module('../messages/sendMessage', { exports: { sendMessage } });
+		({ isValidLoginAttemptByIp, isValidAttemptByUser } = await import('./restrictLoginAttempts'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('ServerEvents', ServerEvents);
 		mockModel('Rooms', Rooms);

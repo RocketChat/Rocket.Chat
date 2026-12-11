@@ -1,4 +1,4 @@
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { SHA256 } from '@rocket.chat/sha256';
 import bcrypt from 'bcrypt';
@@ -11,11 +11,6 @@ const settingsValues: Record<string, unknown> = {
 
 let compareUserPasswordHistory: any;
 
-before(async () => {
-	mock.module('../settings', { exports: { settings: { get: (id: string) => settingsValues[id] } } });
-	({ compareUserPasswordHistory } = await import('./compareUserPasswordHistory'));
-});
-
 const hash = (password: string) => bcrypt.hashSync(SHA256(password), 4);
 
 const user = {
@@ -26,6 +21,13 @@ const user = {
 };
 
 describe('compareUserPasswordHistory', () => {
+	before(async () => {
+		mock.module('../settings', { exports: { settings: { get: (id: string) => settingsValues[id] } } });
+		({ compareUserPasswordHistory } = await import('./compareUserPasswordHistory'));
+	});
+
+	after(() => mock.restoreAll());
+
 	it('should reject a password among the most recent ones', async () => {
 		expect(await compareUserPasswordHistory(user, { plain: 'old' })).to.be.false;
 		expect(await compareUserPasswordHistory(user, { plain: 'older' })).to.be.false;

@@ -1,4 +1,0 @@
-{
-	"main": "../dist/window.js",
-	"types": "../dist/window.d.ts"
-}

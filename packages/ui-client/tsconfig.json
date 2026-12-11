@@ -2,7 +2,10 @@
 	"extends": "@rocket.chat/tsconfig/client.json",
 	"compilerOptions": {
 		"rootDirs": ["./src", "./"],
-		"outDir": "./dist"
+		"outDir": "./dist",
+		"paths": {
+			"tinykeys": ["../../node_modules/tinykeys/dist/tinykeys.d.ts"]
+		}
 	},
 	"include": ["./src/**/*", "./.storybook/**/*", "./jest.config.ts"],
 }

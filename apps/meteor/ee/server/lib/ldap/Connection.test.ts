@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events';
-import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import ldapjs from 'ldapjs';
@@ -10,24 +10,26 @@ const createClient = sinon.stub();
 
 let LDAPConnection: typeof import('./Connection').LDAPConnection;
 
-before(async () => {
-	mock.module('ldapjs', { exports: { ...ldapjs, createClient } });
-	mock.module('../../../../server/settings', { exports: { settings: { get: sinon.stub() } } });
-	mock.module('./getLDAPConditionalSetting', { exports: { getLDAPConditionalSetting: sinon.stub().returns('') } });
-	mock.module('./Logger', {
-		exports: {
-			logger: loggerStub,
-			connLogger: loggerStub,
-			bindLogger: loggerStub,
-			searchLogger: loggerStub,
-			authLogger: loggerStub,
-			mapLogger: loggerStub,
-		},
-	});
-	({ LDAPConnection } = await import('./Connection'));
-});
-
 describe('LDAPConnection', () => {
+	before(async () => {
+		mock.module('ldapjs', { exports: { ...ldapjs, createClient } });
+		mock.module('../../../../server/settings', { exports: { settings: { get: sinon.stub() } } });
+		mock.module('./getLDAPConditionalSetting', { exports: { getLDAPConditionalSetting: sinon.stub().returns('') } });
+		mock.module('./Logger', {
+			exports: {
+				logger: loggerStub,
+				connLogger: loggerStub,
+				bindLogger: loggerStub,
+				searchLogger: loggerStub,
+				authLogger: loggerStub,
+				mapLogger: loggerStub,
+			},
+		});
+		({ LDAPConnection } = await import('./Connection'));
+	});
+
+	after(() => mock.restoreAll());
+
 	describe('synchronous errors from client.search (e.g. invalid filters)', () => {
 		const parseError = new Error('invalid attribute name');
 		let connection: any;

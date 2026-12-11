@@ -183,3 +183,43 @@ it('mutes and unmutes the audio of the shared screen', async () => {
 	await act(async () => actions?.toggleScreenAudio());
 	expect(screenAudioTrack.unmute).toHaveBeenCalledTimes(1);
 });
+
+describe('push to talk', () => {
+	// The permission prompt holds the microphone back for as long as the reader takes to answer it.
+	it('closes a microphone that opens after the key was let go', async () => {
+		renderProvider();
+		let opened: () => void = () => undefined;
+		localParticipant.setMicrophoneEnabled.mockReturnValueOnce(
+			new Promise<void>((resolve) => {
+				opened = resolve;
+			}),
+		);
+		localParticipant.setMicrophoneEnabled.mockResolvedValue(undefined);
+
+		await act(async () => actions?.pushToTalk(true));
+		await act(async () => actions?.pushToTalk(false));
+		localParticipant.setMicrophoneEnabled.mockClear();
+		await act(async () => opened());
+
+		expect(localParticipant.setMicrophoneEnabled.mock.calls).toEqual([[false]]);
+	});
+
+	it('leaves a microphone that opens late open while the key is held again', async () => {
+		renderProvider();
+		let opened: () => void = () => undefined;
+		localParticipant.setMicrophoneEnabled.mockReturnValueOnce(
+			new Promise<void>((resolve) => {
+				opened = resolve;
+			}),
+		);
+		localParticipant.setMicrophoneEnabled.mockResolvedValue(undefined);
+
+		await act(async () => actions?.pushToTalk(true));
+		await act(async () => actions?.pushToTalk(false));
+		await act(async () => actions?.pushToTalk(true));
+		localParticipant.setMicrophoneEnabled.mockClear();
+		await act(async () => opened());
+
+		expect(localParticipant.setMicrophoneEnabled).not.toHaveBeenCalled();
+	});
+});
