@@ -269,6 +269,41 @@ describe('Imports', () => {
 					expect(res.body.errorType).to.be.equal('error-forbidden');
 				});
 		});
+
+		['../../../../outside.zip', 'nested/users.zip'].forEach((fileName) => {
+			it(`should refuse the file name "${fileName}" and keep the current operation`, async () => {
+				const previous = await request.get(api('getCurrentImportOperation')).set(credentials).expect(200);
+
+				await request
+					.post(api('uploadImportFile'))
+					.set(credentials)
+					.send({ binaryContent: 'ZXJzLmNzdlBLBQYAAAAAAQABADcAAAAmAQAAAAA=', contentType: 'application/zip', fileName, importerKey: 'csv' })
+					.expect(400)
+					.expect((res: Response) => {
+						expect(res.body.success).to.be.false;
+					});
+
+				const current = await request.get(api('getCurrentImportOperation')).set(credentials).expect(200);
+				expect(current.body.operation).to.deep.equal(previous.body.operation);
+			});
+		});
+
+		it('should store a file with a valid name on a new operation', async () => {
+			await request
+				.post(api('uploadImportFile'))
+				.set(credentials)
+				.send({
+					binaryContent: 'ZXJzLmNzdlBLBQYAAAAAAQABADcAAAAmAQAAAAA=',
+					contentType: 'application/zip',
+					fileName: 'users11.zip',
+					importerKey: 'csv',
+				})
+				.expect(200);
+
+			const { body } = await request.get(api('getCurrentImportOperation')).set(credentials).expect(200);
+			expect(body.operation).to.include({ status: 'importer_file_loaded' });
+			expect(body.operation.file).to.match(/^\d+_rocketchat\.internal\.admin\.test_users11\.zip$/);
+		});
 	});
 
 	describe('with the API importer', () => {

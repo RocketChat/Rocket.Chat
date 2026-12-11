@@ -9,6 +9,23 @@ import { ProgressStep } from '../../../lib/importer/ImporterProgressStep';
 import { Importers } from '../../lib/import';
 import { RocketChatImportFileInstance } from '../../lib/import/startup/store';
 
+// The stored name is relative to the import file store, unless an admin imported a server folder by absolute path
+const resolveImportFilePath = (fileName: string): string => {
+	if (fs.existsSync(fileName)) {
+		return fileName;
+	}
+
+	const root = RocketChatImportFileInstance.absolutePath;
+	const fullPath = path.resolve(root, fileName);
+	const relative = path.relative(root, fullPath);
+
+	if (!relative || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+		throw new ClientSafeError('error-invalid-file-name', 'Invalid import file name', 'getImportFileData');
+	}
+
+	return fullPath;
+};
+
 export const executeGetImportFileData = async (): Promise<IImporterSelection | { waiting: true }> => {
 	const operation = await Imports.findLastImport();
 	if (!operation) {
@@ -57,8 +74,7 @@ export const executeGetImportFileData = async (): Promise<IImporterSelection | {
 
 	const fileName = instance.importRecord.file;
 	if (fileName) {
-		const fullFilePath = fs.existsSync(fileName) ? fileName : path.join(RocketChatImportFileInstance.absolutePath, fileName);
-		await instance.prepareUsingLocalFile(fullFilePath);
+		await instance.prepareUsingLocalFile(resolveImportFilePath(fileName));
 	}
 
 	return instance.buildSelection();
