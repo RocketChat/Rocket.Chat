@@ -38,9 +38,7 @@ const StatesSuggestionListItem = (props: StatesSuggestionListItemProps) => (
 		tabIndex={props.tabIndex}
 		className={prependClassName(props.className, 'rcx-states__list-item')}
 	>
-		<StatesSuggestionListItemFrame className='rcx-states__list-item-wrapper' render={<span />}>
-			{props.children}
-		</StatesSuggestionListItemFrame>
+		<StatesSuggestionListItemFrame className='rcx-states__list-item-wrapper'>{props.children}</StatesSuggestionListItemFrame>
 	</li>
 );
 

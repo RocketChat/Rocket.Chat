@@ -108,9 +108,7 @@ const Modal = ({ children, onSubmit, formId, width, height, maxHeight, hidden, c
 				{children}
 			</InnerFrame>
 		) : (
-			<InnerFrame className='rcx-box rcx-box--full rcx-modal__inner' render={<div />}>
-				{children}
-			</InnerFrame>
+			<InnerFrame className='rcx-box rcx-box--full rcx-modal__inner'>{children}</InnerFrame>
 		)}
 	</DialogFrame>
 );
