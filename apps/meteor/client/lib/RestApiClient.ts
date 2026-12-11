@@ -5,6 +5,7 @@ import { invokeTwoFactorModal } from './2fa/process2faReturn';
 import { baseURI } from './baseURI';
 import { clearStoredCredentials } from './sdk/ddpSdk';
 import { STORAGE_KEYS, getStoredItem } from './sdk/storage';
+import { rememberErrorStatus } from './utils/errorStatus';
 
 class RestApiClient extends RestClient {
 	override getCredentials():
@@ -68,6 +69,7 @@ APIClient.use(async (request, next) => {
 	} catch (error) {
 		if (error instanceof Response) {
 			const e = await error.json();
+			rememberErrorStatus(e, error.status);
 			// Never 403 (authenticated but lacking permission) — that must not log the user out.
 			// The token comparison keeps a request that was in flight across a re-login from
 			// evicting the session it does not belong to.

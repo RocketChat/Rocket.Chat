@@ -1,9 +1,24 @@
+import { rememberErrorStatus } from './errorStatus';
 import { isRefusal } from './isRefusal';
 
 // What the browser sees: the REST client rejects with the `Response`, and `RestApiClient`'s middleware replaces
 // it with the body that response carried.
 it('reads a refusal the app client has already unwrapped', () => {
 	expect(isRefusal({ success: false, error: 'not-allowed' })).toBe(true);
+});
+
+const unwrapped = (status: number) => {
+	const body = { success: false, error: 'whatever the server said' };
+	rememberErrorStatus(body, status);
+	return body;
+};
+
+// Every error body says `success: false`, so the body alone made a rate limit read as "this is not yours".
+it('goes by the status an unwrapped body arrived with', () => {
+	expect(isRefusal(unwrapped(400))).toBe(true);
+	expect(isRefusal(unwrapped(403))).toBe(true);
+	expect(isRefusal(unwrapped(429))).toBe(false);
+	expect(isRefusal(unwrapped(500))).toBe(false);
 });
 
 // What a spec against the bare client sees, and what the middleware is handed before it rewrites it. Built by
@@ -33,6 +48,10 @@ describe('where Response exists', () => {
 	it('reads a refusal that is still a Response', () => {
 		expect(isRefusal(asResponse(403))).toBe(true);
 		expect(isRefusal(asResponse(404))).toBe(true);
+	});
+
+	it('does not call being asked too often an answer', () => {
+		expect(isRefusal(asResponse(429))).toBe(false);
 	});
 
 	// The distinction the callers are for: a server that broke while answering was still reached, but it said

@@ -1,7 +1,7 @@
-import { ConferencePreflight } from '@rocket.chat/ui-conference/window';
+import { ConferenceFailurePage, ConferencePreflight, WindowFailure } from '@rocket.chat/ui-conference/window';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import ConferencePageError from './ConferencePageError';
 import { useConfinedNavigation } from './hooks/useConfinedNavigation';
 import { useStartConference } from './hooks/useStartConference';
 import { closeCallWindow } from './lib/callWindow';
@@ -24,10 +24,12 @@ const ConferenceStartPage = ({ rid }: ConferenceStartPageProps) => {
 	useConfinedNavigation();
 
 	const { t } = useTranslation();
-	const { name, isDirect, canRing, capabilities, loading, error, starting, start } = useStartConference(rid);
+	const { name, isDirect, canRing, capabilities, loading, error, retry, starting, start } = useStartConference(rid);
+	// Kept here because the preflight is gone while a failed start is on screen.
+	const [chosenName, setChosenName] = useState<string>();
 
 	if (error) {
-		return <ConferencePageError />;
+		return <ConferenceFailurePage failure={WindowFailure.StartFailed} onRetry={retry} onClose={closeCallWindow} />;
 	}
 
 	if (loading) {
@@ -43,7 +45,7 @@ const ConferenceStartPage = ({ rid }: ConferenceStartPageProps) => {
 			canName={!isDirect}
 			// A conference is named after the room it happens in, said as the meeting it is — and the creator can
 			// put anything they like over it.
-			defaultName={isDirect ? undefined : t('Meeting_in__roomName__', { roomName: name })}
+			defaultName={isDirect ? undefined : (chosenName ?? t('Meeting_in__roomName__', { roomName: name }))}
 			capabilities={capabilities}
 			media={conferencePreflightMedia}
 			// Confirming here is what creates the call, so this is the one screen whose answer about ringing can
@@ -52,7 +54,10 @@ const ConferenceStartPage = ({ rid }: ConferenceStartPageProps) => {
 			// server — so in neither case would the switch change anything.
 			canChooseRinging={canRing}
 			confirming={starting}
-			onConfirm={(preferences, chosenName, ring) => start({ state: preferences, name: chosenName, ring })}
+			onConfirm={(preferences, callName, ring) => {
+				setChosenName(callName);
+				start({ state: preferences, name: callName, ring });
+			}}
 			onCancel={closeCallWindow}
 		/>
 	);
