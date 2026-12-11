@@ -292,7 +292,7 @@ describe('MucRoom', () => {
 		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
 		sent.length = 0;
 
-		room.ban('bob');
+		room.ban('bob@remote.tld');
 		const codesTo = (to: string) =>
 			sent
 				.find((s) => s.attrs.to === to && s.attrs.type === 'unavailable')
@@ -312,7 +312,7 @@ describe('MucRoom', () => {
 		room.addLocalOccupant({ nick: 'carol', realJid: 'carol@rc.tld' });
 		sent.length = 0;
 
-		room.ban('carol');
+		room.ban('carol@rc.tld');
 		expect(sent).toHaveLength(1);
 		expect(sent[0].attrs).toMatchObject({ from: `${ROOM}/carol`, to: 'alice@remote.tld/pc', type: 'unavailable' });
 		expect(
@@ -358,6 +358,30 @@ describe('MucRoom', () => {
 		expect(events).toEqual([]);
 		expect(sent).toHaveLength(1);
 		expect(sent[0].attrs).toMatchObject({ type: 'error', to: 'alice@remote.tld/pc' });
+		expect(sent[0].getChild('error')?.getChild('forbidden')).toBeDefined();
+	});
+
+	it('authorizes again a join still pending when its user is banned (R20)', async () => {
+		let admitFirst!: () => void;
+		const authorizeJoin = jest
+			.fn()
+			.mockImplementationOnce(
+				() =>
+					new Promise((resolve) => {
+						admitFirst = () => resolve({ allow: true });
+					}),
+			)
+			.mockResolvedValueOnce({ allow: false, reason: 'banned' });
+		const { room, sent, events } = setup(authorizeJoin);
+		const joining = room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+		room.ban('bob@remote.tld');
+		admitFirst();
+		await joining;
+
+		expect(authorizeJoin).toHaveBeenCalledTimes(2);
+		expect(room.listOccupants()).toEqual([]);
+		expect(events).toEqual([]);
+		expect(sent).toHaveLength(1);
 		expect(sent[0].getChild('error')?.getChild('forbidden')).toBeDefined();
 	});
 });

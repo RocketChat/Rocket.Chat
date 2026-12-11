@@ -57,6 +57,8 @@ export class MucRoom {
 
 	private destroyed = false;
 
+	private bansIssued = 0;
+
 	constructor(private readonly deps: MucRoomDeps) {
 		this.subject = deps.subject ?? '';
 	}
@@ -140,6 +142,7 @@ export class MucRoom {
 
 		let role: MucRole = 'participant';
 		if (this.deps.authorizeJoin) {
+			const bansBefore = this.bansIssued;
 			const decision = await this.deps.authorizeJoin({ roomId: this.roomId, occupantJid: realJid, nick: parsed.nick });
 			if (!decision.allow) {
 				this.deps.send(buildStanzaError(presence, decision.reason === 'members-only' ? 'registration-required' : 'forbidden', 'auth'));
@@ -148,6 +151,10 @@ export class MucRoom {
 			if (this.destroyed) {
 				this.deps.send(buildStanzaError(presence, 'forbidden', 'auth'));
 				return;
+			}
+			// A ban issued while this join was being authorized may be for its user
+			if (this.bansIssued !== bansBefore) {
+				return this.handleJoin(presence);
 			}
 			// Another join may have taken the nick while this one was being authorized
 			if (nickHeldByAnother()) {
@@ -231,9 +238,12 @@ export class MucRoom {
 		this.remove(nick, 'kicked');
 	}
 
-	/** Removes an occupant banned in Rocket.Chat (XEP-0045 §9.1). */
-	ban(nick: string): void {
-		this.remove(nick, 'banned');
+	/** Removes a user banned in Rocket.Chat from every nick they occupy, and keeps out a join of theirs still being authorized (XEP-0045 §9.1). */
+	ban(bareJid: string): void {
+		this.bansIssued++;
+		for (const occupant of this.findOccupantsByJid(bareJid)) {
+			this.remove(occupant.nick, 'banned');
+		}
 	}
 
 	/** Tells every remote occupant the room is gone and empties it. */

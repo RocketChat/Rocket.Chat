@@ -102,7 +102,7 @@ history in Rocket.Chat and lets remote users join with nothing but a room addres
   occupants receive it with 301, for a local member as for a remote one. A message a remote
   member sends before the removal reaches the room is not stored, nor is a correction
   applied, and their banned subscription outlives their leaving, so R4 keeps refusing them
-  with `forbidden`.
+  with `forbidden`, a join of theirs still being admitted when the ban arrives included.
 - **R10** Removing or a leave by a local member broadcasts their `unavailable` presence to
   remote occupants.
 - **R16** A local member added to the room by a local user, or joining it in Rocket.Chat,

@@ -228,9 +228,7 @@ export class XMPPServer {
 		if (!room) {
 			return;
 		}
-		for (const occupant of room.findOccupantsByJid(params.bareJid)) {
-			room.ban(occupant.nick);
-		}
+		room.ban(params.bareJid);
 	}
 
 	// --- Remote MUC (we join as a client on behalf of a local user) ---
