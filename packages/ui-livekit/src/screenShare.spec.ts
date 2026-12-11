@@ -60,8 +60,9 @@ it('opens one picker however many times it is asked while that one is open', asy
 });
 
 // The screen is published before its audio, so a share can read as started while part of it is still on its way.
-it('stops only once a start still under way has finished', async () => {
-	const participant = participantWith([track(), track()]);
+it('ends the capture at once when stopped during a start, and withdraws what that start publishes', async () => {
+	const [video, audio] = [track(), track()];
+	const participant = participantWith([video, audio]);
 	let audioPublished: () => void = () => undefined;
 	participant.publishTrack.mockResolvedValueOnce(undefined).mockReturnValueOnce(
 		new Promise<void>((resolve) => {
@@ -70,11 +71,27 @@ it('stops only once a start still under way has finished', async () => {
 	);
 
 	const started = start(participant);
-	const stopped = stopScreenShare(participant as unknown as Parameters<typeof stopScreenShare>[0]);
 	await Promise.resolve();
+	const stopped = stopScreenShare(participant as unknown as Parameters<typeof stopScreenShare>[0]);
+
+	expect(video.stop).toHaveBeenCalled();
+	expect(audio.stop).toHaveBeenCalled();
+	expect(participant.unpublishTrack).not.toHaveBeenCalled();
 	expect(participant.setScreenShareEnabled).not.toHaveBeenCalled();
 
 	audioPublished();
 	await Promise.all([started, stopped]);
+
+	expect(participant.unpublishTrack.mock.calls).toEqual([[video], [audio]]);
+	expect(participant.setScreenShareEnabled).toHaveBeenCalledWith(false);
+});
+
+it('stops a share that has finished starting', async () => {
+	const participant = participantWith([track()]);
+	await start(participant);
+
+	await stopScreenShare(participant as unknown as Parameters<typeof stopScreenShare>[0]);
+
+	expect(participant.unpublishTrack).not.toHaveBeenCalled();
 	expect(participant.setScreenShareEnabled).toHaveBeenCalledWith(false);
 });

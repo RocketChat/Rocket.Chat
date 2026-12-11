@@ -1,19 +1,26 @@
-import type { LocalParticipant } from 'livekit-client';
+import type { LocalParticipant, LocalTrack } from 'livekit-client';
 
 type ScreenSharer = Pick<LocalParticipant, 'createScreenTracks' | 'publishTrack' | 'unpublishTrack'>;
 
-const starting = new WeakMap<ScreenSharer, Promise<void>>();
+/** A start under way: what it has captured so far, and when it is over. */
+type Start = { tracks: LocalTrack[]; done: Promise<void> };
 
-const publishScreen = async (participant: ScreenSharer) => {
-	const tracks = await participant.createScreenTracks({ audio: true });
-	const published = await Promise.allSettled(tracks.map((track) => participant.publishTrack(track)));
+const starting = new WeakMap<ScreenSharer, Start>();
+
+const withdraw = async (participant: ScreenSharer, tracks: LocalTrack[]) => {
+	tracks.forEach((track) => track.stop());
+	await Promise.allSettled(tracks.map((track) => participant.unpublishTrack(track)));
+};
+
+const publishScreen = async (participant: ScreenSharer, start: Start) => {
+	start.tracks = await participant.createScreenTracks({ audio: true });
+	const published = await Promise.allSettled(start.tracks.map((track) => participant.publishTrack(track)));
 	const failure = published.find((result) => result.status === 'rejected');
 	if (!failure) {
 		return;
 	}
 
-	await Promise.allSettled(tracks.map((track) => participant.unpublishTrack(track)));
-	tracks.forEach((track) => track.stop());
+	await withdraw(participant, start.tracks);
 	throw failure.reason;
 };
 
@@ -26,16 +33,25 @@ const publishScreen = async (participant: ScreenSharer) => {
 export const startScreenShare = (participant: ScreenSharer): Promise<void> => {
 	const underWay = starting.get(participant);
 	if (underWay) {
-		return underWay;
+		return underWay.done;
 	}
 
-	const start = publishScreen(participant).finally(() => starting.delete(participant));
+	const start: Start = { tracks: [], done: Promise.resolve() };
+	start.done = publishScreen(participant, start).finally(() => starting.delete(participant));
 	starting.set(participant, start);
-	return start;
+	return start.done;
 };
 
-/** Stops sharing the screen and its audio. A start still under way is let finish first, so none of it is published after the stop. */
+/**
+ * Stops sharing the screen and its audio. During a start still under way the capture ends at once, and what that
+ * start publishes is withdrawn when it finishes, so none of it outlives the stop.
+ */
 export const stopScreenShare = async (participant: ScreenSharer & Pick<LocalParticipant, 'setScreenShareEnabled'>): Promise<void> => {
-	await starting.get(participant)?.catch(() => undefined);
+	const start = starting.get(participant);
+	if (start) {
+		start.tracks.forEach((track) => track.stop());
+		await start.done.catch(() => undefined);
+		await withdraw(participant, start.tracks);
+	}
 	await participant.setScreenShareEnabled(false);
 };
