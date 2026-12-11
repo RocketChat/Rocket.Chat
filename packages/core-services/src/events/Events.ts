@@ -1,7 +1,6 @@
 import type { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 import type { ISetting as AppsSetting } from '@rocket.chat/apps-engine/definition/settings';
 import type {
-	AppLogStoragePolicy,
 	IEmailInbox,
 	IEmoji,
 	IInstanceStatus,
@@ -303,7 +302,7 @@ export type EventSignatures = {
 	'apps.updated'(appId: string, originInstanceId?: string): void;
 	'apps.statusUpdate'(appId: string, status: AppStatus): void;
 	'apps.settingUpdated'(appId: string, setting: AppsSetting): void;
-	'apps.logStoragePolicyUpdated'(appId: string, policy: AppLogStoragePolicy): void;
+	'apps.logStoragePolicyUpdated'(appId: string): void;
 	'command.added'(command: string): void;
 	'command.disabled'(command: string): void;
 	'command.updated'(command: string): void;

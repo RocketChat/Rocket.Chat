@@ -59,7 +59,8 @@ export class AppRealStorage extends AppMetadataStorage {
 	}
 
 	public async updatePartialAndReturnDocument(
-		{ _id, ...item }: IAppStorageItem,
+		// Only `updateLogStoragePolicy` writes the policy, so an app update can't put back the one it read before the admin changed it
+		{ _id, logStoragePolicy: _logStoragePolicy, ...item }: IAppStorageItem,
 		{ unsetPermissionsGranted = false } = {},
 	): Promise<IAppStorageItem> {
 		if (!_id) {

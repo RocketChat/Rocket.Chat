@@ -299,14 +299,14 @@ export class AppManager {
 
 				const app = await this.getCompiler().toSandBox(this, item, unpackageResult);
 
-				this.apps.set(item.id, app);
+				await this.register(app);
 			} catch (e) {
 				console.warn(`Error while compiling the App "${item.info.name} (${item.id})":`);
 				console.error(e);
 
 				const prl = new ProxiedApp(this, item, new EmptyRuntime(item.id));
 
-				this.apps.set(item.id, prl);
+				await this.register(prl);
 			}
 		}
 
@@ -566,7 +566,7 @@ export class AppManager {
 		const parsedPackage = await this.getParser().unpackageApp(appPackage);
 		const app = await this.getCompiler().toSandBox(this, storageItem, parsedPackage);
 
-		this.apps.set(app.getID(), app);
+		await this.register(app);
 
 		await this.loadOne(appId);
 	}
@@ -648,7 +648,7 @@ export class AppManager {
 
 		app.getStorageItem()._id = created._id;
 
-		this.apps.set(app.getID(), app);
+		await this.register(app);
 		aff.setApp(app);
 
 		// Let everyone know that the App has been added
@@ -836,8 +836,21 @@ export class AppManager {
 		// We don't keep slashcommands here as the update could potentially not provide the same list
 		await this.purgeAppConfig(app, { keepScheduledJobs: true });
 
-		this.apps.set(app.getID(), app);
+		await this.register(app);
+
 		return app;
+	}
+
+	/**
+	 * Makes `app` the one running on this instance for its id, then applies the log storage policy stored by now.
+	 *
+	 * The app was built from a storage item read earlier. A policy the admin stored since then reached no app
+	 * on this instance, or reached the app this one replaces.
+	 */
+	private async register(app: ProxiedApp): Promise<void> {
+		this.apps.set(app.getID(), app);
+
+		await this.settingsManager.applyStoredLogStoragePolicy(app.getID()).catch(() => {});
 	}
 
 	public async updateAndStartupLocal(stored: IAppStorageItem, appPackageOrInstance: ProxiedApp | Buffer, silenceStatus = true) {

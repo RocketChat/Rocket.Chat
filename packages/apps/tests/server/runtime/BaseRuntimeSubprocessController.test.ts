@@ -139,11 +139,18 @@ describe('BaseRuntimeSubprocessController', () => {
 		});
 
 		describe('when the admin changes the policy while the app runs', () => {
-			const settingsManager = () =>
+			const settingsManager = (storedPolicy?: IAppStorageItem['logStoragePolicy']) =>
 				new AppSettingsManager({
 					getOneById: (appId: string) =>
 						appId === appStorageItem.id ? ({ getStorageItem: () => appStorageItem } as ProxiedApp) : undefined,
-					getStorage: () => ({ updateLogStoragePolicy: () => Promise.resolve(true) }) as unknown as AppMetadataStorage,
+					getStorage: () =>
+						({
+							updateLogStoragePolicy: (_id: string, policy: IAppStorageItem['logStoragePolicy']) => {
+								storedPolicy = policy;
+								return Promise.resolve(true);
+							},
+							retrieveOne: () => Promise.resolve({ ...appStorageItem, logStoragePolicy: storedPolicy }),
+						}) as unknown as AppMetadataStorage,
 					getBridges: () => manager.getBridges(),
 				} as unknown as AppManager);
 
@@ -157,7 +164,7 @@ describe('BaseRuntimeSubprocessController', () => {
 			});
 
 			it('follows a policy set on another server instance', async () => {
-				settingsManager().setLogStoragePolicyLocal(appStorageItem.id, 'none');
+				await settingsManager('none').applyStoredLogStoragePolicy(appStorageItem.id);
 				const storeEntries = mock.method(controller['logStorage'], 'storeEntries', () => Promise.resolve(null));
 
 				await deliverResult();

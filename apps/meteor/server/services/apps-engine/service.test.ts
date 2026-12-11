@@ -224,17 +224,17 @@ describe('AppsEngineService', () => {
 	});
 
 	describe("'apps.logStoragePolicyUpdated' event", () => {
-		it("applies another instance's policy to the app on this instance without storing or broadcasting it again", async () => {
-			const settingsManager = { setLogStoragePolicyLocal: sinon.stub(), updateLogStoragePolicy: sinon.stub() };
+		it('applies the stored policy to the app on this instance without storing or broadcasting it again', async () => {
+			const settingsManager = { applyStoredLogStoragePolicy: sinon.stub().resolves(), updateLogStoragePolicy: sinon.stub() };
 			AppsMock.self.getManager.returns({ getSettingsManager: () => settingsManager });
 			const instance = new AppsEngineService();
 			const [, handler] = instance.onEvent
 				.getCalls()
 				.find((call: sinon.SinonSpyCall) => call.args[0] === 'apps.logStoragePolicyUpdated').args;
 
-			await handler('app-id', 'none');
+			await handler('app-id');
 
-			expect(settingsManager.setLogStoragePolicyLocal.calledOnceWith('app-id', 'none')).to.be.true;
+			expect(settingsManager.applyStoredLogStoragePolicy.calledOnceWithExactly('app-id')).to.be.true;
 			expect(settingsManager.updateLogStoragePolicy.called).to.be.false;
 		});
 	});

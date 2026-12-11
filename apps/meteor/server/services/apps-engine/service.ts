@@ -161,8 +161,8 @@ export class AppsEngineService extends ServiceClassInternal implements IAppsEngi
 			await Apps.self?.getManager()?.getSettingsManager().updateAppSetting(appId, setting);
 		});
 
-		this.onEvent('apps.logStoragePolicyUpdated', (appId, policy): void => {
-			Apps.self?.getManager()?.getSettingsManager().setLogStoragePolicyLocal(appId, policy);
+		this.onEvent('apps.logStoragePolicyUpdated', async (appId): Promise<void> => {
+			await Apps.self?.getManager()?.getSettingsManager().applyStoredLogStoragePolicy(appId);
 		});
 	}
 
