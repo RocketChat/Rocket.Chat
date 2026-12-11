@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -24,22 +24,24 @@ const mocks = {
 
 let sendMail: typeof import('./sendMail').sendMail;
 
-before(async () => {
-	mock.module('@rocket.chat/core-services', { exports: { ClientSafeError: Error } });
-	mock.module('../../../logger/system', { exports: { SystemLogger: { debug: sinon.stub() } } });
-	mock.module('../../../utils/getURL', { exports: { getWorkspaceURL: (path: string) => `https://open.rocket.chat/${path}` } });
-	mock.module('../../../utils/placeholders', {
-		exports: {
-			placeholders: { replace: (body: string, data: { unsubscribe: string }) => body.replace('[unsubscribe]', data.unsubscribe) },
-		},
-	});
-	mock.module('../../email/api', { exports: { default: mocks.Mailer } });
-	({ sendMail } = await import('./sendMail'));
-});
-
 const unsubscribeUrl = `https://open.rocket.chat/mailer/unsubscribe/user1/${user.createdAt.getTime()}`;
 
 describe('sendMail', () => {
+	before(async () => {
+		mock.module('@rocket.chat/core-services', { exports: { ClientSafeError: Error } });
+		mock.module('../../../logger/system', { exports: { SystemLogger: { debug: sinon.stub() } } });
+		mock.module('../../../utils/getURL', { exports: { getWorkspaceURL: (path: string) => `https://open.rocket.chat/${path}` } });
+		mock.module('../../../utils/placeholders', {
+			exports: {
+				placeholders: { replace: (body: string, data: { unsubscribe: string }) => body.replace('[unsubscribe]', data.unsubscribe) },
+			},
+		});
+		mock.module('../../email/api', { exports: { default: mocks.Mailer } });
+		({ sendMail } = await import('./sendMail'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', mocks.Users);
 	});

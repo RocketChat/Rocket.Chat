@@ -1,4 +1,4 @@
-import { afterEach, before, describe, it, mock } from 'node:test';
+import { after, afterEach, before, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -6,12 +6,6 @@ import sinon from 'sinon';
 const configureMailTransport = sinon.stub();
 
 let configureSMTP: any;
-
-before(async () => {
-	mock.module('../lib/logger/system', { exports: { SystemLogger: { info: sinon.stub() } } });
-	mock.module('../lib/notifications/email/transport', { exports: { configureMailTransport } });
-	({ configureSMTP } = await import('./configureSMTP'));
-});
 
 const applySettings = (values: Record<string, unknown>) => {
 	configureMailTransport.resetHistory();
@@ -34,6 +28,14 @@ const smtpSettings = {
 };
 
 describe('configureSMTP', () => {
+	before(async () => {
+		mock.module('../lib/logger/system', { exports: { SystemLogger: { info: sinon.stub() } } });
+		mock.module('../lib/notifications/email/transport', { exports: { configureMailTransport } });
+		({ configureSMTP } = await import('./configureSMTP'));
+	});
+
+	after(() => mock.restoreAll());
+
 	const originalMailUrl = process.env.MAIL_URL;
 
 	afterEach(() => {

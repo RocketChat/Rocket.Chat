@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 
 import type { FieldGroupContract } from './FieldGroup.contract';
 import { appendClassName } from '../../helpers/appendClassName';

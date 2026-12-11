@@ -1,4 +1,4 @@
-import { AutoComplete, Box, Option, Chip } from '@rocket.chat/fuselage';
+import { AutoComplete, Option } from '@rocket.chat/fuselage';
 import { useDebouncedValue, useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { ITEM_MEDIA_SIZE, RoomAvatar } from '@rocket.chat/ui-avatar';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
@@ -6,6 +6,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { ComponentProps } from 'react';
 import { memo, useMemo, useRef, useState } from 'react';
 
+import RoomAvatarChip from '../../../../../components/RoomAvatarChip';
 import { roomCoordinator } from '../../../../../lib/rooms/roomCoordinator';
 
 export type RoomsAvailableForTeamsAutoCompleteProps = Omit<ComponentProps<typeof AutoComplete>, 'filter'> & {
@@ -65,12 +66,9 @@ const RoomsAvailableForTeamsAutoComplete = ({ value, onChange, onAbacRoomsChange
 			filter={filter}
 			setFilter={setFilter}
 			renderSelected={({ selected: { value, label }, onRemove }) => (
-				<Chip key={value} value={value} onClick={onRemove}>
-					<RoomAvatar size='x20' room={{ ...label, type: label?.type || 'c', _id: value }} />
-					<Box is='span' margin='none' marginInlineStart={4}>
-						{label.name}
-					</Box>
-				</Chip>
+				<RoomAvatarChip key={value} value={value} onClick={onRemove} room={{ ...label, type: label?.type || 'c', _id: value }}>
+					{label.name}
+				</RoomAvatarChip>
 			)}
 			renderItem={({ value, label, ...props }) => (
 				<Option

@@ -160,8 +160,7 @@ export async function sendTranscript({
 		let filesHTML = '';
 
 		if (message.attachments && message.attachments?.length > 0) {
-			messageContent = message.attachments[0].description || '';
-			escapeHtml(messageContent);
+			messageContent = escapeHtml(message.attachments[0].description || '');
 
 			filesHTML = await buildAttachmentsHTML(message.attachments, message.files, room._id, InvalidFileMessage, escapeHtml);
 		}

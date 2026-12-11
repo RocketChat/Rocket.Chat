@@ -25,6 +25,7 @@ const mockSettingsStore = new Map<string, unknown>([
 ]);
 
 const rateLimiterCounters = new Map<string, number>();
+let mockConsumeError: unknown;
 
 class MockRateLimiter {
 	private numRequestsAllowed = Number.POSITIVE_INFINITY;
@@ -39,6 +40,9 @@ class MockRateLimiter {
 	}
 
 	consume(match: Record<string, unknown>) {
+		if (mockConsumeError) {
+			throw mockConsumeError;
+		}
 		const key = JSON.stringify(match);
 		const used = (this.counters.get(key) ?? 0) + 1;
 		this.counters.set(key, used);
@@ -121,6 +125,7 @@ describe('Webhooks API', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		rateLimiterCounters.clear();
+		mockConsumeError = undefined;
 		mockSettingsStore.set('API_Enable_Rate_Limiter', false);
 		process.env.NODE_ENV = 'test';
 
@@ -812,6 +817,26 @@ describe('Webhooks API', () => {
 
 		const post = (url: string, text: string) => request(app).post(url).send({ text });
 
+		it.each(['add', 'remove'])('counts malformed %s requests against the limit', async (action) => {
+			enableRateLimiter();
+			const url = `/hooks/${action}/integration-id/legacy-user-id/the-token`;
+
+			const invalid = await request(app).post(url).send({}).expect(400);
+			expect(invalid.body.errorType).toBe('error-invalid-params');
+			await request(app).post(url).send({}).expect(429);
+		});
+
+		it('answers an error from the rate limit check as a failed request', async () => {
+			enableRateLimiter();
+			mockConsumeError = new Error('limiter unavailable');
+
+			const response = await post(HOOK_URL, 'a');
+
+			expect(response.statusCode).toBe(400);
+			expect(response.body).toMatchObject({ success: false, error: 'limiter unavailable' });
+			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
+		});
+
 		it('rejects requests over the limit', async () => {
 			enableRateLimiter();
 
@@ -821,6 +846,8 @@ describe('Webhooks API', () => {
 			expect(first.statusCode).toBe(200);
 			expect(second.statusCode).toBe(429);
 			expect(second.body.error).toMatch(/too many requests/i);
+			expect(second.headers['cache-control']).toBe('no-store');
+			expect(second.headers.pragma).toBe('no-cache');
 		});
 
 		it('does not limit requests while the rate limiter is disabled', async () => {

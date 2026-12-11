@@ -1,4 +1,5 @@
-import { CheckBox, Table, Tag, Pagination, TableHead, TableRow, TableCell, TableBody } from '@rocket.chat/fuselage';
+import { CheckBox, Tag, Pagination, TableHead, TableRow, TableCell, TableBody } from '@rocket.chat/fuselage';
+import { GenericTable } from '@rocket.chat/ui-client';
 import type { Dispatch, SetStateAction, ChangeEvent } from 'react';
 import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -29,7 +30,7 @@ const PrepareChannels = ({ channels, channelsCount, setChannels }: PrepareChanne
 
 	return (
 		<>
-			<Table columns={['x36', 'auto', 'auto']}>
+			<GenericTable fixed={false} columns={['x36', 'auto', 'auto']}>
 				<TableHead>
 					<TableRow>
 						<TableCell>
@@ -77,8 +78,9 @@ const PrepareChannels = ({ channels, channelsCount, setChannels }: PrepareChanne
 						</TableRow>
 					))}
 				</TableBody>
-			</Table>
+			</GenericTable>
 			<Pagination
+				divider
 				current={current}
 				itemsPerPage={itemsPerPage}
 				itemsPerPageLabel={itemsPerPageLabel}

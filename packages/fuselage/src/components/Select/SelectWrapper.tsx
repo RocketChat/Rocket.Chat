@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
 
@@ -42,7 +42,6 @@ function SelectWrapper({ collapsed, children }: SelectWrapperProps) {
 				className={
 					collapsed ? 'rcx-box rcx-box--full rcx-select__wrapper rcx-select__wrapper--hidden' : 'rcx-box rcx-box--full rcx-select__wrapper'
 				}
-				render={<div />}
 			>
 				{children}
 			</SelectWrapperFrame>

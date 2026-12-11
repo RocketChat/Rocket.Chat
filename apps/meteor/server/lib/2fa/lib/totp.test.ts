@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { SHA256 } from '@rocket.chat/sha256';
@@ -11,12 +11,14 @@ const update2FABackupCodesByUserId = sinon.stub();
 
 let TOTP: typeof import('./totp').TOTP;
 
-before(async () => {
-	mock.module('../../../settings', { exports: { settings: { get: settingsGet } } });
-	({ TOTP } = await import('./totp'));
-});
-
 describe('TOTP.verify', () => {
+	before(async () => {
+		mock.module('../../../settings', { exports: { settings: { get: settingsGet } } });
+		({ TOTP } = await import('./totp'));
+	});
+
+	after(() => mock.restoreAll());
+
 	const { base32: secret } = speakeasy.generateSecret();
 	const codeAt = (time: number) => speakeasy.totp({ secret, encoding: 'base32', time });
 	const now = () => Math.floor(Date.now() / 1000);

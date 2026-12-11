@@ -70,6 +70,9 @@ export type WebButtonProps<TContract> = WebProps<TContract, HTMLButtonElement> &
 	WebInteractionHandlers<HTMLButtonElement> &
 	Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'title' | 'name' | 'value' | 'tabIndex'>;
 
+/** Whether a button submits, the form it belongs to, and whether it takes the focus when it mounts. */
+export type WebButtonBehavior = Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'type' | 'form' | 'autoFocus'>;
+
 /**
  * A contract as a web renderer that is a `button` or, through `is`, an `a` takes it: the deprecated press alias, the
  * handlers a trigger hands it and the attributes of each tag, which reach only the element they belong to.

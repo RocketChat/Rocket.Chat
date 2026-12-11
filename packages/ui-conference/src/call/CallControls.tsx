@@ -22,6 +22,7 @@ import type { StageLayout } from './CallStage.js';
 import CameraPicker from './CameraPicker.js';
 import { useCallActions, useCallState } from './context.js';
 import { useAutoLowerHand } from './hooks/useAutoLowerHand.js';
+import { useCallShortcuts } from './hooks/useCallShortcuts.js';
 
 // Google Meet's defaults, so there is no new vocabulary to learn.
 const REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '🎉', '👏', '🤔', '🙏'];
@@ -158,6 +159,7 @@ const CallControls = ({ layout, onLayoutChange, onOpenDiagnostics }: CallControl
 	const { toggleMic, toggleCamera, toggleScreenShare, toggleHand, sendReaction, leave } = useCallActions();
 
 	useAutoLowerHand(self.handRaised, self.microphoneStream, toggleHand);
+	useCallShortcuts();
 
 	// A call with one other person is left *with* them, so it can name them; a group call has no single other side.
 	const hangupLabel =

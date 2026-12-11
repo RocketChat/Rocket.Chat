@@ -1,4 +1,4 @@
-import { ConferenceStatePage } from '@rocket.chat/ui-conference';
+import { ConferenceStatePage } from '@rocket.chat/ui-conference/window';
 import { UserContext, useUser, useRoute } from '@rocket.chat/ui-contexts';
 import { useContext } from 'react';
 import { useTranslation } from 'react-i18next';

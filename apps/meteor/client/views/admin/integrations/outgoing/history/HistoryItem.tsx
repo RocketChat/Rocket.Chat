@@ -1,14 +1,14 @@
 import type { IIntegrationHistory, Serialized } from '@rocket.chat/core-typings';
-import { Button, Icon, Box, AccordionItem, Field, FieldGroup, FieldLabel, FieldRow, Stack } from '@rocket.chat/fuselage';
+import { Button, Icon, AccordionItem, Field, FieldGroup, FieldLabel, FieldRow, Stack } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { useFormatDateAndTime } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
-import DOMPurify from 'dompurify';
 import type { MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { outgoingEvents } from '../../../../../../lib/integrations/outgoingEvents';
 import { useHighlightedCode } from '../../../../../hooks/useHighlightedCode';
+import CodeSample from '../../layout/CodeSample';
 
 export type HistoryItemProps = { data: Serialized<IIntegrationHistory> };
 
@@ -56,7 +56,7 @@ const HistoryItem = ({ data }: HistoryItemProps) => {
 	return (
 		<AccordionItem
 			title={
-				<Box display='inline-flex' width='full' flexDirection='row' justifyContent='space-between'>
+				<Stack direction='row' justify='space-between' grow>
 					<Stack direction='row' align='center' gap={4}>
 						<Icon name='info-circled' size='x16' />
 						{formatDateAndTime(_createdAt)}
@@ -64,59 +64,45 @@ const HistoryItem = ({ data }: HistoryItemProps) => {
 					<Button variant='secondary' onClick={handleClickReplay}>
 						{t('Replay')}
 					</Button>
-				</Box>
+				</Stack>
 			}
 		>
 			<FieldGroup>
 				<Field>
 					<FieldLabel>{t('Status')}</FieldLabel>
 					<FieldRow>
-						<Box withRichContent width='full'>
-							<code>{error ? t('Failure') : t('Success')}</code>
-						</Box>
+						<CodeSample>{error ? t('Failure') : t('Success')}</CodeSample>
 					</FieldRow>
 				</Field>
 				<Field>
 					<FieldLabel>{t('Integration_Outgoing_WebHook_History_Time_Triggered')}</FieldLabel>
 					<FieldRow>
-						<Box withRichContent width='full'>
-							<code>{createdAt}</code>
-						</Box>
+						<CodeSample>{createdAt}</CodeSample>
 					</FieldRow>
 				</Field>
 				<Field>
 					<FieldLabel>{t('Integration_Outgoing_WebHook_History_Time_Ended_Or_Error')}</FieldLabel>
 					<FieldRow>
-						<Box withRichContent width='full'>
-							<code>{updatedAt}</code>
-						</Box>
+						<CodeSample>{updatedAt}</CodeSample>
 					</FieldRow>
 				</Field>
 				<Field>
 					<FieldLabel>{t('Event_Trigger')}</FieldLabel>
 					<FieldRow>
-						<Box withRichContent width='full'>
-							<code>{t(outgoingEvents[event].label)}</code>
-						</Box>
+						<CodeSample>{t(outgoingEvents[event].label)}</CodeSample>
 					</FieldRow>
 				</Field>
 				<Field>
 					<FieldLabel>{t('Integration_Outgoing_WebHook_History_Trigger_Step')}</FieldLabel>
 					<FieldRow>
-						<Box withRichContent width='full'>
-							<code>{step}</code>
-						</Box>
+						<CodeSample>{step}</CodeSample>
 					</FieldRow>
 				</Field>
 				{dataSentToTrigger && (
 					<Field>
 						<FieldLabel>{t('Integration_Outgoing_WebHook_History_Data_Passed_To_Trigger')}</FieldLabel>
 						<FieldRow>
-							<Box withRichContent width='full'>
-								<pre>
-									<code dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(dataSentToTriggerCode) }}></code>
-								</pre>
-							</Box>
+							<CodeSample highlighted={dataSentToTriggerCode} />
 						</FieldRow>
 					</Field>
 				)}
@@ -124,11 +110,7 @@ const HistoryItem = ({ data }: HistoryItemProps) => {
 					<Field>
 						<FieldLabel>{t('Integration_Outgoing_WebHook_History_Messages_Sent_From_Prepare_Script')}</FieldLabel>
 						<FieldRow>
-							<Box withRichContent width='full'>
-								<pre>
-									<code dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(prepareSentMessageCode) }}></code>
-								</pre>
-							</Box>
+							<CodeSample highlighted={prepareSentMessageCode} />
 						</FieldRow>
 					</Field>
 				)}
@@ -136,11 +118,7 @@ const HistoryItem = ({ data }: HistoryItemProps) => {
 					<Field>
 						<FieldLabel>{t('Integration_Outgoing_WebHook_History_Messages_Sent_From_Process_Script')}</FieldLabel>
 						<FieldRow>
-							<Box withRichContent width='full'>
-								<pre>
-									<code dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(processSentMessageCode) }}></code>
-								</pre>
-							</Box>
+							<CodeSample highlighted={processSentMessageCode} />
 						</FieldRow>
 					</Field>
 				)}
@@ -148,9 +126,7 @@ const HistoryItem = ({ data }: HistoryItemProps) => {
 					<Field>
 						<FieldLabel>{t('URL')}</FieldLabel>
 						<FieldRow>
-							<Box withRichContent width='full'>
-								<code>{url}</code>
-							</Box>
+							<CodeSample>{url}</CodeSample>
 						</FieldRow>
 					</Field>
 				)}
@@ -158,11 +134,7 @@ const HistoryItem = ({ data }: HistoryItemProps) => {
 					<Field>
 						<FieldLabel>{t('Integration_Outgoing_WebHook_History_Data_Passed_To_URL')}</FieldLabel>
 						<FieldRow>
-							<Box withRichContent width='full'>
-								<pre>
-									<code dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(httpCallDataCode) }}></code>
-								</pre>
-							</Box>
+							<CodeSample highlighted={httpCallDataCode} />
 						</FieldRow>
 					</Field>
 				)}
@@ -170,11 +142,7 @@ const HistoryItem = ({ data }: HistoryItemProps) => {
 					<Field>
 						<FieldLabel>{t('Integration_Outgoing_WebHook_History_Http_Response_Error')}</FieldLabel>
 						<FieldRow>
-							<Box withRichContent width='full'>
-								<pre>
-									<code dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(httpErrorCode) }}></code>
-								</pre>
-							</Box>
+							<CodeSample highlighted={httpErrorCode} />
 						</FieldRow>
 					</Field>
 				)}
@@ -182,11 +150,7 @@ const HistoryItem = ({ data }: HistoryItemProps) => {
 					<Field>
 						<FieldLabel>{t('Integration_Outgoing_WebHook_History_Http_Response')}</FieldLabel>
 						<FieldRow>
-							<Box withRichContent width='full'>
-								<pre>
-									<code dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(httpResultCode) }}></code>
-								</pre>
-							</Box>
+							<CodeSample highlighted={httpResultCode} />
 						</FieldRow>
 					</Field>
 				)}
@@ -194,11 +158,7 @@ const HistoryItem = ({ data }: HistoryItemProps) => {
 					<Field>
 						<FieldLabel>{t('Integration_Outgoing_WebHook_History_Error_Stacktrace')}</FieldLabel>
 						<FieldRow>
-							<Box withRichContent width='full'>
-								<pre>
-									<code dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(errorStackCode) }}></code>
-								</pre>
-							</Box>
+							<CodeSample highlighted={errorStackCode} />
 						</FieldRow>
 					</Field>
 				)}

@@ -1,5 +1,5 @@
 import { Apps, AppEvents } from '@rocket.chat/apps';
-import { api, ClientSafeError } from '@rocket.chat/core-services';
+import { api, ClientSafeError, Room } from '@rocket.chat/core-services';
 import { isUserFederated, type IUser } from '@rocket.chat/core-typings';
 import {
 	CalendarEvent,
@@ -9,7 +9,6 @@ import {
 	LivechatDepartmentAgents,
 	Messages,
 	Rooms,
-	Subscriptions,
 	Users,
 	ReadReceipts,
 	ReadReceiptsArchive,
@@ -117,7 +116,7 @@ export async function deleteUser(userId: string, confirmRelinquish = false, dele
 		const rids = subscribedRooms.map((room) => room.rid);
 		void notifyOnRoomChangedById(rids);
 
-		await Subscriptions.removeByUserId(userId);
+		await Room.removeUserSubscriptions(userId);
 
 		// Remove user as livechat agent
 		if (user.roles.includes('livechat-agent')) {

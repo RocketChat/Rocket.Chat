@@ -9,6 +9,13 @@ const iconNames = {
 	error: 'ban',
 } as const;
 
+// The info icon takes the colour of the row
+const iconColors = {
+	info: undefined,
+	success: 'status-font-on-success',
+	error: 'status-font-on-danger',
+} as const;
+
 export type ToastBarIconProps = Omit<ItemMediaProps, 'variant' | 'children'>;
 
 /**
@@ -19,7 +26,7 @@ const ToastBarIcon = ({ className, ...props }: ToastBarIconProps) => {
 
 	return (
 		<ItemMedia {...props} variant='icon' className={cx(`rcx-toastbar__icon--${variant}`, className)}>
-			<Icon size='x20' name={iconNames[variant]} />
+			<Icon size='x20' name={iconNames[variant]} color={iconColors[variant]} />
 		</ItemMedia>
 	);
 };
