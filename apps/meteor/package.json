@@ -475,7 +475,6 @@
 		"hoistingLimits": "workspaces"
 	},
 	"meteor": {
-		"disableLegacyBuild": true,
 		"mainModule": {
 			"server": "server/main.ts"
 		},

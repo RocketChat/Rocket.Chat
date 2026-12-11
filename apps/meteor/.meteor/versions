@@ -34,7 +34,6 @@ localstorage@1.2.1
 logging@1.3.8
 meteor@2.3.3
 meteor-base@1.5.2
-minifier-js@3.3.3
 minimongo@2.2.2
 modern-browsers@0.2.4
 modules@0.20.3
@@ -59,7 +58,6 @@ routepolicy@1.1.3
 sha@1.0.11
 shell-server@0.7.2
 socket-stream-client@0.7.3
-standard-minifier-js@3.3.1
 tracker@1.3.5
 typescript@5.11.2
 url@1.3.8

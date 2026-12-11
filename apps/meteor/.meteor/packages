@@ -12,7 +12,3 @@ meteor@2.3.3
 
 ecmascript@0.19.3
 typescript@5.11.2
-
-# photoswipe
-
-standard-minifier-js@3.3.1
