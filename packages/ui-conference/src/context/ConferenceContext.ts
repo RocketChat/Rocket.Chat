@@ -91,6 +91,7 @@ export const defaultConferenceContextValue: ConferenceContextValue = {
 		joined: false,
 		loading: false,
 		retry: () => undefined,
+		rejoin: () => undefined,
 	},
 	actions: {
 		join: () => undefined,

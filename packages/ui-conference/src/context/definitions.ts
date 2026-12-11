@@ -4,6 +4,7 @@ import type { ComponentProps, ComponentType, ReactNode } from 'react';
 
 import type { PreviewVideoProviderProps } from '../call/previewVideo.js';
 import type { CallPreferences } from '../hooks/useCallDevicesInitialState.js';
+import type { WindowFailure } from '../lib/windowFailures.js';
 
 /**
  * A member of the call, as this window holds them: who they are, and where they stand with the call.
@@ -118,6 +119,10 @@ export type ConferenceSession = {
 	error?: ConferenceFailure;
 	/** Clears a failed join, which puts the reader back on the preflight with the choice they made intact. */
 	retry: () => void;
+	/** Why the call this window was in stopped. The window stays open to say so. */
+	dropped?: WindowFailure;
+	/** Joins again after a drop, with the devices as the reader left them. */
+	rejoin: () => void;
 };
 
 /**
