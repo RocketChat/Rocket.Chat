@@ -86,6 +86,22 @@ describe('handlers > slashcommand', () => {
 		assert.match(logged, /command failed/);
 	});
 
+	it('logs that a command failed when it rejects with nothing', async () => {
+		AppObjectRegistry.set('slashcommand:failing', {
+			...mockCommandExecutorOnly,
+			command: 'failing',
+			executor: () => Promise.reject(undefined),
+		});
+		const request = createMockRequest({
+			method: 'slashcommand:failing:executor',
+			params: [{ sender: { __type: 'sender' }, room: { __type: 'room' }, params: [] }],
+		});
+
+		await slashCommandHandler(request).catch(() => undefined);
+
+		assert.match(JSON.stringify(request.context.logger.getEntries()), /Command was unsuccessful/);
+	});
+
 	it('correctly handles execution of a slash command', async () => {
 		const mockContext = {
 			sender: { __type: 'sender' },
