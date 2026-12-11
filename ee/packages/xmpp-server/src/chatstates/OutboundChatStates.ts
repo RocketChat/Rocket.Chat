@@ -114,6 +114,16 @@ export class OutboundChatStates {
 		this.cancelWait(key);
 	}
 
+	/**
+	 * Ends a member's chat session in a room they left, whose `unavailable` already ends their `<composing/>` for the
+	 * occupants: no `<paused/>` follows, and their next typing in that room sends `<composing/>` again (chat-states R18).
+	 */
+	memberLeft(target: Extract<ChatStateTarget, { kind: 'room' }>): void {
+		const key = keyOf(target);
+		this.lastSent.delete(key);
+		this.cancelWait(key);
+	}
+
 	/** Turns chat states on or off; a change begins a new chat session with every partner and room (chat-states R12). */
 	setEnabled(enabled: boolean): void {
 		if (enabled === this.enabled) {

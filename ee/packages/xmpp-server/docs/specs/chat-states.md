@@ -60,9 +60,11 @@ This spec predates the intent stage, so no intent produced it.
   a body. In a room (R7, R11), it is kept for each member and room instead, whoever the
   occupants are, and is recorded even when a hosted room has no remote occupant to send it
   to: an occupant who joins while a member types learns of it at that member's next change.
-  It is discarded by an R8 stop, by a restart (R8) and by R12's setting being turned off or
-  on: after any of them, the next report of `user-typing` that may be sent sends
-  `<composing/>`. A partner may then keep a `<composing/>` sent before. After a restart they
+  It is discarded by an R8 stop, by a restart (R8), by R12's setting being turned off or
+  on, and by a member leaving a hosted room or being removed from it, whose `unavailable`
+  ends their `<composing/>` for the occupants (R18): after any of them, the next report of
+  `user-typing` that may be sent sends `<composing/>`. A partner may then keep a
+  `<composing/>` sent before. After a restart they
   keep it until the user's next message, or until the user's next typing, whose
   `<composing/>` R16 or R18 then ends; after a change of the setting, R18 ends it. After an
   R8 stop, as when a partner stops us from one client while another shows the indicator,

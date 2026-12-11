@@ -37,8 +37,10 @@ export type SendPresenceParams = {
 	status?: string;
 };
 export type SubscriptionType = 'subscribe' | 'subscribed' | 'unsubscribe' | 'unsubscribed';
-/** A report of a local user's activity in a DM, with or without typing. */
-export type ActivityReport = { kind: 'dm'; userJid: string; partnerJid: string; typing: boolean };
+/** A report of a local user's activity in a DM or a hosted room, with or without typing. */
+export type ActivityReport =
+	| { kind: 'dm'; userJid: string; partnerJid: string; typing: boolean }
+	| { kind: 'host-muc'; roomId: string; nick: string; typing: boolean };
 
 /** Public entrypoint of the protocol core: runs S2S, hosted and remote MUC, and reports everything as typed events. */
 export class XMPPServer {
@@ -76,6 +78,8 @@ export class XMPPServer {
 			events: this.emitter,
 			logger: this.logger,
 			send: (stanza) => this.reply(stanza),
+			chatStates: this.chatStates,
+			chatStatesEnabled: () => this.chatStatesEnabled,
 		});
 		this.router = new StanzaRouter({
 			config: this.config,
@@ -162,9 +166,14 @@ export class XMPPServer {
 		this.chatStates.setEnabled(enabled);
 	}
 
-	/** Sends the chat state, if any, that a local user's activity calls for (chat-states R1, R16, R18). */
-	async reportActivity({ typing, ...target }: ActivityReport): Promise<void> {
+	/** Sends the chat state, if any, that a local user's activity calls for (chat-states R1, R7, R16, R18). */
+	async reportActivity(report: ActivityReport): Promise<void> {
 		this.assertRunning();
+		if (report.kind === 'host-muc') {
+			this.muc.getRoom(report.roomId)?.reportLocalActivity(report);
+			return;
+		}
+		const { typing, ...target } = report;
 		const state = this.chatStates.reportActivity(target, { typing });
 		if (state) {
 			await this.send(this.buildDirectChatState(target.userJid, target.partnerJid, state));
@@ -371,7 +380,9 @@ export class XMPPServer {
 	private sendPaused(target: ChatStateTarget): void {
 		if (target.kind === 'dm') {
 			this.reply(this.buildDirectChatState(target.userJid, target.partnerJid, 'paused'));
+			return;
 		}
+		this.muc.sendLocalPaused(target);
 	}
 
 	private buildDirectChatState(userJid: string, partnerJid: string, state: ChatState): Element {

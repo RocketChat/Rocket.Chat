@@ -3,6 +3,9 @@ import type Element from 'ltx/lib/Element';
 
 import { MucRoom } from './MucRoom';
 import type { MucRoomDeps } from './MucRoom';
+import { OutboundChatStates } from '../chatstates/OutboundChatStates';
+import { parseChatState } from '../xml/chatStates';
+import { NS_CHATSTATES } from '../xml/namespaces';
 
 const p = (xmlString: string): Element => parse(xmlString) as unknown as Element;
 
@@ -14,14 +17,41 @@ const join = (jid: string, nick: string) =>
 const setup = (authorizeJoin?: MucRoomDeps['authorizeJoin']) => {
 	const sent: Element[] = [];
 	const events: { event: string; args: unknown[] }[] = [];
+	let chatStatesEnabled = true;
+	const chatStates = new OutboundChatStates({
+		enabled: chatStatesEnabled,
+		sendPaused: (target) => {
+			if (target.kind === 'room') {
+				room.sendLocalPaused(target.memberJid);
+			}
+		},
+	});
 	const room = new MucRoom({
 		roomJid: ROOM,
 		send: (stanza) => sent.push(stanza),
 		emit: (event, ...args) => events.push({ event, args }),
 		authorizeJoin,
+		chatStates,
+		chatStatesEnabled: () => chatStatesEnabled,
 	});
-	return { room, sent, events };
+	const setChatStatesEnabled = (enabled: boolean) => {
+		chatStatesEnabled = enabled;
+		chatStates.setEnabled(enabled);
+	};
+	return { room, sent, events, setChatStatesEnabled };
 };
+
+const chatStateFrom = (from: string, state: string, id = 'cs1') =>
+	p(`<message from='${from}' to='${ROOM}' type='groupchat' id='${id}'><${state} xmlns='${NS_CHATSTATES}'/></message>`);
+
+/** What each stanza sent carries, in order: recipient, author's nick, body and chat state. */
+const summarize = (stanzas: Element[]) =>
+	stanzas.map((stanza) => ({
+		to: stanza.attrs.to,
+		from: stanza.attrs.from,
+		body: stanza.getChildText('body') ?? undefined,
+		chatState: parseChatState(stanza),
+	}));
 
 describe('MucRoom', () => {
 	it('admits a first occupant with self-presence 110, and never claims 201', async () => {
@@ -167,6 +197,214 @@ describe('MucRoom', () => {
 
 		const relayed = sent.find((s) => s.attrs.to === 'bob@remote.tld/pc' && s.name === 'message');
 		expect(relayed?.getChild('replace', 'urn:xmpp:message-correct:0')?.attrs.id).toBe('m1');
+	});
+
+	it("reflects an occupant's chat state to every remote occupant, sender included, with its id (R9)", async () => {
+		const { room, sent, events } = setup();
+		room.addLocalOccupant({ nick: 'carol', realJid: 'carol@rc.tld' });
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+		sent.length = 0;
+		events.length = 0;
+
+		room.handleGroupchatMessage(chatStateFrom('alice@remote.tld/pc', 'composing'));
+
+		expect(sent.map((stanza) => stanza.toString())).toEqual(
+			['alice@remote.tld/pc', 'bob@remote.tld/pc'].map(
+				(to) => `<message from="${ROOM}/alice" to="${to}" type="groupchat" id="cs1"><composing xmlns="${NS_CHATSTATES}"/></message>`,
+			),
+		);
+		expect(events).toEqual([
+			{
+				event: 'chatStateReceived',
+				args: [{ fromNick: 'alice', fromJid: 'alice@remote.tld/pc', chatState: 'composing', raw: expect.anything() }],
+			},
+		]);
+	});
+
+	it('reflects nothing from a non-occupant (R9)', async () => {
+		const { room, sent, events } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+		room.handleLeave(p(`<presence from='bob@remote.tld/pc' to='${ROOM}/bob' type='unavailable'/>`));
+		sent.length = 0;
+		events.length = 0;
+
+		room.handleGroupchatMessage(chatStateFrom('mallory@remote.tld/pc', 'composing'));
+		room.handleGroupchatMessage(chatStateFrom('bob@remote.tld/pc', 'composing'));
+		room.handleGroupchatMessage(chatStateFrom('alice@remote.tld/laptop', 'composing'));
+
+		// No error either: a non-occupant's message is dropped as it always was
+		expect(sent).toEqual([]);
+		expect(events).toEqual([]);
+	});
+
+	it('drops a groupchat without a body that carries no chat state, or two (hosted-muc R13, chat-states R3)', async () => {
+		const { room, sent, events } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		sent.length = 0;
+		events.length = 0;
+
+		room.handleGroupchatMessage(
+			p(
+				`<message from='alice@remote.tld/pc' to='${ROOM}' type='groupchat' id='r1'><received xmlns='urn:xmpp:receipts' id='m1'/></message>`,
+			),
+		);
+		room.handleGroupchatMessage(
+			p(
+				`<message from='alice@remote.tld/pc' to='${ROOM}' type='groupchat' id='r2'><active xmlns='${NS_CHATSTATES}'/><composing xmlns='${NS_CHATSTATES}'/></message>`,
+			),
+		);
+
+		expect(sent).toEqual([]);
+		expect(events).toEqual([]);
+	});
+
+	it('keeps the chat state an occupant put on a reflected message (R11)', async () => {
+		const { room, sent, events } = setup();
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+		sent.length = 0;
+		events.length = 0;
+
+		room.handleGroupchatMessage(
+			p(
+				`<message from='alice@remote.tld/pc' to='${ROOM}' type='groupchat' id='m1'><body>hi</body><active xmlns='${NS_CHATSTATES}'/></message>`,
+			),
+		);
+		room.handleGroupchatMessage(
+			p(`<message from='alice@remote.tld/pc' to='${ROOM}' type='groupchat' id='m2'><body>again</body></message>`),
+		);
+
+		expect(summarize(sent)).toEqual([
+			{ to: 'alice@remote.tld/pc', from: `${ROOM}/alice`, body: 'hi', chatState: 'active' },
+			{ to: 'bob@remote.tld/pc', from: `${ROOM}/alice`, body: 'hi', chatState: 'active' },
+			{ to: 'alice@remote.tld/pc', from: `${ROOM}/alice`, body: 'again', chatState: undefined },
+			{ to: 'bob@remote.tld/pc', from: `${ROOM}/alice`, body: 'again', chatState: undefined },
+		]);
+		expect(events.map((event) => event.args[0])).toEqual([
+			expect.objectContaining({ id: 'm1', chatState: 'active' }),
+			expect.objectContaining({ id: 'm2', chatState: undefined }),
+		]);
+	});
+
+	it("sends a local member's chat state from their nick to every remote occupant (R7)", async () => {
+		const { room, sent } = setup();
+		room.addLocalOccupant({ nick: 'carol', realJid: 'carol@rc.tld' });
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+		sent.length = 0;
+
+		room.reportLocalActivity({ nick: 'carol', typing: true });
+		room.reportLocalActivity({ nick: 'carol', typing: true });
+		room.reportLocalActivity({ nick: 'carol', typing: false });
+		room.reportLocalActivity({ nick: 'alice', typing: true });
+		room.reportLocalActivity({ nick: 'nobody', typing: true });
+
+		expect(sent.map((stanza) => stanza.toString())).toEqual(
+			['composing', 'paused'].flatMap((state) =>
+				['alice@remote.tld/pc', 'bob@remote.tld/pc'].map(
+					(to) => `<message from="${ROOM}/carol" to="${to}" type="groupchat"><${state} xmlns="${NS_CHATSTATES}"/></message>`,
+				),
+			),
+		);
+	});
+
+	it("puts active on a local member's message (R11)", async () => {
+		const { room, sent } = setup();
+		room.addLocalOccupant({ nick: 'carol', realJid: 'carol@rc.tld' });
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		sent.length = 0;
+
+		room.reportLocalActivity({ nick: 'carol', typing: true });
+		room.broadcastFromLocal({ fromNick: 'carol', body: 'hi', id: 'm1' });
+		room.broadcastFromLocal({ fromNick: 'carol', body: 'hi, fixed', id: 'm2', replaceId: 'm1' });
+		// A stop that arrives after the message sends nothing: active is the last state sent (chat-states R16)
+		room.reportLocalActivity({ nick: 'carol', typing: false });
+
+		expect(sent.map((stanza) => [stanza.attrs.id ?? null, stanza.getChildText('body'), parseChatState(stanza)])).toEqual([
+			[null, null, 'composing'],
+			['m1', 'hi', 'active'],
+			['m2', 'hi, fixed', 'active'],
+		]);
+	});
+
+	it('reflects no body-less chat state while chat states are off (R12)', async () => {
+		const { room, sent, events, setChatStatesEnabled } = setup();
+		room.addLocalOccupant({ nick: 'carol', realJid: 'carol@rc.tld' });
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+		setChatStatesEnabled(false);
+		sent.length = 0;
+		events.length = 0;
+
+		room.handleGroupchatMessage(chatStateFrom('alice@remote.tld/pc', 'composing'));
+		room.reportLocalActivity({ nick: 'carol', typing: true });
+
+		expect(sent).toEqual([]);
+		// Whether to show it is the caller's to decide, as for a chat state in a DM
+		expect(events.map((event) => event.event)).toEqual(['chatStateReceived']);
+	});
+
+	it('reflects a message with a body without its chat state while chat states are off (R12)', async () => {
+		const { room, sent, events, setChatStatesEnabled } = setup();
+		room.addLocalOccupant({ nick: 'carol', realJid: 'carol@rc.tld' });
+		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
+		setChatStatesEnabled(false);
+		sent.length = 0;
+		events.length = 0;
+
+		room.handleGroupchatMessage(
+			p(
+				`<message from='alice@remote.tld/pc' to='${ROOM}' type='groupchat' id='m1'><body>hi</body><active xmlns='${NS_CHATSTATES}'/></message>`,
+			),
+		);
+		room.broadcastFromLocal({ fromNick: 'carol', body: 'hello', id: 'm2' });
+
+		expect(summarize(sent)).toEqual([
+			{ to: 'alice@remote.tld/pc', from: `${ROOM}/alice`, body: 'hi', chatState: undefined },
+			{ to: 'bob@remote.tld/pc', from: `${ROOM}/alice`, body: 'hi', chatState: undefined },
+			{ to: 'alice@remote.tld/pc', from: `${ROOM}/carol`, body: 'hello', chatState: undefined },
+			{ to: 'bob@remote.tld/pc', from: `${ROOM}/carol`, body: 'hello', chatState: undefined },
+		]);
+		expect(events.map((event) => event.args[0])).toEqual([expect.objectContaining({ id: 'm1', chatState: 'active' })]);
+	});
+
+	describe('with the 15-second wait', () => {
+		beforeEach(() => {
+			jest.useFakeTimers();
+		});
+
+		afterEach(() => {
+			jest.useRealTimers();
+		});
+
+		it("ends a member's wait without paused when they leave the room (R18)", async () => {
+			const { room, sent } = setup();
+			room.addLocalOccupant({ nick: 'carol', realJid: 'carol@rc.tld' });
+			room.addLocalOccupant({ nick: 'dave', realJid: 'dave@rc.tld' });
+			room.addLocalOccupant({ nick: 'erin', realJid: 'erin@rc.tld' });
+			await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+			sent.length = 0;
+
+			room.reportLocalActivity({ nick: 'carol', typing: true });
+			room.reportLocalActivity({ nick: 'dave', typing: true });
+			room.reportLocalActivity({ nick: 'erin', typing: true });
+			room.removeLocalOccupant('carol');
+			room.kick('dave');
+			jest.advanceTimersByTime(15_000);
+
+			expect(sent.map((stanza) => [stanza.name, stanza.attrs.from, stanza.attrs.type ?? parseChatState(stanza)])).toEqual([
+				['message', `${ROOM}/carol`, 'groupchat'],
+				['message', `${ROOM}/dave`, 'groupchat'],
+				['message', `${ROOM}/erin`, 'groupchat'],
+				['presence', `${ROOM}/carol`, 'unavailable'],
+				['presence', `${ROOM}/dave`, 'unavailable'],
+				['message', `${ROOM}/erin`, 'groupchat'],
+			]);
+			expect(sent.map((stanza) => parseChatState(stanza) ?? null)).toEqual(['composing', 'composing', 'composing', null, null, 'paused']);
+		});
 	});
 
 	it('does not deliver stanzas to local (virtual) occupants but keeps them in the roster', async () => {

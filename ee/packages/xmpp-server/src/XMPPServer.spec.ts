@@ -9,7 +9,7 @@ import type { XMPPServerDelegates } from './config';
 import type { Logger } from './logger';
 import { capsNodeOf, localUserCapsVer } from './xml/caps';
 import { parseChatState } from './xml/chatStates';
-import { NS_CHATSTATES, NS_DISCO_INFO } from './xml/namespaces';
+import { NS_CHATSTATES, NS_CORRECT, NS_DISCO_INFO, NS_MUC } from './xml/namespaces';
 
 const silentLogger: Logger = {
 	debug: () => undefined,
@@ -47,6 +47,23 @@ const startCapturing = async (options: Parameters<typeof makeServer>[0] = {}) =>
 };
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+const ROOM_ID = 'team';
+const ROOM = `${ROOM_ID}@conference.a.localhost`;
+const OCCUPANT = 'dave@b.localhost/pc';
+const inTeam = { kind: 'host-muc', roomId: ROOM_ID, nick: 'alice' } as const;
+
+/** Hosts a room where `alice@a.localhost` is a member and a remote user is an occupant, and forgets what that sent. */
+const hostTeam = async ({ server, sent, receive }: Awaited<ReturnType<typeof startCapturing>>) => {
+	server.mucCreateRoom({ roomId: ROOM_ID });
+	server.mucAddLocalOccupant({ roomId: ROOM_ID, localJid: 'alice@a.localhost', nick: 'alice' });
+	receive(`<presence from='${OCCUPANT}' to='${ROOM}/dave'><x xmlns='${NS_MUC}'/></presence>`);
+	await flush();
+	sent.length = 0;
+};
+
+const sendToTeam = (server: XMPPServer, id: string, replaceId?: string) =>
+	server.mucBroadcastMessage({ roomId: ROOM_ID, fromNick: 'alice', body: `text of ${id}`, id, replaceId });
 
 describe('XMPPServer lifecycle', () => {
 	it('derives the MUC domain from the configured subdomain', () => {
@@ -171,23 +188,35 @@ describe('XMPPServer chat states in DMs', () => {
 		await server.stop();
 	});
 
-	it('puts no chat state on a DM message while chat states are off (R12)', async () => {
-		const { server, sent } = await startCapturing({ chatStatesEnabled: false });
+	it('puts no chat state on a DM or hosted-room message while chat states are off (R12)', async () => {
+		const capturing = await startCapturing({ chatStatesEnabled: false });
+		const { server, sent } = capturing;
+		await hostTeam(capturing);
 
 		await server.reportActivity({ ...toBob, typing: true });
+		await server.reportActivity({ ...inTeam, typing: true });
 		await server.sendChatMessage(message('m1'));
 		await server.sendChatMessage(message('m2', 'm1'));
+		sendToTeam(server, 'r1');
+		sendToTeam(server, 'r2', 'r1');
 		server.setChatStatesEnabled(true);
 		await server.sendChatMessage(message('m3'));
+		sendToTeam(server, 'r3');
 		server.setChatStatesEnabled(false);
 		await server.reportActivity({ ...toBob, typing: true });
+		await server.reportActivity({ ...inTeam, typing: true });
 		await server.sendChatMessage(message('m4'));
+		sendToTeam(server, 'r4', 'r3');
 
 		expect(sent.map((stanza) => [stanza.attrs.id, parseChatState(stanza) ?? null])).toEqual([
 			['m1', null],
 			['m2', null],
+			['r1', null],
+			['r2', null],
 			['m3', 'active'],
+			['r3', 'active'],
 			['m4', null],
+			['r4', null],
 		]);
 		await server.stop();
 	});
@@ -269,6 +298,87 @@ describe('XMPPServer chat states in DMs', () => {
 			jest.advanceTimersByTime(60_000);
 
 			expect(chatStatesOf(sent)).toEqual(['composing', 'composing']);
+		});
+	});
+});
+
+describe('XMPPServer chat states in hosted rooms', () => {
+	it("puts active on a member's correction in a hosted room (R11)", async () => {
+		const capturing = await startCapturing();
+		const { server, sent } = capturing;
+		await hostTeam(capturing);
+
+		sendToTeam(server, 'm1');
+		sendToTeam(server, 'm2', 'm1');
+
+		expect(
+			sent.map((stanza) => [stanza.attrs.to, stanza.attrs.id, stanza.getChild('replace', NS_CORRECT)?.attrs.id, parseChatState(stanza)]),
+		).toEqual([
+			[OCCUPANT, 'm1', undefined, 'active'],
+			[OCCUPANT, 'm2', 'm1', 'active'],
+		]);
+		await server.stop();
+	});
+
+	it("sends a member's chat state from their nick to the room's remote occupants (R7)", async () => {
+		const capturing = await startCapturing();
+		const { server, sent } = capturing;
+		await hostTeam(capturing);
+
+		await server.reportActivity({ ...inTeam, typing: true });
+		await server.reportActivity({ ...inTeam, typing: true });
+		await server.reportActivity({ ...inTeam, typing: false });
+		await server.reportActivity({ ...inTeam, roomId: 'not-hosted', typing: true });
+
+		expect(sent.map((stanza) => stanza.toString())).toEqual([
+			`<message from="${ROOM}/alice" to="${OCCUPANT}" type="groupchat"><composing xmlns="${NS_CHATSTATES}"/></message>`,
+			`<message from="${ROOM}/alice" to="${OCCUPANT}" type="groupchat"><paused xmlns="${NS_CHATSTATES}"/></message>`,
+		]);
+		await server.stop();
+	});
+
+	describe('with the 15-second wait', () => {
+		beforeEach(() => {
+			jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+		});
+
+		afterEach(() => {
+			jest.useRealTimers();
+		});
+
+		it("sends a member's paused to the hosted room's occupants after chat states are turned off (R18)", async () => {
+			const capturing = await startCapturing();
+			const { server, sent } = capturing;
+			await hostTeam(capturing);
+
+			await server.reportActivity({ ...inTeam, typing: true });
+			server.setChatStatesEnabled(false);
+			jest.advanceTimersByTime(10_000);
+			// A report while chat states are off renews nothing
+			await server.reportActivity({ ...inTeam, typing: true });
+			jest.advanceTimersByTime(5_000);
+
+			expect(sent.map((stanza) => stanza.toString())).toEqual([
+				`<message from="${ROOM}/alice" to="${OCCUPANT}" type="groupchat"><composing xmlns="${NS_CHATSTATES}"/></message>`,
+				`<message from="${ROOM}/alice" to="${OCCUPANT}" type="groupchat"><paused xmlns="${NS_CHATSTATES}"/></message>`,
+			]);
+			await server.stop();
+		});
+
+		it('sends no paused for a member who leaves the hosted room while typing (R18)', async () => {
+			const capturing = await startCapturing();
+			const { server, sent } = capturing;
+			await hostTeam(capturing);
+
+			await server.reportActivity({ ...inTeam, typing: true });
+			server.mucRemoveLocalOccupant({ roomId: ROOM_ID, nick: 'alice' });
+			jest.advanceTimersByTime(15_000);
+
+			expect(sent.map((stanza) => [stanza.name, stanza.attrs.type, parseChatState(stanza) ?? null])).toEqual([
+				['message', 'groupchat', 'composing'],
+				['presence', 'unavailable', null],
+			]);
+			await server.stop();
 		});
 	});
 });

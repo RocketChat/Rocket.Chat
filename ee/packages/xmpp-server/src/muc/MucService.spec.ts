@@ -3,6 +3,7 @@ import { parse } from 'ltx';
 import type Element from 'ltx/lib/Element';
 
 import { MucService } from './MucService';
+import { OutboundChatStates } from '../chatstates/OutboundChatStates';
 import { resolveConfig } from '../config';
 import type { XMPPServerEventMap } from '../events';
 import type { Logger } from '../logger';
@@ -17,6 +18,8 @@ const silentLogger: Logger = {
 
 const p = (xmlString: string): Element => parse(xmlString) as unknown as Element;
 
+const NS_CHATSTATES = 'http://jabber.org/protocol/chatstates';
+
 function setup() {
 	const events = new Emitter<XMPPServerEventMap>();
 	const invites: XMPPServerEventMap['muc.inviteReceived'][] = [];
@@ -27,8 +30,10 @@ function setup() {
 		events,
 		logger: silentLogger,
 		send: (stanza) => sent.push(stanza),
+		chatStates: new OutboundChatStates({ enabled: true, sendPaused: () => undefined }),
+		chatStatesEnabled: () => true,
 	});
-	return { muc, invites, sent };
+	return { muc, invites, sent, events };
 }
 
 const errorConditionOf = (stanza: Element): string | undefined =>
@@ -152,6 +157,34 @@ describe('MucService.listPublicRooms (service-discovery R4)', () => {
 	});
 });
 
+describe('MucService room events', () => {
+	it("emits an occupant's chat state, and the chat state on their message, with the room id (chat-states R9, R11)", async () => {
+		const { muc, events } = setup();
+		const received: unknown[] = [];
+		events.on('muc.chatStateReceived', (event) => received.push(event));
+		events.on('muc.messageReceived', (event) => received.push(event));
+		muc.createRoom({ roomId: 'team' });
+		muc.handleStanza(
+			p(`<presence from='alice@remote.tld/pc' to='team@conference.rc.tld/alice'><x xmlns='http://jabber.org/protocol/muc'/></presence>`),
+		);
+		await new Promise((resolve) => setImmediate(resolve));
+
+		muc.handleStanza(
+			p(`<message from='alice@remote.tld/pc' to='team@conference.rc.tld' type='groupchat'><composing xmlns='${NS_CHATSTATES}'/></message>`),
+		);
+		muc.handleStanza(
+			p(
+				`<message from='alice@remote.tld/pc' to='team@conference.rc.tld' type='groupchat' id='m1'><body>hi</body><active xmlns='${NS_CHATSTATES}'/></message>`,
+			),
+		);
+
+		expect(received).toEqual([
+			expect.objectContaining({ roomId: 'team', fromNick: 'alice', fromJid: 'alice@remote.tld/pc', chatState: 'composing' }),
+			expect.objectContaining({ roomId: 'team', fromNick: 'alice', body: 'hi', id: 'm1', chatState: 'active' }),
+		]);
+	});
+});
+
 describe('MucService.handleStanza (hosted-muc R17)', () => {
 	it('answers a message to a room that does not exist with item-not-found, consuming it', () => {
 		const { muc, sent } = setup();
@@ -171,6 +204,20 @@ describe('MucService.handleStanza (hosted-muc R17)', () => {
 
 		expect(
 			muc.handleStanza(p(`<message from='alice@remote.tld/pc' to='team@conference.rc.tld/bob' type='chat'><body>hi</body></message>`)),
+		).toBe(true);
+		expect(sent.map(errorConditionOf)).toEqual(['feature-not-implemented']);
+	});
+
+	it('answers a private chat state to an occupant with feature-not-implemented, consuming it', () => {
+		const { muc, sent } = setup();
+		muc.createRoom({ roomId: 'team' });
+
+		expect(
+			muc.handleStanza(
+				p(
+					`<message from='alice@remote.tld/pc' to='team@conference.rc.tld/bob' type='chat'><composing xmlns='${NS_CHATSTATES}'/></message>`,
+				),
+			),
 		).toBe(true);
 		expect(sent.map(errorConditionOf)).toEqual(['feature-not-implemented']);
 	});

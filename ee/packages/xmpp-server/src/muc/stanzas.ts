@@ -1,6 +1,8 @@
 import type Element from 'ltx/lib/Element';
 
 import { xml } from '../xml/build';
+import { buildChatState } from '../xml/chatStates';
+import type { ChatState } from '../xml/chatStates';
 import { buildReplace } from '../xml/correction';
 import { NS_CONFERENCE, NS_MUC, NS_MUC_USER } from '../xml/namespaces';
 
@@ -46,12 +48,29 @@ export function buildGroupchatMessage(params: {
 	body: string;
 	id?: string;
 	replaceId?: string;
+	chatState?: ChatState;
 }): Element {
 	return xml(
 		'message',
 		{ from: `${params.roomJid}/${params.fromNick}`, to: params.to, type: 'groupchat', id: params.id },
 		xml('body', {}, params.body),
 		buildReplace(params.replaceId),
+		params.chatState && buildChatState(params.chatState),
+	);
+}
+
+/** Builds a chat state that a room occupant sends alone, without a body, to a recipient. */
+export function buildGroupchatChatState(params: {
+	roomJid: string;
+	fromNick: string;
+	to: string;
+	chatState: ChatState;
+	id?: string;
+}): Element {
+	return xml(
+		'message',
+		{ from: `${params.roomJid}/${params.fromNick}`, to: params.to, type: 'groupchat', id: params.id },
+		buildChatState(params.chatState),
 	);
 }
 

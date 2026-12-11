@@ -62,7 +62,18 @@ export type XMPPServerEventMap = {
 
 	'muc.occupantJoined': { roomId: string; nick: string; jid: string; role: string };
 	'muc.occupantLeft': { roomId: string; nick: string; jid: string; reason?: 'left' | 'kicked' };
-	'muc.messageReceived': { roomId: string; fromNick: string; fromJid: string; body: string; id?: string; replaceId?: string; raw: Element };
+	'muc.messageReceived': {
+		roomId: string;
+		fromNick: string;
+		fromJid: string;
+		body: string;
+		id?: string;
+		replaceId?: string;
+		chatState?: ChatState;
+		raw: Element;
+	};
+	/** A `groupchat` without a body from a current occupant of a hosted room that carries exactly one chat state. */
+	'muc.chatStateReceived': { roomId: string; fromNick: string; fromJid: string; chatState: ChatState; raw: Element };
 	'muc.subjectChanged': { roomId: string; fromNick: string; subject: string };
 	'muc.inviteReceived': { roomJid: string; toLocalJid: string; fromJid: string; reason?: string; password?: string };
 

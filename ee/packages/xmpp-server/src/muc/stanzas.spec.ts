@@ -2,6 +2,7 @@ import { parse } from 'ltx';
 import type Element from 'ltx/lib/Element';
 
 import {
+	buildGroupchatChatState,
 	buildGroupchatMessage,
 	buildMediatedInvite,
 	buildOccupantPresence,
@@ -10,6 +11,8 @@ import {
 	parseMucInvite,
 	splitOccupantJid,
 } from './stanzas';
+import { parseChatState } from '../xml/chatStates';
+import { NS_CHATSTATES } from '../xml/namespaces';
 
 const NS_CORRECT = 'urn:xmpp:message-correct:0';
 
@@ -60,6 +63,22 @@ describe('buildGroupchatMessage', () => {
 		expect(message.attrs).toMatchObject({ from: 'team@conference.rc.tld/alice', to: 'bob@remote.tld', type: 'groupchat', id: 'm1' });
 		expect(message.getChildText('body')).toBe('hi');
 		expect(message.getChild('replace', NS_CORRECT)).toBeUndefined();
+		expect(parseChatState(message)).toBeUndefined();
+	});
+
+	it('carries the chat state it is given, beside the body (chat-states R11)', () => {
+		const message = buildGroupchatMessage({
+			roomJid: 'team@conference.rc.tld',
+			fromNick: 'alice',
+			to: 'bob@remote.tld',
+			body: 'hi, fixed',
+			id: 'm2',
+			replaceId: 'm1',
+			chatState: 'active',
+		});
+		expect(message.getChildText('body')).toBe('hi, fixed');
+		expect(message.getChild('replace', NS_CORRECT)?.attrs.id).toBe('m1');
+		expect(parseChatState(message)).toBe('active');
 	});
 
 	it('marks a correction with the id of the message it replaces', () => {
@@ -74,6 +93,31 @@ describe('buildGroupchatMessage', () => {
 		expect(message.attrs.id).toBe('m2');
 		expect(message.getChildText('body')).toBe('hi, fixed');
 		expect(message.getChild('replace', NS_CORRECT)?.attrs.id).toBe('m1');
+	});
+});
+
+describe('buildGroupchatChatState', () => {
+	it('builds a chat state alone, without a body, from an occupant (chat-states R7, R9)', () => {
+		const message = buildGroupchatChatState({
+			roomJid: 'team@conference.rc.tld',
+			fromNick: 'alice',
+			to: 'bob@remote.tld',
+			chatState: 'composing',
+			id: 'cs1',
+		});
+		expect(message.toString()).toBe(
+			`<message from="team@conference.rc.tld/alice" to="bob@remote.tld" type="groupchat" id="cs1"><composing xmlns="${NS_CHATSTATES}"/></message>`,
+		);
+	});
+
+	it('carries no id when given none', () => {
+		const message = buildGroupchatChatState({
+			roomJid: 'team@conference.rc.tld',
+			fromNick: 'alice',
+			to: 'bob@remote.tld',
+			chatState: 'paused',
+		});
+		expect(message.attrs.id).toBeUndefined();
 	});
 });
 
