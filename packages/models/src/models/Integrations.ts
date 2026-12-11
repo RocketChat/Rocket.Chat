@@ -83,8 +83,8 @@ export class IntegrationsRaw extends BaseRaw<IIntegration> implements IIntegrati
 		return this.updateMany({ channel: `@${username}` }, { $set: { enabled: false } });
 	}
 
-	findByUserId(userId: IIntegration['userId']): FindCursor<Pick<IIntegration, '_id'>> {
-		return this.find({ userId }, { projection: { _id: 1 } });
+	findByUserId(userId: IIntegration['userId']): FindCursor<IIntegration> {
+		return this.find({ userId });
 	}
 
 	findByChannels(channels: IIntegration['channel']): FindCursor<IIntegration> {
