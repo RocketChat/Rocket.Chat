@@ -114,7 +114,7 @@ const OutgoingWebhookHistoryPage = (props: ComponentProps<typeof Page>) => {
 				</ButtonGroup>
 			</PageHeader>
 			<PageContent>
-				{!isPending && !data?.history.length ? (
+				{!isPending && !data?.total ? (
 					<GenericNoResults icon='history' title={t('Integration_Outgoing_WebHook_No_History')} />
 				) : (
 					<>
