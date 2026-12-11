@@ -32,7 +32,7 @@ import {
 	validateForbiddenErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
-import { isTruthy } from '@rocket.chat/tools';
+import { escapeRegExp, isTruthy } from '@rocket.chat/tools';
 import type { Filter } from 'mongodb';
 
 import { canAccessRoomAsync, roomAccessAttributes } from '../../lib/authorization';
@@ -602,7 +602,7 @@ API.v1.get(
 
 		const filter = {
 			rid: findResult.rid,
-			...(name ? { name: { $regex: name || '', $options: 'i' } } : {}),
+			...(name ? { name: { $regex: escapeRegExp(name), $options: 'i' } } : {}),
 			...(typeGroup ? { typeGroup } : {}),
 			...(onlyConfirmed && { expiresAt: { $exists: false } }),
 		};
