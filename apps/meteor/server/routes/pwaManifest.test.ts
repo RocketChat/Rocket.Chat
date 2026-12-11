@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { before, describe, it, mock } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import { Hono } from 'hono';
 
@@ -9,11 +9,23 @@ let siteName: string | undefined;
 const request = (url: string) => httpApp.request(url, undefined, { incoming: { url } });
 
 describe('PWA manifest', () => {
+	let previousConfig: PropertyDescriptor | undefined;
+
 	before(async () => {
+		previousConfig = Object.getOwnPropertyDescriptor(globalThis, '__meteor_runtime_config__');
 		Object.assign(globalThis, { __meteor_runtime_config__: { ROOT_URL_PATH_PREFIX: '/chat' } });
 		mock.module('../lib/http/httpServer', { exports: { httpApp } });
 		mock.module('../settings', { exports: { settings: { get: () => siteName } } });
 		await import('./pwaManifest');
+	});
+
+	after(() => {
+		mock.restoreAll();
+		if (previousConfig) {
+			Object.defineProperty(globalThis, '__meteor_runtime_config__', previousConfig);
+		} else {
+			Reflect.deleteProperty(globalThis, '__meteor_runtime_config__');
+		}
 	});
 
 	it('serves the current workspace name and keeps URLs within the workspace prefix', async () => {
