@@ -5221,9 +5221,10 @@ describe('Threads', () => {
 		let parentMessage: IMessage;
 
 		const replyToChannel = (msg: string) =>
-			sendMessage({ message: { rid: channel._id, msg, tmid: parentMessage._id, tshow: true }, requestCredentials: senderCredentials }).expect(
-				200,
-			);
+			sendMessage({
+				message: { rid: channel._id, msg, tmid: parentMessage._id, tshow: true },
+				requestCredentials: senderCredentials,
+			}).expect(200);
 
 		before(async () => {
 			[sender, follower, member] = await Promise.all([createUser(), createUser(), createUser()]);
@@ -5251,12 +5252,7 @@ describe('Threads', () => {
 		});
 
 		after(() =>
-			Promise.all([
-				deleteRoom({ type: 'c', roomId: channel._id }),
-				deleteUser(sender),
-				deleteUser(follower),
-				deleteUser(member),
-			]),
+			Promise.all([deleteRoom({ type: 'c', roomId: channel._id }), deleteUser(sender), deleteUser(follower), deleteUser(member)]),
 		);
 
 		it('should mark the channel unread for every member but the sender', async () => {
