@@ -3,6 +3,7 @@ import buttonTokens from '@rocket.chat/fuselage-tokens/dist/button.json';
 import { Pressable, Text, useColorScheme } from 'react-native';
 
 import type { ButtonContract } from './Button.contract';
+import { mapAccessibilityAttributes } from '../../helpers/mapAccessibilityAttributes';
 import { mapPressHandlers } from '../../helpers/mapPressHandlers';
 import type { PressEvents, LongPressEvents, ActionAccessibilityAttributes } from '../../types/Attributes.contract';
 import { Icon } from '../Icon';
@@ -116,6 +117,8 @@ function Button({ variant, size, square, compact, disabled, loading, icon, child
 
 	return (
 		<Pressable
+			accessibilityRole='button'
+			{...mapAccessibilityAttributes({ ...press, disabled: unavailable })}
 			{...mapPressHandlers(press)}
 			disabled={unavailable}
 			style={{
