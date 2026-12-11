@@ -293,6 +293,31 @@ it('submits the checked options of checkboxes in an input block that send each c
 	expect(sentState('viewSubmit')).toEqual({ 'colors-block': { colors: ['green'] } });
 });
 
+it('submits the checked options of checkboxes in an actions block', async () => {
+	renderModal(
+		view({
+			blocks: [
+				{
+					type: 'actions',
+					appId: 'app',
+					blockId: 'colors-block',
+					elements: [{ type: 'checkbox', appId: 'app', blockId: 'colors-block', actionId: 'colors', options }],
+				},
+			],
+		}),
+	);
+
+	await userEvent.click(screen.getByLabelText('Red'));
+	await waitFor(() => expect(screen.getByLabelText('Red')).toBeEnabled());
+	await userEvent.click(screen.getByLabelText('Green'));
+	await waitFor(() => expect(screen.getByLabelText('Green')).toBeEnabled());
+	await userEvent.click(screen.getByLabelText('Red'));
+	await waitFor(() => expect(screen.getByLabelText('Red')).toBeEnabled());
+	await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+	expect(sentState('viewSubmit')).toEqual({ 'colors-block': { colors: ['green'] } });
+});
+
 it('submits the checked options of toggle switches in an input block that start with none', async () => {
 	renderModal(
 		view({

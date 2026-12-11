@@ -20,6 +20,18 @@ const getElementValueFromState = (
 	initialValue: string | number | string[] | undefined,
 ) => (values && (values[actionId]?.value as string | number | string[] | undefined)) ?? initialValue;
 
+// A checkbox reports the option it toggled, but the field's value is the whole selection.
+type ElementValue = string | number | string[] | undefined;
+
+const nextValue = (current: ElementValue, changed: ElementValue): ElementValue => {
+	if (!Array.isArray(current) || Array.isArray(changed) || changed === undefined) {
+		return changed;
+	}
+
+	const option = String(changed);
+	return current.includes(option) ? current.filter((item) => item !== option) : [...current, option];
+};
+
 type UiKitState<TElement extends UiKit.ActionableElement = UiKit.ActionableElement> = {
 	loading: boolean;
 	setLoading: (loading: boolean) => void;
@@ -56,30 +68,18 @@ export const useUiKitState = <TElement extends UiKit.ActionableElement>(
 	const [value, setValue] = useSafely(useState(_value));
 	const [loading, setLoading] = useSafely(useState(false));
 
-	// Checkboxes and toggle switches report the option the user clicked; the value is the list of checked options.
-	const holdsOptionList = element.type === 'checkbox' || element.type === 'checkboxes' || element.type === 'toggle_switch';
-	const getNextValue = (changed: unknown) => {
-		if (Array.isArray(changed) || !(holdsOptionList || Array.isArray(value))) {
-			return changed as typeof value;
-		}
-
-		const options = Array.isArray(value) ? value : [];
-		return options.includes(changed as string) ? options.filter((option) => option !== changed) : [...options, changed as string];
-	};
-
 	const actionFunction = useStableCallback(async (e: any) => {
 		// FIXME: fix typings
 		const {
 			target: { value: elValue },
 		} = e;
 
-		const nextValue = getNextValue(elValue);
-
 		setLoading(true);
-		setValue(nextValue);
 
-		// An input block submits what is displayed; actions and section blocks keep the option clicked in the state.
-		await updateState?.({ blockId, appId, actionId, value: context === UiKit.BlockContext.FORM ? nextValue : elValue, viewId }, e);
+		const next = nextValue(value, elValue);
+		setValue(next);
+
+		await updateState?.({ blockId, appId, actionId, value: next, viewId }, e);
 		await action(
 			{
 				blockId,
@@ -122,21 +122,20 @@ export const useUiKitState = <TElement extends UiKit.ActionableElement>(
 	const stateFunction = useStableCallback(async (e: any) => {
 		// FIXME: fix typings
 		const {
-			target: { value },
+			target: { value: elValue },
 		} = e;
-
-		const nextValue = getNextValue(value);
 
 		// This path never asks, so the value counts as accepted.
 		(e as { onConfirmed?: () => void } | undefined)?.onConfirmed?.();
-		setValue(nextValue);
+		const next = nextValue(value, elValue);
+		setValue(next);
 
 		await updateState?.(
 			{
 				blockId,
 				appId: appId || appIdFromContext || 'core',
 				actionId,
-				value: nextValue,
+				value: next,
 				viewId,
 			},
 			e,
