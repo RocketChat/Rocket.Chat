@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -34,37 +34,6 @@ const serverFetch = sinon.stub();
 
 let AISearchService: typeof import('./service').AISearchService;
 
-before(async () => {
-	mock.module('@rocket.chat/core-services', {
-		exports: {
-			License,
-			ServiceClass: class {
-				protected name = '';
-			},
-		},
-	});
-	mock.module('../../settings', {
-		exports: {
-			settings: cachedSettings,
-		},
-	});
-	mock.module('@rocket.chat/logger', {
-		exports: {
-			Logger: class {
-				debug = sinon.stub();
-
-				warn = sinon.stub();
-			},
-		},
-	});
-	mock.module('@rocket.chat/server-fetch', {
-		exports: {
-			serverFetch,
-		},
-	});
-	({ AISearchService } = await import('./service'));
-});
-
 type CursorResult<T> = {
 	toArray(): Promise<T[]>;
 	map<U>(callback: (item: T) => U): CursorResult<U>;
@@ -96,6 +65,39 @@ const settings: Record<string, unknown> = {
 const createService = (): InstanceType<typeof AISearchService> => new AISearchService();
 
 describe('AISearchService', () => {
+	before(async () => {
+		mock.module('@rocket.chat/core-services', {
+			exports: {
+				License,
+				ServiceClass: class {
+					protected name = '';
+				},
+			},
+		});
+		mock.module('../../settings', {
+			exports: {
+				settings: cachedSettings,
+			},
+		});
+		mock.module('@rocket.chat/logger', {
+			exports: {
+				Logger: class {
+					debug = sinon.stub();
+
+					warn = sinon.stub();
+				},
+			},
+		});
+		mock.module('@rocket.chat/server-fetch', {
+			exports: {
+				serverFetch,
+			},
+		});
+		({ AISearchService } = await import('./service'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Messages', Messages);
 		mockModel('Rooms', Rooms);

@@ -102,6 +102,9 @@ export async function saveDepartment(
 	}
 
 	const departmentDB = await LivechatDepartment.createOrUpdateDepartment(_id, departmentData);
+	if (department?.enabled !== departmentData.enabled) {
+		await LivechatDepartmentAgents.setDepartmentEnabledByDepartmentId(departmentDB._id, departmentData.enabled);
+	}
 	if (departmentDB && departmentAgents) {
 		await updateDepartmentAgents(departmentDB._id, departmentAgents, departmentDB.enabled);
 	}

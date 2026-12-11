@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -20,16 +20,6 @@ const getFixedT = sandbox.stub();
 
 let resetUserE2EEncriptionKey: any;
 
-before(async () => {
-	mock.module('@rocket.chat/core-services', { exports: { api: { broadcast }, ClientSafeError } });
-	mock.module('./i18n', { exports: { i18n: { getFixedT } } });
-	mock.module('./isUserIdFederated', { exports: { isUserIdFederated } });
-	mock.module('./notifications/email/api', { exports: { send: sendEmail } });
-	mock.module('./notifyListener', { exports: { notifyOnUserChange, notifyOnSubscriptionChangedByUserId } });
-	mock.module('../settings', { exports: { settings: { get: settingsGet } } });
-	({ resetUserE2EEncriptionKey } = await import('./resetUserE2EKey'));
-});
-
 const UID = 'user-id';
 
 const userWith = (fields: Record<string, unknown> = {}) => ({
@@ -48,6 +38,18 @@ const expectNoKeyOrSessionCleanup = () => {
 };
 
 describe('resetUserE2EEncriptionKey', () => {
+	before(async () => {
+		mock.module('@rocket.chat/core-services', { exports: { api: { broadcast }, ClientSafeError } });
+		mock.module('./i18n', { exports: { i18n: { getFixedT } } });
+		mock.module('./isUserIdFederated', { exports: { isUserIdFederated } });
+		mock.module('./notifications/email/api', { exports: { send: sendEmail } });
+		mock.module('./notifyListener', { exports: { notifyOnUserChange, notifyOnSubscriptionChangedByUserId } });
+		mock.module('../settings', { exports: { settings: { get: settingsGet } } });
+		({ resetUserE2EEncriptionKey } = await import('./resetUserE2EKey'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('Users', Users);
 		mockModel('Subscriptions', Subscriptions);

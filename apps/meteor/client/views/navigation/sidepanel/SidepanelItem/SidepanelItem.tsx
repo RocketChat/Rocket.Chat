@@ -4,6 +4,7 @@ import {
 	SidebarItemAvatarWrapper,
 	SidebarItemCol,
 	SidebarItemContent,
+	SidebarItemLink,
 	SidebarItemMenu,
 	SidebarItemRow,
 	SidebarItemTimestamp,
@@ -54,13 +55,11 @@ const SidePanelItem = ({
 	return (
 		<SidebarItem
 			{...props}
-			href={href}
-			onClick={() => !selected && sidebar.toggle()}
+			is='div'
+			interactive
 			selected={selected}
 			onFocus={handleFocus}
 			onPointerEnter={handlePointerEnter}
-			aria-label={title}
-			aria-current={selected ? 'page' : undefined}
 			level={2}
 			highlighted={unread}
 		>
@@ -68,7 +67,16 @@ const SidePanelItem = ({
 				<SidebarItemRow>
 					{avatar && <SidebarItemAvatarWrapper>{avatar}</SidebarItemAvatarWrapper>}
 					{icon}
-					<SidebarItemTitle>{title}</SidebarItemTitle>
+					<SidebarItemTitle>
+						<SidebarItemLink
+							href={href}
+							onClick={() => !selected && sidebar.toggle()}
+							aria-label={title}
+							aria-current={selected ? 'page' : undefined}
+						>
+							{title}
+						</SidebarItemLink>
+					</SidebarItemTitle>
 					{time && <SidebarItemTimestamp>{formatDate(time)}</SidebarItemTimestamp>}
 				</SidebarItemRow>
 				<SidebarItemRow>

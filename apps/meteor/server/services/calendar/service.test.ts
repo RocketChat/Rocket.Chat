@@ -61,9 +61,13 @@ const loadService = () => {
 	return serviceExports;
 };
 
-const { CalendarService } = loadService();
+let CalendarService: ReturnType<typeof loadService>['CalendarService'];
 
 describe('CalendarService', () => {
+	before(() => {
+		({ CalendarService } = loadService());
+	});
+
 	let sandbox: sinon.SinonSandbox;
 	let service: InstanceType<typeof CalendarService>;
 	const fakeUserId = 'user123';

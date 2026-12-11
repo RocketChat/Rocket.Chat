@@ -1,4 +1,4 @@
-import { styled, Text, View } from '@tamagui/web';
+import { styled, Text, View } from '@tamagui/core';
 import { useContext } from 'react';
 
 import type { ButtonContract } from './Button.contract';

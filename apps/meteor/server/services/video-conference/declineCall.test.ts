@@ -1,4 +1,4 @@
-import { beforeEach, describe, it } from 'node:test';
+import { before, beforeEach, describe, it } from 'node:test';
 
 import type { IVideoConferenceUser, VideoConference } from '@rocket.chat/core-typings';
 import { VideoConferenceStatus, isInVideoConference } from '@rocket.chat/core-typings';
@@ -36,10 +36,7 @@ const UsersMock = {
 
 const broadcastStub = sinon.stub().resolves();
 
-const VideoConfService = createService({
-	broadcast: broadcastStub,
-	models: { Users: UsersMock, VideoConference: VideoConferenceModelMock },
-});
+let VideoConfService: ReturnType<typeof createService>;
 
 // The one broadcast `declineCall` sends besides the room update: `video-conference.updated`, which is what tells
 // an open call window to re-read the conference — and so its membership.
@@ -47,6 +44,13 @@ const conferenceUpdatedCalls = (): { callId: string }[] =>
 	broadcastStub.args.filter(([channel]) => channel === 'video-conference.updated').map(([, payload]) => payload as { callId: string });
 
 describe('VideoConfService.declineCall', () => {
+	before(() => {
+		VideoConfService = createService({
+			broadcast: broadcastStub,
+			models: { Users: UsersMock, VideoConference: VideoConferenceModelMock },
+		});
+	});
+
 	let service: any;
 
 	beforeEach(() => {

@@ -1,4 +1,4 @@
-import { styled, View } from '@tamagui/web';
+import { styled, View } from '@tamagui/core';
 
 import { pickWebAttributes } from '../../helpers/pickWebAttributes';
 import type { WebAnyElementAttributes, WebDivRef, WebOListRef } from '../../types/WebBoundProps';

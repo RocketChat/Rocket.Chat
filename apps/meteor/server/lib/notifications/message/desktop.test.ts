@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IMessage, IRoom } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
@@ -13,19 +13,21 @@ const message = { _id: 'msg1', rid: 'room1', msg: 'hi', u: sender } as IMessage;
 
 let notifyDesktopUser: typeof import('./desktop').notifyDesktopUser;
 
-before(async () => {
-	mock.module('@rocket.chat/core-services', { exports: { api: { broadcast: broadcastStub } } });
-	mock.module('../../rooms/roomCoordinator', {
-		exports: { roomCoordinator: { getRoomDirectives: () => ({ getNotificationDetails: getNotificationDetailsStub }) } },
-	});
-	mock.module('../../metrics', {
-		exports: { metrics: { notificationsSent: { inc: sinon.stub() }, notificationsSentTotal: { inc: sinon.stub() } } },
-	});
-	mock.module('../../../settings', { exports: { settings: { get: sinon.stub() } } });
-	({ notifyDesktopUser } = await import('./desktop'));
-});
-
 describe('notifyDesktopUser', () => {
+	before(async () => {
+		mock.module('@rocket.chat/core-services', { exports: { api: { broadcast: broadcastStub } } });
+		mock.module('../../rooms/roomCoordinator', {
+			exports: { roomCoordinator: { getRoomDirectives: () => ({ getNotificationDetails: getNotificationDetailsStub }) } },
+		});
+		mock.module('../../metrics', {
+			exports: { metrics: { notificationsSent: { inc: sinon.stub() }, notificationsSentTotal: { inc: sinon.stub() } } },
+		});
+		mock.module('../../../settings', { exports: { settings: { get: sinon.stub() } } });
+		({ notifyDesktopUser } = await import('./desktop'));
+	});
+
+	after(() => mock.restoreAll());
+
 	beforeEach(() => {
 		broadcastStub.reset();
 		getNotificationDetailsStub.reset();

@@ -10,6 +10,7 @@ import TeamsPanelCollapser from './TeamsPanelCollapser';
 import TeamsPanelEmpty from './TeamsPanelEmpty';
 import { useSaveSidebarTeams, useSidebarTeams } from './hooks/useSidebarTeams';
 import { useTeamSubscriptions, useTeamsList } from './hooks/useTeamsList';
+import { useTeamsListDrag } from './hooks/useTeamsListDrag';
 import { useTeamsPanelStore } from './teamsPanelStore';
 import type { RoomListItemViewMode } from '../../components/RoomListItem/RoomListItem';
 import CreateTeamModal from '../../navbar/NavBarPagesGroup/actions/CreateTeamModalWithData';
@@ -70,7 +71,10 @@ const TeamsPanel = () => {
 
 	const preventDefaultRef = usePreventDefault();
 	const shortcutOpenMenuRef = useShortcutOpenMenu();
-	const ref = useMergedRefsV2(preventDefaultRef, shortcutOpenMenuRef);
+	const { ref: dragRef, source: dragSource } = useTeamsListDrag(allTeams, { teamKeys, canReorder: !filtering });
+	const ref = useMergedRefsV2(preventDefaultRef, shortcutOpenMenuRef, dragRef);
+
+	const isTeamDragged = (teamKey: string) => dragSource?.key === teamKey;
 
 	return (
 		<>
@@ -122,6 +126,10 @@ const TeamsPanel = () => {
 						getItemKey={(item) => item._id}
 						renderGroup={(team) => (
 							<TeamsPanelCollapser
+								data-drag-key={team.key}
+								data-drag-kind='group'
+								data-drag-group={team.key}
+								dragging={isTeamDragged(team.key)}
 								team={team}
 								canMoveUp={!filtering && teamKeys.indexOf(team.key) > 0}
 								canMoveDown={!filtering && teamKeys.indexOf(team.key) < teamKeys.length - 1}
@@ -131,9 +139,9 @@ const TeamsPanel = () => {
 								onToggle={() => !filtering && toggleTeam(team.key)}
 							/>
 						)}
-						renderItem={(item, _itemIndex, _team, _teamIndex, rowIndex) => (
-							<RoomListRowWrapper data-index={rowIndex}>
-								<RoomListRow data={itemData} item={item} videoConfActions={ringingCalls.get(item.rid)} />
+						renderItem={(item, _itemIndex, team, _teamIndex, rowIndex) => (
+							<RoomListRowWrapper data-index={rowIndex} data-drag-key={item.rid} data-drag-kind='item' data-drag-group={team.key}>
+								<RoomListRow data={itemData} item={item} videoConfActions={ringingCalls.get(item.rid)} dragging={isTeamDragged(team.key)} />
 							</RoomListRowWrapper>
 						)}
 					/>

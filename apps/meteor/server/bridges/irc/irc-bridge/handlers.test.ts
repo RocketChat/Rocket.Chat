@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -15,18 +15,17 @@ const notifyById = sinon.stub();
 const updateUser = sinon.stub();
 const findRooms = sinon.stub();
 
-before(() => {
-	mock.module('../../../lib/logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });
-	mock.module('../../../lib/notifyListener', { exports: { notifyOnUserChange: sinon.stub(), notifyOnUserChangeById: notifyById } });
-	mock.module('@rocket.chat/core-services', { exports: { Room: { getUserRoomIds: async () => ['channel', 'dm'] } } });
-});
-
 describe('IRC bridge handlers', () => {
 	before(() => {
+		mock.module('../../../lib/logger/system', { exports: { SystemLogger: { error: sinon.stub() } } });
+		mock.module('../../../lib/notifyListener', { exports: { notifyOnUserChange: sinon.stub(), notifyOnUserChangeById: notifyById } });
+		mock.module('@rocket.chat/core-services', { exports: { Room: { getUserRoomIds: async () => ['channel', 'dm'] } } });
 		mockModel('Users', { findOneById: findUser, create: createUser, setLocalIrcProfile: updateUser, loginIrcUser });
 		mockModel('Rooms', { findByIds: findRooms });
 		mockModel('Subscriptions', { findByRoomId: findSubscriptions });
 	});
+
+	after(() => mock.restoreAll());
 
 	beforeEach(() => sinon.reset());
 

@@ -1,4 +1,4 @@
-import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -14,12 +14,14 @@ const broadcast = sinon.stub();
 
 let expireLoginTokens: typeof import('./expireLoginTokens').expireLoginTokens;
 
-before(async () => {
-	mock.module('@rocket.chat/core-services', { exports: { api: { broadcast } } });
-	({ expireLoginTokens } = await import('./expireLoginTokens'));
-});
-
 describe('expireLoginTokens', () => {
+	before(async () => {
+		mock.module('@rocket.chat/core-services', { exports: { api: { broadcast } } });
+		({ expireLoginTokens } = await import('./expireLoginTokens'));
+	});
+
+	after(() => mock.restoreAll());
+
 	let clock: sinon.SinonFakeTimers;
 
 	before(() => {

@@ -645,6 +645,11 @@ export const isRoomsBannedUsersProps = ajvQuery.compile<RoomsBannedUsersProps>(R
 export type RoomsImagesProps = {
 	roomId: string;
 	startingFromId?: string;
+	/**
+	 * `older` (default): the starting image and the ones uploaded before it, newest first.
+	 * `newer`: the images uploaded after the starting image, oldest first.
+	 */
+	direction?: 'older' | 'newer';
 	count?: number;
 	offset?: number;
 };
@@ -656,6 +661,11 @@ const roomsImagesPropsSchema = {
 		},
 		startingFromId: {
 			type: 'string',
+			nullable: true,
+		},
+		direction: {
+			type: 'string',
+			enum: ['older', 'newer'],
 			nullable: true,
 		},
 		...paginationQueryProperties,
@@ -865,6 +875,21 @@ const roomsInvitePropsSchema = {
 
 export const isRoomsInviteProps = ajv.compile<RoomsInviteProps>(roomsInvitePropsSchema);
 
+export type RoomsMediaConfirmProps = {
+	description?: string;
+	avatar?: string;
+	emoji?: string;
+	alias?: string;
+	groupable?: boolean;
+	msg?: string;
+	tmid?: string;
+	customFields?: string;
+	t?: IMessage['t'];
+	content?: IE2EEMessage['content'];
+	fileName?: string;
+	fileContent?: IE2EEMessage['content'];
+};
+
 export type RoomsEndpoints = {
 	'/v1/rooms.autocomplete.channelAndPrivate': {
 		GET: (params: RoomsAutoCompleteChannelAndPrivateProps) => {
@@ -940,24 +965,11 @@ export type RoomsEndpoints = {
 	};
 
 	'/v1/rooms.media/:rid': {
-		POST: (params: { file: File }) => { file: { url: string } };
+		POST: (params: { file: File }) => { file: { _id: string; url?: string } };
 	};
 
 	'/v1/rooms.mediaConfirm/:rid/:fileId': {
-		POST: (params: {
-			description?: string;
-			avatar?: string;
-			emoji?: string;
-			alias?: string;
-			groupable?: boolean;
-			msg?: string;
-			tmid?: string;
-			customFields?: Record<string, any>;
-			t?: IMessage['t'];
-			content?: IE2EEMessage['content'];
-			fileName?: string;
-			fileContent?: IE2EEMessage['content'];
-		}) => {
+		POST: (params: RoomsMediaConfirmProps) => {
 			message: IMessage | null;
 		};
 	};

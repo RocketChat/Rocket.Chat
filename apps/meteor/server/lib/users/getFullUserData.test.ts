@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -19,27 +19,29 @@ let defaultFields: any;
 let fullFields: any;
 let defaultFieldsWithoutAbac: any;
 
-before(async () => {
-	mock.module('@rocket.chat/logger', {
-		exports: {
-			Logger: class {
-				warn = loggerWarn;
-			},
-		},
-	});
-	mock.module('../../settings', { exports: { settings: { get: settingsGet, watch: settingsWatch } } });
-	mock.module('../authorization/hasPermission', { exports: { hasPermissionAsync } });
-	mock.module('../statusVisibility/hiddenUsers', { exports: { getUsersHiddenFrom, redactHiddenUser } });
-	mock.module('../statusVisibility/resolveUsers', { exports: { resolveUsersByIds } });
-	mock.module('../statusVisibility/settings', { exports: { isAdminHidingAllowed, isUserHidingAllowed } });
-	({ getFullUserDataByUniqueSearchTerm, defaultFields, fullFields } = await import('./getFullUserData'));
-	const { abacAttributes: _abac, ...withoutAbac } = defaultFields;
-	defaultFieldsWithoutAbac = withoutAbac;
-});
-
 const setCustomFieldsSetting = (value: string) => settingsWatch.firstCall.args[1](value);
 
 describe('getFullUserDataByUniqueSearchTerm', () => {
+	before(async () => {
+		mock.module('@rocket.chat/logger', {
+			exports: {
+				Logger: class {
+					warn = loggerWarn;
+				},
+			},
+		});
+		mock.module('../../settings', { exports: { settings: { get: settingsGet, watch: settingsWatch } } });
+		mock.module('../authorization/hasPermission', { exports: { hasPermissionAsync } });
+		mock.module('../statusVisibility/hiddenUsers', { exports: { getUsersHiddenFrom, redactHiddenUser } });
+		mock.module('../statusVisibility/resolveUsers', { exports: { resolveUsersByIds } });
+		mock.module('../statusVisibility/settings', { exports: { isAdminHidingAllowed, isUserHidingAllowed } });
+		({ getFullUserDataByUniqueSearchTerm, defaultFields, fullFields } = await import('./getFullUserData'));
+		const { abacAttributes: _abac, ...withoutAbac } = defaultFields;
+		defaultFieldsWithoutAbac = withoutAbac;
+	});
+
+	after(() => mock.restoreAll());
+
 	let Users: Record<string, sinon.SinonStub>;
 
 	const caller = {

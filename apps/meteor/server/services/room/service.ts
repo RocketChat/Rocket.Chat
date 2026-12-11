@@ -11,6 +11,7 @@ import {
 	isUserNativeFederated,
 } from '@rocket.chat/core-typings';
 import { Rooms, Subscriptions, Users } from '@rocket.chat/models';
+import type { DeleteOptions } from 'mongodb';
 
 import { getNameForDMs } from './getNameForDMs';
 import { FederationActions } from './hooks/BeforeFederationActions';
@@ -297,6 +298,47 @@ export class RoomService extends ServiceClassInternal implements IRoomService {
 		}
 	}
 
+	async addSubscription(room: IRoom, user: IUser, extraData?: Partial<ISubscription>) {
+		const result = await Subscriptions.createWithRoomAndUser(room, user, extraData);
+		await Rooms.incUsersCountById(room._id, 1);
+		if (!['d', 'l'].includes(room.t)) {
+			await Users.addRoomByUserId(user._id, room._id);
+		}
+
+		return result;
+	}
+
+	async removeSubscription(rid: IRoom['_id'], uid: IUser['_id']) {
+		const deletedSubscription = await Subscriptions.removeByRoomIdAndUserId(rid, uid);
+		if (deletedSubscription) {
+			await Rooms.incUsersCountById(rid, -1);
+		}
+		await Users.removeRoomByUserId(uid, rid);
+
+		return deletedSubscription;
+	}
+
+	async removeUserSubscriptions(uid: IUser['_id']) {
+		const roomIds = await Subscriptions.findByUserId(uid, { projection: { rid: 1 } })
+			.map(({ rid }) => rid)
+			.toArray();
+		const removedCount = await Subscriptions.removeByUserId(uid);
+		if (removedCount) {
+			await Rooms.incUsersCountNotDMsByIds(roomIds, -1);
+		}
+		await Users.removeAllRoomsByUserId(uid);
+	}
+
+	async removeRoomSubscriptions(rid: IRoom['_id'], options?: DeleteOptions & { onTrash: (doc: ISubscription) => void }) {
+		const result = await Subscriptions.removeByRoomId(rid, options);
+		if (result.deletedCount) {
+			await Rooms.incUsersCountByIds([rid], -result.deletedCount, { session: options?.session });
+		}
+		await Users.removeRoomByRoomId(rid, { session: options?.session });
+
+		return result;
+	}
+
 	async createUserSubscription({
 		room,
 		ts,
@@ -320,7 +362,7 @@ export class RoomService extends ServiceClassInternal implements IRoomService {
 	}): Promise<string | undefined> {
 		const autoTranslateConfig = getSubscriptionAutotranslateDefaultConfig(userToBeAdded);
 
-		const { insertedId } = await Subscriptions.createWithRoomAndUser(room, userToBeAdded, {
+		const { insertedId } = await this.addSubscription(room, userToBeAdded, {
 			ts,
 			open: !createAsHidden,
 			alert: createAsHidden ? false : !skipAlertSound,

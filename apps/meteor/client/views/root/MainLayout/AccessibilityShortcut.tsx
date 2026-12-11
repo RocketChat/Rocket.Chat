@@ -1,12 +1,11 @@
 import { css } from '@rocket.chat/css-in-js';
 import { Button, useStyle } from '@rocket.chat/fuselage';
-import { useRouter } from '@rocket.chat/ui-contexts';
+import { useLocationPathname } from '@rocket.chat/ui-contexts';
 import { useTranslation } from 'react-i18next';
 
 const AccessibilityShortcut = () => {
 	const { t } = useTranslation();
-	const router = useRouter();
-	const currentRoutePath = router.getLocationPathname();
+	const currentRoutePath = useLocationPathname();
 
 	const customButtonClass = css`
 		position: absolute;
