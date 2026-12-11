@@ -1,21 +1,25 @@
 import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { composeStories } from '@storybook/react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { QueryClient } from '@tanstack/react-query';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 
 import AppLogStorageField from './AppLogStorageField';
 import * as stories from './AppLogStorageField.stories';
 import AppLogStorageFieldWithData from './AppLogStorageFieldWithData';
+import { marketplaceQueryKeys } from '../../../../../../lib/queryKeys';
 
 const testCases = Object.values(composeStories(stories)).map((Story) => [Story.storyName || 'Story', Story]);
 
 const withTranslations = () =>
 	mockAppRoot().withTranslations('en', 'core', {
 		App_log_storage: 'Logs to store',
+		App_log_storage_load_error: 'Could not load the log storage setting',
 		App_log_storage_policy_all: 'All',
 		App_log_storage_policy_errors: 'Errors only',
 		App_log_storage_policy_none: 'None',
+		Retry: 'Retry',
 	});
 
 test.each(testCases)('%s should have no a11y violations', async (_storyname, Story) => {
@@ -66,4 +70,88 @@ it("stores the admin's choice and shows the policy the server now applies", asyn
 
 	await waitFor(() => expect(screen.getByRole('combobox', { name: 'Logs to store' })).toHaveTextContent('None'));
 	expect(setLogStorage).toHaveBeenCalledWith({ policy: 'none' });
+});
+
+it('lets the admin retry when the policy fails to load', async () => {
+	const getLogStorage = jest
+		.fn<Promise<{ policy: 'errors' }>, []>()
+		.mockRejectedValueOnce(new Error('unavailable'))
+		.mockResolvedValue({ policy: 'errors' });
+
+	render(<AppLogStorageFieldWithData appId='app-id' />, {
+		wrapper: withTranslations().withEndpoint('GET', '/apps/:id/log-storage', getLogStorage).build(),
+	});
+
+	expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the log storage setting');
+
+	await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+	expect(await screen.findByRole('combobox', { name: 'Logs to store' })).toHaveTextContent('Errors only');
+});
+
+it('keeps the policy the admin just stored when an earlier read answers late', async () => {
+	const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	let answerLateRead: (logStorage: { policy: 'all' }) => void = () => undefined;
+	const getLogStorage = jest
+		.fn<Promise<{ policy: 'all' }>, []>()
+		.mockResolvedValueOnce({ policy: 'all' })
+		.mockReturnValueOnce(
+			new Promise((resolve) => {
+				answerLateRead = resolve;
+			}),
+		);
+
+	render(<AppLogStorageFieldWithData appId='app-id' />, {
+		wrapper: withTranslations()
+			.withQueryClient(queryClient)
+			.withEndpoint('GET', '/apps/:id/log-storage', getLogStorage)
+			.withEndpoint('POST', '/apps/:id/log-storage', () => ({ policy: 'none' as const }))
+			.build(),
+	});
+
+	const select = await screen.findByRole('combobox', { name: 'Logs to store' });
+	void queryClient.invalidateQueries({ queryKey: marketplaceQueryKeys.appLogStorage('app-id') });
+	await waitFor(() => expect(getLogStorage).toHaveBeenCalledTimes(2));
+
+	await userEvent.click(select);
+	await userEvent.click(await screen.findByRole('option', { name: 'None' }));
+	await waitFor(() => expect(screen.getByRole('combobox', { name: 'Logs to store' })).toHaveTextContent('None'));
+
+	await act(async () => answerLateRead({ policy: 'all' }));
+	await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+
+	expect(screen.getByRole('combobox', { name: 'Logs to store' })).toHaveTextContent('None');
+});
+
+it('stores a pending save under the app it was made for after the admin opens another app', async () => {
+	const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	let answerSave: (logStorage: { policy: 'none' }) => void = () => undefined;
+	const getLogStorage = jest
+		.fn<Promise<{ policy: 'all' | 'errors' }>, []>()
+		.mockResolvedValueOnce({ policy: 'all' })
+		.mockResolvedValue({ policy: 'errors' });
+	const wrapper = withTranslations()
+		.withQueryClient(queryClient)
+		.withEndpoint('GET', '/apps/:id/log-storage', getLogStorage)
+		.withEndpoint(
+			'POST',
+			'/apps/:id/log-storage',
+			() =>
+				new Promise<{ policy: 'none' }>((resolve) => {
+					answerSave = resolve;
+				}),
+		)
+		.build();
+	const { rerender } = render(<AppLogStorageFieldWithData appId='app-a' />, { wrapper });
+
+	await userEvent.click(await screen.findByRole('combobox', { name: 'Logs to store' }));
+	await userEvent.click(await screen.findByRole('option', { name: 'None' }));
+
+	rerender(<AppLogStorageFieldWithData appId='app-b' />);
+	await waitFor(() => expect(screen.getByRole('combobox', { name: 'Logs to store' })).toHaveTextContent('Errors only'));
+
+	await act(async () => answerSave({ policy: 'none' }));
+
+	expect(queryClient.getQueryData(marketplaceQueryKeys.appLogStorage('app-a'))).toEqual({ policy: 'none' });
+	expect(screen.getByRole('combobox', { name: 'Logs to store' })).toHaveTextContent('Errors only');
 });

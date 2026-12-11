@@ -867,6 +867,7 @@
   "App_limit_exceeded": "App limit exceeded",
   "App_limit_reached": "App limit reached",
   "App_log_storage": "Logs to store",
+  "App_log_storage_load_error": "Could not load the log storage setting",
   "App_log_storage_policy_all": "All",
   "App_log_storage_policy_errors": "Errors only",
   "App_log_storage_policy_none": "None",

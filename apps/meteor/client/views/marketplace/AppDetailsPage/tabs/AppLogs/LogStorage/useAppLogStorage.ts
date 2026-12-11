@@ -15,18 +15,23 @@ export const useAppLogStorage = (appId: string) => {
 	const getLogStorage = useEndpoint('GET', '/apps/:id/log-storage', { id: appId });
 	const setLogStorage = useEndpoint('POST', '/apps/:id/log-storage', { id: appId });
 
-	const queryKey = marketplaceQueryKeys.appLogStorage(appId);
+	const query = useQuery({ queryKey: marketplaceQueryKeys.appLogStorage(appId), queryFn: () => getLogStorage() });
 
-	const query = useQuery({ queryKey, queryFn: () => getLogStorage() });
+	const { mutate, isPending: isUpdating } = useMutation({
+		mutationFn: ({ policy }: { appId: string; policy: AppLogStoragePolicy }) => setLogStorage({ policy }),
+		// The app comes from the save, not from the current render: the admin may have opened another app since
+		onSuccess: async (logStorage, saved) => {
+			const queryKey = marketplaceQueryKeys.appLogStorage(saved.appId);
 
-	const { mutate: setPolicy, isPending: isUpdating } = useMutation({
-		mutationFn: (policy: AppLogStoragePolicy) => setLogStorage({ policy }),
-		onSuccess: (logStorage) => {
+			// A read that started before the save would put the old policy back
+			await queryClient.cancelQueries({ queryKey });
 			queryClient.setQueryData(queryKey, logStorage);
 			dispatchToastMessage({ type: 'success', message: t('App_log_storage_updated') });
 		},
 		onError: (error) => dispatchToastMessage({ type: 'error', message: error }),
 	});
+
+	const setPolicy = (policy: AppLogStoragePolicy) => mutate({ appId, policy });
 
 	return { ...query, setPolicy, isUpdating };
 };
