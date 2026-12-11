@@ -8,8 +8,7 @@ import { marketplaceQueryKeys } from '../../../../../../lib/queryKeys';
 /**
  * Which of an app's logs the server stores, and how an admin changes it.
  *
- * The endpoints, the cache key and the pending state all follow `appId`, so the component that
- * calls this must not outlive its app: a save still in flight would move to the next app.
+ * The calling component must serve one app for its whole life.
  */
 export const useAppLogStorage = (appId: string) => {
 	const { t } = useTranslation();
