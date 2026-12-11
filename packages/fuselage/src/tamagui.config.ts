@@ -11,4 +11,11 @@ export const tamaguiConfig = createTamagui({
 	settings: { addThemeClassName: false },
 });
 
+type FuselageTamaguiConfig = typeof tamaguiConfig;
+
+declare module '@tamagui/core' {
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type -- module augmentation registers the config type by extending it, with no members of its own
+	interface TamaguiCustomConfig extends FuselageTamaguiConfig {}
+}
+
 export default tamaguiConfig;
