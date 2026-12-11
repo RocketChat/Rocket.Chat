@@ -152,7 +152,7 @@ describe('StanzaRouter', () => {
 		expect(captured['presence.subscriptionRequest']).toEqual({ from: 'a@x.tld', to: 'b@rc.tld' });
 	});
 
-	it("puts a probe's id on presence.probe, and none when the probe has none (R15)", () => {
+	it("puts a probe's id on presence.probe, and none when the probe has none (presence R8)", () => {
 		const { router, captured } = setup();
 
 		router.dispatch(parseStanza("<presence from='a@x.tld/pc' to='b@rc.tld' type='probe' id='p1'/>"));
