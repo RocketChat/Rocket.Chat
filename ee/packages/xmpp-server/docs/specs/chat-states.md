@@ -61,10 +61,12 @@ This spec predates the intent stage, so no intent produced it.
   occupants are, and is recorded even when a hosted room has no remote occupant to send it
   to: an occupant who joins while a member types learns of it at that member's next change.
   It is discarded by an R8 stop, by a restart (R8), by R12's setting being turned off or
-  on, and by a member leaving a hosted room or being removed from it, whose `unavailable`
-  ends their `<composing/>` for the occupants (R18): after any of them, the next report of
-  `user-typing` that may be sent sends `<composing/>`. A partner may then keep a
-  `<composing/>` sent before. After a restart they
+  on, by a member leaving a hosted room or being removed from it, whose `unavailable`
+  ends their `<composing/>` for the occupants (R18), and by a member's session in a remote
+  room ending, when they leave the room, whose `unavailable` the room relays to its
+  occupants the same way, or when their join fails ([remote-muc R3, R5](remote-muc.md)):
+  after any of them, the next report of `user-typing` that may be sent sends `<composing/>`.
+  A partner may then keep a `<composing/>` sent before. After a restart they
   keep it until the user's next message, or until the user's next typing, whose
   `<composing/>` R16 or R18 then ends; after a change of the setting, R18 ends it. After an
   R8 stop, as when a partner stops us from one client while another shows the indicator,
