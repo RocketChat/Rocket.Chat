@@ -24,6 +24,16 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+/** Creating the call failed, or it was created and could not be entered. Trying again returns to the preflight. */
+export const StartFailed: Story = {
+	args: { failure: WindowFailure.StartFailed },
+};
+
+/** The server said no to the join: the call ended meanwhile, or the reader lost access to it. */
+export const JoinRefused: Story = {
+	args: { failure: WindowFailure.JoinRefused },
+};
+
 /** The join was accepted and the call could not be reached: a wrong address, a firewall, the media server down. */
 export const MediaUnreachable: Story = {
 	args: { failure: WindowFailure.MediaUnreachable },

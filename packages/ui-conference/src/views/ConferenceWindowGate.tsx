@@ -7,6 +7,7 @@ import ConferenceStatePage from './ConferenceStatePage.js';
 import { useConference } from '../context/ConferenceContext.js';
 import type { ConferenceMember } from '../context/definitions.js';
 import { PREFLIGHT_FACES_SHOWN } from '../lib/constants.js';
+import { WindowFailure } from '../lib/windowFailures.js';
 
 export type ConferenceWindowGateProps = {
 	present: ConferenceMember[];
@@ -33,7 +34,7 @@ const ConferenceWindowGate = ({ present, children }: ConferenceWindowGateProps) 
 
 	if (session.error) {
 		return session.error.kind === 'refused' ? (
-			<>{slots.joinRefused}</>
+			<ConferenceFailurePage failure={WindowFailure.JoinRefused} onClose={actions.leave} />
 		) : (
 			// Back to the preflight rather than straight into another attempt, with the devices they chose intact.
 			<ConferenceStatePage icon='warning' title={t('Something_went_wrong')} action={{ label: t('Retry'), onClick: session.retry }} />

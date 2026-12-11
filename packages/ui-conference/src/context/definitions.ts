@@ -166,11 +166,6 @@ export type ConferenceSlots = {
 	loading?: ReactNode;
 	/** Shown where the call is not this reader's to see, since the way back into the product is the product's to offer. */
 	unauthorized?: ReactNode;
-	/**
-	 * Shown where the server refused the join itself — a different answer from "you may not see this call", and a
-	 * different way out, so the two are not one screen with two titles.
-	 */
-	joinRefused?: ReactNode;
 	/** The preflight's self-view and device choices, for a provider that can be told which devices to use. */
 	preflightMedia?: PreflightMedia;
 };

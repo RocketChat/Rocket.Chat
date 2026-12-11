@@ -330,3 +330,23 @@ it('says why the call stopped instead of showing the preflight again', () => {
 	expect(screen.getByRole('heading', { name: 'Call_connection_lost' })).toBeInTheDocument();
 	expect(screen.getByRole('button', { name: 'Rejoin' })).toBeInTheDocument();
 });
+
+// "Call not found" with nothing to press left the reader to close the window by hand.
+it('says the join was refused and offers the way out', () => {
+	const AppRoot = mockAppRoot().withJohnDoe().build();
+	const value = buildConferenceContext({
+		session: { joined: false, embedded: false, loading: false, error: { kind: 'refused' } },
+		room: { rid: 'room-id', loading: false },
+	});
+
+	render(
+		<AppRoot>
+			<ConferenceContext.Provider value={value}>
+				<ConferenceWindow />
+			</ConferenceContext.Provider>
+		</AppRoot>,
+	);
+
+	expect(screen.getByRole('heading', { name: 'Call_join_refused' })).toBeInTheDocument();
+	expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+});
