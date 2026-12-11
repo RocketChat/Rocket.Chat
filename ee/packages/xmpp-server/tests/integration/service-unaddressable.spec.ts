@@ -75,9 +75,8 @@ describe('XMPPServerService: a local user whose username cannot be a JID', () =>
 			findOneById: async (id: string) => [hostedA, hostedB, remoteC].find(({ _id }) => _id === id) ?? null,
 			findXMPPDirectMessagesByUserId: () => cursorOf([dm]),
 		});
-		mockModel('Subscriptions', {
-			findByRoomId: (rid: string) => cursorOf((membersByRoom[rid] ?? []).map((_id) => ({ u: { _id } }))),
-		});
+		const membersOf = (rid: string) => cursorOf((membersByRoom[rid] ?? []).map((_id) => ({ u: { _id } })));
+		mockModel('Subscriptions', { findByRoomId: membersOf, findByRoomIdExceptBanned: membersOf });
 
 		settings.set('XMPP_Server_Enabled', true);
 		settings.set('XMPP_Server_Domain', 'a.localhost');
