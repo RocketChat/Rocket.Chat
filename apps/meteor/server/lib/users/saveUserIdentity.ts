@@ -76,7 +76,9 @@ export async function saveUserIdentity({
 		if (previousUsername) {
 			const { modifiedCount } = await Integrations.updateUsername(previousUsername, username, { session });
 			if (modifiedCount) {
-				await onceTransactionCommitedSuccessfully(() => notifyOnIntegrationChangedByChannels([`@${username}`]), session);
+				await onceTransactionCommitedSuccessfully(() => {
+					void notifyOnIntegrationChangedByChannels([`@${username}`]);
+				}, session);
 			}
 		}
 	}
