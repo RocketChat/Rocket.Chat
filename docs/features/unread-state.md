@@ -7,7 +7,7 @@ How a user's subscription to a room records what they haven't seen, and how a me
 A subscription tracks unread activity for two places separately:
 
 - **The room feed**: the room is highlighted, and counters hold unread messages, user mentions and group
-  mentions. Opening the room clears them.
+  mentions. Reading the room clears them.
 - **Threads**: a list of threads with unread replies, with separate lists for the ones that mention the user or
   the whole room. Opening a thread removes it from them. "Mark as read" clears both places.
 

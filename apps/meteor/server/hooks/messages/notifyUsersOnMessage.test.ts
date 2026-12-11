@@ -156,7 +156,18 @@ describe('notifyUsersOnMessage', () => {
 			await sendToThreadAndRoom({ mentions: [{ _id: 'mentionedId', username: 'mentioned', type: 'user' }] });
 
 			expect(modelsMock.Subscriptions.incUserMentionsAndUnreadForRoomIdAndUserIds.called).to.be.false;
+			const [, excludedUserIds] = modelsMock.Subscriptions.incUnreadForRoomIdExcludingUserIds.firstCall.args;
+			expect(excludedUserIds).to.include.members(['mentionedId']);
 			expect(modelsMock.Subscriptions.setAlertForRoomIdExcludingUserId.calledWith(room._id, sender._id)).to.be.true;
+		});
+
+		it('should count a user mention in the room when the thread message no longer exists', async () => {
+			modelsMock.Messages.findOneById.resolves(null);
+
+			await sendToThreadAndRoom({ mentions: [{ _id: 'mentionedId', username: 'mentioned', type: 'user' }] });
+
+			const [, mentionedUserIds] = modelsMock.Subscriptions.incUserMentionsAndUnreadForRoomIdAndUserIds.firstCall.args;
+			expect(mentionedUserIds).to.have.members(['mentionedId']);
 		});
 
 		it('should count a group mention in the room for everyone but the sender and thread followers', async () => {
@@ -196,6 +207,8 @@ describe('notifyUsersOnMessage', () => {
 		await send({ tmid: parentMessage._id });
 
 		expect(modelsMock.Subscriptions.setAlertForRoomIdExcludingUserId.called).to.be.false;
+		expect(modelsMock.Subscriptions.setOpenForRoomIdExcludingUserId.called).to.be.false;
+		expect(modelsMock.Subscriptions.setAsReadByRoomIdAndUserId.called).to.be.false;
 		expect(modelsMock.Subscriptions.incUnreadForRoomIdExcludingUserIds.called).to.be.false;
 		expect(modelsMock.Messages.findOneById.called).to.be.false;
 	});

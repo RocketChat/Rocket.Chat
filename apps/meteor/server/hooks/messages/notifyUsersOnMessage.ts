@@ -95,11 +95,10 @@ async function updateUsersSubscriptions(message: IMessage, room: IRoom, threadPa
 
 	const { toAll, toHere, mentionIds } = mentions;
 	const userIds = [...new Set([...mentionIds, ...highlightIds])];
-	const isThreadReply = Boolean(message.tmid);
-	const unreadInThreadUserIds = isThreadReply
+	const unreadInThreadUserIds = threadParentMessage
 		? getThreadUnreadUserIds(threadParentMessage, room, { mentionIds, highlightIds, senderId: message.u._id })
 		: [];
-	const roomMentionIds = isThreadReply ? [] : userIds;
+	const roomMentionIds = threadParentMessage ? [] : userIds;
 	const unreadCount = getUnreadSettingCount(room.t);
 	const unreadAllMessages = unreadCount === 'all_messages';
 

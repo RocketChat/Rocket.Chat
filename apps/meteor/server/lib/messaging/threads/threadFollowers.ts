@@ -10,10 +10,8 @@ const getFollowerIdsAfterReply = ({ u, tcount, replies = [] }: ThreadParentMessa
 ];
 
 export const getThreadUnreadUserIds = (
-	parentMessage: ThreadParentMessage | null | undefined,
+	parentMessage: ThreadParentMessage,
 	room: Room,
 	{ mentionIds, highlightIds, senderId }: { mentionIds: IUser['_id'][]; highlightIds: IUser['_id'][]; senderId: IUser['_id'] },
 ): IUser['_id'][] =>
-	[...new Set([...(parentMessage ? getFollowerIdsAfterReply(parentMessage, room) : []), ...mentionIds, ...highlightIds])].filter(
-		(userId) => userId !== senderId,
-	);
+	[...new Set([...getFollowerIdsAfterReply(parentMessage, room), ...mentionIds, ...highlightIds])].filter((userId) => userId !== senderId);
