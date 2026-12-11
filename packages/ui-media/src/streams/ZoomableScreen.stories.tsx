@@ -4,7 +4,6 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { useId, useState } from 'react';
 
 import ZoomableScreen from './ZoomableScreen.js';
-import { UNZOOMED } from './screenZoom.js';
 import { useScreenZoom } from './useScreenZoom.js';
 import FullscreenButton from '../components/FullscreenButton.js';
 import ScreenZoomStepper from '../components/ScreenZoomStepper.js';
@@ -67,13 +66,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** The screen with the zoom and fullscreen controls over it, the way a viewer puts them together. */
-export const WithControls: Story = {
-	args: {
-		'stream': new MediaStream(),
-		'zoom': UNZOOMED,
-		'onZoomChange': noop,
-		'aria-labelledby': 'screen-label',
-	},
+export const WithControls: StoryObj<typeof ZoomableScreen> = {
+	// It keeps its own zoom, so there is nothing to set from the controls
+	parameters: { controls: { disable: true } },
 	render: function Render() {
 		const stream = useScreenStream();
 		const labelId = useId();

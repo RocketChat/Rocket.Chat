@@ -2,6 +2,7 @@ import { mockAppRoot } from '@rocket.chat/mock-providers';
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { axe } from 'jest-axe';
+import type { ReactElement } from 'react';
 
 import ScreenViewer from './ScreenViewer.js';
 
@@ -11,8 +12,8 @@ const requestFullscreen = jest.fn();
 
 const streamOf = (id: string) => ({ id }) as MediaStream;
 
-const renderViewer = () =>
-	render(<ScreenViewer stream={streamOf('screen')} label={LABEL} />, {
+const renderViewer = (ui: ReactElement = <ScreenViewer stream={streamOf('screen')} label={LABEL} />) =>
+	render(ui, {
 		wrapper: mockAppRoot()
 			.withTranslations('en', 'core', {
 				Zoom: 'Zoom',
@@ -53,10 +54,16 @@ it('zooms into the screen it shows, named by its label', async () => {
 	expect(viewer().querySelector('video')).toHaveStyle({ transform: 'translate(0%, 0%) scale(1.25)' });
 });
 
-// Fullscreen keeps whose screen it is and the controls over it, so zoom and leaving fullscreen stay at hand.
-it('shows the screen fullscreen together with its label and controls', async () => {
+// Fullscreen keeps whose screen it is and the controls over it, so zoom and leaving fullscreen stay at hand, and
+// leaves the rest of the call out.
+it('shows the screen fullscreen together with its label and controls, and nothing else', async () => {
 	const user = userEvent.setup();
-	renderViewer();
+	renderViewer(
+		<>
+			<ScreenViewer stream={streamOf('screen')} label={LABEL} />
+			<button type='button'>Leave call</button>
+		</>,
+	);
 
 	await user.click(screen.getByRole('button', { name: 'Fullscreen' }));
 
@@ -65,6 +72,7 @@ it('shows the screen fullscreen together with its label and controls', async () 
 	expect(target).toContainElement(screen.getByText(LABEL));
 	expect(target).toContainElement(screen.getByRole('button', { name: 'Zoom' }));
 	expect(target).toContainElement(screen.getByRole('button', { name: 'Fullscreen' }));
+	expect(target).not.toContainElement(screen.getByRole('button', { name: 'Leave call' }));
 });
 
 it('tells its controls when the screen is fullscreen', async () => {
