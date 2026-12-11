@@ -79,13 +79,24 @@ const paints = (theme: ThemeKey, variant: Variant, disabled: boolean) => {
 	return { bg: tokens[disabled ? names.bgDisabled : names.bg], font: tokens[disabled ? names.fontDisabled : names.font] };
 };
 
-const SQUARE_METRICS = { minWidth: 40, paddingHorizontal: 0, paddingVertical: 0 };
-const SMALL_METRICS = { minWidth: 56, paddingHorizontal: 6, paddingVertical: 4 };
-const DEFAULT_METRICS = { minWidth: 80, paddingHorizontal: 14, paddingVertical: 8 };
+type Box = { width?: number; minWidth: number; height: number; paddingHorizontal: number; paddingVertical: number };
 
-const metricsFor = (square: boolean | undefined, small: boolean) => {
-	if (square) return SQUARE_METRICS;
-	return small ? SMALL_METRICS : DEFAULT_METRICS;
+const rectangles: Record<'default' | 'small' | 'medium' | 'large', Box> = {
+	default: { minWidth: 80, height: 40, paddingHorizontal: 14, paddingVertical: 8 },
+	small: { minWidth: 56, height: 28, paddingHorizontal: 6, paddingVertical: 4 },
+	medium: { minWidth: 64, height: 32, paddingHorizontal: 10, paddingVertical: 6 },
+	large: { minWidth: 96, height: 48, paddingHorizontal: 22, paddingVertical: 12 },
+};
+
+const squareSides: Record<NonNullable<ButtonProps['size']>, number> = { mini: 20, tiny: 24, small: 28, medium: 32, large: 40 };
+
+// Mini and tiny take the default box unless square
+const boxFor = (size: ButtonProps['size'], square: boolean | undefined): Box => {
+	if (square) {
+		const side = size ? squareSides[size] : 40;
+		return { width: side, minWidth: side, height: side, paddingHorizontal: 0, paddingVertical: 0 };
+	}
+	return size === 'small' || size === 'medium' || size === 'large' ? rectangles[size] : rectangles.default;
 };
 
 function Button({ variant, size, square, disabled, loading, icon, children, ...press }: ButtonProps) {
@@ -97,7 +108,7 @@ function Button({ variant, size, square, disabled, loading, icon, children, ...p
 	const { bg, font } = paints(theme, v, !!unavailable);
 	const { radius } = borderTokens;
 	const small = size === 'small';
-	const { minWidth, paddingHorizontal, paddingVertical } = metricsFor(square, small);
+	const box = boxFor(size, square);
 
 	return (
 		<Pressable
@@ -107,11 +118,7 @@ function Button({ variant, size, square, disabled, loading, icon, children, ...p
 				flexDirection: 'row',
 				alignItems: 'center',
 				justifyContent: 'center',
-				minWidth,
-				height: small ? 28 : 40,
-				...(square ? { width: 40 } : {}),
-				paddingHorizontal,
-				paddingVertical,
+				...box,
 				borderWidth: 1,
 				borderColor: bg,
 				borderRadius: radius.medium,
