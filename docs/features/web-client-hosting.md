@@ -9,23 +9,28 @@ page and the page loads the client. This page explains how that works and how to
 copies:
 
 - `vite/dist/.vite/manifest.json` to `private/vite-manifest.json`, which the server reads;
-- the same manifest to `public/vite-manifest.json`, the only file in Meteor's `public/`, so the version Meteor computes
-  from its client files changes with every client build.
+- the livechat widget from `packages/livechat/dist`, without its source maps, to `_public/livechat`, and its page to
+  `private/livechat/index.html`. `yarn dev` copies it too.
 
 `yarn build:ci` runs it before `meteor build`, so both end up in the server bundle. After `meteor build`, it copies
 `_public/` (following its symlinks into `node_modules`) and `vite/dist/bundle` to `bundle/programs/client`. The client's
 static files live in `_public/`, which Meteor doesn't ship (`.meteorignore`). The server serves them from
 `bundle/programs/client` in a build, and from `_public/` under `yarn dev` (see [HTTP server](http-server.md#client-files)). The Docker images strip the source maps from that directory.
 
-Meteor still builds a `web.browser` program, but its main module (`client/meteorShell.ts`) is empty: Meteor only
-renders the page. Meteor bundles every CSS file under `client/` whether or not a module imports it, so
-`.meteorignore` hides them; otherwise the page would load a second copy of the client's styles. Everything the server already did for that page keeps working:
+Meteor builds only the server program: `METEOR_FORCE_EXCLUDE_ARCHS=web.browser,web.browser.legacy` skips its client
+programs. The root app renders the page (`server/lib/ui-master/page.ts`) for any `GET` or `HEAD` no route answered,
+under the path prefix. It holds:
 
 - the head and body injections of `server/lib/ui-master` (title, metas, favicons, theme variables, custom CSS and the
   `Custom_Script_*` scripts);
-- `__meteor_runtime_config__`, loaded from `/meteor_runtime_config.js` when the Content-Security-Policy is on;
-- `_public/` assets, the `/assets/*` defaults and the livechat widget files, now served by the root app;
-- the new-version notice: the Vite manifest is in `public/`, so a new build changes the version Meteor publishes.
+- `__meteor_runtime_config__`, with `ROOT_URL`, `ROOT_URL_PATH_PREFIX` and the client's version: inline, or loaded
+  from `/meteor_runtime_config.js?hash=<sha1>` when the Content-Security-Policy is on;
+- the client's entry, below.
+
+The new-version notice compares that version with the one the server publishes to `meteor_autoupdate_clientVersions`.
+The server names its client build by the Vite manifest and its release, or by `AUTOUPDATE_VERSION` when set, and in
+production publishes it 2 to 10 minutes after it starts, so the pages still on the previous build don't all reload at
+once.
 
 At startup `server/lib/ui-master/clientEntry.ts` reads the manifest and adds to the page the client's stylesheets, a
 `modulepreload` for each chunk it imports up front, and its entry as a `<script type="module">`. No tag is inline, so
@@ -88,6 +93,6 @@ your proxy, and does not offer admins to change `Site_Url` to that origin. What 
 
 ## Development
 
-`yarn dev` runs Vite in front of a local Meteor server. Vite fetches the page Meteor renders, adds its own entry, and
+`yarn dev` runs Vite in front of a local Meteor server. Vite fetches the page the server renders, adds its own entry, and
 proxies the server routes, so the page matches production. With `RC_SERVER_URL` set, Vite serves the standalone
 `index.html` against that server instead. See [getting-started.md](../getting-started.md).

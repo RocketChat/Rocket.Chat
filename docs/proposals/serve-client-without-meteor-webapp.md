@@ -1,6 +1,6 @@
 # Proposal: serve the web client without Meteor's `web.browser` program
 
-Status: proposed, not implemented.
+Status: implemented ([ARCH-2866](https://rocketchat.atlassian.net/browse/ARCH-2866)).
 
 ## Context
 
