@@ -102,6 +102,17 @@ import {
 } from '../lib/rooms';
 import { scopeAdminRoomsForAbac } from '../lib/scopeAdminRoomsForAbac';
 
+// The `selector` query param is a JSON-encoded string; parse it defensively so a
+// malformed value is a 400, not an unhandled SyntaxError (500). Mirrors the guarded
+// JSON.parse used for the upload `content` field below.
+const parseRoomSelector = (selector: string): { name: string } => {
+	try {
+		return JSON.parse(selector);
+	} catch {
+		throw new ClientSafeError('error-invalid-selector', 'The "selector" query param must be a valid JSON string');
+	}
+};
+
 export async function findRoomByIdOrName({
 	params,
 	checkedArchived = true,
@@ -824,7 +835,7 @@ API.v1.get(
 		return API.v1.success(
 			await findAdminRoomsAutocomplete({
 				uid: this.userId,
-				selector: JSON.parse(selector),
+				selector: parseRoomSelector(selector),
 			}),
 		);
 	},
@@ -893,7 +904,7 @@ API.v1.get(
 		return API.v1.success(
 			await findChannelAndPrivateAutocomplete({
 				uid: this.userId,
-				selector: JSON.parse(selector),
+				selector: parseRoomSelector(selector),
 			}),
 		);
 	},
@@ -927,7 +938,7 @@ API.v1.get(
 		return API.v1.success(
 			await findChannelAndPrivateAutocompleteWithPagination({
 				uid: this.userId,
-				selector: JSON.parse(selector),
+				selector: parseRoomSelector(selector),
 				pagination: {
 					offset,
 					count,
