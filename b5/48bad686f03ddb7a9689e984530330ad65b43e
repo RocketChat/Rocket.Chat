@@ -1,0 +1,22 @@
+ee/packages/xmpp-server/src/muc/MucRoom.ts
+  s_3d377e5a1d4f05::t_42a1eb4edbcecf 151-152
+  s_3d377e5a1d4f05::t_fd9e26389afa61 153-154
+ee/packages/xmpp-server/src/muc/MucRoom.spec.ts
+  s_3d377e5a1d4f05::t_e5b0eacc5bf0c0 349-353,357,362
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b548bad686f03ddb7a9689e984530330ad65b43e",
+  "prompts": {},
+  "sessions": {
+    "s_3d377e5a1d4f05": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1071aa70-605d-482b-ba9d-65435b65b940",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
