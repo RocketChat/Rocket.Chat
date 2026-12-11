@@ -684,9 +684,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			);
 		});
 
-		// A kick or a ban is the echo of a Rocket.Chat removal — only a voluntary leave has to be mirrored back.
+		// Only a voluntary leave is mirrored back: a kick or a ban echoes a Rocket.Chat removal, and an unreachable occupant stays a member (hosted-muc R20)
 		server.on('muc.occupantLeft', (event) => {
-			// A kick echoes a removal already made in Rocket.Chat; an unreachable occupant stays a member (hosted-muc R20)
 			if (event.reason === 'kicked' || event.reason === 'banned' || event.reason === 'unreachable') {
 				return;
 			}
