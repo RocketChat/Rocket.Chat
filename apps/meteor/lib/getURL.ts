@@ -58,7 +58,9 @@ export const _getURL = (
 
 	if (cloud) {
 		const cloudParams = cloud_params || {};
-		return getCloudUrl(url, siteUrl, cloudRoute, cloudParams, deeplinkUrl);
+		const sitePath = URL.parse(siteUrl)?.pathname.replace(/\/+$/, '');
+		const cloudPath = pathPrefix && sitePath?.endsWith(pathPrefix) ? url.slice(pathPrefix.length) : url;
+		return getCloudUrl(cloudPath, siteUrl, cloudRoute, cloudParams, deeplinkUrl);
 	}
 
 	if (cdn && cdnPrefix !== '') {
