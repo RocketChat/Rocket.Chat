@@ -17,15 +17,19 @@ const silentLogger: Logger = {
 
 const parseStanza = (xmlString: string): Element => parse(xmlString) as unknown as Element;
 
+const NS_CHATSTATES = 'http://jabber.org/protocol/chatstates';
+
 const setup = () => {
 	const events = new Emitter<XMPPServerEventMap>();
 	const replies: Element[] = [];
 	const captured: Partial<Record<keyof XMPPServerEventMap, unknown>> = {};
-	(['message.received', 'presence.received', 'presence.subscriptionRequest', 'presence.probe'] as const).forEach((type) => {
-		events.on(type, (e) => {
-			captured[type] = e;
-		});
-	});
+	(['message.received', 'message.chatState', 'presence.received', 'presence.subscriptionRequest', 'presence.probe'] as const).forEach(
+		(type) => {
+			events.on(type, (e) => {
+				captured[type] = e;
+			});
+		},
+	);
 
 	const router = new StanzaRouter({
 		config: resolveConfig({ domain: 'rc.tld', requireTls: false, logger: silentLogger }),
@@ -49,6 +53,36 @@ describe('StanzaRouter', () => {
 		const { router, captured } = setup();
 		router.dispatch(parseStanza("<message from='a@x.tld' to='b@rc.tld' type='chat'><composing/></message>"));
 		expect(captured['message.received']).toBeUndefined();
+		expect(captured['message.chatState']).toBeUndefined();
+	});
+
+	it('emits a chat state alone as a chat state, never as a message (R4)', () => {
+		const { router, captured } = setup();
+		router.dispatch(
+			parseStanza(`<message from='a@x.tld/pc' to='b@rc.tld' type='chat' id='c1'><composing xmlns='${NS_CHATSTATES}'/></message>`),
+		);
+		expect(captured['message.chatState']).toMatchObject({ from: 'a@x.tld/pc', to: 'b@rc.tld', chatState: 'composing' });
+		expect(captured['message.received']).toBeUndefined();
+	});
+
+	it('emits nothing for a bodyless message carrying two chat states (R3)', () => {
+		const { router, captured } = setup();
+		router.dispatch(
+			parseStanza(
+				`<message from='a@x.tld' to='b@rc.tld' type='chat'><composing xmlns='${NS_CHATSTATES}'/><paused xmlns='${NS_CHATSTATES}'/></message>`,
+			),
+		);
+		expect(captured['message.chatState']).toBeUndefined();
+		expect(captured['message.received']).toBeUndefined();
+	});
+
+	it('carries the chat state of a message with a body on message.received only (R3, R4)', () => {
+		const { router, captured } = setup();
+		router.dispatch(
+			parseStanza(`<message from='a@x.tld' to='b@rc.tld' type='chat'><body>hi</body><active xmlns='${NS_CHATSTATES}'/></message>`),
+		);
+		expect(captured['message.received']).toMatchObject({ body: 'hi', chatState: 'active' });
+		expect(captured['message.chatState']).toBeUndefined();
 	});
 
 	it('emits presence.received for availability presence', () => {
