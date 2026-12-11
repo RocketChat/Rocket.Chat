@@ -16,8 +16,9 @@ Supersedes [ADR 0013](0013-reconfigure-restarts-the-listener-only-for-listener-s
   serialized: a burst of setting changes runs one `applyConfiguration` at a time. Stopping
   the service closes the server, waits for the reconfiguration in progress, and closes any
   server that reconfiguration started; none runs after it. Closing first fails the remote
-  room joins that restoring MUC state has queued, and no join starts once stopping, so the
-  wait never depends on a peer.
+  room joins that restoring MUC state has queued, and no join starts once stopping, so no
+  room join holds the stop. A peer holds it only while its streams close, at most 2 seconds
+  each, inbound or outbound ([s2s-connectivity R18](../specs/s2s-connectivity.md)).
 - When the feature is disabled, unlicensed or has no domain, the server is stopped.
 - A fingerprint of the settings only a new listener applies (domain, port, MUC subdomain,
   certificate, key and allow list) decides between a restart and a soft update. The allow
