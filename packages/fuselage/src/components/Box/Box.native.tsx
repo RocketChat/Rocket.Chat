@@ -4,6 +4,7 @@ import statusTokens from '@rocket.chat/fuselage-tokens/dist/status.json';
 import strokeTokens from '@rocket.chat/fuselage-tokens/dist/stroke.json';
 import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
 import typographyTokens from '@rocket.chat/fuselage-tokens/dist/typography.json';
+import { Children } from 'react';
 import type { ElementType, ReactNode } from 'react';
 import {
 	Image,
@@ -371,13 +372,19 @@ function Box({ is, children, fontScale, color, display, withTruncatedText, onCli
 		viewStyle.flexDirection = 'row';
 	}
 
+	const isText = (child: ReactNode) => typeof child === 'string' || typeof child === 'number';
+	const toText = (text: ReactNode) => (
+		<Text style={buildTextStyle(maps, fontScale, color)} numberOfLines={withTruncatedText ? 1 : undefined}>
+			{text}
+		</Text>
+	);
+	// A view cannot hold text directly: text children read as one run, and text mixed with elements is wrapped piece by piece
+	const items = Children.toArray(children);
 	let content = children;
-	if (typeof children === 'string' || typeof children === 'number') {
-		content = (
-			<Text style={buildTextStyle(maps, fontScale, color)} numberOfLines={withTruncatedText ? 1 : undefined}>
-				{children}
-			</Text>
-		);
+	if (items.length > 0 && items.every(isText)) {
+		content = toText(children);
+	} else if (items.some(isText)) {
+		content = Children.map(children, (child) => (isText(child) ? toText(child) : child));
 	}
 
 	if (handler) {
