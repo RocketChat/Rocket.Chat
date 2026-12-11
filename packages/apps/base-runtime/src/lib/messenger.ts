@@ -119,6 +119,20 @@ export function pongResponse(): void {
 	ipcChannel.send(COMMAND_PONG).catch((error) => console.error('Failed to send PONG to the host process', error));
 }
 
+const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
+
+// The longest delay `setTimeout` honors; it runs a timer with a longer (or shorter than 1ms) delay after 1ms instead
+const MAX_REQUEST_TIMEOUT_MS = 2_147_483_647;
+
+let requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS;
+
+// How long a request to the host may wait for its response; ignores values that `setTimeout` would not honor
+export function setRequestTimeout(timeoutMs: number): void {
+	if (timeoutMs >= 1 && timeoutMs <= MAX_REQUEST_TIMEOUT_MS) {
+		requestTimeoutMs = timeoutMs;
+	}
+}
+
 export async function sendRequest(requestDescriptor: RequestDescriptor): Promise<jsonrpc.SuccessObject> {
 	const request = jsonrpc.request(
 		Math.random().toString(36).slice(2),
@@ -127,22 +141,47 @@ export async function sendRequest(requestDescriptor: RequestDescriptor): Promise
 		requestDescriptor.meta,
 	);
 
-	// TODO: add timeout to this
-	const responsePromise = new Promise((resolve, reject) => {
-		const handler = (payload: { error: Error } | { detail: jsonrpc.SuccessObject }) => {
-			if ('error' in payload) {
-				return reject(payload.error);
-			}
+	const eventName = `response:${request.id}`;
+	const timeoutMs = requestTimeoutMs;
 
-			return resolve(payload.detail);
+	// The response, the timeout and a failed send all settle the same promise; whichever comes first wins
+	// and the others are ignored, so a send that never completes can't keep the caller waiting
+	return new Promise<jsonrpc.SuccessObject>((resolve, reject) => {
+		const cleanup = () => {
+			clearTimeout(timeoutId);
+			RPCResponseObserver.removeListener(eventName, onResponse);
 		};
 
-		RPCResponseObserver.once(`response:${request.id}`, handler);
+		const fail = (error: Error) => {
+			cleanup();
+			reject(error);
+		};
+
+		const onResponse = (payload: { error: Error } | { detail: jsonrpc.SuccessObject }) => {
+			if ('error' in payload) {
+				fail(payload.error);
+				return;
+			}
+
+			cleanup();
+			resolve(payload.detail);
+		};
+
+		const timeoutId = setTimeout(
+			() => fail(new Error(`Request "${request.id}" for method "${request.method}" timed out after ${timeoutMs}ms`)),
+			timeoutMs,
+		);
+		// A pending request must not keep the runtime alive on its own
+		timeoutId.unref?.();
+
+		RPCResponseObserver.once(eventName, onResponse);
+
+		try {
+			ipcChannel.send(request).catch(fail);
+		} catch (error) {
+			fail(error as Error);
+		}
 	});
-
-	await ipcChannel.send(request);
-
-	return responsePromise as Promise<jsonrpc.SuccessObject>;
 }
 
 export function sendNotification({ method, params, meta }: NotificationDescriptor) {
