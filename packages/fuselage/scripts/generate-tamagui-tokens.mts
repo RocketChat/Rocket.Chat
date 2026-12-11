@@ -13,6 +13,7 @@ import { join, relative } from 'node:path';
 
 import border from '@rocket.chat/fuselage-tokens/dist/border.json';
 import breakpoints from '@rocket.chat/fuselage-tokens/dist/breakpoints.json';
+import motion from '@rocket.chat/fuselage-tokens/dist/motion.json';
 import size from '@rocket.chat/fuselage-tokens/dist/size.json';
 import spacing from '@rocket.chat/fuselage-tokens/dist/spacing.json';
 import typography from '@rocket.chat/fuselage-tokens/dist/typography.json';
@@ -106,6 +107,12 @@ export const fontScale = ${JSON.stringify(fontScale)} as const;
 
 /** A media query per breakpoint, by its minimum width in pixels. */
 export const media = ${JSON.stringify(media)} as const;
+
+/**
+ * The durations, in milliseconds, and the easings, as the four numbers of a cubic Bézier, of a transition. Tamagui has no
+ * token category for them: a frame states the CSS value, and the native animation driver takes them as they are.
+ */
+export const motion = ${JSON.stringify(motion)} as const;
 
 export const themes = ${JSON.stringify(themes)} as const;
 `,
