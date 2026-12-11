@@ -2,9 +2,10 @@ import { Emitter } from '@rocket.chat/emitter';
 
 import { S2SManager } from './S2SManager';
 import { resolveConfig } from '../config';
-import { QueueOverflowError } from '../errors';
+import { ConnectionFailedError, QueueOverflowError } from '../errors';
 import type { XMPPServerEventMap } from '../events';
 import type { Logger } from '../logger';
+import { OutboundSession } from '../stream/OutboundSession';
 import { xml } from '../xml/build';
 
 const silentLogger: Logger = {
@@ -87,5 +88,37 @@ describe('S2SManager reconnection', () => {
 
 		expect(attempts).toBe(3);
 		expect(failed.map((event) => event.attempts)).toEqual([3]);
+	});
+
+	it('drops a connection that completes after the stop (R18)', async () => {
+		let completeConnect: () => void = () => undefined;
+		jest.spyOn(OutboundSession.prototype, 'connect').mockImplementation(
+			() =>
+				new Promise<void>((resolve) => {
+					completeConnect = resolve;
+				}),
+		);
+		const destroy = jest.spyOn(OutboundSession.prototype, 'destroy').mockImplementation(() => undefined);
+		const events = new Emitter<XMPPServerEventMap>();
+		const established: XMPPServerEventMap['connection.established'][] = [];
+		events.on('connection.established', (event) => established.push(event));
+		const manager = new S2SManager({
+			config: resolveConfig({ domain: 'a.localhost', port: 0, bindAddress: '127.0.0.1', requireTls: false, logger: silentLogger }),
+			logger: silentLogger,
+			resolver: async () => [],
+			events,
+			onStanza: () => undefined,
+		});
+
+		await manager.startListener();
+		const send = manager.sendStanza(message(1)).catch((error: unknown) => error);
+		await manager.stopAll();
+		completeConnect();
+		await new Promise((resolve) => setImmediate(resolve));
+
+		await expect(send).resolves.toBeInstanceOf(ConnectionFailedError);
+		expect(destroy).toHaveBeenCalledTimes(1);
+		expect(established).toEqual([]);
+		expect(manager.getConnectionStatus('b.localhost')).toBe('disconnected');
 	});
 });

@@ -247,6 +247,10 @@ export class S2SManager {
 			.connect()
 			.then(() => {
 				route.connecting = false;
+				if (this.stopped) {
+					session.destroy();
+					return;
+				}
 				route.session = session;
 				route.status = 'connected';
 				route.backoff.reset();
