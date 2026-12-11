@@ -1,8 +1,8 @@
 import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 
+import styles from './styles.module.scss';
 import { createClassName } from '../../../helpers/createClassName';
-import styles from './styles.scss';
 
 export const FormScrollShadow = ({
 	topRef,
@@ -18,8 +18,12 @@ export const FormScrollShadow = ({
 
 	const callback: IntersectionObserverCallback = (entries) => {
 		entries.forEach((entry) => {
-			entry.target.id === 'top' && setAtTop(entry.isIntersecting);
-			entry.target.id === 'bottom' && setAtBottom(entry.isIntersecting);
+			if (entry.target.id === 'top') {
+				setAtTop(entry.isIntersecting);
+			}
+			if (entry.target.id === 'bottom') {
+				setAtBottom(entry.isIntersecting);
+			}
 		});
 	};
 

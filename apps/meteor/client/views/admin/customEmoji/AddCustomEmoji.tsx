@@ -1,19 +1,21 @@
-import { Box, Button, ButtonGroup, Margins, TextInput, Field, FieldLabel, FieldRow, FieldError, IconButton } from '@rocket.chat/fuselage';
-import type { ReactElement, ChangeEvent } from 'react';
-import { useCallback, useState } from 'react';
+import { Button, ButtonGroup, TextInput, Field, FieldGroup, FieldLabel, FieldRow, FieldError, IconButton } from '@rocket.chat/fuselage';
+import { ContextualbarScrollableContent, ContextualbarFooter, useEndpointUploadMutation, useSingleFileInput } from '@rocket.chat/ui-client';
+import { useToastMessageDispatch } from '@rocket.chat/ui-contexts';
+import { useQueryClient } from '@tanstack/react-query';
+import type { ChangeEvent } from 'react';
+import { useCallback, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ContextualbarScrollableContent, ContextualbarFooter } from '../../../components/Contextualbar';
-import { useEndpointUpload } from '../../../hooks/useEndpointUpload';
-import { useSingleFileInput } from '../../../hooks/useSingleFileInput';
+import EmojiPreview from './layout/EmojiPreview';
 
-type AddCustomEmojiProps = {
+export type AddCustomEmojiProps = {
 	close: () => void;
 	onChange: () => void;
 };
 
-const AddCustomEmoji = ({ close, onChange, ...props }: AddCustomEmojiProps): ReactElement => {
+const AddCustomEmoji = ({ close, onChange, ...props }: AddCustomEmojiProps) => {
 	const { t } = useTranslation();
+	const emojiLabelId = useId();
 	const [name, setName] = useState('');
 	const [aliases, setAliases] = useState('');
 	const [emojiFile, setEmojiFile] = useState<Blob>();
@@ -29,7 +31,17 @@ const AddCustomEmoji = ({ close, onChange, ...props }: AddCustomEmojiProps): Rea
 		[setEmojiFile],
 	);
 
-	const saveAction = useEndpointUpload('/v1/emoji-custom.create', t('Custom_Emoji_Added_Successfully'));
+	const dispatchToastMessage = useToastMessageDispatch();
+	const queryClient = useQueryClient();
+
+	const { mutateAsync: saveAction } = useEndpointUploadMutation('/v1/emoji-custom.create', {
+		onSuccess: () => {
+			dispatchToastMessage({ type: 'success', message: t('Custom_Emoji_Added_Successfully') });
+			queryClient.invalidateQueries({ queryKey: ['emoji-custom.list'] });
+			onChange();
+			close();
+		},
+	});
 
 	const handleSave = useCallback(async () => {
 		if (!name) {
@@ -48,13 +60,8 @@ const AddCustomEmoji = ({ close, onChange, ...props }: AddCustomEmojiProps): Rea
 		formData.append('emoji', emojiFile);
 		formData.append('name', name);
 		formData.append('aliases', aliases);
-		const result = (await saveAction(formData)) as { success: boolean };
-
-		if (result.success) {
-			onChange();
-			close();
-		}
-	}, [emojiFile, name, aliases, saveAction, onChange, close]);
+		await saveAction(formData);
+	}, [emojiFile, name, aliases, saveAction]);
 
 	const [clickUpload] = useSingleFileInput(setEmojiPreview, 'emoji');
 
@@ -77,39 +84,35 @@ const AddCustomEmoji = ({ close, onChange, ...props }: AddCustomEmojiProps): Rea
 	return (
 		<>
 			<ContextualbarScrollableContent {...props}>
-				<Field>
-					<FieldLabel>{t('Name')}</FieldLabel>
-					<FieldRow>
-						<TextInput value={name} onChange={handleChangeName} placeholder={t('Name')} />
-					</FieldRow>
-					{errors.name && <FieldError>{t('Required_field', { field: t('Name') })}</FieldError>}
-				</Field>
-				<Field>
-					<FieldLabel>{t('Aliases')}</FieldLabel>
-					<FieldRow>
-						<TextInput value={aliases} onChange={handleChangeAliases} placeholder={t('Aliases')} />
-					</FieldRow>
-					{errors.aliases && <FieldError>{t('Custom_Emoji_Error_Same_Name_And_Alias')}</FieldError>}
-				</Field>
-				<Field>
-					<FieldLabel alignSelf='stretch' display='flex' justifyContent='space-between' alignItems='center'>
-						{t('Custom_Emoji')}
-						<IconButton secondary small icon='upload' onClick={clickUpload} />
-					</FieldLabel>
-					{errors.emoji && <FieldError>{t('Required_field', { field: t('Custom_Emoji') })}</FieldError>}
-					{newEmojiPreview && (
-						<Box display='flex' flexDirection='row' mi='neg-x4' justifyContent='center'>
-							<Margins inline={4}>
-								<Box is='img' style={{ objectFit: 'contain' }} w='x120' h='x120' src={newEmojiPreview} />
-							</Margins>
-						</Box>
-					)}
-				</Field>
+				<FieldGroup>
+					<Field>
+						<FieldLabel>{t('Name')}</FieldLabel>
+						<FieldRow>
+							<TextInput value={name} onChange={handleChangeName} placeholder={t('Name')} />
+						</FieldRow>
+						{errors.name && <FieldError>{t('Required_field', { field: t('Name') })}</FieldError>}
+					</Field>
+					<Field>
+						<FieldLabel>{t('Aliases')}</FieldLabel>
+						<FieldRow>
+							<TextInput value={aliases} onChange={handleChangeAliases} placeholder={t('Aliases')} />
+						</FieldRow>
+						{errors.aliases && <FieldError>{t('Custom_Emoji_Error_Same_Name_And_Alias')}</FieldError>}
+					</Field>
+					<Field>
+						<FieldRow>
+							<FieldLabel id={emojiLabelId}>{t('Custom_Emoji')}</FieldLabel>
+							<IconButton aria-labelledby={emojiLabelId} variant='secondary' size='small' icon='upload' onClick={clickUpload} />
+						</FieldRow>
+						{errors.emoji && <FieldError>{t('Required_field', { field: t('Custom_Emoji') })}</FieldError>}
+						{newEmojiPreview && <EmojiPreview src={newEmojiPreview} alt={t('Custom_Emoji')} />}
+					</Field>
+				</FieldGroup>
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>
 				<ButtonGroup stretch>
 					<Button onClick={close}>{t('Cancel')}</Button>
-					<Button primary onClick={handleSave}>
+					<Button variant='primary' onClick={handleSave}>
 						{t('Save')}
 					</Button>
 				</ButtonGroup>

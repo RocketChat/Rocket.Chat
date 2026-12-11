@@ -1,0 +1,20 @@
+@use '../../styles/colors.scss';
+
+// Web only. The native button's own look, which a frame cannot state.
+.rcx-bubble__button {
+	appearance: none;
+}
+
+// A disabled fieldset disables the buttons inside it, but those of its first legend, which the `disabled` the frames
+// follow cannot know. The selectors outrank the compiled hover and press rules, which come last in the page.
+fieldset {
+	@each $kind in 'primary', 'secondary' {
+		.rcx-bubble__button--#{$kind}:disabled {
+			cursor: not-allowed;
+
+			color: colors.button(on-#{$kind}-disabled);
+			border-color: colors.button(#{$kind}-disabled);
+			background-color: colors.button(#{$kind}-disabled);
+		}
+	}
+}

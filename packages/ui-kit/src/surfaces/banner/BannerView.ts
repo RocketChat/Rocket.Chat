@@ -1,8 +1,9 @@
 import type { Keys as IconName } from '@rocket.chat/icons';
 import typia from 'typia';
 
-import type { View } from '../View';
-import type { BannerSurfaceLayout } from './UiKitParserBanner';
+import type { TextObject } from '../../blocks/TextObject.js';
+import type { View } from '../View.js';
+import type { BannerSurfaceLayout } from './UiKitParserBanner.js';
 
 /**
  * A view that is displayed as a banner.
@@ -13,7 +14,8 @@ export type BannerView = Omit<View, 'blocks'> & {
 	inline?: boolean;
 	variant?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 	icon?: IconName;
-	title?: string; // TODO: change to plain_text block in the future
+	/** Title as plain string (legacy) or UiKit text object (e.g. { type: 'mrkdwn', text: '...' }). */
+	title?: string | TextObject;
 	blocks: BannerSurfaceLayout;
 };
 

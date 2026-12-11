@@ -1,10 +1,10 @@
-import { Box, Field, FieldLabel, FieldRow, ToggleSwitch } from '@rocket.chat/fuselage';
-import type { ReactElement, SyntheticEvent } from 'react';
+import { Field, FieldHint, FieldLabel, FieldRow, Stack, ToggleSwitch } from '@rocket.chat/fuselage';
+import type { ChangeEvent } from 'react';
 
 import ResetSettingButton from '../ResetSettingButton';
 import type { SettingInputProps } from './types';
 
-type BooleanSettingInputProps = SettingInputProps<boolean>;
+export type BooleanSettingInputProps = SettingInputProps<boolean>;
 
 function BooleanSettingInput({
 	_id,
@@ -13,32 +13,28 @@ function BooleanSettingInput({
 	readonly,
 	required,
 	value,
+	hint,
 	hasResetButton,
 	onChangeValue,
 	onResetButtonClick,
-}: BooleanSettingInputProps): ReactElement {
-	const handleChange = (event: SyntheticEvent<HTMLInputElement>): void => {
+}: BooleanSettingInputProps) {
+	const handleChange = (event: ChangeEvent<HTMLInputElement>): void => {
 		const value = event.currentTarget.checked;
 		onChangeValue?.(value);
 	};
 
 	return (
 		<Field>
-			<FieldRow marginBlockEnd={8}>
+			<FieldRow>
 				<FieldLabel htmlFor={_id} title={_id} required={required}>
 					{label}
 				</FieldLabel>
-				<Box display='flex' alignItems='center'>
-					{hasResetButton && <ResetSettingButton mie={8} data-qa-reset-setting-id={_id} onClick={onResetButtonClick} />}
-					<ToggleSwitch
-						data-qa-setting-id={_id}
-						id={_id}
-						checked={value === true}
-						disabled={disabled || readonly}
-						onChange={handleChange}
-					/>
-				</Box>
+				<Stack direction='row' align='center' gap='x8'>
+					{hasResetButton && <ResetSettingButton onClick={onResetButtonClick} />}
+					<ToggleSwitch id={_id} checked={value === true} disabled={disabled || readonly} onChange={handleChange} />
+				</Stack>
 			</FieldRow>
+			{hint && <FieldHint>{hint}</FieldHint>}
 		</Field>
 	);
 }

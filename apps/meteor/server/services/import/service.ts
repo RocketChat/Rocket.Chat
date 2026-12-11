@@ -2,11 +2,10 @@ import { ServiceClassInternal } from '@rocket.chat/core-services';
 import type { IImportService } from '@rocket.chat/core-services';
 import type { IImportUser, IImport, ImportStatus } from '@rocket.chat/core-typings';
 import { Imports, ImportData } from '@rocket.chat/models';
-import { ObjectId } from 'mongodb';
 
-import { Importers } from '../../../app/importer/server';
-import { settings } from '../../../app/settings/server';
+import { Importers } from '../../lib/import';
 import { validateRoleList } from '../../lib/roles/validateRoleList';
+import { settings } from '../../settings';
 import { getNewUserRoles } from '../user/lib/getNewUserRoles';
 
 export class ImportService extends ServiceClassInternal implements IImportService {
@@ -14,7 +13,7 @@ export class ImportService extends ServiceClassInternal implements IImportServic
 
 	public async clear(): Promise<void> {
 		await Imports.invalidateAllOperations();
-		await ImportData.col.deleteMany({});
+		await ImportData.deleteMany({});
 	}
 
 	public async newOperation(userId: string, name: string, key: string): Promise<IImport> {
@@ -120,7 +119,7 @@ export class ImportService extends ServiceClassInternal implements IImportServic
 
 		const defaultRoles = getNewUserRoles();
 		const userRoles = new Set<string>(defaultRoles);
-		for await (const user of users) {
+		for (const user of users) {
 			if (!user.emails?.some((value) => value) || !user.importIds?.some((value) => value)) {
 				throw new Error('Users are missing required data.');
 			}
@@ -136,12 +135,11 @@ export class ImportService extends ServiceClassInternal implements IImportServic
 			throw new Error('One or more of the users have been assigned invalid roles.');
 		}
 
-		await ImportData.col.insertMany(
+		await ImportData.insertMany(
 			users.map((data) => ({
-				_id: new ObjectId().toHexString(),
 				data: {
 					...data,
-					roles: data.roles ? [...new Set(...data.roles, ...defaultRoles)] : defaultRoles,
+					roles: data.roles ? [...new Set([...data.roles, ...defaultRoles])] : defaultRoles,
 				},
 				dataType: 'user',
 			})),
@@ -167,7 +165,7 @@ export class ImportService extends ServiceClassInternal implements IImportServic
 			throw new Error('error-importer-not-defined');
 		}
 
-		// eslint-disable-next-line new-cap
+		// oxlint-disable-next-line new-cap
 		const instance = new importer.importer(importer, operation, {
 			skipUserCallbacks: true,
 			skipDefaultChannels: true,

@@ -1,6 +1,7 @@
 import { defaultFeaturesPreview } from '@rocket.chat/ui-client';
+import { SETTINGS_MANAGEMENT_PERMISSIONS } from '@rocket.chat/ui-contexts';
 
-import { hasPermission, hasAtLeastOnePermission, hasAllPermission } from '../../../app/authorization/client';
+import { hasPermission, hasAtLeastOnePermission, hasAllPermission } from '../../lib/authorization';
 import { createSidebarItems } from '../../lib/createSidebarItems';
 
 export const {
@@ -35,12 +36,6 @@ export const {
 		permissionGranted: (): boolean => hasPermission('view-moderation-console'),
 	},
 	{
-		href: '/admin/federation',
-		i18nLabel: 'Federation',
-		icon: 'discover',
-		permissionGranted: (): boolean => hasPermission('view-federation-data'),
-	},
-	{
 		href: '/admin/rooms',
 		i18nLabel: 'Rooms',
 		icon: 'hashtag',
@@ -53,6 +48,13 @@ export const {
 		permissionGranted: (): boolean => hasPermission('view-user-administration'),
 	},
 	{
+		href: '/admin/ai-center',
+		i18nLabel: 'AI_Center',
+		icon: 'stars',
+		tag: 'Beta',
+		permissionGranted: (): boolean => hasAtLeastOnePermission(SETTINGS_MANAGEMENT_PERMISSIONS),
+	},
+	{
 		href: '/admin/invites',
 		i18nLabel: 'Invites',
 		icon: 'user-plus',
@@ -60,7 +62,7 @@ export const {
 	},
 	{
 		href: '/admin/user-status',
-		i18nLabel: 'User_Status',
+		i18nLabel: 'Status_and_presence',
 		icon: 'user',
 		permissionGranted: (): boolean => hasAtLeastOnePermission(['manage-user-status']),
 	},
@@ -69,6 +71,19 @@ export const {
 		i18nLabel: 'Permissions',
 		icon: 'user-lock',
 		permissionGranted: (): boolean => hasAtLeastOnePermission(['access-permissions', 'access-setting-permissions']),
+	},
+	{
+		href: '/admin/ABAC',
+		i18nLabel: 'ABAC',
+		icon: 'team-lock',
+		permissionGranted: (): boolean =>
+			hasPermission('abac-management') &&
+			hasAtLeastOnePermission([
+				'manage-abac-admin-settings',
+				'manage-abac-admin-room-attributes',
+				'manage-abac-admin-rooms',
+				'view-abac-admin-audit',
+			]),
 	},
 	{
 		href: '/admin/device-management',
@@ -114,7 +129,7 @@ export const {
 		permissionGranted: (): boolean => hasPermission('run-import'),
 	},
 	{
-		href: '/admin/reports',
+		href: '/admin/analytic-reports',
 		i18nLabel: 'Reports',
 		icon: 'post',
 		permissionGranted: (): boolean => hasPermission('view-logs'),
@@ -135,13 +150,15 @@ export const {
 		href: '/admin/feature-preview',
 		i18nLabel: 'Feature_preview',
 		icon: 'flask',
-		permissionGranted: () => defaultFeaturesPreview?.length > 0,
+		permissionGranted: (): boolean =>
+			hasAtLeastOnePermission(SETTINGS_MANAGEMENT_PERMISSIONS) &&
+			hasPermission('manage-feature-preview') &&
+			defaultFeaturesPreview?.length > 0,
 	},
 	{
 		href: '/admin/settings',
 		i18nLabel: 'Settings',
 		icon: 'customize',
-		permissionGranted: (): boolean =>
-			hasAtLeastOnePermission(['view-privileged-setting', 'edit-privileged-setting', 'manage-selected-settings']),
+		permissionGranted: (): boolean => hasAtLeastOnePermission(SETTINGS_MANAGEMENT_PERMISSIONS),
 	},
 ]);

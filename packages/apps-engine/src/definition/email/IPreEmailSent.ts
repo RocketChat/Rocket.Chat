@@ -1,6 +1,6 @@
 import type { IEmailDescriptor, IPreEmailSentContext } from '.';
 import type { IHttp, IModify, IPersistence, IRead } from '../accessors';
-import { AppMethod } from '../metadata';
+import type { AppMethod } from '../metadata';
 
 /**
  * Event interface that allows apps to
@@ -15,11 +15,11 @@ import { AppMethod } from '../metadata';
  * reason for rejection.
  */
 export interface IPreEmailSent {
-    [AppMethod.EXECUTE_PRE_EMAIL_SENT](
-        context: IPreEmailSentContext,
-        read: IRead,
-        http: IHttp,
-        persis: IPersistence,
-        modify: IModify,
-    ): Promise<IEmailDescriptor>;
+	[AppMethod.EXECUTE_PRE_EMAIL_SENT](
+		context: IPreEmailSentContext,
+		read: IRead,
+		http: IHttp,
+		persis: IPersistence,
+		modify: IModify,
+	): Promise<IEmailDescriptor>;
 }

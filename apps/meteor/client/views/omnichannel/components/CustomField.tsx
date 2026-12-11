@@ -1,12 +1,9 @@
-import { Box } from '@rocket.chat/fuselage';
+import { FormSkeleton, InfoPanelField, InfoPanelLabel, InfoPanelText } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import { InfoPanelField, InfoPanelLabel, InfoPanelText } from '../../../components/InfoPanel';
-import { FormSkeleton } from '../directory/components/FormSkeleton';
-
-type CustomFieldProps = {
+export type CustomFieldProps = {
 	id: string;
 	value: string;
 };
@@ -24,7 +21,7 @@ const CustomField = ({ id, value }: CustomFieldProps) => {
 	}
 
 	if (isError || !data?.customField) {
-		return <Box mbs={16}>{t('Custom_Field_Not_Found')}</Box>;
+		return <InfoPanelText>{t('Custom_Field_Not_Found')}</InfoPanelText>;
 	}
 
 	const { label } = data.customField;

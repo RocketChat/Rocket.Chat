@@ -1,17 +1,20 @@
-import { SidebarBanner } from '@rocket.chat/fuselage';
-import { ExternalLink } from '@rocket.chat/ui-client';
+import { SidebarBanner, SidebarBannerLink } from '@rocket.chat/fuselage';
+import { links } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
 import AirGappedRestrictionWarning from './AirGappedRestrictionWarning';
 
-const AirGappedRestrictionSection = ({ isRestricted, remainingDays }: { isRestricted: boolean; remainingDays: number }) => {
+export type AirGappedRestrictionSectionProps = { isRestricted: boolean; remainingDays: number };
+
+const AirGappedRestrictionSection = ({ isRestricted, remainingDays }: AirGappedRestrictionSectionProps) => {
 	const { t } = useTranslation();
 
 	return (
-		<SidebarBanner
-			text={<AirGappedRestrictionWarning isRestricted={isRestricted} remainingDays={remainingDays} />}
-			description={<ExternalLink to='https://go.rocket.chat/i/airgapped-restriction'>{t('Learn_more')}</ExternalLink>}
-		/>
+		<SidebarBanner title={<AirGappedRestrictionWarning isRestricted={isRestricted} remainingDays={remainingDays} />}>
+			<SidebarBannerLink target='_blank' rel='noopener noreferrer' href={links.go.airgappedRestriction}>
+				{t('Learn_more')}
+			</SidebarBannerLink>
+		</SidebarBanner>
 	);
 };
 

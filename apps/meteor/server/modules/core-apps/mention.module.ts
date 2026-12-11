@@ -1,36 +1,42 @@
 import { api } from '@rocket.chat/core-services';
-import type { IUiKitCoreApp } from '@rocket.chat/core-services';
-import type { IMessage } from '@rocket.chat/core-typings';
+import type { IUiKitCoreApp, UiKitCoreAppBlockActionPayload } from '@rocket.chat/core-services';
+import type { IMessage, IUser } from '@rocket.chat/core-typings';
 import { Subscriptions, Messages } from '@rocket.chat/models';
-import { Meteor } from 'meteor/meteor';
 
-import { processWebhookMessage } from '../../../app/lib/server/functions/processWebhookMessage';
-import { addUsersToRoomMethod } from '../../../app/lib/server/methods/addUsersToRoom';
 import { i18n } from '../../lib/i18n';
+import { processWebhookMessage } from '../../lib/messages/processWebhookMessage';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
+import { getWorkspaceURL } from '../../lib/utils/getURL';
+import { addUsersToRoomMethod } from '../../meteor-methods/rooms/addUsersToRoom';
 
 const retrieveMentionsFromPayload = (stringifiedMentions: string): Exclude<IMessage['mentions'], undefined> => {
 	try {
-		const mentions = JSON.parse(stringifiedMentions);
+		const mentions: IMessage['mentions'] = JSON.parse(stringifiedMentions);
 		if (!Array.isArray(mentions) || !mentions.length || !('username' in mentions[0])) {
 			throw new Error('Invalid payload');
 		}
 		return mentions;
 	} catch (error) {
-		throw new Error('Invalid payload');
+		throw new Error('Invalid payload', { cause: error });
 	}
 };
 
 export class MentionModule implements IUiKitCoreApp {
 	appId = 'mention-core';
 
-	async blockAction(payload: any): Promise<any> {
+	async blockAction(payload: UiKitCoreAppBlockActionPayload): Promise<undefined> {
 		const {
 			actionId,
 			payload: { value: stringifiedMentions, blockId: referenceMessageId },
+			user,
+			room,
 		} = payload;
 
-		const mentions = retrieveMentionsFromPayload(stringifiedMentions);
+		if (!user || !room) {
+			throw new Error('Mention bot - Missing user or room information');
+		}
+
+		const mentions = retrieveMentionsFromPayload(stringifiedMentions as string);
 
 		const usernames = mentions.map(({ username }) => username);
 
@@ -43,34 +49,34 @@ export class MentionModule implements IUiKitCoreApp {
 		const joinedUsernames = `@${usernames.join(', @')}`;
 
 		if (actionId === 'dismiss') {
-			void api.broadcast('notify.ephemeralMessage', payload.user._id, payload.room, {
+			void api.broadcast('notify.ephemeralMessage', user._id, room, {
 				msg: i18n.t('You_mentioned___mentions__but_theyre_not_in_this_room', {
 					mentions: joinedUsernames,
-					lng: payload.user.language,
+					lng: user.language,
 				}),
 				_id: payload.message,
 				tmid: message.tmid,
 				mentions,
 			});
-			return;
+			return undefined;
 		}
 
 		if (actionId === 'add-users') {
-			void addUsersToRoomMethod(payload.user._id, { rid: payload.room, users: usernames as string[] }, payload.user);
-			void api.broadcast('notify.ephemeralMessage', payload.user._id, payload.room, {
+			void addUsersToRoomMethod(user._id, { rid: room, users: usernames as string[] }, user);
+			void api.broadcast('notify.ephemeralMessage', user._id, room, {
 				msg: i18n.t('You_mentioned___mentions__but_theyre_not_in_this_room', {
 					mentions: joinedUsernames,
-					lng: payload.user.language,
+					lng: user.language,
 				}),
 				tmid: message.tmid,
 				_id: payload.message,
 				mentions,
 			});
-			return;
+			return undefined;
 		}
 
 		if (actionId === 'share-message') {
-			const sub = await Subscriptions.findOneByRoomIdAndUserId(payload.room, payload.user._id, { projection: { t: 1, rid: 1, name: 1 } });
+			const sub = await Subscriptions.findOneByRoomIdAndUserId(room, user._id, { projection: { t: 1, rid: 1, name: 1 } });
 			// this should exist since the event is fired from withing the room (e.g the user sent a message)
 			if (!sub) {
 				throw new Error('Mention bot - Failed to retrieve room information');
@@ -83,10 +89,10 @@ export class MentionModule implements IUiKitCoreApp {
 
 			const messageText = i18n.t('Youre_not_a_part_of__channel__and_I_mentioned_you_there', {
 				channel: `#${sub.name}`,
-				lng: payload.user.language,
+				lng: user.language,
 			});
 
-			const link = new URL(Meteor.absoluteUrl(roomPath));
+			const link = new URL(getWorkspaceURL(roomPath));
 			link.searchParams.set('msg', message._id);
 			const text = `[ ](${link.toString()})\n${messageText}`;
 
@@ -95,19 +101,21 @@ export class MentionModule implements IUiKitCoreApp {
 				{
 					roomId: mentions.map(({ _id }) => _id),
 					text,
+					separateResponse: true, // so that messages are sent to other DMs even if one or more fails
 				},
-				payload.user,
+				user as IUser & { username: string },
 			);
 
-			void api.broadcast('notify.ephemeralMessage', payload.user._id, payload.room, {
+			void api.broadcast('notify.ephemeralMessage', user._id, room, {
 				msg: i18n.t('You_mentioned___mentions__but_theyre_not_in_this_room_You_let_them_know_via_dm', {
 					mentions: joinedUsernames,
-					lng: payload.user.language,
+					lng: user.language,
 				}),
 				tmid: message.tmid,
 				_id: payload.message,
 				mentions,
 			});
+			return undefined;
 		}
 	}
 }

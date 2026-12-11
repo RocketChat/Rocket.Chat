@@ -1,17 +1,18 @@
 import type { ISetting, ISettingColor } from '@rocket.chat/core-typings';
-import { Accordion, Box, Button, ButtonGroup } from '@rocket.chat/fuselage';
-import { useEffectEvent } from '@rocket.chat/fuselage-hooks';
+import { Accordion, Button, ButtonGroup, Text } from '@rocket.chat/fuselage';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
+import { Page, PageHeader, PageScrollableContentWithShadow, PageFooter } from '@rocket.chat/ui-client';
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
 import { useToastMessageDispatch, useSettingsDispatch, useSettings } from '@rocket.chat/ui-contexts';
-import type { ReactNode, FormEvent, MouseEvent } from 'react';
+import type { ReactNode, MouseEvent, SubmitEvent } from 'react';
 import { useMemo, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Page, PageHeader, PageScrollableContentWithShadow, PageFooter } from '../../../../components/Page';
+import ContentColumn from '../../../../components/ContentColumn';
 import type { EditableSetting } from '../../EditableSettingsContext';
 import { useEditableSettingsDispatch, useEditableSettings } from '../../EditableSettingsContext';
 
-type SettingsGroupPageProps = {
+export type SettingsGroupPageProps = {
 	children: ReactNode;
 	headerButtons?: ReactNode;
 	onClickBack?: () => void;
@@ -46,6 +47,9 @@ const SettingsGroupPage = ({
 		),
 	);
 
+	const hasInvalidSetting = changedEditableSettings.some((setting) => setting.invalid);
+	const isSaveDisabled = changedEditableSettings.length === 0 || hasInvalidSetting;
+
 	const originalSettings = useSettings(
 		useMemo(
 			() => ({
@@ -57,7 +61,7 @@ const SettingsGroupPage = ({
 
 	const isColorSetting = (setting: ISetting): setting is ISettingColor => setting.type === 'color';
 
-	const save = useEffectEvent(async () => {
+	const save = useStableCallback(async () => {
 		const changes = changedEditableSettings.map((setting) => {
 			if (isColorSetting(setting)) {
 				return {
@@ -73,13 +77,12 @@ const SettingsGroupPage = ({
 			};
 		});
 
-		if (changes.length === 0) {
+		if (isSaveDisabled) {
 			return;
 		}
 
 		try {
-			await dispatch(changes);
-			dispatchToastMessage({ type: 'success', message: t('Settings_updated') });
+			await dispatch(changes, () => dispatchToastMessage({ type: 'success', message: t('Settings_updated') }));
 		} catch (error) {
 			dispatchToastMessage({ type: 'error', message: error });
 		}
@@ -87,7 +90,7 @@ const SettingsGroupPage = ({
 
 	const dispatchToEditing = useEditableSettingsDispatch();
 
-	const cancel = useEffectEvent(() => {
+	const cancel = useStableCallback(() => {
 		const settingsToDispatch = changedEditableSettings
 			.map(({ _id }) => originalSettings.find((setting) => setting._id === _id))
 			.map((setting) => {
@@ -114,7 +117,7 @@ const SettingsGroupPage = ({
 		dispatchToEditing(settingsToDispatch as Partial<EditableSetting>[]);
 	});
 
-	const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
+	const handleSubmit = (event: SubmitEvent<HTMLFormElement>): void => {
 		event.preventDefault();
 		save();
 	};
@@ -133,7 +136,7 @@ const SettingsGroupPage = ({
 		return <Page>{children}</Page>;
 	}
 
-	const isTranslationKey = (key: string): key is TranslationKey => (key as TranslationKey) !== undefined;
+	const isTranslationKey = (key: string): key is TranslationKey => key !== undefined;
 
 	return (
 		<Page is='form' action='#' method='post' onSubmit={handleSubmit}>
@@ -145,15 +148,15 @@ const SettingsGroupPage = ({
 				children
 			) : (
 				<PageScrollableContentWithShadow>
-					<Box marginBlock='none' marginInline='auto' width='full' maxWidth='x580'>
-						{i18nDescription && isTranslationKey(i18nDescription) && i18n.exists(i18nDescription) && (
-							<Box is='p' color='hint' fontScale='p2'>
+					<ContentColumn>
+						{i18nDescription && i18n.exists(i18nDescription) && (
+							<Text is='p' color='hint' fontScale='p2'>
 								{t(i18nDescription)}
-							</Box>
+							</Text>
 						)}
 
 						<Accordion>{children}</Accordion>
-					</Box>
+					</ContentColumn>
 				</PageScrollableContentWithShadow>
 			)}
 			<PageFooter isDirty={!(changedEditableSettings.length === 0)}>
@@ -163,14 +166,9 @@ const SettingsGroupPage = ({
 							{t('Cancel')}
 						</Button>
 					)}
-					<Button
-						children={t('Save_changes')}
-						className='save'
-						disabled={changedEditableSettings.length === 0}
-						primary
-						type='submit'
-						onClick={handleSaveClick}
-					/>
+					<Button className='save' disabled={isSaveDisabled} variant='primary' type='submit' onClick={handleSaveClick}>
+						{t('Save_changes')}
+					</Button>
 				</ButtonGroup>
 			</PageFooter>
 		</Page>

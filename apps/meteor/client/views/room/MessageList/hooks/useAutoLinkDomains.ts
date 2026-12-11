@@ -4,9 +4,5 @@ import { useMemo } from 'react';
 export const useAutoLinkDomains = (): string[] => {
 	const domains = useSetting('Message_CustomDomain_AutoLink', '');
 
-	const customDomains = useMemo(() => (domains ? domains.split(',').map((domain) => domain.trim()) : []), [domains]);
-
-	return useMemo(() => {
-		return customDomains;
-	}, [customDomains]);
+	return useMemo(() => (domains ? domains.split(',').map((domain) => domain.trim()) : []), [domains]);
 };

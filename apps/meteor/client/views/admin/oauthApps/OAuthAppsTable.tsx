@@ -1,9 +1,3 @@
-import { useEndpoint, useRoute, useTranslation, useUserId } from '@rocket.chat/ui-contexts';
-import { useQuery } from '@tanstack/react-query';
-import type { ReactElement } from 'react';
-import { useCallback } from 'react';
-
-import GenericNoResults from '../../../components/GenericNoResults';
 import {
 	GenericTableHeaderCell,
 	GenericTable,
@@ -12,11 +6,16 @@ import {
 	GenericTableCell,
 	GenericTableBody,
 	GenericTableLoadingRow,
-} from '../../../components/GenericTable';
-import { useFormatDateAndTime } from '../../../hooks/useFormatDateAndTime';
+	GenericNoResults,
+	useFormatDateAndTime,
+} from '@rocket.chat/ui-client';
+import { useEndpoint, useRoute, useUserId } from '@rocket.chat/ui-contexts';
+import { useQuery } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 
-const OAuthAppsTable = (): ReactElement => {
-	const t = useTranslation();
+const OAuthAppsTable = () => {
+	const { t } = useTranslation();
 	const formatDateAndTime = useFormatDateAndTime();
 
 	const uid = { uid: useUserId() || '' };
@@ -62,7 +61,7 @@ const OAuthAppsTable = (): ReactElement => {
 			)}
 			{isSuccess && data?.oauthApps.length === 0 && <GenericNoResults />}
 			{isSuccess && data?.oauthApps.length > 0 && (
-				<GenericTable>
+				<GenericTable aria-label={t('Third_party_applications_table')}>
 					<GenericTableHeader>{headers}</GenericTableHeader>
 					<GenericTableBody>
 						{data?.oauthApps.map(({ _id, name, _createdAt, _createdBy: { username: createdBy } }) => (
@@ -75,11 +74,11 @@ const OAuthAppsTable = (): ReactElement => {
 								action
 								qa-oauth-app-id={_id}
 							>
-								<GenericTableCell withTruncatedText color='default' fontScale='p2m'>
+								<GenericTableCell truncate color='default' strong>
 									{name}
 								</GenericTableCell>
-								<GenericTableCell withTruncatedText>{createdBy}</GenericTableCell>
-								<GenericTableCell withTruncatedText>{formatDateAndTime(_createdAt)}</GenericTableCell>
+								<GenericTableCell truncate>{createdBy}</GenericTableCell>
+								<GenericTableCell truncate>{formatDateAndTime(_createdAt)}</GenericTableCell>
 							</GenericTableRow>
 						))}
 					</GenericTableBody>

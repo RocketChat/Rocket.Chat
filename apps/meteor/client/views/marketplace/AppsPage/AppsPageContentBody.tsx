@@ -1,14 +1,16 @@
 import type { App } from '@rocket.chat/core-typings';
-import { Box, Pagination } from '@rocket.chat/fuselage';
+import { Pagination, Stack } from '@rocket.chat/fuselage';
 import type { PaginatedResult } from '@rocket.chat/rest-typings';
+import { CustomScrollbars } from '@rocket.chat/ui-client';
 import type { Dispatch, SetStateAction } from 'react';
 import { useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import AppsList from '../AppsList';
 import FeaturedAppsSections from './FeaturedAppsSections';
+import ListViewport from '../../../components/ListViewport';
 
-type AppsPageContentBodyProps = {
+export type AppsPageContentBodyProps = {
 	isMarketplace: boolean;
 	isFiltered: boolean;
 	appsResult?: PaginatedResult<{
@@ -25,7 +27,6 @@ type AppsPageContentBodyProps = {
 		itemsPerPageLabel: () => string;
 		showingResultsLabel: (context: { count: number; current: number; itemsPerPage: 25 | 50 | 100 }) => string;
 	};
-	noErrorsOcurred: boolean;
 };
 
 const AppsPageContentBody = ({
@@ -37,22 +38,21 @@ const AppsPageContentBody = ({
 	onSetItemsPerPage,
 	onSetCurrent,
 	paginationProps,
-	noErrorsOcurred,
 }: AppsPageContentBodyProps) => {
 	const { t } = useTranslation();
-	const scrollableRef = useRef<HTMLDivElement>(null);
+	const scrollableRef = useRef<HTMLElement>(null);
 	const appsListId = useId();
 
 	return (
 		<>
-			<Box display='flex' flexDirection='column' overflow='hidden' height='100%' pi={24}>
-				{noErrorsOcurred && (
-					<Box overflowY='scroll' height='100%' ref={scrollableRef}>
+			<ListViewport>
+				<CustomScrollbars ref={scrollableRef}>
+					<Stack gap='x16'>
 						{isMarketplace && !isFiltered && <FeaturedAppsSections appsListId={appsListId} appsResult={appsResult?.allApps || []} />}
 						<AppsList appsListId={appsListId} apps={appsResult?.items || []} title={isMarketplace ? t('All_Apps') : undefined} />
-					</Box>
-				)}
-			</Box>
+					</Stack>
+				</CustomScrollbars>
+			</ListViewport>
 			{Boolean(appsResult?.count) && (
 				<Pagination
 					divider
@@ -64,7 +64,6 @@ const AppsPageContentBody = ({
 						onSetCurrent(value);
 						scrollableRef.current?.scrollTo(0, 0);
 					}}
-					bg='light'
 					{...paginationProps}
 				/>
 			)}

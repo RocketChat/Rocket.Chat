@@ -10,13 +10,13 @@ import {
 	StatesTitle,
 } from '@rocket.chat/fuselage';
 import type { Keys as IconName } from '@rocket.chat/icons';
+import { links } from '@rocket.chat/ui-client';
 import { useRouter } from '@rocket.chat/ui-contexts';
-import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-const DOCS_URL = 'https://go.rocket.chat/i/e2ee-guide';
+const DOCS_URL = links.go.e2eeGuide;
 
-type RoomE2EENotAllowedProps = {
+export type RoomE2EENotAllowedProps = {
 	title: string;
 	subTitle: string;
 	action?: () => void;
@@ -24,7 +24,7 @@ type RoomE2EENotAllowedProps = {
 	icon: IconName;
 };
 
-const RoomE2EENotAllowed = ({ title, subTitle, action, btnText, icon }: RoomE2EENotAllowedProps): ReactElement => {
+const RoomE2EENotAllowed = ({ title, subTitle, action, btnText, icon }: RoomE2EENotAllowedProps) => {
 	const router = useRouter();
 	const { t } = useTranslation();
 	const handleGoHomeClick = () => {
@@ -39,10 +39,10 @@ const RoomE2EENotAllowed = ({ title, subTitle, action, btnText, icon }: RoomE2EE
 				<StatesSubtitle>{subTitle}</StatesSubtitle>
 				{action && (
 					<StatesActions>
-						<Button secondary={true} role='link' onClick={handleGoHomeClick}>
+						<Button variant='secondary' role='link' onClick={handleGoHomeClick}>
 							{t('Back_to_home')}
 						</Button>
-						<StatesAction primary onClick={action} role='button'>
+						<StatesAction variant='primary' onClick={action} role='button'>
 							{btnText}
 						</StatesAction>
 					</StatesActions>

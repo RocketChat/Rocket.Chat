@@ -14,7 +14,9 @@ export type SubscriptionWithRoom = ISubscription &
 		| 'usersCount'
 		| 'muted'
 		| 'federated'
+		| 'xmppFederation'
 		| 'lm'
+		| 'abacAttributes'
 	> &
 	Pick<
 		IOmnichannelRoom,
@@ -35,4 +37,7 @@ export type SubscriptionWithRoom = ISubscription &
 		| 'queuedAt'
 	> & {
 		source?: IOmnichannelRoom['source'];
-	} & Pick<Partial<IRoomWithRetentionPolicy>, 'retention'>;
+	} & Pick<Partial<IRoomWithRetentionPolicy>, 'retention'> & {
+		lowerCaseName: string;
+		lowerCaseFName: string;
+	};

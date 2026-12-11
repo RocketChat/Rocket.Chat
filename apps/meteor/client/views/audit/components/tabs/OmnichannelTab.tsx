@@ -1,18 +1,20 @@
-import { Field, FieldLabel, FieldRow, FieldError } from '@rocket.chat/fuselage';
-import type { ReactElement } from 'react';
+import { Field, FieldLabel, FieldRow, FieldError, Stack } from '@rocket.chat/fuselage';
+import type { ReactNode } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import { useController } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import AutoCompleteAgent from '../../../../components/AutoCompleteAgent';
+import FieldPair from '../../../../components/FieldPair';
+import AutoCompleteAgent from '../../../omnichannel/components/AutoCompleteAgent';
 import type { AuditFields } from '../../hooks/useAuditForm';
 import VisitorAutoComplete from '../forms/VisitorAutoComplete';
 
-type OmnichannelTabProps = {
+export type OmnichannelTabProps = {
 	form: UseFormReturn<AuditFields>;
+	actions?: ReactNode;
 };
 
-const OmnichannelTab = ({ form: { control } }: OmnichannelTabProps): ReactElement => {
+const OmnichannelTab = ({ form: { control }, actions }: OmnichannelTabProps) => {
 	const { t } = useTranslation();
 
 	const { field: visitorField, fieldState: visitorFieldState } = useController({
@@ -27,40 +29,47 @@ const OmnichannelTab = ({ form: { control } }: OmnichannelTabProps): ReactElemen
 	});
 
 	return (
-		<>
-			<Field flexShrink={1}>
-				<FieldLabel flexGrow={0}>{t('Visitor')}</FieldLabel>
-				<FieldRow>
-					<VisitorAutoComplete
-						value={visitorField.value}
-						error={!!visitorFieldState.error}
-						onChange={visitorField.onChange}
-						placeholder={t('Username_Placeholder')}
-					/>
-				</FieldRow>
-				{visitorFieldState.error?.type === 'required' && <FieldError>{t('Required_field', { field: t('Visitor') })}</FieldError>}
-				{visitorFieldState.error?.type === 'validate' && <FieldError>{visitorFieldState.error.message}</FieldError>}
-			</Field>
-			<Field flexShrink={1} marginInlineStart={8}>
-				<FieldLabel flexGrow={0}>{t('Agent')}</FieldLabel>
-				<FieldRow>
-					<AutoCompleteAgent
-						error={(() => {
-							if (agentFieldState.error?.type === 'required') {
-								return t('Required_field', { field: t('Agent') });
-							}
+		<FieldPair
+			start={
+				<Field>
+					<FieldLabel>{t('Visitor')}</FieldLabel>
+					<FieldRow>
+						<VisitorAutoComplete
+							value={visitorField.value}
+							error={!!visitorFieldState.error}
+							onChange={visitorField.onChange}
+							placeholder={t('Username_Placeholder')}
+						/>
+					</FieldRow>
+					{visitorFieldState.error?.type === 'required' && <FieldError>{t('Required_field', { field: t('Visitor') })}</FieldError>}
+					{visitorFieldState.error?.type === 'validate' && <FieldError>{visitorFieldState.error.message}</FieldError>}
+				</Field>
+			}
+			end={
+				<Field>
+					<FieldLabel>{t('Agent')}</FieldLabel>
+					<FieldRow>
+						<Stack direction='row' align='center' grow gap='x8'>
+							<AutoCompleteAgent
+								error={(() => {
+									if (agentFieldState.error?.type === 'required') {
+										return t('Required_field', { field: t('Agent') });
+									}
 
-							return agentFieldState.error?.message;
-						})()}
-						value={agentField.value}
-						onChange={agentField.onChange}
-						placeholder={t('Username_Placeholder')}
-					/>
-				</FieldRow>
-				{agentFieldState.error?.type === 'required' && <FieldError>{t('Required_field', { field: t('Agent') })}</FieldError>}
-				{agentFieldState.error?.type === 'validate' && <FieldError>{agentFieldState.error.message}</FieldError>}
-			</Field>
-		</>
+									return agentFieldState.error?.message;
+								})()}
+								value={agentField.value}
+								onChange={agentField.onChange}
+								placeholder={t('Username_Placeholder')}
+							/>
+							{actions}
+						</Stack>
+					</FieldRow>
+					{agentFieldState.error?.type === 'required' && <FieldError>{t('Required_field', { field: t('Agent') })}</FieldError>}
+					{agentFieldState.error?.type === 'validate' && <FieldError>{agentFieldState.error.message}</FieldError>}
+				</Field>
+			}
+		/>
 	);
 };
 

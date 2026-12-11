@@ -26,6 +26,7 @@ type SlashCommandPreviewer = (
 	command: string,
 	params: string,
 	message: RequiredField<Partial<IMessage>, 'rid'>,
+	userId: string,
 ) => Promise<SlashCommandPreviews | undefined>;
 
 type SlashCommandPreviewCallback = (
@@ -33,6 +34,7 @@ type SlashCommandPreviewCallback = (
 	params: string,
 	message: RequiredField<Partial<IMessage>, 'rid'>,
 	preview: SlashCommandPreviewItem,
+	userId: string,
 	triggerId?: string,
 ) => void;
 
@@ -50,7 +52,7 @@ export type SlashCommand<T extends string = string> = {
 	description: SlashCommandOptions['description'];
 	permission: SlashCommandOptions['permission'];
 	clientOnly?: SlashCommandOptions['clientOnly'];
-	result?: (err: unknown, result: unknown, data: { cmd: string; params: string; msg: IMessage }) => void;
+	result?: (err: unknown, result: unknown, data: { cmd: string; params: string; msg: IMessage; userId?: string }) => void;
 	providesPreview: boolean;
 	previewer?: SlashCommandPreviewer;
 	previewCallback?: SlashCommandPreviewCallback;

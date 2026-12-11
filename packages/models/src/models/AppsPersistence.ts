@@ -8,7 +8,7 @@ export class AppsPersistenceModel extends BaseRaw<any> implements IAppsPersisten
 		super(db, 'apps_persistence');
 	}
 
-	protected modelIndexes(): IndexDescription[] {
+	protected override modelIndexes(): IndexDescription[] {
 		return [
 			{
 				key: {
@@ -19,8 +19,8 @@ export class AppsPersistenceModel extends BaseRaw<any> implements IAppsPersisten
 		];
 	}
 
-	// Bypass trash collection
 	remove(query: Filter<any>): Promise<DeleteResult> {
-		return this.col.deleteMany(query);
+		// App persistence records are not recoverable after uninstall.
+		return this.deleteManyPermanently(query);
 	}
 }

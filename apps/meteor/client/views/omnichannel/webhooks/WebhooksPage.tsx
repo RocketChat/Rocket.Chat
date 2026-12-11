@@ -1,7 +1,7 @@
 import type { SettingValue } from '@rocket.chat/core-typings';
+import { css } from '@rocket.chat/css-in-js';
 import type { SelectOption } from '@rocket.chat/fuselage';
 import {
-	Box,
 	FieldGroup,
 	Field,
 	FieldRow,
@@ -11,17 +11,19 @@ import {
 	ButtonGroup,
 	NumberInput,
 	FieldLabel,
+	useStyle,
 } from '@rocket.chat/fuselage';
-import { useEffectEvent } from '@rocket.chat/fuselage-hooks';
-import { ExternalLink } from '@rocket.chat/ui-client';
-import { useToastMessageDispatch, useTranslation, useEndpoint } from '@rocket.chat/ui-contexts';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
+import { ExternalLink, links, Page, PageHeader, PageScrollableContentWithShadow } from '@rocket.chat/ui-client';
+import { useToastMessageDispatch, useEndpoint } from '@rocket.chat/ui-contexts';
 import { useMutation } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
-import { Page, PageHeader, PageScrollableContentWithShadow } from '../../../components/Page';
+import ContentColumn from '../../../components/ContentColumn';
 
-type WebhooksPageProps = {
+export type WebhooksPageProps = {
 	settings: Record<string, SettingValue>;
 };
 
@@ -50,7 +52,7 @@ const reduceSendOptions = (options: Record<string, SettingValue>) =>
 		return acc;
 	}, []);
 
-const INTEGRATION_URL = 'https://docs.rocket.chat/use-rocket.chat/omnichannel/webhooks';
+const INTEGRATION_URL = links.webhooks;
 
 const getInitialValues = ({
 	Livechat_webhookUrl,
@@ -85,7 +87,10 @@ const getInitialValues = ({
 };
 
 const WebhooksPage = ({ settings }: WebhooksPageProps) => {
-	const t = useTranslation();
+	const { t } = useTranslation();
+	const fieldGroupClassName = useStyle(css`
+		margin-block-start: 1.5rem;
+	`);
 	const dispatchToastMessage = useToastMessageDispatch();
 	const defaultValues = getInitialValues(settings);
 	const {
@@ -117,7 +122,7 @@ const WebhooksPage = ({ settings }: WebhooksPageProps) => {
 		[t],
 	);
 
-	const handleSave = useEffectEvent(async (values: WebhooksPageFormData) => {
+	const handleSave = useStableCallback(async (values: WebhooksPageFormData) => {
 		const { sendOn, Livechat_webhookUrl, Livechat_secret_token, Livechat_http_timeout } = values;
 		try {
 			await save({
@@ -161,18 +166,18 @@ const WebhooksPage = ({ settings }: WebhooksPageProps) => {
 					>
 						{testWebhook.isPending ? t('Sending') : t('Send_Test')}
 					</Button>
-					<Button primary onClick={handleSubmit(handleSave)} loading={isSubmitting} disabled={!isDirty}>
+					<Button variant='primary' onClick={handleSubmit(handleSave)} loading={isSubmitting} disabled={!isDirty}>
 						{t('Save')}
 					</Button>
 				</ButtonGroup>
 			</PageHeader>
 			<PageScrollableContentWithShadow>
-				<Box maxWidth='x600' w='full' alignSelf='center'>
+				<ContentColumn>
 					<p>{t('You_can_use_webhooks_to_easily_integrate_livechat_with_your_CRM')}</p>
 					<p>
 						<ExternalLink to={INTEGRATION_URL}>{t('Click_here')}</ExternalLink> {t('to_see_more_details_on_how_to_integrate')}
 					</p>
-					<FieldGroup style={{ marginTop: '1.5rem' }}>
+					<FieldGroup className={fieldGroupClassName}>
 						<Field>
 							<FieldLabel>{t('Webhook_URL')}</FieldLabel>
 							<FieldRow>
@@ -200,15 +205,13 @@ const WebhooksPage = ({ settings }: WebhooksPageProps) => {
 						<Field>
 							<FieldLabel>{t('Send_request_on')}</FieldLabel>
 							<FieldRow>
-								<Box w='full' display='flex' alignItems='stretch' justifyContent='stretch'>
-									<Controller
-										control={control}
-										name='sendOn'
-										render={({ field: { onChange, value } }) => (
-											<MultiSelect w='full' value={value} onChange={onChange} options={sendOptions} placeholder={t('Select_an_option')} />
-										)}
-									/>
-								</Box>
+								<Controller
+									control={control}
+									name='sendOn'
+									render={({ field: { onChange, value } }) => (
+										<MultiSelect value={value} onChange={onChange} options={sendOptions} placeholder={t('Select_an_option')} />
+									)}
+								/>
 							</FieldRow>
 						</Field>
 						<Field>
@@ -224,7 +227,7 @@ const WebhooksPage = ({ settings }: WebhooksPageProps) => {
 							</FieldRow>
 						</Field>
 					</FieldGroup>
-				</Box>
+				</ContentColumn>
 			</PageScrollableContentWithShadow>
 		</Page>
 	);

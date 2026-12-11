@@ -1,9 +1,20 @@
 import type { RocketChatRecordDeleted } from '@rocket.chat/core-typings';
-import type { DefaultFields, FindPaginated, IBaseModel, InsertionModel, ResultFields } from '@rocket.chat/model-typings';
 import type {
+	DefaultFields,
+	DocumentWithProjection,
+	FindOptionsWithProjection,
+	FindPaginated,
+	IBaseModel,
+	InsertionModel,
+	DocumentWithDriverProjection,
+	FindOneAndUpdateOptionsWithProjection,
+} from '@rocket.chat/model-typings';
+import type {
+	AggregationCursor,
+	BulkWriteResult,
+	IndexDescriptionInfo,
 	BulkWriteOptions,
 	ChangeStream,
-	Collection,
 	DeleteOptions,
 	DeleteResult,
 	Document,
@@ -19,26 +30,47 @@ import type {
 	WithId,
 } from 'mongodb';
 
-import { getCollectionName, UpdaterImpl } from '../index';
+import { getCollectionName } from '../getCollectionName';
+import { UpdaterImpl } from '../updater';
 import type { Updater } from '../updater';
 
 export class BaseDummy<
 	T extends { _id: string },
 	C extends DefaultFields<T> = undefined,
 	TDeleted extends RocketChatRecordDeleted<T> = RocketChatRecordDeleted<T>,
-> implements IBaseModel<T, C, TDeleted>
-{
-	public readonly col: Collection<T>;
-
+> implements IBaseModel<T, C, TDeleted> {
 	private collectionName: string;
 
 	constructor(protected name: string) {
 		this.collectionName = getCollectionName(name);
-		this.col = undefined as any;
 	}
 
 	public async createIndexes(): Promise<string[] | void> {
 		// nothing to do
+	}
+
+	aggregate<P extends Document = Document>(): AggregationCursor<P> {
+		throw new Error('Aggregation is unavailable on a dummy model');
+	}
+
+	bulkWrite(): Promise<BulkWriteResult> {
+		throw new Error('Bulk writes are unavailable on a dummy model');
+	}
+
+	indexes(): Promise<IndexDescriptionInfo[]> {
+		return Promise.resolve([]);
+	}
+
+	createIndex(): Promise<string> {
+		return Promise.resolve('');
+	}
+
+	dropIndex(): Promise<Document> {
+		return Promise.resolve({});
+	}
+
+	async updateManyWithoutTimestamp(_filter: Filter<T>, _update: UpdateFilter<T> | Document[]): Promise<UpdateResult> {
+		return { acknowledged: true, matchedCount: 0, modifiedCount: 0, upsertedCount: 0, upsertedId: null };
 	}
 
 	public getUpdater(): Updater<T> {
@@ -57,40 +89,43 @@ export class BaseDummy<
 		return null;
 	}
 
-	async findOneAndUpdate(): Promise<WithId<T> | null> {
+	async findOneAndDeleteById(_id: T['_id']): Promise<WithId<T> | null> {
 		return null;
 	}
 
-	findOneById(_id: T['_id'], options?: FindOptions<T> | undefined): Promise<T | null>;
-
-	findOneById<P extends Document = T>(_id: T['_id'], options?: FindOptions<P>): Promise<P | null>;
-
-	async findOneById(_id: T['_id'], _options?: any): Promise<T | null> {
+	async findOneAndUpdate<
+		P extends Document = T,
+		O extends FindOneAndUpdateOptionsWithProjection = FindOneAndUpdateOptionsWithProjection,
+	>(): Promise<DocumentWithDriverProjection<P, O> | null> {
 		return null;
 	}
 
-	findOne(query?: Filter<T> | T['_id'], options?: undefined): Promise<T | null>;
-
-	findOne<P extends Document = T>(query: Filter<T> | T['_id'], options: FindOptions<P extends T ? T : P>): Promise<P | null>;
-
-	async findOne<P>(_query: Filter<T> | T['_id'], _options?: any): Promise<WithId<T> | WithId<P> | null> {
+	async findOneById<P extends Document = T, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
+		_id: T['_id'],
+		_options?: O,
+	): Promise<DocumentWithProjection<P, O> | null> {
 		return null;
 	}
 
-	find(query?: Filter<T>): FindCursor<ResultFields<T, C>>;
+	async findOne<P extends Document = T, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
+		_query?: Filter<T> | T['_id'],
+		_options?: O,
+	): Promise<DocumentWithProjection<P, O> | null> {
+		return null;
+	}
 
-	find<P extends Document = T>(query: Filter<T>, options: FindOptions<P extends T ? T : P>): FindCursor<P>;
-
-	find<P extends Document>(
-		_query: Filter<T> | undefined,
-		_options?: FindOptions<P extends T ? T : P>,
-	): FindCursor<WithId<P>> | FindCursor<WithId<T>> {
+	find<P extends Document = T, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
+		_query?: Filter<T>,
+		_options?: O,
+	): FindCursor<DocumentWithProjection<P, O>> {
+		// oxlint-disable-next-line typescript/no-unsafe-return -- a stand-in for a model this edition lacks has no collection to open a cursor on
 		return undefined as any;
 	}
 
-	findPaginated<P extends Document = T>(query: Filter<T>, options?: FindOptions<P extends T ? T : P>): FindPaginated<FindCursor<WithId<P>>>;
-
-	findPaginated(_query: Filter<T>, _options?: any): FindPaginated<FindCursor<WithId<T>>> {
+	findPaginated<P extends Document = T, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
+		_query?: Filter<T>,
+		_options?: O,
+	): FindPaginated<FindCursor<DocumentWithProjection<P, O>>> {
 		return {
 			cursor: undefined as any,
 			totalCount: Promise.resolve(0),
@@ -164,7 +199,7 @@ export class BaseDummy<
 		_query: Filter<TDeleted>,
 		_options?: FindOptions<P extends TDeleted ? TDeleted : P>,
 	): FindCursor<WithId<TDeleted>> | undefined {
-		return undefined as any;
+		return undefined;
 	}
 
 	trashFindOneById(_id: TDeleted['_id']): Promise<TDeleted | null>;
@@ -185,6 +220,7 @@ export class BaseDummy<
 		_query?: Filter<TDeleted>,
 		_options?: FindOptions<P extends TDeleted ? TDeleted : P>,
 	): FindCursor<WithId<TDeleted>> {
+		// oxlint-disable-next-line typescript/no-unsafe-return -- a stand-in for a model this edition lacks has no collection to open a cursor on
 		return undefined as any;
 	}
 
@@ -200,6 +236,7 @@ export class BaseDummy<
 	}
 
 	watch(_pipeline?: object[]): ChangeStream<T> {
+		// oxlint-disable-next-line typescript/no-unsafe-return -- a stand-in for a model this edition lacks has no collection to watch
 		return undefined as any;
 	}
 

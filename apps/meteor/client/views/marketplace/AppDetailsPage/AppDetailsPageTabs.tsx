@@ -1,65 +1,49 @@
-import { Tabs } from '@rocket.chat/fuselage';
 import { usePermission, useRouter } from '@rocket.chat/ui-contexts';
-import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { ISettings } from '../../../apps/@types/IOrchestrator';
+import { PageTabs } from '../../../components/PageTabs';
+import type { ISettings } from '../definitions/ISettings';
 
-type AppDetailsPageTabsProps = {
+export type AppDetailsPageTabsProps = {
 	context: string;
 	installed: boolean | undefined;
 	isSecurityVisible: boolean;
 	settings: ISettings | undefined;
 	tab: string | undefined;
+	hasCluster: boolean;
 };
 
-const AppDetailsPageTabs = ({ context, installed, isSecurityVisible, settings, tab }: AppDetailsPageTabsProps): ReactElement => {
+const AppDetailsPageTabs = ({
+	context,
+	installed = false,
+	isSecurityVisible,
+	settings,
+	tab,
+	hasCluster = false,
+}: AppDetailsPageTabsProps) => {
 	const { t } = useTranslation();
 	const isAdminUser = usePermission('manage-apps');
 
 	const router = useRouter();
 
-	const handleTabClick = (tab: 'details' | 'security' | 'releases' | 'settings' | 'logs' | 'requests') => {
-		router.navigate(
-			{
-				name: 'marketplace',
-				params: { ...router.getRouteParameters(), tab },
-			},
-			{ replace: true },
-		);
-	};
-
 	return (
-		<Tabs>
-			<Tabs.Item onClick={() => handleTabClick('details')} selected={!tab || tab === 'details'}>
-				{t('Details')}
-			</Tabs.Item>
-			{isAdminUser && context !== 'private' && (
-				<Tabs.Item onClick={() => handleTabClick('requests')} selected={tab === 'requests'}>
-					{t('Requests')}
-				</Tabs.Item>
-			)}
-			{isSecurityVisible && (
-				<Tabs.Item onClick={() => handleTabClick('security')} selected={tab === 'security'}>
-					{t('Security')}
-				</Tabs.Item>
-			)}
-			{context !== 'private' && (
-				<Tabs.Item onClick={() => handleTabClick('releases')} selected={tab === 'releases'}>
-					{t('Releases')}
-				</Tabs.Item>
-			)}
-			{Boolean(installed && settings && Object.values(settings).length) && isAdminUser && (
-				<Tabs.Item onClick={() => handleTabClick('settings')} selected={tab === 'settings'}>
-					{t('Settings')}
-				</Tabs.Item>
-			)}
-			{Boolean(installed) && isAdminUser && isAdminUser && (
-				<Tabs.Item onClick={() => handleTabClick('logs')} selected={tab === 'logs'}>
-					{t('Logs')}
-				</Tabs.Item>
-			)}
-		</Tabs>
+		<PageTabs<string>
+			items={[
+				{ id: 'details', label: t('Details') },
+				{ id: 'requests', label: t('Requests'), hidden: !isAdminUser || context === 'private' },
+				{ id: 'security', label: t('Security'), hidden: !isSecurityVisible },
+				{ id: 'releases', label: t('Releases'), hidden: context === 'private' },
+				{
+					id: 'settings',
+					label: t('Settings'),
+					hidden: !(installed && Boolean(settings && Object.values(settings).length) && isAdminUser),
+				},
+				{ id: 'logs', label: t('Logs'), hidden: !(installed && isAdminUser) },
+				{ id: 'instances', label: t('Instances'), hidden: !(hasCluster && installed && isAdminUser) },
+			]}
+			selected={tab || 'details'}
+			onSelect={(tab) => router.navigate({ name: 'marketplace', params: { ...router.getRouteParameters(), tab } }, { replace: true })}
+		/>
 	);
 };
 

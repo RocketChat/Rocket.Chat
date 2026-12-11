@@ -1,17 +1,17 @@
-import type { Box } from '@rocket.chat/fuselage';
-import type { OperationParams } from '@rocket.chat/rest-typings';
-import type { TranslationKey } from '@rocket.chat/ui-contexts';
+import type { ILivechatDepartment } from '@rocket.chat/core-typings';
+import { useEndpoint } from '@rocket.chat/ui-contexts';
+import { useQuery } from '@tanstack/react-query';
 import type * as chartjs from 'chart.js';
 import type { TFunction } from 'i18next';
-import type { ComponentPropsWithoutRef, MutableRefObject } from 'react';
+import type { MutableRefObject } from 'react';
 import { useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import Chart from './Chart';
+import { useChartContext } from './useChartContext';
 import { useUpdateChartData } from './useUpdateChartData';
-import { drawDoughnutChart } from '../../../../../app/livechat/client/lib/chartHandler';
-import { AsyncStatePhase } from '../../../../hooks/useAsyncState';
-import { useEndpointData } from '../../../../hooks/useEndpointData';
+import { omnichannelQueryKeys } from '../../../../lib/queryKeys';
+import { drawDoughnutChart } from '../../chartHandler';
+import Chart from '../layout/Chart';
 
 const labels = ['Available', 'Away', 'Busy', 'Offline'];
 
@@ -27,55 +27,55 @@ const init = (canvas: HTMLCanvasElement, context: chartjs.Chart<'doughnut'> | un
 		canvas,
 		t('Agents'),
 		context,
-		labels.map((l) => t(l as TranslationKey)),
+		labels.map((l) => t(l)),
 		Object.values(initialData),
 	);
 
 type AgentStatusChartsProps = {
-	params: OperationParams<'GET', '/v1/livechat/analytics/dashboards/charts/agents-status'>;
-	reloadRef: MutableRefObject<{ [x: string]: () => void }>;
-} & Omit<ComponentPropsWithoutRef<typeof Box>, 'data'>;
+	departmentId: ILivechatDepartment['_id'];
+};
 
-const AgentStatusChart = ({ params, reloadRef, ...props }: AgentStatusChartsProps) => {
+const AgentStatusChart = ({ departmentId }: AgentStatusChartsProps) => {
 	const { t } = useTranslation();
 
 	const canvas: MutableRefObject<HTMLCanvasElement | null> = useRef(null);
-	const context: MutableRefObject<chartjs.Chart<'doughnut'> | undefined> = useRef();
+
+	const getAgentStatus = useEndpoint('GET', '/v1/livechat/analytics/dashboards/charts/agents-status');
+	const { isSuccess, data: { offline = 0, available = 0, away = 0, busy = 0 } = initialData } = useQuery({
+		queryKey: omnichannelQueryKeys.analytics.agentsStatus(departmentId),
+		queryFn: () => getAgentStatus({ departmentId }),
+		gcTime: 0,
+	});
+
+	const context = useChartContext({
+		canvas,
+		init,
+		t,
+	});
 
 	const updateChartData = useUpdateChartData({
 		context,
 		canvas,
-		t,
 		init,
+		t,
 	});
 
-	const { value: data, phase: state, reload } = useEndpointData('/v1/livechat/analytics/dashboards/charts/agents-status', { params });
-
-	reloadRef.current.agentStatusChart = reload;
-
-	const { offline = 0, available = 0, away = 0, busy = 0 } = data ?? initialData;
-
 	useEffect(() => {
-		const initChart = async () => {
-			if (!canvas.current) {
-				return;
-			}
-
-			context.current = await init(canvas.current, context.current, t);
-		};
-		initChart();
-	}, [t]);
-
-	useEffect(() => {
-		if (state === AsyncStatePhase.RESOLVED) {
-			updateChartData(t('Offline'), [offline]);
-			updateChartData(t('Available'), [available]);
-			updateChartData(t('Away'), [away]);
-			updateChartData(t('Busy'), [busy]);
+		if (!context) {
+			return;
 		}
-	}, [available, away, busy, offline, state, t, updateChartData]);
 
-	return <Chart canvasRef={canvas} {...props} />;
+		if (!isSuccess) {
+			return;
+		}
+
+		updateChartData(t('Offline'), [offline]);
+		updateChartData(t('Available'), [available]);
+		updateChartData(t('Away'), [away]);
+		updateChartData(t('Busy'), [busy]);
+	}, [context, available, away, busy, offline, isSuccess, t, updateChartData]);
+
+	return <Chart canvasRef={canvas} />;
 };
 
 export default AgentStatusChart;

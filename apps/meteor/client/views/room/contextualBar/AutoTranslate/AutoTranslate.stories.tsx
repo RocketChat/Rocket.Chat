@@ -1,24 +1,32 @@
-import type { Meta, StoryFn } from '@storybook/react';
+import { Box } from '@rocket.chat/fuselage';
+import { Contextualbar } from '@rocket.chat/ui-client';
+import type { StoryObj, Meta } from '@storybook/react';
 
 import AutoTranslate from './AutoTranslate';
-import { Contextualbar } from '../../../../components/Contextualbar';
 
 export default {
-	title: 'Room/Contextual Bar/AutoTranslate',
 	component: AutoTranslate,
 	parameters: {
 		layout: 'fullscreen',
 	},
-	decorators: [(fn) => <Contextualbar height='100vh'>{fn()}</Contextualbar>],
+	decorators: [
+		(fn) => (
+			<Box height='100vh'>
+				<Contextualbar>{fn()}</Contextualbar>
+			</Box>
+		),
+	],
 } satisfies Meta<typeof AutoTranslate>;
 
-export const Default: StoryFn<typeof AutoTranslate> = (args) => <AutoTranslate {...args} />;
-Default.storyName = 'AutoTranslate';
-Default.args = {
-	language: 'en',
-	languages: [
-		['en', 'English'],
-		['jp', 'Japanese'],
-		['pt', 'Portuguese'],
-	],
+export const Default: StoryObj<typeof AutoTranslate> = {
+	name: 'AutoTranslate',
+
+	args: {
+		language: 'en',
+		languages: [
+			['en', 'English'],
+			['jp', 'Japanese'],
+			['pt', 'Portuguese'],
+		],
+	},
 };

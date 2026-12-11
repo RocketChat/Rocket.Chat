@@ -1,85 +1,51 @@
-import type { ILivechatAgent, ILivechatAgentStatus, ILivechatDepartment, ILivechatDepartmentAgents } from '@rocket.chat/core-typings';
-import {
-	Field,
-	FieldLabel,
-	FieldGroup,
-	FieldRow,
-	TextInput,
-	Button,
-	Box,
-	MultiSelect,
-	Icon,
-	Select,
-	ContextualbarFooter,
-	ButtonGroup,
-	CheckOption,
-} from '@rocket.chat/fuselage';
+import type { ILivechatAgent, ILivechatAgentStatus, ILivechatDepartmentAgents } from '@rocket.chat/core-typings';
+import { Field, FieldLabel, FieldGroup, FieldRow, TextInput, Button, Icon, Select, ButtonGroup } from '@rocket.chat/fuselage';
 import type { SelectOption } from '@rocket.chat/fuselage';
-import { useEffectEvent } from '@rocket.chat/fuselage-hooks';
-import { useToastMessageDispatch, useSetting, useMethod, useTranslation, useEndpoint, useRouter } from '@rocket.chat/ui-contexts';
-import { useQueryClient } from '@tanstack/react-query';
-import { useId, useMemo } from 'react';
-import { useForm, Controller, FormProvider } from 'react-hook-form';
-
-import { getUserEmailAddress } from '../../../../lib/getUserEmailAddress';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import {
-	Contextualbar,
-	ContextualbarTitle,
 	ContextualbarClose,
+	ContextualbarFooter,
 	ContextualbarHeader,
 	ContextualbarScrollableContent,
-} from '../../../components/Contextualbar';
-import { UserInfoAvatar } from '../../../components/UserInfo';
+	ContextualbarTitle,
+	UserInfoAvatar,
+	InfoPanelAvatar,
+} from '@rocket.chat/ui-client';
+import { useToastMessageDispatch, useEndpoint, useRouter } from '@rocket.chat/ui-contexts';
+import { useQueryClient } from '@tanstack/react-query';
+import { useId, useMemo } from 'react';
+import { useForm, Controller, FormProvider, useFormState } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+
+import { getUserEmailAddress } from '../../../../lib/getUserEmailAddress';
+import { omnichannelQueryKeys } from '../../../lib/queryKeys';
 import { MaxChatsPerAgent } from '../additionalForms';
+import AutoCompleteDepartmentMultiple from '../components/AutoCompleteDepartmentMultiple';
 
 type AgentEditFormData = {
 	name: string | undefined;
 	username: string | undefined;
 	email: string | undefined;
-	departments: string[];
+	departments: { label: string; value: string }[];
 	status: ILivechatAgentStatus;
 	maxNumberSimultaneousChat: number;
-	voipExtension: string;
 };
 
-type AgentEditProps = {
+export type AgentEditProps = {
 	agentData: Pick<ILivechatAgent, '_id' | 'username' | 'name' | 'status' | 'statusLivechat' | 'emails' | 'livechat'>;
-	userDepartments: (Pick<ILivechatDepartmentAgents, 'departmentId'> & { departmentName: string })[];
-	availableDepartments: Pick<ILivechatDepartment, '_id' | 'name' | 'archived'>[];
+	agentDepartments: (Pick<ILivechatDepartmentAgents, 'departmentId'> & { departmentName: string })[];
 };
 
-const AgentEdit = ({ agentData, userDepartments, availableDepartments }: AgentEditProps) => {
-	const t = useTranslation();
+const AgentEdit = ({ agentData, agentDepartments }: AgentEditProps) => {
+	const { t } = useTranslation();
 	const router = useRouter();
 	const queryClient = useQueryClient();
 
-	const voipEnabled = useSetting('VoIP_Enabled');
 	const dispatchToastMessage = useToastMessageDispatch();
 
 	const { name, username, livechat, statusLivechat } = agentData;
 
 	const email = getUserEmailAddress(agentData);
-
-	const departments: Pick<ILivechatDepartment, '_id' | 'name' | 'archived'>[] = useMemo(() => {
-		const pending = userDepartments
-			.filter(({ departmentId }) => !availableDepartments.find((dep) => dep._id === departmentId))
-			.map((dep) => ({
-				_id: dep.departmentId,
-				name: dep.departmentName,
-			}));
-
-		return [...availableDepartments, ...pending];
-	}, [availableDepartments, userDepartments]);
-
-	const departmentsOptions: SelectOption[] = useMemo(() => {
-		const archivedDepartment = (name: string, archived?: boolean) => (archived ? `${name} [${t('Archived')}]` : name);
-
-		return (
-			departments.map(({ _id, name, archived }) =>
-				name ? [_id, archivedDepartment(name, archived)] : [_id, archivedDepartment(_id, archived)],
-			) || []
-		);
-	}, [departments, t]);
 
 	const statusOptions: SelectOption[] = useMemo(
 		() => [
@@ -89,7 +55,10 @@ const AgentEdit = ({ agentData, userDepartments, availableDepartments }: AgentEd
 		[t],
 	);
 
-	const initialDepartmentValue = useMemo(() => userDepartments.map(({ departmentId }) => departmentId) || [], [userDepartments]);
+	const initialDepartmentValue = useMemo(
+		() => agentDepartments.map(({ departmentName, departmentId }) => ({ label: departmentName, value: departmentId })) || [],
+		[agentDepartments],
+	);
 
 	const methods = useForm<AgentEditFormData>({
 		values: {
@@ -99,29 +68,28 @@ const AgentEdit = ({ agentData, userDepartments, availableDepartments }: AgentEd
 			departments: initialDepartmentValue,
 			status: statusLivechat,
 			maxNumberSimultaneousChat: livechat?.maxNumberSimultaneousChat || 0,
-			voipExtension: '',
 		},
 	});
 
-	const {
-		control,
-		handleSubmit,
-		reset,
-		formState: { isDirty },
-	} = methods;
+	const { control, handleSubmit, reset } = methods;
+	const { isDirty } = useFormState({ control });
 
-	const saveAgentInfo = useMethod('livechat:saveAgentInfo');
+	const saveAgentInfo = useEndpoint('POST', '/v1/livechat/agents.saveInfo');
 	const saveAgentStatus = useEndpoint('POST', '/v1/livechat/agent.status');
 
-	const handleSave = useEffectEvent(async ({ status, departments, ...data }: AgentEditFormData) => {
+	const handleSave = useStableCallback(async ({ status, departments, ...data }: AgentEditFormData) => {
 		try {
 			await saveAgentStatus({ agentId: agentData._id, status });
-			await saveAgentInfo(agentData._id, data, departments);
+			await saveAgentInfo({
+				agentId: agentData._id,
+				agentData: data,
+				agentDepartments: departments.map((dep) => dep.value),
+			});
 			dispatchToastMessage({ type: 'success', message: t('Success') });
 			router.navigate('/omnichannel/agents');
-			queryClient.invalidateQueries({
-				queryKey: ['livechat-agents'],
-			});
+
+			queryClient.invalidateQueries({ queryKey: omnichannelQueryKeys.agents() });
+			queryClient.invalidateQueries({ queryKey: omnichannelQueryKeys.agentDepartments(agentData._id) });
 		} catch (error) {
 			dispatchToastMessage({ type: 'error', message: error });
 		}
@@ -131,138 +99,86 @@ const AgentEdit = ({ agentData, userDepartments, availableDepartments }: AgentEd
 	const nameField = useId();
 	const usernameField = useId();
 	const emailField = useId();
-	const departmentsField = useId();
+	const departmentsFieldId = useId();
 	const statusField = useId();
-	const voipExtensionField = useId();
 
 	return (
-		<Contextualbar data-qa-id='agent-edit-contextual-bar'>
+		<>
 			<ContextualbarHeader>
 				<ContextualbarTitle>{t('Edit_User')}</ContextualbarTitle>
 				<ContextualbarClose onClick={() => router.navigate('/omnichannel/agents')} />
 			</ContextualbarHeader>
-			<ContextualbarScrollableContent>
+			<ContextualbarScrollableContent is='form' id={formId} onSubmit={handleSubmit(handleSave)}>
 				<FormProvider {...methods}>
-					<form id={formId} onSubmit={handleSubmit(handleSave)}>
-						{username && (
-							<Box display='flex' flexDirection='column' alignItems='center'>
-								<UserInfoAvatar data-qa-id='agent-edit-avatar' username={username} />
-							</Box>
-						)}
-						<FieldGroup>
-							<Field>
-								<FieldLabel htmlFor={nameField}>{t('Name')}</FieldLabel>
-								<FieldRow>
-									<Controller
-										name='name'
-										control={control}
-										render={({ field }) => <TextInput id={nameField} data-qa-id='agent-edit-name' {...field} readOnly />}
-									/>
-								</FieldRow>
-							</Field>
-							<Field>
-								<FieldLabel htmlFor={usernameField}>{t('Username')}</FieldLabel>
-								<FieldRow>
-									<Controller
-										name='username'
-										control={control}
-										render={({ field }) => (
-											<TextInput
-												id={usernameField}
-												data-qa-id='agent-edit-username'
-												{...field}
-												readOnly
-												addon={<Icon name='at' size='x20' />}
-											/>
-										)}
-									/>
-								</FieldRow>
-							</Field>
-							<Field>
-								<FieldLabel htmlFor={emailField}>{t('Email')}</FieldLabel>
-								<FieldRow>
-									<Controller
-										name='email'
-										control={control}
-										render={({ field }) => (
-											<TextInput
-												id={emailField}
-												data-qa-id='agent-edit-email'
-												{...field}
-												readOnly
-												addon={<Icon name='mail' size='x20' />}
-											/>
-										)}
-									/>
-								</FieldRow>
-							</Field>
-							<Field>
-								<FieldLabel htmlFor={departmentsField}>{t('Departments')}</FieldLabel>
-								<FieldRow>
-									<Controller
-										name='departments'
-										control={control}
-										render={({ field }) => (
-											<MultiSelect
-												id={departmentsField}
-												data-qa-id='agent-edit-departments'
-												options={departmentsOptions}
-												{...field}
-												placeholder={t('Select_an_option')}
-												renderItem={({ label, ...props }) => (
-													<CheckOption {...props} label={<span style={{ whiteSpace: 'normal' }}>{label}</span>} />
-												)}
-											/>
-										)}
-									/>
-								</FieldRow>
-							</Field>
-							<Field>
-								<FieldLabel htmlFor={statusField}>{t('Status')}</FieldLabel>
-								<FieldRow>
-									<Controller
-										name='status'
-										control={control}
-										render={({ field }) => (
-											<Select
-												id={statusField}
-												data-qa-id='agent-edit-status'
-												{...field}
-												options={statusOptions}
-												placeholder={t('Select_an_option')}
-											/>
-										)}
-									/>
-								</FieldRow>
-							</Field>
-							{MaxChatsPerAgent && <MaxChatsPerAgent />}
-							{voipEnabled && (
-								<Field>
-									<FieldLabel htmlFor={voipExtensionField}>{t('VoIP_Extension')}</FieldLabel>
-									<FieldRow>
-										<Controller
-											name='voipExtension'
-											control={control}
-											render={({ field }) => <TextInput id={voipExtensionField} {...field} data-qa-id='agent-edit-voip-extension' />}
-										/>
-									</FieldRow>
-								</Field>
-							)}
-						</FieldGroup>
-					</form>
+					{username && (
+						<InfoPanelAvatar>
+							<UserInfoAvatar username={username} />
+						</InfoPanelAvatar>
+					)}
+					<FieldGroup>
+						<Field>
+							<FieldLabel htmlFor={nameField}>{t('Name')}</FieldLabel>
+							<FieldRow>
+								<Controller name='name' control={control} render={({ field }) => <TextInput id={nameField} {...field} readOnly />} />
+							</FieldRow>
+						</Field>
+						<Field>
+							<FieldLabel htmlFor={usernameField}>{t('Username')}</FieldLabel>
+							<FieldRow>
+								<Controller
+									name='username'
+									control={control}
+									render={({ field }) => <TextInput id={usernameField} {...field} readOnly endAddon={<Icon name='at' size='x20' />} />}
+								/>
+							</FieldRow>
+						</Field>
+						<Field>
+							<FieldLabel htmlFor={emailField}>{t('Email')}</FieldLabel>
+							<FieldRow>
+								<Controller
+									name='email'
+									control={control}
+									render={({ field }) => <TextInput id={emailField} {...field} readOnly endAddon={<Icon name='mail' size='x20' />} />}
+								/>
+							</FieldRow>
+						</Field>
+						<Field>
+							<FieldLabel id={departmentsFieldId}>{t('Departments')}</FieldLabel>
+							<FieldRow>
+								<Controller
+									name='departments'
+									control={control}
+									render={({ field }) => (
+										<AutoCompleteDepartmentMultiple aria-labelledby={departmentsFieldId} withCheckbox showArchived {...field} />
+									)}
+								/>
+							</FieldRow>
+						</Field>
+						<Field>
+							<FieldLabel htmlFor={statusField}>{t('Status')}</FieldLabel>
+							<FieldRow>
+								<Controller
+									name='status'
+									control={control}
+									render={({ field }) => <Select id={statusField} {...field} options={statusOptions} placeholder={t('Select_an_option')} />}
+								/>
+							</FieldRow>
+						</Field>
+						{MaxChatsPerAgent && <MaxChatsPerAgent />}
+					</FieldGroup>
 				</FormProvider>
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>
 				<ButtonGroup stretch>
-					<Button data-qa-id='agent-edit-reset' type='reset' disabled={!isDirty} onClick={() => reset()}>
+					<Button type='reset' disabled={!isDirty} onClick={() => reset()}>
 						{t('Reset')}
 					</Button>
-					<Button form={formId} primary type='submit' data-qa-id='agent-edit-save' disabled={!isDirty}>
+					<Button form={formId} variant='primary' type='submit' disabled={!isDirty}>
 						{t('Save')}
 					</Button>
 				</ButtonGroup>
 			</ContextualbarFooter>
-		</Contextualbar>
+		</>
 	);
 };
 

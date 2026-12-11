@@ -1,12 +1,13 @@
 import type { IMessage, IThreadMainMessage } from '@rocket.chat/core-typings';
-import { isEditedMessage } from '@rocket.chat/core-typings';
-import { Box, CheckBox, Field, FieldLabel, FieldRow } from '@rocket.chat/fuselage';
-import { useMethod, useTranslation, useUserPreference } from '@rocket.chat/ui-contexts';
+import { isEditedMessage, isThreadMainMessage } from '@rocket.chat/core-typings';
+import { CheckBox, Label } from '@rocket.chat/fuselage';
+import { clientCallbacks, ContextualbarContent } from '@rocket.chat/ui-client';
+import { useEndpoint, useUserPreference, useRoomToolbox } from '@rocket.chat/ui-contexts';
+import type { ComponentProps } from 'react';
 import { useState, useEffect, useCallback, useId } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import ThreadMessageList from './ThreadMessageList';
-import { callbacks } from '../../../../../../lib/callbacks';
-import { ContextualbarContent } from '../../../../../components/Contextualbar';
 import MessageListErrorBoundary from '../../../MessageList/MessageListErrorBoundary';
 import DropTargetOverlay from '../../../body/DropTargetOverlay';
 import { useFileUploadDropTarget } from '../../../body/hooks/useFileUploadDropTarget';
@@ -14,15 +15,25 @@ import ComposerContainer from '../../../composer/ComposerContainer';
 import RoomComposer from '../../../composer/RoomComposer/RoomComposer';
 import { useChat } from '../../../contexts/ChatContext';
 import { useRoom, useRoomSubscription } from '../../../contexts/RoomContext';
-import { useRoomToolbox } from '../../../contexts/RoomToolboxContext';
 import { DateListProvider } from '../../../providers/DateListProvider';
+import ThreadChatSection from '../layout/ThreadChatSection';
+import ThreadComposerOption from '../layout/ThreadComposerOption';
 
-type ThreadChatProps = {
+export type ThreadChatProps = {
 	mainMessage: IThreadMainMessage;
-};
+	/**
+	 * What Escape on an empty composer does, for a caller where closing the room's thread tab is not it — the
+	 * conference window has a toolbox, but nothing in it that this thread is a tab of.
+	 */
+	onEscape?: () => void;
+} & Omit<ComponentProps<typeof ContextualbarContent>, 'children'>;
 
-const ThreadChat = ({ mainMessage }: ThreadChatProps) => {
-	const [fileUploadTriggerProps, fileUploadOverlayProps] = useFileUploadDropTarget();
+const ThreadChat = ({ mainMessage, onEscape, ...boxProps }: ThreadChatProps) => {
+	const chat = useChat();
+
+	if (!chat) {
+		throw new Error('No ChatContext provided');
+	}
 
 	const sendToChannelPreference = useUserPreference<'always' | 'never' | 'default'>('alsoSendThreadToChannel');
 
@@ -44,12 +55,9 @@ const ThreadChat = ({ mainMessage }: ThreadChatProps) => {
 	}, [sendToChannelPreference]);
 
 	const { closeTab } = useRoomToolbox();
+	const handleComposerEscape = onEscape ?? closeTab;
 
-	const handleComposerEscape = useCallback((): void => {
-		closeTab();
-	}, [closeTab]);
-
-	const chat = useChat();
+	const [fileUploadTriggerProps, fileUploadOverlayProps] = useFileUploadDropTarget();
 
 	const handleNavigateToPreviousMessage = useCallback((): void => {
 		chat?.messageEditing.toPreviousMessage();
@@ -59,83 +67,69 @@ const ThreadChat = ({ mainMessage }: ThreadChatProps) => {
 		chat?.messageEditing.toNextMessage();
 	}, [chat?.messageEditing]);
 
-	const handleUploadFiles = useCallback(
-		(files: readonly File[]): void => {
-			chat?.flows.uploadFiles(files);
-		},
-		[chat?.flows],
-	);
-
 	const room = useRoom();
-	const readThreads = useMethod('readThreads');
+	const readThread = useEndpoint('POST', '/v1/chat.readThread');
 	useEffect(() => {
-		callbacks.add(
+		clientCallbacks.add(
 			'streamNewMessage',
 			(msg: IMessage) => {
 				if (room._id !== msg.rid || isEditedMessage(msg) || msg.tmid !== mainMessage._id) {
 					return;
 				}
 
-				readThreads(mainMessage._id);
+				void Promise.resolve(readThread({ tmid: mainMessage._id })).catch(() => undefined);
 			},
-			callbacks.priority.MEDIUM,
+			clientCallbacks.priority.MEDIUM,
 			`thread-${room._id}`,
 		);
 
 		return () => {
-			callbacks.remove('streamNewMessage', `thread-${room._id}`);
+			clientCallbacks.remove('streamNewMessage', `thread-${room._id}`);
 		};
-	}, [mainMessage._id, readThreads, room._id]);
+	}, [mainMessage._id, readThread, room._id]);
 
 	const subscription = useRoomSubscription();
 	const sendToChannelID = useId();
-	const t = useTranslation();
+	const { t } = useTranslation();
+
+	const [shouldJumpToBottom, setShouldJumpToBottom] = useState(true);
 
 	return (
-		<ContextualbarContent flexShrink={1} flexGrow={1} paddingInline={0} {...fileUploadTriggerProps}>
+		<ContextualbarContent flush {...boxProps}>
 			<DateListProvider>
-				<DropTargetOverlay {...fileUploadOverlayProps} />
-				<Box
-					is='section'
-					position='relative'
-					display='flex'
-					flexDirection='column'
-					flexGrow={1}
-					flexShrink={1}
-					flexBasis='auto'
-					height='full'
-				>
+				<ThreadChatSection onDragEnter={fileUploadTriggerProps.onDragEnter} onDragLeave={fileUploadTriggerProps.onDragLeave}>
+					<DropTargetOverlay {...fileUploadOverlayProps} />
 					<MessageListErrorBoundary>
-						<ThreadMessageList mainMessage={mainMessage} />
+						<ThreadMessageList
+							mainMessage={mainMessage}
+							shouldJumpToBottom={shouldJumpToBottom}
+							setShouldJumpToBottom={setShouldJumpToBottom}
+						/>
 					</MessageListErrorBoundary>
 
-					<RoomComposer>
+					<RoomComposer aria-label={t('Thread_composer')}>
 						<ComposerContainer
 							tmid={mainMessage._id}
+							threadExists={isThreadMainMessage(mainMessage)}
 							subscription={subscription}
 							onSend={handleSend}
 							onEscape={handleComposerEscape}
 							onNavigateToPreviousMessage={handleNavigateToPreviousMessage}
 							onNavigateToNextMessage={handleNavigateToNextMessage}
-							onUploadFiles={handleUploadFiles}
 							tshow={sendToChannel}
 						>
-							<Field marginBlock={8}>
-								<FieldRow justifyContent='initial'>
-									<CheckBox
-										id={sendToChannelID}
-										checked={sendToChannel}
-										onChange={() => setSendToChannel((checked) => !checked)}
-										name='alsoSendThreadToChannel'
-									/>
-									<FieldLabel mis='x8' htmlFor={sendToChannelID} color='annotation' fontScale='p2'>
-										{t('Also_send_to_channel')}
-									</FieldLabel>
-								</FieldRow>
-							</Field>
+							<ThreadComposerOption>
+								<CheckBox
+									id={sendToChannelID}
+									checked={sendToChannel}
+									onChange={() => setSendToChannel((checked) => !checked)}
+									name='alsoSendThreadToChannel'
+								/>
+								<Label htmlFor={sendToChannelID}>{t('Also_send_to_channel')}</Label>
+							</ThreadComposerOption>
 						</ComposerContainer>
 					</RoomComposer>
-				</Box>
+				</ThreadChatSection>
 			</DateListProvider>
 		</ContextualbarContent>
 	);

@@ -22,15 +22,23 @@ const userContextValue: ContextType<typeof UserContext> = {
 	queryRoom: () => [() => () => undefined, () => undefined],
 
 	logout: () => Promise.resolve(),
+	onLogout: () => () => undefined,
 };
 
 const createUserContextValue = ({ userPreferences }: { userPreferences?: Record<string, unknown> }): ContextType<typeof UserContext> => {
 	return {
 		...userContextValue,
-		...(userPreferences && { queryPreference: (id) => [() => () => undefined, () => userPreferences[id as unknown as string] as any] }),
+		...(userPreferences && {
+			queryPreference: <T,>(id: Parameters<ContextType<typeof UserContext>['queryPreference']>[0]) => [
+				() => () => undefined,
+				() => userPreferences[id as unknown as string] as T | undefined,
+			],
+		}),
 	};
 };
 
-export const MockedUserContext = ({ userPreferences, children }: { children: ReactNode; userPreferences?: Record<string, unknown> }) => {
+export type MockedUserContextProps = { children: ReactNode; userPreferences?: Record<string, unknown> };
+
+export const MockedUserContext = ({ userPreferences, children }: MockedUserContextProps) => {
 	return <UserContext.Provider value={createUserContextValue({ userPreferences })}>{children}</UserContext.Provider>;
 };

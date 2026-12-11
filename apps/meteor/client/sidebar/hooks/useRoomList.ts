@@ -1,159 +1,199 @@
-import type { ILivechatInquiryRecord, IRoom, ISubscription } from '@rocket.chat/core-typings';
-import { useDebouncedState } from '@rocket.chat/fuselage-hooks';
-import { useUserPreference, useUserSubscriptions, useSetting } from '@rocket.chat/ui-contexts';
-import { useVideoConfIncomingCalls } from '@rocket.chat/ui-video-conf';
-import { useEffect } from 'react';
+import type { ILivechatInquiryRecord, ISidebarCategory } from '@rocket.chat/core-typings';
+import { SIDEBAR_SYSTEM_GROUP_KEYS } from '@rocket.chat/core-typings';
+import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
+import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
+import { useUserSubscriptions } from '@rocket.chat/ui-contexts';
+import { useVideoConfIncomingCalls, useVideoConfWindowEnabled } from '@rocket.chat/ui-video-conf';
+import { useMemo } from 'react';
 
-import { useQueryOptions } from './useQueryOptions';
-import { useOmnichannelEnabled } from '../../hooks/omnichannel/useOmnichannelEnabled';
-import { useQueuedInquiries } from '../../hooks/omnichannel/useQueuedInquiries';
+import { filterGroupVisibility, getRoomCategory, useCategoryList } from './useCategoryList';
+import { useSortQueryOptions } from '../../hooks/useSortQueryOptions';
+import { useOpenedRoom } from '../../lib/RoomManager';
+import { useOmnichannelEnabled } from '../../views/omnichannel/hooks/useOmnichannelEnabled';
+import { useQueuedInquiries } from '../../views/omnichannel/hooks/useQueuedInquiries';
+import { useToggleUnreads } from '../categories/hooks/useToggleUnreads';
+import { useUserSidebarCategories } from '../categories/hooks/useUserSidebarCategories';
+import type { GroupUnreadInfo } from '../lib/unreadRooms';
+import { buildUnreadInfo, emptyUnreadInfo, isUnreadRoom } from '../lib/unreadRooms';
 
 const query = { open: { $ne: false } };
 
 const emptyQueue: ILivechatInquiryRecord[] = [];
 
-const order: (
-	| 'Incoming_Calls'
-	| 'Incoming_Livechats'
-	| 'Open_Livechats'
-	| 'On_Hold_Chats'
-	| 'Unread'
-	| 'Favorites'
-	| 'Teams'
-	| 'Discussions'
-	| 'Channels'
-	| 'Direct_Messages'
-	| 'Conversations'
-)[] = [
-	'Incoming_Calls',
-	'Incoming_Livechats',
-	'Open_Livechats',
-	'On_Hold_Chats',
-	'Unread',
-	'Favorites',
-	'Teams',
-	'Discussions',
-	'Channels',
-	'Direct_Messages',
-	'Conversations',
-];
+export type SidebarRoomListGroup = {
+	key: string;
+	title: string;
+	translateTitle: boolean;
+	category?: ISidebarCategory;
+	showUnreads: boolean;
+	keepUnreadsOnTop: boolean;
+	collapsed: boolean;
+	rooms: SubscriptionWithRoom[];
+	unreadInfo: GroupUnreadInfo;
+	empty: boolean;
+};
 
-export const useRoomList = (): Array<ISubscription & IRoom> => {
-	const [roomList, setRoomList] = useDebouncedState<(ISubscription & IRoom)[]>([], 150);
+type useRoomListReturnType = {
+	groups: SidebarRoomListGroup[];
+	groupKeys: string[];
+	filtering: boolean;
+	groupsCount: number[];
+	totalCount: number;
+};
 
+const matchesFilter = (room: { fname?: string; name?: string }, text: string) =>
+	[room.fname, room.name].some((name) => name?.toLocaleLowerCase().includes(text));
+
+export const useRoomList = ({
+	collapsedGroups,
+	filterText = '',
+	categories,
+}: {
+	collapsedGroups?: string[];
+	filterText?: string;
+	categories?: readonly string[];
+}): useRoomListReturnType => {
 	const showOmnichannel = useOmnichannelEnabled();
-	const sidebarGroupByType = useUserPreference('sidebarGroupByType');
-	const favoritesEnabled = useUserPreference('sidebarShowFavorites');
-	const sidebarOrder = useUserPreference<typeof order>('sidebarSectionsOrder') ?? order;
-	const isDiscussionEnabled = useSetting('Discussion_enabled');
-	const sidebarShowUnread = useUserPreference('sidebarShowUnread');
 
-	const options = useQueryOptions();
+	const { customCategories } = useUserSidebarCategories();
+	const { isShowUnreads, isKeepUnreadsOnTop } = useToggleUnreads();
+
+	const options = useSortQueryOptions();
 
 	const rooms = useUserSubscriptions(query, options);
 
 	const inquiries = useQueuedInquiries();
 
+	const allCategories = useCategoryList(showOmnichannel, inquiries.enabled);
+	const categoryList = useMemo(
+		() => (categories ? allCategories.filter((category) => categories.includes(category)) : allCategories),
+		[allCategories, categories],
+	);
+
 	const incomingCalls = useVideoConfIncomingCalls();
 
-	let queue = emptyQueue;
-	if (inquiries.enabled) {
-		queue = inquiries.queue;
-	}
+	const openedRoom = useOpenedRoom();
+	// With the call window, a ringing call is listed with the calls already running, behind the navbar button —
+	// so the sidebar keeps no group of its own for it. Reported as no incoming call rather than by dropping the
+	// group: `Incoming_Calls` is a dynamic group, so an empty one is left out, and the room stays in whichever
+	// group it would otherwise be in.
+	const conferenceWindowEnabled = useVideoConfWindowEnabled();
 
-	useEffect(() => {
-		setRoomList(() => {
-			const incomingCall = new Set();
-			const favorite = new Set();
-			const team = new Set();
-			const omnichannel = new Set();
-			const unread = new Set();
-			const channels = new Set();
-			const direct = new Set();
-			const discussion = new Set();
-			const conversation = new Set();
-			const onHold = new Set();
+	const queue = inquiries.enabled ? inquiries.queue : emptyQueue;
+
+	const { groups, groupKeys, filtering } = useDebouncedValue(
+		useMemo(() => {
+			const text = filterText.trim().toLocaleLowerCase();
+			const activeCollapsedGroups = text ? undefined : collapsedGroups;
+			const isCollapsed = (key: string) => activeCollapsedGroups?.includes(key) ?? false;
+
+			const unfilteredGroups = new Map<string, Set<SubscriptionWithRoom>>();
+			categoryList.forEach((category) => {
+				unfilteredGroups.set(category, new Set<SubscriptionWithRoom>());
+			});
 
 			rooms.forEach((room) => {
-				if (room.archived) {
+				if (text && !matchesFilter(room, text)) {
 					return;
 				}
 
-				if (incomingCalls.find((call) => call.rid === room.rid)) {
-					return incomingCall.add(room);
+				const roomCategory = getRoomCategory(room, {
+					groups: unfilteredGroups,
+					hasIncomingCalls: (rid: SubscriptionWithRoom['rid']) => {
+						return !conferenceWindowEnabled && !!incomingCalls.find((call) => call.rid === rid);
+					},
+				});
+
+				if (!roomCategory) {
+					return;
 				}
 
-				if (sidebarShowUnread && (room.alert || room.unread) && !room.hideUnreadStatus) {
-					return unread.add(room);
+				const targetGroup = unfilteredGroups.get(roomCategory);
+
+				if (!targetGroup) {
+					return;
 				}
 
-				if (favoritesEnabled && room.f) {
-					return favorite.add(room);
-				}
-
-				if (sidebarGroupByType && room.teamMain) {
-					return team.add(room);
-				}
-
-				if (sidebarGroupByType && isDiscussionEnabled && room.prid) {
-					return discussion.add(room);
-				}
-
-				if (room.t === 'c' || room.t === 'p') {
-					channels.add(room);
-				}
-
-				if (room.t === 'l' && room.onHold) {
-					return showOmnichannel && onHold.add(room);
-				}
-
-				if (room.t === 'l') {
-					return showOmnichannel && omnichannel.add(room);
-				}
-
-				if (room.t === 'd') {
-					direct.add(room);
-				}
-
-				conversation.add(room);
+				targetGroup.add(room);
 			});
 
-			const groups = new Map();
-			incomingCall.size && groups.set('Incoming_Calls', incomingCall);
-			showOmnichannel && inquiries.enabled && queue.length && groups.set('Incoming_Livechats', queue);
-			showOmnichannel && omnichannel.size && groups.set('Open_Livechats', omnichannel);
-			showOmnichannel && onHold.size && groups.set('On_Hold_Chats', onHold);
-			sidebarShowUnread && unread.size && groups.set('Unread', unread);
-			favoritesEnabled && favorite.size && groups.set('Favorites', favorite);
-			sidebarGroupByType && team.size && groups.set('Teams', team);
-			sidebarGroupByType && isDiscussionEnabled && discussion.size && groups.set('Discussions', discussion);
-			sidebarGroupByType && channels.size && groups.set('Channels', channels);
-			sidebarGroupByType && direct.size && groups.set('Direct_Messages', direct);
-			!sidebarGroupByType && groups.set('Conversations', conversation);
-			return sidebarOrder
-				.map((key) => {
-					const group = groups.get(key);
-					if (!group) {
-						return [];
-					}
+			if (unfilteredGroups.has('Incoming_Livechats')) {
+				const matchingQueue = text ? queue.filter((inquiry) => matchesFilter(inquiry, text)) : queue;
+				unfilteredGroups.set('Incoming_Livechats', new Set(matchingQueue) as unknown as Set<SubscriptionWithRoom>);
+			}
 
-					return [key, ...group];
-				})
-				.flat();
-		});
-	}, [
-		rooms,
-		showOmnichannel,
-		incomingCalls,
-		inquiries.enabled,
-		queue,
-		sidebarShowUnread,
-		favoritesEnabled,
-		sidebarGroupByType,
-		setRoomList,
-		isDiscussionEnabled,
-		sidebarOrder,
-	]);
+			const makeGroup = (key: string, set: Set<SubscriptionWithRoom>): SidebarRoomListGroup => {
+				const category = customCategories.find(({ _id }) => _id === key);
 
-	return roomList;
+				const title = category ? category.name : key;
+				const translateTitle = SIDEBAR_SYSTEM_GROUP_KEYS.includes(key as any);
+				const collapsed = isCollapsed(key);
+				// Whatever is stored for the Unread group stays off: it offers no unread options, so an enabled
+				// flag would keep it from ever collapsing with nothing left to turn it off.
+				const hasUnreadOptions = key !== 'Unread';
+				const showUnreads = hasUnreadOptions && Boolean(category ? category.showUnreads : isShowUnreads(key));
+				const keepUnreadsOnTop = hasUnreadOptions && Boolean(category ? category.keepUnreadsOnTop : isKeepUnreadsOnTop(key));
+				const allRooms = [...set];
+				// A collapsed group still shows the room currently open, so the user can locate themselves in the
+				// sidebar, plus its unread rooms when "Show unreads" is enabled.
+				const isVisibleWhileCollapsed = (room: SubscriptionWithRoom) => room.rid === openedRoom || (showUnreads && isUnreadRoom(room));
+				let displayRooms = collapsed ? allRooms.filter(isVisibleWhileCollapsed) : allRooms;
+
+				// "Keep unreads on top": stable-partition so unread rooms come first, each partition keeping the
+				// configured sort (activity / a-z) it already has from the subscription query.
+				if (keepUnreadsOnTop) {
+					displayRooms = [...displayRooms.filter(isUnreadRoom), ...displayRooms.filter((room) => !isUnreadRoom(room))];
+				}
+
+				return {
+					key,
+					title,
+					translateTitle,
+					category,
+					showUnreads,
+					keepUnreadsOnTop,
+					collapsed,
+					rooms: displayRooms,
+					// The header total badge only accounts for what the collapsed group hides. Rooms kept visible
+					// while collapsed — the open one, and the unread ones when "Show unreads" is on — carry their
+					// own counters, so counting them here as well would duplicate them.
+					unreadInfo: collapsed ? buildUnreadInfo(allRooms.filter((room) => !isVisibleWhileCollapsed(room))) : emptyUnreadInfo(),
+					empty: allRooms.length === 0,
+				};
+			};
+
+			const groups = filterGroupVisibility(unfilteredGroups, makeGroup);
+
+			return {
+				groups: text ? groups.filter((group) => group.rooms.length > 0) : groups,
+				groupKeys: groups.map((group) => group.key),
+				filtering: Boolean(text),
+			};
+		}, [
+			categoryList,
+			rooms,
+			collapsedGroups,
+			incomingCalls,
+			conferenceWindowEnabled,
+			queue,
+			customCategories,
+			isShowUnreads,
+			isKeepUnreadsOnTop,
+			openedRoom,
+			filterText,
+		]),
+		50,
+	);
+
+	// Group ordering is applied AFTER the debounce so that "Move up / Move down"
+	// takes effect immediately rather than waiting for the 50 ms settling period.
+	const groupsCount = useMemo(() => groups.map((group) => (group.empty ? 0 : group.rooms.length)), [groups]);
+
+	return {
+		groups,
+		groupKeys,
+		filtering,
+		groupsCount,
+		totalCount: useMemo(() => groupsCount.reduce((acc, count) => acc + count, 0), [groupsCount]),
+	};
 };

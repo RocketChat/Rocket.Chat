@@ -1,23 +1,4 @@
 {
-	"eslint.workingDirectories": [
-		{
-			"pattern": "packages/*",
-			"changeProcessCWD": true
-		},
-		{
-			"pattern": "apps/*",
-			"changeProcessCWD": true
-		},
-		{
-			"pattern": "ee/apps/*",
-			"changeProcessCWD": true
-		},
-		{
-			"pattern": "ee/packages/*",
-			"changeProcessCWD": true
-		}
-	],
-	"typescript.tsdk": "./node_modules/typescript/lib",
 	"cSpell.words": [
 		"autotranslate",
 		"ciphertext",
@@ -34,5 +15,9 @@
 		"searchbox",
 		"tmid",
 		"tshow"
-	]
+	],
+	"js/ts.tsdk.path": "./node_modules/typescript/lib",
+	"[javascript][javascriptreact][typescript][typescriptreact]": {
+		"editor.defaultFormatter": "oxc.oxc-vscode"
+	}
 }

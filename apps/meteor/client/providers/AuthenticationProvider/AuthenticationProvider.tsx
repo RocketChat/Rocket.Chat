@@ -1,42 +1,54 @@
 import type { LoginServiceConfiguration } from '@rocket.chat/core-typings';
-import { capitalize } from '@rocket.chat/string-helpers';
+import { capitalize } from '@rocket.chat/tools';
 import { AuthenticationContext, useSetting } from '@rocket.chat/ui-contexts';
-import { Meteor } from 'meteor/meteor';
-import type { ContextType, ReactElement, ReactNode } from 'react';
-import { useMemo } from 'react';
+import type { Meteor } from 'meteor/meteor';
+import type { ContextType, ReactNode } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 
-import { useLDAPAndCrowdCollisionWarning } from './hooks/useLDAPAndCrowdCollisionWarning';
 import { loginServices } from '../../lib/loginServices';
+import { getDdpSdk } from '../../lib/sdk/ddpSdk';
+import { STORAGE_KEYS, getStoredItem, removeStoredItem } from '../../lib/sdk/storage';
+import {
+	callLoginMethod,
+	getLoginWithMethod,
+	isLoggingIn as getLoggingInSnapshot,
+	loginWithToken,
+	setConnectionUserId,
+	subscribeLoggingIn,
+} from '../../meteor/accounts';
+import { loginWithSamlToken } from '../../meteor/login/saml';
 
 export type LoginMethods = keyof typeof Meteor extends infer T ? (T extends `loginWith${string}` ? T : never) : never;
 
-type AuthenticationProviderProps = {
+export type AuthenticationProviderProps = {
 	children: ReactNode;
 };
 
-const AuthenticationProvider = ({ children }: AuthenticationProviderProps): ReactElement => {
+const AuthenticationProvider = ({ children }: AuthenticationProviderProps) => {
 	const isLdapEnabled = useSetting('LDAP_Enable', false);
-	const isCrowdEnabled = useSetting('CROWD_Enable', false);
 
-	const loginMethod: LoginMethods = (isLdapEnabled && 'loginWithLDAP') || (isCrowdEnabled && 'loginWithCrowd') || 'loginWithPassword';
+	const loginMethod: LoginMethods = isLdapEnabled ? 'loginWithLDAP' : 'loginWithPassword';
 
-	useLDAPAndCrowdCollisionWarning();
+	const isLoggingIn = useSyncExternalStore(subscribeLoggingIn, getLoggingInSnapshot);
 
 	const contextValue = useMemo(
 		(): ContextType<typeof AuthenticationContext> => ({
-			loginWithToken: (token: string): Promise<void> =>
-				new Promise((resolve, reject) =>
-					Meteor.loginWithToken(token, (err) => {
-						if (err) {
-							return reject(err);
-						}
-						resolve(undefined);
-					}),
-				),
+			isLoggingIn,
+			loginWithToken: (token: string, callback): Promise<void> =>
+				loginWithToken(token).catch((err) => {
+					console.error(err);
+					callback?.(err);
+					throw err;
+				}),
 			loginWithPassword: (user: string | { username: string } | { email: string } | { id: string }, password: string): Promise<void> =>
 				new Promise((resolve, reject) => {
-					Meteor[loginMethod](user, password, (error) => {
+					const method = getLoginWithMethod(loginMethod);
+					if (!method) {
+						throw new Error(`Meteor.${loginMethod} is not defined`);
+					}
+					method(user, password, (error?: unknown) => {
 						if (error) {
+							// oxlint-disable-next-line typescript/prefer-promise-reject-errors
 							reject(error);
 							return;
 						}
@@ -45,16 +57,12 @@ const AuthenticationProvider = ({ children }: AuthenticationProviderProps): Reac
 					});
 				}),
 			loginWithService: <T extends LoginServiceConfiguration>(serviceConfig: T): (() => Promise<true>) => {
-				const loginMethods: Record<string, string | undefined> = {
-					'meteor-developer': 'MeteorDeveloperAccount',
-				};
-
 				const { service: serviceName } = serviceConfig;
 				const clientConfig = ('clientConfig' in serviceConfig && serviceConfig.clientConfig) || {};
 
-				const loginWithService = `loginWith${loginMethods[serviceName] || capitalize(String(serviceName || ''))}`;
+				const loginWithService = `loginWith${capitalize(String(serviceName || ''))}`;
 
-				const method: (config: unknown, cb: (error: any) => void) => Promise<true> = (Meteor as any)[loginWithService] as any;
+				const method = getLoginWithMethod(loginWithService);
 
 				if (!method) {
 					return () => Promise.reject(new Error('Login method not found'));
@@ -62,25 +70,50 @@ const AuthenticationProvider = ({ children }: AuthenticationProviderProps): Reac
 
 				return () =>
 					new Promise((resolve, reject) => {
-						method(clientConfig, (error: any): void => {
+						method(clientConfig, (error?: unknown): void => {
 							if (!error) {
 								resolve(true);
 								return;
 							}
+							// oxlint-disable-next-line typescript/prefer-promise-reject-errors
 							reject(error);
 						});
 					});
 			},
-
+			loginWithIframe: (token: string, callback) =>
+				callLoginMethod({ methodArguments: [{ iframe: true, token }] }).catch((error) => {
+					console.error(error);
+					callback?.(error);
+					throw error;
+				}),
+			loginWithTokenRoute: (token: string, callback) =>
+				callLoginMethod({ methodArguments: [{ token }] }).catch((error) => {
+					console.error(error);
+					callback?.(error);
+					throw error;
+				}),
+			loginWithSamlToken,
+			getLoginToken: () => getStoredItem(STORAGE_KEYS.LOGIN_TOKEN),
+			wipeLocalAuth: () => {
+				removeStoredItem(STORAGE_KEYS.USER_ID);
+				removeStoredItem(STORAGE_KEYS.LOGIN_TOKEN);
+				removeStoredItem(STORAGE_KEYS.LOGIN_TOKEN_EXPIRES);
+				try {
+					setConnectionUserId(null);
+				} catch {
+					// ignore
+				}
+			},
+			unstoreLoginToken: (callback) => getDdpSdk().account.onLogout(callback),
 			queryLoginServices: {
 				getCurrentValue: () => loginServices.getLoginServiceButtons(),
 				subscribe: (onStoreChange: () => void) => loginServices.on('changed', onStoreChange),
 			},
 		}),
-		[loginMethod],
+		[isLoggingIn, loginMethod],
 	);
 
-	return <AuthenticationContext.Provider children={children} value={contextValue} />;
+	return <AuthenticationContext.Provider value={contextValue}>{children}</AuthenticationContext.Provider>;
 };
 
 export default AuthenticationProvider;

@@ -1,5 +1,14 @@
 import { VALID_CALLBACKS } from '../widget';
 
+const getParentWindowTarget = () => {
+	const opener: Window | null = window.opener;
+	if (opener && !opener.closed) {
+		return opener;
+	}
+
+	return window.parent;
+};
+
 export const parentCall = (method: string, ...args: any[]) => {
 	const data = {
 		src: 'rocketchat',
@@ -7,8 +16,9 @@ export const parentCall = (method: string, ...args: any[]) => {
 		args,
 	};
 
+	const target = getParentWindowTarget();
 	// TODO: This lgtm ignoring deserves more attention urgently!
-	window.parent.postMessage(data, '*'); // lgtm [js/cross-window-information-leak]
+	target.postMessage(data, '*'); // lgtm [js/cross-window-information-leak]
 };
 
 export const runCallbackEventEmitter = (callbackName: string, data: unknown) =>

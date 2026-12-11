@@ -1,11 +1,14 @@
-import type { ILivechatDepartmentAgents, RocketChatRecordDeleted, IUser } from '@rocket.chat/core-typings';
-import type { FindPaginated, ILivechatDepartmentAgentsModel } from '@rocket.chat/model-typings';
+import type { ILivechatDepartmentAgents, RocketChatRecordDeleted } from '@rocket.chat/core-typings';
 import type {
-	Collection,
+	FindPaginated,
+	ILivechatDepartmentAgentsModel,
+	DocumentWithProjection,
+	FindOptionsWithProjection,
+} from '@rocket.chat/model-typings';
+import type {
 	FindCursor,
 	Db,
 	Filter,
-	FindOptions,
 	Document,
 	UpdateResult,
 	DeleteResult,
@@ -14,15 +17,14 @@ import type {
 	AggregationCursor,
 } from 'mongodb';
 
-import { Users } from '../index';
-import { BaseRaw } from './BaseRaw';
+import { BaseRaw, type TrashStore } from './BaseRaw';
 
 export class LivechatDepartmentAgentsRaw extends BaseRaw<ILivechatDepartmentAgents> implements ILivechatDepartmentAgentsModel {
-	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<ILivechatDepartmentAgents>>) {
+	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<ILivechatDepartmentAgents>>) {
 		super(db, 'livechat_department_agents', trash);
 	}
 
-	protected modelIndexes(): Array<IndexDescription> {
+	protected override modelIndexes(): Array<IndexDescription> {
 		return [
 			{
 				key: {
@@ -47,77 +49,35 @@ export class LivechatDepartmentAgentsRaw extends BaseRaw<ILivechatDepartmentAgen
 		];
 	}
 
-	findUsersInQueue(usersList: string[]): FindCursor<ILivechatDepartmentAgents>;
-
-	findUsersInQueue(usersList: string[], options: FindOptions<ILivechatDepartmentAgents>): FindCursor<ILivechatDepartmentAgents>;
-
-	findUsersInQueue<P extends Document>(
-		usersList: string[],
-		options: FindOptions<P extends ILivechatDepartmentAgents ? ILivechatDepartmentAgents : P>,
-	): FindCursor<P>;
-
-	findUsersInQueue<P extends Document>(
-		usersList: string[],
-		options?:
-			| undefined
-			| FindOptions<ILivechatDepartmentAgents>
-			| FindOptions<P extends ILivechatDepartmentAgents ? ILivechatDepartmentAgents : P>,
-	): FindCursor<ILivechatDepartmentAgents> | FindCursor<P> {
-		const query: Filter<ILivechatDepartmentAgents> = {};
-
-		if (Array.isArray(usersList) && usersList.length) {
-			// TODO: Remove
-			query.username = {
-				$in: usersList,
-			};
-		}
-
-		if (options === undefined) {
-			return this.find(query);
-		}
-
-		return this.find(query, options);
+	findByAgentIds<T extends Document = ILivechatDepartmentAgents, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		agentIds: string[],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>({ agentId: { $in: agentIds } }, options);
 	}
 
-	findByAgentIds(agentIds: string[], options?: FindOptions<ILivechatDepartmentAgents>): FindCursor<ILivechatDepartmentAgents> {
-		return this.find({ agentId: { $in: agentIds } }, options);
+	findByAgentId<T extends Document = ILivechatDepartmentAgents, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		agentId: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>({ agentId }, options);
 	}
 
-	findByAgentId(agentId: string, options?: FindOptions<ILivechatDepartmentAgents>): FindCursor<ILivechatDepartmentAgents> {
-		return this.find({ agentId }, options);
-	}
-
-	findAgentsByDepartmentId(departmentId: string): FindPaginated<FindCursor<ILivechatDepartmentAgents>>;
-
-	findAgentsByDepartmentId(
-		departmentId: string,
-		options: FindOptions<ILivechatDepartmentAgents>,
-	): FindPaginated<FindCursor<ILivechatDepartmentAgents>>;
-
-	findAgentsByDepartmentId<P extends Document>(
-		departmentId: string,
-		options: FindOptions<P extends ILivechatDepartmentAgents ? ILivechatDepartmentAgents : P>,
-	): FindPaginated<FindCursor<P>>;
-
-	findAgentsByDepartmentId(
-		departmentId: string,
-		options?: undefined | FindOptions<ILivechatDepartmentAgents>,
-	): FindPaginated<FindCursor<ILivechatDepartmentAgents>> {
+	findAgentsByDepartmentId<
+		P extends Document = ILivechatDepartmentAgents,
+		O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>,
+	>(departmentId: string, options?: O): FindPaginated<FindCursor<DocumentWithProjection<P, O>>> {
 		const query = { departmentId };
 
 		if (options === undefined) {
-			return this.findPaginated(query);
+			return this.findPaginated<P, O>(query);
 		}
 
-		return this.findPaginated(query, options);
+		return this.findPaginated<P, O>(query, options);
 	}
 
 	findByDepartmentIds(departmentIds: string[], options = {}): FindCursor<ILivechatDepartmentAgents> {
 		return this.find({ departmentId: { $in: departmentIds } }, options);
-	}
-
-	async findAgentsByAgentIdAndBusinessHourId(_agentId: string, _businessHourId: string): Promise<ILivechatDepartmentAgents[]> {
-		return [];
 	}
 
 	setDepartmentEnabledByDepartmentId(departmentId: string, departmentEnabled: boolean): Promise<Document | UpdateResult> {
@@ -128,16 +88,18 @@ export class LivechatDepartmentAgentsRaw extends BaseRaw<ILivechatDepartmentAgen
 		return this.deleteMany({ departmentId });
 	}
 
-	findByDepartmentId(departmentId: string, options?: FindOptions<ILivechatDepartmentAgents>): FindCursor<ILivechatDepartmentAgents> {
-		return this.find({ departmentId }, options);
+	findByDepartmentId<T extends Document = ILivechatDepartmentAgents, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		departmentId: string,
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>({ departmentId }, options);
 	}
 
-	findOneByAgentIdAndDepartmentId(
-		agentId: string,
-		departmentId: string,
-		options?: FindOptions<ILivechatDepartmentAgents>,
-	): Promise<ILivechatDepartmentAgents | null> {
-		return this.findOne({ agentId, departmentId }, options);
+	findOneByAgentIdAndDepartmentId<
+		T extends Document = ILivechatDepartmentAgents,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(agentId: string, departmentId: string, options?: O): Promise<DocumentWithProjection<T, O> | null> {
+		return this.findOne<T, O>({ agentId, departmentId }, options);
 	}
 
 	saveAgent(agent: {
@@ -169,37 +131,17 @@ export class LivechatDepartmentAgentsRaw extends BaseRaw<ILivechatDepartmentAgen
 		return this.deleteMany({ agentId });
 	}
 
-	async removeByDepartmentIdAndAgentId(departmentId: string, agentId: string): Promise<void> {
-		await this.deleteMany({ departmentId, agentId });
-	}
-
 	async getNextAgentForDepartment(
 		departmentId: ILivechatDepartmentAgents['departmentId'],
-		isLivechatEnabledWhenAgentIdle?: boolean,
+		onlineUsernames: string[],
+		unavailableUsernames: string[],
 		ignoreAgentId?: ILivechatDepartmentAgents['agentId'],
-		extraQuery?: Filter<IUser>,
-	): Promise<Pick<ILivechatDepartmentAgents, '_id' | 'agentId' | 'departmentId' | 'username'> | null | undefined> {
-		const agents = await this.findByDepartmentId(departmentId).toArray();
-
-		if (agents.length === 0) {
-			return;
-		}
-
-		const onlineUsers = await Users.findOnlineUserFromList(
-			agents.map((agent) => agent.username),
-			isLivechatEnabledWhenAgentIdle,
-		).toArray();
-
-		const onlineUsernames = onlineUsers.map((user) => user.username).filter(isStringValue);
-
-		// get fully booked agents, to ignore them from the query
-		const currentUnavailableAgents = (await Users.getUnavailableAgents(departmentId, extraQuery)).map((u) => u.username);
-
+	): Promise<Pick<ILivechatDepartmentAgents, '_id' | 'agentId' | 'departmentId' | 'username'> | null> {
 		const query: Filter<ILivechatDepartmentAgents> = {
 			departmentId,
 			username: {
 				$in: onlineUsernames,
-				$nin: currentUnavailableAgents,
+				$nin: unavailableUsernames,
 			},
 			...(ignoreAgentId && { agentId: { $ne: ignoreAgentId } }),
 		};
@@ -221,107 +163,16 @@ export class LivechatDepartmentAgentsRaw extends BaseRaw<ILivechatDepartmentAgen
 			agentId: 1,
 			departmentId: 1,
 			username: 1,
-		};
+		} as const;
 
 		return this.findOneAndUpdate(query, update, { sort, projection, returnDocument: 'after' });
 	}
 
-	async checkOnlineForDepartment(departmentId: string): Promise<boolean> {
-		const agents = await this.findByDepartmentId(departmentId).toArray();
-
-		if (agents.length === 0) {
-			return false;
-		}
-
-		const onlineUser = await Users.findOneOnlineAgentByUserList(agents.map((agent) => agent.username));
-
-		return Boolean(onlineUser);
-	}
-
-	async getOnlineForDepartment(
-		departmentId: string,
-		isLivechatEnabledWhenAgentIdle?: boolean,
-	): Promise<FindCursor<ILivechatDepartmentAgents> | undefined> {
-		const agents = await this.findByDepartmentId(departmentId).toArray();
-
-		if (agents.length === 0) {
-			return;
-		}
-
-		const onlineUsers = await Users.findOnlineUserFromList(
-			agents.map((a) => a.username),
-			isLivechatEnabledWhenAgentIdle,
-		).toArray();
-
-		const onlineUsernames = onlineUsers.map((user) => user.username).filter(isStringValue);
-
-		const query = {
-			departmentId,
-			username: {
-				$in: onlineUsernames,
-			},
-		};
-
-		return this.find(query);
-	}
-
-	async countOnlineForDepartment(departmentId: string, isLivechatEnabledWhenAgentIdle?: boolean): Promise<number> {
-		const agents = await this.findByDepartmentId(departmentId, { projection: { username: 1 } }).toArray();
-
-		if (agents.length === 0) {
-			return 0;
-		}
-
-		return Users.countOnlineUserFromList(
-			agents.map((a) => a.username),
-			isLivechatEnabledWhenAgentIdle,
-		);
-	}
-
-	async getBotsForDepartment(departmentId: string): Promise<undefined | FindCursor<ILivechatDepartmentAgents>> {
-		const agents = await this.findByDepartmentId(departmentId).toArray();
-
-		if (agents.length === 0) {
-			return;
-		}
-
-		const botUsers = await Users.findBotAgents(agents.map((a) => a.username)).toArray();
-		const botUsernames = botUsers.map((user) => user.username).filter(isStringValue);
-
-		const query = {
-			departmentId,
-			username: {
-				$in: botUsernames,
-			},
-		};
-
-		return this.find(query);
-	}
-
-	async countBotsForDepartment(departmentId: string): Promise<number> {
-		const agents = await this.findByDepartmentId(departmentId, { projection: { username: 1 } }).toArray();
-
-		if (agents.length === 0) {
-			return 0;
-		}
-
-		return Users.countBotAgents(agents.map((a) => a.username));
-	}
-
 	async getNextBotForDepartment(
 		departmentId: ILivechatDepartmentAgents['departmentId'],
+		botUsernames: string[],
 		ignoreAgentId?: ILivechatDepartmentAgents['agentId'],
-	): Promise<Pick<ILivechatDepartmentAgents, '_id' | 'agentId' | 'departmentId' | 'username'> | null | undefined> {
-		const agents = await this.findByDepartmentId(departmentId).toArray();
-
-		if (!agents.length) {
-			return;
-		}
-
-		const botUsernames = (await Users.findBotAgents(agents.map((a) => a.username)).toArray())
-			.map((user) => user.username)
-			.filter(isStringValue);
-
+	): Promise<Pick<ILivechatDepartmentAgents, '_id' | 'agentId' | 'departmentId' | 'username'> | null> {
 		const query = {
 			departmentId,
 			username: {
@@ -347,7 +198,7 @@ export class LivechatDepartmentAgentsRaw extends BaseRaw<ILivechatDepartmentAgen
 			agentId: 1,
 			departmentId: 1,
 			username: 1,
-		};
+		} as const;
 
 		return this.findOneAndUpdate(query, update, { sort, projection, returnDocument: 'after' });
 	}
@@ -365,7 +216,7 @@ export class LivechatDepartmentAgentsRaw extends BaseRaw<ILivechatDepartmentAgen
 	}
 
 	countByDepartmentId(departmentId: string): Promise<number> {
-		return this.col.countDocuments({ departmentId });
+		return this.countDocuments({ departmentId });
 	}
 
 	disableAgentsByDepartmentId(departmentId: string): Promise<UpdateResult | Document> {
@@ -377,19 +228,22 @@ export class LivechatDepartmentAgentsRaw extends BaseRaw<ILivechatDepartmentAgen
 	}
 
 	findAllAgentsConnectedToListOfDepartments(departmentIds: string[]): Promise<string[]> {
-		return this.col.distinct('agentId', { departmentId: { $in: departmentIds }, departmentEnabled: true });
+		return this.distinct('agentId', { departmentId: { $in: departmentIds }, departmentEnabled: true });
 	}
 
-	findByAgentsAndDepartmentId(
+	findByAgentsAndDepartmentId<
+		T extends Document = ILivechatDepartmentAgents,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
 		agentsIds: ILivechatDepartmentAgents['agentId'][],
 		departmentId: ILivechatDepartmentAgents['departmentId'],
-		options?: FindOptions<ILivechatDepartmentAgents>,
-	): FindCursor<ILivechatDepartmentAgents> {
-		return this.find({ agentId: { $in: agentsIds }, departmentId }, options);
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>> {
+		return this.find<T, O>({ agentId: { $in: agentsIds }, departmentId }, options);
 	}
 
 	findDepartmentsOfAgent(agentId: string, enabled = false): AggregationCursor<ILivechatDepartmentAgents & { departmentName: string }> {
-		return this.col.aggregate<ILivechatDepartmentAgents & { departmentName: string }>([
+		return this.aggregate<ILivechatDepartmentAgents & { departmentName: string }>([
 			{
 				$match: {
 					agentId,
@@ -421,5 +275,3 @@ export class LivechatDepartmentAgentsRaw extends BaseRaw<ILivechatDepartmentAgen
 		]);
 	}
 }
-
-const isStringValue = (value: any): value is string => typeof value === 'string';

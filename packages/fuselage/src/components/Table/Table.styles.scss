@@ -1,0 +1,28 @@
+@use '../../styles/colors.scss';
+@use '../../styles/lengths.scss';
+
+// Web only. A frame cannot count a row's position among its siblings (see Deviations); a selected action row keeps
+// its own paint
+.rcx-table--striped {
+	.rcx-table__row:nth-child(even):not(.rcx-table__row--selected.rcx-table__row--action) {
+		background-color: colors.surface(tint);
+	}
+}
+
+// Web only. A pseudo-element of the part's own element, which a frame cannot style
+.rcx-table__cell--header::after {
+	position: absolute;
+	bottom: 0;
+	inset-inline: 0;
+
+	display: flex;
+
+	content: '';
+	border-block-end: lengths.border-width(default) solid colors.stroke(light);
+}
+
+// Web only. The button is not a frame of this family, so the class it carries keeps it from shrinking over the
+// flex-shrink of the button frame
+.rcx-table__selection-button[class][class] {
+	flex-shrink: 0;
+}

@@ -1,19 +1,19 @@
-import type { Box } from '@rocket.chat/fuselage';
-import type { OperationParams } from '@rocket.chat/rest-typings';
+import type { ILivechatDepartment } from '@rocket.chat/core-typings';
+import { useEndpoint } from '@rocket.chat/ui-contexts';
+import { useQuery } from '@tanstack/react-query';
 import type * as chartjs from 'chart.js';
 import type { TFunction } from 'i18next';
-import type { ComponentPropsWithoutRef, MutableRefObject } from 'react';
 import { useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import Chart from './Chart';
 import { getMomentChartLabelsAndData } from './getMomentChartLabelsAndData';
 import { getMomentCurrentLabel } from './getMomentCurrentLabel';
+import { useChartContext } from './useChartContext';
 import { useUpdateChartData } from './useUpdateChartData';
-import { drawLineChart } from '../../../../../app/livechat/client/lib/chartHandler';
 import { secondsToHHMMSS } from '../../../../../lib/utils/secondsToHHMMSS';
-import { AsyncStatePhase } from '../../../../hooks/useAsyncState';
-import { useEndpointData } from '../../../../hooks/useEndpointData';
+import { omnichannelQueryKeys } from '../../../../lib/queryKeys';
+import { drawLineChart } from '../../chartHandler';
+import Chart from '../layout/Chart';
 
 const [labels, initialData] = getMomentChartLabelsAndData();
 const tooltipCallbacks = {
@@ -38,27 +38,35 @@ const init = (canvas: HTMLCanvasElement, context: chartjs.Chart<'line'> | undefi
 		tooltipCallbacks,
 	});
 
-type ChatDurationChartProps = {
-	params: OperationParams<'GET', '/v1/livechat/analytics/dashboards/charts/timings'>;
-	reloadRef: MutableRefObject<{ [x: string]: () => void }>;
-} & Omit<ComponentPropsWithoutRef<typeof Box>, 'data'>;
+export type ChatDurationChartProps = {
+	departmentId: ILivechatDepartment['_id'];
+	dateRange: { start: string; end: string };
+};
 
-const ChatDurationChart = ({ params, reloadRef, ...props }: ChatDurationChartProps) => {
+const ChatDurationChart = ({ departmentId, dateRange }: ChatDurationChartProps) => {
 	const { t } = useTranslation();
 
 	const canvas = useRef<HTMLCanvasElement | null>(null);
-	const context = useRef<chartjs.Chart<'line'>>();
+
+	const getTimings = useEndpoint('GET', '/v1/livechat/analytics/dashboards/charts/timings');
+	const { isSuccess, data } = useQuery({
+		queryKey: omnichannelQueryKeys.analytics.timings(departmentId, dateRange),
+		queryFn: () => getTimings({ departmentId, ...dateRange }),
+		gcTime: 0,
+	});
+
+	const context = useChartContext({
+		canvas,
+		init,
+		t,
+	});
 
 	const updateChartData = useUpdateChartData({
 		context,
 		canvas,
-		t,
 		init,
+		t,
 	});
-
-	const { value: data, phase: state, reload } = useEndpointData('/v1/livechat/analytics/dashboards/charts/timings', { params });
-
-	reloadRef.current.chatDurationChart = reload;
 
 	const {
 		chatDuration: { avg, longest },
@@ -70,24 +78,19 @@ const ChatDurationChart = ({ params, reloadRef, ...props }: ChatDurationChartPro
 	};
 
 	useEffect(() => {
-		const initChart = async () => {
-			if (!canvas.current) {
-				return;
-			}
-
-			context.current = await init(canvas.current, context.current, t);
-		};
-		initChart();
-	}, [t]);
-
-	useEffect(() => {
-		if (state === AsyncStatePhase.RESOLVED) {
-			const label = getMomentCurrentLabel();
-			updateChartData(label, [avg, longest]);
+		if (!context) {
+			return;
 		}
-	}, [avg, longest, state, t, updateChartData]);
 
-	return <Chart canvasRef={canvas} {...props} />;
+		if (!isSuccess) {
+			return;
+		}
+
+		const label = getMomentCurrentLabel();
+		updateChartData(label, [avg, longest]);
+	}, [context, avg, longest, isSuccess, t, updateChartData]);
+
+	return <Chart canvasRef={canvas} />;
 };
 
 export default ChatDurationChart;

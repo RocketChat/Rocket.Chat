@@ -1,14 +1,13 @@
 import type { cssFn } from '@rocket.chat/css-in-js';
 import { css } from '@rocket.chat/css-in-js';
-import type { CSSProperties, ReactNode } from 'react';
-
-import { UserCardInfo } from '../../../components/UserCard';
+import { UserCardInfo } from '@rocket.chat/ui-client';
+import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 
 const wordBreak = css`
 	word-break: break-word;
 `;
 
-type InfoProps = {
+export type InfoProps = Omit<ComponentProps<typeof UserCardInfo>, 'className' | 'style' | 'children'> & {
 	className?: string | cssFn;
 	style?: CSSProperties;
 	children?: ReactNode;

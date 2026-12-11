@@ -1,49 +1,56 @@
-import { css } from '@rocket.chat/css-in-js';
-import { Box } from '@rocket.chat/fuselage';
+import { Sidebar as FuselageSidebar } from '@rocket.chat/fuselage';
+import { FeaturePreview, FeaturePreviewOff, FeaturePreviewOn } from '@rocket.chat/ui-client';
 import { useLayout, useUserPreference } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
+import { useTranslation } from 'react-i18next';
 
+import DraftsPanel from './DraftsPanel';
+import Inbox from './Inbox';
+import OmnichannelPanel from './OmnichannelPanel';
 import SidebarRoomList from './RoomList';
+import TeamsPanel from './TeamsPanel';
 import SidebarFooter from './footer';
-import SidebarHeader from './header';
+import { useSidebarRailSection } from './hooks/useSidebarRailSection';
 import BannerSection from './sections/BannerSection';
-import OmnichannelSection from './sections/OmnichannelSection';
-import { useOmnichannelEnabled } from '../hooks/omnichannel/useOmnichannelEnabled';
+import NowPlayingSection from './sections/NowPlayingSection';
 
-// TODO unit test airgappedbanner
 const Sidebar = () => {
-	const showOmnichannel = useOmnichannelEnabled();
-
-	const sidebarViewMode = useUserPreference('sidebarViewMode');
+	const { t } = useTranslation();
+	const sidebarViewMode = useUserPreference<string>('sidebarViewMode');
 	const sidebarHideAvatar = !useUserPreference('sidebarDisplayAvatar');
-	const { sidebar } = useLayout();
-
-	const sidebarLink = css`
-		a {
-			text-decoration: none;
-		}
-	`;
+	const {
+		isEmbedded,
+		sidebar: { shouldToggle },
+	} = useLayout();
+	const { section } = useSidebarRailSection();
 
 	return (
-		<Box
-			display='flex'
-			flexDirection='column'
-			height='100%'
-			is='nav'
+		<FuselageSidebar
+			aria-label={t('Sidebar')}
 			className={[
 				'rcx-sidebar--main',
-				`rcx-sidebar rcx-sidebar--${sidebarViewMode}`,
+				'sidebar-region-item',
+				sidebarViewMode && `rcx-sidebar--${sidebarViewMode}`,
 				sidebarHideAvatar && 'rcx-sidebar--hide-avatar',
-				sidebarLink,
-			].filter(Boolean)}
-			data-qa-opened={sidebar.isCollapsed ? 'false' : 'true'}
+			]
+				.filter(Boolean)
+				.join(' ')}
 		>
-			<SidebarHeader />
 			<BannerSection />
-			{showOmnichannel && <OmnichannelSection />}
-			<SidebarRoomList />
+			<FeaturePreview feature='sidebarRail' disabled={shouldToggle || isEmbedded}>
+				<FeaturePreviewOn>
+					{section === 'teams' && <TeamsPanel />}
+					{section === 'omnichannel' && <OmnichannelPanel />}
+					{section === 'drafts' && <DraftsPanel />}
+					{section === 'inbox' && <Inbox />}
+				</FeaturePreviewOn>
+				<FeaturePreviewOff>
+					<SidebarRoomList />
+				</FeaturePreviewOff>
+			</FeaturePreview>
+			<NowPlayingSection />
 			<SidebarFooter />
-		</Box>
+		</FuselageSidebar>
 	);
 };
 

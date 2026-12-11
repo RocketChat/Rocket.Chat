@@ -1,7 +1,7 @@
 import type { IMessage } from '@rocket.chat/core-typings';
 import { useSetModal } from '@rocket.chat/ui-contexts';
 
-import type { MessageActionConfig } from '../../../../app/ui-utils/client/lib/MessageAction';
+import type { MessageActionConfig } from '../../../lib/MessageAction';
 import ReactionListModal from '../../../views/room/modals/ReactionListModal';
 
 export const useShowMessageReactionsAction = (message: IMessage): MessageActionConfig | null => {
@@ -15,7 +15,7 @@ export const useShowMessageReactionsAction = (message: IMessage): MessageActionC
 		id: 'reaction-list',
 		icon: 'emoji',
 		label: 'Reactions',
-		context: ['message', 'message-mobile', 'threads', 'videoconf', 'videoconf-threads'],
+		context: ['message', 'message-mobile', 'threads', 'videoconf', 'videoconf-threads', 'federated'],
 		type: 'interaction',
 		action() {
 			setModal(

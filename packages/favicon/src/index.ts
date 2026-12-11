@@ -1,5 +1,5 @@
-import type { Badge } from './badge';
-import { drawBadge } from './badge';
+import type { Badge } from './badge.js';
+import { drawBadge } from './badge.js';
 
 const getFavicons = () => {
 	const favicons = Array.from(document.head.getElementsByTagName('link')).filter((link) =>
@@ -95,7 +95,11 @@ export const manageFavicon = () => {
 		}
 
 		updateOrCollect = (badge) => {
-			renderAndUpdate({ badge, canvas, favicons, context, img });
+			try {
+				renderAndUpdate({ badge, canvas, favicons, context, img });
+			} catch (error) {
+				console.error('Error rendering favicon:', error);
+			}
 		};
 
 		if (pendingBadge) {
@@ -104,7 +108,9 @@ export const manageFavicon = () => {
 		}
 	};
 
-	init();
+	init().catch((error) => {
+		console.error('Error initializing favicon manager:', error);
+	});
 
 	return (badge: Badge) => {
 		updateOrCollect(badge);

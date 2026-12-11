@@ -1,24 +1,32 @@
-import { Box, Margins, ButtonGroup, ContextualbarSkeleton } from '@rocket.chat/fuselage';
+import { ILivechatAgentStatus } from '@rocket.chat/core-typings';
+import {
+	ContextualbarClose,
+	ContextualbarEmptyContent,
+	ContextualbarHeader,
+	ContextualbarScrollableContent,
+	ContextualbarSkeletonBody,
+	ContextualbarTitle,
+	InfoPanel,
+	InfoPanelActionGroup,
+	InfoPanelAvatar,
+	InfoPanelField,
+	InfoPanelLabel,
+	InfoPanelSection,
+	InfoPanelText,
+	InfoPanelTitle,
+	UserInfoAvatar,
+} from '@rocket.chat/ui-client';
 import { useEndpoint, useRouter } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import type { HTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import {
-	Contextualbar,
-	ContextualbarTitle,
-	ContextualbarClose,
-	ContextualbarHeader,
-	ContextualbarScrollableContent,
-} from '../../../components/Contextualbar';
-import { InfoPanelLabel, InfoPanelText } from '../../../components/InfoPanel';
-import { UserInfoAvatar, UserInfoUsername } from '../../../components/UserInfo';
-import { UserStatus } from '../../../components/UserStatus';
-import { MaxChatsPerAgentDisplay } from '../additionalForms';
 import AgentInfoAction from './AgentInfoAction';
 import { useRemoveAgent } from './hooks/useRemoveAgent';
+import { UserStatus } from '../../../components/UserStatus';
+import { MaxChatsPerAgentDisplay } from '../additionalForms';
 
-type AgentInfoProps = {
+export type AgentInfoProps = {
 	uid: string;
 } & Omit<HTMLAttributes<HTMLElement>, 'is'>;
 
@@ -35,51 +43,59 @@ const AgentInfo = ({ uid }: AgentInfoProps) => {
 	const handleDelete = useRemoveAgent(uid);
 
 	if (isPending) {
-		return <ContextualbarSkeleton />;
+		return <ContextualbarSkeletonBody />;
 	}
 
-	if (isError) {
-		return <Box mbs={16}>{t('User_not_found')}</Box>;
+	if (isError || !data.user) {
+		return <ContextualbarEmptyContent icon='user' title={t('User_not_found')} />;
 	}
 
-	const { username, statusLivechat, status: userStatus } = data?.user;
+	const { username, statusLivechat, status: userStatus } = data.user;
 
 	return (
-		<Contextualbar data-qa-id='agent-info-contextual-bar'>
+		<>
 			<ContextualbarHeader>
 				<ContextualbarTitle>{t('User_Info')}</ContextualbarTitle>
 				<ContextualbarClose onClick={() => router.navigate('/omnichannel/agents')} />
 			</ContextualbarHeader>
 			<ContextualbarScrollableContent>
-				{username && (
-					<Box alignSelf='center'>
-						<UserInfoAvatar data-qa='AgentUserInfoAvatar' username={username} />
-					</Box>
-				)}
-				<ButtonGroup align='center'>
-					<AgentInfoAction
-						key={t('Edit')}
-						title={t('Edit')}
-						label={t('Edit')}
-						onClick={() => router.navigate(`/omnichannel/agents/edit/${uid}`)}
-						icon='edit'
-					/>
-					<AgentInfoAction key={t('Remove')} title={t('Remove')} label={t('Remove')} onClick={handleDelete} icon='trash' />
-				</ButtonGroup>
-				<Margins block={4}>
-					<Box mb={2}>
-						<UserInfoUsername data-qa='AgentInfoUserInfoUserName' username={username} status={<UserStatus status={userStatus} />} />
-					</Box>
-					{statusLivechat && (
-						<>
-							<InfoPanelLabel data-qa='AgentInfoUserInfoLabel'>{t('Livechat_status')}</InfoPanelLabel>
-							<InfoPanelText>{statusLivechat === 'available' ? t('Available') : t('Not_Available')}</InfoPanelText>
-						</>
+				<InfoPanel>
+					<InfoPanelSection>
+						{username && (
+							<InfoPanelAvatar>
+								<UserInfoAvatar username={username} />
+							</InfoPanelAvatar>
+						)}
+						<InfoPanelActionGroup>
+							<AgentInfoAction
+								key={t('Edit')}
+								title={t('Edit')}
+								label={t('Edit')}
+								onClick={() => router.navigate(`/omnichannel/agents/edit/${uid}`)}
+								icon='edit'
+							/>
+							<AgentInfoAction key={t('Remove')} title={t('Remove')} label={t('Remove')} onClick={handleDelete} icon='trash' />
+						</InfoPanelActionGroup>
+					</InfoPanelSection>
+					{username && (
+						<InfoPanelSection>
+							<InfoPanelTitle title={username} icon={<UserStatus status={userStatus} />} />
+						</InfoPanelSection>
 					)}
-					{MaxChatsPerAgentDisplay && <MaxChatsPerAgentDisplay maxNumberSimultaneousChat={data.user.livechat?.maxNumberSimultaneousChat} />}
-				</Margins>
+					<InfoPanelSection>
+						{statusLivechat && (
+							<InfoPanelField>
+								<InfoPanelLabel>{t('Livechat_status')}</InfoPanelLabel>
+								<InfoPanelText>{statusLivechat === ILivechatAgentStatus.AVAILABLE ? t('Available') : t('Not_Available')}</InfoPanelText>
+							</InfoPanelField>
+						)}
+						{MaxChatsPerAgentDisplay && (
+							<MaxChatsPerAgentDisplay maxNumberSimultaneousChat={data.user.livechat?.maxNumberSimultaneousChat} />
+						)}
+					</InfoPanelSection>
+				</InfoPanel>
 			</ContextualbarScrollableContent>
-		</Contextualbar>
+		</>
 	);
 };
 

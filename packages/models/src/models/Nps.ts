@@ -10,7 +10,7 @@ export class NpsRaw extends BaseRaw<INps> implements INpsModel {
 		super(db, 'nps', trash);
 	}
 
-	modelIndexes(): IndexDescription[] {
+	override modelIndexes(): IndexDescription[] {
 		return [{ key: { status: 1, expireAt: 1 } }];
 	}
 
@@ -41,7 +41,7 @@ export class NpsRaw extends BaseRaw<INps> implements INpsModel {
 			expireAt: { $lte: today },
 		};
 
-		return this.col.findOne(query);
+		return this.findOne(query);
 	}
 
 	updateStatusById(_id: INps['_id'], status: INps['status']): Promise<UpdateResult> {
@@ -50,7 +50,7 @@ export class NpsRaw extends BaseRaw<INps> implements INpsModel {
 				status,
 			},
 		};
-		return this.col.updateOne({ _id }, update);
+		return this.updateOne({ _id }, update);
 	}
 
 	save({
@@ -60,14 +60,13 @@ export class NpsRaw extends BaseRaw<INps> implements INpsModel {
 		createdBy,
 		status,
 	}: Pick<INps, '_id' | 'startAt' | 'expireAt' | 'createdBy' | 'status'>): Promise<UpdateResult> {
-		return this.col.updateOne(
+		return this.updateOne(
 			{
 				_id,
 			},
 			{
 				$set: {
 					startAt,
-					_updatedAt: new Date(),
 				},
 				$setOnInsert: {
 					expireAt,
@@ -93,6 +92,6 @@ export class NpsRaw extends BaseRaw<INps> implements INpsModel {
 			},
 		};
 
-		return this.col.updateMany(query, update);
+		return this.updateMany(query, update);
 	}
 }

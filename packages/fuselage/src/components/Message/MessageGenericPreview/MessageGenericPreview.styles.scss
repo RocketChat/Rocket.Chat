@@ -1,0 +1,16 @@
+@use '../../../styles/colors.scss';
+@use '../../../styles/mixins/link.scss' as *;
+@use '../../../styles/primitives/link.scss';
+
+// Web only. Properties a frame has no key for: the lines a clamped description keeps.
+.rcx-message-generic-preview__description--clamp {
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
+// Web only. The look of the markup a consumer puts inside the footer, which a frame cannot reach.
+.rcx-message-generic-preview__footer {
+	a {
+		@include use-link-colors($color: colors.font(secondary-info));
+	}
+}

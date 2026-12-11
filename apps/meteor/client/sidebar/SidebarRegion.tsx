@@ -1,16 +1,17 @@
+import { FocusScope } from '@react-aria/focus';
 import { css } from '@rocket.chat/css-in-js';
 import { Box } from '@rocket.chat/fuselage';
-import { FeaturePreview, FeaturePreviewOff, FeaturePreviewOn } from '@rocket.chat/ui-client';
 import { useLayout } from '@rocket.chat/ui-contexts';
-import { lazy, memo } from 'react';
-import { FocusScope } from 'react-aria';
+import { memo } from 'react';
 
 import Sidebar from './Sidebar';
 
-const Navbar = lazy(() => import('../navbar/Navbar'));
+type SidebarRegionProps = {
+	collapsed?: boolean;
+};
 
-const SidebarRegion = () => {
-	const { isMobile, sidebar } = useLayout();
+const SidebarRegion = ({ collapsed = false }: SidebarRegionProps) => {
+	const { sidebar } = useLayout();
 
 	const sidebarMobileClass = css`
 		position: absolute;
@@ -42,7 +43,7 @@ const SidebarRegion = () => {
 		width: var(--sidebar-width);
 		min-width: var(--sidebar-width);
 
-		> .rcx-sidebar:not(:last-child) {
+		> .sidebar-region-item:not(:last-child) {
 			visibility: hidden;
 		}
 
@@ -51,25 +52,24 @@ const SidebarRegion = () => {
 			transform: translate3d(0px, 0px, 0px);
 		}
 
-		/* // 768px to 1599px
-		// using em unit base 16
-		@media (max-width: 48em) {
-			width: 80%;
-			min-width: 80%;
-		} */
+		&:not(:has(.rcx-sidebar__fixed-width)) {
+			// 1600px to 1919px
+			// using em unit base 16
+			@media (min-width: 100em) {
+				width: var(--sidebar-md-width);
+				min-width: var(--sidebar-md-width);
+			}
 
-		// 1600px to 1919px
-		// using em unit base 16
-		@media (min-width: 100em) {
-			width: var(--sidebar-md-width);
-			min-width: var(--sidebar-md-width);
+			// 1920px and up
+			// using em unit base 16
+			@media (min-width: 120em) {
+				width: var(--sidebar-lg-width);
+				min-width: var(--sidebar-lg-width);
+			}
 		}
 
-		// 1920px and up
-		// using em unit base 16
-		@media (min-width: 120em) {
-			width: var(--sidebar-lg-width);
-			min-width: var(--sidebar-lg-width);
+		&.collapsed {
+			display: none;
 		}
 	`;
 
@@ -93,29 +93,22 @@ const SidebarRegion = () => {
 	`;
 
 	return (
-		<>
-			<FeaturePreview feature='navigationBar'>
-				<FeaturePreviewOn>
-					<Navbar />
-				</FeaturePreviewOn>
-				<FeaturePreviewOff>
-					<></>
-				</FeaturePreviewOff>
-			</FeaturePreview>
-			<FocusScope>
-				<Box
-					id='sidebar-region'
-					className={['rcx-sidebar', !sidebar.isCollapsed && isMobile && 'opened', sideBarStyle, isMobile && sidebarMobileClass].filter(
-						Boolean,
-					)}
-				>
-					<Sidebar />
-				</Box>
-				{isMobile && (
-					<Box className={[sidebarWrapStyle, !sidebar.isCollapsed && 'opened'].filter(Boolean)} onClick={() => sidebar.toggle()}></Box>
-				)}
-			</FocusScope>
-		</>
+		<FocusScope>
+			<Box
+				id='sidebar-region'
+				className={[
+					!sidebar.isCollapsed && sidebar.shouldToggle && 'opened',
+					sideBarStyle,
+					sidebar.shouldToggle && sidebarMobileClass,
+					collapsed && 'collapsed',
+				].filter(Boolean)}
+			>
+				<Sidebar />
+			</Box>
+			{sidebar.shouldToggle && (
+				<Box className={[sidebarWrapStyle, !sidebar.isCollapsed && 'opened'].filter(Boolean)} onClick={() => sidebar.toggle()} />
+			)}
+		</FocusScope>
 	);
 };
 

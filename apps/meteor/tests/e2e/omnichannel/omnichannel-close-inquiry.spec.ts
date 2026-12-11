@@ -3,7 +3,8 @@ import type { Page } from '@playwright/test';
 import { createFakeVisitor } from '../../mocks/data';
 import { createAuxContext } from '../fixtures/createAuxContext';
 import { Users } from '../fixtures/userStates';
-import { OmnichannelLiveChat, HomeOmnichannel } from '../page-objects';
+import { HomeOmnichannel } from '../page-objects';
+import { OmnichannelLiveChat } from '../page-objects/omnichannel';
 import { test, expect } from '../utils/test';
 
 test.describe('Omnichannel close inquiry', () => {
@@ -39,9 +40,9 @@ test.describe('Omnichannel close inquiry', () => {
 		]);
 	});
 
-	test('Receiving a message from visitor', async ({ page }) => {
+	test('Receiving a message from visitor', async () => {
 		await test.step('Expect send a message as a visitor', async () => {
-			await page.goto('/livechat');
+			await poLiveChat.gotoRegistration();
 			await poLiveChat.openLiveChat();
 			await poLiveChat.sendMessage(newVisitor, false);
 			await poLiveChat.onlineAgentMessage.type('this_a_test_message_from_visitor');
@@ -49,21 +50,17 @@ test.describe('Omnichannel close inquiry', () => {
 		});
 
 		await test.step('Expect to have 1 omnichannel assigned to agent 1', async () => {
-			await agent.poHomeOmnichannel.sidenav.getQueuedChat(newVisitor.name).click();
+			await agent.poHomeOmnichannel.sidebar.getSidebarItemByName(newVisitor.name).click();
 			await expect(agent.poHomeOmnichannel.content.btnTakeChat).toBeVisible();
 		});
 
 		await test.step('Expect to be able to close an inquiry conversation', async () => {
-			await agent.poHomeOmnichannel.content.btnCloseChat.click();
-			await agent.poHomeOmnichannel.content.inputModalClosingComment.type('any_comment');
-			await agent.poHomeOmnichannel.content.btnModalConfirm.click();
-			await expect(agent.poHomeOmnichannel.toastSuccess).toBeVisible();
+			await agent.poHomeOmnichannel.quickActionsRoomToolbar.closeChat();
 		});
 
 		await test.step('Expect to inquiry be closed when navigate back', async () => {
-			await agent.poHomeOmnichannel.sidenav.openAdministrationByLabel('Omnichannel');
-			await agent.poHomeOmnichannel.omnisidenav.linkCurrentChats.click();
-			await agent.poHomeOmnichannel.currentChats.findRowByName(newVisitor.name).click();
+			await agent.poHomeOmnichannel.chats.goto();
+			await agent.poHomeOmnichannel.chats.openChat(newVisitor.name);
 			await expect(agent.poHomeOmnichannel.content.btnTakeChat).not.toBeVisible();
 		});
 	});

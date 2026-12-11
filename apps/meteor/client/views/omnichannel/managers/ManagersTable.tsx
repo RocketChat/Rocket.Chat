@@ -1,14 +1,6 @@
-import { Box, Pagination } from '@rocket.chat/fuselage';
+import { Pagination, type TableColumnWidth, Text } from '@rocket.chat/fuselage';
 import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
-import { useTranslation, useEndpoint } from '@rocket.chat/ui-contexts';
-import { hashKey, useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
-
-import AddManager from './AddManager';
-import RemoveManagerButton from './RemoveManagerButton';
-import FilterByText from '../../../components/FilterByText';
-import GenericNoResults from '../../../components/GenericNoResults/GenericNoResults';
 import {
 	GenericTable,
 	GenericTableBody,
@@ -17,42 +9,66 @@ import {
 	GenericTableHeaderCell,
 	GenericTableLoadingTable,
 	GenericTableRow,
-} from '../../../components/GenericTable';
-import { usePagination } from '../../../components/GenericTable/hooks/usePagination';
-import { useSort } from '../../../components/GenericTable/hooks/useSort';
+	usePaginatedQuery,
+	usePagination,
+	useSort,
+	GenericNoResults,
+	links,
+	GenericError,
+} from '@rocket.chat/ui-client';
+import { useEndpoint } from '@rocket.chat/ui-contexts';
+import { hashKey } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
-// TODO: Missing error state
+import AddManager from './AddManager';
+import RemoveManagerButton from './RemoveManagerButton';
+import FilterByText from '../../../components/FilterByText';
+import TableIdentityCell from '../../../components/TableCells/TableIdentityCell';
+import { omnichannelQueryKeys } from '../../../lib/queryKeys';
+
 const ManagersTable = () => {
-	const t = useTranslation();
+	const { t } = useTranslation();
 
 	const [text, setText] = useState('');
 
 	const { sortBy, sortDirection, setSort } = useSort<'name' | 'username' | 'emails.address'>('name');
-
-	const { current, itemsPerPage, setItemsPerPage: onSetItemsPerPage, setCurrent: onSetCurrent, ...paginationProps } = usePagination();
 
 	const query = useDebouncedValue(
 		useMemo(
 			() => ({
 				text,
 				sort: `{ "${sortBy}": ${sortDirection === 'asc' ? 1 : -1} }`,
-				count: itemsPerPage,
-				offset: current,
 			}),
-			[text, sortBy, sortDirection, itemsPerPage, current],
+			[text, sortBy, sortDirection],
 		),
 		500,
 	);
 
-	const getManagers = useEndpoint('GET', '/v1/livechat/users/manager');
-	const { data, isLoading, isSuccess, refetch } = useQuery({
-		queryKey: ['omnichannel', 'managers', 'livechat-manager', query],
+	const queryKey = omnichannelQueryKeys.managers(query);
+	const {
+		current,
+		itemsPerPage,
+		setItemsPerPage: onSetItemsPerPage,
+		setCurrent: onSetCurrent,
+		...paginationProps
+	} = usePagination({ resetKey: queryKey });
 
-		queryFn: async () => getManagers(query),
+	const getManagers = useEndpoint('GET', '/v1/livechat/users/manager');
+	const { data, isLoading, isSuccess, isError, refetch } = usePaginatedQuery({
+		query: {
+			queryKey,
+			queryFn: (page) => getManagers({ ...query, ...page }),
+		},
+		itemsKey: 'users',
+		offset: current,
+		count: itemsPerPage,
 	});
 
-	const [defaultQuery] = useState(hashKey([query]));
-	const queryHasChanged = defaultQuery !== hashKey([query]);
+	const [defaultQuery] = useState(hashKey([query, current, itemsPerPage]));
+	const queryHasChanged = defaultQuery !== hashKey([query, current, itemsPerPage]);
+
+	const columns: TableColumnWidth[] = ['auto', 'auto', 'auto', 'x60'];
 
 	const headers = (
 		<>
@@ -71,23 +87,21 @@ const ManagersTable = () => {
 			>
 				{t('Email')}
 			</GenericTableHeaderCell>
-			<GenericTableHeaderCell key='remove' w='x60'>
-				{t('Remove')}
-			</GenericTableHeaderCell>
+			<GenericTableHeaderCell key='remove'>{t('Remove')}</GenericTableHeaderCell>
 		</>
 	);
 
 	return (
 		<>
-			<AddManager reload={refetch} />
+			<AddManager />
 			{((isSuccess && data?.users.length > 0) || queryHasChanged) && (
 				<FilterByText value={text} onChange={(event) => setText(event.target.value)} />
 			)}
 			{isLoading && (
-				<GenericTable aria-busy>
+				<GenericTable columns={columns} aria-busy={isLoading} aria-label={t('Managers')}>
 					<GenericTableHeader>{headers}</GenericTableHeader>
 					<GenericTableBody>
-						<GenericTableLoadingTable headerCells={2} />
+						<GenericTableLoadingTable headerCells={4} />
 					</GenericTableBody>
 				</GenericTable>
 			)}
@@ -96,37 +110,30 @@ const ManagersTable = () => {
 					icon='shield'
 					title={t('No_managers_yet')}
 					description={t('No_managers_yet_description')}
-					linkHref='https://go.rocket.chat/i/omnichannel-docs'
+					linkHref={links.go.omnichannelDocs}
 					linkText={t('Learn_more_about_managers')}
 				/>
 			)}
 			{isSuccess && data.users.length > 0 && (
 				<>
-					<GenericTable aria-busy={isLoading} aria-label={t('Managers')}>
+					<GenericTable columns={columns} aria-busy={isLoading} aria-label={t('Managers')}>
 						<GenericTableHeader>{headers}</GenericTableHeader>
 						<GenericTableBody>
 							{data.users.map((user) => (
-								<GenericTableRow key={user._id} tabIndex={0} qa-user-id={user._id}>
-									<GenericTableCell withTruncatedText>
-										<Box display='flex' alignItems='center'>
-											<UserAvatar size='x28' username={user.username || ''} etag={user.avatarETag} />
-											<Box display='flex' withTruncatedText mi={8}>
-												<Box display='flex' flexDirection='column' alignSelf='center' withTruncatedText>
-													<Box fontScale='p2m' withTruncatedText color='default'>
-														{user.name || user.username}
-													</Box>
-												</Box>
-											</Box>
-										</Box>
+								<GenericTableRow key={user._id} tabIndex={0}>
+									<GenericTableCell truncate>
+										<TableIdentityCell
+											media={<UserAvatar size='x28' username={user.username || ''} etag={user.avatarETag} />}
+											title={user.name || user.username}
+										/>
 									</GenericTableCell>
 									<GenericTableCell>
-										<Box fontScale='p2m' withTruncatedText color='hint'>
+										<Text fontScale='p2m' truncate color='hint'>
 											{user.username}
-										</Box>
-										<Box mi={4} />
+										</Text>
 									</GenericTableCell>
-									<GenericTableCell withTruncatedText>{user.emails?.length && user.emails[0].address}</GenericTableCell>
-									<RemoveManagerButton _id={user._id} reload={refetch} />
+									<GenericTableCell truncate>{user.emails?.length && user.emails[0].address}</GenericTableCell>
+									<RemoveManagerButton _id={user._id} />
 								</GenericTableRow>
 							))}
 						</GenericTableBody>
@@ -142,6 +149,7 @@ const ManagersTable = () => {
 					/>
 				</>
 			)}
+			{isError && <GenericError buttonAction={refetch} />}
 		</>
 	);
 };

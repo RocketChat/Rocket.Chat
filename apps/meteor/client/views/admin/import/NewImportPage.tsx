@@ -1,14 +1,28 @@
-import { Box, Button, ButtonGroup, Callout, Chip, Field, Margins, Select, InputBox, TextInput, UrlInput } from '@rocket.chat/fuselage';
+import {
+	Button,
+	ButtonGroup,
+	Callout,
+	Chip,
+	Field,
+	Select,
+	Stack,
+	InputBox,
+	TextInput,
+	UrlInput,
+	FieldLabel,
+	FieldRow,
+	FieldHint,
+} from '@rocket.chat/fuselage';
 import { useSafely } from '@rocket.chat/fuselage-hooks';
-import type { TranslationKey } from '@rocket.chat/ui-contexts';
+import { Page, PageHeader, PageScrollableContentWithShadow } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch, useRouter, useRouteParameter, useSetting, useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
-import type { ChangeEvent, DragEvent, FormEvent, Key, SyntheticEvent } from 'react';
+import type { ChangeEvent, DragEvent, Key, SyntheticEvent } from 'react';
 import { useState, useMemo, useEffect, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useErrorHandler } from './useErrorHandler';
-import { Page, PageHeader, PageScrollableContentWithShadow } from '../../../components/Page';
+import ContentColumn from '../../../components/ContentColumn';
 import { useFormatMemorySize } from '../../../hooks/useFormatMemorySize';
 
 // TODO: review inner logic
@@ -27,7 +41,7 @@ function NewImportPage() {
 		refetchOnWindowFocus: false,
 	});
 
-	const options = useMemo(() => importers?.map(({ key, name }) => [key, t(name as TranslationKey)] as const) || [], [importers, t]);
+	const options = useMemo(() => importers?.map(({ key, name }) => [key, t(name)] as const) || [], [importers, t]);
 
 	const importerKey = useRouteParameter('importerKey');
 	const importer = useMemo(() => (importers || []).find(({ key }) => key === importerKey), [importerKey, importers]);
@@ -131,7 +145,7 @@ function NewImportPage() {
 
 	const [fileUrl, setFileUrl] = useSafely(useState(''));
 
-	const handleFileUrlChange = (event: FormEvent<HTMLInputElement>) => {
+	const handleFileUrlChange = (event: ChangeEvent<HTMLInputElement>) => {
 		setFileUrl(event.currentTarget.value);
 	};
 
@@ -155,7 +169,7 @@ function NewImportPage() {
 
 	const [filePath, setFilePath] = useSafely(useState(''));
 
-	const handleFilePathChange = (event: FormEvent<HTMLInputElement>) => {
+	const handleFilePathChange = (event: ChangeEvent<HTMLInputElement>) => {
 		setFilePath(event.currentTarget.value);
 	};
 
@@ -191,20 +205,23 @@ function NewImportPage() {
 			<PageHeader title={t('Import_New_File')} onClickBack={() => router.navigate('/admin/import')}>
 				<ButtonGroup>
 					{importer && (
-						<Button primary minHeight='x40' loading={isLoading} onClick={handleImportButtonClick}>
+						<Button
+							variant='primary'
+							loading={isLoading}
+							disabled={fileType === 'upload' && files.length === 0}
+							onClick={handleImportButtonClick}
+						>
 							{t('Import')}
 						</Button>
 					)}
 				</ButtonGroup>
 			</PageHeader>
 			<PageScrollableContentWithShadow>
-				<Box marginInline='auto' marginBlock='neg-x24' width='full' maxWidth='x580'>
-					<Margins block='x24'>
+				<ContentColumn>
+					<Stack gap='x24'>
 						<Field>
-							<Field.Label alignSelf='stretch' htmlFor={importerKeySelectId}>
-								{t('Import_Type')}
-							</Field.Label>
-							<Field.Row>
+							<FieldLabel htmlFor={importerKeySelectId}>{t('Import_Type')}</FieldLabel>
+							<FieldRow>
 								<Select
 									id={importerKeySelectId}
 									value={importerKey}
@@ -213,21 +230,17 @@ function NewImportPage() {
 									onChange={handleImporterKeyChange}
 									options={options}
 								/>
-							</Field.Row>
+							</FieldRow>
 							{importer && (
-								<Field.Hint>
-									{importer.key === 'csv'
-										? t('Importer_From_Description_CSV')
-										: t('Importer_From_Description', { from: t(importer.name as TranslationKey) })}
-								</Field.Hint>
+								<FieldHint>
+									{importer.key === 'csv' ? t('Importer_From_Description_CSV') : t('Importer_From_Description', { from: t(importer.name) })}
+								</FieldHint>
 							)}
 						</Field>
 						{importer && (
 							<Field>
-								<Field.Label alignSelf='stretch' htmlFor={fileTypeSelectId}>
-									{t('File_Type')}
-								</Field.Label>
-								<Field.Row>
+								<FieldLabel htmlFor={fileTypeSelectId}>{t('File_Type')}</FieldLabel>
+								<FieldRow>
 									<Select
 										id={fileTypeSelectId}
 										value={fileType}
@@ -240,7 +253,7 @@ function NewImportPage() {
 											['path', t('Server_File_Path')],
 										]}
 									/>
-								</Field.Row>
+								</FieldRow>
 							</Field>
 						)}
 						{importer && (
@@ -248,59 +261,51 @@ function NewImportPage() {
 								{fileType === 'upload' && (
 									<>
 										{maxFileSize > 0 ? (
-											<Callout type='warning' marginBlock='x16'>
+											<Callout type='warning'>
 												{t('Importer_Upload_FileSize_Message', {
 													maxFileSize: formatMemorySize(maxFileSize),
 												})}
 											</Callout>
 										) : (
-											<Callout type='info' marginBlock='x16'>
-												{t('Importer_Upload_Unlimited_FileSize')}
-											</Callout>
+											<Callout type='info'>{t('Importer_Upload_Unlimited_FileSize')}</Callout>
 										)}
 										<Field>
-											<Field.Label alignSelf='stretch' htmlFor={fileSourceInputId}>
-												{t('Importer_Source_File')}
-											</Field.Label>
-											<Field.Row>
+											<FieldLabel htmlFor={fileSourceInputId}>{t('Importer_Source_File')}</FieldLabel>
+											<FieldRow>
 												<InputBox type='file' id={fileSourceInputId} onChange={handleImportFileChange} />
-											</Field.Row>
+											</FieldRow>
 											{files?.length > 0 && (
-												<Field.Row>
+												<FieldRow>
 													{files.map((file, i) => (
 														<Chip key={i} onClick={handleFileUploadChipClick(file)}>
 															{file.name}
 														</Chip>
 													))}
-												</Field.Row>
+												</FieldRow>
 											)}
 										</Field>
 									</>
 								)}
 								{fileType === 'url' && (
 									<Field>
-										<Field.Label alignSelf='stretch' htmlFor={fileSourceInputId}>
-											{t('File_URL')}
-										</Field.Label>
-										<Field.Row>
+										<FieldLabel htmlFor={fileSourceInputId}>{t('File_URL')}</FieldLabel>
+										<FieldRow>
 											<UrlInput id={fileSourceInputId} value={fileUrl} onChange={handleFileUrlChange} />
-										</Field.Row>
+										</FieldRow>
 									</Field>
 								)}
 								{fileType === 'path' && (
 									<Field>
-										<Field.Label alignSelf='stretch' htmlFor={fileSourceInputId}>
-											{t('File_Path')}
-										</Field.Label>
-										<Field.Row>
+										<FieldLabel htmlFor={fileSourceInputId}>{t('File_Path')}</FieldLabel>
+										<FieldRow>
 											<TextInput id={fileSourceInputId} value={filePath} onChange={handleFilePathChange} />
-										</Field.Row>
+										</FieldRow>
 									</Field>
 								)}
 							</>
 						)}
-					</Margins>
-				</Box>
+					</Stack>
+				</ContentColumn>
 			</PageScrollableContentWithShadow>
 		</Page>
 	);

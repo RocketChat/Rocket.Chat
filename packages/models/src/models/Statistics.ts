@@ -9,8 +9,8 @@ export class StatisticsRaw extends BaseRaw<IStats> implements IStatisticsModel {
 		super(db, 'statistics');
 	}
 
-	protected modelIndexes(): IndexDescription[] {
-		return [{ key: { createdAt: -1 } }];
+	protected override modelIndexes(): IndexDescription[] {
+		return [{ key: { createdAt: 1 }, expireAfterSeconds: 365 * 24 * 60 * 60 }];
 	}
 
 	async findLast(): Promise<IStats> {
@@ -28,7 +28,9 @@ export class StatisticsRaw extends BaseRaw<IStats> implements IStatisticsModel {
 
 	async findLastStatsToken(): Promise<IStats['statsToken']> {
 		const records = await this.find(
-			{},
+			{
+				statsToken: { $exists: true },
+			},
 			{
 				sort: {
 					createdAt: -1,
@@ -61,5 +63,26 @@ export class StatisticsRaw extends BaseRaw<IStats> implements IStatisticsModel {
 				},
 			},
 		);
+	}
+
+	async findInstallationDates() {
+		return this.aggregate<Pick<IStats, 'version' | 'installedAt'>>([
+			{
+				$group: {
+					_id: '$version',
+					installedAt: { $min: '$installedAt' },
+				},
+			},
+			{
+				$project: {
+					_id: 0,
+					version: '$_id',
+					installedAt: 1,
+				},
+			},
+			{
+				$sort: { installedAt: 1 },
+			},
+		]).toArray();
 	}
 }

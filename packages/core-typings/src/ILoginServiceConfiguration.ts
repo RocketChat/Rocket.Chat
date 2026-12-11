@@ -34,20 +34,11 @@ export type OAuthConfiguration = {
 	mergeRoles: boolean;
 	rolesToSync: string;
 	showButton: boolean;
-};
-
-export type FacebookOAuthConfiguration = Omit<Partial<OAuthConfiguration>, 'clientId'> & {
-	appId: OAuthConfiguration['clientId'];
-};
-
-export type TwitterOAuthConfiguration = Omit<Partial<OAuthConfiguration>, 'clientId'> & {
-	consumerKey: OAuthConfiguration['clientId'];
-};
-
-export type LinkedinOAuthConfiguration = Partial<OAuthConfiguration> & {
-	clientConfig: {
-		requestPermissions?: string[];
+	addAutopublishFields?: {
+		forLoggedInUser: string[];
+		forOtherUsers: string[];
 	};
+	pkce?: boolean;
 };
 
 export type CASConfiguration = {
@@ -61,6 +52,8 @@ export type CASConfiguration = {
 	height: number;
 	autoclose: boolean;
 };
+
+export type SAMLSignatureAlgorithm = 'SHA1' | 'SHA256' | 'SHA384' | 'SHA512';
 
 export type SAMLConfiguration = {
 	buttonLabelText: string;
@@ -84,8 +77,11 @@ export type SAMLConfiguration = {
 		privateKey: string;
 		publicCert: string;
 		cert: string;
+		algorithm: SAMLSignatureAlgorithm;
 	};
-	signatureValidationType: 'All' | 'Response' | 'Assertion' | 'Either';
+	signatureValidationType: 'All' | 'Response' | 'Assertion' | 'Either' | 'None';
+	validateLogoutRequestSignature: boolean;
+	validateLogoutResponseSignature: boolean;
 	userDataFieldMap: string;
 	allowedClockDrift: number;
 	channelsAttributeUpdate: boolean;
@@ -103,11 +99,4 @@ export type SAMLConfiguration = {
 };
 
 export type LoginServiceConfiguration = ILoginServiceConfiguration &
-	(
-		| Partial<OAuthConfiguration>
-		| Partial<FacebookOAuthConfiguration>
-		| Partial<TwitterOAuthConfiguration>
-		| Partial<LinkedinOAuthConfiguration>
-		| Partial<CASConfiguration>
-		| Partial<SAMLConfiguration>
-	);
+	(Partial<OAuthConfiguration> | Partial<CASConfiguration> | Partial<SAMLConfiguration>);

@@ -1,11 +1,12 @@
 import type { IRoom } from '@rocket.chat/core-typings';
-import { Box, Margins } from '@rocket.chat/fuselage';
+import { Field, FieldLabel, FieldRow, Stack, Text } from '@rocket.chat/fuselage';
+import { GenericModal } from '@rocket.chat/ui-client';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import GenericModal from '../../../../../components/GenericModal';
 import TeamAutocomplete from '../../../../teams/contextualBar/TeamAutocomplete';
 
-type ChannelToTeamSelectionProps = {
+export type ChannelToTeamSelectionProps = {
 	teamId: IRoom['teamId'];
 	onChange: (value: string | string[]) => void;
 	onCancel: () => void;
@@ -14,6 +15,7 @@ type ChannelToTeamSelectionProps = {
 
 const ChannelToTeamSelection = ({ teamId, onCancel, onChange, onConfirm }: ChannelToTeamSelectionProps) => {
 	const { t } = useTranslation();
+	const teamFieldId = useId();
 
 	return (
 		<GenericModal
@@ -26,16 +28,18 @@ const ChannelToTeamSelection = ({ teamId, onCancel, onChange, onConfirm }: Chann
 			onConfirm={onConfirm}
 			confirmDisabled={!teamId}
 		>
-			<Margins blockEnd={20}>
-				<Box>{t('Teams_move_channel_to_team_description_first')}</Box>
-				<Box>{t('Teams_move_channel_to_team_description_second')}</Box>
-				<Box>{t('Teams_move_channel_to_team_description_third')}</Box>
-				<Box>{t('Teams_move_channel_to_team_description_fourth')}</Box>
-			</Margins>
-
-			<Box display='flex' width='100%'>
-				<TeamAutocomplete onChange={onChange} value={teamId} />
-			</Box>
+			<Stack gap='x20'>
+				<Text>{t('Teams_move_channel_to_team_description_first')}</Text>
+				<Text>{t('Teams_move_channel_to_team_description_second')}</Text>
+				<Text>{t('Teams_move_channel_to_team_description_third')}</Text>
+				<Text>{t('Teams_move_channel_to_team_description_fourth')}</Text>
+				<Field>
+					<FieldLabel htmlFor={teamFieldId}>{t('Team')}</FieldLabel>
+					<FieldRow>
+						<TeamAutocomplete id={teamFieldId} onChange={onChange} value={teamId} />
+					</FieldRow>
+				</Field>
+			</Stack>
 		</GenericModal>
 	);
 };

@@ -1,4 +1,19 @@
-export { default as VoipProvider } from './providers/VoipProvider';
-export * from './definitions/VoipSession';
-export * from './hooks';
-export * from './components';
+// What every screen reads about media calls. The call widgets and the call history are `@rocket.chat/ui-voip/views`,
+// so they load with the screens that show them.
+export { default as MediaCallProvider } from './providers/MediaCallProvider';
+
+export {
+	MediaCallInstanceContext,
+	useMediaCallView,
+	useWidgetExternalControls,
+	usePeekMediaSessionState,
+	usePeekMediaSessionPeerInfo,
+	usePeekMediaSessionFeatures,
+	usePeekMediaSessionHidden,
+	VoipSoundsContext,
+} from './context';
+export type { PeekMediaSessionStateReturn, VoipSoundsContextValue } from './context';
+export type { PeerInfo } from './context';
+export { useMediaCallAction, useMediaCallOpenRoomTracker } from './hooks';
+
+export { getHistoryMessagePayload } from './ui-kit/getHistoryMessagePayload';

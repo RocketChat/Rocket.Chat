@@ -1,9 +1,7 @@
-import type { IUserSettings } from '@rocket.chat/core-typings';
-import Ajv from 'ajv';
+import type { IUserPhoneNumber, IUserSettings } from '@rocket.chat/core-typings';
 
-const ajv = new Ajv({
-	coerceTypes: true,
-});
+import { ajv } from '../Ajv';
+import { phonesSchema } from './phonesSchema';
 
 export type UserCreateParamsPOST = {
 	email: string;
@@ -11,6 +9,7 @@ export type UserCreateParamsPOST = {
 	password: string;
 	username: string;
 	active?: boolean;
+	presenceDisabledByAdmin?: boolean;
 	bio?: string;
 	nickname?: string;
 	statusText?: string;
@@ -22,8 +21,8 @@ export type UserCreateParamsPOST = {
 	verified?: boolean;
 	customFields?: Record<string, any>;
 	settings?: IUserSettings;
-	/* @deprecated */
-	fields: string;
+	sipExtension?: string;
+	phones?: IUserPhoneNumber[];
 };
 
 const userCreateParamsPostSchema = {
@@ -31,9 +30,10 @@ const userCreateParamsPostSchema = {
 	properties: {
 		email: { type: 'string' },
 		name: { type: 'string' },
-		password: { type: 'string' },
+		password: { type: 'string', maxLength: 256 },
 		username: { type: 'string' },
 		active: { type: 'boolean', nullable: true },
+		presenceDisabledByAdmin: { type: 'boolean', nullable: true },
 		bio: { type: 'string', nullable: true },
 		nickname: { type: 'string', nullable: true },
 		statusText: { type: 'string', nullable: true },
@@ -44,7 +44,8 @@ const userCreateParamsPostSchema = {
 		sendWelcomeEmail: { type: 'boolean', nullable: true },
 		verified: { type: 'boolean', nullable: true },
 		customFields: { type: 'object' },
-		fields: { type: 'string', nullable: true },
+		sipExtension: { type: 'string', nullable: true },
+		phones: phonesSchema,
 	},
 	additionalProperties: false,
 	required: ['email', 'name', 'password', 'username'],

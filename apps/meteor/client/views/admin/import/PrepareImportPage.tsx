@@ -1,15 +1,17 @@
 import type { IImport, IImporterSelection, IImporterSelectionContact, Serialized } from '@rocket.chat/core-typings';
-import { Badge, Box, Button, ButtonGroup, Margins, ProgressBar, Throbber, Tabs } from '@rocket.chat/fuselage';
+import { Badge, Button, ButtonGroup, Stack, Text, Throbber } from '@rocket.chat/fuselage';
 import { useDebouncedValue, useSafely } from '@rocket.chat/fuselage-hooks';
-import type { TranslationKey } from '@rocket.chat/ui-contexts';
-import { useEndpoint, useTranslation, useStream, useRouter } from '@rocket.chat/ui-contexts';
+import { Page, PageContent, PageHeader } from '@rocket.chat/ui-client';
+import { useEndpoint, useStream, useRouter } from '@rocket.chat/ui-contexts';
 import { useEffect, useState, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { ChannelDescriptor } from './ChannelDescriptor';
 import PrepareChannels from './PrepareChannels';
 import PrepareContacts from './PrepareContacts';
 import PrepareUsers from './PrepareUsers';
 import type { UserDescriptor } from './UserDescriptor';
+import ImportProgress from './layout/ImportProgress';
 import { useErrorHandler } from './useErrorHandler';
 import {
 	ProgressStep,
@@ -18,9 +20,10 @@ import {
 	ImportPreparingStartedStates,
 	ImportingStartedStates,
 	ImportingErrorStates,
-} from '../../../../app/importer/lib/ImporterProgressStep';
-import { numberFormat } from '../../../../lib/utils/stringUtils';
-import { Page, PageHeader, PageScrollableContentWithShadow } from '../../../components/Page';
+} from '../../../../lib/importer/ImporterProgressStep';
+import ContentColumn from '../../../components/ContentColumn';
+import FillingColumn from '../../../components/FillingColumn';
+import { PageTabs } from '../../../components/PageTabs';
 
 const waitFor = <T, U extends T>(fn: () => Promise<T>, predicate: (arg: T) => arg is U) =>
 	new Promise<U>((resolve, reject) => {
@@ -40,7 +43,7 @@ const waitFor = <T, U extends T>(fn: () => Promise<T>, predicate: (arg: T) => ar
 
 // TODO: review inner logic
 function PrepareImportPage() {
-	const t = useTranslation();
+	const { t } = useTranslation();
 	const handleError = useErrorHandler();
 
 	const [isPreparing, setPreparing] = useSafely(useState(true));
@@ -183,7 +186,6 @@ function PrepareImportPage() {
 	};
 
 	const [tab, setTab] = useState('users');
-	const handleTabClick = useMemo(() => (tab: string) => () => setTab(tab), []);
 
 	const statusDebounced = useDebouncedValue(status, 100);
 
@@ -196,48 +198,32 @@ function PrepareImportPage() {
 		<Page>
 			<PageHeader title={t('Importing_Data')} onClickBack={() => router.navigate('/admin/import')}>
 				<ButtonGroup>
-					<Button primary disabled={isImporting || handleMinimumImportData} onClick={handleStartButtonClick}>
+					<Button variant='primary' disabled={isImporting || handleMinimumImportData} onClick={handleStartButtonClick}>
 						{t('Importer_Prepare_Start_Import')}
 					</Button>
 				</ButtonGroup>
 			</PageHeader>
-			<PageScrollableContentWithShadow>
-				<Box marginInline='auto' marginBlock='x24' width='full' maxWidth='590px'>
-					<Box is='h2' fontScale='p2m'>
-						{statusDebounced && t(statusDebounced.replace('importer_', 'importer_status_') as TranslationKey)}
-					</Box>
-					{!isPreparing && (
-						<Tabs flexShrink={0}>
-							<Tabs.Item selected={tab === 'users'} onClick={handleTabClick('users')}>
-								{t('Users')} <Badge>{usersCount}</Badge>
-							</Tabs.Item>
-							<Tabs.Item selected={tab === 'contacts'} onClick={handleTabClick('contacts')}>
-								{t('Contacts')} <Badge>{contactsCount}</Badge>
-							</Tabs.Item>
-							<Tabs.Item selected={tab === 'channels'} onClick={handleTabClick('channels')}>
-								{t('Channels')} <Badge>{channelsCount}</Badge>
-							</Tabs.Item>
-							<Tabs.Item disabled>
-								{t('Messages')}
-								<Badge>{messageCount}</Badge>
-							</Tabs.Item>
-						</Tabs>
-					)}
-					<Margins block='x24'>
-						{isPreparing && (
-							<>
-								{progressRate ? (
-									<Box display='flex' justifyContent='center' fontScale='p2'>
-										<ProgressBar percentage={Math.floor(progressRate)} />
-										<Box is='span' mis='x24'>
-											{numberFormat(progressRate, 0)}%
-										</Box>
-									</Box>
-								) : (
-									<Throbber justifyContent='center' />
-								)}
-							</>
-						)}
+			<PageContent>
+				<ContentColumn padded fill>
+					<FillingColumn gap='x24'>
+						<Stack>
+							<Text is='h2' fontScale='p2m'>
+								{statusDebounced && t(statusDebounced.replace('importer_', 'importer_status_'))}
+							</Text>
+							{!isPreparing && (
+								<PageTabs
+									items={[
+										{ id: 'users', label: t('Users'), counter: <Badge>{usersCount}</Badge> },
+										{ id: 'contacts', label: t('Contacts'), counter: <Badge>{contactsCount}</Badge> },
+										{ id: 'channels', label: t('Channels'), counter: <Badge>{channelsCount}</Badge> },
+										{ id: 'messages', label: t('Messages'), counter: <Badge>{messageCount}</Badge>, disabled: true },
+									]}
+									selected={tab}
+									onSelect={setTab}
+								/>
+							)}
+						</Stack>
+						{isPreparing && <>{progressRate ? <ImportProgress percentage={progressRate} /> : <Throbber />}</>}
 						{!isPreparing && tab === 'users' && <PrepareUsers usersCount={usersCount} users={users} setUsers={setUsers} />}
 						{!isPreparing && tab === 'contacts' && (
 							<PrepareContacts contactsCount={contactsCount} contacts={contacts} setContacts={setContacts} />
@@ -245,9 +231,9 @@ function PrepareImportPage() {
 						{!isPreparing && tab === 'channels' && (
 							<PrepareChannels channels={channels} channelsCount={channelsCount} setChannels={setChannels} />
 						)}
-					</Margins>
-				</Box>
-			</PageScrollableContentWithShadow>
+					</FillingColumn>
+				</ContentColumn>
+			</PageContent>
 		</Page>
 	);
 }

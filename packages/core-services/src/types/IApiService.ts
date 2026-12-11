@@ -1,4 +1,4 @@
-import type { IBroker, IBrokerNode } from './IBroker';
+import type { CallingOptions, IBroker, IBrokerNode } from './IBroker';
 import type { IServiceClass } from './ServiceClass';
 import type { EventSignatures } from '../events/Events';
 
@@ -9,7 +9,7 @@ export interface IApiService {
 
 	registerService(instance: IServiceClass): void;
 
-	call(method: string, data?: unknown): Promise<any>;
+	call(method: string, data?: unknown, options?: CallingOptions): Promise<any>;
 
 	broadcast<T extends keyof EventSignatures>(event: T, ...args: Parameters<EventSignatures[T]>): Promise<void>;
 
@@ -20,6 +20,9 @@ export interface IApiService {
 	): Promise<void>;
 
 	broadcastLocal<T extends keyof EventSignatures>(event: T, ...args: Parameters<EventSignatures[T]>): Promise<void>;
+
+	/** Delivers the event to one instance of each service that listens to it, rather than to every instance. */
+	emitToOne<T extends keyof EventSignatures>(event: T, ...args: Parameters<EventSignatures[T]>): Promise<void>;
 
 	nodeList(): Promise<IBrokerNode[]>;
 }

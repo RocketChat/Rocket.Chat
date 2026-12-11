@@ -1,6 +1,20 @@
-import type { IMessage, IRoom, IUser, RoomAdminFieldsType, IUpload, IE2EEMessage, ITeam, IRole } from '@rocket.chat/core-typings';
+import type {
+	ClassificationBannerPayload,
+	IMessage,
+	IRoom,
+	IRoomAbacRedaction,
+	IUser,
+	RoomAdminFieldsType,
+	IUpload,
+	IE2EEMessage,
+	ITeam,
+	ISubscription,
+	RequiredField,
+	MessageTypesValues,
+} from '@rocket.chat/core-typings';
 
-import { ajv } from './Ajv';
+import { ajv, ajvQuery } from './Ajv';
+import { paginationQueryProperties } from './pagination';
 import type { PaginatedRequest } from '../helpers/PaginatedRequest';
 import type { PaginatedResult } from '../helpers/PaginatedResult';
 
@@ -17,7 +31,7 @@ const RoomsAutoCompleteChannelAndPrivateSchema = {
 	additionalProperties: false,
 };
 
-export const isRoomsAutoCompleteChannelAndPrivateProps = ajv.compile<RoomsAutoCompleteChannelAndPrivateProps>(
+export const isRoomsAutoCompleteChannelAndPrivateProps = ajvQuery.compile<RoomsAutoCompleteChannelAndPrivateProps>(
 	RoomsAutoCompleteChannelAndPrivateSchema,
 );
 
@@ -29,14 +43,7 @@ const RoomsAutocompleteChannelAndPrivateWithPaginationSchema = {
 		selector: {
 			type: 'string',
 		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
@@ -50,11 +57,12 @@ const RoomsAutocompleteChannelAndPrivateWithPaginationSchema = {
 	additionalProperties: false,
 };
 
-export const isRoomsAutocompleteChannelAndPrivateWithPaginationProps = ajv.compile<RoomsAutocompleteChannelAndPrivateWithPaginationProps>(
-	RoomsAutocompleteChannelAndPrivateWithPaginationSchema,
-);
+export const isRoomsAutocompleteChannelAndPrivateWithPaginationProps =
+	ajvQuery.compile<RoomsAutocompleteChannelAndPrivateWithPaginationProps>(RoomsAutocompleteChannelAndPrivateWithPaginationSchema);
 
-type RoomsAutocompleteAvailableForTeamsProps = { name: string };
+type RoomsAutocompleteAvailableForTeamsProps = { name?: string };
+
+export type RoomAvailableForTeams = Pick<IRoom, '_id' | 'fname' | 'name' | 't' | 'avatarETag' | 'prid'> & { hasAbacAttributes: boolean };
 
 const RoomsAutocompleteAvailableForTeamsSchema = {
 	type: 'object',
@@ -63,11 +71,11 @@ const RoomsAutocompleteAvailableForTeamsSchema = {
 			type: 'string',
 		},
 	},
-	required: ['name'],
+	required: [],
 	additionalProperties: false,
 };
 
-export const isRoomsAutocompleteAvailableForTeamsProps = ajv.compile<RoomsAutocompleteAvailableForTeamsProps>(
+export const isRoomsAutocompleteAvailableForTeamsProps = ajvQuery.compile<RoomsAutocompleteAvailableForTeamsProps>(
 	RoomsAutocompleteAvailableForTeamsSchema,
 );
 
@@ -84,13 +92,12 @@ const RoomsAutocompleteAdminRoomsPayloadSchema = {
 	additionalProperties: false,
 };
 
-export const isRoomsAutocompleteAdminRoomsPayload = ajv.compile<RoomsAutocompleteAdminRoomsPayload>(
+export const isRoomsAutocompleteAdminRoomsPayload = ajvQuery.compile<RoomsAutocompleteAdminRoomsPayload>(
 	RoomsAutocompleteAdminRoomsPayloadSchema,
 );
 
 type BaseRoomsProps = { roomId: string } | { roomName: string };
 type RoomsInfoProps = BaseRoomsProps;
-type RoomsLeaveProps = BaseRoomsProps;
 
 const RoomsInfoSchema = {
 	oneOf: [
@@ -140,6 +147,10 @@ const RoomsCreateDiscussionSchema = {
 			nullable: true,
 		},
 		t_name: {
+			type: 'string',
+			nullable: true,
+		},
+		topic: {
 			type: 'string',
 			nullable: true,
 		},
@@ -263,9 +274,11 @@ const RoomsExportSchema = {
 
 export const isRoomsExportProps = ajv.compile<RoomsExportProps>(RoomsExportSchema);
 
+type AdminRoomType = 'c' | 'd' | 'p' | 'l' | 'discussions' | 'teams';
+
 type RoomsAdminRoomsProps = PaginatedRequest<{
 	filter?: string;
-	types?: string[];
+	types?: AdminRoomType[];
 }>;
 
 const RoomsAdminRoomsSchema = {
@@ -279,17 +292,11 @@ const RoomsAdminRoomsSchema = {
 			type: 'array',
 			items: {
 				type: 'string',
+				enum: ['c', 'd', 'p', 'l', 'discussions', 'teams'],
 			},
 			nullable: true,
 		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 			nullable: true,
@@ -303,7 +310,7 @@ const RoomsAdminRoomsSchema = {
 	additionalProperties: false,
 };
 
-export const isRoomsAdminRoomsProps = ajv.compile<RoomsAdminRoomsProps>(RoomsAdminRoomsSchema);
+export const isRoomsAdminRoomsProps = ajvQuery.compile<RoomsAdminRoomsProps>(RoomsAdminRoomsSchema);
 
 type RoomsAdminRoomsGetRoomProps = { rid?: string };
 
@@ -319,7 +326,7 @@ const RoomsAdminRoomsGetRoomSchema = {
 	additionalProperties: false,
 };
 
-export const isRoomsAdminRoomsGetRoomProps = ajv.compile<RoomsAdminRoomsGetRoomProps>(RoomsAdminRoomsGetRoomSchema);
+export const isRoomsAdminRoomsGetRoomProps = ajvQuery.compile<RoomsAdminRoomsGetRoomProps>(RoomsAdminRoomsGetRoomSchema);
 
 type RoomsChangeArchivationStateProps = { rid: string; action?: string };
 
@@ -348,14 +355,17 @@ type RoomsSaveRoomSettingsProps = {
 	roomTopic?: string;
 	roomAnnouncement?: string;
 	roomDescription?: string;
+	roomCustomFields?: Record<string, any>;
 	roomType?: IRoom['t'];
 	readOnly?: boolean;
 	reactWhenReadOnly?: boolean;
+	systemMessages?: MessageTypesValues[];
 	default?: boolean;
+	joinCode?: string;
 	encrypted?: boolean;
 	favorite?: {
-		defaultValue?: boolean;
-		favorite?: boolean;
+		defaultValue: boolean;
+		favorite: boolean;
 	};
 	retentionEnabled?: boolean;
 	retentionMaxAge?: number;
@@ -395,6 +405,10 @@ const RoomsSaveRoomSettingsSchema = {
 			type: 'string',
 			nullable: true,
 		},
+		roomCustomFields: {
+			type: 'object',
+			nullable: true,
+		},
 		roomType: {
 			type: 'string',
 			nullable: true,
@@ -407,8 +421,17 @@ const RoomsSaveRoomSettingsSchema = {
 			type: 'boolean',
 			nullable: true,
 		},
+		systemMessages: {
+			type: 'array',
+			items: { type: 'string' },
+			nullable: true,
+		},
 		default: {
 			type: 'boolean',
+			nullable: true,
+		},
+		joinCode: {
+			type: 'string',
 			nullable: true,
 		},
 		encrypted: {
@@ -420,13 +443,12 @@ const RoomsSaveRoomSettingsSchema = {
 			properties: {
 				defaultValue: {
 					type: 'boolean',
-					nullable: true,
 				},
 				favorite: {
 					type: 'boolean',
-					nullable: true,
 				},
 			},
+			required: ['defaultValue', 'favorite'],
 			nullable: true,
 		},
 		retentionEnabled: { type: 'boolean', nullable: true },
@@ -457,7 +479,7 @@ const GETRoomsNameExistsSchema = {
 	additionalProperties: false,
 };
 
-export const isGETRoomsNameExists = ajv.compile<GETRoomsNameExists>(GETRoomsNameExistsSchema);
+export const isGETRoomsNameExists = ajvQuery.compile<GETRoomsNameExists>(GETRoomsNameExistsSchema);
 
 type RoomsIsMemberProps = { roomId: string } & ({ username: string } | { userId: string });
 
@@ -468,20 +490,23 @@ const RoomsIsMemberPropsSchema = {
 		userId: { type: 'string', minLength: 1 },
 		username: { type: 'string', minLength: 1 },
 	},
-	oneOf: [{ required: ['roomId', 'userId'] }, { required: ['roomId', 'username'] }],
+	oneOf: [
+		{ type: 'object', required: ['roomId', 'userId'] },
+		{ type: 'object', required: ['roomId', 'username'] },
+	],
 	additionalProperties: false,
 };
 
-export const isRoomsIsMemberProps = ajv.compile<RoomsIsMemberProps>(RoomsIsMemberPropsSchema);
+export const isRoomsIsMemberProps = ajvQuery.compile<RoomsIsMemberProps>(RoomsIsMemberPropsSchema);
 
 export type Notifications = {
-	disableNotifications: string;
-	muteGroupMentions: string;
-	hideUnreadStatus: string;
-	desktopNotifications: string;
-	audioNotificationValue: string;
-	mobilePushNotifications: string;
-	emailNotifications: string;
+	disableNotifications?: string;
+	muteGroupMentions?: string;
+	hideUnreadStatus?: string;
+	desktopNotifications?: string;
+	audioNotificationValue?: string;
+	mobilePushNotifications?: string;
+	emailNotifications?: string;
 };
 
 type RoomsGetDiscussionsProps = PaginatedRequest<BaseRoomsProps>;
@@ -523,9 +548,108 @@ const RoomsMuteUnmuteUserSchema = {
 };
 
 export const isRoomsMuteUnmuteUserProps = ajv.compile<RoomsMuteUnmuteUser>(RoomsMuteUnmuteUserSchema);
+
+type RoomsBanUserProps = { userId: string; roomId: string } | { username: string; roomId: string };
+
+const RoomsBanUserSchema = {
+	type: 'object',
+	oneOf: [
+		{
+			properties: {
+				userId: {
+					type: 'string',
+					minLength: 1,
+				},
+				roomId: {
+					type: 'string',
+					minLength: 1,
+				},
+			},
+			required: ['userId', 'roomId'],
+			additionalProperties: false,
+		},
+		{
+			properties: {
+				username: {
+					type: 'string',
+					minLength: 1,
+				},
+				roomId: {
+					type: 'string',
+					minLength: 1,
+				},
+			},
+			required: ['username', 'roomId'],
+			additionalProperties: false,
+		},
+	],
+};
+
+export const isRoomsBanUserProps = ajv.compile<RoomsBanUserProps>(RoomsBanUserSchema);
+
+type RoomsUnbanUserProps = { userId: string; roomId: string } | { username: string; roomId: string };
+
+const RoomsUnbanUserSchema = {
+	type: 'object',
+	oneOf: [
+		{
+			properties: {
+				userId: {
+					type: 'string',
+					minLength: 1,
+				},
+				roomId: {
+					type: 'string',
+					minLength: 1,
+				},
+			},
+			required: ['userId', 'roomId'],
+			additionalProperties: false,
+		},
+		{
+			properties: {
+				username: {
+					type: 'string',
+					minLength: 1,
+				},
+				roomId: {
+					type: 'string',
+					minLength: 1,
+				},
+			},
+			required: ['username', 'roomId'],
+			additionalProperties: false,
+		},
+	],
+};
+
+export const isRoomsUnbanUserProps = ajv.compile<RoomsUnbanUserProps>(RoomsUnbanUserSchema);
+
+type RoomsBannedUsersProps = { roomId: string; count?: number; offset?: number };
+
+const RoomsBannedUsersSchema = {
+	type: 'object',
+	properties: {
+		roomId: {
+			type: 'string',
+			minLength: 1,
+		},
+		...paginationQueryProperties,
+	},
+	required: ['roomId'],
+	additionalProperties: false,
+};
+
+export const isRoomsBannedUsersProps = ajvQuery.compile<RoomsBannedUsersProps>(RoomsBannedUsersSchema);
+
 export type RoomsImagesProps = {
 	roomId: string;
 	startingFromId?: string;
+	/**
+	 * `older` (default): the starting image and the ones uploaded before it, newest first.
+	 * `newer`: the images uploaded after the starting image, oldest first.
+	 */
+	direction?: 'older' | 'newer';
 	count?: number;
 	offset?: number;
 };
@@ -539,20 +663,18 @@ const roomsImagesPropsSchema = {
 			type: 'string',
 			nullable: true,
 		},
-		count: {
-			type: 'number',
+		direction: {
+			type: 'string',
+			enum: ['older', 'newer'],
 			nullable: true,
 		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 	},
 	required: ['roomId'],
 	additionalProperties: false,
 };
 
-export const isRoomsImagesProps = ajv.compile<RoomsImagesProps>(roomsImagesPropsSchema);
+export const isRoomsImagesProps = ajvQuery.compile<RoomsImagesProps>(roomsImagesPropsSchema);
 
 export type RoomsCleanHistoryProps = {
 	roomId: IRoom['_id'];
@@ -564,6 +686,7 @@ export type RoomsCleanHistoryProps = {
 	users?: IUser['username'][];
 	limit?: number;
 	ignoreDiscussion?: boolean;
+	ignoreDiscussionOrigin?: boolean;
 	ignoreThreads?: boolean;
 };
 
@@ -600,6 +723,9 @@ const roomsCleanHistorySchema = {
 		ignoreDiscussion: {
 			type: 'boolean',
 		},
+		ignoreDiscussionOrigin: {
+			type: 'boolean',
+		},
 		ignoreThreads: {
 			type: 'boolean',
 		},
@@ -628,6 +754,45 @@ const roomsOpenSchema = {
 
 export const isRoomsOpenProps = ajv.compile<RoomsOpenProps>(roomsOpenSchema);
 
+export type RoomsJoinProps = { roomId: string; joinCode?: string } | { roomName: string; joinCode?: string };
+
+const roomsJoinSchema = {
+	oneOf: [
+		{
+			type: 'object',
+			properties: {
+				roomId: {
+					type: 'string',
+					minLength: 1,
+				},
+				joinCode: {
+					type: 'string',
+					nullable: true,
+				},
+			},
+			required: ['roomId'],
+			additionalProperties: false,
+		},
+		{
+			type: 'object',
+			properties: {
+				roomName: {
+					type: 'string',
+					minLength: 1,
+				},
+				joinCode: {
+					type: 'string',
+					nullable: true,
+				},
+			},
+			required: ['roomName'],
+			additionalProperties: false,
+		},
+	],
+};
+
+export const isRoomsJoinProps = ajv.compile<RoomsJoinProps>(roomsJoinSchema);
+
 type MembersOrderedByRoleProps = {
 	roomId?: IRoom['_id'];
 	roomName?: IRoom['name'];
@@ -638,6 +803,7 @@ type MembersOrderedByRoleProps = {
 export type RoomsMembersOrderedByRoleProps = PaginatedRequest<MembersOrderedByRoleProps>;
 
 const membersOrderedByRoleRolePropsSchema = {
+	type: 'object',
 	properties: {
 		roomId: {
 			type: 'string',
@@ -654,21 +820,19 @@ const membersOrderedByRoleRolePropsSchema = {
 		filter: {
 			type: 'string',
 		},
-		count: {
-			type: 'integer',
-		},
-		offset: {
-			type: 'integer',
-		},
+		...paginationQueryProperties,
 		sort: {
 			type: 'string',
 		},
 	},
-	oneOf: [{ required: ['roomId'] }, { required: ['roomName'] }],
+	oneOf: [
+		{ type: 'object', required: ['roomId'] },
+		{ type: 'object', required: ['roomName'] },
+	],
 	additionalProperties: false,
 };
 
-export const isRoomsMembersOrderedByRoleProps = ajv.compile<RoomsMembersOrderedByRoleProps>(membersOrderedByRoleRolePropsSchema);
+export const isRoomsMembersOrderedByRoleProps = ajvQuery.compile<RoomsMembersOrderedByRoleProps>(membersOrderedByRoleRolePropsSchema);
 
 type RoomsHideProps = {
 	roomId: string;
@@ -688,6 +852,44 @@ const roomsHideSchema = {
 
 export const isRoomsHideProps = ajv.compile<RoomsHideProps>(roomsHideSchema);
 
+type RoomsInviteProps = {
+	roomId: string;
+	action: 'accept' | 'reject';
+};
+
+const roomsInvitePropsSchema = {
+	type: 'object',
+	properties: {
+		roomId: {
+			type: 'string',
+			minLength: 1,
+		},
+		action: {
+			type: 'string',
+			enum: ['accept', 'reject'],
+		},
+	},
+	required: ['roomId', 'action'],
+	additionalProperties: false,
+};
+
+export const isRoomsInviteProps = ajv.compile<RoomsInviteProps>(roomsInvitePropsSchema);
+
+export type RoomsMediaConfirmProps = {
+	description?: string;
+	avatar?: string;
+	emoji?: string;
+	alias?: string;
+	groupable?: boolean;
+	msg?: string;
+	tmid?: string;
+	customFields?: string;
+	t?: IMessage['t'];
+	content?: IE2EEMessage['content'];
+	fileName?: string;
+	fileContent?: IE2EEMessage['content'];
+};
+
 export type RoomsEndpoints = {
 	'/v1/rooms.autocomplete.channelAndPrivate': {
 		GET: (params: RoomsAutoCompleteChannelAndPrivateProps) => {
@@ -704,7 +906,7 @@ export type RoomsEndpoints = {
 
 	'/v1/rooms.autocomplete.availableForTeams': {
 		GET: (params: RoomsAutocompleteAvailableForTeamsProps) => {
-			items: IRoom[];
+			items: RoomAvailableForTeams[];
 		};
 	};
 	'/v1/rooms.autocomplete.adminRooms': {
@@ -715,99 +917,61 @@ export type RoomsEndpoints = {
 
 	'/v1/rooms.info': {
 		GET: (params: RoomsInfoProps) => {
-			room: IRoom | undefined;
-			parent?: Pick<IRoom, '_id' | 'name' | 'fname' | 't' | 'prid' | 'u' | 'sidepanel'>;
+			room: IRoom | null;
+			parent?: Pick<IRoom, '_id' | 'name' | 'fname' | 't' | 'prid' | 'u'>;
 			team?: Pick<ITeam, 'name' | 'roomId' | 'type' | '_id'>;
+			classificationBanner?: ClassificationBannerPayload;
+			abacRequiredAttributes?: string[];
 		};
 	};
 
 	'/v1/rooms.cleanHistory': {
-		POST: (params: RoomsCleanHistoryProps) => { _id: IRoom['_id']; count: number; success: boolean };
+		POST: (params: RoomsCleanHistoryProps) => { _id: string; count: number };
 	};
 
 	'/v1/rooms.createDiscussion': {
 		POST: (params: RoomsCreateDiscussionProps) => {
-			discussion: IRoom & { rid: IRoom['_id'] };
+			discussion: IRoom;
 		};
 	};
 
 	'/v1/rooms.export': {
-		POST: (params: RoomsExportProps) => {
-			missing?: string[];
-			success: boolean;
-		} | void;
+		POST: (params: RoomsExportProps) => void | { missing: string[] };
 	};
 
 	'/v1/rooms.adminRooms': {
-		GET: (params: RoomsAdminRoomsProps) => PaginatedResult<{ rooms: Pick<IRoom, RoomAdminFieldsType>[] }>;
+		GET: (params: RoomsAdminRoomsProps) => PaginatedResult<{ rooms: Array<Pick<IRoom, RoomAdminFieldsType> & IRoomAbacRedaction> }>;
 	};
 
 	'/v1/rooms.adminRooms.getRoom': {
-		GET: (params: RoomsAdminRoomsGetRoomProps) => Pick<IRoom, RoomAdminFieldsType>;
+		GET: (params: RoomsAdminRoomsGetRoomProps) => Pick<IRoom, RoomAdminFieldsType> & IRoomAbacRedaction;
+	};
+
+	'/v1/rooms.adminRooms.privateRooms': {
+		GET: (params: { filter?: string; offset?: number; count?: number; sort?: string }) => {
+			rooms: Array<Pick<IRoom, RoomAdminFieldsType> & IRoomAbacRedaction>;
+			count: number;
+			offset: number;
+			total: number;
+		};
 	};
 
 	'/v1/rooms.saveRoomSettings': {
-		POST: (params: RoomsSaveRoomSettingsProps) => {
-			success: boolean;
-			rid: string;
-		};
+		POST: (params: RoomsSaveRoomSettingsProps) => { rid: string; success: boolean };
 	};
 
 	'/v1/rooms.changeArchivationState': {
-		POST: (params: RoomsChangeArchivationStateProps) => {
-			success: boolean;
-		};
-	};
-
-	'/v1/rooms.upload/:rid': {
-		POST: (params: {
-			file: File;
-			description?: string;
-			avatar?: string;
-			emoji?: string;
-			alias?: string;
-			groupable?: boolean;
-			msg?: string;
-			tmid?: string;
-			customFields?: string;
-		}) => { message: IMessage | null };
+		POST: (params: RoomsChangeArchivationStateProps) => void;
 	};
 
 	'/v1/rooms.media/:rid': {
-		POST: (params: { file: File }) => { file: { url: string } };
+		POST: (params: { file: File }) => { file: { _id: string; url?: string } };
 	};
 
 	'/v1/rooms.mediaConfirm/:rid/:fileId': {
-		POST: (params: {
-			description?: string;
-			avatar?: string;
-			emoji?: string;
-			alias?: string;
-			groupable?: boolean;
-			msg?: string;
-			tmid?: string;
-			customFields?: string;
-			t?: IMessage['t'];
-			content?: IE2EEMessage['content'];
-		}) => { message: IMessage | null };
-	};
-
-	'/v1/rooms.saveNotification': {
-		POST: (params: { roomId: string; notifications: Notifications }) => void;
-	};
-
-	'/v1/rooms.favorite': {
-		POST: (
-			params:
-				| {
-						roomId: string;
-						favorite: boolean;
-				  }
-				| {
-						roomName: string;
-						favorite: boolean;
-				  },
-		) => void;
+		POST: (params: RoomsMediaConfirmProps) => {
+			message: IMessage | null;
+		};
 	};
 
 	'/v1/rooms.nameExists': {
@@ -827,8 +991,12 @@ export type RoomsEndpoints = {
 		};
 	};
 
-	'/v1/rooms.leave': {
-		POST: (params: RoomsLeaveProps) => void;
+	'/v1/rooms.saveNotification': {
+		POST: (params: { roomId: string; notifications: Record<string, string> }) => { success: boolean };
+	};
+
+	'/v1/rooms.saveDraft': {
+		POST: (params: { rid: IRoom['_id']; draft: string; tmid?: IMessage['_id'] }) => void;
 	};
 
 	'/v1/rooms.getDiscussions': {
@@ -849,6 +1017,24 @@ export type RoomsEndpoints = {
 		POST: (params: RoomsMuteUnmuteUser) => void;
 	};
 
+	'/v1/rooms.banUser': {
+		POST: (params: RoomsBanUserProps) => void;
+	};
+
+	'/v1/rooms.unbanUser': {
+		POST: (params: RoomsUnbanUserProps) => void;
+	};
+
+	'/v1/rooms.bannedUsers': {
+		GET: (params: RoomsBannedUsersProps) => {
+			success: true;
+			bannedUsers: RequiredField<Pick<IUser, '_id' | 'username' | 'name'>, '_id' | 'username'>[];
+			count: number;
+			offset: number;
+			total: number;
+		};
+	};
+
 	'/v1/rooms.images': {
 		GET: (params: RoomsImagesProps) => PaginatedResult<{
 			files: IUpload[];
@@ -859,13 +1045,97 @@ export type RoomsEndpoints = {
 		POST: (params: RoomsOpenProps) => void;
 	};
 
+	'/v1/rooms.join': {
+		POST: (params: RoomsJoinProps) => {
+			room: IRoom;
+		};
+	};
+
 	'/v1/rooms.membersOrderedByRole': {
 		GET: (params: RoomsMembersOrderedByRoleProps) => PaginatedResult<{
-			members: (IUser & { roles?: IRole['_id'][] })[];
+			members: (IUser & { subscription: Pick<ISubscription, '_id' | 'status' | 'ts' | 'roles'> })[];
 		}>;
 	};
 
 	'/v1/rooms.hide': {
 		POST: (params: RoomsHideProps) => void;
 	};
+
+	'/v1/rooms.roles': {
+		GET: (params: { rid: string }) => {
+			roles: { rid: IRoom['_id']; u: { _id: string; username: string; name?: string }; roles: string[] }[];
+		};
+	};
+
+	'/v1/rooms.invite': {
+		POST: (params: RoomsInviteProps) => void;
+	};
+
+	'/v1/rooms.favorite': {
+		POST: (params: { roomId: string; favorite: boolean } | { roomName: string; favorite: boolean }) => void;
+	};
+
+	'/v1/rooms.leave': {
+		POST: (params: { roomId: string } | { roomName: string }) => void;
+	};
+
+	'/v1/rooms.history': {
+		GET: (params: RoomsHistoryProps) => {
+			messages: IMessage[];
+			cursor: { next: string | null; previous: string | null };
+			firstUnread?: IMessage;
+			unreadNotLoaded?: number;
+		};
+	};
 };
+
+export type RoomsHistoryProps = {
+	roomId: IRoom['_id'];
+	next?: string;
+	previous?: string;
+	aroundId?: IMessage['_id'];
+	lastSeen?: string;
+	count?: number;
+	showThreadMessages?: boolean;
+};
+
+const RoomsHistorySchema = {
+	type: 'object',
+	properties: {
+		roomId: {
+			type: 'string',
+			minLength: 1,
+		},
+		next: {
+			type: 'string',
+			nullable: true,
+		},
+		previous: {
+			type: 'string',
+			nullable: true,
+		},
+		aroundId: {
+			type: 'string',
+			minLength: 1,
+			nullable: true,
+		},
+		lastSeen: {
+			type: 'string',
+			format: 'iso-date-time',
+			nullable: true,
+		},
+		count: {
+			type: 'integer',
+			minimum: 1,
+			nullable: true,
+		},
+		showThreadMessages: {
+			type: 'boolean',
+			nullable: true,
+		},
+	},
+	required: ['roomId'],
+	additionalProperties: false,
+};
+
+export const isRoomsHistoryProps = ajvQuery.compile<RoomsHistoryProps>(RoomsHistorySchema);

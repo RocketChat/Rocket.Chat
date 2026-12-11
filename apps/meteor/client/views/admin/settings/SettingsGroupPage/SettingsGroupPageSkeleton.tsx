@@ -1,23 +1,23 @@
-import { Accordion, Box, Skeleton } from '@rocket.chat/fuselage';
-import { useMemo } from 'react';
+import { Accordion, Skeleton, Text } from '@rocket.chat/fuselage';
+import { Page, PageHeader, PageContent } from '@rocket.chat/ui-client';
 
-import { Page, PageHeader, PageContent } from '../../../../components/Page';
+import ContentColumn from '../../../../components/ContentColumn';
 import SettingsSectionSkeleton from '../SettingsSection/SettingsSectionSkeleton';
 
 const SettingsGroupPageSkeleton = () => (
 	<Page>
-		<PageHeader title={<Skeleton style={{ width: '20rem' }} />} />
+		<PageHeader title={<Skeleton width='20rem' />} />
 		<PageContent>
-			<Box style={useMemo(() => ({ margin: '0 auto', width: '100%', maxWidth: '590px' }), [])}>
-				<Box is='p' color='hint' fontScale='p2'>
+			<ContentColumn>
+				<Text is='p' color='hint' fontScale='p2'>
 					<Skeleton />
 					<Skeleton />
 					<Skeleton width='75%' />
-				</Box>
+				</Text>
 				<Accordion>
 					<SettingsSectionSkeleton />
 				</Accordion>
-			</Box>
+			</ContentColumn>
 		</PageContent>
 	</Page>
 );

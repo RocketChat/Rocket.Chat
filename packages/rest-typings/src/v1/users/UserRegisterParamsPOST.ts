@@ -1,8 +1,4 @@
-import Ajv from 'ajv';
-
-const ajv = new Ajv({
-	coerceTypes: true,
-});
+import { ajv } from '../Ajv';
 
 export type UserRegisterParamsPOST = {
 	username: string;
@@ -30,6 +26,7 @@ const UserRegisterParamsPostSchema = {
 		},
 		pass: {
 			type: 'string',
+			maxLength: 256,
 		},
 		secret: {
 			type: 'string',

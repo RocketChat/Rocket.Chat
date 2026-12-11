@@ -1,69 +1,68 @@
-import { Button, Throbber } from '@rocket.chat/fuselage';
+import { Button, Throbber, type ButtonProps } from '@rocket.chat/fuselage';
 import * as UiKit from '@rocket.chat/ui-kit';
-import type { MouseEventHandler, ReactElement } from 'react';
+import type { MouseEventHandler } from 'react';
 
 import { useUiKitState } from '../hooks/useUiKitState';
 import type { BlockProps } from '../utils/BlockProps';
 
-type ButtonElementProps = BlockProps<UiKit.ButtonElement>;
+export type ButtonElementProps = BlockProps<UiKit.ButtonElement>;
 
-const ButtonElement = ({
-  block,
-  context,
-  surfaceRenderer,
-}: ButtonElementProps): ReactElement => {
-  const [{ loading }, action] = useUiKitState(block, context);
-  const { style, url, text, value, secondary } = block;
+const getVariant = (style: UiKit.ButtonElement['style'], secondary: boolean | undefined): ButtonProps['variant'] => {
+	if (style === 'primary') {
+		return 'primary';
+	}
 
-  const handleClick: MouseEventHandler = (e) => {
-    action({ target: e.currentTarget });
-  };
+	if (style === 'success' || style === 'warning' || style === 'danger') {
+		return secondary ? `secondary-${style}` : style;
+	}
 
-  if (url) {
-    return (
-      <Button
-        is='a'
-        target='_blank'
-        small
-        minWidth='4ch'
-        disabled={loading}
-        href={url}
-        primary={style === 'primary'}
-        danger={style === 'danger'}
-        success={style === 'success'}
-        warning={style === 'warning'}
-        secondary={secondary}
-        onClick={handleClick}
-      >
-        {loading ? (
-          <Throbber />
-        ) : (
-          surfaceRenderer.renderTextObject(text, 0, UiKit.BlockContext.NONE)
-        )}
-      </Button>
-    );
-  }
+	return secondary ? 'secondary' : undefined;
+};
 
-  return (
-    <Button
-      small
-      minWidth='4ch'
-      disabled={loading}
-      primary={style === 'primary'}
-      danger={style === 'danger'}
-      success={style === 'success'}
-      warning={style === 'warning'}
-      secondary={secondary}
-      value={value}
-      onClick={handleClick}
-    >
-      {loading ? (
-        <Throbber />
-      ) : (
-        surfaceRenderer.renderTextObject(text, 0, UiKit.BlockContext.NONE)
-      )}
-    </Button>
-  );
+const ButtonElement = ({ block, context, surfaceRenderer }: ButtonElementProps) => {
+	const [{ loading }, action] = useUiKitState(block, context);
+	const { style, url, text, value, secondary } = block;
+	const variant = getVariant(style, secondary);
+
+	const handleClick: MouseEventHandler = (e) => {
+		const opensUrl = Boolean(block.confirm && url && UiKit.isSafeUrl(url));
+		if (opensUrl) {
+			e.preventDefault();
+		}
+		void action({ target: e.currentTarget, onConfirmed: opensUrl ? () => window.open(url, '_blank', 'noopener') : undefined });
+	};
+
+	if (url && UiKit.isSafeUrl(url)) {
+		return (
+			<Button
+				is='a'
+				target='_blank'
+				size='small'
+				compact
+				aria-label={block.accessibility_label}
+				disabled={loading}
+				href={url}
+				variant={variant}
+				onClick={handleClick}
+			>
+				{loading ? <Throbber /> : surfaceRenderer.renderTextObject(text, 0, UiKit.BlockContext.NONE)}
+			</Button>
+		);
+	}
+
+	return (
+		<Button
+			size='small'
+			compact
+			aria-label={block.accessibility_label}
+			disabled={loading}
+			variant={variant}
+			value={value}
+			onClick={handleClick}
+		>
+			{loading ? <Throbber /> : surfaceRenderer.renderTextObject(text, 0, UiKit.BlockContext.NONE)}
+		</Button>
+	);
 };
 
 export default ButtonElement;

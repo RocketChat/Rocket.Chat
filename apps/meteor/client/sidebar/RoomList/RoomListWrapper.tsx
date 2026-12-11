@@ -1,16 +1,29 @@
-import { useMergedRefs } from '@rocket.chat/fuselage-hooks';
-import type { HTMLAttributes, Ref } from 'react';
+import { useMergedRefsV2 } from '@rocket.chat/ui-client';
+import type { ForwardedRef, HTMLAttributes } from 'react';
 import { forwardRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { CustomContainerComponentProps } from 'virtua';
 
 import { useSidebarListNavigation } from './useSidebarListNavigation';
 
-const RoomListWrapper = forwardRef(function RoomListWrapper(props: HTMLAttributes<HTMLDivElement>, ref: Ref<HTMLDivElement>) {
-	const { t } = useTranslation();
-	const { sidebarListRef } = useSidebarListNavigation();
-	const mergedRefs = useMergedRefs(ref, sidebarListRef);
+export type RoomListWrapperProps = CustomContainerComponentProps &
+	Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'style'> & {
+		'data-testid'?: string;
+	};
 
-	return <div role='list' aria-label={t('Channels')} ref={mergedRefs} {...props} />;
+const RoomListWrapper = forwardRef(function RoomListWrapper(
+	{ children, style, 'data-testid': dataTestId, ...props }: RoomListWrapperProps,
+	ref: ForwardedRef<HTMLDivElement>,
+) {
+	const { t } = useTranslation();
+	const sidebarListRef = useSidebarListNavigation();
+	const mergedRefs = useMergedRefsV2(ref, sidebarListRef);
+
+	return (
+		<div role='list' aria-label={t('Channels')} {...props} data-testid={dataTestId ?? 'virtuoso-item-list'} ref={mergedRefs} style={style}>
+			{children}
+		</div>
+	);
 });
 
 export default RoomListWrapper;

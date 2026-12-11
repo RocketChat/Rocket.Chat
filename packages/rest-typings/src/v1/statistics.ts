@@ -1,30 +1,25 @@
 import type { IStats } from '@rocket.chat/core-typings';
-import Ajv from 'ajv';
 
+import { ajv } from './Ajv';
+import { paginationQueryProperties } from './pagination';
 import type { PaginatedRequest } from '../helpers/PaginatedRequest';
-
-type OTREnded = { rid: string };
 
 type SlashCommand = { command: string };
 
 type SettingsCounter = { settingsId: string };
 
-export type TelemetryMap = { otrStats: OTREnded; slashCommandsStats: SlashCommand; updateCounter: SettingsCounter };
+export type TelemetryMap = { slashCommandsStats: SlashCommand; updateCounter: SettingsCounter };
 
 export type TelemetryEvents = keyof TelemetryMap;
 
 type Param = {
 	eventName: TelemetryEvents;
 	timestamp?: number;
-} & (OTREnded | SlashCommand | SettingsCounter);
+} & (SlashCommand | SettingsCounter);
 
 type TelemetryPayload = {
 	params: Param[];
 };
-
-const ajv = new Ajv({
-	coerceTypes: true,
-});
 
 type StatisticsProps = { refresh?: 'true' | 'false' };
 
@@ -42,28 +37,13 @@ const StatisticsSchema = {
 
 export const isStatisticsProps = ajv.compile<StatisticsProps>(StatisticsSchema);
 
-type StatisticsListProps = PaginatedRequest<{ fields?: string }>;
+type StatisticsListProps = PaginatedRequest<Record<never, never>>;
 
 const StatisticsListSchema = {
 	type: 'object',
 	properties: {
-		fields: {
-			type: 'string',
-			nullable: true,
-		},
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
-			type: 'string',
-			nullable: true,
-		},
-		query: {
 			type: 'string',
 			nullable: true,
 		},
@@ -73,6 +53,27 @@ const StatisticsListSchema = {
 };
 
 export const isStatisticsListProps = ajv.compile<StatisticsListProps>(StatisticsListSchema);
+
+const TelemetryPayloadSchema = {
+	type: 'object',
+	properties: {
+		params: {
+			type: 'array',
+			items: {
+				type: 'object',
+				properties: {
+					eventName: { type: 'string' },
+					timestamp: { type: 'number', nullable: true },
+				},
+				required: ['eventName'],
+			},
+		},
+	},
+	required: ['params'],
+	additionalProperties: false,
+};
+
+export const isTelemetryPayload = ajv.compile<TelemetryPayload>(TelemetryPayloadSchema);
 
 export type StatisticsEndpoints = {
 	'/v1/statistics': {

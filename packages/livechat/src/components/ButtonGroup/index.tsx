@@ -2,8 +2,8 @@ import type { ComponentChildren } from 'preact';
 import { cloneElement, isValidElement, toChildArray } from 'preact';
 import { memo } from 'preact/compat';
 
+import styles from './styles.module.scss';
 import { createClassName } from '../../helpers/createClassName';
-import styles from './styles.scss';
 
 export const ButtonGroup = memo(({ children, full = false }: { children: ComponentChildren; full?: boolean }) => (
 	<div className={createClassName(styles, 'button-group', { full })}>

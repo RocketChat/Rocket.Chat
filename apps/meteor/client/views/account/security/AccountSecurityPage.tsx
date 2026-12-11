@@ -1,19 +1,21 @@
-import { Box, Accordion, AccordionItem, ButtonGroup, Button } from '@rocket.chat/fuselage';
-import { useSetting, useTranslation, useUser } from '@rocket.chat/ui-contexts';
+import { Accordion, AccordionItem, ButtonGroup, Button, Callout, Stack } from '@rocket.chat/fuselage';
+import { Page, PageHeader, PageScrollableContentWithShadow, PageFooter } from '@rocket.chat/ui-client';
+import { useSetting, useUser } from '@rocket.chat/ui-contexts';
 import { useId } from 'react';
-import type { ReactElement } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import ChangePassword from './ChangePassword';
 import EndToEnd from './EndToEnd';
 import TwoFactorEmail from './TwoFactorEmail';
 import TwoFactorTOTP from './TwoFactorTOTP';
-import { Page, PageHeader, PageScrollableContentWithShadow, PageFooter } from '../../../components/Page';
+import ContentColumn from '../../../components/ContentColumn';
+import { useRequire2faSetup } from '../../hooks/useRequire2faSetup';
 
 const passwordDefaultValues = { password: '', confirmationPassword: '' };
 
-const AccountSecurityPage = (): ReactElement => {
-	const t = useTranslation();
+const AccountSecurityPage = () => {
+	const { t } = useTranslation();
 	const user = useUser();
 
 	const isEmail2FAAvailableForOAuth = useSetting('Accounts_twoFactorAuthentication_email_available_for_OAuth_users');
@@ -38,15 +40,17 @@ const AccountSecurityPage = (): ReactElement => {
 
 	const passwordFormId = useId();
 
+	const require2faSetup = useRequire2faSetup();
+
 	return (
 		<Page>
 			<PageHeader title={t('Security')} />
 			<PageScrollableContentWithShadow>
-				<Box maxWidth='x600' w='full' alignSelf='center' color='default'>
+				<ContentColumn>
 					{allowPasswordChange && (
 						<FormProvider {...methods}>
 							<Accordion>
-								<AccordionItem title={t('Password')} defaultExpanded>
+								<AccordionItem title={t('Password')} defaultExpanded={!require2faSetup}>
 									<ChangePassword id={passwordFormId} />
 								</AccordionItem>
 							</Accordion>
@@ -54,9 +58,16 @@ const AccountSecurityPage = (): ReactElement => {
 					)}
 					<Accordion>
 						{(twoFactorTOTP || showEmailTwoFactor) && twoFactorEnabled && (
-							<AccordionItem title={t('Two Factor Authentication')}>
-								{twoFactorTOTP && <TwoFactorTOTP />}
-								{showEmailTwoFactor && <TwoFactorEmail />}
+							<AccordionItem defaultExpanded={require2faSetup} title={t('Two Factor Authentication')}>
+								<Stack gap='x24'>
+									{require2faSetup && (
+										<Callout type='warning' title={t('Enable_two-factor_authentication')}>
+											{t('Enable_two-factor_authentication_callout_description')}
+										</Callout>
+									)}
+									{twoFactorTOTP && <TwoFactorTOTP />}
+									{showEmailTwoFactor && <TwoFactorEmail />}
+								</Stack>
 							</AccordionItem>
 						)}
 						{e2eEnabled && (
@@ -70,12 +81,12 @@ const AccountSecurityPage = (): ReactElement => {
 							</AccordionItem>
 						)}
 					</Accordion>
-				</Box>
+				</ContentColumn>
 			</PageScrollableContentWithShadow>
 			<PageFooter isDirty={isDirty}>
 				<ButtonGroup>
 					<Button onClick={() => reset(passwordDefaultValues)}>{t('Cancel')}</Button>
-					<Button form={passwordFormId} primary disabled={!isDirty} type='submit'>
+					<Button form={passwordFormId} variant='primary' disabled={!isDirty} type='submit'>
 						{t('Save_changes')}
 					</Button>
 				</ButtonGroup>

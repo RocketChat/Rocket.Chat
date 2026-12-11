@@ -1,18 +1,13 @@
+import { Info } from '../rocketchat.info';
+import { installDesktopRequire } from './lib/desktopRequire';
+import './meteor/startup';
+import './lib/sdk/ddpSdk';
 import './serviceWorker';
-import './startup/accounts';
 
-import { FlowRouter } from 'meteor/kadira:flow-router';
+installDesktopRequire(window, Info);
 
-FlowRouter.wait();
-
-FlowRouter.notFound = {
-	action: () => undefined,
-};
-
-import('./polyfills')
-	.then(() => import('./meteorOverrides'))
-	.then(() => import('./ecdh'))
-	.then(() => import('./importPackages'))
+import('./meteor/login')
 	.then(() => import('./startup'))
-	.then(() => import('./omnichannel'))
-	.then(() => Promise.all([import('./views/admin'), import('./views/marketplace'), import('./views/account')]));
+	.then(() =>
+		Promise.all([import('./views/omnichannel'), import('./views/admin'), import('./views/marketplace'), import('./views/account')]),
+	);

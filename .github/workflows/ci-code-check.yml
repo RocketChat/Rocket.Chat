@@ -6,16 +6,17 @@ on:
       node-version:
         required: true
         type: string
-      deno-version:
-        required: true
-        type: string
 
 env:
   TOOL_NODE_FLAGS: ${{ vars.TOOL_NODE_FLAGS }}
 
+permissions: {}
+
 jobs:
   code-check:
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
 
     name: ${{ matrix.check == 'ts' && 'TypeScript' || 'Code Lint' }}
 
@@ -26,44 +27,41 @@ jobs:
 
     steps:
       - name: Set Swap Space
-        uses: pierotofy/set-swap-space@master
+        uses: pierotofy/set-swap-space@49819abfb41bd9b44fb781159c033dba90353a7c # v1.0.0
         with:
           swap-size-gb: 4
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup NodeJS
         uses: ./.github/actions/setup-node
         with:
           node-version: ${{ inputs.node-version }}
-          deno-version: ${{ inputs.deno-version }}
           cache-modules: true
           install: true
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
-      # - name: Free disk space
-      #   run: |
-      #     sudo apt clean
-      #     docker rmi $(docker image ls -aq)
-      #     df -h
+      - uses: rharkor/caching-for-turbo@2238fae6eb9a9936f92356f54cb3660200d105e7 # v2.5.1
 
-      - uses: rharkor/caching-for-turbo@v1.5
+      - uses: ./.github/actions/restore-packages
 
-      - name: Restore turbo build
-        uses: actions/download-artifact@v4
-        with:
-          name: turbo-build
-          path: .turbo/cache
-      - name: Cache TypeCheck
-        uses: actions/cache@v4
+      - name: Restore TypeScript incremental cache
+        id: restore-typecheck
         if: matrix.check == 'ts'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ./apps/meteor/tsconfig.typecheck.tsbuildinfo
-          key: typecheck-cache-${{ runner.OS }}-${{ hashFiles('yarn.lock') }}-${{ github.event.issue.number }}
+          key: typecheck-cache-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
           restore-keys: |
-            typecheck-cache-${{ runner.OS }}-${{ hashFiles('yarn.lock') }}
-            typecheck-cache-${{ runner.OS }}
-            typecheck-cache
+            typecheck-cache-${{ runner.os }}-
+
+      - name: Cache observability (typecheck)
+        if: matrix.check == 'ts'
+        run: |
+          {
+            echo "### TypeScript incremental cache"
+            echo "- **exact hit**: \`${{ steps.restore-typecheck.outputs.cache-hit }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Install Meteor
         if: matrix.check == 'ts'
@@ -75,7 +73,7 @@ jobs:
           METEOR_TOOL_DIRECTORY=$(dirname "$METEOR_SYMLINK_TARGET")
           set -e
           LAUNCHER=$HOME/.meteor/$METEOR_TOOL_DIRECTORY/scripts/admin/launch-meteor
-          if [ -e $LAUNCHER ]
+          if [ -e "$LAUNCHER" ]
           then
             echo "Cached Meteor bin found, restoring it"
             sudo cp "$LAUNCHER" "/usr/local/bin/meteor"
@@ -88,19 +86,51 @@ jobs:
 
       - name: TS TypeCheck
         if: matrix.check == 'ts'
-        run: yarn turbo run typecheck
+        run: yarn turbo run typecheck --concurrency=5
 
-      - name: Cache eslint
-        uses: actions/cache@v4
-        if: matrix.check == 'lint'
+      - name: Save TypeScript incremental cache
+        if: matrix.check == 'ts' && github.ref == 'refs/heads/develop' && github.event_name == 'push'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ./apps/meteor/.eslintcache
-          key: eslintcache-cache-${{ runner.OS }}-${{ hashFiles('yarn.lock') }}-${{ github.event.issue.number }}
-          restore-keys: |
-            eslintcache-cache-${{ runner.OS }}-${{ hashFiles('yarn.lock') }}
-            eslintcache-cache-${{ runner.OS }}
-            eslintcache-cache
+          path: ./apps/meteor/tsconfig.typecheck.tsbuildinfo
+          key: typecheck-cache-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
+
+      - name: Format
+        if: matrix.check == 'lint'
+        run: yarn format:check
 
       - name: Lint
         if: matrix.check == 'lint'
-        run: yarn lint
+        run: yarn oxlint
+
+      - name: Styling props on Fuselage components
+        if: matrix.check == 'lint'
+        run: node scripts/scan-style-props.mjs --max 0 "$RUNNER_TEMP/style-props-findings.json"
+
+      - name: Raw layout elements in screens
+        if: matrix.check == 'lint'
+        run: node scripts/scan-raw-layout.mjs --max 163 "$RUNNER_TEMP/raw-layout-findings.json"
+
+      - name: Browser reach in screens
+        if: matrix.check == 'lint'
+        run: node scripts/scan-view-isolation.mjs --max 38 --max-hook 23 --max-exempt 103 "$RUNNER_TEMP/view-isolation-findings.json"
+
+      - name: Spacing scale
+        if: matrix.check == 'lint'
+        run: yarn lint:spacing
+
+      - name: Stylelint
+        if: matrix.check == 'lint'
+        run: yarn workspaces foreach -A run stylelint
+
+      - name: Fuselage CSS hacks ratchet
+        if: matrix.check == 'lint'
+        run: yarn workspace @rocket.chat/fuselage verify:css-hacks:check
+
+      - name: Fuselage selector inventory ratchet
+        if: matrix.check == 'lint'
+        run: yarn workspace @rocket.chat/fuselage verify:selectors:check
+
+      - name: i18n check
+        if: matrix.check == 'lint'
+        run: yarn workspace @rocket.chat/i18n run check

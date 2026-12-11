@@ -1,14 +1,14 @@
-import type { IUser, Serialized } from '@rocket.chat/core-typings';
-import { Box, Flex } from '@rocket.chat/fuselage';
+import type { IDirectoryUserResult, IUser, Serialized } from '@rocket.chat/core-typings';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
+import { GenericTableRow, GenericTableCell } from '@rocket.chat/ui-client';
 import type { KeyboardEvent, MouseEvent } from 'react';
 
-import { GenericTableRow, GenericTableCell } from '../../../../../components/GenericTable';
 import MarkdownText from '../../../../../components/MarkdownText';
+import TableIdentityCell from '../../../../../components/TableCells/TableIdentityCell';
 import { useFormatDate } from '../../../../../hooks/useFormatDate';
 
-type UsersTableRowProps = {
-	user: Serialized<IUser> & { domain?: string };
+export type UsersTableRowProps = {
+	user: Serialized<IDirectoryUserResult> & { domain?: string };
 	onClick: (username: IUser['username']) => (e: KeyboardEvent | MouseEvent) => void;
 	mediaQuery: boolean;
 	federation: boolean;
@@ -27,31 +27,23 @@ const UsersTableRow = ({
 	return (
 		<GenericTableRow key={_id} onKeyDown={onClick(username)} onClick={onClick(username)} tabIndex={0} role='link' action>
 			<GenericTableCell>
-				<Flex.Container>
-					<Box>
-						<Flex.Item>{username && <UserAvatar size='x40' title={username} username={username} etag={avatarETag} />}</Flex.Item>
-						<Box withTruncatedText mi={8}>
-							<Box display='flex'>
-								<Box fontScale='p2m' withTruncatedText>
-									{name || username}
-									{nickname && ` (${nickname})`}
-								</Box>{' '}
-								<Box mi={4} />{' '}
-								<Box fontScale='p2' color='hint' withTruncatedText>
-									{username}
-								</Box>
-							</Box>
-							<MarkdownText variant='inline' fontScale='p2' color='hint' content={bio} />
-						</Box>
-					</Box>
-				</Flex.Container>
+				<TableIdentityCell
+					media={username && <UserAvatar size='x40' username={username} etag={avatarETag} />}
+					title={
+						<>
+							{name || username}
+							{nickname && ` (${nickname})`}
+						</>
+					}
+					subtitle={name && `@${username}`}
+				>
+					{bio && <MarkdownText variant='inline' fontScale='p2' color='hint' withTruncatedText content={bio} />}
+				</TableIdentityCell>
 			</GenericTableCell>
-			{mediaQuery && canViewFullOtherUserInfo && (
-				<GenericTableCell withTruncatedText>{emails?.length && emails[0].address}</GenericTableCell>
-			)}
-			{federation && <GenericTableCell withTruncatedText>{domain}</GenericTableCell>}
+			{mediaQuery && canViewFullOtherUserInfo && <GenericTableCell truncate>{emails?.length && emails[0].address}</GenericTableCell>}
+			{federation && <GenericTableCell truncate>{domain}</GenericTableCell>}
 			{mediaQuery && (
-				<GenericTableCell fontScale='p2' color='hint' withTruncatedText>
+				<GenericTableCell color='hint' truncate>
 					{formatDate(createdAt)}
 				</GenericTableCell>
 			)}

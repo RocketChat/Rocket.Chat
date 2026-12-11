@@ -1,4 +1,3 @@
-/* eslint-disable no-await-in-loop */
 import { faker } from '@faker-js/faker';
 import type { Credentials } from '@rocket.chat/api-client';
 import type {
@@ -11,7 +10,7 @@ import type {
 } from '@rocket.chat/core-typings';
 import type { Response } from 'supertest';
 
-import { api, credentials, methodCall, request } from '../api-data';
+import { api, credentials, request } from '../api-data';
 import { imgURL } from '../interactions';
 import { getSettingValueById, restorePermissionToRoles, updateSetting } from '../permissions.helper';
 import { adminUsername } from '../user';
@@ -53,6 +52,55 @@ export const createLivechatRoomWidget = async (
 		.expect(200);
 
 	return response.body.room;
+};
+
+export const createVisitorWithCustomData = async ({
+	department,
+	visitorName,
+	customPhone,
+	customFields,
+	customToken,
+	customEmail,
+	ignoreEmail = false,
+	ignorePhone = false,
+}: {
+	department?: string;
+	customPhone?: string;
+	visitorName?: string;
+	customEmail?: string;
+	customFields?: { key: string; value: string; overwrite: boolean }[];
+	customToken?: string;
+	ignoreEmail?: boolean;
+	ignorePhone?: boolean;
+}): Promise<ILivechatVisitor> => {
+	const token = customToken || getRandomVisitorToken();
+	const email = customEmail || `${token}@${token}.com`;
+	const phone = customPhone || `${Math.floor(Math.random() * 10000000000)}`;
+
+	try {
+		const res = await request.get(api(`livechat/visitor/${token}`));
+		if (res?.body?.visitor) {
+			return res.body.visitor as ILivechatVisitor;
+		}
+	} catch {
+		// Ignore errors from GET; we will create the visitor below.
+	}
+
+	const res = await request
+		.post(api('livechat/visitor'))
+		.set(credentials)
+		.send({
+			visitor: {
+				name: visitorName || `Visitor ${Date.now()}`,
+				token,
+				customFields: customFields || [{ key: 'address', value: 'Rocket.Chat street', overwrite: true }],
+				...(department ? { department } : {}),
+				...(!ignoreEmail ? { email } : {}),
+				...(!ignorePhone ? { phone } : {}),
+			},
+		});
+
+	return res.body.visitor as ILivechatVisitor;
 };
 
 export const createVisitor = (
@@ -195,6 +243,13 @@ export const updateDepartment = ({
 	});
 };
 
+export const deleteAgent = async (agentId: string = credentials['X-User-Id']): Promise<void> => {
+	await request
+		.delete(api(`livechat/users/agent/${agentId}`))
+		.set(credentials)
+		.expect(200);
+};
+
 export const createAgent = (overrideUsername?: string): Promise<ILivechatAgent> =>
 	new Promise((resolve, reject) => {
 		void request
@@ -226,6 +281,14 @@ export const createManager = (overrideUsername?: string): Promise<ILivechatAgent
 				resolve(res.body.user);
 			});
 	});
+
+export const switchLivechatStatus = async (status: 'available' | 'not-available', overrideCredentials?: Credentials): Promise<void> => {
+	await request
+		.post(api('livechat/agent.status'))
+		.set(overrideCredentials || credentials)
+		.send({ status })
+		.expect(200);
+};
 
 export const makeAgentAvailable = async (overrideCredentials?: Credentials): Promise<Response> => {
 	await restorePermissionToRoles('view-l-room');
@@ -311,25 +374,17 @@ export const uploadFile = (roomId: string, visitorToken: string): Promise<IMessa
 	});
 };
 
-// Sends a message using sendMessage method from agent
 export const sendAgentMessage = (roomId: string, msg?: string, userCredentials: Credentials = credentials): Promise<IMessage> => {
 	return new Promise((resolve, reject) => {
 		void request
-			.post(methodCall('sendMessage'))
+			.post(api('chat.sendMessage'))
 			.set(userCredentials)
-			.send({
-				message: JSON.stringify({
-					method: 'sendMessage',
-					params: [{ rid: roomId, msg: msg || faker.lorem.sentence() }],
-					id: 'id',
-					msg: 'method',
-				}),
-			})
+			.send({ message: { rid: roomId, msg: msg || faker.lorem.sentence() } })
 			.end((err: Error, res: any) => {
 				if (err) {
 					return reject(err);
 				}
-				resolve(JSON.parse(res.body.message).result);
+				resolve(res.body.message);
 			});
 	});
 };
@@ -363,6 +418,25 @@ export const closeOmnichannelRoom = async (roomId: string, tags?: string[]): Pro
 		.set(credentials)
 		.send({ rid: roomId, ...(tags && { tags }), comment: faker.lorem.sentence() })
 		.expect(200);
+};
+
+/**
+ * Closes every open room the agent is serving, which users.delete otherwise refuses with user-last-owner.
+ * Rooms are listed rather than tracked by the test: routing also hands agents inquiries queued by earlier specs.
+ */
+export const closeOpenRoomsServedBy = async (agentId: string): Promise<void> => {
+	const { body } = await request
+		.get(api('livechat/rooms'))
+		.set(credentials)
+		.query({ 'agents[]': agentId, 'open': true, 'count': 100 })
+		.expect(200);
+
+	const rooms = body.rooms as IOmnichannelRoom[];
+	await Promise.all(rooms.map((room) => closeOmnichannelRoom(room._id)));
+
+	if (body.total > rooms.length) {
+		await closeOpenRoomsServedBy(agentId);
+	}
 };
 
 export const bulkCreateLivechatRooms = async (
@@ -423,16 +497,9 @@ export const placeRoomOnHold = async (roomId: string): Promise<void> => {
 
 export const moveBackToQueue = async (roomId: string, overrideCredentials?: Credentials): Promise<void> => {
 	await request
-		.post(methodCall('livechat:returnAsInquiry'))
+		.post(api('livechat/inquiries.returnAsInquiry'))
 		.set(overrideCredentials || credentials)
-		.send({
-			message: JSON.stringify({
-				method: 'livechat:returnAsInquiry',
-				params: [roomId],
-				id: 'id',
-				msg: 'method',
-			}),
-		})
+		.send({ roomId })
 		.expect('Content-Type', 'application/json')
 		.expect(200);
 };

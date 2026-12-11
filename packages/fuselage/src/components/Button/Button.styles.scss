@@ -1,0 +1,119 @@
+@use '../../styles/colors.scss';
+@use '../../styles/lengths.scss';
+
+// Web only. What the Button and IconButton frames cannot state.
+.rcx-button {
+	// The native button's own look
+	appearance: none;
+
+	// Pseudo-elements: an empty first item puts the baseline of a square button at its bottom edge, where a line of
+	// text or an inline group aligns it
+	&--square::before,
+	&--square::after {
+		display: inline-block;
+
+		height: 100%;
+
+		content: '';
+	}
+
+	// The icon is not a frame, so it takes no variant
+	&__icon {
+		margin-inline-end: lengths.margin(4);
+	}
+
+	// A keyframe animation
+	&--loading {
+		.rcx-icon--name-loading {
+			animation: spin-animation 0.8s linear infinite;
+		}
+	}
+
+	// The offset of the badge mirrors with the direction of the text, which a frame cannot follow without a direction
+	&__badge {
+		translate: 30% -30%;
+
+		&:dir(rtl) {
+			translate: -30% -30%;
+		}
+
+		&--bottom-end {
+			translate: 30% 30%;
+
+			&:dir(rtl) {
+				translate: -30% 30%;
+			}
+		}
+	}
+}
+
+// A disabled fieldset disables the button inside it, which the `disabled` prop the frames follow cannot know. The
+// selectors outrank the compiled hover and press rules, which come last in the page. Order matters: a kind's class
+// follows the base class it is added to.
+@mixin disabled-paint($color, $background) {
+	color: $color;
+	border-color: $background;
+	background-color: $background;
+}
+
+$kinds: 'primary', 'secondary', 'danger', 'secondary-danger', 'warning', 'secondary-warning', 'success', 'secondary-success';
+
+// A disabled button does not give way under the press: the compiled rule that nudges the content comes last in the
+// page, so these selectors are the more specific ones.
+.rcx-button:disabled .rcx-button--content,
+fieldset:disabled .rcx-button .rcx-button--content {
+	transform: none;
+}
+
+fieldset:disabled {
+	// Only a button is disabled by it: a link keeps its cursor
+	button.rcx-button {
+		cursor: not-allowed;
+	}
+
+	.rcx-button {
+		@include disabled-paint(colors.button(on-secondary-disabled), colors.button(secondary-disabled));
+	}
+
+	@each $kind in $kinds {
+		.rcx-button--#{$kind} {
+			@include disabled-paint(colors.button(on-#{$kind}-disabled), colors.button(#{$kind}-disabled));
+		}
+	}
+
+	// An icon button has no background of its own at rest, and a color a Button of the owner kind takes for its disabled background
+	.rcx-button--icon {
+		@include disabled-paint(colors.button(on-secondary-disabled), transparent);
+	}
+
+	@each $variant, $owner in ('info': 'primary', 'success': 'success', 'warning': 'warning', 'danger': 'danger') {
+		.rcx-button--icon-#{$variant} {
+			@include disabled-paint(colors.button(#{$owner}-disabled), transparent);
+		}
+	}
+
+	@each $variant,
+		$owner
+			in (
+				'secondary': 'secondary',
+				'secondary-info': 'primary',
+				'secondary-success': 'success',
+				'secondary-warning': 'warning',
+				'secondary-danger': 'danger'
+			)
+	{
+		.rcx-button--icon-#{$variant} {
+			@include disabled-paint(colors.button(on-#{$owner}-disabled), colors.button(#{$owner}-disabled));
+		}
+	}
+}
+
+@keyframes spin-animation {
+	from {
+		transform: rotate(0deg);
+	}
+
+	to {
+		transform: rotate(360deg);
+	}
+}

@@ -1,8 +1,7 @@
-import Ajv from 'ajv';
+import type { IUserPhoneNumber } from '@rocket.chat/core-typings';
 
-const ajv = new Ajv({
-	coerceTypes: true,
-});
+import { ajv } from '../Ajv';
+import { phonesSchema } from './phonesSchema';
 
 export type UsersUpdateOwnBasicInfoParamsPOST = {
 	data: {
@@ -15,6 +14,7 @@ export type UsersUpdateOwnBasicInfoParamsPOST = {
 		statusType?: string;
 		currentPassword?: string;
 		newPassword?: string;
+		phones?: IUserPhoneNumber[];
 	};
 	customFields?: Record<string, unknown>;
 };
@@ -60,7 +60,9 @@ const UsersUpdateOwnBasicInfoParamsPostSchema = {
 				newPassword: {
 					type: 'string',
 					nullable: true,
+					maxLength: 256,
 				},
+				phones: phonesSchema,
 			},
 			required: [],
 			additionalProperties: false,

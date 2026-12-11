@@ -1,0 +1,80 @@
+import { Box } from '@rocket.chat/fuselage';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
+import type { ReactNode } from 'react';
+import { useCallback } from 'react';
+
+import { useShortcut } from '../../hooks/useShortcut';
+
+const isAtBackdropChildren = (e: MouseEvent, backdrop: HTMLElement): boolean => {
+	const { parentElement } = e.target as HTMLElement;
+
+	return Boolean(parentElement) && backdrop.contains(parentElement);
+};
+
+// Dismissal requires both halves of the click to land on the backdrop itself, so that a drag started inside the modal and released over the backdrop keeps the modal open.
+const useOutsideClick = (onDismiss: (() => void) | undefined) => {
+	const handleDismiss = useStableCallback(() => onDismiss?.());
+
+	return useCallback(
+		(node: HTMLElement) => {
+			let hasClicked = false;
+
+			const onMouseDown = (e: MouseEvent): void => {
+				if (isAtBackdropChildren(e, node)) {
+					hasClicked = false;
+					return;
+				}
+
+				hasClicked = true;
+			};
+
+			const onMouseUp = (e: MouseEvent): void => {
+				if (isAtBackdropChildren(e, node)) {
+					hasClicked = false;
+					return;
+				}
+
+				if (!hasClicked) {
+					return;
+				}
+
+				hasClicked = false;
+				e.stopPropagation();
+				handleDismiss();
+			};
+
+			node.addEventListener('mousedown', onMouseDown);
+			node.addEventListener('mouseup', onMouseUp);
+
+			return () => {
+				node.removeEventListener('mousedown', onMouseDown);
+				node.removeEventListener('mouseup', onMouseUp);
+			};
+		},
+		[handleDismiss],
+	);
+};
+
+export type ModalBackdropProps = {
+	children?: ReactNode;
+	onDismiss?: () => void;
+};
+
+const ModalBackdrop = ({ children, onDismiss }: ModalBackdropProps) => {
+	const handleEscape = useStableCallback(() => {
+		onDismiss?.();
+	});
+	const escapeOptions = { scope: 'global' as const, ignoreInputs: false };
+	useShortcut('Escape', handleEscape, escapeOptions);
+	useShortcut('Shift+Escape', handleEscape, escapeOptions);
+	useShortcut('Control+Escape', handleEscape, escapeOptions);
+	const ref = useOutsideClick(onDismiss);
+
+	return (
+		<Box ref={ref} position='fixed' zIndex={9999} inset={0} display='flex' flexDirection='column' backgroundColor='surface-overlay'>
+			{children}
+		</Box>
+	);
+};
+
+export default ModalBackdrop;

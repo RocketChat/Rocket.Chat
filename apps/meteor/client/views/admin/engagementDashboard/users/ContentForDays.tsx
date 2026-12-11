@@ -1,20 +1,23 @@
 import { ResponsiveBar } from '@nivo/bar';
-import { Box, Flex, IconButton, Margins, Skeleton } from '@rocket.chat/fuselage';
-import colors from '@rocket.chat/fuselage-tokens/colors';
-import moment from 'moment';
-import type { ReactElement } from 'react';
+import { IconButton, Skeleton } from '@rocket.chat/fuselage';
+import colors from '@rocket.chat/fuselage-tokens/dist/colors.json';
+import { formatDate } from '@rocket.chat/ui-client';
+import { format } from 'date-fns/format';
+import { subDays } from 'date-fns/subDays';
 import { useMemo } from 'react';
 
 import { useWeeklyChatActivity } from './useWeeklyChatActivity';
+import ChartFrame from '../../../../components/dashboards/ChartFrame';
+import ChartDateNavigation from '../layout/ChartDateNavigation';
 
-type ContentForDaysProps = {
+export type ContentForDaysProps = {
 	displacement: number;
 	onPreviousDateClick: () => void;
 	onNextDateClick: () => void;
 	timezone: 'utc' | 'local';
 };
 
-const ContentForDays = ({ displacement, onPreviousDateClick, onNextDateClick, timezone }: ContentForDaysProps): ReactElement => {
+const ContentForDays = ({ displacement, onPreviousDateClick, onNextDateClick, timezone }: ContentForDaysProps) => {
 	const utc = timezone === 'utc';
 	const { data } = useWeeklyChatActivity({ displacement, utc });
 
@@ -23,9 +26,10 @@ const ContentForDays = ({ displacement, onPreviousDateClick, onNextDateClick, ti
 			return null;
 		}
 
-		const endOfWeek = moment(data.day);
-		const startOfWeek = moment(data.day).subtract(6, 'days');
-		return `${startOfWeek.format('L')} - ${endOfWeek.format('L')}`;
+		const dayDate = new Date(data.day);
+		const endOfWeek = dayDate;
+		const startOfWeek = subDays(dayDate, 6);
+		return `${format(startOfWeek, 'P')} - ${format(endOfWeek, 'P')}`;
 	}, [data]);
 
 	const values = useMemo(
@@ -33,89 +37,70 @@ const ContentForDays = ({ displacement, onPreviousDateClick, onNextDateClick, ti
 			data?.month
 				?.map(({ users, day, month, year }) => ({
 					users,
-					day: moment({ year, month: month - 1, day }),
+					day: new Date(year, month - 1, day).getTime(),
 				}))
-				?.sort(({ day: a }, { day: b }) => a.diff(b))
-				?.map(({ users, day }) => ({ users, day: String(day.valueOf()) })) ?? [],
+				?.sort((a, b) => a.day - b.day)
+				?.map(({ users, day }) => ({ users, day: String(day) })) ?? [],
 		[data],
 	);
 
 	return (
 		<>
-			<Flex.Container alignItems='center' justifyContent='center'>
-				<Box>
-					<IconButton icon='chevron-down' verticalAlign='middle' small onClick={onPreviousDateClick} />
-					<Flex.Item basis='50%'>
-						<Margins inline={8}>
-							<Box is='span' textAlign='center'>
-								{formattedCurrentDate}
-							</Box>
-						</Margins>
-					</Flex.Item>
-					<IconButton icon='chevron-down' small disabled={displacement === 0} onClick={onNextDateClick} />
-				</Box>
-			</Flex.Container>
-			<Flex.Container>
-				{data ? (
-					<Box height={196}>
-						<Flex.Item align='stretch' grow={1} shrink={0}>
-							<Box position='relative'>
-								<Box position='absolute' width='full' height='full'>
-									<ResponsiveBar
-										data={values}
-										indexBy='day'
-										keys={['users']}
-										groupMode='grouped'
-										padding={0.25}
-										margin={{
-											// TODO: Get it from theme
-											bottom: 20,
-										}}
-										colors={[
-											// TODO: Get it from theme
-											colors.p500,
-										]}
-										enableLabel={false}
-										enableGridY={false}
-										axisTop={null}
-										axisRight={null}
-										axisBottom={{
-											tickSize: 0,
-											// TODO: Get it from theme
-											tickPadding: 4,
-											tickRotation: 0,
-											tickValues: 'every 3 days',
-											format: (timestamp): string => moment(parseInt(timestamp, 10)).format('L'),
-										}}
-										axisLeft={null}
-										animate={true}
-										motionConfig='stiff'
-										theme={{
-											// TODO: Get it from theme
-											axis: {
-												ticks: {
-													text: {
-														fill: colors.n600,
-														fontFamily:
-															'Inter, -apple-system, system-ui, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Helvetica Neue", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Meiryo UI", Arial, sans-serif',
-														fontSize: '10px',
-														fontStyle: 'normal',
-														fontWeight: 600,
-														letterSpacing: '0.2px',
-														lineHeight: '12px',
-													},
-												},
-											},
-										}}
-									/>
-								</Box>
-							</Box>
-						</Flex.Item>
-					</Box>
-				) : (
-					<Skeleton variant='rect' height={196} />
-				)}
-			</Flex.Container>
+			<ChartDateNavigation
+				dateWidth='50%'
+				previous={<IconButton icon='chevron-down' size='small' onClick={onPreviousDateClick} />}
+				next={<IconButton icon='chevron-down' size='small' disabled={displacement === 0} onClick={onNextDateClick} />}
+			>
+				{formattedCurrentDate}
+			</ChartDateNavigation>
+			{data ? (
+				<ChartFrame height={196}>
+					<ResponsiveBar
+						data={values}
+						indexBy='day'
+						keys={['users']}
+						groupMode='grouped'
+						padding={0.25}
+						margin={{
+							// TODO: Get it from theme
+							bottom: 20,
+						}}
+						colors={[
+							// TODO: Get it from theme
+							colors.p500,
+						]}
+						enableLabel={false}
+						enableGridY={false}
+						axisTop={null}
+						axisRight={null}
+						axisBottom={{
+							tickSize: 0,
+							// TODO: Get it from theme
+							tickPadding: 4,
+							tickRotation: 0,
+							tickValues: 'every 3 days',
+							format: (timestamp): string => formatDate(parseInt(timestamp, 10), 'L'),
+						}}
+						axisLeft={null}
+						animate={true}
+						motionConfig='stiff'
+						theme={{
+							// TODO: Get it from theme
+							axis: {
+								ticks: {
+									text: {
+										fill: colors.n600,
+										fontFamily:
+											'Inter, -apple-system, system-ui, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Helvetica Neue", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Meiryo UI", Arial, sans-serif',
+									},
+								},
+							},
+						}}
+					/>
+				</ChartFrame>
+			) : (
+				<Skeleton variant='rect' height={196} />
+			)}
 		</>
 	);
 };

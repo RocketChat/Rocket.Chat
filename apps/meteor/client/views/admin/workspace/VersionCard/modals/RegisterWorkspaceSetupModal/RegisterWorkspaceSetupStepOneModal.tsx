@@ -1,5 +1,23 @@
-import { Modal, Box, Field, FieldLabel, FieldRow, TextInput, CheckBox, ButtonGroup, Button } from '@rocket.chat/fuselage';
-import { ExternalLink } from '@rocket.chat/ui-client';
+import {
+	Button,
+	ButtonGroup,
+	CheckBox,
+	Field,
+	FieldLabel,
+	FieldRow,
+	Modal,
+	ModalClose,
+	ModalContent,
+	ModalFooter,
+	ModalHeader,
+	ModalHeaderText,
+	ModalTagline,
+	ModalTitle,
+	Stack,
+	Text,
+	TextInput,
+} from '@rocket.chat/fuselage';
+import { ExternalLink, links } from '@rocket.chat/ui-client';
 import { useEndpoint, useSetModal, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useId } from 'react';
 import { useTranslation, Trans } from 'react-i18next';
@@ -56,60 +74,66 @@ const RegisterWorkspaceSetupStepOneModal = ({
 
 	return (
 		<Modal {...props}>
-			<Modal.Header>
-				<Modal.HeaderText>
-					<Modal.Tagline>{t('RegisterWorkspace_Setup_Steps', { step, numberOfSteps: 2 })}</Modal.Tagline>
-					<Modal.Title>{t('RegisterWorkspace_with_email')}</Modal.Title>
-				</Modal.HeaderText>
-				<Modal.Close onClick={onClose} />
-			</Modal.Header>
-			<Modal.Content>
-				<Box>
-					<Box is='p' fontSize='p2' withRichContent>
-						{t('RegisterWorkspace_Setup_Subtitle')}
-					</Box>
-					<Field pbs={10}>
-						<FieldLabel htmlFor={emailField}>{t('RegisterWorkspace_Setup_Label')}</FieldLabel>
-						<FieldRow>
-							<TextInput
-								id={emailField}
-								onChange={(e) => {
-									setEmail((e.target as HTMLInputElement).value);
-								}}
-							/>
-						</FieldRow>
-					</Field>
-					<Box mb={16} fontSize='c1'>
-						<Box is='p'>
+			<ModalHeader>
+				<ModalHeaderText>
+					<ModalTagline>{t('RegisterWorkspace_Setup_Steps', { step, numberOfSteps: 2 })}</ModalTagline>
+					<ModalTitle>{t('RegisterWorkspace_with_email')}</ModalTitle>
+				</ModalHeaderText>
+				<ModalClose onClick={onClose} />
+			</ModalHeader>
+			<ModalContent>
+				<Stack gap='x16'>
+					<Stack gap='x8'>
+						<Text is='p'>{t('RegisterWorkspace_Setup_Subtitle')}</Text>
+						<Field>
+							<FieldLabel htmlFor={emailField}>{t('RegisterWorkspace_Setup_Label')}</FieldLabel>
+							<FieldRow>
+								<TextInput
+									id={emailField}
+									onChange={(e) => {
+										setEmail((e.target as HTMLInputElement).value);
+									}}
+								/>
+							</FieldRow>
+						</Field>
+					</Stack>
+					<Text fontScale='c1'>
+						<Text is='p'>
 							<strong>{t('RegisterWorkspace_Setup_Have_Account_Title')}</strong>
-						</Box>
-						<Box is='p'>{t('RegisterWorkspace_Setup_Have_Account_Subtitle')}</Box>
-						<Box is='p' pbs={16}>
+						</Text>
+						<Text is='p'>{t('RegisterWorkspace_Setup_Have_Account_Subtitle')}</Text>
+					</Text>
+					<Text fontScale='c1'>
+						<Text is='p'>
 							<strong>{t('RegisterWorkspace_Setup_No_Account_Title')}</strong>
-						</Box>
-						<Box is='p'>{t('RegisterWorkspace_Setup_No_Account_Subtitle')}</Box>
-					</Box>
+						</Text>
+						<Text is='p'>{t('RegisterWorkspace_Setup_No_Account_Subtitle')}</Text>
+					</Text>
 					<Field>
-						<FieldRow justifyContent='initial'>
-							<FieldLabel display='block' fontScale='c1' htmlFor={termsField}>
-								<Trans i18nKey='RegisterWorkspace_Setup_Terms_Privacy'>
-									I agree with <ExternalLink to='https://rocket.chat/terms'>Terms and Conditions</ExternalLink> and{' '}
-									<ExternalLink to='https://rocket.chat/privacy'>Privacy Policy</ExternalLink>
-								</Trans>
-							</FieldLabel>
-							<CheckBox id={termsField} checked={terms} onChange={() => setTerms(!terms)} />
+						<FieldRow>
+							<Stack direction='row' align='center'>
+								<FieldLabel htmlFor={termsField}>
+									<Text is='span' fontScale='c1'>
+										<Trans i18nKey='RegisterWorkspace_Setup_Terms_Privacy'>
+											I agree with <ExternalLink to={links.terms}>Terms and Conditions</ExternalLink> and{' '}
+											<ExternalLink to={links.privacy}>Privacy Policy</ExternalLink>
+										</Trans>
+									</Text>
+								</FieldLabel>
+								<CheckBox id={termsField} checked={terms} onChange={() => setTerms(!terms)} />
+							</Stack>
 						</FieldRow>
 					</Field>
-				</Box>
-			</Modal.Content>
-			<Modal.Footer>
+				</Stack>
+			</ModalContent>
+			<ModalFooter>
 				<ButtonGroup align='end'>
 					<Button onClick={handleBack}>{t('Back')}</Button>
-					<Button primary onClick={handleRegisterWorkspace} disabled={!validInfo}>
+					<Button variant='primary' onClick={handleRegisterWorkspace} disabled={!validInfo}>
 						{t('Next')}
 					</Button>
 				</ButtonGroup>
-			</Modal.Footer>
+			</ModalFooter>
 		</Modal>
 	);
 };

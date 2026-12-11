@@ -1,11 +1,12 @@
 import type { IRoom, Serialized } from '@rocket.chat/core-typings';
-import { Box } from '@rocket.chat/fuselage';
+import { GenericModal } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-import GenericModal from '../../../../../../components/GenericModal';
+import ModalBody from '../../../../../../components/ModalBody';
+import ModalParagraph from '../../../../../../components/ModalParagraph';
 import ChannelDesertionTable from '../../../../ChannelDesertionTable';
 
-type FirstStepProps = {
+export type FirstStepProps = {
 	onClose: () => void;
 	onCancel: () => void;
 	onConfirm: () => void;
@@ -41,22 +42,18 @@ const FirstStep = ({
 			onConfirm={onConfirm}
 			{...props}
 		>
-			<Box mbe={24} fontScale='p2'>
-				{t('Select_the_teams_channels_you_would_like_to_delete')}
-			</Box>
-
-			<Box mbe={24} fontScale='p2'>
-				{t('Notice_that_public_channels_will_be_public_and_visible_to_everyone')}
-			</Box>
-
-			<ChannelDesertionTable
-				lastOwnerWarning={undefined}
-				onToggleAllRooms={onToggleAllRooms}
-				rooms={rooms}
-				onChangeRoomSelection={onChangeRoomSelection}
-				selectedRooms={selectedRooms}
-				eligibleRoomsLength={eligibleRoomsLength}
-			/>
+			<ModalBody>
+				<ModalParagraph>{t('Select_the_teams_channels_you_would_like_to_delete')}</ModalParagraph>
+				<ModalParagraph>{t('Notice_that_public_channels_will_be_public_and_visible_to_everyone')}</ModalParagraph>
+				<ChannelDesertionTable
+					lastOwnerWarning={undefined}
+					onToggleAllRooms={onToggleAllRooms}
+					rooms={rooms}
+					onChangeRoomSelection={onChangeRoomSelection}
+					selectedRooms={selectedRooms}
+					eligibleRoomsLength={eligibleRoomsLength}
+				/>
+			</ModalBody>
 		</GenericModal>
 	);
 };

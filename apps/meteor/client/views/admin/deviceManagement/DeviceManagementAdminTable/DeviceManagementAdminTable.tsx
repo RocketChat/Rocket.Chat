@@ -1,16 +1,16 @@
 import type { DeviceManagementPopulatedSession, DeviceManagementSession, Serialized } from '@rocket.chat/core-typings';
+import type { TableColumnWidth } from '@rocket.chat/fuselage';
 import { useDebouncedValue, useMediaQuery } from '@rocket.chat/fuselage-hooks';
-import type { ReactElement, MutableRefObject } from 'react';
-import { useState, useMemo, useEffect } from 'react';
+import { GenericTableHeaderCell, usePagination, useSort } from '@rocket.chat/ui-client';
+import { useEndpoint } from '@rocket.chat/ui-contexts';
+import { useQuery } from '@tanstack/react-query';
+import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import DeviceManagementAdminRow from './DeviceManagementAdminRow';
 import FilterByText from '../../../../components/FilterByText';
-import { GenericTableHeaderCell } from '../../../../components/GenericTable';
-import { usePagination } from '../../../../components/GenericTable/hooks/usePagination';
-import { useSort } from '../../../../components/GenericTable/hooks/useSort';
 import DeviceManagementTable from '../../../../components/deviceManagement/DeviceManagementTable';
-import { useEndpointData } from '../../../../hooks/useEndpointData';
+import { deviceManagementQueryKeys } from '../../../../lib/queryKeys';
 
 const sortMapping = {
 	client: 'device.name',
@@ -23,7 +23,7 @@ const isSessionPopulatedSession = (
 	session: Serialized<DeviceManagementPopulatedSession | DeviceManagementSession>,
 ): session is Serialized<DeviceManagementPopulatedSession> => '_user' in session;
 
-const DeviceManagementAdminTable = ({ reloadRef }: { reloadRef: MutableRefObject<() => void> }): ReactElement => {
+const DeviceManagementAdminTable = () => {
 	const { t } = useTranslation();
 	const [text, setText] = useState('');
 	const { current, itemsPerPage, setCurrent, setItemsPerPage, ...paginationProps } = usePagination();
@@ -42,13 +42,15 @@ const DeviceManagementAdminTable = ({ reloadRef }: { reloadRef: MutableRefObject
 		500,
 	);
 
-	const { value: data, phase, error, reload } = useEndpointData('/v1/sessions/list.all', { params: query });
-
-	useEffect(() => {
-		reloadRef.current = reload;
-	}, [reloadRef, reload]);
+	const listAllSessions = useEndpoint('GET', '/v1/sessions/list.all');
+	const queryResult = useQuery({
+		queryKey: deviceManagementQueryKeys.sessions(query),
+		queryFn: () => listAllSessions(query),
+	});
 
 	const mediaQuery = useMediaQuery('(min-width: 1024px)');
+
+	const columns: TableColumnWidth[] = ['auto', 'auto', 'auto', 'auto', ...(mediaQuery ? (['auto', 'auto', 'auto'] as const) : []), '5%'];
 
 	const headers = useMemo(
 		() => [
@@ -69,7 +71,7 @@ const DeviceManagementAdminTable = ({ reloadRef }: { reloadRef: MutableRefObject
 			),
 			mediaQuery && <GenericTableHeaderCell key='_id'>{t('Device_ID')}</GenericTableHeaderCell>,
 			mediaQuery && <GenericTableHeaderCell key='ip'>{t('IP_Address')}</GenericTableHeaderCell>,
-			<GenericTableHeaderCell width='5%' key='menu' />,
+			<GenericTableHeaderCell key='menu' />,
 		],
 		[t, mediaQuery, setSort, sortDirection, sortBy],
 	);
@@ -78,12 +80,10 @@ const DeviceManagementAdminTable = ({ reloadRef }: { reloadRef: MutableRefObject
 		<>
 			<FilterByText placeholder={t('Search_Devices_Users')} value={text} onChange={(event) => setText(event.target.value)} />
 			<DeviceManagementTable
-				data={data}
-				phase={phase}
-				error={error}
-				reload={reload}
+				{...queryResult}
 				headers={headers}
-				renderRow={(session): ReactElement => (
+				columns={columns}
+				renderRow={(session) => (
 					<DeviceManagementAdminRow
 						key={session._id}
 						_id={session._id}
@@ -94,7 +94,6 @@ const DeviceManagementAdminTable = ({ reloadRef }: { reloadRef: MutableRefObject
 						deviceOSName={session?.device?.os?.name}
 						rcVersion={session?.device?.version}
 						loginAt={session.loginAt}
-						onReload={reload}
 					/>
 				)}
 				current={current}

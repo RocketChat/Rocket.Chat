@@ -2,57 +2,56 @@ import { type IThreadMessage, type IThreadMainMessage, isVideoConfMessage } from
 import { Message, MessageLeftContainer, MessageContainer } from '@rocket.chat/fuselage';
 import { useToggle } from '@rocket.chat/fuselage-hooks';
 import { MessageAvatar } from '@rocket.chat/ui-avatar';
-import { useTranslation, useUserId } from '@rocket.chat/ui-contexts';
-import type { ReactElement } from 'react';
+import { useUserId, useUserCard } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
+import { ErrorBoundary } from 'react-error-boundary';
+import { useTranslation } from 'react-i18next';
 
-import type { MessageActionContext } from '../../../../app/ui-utils/client/lib/MessageAction';
+import type { MessageActionContext } from '../../../lib/MessageAction';
 import { useIsMessageHighlight } from '../../../views/room/MessageList/contexts/MessageHighlightContext';
-import { useJumpToMessage } from '../../../views/room/MessageList/hooks/useJumpToMessage';
-import { useUserCard } from '../../../views/room/contexts/UserCardContext';
 import Emoji from '../../Emoji';
 import IgnoredContent from '../IgnoredContent';
+import MessageContentFallback from '../MessageContentFallback';
 import MessageHeader from '../MessageHeader';
 import MessageToolbarHolder from '../MessageToolbarHolder';
 import StatusIndicators from '../StatusIndicators';
 import ThreadMessageContent from './thread/ThreadMessageContent';
+import { messageToolbarScope } from '../toolbar/MessageToolbarReveal';
 
-type ThreadMessageProps = {
+export type ThreadMessageProps = {
 	message: IThreadMessage | IThreadMainMessage;
 	unread: boolean;
 	sequential: boolean;
 	showUserAvatar: boolean;
+	ignoredUser?: boolean;
 };
 
-const ThreadMessage = ({ message, sequential, unread, showUserAvatar }: ThreadMessageProps): ReactElement => {
-	const t = useTranslation();
+const ThreadMessage = ({ message, sequential, unread, showUserAvatar, ignoredUser }: ThreadMessageProps) => {
+	const { t } = useTranslation();
 	const uid = useUserId();
 	const editing = useIsMessageHighlight(message._id);
-	const [ignored, toggleIgnoring] = useToggle((message as { ignored?: boolean }).ignored);
-	const { openUserCard, triggerProps } = useUserCard();
+	const [displayIgnoredMessage, toggleDisplayIgnoredMessage] = useToggle(false);
+	const ignored = ignoredUser && !displayIgnoredMessage;
+	const { openUserCard, openUserInfo } = useUserCard();
 
 	// Checks if is videoconf message to limit toolbox actions
 	const messageContext: MessageActionContext = isVideoConfMessage(message) ? 'videoconf-threads' : 'threads';
 
-	const messageRef = useJumpToMessage(message._id);
-
 	return (
 		<Message
+			className={messageToolbarScope}
 			role='listitem'
 			aria-roledescription={t('thread_message')}
 			tabIndex={0}
 			id={message._id}
-			ref={messageRef}
 			isEditing={editing}
 			isPending={message.temp}
 			sequential={sequential}
-			data-qa-editing={editing}
 			data-id={message._id}
 			data-mid={message._id}
 			data-unread={unread}
 			data-sequential={sequential}
 			data-own={message.u._id === uid}
-			data-qa-type='message'
 		>
 			<MessageLeftContainer>
 				{!sequential && message.u.username && showUserAvatar && (
@@ -60,11 +59,12 @@ const ThreadMessage = ({ message, sequential, unread, showUserAvatar }: ThreadMe
 						emoji={message.emoji ? <Emoji emojiHandle={message.emoji} fillContainer /> : undefined}
 						avatarUrl={message.avatar}
 						username={message.u.username}
+						title=''
 						size='x36'
-						onClick={(e) => openUserCard(e, message.u.username)}
-						style={{ cursor: 'pointer' }}
-						role='button'
-						{...triggerProps}
+						onMouseEnter={(e) => openUserCard(e, message.u.username)}
+						onClick={() => openUserInfo(message.u.username)}
+						// Redundant pointer-only shortcut for the accessible name button next to it
+						aria-hidden='true'
 					/>
 				)}
 				{sequential && <StatusIndicators message={message} />}
@@ -73,7 +73,13 @@ const ThreadMessage = ({ message, sequential, unread, showUserAvatar }: ThreadMe
 			<MessageContainer>
 				{!sequential && <MessageHeader message={message} />}
 
-				{ignored ? <IgnoredContent onShowMessageIgnored={toggleIgnoring} /> : <ThreadMessageContent message={message} />}
+				{ignored ? (
+					<IgnoredContent messageId={message._id} onShowMessageIgnored={toggleDisplayIgnoredMessage} />
+				) : (
+					<ErrorBoundary fallback={<MessageContentFallback />} resetKeys={[message]}>
+						<ThreadMessageContent message={message} />
+					</ErrorBoundary>
+				)}
 			</MessageContainer>
 			{!message.private && <MessageToolbarHolder message={message} context={messageContext} />}
 		</Message>

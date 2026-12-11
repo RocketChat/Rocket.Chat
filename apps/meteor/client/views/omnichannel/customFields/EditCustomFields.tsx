@@ -11,24 +11,25 @@ import {
 	Select,
 	TextInput,
 	ToggleSwitch,
-	Box,
+	Stack,
 } from '@rocket.chat/fuselage';
-import { useEffectEvent } from '@rocket.chat/fuselage-hooks';
-import { useToastMessageDispatch, useMethod, useTranslation, useRouter } from '@rocket.chat/ui-contexts';
-import { useQueryClient } from '@tanstack/react-query';
-import { useId, useMemo } from 'react';
-import { FormProvider, useForm, Controller } from 'react-hook-form';
-
 import {
-	Contextualbar,
 	ContextualbarTitle,
 	ContextualbarHeader,
 	ContextualbarClose,
 	ContextualbarFooter,
 	ContextualbarScrollableContent,
-} from '../../../components/Contextualbar';
+	useFormSubmitWithDirtyCheck,
+} from '@rocket.chat/ui-client';
+import { useToastMessageDispatch, useEndpoint } from '@rocket.chat/ui-contexts';
+import { useQueryClient } from '@tanstack/react-query';
+import { useId, useMemo } from 'react';
+import { FormProvider, useForm, Controller } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
+
 import { CustomFieldsAdditionalForm } from '../additionalForms';
 import { useRemoveCustomField } from './useRemoveCustomField';
+import { omnichannelQueryKeys } from '../../../lib/queryKeys';
 
 export type EditCustomFieldsFormData = {
 	field: string;
@@ -59,39 +60,46 @@ const getInitialValues = (customFieldData: Serialized<ILivechatCustomField> | un
 	public: !!customFieldData?.public,
 });
 
-const EditCustomFields = ({ customFieldData }: { customFieldData?: Serialized<ILivechatCustomField> }) => {
-	const t = useTranslation();
-	const router = useRouter();
+const EditCustomFields = ({ customFieldData, onClose }: { customFieldData?: Serialized<ILivechatCustomField>; onClose: () => void }) => {
+	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const dispatchToastMessage = useToastMessageDispatch();
 
 	const handleDelete = useRemoveCustomField();
 
-	const methods = useForm<EditCustomFieldsFormData>({ mode: 'onBlur', values: getInitialValues(customFieldData) });
+	const methods = useForm<EditCustomFieldsFormData>({
+		values: getInitialValues(customFieldData),
+	});
 	const {
 		control,
 		handleSubmit,
 		formState: { isDirty, errors },
 	} = methods;
 
-	const saveCustomField = useMethod('livechat:saveCustomField');
+	const saveCustomField = useEndpoint('POST', '/v1/livechat/custom-fields.save');
 
-	const handleSave = useEffectEvent(async ({ visibility, ...data }: EditCustomFieldsFormData) => {
-		try {
-			await saveCustomField(customFieldData?._id as unknown as string, {
-				visibility: visibility ? 'visible' : 'hidden',
-				...data,
-			});
+	const handleSave = useFormSubmitWithDirtyCheck(
+		async ({ visibility, ...data }: EditCustomFieldsFormData) => {
+			try {
+				await saveCustomField({
+					customFieldId: customFieldData?._id as unknown as string,
+					customFieldData: {
+						visibility: visibility ? 'visible' : 'hidden',
+						...data,
+					},
+				});
 
-			dispatchToastMessage({ type: 'success', message: t('Saved') });
-			queryClient.invalidateQueries({
-				queryKey: ['livechat-customFields'],
-			});
-			router.navigate('/omnichannel/customfields');
-		} catch (error) {
-			dispatchToastMessage({ type: 'error', message: error });
-		}
-	});
+				dispatchToastMessage({ type: 'success', message: t('Saved') });
+				queryClient.invalidateQueries({
+					queryKey: omnichannelQueryKeys.livechat.customFields(),
+				});
+				onClose();
+			} catch (error) {
+				dispatchToastMessage({ type: 'error', message: error });
+			}
+		},
+		{ isDirty },
+	);
 
 	const scopeOptions: SelectOption[] = useMemo(
 		() => [
@@ -110,10 +118,10 @@ const EditCustomFields = ({ customFieldData }: { customFieldData?: Serialized<IL
 	const regexpField = useId();
 
 	return (
-		<Contextualbar>
+		<>
 			<ContextualbarHeader>
 				<ContextualbarTitle>{customFieldData?._id ? t('Edit_Custom_Field') : t('New_Custom_Field')}</ContextualbarTitle>
-				<ContextualbarClose onClick={() => router.navigate('/omnichannel/customfields')} />
+				<ContextualbarClose onClick={onClose} />
 			</ContextualbarHeader>
 			<ContextualbarScrollableContent>
 				<FormProvider {...methods}>
@@ -217,23 +225,23 @@ const EditCustomFields = ({ customFieldData }: { customFieldData?: Serialized<IL
 				</FormProvider>
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>
-				<ButtonGroup stretch>
-					<Button onClick={() => router.navigate('/omnichannel/customfields')}>{t('Cancel')}</Button>
-					<Button form={formId} data-qa-id='BtnSaveEditCustomFieldsPage' primary type='submit' disabled={!isDirty}>
-						{t('Save')}
-					</Button>
-				</ButtonGroup>
-				{customFieldData?._id && (
-					<Box mbs={8}>
+				<Stack gap='x8'>
+					<ButtonGroup stretch>
+						<Button onClick={onClose}>{t('Cancel')}</Button>
+						<Button form={formId} variant='primary' type='submit'>
+							{t('Save')}
+						</Button>
+					</ButtonGroup>
+					{customFieldData?._id && (
 						<ButtonGroup stretch>
-							<Button icon='trash' danger onClick={() => handleDelete(customFieldData._id)}>
+							<Button icon='trash' variant='danger' onClick={() => handleDelete(customFieldData._id)}>
 								{t('Delete')}
 							</Button>
 						</ButtonGroup>
-					</Box>
-				)}
+					)}
+				</Stack>
 			</ContextualbarFooter>
-		</Contextualbar>
+		</>
 	);
 };
 

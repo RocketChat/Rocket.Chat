@@ -1,14 +1,15 @@
+import { UserStatus } from '@rocket.chat/core-typings';
 import { MessageFooterCallout, MessageFooterCalloutAction, MessageFooterCalloutContent } from '@rocket.chat/ui-composer';
-import { useEndpoint, useMethod, useToastMessageDispatch, useTranslation, useUser } from '@rocket.chat/ui-contexts';
+import { useEndpoint, useToastMessageDispatch, useUser } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
-import type { ReactElement } from 'react';
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import { useOmnichannelAgentAvailable } from '../../../../hooks/omnichannel/useOmnichannelAgentAvailable';
+import { useOmnichannelAgentAvailable } from '../../../omnichannel/hooks/useOmnichannelAgentAvailable';
 import { useOmnichannelRoom } from '../../contexts/RoomContext';
 
-export const ComposerOmnichannelInquiry = (): ReactElement => {
-	const t = useTranslation();
+export const ComposerOmnichannelInquiry = () => {
+	const { t } = useTranslation();
 	const dispatchToastMessage = useToastMessageDispatch();
 	const user = useUser();
 	const agentAvailable = useOmnichannelAgentAvailable();
@@ -23,7 +24,7 @@ export const ComposerOmnichannelInquiry = (): ReactElement => {
 			}),
 	});
 
-	const takeInquiry = useMethod('livechat:takeInquiry');
+	const takeInquiry = useEndpoint('POST', '/v1/livechat/inquiries.take');
 
 	const handleTakeInquiry = async (): Promise<void> => {
 		if (!result.isSuccess) {
@@ -33,14 +34,14 @@ export const ComposerOmnichannelInquiry = (): ReactElement => {
 			return;
 		}
 		try {
-			await takeInquiry(result.data.inquiry._id, { clientAction: true });
+			await takeInquiry({ inquiryId: result.data.inquiry._id, options: { clientAction: true } });
 		} catch (error) {
 			dispatchToastMessage({ type: 'error', message: error });
 		}
 	};
 
 	const title = useMemo(() => {
-		if (user?.status === 'offline') {
+		if (user?.status === UserStatus.OFFLINE) {
 			return t('You_cant_take_chats_offline');
 		}
 
@@ -54,7 +55,7 @@ export const ComposerOmnichannelInquiry = (): ReactElement => {
 			<MessageFooterCalloutContent>{t('you_are_in_preview_mode_of_incoming_livechat')}</MessageFooterCalloutContent>
 			<MessageFooterCalloutAction
 				{...(title && { title })}
-				disabled={result.isPending || user?.status === 'offline' || !agentAvailable}
+				disabled={result.isPending || user?.status === UserStatus.OFFLINE || !agentAvailable}
 				onClick={handleTakeInquiry}
 			>
 				{t('Take_it')}

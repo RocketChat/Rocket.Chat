@@ -5,7 +5,7 @@ import supertest from 'supertest';
 
 import { adminUsername, adminPassword } from './user';
 
-const apiUrl = process.env.TEST_API_URL || 'http://localhost:3000';
+export const apiUrl = process.env.TEST_API_URL || 'http://localhost:3000';
 
 export const request = supertest(apiUrl);
 const prefix = '/api/v1/';
@@ -41,7 +41,7 @@ export const credentials: Credentials = {
 	'X-User-Id': undefined,
 } as unknown as Credentials; // FIXME
 
-type PathWithoutPrefix<TPath> = TPath extends `/v1/${infer U}` ? U : never;
+export type PathWithoutPrefix<TPath> = TPath extends `/v1/${infer U}` ? U : never;
 
 export function api<TPath extends PathWithoutPrefix<Path>>(path: TPath) {
 	return `${prefix}${path}` as const;
@@ -55,6 +55,30 @@ export function methodCallAnon<TMethodName extends string>(methodName: TMethodNa
 	return api(`method.callAnon/${methodName}`);
 }
 
+/**
+ * Thrown by helpers whose call did not succeed, so the failing request surfaces as the error
+ * instead of as a confusing assertion later on. Negative tests match on `status` and `body`.
+ */
+export class RequestFailedError extends Error {
+	readonly status: number;
+
+	readonly body: unknown;
+
+	constructor(endpoint: string, status: number, body: unknown) {
+		super(`${endpoint} failed with status ${status}: ${JSON.stringify(body)}`);
+		this.name = 'RequestFailedError';
+		this.status = status;
+		this.body = body;
+	}
+}
+
+export function assertSuccess<TResponse extends Response>(endpoint: string, res: TResponse): TResponse {
+	if (res.status !== 200 || res.body?.success !== true) {
+		throw new RequestFailedError(endpoint, res.status, res.body);
+	}
+	return res;
+}
+
 export function log(res: Response) {
 	console.log((res as { req?: any }).req.path); // FIXME
 	console.log({
@@ -62,6 +86,8 @@ export function log(res: Response) {
 		headers: res.headers,
 	});
 }
+
+let instanceId: string | undefined;
 
 export function getCredentials(done?: CallbackHandler) {
 	void request
@@ -75,6 +101,11 @@ export function getCredentials(done?: CallbackHandler) {
 		.expect((res) => {
 			credentials['X-Auth-Token'] = res.body.data.authToken;
 			credentials['X-User-Id'] = res.body.data.userId;
+			instanceId = res.headers['x-instance-id'];
 		})
 		.end(done);
+}
+
+export function getInstanceId() {
+	return instanceId;
 }

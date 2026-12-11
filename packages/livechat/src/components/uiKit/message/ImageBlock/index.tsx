@@ -4,11 +4,11 @@ import { memo, useEffect, useState, useMemo } from 'preact/compat';
 
 import { createClassName } from '../../../../helpers/createClassName';
 import Block from '../Block';
-import styles from './styles.scss';
+import styles from './styles.module.scss';
 
 const MAX_SIZE = 360;
 
-type ImageBlockProps = uikit.ImageBlock & {
+export type ImageBlockProps = uikit.ImageBlock & {
 	parser: uikit.SurfaceRenderer<ComponentChild>;
 };
 
@@ -66,18 +66,19 @@ const ImageBlock = ({ appId, blockId, title, imageUrl, altText, parser }: ImageB
 	return (
 		<Block appId={appId} blockId={blockId}>
 			<div className={createClassName(styles, 'uikit-image-block')}>
-				{title && <h3 className={createClassName(styles, 'uikit-image-block__title')}>{parser.text(title)}</h3>}
+				{title && <h3 className={createClassName(styles, 'uikit-image-block__title')}>{parser.renderTextObject(title, 0)}</h3>}
 				<div className={createClassName(styles, 'uikit-image-block__content', { loading })} style={contentStyle}>
 					<div className={createClassName(styles, 'uikit-image-block__wrapper')} style={wrapperStyle}>
 						<a
-							children={imageUrl}
 							className={createClassName(styles, 'uikit-image-block__link')}
 							href={imageUrl}
 							rel='noopener noreferrer'
 							style={linkStyle}
 							target='_blank'
 							title={altText}
-						/>
+						>
+							{imageUrl}
+						</a>
 					</div>
 				</div>
 			</div>

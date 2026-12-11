@@ -1,31 +1,35 @@
+import { Callout, Stack } from '@rocket.chat/fuselage';
 import {
-	Box,
-	Callout,
-	StatesAction,
-	StatesActions,
-	StatesIcon,
-	StatesTitle,
+	ContextualbarContent,
 	ContextualbarFooter,
-	FieldGroup,
-	Field,
-	FieldLabel,
-	FieldRow,
-	ContextualbarSkeleton,
-} from '@rocket.chat/fuselage';
+	ContextualbarScrollableContent,
+	FormSkeleton,
+	GenericError,
+	GenericNoResults,
+	InfoPanel,
+	InfoPanelField,
+	InfoPanelLabel,
+	InfoPanelSection,
+	InfoPanelText,
+	InfoPanelTitle,
+	UserCardRole,
+	UserCardRoles,
+	UserInfoAvatar,
+	useUserDisplayName,
+} from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import UserContextFooter from './UserContextFooter';
-import { ContextualbarScrollableContent } from '../../../../components/Contextualbar';
-import GenericNoResults from '../../../../components/GenericNoResults';
-import { UserCardRole } from '../../../../components/UserCard';
+import { normalizeUsername } from '../../../../../lib/utils/normalizeUsername';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
 import ReportReason from '../helpers/ReportReason';
-import UserColumn from '../helpers/UserColumn';
 
-const UserReportInfo = ({ userId }: { userId: string }) => {
+export type UserReportInfoProps = { userId: string };
+
+const UserReportInfo = ({ userId }: UserReportInfoProps) => {
 	const { t } = useTranslation();
 	const getUserReports = useEndpoint('GET', '/v1/moderation.user.reportsByUserId');
 	const formatDateAndTime = useFormatDate();
@@ -42,14 +46,8 @@ const UserReportInfo = ({ userId }: { userId: string }) => {
 		queryFn: async () => getUserReports({ userId }),
 	});
 
-	const userProfile = useMemo(() => {
-		if (!report?.user) {
-			return null;
-		}
-
-		const { username, name } = report.user;
-		return <UserColumn key={dataUpdatedAt} username={username} name={name} fontSize='p2' size='x48' />;
-	}, [report?.user, dataUpdatedAt]);
+	const username = report?.user?.username ? normalizeUsername(report.user.username) : undefined;
+	const displayName = useUserDisplayName({ name: report?.user?.name, username });
 
 	const userEmails = useMemo(() => {
 		if (!report?.user?.emails) {
@@ -59,51 +57,71 @@ const UserReportInfo = ({ userId }: { userId: string }) => {
 	}, [report]);
 
 	if (isError) {
+		return <GenericError icon='warning' buttonAction={() => reloadUsersReports()} />;
+	}
+
+	if (isLoading) {
 		return (
-			<Box display='flex' flexDirection='column' alignItems='center' pb={20} color='default'>
-				<StatesIcon name='warning' variation='danger' />
-				<StatesTitle>{t('Something_went_wrong')}</StatesTitle>
-				<StatesActions>
-					<StatesAction onClick={() => reloadUsersReports()}>{t('Reload_page')}</StatesAction>
-				</StatesActions>
-			</Box>
+			<ContextualbarContent>
+				<FormSkeleton />
+			</ContextualbarContent>
 		);
 	}
 
 	return (
 		<>
 			<ContextualbarScrollableContent>
-				{isLoading && <ContextualbarSkeleton />}
 				{isSuccess && report.reports.length > 0 && (
 					<>
 						{report.user ? (
-							<FieldGroup>
-								<Field>{userProfile}</Field>
-								<Field>
-									<FieldLabel>{t('Roles')}</FieldLabel>
-									<FieldRow justifyContent='flex-start' spacing={1}>
-										{report.user.roles.map((role, index) => (
-											<UserCardRole key={index}>{role}</UserCardRole>
-										))}
-									</FieldRow>
-								</Field>
-								<Field>
-									<FieldLabel>{t('Email')}</FieldLabel>
-									<FieldRow>{userEmails.join(', ')}</FieldRow>
-								</Field>
-								<Field>
-									<FieldLabel>{t('Created_at')}</FieldLabel>
-									<FieldRow>{formatDateAndTime(report.user.createdAt)}</FieldRow>
-								</Field>
-							</FieldGroup>
+							<InfoPanel>
+								<InfoPanelSection>
+									<InfoPanelTitle
+										icon={username && <UserInfoAvatar key={dataUpdatedAt} username={username} etag={report.user.avatarETag} size='x48' />}
+										title={displayName ?? ''}
+									/>
+								</InfoPanelSection>
+								<InfoPanelSection>
+									{username && username !== report.user.name && (
+										<InfoPanelField>
+											<InfoPanelLabel>{t('Username')}</InfoPanelLabel>
+											<InfoPanelText>{username}</InfoPanelText>
+										</InfoPanelField>
+									)}
+									<InfoPanelField>
+										<InfoPanelLabel>{t('Roles')}</InfoPanelLabel>
+										<UserCardRoles>
+											{report.user.roles.map((role, index) => (
+												<UserCardRole key={index}>{role}</UserCardRole>
+											))}
+										</UserCardRoles>
+									</InfoPanelField>
+									<InfoPanelField>
+										<InfoPanelLabel>{t('Email')}</InfoPanelLabel>
+										<InfoPanelText>{userEmails.join(', ')}</InfoPanelText>
+									</InfoPanelField>
+									<InfoPanelField>
+										<InfoPanelLabel>{t('Created_at')}</InfoPanelLabel>
+										<InfoPanelText>{formatDateAndTime(report.user.createdAt)}</InfoPanelText>
+									</InfoPanelField>
+								</InfoPanelSection>
+							</InfoPanel>
 						) : (
-							<Callout mbs={8} type='warning' icon='warning'>
+							<Callout type='warning' icon='warning'>
 								{t('Moderation_User_deleted_warning')}
 							</Callout>
 						)}
-						{report.reports.map((report, ind) => (
-							<ReportReason key={ind} ind={ind + 1} uinfo={report.reportedBy?.username} msg={report.description} ts={new Date(report.ts)} />
-						))}
+						<Stack gap='x16'>
+							{report.reports.map((report, ind) => (
+								<ReportReason
+									key={ind}
+									ind={ind + 1}
+									uinfo={report.reportedBy?.username}
+									msg={report.description}
+									ts={new Date(report.ts)}
+								/>
+							))}
+						</Stack>
 					</>
 				)}
 				{isSuccess && report.reports.length === 0 && <GenericNoResults title={t('No_user_reports')} icon='user' />}

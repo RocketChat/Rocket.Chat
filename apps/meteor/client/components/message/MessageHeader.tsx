@@ -7,73 +7,61 @@ import {
 	MessageStatusPrivateIndicator,
 	MessageNameContainer,
 } from '@rocket.chat/fuselage';
+import { useButtonPattern } from '@rocket.chat/fuselage-hooks';
 import { useUserDisplayName } from '@rocket.chat/ui-client';
-import type { KeyboardEvent, ReactElement } from 'react';
-import { memo } from 'react';
+import { useUserPresence, useUserCard } from '@rocket.chat/ui-contexts';
+import { memo, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import StatusIndicators from './StatusIndicators';
-import MessageRoles from './header/MessageRoles';
-import { useMessageListShowUsername, useMessageListShowRealName, useMessageListShowRoles } from './list/MessageListContext';
-import { useFormatDateAndTime } from '../../hooks/useFormatDateAndTime';
-import { useFormatTime } from '../../hooks/useFormatTime';
-import { useUserData } from '../../hooks/useUserData';
-import type { UserPresence } from '../../lib/presence';
-import { useMessageRoles } from './header/hooks/useMessageRoles';
-import { useUserCard } from '../../views/room/contexts/UserCardContext';
+import MessageHeaderRoles from './header/MessageHeaderRoles';
+import {
+	useMessageListAuthorUsername,
+	useMessageListShowRoles,
+	useMessageListFormatDateAndTime,
+	useMessageListFormatTime,
+} from './list/MessageListContext';
+import { useIsSelecting } from '../../views/room/MessageList/contexts/SelectedMessagesContext';
 
-type MessageHeaderProps = {
+export type MessageHeaderProps = {
 	message: IMessage;
 };
 
-const MessageHeader = ({ message }: MessageHeaderProps): ReactElement => {
+const MessageHeader = ({ message }: MessageHeaderProps) => {
 	const { t } = useTranslation();
 
-	const formatTime = useFormatTime();
-	const formatDateAndTime = useFormatDateAndTime();
-	const { triggerProps, openUserCard } = useUserCard();
+	const formatTime = useMessageListFormatTime();
+	const formatDateAndTime = useMessageListFormatDateAndTime();
+	const { openUserCard, openUserInfo } = useUserCard();
+	const buttonProps = useButtonPattern(() => openUserInfo(message.u.username));
 
-	const showRealName = useMessageListShowRealName();
-	const user: UserPresence = { ...message.u, roles: [], ...useUserData(message.u._id) };
-	const usernameAndRealNameAreSame = !user.name || user.username === user.name;
-	const showUsername = useMessageListShowUsername() && showRealName && !usernameAndRealNameAreSame;
+	const user = { ...message.u, roles: [], ...useUserPresence(message.u._id) };
 	const displayName = useUserDisplayName(user);
+	const { normalizedUsername, showUsername } = useMessageListAuthorUsername({ ...user, name: message.alias || displayName });
 
 	const showRoles = useMessageListShowRoles();
-	const roles = useMessageRoles(message.u._id, message.rid, showRoles);
-	const shouldShowRolesList = roles.length > 0;
+
+	// While selecting, the whole row toggles the selection, so the name stops being a trigger.
+	const isSelecting = useIsSelecting();
+	const authorTriggerProps = isSelecting
+		? {}
+		: {
+				...buttonProps,
+				onMouseEnter: (e: MouseEvent) => openUserCard(e, message.u.username),
+			};
 
 	return (
 		<FuselageMessageHeader>
-			<MessageNameContainer
-				tabIndex={0}
-				role='button'
-				id={`${message._id}-displayName`}
-				aria-label={displayName}
-				onClick={(e) => openUserCard(e, message.u.username)}
-				onKeyDown={(e: KeyboardEvent<HTMLSpanElement>) => {
-					(e.code === 'Enter' || e.code === 'Space') && openUserCard(e, message.u.username);
-				}}
-				style={{ cursor: 'pointer' }}
-				{...triggerProps}
-			>
-				<MessageName
-					{...(!showUsername && { 'data-qa-type': 'username' })}
-					title={!showUsername && !usernameAndRealNameAreSame ? `@${user.username}` : undefined}
-					data-username={user.username}
-				>
-					{message.alias || displayName}
-				</MessageName>
+			<MessageNameContainer id={`${message._id}-displayName`} {...authorTriggerProps}>
+				<MessageName data-username={normalizedUsername}>{message.alias || displayName}</MessageName>
 				{showUsername && (
 					<>
 						{' '}
-						<MessageUsername data-username={user.username} data-qa-type='username'>
-							@{user.username}
-						</MessageUsername>
+						<MessageUsername data-username={normalizedUsername}>@{normalizedUsername}</MessageUsername>
 					</>
 				)}
 			</MessageNameContainer>
-			{shouldShowRolesList && <MessageRoles roles={roles} isBot={!!message.bot} />}
+			{showRoles && <MessageHeaderRoles message={message} />}
 			<MessageTimestamp id={`${message._id}-time`} title={formatDateAndTime(message.ts)}>
 				{formatTime(message.ts)}
 			</MessageTimestamp>

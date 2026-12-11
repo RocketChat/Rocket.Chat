@@ -1,15 +1,5 @@
-import {
-	Box,
-	Field,
-	FieldGroup,
-	FieldHint,
-	FieldLabel,
-	FieldRow,
-	Option,
-	SelectLegacy,
-	Tag,
-	type SelectOption,
-} from '@rocket.chat/fuselage';
+import { Field, FieldGroup, FieldHint, FieldLabel, FieldRow, Option, SelectLegacy, Tag, type SelectOption } from '@rocket.chat/fuselage';
+import { useHasLicenseModule } from '@rocket.chat/ui-client';
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
 import type { ComponentProps } from 'react';
 import { useCallback, useId, useMemo } from 'react';
@@ -17,11 +7,12 @@ import type { Control, UseFormTrigger } from 'react-hook-form';
 import { Controller, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { useHasLicenseModule } from '../../../../hooks/useHasLicenseModule';
-import { type TriggersPayload } from '../EditTrigger';
+import LabelWithTag from '../../../../components/LabelWithTag';
+import SelectedOptionLabel from '../../components/layout/SelectedOptionLabel';
+import type { TriggersPayload } from '../EditTrigger';
 import { getActionFormFields } from '../utils';
 
-type SendMessageFormType = ComponentProps<typeof Field> & {
+type SendMessageFormType = ComponentProps<typeof FieldGroup> & {
 	control: Control<TriggersPayload>;
 	trigger: UseFormTrigger<TriggersPayload>;
 	index: number;
@@ -40,7 +31,7 @@ export const ActionForm = ({ control, trigger, index, ...props }: SendMessageFor
 	const actionFieldName = `actions.${index}.name` as const;
 	const actionFieldValue = useWatch({ control, name: actionFieldName });
 
-	const hasLicense = useHasLicenseModule('livechat-enterprise');
+	const { data: hasLicense = false } = useHasLicenseModule('livechat-enterprise');
 
 	const actionOptions = useMemo<SelectOption[]>(() => {
 		return [
@@ -58,10 +49,10 @@ export const ActionForm = ({ control, trigger, index, ...props }: SendMessageFor
 			return (
 				<>
 					{isOptionDisabled(value) ? (
-						<Box justifyContent='space-between' flexDirection='row' display='flex' width='100%'>
+						<LabelWithTag>
 							{t(label)}
 							<Tag variant='featured'>{t('Premium')}</Tag>
-						</Box>
+						</LabelWithTag>
 					) : (
 						t(label)
 					)}
@@ -89,7 +80,7 @@ export const ActionForm = ({ control, trigger, index, ...props }: SendMessageFor
 									value={value}
 									id={actionFieldId}
 									options={actionOptions}
-									renderSelected={({ label, value }) => <Box flexGrow='1'>{renderOption(label, value)}</Box>}
+									renderSelected={({ label, value }) => <SelectedOptionLabel>{renderOption(label, value)}</SelectedOptionLabel>}
 									renderItem={({ label, value, onMouseDown, ...props }) => (
 										<Option
 											{...props}

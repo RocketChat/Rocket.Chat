@@ -1,29 +1,39 @@
-import { useEffectEvent } from '@rocket.chat/fuselage-hooks';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { Device, DeviceContextValue } from '@rocket.chat/ui-contexts';
 import { DeviceContext } from '@rocket.chat/ui-contexts';
-import type { ReactElement, ReactNode } from 'react';
-import { useEffect, useState, useMemo } from 'react';
+import { useMediaDevices } from '@rocket.chat/ui-media';
+import { useQuery } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
+import { useState, useMemo } from 'react';
 
 import { isSetSinkIdAvailable } from './lib/isSetSinkIdAvailable';
 
-type DeviceProviderProps = {
+export type DeviceProviderProps = {
 	children?: ReactNode | undefined;
 };
 
-export const DeviceProvider = ({ children }: DeviceProviderProps): ReactElement => {
-	const [enabled] = useState(typeof isSecureContext && isSecureContext);
-	const [availableAudioOutputDevices, setAvailableAudioOutputDevices] = useState<Device[]>([]);
-	const [availableAudioInputDevices, setAvailableAudioInputDevices] = useState<Device[]>([]);
-	const [selectedAudioOutputDevice, setSelectedAudioOutputDevice] = useState<Device>({
-		id: 'default',
+const defaultDevices = {
+	audioInput: [],
+	audioOutput: [],
+	defaultAudioOutputDevice: {
+		id: '',
 		label: '',
-		type: 'audio',
-	});
-	const [selectedAudioInputDevice, setSelectedAudioInputDevice] = useState<Device>({
-		id: 'default',
+		type: 'audiooutput',
+	},
+	defaultAudioInputDevice: {
+		id: '',
 		label: '',
-		type: 'audio',
-	});
+		type: 'audioinput',
+	},
+};
+
+// Invalidated by the permission prompt, since Safari does not announce the grant.
+const permissionStatusQueryKey = ['media-devices-list', 'permission-status'];
+
+export const DeviceProvider = ({ children }: DeviceProviderProps) => {
+	const [enabled] = useState(globalThis.isSecureContext === true);
+	const [selectedAudioOutputDevice, setSelectedAudioOutputDevice] = useState<Device | undefined>(undefined);
+	const [selectedAudioInputDevice, setSelectedAudioInputDevice] = useState<Device | undefined>(undefined);
 
 	const setAudioInputDevice = (device: Device): void => {
 		if (!isSecureContext) {
@@ -32,7 +42,7 @@ export const DeviceProvider = ({ children }: DeviceProviderProps): ReactElement 
 		setSelectedAudioInputDevice(device);
 	};
 
-	const setAudioOutputDevice = useEffectEvent(
+	const setAudioOutputDevice = useStableCallback(
 		({ outputDevice, HTMLAudioElement }: { outputDevice: Device; HTMLAudioElement: HTMLAudioElement }): void => {
 			if (!isSetSinkIdAvailable()) {
 				throw new Error('setSinkId is not available in this browser');
@@ -45,38 +55,49 @@ export const DeviceProvider = ({ children }: DeviceProviderProps): ReactElement 
 		},
 	);
 
-	useEffect(() => {
-		if (!enabled) {
-			return;
+	const { devices } = useMediaDevices();
+
+	const data = useMemo(() => {
+		if (devices.length === 0) {
+			return defaultDevices;
 		}
-		const setMediaDevices = (): void => {
-			navigator.mediaDevices?.enumerateDevices().then((devices) => {
-				const audioInput: Device[] = [];
-				const audioOutput: Device[] = [];
-				devices.forEach((device) => {
-					const mediaDevice: Device = {
-						id: device.deviceId,
-						label: device.label,
-						type: device.kind,
-					};
-					if (device.kind === 'audioinput') {
-						audioInput.push(mediaDevice);
-					} else if (device.kind === 'audiooutput') {
-						audioOutput.push(mediaDevice);
-					}
-				});
-				setAvailableAudioOutputDevices(audioOutput);
-				setAvailableAudioInputDevices(audioInput);
-			});
-		};
 
-		navigator.mediaDevices?.addEventListener('devicechange', setMediaDevices);
-		setMediaDevices();
+		const mappedDevices: Device[] = devices.map((device) => ({
+			id: device.deviceId,
+			label: device.label,
+			type: device.kind,
+		}));
 
-		return (): void => {
-			navigator.mediaDevices?.removeEventListener('devicechange', setMediaDevices);
+		const filteredInput = mappedDevices.filter((device) => device.type === 'audioinput');
+
+		const filteredOutput = mappedDevices.filter((device) => device.type === 'audiooutput');
+
+		const audioInput = filteredInput.length > 0 ? filteredInput : [defaultDevices.defaultAudioInputDevice];
+		const audioOutput = filteredOutput.length > 0 ? filteredOutput : [defaultDevices.defaultAudioOutputDevice];
+
+		return {
+			audioInput,
+			audioOutput,
+			defaultAudioOutputDevice: audioOutput[0],
+			defaultAudioInputDevice: audioInput[0],
 		};
-	}, [enabled]);
+	}, [devices]);
+
+	const { data: permissionStatus } = useQuery({
+		queryKey: permissionStatusQueryKey,
+		queryFn: async () => {
+			if (!navigator.permissions) {
+				return;
+			}
+			const result = await navigator.permissions.query({ name: 'microphone' });
+			return result;
+		},
+		initialData: undefined,
+		placeholderData: undefined,
+		refetchOnWindowFocus: false,
+		refetchOnReconnect: false,
+		refetchOnMount: true,
+	});
 
 	const contextValue = useMemo((): DeviceContextValue => {
 		if (!enabled) {
@@ -84,23 +105,19 @@ export const DeviceProvider = ({ children }: DeviceProviderProps): ReactElement 
 				enabled,
 			};
 		}
+		const { audioInput, audioOutput, defaultAudioOutputDevice, defaultAudioInputDevice } = data;
 
 		return {
 			enabled,
-			availableAudioOutputDevices,
-			availableAudioInputDevices,
-			selectedAudioOutputDevice,
-			selectedAudioInputDevice,
+			permissionStatus,
+			availableAudioOutputDevices: audioOutput,
+			availableAudioInputDevices: audioInput,
+			selectedAudioOutputDevice: selectedAudioOutputDevice || defaultAudioOutputDevice,
+			selectedAudioInputDevice: selectedAudioInputDevice || defaultAudioInputDevice,
 			setAudioOutputDevice,
 			setAudioInputDevice,
 		};
-	}, [
-		availableAudioInputDevices,
-		availableAudioOutputDevices,
-		enabled,
-		selectedAudioInputDevice,
-		selectedAudioOutputDevice,
-		setAudioOutputDevice,
-	]);
+	}, [enabled, data, permissionStatus, selectedAudioOutputDevice, selectedAudioInputDevice, setAudioOutputDevice]);
+
 	return <DeviceContext.Provider value={contextValue}>{children}</DeviceContext.Provider>;
 };

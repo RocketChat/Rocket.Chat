@@ -1,11 +1,10 @@
 import type { IImporterSelectionContact } from '@rocket.chat/core-typings';
-import { CheckBox, Table, Pagination, TableHead, TableRow, TableCell, TableBody } from '@rocket.chat/fuselage';
+import { CheckBox, Pagination, TableHead, TableRow, TableCell, TableBody } from '@rocket.chat/fuselage';
+import { GenericTable, usePagination } from '@rocket.chat/ui-client';
 import type { Dispatch, SetStateAction, ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { usePagination } from '../../../components/GenericTable/hooks/usePagination';
-
-type PrepareContactsProps = {
+export type PrepareContactsProps = {
 	contactsCount: number;
 	contacts: IImporterSelectionContact[];
 	setContacts: Dispatch<SetStateAction<IImporterSelectionContact[]>>;
@@ -17,10 +16,10 @@ const PrepareContacts = ({ contactsCount, contacts, setContacts }: PrepareContac
 
 	return (
 		<>
-			<Table>
+			<GenericTable fixed={false} columns={['x36', 'auto', 'auto', 'auto']}>
 				<TableHead>
 					<TableRow>
-						<TableCell width='x36'>
+						<TableCell>
 							<CheckBox
 								checked={contactsCount > 0}
 								indeterminate={contactsCount > 0 && contactsCount !== contacts.length}
@@ -33,15 +32,15 @@ const PrepareContacts = ({ contactsCount, contacts, setContacts }: PrepareContac
 								}}
 							/>
 						</TableCell>
-						<TableCell is='th'>{t('Name')}</TableCell>
-						<TableCell is='th'>{t('Emails')}</TableCell>
-						<TableCell is='th'>{t('Phones')}</TableCell>
+						<TableCell>{t('Name')}</TableCell>
+						<TableCell>{t('Emails')}</TableCell>
+						<TableCell>{t('Phones')}</TableCell>
 					</TableRow>
 				</TableHead>
 				<TableBody>
 					{contacts.slice(current, current + itemsPerPage).map((contact) => (
 						<TableRow key={contact.id}>
-							<TableCell width='x36'>
+							<TableCell>
 								<CheckBox
 									checked={contact.do_import}
 									onChange={(event: ChangeEvent<HTMLInputElement>): void => {
@@ -58,8 +57,9 @@ const PrepareContacts = ({ contactsCount, contacts, setContacts }: PrepareContac
 						</TableRow>
 					))}
 				</TableBody>
-			</Table>
+			</GenericTable>
 			<Pagination
+				divider
 				current={current}
 				itemsPerPage={itemsPerPage}
 				count={contacts.length || 0}

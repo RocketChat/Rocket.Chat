@@ -1,16 +1,16 @@
-import type { Box } from '@rocket.chat/fuselage';
-import type { OperationParams } from '@rocket.chat/rest-typings';
+import type { ILivechatDepartment } from '@rocket.chat/core-typings';
+import { useEndpoint } from '@rocket.chat/ui-contexts';
+import { useQuery } from '@tanstack/react-query';
 import type * as chartjs from 'chart.js';
 import type { TFunction } from 'i18next';
-import type { MutableRefObject, ComponentPropsWithoutRef } from 'react';
 import { useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import Chart from './Chart';
+import { useChartContext } from './useChartContext';
 import { useUpdateChartData } from './useUpdateChartData';
-import { drawLineChart } from '../../../../../app/livechat/client/lib/chartHandler';
-import { AsyncStatePhase } from '../../../../hooks/useAsyncState';
-import { useEndpointData } from '../../../../hooks/useEndpointData';
+import { omnichannelQueryKeys } from '../../../../lib/queryKeys';
+import { drawLineChart, resetChart } from '../../chartHandler';
+import Chart from '../layout/Chart';
 
 const init = (canvas: HTMLCanvasElement, context: chartjs.Chart<'line'> | undefined, t: TFunction) =>
 	drawLineChart(canvas, context, [t('Open'), t('Closed')], [], [[], []], {
@@ -19,55 +19,54 @@ const init = (canvas: HTMLCanvasElement, context: chartjs.Chart<'line'> | undefi
 		smallTicks: true,
 	});
 
-type ChatsPerDepartmentChartProps = {
-	params: OperationParams<'GET', '/v1/livechat/analytics/dashboards/charts/chats-per-department'>;
-	reloadRef: MutableRefObject<{ [x: string]: () => void }>;
-} & Omit<ComponentPropsWithoutRef<typeof Box>, 'data'>;
+export type ChatsPerDepartmentChartProps = {
+	departmentId: ILivechatDepartment['_id'];
+	dateRange: { start: string; end: string };
+};
 
-const ChatsPerDepartmentChart = ({ params, reloadRef, ...props }: ChatsPerDepartmentChartProps) => {
+const ChatsPerDepartmentChart = ({ departmentId, dateRange }: ChatsPerDepartmentChartProps) => {
 	const { t } = useTranslation();
 
 	const canvas = useRef<HTMLCanvasElement | null>(null);
-	const context = useRef<chartjs.Chart<'line'>>();
+
+	const getChatsPerDepartment = useEndpoint('GET', '/v1/livechat/analytics/dashboards/charts/chats-per-department');
+	const { isSuccess, data } = useQuery({
+		queryKey: omnichannelQueryKeys.analytics.chatsPerDepartment(departmentId, dateRange),
+		queryFn: () => getChatsPerDepartment({ departmentId, ...dateRange }),
+		select: ({ success: _, ...data }) => Object.entries(data),
+		gcTime: 0,
+	});
+
+	const context = useChartContext({
+		canvas,
+		init,
+		t,
+	});
 
 	const updateChartData = useUpdateChartData({
 		context,
 		canvas,
-		t,
 		init,
+		t,
 	});
 
-	const {
-		value: data = {},
-		phase: state,
-		reload,
-	} = useEndpointData('/v1/livechat/analytics/dashboards/charts/chats-per-department', { params });
-
-	reloadRef.current.chatsPerDepartmentChart = reload;
-
 	useEffect(() => {
-		const initChart = async () => {
-			if (!canvas.current) {
-				return;
-			}
-			context.current = await init(canvas.current, context.current, t);
-		};
-		initChart();
-	}, [t]);
-
-	useEffect(() => {
-		if (state === AsyncStatePhase.RESOLVED) {
-			Object.entries(data).forEach(([name, value]) => {
-				if (name === 'success') {
-					return;
-				}
-
-				updateChartData(name, [value.open, value.closed]);
-			});
+		if (!context) {
+			return;
 		}
-	}, [data, state, t, updateChartData]);
 
-	return <Chart canvasRef={canvas} {...props} />;
+		if (!isSuccess) {
+			return;
+		}
+
+		resetChart(context);
+
+		data.forEach(([name, value]) => {
+			updateChartData(name, [value.open, value.closed]);
+		});
+	}, [context, data, isSuccess, t, updateChartData]);
+
+	return <Chart canvasRef={canvas} />;
 };
 
 export default ChatsPerDepartmentChart;

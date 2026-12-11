@@ -1,20 +1,19 @@
-import { Field, FieldLabel, FieldRow, Select } from '@rocket.chat/fuselage';
-import type { PathPattern } from '@rocket.chat/rest-typings';
-import type { ReactElement } from 'react';
+import { Field, FieldHint, FieldLabel, FieldRow, Select } from '@rocket.chat/fuselage';
 
-import type { AsyncState } from '../../../../../hooks/useAsyncState';
-import { useEndpointData } from '../../../../../hooks/useEndpointData';
 import ResetSettingButton from '../ResetSettingButton';
 import type { SettingInputProps } from './types';
+import type { SettingLookupEndpoint } from '../../hooks/useSettingLookupOptions';
+import { useSettingLookupOptions } from '../../hooks/useSettingLookupOptions';
 
-type LookupSettingInputProps = SettingInputProps & {
-	lookupEndpoint: PathPattern extends `/${infer U}` ? U : PathPattern;
+export type LookupSettingInputProps = SettingInputProps & {
+	lookupEndpoint: SettingLookupEndpoint;
 };
 
 function LookupSettingInput({
 	_id,
 	label,
 	value,
+	hint,
 	placeholder,
 	readonly,
 	autocomplete,
@@ -24,13 +23,12 @@ function LookupSettingInput({
 	hasResetButton,
 	onChangeValue,
 	onResetButtonClick,
-}: LookupSettingInputProps): ReactElement {
+}: LookupSettingInputProps) {
 	const handleChange = (value: string): void => {
 		onChangeValue?.(value);
 	};
 
-	const { value: options } = useEndpointData(lookupEndpoint) as AsyncState<{ data: { key: string; label: string }[] }>;
-	const values = options?.data || [];
+	const options = useSettingLookupOptions(lookupEndpoint);
 
 	return (
 		<Field>
@@ -38,11 +36,10 @@ function LookupSettingInput({
 				<FieldLabel htmlFor={_id} title={_id} required={required}>
 					{label}
 				</FieldLabel>
-				{hasResetButton && <ResetSettingButton data-qa-reset-setting-id={_id} onClick={onResetButtonClick} />}
+				{hasResetButton && <ResetSettingButton onClick={onResetButtonClick} />}
 			</FieldRow>
 			<FieldRow>
 				<Select
-					data-qa-setting-id={_id}
 					id={_id}
 					value={value}
 					placeholder={placeholder}
@@ -50,9 +47,10 @@ function LookupSettingInput({
 					readOnly={readonly}
 					autoComplete={autocomplete === false ? 'off' : undefined}
 					onChange={(value) => handleChange(String(value))}
-					options={values.map(({ key, label }) => [key, label])}
+					options={options.map(({ key, label }) => [key, label])}
 				/>
 			</FieldRow>
+			{hint && <FieldHint>{hint}</FieldHint>}
 		</Field>
 	);
 }

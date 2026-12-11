@@ -1,20 +1,12 @@
 import type { Serialized, DeviceManagementPopulatedSession } from '@rocket.chat/core-typings';
-import { Box, States, StatesIcon, StatesTitle, StatesSubtitle } from '@rocket.chat/fuselage';
-import type { ReactElement } from 'react';
-import { useMemo } from 'react';
+import { ContextualbarEmptyContent } from '@rocket.chat/fuselage';
+import { ContextualbarHeader, ContextualbarClose, ContextualbarTitle, ContextualbarSkeletonBody } from '@rocket.chat/ui-client';
+import { useEndpoint, useRoute } from '@rocket.chat/ui-contexts';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import DeviceManagementInfo from './DeviceManagementInfo';
-import {
-	Contextualbar,
-	ContextualbarSkeleton,
-	ContextualbarHeader,
-	ContextualbarClose,
-	ContextualbarContent,
-	ContextualbarTitle,
-} from '../../../../components/Contextualbar';
-import { useEndpointData } from '../../../../hooks/useEndpointData';
-import { AsyncStatePhase } from '../../../../lib/asyncState';
+import { deviceManagementQueryKeys } from '../../../../lib/queryKeys';
 
 const convertSessionFromAPI = ({
 	loginAt,
@@ -26,41 +18,40 @@ const convertSessionFromAPI = ({
 	...rest,
 });
 
-const DeviceInfoWithData = ({ deviceId, onReload }: { deviceId: string; onReload: () => void }): ReactElement => {
+export type DeviceInfoWithDataProps = { deviceId: string };
+
+const DeviceInfoWithData = ({ deviceId }: DeviceInfoWithDataProps) => {
 	const { t } = useTranslation();
+	const deviceManagementRouter = useRoute('device-management');
 
-	const {
-		value: data,
-		phase,
-		error,
-	} = useEndpointData('/v1/sessions/info.admin', { params: useMemo(() => ({ sessionId: deviceId }), [deviceId]) });
+	const getSessionInfo = useEndpoint('GET', '/v1/sessions/info.admin');
+	const { isPending, isError, data } = useQuery({
+		queryKey: deviceManagementQueryKeys.sessionInfo(deviceId),
+		queryFn: () => getSessionInfo({ sessionId: deviceId }),
+	});
 
-	if (phase === AsyncStatePhase.LOADING) {
-		return <ContextualbarSkeleton />;
+	if (isPending) {
+		return <ContextualbarSkeletonBody />;
 	}
 
-	if (error || !data) {
+	if (isError) {
 		return (
-			<Contextualbar>
+			<>
 				<ContextualbarHeader>
 					<ContextualbarTitle>{t('Device_Info')}</ContextualbarTitle>
-					<ContextualbarClose />
+					<ContextualbarClose onClick={() => deviceManagementRouter.push({})} />
 				</ContextualbarHeader>
-				<ContextualbarContent>
-					<Box display='flex' justifyContent='center' alignItems='center' height='100%'>
-						<States>
-							<StatesIcon name='warning' variation='danger' />
-							<StatesTitle>{t('Something_went_wrong')}</StatesTitle>
-							<StatesSubtitle>{t('We_Could_not_retrive_any_data')}</StatesSubtitle>
-							<StatesSubtitle>{error?.message}</StatesSubtitle>
-						</States>
-					</Box>
-				</ContextualbarContent>
-			</Contextualbar>
+				<ContextualbarEmptyContent
+					icon='warning'
+					iconVariation='danger'
+					title={t('Something_went_wrong')}
+					subtitle={t('We_Could_not_retrive_any_data')}
+				/>
+			</>
 		);
 	}
 
-	return <DeviceManagementInfo {...convertSessionFromAPI(data)} onReload={onReload} />;
+	return <DeviceManagementInfo {...convertSessionFromAPI(data)} />;
 };
 
 export default DeviceInfoWithData;

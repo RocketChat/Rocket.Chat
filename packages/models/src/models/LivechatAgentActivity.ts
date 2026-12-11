@@ -1,6 +1,7 @@
 import type { ILivechatAgentActivity, IServiceHistory, RocketChatRecordDeleted } from '@rocket.chat/core-typings';
 import type { ILivechatAgentActivityModel } from '@rocket.chat/model-typings';
-import moment from 'moment';
+import { format } from 'date-fns/format';
+import { parseISO } from 'date-fns/parseISO';
 import type { AggregationCursor, Collection, Document, FindCursor, Db, WithId, IndexDescription, UpdateResult } from 'mongodb';
 
 import { BaseRaw } from './BaseRaw';
@@ -11,7 +12,7 @@ export class LivechatAgentActivityRaw extends BaseRaw<ILivechatAgentActivity> im
 		super(db, 'livechat_agent_activity', trash);
 	}
 
-	modelIndexes(): IndexDescription[] {
+	override modelIndexes(): IndexDescription[] {
 		return [{ key: { date: 1 } }, { key: { agentId: 1, date: 1 }, unique: true }];
 	}
 
@@ -148,11 +149,9 @@ export class LivechatAgentActivityRaw extends BaseRaw<ILivechatAgentActivity> im
 		}
 		params.push(group);
 		params.push(project);
-		return this.col
-			.aggregate<{
-				averageAvailableServiceTimeInSeconds: number;
-			}>(params, { readPreference: readSecondaryPreferred() })
-			.toArray();
+		return this.aggregate<{
+			averageAvailableServiceTimeInSeconds: number;
+		}>(params, { readPreference: readSecondaryPreferred() }).toArray();
 	}
 
 	findAvailableServiceTimeHistory(p: {
@@ -187,8 +186,8 @@ export class LivechatAgentActivityRaw extends BaseRaw<ILivechatAgentActivity> im
 		const match = {
 			$match: {
 				date: {
-					$gte: parseInt(moment(start).format('YYYYMMDD')),
-					$lte: parseInt(moment(end).format('YYYYMMDD')),
+					$gte: parseInt(format(parseISO(start), 'yyyyMMdd')),
+					$lte: parseInt(format(parseISO(end), 'yyyyMMdd')),
 				},
 			},
 		};
@@ -225,7 +224,7 @@ export class LivechatAgentActivityRaw extends BaseRaw<ILivechatAgentActivity> im
 		const params = [match, lookup, unwind, group, project, sort] as object[];
 		if (onlyCount) {
 			params.push({ $count: 'total' });
-			return this.col.aggregate<{ total: number }>(params);
+			return this.aggregate<{ total: number }>(params);
 		}
 		if (options.offset) {
 			params.push({ $skip: options.offset });
@@ -233,6 +232,6 @@ export class LivechatAgentActivityRaw extends BaseRaw<ILivechatAgentActivity> im
 		if (options.count) {
 			params.push({ $limit: options.count });
 		}
-		return this.col.aggregate<ILivechatAgentActivity>(params, { allowDiskUse: true, readPreference: readSecondaryPreferred() });
+		return this.aggregate<ILivechatAgentActivity>(params, { allowDiskUse: true, readPreference: readSecondaryPreferred() });
 	}
 }

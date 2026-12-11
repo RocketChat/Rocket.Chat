@@ -1,34 +1,27 @@
-import { Box } from '@rocket.chat/fuselage';
+import type { ILogItem } from '@rocket.chat/core-typings';
+import { Text } from '@rocket.chat/fuselage';
 import DOMPurify from 'dompurify';
-import { useTranslation } from 'react-i18next';
 
+import RichContent from '../../../../../components/RichContent';
 import { useHighlightedCode } from '../../../../../hooks/useHighlightedCode';
 
-type AppLogsItemEntryProps = {
-	severity: string;
-	timestamp: string;
-	caller: string;
-	args: unknown;
+export type AppLogsItemEntryProps = {
+	fullLog: ILogItem;
 };
 
-const AppLogsItemEntry = ({ severity, timestamp, caller, args }: AppLogsItemEntryProps) => {
-	const { t } = useTranslation();
-
+const AppLogsItemEntry = ({ fullLog }: AppLogsItemEntryProps) => {
 	return (
-		<Box color='default'>
-			<Box>
-				{severity}: {timestamp} {t('Caller')}: {caller}
-			</Box>
-			<Box withRichContent width='full'>
+		<Text color='default'>
+			<RichContent>
 				<pre>
 					<code
 						dangerouslySetInnerHTML={{
-							__html: DOMPurify.sanitize(useHighlightedCode('json', JSON.stringify(args, null, 2))),
+							__html: DOMPurify.sanitize(useHighlightedCode('json', JSON.stringify(fullLog, null, 2))),
 						}}
 					/>
 				</pre>
-			</Box>
-		</Box>
+			</RichContent>
+		</Text>
 	);
 };
 

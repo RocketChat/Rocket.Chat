@@ -1,0 +1,65 @@
+import type { IRoutingMethod, RoutingMethodConfig, SelectedAgent } from '@rocket.chat/core-typings';
+import { LivechatDepartmentAgents, Users } from '@rocket.chat/models';
+import { getDepartmentAgentUsernames } from '@rocket.chat/omni-core';
+import { isTruthy } from '@rocket.chat/tools';
+
+import { settings } from '../../../settings';
+import { callbacks } from '../../callbacks';
+import { RoutingManager } from '../RoutingManager';
+
+/* Auto Selection Queuing method:
+ *
+ * default method where the agent with the least number
+ * of open chats is paired with the incoming livechat
+ */
+class AutoSelection implements IRoutingMethod {
+	config: RoutingMethodConfig;
+
+	constructor() {
+		this.config = {
+			previewRoom: false,
+			showConnecting: false,
+			showQueue: false,
+			showQueueLink: true,
+			returnQueue: false,
+			enableTriggerAction: true,
+			autoAssignAgent: true,
+		};
+	}
+
+	async getNextAgent(department?: string, ignoreAgentId?: string): Promise<SelectedAgent | null | undefined> {
+		const extraQuery = await callbacks.run('livechat.applySimultaneousChatRestrictions', undefined, {
+			...(department ? { departmentId: department } : {}),
+		});
+		const isLivechatEnabledWhenAgentIdle = settings.get<boolean>('Livechat_enabled_when_agent_idle');
+		const acceptChatsWithNoAgents = settings.get<boolean>('Livechat_accept_chats_with_no_agents');
+		if (department) {
+			const departmentUsernames = await getDepartmentAgentUsernames(department);
+			if (!departmentUsernames.length) {
+				return;
+			}
+
+			const onlineUsernames = await Users.findOnlineUserFromList(
+				departmentUsernames,
+				isLivechatEnabledWhenAgentIdle,
+				acceptChatsWithNoAgents,
+			)
+				.map(({ username }) => username)
+				.toArray();
+			const unavailableUsernames = (
+				await Users.getUnavailableAgents(department, extraQuery, isLivechatEnabledWhenAgentIdle, acceptChatsWithNoAgents)
+			).map(({ username }) => username);
+
+			return LivechatDepartmentAgents.getNextAgentForDepartment(
+				department,
+				onlineUsernames.filter(isTruthy),
+				unavailableUsernames,
+				ignoreAgentId,
+			);
+		}
+
+		return Users.getNextAgent(ignoreAgentId, extraQuery, isLivechatEnabledWhenAgentIdle, acceptChatsWithNoAgents);
+	}
+}
+
+RoutingManager.registerMethod('Auto_Selection', AutoSelection);

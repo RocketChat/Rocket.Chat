@@ -1,15 +1,16 @@
 import type { IRoom, Serialized } from '@rocket.chat/core-typings';
-import { Box, Avatar } from '@rocket.chat/fuselage';
+import { Avatar } from '@rocket.chat/fuselage';
+import { GenericTableRow, GenericTableCell } from '@rocket.chat/ui-client';
 import type { KeyboardEvent, MouseEvent } from 'react';
 
-import { GenericTableRow, GenericTableCell } from '../../../../../components/GenericTable';
 import MarkdownText from '../../../../../components/MarkdownText';
 import { RoomIcon } from '../../../../../components/RoomIcon';
+import TableIdentityCell from '../../../../../components/TableCells/TableIdentityCell';
 import { useFormatDate } from '../../../../../hooks/useFormatDate';
 import { roomCoordinator } from '../../../../../lib/rooms/roomCoordinator';
 import RoomTags from '../../../RoomTags';
 
-type TeamsTableRowProps = {
+export type TeamsTableRowProps = {
 	onClick: (name: IRoom['name'], type: IRoom['t']) => (e: KeyboardEvent | MouseEvent) => void;
 	team: Serialized<IRoom & { roomsCount: number }>;
 	mediaQuery: boolean;
@@ -23,25 +24,19 @@ const TeamsTableRow = ({ onClick, team, mediaQuery }: TeamsTableRowProps) => {
 	return (
 		<GenericTableRow key={_id} onKeyDown={onClick(name, t)} onClick={onClick(name, t)} tabIndex={0} role='link' action>
 			<GenericTableCell>
-				<Box display='flex'>
-					<Box flexGrow={0}>{avatarUrl && <Avatar size='x40' title={fname || name} url={avatarUrl} />}</Box>
-					<Box flexGrow={1} mi={8} withTruncatedText>
-						<Box display='flex' alignItems='center'>
-							<RoomIcon room={team} />
-							<Box fontScale='p2m' mi={4}>
-								{fname || name}
-							</Box>
-							<RoomTags room={team} />
-						</Box>
-						{topic && <MarkdownText variant='inlineWithoutBreaks' fontScale='p2' color='hint' withTruncatedText content={topic} />}
-					</Box>
-				</Box>
+				<TableIdentityCell
+					media={avatarUrl && <Avatar size='x40' title={fname || name} url={avatarUrl} />}
+					titleIcon={<RoomIcon room={team} />}
+					title={fname || name}
+					titleAddon={<RoomTags room={team} />}
+					subtitle={topic && <MarkdownText variant='inlineWithoutBreaks' fontScale='p2' color='hint' withTruncatedText content={topic} />}
+				/>
 			</GenericTableCell>
-			<GenericTableCell fontScale='p2' color='hint' withTruncatedText>
+			<GenericTableCell color='hint' truncate>
 				{roomsCount}
 			</GenericTableCell>
 			{mediaQuery && ts && (
-				<GenericTableCell fontScale='p2' color='hint' withTruncatedText>
+				<GenericTableCell color='hint' truncate>
 					{formatDate(ts)}
 				</GenericTableCell>
 			)}

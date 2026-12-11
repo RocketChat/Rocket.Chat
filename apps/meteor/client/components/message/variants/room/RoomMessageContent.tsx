@@ -1,13 +1,12 @@
 import type { IMessage } from '@rocket.chat/core-typings';
-import { isDiscussionMessage, isThreadMainMessage, isE2EEMessage, isQuoteAttachment } from '@rocket.chat/core-typings';
+import { isDiscussionMessage, isThreadMainMessage, isE2EEMessage } from '@rocket.chat/core-typings';
 import { MessageBody } from '@rocket.chat/fuselage';
 import type { TranslationKey } from '@rocket.chat/ui-contexts';
-import { useSetting, useTranslation, useUserId } from '@rocket.chat/ui-contexts';
-import type { ReactElement } from 'react';
+import { useUserId, useUserPresence } from '@rocket.chat/ui-contexts';
 import { memo } from 'react';
+import { useTranslation } from 'react-i18next';
 
-import { useUserData } from '../../../../hooks/useUserData';
-import type { UserPresence } from '../../../../lib/presence';
+import { splitQuoteAttachments } from '../../../../lib/utils/splitQuoteAttachments';
 import { useChat } from '../../../../views/room/contexts/ChatContext';
 import MessageContentBody from '../../MessageContentBody';
 import ReadReceiptIndicator from '../../ReadReceiptIndicator';
@@ -20,11 +19,10 @@ import Reactions from '../../content/Reactions';
 import ThreadMetrics from '../../content/ThreadMetrics';
 import UrlPreviews from '../../content/UrlPreviews';
 import { useNormalizedMessage } from '../../hooks/useNormalizedMessage';
-import { useOembedLayout } from '../../hooks/useOembedLayout';
-import { useSubscriptionFromMessageQuery } from '../../hooks/useSubscriptionFromMessageQuery';
+import { useMessageListIsBroadcast, useMessageListOembedEnabled, useMessageListReadReceipts } from '../../list/MessageListContext';
 import UiKitMessageBlock from '../../uikit/UiKitMessageBlock';
 
-type RoomMessageContentProps = {
+export type RoomMessageContentProps = {
 	message: IMessage;
 	unread: boolean;
 	mention: boolean;
@@ -32,29 +30,35 @@ type RoomMessageContentProps = {
 	searchText?: string;
 };
 
-const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomMessageContentProps): ReactElement => {
+const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomMessageContentProps) => {
 	const encrypted = isE2EEMessage(message);
-	const { enabled: oembedEnabled } = useOembedLayout();
-	const subscription = useSubscriptionFromMessageQuery(message).data ?? undefined;
-	const broadcast = subscription?.broadcast ?? false;
+	const oembedEnabled = useMessageListOembedEnabled();
+	const broadcast = useMessageListIsBroadcast();
 	const uid = useUserId();
-	const messageUser: UserPresence = { ...message.u, roles: [], ...useUserData(message.u._id) };
-	const readReceiptEnabled = useSetting('Message_Read_Receipt_Enabled', false);
+	const { enabled: readReceiptEnabled } = useMessageListReadReceipts();
+	const messageUser = { ...message.u, roles: [], ...useUserPresence(message.u._id) };
 	const chat = useChat();
-	const t = useTranslation();
+	const { t } = useTranslation();
 
 	const normalizedMessage = useNormalizedMessage(message);
-	const isMessageEncrypted = encrypted && normalizedMessage?.e2e === 'pending';
+	const isMessageEncrypted = encrypted && normalizedMessage.e2e === 'pending';
 
-	const quotes = normalizedMessage?.attachments?.filter(isQuoteAttachment) || [];
-
-	const attachments = normalizedMessage?.attachments?.filter((attachment) => !isQuoteAttachment(attachment)) || [];
+	const { quotes, attachments } = splitQuoteAttachments(normalizedMessage.attachments);
 
 	return (
 		<>
-			{isMessageEncrypted && <MessageBody>{t('E2E_message_encrypted_placeholder')}</MessageBody>}
+			{isMessageEncrypted && (
+				<MessageBody role='document' aria-roledescription={t('message_body')}>
+					{t('E2E_message_encrypted_placeholder')}
+				</MessageBody>
+			)}
 
-			{!!quotes?.length && <Attachments attachments={quotes} />}
+			{!!quotes.length && (
+				<Attachments
+					attachments={quotes}
+					source={{ rid: message.rid, mid: message._id, username: message.u.username, name: message.u.name }}
+				/>
+			)}
 
 			{!normalizedMessage.blocks?.length && !!normalizedMessage.md?.length && (
 				<>
@@ -62,6 +66,7 @@ const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomM
 						<MessageContentBody
 							id={`${normalizedMessage._id}-content`}
 							md={normalizedMessage.md}
+							msg={normalizedMessage.mdSource}
 							mentions={normalizedMessage.mentions}
 							channels={normalizedMessage.channels}
 							searchText={searchText}
@@ -70,10 +75,21 @@ const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomM
 				</>
 			)}
 
-			{!!attachments && <Attachments id={message.files?.[0]?._id} attachments={attachments} />}
+			{!!attachments && (
+				<Attachments
+					id={message.files?.[0]?._id}
+					attachments={attachments}
+					source={{ rid: message.rid, mid: message._id, username: message.u.username, name: message.u.name }}
+				/>
+			)}
 
 			{normalizedMessage.blocks && (
-				<UiKitMessageBlock rid={normalizedMessage.rid} mid={normalizedMessage._id} blocks={normalizedMessage.blocks} />
+				<UiKitMessageBlock
+					rid={normalizedMessage.rid}
+					mid={normalizedMessage._id}
+					blocks={normalizedMessage.blocks}
+					mentions={normalizedMessage.mentions}
+				/>
 			)}
 
 			{oembedEnabled && !!normalizedMessage.urls?.length && <UrlPreviews urls={normalizedMessage.urls} />}
@@ -94,14 +110,14 @@ const RoomMessageContent = ({ message, unread, all, mention, searchText }: RoomM
 			{chat && isThreadMainMessage(normalizedMessage) && (
 				<ThreadMetrics
 					counter={normalizedMessage.tcount}
-					following={Boolean(uid && normalizedMessage?.replies?.indexOf(uid) > -1)}
+					following={Boolean(uid && normalizedMessage.replies?.includes(uid))}
 					mid={normalizedMessage._id}
 					rid={normalizedMessage.rid}
 					lm={normalizedMessage.tlm}
 					unread={unread}
 					mention={mention}
 					all={all}
-					participants={normalizedMessage?.replies}
+					participants={normalizedMessage.replies}
 				/>
 			)}
 

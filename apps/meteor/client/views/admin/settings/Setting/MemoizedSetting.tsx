@@ -1,6 +1,6 @@
 import type { ISettingBase, SettingEditor, SettingValue } from '@rocket.chat/core-typings';
-import { Box, Callout, Field, FieldHint, Margins } from '@rocket.chat/fuselage';
-import type { ElementType, ReactElement, ReactNode } from 'react';
+import { Callout } from '@rocket.chat/fuselage';
+import type { ElementType, ReactNode } from 'react';
 import { memo } from 'react';
 
 import ActionSettingInput from './inputs/ActionSettingInput';
@@ -13,14 +13,17 @@ import GenericSettingInput from './inputs/GenericSettingInput';
 import IntSettingInput from './inputs/IntSettingInput';
 import LanguageSettingInput from './inputs/LanguageSettingInput';
 import LookupSettingInput from './inputs/LookupSettingInput';
+import MultiLookupSettingInput from './inputs/MultiLookupSettingInput';
 import MultiSelectSettingInput from './inputs/MultiSelectSettingInput';
 import PasswordSettingInput from './inputs/PasswordSettingInput';
+import RangeSettingInput from './inputs/RangeSettingInput';
 import RelativeUrlSettingInput from './inputs/RelativeUrlSettingInput';
 import RoomPickSettingInput from './inputs/RoomPickSettingInput';
 import SelectSettingInput from './inputs/SelectSettingInput';
 import SelectTimezoneSettingInput from './inputs/SelectTimezoneSettingInput';
 import StringSettingInput from './inputs/StringSettingInput';
 import TimespanSettingInput from './inputs/TimespanSettingInput';
+import SettingFrame from './layout/SettingFrame';
 
 // @todo: the props are loosely typed because `Setting` needs to typecheck them.
 const inputsByType: Record<ISettingBase['type'], ElementType<any>> = {
@@ -40,12 +43,14 @@ const inputsByType: Record<ISettingBase['type'], ElementType<any>> = {
 	roomPick: RoomPickSettingInput,
 	timezone: SelectTimezoneSettingInput,
 	lookup: LookupSettingInput,
+	multiLookup: MultiLookupSettingInput,
 	timespan: TimespanSettingInput,
+	range: RangeSettingInput,
 	date: GenericSettingInput, // @todo: implement
 	group: GenericSettingInput, // @todo: implement
 };
 
-type MemoizedSettingProps = {
+export type MemoizedSettingProps = {
 	_id?: string;
 	type: ISettingBase['type'];
 	packageValue: ISettingBase['packageValue'];
@@ -80,7 +85,7 @@ const MemoizedSetting = ({
 	className = undefined,
 	invisible = undefined,
 	...inputProps
-}: MemoizedSettingProps): ReactElement | null => {
+}: MemoizedSettingProps) => {
 	if (invisible) {
 		return null;
 	}
@@ -88,26 +93,19 @@ const MemoizedSetting = ({
 	const InputComponent = inputsByType[type];
 
 	return (
-		<Field className={className} flexDirection='row' justifyContent='space-between' alignItems='flex-start'>
-			<Box flexDirection='column' flexGrow={1} wordBreak='break-word' w='full'>
-				<InputComponent
-					value={value}
-					hint={hint}
-					editor={editor}
-					onChangeValue={onChangeValue}
-					onChangeEditor={onChangeEditor}
-					disabled={disabled}
-					{...inputProps}
-				/>
-				{hint && type !== 'code' && <FieldHint>{hint}</FieldHint>}
-				{callout && (
-					<Margins block={16}>
-						<Callout type='warning'>{callout}</Callout>
-					</Margins>
-				)}
-				{showUpgradeButton}
-			</Box>
-		</Field>
+		<SettingFrame className={className}>
+			<InputComponent
+				value={value}
+				hint={hint}
+				editor={editor}
+				onChangeValue={onChangeValue}
+				onChangeEditor={onChangeEditor}
+				disabled={disabled}
+				{...inputProps}
+			/>
+			{callout && <Callout type='warning'>{callout}</Callout>}
+			{showUpgradeButton}
+		</SettingFrame>
 	);
 };
 

@@ -1,18 +1,16 @@
 import type { IOmnichannelGenericRoom, IVisitor } from '@rocket.chat/core-typings';
-import { Avatar, Box } from '@rocket.chat/fuselage';
+import { Avatar } from '@rocket.chat/fuselage';
+import { FormSkeleton, InfoPanelField, InfoPanelLabel, InfoPanelText } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
-import { FormSkeleton } from './FormSkeleton';
 import { UserStatus } from '../../../../components/UserStatus';
 import { roomCoordinator } from '../../../../lib/rooms/roomCoordinator';
-import AgentInfoDetails from '../../components/AgentInfoDetails';
-import Field from '../../components/Field';
 import Info from '../../components/Info';
-import Label from '../../components/Label';
+import AgentInfoDetails from '../../components/layout/AgentInfoDetails';
 
-type ContactFieldProps = {
+export type ContactFieldProps = {
 	contact: IVisitor;
 	room: IOmnichannelGenericRoom;
 };
@@ -26,7 +24,6 @@ const ContactField = ({ contact, room }: ContactFieldProps) => {
 	const getVisitorInfo = useEndpoint('GET', '/v1/livechat/visitors.info');
 	const { data, isPending, isError } = useQuery({
 		queryKey: ['/v1/livechat/visitors.info', contact._id],
-
 		queryFn: () => getVisitorInfo({ visitorId: contact._id }),
 	});
 
@@ -35,29 +32,30 @@ const ContactField = ({ contact, room }: ContactFieldProps) => {
 	}
 
 	if (isError || !data?.visitor) {
-		return <Box mbs={16}>{t('Contact_not_found')}</Box>;
+		return (
+			<InfoPanelField>
+				<InfoPanelLabel>{t('Contact')}</InfoPanelLabel>
+				<InfoPanelText>{t('Unavailable')}</InfoPanelText>
+			</InfoPanelField>
+		);
 	}
 
 	const {
-		visitor: { username, name },
+		visitor: { username, name, phone },
 	} = data;
 
 	const displayName = name || username;
+	const phoneNumber = phone?.[0]?.phoneNumber;
+	const contactIdentifier = [...new Set([username, phoneNumber])].filter(Boolean).join(' · ');
 
 	return (
-		<Field>
-			<Label>{t('Contact')}</Label>
+		<InfoPanelField>
+			<InfoPanelLabel>{t('Contact')}</InfoPanelLabel>
 			<Info style={{ display: 'flex' }}>
 				<Avatar size='x40' title={fname} url={avatarUrl} />
-				<AgentInfoDetails
-					data-qa-id='contactInfo-name'
-					mis={10}
-					name={displayName}
-					shortName={username}
-					status={<UserStatus status={status} />}
-				/>
+				<AgentInfoDetails marginInlineStart='x8' name={displayName} shortName={contactIdentifier} status={<UserStatus status={status} />} />
 			</Info>
-		</Field>
+		</InfoPanelField>
 	);
 };
 

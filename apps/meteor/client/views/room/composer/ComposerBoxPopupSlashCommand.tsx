@@ -1,4 +1,4 @@
-import { OptionColumn, OptionContent, OptionDescription, OptionInput } from '@rocket.chat/fuselage';
+import { ItemContent, ItemDescription, ItemMeta, ItemTitle } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
 export type ComposerBoxPopupSlashCommandProps = {
@@ -10,15 +10,21 @@ export type ComposerBoxPopupSlashCommandProps = {
 
 function ComposerBoxPopupSlashCommand({ _id, description, params, disabled }: ComposerBoxPopupSlashCommandProps) {
 	const { t } = useTranslation();
+	const meta = disabled ? t('Unavailable_in_encrypted_channels') : description;
 
 	return (
 		<>
-			<OptionContent>
-				{_id} <OptionDescription>{params}</OptionDescription>
-			</OptionContent>
-			<OptionColumn>
-				<OptionInput>{disabled ? t('Unavailable_in_encrypted_channels') : description}</OptionInput>
-			</OptionColumn>
+			<ItemContent>
+				<ItemTitle>
+					{_id}
+					{params && <ItemDescription inline>{params}</ItemDescription>}
+				</ItemTitle>
+			</ItemContent>
+			{meta && (
+				<ItemMeta truncate title={meta}>
+					{meta}
+				</ItemMeta>
+			)}
 		</>
 	);
 }

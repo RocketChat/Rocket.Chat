@@ -1,22 +1,17 @@
 import type { IRoom } from '@rocket.chat/core-typings';
-import { useEndpoint, useRouter } from '@rocket.chat/ui-contexts';
-import { useQuery } from '@tanstack/react-query';
+import { ContextualbarHeader, ContextualbarTitle, ContextualbarClose, ContextualbarSkeletonBody } from '@rocket.chat/ui-client';
+import { useEndpoint } from '@rocket.chat/ui-contexts';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import EditRoom from './EditRoom';
-import {
-	Contextualbar,
-	ContextualbarHeader,
-	ContextualbarTitle,
-	ContextualbarClose,
-	ContextualbarSkeleton,
-} from '../../../components/Contextualbar';
+import { roomsQueryKeys } from '../../../lib/queryKeys';
 
-type EditRoomWithDataProps = { rid?: IRoom['_id']; onReload: () => void };
+export type EditRoomWithDataProps = { rid?: IRoom['_id']; onClose: () => void };
 
-const EditRoomWithData = ({ rid, onReload }: EditRoomWithDataProps) => {
+const EditRoomWithData = ({ rid, onClose }: EditRoomWithDataProps) => {
 	const { t } = useTranslation();
-	const router = useRouter();
+	const queryClient = useQueryClient();
 
 	const getAdminRooms = useEndpoint('GET', '/v1/rooms.adminRooms.getRoom');
 
@@ -32,26 +27,26 @@ const EditRoomWithData = ({ rid, onReload }: EditRoomWithDataProps) => {
 	});
 
 	if (isPending) {
-		return <ContextualbarSkeleton />;
+		return <ContextualbarSkeletonBody />;
 	}
 
 	const handleChange = (): void => {
 		refetch();
-		onReload();
+		queryClient.invalidateQueries({ queryKey: roomsQueryKeys.adminList() });
 	};
 
 	const handleDelete = (): void => {
-		onReload();
+		queryClient.invalidateQueries({ queryKey: roomsQueryKeys.adminList() });
 	};
 
 	return data ? (
-		<Contextualbar>
+		<>
 			<ContextualbarHeader>
 				<ContextualbarTitle>{t('Room_Info')}</ContextualbarTitle>
-				<ContextualbarClose onClick={() => router.navigate('/admin/rooms')} />
+				<ContextualbarClose onClick={onClose} />
 			</ContextualbarHeader>
-			<EditRoom room={data as IRoom} onChange={handleChange} onDelete={handleDelete} />
-		</Contextualbar>
+			<EditRoom room={data as IRoom} onChange={handleChange} onDelete={handleDelete} onClose={onClose} />
+		</>
 	) : null;
 };
 

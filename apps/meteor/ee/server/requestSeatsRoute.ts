@@ -1,34 +1,55 @@
-import { Analytics } from '@rocket.chat/core-services';
-import express, { type Request } from 'express';
-import { WebApp } from 'meteor/webapp';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 
-import { authenticationMiddleware, hasPermissionMiddleware } from '../../app/api/server/middlewares/authentication';
-import { getCheckoutUrl, fallback } from '../../app/cloud/server/functions/getCheckoutUrl';
-import { getSeatsRequestLink } from '../app/license/server/getSeatsRequestLink';
+import { Analytics } from '@rocket.chat/core-services';
+import { mountNodeHandler } from '@rocket.chat/http-router';
+import { parseCookie } from 'cookie';
+import express, { type Request, type RequestHandler } from 'express';
+
+import { getSeatsRequestLink } from './lib/license/getSeatsRequestLink';
+import { authenticationMiddleware, hasPermissionMiddleware } from '../../server/api/v1/middlewares/authentication';
+import { getCheckoutUrl, fallback } from '../../server/lib/cloud/getCheckoutUrl';
+import { httpApp } from '../../server/lib/http/httpServer';
 
 const apiServer = express();
+apiServer.disable('x-powered-by');
 
-WebApp.connectHandlers.use(apiServer);
-
-// eslint-disable-next-line new-cap
+// oxlint-disable-next-line new-cap
 const router = express.Router();
 
 apiServer.use('/requestSeats', router);
 apiServer.use('/links/manage-subscription', router);
 
-router.use(authenticationMiddleware({ rejectUnauthorized: false, cookies: true }));
+// on the answering route only: a request handed on must reach Meteor's cookie parser untouched
+const parseCookies: RequestHandler = (req, _res, next) => {
+	req.cookies = parseCookie(req.headers.cookie ?? '');
+	next();
+};
 
-router.use(
+router.get(
+	'/',
+	parseCookies,
+	authenticationMiddleware({ rejectUnauthorized: false, cookies: true }),
 	hasPermissionMiddleware('manage-cloud', {
 		rejectUnauthorized: false,
 	}),
+	async (req: Request, res) => {
+		const { access_token: _accessToken, ...params } = req.query as Record<string, string>;
+		const url = await getSeatsRequestLink(req.unauthorized ? fallback : (await getCheckoutUrl()).url, params);
+
+		await Analytics.saveSeatRequest();
+
+		res.writeHead(302, { Location: url });
+		res.end();
+	},
 );
 
-router.get('/', async (req: Request, res) => {
-	const url = await getSeatsRequestLink(req.unauthorized ? fallback : (await getCheckoutUrl()).url, req.query as Record<string, string>);
+const handle: (req: IncomingMessage, res: ServerResponse, next: (err?: unknown) => void) => unknown = apiServer;
 
-	await Analytics.saveSeatRequest();
-
-	res.writeHead(302, { Location: url });
-	res.end();
-});
+mountNodeHandler(
+	httpApp,
+	(req, res, next) => {
+		res.setHeader('Access-Control-Allow-Origin', '*');
+		return handle(req, res, next);
+	},
+	{ prefix: __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '', paths: ['/requestSeats', '/links/manage-subscription'] },
+);

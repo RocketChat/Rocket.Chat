@@ -1,7 +1,8 @@
+import type { EncryptedContent } from './IMessage';
+import type { IRocketChatRecord } from './IRocketChatRecord';
 import type { IUser } from './IUser';
 
-export interface IUpload {
-	_id: string;
+export interface IUpload extends IRocketChatRecord {
 	typeGroup?: string;
 	description?: string;
 	type?: string;
@@ -10,6 +11,7 @@ export interface IUpload {
 	extension?: string;
 	complete?: boolean;
 	rid?: string;
+	contactId?: string;
 	uid?: string;
 	uploading?: boolean;
 	userId?: string;
@@ -22,12 +24,14 @@ export interface IUpload {
 			width: number;
 			height: number;
 		};
+		pages?: number;
 	};
 	store?: string;
 	path?: string;
 	token?: string;
 	uploadedAt?: Date;
 	modifiedAt?: Date;
+	expiresAt?: Date;
 	url?: string;
 	originalStore?: string;
 	originalId?: string;
@@ -45,13 +49,7 @@ export interface IUpload {
 	googleCloudStorage?: {
 		path: string;
 	};
-	Webdav?: {
-		path: string;
-	};
-	content?: {
-		algorithm: string; // 'rc.v1.aes-sha2'
-		ciphertext: string; // Encrypted subset JSON of IUpload
-	};
+	content?: EncryptedContent;
 	encryption?: {
 		iv: string;
 		key: JsonWebKey;
@@ -59,15 +57,22 @@ export interface IUpload {
 	hashes?: {
 		sha256: string;
 	};
+	federation?: {
+		mxcUri: string;
+		mrid: string;
+		serverName: string;
+		mediaId: string;
+	};
 }
 
-export type IUploadWithUser = IUpload & { user?: Pick<IUser, '_id' | 'name' | 'username'> };
+export interface IUploadWithUser extends IUpload {
+	user?: Pick<IUser, '_id' | 'name' | 'username'>;
+}
 
-export type IE2EEUpload = IUpload & {
-	content: {
-		algorithm: string; // 'rc.v1.aes-sha2'
-		ciphertext: string; // Encrypted subset JSON of IUpload
-	};
-};
+export interface IE2EEUpload extends IUpload {
+	content: EncryptedContent;
+}
+
+export type IUploadToConfirm = Pick<IUpload, '_id' | 'name' | 'content'>;
 
 export const isE2EEUpload = (upload: IUpload): upload is IE2EEUpload => Boolean(upload?.content?.ciphertext && upload?.content?.algorithm);

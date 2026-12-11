@@ -1,8 +1,16 @@
 import type { RocketChatRecordDeleted } from '@rocket.chat/core-typings';
 import type {
+	AggregationCursor,
+	AggregateOptions,
+	BulkWriteResult,
+	IndexDescriptionInfo,
+	IndexSpecification,
+	CreateIndexesOptions,
+	AnyBulkWriteOperation,
 	BulkWriteOptions,
 	ChangeStream,
-	Collection,
+	ClientSession,
+	CountDocumentsOptions,
 	DeleteOptions,
 	DeleteResult,
 	Document,
@@ -10,7 +18,6 @@ import type {
 	Filter,
 	FindCursor,
 	FindOneAndDeleteOptions,
-	FindOneAndUpdateOptions,
 	FindOptions,
 	InsertManyResult,
 	InsertOneOptions,
@@ -22,14 +29,22 @@ import type {
 	WithId,
 } from 'mongodb';
 
+import type {
+	ApplyProjection,
+	DocumentWithDriverProjection,
+	DocumentWithProjection,
+	FindOneAndUpdateOptionsWithProjection,
+	FindOptionsWithProjection,
+	ProjectionSpec,
+} from '../types/DocumentWithProjection';
 import type { Updater } from '../updater';
 
-export type DefaultFields<Base> = Record<keyof Base, 1> | Record<keyof Base, 0> | void;
-export type ResultFields<Base, Defaults> = Defaults extends void
+export type DefaultFields<Base> = Partial<Record<keyof Base, 1>> | Partial<Record<keyof Base, 0>> | void;
+export type ResultFields<Base, Defaults> = Defaults extends void | undefined
 	? Base
-	: Defaults[keyof Defaults] extends 1
-		? Pick<Defaults, keyof Defaults>
-		: Omit<Defaults, keyof Defaults>;
+	: Defaults extends ProjectionSpec
+		? ApplyProjection<Base, Defaults>
+		: Base;
 
 export type InsertionModel<T> = EnhancedOmit<OptionalId<T>, '_updatedAt'> & {
 	_updatedAt?: Date;
@@ -45,34 +60,56 @@ export interface IBaseModel<
 	C extends DefaultFields<T> = undefined,
 	TDeleted extends RocketChatRecordDeleted<T> = RocketChatRecordDeleted<T>,
 > {
-	col: Collection<T>;
+	aggregate<P extends Document = Document>(pipeline: Document[], options?: AggregateOptions): AggregationCursor<P>;
+	bulkWrite(operations: readonly AnyBulkWriteOperation<T>[], options?: BulkWriteOptions): Promise<BulkWriteResult>;
+	indexes(): Promise<IndexDescriptionInfo[]>;
+	createIndex(key: IndexSpecification, options?: CreateIndexesOptions): Promise<string>;
+	dropIndex(name: string): Promise<Document>;
+	updateManyWithoutTimestamp(filter: Filter<T>, update: UpdateFilter<T> | Document[]): Promise<UpdateResult>;
 
 	createIndexes(): Promise<string[] | void>;
 
 	getCollectionName(): string;
 	getUpdater(): Updater<T>;
-	updateFromUpdater(query: Filter<T>, updater: Updater<T>): Promise<UpdateResult>;
+	updateFromUpdater(query: Filter<T>, updater: Updater<T>, options?: UpdateOptions): Promise<UpdateResult>;
 
-	findOneAndDelete(filter: Filter<T>, options?: FindOneAndDeleteOptions): Promise<null | WithId<T>>;
-	findOneAndUpdate(query: Filter<T>, update: UpdateFilter<T> | T, options?: FindOneAndUpdateOptions): Promise<null | WithId<T>>;
+	/**
+	 * No projection narrowing: whether the model archives to a trash collection is a runtime detail
+	 * (a constructor argument), and the trash path has to read the whole document to archive it, so
+	 * it returns every field regardless of the projection. Narrowing here would claim a filtering
+	 * that only happens for models without a trash collection.
+	 */
+	findOneAndDelete(filter: Filter<T>, options?: FindOneAndDeleteOptions): Promise<WithId<T> | null>;
+	findOneAndDeleteById(_id: T['_id'], options?: FindOneAndDeleteOptions): Promise<WithId<T> | null>;
+	findOneAndUpdate<P extends Document = T, O extends FindOneAndUpdateOptionsWithProjection = FindOneAndUpdateOptionsWithProjection>(
+		query: Filter<T>,
+		update: UpdateFilter<T> | T,
+		options?: O,
+	): Promise<DocumentWithDriverProjection<P, O> | null>;
 
-	findOneById(_id: T['_id'], options?: FindOptions<T> | undefined): Promise<T | null>;
-	findOneById<P extends Document = T>(_id: T['_id'], options?: FindOptions<P>): Promise<P | null>;
-	findOneById(_id: T['_id'], options?: any): Promise<T | null>;
+	findOneById(_id: T['_id'], options?: undefined): Promise<ResultFields<T, C> | null>;
+	findOneById<P extends Document = T, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
+		_id: T['_id'],
+		options?: O,
+	): Promise<DocumentWithProjection<P, O> | null>;
 
-	findOne(query?: Filter<T> | T['_id'], options?: undefined): Promise<T | null>;
-	findOne<P extends Document = T>(query: Filter<T> | T['_id'], options: FindOptions<P extends T ? T : P>): Promise<P | null>;
-	findOne<P>(query: Filter<T> | T['_id'], options?: any): Promise<WithId<T> | WithId<P> | null>;
+	findOne(query?: Filter<T> | T['_id'], options?: undefined): Promise<ResultFields<T, C> | null>;
+	findOne<P extends Document = T, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
+		query: Filter<T> | T['_id'],
+		options?: O,
+	): Promise<DocumentWithProjection<P, O> | null>;
 
 	find(query?: Filter<T>): FindCursor<ResultFields<T, C>>;
-	find<P extends Document = T>(query: Filter<T>, options: FindOptions<P extends T ? T : P>): FindCursor<P>;
-	find<P extends Document>(
+	find<P extends Document = T, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
 		query: Filter<T> | undefined,
-		options?: FindOptions<P extends T ? T : P>,
-	): FindCursor<WithId<P>> | FindCursor<WithId<T>>;
+		options?: O,
+	): FindCursor<DocumentWithProjection<P, O>>;
 
-	findPaginated<P extends Document = T>(query: Filter<T>, options?: FindOptions<P extends T ? T : P>): FindPaginated<FindCursor<WithId<P>>>;
-	findPaginated(query: Filter<T>, options?: any): FindPaginated<FindCursor<WithId<T>>>;
+	findPaginated(query?: Filter<T>): FindPaginated<FindCursor<ResultFields<T, C>>>;
+	findPaginated<P extends Document = T, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
+		query: Filter<T> | undefined,
+		options?: O,
+	): FindPaginated<FindCursor<DocumentWithProjection<P, O>>>;
 
 	update(
 		filter: Filter<T>,
@@ -88,13 +125,16 @@ export interface IBaseModel<
 
 	insertOne(doc: InsertionModel<T>, options?: InsertOneOptions): Promise<InsertOneResult<T>>;
 
-	removeById(_id: T['_id']): Promise<DeleteResult>;
+	removeById(_id: T['_id'], options?: { session?: ClientSession }): Promise<DeleteResult>;
 
 	removeByIds(ids: T['_id'][]): Promise<DeleteResult>;
 
 	deleteOne(filter: Filter<T>, options?: DeleteOptions & { bypassDocumentValidation?: boolean }): Promise<DeleteResult>;
 
-	deleteMany(filter: Filter<T>, options?: DeleteOptions & { onTrash?: (record: ResultFields<T, C>) => void }): Promise<DeleteResult>;
+	deleteMany(
+		filter: Filter<T>,
+		options?: DeleteOptions & { onTrash?: (record: ResultFields<T, C>) => void; bulkTrash?: boolean },
+	): Promise<DeleteResult>;
 
 	// Trash
 	trashFind<P extends TDeleted>(
@@ -126,6 +166,6 @@ export interface IBaseModel<
 	): FindPaginated<FindCursor<WithId<TDeleted>>>;
 
 	watch(pipeline?: object[]): ChangeStream<T>;
-	countDocuments(query: Filter<T>): Promise<number>;
+	countDocuments(query: Filter<T>, options?: CountDocumentsOptions): Promise<number>;
 	estimatedDocumentCount(): Promise<number>;
 }

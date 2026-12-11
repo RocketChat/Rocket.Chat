@@ -1,6 +1,38 @@
-import { isE2EEMessage, isOTRMessage, isOTRAckMessage } from '@rocket.chat/core-typings';
+import { isE2EEMessage } from '@rocket.chat/core-typings';
 import type { IMessage } from '@rocket.chat/core-typings';
-import { parse } from '@rocket.chat/message-parser';
+import type { Root } from '@rocket.chat/message-parser';
+import { parse as peggyParse } from '@rocket.chat/message-parser';
+
+import { getMessageMaxParseLength } from '../../../../lib/getMessageMaxParseLength';
+
+const ASYNC_THRESHOLD = 4096;
+
+let napiParseSync: ((input: string) => Root) | undefined;
+let napiParseAsync: ((input: string) => Promise<Root>) | undefined;
+
+if (process.env.EXPERIMENTAL_NAPI_PARSER === 'true') {
+	try {
+		const napi: {
+			parse: (input: string) => Root;
+			parseFlat: (input: string) => Buffer;
+			parseFlatAsync: (input: string) => Promise<Buffer>;
+		} = require('@rocket.chat/message-parser-napi');
+		const { decode }: { decode: (buf: Buffer, input: string) => Root } = require('@rocket.chat/message-parser-napi/decode');
+
+		napiParseSync = (input: string) => napi.parse(input);
+		napiParseAsync = async (input: string) => {
+			const buf = await napi.parseFlatAsync(input);
+			return decode(buf, input);
+		};
+
+		console.info('Using experimental N-API message parser (sync + async paths)');
+	} catch (e) {
+		console.warn('EXPERIMENTAL_NAPI_PARSER enabled but native addon failed to load, falling back to Peggy', e);
+	}
+}
+
+const parseSync = napiParseSync ?? peggyParse;
+const parseAsync = napiParseAsync;
 
 type ParserConfig = {
 	colors?: boolean;
@@ -22,17 +54,25 @@ export class BeforeSaveMarkdownParser {
 			return message;
 		}
 
-		if (isE2EEMessage(message) || isOTRMessage(message) || isOTRAckMessage(message)) {
+		if (isE2EEMessage(message)) {
+			return message;
+		}
+
+		const messageMaxParseLength = getMessageMaxParseLength();
+		if (messageMaxParseLength > 0 && message.msg && message.msg.length > messageMaxParseLength) {
+			delete message.md;
 			return message;
 		}
 
 		try {
 			if (message.msg) {
-				message.md = parse(message.msg, config);
+				message.md = parseAsync && message.msg.length > ASYNC_THRESHOLD ? await parseAsync(message.msg) : parseSync(message.msg, config);
 			}
 
 			if (message.attachments?.[0]?.description) {
-				message.attachments[0].descriptionMd = parse(message.attachments[0].description, config);
+				const desc = message.attachments[0].description;
+				message.attachments[0].descriptionMd =
+					parseAsync && desc.length > ASYNC_THRESHOLD ? await parseAsync(desc) : parseSync(desc, config);
 			}
 		} catch (e) {
 			console.error(e); // errors logged while the parser is at experimental stage

@@ -5,23 +5,28 @@ import type { TextObject } from '@rocket.chat/ui-kit';
 import { Suspense } from 'react';
 
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import { inlineBigEmoji } from '../utils/inlineBigEmoji';
 
-const MarkdownTextElement = ({ textObject }: { textObject: TextObject }) => {
-  const { t } = useAppTranslation();
+export type MarkdownTextElementProps = { textObject: TextObject; bigEmoji?: boolean };
 
-  const text = textObject.i18n
-    ? t(textObject.i18n.key, { ...textObject.i18n.args })
-    : textObject.text;
+const MarkdownTextElement = ({ textObject, bigEmoji = false }: MarkdownTextElementProps) => {
+	const { t } = useAppTranslation();
 
-  if (!text) {
-    return null;
-  }
+	const text = textObject.i18n
+		? t(textObject.i18n.key, { ...textObject.i18n.args, ns: textObject.i18n.ns, defaultValue: textObject.text })
+		: textObject.text;
 
-  return (
-    <Suspense fallback={<Skeleton />}>
-      <Markup tokens={parse(text, { emoticons: false })} />
-    </Suspense>
-  );
+	if (!text) {
+		return null;
+	}
+
+	const tokens = parse(text, { emoticons: false });
+
+	return (
+		<Suspense fallback={<Skeleton />}>
+			<Markup tokens={bigEmoji ? tokens : inlineBigEmoji(tokens)} />
+		</Suspense>
+	);
 };
 
 export default MarkdownTextElement;

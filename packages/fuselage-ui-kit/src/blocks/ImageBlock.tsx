@@ -1,106 +1,81 @@
 import { Box, Skeleton } from '@rocket.chat/fuselage';
 import * as UiKit from '@rocket.chat/ui-kit';
-import type { ReactElement } from 'react';
 import { memo, useEffect, useState } from 'react';
 
 import { Image } from './ImageBlock.styles';
 import { useSurfaceType } from '../hooks/useSurfaceType';
 import type { BlockProps } from '../utils/BlockProps';
 
-const maxSize = 360;
-
 const fetchImageState = (img: HTMLImageElement) => {
-  if (!img.complete) {
-    return {
-      loading: true,
-      width: maxSize,
-      height: (maxSize * 9) / 21,
-    };
-  }
+	if (!img.complete) {
+		return { loading: true, naturalWidth: 0, naturalHeight: 0 };
+	}
 
-  const { naturalWidth, naturalHeight } = img;
-
-  const scaleRatio =
-    naturalWidth > naturalHeight
-      ? Math.min(naturalWidth, maxSize) / naturalWidth
-      : Math.min(naturalHeight, maxSize) / naturalHeight;
-
-  return {
-    loading: false,
-    width: naturalWidth * scaleRatio,
-    height: naturalHeight * scaleRatio,
-  };
+	return { loading: false, naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight };
 };
 
-type ImageBlockProps = BlockProps<UiKit.ImageBlock>;
+export type ImageBlockProps = BlockProps<UiKit.ImageBlock>;
 
-const ImageBlock = ({
-  className,
-  block,
-  surfaceRenderer,
-}: ImageBlockProps): ReactElement => {
-  const surface = useSurfaceType();
+const maxImageHeight = 360;
 
-  const alignment =
-    surface === 'banner' || surface === 'message' ? 'flex-start' : 'center';
+const capDimensions = (w: number, h: number) => {
+	if (h <= maxImageHeight || h === 0) {
+		return { width: w, height: h };
+	}
 
-  const [{ loading, width, height }, setState] = useState(() => {
-    const img = document.createElement('img');
-    img.src = block.imageUrl;
-    return fetchImageState(img);
-  });
+	return { width: Math.round((w * maxImageHeight) / h), height: maxImageHeight };
+};
 
-  useEffect(() => {
-    const img = document.createElement('img');
+const ImageBlock = ({ className, block, surfaceRenderer }: ImageBlockProps) => {
+	const surface = useSurfaceType();
+	const alignment = surface === 'banner' || surface === 'message' ? 'flex-start' : 'center';
 
-    const handleLoad = () => {
-      setState(fetchImageState(img));
-    };
+	const [{ loading, naturalWidth, naturalHeight }, setState] = useState(() => {
+		const img = document.createElement('img');
+		img.src = block.imageUrl;
+		return fetchImageState(img);
+	});
 
-    img.addEventListener('load', handleLoad);
-    img.src = block.imageUrl;
+	useEffect(() => {
+		const img = document.createElement('img');
 
-    if (img.complete) {
-      img.removeEventListener('load', handleLoad);
-      setState(fetchImageState(img));
-    }
+		const handleLoad = () => {
+			setState(fetchImageState(img));
+		};
 
-    return () => {
-      img.removeEventListener('load', handleLoad);
-    };
-  }, [block.imageUrl]);
+		img.addEventListener('load', handleLoad);
+		img.src = block.imageUrl;
 
-  return (
-    <Box
-      className={className}
-      display='flex'
-      flexDirection='column'
-      flexWrap='nowrap'
-      alignItems={alignment}
-    >
-      <Box overflow='hidden' width={width}>
-        {block.title && (
-          <Box fontScale='c1' color='hint' withTruncatedText marginBlockEnd={4}>
-            {surfaceRenderer.renderTextObject(
-              block.title,
-              0,
-              UiKit.BlockContext.NONE,
-            )}
-          </Box>
-        )}
-        {loading ? (
-          <Skeleton variant='rect' width={width} height={height} />
-        ) : (
-          <Image
-            imageUrl={block.imageUrl}
-            width={width}
-            height={height}
-            aria-label={block.altText}
-          />
-        )}
-      </Box>
-    </Box>
-  );
+		if (img.complete) {
+			img.removeEventListener('load', handleLoad);
+			setState(fetchImageState(img));
+		}
+
+		return () => {
+			img.removeEventListener('load', handleLoad);
+		};
+	}, [block.imageUrl]);
+
+	const { width, height } = capDimensions(naturalWidth, naturalHeight);
+
+	return (
+		<Box className={className} display='flex' flexDirection='column' flexWrap='nowrap' alignItems={alignment}>
+			<Box overflow='hidden'>
+				{block.title && (
+					<Box fontScale='c1' color='hint' withTruncatedText marginBlockEnd={4}>
+						{surfaceRenderer.renderTextObject(block.title, 0, UiKit.BlockContext.NONE)}
+					</Box>
+				)}
+				{loading ? (
+					<Box display='flex' borderRadius='large' overflow='hidden'>
+						<Skeleton variant='rect' width='100%' aspectRatio='21 / 9' />
+					</Box>
+				) : (
+					<Image imageUrl={block.imageUrl} width={width} height={height} aria-label={block.altText} />
+				)}
+			</Box>
+		</Box>
+	);
 };
 
 export default memo(ImageBlock);

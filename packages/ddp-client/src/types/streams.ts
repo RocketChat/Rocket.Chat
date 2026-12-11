@@ -9,7 +9,6 @@ import type {
 	IEmoji,
 	ICustomSound,
 	INotificationDesktop,
-	VoipEventDataSignature,
 	IUser,
 	IOmnichannelRoom,
 	VideoConference,
@@ -23,13 +22,15 @@ import type {
 	IBanner,
 	LicenseLimitKind,
 	ICustomUserStatus,
-	IWebdavAccount,
+	MessageAttachment,
+	ISession,
+	PresenceStatusCode,
 } from '@rocket.chat/core-typings';
+import type { ServerMediaSignal } from '@rocket.chat/media-signaling';
 import type * as UiKit from '@rocket.chat/ui-kit';
 
 type ClientAction = 'inserted' | 'updated' | 'removed' | 'changed';
 
-// eslint-disable-next-line @typescript-eslint/naming-convention
 export interface StreamerEvents {
 	'roles': [
 		{
@@ -56,7 +57,15 @@ export interface StreamerEvents {
 					users: string[];
 					ids?: string[]; // message ids have priority over ts
 					showDeletedStatus?: boolean;
-				},
+				} & (
+					| {
+							filesOnly: true;
+							replaceFileAttachmentsWith?: MessageAttachment;
+					  }
+					| {
+							filesOnly?: false;
+					  }
+				),
 			];
 		},
 		{ key: `${string}/deleteMessage`; args: [{ _id: IMessage['_id'] }] },
@@ -64,22 +73,6 @@ export interface StreamerEvents {
 		{ key: `${string}/videoconf`; args: [id: string] },
 		{ key: `${string}/messagesRead`; args: [{ until: Date; tmid?: string }] },
 		{ key: `${string}/messagesImported`; args: [null] },
-		{
-			key: `${string}/webrtc`;
-			args: [
-				type: 'status',
-				data: {
-					from?: string;
-					room?: string;
-					to?: string;
-					media: MediaStreamConstraints;
-					remoteConnections: {
-						id: string;
-						media: MediaStreamConstraints;
-					}[];
-				},
-			];
-		},
 		/* @deprecated over videoconf*/
 		// { key: `${string}/${string}`; args: [id: string] },
 	];
@@ -171,78 +164,19 @@ export interface StreamerEvents {
 		},
 
 		{ key: `${string}/message`; args: [IMessage] },
-		{ key: `${string}/force_logout`; args: [] },
-		{
-			key: `${string}/webdav`;
-			args: [{ type: 'changed'; account: Partial<IWebdavAccount> } | { type: 'removed'; account: { _id: IWebdavAccount['_id'] } }];
-		},
+		{ key: `${string}/force_logout`; args: [ISession['sessionId'] | undefined] },
 		{ key: `${string}/e2ekeyRequest`; args: [string, string] },
 		{ key: `${string}/notification`; args: [INotificationDesktop] },
-		{ key: `${string}/voip.events`; args: [VoipEventDataSignature] },
 		{ key: `${string}/call.hangup`; args: [{ roomId: string }] },
 		{ key: `${string}/uiInteraction`; args: [UiKit.ServerInteraction] },
 		{
 			key: `${string}/video-conference`;
 			args: [{ action: string; params: { callId: VideoConference['_id']; uid: IUser['_id']; rid: IRoom['_id'] } }];
 		},
+		{ key: `${string}/media-signal`; args: [ServerMediaSignal] },
 		{ key: `${string}/userData`; args: [IUserDataEvent] },
 		{ key: `${string}/updateInvites`; args: [unknown] },
 		{ key: `${string}/departmentAgentData`; args: [unknown] },
-		{
-			key: `${string}/webrtc`;
-			args:
-				| [
-						type: 'candidate',
-						data: {
-							from?: string;
-							room?: string;
-							to?: string;
-							candidate: RTCIceCandidateInit;
-						},
-				  ]
-				| [
-						type: 'description',
-						data:
-							| {
-									from?: string;
-									room?: string;
-									to?: string;
-									type: 'offer';
-									ts: number;
-									media: MediaStreamConstraints;
-									description: RTCSessionDescriptionInit;
-							  }
-							| {
-									from?: string;
-									room?: string;
-									to?: string;
-									type: 'answer';
-									ts: number;
-									media?: undefined;
-									description: RTCSessionDescriptionInit;
-							  },
-				  ]
-				| [
-						type: 'join',
-						data: {
-							from?: string;
-							room?: string;
-							to?: string;
-							media?: MediaStreamConstraints;
-							monitor?: boolean;
-						},
-				  ];
-		},
-		{
-			key: `${string}/otr`;
-			args: [
-				'handshake' | 'acknowledge' | 'deny' | 'end',
-				{
-					roomId: IRoom['_id'];
-					userId: IUser['_id'];
-				},
-			];
-		},
 		{ key: `${string}/calendar`; args: [ICalendarNotification] },
 		{ key: `${string}/banners`; args: [IBanner] },
 	];
@@ -269,18 +203,6 @@ export interface StreamerEvents {
 		/* @deprecated */
 		{ key: 'new-banner'; args: [{ bannerId: string }] },
 
-		{
-			key: `${string}/otr`;
-			args: [
-				'handshake' | 'acknowledge' | 'deny' | 'end',
-				{
-					roomId: IRoom['_id'];
-					userId: IUser['_id'];
-				},
-			];
-		},
-		{ key: `${string}/webrtc`; args: [unknown] },
-
 		{ key: 'banner-changed'; args: [{ bannerId: string }] },
 		{
 			key: 'roles-change';
@@ -302,10 +224,12 @@ export interface StreamerEvents {
 				[
 					uid: IUser['_id'],
 					username: IUser['username'],
-					status: 0 | 1 | 2 | 3,
+					status: PresenceStatusCode,
 					statusText: IUser['statusText'],
 					name: IUser['name'],
 					roles: IUser['roles'],
+					statusSource?: IUser['statusSource'],
+					statusExpiresAt?: IUser['statusExpiresAt'],
 				],
 			];
 		},
@@ -329,11 +253,8 @@ export interface StreamerEvents {
 			args: [{ username: IUser['username']; etag: IUser['avatarETag'] } | { rid: IRoom['_id']; etag: IRoom['avatarETag'] }];
 		},
 
-		{ key: 'voip.statuschanged'; args: [boolean] },
 		{ key: 'omnichannel.priority-changed'; args: [{ id: string; clientAction: ClientAction; name?: string }] },
 	];
-
-	'stdout': [{ key: 'stdout'; args: [{ id: string; string: string; ts: Date }] }];
 
 	'room-data': [{ key: string; args: [IOmnichannelRoom | Pick<IOmnichannelRoom, '_id'>] }];
 
@@ -341,29 +262,6 @@ export interface StreamerEvents {
 		{
 			key: `${string}/video-conference`;
 			args: [{ action: string; params: { callId: VideoConference['_id']; uid: IUser['_id']; rid: IRoom['_id'] } }];
-		},
-		{
-			key: `${string}/webrtc`;
-			args: [
-				type: 'call',
-				data: {
-					from?: string;
-					room?: string;
-					to?: string;
-					media: MediaStreamConstraints;
-					monitor?: boolean;
-				},
-			];
-		},
-		{
-			key: `${string}/otr`;
-			args: [
-				'handshake' | 'acknowledge' | 'deny' | 'end',
-				{
-					roomId: IRoom['_id'];
-					userId: IUser['_id'];
-				},
-			];
 		},
 		{ key: `${string}/userData`; args: unknown[] },
 	];
@@ -396,7 +294,20 @@ export interface StreamerEvents {
 		},
 	];
 
-	'user-presence': [{ key: string; args: [[username: string, statusChanged?: 0 | 1 | 2 | 3, statusText?: string]] }];
+	'user-presence': [
+		{
+			key: string;
+			args: [
+				[
+					username: string,
+					statusChanged?: PresenceStatusCode,
+					statusText?: string,
+					statusSource?: IUser['statusSource'],
+					statusExpiresAt?: IUser['statusExpiresAt'],
+				],
+			];
+		},
+	];
 
 	// TODO: rename to 'integration-history'
 	'integrationHistory': [
@@ -443,6 +354,14 @@ export interface StreamerEvents {
 		},
 		{
 			key: `department/${string}`;
+			args: [
+				{
+					type: 'added' | 'removed' | 'changed';
+				} & ILivechatInquiryRecord,
+			];
+		},
+		{
+			key: `agent/${string}`;
 			args: [
 				{
 					type: 'added' | 'removed' | 'changed';
@@ -520,34 +439,8 @@ export interface StreamerEvents {
 		},
 	];
 
-	'apps-engine': [
-		{ key: 'app/added'; args: [string] },
-		{ key: 'app/removed'; args: [string] },
-		{ key: 'app/updated'; args: [string] },
-		{
-			key: 'app/statusUpdate';
-			args: [
-				{
-					appId: string;
-					status: AppStatus;
-				},
-			];
-		},
-		{
-			key: 'app/settingUpdated';
-			args: [
-				{
-					appId: string;
-					setting: AppsSetting;
-				},
-			];
-		},
-		{ key: 'command/added'; args: [string] },
-		{ key: 'command/disabled'; args: [string] },
-		{ key: 'command/updated'; args: [string] },
-		{ key: 'command/removed'; args: [string] },
-		{ key: 'actions/changed'; args: [] },
-	];
+	'video-conference': [{ key: `${string}/updated`; args: [] }];
+
 	'local': [
 		{
 			key: 'broadcast';

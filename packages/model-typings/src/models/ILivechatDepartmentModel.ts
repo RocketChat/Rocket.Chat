@@ -1,51 +1,52 @@
-import type { ILivechatDepartment } from '@rocket.chat/core-typings';
+import type { ILivechatDepartment, LivechatDepartmentDTO } from '@rocket.chat/core-typings';
 import type { FindOptions, FindCursor, Filter, UpdateResult, Document } from 'mongodb';
 
 import type { IBaseModel } from './IBaseModel';
+import type { DocumentWithProjection, FindOptionsWithProjection } from '../types/DocumentWithProjection';
 
 export interface ILivechatDepartmentModel extends IBaseModel<ILivechatDepartment> {
 	countTotal(): Promise<number>;
-	findInIds(departmentsIds: string[], options: FindOptions<ILivechatDepartment>): FindCursor<ILivechatDepartment>;
-	findByNameRegexWithExceptionsAndConditions(
+	findInIds<T extends Document = ILivechatDepartment, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		departmentsIds: string[],
+		options: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
+	findByNameRegexWithExceptionsAndConditions<
+		T extends Document = ILivechatDepartment,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
 		searchTerm: string,
 		exceptions: string[],
 		conditions: Filter<ILivechatDepartment>,
-		options: FindOptions<ILivechatDepartment>,
-	): FindCursor<ILivechatDepartment>;
+		options: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
 
-	findByBusinessHourId(businessHourId: string, options: FindOptions<ILivechatDepartment>): FindCursor<ILivechatDepartment>;
+	findByBusinessHourId<T extends Document = ILivechatDepartment, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		businessHourId: string,
+		options: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
 	countByBusinessHourIdExcludingDepartmentId(businessHourId: string, departmentId: string): Promise<number>;
 
-	findEnabledByBusinessHourId(businessHourId: string, options: FindOptions<ILivechatDepartment>): FindCursor<ILivechatDepartment>;
+	findEnabledByBusinessHourId<
+		T extends Document = ILivechatDepartment,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
+		businessHourId: string,
+		options: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
 
-	findEnabledByListOfBusinessHourIdsAndDepartmentIds(
-		businessHourIds: string[],
-		departmentIds: string[],
-		options: FindOptions<ILivechatDepartment>,
-	): FindCursor<ILivechatDepartment>;
-
-	findActiveDepartmentsWithoutBusinessHour(options: FindOptions<ILivechatDepartment>): FindCursor<ILivechatDepartment>;
+	findActiveDepartmentsWithoutBusinessHour<
+		T extends Document = ILivechatDepartment,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
+		options: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
 
 	addBusinessHourToDepartmentsByIds(ids: string[], businessHourId: string): Promise<Document | UpdateResult>;
 
 	removeBusinessHourFromDepartmentsByIdsAndBusinessHourId(ids: string[], businessHourId: string): Promise<Document | UpdateResult>;
 
 	removeBusinessHourFromDepartmentsByBusinessHourId(businessHourId: string): Promise<Document | UpdateResult>;
-	createOrUpdateDepartment(
-		_id: string | null,
-		data: {
-			enabled: boolean;
-			name: string;
-			description?: string;
-			showOnRegistration: boolean;
-			email: string;
-			showOnOfflineForm: boolean;
-			requestTagBeforeClosingChat?: boolean;
-			chatClosingTags?: string[];
-			fallbackForwardDepartment?: string;
-			departmentsAllowedToForward?: string[];
-		},
-	): Promise<ILivechatDepartment>;
+	createOrUpdateDepartment(_id: string | null, data: LivechatDepartmentDTO & { type?: string }): Promise<ILivechatDepartment>;
 
 	unsetFallbackDepartmentByDepartmentId(departmentId: string): Promise<Document | UpdateResult>;
 	removeDepartmentFromForwardListById(_departmentId: string): Promise<void>;
@@ -58,12 +59,23 @@ export interface ILivechatDepartmentModel extends IBaseModel<ILivechatDepartment
 	findEnabledWithAgentsAndBusinessUnit<T extends Document = ILivechatDepartment>(
 		_: any,
 		projection: FindOptions<T>['projection'],
-	): Promise<FindCursor<T>>;
-	findOneByIdOrName(_idOrName: string, options?: FindOptions<ILivechatDepartment>): Promise<ILivechatDepartment | null>;
-	findByUnitIds(unitIds: string[], options?: FindOptions<ILivechatDepartment>): FindCursor<ILivechatDepartment>;
+	): FindCursor<T>;
+	findOneByIdOrName<T extends Document = ILivechatDepartment, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		_idOrName: string,
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null>;
+	findByUnitIds<T extends Document = ILivechatDepartment, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		unitIds: string[],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
 	countDepartmentsInUnit(unitId: string): Promise<number>;
-	findActiveByUnitIds(unitIds: string[], options?: FindOptions<ILivechatDepartment>): FindCursor<ILivechatDepartment>;
-	findNotArchived(options?: FindOptions<ILivechatDepartment>): FindCursor<ILivechatDepartment>;
+	findActiveByUnitIds<T extends Document = ILivechatDepartment, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		unitIds: string[],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
+	findNotArchived<T extends Document = ILivechatDepartment, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
 	getBusinessHoursWithDepartmentStatuses(): Promise<
 		{
 			_id: string;
@@ -71,11 +83,25 @@ export interface ILivechatDepartmentModel extends IBaseModel<ILivechatDepartment
 			invalidDepartments: string[];
 		}[]
 	>;
-	checkIfMonitorIsMonitoringDepartmentById(monitorId: string, departmentId: string): Promise<boolean>;
+	findOneEnabledByIdAndParentIds<
+		T extends Document = ILivechatDepartment,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
+		departmentId: ILivechatDepartment['_id'],
+		parentIds: string[],
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null>;
 	countArchived(): Promise<number>;
-	findEnabledInIds(departmentsIds: string[], options?: FindOptions<ILivechatDepartment>): FindCursor<ILivechatDepartment>;
-	archiveDepartment(_id: string): Promise<Document | UpdateResult>;
-	unarchiveDepartment(_id: string): Promise<Document | UpdateResult>;
+	findEnabledInIds<T extends Document = ILivechatDepartment, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		departmentsIds: string[],
+		options?: O,
+	): FindCursor<DocumentWithProjection<T, O>>;
+	archiveDepartment(_id: string): Promise<UpdateResult>;
+	unarchiveDepartment(_id: string): Promise<UpdateResult>;
 	addDepartmentToUnit(_id: string, unitId: string, ancestors: string[]): Promise<Document | UpdateResult>;
 	removeDepartmentFromUnit(_id: string): Promise<Document | UpdateResult>;
+	findEnabledWithAgentsAndRegistration<T extends Document = ILivechatDepartment>(projection?: FindOptions<T>['projection']): FindCursor<T>;
+	findOneEnabledWithAgentsAndRegistration<T extends Document = ILivechatDepartment>(
+		projection?: FindOptions<T>['projection'],
+	): Promise<T | null>;
 }

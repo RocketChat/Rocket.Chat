@@ -1,4 +1,4 @@
-import { api, getConnection, getTrashCollection } from '@rocket.chat/core-services';
+import { api, getConnection } from '@rocket.chat/core-services';
 import { Logger } from '@rocket.chat/logger';
 import { registerServiceModels } from '@rocket.chat/models';
 import { startBroker } from '@rocket.chat/network-broker';
@@ -7,12 +7,12 @@ import polka from 'polka';
 
 const PORT = process.env.PORT || 3038;
 
-(async () => {
+void (async () => {
 	const { db, client } = await getConnection();
 
 	startTracing({ service: 'queue-worker', db: client });
 
-	registerServiceModels(db, await getTrashCollection());
+	registerServiceModels(db);
 
 	api.setBroker(startBroker());
 

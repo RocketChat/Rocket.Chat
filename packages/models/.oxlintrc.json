@@ -1,0 +1,24 @@
+{
+	"$schema": "../../node_modules/oxlint/configuration_schema.json",
+	"extends": ["../../.oxlintrc.json"],
+	"settings": {
+		"react": {
+			"version": "19.2"
+		}
+	},
+	"overrides": [
+		{
+			"files": ["**/*.{test,spec}.ts"],
+			"plugins": ["jest"],
+			"rules": {
+				"jest/expect-expect": "off"
+			}
+		},
+		{
+			"files": ["src/models/**"],
+			"rules": {
+				"no-restricted-imports": ["error", { "paths": [{ "name": "../proxies", "message": "Models never call other models: read in the caller and pass the result in. See docs/database-access.md." }] }]
+			}
+		}
+	]
+}

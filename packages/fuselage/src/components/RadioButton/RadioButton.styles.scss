@@ -1,0 +1,20 @@
+@use '../../styles/lengths.scss';
+@use '../../styles/mixins/selection-states.scss' as *;
+
+// Web only. Category: the state of a hidden native input and the pseudo-element that draws the dot.
+.rcx-radio-button {
+	@include selection-states($unchecked: empty, $checked: (':checked'));
+
+	&__input:checked + &__fake::before {
+		display: block;
+
+		width: 0.3 * lengths.size(20);
+		height: 0.3 * lengths.size(20);
+
+		content: '';
+
+		border-radius: lengths.border-radius(full);
+
+		background-color: currentColor;
+	}
+}

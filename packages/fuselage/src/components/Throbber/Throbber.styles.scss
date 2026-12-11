@@ -1,0 +1,16 @@
+// Web only. A keyframe animation, which a frame cannot state; each circle sets its own duration and delay.
+.rcx-throbber__circle {
+	animation: bounce 1.4s infinite ease-in-out both;
+}
+
+@keyframes bounce {
+	0%,
+	80%,
+	100% {
+		transform: scale(0);
+	}
+
+	40% {
+		transform: scale(1);
+	}
+}

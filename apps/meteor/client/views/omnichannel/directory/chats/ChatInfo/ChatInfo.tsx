@@ -1,44 +1,45 @@
-import type { ILivechatCustomField, IOmnichannelRoom, IVisitor, Serialized } from '@rocket.chat/core-typings';
-import { Box, Margins, Tag, Button, ButtonGroup } from '@rocket.chat/fuselage';
-import { useEffectEvent } from '@rocket.chat/fuselage-hooks';
+import type { IOmnichannelRoom, IVisitor } from '@rocket.chat/core-typings';
+import { Button, ButtonGroup } from '@rocket.chat/fuselage';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
+import {
+	ContextualbarScrollableContent,
+	ContextualbarFooter,
+	InfoPanelField,
+	InfoPanelLabel,
+	InfoPanelText,
+	InfoPanel,
+} from '@rocket.chat/ui-client';
 import type { IRouterPaths } from '@rocket.chat/ui-contexts';
-import { useToastMessageDispatch, useRoute, useUserSubscription, useTranslation, usePermission } from '@rocket.chat/ui-contexts';
-import { Meteor } from 'meteor/meteor';
-import moment from 'moment';
-import { useEffect, useMemo, useState } from 'react';
+import { useToastMessageDispatch, useRoute, useUserSubscription, usePermission, useUserId } from '@rocket.chat/ui-contexts';
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
+import ChatTimingFields from './ChatTimingFields';
 import DepartmentField from './DepartmentField';
 import VisitorClientInfo from './VisitorClientInfo';
-import { ContextualbarScrollableContent, ContextualbarFooter } from '../../../../../components/Contextualbar';
-import { InfoPanelField, InfoPanelLabel, InfoPanelText } from '../../../../../components/InfoPanel';
 import MarkdownText from '../../../../../components/MarkdownText';
-import { useEndpointData } from '../../../../../hooks/useEndpointData';
-import { useFormatDateAndTime } from '../../../../../hooks/useFormatDateAndTime';
-import { useFormatDuration } from '../../../../../hooks/useFormatDuration';
+import TagList from '../../../../../components/TagList';
+import { useFormattedRelativeTime } from '../../../../../hooks/useFormattedRelativeTime';
 import CustomField from '../../../components/CustomField';
+import { useValidCustomFields } from '../../../contactInfo/hooks/useValidCustomFields';
 import { AgentField, SlaField, ContactField, SourceField } from '../../components';
 import PriorityField from '../../components/PriorityField';
 import { useOmnichannelRoomInfo } from '../../hooks/useOmnichannelRoomInfo';
 import { formatQueuedAt } from '../../utils/formatQueuedAt';
 
-type ChatInfoProps = {
+export type ChatInfoProps = {
 	id: string;
 	route: keyof IRouterPaths;
 };
 
-// TODO: Remove moment we are mixing moment and our own formatters :sadface:
 function ChatInfo({ id, route }: ChatInfoProps) {
-	const t = useTranslation();
+	const { t } = useTranslation();
 	const dispatchToastMessage = useToastMessageDispatch();
-
-	const formatDateAndTime = useFormatDateAndTime();
-	const { value: allCustomFields, phase: stateCustomFields } = useEndpointData('/v1/livechat/custom-fields');
-	const [customFields, setCustomFields] = useState<Serialized<ILivechatCustomField>[]>([]);
-	const formatDuration = useFormatDuration();
 
 	const { data: room } = useOmnichannelRoomInfo(id); // FIXME: `room` is serialized, but we need to deserialize it
 
 	const {
+		_id: roomId,
 		ts,
 		tags,
 		closedAt,
@@ -54,31 +55,24 @@ function ChatInfo({ id, route }: ChatInfoProps) {
 		livechatData,
 		source,
 		queuedAt,
-	} = room || { v: {} };
+	} = room ?? {};
+
+	const inactivityTime = useFormattedRelativeTime(
+		responseBy?.lastMessageTs ? Date.now() - new Date(responseBy.lastMessageTs).getTime() : 0,
+	);
 
 	const routePath = useRoute(route || 'omnichannel-directory');
-	const canViewCustomFields = usePermission('view-livechat-room-customfields');
 	const subscription = useUserSubscription(id);
 	const hasGlobalEditRoomPermission = usePermission('save-others-livechat-room-info');
-	const hasLocalEditRoomPermission = servedBy?._id === Meteor.userId();
+	const hasLocalEditRoomPermission = servedBy?._id === useUserId();
 	const visitorId = v?._id;
 	const queueStartedAt = queuedAt || ts;
 
 	const queueTime = useMemo(() => formatQueuedAt(room), [room]);
 
-	useEffect(() => {
-		if (allCustomFields) {
-			const { customFields: customFieldsAPI } = allCustomFields;
-			setCustomFields(customFieldsAPI);
-		}
-	}, [allCustomFields, stateCustomFields]);
+	const customFieldEntries = useValidCustomFields(livechatData, 'room');
 
-	const checkIsVisibleAndScopeRoom = (key: string) => {
-		const field = customFields.find(({ _id }) => _id === key);
-		return field?.visibility === 'visible' && field?.scope === 'room';
-	};
-
-	const onEditClick = useEffectEvent(() => {
+	const onEditClick = useStableCallback(() => {
 		const hasEditAccess = !!subscription || hasLocalEditRoomPermission || hasGlobalEditRoomPermission;
 		if (!hasEditAccess) {
 			return dispatchToastMessage({ type: 'error', message: t('Not_authorized') });
@@ -99,14 +93,10 @@ function ChatInfo({ id, route }: ChatInfoProps) {
 		);
 	});
 
-	const customFieldEntries: [string, any][] = Object.entries(livechatData || {}).filter(
-		([key]) => checkIsVisibleAndScopeRoom(key) && livechatData[key],
-	);
-
 	return (
 		<>
-			<ContextualbarScrollableContent p={24}>
-				<Margins block='x4'>
+			<ContextualbarScrollableContent padding='x24' gap={0}>
+				<InfoPanel>
 					{source && <SourceField room={room as unknown as IOmnichannelRoom} />}
 					{room && v && <ContactField contact={v as IVisitor} room={room as unknown as IOmnichannelRoom} />}
 					{visitorId && <VisitorClientInfo uid={visitorId} />}
@@ -114,15 +104,9 @@ function ChatInfo({ id, route }: ChatInfoProps) {
 					{departmentId && <DepartmentField departmentId={departmentId} />}
 					{tags && tags.length > 0 && (
 						<InfoPanelField>
-							<InfoPanelLabel>{t('Tags')}</InfoPanelLabel>
+							<InfoPanelLabel id={`${roomId}-tags`}>{t('Tags')}</InfoPanelLabel>
 							<InfoPanelText>
-								{tags.map((tag) => (
-									<Box key={tag} mie={4} display='inline'>
-										<Tag style={{ display: 'inline' }} disabled>
-											{tag}
-										</Tag>
-									</Box>
-								))}
+								<TagList tags={tags} disabled aria-labelledby={`${roomId}-tags`} />
 							</InfoPanelText>
 						</InfoPanelField>
 					)}
@@ -140,50 +124,22 @@ function ChatInfo({ id, route }: ChatInfoProps) {
 							<InfoPanelText>{queueTime}</InfoPanelText>
 						</InfoPanelField>
 					)}
-					{closedAt && (
-						<InfoPanelField>
-							<InfoPanelLabel>{t('Chat_Duration')}</InfoPanelLabel>
-							<InfoPanelText>{moment(closedAt).from(moment(ts), true)}</InfoPanelText>
-						</InfoPanelField>
-					)}
-					{ts && (
-						<InfoPanelField>
-							<InfoPanelLabel>{t('Created_at')}</InfoPanelLabel>
-							<InfoPanelText>{formatDateAndTime(ts)}</InfoPanelText>
-						</InfoPanelField>
-					)}
-					{closedAt && (
-						<InfoPanelField>
-							<InfoPanelLabel>{t('Closed_At')}</InfoPanelLabel>
-							<InfoPanelText>{formatDateAndTime(closedAt)}</InfoPanelText>
-						</InfoPanelField>
-					)}
-					{servedBy?.ts && (
-						<InfoPanelField>
-							<InfoPanelLabel>{t('Taken_at')}</InfoPanelLabel>
-							<InfoPanelText>{formatDateAndTime(servedBy.ts)}</InfoPanelText>
-						</InfoPanelField>
-					)}
-					{metrics?.response?.avg && formatDuration(metrics.response.avg) && (
-						<InfoPanelField>
-							<InfoPanelLabel>{t('Avg_response_time')}</InfoPanelLabel>
-							<InfoPanelText>{formatDuration(metrics.response.avg)}</InfoPanelText>
-						</InfoPanelField>
-					)}
+					<ChatTimingFields ts={ts} closedAt={closedAt} servedBy={servedBy} metrics={metrics} />
 					{!waitingResponse && responseBy?.lastMessageTs && (
 						<InfoPanelField>
 							<InfoPanelLabel>{t('Inactivity_Time')}</InfoPanelLabel>
-							<InfoPanelText>{moment(responseBy.lastMessageTs).fromNow(true)}</InfoPanelText>
+							<InfoPanelText>{inactivityTime}</InfoPanelText>
 						</InfoPanelField>
 					)}
-					{canViewCustomFields && customFieldEntries.map(([key, value]) => <CustomField key={key} id={key} value={value} />)}
+					{customFieldEntries?.length > 0 &&
+						customFieldEntries.map(([key, value]) => <CustomField key={key} id={key} value={value as string} />)}
 					{slaId && <SlaField id={slaId} />}
 					{priorityId && <PriorityField id={priorityId} />}
-				</Margins>
+				</InfoPanel>
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>
 				<ButtonGroup stretch>
-					<Button icon='pencil' onClick={onEditClick} data-qa-id='room-info-edit'>
+					<Button icon='pencil' onClick={onEditClick}>
 						{t('Edit')}
 					</Button>
 				</ButtonGroup>

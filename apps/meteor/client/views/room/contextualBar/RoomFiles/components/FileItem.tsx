@@ -1,68 +1,84 @@
-import type { IUpload, IUploadWithUser } from '@rocket.chat/core-typings';
-import { css } from '@rocket.chat/css-in-js';
-import { Box, Palette } from '@rocket.chat/fuselage';
+import type { IRoom, IUpload, IUploadWithUser } from '@rocket.chat/core-typings';
+import {
+	Icon,
+	Item,
+	ItemActions,
+	ItemContent,
+	ItemDescription,
+	ItemLink,
+	ItemMedia,
+	ItemMeta,
+	ItemRow,
+	ItemTitle,
+} from '@rocket.chat/fuselage';
+import { useFormatDateAndTime } from '@rocket.chat/ui-client';
+import { useTranslation } from 'react-i18next';
 
-import FileItemIcon from './FileItemIcon';
 import FileItemMenu from './FileItemMenu';
 import ImageItem from './ImageItem';
+import { getFileExtension } from '../../../../../../lib/utils/getFileExtension';
+import { normalizeUsername } from '../../../../../../lib/utils/normalizeUsername';
 import { useDownloadFromServiceWorker } from '../../../../../hooks/useDownloadFromServiceWorker';
-import { useFormatDateAndTime } from '../../../../../hooks/useFormatDateAndTime';
+import { isPreviewableImage } from '../../../../../lib/utils/isPreviewableImage';
 
-const hoverClass = css`
-	&:hover {
-		cursor: pointer;
-		background: ${Palette.surface['surface-hover']};
-	}
-`;
-
-type FileItemProps = {
+export type FileItemProps = {
+	rid: IRoom['_id'];
 	fileData: IUploadWithUser;
 	onClickDelete: (id: IUpload['_id']) => void;
 };
 
-const FileItem = ({ fileData, onClickDelete }: FileItemProps) => {
+const FileItem = ({ rid, fileData, onClickDelete }: FileItemProps) => {
+	const { t } = useTranslation();
 	const format = useFormatDateAndTime();
-	const { _id, path, name, uploadedAt, type, typeGroup, user } = fileData;
+	const { _id, path, name, uploadedAt, type, typeGroup, user, description } = fileData;
 
-	const encryptedAnchorProps = useDownloadFromServiceWorker(path || '', name);
+	const { onClick, onContextMenu } = useDownloadFromServiceWorker(path || '', name);
+	const normalizedUsername = user?.username ? normalizeUsername(user.username) : undefined;
+	const shouldDisplayPreview = typeGroup === 'image' && !!type && isPreviewableImage(type);
+	const isEncrypted = !!path?.includes('/file-decrypt/');
+	const extension = getFileExtension(name);
+	const displayName = name || t('Unnamed');
 
 	return (
-		<Box display='flex' pb={12} pi={24} borderRadius={4} className={hoverClass}>
-			{typeGroup === 'image' ? (
-				<ImageItem id={_id} url={path} name={name} username={user?.username} timestamp={format(uploadedAt)} />
+		<Item inset='lg' interactive={!!path}>
+			{shouldDisplayPreview ? (
+				<ImageItem id={_id} url={path} name={displayName} username={normalizedUsername} timestamp={format(uploadedAt)} alt={description} />
 			) : (
-				<Box
-					is='a'
-					minWidth={0}
-					download
-					rel='noopener noreferrer'
-					target='_blank'
-					title={name}
-					display='flex'
-					flexGrow={1}
-					flexShrink={1}
-					href={path}
-					textDecorationLine='none'
-					{...(path?.includes('/file-decrypt/') ? encryptedAnchorProps : {})}
-				>
-					<FileItemIcon type={type} />
-					<Box mis={8} flexShrink={1} overflow='hidden'>
-						<Box withTruncatedText color='default' fontScale='p2m'>
-							{name}
-						</Box>
-						{user?.username && (
-							<Box withTruncatedText color='hint' fontScale='p2'>
-								@{user?.username}
-							</Box>
-						)}
-						<Box color='hint' fontScale='micro'>
-							{format(uploadedAt)}
-						</Box>
-					</Box>
-				</Box>
+				<>
+					<ItemMedia>
+						<Icon name='attachment-file' size='x32' />
+					</ItemMedia>
+					<ItemContent>
+						<ItemRow>
+							<ItemTitle>
+								{path ? (
+									<ItemLink
+										href={path}
+										download
+										rel='noopener noreferrer'
+										target='_blank'
+										title={displayName}
+										{...(isEncrypted && { onClick, onContextMenu })}
+									>
+										{displayName}
+									</ItemLink>
+								) : (
+									displayName
+								)}
+							</ItemTitle>
+							<ItemMeta>{format(uploadedAt)}</ItemMeta>
+						</ItemRow>
+						<ItemRow>
+							{normalizedUsername && <ItemDescription>@{normalizedUsername}</ItemDescription>}
+							{extension && <ItemMeta>{extension.toUpperCase()}</ItemMeta>}
+						</ItemRow>
+					</ItemContent>
+				</>
 			)}
-			<FileItemMenu fileData={fileData} onClickDelete={onClickDelete} />
-		</Box>
+			<ItemActions reveal='hover'>
+				<FileItemMenu rid={rid} fileData={fileData} onClickDelete={onClickDelete} />
+			</ItemActions>
+		</Item>
 	);
 };
 

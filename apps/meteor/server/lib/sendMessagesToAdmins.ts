@@ -1,10 +1,11 @@
 import type { IUser, IMessage } from '@rocket.chat/core-typings';
-import { Roles, Users } from '@rocket.chat/models';
+import { Users } from '@rocket.chat/models';
 
-import { notifyOnUserChangeAsync } from '../../app/lib/server/lib/notifyListener';
-import { executeSendMessage } from '../../app/lib/server/methods/sendMessage';
-import { createDirectMessage } from '../methods/createDirectMessage';
+import { getUsersInRole } from './authorization/getUsersInRole';
 import { SystemLogger } from './logger/system';
+import { notifyOnUserChangeAsync } from './notifyListener';
+import { createDirectMessage } from '../meteor-methods/messages/createDirectMessage';
+import { executeSendMessage } from '../meteor-methods/messages/sendMessage';
 
 type Banner = {
 	id: string;
@@ -39,11 +40,10 @@ export async function sendMessagesToAdmins({
 }): Promise<void> {
 	const fromUser = checkFrom ? await Users.findOneById(fromId, { projection: { _id: 1 } }) : true;
 
-	const users = await (await Roles.findUsersInRole('admin')).toArray();
-
 	const notifyAdmins: string[] = [];
 
-	for await (const adminUser of users) {
+	const admins = await getUsersInRole('admin');
+	for await (const adminUser of admins) {
 		if (fromUser) {
 			try {
 				const { rid } = await createDirectMessage([adminUser.username], fromId);
@@ -51,8 +51,8 @@ export async function sendMessagesToAdmins({
 				await Promise.all(
 					(await getData<Partial<IMessage>>(msgs, adminUser)).map((msg) => executeSendMessage(fromId, Object.assign({ rid }, msg))),
 				);
-			} catch (error) {
-				SystemLogger.error(error);
+			} catch (err) {
+				SystemLogger.error({ err });
 			}
 		}
 

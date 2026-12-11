@@ -1,0 +1,6 @@
+@use '../../styles/colors.scss';
+
+// A pseudo-element: the line of a divider, in the stroke the panel's other parts border with
+.rcx-sidepanel--divider.rcx-item-divider::before {
+	border-color: colors.stroke(light);
+}

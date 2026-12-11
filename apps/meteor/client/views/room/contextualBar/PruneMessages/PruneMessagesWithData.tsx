@@ -1,16 +1,13 @@
 import { isDirectMessageRoom } from '@rocket.chat/core-typings';
-import { useEffectEvent } from '@rocket.chat/fuselage-hooks';
-import { useSetModal, useToastMessageDispatch, useEndpoint } from '@rocket.chat/ui-contexts';
-import moment from 'moment';
-import type { ReactElement } from 'react';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
+import { formatDate, GenericModal } from '@rocket.chat/ui-client';
+import { useSetModal, useToastMessageDispatch, useEndpoint, useRoomToolbox } from '@rocket.chat/ui-contexts';
 import { useCallback, useMemo, useState } from 'react';
-import { useForm, FormProvider } from 'react-hook-form';
+import { useForm, useWatch, FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import PruneMessages from './PruneMessages';
-import GenericModal from '../../../../components/GenericModal';
 import { useRoom } from '../../contexts/RoomContext';
-import { useRoomToolbox } from '../../contexts/RoomToolboxContext';
 
 const getTimeZoneOffset = (): string => {
 	const offset = new Date().getTimezoneOffset();
@@ -37,7 +34,7 @@ export const initialValues = {
 
 const DEFAULT_PRUNE_LIMIT = 2000;
 
-const PruneMessagesWithData = (): ReactElement => {
+const PruneMessagesWithData = () => {
 	const { t } = useTranslation();
 	const room = useRoom();
 	const setModal = useSetModal();
@@ -49,17 +46,19 @@ const PruneMessagesWithData = (): ReactElement => {
 	const [counter, setCounter] = useState(0);
 
 	const methods = useForm({ defaultValues: initialValues });
+	const { control } = methods;
 
-	const {
-		newer: { date: newerDate, time: newerTime },
-		older: { date: olderDate, time: olderTime },
-		users,
-		inclusive,
-		pinned,
-		discussion,
-		threads,
-		attached,
-	} = methods.watch();
+	const watched = useWatch({ control });
+	const newerDate = watched.newer?.date ?? '';
+	const newerTime = watched.newer?.time ?? '';
+	const olderDate = watched.older?.date ?? '';
+	const olderTime = watched.older?.time ?? '';
+	const users = useMemo(() => watched.users ?? [], [watched.users]);
+	const inclusive = watched.inclusive ?? false;
+	const pinned = watched.pinned ?? false;
+	const discussion = watched.discussion ?? false;
+	const threads = watched.threads ?? false;
+	const attached = watched.attached ?? false;
 
 	const fromDate = useMemo(() => {
 		return new Date(`${newerDate || '0001-01-01'}T${newerTime || '00:00'}:00${getTimeZoneOffset()}`);
@@ -69,7 +68,7 @@ const PruneMessagesWithData = (): ReactElement => {
 		return new Date(`${olderDate || '9999-12-31'}T${olderTime || '23:59'}:59${getTimeZoneOffset()}`);
 	}, [olderDate, olderTime]);
 
-	const handlePrune = useEffectEvent((): void => {
+	const handlePrune = useStableCallback((): void => {
 		const handlePruneAction = async () => {
 			const limit = DEFAULT_PRUNE_LIMIT;
 
@@ -94,10 +93,13 @@ const PruneMessagesWithData = (): ReactElement => {
 				setCounter(count);
 
 				if (count < 1) {
-					throw new Error(t('No_messages_found_to_prune'));
+					throw new Error(attached ? t('No_files_found_to_prune') : t('No_messages_found_to_prune'));
 				}
 
-				dispatchToastMessage({ type: 'success', message: t('__count__message_pruned', { count }) });
+				dispatchToastMessage({
+					type: 'success',
+					message: attached ? t('__count__file_pruned', { count }) : t('__count__message_pruned', { count }),
+				});
 				methods.reset();
 			} catch (error: unknown) {
 				dispatchToastMessage({ type: 'error', message: error });
@@ -122,19 +124,16 @@ const PruneMessagesWithData = (): ReactElement => {
 	const callOutText = useMemo(() => {
 		const name = room && ((isDirectMessageRoom(room) && room.usernames?.join(' x ')) || room.fname || room.name);
 		const exceptPinned = pinned ? ` ${t('except_pinned')}` : '';
-		const ifFrom = users.length
-			? ` ${t('if_they_are_from', {
-					postProcess: 'sprintf',
-					sprintf: [users.map((element) => element).join(', ')],
-				})}`
-			: '';
+		const ifFrom = users.length ? ` ${t('if_they_are_from', { users: users.map((element) => element).join(', ') })}` : '';
 		const filesOrMessages = attached ? t('files') : t('messages');
 
 		if (newerDate && olderDate) {
 			return (
 				t('Prune_Warning_between', {
-					postProcess: 'sprintf',
-					sprintf: [filesOrMessages, name, moment(fromDate).format('L LT'), moment(toDate).format('L LT')],
+					items: filesOrMessages,
+					roomName: name,
+					fromDate: formatDate(fromDate, 'L LT'),
+					toDate: formatDate(toDate, 'L LT'),
 				}) +
 				exceptPinned +
 				ifFrom
@@ -143,34 +142,17 @@ const PruneMessagesWithData = (): ReactElement => {
 
 		if (newerDate) {
 			return (
-				t('Prune_Warning_after', {
-					postProcess: 'sprintf',
-					sprintf: [filesOrMessages, name, moment(fromDate).format('L LT')],
-				}) +
-				exceptPinned +
-				ifFrom
+				t('Prune_Warning_after', { items: filesOrMessages, roomName: name, fromDate: formatDate(fromDate, 'L LT') }) + exceptPinned + ifFrom
 			);
 		}
 
 		if (olderDate) {
 			return (
-				t('Prune_Warning_before', {
-					postProcess: 'sprintf',
-					sprintf: [filesOrMessages, name, moment(toDate).format('L LT')],
-				}) +
-				exceptPinned +
-				ifFrom
+				t('Prune_Warning_before', { items: filesOrMessages, roomName: name, toDate: formatDate(toDate, 'L LT') }) + exceptPinned + ifFrom
 			);
 		}
 
-		return (
-			t('Prune_Warning_all', {
-				postProcess: 'sprintf',
-				sprintf: [filesOrMessages, name],
-			}) +
-			exceptPinned +
-			ifFrom
-		);
+		return t('Prune_Warning_all', { items: filesOrMessages, roomName: name }) + exceptPinned + ifFrom;
 	}, [attached, fromDate, newerDate, olderDate, pinned, room, t, toDate, users]);
 
 	const validateText = useMemo(() => {

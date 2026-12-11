@@ -1,5 +1,7 @@
+import { links } from '@rocket.chat/ui-client';
+
 import MarketplaceRequestBadge from './components/MarketplaceRequestBadge';
-import { hasAtLeastOnePermission, hasPermission } from '../../../app/authorization/client';
+import { hasAtLeastOnePermission, hasPermission } from '../../lib/authorization';
 import { createSidebarItems } from '../../lib/createSidebarItems';
 
 export const {
@@ -41,7 +43,7 @@ export const {
 	},
 	{ divider: true, i18nLabel: 'marketplace/private', permissionGranted: (): boolean => hasPermission('access-marketplace') },
 	{
-		href: 'https://go.rocket.chat/i/developing-an-app',
+		href: links.go.appsDocumentation,
 		icon: 'new-window',
 		i18nLabel: 'Documentation',
 		externalUrl: true,

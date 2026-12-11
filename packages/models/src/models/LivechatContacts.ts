@@ -6,15 +6,21 @@ import type {
 	ILivechatVisitor,
 	RocketChatRecordDeleted,
 } from '@rocket.chat/core-typings';
-import type { FindPaginated, ILivechatContactsModel, InsertionModel, Updater } from '@rocket.chat/model-typings';
-import { escapeRegExp } from '@rocket.chat/string-helpers';
+import type {
+	FindPaginated,
+	ILivechatContactsModel,
+	InsertionModel,
+	Updater,
+	DocumentWithProjection,
+	FindOptionsWithProjection,
+} from '@rocket.chat/model-typings';
+import { escapeRegExp } from '@rocket.chat/tools';
 import type {
 	Document,
 	Collection,
 	Db,
 	RootFilterOperators,
 	Filter,
-	FindOptions,
 	FindCursor,
 	IndexDescription,
 	UpdateResult,
@@ -32,7 +38,7 @@ export class LivechatContactsRaw extends BaseRaw<ILivechatContact> implements IL
 		super(db, 'livechat_contact', trash);
 	}
 
-	protected modelIndexes(): IndexDescription[] {
+	protected override modelIndexes(): IndexDescription[] {
 		return [
 			{
 				key: { name: 1 },
@@ -113,23 +119,40 @@ export class LivechatContactsRaw extends BaseRaw<ILivechatContact> implements IL
 		return result.insertedId;
 	}
 
-	async updateContact(contactId: string, data: Partial<ILivechatContact>, options?: FindOneAndUpdateOptions): Promise<ILivechatContact> {
-		const updatedValue = await this.findOneAndUpdate(
-			{ _id: contactId },
-			{ $set: { ...data, unknown: false, ...(data.channels && { preRegistration: !data.channels.length }) } },
+	async patchContact(
+		contactId: string,
+		changes: {
+			set?: Partial<ILivechatContact>;
+			unset?: Partial<Record<keyof ILivechatContact, '' | 1>>;
+		},
+		options?: FindOneAndUpdateOptions,
+	) {
+		const { set = {}, unset = {} } = changes;
+
+		const $set = {
+			...set,
+			unknown: false,
+			...(set.channels && { preRegistration: !set.channels.length }),
+		};
+
+		return this.findOneAndUpdate(
+			{ _id: contactId, enabled: { $ne: false } },
+			{
+				$set,
+				...(Object.keys(unset).length > 0 && { $unset: unset }),
+			},
 			{ returnDocument: 'after', ...options },
 		);
-		return updatedValue as ILivechatContact;
 	}
 
 	updateById(contactId: string, update: UpdateFilter<ILivechatContact>, options?: UpdateOptions): Promise<Document | UpdateResult> {
-		return this.updateOne({ _id: contactId }, update, options);
+		return this.updateOne({ _id: contactId, enabled: { $ne: false } }, update, options);
 	}
 
-	findPaginatedContacts(
+	findPaginatedContacts<T extends Document = ILivechatContact, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		search: { searchText?: string; unknown?: boolean },
-		options?: FindOptions,
-	): FindPaginated<FindCursor<ILivechatContact>> {
+		options?: O,
+	): FindPaginated<FindCursor<DocumentWithProjection<T, O>>> {
 		const { searchText, unknown = false } = search;
 		const searchRegex = escapeRegExp(searchText || '');
 		const match: Filter<ILivechatContact & RootFilterOperators<ILivechatContact>> = {
@@ -139,15 +162,14 @@ export class LivechatContactsRaw extends BaseRaw<ILivechatContact> implements IL
 				{ 'phones.phoneNumber': { $regex: searchRegex, $options: 'i' } },
 			],
 			unknown,
+			enabled: { $ne: false },
 		};
 
-		return this.findPaginated(
-			{ ...match },
-			{
-				allowDiskUse: true,
-				...options,
-			},
-		);
+		// safe to merge into `O`: only `O['projection']` feeds the return type, and it survives the spread
+		return this.findPaginated<T, O>({ ...match }, {
+			allowDiskUse: true,
+			...options,
+		} as unknown as O);
 	}
 
 	async findContactMatchingVisitor(visitor: AtLeast<ILivechatVisitor, 'visitorEmails' | 'phone'>): Promise<ILivechatContact | null> {
@@ -161,10 +183,7 @@ export class LivechatContactsRaw extends BaseRaw<ILivechatContact> implements IL
 		const query = {
 			$and: [
 				{
-					$or: [
-						...emails?.map((email) => ({ 'emails.address': email })),
-						...phoneNumbers?.map((phone) => ({ 'phones.phoneNumber': phone })),
-					],
+					$or: [...emails.map((email) => ({ 'emails.address': email })), ...phoneNumbers.map((phone) => ({ 'phones.phoneNumber': phone }))],
 				},
 				{
 					preRegistration: true,
@@ -173,6 +192,13 @@ export class LivechatContactsRaw extends BaseRaw<ILivechatContact> implements IL
 		};
 
 		return this.findOne(query);
+	}
+
+	async findContactByEmailAndContactManager(email: string): Promise<Pick<ILivechatContact, 'contactManager'> | null> {
+		return this.findOne(
+			{ emails: { $elemMatch: { address: email } }, contactManager: { $exists: true } },
+			{ projection: { contactManager: 1 } },
+		);
 	}
 
 	private makeQueryForVisitor(
@@ -191,15 +217,15 @@ export class LivechatContactsRaw extends BaseRaw<ILivechatContact> implements IL
 		};
 	}
 
-	async findOneByVisitor<T extends Document = ILivechatContact>(
+	async findOneByVisitor<T extends Document = ILivechatContact, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		visitor: ILivechatContactVisitorAssociation,
-		options: FindOptions<ILivechatContact> = {},
-	): Promise<T | null> {
-		return this.findOne<T>(this.makeQueryForVisitor(visitor), options);
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null> {
+		return this.findOne<T, O>(this.makeQueryForVisitor(visitor), options);
 	}
 
 	async addChannel(contactId: string, channel: ILivechatContactChannel): Promise<void> {
-		await this.updateOne({ _id: contactId }, { $push: { channels: channel }, $set: { preRegistration: false } });
+		await this.updateOne({ _id: contactId, enabled: { $ne: false } }, { $push: { channels: channel }, $set: { preRegistration: false } });
 	}
 
 	async updateLastChatById(
@@ -253,12 +279,15 @@ export class LivechatContactsRaw extends BaseRaw<ILivechatContact> implements IL
 		return this.updateFromUpdater(this.makeQueryForVisitor(visitor), contactUpdater, options);
 	}
 
-	async findSimilarVerifiedContacts(
+	async findSimilarVerifiedContacts<
+		T extends Document = ILivechatContact,
+		O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>,
+	>(
 		{ field, value }: Pick<ILivechatContactChannel, 'field' | 'value'>,
 		originalContactId: string,
-		options?: FindOptions<ILivechatContact>,
-	): Promise<ILivechatContact[]> {
-		return this.find(
+		options?: O,
+	): Promise<DocumentWithProjection<T, O>[]> {
+		return this.find<T, O>(
 			{
 				channels: {
 					$elemMatch: {
@@ -277,6 +306,48 @@ export class LivechatContactsRaw extends BaseRaw<ILivechatContact> implements IL
 		return this.find({
 			'channels.visitor.visitorId': visitorId,
 		});
+	}
+
+	async findOneEnabledById<P extends Document = ILivechatContact, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
+		_id: ILivechatContact['_id'],
+		options?: O,
+	): Promise<DocumentWithProjection<P, O> | null> {
+		return this.findOne<P, O>({ _id, enabled: { $ne: false } }, options);
+	}
+
+	disableByVisitorId(visitorId: string): Promise<UpdateResult | Document> {
+		return this.updateOne(
+			{ 'channels.visitor.visitorId': visitorId },
+			{
+				$set: { enabled: false },
+				$unset: {
+					emails: 1,
+					customFields: 1,
+					lastChat: 1,
+					channels: 1,
+					name: 1,
+					phones: 1,
+				},
+			},
+		);
+	}
+
+	disableByContactId(contactId: string): Promise<UpdateResult> {
+		return this.updateOne(
+			{ _id: contactId },
+			{
+				$set: { enabled: false },
+				$unset: {
+					emails: 1,
+					customFields: 1,
+					lastChat: 1,
+					channels: 1,
+					name: 1,
+					phones: 1,
+					conflictingFields: 1,
+				},
+			},
+		);
 	}
 
 	async addEmail(contactId: string, email: string): Promise<ILivechatContact | null> {
@@ -350,7 +421,7 @@ export class LivechatContactsRaw extends BaseRaw<ILivechatContact> implements IL
 	}
 
 	getStatistics(): AggregationCursor<{ totalConflicts: number; avgChannelsPerContact: number }> {
-		return this.col.aggregate<{ totalConflicts: number; avgChannelsPerContact: number }>(
+		return this.aggregate<{ totalConflicts: number; avgChannelsPerContact: number }>(
 			[
 				{
 					$group: {

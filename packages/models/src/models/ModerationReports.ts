@@ -17,15 +17,8 @@ export class ModerationReportsRaw extends BaseRaw<IModerationReport> implements 
 		super(db, 'moderation_reports', trash);
 	}
 
-	modelIndexes(): IndexDescription[] | undefined {
+	override modelIndexes(): IndexDescription[] | undefined {
 		return [
-			// TODO deprecated. remove within a migration in v7.0
-			// { key: { 'ts': 1, 'reports.ts': 1 } },
-			// { key: { 'message.u._id': 1, 'ts': 1 } },
-			// { key: { 'reportedUser._id': 1, 'ts': 1 } },
-			// { key: { 'message.rid': 1, 'ts': 1 } },
-			// { key: { 'message._id': 1, 'ts': 1 } },
-			// { key: { userId: 1, ts: 1 } },
 			{ key: { _hidden: 1, ts: 1 } },
 			{ key: { 'message._id': 1, '_hidden': 1, 'ts': 1 } },
 			{ key: { 'message.u._id': 1, '_hidden': 1, 'ts': 1 } },
@@ -131,11 +124,12 @@ export class ModerationReportsRaw extends BaseRaw<IModerationReport> implements 
 					isUserDeleted: { $cond: ['$user', false, true] },
 					count: 1,
 					rooms: 1,
+					roomIds: { $map: { input: '$rooms', as: 'r', in: '$$r._id' } },
 				},
 			},
 		];
 
-		return this.col.aggregate(params, { allowDiskUse: true });
+		return this.aggregate(params, { allowDiskUse: true });
 	}
 
 	findUserReports(
@@ -192,7 +186,7 @@ export class ModerationReportsRaw extends BaseRaw<IModerationReport> implements 
 			},
 		];
 
-		return this.col.aggregate(pipeline, { allowDiskUse: true, readPreference: readSecondaryPreferred() });
+		return this.aggregate(pipeline, { allowDiskUse: true, readPreference: readSecondaryPreferred() });
 	}
 
 	async getTotalUniqueReportedUsers(latest: Date, oldest: Date, selector: string, isMessageReports?: boolean): Promise<number> {
@@ -210,12 +204,12 @@ export class ModerationReportsRaw extends BaseRaw<IModerationReport> implements 
 		const field = isMessageReports ? 'message.u._id' : 'reportedUser._id';
 		const pipeline = [{ $match: query }, { $group: { _id: `$${field}` } }, { $group: { _id: null, count: { $sum: 1 } } }];
 
-		const result = await this.col.aggregate(pipeline).toArray();
+		const result = await this.aggregate<{ count: number }>(pipeline).toArray();
 		return result[0]?.count || 0;
 	}
 
 	countMessageReportsInRange(latest: Date, oldest: Date, selector: string): Promise<number> {
-		return this.col.countDocuments({
+		return this.countDocuments({
 			_hidden: { $ne: true },
 			ts: { $lt: latest, $gt: oldest },
 			...this.getSearchQueryForSelector(selector),

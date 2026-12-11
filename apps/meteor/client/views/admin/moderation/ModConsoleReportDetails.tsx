@@ -1,43 +1,45 @@
 import type { IUser } from '@rocket.chat/core-typings';
-import { Tabs, TabsItem, ContextualbarHeader, ContextualbarTitle } from '@rocket.chat/fuselage';
-import { useTranslation, useRouter, useRouteParameter } from '@rocket.chat/ui-contexts';
+import { Tabs, TabsItem } from '@rocket.chat/fuselage';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
+import { ContextualbarClose, ContextualbarDialog, ContextualbarHeader, ContextualbarTitle } from '@rocket.chat/ui-client';
+import { useRouter, useRouteParameter } from '@rocket.chat/ui-contexts';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import UserMessages from './UserMessages';
 import UserReportInfo from './UserReports/UserReportInfo';
-import { Contextualbar, ContextualbarClose, ContextualbarDialog } from '../../../components/Contextualbar';
 
-type ModConsoleReportDetailsProps = {
+export type ModConsoleReportDetailsProps = {
 	userId: IUser['_id'];
 	default: string;
 	onRedirect: (mid: string) => void;
 };
 
 const ModConsoleReportDetails = ({ userId, default: defaultTab, onRedirect }: ModConsoleReportDetailsProps) => {
-	const t = useTranslation();
+	const { t } = useTranslation();
 	const [tab, setTab] = useState<string>(defaultTab);
 	const moderationRoute = useRouter();
 
 	const activeTab = useRouteParameter('tab');
 
+	const handleCloseContextualbar = useStableCallback(() => moderationRoute.navigate(`/admin/moderation/${activeTab}`, { replace: true }));
+
 	return (
-		<ContextualbarDialog>
-			<Contextualbar>
-				<ContextualbarHeader>
-					<ContextualbarTitle>{t('Reports')}</ContextualbarTitle>
-					<ContextualbarClose onClick={() => moderationRoute.navigate(`/admin/moderation/${activeTab}`, { replace: true })} />
-				</ContextualbarHeader>
-				<Tabs paddingBlockStart={8}>
-					<TabsItem selected={tab === 'messages'} onClick={() => setTab('messages')}>
-						{t('Messages')}
-					</TabsItem>
-					<TabsItem selected={tab === 'users'} onClick={() => setTab('users')}>
-						{t('User')}
-					</TabsItem>
-				</Tabs>
-				{tab === 'messages' && <UserMessages userId={userId} onRedirect={onRedirect} />}
-				{tab === 'users' && <UserReportInfo userId={userId} />}
-			</Contextualbar>
+		<ContextualbarDialog onClose={handleCloseContextualbar}>
+			<ContextualbarHeader>
+				<ContextualbarTitle>{t('Reports')}</ContextualbarTitle>
+				<ContextualbarClose onClick={handleCloseContextualbar} />
+			</ContextualbarHeader>
+			<Tabs>
+				<TabsItem selected={tab === 'messages'} onClick={() => setTab('messages')}>
+					{t('Messages')}
+				</TabsItem>
+				<TabsItem selected={tab === 'users'} onClick={() => setTab('users')}>
+					{t('User')}
+				</TabsItem>
+			</Tabs>
+			{tab === 'messages' && <UserMessages userId={userId} onRedirect={onRedirect} />}
+			{tab === 'users' && <UserReportInfo userId={userId} />}
 		</ContextualbarDialog>
 	);
 };

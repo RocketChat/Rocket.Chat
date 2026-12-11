@@ -1,4 +1,6 @@
-import { hasAtLeastOnePermission, hasPermission } from '../../../app/authorization/client';
+import { SETTINGS_MANAGEMENT_PERMISSIONS } from '@rocket.chat/ui-contexts';
+
+import { hasAtLeastOnePermission, hasPermission } from '../../lib/authorization';
 import { createSidebarItems } from '../../lib/createSidebarItems';
 
 export const {
@@ -9,9 +11,9 @@ export const {
 } = createSidebarItems([
 	{
 		href: '/omnichannel/current',
-		icon: 'message',
-		i18nLabel: 'Current_Chats',
-		permissionGranted: (): boolean => hasPermission('view-livechat-current-chats'),
+		icon: 'address-book',
+		i18nLabel: 'Contact_Center',
+		permissionGranted: (): boolean => hasPermission('view-omnichannel-contact-center'),
 	},
 	{
 		href: '/omnichannel/analytics',
@@ -83,6 +85,6 @@ export const {
 		href: '/omnichannel/security-privacy',
 		icon: 'shield-check',
 		i18nLabel: 'Security_and_privacy',
-		permissionGranted: () => hasAtLeastOnePermission(['view-privileged-setting', 'edit-privileged-setting', 'manage-selected-settings']),
+		permissionGranted: () => hasAtLeastOnePermission(SETTINGS_MANAGEMENT_PERMISSIONS),
 	},
 ]);

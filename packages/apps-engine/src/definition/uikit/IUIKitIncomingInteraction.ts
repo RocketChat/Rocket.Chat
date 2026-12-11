@@ -2,27 +2,48 @@ import type { IMessage } from '../messages';
 import type { IRoom } from '../rooms';
 import type { IUser } from '../users';
 import type { IUIKitIncomingInteractionActionButton } from './IUIKitIncomingInteractionActionButton';
-import type { IUIKitIncomingInteractionMessageContainer, IUIKitIncomingInteractionModalContainer } from './UIKitIncomingInteractionContainer';
+import type {
+	IUIKitIncomingInteractionMessageContainer,
+	IUIKitIncomingInteractionModalContainer,
+} from './UIKitIncomingInteractionContainer';
 
 export enum UIKitIncomingInteractionType {
-    BLOCK = 'blockAction',
-    VIEW_SUBMIT = 'viewSubmit',
-    VIEW_CLOSED = 'viewClosed',
-    ACTION_BUTTON = 'actionButton',
+	BLOCK = 'blockAction',
+	BLOCK_SUGGESTION = 'blockSuggestion',
+	VIEW_SUBMIT = 'viewSubmit',
+	VIEW_CLOSED = 'viewClosed',
+	ACTION_BUTTON = 'actionButton',
 }
 
 /** @deprecated use UIKitIncomingInteraction instead */
 
 export interface IUIKitIncomingInteraction {
-    type: 'blockAction' | 'viewSubmit' | 'viewClosed';
-    container: IUIKitIncomingInteractionModalContainer | IUIKitIncomingInteractionMessageContainer;
-    user: IUser;
-    appId: string;
-    payload: object;
-    actionId?: string;
-    triggerId?: string;
-    room?: IRoom;
-    message?: IMessage;
+	type: 'blockAction' | 'viewSubmit' | 'viewClosed';
+	container: IUIKitIncomingInteractionModalContainer | IUIKitIncomingInteractionMessageContainer;
+	user: IUser;
+	appId: string;
+	payload: object;
+	actionId?: string;
+	triggerId?: string;
+	room?: IRoom;
+	message?: IMessage;
 }
 
-export type UIKitIncomingInteraction = IUIKitIncomingInteraction | IUIKitIncomingInteractionActionButton;
+/** Sent while the user types in an external select, to ask the app for options. */
+export interface IUIKitIncomingInteractionBlockSuggestion {
+	type: 'blockSuggestion';
+	appId: string;
+	user: IUser;
+	actionId: string;
+	blockId: string;
+	value: string;
+	container: IUIKitIncomingInteractionModalContainer | IUIKitIncomingInteractionMessageContainer;
+	triggerId?: string;
+	room?: IRoom;
+	message?: IMessage;
+}
+
+export type UIKitIncomingInteraction =
+	| IUIKitIncomingInteraction
+	| IUIKitIncomingInteractionActionButton
+	| IUIKitIncomingInteractionBlockSuggestion;

@@ -1,4 +1,16 @@
-import { Pagination, States, StatesIcon, StatesTitle, StatesActions, StatesAction } from '@rocket.chat/fuselage';
+import { Pagination, States, StatesIcon, StatesTitle, StatesActions, StatesAction, type TableColumnWidth } from '@rocket.chat/fuselage';
+import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
+import {
+	GenericTable,
+	GenericTableBody,
+	GenericTableHeader,
+	GenericTableHeaderCell,
+	GenericTableLoadingTable,
+	usePagination,
+	useSort,
+	GenericNoResults,
+	links,
+} from '@rocket.chat/ui-client';
 import { usePermission } from '@rocket.chat/ui-contexts';
 import { hashKey } from '@tanstack/react-query';
 import { useState, useMemo } from 'react';
@@ -6,19 +18,9 @@ import { useTranslation } from 'react-i18next';
 
 import ChatFilterByText from './ChatsTableFilter';
 import ChatsTableRow from './ChatsTableRow';
+import { useCurrentChats } from './hooks/useCurrentChats';
 import { useChatsQuery } from './useChatsQuery';
-import GenericNoResults from '../../../../../components/GenericNoResults/GenericNoResults';
-import {
-	GenericTable,
-	GenericTableBody,
-	GenericTableHeader,
-	GenericTableHeaderCell,
-	GenericTableLoadingTable,
-} from '../../../../../components/GenericTable';
-import { usePagination } from '../../../../../components/GenericTable/hooks/usePagination';
-import { useSort } from '../../../../../components/GenericTable/hooks/useSort';
-import { useOmnichannelPriorities } from '../../../../../omnichannel/hooks/useOmnichannelPriorities';
-import { useCurrentChats } from '../../../currentChats/hooks/useCurrentChats';
+import { useOmnichannelPriorities } from '../../../hooks/useOmnichannelPriorities';
 import { useChatsContext } from '../../contexts/ChatsContext';
 
 const ChatsTable = () => {
@@ -30,72 +32,56 @@ const ChatsTable = () => {
 
 	const chatsQuery = useChatsQuery();
 
-	const { current, itemsPerPage, setItemsPerPage: onSetItemsPerPage, setCurrent: onSetCurrent, ...paginationProps } = usePagination();
-	const { sortBy, sortDirection, setSort } = useSort<
-		'fname' | 'priorityWeight' | 'source.type' | 'verified' | 'department.name' | 'servedBy' | 'ts' | 'lm' | 'status'
-	>('lm', 'desc');
+	const { sortBy, sortDirection, setSort } = useSort<'fname' | 'ts'>('ts', 'desc');
 
-	const query = useMemo(
-		() => chatsQuery(filters, [sortBy, sortDirection], current, itemsPerPage),
-		[itemsPerPage, filters, sortBy, sortDirection, current, chatsQuery],
+	const query = useDebouncedValue(
+		useMemo(() => chatsQuery(filters, [sortBy, sortDirection]), [filters, sortBy, sortDirection, chatsQuery]),
+		500,
 	);
 
-	const { data, isLoading, isSuccess, isError, refetch } = useCurrentChats(query);
+	const {
+		current,
+		itemsPerPage,
+		setItemsPerPage: onSetItemsPerPage,
+		setCurrent: onSetCurrent,
+		...paginationProps
+	} = usePagination({
+		resetKey: [query],
+	});
+	const { data, isLoading, isSuccess, isError, refetch } = useCurrentChats(query, { offset: current, count: itemsPerPage });
 
-	const [defaultQuery] = useState(hashKey([query]));
-	const queryHasChanged = defaultQuery !== hashKey([query]);
+	const [defaultQuery] = useState(hashKey([query, current, itemsPerPage]));
+	const queryHasChanged = defaultQuery !== hashKey([query, current, itemsPerPage]);
+
+	const columns: TableColumnWidth[] = [
+		'auto',
+		...(isPriorityEnabled ? (['auto'] as const) : []),
+		'auto',
+		'auto',
+		'x100',
+		'auto',
+		'auto',
+		'auto',
+		'auto',
+		...(canRemoveClosedChats ? (['x60'] as const) : []),
+	];
 
 	const headers = (
 		<>
 			<GenericTableHeaderCell key='fname' direction={sortDirection} active={sortBy === 'fname'} onClick={setSort} sort='fname'>
 				{t('Name')}
 			</GenericTableHeaderCell>
-			{isPriorityEnabled && (
-				<GenericTableHeaderCell
-					key='priorityWeight'
-					direction={sortDirection}
-					active={sortBy === 'priorityWeight'}
-					onClick={setSort}
-					sort='priorityWeight'
-					alignItems='center'
-				>
-					{t('Priority')}
-				</GenericTableHeaderCell>
-			)}
-			<GenericTableHeaderCell
-				key='source.type'
-				direction={sortDirection}
-				active={sortBy === 'source.type'}
-				onClick={setSort}
-				sort='source.type'
-			>
-				{t('Channel')}
-			</GenericTableHeaderCell>
-			<GenericTableHeaderCell key='servedBy' direction={sortDirection} active={sortBy === 'servedBy'} onClick={setSort} sort='servedBy'>
-				{t('Agent')}
-			</GenericTableHeaderCell>
-			<GenericTableHeaderCell w='x100' direction={sortDirection} active={sortBy === 'verified'} onClick={setSort} sort='verified'>
-				{t('Verification')}
-			</GenericTableHeaderCell>
-			<GenericTableHeaderCell
-				key='department.name'
-				direction={sortDirection}
-				active={sortBy === 'department.name'}
-				onClick={setSort}
-				sort='department.name'
-			>
-				{t('Department')}
-			</GenericTableHeaderCell>
+			{isPriorityEnabled && <GenericTableHeaderCell key='priorityWeight'>{t('Priority')}</GenericTableHeaderCell>}
+			<GenericTableHeaderCell key='source.type'>{t('Channel')}</GenericTableHeaderCell>
+			<GenericTableHeaderCell key='servedBy'>{t('Agent')}</GenericTableHeaderCell>
+			<GenericTableHeaderCell>{t('Verification')}</GenericTableHeaderCell>
+			<GenericTableHeaderCell key='department.name'>{t('Department')}</GenericTableHeaderCell>
 			<GenericTableHeaderCell key='ts' direction={sortDirection} active={sortBy === 'ts'} onClick={setSort} sort='ts'>
 				{t('Started_At')}
 			</GenericTableHeaderCell>
-			<GenericTableHeaderCell key='lm' direction={sortDirection} active={sortBy === 'lm'} onClick={setSort} sort='lm'>
-				{t('Last_Message')}
-			</GenericTableHeaderCell>
-			<GenericTableHeaderCell key='status' direction={sortDirection} active={sortBy === 'status'} onClick={setSort} sort='status'>
-				{t('Status')}
-			</GenericTableHeaderCell>
-			{canRemoveClosedChats && <GenericTableHeaderCell key='remove' w='x60' data-qa='current-chats-header-remove' />}
+			<GenericTableHeaderCell key='lm'>{t('Last_Message')}</GenericTableHeaderCell>
+			<GenericTableHeaderCell key='status'>{t('Status')}</GenericTableHeaderCell>
+			{canRemoveClosedChats && <GenericTableHeaderCell key='remove' />}
 		</>
 	);
 
@@ -103,10 +89,10 @@ const ChatsTable = () => {
 		<>
 			<ChatFilterByText />
 			{isLoading && (
-				<GenericTable>
+				<GenericTable columns={columns}>
 					<GenericTableHeader>{headers}</GenericTableHeader>
 					<GenericTableBody>
-						<GenericTableLoadingTable headerCells={headers.props.children.filter(Boolean).length} />
+						<GenericTableLoadingTable headerCells={columns.length} />
 					</GenericTableBody>
 				</GenericTable>
 			)}
@@ -116,15 +102,19 @@ const ChatsTable = () => {
 					icon='message'
 					title={t('No_chats_yet')}
 					description={t('No_chats_yet_description')}
-					linkHref='https://go.rocket.chat/i/omnichannel-docs'
+					linkHref={links.go.omnichannelDocs}
 					linkText={t('Learn_more_about_conversations')}
 				/>
 			)}
 			{isSuccess && data?.rooms.length > 0 && (
 				<>
-					<GenericTable fixed={false}>
+					<GenericTable columns={columns} aria-label={t('Omnichannel_Contact_Center_Chats')} fixed={false}>
 						<GenericTableHeader>{headers}</GenericTableHeader>
-						<GenericTableBody>{data?.rooms.map((room) => <ChatsTableRow key={room._id} {...room} />)}</GenericTableBody>
+						<GenericTableBody>
+							{data?.rooms.map((room) => (
+								<ChatsTableRow key={room._id} {...room} />
+							))}
+						</GenericTableBody>
 					</GenericTable>
 					<Pagination
 						divider

@@ -1,5 +1,5 @@
 import type { IHttp, IModify, IPersistence, IRead } from '../accessors';
-import { AppMethod } from '../metadata';
+import type { AppMethod } from '../metadata';
 import type { IUserStatusContext } from './IUserStatusContext';
 
 /**
@@ -13,5 +13,11 @@ import type { IUserStatusContext } from './IUserStatusContext';
  * Does **not** trigger when the custom status is changed
  */
 export interface IPostUserStatusChanged {
-    [AppMethod.EXECUTE_POST_USER_STATUS_CHANGED](context: IUserStatusContext, read: IRead, http: IHttp, persis: IPersistence, modify: IModify): Promise<void>;
+	[AppMethod.EXECUTE_POST_USER_STATUS_CHANGED](
+		context: IUserStatusContext,
+		read: IRead,
+		http: IHttp,
+		persis: IPersistence,
+		modify: IModify,
+	): Promise<void>;
 }

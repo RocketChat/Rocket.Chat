@@ -53,6 +53,9 @@ it('should sign and verify a jwt with RS256', async () => {
 			{ module: 'message-read-receipt' },
 			{ module: 'outlook-calendar' },
 			{ module: 'unlimited-presence' },
+			{ module: 'outbound-messaging' },
+			{ module: 'abac' },
+			{ module: 'video-conference-native' },
 		],
 		limits: {
 			activeUsers: [

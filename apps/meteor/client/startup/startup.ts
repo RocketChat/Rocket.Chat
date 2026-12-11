@@ -1,73 +1,133 @@
 import type { UserStatus } from '@rocket.chat/core-typings';
-import { Meteor } from 'meteor/meteor';
-import { UserPresence } from 'meteor/rocketchat:user-presence';
-import { Session } from 'meteor/session';
-import { Tracker } from 'meteor/tracker';
-import moment from 'moment';
 
-import { register } from '../../app/markdown/lib/hljs';
-import { settings } from '../../app/settings/client';
-import { getUserPreference } from '../../app/utils/client';
-import 'hljs9/styles/github.css';
-import { sdk } from '../../app/utils/client/lib/SDKClient';
-import { synchronizeUserData, removeLocalUserData } from '../lib/userData';
+import 'highlight.js/styles/github.css';
+import { sdk } from '../lib/SDKClient';
+import { forgetOtherUsersSavedUploads } from '../lib/chats/uploads';
+import { onLoggedIn } from '../lib/loggedIn';
+import { clearStoredCredentials, ensureConnectedAndAuthenticated, getDdpSdk, isAuthError } from '../lib/sdk/ddpSdk';
+import { STORAGE_KEYS, getStoredItem } from '../lib/sdk/storage';
+import { useUserIdStore } from '../lib/user';
+import { removeLocalUserData, synchronizeUserData } from '../lib/userData';
 import { fireGlobalEvent } from '../lib/utils/fireGlobalEvent';
+import { Users } from '../stores';
 
-Meteor.startup(() => {
-	fireGlobalEvent('startup', true);
+let status: UserStatus | undefined = undefined;
 
-	Session.setDefault('AvatarRandom', 0);
+const emitStatusChange = (next: UserStatus | undefined) => {
+	if (next === status) return;
+	status = next;
+	fireGlobalEvent('status-changed', status);
+};
 
-	window.lastMessageWindow = {};
-	window.lastMessageWindowHistory = {};
+const runUserDataSync = async (uid: string) => {
+	// synchronizeUserData opens a `stream-notify-user/${uid}/userData` sub
+	// over DDPSDK. The server rejects that sub with "not-allowed" until
+	// DDPSDK has completed loginWithToken on its own socket. Both
+	// runUserDataSync and ensureConnectedAndAuthenticated are subscribers
+	// of useUserIdStore, so without sequencing the sub races the auth and
+	// hits the rejection on every re-login. Await the SDK auth here so
+	// the sub fires authenticated.
+	const tokenBeforeSync = getStoredItem(STORAGE_KEYS.LOGIN_TOKEN);
+	try {
+		await ensureConnectedAndAuthenticated();
+	} catch {
+		// non-fatal: sdk.stream queues until DDPSDK eventually auths
+	}
 
-	let status: UserStatus | undefined = undefined;
-	Tracker.autorun(async () => {
-		const uid = Meteor.userId();
-		if (!uid) {
-			removeLocalUserData();
-			return;
+	let user: Awaited<ReturnType<typeof synchronizeUserData>>;
+	try {
+		user = await synchronizeUserData(uid);
+	} catch (error) {
+		// When the stored token is expired/revoked server-side, the userData
+		// stream sub + /v1/me come back 401/403, so synchronizeUserData throws
+		// and useUserDataSyncReady never flips true. useMainReady then stays
+		// false forever (uid is still truthy from the stale credentials), so
+		// Preload sits on PageLoading — and because Preload WRAPS
+		// AuthenticationCheck, the user never reaches LoginPage and the
+		// workspace looks stuck "loading"/grayed-out. Escalate the dead-session
+		// signal to a credential wipe so userId drops to null and the router
+		// falls through to the login screen. Token-stable guard: only clear
+		// when localStorage still holds the token we synced with, so a parallel
+		// re-auth that already rotated the token isn't kicked out.
+		if (isAuthError(error) && getStoredItem(STORAGE_KEYS.LOGIN_TOKEN) === tokenBeforeSync) {
+			clearStoredCredentials();
 		}
+		throw error;
+	}
+	if (!user) return;
 
-		if (!Meteor.status().connected) {
-			return;
-		}
+	const utcOffset = -new Date().getTimezoneOffset() / 60;
+	if (user.utcOffset !== utcOffset) {
+		void sdk.rest.post('/v1/users.setPreferences', { data: { utcOffset } });
+	}
 
-		if (Meteor.loggingIn()) {
-			return;
-		}
+	emitStatusChange(user.status);
+};
 
-		const user = await synchronizeUserData(uid);
-		if (!user) {
-			return;
-		}
-
-		const utcOffset = moment().utcOffset() / 60;
-		if (user.utcOffset !== utcOffset) {
-			sdk.call('userSetUtcOffset', utcOffset);
-		}
-
-		if (getUserPreference(user, 'enableAutoAway')) {
-			const idleTimeLimit = (getUserPreference(user, 'idleTimeLimit') as number | null | undefined) || 300;
-			UserPresence.awayTime = idleTimeLimit * 1000;
-		} else {
-			delete UserPresence.awayTime;
-			UserPresence.stopTimer();
-		}
-
-		UserPresence.start();
-
-		if (user.status !== status) {
-			status = user.status;
-			fireGlobalEvent('status-changed', status);
-		}
+// Both `onLoggedIn` (the DDP SDK account's login event) and `useUserIdStore.subscribe` fire for the same uid on a
+// successful login. runUserDataSync calls userSetUtcOffset which is
+// rate-limited on CI/prod, so without a shared guard the second call
+// returns 400 too-many-requests and downstream REST calls (sessions/list
+// etc.) start coming back 401 because the rate limiter throttles auth
+// checks for the rest of the window. Use a single guarded sync gate, but
+// reset it on failure so SAML/oauth/post-logout flows can retry — those
+// flows depend on a second runUserDataSync after the SDK socket finishes
+// authenticating, otherwise the userData stream subscription comes back
+// nosub and synchronizeUserData throws, leaving useUserDataSyncReady
+// false and the page stuck on PageLoading.
+let lastSyncedUid: string | undefined;
+const syncOnce = (uid: string | undefined): void => {
+	// Reset on logout so a later login (same uid or another) runs a fresh sync. A logout clears the stored token and
+	// sets `useUserIdStore` to undefined without going through the account's logout event, so without this branch
+	// lastSyncedUid stays set, the next login is deduped and the page stays on PageLoading.
+	if (!uid) {
+		lastSyncedUid = undefined;
+		return;
+	}
+	if (uid === lastSyncedUid) return;
+	lastSyncedUid = uid;
+	void runUserDataSync(uid).catch((err) => {
+		console.warn('[startup] runUserDataSync failed; clearing dedup to allow a retry', err);
+		if (lastSyncedUid === uid) lastSyncedUid = undefined;
 	});
+};
+
+onLoggedIn(() => {
+	syncOnce(useUserIdStore.getState());
 });
-Meteor.startup(() => {
-	Tracker.autorun(() => {
-		const code = settings.get('Message_Code_highlight') as string | undefined;
-		code?.split(',').forEach((language: string) => {
-			language.trim() && register(language.trim());
-		});
-	});
+
+useUserIdStore.subscribe((uid) => {
+	syncOnce(uid);
 });
+
+syncOnce(useUserIdStore.getState());
+
+getDdpSdk().account.onLogout(() => {
+	lastSyncedUid = undefined;
+});
+
+Users.useStore.subscribe(() => {
+	const uid = useUserIdStore.getState();
+	if (!uid) return;
+	const user = Users.useStore.getState().get(uid);
+	if (!user) return;
+	emitStatusChange(user.status);
+});
+
+getDdpSdk().account.onLogout(() => {
+	removeLocalUserData();
+	status = undefined;
+});
+
+// Follows the app's user rather than the account's logout, which a session refused while resuming never reaches.
+useUserIdStore.subscribe((uid) => forgetOtherUsersSavedUploads(uid));
+
+// Session-resume failure (expired stored token on page load): Meteor has already
+// cleared Meteor.loginToken before this module runs, userId stays null, and no
+// Accounts.onLogout callback fires for this scenario. Detect via the combination
+// of missing token and missing uid at module init and clean up residual keys
+// (e.g. E2EE public_key / private_key). Do NOT subscribe to useUserIdStore for this —
+// the valid-session resume path is async and would clobber a valid token mid-flight.
+if (!useUserIdStore.getState() && localStorage.getItem('Meteor.loginToken') === null) {
+	removeLocalUserData();
+}

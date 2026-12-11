@@ -1,8 +1,7 @@
 import {
-	Box,
+	Stack,
 	Button,
 	ButtonGroup,
-	Margins,
 	TextInput,
 	Field,
 	FieldGroup,
@@ -11,18 +10,23 @@ import {
 	FieldError,
 	IconButton,
 } from '@rocket.chat/fuselage';
-import { useSetModal, useToastMessageDispatch, useAbsoluteUrl } from '@rocket.chat/ui-contexts';
+import {
+	GenericModal,
+	ContextualbarScrollableContent,
+	ContextualbarFooter,
+	useEndpointMutation,
+	useEndpointUploadMutation,
+	useSingleFileInput,
+} from '@rocket.chat/ui-client';
+import { useSetModal, useAbsoluteUrl, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
+import { useQueryClient } from '@tanstack/react-query';
 import type { ChangeEvent } from 'react';
-import { useCallback, useState, useMemo, useEffect } from 'react';
+import { useCallback, useId, useState, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { ContextualbarScrollableContent, ContextualbarFooter } from '../../../components/Contextualbar';
-import GenericModal from '../../../components/GenericModal';
-import { useEndpointAction } from '../../../hooks/useEndpointAction';
-import { useEndpointUpload } from '../../../hooks/useEndpointUpload';
-import { useSingleFileInput } from '../../../hooks/useSingleFileInput';
+import EmojiPreview from './layout/EmojiPreview';
 
-type EditCustomEmojiProps = {
+export type EditCustomEmojiProps = {
 	close: () => void;
 	onChange: () => void;
 	data: {
@@ -36,9 +40,10 @@ type EditCustomEmojiProps = {
 
 const EditCustomEmoji = ({ close, onChange, data, ...props }: EditCustomEmojiProps) => {
 	const { t } = useTranslation();
-	const dispatchToastMessage = useToastMessageDispatch();
+	const emojiLabelId = useId();
 	const setModal = useSetModal();
 	const absoluteUrl = useAbsoluteUrl();
+	const queryClient = useQueryClient();
 	const [errors, setErrors] = useState({ name: false, aliases: false });
 
 	const { _id, name: previousName, aliases: previousAliases } = data || {};
@@ -68,7 +73,14 @@ const EditCustomEmoji = ({ close, onChange, data, ...props }: EditCustomEmojiPro
 		[previousName, name, aliases, previousAliases, emojiFile],
 	);
 
-	const saveAction = useEndpointUpload('/v1/emoji-custom.update', t('Custom_Emoji_Updated_Successfully'));
+	const { mutateAsync: saveAction } = useEndpointUploadMutation('/v1/emoji-custom.update', {
+		onSuccess: () => {
+			dispatchToastMessage({ type: 'success', message: t('Custom_Emoji_Updated_Successfully') });
+			queryClient.invalidateQueries({ queryKey: ['emoji-custom.list'] });
+			onChange();
+			close();
+		},
+	});
 
 	const handleSave = useCallback(async () => {
 		if (!name) {
@@ -84,34 +96,35 @@ const EditCustomEmoji = ({ close, onChange, data, ...props }: EditCustomEmojiPro
 		}
 
 		const formData = new FormData();
-		emojiFile && formData.append('emoji', emojiFile);
+		if (emojiFile) {
+			formData.append('emoji', emojiFile);
+		}
 		formData.append('_id', _id);
 		formData.append('name', name);
 		formData.append('aliases', aliases);
-		const result = (await saveAction(formData)) as { success: boolean };
-		if (result.success) {
-			onChange();
-			close();
-		}
-	}, [emojiFile, _id, name, aliases, saveAction, onChange, close, newEmojiPreview]);
+		await saveAction(formData);
+	}, [emojiFile, _id, name, aliases, saveAction, newEmojiPreview]);
 
-	const deleteAction = useEndpointAction('POST', '/v1/emoji-custom.delete');
+	const dispatchToastMessage = useToastMessageDispatch();
+
+	const { mutateAsync: deleteAction } = useEndpointMutation('POST', '/v1/emoji-custom.delete', {
+		onSuccess: () => {
+			dispatchToastMessage({ type: 'success', message: t('Custom_Emoji_Has_Been_Deleted') });
+			queryClient.invalidateQueries({ queryKey: ['emoji-custom.list'] });
+		},
+		onSettled: () => {
+			onChange();
+			setModal(null);
+			close();
+		},
+	});
 
 	const handleDeleteButtonClick = useCallback(() => {
-		const handleDelete = async (): Promise<void> => {
-			try {
-				await deleteAction({ emojiId: _id });
-				dispatchToastMessage({ type: 'success', message: t('Custom_Emoji_Has_Been_Deleted') });
-			} catch (error) {
-				dispatchToastMessage({ type: 'error', message: error });
-			} finally {
-				onChange();
-				setModal(null);
-				close();
-			}
+		const handleDelete = async () => {
+			await deleteAction({ emojiId: _id });
 		};
 
-		const handleCancel = (): void => {
+		const handleCancel = () => {
 			setModal(null);
 		};
 
@@ -120,7 +133,7 @@ const EditCustomEmoji = ({ close, onChange, data, ...props }: EditCustomEmojiPro
 				{t('Custom_Emoji_Delete_Warning')}
 			</GenericModal>,
 		);
-	}, [setModal, deleteAction, _id, dispatchToastMessage, t, onChange, close]);
+	}, [setModal, deleteAction, _id, t]);
 
 	const handleChangeAliases = useCallback(
 		(e: ChangeEvent<HTMLInputElement>) => {
@@ -162,34 +175,28 @@ const EditCustomEmoji = ({ close, onChange, data, ...props }: EditCustomEmojiPro
 						{errors.aliases && <FieldError>{t('Custom_Emoji_Error_Same_Name_And_Alias')}</FieldError>}
 					</Field>
 					<Field>
-						<FieldLabel alignSelf='stretch' display='flex' justifyContent='space-between' alignItems='center'>
-							{t('Custom_Emoji')}
-							<IconButton icon='upload' secondary onClick={clickUpload} />
-						</FieldLabel>
-						{newEmojiPreview && (
-							<Box display='flex' flexDirection='row' mbs='none' justifyContent='center'>
-								<Margins inline={4}>
-									<Box is='img' style={{ objectFit: 'contain' }} w='x120' h='x120' src={newEmojiPreview} />
-								</Margins>
-							</Box>
-						)}
+						<FieldRow>
+							<FieldLabel id={emojiLabelId}>{t('Custom_Emoji')}</FieldLabel>
+							<IconButton aria-labelledby={emojiLabelId} variant='secondary' size='small' icon='upload' onClick={clickUpload} />
+						</FieldRow>
+						{newEmojiPreview && <EmojiPreview src={newEmojiPreview} alt={t('Custom_Emoji')} />}
 					</Field>
 				</FieldGroup>
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>
-				<ButtonGroup stretch>
-					<Button onClick={close}>{t('Cancel')}</Button>
-					<Button primary onClick={handleSave} disabled={!hasUnsavedChanges}>
-						{t('Save')}
-					</Button>
-				</ButtonGroup>
-				<Box mbs={8}>
+				<Stack gap='x8'>
 					<ButtonGroup stretch>
-						<Button icon='trash' danger onClick={handleDeleteButtonClick}>
+						<Button onClick={close}>{t('Cancel')}</Button>
+						<Button variant='primary' onClick={handleSave} disabled={!hasUnsavedChanges}>
+							{t('Save')}
+						</Button>
+					</ButtonGroup>
+					<ButtonGroup stretch>
+						<Button icon='trash' variant='danger' onClick={handleDeleteButtonClick}>
 							{t('Delete')}
 						</Button>
 					</ButtonGroup>
-				</Box>
+				</Stack>
 			</ContextualbarFooter>
 		</>
 	);

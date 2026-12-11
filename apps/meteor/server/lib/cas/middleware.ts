@@ -1,13 +1,14 @@
-import type { IncomingMessage, ServerResponse } from 'http';
-import url from 'url';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import url from 'node:url';
 
 import { validate } from '@rocket.chat/cas-validate';
-import type { ICredentialToken } from '@rocket.chat/core-typings';
+import type { ICredentialToken, RequiredField } from '@rocket.chat/core-typings';
 import { CredentialTokens } from '@rocket.chat/models';
 import _ from 'underscore';
 
 import { logger } from './logger';
-import { settings } from '../../../app/settings/server';
+import { settings } from '../../settings';
+import { getWorkspaceURL } from '../utils/getURL';
 
 const closePopup = function (res: ServerResponse): void {
 	res.writeHead(200, { 'Content-Type': 'text/html' });
@@ -15,13 +16,14 @@ const closePopup = function (res: ServerResponse): void {
 	res.end(content, 'utf-8');
 };
 
-type IncomingMessageWithUrl = IncomingMessage & Required<Pick<IncomingMessage, 'url'>>;
+type IncomingMessageWithUrl = RequiredField<IncomingMessage, 'url'>;
 
 const casTicket = function (req: IncomingMessageWithUrl, token: string, callback: () => void): void {
 	// get configuration
 	if (!settings.get('CAS_enabled')) {
 		logger.error('Got ticket validation request, but CAS is not enabled');
 		callback();
+		return;
 	}
 
 	// get ticket and validate.
@@ -29,22 +31,21 @@ const casTicket = function (req: IncomingMessageWithUrl, token: string, callback
 	const ticketId = parsedUrl.query.ticket as string;
 	const baseUrl = settings.get<string>('CAS_base_url');
 	const version = parseFloat(settings.get('CAS_version') ?? '1.0') as 1.0 | 2.0;
-	const appUrl = Meteor.absoluteUrl().replace(/\/$/, '') + __meteor_runtime_config__.ROOT_URL_PATH_PREFIX;
-	logger.debug(`Using CAS_base_url: ${baseUrl}`);
+	logger.debug({ msg: 'Using CAS_base_url', baseUrl });
 
 	validate(
 		{
 			base_url: baseUrl,
 			version,
-			service: `${appUrl}/_cas/${token}`,
+			service: getWorkspaceURL(`_cas/${token}`),
 		},
 		ticketId,
 		async (err, status, username, details) => {
 			if (err) {
-				logger.error(`error when trying to validate: ${err.message}`);
+				logger.error({ msg: 'error when trying to validate', err });
 			} else if (status) {
-				logger.info(`Validated user: ${username}`);
-				const userInfo: Partial<ICredentialToken['userInfo']> = { username: username as string };
+				logger.info({ msg: 'Validated user', username });
+				const userInfo: Partial<ICredentialToken['userInfo']> = { username };
 
 				// CAS 2.0 attributes handling
 				if (details?.attributes) {
@@ -52,7 +53,7 @@ const casTicket = function (req: IncomingMessageWithUrl, token: string, callback
 				}
 				await CredentialTokens.create(token, userInfo);
 			} else {
-				logger.error(`Unable to validate ticket: ${ticketId}`);
+				logger.error({ msg: 'Unable to validate ticket', ticketId });
 			}
 			// logger.debug("Received response: " + JSON.stringify(details, null , 4));
 

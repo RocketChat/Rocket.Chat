@@ -1,19 +1,17 @@
 import type { ILivechatContact, Serialized } from '@rocket.chat/core-typings';
-import { Badge, Box, Field, FieldError, FieldGroup, FieldHint, FieldLabel, FieldRow, Select } from '@rocket.chat/fuselage';
-import type { TranslationKey } from '@rocket.chat/ui-contexts';
+import { Badge, Field, FieldError, FieldGroup, FieldHint, FieldLabel, FieldRow, Select, Stack } from '@rocket.chat/fuselage';
+import { GenericModal, useHasLicenseModule } from '@rocket.chat/ui-client';
 import { useAtLeastOnePermission } from '@rocket.chat/ui-contexts';
 import { useMemo } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { mapLivechatContactConflicts } from '../../../../../lib/mapLivechatContactConflicts';
-import GenericModal from '../../../../components/GenericModal';
-import { useHasLicenseModule } from '../../../../hooks/useHasLicenseModule';
 import { ContactManagerInput } from '../../additionalForms';
 import { useCustomFieldsMetadata } from '../../directory/hooks/useCustomFieldsMetadata';
-import { useEditContact } from '../hooks/useEditContact';
+import { useReviewContact } from '../hooks/useReviewContact';
 
-type ReviewContactModalProps = {
+export type ReviewContactModalProps = {
 	contact: Serialized<ILivechatContact>;
 	onCancel: () => void;
 };
@@ -26,7 +24,7 @@ type HandleConflictsPayload = {
 
 const ReviewContactModal = ({ contact, onCancel }: ReviewContactModalProps) => {
 	const { t } = useTranslation();
-	const hasLicense = useHasLicenseModule('livechat-enterprise');
+	const { data: hasLicense = false } = useHasLicenseModule('livechat-enterprise');
 
 	const {
 		control,
@@ -41,13 +39,13 @@ const ReviewContactModal = ({ contact, onCancel }: ReviewContactModalProps) => {
 		enabled: canViewCustomFields,
 	});
 
-	const editContact = useEditContact(['getContactById']);
+	const editContact = useReviewContact(['getContactById']);
 
 	const handleConflicts = async ({ name, contactManager, ...customFields }: HandleConflictsPayload) => {
 		const payload = {
 			name,
 			contactManager,
-			...(customFields && { ...customFields }),
+			...(customFields && { customFields }),
 			wipeConflicts: true,
 		};
 
@@ -86,24 +84,32 @@ const ReviewContactModal = ({ contact, onCancel }: ReviewContactModalProps) => {
 
 					return (
 						<Field key={index}>
-							<FieldLabel>{t(label as TranslationKey)}</FieldLabel>
+							<FieldLabel id={name}>{t(label)}</FieldLabel>
 							<FieldRow>
 								<Controller
 									name={name}
 									control={control}
 									rules={{
-										required: isContactManagerField ? undefined : t('Required_field', { field: t(label as TranslationKey) }),
+										required: isContactManagerField ? undefined : t('Required_field', { field: t(label) }),
 									}}
-									render={({ field: { value, onChange } }) => <Component options={mappedOptions} value={value} onChange={onChange} />}
+									render={({ field: { value, onChange } }) => (
+										<Component
+											aria-labelledby={name}
+											aria-describedby={`${name}-hint ${name}-error`}
+											options={mappedOptions}
+											value={value}
+											onChange={onChange}
+										/>
+									)}
 								/>
 							</FieldRow>
-							<FieldHint>
-								<Box display='flex' alignItems='center'>
-									<Box mie={4}>{t('different_values_found', { number: values.length })}</Box>
+							<FieldHint id={`${name}-hint`}>
+								<Stack direction='row' align='center' gap='x4'>
+									{t('different_values_found', { number: values.length })}
 									<Badge variant='primary' small />
-								</Box>
+								</Stack>
 							</FieldHint>
-							{errors?.[name] && <FieldError>{errors?.[name]?.message}</FieldError>}
+							{errors?.[name] && <FieldError id={`${name}-error`}>{errors?.[name]?.message}</FieldError>}
 						</Field>
 					);
 				})}

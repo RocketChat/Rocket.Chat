@@ -1,25 +1,29 @@
 import type { ISettingColor, SettingEditor, SettingValue } from '@rocket.chat/core-typings';
-import { isSettingColor, isSetting } from '@rocket.chat/core-typings';
-import { Box, Button, Tag } from '@rocket.chat/fuselage';
+import { isSettingColor, isSetting, isSettingCode } from '@rocket.chat/core-typings';
+import { Button, ButtonGroup, Tag } from '@rocket.chat/fuselage';
 import { useDebouncedCallback } from '@rocket.chat/fuselage-hooks';
+import { links } from '@rocket.chat/ui-client';
 import { useSettingStructure } from '@rocket.chat/ui-contexts';
-import DOMPurify from 'dompurify';
-import type { ReactElement } from 'react';
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import MemoizedSetting from './MemoizedSetting';
+import LabelWithTag from '../../../../components/LabelWithTag';
 import MarkdownText from '../../../../components/MarkdownText';
-import { useEditableSetting, useEditableSettingsDispatch } from '../../EditableSettingsContext';
+import { getCodeSettingError } from '../../../../lib/utils/getCodeSettingError';
+import { useEditableSetting, useEditableSettingsDispatch, useEditableSettingVisibilityQuery } from '../../EditableSettingsContext';
 import { useHasSettingModule } from '../hooks/useHasSettingModule';
+import { useSettingAlert } from '../hooks/useSettingAlert';
 
-type SettingProps = {
+const PRICING_URL = links.go.pricing;
+
+export type SettingProps = {
 	className?: string;
 	settingId: string;
 	sectionChanged?: boolean;
 };
 
-function Setting({ className = undefined, settingId, sectionChanged }: SettingProps): ReactElement {
+function Setting({ className = undefined, settingId, sectionChanged }: SettingProps) {
 	const setting = useEditableSetting(settingId);
 	const persistedSetting = useSettingStructure(settingId);
 	const hasSettingModule = useHasSettingModule(setting);
@@ -35,6 +39,8 @@ function Setting({ className = undefined, settingId, sectionChanged }: SettingPr
 
 	const dispatch = useEditableSettingsDispatch();
 
+	const settingCode = isSettingCode(persistedSetting) ? persistedSetting.code : undefined;
+
 	const update = useDebouncedCallback(
 		({ value, editor }: { value?: SettingValue; editor?: SettingEditor }) => {
 			if (!persistedSetting) {
@@ -49,11 +55,12 @@ function Setting({ className = undefined, settingId, sectionChanged }: SettingPr
 					changed:
 						JSON.stringify(persistedSetting.value) !== JSON.stringify(value) ||
 						(isSettingColor(persistedSetting) && JSON.stringify(persistedSetting.editor) !== JSON.stringify(editor)),
+					...(value !== undefined && { invalid: getCodeSettingError(settingCode, value) !== undefined }),
 				},
 			]);
 		},
 		230,
-		[persistedSetting, dispatch],
+		[persistedSetting, dispatch, settingCode],
 	);
 
 	const { t, i18n } = useTranslation();
@@ -67,15 +74,18 @@ function Setting({ className = undefined, settingId, sectionChanged }: SettingPr
 
 	useEffect(() => {
 		setEditor(isSettingColor(setting) ? setting.editor : undefined);
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// oxlint-disable-next-line react-hooks/exhaustive-deps
 	}, [(setting as ISettingColor).editor]);
 
 	const onChangeValue = useCallback(
 		(value: SettingValue) => {
 			setValue(value);
+			if (settingCode !== undefined) {
+				dispatch([{ _id: persistedSetting._id, invalid: getCodeSettingError(settingCode, value) !== undefined }]);
+			}
 			update({ value });
 		},
-		[update],
+		[update, dispatch, settingCode, persistedSetting._id],
 	);
 
 	const onChangeEditor = useCallback(
@@ -93,37 +103,33 @@ function Setting({ className = undefined, settingId, sectionChanged }: SettingPr
 			value: persistedSetting.packageValue,
 			...(isSettingColor(persistedSetting) && { editor: persistedSetting.packageEditor }),
 		});
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		// oxlint-disable-next-line react-hooks/exhaustive-deps
 	}, [setting.value, (setting as ISettingColor).editor, update, persistedSetting]);
 
-	const { _id, disabled, readonly, type, packageValue, i18nLabel, i18nDescription, alert, invisible } = setting;
+	const { _id, readonly, type, packageValue, i18nLabel, i18nDescription, alert } = setting;
+
+	const disabled = !useEditableSettingVisibilityQuery(persistedSetting.enableQuery);
+	const invisible = !useEditableSettingVisibilityQuery(persistedSetting.displayQuery);
 
 	const labelText = (i18n.exists(i18nLabel) && t(i18nLabel)) || (i18n.exists(_id) && t(_id)) || i18nLabel || _id;
 
 	const hint = useMemo(
-		() =>
-			i18nDescription && i18n.exists(i18nDescription) ? (
-				<MarkdownText variant='inline' preserveHtml content={t(i18nDescription)} />
-			) : undefined,
+		() => (i18nDescription && i18n.exists(i18nDescription) ? <MarkdownText variant='inline' content={t(i18nDescription)} /> : undefined),
 		[i18n, i18nDescription, t],
 	);
 
-	const callout = useMemo(
-		() =>
-			alert && <span dangerouslySetInnerHTML={{ __html: i18n.exists(alert) ? DOMPurify.sanitize(t(alert)) : DOMPurify.sanitize(alert) }} />,
-		[alert, i18n, t],
-	);
+	const callout = useSettingAlert(alert);
 
 	const shouldDisableEnterprise = setting.enterprise && !hasSettingModule;
-
-	const PRICING_URL = 'https://go.rocket.chat/i/see-paid-plan-customize-homepage';
 
 	const showUpgradeButton = useMemo(
 		() =>
 			shouldDisableEnterprise ? (
-				<Button mbs={4} is='a' href={PRICING_URL} target='_blank'>
-					{t('See_Paid_Plan')}
-				</Button>
+				<ButtonGroup>
+					<Button is='a' href={PRICING_URL} target='_blank'>
+						{t('See_Paid_Plan')}
+					</Button>
+				</ButtonGroup>
 			) : undefined,
 		[shouldDisableEnterprise, t],
 	);
@@ -134,12 +140,10 @@ function Setting({ className = undefined, settingId, sectionChanged }: SettingPr
 		}
 
 		return (
-			<>
-				<Box is='span' mie={4}>
-					{labelText}
-				</Box>
+			<LabelWithTag>
+				{labelText}
 				<Tag variant='featured'>{t('Premium')}</Tag>
-			</>
+			</LabelWithTag>
 		);
 	}, [labelText, shouldDisableEnterprise, t]);
 
@@ -162,7 +166,7 @@ function Setting({ className = undefined, settingId, sectionChanged }: SettingPr
 			showUpgradeButton={showUpgradeButton}
 			sectionChanged={sectionChanged}
 			{...setting}
-			disabled={setting.disabled || shouldDisableEnterprise}
+			disabled={disabled || shouldDisableEnterprise}
 			value={value}
 			editor={editor}
 			hasResetButton={hasResetButton}

@@ -1,0 +1,107 @@
+@use '../../styles/colors.scss';
+@use '../../styles/lengths.scss';
+@use '../../styles/mixins/size.scss';
+@use '../../styles/typography.scss' as *;
+@use './MessageDivider/MessageDivider.styles.scss';
+@use './MessageGenericPreview/MessageGenericPreview.styles.scss';
+@use './MessageStatusIndicator/MessageStatusIndicator.styles.scss';
+@use './ThreadMessage/ThreadMessage.styles.scss';
+
+// Web only. The name, username, name container, body, block and highlight are frames, which state their own layout and
+// colors; what is left here is what a frame cannot state.
+
+.rcx-message {
+	// The avatar centres on the header and the first body line, however long the body grows.
+	> .rcx-message-container--left {
+		min-block-size: calc(#{line-height(h5)} + #{line-height(p2)});
+	}
+
+	&--sequential > .rcx-message-container--left {
+		min-block-size: line-height(p2);
+	}
+
+	&-header {
+		&__time {
+			// secondary-info fails contrast against the hover surface.
+			.rcx-message:hover & {
+				color: colors.font(default);
+			}
+		}
+
+		&__roles {
+			overflow: hidden;
+		}
+	}
+
+	&-body {
+		// A property a frame has no key for: the fade of a body whose message is being sent
+		transition: opacity 0.3s linear;
+
+		// Consumer rich text: the elements a Markdown renderer puts in the body, which the body does not render itself
+		@each $heading in h1, h2, h3, h4 {
+			& #{$heading} {
+				@include use-font-scale($heading);
+			}
+		}
+
+		& ul,
+		ol {
+			margin: 0;
+			padding-block: lengths.padding(4) 0;
+			padding-inline: 0;
+
+			list-style: none;
+		}
+
+		& :is(ul, ol) > li::before {
+			padding: 0 lengths.padding(8);
+
+			font-weight: bold;
+		}
+
+		// Task lists mark their items with a checkbox instead.
+		& ul:not(.task-list) > li::before {
+			content: '•';
+		}
+
+		& ol > li::before {
+			content: attr(value) '.';
+		}
+
+		& blockquote {
+			padding-inline: lengths.padding(8);
+
+			border: 1px solid colors.stroke(extra-light);
+			border-radius: lengths.border-radius(small);
+			background-color: colors.surface(tint);
+			border-inline-start-color: colors.stroke(medium);
+
+			&:hover {
+				border-color: colors.stroke(light);
+				background-color: colors.surface(hover);
+				border-inline-start-color: colors.stroke(medium);
+			}
+		}
+	}
+
+	&__emoji {
+		display: inline-flex;
+		overflow: visible;
+		justify-content: center;
+
+		margin-inline: lengths.margin(2);
+
+		vertical-align: top;
+
+		background-size: contain;
+
+		font-size: var(--emoji-size, 1.25rem);
+		line-height: var(--emoji-size, 1.25rem);
+
+		@include size.square(var(--emoji-size, 1.25rem));
+
+		&--big {
+			--emoji-size: 3rem;
+		}
+	}
+}

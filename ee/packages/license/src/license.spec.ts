@@ -271,6 +271,32 @@ describe('Validate License Limits', () => {
 			expect(fairUsageCallback).toHaveBeenCalledTimes(0);
 			expect(preventActionCallback).toHaveBeenCalledTimes(0);
 		});
+
+		it('should check roomsPerGuest with per-user context', async () => {
+			const licenseManager = await getReadyLicenseManager();
+			const license = new MockedLicenseBuilder().withLimits('roomsPerGuest', [
+				{
+					max: 3,
+					behavior: 'prevent_action',
+				},
+			]);
+
+			await expect(licenseManager.setLicense(await license.sign())).resolves.toBe(true);
+
+			licenseManager.setLicenseLimitCounter('roomsPerGuest', (context) => {
+				switch (context?.userId) {
+					case 'user1':
+						return 2;
+					case 'user2':
+						return 3;
+					default:
+						return 0;
+				}
+			});
+
+			await expect(licenseManager.shouldPreventAction('roomsPerGuest', 1, { userId: 'user1' })).resolves.toBe(false);
+			await expect(licenseManager.shouldPreventAction('roomsPerGuest', 1, { userId: 'user2' })).resolves.toBe(true);
+		});
 	});
 });
 
@@ -334,7 +360,7 @@ describe('License.setLicense', () => {
 		licenseManager.on('sync', syncCallback);
 		licenseManager.on('module', moduleCallback);
 
-		const license = await new MockedLicenseBuilder().withGratedModules(['auditing']);
+		const license = await new MockedLicenseBuilder().withGrantedModules(['auditing']);
 
 		await expect(licenseManager.setLicense(await license.sign())).resolves.toBe(true);
 
@@ -354,7 +380,7 @@ describe('License.setLicense', () => {
 		licenseManager.on('sync', syncCallback);
 		licenseManager.on('module', moduleCallback);
 
-		const license = await new MockedLicenseBuilder().withGratedModules(['auditing']).withLimits('activeUsers', [
+		const license = await new MockedLicenseBuilder().withGrantedModules(['auditing']).withLimits('activeUsers', [
 			{
 				max: 10,
 				behavior: 'disable_modules',
@@ -393,7 +419,7 @@ describe('License.setLicense', () => {
 		licenseManager.on('sync', syncCallback);
 		licenseManager.on('module', moduleCallback);
 
-		const license = await new MockedLicenseBuilder().withGratedModules(['auditing']).withLimits('activeUsers', [
+		const license = await new MockedLicenseBuilder().withGrantedModules(['auditing']).withLimits('activeUsers', [
 			{
 				max: 10,
 				behavior: 'disable_modules',
@@ -431,7 +457,7 @@ describe('License.removeLicense', () => {
 
 		licenseManager.onModule(moduleCallback);
 
-		const license = await new MockedLicenseBuilder().withGratedModules(['auditing', 'chat.rocket.test-addon']).withLimits('activeUsers', [
+		const license = await new MockedLicenseBuilder().withGrantedModules(['auditing', 'chat.rocket.test-addon']).withLimits('activeUsers', [
 			{
 				max: 10,
 				behavior: 'disable_modules',
@@ -470,4 +496,59 @@ describe('License.removeLicense', () => {
 
 		expect(licenseManager.hasValidLicense()).toBe(false);
 	});
+});
+
+describe('Offline license', () => {
+	it('should not report an offline license when no license is applied', async () => {
+		const licenseManager = await getReadyLicenseManager();
+
+		expect(licenseManager.hasOfflineLicense()).toBe(false);
+	});
+
+	it('should not report an offline license for a standard license', async () => {
+		const licenseManager = await getReadyLicenseManager();
+
+		const license = await new MockedLicenseBuilder();
+
+		await expect(licenseManager.setLicense(await license.sign())).resolves.toBe(true);
+		expect(licenseManager.hasOfflineLicense()).toBe(false);
+	});
+
+	it('should report an offline license when the license has the offline flag', async () => {
+		const licenseManager = await getReadyLicenseManager();
+
+		const license = await new MockedLicenseBuilder().withOffline();
+
+		await expect(licenseManager.setLicense(await license.sign())).resolves.toBe(true);
+		expect(licenseManager.hasOfflineLicense()).toBe(true);
+	});
+
+	it('should stop reporting an offline license once the license is removed', async () => {
+		const licenseManager = await getReadyLicenseManager();
+
+		const license = await new MockedLicenseBuilder().withOffline();
+
+		await expect(licenseManager.setLicense(await license.sign())).resolves.toBe(true);
+		expect(licenseManager.hasOfflineLicense()).toBe(true);
+
+		licenseManager.remove();
+		expect(licenseManager.hasOfflineLicense()).toBe(false);
+	});
+});
+
+it('should keep the workspace licensed while a renewed license validates', async () => {
+	const licenseManager = await getReadyLicenseManager();
+	const limits = [{ max: 100, behavior: 'invalidate_license' as const }];
+	await licenseManager.setLicense(await new MockedLicenseBuilder().withLimits('activeUsers', limits).sign());
+
+	let licensedWhileCounting = false;
+	licenseManager.setLicenseLimitCounter('activeUsers', () => {
+		licensedWhileCounting = licenseManager.hasValidLicense();
+		return 0;
+	});
+	const renewed = await new MockedLicenseBuilder().withLimits('activeUsers', limits).withGrantedTo({ name: 'renewed' }).sign();
+	await licenseManager.setLicense(renewed);
+
+	expect(licensedWhileCounting).toBe(true);
+	expect(licenseManager.encryptedLicense).toBe(renewed);
 });

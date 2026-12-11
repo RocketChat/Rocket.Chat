@@ -1,9 +1,12 @@
-import { Agenda } from '@rocket.chat/agenda';
+import { type Job, Agenda } from '@rocket.chat/agenda';
+import { Logger } from '@rocket.chat/logger';
 import { CronHistory } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import type { Db } from 'mongodb';
 
-const runCronJobFunctionAndPersistResult = async (fn: () => Promise<any>, jobName: string): Promise<void> => {
+const logger = new Logger('Cron');
+
+const runCronJobFunctionAndPersistResult = async (fn: () => Promise<unknown>, jobName: string): Promise<unknown> => {
 	const { insertedId } = await CronHistory.insertOne({
 		_id: Random.id(),
 		intendedAt: new Date(),
@@ -36,6 +39,11 @@ const runCronJobFunctionAndPersistResult = async (fn: () => Promise<any>, jobNam
 	}
 };
 
+type CronJobOptions = {
+	/** Keeps the job locked for as long as it runs, so another instance never starts it again before it ends */
+	renewLock?: boolean;
+};
+
 type ReservedJob = {
 	name: string;
 	callback: () => any | Promise<any>;
@@ -43,6 +51,7 @@ type ReservedJob = {
 	| {
 			schedule: string;
 			timestamped: false;
+			options: CronJobOptions;
 	  }
 	| {
 			when: Date;
@@ -66,26 +75,86 @@ export class AgendaCronJobs {
 			defaultConcurrency: 1,
 			processEvery: '1 minute',
 		});
+
+		this.scheduler.on('start', (job: Job) => {
+			logger.debug({
+				msg: `Job "${job.attrs.name}" starting`,
+				jobId: job.attrs._id,
+				jobName: job.attrs.name,
+				nextRunAt: job.attrs.nextRunAt,
+			});
+		});
+
+		this.scheduler.on('complete', (job: Job) => {
+			logger.info({
+				msg: `Job "${job.attrs.name}" completed`,
+				jobId: job.attrs._id,
+				jobName: job.attrs.name,
+				lastRunAt: job.attrs.lastRunAt,
+				nextRunAt: job.attrs.nextRunAt,
+				duration:
+					job.attrs.lastFinishedAt && job.attrs.lastRunAt ? job.attrs.lastFinishedAt.getTime() - job.attrs.lastRunAt.getTime() : undefined,
+			});
+		});
+
+		this.scheduler.on('success', (job: Job) => {
+			logger.debug({
+				msg: `Job "${job.attrs.name}" succeeded`,
+				jobId: job.attrs._id,
+				jobName: job.attrs.name,
+			});
+		});
+
+		this.scheduler.on('fail', (err: unknown, job: Job) => {
+			logger.error({
+				msg: `Job "${job.attrs.name}" failed`,
+				jobId: job.attrs._id,
+				jobName: job.attrs.name,
+				err,
+				failCount: job.attrs.failCount,
+				failReason: job.attrs.failReason,
+			});
+		});
+
+		this.scheduler.on('error:database', (err: unknown) => {
+			logger.error({
+				msg: 'Database error in cron scheduler',
+				err,
+			});
+		});
+
+		this.scheduler.on('error', (err: unknown) => {
+			logger.error({
+				msg: 'Error in cron scheduler',
+				err,
+			});
+		});
+
+		this.scheduler.on('ready', () => {
+			logger.debug({ msg: 'Cron scheduler database ready' });
+		});
+
 		await this.scheduler.start();
 
-		for await (const job of this.reservedJobs) {
+		for (const job of this.reservedJobs) {
 			if (job.timestamped) {
 				await this.addAtTimestamp(job.name, job.when, job.callback);
 			} else {
-				await this.add(job.name, job.schedule, job.callback);
+				await this.add(job.name, job.schedule, job.callback, job.options);
 			}
 		}
 
 		this.reservedJobs = [];
 	}
 
-	public async add(name: string, schedule: string, callback: () => any | Promise<any>): Promise<void> {
+	public async add(name: string, schedule: string, callback: () => any | Promise<any>, options: CronJobOptions = {}): Promise<void> {
 		if (!this.scheduler) {
-			return this.reserve({ name, schedule, callback, timestamped: false });
+			return this.reserve({ name, schedule, callback, timestamped: false, options });
 		}
 
-		await this.define(name, callback);
+		await this.define(name, callback, options);
 		await this.scheduler.every(schedule, name, {}, {});
+		logger.debug({ msg: `Cron job "${name}" scheduled`, jobName: name, schedule });
 	}
 
 	public async addAtTimestamp(name: string, when: Date, callback: () => any | Promise<any>): Promise<void> {
@@ -95,6 +164,7 @@ export class AgendaCronJobs {
 
 		await this.define(name, callback);
 		await this.scheduler.schedule(when, name, {});
+		logger.debug({ msg: `Cron job "${name}" scheduled at timestamp`, jobName: name, when });
 	}
 
 	public async remove(name: string): Promise<void> {
@@ -103,6 +173,7 @@ export class AgendaCronJobs {
 		}
 
 		await this.scheduler.cancel({ name });
+		logger.debug({ msg: `Cron job "${name}" removed`, jobName: name });
 	}
 
 	public async has(jobName: string): Promise<boolean> {
@@ -121,13 +192,33 @@ export class AgendaCronJobs {
 		this.reservedJobs = this.reservedJobs.filter(({ name }) => name !== jobName);
 	}
 
-	private async define(jobName: string, callback: () => any | Promise<any>): Promise<void> {
+	private async define(jobName: string, callback: () => unknown, { renewLock = false }: CronJobOptions = {}): Promise<void> {
 		if (!this.scheduler) {
 			throw new Error('Scheduler is not running.');
 		}
 
-		this.scheduler.define(jobName, async () => {
-			await runCronJobFunctionAndPersistResult(async () => callback(), jobName);
+		if (!renewLock) {
+			this.scheduler.define(jobName, async () => {
+				await runCronJobFunctionAndPersistResult(async () => callback(), jobName);
+			});
+			return;
+		}
+
+		this.scheduler.define(jobName, async (job: Job) => {
+			const { lockLifetime } = job.agenda.getDefinition(jobName);
+			const renewalInterval = lockLifetime / 5;
+
+			let renewal: Promise<void> = Promise.resolve();
+			const timer = setInterval(() => {
+				renewal = job.touch().catch((err) => logger.error({ msg: 'Could not renew the lock of a running cron job', jobName, err }));
+			}, renewalInterval);
+
+			try {
+				await runCronJobFunctionAndPersistResult(async () => callback(), jobName);
+			} finally {
+				clearInterval(timer);
+				await renewal;
+			}
 		});
 	}
 }

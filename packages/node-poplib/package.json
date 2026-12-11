@@ -1,11 +1,16 @@
 {
 	"name": "@rocket.chat/poplib",
-	"version": "0.0.2",
+	"version": "0.0.3",
 	"private": true,
-	"devDependencies": {
-		"eslint": "~8.45.0",
-		"typescript": "~5.7.2"
+	"type": "module",
+	"exports": {
+		".": "./src/index.js"
 	},
 	"main": "./src/index.js",
-	"typings": "./dist/index.d.ts"
+	"devDependencies": {
+		"typescript": "~7.0.2"
+	},
+	"volta": {
+		"extends": "../../package.json"
+	}
 }

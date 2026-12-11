@@ -1,4 +1,20 @@
-import { Modal, Box, Field, FieldLabel, FieldRow, TextInput } from '@rocket.chat/fuselage';
+import {
+	Field,
+	FieldLabel,
+	FieldRow,
+	LinkButton,
+	Modal,
+	ModalClose,
+	ModalContent,
+	ModalFooter,
+	ModalHeader,
+	ModalHeaderText,
+	ModalTagline,
+	ModalTitle,
+	Stack,
+	Text,
+	TextInput,
+} from '@rocket.chat/fuselage';
 import { useEndpoint, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useCallback, useEffect } from 'react';
 import { useTranslation, Trans } from 'react-i18next';
@@ -59,48 +75,42 @@ const RegisterWorkspaceSetupStepTwoModal = ({ email, step, setStep, onClose, int
 
 	return (
 		<Modal {...props}>
-			<Modal.Header>
-				<Modal.HeaderText>
-					<Modal.Tagline>{t('RegisterWorkspace_Setup_Steps', { step, numberOfSteps: 2 })}</Modal.Tagline>
-					<Modal.Title>{t('Awaiting_confirmation')}</Modal.Title>
-				</Modal.HeaderText>
-				<Modal.Close onClick={onClose} />
-			</Modal.Header>
-			<Modal.Content>
-				<Box fontSize='p2'>
-					<Box>
-						<Trans i18nKey='RegisterWorkspace_Setup_Email_Confirmation'>
-							<Box is='p'>
-								Email sent to{' '}
-								<Box is='span' fontScale='p2b'>
-									{email}{' '}
-								</Box>
-								with a confirmation link.
-							</Box>
-						</Trans>
-					</Box>
-					<Box is='p'>{t('RegisterWorkspace_Setup_Email_Verification')}</Box>
-					<Field pbs={10}>
+			<ModalHeader>
+				<ModalHeaderText>
+					<ModalTagline>{t('RegisterWorkspace_Setup_Steps', { step, numberOfSteps: 2 })}</ModalTagline>
+					<ModalTitle>{t('Awaiting_confirmation')}</ModalTitle>
+				</ModalHeaderText>
+				<ModalClose onClick={onClose} />
+			</ModalHeader>
+			<ModalContent>
+				<Trans i18nKey='cloud.RegisterWorkspace_Setup_Email_Confirmation'>
+					<Text is='p'>
+						Email sent to{' '}
+						<Text is='span' fontScale='p2b'>
+							{email}{' '}
+						</Text>
+						with a confirmation link.
+					</Text>
+				</Trans>
+				<Stack gap='x8'>
+					<Text is='p'>{t('RegisterWorkspace_Setup_Email_Verification')}</Text>
+					<Field>
 						<FieldLabel>{t('Security_code')}</FieldLabel>
 						<FieldRow>
 							<TextInput defaultValue={intentData.user_code} disabled />
 						</FieldRow>
 					</Field>
-				</Box>
-			</Modal.Content>
-			<Modal.Footer>
-				{/* FIXME: missing translation */}
-				<Box is='div' display='flex' justifyContent='start' fontSize='c1' w='full'>
-					Didn’t receive email?{' '}
-					<Box is='a' pi={4} onClick={handleResendRegistrationEmail}>
-						Resend
-					</Box>{' '}
-					or{' '}
-					<Box is='a' pi={4} onClick={handleBackFromConfirmation}>
-						change email
-					</Box>
-				</Box>
-			</Modal.Footer>
+				</Stack>
+			</ModalContent>
+			<ModalFooter justify='space-between'>
+				<Text fontScale='c1'>
+					<Trans i18nKey='RegisterWorkspace_Didnt_Receive_Email'>
+						Didn&apos;t receive email? <LinkButton onClick={handleResendRegistrationEmail}>Resend</LinkButton>
+						{' or '}
+						<LinkButton onClick={handleBackFromConfirmation}>change email</LinkButton>
+					</Trans>
+				</Text>
+			</ModalFooter>
 		</Modal>
 	);
 };

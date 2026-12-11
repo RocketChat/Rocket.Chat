@@ -1,13 +1,12 @@
-import fs from 'fs';
-import type * as http from 'http';
-import type stream from 'stream';
+import fs from 'node:fs';
+import type * as http from 'node:http';
+import type stream from 'node:stream';
 
+import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUpload } from '@rocket.chat/core-typings';
 import type { IBaseUploadsModel } from '@rocket.chat/model-typings';
 import type createServer from 'connect';
-import { check } from 'meteor/check';
-import { Meteor } from 'meteor/meteor';
-import type { OptionalId } from 'mongodb';
+import type { ClientSession, OptionalId } from 'mongodb';
 
 import { UploadFS } from '.';
 import { Filter } from './ufs-filter';
@@ -20,7 +19,7 @@ export type StoreOptions = {
 	onFinishUpload?: (file: IUpload) => Promise<void>;
 	onRead?: (fileId: string, file: IUpload, request: any, response: any) => Promise<boolean>;
 	onReadError?: (err: any, fileId: string, file: IUpload) => void;
-	onValidate?: (file: IUpload) => Promise<void>;
+	onValidate?: (file: IUpload, options?: { session?: ClientSession }) => Promise<void>;
 	onWriteError?: (err: any, fileId: string, file: IUpload) => void;
 	transformRead?: (
 		readStream: stream.Readable,
@@ -42,9 +41,14 @@ export class Store {
 		callback?: (err?: Error, copyId?: string, copy?: OptionalId<IUpload>, store?: Store) => void,
 	) => Promise<void>;
 
-	public create: (file: OptionalId<IUpload>) => Promise<string>;
+	public create: (file: Omit<OptionalId<IUpload>, '_updatedAt'>, options?: { session?: ClientSession }) => Promise<string>;
 
-	public write: (rs: stream.Readable, fileId: string, callback: (err?: Error, file?: IUpload) => void) => Promise<void>;
+	public write: (
+		rs: stream.Readable,
+		fileId: string,
+		callback: (err?: Error, file?: IUpload) => void,
+		options?: { session?: ClientSession },
+	) => Promise<void>;
 
 	constructor(options: StoreOptions) {
 		options = {
@@ -99,15 +103,13 @@ export class Store {
 		UploadFS.addStore(this);
 
 		this.copy = async (fileId, store, callback) => {
-			check(fileId, String);
-
 			if (!(store instanceof Store)) {
 				throw new TypeError('store is not an instance of UploadFS.Store');
 			}
 			// Get original file
 			const file = await this.getCollection().findOne({ _id: fileId });
 			if (!file) {
-				throw new Meteor.Error('file-not-found', 'File not found');
+				throw new ClientSafeError('file-not-found', 'File not found');
 			}
 			// Silently ignore the file if it does not match filter
 			const filter = store.getFilter();
@@ -143,14 +145,13 @@ export class Store {
 			});
 		};
 
-		this.create = async (file) => {
-			check(file, Object);
+		this.create = async (file, options) => {
 			file.store = this.options.name; // assign store to file
-			return (await this.getCollection().insertOne(file)).insertedId;
+			return (await this.getCollection().insertOne(file, { session: options?.session })).insertedId;
 		};
 
-		this.write = async (rs, fileId, callback) => {
-			const file = await this.getCollection().findOne({ _id: fileId });
+		this.write = async (rs, fileId, callback, options) => {
+			const file = await this.getCollection().findOne({ _id: fileId }, { session: options?.session });
 			if (!file) {
 				return callback(new Error('File not found'));
 			}
@@ -161,29 +162,14 @@ export class Store {
 			};
 
 			const finishHandler = async () => {
-				let size = 0;
-				const readStream = await this.getReadStream(fileId, file);
-
-				readStream.on('error', (error: Error) => {
-					callback.call(this, error);
-				});
-				readStream.on('data', (data) => {
-					size += data.length;
-				});
-				readStream.on('end', async () => {
-					if (file.complete) {
-						return;
-					}
+				try {
 					// Set file attribute
 					file.complete = true;
 					file.etag = UploadFS.generateEtag();
-					file.path = await this.getFileRelativeURL(fileId);
 					file.progress = 1;
-					file.size = size;
 					file.token = this.generateToken();
 					file.uploading = false;
 					file.uploadedAt = new Date();
-					file.url = await this.getFileURL(fileId);
 
 					// Execute callback
 					if (typeof this.onFinishUpload === 'function') {
@@ -198,20 +184,21 @@ export class Store {
 							$set: {
 								complete: file.complete,
 								etag: file.etag,
-								path: file.path,
 								progress: file.progress,
 								size: file.size,
 								token: file.token,
 								uploading: file.uploading,
 								uploadedAt: file.uploadedAt,
-								url: file.url,
 							},
 						},
+						{ session: options?.session },
 					);
 
 					// Return file info
 					callback.call(this, undefined, file);
-				});
+				} catch (error) {
+					callback.call(this, error as Error);
+				}
 			};
 
 			const ws = await this.getWriteStream(fileId, file);
@@ -223,30 +210,30 @@ export class Store {
 		};
 	}
 
-	async removeById(fileId: string) {
+	async removeById(fileId: string, options?: { session?: ClientSession }, isDeleted = false): Promise<void> {
 		// Delete the physical file in the store
-		await this.delete(fileId);
+		if (!isDeleted) {
+			await this.delete(fileId);
+		}
 
 		const tmpFile = UploadFS.getTempFilePath(fileId);
 
 		// Delete the temp file
-		fs.stat(tmpFile, (err) => {
-			!err &&
-				fs.unlink(tmpFile, (err2) => {
-					err2 && console.error(`ufs: cannot delete temp file at ${tmpFile} (${err2.message})`);
-				});
+		await fs.promises.unlink(tmpFile).catch((err) => {
+			if (err?.code !== 'ENOENT') {
+				console.error(`ufs: cannot delete temp file at ${tmpFile} (${err.message})`);
+			}
 		});
 
-		await this.getCollection().removeById(fileId);
+		await this.getCollection().removeById(fileId, { session: options?.session });
 	}
 
-	async delete(_fileId: string): Promise<any> {
+	async delete(_fileId: string, _options?: { session?: ClientSession }): Promise<any> {
 		throw new Error('delete is not implemented');
 	}
 
 	generateToken(pattern?: string) {
 		return (pattern || 'xyxyxyxyxy').replace(/[xy]/g, (c) => {
-			// eslint-disable-next-line no-mixed-operators
 			const r = (Math.random() * 16) | 0;
 			const v = c === 'x' ? r : (r & 0x3) | 0x8;
 			const s = v.toString(16);
@@ -255,22 +242,12 @@ export class Store {
 	}
 
 	getCollection() {
-		// eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+		// oxlint-disable-next-line @typescript-eslint/no-non-null-assertion
 		return this.options.collection!;
 	}
 
 	async getFilePath(_fileId: string, _file?: IUpload): Promise<string> {
 		throw new Error('Store.getFilePath is not implemented');
-	}
-
-	async getFileRelativeURL(fileId: string) {
-		const file = await this.getCollection().findOne(fileId, { projection: { name: 1 } });
-		return file ? this.getRelativeURL(`${fileId}/${file.name}`) : undefined;
-	}
-
-	async getFileURL(fileId: string) {
-		const file = await this.getCollection().findOne(fileId, { projection: { name: 1 } });
-		return file ? this.getURL(`${fileId}/${file.name}`) : undefined;
 	}
 
 	getFilter() {
@@ -283,21 +260,6 @@ export class Store {
 
 	async getReadStream(_fileId: string, _file: IUpload, _options?: { start?: number; end?: number }): Promise<stream.Readable> {
 		throw new Error('Store.getReadStream is not implemented');
-	}
-
-	getRelativeURL(path: string) {
-		const rootUrl = Meteor.absoluteUrl().replace(/\/+$/, '');
-		const rootPath = rootUrl.replace(/^[a-z]+:\/\/[^/]+\/*/gi, '');
-		const storeName = this.getName();
-		path = String(path).replace(/\/$/, '').trim();
-		return encodeURI(`${rootPath}/${UploadFS.config.storesPath}/${storeName}/${path}`);
-	}
-
-	getURL(path: string) {
-		const rootUrl = Meteor.absoluteUrl('', { secure: UploadFS.config.https }).replace(/\/+$/, '');
-		const storeName = this.getName();
-		path = String(path).replace(/\/$/, '').trim();
-		return encodeURI(`${rootUrl}/${UploadFS.config.storesPath}/${storeName}/${path}`);
 	}
 
 	async getRedirectURL(_file: IUpload, _forceDownload = false): Promise<string> {
@@ -324,7 +286,7 @@ export class Store {
 		console.error(`ufs: cannot read file "${fileId}" (${err.message})`, err);
 	}
 
-	async onValidate(_file: IUpload) {
+	async onValidate(_file: IUpload, _options?: { session?: ClientSession }) {
 		//
 	}
 
@@ -355,9 +317,13 @@ export class Store {
 		}
 	}
 
-	async validate(file: IUpload) {
+	async validate(file: IUpload, options?: { session?: ClientSession }) {
 		if (typeof this.onValidate === 'function') {
-			await this.onValidate(file);
+			await this.onValidate(file, options);
 		}
+	}
+
+	async getUrlExpiryTimeSpan(): Promise<number | null> {
+		throw new Error('getUrlExpiryTimeSpan is not implemented');
 	}
 }

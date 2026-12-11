@@ -1,28 +1,24 @@
+import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ISocketConnection } from '@rocket.chat/core-typings';
 import { Users } from '@rocket.chat/models';
-import { Accounts } from 'meteor/accounts-base';
-import { Meteor } from 'meteor/meteor';
 import moment from 'moment';
 import { UAParser } from 'ua-parser-js';
 
-import * as Mailer from '../../../../app/mailer/server/api';
-import { settings } from '../../../../app/settings/server';
-import { UAParserDesktop, UAParserMobile } from '../../../../app/statistics/server/lib/UAParserCustom';
-import { t } from '../../../../app/utils/lib/i18n';
-import { getUserPreference } from '../../../../app/utils/server/lib/getUserPreference';
+import { t } from '../../../../lib/i18n';
+import { getAccountEmailSender } from '../../../../server/lib/auth/accountEmails';
+import * as Mailer from '../../../../server/lib/notifications/email/api';
+import { UAParserDesktop, UAParserMobile } from '../../../../server/lib/statistics/lib/UAParserCustom';
+import { getUserPreference } from '../../../../server/lib/utils/lib/getUserPreference';
 import { deviceManagementEvents } from '../../../../server/services/device-management/events';
+import { settings } from '../../../../server/settings';
 
 let mailTemplates: string;
 
-Meteor.startup(() => {
-	Mailer.getTemplate('Device_Management_Email_Body', (template) => {
-		mailTemplates = template;
-	});
+Mailer.getTemplate('Device_Management_Email_Body', (template) => {
+	mailTemplates = template;
 });
 
-const uaParser = async (
-	uaString: ISocketConnection['httpHeaders']['user-agent'],
-): Promise<UAParser.IResult & { app?: { name: string; version: string; bundle: string } }> => {
+const uaParser = (uaString: ISocketConnection['httpHeaders']['user-agent']) => {
 	const ua = new UAParser(uaString);
 	return {
 		...ua.getResult(),
@@ -32,14 +28,10 @@ const uaParser = async (
 };
 
 export const listenSessionLogin = () => {
-	return deviceManagementEvents.on('device-login', async ({ userId, connection }) => {
+	return deviceManagementEvents.on('device-login', async ({ userId, userAgent, clientAddress }) => {
 		const deviceEnabled = settings.get('Device_Management_Enable_Login_Emails');
 
 		if (!deviceEnabled) {
-			return;
-		}
-
-		if (connection.loginToken) {
 			return;
 		}
 
@@ -59,14 +51,15 @@ export const listenSessionLogin = () => {
 			return;
 		}
 
-		const dateFormat = settings.get('Message_TimeAndDateFormat');
+		const dateFormat = settings.get<string>('Message_TimeAndDateFormat');
 
 		const {
 			name,
 			username,
 			emails: [{ address: email }],
 		} = user;
-		const { browser, os, device, cpu, app } = await uaParser(connection.httpHeaders['user-agent']);
+
+		const { browser, os, device, cpu, app } = uaParser(userAgent);
 
 		const mailData = {
 			name,
@@ -76,9 +69,9 @@ export const listenSessionLogin = () => {
 			deviceInfo: `${device.type || t('Device_Management_Device_Unknown')} ${device.vendor || ''} ${device.model || ''} ${
 				cpu.architecture || ''
 			}`,
-			ipInfo: connection.clientAddress,
+			ipInfo: clientAddress,
 			userAgent: '',
-			date: moment().format(String(dateFormat)),
+			date: moment().format(dateFormat),
 		};
 
 		switch (device.type) {
@@ -100,20 +93,20 @@ export const listenSessionLogin = () => {
 				mailData.deviceInfo = `Desktop App ${cpu.architecture || ''}`;
 				break;
 			default:
-				mailData.userAgent = connection.httpHeaders['user-agent'] || '';
+				mailData.userAgent = userAgent || '';
 				break;
 		}
 
 		try {
 			await Mailer.send({
 				to: `${name} <${email}>`,
-				from: Accounts.emailTemplates.from,
+				from: getAccountEmailSender(),
 				subject: settings.get('Device_Management_Email_Subject'),
 				html: mailTemplates,
 				data: mailData,
 			});
 		} catch ({ message }: any) {
-			throw new Meteor.Error('error-email-send-failed', `Error trying to send email: ${message}`, {
+			throw new ClientSafeError('error-email-send-failed', `Error trying to send email: ${message}`, {
 				method: 'listenSessionLogin',
 				message,
 			});

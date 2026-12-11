@@ -1,5 +1,5 @@
 import type { IIncomingIntegration } from '@rocket.chat/core-typings';
-import { Box, Skeleton } from '@rocket.chat/fuselage';
+import { GenericNoResults, Page, PageContent, PageSkeleton } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
@@ -8,7 +8,9 @@ import { useTranslation } from 'react-i18next';
 import EditIncomingWebhook from './incoming/EditIncomingWebhook';
 import EditOutgoingWebhook from './outgoing/EditOutgoingWebhook';
 
-const EditIntegrationsPageWithData = ({ integrationId }: { integrationId: IIncomingIntegration['_id'] }) => {
+export type EditIntegrationsPageWithDataProps = { integrationId: IIncomingIntegration['_id'] };
+
+const EditIntegrationsPageWithData = ({ integrationId }: EditIntegrationsPageWithDataProps) => {
 	const { t } = useTranslation();
 
 	const params = useMemo(() => ({ integrationId }), [integrationId]);
@@ -19,20 +21,17 @@ const EditIntegrationsPageWithData = ({ integrationId }: { integrationId: IIncom
 	});
 
 	if (isPending) {
-		return (
-			<Box w='full' p={24}>
-				<Skeleton mbe={4} />
-				<Skeleton mbe={8} />
-				<Skeleton mbe={4} />
-				<Skeleton mbe={8} />
-				<Skeleton mbe={4} />
-				<Skeleton mbe={8} />
-			</Box>
-		);
+		return <PageSkeleton />;
 	}
 
 	if (isError) {
-		return <Box mbs={16}>{t('Oops_page_not_found')}</Box>;
+		return (
+			<Page>
+				<PageContent>
+					<GenericNoResults icon='warning' title={t('Oops_page_not_found')} />
+				</PageContent>
+			</Page>
+		);
 	}
 
 	if (data?.integration.type === 'webhook-outgoing') {

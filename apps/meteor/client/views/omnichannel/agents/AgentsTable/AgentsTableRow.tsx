@@ -1,10 +1,10 @@
-import { Box, IconButton } from '@rocket.chat/fuselage';
+import { IconButton, Text } from '@rocket.chat/fuselage';
 import { UserAvatar } from '@rocket.chat/ui-avatar';
+import { GenericTableRow, GenericTableCell } from '@rocket.chat/ui-client';
 import { useRouter } from '@rocket.chat/ui-contexts';
-import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { GenericTableRow, GenericTableCell } from '../../../../components/GenericTable';
+import TableIdentityCell from '../../../../components/TableCells/TableIdentityCell';
 import { useRemoveAgent } from '../hooks/useRemoveAgent';
 
 const AgentsTableRow = ({
@@ -20,45 +20,34 @@ const AgentsTableRow = ({
 		statusLivechat: string;
 	};
 	mediaQuery: boolean;
-}): ReactElement => {
+}) => {
 	const { t } = useTranslation();
 	const router = useRouter();
 
 	const handleDelete = useRemoveAgent(_id);
 
 	return (
-		<GenericTableRow data-qa-id={username} action onClick={() => router.navigate(`/omnichannel/agents/info/${_id}`)}>
+		<GenericTableRow action onClick={() => router.navigate(`/omnichannel/agents/info/${_id}`)}>
 			<GenericTableCell>
-				<Box display='flex' alignItems='center'>
-					{username && <UserAvatar size={mediaQuery ? 'x28' : 'x40'} title={username} username={username} etag={avatarETag} />}
-					<Box display='flex' withTruncatedText mi={8}>
-						<Box display='flex' flexDirection='column' alignSelf='center' withTruncatedText>
-							<Box fontScale='p2m' withTruncatedText color='default'>
-								{name || username}
-							</Box>
-							{!mediaQuery && name && (
-								<Box fontScale='p2' color='hint' withTruncatedText>
-									{`@${username}`}
-								</Box>
-							)}
-						</Box>
-					</Box>
-				</Box>
+				<TableIdentityCell
+					media={username && <UserAvatar size={mediaQuery ? 'x28' : 'x40'} username={username} etag={avatarETag} />}
+					title={name || username}
+					subtitle={!mediaQuery && name && `@${username}`}
+				/>
 			</GenericTableCell>
 			{mediaQuery && (
 				<GenericTableCell>
-					<Box fontScale='p2m' withTruncatedText color='hint'>
+					<Text fontScale='p2m' truncate color='hint'>
 						{username}
-					</Box>
-					<Box mi={4} />
+					</Text>
 				</GenericTableCell>
 			)}
-			<GenericTableCell withTruncatedText>{emails?.length && emails[0].address}</GenericTableCell>
-			<GenericTableCell withTruncatedText>{statusLivechat === 'available' ? t('Available') : t('Not_Available')}</GenericTableCell>
-			<GenericTableCell withTruncatedText>
+			<GenericTableCell truncate>{emails?.length && emails[0].address}</GenericTableCell>
+			<GenericTableCell truncate>{statusLivechat === 'available' ? t('Available') : t('Not_Available')}</GenericTableCell>
+			<GenericTableCell truncate>
 				<IconButton
 					icon='trash'
-					small
+					size='small'
 					title={t('Remove')}
 					onClick={(e) => {
 						e.stopPropagation();

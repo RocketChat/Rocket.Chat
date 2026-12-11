@@ -1,134 +1,144 @@
-import type { IRoom } from '@rocket.chat/core-typings';
-import { css } from '@rocket.chat/css-in-js';
 import { Box } from '@rocket.chat/fuselage';
-import { useResizeObserver } from '@rocket.chat/fuselage-hooks';
+import { GenericNoResults, useMergedRefsV2, useShortTimeAgo } from '@rocket.chat/ui-client';
 import { useUserPreference, useUserId } from '@rocket.chat/ui-contexts';
-import type { ReactElement } from 'react';
-import { useMemo } from 'react';
+import type { ReactNode } from 'react';
+import { useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Virtuoso } from 'react-virtuoso';
+import type { VirtualizerHandle } from 'virtua';
 
+import MoreUnreadsBubble from './MoreUnreadsBubble';
+import RoomListCollapser from './RoomListCollapser';
 import RoomListRow from './RoomListRow';
 import RoomListRowWrapper from './RoomListRowWrapper';
 import RoomListWrapper from './RoomListWrapper';
-import { VirtuosoScrollbars } from '../../components/CustomScrollbars';
-import { useOpenedRoom } from '../../lib/RoomManager';
-import { useAvatarTemplate } from '../hooks/useAvatarTemplate';
+import { useSidebarListDrag } from './useSidebarListDrag';
+import { useMoveCategoryPosition } from '../categories/hooks/useMoveCategoryPosition';
+import SidebarVirtualList from '../components/SidebarVirtualList';
+import { SIDEBAR_DYNAMIC_GROUP_KEYS } from '../hooks/useCategoryList';
+import { useCollapsedGroups } from '../hooks/useCollapsedGroups';
+import { useOffscreenUnreads } from '../hooks/useOffscreenUnreads';
 import { usePreventDefault } from '../hooks/usePreventDefault';
+import { useRingingCalls } from '../hooks/useRingingCalls';
 import { useRoomList } from '../hooks/useRoomList';
 import { useShortcutOpenMenu } from '../hooks/useShortcutOpenMenu';
-import { useTemplateByViewMode } from '../hooks/useTemplateByViewMode';
 
-const computeItemKey = (index: number, room: IRoom): IRoom['_id'] | number => room._id || index;
+const canMoveGroup = (groups: { key: string }[], index: number, direction: 'up' | 'down'): boolean => {
+	if (SIDEBAR_DYNAMIC_GROUP_KEYS.includes(groups[index].key)) return false;
+	if (direction === 'down') return index + 1 < groups.length;
+	return groups.slice(0, index).some((g) => !SIDEBAR_DYNAMIC_GROUP_KEYS.includes(g.key));
+};
 
-const RoomList = (): ReactElement => {
+type SidebarViewMode = 'extended' | 'medium' | 'condensed';
+
+const sidebarRowHeight: Record<SidebarViewMode, number> = {
+	condensed: 28,
+	medium: 36,
+	extended: 48,
+};
+
+const SIDEBAR_VIRTUAL_BUFFER_ROWS = 5;
+
+type RoomListProps = {
+	filterText?: string;
+	categories?: readonly string[];
+	empty?: ReactNode;
+};
+
+const RoomList = ({ filterText = '', categories, empty }: RoomListProps) => {
 	const { t } = useTranslation();
-	const isAnonymous = !useUserId();
-	const roomsList = useRoomList();
-	const avatarTemplate = useAvatarTemplate();
-	const sideBarItemTemplate = useTemplateByViewMode();
-	const { ref } = useResizeObserver({ debounceDelay: 100 });
-	const openedRoom = useOpenedRoom() ?? '';
-	const sidebarViewMode = useUserPreference<'extended' | 'medium' | 'condensed'>('sidebarViewMode') || 'extended';
+	const userId = useUserId();
+	const isAnonymous = !userId;
 
-	const extended = sidebarViewMode === 'extended';
+	const { collapsedGroups, handleClick } = useCollapsedGroups();
+	const { groups, groupKeys, filtering } = useRoomList({ collapsedGroups, filterText, categories });
+	const moveCategory = useMoveCategoryPosition();
+	const virtualizerRef = useRef<VirtualizerHandle>(null);
+	const { previousUnread, nextUnread, handleRangeChange } = useOffscreenUnreads({ groups });
+	const ringingCalls = useRingingCalls();
+	const formatTime = useShortTimeAgo();
+	const sidebarViewMode = useUserPreference<SidebarViewMode>('sidebarViewMode') || 'extended';
+	const sidebarDisplayAvatar = !!useUserPreference<boolean>('sidebarDisplayAvatar');
+	const bufferSize = sidebarRowHeight[sidebarViewMode] * SIDEBAR_VIRTUAL_BUFFER_ROWS;
+
 	const itemData = useMemo(
 		() => ({
-			extended,
 			t,
-			SideBarItemTemplate: sideBarItemTemplate,
-			AvatarTemplate: avatarTemplate,
-			openedRoom,
-			sidebarViewMode,
+			viewMode: sidebarViewMode,
+			showAvatar: sidebarDisplayAvatar,
+			formatTime,
 			isAnonymous,
+			userId,
 		}),
-		[avatarTemplate, extended, isAnonymous, openedRoom, sideBarItemTemplate, sidebarViewMode, t],
+		[formatTime, isAnonymous, sidebarDisplayAvatar, sidebarViewMode, t, userId],
 	);
 
-	usePreventDefault(ref);
-	useShortcutOpenMenu(ref);
+	const virtualGroups = useMemo(
+		() =>
+			groups.map((group) => ({
+				key: group.key,
+				group,
+				items: group.rooms,
+			})),
+		[groups],
+	);
 
-	const roomsListStyle = css`
-		position: relative;
+	const scrollToUnread = (index: number) => {
+		virtualizerRef.current?.scrollToIndex(index, { align: 'center', smooth: true });
+	};
 
-		display: flex;
+	const preventDefaultRef = usePreventDefault();
+	const shortcutOpenMenuRef = useShortcutOpenMenu();
+	const { ref: dragRef, source: dragSource } = useSidebarListDrag(groups, { groupKeys, canReorder: !filtering });
+	const ref = useMergedRefsV2(preventDefaultRef, shortcutOpenMenuRef, dragRef);
 
-		overflow-x: hidden;
-		overflow-y: hidden;
+	const isGroupDragged = (groupKey: string) => dragSource?.kind === 'group' && dragSource.key === groupKey;
 
-		flex: 1 1 auto;
+	if (filtering && groups.length === 0) {
+		return <GenericNoResults />;
+	}
 
-		height: 100%;
-
-		&--embedded {
-			margin-top: 2rem;
-		}
-
-		&__list:not(:last-child) {
-			margin-bottom: 22px;
-		}
-
-		&__type {
-			display: flex;
-
-			flex-direction: row;
-
-			padding: 0 var(--sidebar-default-padding) 1rem var(--sidebar-default-padding);
-
-			color: var(--rooms-list-title-color);
-
-			font-size: var(--rooms-list-title-text-size);
-			align-items: center;
-			justify-content: space-between;
-
-			&-text--livechat {
-				flex: 1;
-			}
-		}
-
-		&__empty-room {
-			padding: 0 var(--sidebar-default-padding);
-
-			color: var(--rooms-list-empty-text-color);
-
-			font-size: var(--rooms-list-empty-text-size);
-		}
-
-		&__toolbar-search {
-			position: absolute;
-			z-index: 10;
-			left: 0;
-
-			overflow-y: scroll;
-
-			height: 100%;
-
-			background-color: var(--sidebar-background);
-
-			padding-block-start: 12px;
-		}
-
-		@media (max-width: 400px) {
-			padding: 0 calc(var(--sidebar-small-default-padding) - 4px);
-
-			&__type,
-			&__empty-room {
-				padding: 0 calc(var(--sidebar-small-default-padding) - 4px) 0.5rem calc(var(--sidebar-small-default-padding) - 4px);
-			}
-		}
-	`;
+	if (empty && groups.length === 0) {
+		return empty;
+	}
 
 	return (
-		<Box className={[roomsListStyle, 'sidebar--custom-colors'].filter(Boolean)}>
-			<Box h='full' w='full' ref={ref}>
-				<Virtuoso
-					totalCount={roomsList.length}
-					data={roomsList}
-					components={{ Item: RoomListRowWrapper, List: RoomListWrapper, Scroller: VirtuosoScrollbars }}
-					computeItemKey={computeItemKey}
-					itemContent={(_, data): ReactElement => <RoomListRow data={itemData} item={data} />}
-				/>
-			</Box>
+		<Box position='relative' overflow='hidden' height='full' ref={ref}>
+			<SidebarVirtualList
+				ref={virtualizerRef}
+				groups={virtualGroups}
+				as={RoomListWrapper}
+				bufferSize={bufferSize}
+				onRangeChange={handleRangeChange}
+				getItemKey={(item) => item._id}
+				renderGroup={(group, index) => (
+					<RoomListCollapser
+						data-drag-key={group.key}
+						data-drag-kind='group'
+						data-drag-group={group.key}
+						dragging={isGroupDragged(group.key)}
+						group={group}
+						canMoveUp={!filtering && canMoveGroup(groups, index, 'up')}
+						canMoveDown={!filtering && canMoveGroup(groups, index, 'down')}
+						onMoveUp={() => moveCategory(groupKeys, group.key, 'up')}
+						onMoveDown={() => moveCategory(groupKeys, group.key, 'down')}
+						onClick={() => !filtering && handleClick(group.key)}
+					/>
+				)}
+				renderItem={(item, _itemIndex, group, _groupIndex, rowIndex) => (
+					<RoomListRowWrapper data-index={rowIndex} data-drag-key={item.rid} data-drag-kind='item' data-drag-group={group.key}>
+						<RoomListRow
+							data={itemData}
+							item={item}
+							videoConfActions={ringingCalls.get(item.rid)}
+							dragging={isGroupDragged(group.key) || (dragSource?.kind === 'item' && dragSource.key === item.rid)}
+						/>
+					</RoomListRowWrapper>
+				)}
+			/>
+			{previousUnread && (
+				<MoreUnreadsBubble direction='up' mention={previousUnread.mention} onClick={() => scrollToUnread(previousUnread.index)} />
+			)}
+			{nextUnread && <MoreUnreadsBubble direction='down' mention={nextUnread.mention} onClick={() => scrollToUnread(nextUnread.index)} />}
 		</Box>
 	);
 };

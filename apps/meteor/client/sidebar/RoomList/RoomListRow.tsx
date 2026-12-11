@@ -1,59 +1,42 @@
-import type { IRoom, ISubscription } from '@rocket.chat/core-typings';
-import { SidebarSection } from '@rocket.chat/fuselage';
-import { useVideoConfAcceptCall, useVideoConfRejectIncomingCall, useVideoConfIncomingCalls } from '@rocket.chat/ui-video-conf';
+import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import type { TFunction } from 'i18next';
-import type { ReactElement } from 'react';
-import { memo, useMemo } from 'react';
+import { memo } from 'react';
 
-import SideBarItemTemplateWithData from './SideBarItemTemplateWithData';
-import type { useAvatarTemplate } from '../hooks/useAvatarTemplate';
-import type { useTemplateByViewMode } from '../hooks/useTemplateByViewMode';
+import SidebarItemTemplateWithData from './SidebarItemTemplateWithData';
+import type { RoomListItemViewMode } from '../../components/RoomListItem/RoomListItem';
+import { useIsOpenedRoom } from '../../lib/RoomManager';
+import type { RingingCallActions } from '../hooks/useRingingCalls';
 
-type RoomListRowProps = {
-	extended: boolean;
-	t: TFunction;
-	SideBarItemTemplate: ReturnType<typeof useTemplateByViewMode>;
-	AvatarTemplate: ReturnType<typeof useAvatarTemplate>;
-	openedRoom: string;
-	sidebarViewMode: 'extended' | 'condensed' | 'medium';
-	isAnonymous: boolean;
+export type RoomListRowProps = {
+	data: {
+		t: TFunction;
+		viewMode: RoomListItemViewMode;
+		showAvatar: boolean;
+		formatTime: (time: Date | string) => string;
+		isAnonymous: boolean;
+		userId?: string;
+	};
+	item: SubscriptionWithRoom;
+	/** Present only while this room's call is ringing and this list is where it is answered. */
+	videoConfActions?: RingingCallActions;
+	dragging?: boolean;
 };
 
-const RoomListRow = ({ data, item }: { data: RoomListRowProps; item: ISubscription & IRoom }): ReactElement => {
-	const { extended, t, SideBarItemTemplate, AvatarTemplate, openedRoom, sidebarViewMode } = data;
-
-	const acceptCall = useVideoConfAcceptCall();
-	const rejectCall = useVideoConfRejectIncomingCall();
-	const incomingCalls = useVideoConfIncomingCalls();
-	const currentCall = incomingCalls.find((call) => call.rid === item.rid);
-
-	const videoConfActions = useMemo(
-		() =>
-			currentCall && {
-				acceptCall: (): void => acceptCall(currentCall.callId),
-				rejectCall: (): void => rejectCall(currentCall.callId),
-			},
-		[acceptCall, rejectCall, currentCall],
-	);
-
-	if (typeof item === 'string') {
-		return (
-			<SidebarSection>
-				<SidebarSection.Title>{t(item)}</SidebarSection.Title>
-			</SidebarSection>
-		);
-	}
+const RoomListRow = ({ data, item, videoConfActions, dragging }: RoomListRowProps) => {
+	const { t, viewMode, showAvatar, formatTime, userId } = data;
+	const selected = useIsOpenedRoom(item.rid);
 
 	return (
-		<SideBarItemTemplateWithData
-			sidebarViewMode={sidebarViewMode}
-			selected={item.rid === openedRoom}
+		<SidebarItemTemplateWithData
+			viewMode={viewMode}
+			showAvatar={showAvatar}
+			formatTime={formatTime}
+			selected={selected}
 			t={t}
 			room={item}
-			extended={extended}
-			SideBarItemTemplate={SideBarItemTemplate}
-			AvatarTemplate={AvatarTemplate}
 			videoConfActions={videoConfActions}
+			userId={userId}
+			dragging={dragging}
 		/>
 	);
 };

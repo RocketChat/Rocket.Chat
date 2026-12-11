@@ -1,59 +1,56 @@
 {
-  "name": "@rocket.chat/peggy-loader",
-  "version": "0.31.27",
-  "description": "Peggy loader for webpack",
-  "keywords": [
-    "peggy",
-    "loader",
-    "webpack"
-  ],
-  "author": {
-    "name": "Rocket.Chat",
-    "url": "https://rocket.chat/"
-  },
-  "homepage": "https://github.com/RocketChat/fuselage#readme",
-  "license": "MIT",
-  "publishConfig": {
-    "access": "public"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/RocketChat/fuselage.git",
-    "directory": "packages/peggy-loader"
-  },
-  "main": "dist/cjs/index.js",
-  "module": "dist/esm/index.js",
-  "types": "dist/esm/index.d.ts",
-  "files": [
-    "/dist"
-  ],
-  "scripts": {
-    "build": "run-s .:build:clean .:build:esm .:build:cjs",
-    ".:build:clean": "rimraf dist",
-    ".:build:esm": "tsc -p tsconfig.json",
-    ".:build:cjs": "tsc -p tsconfig.cjs.json",
-    "lint": "eslint src"
-  },
-  "bugs": {
-    "url": "https://github.com/RocketChat/fuselage/issues"
-  },
-  "peerDependencies": {
-    "peggy": "*",
-    "webpack": "*"
-  },
-  "devDependencies": {
-    "@rocket.chat/eslint-config": "workspace:~",
-    "@rocket.chat/prettier-config": "~0.31.25",
-    "@types/node": "~20.17.8",
-    "eslint": "~8.45.0",
-    "npm-run-all": "^4.1.5",
-    "peggy": "4.1.1",
-    "prettier": "~3.3.3",
-    "rimraf": "^6.0.1",
-    "typescript": "~5.7.2",
-    "webpack": "~5.96.1"
-  },
-  "volta": {
-    "extends": "../../package.json"
-  }
+	"name": "@rocket.chat/peggy-loader",
+	"version": "0.32.0",
+	"description": "Peggy loader for webpack",
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"keywords": [
+		"peggy",
+		"loader",
+		"webpack"
+	],
+	"homepage": "https://github.com/RocketChat/Rocket.Chat#readme",
+	"bugs": {
+		"url": "https://github.com/RocketChat/Rocket.Chat/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/RocketChat/Rocket.Chat.git",
+		"directory": "packages/peggy-loader"
+	},
+	"license": "MIT",
+	"author": {
+		"name": "Rocket.Chat",
+		"url": "https://rocket.chat/"
+	},
+	"main": "dist/index.js",
+	"types": "dist/index.d.ts",
+	"files": [
+		"/dist"
+	],
+	"scripts": {
+		"build": "rm -rf dist && tsc -p tsconfig.build.json",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
+		"lint": "yarn run -T oxlint",
+		"typecheck": "tsc --noEmit"
+	},
+	"devDependencies": {
+		"@types/node": "~24.13.6",
+		"peggy": "5.1.1",
+		"typescript": "~7.0.2",
+		"webpack": "~5.104.1"
+	},
+	"peerDependencies": {
+		"peggy": "*",
+		"webpack": "*"
+	},
+	"volta": {
+		"extends": "../../package.json"
+	}
 }

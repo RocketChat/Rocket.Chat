@@ -1,31 +1,24 @@
-import { mkdir, writeFile } from 'fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 
-import type { IMessage, IRoom, IUser, MessageAttachment, FileProp, RoomType } from '@rocket.chat/core-typings';
+import type { IMessage, IRoom, IUser, MessageAttachment, FileProp, RoomType, IExportOperation } from '@rocket.chat/core-typings';
 import { Messages } from '@rocket.chat/models';
+import { escapeHTML } from '@rocket.chat/tools';
 
-import { settings } from '../../../app/settings/server';
 import { readSecondaryPreferred } from '../../database/readSecondaryPreferred';
+import { settings } from '../../settings';
 import { joinPath } from '../fileUtils';
 import { i18n } from '../i18n';
 
-const hideUserName = (
-	username: string,
-	userData: Pick<IUser, 'username'> | undefined,
-	usersMap: { userNameTable: Record<string, string> },
-) => {
-	if (!usersMap.userNameTable) {
-		usersMap.userNameTable = {};
-	}
-
-	if (!usersMap.userNameTable[username]) {
-		if (userData && username === userData.username) {
-			usersMap.userNameTable[username] = username;
+const hideUserName = (username: string, userData: Pick<IUser, 'username'> | undefined, usersMap: Record<string, string>) => {
+	if (!usersMap[username]) {
+		if (username === userData?.username) {
+			usersMap[username] = username;
 		} else {
-			usersMap.userNameTable[username] = `User_${Object.keys(usersMap.userNameTable).length + 1}`;
+			usersMap[username] = `User_${Object.keys(usersMap).length + 1}`;
 		}
 	}
 
-	return usersMap.userNameTable[username];
+	return usersMap[username];
 };
 
 const getAttachmentData = (attachment: MessageAttachment, message: IMessage) => {
@@ -57,7 +50,7 @@ const getAttachmentData = (attachment: MessageAttachment, message: IMessage) => 
 };
 
 export type MessageData = Pick<IMessage, 'msg' | 'ts'> & {
-	username?: IUser['username'] | IUser['name'];
+	username?: IUser['username'];
 	attachments?: ReturnType<typeof getAttachmentData>[];
 	type?: IMessage['t'];
 };
@@ -66,7 +59,7 @@ export const getMessageData = (
 	msg: IMessage,
 	hideUsers: boolean,
 	userData: Pick<IUser, 'username'> | undefined,
-	usersMap: { userNameTable: Record<string, string> },
+	usersMap: IExportOperation['userNameTable'],
 ): MessageData => {
 	const username = hideUsers ? hideUserName(msg.u.username || msg.u.name || '', userData, usersMap) : msg.u.username;
 
@@ -86,6 +79,14 @@ export const getMessageData = (
 			break;
 		case 'ul':
 			messageObject.msg = i18n.t('User_left_this_channel');
+			break;
+		case 'ui':
+			messageObject.msg = i18n.t('User_invited_to_room', {
+				user_invited: hideUserName(msg.msg, userData, usersMap),
+			});
+			break;
+		case 'uir':
+			messageObject.msg = i18n.t('User_rejected_invitation_to_room');
 			break;
 		case 'ult':
 			messageObject.msg = i18n.t('User_left_this_team');
@@ -147,7 +148,7 @@ export const getMessageData = (
 			});
 			break;
 		case 'wm':
-			messageObject.msg = i18n.t('Welcome', { user: username });
+			messageObject.msg = i18n.t('Welcome', { interpolation: { escapeValue: false }, user: username });
 			break;
 		case 'livechat-close':
 			messageObject.msg = i18n.t('Conversation_finished');
@@ -155,12 +156,18 @@ export const getMessageData = (
 		case 'livechat-started':
 			messageObject.msg = i18n.t('Chat_started');
 			break;
+		case 'abac-removed-user-from-room':
+			messageObject.msg = i18n.t('abac_removed_user_from_the_room');
+			break;
+		case 'abac-removed-users-from-room':
+			messageObject.msg = i18n.t('abac_removed_users_from_the_room', { count: Number(msg.msg) });
+			break;
 	}
 
 	return messageObject;
 };
 
-export const exportMessageObject = (type: 'json' | 'html', messageObject: MessageData, messageFile?: FileProp): string => {
+export const exportMessageObject = (type: 'json' | 'html', messageObject: MessageData, messageFiles: FileProp[] = []): string => {
 	if (type === 'json') {
 		return JSON.stringify(messageObject);
 	}
@@ -172,19 +179,22 @@ export const exportMessageObject = (type: 'json' | 'html', messageObject: Messag
 
 	const italicTypes: IMessage['t'][] = ['uj', 'ul', 'au', 'r', 'ru', 'wm', 'livechat-close'];
 
-	const message = italicTypes.includes(messageType) ? `<i>${messageObject.msg}</i>` : messageObject.msg;
+	const safeMsg = escapeHTML(messageObject.msg ?? '');
+	const message = italicTypes.includes(messageType) ? `<i>${safeMsg}</i>` : safeMsg;
 
-	file.push(`<p><strong>${messageObject.username}</strong> (${timestamp}):<br/>`);
+	file.push(`<p><strong>${escapeHTML(messageObject.username ?? '')}</strong> (${timestamp}):<br/>`);
 	file.push(message);
 
-	if (messageFile?._id) {
-		const attachment = messageObject.attachments?.find((att) => att.type === 'file' && att.title_link?.includes(messageFile._id));
+	for (const messageFile of messageFiles) {
+		if (messageFile?._id) {
+			const attachment = messageObject.attachments?.find((att) => att.type === 'file' && att.title_link?.includes(messageFile._id));
 
-		const description = attachment?.title || i18n.t('Message_Attachments');
+			const description = attachment?.title || i18n.t('Message_Attachments');
 
-		const assetUrl = `./assets/${messageFile._id}-${messageFile.name}`;
-		const link = `<br/><a href="${assetUrl}">${description}</a>`;
-		file.push(link);
+			const assetUrl = `./assets/${messageFile._id}-${messageFile.name}`;
+			const link = `<br/><a href="${escapeHTML(assetUrl)}">${escapeHTML(description)}</a>`;
+			file.push(link);
+		}
 	}
 
 	file.push('</p>');
@@ -199,7 +209,7 @@ export const exportRoomMessages = async (
 	limit: number,
 	userData: any,
 	filter: any = {},
-	usersMap: any = {},
+	usersMap: IExportOperation['userNameTable'] = {},
 	hideUsers = true,
 ) => {
 	const readPreference = readSecondaryPreferred();
@@ -226,11 +236,12 @@ export const exportRoomMessages = async (
 	results.forEach((msg) => {
 		const messageObject = getMessageData(msg, hideUsers, userData, usersMap);
 
-		if (msg.file) {
-			result.uploads.push(msg.file);
-		}
+		// handle both new format (msg.files array) and old format (msg.file) for backward compatibility
+		// and filter out thumbnails (typeGroup === 'thumb') to only include actual files
+		const files = (msg.files || (msg.file ? [msg.file] : [])).filter((file) => file && file.typeGroup !== 'thumb');
 
-		result.messages.push(exportMessageObject(exportType, messageObject, msg.file));
+		result.uploads.push(...files);
+		result.messages.push(exportMessageObject(exportType, messageObject, files));
 	});
 
 	return result;
@@ -254,7 +265,7 @@ export const exportRoomMessagesToFile = async function (
 	)[],
 	userData: IUser,
 	messagesFilter = {},
-	usersMap = {},
+	usersMap: IExportOperation['userNameTable'] = {},
 	hideUsers = true,
 ) {
 	await mkdir(exportPath, { recursive: true });
@@ -266,7 +277,7 @@ export const exportRoomMessagesToFile = async function (
 
 	const limit =
 		settings.get<number>('UserData_MessageLimitPerRequest') > 0 ? settings.get<number>('UserData_MessageLimitPerRequest') : 1000;
-	for await (const exportOpRoomData of roomList) {
+	for (const exportOpRoomData of roomList) {
 		if (!('targetFile' in exportOpRoomData)) {
 			continue;
 		}
@@ -275,7 +286,14 @@ export const exportRoomMessagesToFile = async function (
 		if (exportOpRoomData.status === 'pending') {
 			exportOpRoomData.status = 'exporting';
 			if (exportType === 'html') {
-				await writeFile(filePath, '<meta http-equiv="content-type" content="text/html; charset=utf-8">', { encoding: 'utf8' });
+				await writeFile(
+					filePath,
+					[
+						'<meta http-equiv="content-type" content="text/html; charset=utf-8">',
+						`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:;">`,
+					].join('\n'),
+					{ encoding: 'utf8' },
+				);
 			}
 		}
 

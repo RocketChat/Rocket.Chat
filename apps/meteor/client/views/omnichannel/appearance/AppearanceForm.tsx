@@ -13,20 +13,21 @@ import {
 	MultiSelect,
 	FieldHint,
 } from '@rocket.chat/fuselage';
+import { useHasLicenseModule } from '@rocket.chat/ui-client';
 import { useId, type ChangeEvent } from 'react';
-import { Controller, useFormContext } from 'react-hook-form';
+import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import AppearanceFieldLabel from './AppearanceFieldLabel';
 import MarkdownText from '../../../components/MarkdownText';
-import { useHasLicenseModule } from '../../../hooks/useHasLicenseModule';
 
 const AppearanceForm = () => {
 	const { t } = useTranslation();
-	const isEnterprise = useHasLicenseModule('livechat-enterprise');
+	const { data: isEnterprise = false } = useHasLicenseModule('livechat-enterprise');
 
-	const { control, watch } = useFormContext();
-	const { Livechat_enable_message_character_limit } = watch();
+	const { control } = useFormContext();
+	const watched = useWatch({ control });
+	const Livechat_enable_message_character_limit = watched.Livechat_enable_message_character_limit ?? false;
 
 	const livechatTitleField = useId();
 	const livechatTitleColorField = useId();
@@ -52,6 +53,7 @@ const AppearanceForm = () => {
 	const livechatBackgroundField = useId();
 	const livechatHideSystemMessagesField = useId();
 	const omnichannelVisitorsCanCloseConversationField = useId();
+	const livechatHideExpandChat = useId();
 
 	return (
 		<Accordion>
@@ -152,6 +154,17 @@ const AppearanceForm = () => {
 								)}
 							/>
 						</FieldRow>
+					</Field>
+					<Field>
+						<FieldRow>
+							<AppearanceFieldLabel htmlFor={livechatHideExpandChat}>{t('Livechat_hide_expand_chat')}</AppearanceFieldLabel>
+							<Controller
+								name='Livechat_hide_expand_chat'
+								control={control}
+								render={({ field: { value, ...field } }) => <ToggleSwitch id={livechatHideExpandChat} {...field} checked={value} />}
+							/>
+						</FieldRow>
+						<FieldHint>{t('Livechat_hide_expand_chat_description')}</FieldHint>
 					</Field>
 				</FieldGroup>
 			</AccordionItem>

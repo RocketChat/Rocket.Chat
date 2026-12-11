@@ -1,37 +1,20 @@
 import type { IconProps } from '@rocket.chat/fuselage';
-import { Box, Icon, IconButton } from '@rocket.chat/fuselage';
-import { useTranslation } from 'react-i18next';
+import { ButtonGroup, Icon } from '@rocket.chat/fuselage';
+import type { ReactNode } from 'react';
 
-import ContactInfoCallButton from './ContactInfoCallButton';
-import { useIsCallReady } from '../../../../../contexts/CallContext';
-import useClipboardWithToast from '../../../../../hooks/useClipboardWithToast';
+import type { ContactDetailRowProps } from './layout/ContactDetailRow';
+import ContactDetailRow from './layout/ContactDetailRow';
 
-type ContactInfoDetailsEntryProps = {
+export type ContactInfoDetailsEntryProps = Pick<ContactDetailRowProps, 'is' | 'aria-labelledby'> & {
 	icon: IconProps['name'];
-	isPhone: boolean;
 	value: string;
+	actions?: ReactNode;
 };
 
-const ContactInfoDetailsEntry = ({ icon, isPhone, value }: ContactInfoDetailsEntryProps) => {
-	const { t } = useTranslation();
-	const { copy } = useClipboardWithToast(value);
-
-	const isCallReady = useIsCallReady();
-
-	return (
-		<Box display='flex' alignItems='center'>
-			<Icon size='x18' name={icon} />
-			<Box withTruncatedText display='flex' flexGrow={1} alignItems='center' justifyContent='space-between'>
-				<Box is='p' fontScale='p2' withTruncatedText data-type={isPhone ? 'phone' : 'email'} mi={4}>
-					{value}
-				</Box>
-				<Box display='flex' alignItems='center'>
-					{isCallReady && isPhone && <ContactInfoCallButton phoneNumber={value} />}
-					<IconButton onClick={() => copy()} tiny title={t('Copy')} icon='copy' />
-				</Box>
-			</Box>
-		</Box>
-	);
-};
+const ContactInfoDetailsEntry = ({ icon, value, actions, ...props }: ContactInfoDetailsEntryProps) => (
+	<ContactDetailRow icon={<Icon size='x18' name={icon} />} actions={actions && <ButtonGroup>{actions}</ButtonGroup>} {...props}>
+		{value}
+	</ContactDetailRow>
+);
 
 export default ContactInfoDetailsEntry;

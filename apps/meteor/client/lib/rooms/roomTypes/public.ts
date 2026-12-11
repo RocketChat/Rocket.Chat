@@ -1,17 +1,13 @@
 import type { AtLeast, IRoom } from '@rocket.chat/core-typings';
-import { isRoomFederated } from '@rocket.chat/core-typings';
-import { Meteor } from 'meteor/meteor';
-import type { Mongo } from 'meteor/mongo';
+import { isRoomFederated, isRoomXMPPFederated } from '@rocket.chat/core-typings';
 
-import { hasAtLeastOnePermission } from '../../../../app/authorization/client';
-import { Rooms } from '../../../../app/models/client';
-import { settings } from '../../../../app/settings/client';
-import { getUserPreference } from '../../../../app/utils/client';
-import { getRoomAvatarURL } from '../../../../app/utils/client/getRoomAvatarURL';
 import type { IRoomTypeClientDirectives } from '../../../../definition/IRoomTypeConfig';
 import { RoomSettingsEnum, RoomMemberActions, UiTextContext } from '../../../../definition/IRoomTypeConfig';
 import { getPublicRoomType } from '../../../../lib/rooms/roomTypes/public';
+import { Rooms } from '../../../stores';
 import * as Federation from '../../federation/Federation';
+import { getRoomAvatarURL } from '../../getRoomAvatarURL';
+import { settings } from '../../settings';
 import { roomCoordinator } from '../roomCoordinator';
 
 export const PublicRoomType = getPublicRoomType(roomCoordinator);
@@ -23,7 +19,7 @@ roomCoordinator.add(
 	},
 	{
 		allowRoomSettingChange(room, setting) {
-			if (isRoomFederated(room as IRoom)) {
+			if (isRoomFederated(room)) {
 				return Federation.isRoomSettingAllowed(room, setting);
 			}
 			switch (setting) {
@@ -42,7 +38,7 @@ roomCoordinator.add(
 		},
 
 		allowMemberAction(_room, action, showingUserId, userSubscription) {
-			if (isRoomFederated(_room as IRoom)) {
+			if (isRoomFederated(_room)) {
 				return Federation.actionAllowed(_room, action, showingUserId, userSubscription);
 			}
 			switch (action) {
@@ -54,10 +50,10 @@ roomCoordinator.add(
 		},
 
 		roomName(roomData) {
-			if (roomData.prid || isRoomFederated(roomData)) {
+			if (roomData.prid || isRoomFederated(roomData) || isRoomXMPPFederated(roomData)) {
 				return roomData.fname;
 			}
-			if (settings.get('UI_Allow_room_names_with_special_chars')) {
+			if (settings.peek('UI_Allow_room_names_with_special_chars')) {
 				return roomData.fname || roomData.name;
 			}
 			return roomData.name;
@@ -78,14 +74,6 @@ roomCoordinator.add(
 			}
 		},
 
-		condition() {
-			const groupByType = getUserPreference(Meteor.userId(), 'sidebarGroupByType');
-			return (
-				groupByType &&
-				(hasAtLeastOnePermission(['view-c-room', 'view-joined-room']) || settings.get('Accounts_AllowAnonymousRead') === true)
-			);
-		},
-
 		getAvatarPath(room) {
 			return getRoomAvatarURL({ roomId: room._id, cache: room.avatarETag });
 		},
@@ -97,7 +85,7 @@ roomCoordinator.add(
 			if (room.teamMain) {
 				return 'team';
 			}
-			if (isRoomFederated(room)) {
+			if (isRoomFederated(room) || isRoomXMPPFederated(room)) {
 				return 'globe';
 			}
 
@@ -109,16 +97,10 @@ roomCoordinator.add(
 		},
 
 		findRoom(identifier) {
-			const query: Mongo.Selector<IRoom> = {
-				t: 'c',
-				name: identifier,
+			const predicate = (record: IRoom): boolean => {
+				return record.t === 'c' && record.name === identifier;
 			};
-
-			return Rooms.findOne(query);
-		},
-
-		showJoinLink(roomId) {
-			return !!Rooms.findOne({ _id: roomId, t: 'c' });
+			return Rooms.state.find(predicate);
 		},
 	} as AtLeast<IRoomTypeClientDirectives, 'isGroupChat' | 'roomName'>,
 );

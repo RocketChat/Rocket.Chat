@@ -1,27 +1,29 @@
-import type { IAnalytic, IRoom } from '@rocket.chat/core-typings';
+import type { IAnalytics, IRoom } from '@rocket.chat/core-typings';
 import type { IAnalyticsModel, IChannelsWithNumberOfMessagesBetweenDate } from '@rocket.chat/model-typings';
 import { Random } from '@rocket.chat/random';
-import type { AggregationCursor, FindCursor, Db, IndexDescription, FindOptions, UpdateResult, Document, Collection } from 'mongodb';
+import type { AggregationCursor, Db, IndexDescription, FindOptions, UpdateResult, Document, Collection } from 'mongodb';
 
 import { BaseRaw } from './BaseRaw';
 import { readSecondaryPreferred } from '../readSecondaryPreferred';
 
-export class AnalyticsRaw extends BaseRaw<IAnalytic> implements IAnalyticsModel {
+export class AnalyticsRaw extends BaseRaw<IAnalytics> implements IAnalyticsModel {
 	constructor(db: Db) {
 		super(db, 'analytics', undefined, {
 			collection: { readPreference: readSecondaryPreferred(db) },
 		});
 	}
 
-	protected modelIndexes(): IndexDescription[] {
+	protected override modelIndexes(): IndexDescription[] {
 		return [
 			{ key: { date: 1 } },
-			{ key: { 'room._id': 1, 'date': 1 }, unique: true, partialFilterExpression: { type: 'rooms' } },
+			// No document has type 'rooms', so this index is always empty; drop it with a migration in the next major.
+			// { key: { 'room._id': 1, 'date': 1 }, unique: true, partialFilterExpression: { type: 'rooms' } },
+			{ key: { 'room._id': 1, 'date': 1 }, name: 'room._id_1_date_1_messages', partialFilterExpression: { type: 'messages' } },
 			{ key: { 'room.t': 1, 'date': 1 }, partialFilterExpression: { type: 'messages' } },
 		];
 	}
 
-	saveMessageSent({ room, date }: { room: IRoom; date: IAnalytic['date'] }): Promise<Document | UpdateResult> {
+	saveMessageSent({ room, date }: { room: IRoom; date: IAnalytics['date'] }): Promise<Document | UpdateResult> {
 		return this.updateMany(
 			{ date, 'room._id': room._id, 'type': 'messages' },
 			{
@@ -44,7 +46,7 @@ export class AnalyticsRaw extends BaseRaw<IAnalytic> implements IAnalyticsModel 
 		);
 	}
 
-	saveUserData({ date }: { date: IAnalytic['date'] }): Promise<Document | UpdateResult> {
+	saveUserData({ date }: { date: IAnalytics['date'] }): Promise<Document | UpdateResult> {
 		return this.updateMany(
 			{ date, type: 'users' },
 			{
@@ -59,9 +61,9 @@ export class AnalyticsRaw extends BaseRaw<IAnalytic> implements IAnalyticsModel 
 		);
 	}
 
-	saveMessageDeleted({ room, date }: { room: { _id: string }; date: IAnalytic['date'] }): Promise<Document | UpdateResult> {
+	saveMessageDeleted({ room, date }: { room: { _id: string }; date: IAnalytics['date'] }): Promise<Document | UpdateResult> {
 		return this.updateMany(
-			{ date, 'room._id': room._id },
+			{ date, 'room._id': room._id, 'type': 'messages' },
 			{
 				$inc: { messages: -1 },
 			},
@@ -73,15 +75,15 @@ export class AnalyticsRaw extends BaseRaw<IAnalytic> implements IAnalyticsModel 
 		end,
 		options = {},
 	}: {
-		start: IAnalytic['date'];
-		end: IAnalytic['date'];
-		options?: { sort?: FindOptions<IAnalytic>['sort']; count?: number };
+		start: IAnalytics['date'];
+		end: IAnalytics['date'];
+		options?: { sort?: FindOptions<IAnalytics>['sort']; count?: number };
 	}): AggregationCursor<{
-		_id: IAnalytic['date'];
+		_id: IAnalytics['date'];
 		messages: number;
 	}> {
-		return this.col.aggregate<{
-			_id: IAnalytic['date'];
+		return this.aggregate<{
+			_id: IAnalytics['date'];
 			messages: number;
 		}>(
 			[
@@ -104,7 +106,7 @@ export class AnalyticsRaw extends BaseRaw<IAnalytic> implements IAnalyticsModel 
 		);
 	}
 
-	getMessagesOrigin({ start, end }: { start: IAnalytic['date']; end: IAnalytic['date'] }): AggregationCursor<{
+	getMessagesOrigin({ start, end }: { start: IAnalytics['date']; end: IAnalytics['date'] }): AggregationCursor<{
 		t: IRoom['t'];
 		messages: number;
 	}> {
@@ -129,7 +131,7 @@ export class AnalyticsRaw extends BaseRaw<IAnalytic> implements IAnalyticsModel 
 				},
 			},
 		];
-		return this.col.aggregate(params, { readPreference: readSecondaryPreferred() });
+		return this.aggregate(params, { readPreference: readSecondaryPreferred() });
 	}
 
 	getMostPopularChannelsByMessagesSentQuantity({
@@ -137,16 +139,16 @@ export class AnalyticsRaw extends BaseRaw<IAnalytic> implements IAnalyticsModel 
 		end,
 		options = {},
 	}: {
-		start: IAnalytic['date'];
-		end: IAnalytic['date'];
-		options?: { sort?: FindOptions<IAnalytic>['sort']; count?: number };
+		start: IAnalytics['date'];
+		end: IAnalytics['date'];
+		options?: { sort?: FindOptions<IAnalytics>['sort']; count?: number };
 	}): AggregationCursor<{
 		t: IRoom['t'];
 		name: string;
 		messages: number;
 		usernames: string[];
 	}> {
-		return this.col.aggregate(
+		return this.aggregate(
 			[
 				{
 					$match: {
@@ -181,15 +183,15 @@ export class AnalyticsRaw extends BaseRaw<IAnalytic> implements IAnalyticsModel 
 		end,
 		options = {},
 	}: {
-		start: IAnalytic['date'];
-		end: IAnalytic['date'];
-		options?: { sort?: FindOptions<IAnalytic>['sort']; count?: number };
+		start: IAnalytics['date'];
+		end: IAnalytics['date'];
+		options?: { sort?: FindOptions<IAnalytics>['sort']; count?: number };
 	}): AggregationCursor<{
-		_id: IAnalytic['date'];
+		_id: IAnalytics['date'];
 		users: number;
 	}> {
-		return this.col.aggregate<{
-			_id: IAnalytic['date'];
+		return this.aggregate<{
+			_id: IAnalytics['date'];
 			users: number;
 		}>(
 			[
@@ -212,8 +214,8 @@ export class AnalyticsRaw extends BaseRaw<IAnalytic> implements IAnalyticsModel 
 		);
 	}
 
-	findByTypeBeforeDate({ type, date }: { type: IAnalytic['type']; date: IAnalytic['date'] }): FindCursor<IAnalytic> {
-		return this.find({ type, date: { $lte: date } });
+	findOneByTypeBeforeDate({ type, date }: { type: IAnalytics['type']; date: IAnalytics['date'] }): Promise<IAnalytics | null> {
+		return this.findOne({ type, date: { $lte: date } });
 	}
 
 	getRoomsWithNumberOfMessagesBetweenDateQuery({
@@ -323,7 +325,7 @@ export class AnalyticsRaw extends BaseRaw<IAnalytic> implements IAnalyticsModel 
 		options?: any;
 	}): AggregationCursor<{ channels: IChannelsWithNumberOfMessagesBetweenDate[]; total: number }> {
 		const aggregationParams = this.getRoomsWithNumberOfMessagesBetweenDateQuery(params);
-		return this.col.aggregate<{ channels: IChannelsWithNumberOfMessagesBetweenDate[]; total: number }>(aggregationParams, {
+		return this.aggregate<{ channels: IChannelsWithNumberOfMessagesBetweenDate[]; total: number }>(aggregationParams, {
 			allowDiskUse: true,
 			readPreference: readSecondaryPreferred(),
 		});

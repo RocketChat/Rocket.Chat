@@ -1,11 +1,13 @@
 import type { IRoom, Serialized } from '@rocket.chat/core-typings';
-import { CheckBox, Margins } from '@rocket.chat/fuselage';
-import { useEffectEvent } from '@rocket.chat/fuselage-hooks';
+import { CheckBox } from '@rocket.chat/fuselage';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
+import { GenericTableRow, GenericTableCell } from '@rocket.chat/ui-client';
+import { useId } from 'react';
 
-import { GenericTableRow, GenericTableCell } from '../../../../../../components/GenericTable';
 import { RoomIcon } from '../../../../../../components/RoomIcon';
+import ChannelSelectionCell from '../../../../layout/ChannelSelectionCell';
 
-type ChannelDeletionTableRowProps = {
+export type ChannelDeletionTableRowProps = {
 	room: Serialized<IRoom>;
 	onChange: (room: Serialized<IRoom>) => void;
 	selected: boolean;
@@ -13,18 +15,21 @@ type ChannelDeletionTableRowProps = {
 
 const ChannelDeletionTableRow = ({ room, onChange, selected }: ChannelDeletionTableRowProps) => {
 	const { name, fname, usersCount } = room;
-	const handleChange = useEffectEvent(() => onChange(room));
+	const checkboxId = useId();
+	const handleChange = useStableCallback(() => onChange(room));
 
 	return (
 		<GenericTableRow action>
-			<GenericTableCell maxWidth='x300' withTruncatedText>
-				<CheckBox checked={selected} onChange={handleChange} />
-				<Margins inline='x8'>
-					<RoomIcon room={room} />
+			<GenericTableCell truncate>
+				<ChannelSelectionCell
+					checkbox={<CheckBox id={checkboxId} checked={selected} onChange={handleChange} />}
+					checkboxId={checkboxId}
+					icon={<RoomIcon room={room} />}
+				>
 					{fname ?? name}
-				</Margins>
+				</ChannelSelectionCell>
 			</GenericTableCell>
-			<GenericTableCell align='end' withTruncatedText>
+			<GenericTableCell align='end' truncate>
 				{usersCount}
 			</GenericTableCell>
 		</GenericTableRow>

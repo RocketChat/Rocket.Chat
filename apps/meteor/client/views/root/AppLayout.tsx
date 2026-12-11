@@ -1,23 +1,36 @@
+import { useRedirectToSetupWizard } from '@rocket.chat/ui-setup-wizard';
 import { useEffect, Suspense, useSyncExternalStore } from 'react';
 
 import DocumentTitleWrapper from './DocumentTitleWrapper';
 import PageLoading from './PageLoading';
-import { useEscapeKeyStroke } from './hooks/useEscapeKeyStroke';
+import { useAnalytics } from './hooks/useAnalytics';
+import { useAnalyticsEventTracking } from './hooks/useAnalyticsEventTracking';
+import { useAutoupdate } from './hooks/useAutoupdate';
+import { useCodeHighlight } from './hooks/useCodeHighlight';
+import { useDesktopBridgeContract } from './hooks/useDesktopBridgeContract';
+import { useDesktopFavicon } from './hooks/useDesktopFavicon';
+import { useDesktopOutlookCredentials } from './hooks/useDesktopOutlookCredentials';
+import { useDesktopTitle } from './hooks/useDesktopTitle';
+import { useDesktopUserLoggedIn } from './hooks/useDesktopUserLoggedIn';
+import { useDesktopUserPresence } from './hooks/useDesktopUserPresence';
+import { useDesktopUserRoles } from './hooks/useDesktopUserRoles';
 import { useGoogleTagManager } from './hooks/useGoogleTagManager';
+import { useIframeCommands } from './hooks/useIframeCommands';
+import { useIframeLoginListener } from './hooks/useIframeLoginListener';
+import { useLivechatEnterprise } from './hooks/useLivechatEnterprise';
+import { useLoadMissedMessages } from './hooks/useLoadMissedMessages';
+import { useLoadRoomForAllowedAnonymousRead } from './hooks/useLoadRoomForAllowedAnonymousRead';
+import { useLoginOtherClients } from './hooks/useLoginOtherClients';
+import { useLoginViaQuery } from './hooks/useLoginViaQuery';
 import { useMessageLinkClicks } from './hooks/useMessageLinkClicks';
+import { useNativeEmoji } from './hooks/useNativeEmoji';
+import { useNotificationPermission } from './hooks/useNotificationPermission';
+import { useOAuthLogin } from './hooks/useOAuthLogin';
+import { useOAuthPopupCommands } from './hooks/useOAuthPopupCommands';
 import { useSettingsOnLoadSiteUrl } from './hooks/useSettingsOnLoadSiteUrl';
-import { useAnalytics } from '../../../app/analytics/client/loadScript';
-import { useDolphin } from '../../../app/dolphin/client/hooks/useDolphin';
-import { useDrupal } from '../../../app/drupal/client/hooks/useDrupal';
-import { useGitHubEnterpriseAuth } from '../../../app/github-enterprise/client/hooks/useGitHubEnterpriseAuth';
-import { useGitLabAuth } from '../../../app/gitlab/client/hooks/useGitLabAuth';
-import { useLivechatEnterprise } from '../../../app/livechat-enterprise/hooks/useLivechatEnterprise';
-import { useNextcloud } from '../../../app/nextcloud/client/useNextcloud';
-import { useAnalyticsEventTracking } from '../../hooks/useAnalyticsEventTracking';
-import { useLoadRoomForAllowedAnonymousRead } from '../../hooks/useLoadRoomForAllowedAnonymousRead';
-import { useNotifyUser } from '../../hooks/useNotifyUser';
+import { useShareSessionWithOtherClients } from './hooks/useShareSessionWithOtherClients';
+import { useStartupEvent } from './hooks/useStartupEvent';
 import { appLayout } from '../../lib/appLayout';
-import { useRedirectToSetupWizard } from '../../startup/useRedirectToSetupWizard';
 
 const AppLayout = () => {
 	useEffect(() => {
@@ -28,21 +41,34 @@ const AppLayout = () => {
 		};
 	}, []);
 
+	useIframeLoginListener();
 	useMessageLinkClicks();
 	useGoogleTagManager();
 	useAnalytics();
-	useEscapeKeyStroke();
 	useAnalyticsEventTracking();
 	useLoadRoomForAllowedAnonymousRead();
-	useNotifyUser();
+	useNotificationPermission();
+	useNativeEmoji();
 	useRedirectToSetupWizard();
 	useSettingsOnLoadSiteUrl();
 	useLivechatEnterprise();
-	useNextcloud();
-	useGitLabAuth();
-	useGitHubEnterpriseAuth();
-	useDrupal();
-	useDolphin();
+	useAutoupdate();
+	useCodeHighlight();
+	useLoginViaQuery();
+	useLoginOtherClients();
+	useOAuthLogin();
+	useOAuthPopupCommands();
+	useShareSessionWithOtherClients();
+	useLoadMissedMessages();
+	useDesktopBridgeContract();
+	useDesktopFavicon();
+	useDesktopTitle();
+	useDesktopUserLoggedIn();
+	useDesktopOutlookCredentials();
+	useDesktopUserRoles();
+	useDesktopUserPresence();
+	useStartupEvent();
+	useIframeCommands();
 
 	const layout = useSyncExternalStore(appLayout.subscribe, appLayout.getSnapshot);
 

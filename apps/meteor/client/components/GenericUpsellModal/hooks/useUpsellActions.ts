@@ -1,11 +1,11 @@
+import { links, useIsEnterprise } from '@rocket.chat/ui-client';
 import { useSetModal, useSetting } from '@rocket.chat/ui-contexts';
 import { useCallback } from 'react';
 
 import { useExternalLink } from '../../../hooks/useExternalLink';
-import { useIsEnterprise } from '../../../hooks/useIsEnterprise';
 import { useCheckoutUrl } from '../../../views/admin/subscription/hooks/useCheckoutUrl';
 
-const TALK_TO_SALES_URL = 'https://go.rocket.chat/i/contact-sales';
+const TALK_TO_SALES_URL = links.go.contactSales;
 
 export const useUpsellActions = (hasLicenseModule = false) => {
 	const setModal = useSetModal();

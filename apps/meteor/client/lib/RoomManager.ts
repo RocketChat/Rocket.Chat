@@ -1,30 +1,58 @@
 import type { IRoom } from '@rocket.chat/core-typings';
 import { Emitter } from '@rocket.chat/emitter';
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
+import type { CacheSnapshot } from 'virtua';
 
+import { LegacyRoomManager } from './LegacyRoomManager';
+import { RoomHistoryManager } from './RoomHistoryManager';
 import { getConfig } from './utils/getConfig';
-import { RoomHistoryManager } from '../../app/ui-utils/client/lib/RoomHistoryManager';
 
 const debug = !!(getConfig('debug') || getConfig('debug-RoomStore'));
 
+type CollapsibleKey = `collapsibleToggled-${string}`;
+
+export const getCollapsibleEventKey = (key: string): CollapsibleKey => `collapsibleToggled-${key}`;
+
 class RoomStore extends Emitter<{
 	changed: undefined;
+	[key: CollapsibleKey]: undefined;
 }> {
 	lastTime?: Date;
 
 	scroll?: number;
 
+	cache?: CacheSnapshot;
+
+	// Message count the cache snapshot was taken against, since virtua's cache is positional.
+	cacheMessageCount?: number;
+
 	lm?: Date;
 
 	atBottom = true;
 
+	private readonly toggledCollapsibles = new Set<string>();
+
 	constructor(readonly rid: string) {
 		super();
 
-		debug && this.on('changed', () => console.log(`RoomStore ${this.rid} changed`, this));
+		if (debug) {
+			this.on('changed', () => console.log(`RoomStore ${this.rid} changed`, this));
+		}
 	}
 
-	update({ scroll, lastTime, atBottom }: { scroll?: number; lastTime?: Date; atBottom?: boolean }): void {
+	update({
+		scroll,
+		lastTime,
+		atBottom,
+		cache,
+		cacheMessageCount,
+	}: {
+		scroll?: number;
+		lastTime?: Date;
+		atBottom?: boolean;
+		cache?: CacheSnapshot;
+		cacheMessageCount?: number;
+	}): void {
 		if (scroll !== undefined) {
 			this.scroll = scroll;
 		}
@@ -35,9 +63,28 @@ class RoomStore extends Emitter<{
 		if (atBottom !== undefined) {
 			this.atBottom = atBottom;
 		}
+		if (cache !== undefined) {
+			this.cache = cache;
+			this.cacheMessageCount = cacheMessageCount;
+		}
 		if (scroll || lastTime) {
 			this.emit('changed');
 		}
+	}
+
+	toggleCollapsible(key: string): void {
+		if (this.toggledCollapsibles.has(key)) {
+			this.toggledCollapsibles.delete(key);
+			this.emit(getCollapsibleEventKey(key));
+			return;
+		}
+
+		this.toggledCollapsibles.add(key);
+		this.emit(getCollapsibleEventKey(key));
+	}
+
+	isCollapsibleToggled(key: string): boolean {
+		return this.toggledCollapsibles.has(key);
 	}
 }
 
@@ -55,24 +102,25 @@ export const RoomManager = new (class RoomManager extends Emitter<{
 
 	private rooms: Map<IRoom['_id'], RoomStore> = new Map();
 
-	private parentRid?: IRoom['_id'] | undefined;
-
 	constructor() {
 		super();
-		debugRoomManager &&
+		if (debugRoomManager) {
 			this.on('opened', (rid) => {
 				console.log('room opened ->', rid);
 			});
+		}
 
-		debugRoomManager &&
+		if (debugRoomManager) {
 			this.on('back', (rid) => {
 				console.log('room moved to back ->', rid);
 			});
+		}
 
-		debugRoomManager &&
+		if (debugRoomManager) {
 			this.on('closed', (rid) => {
 				console.log('room close ->', rid);
 			});
+		}
 	}
 
 	get lastOpened(): IRoom['_id'] | undefined {
@@ -80,13 +128,6 @@ export const RoomManager = new (class RoomManager extends Emitter<{
 	}
 
 	get opened(): IRoom['_id'] | undefined {
-		return this.parentRid ?? this.rid;
-	}
-
-	get openedSecondLevel(): IRoom['_id'] | undefined {
-		if (!this.parentRid) {
-			return undefined;
-		}
 		return this.rid;
 	}
 
@@ -115,7 +156,7 @@ export const RoomManager = new (class RoomManager extends Emitter<{
 		this.emit('changed', this.rid);
 	}
 
-	private _open(rid: IRoom['_id'], parent?: IRoom['_id']): void {
+	open(rid: IRoom['_id']): void {
 		if (rid === this.rid) {
 			return;
 		}
@@ -124,17 +165,8 @@ export const RoomManager = new (class RoomManager extends Emitter<{
 			this.rooms.set(rid, new RoomStore(rid));
 		}
 		this.rid = rid;
-		this.parentRid = parent;
 		this.emit('opened', this.rid);
 		this.emit('changed', this.rid);
-	}
-
-	open(rid: IRoom['_id']): void {
-		this._open(rid);
-	}
-
-	openSecondLevel(parentId: IRoom['_id'], rid: IRoom['_id']): void {
-		this._open(rid, parentId);
 	}
 
 	getStore(rid: IRoom['_id']): RoomStore | undefined {
@@ -147,11 +179,24 @@ const subscribeOpenedRoom = [
 	(): IRoom['_id'] | undefined => RoomManager.opened,
 ] as const;
 
-const subscribeOpenedSecondLevelRoom = [
-	(callback: () => void): (() => void) => RoomManager.on('changed', callback),
-	(): IRoom['_id'] | undefined => RoomManager.openedSecondLevel,
-] as const;
-
 export const useOpenedRoom = (): IRoom['_id'] | undefined => useSyncExternalStore(...subscribeOpenedRoom);
 
-export const useSecondLevelOpenedRoom = (): IRoom['_id'] | undefined => useSyncExternalStore(...subscribeOpenedSecondLevelRoom);
+/** Whether `rid` is the opened room; a component re-renders only when that answer flips, not on every switch. */
+export const useIsOpenedRoom = (rid: IRoom['_id']): boolean =>
+	useSyncExternalStore(subscribeOpenedRoom[0], () => RoomManager.opened === rid);
+
+export const useOpenedRoomUnreadSince = (): Date | undefined => {
+	const rid = useOpenedRoom();
+
+	const { subscribe, getSnapshotValue } = useMemo(() => {
+		if (!rid) {
+			return {
+				subscribe: () => () => void 0,
+				getSnapshotValue: () => undefined,
+			};
+		}
+		return LegacyRoomManager.listenRoomPropsByRid(rid, 'unreadSince');
+	}, [rid]);
+
+	return useSyncExternalStore(subscribe, getSnapshotValue);
+};

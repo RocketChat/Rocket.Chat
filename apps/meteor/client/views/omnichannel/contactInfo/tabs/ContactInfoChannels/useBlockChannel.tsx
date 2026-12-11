@@ -1,18 +1,18 @@
 import type { ILivechatContactVisitorAssociation } from '@rocket.chat/core-typings';
+import { useHasLicenseModule } from '@rocket.chat/ui-client';
 import { useEndpoint, useSetModal, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import BlockChannelModal from './BlockChannelModal';
-import { useHasLicenseModule } from '../../../../../hooks/useHasLicenseModule';
 import AdvancedContactModal from '../../AdvancedContactModal';
 
 export const useBlockChannel = ({ blocked, association }: { blocked: boolean; association: ILivechatContactVisitorAssociation }) => {
 	const { t } = useTranslation();
 	const setModal = useSetModal();
 	const dispatchToastMessage = useToastMessageDispatch();
-	const hasLicense = useHasLicenseModule('contact-id-verification') as boolean;
+	const { data: hasLicense = false } = useHasLicenseModule('contact-id-verification');
 	const queryClient = useQueryClient();
 
 	const blockContact = useEndpoint('POST', '/v1/omnichannel/contacts.block');

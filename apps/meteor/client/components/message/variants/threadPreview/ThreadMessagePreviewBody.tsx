@@ -2,22 +2,32 @@ import type { IMessage } from '@rocket.chat/core-typings';
 import { isQuoteAttachment, isE2EEMessage } from '@rocket.chat/core-typings';
 import { PreviewMarkup } from '@rocket.chat/gazzodown';
 import type { Root } from '@rocket.chat/message-parser';
-import type { ReactElement } from 'react';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { toPlainTextRoot } from '../../../../lib/toPlainTextRoot';
 import GazzodownText from '../../../GazzodownText';
 
-type ThreadMessagePreviewBodyProps = {
+export type ThreadMessagePreviewBodyProps = {
 	message: IMessage;
 };
 
-const ThreadMessagePreviewBody = ({ message }: ThreadMessagePreviewBodyProps): ReactElement => {
+function getMdTokens(message: IMessage): Root | undefined {
+	if (message.md) {
+		return [...message.md];
+	}
+
+	if (message.msg) {
+		return toPlainTextRoot(message.msg);
+	}
+}
+
+const ThreadMessagePreviewBody = ({ message }: ThreadMessagePreviewBodyProps) => {
 	const { t } = useTranslation();
 	const isEncryptedMessage = isE2EEMessage(message);
 
 	const getMessage = () => {
-		const mdTokens: Root | undefined = message.md && [...message.md];
+		const mdTokens = getMdTokens(message);
 		if (
 			message.attachments &&
 			Array.isArray(message.attachments) &&
@@ -30,8 +40,8 @@ const ThreadMessagePreviewBody = ({ message }: ThreadMessagePreviewBodyProps): R
 			return <>{t('Message_with_attachment')}</>;
 		}
 		if (!isEncryptedMessage || message.e2e === 'done') {
-			return mdTokens ? (
-				<GazzodownText>
+			return mdTokens?.length ? (
+				<GazzodownText channels={message.channels}>
 					<PreviewMarkup tokens={mdTokens} />
 				</GazzodownText>
 			) : (

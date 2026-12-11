@@ -1,5 +1,5 @@
-import type { IRoom, IOmnichannelRoom, IVoipRoom, ISubscription } from '@rocket.chat/core-typings';
-import { isOmnichannelRoom, isVoipRoom } from '@rocket.chat/core-typings';
+import type { IRoom, IOmnichannelRoom, ISubscription } from '@rocket.chat/core-typings';
+import { isOmnichannelRoom } from '@rocket.chat/core-typings';
 import { createContext, useContext } from 'react';
 
 export interface IRoomWithFederationOriginalName extends IRoom {
@@ -9,13 +9,13 @@ export interface IRoomWithFederationOriginalName extends IRoom {
 type RoomContextValue = {
 	rid: IRoom['_id'];
 	room: IRoomWithFederationOriginalName;
-	subscription?: ISubscription;
-	hasMorePreviousMessages: boolean;
-	hasMoreNextMessages: boolean;
-	isLoadingMoreMessages: boolean;
+	subscribed: boolean;
 };
 
 export const RoomContext = createContext<RoomContextValue | null>(null);
+
+// Kept apart from the room so that read marks and unread counters only re-render what reads the subscription.
+export const RoomSubscriptionContext = createContext<ISubscription | undefined>(undefined);
 
 export const useUserIsSubscribed = (): boolean => {
 	const context = useContext(RoomContext);
@@ -24,7 +24,7 @@ export const useUserIsSubscribed = (): boolean => {
 		throw new Error('use useRoom only inside opened rooms');
 	}
 
-	return !!context.subscription;
+	return context.subscribed;
 };
 
 export const useRoom = (): IRoom => {
@@ -39,30 +39,13 @@ export const useRoom = (): IRoom => {
 
 export const useRoomSubscription = (): ISubscription | undefined => {
 	const context = useContext(RoomContext);
+	const subscription = useContext(RoomSubscriptionContext);
 
 	if (!context) {
 		throw new Error('use useRoomSubscription only inside opened rooms');
 	}
 
-	return context.subscription;
-};
-
-export const useRoomMessages = (): {
-	hasMorePreviousMessages: boolean;
-	hasMoreNextMessages: boolean;
-	isLoadingMoreMessages: boolean;
-} => {
-	const context = useContext(RoomContext);
-
-	if (!context) {
-		throw new Error('use useRoomMessages only inside opened rooms');
-	}
-
-	return {
-		hasMorePreviousMessages: context.hasMorePreviousMessages,
-		hasMoreNextMessages: context.hasMoreNextMessages,
-		isLoadingMoreMessages: context.isLoadingMoreMessages,
-	};
+	return subscription;
 };
 
 export const useOmnichannelRoom = (): IOmnichannelRoom => {
@@ -78,20 +61,6 @@ export const useOmnichannelRoom = (): IOmnichannelRoom => {
 	}
 
 	if (!isOmnichannelRoom(room)) {
-		throw new Error('invalid room type');
-	}
-
-	return room;
-};
-
-export const useVoipRoom = (): IVoipRoom => {
-	const { room } = useContext(RoomContext) || {};
-
-	if (!room) {
-		throw new Error('use useRoom only inside opened rooms');
-	}
-
-	if (!isVoipRoom(room)) {
 		throw new Error('invalid room type');
 	}
 

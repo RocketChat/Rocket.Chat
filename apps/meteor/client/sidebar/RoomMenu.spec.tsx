@@ -5,6 +5,7 @@ import '@testing-library/jest-dom';
 import userEvent from '@testing-library/user-event';
 
 import RoomMenu from './RoomMenu';
+import { createFakeSubscription } from '../../tests/mocks/data';
 
 jest.mock('../../client/lib/rooms/roomCoordinator', () => ({
 	roomCoordinator: {
@@ -14,10 +15,14 @@ jest.mock('../../client/lib/rooms/roomCoordinator', () => ({
 	},
 }));
 
-jest.mock('../../app/ui-utils/client', () => ({
+jest.mock('../../client/lib/LegacyRoomManager', () => ({
 	LegacyRoomManager: {
 		close: jest.fn(),
 	},
+}));
+
+jest.mock('./categories/hooks/useCategoryModals', () => ({
+	useCategoryModals: () => ({ openCreate: jest.fn(), openManage: jest.fn(), openDelete: jest.fn() }),
 }));
 
 const defaultProps = {
@@ -27,30 +32,79 @@ const defaultProps = {
 	placement: 'right-start',
 };
 
-const renderOptions = {
-	wrapper: mockAppRoot()
+const buildBase = () =>
+	mockAppRoot()
 		.withTranslations('en', 'core', {
 			Hide: 'Hide',
 			Mark_unread: 'Mark Unread',
 			Favorite: 'Favorite',
+			Favorites: 'Favorites',
+			Move_to: 'Move to',
+			New_category: 'New category',
 			Leave_room: 'Leave',
+			Remove_from__categoryName__: 'Remove from {{categoryName}}',
 		})
 		.withSetting('Favorite_Rooms', true)
 		.withPermission('leave-c')
-		.withPermission('leave-p')
+		.withPermission('leave-p');
+
+const renderOptions = {
+	wrapper: buildBase().withJohnDoe().build(),
+};
+
+it('should display Hide, Mark Unread, Leave and Move to for regular rooms', async () => {
+	render(<RoomMenu {...defaultProps} />, renderOptions);
+
+	await userEvent.click(screen.queryByRole('button') as HTMLElement);
+
+	expect(await screen.findByRole('menuitem', { name: 'Hide' })).toBeInTheDocument();
+	expect(await screen.findByRole('menuitem', { name: 'Mark Unread' })).toBeInTheDocument();
+	expect(await screen.findByRole('menuitem', { name: 'Leave' })).toBeInTheDocument();
+	expect(await screen.findByRole('menuitem', { name: 'Move to' })).toBeInTheDocument();
+	expect(screen.queryByRole('menuitem', { name: 'Favorite' })).not.toBeInTheDocument();
+});
+
+it('should reveal Favorites and New category inside the "Move to" submenu', async () => {
+	render(<RoomMenu {...defaultProps} />, renderOptions);
+
+	await userEvent.click(screen.queryByRole('button') as HTMLElement);
+	await userEvent.hover(await screen.findByRole('menuitem', { name: 'Move to' }));
+
+	expect(await screen.findByRole('menuitem', { name: 'Favorites' })).toBeInTheDocument();
+	expect(await screen.findByRole('menuitem', { name: 'New category' })).toBeInTheDocument();
+});
+
+const favoriteRenderOptions = {
+	wrapper: buildBase()
+		.withJohnDoe()
+		.withSubscription(createFakeSubscription({ rid: 'roomId', f: true, t: 'c' }))
 		.build(),
 };
 
-it('should display all the menu options for regular rooms', async () => {
-	render(<RoomMenu {...defaultProps} />, renderOptions);
+const categoryRenderOptions = {
+	wrapper: buildBase()
+		.withJohnDoe()
+		.withSubscription(createFakeSubscription({ rid: 'roomId', f: false, t: 'c', category: 'cat-design' }))
+		.withUserPreference('sidebarCategories', [{ _id: 'cat-design', name: 'Design', showUnreads: true }])
+		.build(),
+};
 
-	const menu = screen.queryByRole('button');
-	await userEvent.click(menu as HTMLElement);
+it('shows "Remove from Favorites" in the Move to submenu when the room is in favorites', async () => {
+	render(<RoomMenu {...defaultProps} />, favoriteRenderOptions);
 
-	expect(await screen.findByRole('menuitem', { name: 'Hide' })).toBeInTheDocument();
-	expect(await screen.findByRole('menuitem', { name: 'Favorite' })).toBeInTheDocument();
-	expect(await screen.findByRole('menuitem', { name: 'Mark Unread' })).toBeInTheDocument();
-	expect(await screen.findByRole('menuitem', { name: 'Leave' })).toBeInTheDocument();
+	await userEvent.click(screen.queryByRole('button') as HTMLElement);
+	await userEvent.hover(await screen.findByRole('menuitem', { name: 'Move to' }));
+
+	expect(await screen.findByRole('menuitem', { name: 'Remove from Favorites' })).toBeInTheDocument();
+});
+
+it('shows "Remove from Design" in the Move to submenu when the room is in a custom category', async () => {
+	render(<RoomMenu {...defaultProps} />, categoryRenderOptions);
+
+	await userEvent.click(screen.queryByRole('button') as HTMLElement);
+	await userEvent.hover(await screen.findByRole('menuitem', { name: 'Move to' }));
+
+	expect(await screen.findByRole('menuitem', { name: 'Remove from Design' })).toBeInTheDocument();
 });
 
 it('should display only mark unread and favorite for omnichannel rooms', async () => {

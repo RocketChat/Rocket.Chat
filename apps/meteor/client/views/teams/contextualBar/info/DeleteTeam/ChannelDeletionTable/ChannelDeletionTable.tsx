@@ -1,12 +1,13 @@
 import type { IRoom, Serialized } from '@rocket.chat/core-typings';
-import { Box, CheckBox } from '@rocket.chat/fuselage';
+import { CheckBox } from '@rocket.chat/fuselage';
+import { GenericTable, GenericTableHeaderCell, GenericTableBody, GenericTableHeader, useSort } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
 import ChannelDeletionTableRow from './ChannelDeletionTableRow';
-import { GenericTable, GenericTableHeaderCell, GenericTableBody, GenericTableHeader } from '../../../../../../components/GenericTable';
-import { useSort } from '../../../../../../components/GenericTable/hooks/useSort';
+import ChannelSelectionFrame from '../../../../layout/ChannelSelectionFrame';
+import SelectAllHeader from '../../../../layout/SelectAllHeader';
 
-type ChannelDeletionTableProps = {
+export type ChannelDeletionTableProps = {
 	rooms: Serialized<IRoom>[];
 	onToggleAllRooms: () => void;
 	onChangeRoomSelection: (room: Serialized<IRoom>) => void;
@@ -43,8 +44,9 @@ const ChannelDeletionTable = ({ rooms, onChangeRoomSelection, selectedRooms, onT
 	const headers = (
 		<>
 			<GenericTableHeaderCell key='name' sort='name' onClick={setSort} direction={sortDirection} active={sortBy === 'name'}>
-				<CheckBox indeterminate={indeterminate} checked={checked} onChange={onToggleAllRooms} />
-				<Box mi={8}>{t('Channel_name')}</Box>
+				<SelectAllHeader checkbox={<CheckBox indeterminate={indeterminate} checked={checked} onChange={onToggleAllRooms} />}>
+					{t('Channel_name')}
+				</SelectAllHeader>
 			</GenericTableHeaderCell>
 			<GenericTableHeaderCell
 				key='usersCount'
@@ -52,16 +54,15 @@ const ChannelDeletionTable = ({ rooms, onChangeRoomSelection, selectedRooms, onT
 				onClick={setSort}
 				direction={sortDirection}
 				active={sortBy === 'usersCount'}
+				align='end'
 			>
-				<Box width='100%' textAlign='end'>
-					{t('Members')}
-				</Box>
+				{t('Members')}
 			</GenericTableHeaderCell>
 		</>
 	);
 
 	return (
-		<Box display='flex' flexDirection='column' height='x200' mbs={24}>
+		<ChannelSelectionFrame>
 			<GenericTable>
 				<GenericTableHeader>{headers}</GenericTableHeader>
 				<GenericTableBody>
@@ -70,7 +71,7 @@ const ChannelDeletionTable = ({ rooms, onChangeRoomSelection, selectedRooms, onT
 					))}
 				</GenericTableBody>
 			</GenericTable>
-		</Box>
+		</ChannelSelectionFrame>
 	);
 };
 

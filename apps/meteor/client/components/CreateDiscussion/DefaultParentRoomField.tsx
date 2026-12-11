@@ -1,13 +1,19 @@
-import { Skeleton, TextInput, Callout } from '@rocket.chat/fuselage';
-import { useTranslation, useEndpoint } from '@rocket.chat/ui-contexts';
+import { Skeleton, Callout } from '@rocket.chat/fuselage';
+import { TextInput } from '@rocket.chat/fuselage-forms';
+import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
-import type { ReactElement } from 'react';
+import type { ComponentPropsWithoutRef } from 'react';
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
 
-const DefaultParentRoomField = ({ defaultParentRoom }: { defaultParentRoom: string }): ReactElement => {
-	const t = useTranslation();
+export type DefaultParentRoomFieldProps = {
+	defaultParentRoom: string;
+} & Omit<ComponentPropsWithoutRef<typeof TextInput>, 'defaultValue' | 'disabled'>;
+
+const DefaultParentRoomField = ({ defaultParentRoom, ...props }: DefaultParentRoomFieldProps) => {
+	const { t } = useTranslation();
 
 	const query = useMemo(
 		() => ({
@@ -34,6 +40,7 @@ const DefaultParentRoomField = ({ defaultParentRoom }: { defaultParentRoom: stri
 
 	return (
 		<TextInput
+			{...props}
 			defaultValue={roomCoordinator.getRoomName(data.room.t, {
 				_id: data.room._id,
 				fname: data.room.fname,

@@ -1,31 +1,17 @@
 import type { IEmailInbox } from '@rocket.chat/core-typings';
-import Ajv from 'ajv';
 
+import { ajv, ajvQuery } from './Ajv';
+import { paginationQueryProperties } from './pagination';
 import type { PaginatedRequest } from '../helpers/PaginatedRequest';
 import type { PaginatedResult } from '../helpers/PaginatedResult';
 
-const ajv = new Ajv({
-	coerceTypes: true,
-});
-
-type EmailInboxListProps = PaginatedRequest<{ query?: string }>;
+type EmailInboxListProps = PaginatedRequest<Record<never, never>>;
 
 const EmailInboxListPropsSchema = {
 	type: 'object',
 	properties: {
-		count: {
-			type: 'number',
-			nullable: true,
-		},
-		offset: {
-			type: 'number',
-			nullable: true,
-		},
+		...paginationQueryProperties,
 		sort: {
-			type: 'string',
-			nullable: true,
-		},
-		query: {
 			type: 'string',
 			nullable: true,
 		},
@@ -34,7 +20,7 @@ const EmailInboxListPropsSchema = {
 	additionalProperties: false,
 };
 
-export const isEmailInboxList = ajv.compile<EmailInboxListProps>(EmailInboxListPropsSchema);
+export const isEmailInboxList = ajvQuery.compile<EmailInboxListProps>(EmailInboxListPropsSchema);
 
 type EmailInboxProps = {
 	_id?: string;
@@ -57,6 +43,7 @@ type EmailInboxProps = {
 		secure: boolean;
 		server: string;
 		username: string;
+		maxRetries?: number;
 	};
 };
 
@@ -127,13 +114,16 @@ const EmailInboxPropsSchema = {
 				username: {
 					type: 'string',
 				},
+				maxRetries: {
+					type: 'number',
+				},
 			},
 			required: ['password', 'port', 'secure', 'server', 'username'],
 			additionalProperties: false,
 		},
 	},
 
-	required: ['name', 'email', 'active', 'description', 'senderInfo', 'department', 'smtp', 'imap'],
+	required: ['name', 'email', 'active', 'smtp', 'imap'],
 	additionalProperties: false,
 };
 
@@ -154,7 +144,7 @@ const EmailInboxSearchPropsSchema = {
 	additionalProperties: false,
 };
 
-export const isEmailInboxSearch = ajv.compile<EmailInboxSearchProps>(EmailInboxSearchPropsSchema);
+export const isEmailInboxSearch = ajvQuery.compile<EmailInboxSearchProps>(EmailInboxSearchPropsSchema);
 
 export type EmailInboxEndpoints = {
 	'/v1/email-inbox.list': {

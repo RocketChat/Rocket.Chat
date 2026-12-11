@@ -1,26 +1,29 @@
-import type { AvatarObject, IRole, IUser, Serialized } from '@rocket.chat/core-typings';
+import type { AvatarObject, IRole, IUser, IUserPhoneNumber, Serialized } from '@rocket.chat/core-typings';
 import {
+	Accordion,
+	AccordionItem,
+	Button,
+	ButtonGroup,
+	Callout,
+	Divider,
 	Field,
+	FieldError,
+	FieldGroup,
+	FieldHint,
 	FieldLabel,
 	FieldRow,
-	FieldError,
-	FieldHint,
-	TextInput,
-	TextAreaInput,
-	MultiSelectFiltered,
-	Box,
-	ToggleSwitch,
 	Icon,
-	FieldGroup,
-	ContextualbarFooter,
-	Button,
-	Callout,
+	MultiSelectFiltered,
 	Skeleton,
+	Text,
+	TextAreaInput,
+	TextInput,
+	ToggleSwitch,
 } from '@rocket.chat/fuselage';
 import type { SelectOption } from '@rocket.chat/fuselage';
-import { useEffectEvent } from '@rocket.chat/fuselage-hooks';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { UserCreateParamsPOST } from '@rocket.chat/rest-typings';
-import { CustomFieldsForm } from '@rocket.chat/ui-client';
+import { CustomFieldsForm, ContextualbarScrollableContent, ContextualbarFooter, useEndpointMutation } from '@rocket.chat/ui-client';
 import {
 	useAccountsCustomFields,
 	useSetting,
@@ -30,32 +33,55 @@ import {
 	useTranslation,
 } from '@rocket.chat/ui-contexts';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import DOMPurify from 'dompurify';
+import type { ChangeEvent } from 'react';
 import { useId, useMemo, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch, useFormState } from 'react-hook-form';
+import { Trans } from 'react-i18next';
 
+import AdminUserEmailField from './AdminUserEmailField';
 import AdminUserSetRandomPasswordContent from './AdminUserSetRandomPasswordContent';
 import AdminUserSetRandomPasswordRadios from './AdminUserSetRandomPasswordRadios';
 import PasswordFieldSkeleton from './PasswordFieldSkeleton';
 import { useSmtpQuery } from './hooks/useSmtpQuery';
-import { validateEmail } from '../../../../lib/emailValidator';
+import { useShowVoipExtension } from './useShowVoipExtension';
 import { parseCSV } from '../../../../lib/utils/parseCSV';
-import { ContextualbarScrollableContent } from '../../../components/Contextualbar';
+import PhoneNumberFieldList, { getInitialPhones, getPersistedPhones } from '../../../components/PhoneNumberFieldList';
+import UserAutoCompleteMultiple from '../../../components/UserAutoCompleteMultiple';
 import UserAvatarEditor from '../../../components/avatar/UserAvatarEditor';
-import { useEndpointAction } from '../../../hooks/useEndpointAction';
+import { useCanManageUserStatus } from '../../../hooks/useCanManageUserStatus';
 import { useUpdateAvatar } from '../../../hooks/useUpdateAvatar';
 import { USER_STATUS_TEXT_MAX_LENGTH, BIO_TEXT_MAX_LENGTH } from '../../../lib/constants';
+import { managedPresenceQueryKeys } from '../../../lib/queryKeys';
 
-type AdminUserFormProps = {
+export type AdminUserFormProps = {
 	userData?: Serialized<IUser>;
 	onReload: () => void;
 	context: string;
 	refetchUserFormData?: () => void;
-	roleData: { roles: IRole[] } | undefined;
+	roleData: { roles: Serialized<Omit<IRole, '_updatedAt'>>[] } | undefined;
 	roleError: Error | null;
 };
 
-export type UserFormProps = Omit<UserCreateParamsPOST & { avatar: AvatarObject; passwordConfirmation: string }, 'fields'>;
+export type UserFormProps = UserCreateParamsPOST & {
+	avatar: AvatarObject;
+	passwordConfirmation: string;
+	sipExtension?: string;
+	statusVisibilityDeniedByAdmin?: string[];
+	phones?: IUserPhoneNumber[];
+};
+
+const getInitialEmailValues = ({
+	data,
+	isSmtpEnabled,
+	isVerificationNeeded,
+}: {
+	data?: Serialized<IUser>;
+	isSmtpEnabled?: boolean;
+	isVerificationNeeded?: boolean;
+}) => ({
+	email: (data?.emails?.length && data.emails[0].address) || '',
+	verified: isSmtpEnabled && isVerificationNeeded && ((data?.emails?.length && data.emails[0].verified) || false),
+});
 
 const getInitialValue = ({
 	data,
@@ -76,12 +102,15 @@ const getInitialValue = ({
 	username: data?.username ?? '',
 	bio: data?.bio ?? '',
 	nickname: data?.nickname ?? '',
-	email: (data?.emails?.length && data.emails[0].address) || '',
-	verified: isSmtpEnabled && isVerificationNeeded && ((data?.emails?.length && data.emails[0].verified) || false),
+	...getInitialEmailValues({ data, isSmtpEnabled, isVerificationNeeded }),
 	setRandomPassword: isNewUserPage && isSmtpEnabled,
 	requirePasswordChange: isNewUserPage && isSmtpEnabled && (data?.requirePasswordChange ?? true),
 	customFields: data?.customFields ?? {},
 	statusText: data?.statusText ?? '',
+	presenceDisabledByAdmin: data?.presenceDisabledByAdmin === true,
+	statusVisibilityDeniedByAdmin: data?.statusVisibilityDeniedByAdmin ?? [],
+	sipExtension: data?.sipExtension ?? '',
+	phones: getInitialPhones(data?.phones),
 	...(isNewUserPage && { joinDefaultChannels: true }),
 	sendWelcomeEmail: isSmtpEnabled,
 	avatar: '' as AvatarObject,
@@ -96,6 +125,8 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 
 	const customFieldsMetadata = useAccountsCustomFields();
 	const defaultRoles = useSetting('Accounts_Registration_Users_Default_Roles', '');
+	const userStatusEnabled = useSetting('Accounts_UserStatus_Enabled', true);
+	const canManageUserStatus = useCanManageUserStatus();
 	const isVerificationNeeded = useSetting('Accounts_EmailVerification');
 	const defaultUserRoles = parseCSV(defaultRoles);
 
@@ -103,13 +134,7 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 	const isSmtpEnabled = !!data?.isSMTPConfigured;
 	const isNewUserPage = context === 'new';
 
-	const {
-		control,
-		watch,
-		handleSubmit,
-		formState: { errors, isDirty },
-		setValue,
-	} = useForm({
+	const { control, handleSubmit, setValue } = useForm({
 		values: getInitialValue({
 			data: userData,
 			defaultUserRoles,
@@ -117,12 +142,19 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 			isNewUserPage,
 			isVerificationNeeded: !!isVerificationNeeded,
 		}),
-		mode: 'onBlur',
 	});
+	const { errors, isDirty, dirtyFields } = useFormState({ control });
 
-	const { avatar, username, setRandomPassword, password, name: userFullName } = watch();
+	const showVoipExtension = useShowVoipExtension();
 
-	const eventStats = useEndpointAction('POST', '/v1/statistics.telemetry');
+	const [avatar, username, setRandomPassword, password, userFullName, presenceDisabledByAdmin] = useWatch({
+		control,
+		name: ['avatar', 'username', 'setRandomPassword', 'password', 'name', 'presenceDisabledByAdmin'],
+	});
+	const showUserStatusSection = userStatusEnabled && canManageUserStatus;
+	const statusFieldsDisabled = !userStatusEnabled || (showUserStatusSection && presenceDisabledByAdmin === true);
+
+	const { mutateAsync: eventStats } = useEndpointMutation('POST', '/v1/statistics.telemetry');
 	const updateUserAction = useEndpoint('POST', '/v1/users.update');
 	const createUserAction = useEndpoint('POST', '/v1/users.create');
 
@@ -138,6 +170,7 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 		onSuccess: async ({ user: { _id } }) => {
 			dispatchToastMessage({ type: 'success', message: t('User_updated_successfully') });
 			await updateAvatar();
+			queryClient.invalidateQueries({ queryKey: managedPresenceQueryKeys.all });
 			router.navigate(`/admin/users/info/${_id}`);
 			onReload();
 			refetchUserFormData?.();
@@ -166,21 +199,41 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 		},
 	});
 
-	const handleSaveUser = useEffectEvent(async (userFormPayload: UserFormProps) => {
-		const { avatar, passwordConfirmation, ...userFormData } = userFormPayload;
+	const handleSaveUser = useStableCallback(async (userFormPayload: UserFormProps) => {
+		const { avatar, passwordConfirmation, statusVisibilityDeniedByAdmin, presenceDisabledByAdmin, statusText, phones, ...rest } =
+			userFormPayload;
+		const userFormData = {
+			...rest,
+			...((isNewUserPage || dirtyFields.phones) && { phones: getPersistedPhones(phones) }),
+		};
 
 		if (!isNewUserPage && userData?._id) {
-			return handleUpdateUser.mutateAsync({ userId: userData?._id, data: userFormData });
+			return handleUpdateUser.mutateAsync({
+				userId: userData?._id,
+				data: {
+					...userFormData,
+					...(dirtyFields.statusText && { statusText }),
+					...(showUserStatusSection && {
+						presenceDisabledByAdmin,
+						...(statusVisibilityDeniedByAdmin && { statusVisibilityDeniedByAdmin }),
+					}),
+				},
+			});
 		}
 
-		return handleCreateUser.mutateAsync({ ...userFormData, fields: '' });
+		return handleCreateUser.mutateAsync({
+			...userFormData,
+			statusText,
+			...(showUserStatusSection && { presenceDisabledByAdmin }),
+		});
 	});
 
 	const nameId = useId();
 	const usernameId = useId();
-	const emailId = useId();
-	const verifiedId = useId();
+	const voiceExtensionId = useId();
 	const statusTextId = useId();
+	const userStatusId = useId();
+	const hiddenFromId = useId();
 	const bioId = useId();
 	const nicknameId = useId();
 	const passwordId = useId();
@@ -216,75 +269,14 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 							/>
 						</Field>
 					)}
-					{isNewUserPage && <Box color='hint'>{t('Manually_created_users_briefing')}</Box>}
-					<Field>
-						<FieldLabel htmlFor={emailId}>{t('Email')}</FieldLabel>
-						<FieldRow>
-							<Controller
-								control={control}
-								name='email'
-								rules={{
-									required: t('Required_field', { field: t('Email') }),
-									validate: (email) => (validateEmail(email) ? undefined : t('error-invalid-email-address')),
-								}}
-								render={({ field }) => (
-									<TextInput
-										{...field}
-										id={emailId}
-										aria-invalid={errors.email ? 'true' : 'false'}
-										aria-describedby={`${emailId}-error`}
-										error={errors.email?.message}
-										flexGrow={1}
-									/>
-								)}
-							/>
-						</FieldRow>
-						{errors?.email && (
-							<FieldError aria-live='assertive' id={`${emailId}-error`}>
-								{errors.email.message}
-							</FieldError>
-						)}
-						{isLoadingSmtpStatus ? (
-							<Skeleton w='full' h={26} />
-						) : (
-							<>
-								<FieldRow mbs={12}>
-									<Box display='flex' alignItems='center'>
-										<FieldLabel htmlFor={verifiedId} p={0} disabled={!isSmtpEnabled || !isVerificationNeeded} m={0}>
-											{t('Mark_email_as_verified')}
-										</FieldLabel>
-										<Icon name='info-circled' size='x20' mis={4} title={t('Enable_to_bypass_email_verification')} color='default' />
-									</Box>
-									<Controller
-										control={control}
-										name='verified'
-										render={({ field: { onChange, value } }) => (
-											<ToggleSwitch
-												id={verifiedId}
-												checked={value}
-												onChange={onChange}
-												disabled={!isSmtpEnabled || !isVerificationNeeded}
-											/>
-										)}
-									/>
-								</FieldRow>
-								{isVerificationNeeded && !isSmtpEnabled && (
-									<FieldHint
-										id={`${verifiedId}-hint`}
-										dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(t('Send_Email_SMTP_Warning', { url: 'admin/settings/Email' })) }}
-									/>
-								)}
-								{!isVerificationNeeded && (
-									<FieldHint
-										id={`${verifiedId}-hint`}
-										dangerouslySetInnerHTML={{
-											__html: DOMPurify.sanitize(t('Email_verification_isnt_required', { url: 'admin/settings/Accounts' })),
-										}}
-									/>
-								)}
-							</>
-						)}
-					</Field>
+					{isNewUserPage && <Text color='hint'>{t('Manually_created_users_briefing')}</Text>}
+					<AdminUserEmailField
+						control={control}
+						errors={errors}
+						isLoadingSmtpStatus={isLoadingSmtpStatus}
+						isSmtpEnabled={isSmtpEnabled}
+						isVerificationNeeded={isVerificationNeeded}
+					/>
 					<Field>
 						<FieldLabel htmlFor={nameId}>{t('Name')}</FieldLabel>
 						<FieldRow>
@@ -299,12 +291,11 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 										aria-invalid={errors.name ? 'true' : 'false'}
 										aria-describedby={`${nameId}-error`}
 										error={errors.name?.message}
-										flexGrow={1}
 									/>
 								)}
 							/>
 						</FieldRow>
-						{errors?.name && (
+						{errors.name && (
 							<FieldError aria-live='assertive' id={`${nameId}-error`}>
 								{errors.name.message}
 							</FieldError>
@@ -324,25 +315,30 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 										aria-invalid={errors.username ? 'true' : 'false'}
 										aria-describedby={`${usernameId}-error`}
 										error={errors.username?.message}
-										flexGrow={1}
 									/>
 								)}
 							/>
 						</FieldRow>
-						{errors?.username && (
+						{errors.username && (
 							<FieldError aria-live='assertive' id={`${usernameId}-error`}>
 								{errors.username.message}
 							</FieldError>
 						)}
 					</Field>
+					{showVoipExtension && (
+						<Field>
+							<FieldLabel htmlFor={voiceExtensionId}>{t('Voice_call_extension')}</FieldLabel>
+							<FieldRow>
+								<Controller control={control} name='sipExtension' render={({ field }) => <TextInput {...field} id={voiceExtensionId} />} />
+							</FieldRow>
+						</Field>
+					)}
 					<Field>
 						{isLoadingSmtpStatus ? (
 							<PasswordFieldSkeleton />
 						) : (
 							<>
-								<FieldLabel htmlFor={passwordId} mbe={8}>
-									{t('Password')}
-								</FieldLabel>
+								<FieldLabel htmlFor={passwordId}>{t('Password')}</FieldLabel>
 								<AdminUserSetRandomPasswordRadios
 									isNewUserPage={isNewUserPage}
 									setRandomPasswordId={setRandomPasswordId}
@@ -377,7 +373,6 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 											id={rolesId}
 											value={value}
 											onChange={onChange}
-											flexGrow={1}
 											placeholder={t('Select_role')}
 											options={availableRoles}
 										/>
@@ -385,107 +380,113 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 								/>
 							)}
 						</FieldRow>
-						{errors?.roles && <FieldError>{errors.roles.message}</FieldError>}
+						{errors.roles && <FieldError>{errors.roles.message}</FieldError>}
 					</Field>
 					{isNewUserPage && (
 						<Field>
-							<Box display='flex' flexDirection='row' alignItems='center' justifyContent='space-between' flexGrow={1}>
+							<FieldRow>
 								<FieldLabel htmlFor={joinDefaultChannelsId}>{t('Join_default_channels')}</FieldLabel>
-								<FieldRow>
-									<Controller
-										control={control}
-										name='joinDefaultChannels'
-										render={({ field: { ref, onChange, value } }) => (
-											<ToggleSwitch id={joinDefaultChannelsId} ref={ref} onChange={onChange} checked={value} />
-										)}
-									/>
-								</FieldRow>
-							</Box>
+								<Controller
+									control={control}
+									name='joinDefaultChannels'
+									render={({ field: { ref, onChange, value } }) => (
+										<ToggleSwitch id={joinDefaultChannelsId} ref={ref} onChange={onChange} checked={value} />
+									)}
+								/>
+							</FieldRow>
 						</Field>
 					)}
 					<Field>
 						{isLoadingSmtpStatus ? (
-							<Skeleton w='full' h={26} />
+							<Skeleton width='full' height={26} />
 						) : (
 							<>
-								<Box display='flex' flexDirection='row' alignItems='center' justifyContent='space-between' flexGrow={1} mbe={8}>
+								<FieldRow>
 									<FieldLabel htmlFor={sendWelcomeEmailId} disabled={!isSmtpEnabled}>
 										{t('Send_welcome_email')}
 									</FieldLabel>
-									<FieldRow>
-										<Controller
-											control={control}
-											name='sendWelcomeEmail'
-											defaultValue={isSmtpEnabled}
-											render={({ field: { onChange, value } }) => (
-												<ToggleSwitch
-													id={sendWelcomeEmailId}
-													aria-describedby={`${sendWelcomeEmailId}-hint`}
-													onChange={onChange}
-													checked={value}
-													disabled={!isSmtpEnabled}
-												/>
-											)}
-										/>
-									</FieldRow>
-								</Box>
-								{!isSmtpEnabled && (
-									<FieldHint
-										id={`${sendWelcomeEmailId}-hint`}
-										dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(t('Send_Email_SMTP_Warning', { url: 'admin/settings/Email' })) }}
-										mbs={0}
+									<Controller
+										control={control}
+										name='sendWelcomeEmail'
+										defaultValue={isSmtpEnabled}
+										render={({ field: { onChange, value } }) => (
+											<ToggleSwitch
+												id={sendWelcomeEmailId}
+												aria-describedby={isSmtpEnabled ? undefined : `${sendWelcomeEmailId}-hint`}
+												onChange={onChange}
+												checked={value}
+												disabled={!isSmtpEnabled}
+											/>
+										)}
 									/>
+								</FieldRow>
+								{!isSmtpEnabled && (
+									<FieldHint id={`${sendWelcomeEmailId}-hint`}>
+										<Trans
+											i18nKey='Send_Email_SMTP_Warning'
+											components={{
+												// oxlint-disable-next-line jsx-a11y/anchor-has-content
+												a: <a href='/admin/settings/Email' />,
+											}}
+										/>
+									</FieldHint>
 								)}
 							</>
 						)}
 					</Field>
-					<Field>
-						<FieldLabel htmlFor={statusTextId}>{t('StatusMessage')}</FieldLabel>
-						<FieldRow>
-							<Controller
-								control={control}
-								name='statusText'
-								rules={{ maxLength: { value: USER_STATUS_TEXT_MAX_LENGTH, message: t('Max_length_is', USER_STATUS_TEXT_MAX_LENGTH) } }}
-								render={({ field }) => (
-									<TextInput
-										{...field}
-										id={statusTextId}
-										error={errors?.statusText?.message}
-										aria-invalid={errors.statusText ? 'true' : 'false'}
-										aria-describedby={`${statusTextId}-error`}
-										flexGrow={1}
-									/>
-								)}
-							/>
-						</FieldRow>
-						{errors?.statusText && (
-							<FieldError aria-live='assertive' id={`${statusTextId}-error`}>
-								{errors.statusText.message}
-							</FieldError>
-						)}
-					</Field>
+					{!showUserStatusSection && (
+						<Field>
+							<FieldLabel htmlFor={statusTextId} disabled={statusFieldsDisabled}>
+								{t('StatusMessage')}
+							</FieldLabel>
+							<FieldRow>
+								<Controller
+									control={control}
+									name='statusText'
+									rules={{
+										maxLength: { value: USER_STATUS_TEXT_MAX_LENGTH, message: t('Max_length_is', { limit: USER_STATUS_TEXT_MAX_LENGTH }) },
+									}}
+									render={({ field }) => (
+										<TextInput
+											{...field}
+											id={statusTextId}
+											disabled={statusFieldsDisabled}
+											error={errors.statusText?.message}
+											aria-invalid={errors.statusText ? 'true' : 'false'}
+											aria-describedby={`${statusTextId}-error ${statusTextId}-hint`}
+										/>
+									)}
+								/>
+							</FieldRow>
+							{errors.statusText && (
+								<FieldError aria-live='assertive' id={`${statusTextId}-error`}>
+									{errors.statusText.message}
+								</FieldError>
+							)}
+							<FieldHint id={`${statusTextId}-hint`}>{t('StatusMessage_admin_hint')}</FieldHint>
+						</Field>
+					)}
 					<Field>
 						<FieldLabel htmlFor={bioId}>{t('Bio')}</FieldLabel>
 						<FieldRow>
 							<Controller
 								control={control}
 								name='bio'
-								rules={{ maxLength: { value: BIO_TEXT_MAX_LENGTH, message: t('Max_length_is', BIO_TEXT_MAX_LENGTH) } }}
+								rules={{ maxLength: { value: BIO_TEXT_MAX_LENGTH, message: t('Max_length_is', { limit: BIO_TEXT_MAX_LENGTH }) } }}
 								render={({ field }) => (
 									<TextAreaInput
 										{...field}
 										id={bioId}
 										rows={3}
-										error={errors?.bio?.message}
+										error={errors.bio?.message}
 										aria-invalid={errors.bio ? 'true' : 'false'}
 										aria-describedby={`${bioId}-error`}
-										flexGrow={1}
-										addon={<Icon name='edit' size='x20' alignSelf='center' />}
+										endAddon={<Icon name='edit' size='x20' />}
 									/>
 								)}
 							/>
 						</FieldRow>
-						{errors?.bio && (
+						{errors.bio && (
 							<FieldError aria-live='assertive' id={`${bioId}-error`}>
 								{errors.bio.message}
 							</FieldError>
@@ -494,31 +495,116 @@ const AdminUserForm = ({ userData, onReload, context, refetchUserFormData, roleD
 					<Field>
 						<FieldLabel htmlFor={nicknameId}>{t('Nickname')}</FieldLabel>
 						<FieldRow>
-							<Controller control={control} name='nickname' render={({ field }) => <TextInput {...field} id={nicknameId} flexGrow={1} />} />
+							<Controller control={control} name='nickname' render={({ field }) => <TextInput {...field} id={nicknameId} />} />
 						</FieldRow>
 					</Field>
+
+					<Divider flush />
+					<PhoneNumberFieldList control={control} />
+					<Divider flush />
 					{!!customFieldsMetadata.length && (
 						<>
-							<Button
-								fontScale='c2'
-								w='x140'
-								h='x28'
-								display='flex'
-								alignItems='center'
-								justifyContent='center'
-								onClick={() => setShowCustomFields((prevState) => !prevState)}
-							>
-								{showCustomFields ? t('Hide_additional_fields') : t('Show_additional_fields')}
-							</Button>
+							<ButtonGroup>
+								<Button size='small' onClick={() => setShowCustomFields((prevState) => !prevState)}>
+									{showCustomFields ? t('Hide_additional_fields') : t('Show_additional_fields')}
+								</Button>
+							</ButtonGroup>
 							{showCustomFields && <CustomFieldsForm formName='customFields' formControl={control} metadata={customFieldsMetadata} />}
 						</>
 					)}
 				</FieldGroup>
+				{showUserStatusSection && (
+					<Accordion>
+						<AccordionItem title={t('User_Status')} defaultExpanded>
+							<FieldGroup>
+								<Field>
+									<FieldRow>
+										<FieldLabel htmlFor={userStatusId}>{t('Show_status')}</FieldLabel>
+										<Controller
+											control={control}
+											name='presenceDisabledByAdmin'
+											render={({ field: { ref, onChange, value } }) => (
+												<ToggleSwitch
+													id={userStatusId}
+													ref={ref}
+													aria-describedby={`${userStatusId}-hint`}
+													onChange={(event: ChangeEvent<HTMLInputElement>) => onChange(!event.currentTarget.checked)}
+													checked={value !== true}
+												/>
+											)}
+										/>
+									</FieldRow>
+									<FieldHint id={`${userStatusId}-hint`}>{t('User_status_admin_hint')}</FieldHint>
+								</Field>
+								<Field>
+									<FieldLabel htmlFor={statusTextId} disabled={statusFieldsDisabled}>
+										{t('StatusMessage')}
+									</FieldLabel>
+									<FieldRow>
+										<Controller
+											control={control}
+											name='statusText'
+											rules={{
+												maxLength: {
+													value: USER_STATUS_TEXT_MAX_LENGTH,
+													message: t('Max_length_is', { limit: USER_STATUS_TEXT_MAX_LENGTH }),
+												},
+											}}
+											render={({ field }) => (
+												<TextInput
+													{...field}
+													id={statusTextId}
+													disabled={statusFieldsDisabled}
+													error={errors.statusText?.message}
+													aria-invalid={errors.statusText ? 'true' : 'false'}
+													aria-describedby={`${statusTextId}-error ${statusTextId}-hint`}
+												/>
+											)}
+										/>
+									</FieldRow>
+									{errors.statusText && (
+										<FieldError aria-live='assertive' id={`${statusTextId}-error`}>
+											{errors.statusText.message}
+										</FieldError>
+									)}
+									<FieldHint id={`${statusTextId}-hint`}>{t('StatusMessage_admin_hint')}</FieldHint>
+								</Field>
+								{!isNewUserPage && (
+									<Field>
+										<FieldLabel htmlFor={hiddenFromId} disabled={statusFieldsDisabled}>
+											{t('Hide_status_from')}
+										</FieldLabel>
+										<FieldRow>
+											<Controller
+												control={control}
+												name='statusVisibilityDeniedByAdmin'
+												render={({ field: { value, onChange } }) => (
+													<UserAutoCompleteMultiple
+														id={hiddenFromId}
+														value={value}
+														onChange={onChange}
+														disabled={statusFieldsDisabled}
+														exceptions={userData?.username ? [userData.username] : undefined}
+														aria-describedby={`${hiddenFromId}-hint`}
+														placeholder={t('Select_users')}
+													/>
+												)}
+											/>
+										</FieldRow>
+										<FieldHint id={`${hiddenFromId}-hint`}>{t('Hide_status_from_hint')}</FieldHint>
+									</Field>
+								)}
+							</FieldGroup>
+						</AccordionItem>
+					</Accordion>
+				)}
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>
-				<Button primary disabled={!isDirty} onClick={handleSubmit(handleSaveUser)} w='100%'>
-					{isNewUserPage ? t('Add_user') : t('Save_user')}
-				</Button>
+				<ButtonGroup stretch>
+					<Button variant='primary' disabled={!isDirty} onClick={handleSubmit(handleSaveUser)}>
+						{isNewUserPage ? t('Add_user') : t('Save_user')}
+					</Button>
+				</ButtonGroup>
 			</ContextualbarFooter>
 		</>
 	);

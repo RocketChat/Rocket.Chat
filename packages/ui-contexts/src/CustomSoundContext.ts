@@ -1,18 +1,25 @@
 import type { ICustomSound } from '@rocket.chat/core-typings';
 import { createContext } from 'react';
 
+/** Stops the sound it was returned for; absent when there was nothing to play. */
+type StopSound = (() => void) | undefined;
+
 export type CustomSoundContextValue = {
-	play: (sound: ICustomSound['_id'], options?: { volume?: number; loop?: boolean }) => Promise<HTMLAudioElement | undefined>;
+	play: (
+		soundId: string,
+		options?: {
+			volume?: number | undefined;
+			loop?: boolean | undefined;
+		},
+	) => StopSound;
 	pause: (sound: ICustomSound['_id']) => void;
 	stop: (sound: ICustomSound['_id']) => void;
-	getList: () => ICustomSound[] | undefined;
-	isPlaying: (sound: ICustomSound['_id']) => boolean | null;
+	list: Omit<ICustomSound, '_updatedAt'>[];
 };
 
 export const CustomSoundContext = createContext<CustomSoundContextValue>({
-	play: () => new Promise(() => undefined),
+	play: () => undefined,
 	pause: () => undefined,
 	stop: () => undefined,
-	getList: () => undefined,
-	isPlaying: () => false,
+	list: [],
 });

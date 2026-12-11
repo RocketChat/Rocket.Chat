@@ -1,10 +1,12 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 
-export class Marketplace {
-	private readonly page: Page;
+import { RoutedPage } from './routed-page';
 
-	constructor(page: Page) {
-		this.page = page;
+export class Marketplace extends RoutedPage {
+	protected readonly route = '/marketplace/private';
+
+	async waitForReady(): Promise<void> {
+		await this.btnUploadPrivateApp.waitFor({ state: 'visible' });
 	}
 
 	get btnUploadPrivateApp(): Locator {
@@ -16,15 +18,11 @@ export class Marketplace {
 	}
 
 	get btnUploadPrivateAppFile(): Locator {
-		return this.page.locator('role=button[name="Browse Files"]');
+		return this.page.locator('role=button[name="Browse files"]');
 	}
 
 	get appStatusTag(): Locator {
 		return this.page.locator('[data-qa-type="app-status-tag"]');
-	}
-
-	get confirmAppUploadModalTitle(): Locator {
-		return this.page.locator('[data-qa-id="confirm-app-upload-modal-title"]');
 	}
 
 	get btnConfirmAppUploadModal(): Locator {

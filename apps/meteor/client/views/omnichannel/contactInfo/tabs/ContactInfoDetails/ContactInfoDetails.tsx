@@ -1,16 +1,16 @@
-import { Divider, Margins } from '@rocket.chat/fuselage';
+import type { ILivechatContact } from '@rocket.chat/core-typings';
+import { ContextualbarScrollableContent, InfoPanelField, InfoPanelLabel, InfoPanel } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
-import ContactInfoDetailsGroup from './ContactInfoDetailsGroup';
+import ContactInfoDetailsEntry from './ContactInfoDetailsEntry';
+import ContactInfoPhoneEntry from './ContactInfoPhoneEntry';
 import ContactManagerInfo from './ContactManagerInfo';
-import { ContextualbarScrollableContent } from '../../../../../components/Contextualbar';
 import { useFormatDate } from '../../../../../hooks/useFormatDate';
 import CustomField from '../../../components/CustomField';
-import Field from '../../../components/Field';
 import Info from '../../../components/Info';
-import Label from '../../../components/Label';
 
-type ContactInfoDetailsProps = {
+export type ContactInfoDetailsProps = {
+	contact: Pick<ILivechatContact, '_id' | 'unknown'>;
 	emails?: string[];
 	phones?: string[];
 	createdAt: string;
@@ -18,29 +18,48 @@ type ContactInfoDetailsProps = {
 	contactManager?: string;
 };
 
-const ContactInfoDetails = ({ emails, phones, createdAt, customFieldEntries, contactManager }: ContactInfoDetailsProps) => {
+const ContactInfoDetails = ({ contact, emails, phones, createdAt, customFieldEntries, contactManager }: ContactInfoDetailsProps) => {
 	const { t } = useTranslation();
 	const formatDate = useFormatDate();
 
 	return (
-		<ContextualbarScrollableContent>
-			{emails?.length ? <ContactInfoDetailsGroup type='email' label={t('Email')} values={emails} /> : null}
-			{phones?.length ? <ContactInfoDetailsGroup type='phone' label={t('Phone_number')} values={phones} /> : null}
-			{contactManager && <ContactManagerInfo userId={contactManager} />}
-			<Margins block={4}>
+		<ContextualbarScrollableContent gap={0}>
+			<InfoPanel>
+				{emails?.length ? (
+					<InfoPanelField>
+						<InfoPanelLabel id={`${contact._id}-emails`}>{t('Email')}</InfoPanelLabel>
+						<ul aria-labelledby={`${contact._id}-emails`}>
+							{emails.map((email) => (
+								<ContactInfoDetailsEntry key={email} is='li' icon='mail' value={email} />
+							))}
+						</ul>
+					</InfoPanelField>
+				) : null}
+
+				{phones?.length ? (
+					<InfoPanelField>
+						<InfoPanelLabel id={`${contact._id}-phones`}>{t('Phone')}</InfoPanelLabel>
+						<ul aria-labelledby={`${contact._id}-phones`}>
+							{phones.map((phone) => (
+								<ContactInfoPhoneEntry key={phone} is='li' contact={contact} value={phone} />
+							))}
+						</ul>
+					</InfoPanelField>
+				) : null}
+
+				{contactManager ? <ContactManagerInfo userId={contactManager} /> : null}
+
 				{createdAt && (
-					<Field>
-						<Label>{t('Created_at')}</Label>
-						<Info>{formatDate(createdAt)}</Info>
-					</Field>
+					<InfoPanelField>
+						<InfoPanelLabel id={`${contact._id}-created-at`}>{t('Created_at')}</InfoPanelLabel>
+						<Info aria-labelledby={`${contact._id}-created-at`}>{formatDate(createdAt)}</Info>
+					</InfoPanelField>
 				)}
-				{customFieldEntries.length > 0 && (
-					<>
-						<Divider mi={-24} />
-						{customFieldEntries?.map(([key, value]) => <CustomField key={key} id={key} value={value as string} />)}
-					</>
-				)}
-			</Margins>
+
+				{customFieldEntries.map(([key, value]) => (
+					<CustomField key={key} id={key} value={value as string} />
+				))}
+			</InfoPanel>
 		</ContextualbarScrollableContent>
 	);
 };

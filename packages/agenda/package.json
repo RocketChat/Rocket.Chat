@@ -1,29 +1,41 @@
 {
 	"name": "@rocket.chat/agenda",
-	"description": "Fork of https://github.com/agenda/agenda",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"private": true,
-	"dependencies": {
-		"cron": "~1.8.2",
-		"date.js": "~0.3.3",
-		"debug": "~4.3.7",
-		"human-interval": "^2.0.1",
-		"moment-timezone": "~0.5.46",
-		"mongodb": "patch:mongodb@npm%3A6.10.0#~/.yarn/patches/mongodb-npm-6.10.0-b914157c35.patch"
-	},
-	"devDependencies": {
-		"@types/debug": "^4.1.12",
-		"eslint": "~8.45.0",
-		"typescript": "~5.7.2"
-	},
-	"scripts": {
-		"lint": "eslint --ext .js,.jsx,.ts,.tsx .",
-		"lint:fix": "eslint --ext .js,.jsx,.ts,.tsx . --fix",
-		"build": "rm -rf dist && tsc -p tsconfig.json"
+	"description": "Fork of https://github.com/agenda/agenda",
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
 	},
 	"main": "./dist/index.js",
 	"typings": "./dist/index.d.ts",
 	"files": [
 		"/dist"
-	]
+	],
+	"scripts": {
+		"build": "rm -rf dist && tsc -p tsconfig.json",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
+		"lint": "yarn run -T oxlint",
+		"lint:fix": "yarn run -T oxlint --fix",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"cron": "~1.8.2",
+		"date.js": "~0.3.3",
+		"debug": "~4.3.7",
+		"human-interval": "^2.0.1",
+		"moment-timezone": "~0.5.48",
+		"mongodb": "6.16.0"
+	},
+	"devDependencies": {
+		"@types/debug": "^4.1.13",
+		"typescript": "~7.0.2"
+	},
+	"volta": {
+		"extends": "../../package.json"
+	}
 }

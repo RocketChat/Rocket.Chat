@@ -1,11 +1,12 @@
 import type { IWorkspaceInfo } from '@rocket.chat/core-typings';
-import { Box, Card, CardBody, CardCol, CardControls, CardHeader, CardTitle, Icon } from '@rocket.chat/fuselage';
+import { css } from '@rocket.chat/css-in-js';
+import { Card, CardBody, CardCol, CardControls, CardHeader, CardTitle, Icon, Text, useStyle } from '@rocket.chat/fuselage';
 import { useBreakpoints } from '@rocket.chat/fuselage-hooks';
 import type { SupportedVersions } from '@rocket.chat/server-cloud-communication';
-import { ExternalLink } from '@rocket.chat/ui-client';
+import { ExternalLink, links, useLicense, useLicenseName } from '@rocket.chat/ui-client';
 import type { LocationPathname } from '@rocket.chat/ui-contexts';
 import { useSetModal, useMediaUrl } from '@rocket.chat/ui-contexts';
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useMemo } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
@@ -16,38 +17,39 @@ import { VersionCardSkeleton } from './components/VersionCardSkeleton';
 import { VersionTag } from './components/VersionTag';
 import { getVersionStatus } from './getVersionStatus';
 import RegisterWorkspaceModal from './modals/RegisterWorkspaceModal';
+import { useExternalLink } from '../../../../hooks/useExternalLink';
 import { useFormatDate } from '../../../../hooks/useFormatDate';
-import { useLicense, useLicenseName } from '../../../../hooks/useLicense';
 import { useRegistrationStatus } from '../../../../hooks/useRegistrationStatus';
 import { isOverLicenseLimits } from '../../../../lib/utils/isOverLicenseLimits';
 
-const SUPPORT_EXTERNAL_LINK = 'https://go.rocket.chat/i/version-support';
-const RELEASES_EXTERNAL_LINK = 'https://go.rocket.chat/i/update-product';
+const SUPPORT_EXTERNAL_LINK = links.go.versionSupport;
+const RELEASES_EXTERNAL_LINK = links.go.updateProduct;
 
-type VersionCardProps = {
+export type VersionCardProps = {
 	serverInfo: IWorkspaceInfo;
 };
 
-const VersionCard = ({ serverInfo }: VersionCardProps): ReactElement => {
+const VersionCard = ({ serverInfo }: VersionCardProps) => {
 	const breakpoints = useBreakpoints();
 	const isExtraLargeOrBigger = breakpoints.includes('xl');
 
 	const getUrl = useMediaUrl();
-	const cardBackground = {
-		backgroundImage: `url(${getUrl('images/globe.png')})`,
-		backgroundRepeat: 'no-repeat',
-		backgroundPosition: isExtraLargeOrBigger ? 'right 20px center' : 'left 450px center',
-		backgroundSize: 'auto',
-	};
+	const cardBackgroundClassName = useStyle(css`
+		background-image: url(${getUrl('images/globe.png')});
+		background-repeat: no-repeat;
+		background-position: ${isExtraLargeOrBigger ? 'right 20px center' : 'left 450px center'};
+		background-size: auto;
+	`);
 
 	const setModal = useSetModal();
+	const openExternalLink = useExternalLink();
 
 	const { t } = useTranslation();
 
 	const formatDate = useFormatDate();
 
 	const { data: licenseData, isPending, refetch: refetchLicense } = useLicense({ loadValues: true });
-	const { isRegistered } = useRegistrationStatus();
+	const { isRegistered, canViewRegistrationStatus } = useRegistrationStatus();
 
 	const { license, limits } = licenseData || {};
 	const isAirgapped = license?.information?.offline;
@@ -82,7 +84,7 @@ const VersionCard = ({ serverInfo }: VersionCardProps): ReactElement => {
 				action: () => void;
 				label: ReactNode;
 		  } = useMemo(() => {
-		if (!isRegistered) {
+		if (canViewRegistrationStatus && !isRegistered) {
 			return {
 				action: () => {
 					const handleModalClose = (): void => {
@@ -98,7 +100,7 @@ const VersionCard = ({ serverInfo }: VersionCardProps): ReactElement => {
 		if (versionStatus?.label === 'outdated') {
 			return {
 				action: () => {
-					window.open(RELEASES_EXTERNAL_LINK, '_blank');
+					openExternalLink(RELEASES_EXTERNAL_LINK);
 				},
 				label: t('Update_version'),
 			};
@@ -107,7 +109,7 @@ const VersionCard = ({ serverInfo }: VersionCardProps): ReactElement => {
 		if (isOverLimits) {
 			return { path: '/admin/subscription', label: t('Manage_subscription') };
 		}
-	}, [isRegistered, versionStatus, isOverLimits, t, setModal, refetchLicense]);
+	}, [canViewRegistrationStatus, isRegistered, versionStatus, isOverLimits, t, setModal, refetchLicense, openExternalLink]);
 
 	const actionItems = useMemo(() => {
 		return (
@@ -154,39 +156,50 @@ const VersionCard = ({ serverInfo }: VersionCardProps): ReactElement => {
 						</Trans>
 					),
 				},
-				isRegistered
-					? {
-							icon: 'check',
-							label: t('Workspace_registered'),
-						}
-					: {
-							danger: true,
-							icon: 'warning',
-							label: t('Workspace_not_registered'),
-						},
+				canViewRegistrationStatus &&
+					(isRegistered
+						? {
+								icon: 'check',
+								label: t('Workspace_registered'),
+							}
+						: {
+								danger: true,
+								icon: 'warning',
+								label: t('Workspace_not_registered'),
+							}),
 			].filter(Boolean) as VersionActionItem[]
 		).sort((a) => (a.danger ? -1 : 1));
-	}, [isOverLimits, t, isAirgapped, versions, versionStatus?.label, versionStatus?.expiration, formatDate, isRegistered]);
+	}, [
+		isOverLimits,
+		t,
+		isAirgapped,
+		versions,
+		versionStatus?.label,
+		versionStatus?.expiration,
+		formatDate,
+		canViewRegistrationStatus,
+		isRegistered,
+	]);
 
 	if (isPending && !licenseData) {
 		return (
-			<Card style={{ ...cardBackground }}>
+			<Card className={cardBackgroundClassName}>
 				<VersionCardSkeleton />
 			</Card>
 		);
 	}
 
 	return (
-		<Card style={{ ...cardBackground }}>
+		<Card className={cardBackgroundClassName}>
 			<CardCol>
 				<CardHeader>
 					<CardTitle variant='h3'>{t('Version_version', { version: serverVersion })}</CardTitle>
 					{!isAirgapped && versions && <VersionTag versionStatus={versionStatus?.label} title={versionStatus.version} />}
 				</CardHeader>
 
-				<Box color='secondary-info'>
+				<Text color='secondary-info'>
 					<Icon name='rocketchat' size={16} /> {licenseName.data}
-				</Box>
+				</Text>
 			</CardCol>
 
 			<CardBody flexDirection='column'>
@@ -210,5 +223,6 @@ const decodeBase64 = (b64: string): SupportedVersions | undefined => {
 		return;
 	}
 
-	return JSON.parse(atob(bodyEncoded));
+	const versions: SupportedVersions = JSON.parse(atob(bodyEncoded));
+	return versions;
 };

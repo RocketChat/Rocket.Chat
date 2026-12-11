@@ -1,6 +1,7 @@
 import { Random } from '@rocket.chat/random';
 
-import { settingsRegistry } from '../../app/settings/server';
+import { settingsRegistry } from '.';
+import { positiveOrDisabled, notGreaterThanSetting, notLowerThanSetting } from './functions/validationRuleBuilders';
 
 export const createAccountSettings = () =>
 	settingsRegistry.addGroup('Accounts', async function () {
@@ -178,14 +179,6 @@ export const createAccountSettings = () =>
 			type: 'boolean',
 			public: true,
 		});
-		await this.add('Accounts_AllowAnonymousWrite', false, {
-			type: 'boolean',
-			public: true,
-			enableQuery: {
-				_id: 'Accounts_AllowAnonymousRead',
-				value: true,
-			},
-		});
 		await this.add('Accounts_AllowDeleteOwnAccount', false, {
 			type: 'boolean',
 			public: true,
@@ -209,6 +202,7 @@ export const createAccountSettings = () =>
 		await this.add('Accounts_AllowUserStatusMessageChange', true, {
 			type: 'boolean',
 			public: true,
+			i18nDescription: 'Accounts_AllowUserStatusMessageChange_Description',
 		});
 		await this.add('Accounts_AllowUsernameChange', true, {
 			type: 'boolean',
@@ -284,6 +278,7 @@ export const createAccountSettings = () =>
 			type: 'boolean',
 			public: true,
 			i18nLabel: 'Accounts_AllowInvisibleStatusOption',
+			i18nDescription: 'Accounts_AllowInvisibleStatusOption_Description',
 		});
 
 		await this.section('Registration', async function () {
@@ -456,6 +451,16 @@ export const createAccountSettings = () =>
 					},
 				],
 				public: true,
+			});
+			await this.add('Accounts_Default_User_Preferences_desktopNotificationVoiceCalls', true, {
+				type: 'boolean',
+				public: true,
+				i18nLabel: 'Notification_Desktop_show_voice_calls',
+			});
+			await this.add('Accounts_Default_User_Preferences_receiveReactionNotifications', true, {
+				type: 'boolean',
+				public: true,
+				i18nLabel: 'Receive_Reaction_Notifications',
 			});
 			await this.add('Accounts_Default_User_Preferences_pushNotifications', 'all', {
 				type: 'select',
@@ -700,21 +705,24 @@ export const createAccountSettings = () =>
 			});
 
 			await this.add('Accounts_Default_User_Preferences_masterVolume', 100, {
-				type: 'int',
+				type: 'range',
 				public: true,
 				i18nLabel: 'Master_volume',
+				i18nDescription: 'Master_volume_hint',
 			});
 
 			await this.add('Accounts_Default_User_Preferences_notificationsSoundVolume', 100, {
-				type: 'int',
+				type: 'range',
 				public: true,
 				i18nLabel: 'Notification_volume',
+				i18nDescription: 'Notification_volume_hint',
 			});
 
 			await this.add('Accounts_Default_User_Preferences_voipRingerVolume', 100, {
-				type: 'int',
+				type: 'range',
 				public: true,
 				i18nLabel: 'Call_ringer_volume',
+				i18nDescription: 'Call_ringer_volume_hint',
 			});
 
 			await this.add('Accounts_Default_User_Preferences_omnichannelTranscriptEmail', false, {
@@ -763,6 +771,40 @@ export const createAccountSettings = () =>
 			});
 		});
 
+		await this.section('Privacy', async function () {
+			await this.add('Accounts_UserStatus_Enabled', true, {
+				type: 'boolean',
+				public: true,
+				enterprise: true,
+				modules: ['unlimited-presence'],
+				invalidValue: true,
+				i18nDescription: 'Accounts_UserStatus_Enabled_Description',
+			});
+
+			await this.add('Accounts_StatusVisibility_Admin_Enabled', false, {
+				type: 'boolean',
+				public: true,
+				enterprise: true,
+				modules: ['unlimited-presence'],
+				invalidValue: false,
+				i18nDescription: 'Accounts_StatusVisibility_Admin_Enabled_Description',
+				enableQuery: { _id: 'Accounts_UserStatus_Enabled', value: true },
+			});
+
+			await this.add('Accounts_StatusVisibility_Enabled', false, {
+				type: 'boolean',
+				public: true,
+				enterprise: true,
+				modules: ['unlimited-presence'],
+				invalidValue: false,
+				i18nDescription: 'Accounts_StatusVisibility_Enabled_Description',
+				enableQuery: [
+					{ _id: 'Accounts_UserStatus_Enabled', value: true },
+					{ _id: 'Accounts_StatusVisibility_Admin_Enabled', value: true },
+				],
+			});
+		});
+
 		await this.section('Avatar', async function () {
 			await this.add('Accounts_AvatarResize', true, {
 				type: 'boolean',
@@ -801,7 +843,7 @@ export const createAccountSettings = () =>
 		});
 
 		await this.section('Password_Policy', async function () {
-			await this.add('Accounts_Password_Policy_Enabled', false, {
+			await this.add('Accounts_Password_Policy_Enabled', true, {
 				type: 'boolean',
 				public: true,
 			});
@@ -812,16 +854,18 @@ export const createAccountSettings = () =>
 				public: true,
 			};
 
-			await this.add('Accounts_Password_Policy_MinLength', 7, {
+			await this.add('Accounts_Password_Policy_MinLength', 14, {
 				type: 'int',
 				public: true,
 				enableQuery,
+				validation: [positiveOrDisabled(), notGreaterThanSetting('Accounts_Password_Policy_MaxLength')],
 			});
 
 			await this.add('Accounts_Password_Policy_MaxLength', -1, {
 				type: 'int',
 				public: true,
 				enableQuery,
+				validation: [positiveOrDisabled(), notLowerThanSetting('Accounts_Password_Policy_MinLength')],
 			});
 
 			await this.add('Accounts_Password_Policy_ForbidRepeatingCharacters', true, {

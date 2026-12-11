@@ -1,17 +1,23 @@
 import type { ILivechatVisitor, IOmnichannelRoom, Serialized } from '@rocket.chat/core-typings';
 import { Field, FieldLabel, FieldRow, TextInput, ButtonGroup, Button } from '@rocket.chat/fuselage';
-import { CustomFieldsForm } from '@rocket.chat/ui-client';
-import { useToastMessageDispatch, useTranslation, useEndpoint } from '@rocket.chat/ui-contexts';
+import {
+	CustomFieldsForm,
+	ContextualbarContent,
+	ContextualbarFooter,
+	ContextualbarScrollableContent,
+	FormSkeleton,
+} from '@rocket.chat/ui-client';
+import { useToastMessageDispatch, useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback } from 'react';
+import { useCallback, useId } from 'react';
 import { useController, useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
-import { hasAtLeastOnePermission } from '../../../../../../../app/authorization/client';
-import { ContextualbarFooter, ContextualbarScrollableContent } from '../../../../../../components/Contextualbar';
-import Tags from '../../../../../../components/Omnichannel/Tags';
-import { useOmnichannelPriorities } from '../../../../../../omnichannel/hooks/useOmnichannelPriorities';
+import { hasAtLeastOnePermission } from '../../../../../../lib/authorization';
+import { roomsQueryKeys } from '../../../../../../lib/queryKeys';
 import { SlaPoliciesSelect, PrioritiesSelect } from '../../../../additionalForms';
-import { FormSkeleton } from '../../../components/FormSkeleton';
+import Tags from '../../../../components/Tags';
+import { useOmnichannelPriorities } from '../../../../hooks/useOmnichannelPriorities';
 import { useCustomFieldsMetadata } from '../../../hooks/useCustomFieldsMetadata';
 import { useSlaPolicies } from '../../../hooks/useSlaPolicies';
 
@@ -23,7 +29,7 @@ type RoomEditFormData = {
 	priorityId: string;
 };
 
-type RoomEditProps = {
+export type RoomEditProps = {
 	room: Serialized<IOmnichannelRoom>;
 	visitor: Serialized<ILivechatVisitor>;
 	reload?: () => void;
@@ -51,7 +57,7 @@ const getInitialValuesRoom = (room: Serialized<IOmnichannelRoom>): RoomEditFormD
 };
 
 function RoomEdit({ room, visitor, reload, reloadInfo, onClose }: RoomEditProps) {
-	const t = useTranslation();
+	const { t } = useTranslation();
 	const dispatchToastMessage = useToastMessageDispatch();
 	const queryClient = useQueryClient();
 	const canViewCustomFields = hasAtLeastOnePermission(['view-livechat-room-customfields', 'edit-livechat-room-customfields']);
@@ -102,9 +108,7 @@ function RoomEdit({ room, visitor, reload, reloadInfo, onClose }: RoomEditProps)
 
 			try {
 				await saveRoom({ guestData, roomData });
-				await queryClient.invalidateQueries({
-					queryKey: ['/v1/rooms.info', room._id],
-				});
+				await queryClient.invalidateQueries({ queryKey: roomsQueryKeys.info(room._id) });
 
 				dispatchToastMessage({ type: 'success', message: t('Saved') });
 				reload?.();
@@ -117,11 +121,15 @@ function RoomEdit({ room, visitor, reload, reloadInfo, onClose }: RoomEditProps)
 		[dispatchToastMessage, isFormValid, onClose, queryClient, reload, reloadInfo, room._id, saveRoom, t, visitor._id],
 	);
 
+	const topicField = useId();
+
+	// TODO: this loading should be checked in the `RoomEditWithData`
+	// This component should not have logical data
 	if (isCustomFieldsLoading || isSlaPoliciesLoading || isPrioritiesLoading) {
 		return (
-			<ContextualbarScrollableContent>
+			<ContextualbarContent>
 				<FormSkeleton />
-			</ContextualbarScrollableContent>
+			</ContextualbarContent>
 		);
 	}
 
@@ -133,9 +141,9 @@ function RoomEdit({ room, visitor, reload, reloadInfo, onClose }: RoomEditProps)
 				)}
 
 				<Field>
-					<FieldLabel>{t('Topic')}</FieldLabel>
+					<FieldLabel htmlFor={topicField}>{t('Topic')}</FieldLabel>
 					<FieldRow>
-						<TextInput {...register('topic')} flexGrow={1} />
+						<TextInput {...register('topic')} id={topicField} />
 					</FieldRow>
 				</Field>
 
@@ -153,18 +161,9 @@ function RoomEdit({ room, visitor, reload, reloadInfo, onClose }: RoomEditProps)
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>
 				<ButtonGroup stretch>
-					<Button flexGrow={1} onClick={onClose}>
-						{t('Cancel')}
-					</Button>
+					<Button onClick={onClose}>{t('Cancel')}</Button>
 
-					<Button
-						mie='none'
-						flexGrow={1}
-						onClick={handleSubmit(handleSave)}
-						loading={isSubmitting}
-						disabled={!isFormValid || !isFormDirty}
-						primary
-					>
+					<Button onClick={handleSubmit(handleSave)} loading={isSubmitting} disabled={!isFormValid || !isFormDirty} variant='primary'>
 						{t('Save')}
 					</Button>
 				</ButtonGroup>
