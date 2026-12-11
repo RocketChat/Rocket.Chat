@@ -38,7 +38,7 @@
 		"mem": "^8.1.1",
 		"moment-timezone": "^0.5.48",
 		"mongo-message-queue": "^1.1.0",
-		"mongodb": "6.16.0",
+		"mongodb": "7.9.0",
 		"pino": "10.3.1"
 	},
 	"devDependencies": {
