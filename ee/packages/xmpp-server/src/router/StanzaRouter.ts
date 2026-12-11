@@ -3,7 +3,7 @@ import type Element from 'ltx/lib/Element';
 
 import type { ResolvedXMPPServerConfig } from '../config';
 import type { XMPPServerEventMap } from '../events';
-import { getSubscriptionType, parseAvailabilityPresence, parseChatMessage } from '../handlers/parse';
+import { getSubscriptionType, parseAvailabilityPresence, parseChatMessage, parseChatStateMessage } from '../handlers/parse';
 import { buildDiscoReply } from '../iq/disco';
 import type { DiscoItemsProvider, MucRoomDescriber } from '../iq/disco';
 import { buildPingReply, isPing } from '../iq/ping';
@@ -61,11 +61,18 @@ export class StanzaRouter {
 
 	private handleMessage(stanza: Element): void {
 		const message = parseChatMessage(stanza);
-		if (!message) {
-			this.logger.debug({ id: stanza.attrs.id }, 'Ignoring non-chat or bodyless message');
+		if (message) {
+			this.deps.events.emit('message.received', message);
 			return;
 		}
-		this.deps.events.emit('message.received', message);
+
+		const chatState = parseChatStateMessage(stanza);
+		if (chatState) {
+			this.deps.events.emit('message.chatState', chatState);
+			return;
+		}
+
+		this.logger.debug({ id: stanza.attrs.id }, 'Ignoring message that is neither a chat message nor a chat state');
 	}
 
 	private handlePresence(stanza: Element): void {
