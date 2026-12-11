@@ -83,7 +83,8 @@ it('ends the capture at once when stopped during a start, and withdraws what tha
 	await Promise.all([started, stopped]);
 
 	expect(participant.unpublishTrack.mock.calls).toEqual([[video], [audio]]);
-	expect(participant.setScreenShareEnabled).toHaveBeenCalledWith(false);
+	// Whatever is shared by now may be a share started since, which this stop was not asked to end.
+	expect(participant.setScreenShareEnabled).not.toHaveBeenCalled();
 });
 
 it('stops a share that has finished starting', async () => {

@@ -44,7 +44,8 @@ export const startScreenShare = (participant: ScreenSharer): Promise<void> => {
 
 /**
  * Stops sharing the screen and its audio. During a start still under way the capture ends at once, and what that
- * start publishes is withdrawn when it finishes, so none of it outlives the stop.
+ * start publishes is withdrawn when it finishes, so none of it outlives the stop. Only that start's own tracks are
+ * withdrawn: a share started while they are on their way out is left alone.
  */
 export const stopScreenShare = async (participant: ScreenSharer & Pick<LocalParticipant, 'setScreenShareEnabled'>): Promise<void> => {
 	const start = starting.get(participant);
@@ -52,6 +53,7 @@ export const stopScreenShare = async (participant: ScreenSharer & Pick<LocalPart
 		start.tracks.forEach((track) => track.stop());
 		await start.done.catch(() => undefined);
 		await withdraw(participant, start.tracks);
+		return;
 	}
 	await participant.setScreenShareEnabled(false);
 };
