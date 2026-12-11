@@ -4,13 +4,24 @@ import type { StepperSize } from './Stepper.contract';
 
 export type { StepperSize };
 
+/** How the focus moves to a part: with `preventScroll`, the page doesn't scroll to it. */
+export type StepperFocusOptions = {
+	preventScroll?: boolean;
+};
+
 /** A button of the stepper, as the group finds the one to hand the focus to. */
 export type StepperButtonEntry = {
 	/** The segment the button sits in. */
 	index: number;
 	disabled: boolean;
 	/** Moves the focus to the button; false when the button has no element to focus yet. */
-	focus(): boolean;
+	focus(options?: StepperFocusOptions): boolean;
+};
+
+/** What the control that holds a stepper, such as `StepperCollapsed`, can ask of it. */
+export type StepperHandle = {
+	/** Moves the focus to the last enabled button of the group; false when none can take it. */
+	focusLast(options?: StepperFocusOptions): boolean;
 };
 
 export type StepperContextValue = {
@@ -38,6 +49,9 @@ export const StepperContext = createContext<StepperContextValue>({
 	handOffFocus: () => undefined,
 	claimFocus: () => undefined,
 });
+
+/** Hands the control that holds a stepper the stepper's handle; the returned function withdraws it. */
+export const StepperHolderContext = createContext<(stepper: StepperHandle) => () => void>(() => () => undefined);
 
 /** The index of the segment a part of the stepper sits in. */
 export const StepperSegmentContext = createContext(0);
