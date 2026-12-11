@@ -99,10 +99,11 @@ history in Rocket.Chat and lets remote users join with nothing but a room addres
 - **R20** Banning a member on the Rocket.Chat side removes them if they are an occupant, from
   every nick as in R9 (XEP-0045 §9.1): a remote member receives their own `unavailable`
   presence with status codes 301 and 110 and affiliation `outcast`, and the remaining remote
-  occupants receive it with 301, for a local member as for a remote one. A message a remote
-  member sends before the removal reaches the room is not stored, nor is a correction
-  applied, and their banned subscription outlives their leaving, so R4 keeps refusing them
-  with `forbidden`, a join of theirs still being admitted when the ban arrives included.
+  occupants receive it with 301, for a local member as for a remote one. A message or
+  correction the room accepts from a remote member after the ban, before their removal
+  reaches it, is neither stored nor applied, and their banned subscription outlives their
+  leaving, so R4 keeps refusing them with `forbidden`, a join of theirs still being admitted
+  when the ban arrives included.
 - **R10** Removing or a leave by a local member broadcasts their `unavailable` presence to
   remote occupants.
 - **R16** A local member added to the room by a local user, or joining it in Rocket.Chat,
