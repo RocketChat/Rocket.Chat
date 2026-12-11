@@ -653,3 +653,145 @@ it('should list only the rooms whose name matches the filter, expanding collapse
 	expect(result.current.groups.map((group) => group.collapsed)).toEqual([false, false]);
 	expect(roomListOf(result.current.groups)).toEqual([supportChannel, supportDirect, supportByUsername]);
 });
+
+describe('the room list filters', () => {
+	const DAY = 24 * 60 * 60 * 1000;
+
+	const room = (t: 'c' | 'd', name: string, overrides: Partial<SubscriptionWithRoom> = {}) =>
+		({
+			...createFakeSubscription({ t, name, fname: name, ...emptyUnread, lm: new Date(), ...overrides }),
+			...createFakeRoom({ t, name, fname: name }),
+		}) as unknown as SubscriptionWithRoom;
+
+	const unreadChannel = room('c', 'unread-channel', { unread: 2 });
+	const mentionChannel = room('c', 'mention-channel', { unread: 1, userMentions: 1 });
+	const everyoneChannel = room('c', 'everyone-channel', { unread: 1, groupMentions: 1 });
+	const threadMentionDirect = room('d', 'thread-mention-direct', { tunread: ['t1'], tunreadUser: ['t1'] });
+	const draftDirect = room('d', 'draft-direct', { draft: 'hello' });
+	// Dormant long enough for any activity filter to leave it out.
+	const threadDraftChannel = room('c', 'thread-draft-channel', { threadDrafts: { t1: 'reply' }, lm: new Date(Date.now() - 40 * DAY) });
+	const quietChannel = room('c', 'quiet-channel');
+	const quietDirect = room('d', 'quiet-direct');
+
+	const rooms = [
+		unreadChannel,
+		mentionChannel,
+		everyoneChannel,
+		threadMentionDirect,
+		draftDirect,
+		threadDraftChannel,
+		quietChannel,
+		quietDirect,
+	];
+
+	const renderFiltered = (
+		options: Parameters<typeof useRoomList>[0],
+		settings: Parameters<typeof getWrapperSettings>[0] = {},
+	): ReturnType<typeof renderHook<ReturnType<typeof useRoomList>, unknown>> =>
+		renderHook(() => useRoomList({ collapsedGroups: [], ...options }), {
+			wrapper: getWrapperSettings({ sidebarGroupByType: true, isDiscussionEnabled: true, rooms, ...settings }).build(),
+		});
+
+	// Sorted, so the assertions do not depend on the sidebar sort preference.
+	const namesOf = (groups: SidebarRoomListGroup[], key: string) =>
+		groups
+			.find((group) => group.key === key)
+			?.rooms.map((listed) => listed.name)
+			.sort();
+
+	// The groups settle a moment after the options change; "Discussions" tells the preferences have arrived.
+	const settled = async (result: { current: ReturnType<typeof useRoomList> }, filter?: 'unread' | 'mentions' | 'drafts') =>
+		waitFor(() => {
+			expect(result.current.groupKeys).toContain('Discussions');
+			expect(result.current.filter).toBe(filter);
+		});
+
+	it('lists every room and counts what each filter would keep while none is on', async () => {
+		const { result } = renderFiltered({});
+
+		await settled(result);
+		expect(result.current.filtering).toBe(false);
+		expect(roomListOf(result.current.groups)).toHaveLength(rooms.length);
+		expect(result.current.filterCounts).toEqual({ unread: 4, mentions: 2, drafts: 2 });
+	});
+
+	it('lists only the unread rooms, leaving out the groups without one', async () => {
+		const { result } = renderFiltered({ filter: 'unread' });
+
+		await settled(result, 'unread');
+		expect(result.current.filtering).toBe(true);
+		expect(groupsListOf(result.current.groups)).toEqual(['Channels', 'Direct_Messages']);
+		expect(namesOf(result.current.groups, 'Channels')).toEqual(['everyone-channel', 'mention-channel', 'unread-channel']);
+		expect(namesOf(result.current.groups, 'Direct_Messages')).toEqual(['thread-mention-direct']);
+	});
+
+	it('lists only the rooms that mention the user by name, in the room or in a thread', async () => {
+		const { result } = renderFiltered({ filter: 'mentions' });
+
+		await settled(result, 'mentions');
+		expect(namesOf(result.current.groups, 'Channels')).toEqual(['mention-channel']);
+		expect(namesOf(result.current.groups, 'Direct_Messages')).toEqual(['thread-mention-direct']);
+	});
+
+	it('lists only the rooms holding a draft, their own or a thread’s', async () => {
+		const { result } = renderFiltered({ filter: 'drafts' });
+
+		await settled(result, 'drafts');
+		expect(namesOf(result.current.groups, 'Channels')).toEqual(['thread-draft-channel']);
+		expect(namesOf(result.current.groups, 'Direct_Messages')).toEqual(['draft-direct']);
+	});
+
+	it('keeps counting what the other filters hold while one is on', async () => {
+		const { result } = renderFiltered({ filter: 'drafts' });
+
+		await settled(result, 'drafts');
+		expect(result.current.filterCounts).toEqual({ unread: 4, mentions: 2, drafts: 2 });
+	});
+
+	it('expands collapsed groups, as a search does', async () => {
+		const { result } = renderFiltered({ filter: 'unread', collapsedGroups: ['Channels', 'Direct_Messages'] });
+
+		await settled(result, 'unread');
+		expect(result.current.groups.map((group) => group.collapsed)).toEqual([false, false]);
+		expect(roomListOf(result.current.groups)).toHaveLength(4);
+	});
+
+	it('lifts the activity filter, so a draft in a dormant room is still found', async () => {
+		const settings = {
+			isEnterprise: true,
+			sidebarCategories: [{ _id: 'Channels', name: 'Channels', default: true, activityFilterHours: 24 }],
+		};
+		const { result, rerender } = renderHook(({ filter }: { filter?: 'drafts' }) => useRoomList({ collapsedGroups: [], filter }), {
+			wrapper: getWrapperSettings({ sidebarGroupByType: true, isDiscussionEnabled: true, rooms, ...settings }).build(),
+			initialProps: {},
+		});
+
+		const channelsOf = () => result.current.groups.find((group) => group.key === 'Channels');
+
+		await waitFor(() => expect(channelsOf()?.activityFilterHours).toBe(24));
+		expect(namesOf(result.current.groups, 'Channels')).not.toContain('thread-draft-channel');
+
+		rerender({ filter: 'drafts' });
+
+		await settled(result, 'drafts');
+		expect(channelsOf()?.activityFilterHours).toBeUndefined();
+		expect(namesOf(result.current.groups, 'Channels')).toEqual(['thread-draft-channel']);
+	});
+
+	it('narrows a search by name further', async () => {
+		const { result } = renderFiltered({ filter: 'unread', filterText: 'mention' });
+
+		await settled(result, 'unread');
+		expect(roomListOf(result.current.groups).map((listed) => listed.name)).toEqual(['mention-channel', 'thread-mention-direct']);
+		// The counts follow the search, so a pill never promises more than pressing it would list.
+		expect(result.current.filterCounts).toEqual({ unread: 2, mentions: 2, drafts: 0 });
+	});
+
+	it('lists nothing at all when no room matches', async () => {
+		const { result } = renderFiltered({ filter: 'mentions' }, { rooms: [quietChannel, quietDirect] });
+
+		await settled(result, 'mentions');
+		expect(result.current.groups).toEqual([]);
+		expect(result.current.filterCounts).toEqual({ unread: 0, mentions: 0, drafts: 0 });
+	});
+});

@@ -72,7 +72,7 @@ const Inbox = () => {
 					aria-label={t('Search_rooms')}
 				/>
 			)}
-			<SidebarRoomList filterText={filterText} />
+			<SidebarRoomList filterText={filterText} filters />
 		</>
 	);
 };

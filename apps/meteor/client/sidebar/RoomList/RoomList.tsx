@@ -2,13 +2,15 @@ import { Box } from '@rocket.chat/fuselage';
 import { GenericNoResults, useMergedRefsV2, useShortTimeAgo } from '@rocket.chat/ui-client';
 import { useUserPreference, useUserId } from '@rocket.chat/ui-contexts';
 import type { ReactNode } from 'react';
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { VisuallyHidden } from 'react-aria';
 import { useTranslation } from 'react-i18next';
 import type { VirtualizerHandle } from 'virtua';
 
 import MoreUnreadsBubble from './MoreUnreadsBubble';
 import RoomListCollapser from './RoomListCollapser';
+import RoomListFilterEmpty from './RoomListFilterEmpty';
+import RoomListFilters from './RoomListFilters';
 import RoomListRow from './RoomListRow';
 import RoomListRowWrapper from './RoomListRowWrapper';
 import RoomListWrapper from './RoomListWrapper';
@@ -23,7 +25,9 @@ import { useOffscreenUnreads } from '../hooks/useOffscreenUnreads';
 import { usePreventDefault } from '../hooks/usePreventDefault';
 import { useRingingCalls } from '../hooks/useRingingCalls';
 import { useRoomList } from '../hooks/useRoomList';
+import { useRoomListFilterAnnouncement } from '../hooks/useRoomListFilterAnnouncement';
 import { useShortcutOpenMenu } from '../hooks/useShortcutOpenMenu';
+import type { RoomListFilter } from '../lib/roomListFilters';
 
 const canMoveGroup = (groups: { key: string }[], index: number, direction: 'up' | 'down'): boolean => {
 	if (SIDEBAR_DYNAMIC_GROUP_KEYS.includes(groups[index].key)) return false;
@@ -45,23 +49,42 @@ type RoomListProps = {
 	filterText?: string;
 	categories?: readonly string[];
 	empty?: ReactNode;
+	/** Shows the pills that narrow the list to the unread rooms, the mentions or the drafts. */
+	filters?: boolean;
 };
 
-const RoomList = ({ filterText = '', categories, empty }: RoomListProps) => {
+const RoomList = ({ filterText = '', categories, empty, filters = false }: RoomListProps) => {
 	const { t } = useTranslation();
 	const userId = useUserId();
 	const isAnonymous = !userId;
 
 	const { collapsedGroups, handleClick } = useCollapsedGroups();
 	const { liftedFilters, toggleLifted, dropLifted } = useLiftedActivityFilters();
-	const { groups, groupKeys, filtering } = useRoomList({ collapsedGroups, liftedFilters, filterText, categories });
+	// A visitor reading without an account has nothing unread, no mention and no draft to look for.
+	const showFilters = filters && !isAnonymous;
+	// The filter lasts while the list is on screen: it is a way of looking at the list, not a setting.
+	const [chosenFilter, setChosenFilter] = useState<RoomListFilter>();
+	const {
+		groups,
+		groupKeys,
+		filtering,
+		filter: appliedFilter,
+		filterCounts,
+	} = useRoomList({ collapsedGroups, liftedFilters, filterText, filter: showFilters ? chosenFilter : undefined, categories });
 	const { announcement, announceActivityFilter } = useActivityFilterAnnouncement(groups);
+	const { announcement: filterAnnouncement, announceFilter } = useRoomListFilterAnnouncement(appliedFilter, groups);
 	const moveCategory = useMoveCategoryPosition();
 
 	// A window chosen from the menu applies right away, even if the previous one was lifted, and is announced.
 	const chooseActivityFilter = (groupKey: string, activityFilterHours: number | undefined) => {
 		dropLifted(groupKey);
 		announceActivityFilter(groupKey, activityFilterHours);
+	};
+	// Pressing the filter in effect lists every room again.
+	const toggleFilter = (filter: RoomListFilter) => {
+		const next = chosenFilter === filter ? undefined : filter;
+		setChosenFilter(next);
+		announceFilter(next);
 	};
 	const virtualizerRef = useRef<VirtualizerHandle>(null);
 	const { previousUnread, nextUnread, handleRangeChange } = useOffscreenUnreads({ groups });
@@ -104,59 +127,76 @@ const RoomList = ({ filterText = '', categories, empty }: RoomListProps) => {
 
 	const isGroupDragged = (groupKey: string) => dragSource?.kind === 'group' && dragSource.key === groupKey;
 
-	if (filtering && groups.length === 0) {
-		return <GenericNoResults />;
-	}
+	const content = (() => {
+		if (filtering && groups.length === 0) {
+			// A search that finds nothing says so, filter or not; a filter alone says what it looks for.
+			return appliedFilter && !filterText.trim() ? <RoomListFilterEmpty filter={appliedFilter} /> : <GenericNoResults />;
+		}
 
-	if (empty && groups.length === 0) {
-		return empty;
+		if (empty && groups.length === 0) {
+			return empty;
+		}
+
+		return (
+			<Box position='relative' overflow='hidden' height='full' ref={ref}>
+				<SidebarVirtualList
+					ref={virtualizerRef}
+					groups={virtualGroups}
+					as={RoomListWrapper}
+					bufferSize={bufferSize}
+					onRangeChange={handleRangeChange}
+					getItemKey={(item) => item._id}
+					renderGroup={(group, index) => (
+						<RoomListCollapser
+							data-drag-key={group.key}
+							data-drag-kind='group'
+							data-drag-group={group.key}
+							dragging={isGroupDragged(group.key)}
+							group={group}
+							canMoveUp={!filtering && canMoveGroup(groups, index, 'up')}
+							canMoveDown={!filtering && canMoveGroup(groups, index, 'down')}
+							onMoveUp={() => moveCategory(groupKeys, group.key, 'up')}
+							onMoveDown={() => moveCategory(groupKeys, group.key, 'down')}
+							onToggleInactive={() => group.activityFilterHours && toggleLifted(group.key, group.activityFilterHours)}
+							onActivityFilterChange={(activityFilterHours) => chooseActivityFilter(group.key, activityFilterHours)}
+							noncollapsible={filtering}
+							onClick={() => handleClick(group.key)}
+						/>
+					)}
+					renderItem={(item, _itemIndex, group, _groupIndex, rowIndex) => (
+						<RoomListRowWrapper data-index={rowIndex} data-drag-key={item.rid} data-drag-kind='item' data-drag-group={group.key}>
+							<RoomListRow
+								data={itemData}
+								item={item}
+								videoConfActions={ringingCalls.get(item.rid)}
+								dragging={isGroupDragged(group.key) || (dragSource?.kind === 'item' && dragSource.key === item.rid)}
+							/>
+						</RoomListRowWrapper>
+					)}
+				/>
+				{previousUnread && (
+					<MoreUnreadsBubble direction='up' mention={previousUnread.mention} onClick={() => scrollToUnread(previousUnread.index)} />
+				)}
+				{nextUnread && <MoreUnreadsBubble direction='down' mention={nextUnread.mention} onClick={() => scrollToUnread(nextUnread.index)} />}
+				<VisuallyHidden elementType='div' role='status' aria-live='polite'>
+					{announcement}
+				</VisuallyHidden>
+			</Box>
+		);
+	})();
+
+	if (!showFilters) {
+		return content;
 	}
 
 	return (
-		<Box position='relative' overflow='hidden' height='full' ref={ref}>
-			<SidebarVirtualList
-				ref={virtualizerRef}
-				groups={virtualGroups}
-				as={RoomListWrapper}
-				bufferSize={bufferSize}
-				onRangeChange={handleRangeChange}
-				getItemKey={(item) => item._id}
-				renderGroup={(group, index) => (
-					<RoomListCollapser
-						data-drag-key={group.key}
-						data-drag-kind='group'
-						data-drag-group={group.key}
-						dragging={isGroupDragged(group.key)}
-						group={group}
-						canMoveUp={!filtering && canMoveGroup(groups, index, 'up')}
-						canMoveDown={!filtering && canMoveGroup(groups, index, 'down')}
-						onMoveUp={() => moveCategory(groupKeys, group.key, 'up')}
-						onMoveDown={() => moveCategory(groupKeys, group.key, 'down')}
-						onToggleInactive={() => group.activityFilterHours && toggleLifted(group.key, group.activityFilterHours)}
-						onActivityFilterChange={(activityFilterHours) => chooseActivityFilter(group.key, activityFilterHours)}
-						noncollapsible={filtering}
-						onClick={() => handleClick(group.key)}
-					/>
-				)}
-				renderItem={(item, _itemIndex, group, _groupIndex, rowIndex) => (
-					<RoomListRowWrapper data-index={rowIndex} data-drag-key={item.rid} data-drag-kind='item' data-drag-group={group.key}>
-						<RoomListRow
-							data={itemData}
-							item={item}
-							videoConfActions={ringingCalls.get(item.rid)}
-							dragging={isGroupDragged(group.key) || (dragSource?.kind === 'item' && dragSource.key === item.rid)}
-						/>
-					</RoomListRowWrapper>
-				)}
-			/>
-			{previousUnread && (
-				<MoreUnreadsBubble direction='up' mention={previousUnread.mention} onClick={() => scrollToUnread(previousUnread.index)} />
-			)}
-			{nextUnread && <MoreUnreadsBubble direction='down' mention={nextUnread.mention} onClick={() => scrollToUnread(nextUnread.index)} />}
+		<>
+			<RoomListFilters filter={chosenFilter} counts={filterCounts} onToggle={toggleFilter} />
+			{content}
 			<VisuallyHidden elementType='div' role='status' aria-live='polite'>
-				{announcement}
+				{filterAnnouncement}
 			</VisuallyHidden>
-		</Box>
+		</>
 	);
 };
 

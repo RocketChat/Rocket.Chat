@@ -86,7 +86,13 @@ const generate = () => {
 		pill: { borderRadius: radius('full') },
 	};
 
-	const scales = { medium: fontScale('c2'), large: fontScale('p2b') };
+	// The type scale has a regular weight at the medium and large sizes only; the default size is always bold
+	const scales = {
+		'medium': fontScale('c2'),
+		'large': fontScale('p2b'),
+		'medium-regular': fontScale('c1'),
+		'large-regular': fontScale('p2'),
+	};
 
 	const inner: Record<string, Value> = {
 		render: 'span',

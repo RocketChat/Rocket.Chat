@@ -4978,6 +4978,7 @@
   "No_results_found_for": "No results found for:",
   "No_rooms": "No rooms",
   "No_rooms_description": "@{username}, @all, @here  mentions and highlighted words will appear here.",
+  "No_rooms_with_mentions_description": "Rooms with messages that mention you will appear here.",
   "No_SLA_policies_yet": "No SLA policies yet",
   "No_SLA_policies_yet_description": "Use SLA policies to change the order of omnichannel queues based on estimated wait time.",
   "No_snippet_messages": "No snippet",
@@ -4994,6 +4995,8 @@
   "No_triggers_yet_description": "Triggers are events that cause the live chat widget to open and send messages automatically.",
   "No_units_yet": "No units yet",
   "No_units_yet_description": "Use units to group departments and manage them better.",
+  "No_unread_rooms": "No unread rooms",
+  "No_unread_rooms_description": "Rooms with unread messages will appear here.",
   "No_user_reports": "No user reports",
   "No_user_status_settings": "No managed users",
   "No_user_status_settings_description": "Users with individually-managed status settings will appear here.",
@@ -6045,6 +6048,8 @@
   "room_disallowed_reacting": "Room disallowed reacting by {{user_by}}",
   "room_disallowed_reactions": "disallowed reactions",
   "Room_Edit": "Room edit",
+  "Room_filter_cleared": "Filter cleared",
+  "Room_filters": "Room filters",
   "Room_has_been_archived": "Room has been archived",
   "Room_has_been_converted": "Room has been converted",
   "Room_has_been_created": "Room has been created",
@@ -6084,6 +6089,18 @@
   "Room_uploaded_file_list_empty": "No files available.",
   "Rooms": "Rooms",
   "Rooms_added_successfully": "Rooms added successfully",
+  "Rooms_listed_unread": {
+    "one": "{{count}} unread room listed",
+    "other": "{{count}} unread rooms listed"
+  },
+  "Rooms_listed_with_drafts": {
+    "one": "{{count}} room with drafts listed",
+    "other": "{{count}} rooms with drafts listed"
+  },
+  "Rooms_listed_with_mentions": {
+    "one": "{{count}} room with mentions listed",
+    "other": "{{count}} rooms with mentions listed"
+  },
   "Root": "Root",
   "Routing": "Routing",
   "Run_only_once_for_each_visitor": "Run only once for each visitor",

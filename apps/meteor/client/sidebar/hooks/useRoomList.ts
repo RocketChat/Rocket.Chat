@@ -15,6 +15,8 @@ import { useQueuedInquiries } from '../../views/omnichannel/hooks/useQueuedInqui
 import { HOUR, useActivityFilterClock, useActivityFilterHours } from '../categories/hooks/useActivityFilter';
 import { useToggleUnreads } from '../categories/hooks/useToggleUnreads';
 import { useUserSidebarCategories } from '../categories/hooks/useUserSidebarCategories';
+import type { RoomListFilter, RoomListFilterCounts } from '../lib/roomListFilters';
+import { ROOM_LIST_FILTERS, emptyRoomListFilterCounts, matchesRoomListFilter } from '../lib/roomListFilters';
 import type { GroupUnreadInfo } from '../lib/unreadRooms';
 import { buildUnreadInfo, emptyUnreadInfo, isUnreadRoom } from '../lib/unreadRooms';
 
@@ -42,7 +44,12 @@ export type SidebarRoomListGroup = {
 type useRoomListReturnType = {
 	groups: SidebarRoomListGroup[];
 	groupKeys: string[];
+	/** True while a search by name or a filter narrows the list: only what matches is listed, whatever is collapsed. */
 	filtering: boolean;
+	/** The filter the groups reflect, which trails the one asked for by the settling period. */
+	filter?: RoomListFilter;
+	/** How many of the listed rooms each filter keeps, whichever is on. */
+	filterCounts: RoomListFilterCounts;
 	groupsCount: number[];
 	totalCount: number;
 };
@@ -64,12 +71,15 @@ export const useRoomList = ({
 	collapsedGroups,
 	liftedFilters,
 	filterText = '',
+	filter,
 	categories,
 }: {
 	collapsedGroups?: string[];
 	/** The groups showing their inactive rooms this session, each at the window it was lifted at. */
 	liftedFilters?: LiftedActivityFilters;
 	filterText?: string;
+	/** Lists only the rooms that are unread, that mention the user or that hold a draft. */
+	filter?: RoomListFilter;
 	categories?: readonly string[];
 }): useRoomListReturnType => {
 	const showOmnichannel = useOmnichannelEnabled();
@@ -102,10 +112,20 @@ export const useRoomList = ({
 
 	const queue = inquiries.enabled ? inquiries.queue : emptyQueue;
 
-	const { groups, groupKeys, filtering } = useDebouncedValue(
+	const {
+		groups,
+		groupKeys,
+		filtering,
+		filter: appliedFilter,
+		filterCounts,
+	} = useDebouncedValue(
 		useMemo(() => {
 			const text = filterText.trim().toLocaleLowerCase();
-			const activeCollapsedGroups = text ? undefined : collapsedGroups;
+			// A search by name and a filter both list every match, so while either is on the collapsed state and
+			// the activity filter are lifted and the groups left with nothing are dropped.
+			const narrowing = Boolean(text) || Boolean(filter);
+			const activeCollapsedGroups = narrowing ? undefined : collapsedGroups;
+			const filterCounts = emptyRoomListFilterCounts();
 			const isCollapsed = (key: string) => activeCollapsedGroups?.includes(key) ?? false;
 
 			const unfilteredGroups = new Map<string, Set<SubscriptionWithRoom>>();
@@ -135,11 +155,24 @@ export const useRoomList = ({
 					return;
 				}
 
+				// Counted before the filter in effect drops the room, so the other filters keep saying what they hold.
+				ROOM_LIST_FILTERS.forEach((key) => {
+					if (matchesRoomListFilter(room, key)) {
+						filterCounts[key] += 1;
+					}
+				});
+
+				if (filter && !matchesRoomListFilter(room, filter)) {
+					return;
+				}
+
 				targetGroup.add(room);
 			});
 
 			if (unfilteredGroups.has('Incoming_Livechats')) {
-				const matchingQueue = text ? queue.filter((inquiry) => matchesFilter(inquiry, text)) : queue;
+				// A queued chat is not a room of the user's yet: it has nothing unread, no mention and no draft.
+				const listedQueue = filter ? emptyQueue : queue;
+				const matchingQueue = text ? listedQueue.filter((inquiry) => matchesFilter(inquiry, text)) : listedQueue;
 				unfilteredGroups.set('Incoming_Livechats', new Set(matchingQueue) as unknown as Set<SubscriptionWithRoom>);
 			}
 
@@ -154,9 +187,7 @@ export const useRoomList = ({
 				const hasUnreadOptions = key !== 'Unread';
 				const showUnreads = hasUnreadOptions && Boolean(category ? category.showUnreads : isShowUnreads(key));
 				const keepUnreadsOnTop = hasUnreadOptions && Boolean(category ? category.keepUnreadsOnTop : isKeepUnreadsOnTop(key));
-				// A search by name lists every match, so while there is one the activity filter is lifted along
-				// with the collapsed state.
-				const activityFilterHours = text ? undefined : getActivityFilterHours(key);
+				const activityFilterHours = narrowing ? undefined : getActivityFilterHours(key);
 				const showingInactive = activityFilterHours !== undefined && liftedFilters?.[key] === activityFilterHours;
 				const allRooms = [...set];
 				// A collapsed group still shows the room currently open, so the user can locate themselves in the
@@ -215,9 +246,11 @@ export const useRoomList = ({
 			const groups = filterGroupVisibility(unfilteredGroups, makeGroup);
 
 			return {
-				groups: text ? groups.filter((group) => group.rooms.length > 0) : groups,
+				groups: narrowing ? groups.filter((group) => group.rooms.length > 0) : groups,
 				groupKeys: groups.map((group) => group.key),
-				filtering: Boolean(text),
+				filtering: narrowing,
+				filter,
+				filterCounts,
 			};
 		}, [
 			categoryList,
@@ -234,6 +267,7 @@ export const useRoomList = ({
 			now,
 			openedRoom,
 			filterText,
+			filter,
 		]),
 		50,
 	);
@@ -246,6 +280,8 @@ export const useRoomList = ({
 		groups,
 		groupKeys,
 		filtering,
+		filter: appliedFilter,
+		filterCounts,
 		groupsCount,
 		totalCount: useMemo(() => groupsCount.reduce((acc, count) => acc + count, 0), [groupsCount]),
 	};
