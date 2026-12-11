@@ -229,4 +229,28 @@ describe('useNewCallMessages', () => {
 
 		expect(listener).not.toHaveBeenCalled();
 	});
+
+	// Opening the chat clears the previews, and a message that was still decrypting then must not come back in the next ones.
+	it('hands a message still decrypting to no listener added after the one it arrived for left', async () => {
+		const { result, listener, off, emit } = render(joinedAt);
+		let finishDecrypting: (() => void) | undefined;
+		decryptMessage.mockImplementation(
+			(message) =>
+				new Promise((resolve) => {
+					finishDecrypting = () => resolve({ ...message, e2e: 'done', msg: 'Encrypted hello' });
+				}),
+		);
+
+		emit(incoming({ _id: 'encrypted', t: 'e2e', e2e: 'pending', msg: '' }));
+		await waitFor(() => expect(finishDecrypting).toBeDefined());
+		off();
+		const nextListener = jest.fn();
+		result.current(nextListener);
+		finishDecrypting?.();
+		emit(incoming({ _id: 'plain' }));
+
+		await waitFor(() => expect(nextListener).toHaveBeenCalledTimes(1));
+		expect(nextListener.mock.calls.map(([{ _id }]) => _id)).toEqual(['plain']);
+		expect(listener).not.toHaveBeenCalled();
+	});
 });

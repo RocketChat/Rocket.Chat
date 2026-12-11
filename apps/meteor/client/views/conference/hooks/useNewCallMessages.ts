@@ -4,7 +4,7 @@ import { Emitter } from '@rocket.chat/emitter';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { ConferenceNewMessage, ConferenceRoom } from '@rocket.chat/ui-conference/window';
 import { useStream, useUserId } from '@rocket.chat/ui-contexts';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { e2e } from '../../../lib/e2ee/rocketchat.e2e';
@@ -78,6 +78,8 @@ export const useNewCallMessages = ({
 	const subscribeToRoomMessages = useStream('room-messages');
 	const { t } = useTranslation();
 	const [emitter] = useState(() => new Emitter<NewCallMessageEvents>());
+	// A message is for the listeners there when it arrived: one still decrypting when a listener leaves is dropped.
+	const listenersLeft = useRef(0);
 	const joinedAtTime = joinedAt?.getTime();
 
 	const isNew = useStableCallback(
@@ -116,10 +118,12 @@ export const useNewCallMessages = ({
 				return;
 			}
 
+			const arrivedAfter = listenersLeft.current;
+
 			queue = queue
 				.then(() => toNewMessage(message))
 				.then((newMessage) => {
-					if (newMessage && !stopped) {
+					if (newMessage && !stopped && arrivedAfter === listenersLeft.current) {
 						emitter.emit('message', newMessage);
 					}
 				})
@@ -133,5 +137,15 @@ export const useNewCallMessages = ({
 		};
 	}, [rid, uid, joinedAtTime, subscribeToRoomMessages, emitter, isNew, toNewMessage]);
 
-	return useCallback((listener) => emitter.on('message', listener), [emitter]);
+	return useCallback(
+		(listener) => {
+			const off = emitter.on('message', listener);
+
+			return () => {
+				off();
+				listenersLeft.current++;
+			};
+		},
+		[emitter],
+	);
 };
