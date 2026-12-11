@@ -1,10 +1,11 @@
 import { useLiveKitRoom } from '@livekit/components-react';
 import type { CallActions, CallState } from '@rocket.chat/ui-conference/window';
 import { act, render } from '@testing-library/react';
-import { ConnectionState } from 'livekit-client';
+import { ConnectionState, DisconnectReason } from 'livekit-client';
 import type { ReactNode } from 'react';
 
 import { LiveKitCallProvider } from './LiveKitCallProvider.js';
+import { failureForConnectError, failureForDisconnect } from './callFailure.js';
 
 const room = { state: ConnectionState.Disconnected, on: jest.fn(), off: jest.fn() };
 const screenAudioTrack = { isMuted: false, mute: jest.fn(), unmute: jest.fn() };
@@ -80,6 +81,13 @@ jest.mock('@rocket.chat/ui-media', () => ({
 	DeviceSelectionProvider: ({ children }: { children: ReactNode }) => children,
 }));
 
+// Which failure each event means is `callFailure`'s to say; this is about what the provider does with the answer.
+jest.mock('./callFailure', () => ({
+	failureForCredentialsError: jest.fn(() => 'no-credentials'),
+	failureForConnectError: jest.fn(() => 'could-not-connect'),
+	failureForDisconnect: jest.fn(() => 'disconnected'),
+}));
+
 jest.mock('./useCallDataChannel', () => ({
 	useCallDataChannel: () => ({ raisedHands: [], localHandRaised: false, activeReactions: [] }),
 }));
@@ -100,14 +108,21 @@ jest.mock('./useCallDeviceSwitching', () => ({
 const mockedUseLiveKitRoom = jest.mocked(useLiveKitRoom);
 
 const renderProvider = () => {
-	const onEnded = jest.fn();
+	const onLeft = jest.fn();
+	const onFailed = jest.fn();
 	render(
-		<LiveKitCallProvider callId='call1' connect onEnded={onEnded} rnnoiseBaseUrl='/video-conference/assets/rnnoise'>
+		<LiveKitCallProvider callId='call1' connect onLeft={onLeft} onFailed={onFailed} rnnoiseBaseUrl='/video-conference/assets/rnnoise'>
 			<div />
 		</LiveKitCallProvider>,
 	);
-	const { onError } = mockedUseLiveKitRoom.mock.calls[mockedUseLiveKitRoom.mock.calls.length - 1][0];
-	return { onEnded, onError: onError as (error: Error) => void };
+	const { onError, onConnected, onDisconnected } = mockedUseLiveKitRoom.mock.calls[mockedUseLiveKitRoom.mock.calls.length - 1][0];
+	return {
+		onLeft,
+		onFailed,
+		onError: onError as (error: Error) => void,
+		onConnected: onConnected as () => void,
+		onDisconnected: onDisconnected as (reason?: DisconnectReason) => void,
+	};
 };
 
 beforeEach(() => {
@@ -117,24 +132,65 @@ beforeEach(() => {
 	screenAudioTrack.isMuted = false;
 });
 
-it('ends the call it could not join, saying why', () => {
-	const { onEnded, onError } = renderProvider();
+it('reports a call it could not connect to, without leaving it', () => {
+	const { onLeft, onFailed, onError } = renderProvider();
 
 	act(() => onError(new Error('could not establish signal connection')));
 
-	expect(dispatchToastMessage).toHaveBeenCalledWith({ type: 'error', message: expect.any(Error) });
-	expect(onEnded).toHaveBeenCalled();
+	expect(onFailed).toHaveBeenCalledWith('could-not-connect');
+	expect(onLeft).not.toHaveBeenCalled();
+});
+
+it('reports nothing for a connection error that is no failure', () => {
+	jest.mocked(failureForConnectError).mockReturnValueOnce(undefined);
+	const { onFailed, onError } = renderProvider();
+
+	act(() => onError(new Error('Connection attempt aborted')));
+
+	expect(onFailed).not.toHaveBeenCalled();
 });
 
 // A microphone refusing to publish is worth saying, not worth hanging up over.
 it('keeps a call it is in when something inside it fails', () => {
 	room.state = ConnectionState.Connected;
-	const { onEnded, onError } = renderProvider();
+	const { onLeft, onFailed, onError } = renderProvider();
 
 	act(() => onError(new Error('could not publish microphone')));
 
 	expect(dispatchToastMessage).toHaveBeenCalled();
-	expect(onEnded).not.toHaveBeenCalled();
+	expect(onFailed).not.toHaveBeenCalled();
+	expect(onLeft).not.toHaveBeenCalled();
+});
+
+it('reports a call that went from under the reader, having been in it', () => {
+	const { onLeft, onFailed, onConnected, onDisconnected } = renderProvider();
+
+	act(() => onConnected());
+	act(() => onDisconnected(DisconnectReason.DUPLICATE_IDENTITY));
+
+	expect(failureForDisconnect).toHaveBeenCalledWith(DisconnectReason.DUPLICATE_IDENTITY, true);
+	expect(onFailed).toHaveBeenCalledWith('disconnected');
+	expect(onLeft).not.toHaveBeenCalled();
+});
+
+// Leaving the page disconnects the room, and that must not be answered by closing the window being navigated.
+it('reports nothing for a disconnect that is no failure', () => {
+	jest.mocked(failureForDisconnect).mockReturnValueOnce(undefined);
+	const { onLeft, onFailed, onDisconnected } = renderProvider();
+
+	act(() => onDisconnected(DisconnectReason.CLIENT_INITIATED));
+
+	expect(onFailed).not.toHaveBeenCalled();
+	expect(onLeft).not.toHaveBeenCalled();
+});
+
+it('leaves only when the reader asks to', () => {
+	const { onLeft, onFailed } = renderProvider();
+
+	act(() => actions?.leave());
+
+	expect(onLeft).toHaveBeenCalled();
+	expect(onFailed).not.toHaveBeenCalled();
 });
 
 it('says nothing when the reader cancels the screen picker, but reports a real failure', async () => {

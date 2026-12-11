@@ -1,5 +1,5 @@
 import type { ConferenceContextValue, ConferenceFailure, ConferencePanel } from '@rocket.chat/ui-conference/window';
-import { ConferenceContext, useCallDevicesInitialState } from '@rocket.chat/ui-conference/window';
+import { ConferenceContext, WindowFailure, useCallDevicesInitialState } from '@rocket.chat/ui-conference/window';
 import { useEndpoint, usePermission, useSetting, useUserId, useUserPreference, useUserSubscription } from '@rocket.chat/ui-contexts';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
@@ -13,7 +13,6 @@ import { embeddedCallProviders } from '../../../lib/videoConference/embeddedCall
 import { useUnreadDisplay } from '../../../sidebar/hooks/useUnreadDisplay';
 import PageLoading from '../../root/PageLoading';
 import ConferenceChat from '../ConferenceChat';
-import ConferencePageError from '../ConferencePageError';
 import ConferenceUnauthorizedPage from '../ConferenceUnauthorizedPage';
 import ConferenceUserPicker from '../components/ConferenceUserPicker';
 import { useConferenceEmbedded } from '../hooks/useConferenceEmbedded';
@@ -23,6 +22,7 @@ import { useConfinedNavigation } from '../hooks/useConfinedNavigation';
 import { useLeaveConferenceOnClose } from '../hooks/useLeaveConferenceOnClose';
 import { useNewCallMessages } from '../hooks/useNewCallMessages';
 import { useProviderPlugin } from '../hooks/useProviderPlugin';
+import { tellOpenerCallMoved } from '../lib/callWindow';
 import { conferencePreflightMedia } from '../lib/conferencePreflightMedia';
 
 const emptyUnreadData = { alert: false, userMentions: 0, unread: 0, groupMentions: 0 } as const;
@@ -57,7 +57,10 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 	const [openThread, setOpenThread] = useState<string>();
 	useConfinedNavigation({ onOpenThread: room.tmid ? undefined : setOpenThread });
 
-	const { leaveNow } = useLeaveConferenceOnClose(callId, conference.departure);
+	const [dropped, setDropped] = useState<WindowFailure>();
+
+	// Joined somewhere else, they are still in the call, so this window going is no departure of theirs.
+	const { leaveNow } = useLeaveConferenceOnClose(callId, dropped === WindowFailure.JoinedElsewhere ? 'none' : conference.departure);
 
 	useConferencePresenceLease(callId, conference.joined);
 	useConferenceSubscription(room.rid);
@@ -124,6 +127,26 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 	// *start* screen, and this window then finds the result in the cache having never asked.
 	const { preferences, devices } = useCallDevicesInitialState(call.capabilities);
 	const callPreferences = useMemo(() => ({ ...preferences, ...devices }), [preferences, devices]);
+
+	const { join, drop } = conference;
+
+	// Not reported as leaving: they may be back in a moment, and their presence lapses on its own if they are not.
+	const onCallFailed = useCallback(
+		(failure: WindowFailure) => {
+			setDropped((current) => current ?? failure);
+			void drop();
+
+			if (failure === WindowFailure.JoinedElsewhere) {
+				tellOpenerCallMoved(callId);
+			}
+		},
+		[callId, drop],
+	);
+
+	const rejoin = useCallback(() => {
+		setDropped(undefined);
+		join({ state: preferences });
+	}, [join, preferences]);
 
 	const thread = useMemo(
 		() => ({
@@ -203,6 +226,8 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 				loading: conference.loading,
 				error: failureFor(conference.error),
 				retry: conference.retry,
+				dropped,
+				rejoin,
 			},
 			actions,
 			slots: {
@@ -213,7 +238,6 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 				renderUserPicker,
 				loading: <PageLoading />,
 				unauthorized: <ConferenceUnauthorizedPage />,
-				joinRefused: <ConferencePageError />,
 				preflightMedia: conferencePreflightMedia,
 			},
 			viewer: { uid, useRealName, displayAvatars, canRingUsers },
@@ -228,9 +252,11 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 			conference,
 			canRingUsers,
 			displayAvatars,
+			dropped,
 			embedded,
 			panel,
 			provider,
+			rejoin,
 			renderMemberStatus,
 			renderUserPicker,
 			room,
@@ -255,7 +281,13 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 
 	return (
 		<Suspense fallback={<PageLoading />}>
-			<EmbeddedCallProvider callId={callId} connect={conference.joined && embedded} preferences={callPreferences} onEnded={leaveNow}>
+			<EmbeddedCallProvider
+				callId={callId}
+				connect={conference.joined && embedded}
+				preferences={callPreferences}
+				onLeft={leaveNow}
+				onFailed={onCallFailed}
+			>
 				{conferenceWindow}
 			</EmbeddedCallProvider>
 		</Suspense>

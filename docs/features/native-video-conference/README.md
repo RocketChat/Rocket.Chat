@@ -29,6 +29,37 @@ on top of `videoconference-enterprise`. The provider is registered only while th
 as soon as a license without it is applied, no restart needed. `video-conference.callConfig` checks it too, since a call
 started while it was licensed outlives the license: from then on nobody can join or rejoin it.
 
+## When the call stops on its own
+
+The window closes only when the reader asks: the Leave button, or closing it themselves. A call that could not be
+reached, or that went from under them, leaves the window open on a page that says why.
+
+The embedded provider is told the two apart (`onLeft` and `onFailed`), and `onFailed` names the failure (`WindowFailure`):
+
+| Failure | When | Offered |
+| --- | --- | --- |
+| `media-unreachable` | `video-conference.callConfig` got no answer or failed to mint a token, or the media server could not be connected to | Try again, Close |
+| `join-refused` | `callConfig` answered that the call is over, or is not the reader's | Close |
+| `calls-unavailable` | `callConfig` answered that LiveKit is not licensed or not configured | Close |
+| `connection-lost` | The call was up and disconnected, for any reason not listed below | Rejoin, Close |
+| `joined-elsewhere` | LiveKit dropped this session because the same user joined from another browser or device | Rejoin here, Close |
+| `removed` | The participant was removed from the room | Close |
+| `call-ended` | The room was deleted or closed | Close |
+
+- **A disconnect the client started is not a failure.** Leaving the page disconnects the room. Answering that by
+  closing the window closed one that was only being reloaded or navigated to another call.
+- **A stopped call is not reported as leaving.** The window drops its session, so it stops renewing its
+  [lease](../video-conference-persistent-chat/README.md#knowing-who-is-still-in-the-call) and presence lapses if the
+  reader does not come back. Reporting a leave would end a call they are alone in while they try again. Closing the
+  window from the page reports the departure as closing it always does.
+- **Losing the call to another device reports nothing**, on close either: the reader is still in the call. The window
+  also tells the one that opened it, which [watches it](../video-conference-persistent-chat/README.md#the-window-that-opened-the-call-watches-it)
+  and would report the leave itself.
+- **Rejoining skips the preflight.** It asks `video-conference.join` again with the microphone and camera on or off
+  as the reader left them.
+
+An error inside a running call, such as a microphone refusing to publish, is a toast and leaves the call as it was.
+
 ## Settings
 
 Under **Video Conference → LiveKit** (the `video-conference-native` module):

@@ -16,6 +16,7 @@ import { NoiseSuppressionProvider } from '../devices/NoiseSuppressionContext.js'
 import type { VideoQualitySelection } from '../devices/VideoQualityContext.js';
 import { VideoQualityProvider } from '../devices/VideoQualityContext.js';
 import { buildConferenceContext } from '../fixtures/storyFixtures.js';
+import { WindowFailure } from '../lib/windowFailures.js';
 
 const buildCallState = (overrides: Partial<CallState> = {}): CallState => ({
 	self: {
@@ -190,7 +191,10 @@ describe('a call that runs in this window', () => {
 		// A panel opened from a screen that shows none would be there, unasked for, once the call is joined.
 		it('do nothing before the call is joined', async () => {
 			const set = jest.fn();
-			renderNative({ session: { joined: false, embedded: true, loading: true, retry: jest.fn() }, panel: { active: undefined, set } });
+			renderNative({
+				session: { joined: false, embedded: true, loading: true, retry: jest.fn(), rejoin: jest.fn() },
+				panel: { active: undefined, set },
+			});
 
 			await pressChatShortcut();
 
@@ -305,4 +309,44 @@ it('waits for the call rather than reporting a join with no URL', () => {
 
 	expect(screen.getByRole('progressbar')).toBeInTheDocument();
 	expect(screen.queryByText('error-videoconf-unexpected')).not.toBeInTheDocument();
+});
+
+// A call that stopped on its own leaves the window open: closing it is the reader's to do.
+it('says why the call stopped instead of showing the preflight again', () => {
+	const AppRoot = mockAppRoot().withJohnDoe().build();
+	const value = buildConferenceContext({
+		session: { joined: false, embedded: false, loading: false, dropped: WindowFailure.ConnectionLost },
+		room: { rid: 'room-id', loading: false },
+	});
+
+	render(
+		<AppRoot>
+			<ConferenceContext.Provider value={value}>
+				<ConferenceWindow />
+			</ConferenceContext.Provider>
+		</AppRoot>,
+	);
+
+	expect(screen.getByRole('heading', { name: 'Call_connection_lost' })).toBeInTheDocument();
+	expect(screen.getByRole('button', { name: 'Rejoin' })).toBeInTheDocument();
+});
+
+// "Call not found" with nothing to press left the reader to close the window by hand.
+it('says the join was refused and offers the way out', () => {
+	const AppRoot = mockAppRoot().withJohnDoe().build();
+	const value = buildConferenceContext({
+		session: { joined: false, embedded: false, loading: false, error: { kind: 'refused' } },
+		room: { rid: 'room-id', loading: false },
+	});
+
+	render(
+		<AppRoot>
+			<ConferenceContext.Provider value={value}>
+				<ConferenceWindow />
+			</ConferenceContext.Provider>
+		</AppRoot>,
+	);
+
+	expect(screen.getByRole('heading', { name: 'Call_join_refused' })).toBeInTheDocument();
+	expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
 });

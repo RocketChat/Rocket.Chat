@@ -14,7 +14,7 @@ import {
 } from '@rocket.chat/ui-contexts';
 import { useVideoConfWindowEnabled, useVideoConferenceInfo } from '@rocket.chat/ui-video-conf';
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { departureFor } from './useLeaveConferenceOnClose';
 import { conferenceNameFor } from '../../../../lib/videoConference/conferenceName';
@@ -258,6 +258,11 @@ export const useConferenceEmbedded = (callId: string) => {
 		},
 	});
 
+	const drop = useCallback(
+		() => queryClient.resetQueries({ queryKey: videoConferenceQueryKeys.join(callId), exact: true }),
+		[queryClient, callId],
+	);
+
 	const ownMember = members.find((member) => member._id === uid);
 
 	return {
@@ -318,6 +323,8 @@ export const useConferenceEmbedded = (callId: string) => {
 			/** Clears a failed join, which puts the reader back on the preflight with the choice they made intact. */
 			retry: resetJoin,
 			join,
+			/** Forgets this window's join, for a call that stopped under it: what it held is no longer a session. */
+			drop,
 		} as const,
 	};
 };
