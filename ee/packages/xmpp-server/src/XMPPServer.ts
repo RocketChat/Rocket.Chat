@@ -52,10 +52,13 @@ export class XMPPServer {
 
 	private s2s: S2SManager | undefined;
 
+	private chatStatesEnabled: boolean;
+
 	constructor(config: XMPPServerConfig, options: XMPPServerOptions = {}) {
 		this.config = resolveConfig(config);
 		this.logger = this.config.logger;
 		this.resolver = options.resolver ?? resolveXmppServer;
+		this.chatStatesEnabled = this.config.chatStatesEnabled;
 		this.muc = new MucService({
 			config: this.config,
 			events: this.emitter,
@@ -69,6 +72,7 @@ export class XMPPServer {
 			reply: (stanza) => this.reply(stanza),
 			listPublicRooms: () => this.muc.listPublicRooms(),
 			describeRoom: (roomId) => this.muc.describeRoom(roomId),
+			chatStatesEnabled: () => this.chatStatesEnabled,
 			handleMucStanza: (stanza) => this.muc.handleStanza(stanza),
 		});
 	}
