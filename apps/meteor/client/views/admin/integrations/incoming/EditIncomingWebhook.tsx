@@ -7,6 +7,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import IncomingWebhookForm from './IncomingWebhookForm';
+import { formatIntegrationChannels } from '../helpers/formatIntegrationChannels';
 import { useCreateIntegration } from '../hooks/useCreateIntegration';
 import { useDeleteIntegration } from '../hooks/useDeleteIntegration';
 import { useUpdateIntegration } from '../hooks/useUpdateIntegration';
@@ -27,7 +28,7 @@ export type EditIncomingWebhookFormData = {
 
 const getInitialValue = (webhookData: Serialized<IIncomingIntegration> | undefined): EditIncomingWebhookFormData => ({
 	enabled: webhookData?.enabled ?? true,
-	channel: webhookData?.channel.join(', ') ?? '',
+	channel: formatIntegrationChannels(webhookData?.channel),
 	username: webhookData?.username ?? '',
 	name: webhookData?.name ?? '',
 	alias: webhookData?.alias ?? '',
