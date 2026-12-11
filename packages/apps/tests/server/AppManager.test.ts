@@ -144,9 +144,11 @@ describe('AppManager', () => {
 
 	describe('log storage policy stored while an app was being registered', () => {
 		const readBeforeTheChange = () =>
-			({ id: 'app-id', info: { name: 'App', version: '1.0.0' }, logStoragePolicy: 'all' }) as IAppStorageItem;
+			({ id: 'app-id', info: { id: 'app-id', name: 'App', version: '1.0.0' }, logStoragePolicy: 'all' }) as IAppStorageItem;
 		const storedNow = () => ({ ...readBeforeTheChange(), logStoragePolicy: 'none' }) as IAppStorageItem;
 		const runtime = { on() {} } as unknown as IRuntimeController;
+		// Answers only for the app's own id, as the real storage does
+		const storageHolding = (item: () => IAppStorageItem) => (id: string) => Promise.resolve(id === 'app-id' ? item() : null);
 
 		const managerCompilingFromStorage = () => {
 			const manager = new AppManager({
@@ -158,7 +160,7 @@ describe('AppManager', () => {
 			});
 			const policiesAtConstruction: Array<IAppStorageItem['logStoragePolicy']> = [];
 			mock.method(manager.getStorage(), 'retrieveAll', () => Promise.resolve(new Map([['app-id', readBeforeTheChange()]])));
-			const retrieveOne = mock.method(manager.getStorage(), 'retrieveOne', () => Promise.resolve(storedNow()));
+			const retrieveOne = mock.method(manager.getStorage(), 'retrieveOne', storageHolding(storedNow));
 			mock.method(testingInfastructure.getSourceStorage(), 'fetch', () => Promise.resolve(Buffer.from('')));
 			mock.method(manager.getParser(), 'unpackageApp', () =>
 				Promise.resolve({ info: readBeforeTheChange().info, implemented: { getValues: () => ({}) }, languageContent: {} }),
@@ -185,7 +187,7 @@ describe('AppManager', () => {
 
 		it('applies it to an app another server instance installed', async () => {
 			const { manager, retrieveOne } = managerCompilingFromStorage();
-			retrieveOne.mock.mockImplementationOnce(() => Promise.resolve(readBeforeTheChange()));
+			retrieveOne.mock.mockImplementationOnce(storageHolding(readBeforeTheChange));
 
 			await manager.addLocal('app-id');
 
@@ -205,7 +207,7 @@ describe('AppManager', () => {
 			const { manager, retrieveOne, policiesAtConstruction } = managerCompilingFromStorage();
 			await manager.addLocal('app-id');
 			policiesAtConstruction.length = 0;
-			retrieveOne.mock.mockImplementationOnce(() => Promise.resolve(readBeforeTheChange()));
+			retrieveOne.mock.mockImplementationOnce(storageHolding(readBeforeTheChange));
 			mock.method(manager.getStorage(), 'updatePartialAndReturnDocument', () => Promise.resolve(storedNow()));
 			mock.method(manager, 'disable', () => Promise.resolve(true));
 			mock.method(testingInfastructure.getSourceStorage(), 'update', () => Promise.resolve('source-path'));
