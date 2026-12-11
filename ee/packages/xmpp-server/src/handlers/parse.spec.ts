@@ -1,9 +1,11 @@
 import { parse } from 'ltx';
 import type Element from 'ltx/lib/Element';
 
-import { getSubscriptionType, parseAvailabilityPresence, parseChatMessage } from './parse';
+import { getSubscriptionType, parseAvailabilityPresence, parseChatMessage, parseChatStateMessage } from './parse';
 
 const p = (xmlString: string): Element => parse(xmlString) as unknown as Element;
+
+const NS_CHATSTATES = 'http://jabber.org/protocol/chatstates';
 
 describe('parseChatMessage', () => {
 	it('parses body, thread and id', () => {
@@ -26,6 +28,61 @@ describe('parseChatMessage', () => {
 			p("<message from='a@x' to='b@y' type='chat'><body>fixed</body><replace id='old1' xmlns='urn:xmpp:message-correct:0'/></message>"),
 		);
 		expect(message?.replaceId).toBe('old1');
+	});
+
+	it('carries the chat state of a message with a body, and none when it carries two (R3)', () => {
+		expect(
+			parseChatMessage(p(`<message from='a@x' to='b@y' type='chat'><body>hi</body><active xmlns='${NS_CHATSTATES}'/></message>`))
+				?.chatState,
+		).toBe('active');
+		expect(parseChatMessage(p("<message from='a@x' to='b@y' type='chat'><body>hi</body></message>"))?.chatState).toBeUndefined();
+
+		const twoStates = parseChatMessage(
+			p(
+				`<message from='a@x' to='b@y' type='chat'><body>hi</body><active xmlns='${NS_CHATSTATES}'/><paused xmlns='${NS_CHATSTATES}'/></message>`,
+			),
+		);
+		expect(twoStates?.body).toBe('hi');
+		expect(twoStates?.chatState).toBeUndefined();
+	});
+});
+
+describe('parseChatStateMessage', () => {
+	it.each(["type='chat'", "type='normal'", ''])('parses a bodyless message (%s) carrying one chat state (R4)', (type) => {
+		const chatState = parseChatStateMessage(p(`<message from='a@x/pc' to='b@y' ${type}><composing xmlns='${NS_CHATSTATES}'/></message>`));
+		expect(chatState).toMatchObject({ from: 'a@x/pc', to: 'b@y', chatState: 'composing' });
+	});
+
+	it('takes an empty body for no body (R4)', () => {
+		expect(
+			parseChatStateMessage(p(`<message from='a@x' to='b@y' type='chat'><body/><paused xmlns='${NS_CHATSTATES}'/></message>`))?.chatState,
+		).toBe('paused');
+	});
+
+	it('returns undefined for a message with a body, which parseChatMessage reads (R4)', () => {
+		expect(
+			parseChatStateMessage(p(`<message from='a@x' to='b@y' type='chat'><body>hi</body><active xmlns='${NS_CHATSTATES}'/></message>`)),
+		).toBeUndefined();
+	});
+
+	it('returns undefined for a bodyless message carrying two chat states (R3)', () => {
+		expect(
+			parseChatStateMessage(
+				p(`<message from='a@x' to='b@y' type='chat'><composing xmlns='${NS_CHATSTATES}'/><paused xmlns='${NS_CHATSTATES}'/></message>`),
+			),
+		).toBeUndefined();
+	});
+
+	it('returns undefined for groupchat, error, a message without from or to, and a bodyless message without a chat state', () => {
+		expect(
+			parseChatStateMessage(p(`<message from='a@x' to='b@y' type='groupchat'><composing xmlns='${NS_CHATSTATES}'/></message>`)),
+		).toBeUndefined();
+		expect(
+			parseChatStateMessage(p(`<message from='a@x' to='b@y' type='error'><composing xmlns='${NS_CHATSTATES}'/></message>`)),
+		).toBeUndefined();
+		expect(parseChatStateMessage(p(`<message to='b@y' type='chat'><composing xmlns='${NS_CHATSTATES}'/></message>`))).toBeUndefined();
+		expect(parseChatStateMessage(p(`<message from='a@x' type='chat'><composing xmlns='${NS_CHATSTATES}'/></message>`))).toBeUndefined();
+		expect(parseChatStateMessage(p("<message from='a@x' to='b@y' type='chat'><composing/></message>"))).toBeUndefined();
 	});
 });
 

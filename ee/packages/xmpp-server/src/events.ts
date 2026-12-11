@@ -1,5 +1,7 @@
 import type Element from 'ltx/lib/Element';
 
+import type { ChatState } from './xml/chatStates';
+
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'failed';
 
 export type IncomingChatMessage = {
@@ -11,6 +13,16 @@ export type IncomingChatMessage = {
 	thread?: string;
 	/** The sender's id for the message this one corrects (XEP-0308). */
 	replaceId?: string;
+	chatState?: ChatState;
+	raw: Element;
+};
+
+/** A `chat` or `normal` message without a body that carries exactly one chat state. */
+export type IncomingChatState = {
+	/** Full JIDs, domain-normalized. */
+	from: string;
+	to: string;
+	chatState: ChatState;
 	raw: Element;
 };
 
@@ -40,6 +52,7 @@ export type XMPPServerEventMap = {
 	'error': { scope: 'stream' | 'stanza' | 'dialback' | 'muc' | 'internal'; domain?: string; error: Error; raw?: Element };
 
 	'message.received': IncomingChatMessage;
+	'message.chatState': IncomingChatState;
 	'message.error': { originalId?: string; from: string; to: string; condition: string; raw: Element };
 	'presence.received': IncomingPresence;
 	'presence.subscriptionRequest': { from: string; to: string };
