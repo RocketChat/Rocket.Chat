@@ -55,6 +55,8 @@ export class MucRoom {
 
 	private subject: string;
 
+	private destroyed = false;
+
 	constructor(private readonly deps: MucRoomDeps) {
 		this.subject = deps.subject ?? '';
 	}
@@ -141,6 +143,10 @@ export class MucRoom {
 			const decision = await this.deps.authorizeJoin({ roomId: this.roomId, occupantJid: realJid, nick: parsed.nick });
 			if (!decision.allow) {
 				this.deps.send(buildStanzaError(presence, decision.reason === 'members-only' ? 'registration-required' : 'forbidden', 'auth'));
+				return;
+			}
+			if (this.destroyed) {
+				this.deps.send(buildStanzaError(presence, 'forbidden', 'auth'));
 				return;
 			}
 			// Another join may have taken the nick while this one was being authorized
@@ -232,6 +238,7 @@ export class MucRoom {
 
 	/** Tells every remote occupant the room is gone and empties it. */
 	destroy(): void {
+		this.destroyed = true;
 		for (const occupant of this.remoteOccupants()) {
 			this.deps.send(buildDestroyPresence({ roomJid: this.roomJid, nick: occupant.nick, to: occupant.realJid }));
 		}

@@ -340,4 +340,24 @@ describe('MucRoom', () => {
 		expect(room.listOccupants()).toEqual([]);
 		expect(events).toEqual([]);
 	});
+
+	it('refuses a join still being authorized when the room is destroyed (R21)', async () => {
+		let admit!: () => void;
+		const { room, sent, events } = setup(
+			() =>
+				new Promise((resolve) => {
+					admit = () => resolve({ allow: true });
+				}),
+		);
+		const joining = room.handleJoin(join('alice@remote.tld/pc', 'alice'));
+		room.destroy();
+		admit();
+		await joining;
+
+		expect(room.listOccupants()).toEqual([]);
+		expect(events).toEqual([]);
+		expect(sent).toHaveLength(1);
+		expect(sent[0].attrs).toMatchObject({ type: 'error', to: 'alice@remote.tld/pc' });
+		expect(sent[0].getChild('error')?.getChild('forbidden')).toBeDefined();
+	});
 });

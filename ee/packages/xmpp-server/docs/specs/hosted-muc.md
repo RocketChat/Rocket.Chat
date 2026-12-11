@@ -68,7 +68,8 @@ history in Rocket.Chat and lets remote users join with nothing but a room addres
   carrying `<destroy/>`, and the room is unregistered from the core, so it is no longer
   listed and `disco#info` answers `item-not-found` ([service-discovery R4, R6](service-discovery.md)).
   The room closes before its messages and members are deleted, so nothing an occupant sends
-  meanwhile is stored.
+  meanwhile is stored. A join still being admitted when the room closes is refused with
+  `forbidden`.
 - **R3** Public channels are listed by `disco#items` on the MUC domain and describe themselves
   as `muc_public`/`muc_open`; private groups are unlisted and `muc_hidden`/`muc_membersonly`
   ([service-discovery R4, R5](service-discovery.md)).
