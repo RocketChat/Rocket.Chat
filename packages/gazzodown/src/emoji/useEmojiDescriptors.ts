@@ -25,9 +25,7 @@ const sanitize = (fallback: string): string => {
 export const useEmojiDescriptors = (emoji: MessageParser.Emoji) => {
 	const { detectEmoji } = useContext(MarkupInteractionContext);
 
-	const fallback = useMemo(() => ('unicode' in emoji ? emoji.unicode : `:${emoji.shortCode ?? emoji.value.value}:`), [emoji]);
-
-	const sanitizedFallback = useMemo(() => sanitize(fallback), [fallback]);
+	const sanitizedFallback = sanitize('unicode' in emoji ? emoji.unicode : `:${emoji.shortCode ?? emoji.value.value}:`);
 
 	const descriptors = useMemo(() => {
 		const detected = detectEmoji?.(sanitizedFallback);
