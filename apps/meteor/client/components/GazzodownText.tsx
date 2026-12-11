@@ -41,7 +41,8 @@ const GazzodownText = ({ mentions, channels, searchText, children }: GazzodownTe
 		const alternatives = highlights.map(({ highlight }) => escapeRegExp(highlight).replace(/\\([-=!:])/g, '$1')).join('|');
 		const expression = `(?<=^|[\\p{P}\\p{Z}])(${alternatives})(?=$|[\\p{P}\\p{Z}])`;
 
-		return (): RegExp => new RegExp(expression, 'gmiu');
+		const regex = new RegExp(expression, 'gmiu');
+		return (): RegExp => regex;
 	}, [highlights]);
 
 	const markRegex = useMemo(() => {
@@ -49,7 +50,8 @@ const GazzodownText = ({ mentions, channels, searchText, children }: GazzodownTe
 			return;
 		}
 
-		return (): RegExp => new RegExp(`(${escapeRegExp(searchText)})(?![^<]*>)`, 'gi');
+		const regex = new RegExp(`(${escapeRegExp(searchText)})(?![^<]*>)`, 'gi');
+		return (): RegExp => regex;
 	}, [searchText]);
 
 	const convertAsciiToEmoji = useUserPreference<boolean>('convertAsciiEmoji', true);
