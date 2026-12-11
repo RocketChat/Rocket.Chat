@@ -15,6 +15,8 @@ export type InputBoxProps = InputBoxContract & {
 	value?: string;
 	defaultValue?: string;
 	onChangeText?: (text: string) => void;
+	/** The web-style change callback, for callers shared with the web that read `target.value`. */
+	onChange?: (event: { target: { value: string } }) => void;
 	onFocus?: () => void;
 	onBlur?: () => void;
 	autoFocus?: boolean;
@@ -74,6 +76,7 @@ function InputBox({
 	value,
 	defaultValue,
 	onChangeText,
+	onChange,
 	onFocus,
 	onBlur,
 	autoFocus,
@@ -125,7 +128,10 @@ function InputBox({
 				defaultValue={defaultValue}
 				placeholder={placeholder}
 				placeholderTextColor={font.hint}
-				onChangeText={onChangeText}
+				onChangeText={(text: string) => {
+					onChangeText?.(text);
+					onChange?.({ target: { value: text } });
+				}}
 				onFocus={() => {
 					setFocused(true);
 					onFocus?.();
