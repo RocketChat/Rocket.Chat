@@ -2,7 +2,7 @@ import { api, getConnection } from '@rocket.chat/core-services';
 import { logLevel } from '@rocket.chat/logger';
 import type { LogLevelSetting } from '@rocket.chat/logger';
 import { registerServiceModels } from '@rocket.chat/models';
-import { handleUnhandledRejection, startBroker } from '@rocket.chat/network-broker';
+import { startBroker } from '@rocket.chat/network-broker';
 import { startTracing } from '@rocket.chat/tracing';
 import polka from 'polka';
 
@@ -68,5 +68,3 @@ void (async () => {
 		})
 		.listen(PORT);
 })();
-
-process.on('unhandledRejection', handleUnhandledRejection);
