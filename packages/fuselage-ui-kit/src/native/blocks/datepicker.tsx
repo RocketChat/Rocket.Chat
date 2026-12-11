@@ -6,7 +6,7 @@ import { Pressable, Text } from 'react-native';
 
 import { UiKitContext } from '../context';
 
-function fireAction(onAction: (a: any) => void, block: { appId?: string; blockId?: string; actionId: string }, value: string) {
+function fireAction(onAction: (a: any) => void, block: { appId?: string; blockId?: string; actionId: string }, value: string | number) {
 	onAction({ appId: block.appId, blockId: block.blockId, actionId: block.actionId, value });
 }
 
@@ -57,9 +57,9 @@ export function DatePickerElement({ block }: { block: UiKit.DatePickerElement })
 // oxlint-disable-next-line react/no-multi-comp -- native wrapper colocates related components
 export function DateTimePickerElement({ block }: { block: UiKit.DateTimePickerElement }) {
 	const { onAction } = useContext(UiKitContext);
-	const [value, setValue] = useState(block.initialDateTime ?? '');
+	const [seconds, setSeconds] = useState(block.initial_date_time);
 
-	const display = value ? new Date(value).toLocaleString() : undefined;
+	const display = seconds !== undefined ? new Date(seconds * 1000).toLocaleString() : undefined;
 
 	return (
 		<DateChip
@@ -67,8 +67,8 @@ export function DateTimePickerElement({ block }: { block: UiKit.DateTimePickerEl
 			placeholder={block.placeholder?.text}
 			icon='📅'
 			onPress={() => {
-				const now = new Date().toISOString();
-				setValue(now);
+				const now = Math.floor(Date.now() / 1000);
+				setSeconds(now);
 				fireAction(onAction, block, now);
 			}}
 		/>

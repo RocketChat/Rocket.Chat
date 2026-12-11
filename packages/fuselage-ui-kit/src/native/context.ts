@@ -1,6 +1,6 @@
 import { createContext } from 'react';
 
-export type UiKitAction = { appId?: string; blockId?: string; actionId: string; value?: string };
+export type UiKitAction = { appId?: string; blockId?: string; actionId: string; value?: string | string[] | number };
 
 export type UiKitTheme = 'light' | 'dark';
 
