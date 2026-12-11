@@ -15,7 +15,7 @@ const KEY_PANS: Partial<Record<string, [dx: number, dy: number]>> = {
 };
 
 // A trackpad pinch arrives as a ctrl+wheel of a few pixels at a time, a mouse notch as about a hundred; capped so a
-// notch zooms by a step rather than all the way.
+// notch zooms by at most about 1.65 times rather than all the way.
 const WHEEL_ZOOM_RATE = 0.01;
 const MAX_WHEEL_DELTA_PX = 50;
 const WHEEL_LINE_PX = 16;

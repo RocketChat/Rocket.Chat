@@ -196,11 +196,12 @@ is kept. A newer reaction from the same person replaces it and starts the time o
 ## Zoom and fullscreen on a shared screen
 
 - **Zoom is the reader's own, and only a magnifier.** It enlarges the picture already received, up to four times;
-  nothing is asked of whoever is sharing. The picture never leaves the viewer: it moves only as far as it overhangs,
-  and the bars beside a screen of another shape are not somewhere to move to. A share that takes the stage starts
-  unzoomed.
+  nothing is asked of whoever is sharing. The picture never leaves the viewer: it moves only as far as the picture
+  itself overhangs, so the empty bands beside a screen of another shape than the viewer never come into reach. A
+  share that takes the stage starts unzoomed, even one that was zoomed the last time it was there.
 - **Every gesture has a button or a key.** Ctrl+wheel and trackpad pinches zoom around the pointer and dragging moves
-  around; the zoom buttons and, with the screen focused, the arrow keys do the same. Each change of zoom is announced.
+  around; the zoom buttons and, with the screen focused, the arrow keys do the same. The zoom is announced once it
+  settles, not at every step of a pinch or a run of wheel notches.
 - **The zoom buttons are folded into a magnifier while the screen is unzoomed.** The magnifier zooms in a step, and
   the buttons stay unfolded for as long as the screen is zoomed, however it was zoomed, so the zoom level is in sight
   whenever it isn't 100%. Back at 100%, by the buttons or by resetting, they fold back. The buttons step by 25% up

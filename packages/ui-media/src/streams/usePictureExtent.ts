@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import type { PictureExtent } from './screenZoom.js';
 import { WHOLE_VIEWER, pictureExtent } from './screenZoom.js';
 
-/** How much of the element the returned ref is on the picture of the video inside it covers, as either resizes. */
+/** The fraction of the element the returned ref is on that the picture of the video inside it covers, kept current as either resizes. */
 export const usePictureExtent = (): [ref: RefCallback<HTMLElement>, extent: PictureExtent] => {
 	const [extent, setExtent] = useState(WHOLE_VIEWER);
 

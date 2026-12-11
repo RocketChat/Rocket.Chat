@@ -23,11 +23,9 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const FullscreenButtonStory: Story = {
-	args: {
-		fullscreen: false,
-		onToggle: noop,
-	},
+// Toggles itself, so there is nothing to set from the controls
+export const FullscreenButtonStory: StoryObj<typeof FullscreenButton> = {
+	parameters: { controls: { disable: true } },
 	render: function Render() {
 		const [fullscreen, setFullscreen] = useState(false);
 		return <FullscreenButton fullscreen={fullscreen} onToggle={() => setFullscreen(!fullscreen)} />;
