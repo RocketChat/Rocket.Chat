@@ -5,5 +5,5 @@
 		"outDir": "./dist",
 		"rootDir": "./src",
 	},
-	"files": ["./src/index.ts", "./src/unhandledRejection.ts"]
+	"files": ["./src/index.ts"]
 }
