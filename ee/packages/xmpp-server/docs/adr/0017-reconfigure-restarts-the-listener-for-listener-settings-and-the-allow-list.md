@@ -2,7 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12
-- **Scope:** `src/service/XMPPServerService.ts` (`reconfigure`, `applyConfiguration`, `fingerprintOf`), `src/service/configuration.ts`
+- **Scope:** `src/service/XMPPServerService.ts` (`reconfigure`, `scheduleRecheck`, `stopped`, `applyConfiguration`, `fingerprintOf`), `src/service/configuration.ts`
 
 Supersedes [ADR 0013](0013-reconfigure-restarts-the-listener-only-for-listener-settings.md).
 
@@ -10,8 +10,11 @@ Supersedes [ADR 0013](0013-reconfigure-restarts-the-listener-only-for-listener-s
 
 - The service reads the `XMPP_Server_*` settings and the license on start and again on every
   `watch.settings` event for one of those keys and every `license.module` event for
-  `federation`. Reconfigurations are serialized: a burst of setting changes runs one
-  `applyConfiguration` at a time.
+  `federation`. While the feature is on and the license lacks `federation`, or a read
+  fails, it also reads them again on a timer whose interval doubles up to a minute, since a
+  `license.module` event can miss a service that is still starting. Reconfigurations are
+  serialized: a burst of setting changes runs one `applyConfiguration` at a time. Stopping
+  the service waits for the reconfiguration in progress, and none runs after it.
 - When the feature is disabled, unlicensed or has no domain, the server is stopped.
 - A fingerprint of the settings only a new listener applies (domain, port, MUC subdomain,
   certificate, key and allow list) decides between a restart and a soft update. The allow
