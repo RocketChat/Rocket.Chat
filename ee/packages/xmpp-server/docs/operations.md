@@ -155,7 +155,8 @@ XMPP domain** ([ADR 0012](adr/0012-core-state-is-ephemeral-and-rebuilt-from-the-
 - `decoded`: running totals of every inbound event the protocol core has decoded, by event name.
 - `inflight`, `completed`, `failed`: the Rocket.Chat-side handling of those events. A handler
   counts as in flight from the moment its event is decoded until its database writes and
-  broker calls settle.
+  broker calls settle. `room.user-activity`, a local user's typing in any room, is counted
+  here too, though it is not decoded from XMPP.
 - `decodeOnly`: whether the service runs with `XMPP_DECODE_ONLY=true`.
 - `durations`: handler latency per event, as cumulative histogram buckets (`le` in seconds,
   `counts`) and a `total`.

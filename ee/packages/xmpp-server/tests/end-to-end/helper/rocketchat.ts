@@ -14,6 +14,7 @@ import { adminPassword, adminUsername, password } from '../../../../../../apps/m
 import { createUser, deleteUser, findUserByUsername, getRequestConfig } from '../../../../../../apps/meteor/tests/data/users.helper';
 import type { IRequestConfig } from '../../../../../../apps/meteor/tests/data/users.helper';
 import { DDPListener } from '../../../../federation-matrix/tests/helper/ddp-listener';
+import type { UserActivity } from '../../../../federation-matrix/tests/helper/ddp-listener';
 import { escapeLocalpart } from '../../../src/jid/escaping';
 import { isDomainAllowed } from '../../../src/jid/normalize';
 
@@ -153,6 +154,41 @@ export async function connectSession(rc: RocketChat, user: LocalUser): Promise<v
 }
 
 export const findUser = (rc: RocketChat, username: string) => findUserByUsername(username, rc.admin);
+
+const activitySessions = new WeakMap<LocalUser, Promise<DDPListener>>();
+
+/** The user's DDP session for room activity, opened on first use and closed on cleanup. */
+function activitySessionOf(rc: RocketChat, user: LocalUser): Promise<DDPListener> {
+	let session = activitySessions.get(user);
+	if (!session) {
+		const listener = new DDPListener(config.ddpUrl, user.config);
+		rc.cleanup.add(() => listener.disconnect());
+		session = listener.connect().then(() => listener);
+		activitySessions.set(user, session);
+	}
+	return session;
+}
+
+/** The name the activity stream shows the user under, which a typing report must carry. */
+async function shownNameOf(rc: RocketChat, user: LocalUser): Promise<string> {
+	if (!(await getSetting<boolean>(rc, 'UI_Use_Real_Name'))) {
+		return user.username;
+	}
+	return (await findUser(rc, user.username))?.name ?? user.username;
+}
+
+/** Reports the user typing in a room, or no longer typing, as their Rocket.Chat client does. */
+export async function reportTyping(rc: RocketChat, user: LocalUser, roomId: string, typing: boolean): Promise<void> {
+	const [session, shownName] = await Promise.all([activitySessionOf(rc, user), shownNameOf(rc, user)]);
+	await session.publishUserActivity(roomId, shownName, typing ? ['user-typing'] : []);
+}
+
+/** Starts recording who a client of `viewer` would show typing in a room; the returned function reads the record. */
+export async function observeTyping(rc: RocketChat, viewer: LocalUser, roomId: string): Promise<() => UserActivity[]> {
+	const session = await activitySessionOf(rc, viewer);
+	session.observeUserActivity(roomId);
+	return () => session.getUserActivities();
+}
 
 /** Deletes, on cleanup, the local record Rocket.Chat materializes for a remote JID. */
 export function forgetRemoteUserOnCleanup(rc: RocketChat, username: string): void {

@@ -80,9 +80,10 @@ under load.
 `readXMPPServerConfiguration` builds a plain configuration from a settings getter and the
 license flag; `applyConfiguration` compares a fingerprint of the listener settings to decide
 between restart and soft update; `toCoreConfig` maps the configuration to the core's
-`XMPPServerConfig`, adding the `authorizeMucJoin` delegate unless in decode-only mode. The
-microservice entrypoint in `ee/apps/xmpp-server-service/src/service.ts` constructs the
-service with the observer that feeds `/stats`.
+`XMPPServerConfig`, adding the `authorizeMucJoin` and `authorizeUserDisco` delegates unless
+in decode-only mode. The microservice entrypoint in
+`ee/apps/xmpp-server-service/src/service.ts` constructs the service with the observer that
+feeds `/stats`.
 
 ## Out of scope
 

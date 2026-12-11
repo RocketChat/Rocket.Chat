@@ -9,6 +9,7 @@ code:
     src/muc/stanzas.ts,
     src/jid/normalize.ts,
     src/XMPPServer.ts,
+    src/xml/caps.ts,
     src/service/XMPPServerService.ts,
     src/service/helpers/remoteRoom.ts,
     src/service/helpers/xmppUser.ts,
@@ -23,6 +24,7 @@ tests:
     src/jid/normalize.spec.ts,
     src/service/helpers/remoteRoom.spec.ts,
     tests/integration/muc.spec.ts,
+    tests/integration/chat-states.spec.ts,
     tests/integration/service-invites.spec.ts,
     tests/end-to-end/remote-muc.spec.ts,
   ]
@@ -77,6 +79,9 @@ network already uses. Entry is by invitation only ([ADR 0008](../adr/0008-only-d
   JID names a room this server hosts, whose members only Rocket.Chat decides
   ([hosted-muc](hosted-muc.md)), or no room at all. Only a channel that mirrors a remote room
   gains members through an invitation.
+- **R15** `jabber:x:conference` is advertised in the `disco#info` the server answers on a
+  local user's behalf ([chat-states R6](chat-states.md)), since R1 accepts the direct
+  invitations sent to them (XEP-0249 §3).
 - **R2** The invitee is then joined into the remote room with their own session: occupant
   JID `<username>@<domain>/rocketchat`, nick `<username>`
   ([ADR 0009](../adr/0009-one-remote-muc-session-per-local-member.md)).
