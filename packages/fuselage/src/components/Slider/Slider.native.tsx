@@ -31,7 +31,7 @@ function Slider({ value, defaultValue = 0, onChange, minValue = 0, maxValue = 10
 	const fill = disabled ? btn.backgroundPrimaryDisabled : btn.backgroundPrimaryDefault;
 
 	const commit = (x: number) => {
-		if (!width) {
+		if (disabled || !width) {
 			return;
 		}
 		const raw = minValue + (x / width) * (maxValue - minValue);
