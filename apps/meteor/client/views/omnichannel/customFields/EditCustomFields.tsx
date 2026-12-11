@@ -11,7 +11,7 @@ import {
 	Select,
 	TextInput,
 	ToggleSwitch,
-	Box,
+	Stack,
 } from '@rocket.chat/fuselage';
 import {
 	ContextualbarTitle,
@@ -225,21 +225,21 @@ const EditCustomFields = ({ customFieldData, onClose }: { customFieldData?: Seri
 				</FormProvider>
 			</ContextualbarScrollableContent>
 			<ContextualbarFooter>
-				<ButtonGroup stretch>
-					<Button onClick={onClose}>{t('Cancel')}</Button>
-					<Button form={formId} variant='primary' type='submit'>
-						{t('Save')}
-					</Button>
-				</ButtonGroup>
-				{customFieldData?._id && (
-					<Box marginBlockStart={8}>
+				<Stack gap='x8'>
+					<ButtonGroup stretch>
+						<Button onClick={onClose}>{t('Cancel')}</Button>
+						<Button form={formId} variant='primary' type='submit'>
+							{t('Save')}
+						</Button>
+					</ButtonGroup>
+					{customFieldData?._id && (
 						<ButtonGroup stretch>
 							<Button icon='trash' variant='danger' onClick={() => handleDelete(customFieldData._id)}>
 								{t('Delete')}
 							</Button>
 						</ButtonGroup>
-					</Box>
-				)}
+					)}
+				</Stack>
 			</ContextualbarFooter>
 		</>
 	);

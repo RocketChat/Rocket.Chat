@@ -32,7 +32,6 @@ export class BannersDismissRaw extends BaseRaw<IBannerDismiss> implements IBanne
 			userId,
 			bannerId: { $in: bannerIds },
 		};
-
-		return options ? this.col.find(query, options) : this.col.find(query);
+		return this.find<P>(query, options);
 	}
 }

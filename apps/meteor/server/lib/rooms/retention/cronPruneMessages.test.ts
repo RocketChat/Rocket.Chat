@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IRoomsModel } from '@rocket.chat/model-typings';
 import { registerModel } from '@rocket.chat/models';
@@ -11,35 +11,37 @@ let job: () => Promise<void>;
 
 const cleanRoomHistoryMock = sinon.stub();
 
-before(async () => {
-	mock.module('../../../settings', {
-		exports: {
-			settings: {
-				get: (id: string) => settingValues[id],
-				watchMultiple: (_ids: string[], callback: () => Promise<void>) => {
-					reloadPolicy = callback;
-				},
-			},
-		},
-	});
-	mock.module('@rocket.chat/cron', {
-		exports: {
-			cronJobs: {
-				has: async () => false,
-				remove: async () => undefined,
-				add: async (_name: string, _precision: string, fn: () => Promise<void>) => {
-					job = fn;
-				},
-			},
-		},
-	});
-	mock.module('../cleanRoomHistory', { exports: { cleanRoomHistory: cleanRoomHistoryMock } });
-	await import('./cronPruneMessages');
-});
-
 const cursorOf = (docs: unknown[]) => ({ toArray: async () => docs });
 
 describe('cronPruneMessages', () => {
+	before(async () => {
+		mock.module('../../../settings', {
+			exports: {
+				settings: {
+					get: (id: string) => settingValues[id],
+					watchMultiple: (_ids: string[], callback: () => Promise<void>) => {
+						reloadPolicy = callback;
+					},
+				},
+			},
+		});
+		mock.module('@rocket.chat/cron', {
+			exports: {
+				cronJobs: {
+					has: async () => false,
+					remove: async () => undefined,
+					add: async (_name: string, _precision: string, fn: () => Promise<void>) => {
+						job = fn;
+					},
+				},
+			},
+		});
+		mock.module('../cleanRoomHistory', { exports: { cleanRoomHistory: cleanRoomHistoryMock } });
+		await import('./cronPruneMessages');
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		registerModel('IRoomsModel', {
 			find: (query: Record<string, any>) =>

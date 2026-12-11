@@ -1,7 +1,7 @@
 import type { IRole, IUser, Serialized } from '@rocket.chat/core-typings';
-import { Box, Callout } from '@rocket.chat/fuselage';
+import { Callout } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
-import { FormSkeleton } from '@rocket.chat/ui-client';
+import { ContextualbarContent, FormSkeleton } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
 import AdminUserForm from './AdminUserForm';
@@ -26,25 +26,25 @@ const AdminUserFormWithData = ({ uid, onReload, context, roleData, roleError }: 
 
 	if (isPending) {
 		return (
-			<Box padding={24}>
+			<ContextualbarContent>
 				<FormSkeleton />
-			</Box>
+			</ContextualbarContent>
 		);
 	}
 
 	if (isError) {
 		return (
-			<Box padding={16}>
+			<ContextualbarContent spaced>
 				<Callout type='danger'>{t('User_not_found')}</Callout>
-			</Box>
+			</ContextualbarContent>
 		);
 	}
 
 	if (data?.user && !!data.user.federated) {
 		return (
-			<Box padding={16}>
+			<ContextualbarContent spaced>
 				<Callout type='danger'>{t('Edit_Federated_User_Not_Allowed')}</Callout>
-			</Box>
+			</ContextualbarContent>
 		);
 	}
 

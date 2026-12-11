@@ -1,12 +1,13 @@
 import type { ILivechatPriority, Serialized } from '@rocket.chat/core-typings';
 import { LivechatPriorityWeight } from '@rocket.chat/core-typings';
 import type { SelectOption } from '@rocket.chat/fuselage';
-import { Options, Box, Option, Field, FieldLabel, FieldRow, SelectLegacy } from '@rocket.chat/fuselage';
+import { Options, Option, Field, FieldLabel, FieldRow, SelectLegacy } from '@rocket.chat/fuselage';
 import { useHasLicenseModule } from '@rocket.chat/ui-client';
 import type { ComponentProps } from 'react';
 import { useCallback, forwardRef, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import SelectedOptionLabel from '../components/layout/SelectedOptionLabel';
 import { PriorityIcon } from '../priorities/PriorityIcon';
 
 export type PrioritiesSelectProps = {
@@ -42,7 +43,7 @@ export const PrioritiesSelect = ({ value = '', label, options, onChange }: Prior
 	);
 
 	const renderOptions = forwardRef<HTMLElement, ComponentProps<typeof Options>>(function OptionsWrapper(props, ref) {
-		return <Options ref={ref} {...props} maxHeight={200} />;
+		return <Options ref={ref} {...props} maxHeight='x200' />;
 	});
 
 	if (!hasLicense) {
@@ -58,7 +59,7 @@ export const PrioritiesSelect = ({ value = '', label, options, onChange }: Prior
 					onChange={onChange}
 					options={formattedOptions}
 					renderOptions={renderOptions}
-					renderSelected={({ label, value }) => <Box flexGrow='1'>{renderOption(label, value)}</Box>}
+					renderSelected={({ label, value }) => <SelectedOptionLabel>{renderOption(label, value)}</SelectedOptionLabel>}
 					renderItem={({ label, value, ...props }) => <Option {...props} label={renderOption(label, value)} />}
 				/>
 			</FieldRow>

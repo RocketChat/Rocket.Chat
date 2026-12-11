@@ -2,19 +2,45 @@ import { hashLoginToken } from '@rocket.chat/account-utils';
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IMethodConnection } from '@rocket.chat/core-typings';
 import { TwoFactorChallenges } from '@rocket.chat/models';
-import { isTwoFactorChallengesSendEmailCodeParamsPOST, isTwoFactorChallengesVerifyChallengeParamsPOST } from '@rocket.chat/rest-typings';
+import {
+	ajv,
+	validateBadRequestErrorResponse,
+	validateInternalErrorResponse,
+	isTwoFactorChallengesSendEmailCodeParamsPOST,
+	isTwoFactorChallengesVerifyChallengeParamsPOST,
+} from '@rocket.chat/rest-typings';
 
 import { getUserForCheck, rememberAuthorizationByToken } from '../../lib/2fa/code';
 import { issueLoginToken } from '../../lib/auth/issueLoginToken';
 import { emailCheckForOAuth, getTwoFAMethodForOAuth } from '../../lib/oauth/twoFactorAuth';
+import type { ExtractRoutesFromAPI } from '../ApiClass';
 import { generateConnection } from '../ApiClass';
 import { API } from '../api';
 
-API.v1.addRoute(
-	'twoFactorChallenges.sendEmailCode',
-	{ validateParams: isTwoFactorChallengesSendEmailCodeParamsPOST, rateLimiterOptions: { intervalTimeInMS: 60000, numRequestsAllowed: 5 } },
-	{
-		async post() {
+const challengeRateLimit = { intervalTimeInMS: 60000, numRequestsAllowed: 5 };
+const challengeErrors = { 400: validateBadRequestErrorResponse, 429: validateInternalErrorResponse };
+const emailCodeResponse = ajv.compile<void>({
+	type: 'object',
+	properties: { success: { const: true } },
+	required: ['success'],
+	additionalProperties: false,
+});
+const verifyChallengeResponse = ajv.compile<{ loginToken: string; userId: string }>({
+	type: 'object',
+	properties: { success: { const: true }, loginToken: { type: 'string' }, userId: { type: 'string' } },
+	required: ['success', 'loginToken', 'userId'],
+	additionalProperties: false,
+});
+
+const challengeEndpoints = API.v1
+	.post(
+		'twoFactorChallenges.sendEmailCode',
+		{
+			body: isTwoFactorChallengesSendEmailCodeParamsPOST,
+			rateLimiterOptions: challengeRateLimit,
+			response: { 200: emailCodeResponse, ...challengeErrors },
+		},
+		async function action() {
 			const { challengeId } = this.bodyParams;
 
 			if (!challengeId) {
@@ -47,17 +73,15 @@ API.v1.addRoute(
 
 			return API.v1.success();
 		},
-	},
-);
-
-API.v1.addRoute(
-	'twoFactorChallenges.verifyChallenge',
-	{
-		validateParams: isTwoFactorChallengesVerifyChallengeParamsPOST,
-		rateLimiterOptions: { intervalTimeInMS: 60000, numRequestsAllowed: 5 },
-	},
-	{
-		async post() {
+	)
+	.post(
+		'twoFactorChallenges.verifyChallenge',
+		{
+			body: isTwoFactorChallengesVerifyChallengeParamsPOST,
+			rateLimiterOptions: challengeRateLimit,
+			response: { 200: verifyChallengeResponse, ...challengeErrors },
+		},
+		async function action() {
 			const { challengeId, code } = this.bodyParams;
 
 			if (!challengeId || !code) {
@@ -96,7 +120,7 @@ API.v1.addRoute(
 			const hashedToken = hashLoginToken(stampedToken.token);
 
 			const connection = {
-				...generateConnection(this.requestIp, this.request.headers),
+				...generateConnection(this.requestIp as string, this.request.headers),
 				token: hashedToken,
 			} as unknown as IMethodConnection;
 
@@ -108,5 +132,9 @@ API.v1.addRoute(
 				userId: user._id,
 			});
 		},
-	},
-);
+	);
+type ChallengeEndpoints = ExtractRoutesFromAPI<typeof challengeEndpoints>;
+declare module '@rocket.chat/rest-typings' {
+	// oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type
+	interface Endpoints extends ChallengeEndpoints {}
+}

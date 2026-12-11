@@ -1,6 +1,6 @@
 import { Apps, AppEvents } from '@rocket.chat/apps';
 import { LivechatTransferEventType } from '@rocket.chat/apps-engine/definition/livechat';
-import { api, Message, Omnichannel, ClientSafeError } from '@rocket.chat/core-services';
+import { api, Message, Omnichannel, ClientSafeError, Authorization, Room } from '@rocket.chat/core-services';
 import type {
 	ILivechatVisitor,
 	IOmnichannelRoom,
@@ -49,7 +49,6 @@ import { checkOnlineAgents, getOnlineAgents } from './service-status';
 import { saveTransferHistory } from './transfer';
 import { sendNotification } from '../../hooks/messages/sendNotificationsOnMessage';
 import { settings } from '../../settings';
-import { hasRoleAsync } from '../authorization/hasRole';
 import { callbacks } from '../callbacks';
 import { i18n } from '../i18n';
 import {
@@ -64,7 +63,7 @@ import {
 
 const logger = new Logger('LivechatHelper');
 export const allowAgentSkipQueue = (agent: SelectedAgent) => {
-	return hasRoleAsync(agent.agentId, 'bot');
+	return Authorization.hasAnyRole(agent.agentId, ['bot']);
 };
 export const prepareLivechatRoom = async (
 	rid: string,
@@ -295,7 +294,7 @@ export const removeAgentFromSubscription = async (rid: string, { _id, username }
 		return;
 	}
 
-	const deletedSubscription = await Subscriptions.removeByRoomIdAndUserId(rid, _id);
+	const deletedSubscription = await Room.removeSubscription(rid, _id);
 	if (deletedSubscription) {
 		void notifyOnSubscriptionChanged(deletedSubscription, 'removed');
 	}

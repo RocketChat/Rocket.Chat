@@ -16,7 +16,7 @@ export {
 } from './RoomToolboxContext';
 export { ServerContext, type ServerContextValue, type UploadResult } from './ServerContext';
 export { SessionContext, type SessionContextValue } from './SessionContext';
-export { SettingsContext, type SettingsContextValue, type SettingsContextQuery } from './SettingsContext';
+export { SettingsContext, type SettingsContextValue, type SettingsContextQuery, SETTINGS_MANAGEMENT_PERMISSIONS } from './SettingsContext';
 export { ToastMessagesContext, type ToastMessagesContextValue } from './ToastMessagesContext';
 export { TooltipContext, type TooltipContextValue } from './TooltipContext';
 export { TranslationContext, type TranslationContextValue, type TranslationKey, type TranslationLanguage } from './TranslationContext';
@@ -52,6 +52,7 @@ export { useLayoutContextualBarPosition } from './hooks/useLayoutContextualBarPo
 export { useLayoutSizes } from './hooks/useLayoutSizes';
 export { useLayoutHiddenActions } from './hooks/useLayoutHiddenActions';
 export { useLocationHash } from './hooks/useLocationHash';
+export { useLocationPathname } from './hooks/useLocationPathname';
 export { useLoadLanguage } from './hooks/useLoadLanguage';
 export { useLoginWithPassword } from './hooks/useLoginWithPassword';
 export { useLoginServices } from './hooks/useLoginServices';

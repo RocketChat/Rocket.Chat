@@ -1,6 +1,7 @@
 import { Rem } from './literal.mts';
-import { fontScale as scale, themes, tokens } from '../../../src/tamagui.tokens.ts';
-import { unresolvedTokens } from '../../verify/zero-stylesheet.mjs';
+import { media } from '../../../src/tamagui.media.ts';
+import { media as breakpoints, fontScale as scale, themes, tokens } from '../../../src/tamagui.tokens.ts';
+import { unknownConditions, unresolvedTokens } from '../../verify/zero-stylesheet.mjs';
 
 type Unprefixed<Key> = Key extends `rcx-${infer Name}` ? Name : never;
 
@@ -9,9 +10,12 @@ const config = new Set([
 	...Object.entries(tokens).flatMap(([category, values]) => Object.keys(values).map((name) => `$${category}.${name}`)),
 ]);
 
-/** The references in a generated section that the Tamagui config has no token or theme key for. */
-export const unresolvedReferences = (body: string): string[] =>
-	unresolvedTokens(body).filter((reference: string) => !config.has(reference));
+/** The references in a generated section that the Tamagui config has no token, theme key or condition for. */
+export const unresolvedReferences = (body: string): string[] => {
+	const references: string[] = unresolvedTokens(body);
+	const conditions: string[] = unknownConditions(body, { ...breakpoints, ...media });
+	return [...references.filter((reference) => !config.has(reference)), ...conditions];
+};
 
 /** A color of the theme, as the key a frame reads it by. */
 export const themed = (name: Unprefixed<keyof typeof themes.light>) => `$rcx-${name}`;

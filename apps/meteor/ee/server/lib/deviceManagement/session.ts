@@ -18,9 +18,7 @@ Mailer.getTemplate('Device_Management_Email_Body', (template) => {
 	mailTemplates = template;
 });
 
-const uaParser = async (
-	uaString: ISocketConnection['httpHeaders']['user-agent'],
-): Promise<UAParser.IResult & { app?: { name: string; version: string; bundle: string } }> => {
+const uaParser = (uaString: ISocketConnection['httpHeaders']['user-agent']) => {
 	const ua = new UAParser(uaString);
 	return {
 		...ua.getResult(),
@@ -61,7 +59,7 @@ export const listenSessionLogin = () => {
 			emails: [{ address: email }],
 		} = user;
 
-		const { browser, os, device, cpu, app } = await uaParser(userAgent);
+		const { browser, os, device, cpu, app } = uaParser(userAgent);
 
 		const mailData = {
 			name,

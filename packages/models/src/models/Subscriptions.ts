@@ -1,9 +1,12 @@
 import type { AtLeast, IRole, IRoom, ISubscription, IUser, RocketChatRecordDeleted, SpotlightUser } from '@rocket.chat/core-typings';
-import type { ISubscriptionsModel, DocumentWithProjection, FindOptionsWithProjection } from '@rocket.chat/model-typings';
-import { escapeRegExp } from '@rocket.chat/tools';
-import { compact } from 'lodash';
 import type {
-	Collection,
+	SubscriptionAggregation,
+	ISubscriptionsModel,
+	DocumentWithProjection,
+	FindOptionsWithProjection,
+} from '@rocket.chat/model-typings';
+import { escapeRegExp } from '@rocket.chat/tools';
+import type {
 	FindCursor,
 	Db,
 	Filter,
@@ -23,11 +26,10 @@ import type {
 	ClientSession,
 } from 'mongodb';
 
-import { Rooms, Users } from '../proxies';
-import { BaseRaw } from './BaseRaw';
+import { BaseRaw, type TrashStore } from './BaseRaw';
 
 export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscriptionsModel {
-	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<ISubscription>>) {
+	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<ISubscription>>) {
 		super(db, 'subscription', trash);
 	}
 
@@ -57,18 +59,55 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		];
 	}
 
-	async getBadgeCount(uid: string): Promise<number> {
-		const [result] = await this.col
-			.aggregate<{ total: number }>([
-				{ $match: { 'u._id': uid, 'archived': { $ne: true } } },
-				{
-					$group: {
-						_id: 'total',
-						total: { $sum: '$unread' },
-					},
+	findNotificationRecipients(query: Filter<ISubscription>): Promise<SubscriptionAggregation[]> {
+		return this.aggregate<SubscriptionAggregation>([
+			{ $match: query },
+			{
+				$lookup: {
+					from: 'users',
+					localField: 'u._id',
+					foreignField: '_id',
+					as: 'receiver',
 				},
-			])
-			.toArray();
+			},
+			{
+				$match: {
+					'receiver.active': true,
+				},
+			},
+			{
+				$project: {
+					'desktopNotifications': 1,
+					'emailNotifications': 1,
+					'mobilePushNotifications': 1,
+					'muteGroupMentions': 1,
+					'name': 1,
+					'rid': 1,
+					'userHighlights': 1,
+					'u._id': 1,
+					'receiver.active': 1,
+					'receiver.emails': 1,
+					'receiver.language': 1,
+					'receiver.status': 1,
+					'receiver.statusConnection': 1,
+					'receiver.username': 1,
+					'receiver.settings.preferences.enableMobileRinging': 1,
+					'audioNotificationValue': 1,
+				},
+			},
+		]).toArray();
+	}
+
+	async getBadgeCount(uid: string): Promise<number> {
+		const [result] = await this.aggregate<{ total: number }>([
+			{ $match: { 'u._id': uid, 'archived': { $ne: true } } },
+			{
+				$group: {
+					_id: 'total',
+					total: { $sum: '$unread' },
+				},
+			},
+		]).toArray();
 
 		return result?.total || 0;
 	}
@@ -232,25 +271,6 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		return this.updateOne(query, update);
 	}
 
-	async findUsersInRoles<P extends Document = IUser, O extends FindOptionsWithProjection<P> = FindOptionsWithProjection<P>>(
-		roles: IRole['_id'][],
-		rid: IRoom['_id'] | undefined,
-		options?: O,
-	): Promise<FindCursor<DocumentWithProjection<P, O>>> {
-		const query = {
-			roles: { $in: roles },
-			...(rid && { rid }),
-		};
-
-		// this projection is internal to the lookup below, so it must not be typed against the caller's `O`
-		const subscriptions = await this.find(query, { projection: { 'u._id': 1 } }).toArray();
-
-		const users = compact(subscriptions.map((subscription) => subscription.u?._id).filter(Boolean));
-
-		// TODO remove dependency to other models - this logic should be inside a function/service
-		return Users.find<P, O>({ _id: { $in: users } }, options);
-	}
-
 	async countUsersInRoles(roles: IRole['_id'][], rid: IRoom['_id'] | undefined): Promise<number> {
 		const query = {
 			roles: { $in: roles },
@@ -379,15 +399,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			rid: roomId,
 		};
 
-		const deleteResult = await this.deleteMany(query, options);
-
-		if (deleteResult?.deletedCount) {
-			await Rooms.incUsersCountByIds([roomId], -deleteResult.deletedCount, { session: options?.session });
-		}
-
-		await Users.removeRoomByRoomId(roomId, { session: options?.session });
-
-		return deleteResult;
+		return this.deleteMany(query, options);
 	}
 
 	async findConnectedUsersExcept(
@@ -410,112 +422,110 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			[] as { [x: string]: RegExp }[],
 		);
 
-		return this.col
-			.aggregate<SpotlightUser>(
-				[
-					// Match all subscriptions of the requester
-					{
-						$match: {
-							'u._id': userId,
-							...(roomType ? { t: roomType } : {}),
+		return this.aggregate<SpotlightUser>(
+			[
+				// Match all subscriptions of the requester
+				{
+					$match: {
+						'u._id': userId,
+						...(roomType ? { t: roomType } : {}),
+					},
+				},
+				// Group by room id and drop all other subcription data
+				{
+					$group: {
+						_id: '$rid',
+					},
+				},
+				// find all subscriptions to the same rooms by other users
+				{
+					$lookup: {
+						from: 'rocketchat_subscription',
+						as: 'subscription',
+						let: {
+							rid: '$_id',
+						},
+						// Only `u._id` is read downstream (next $group); projecting it away keeps the
+						// $unwind/$group volume tiny instead of carrying full subscription documents.
+						pipeline: [
+							{ $match: { '$expr': { $eq: ['$rid', '$$rid'] }, 'u._id': { $ne: userId } } },
+							{ $project: { '_id': 0, 'u._id': 1 } },
+						],
+					},
+				},
+				// Unwind the subscription so we have a separate document for each
+				{
+					$unwind: {
+						path: '$subscription',
+					},
+				},
+				// Group the data by user id, keeping track of how many documents each user had
+				{
+					$group: {
+						_id: '$subscription.u._id',
+						score: {
+							$sum: 1,
 						},
 					},
-					// Group by room id and drop all other subcription data
-					{
-						$group: {
-							_id: '$rid',
-						},
-					},
-					// find all subscriptions to the same rooms by other users
-					{
-						$lookup: {
-							from: 'rocketchat_subscription',
-							as: 'subscription',
-							let: {
-								rid: '$_id',
-							},
-							// Only `u._id` is read downstream (next $group); projecting it away keeps the
-							// $unwind/$group volume tiny instead of carrying full subscription documents.
-							pipeline: [
-								{ $match: { '$expr': { $eq: ['$rid', '$$rid'] }, 'u._id': { $ne: userId } } },
-								{ $project: { '_id': 0, 'u._id': 1 } },
-							],
-						},
-					},
-					// Unwind the subscription so we have a separate document for each
-					{
-						$unwind: {
-							path: '$subscription',
-						},
-					},
-					// Group the data by user id, keeping track of how many documents each user had
-					{
-						$group: {
-							_id: '$subscription.u._id',
-							score: {
-								$sum: 1,
-							},
-						},
-					},
-					// Load the data for the subscription's user, ignoring those who don't match the search terms
-					{
-						$lookup: {
-							from: 'users',
-							as: 'user',
-							let: { id: '$_id' },
-							pipeline: [
-								{
-									$match: {
-										$expr: { $eq: ['$_id', '$$id'] },
-										...extraConditions,
-										active: true,
-										username: {
-											$exists: true,
-											...(exceptions.length > 0 && { $nin: exceptions }),
-										},
-										...(searchTerm && orStatement.length > 0 && { $or: orStatement }),
+				},
+				// Load the data for the subscription's user, ignoring those who don't match the search terms
+				{
+					$lookup: {
+						from: 'users',
+						as: 'user',
+						let: { id: '$_id' },
+						pipeline: [
+							{
+								$match: {
+									$expr: { $eq: ['$_id', '$$id'] },
+									...extraConditions,
+									active: true,
+									username: {
+										$exists: true,
+										...(exceptions.length > 0 && { $nin: exceptions }),
 									},
+									...(searchTerm && orStatement.length > 0 && { $or: orStatement }),
 								},
-								// Only these fields are read by the final $group; avoid hauling full user documents.
-								{ $project: { name: 1, username: 1, nickname: 1, status: 1, statusText: 1, avatarETag: 1 } },
-							],
-						},
-					},
-					// Discard documents that didn't load any user data in the previous step:
-					{
-						$unwind: {
-							path: '$user',
-						},
-					},
-					// Use group to organize the data at the same time that we pick what to project to the end result
-					{
-						$group: {
-							_id: '$_id',
-							score: {
-								$sum: '$score',
 							},
-							name: { $first: '$user.name' },
-							username: { $first: '$user.username' },
-							nickname: { $first: '$user.nickname' },
-							status: { $first: '$user.status' },
-							statusText: { $first: '$user.statusText' },
-							avatarETag: { $first: '$user.avatarETag' },
+							// Only these fields are read by the final $group; avoid hauling full user documents.
+							{ $project: { name: 1, username: 1, nickname: 1, status: 1, statusText: 1, avatarETag: 1 } },
+						],
+					},
+				},
+				// Discard documents that didn't load any user data in the previous step:
+				{
+					$unwind: {
+						path: '$user',
+					},
+				},
+				// Use group to organize the data at the same time that we pick what to project to the end result
+				{
+					$group: {
+						_id: '$_id',
+						score: {
+							$sum: '$score',
 						},
+						name: { $first: '$user.name' },
+						username: { $first: '$user.username' },
+						nickname: { $first: '$user.nickname' },
+						status: { $first: '$user.status' },
+						statusText: { $first: '$user.statusText' },
+						avatarETag: { $first: '$user.avatarETag' },
 					},
-					// Sort by score
-					{
-						$sort: {
-							score: -1,
-						},
+				},
+				// Sort by score
+				{
+					$sort: {
+						score: -1,
 					},
-					// Limit the number of results
-					{
-						$limit: limit,
-					},
-				],
-				options,
-			)
-			.toArray();
+				},
+				// Limit the number of results
+				{
+					$limit: limit,
+				},
+			],
+			options,
+		).toArray();
 	}
 
 	incUnreadForRoomIdExcludingUserIds(
@@ -735,7 +745,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			'u._id': { $ne: userId },
 			'autoTranslate': true,
 		};
-		return this.col.distinct('autoTranslateLanguage', query);
+		return this.distinct('autoTranslateLanguage', query);
 	}
 
 	findByRidWithoutE2EKey<T extends Document = ISubscription, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
@@ -757,7 +767,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		excludeUserId: IUser['_id'],
 		usersLimit = 50,
 	): AggregationCursor<{ rid: IRoom['_id']; users: { _id: IUser['_id']; public_key: string }[] }> {
-		return this.col.aggregate([
+		return this.aggregate([
 			{
 				$match: {
 					'rid': {
@@ -1773,15 +1783,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 		};
 
 		// @ts-expect-error - types not good :(
-		const result = await this.insertOne(subscription);
-
-		await Rooms.incUsersCountById(room._id, 1);
-
-		if (!['d', 'l'].includes(room.t)) {
-			await Users.addRoomByUserId(user._id, room._id);
-		}
-
-		return result;
+		return this.insertOne(subscription);
 	}
 
 	async createWithRoomAndManyUsers(
@@ -1819,17 +1821,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			'u._id': userId,
 		};
 
-		const roomIds = (await this.findByUserId(userId).toArray()).map((s) => s.rid);
-
-		const result = (await this.deleteMany(query)).deletedCount;
-
-		if (typeof result === 'number' && result > 0) {
-			await Rooms.incUsersCountNotDMsByIds(roomIds, -1);
-		}
-
-		await Users.removeAllRoomsByUserId(userId);
-
-		return result;
+		return (await this.deleteMany(query)).deletedCount;
 	}
 
 	async removeByRoomIdAndUserId(roomId: string, userId: string): Promise<ISubscription | null> {
@@ -1838,15 +1830,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 			'u._id': userId,
 		};
 
-		const doc = await this.findOneAndDelete(query);
-
-		if (doc) {
-			await Rooms.incUsersCountById(roomId, -1);
-		}
-
-		await Users.removeRoomByUserId(userId, roomId);
-
-		return doc;
+		return this.findOneAndDelete(query);
 	}
 
 	removeInvitedByRoomIdAndUserId(roomId: string, userId: string): Promise<ISubscription | null> {
@@ -1860,11 +1844,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 	}
 
 	async removeByRoomIds(rids: string[], options?: { onTrash: (doc: ISubscription) => void }): Promise<DeleteResult> {
-		const result = await this.deleteMany({ rid: { $in: rids } }, options);
-
-		await Users.removeRoomByRoomIds(rids);
-
-		return result;
+		return this.deleteMany({ rid: { $in: rids } }, options);
 	}
 
 	// //////////////////////////////////////////////////////////////////
@@ -1965,7 +1945,7 @@ export class SubscriptionsRaw extends BaseRaw<ISubscription> implements ISubscri
 	}
 
 	findUserFederatedRoomIds(userId: IUser['_id']): AggregationCursor<{ _id: IRoom['_id']; externalRoomId: string }> {
-		return this.col.aggregate<{ _id: IRoom['_id']; externalRoomId: string }>([
+		return this.aggregate<{ _id: IRoom['_id']; externalRoomId: string }>([
 			{
 				$match: {
 					'u._id': userId,

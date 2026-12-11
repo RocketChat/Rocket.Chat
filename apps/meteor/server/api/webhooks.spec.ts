@@ -25,6 +25,7 @@ const mockSettingsStore = new Map<string, unknown>([
 ]);
 
 const rateLimiterCounters = new Map<string, number>();
+let mockConsumeError: unknown;
 
 class MockRateLimiter {
 	private numRequestsAllowed = Number.POSITIVE_INFINITY;
@@ -33,18 +34,18 @@ class MockRateLimiter {
 
 	private counters = rateLimiterCounters;
 
-	addRule(_rule: unknown, numRequestsAllowed: number, intervalTimeInMS: number) {
+	addRule({ numRequestsAllowed, intervalTime }: { numRequestsAllowed: number; intervalTime: number }) {
 		this.numRequestsAllowed = numRequestsAllowed;
-		this.intervalTimeInMS = intervalTimeInMS;
+		this.intervalTimeInMS = intervalTime;
 	}
 
-	increment(match: Record<string, unknown>) {
+	consume(match: Record<string, unknown>) {
+		if (mockConsumeError) {
+			throw mockConsumeError;
+		}
 		const key = JSON.stringify(match);
-		this.counters.set(key, (this.counters.get(key) ?? 0) + 1);
-	}
-
-	async check(match: Record<string, unknown>) {
-		const used = this.counters.get(JSON.stringify(match)) ?? 0;
+		const used = (this.counters.get(key) ?? 0) + 1;
+		this.counters.set(key, used);
 		return {
 			allowed: used <= this.numRequestsAllowed,
 			numInvocationsLeft: Math.max(0, this.numRequestsAllowed - used),
@@ -55,7 +56,7 @@ class MockRateLimiter {
 
 jest.mock('meteor/meteor', () => ({ Meteor: {} }), { virtual: true });
 jest.mock('../lib/http/httpServer', () => ({ httpApp: jest.requireActual('@rocket.chat/http-router').createRootApp() }));
-jest.mock('meteor/rate-limit', () => ({ RateLimiter: MockRateLimiter }), { virtual: true });
+jest.mock('../lib/rateLimiting/RateLimiter', () => ({ RateLimiter: MockRateLimiter }));
 jest.mock('meteor/accounts-base', () => ({ Accounts: { _accountData: {} as Record<string, unknown> } }), { virtual: true });
 jest.mock('meteor/ddp', () => ({ DDP: {} }), { virtual: true });
 jest.mock('meteor/ddp-common', () => ({ DDPCommon: {} }), { virtual: true });
@@ -103,6 +104,7 @@ const ASSIGNED_USER = { _id: 'assigned-user-id', username: 'rocket.cat', name: '
 const HOOK_URL = '/hooks/integration-id/the-token';
 const LEGACY_HOOK_URL = '/hooks/integration-id/legacy-user-id/the-token';
 
+jest.requireActual('./validation/ajv');
 jest.requireActual('./api');
 jest.requireActual('./webhooks');
 
@@ -123,6 +125,7 @@ describe('Webhooks API', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		rateLimiterCounters.clear();
+		mockConsumeError = undefined;
 		mockSettingsStore.set('API_Enable_Rate_Limiter', false);
 		process.env.NODE_ENV = 'test';
 
@@ -547,6 +550,16 @@ describe('Webhooks API', () => {
 			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
 		});
 
+		it('keeps custom fields in a script-defined error response', async () => {
+			withScript("return { error: { code: 'order-closed', retryable: false } };");
+
+			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
+
+			expect(response.statusCode).toBe(400);
+			expect(response.body).toEqual({ success: false, code: 'order-closed', retryable: false });
+			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
+		});
+
 		it('fails when the script returns no usable payload', async () => {
 			withScript('return { content: undefined };');
 
@@ -595,6 +608,27 @@ describe('Webhooks API', () => {
 				expect.objectContaining({ _id: 'script-user' }),
 				expect.anything(),
 			);
+		});
+
+		it.each([{ value: ['accepted'] }, { value: 'accepted' }, { value: 1 }, { value: true }])(
+			'returns a script-defined JSON response verbatim: $value',
+			async ({ value }) => {
+				withScript(`return { content: { text: 'hello' }, response: ${JSON.stringify(value)} };`);
+
+				const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
+
+				expect(response.statusCode).toBe(200);
+				expect(response.body).toEqual(value);
+			},
+		);
+
+		it.each([false, 0, '', null])('uses the normal delivery response when the script response is %j', async (value) => {
+			withScript(`return { content: { text: 'hello' }, response: ${JSON.stringify(value)} };`);
+
+			const response = await request(app).post(HOOK_URL).send({ text: 'hello' });
+
+			expect(response.statusCode).toBe(200);
+			expect(response.body).toEqual({ success: true });
 		});
 
 		it('returns the custom response the script produced', async () => {
@@ -652,7 +686,15 @@ describe('Webhooks API', () => {
 
 	describe('creating outgoing integrations', () => {
 		beforeEach(() => {
-			mockAddOutgoingIntegration.mockResolvedValue({ _id: 'created-id' });
+			mockAddOutgoingIntegration.mockResolvedValue({
+				...INTEGRATION,
+				_id: 'created-id',
+				type: 'webhook-outgoing',
+				_createdBy: ASSIGNED_USER,
+				_createdAt: new Date(0),
+				username: 'rocket.cat',
+				event: 'sendMessage',
+			});
 		});
 
 		it('creates a channel integration, prefixing the channel name with #', async () => {
@@ -666,6 +708,7 @@ describe('Webhooks API', () => {
 				});
 
 			expect(response.statusCode).toBe(200);
+			expect(response.body).toMatchObject({ success: true, _id: 'created-id', type: 'webhook-outgoing' });
 			expect(mockAddOutgoingIntegration).toHaveBeenCalledWith(
 				'assigned-user-id',
 				expect.objectContaining({ channel: '#general', name: 'my hook', urls: ['https://example.com/hook'], enabled: true }),
@@ -735,6 +778,7 @@ describe('Webhooks API', () => {
 				.send({ event: 'somethingElse', name: 'my hook', target_url: 'https://example.com/hook' });
 
 			expect(response.statusCode).toBe(400);
+			expect(response.body.errorType).toBe('error-invalid-params');
 			expect(mockAddOutgoingIntegration).not.toHaveBeenCalled();
 		});
 	});
@@ -773,6 +817,26 @@ describe('Webhooks API', () => {
 
 		const post = (url: string, text: string) => request(app).post(url).send({ text });
 
+		it.each(['add', 'remove'])('counts malformed %s requests against the limit', async (action) => {
+			enableRateLimiter();
+			const url = `/hooks/${action}/integration-id/legacy-user-id/the-token`;
+
+			const invalid = await request(app).post(url).send({}).expect(400);
+			expect(invalid.body.errorType).toBe('error-invalid-params');
+			await request(app).post(url).send({}).expect(429);
+		});
+
+		it('answers an error from the rate limit check as a failed request', async () => {
+			enableRateLimiter();
+			mockConsumeError = new Error('limiter unavailable');
+
+			const response = await post(HOOK_URL, 'a');
+
+			expect(response.statusCode).toBe(400);
+			expect(response.body).toMatchObject({ success: false, error: 'limiter unavailable' });
+			expect(mockProcessWebhookMessage).not.toHaveBeenCalled();
+		});
+
 		it('rejects requests over the limit', async () => {
 			enableRateLimiter();
 
@@ -782,6 +846,8 @@ describe('Webhooks API', () => {
 			expect(first.statusCode).toBe(200);
 			expect(second.statusCode).toBe(429);
 			expect(second.body.error).toMatch(/too many requests/i);
+			expect(second.headers['cache-control']).toBe('no-store');
+			expect(second.headers.pragma).toBe('no-cache');
 		});
 
 		it('does not limit requests while the rate limiter is disabled', async () => {

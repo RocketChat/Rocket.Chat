@@ -8,26 +8,38 @@ Screens compose named layout containers. They don't lay themselves out with `Box
 
 ## The containers
 
-| You want…                                                   | Use                                                                                                                         |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| a page, its header and its body                             | `Page`, `PageHeader`, `PageContent` / `PageScrollableContent`                                                               |
-| a side panel                                                | `Contextualbar` and its parts                                                                                               |
-| a dialog                                                    | `GenericModal`, or `Modal` and its parts                                                                                    |
-| a list of records                                           | `GenericTable`                                                                                                              |
-| a list that fills the rest of a panel and scrolls inside it | `ListViewport`                                                                                                              |
-| a form                                                      | `FieldGroup` › `Field` › `FieldLabel` / `FieldRow` / `FieldHint` / `FieldError`                                             |
-| a modal that submits its fields                             | `GenericModal`'s `onSubmit` (or `Modal`'s `onSubmit` and `formId`); the handler takes no event                              |
-| a callout that is a modal's whole content                   | `ModalCalloutContent`                                                                                                       |
-| a row of a `role='list'` container that isn't a Fuselage item| `ListRow`                                                                                                                   |
-| a page's or a tab's content in a centred column             | `ContentColumn` (`size='form'`, 600px; `size='wide'`, 640px)                                                                |
-| things in a row or a column, inside a container             | `Stack` (`direction`, `gap`, `align`, `justify`, `wrap`, and `is` for the element: `section`, `ul`, `li`, `form`…)          |
-| buttons side by side                                        | `ButtonGroup` (`stretch='equal'` for equal widths)                                                                          |
-| a grid of cards                                             | `CardGrid` › `Card`                                                                                                         |
-| a dropdown or popover surface                               | `PopoverSurface` (`elevation`, `maxHeight`, `flush`)                                                                        |
-| nothing to show yet                                         | `GenericNoResults`, `Skeleton`                                                                                              |
-| text in a font scale or a text colour                       | `Text` (`fontScale`, `color`, `truncate`, and `is` for the element: `p`, `h2`, `label`…)                                    |
-| formatted text: paragraphs, lists, links, code              | `RichContent`                                                                                                               |
-| a look a component offers                                   | its declared variation: `Button size='small'`, `Icon color='danger'`, `Divider variation='light'`, `FieldRow justify='end'` |
+| You want…                                                           | Use                                                                                                                         |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| a page, its header and its body                                     | `Page`, `PageHeader`, `PageContent` / `PageScrollableContent`                                                               |
+| a side panel                                                        | `Contextualbar` and its parts                                                                                               |
+| a dialog                                                            | `GenericModal`, or `Modal` and its parts                                                                                    |
+| a list of records                                                   | `GenericTable`                                                                                                              |
+| who or what a table row is about                                    | `TableIdentityCell` (avatar or icon, name with an optional icon and a trailing addon such as tags, quieter line)            |
+| a table cell's value led by an icon, or a date over "x ago"         | `TableIconLabel`, `TableTimestamp`                                                                                          |
+| tags in a row that wraps, or removable chips                        | `TagList`, `ChipList`                                                                                                       |
+| a list that fills the rest of a panel and scrolls inside it         | `ListViewport`                                                                                                              |
+| a form                                                              | `FieldGroup` › `Field` › `FieldLabel` / `FieldRow` / `FieldHint` / `FieldError`                                             |
+| a modal that submits its fields                                     | `GenericModal`'s `onSubmit` (or `Modal`'s `onSubmit` and `formId`); the handler takes no event                              |
+| a callout that is a modal's whole content                           | `ModalCalloutContent`                                                                                                       |
+| a modal's paragraphs, fields and tables, evenly spaced              | `ModalBody` › `ModalParagraph`                                                                                              |
+| a row of a `role='list'` container that isn't a Fuselage item       | `ListRow`                                                                                                                   |
+| a list whose rows the arrow keys move between, as a Virtuoso `List` | `NavigableList`                                                                                                             |
+| a page's or a tab's content in a centred column                     | `ContentColumn` (`size='form'`, 600px; `size='wide'`, 640px; `padded` for 24px above and below; `fill` for a table that scrolls with its pagination at the bottom) |
+| a column whose last block takes the remaining height and scrolls    | `FillingColumn` (`gap`)                                                                                                                                             |
+| things in a row or a column, inside a container                     | `Stack` (`direction`, `gap`, `align`, `justify`, `wrap`, and `is` for the element: `section`, `ul`, `li`, `form`…)          |
+| buttons side by side                                                | `ButtonGroup` (`stretch='equal'` for equal widths)                                                                          |
+| a grid of cards                                                     | `CardGrid` › `Card`                                                                                                         |
+| a dropdown or popover surface                                       | `PopoverSurface` (`elevation`, `maxHeight`, `flush`)                                                                        |
+| an option label that wraps instead of being cut                     | `WrappingOptionLabel`                                                                                                       |
+| a label followed by the tags that qualify it, such as Premium       | `LabelWithTag`                                                                                                              |
+| two fields side by side at equal widths, or stacked                 | `FieldPair` (`stacked`)                                                                                                     |
+| a callout at the top of a page's content, under its tabs            | `PageNotice`                                                                                                                |
+| a callout about the whole page, between its header and its tabs    | `PageHeaderNotice`                                                                                                          |
+| a dashboard's sections, a chart, two blocks side by side            | `DashboardSections`, `ChartFrame`, `DashboardColumns`, `ChartBesideTable`, `NoDataTile` (`client/components/dashboards`)    |
+| nothing to show yet                                                 | `GenericNoResults`, `Skeleton`                                                                                              |
+| text in a font scale or a text colour                               | `Text` (`fontScale`, `color`, `truncate`, and `is` for the element: `p`, `h2`, `label`…)                                    |
+| formatted text: paragraphs, lists, links, code                      | `RichContent`                                                                                                               |
+| a look a component offers                                           | its declared variation: `Button size='small'`, `Icon color='danger'`, `Divider variation='light'`, `FieldRow justify='end'` |
 
 When the table has no row for what you need, the answer is a new container, not a `Box` in the screen (see below).
 
@@ -73,7 +85,8 @@ The search, filters and actions above a list are a `FilterBar` (`client/componen
 - `FilterBarFilters` sizes each filter's slot; a filter sets no width of its own and only grows to fill that slot.
 - A bar with only a search, optionally followed by a button, is `FilterByText`.
 - Inside a contextual bar section, `<FilterBar compact>` keeps one row: the search shrinks and each filter stays narrow.
-- Filters that show a visible label are a form instead: each one a `Field`, laid out by `Stack direction='row' gap={8} wrap`.
+- The filters applied, as removable chips between the bar and the list, are `AppliedFilters`; it renders nothing when none apply.
+- Filters that show a visible label are a form instead: `FilterFields`, each one a `Field`; they share the row in equal widths and wrap when it is too narrow.
 
 ### Actions
 
@@ -81,7 +94,7 @@ Buttons go in a `ButtonGroup`. An icon-only action is an `IconButton`; a counter
 
 ### Modal
 
-`ModalHeader`, `ModalContent` and `ModalFooter` own their padding. Inside `ModalContent`, a `Stack` or a `FieldGroup` spaces the blocks. Content that brings its own footer uses `ModalContent fill`.
+`ModalHeader`, `ModalContent` and `ModalFooter` own their padding. Inside `ModalContent` (or a `GenericModal`), `ModalBody` spaces the blocks and each paragraph is a `ModalParagraph`, so every modal shares one gap and one text style; a form is a `FieldGroup`. Content that brings its own footer uses `ModalContent fill`.
 
 ## When no container fits
 

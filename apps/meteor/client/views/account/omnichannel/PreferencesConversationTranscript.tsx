@@ -5,7 +5,7 @@ import { usePermission, useSetting } from '@rocket.chat/ui-contexts';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import LabelWithTag from './layout/LabelWithTag';
+import LabelWithTag from '../../../components/LabelWithTag';
 
 const PreferencesConversationTranscript = () => {
 	const { t } = useTranslation();

@@ -9,7 +9,7 @@ import {
 	hasConferenceChatAccess,
 	useConference,
 	useConferenceChatPanel,
-} from '@rocket.chat/ui-conference';
+} from '@rocket.chat/ui-conference/window';
 import { useSetModal, useUserId } from '@rocket.chat/ui-contexts';
 import { Trans, useTranslation } from 'react-i18next';
 

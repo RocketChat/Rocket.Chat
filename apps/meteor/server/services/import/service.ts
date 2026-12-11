@@ -2,7 +2,6 @@ import { ServiceClassInternal } from '@rocket.chat/core-services';
 import type { IImportService } from '@rocket.chat/core-services';
 import type { IImportUser, IImport, ImportStatus } from '@rocket.chat/core-typings';
 import { Imports, ImportData } from '@rocket.chat/models';
-import { ObjectId } from 'mongodb';
 
 import { Importers } from '../../lib/import';
 import { validateRoleList } from '../../lib/roles/validateRoleList';
@@ -14,7 +13,7 @@ export class ImportService extends ServiceClassInternal implements IImportServic
 
 	public async clear(): Promise<void> {
 		await Imports.invalidateAllOperations();
-		await ImportData.col.deleteMany({});
+		await ImportData.deleteMany({});
 	}
 
 	public async newOperation(userId: string, name: string, key: string): Promise<IImport> {
@@ -136,15 +135,13 @@ export class ImportService extends ServiceClassInternal implements IImportServic
 			throw new Error('One or more of the users have been assigned invalid roles.');
 		}
 
-		await ImportData.col.insertMany(
+		await ImportData.insertMany(
 			users.map((data) => ({
-				_id: new ObjectId().toHexString(),
 				data: {
 					...data,
 					roles: data.roles ? [...new Set([...data.roles, ...defaultRoles])] : defaultRoles,
 				},
 				dataType: 'user',
-				_updatedAt: new Date(),
 			})),
 		);
 

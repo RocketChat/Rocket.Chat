@@ -1,9 +1,10 @@
+import { Authorization } from '@rocket.chat/core-services';
 import type { IUser, IOmnichannelRoom } from '@rocket.chat/core-typings';
+import { LivechatInquiryStatus } from '@rocket.chat/core-typings';
 import { LivechatDepartmentAgents, LivechatInquiry, LivechatRooms, LivechatDepartment } from '@rocket.chat/models';
 
 import { RoutingManager } from './RoutingManager';
 import { hasPermissionAsync } from '../authorization/hasPermission';
-import { hasRoleAsync } from '../authorization/hasRole';
 
 type OmnichannelRoomAccessValidator = (
 	room: IOmnichannelRoom,
@@ -35,6 +36,7 @@ export const validators: OmnichannelRoomAccessValidator[] = [
 			}
 		}
 
+		// oxlint-disable-next-line typescript/no-unsafe-return -- extraData is an untyped bag of caller values
 		return extraData?.visitorToken && room.v && room.v.token === extraData.visitorToken && room.open === true;
 	},
 	async function (room, user) {
@@ -46,7 +48,7 @@ export const validators: OmnichannelRoomAccessValidator[] = [
 		}
 
 		let departmentIds;
-		if (!(await hasRoleAsync(user._id, 'livechat-manager'))) {
+		if (!(await Authorization.hasAnyRole(user._id, ['livechat-manager']))) {
 			const departmentAgents = (await LivechatDepartmentAgents.findByAgentId(user._id, { projection: { departmentId: 1 } }).toArray()).map(
 				(d) => d.departmentId,
 			);
@@ -70,7 +72,7 @@ export const validators: OmnichannelRoomAccessValidator[] = [
 
 		// TODO: findone filtering if the inquiry is queued instead of checking here
 		const inquiry = await LivechatInquiry.findOne(filter, { projection: { status: 1 } });
-		return inquiry?.status === 'queued';
+		return inquiry?.status === LivechatInquiryStatus.QUEUED;
 	},
 	async function (room, user) {
 		if (!room.departmentId || room.open || !user?._id) {

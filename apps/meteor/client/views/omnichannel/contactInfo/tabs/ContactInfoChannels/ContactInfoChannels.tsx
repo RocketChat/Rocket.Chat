@@ -1,12 +1,18 @@
 import type { ILivechatContact } from '@rocket.chat/core-typings';
-import { Box, States, StatesIcon, StatesTitle, Throbber } from '@rocket.chat/fuselage';
-import { VirtualizedScrollbars, ContextualbarContent, ContextualbarEmptyContent } from '@rocket.chat/ui-client';
+import { States, StatesIcon, StatesTitle } from '@rocket.chat/fuselage';
+import {
+	VirtualizedScrollbars,
+	ContextualbarContent,
+	ContextualbarEmptyContent,
+	ContextualbarSkeletonContent,
+} from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 
 import ContactInfoChannelsItem from './ContactInfoChannelsItem';
+import ContextualbarListSummary from '../../../../../components/ContextualbarListSummary';
 import ListViewport from '../../../../../components/ListViewport';
 import useOutboundProvidersList from '../../../components/outboundMessage/hooks/useOutboundProvidersList';
 
@@ -29,10 +35,8 @@ const ContactInfoChannels = ({ contact }: ContactInfoChannelsProps) => {
 
 	if (isPending) {
 		return (
-			<ContextualbarContent>
-				<Box paddingBlock={12}>
-					<Throbber size='x12' />
-				</Box>
+			<ContextualbarContent flush>
+				<ContextualbarSkeletonContent />
 			</ContextualbarContent>
 		);
 	}
@@ -49,16 +53,14 @@ const ContactInfoChannels = ({ contact }: ContactInfoChannelsProps) => {
 	}
 
 	return (
-		<ContextualbarContent flush>
+		<ContextualbarContent flush spaced>
 			{data.channels?.length === 0 && (
 				<ContextualbarEmptyContent icon='balloon' title={t('No_channels_yet')} subtitle={t('No_channels_yet_description')} />
 			)}
 			{data.channels && data.channels.length > 0 && (
 				<>
-					<Box is='span' fontScale='p2' paddingBlockStart={24} paddingInlineStart={24} marginBlockEnd={8}>
-						{t('Last_contacts')}
-					</Box>
-					<ListViewport role='list'>
+					<ContextualbarListSummary>{t('Last_contacts')}</ContextualbarListSummary>
+					<ListViewport role='list' aria-label={t('Last_contacts')}>
 						<VirtualizedScrollbars>
 							<Virtuoso
 								totalCount={data.channels.length}

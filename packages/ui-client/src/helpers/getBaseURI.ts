@@ -17,4 +17,9 @@ export const getBaseURI = (): string => {
 	return document.URL;
 };
 
-export const isExternal = (href: string): boolean => href.indexOf(getBaseURI()) !== 0;
+const serverPagePath = /^\/?api(-docs)?([/?#]|$)/;
+
+export const isExternal = (href: string): boolean => {
+	const baseURI = getBaseURI();
+	return href.indexOf(baseURI) !== 0 || serverPagePath.test(href.slice(baseURI.length));
+};

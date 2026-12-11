@@ -153,8 +153,7 @@ export class ImportDataConverter {
 
 	public async clearImportData(): Promise<void> {
 		if (!this._options.workInMemory) {
-			// Using raw collection since its faster
-			await ImportData.col.deleteMany({});
+			await ImportData.deleteMany({});
 		}
 
 		await Promise.all(this.getAllConverters().map((converter) => converter.clearImportData()));
@@ -162,7 +161,7 @@ export class ImportDataConverter {
 
 	async clearSuccessfullyImportedData(): Promise<void> {
 		if (!this._options.workInMemory) {
-			await ImportData.col.deleteMany({
+			await ImportData.deleteMany({
 				errors: {
 					$exists: false,
 				},

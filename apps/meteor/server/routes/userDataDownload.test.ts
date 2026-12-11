@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { mockModel } from '@rocket.chat/models/testing';
 import { expect } from 'chai';
@@ -7,24 +7,15 @@ import sinon from 'sinon';
 
 const sandbox = sinon.createSandbox();
 
-const connectHandlersUse = sandbox.stub();
+const mountNodeHandler = sandbox.stub();
+const setStaticFilesHeaders = sandbox.stub();
 const settingsGet = sandbox.stub();
 const getStore = sandbox.stub();
 const UserDataFiles = { findOneById: sandbox.stub() };
 const Users = { findOneByIdAndLoginToken: sandbox.stub() };
 
-let routePath: string;
+let mountOptions: { prefix: string; path: string };
 let userDataDownloadHandler: (req: IncomingMessage, res: ServerResponse, next: () => void) => Promise<void>;
-
-before(async () => {
-	mock.module('@rocket.chat/account-utils', { exports: { hashLoginToken: (token: string) => `hashed:${token}` } });
-	mock.module(require.resolve('meteor/webapp'), { exports: { WebApp: { connectHandlers: { use: connectHandlersUse } } } });
-	mock.module('../lib/media/file-upload', { exports: { FileUpload: { getStore } } });
-	mock.module('../settings', { exports: { settings: { get: settingsGet } } });
-	await import('./userDataDownload');
-
-	[routePath, userDataDownloadHandler] = connectHandlersUse.firstCall.args;
-});
 
 const OWNER_ID = 'owner-id';
 const OWNER_TOKEN = 'owner-token';
@@ -69,6 +60,21 @@ const expectDelivered = (req: IncomingMessage, res: ReturnType<typeof createResp
 };
 
 describe('userDataDownload route', () => {
+	before(async () => {
+		mock.module('@rocket.chat/account-utils', { exports: { hashLoginToken: (token: string) => `hashed:${token}` } });
+		mock.module('@rocket.chat/http-router', { exports: { mountNodeHandler } });
+		mock.module('../lib/http/httpServer', { exports: { httpApp: {} } });
+		mock.module('../lib/cors/cors', { exports: { setStaticFilesHeaders } });
+		Object.assign(globalThis, { __meteor_runtime_config__: { ROOT_URL_PATH_PREFIX: '/chat' } });
+		mock.module('../lib/media/file-upload', { exports: { FileUpload: { getStore } } });
+		mock.module('../settings', { exports: { settings: { get: settingsGet } } });
+		await import('./userDataDownload');
+
+		[, userDataDownloadHandler, mountOptions] = mountNodeHandler.firstCall.args;
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('UserDataFiles', UserDataFiles);
 		mockModel('Users', Users);
@@ -86,9 +92,31 @@ describe('userDataDownload route', () => {
 		getStore.withArgs('UserDataFiles').returns({ get: storeGet });
 	});
 
-	it('should serve downloads under /data-export/', () => {
-		expect(routePath).to.be.equal('/data-export/');
+	it('should serve downloads under /data-export, inside the path prefix', () => {
+		expect(mountOptions).to.be.deep.equal({ prefix: '/chat', path: '/data-export' });
 	});
+
+	const answers: [answer: string, init: RequestInit, status: number | 'delivered', arrange?: () => void][] = [
+		['the disabled download 403', {}, 403, () => settingsGet.withArgs('UserData_EnableDownload').returns(false)],
+		['the 404 of a path that is not a file id', { url: `/${FILE_ID}/extra` }, 404],
+		['the 404 of an unknown file', {}, 404, () => UserDataFiles.findOneById.resolves(null)],
+		["the 403 of a request that is not the owner's", {}, 403],
+		['the delivered file', { query: { rc_uid: OWNER_ID, rc_token: OWNER_TOKEN } }, 'delivered'],
+	];
+	for (const [answer, init, status, arrange] of answers) {
+		it(`should give ${answer} the headers of the static files`, async () => {
+			arrange?.();
+
+			const { req, res } = await download(init);
+
+			if (status === 'delivered') {
+				expectDelivered(req, res);
+			} else {
+				expectRejectedWith(res, status);
+			}
+			expect(setStaticFilesHeaders.calledOnceWithExactly(req, res)).to.be.equal(true);
+		});
+	}
 
 	describe('owner credential validation', () => {
 		it('should deliver the file to its owner authenticated through query parameters', async () => {
@@ -193,6 +221,26 @@ describe('userDataDownload route', () => {
 
 			expect(UserDataFiles.findOneById.called).to.be.equal(false);
 			expectRejectedWith(res, 404);
+		});
+
+		it('should reject with 404 credentials sent in the query string, which never match a file id', async () => {
+			const res = createResponse();
+			const req = { url: `/${FILE_ID}?rc_uid=${OWNER_ID}&rc_token=${OWNER_TOKEN}`, headers: {} } as unknown as IncomingMessage;
+
+			await userDataDownloadHandler(req, res as unknown as ServerResponse, next);
+
+			expect(UserDataFiles.findOneById.called).to.be.equal(false);
+			expectRejectedWith(res, 404);
+		});
+
+		it('should give a request that comes without a parsed query an empty one, and deliver to the owner by cookie', async () => {
+			const req = { url: `/${FILE_ID}?`, headers: { cookie: `rc_uid=${OWNER_ID}; rc_token=${OWNER_TOKEN}` } } as unknown as IncomingMessage;
+			const res = createResponse();
+
+			await userDataDownloadHandler(req, res as unknown as ServerResponse, next);
+
+			expect((req as unknown as { query: unknown }).query).to.be.deep.equal({});
+			expectDelivered(req, res);
 		});
 
 		it('should reject with 404 when the request has no url', async () => {

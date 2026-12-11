@@ -1,15 +1,16 @@
-import { Apps, AppEvents } from '@rocket.chat/apps';
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
-import { Roles, Settings, Users } from '@rocket.chat/models';
+import { Settings, Users } from '@rocket.chat/models';
 import { Random } from '@rocket.chat/random';
 import { escapeRegExp, removeEmpty } from '@rocket.chat/tools';
 
 import { getUserToActivateEmail } from './accountEmails';
+import { triggerPostUserCreated } from './triggerPostUserCreated';
 import { parseCSV } from '../../../lib/utils/parseCSV';
 import { getNewUserRoles } from '../../services/user/lib/getNewUserRoles';
 import { settings } from '../../settings';
 import { applyCustomOAuthUserFields } from '../auth-providers/custom-oauth/customOAuth';
+import { getUsersInRole } from '../authorization/getUsersInRole';
 import { callbacks } from '../callbacks';
 import { beforeCreateUserCallback } from '../callbacks/beforeCreateUserCallback';
 import * as Mailer from '../notifications/email/api';
@@ -66,7 +67,7 @@ const collectRoles = (options: InsertUserOptions, user: NewUser): string[] => {
 
 const notifyAdminsOfUserToActivate = async (options: InsertUserOptions, user: NewUser) => {
 	const destinations: string[] = [];
-	const admins = await Roles.findUsersInRole('admin');
+	const admins = await getUsersInRole('admin');
 	await admins.forEach((admin) => {
 		admin.emails?.forEach((email) => destinations.push(`${admin.name}<${email.address}>`));
 	});
@@ -185,8 +186,10 @@ const makeFirstUserAdmin = async (roles: string[]) => {
 	roles.push('admin');
 	if (settings.get('Show_Setup_Wizard') === 'pending') {
 		// TODO: audit
-		(await Settings.updateValueById('Show_Setup_Wizard', 'in_progress')).modifiedCount &&
+		const { modifiedCount } = await Settings.updateValueById('Show_Setup_Wizard', 'in_progress');
+		if (modifiedCount) {
 			void notifyOnSettingChangedById('Show_Setup_Wizard');
+		}
 	}
 };
 
@@ -254,10 +257,7 @@ export async function insertUser(options: InsertUserOptions, newUser: NewUser): 
 	}
 
 	if (!options.skipAppsEngineEvent) {
-		// `post` triggered events don't need to wait for the promise to resolve
-		Apps.self?.triggerEvent(AppEvents.IPostUserCreated, { user: createdUser, performedBy: options.performedBy }).catch((e) => {
-			Apps.self?.getRocketChatLogger().error({ msg: 'Error while executing post user created event', err: e });
-		});
+		void triggerPostUserCreated(_id, options.performedBy);
 	}
 
 	return _id;

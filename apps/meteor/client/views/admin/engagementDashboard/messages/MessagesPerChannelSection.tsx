@@ -5,15 +5,15 @@ import { useTranslation } from 'react-i18next';
 
 import { useMessageOrigins } from './useMessageOrigins';
 import { useTopFivePopularChannels } from './useTopFivePopularChannels';
+import ChartFrame from '../../../../components/dashboards/ChartFrame';
+import DashboardColumns from '../../../../components/dashboards/DashboardColumns';
 import DownloadDataButton from '../../../../components/dashboards/DownloadDataButton';
+import NoDataTile from '../../../../components/dashboards/NoDataTile';
 import PeriodSelector from '../../../../components/dashboards/PeriodSelector';
 import { usePeriodSelectorState } from '../../../../components/dashboards/usePeriodSelectorState';
-import LegendSymbol from '../dataView/LegendSymbol';
-import ChartFrame from '../layout/ChartFrame';
 import ChartWithLegend from '../layout/ChartWithLegend';
-import DashboardColumns from '../layout/DashboardColumns';
 import EngagementDashboardCardFilter from '../layout/EngagementDashboardCardFilter';
-import NoDataTile from '../layout/NoDataTile';
+import LegendSymbol from '../layout/LegendSymbol';
 
 const colors = {
 	warning: Palette.statusColor['status-font-on-warning'].toString(),

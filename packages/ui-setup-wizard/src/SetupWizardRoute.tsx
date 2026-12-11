@@ -1,3 +1,4 @@
+import { PaletteStyleTag } from '@rocket.chat/fuselage';
 import { useBreakpoints } from '@rocket.chat/fuselage-hooks';
 import { DarkModeProvider } from '@rocket.chat/layout';
 import { ModalRegion } from '@rocket.chat/ui-client';
@@ -20,6 +21,7 @@ export const SetupWizardRoute = () => {
 	return (
 		<SetupWizardProvider>
 			<DarkModeProvider.default>
+				<PaletteStyleTag theme='light' tagId='setup-wizard-palette' />
 				<SetupWizardPage />
 				<ModalRegion />
 			</DarkModeProvider.default>

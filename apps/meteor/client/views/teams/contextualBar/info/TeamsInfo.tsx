@@ -1,5 +1,5 @@
 import type { IRoom } from '@rocket.chat/core-typings';
-import { Box, Button, Callout, IconButton } from '@rocket.chat/fuselage';
+import { Button, Callout, IconButton } from '@rocket.chat/fuselage';
 import { RoomAvatar } from '@rocket.chat/ui-avatar';
 import {
 	GenericMenu,
@@ -73,13 +73,13 @@ const TeamsInfo = ({ room, onClickClose, onClickEdit, onClickViewChannels }: Tea
 						</InfoPanelActionGroup>
 					</InfoPanelSection>
 
-					<InfoPanelSection>
-						{room.archived && (
-							<Box marginBlock={16}>
+					{room.archived && (
+						<InfoPanelSection>
+							<InfoPanelField>
 								<Callout type='warning'>{t('Room_archived')}</Callout>
-							</Box>
-						)}
-					</InfoPanelSection>
+							</InfoPanelField>
+						</InfoPanelSection>
+					)}
 
 					<InfoPanelSection>
 						<InfoPanelTitle title={room.fname || room.name || ''} icon='team' />

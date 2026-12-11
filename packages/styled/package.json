@@ -1,6 +1,6 @@
 {
 	"name": "@rocket.chat/styled",
-	"version": "0.35.0-rc.0",
+	"version": "0.35.0",
 	"description": "A simple styled API for React components",
 	"keywords": [
 		"react",
@@ -37,6 +37,8 @@
 	],
 	"scripts": {
 		"build": "rm -rf dist && rollup -c",
+		"format": "yarn run -T oxfmt --write",
+		"format:check": "yarn run -T oxfmt --check",
 		"lint": "yarn run -T oxlint",
 		"lint:fix": "yarn run -T oxlint --fix",
 		"test": "jest",

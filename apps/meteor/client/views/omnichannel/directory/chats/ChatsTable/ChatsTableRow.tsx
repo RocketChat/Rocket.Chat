@@ -1,6 +1,6 @@
 import type { IOmnichannelRoomWithDepartment } from '@rocket.chat/core-typings';
 import { css } from '@rocket.chat/css-in-js';
-import { Box, Tag, Text, useStyle } from '@rocket.chat/fuselage';
+import { useStyle } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { GenericTableCell, GenericTableRow } from '@rocket.chat/ui-client';
 import { usePermission } from '@rocket.chat/ui-contexts';
@@ -8,6 +8,10 @@ import { useTranslation } from 'react-i18next';
 
 import RemoveChatButton from './RemoveChatButton';
 import { OmnichannelRoomIcon } from '../../../../../components/RoomIcon/OmnichannelRoomIcon';
+import TableIconLabel from '../../../../../components/TableCells/TableIconLabel';
+import TableIdentityCell from '../../../../../components/TableCells/TableIdentityCell';
+import TableTimestamp from '../../../../../components/TableCells/TableTimestamp';
+import TagList from '../../../../../components/TagList';
 import { useFormatDate } from '../../../../../hooks/useFormatDate';
 import { useTimeFromNow } from '../../../../../hooks/useTimeFromNow';
 import OmnichannelVerificationTag from '../../../components/OmnichannelVerificationTag';
@@ -61,20 +65,7 @@ const ChatsTableRow = (room: IOmnichannelRoomWithDepartment) => {
 	return (
 		<GenericTableRow className={customAlignTopClassName} key={_id} tabIndex={0} onClick={() => onRowClick(_id)} action>
 			<GenericTableCell truncate>
-				<Box display='flex' flexDirection='column'>
-					<Text truncate fontScale='p2m' color='default'>
-						{fname}
-					</Text>
-					{tags && (
-						<Box color='hint' display='flex' flex-direction='row'>
-							{tags.map((tag: string) => (
-								<Box marginBlockStart={4} marginInlineEnd={4} withTruncatedText overflow={tag.length > 10 ? 'hidden' : 'visible'} key={tag}>
-									<Tag disabled>{tag}</Tag>
-								</Box>
-							))}
-						</Box>
-					)}
-				</Box>
+				<TableIdentityCell title={fname}>{tags && tags.length > 0 && <TagList tags={tags} disabled />}</TableIdentityCell>
 			</GenericTableCell>
 			{isPriorityEnabled && (
 				<GenericTableCell>
@@ -82,41 +73,19 @@ const ChatsTableRow = (room: IOmnichannelRoomWithDepartment) => {
 				</GenericTableCell>
 			)}
 			<GenericTableCell truncate>
-				<Box display='flex' alignItems='center'>
-					<OmnichannelRoomIcon size='x20' source={source} />
-					<Box marginInlineStart={8}>{getSourceLabel(source)}</Box>
-				</Box>
+				<TableIconLabel icon={<OmnichannelRoomIcon size='x20' source={source} />}>{getSourceLabel(source)}</TableIconLabel>
 			</GenericTableCell>
 			<GenericTableCell truncate>{servedBy?.username}</GenericTableCell>
 			<GenericTableCell>
-				<Box display='flex'>
-					<OmnichannelVerificationTag verified={verified} />
-				</Box>
+				<OmnichannelVerificationTag verified={verified} />
 			</GenericTableCell>
 			<GenericTableCell truncate>{department?.name}</GenericTableCell>
 			<GenericTableCell truncate>
-				<Box display='flex' flexDirection='column'>
-					<Text fontScale='p2m' truncate color='default'>
-						{formatDate(ts)}
-					</Text>
-					<Text truncate>{getTimeFromNow(ts)}</Text>
-				</Box>
+				<TableTimestamp date={formatDate(ts)} relative={getTimeFromNow(ts)} />
 			</GenericTableCell>
+			<GenericTableCell truncate>{lm && <TableTimestamp date={formatDate(lm)} relative={getTimeFromNow(lm)} />}</GenericTableCell>
 			<GenericTableCell truncate>
-				{lm && (
-					<Box display='flex' flexDirection='column'>
-						<Text fontScale='p2m' truncate color='default'>
-							{formatDate(lm)}
-						</Text>
-						<Text truncate>{getTimeFromNow(lm)}</Text>
-					</Box>
-				)}
-			</GenericTableCell>
-			<GenericTableCell truncate>
-				<Box display='flex' alignItems='center'>
-					<RoomActivityIcon room={room} />
-					{getStatusText(open, onHold)}
-				</Box>
+				<TableIconLabel icon={<RoomActivityIcon room={room} />}>{getStatusText(open, onHold)}</TableIconLabel>
 			</GenericTableCell>
 			{canRemoveClosedChats && <GenericTableCell>{!open && <RemoveChatButton _id={_id} />}</GenericTableCell>}
 		</GenericTableRow>

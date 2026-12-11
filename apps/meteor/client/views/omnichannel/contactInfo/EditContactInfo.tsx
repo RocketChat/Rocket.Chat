@@ -1,5 +1,5 @@
 import type { ILivechatContact, Serialized } from '@rocket.chat/core-typings';
-import { Box, ButtonGroup, Button, IconButton, Divider, Stack } from '@rocket.chat/fuselage';
+import { ButtonGroup, Button, IconButton, Divider, Stack } from '@rocket.chat/fuselage';
 import { Field, FieldLabel, FieldRow, FieldError, TextInput } from '@rocket.chat/fuselage-forms';
 import { validateEmail } from '@rocket.chat/tools';
 import {
@@ -18,7 +18,7 @@ import {
 import { useEndpoint, useSetModal } from '@rocket.chat/ui-contexts';
 import { useQueryClient } from '@tanstack/react-query';
 import { Fragment, useId } from 'react';
-import { Controller, useFieldArray, useForm } from 'react-hook-form';
+import { Controller, useFieldArray, useForm, useWatch, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import AdvancedContactModal from './AdvancedContactModal';
@@ -89,15 +89,11 @@ const EditContactInfo = ({ contactData, onClose, onCancel }: ContactNewEditProps
 
 	const initialValue = getInitialValues(contactData);
 
-	const {
-		formState: { errors, isSubmitting, isDirty },
-		control,
-		watch,
-		handleSubmit,
-	} = useForm<ContactFormData>({
+	const { control, handleSubmit } = useForm<ContactFormData>({
 		reValidateMode: 'onBlur',
 		defaultValues: initialValue,
 	});
+	const { errors, isSubmitting, isDirty } = useFormState({ control });
 
 	const {
 		fields: emailFields,
@@ -117,7 +113,9 @@ const EditContactInfo = ({ contactData, onClose, onCancel }: ContactNewEditProps
 		name: 'phones',
 	});
 
-	const { emails, phones } = watch();
+	const watched = useWatch({ control });
+	const emails = watched.emails ?? [];
+	const phones = watched.phones ?? [];
 
 	const validateEmailFormat = async (emailValue: string) => {
 		if (!emails) {
@@ -220,7 +218,7 @@ const EditContactInfo = ({ contactData, onClose, onCancel }: ContactNewEditProps
 				<Field>
 					<FieldLabel>{t('Email')}</FieldLabel>
 					<Stack gap={8}>
-						<Box display='flex' flexDirection='column'>
+						<Stack>
 							{emailFields.map((field, index) => (
 								<Fragment key={field.id}>
 									<FieldRow>
@@ -242,7 +240,7 @@ const EditContactInfo = ({ contactData, onClose, onCancel }: ContactNewEditProps
 									{errors.emails?.[index]?.address && <FieldError>{errors.emails?.[index]?.address?.message}</FieldError>}
 								</Fragment>
 							))}
-						</Box>
+						</Stack>
 						<Button
 							onClick={validateMultipleFields(emailFields.length, hasLicense) ? handleOpenUpSellModal : () => appendEmail({ address: '' })}
 						>
@@ -253,7 +251,7 @@ const EditContactInfo = ({ contactData, onClose, onCancel }: ContactNewEditProps
 				<Field>
 					<FieldLabel>{t('Phone')}</FieldLabel>
 					<Stack gap={8}>
-						<Box display='flex' flexDirection='column'>
+						<Stack>
 							{phoneFields.map((field, index) => (
 								<Fragment key={field.id}>
 									<FieldRow>
@@ -275,7 +273,7 @@ const EditContactInfo = ({ contactData, onClose, onCancel }: ContactNewEditProps
 									{errors.phones?.[index]?.phoneNumber && <FieldError>{errors.phones?.[index]?.phoneNumber?.message}</FieldError>}
 								</Fragment>
 							))}
-						</Box>
+						</Stack>
 						<Button
 							onClick={
 								validateMultipleFields(phoneFields.length, hasLicense) ? handleOpenUpSellModal : () => appendPhone({ phoneNumber: '' })

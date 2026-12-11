@@ -7,8 +7,8 @@ import { subDays } from 'date-fns/subDays';
 import { useMemo } from 'react';
 
 import { useWeeklyChatActivity } from './useWeeklyChatActivity';
+import ChartFrame from '../../../../components/dashboards/ChartFrame';
 import ChartDateNavigation from '../layout/ChartDateNavigation';
-import ChartFrame from '../layout/ChartFrame';
 
 export type ContentForDaysProps = {
 	displacement: number;

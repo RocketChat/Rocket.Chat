@@ -78,3 +78,32 @@ it('should not show an empty thread preview', async () => {
 
 	expect(text).toBeInTheDocument();
 });
+
+it('should show the discussion name for a channel mention', async () => {
+	render(
+		<Default
+			message={{
+				_id: 'message-id',
+				ts: new Date(),
+				msg: '#discussion-id',
+				md: [
+					{
+						type: 'PARAGRAPH',
+						value: [{ type: 'MENTION_CHANNEL', value: { type: 'PLAIN_TEXT', value: 'discussion-id' } }],
+					},
+				],
+				channels: [{ _id: 'discussion-rid', name: 'discussion-id', fname: 'Discussion title' }],
+				u: {
+					_id: 'user-id',
+					username: 'username',
+				},
+				rid: 'room-id',
+				_updatedAt: new Date(),
+			}}
+		/>,
+		{ wrapper: mockAppRoot().build() },
+	);
+
+	expect(screen.getByText('#Discussion title')).toBeInTheDocument();
+	expect(screen.queryByText('#discussion-id')).not.toBeInTheDocument();
+});

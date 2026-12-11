@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events';
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IEmailInbox } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -42,14 +42,6 @@ const onEmailReceived = sinon.stub();
 let configureEmailInboxes: any;
 let inboxes: any;
 
-before(async () => {
-	mock.module('./EmailInbox_Incoming', { exports: { onEmailReceived } });
-	mock.module('./logger', { exports: { logger: { info: sinon.stub(), error: sinon.stub() } } });
-	mock.module('../../email/IMAPInterceptor', { exports: { IMAPInterceptor: FakeIMAPInterceptor } });
-	mock.module('../../settings', { exports: { settings: {} } });
-	({ configureEmailInboxes, inboxes } = await import('./EmailInbox'));
-});
-
 const createInbox = (email: string, overrides: Partial<IEmailInbox> = {}): IEmailInbox => ({
 	_id: `id-${email}`,
 	_createdAt: new Date('2026-01-01T00:00:00Z'),
@@ -66,6 +58,16 @@ const createInbox = (email: string, overrides: Partial<IEmailInbox> = {}): IEmai
 });
 
 describe('configureEmailInboxes', () => {
+	before(async () => {
+		mock.module('./EmailInbox_Incoming', { exports: { onEmailReceived } });
+		mock.module('./logger', { exports: { logger: { info: sinon.stub(), error: sinon.stub() } } });
+		mock.module('../../email/IMAPInterceptor', { exports: { IMAPInterceptor: FakeIMAPInterceptor } });
+		mock.module('../../settings', { exports: { settings: {} } });
+		({ configureEmailInboxes, inboxes } = await import('./EmailInbox'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('EmailInbox', models.EmailInbox);
 		mockModel('EmailMessageHistory', models.EmailMessageHistory);

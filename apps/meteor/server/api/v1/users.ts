@@ -1,9 +1,12 @@
 import { hashLoginToken } from '@rocket.chat/account-utils';
 import { ClientSafeError, Presence, Team, isClientSafeError } from '@rocket.chat/core-services';
-import type { IExportOperation, ILoginToken, IPersonalAccessToken, IUser, UserStatus } from '@rocket.chat/core-typings';
+import type { IExportOperation, ILoginToken, IPersonalAccessToken, IUser } from '@rocket.chat/core-typings';
+import { UserStatus } from '@rocket.chat/core-typings';
 import { Users, Subscriptions, Sessions, OAuthAccessTokens, OAuthRefreshTokens, OAuthAuthCodes } from '@rocket.chat/models';
+import type { DefaultUserInfo, PaginatedResult } from '@rocket.chat/rest-typings';
 import {
 	ajv,
+	ajvQuery,
 	isUserCreateParamsPOST,
 	isUserDeactivateIdleParamsPOST,
 	isUserLogoutParamsPOST,
@@ -29,6 +32,7 @@ import {
 	paginatedResponseProperties,
 	validateBadRequestErrorResponse,
 	validateForbiddenErrorResponse,
+	validateInternalErrorResponse,
 	validateUnauthorizedErrorResponse,
 } from '@rocket.chat/rest-typings';
 import { isHiddenFor } from '@rocket.chat/streamer';
@@ -43,6 +47,7 @@ import { getUserForCheck, emailCheck } from '../../lib/2fa/code';
 import { resetTOTP } from '../../lib/2fa/functions/resetTOTP';
 import { codesRemainingTotp, disableTotp, enableTotp, regenerateTotpCodes, validateTotpTempToken } from '../../lib/2fa/functions/totp';
 import { UserChangedAuditStore } from '../../lib/auditServerEvents/userChanged';
+import { triggerPostUserCreated } from '../../lib/auth/triggerPostUserCreated';
 import { hasAllPermissionAsync, hasPermissionAsync } from '../../lib/authorization/hasPermission';
 import { i18n } from '../../lib/i18n';
 import { SystemLogger } from '../../lib/logger/system';
@@ -92,24 +97,6 @@ import { isUserFromParams } from '../lib/isUserFromParams';
 import { isValidQuery } from '../lib/isValidQuery';
 import { queryFiltersStatus } from '../lib/queryFiltersStatus';
 import { findPaginatedUsersByStatus, findUsersToAutocomplete, getInclusiveFields, getNonEmptyFields, getNonEmptyQuery } from '../lib/users';
-
-API.v1.addRoute(
-	'users.getAvatar',
-	{ authRequired: true },
-	{
-		async get() {
-			const user = await getUserFromParams(this.queryParams);
-
-			const url = getURL(`/avatar/${user.username}`, { cdn: false, full: true });
-			this.response.headers.set('Location', url);
-
-			return {
-				statusCode: 307,
-				body: url,
-			};
-		},
-	},
-);
 
 const voidSuccessResponse = ajv.compile<void>({
 	type: 'object',
@@ -403,12 +390,18 @@ API.v1
 			const newUserId = await saveUser(this.userId, this.bodyParams);
 			const userId = typeof newUserId !== 'string' ? this.userId : newUserId;
 
-			if (this.bodyParams.customFields) {
-				await saveCustomFieldsWithoutValidation(userId, this.bodyParams.customFields);
-			}
+			try {
+				if (this.bodyParams.customFields) {
+					await saveCustomFieldsWithoutValidation(userId, this.bodyParams.customFields);
+				}
 
-			if (typeof this.bodyParams.active !== 'undefined') {
-				await executeSetUserActiveStatus(this.userId, userId, this.bodyParams.active);
+				if (typeof this.bodyParams.active !== 'undefined') {
+					await executeSetUserActiveStatus(this.userId, userId, this.bodyParams.active);
+				}
+			} finally {
+				if (typeof newUserId === 'string') {
+					void triggerPostUserCreated(newUserId, this.user);
+				}
 			}
 
 			const { fields } = await this.parseJsonQuery();
@@ -657,130 +650,6 @@ API.v1.get(
 	},
 );
 
-API.v1.addRoute(
-	'users.list',
-	{
-		authRequired: true,
-		permissionsRequired: ['view-d-room'],
-		query: isUsersListParamsGET,
-	},
-	{
-		async get() {
-			if (
-				settings.get('API_Apply_permission_view-outside-room_on_users-list') &&
-				!(await hasPermissionAsync(this.user, 'view-outside-room'))
-			) {
-				return API.v1.forbidden();
-			}
-			const canViewFullOtherUserInfo = await hasPermissionAsync(this.user, 'view-full-other-user-info');
-			const { customFields, includeCustomFields } = this.queryParams;
-
-			if ((customFields || includeCustomFields) && !canViewFullOtherUserInfo) {
-				return API.v1.forbidden();
-			}
-
-			const { offset, count } = await getPaginationItems(this.queryParams);
-			const { sort, fields } = await this.parseJsonQuery();
-
-			const nonEmptyFields = getNonEmptyFields(fields);
-
-			const inclusiveFields = getInclusiveFields(nonEmptyFields);
-
-			const nonEmptyQuery = getNonEmptyQuery(canViewFullOtherUserInfo);
-
-			if ('email' in this.queryParams && this.queryParams.email) {
-				if (!canViewFullOtherUserInfo) {
-					return API.v1.forbidden();
-				}
-				const escapedEmail = escapeRegExp(this.queryParams.email);
-				nonEmptyQuery['emails.address'] = {
-					$regex: `^${escapedEmail}$`,
-					$options: 'i',
-				};
-			}
-
-			if (customFields) {
-				for (const [key, value] of Object.entries(customFields)) {
-					nonEmptyQuery[`customFields.${key}`] = value;
-				}
-			}
-
-			if ('username' in this.queryParams && this.queryParams.username) {
-				nonEmptyQuery.username = { $regex: escapeRegExp(this.queryParams.username), $options: 'i' };
-			}
-
-			const hidden = await getUsersHiddenFrom(this.userId);
-
-			const actualSort = sort ? { ...sort } : { username: 1 };
-
-			if (sort?.status) {
-				actualSort.active = sort.status;
-				delete actualSort.status;
-			}
-
-			if (sort?.name) {
-				actualSort.nameInsensitive = sort.name;
-			}
-
-			const limit =
-				count !== 0
-					? [
-							{
-								$limit: count,
-							},
-						]
-					: [];
-
-			const result = await Users.col
-				.aggregate<{ sortedResults: IUser[]; totalCount: { total: number }[] }>([
-					{
-						$match: nonEmptyQuery,
-					},
-					{
-						$project: {
-							...inclusiveFields,
-							...(includeCustomFields && { customFields: 1 }),
-						},
-					},
-					{
-						$addFields: {
-							nameInsensitive: {
-								$toLower: '$name',
-							},
-						},
-					},
-					{
-						$facet: {
-							sortedResults: [
-								{
-									$sort: actualSort,
-								},
-								{
-									$skip: offset,
-								},
-								...limit,
-							],
-							totalCount: [{ $group: { _id: null, total: { $sum: 1 } } }],
-						},
-					},
-				])
-				.toArray();
-
-			const {
-				sortedResults: users,
-				totalCount: [{ total } = { total: 0 }],
-			} = result[0];
-
-			return API.v1.success({
-				users: redactHiddenUsers(users, hidden),
-				count: users.length,
-				offset,
-				total,
-			});
-		},
-	},
-);
-
 API.v1.get(
 	'users.listByStatus',
 	{
@@ -1017,20 +886,24 @@ API.v1.post(
 			return API.v1.failure('Error creating user');
 		}
 
-		// Now set their username
-		const { fields } = await this.parseJsonQuery();
-		await setUsernameWithValidation(userId, this.bodyParams.username);
+		try {
+			// Now set their username
+			const { fields } = await this.parseJsonQuery();
+			await setUsernameWithValidation(userId, this.bodyParams.username);
 
-		const user = await Users.findOneById(userId, { projection: fields });
-		if (!user) {
-			return API.v1.failure('User not found');
+			const user = await Users.findOneById(userId, { projection: fields });
+			if (!user) {
+				return API.v1.failure('User not found');
+			}
+
+			if (this.bodyParams.customFields) {
+				await saveCustomFields(userId, this.bodyParams.customFields);
+			}
+
+			return API.v1.success({ user });
+		} finally {
+			void triggerPostUserCreated(userId);
 		}
-
-		if (this.bodyParams.customFields) {
-			await saveCustomFields(userId, this.bodyParams.customFields);
-		}
-
-		return API.v1.success({ user });
 	},
 );
 
@@ -1073,7 +946,124 @@ API.v1.post(
 	},
 );
 
+const userReadErrors = { 400: validateBadRequestErrorResponse, 401: validateUnauthorizedErrorResponse, 429: validateInternalErrorResponse };
+const avatarQuery = ajvQuery.compile<{ userId?: string; username?: string; user?: string }>({
+	type: 'object',
+	properties: { userId: { type: 'string' }, username: { type: 'string' }, user: { type: 'string' } },
+});
+const avatarRedirectResponse = ajv.compile<string>({ type: 'string' });
+const usersListResponse = ajv.compile<PaginatedResult<{ users: (DefaultUserInfo & Pick<Partial<IUser>, 'customFields'>)[] }>>({
+	type: 'object',
+	properties: { success: { const: true }, users: { type: 'array', items: { type: 'object' } }, ...paginatedResponseProperties },
+	required: ['success', 'users', 'count', 'offset', 'total'],
+	additionalProperties: false,
+});
+
 const usersEndpoints = API.v1
+	.get(
+		'users.getAvatar',
+		{
+			authRequired: true,
+			query: avatarQuery,
+			response: { 307: avatarRedirectResponse, ...userReadErrors },
+			responseHeaders: { 307: { Location: { schema: { type: 'string', format: 'uri' } } } },
+		},
+		async function action() {
+			const user = await getUserFromParams(this.queryParams);
+
+			const url = getURL(`/avatar/${user.username}`, { cdn: false, full: true });
+			this.response.headers.set('Location', url);
+
+			return {
+				statusCode: 307,
+				body: url,
+			};
+		},
+	)
+	.get(
+		'users.list',
+		{
+			authRequired: true,
+			query: isUsersListParamsGET,
+			permissionsRequired: ['view-d-room'],
+			response: { 200: usersListResponse, ...userReadErrors, 403: validateForbiddenErrorResponse },
+		},
+		async function action() {
+			if (
+				settings.get('API_Apply_permission_view-outside-room_on_users-list') &&
+				!(await hasPermissionAsync(this.user, 'view-outside-room'))
+			) {
+				return API.v1.forbidden();
+			}
+			const canViewFullOtherUserInfo = await hasPermissionAsync(this.user, 'view-full-other-user-info');
+			const { customFields, includeCustomFields } = this.queryParams;
+
+			if ((customFields || includeCustomFields) && !canViewFullOtherUserInfo) {
+				return API.v1.forbidden();
+			}
+
+			const { offset, count } = await getPaginationItems(this.queryParams);
+			const { sort, fields } = await this.parseJsonQuery();
+
+			const nonEmptyFields = getNonEmptyFields(fields);
+
+			const inclusiveFields = getInclusiveFields(nonEmptyFields);
+
+			const nonEmptyQuery = getNonEmptyQuery(canViewFullOtherUserInfo);
+
+			if ('email' in this.queryParams && this.queryParams.email) {
+				if (!canViewFullOtherUserInfo) {
+					return API.v1.forbidden();
+				}
+				const escapedEmail = escapeRegExp(this.queryParams.email);
+				nonEmptyQuery['emails.address'] = {
+					$regex: `^${escapedEmail}$`,
+					$options: 'i',
+				};
+			}
+
+			if (customFields) {
+				for (const [key, value] of Object.entries(customFields)) {
+					nonEmptyQuery[`customFields.${key}`] = value;
+				}
+			}
+
+			if ('username' in this.queryParams && this.queryParams.username) {
+				nonEmptyQuery.username = { $regex: escapeRegExp(this.queryParams.username), $options: 'i' };
+			}
+
+			const hidden = await getUsersHiddenFrom(this.userId);
+
+			const actualSort: Record<string, 1 | -1> = sort ? { ...sort } : { username: 1 };
+
+			if (sort?.status) {
+				actualSort.active = sort.status;
+				delete actualSort.status;
+			}
+
+			if (sort?.name) {
+				actualSort.nameInsensitive = sort.name;
+			}
+
+			const {
+				sortedResults: users,
+				totalCount: [{ total } = { total: 0 }],
+			} = await Users.findPaginatedWithCaseInsensitiveName(
+				nonEmptyQuery,
+				{ ...inclusiveFields, ...(includeCustomFields && { customFields: 1 }) },
+				actualSort,
+				offset,
+				count,
+			);
+
+			return API.v1.success({
+				users: redactHiddenUsers(users, hidden),
+				count: users.length,
+				offset,
+				total,
+			});
+		},
+	)
 	.post(
 		'users.createToken',
 		{
@@ -2128,9 +2118,9 @@ API.v1
 
 			// If status is missing (message-only update), keep the user's chosen status (statusDefault),
 			// not the computed status — otherwise a transient auto-away/offline gets pinned as a manual claim.
-			const effectiveStatus = status || user.statusDefault || ('online' as UserStatus);
+			const effectiveStatus = status || user.statusDefault || UserStatus.ONLINE;
 
-			if (effectiveStatus === 'offline' && !settings.get('Accounts_AllowInvisibleStatusOption')) {
+			if (effectiveStatus === UserStatus.OFFLINE && !settings.get('Accounts_AllowInvisibleStatusOption')) {
 				throw new ClientSafeError('error-status-not-allowed', 'Invisible status is disabled', {
 					method: 'users.setStatus',
 				});

@@ -1,5 +1,5 @@
 import type { RoomType } from '@rocket.chat/core-typings';
-import { GenericMenu, useIsEnterprise } from '@rocket.chat/ui-client';
+import { GenericMenu } from '@rocket.chat/ui-client';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -20,12 +20,11 @@ export type RoomMenuProps = {
 
 const RoomMenu = ({ rid, unread, threadUnread, alert, roomOpen, type, cl, name = '', hideDefaultOptions = false }: RoomMenuProps) => {
 	const { t } = useTranslation();
-	const { data: { isEnterprise = false } = {} } = useIsEnterprise();
 
 	const isUnread = alert || unread || threadUnread;
 	const sections = useRoomMenuActions({ rid, type, name, isUnread, cl, roomOpen, hideDefaultOptions });
 
-	if (isEnterprise && !hideDefaultOptions && type !== 'l') {
+	if (!hideDefaultOptions && type !== 'l') {
 		return <CategoryRoomMenu rid={rid} name={name} sections={sections} />;
 	}
 

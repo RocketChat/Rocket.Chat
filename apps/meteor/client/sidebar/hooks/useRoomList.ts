@@ -1,7 +1,6 @@
 import type { ILivechatInquiryRecord, ISidebarCategory } from '@rocket.chat/core-typings';
 import { SIDEBAR_SYSTEM_GROUP_KEYS } from '@rocket.chat/core-typings';
 import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
-import { useIsEnterprise } from '@rocket.chat/ui-client';
 import type { SubscriptionWithRoom } from '@rocket.chat/ui-contexts';
 import { useUserSubscriptions } from '@rocket.chat/ui-contexts';
 import { useVideoConfIncomingCalls, useVideoConfWindowEnabled } from '@rocket.chat/ui-video-conf';
@@ -48,13 +47,13 @@ const matchesFilter = (room: { fname?: string; name?: string }, text: string) =>
 export const useRoomList = ({
 	collapsedGroups,
 	filterText = '',
+	categories,
 }: {
 	collapsedGroups?: string[];
 	filterText?: string;
+	categories?: readonly string[];
 }): useRoomListReturnType => {
 	const showOmnichannel = useOmnichannelEnabled();
-
-	const { data: { isEnterprise = false } = {} } = useIsEnterprise();
 
 	const { customCategories } = useUserSidebarCategories();
 	const { isShowUnreads, isKeepUnreadsOnTop } = useToggleUnreads();
@@ -65,7 +64,11 @@ export const useRoomList = ({
 
 	const inquiries = useQueuedInquiries();
 
-	const categoryList = useCategoryList(showOmnichannel, inquiries.enabled);
+	const allCategories = useCategoryList(showOmnichannel, inquiries.enabled);
+	const categoryList = useMemo(
+		() => (categories ? allCategories.filter((category) => categories.includes(category)) : allCategories),
+		[allCategories, categories],
+	);
 
 	const incomingCalls = useVideoConfIncomingCalls();
 
@@ -125,10 +128,11 @@ export const useRoomList = ({
 				const title = category ? category.name : key;
 				const translateTitle = SIDEBAR_SYSTEM_GROUP_KEYS.includes(key as any);
 				const collapsed = isCollapsed(key);
-				const showUnreadsForGroup = isEnterprise ? isShowUnreads(key) : false;
-				const showUnreads = category ? Boolean(category.showUnreads) : showUnreadsForGroup;
-				const keepUnreadsOnTopForGroup = isEnterprise ? isKeepUnreadsOnTop(key) : false;
-				const keepUnreadsOnTop = category ? Boolean(category.keepUnreadsOnTop) : keepUnreadsOnTopForGroup;
+				// Whatever is stored for the Unread group stays off: it offers no unread options, so an enabled
+				// flag would keep it from ever collapsing with nothing left to turn it off.
+				const hasUnreadOptions = key !== 'Unread';
+				const showUnreads = hasUnreadOptions && Boolean(category ? category.showUnreads : isShowUnreads(key));
+				const keepUnreadsOnTop = hasUnreadOptions && Boolean(category ? category.keepUnreadsOnTop : isKeepUnreadsOnTop(key));
 				const allRooms = [...set];
 				// A collapsed group still shows the room currently open, so the user can locate themselves in the
 				// sidebar, plus its unread rooms when "Show unreads" is enabled.
@@ -158,7 +162,7 @@ export const useRoomList = ({
 				};
 			};
 
-			const groups = filterGroupVisibility(unfilteredGroups, isEnterprise, makeGroup);
+			const groups = filterGroupVisibility(unfilteredGroups, makeGroup);
 
 			return {
 				groups: text ? groups.filter((group) => group.rooms.length > 0) : groups,
@@ -168,7 +172,6 @@ export const useRoomList = ({
 		}, [
 			categoryList,
 			rooms,
-			isEnterprise,
 			collapsedGroups,
 			incomingCalls,
 			conferenceWindowEnabled,

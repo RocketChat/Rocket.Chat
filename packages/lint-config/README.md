@@ -53,7 +53,7 @@ Add your own `rules`, `overrides` and `ignorePatterns` after `extends`. Each lin
 | Rule                    | What it reports                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `spacing-scale`         | Literal spacing values that aren't Fuselage spacing tokens. Only `x4`, `x8`, `x12`, `x16`, `x20`, `x24`, `x32`, `x40`, their negatives (`neg-x8` or `-x8`), `0`, `none` and `auto` are allowed, so numbers and `px` strings fail even when they match a scale step (`8` and `'8px'` are reported with a hint to use `'x8'`). It checks `margin*`, `padding*`, `gap`, `rowGap` and `columnGap` on capitalized JSX components, the `Margins` props, and `spacing()` calls, following ternary and `\|\|`/`??` branches. The `ignoreComponents` option skips components whose spacing props aren't Fuselage's. |
-| `render-element-spread` | Spreads in a Fuselage part that zero-runtime compiles. Flags any spread on an element bound in the same module to `styled(...)`, and any spread on a `render={<el />}` element unless it is a call listed in the `safeCalls` option (`ariaAndDataAttributes`, the `pick…Handlers` helpers). Only ever a call: a variable or an object, even one without a `className`, is reported.                                                                                                                                                                                                                        |
+| `render-element-spread` | Spreads in a Fuselage part that zero-runtime compiles. Flags any spread on an element bound in the same module to `styled(...)`, and any spread on a `render={<el />}` element unless it is a call listed in the `safeCalls` option (`ariaAndDataAttributes`, `openStyle`, the `pick…` helpers). Only ever a call: a variable or an object, even one without a `className`, is reported.                                                                                                                                                                                                                   |
 
 Load the plugin through `jsPlugins` and turn the rule on:
 
@@ -64,6 +64,12 @@ Load the plugin through `jsPlugins` and turn the rule on:
 	"rules": { "rocket.chat/spacing-scale": ["error", { "ignoreComponents": ["ResponsiveBar"] }] }
 }
 ```
+
+## Dependency exception
+
+The repository retains `eslint-plugin-import-x` 4.17.1 to preserve the existing import ordering instead of migrating 1,875 files to 4.18's comparator. Its scoped `minimatch` resolution stays on 10.2.6 because the plugin uses `makeRe()`, which minimatch 11 removed.
+
+This intentionally accepts [CVE-2026-118764](https://github.com/advisories/GHSA-g3hv-75wg-m249), rated Moderate (CVSS 6.9), for this tooling dependency: crafted glob patterns can exhaust CPU and memory when `optimizationLevel >= 2`. Other consumers retain their minimatch 11 security resolutions.
 
 ## Development
 

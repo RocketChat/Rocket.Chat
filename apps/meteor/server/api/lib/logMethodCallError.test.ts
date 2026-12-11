@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -29,6 +29,8 @@ describe('logMethodCallError', () => {
 		});
 		({ logMethodCallError } = await import('./logMethodCallError'));
 	});
+
+	after(() => mock.restoreAll());
 
 	beforeEach(() => {
 		debugMock.reset();

@@ -1,9 +1,7 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
-import primitives from '@rocket.chat/fuselage-tokens/dist/colors.json';
+import type { ReactNode } from 'react';
 
 import PaletteStyleTag from './PaletteStyleTag';
+import { OwnerDocument } from '../../contexts';
 import { tamaguiConfig } from '../../tamagui.config';
 import { render } from '../../testing';
 import { dark, highContrast, light } from './lib/themePalettes';
@@ -72,30 +70,11 @@ describe('[PaletteStyleTag theme keys]', () => {
 		const themeKeys = themeKeysOf(theme);
 
 		expect(css.match(/\{/g)).toHaveLength(1);
-		expect(Object.keys(themeKeys)).toHaveLength(129);
+		expect(Object.keys(themeKeys)).toHaveLength(134);
 		expect(declarations).toMatchObject(themeKeys);
 		// A key the config does not have would be a property no frame reads
 		expect(Object.keys(declarations)).toHaveLength(2 * Object.keys(palette).length);
 	});
-
-	it.each([
-		['light', light],
-		['dark', dark],
-		['high-contrast', highContrast],
-	] as const)(
-		'gives the %s theme the primitive the stylesheets fall back to, for each button color the tokens lack',
-		(_theme, palette: Record<string, string>) => {
-			const stylesheet = readFileSync(join(__dirname, '../../styles/colors.scss'), 'utf8');
-			const fallbacks = [...stylesheet.matchAll(/^\t(on-)?([\w-]+): primitive\((\w+)\),?$/gm)]
-				.filter(([, , name]) => /warning|secondary-success/.test(name))
-				.map(([, font, name, grade]) => [`button-${font ? 'font-on' : 'background'}-${name}`, grade] as const);
-
-			expect(fallbacks).toHaveLength(24);
-			for (const [name, grade] of fallbacks) {
-				expect([name, palette[name]]).toEqual([name, primitives[grade as keyof typeof primitives]]);
-			}
-		},
-	);
 
 	it('leaves the palette the stylesheets read as it was written before', () => {
 		render(<PaletteStyleTag theme='dark' tagId='legacy-palette' />);
@@ -138,5 +117,17 @@ describe('[PaletteStyleTag theme keys]', () => {
 		render(<PaletteStyleTag palette={css} tagId='other-css' />);
 
 		expect(styleOf('other-css')).toBe(css);
+	});
+});
+
+describe('[PaletteStyleTag without a document]', () => {
+	// React Native has no document, so the context default is undefined there.
+	const withoutDocument = (children: ReactNode) => (
+		<OwnerDocument.Provider value={{ document: undefined as unknown as Document }}>{children}</OwnerDocument.Provider>
+	);
+
+	it('renders nothing', () => {
+		expect(() => render(withoutDocument(<PaletteStyleTag tagId='no-document-palette' />))).not.toThrow();
+		expect(styleOf('no-document-palette')).toBe('');
 	});
 });

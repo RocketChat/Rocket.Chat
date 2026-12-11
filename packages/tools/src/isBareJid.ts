@@ -28,7 +28,7 @@ const toAsciiDomain = (typed: string): string | undefined => {
 	return ascii;
 };
 
-/** The `node@domain` JID `value` names, as XEP-0029 defines one, with its domain in the spelling XMPP compares; undefined for anything else. */
+/** The `node@domain` JID `value` names, as XEP-0029 defines one, in the lowercase spelling XMPP compares; undefined for anything else. */
 export const normalizeBareJid = (value: unknown): string | undefined => {
 	if (typeof value !== 'string') {
 		return undefined;
@@ -37,7 +37,7 @@ export const normalizeBareJid = (value: unknown): string | undefined => {
 	if (at === -1) {
 		return undefined;
 	}
-	const node = value.slice(0, at);
+	const node = value.slice(0, at).toLowerCase();
 	const domain = toAsciiDomain(value.slice(at + 1));
 	if (!domain || !NODE.test(node) || utf8Length(node) > MAX_NODE_BYTES) {
 		return undefined;

@@ -50,6 +50,8 @@ export type CallState = {
 
 export type CallActions = {
 	toggleMic: () => void;
+	/** Opens the microphone while a key is held and closes it on release. Never remembered as the next call's choice. */
+	pushToTalk: (talking: boolean) => void;
 	toggleCamera: () => void;
 	toggleScreenShare: () => void;
 	toggleHand: () => void;

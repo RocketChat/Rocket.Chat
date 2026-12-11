@@ -1,4 +1,4 @@
-import { before, beforeEach, describe, it, mock } from 'node:test';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -8,6 +8,7 @@ import sinon from 'sinon';
 const settingsGet = sinon.stub();
 const triggerEvent = sinon.stub();
 const broadcast = sinon.stub();
+const removeUserSubscriptions = sinon.stub();
 const callbacksRun = sinon.stub();
 const getUserSingleOwnedRooms = sinon.stub();
 const getSubscribedRoomsForUserWithDetails = sinon.stub();
@@ -19,45 +20,50 @@ const notifyOnIntegrationChangedByUserId = sinon.stub();
 const notifyOnLivechatDepartmentAgentChanged = sinon.stub();
 const notifyOnUserChange = sinon.stub();
 const getStore = sinon.stub();
+const deleteUserContacts = sinon.stub();
 
 let deleteUser: any;
 
-before(async () => {
-	mock.module('@rocket.chat/apps', {
-		exports: { Apps: { self: { triggerEvent } }, AppEvents: { IPostUserDeleted: 'IPostUserDeleted' } },
-	});
-	mock.module('@rocket.chat/core-services', { exports: { api: { broadcast }, ClientSafeError } });
-	mock.module('./getUserSingleOwnedRooms', { exports: { getUserSingleOwnedRooms } });
-	mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
-	mock.module('../callbacks', { exports: { callbacks: { run: callbacksRun } } });
-	mock.module('../i18n', { exports: { i18n: { t: (key: string) => `t:${key}` } } });
-	mock.module('../media/file-upload', { exports: { FileUpload: { getStore } } });
-	mock.module('../notifyListener', {
-		exports: {
-			notifyOnRoomChangedById,
-			notifyOnIntegrationChangedByUserId,
-			notifyOnLivechatDepartmentAgentChanged,
-			notifyOnUserChange,
-		},
-	});
-	mock.module('../rooms/getRoomsWithSingleOwner', { exports: { getSubscribedRoomsForUserWithDetails, shouldRemoveOrChangeOwner } });
-	mock.module('../rooms/relinquishRoomOwnerships', { exports: { relinquishRoomOwnerships } });
-	mock.module('../rooms/updateGroupDMsName', { exports: { updateGroupDMsName } });
-	({ deleteUser } = await import('./deleteUser'));
-});
-
 describe('deleteUser', () => {
+	before(async () => {
+		mock.module('@rocket.chat/apps', {
+			exports: { Apps: { self: { triggerEvent } }, AppEvents: { IPostUserDeleted: 'IPostUserDeleted' } },
+		});
+		mock.module('@rocket.chat/core-services', { exports: { api: { broadcast }, ClientSafeError, Room: { removeUserSubscriptions } } });
+		mock.module('../../../ee/server/lib/contacts/deleteUserContacts', { exports: { deleteUserContacts } });
+		mock.module('./getUserSingleOwnedRooms', { exports: { getUserSingleOwnedRooms } });
+		mock.module('../../settings', { exports: { settings: { get: settingsGet } } });
+		mock.module('../callbacks', { exports: { callbacks: { run: callbacksRun } } });
+		mock.module('../i18n', { exports: { i18n: { t: (key: string) => `t:${key}` } } });
+		mock.module('../media/file-upload', { exports: { FileUpload: { getStore } } });
+		mock.module('../notifyListener', {
+			exports: {
+				notifyOnRoomChangedById,
+				notifyOnIntegrationChangedByUserId,
+				notifyOnLivechatDepartmentAgentChanged,
+				notifyOnUserChange,
+			},
+		});
+		mock.module('../rooms/getRoomsWithSingleOwner', { exports: { getSubscribedRoomsForUserWithDetails, shouldRemoveOrChangeOwner } });
+		mock.module('../rooms/relinquishRoomOwnerships', { exports: { relinquishRoomOwnerships } });
+		mock.module('../rooms/updateGroupDMsName', { exports: { updateGroupDMsName } });
+		({ deleteUser } = await import('./deleteUser'));
+	});
+
+	after(() => mock.restoreAll());
+
 	let Users: Record<string, sinon.SinonStub>;
 	let Messages: Record<string, sinon.SinonStub>;
 	let ReadReceipts: Record<string, sinon.SinonStub>;
 	let ReadReceiptsArchive: Record<string, sinon.SinonStub>;
 	let ModerationReports: Record<string, sinon.SinonStub>;
 	let Rooms: Record<string, sinon.SinonStub>;
-	let Subscriptions: Record<string, sinon.SinonStub>;
 	let LivechatDepartmentAgents: Record<string, sinon.SinonStub>;
 	let LivechatUnitMonitors: Record<string, sinon.SinonStub>;
 	let LivechatVisitors: Record<string, sinon.SinonStub>;
 	let Integrations: Record<string, sinon.SinonStub>;
+	let CalendarEvent: Record<string, sinon.SinonStub>;
+	let ExchangeCalendarSyncState: Record<string, sinon.SinonStub>;
 	let uploadsStore: Record<string, sinon.SinonStub>;
 	let avatarsStore: Record<string, sinon.SinonStub>;
 
@@ -75,7 +81,6 @@ describe('deleteUser', () => {
 		ReadReceiptsArchive = { removeByUserId: sinon.stub() };
 		ModerationReports = { hideMessageReportsByUserId: sinon.stub() };
 		Rooms = { updateGroupDMsRemovingUsernamesByUsername: sinon.stub(), removeDirectRoomContainingUsername: sinon.stub() };
-		Subscriptions = { removeByUserId: sinon.stub() };
 		LivechatDepartmentAgents = {
 			findByAgentId: sinon.stub().returns({
 				toArray: async () => [
@@ -88,6 +93,8 @@ describe('deleteUser', () => {
 		LivechatUnitMonitors = { removeByMonitorId: sinon.stub() };
 		LivechatVisitors = { removeContactManagerByUsername: sinon.stub() };
 		Integrations = { disableByUserId: sinon.stub() };
+		CalendarEvent = { deleteByUserId: sinon.stub() };
+		ExchangeCalendarSyncState = { deleteByUserId: sinon.stub() };
 		Users.findOneById.withArgs('rocket.cat').resolves(rocketCat);
 		Users.findOneById.withArgs('admin').resolves({ _id: 'admin' });
 		mockModel('Users', Users);
@@ -96,11 +103,12 @@ describe('deleteUser', () => {
 		mockModel('ReadReceiptsArchive', ReadReceiptsArchive);
 		mockModel('ModerationReports', ModerationReports);
 		mockModel('Rooms', Rooms);
-		mockModel('Subscriptions', Subscriptions);
 		mockModel('LivechatDepartmentAgents', LivechatDepartmentAgents);
 		mockModel('LivechatUnitMonitors', LivechatUnitMonitors);
 		mockModel('LivechatVisitors', LivechatVisitors);
 		mockModel('Integrations', Integrations);
+		mockModel('CalendarEvent', CalendarEvent);
+		mockModel('ExchangeCalendarSyncState', ExchangeCalendarSyncState);
 
 		uploadsStore = { deleteById: sinon.stub() };
 		avatarsStore = { deleteByName: sinon.stub() };
@@ -108,6 +116,7 @@ describe('deleteUser', () => {
 			settingsGet,
 			triggerEvent,
 			broadcast,
+			removeUserSubscriptions,
 			callbacksRun,
 			getUserSingleOwnedRooms,
 			getSubscribedRoomsForUserWithDetails,
@@ -119,6 +128,7 @@ describe('deleteUser', () => {
 			notifyOnLivechatDepartmentAgentChanged,
 			notifyOnUserChange,
 			getStore,
+			deleteUserContacts,
 		].forEach((stub) => stub.reset());
 		getStore.withArgs('Uploads').returns(uploadsStore);
 		getStore.withArgs('Avatars').returns(avatarsStore);
@@ -177,7 +187,7 @@ describe('deleteUser', () => {
 
 		expect(await deleteUser('uid')).to.deep.equal({ deletedRooms: [] });
 		expect(relinquishRoomOwnerships.called).to.be.false;
-		expect(Subscriptions.removeByUserId.called).to.be.false;
+		expect(removeUserSubscriptions.called).to.be.false;
 		expect(Integrations.disableByUserId.called).to.be.false;
 		expect(Users.removeById.calledOnceWith('uid')).to.be.true;
 		expect(updateGroupDMsName.calledOnceWith({ _id: 'uid', roles: ['livechat-agent'] })).to.be.true;
@@ -267,7 +277,7 @@ describe('deleteUser', () => {
 					replaceByUser: { _id: 'rocket.cat', username: undefined, alias: 't:Removed_User' },
 				}),
 			).to.be.true;
-			expect(Subscriptions.removeByUserId.calledOnceWith('uid')).to.be.true;
+			expect(removeUserSubscriptions.calledOnceWith('uid')).to.be.true;
 			expect(Users.removeById.calledOnceWith('uid')).to.be.true;
 		});
 	});
@@ -286,7 +296,7 @@ describe('deleteUser', () => {
 		expect(Rooms.updateGroupDMsRemovingUsernamesByUsername.calledOnceWith('jane', 'uid')).to.be.true;
 		expect(Rooms.removeDirectRoomContainingUsername.calledOnceWith('jane')).to.be.true;
 		expect(notifyOnRoomChangedById.calledOnceWith(['r1', 'r2'])).to.be.true;
-		expect(Subscriptions.removeByUserId.calledOnceWith('uid')).to.be.true;
+		expect(removeUserSubscriptions.calledOnceWith('uid')).to.be.true;
 		expect(LivechatVisitors.removeContactManagerByUsername.calledOnceWith('jane')).to.be.true;
 		expect(Integrations.disableByUserId.calledOnceWith('uid')).to.be.true;
 		expect(notifyOnIntegrationChangedByUserId.calledOnceWith('uid')).to.be.true;
@@ -297,7 +307,7 @@ describe('deleteUser', () => {
 			relinquishRoomOwnerships,
 			Rooms.updateGroupDMsRemovingUsernamesByUsername,
 			Rooms.removeDirectRoomContainingUsername,
-			Subscriptions.removeByUserId,
+			removeUserSubscriptions,
 			LivechatVisitors.removeContactManagerByUsername,
 			Integrations.disableByUserId,
 			Users.removeById,
@@ -326,6 +336,25 @@ describe('deleteUser', () => {
 		await deleteUser('uid');
 
 		expect(notifyOnLivechatDepartmentAgentChanged.called).to.be.false;
+	});
+
+	it('removes the personal contacts once the user is removed, even without a username', async () => {
+		Users.findOneById.resolves({ _id: 'uid', roles: ['user'] });
+
+		await deleteUser('uid');
+
+		expect(deleteUserContacts.calledOnceWith('uid')).to.be.true;
+		expect(deleteUserContacts.calledAfter(Users.removeById)).to.be.true;
+	});
+
+	it('removes the calendar events and calendar sync state once the user is removed, even without a username', async () => {
+		Users.findOneById.resolves({ _id: 'uid', roles: ['user'] });
+
+		await deleteUser('uid');
+
+		expect(CalendarEvent.deleteByUserId.calledOnceWith('uid')).to.be.true;
+		expect(ExchangeCalendarSyncState.deleteByUserId.calledOnceWith('uid')).to.be.true;
+		expect(CalendarEvent.deleteByUserId.calledAfter(Users.removeById)).to.be.true;
 	});
 
 	it('removes a livechat monitor from its units', async () => {

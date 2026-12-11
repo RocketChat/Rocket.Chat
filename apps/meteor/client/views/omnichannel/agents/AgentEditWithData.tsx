@@ -1,6 +1,5 @@
 import type { ILivechatAgent } from '@rocket.chat/core-typings';
-import { Box } from '@rocket.chat/fuselage';
-import { ContextualbarSkeletonBody } from '@rocket.chat/ui-client';
+import { ContextualbarEmptyContent, ContextualbarSkeletonBody } from '@rocket.chat/ui-client';
 import { useEndpoint } from '@rocket.chat/ui-contexts';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -37,7 +36,7 @@ const AgentEditWithData = ({ uid }: AgentEditWithDataProps) => {
 	}
 
 	if (error || agentsDepartmentsError || !data?.user) {
-		return <Box padding={16}>{t('User_not_found')}</Box>;
+		return <ContextualbarEmptyContent icon='user' title={t('User_not_found')} />;
 	}
 
 	return <AgentEdit agentData={data.user} agentDepartments={agentDepartments.departments} />;

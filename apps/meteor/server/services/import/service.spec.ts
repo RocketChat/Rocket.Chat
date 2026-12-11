@@ -67,10 +67,8 @@ describe('ImportService', () => {
 			setOperationStatus: (...args: unknown[]) => mockImportsSetOperationStatus(...args),
 		});
 		mockModel('ImportData', {
-			col: {
-				deleteMany: (...args: unknown[]) => mockImportDataDeleteMany(...args),
-				insertMany: (...args: unknown[]) => mockImportDataInsertMany(...args),
-			},
+			deleteMany: (...args: unknown[]) => mockImportDataDeleteMany(...args),
+			insertMany: (...args: unknown[]) => mockImportDataInsertMany(...args),
 		});
 	});
 

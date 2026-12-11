@@ -13,18 +13,19 @@ import type {
 	PasswordTokenRecord,
 	RocketChatRecordDeleted,
 } from '@rocket.chat/core-typings';
-import { ILivechatAgentStatus, UserStatus } from '@rocket.chat/core-typings';
+import { ROOM_ROLE_PRIORITY_MAP, ILivechatAgentStatus, UserStatus } from '@rocket.chat/core-typings';
 import type {
 	DefaultFields,
 	InsertionModel,
 	IUsersModel,
+	UserWithRoleAndSubscriptionData,
+	RoomMembersByRoleOptions,
 	DocumentWithProjection,
 	FindOptionsWithProjection,
 	FindPaginated,
 } from '@rocket.chat/model-typings';
 import { escapeRegExp } from '@rocket.chat/tools';
 import type {
-	Collection,
 	Db,
 	Filter,
 	FindOptions,
@@ -39,14 +40,13 @@ import type {
 	AnyBulkWriteOperation,
 } from 'mongodb';
 
-import { Rooms, Subscriptions } from '../proxies';
-import { BaseRaw } from './BaseRaw';
+import { BaseRaw, type TrashStore } from './BaseRaw';
 import { queryAvailableAgentsForSelection, queryStatusAgentOnline } from '../helpers';
 
 const usersDefaultFields = { __rooms: 0, roomRolePriorities: 0 } as const;
 
 export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IUsersModel {
-	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<IUser>>) {
+	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<IUser>>) {
 		super(db, 'users', trash, {
 			collectionNameResolver(name) {
 				return name;
@@ -121,6 +121,115 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 				partialFilterExpression: { active: true, lastLogin: { $exists: true } },
 			},
 		];
+	}
+
+	findRoomMembersSortedByRole({
+		rid,
+		matchUserFilter,
+		visibleStatus,
+		sortCriteria,
+		skip,
+		limit,
+		subscriptionsCollection,
+	}: RoomMembersByRoleOptions) {
+		return this.aggregate<UserWithRoleAndSubscriptionData>(
+			[
+				{
+					$match: matchUserFilter,
+				},
+				{
+					$project: {
+						_id: 1,
+						name: 1,
+						username: 1,
+						nickname: 1,
+						status: visibleStatus,
+						avatarETag: 1,
+						_updatedAt: 1,
+						federated: 1,
+						statusSortKey: {
+							// Adding this because offline users should come last
+							$cond: [{ $eq: [visibleStatus, 'offline'] }, null, visibleStatus],
+						},
+						rolePriority: {
+							$ifNull: [`$roomRolePriorities.${rid}`, ROOM_ROLE_PRIORITY_MAP.default],
+						},
+					},
+				},
+				{ $sort: sortCriteria },
+				...(skip > 0 ? [{ $skip: skip }] : []),
+				...(limit > 0 ? [{ $limit: limit }] : []),
+				{
+					$lookup: {
+						from: subscriptionsCollection,
+						as: 'subscription',
+						let: { userId: '$_id', roomId: rid },
+						pipeline: [
+							{
+								$match: {
+									$expr: {
+										$and: [{ $eq: ['$rid', '$$roomId'] }, { $eq: ['$u._id', '$$userId'] }],
+									},
+								},
+							},
+							{ $project: { roles: 1, status: 1, ts: 1 } },
+						],
+					},
+				},
+				{
+					$addFields: {
+						roles: { $arrayElemAt: ['$subscription.roles', 0] },
+					},
+				},
+				{
+					$unwind: {
+						path: '$subscription',
+						preserveNullAndEmptyArrays: true,
+					},
+				},
+				{
+					$project: {
+						statusSortKey: 0,
+					},
+				},
+			],
+			{
+				allowDiskUse: true,
+			},
+		);
+	}
+
+	async findPaginatedWithCaseInsensitiveName(query: Document, projection: Document, sort: Document, offset: number, count: number) {
+		const [page] = await this.aggregate<{ sortedResults: IUser[]; totalCount: { total: number }[] }>([
+			{
+				$match: query,
+			},
+			{
+				$project: projection,
+			},
+			{
+				$addFields: {
+					nameInsensitive: {
+						$toLower: '$name',
+					},
+				},
+			},
+			{
+				$facet: {
+					sortedResults: [
+						{
+							$sort: sort,
+						},
+						{
+							$skip: offset,
+						},
+						...(count !== 0 ? [{ $limit: count }] : []),
+					],
+					totalCount: [{ $group: { _id: null, total: { $sum: 1 } } }],
+				},
+			},
+		]).toArray();
+		return page;
 	}
 
 	findUsersByIdentifiers<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
@@ -321,6 +430,40 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return this.findOne<T, O>(query, options);
 	}
 
+	findOneByIrcNick<O extends FindOptionsWithProjection<IUser> = FindOptionsWithProjection<IUser>>(
+		nick: string,
+		options?: O,
+	): Promise<DocumentWithProjection<IUser, O> | null> {
+		return this.findOne<IUser, O>({ 'profile.irc.nick': nick }, options);
+	}
+
+	setLocalIrcProfile(_id: IUser['_id'], nick: string) {
+		return this.findOneAndUpdate(
+			{ _id },
+			{
+				$set: {
+					'profile.irc.fromIRC': false,
+					'profile.irc.username': nick,
+					'profile.irc.nick': nick,
+					'profile.irc.hostname': 'rocket.chat',
+				},
+			},
+			{ returnDocument: 'after' },
+		);
+	}
+
+	loginIrcUser({ username, nick, host }: { username: string; nick: string; host: string }) {
+		return this.findOneAndUpdate(
+			{ 'profile.irc.username': username },
+			{ $set: { 'status': UserStatus.ONLINE, 'profile.irc.nick': nick, 'profile.irc.hostname': host } },
+			{ projection: { _id: 1 } },
+		);
+	}
+
+	setIrcNick(_id: IUser['_id'], nick: string) {
+		return this.updateOne({ _id }, { $set: { 'name': nick, 'profile.irc.nick': nick } });
+	}
+
 	findOneAgentById<T extends Document = ILivechatAgent, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		_id: IUser['_id'],
 		options?: O,
@@ -414,7 +557,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 			},
 		];
 
-		return this.col.aggregate<{ sortedResults: (T & { departments: string[] })[]; totalCount: { total: number }[] }>(aggregate).toArray();
+		return this.aggregate<{ sortedResults: (T & { departments: string[] })[]; totalCount: { total: number }[] }>(aggregate).toArray();
 	}
 
 	findOneByUsernameAndRoomIgnoringCase<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
@@ -635,6 +778,15 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		} as unknown as O);
 	}
 
+	findOneLocalByUsernameIgnoringCase<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		username: string,
+		options?: O,
+	): Promise<DocumentWithProjection<T, O> | null> {
+		const query = { username, federated: { $ne: true } };
+
+		return this.findOne<T, O>(query, { ...options, collation: { locale: 'en', strength: 2 } } as unknown as O);
+	}
+
 	findOneByUsernameIgnoringCaseExceptId<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		username: string,
 		exceptUserId: IUser['_id'],
@@ -818,9 +970,9 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 			{ $limit: 1 },
 		];
 
-		const [agent] = await this.col
-			.aggregate<{ agentId: string; username?: string; lastRoutingTime?: Date; count: number }>(aggregate)
-			.toArray();
+		const [agent] = await this.aggregate<{ agentId: string; username?: string; lastRoutingTime?: Date; count: number }>(
+			aggregate,
+		).toArray();
 		if (agent) {
 			await this.setLastRoutingTime(agent.agentId);
 		}
@@ -873,7 +1025,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 
 		aggregate.push({ $limit: 1 });
 
-		const [agent] = await this.col.aggregate<{ agentId: string; username?: string; lastRoutingTime?: Date }>(aggregate).toArray();
+		const [agent] = await this.aggregate<{ agentId: string; username?: string; lastRoutingTime?: Date }>(aggregate).toArray();
 		if (agent) {
 			await this.setLastRoutingTime(agent.agentId);
 		}
@@ -984,15 +1136,13 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 			{ $sort: { 'queueInfo.chats': 1, 'lastAssignTime': 1, 'lastRoutingTime': 1, 'username': 1 } },
 		];
 
-		const [agent] = await this.col
-			.aggregate<{
-				agentId: string;
-				username?: string;
-				lastAssignTime?: Date;
-				lastRoutingTime?: Date;
-				queueInfo: { chats: number };
-			}>(aggregate)
-			.toArray();
+		const [agent] = await this.aggregate<{
+			agentId: string;
+			username?: string;
+			lastAssignTime?: Date;
+			lastRoutingTime?: Date;
+			queueInfo: { chats: number };
+		}>(aggregate).toArray();
 		return agent;
 	}
 
@@ -1032,31 +1182,29 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 	}
 
 	findAllResumeTokensByUserId(userId: IUser['_id']): Promise<{ tokens: IMeteorLoginToken[] }[]> {
-		return this.col
-			.aggregate<{ tokens: IMeteorLoginToken[] }>([
-				{
-					$match: {
-						_id: userId,
-					},
+		return this.aggregate<{ tokens: IMeteorLoginToken[] }>([
+			{
+				$match: {
+					_id: userId,
 				},
-				{
-					$project: {
-						tokens: {
-							$filter: {
-								input: '$services.resume.loginTokens',
-								as: 'token',
-								cond: {
-									$ne: ['$$token.type', 'personalAccessToken'],
-								},
+			},
+			{
+				$project: {
+					tokens: {
+						$filter: {
+							input: '$services.resume.loginTokens',
+							as: 'token',
+							cond: {
+								$ne: ['$$token.type', 'personalAccessToken'],
 							},
 						},
 					},
 				},
-				{ $unwind: '$tokens' },
-				{ $sort: { 'tokens.when': 1 } },
-				{ $group: { _id: '$_id', tokens: { $push: '$tokens' } } },
-			])
-			.toArray();
+			},
+			{ $unwind: '$tokens' },
+			{ $sort: { 'tokens.when': 1 } },
+			{ $group: { _id: '$_id', tokens: { $push: '$tokens' } } },
+		]).toArray();
 	}
 
 	findActiveByUsernameOrNameRegexWithExceptionsAndConditions<
@@ -1209,7 +1357,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 			params.push(departmentsMatch);
 		}
 		params.push(group);
-		return this.col.aggregate<{ offline: number; away: number; busy: number; available: number }>(params).toArray();
+		return this.aggregate<{ offline: number; away: number; busy: number; available: number }>(params).toArray();
 	}
 
 	getTotalOfRegisteredUsersByDate({
@@ -1257,7 +1405,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		if (options.count) {
 			params.push({ $limit: options.count });
 		}
-		return this.col.aggregate<{ date: string; users: number; type: 'users' }>(params).toArray();
+		return this.aggregate<{ date: string; users: number; type: 'users' }>(params).toArray();
 	}
 
 	getUserLanguages(): Promise<{ _id: string; total: number }[]> {
@@ -1278,7 +1426,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 			},
 		];
 
-		return this.col.aggregate<{ _id: string; total: number }>(pipeline).toArray();
+		return this.aggregate<{ _id: string; total: number }>(pipeline).toArray();
 	}
 
 	updateStatusText(_id: IUser['_id'], statusText: string, options?: UpdateOptions) {
@@ -1414,7 +1562,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 
 		// We don't want to update the _updatedAt field on this operation,
 		// so we can check if the status update triggered a change
-		return this.col.updateOne(query, update);
+		return this.updateOneWithoutTimestamp(query, update);
 	}
 
 	openAgentsBusinessHoursByBusinessHourId(businessHourIds: string[]) {
@@ -1576,9 +1724,10 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 	}
 
 	resetTOTPById(userId: IUser['_id']) {
-		return this.col.updateOne(
+		return this.updateOne(
 			{
-				_id: userId,
+				'_id': userId,
+				'services.totp': { $exists: true },
 			},
 			{
 				$unset: {
@@ -1595,11 +1744,11 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 			},
 		};
 
-		return this.col.updateOne({ _id }, update);
+		return this.updateOneWithoutTimestamp({ _id }, update);
 	}
 
 	addLoginToken(userId: IUser['_id'], loginToken: IMeteorLoginToken) {
-		return this.col.updateOne(
+		return this.updateOneWithoutTimestamp(
 			{ _id: userId },
 			{
 				$addToSet: {
@@ -1622,7 +1771,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 	}
 
 	removeLoginTokensOlderThan(date: Date) {
-		return this.col.updateMany(
+		return this.updateManyWithoutTimestamp(
 			{
 				$or: [{ 'services.resume.loginTokens.when': { $lt: date } }, { 'services.resume.loginTokens.when': { $lt: +date } }],
 			},
@@ -1637,7 +1786,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 	}
 
 	unsetLoginTokens(userId: IUser['_id']) {
-		return this.col.updateOne(
+		return this.updateOneWithoutTimestamp(
 			{
 				_id: userId,
 			},
@@ -1650,7 +1799,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 	}
 
 	removeNonPATLoginTokensExcept(userId: IUser['_id'], authToken: string) {
-		return this.col.updateOne(
+		return this.updateOneWithoutTimestamp(
 			{
 				_id: userId,
 			},
@@ -1666,7 +1815,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 	}
 
 	removeNonLoginTokensExcept(userId: IUser['_id'], authToken: string) {
-		return this.col.updateOne(
+		return this.updateOneWithoutTimestamp(
 			{
 				_id: userId,
 			},
@@ -1996,18 +2145,11 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 	}
 
 	async assignRoomRolePrioritiesByUserIdPriorityMap(userIdAndrolePriorityMap: Record<string, number>, rid: IRoom['_id']) {
-		const bulk = this.col.initializeUnorderedBulkOp();
+		const operations = Object.entries(userIdAndrolePriorityMap).map(([userId, priority]) => ({
+			updateOne: { filter: { _id: userId }, update: { $set: { [`roomRolePriorities.${rid}`]: priority } } },
+		}));
 
-		for (const [userId, priority] of Object.entries(userIdAndrolePriorityMap)) {
-			bulk.find({ _id: userId }).updateOne({ $set: { [`roomRolePriorities.${rid}`]: priority } });
-		}
-
-		if (bulk.length > 0) {
-			const result = await bulk.execute();
-			return result.modifiedCount;
-		}
-
-		return 0;
+		return operations.length ? (await this.bulkWrite(operations, { ordered: false })).modifiedCount : 0;
 	}
 
 	getLoginTokensByUserId(userId: IUser['_id']) {
@@ -2741,7 +2883,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 			},
 		};
 
-		return this.col.countDocuments(query, options);
+		return this.countDocuments(query, options);
 	}
 
 	findNotIdUpdatedFrom<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
@@ -2770,20 +2912,6 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return this.findOne<T, O>(query, options);
 	}
 
-	async findByRoomId<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
-		rid: IRoom['_id'],
-		options?: O,
-	): Promise<FindCursor<DocumentWithProjection<T, O>>> {
-		const data = (await Subscriptions.findByRoomId(rid).toArray()).map((item) => item.u._id);
-		const query = {
-			_id: {
-				$in: data,
-			},
-		};
-
-		return this.find<T, O>(query, options);
-	}
-
 	findByUsernames<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		usernames: string[],
 		options?: O,
@@ -2797,13 +2925,9 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		usernames: string[],
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>> {
-		const query = {
-			username: {
-				$in: usernames.filter(Boolean).map((u) => new RegExp(`^${escapeRegExp(u)}$`, 'i')),
-			},
-		};
+		const query = { username: { $in: usernames.filter(Boolean) } };
 
-		return this.find<T, O>(query, options);
+		return this.find<T, O>(query, { ...options, collation: { locale: 'en', strength: 2 } } as unknown as O);
 	}
 
 	findActiveByUserIds<T extends Document = IUser, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
@@ -3394,7 +3518,7 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 			},
 		}));
 
-		return this.col.bulkWrite(ops);
+		return this.bulkWrite(ops);
 	}
 
 	removeSamlServiceSession(_id: IUser['_id']) {
@@ -3572,12 +3696,8 @@ export class UsersRaw extends BaseRaw<IUser, DefaultFields<IUser>> implements IU
 		return this.countDocuments({ active: true, __rooms: rid });
 	}
 
-	async countActiveUsersInDMRoom(rid: string) {
-		const room = await Rooms.findOneById(rid, { projection: { uids: 1 } });
-		if (!room?.uids?.length) {
-			return 0;
-		}
-		return this.countDocuments({ _id: { $in: room.uids }, active: true });
+	countActiveUsersByIds(ids: IUser['_id'][]) {
+		return this.countDocuments({ _id: { $in: ids }, active: true });
 	}
 
 	addEmailVerificationToken(_id: IUser['_id'], tokenRecord: EmailVerificationTokenRecord) {

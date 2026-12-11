@@ -1,34 +1,26 @@
-import type { ServerResponse } from 'node:http';
-
-import type { IncomingMessage } from 'connect';
-import { WebApp } from 'meteor/webapp';
 import { match } from 'path-to-regexp';
 
+import { setStaticFilesHeaders } from '../lib/cors/cors';
+import { fallbackUrlUnder, routePatternUnder } from '../lib/http/fallbackUrl';
+import { httpApp } from '../lib/http/httpServer';
 import { getLanguageResourceJSON } from '../lib/i18n';
 
 const matchRoute = match<{ lng: string }>('/:lng.json', { decode: decodeURIComponent });
 
-const i18nHandler = function (req: IncomingMessage, res: ServerResponse) {
-	const url = new URL(req.url ?? '/', `https://${req.headers.host}`);
-	const match = matchRoute(url.pathname);
+const mountPath = '/i18n';
 
-	if (match === false) {
-		res.writeHead(400);
-		res.end();
-		return;
+httpApp.all(routePatternUnder(mountPath), (c, next) => {
+	const url = fallbackUrlUnder(c.env.incoming.url, mountPath);
+	if (url === undefined) {
+		return next();
 	}
+	setStaticFilesHeaders(c.env.incoming, c.env.outgoing);
 
-	const data = getLanguageResourceJSON(match.params.lng);
+	const match = matchRoute(new URL(url, `https://${c.env.incoming.headers.host}`).pathname);
+	const data = match && getLanguageResourceJSON(match.params.lng);
 	if (!data) {
-		res.writeHead(400);
-		res.end();
-		return;
+		return c.body(null, 400);
 	}
 
-	res.setHeader('Content-Type', 'application/json');
-	res.setHeader('Content-Length', Buffer.byteLength(data));
-	res.writeHead(200);
-	res.end(data);
-};
-
-WebApp.connectHandlers.use('/i18n/', i18nHandler);
+	return c.body(data, 200, { 'Content-Type': 'application/json', 'Content-Length': String(Buffer.byteLength(data)) });
+});

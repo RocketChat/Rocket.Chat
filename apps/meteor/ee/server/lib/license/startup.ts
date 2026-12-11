@@ -45,7 +45,7 @@ export const startLicense = async () => {
 
 	License.onRemoveLicense(async () => {
 		if ((await Settings.updateValueById('Enterprise_License', '')).modifiedCount) {
-			void notifyOnSettingChangedById('Enterprise_License_Status');
+			void notifyOnSettingChangedById('Enterprise_License');
 		}
 
 		if ((await Settings.updateValueById('Enterprise_License_Status', 'Invalid')).modifiedCount) {
@@ -80,7 +80,8 @@ export const startLicense = async () => {
 			return;
 		}
 
-		const existingData = wrapExceptions(() => JSON.parse(settings.get<string>('Enterprise_License_Data'))).catch(() => ({})) ?? {};
+		const existingData =
+			wrapExceptions(() => JSON.parse(settings.get<string>('Enterprise_License_Data')) as Record<string, unknown>).catch(() => ({})) ?? {};
 
 		const date = new Date();
 

@@ -29,7 +29,6 @@ const DesktopAppsCard = (props: Omit<ComponentProps<typeof Card>, 'type'>) => {
 					{t('Platform_Mac')}
 				</GenericCardButton>,
 			]}
-			width='x340'
 			{...props}
 		/>
 	);

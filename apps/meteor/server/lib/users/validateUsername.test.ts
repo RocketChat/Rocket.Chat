@@ -1,4 +1,4 @@
-import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import { expect } from 'chai';
 import sinon from 'sinon';
@@ -18,6 +18,8 @@ describe('validateUsername', () => {
 		mock.module('../../settings', { exports: proxySettings });
 		({ validateUsername } = await import('./validateUsername'));
 	});
+
+	after(() => mock.restoreAll());
 
 	beforeEach(() => {
 		getStub.reset();

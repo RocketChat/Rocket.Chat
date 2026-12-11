@@ -1,4 +1,4 @@
-import { ConferencePreflight } from '@rocket.chat/ui-conference';
+import { ConferencePreflight } from '@rocket.chat/ui-conference/window';
 import { useTranslation } from 'react-i18next';
 
 import ConferencePageError from './ConferencePageError';

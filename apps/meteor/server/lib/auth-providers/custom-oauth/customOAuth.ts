@@ -5,7 +5,6 @@ import { Logger } from '@rocket.chat/logger';
 import { Users } from '@rocket.chat/models';
 import { capitalize, isAbsoluteURL } from '@rocket.chat/tools';
 import { Accounts } from 'meteor/accounts-base';
-import type { DoneCallback } from 'passport';
 import type { VerifyFunction, StrategyOptions } from 'passport-oauth2';
 import { Strategy } from 'passport-oauth2';
 
@@ -233,7 +232,7 @@ export class CustomOAuthStrategy extends Strategy {
 		return renameInvalidProperties(identity);
 	}
 
-	override userProfile(accessToken: string, done: DoneCallback) {
+	override userProfile(accessToken: string, done: Parameters<Strategy['userProfile']>[1]) {
 		if (!this.identityPath) {
 			return done(new Error(`identityPath is required for ${this.name} custom oauth`));
 		}
@@ -255,7 +254,7 @@ export class CustomOAuthStrategy extends Strategy {
 				normalizedIdentity._OAuthCustom = true;
 				return done(null, normalizedIdentity);
 			} catch (e) {
-				return done(new Error(`Failed to parse identity from ${this.name} at ${this.identityPath}. ${e}`));
+				return done(new Error(`Failed to parse identity from ${this.name} at ${this.identityPath}. ${String(e)}`));
 			}
 		});
 	}

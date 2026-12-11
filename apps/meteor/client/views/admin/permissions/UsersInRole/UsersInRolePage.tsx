@@ -1,11 +1,11 @@
 import type { IRole, IRoom } from '@rocket.chat/core-typings';
-import { Box, Field, FieldLabel, FieldRow, ButtonGroup, Button, Callout, FieldError, Stack } from '@rocket.chat/fuselage';
+import { Field, FieldGroup, FieldLabel, FieldRow, ButtonGroup, Button, Callout, FieldError, Stack } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import { usePaginatedQuery, usePagination, Page, PageHeader, PageContent } from '@rocket.chat/ui-client';
 import { useToastMessageDispatch, useEndpoint, useRouter } from '@rocket.chat/ui-contexts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useMemo } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useForm, Controller, useWatch, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import UsersInRoleTable from './UsersInRoleTable';
@@ -25,18 +25,14 @@ const UsersInRolePage = ({ role }: UsersInRolePageProps) => {
 	const dispatchToastMessage = useToastMessageDispatch();
 	const queryClient = useQueryClient();
 
-	const {
-		control,
-		handleSubmit,
-		formState: { errors, isDirty },
-		watch,
-	} = useForm<UsersInRolePayload>({ defaultValues: { users: [] } });
+	const { control, handleSubmit } = useForm<UsersInRolePayload>({ defaultValues: { users: [] } });
+	const { errors, isDirty } = useFormState({ control });
 
 	const { _id, name, description } = role;
 	const router = useRouter();
 	const addUserToRoleEndpoint = useEndpoint('POST', '/v1/roles.addUserToRole');
 
-	const { rid } = watch();
+	const rid = useWatch({ control, name: 'rid' });
 	const roomFieldId = useId();
 	const usersFieldId = useId();
 
@@ -97,7 +93,7 @@ const UsersInRolePage = ({ role }: UsersInRolePageProps) => {
 				</ButtonGroup>
 			</PageHeader>
 			<PageContent gap={8}>
-				<Box display='flex' flexDirection='column' width='full' gap={4}>
+				<FieldGroup>
 					{role.scope !== 'Users' && (
 						<Field>
 							<FieldLabel htmlFor={roomFieldId}>{t('Choose_a_room')}</FieldLabel>
@@ -160,7 +156,7 @@ const UsersInRolePage = ({ role }: UsersInRolePageProps) => {
 							</FieldRow>
 						)}
 					</Field>
-				</Box>
+				</FieldGroup>
 				{(role.scope === 'Users' || rid) && (
 					<UsersInRoleTable
 						isLoading={isLoading}

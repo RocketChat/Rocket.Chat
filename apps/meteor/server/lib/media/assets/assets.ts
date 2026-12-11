@@ -1,16 +1,18 @@
 import crypto from 'node:crypto';
-import type { ServerResponse, IncomingMessage } from 'node:http';
+import { PassThrough, Readable } from 'node:stream';
 
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IRocketChatAssets, IRocketChatAsset, ISetting } from '@rocket.chat/core-typings';
 import { Settings } from '@rocket.chat/models';
-import type { NextHandleFunction } from 'connect';
-import { WebApp, WebAppInternals } from 'meteor/webapp';
 import sharp from 'sharp';
+import type { FormatEnum } from 'sharp';
 
 import { getExtension } from '../../../../lib/mimeTypes';
 import { settings, settingsRegistry } from '../../../settings';
 import { hasPermissionAsync } from '../../authorization/hasPermission';
+import { setStaticFilesHeaders } from '../../cors/cors';
+import { fallbackUrlUnder, routePatternUnder } from '../../http/fallbackUrl';
+import { httpApp } from '../../http/httpServer';
 import { notifyOnSettingChangedById } from '../../notifyListener';
 import { getURL } from '../../utils/getURL';
 import { RocketChatFile } from '../file';
@@ -306,7 +308,10 @@ class RocketChatAssetsClass {
 		});
 	}
 
-	public async processAsset(settingKey: string, settingValue: any): Promise<Record<string, any> | undefined> {
+	public async processAsset(
+		settingKey: string,
+		settingValue: Pick<IRocketChatAsset, 'url' | 'defaultUrl'> | undefined,
+	): Promise<Record<string, any> | undefined> {
 		if (settingKey.indexOf('Assets_') !== 0) {
 			return;
 		}
@@ -410,64 +415,63 @@ export const refreshClients = async (userId: string) => {
 	return RocketChatAssets.refreshClients();
 };
 
-const listener = (req: IncomingMessage, res: ServerResponse, next: NextHandleFunction) => {
-	if (!req.url) {
-		return;
-	}
-	const params = {
-		asset: decodeURIComponent(req.url.replace(/^\//, '').replace(/\?.*$/, '')).replace(/\.[^.]*$/, ''),
-	};
+const isConvertibleFormat = (format: string): format is 'png' | 'jpg' | 'jpeg' => ['png', 'jpg', 'jpeg'].includes(format);
 
-	const asset = getAssetByKey(params.asset);
-	const file = asset?.cache;
+const sameMemoryView = (content: Buffer): Uint8Array<ArrayBuffer> =>
+	content.buffer instanceof ArrayBuffer ? new Uint8Array(content.buffer, content.byteOffset, content.byteLength) : new Uint8Array(content);
 
-	const format = req.url.replace(/.*\.([a-z]+)(?:$|\?.*)/i, '$1');
-
-	if (asset && Array.isArray(asset.constraints.extensions) && !asset.constraints.extensions.includes(format)) {
-		res.writeHead(403);
-		res.end();
-		return;
-	}
-	if (!file) {
-		const defaultUrl = asset?.defaultUrl;
-		if (defaultUrl) {
-			const assetUrl = format && ['png', 'svg'].includes(format) ? defaultUrl.replace(/(svg|png)$/, format) : defaultUrl;
-			req.url = `/${assetUrl}`;
-			WebAppInternals.staticFilesMiddleware((WebAppInternals as Record<string, any>).staticFilesByArch, req, res, next);
-		} else {
-			res.writeHead(404);
-			res.end();
-		}
-
-		return;
-	}
-
-	const reqModifiedHeader = req.headers['if-modified-since'];
-	if (reqModifiedHeader) {
-		if (reqModifiedHeader === file.uploadDate?.toUTCString()) {
-			res.setHeader('Last-Modified', reqModifiedHeader);
-			res.writeHead(304);
-			res.end();
-			return;
-		}
-	}
-
-	res.setHeader('Cache-Control', 'public, max-age=0');
-	res.setHeader('Expires', '-1');
-
-	if (format && format !== file.extension && ['png', 'jpg', 'jpeg'].includes(format)) {
-		res.setHeader('Content-Type', `image/${format}`);
-		sharp(file.content)
-			.toFormat(format as any)
-			.pipe(res);
-		return;
-	}
-
-	res.setHeader('Last-Modified', file.uploadDate?.toUTCString() || new Date().toUTCString());
-	if (file.contentType) res.setHeader('Content-Type', file.contentType);
-	if (file.size) res.setHeader('Content-Length', file.size);
-	res.writeHead(200);
-	res.end(file.content);
+const assetRequestedBy = (url: string) => {
+	const asset = getAssetByKey(decodeURIComponent(url.replace(/^\//, '').replace(/\?.*$/, '')).replace(/\.[^.]*$/, ''));
+	const format = url.replace(/.*\.([a-z]+)(?:$|\?.*)/i, '$1');
+	return { asset, file: asset?.cache, format };
 };
 
-WebApp.connectHandlers.use('/assets/', listener);
+const prefix = __meteor_runtime_config__.ROOT_URL_PATH_PREFIX || '';
+const mountPath = '/assets';
+
+httpApp.all(routePatternUnder(mountPath), (c, next) => {
+	const { incoming, outgoing } = c.env;
+	const url = fallbackUrlUnder(incoming.url, mountPath);
+	if (url === undefined) {
+		return next();
+	}
+
+	setStaticFilesHeaders(incoming, outgoing);
+
+	const { asset, file, format } = assetRequestedBy(url);
+
+	const forbidden = asset && Array.isArray(asset.constraints.extensions) && !asset.constraints.extensions.includes(format);
+	const defaultUrl = asset?.defaultUrl;
+	if (!forbidden && !file && defaultUrl) {
+		const assetUrl = format && ['png', 'svg'].includes(format) ? defaultUrl.replace(/(svg|png)$/, format) : defaultUrl;
+		incoming.url = `${prefix}/${assetUrl}`;
+		return next();
+	}
+
+	if (forbidden) {
+		return c.body(null, 403);
+	}
+	if (!file) {
+		return c.body(null, 404);
+	}
+
+	const reqModifiedHeader = c.req.header('if-modified-since');
+	if (reqModifiedHeader && reqModifiedHeader === file.uploadDate?.toUTCString()) {
+		return c.body(null, 304, { 'Last-Modified': reqModifiedHeader });
+	}
+
+	const headers: Record<string, string> = { 'Cache-Control': 'public, max-age=0', 'Expires': '-1' };
+
+	if (format !== file.extension && isConvertibleFormat(format)) {
+		// sharp is a duplex whose writable side never finishes for an input buffer, which a web stream reads as a premature close
+		const converted = sharp(file.content)
+			.toFormat(format as keyof FormatEnum)
+			.pipe(new PassThrough());
+		return c.body(Readable.toWeb(converted) as ReadableStream, 200, { ...headers, 'Content-Type': `image/${format}` });
+	}
+
+	headers['Last-Modified'] = file.uploadDate?.toUTCString() || new Date().toUTCString();
+	if (file.contentType) headers['Content-Type'] = file.contentType;
+	if (file.size) headers['Content-Length'] = String(file.size);
+	return file.content ? c.body(sameMemoryView(file.content), 200, headers) : c.body(null, 200, headers);
+});

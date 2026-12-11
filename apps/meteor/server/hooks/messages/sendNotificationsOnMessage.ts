@@ -7,6 +7,7 @@ import {
 	isEditedMessage,
 	type AtLeast,
 } from '@rocket.chat/core-typings';
+import type { SubscriptionAggregation } from '@rocket.chat/model-typings';
 import { Subscriptions, Users } from '@rocket.chat/models';
 import moment from 'moment';
 import type { RootFilterOperators } from 'mongodb';
@@ -23,21 +24,6 @@ import { getPushData, shouldNotifyMobile } from '../../lib/notifications/message
 import { Notification } from '../../lib/notifications/queue/NotificationQueue';
 import { roomCoordinator } from '../../lib/rooms/roomCoordinator';
 import { settings } from '../../settings';
-
-type SubscriptionAggregation = {
-	receiver: [Pick<IUser, 'active' | 'emails' | 'language' | 'status' | 'statusConnection' | 'username' | 'settings'> | null];
-} & Pick<
-	ISubscription,
-	| 'desktopNotifications'
-	| 'emailNotifications'
-	| 'mobilePushNotifications'
-	| 'muteGroupMentions'
-	| 'name'
-	| 'rid'
-	| 'userHighlights'
-	| 'u'
-	| 'audioNotificationValue'
->;
 
 type WithRequiredProperty<Type, Key extends keyof Type> = Type & {
 	[Property in Key]-?: Type[Property];
@@ -270,42 +256,6 @@ export const sendNotification = async ({
 	}
 };
 
-const project = {
-	$project: {
-		'desktopNotifications': 1,
-		'emailNotifications': 1,
-		'mobilePushNotifications': 1,
-		'muteGroupMentions': 1,
-		'name': 1,
-		'rid': 1,
-		'userHighlights': 1,
-		'u._id': 1,
-		'receiver.active': 1,
-		'receiver.emails': 1,
-		'receiver.language': 1,
-		'receiver.status': 1,
-		'receiver.statusConnection': 1,
-		'receiver.username': 1,
-		'receiver.settings.preferences.enableMobileRinging': 1,
-		'audioNotificationValue': 1,
-	},
-} as const;
-
-const filter = {
-	$match: {
-		'receiver.active': true,
-	},
-} as const;
-
-const lookup = {
-	$lookup: {
-		from: 'users',
-		localField: 'u._id',
-		foreignField: '_id',
-		as: 'receiver',
-	},
-} as const;
-
 export async function sendMessageNotifications(message: IMessage, room: IRoom, usersInThread: string[] = []) {
 	if (settings.get<boolean>('Troubleshoot_Disable_Notifications') === true) {
 		return;
@@ -389,7 +339,7 @@ export async function sendMessageNotifications(message: IMessage, room: IRoom, u
 	// the find below is crucial. All subscription records returned will receive at least one kind of notification.
 	// the query is defined by the server's default values and Notifications_Max_Room_Members setting.
 
-	const subscriptions = await Subscriptions.col.aggregate<SubscriptionAggregation>([{ $match: query }, lookup, filter, project]).toArray();
+	const subscriptions = await Subscriptions.findNotificationRecipients(query);
 
 	subscriptions.forEach(
 		(subscription) =>

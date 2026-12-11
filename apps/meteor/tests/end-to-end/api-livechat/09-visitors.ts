@@ -1,12 +1,13 @@
 import { after, before, describe, it } from 'node:test';
 
 import { faker } from '@faker-js/faker';
-import type { ILivechatVisitor, IOmnichannelRoom } from '@rocket.chat/core-typings';
+import type { ILivechatDepartment, ILivechatVisitor, IOmnichannelBusinessUnit, IOmnichannelRoom, IUser } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
 import type { Response } from 'supertest';
 
 import { getCredentials, api, request, credentials } from '../../data/api-data';
 import { createCustomField, deleteCustomField } from '../../data/livechat/custom-fields';
+import { createDepartment, deleteDepartment } from '../../data/livechat/department';
 import {
 	makeAgentAvailable,
 	createAgent,
@@ -19,6 +20,7 @@ import {
 	sendAgentMessage,
 	sendMessage,
 } from '../../data/livechat/rooms';
+import { createMonitor, createUnit, deleteUnit } from '../../data/livechat/units';
 import { getRandomVisitorToken } from '../../data/livechat/users';
 import { getLivechatVisitorByToken } from '../../data/livechat/visitor';
 import {
@@ -29,6 +31,8 @@ import {
 	updateEESetting,
 } from '../../data/permissions.helper';
 import { adminUsername } from '../../data/user';
+import type { TestUser } from '../../data/users.helper';
+import { createUser, deleteUser } from '../../data/users.helper';
 import { IS_EE } from '../../e2e/config/constants';
 
 const getLicenseInfo = (loadValues = false) => {
@@ -282,6 +286,39 @@ describe('LIVECHAT - visitors', () => {
 			await Promise.all([deleteCustomField(optionalCustomFieldName), deleteCustomField(requiredCustomFieldName)]);
 		});
 
+		(IS_EE ? describe : describe.skip)('[EE] department name shared with a business unit', () => {
+			const name = `Unit and department ${Date.now()}`;
+			let monitor: TestUser<IUser>;
+			let unit: IOmnichannelBusinessUnit;
+			let department: ILivechatDepartment;
+
+			before(async () => {
+				monitor = await createUser();
+				await createMonitor(monitor.username);
+				unit = await createUnit(monitor._id, monitor.username, [], name);
+				department = await createDepartment({ name });
+			});
+
+			after(async () => {
+				try {
+					await updateSetting('Omnichannel_enable_department_removal', true);
+					await deleteDepartment(department._id);
+				} finally {
+					await updateSetting('Omnichannel_enable_department_removal', false);
+					await deleteUnit(unit);
+					await deleteUser(monitor);
+				}
+			});
+
+			it('should assign the department, not the unit, when the visitor sends the shared name', async () => {
+				const { body } = await request
+					.post(api('livechat/visitor'))
+					.send({ visitor: { token: getRandomVisitorToken(), department: name } })
+					.expect(200);
+				expect(body.visitor).to.have.property('department', department._id);
+			});
+		});
+
 		describe('special cases', () => {
 			before(async () => {
 				await updateSetting('Livechat_Allow_collect_and_store_HTTP_header_informations', true);
@@ -363,7 +400,7 @@ describe('LIVECHAT - visitors', () => {
 						expect(res.body.contact).to.have.property('customFields');
 						expect(res.body.contact.customFields).to.have.property(cf1, 'test');
 					});
-				await closeOmnichannelRoom(room!._id);
+				await closeOmnichannelRoom(room._id);
 			});
 			it('should update multiple custom fields on a contact after it already has custom fields added', async () => {
 				const visitor = await createVisitor();
@@ -402,7 +439,7 @@ describe('LIVECHAT - visitors', () => {
 						expect(res.body.contact.customFields).to.have.property(cf2, 'test');
 						expect(res.body.contact.customFields).to.have.property(cf3, 'test');
 					});
-				await closeOmnichannelRoom(room!._id);
+				await closeOmnichannelRoom(room._id);
 			});
 			it('should overwrite a custom field value when the flag is true', async () => {
 				const visitor = await createVisitor();
@@ -440,7 +477,7 @@ describe('LIVECHAT - visitors', () => {
 						expect(res.body.contact.customFields).to.have.property(cf1, 'new test');
 						expect(res.body.contact.customFields).to.have.property(cf3, 'test');
 					});
-				await closeOmnichannelRoom(room!._id);
+				await closeOmnichannelRoom(room._id);
 			});
 			it('should properly conflict a custom field when existing and overwrite is false', async () => {
 				visitor = await createVisitor();

@@ -357,15 +357,11 @@ export interface IRoomsModel extends IBaseModel<IRoom> {
 	findAllPrivateRoomsWithAbacAttributes<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		options?: O,
 	): FindCursor<DocumentWithProjection<T, O>>;
-	findBySubscriptionUserId<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
-		userId: string,
-		options?: O,
-	): Promise<FindCursor<DocumentWithProjection<T, O>>>;
-	findBySubscriptionUserIdUpdatedAfter<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
-		userId: string,
+	findByIdsUpdatedAfter<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
+		ids: IRoom['_id'][],
 		updatedAfter: Date,
 		options?: O,
-	): Promise<FindCursor<DocumentWithProjection<T, O>>>;
+	): FindCursor<DocumentWithProjection<T, O>>;
 	findByNameAndTypeNotDefault<T extends Document = IRoom, O extends FindOptionsWithProjection<T> = FindOptionsWithProjection<T>>(
 		name: IRoom['name'] | RegExp,
 		type: IRoom['t'],

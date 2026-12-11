@@ -1,4 +1,4 @@
-import { beforeEach, describe, it } from 'node:test';
+import { before, beforeEach, describe, it } from 'node:test';
 
 import type { IRoom, VideoConference } from '@rocket.chat/core-typings';
 import { expect } from 'chai';
@@ -34,21 +34,25 @@ const allowMemberActionStub = sinon.stub().callsFake(async (targetRoom: Pick<IRo
 
 // The two room-access paths and the invite rule are what this suite is about, so those come from the spec
 // rather than from the harness's inert defaults.
-const VideoConfService = createService({
-	models: {
-		VideoConference: VideoConferenceModelMock,
-		Rooms: RoomsMock,
-		Subscriptions: SubscriptionsMock,
-	},
-	overrides: {
-		'../../lib/authorization/canAccessRoom': { canAccessRoomIdAsync: canAccessRoomIdAsyncStub },
-		'../../lib/rooms/roomCoordinator': {
-			roomCoordinator: { getRoomDirectives: () => ({ allowMemberAction: allowMemberActionStub, getDiscussionType: () => 'p' }) },
-		},
-	},
-});
+let VideoConfService: ReturnType<typeof createService>;
 
 describe('VideoConfService.getChatAccess', () => {
+	before(() => {
+		VideoConfService = createService({
+			models: {
+				VideoConference: VideoConferenceModelMock,
+				Rooms: RoomsMock,
+				Subscriptions: SubscriptionsMock,
+			},
+			overrides: {
+				'../../lib/authorization/canAccessRoom': { canAccessRoomIdAsync: canAccessRoomIdAsyncStub },
+				'../../lib/rooms/roomCoordinator': {
+					roomCoordinator: { getRoomDirectives: () => ({ allowMemberAction: allowMemberActionStub, getDiscussionType: () => 'p' }) },
+				},
+			},
+		});
+	});
+
 	let service: any;
 
 	beforeEach(() => {

@@ -13,7 +13,6 @@ import {
 	SidebarItemRow,
 	SidebarItemTimestamp,
 	SidebarItemTitle,
-	SidebarListItem,
 } from '.';
 import { Avatar } from '../../Avatar';
 import { IconButton } from '../../Button';
@@ -21,7 +20,6 @@ import { GenericCondensedItem, GenericExtendedItem, GenericMediumItem, MenuTempl
 
 export default {
 	title: 'Navigation/Sidebar/Item',
-	component: SidebarListItem,
 	decorators,
 	parameters: {
 		docs: {
@@ -29,24 +27,14 @@ export default {
 				component:
 					'A single room row within the chat sidebar.\n\n' +
 					'**Rules**\n' +
-					'- Use the unread status to highlight rooms with new activity; use badges for counts.\n' +
+					'- Set `highlighted` on the row of a room with new activity; use badges for counts.\n' +
 					'- Shows the room name, an optional avatar/icon, and a trailing timestamp/status.',
 			},
 		},
 	},
-	argTypes: {
-		selected: {
-			control: 'boolean',
-			description: 'Marks the list item as the currently selected entry.',
-		},
-		children: {
-			control: false,
-			description: 'Content of the list item.',
-		},
-	},
-} satisfies Meta<typeof SidebarListItem>;
+} satisfies Meta;
 
-type Story = StoryObj<typeof SidebarListItem>;
+type Story = StoryObj;
 
 export const CondensedItems = () => (
 	<>
@@ -98,7 +86,7 @@ const avatarSizes = {
 const RoomRow = ({ name, avatar, viewMode, selected, unread, ringing }: RoomRowProps) => {
 	const icon = <SidebarItemIcon icon='hashtag-lock' label='Private channel' />;
 	const title = (
-		<SidebarItemTitle unread={!!unread}>
+		<SidebarItemTitle>
 			<SidebarItemLink href={`#${name}`} aria-current={selected ? 'page' : undefined}>
 				{name}
 			</SidebarItemLink>
@@ -118,8 +106,8 @@ const RoomRow = ({ name, avatar, viewMode, selected, unread, ringing }: RoomRowP
 	);
 
 	return (
-		<SidebarListItem>
-			<SidebarItem is='div' selected={selected} highlighted={!!unread}>
+		<div role='listitem'>
+			<SidebarItem is='div' interactive selected={selected} highlighted={!!unread}>
 				<SidebarItemAvatarWrapper>
 					<Avatar size={avatarSizes[viewMode]} url={avatar} alt='' />
 				</SidebarItemAvatarWrapper>
@@ -128,10 +116,10 @@ const RoomRow = ({ name, avatar, viewMode, selected, unread, ringing }: RoomRowP
 						<SidebarItemRow>
 							{icon}
 							{title}
-							<SidebarItemTimestamp unread={!!unread}>12:45</SidebarItemTimestamp>
+							<SidebarItemTimestamp>12:45</SidebarItemTimestamp>
 						</SidebarItemRow>
 						<SidebarItemRow>
-							<SidebarItemContent unread={!!unread}>{ringing ? 'Calling…' : 'Mockups are ready for review'}</SidebarItemContent>
+							<SidebarItemContent>{ringing ? 'Calling…' : 'Mockups are ready for review'}</SidebarItemContent>
 							{badge}
 							{ringing && callActions}
 							{menu}
@@ -147,7 +135,7 @@ const RoomRow = ({ name, avatar, viewMode, selected, unread, ringing }: RoomRowP
 					</>
 				)}
 			</SidebarItem>
-		</SidebarListItem>
+		</div>
 	);
 };
 

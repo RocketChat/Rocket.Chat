@@ -1,4 +1,4 @@
-import type { AvailableAgentsAggregation, ILivechatDepartmentAgents, RocketChatRecordDeleted } from '@rocket.chat/core-typings';
+import type { ILivechatDepartmentAgents, RocketChatRecordDeleted } from '@rocket.chat/core-typings';
 import type {
 	FindPaginated,
 	ILivechatDepartmentAgentsModel,
@@ -6,7 +6,6 @@ import type {
 	FindOptionsWithProjection,
 } from '@rocket.chat/model-typings';
 import type {
-	Collection,
 	FindCursor,
 	Db,
 	Filter,
@@ -18,11 +17,10 @@ import type {
 	AggregationCursor,
 } from 'mongodb';
 
-import { Users } from '../proxies';
-import { BaseRaw } from './BaseRaw';
+import { BaseRaw, type TrashStore } from './BaseRaw';
 
 export class LivechatDepartmentAgentsRaw extends BaseRaw<ILivechatDepartmentAgents> implements ILivechatDepartmentAgentsModel {
-	constructor(db: Db, trash?: Collection<RocketChatRecordDeleted<ILivechatDepartmentAgents>>) {
+	constructor(db: Db, trash?: TrashStore<RocketChatRecordDeleted<ILivechatDepartmentAgents>>) {
 		super(db, 'livechat_department_agents', trash);
 	}
 
@@ -135,35 +133,15 @@ export class LivechatDepartmentAgentsRaw extends BaseRaw<ILivechatDepartmentAgen
 
 	async getNextAgentForDepartment(
 		departmentId: ILivechatDepartmentAgents['departmentId'],
-		isLivechatEnabledWhenAgentIdle?: boolean,
+		onlineUsernames: string[],
+		unavailableUsernames: string[],
 		ignoreAgentId?: ILivechatDepartmentAgents['agentId'],
-		extraQuery?: Filter<AvailableAgentsAggregation>,
-		acceptChatsWithNoAgents?: boolean,
-	): Promise<Pick<ILivechatDepartmentAgents, '_id' | 'agentId' | 'departmentId' | 'username'> | null | undefined> {
-		const agents = await this.findByDepartmentId(departmentId).toArray();
-
-		if (agents.length === 0) {
-			return;
-		}
-
-		const onlineUsers = await Users.findOnlineUserFromList(
-			agents.map((agent) => agent.username),
-			isLivechatEnabledWhenAgentIdle,
-			acceptChatsWithNoAgents,
-		).toArray();
-
-		const onlineUsernames = onlineUsers.map((user) => user.username).filter(isStringValue);
-
-		// get fully booked agents, to ignore them from the query
-		const currentUnavailableAgents = (
-			await Users.getUnavailableAgents(departmentId, extraQuery, isLivechatEnabledWhenAgentIdle, acceptChatsWithNoAgents)
-		).map((u) => u.username);
-
+	): Promise<Pick<ILivechatDepartmentAgents, '_id' | 'agentId' | 'departmentId' | 'username'> | null> {
 		const query: Filter<ILivechatDepartmentAgents> = {
 			departmentId,
 			username: {
 				$in: onlineUsernames,
-				$nin: currentUnavailableAgents,
+				$nin: unavailableUsernames,
 			},
 			...(ignoreAgentId && { agentId: { $ne: ignoreAgentId } }),
 		};
@@ -190,30 +168,11 @@ export class LivechatDepartmentAgentsRaw extends BaseRaw<ILivechatDepartmentAgen
 		return this.findOneAndUpdate(query, update, { sort, projection, returnDocument: 'after' });
 	}
 
-	async countBotsForDepartment(departmentId: string): Promise<number> {
-		const agents = await this.findByDepartmentId(departmentId, { projection: { username: 1 } }).toArray();
-
-		if (agents.length === 0) {
-			return 0;
-		}
-
-		return Users.countBotAgents(agents.map((a) => a.username));
-	}
-
 	async getNextBotForDepartment(
 		departmentId: ILivechatDepartmentAgents['departmentId'],
+		botUsernames: string[],
 		ignoreAgentId?: ILivechatDepartmentAgents['agentId'],
-	): Promise<Pick<ILivechatDepartmentAgents, '_id' | 'agentId' | 'departmentId' | 'username'> | null | undefined> {
-		const agents = await this.findByDepartmentId(departmentId).toArray();
-
-		if (!agents.length) {
-			return;
-		}
-
-		const botUsernames = (await Users.findBotAgents(agents.map((a) => a.username)).toArray())
-			.map((user) => user.username)
-			.filter(isStringValue);
-
+	): Promise<Pick<ILivechatDepartmentAgents, '_id' | 'agentId' | 'departmentId' | 'username'> | null> {
 		const query = {
 			departmentId,
 			username: {
@@ -269,7 +228,7 @@ export class LivechatDepartmentAgentsRaw extends BaseRaw<ILivechatDepartmentAgen
 	}
 
 	findAllAgentsConnectedToListOfDepartments(departmentIds: string[]): Promise<string[]> {
-		return this.col.distinct('agentId', { departmentId: { $in: departmentIds }, departmentEnabled: true });
+		return this.distinct('agentId', { departmentId: { $in: departmentIds }, departmentEnabled: true });
 	}
 
 	findByAgentsAndDepartmentId<
@@ -284,7 +243,7 @@ export class LivechatDepartmentAgentsRaw extends BaseRaw<ILivechatDepartmentAgen
 	}
 
 	findDepartmentsOfAgent(agentId: string, enabled = false): AggregationCursor<ILivechatDepartmentAgents & { departmentName: string }> {
-		return this.col.aggregate<ILivechatDepartmentAgents & { departmentName: string }>([
+		return this.aggregate<ILivechatDepartmentAgents & { departmentName: string }>([
 			{
 				$match: {
 					agentId,
@@ -316,5 +275,3 @@ export class LivechatDepartmentAgentsRaw extends BaseRaw<ILivechatDepartmentAgen
 		]);
 	}
 }
-
-const isStringValue = (value: any): value is string => typeof value === 'string';

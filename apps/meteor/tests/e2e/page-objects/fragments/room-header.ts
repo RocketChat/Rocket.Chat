@@ -13,7 +13,7 @@ export class RoomHeader {
 		this.createCategoryModal = new CreateNewCategoryModal(this.root.page());
 	}
 
-	private get btnSelectCategory(): Locator {
+	get btnSelectCategory(): Locator {
 		return this.root.getByRole('button', { name: 'Move to', exact: true });
 	}
 

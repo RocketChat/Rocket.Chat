@@ -2,7 +2,7 @@ import type { IMessage } from '@rocket.chat/core-typings';
 import { isThreadMainMessage, isRoomFederated } from '@rocket.chat/core-typings';
 import type { Options } from '@rocket.chat/message-parser';
 import { useFormatTime, useFormatDateAndTime } from '@rocket.chat/ui-client';
-import { useLayout, useUser, useUserPreference, useSetting, useEndpoint, useSearchParameter } from '@rocket.chat/ui-contexts';
+import { useLayout, useUser, useUserPreference, useSetting, useEndpoint } from '@rocket.chat/ui-contexts';
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { useMemo, memo } from 'react';
 
@@ -99,29 +99,28 @@ const MessageListProvider = ({ children, attachmentDimension }: MessageListProvi
 	const formatTime = useFormatTime();
 	const formatDate = useFormatDate();
 	const hasSubscription = Boolean(subscription);
-	const msgParameter = useSearchParameter('msg');
 
 	const chat = useChat();
 
 	const context: MessageListContextValue = useMemo<MessageListContextValue>(
 		() => ({
 			normalizeMessage,
-			useUserHasReacted: username
+			userHasReacted: username
 				? (message: IMessage) =>
 						(reaction: string): boolean =>
 							Boolean(message.reactions?.[reaction]?.usernames.includes(username))
 				: () => (): boolean => false,
-			useShowFollowing: uid
+			showFollowing: uid
 				? ({ message }: { message: IMessage }): boolean =>
 						Boolean(message.replies && message.replies.indexOf(uid) > -1 && !isThreadMainMessage(message))
 				: (): boolean => false,
 
 			autoTranslate,
-			useShowStarred: hasSubscription
+			showStarred: hasSubscription
 				? ({ message }: { message: IMessage }): boolean =>
 						Boolean(Array.isArray(message.starred) && message.starred.find((star) => star._id === uid))
 				: (): boolean => false,
-			useMessageDateFormatter:
+			messageDateFormatter:
 				() =>
 				(date: Date): string =>
 					date.toLocaleString(),
@@ -135,10 +134,9 @@ const MessageListProvider = ({ children, attachmentDimension }: MessageListProvi
 				const nameRepeatsUsername = !name || normalizeUsername(name) === normalizedUsername;
 				return { normalizedUsername, showUsername: showUsername && showRealName && !nameRepeatsUsername };
 			},
-			jumpToMessageParam: msgParameter,
 			highlights: parsedHighlights,
 
-			useOpenEmojiPicker: uid
+			openEmojiPicker: uid
 				? (message: IMessage) =>
 						(e: MouseEvent | KeyboardEvent): void => {
 							e.nativeEvent.stopImmediatePropagation();
@@ -164,7 +162,6 @@ const MessageListProvider = ({ children, attachmentDimension }: MessageListProvi
 			parsedHighlights,
 			reactToMessage,
 			normalizeMessage,
-			msgParameter,
 			chat?.emojiPicker,
 			readReceipts,
 			apiEmbedEnabled,

@@ -2,7 +2,6 @@ import { ClientSafeError } from '@rocket.chat/core-services';
 import type { IUser } from '@rocket.chat/core-typings';
 import type { Meteor } from 'meteor/meteor';
 
-import { RateLimiterClass as RateLimiter } from '../../lib/RateLimiter';
 import { setEmail } from '../../lib/users/setEmail';
 import { settings } from '../../settings';
 
@@ -26,9 +25,3 @@ export const setEmailFunction = async (email: string, user: Meteor.User | IUser)
 
 	return email;
 };
-
-RateLimiter.limitMethod('setEmail', 1, 1000, {
-	userId(/* userId*/) {
-		return true;
-	},
-});

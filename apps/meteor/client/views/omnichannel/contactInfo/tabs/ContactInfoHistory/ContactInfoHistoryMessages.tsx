@@ -1,25 +1,20 @@
-import {
-	Box,
-	Button,
-	ButtonGroup,
-	Icon,
-	IconButton,
-	States,
-	StatesIcon,
-	StatesSubtitle,
-	StatesTitle,
-	TextInput,
-	Throbber,
-	Stack,
-} from '@rocket.chat/fuselage';
+import { Button, ButtonGroup, IconButton, States, StatesIcon, StatesSubtitle, StatesTitle } from '@rocket.chat/fuselage';
 import { useDebouncedValue, useResizeObserver } from '@rocket.chat/fuselage-hooks';
-import { VirtualizedScrollbars, ContextualbarContent, ContextualbarEmptyContent, ContextualbarFooter } from '@rocket.chat/ui-client';
+import {
+	VirtualizedScrollbars,
+	ContextualbarContent,
+	ContextualbarEmptyContent,
+	ContextualbarFooter,
+	ContextualbarSection,
+	ContextualbarSkeletonContent,
+} from '@rocket.chat/ui-client';
 import { useSetting, useUserPreference } from '@rocket.chat/ui-contexts';
 import type { ChangeEvent } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Virtuoso } from 'react-virtuoso';
 
+import { FilterBar, FilterBarSearch } from '../../../../../components/FilterBar';
 import ListViewport from '../../../../../components/ListViewport';
 import { isMessageNewDay } from '../../../../room/MessageList/lib/isMessageNewDay';
 import { isMessageSequential } from '../../../../room/MessageList/lib/isMessageSequential';
@@ -59,31 +54,14 @@ const ContactInfoHistoryMessages = ({ chatId, onBack, onOpenRoom }: ContactHisto
 
 	return (
 		<>
-			<ContextualbarContent flush>
-				<Box
-					display='flex'
-					flexDirection='row'
-					padding={24}
-					borderBlockEndWidth='default'
-					borderBlockEndStyle='solid'
-					borderBlockEndColor='extra-light'
-					flexShrink={0}
-				>
-					<Stack direction='row' align='center' grow gap={8}>
-						<TextInput
-							placeholder={t('Search')}
-							value={text}
-							onChange={handleSearchChange}
-							endAddon={<Icon name='magnifier' size='x20' />}
-						/>
-						<IconButton title={t('Back')} size='small' icon='back' onClick={onBack} />
-					</Stack>
-				</Box>
-				{isPending && (
-					<Box paddingInline={24} paddingBlock={12}>
-						<Throbber size='x12' />
-					</Box>
-				)}
+			<ContextualbarSection>
+				<FilterBar compact>
+					<FilterBarSearch placeholder={t('Search')} value={text} onChange={handleSearchChange} />
+					<IconButton title={t('Back')} size='small' icon='back' onClick={onBack} />
+				</FilterBar>
+			</ContextualbarSection>
+			<ContextualbarContent flush spaced={!isPending}>
+				{isPending && <ContextualbarSkeletonContent />}
 				{error && (
 					<States>
 						<StatesIcon name='warning' variation='danger' />

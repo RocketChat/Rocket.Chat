@@ -67,7 +67,6 @@ import './rooms/unarchiveRoom';
 import './rooms/unmuteUserInRoom';
 import './settings/sendSMTPTestEmail';
 import './users/deleteCustomUserStatus';
-import './users/deleteUser';
 import './users/deleteUserOwnAccount';
 import './users/ignoreUser';
 import './users/insertOrUpdateUserStatus';

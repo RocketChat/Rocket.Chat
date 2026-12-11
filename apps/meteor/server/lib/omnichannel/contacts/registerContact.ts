@@ -1,6 +1,7 @@
 import { ClientSafeError } from '@rocket.chat/core-services';
 import type { ILivechatVisitor, IOmnichannelRoom } from '@rocket.chat/core-typings';
 import { LivechatVisitors, Users, LivechatRooms, LivechatInquiry, Rooms, Subscriptions } from '@rocket.chat/models';
+import { getNextVisitorUsername } from '@rocket.chat/omni-core';
 import type { MatchKeysAndValues, OnlyFieldsOfType } from 'mongodb';
 
 import { getAllowedCustomFields } from './getAllowedCustomFields';
@@ -69,7 +70,7 @@ export async function registerContact(
 
 	if (!existingUserByToken) {
 		if (!username) {
-			username = await LivechatVisitors.getNextVisitorUsername();
+			username = await getNextVisitorUsername();
 		}
 
 		const existingUserByEmail = await LivechatVisitors.findOneGuestByEmailAddress(visitorEmail);
@@ -112,7 +113,7 @@ export async function registerContact(
 	await LivechatVisitors.updateOne({ _id: visitorId }, updateUser);
 
 	const extraQuery = await callbacks.run('livechat.applyRoomRestrictions', {}, { userId });
-	const rooms: IOmnichannelRoom[] = await LivechatRooms.findByVisitorId(visitorId, {}, extraQuery).toArray();
+	const rooms: IOmnichannelRoom[] = await LivechatRooms.findByVisitorId(visitorId as string, {}, extraQuery).toArray();
 
 	await renameVisitorRooms(rooms, name);
 

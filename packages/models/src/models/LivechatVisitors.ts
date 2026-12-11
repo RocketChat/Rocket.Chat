@@ -18,7 +18,6 @@ import type {
 } from 'mongodb';
 import { ObjectId } from 'mongodb';
 
-import { Settings } from '../proxies';
 import { BaseRaw } from './BaseRaw';
 
 export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements ILivechatVisitorsModel {
@@ -169,17 +168,6 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 		return this.countDocuments(query);
 	}
 
-	async getNextVisitorUsername(): Promise<string> {
-		// TODO remove dependency from another model - this logic should be inside a service/function
-		const livechatCount = await Settings.incrementValueById('Livechat_guest_count', 1, { returnDocument: 'after' });
-
-		if (typeof livechatCount?.value !== 'number') {
-			throw new Error("Can't find Livechat_guest_count setting");
-		}
-
-		return `guest-${livechatCount.value}`;
-	}
-
 	findByNameRegexWithExceptionsAndConditions<P extends Document = ILivechatVisitor>(
 		searchTerm: string,
 		exceptions: string[] = [],
@@ -220,7 +208,7 @@ export class LivechatVisitorsRaw extends BaseRaw<ILivechatVisitor> implements IL
 			Boolean,
 		) as Record<string, unknown>[];
 
-		return this.col.aggregate(params);
+		return this.aggregate(params);
 	}
 
 	/**

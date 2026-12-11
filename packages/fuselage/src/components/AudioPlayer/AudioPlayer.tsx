@@ -2,58 +2,16 @@ import { useMergedRefs } from '@rocket.chat/fuselage-hooks';
 import type { HTMLAttributes, RefAttributes, TrackHTMLAttributes } from 'react';
 import { useState, useRef } from 'react';
 
-import { Box } from '../..';
+import AudioPlayerBox from './AudioPlayerBox';
 import AudioPlayerControls from './AudioPlayerControls';
+import { forceDownload, getDurationForInfinityDurationAudioFile } from './download';
 import { useOwnerDocument } from '../../contexts';
-import { prependClassName } from '../../helpers/prependClassName';
-
-function forceDownload(ownerDocument: Document, url: string, fileName?: string) {
-	const xhr = new XMLHttpRequest();
-	xhr.open('GET', url, true);
-	xhr.responseType = 'blob';
-	xhr.onload = function () {
-		const urlCreator = window.URL || window.webkitURL;
-		const imageUrl = urlCreator.createObjectURL(this.response);
-		const tag = ownerDocument.createElement('a');
-		tag.href = imageUrl;
-		if (fileName) {
-			tag.download = fileName;
-		}
-		ownerDocument.body.appendChild(tag);
-		tag.click();
-		ownerDocument.body.removeChild(tag);
-	};
-	xhr.send();
-}
-
-const getDurationForInfinityDurationAudioFile = (src: string, callback: (duration: number) => void) => {
-	const audioElement = new Audio();
-	audioElement.src = src;
-
-	audioElement.addEventListener('loadedmetadata', () => {
-		const { duration } = audioElement;
-		if (duration === Infinity) {
-			audioElement.currentTime = 1e101;
-			return;
-		}
-
-		return callback(duration);
-	});
-
-	audioElement.addEventListener('durationchange', () => {
-		if (audioElement.duration === Infinity) {
-			return;
-		}
-		callback(audioElement.duration);
-		audioElement.remove();
-	});
-};
 
 /**
  * A Fuselage’s custom AudioPlayer.
  */
 export type AudioPlayerProps = RefAttributes<HTMLAudioElement> &
-	Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'is'> & {
+	Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'is' | 'style'> & {
 		src: string;
 		type?: string;
 		maxPlaybackSpeed?: number;
@@ -131,7 +89,7 @@ const AudioPlayer = ({
 	const { document: ownerDocument } = useOwnerDocument();
 
 	return (
-		<Box className={prependClassName(className, 'rcx-audio-player')} {...props}>
+		<AudioPlayerBox className={className} attributes={props}>
 			<AudioPlayerControls
 				isPlaying={isPlaying}
 				currentTime={currentTime}
@@ -207,7 +165,7 @@ const AudioPlayer = ({
 				<source src={src} type={type} onError={() => setError(true)} />
 				<track kind='captions' {...trackProps} />
 			</audio>
-		</Box>
+		</AudioPlayerBox>
 	);
 };
 

@@ -539,7 +539,7 @@ test.describe('Internal Voice Calls - Docked Widget (call panel) - Enterprise Ed
 		});
 
 		await test.step('should show regular widget when not on call panel', async () => {
-			await user1.poHomeChannel.navbar.btnHome.click();
+			await user1.poHomeChannel.sidebarRail.btnInbox.click();
 			await expect(user1.poHomeChannel.voiceCalls.dockedWidget.content).not.toBeVisible();
 			await expect(user1.poHomeChannel.voiceCalls.widget.content).toBeVisible();
 		});

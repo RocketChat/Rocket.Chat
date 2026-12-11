@@ -8,6 +8,7 @@ import { expect } from 'chai';
 import { sleep } from '../../../lib/utils/sleep';
 import { api, credentials, getCredentials, request } from '../../data/api-data';
 import { updateEESetting } from '../../data/permissions.helper';
+import { retry } from '../../data/retry';
 import { createRoom, deleteRoom } from '../../data/rooms.helper';
 import { createTeam, deleteTeam } from '../../data/teams.helper';
 import { password } from '../../data/user';
@@ -383,8 +384,14 @@ import { IS_EE } from '../../e2e/config/constants';
 
 			await setPresenceDisabled(bystander._id, true).expect(200);
 
-			expect(await statusSeenBy(viewerCredentials, bystander._id)).to.be.equal(UserStatus.OFFLINE);
-			expect(await statusSeenBy(hiderCredentials, bystander._id)).to.be.equal(UserStatus.OFFLINE);
+			await retry(
+				'viewer and hider see the target offline',
+				async () => {
+					expect(await statusSeenBy(viewerCredentials, bystander._id)).to.be.equal(UserStatus.OFFLINE);
+					expect(await statusSeenBy(hiderCredentials, bystander._id)).to.be.equal(UserStatus.OFFLINE);
+				},
+				{ retries: 20, delayMs: 200 },
+			);
 		});
 
 		it('should keep the target visible to themselves', async () => {
@@ -434,7 +441,13 @@ import { IS_EE } from '../../e2e/config/constants';
 		it('should restore the real status once the admin re-enables it', async () => {
 			await setPresenceDisabled(bystander._id, false).expect(200);
 
-			expect(await statusSeenBy(viewerCredentials, bystander._id)).to.be.equal(UserStatus.ONLINE);
+			await retry(
+				'viewer sees the target online',
+				async () => {
+					expect(await statusSeenBy(viewerCredentials, bystander._id)).to.be.equal(UserStatus.ONLINE);
+				},
+				{ retries: 20, delayMs: 200 },
+			);
 		});
 
 		it('should apply a status message sent in the same save that re-enables the status', async () => {

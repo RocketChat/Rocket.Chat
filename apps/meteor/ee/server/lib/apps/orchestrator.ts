@@ -181,10 +181,7 @@ export class AppServerOrchestrator implements IAppServerOrchestrator {
 	}
 
 	getBridges(): AppBridges {
-		// `RealAppBridges` does extend `AppBridges`, but its listener bridge takes a single event object
-		// instead of the positional arguments `IListenerBridge` declares, so the structural check on the
-		// bridge collection has to be bypassed. Internal callers use `this._bridges` to keep the real types.
-		return this._bridges as unknown as AppBridges;
+		return this._bridges;
 	}
 
 	getNotifier(): IAppServerNotifier {

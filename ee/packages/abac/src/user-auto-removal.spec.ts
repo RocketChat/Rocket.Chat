@@ -1,5 +1,5 @@
 import type { IAbacAttributeDefinition, IRoom, IUser } from '@rocket.chat/core-typings';
-import { Subscriptions } from '@rocket.chat/models';
+import { Subscriptions, Users } from '@rocket.chat/models';
 import type { Collection, Db } from 'mongodb';
 
 import { Audit } from './audit';
@@ -15,6 +15,7 @@ jest.mock('@rocket.chat/core-services', () => ({
 		// Mimic the DB side-effects of removing a user from a room (no apps/system messages)
 		removeUserFromRoom: async (roomId: string, user: any) => {
 			await Subscriptions.removeByRoomIdAndUserId(roomId, user._id);
+			await Users.removeRoomByUserId(user._id, roomId);
 		},
 	},
 	Message: {

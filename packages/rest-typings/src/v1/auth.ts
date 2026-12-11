@@ -1,3 +1,5 @@
+import type { IMeApiUser } from '@rocket.chat/core-typings';
+
 import { ajv } from './Ajv';
 
 type Password = string | { hashed: string };
@@ -7,19 +9,22 @@ type UsernameLogin = { username: string };
 type UserLogin = { user: UsernameLogin | EmailLogin | string };
 
 export type LoginProps = (EmailLogin | UsernameLogin | UserLogin) & { code?: string; password?: Password };
+export type LoginRequest = LoginProps | Record<string, unknown>;
 
-type LogoutResponse = {
-	message: string;
+export type AuthLoginResponse = {
+	success: true;
+	status: 'success';
+	data: { userId: string; authToken: string; me: IMeApiUser };
 };
 
 export type AuthEndpoints = {
 	'/v1/login': {
-		POST: (params: LoginProps) => Record<string, any>;
+		POST: (params: LoginRequest) => AuthLoginResponse;
 	};
 
 	'/v1/logout': {
-		POST: () => LogoutResponse;
-		GET: () => LogoutResponse;
+		POST: (params?: never) => void;
+		GET: (params?: never) => void;
 	};
 };
 

@@ -80,21 +80,19 @@ export class IntegrationsRaw extends BaseRaw<IIntegration> implements IIntegrati
 	}
 
 	async getStatistics(options?: AggregateOptions): Promise<IntegrationsStatistics> {
-		const results = await this.col
-			.aggregate<{ _id: IIntegration['type']; total: number; active: number; scriptEnabled: number }>(
-				[
-					{
-						$group: {
-							_id: '$type',
-							total: { $sum: 1 },
-							active: { $sum: { $cond: ['$enabled', 1, 0] } },
-							scriptEnabled: { $sum: { $cond: ['$scriptEnabled', 1, 0] } },
-						},
+		const results = await this.aggregate<{ _id: IIntegration['type']; total: number; active: number; scriptEnabled: number }>(
+			[
+				{
+					$group: {
+						_id: '$type',
+						total: { $sum: 1 },
+						active: { $sum: { $cond: ['$enabled', 1, 0] } },
+						scriptEnabled: { $sum: { $cond: ['$scriptEnabled', 1, 0] } },
 					},
-				],
-				options,
-			)
-			.toArray();
+				},
+			],
+			options,
+		).toArray();
 
 		const statistics: IntegrationsStatistics = {
 			totalIntegrations: 0,

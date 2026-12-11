@@ -1,11 +1,10 @@
 import type { IOmnichannelRoom } from '@rocket.chat/core-typings';
-import { Box } from '@rocket.chat/fuselage';
+import { Stack, Text } from '@rocket.chat/fuselage';
+import { InfoPanelField, InfoPanelLabel } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
 import { OmnichannelRoomIcon } from '../../../../components/RoomIcon/OmnichannelRoomIcon';
-import Field from '../../components/Field';
 import Info from '../../components/Info';
-import Label from '../../components/Label';
 import { useOmnichannelSource } from '../../hooks/useOmnichannelSource';
 
 export type SourceFieldProps = {
@@ -33,18 +32,18 @@ const SourceField = ({ room }: SourceFieldProps) => {
 	};
 
 	return (
-		<Field>
-			<Label>{t('Channel')}</Label>
+		<InfoPanelField>
+			<InfoPanelLabel>{t('Channel')}</InfoPanelLabel>
 			<Info>
-				<Box display='flex' alignItems='center'>
+				<Stack direction='row' align='center' gap='x8'>
 					<OmnichannelRoomIcon source={room.source} status={room.v.status} size='x24' />
-					<Label marginInline={8} marginBlockEnd='0'>
+					<Text fontScale='p2m' color='default'>
 						{getSourceName(room.source)}
-					</Label>
+					</Text>
 					{defaultTypesVisitorData[room.source.type]}
-				</Box>
+				</Stack>
 			</Info>
-		</Field>
+		</InfoPanelField>
 	);
 };
 

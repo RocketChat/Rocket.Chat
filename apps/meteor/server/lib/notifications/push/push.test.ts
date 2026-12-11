@@ -1,4 +1,4 @@
-import { afterEach, before, beforeEach, describe, it, mock } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it, mock } from 'node:test';
 
 import type { IPushNotificationConfig, IPushToken } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
@@ -14,18 +14,20 @@ const pushTokenModelStub = { findAllTokensByUserId: sinon.stub() };
 
 let Push: any;
 
-before(async () => {
-	mock.module('@rocket.chat/license', { exports: { License: { hasOfflineLicense: () => false } } });
-	mock.module('./logger', { exports: { logger: loggerStub } });
-	mock.module('../../../settings', { exports: { settings: settingsStub } });
-	mock.module('./apn', { exports: { initAPN: sinon.stub(), sendAPN: sendAPNStub, shutdownAPN: sinon.stub() } });
-	mock.module('./fcm', { exports: { sendFCM: sendFCMStub } });
-	mock.module('@rocket.chat/tools', { exports: { isRecord, pick, truncateString } });
-	mock.module('../../utils/getURL', { exports: { getWorkspaceURL: sinon.stub().returns('http://localhost') } });
-	({ Push } = await import('./push'));
-});
-
 describe('Push Notifications [PushClass]', () => {
+	before(async () => {
+		mock.module('@rocket.chat/license', { exports: { License: { hasOfflineLicense: () => false } } });
+		mock.module('./logger', { exports: { logger: loggerStub } });
+		mock.module('../../../settings', { exports: { settings: settingsStub } });
+		mock.module('./apn', { exports: { initAPN: sinon.stub(), sendAPN: sendAPNStub, shutdownAPN: sinon.stub() } });
+		mock.module('./fcm', { exports: { sendFCM: sendFCMStub } });
+		mock.module('@rocket.chat/tools', { exports: { isRecord, pick, truncateString } });
+		mock.module('../../utils/getURL', { exports: { getWorkspaceURL: sinon.stub().returns('http://localhost') } });
+		({ Push } = await import('./push'));
+	});
+
+	after(() => mock.restoreAll());
+
 	before(() => {
 		mockModel('PushToken', pushTokenModelStub);
 	});

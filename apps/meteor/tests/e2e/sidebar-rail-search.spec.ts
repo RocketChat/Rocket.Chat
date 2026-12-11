@@ -1,6 +1,5 @@
 import { faker } from '@faker-js/faker';
 
-import { IS_EE } from './config/constants';
 import { Users } from './fixtures/userStates';
 import { HomeChannel } from './page-objects';
 import { createTargetChannel, deleteChannel, setSettingValueById, setUserPreferences } from './utils';
@@ -82,8 +81,6 @@ test.describe.serial('sidebar rail: Inbox search', () => {
 		});
 
 		test.describe('dragging while filtering', () => {
-			test.skip(!IS_EE, 'Enterprise Only');
-
 			const category = `category-${faker.string.uuid().slice(0, 8)}`;
 			let categorizedChannel: string;
 

@@ -615,7 +615,7 @@ describe('[Users]', () => {
 
 			it('should create a user with a voice call extension', async () => {
 				const sipExtension = '888999';
-				let user: TestUser<IUser>;
+				let user: TestUser<IUser> | undefined;
 				await request
 					.post(api('users.create'))
 					.set(credentials)
@@ -638,7 +638,7 @@ describe('[Users]', () => {
 						user = res.body.user;
 					});
 
-				if (user!) {
+				if (user) {
 					await deleteUser(user);
 				}
 			});
@@ -4070,9 +4070,9 @@ describe('[Users]', () => {
 		});
 
 		it('should throw an error when user try change password without the actual password', async () => {
-			await request
+			const res = await request
 				.post(api('users.updateOwnBasicInfo'))
-				.set(credentials)
+				.set(userCredentials)
 				.send({
 					data: {
 						newPassword: '1Tsn3wP@ssw0rd1234.!',
@@ -4080,6 +4080,26 @@ describe('[Users]', () => {
 				})
 				.expect('Content-Type', 'application/json')
 				.expect(400);
+
+			expect(res.body).to.have.property('errorType', 'totp-required');
+			expect(res.body.details).to.have.property('method', 'password');
+		});
+
+		it('should keep the password when the actual password sent is wrong', async () => {
+			const res = await request
+				.post(api('users.updateOwnBasicInfo'))
+				.set(userCredentials)
+				.send({
+					data: {
+						newPassword: '1Tsn3wP@ssw0rd1234.!',
+						currentPassword: crypto.createHash('sha256').update('not-the-password', 'utf8').digest('hex'),
+					},
+				})
+				.expect('Content-Type', 'application/json')
+				.expect(400);
+
+			expect(res.body).to.have.property('errorType', 'totp-invalid');
+			await login(editedUsername, newPassword);
 		});
 
 		it('should throw an error when the name is only whitespaces', async () => {
@@ -4642,6 +4662,33 @@ describe('[Users]', () => {
 				});
 		});
 
+		it('should persist the sidebarTeams preference in the order sent, with each team unread options', async () => {
+			const sidebarTeams = [{ _id: 'team-b', keepUnreadsOnTop: true }, { _id: 'team-a', showUnreads: true }, { _id: 'team-c' }];
+
+			await request
+				.post(api('users.setPreferences'))
+				.set(credentials)
+				.send({ data: { sidebarTeams } })
+				.expect(200)
+				.expect((res) => {
+					expect(res.body).to.have.property('success', true);
+				});
+
+			await request
+				.get(api('users.getPreferences'))
+				.set(credentials)
+				.expect(200)
+				.expect((res) => {
+					expect(res.body.preferences.sidebarTeams).to.deep.equal(sidebarTeams);
+				});
+
+			await request
+				.post(api('users.setPreferences'))
+				.set(credentials)
+				.send({ data: { sidebarTeams: [] } })
+				.expect(200);
+		});
+
 		it('should fail when utcOffset is not a number', async () => {
 			await request
 				.post(api('users.setPreferences'))
@@ -4684,6 +4731,7 @@ describe('[Users]', () => {
 			const userPreferences = {
 				...preferences.data,
 				language: 'en',
+				sidebarTeams: [],
 			};
 			void request
 				.get(api('users.getPreferences'))
@@ -6485,7 +6533,10 @@ describe('[Users]', () => {
 			expect(status.status).to.be.equal('offline');
 			expect(status).to.have.property('statusSource', 'manual');
 			expect(status).to.have.property('statusExpiresAt');
-			expect(new Date(status.statusExpiresAt!).getTime()).to.be.closeTo(new Date(expiresAt).getTime(), 2000);
+			if (!status.statusExpiresAt) {
+				throw new Error('statusExpiresAt was not set');
+			}
+			expect(new Date(status.statusExpiresAt).getTime()).to.be.closeTo(new Date(expiresAt).getTime(), 2000);
 		});
 
 		it('should reject a past expiresAt date', async () => {
@@ -7214,6 +7265,14 @@ describe('[Users]', () => {
 				await request.post(api('users.resetTOTP')).set(userCredentials).send({}).expect(200);
 
 				expect(await isLoggedIn(userCredentials)).to.be.false;
+			});
+
+			it('should keep the caller logged in when there is no TOTP to reset', async () => {
+				const { userCredentials } = await createLoggedInUser();
+
+				await request.post(api('users.resetTOTP')).set(userCredentials).send({}).expect(200);
+
+				expect(await isLoggedIn(userCredentials)).to.be.true;
 			});
 
 			it('should refuse an unknown user', async () => {
