@@ -39,8 +39,8 @@ Do not change or clear it.
   repeating allow list entries is not a change and keeps the connections open.
 - **Exchange Presence**: takes effect at once.
 - **Settings or license cannot be read**: nothing changes and open S2S connections stay up.
-  The read is retried after 1 second, then at doubling intervals up to a minute; each failure
-  logs `Failed to read native XMPP server configuration`. A change made meanwhile, such as
+  The read is retried at intervals that grow to at most a minute; each failure logs
+  `Failed to read native XMPP server configuration`. A change made meanwhile, such as
   removing a domain from the allow list, applies only once a read succeeds.
 
 ### Domain allow list
