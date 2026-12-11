@@ -1775,7 +1775,12 @@ API.v1.get(
 	async function action() {
 		const { selector: selectorRaw } = this.queryParams;
 
-		const selector: { exceptions: Required<IUser>['username'][]; conditions: Filter<IUser>; term: string } = JSON.parse(selectorRaw);
+		let selector: { exceptions: Required<IUser>['username'][]; conditions: Filter<IUser>; term: string };
+		try {
+			selector = JSON.parse(selectorRaw);
+		} catch (e) {
+			return API.v1.failure(e);
+		}
 
 		try {
 			if (selector?.conditions) {

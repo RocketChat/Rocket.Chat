@@ -102,9 +102,7 @@ import {
 } from '../lib/rooms';
 import { scopeAdminRoomsForAbac } from '../lib/scopeAdminRoomsForAbac';
 
-// The `selector` query param is a JSON-encoded string; parse it defensively so a
-// malformed value is a 400, not an unhandled SyntaxError (500). Mirrors the guarded
-// JSON.parse used for the upload `content` field below.
+// Rejects a malformed `selector` with a client error instead of letting the request fail.
 const parseRoomSelector = (selector: string): { name: string } => {
 	try {
 		return JSON.parse(selector);
