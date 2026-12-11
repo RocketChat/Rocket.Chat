@@ -1,11 +1,10 @@
-import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { Readable } from 'node:stream';
 
 import { setStaticFilesHeaders } from '../lib/cors/cors';
 import { fallbackUrlUnder, routePatternUnder } from '../lib/http/fallbackUrl';
+import { fileBody } from '../lib/http/fileBody';
 import { httpApp } from '../lib/http/httpServer';
 import { SystemLogger } from '../lib/logger/system';
 
@@ -71,6 +70,6 @@ httpApp.all(routePatternUnder(mountPath), async (c, next) => {
 		return c.body(null, 200, headers);
 	}
 
-	const file = createReadStream(filePath).on('error', (err) => SystemLogger.warn({ msg: 'RNNoise could not be sent', err }));
-	return c.body(Readable.toWeb(file) as ReadableStream, 200, headers);
+	const body = fileBody(filePath, c.env.outgoing, (err) => SystemLogger.warn({ msg: 'RNNoise could not be sent', err }));
+	return c.body(body as ReadableStream, 200, headers);
 });
