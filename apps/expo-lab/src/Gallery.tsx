@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text as RNText, View } from 'react-native';
+import { Appearance, Pressable, ScrollView, Text as RNText, View, useColorScheme } from 'react-native';
 
 import { FuselageHost } from './FuselageHost';
 import { Content } from './GalleryContent';
@@ -19,12 +19,23 @@ const tabs = [
 
 export function Gallery({ onBack }: { onBack?: () => void }) {
 	const [tab, setTab] = useState<Tab>('fuselage');
+	const scheme = useColorScheme();
 	const theme = useTheme();
+
+	const override = Appearance.getColorScheme() !== scheme ? scheme : null;
+	const label = override ? scheme : 'auto';
+
+	const cycleTheme = () => {
+		const current = Appearance.getColorScheme();
+		if (current === 'dark') Appearance.setColorScheme('light');
+		else if (current === 'light') Appearance.setColorScheme('dark');
+		else Appearance.setColorScheme(null);
+	};
 
 	return (
 		<FuselageHost title='Component Catalog' onBack={onBack}>
-			<View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingBottom: 8 }}>
-				{tabs.map(([t, label]) => (
+			<View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingBottom: 8, alignItems: 'center' }}>
+				{tabs.map(([t, l]) => (
 					<Pressable key={t} onPress={() => setTab(t)}>
 						<RNText
 							style={{
@@ -33,10 +44,22 @@ export function Gallery({ onBack }: { onBack?: () => void }) {
 								color: tab === t ? theme.button.backgroundPrimaryDefault : theme.font.secondaryInfo,
 							}}
 						>
-							{label}
+							{l}
 						</RNText>
 					</Pressable>
 				))}
+				<View style={{ flex: 1 }} />
+				<Pressable
+					onPress={cycleTheme}
+					style={{
+						backgroundColor: theme.surface.neutral,
+						borderRadius: 4,
+						paddingHorizontal: 8,
+						paddingVertical: 4,
+					}}
+				>
+					<RNText style={{ fontSize: 13, color: theme.font.default }}>{label}</RNText>
+				</Pressable>
 			</View>
 			<ScrollView style={{ flex: 1 }} contentInsetAdjustmentBehavior='never'>
 				{tab === 'fuselage' && <Content />}
