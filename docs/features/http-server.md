@@ -35,8 +35,10 @@ Every request goes through three stages:
      routes above (see [Client files](#client-files)). The default file of an asset with none uploaded is answered the same way;
    - the livechat widget's page (`/livechat`) and the page's runtime config (`/meteor_runtime_config.js`), under the
      path prefix;
-   - the web client's page, for any `GET` or `HEAD` under the path prefix that no route answered, from the app's
-     not-found handler, after the browser check (see [Web client hosting](web-client-hosting.md)).
+   - the web client's page, for a `GET` or `HEAD` under the path prefix that no route answered, from the app's
+     not-found handler, after the browser check (see [Web client hosting](web-client-hosting.md)). As in Meteor,
+     `/favicon.ico`, `/robots.txt`, `/app.manifest`, `/voice-call-popup.html` and the paths under `/_cas/` and
+     `/_saml/` are never the page.
 3. **Meteor's app** gets every request no route answered, untouched: SAML and CAS, the requests with
    another method, and the paths outside the path prefix. Meteor strips the `ROOT_URL` path prefix before those
    handlers run, as it always did.

@@ -8,8 +8,10 @@ describe('livechat widget page', () => {
 	let httpApp: RootApp;
 	let allowedDomains = '';
 	let headers: Map<string, string>;
+	let inheritedConfig: unknown;
 
 	before(async () => {
+		inheritedConfig = (globalThis as { __meteor_runtime_config__?: unknown }).__meteor_runtime_config__;
 		Object.assign(globalThis, { __meteor_runtime_config__: { ROOT_URL_PATH_PREFIX: '/chat' } });
 		httpApp = createRootApp();
 		httpApp.notFound((c) => c.text('page', 200));
@@ -28,7 +30,10 @@ describe('livechat widget page', () => {
 		await import('./livechat');
 	});
 
-	after(() => mock.restoreAll());
+	after(() => {
+		mock.restoreAll();
+		Object.assign(globalThis, { __meteor_runtime_config__: inheritedConfig });
+	});
 
 	beforeEach(() => {
 		allowedDomains = '';
@@ -46,6 +51,7 @@ describe('livechat widget page', () => {
 	it('answers the widget at /livechat and /livechat/ under the path prefix, without a Content-Security-Policy', async () => {
 		for (const target of ['/chat/livechat', '/chat/livechat/', '/chat/livechat?mode=popout']) {
 			const res = await send(target);
+			expect(res.status).to.equal(200);
 			expect(res.headers.get('Content-Type')).to.equal('text/html; charset=utf-8');
 			expect(await res.text()).to.include('widget');
 			expect(headers.has('content-security-policy')).to.equal(false);

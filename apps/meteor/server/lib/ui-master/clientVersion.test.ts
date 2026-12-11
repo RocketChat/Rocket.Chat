@@ -9,8 +9,10 @@ describe('getClientVersion', () => {
 	let getClientVersion: typeof import('./clientVersion').getClientVersion;
 	let dir: string;
 	let manifest: string;
+	const inheritedEnv = 'AUTOUPDATE_VERSION' in process.env ? { AUTOUPDATE_VERSION: process.env.AUTOUPDATE_VERSION } : {};
 
 	before(async () => {
+		delete process.env.AUTOUPDATE_VERSION;
 		dir = mkdtempSync(path.join(tmpdir(), 'client-version-'));
 		manifest = path.join(dir, 'vite-manifest.json');
 		mock.module('../privateAssets', { exports: { resolvePrivateAsset: () => manifest } });
@@ -21,6 +23,7 @@ describe('getClientVersion', () => {
 	after(() => {
 		mock.restoreAll();
 		rmSync(dir, { recursive: true, force: true });
+		Object.assign(process.env, inheritedEnv);
 	});
 
 	afterEach(() => {
