@@ -248,7 +248,7 @@ export class S2SManager {
 			.then(() => {
 				route.connecting = false;
 				if (this.stopped) {
-					session.destroy();
+					void session.close();
 					return;
 				}
 				route.session = session;

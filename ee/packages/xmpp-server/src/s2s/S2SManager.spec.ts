@@ -90,7 +90,7 @@ describe('S2SManager reconnection', () => {
 		expect(failed.map((event) => event.attempts)).toEqual([3]);
 	});
 
-	it('drops a connection that completes after the stop (R18)', async () => {
+	it('closes the stream of a connection that completes after the stop (R18)', async () => {
 		let completeConnect: () => void = () => undefined;
 		jest.spyOn(OutboundSession.prototype, 'connect').mockImplementation(
 			() =>
@@ -98,7 +98,7 @@ describe('S2SManager reconnection', () => {
 					completeConnect = resolve;
 				}),
 		);
-		const destroy = jest.spyOn(OutboundSession.prototype, 'destroy').mockImplementation(() => undefined);
+		const close = jest.spyOn(OutboundSession.prototype, 'close').mockResolvedValue(undefined);
 		const events = new Emitter<XMPPServerEventMap>();
 		const established: XMPPServerEventMap['connection.established'][] = [];
 		events.on('connection.established', (event) => established.push(event));
@@ -117,7 +117,7 @@ describe('S2SManager reconnection', () => {
 		await new Promise((resolve) => setImmediate(resolve));
 
 		await expect(send).resolves.toBeInstanceOf(ConnectionFailedError);
-		expect(destroy).toHaveBeenCalledTimes(1);
+		expect(close).toHaveBeenCalledTimes(1);
 		expect(established).toEqual([]);
 		expect(manager.getConnectionStatus('b.localhost')).toBe('disconnected');
 	});
