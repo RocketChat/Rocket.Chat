@@ -7,6 +7,7 @@ import { FormProvider, useForm, useWatch, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import OutgoingWebhookForm from './OutgoingWebhookForm';
+import { formatIntegrationChannels } from '../helpers/formatIntegrationChannels';
 import { triggerWordsToArray, triggerWordsToString } from '../helpers/triggerWords';
 import { useCreateIntegration } from '../hooks/useCreateIntegration';
 import { useDeleteIntegration } from '../hooks/useDeleteIntegration';
@@ -58,7 +59,7 @@ const getInitialTriggerValue = (
 	token: webhookData?.token ?? defaultToken,
 	triggerWords: triggerWordsToString(webhookData?.triggerWords) ?? '',
 	targetRoom: webhookData?.targetRoom ?? '',
-	channel: webhookData?.channel.join(', ') ?? '',
+	channel: formatIntegrationChannels(webhookData?.channel),
 	username: webhookData?.username ?? '',
 });
 
