@@ -5,6 +5,7 @@ import {
 	UiKitContextualBar as UiKitContextualBarSurfaceRender,
 	contextualBarParser,
 	UiKitContext,
+	IframeBlock,
 } from '@rocket.chat/fuselage-ui-kit';
 import {
 	ContextualbarHeader,
@@ -12,9 +13,11 @@ import {
 	ContextualbarClose,
 	ContextualbarDialog,
 	ContextualbarScrollableContent,
+	ContextualbarContent,
 	ContextualbarFooter,
 } from '@rocket.chat/ui-client';
 import { useRoomToolbox } from '@rocket.chat/ui-contexts';
+import { BlockContext } from '@rocket.chat/ui-kit';
 import type * as UiKit from '@rocket.chat/ui-kit';
 import type { FormEvent, UIEvent } from 'react';
 import { memo } from 'react';
@@ -115,11 +118,17 @@ const UiKitContextualBar = ({ initialView }: UiKitContextualBarProps) => {
 					<ContextualbarTitle>{contextualBarParser.renderTextObject(view.title, 0)}</ContextualbarTitle>
 					{handleClose && <ContextualbarClose onClick={handleClose} />}
 				</ContextualbarHeader>
-				<ContextualbarScrollableContent>
-					<form method='post' action='#' onSubmit={handleSubmit}>
-						<UiKitComponent render={UiKitContextualBarSurfaceRender} blocks={view.blocks} />
-					</form>
-				</ContextualbarScrollableContent>
+				{view.iframe ? (
+					<ContextualbarContent flush>
+						<IframeBlock block={view.iframe} context={BlockContext.BLOCK} index={0} surfaceRenderer={contextualBarParser} fill />
+					</ContextualbarContent>
+				) : (
+					<ContextualbarScrollableContent>
+						<form method='post' action='#' onSubmit={handleSubmit}>
+							<UiKitComponent render={UiKitContextualBarSurfaceRender} blocks={view.blocks} />
+						</form>
+					</ContextualbarScrollableContent>
+				)}
 				<ContextualbarFooter>
 					<ButtonGroup stretch>
 						{view.close && (

@@ -22,6 +22,7 @@ UiKit is the JSON block language Rocket.Chat Apps use to draw UI inside the clie
 | [text-objects.md](text-objects.md) | `plain_text` and `mrkdwn`, which markdown dialect applies, and `i18n`. |
 | [surfaces.md](surfaces.md) | Message, modal, banner, contextual bar and attachment: what each one is for and what its view carries. |
 | [interactions.md](interactions.md) | Round trip from a click or a submit to the app and back. |
+| [iframe.md](iframe.md) | The `iframe` block, full-iframe contextual bars and the bridge between the page and the app. |
 | [adding-a-block.md](adding-a-block.md) | Every place a new block or element has to be wired. |
 ## Keeping the reference current
 

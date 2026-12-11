@@ -13,6 +13,7 @@ import DataTableBlock from '../blocks/DataTableBlock';
 import DataVisualizationBlock from '../blocks/DataVisualizationBlock';
 import DividerBlock from '../blocks/DividerBlock';
 import HeaderBlock from '../blocks/HeaderBlock';
+import IframeBlock from '../blocks/IframeBlock';
 import ImageBlock from '../blocks/ImageBlock';
 import InfoCard from '../blocks/InfoCard';
 import InputBlock from '../blocks/InputBlock';
@@ -397,6 +398,18 @@ export abstract class FuselageSurfaceRenderer extends UiKit.SurfaceRenderer<Reac
 			return (
 				<AppIdProvider key={index} appId={block.appId}>
 					<PlanBlock block={block} context={context} index={index} surfaceRenderer={this} />
+				</AppIdProvider>
+			);
+		}
+
+		return null;
+	}
+
+	iframe(block: UiKit.IframeBlock, context: UiKit.BlockContext, index: number): ReactElement<any> | null {
+		if (context === UiKit.BlockContext.BLOCK) {
+			return (
+				<AppIdProvider key={block.blockId || index} appId={block.appId}>
+					<IframeBlock block={block} context={context} index={index} surfaceRenderer={this} />
 				</AppIdProvider>
 			);
 		}
