@@ -1,0 +1,19 @@
+ee/packages/xmpp-server/docs/specs/hosted-muc.md
+  s_5ae529f52108f4::t_969064b8702a69 102-106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4fb5084dd6a910b84efde916dae038cf86ce346b",
+  "prompts": {},
+  "sessions": {
+    "s_5ae529f52108f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "50925629-e890-4baa-a7e5-80f022479b43",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
