@@ -1,5 +1,3 @@
-import { pipeline } from 'node:stream/promises';
-
 import { api, ClientSafeError } from '@rocket.chat/core-services';
 import { EmojiCustom } from '@rocket.chat/models';
 import limax from 'limax';
@@ -119,16 +117,18 @@ export async function insertOrUpdateEmoji(userId: string | null, emojiData: Emoj
 		const rs = await RocketChatFileEmojiCustomInstance.getFileWithReadStream(previousFile);
 
 		if (rs) {
-			await RocketChatFileEmojiCustomInstance.deleteFile(encodeURIComponent(`${emojiData.name}.${emojiData.extension}`));
-			const ws = RocketChatFileEmojiCustomInstance.createWriteStream(
+			await RocketChatFileEmojiCustomInstance.copyFile(
+				rs.readStream,
 				encodeURIComponent(`${emojiData.name}.${emojiData.previousExtension}`),
 				rs.contentType ?? 'application/octet-stream',
+				(err) => SystemLogger.warn({ msg: 'Failed to clean up a custom emoji image copy', err, emojiId: emojiData._id }),
 			);
-			await pipeline(rs.readStream, ws);
 			previousFileToDelete = previousFile;
 		}
 	}
 
+	// Keep both images if a metadata write fails. A database error can leave
+	// either name in use, depending on which writes the server applied.
 	if (emojiData.name !== emojiData.previousName) {
 		await EmojiCustom.setName(emojiData._id, emojiData.name);
 	}
