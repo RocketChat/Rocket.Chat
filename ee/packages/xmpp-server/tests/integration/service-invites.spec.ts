@@ -1,6 +1,6 @@
 import net from 'node:net';
 
-import { Room } from '@rocket.chat/core-services';
+import { Message, Room } from '@rocket.chat/core-services';
 import type { IRoom } from '@rocket.chat/core-typings';
 import { mockModel } from '@rocket.chat/models/testing';
 
@@ -19,7 +19,7 @@ jest.mock('@rocket.chat/core-services', () => ({
 	License: { hasModule: async () => true },
 	Settings: { get: async (key: string) => settings.get(key) },
 	api: { broadcast: jest.fn() },
-	Message: {},
+	Message: { saveSystemMessage: jest.fn() },
 	Room: { addUserToRoom: jest.fn(), create: jest.fn(), eraseRoomAs: jest.fn(), removeUserFromRoom: jest.fn() },
 }));
 
@@ -161,6 +161,7 @@ describe('XMPPServerService: invitations', () => {
 		findRoomById.mockReset().mockResolvedValue(null);
 		setJoinCodeById.mockClear();
 		mockRoom.removeUserFromRoom.mockReset();
+		jest.mocked(Message.saveSystemMessage).mockReset();
 	});
 
 	const inviteAndWait = async (inviteeJid: string) => {
@@ -177,7 +178,7 @@ describe('XMPPServerService: invitations', () => {
 
 		await inviteAndWait('alice@a.localhost');
 
-		expect(mockRoom.addUserToRoom).toHaveBeenCalledWith('mirror-id', localUser, inviter);
+		expect(mockRoom.addUserToRoom).toHaveBeenCalledWith('mirror-id', localUser, inviter, { skipSystemMessage: true });
 	});
 
 	it('adds the invitee whatever the case of the localpart (addressing R1)', async () => {
@@ -189,7 +190,7 @@ describe('XMPPServerService: invitations', () => {
 		await inviteAndWait('ALICE@a.localhost');
 
 		expect(findOneLocalByUsernameIgnoringCase).toHaveBeenCalledWith('ALICE', expect.anything());
-		expect(mockRoom.addUserToRoom).toHaveBeenCalledWith('mirror-id', localUser, inviter);
+		expect(mockRoom.addUserToRoom).toHaveBeenCalledWith('mirror-id', localUser, inviter, { skipSystemMessage: true });
 	});
 
 	// A hosted room keeps the JID it was created with, so one created under a former domain is not on ours
@@ -236,9 +237,12 @@ describe('XMPPServerService: invitations', () => {
 
 			await inviteHandled('vault', '1234');
 
-			expect(mockRoom.addUserToRoom).toHaveBeenCalledWith(mirror._id, localUser, inviter);
+			expect(mockRoom.addUserToRoom).toHaveBeenCalledWith(mirror._id, localUser, inviter, { skipSystemMessage: true });
 			expect(setJoinCodeById).toHaveBeenCalledWith(mirror._id, '1234');
 			expect(mockRoom.removeUserFromRoom).not.toHaveBeenCalled();
+			expect(Message.saveSystemMessage).toHaveBeenCalledWith('au', mirror._id, localUser.username, localUser, {
+				u: { _id: inviter._id, username: inviter.username },
+			});
 		});
 
 		it('takes the invitee back out when the room refuses the join for want of its password', async () => {
@@ -246,9 +250,11 @@ describe('XMPPServerService: invitations', () => {
 
 			await inviteHandled('safe');
 
-			expect(mockRoom.addUserToRoom).toHaveBeenCalledWith(mirror._id, localUser, inviter);
+			expect(mockRoom.addUserToRoom).toHaveBeenCalledWith(mirror._id, localUser, inviter, { skipSystemMessage: true });
 			expect(mockRoom.removeUserFromRoom).toHaveBeenCalledWith(mirror._id, localUser, { skipSystemMessage: true });
 			expect(setJoinCodeById).not.toHaveBeenCalled();
+			// D36: a join the room refused leaves no "added" message behind
+			expect(Message.saveSystemMessage).not.toHaveBeenCalled();
 		});
 	});
 });

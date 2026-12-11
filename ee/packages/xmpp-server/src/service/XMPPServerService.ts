@@ -265,6 +265,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		addressOf: (user) => this.addressOf(user),
 		mirrorRemoteRoom: (roomJid, user) => this.mirrorRemoteRoom(roomJid, user),
 		undoMirror: (mirror, user) => this.undoMirror(mirror, user),
+		announceJoin: (mirror, user) => this.announceRemoteJoin(mirror, user),
 		joinRemoteMUC: (userId, rid, password) => this.joinRemoteMUC(userId, rid, password),
 		keepRoomPassword: (rid, password) => this.keepRemoteRoomPassword(rid, password),
 		leaveRemoteMUC: (userId, rid) => this.leaveRemoteMUC(userId, rid),
@@ -2281,17 +2282,20 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			return;
 		}
 		const outcome = await wait.outcome;
-		if (outcome.joined && password) {
-			await this.keepRemoteRoomPassword(mirror.rid, password);
-		} else if (!outcome.joined && 'condition' in outcome && outcome.condition === 'not-authorized') {
+		if (!outcome.joined && 'condition' in outcome && outcome.condition === 'not-authorized') {
 			this.logger.warn({ msg: 'MUC invite unusable: the room refused its password', muc: event.roomJid, from: event.fromJid });
 			await this.undoMirror(mirror, localUser);
+			return;
 		}
+		if (outcome.joined && password) {
+			await this.keepRemoteRoomPassword(mirror.rid, password);
+		}
+		await this.announceRemoteJoin(mirror, localUser, inviter);
 	}
 
 	/**
 	 * Makes a local user a member of the remote room's mirror, creating it as a private group on first use (remote-muc R1);
-	 * none when the JID names a room of another kind.
+	 * none when the JID names a room of another kind. The room hears of the join only once the remote room accepts it (D36).
 	 */
 	private async mirrorRemoteRoom(
 		roomJid: string,
@@ -2303,7 +2307,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			return undefined;
 		}
 		if (existing) {
-			await Room.addUserToRoom(existing._id, localUser, inviter);
+			await Room.addUserToRoom(existing._id, localUser, inviter, { skipSystemMessage: true });
 			return { rid: existing._id, name: existing.name ?? '', created: false };
 		}
 		try {
@@ -2323,8 +2327,33 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			if (!raced || !isRoomXMPPRemoteMuc(raced)) {
 				throw err;
 			}
-			await Room.addUserToRoom(raced._id, localUser, inviter);
+			await Room.addUserToRoom(raced._id, localUser, inviter, { skipSystemMessage: true });
 			return { rid: raced._id, name: raced.name ?? '', created: false };
+		}
+	}
+
+	/**
+	 * Tells an existing mirror's members that the local user joined, by invitation or on their own; the user who created the
+	 * mirror is its first member and needs no message (fmn-spiral-6 remote-rooms R3, D36)
+	 */
+	private async announceRemoteJoin(
+		mirror: RemoteRoomMirror,
+		localUser: Pick<IUser, '_id' | 'username'>,
+		inviter?: Pick<IUser, '_id' | 'username'>,
+	): Promise<void> {
+		if (mirror.created || !localUser.username) {
+			return;
+		}
+		try {
+			if (inviter) {
+				await Message.saveSystemMessage('au', mirror.rid, localUser.username, localUser, {
+					u: { _id: inviter._id, username: inviter.username },
+				});
+				return;
+			}
+			await Message.saveSystemMessage('uj', mirror.rid, localUser.username, localUser);
+		} catch (err) {
+			this.logger.error({ msg: 'Failed to announce a join to a remote room', rid: mirror.rid, err });
 		}
 	}
 

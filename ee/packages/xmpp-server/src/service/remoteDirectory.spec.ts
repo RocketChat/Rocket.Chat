@@ -65,6 +65,7 @@ const setup = (server: XMPPServer, overrides: Partial<RemoteDirectoryDeps> = {})
 		addressOf: (user: { username?: string }) => (user.username ? `${user.username}@rc.tld` : undefined),
 		mirrorRemoteRoom: jest.fn(async () => ({ rid: 'mirror', name: 'ops-remote', created: true })),
 		undoMirror: jest.fn(async () => undefined),
+		announceJoin: jest.fn(async () => undefined),
 		joinRemoteMUC: jest.fn(async (_userId: string, _rid: string, _password?: string) => undefined),
 		keepRoomPassword: jest.fn(async () => undefined),
 		leaveRemoteMUC: jest.fn(async () => undefined),
@@ -149,6 +150,10 @@ describe('RemoteDirectory.joinRoom (fmn-spiral-6 remote-rooms)', () => {
 			await expect(directory.joinRoom('u1', ROOM, '1234')).resolves.toMatchObject({ ok: true, rid: 'mirror', alreadyMember: false });
 			expect(deps.joinRemoteMUC).toHaveBeenCalledWith('u1', 'mirror', '1234');
 			expect(deps.keepRoomPassword).toHaveBeenCalledWith('mirror', '1234');
+			expect(deps.announceJoin).toHaveBeenCalledWith(
+				{ rid: 'mirror', name: 'ops-remote', created: true },
+				{ _id: 'u1', username: 'alice' },
+			);
 		});
 
 		it('R10: answers wrong-password and leaves nothing behind when the room refuses the password', async () => {
@@ -162,6 +167,22 @@ describe('RemoteDirectory.joinRoom (fmn-spiral-6 remote-rooms)', () => {
 			});
 			expect(deps.undoMirror).toHaveBeenCalled();
 			expect(deps.keepRoomPassword).not.toHaveBeenCalled();
+		});
+
+		it('D36: tells the room a member joined only once the remote room accepts them', async () => {
+			const { server, emitter } = fakeServer({ info: () => LOCKED_INFO });
+			const existing = { rid: 'mirror', name: 'ops-remote', created: false };
+			const refused = setup(server, {
+				mirrorRemoteRoom: jest.fn(async () => existing),
+				joinRemoteMUC: answering(emitter, 'not-authorized'),
+			});
+
+			await refused.directory.joinRoom('u1', ROOM, 'nope');
+			expect(refused.deps.announceJoin).not.toHaveBeenCalled();
+
+			const accepted = setup(server, { mirrorRemoteRoom: jest.fn(async () => existing), joinRemoteMUC: answering(emitter) });
+			await accepted.directory.joinRoom('u1', ROOM, '1234');
+			expect(accepted.deps.announceJoin).toHaveBeenCalledWith(existing, { _id: 'u1', username: 'alice' });
 		});
 
 		it('R10: asks for a password when a room that advertised none refuses the join as not authorized', async () => {

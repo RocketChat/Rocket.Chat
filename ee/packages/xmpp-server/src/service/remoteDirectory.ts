@@ -40,6 +40,8 @@ export type RemoteDirectoryDeps = {
 	mirrorRemoteRoom: (roomJid: string, user: Pick<IUser, '_id' | 'username'>) => Promise<RemoteRoomMirror | undefined>;
 	/** Takes the local user back out of a mirror, and deletes the mirror when making them a member created it */
 	undoMirror: (mirror: RemoteRoomMirror, user: Pick<IUser, '_id' | 'username'>) => Promise<void>;
+	/** Tells the mirror's members that the local user joined, once the remote room accepted them */
+	announceJoin: (mirror: RemoteRoomMirror, user: Pick<IUser, '_id' | 'username'>) => Promise<void>;
 	/** Joins a member's session, with `password` when given and otherwise the one kept for the room (R11) */
 	joinRemoteMUC: (userId: string, rid: string, password?: string) => Promise<void>;
 	/** Keeps the password a room accepted, for its members' later joins (R11) */
@@ -212,6 +214,9 @@ export class RemoteDirectory {
 			if (password) {
 				await this.keepPassword(mirror.rid, password);
 			}
+			await this.deps
+				.announceJoin(mirror, user)
+				.catch((err) => this.deps.logger.error({ msg: 'Failed to announce a join to a remote room', rid: mirror.rid, err }));
 			return { ok: true, rid: mirror.rid, name: mirror.name, alreadyMember: false };
 		}
 		if ('timedOut' in outcome) {
