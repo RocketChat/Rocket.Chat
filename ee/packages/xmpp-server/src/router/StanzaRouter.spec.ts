@@ -5,6 +5,7 @@ import type Element from 'ltx/lib/Element';
 import { resolveConfig } from '../config';
 import type { XMPPServerDelegates } from '../config';
 import type { XMPPServerEventMap } from '../events';
+import type { ReceivedMessage } from '../handlers/parse';
 import type { Logger } from '../logger';
 import { StanzaRouter } from './StanzaRouter';
 
@@ -26,10 +27,14 @@ const setup = (delegates?: XMPPServerDelegates) => {
 	const events = new Emitter<XMPPServerEventMap>();
 	const replies: Element[] = [];
 	const captured: Partial<Record<keyof XMPPServerEventMap, unknown>> = {};
+	// What reached chat-states R8 and each event, in the order they did
+	const sequence: string[] = [];
+	const received: ReceivedMessage[] = [];
 	(['message.received', 'message.chatState', 'presence.received', 'presence.subscriptionRequest', 'presence.probe'] as const).forEach(
 		(type) => {
 			events.on(type, (e) => {
 				captured[type] = e;
+				sequence.push(type);
 			});
 		},
 	);
@@ -41,9 +46,13 @@ const setup = (delegates?: XMPPServerDelegates) => {
 		reply: (stanza) => replies.push(stanza),
 		listPublicRooms: () => [{ jid: 'team@conference.rc.tld', name: 'Team' }],
 		chatStatesEnabled: () => true,
+		receivedMessage: (message) => {
+			received.push(message);
+			sequence.push('receivedMessage');
+		},
 	});
 
-	return { router, replies, captured };
+	return { router, replies, captured, received, sequence };
 };
 
 describe('StanzaRouter', () => {
@@ -87,6 +96,40 @@ describe('StanzaRouter', () => {
 		);
 		expect(captured['message.received']).toMatchObject({ body: 'hi', chatState: 'active' });
 		expect(captured['message.chatState']).toBeUndefined();
+	});
+
+	it('tells chat states of every chat or normal message, with or without a body, before emitting it (R8)', () => {
+		const { router, received, sequence } = setup();
+		router.dispatch(parseStanza("<message from='a@x.tld/pc' to='b@rc.tld' type='chat'><body>hi</body></message>"));
+		router.dispatch(parseStanza(`<message from='a@x.tld/pc' to='b@rc.tld'><body>hi</body><active xmlns='${NS_CHATSTATES}'/></message>`));
+		router.dispatch(parseStanza(`<message from='a@x.tld/pc' to='b@rc.tld' type='chat'><paused xmlns='${NS_CHATSTATES}'/></message>`));
+		router.dispatch(
+			parseStanza("<message from='a@x.tld/pc' to='b@rc.tld' type='chat'><received xmlns='urn:xmpp:receipts' id='m1'/></message>"),
+		);
+
+		expect(received).toEqual([
+			{ from: 'a@x.tld/pc', to: 'b@rc.tld', hasBody: true, chatState: undefined },
+			{ from: 'a@x.tld/pc', to: 'b@rc.tld', hasBody: true, chatState: 'active' },
+			{ from: 'a@x.tld/pc', to: 'b@rc.tld', hasBody: false, chatState: 'paused' },
+			{ from: 'a@x.tld/pc', to: 'b@rc.tld', hasBody: false, chatState: undefined },
+		]);
+		expect(sequence).toEqual([
+			'receivedMessage',
+			'message.received',
+			'receivedMessage',
+			'message.received',
+			'receivedMessage',
+			'message.chatState',
+			'receivedMessage',
+		]);
+	});
+
+	it('tells chat states nothing of a groupchat, headline or error message (R8)', () => {
+		const { router, received } = setup();
+		for (const type of ['groupchat', 'headline', 'error']) {
+			router.dispatch(parseStanza(`<message from='a@x.tld/pc' to='b@rc.tld' type='${type}'><body>hi</body></message>`));
+		}
+		expect(received).toEqual([]);
 	});
 
 	it('emits presence.received for availability presence', () => {
@@ -184,6 +227,7 @@ describe('StanzaRouter', () => {
 			reply: () => undefined,
 			listPublicRooms: () => [],
 			chatStatesEnabled: () => true,
+			receivedMessage: () => undefined,
 			handleMucStanza: (stanza) => {
 				handled.push(stanza);
 				return true;

@@ -1,7 +1,7 @@
 import { parse } from 'ltx';
 import type Element from 'ltx/lib/Element';
 
-import { getSubscriptionType, parseAvailabilityPresence, parseChatMessage, parseChatStateMessage } from './parse';
+import { getSubscriptionType, parseAvailabilityPresence, parseChatMessage, parseChatStateMessage, parseReceivedMessage } from './parse';
 
 const p = (xmlString: string): Element => parse(xmlString) as unknown as Element;
 
@@ -83,6 +83,45 @@ describe('parseChatStateMessage', () => {
 		expect(parseChatStateMessage(p(`<message to='b@y' type='chat'><composing xmlns='${NS_CHATSTATES}'/></message>`))).toBeUndefined();
 		expect(parseChatStateMessage(p(`<message from='a@x' type='chat'><composing xmlns='${NS_CHATSTATES}'/></message>`))).toBeUndefined();
 		expect(parseChatStateMessage(p("<message from='a@x' to='b@y' type='chat'><composing/></message>"))).toBeUndefined();
+	});
+});
+
+describe('parseReceivedMessage', () => {
+	it('reads every chat or normal message, with or without a body or a chat state (R8)', () => {
+		expect(parseReceivedMessage(p("<message from='a@x/pc' to='b@y' type='chat'><body>hi</body></message>"))).toEqual({
+			from: 'a@x/pc',
+			to: 'b@y',
+			hasBody: true,
+			chatState: undefined,
+		});
+		expect(
+			parseReceivedMessage(p(`<message from='a@x' to='b@y' type='normal'><body>hi</body><active xmlns='${NS_CHATSTATES}'/></message>`)),
+		).toMatchObject({ hasBody: true, chatState: 'active' });
+		expect(parseReceivedMessage(p(`<message from='a@x' to='b@y'><composing xmlns='${NS_CHATSTATES}'/></message>`))).toMatchObject({
+			hasBody: false,
+			chatState: 'composing',
+		});
+		expect(
+			parseReceivedMessage(p("<message from='a@x' to='b@y' type='chat'><displayed xmlns='urn:xmpp:chat-markers:0' id='m1'/></message>")),
+		).toMatchObject({ hasBody: false, chatState: undefined });
+	});
+
+	it('takes an empty body for no body, and two chat states for none (R3, R8)', () => {
+		expect(
+			parseReceivedMessage(
+				p(
+					`<message from='a@x' to='b@y' type='chat'><body/><composing xmlns='${NS_CHATSTATES}'/><paused xmlns='${NS_CHATSTATES}'/></message>`,
+				),
+			),
+		).toMatchObject({ hasBody: false, chatState: undefined });
+	});
+
+	it('returns undefined for groupchat, headline, error, and a message without from or to', () => {
+		expect(parseReceivedMessage(p("<message from='a@x' to='b@y' type='groupchat'><body>hi</body></message>"))).toBeUndefined();
+		expect(parseReceivedMessage(p("<message from='a@x' to='b@y' type='headline'><body>hi</body></message>"))).toBeUndefined();
+		expect(parseReceivedMessage(p("<message from='a@x' to='b@y' type='error'><body>hi</body></message>"))).toBeUndefined();
+		expect(parseReceivedMessage(p("<message to='b@y' type='chat'><body>hi</body></message>"))).toBeUndefined();
+		expect(parseReceivedMessage(p("<message from='a@x' type='chat'><body>hi</body></message>"))).toBeUndefined();
 	});
 });
 

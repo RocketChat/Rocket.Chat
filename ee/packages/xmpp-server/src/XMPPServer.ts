@@ -2,6 +2,8 @@ import { Emitter } from '@rocket.chat/emitter';
 import type { EventHandlerOf, OffCallbackHandler } from '@rocket.chat/emitter';
 import type Element from 'ltx/lib/Element';
 
+import { OutboundChatStates } from './chatstates/OutboundChatStates';
+import type { ChatStateTarget } from './chatstates/OutboundChatStates';
 import type { XMPPServerConfig, ResolvedXMPPServerConfig } from './config';
 import { resolveConfig } from './config';
 import { NotJoinedToRemoteRoomError, ServerNotRunningError } from './errors';
@@ -17,6 +19,8 @@ import { S2SManager } from './s2s/S2SManager';
 import type { XmppDnsResolver } from './s2s/dnsResolver';
 import { resolveXmppServer } from './s2s/dnsResolver';
 import { xml } from './xml/build';
+import { buildChatState } from './xml/chatStates';
+import type { ChatState } from './xml/chatStates';
 import { buildReplace } from './xml/correction';
 
 export type XMPPServerOptions = {
@@ -33,6 +37,8 @@ export type SendPresenceParams = {
 	status?: string;
 };
 export type SubscriptionType = 'subscribe' | 'subscribed' | 'unsubscribe' | 'unsubscribed';
+/** A report of a local user's activity in a DM, with or without typing. */
+export type ActivityReport = { kind: 'dm'; userJid: string; partnerJid: string; typing: boolean };
 
 /** Public entrypoint of the protocol core: runs S2S, hosted and remote MUC, and reports everything as typed events. */
 export class XMPPServer {
@@ -54,11 +60,17 @@ export class XMPPServer {
 
 	private chatStatesEnabled: boolean;
 
+	private readonly chatStates: OutboundChatStates;
+
 	constructor(config: XMPPServerConfig, options: XMPPServerOptions = {}) {
 		this.config = resolveConfig(config);
 		this.logger = this.config.logger;
 		this.resolver = options.resolver ?? resolveXmppServer;
 		this.chatStatesEnabled = this.config.chatStatesEnabled;
+		this.chatStates = new OutboundChatStates({
+			enabled: this.chatStatesEnabled,
+			sendPaused: (target) => this.sendPaused(target),
+		});
 		this.muc = new MucService({
 			config: this.config,
 			events: this.emitter,
@@ -73,6 +85,7 @@ export class XMPPServer {
 			listPublicRooms: () => this.muc.listPublicRooms(),
 			describeRoom: (roomId) => this.muc.describeRoom(roomId),
 			chatStatesEnabled: () => this.chatStatesEnabled,
+			receivedMessage: (message) => this.chatStates.receivedMessage(message),
 			handleMucStanza: (stanza) => this.muc.handleStanza(stanza),
 		});
 	}
@@ -113,6 +126,7 @@ export class XMPPServer {
 		}
 		const { s2s } = this;
 		this.s2s = undefined;
+		this.chatStates.dispose();
 		await s2s.stopAll();
 		for (const session of this.remoteMucSessions.values()) {
 			session.markStale();
@@ -142,12 +156,30 @@ export class XMPPServer {
 		return this.s2s?.listeningPort;
 	}
 
+	/** Turns chat states on or off for every local user, at once (chat-states R12). */
+	setChatStatesEnabled(enabled: boolean): void {
+		this.chatStatesEnabled = enabled;
+		this.chatStates.setEnabled(enabled);
+	}
+
+	/** Sends the chat state, if any, that a local user's activity calls for (chat-states R1, R16, R18). */
+	async reportActivity({ typing, ...target }: ActivityReport): Promise<void> {
+		this.assertRunning();
+		const state = this.chatStates.reportActivity(target, { typing });
+		if (state) {
+			await this.send(this.buildDirectChatState(target.userJid, target.partnerJid, state));
+		}
+	}
+
 	async sendChatMessage(params: SendChatMessageParams): Promise<void> {
+		this.assertRunning();
+		const chatState = this.chatStates.sendingMessage({ kind: 'dm', userJid: params.from, partnerJid: params.to });
 		const message = xml(
 			'message',
 			{ from: params.from, to: params.to, type: 'chat', id: params.id },
 			xml('body', {}, params.body),
 			buildReplace(params.replaceId),
+			chatState && buildChatState(chatState),
 		);
 		if (params.thread) {
 			message.cnode(xml('thread', {}, params.thread));
@@ -327,6 +359,23 @@ export class XMPPServer {
 			// A malformed address is kept verbatim, so only the identical spelling finds its session
 		}
 		return `${localJid.split('/')[0]}|${room}`;
+	}
+
+	/** Keeps a stopped server from recording chat states that never go out. */
+	private assertRunning(): void {
+		if (!this.s2s) {
+			throw new ServerNotRunningError();
+		}
+	}
+
+	private sendPaused(target: ChatStateTarget): void {
+		if (target.kind === 'dm') {
+			this.reply(this.buildDirectChatState(target.userJid, target.partnerJid, 'paused'));
+		}
+	}
+
+	private buildDirectChatState(userJid: string, partnerJid: string, state: ChatState): Element {
+		return xml('message', { from: userJid, to: partnerJid, type: 'chat' }, buildChatState(state));
 	}
 
 	/** Rejects when the server is not running. */

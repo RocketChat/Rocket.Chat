@@ -1,8 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { parse } from 'ltx';
+import type Element from 'ltx/lib/Element';
+
 import { XMPPServer } from './XMPPServer';
+import type { XMPPServerDelegates } from './config';
 import type { Logger } from './logger';
+import { capsNodeOf, localUserCapsVer } from './xml/caps';
+import { parseChatState } from './xml/chatStates';
+import { NS_CHATSTATES, NS_DISCO_INFO } from './xml/namespaces';
 
 const silentLogger: Logger = {
 	debug: () => undefined,
@@ -14,14 +21,32 @@ const silentLogger: Logger = {
 
 const fixture = (name: string) => fs.readFileSync(path.join(__dirname, '..', 'tests', 'fixtures', name), 'utf8');
 
-const makeServer = () =>
+const makeServer = (options: { chatStatesEnabled?: boolean; delegates?: XMPPServerDelegates } = {}) =>
 	new XMPPServer({
 		domain: 'a.localhost',
 		port: 0,
 		bindAddress: '127.0.0.1',
 		tls: { cert: fixture('a.localhost.cert.pem'), key: fixture('a.localhost.key.pem') },
 		logger: silentLogger,
+		...options,
 	});
+
+type Internals = { send: (stanza: Element) => Promise<void>; handleInboundStanza: (stanza: Element) => void };
+
+/** A running server whose outbound stanzas are captured instead of sent, and which takes inbound stanzas as XML. */
+const startCapturing = async (options: Parameters<typeof makeServer>[0] = {}) => {
+	const server = makeServer(options);
+	const internals = server as unknown as Internals;
+	const sent: Element[] = [];
+	jest.spyOn(internals, 'send').mockImplementation(async (stanza) => {
+		sent.push(stanza);
+	});
+	await server.start();
+	const receive = (stanza: string) => internals.handleInboundStanza(parse(stanza) as unknown as Element);
+	return { server, sent, receive };
+};
+
+const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 describe('XMPPServer lifecycle', () => {
 	it('derives the MUC domain from the configured subdomain', () => {
@@ -91,5 +116,159 @@ describe('XMPPServer remote rooms', () => {
 		await expect(server.mucJoinRemoteRoom(join)).rejects.toThrow();
 		expect(server.hasRemoteMucSession(join)).toBe(false);
 		await expect(server.mucJoinRemoteRoom(join)).rejects.toThrow();
+	});
+});
+
+describe('XMPPServer chat states in DMs', () => {
+	const ALICE = 'alice@a.localhost';
+	const BOB = 'bob@b.localhost';
+	const toBob = { kind: 'dm', userJid: ALICE, partnerJid: BOB } as const;
+
+	const message = (id: string, replaceId?: string) => ({ from: ALICE, to: BOB, body: `text of ${id}`, id, replaceId });
+	const messageFromBob = (child: string) => `<message from='${BOB}/phone' to='${ALICE}' type='chat'>${child}</message>`;
+
+	const chatStatesOf = (stanzas: Element[]) => stanzas.map((stanza) => parseChatState(stanza) ?? null);
+
+	it('sends composing and paused alone, in a chat message from the user to the partner (R1, R16)', async () => {
+		const { server, sent } = await startCapturing();
+
+		await server.reportActivity({ ...toBob, typing: true });
+		await server.reportActivity({ ...toBob, typing: true });
+		await server.reportActivity({ ...toBob, typing: false });
+
+		expect(sent.map((stanza) => stanza.toString())).toEqual([
+			`<message from="${ALICE}" to="${BOB}" type="chat"><composing xmlns="${NS_CHATSTATES}"/></message>`,
+			`<message from="${ALICE}" to="${BOB}" type="chat"><paused xmlns="${NS_CHATSTATES}"/></message>`,
+		]);
+		await server.stop();
+	});
+
+	it('keeps sending chat states to a partner after their receipt or read marker (R8)', async () => {
+		const { server, sent, receive } = await startCapturing();
+
+		await server.reportActivity({ ...toBob, typing: true });
+		receive(messageFromBob("<received xmlns='urn:xmpp:receipts' id='m0'/>"));
+		receive(messageFromBob("<displayed xmlns='urn:xmpp:chat-markers:0' id='m0'/>"));
+		await server.reportActivity({ ...toBob, typing: false });
+		await server.sendChatMessage(message('m1'));
+
+		expect(chatStatesOf(sent)).toEqual(['composing', 'paused', 'active']);
+		await server.stop();
+	});
+
+	it('stops chat states to a partner who replies without one, until they send one again (R8)', async () => {
+		const { server, sent, receive } = await startCapturing();
+
+		receive(messageFromBob('<body>before anything was sent</body>'));
+		await server.sendChatMessage(message('m1'));
+		receive(messageFromBob('<body>a reply without a chat state</body>'));
+		await server.sendChatMessage(message('m2'));
+		await server.reportActivity({ ...toBob, typing: true });
+		receive(messageFromBob(`<active xmlns='${NS_CHATSTATES}'/>`));
+		await server.reportActivity({ ...toBob, typing: true });
+
+		expect(chatStatesOf(sent)).toEqual(['active', null, 'composing']);
+		await server.stop();
+	});
+
+	it('puts no chat state on a DM message while chat states are off (R12)', async () => {
+		const { server, sent } = await startCapturing({ chatStatesEnabled: false });
+
+		await server.reportActivity({ ...toBob, typing: true });
+		await server.sendChatMessage(message('m1'));
+		await server.sendChatMessage(message('m2', 'm1'));
+		server.setChatStatesEnabled(true);
+		await server.sendChatMessage(message('m3'));
+		server.setChatStatesEnabled(false);
+		await server.reportActivity({ ...toBob, typing: true });
+		await server.sendChatMessage(message('m4'));
+
+		expect(sent.map((stanza) => [stanza.attrs.id, parseChatState(stanza) ?? null])).toEqual([
+			['m1', null],
+			['m2', null],
+			['m3', 'active'],
+			['m4', null],
+		]);
+		await server.stop();
+	});
+
+	it('drops chatstates from disco#info and changes ver when chat states are turned off at runtime (R12)', async () => {
+		const { server, sent, receive } = await startCapturing({ delegates: { authorizeUserDisco: async () => true } });
+		const ask = async (id: string, node?: string) => {
+			receive(
+				`<iq from='${BOB}/phone' to='${ALICE}' type='get' id='${id}'><query xmlns='${NS_DISCO_INFO}'${node ? ` node='${node}'` : ''}/></iq>`,
+			);
+			await flush();
+			const answer = sent.find((stanza) => stanza.attrs.id === id);
+			const features = answer
+				?.getChild('query', NS_DISCO_INFO)
+				?.getChildren('feature')
+				.map((feature) => feature.attrs.var);
+			return { type: answer?.attrs.type, features };
+		};
+		const verOn = localUserCapsVer(true);
+		const verOff = localUserCapsVer(false);
+		expect(verOff).not.toBe(verOn);
+
+		expect((await ask('on')).features).toContain(NS_CHATSTATES);
+		expect((await ask('on-node', capsNodeOf(verOn))).type).toBe('result');
+
+		server.setChatStatesEnabled(false);
+
+		const off = await ask('off');
+		expect(off.type).toBe('result');
+		expect(off.features).not.toContain(NS_CHATSTATES);
+		expect((await ask('off-old-node', capsNodeOf(verOn))).type).toBe('error');
+		expect((await ask('off-node', capsNodeOf(verOff))).type).toBe('result');
+		await server.stop();
+	});
+
+	it('rejects activity and messages while the server is stopped, recording nothing (R8)', async () => {
+		const { server, sent, receive } = await startCapturing();
+		await server.stop();
+
+		await expect(server.reportActivity({ ...toBob, typing: true })).rejects.toThrow();
+		await expect(server.sendChatMessage(message('m1'))).rejects.toThrow();
+
+		await server.start();
+		receive(messageFromBob('<body>first message after the restart</body>'));
+		await server.sendChatMessage(message('m2'));
+
+		expect(chatStatesOf(sent)).toEqual(['active']);
+		await server.stop();
+	});
+
+	describe('with the 15-second wait', () => {
+		beforeEach(() => {
+			jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+		});
+
+		afterEach(() => {
+			jest.useRealTimers();
+		});
+
+		it('sends paused 15 seconds after the last typing report (R18)', async () => {
+			const { server, sent } = await startCapturing();
+
+			await server.reportActivity({ ...toBob, typing: true });
+			jest.advanceTimersByTime(15_000);
+
+			expect(sent.map((stanza) => stanza.toString())).toEqual([
+				`<message from="${ALICE}" to="${BOB}" type="chat"><composing xmlns="${NS_CHATSTATES}"/></message>`,
+				`<message from="${ALICE}" to="${BOB}" type="chat"><paused xmlns="${NS_CHATSTATES}"/></message>`,
+			]);
+			await server.stop();
+		});
+
+		it('cancels every wait when the server stops (R18)', async () => {
+			const { server, sent } = await startCapturing();
+
+			await server.reportActivity({ ...toBob, typing: true });
+			await server.reportActivity({ kind: 'dm', userJid: 'carol@a.localhost', partnerJid: BOB, typing: true });
+			await server.stop();
+			jest.advanceTimersByTime(60_000);
+
+			expect(chatStatesOf(sent)).toEqual(['composing', 'composing']);
+		});
 	});
 });
