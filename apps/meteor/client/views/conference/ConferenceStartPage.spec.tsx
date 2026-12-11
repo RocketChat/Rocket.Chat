@@ -104,6 +104,38 @@ it('becomes the conference it started', async () => {
 	await waitFor(() => expect(navigate).toHaveBeenCalledWith({ name: 'conference', params: { id: 'new-call' } }, { replace: true }));
 });
 
+// It used to say "Call not found" about a call that was never created, with nothing to press.
+it('says the call could not be started and goes back to the preflight to try again', async () => {
+	start.mockImplementationOnce(() => {
+		throw new Error('Failed to fetch');
+	});
+	renderStart();
+
+	await userEvent.clear(await screen.findByLabelText('Call_name'));
+	await userEvent.type(screen.getByLabelText('Call_name'), 'Release planning');
+	await userEvent.click(screen.getByRole('button', { name: 'Start_call' }));
+	expect(await screen.findByRole('heading', { name: 'Call_start_failed' })).toBeInTheDocument();
+
+	await userEvent.click(screen.getByRole('button', { name: 'Try_again' }));
+
+	expect(await screen.findByRole('button', { name: 'Start_call' })).toBeInTheDocument();
+	expect(screen.getByLabelText('Call_name')).toHaveValue('Release planning');
+});
+
+// Trying again from the start screen would create the conference, and announce it in the room, a second time.
+it('goes to the conference it created when entering it failed, rather than offering to start another', async () => {
+	join.mockImplementationOnce(() => {
+		throw new Error('Failed to fetch');
+	});
+	renderStart();
+
+	await userEvent.click(await screen.findByRole('button', { name: 'Start_call' }));
+
+	await waitFor(() => expect(navigate).toHaveBeenCalledWith({ name: 'conference', params: { id: 'new-call' } }, { replace: true }));
+	expect(screen.queryByRole('heading', { name: 'Call_start_failed' })).not.toBeInTheDocument();
+	expect(start).toHaveBeenCalledTimes(1);
+});
+
 // A direct call is placed to someone: it is their name on the button, and it has no name of its own to set.
 it('offers to call the person in a direct message', async () => {
 	renderStart('d');

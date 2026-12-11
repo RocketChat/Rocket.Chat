@@ -11,6 +11,13 @@ describe('credentials the server did not hand over', () => {
 		},
 	);
 
+	it.each([
+		{ success: false, error: 'error-videoconf-invalid-call' },
+		{ success: false, error: 'You are not allowed to do this', errorType: 'error-forbidden' },
+	])('means the join was refused when the answer is about the call', (error) => {
+		expect(failureForCredentialsError(error)).toBe(WindowFailure.JoinRefused);
+	});
+
 	it.each([{ success: false, error: 'error-videoconf-livekit-token-failed' }, new Error('Failed to fetch'), undefined])(
 		'is worth another try for anything else',
 		(error) => {

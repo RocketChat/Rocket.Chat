@@ -14,7 +14,6 @@ import { embeddedCallProviders } from '../../../lib/videoConference/embeddedCall
 import { useUnreadDisplay } from '../../../sidebar/hooks/useUnreadDisplay';
 import ConferenceUserPicker from '../components/ConferenceUserPicker';
 import ConferenceChat from '../ConferenceChat';
-import ConferencePageError from '../ConferencePageError';
 import ConferenceUnauthorizedPage from '../ConferenceUnauthorizedPage';
 import { useConferenceEmbedded } from '../hooks/useConferenceEmbedded';
 import { useConferencePresenceLease } from '../hooks/useConferencePresenceLease';
@@ -239,7 +238,6 @@ const ConferenceProvider = ({ callId, children }: { callId: string; children: Re
 				renderUserPicker,
 				loading: <PageLoading />,
 				unauthorized: <ConferenceUnauthorizedPage />,
-				joinRefused: <ConferencePageError />,
 				preflightMedia: conferencePreflightMedia,
 			},
 			viewer: { uid, useRealName, displayAvatars, canRingUsers },

@@ -301,6 +301,28 @@ else would — the conference renders outside the main app, so the sidebar's own
 
 Guests can't be members of the conference's room, so the embedded page requires a real account. A user without access to the conference's room gets `ConferenceUnauthorizedPage`, which logs out **without navigating away**, so re-login returns to the same conference. It and `ConferencePageError` are the same `ConferenceStatePage` with different words: the window is all the user has, so both keep the conference header and carry whatever way out they have.
 
+### When a request fails
+
+What the window shows depends on whether the server answered about the call or the request never got that far:
+
+| What failed | The server said no | Anything else (network, rate limit, server error) |
+|-------------|--------------------|---------------------------------------------------|
+| Reading the call (`video-conference.info`) | `ConferenceUnauthorizedPage` | "Something went wrong" with **Retry** |
+| Joining it (`video-conference.join`) | "Couldn't join the call" with **Close** | "Something went wrong" with **Retry**, back to the preflight |
+| The start screen (the room, the capabilities, creating the call, entering a direct call) | "Couldn't start the call" with **Try again** and **Close** | the same |
+
+`isRefusal` tells the two columns apart by HTTP status: a 4xx is an answer, except 408 and 429, which are about the
+request and not about the call. The REST client replaces a failed response with its body, so the status is kept
+beside the body (`errorStatus.ts`) for `isRefusal` to read. `video-conference.info` answers a missing call and one
+that is not the reader's with the same 400, so the window cannot tell those two apart.
+
+A group call that was created and could not be entered is not started again: it is already announced in its room
+and cannot be cancelled. The start screen moves to that call's page unjoined, where its preflight offers to join it.
+A direct call is cancelled, which stops the ring, and the start screen offers to try again.
+
+The states the window words itself are one table, `windowFailures` in `@rocket.chat/ui-conference`, drawn by
+`ConferenceFailurePage`.
+
 ## Chat Panel
 
 The conference page renders one room outside the main app, so the cached stores the room UI reads from are never populated by the sidebar's subscriptions:

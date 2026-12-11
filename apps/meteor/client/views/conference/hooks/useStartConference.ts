@@ -30,12 +30,13 @@ export const useStartConference = (rid: string) => {
 
 	// The subscription, not the room: its `fname` is the name this reader knows the room by, which for a direct
 	// message is the other person rather than a room name at all.
-	const { data: subscription, isPending: isRoomPending, error: roomError } = useRoomSubscriptionQuery(rid);
+	const { data: subscription, isPending: isRoomPending, error: roomError, refetch: refetchRoom } = useRoomSubscriptionQuery(rid);
 
 	const {
 		data: capabilities,
 		isPending: isCapabilitiesPending,
 		error: capabilitiesError,
+		refetch: refetchCapabilities,
 	} = useQuery({
 		queryKey: videoConferenceQueryKeys.capabilities(),
 		queryFn: async () => (await getCapabilities()).capabilities,
@@ -47,6 +48,7 @@ export const useStartConference = (rid: string) => {
 		mutate: start,
 		isPending: starting,
 		error: startError,
+		reset: resetStart,
 	} = useMutation({
 		mutationFn: async ({ state, name, ring }: { state: CallPreferences; name?: string; ring?: boolean }) => {
 			// `allowRinging` is a request, not an instruction: the server decides from the room whether ringing is
@@ -58,16 +60,17 @@ export const useStartConference = (rid: string) => {
 
 				return { callId: data.callId, joined };
 			} catch (error) {
-				// The call exists by now — a message in the room, a phone ringing somewhere — and the window is about
-				// to show an error page with no way back to it. Cancelling is what ends the ring and closes what was
-				// just opened. Only a direct call can be cancelled (`VideoConf.cancel` refuses anything else), and a
-				// group conference nobody entered is collected by the empty-call sweep instead.
-				if (isDirect) {
-					try {
-						await cancelConference({ callId: data.callId });
-					} catch {
-						// Nothing better to do with it: what the user has to hear is why the join failed.
-					}
+				// A group call stays, announced in its room, and cannot be cancelled. The window goes to it unjoined,
+				// where entering it can be tried again; trying again from here would create a second one.
+				if (!isDirect) {
+					return { callId: data.callId, joined: undefined };
+				}
+
+				// A direct call is ringing someone by now, and cancelling is what stops the ring.
+				try {
+					await cancelConference({ callId: data.callId });
+				} catch {
+					// Nothing better to do with it: what the user has to hear is why the join failed.
 				}
 
 				throw error;
@@ -76,7 +79,9 @@ export const useStartConference = (rid: string) => {
 		onSuccess: ({ callId, joined }) => {
 			// Handing the join on through the cache is what stops the conference page asking the same questions
 			// again the moment it opens: the user has answered them, and is already in the call.
-			queryClient.setQueryData(videoConferenceQueryKeys.join(callId), joined);
+			if (joined) {
+				queryClient.setQueryData(videoConferenceQueryKeys.join(callId), joined);
+			}
 
 			// Replaces this screen in history, so reloading the window — or reaching it again from anywhere else —
 			// lands on the conference rather than starting a second one.
@@ -109,6 +114,22 @@ export const useStartConference = (rid: string) => {
 		 * returning empty defaults would show it anyway.
 		 */
 		error: startError ?? roomError ?? capabilitiesError ?? (noSubscription ? new Error('conference-room-unavailable') : null),
+		/**
+		 * Asks again for whatever failed, which for a start that failed is going back to the preflight. Nothing
+		 * where asking again cannot help, as with a room this user cannot see.
+		 */
+		retry:
+			startError || roomError || capabilitiesError
+				? () => {
+						resetStart();
+						if (roomError) {
+							void refetchRoom();
+						}
+						if (capabilitiesError) {
+							void refetchCapabilities();
+						}
+					}
+				: undefined,
 		/**
 		 * Whether the call is being created. This screen stays mounted while it happens — creating the conference
 		 * and joining it are two requests, and navigating away is the last thing `start` does — so the button that

@@ -38,7 +38,8 @@ The embedded provider is told the two apart (`onLeft` and `onFailed`), and `onFa
 
 | Failure | When | Offered |
 | --- | --- | --- |
-| `media-unreachable` | `video-conference.callConfig` failed, or the media server could not be connected to | Try again, Close |
+| `media-unreachable` | `video-conference.callConfig` got no answer or failed to mint a token, or the media server could not be connected to | Try again, Close |
+| `join-refused` | `callConfig` answered that the call is over, or is not the reader's | Close |
 | `calls-unavailable` | `callConfig` answered that LiveKit is not licensed or not configured | Close |
 | `connection-lost` | The call was up and disconnected, for any reason not listed below | Rejoin, Close |
 | `joined-elsewhere` | LiveKit dropped this session because the same user joined from another browser or device | Rejoin here, Close |

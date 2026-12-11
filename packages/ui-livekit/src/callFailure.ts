@@ -4,11 +4,26 @@ import { ConnectionError, ConnectionErrorReason, DisconnectReason } from 'liveki
 /** The answers that hold for everyone in the workspace, so asking again changes nothing. */
 const UNAVAILABLE_ERRORS = ['error-videoconf-livekit-not-licensed', 'error-videoconf-livekit-not-configured'];
 
+/** The answers about this call: it is over, or it is not this reader's. */
+const REFUSED_ERRORS = ['error-videoconf-invalid-call', 'error-forbidden'];
+
+const answers = (error: unknown, codes: string[]): boolean => {
+	if (typeof error !== 'object' || error === null) {
+		return false;
+	}
+
+	const given = ['error' in error ? error.error : undefined, 'errorType' in error ? error.errorType : undefined];
+
+	return given.some((code) => typeof code === 'string' && codes.includes(code));
+};
+
 /** Why the server handed over no credentials for the call. */
 export const failureForCredentialsError = (error: unknown): WindowFailure => {
-	const code = typeof error === 'object' && error !== null && 'error' in error ? error.error : undefined;
+	if (answers(error, UNAVAILABLE_ERRORS)) {
+		return WindowFailure.CallsUnavailable;
+	}
 
-	return typeof code === 'string' && UNAVAILABLE_ERRORS.includes(code) ? WindowFailure.CallsUnavailable : WindowFailure.MediaUnreachable;
+	return answers(error, REFUSED_ERRORS) ? WindowFailure.JoinRefused : WindowFailure.MediaUnreachable;
 };
 
 /** Why the call could not be connected to. Nothing for an attempt this window gave up itself. */
