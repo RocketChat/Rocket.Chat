@@ -1,7 +1,4 @@
-import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
-import statusTokens from '@rocket.chat/fuselage-tokens/dist/status.json';
-import surfaceTokens from '@rocket.chat/fuselage-tokens/dist/surface.json';
-import { Text, View, useColorScheme } from 'react-native';
+import { styled, Text, View } from '@tamagui/core';
 
 import type { CalloutContract } from './Callout.contract';
 import { Icon } from '../Icon';
@@ -15,40 +12,56 @@ const defaultIcons = {
 	danger: 'ban',
 } as const;
 
-const Callout = ({ type, title, icon, children }: CalloutProps) => {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
-	const scheme = useColorScheme();
-	const theme = scheme === 'dark' ? 'dark' : 'light';
-	const font = fontTokens[theme];
-	const surface = surfaceTokens[theme];
-	const status = statusTokens[theme];
+const CalloutFrame = styled(View, {
+	flexDirection: 'row',
+	padding: 12,
+	borderWidth: 1,
+	borderRadius: 4,
+	borderColor: '$rcx-font-secondary-info',
+	backgroundColor: '$rcx-surface-light',
 
-	const borderColors = {
-		info: status['font-on-info'],
-		success: status['font-on-success'],
-		warning: status['font-on-warning'],
-		danger: status['font-on-danger'],
-	};
+	variants: {
+		type: {
+			info: { borderColor: '$rcx-status-font-on-info' },
+			success: { borderColor: '$rcx-status-font-on-success' },
+			warning: { borderColor: '$rcx-status-font-on-warning' },
+			danger: { borderColor: '$rcx-status-font-on-danger' },
+		},
+	} as const,
+});
 
-	return (
-		<View
-			style={{
-				flexDirection: 'row',
-				padding: 12,
-				borderWidth: 1,
-				borderStyle: 'solid',
-				borderColor: type ? borderColors[type] : font.secondaryInfo,
-				borderRadius: 4,
-				backgroundColor: surface.light,
-			}}
-		>
-			<Icon name={icon ?? (type ? defaultIcons[type] : 'info-circled')} size='x20' color={type ? `status-font-on-${type}` : undefined} />
-			<View style={{ flex: 1, marginLeft: 12 }}>
-				{title ? <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '700', color: font.default }}>{title}</Text> : null}
-				{children ? <Text style={{ fontSize: 14, lineHeight: 20, color: font.default, marginTop: title ? 4 : 0 }}>{children}</Text> : null}
-			</View>
-		</View>
-	);
-};
+const CalloutBody = styled(View, {
+	flex: 1,
+	marginLeft: 12,
+});
+
+const CalloutTitle = styled(Text, {
+	fontSize: 14,
+	lineHeight: 20,
+	fontWeight: '700',
+	color: '$rcx-font-default',
+});
+
+const CalloutContent = styled(Text, {
+	fontSize: 14,
+	lineHeight: 20,
+	color: '$rcx-font-default',
+
+	variants: {
+		spaced: {
+			true: { marginTop: 4 },
+		},
+	} as const,
+});
+
+const Callout = ({ type, title, icon, children }: CalloutProps) => (
+	<CalloutFrame type={type}>
+		<Icon name={icon ?? (type ? defaultIcons[type] : 'info-circled')} size='x20' color={type ? `status-font-on-${type}` : undefined} />
+		<CalloutBody>
+			{title ? <CalloutTitle>{title}</CalloutTitle> : null}
+			{children ? <CalloutContent spaced={Boolean(title)}>{children}</CalloutContent> : null}
+		</CalloutBody>
+	</CalloutFrame>
+);
 
 export default Callout;

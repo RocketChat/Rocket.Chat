@@ -1,31 +1,19 @@
-import fontTokens from '@rocket.chat/fuselage-tokens/dist/font.json';
+import { styled, Text } from '@tamagui/core';
 import type { ReactNode } from 'react';
-import { Text, useColorScheme } from 'react-native';
 
 export type ContextualbarTitleProps = {
 	children?: ReactNode;
 };
 
-const ContextualbarTitle = ({ children }: ContextualbarTitleProps) => {
-	// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
-	const scheme = useColorScheme();
-	const font = fontTokens[scheme === 'dark' ? 'dark' : 'light'];
+const Frame = styled(Text, {
+	flexGrow: 1,
+	flexShrink: 1,
+	fontSize: 14,
+	lineHeight: 20,
+	fontWeight: '700',
+	color: '$rcx-font-default',
+});
 
-	return (
-		<Text
-			numberOfLines={1}
-			style={{
-				flexGrow: 1,
-				flexShrink: 1,
-				fontSize: 14,
-				lineHeight: 20,
-				fontWeight: '700',
-				color: font.default,
-			}}
-		>
-			{children}
-		</Text>
-	);
-};
+const ContextualbarTitle = ({ children }: ContextualbarTitleProps) => <Frame numberOfLines={1}>{children}</Frame>;
 
 export default ContextualbarTitle;
