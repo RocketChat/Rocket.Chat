@@ -10,6 +10,7 @@ const userDeactivateIdleSchema = {
 	properties: {
 		daysIdle: {
 			type: 'number',
+			minimum: 0,
 		},
 		role: {
 			type: 'string',
