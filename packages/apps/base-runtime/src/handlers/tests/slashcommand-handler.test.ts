@@ -66,6 +66,26 @@ describe('handlers > slashcommand', () => {
 		assert.match(logged, /Command was successfully executed/);
 	});
 
+	it('logs why a command failed without logging what the thrown error carries', async () => {
+		const sentinel = 'SENTINEL-command-args';
+		AppObjectRegistry.set('slashcommand:failing', {
+			...mockCommandExecutorOnly,
+			command: 'failing',
+			executor: () => Promise.reject(Object.assign(new Error('command failed'), { args: [sentinel] })),
+		});
+		const request = createMockRequest({
+			method: 'slashcommand:failing:executor',
+			params: [{ sender: { __type: 'sender' }, room: { __type: 'room' }, params: [sentinel] }],
+		});
+
+		await slashCommandHandler(request);
+
+		const logged = JSON.stringify(request.context.logger.getEntries());
+		assert.ok(!logged.includes(sentinel), 'the fields of the thrown error are not logged');
+		assert.match(logged, /Command was unsuccessful/);
+		assert.match(logged, /command failed/);
+	});
+
 	it('correctly handles execution of a slash command', async () => {
 		const mockContext = {
 			sender: { __type: 'sender' },

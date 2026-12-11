@@ -54,7 +54,7 @@ export default async function handleScheduler(request: RequestContext): Promise<
 
 		return null;
 	} catch (err) {
-		logger.error({ err, msg: 'Job processor was unsuccessful', processorId: processor.id });
+		logger.error({ msg: 'Job processor was unsuccessful', processorId: processor.id, errorMessage: err.message });
 
 		if (err instanceof JsonRpcError) {
 			return err;
