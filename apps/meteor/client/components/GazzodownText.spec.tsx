@@ -227,3 +227,21 @@ in it.`;
 		expect(screen.getByTitle('Highlighted_chosen_word')).toHaveTextContent(/^test$/i);
 	});
 });
+
+describe('GazzodownText search text', () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+		mockUseMessageListHighlights.mockReturnValue(undefined);
+	});
+
+	it('should mark regex metacharacters in the search text literally', () => {
+		render(
+			<GazzodownText searchText='('>
+				<HighlightTester text='call foo(bar) now' />
+			</GazzodownText>,
+			{ wrapper: wrapper.build() },
+		);
+
+		expect(screen.getByText('(', { selector: 'mark' })).toBeInTheDocument();
+	});
+});
