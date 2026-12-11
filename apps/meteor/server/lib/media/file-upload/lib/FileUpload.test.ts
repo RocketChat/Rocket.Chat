@@ -1,4 +1,5 @@
 import { once } from 'node:events';
+import { validateHeaderValue } from 'node:http';
 import { PassThrough, Readable } from 'node:stream';
 import { text } from 'node:stream/consumers';
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
@@ -400,7 +401,7 @@ describe('FileUpload', () => {
 			expect(await body).to.equal('data');
 			expect(res.statusCode).to.equal(206);
 			expect(Object.fromEntries(headers)).to.deep.equal({
-				'content-disposition': 'inline; filename="Audio%20record.mp3"',
+				'content-disposition': `inline; filename="Audio record.mp3"; filename*=UTF-8''Audio%20record.mp3`,
 				'accept-ranges': 'bytes',
 				'content-length': '4',
 				'content-range': 'bytes 2-5/720467',
@@ -418,9 +419,40 @@ describe('FileUpload', () => {
 			expect(request.get.firstCall.args[1]).to.deep.equal({ headers: {} });
 			expect(await body).to.equal('data');
 			expect(res.statusCode).to.equal(200);
-			expect(headers.get('content-disposition')).to.equal('attachment; filename="audio.mp3"');
+			expect(headers.get('content-disposition')).to.equal(`attachment; filename="audio.mp3"; filename*=UTF-8''audio.mp3`);
 			expect(headers.get('accept-ranges')).to.equal('bytes');
 			expect(headers.get('content-length')).to.equal('4');
+		});
+
+		const fileNames: Record<string, [fallback: string, encoded: string]> = {
+			'report.pdf': ['report.pdf', 'report.pdf'],
+			'My report.pdf': ['My report.pdf', 'My%20report.pdf'],
+			'रिपोर्ट "final" #2.pdf': [
+				'_______ _final_ #2.pdf',
+				'%E0%A4%B0%E0%A4%BF%E0%A4%AA%E0%A5%8B%E0%A4%B0%E0%A5%8D%E0%A4%9F%20%22final%22%20%232.pdf',
+			],
+			'report(final).pdf': ['report(final).pdf', 'report%28final%29.pdf'],
+			"John's report.pdf": ["John's report.pdf", 'John%27s%20report.pdf'],
+			'report*final.pdf': ['report*final.pdf', 'report%2Afinal.pdf'],
+			'100% off %41.pdf': ['100% off %41.pdf', '100%25%20off%20%2541.pdf'],
+			'say "hi" C:\\temp.pdf': ['say _hi_ C:_temp.pdf', 'say%20%22hi%22%20C%3A%5Ctemp.pdf'],
+			'report\r\nSet-Cookie: a=b.pdf': ['report__Set-Cookie: a=b.pdf', 'report%0D%0ASet-Cookie%3A%20a%3Db.pdf'],
+			'😀.pdf': ['_.pdf', '%F0%9F%98%80.pdf'],
+		};
+
+		Object.entries(fileNames).forEach(([fileName, [fallback, encoded]]) => {
+			it(`should send an ASCII fallback and the RFC 8187 encoded name for ${JSON.stringify(fileName)}`, async () => {
+				const request = createUpstream(200, { 'content-length': '4' }, 'data');
+				const { res, headers, body } = createResponse();
+
+				FileUpload.proxyFile(fileName, fileUrl, true, request, { headers: {} } as any, res);
+				await body;
+
+				const contentDisposition = `attachment; filename="${fallback}"; filename*=UTF-8''${encoded}`;
+				expect(headers.get('content-disposition')).to.equal(contentDisposition);
+				expect(() => validateHeaderValue('content-disposition', contentDisposition)).to.not.throw();
+				expect(decodeURIComponent(encoded)).to.equal(fileName);
+			});
 		});
 
 		it('should answer an unsatisfiable range with 416 and the file size', async () => {
