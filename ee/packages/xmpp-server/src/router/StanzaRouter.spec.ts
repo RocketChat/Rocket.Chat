@@ -20,6 +20,7 @@ const silentLogger: Logger = {
 const parseStanza = (xmlString: string): Element => parse(xmlString) as unknown as Element;
 
 const NS_CHATSTATES = 'http://jabber.org/protocol/chatstates';
+const NS_STANZAS = 'urn:ietf:params:xml:ns:xmpp-stanzas';
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -30,14 +31,21 @@ const setup = (delegates?: XMPPServerDelegates) => {
 	// What reached chat-states R8 and each event, in the order they did
 	const sequence: string[] = [];
 	const received: ReceivedMessage[] = [];
-	(['message.received', 'message.chatState', 'presence.received', 'presence.subscriptionRequest', 'presence.probe'] as const).forEach(
-		(type) => {
-			events.on(type, (e) => {
-				captured[type] = e;
-				sequence.push(type);
-			});
-		},
-	);
+	(
+		[
+			'message.received',
+			'message.chatState',
+			'presence.received',
+			'presence.subscriptionRequest',
+			'presence.probe',
+			'presence.error',
+		] as const
+	).forEach((type) => {
+		events.on(type, (e) => {
+			captured[type] = e;
+			sequence.push(type);
+		});
+	});
 
 	const router = new StanzaRouter({
 		config: resolveConfig({ domain: 'rc.tld', requireTls: false, logger: silentLogger, delegates }),
@@ -142,6 +150,32 @@ describe('StanzaRouter', () => {
 		const { router, captured } = setup();
 		router.dispatch(parseStanza("<presence from='a@x.tld' to='b@rc.tld' type='subscribe'/>"));
 		expect(captured['presence.subscriptionRequest']).toEqual({ from: 'a@x.tld', to: 'b@rc.tld' });
+	});
+
+	it("puts a probe's id on presence.probe, and none when the probe has none (R15)", () => {
+		const { router, captured } = setup();
+
+		router.dispatch(parseStanza("<presence from='a@x.tld/pc' to='b@rc.tld' type='probe' id='p1'/>"));
+		expect(captured['presence.probe']).toEqual({ from: 'a@x.tld/pc', to: 'b@rc.tld', id: 'p1' });
+
+		router.dispatch(parseStanza("<presence from='a@x.tld' to='b@rc.tld/pc' type='probe'/>"));
+		expect(captured['presence.probe']).toEqual({ from: 'a@x.tld', to: 'b@rc.tld/pc' });
+	});
+
+	it('emits presence.error for an error presence, with its condition, never presence.received (R3)', () => {
+		const { router, captured, sequence } = setup();
+
+		router.dispatch(
+			parseStanza(
+				`<presence from='a@x.tld' to='b@rc.tld' type='error'><error type='cancel'><remote-server-not-found xmlns='${NS_STANZAS}'/><text xmlns='${NS_STANZAS}'>gone</text></error></presence>`,
+			),
+		);
+		expect(captured['presence.error']).toMatchObject({ from: 'a@x.tld', to: 'b@rc.tld', condition: 'remote-server-not-found' });
+
+		router.dispatch(parseStanza("<presence from='a@x.tld/pc' to='b@rc.tld' type='error'/>"));
+		expect(captured['presence.error']).toMatchObject({ from: 'a@x.tld/pc', to: 'b@rc.tld', condition: 'undefined-condition' });
+
+		expect(sequence).toEqual(['presence.error', 'presence.error']);
 	});
 
 	it('replies to XEP-0199 ping with an empty result', () => {

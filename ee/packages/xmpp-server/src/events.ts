@@ -58,7 +58,9 @@ export type XMPPServerEventMap = {
 	'presence.subscriptionRequest': { from: string; to: string };
 	'presence.subscribed': { from: string; to: string };
 	'presence.unsubscribed': { from: string; to: string };
-	'presence.probe': { from: string; to: string };
+	'presence.probe': { from: string; to: string; id?: string };
+	/** `condition` is the RFC 6120 defined condition the error carries. */
+	'presence.error': { from: string; to: string; condition: string; raw: Element };
 
 	'muc.occupantJoined': { roomId: string; nick: string; jid: string; role: string };
 	'muc.occupantLeft': { roomId: string; nick: string; jid: string; reason?: 'left' | 'kicked' };

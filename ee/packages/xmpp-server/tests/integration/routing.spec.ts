@@ -1,10 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import type Element from 'ltx/lib/Element';
+
 import { XMPPServer } from '../../src/XMPPServer';
-import type { IncomingChatMessage } from '../../src/events';
+import type { IncomingChatMessage, IncomingChatState, IncomingPresence, XMPPServerEventMap } from '../../src/events';
 import type { Logger } from '../../src/logger';
 import type { XmppDnsResolver } from '../../src/s2s/dnsResolver';
+import { xml } from '../../src/xml/build';
 
 jest.setTimeout(30000);
 
@@ -96,5 +99,34 @@ describe('Routing integration: message + presence over S2S', () => {
 
 		const request = await waitFor(() => requests.find((r) => r.from === 'alice@a.localhost'));
 		expect(request.to).toBe('bob@b.localhost');
+	});
+
+	it('delivers a DM chat state as a message.chatState event on the peer (chat-states R1, R4)', async () => {
+		const states: IncomingChatState[] = [];
+		serverB.on('message.chatState', (state) => states.push(state));
+
+		await serverA.reportActivity({ kind: 'dm', userJid: 'alice@a.localhost', partnerJid: 'bob@b.localhost', typing: true });
+
+		const state = await waitFor(() => states.find((s) => s.from === 'alice@a.localhost'));
+		expect(state).toMatchObject({ to: 'bob@b.localhost', chatState: 'composing' });
+	});
+
+	it("carries a probe's id to presence.probe, and back on the presence that answers it (chat-states R15)", async () => {
+		const probes: XMPPServerEventMap['presence.probe'][] = [];
+		serverB.on('presence.probe', (probe) => probes.push(probe));
+		const answers: IncomingPresence[] = [];
+		serverA.on('presence.received', (presence) => answers.push(presence));
+
+		// probePresence gives a probe no id, as no requirement asks ours to carry one
+		const sendRaw = (serverA as unknown as { send: (stanza: Element) => Promise<void> }).send.bind(serverA);
+		await sendRaw(xml('presence', { from: 'alice@a.localhost', to: 'bob@b.localhost', type: 'probe', id: 'probe-1' }));
+
+		const probe = await waitFor(() => probes.find((p) => p.id === 'probe-1'));
+		expect(probe).toEqual({ from: 'alice@a.localhost', to: 'bob@b.localhost', id: 'probe-1' });
+
+		await serverB.sendPresence({ from: probe.to, to: probe.from, availability: 'unavailable', id: probe.id });
+
+		const answer = await waitFor(() => answers.find((p) => p.raw.attrs.id === 'probe-1'));
+		expect(answer).toMatchObject({ from: 'bob@b.localhost', to: 'alice@a.localhost', availability: 'unavailable' });
 	});
 });

@@ -9,7 +9,7 @@ import type { XMPPServerDelegates } from './config';
 import type { Logger } from './logger';
 import { capsNodeOf, localUserCapsVer } from './xml/caps';
 import { parseChatState } from './xml/chatStates';
-import { NS_CHATSTATES, NS_CORRECT, NS_DISCO_INFO, NS_MUC } from './xml/namespaces';
+import { NS_CAPS, NS_CHATSTATES, NS_CORRECT, NS_DISCO_INFO, NS_MUC } from './xml/namespaces';
 
 const silentLogger: Logger = {
 	debug: () => undefined,
@@ -536,5 +536,74 @@ describe('XMPPServer chat states in remote rooms', () => {
 			]);
 			await server.stop();
 		});
+	});
+});
+
+describe('XMPPServer caps on presence', () => {
+	const ALICE = 'alice@a.localhost';
+	const BOB = 'bob@b.localhost';
+	const answeringUserDisco: XMPPServerDelegates = { authorizeUserDisco: async () => true };
+
+	const capsOf = (stanza: Element) => stanza.getChild('c', NS_CAPS)?.attrs;
+	const presence = (availability: 'available' | 'unavailable', id?: string) => ({ from: ALICE, to: BOB, availability, id });
+
+	it('puts caps on presence only once authorizeUserDisco is set (R13)', async () => {
+		const without = await startCapturing({ delegates: { authorizeMucJoin: async () => ({ allow: true }) } });
+		await without.server.sendPresence(presence('available'));
+		await without.server.sendPresence(presence('unavailable'));
+		expect(without.sent.map(capsOf)).toEqual([undefined, undefined]);
+		await without.server.stop();
+
+		const { server, sent } = await startCapturing({ delegates: answeringUserDisco });
+		await server.sendPresence({ ...presence('available'), show: 'away', status: 'at lunch' });
+		await server.sendPresence(presence('unavailable'));
+
+		const caps = `<c xmlns="${NS_CAPS}" hash="sha-1" node="https://rocket.chat" ver="${localUserCapsVer(true)}"/>`;
+		expect(sent.map((stanza) => stanza.toString())).toEqual([
+			`<presence from="${ALICE}" to="${BOB}"><show>away</show><status>at lunch</status>${caps}</presence>`,
+			`<presence from="${ALICE}" to="${BOB}" type="unavailable">${caps}</presence>`,
+		]);
+		await server.stop();
+	});
+
+	it('puts the ver of the current features on presence as chat states are turned on and off at runtime (R13)', async () => {
+		const { server, sent } = await startCapturing({ chatStatesEnabled: false, delegates: answeringUserDisco });
+
+		await server.sendPresence(presence('available'));
+		server.setChatStatesEnabled(true);
+		await server.sendPresence(presence('available'));
+		server.setChatStatesEnabled(false);
+		await server.sendPresence(presence('unavailable'));
+
+		expect(sent.map((stanza) => capsOf(stanza)?.ver)).toEqual([localUserCapsVer(false), localUserCapsVer(true), localUserCapsVer(false)]);
+		await server.stop();
+	});
+
+	it('puts no caps on subscription presence (R13)', async () => {
+		const { server, sent } = await startCapturing({ delegates: answeringUserDisco });
+
+		for (const type of ['subscribe', 'subscribed', 'unsubscribe', 'unsubscribed'] as const) {
+			await server.sendSubscription({ from: ALICE, to: BOB, type });
+		}
+
+		expect(sent.map((stanza) => stanza.toString())).toEqual([
+			`<presence from="${ALICE}" to="${BOB}" type="subscribe"/>`,
+			`<presence from="${ALICE}" to="${BOB}" type="subscribed"/>`,
+			`<presence from="${ALICE}" to="${BOB}" type="unsubscribe"/>`,
+			`<presence from="${ALICE}" to="${BOB}" type="unsubscribed"/>`,
+		]);
+		await server.stop();
+	});
+
+	it('carries the id of the probe a presence answers, and none when given none (R15)', async () => {
+		const { server, sent } = await startCapturing({ delegates: answeringUserDisco });
+
+		await server.sendPresence(presence('unavailable', 'probe-1'));
+		await server.sendSubscription({ from: ALICE, to: BOB, type: 'unsubscribed', id: 'probe-2' });
+		await server.sendPresence(presence('unavailable'));
+		await server.sendSubscription({ from: ALICE, to: BOB, type: 'unsubscribed' });
+
+		expect(sent.map((stanza) => stanza.attrs.id ?? null)).toEqual(['probe-1', 'probe-2', null, null]);
+		await server.stop();
 	});
 });

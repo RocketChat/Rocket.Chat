@@ -110,7 +110,13 @@ export class StanzaRouter {
 		}
 
 		if (stanza.attrs.type === 'probe') {
-			return this.deps.events.emit('presence.probe', { from, to });
+			return this.deps.events.emit('presence.probe', { from, to, id: stanza.attrs.id });
+		}
+
+		if (stanza.attrs.type === 'error') {
+			// RFC 6120 §8.3.2: the defined condition is the error's first child
+			const condition = stanza.getChild('error')?.getChildElements()[0]?.name ?? 'undefined-condition';
+			return this.deps.events.emit('presence.error', { from, to, condition, raw: stanza });
 		}
 
 		const presence = parseAvailabilityPresence(stanza);

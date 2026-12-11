@@ -19,6 +19,7 @@ import { S2SManager } from './s2s/S2SManager';
 import type { XmppDnsResolver } from './s2s/dnsResolver';
 import { resolveXmppServer } from './s2s/dnsResolver';
 import { xml } from './xml/build';
+import { buildCaps, localUserCapsVer } from './xml/caps';
 import { buildChatState } from './xml/chatStates';
 import type { ChatState } from './xml/chatStates';
 import { buildReplace } from './xml/correction';
@@ -35,6 +36,8 @@ export type SendPresenceParams = {
 	availability: 'available' | 'unavailable';
 	show?: 'away' | 'chat' | 'dnd' | 'xa';
 	status?: string;
+	/** The id of the probe this presence answers (chat-states R15). */
+	id?: string;
 };
 export type SubscriptionType = 'subscribe' | 'subscribed' | 'unsubscribe' | 'unsubscribed';
 /** A report of a local user's activity in a DM, a hosted room or a remote room, with or without typing. */
@@ -204,17 +207,25 @@ export class XMPPServer {
 		await this.send(message);
 	}
 
+	/**
+	 * Sends a local user's availability. It carries their caps, with the current ver, only once
+	 * `authorizeUserDisco` is set, since without it no peer could read the node they name (chat-states R13).
+	 */
 	async sendPresence(params: SendPresenceParams): Promise<void> {
 		const presence = xml('presence', {
 			from: params.from,
 			to: params.to,
 			type: params.availability === 'unavailable' ? 'unavailable' : undefined,
+			id: params.id,
 		});
 		if (params.show) {
 			presence.cnode(xml('show', {}, params.show));
 		}
 		if (params.status) {
 			presence.cnode(xml('status', {}, params.status));
+		}
+		if (this.config.delegates.authorizeUserDisco) {
+			presence.cnode(buildCaps(localUserCapsVer(this.chatStatesEnabled)));
 		}
 		await this.send(presence);
 	}
@@ -223,8 +234,9 @@ export class XMPPServer {
 		await this.send(xml('presence', { from: params.from, to: params.to, type: 'probe' }));
 	}
 
-	async sendSubscription(params: { from: string; to: string; type: SubscriptionType }): Promise<void> {
-		await this.send(xml('presence', { from: params.from, to: params.to, type: params.type }));
+	/** Sends subscription presence, which never carries caps (chat-states R13); `id` is that of the probe it answers (chat-states R15). */
+	async sendSubscription(params: { from: string; to: string; type: SubscriptionType; id?: string }): Promise<void> {
+		await this.send(xml('presence', { from: params.from, to: params.to, type: params.type, id: params.id }));
 	}
 
 	// --- Hosted MUC ---
