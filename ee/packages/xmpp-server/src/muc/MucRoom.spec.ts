@@ -329,14 +329,19 @@ describe('MucRoom', () => {
 		const { room, sent, events } = setup();
 		await room.handleJoin(join('alice@remote.tld/pc', 'alice'));
 		room.addLocalOccupant({ nick: 'carol', realJid: 'carol@rc.tld' });
+		await room.handleJoin(join('bob@remote.tld/pc', 'bob'));
 		sent.length = 0;
 		events.length = 0;
 
 		room.destroy();
-		expect(sent).toHaveLength(1);
-		expect(sent[0].attrs).toMatchObject({ from: `${ROOM}/alice`, to: 'alice@remote.tld/pc', type: 'unavailable' });
-		expect(sent[0].getChild('x')?.getChild('destroy')).toBeDefined();
-		expect(sent[0].getChild('x')?.getChild('item')?.attrs).toMatchObject({ affiliation: 'none', role: 'none' });
+		expect(sent.map((s) => s.attrs)).toEqual([
+			expect.objectContaining({ from: `${ROOM}/alice`, to: 'alice@remote.tld/pc', type: 'unavailable' }),
+			expect.objectContaining({ from: `${ROOM}/bob`, to: 'bob@remote.tld/pc', type: 'unavailable' }),
+		]);
+		for (const presence of sent) {
+			expect(presence.getChild('x')?.getChild('destroy')).toBeDefined();
+			expect(presence.getChild('x')?.getChild('item')?.attrs).toMatchObject({ affiliation: 'none', role: 'none' });
+		}
 		expect(room.listOccupants()).toEqual([]);
 		expect(events).toEqual([]);
 	});
