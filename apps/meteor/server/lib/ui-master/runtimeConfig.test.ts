@@ -8,6 +8,7 @@ describe('runtimeConfig', () => {
 	let runtimeConfig: typeof import('./runtimeConfig');
 	let httpApp: RootApp;
 	let cspEnabled = false;
+	let inheritedConfig: unknown;
 
 	const config = {
 		ROOT_URL: 'http://localhost:3000/chat',
@@ -15,6 +16,7 @@ describe('runtimeConfig', () => {
 	};
 
 	before(async () => {
+		inheritedConfig = (globalThis as { __meteor_runtime_config__?: unknown }).__meteor_runtime_config__;
 		Object.assign(globalThis, { __meteor_runtime_config__: config });
 		httpApp = createRootApp();
 		httpApp.notFound((c) => c.text('fallback', 404));
@@ -27,7 +29,10 @@ describe('runtimeConfig', () => {
 		runtimeConfig = await import('./runtimeConfig');
 	});
 
-	after(() => mock.restoreAll());
+	after(() => {
+		mock.restoreAll();
+		Object.assign(globalThis, { __meteor_runtime_config__: inheritedConfig });
+	});
 
 	beforeEach(() => {
 		cspEnabled = false;

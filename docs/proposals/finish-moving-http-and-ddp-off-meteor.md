@@ -34,8 +34,8 @@ and changing it is a decision of its own, with the reverse proxies and clients t
 ### 3. Serve the client page, runtime config and `public/`
 
 Done, as [serve-client-without-meteor-webapp.md](serve-client-without-meteor-webapp.md) proposed: Meteor no longer
-builds a client program, and the client version published to `meteor_autoupdate_clientVersions` comes from the Vite
-manifest.
+builds a client program, and the client version published to `meteor_autoupdate_clientVersions` is a hash of the Vite
+manifest and the server's release, or `AUTOUPDATE_VERSION` when set.
 
 ### 4. Retire Meteor's DDP server
 

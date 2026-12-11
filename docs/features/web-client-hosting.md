@@ -10,7 +10,7 @@ copies:
 
 - `vite/dist/.vite/manifest.json` to `private/vite-manifest.json`, which the server reads;
 - the livechat widget from `packages/livechat/dist`, without its source maps, to `_public/livechat`, and its page to
-  `private/livechat/index.html`. `yarn dev` copies it too.
+  `private/livechat/index.html`. `yarn dev` copies it too, unless `RC_SERVER_URL` is set.
 
 `yarn build:ci` runs it before `meteor build`, so both end up in the server bundle. After `meteor build`, it copies
 `_public/` (following its symlinks into `node_modules`) and `vite/dist/bundle` to `bundle/programs/client`. The client's
@@ -18,7 +18,7 @@ static files live in `_public/`, which Meteor doesn't ship (`.meteorignore`). Th
 `bundle/programs/client` in a build, and from `_public/` under `yarn dev` (see [HTTP server](http-server.md#client-files)). The Docker images strip the source maps from that directory.
 
 Meteor builds only the server program: `METEOR_FORCE_EXCLUDE_ARCHS=web.browser,web.browser.legacy` skips its client
-programs. The root app renders the page (`server/lib/ui-master/page.ts`) for any `GET` or `HEAD` no route answered,
+programs. The root app renders the page (`server/lib/ui-master/page.ts`) for a `GET` or `HEAD` no route answered,
 under the path prefix. It holds:
 
 - the head and body injections of `server/lib/ui-master` (title, metas, favicons, theme variables, custom CSS and the
@@ -29,7 +29,7 @@ under the path prefix. It holds:
 
 The new-version notice compares that version with the one the server publishes to `meteor_autoupdate_clientVersions`.
 The server names its client build by the Vite manifest and its release, or by `AUTOUPDATE_VERSION` when set, and in
-production publishes it 2 to 10 minutes after it starts, so the pages still on the previous build don't all reload at
+production publishes it 2 to 9 minutes after it starts, so the pages still on the previous build don't all reload at
 once.
 
 At startup `server/lib/ui-master/clientEntry.ts` reads the manifest and adds to the page the client's stylesheets, a

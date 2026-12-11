@@ -12,8 +12,10 @@ type PageRoute = (c: Context<{ Bindings: HttpBindings }>) => Response | undefine
 describe('page', () => {
 	let page: typeof import('./page');
 	let server: http.Server;
+	let inheritedConfig: unknown;
 
 	before(async () => {
+		inheritedConfig = (globalThis as { __meteor_runtime_config__?: unknown }).__meteor_runtime_config__;
 		Object.assign(globalThis, { __meteor_runtime_config__: { ROOT_URL_PATH_PREFIX: '/chat' } });
 		let pageRoute: PageRoute = () => undefined;
 		const httpApp = createRootApp();
@@ -39,6 +41,7 @@ describe('page', () => {
 
 	after(() => {
 		server.close();
+		Object.assign(globalThis, { __meteor_runtime_config__: inheritedConfig });
 	});
 
 	const request = (target: string, { method = 'GET', cookie }: { method?: string; cookie?: string } = {}) =>

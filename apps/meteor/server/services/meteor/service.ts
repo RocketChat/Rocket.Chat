@@ -139,7 +139,7 @@ export class MeteorService extends ServiceClassInternal implements IMeteor {
 		}
 	}
 
-	// Pages still running the previous build learn of this one at a random point within 2 to 10 minutes, so they don't all reload at once.
+	// Pages still running the previous build learn of this one at a random point 2 to 9 minutes after start, so they don't all reload at once.
 	override async started(): Promise<void> {
 		const version = getClientVersion();
 		const delay = process.env.NODE_ENV === 'production' ? (Math.floor(Math.random() * 8) + 2) * 60_000 : 0;
