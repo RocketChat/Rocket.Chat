@@ -87,8 +87,11 @@ const INBOUND_EVENTS = [
 	'muc.remoteSessionLost',
 ] as const satisfies readonly (keyof XMPPServerEventMap)[];
 
-/** Called when an inbound event starts being handled; the returned callback is called once it settles. */
-export type InboundHandlerObserver = (event: keyof XMPPServerEventMap) => (outcome: 'ok' | 'error') => void;
+/** An event the service handles detached: one the protocol core decoded, or a local user's activity in a room. */
+type HandledEvent = keyof XMPPServerEventMap | 'room.user-activity';
+
+/** Called when an event starts being handled; the returned callback is called once it settles. */
+export type InboundHandlerObserver = (event: HandledEvent) => (outcome: 'ok' | 'error') => void;
 
 export type XMPPServerServiceOptions = {
 	/** When false, inbound traffic is decoded and counted but never reaches Rocket.Chat. Default true. */
@@ -124,6 +127,11 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 	private messageIdSecret = '';
 
+	/** The latest activity report of each local user in each room, so that one overtaken by a later report is dropped. */
+	private readonly latestActivityReport = new Map<string, number>();
+
+	private activityReports = 0;
+
 	private reconfiguring: Promise<void> = Promise.resolve();
 
 	private recheck: NodeJS.Timeout | undefined;
@@ -143,6 +151,12 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 				return;
 			}
 			await this.broadcastLocalPresence(user);
+		});
+
+		this.onEvent('room.user-activity', async (activity): Promise<void> => {
+			if (this.server) {
+				this.track('room.user-activity', this.sendLocalActivity(activity), "Failed to send a local user's chat state");
+			}
 		});
 
 		this.onEvent('watch.settings', async ({ setting }): Promise<void> => {
@@ -237,6 +251,7 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 		if (this.server?.isRunning && this.fingerprint === fingerprint) {
 			this.presenceEnabled = config.presenceEnabled;
+			this.server.setChatStatesEnabled(config.chatStatesEnabled);
 			this.logger.debug('XMPP server configuration updated (no restart required)');
 			return;
 		}
@@ -324,6 +339,65 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 						body: message.msg,
 						...stanza,
 					});
+				}
+				break;
+		}
+	}
+
+	/** Sends the chat state a local user's typing, or its end, calls for in an XMPP room (chat-states R1, R7, R16). */
+	private async sendLocalActivity({ rid, uid, activities }: { rid: string; uid: string; activities: string[] }): Promise<void> {
+		const key = `${rid}\0${uid}`;
+		const report = ++this.activityReports;
+		this.latestActivityReport.set(key, report);
+		try {
+			await this.sendActivityReport({ rid, uid, activities }, () => this.latestActivityReport.get(key) === report);
+		} finally {
+			if (this.latestActivityReport.get(key) === report) {
+				this.latestActivityReport.delete(key);
+			}
+		}
+	}
+
+	/** Each report carries the user's whole activity in the room, so one a later report overtook while it was read is dropped (R1, R16). */
+	private async sendActivityReport(
+		{ rid, uid, activities }: { rid: string; uid: string; activities: string[] },
+		isLatest: () => boolean,
+	): Promise<void> {
+		// Every room of the workspace reports typing: one that is not an XMPP room must cost no more than this read
+		const room = await Rooms.findOneById(rid, { projection: { xmppFederation: 1, uids: 1 } });
+		if (!room || !isRoomXMPPFederated(room)) {
+			return;
+		}
+		// Any user may report typing in any room they name: a DM partner sees only the other member's (R1)
+		if (room.xmppFederation.role === 'dm' && !room.uids?.includes(uid)) {
+			return;
+		}
+		const user = await Users.findOneById(uid, { projection: { username: 1, federated: 1, xmppFederation: 1 } });
+		if (!user?.username || isUserXMPPFederated(user) || !isLatest()) {
+			return;
+		}
+		const { server } = this;
+		const localJid = this.addressOf(user);
+		if (!server || !localJid) {
+			return;
+		}
+
+		const typing = activities.includes('user-typing');
+		const federation = room.xmppFederation;
+		switch (federation.role) {
+			case 'dm':
+				if (federation.with) {
+					await server.reportActivity({ kind: 'dm', userJid: localJid, partnerJid: federation.with, typing });
+				}
+				break;
+			case 'host-muc':
+				if (federation.muc) {
+					await server.reportActivity({ kind: 'host-muc', roomId: coreRoomIdOf(federation.muc), nick: user.username, typing });
+				}
+				break;
+			case 'remote-muc':
+				if (federation.muc) {
+					await server.reportActivity({ kind: 'remote-muc', localJid, roomJid: federation.muc, typing });
 				}
 				break;
 		}
@@ -608,11 +682,13 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			mucSubdomain: config.mucSubdomain,
 			...(tlsProvided ? { requireTls: true, tls: { cert: config.tlsCert, key: config.tlsKey } } : { requireTls: false }),
 			allowedDomains: config.domainAllowList,
+			chatStatesEnabled: config.chatStatesEnabled,
 			// Decode-only mode must not read the database
 			...(this.forwardToRocketChat && {
 				delegates: {
 					authorizeMucJoin: (params) =>
 						this.authorizeMucJoin(normalizeDomain(`${config.mucSubdomain || XMPP_SERVER_DEFAULTS.mucSubdomain}.${config.domain}`), params),
+					authorizeUserDisco: (params) => this.authorizeUserDisco(params),
 				},
 			}),
 			logger: toCoreLogger(this.logger),
@@ -661,6 +737,13 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 			return { allow: false, reason: 'members-only' };
 		}
 		return { allow: true };
+	}
+
+	/** A local user's disco#info is answered only to the partners of their XMPP DMs (chat-states R6). */
+	private async authorizeUserDisco({ userJid, requesterJid }: { userJid: string; requesterJid: string }): Promise<boolean> {
+		const user = await this.findLocalUser(userJid);
+		const dm = user && (await Rooms.findOneXMPPDirectMessageByUserIdAndRemoteJid(user._id, requesterJid, { projection: { _id: 1 } }));
+		return !!dm;
 	}
 
 	private attachHandlers(server: XMPPServer, _config: XMPPServerConfiguration): void {
@@ -713,8 +796,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		});
 	}
 
-	/** Handlers run detached from the stanza that triggered them; failures are logged, never thrown back into the stream. */
-	private track(event: keyof XMPPServerEventMap, handling: Promise<void>, failureMessage: string): void {
+	/** Handlers run detached from the stanza or broker event that triggered them; failures are logged, never thrown back into the stream. */
+	private track(event: HandledEvent, handling: Promise<void>, failureMessage: string): void {
 		const settle = this.observeHandler?.(event);
 		handling.then(
 			() => settle?.('ok'),

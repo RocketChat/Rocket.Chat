@@ -8,7 +8,7 @@ import type { Client } from '@xmpp/client';
 import type { Cleanup } from './cleanup';
 import { DUPLICATE_SETTLE_MS, config, uniqueSuffix } from './config';
 import { isMucSelfPresence, isPresenceFrom } from './predicates';
-import type { Predicate } from './predicates';
+import type { ChatState, Predicate } from './predicates';
 import { NS } from './stanza';
 import type { Stanza } from './stanza';
 
@@ -154,6 +154,11 @@ export class XmppUser {
 		return this.send(xml('message', { to, type: 'chat', id: id ?? undefined }, xml('body', {}, body), ...replaceChild(replaces)));
 	}
 
+	/** Sends a chat state alone (XEP-0085), as a client does while its user types. */
+	sendChatState(to: string, state: ChatState): Promise<void> {
+		return this.send(xml('message', { to, type: 'chat' }, xml(state, { xmlns: NS.chatStates })));
+	}
+
 	sendPresence({ to, type, show }: { to?: string; type?: string; show?: string } = {}): Promise<void> {
 		return this.send(xml('presence', { to, type }, ...(show ? [xml('show', {}, show)] : [])));
 	}
@@ -237,6 +242,11 @@ export class XmppUser {
 		);
 	}
 
+	/** Sends a chat state alone to every occupant of a room (XEP-0085 §5.5). */
+	sendGroupchatChatState(roomJid: string, state: ChatState): Promise<void> {
+		return this.send(xml('message', { to: roomJid, type: 'groupchat' }, xml(state, { xmlns: NS.chatStates })));
+	}
+
 	/** Removes the account; the server then closes the stream, so this never calls stop(). */
 	async unregister(): Promise<void> {
 		if (this.xmpp.status !== 'online') {
@@ -264,7 +274,7 @@ export class StanzaError extends Error {
 	readonly stanza: Stanza;
 
 	constructor(stanza: Stanza) {
-		const condition = stanza.getChild('error')?.children.find((child): child is Stanza => typeof child !== 'string')?.name;
+		const condition = stanza.getChild('error')?.children.find((child: Stanza | string): child is Stanza => typeof child !== 'string')?.name;
 		super(`stanza error: ${condition ?? 'unknown'}`);
 		this.condition = condition;
 		this.stanza = stanza;
