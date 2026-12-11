@@ -204,11 +204,40 @@ describe('AppSlashCommandManager', () => {
 
 		const commands = (ascm as any).providedCommands.get('testing') as Map<string, AppSlashCommand>;
 		assert.strictEqual(commands.size, 1);
-		assert.strictEqual(commands.get('kept-cmd'), kept);
-		assert.strictEqual(kept.slashCommand, reprovided);
-		assert.strictEqual(kept.isRegistered, true);
+		assert.notStrictEqual(commands.get('kept-cmd'), kept);
+		assert.strictEqual(commands.get('kept-cmd').slashCommand, reprovided);
+		assert.strictEqual(commands.get('kept-cmd').isFromFinishedInitialization, false);
 		assert.strictEqual((ascm as any).touchedCommandsToApps.get('kept-cmd'), 'testing');
 		assert.deepStrictEqual((ascm as any).appsTouchedCommands.get('testing'), ['kept-cmd']);
+	});
+
+	it('addCommand rejects providing a kept command twice in the same initialization', async () => {
+		setupMocks();
+		const ascm = new AppSlashCommandManager(mockManager);
+
+		await ascm.addCommand('testing', TestData.getSlashCommand('kept-cmd'));
+		await ascm.registerCommands('testing');
+		await ascm.addCommand('testing', TestData.getSlashCommand('kept-cmd'));
+
+		await assert.rejects(() => ascm.addCommand('testing', TestData.getSlashCommand('kept-cmd')), {
+			name: 'CommandAlreadyExists',
+			message: 'The command "kept-cmd" already exists in the system.',
+		});
+	});
+
+	it('addCommand re-registers a kept command the app disabled before it was registered', async () => {
+		setupMocks();
+		const ascm = new AppSlashCommandManager(mockManager);
+		const bridge = mockBridges.getCommandBridge();
+
+		// The app disables its own command during initialize, so registerCommands skips it
+		await ascm.addCommand('testing', TestData.getSlashCommand('kept-cmd'));
+		await ascm.disableCommand('testing', 'kept-cmd');
+		await ascm.registerCommands('testing');
+		assert.strictEqual(bridge.commands.has('kept-cmd'), false);
+		assert.strictEqual((ascm as any).providedCommands.get('testing').get('kept-cmd').isRegistered, false);
+
+		await assert.doesNotReject(() => ascm.addCommand('testing', TestData.getSlashCommand('kept-cmd')));
 	});
 
 	it('addCommand still rejects other apps and system commands after re-registration', async () => {

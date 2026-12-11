@@ -111,17 +111,10 @@ export class AppSlashCommandManager {
 			throw new CommandHasAlreadyBeenTouchedError(command.command);
 		}
 
-		// This app is providing a command it already registered, which is not a conflict.
-		const existing = this.providedCommands.get(appId)?.get(command.command);
-		if (existing?.isRegistered) {
-			existing.app = this.manager.getOneById(appId) ?? existing.app;
-			existing.slashCommand = command;
-			this.setAsTouched(appId, command.command);
-			return;
-		}
+		const isProvidedAgain = this.providedCommands.get(appId)?.get(command.command)?.isFromFinishedInitialization;
 
 		// Verify the command doesn't exist already
-		if ((await this.bridge.doDoesCommandExist(command.command, appId)) || this.isAlreadyDefined(command.command)) {
+		if (!isProvidedAgain && ((await this.bridge.doDoesCommandExist(command.command, appId)) || this.isAlreadyDefined(command.command))) {
 			throw new CommandAlreadyExistsError(command.command);
 		}
 
@@ -276,6 +269,7 @@ export class AppSlashCommandManager {
 
 		const commands = this.providedCommands.get(appId);
 		for (const [, appSlashCommand] of commands) {
+			appSlashCommand.isFromFinishedInitialization = true;
 			if (appSlashCommand.isDisabled) {
 				continue;
 			}
