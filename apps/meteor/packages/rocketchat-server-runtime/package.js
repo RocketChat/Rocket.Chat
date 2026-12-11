@@ -21,8 +21,6 @@ const serverPackages = [
 	'shell-server@0.7.0',
 	'routepolicy@1.1.2',
 	'facts-base@1.0.2',
-	'autoupdate@2.0.1',
-	'meteorhacks:inject-initial',
 ];
 
 Package.onUse(function (api) {
