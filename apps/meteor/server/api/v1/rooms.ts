@@ -103,6 +103,15 @@ import {
 } from '../lib/rooms';
 import { scopeAdminRoomsForAbac } from '../lib/scopeAdminRoomsForAbac';
 
+// Rejects a malformed `selector` with a client error instead of letting the request fail.
+const parseRoomSelector = (selector: string): { name: string } => {
+	try {
+		return JSON.parse(selector);
+	} catch {
+		throw new ClientSafeError('error-invalid-selector', 'The "selector" query param must be a valid JSON string');
+	}
+};
+
 export async function findRoomByIdOrName({
 	params,
 	checkedArchived = true,
@@ -720,7 +729,7 @@ API.v1.get(
 		return API.v1.success(
 			await findAdminRoomsAutocomplete({
 				uid: this.userId,
-				selector: JSON.parse(selector),
+				selector: parseRoomSelector(selector),
 			}),
 		);
 	},
@@ -789,7 +798,7 @@ API.v1.get(
 		return API.v1.success(
 			await findChannelAndPrivateAutocomplete({
 				uid: this.userId,
-				selector: JSON.parse(selector),
+				selector: parseRoomSelector(selector),
 			}),
 		);
 	},
@@ -823,7 +832,7 @@ API.v1.get(
 		return API.v1.success(
 			await findChannelAndPrivateAutocompleteWithPagination({
 				uid: this.userId,
-				selector: JSON.parse(selector),
+				selector: parseRoomSelector(selector),
 				pagination: {
 					offset,
 					count,
