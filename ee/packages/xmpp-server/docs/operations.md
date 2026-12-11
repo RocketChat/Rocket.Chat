@@ -26,6 +26,7 @@ Under **Admin → Settings → Federation → XMPP Server (Native)**. The sectio
 | `XMPP_Server_MUC_Subdomain` | MUC Subdomain | `conference` | Subdomain of the MUC service (`conference.chat.example.com`) |
 | `XMPP_Server_Domain_Allow_List` | Domain Allow List | empty | Comma-separated remote domains allowed to federate; empty allows all. Matched exactly, see below |
 | `XMPP_Server_Presence_Enabled` | Exchange Presence | on | Toggle presence exchange (both directions) |
+| `XMPP_Server_Chat_States_Enabled` | Exchange Typing Indicators | on | Toggle typing indicators (XEP-0085 chat states) in DMs and rooms, both directions, for the whole workspace |
 
 A hidden setting, `XMPP_Server_Message_Id_Secret`, is generated once at first start. Inbound
 message ids are derived from it, and corrections depend on those ids staying stable

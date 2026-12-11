@@ -22,6 +22,7 @@ import {
 	overrideSetting,
 	reportTyping,
 	sendMessage,
+	setSetting,
 	setStatus,
 	shownNameOf,
 	teardown,
@@ -89,6 +90,7 @@ describe('XMPP federation: chat states', () => {
 
 	before(async () => {
 		rc = await setupSuite();
+		await overrideSetting(rc, 'XMPP_Server_Chat_States_Enabled', true);
 		alice = await registerXmppUser(rc, 'alice');
 		await assertFederationReachable(rc, alice);
 		local = await createLocalUser(rc, 'typing');
@@ -357,6 +359,80 @@ describe('XMPP federation: chat states', () => {
 
 			await alice.sendGroupchatChatState(roomJid, 'active');
 			await waitForTyping(typing, aliceShownName, false, since);
+		});
+	});
+
+	describe('the setting', () => {
+		/** Turns chat states on or off, and waits until the service has applied it, which disco#info on the local user's JID shows (R12). */
+		const setChatStates = async (enabled: boolean): Promise<void> => {
+			await setSetting(rc, 'XMPP_Server_Chat_States_Enabled', enabled);
+			await retry(
+				`chat states to be ${enabled ? 'on' : 'off'}`,
+				async () => {
+					const query = (await alice.discoInfo(local.jid)).getChild('query', NS.discoInfo);
+					const features = query?.getChildren('feature').map((feature: Stanza) => feature.attrs.var) ?? [];
+					assert.equal(features.includes(NS.chatStates), enabled, `features: ${features.join(', ')}`);
+				},
+				federationPolling,
+			);
+		};
+
+		it('sends and shows no chat state while the setting is off (R12)', async () => {
+			const typing = await observeTyping(rc, local, dm._id);
+			const since = typing().length;
+			const aliceShownName = () => shownNameOf(rc, alice.bareJid);
+
+			await alice.sendChatState(local.jid, 'composing');
+			await waitForTyping(typing, aliceShownName, true, since);
+
+			try {
+				// Turning it off clears what is shown at once
+				await setChatStates(false);
+				await waitForTyping(typing, aliceShownName, false, since);
+				const shownWhileOff = typing().length;
+
+				const off = alice.cursor();
+				await reportTyping(rc, local, dm._id, true);
+				const text = `while off ${uniqueSuffix()}`;
+				await sendMessage(local, dm._id, text);
+				const message = await alice.waitFor(isChat({ from: local.jid, body: text }), 'the DM while chat states are off', { after: off });
+				assert.equal(chatStateOf(message), undefined);
+				await reportTyping(rc, local, dm._id, false);
+				await alice.expectNone(isChatState({ from: local.jid }), 'a chat state while chat states are off', { after: off });
+
+				// The chat state alone reaches Rocket.Chat before the message, so anything shown for it is there once the message is
+				await alice.sendChatState(local.jid, 'composing');
+				const reply = `reply while off ${uniqueSuffix()}`;
+				await alice.sendChat(local.jid, reply, { chatState: 'active' });
+				await waitForMessage(local, dm, reply);
+				const name = await aliceShownName();
+				assert.deepEqual(
+					typing()
+						.slice(shownWhileOff)
+						.filter(({ shownName, activities }) => shownName === name && activities.includes('user-typing')),
+					[],
+				);
+			} finally {
+				await setChatStates(true);
+			}
+		});
+
+		it('sends composing at the next report of a user still typing once the setting is back on (R12)', async () => {
+			const typed = alice.cursor();
+			await reportTyping(rc, local, dm._id, true);
+			await alice.waitFor(isComposing(local.jid), 'composing before the turn-off', { after: typed });
+
+			try {
+				await setChatStates(false);
+			} finally {
+				await setChatStates(true);
+			}
+
+			const on = alice.cursor();
+			await reportTyping(rc, local, dm._id, true);
+			await alice.waitFor(isComposing(local.jid), 'composing once chat states are back on', { after: on });
+			await reportTyping(rc, local, dm._id, false);
+			await alice.waitFor(isPaused(local.jid), 'paused once chat states are back on', { after: on });
 		});
 	});
 });
