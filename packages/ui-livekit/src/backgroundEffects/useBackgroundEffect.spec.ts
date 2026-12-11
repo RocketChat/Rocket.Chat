@@ -107,6 +107,68 @@ it('chooses a picture at once when nothing is being put in place', async () => {
 });
 
 // A choice made meanwhile would be blamed for the failure of the effect the camera is starting with.
+const EARLIER = { id: 'earlier', name: 'desk.png', url: 'blob:earlier' };
+const LATER = { id: 'later', name: 'shelf.png', url: 'blob:later' };
+
+/** Two pictures added one after the other, each ready when told. */
+const addTwoPictures = () => {
+	const { result } = renderHook(() => useBackgroundEffect({}));
+	const ready: Record<string, () => void> = {};
+	mockAddImage.mockImplementation(
+		(file: File) =>
+			new Promise((resolve) => {
+				const picture = file.name === EARLIER.name ? EARLIER : LATER;
+				ready[picture.id] = () => resolve(picture);
+			}),
+	);
+
+	act(() => result.current.selection.addImage(new File([], EARLIER.name)));
+	act(() => result.current.selection.addImage(new File([], LATER.name)));
+
+	return { result, isReady: (picture: typeof EARLIER) => act(async () => ready[picture.id]()) };
+};
+
+it.each([
+	['first', [EARLIER, LATER]],
+	['last', [LATER, EARLIER]],
+])('chooses the picture added last of two being prepared, when the other is ready %s', async (_order, order) => {
+	const { isReady } = addTwoPictures();
+
+	await isReady(order[0]);
+	await isReady(order[1]);
+
+	expect(selectBackgroundEffect).toHaveBeenCalledTimes(1);
+	expect(selectBackgroundEffect).toHaveBeenCalledWith({ kind: 'image', id: LATER.id });
+});
+
+it.each([
+	['first', [EARLIER, LATER]],
+	['last', [LATER, EARLIER]],
+])('chooses the picture added last after a camera start, when the other was ready %s', async (_order, order) => {
+	const { result, isReady } = addTwoPictures();
+	let finishStart: (published: boolean) => void = () => undefined;
+	let starting: Promise<boolean> = Promise.resolve(false);
+	act(() => {
+		starting = result.current.holdChoicesWhile(
+			() =>
+				new Promise((resolve) => {
+					finishStart = resolve;
+				}),
+		);
+	});
+
+	await isReady(order[0]);
+	await isReady(order[1]);
+	expect(selectBackgroundEffect).not.toHaveBeenCalled();
+
+	await act(async () => {
+		finishStart(true);
+		await starting;
+	});
+	expect(selectBackgroundEffect).toHaveBeenCalledTimes(1);
+	expect(selectBackgroundEffect).toHaveBeenCalledWith({ kind: 'image', id: LATER.id });
+});
+
 it('holds every choice while a camera starts with the effect chosen', async () => {
 	const { result } = renderHook(() => useBackgroundEffect({}));
 	let finish: (published: boolean) => void = () => undefined;

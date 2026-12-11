@@ -179,6 +179,8 @@ export const useBackgroundEffect = ({ track, onStalled }: UseBackgroundEffectOpt
 			select,
 			toggle: () => select(shown.kind === 'none' || failed ? (usableHistory.at(-1) ?? MEDIUM_BLUR) : NO_BACKGROUND_EFFECT),
 			addImage: (file) => {
+				// Adding a picture is a choice: of several still being prepared, the one added last is chosen.
+				choices.current += 1;
 				const choice = choices.current;
 				addImage(file).then(
 					(image) => choosePicture({ kind: 'image', id: image.id }, choice),
