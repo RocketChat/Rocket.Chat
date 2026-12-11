@@ -132,29 +132,43 @@ const GazzodownText = ({ mentions, channels, searchText, children }: GazzodownTe
 		[router, isEmbedded, goToRoom],
 	);
 
-	return (
-		<MarkupInteractionContext.Provider
-			value={{
-				detectEmoji,
-				highlightRegex,
-				markRegex,
-				resolveUserMention,
-				onUserMentionClick,
-				onUserMentionHover,
-				resolveChannelMention,
-				onChannelMentionClick,
-				convertAsciiToEmoji,
-				useEmoji,
-				useRealName,
-				isMobile,
-				ownUserId,
-				showMentionSymbol,
-				language: userLanguage,
-			}}
-		>
-			{children}
-		</MarkupInteractionContext.Provider>
+	const value = useMemo(
+		() => ({
+			detectEmoji,
+			highlightRegex,
+			markRegex,
+			resolveUserMention,
+			onUserMentionClick,
+			onUserMentionHover,
+			resolveChannelMention,
+			onChannelMentionClick,
+			convertAsciiToEmoji,
+			useEmoji,
+			useRealName,
+			isMobile,
+			ownUserId,
+			showMentionSymbol,
+			language: userLanguage,
+		}),
+		[
+			highlightRegex,
+			markRegex,
+			resolveUserMention,
+			onUserMentionClick,
+			onUserMentionHover,
+			resolveChannelMention,
+			onChannelMentionClick,
+			convertAsciiToEmoji,
+			useEmoji,
+			useRealName,
+			isMobile,
+			ownUserId,
+			showMentionSymbol,
+			userLanguage,
+		],
 	);
+
+	return <MarkupInteractionContext.Provider value={value}>{children}</MarkupInteractionContext.Provider>;
 };
 
 export default memo(GazzodownText);
