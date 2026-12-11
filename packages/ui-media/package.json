@@ -28,7 +28,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"devDependencies": {
-		"@react-aria/visually-hidden": "^3.8.27",
+		"@react-aria/visually-hidden": "^3.8.19",
 		"@rocket.chat/css-in-js": "workspace:^",
 		"@rocket.chat/fuselage": "workspace:~",
 		"@rocket.chat/fuselage-hooks": "workspace:^",
