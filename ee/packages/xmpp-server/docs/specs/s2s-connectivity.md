@@ -105,7 +105,8 @@ spoof check, domain lists) and the authentication (STARTTLS, SASL EXTERNAL, dial
   `connection.failed`. The limit is a Rocket.Chat choice, not a protocol rule.
 - **R18** Stopping the server ends each outbound stream with the closing
   `</stream:stream>` (RFC 6120 §4.4), after everything already written to it, so a stanza
-  whose send resolved is not lost to the stop.
+  whose send resolved is not lost to the stop. It waits up to 2 seconds for each stream to
+  close; a stream still open after that, such as one whose peer stopped reading, is dropped.
 - **R19** While it negotiates, an outbound stream holds at most 4 stream, TLS, SASL or
   dialback elements that no negotiation step has taken yet. One more MUST close the stream
   with `policy-violation`, which fails the connection or, for a dialback verification, gives
