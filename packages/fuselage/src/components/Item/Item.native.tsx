@@ -1,8 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
+import type { ViewStyle } from 'react-native';
 import { Pressable, View } from 'react-native';
 
 import type { ItemProps as WebItemProps } from './Item';
-import { ItemFrame, paintOf, toneOf } from './Item.frames';
+import { paintOf, toneOf } from './Item.frames';
 import { ItemContext } from './ItemContext';
 import { holdsLines } from './holdsLines';
 import { mapPressHandlers } from '../../helpers/mapPressHandlers';
@@ -17,7 +18,7 @@ export type ItemProps = Omit<WebItemProps, 'onClick' | 'onPointerDown' | 'onPoin
 	testID?: string;
 };
 
-export { ItemFrame, paintOf, toneOf } from './Item.frames';
+export { paintOf, toneOf } from './Item.frames';
 
 const inlineInsets = { none: 4, sm: 8, md: 12, lg: 24 } as const;
 const blockInsets = { none: 8, sm: 12, md: 16, lg: 20 } as const;
@@ -82,18 +83,18 @@ const Item = (props: ItemProps) => {
 		opacity = 0.4;
 	}
 
+	const frameStyle: ViewStyle = {
+		flexDirection: 'row',
+		alignItems: align === 'start' ? 'flex-start' : 'center',
+		gap: wide ? 8 : 4,
+		paddingHorizontal: inlineInsets[inset],
+		paddingVertical: blockInsets[insetBlock],
+	};
+
 	const row = (
-		<ItemFrame
-			gutter={wide ? 'wide' : 'narrow'}
-			align={align}
-			tone={tone}
-			paint={paint}
-			wrapping={!!wrap}
-			paddingHorizontal={inlineInsets[inset]}
-			paddingVertical={blockInsets[insetBlock]}
-		>
+		<View style={frameStyle}>
 			{children}
-		</ItemFrame>
+		</View>
 	);
 
 	return (
