@@ -80,13 +80,13 @@ const paints = (theme: ThemeKey, variant: Variant, disabled: boolean) => {
 	return { bg: tokens[disabled ? names.bgDisabled : names.bg], font: tokens[disabled ? names.fontDisabled : names.font] };
 };
 
-type Box = { width?: number; minWidth: number; height: number; paddingHorizontal: number; paddingVertical: number };
+type Box = { width?: number; minWidth: number; height: number; paddingHorizontal: number };
 
 const rectangles: Record<'default' | 'small' | 'medium' | 'large', Box> = {
-	default: { minWidth: 80, height: 40, paddingHorizontal: 14, paddingVertical: 8 },
-	small: { minWidth: 56, height: 28, paddingHorizontal: 6, paddingVertical: 4 },
-	medium: { minWidth: 64, height: 32, paddingHorizontal: 10, paddingVertical: 6 },
-	large: { minWidth: 96, height: 48, paddingHorizontal: 22, paddingVertical: 12 },
+	default: { minWidth: 80, height: 40, paddingHorizontal: 14 },
+	small: { minWidth: 56, height: 28, paddingHorizontal: 6 },
+	medium: { minWidth: 64, height: 32, paddingHorizontal: 10 },
+	large: { minWidth: 96, height: 48, paddingHorizontal: 22 },
 };
 
 const squareSides: Record<NonNullable<ButtonProps['size']>, number> = { mini: 20, tiny: 24, small: 28, medium: 32, large: 40 };
@@ -98,7 +98,7 @@ const COMPACT_MIN_WIDTH = 32;
 const boxFor = (size: ButtonProps['size'], square: boolean | undefined, compact: boolean | undefined): Box => {
 	if (square) {
 		const side = size ? squareSides[size] : 40;
-		return { width: side, minWidth: side, height: side, paddingHorizontal: 0, paddingVertical: 0 };
+		return { width: side, minWidth: side, height: side, paddingHorizontal: 0 };
 	}
 	const box = size === 'small' || size === 'medium' || size === 'large' ? rectangles[size] : rectangles.default;
 	return compact ? { ...box, minWidth: COMPACT_MIN_WIDTH } : box;
