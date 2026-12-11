@@ -1,10 +1,10 @@
 /* One simulator; its parts are a few lines each and only make sense together. */
 /* oxlint-disable react/no-multi-comp */
-import { Box, Button, IconButton, Select, Throbber } from '@rocket.chat/fuselage';
+import { Box, Button, IconButton, Select, Tag, Throbber } from '@rocket.chat/fuselage';
 import type { Dispatch } from 'react';
 import { useEffect, useId, useMemo, useReducer } from 'react';
 
-import type { FlowAction, FlowWindow, MediaServer } from './windowFlowsModel.js';
+import type { FlowAction, FlowCall, FlowWindow, MediaServer } from './windowFlowsModel.js';
 import { flowReducer, initialFlowState } from './windowFlowsModel.js';
 import { ConferenceContext } from '../../context/ConferenceContext.js';
 import { CallContexts, remoteParticipants } from '../../fixtures/callFixtures.js';
@@ -41,6 +41,7 @@ const self = buildConferenceMember({ _id: JOHN_DOE_ID, username: 'john.doe', nam
 
 type CallWindowProps = {
 	window: FlowWindow;
+	call?: FlowCall;
 	dispatch: Dispatch<FlowAction>;
 };
 
@@ -48,8 +49,9 @@ type CallWindowProps = {
  * The conference window itself, told about its call by the simulator instead of by a server: the preflight, the
  * call and every page it shows in between are the ones the application renders.
  */
-const CallWindow = ({ window, dispatch }: CallWindowProps) => {
+const CallWindow = ({ window, call, dispatch }: CallWindowProps) => {
 	const { name, phase, failure, callId, callName } = window;
+	const heldElsewhere = phase === 'preflight' && !!call?.elsewhere;
 
 	// The media server answering, or not: which of the two is the story's to say.
 	useEffect(() => {
@@ -76,6 +78,7 @@ const CallWindow = ({ window, dispatch }: CallWindowProps) => {
 					joined: phase === 'in-call',
 					embedded: true,
 					loading: phase === 'connecting',
+					heldElsewhere,
 					dropped: phase === 'failed' ? failure : undefined,
 					rejoin: () => dispatch({ type: 'retry', window: name }),
 				},
@@ -85,7 +88,7 @@ const CallWindow = ({ window, dispatch }: CallWindowProps) => {
 				},
 				slots: { loading: <Throbber aria-label='Connecting' /> },
 			}),
-		[callId, callName, phase, failure, name, dispatch],
+		[callId, callName, phase, failure, heldElsewhere, name, dispatch],
 	);
 
 	const callActions = useMemo(() => ({ leave: () => dispatch({ type: 'close', window: name, left: true }) }), [dispatch, name]);
@@ -103,7 +106,7 @@ type WindowFrameProps = CallWindowProps & {
 	focused: boolean;
 };
 
-const WindowFrame = ({ window, focused, dispatch }: WindowFrameProps) => (
+const WindowFrame = ({ window, call, focused, dispatch }: WindowFrameProps) => (
 	<Box display='flex' flexDirection='column' width={800} maxWidth='100%'>
 		<Box
 			is='section'
@@ -140,7 +143,7 @@ const WindowFrame = ({ window, focused, dispatch }: WindowFrameProps) => (
 				/>
 			</Box>
 			<Box display='flex' flexDirection='column' flexGrow={1} minHeight={0} alignItems='stretch' justifyContent='center'>
-				<CallWindow window={window} dispatch={dispatch} />
+				<CallWindow window={window} call={call} dispatch={dispatch} />
 			</Box>
 		</Box>
 
@@ -165,12 +168,12 @@ export type WindowFlowsSimulatorProps = {
 };
 
 /**
- * A workspace and the call window it opens. The workspace and the window management are simulated; what the
+ * A workspace and the call windows it opens. The workspace and the window management are simulated; what each
  * window shows is the real conference window.
  *
- * On the left, what the user clicks in the main application to reach a call. On the right, the window that
- * produces, under the name the browser knows it by. Below a window that is in a call, the things that can go
- * wrong with one.
+ * On the left, what the user clicks in the main application to reach a call. On the right, the windows that
+ * produces, each under the name the browser knows it by. Below each window that is in a call, the things that
+ * can go wrong with one.
  */
 const WindowFlowsSimulator = ({ mediaServer = 'reachable' }: WindowFlowsSimulatorProps) => {
 	const [state, dispatch] = useReducer(flowReducer, mediaServer, initialFlowState);
@@ -197,7 +200,7 @@ const WindowFlowsSimulator = ({ mediaServer = 'reachable' }: WindowFlowsSimulato
 						Workspace
 					</Box>
 					<Box fontScale='c1' color='hint'>
-						One window for every conference.
+						One window per conference.
 					</Box>
 				</Box>
 
@@ -207,8 +210,11 @@ const WindowFlowsSimulator = ({ mediaServer = 'reachable' }: WindowFlowsSimulato
 
 						return (
 							<Box is='li' key={call.id} display='flex' alignItems='center' justifyContent='space-between' style={{ gap: 8 }}>
-								<Box fontScale='p2m' color='default' minWidth={0} withTruncatedText>
-									{call.name}
+								<Box display='flex' flexDirection='column' minWidth={0}>
+									<Box fontScale='p2m' color='default' withTruncatedText>
+										{call.name}
+									</Box>
+									{call.elsewhere && <Tag>In it on another device</Tag>}
 								</Box>
 								<Button
 									size='small'
@@ -274,7 +280,13 @@ const WindowFlowsSimulator = ({ mediaServer = 'reachable' }: WindowFlowsSimulato
 					</Box>
 				)}
 				{state.windows.map((window) => (
-					<WindowFrame key={window.name} window={window} focused={state.focused === window.name} dispatch={dispatch} />
+					<WindowFrame
+						key={window.name}
+						window={window}
+						call={state.calls.find(({ id }) => id === window.callId)}
+						focused={state.focused === window.name}
+						dispatch={dispatch}
+					/>
 				))}
 			</Box>
 		</Box>

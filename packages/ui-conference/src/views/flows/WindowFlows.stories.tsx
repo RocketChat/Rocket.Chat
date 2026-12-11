@@ -5,9 +5,9 @@ import WindowFlowsSimulator from './WindowFlowsSimulator.js';
 import { conferenceAppRoot, withConferenceWindow } from '../../fixtures/storyFixtures.js';
 
 /**
- * How the call window is opened, found again and kept: it never closes itself.
+ * How call windows are opened, found again and kept: one window per conference, which never closes itself.
  *
- * The workspace on the left and the window's name are simulated. What the window shows is the real conference
+ * The workspace on the left and the windows' names are simulated. What each window shows is the real conference
  * window, told about its call instead of fetching it. Each story plays one flow and leaves the result on screen;
  * the simulator stays usable afterwards.
  */
@@ -41,6 +41,21 @@ const joinCall = async (root: HTMLElement, call: string, windowName: RegExp): Pr
 export const Workspace: Story = {};
 
 /**
+ * Two different conferences at once. Each gets a window of its own, named after its call, so joining the second
+ * touches nothing of the first: there is no call to leave and nothing to warn about.
+ */
+export const TwoCallsAtOnce: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await inTheCall(await joinCall(canvasElement, 'Weekly sync', /conference-weekly-sync/));
+		await inTheCall(await joinCall(canvasElement, 'Ada Lovelace', /conference-ada/));
+
+		await expect(await canvas.findAllByRole('button', { name: 'Leave call' })).toHaveLength(2);
+	},
+};
+
+/**
  * The same conference asked for twice. The second click finds the window by its name and focuses it: no second
  * window, no reload, no second join.
  */
@@ -48,7 +63,7 @@ export const SameCallAskedTwice: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		await inTheCall(await joinCall(canvasElement, 'Weekly sync', /rocketchat-conference$/));
+		await inTheCall(await joinCall(canvasElement, 'Weekly sync', /conference-weekly-sync/));
 
 		await userEvent.click(await canvas.findByRole('button', { name: 'Open Weekly sync' }));
 
@@ -57,18 +72,20 @@ export const SameCallAskedTwice: Story = {
 	},
 };
 
-/** Starting a call: the window opens on the preflight, and the call exists once that is confirmed. */
+/**
+ * Starting a call. The window opens on the preflight under a name for the room, and takes its call's name once
+ * the call exists, which is what lets the workspace find it afterwards.
+ */
 export const StartingACall: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
 		await userEvent.click(await canvas.findByRole('button', { name: /Start a call/ }));
 
-		const opened = await callWindow(canvasElement, /rocketchat-conference$/);
-		await userEvent.click(await within(opened).findByRole('button', { name: 'Join call' }));
+		const preflight = within(await callWindow(canvasElement, /conference-new-general/));
+		await userEvent.click(await preflight.findByRole('button', { name: 'Join call' }));
 
-		await inTheCall(opened);
-		await canvas.findByRole('button', { name: 'Open Meeting in #general' });
+		await inTheCall(await callWindow(canvasElement, /conference-general-1/));
 	},
 };
 
@@ -80,7 +97,7 @@ export const MediaServerUnreachable: Story = {
 	args: { mediaServer: 'unreachable' },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const opened = await joinCall(canvasElement, 'Weekly sync', /rocketchat-conference$/);
+		const opened = await joinCall(canvasElement, 'Weekly sync', /conference-weekly-sync/);
 
 		await within(opened).findByRole('heading', { name: "Couldn't connect to the call" });
 
@@ -96,7 +113,7 @@ export const MediaServerUnreachable: Story = {
 export const CallsUnavailable: Story = {
 	args: { mediaServer: 'not-configured' },
 	play: async ({ canvasElement }) => {
-		const opened = within(await joinCall(canvasElement, 'Weekly sync', /rocketchat-conference$/));
+		const opened = within(await joinCall(canvasElement, 'Weekly sync', /conference-weekly-sync/));
 
 		await opened.findByRole('heading', { name: 'Conference calls are unavailable' });
 		await expect(opened.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
@@ -108,7 +125,7 @@ export const ConnectionLost: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		const opened = await joinCall(canvasElement, 'Weekly sync', /rocketchat-conference$/);
+		const opened = await joinCall(canvasElement, 'Weekly sync', /conference-weekly-sync/);
 		await inTheCall(opened);
 
 		await userEvent.click(await canvas.findByRole('button', { name: 'Drop connection' }));
@@ -120,12 +137,19 @@ export const ConnectionLost: Story = {
 	},
 };
 
-/** The call is joined from another browser or device. The window that lost it says where it went instead of closing. */
-export const JoinedOnAnotherDevice: Story = {
+/**
+ * A call already open on another device. The preflight says joining here takes it over, and the window that
+ * lost the call says where it went instead of closing.
+ */
+export const SameCallOnAnotherDevice: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		const opened = await joinCall(canvasElement, 'Weekly sync', /rocketchat-conference$/);
+		await userEvent.click(await canvas.findByRole('button', { name: 'Join Design review' }));
+
+		const opened = await callWindow(canvasElement, /conference-design-review/);
+		await within(opened).findByText(/already in this call somewhere else/);
+		await userEvent.click(await within(opened).findByRole('button', { name: 'Join call' }));
 		await inTheCall(opened);
 
 		await userEvent.click(await canvas.findByRole('button', { name: 'Join on another device' }));
@@ -140,7 +164,7 @@ export const CallEndedForEveryone: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		const opened = await joinCall(canvasElement, 'Weekly sync', /rocketchat-conference$/);
+		const opened = await joinCall(canvasElement, 'Weekly sync', /conference-weekly-sync/);
 		await inTheCall(opened);
 
 		await userEvent.click(await canvas.findByRole('button', { name: 'End call' }));
