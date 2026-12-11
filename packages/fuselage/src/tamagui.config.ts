@@ -8,7 +8,7 @@ export const tamaguiConfig = createTamagui({
 	tokens: createTokens(process.env.TAMAGUI_TARGET === 'native' ? tokens : webTokens),
 	themes,
 	media: { ...breakpoints, ...conditions },
-	settings: { addThemeClassName: false },
+	settings: { addThemeClassName: false, allowedStyleValues: 'strict-web' },
 });
 
 type FuselageTamaguiConfig = typeof tamaguiConfig;
