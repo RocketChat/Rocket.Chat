@@ -10,12 +10,20 @@ import ZoomableScreen from './ZoomableScreen.js';
 const LABEL = 'Ada Lovelace — screen';
 
 // The screen and its zoom buttons, put together the way a viewer would.
-const Viewer = ({ screenId }: { screenId: string }) => {
+const Viewer = ({ screenId, dragPans }: { screenId: string; dragPans?: boolean }) => {
 	const { zoom, changeZoom, zoomIn, zoomOut, resetZoom, canZoomIn, canZoomOut } = useScreenZoom(screenId);
 
 	return (
 		<>
-			<ZoomableScreen stream={{ id: screenId } as MediaStream} zoom={zoom} onZoomChange={changeZoom} aria-labelledby='screen-label' />
+			<ZoomableScreen
+				stream={{ id: screenId } as MediaStream}
+				zoom={zoom}
+				onZoomChange={changeZoom}
+				dragPans={dragPans}
+				aria-labelledby='screen-label'
+			>
+				<span>Drawn over the screen</span>
+			</ZoomableScreen>
 			<span id='screen-label'>{LABEL}</span>
 			<ScreenZoomStepper
 				percent={Math.round(zoom.scale * 100)}
@@ -29,8 +37,8 @@ const Viewer = ({ screenId }: { screenId: string }) => {
 	);
 };
 
-const renderViewer = () =>
-	render(<Viewer screenId='screen' />, {
+const renderViewer = ({ dragPans }: { dragPans?: boolean } = {}) =>
+	render(<Viewer screenId='screen' dragPans={dragPans} />, {
 		wrapper: mockAppRoot()
 			.withTranslations('en', 'core', {
 				Zoom: 'Zoom',
@@ -48,10 +56,10 @@ const viewer = () => screen.getByRole('group', { name: LABEL });
 // The zoom buttons start folded into one, which zooms in a step.
 const magnifier = () => screen.getByRole('button', { name: 'Zoom' });
 
-// Read back from the picture's transform: how far it is zoomed, and how far it has moved, in fractions of the viewer.
+// Read back from the transform the picture and what is over it share: how far it is zoomed, and how far it has moved, in fractions of the viewer.
 const zoomShown = () => {
 	// oxlint-disable-next-line testing-library/no-node-access -- a video has no role, so no Testing Library query reaches it
-	const transform = viewer().querySelector('video')?.style.transform ?? '';
+	const transform = viewer().querySelector('video')?.parentElement?.style.transform ?? '';
 	const [, x = '0', y = '0', scale = '1'] = /translate\((.+)%, (.+)%\) scale\((.+)\)/.exec(transform) ?? [];
 	return { scale: Number(scale), x: Number(x) / 100, y: Number(y) / 100 };
 };
@@ -232,6 +240,26 @@ it('moves around the zoomed screen by dragging', async () => {
 	fireEvent(viewer(), pointer('pointermove', 900, 500));
 
 	expect(zoomShown()).toEqual({ scale: 1.25, x: 0.1, y: -0.1 });
+});
+
+it('leaves a drag to what is over the screen when dragging does not pan', async () => {
+	const user = userEvent.setup();
+	renderViewer({ dragPans: false });
+	await user.click(magnifier());
+
+	fireEvent(viewer(), pointer('pointerdown', 500, 250));
+	fireEvent(viewer(), pointer('pointermove', 600, 200));
+
+	expect(zoomShown()).toEqual({ scale: 1.25, x: 0, y: 0 });
+});
+
+it('zooms what is laid over the screen along with it', async () => {
+	const user = userEvent.setup();
+	renderViewer();
+	await user.click(magnifier());
+
+	// oxlint-disable-next-line testing-library/no-node-access -- the overlay and the picture share the element that carries the zoom
+	expect(screen.getByText('Drawn over the screen').parentElement).toBe(viewer().querySelector('video')?.parentElement);
 });
 
 // The keyboard's way to do what dragging does, announced to whoever reaches the screen with it.

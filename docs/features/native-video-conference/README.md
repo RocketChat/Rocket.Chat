@@ -113,6 +113,30 @@ window, in most) offer no audio at all.
 - **A share started without audio offers no mute control.** Audio cannot be added to a capture the browser already
   granted; the sharer has to stop and share again.
 
+## Drawing on a shared screen
+
+Whoever shares a screen can draw over it, from the pencil in the corner of their own screen while it is on their
+stage: a pen, a circle, a rectangle, a line and an arrow, in red, blue or yellow, an eraser that takes out a whole
+shape, and *Clear all*. Everyone else sees the drawing over that screen, large or as a thumbnail, while it takes form.
+
+- **Only the sharer draws.** A message does not say whose screen it is for: ink is kept under whoever sent it, and
+  shown over that person's screen and no other.
+- **A shape is made of fractions of the picture, not of pixels.** Each point goes from 0 to 1 across the shared
+  picture, the line is as thick as a fraction of its height, and the drawing is letterboxed exactly as the picture is.
+  A shape therefore covers the same content in every window, layout and thumbnail. Each client takes the picture's
+  size from the video it is playing, because the encoder can send a smaller picture than the one captured.
+- **The colours are base colours, not themed ones**, so the drawing is the same for everyone whatever their theme.
+- **A shape is sent while it is drawn**, again and again under the same id, each time replacing the one before. A pen
+  stroke too long for one packet carries on as a new shape from where it stopped.
+- **A drawing lasts as long as its share.** Nothing is stored: when the share ends it is gone for everyone. The
+  sharer's client sends it again to whoever joins while the share is on, since the data channel does not replay.
+- ***Stop annotating* puts the tool down and clears the drawing** for everyone, so a drawing is only on screen while
+  its sharer is annotating. The colour stays chosen for the next time.
+- **The drawing zooms with the screen.** It is laid inside the zoomed picture, so it stays on what it marks. While a
+  tool is held, dragging draws instead of moving around a zoomed screen; ctrl+wheel, pinches, the zoom buttons and the
+  arrow keys still zoom and move. Fullscreen hides the pencil, as a menu cannot open over a fullscreen element; a tool
+  picked before still draws.
+
 ## Pinning
 
 A participant can pin one person, themselves included, to see them large. The pin belongs to that call window alone:
@@ -180,6 +204,7 @@ keeps its own controls.
 | `hand` | yes | `{ raised, raisedAt, rebroadcast? }` | Raised hands. `rebroadcast` restates a hand for someone who arrived later; only new hands chime. |
 | `reaction` | no | `{ emoji, reactionId? }` | Floating reactions: seen for 3s, kept for 3.5s on receivers. |
 | `mute` | yes | `{ target }` | Asks one participant to mute. Only the target acts on it, by muting itself; nothing reaches into anyone's machine. |
+| `ink` | yes | `{ op: 'draw', shape }`, `{ op: 'erase', id }` or `{ op: 'clear' }` | What a sharer did to the drawing over their own screen. See [Drawing on a shared screen](#drawing-on-a-shared-screen). |
 
 Reactions rise from the call area with the sender's name, and raised hands are listed next to the participants button,
 because a call can be larger than the tiles it shows.

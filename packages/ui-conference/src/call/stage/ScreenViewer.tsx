@@ -4,21 +4,29 @@ import { FullscreenButton, ScreenZoomStepper, ZoomableScreen, useFullscreenToggl
 import type { ReactNode } from 'react';
 import { useId } from 'react';
 
+import { useVideoFrameSize } from '../hooks/useVideoFrameSize.js';
+import type { InkPen } from '../lib/ink.js';
+import type { ScreenShare } from '../lib/screenShares.js';
+import ScreenInk from './ScreenInk.js';
 import { mainStreamStyles, screenControlsStyles, screenLabelStyles, screenOverlayBarStyles } from './stageStyles.js';
 
 export type ScreenViewerProps = {
-	stream: MediaStream;
+	share: ScreenShare;
+	/** Set where the reader may draw on the screen, which is only ever their own. */
+	pen?: InkPen;
 	label: string;
 	/** Controls over the screen, for whoever may act on it; some of them have no place while it is fullscreen. */
 	children?: ReactNode | ((state: { fullscreen: boolean }) => ReactNode);
 };
 
 /**
- * A shared screen at the size of the stage, to zoom into and show fullscreen. Muted: the screen's own audio, if any,
- * plays with the rest of the call.
+ * A shared screen at the size of the stage, with what its sharer drew over it, to zoom into and show fullscreen.
+ * Muted: the screen's own audio, if any, plays with the rest of the call.
  */
-const ScreenViewer = ({ stream, label, children }: ScreenViewerProps) => {
+const ScreenViewer = ({ share, pen, label, children }: ScreenViewerProps) => {
+	const { stream } = share;
 	const labelId = useId();
+	const [frameRef, frame] = useVideoFrameSize();
 	const { fullscreen, enabled: fullscreenEnabled, toggleFullscreen, targetRef } = useFullscreenToggle();
 	const { zoom, changeZoom, zoomIn, zoomOut, resetZoom, canZoomIn, canZoomOut } = useScreenZoom(stream.id);
 
@@ -26,7 +34,16 @@ const ScreenViewer = ({ stream, label, children }: ScreenViewerProps) => {
 		<Box className={mainStreamStyles} ref={targetRef}>
 			{/* Fullscreen hides the rest of the call without taking it out of the tab order. */}
 			<FocusScope contain={fullscreen}>
-				<ZoomableScreen stream={stream} zoom={zoom} onZoomChange={changeZoom} aria-labelledby={labelId} />
+				<ZoomableScreen
+					ref={frameRef}
+					stream={stream}
+					zoom={zoom}
+					onZoomChange={changeZoom}
+					dragPans={!pen?.tool}
+					aria-labelledby={labelId}
+				>
+					<ScreenInk share={share} frame={frame} pen={pen} />
+				</ZoomableScreen>
 				<Box className={screenOverlayBarStyles}>
 					<Box id={labelId} className={screenLabelStyles} fontScale='c1'>
 						{label}

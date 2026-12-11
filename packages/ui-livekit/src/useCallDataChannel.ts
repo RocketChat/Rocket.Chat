@@ -76,6 +76,7 @@ export const useCallDataChannel = (room: Room, localParticipant: LocalParticipan
 				});
 				return;
 			}
+			if (msg.type !== 'reaction') return;
 			const reaction = createReaction(participant?.identity ?? localParticipant.identity, msg.emoji, Date.now(), msg.reactionId);
 			setActiveReactions((prev) => [...prev, reaction]);
 		};

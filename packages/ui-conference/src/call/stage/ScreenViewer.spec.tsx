@@ -4,15 +4,20 @@ import { userEvent } from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import type { ReactElement } from 'react';
 
+import type { ScreenInk } from '../context.js';
+import { ScreenInkProvider } from '../context.js';
+import type { ScreenShare } from '../lib/screenShares.js';
 import ScreenViewer from './ScreenViewer.js';
 
 const LABEL = 'Ada Lovelace — screen';
 
 const requestFullscreen = jest.fn();
 
-const streamOf = (id: string) => ({ id }) as MediaStream;
+const shareOf = (id: string) => ({ id, stream: { id } as MediaStream }) as ScreenShare;
 
-const renderViewer = (ui: ReactElement = <ScreenViewer stream={streamOf('screen')} label={LABEL} />) =>
+const screenInk: ScreenInk = { shapes: {}, draw: jest.fn(), erase: jest.fn(), clear: jest.fn() };
+
+const renderViewer = (ui: ReactElement = <ScreenViewer share={shareOf('screen')} label={LABEL} />) =>
 	render(ui, {
 		wrapper: mockAppRoot()
 			.withTranslations('en', 'core', {
@@ -25,6 +30,7 @@ const renderViewer = (ui: ReactElement = <ScreenViewer stream={streamOf('screen'
 				Exit_fullscreen: 'Exit fullscreen',
 				Screen_share_zoomed_hint: 'Drag, or use the arrow keys, to move around the zoomed screen',
 			})
+			.wrap((children) => <ScreenInkProvider value={screenInk}>{children}</ScreenInkProvider>)
 			.build(),
 	});
 
@@ -51,7 +57,7 @@ it('zooms into the screen it shows, named by its label', async () => {
 	await unfoldZoom(user);
 
 	// oxlint-disable-next-line testing-library/no-node-access -- a video has no role, so no Testing Library query reaches it
-	expect(viewer().querySelector('video')).toHaveStyle({ transform: 'translate(0%, 0%) scale(1.25)' });
+	expect(viewer().querySelector('video')?.parentElement).toHaveStyle({ transform: 'translate(0%, 0%) scale(1.25)' });
 });
 
 // Fullscreen keeps whose screen it is and the controls over it, so zoom and leaving fullscreen stay at hand, and
@@ -60,7 +66,7 @@ it('shows the screen fullscreen together with its label and controls, and nothin
 	const user = userEvent.setup();
 	renderViewer(
 		<>
-			<ScreenViewer stream={streamOf('screen')} label={LABEL} />
+			<ScreenViewer share={shareOf('screen')} label={LABEL} />
 			<button type='button'>Leave call</button>
 		</>,
 	);
@@ -78,10 +84,14 @@ it('shows the screen fullscreen together with its label and controls, and nothin
 it('tells its controls when the screen is fullscreen', async () => {
 	const user = userEvent.setup();
 	render(
-		<ScreenViewer stream={streamOf('screen')} label={LABEL}>
+		<ScreenViewer share={shareOf('screen')} label={LABEL}>
 			{({ fullscreen }) => !fullscreen && <button type='button'>Pin</button>}
 		</ScreenViewer>,
-		{ wrapper: mockAppRoot().build() },
+		{
+			wrapper: mockAppRoot()
+				.wrap((children) => <ScreenInkProvider value={screenInk}>{children}</ScreenInkProvider>)
+				.build(),
+		},
 	);
 	expect(screen.getByRole('button', { name: 'Pin' })).toBeInTheDocument();
 
@@ -103,7 +113,7 @@ it('starts another screen unzoomed, in the same viewer', async () => {
 	await unfoldZoom(user);
 	const shown = viewer();
 
-	rerender(<ScreenViewer stream={streamOf('another-screen')} label={LABEL} />);
+	rerender(<ScreenViewer share={shareOf('another-screen')} label={LABEL} />);
 
 	expect(viewer()).toBe(shown);
 	// oxlint-disable-next-line testing-library/no-node-access -- a video has no role, so no Testing Library query reaches it

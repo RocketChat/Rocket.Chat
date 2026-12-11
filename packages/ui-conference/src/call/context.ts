@@ -1,6 +1,7 @@
 import { createRequiredContext } from '@rocket.chat/ui-media';
 
 import type { CallPinsValue } from './hooks/useCallPinsState.js';
+import type { InkShape } from './lib/ink.js';
 
 /** The reader, as the call running in this window has them. Each stream is present only while it is live. */
 export type CallSelf = {
@@ -97,11 +98,23 @@ export type CallDiagnosticsData = {
 	timestamp: number;
 };
 
+/** What sharers have drawn over their screens. Only the reader's own screen is theirs to draw on. */
+export type ScreenInk = {
+	/** By the id of the participant sharing the screen. */
+	shapes: Record<string, InkShape[]>;
+	/** Adds a shape to the reader's screen, or updates the one with its id while it is still being drawn. */
+	draw: (shape: InkShape) => void;
+	erase: (shapeId: string) => void;
+	clear: () => void;
+};
+
 export const [CallStateProvider, useCallState] = createRequiredContext<CallState>('CallState');
 
 export const [CallActionsProvider, useCallActions] = createRequiredContext<CallActions>('CallActions');
 
 /** `null` until the first sample has been taken. */
 export const [CallDiagnosticsProvider, useCallDiagnostics] = createRequiredContext<CallDiagnosticsData | null>('CallDiagnostics');
+
+export const [ScreenInkProvider, useScreenInk] = createRequiredContext<ScreenInk>('ScreenInk');
 
 export const [CallPinsProvider, useCallPins] = createRequiredContext<CallPinsValue>('CallPins');

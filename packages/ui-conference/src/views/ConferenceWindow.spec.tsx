@@ -6,8 +6,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 
-import type { CallState } from '../call/context.js';
-import { CallActionsProvider, CallDiagnosticsProvider, CallStateProvider } from '../call/context.js';
+import type { CallState, ScreenInk } from '../call/context.js';
+import { CallActionsProvider, CallDiagnosticsProvider, CallStateProvider, ScreenInkProvider } from '../call/context.js';
 import type { ConferenceContextValue, ConferencePanel } from '../context/ConferenceContext.js';
 import { ConferenceContext } from '../context/ConferenceContext.js';
 import type { NoiseSuppressionSelection } from '../devices/NoiseSuppressionContext.js';
@@ -57,6 +57,8 @@ const videoQuality: VideoQualitySelection = { quality: 'auto', qualities: [], pe
 
 const noiseSuppression: NoiseSuppressionSelection = { method: 'browser', methods: ['none', 'browser'], pending: false, select: jest.fn() };
 
+const screenInk: ScreenInk = { shapes: {}, draw: jest.fn(), erase: jest.fn(), clear: jest.fn() };
+
 /** What a provider running the call in this window provides around it. */
 const CallContexts = ({ state = buildCallState(), children }: { state?: CallState; children: ReactNode }) => (
 	<CallStateProvider value={state}>
@@ -64,7 +66,9 @@ const CallContexts = ({ state = buildCallState(), children }: { state?: CallStat
 			<DeviceSelectionProvider value={deviceSelection}>
 				<VideoQualityProvider value={videoQuality}>
 					<NoiseSuppressionProvider value={noiseSuppression}>
-						<CallDiagnosticsProvider value={null}>{children}</CallDiagnosticsProvider>
+						<CallDiagnosticsProvider value={null}>
+							<ScreenInkProvider value={screenInk}>{children}</ScreenInkProvider>
+						</CallDiagnosticsProvider>
 					</NoiseSuppressionProvider>
 				</VideoQualityProvider>
 			</DeviceSelectionProvider>
