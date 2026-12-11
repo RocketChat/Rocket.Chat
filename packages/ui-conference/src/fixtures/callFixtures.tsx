@@ -2,7 +2,7 @@ import type { DeviceSelection } from '@rocket.chat/ui-media';
 import { DeviceSelectionProvider } from '@rocket.chat/ui-media';
 import type { Decorator } from '@storybook/react';
 import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { action } from 'storybook/actions';
 
 import { JOHN_DOE_ID } from './storyFixtures.js';
@@ -149,14 +149,18 @@ export const diagnosticsSample: CallDiagnosticsData = {
 
 export type CallFixture = {
 	state?: Parameters<typeof buildCallState>[0];
+	/** The actions a story answers itself; the rest log. */
+	actions?: Partial<CallActions>;
 	deviceSelection?: Partial<DeviceSelection>;
 	videoQuality?: Partial<VideoQualitySelection>;
 	noiseSuppression?: Partial<NoiseSuppressionSelection>;
 	diagnostics?: CallDiagnosticsData | null;
 };
 
-const CallContexts = ({
+/** The contexts a provider running the call in this window fills, for a story that mounts them itself. */
+export const CallContexts = ({
 	state,
+	actions: ownActions,
 	deviceSelection,
 	videoQuality,
 	noiseSuppression,
@@ -165,7 +169,8 @@ const CallContexts = ({
 }: CallFixture & { children: ReactNode }) => {
 	// Built on mount, so the call starts when the story does and the timer in a snapshot always reads zero.
 	const [callState] = useState(() => buildCallState(state));
-	const [actions] = useState(buildCallActions);
+	const [loggedActions] = useState(buildCallActions);
+	const actions = useMemo(() => ({ ...loggedActions, ...ownActions }), [loggedActions, ownActions]);
 	const [devices] = useState(() => buildDeviceSelection(deviceSelection));
 	const [quality] = useState(() => buildVideoQuality(videoQuality));
 	const [noise] = useState(() => buildNoiseSuppression(noiseSuppression));
@@ -194,6 +199,7 @@ export const withCall =
 	(Story) => (
 		<CallContexts
 			state={fixture.state}
+			actions={fixture.actions}
 			deviceSelection={fixture.deviceSelection}
 			videoQuality={fixture.videoQuality}
 			noiseSuppression={fixture.noiseSuppression}
