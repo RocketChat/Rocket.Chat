@@ -465,5 +465,35 @@ test.describe.parallel('administration', () => {
 			await poAdminIntegrations.deleteIntegrationByName(incomingIntegrationName);
 			await expect(poAdminIntegrations.getIntegrationByName(incomingIntegrationName)).not.toBeVisible();
 		});
+
+		test.describe('Outgoing webhook history', () => {
+			let outgoingIntegrationId: string;
+
+			test.beforeAll(async ({ api }) => {
+				const response = await api.post('/integrations.create', {
+					type: 'webhook-outgoing',
+					name: faker.string.uuid(),
+					enabled: true,
+					event: 'sendMessage',
+					channel: '#general',
+					urls: ['http://localhost:3000/outgoing-webhook-history'],
+					username: 'rocket.cat',
+					scriptEnabled: false,
+				});
+				expect(response.status()).toBe(200);
+				outgoingIntegrationId = (await response.json()).integration._id;
+			});
+
+			test.afterAll(async ({ api }) => {
+				await api.post('/integrations.remove', { type: 'webhook-outgoing', integrationId: outgoingIntegrationId });
+			});
+
+			test('should show the empty state for a webhook that has no history', async ({ page }) => {
+				await page.goto(`/admin/integrations/history/outgoing/${outgoingIntegrationId}`);
+
+				await expect(page.getByRole('heading', { name: 'Outgoing WebHook integration history' })).toBeVisible();
+				await expect(page.getByText('This outgoing webhook integration has yet to have any history recorded.')).toBeVisible();
+			});
+		});
 	});
 });
