@@ -179,6 +179,24 @@ it("leaves another app's field usable while a save is pending", async () => {
 	expect(screen.getByRole('combobox', { name: 'Logs to store' })).toBeEnabled();
 });
 
+it("keeps an app's field locked while its save is pending, also after the admin leaves and comes back", async () => {
+	const wrapper = withTranslations()
+		.withEndpoint('GET', '/apps/:id/log-storage', () => ({ policy: 'all' as const }))
+		.withEndpoint('POST', '/apps/:id/log-storage', () => new Promise<{ policy: 'none' }>(() => undefined))
+		.build();
+	const { rerender } = render(<AppLogStorageFieldWithData appId='app-a' />, { wrapper });
+
+	await userEvent.click(await screen.findByRole('combobox', { name: 'Logs to store' }));
+	await userEvent.click(await screen.findByRole('option', { name: 'None' }));
+
+	rerender(<AppLogStorageFieldWithData appId='app-b' />);
+	await waitFor(() => expect(screen.getByRole('combobox', { name: 'Logs to store' })).toBeEnabled());
+
+	rerender(<AppLogStorageFieldWithData appId='app-a' />);
+
+	expect(await screen.findByRole('combobox', { name: 'Logs to store' })).toBeDisabled();
+});
+
 it('sends a save that was held back to the app it was made for after the admin opens another app', async () => {
 	const savedTo: string[] = [];
 	const RecordSaves = ({ children }: { children: ReactNode }) => {

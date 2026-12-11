@@ -1,6 +1,6 @@
 import type { AppLogStoragePolicy } from '@rocket.chat/core-typings';
 import { useEndpoint, useToastMessageDispatch } from '@rocket.chat/ui-contexts';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 
 import { marketplaceQueryKeys } from '../../../../../../lib/queryKeys';
@@ -21,7 +21,8 @@ export const useAppLogStorage = (appId: string) => {
 
 	const query = useQuery({ queryKey, queryFn: () => getLogStorage() });
 
-	const { mutate: setPolicy, isPending: isUpdating } = useMutation({
+	const { mutate: setPolicy } = useMutation({
+		mutationKey: queryKey,
 		mutationFn: (policy: AppLogStoragePolicy) => setLogStorage({ policy }),
 		onSuccess: async (logStorage) => {
 			// A read that started before the save would put the old policy back
@@ -31,6 +32,9 @@ export const useAppLogStorage = (appId: string) => {
 		},
 		onError: (error) => dispatchToastMessage({ type: 'error', message: error }),
 	});
+
+	// Counts a save started before the admin left this app and came back, so a second save can't overtake it
+	const isUpdating = useIsMutating({ mutationKey: queryKey }) > 0;
 
 	return { ...query, setPolicy, isUpdating };
 };
