@@ -81,6 +81,17 @@ describe('xmpp remote rooms and people endpoints (fmn-spiral-6 remote-rooms)', (
 		expect(result.body).to.deep.equal({ rid: 'mirror', name: 'ops-remote', alreadyMember: false });
 	});
 
+	it('R10: passes the room password a join carries, and refuses an empty one', async () => {
+		XMPPServer.joinRemoteRoomByAddress.resolves({ ok: false, reason: 'wrong-password', condition: 'not-authorized' });
+
+		const refused = await call('xmpp/rooms.join', { roomJid: 'ops@conference.remote.tld', password: '1234' });
+		expect(XMPPServer.joinRemoteRoomByAddress.calledWith('u1', 'ops@conference.remote.tld', '1234')).to.be.true;
+		expect(refused.body.error).to.equal('error-xmpp-remote-wrong-password');
+
+		const empty = await call('xmpp/rooms.join', { roomJid: 'ops@conference.remote.tld', password: '' });
+		expect(empty.statusCode).to.equal(400);
+	});
+
 	it("R3: answers a refused join with the room's reason as a translatable error and its condition as a detail", async () => {
 		XMPPServer.joinRemoteRoomByAddress.resolves({ ok: false, reason: 'refused', condition: 'registration-required' });
 		const explained = await call('xmpp/rooms.join', { roomJid: 'ops@conference.remote.tld' });

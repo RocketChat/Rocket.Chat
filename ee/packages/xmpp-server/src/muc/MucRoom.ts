@@ -251,13 +251,14 @@ export class MucRoom {
 		}
 	}
 
-	invite(params: { inviteeJid: string; inviterJid: string; reason?: string }): void {
+	invite(params: { inviteeJid: string; inviterJid: string; reason?: string; password?: string }): void {
 		this.deps.send(
 			buildMediatedInvite({
 				roomJid: this.roomJid,
 				inviterJid: params.inviterJid,
 				to: params.inviteeJid,
 				reason: params.reason,
+				password: params.password,
 			}),
 		);
 	}

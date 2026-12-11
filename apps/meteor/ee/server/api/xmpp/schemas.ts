@@ -8,9 +8,9 @@ const MAX_FIELD_VALUE_LENGTH = 256;
 
 const Address = { type: 'string', minLength: 1, maxLength: MAX_ADDRESS_LENGTH };
 
-export const POSTXmppRoomsJoinBodySchema = ajv.compile<{ roomJid: string }>({
+export const POSTXmppRoomsJoinBodySchema = ajv.compile<{ roomJid: string; password?: string }>({
 	type: 'object',
-	properties: { roomJid: Address },
+	properties: { roomJid: Address, password: { type: 'string', minLength: 1, maxLength: 256 } },
 	required: ['roomJid'],
 	additionalProperties: false,
 });

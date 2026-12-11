@@ -19,6 +19,8 @@ export type RemoteMucSessionDeps = {
 	nick: string;
 	/** Caps the discussion history the room replays on join; omitted leaves it to the room's default. */
 	maxHistoryStanzas?: number;
+	/** The room's password, given with every join of this session (fmn-spiral-6 remote-rooms R10) */
+	password?: string;
 	send: (stanza: Element) => Promise<void>;
 	onJoined: (occupants: MucRemoteOccupant[]) => void;
 	onJoinFailed: (condition: string) => void;
@@ -68,10 +70,15 @@ export class RemoteMucSession {
 
 	async join(): Promise<void> {
 		this.state = 'joining';
-		const { maxHistoryStanzas } = this.deps;
+		const { maxHistoryStanzas, password } = this.deps;
 		const history = maxHistoryStanzas === undefined ? undefined : xml('history', { maxstanzas: String(maxHistoryStanzas) });
+		const secret = password === undefined ? undefined : xml('password', {}, password);
 		await this.deps.send(
-			xml('presence', { from: this.occupantJid, to: `${this.deps.roomJid}/${this.deps.nick}` }, xml('x', { xmlns: NS_MUC }, history)),
+			xml(
+				'presence',
+				{ from: this.occupantJid, to: `${this.deps.roomJid}/${this.deps.nick}` },
+				xml('x', { xmlns: NS_MUC }, history, secret),
+			),
 		);
 	}
 

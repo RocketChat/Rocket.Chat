@@ -1,4 +1,4 @@
-import { Button, Icon, Text } from '@rocket.chat/fuselage';
+import { Button, Icon } from '@rocket.chat/fuselage';
 import { GenericTableCell, GenericTableRow } from '@rocket.chat/ui-client';
 import { useTranslation } from 'react-i18next';
 
@@ -11,11 +11,11 @@ export type RemoteRoomRowProps = {
 	mediaQuery: boolean;
 	/** Whether a join of this room is under way */
 	joining: boolean;
-	onJoin: (jid: string) => void;
+	onJoin: (room: RemoteRoom) => void;
 	onOpen: (joined: NonNullable<RemoteRoom['joined']>) => void;
 };
 
-/** A room another server lists: who it is, what it says of itself, and how to get in (fmn-spiral-6 remote-rooms R4, R5) */
+/** A room another server lists: who it is, what it says of itself, and how to get in (fmn-spiral-6 remote-rooms R4, R5, R10) */
 const RemoteRoomRow = ({ room, mediaQuery, joining, onJoin, onOpen }: RemoteRoomRowProps) => {
 	const { t } = useTranslation();
 	const { jid, name, description, occupants, membersOnly, passwordProtected, moderated, joined } = room;
@@ -47,17 +47,12 @@ const RemoteRoomRow = ({ room, mediaQuery, joining, onJoin, onOpen }: RemoteRoom
 						{t('Open')}
 					</Button>
 				)}
-				{!joined && passwordProtected && (
-					<Text fontScale='p2' color='hint'>
-						{t('Remote_room_password_protected')}
-					</Text>
-				)}
-				{!joined && !passwordProtected && (
+				{!joined && (
 					<Button
 						size='small'
 						variant='primary'
 						loading={joining}
-						onClick={() => onJoin(jid)}
+						onClick={() => onJoin(room)}
 						aria-label={t('Join_room_name', { roomName })}
 					>
 						{t('Join')}

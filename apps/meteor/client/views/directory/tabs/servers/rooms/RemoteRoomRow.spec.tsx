@@ -28,7 +28,7 @@ const room: RemoteRoom = {
 	moderated: true,
 };
 
-describe('RemoteRoomRow (fmn-spiral-6 remote-rooms R4, R5)', () => {
+describe('RemoteRoomRow (fmn-spiral-6 remote-rooms R4, R5, R10)', () => {
 	it('R4: shows the name, address, description, occupants and admission badges of the room', () => {
 		renderRow(room);
 
@@ -46,7 +46,7 @@ describe('RemoteRoomRow (fmn-spiral-6 remote-rooms R4, R5)', () => {
 
 		await userEvent.click(screen.getByRole('button', { name: 'Join_room_name' }));
 
-		expect(onJoin).toHaveBeenCalledWith('ops@conference.remote.tld');
+		expect(onJoin).toHaveBeenCalledWith(room);
 	});
 
 	it('R5: opens the local room of a room the user is already in, instead of joining it', async () => {
@@ -59,11 +59,14 @@ describe('RemoteRoomRow (fmn-spiral-6 remote-rooms R4, R5)', () => {
 		expect(onJoin).not.toHaveBeenCalled();
 	});
 
-	it('R4: offers no join for a password-protected room, and says why', () => {
-		renderRow({ ...room, passwordProtected: true });
+	it('R5, R10: marks a password-protected room and still offers to join it', async () => {
+		const locked = { ...room, passwordProtected: true };
+		const { onJoin } = renderRow(locked);
 
-		expect(screen.getByText('Remote_room_password_protected')).toBeInTheDocument();
-		expect(screen.queryByRole('button', { name: 'Join_room_name' })).not.toBeInTheDocument();
+		expect(screen.getByText('Password_protected')).toBeInTheDocument();
+		await userEvent.click(screen.getByRole('button', { name: 'Join_room_name' }));
+
+		expect(onJoin).toHaveBeenCalledWith(locked);
 	});
 
 	it('R4: names a room without a name by its address', () => {

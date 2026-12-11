@@ -45,6 +45,47 @@ describe('RemoteRoomsView (fmn-spiral-6 remote-rooms R8)', () => {
 		expect(navigate).not.toHaveBeenCalled();
 	});
 
+	it('R10: asks for the password when the room wants one, keeps asking while it is refused, then opens the room', async () => {
+		const join = jest
+			.fn()
+			.mockRejectedValueOnce({ error: 'error-xmpp-remote-password-required' })
+			.mockRejectedValueOnce({ error: 'error-xmpp-remote-wrong-password' })
+			.mockResolvedValueOnce({ rid: 'mirror', name: 'ops-remote', alreadyMember: false });
+		const { navigate, dispatchToast } = renderView({ join });
+
+		await userEvent.type(screen.getByRole('textbox', { name: 'Remote_room_address' }), 'ops@conference.remote.tld{Enter}');
+		const password = await screen.findByLabelText('Password');
+
+		await userEvent.type(password, 'nope{Enter}');
+		expect(await screen.findByText('error-xmpp-remote-wrong-password')).toBeInTheDocument();
+		expect(join).toHaveBeenLastCalledWith({ roomJid: 'ops@conference.remote.tld', password: 'nope' });
+
+		await userEvent.clear(password);
+		await userEvent.type(password, '1234{Enter}');
+
+		await waitFor(() => expect(navigate).toHaveBeenCalledWith({ name: 'group', params: { name: 'ops-remote' } }));
+		expect(join).toHaveBeenLastCalledWith({ roomJid: 'ops@conference.remote.tld', password: '1234' });
+		expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+		expect(dispatchToast).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'error' }));
+	});
+
+	it('R5, R10: asks for the password of a listed password-protected room before joining it', async () => {
+		const join = jest.fn(async () => ({ rid: 'mirror', name: 'vault-remote', alreadyMember: false }));
+		const browse = jest.fn(async () => ({
+			service: 'conference.remote.tld',
+			rooms: [{ jid: 'vault@conference.remote.tld', name: 'Vault', passwordProtected: true }],
+			truncated: false,
+		}));
+		renderView({ join, browse });
+
+		await userEvent.type(screen.getByRole('textbox', { name: 'Remote_server' }), 'remote.tld{Enter}');
+		await userEvent.click(await screen.findByRole('button', { name: 'Join_room_name' }));
+
+		expect(join).not.toHaveBeenCalled();
+		await userEvent.type(await screen.findByLabelText('Password'), '1234{Enter}');
+		await waitFor(() => expect(join).toHaveBeenCalledWith({ roomJid: 'vault@conference.remote.tld', password: '1234' }));
+	});
+
 	it('R4: lists the rooms of the server typed, and asks for the next page', async () => {
 		const browse = jest
 			.fn()

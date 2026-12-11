@@ -301,11 +301,12 @@ export class XMPPServer {
 		return this.muc.getRoom(roomId)?.broadcastFromLocal(message) ?? Promise.resolve();
 	}
 
-	mucInvite(params: { roomId: string; inviteeJid: string; inviterJid: string; reason?: string }): void {
+	mucInvite(params: { roomId: string; inviteeJid: string; inviterJid: string; reason?: string; password?: string }): void {
 		this.muc.getRoom(params.roomId)?.invite({
 			inviteeJid: params.inviteeJid,
 			inviterJid: asLocalFullJid(params.inviterJid, this.domain),
 			reason: params.reason,
+			password: params.password,
 		});
 	}
 
@@ -352,7 +353,13 @@ export class XMPPServer {
 
 	// --- Remote MUC (we join as a client on behalf of a local user) ---
 
-	async mucJoinRemoteRoom(params: { localJid: string; roomJid: string; nick: string; maxHistoryStanzas?: number }): Promise<void> {
+	async mucJoinRemoteRoom(params: {
+		localJid: string;
+		roomJid: string;
+		nick: string;
+		maxHistoryStanzas?: number;
+		password?: string;
+	}): Promise<void> {
 		const key = this.remoteKey(params.localJid, params.roomJid);
 		if (this.remoteMucSessions.has(key)) {
 			return;
@@ -362,6 +369,7 @@ export class XMPPServer {
 			localBareJid: params.localJid,
 			nick: params.nick,
 			maxHistoryStanzas: params.maxHistoryStanzas,
+			password: params.password,
 			send: (stanza) => this.send(stanza),
 			onJoined: (occupants) =>
 				this.emitter.emit('muc.remoteJoined', { roomJid: params.roomJid, localJid: params.localJid, nick: params.nick, occupants }),

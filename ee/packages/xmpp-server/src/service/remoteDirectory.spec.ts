@@ -50,6 +50,7 @@ const fakeServer = ({
 		domain: 'rc.tld',
 		mucDomain: 'conference.rc.tld',
 		requestIq,
+		hasRemoteMucSession: () => false,
 		on: (type: keyof XMPPServerEventMap, handler: never) => emitter.on(type, handler),
 	} as unknown as XMPPServer;
 	return { server, emitter, requestIq };
@@ -64,7 +65,8 @@ const setup = (server: XMPPServer, overrides: Partial<RemoteDirectoryDeps> = {})
 		addressOf: (user: { username?: string }) => (user.username ? `${user.username}@rc.tld` : undefined),
 		mirrorRemoteRoom: jest.fn(async () => ({ rid: 'mirror', name: 'ops-remote', created: true })),
 		undoMirror: jest.fn(async () => undefined),
-		joinRemoteMUC: jest.fn(async () => undefined),
+		joinRemoteMUC: jest.fn(async (_userId: string, _rid: string, _password?: string) => undefined),
+		keepRoomPassword: jest.fn(async () => undefined),
 		leaveRemoteMUC: jest.fn(async () => undefined),
 		logger: { warn: jest.fn(), error: jest.fn() },
 		joinTimeoutMs: 1_000,
@@ -114,12 +116,12 @@ describe('RemoteDirectory.joinRoom (fmn-spiral-6 remote-rooms)', () => {
 		expect(permittedXmppPeers).not.toHaveBeenCalled();
 	});
 
-	it('R1: refuses an address that is not a room, and a password-protected room, without mirroring', async () => {
+	it('R1, R10: refuses an address that is not a room, and a password-protected room joined without its password, without mirroring', async () => {
 		const notRoom = setup(fakeServer({ info: () => `<identity category='client' type='pc'/>` }).server);
 		await expect(notRoom.directory.joinRoom('u1', ROOM)).resolves.toMatchObject({ reason: 'not-found' });
 
 		const locked = setup(fakeServer({ info: () => `${ROOM_INFO}<feature var='muc_passwordprotected'/>` }).server);
-		await expect(locked.directory.joinRoom('u1', ROOM)).resolves.toMatchObject({ reason: 'password-protected' });
+		await expect(locked.directory.joinRoom('u1', ROOM)).resolves.toMatchObject({ reason: 'password-required' });
 
 		const missing = setup(fakeServer({ info: (to) => new IqErrorResponse('item-not-found', stanza(`<iq to='${to}'/>`)) }).server);
 		await expect(missing.directory.joinRoom('u1', ROOM)).resolves.toMatchObject({ reason: 'not-found', condition: 'item-not-found' });
@@ -127,6 +129,73 @@ describe('RemoteDirectory.joinRoom (fmn-spiral-6 remote-rooms)', () => {
 		for (const { deps } of [notRoom, locked, missing]) {
 			expect(deps.mirrorRemoteRoom).not.toHaveBeenCalled();
 		}
+	});
+
+	describe('password-protected rooms', () => {
+		const LOCKED_INFO = `${ROOM_INFO}<feature var='muc_passwordprotected'/>`;
+		const answering = (emitter: Emitter<XMPPServerEventMap>, condition?: string) =>
+			jest.fn(async (_userId: string, _rid: string, _password?: string) => {
+				if (condition) {
+					emitter.emit('muc.remoteJoinFailed', { roomJid: ROOM, localJid: 'alice@rc.tld', condition });
+				} else {
+					emitter.emit('muc.remoteJoined', { roomJid: ROOM, localJid: 'alice@rc.tld', nick: 'alice', occupants: [] });
+				}
+			});
+
+		it('R10, R11: joins with the password given and keeps it once the room accepts', async () => {
+			const { server, emitter } = fakeServer({ info: () => LOCKED_INFO });
+			const { directory, deps } = setup(server, { joinRemoteMUC: answering(emitter) });
+
+			await expect(directory.joinRoom('u1', ROOM, '1234')).resolves.toMatchObject({ ok: true, rid: 'mirror', alreadyMember: false });
+			expect(deps.joinRemoteMUC).toHaveBeenCalledWith('u1', 'mirror', '1234');
+			expect(deps.keepRoomPassword).toHaveBeenCalledWith('mirror', '1234');
+		});
+
+		it('R10: answers wrong-password and leaves nothing behind when the room refuses the password', async () => {
+			const { server, emitter } = fakeServer({ info: () => LOCKED_INFO });
+			const { directory, deps } = setup(server, { joinRemoteMUC: answering(emitter, 'not-authorized') });
+
+			await expect(directory.joinRoom('u1', ROOM, 'nope')).resolves.toEqual({
+				ok: false,
+				reason: 'wrong-password',
+				condition: 'not-authorized',
+			});
+			expect(deps.undoMirror).toHaveBeenCalled();
+			expect(deps.keepRoomPassword).not.toHaveBeenCalled();
+		});
+
+		it('R10: asks for a password when a room that advertised none refuses the join as not authorized', async () => {
+			const { server, emitter } = fakeServer();
+			const { directory, deps } = setup(server, { joinRemoteMUC: answering(emitter, 'not-authorized') });
+
+			await expect(directory.joinRoom('u1', ROOM)).resolves.toMatchObject({ ok: false, reason: 'password-required' });
+			expect(deps.undoMirror).toHaveBeenCalled();
+		});
+
+		it('R11, R13: a member giving a password rejoins with it, keeps it, and stays a member when it is refused', async () => {
+			mockModel('Rooms', {
+				findOneByXMPPMucJid: jest
+					.fn()
+					.mockResolvedValue({ _id: 'mirror', name: 'ops-remote', xmppFederation: { version: 1, role: 'remote-muc', muc: ROOM } }),
+			});
+			mockModel('Subscriptions', { findOneByRoomIdAndUserId: jest.fn().mockResolvedValue({ _id: 's1' }) });
+
+			const accepted = fakeServer({ info: () => LOCKED_INFO });
+			const member = setup(accepted.server, { joinRemoteMUC: answering(accepted.emitter) });
+			await expect(member.directory.joinRoom('u1', ROOM, 'new')).resolves.toEqual({
+				ok: true,
+				rid: 'mirror',
+				name: 'ops-remote',
+				alreadyMember: true,
+			});
+			expect(member.deps.keepRoomPassword).toHaveBeenCalledWith('mirror', 'new');
+
+			const refused = fakeServer({ info: () => LOCKED_INFO });
+			const stale = setup(refused.server, { joinRemoteMUC: answering(refused.emitter, 'not-authorized') });
+			await expect(stale.directory.joinRoom('u1', ROOM, 'old')).resolves.toMatchObject({ reason: 'wrong-password' });
+			expect(stale.deps.undoMirror).not.toHaveBeenCalled();
+			expect(stale.deps.mirrorRemoteRoom).not.toHaveBeenCalled();
+		});
 	});
 
 	it('R1: refuses a room whose label the domain is not cleared for while labels are on', async () => {
@@ -156,7 +225,7 @@ describe('RemoteDirectory.joinRoom (fmn-spiral-6 remote-rooms)', () => {
 			alreadyMember: false,
 		});
 		expect(deps.mirrorRemoteRoom).toHaveBeenCalledWith(ROOM, expect.objectContaining({ _id: 'u1' }));
-		expect(deps.joinRemoteMUC).toHaveBeenCalledWith('u1', 'mirror');
+		expect(deps.joinRemoteMUC).toHaveBeenCalledWith('u1', 'mirror', undefined);
 		expect(deps.undoMirror).not.toHaveBeenCalled();
 	});
 

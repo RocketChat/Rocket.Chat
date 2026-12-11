@@ -40,7 +40,10 @@ export type RemoteDirectoryDeps = {
 	mirrorRemoteRoom: (roomJid: string, user: Pick<IUser, '_id' | 'username'>) => Promise<RemoteRoomMirror | undefined>;
 	/** Takes the local user back out of a mirror, and deletes the mirror when making them a member created it */
 	undoMirror: (mirror: RemoteRoomMirror, user: Pick<IUser, '_id' | 'username'>) => Promise<void>;
-	joinRemoteMUC: (userId: string, rid: string) => Promise<void>;
+	/** Joins a member's session, with `password` when given and otherwise the one kept for the room (R11) */
+	joinRemoteMUC: (userId: string, rid: string, password?: string) => Promise<void>;
+	/** Keeps the password a room accepted, for its members' later joins (R11) */
+	keepRoomPassword: (rid: string, password: string) => Promise<void>;
 	leaveRemoteMUC: (userId: string, rid: string) => Promise<void>;
 	logger: Pick<Logger, 'warn' | 'error'>;
 	joinTimeoutMs?: number;
@@ -53,13 +56,13 @@ const refuse = (reason: XmppRemoteRefusalReason, condition?: string): XmppRemote
 	...(condition && { condition }),
 });
 
-/** The refusal a room's error presence or IQ error stands for */
-function refusalOfCondition(condition: string): XmppRemoteRefusal {
+/** The refusal a room's error presence or IQ error stands for; `not-authorized` asks for a password, or a right one (R10) */
+function refusalOfCondition(condition: string, passwordGiven = false): XmppRemoteRefusal {
 	switch (condition) {
 		case 'item-not-found':
 			return refuse('not-found', condition);
 		case 'not-authorized':
-			return refuse('password-protected', condition);
+			return refuse(passwordGiven ? 'wrong-password' : 'password-required', condition);
 		case 'remote-server-not-found':
 		case 'remote-server-timeout':
 			return refuse('unreachable', condition);
@@ -131,10 +134,12 @@ export class RemoteDirectory {
 	}
 
 	/**
-	 * Joins the local user into the room `address` names, mirroring it as an invitation does, and answers once the room has
-	 * accepted or refused, or the time allowed has run out; a join that does not succeed leaves no mirror or member (R1 to R3).
+	 * Joins the local user into the room `address` names, with the room's password when it has one, mirroring it as an
+	 * invitation does, and answers once the room has accepted or refused, or the time allowed has run out; a join that does
+	 * not succeed leaves no mirror or member (R1 to R3, R10, R11).
 	 */
-	async joinRoom(userId: string, address: string): Promise<XmppRemoteRoomJoin> {
+	async joinRoom(userId: string, address: string, givenPassword?: string): Promise<XmppRemoteRoomJoin> {
+		const password = givenPassword || undefined;
 		const server = this.deps.server();
 		if (!server?.isRunning) {
 			return refuse('federation-off');
@@ -167,6 +172,10 @@ export class RemoteDirectory {
 			return refuse('not-found');
 		}
 		if (mirrored && (await Subscriptions.findOneByRoomIdAndUserId(mirrored._id, userId, { projection: { _id: 1 } }))) {
+			// A member who gives a password may be catching up with a room whose password changed (R13)
+			if (password && !server.hasRemoteMucSession({ localJid, roomJid })) {
+				return this.rejoinWithPassword(server, { userId, localJid, roomJid, rid: mirrored._id, name: mirrored.name ?? '', password });
+			}
 			// Sessions do not survive a restart, so being a member does not mean being in the room
 			await this.deps
 				.joinRemoteMUC(userId, mirrored._id)
@@ -175,7 +184,7 @@ export class RemoteDirectory {
 		}
 
 		const deadline = this.now() + (this.deps.joinTimeoutMs ?? REMOTE_JOIN_TIMEOUT_MS);
-		const roomRefusal = await this.refusalOfRoom(server, roomJid, deadline - this.now());
+		const roomRefusal = await this.refusalOfRoom(server, roomJid, deadline - this.now(), !!password);
 		if (roomRefusal) {
 			return roomRefusal;
 		}
@@ -188,7 +197,7 @@ export class RemoteDirectory {
 				wait.cancel();
 				return refuse('not-found');
 			}
-			await this.deps.joinRemoteMUC(userId, mirror.rid);
+			await this.deps.joinRemoteMUC(userId, mirror.rid, password);
 		} catch (err) {
 			wait.cancel();
 			this.deps.logger.warn({ msg: 'Failed to join a remote room by its address', room: roomJid, err });
@@ -200,17 +209,65 @@ export class RemoteDirectory {
 
 		const outcome = await wait.outcome;
 		if (outcome.joined) {
+			if (password) {
+				await this.keepPassword(mirror.rid, password);
+			}
 			return { ok: true, rid: mirror.rid, name: mirror.name, alreadyMember: false };
 		}
 		if ('timedOut' in outcome) {
 			await this.deps.leaveRemoteMUC(userId, mirror.rid).catch(() => undefined);
 		}
 		await this.undo(mirror, user);
-		return 'timedOut' in outcome ? refuse('timeout') : refusalOfCondition(outcome.condition);
+		return 'timedOut' in outcome ? refuse('timeout') : refusalOfCondition(outcome.condition, !!password);
 	}
 
-	/** Why the room may not be joined, from what its disco#info says of it: not a room, a password, a label the domain is not cleared for (R1) */
-	private async refusalOfRoom(server: XMPPServer, roomJid: string, timeoutMs: number): Promise<XmppRemoteRefusal | undefined> {
+	/** Joins a member back into a room with the password they gave, keeping it once the room accepts it; their membership stays either way (R11, R13) */
+	private async rejoinWithPassword(
+		server: XMPPServer,
+		{
+			userId,
+			localJid,
+			roomJid,
+			rid,
+			name,
+			password,
+		}: { userId: string; localJid: string; roomJid: string; rid: string; name: string; password: string },
+	): Promise<XmppRemoteRoomJoin> {
+		const wait = awaitRemoteJoin(server, { localJid, roomJid, timeoutMs: this.deps.joinTimeoutMs ?? REMOTE_JOIN_TIMEOUT_MS });
+		try {
+			await this.deps.joinRemoteMUC(userId, rid, password);
+		} catch (err) {
+			wait.cancel();
+			return refusalOfError(err);
+		}
+		const outcome = await wait.outcome;
+		if (outcome.joined) {
+			await this.keepPassword(rid, password);
+			return { ok: true, rid, name, alreadyMember: true };
+		}
+		if ('timedOut' in outcome) {
+			await this.deps.leaveRemoteMUC(userId, rid).catch(() => undefined);
+			return refuse('timeout');
+		}
+		return refusalOfCondition(outcome.condition, true);
+	}
+
+	private async keepPassword(rid: string, password: string): Promise<void> {
+		await this.deps
+			.keepRoomPassword(rid, password)
+			.catch((err) => this.deps.logger.error({ msg: 'Failed to keep the password of a remote room', rid, err }));
+	}
+
+	/**
+	 * Why the room may not be joined, from what its disco#info says of it: not a room, a password the join does not carry, a
+	 * label the domain is not cleared for (R1, R10)
+	 */
+	private async refusalOfRoom(
+		server: XMPPServer,
+		roomJid: string,
+		timeoutMs: number,
+		passwordGiven: boolean,
+	): Promise<XmppRemoteRefusal | undefined> {
 		let room;
 		try {
 			const info = await this.clientOf(server).discoInfo(roomJid, Math.max(1, timeoutMs));
@@ -221,8 +278,8 @@ export class RemoteDirectory {
 		} catch (err) {
 			return refusalOfError(err);
 		}
-		if (room.passwordProtected) {
-			return refuse('password-protected');
+		if (room.passwordProtected && !passwordGiven) {
+			return refuse('password-required');
 		}
 		if (this.deps.securityLabelsOn() && room.securityLabel) {
 			const domain = domainOfJid(roomJid);

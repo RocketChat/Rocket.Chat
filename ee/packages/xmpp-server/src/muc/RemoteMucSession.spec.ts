@@ -50,6 +50,15 @@ describe('RemoteMucSession', () => {
 		expect(presence.getChild('x', NS_MUC)?.getChild('history')?.attrs.maxstanzas).toBe('0');
 	});
 
+	it('gives the room password with each join, and none when there is none (fmn-spiral-6 remote-rooms R10, R11)', async () => {
+		const { session, sent } = createSession({ password: '1234' });
+		await session.join();
+		await session.join();
+
+		expect(sent.map((presence) => presence.getChild('x', NS_MUC)?.getChildText('password'))).toEqual(['1234', '1234']);
+		expect((await joinStanza()).getChild('x', NS_MUC)?.getChild('password')).toBeUndefined();
+	});
+
 	it('sends a correction with the id of the message it replaces', async () => {
 		const { session, sent } = createSession();
 

@@ -78,10 +78,11 @@ import { affiliationOf, hostedRoomSettings, memberStanding, roomSettingsChange }
 import type { HostedRoomVoice } from './helpers/roomStanding';
 import { createOrUpdateRoomOccupant, createOrUpdateXMPPUser } from './helpers/xmppUser';
 import { PubSubForms } from './pubsubForms';
-import { RemoteDirectory } from './remoteDirectory';
+import { REMOTE_JOIN_TIMEOUT_MS, RemoteDirectory } from './remoteDirectory';
 import type { RemoteRoomMirror } from './remoteDirectory';
 import { PeerRejectionNotifier, recordSecurityEvent } from './securityEvents';
 import { mayChangeAffiliation, mayListAffiliation } from '../muc/admin';
+import { awaitRemoteJoin } from '../muc/remoteJoin';
 
 function toCoreLogger(logger: Logger): CoreLogger {
 	const log = (level: 'debug' | 'info' | 'warn' | 'error') => (obj: unknown, msg?: string) => {
@@ -264,7 +265,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		addressOf: (user) => this.addressOf(user),
 		mirrorRemoteRoom: (roomJid, user) => this.mirrorRemoteRoom(roomJid, user),
 		undoMirror: (mirror, user) => this.undoMirror(mirror, user),
-		joinRemoteMUC: (userId, rid) => this.joinRemoteMUC(userId, rid),
+		joinRemoteMUC: (userId, rid, password) => this.joinRemoteMUC(userId, rid, password),
+		keepRoomPassword: (rid, password) => this.keepRemoteRoomPassword(rid, password),
 		leaveRemoteMUC: (userId, rid) => this.leaveRemoteMUC(userId, rid),
 		logger: this.logger,
 	});
@@ -456,8 +458,8 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 	}
 
 	/** Joins a local user into a room on another server by its address (fmn-spiral-6 remote-rooms R1 to R3) */
-	async joinRemoteRoomByAddress(userId: string, roomJid: string): Promise<XmppRemoteRoomJoin> {
-		return this.remoteDirectory.joinRoom(userId, roomJid);
+	async joinRemoteRoomByAddress(userId: string, roomJid: string, password?: string): Promise<XmppRemoteRoomJoin> {
+		return this.remoteDirectory.joinRoom(userId, roomJid, password);
 	}
 
 	/** Lists the rooms of another server's conference service (fmn-spiral-6 remote-rooms R4, R5) */
@@ -907,28 +909,42 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		}
 	}
 
-	async joinRemoteMUC(userId: string, rid: string): Promise<void> {
+	/** Joins a member's session into a remote room, with `password` when given and otherwise the one kept for the room (fmn-spiral-6 remote-rooms R11) */
+	async joinRemoteMUC(userId: string, rid: string, password?: string): Promise<void> {
+		await this.sendRemoteMucJoin(userId, rid, password);
+	}
+
+	/** Sends a member's join to a remote room unless they already hold a session there; answers the JID it joined as, if it sent one */
+	private async sendRemoteMucJoin(userId: string, rid: string, password?: string): Promise<string | undefined> {
 		if (!this.server) {
 			return;
 		}
 		const [user, room] = await Promise.all([
 			Users.findOneById(userId, { projection: { username: 1, federated: 1, xmppFederation: 1 } }),
-			Rooms.findOneById(rid, { projection: { xmppFederation: 1 } }),
+			Rooms.findOneById(rid, { projection: { xmppFederation: 1, joinCodeRequired: 1, joinCode: 1 } }),
 		]);
 		if (!user?.username || isUserXMPPFederated(user) || !room || !isRoomXMPPRemoteMuc(room)) {
 			return;
 		}
 		const localJid = this.addressOf(user);
-		if (!localJid) {
+		if (!localJid || this.server.hasRemoteMucSession({ localJid, roomJid: room.xmppFederation.muc })) {
 			return;
 		}
+		const roomPassword = password || (isRoomWithJoinCode(room) ? room.joinCode : undefined);
 		await this.server.mucJoinRemoteRoom({
 			localJid,
 			roomJid: room.xmppFederation.muc,
 			nick: user.username,
+			...(roomPassword && { password: roomPassword }),
 			// History catches up on messages missed while offline; decode-only mode has nowhere to store them
 			...(!this.forwardToRocketChat && { maxHistoryStanzas: 0 }),
 		});
+		return localJid;
+	}
+
+	/** Keeps the password a remote room accepted, out of what clients receive (fmn-spiral-6 remote-rooms R11) */
+	private async keepRemoteRoomPassword(rid: string, password: string): Promise<void> {
+		await Rooms.setJoinCodeById(rid, password);
 	}
 
 	async leaveRemoteMUC(userId: string, rid: string): Promise<void> {
@@ -2221,8 +2237,12 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 		return current;
 	}
 
-	/** Makes the invited local user a member of the remote MUC's shadow room, creating it on first invite, and joins them into the MUC; never touches another kind of room. */
-	private async onMucInvite(event: { roomJid: string; toLocalJid: string; fromJid: string }): Promise<void> {
+	/**
+	 * Makes the invited local user a member of the remote MUC's shadow room, creating it on first invite, and joins them into
+	 * the MUC with the password the invitation carries; a room that refuses them for want of the right password keeps no
+	 * member (fmn-spiral-6 remote-rooms R12). Never touches another kind of room.
+	 */
+	private async onMucInvite(event: { roomJid: string; toLocalJid: string; fromJid: string; password?: string }): Promise<void> {
 		if (!this.server) {
 			return;
 		}
@@ -2239,8 +2259,33 @@ export class XMPPServerService extends ServiceClass implements IXMPPServerServic
 
 		const inviter = await createOrUpdateXMPPUser({ jid: toBareJid(event.fromJid), clearanceOf: this.clearanceOf });
 		const mirror = await this.mirrorRemoteRoom(event.roomJid, localUser, inviter);
-		if (mirror) {
-			await this.joinRemoteMUC(localUser._id, mirror.rid);
+		if (!mirror) {
+			return;
+		}
+		const password = event.password || undefined;
+		// Listening starts before the join goes out, so the room's answer cannot come first
+		const wait = awaitRemoteJoin(this.server, {
+			localJid: this.addressOf(localUser) ?? '',
+			roomJid: event.roomJid,
+			timeoutMs: REMOTE_JOIN_TIMEOUT_MS,
+		});
+		let sent: string | undefined;
+		try {
+			sent = await this.sendRemoteMucJoin(localUser._id, mirror.rid, password);
+		} finally {
+			if (!sent) {
+				wait.cancel();
+			}
+		}
+		if (!sent) {
+			return;
+		}
+		const outcome = await wait.outcome;
+		if (outcome.joined && password) {
+			await this.keepRemoteRoomPassword(mirror.rid, password);
+		} else if (!outcome.joined && 'condition' in outcome && outcome.condition === 'not-authorized') {
+			this.logger.warn({ msg: 'MUC invite unusable: the room refused its password', muc: event.roomJid, from: event.fromJid });
+			await this.undoMirror(mirror, localUser);
 		}
 	}
 

@@ -9,7 +9,7 @@ import { getErrorMessage } from '../../../../../lib/errorHandling';
 import { useRemoteRoomActions } from '../hooks/useRemoteRoomActions';
 import AddressBar from '../layout/AddressBar';
 
-/** Join a room on another server by its address, or browse another server's rooms (fmn-spiral-6 remote-rooms R1 to R5, R8) */
+/** Join a room on another server by its address, or browse another server's rooms (fmn-spiral-6 remote-rooms R1 to R5, R8, R10) */
 const RemoteRoomsView = () => {
 	const { t } = useTranslation();
 	const mediaQuery = useMediaQuery('(min-width: 768px)');
@@ -49,7 +49,7 @@ const RemoteRoomsView = () => {
 				value={roomAddress}
 				onChange={setRoomAddress}
 				submitLabel={t('Join')}
-				onSubmit={join}
+				onSubmit={(address) => join(address)}
 				loading={!!joining && joining === roomAddress.trim()}
 			/>
 			<AddressBar
@@ -73,7 +73,7 @@ const RemoteRoomsView = () => {
 				isLoadingMore={isFetchingNextPage}
 				onLoadMore={() => fetchNextPage()}
 				joining={joining}
-				onJoin={join}
+				onJoin={(room) => join(room.jid, { passwordProtected: room.passwordProtected, roomName: room.name })}
 				onOpen={openRoom}
 			/>
 		</>

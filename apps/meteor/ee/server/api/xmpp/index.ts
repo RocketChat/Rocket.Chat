@@ -47,7 +47,7 @@ const xmppEndpoints = API.v1
 			if (!isXMPPServerEnabled()) {
 				return refusal({ reason: 'federation-off' });
 			}
-			const outcome = await XMPPServer.joinRemoteRoomByAddress(this.userId, this.bodyParams.roomJid);
+			const outcome = await XMPPServer.joinRemoteRoomByAddress(this.userId, this.bodyParams.roomJid, this.bodyParams.password);
 			if (!outcome.ok) {
 				return refusal(outcome);
 			}

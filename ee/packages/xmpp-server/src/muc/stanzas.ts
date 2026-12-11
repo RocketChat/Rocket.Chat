@@ -182,12 +182,19 @@ export function splitOccupantJid(jid: string): [room: string, nick: string | und
  * carrying the inviter's JID inside `<invite/>`. This is what a hosted room must
  * send — the invitee's server sees the room as the sender.
  */
-export function buildMediatedInvite(params: { roomJid: string; inviterJid: string; to: string; reason?: string }): Element {
+export function buildMediatedInvite(params: {
+	roomJid: string;
+	inviterJid: string;
+	to: string;
+	reason?: string;
+	password?: string;
+}): Element {
 	const invite = xml('invite', { from: params.inviterJid });
 	if (params.reason) {
 		invite.cnode(xml('reason', {}, params.reason));
 	}
-	return xml('message', { from: params.roomJid, to: params.to, type: 'normal' }, xml('x', { xmlns: NS_MUC_USER }, invite));
+	const secret = params.password === undefined ? undefined : xml('password', {}, params.password);
+	return xml('message', { from: params.roomJid, to: params.to, type: 'normal' }, xml('x', { xmlns: NS_MUC_USER }, invite, secret));
 }
 
 export type ParsedMucInvite = {

@@ -1,6 +1,6 @@
 import type { IMessage, IRoom, ISecurityLabel, IUser, IXmppForm } from '@rocket.chat/core-typings';
 
-/** Why a request to another XMPP server was not made, or what it answered instead (fmn-spiral-6 remote-rooms R1, R4, R6) */
+/** Why a request to another XMPP server was not made, or what it answered instead (fmn-spiral-6 remote-rooms R1, R4, R6, R10) */
 export type XmppRemoteRefusalReason =
 	| 'federation-off'
 	| 'invalid-address'
@@ -8,7 +8,8 @@ export type XmppRemoteRefusalReason =
 	| 'domain-not-allowed'
 	| 'not-cleared'
 	| 'not-found'
-	| 'password-protected'
+	| 'password-required'
+	| 'wrong-password'
 	| 'refused'
 	| 'no-search'
 	| 'timeout'
@@ -88,8 +89,8 @@ export interface IXMPPServerService {
 	ensureXMPPUsersExistLocally(jids: string[]): Promise<void>;
 	/** Whether the FMN Spiral 6 profile is on, and every setting that keeps the workspace from it */
 	fmnProfileStatus(): Promise<{ on: boolean; deviations: { id: string; detail: string }[] }>;
-	/** Joins a local user into a room on another server by its address, mirroring it as an invitation does */
-	joinRemoteRoomByAddress(userId: string, roomJid: string): Promise<XmppRemoteRoomJoin>;
+	/** Joins a local user into a room on another server by its address, with the room's password when it has one */
+	joinRemoteRoomByAddress(userId: string, roomJid: string, password?: string): Promise<XmppRemoteRoomJoin>;
 	/** Lists the rooms of another server's conference service, or of the one a server names */
 	browseRemoteRooms(userId: string, address: string, after?: string): Promise<XmppRemoteRoomList>;
 	/** The user search form of another server, or of the search service it names */

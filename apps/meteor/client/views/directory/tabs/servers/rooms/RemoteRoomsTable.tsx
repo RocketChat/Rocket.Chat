@@ -37,7 +37,7 @@ export type RemoteRoomsTableProps = {
 	isLoadingMore: boolean;
 	onLoadMore: () => void;
 	joining?: string;
-	onJoin: (jid: string) => void;
+	onJoin: (room: RemoteRoom) => void;
 	onOpen: (joined: NonNullable<RemoteRoom['joined']>) => void;
 };
 
