@@ -111,9 +111,7 @@ export class AppSlashCommandManager {
 			throw new CommandHasAlreadyBeenTouchedError(command.command);
 		}
 
-		// An app that was disabled keeps its registered commands (keepSlashcommands).
-		// When it is enabled again, initialize() provides the same command again.
-		// Treat that as a re-registration instead of a conflict.
+		// This app is providing a command it already registered, which is not a conflict.
 		const existing = this.providedCommands.get(appId)?.get(command.command);
 		if (existing?.isRegistered) {
 			existing.app = this.manager.getOneById(appId) ?? existing.app;
