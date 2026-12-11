@@ -35,7 +35,8 @@ Do not change or clear it.
 ### When a change takes effect
 
 - **Domain, port, MUC subdomain, certificate, key or Domain Allow List**: the listener
-  restarts at once and every open S2S connection is dropped.
+  restarts at once and every open S2S connection is dropped. Reordering, re-casing or
+  repeating allow list entries is not a change and keeps the connections open.
 - **Exchange Presence**: takes effect at once.
 
 ### Domain allow list
