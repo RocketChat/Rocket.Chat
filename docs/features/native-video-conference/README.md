@@ -199,11 +199,12 @@ MediaPipe's selfie segmenter model finds the participant, and the library blends
   as a copy that is known to decode and stays loadable for the rest of the page, since the processor loads its picture
   again whenever the camera restarts. The library is patched (`.yarn/patches`) so that a picture that does not load
   fails the start, where it would otherwise pass the camera through unprocessed.
-- **Failures:** an effect that is not in place within the start limit fails with a toast and turns effects off for the
-  call; if it was starting the camera, the camera stays off. The limit counts from the request for the files to the
-  first frame, but not the browser asking for the camera. A running effect that stops producing frames turns the camera
-  off with the same toast, and only then is taken off the camera, so a camera that cannot be turned off keeps sending
-  nothing. Only time on a visible page counts for either limit.
+- **Failures:** an effect that is not in place within the start limit fails with a toast; if it was starting the
+  camera, the camera stays off and effects are off for the call. The limit counts from the request for the files to the
+  first frame, but not the browser asking for the camera, and it holds while the library is still loading its files:
+  whatever the library finishes afterwards is taken off the camera again. A running effect that stops producing frames
+  turns the camera off with the same toast, and only then is taken off the camera, so a camera that cannot be turned
+  off keeps sending nothing. Only time on a visible page counts for either limit.
 - **An effect that cannot run counts as failed:** a remembered picture no longer in this browser, a preset the
   workspace no longer serves, or a browser that cannot run effects. The camera does not go out on arrival, and turning
   it on asks first. After any failure, turning the camera on without the effect asks first, until the participant agrees

@@ -141,20 +141,32 @@ const visibleTimeout = (ms: number, onTimeout: () => void) => {
 };
 
 /**
- * Settles as `steps` does, or rejects once the page has been visible for the start limit. From then on `inTime` answers
- * false, for `steps` to stop before changing anything.
+ * Settles as `steps` does, or rejects once the page has been visible for the start limit, or as soon as the start is
+ * `abandoned`. From then on `inTime` answers false, for `steps` to stop before changing anything.
  */
-const withinStartLimit = async <T>(steps: (inTime: () => boolean) => Promise<T>): Promise<T> => {
-	let late = false;
+const withinStartLimit = async <T>(steps: (inTime: () => boolean) => Promise<T>, abandoned?: AbortSignal): Promise<T> => {
+	let over = false;
 	let cancel: () => void = () => undefined;
 	const limit = new Promise<never>((_resolve, reject) => {
-		cancel = visibleTimeout(EFFECT_START_LIMIT_MS, () => {
-			late = true;
-			reject(new Error(`The background effect was not in place within ${EFFECT_START_LIMIT_MS}ms`));
-		});
+		const end = (reason: string) => {
+			over = true;
+			reject(new Error(reason));
+		};
+		const onAbandoned = () => end('The background effect is no longer wanted');
+		const stopClock = visibleTimeout(EFFECT_START_LIMIT_MS, () =>
+			end(`The background effect was not in place within ${EFFECT_START_LIMIT_MS}ms`),
+		);
+		abandoned?.addEventListener('abort', onAbandoned);
+		cancel = () => {
+			stopClock();
+			abandoned?.removeEventListener('abort', onAbandoned);
+		};
+		if (abandoned?.aborted) {
+			onAbandoned();
+		}
 	});
 	try {
-		return await Promise.race([steps(() => !late), limit]);
+		return await Promise.race([steps(() => !over), limit]);
 	} finally {
 		cancel();
 	}
@@ -169,6 +181,8 @@ export const onEffectProcessorChange = (listener: () => void) => changes.on('cha
 
 export class EffectProcessor {
 	readonly processor: BackgroundProcessorWrapper;
+
+	private readonly transformer: BackgroundTransformer;
 
 	/** Whether it has produced a frame yet: once it has, a camera restart sends no unprocessed frame. */
 	framed = false;
@@ -206,7 +220,7 @@ export class EffectProcessor {
 		this.options = options;
 		this.frameHeight = source.frameHeight;
 		this.latestFrameHeight = source.frameHeight;
-		const transformer = new Transformer({
+		this.transformer = new Transformer({
 			...transformerOptionsFor(options),
 			assetPaths: { tasksVisionFileSet: source.assets.runtimeUrl, modelAssetPath: source.assets.modelUrl },
 			alphaRange: ALPHA_RANGE,
@@ -219,7 +233,12 @@ export class EffectProcessor {
 				waiting.forEach((resolve) => resolve());
 			},
 		});
-		this.processor = new Wrapper(transformer, 'background-processor');
+		this.processor = new Wrapper(this.transformer, 'background-processor');
+	}
+
+	/** Frees what a processor no camera took had set up, which stopping the camera's processor does not reach. */
+	async release(): Promise<void> {
+		await this.transformer.destroy();
 	}
 
 	get effect(): BackgroundEffect {
@@ -327,24 +346,53 @@ export const frameHeightOf = (track: LocalVideoTrack | undefined) => track?.medi
 
 export type EffectSourceLoader = (frameHeight: number) => Promise<EffectSource>;
 
-/** Puts an effect on a camera without one. Rejects if it is not in place within the start limit, leaving the camera without one. */
-export const startEffect = async (track: LocalVideoTrack, effect: BackgroundEffect, sourceFor: EffectSourceLoader): Promise<void> => {
-	let started: EffectProcessor | undefined;
+/** Takes a processor that did not start off its camera, whether or not the camera ever took it. */
+const discardProcessor = async (track: LocalVideoTrack, processor: EffectProcessor, taken: Promise<boolean>): Promise<void> => {
+	// Asked for before the camera is known to have taken it, so nothing asked of the camera later comes in between.
+	const stopped = track.stopProcessor().catch(() => undefined);
+	if (!(await taken)) {
+		await processor.release().catch(() => undefined);
+	}
+	await stopped;
+};
+
+/**
+ * Puts an effect on a camera without one. Rejects if it is not in place within the start limit, or as soon as the start
+ * is `abandoned`, leaving the camera without one.
+ */
+export const startEffect = async (
+	track: LocalVideoTrack,
+	effect: BackgroundEffect,
+	sourceFor: EffectSourceLoader,
+	abandoned?: AbortSignal,
+): Promise<void> => {
+	let started: { processor: EffectProcessor; taken: Promise<boolean> } | undefined;
+	let taking = false;
 	try {
 		await withinStartLimit(async (inTime) => {
 			const next = await EffectProcessor.create(effect, await sourceFor(frameHeightOf(track)));
 			if (!inTime()) {
 				throw tooLate();
 			}
-			started = next;
 			attachProcessor(track, next);
-			await track.setProcessor(next.processor);
+			taking = true;
+			const setting = track.setProcessor(next.processor);
+			const settled = (taken: boolean) => () => {
+				taking = false;
+				return taken;
+			};
+			started = { processor: next, taken: setting.then(settled(true), settled(false)) };
+			await setting;
 			await next.nextFrame();
-		});
+		}, abandoned);
 	} catch (err) {
 		if (started) {
 			forgetProcessor(track);
-			await track.stopProcessor().catch(() => undefined);
+			const discarded = discardProcessor(track, started.processor, started.taken);
+			// The library holds the camera until it is done putting the processor there, however long that takes.
+			if (!taking) {
+				await discarded;
+			}
 		}
 		throw err;
 	}
