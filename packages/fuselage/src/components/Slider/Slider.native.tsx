@@ -15,6 +15,7 @@ export type SliderProps = {
 };
 
 const THUMB = 20;
+const TOUCH_SLOP = 8;
 
 // ponytail: single thumb only, no multiThumb; add a second thumb when a range slider is needed
 function Slider({ value, defaultValue = 0, onChange, minValue = 0, maxValue = 100, step = 1, disabled = false }: SliderProps) {
@@ -62,18 +63,36 @@ function Slider({ value, defaultValue = 0, onChange, minValue = 0, maxValue = 10
 		latest.current = { commit, disabled };
 	});
 	const grabbedAt = useRef(0);
+	const dragging = useRef(false);
 
+	// A gesture changes the value only once it is a horizontal drag or a tap, so a vertical swipe still scrolls the page
 	const responder = useRef(
 		// oxlint-disable-next-line typescript/no-unsafe-call -- Animated API types unresolved in lint environment
 		PanResponder.create({
 			onStartShouldSetPanResponder: () => !latest.current.disabled,
 			onMoveShouldSetPanResponder: () => !latest.current.disabled,
-			onPanResponderTerminationRequest: () => false,
-			onPanResponderGrant: (event) => {
+			onPanResponderTerminationRequest: () => !dragging.current,
+			onPanResponderGrant: (event: { nativeEvent: { locationX: number } }) => {
 				grabbedAt.current = event.nativeEvent.locationX;
-				latest.current.commit(grabbedAt.current);
+				dragging.current = false;
 			},
-			onPanResponderMove: (_event, gesture) => latest.current.commit(grabbedAt.current + gesture.dx),
+			onPanResponderMove: (_event: unknown, gesture: { dx: number; dy: number }) => {
+				if (!dragging.current && Math.abs(gesture.dx) > TOUCH_SLOP && Math.abs(gesture.dx) > Math.abs(gesture.dy)) {
+					dragging.current = true;
+				}
+				if (dragging.current) {
+					latest.current.commit(grabbedAt.current + gesture.dx);
+				}
+			},
+			onPanResponderRelease: (_event: unknown, gesture: { dx: number; dy: number }) => {
+				if (!dragging.current && Math.abs(gesture.dx) <= TOUCH_SLOP && Math.abs(gesture.dy) <= TOUCH_SLOP) {
+					latest.current.commit(grabbedAt.current);
+				}
+				dragging.current = false;
+			},
+			onPanResponderTerminate: () => {
+				dragging.current = false;
+			},
 		}),
 	).current;
 
