@@ -155,14 +155,18 @@ runs:
           services_list+=("$service")
 
           # Map service name to image name (handle rocketchat -> rocket.chat)
-          if [[ "$service" == "rocketchat" ]] || [[ "$service" == "rocketchat-cov" ]]; then
+          base_service="${service%-fips}"
+          tag="$TAG"
+          [[ "$base_service" != "$service" ]] && tag="$TAG-fips"
+
+          if [[ "$base_service" == "rocketchat" ]] || [[ "$base_service" == "rocketchat-cov" ]]; then
             image_name="rocket.chat"
-            [[ "$service" == "rocketchat-cov" ]] && image_name="rocket.chat-cov"
+            [[ "$base_service" == "rocketchat-cov" ]] && image_name="rocket.chat-cov"
           else
-            image_name="$service"
+            image_name="$base_service"
           fi
 
-          image="$REGISTRY/$ORG/$image_name:$TAG"
+          image="$REGISTRY/$ORG/$image_name:$tag"
           echo "  → Inspecting $image"
 
           size=0
