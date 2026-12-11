@@ -4,13 +4,16 @@ import * as path from 'node:path';
 import { describe, it, afterEach, mock, before, after } from 'node:test';
 
 import { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
+import { LogMessageSeverity } from '@rocket.chat/apps-engine/definition/accessors';
 
-import { isSuccessObject, request } from '../../../src/lib/jsonrpc';
+import { isSuccessObject, request, success } from '../../../src/lib/jsonrpc';
 import type { AppManager } from '../../../src/server/AppManager';
+import type { ProxiedApp } from '../../../src/server/ProxiedApp';
 import type { IParseAppPackageResult } from '../../../src/server/compiler';
-import { AppApiManager } from '../../../src/server/managers';
+import type { ILoggerStorageEntry } from '../../../src/server/logging';
+import { AppApiManager, AppSettingsManager } from '../../../src/server/managers';
 import { NodeRuntimeSubprocessController } from '../../../src/server/runtime/node/AppsEngineNodeRuntime';
-import type { IAppStorageItem } from '../../../src/server/storage';
+import type { AppMetadataStorage, IAppStorageItem } from '../../../src/server/storage';
 import { TestInfastructureSetup } from '../../test-data/utilities';
 
 // Exercises the platform-agnostic message loop in BaseRuntimeSubprocessController
@@ -35,6 +38,7 @@ describe('BaseRuntimeSubprocessController', () => {
 			appStorageItem = {
 				id: 'hello-world-test',
 				status: AppStatus.MANUALLY_ENABLED,
+				info: { ...appPackage.info },
 			} as IAppStorageItem;
 
 			controller = new NodeRuntimeSubprocessController(manager, appPackage, appStorageItem);
@@ -45,6 +49,7 @@ describe('BaseRuntimeSubprocessController', () => {
 
 	afterEach(() => {
 		mock.restoreAll();
+		delete appStorageItem.logStoragePolicy;
 	});
 
 	after(
@@ -79,5 +84,98 @@ describe('BaseRuntimeSubprocessController', () => {
 
 		assert.strictEqual(id, 'requestId');
 		assert.strictEqual(result, 'random-message-id');
+	});
+
+	describe('log storage policy', () => {
+		const logEntry = (severity: LogMessageSeverity, text: string) => ({
+			severity,
+			caller: 'test',
+			method: 'executePostMessageSent',
+			timestamp: new Date(),
+			args: [text],
+		});
+
+		const logs: ILoggerStorageEntry = {
+			appId: 'hello-world-test',
+			method: 'executePostMessageSent',
+			entries: [logEntry(LogMessageSeverity.DEBUG, 'call started'), logEntry(LogMessageSeverity.ERROR, 'call failed')],
+			startTime: new Date(),
+			endTime: new Date(),
+			totalTime: 0,
+			_createdAt: new Date(),
+		};
+
+		const deliverResult = () => controller['handleResultMessage'](success('requestId', { value: true, logs }));
+
+		it('stores every entry when the admin chose no policy', async () => {
+			const storeEntries = mock.method(controller['logStorage'], 'storeEntries', () => Promise.resolve(null));
+
+			await deliverResult();
+
+			assert.strictEqual(storeEntries.mock.calls.length, 1);
+			assert.deepStrictEqual(storeEntries.mock.calls[0].arguments[0], logs);
+		});
+
+		it("stores nothing when the admin chose 'none'", async () => {
+			appStorageItem.logStoragePolicy = 'none';
+			const storeEntries = mock.method(controller['logStorage'], 'storeEntries', () => Promise.resolve(null));
+
+			await deliverResult();
+
+			assert.strictEqual(storeEntries.mock.calls.length, 0);
+		});
+
+		it("stores only error entries when the admin chose 'errors'", async () => {
+			appStorageItem.logStoragePolicy = 'errors';
+			const storeEntries = mock.method(controller['logStorage'], 'storeEntries', () => Promise.resolve(null));
+
+			await deliverResult();
+
+			assert.strictEqual(storeEntries.mock.calls.length, 1);
+			assert.deepStrictEqual(
+				storeEntries.mock.calls[0].arguments[0].entries.map(({ severity }) => severity),
+				[LogMessageSeverity.ERROR],
+			);
+		});
+
+		describe('when the admin changes the policy while the app runs', () => {
+			const settingsManager = () =>
+				new AppSettingsManager({
+					getOneById: (appId: string) =>
+						appId === appStorageItem.id ? ({ getStorageItem: () => appStorageItem } as ProxiedApp) : undefined,
+					getStorage: () => ({ updateLogStoragePolicy: () => Promise.resolve(true) }) as unknown as AppMetadataStorage,
+					getBridges: () => manager.getBridges(),
+				} as unknown as AppManager);
+
+			it('follows a policy set on this server instance', async () => {
+				await settingsManager().updateLogStoragePolicy(appStorageItem.id, 'none');
+				const storeEntries = mock.method(controller['logStorage'], 'storeEntries', () => Promise.resolve(null));
+
+				await deliverResult();
+
+				assert.strictEqual(storeEntries.mock.calls.length, 0);
+			});
+
+			it('follows a policy set on another server instance', async () => {
+				settingsManager().setLogStoragePolicyLocal(appStorageItem.id, 'none');
+				const storeEntries = mock.method(controller['logStorage'], 'storeEntries', () => Promise.resolve(null));
+
+				await deliverResult();
+
+				assert.strictEqual(storeEntries.mock.calls.length, 0);
+			});
+
+			it("stores every entry again once the admin goes back to 'all'", async () => {
+				const settings = settingsManager();
+				await settings.updateLogStoragePolicy(appStorageItem.id, 'none');
+				await settings.updateLogStoragePolicy(appStorageItem.id, 'all');
+				const storeEntries = mock.method(controller['logStorage'], 'storeEntries', () => Promise.resolve(null));
+
+				await deliverResult();
+
+				assert.strictEqual(storeEntries.mock.calls.length, 1);
+				assert.deepStrictEqual(storeEntries.mock.calls[0].arguments[0], logs);
+			});
+		});
 	});
 });

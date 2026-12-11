@@ -1,3 +1,5 @@
+import type { AppLogStoragePolicy } from '@rocket.chat/core-typings';
+
 import type { AppStatus, IAppsSetting } from './AppsEngine';
 
 export interface IAppServerNotifier {
@@ -6,6 +8,7 @@ export interface IAppServerNotifier {
 	appUpdated(appId: string): Promise<void>;
 	appStatusUpdated(appId: string, status: AppStatus): Promise<void>;
 	appSettingsChange(appId: string, setting: IAppsSetting): Promise<void>;
+	appLogStoragePolicyChange(appId: string, policy: AppLogStoragePolicy): Promise<void>;
 	commandAdded(command: string): Promise<void>;
 	commandDisabled(command: string): Promise<void>;
 	commandUpdated(command: string): Promise<void>;

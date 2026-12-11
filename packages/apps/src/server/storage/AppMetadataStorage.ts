@@ -1,6 +1,7 @@
 import type { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 import type { IAppInfo } from '@rocket.chat/apps-engine/definition/metadata/IAppInfo';
 import type { ISetting } from '@rocket.chat/apps-engine/definition/settings';
+import type { AppLogStoragePolicy } from '@rocket.chat/core-typings';
 
 import type { IAppStorageItem } from './IAppStorageItem';
 import type { IMarketplaceInfo } from '../marketplace';
@@ -34,4 +35,9 @@ export abstract class AppMetadataStorage {
 	public abstract updateAppInfo(_id: string, info: IAppInfo): Promise<boolean>;
 
 	public abstract updateMarketplaceInfo(_id: string, marketplaceInfo: IMarketplaceInfo[]): Promise<boolean>;
+
+	/**
+	 * Stores the admin's log storage policy for the app.
+	 */
+	public abstract updateLogStoragePolicy(_id: string, policy: AppLogStoragePolicy): Promise<boolean>;
 }

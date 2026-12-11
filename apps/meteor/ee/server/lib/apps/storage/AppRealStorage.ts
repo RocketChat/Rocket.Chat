@@ -4,6 +4,7 @@ import type { IAppStorageItem } from '@rocket.chat/apps/dist/server/storage/IApp
 import type { AppStatus } from '@rocket.chat/apps-engine/definition/AppStatus';
 import type { IAppInfo } from '@rocket.chat/apps-engine/definition/metadata';
 import type { ISetting } from '@rocket.chat/apps-engine/definition/settings';
+import type { AppLogStoragePolicy } from '@rocket.chat/core-typings';
 import type { Apps } from '@rocket.chat/models';
 import { removeEmpty } from '@rocket.chat/tools';
 import type { UpdateFilter } from 'mongodb';
@@ -97,6 +98,11 @@ export class AppRealStorage extends AppMetadataStorage {
 
 	public async updateMarketplaceInfo(_id: string, marketplaceInfo: IMarketplaceInfo[]): Promise<boolean> {
 		const result = await this.db.updateOne({ _id }, { $set: { marketplaceInfo } });
+		return result.modifiedCount > 0;
+	}
+
+	public async updateLogStoragePolicy(_id: string, policy: AppLogStoragePolicy): Promise<boolean> {
+		const result = await this.db.setLogStoragePolicyById(_id, policy);
 		return result.modifiedCount > 0;
 	}
 }
