@@ -4,6 +4,7 @@ import * as UiKit from '@rocket.chat/ui-kit';
 import { useContext } from 'react';
 import { Image, Linking, Pressable, StyleSheet, Text } from 'react-native';
 
+import { confirmThen } from '../confirm';
 import { UiKitContext } from '../context';
 
 type ButtonVariant =
@@ -94,13 +95,15 @@ export function ButtonElement({ block }: { block: UiKit.ButtonElement }) {
 	return (
 		<Pressable
 			style={[styles.button, { backgroundColor: paint.backgroundColor, borderColor: paint.borderColor }]}
-			onPress={() => {
-				if (block.url && UiKit.isSafeUrl(block.url)) {
-					// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
-					Linking.openURL(block.url).catch(() => undefined);
-				}
-				onAction({ appId: block.appId, blockId: block.blockId, actionId: block.actionId, value: block.value });
-			}}
+			onPress={() =>
+				confirmThen(block.confirm, () => {
+					if (block.url && UiKit.isSafeUrl(block.url)) {
+						// oxlint-disable-next-line typescript/no-unsafe-call -- react-native types unresolved in the lint environment
+						Linking.openURL(block.url).catch(() => undefined);
+					}
+					onAction({ appId: block.appId, blockId: block.blockId, actionId: block.actionId, value: block.value });
+				})
+			}
 		>
 			<Text style={[styles.label, { color: paint.color }]}>{block.text?.text}</Text>
 		</Pressable>
