@@ -3,7 +3,7 @@ import { createRef } from 'react';
 import { expect } from 'storybook/test';
 
 import ProgressBar from './ProgressBar';
-import { ariaSnapshot, classContract, expectForwards } from '../../testing/g0';
+import { ariaSnapshot, classContract, expectForwards, isJsdom } from '../../testing/g0';
 
 // G0 characterization of ProgressBar on its develop implementation. A rewrite passes these unedited, in jest and in the compiled
 // zero-runtime Storybook; see src/testing/README.md.
@@ -89,5 +89,36 @@ export const ClassContract: Story = {
 				'root > div > div[5] > div: rcx-box rcx-box--full rcx-progress-bar__fill',
 			].join('\n'),
 		);
+	},
+};
+
+export const AnimatedHighlightStaysInFill: Story = {
+	render: () => (
+		<div data-qa='animated-highlight-fixture' style={{ width: 200 }}>
+			<style>{`
+				[data-qa='animated-highlight-fixture'] .rcx-progress-bar__fill--animated::before {
+					animation-delay: -1s;
+					animation-play-state: paused;
+				}
+			`}</style>
+			<ProgressBar percentage={60} animated />
+		</div>
+	),
+	play: async ({ canvasElement }) => {
+		const fill = canvasElement.querySelector('.rcx-progress-bar__fill--animated');
+		await expect(fill).toBeInTheDocument();
+		if (!fill || isJsdom()) {
+			return;
+		}
+
+		const highlight = getComputedStyle(fill, '::before');
+		await expect(getComputedStyle(fill).position).toBe('relative');
+		await expect(highlight.position).toBe('absolute');
+		await expect(highlight.left).toBe('0px');
+		await expect(highlight.top).toBe('0px');
+		await expect(Number(highlight.opacity)).toBeGreaterThan(0);
+		const highlightWidth = Number.parseFloat(highlight.width);
+		await expect(highlightWidth).toBeGreaterThan(0);
+		await expect(highlightWidth).toBeLessThanOrEqual(fill.getBoundingClientRect().width);
 	},
 };
