@@ -46,10 +46,6 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 		}
 	}
 
-	if (deletedMsg && isThreadMessage(deletedMsg)) {
-		await deleteThreadMessage(deletedMsg, user, room);
-	}
-
 	const files = (message.files || [message.file]).filter(Boolean); // Keep compatibility with old messages
 
 	if (keepHistory) {
@@ -85,6 +81,11 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 		void api.broadcast('notify.deleteMessage', message.rid, { _id: message._id });
 	}
 
+	// Must run after the reply stops being visible, or concurrent deletions of a thread's last replies each see the other's reply and keep the thread unread.
+	if (deletedMsg && isThreadMessage(deletedMsg)) {
+		await deleteThreadMessage(deletedMsg, user, room);
+	}
+
 	// update last message
 	if (settings.get('Store_Last_Message') && (!room?.lastMessage || room.lastMessage._id === message._id)) {
 		const lastMessageNotDeleted = await Messages.getLastVisibleUserMessageSentByRoomId(message.rid);
@@ -111,8 +112,12 @@ export async function deleteMessage(message: IMessage, user: IUser): Promise<voi
 
 async function deleteThreadMessage(message: IThreadMessage, user: IUser, room: IRoom | null): Promise<void> {
 	const updatedParentMessage = await Messages.decreaseReplyCountById(message.tmid, -1);
+	const threadHasReplies =
+		(updatedParentMessage?.tcount ?? 0) > 0 &&
+		!!(await Messages.findOneVisibleReplyByThreadIdExceptId(message.tmid, message._id, { projection: { _id: 1 } }));
 
-	if (room) {
+	// Unread state is kept per thread, not per reply: it can only be cleared for everyone once no reply is left to read.
+	if (room && !threadHasReplies) {
 		const { modifiedCount } = await Subscriptions.removeUnreadThreadsByRoomId(room._id, [message.tmid]);
 		if (modifiedCount > 0) {
 			// The replies array contains the ids of all the users that are following the thread (everyone that is involved + the ones who are following)
